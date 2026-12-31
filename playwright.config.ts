@@ -78,7 +78,7 @@ const serviceServer = {
 // 整个应用的开发服务器（根目录的 vite 配置）：只给要走完整界面的用例用（训练场入口，e2e/training.spec.ts）。
 const appServer = {
   command: dev
-    ? `vp dev --host 127.0.0.1 --port ${APP_PORT} --strictPort`
+    ? `node node_modules/vite-plus/bin/vp dev --bypass-lock --host 127.0.0.1 --port ${APP_PORT} --strictPort`
     : `node scripts/e2e-build.mjs app && vp preview --config e2e/vite.app.config.ts --outDir ${outDir('app')}`,
   url: `${APP_ORIGIN}/`,
   reuseExistingServer: false,
@@ -170,6 +170,10 @@ export default defineConfig<VisualArgs>({
   // PR 的 run 42800919691、42800927160 各红 1 到 3 条，每次是不同的用例，没有哪条连续两次红；根因在 #1728 里逐个找，这里先不让随机的一条挡住合并。待定：#1728 清完后改回 0。
   retries: process.env.CI && group !== 'visual' ? 1 : 0,
   use: {
+    screenshot: dev && process.env.SHOTS ? 'only-on-failure' : 'off',
+    ...(dev && process.env.KATANA_TEST_BROWSER
+      ? { launchOptions: { executablePath: process.env.KATANA_TEST_BROWSER } }
+      : {}),
     baseURL: `http://127.0.0.1:${port}`,
     viewport: { width: 680, height: 360 },
     timezoneId: 'UTC',

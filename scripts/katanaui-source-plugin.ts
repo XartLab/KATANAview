@@ -57,6 +57,10 @@ export function createSourceResolver(root: string): (id: string) => string | und
   }
 }
 
+// 新目录随下一批标签进入锁定版。联调时按当前目录声明能力，不让旧标签出现打不开的选项。
+export const linkedCatalog = (pkg: string) =>
+  JSON.stringify(existsSync(join(pkg, 'src/a2ui/components/katana-linked.tsx')))
+
 export function katanauiSourcePlugin(dir = process.env.KATANAUI_DIR): Plugin | undefined {
   if (!dir) return undefined
   const root = resolve(dir)
@@ -68,7 +72,9 @@ export function katanauiSourcePlugin(dir = process.env.KATANAUI_DIR): Plugin | u
     config: () => ({
       // 源码在仓库外面，开发服务器默认不给读；React 只留应用这一份，免得两份 React 让 hooks 报错。
       server: { fs: { allow: [root, process.cwd()] } },
-      resolve: { dedupe: ['react', 'react-dom'] },
+      // React、校验器和 A2UI 的上下文都必须来自同一个实例。
+      resolve: { dedupe: ['react', 'react-dom', 'zod', '@a2ui/react', '@a2ui/web_core'] },
+      define: { __KATANA_LINKED_A2UI__: linkedCatalog(join(root, 'packages/react')) },
       // 源码不进预构建，否则改了不热更新。
       optimizeDeps: { exclude: Object.keys(KATANAUI_PACKAGES) },
     }),

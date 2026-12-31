@@ -11,6 +11,7 @@ import { usePanelHost, type PanelHost } from '../kit/host'
 import { DropdownTool } from '../kit/toolbar/MenuEntries'
 import { searchMarket } from '../kit/symbol/search-market'
 import type { MenuEntry, PanelContext } from '../kit/types'
+import { A2uiDirectory, a2uiMenu } from './A2uiDirectory'
 import { ToolMenu, type ToolRow } from './ToolMenu'
 
 /** 选哪份分析工具（工具条左边，跟自选面板的列表选择一样：名字就是选择器）。Agent 给的那份排在最前，换成内置或我的工具就清掉它。 */
@@ -21,23 +22,26 @@ export function AnalysisToolPicker({ ctx }: { ctx: PanelContext }) {
   const { i18n } = useLingui()
   const tool = activeTool(ctx.settings.tool, ctx.settings.definition, mine, pages)
   return (
-    <DropdownTool
-      className="kc-tool-text"
-      title={i18n._({
-        ...msg({ message: '工具：{name}——{description}', context: 'tooltip' }),
-        values: { name: tool.name, description: tool.description },
-      })}
-      label={
-        <>
-          <b>{tool.name}</b>
-          <span className="kc-caret" aria-hidden="true">
-            ▾
-          </span>
-        </>
-      }
-      entries={[]}
-      content={toolMenu(ctx, mine, host, pages)}
-    />
+    <>
+      <DropdownTool
+        className="kc-tool-text"
+        title={i18n._({
+          ...msg({ message: '工具：{name}——{description}', context: 'tooltip' }),
+          values: { name: tool.name, description: tool.description },
+        })}
+        label={
+          <>
+            <b>{tool.name}</b>
+            <span className="kc-caret" aria-hidden="true">
+              ▾
+            </span>
+          </>
+        }
+        entries={[]}
+        content={toolMenu(ctx, mine, host, pages)}
+      />
+      <A2uiDirectory open={(id) => choose(ctx, id)} />
+    </>
   )
 }
 
@@ -108,7 +112,15 @@ const toolParts = (
         onSelect: () => choose(ctx, pageKey(page.id)),
       })),
     })
-  if (!mine || !host) return { rows, before, after: extensionEntries }
+  if (!mine || !host)
+    return {
+      rows,
+      before,
+      after: [
+        { type: 'submenu', label: t`A2UI 组件目录`, entries: a2uiMenu((id) => choose(ctx, id)) },
+        ...extensionEntries,
+      ],
+    }
   const current = tool.custom || !tool.definition ? null : String(ctx.settings.tool)
   const own = mine.find((item) => item.id === ctx.settings.tool)
   const copy = (): void => {

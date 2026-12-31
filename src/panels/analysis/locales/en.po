@@ -425,6 +425,11 @@ msgstr "Views for \"{tool}\""
 msgid "「<0/>」：{why}"
 msgstr "\"<0/>\": {why}"
 
+#: src/panels/analysis/A2uiDirectory.tsx
+#: src/panels/analysis/AnalysisToolPicker.tsx
+msgid "A2UI 组件目录"
+msgstr ""
+
 #: src/panels/analysis/CheckRow.tsx
 msgid "Agent"
 msgstr "Agent"
@@ -456,6 +461,10 @@ msgstr "One price, flat"
 #: src/panels/analysis/recap-periods-text.ts
 msgid "一字高开"
 msgstr "One price, gap up"
+
+#: src/panels/analysis/A2uiDirectory.tsx
+msgid "一致预期"
+msgstr ""
 
 #: src/panels/analysis/RecapPeriodsStrip.tsx
 msgid "三大指数"
@@ -536,6 +545,10 @@ msgstr "CSI 500"
 msgid "事后 · 不计"
 msgstr "After open · Unscored"
 
+#: src/panels/analysis/A2uiDirectory.tsx
+msgid "交易执行"
+msgstr ""
+
 #: src/panels/analysis/spec.tsx
 #: src/panels/analysis/TradeDateTool.tsx
 msgid "交易日"
@@ -592,6 +605,10 @@ msgstr "Price alert"
 msgid "价格告警与 A 股异动会列在这里。"
 msgstr "Price alerts and A-share moves show up here."
 
+#: src/panels/analysis/A2uiDirectory.tsx
+msgid "估值"
+msgstr ""
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "低于"
 msgstr "Less than"
@@ -643,6 +660,14 @@ msgstr "All"
 #: src/panels/analysis/NextDayBody.tsx
 msgid "全部接受"
 msgstr "Accept all"
+
+#: src/panels/analysis/A2uiDirectory.tsx
+msgid "公司档案"
+msgstr ""
+
+#: src/panels/analysis/A2uiDirectory.tsx
+msgid "公告阅读"
+msgstr ""
 
 #: src/panels/analysis/TileInfo.tsx
 msgid "公开网页接口"
@@ -900,6 +925,10 @@ msgstr "Available datasets and parameters:"
 msgid "可写联动品种的占位："
 msgstr "Linked instrument placeholders:"
 
+#: src/panels/analysis/A2uiDirectory.tsx
+msgid "同业对比"
+msgstr ""
+
 #. placeholder {0}: alike.theme
 #. placeholder {1}: alike.list.length
 #: src/panels/analysis/StockRail.tsx
@@ -1019,6 +1048,10 @@ msgstr "Viewing history"
 msgid "在设置里改…"
 msgstr "Edit in Settings…"
 
+#: src/panels/analysis/A2uiDirectory.tsx
+msgid "基本面筛选"
+msgstr ""
+
 #: src/panels/analysis/TileInfo.tsx
 msgid "备用来源"
 msgstr "Backup source"
@@ -1030,6 +1063,10 @@ msgstr "Copy Markdown"
 #: src/panels/analysis/AnalysisToolPicker.tsx
 msgid "复制为我的工具"
 msgstr "Copy as my tool"
+
+#: src/panels/analysis/A2uiDirectory.tsx
+msgid "复制给 Agent 的组件要求与取数规则"
+msgstr ""
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "字段"
@@ -1043,6 +1080,10 @@ msgstr "The saved layout is not a valid board. Switch to a built-in tool from To
 msgctxt "tooltip"
 msgid "完成布局"
 msgstr "Finish editing"
+
+#: src/panels/analysis/A2uiDirectory.tsx
+msgid "宏观序列"
+msgstr ""
 
 #: src/panels/analysis/TileInfo.tsx
 msgid "官方接口"
@@ -1119,6 +1160,10 @@ msgstr "Disabled"
 msgid "已在看板里"
 msgstr "On the board"
 
+#: src/panels/analysis/A2uiDirectory.tsx
+msgid "已复制组件说明"
+msgstr ""
+
 #: src/panels/analysis/BoardUpdate.tsx
 msgid "已换成新版面"
 msgstr "Switched to the new layout"
@@ -1153,6 +1198,10 @@ msgstr "Rejected · {when} · {0}"
 #: src/panels/analysis/BriefBody.tsx
 msgid "已退回 · {when} · {0} · 理由：{1}"
 msgstr "Rejected · {when} · {0} · Reason: {1}"
+
+#: src/panels/analysis/A2uiDirectory.tsx
+msgid "布局和状态"
+msgstr ""
 
 #: src/panels/analysis/recap-periods-text.ts
 msgid "平开"
@@ -1266,6 +1315,18 @@ msgstr "Add a manual next-day check"
 msgid "打开"
 msgstr "Open"
 
+#: src/panels/analysis/A2uiDirectory.tsx
+msgid "打开 A 股横向对比"
+msgstr ""
+
+#: src/panels/analysis/A2uiDirectory.tsx
+msgid "打开分析工具，或按用途复制组件说明给 Agent"
+msgstr ""
+
+#: src/panels/analysis/A2uiDirectory.tsx
+msgid "打开自选同业对比"
+msgstr ""
+
 #: src/panels/analysis/AnalysisToolPicker.tsx
 msgid "扩展"
 msgstr "Extensions"
@@ -1278,6 +1339,10 @@ msgstr "Error: {0}"
 #: src/panels/analysis/MonitorTile.tsx
 msgid "拉升"
 msgstr "Rocket"
+
+#: src/panels/analysis/A2uiDirectory.tsx
+msgid "持股结构"
+msgstr ""
 
 #: src/panels/analysis/CheckForm.tsx
 #: src/panels/analysis/spec.tsx
@@ -1459,6 +1524,10 @@ msgstr "Freshness"
 #: src/panels/analysis/recap-periods-text.ts
 msgid "无数据"
 msgstr "No data"
+
+#: src/panels/analysis/A2uiDirectory.tsx
+msgid "无法写入剪贴板"
+msgstr ""
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "无法核对"
@@ -2193,6 +2262,10 @@ msgstr "Ask Agent to draft"
 msgid "让 Agent 用这一天的数据写；稿里每句都带来源，要你接受才生效。"
 msgstr "Ask the Agent to draft from this day's data; every sentence cites its source and takes effect only after you accept."
 
+#: src/panels/analysis/A2uiDirectory.tsx
+msgid "论点与关系"
+msgstr ""
+
 #: src/panels/analysis/brief-request.ts
 msgid "请写 {date} 的{name}，放进 KATANA 的 A 股看板。"
 msgstr "Please draft the {name} for {date} for the KATANA A-share board."
@@ -2213,6 +2286,10 @@ msgstr "Request placed in chat input; send it in chat, then click \"Add to board
 #: src/panels/analysis/MonitorTile.tsx
 msgid "读不到本机服务，列表可能不全"
 msgstr "Can't reach the local service; the list may be incomplete"
+
+#: src/panels/analysis/A2uiDirectory.tsx
+msgid "财务报表"
+msgstr "Financial statements"
 
 #: src/panels/analysis/RecapPeriodsStrip.tsx
 msgid "走势不全"
@@ -2246,6 +2323,10 @@ msgstr "The source gives no first seal time for limit-down stocks"
 #: src/panels/analysis/WebPageFrame.tsx
 msgid "载入中"
 msgstr "Loading"
+
+#: src/panels/analysis/A2uiDirectory.tsx
+msgid "输入控件"
+msgstr ""
 
 #: src/panels/analysis/BoardTile.tsx
 msgid "返回为空"

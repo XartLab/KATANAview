@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { DATASET_SHAPES, type DatasetShape } from '@katanaview/market/wire/dataset'
 import type { Intent } from './definition'
+import { KIT_VIEWS } from './kit-views'
 
 // 视图按数据形状挂（决策记录 0058）：目录里每个组件声明它吃哪种形状的表，或者它不吃表（排版、文字、输入、单个读数）。
 // 同一形状的数据集能在这些视图之间换着画；要一个新功能时先找形状对得上的视图，做成工具（数据集 + 定义），不加组件。
@@ -121,6 +122,12 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   MinuteSignals: ['series'],
   // 分数周期（#2643）：要阶段的 id 与语气、阈值，同样不进「换个画法」的候选。
   ScoreCycle: ['series'],
+  ...Object.fromEntries(
+    Object.entries(KIT_VIEWS).map(([name, { kind }]) => [
+      name,
+      kind === 'layout' || kind === 'input' || kind === 'text' || kind === 'value' ? kind : [kind],
+    ]),
+  ),
 }
 
 /** 能画这种形状的组件，目录里的顺序。 */
@@ -137,7 +144,7 @@ export function viewsFor(shape: DatasetShape): string[] {
  * 组件名必须在目录里（shapes.test.ts 钉住）。
  */
 export const INTENT_VIEWS: Readonly<Record<Intent, readonly string[]>> = {
-  ranking: ['BarList', 'Table'],
+  ranking: ['BarList', 'Table', 'KatanaCompsTable'],
   change: ['Series', 'Sparkline', 'Plot'],
   partToWhole: ['Treemap', 'SegmentBar'],
   distribution: ['Histogram', 'Plot'],

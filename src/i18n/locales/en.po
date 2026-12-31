@@ -4254,6 +4254,19 @@ msgstr ""
 msgid "A 股数据源"
 msgstr "China A-share data sources"
 
+#: src/analysis/tools.ts
+msgid "A 股横向对比"
+msgstr ""
+
+#: src/analysis/tools.ts
+msgid "A 股横向对比 · A2UI"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-snapshot-peers.title"
+msgstr ""
+
 #: src/analysis/board.ts
 msgid "A 股盘面"
 msgstr "A-share market"
@@ -4261,6 +4274,15 @@ msgstr "A-share market"
 #: src/connections/sources/dataset-names.ts
 msgid "A 股行情快照"
 msgstr "A-share market snapshot"
+
+#: src/analysis/tools.ts
+msgid "A 股行情快照，比较涨跌幅、换手率和量比"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-snapshot-peers.reference"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/ashare-rules.ts
@@ -10797,6 +10819,10 @@ msgstr "Analysis tool definitions"
 msgid "panel.analysis.title"
 msgstr "Analysis"
 
+#: src/analysis/definition.ts
+msgid "分析组件不能收集密码"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.levels.auto"
@@ -13081,6 +13107,23 @@ msgstr "One stock counts in several concepts, so no links or totals"
 #: src/shell/workspace/workspace-tour.ts
 msgid "同一组的面板一起换品种；周期、板块、交易日、十字线、时间跟不跟，在同一个菜单的「组内同步」里逐项开关。"
 msgstr "Panels in the same group switch symbols together; whether interval, sector, trading day, crosshair and time follow too is switched one by one under Sync within group in the same menu."
+
+#: src/analysis/tools.ts
+msgid "同业中位数"
+msgstr ""
+
+#: src/analysis/tools.ts
+msgid "同业均值"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.watchlist-peers.title"
+msgstr ""
+
+#: src/analysis/tools.ts
+msgid "同业对比 · A2UI"
+msgstr ""
 
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "同名的全部"
@@ -17357,6 +17400,7 @@ msgid "归母所有者权益"
 msgstr "Equity attributable to parent"
 
 #: src/analysis/adapters/ScoreCycleView.tsx
+#: src/analysis/tools.ts
 #: src/shell/workspace/DockSync.tsx
 msgid "当前"
 msgstr "Current"
@@ -17365,6 +17409,10 @@ msgstr "Current"
 msgctxt "tooltip"
 msgid "当前：{current}"
 msgstr "Current: {current}"
+
+#: src/analysis/tools.ts
+msgid "当前品种与自选同业的涨跌、波动、回撤及中位数"
+msgstr ""
 
 #: src/time/zone-list.ts
 msgid "当前图表的交易所"
@@ -18769,6 +18817,10 @@ msgstr "Indicator · Overlay"
 msgid "指标最多 {MAX_PAGE_ITEMS} 个"
 msgstr "At most {MAX_PAGE_ITEMS} measures"
 
+#: src/analysis/tools.ts
+msgid "指标分组"
+msgstr ""
+
 #: src/shell/settings/PageEditor.tsx
 #: src/shell/settings/PagesSettingsPage.tsx
 #: src/shell/settings/PageTemplateCards.tsx
@@ -18905,6 +18957,15 @@ msgstr "Sort by column"
 msgid "按回放时刻重放的行情（经本机服务），不是实时行情"
 msgstr "Market data replayed at the replay time (via the local service), not live"
 
+#: src/analysis/tools.ts
+msgid "按当前周期和根数计算，均值和中位数包含自选中的当前品种。"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.watchlist-peers.reference"
+msgstr ""
+
 #: src/analysis/cycle-tools.ts
 msgid "按当天涨停家数、最高连板、梯队档数、二板以上家数排名加权，得 0–100 的主线分，至少 3 家涨停才排。龙头是连板最高、再比成交额的那只，点一行联动它。"
 msgstr ""
@@ -18912,6 +18973,10 @@ msgstr ""
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "按成交额"
 msgstr "By turnover value"
+
+#: src/analysis/tools.ts
+msgid "按成交额取前 200 只。当前品种在样本外时替换末位，均值和中位数按表中样本计算。"
+msgstr ""
 
 #: src/connections/service/engine.ts
 msgid "按成交额挑品种"
@@ -19055,6 +19120,7 @@ msgstr "Turnover rate"
 msgid "panel.analysis-tool.cn-turnover.title"
 msgstr "Top by turnover rate"
 
+#: src/analysis/tools.ts
 #: src/connections/sources/dataset-names.ts
 msgid "换手率"
 msgstr "Turnover rate"
@@ -20064,6 +20130,10 @@ msgstr "Insufficient data"
 #: src/shell/settings/settings-pages.ts
 msgid "数据与扩展"
 msgstr "Data and extensions"
+
+#: src/analysis/kit-catalog.tsx
+msgid "数据列与组件不匹配：{key}"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
@@ -21317,6 +21387,10 @@ msgstr "Pause"
 #: src/ui/use-insight-labels.ts
 msgid "暂无可用读数"
 msgstr "No readings available"
+
+#: src/analysis/kit-catalog.tsx
+msgid "暂无数据"
+msgstr "No data yet"
 
 #: src/analysis/adapters/BoardRelayView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
@@ -22762,6 +22836,14 @@ msgstr "{pending} min sampled"
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "样本不足（{0} 日，至少 {FEAR_GREED_MIN_SAMPLE} 日）"
 msgstr "History too short ({0} days, needs {FEAR_GREED_MIN_SAMPLE})"
+
+#: src/analysis/tools.ts
+msgid "样本中位数"
+msgstr ""
+
+#: src/analysis/tools.ts
+msgid "样本均值"
+msgstr ""
 
 #: src/analysis/tools.ts
 msgid "样本天数"
@@ -24700,6 +24782,10 @@ msgstr "Daily limit-up budget is not set; no order placed"
 msgid "没有评级"
 msgstr "No rating"
 
+#: src/analysis/tools.ts
+msgid "没有该日快照"
+msgstr ""
+
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "没有读数"
 msgstr "No reading"
@@ -25642,6 +25728,7 @@ msgstr "Advancer and decliner counts are unavailable; trying again in {seconds} 
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/analysis/review-tools.ts
+#: src/analysis/tools.ts
 #: src/connections/sources/dataset-names.ts
 msgid "涨跌幅"
 msgstr "Change"
@@ -27971,6 +28058,10 @@ msgstr "Component is not in the catalog"
 msgid "组件不适用于当前市场"
 msgstr "Not available in this market"
 
+#: src/analysis/definition.ts
+msgid "组件之间不能循环引用"
+msgstr ""
+
 #: src/analysis/AnalysisSurface.tsx
 msgid "组件出错"
 msgstr "Component error"
@@ -28870,6 +28961,10 @@ msgstr "Watchlist"
 msgid "自选 · {0} 只"
 msgstr "Watchlist · {0}"
 
+#: src/analysis/tools.ts
+msgid "自选中还没有可比较的行情"
+msgstr ""
+
 #: src/workspace/templates/templates.ts
 msgid "自选候选列表、主图、品种详情在同一联动组：点一行，图与详情一起换"
 msgstr "Watchlist candidates, chart and symbol details in one link group: click a row and the chart and details follow"
@@ -28901,6 +28996,10 @@ msgstr "Each watchlist instrument's change, volatility and max drawdown. Click a
 #: src/analysis/tools.ts
 msgid "自选列表里的品种，按每根波动从大到小；点一行，同一联动组的面板换到那个品种。"
 msgstr "Watchlist instruments sorted by per-bar volatility, high to low. Click a row to switch the panels in the same linked group to that instrument."
+
+#: src/analysis/tools.ts
+msgid "自选同业对比"
+msgstr ""
 
 #: src/connections/agent/alice-sim.ts
 msgid "自选涨跌与波动散点"
@@ -34009,6 +34108,7 @@ msgstr "Quant research"
 #: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/tools.ts
 #: src/analysis/user-page-columns.ts
 msgid "量比"
 msgstr "Volume ratio"

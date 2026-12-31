@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /* oxlint-disable katana-i18n/no-cjk-literal -- .describe() 的中文是写给 Agent 看的组件说明（同 agent-guide.ts），不是界面文案，不随界面语言变；界面上的字（读屏名、工具条、汇总）在下面都经 t 翻 */
-import { createComponentImplementation, type ReactComponentImplementation } from '@a2ui/react/v0_9'
+import { createComponentImplementation, type ReactCatalogComponent } from '@a2ui/react/v0_9'
 import { Catalog, type ComponentApi } from '@a2ui/web_core/catalog'
 import {
   ActionSchema,
@@ -20,6 +20,7 @@ import { formatDate, formatDateTime } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
 import { datasetZone } from '../time/zone'
 import { histogram } from './calc'
+import { kitComponents } from './kit-catalog'
 import { citedFrom } from './cite-source'
 import { formatValue, isStaleValue, isUnavailable, plainText, VALUE_FORMATS } from './format'
 import { headlineSegments } from './headline'
@@ -1001,7 +1002,7 @@ function useLinkedSeries(
 }
 
 /** 一个分析组件用一份目录：平台函数接到这个面板的数据源与联动组上。 */
-export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImplementation> {
+export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactCatalogComponent> {
   /** 只改宿主的联动选中项，不直接操作其它组件。 */
   const linkTo = (field: string | undefined, channel: LinkChannel = 'symbol') =>
     field
@@ -1040,7 +1041,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     onPick: (channel, value) => env.link(channel, value),
     label: (channel, value) => channelLabel(i18n, channel, value),
   })
-  const components: ReactComponentImplementation[] = [
+  const components: ReactCatalogComponent[] = [
     createComponentImplementation(ColumnApi, ({ props, buildChild }) => (
       <StackView direction="column" gap={props.gap}>
         {children(props.children, buildChild)}
@@ -1582,6 +1583,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     ...createCnComponents(env),
     // 指数页的两个件（Candles、Intraday，#2661）：登记与实现在 index-catalog.tsx。
     ...createIndexComponents(env),
+    ...kitComponents,
   ]
   return new Catalog(CATALOG_ID, '1.0', components, createFunctions(env))
 }

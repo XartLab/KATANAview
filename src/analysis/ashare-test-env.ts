@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
+import type { ReactCatalogComponent } from '@a2ui/react/v0_9'
 import {
   isSimCnAttention,
   isSimCnBoards,
@@ -107,7 +107,7 @@ export const env: AnalysisEnv = {
 
 export function open(id: string, host: Record<string, unknown> = {}) {
   const tool = ashareTools.find((item) => item.id === id)!
-  const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
+  const processor = new MessageProcessor<ReactCatalogComponent>([createKatanaCatalog(env)], undefined, {
     version: '1.0',
   })
   processor.processMessages([

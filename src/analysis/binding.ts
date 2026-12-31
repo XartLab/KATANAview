@@ -21,6 +21,35 @@ export const pathOf = (value: unknown): string | undefined =>
 
 export const isCall = (value: unknown): value is CallValue => callName(value) !== undefined
 
+// 派生函数也必须能追到行情或数据集，不能在 transform / field 外包一层调用就混入手填数据。
+export function platformData(value: unknown): boolean {
+  if (!isCall(value)) return false
+  const args = value.args
+  switch (value['@call']) {
+    case 'query':
+    case 'quote':
+    case 'stats':
+    case 'closes':
+    case 'sessionStats':
+    case 'technicalRating':
+      return true
+    case 'field':
+      return platformData(args?.table)
+    case 'transform':
+      return platformData(args?.input)
+    case 'correlation':
+      return platformData(args?.a) && platformData(args?.b)
+    case 'last':
+    case 'change':
+    case 'returns':
+    case 'volatility':
+    case 'maxDrawdown':
+      return platformData(args?.values)
+    default:
+      return false
+  }
+}
+
 /** 函数调用对象里 v1.0 认的键（0.15 的校验拒绝别的键）。 */
 const CALL_KEYS = new Set(['@call', 'args', 'returnType', 'catalogId'])
 

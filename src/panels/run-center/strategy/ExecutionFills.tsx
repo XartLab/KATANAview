@@ -10,8 +10,13 @@ import { useDisplayZone } from '../../../time/use-display-zone'
 import { feeGap, type PricedFill } from './execution-cost'
 import { turnover } from './market-breakdown'
 import { fillKey } from './selection'
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { kitView } from '../../../analysis/kit-views'
 import type { BoardFill, StrategyView } from './types'
+
+const ExecutionFillLinks = lazy(() =>
+  import('./ExecutionFillLinks').then((module) => ({ default: module.ExecutionFillLinks })),
+)
 
 export function ExecutionFills({
   view,
@@ -31,10 +36,19 @@ export function ExecutionFills({
   open: () => void
 }) {
   const { t } = useLingui()
+  const [linked, setLinked] = useState(false)
+  const enabled = !!view.selected && !!kitView('KatanaBeeswarm')
+  const showLinks = enabled && linked
   return (
     <>
       <div className="kc-cost-chips">
         <Button size="sm" onClick={back}>{t`返回图表`}</Button>
+        {enabled && (
+          <Button size="sm" aria-pressed={showLinks} onClick={() => setLinked(!linked)}>{t`成交联动 · A2UI`}</Button>
+        )}
+        {showLinks && view.fill && rows.some((r) => r.fill.key === fillKey(view.fill!)) && (
+          <Button size="sm" onClick={open}>{t`查看成交委托`}</Button>
+        )}
         {gaps && (
           <Button size="sm" onClick={gaps.clear}>
             {t`手续费缺口 · ${rows.length}/${gaps.all} 笔`} ×
@@ -46,14 +60,20 @@ export function ExecutionFills({
         {rows[0]?.basis === 'before_fill' && <span className="kc-cost-note">{t`按成交前最近价，不含等待成本`}</span>}
         {rows[0]?.basis === 'none' && <span className="kc-cost-note">{t`只有费用，无法算滑点`}</span>}
       </div>
-      <div className="kc-fill-inspection">
-        <ExecutionInsight view={view} rows={rows} metric={metric} select={select} open={open} />
+      <div className="kc-fill-inspection" data-linked={showLinks}>
+        {showLinks && view.selected ? (
+          <Suspense fallback={<span role="status">{t`读取成交明细`}</span>}>
+            <ExecutionFillLinks instance={view.selected} view={view} rows={rows} />
+          </Suspense>
+        ) : (
+          <ExecutionInsight view={view} rows={rows} metric={metric} select={select} open={open} />
+        )}
         <ExecutionFillTable
           view={view}
           rows={rows}
           onPick={(board) => {
             view.pickFill(board)
-            open()
+            if (!showLinks) open()
           }}
         />
       </div>

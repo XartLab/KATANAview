@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
+import type { ReactCatalogComponent } from '@a2ui/react/v0_9'
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import type { DatasetField, DatasetSpec } from '@katanaview/market/wire/dataset'
 import {
@@ -223,7 +223,7 @@ describe('换画法的候选', () => {
 
   it('换出来的组件的属性过目录的校验（A2UI 建 surface 时校验，缺必填属性会抛）', () => {
     const open = (definition: AnalysisDefinition) => {
-      const processor = new MessageProcessor<ReactComponentImplementation>(
+      const processor = new MessageProcessor<ReactCatalogComponent>(
         [createKatanaCatalog({ source: () => null, link: () => {}, dataset: () => null })],
         undefined,
         { version: '1.0' },

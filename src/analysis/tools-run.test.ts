@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
+import type { ReactCatalogComponent } from '@a2ui/react/v0_9'
 import { createSimFeed, SIM_INSTRUMENTS, subscribeSimQuotes, type SimClock } from '@katanaview/market/sim'
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import { DataContext } from '@a2ui/web_core/v0_9'
@@ -44,7 +44,7 @@ const SYMBOLS = SIM_INSTRUMENTS.slice(0, 4).map((item) => item.ref)
 
 function open(id: string, host: Record<string, unknown>) {
   const tool = BUILT_IN_TOOLS.find((item) => item.id === id)!
-  const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
+  const processor = new MessageProcessor<ReactCatalogComponent>([createKatanaCatalog(env)], undefined, {
     version: '1.0',
   })
   processor.processMessages([

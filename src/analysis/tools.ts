@@ -120,6 +120,60 @@ const returnsAndVolatility = perLocale((): AnalysisDefinition => ({
   ],
 }))
 
+const watchlistPeers = perLocale((): AnalysisDefinition => ({
+  title: t`同业对比 · A2UI`,
+  intent: 'ranking',
+  components: [
+    {
+      id: 'root',
+      component: 'KatanaCompsTable',
+      rows: {
+        '@call': 'stats',
+        args: { symbols: { '@path': '/watchlist' }, interval: { '@path': '/interval' }, count: { '@path': '/count' } },
+      },
+      metrics: [
+        { id: 'change', label: t`区间涨跌`, better: 'higher', format: { style: 'percent', digits: 2, signed: true } },
+        { id: 'volatility', label: t`每根波动`, better: 'lower', format: { style: 'percent', digits: 2 } },
+        { id: 'maxDrawdown', label: t`最大回撤`, better: 'higher', format: { style: 'percent', digits: 2 } },
+      ],
+      labels: {
+        table: t`自选同业对比`,
+        symbol: t`品种`,
+        groups: t`指标分组`,
+        median: t`同业中位数`,
+        mean: t`同业均值`,
+        subject: t`当前`,
+        empty: t`自选中还没有可比较的行情`,
+      },
+      source: t`按当前周期和根数计算，均值和中位数包含自选中的当前品种。`,
+    },
+  ],
+}))
+
+const snapshotPeers = perLocale((): AnalysisDefinition => ({
+  title: t`A 股横向对比 · A2UI`,
+  intent: 'ranking',
+  components: [
+    {
+      ...watchlistPeers().components[0],
+      rows: { '@call': 'query', args: { dataset: 'cn.snapshot', params: { date: { '@path': '/tradeDate' } } } },
+      metrics: [
+        { id: 'changePercent', label: t`涨跌幅`, format: { style: 'percent', digits: 2, signed: true } },
+        { id: 'turnoverRate', label: t`换手率`, format: { style: 'percent', digits: 2 } },
+        { id: 'volumeRatio', label: t`量比`, format: { style: 'number', digits: 2 } },
+      ],
+      labels: {
+        ...(watchlistPeers().components[0].labels as Record<string, string>),
+        table: t`A 股横向对比`,
+        empty: t`没有该日快照`,
+        median: t`样本中位数`,
+        mean: t`样本均值`,
+      },
+      source: t`按成交额取前 200 只。当前品种在样本外时替换末位，均值和中位数按表中样本计算。`,
+    },
+  ],
+}))
+
 const watchlistRisk = perLocale((): AnalysisDefinition => ({
   title: t`自选的波动与回撤`,
   components: [
@@ -924,6 +978,18 @@ export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
     },
   },
   {
+    id: 'watchlist-peers',
+    get name() {
+      return t`同业对比 · A2UI`
+    },
+    get description() {
+      return t`当前品种与自选同业的涨跌、波动、回撤及中位数`
+    },
+    get definition() {
+      return watchlistPeers()
+    },
+  },
+  {
     id: 'watchlist-scatter',
     get name() {
       return t`强弱象限`
@@ -969,6 +1035,18 @@ export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
     },
     get definition() {
       return sessionStatsTool()
+    },
+  },
+  {
+    id: 'cn-snapshot-peers',
+    get name() {
+      return t`A 股横向对比 · A2UI`
+    },
+    get description() {
+      return t`A 股行情快照，比较涨跌幅、换手率和量比`
+    },
+    get definition() {
+      return snapshotPeers()
     },
   },
   ...ashareTools,

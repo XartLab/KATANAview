@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, it } from 'vite-plus/test'
-import type { CostFill } from './execution-cost'
+import { costReport, type CostFill } from './execution-cost'
+import { fillData } from './fill-data'
 import { latencyDistribution, latencyObservations, type LatencyEvent } from './execution-latency'
 import { executionRows } from './execution-monitor'
 import { fillKey, orderKey } from './selection'
@@ -42,6 +43,38 @@ function fill(tradeId: string, qty: string, time: number | null, row = order): C
     spec: null,
   }
 }
+
+it('成交联动只认本实例同合约的回报，金额取实际成交价，缺委托时间不补时长', () => {
+  const other = { ...order, instrumentId: '000001.XSHE', submittedAt: undefined }
+  const orders = [order, other]
+  const instance = {
+    engine: 'SIM',
+    account: 'A',
+    id: 'cn',
+    catalogId: 'k',
+    catalogVersion: '1',
+    orders,
+    fills: orders.map((o) => ({ ...o, tradeId: 'a' })),
+  }
+  const records = orders.map((o, i) => ({
+    ...fill('a', String((i + 1) * 100), 120, o),
+    bench: { basis: 'mid' as const, price: '9', time: 101, dataTime: 100 },
+    spec: { kind: 'stock' as const, contractSize: '1', quote: 'CNY' },
+  }))
+  const rows = costReport(records).sections[0].rows
+  const data = fillData(instance, rows)
+  expect(data.data.map((p) => p.values.amount).sort((a, b) => a - b)).toEqual([1000, 2000])
+  expect(new Set(data.points.map((p) => p.id)).size).toBe(2)
+  expect(data.nodes).toHaveLength(4)
+  const child = { ...order, parentClientId: 'parent' }
+  const family = fillData({ ...instance, orders: [{ ...order, clientOrderId: 'parent' }, child, other] }, rows)
+  expect(family.nodes.find((n) => n.id === orderKey(child))?.parentIds).toEqual([
+    orderKey({ ...order, clientOrderId: 'parent' }),
+  ])
+  expect(family.nodes.find((n) => n.id === records[0].key)?.parentIds).toEqual([orderKey(child)])
+  expect(data.handoffs).toMatchObject([{ value: 20, seconds: 0.02, link: { symbol: '600000.XSHG', account: 'A' } }])
+  expect(fillData({ ...instance, fills: instance.fills.slice(1) }, rows).drivers).toHaveLength(1)
+})
 
 const early = fill('a', '100', 120)
 const late = fill('b', '200', 145)

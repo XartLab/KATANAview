@@ -618,7 +618,7 @@ export function tradeRows(
 export const feeText = (fees: readonly Fee[]): string =>
   fees.length === 0 ? DASH : fees.map((fee) => `${formatFeeAmount(fee.amount)} ${fee.currency}`).join(t`；`)
 
-const FEE_KIND_NAMES: Record<FeeKind, MessageDescriptor> = {
+export const FEE_KIND_NAMES: Record<FeeKind, MessageDescriptor> = {
   commission: msg`佣金`,
   tax: msg`印花税`,
   exchange: msg`过户费`,

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { dec } from '@katanaview/ledger'
 import fc from 'fast-check'
+import { calendarVolumes } from './calendar-volumes'
 import { expect, it } from 'vite-plus/test'
 import {
   costConclusion,
@@ -416,4 +417,47 @@ it('同一实例的不同执行算法、未报算法的父子单、普通未知�
     ['unknown', '0', 1, 1],
     ['pullback', '-1', 1, 1],
   ])
+})
+
+it('日/月趋势用显示时区，跨年环比只取紧邻一段，缺基准和异币费用不报全成本', () => {
+  const trades = [
+    fill({ time: Date.parse('2026-12-31T15:59:59Z'), price: '100.10' }),
+    fill({ time: Date.parse('2026-12-31T16:00:00Z'), price: '100.30' }),
+    fill({ time: Date.parse('2027-02-04T01:00Z'), fees: [{ kind: 'commission', currency: 'CNY', amount: '1' }] }),
+    fill({ time: Date.parse('2027-04-01T05:00Z') }),
+    fill({ time: null }),
+  ]
+  const rows = costReport(trades).sections[0].rows
+  const months = calendarVolumes(rows, 'month', 'Asia/Shanghai', ['OKX'], '')
+  expect(months.map((b) => b.key)).toEqual(['2026-12', '2027-01', '2027-02', '2027-04'])
+  expect(months[0].end).toBe(months[1].start)
+  expect(months[1].costChange).toBe('20.00')
+  expect(months[2].cost).toBeNull()
+  expect(months[3].volumeChange).toBeNull()
+  const fees = costReport([fill({ bench: null })]).feeSections[0]
+  expect(calendarVolumes(fees.rows, 'day', 'utc', ['OKX'], '')[0].cost).toBeNull()
+})
+
+it('随机成交在日、月和每个交易所分桶后恰好算一次，换夏令时不按 24 小时生切', () => {
+  const zone = 'America/New_York'
+  const dst = costReport([fill({ time: Date.parse('2026-03-08T14:00Z') })]).sections[0]
+  const [day] = calendarVolumes(dst.rows, 'day', zone, ['OKX'], '')
+  expect(day.end - day.start).toBe(23 * 3600_000)
+  fc.assert(
+    fc.property(fc.array(fc.integer({ min: 0, max: 365 * 86400 }), { minLength: 1, maxLength: 40 }), (seconds) => {
+      const rows = costReport(
+        seconds.map((s, i) =>
+          fill({ instrument: i % 2 ? 'B.BINANCE' : 'A.OKX', time: Date.UTC(2026, 0, 1) + s * 1000 }),
+        ),
+      ).sections[0].rows
+      for (const step of ['day', 'month'] as const) {
+        const bins = calendarVolumes(rows, step, zone, ['OKX', 'BINANCE'], '')
+        expect(bins.reduce((sum, b) => sum + b.fills, 0)).toBe(rows.length)
+        for (const bin of bins) {
+          expect(bin.segments.reduce((sum, s) => sum + s.value, 0)).toBe(bin.count)
+          expect(rows.filter((r) => r.fill.time! >= bin.start && r.fill.time! < bin.end)).toHaveLength(bin.fills)
+        }
+      }
+    }),
+  )
 })

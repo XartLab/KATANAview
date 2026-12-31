@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { MessageProcessor } from '@a2ui/web_core/processing'
-import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
+import type { ReactCatalogComponent } from '@a2ui/react/v0_9'
 import { I18nProvider } from '@lingui/react'
 import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import type { ReactNode } from 'react'
@@ -40,7 +40,7 @@ describe('新增件：样例定义与目录', () => {
     it(`${name}：样例定义过 checkDefinition，目录收得下`, () => {
       expect(COMPONENT_NAMES).toContain(name)
       expect(checkDefinition(sample, COMPONENT_NAMES)).toEqual({ ok: true, definition: sample })
-      const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
+      const processor = new MessageProcessor<ReactCatalogComponent>([createKatanaCatalog(env)], undefined, {
         version: '1.0',
       })
       expect(() =>
@@ -91,7 +91,7 @@ describe('新增件：样例定义与目录', () => {
       const components = sample.components.map((c) =>
         (c as { component: string }).component === name ? { ...c, ...props } : c,
       )
-      const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
+      const processor = new MessageProcessor<ReactCatalogComponent>([createKatanaCatalog(env)], undefined, {
         version: '1.0',
       })
       expect(() =>
@@ -129,7 +129,7 @@ describe('新增件：样例定义与目录', () => {
     })
     expect(checkDefinition(good, COMPONENT_NAMES)).toEqual({ ok: true, definition: good })
     const surface = (surfaceId: string, definition: { components: unknown[] }) => () =>
-      new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
+      new MessageProcessor<ReactCatalogComponent>([createKatanaCatalog(env)], undefined, {
         version: '1.0',
       }).processMessages([
         {
@@ -151,7 +151,7 @@ describe('新增件：样例定义与目录', () => {
 
   it('目录里缺一个必填字段的定义被挑出来（Ladder 没写 boardField）', () => {
     const { boardField: _skip, ...rest } = PIECE_SAMPLES.Ladder.components[1] as Record<string, unknown>
-    const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
+    const processor = new MessageProcessor<ReactCatalogComponent>([createKatanaCatalog(env)], undefined, {
       version: '1.0',
     })
     expect(() =>
@@ -180,7 +180,7 @@ describe('组件卡的画法（#669）：定义与目录', () => {
     ],
   })
   const surface = (surfaceId: string, definition: { components: unknown[] }) => () =>
-    new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
+    new MessageProcessor<ReactCatalogComponent>([createKatanaCatalog(env)], undefined, {
       version: '1.0',
     }).processMessages([
       {

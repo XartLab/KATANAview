@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
+import type { ReactCatalogComponent } from '@a2ui/react/v0_9'
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import { ComponentContext, GenericBinder } from '@a2ui/web_core/resolution'
 import { describe, expect, it } from 'vite-plus/test'
@@ -14,7 +14,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
 
 function bind(components: Record<string, unknown>[], id: string, dataModel: Record<string, unknown> = {}) {
   const catalog = createKatanaCatalog(env)
-  const processor = new MessageProcessor<ReactComponentImplementation>([catalog], undefined, { version: '1.0' })
+  const processor = new MessageProcessor<ReactCatalogComponent>([catalog], undefined, { version: '1.0' })
   processor.processMessages([
     { version: '1.0', createSurface: { surfaceId: 's', catalogId: CATALOG_ID, components, dataModel } },
   ])

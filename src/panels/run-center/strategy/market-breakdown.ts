@@ -71,6 +71,20 @@ export function marketBreakdown(
     })),
   }))
 }
+
+export function volumeParts(
+  group: readonly PricedFill[],
+  venues: string[],
+  unknown: string,
+  metric: ReturnType<typeof volumeMetric>,
+) {
+  return byKey(group, (r) => venueOf(r.fill.instrument)).map(([venue, items]) => ({
+    label: venueLabel(venue, unknown),
+    color: marketColor(venues.indexOf(venue)),
+    value: metric.value(items),
+  }))
+}
+
 // 按绝对时间等距分段，标签跟随工作台时区。无成交的时段也占一格，避免压掉等待时间。
 export function volumeBins(
   rows: readonly PricedFill[],
@@ -94,11 +108,7 @@ export function volumeBins(
     const at = first + i * step
     const group = bins.get(String(at)) ?? []
     const stamp = formatDateTime(at, zone)
-    const parts = byKey(group, (r) => venueOf(r.fill.instrument)).map(([venue, items]) => ({
-      label: venueLabel(venue, unknown),
-      color: marketColor(venues.indexOf(venue)),
-      value: metric.value(items),
-    }))
+    const parts = volumeParts(group, venues, unknown, metric)
     const time = step >= 86400000 ? stamp.slice(5, 10) : stamp.slice(11, step < 60000 ? 19 : 16)
     return {
       key: String(at),

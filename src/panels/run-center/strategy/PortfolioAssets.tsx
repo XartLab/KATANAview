@@ -22,6 +22,7 @@ import { PortfolioWeights } from './PortfolioWeights'
 import { pnlTone } from '../run-center-model'
 import { byKey } from './market-breakdown'
 import { AccountExposure } from './AccountExposure'
+import { PortfolioPerformance } from './PortfolioPerformance'
 import './portfolio-exposure.css'
 import type { StrategyView } from './types'
 
@@ -51,7 +52,8 @@ export function PortfolioAssets({
   const accounts = input.accounts.filter((a) => a.archivedAt === null)
   const account = accounts.find((a) => a.id === accountId)
   const id = account?.id
-  const [exposure, setExposure] = useState(false)
+  const [modeId, setModeId] = useState('account')
+  const exposure = modeId === 'exposure'
   const [pickedLeaf, setPickedLeaf] = useState<string>()
   const selectedRow = useRef<HTMLTableRowElement>(null)
   useLayoutEffect(() => {
@@ -66,19 +68,20 @@ export function PortfolioAssets({
       setChosen(next)
     }
     setPickedLeaf(leafId)
-    setExposure(false)
+    if (exposure) setModeId('account')
   }
   const mode = (
     <Segmented
       size="sm"
       label={t`组合资产视图`}
-      value={exposure ? 'exposure' : 'account'}
+      value={modeId}
       options={[
         ['account', t`账户持仓`],
         ['exposure', t`跨账户敞口`],
+        ['performance', t`区间归因`],
       ]}
       onValue={(value) => {
-        if (value) setExposure(value === 'exposure')
+        if (value) setModeId(value)
       }}
     />
   )
@@ -112,17 +115,22 @@ export function PortfolioAssets({
         : target && host.panelAction(shown.id, { type: 'set', key: 'target', value: target.id })
     if (applied && !applied.ok) setOpenError(applied.message)
   }
+  const accountControls = (
+    <>
+      {mode}
+      <Select
+        label={t`资产账户`}
+        width={240}
+        value={id ?? null}
+        options={accounts.map((a) => [a.id, label(a)])}
+        onValue={(next) => choose(next)}
+      />
+    </>
+  )
   const details = (
     <>
       <div className="kc-cost-chips" data-portfolio-account={id}>
-        {!exposure && mode}
-        <Select
-          label={t`资产账户`}
-          width={240}
-          value={id ?? null}
-          options={accounts.map((a) => [a.id, label(a)])}
-          onValue={(next) => choose(next)}
-        />
+        {modeId === 'account' && accountControls}
         {account && target && (
           <Select
             label={t`目标组合`}
@@ -326,9 +334,20 @@ export function PortfolioAssets({
   )
   return (
     <>
-      <div hidden={exposure} className="kc-asset-details">
+      <div hidden={modeId !== 'account'} className="kc-asset-details">
         {details}
       </div>
+      {modeId === 'performance' && (
+        <div className="kc-asset-details">
+          <div className="kc-cost-chips">
+            {accountControls}
+            {!account && <span>{accounts.length ? t`请选择台账账户` : t`还没有台账账户`}</span>}
+          </div>
+          {account && (
+            <PortfolioPerformance key={account.id} account={account} accounts={accounts} now={view.now ?? 0} />
+          )}
+        </div>
+      )}
       {exposure && (
         <AccountExposure
           lead={mode}

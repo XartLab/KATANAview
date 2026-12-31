@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { A2uiSurface, type ReactComponentImplementation } from '@a2ui/react/v0_9'
+import { A2uiSurface, type ReactCatalogComponent } from '@a2ui/react/v0_9'
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import type { A2uiErrorPayload, SurfaceModel } from '@a2ui/web_core/v0_9'
 import type { I18n, MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
+import { createLinkHub, LinkGroupProvider } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import '@katana-ui/react/a2ui.css'
 import '../styles/analysis.css'
 import { AnalysisSelection, wireQueryLinks } from './row-link'
 import { wireCites } from './cite-wiring'
+import { bindKitData } from './kit-data'
 import { checkDefinition, type AnalysisDefinition } from './definition'
 import { createFetchRegistry, type FetchRegistry, type FetchSummary } from './fetching'
 import type { AnalysisEnv } from './functions'
@@ -31,7 +34,7 @@ import { renderProblem } from '../i18n/problem'
 
 let nextSurface = 0
 
-type Surface = SurfaceModel<ReactComponentImplementation>
+type Surface = SurfaceModel<ReactCatalogComponent>
 
 const CODE_LABELS: Record<string, MessageDescriptor> = {
   EXPRESSION_ERROR: msg`平台函数出错`,
@@ -95,8 +98,9 @@ export function AnalysisSurface({
   /** 建好的 surface（建不出来时 surface 是 null，报错照样记在这个 id 上）。 */
   const [live, setLive] = useState<{
     id: string
-    processor: MessageProcessor<ReactComponentImplementation>
+    processor: MessageProcessor<ReactCatalogComponent>
     surface: Surface | null
+    links: { hub: ReturnType<typeof createLinkHub>; dataLink: string }
     log: RawLog
     fetching: FetchRegistry
   } | null>(null)
@@ -117,7 +121,7 @@ export function AnalysisSurface({
     const log = createRawLog()
     // 「在取什么」的登记表一个 surface 一张（#1234）：query 登记、表格的加载态读，surface 重建时跟着丢。
     const fetching = createFetchRegistry()
-    const processor = new MessageProcessor<ReactComponentImplementation>(
+    const processor = new MessageProcessor<ReactCatalogComponent>(
       [createKatanaCatalog({ ...env, record: log.record, fetching })],
       undefined,
       {
@@ -140,6 +144,7 @@ export function AnalysisSurface({
     )
     // 来源角标（cite-wiring.ts）：值里的 field 调用写 /cite/<键>，先在数据模型里占好位置。
     const wired = wireCites(wireQueryLinks(definition.components, env.dataset))
+    const kit = bindKitData(wired.components)
     const cite = Object.fromEntries(wired.keys.map((key) => [key, null]))
     written.current = new Map(Object.entries(initial).map(([key, value]) => [key, JSON.stringify(value ?? null)]))
     try {
@@ -149,8 +154,8 @@ export function AnalysisSurface({
           createSurface: {
             surfaceId: id,
             catalogId: CATALOG_ID,
-            components: wired.components,
-            dataModel: { ...definition.dataModel, params: startParams, cite, ...initial },
+            components: kit.components,
+            dataModel: { ...definition.dataModel, params: startParams, cite, ...initial, _kit: kit.slots },
           },
         },
       ])
@@ -159,6 +164,12 @@ export function AnalysisSurface({
     }
     const surface = (processor.model.surfacesMap.get(id) as Surface | undefined) ?? null
     const subscription = surface?.onError.subscribe((error) => report(error))
+    let stopKit: (() => void) | undefined
+    try {
+      if (surface) stopKit = kit.connect(surface)
+    } catch (error) {
+      report({ code: 'EXPRESSION_ERROR', message: error instanceof Error ? error.message : String(error) })
+    }
     // 用户改输入控件：整份 /params 交给面板存。订阅是外部系统（A2UI 数据模型）的事件，不在渲染里。
     let lastParams = JSON.stringify(startParams)
     const paramsSubscription = surface?.dataModel.subscribe<Record<string, unknown>>('/params', (value) => {
@@ -169,9 +180,10 @@ export function AnalysisSurface({
     })
     // surface 是处理器（外部系统）建出来的，建的时候平台函数就开始取数、订阅，不能挪到渲染里；建完放进 state 才画得出来。
     // oxlint-disable-next-line react/set-state-in-effect
-    setLive({ id, processor, surface, log, fetching })
+    setLive({ id, processor, surface, log, fetching, links: { hub: createLinkHub(), dataLink: 'analysis' } })
     return () => {
       subscription?.unsubscribe()
+      stopKit?.()
       paramsSubscription?.unsubscribe()
       if (surface) processor.processMessages([{ version: '1.0', deleteSurface: { surfaceId: id } }])
     }
@@ -214,7 +226,9 @@ export function AnalysisSurface({
       {current?.surface && (
         <div className="kc-an-view" hidden={mode === 'raw'}>
           <AnalysisSelection value={selected}>
-            <A2uiSurface surface={current.surface} />
+            <LinkGroupProvider {...current.links}>
+              <A2uiSurface surface={current.surface} />
+            </LinkGroupProvider>
           </AnalysisSelection>
         </div>
       )}

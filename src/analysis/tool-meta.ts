@@ -41,6 +41,7 @@ const meta = (category: ToolCategory, size?: Meta['size']): Meta => ({ category,
  *   今昨对比 12 × 11：四列约 410px，12 行指标加表头与总评约 11 行（#2681）。
  */
 const META: Readonly<Record<string, Meta>> = {
+  'cn-snapshot-peers': meta('rank', { w: 12, h: 11 }),
   'cn-indices': meta('market', { w: 10, h: 11 }),
   'cn-market-breadth': meta('market', { w: 20, h: 11 }),
   // 大盘指标 40 × 4：口径一行、两条比例条并排、9 格读数一行；趋势强度 24 × 18：读数一行、两张图、表放得下十来行。

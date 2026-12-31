@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
+import type { ReactCatalogComponent } from '@a2ui/react/v0_9'
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import { DataContext } from '@a2ui/web_core/v0_9'
 import { describe, expect, it } from 'vite-plus/test'
@@ -18,7 +18,7 @@ const shown = (problem: Parameters<typeof renderProblem>[0]) => renderProblem(pr
 const env = { source: () => null, link: () => {}, dataset: () => null }
 
 function surfaceWith(dataModel: Record<string, unknown>, analysisEnv: AnalysisEnv = env) {
-  const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(analysisEnv)], undefined, {
+  const processor = new MessageProcessor<ReactCatalogComponent>([createKatanaCatalog(analysisEnv)], undefined, {
     version: '1.0',
   })
   const components = [{ id: 'root', component: 'Text', text: 'x' }]

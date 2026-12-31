@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react'
 import { accessSync, constants } from 'node:fs'
 import { defineConfig, normalizePath } from 'vite-plus'
 import { appVersionDefine } from './scripts/app-version-define.ts'
-import { katanauiSourcePlugin } from './scripts/katanaui-source-plugin.ts'
+import { katanauiSourcePlugin, linkedCatalog } from './scripts/katanaui-source-plugin.ts'
 import { assetNamesPlugin } from './scripts/asset-names-plugin.ts'
 import { messageClassesPlugin } from './scripts/message-classes-plugin.ts'
 import { serviceHandoffPlugin } from './scripts/service-handoff-plugin.ts'
@@ -84,7 +84,7 @@ const workbenchTests =
 
 export default defineConfig({
   // 版本号注入（scripts/app-version-define.ts）。
-  define: appVersionDefine,
+  define: { ...appVersionDefine, __KATANA_LINKED_A2UI__: linkedCatalog('node_modules/@katana-ui/react') },
   // Relative asset URLs: the build runs from any static host or file path.
   base: './',
   server: {
@@ -132,6 +132,11 @@ export default defineConfig({
     // 2026-12-24 冷启动实测：首次加载热力图时发现这两个子路径会重做预构建并整页刷新。
     include: [
       '@web3icons/react/dynamic',
+      '@a2ui/react',
+      '@a2ui/react/v0_9',
+      '@a2ui/web_core/v1_0',
+      '@a2ui/web_core/resolution',
+      '@a2ui/web_core/processing',
       'three/addons/lines/LineSegmentsGeometry.js',
       'three/addons/lines/webgpu/LineSegments2.js',
     ],

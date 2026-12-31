@@ -344,7 +344,7 @@ msgstr "{days, plural, one {# day} other {# days}} {hours, plural, one {# hour} 
 
 #: src/panels/ledger-tables/fill-check.ts
 msgid "{from} 至 {to}"
-msgstr ""
+msgstr "{from} to {to}"
 
 #: src/panels/ledger-tables/journal-view.ts
 msgid "{hours, plural, other {# 小时}}"
@@ -3089,7 +3089,7 @@ msgstr "Normal"
 
 #: src/panels/ledger-tables/OrderProgressCell.tsx
 msgid "母单"
-msgstr ""
+msgstr "Parent"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "母单意图"
@@ -4178,7 +4178,7 @@ msgstr "Reset ledger…"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "重试"
-msgstr ""
+msgstr "Retry"
 
 #: src/panels/ledger-tables/FillCheckLine.tsx
 msgid "重连核对"

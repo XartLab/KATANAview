@@ -3,9 +3,10 @@ import { useMemo, useRef, useState, useEffect, type ReactNode } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { dec } from '@katanaview/ledger'
-import { Sunburst, useDistributionBrush, createLinkHub, LinkGroupProvider } from '@katana-ui/react/blocks'
+import { createLinkHub, LinkGroupProvider } from '@katana-ui/react/blocks'
 import { GaugeBar } from '@katana-ui/react/quotes'
-import { DistributionBars } from '@katana-ui/react/quant'
+import { ExecutionVolume } from './ExecutionVolume'
+import type { CalendarStep } from './calendar-volumes'
 import { openSourceIds } from '../../../connections/connect/connection'
 import { useDirectory } from '../../../connections/sources/data-sources'
 import { liveSourceFor } from '../../../connections/sources/sources'
@@ -22,9 +23,8 @@ import { costReport, feeGap } from './execution-cost'
 import { executionTotals, type ExecutionMetric } from './execution-insight'
 import { done, executionIssueCounts, executionIssues, executionRows, venueOf, venueQuality } from './execution-monitor'
 import { useDisplayZone } from '../../../time/use-display-zone'
-import { zoneOffsetLabel } from '../../../time/zone'
-import { formatDateTime, formatTime } from '../../../time/format'
-import { venueLabel, volumeBins, marketColor, marketBreakdown, volumeMetric } from './market-breakdown'
+import { formatDateTime, formatTime, sameDay } from '../../../time/format'
+import { venueLabel, marketColor } from './market-breakdown'
 import { orderStatus } from './activity'
 import { orderKey, instanceKey } from './selection'
 import type { StrategyView } from './types'
@@ -45,7 +45,6 @@ import { StrategyBenchmarks, BenchmarkSummary, useBenchmarkComparison } from './
 import { IntervalDetail } from './IntervalDetail'
 
 const pct = (n: number) => n.toFixed(1) + '%'
-const compact = Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 2 })
 
 // Talos Analytics p.13 的同屏阅读顺序。订单率按独立单和末级子单计，成交额只取同币种。
 type AnalyticsProps = {
@@ -80,6 +79,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
   const [metric, setMetric] = useState('')
   const [gapsOnly, setGapsOnly] = useState(false)
   const [sectionId, setSection] = useState('')
+  const [step, setStep] = useState<'auto' | CalendarStep>('auto')
   const [costSlice, setCostSlice] = useState<CostSlice>({ dimension: 'strategy' })
   const [threshold, setThreshold] = useState('')
   const deadline = threshold && Number(threshold) > 0 ? Number(threshold) * 1000 : null
@@ -106,25 +106,17 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
     (filter || data.executionMethod ? sections.find((s) => data.prices(s.rows, ['range']).length) : undefined) ??
     sections[0]
   const orderList = page === 'orders' ? executionList(rows, scoped, costFills) : []
-  const during = data.prices(section?.rows ?? [], ['venue', 'symbol'])
   const leaves = scoped.filter((r) => !r.children.length)
   const quality = venueQuality(scoped)
+  const during = data.prices(section?.rows ?? [], ['venue', 'symbol'])
+  const methods = Array.from(new Set((section?.rows ?? []).map(({ fill }) => fill.method ?? 'unknown')))
   const priced = data.prices(section?.rows ?? [])
   const showGaps = page === 'market' && gapsOnly && priced.some(feeGap)
   const prices = showGaps ? priced.filter(feeGap) : priced
   const stats = executionTotals(prices)
-  const volume = volumeMetric(section?.rows ?? [])
   const venues = Array.from(
     new Set([...rows.map((r) => r.venue), ...(section?.rows ?? []).map((p) => venueOf(p.fill.instrument))]),
   )
-  const chart = marketBreakdown(during, unknown, venues, volume)
-  const bars = volumeBins(data.prices(section?.rows ?? [], ['range']), venues, unknown, zone, volume)
-  const first = period ? bars.findIndex((b) => b.end > period[0] && b.start < period[1]) : -1
-  const last = period ? bars.findLastIndex((b) => b.start < period[1]) : -1
-  const selectPeriod = (range: readonly [number, number] | null) => {
-    setPeriod(range ? [bars[range[0]].start, bars[range[1] - 1].end] : null)
-  }
-  const brush = useDistributionBrush(bars, first < 0 ? null : [first, last + 1], selectPeriod)
   const selectedKey = selected && instanceKey(selected)
   // 预览不向其他面板发布选择，显式指定的委托也不能被筛选结果里的另一单替代。
   const current = view.order
@@ -261,6 +253,15 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
                 {t`全部场所`} / {filter.symbol ?? venueLabel(filter.venue, unknown)} ×
               </Button>
             )}
+            {page === 'market' && methods.length > 1 && !data.executionMethod && (
+              <Select
+                label={t`按执行方式筛选`}
+                value={null}
+                placeholder={t`全部执行方式`}
+                options={methods.map((method) => [method, executionMethodLabel(method)])}
+                onValue={(executionMethod) => data.select({ executionMethod })}
+              />
+            )}
             {data.executionMethod && (
               <Button size="sm" onClick={() => data.select({ executionMethod: undefined })}>
                 {t`执行方式`} / {executionMethodLabel(data.executionMethod)} ×
@@ -275,9 +276,14 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
               <Button
                 size="sm"
                 title={formatDateTime(period[0], zone) + ' – ' + formatDateTime(period[1], zone)}
-                onClick={() => selectPeriod(null)}
+                onClick={() => setPeriod(null)}
               >
-                {formatTime(period[0], false, zone)} – {formatTime(period[1], false, zone)} ×
+                {sameDay(period[0], period[1], zone)
+                  ? formatTime(period[0], false, zone) + ' – ' + formatTime(period[1], false, zone)
+                  : formatDateTime(period[0], zone).slice(0, 10) +
+                    ' – ' +
+                    formatDateTime(period[1] - 1, zone).slice(0, 10)}{' '}
+                ×
               </Button>
             )}
             <span className="kc-cost-note" title={reasons.join(' · ')}>
@@ -456,42 +462,15 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
         !emptyOrders && (
           <>
             <div className="kc-market-matrix kc-execution-overview">
-              <section>
-                <strong>
-                  {volume.countOnly ? t`分场所成交笔数` : t`分场所成交额`}
-                  {!volume.countOnly && section?.currency && ` · ${section.currency}`} ·{' '}
-                  {zoneOffsetLabel(zone, bars[0]?.start ?? view.now)}
-                </strong>
-                <div className="kc-market-volume">
-                  <Sunburst
-                    variant="compact"
-                    labels="auto"
-                    nodes={chart}
-                    label={t`场所 / 品种`}
-                    empty={volume.countOnly ? t`没有成交` : t`缺成交额`}
-                    format={(v) => compact.format(v)}
-                    selected={
-                      filter ? JSON.stringify(filter.symbol ? [filter.venue, filter.symbol] : [filter.venue]) : null
-                    }
-                    onSelect={(id) => {
-                      if (id === null) return change(null)
-                      for (const node of chart) {
-                        const child = node.children.find((c) => c.id === id)
-                        if (child || id === node.id) return change(JSON.parse(node.id)[0], child?.label)
-                      }
-                    }}
-                  />
-                  <div className="kc-volume-bars">
-                    <DistributionBars
-                      bins={{ items: bars, brush, countPosition: 'axis' }}
-                      label={volume.countOnly ? t`分时成交笔数` : t`分时成交额`}
-                      height="fill"
-                      formatCount={(n) => compact.format(n)}
-                      empty={t`未记录成交时间`}
-                    />
-                  </div>
-                </div>
-              </section>
+              <ExecutionVolume
+                step={step}
+                setStep={setStep}
+                data={data}
+                section={section}
+                during={during}
+                venues={venues}
+                now={view.now}
+              />
               <section>
                 <strong className="kc-uptime-heading">
                   <span title={t`只计行情订阅明确报告的在线与中断时间。空白时段不进分母。`}>

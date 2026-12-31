@@ -267,6 +267,17 @@ test.describe('多场所共用一套工作台', () => {
       const analysis = center.locator('.kc-analytics')
       const button = (name: string) => analysis.getByRole('button', { name, exact: true })
       await expect(analysis).toContainText('25/25', { timeout: 30000 })
+      // 模拟价格随交易日变化。独立按引擎逐笔回报的分和股重算成交额，不读取界面或工作台的汇总值。
+      const records = market!.fills.filter((f) => f.strategy_id === 'cn-core')
+      expect(records).toHaveLength(25)
+      const cents = (suffix = '') =>
+        records
+          .filter((f) => String(f.instrument_id).endsWith(suffix))
+          .reduce((sum, f) => sum + Math.round(Number(f.last_px) * 100) * Number(f.last_qty), 0)
+      const cash = (n: number) =>
+        (n / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      const shenzhen = cash(cents('.XSHE'))
+
       const stat = (id: string) => analysis.locator('[data-stat="' + id + '"]')
       await expect(stat('volume')).toContainText('CNY')
       await expect(stat('fees')).toContainText('125.00')
@@ -274,6 +285,23 @@ test.describe('多场所共用一套工作台', () => {
       await expect(stat('cost')).toContainText('177.00')
       await expect(analysis.locator('.kc-venue-bars button')).toHaveCount(3)
       await shot(page, 'cn-execution')
+      await test.step('按日和按月查看同一批成交，拖选后返回原始成交', async () => {
+        const trend = analysis.getByRole('group', { name: '成交趋势周期' })
+        await trend.getByText('月', { exact: true }).click()
+        await expect(analysis.locator('.kc-volume-change')).toContainText(/\d{4}-\d{2}/)
+        await trend.getByText('日', { exact: true }).click()
+        await expect(analysis.locator('.kc-volume-change')).toContainText(/\d{4}-\d{2}-\d{2}/)
+        const day = analysis.locator('[data-calendar="day"] [data-slot="distribution-bin"]').first()
+        await day.click()
+        await expect(day).toHaveAttribute('aria-pressed', 'true')
+        await shot(page, 'cn-calendar')
+        await stat('volume').getByRole('button').click()
+        await expect(analysis).toHaveAttribute('data-view', 'fills')
+        await button('返回图表').click()
+        await day.press('Escape')
+        await trend.getByText('分时', { exact: true }).click()
+        await expect(stat('cost')).toContainText('177.00')
+      })
       await test.step('可用率明细标明采样品种，切回场所图不改变成交口径', async () => {
         await button('观测记录').click()
         const observations = analysis.locator('.kc-venue-observations')
@@ -336,8 +364,8 @@ test.describe('多场所共用一套工作台', () => {
         await expect(result.locator('tbody tr td:first-child')).toHaveText(['北交所', '深交所', '上交所'])
         await amount.click()
         await expect(result.locator('tbody tr td:first-child')).toHaveText(['上交所', '深交所', '北交所'])
-        await result.getByRole('row').filter({ hasText: '深交所' }).getByText('58,679.00', { exact: true }).click()
-        await expect(stat('volume')).toContainText('58,679.00')
+        await result.getByRole('row').filter({ hasText: '深交所' }).getByText(shenzhen, { exact: true }).click()
+        await expect(stat('volume')).toContainText(shenzhen)
         await expect(result.locator('tbody tr')).toHaveCount(3)
         await expect(result.getByRole('row').filter({ hasText: '上交所' })).toBeVisible()
         await expect(analysis.locator('.kc-venue-bars button')).toHaveCount(1)
@@ -497,9 +525,9 @@ test.describe('多场所共用一套工作台', () => {
       await test.step('点任一指标，洞察卡和指标栏使用同一口径，数量不加货币单位', async () => {
         const card = analysis.locator('[data-slot="ai-insight-card"]')
         for (const [id, label, value] of [
-          ['volume', '成交额', '210,001.00'],
+          ['volume', '成交额', cash(cents())],
           ['orders', '成交订单', '25'],
-          ['average', '平均每单', '8,400.04'],
+          ['average', '平均每单', cash(cents() / 25)],
           ['fees', '手续费', '125.00'],
           ['slippage', '滑点', '52.00'],
         ] as const) {
@@ -531,7 +559,7 @@ test.describe('多场所共用一套工作台', () => {
         await expect(fills.locator('tbody tr')).toHaveCount(25)
         await insight.getByRole('button', { name: '按场所' }).click()
         await insight.getByRole('button', { name: /深交所/ }).click()
-        await expect(stat('volume')).toContainText('58,679.00')
+        await expect(stat('volume')).toContainText(shenzhen)
         await expect(fills.locator('tbody tr').filter({ hasNotText: '.XSHE' })).toHaveCount(0)
         await analysis.getByRole('button', { name: /全部场所/ }).click()
         const plot = insight.locator('[data-slot=insight-plot]')
@@ -544,6 +572,38 @@ test.describe('多场所共用一套工作台', () => {
         await expect(fills.locator('tbody tr')).toHaveCount(25)
         await expect(stat('cost')).toContainText('177.00')
       })
+      if (process.env.KATANAUI_DIR && process.env.E2E_DEV === '1')
+        await test.step('A2UI 的成交分布、执行路径、交接和洞察按成交号与台账双向联动', async () => {
+          const toggle = button('成交联动 · A2UI')
+          await toggle.click()
+          const story = analysis.locator('.kc-fill-links')
+          const points = story.locator('[data-slot="beeswarm"] circle[data-id]')
+          await expect(points).toHaveCount(25)
+          await fills.getByRole('button', { name: 'CN-16-1', exact: true }).click()
+          await expect(story.locator('[data-slot="beeswarm"] [data-id*="CN-16-1"]')).toHaveAttribute(
+            'data-active',
+            'true',
+          )
+          await expect(story.locator('[data-slot="agent-handoffs"] [data-selected]')).toHaveCount(1)
+          for (const slot of ['branch-graph', 'beeswarm', 'agent-handoffs', 'ai-insight-card']) {
+            await expect(story.locator('[data-slot="' + slot + '"]')).toBeInViewport()
+          }
+          // 命中检测由整块绘图区处理，SVG 圆点不接收指针事件。
+          const plot = story.locator('[data-slot="beeswarm"]')
+          const dot = plot.locator('circle[data-id*="CN-16-2"]')
+          await expect.poll(() => dot.evaluate((el) => Number(el.getAttribute('r')))).toBeGreaterThan(1)
+          const position = await dot.evaluate((el) => {
+            const point = el.getBoundingClientRect()
+            const rect = el.closest('[data-slot="beeswarm"]')!.getBoundingClientRect()
+            return { x: point.left + point.width / 2 - rect.left, y: point.top + point.height / 2 - rect.top }
+          })
+          await plot.click({ position })
+          await expect(fills.locator('tr[data-selected="true"]')).toContainText('CN-16-2')
+          await expect(story.getByRole('option', { selected: true })).toContainText('CN-16-2')
+          await expect(fills.locator('tbody tr')).toHaveCount(25)
+          await shot(page, 'cn-a2ui-linked')
+          await toggle.click()
+        })
       await fills.getByRole('button', { name: 'CN-16-2', exact: true }).click()
       await expect(analysis.locator('.kc-exec-detail')).toContainText('CN-16-2')
       const detail = analysis.locator('.kc-exec-detail')
@@ -953,12 +1013,50 @@ test.describe('多场所共用一套工作台', () => {
         await expect(p.nth(7)).toHaveText('-200')
         await button('显示全部品种').click()
       })
+      await test.step('同一资产账户的策略、品种与收支项使用同一笔成交费用', async () => {
+        await button('区间归因').click()
+        const cash = analysis.getByRole('region', { name: '区间归因' })
+        const detail = cash.getByRole('table', { name: '收支明细 · CNY' })
+        await expect(detail.getByText('cn-growth').first()).toBeVisible()
+        const total = await cash.locator('[data-stat="paid-fees"] .k-stat-value').first().innerText()
+        expect(Number(total.replaceAll(',', ''))).toBeLessThan(0)
+        for (const axis of ['按品种', '按收支项', '按策略']) {
+          await cash.getByRole('button', { name: axis, exact: true }).click()
+          await expect(detail.getByText('cn-core').first()).toBeVisible()
+          await expect(cash.locator('[data-stat="paid-fees"] .k-stat-value').first()).toHaveText(total)
+        }
+        await shot(page, 'cn-period-contributions')
+        await button('账户持仓').click()
+        await expect(analysis.locator('[data-portfolio-account]')).toHaveAttribute('data-portfolio-account', accountId!)
+      })
       await test.step('跨账户敞口限定模拟账户，按品种下钻到原账户的持仓行', async () => {
         await button('跨账户敞口').click()
         const exposure = analysis.locator('.kc-account-exposure')
         await expect(exposure).toHaveAttribute('data-exposure-scope', 'sim')
-        const included = exposure.locator('[data-stat="included"] .k-stat-value')
-        const before = await included.innerText()
+        // 参考汇率异步到达。无汇率时 5 个股票或 3 个合约必须原币单列，不能拿初次渲染的覆盖数当基准。
+        const expectCoverage = () =>
+          expect
+            .poll(() =>
+              exposure.evaluate((root) => {
+                const count = root.querySelector('[data-stat="included"] .k-stat-value')?.textContent
+                const notes = Array.from(root.querySelectorAll('.kc-bo-notes span'), (n) => n.textContent ?? '')
+                if (notes.some((n) => n.includes('持仓没有行情'))) return 'waiting'
+                let accounted = 0
+                for (const [ccy, n] of [
+                  ['CNY', 5],
+                  ['USDT', 3],
+                ] as const) {
+                  if (notes.some((note) => note.startsWith('1 ' + ccy + ' = '))) accounted += n
+                  else if (
+                    !notes.some((note) => note.includes('另有持仓') && note.includes(ccy) && note.includes('没有汇率'))
+                  )
+                    return 'missing ' + ccy
+                }
+                return count === accounted + '/8' ? 'reconciled' : count + ' vs ' + accounted
+              }),
+            )
+            .toBe('reconciled')
+        await expectCoverage()
         await exposure.getByRole('button', { name: '按策略', exact: true }).click()
         const shared = exposure.locator('tr[data-exposure-instrument="689990.XSHG"]')
         for (const [strategy, qty] of [
@@ -967,7 +1065,7 @@ test.describe('多场所共用一套工作台', () => {
         ]) {
           await exposure.getByRole('button', { name: strategy, exact: true }).click()
           await expect(shared.getByRole('cell').nth(3)).toHaveText(qty)
-          await expect(included).toHaveText(before)
+          await expectCoverage()
         }
         await shot(page, 'cn-strategy-exposure')
         await shared.getByRole('button').click()
