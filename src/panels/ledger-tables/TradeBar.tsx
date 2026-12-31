@@ -6,7 +6,6 @@ import { PnlText } from '@katana-ui/react/quant'
 import { Button } from '../../ui/Button'
 import { exitOptions, NO_EXITS } from './panel-exits'
 import { Select } from '../../ui/Select'
-import { ConfirmOrder } from '../kit/order/ConfirmOrder'
 import { usePanelHost } from '../kit/host'
 import { bookTag, heldBooks, otherBooks } from '../kit/order/held-books'
 import { useTradeNote } from '../kit/order/trade-note'
@@ -103,18 +102,6 @@ export function TradeBar({
         <p className="kc-dom-trade-hint is-bad" role="alert">
           {note.text}
         </p>
-      )}
-      {!positionOnly && trading.confirming && (
-        <ConfirmOrder
-          side={trading.confirming.side}
-          title={trading.confirming.title}
-          lines={trading.confirming.lines}
-          {...('bulk' in trading.confirming
-            ? { description: trading.confirming.description, confirmLabel: trading.confirming.confirmLabel }
-            : {})}
-          onClose={trading.dismiss}
-          onConfirm={trading.confirm}
-        />
       )}
     </div>
   )

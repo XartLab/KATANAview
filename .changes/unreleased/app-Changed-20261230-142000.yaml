@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: Faster first load: message catalogs are fetched only when you switch language or edit translations.
+time: 2026-12-30T14:20:00Z

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { lingui } from '@lingui/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { accessSync, constants } from 'node:fs'
@@ -7,6 +6,7 @@ import { defineConfig, normalizePath } from 'vite-plus'
 import { appVersionDefine } from './scripts/app-version-define.ts'
 import { katanauiSourcePlugin } from './scripts/katanaui-source-plugin.ts'
 import { assetNamesPlugin } from './scripts/asset-names-plugin.ts'
+import { linguiPlugin } from './scripts/lingui-plugin.ts'
 import { messageClassesPlugin } from './scripts/message-classes-plugin.ts'
 import { serviceHandoffPlugin } from './scripts/service-handoff-plugin.ts'
 
@@ -51,6 +51,8 @@ const ISOLATED = [
   // 两个确认框测试对 ConsoleDialog 的渲染方式不同，不能共享模块缓存。
   'src/panels/run-center/run-center-instances.test.tsx',
   'src/panels/run-center/attention.test.tsx',
+  // 替换了 ConfirmOrder：别的文件先加载过真的确认框时 mock 不生效。
+  'src/panels/order-book/BookTrade.test.tsx',
   // 订单报告（#3628）自己替换 ConsoleDialog：同一 worker 里别的文件先加载过换了样子的对话框时，标题渲染不出来。
   'src/agent/order-report.test.tsx',
   // Agent 的品种搜索与 K 线（#3105）vi.mock 了 service-sources 换成模拟行情的链路：gate.test 先在共用 worker 里加载了真模块时 mock 不生效（本机实测同跑两条红）。
@@ -130,7 +132,7 @@ export default defineConfig({
     react(),
     // @katana-ui/react 的样式用 Tailwind（决策记录 0049）；只处理带 Tailwind 指令的那份 ui.css，别的 CSS 原样过。
     tailwindcss(),
-    lingui({ macroTransform: true }),
+    linguiPlugin(),
     messageClassesPlugin(),
     assetNamesPlugin(),
     serviceHandoffPlugin(),
@@ -150,7 +152,7 @@ export default defineConfig({
     ],
     exclude: ['assemblyscript', 'zod'],
   },
-  worker: { format: 'es', plugins: () => [lingui({ macroTransform: true }), messageClassesPlugin()] },
+  worker: { format: 'es', plugins: () => [linguiPlugin(), messageClassesPlugin()] },
   test: {
     environment: 'node',
     // KatanaUI 0.8.0 的 use-type-to-search 导入了不带扩展名的 ./ime，交给 Vite 和浏览器构建共用解析规则。

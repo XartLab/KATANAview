@@ -30,13 +30,16 @@ import {
   type Trade,
   type Trip,
 } from '@katanaview/ledger'
+import { onDemand } from '../../panels/kit/on-demand'
 import { formatDuration } from '../../panels/ledger-tables/journal-view'
 import { instrumentCode, isLiquidation, tradeSideText } from '../../panels/ledger-tables/ledger-view'
 import { formatDate, formatDateTime, formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { localZoneName } from '../../time/zone-core'
-import { TradeChart } from './TradeChart'
 import './trade-review.css'
+
+// 图表引擎按需加载，不进首屏。
+const TradeChart = onDemand(() => import('./TradeChart').then((m) => m.TradeChart))
 
 function readRows(ledger: Ledger, account: string | null) {
   // 台账把空账户当作查询全部账户，交易台未选择账户时不能发出这种查询。
@@ -367,6 +370,7 @@ export function TradeReview({ ledger, rows, accountName, connections, trip, onRe
                 </span>
               </div>
               <TradeChart
+                when
                 symbol={row.trip.instrument}
                 tradeId={row.trip.id}
                 from={row.trip.openTime}
