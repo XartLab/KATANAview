@@ -91,7 +91,7 @@ test('CLI 端到端：基线超限时非零退出并打印 RATCHET FAIL 与 [FIX
       tighterPath,
       JSON.stringify({
         ...base,
-        ceilings: { ...base.ceilings, rawControls: base.ceilings.rawControls - 1 },
+        ceilings: { ...base.ceilings, rawControls: 0 },
       }),
     )
     const res = spawnSync(process.execPath, [join(REPO, 'scripts/check-ratchet.mjs'), `--baseline=${tighterPath}`], {

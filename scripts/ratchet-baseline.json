@@ -9,7 +9,7 @@
     "rawJsonParse": 159,
     "filesOver500Loc": 205,
     "tsIgnoreOrNoCheck": 0,
-    "rawControls": 370
+    "rawControls": 359
   },
   "notes": "2026-12-31 按 main 收紧 rawControls 上限（425→370）并清理 3 个非重复同名件（LoadingView、LoadingBoundary、SymbolNote）；SourcedNumberCard、PeriodStrip、IntradayChart 留待后续真换组件库后再删。",
   "libraryTwins": [
