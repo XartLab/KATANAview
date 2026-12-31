@@ -66,7 +66,10 @@ test('ashare-cycle-mainline', async ({ page }) => {
 test('ashare-cycle-ladder', async ({ page }) => {
   await open(page, 'cn-day-ladder')
   await expect(page.locator('.kc-an-group-progress-text').first()).toHaveText(/^封住 \d+\/\d+$/)
+  // 口径收在 ⓘ 里，点开才看得到。
+  await page.getByRole('button', { name: '口径' }).last().click()
   await expect(page.getByText('停牌不打断连板')).toBeVisible()
+  await page.keyboard.press('Escape')
   await choose(page, '方向', '连跌（跌停）')
   await expect(rows(page).filter({ hasText: '跌停' }).first()).toBeVisible()
   await expect(rows(page).filter({ hasText: '止跌' }).first()).toBeVisible()
