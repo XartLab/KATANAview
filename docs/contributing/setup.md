@@ -104,5 +104,5 @@ pnpm logos:sync                    # A 股加美股，八分钟左右；再跑�
 pnpm logos:sync public/logos cn    # 只要 A 股
 ```
 
-名单和公司网址自动取，图标来自各公司官网；官网没有合适图标的，用 `@katana-icons/company` 按行业画一枚，保证每只都有图。目录里有 `manifest.json` 应用才去读它；
+名单和公司网址自动取，图标来自各公司官网（官网读不出图标时，由 Google 的网站图标服务代取同一个网站的）；官网没有合适图标的，用 `@katana-icons/company` 按行业画一枚，保证每只都有图。目录里有 `manifest.json` 应用才去读它；
 没下过时画名称首字的字母圆标。不用别的平台的私有 CDN（如 TradingView 的徽标文件）。

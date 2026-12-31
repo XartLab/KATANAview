@@ -5,6 +5,7 @@
 //   3. 每只一张 `代码.MIC.svg`：有官网图标的包进圆底；没有的用我们自己的 `@katana-icons/company` 按行业画一枚，同一只每次都一样。
 // 加密币不用下，图标随组件库带。徽标是各公司的商标，不进仓库；也不取别的平台的徽标文件（见 docs/contributing/setup.md）。
 import { spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { extname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -27,6 +28,38 @@ export function domainOf(site) {
 
 const circle = (inner) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><clipPath id="c"><circle cx="32" cy="32" r="32"/></clipPath><g clip-path="url(#c)">${inner}</g></svg>\n`
+
+/** 建站工具和框架自带的图标（WordPress、Vue、React、Webflow、阿里云、空白文件……）：公司没换掉默认图，不算它的徽标。按文件 sha1 前 12 位认。 */
+const STOCK_ICONS = new Set(
+  '0209760c8e31 027f41ebf680 0686d0c35f2f 116425cfc132 1c0c85678ae9 1c3671510d60 27608d84e28f 2a62bdd689a8 384023452346 55263cd7da57 5a55b83e73be 5f0926ba6bec 60039efa3dc2 7f4f2d68782a 8f20cc5b884b 9731f9b9fd5e 9bdf72a290af 9ecfcc8f0ead a97daa53750e abbe5f24dae7 ad0186b2ab69 be24ecf5ff3f c0605efed936 c2cd244001ee c3532d39f298 cab5cc2527a6 e5c92646c68b ee4c109d5bee f1f1489abece'.split(
+    ' ',
+  ),
+)
+/** 再大就是没压缩过的原图，列表里几十张会拖慢页面。 */
+const MAX_BYTES = 400_000
+
+/** .ico 里常有十来个尺寸：只留 64 像素以上最小的一个，都不到就留最大的。 */
+export function slimIco(bytes) {
+  if (bytes.length < 22 || bytes.readUInt32LE(0) !== 0x10000) return bytes
+  const images = Array.from({ length: bytes.readUInt16LE(4) }, (_, i) => bytes.subarray(6 + i * 16, 22 + i * 16))
+    .filter((entry) => entry.length === 16)
+    .map((entry) => ({ entry, width: entry[0] || 256, size: entry.readUInt32LE(8), at: entry.readUInt32LE(12) }))
+    .filter(({ at, size }) => at + size <= bytes.length)
+    .toSorted((a, b) => a.width - b.width || b.size - a.size)
+  const best = images.find(({ width }) => width >= 64) ?? images.at(-1)
+  if (!best) return bytes
+  const head = Buffer.from([0, 0, 1, 0, 1, 0, ...best.entry])
+  head.writeUInt32LE(22, 18)
+  return Buffer.concat([head, bytes.subarray(best.at, best.at + best.size)])
+}
+
+/** 能用就给字节，默认图标、过大的给空。 */
+function usableIcon(file) {
+  const raw = readFileSync(file)
+  if (STOCK_ICONS.has(createHash('sha1').update(raw).digest('hex').slice(0, 12))) return undefined
+  const bytes = file.endsWith('.ico') ? slimIco(raw) : raw
+  return bytes.length > MAX_BYTES ? undefined : bytes
+}
 
 const MIME = {
   '.png': 'image/png',
@@ -88,6 +121,20 @@ async function cnMarket() {
   })
 }
 
+/** 纳斯达克公布的名单 → 在市股票：去掉表头、ETF、测试代码，和最后一行的文件生成时间。 */
+export function listedStocks(text, file) {
+  const [etf, test] = file === 'nasdaqlisted' ? [6, 3] : [4, 6]
+  return text
+    .split(/\r?\n/)
+    .slice(1)
+    .flatMap((line) => {
+      const cells = line.split('|')
+      const venue = file === 'nasdaqlisted' ? 'XNAS' : US_VENUES[cells[2]]
+      const stock = cells.length >= 7 && /^[A-Z.$]+$/.test(cells[0]) && cells[etf] !== 'Y' && cells[test] !== 'Y'
+      return stock && venue ? [{ symbol: cells[0], venue, name: cells[1] }] : []
+    })
+}
+
 async function usMarket() {
   const known = new Map(
     (await profiles('RPT_USF10_INFO_ORGPROFILE', 'SECURITIES', 'BELONG_INDUSTRY')).map((row) => [
@@ -96,22 +143,14 @@ async function usMarket() {
     ]),
   )
   const out = []
-  for (const [file, etfColumn] of [
-    ['nasdaqlisted', 6],
-    ['otherlisted', 4],
-  ]) {
-    const text = await (
-      await fetch(`${LISTED}/${file}.txt`, { headers: HEADERS, signal: AbortSignal.timeout(30_000) })
-    ).text()
-    for (const line of text.split(/\r?\n/).slice(1)) {
-      const cells = line.split('|')
-      const venue = file === 'nasdaqlisted' ? 'XNAS' : US_VENUES[cells[2]]
-      if (cells.length < 7 || !venue || cells[etfColumn] === 'Y') continue
-      const profile = known.get(cells[0])
+  for (const file of ['nasdaqlisted', 'otherlisted']) {
+    const response = await fetch(`${LISTED}/${file}.txt`, { headers: HEADERS, signal: AbortSignal.timeout(30_000) })
+    for (const { symbol, venue, name } of listedStocks(await response.text(), file)) {
+      const profile = known.get(symbol)
       out.push({
-        symbol: cells[0],
+        symbol,
         venue,
-        name: profile?.name ?? cells[1],
+        name: profile?.name ?? name,
         domain: profile?.domain ?? '',
         industry: profile?.industry ?? '',
       })
@@ -150,7 +189,10 @@ function fetchIcons(list, out, extra = []) {
   })
 }
 
-async function main(out, only) {
+async function main(target, only) {
+  if (target.startsWith('--') || ![undefined, 'cn', 'us'].includes(only))
+    throw new Error('用法：pnpm logos:sync [目录] [cn|us]，名单自动取，不再要 --list')
+  const out = resolve(target)
   const web = join(out, '.web')
   mkdirSync(web, { recursive: true })
   const market = [...(only === 'us' ? [] : await cnMarket()), ...(only === 'cn' ? [] : await usMarket())]
@@ -190,14 +232,12 @@ export function finish(out, web, market) {
   const entries = market.map(({ symbol, venue, name, industry }) => {
     const id = `${symbol}.${venue}`
     const file = icons.get(id)
-    const real = file !== undefined && existsSync(join(web, file))
+    const icon = file !== undefined && existsSync(join(web, file)) ? usableIcon(join(web, file)) : undefined
     writeFileSync(
       join(out, `${id}.svg`),
-      real
-        ? wrapIcon(readFileSync(join(web, file)), extname(file).toLowerCase())
-        : companyMark({ code: symbol, venue, name, industry }),
+      icon ? wrapIcon(icon, extname(file).toLowerCase()) : companyMark({ code: symbol, venue, name, industry }),
     )
-    return { symbol: id, source: real ? 'website' : 'generated' }
+    return { symbol: id, source: icon ? 'website' : 'generated' }
   })
   writeFileSync(join(out, 'manifest.json'), JSON.stringify({ entries }))
   console.log(
@@ -206,4 +246,4 @@ export function finish(out, web, market) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
-  await main(resolve(process.argv[2] ?? 'public/logos'), process.argv[3])
+  await main(process.argv[2] ?? 'public/logos', process.argv[3])
