@@ -46,7 +46,8 @@ export const LIMIT_INFO: Record<LimitKind, LimitInfo> = {
     actions: ['notify', 'reduceOnly', 'lock'],
     basis: /*i18n*/ {
       id: 'execution.risk.limit.dailyLoss.description',
-      message: '今日已平净盈亏（含手续费）加今日新开仓位的浮动和开仓手续费、今日结算的资金费净额（含隔夜仓位，收付相抵）；不含隔夜仓位的浮动',
+      message:
+        '今日已平净盈亏（含手续费）加今日新开仓位的浮动和开仓手续费、今日结算的资金费净额（含隔夜仓位，收付相抵）；不含隔夜仓位的浮动',
     },
   },
   dailyProfit: {
