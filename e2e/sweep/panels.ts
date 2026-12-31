@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 面板巡检：把目录里每个面板在三种大小下打开，量出能自动认的毛病，写成一份清单。
+// 面板巡检：把目录里每个面板在三种大小下打开，再喂最坏情况的数据，量出能自动认的毛病，写成一份清单。
 // 用法：pnpm sweep:panels [面板…]。只记问题不判红：清单是给人和代理分活用的，不是门禁。
 import { appendFileSync, readFileSync } from 'node:fs'
 import { test, type Page } from '@playwright/test'
 import { openPanel, SIM1 } from '../support'
+import { installWorst, WORST } from './worst-data'
 
 type Item = { kind: string; tool: string | null; name: string; markets: string[] | null }
 type Finding = { rule: string; what: string; where: string; text: string }
@@ -206,51 +207,120 @@ async function deadButtons(page: Page): Promise<Finding[]> {
   return dead
 }
 
+/** 量布局跳动（fix-layout-shift）：没人动它，已经画出来的东西自己挪了位置。浏览器自带的记录，跟用户操作有关的它自己会剔掉。 */
+function watchShift() {
+  const w = window as unknown as { sweepShifts: { value: number; where: string; text: string }[] }
+  w.sweepShifts = []
+  type Shift = PerformanceEntry & {
+    value: number
+    hadRecentInput: boolean
+    sources: { node: Node | null; previousRect: DOMRect; currentRect: DOMRect }[]
+  }
+  new PerformanceObserver((list) => {
+    for (const entry of list.getEntries() as Shift[]) {
+      if (entry.hadRecentInput || entry.value < 0.02) continue
+      const moved = entry.sources.find((s) => s.node instanceof Element && s.node.closest('#pane'))
+      if (!moved) continue
+      const el = moved.node as Element
+      w.sweepShifts.push({
+        value: entry.value,
+        where: `${el.tagName.toLowerCase()}.${[...el.classList].slice(0, 2).join('.')}`,
+        text: `${Math.round(moved.previousRect.y)}→${Math.round(moved.currentRect.y)} ${(el.textContent ?? '').trim().slice(0, 40)}`,
+      })
+    }
+  }).observe({ type: 'layout-shift', buffered: true })
+}
+
+const pause = (page: Page, ms: number) => page.evaluate((t) => new Promise((done) => setTimeout(done, t)), ms)
+
 for (const item of items) {
   const id = item.tool ? `${item.kind}:${item.tool}` : item.kind
-  test(id, async ({ page }) => {
-    test.setTimeout(120_000)
-    const ashare = item.markets?.includes('cn') ?? false
+  const ashare = item.markets?.includes('cn') ?? false
+  const shot = (page: Page, name: string) =>
+    process.env.SWEEP_SHOTS
+      ? page.screenshot({ path: `${process.env.SWEEP_SHOTS}/${id.replace(':', '_')}-${name}.png` })
+      : undefined
+  const open = async (page: Page, { width, height }: { width: number; height: number }) => {
+    await page.setViewportSize({ width: width + 40, height: height + 80 })
+    await openPanel(page, {
+      kind: item.kind,
+      symbol: ashare ? null : SIM1,
+      width,
+      height,
+      toolbar: true,
+      ...(ashare ? { time: EVENING } : {}),
+      settings: item.tool ? { tool: item.tool } : {},
+    })
+  }
+  test(id, async ({ page, context }) => {
+    test.setTimeout(240_000)
     const all: (Finding & { size: string })[] = []
     let size = ''
-    page.on('pageerror', (error) =>
-      all.push({ rule: 'page-error', what: error.message.slice(0, 200), where: '', text: '', size }),
-    )
-    page.on('console', (m) => {
-      // 测试台没有应用外壳的那几个地址，404 不是产品的毛病。
-      if (m.type() === 'error' && !m.location().url.includes('/__katana/'))
-        all.push({
-          rule: 'console-error',
-          what: m.text().slice(0, 200),
-          where: m.location().url.slice(-60),
-          text: '',
-          size,
-        })
-    })
-    for (const { width, height } of SIZES) {
-      size = `${width}x${height}`
-      await page.setViewportSize({ width: width + 40, height: height + 80 })
+    const listen = (target: Page) => {
+      target.on('pageerror', (error) =>
+        all.push({ rule: 'page-error', what: error.message.slice(0, 200), where: '', text: '', size }),
+      )
+      target.on('console', (m) => {
+        // 测试台没有应用外壳的那几个地址，404 不是产品的毛病。
+        if (m.type() === 'error' && !m.location().url.includes('/__katana/'))
+          all.push({
+            rule: 'console-error',
+            what: m.text().slice(0, 200),
+            where: m.location().url.slice(-60),
+            text: '',
+            size,
+          })
+      })
+    }
+    const note = (found: Finding[]) => all.push(...found.map((f) => ({ ...f, size })))
+    const noOpen = (error: unknown) =>
+      note([{ rule: 'no-open', what: String(error).split('\n')[0].slice(0, 200), where: '', text: '' }])
+    listen(page)
+    await page.addInitScript(watchShift)
+    for (const at of SIZES) {
+      size = `${at.width}x${at.height}`
       try {
-        await openPanel(page, {
-          kind: item.kind,
-          symbol: ashare ? null : SIM1,
-          width,
-          height,
-          toolbar: true,
-          ...(ashare ? { time: EVENING } : {}),
-          settings: item.tool ? { tool: item.tool } : {},
-        })
+        await open(page, at)
       } catch (error) {
-        all.push({ rule: 'no-open', what: String(error).split('\n')[0].slice(0, 200), where: '', text: '', size })
+        noOpen(error)
         continue
       }
-      await page.evaluate(() => new Promise((done) => setTimeout(done, 6000)))
-      const batch = [...(await page.evaluate(measure)), ...(await audit(page))]
-      if (process.env.SWEEP_SHOTS)
-        // 截图要在点按钮之前：点过以后面板可能已经切到别的视图。520 点完重开，下一种大小从头来。
-        if (width === 520) batch.push(...(await deadButtons(page)))
-      all.push(...batch.map((f) => ({ ...f, size })))
-      await page.screenshot({ path: `${process.env.SWEEP_SHOTS}/${id.replace(':', '_')}-${size}.png` })
+      await pause(page, 6000)
+      note(await page.evaluate(measure))
+      note(await audit(page))
+      const shifts = await page.evaluate(
+        () => (window as unknown as { sweepShifts: { value: number; where: string; text: string }[] }).sweepShifts,
+      )
+      note(
+        shifts.map((s) => ({
+          rule: 'layout-shift',
+          what: `打开后自己挪了位置（${s.value.toFixed(2)}）`,
+          where: s.where,
+          text: s.text,
+        })),
+      )
+      // 截图要在点按钮之前：点过以后面板可能已经切到别的视图。520 点完重开，下一种大小从头来。
+      await shot(page, size)
+      if (at.width === 520) note(await deadButtons(page))
+    }
+    // 最坏情况的数据另开一页，不带前面的状态。没换到东西的不记。
+    for (const mode of WORST) {
+      const worst = await context.newPage()
+      listen(worst)
+      await worst.addInitScript(installWorst, mode)
+      size = `${mode}-320x300`
+      try {
+        await open(worst, SIZES[0])
+        await pause(worst, 4000)
+        const tables = await worst.evaluate(() => (window as unknown as { sweepTables: number }).sweepTables)
+        if (tables === 0) continue
+        note((await worst.evaluate(measure)).filter((f) => f.rule !== 'wordy'))
+        await shot(worst, size)
+      } catch (error) {
+        noOpen(error)
+      } finally {
+        await worst.close()
+      }
     }
     // 同一处毛病在几种大小下都有就并成一条，记下是哪几种大小。
     const merged = new Map<string, Finding & { sizes: string[]; count: number }>()
