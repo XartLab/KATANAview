@@ -51,6 +51,7 @@ export function report({ dirs, mode, known, falsePositives, index, plan }) {
   const measured = new Set(inventory.filter((row) => !row.blank.length && row.opened).map((row) => row.panel))
   const baseline = shrinkBaseline(known?.baseline, kept, measured)
   const size = (causes) => Object.values(causes ?? {}).flat().length
+  const wobbly = kept.flatMap((c) => c.unsteady ?? [])
   const text = [
     `## 前端自动检查`,
     '',
@@ -61,6 +62,7 @@ export function report({ dirs, mode, known, falsePositives, index, plan }) {
     '',
     ...(missing.length ? ['### 没测到（不算通过）', '', ...missing.map((m) => `- ${m}`), ''] : []),
     ...(fresh.length ? ['### 新问题', '', causeTable(fresh), ''] : []),
+    ...(wobbly.length ? [`只在一个尺寸跳动、随数据到达先后会变的 ${wobbly.length} 个面板只列不拦。`, ''] : []),
     ...(mode === 'daily' && stale.length
       ? ['### 对不上任何问题的误报登记（删掉）', '', ...stale.map((s) => `- \`${s.key}\``), '']
       : []),

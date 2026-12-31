@@ -59,6 +59,24 @@ export function blame(finding, index) {
   return { component: '', cls, repo: cls ? 'KATANAview' : '', file: index.classes.get(cls) ?? '' }
 }
 
+/**
+ * 跳不跳要看数据哪一帧到。同一个提交在 CI 上全量跑两次：只在一个尺寸出现的跳动有 6 个面板对不上，
+ * 至少两个尺寸（各开一次）都出现的 59 与 67 个面板全都对得上。所以两个尺寸以上才当新问题拦，只在一个尺寸的列出来不拦。
+ */
+const STEADY_SIZES = 2
+const SHIFT = 'layout-shift'
+function steadyShifts(findings) {
+  const sizes = new Map()
+  for (const f of findings)
+    if (f.rule === SHIFT) sizes.set(f.panel, new Set([...(sizes.get(f.panel) ?? []), ...f.sizes]))
+  return new Set([...sizes].filter(([, seen]) => seen.size >= STEADY_SIZES).map(([panel]) => panel))
+}
+/** 跳动记在哪个组件头上也随到达先后变，跟已知清单比时只看面板。 */
+const hasShift = (causes, panel) =>
+  Object.entries(causes ?? {}).some(([key, panels]) => key.startsWith(`${SHIFT}|`) && panels.includes(panel))
+const knows = (causes, key, panel) =>
+  key.startsWith(`${SHIFT}|`) ? hasShift(causes, panel) : !!causes?.[key]?.includes(panel)
+
 /** 一处撑开，下面的全跟着挪：每个面板只留挪得最多的那一条。 */
 function mainShifts(findings) {
   const moved = (f) => Number(/([\d.]+)(px|）)/.exec(f.what)?.[1] ?? 0)
@@ -73,6 +91,7 @@ function mainShifts(findings) {
 /** 同一条规则、同一个组件、同一个样式类算一个根因；认不出组件的按现象归。 */
 export function toCauses(findings, index) {
   const causes = new Map()
+  const steady = steadyShifts(findings)
   for (const f of mainShifts(findings)) {
     if (UNMEASURED.has(f.rule)) continue
     const at = blame(f, index)
@@ -85,7 +104,10 @@ export function toCauses(findings, index) {
     if (!cause.panels.includes(f.panel)) cause.panels.push(f.panel)
     cause.sample ??= { panel: f.panel, name: f.name, size: f.sizes[0], what: f.what, where: f.where, text: f.text }
   }
-  for (const cause of causes.values()) cause.panels.sort(byName)
+  for (const cause of causes.values()) {
+    cause.panels.sort(byName)
+    if (cause.rule === SHIFT) cause.unsteady = cause.panels.filter((panel) => !steady.has(panel))
+  }
   return [...causes.values()].sort((a, b) => b.panels.length - a.panels.length || (a.key < b.key ? -1 : 1))
 }
 
@@ -110,9 +132,9 @@ export const toPairs = (causes) => Object.fromEntries(causes.map((c) => [c.key, 
 
 /** 已知清单（基线、主线最近一次）里没有的：整个根因是新的，或老根因蔓延到了新面板。 */
 export function newProblems(causes, ...known) {
-  const has = (key, panel) => known.some((list) => list?.[key]?.includes(panel))
+  const old = (c, panel) => c.unsteady?.includes(panel) || known.some((list) => knows(list, c.key, panel))
   return causes
-    .map((c) => ({ ...c, panels: c.panels.filter((panel) => !has(c.key, panel)) }))
+    .map((c) => ({ ...c, panels: c.panels.filter((panel) => !old(c, panel)) }))
     .filter((c) => c.panels.length)
 }
 
@@ -142,7 +164,7 @@ export function shrinkBaseline(old, causes, measuredPanels) {
   const now = toPairs(causes)
   const left = {}
   for (const [key, panels] of Object.entries(old?.causes ?? {})) {
-    const still = panels.filter((panel) => !measuredPanels.has(panel) || now[key]?.includes(panel))
+    const still = panels.filter((panel) => !measuredPanels.has(panel) || knows(now, key, panel))
     if (still.length) left[key] = still
   }
   const known = new Set(old?.checks ?? [])

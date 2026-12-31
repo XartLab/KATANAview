@@ -165,6 +165,13 @@ export async function audit(page: Page, axe: string | undefined): Promise<{ find
   })
 }
 
+type SweepWindow = {
+  sweepHits: number
+  sweepAsked: number
+  sweepWatch?: MutationObserver
+  panelHarness?: { dialogs: unknown[]; actions: unknown[] }
+}
+
 /** 逐个点按钮，看有没有任何反应：页面没变、没弹东西、没请求，就记成死按钮。跳过下单、平仓、撤单、急停控件。 */
 export async function deadButtons(
   page: Page,
@@ -200,8 +207,9 @@ export async function deadButtons(
     checked += 1
     const label = info.ariaLabel || info.text || ''
     await page.evaluate(() => {
-      const w = window as unknown as { sweepHits: number; sweepWatch?: MutationObserver }
+      const w = window as unknown as SweepWindow
       w.sweepWatch?.disconnect()
+      w.sweepAsked = (w.panelHarness?.dialogs.length ?? 0) + (w.panelHarness?.actions.length ?? 0)
       w.sweepHits = 0
       w.sweepWatch = new MutationObserver((list) => {
         w.sweepHits += list.length
@@ -222,7 +230,14 @@ export async function deadButtons(
     )
     await page.evaluate(() => new Promise((done) => setTimeout(done, 250)))
     page.off('request', heard)
-    const hits = await page.evaluate(() => (window as unknown as { sweepHits: number }).sweepHits).catch(() => 1)
+    // 请外壳开弹窗、改设置，测试台只记下来不画，也算有反应。
+    const hits = await page
+      .evaluate(() => {
+        const w = window as unknown as SweepWindow
+        const asked = (w.panelHarness?.dialogs.length ?? 0) + (w.panelHarness?.actions.length ?? 0)
+        return w.sweepHits + Math.abs(asked - w.sweepAsked)
+      })
+      .catch(() => 1)
     if (!clicked)
       dead.push({
         rule: 'unclickable',
