@@ -97,7 +97,7 @@
   border-right: 1px solid var(--alpha-white-5);
   overflow-y: auto;
 }
-.kc-settings-nav button {
+.kc-settings-nav button:not([data-slot='search-field-clear']) {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -124,7 +124,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.kc-settings-nav button:hover {
+.kc-settings-nav button:not([data-slot='search-field-clear']):hover {
   background: var(--alpha-white-3);
 }
 .kc-settings-nav button[aria-current='true'] {
@@ -151,9 +151,6 @@
 .kc-app-settings-search {
   flex: none;
   padding: 6px 12px 8px;
-}
-.kc-app-settings-search .k-in {
-  width: 100%;
 }
 .kc-settings-nav button[data-hit='true'] {
   color: var(--ink-100);
@@ -2748,34 +2745,8 @@ html.is-pane-dragging * {
   padding: 12px 16px 8px;
 }
 .kc-tlib-search {
-  position: relative;
-  display: flex;
   flex: 1 1 260px;
-  align-items: center;
   min-width: 0;
-}
-.kc-tlib-search > svg {
-  position: absolute;
-  left: 9px;
-  width: 14px;
-  height: 14px;
-  color: var(--k-content-tertiary-foreground);
-  pointer-events: none;
-}
-.kc-tlib-search .k-in {
-  width: 100%;
-  padding-right: 32px;
-  padding-left: 32px;
-}
-/* 浏览器自带的清除叉（白色粗叉）不跟主题：藏起来，换成我们自己的清除钮。 */
-.kc-tlib-search .k-in::-webkit-search-cancel-button {
-  appearance: none;
-}
-.kc-tlib-search .kc-tlib-clear {
-  position: absolute;
-  top: 50%;
-  right: 4px;
-  transform: translateY(-50%);
 }
 .kc-tlib-tags {
   display: flex;

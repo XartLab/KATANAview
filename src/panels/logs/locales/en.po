@@ -181,6 +181,7 @@ msgstr "No logs match"
 msgid "消息"
 msgstr "Message"
 
+#: src/panels/logs/LogSearch.tsx
 #: src/panels/logs/spec.tsx
 msgid "清空搜索"
 msgstr "Clear search"

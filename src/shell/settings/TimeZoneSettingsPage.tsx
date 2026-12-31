@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { SearchField } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useId, useMemo, useState } from 'react'
 import { symbolTimeZone } from '@katanaview/market/catalog'
 import { filterZoneRows, zoneRows } from '../../time/zone-list'
-import { TextInput } from '../../ui/TextInput'
 import { activeWorkspace } from '../../workspace/model'
 import type { SettingsPageProps } from './settings-types'
 
@@ -20,6 +20,7 @@ export function TimeZoneSettingsPage({ controller, show }: SettingsPageProps) {
   const { t } = useLingui()
   const zone = useSelector(controller.store, (state) => state.prefs.displayZone)
   const [query, setQuery] = useState('')
+  const listId = useId()
   // 偏移按打开这一页的这一刻算（夏令时）；中文名要问 Intl 四百多次，只在这一页开着时算一遍。
   const [openedAt] = useState(() => Date.now())
   // 「常用」里要放当前图表品种的交易所时区：取聚焦格子里正在看的图表。
@@ -34,11 +35,13 @@ export function TimeZoneSettingsPage({ controller, show }: SettingsPageProps) {
   if (!show('zone')) return null
   return (
     <div className="kc-tm kc-settings-rows">
-      <TextInput
-        aria-label={t`搜索时区`}
+      <SearchField
+        label={t`搜索时区`}
         placeholder={t`搜索：纽约、new york、北美东部、UTC+8`}
+        labels={{ clear: t`清空搜索` }}
+        aria-controls={listId}
         value={query}
-        onChange={(event) => setQuery(event.target.value)}
+        onValueChange={setQuery}
       />
       <div className="k-label kc-tm-head">
         {t`显示时区`}
@@ -46,7 +49,7 @@ export function TimeZoneSettingsPage({ controller, show }: SettingsPageProps) {
           {shown.length} / {rows.length}
         </span>
       </div>
-      <div className="kc-tm-list" role="listbox" aria-label={t`时区`}>
+      <div id={listId} className="kc-tm-list" role="listbox" aria-label={t`时区`}>
         {shown.length === 0 && <p className="kc-tm-empty">{t`没有对得上的时区。`}</p>}
         {shown.map((row, index) => {
           const current = row.zone === zone

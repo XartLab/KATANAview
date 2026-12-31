@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { SearchField } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useState } from 'react'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { TextInput } from '../../ui/TextInput'
 import type { ConsoleController } from '../../workspace/store'
 import { SETTINGS_PAGES, settingsPageGroups, settingsSearchable } from './settings-pages'
 import { lastSettingsPage, rememberSettingsPage } from './settings-memory'
@@ -56,13 +56,7 @@ export function AppSettingsDialog({
       <div className="kc-settings-body">
         <nav className="kc-settings-nav" aria-label={t`设置页`}>
           <div className="kc-app-settings-search">
-            <TextInput
-              aria-label={t`搜索设置`}
-              placeholder={t`搜索设置`}
-              value={query}
-              autoComplete="off"
-              onChange={(event) => setQuery(event.target.value)}
-            />
+            <SearchField label={t`搜索设置`} labels={{ clear: t`清空搜索` }} value={query} onValueChange={setQuery} />
           </div>
           {pageGroups.map((group) => (
             <div key={group.id} role="group" aria-label={i18n._(group.name)}>

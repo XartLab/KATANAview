@@ -25453,9 +25453,18 @@ msgstr "清空成交"
 msgid "hotkey.dom.clearChanges.name"
 msgstr "清空挂单增减"
 
+#: src/analysis/adapters/FormulaRail.tsx
+#: src/analysis/adapters/ReminderListView.tsx
+#: src/panels/CatalogItems.tsx
+#: src/shell/connections/ProviderPicker.tsx
 #: src/shell/menus/QuickSearch.tsx
 #: src/shell/menus/SymbolSearch.tsx
+#: src/shell/settings/AppSettingsDialog.tsx
+#: src/shell/settings/HotkeySettingsPage.tsx
+#: src/shell/settings/TimeZoneSettingsPage.tsx
+#: src/shell/settings/TranslationsSettingsPage.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
+#: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "清空搜索"
 msgstr "清空搜索"
 

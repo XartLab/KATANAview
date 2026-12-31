@@ -2,10 +2,10 @@
 import { useLingui } from '@lingui/react/macro'
 import { plural } from '@lingui/core/macro'
 import { useWorkspaceName } from '../../panels/kit/use-workspace-name'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@katana-ui/react'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, SearchField } from '@katana-ui/react'
 import { DialogOverlay, raiseInDialog, useDialogOverlay } from '../../ui/DialogOverlay'
 import { Star } from 'lucide-react'
-import { useState, type ChangeEvent } from 'react'
+import { useId, useState, type ChangeEvent } from 'react'
 import { log } from '../../logging/log'
 import { liveServices } from '../../workspace/backup/backup-sources'
 import { browserStorage } from '../../workspace/backup/import-batches'
@@ -24,7 +24,6 @@ import type { ConsoleController } from '../../workspace/store'
 import { isBuilt } from '../../panels/registry'
 import { Button, buttonClass } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { TextInput } from '../../ui/TextInput'
 import { Led, LINK_GROUPS } from '../../ui/Led'
 import { formatHourMinute, formatMonthDayMinute, sameDay } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -72,6 +71,7 @@ export function WorkspaceManagerDialog({
   const [selectedId, setSelectedId] = useState(workspaceId)
   const [message, setMessage] = useState('')
   const [query, setQuery] = useState('')
+  const tableId = useId()
   // 搜索按名称过滤（不分大小写）；收藏的排前面，其余保持原来的次序（Array.sort 是稳定排序，filter 已经是新数组）。
   const needle = query.trim().toLowerCase()
   const shown = workspaces
@@ -225,16 +225,17 @@ export function WorkspaceManagerDialog({
       }
     >
       <div className="kc-manager-search">
-        <TextInput
-          type="search"
+        <SearchField
           size="sm"
-          aria-label={t`搜索工作区`}
+          label={t`搜索工作区`}
           placeholder={t({ message: '按名称搜索', context: 'tooltip' })}
+          labels={{ clear: t`清空搜索` }}
+          aria-controls={tableId}
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onValueChange={setQuery}
         />
       </div>
-      <div className="kc-manager-table" role="grid" aria-label={t`本机工作区`}>
+      <div id={tableId} className="kc-manager-table" role="grid" aria-label={t`本机工作区`}>
         <div className="kc-manager-row is-head" role="row">
           <span role="columnheader">{t`名称`}</span>
           <span role="columnheader">{t`面板`}</span>

@@ -181,6 +181,7 @@ msgstr "没有符合条件的日志"
 msgid "消息"
 msgstr "消息"
 
+#: src/panels/logs/LogSearch.tsx
 #: src/panels/logs/spec.tsx
 msgid "清空搜索"
 msgstr "清空搜索"

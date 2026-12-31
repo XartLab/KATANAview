@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Button, ChipGroup, Popover, PopoverContent, PopoverTrigger } from '@katana-ui/react'
+import { Button, ChipGroup, Popover, PopoverContent, PopoverTrigger, SearchField } from '@katana-ui/react'
 import { NewsFeed, type NewsFeedLabels, type NewsGroup, type NewsItem, type NewsTagTone } from '@katana-ui/react/blocks'
 import { isDateOnly, REMINDER_LEVELS, type ReminderLevel, type ReminderType } from '@katanaview/market/cn-announcements'
 import type { CnAnnouncementsCoverage } from '@katanaview/market/wire/cn/premarket'
@@ -25,7 +25,6 @@ import type { DisplayZone } from '../../time/zone-core'
 import { ReasonText } from '../../ui/ReasonText'
 import { Segmented } from '../../ui/Segmented'
 import { StaleNote } from '../../ui/StaleNote'
-import { TextInput } from '../../ui/TextInput'
 import { Toggle } from '../../ui/Toggle'
 import type { Stale } from '../format'
 import {
@@ -297,14 +296,13 @@ export function ReminderListView({
       ) : (
         <>
           <div className="kc-rm-bar">
-            <TextInput
-              type="search"
+            <SearchField
               size="sm"
-              className="kc-rm-search"
+              className="kc-rm-search w-auto"
               value={params.q}
-              placeholder={texts.search}
-              aria-label={texts.search}
-              onChange={(event) => onParams({ q: event.currentTarget.value })}
+              label={texts.search}
+              labels={{ clear: t`清空搜索` }}
+              onValueChange={(q) => onParams({ q })}
             />
             <Segmented
               size="sm"
