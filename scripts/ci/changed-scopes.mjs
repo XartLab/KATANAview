@@ -124,7 +124,7 @@ export function affectedPackages(files, graph) {
 
   return {
     all: false,
-    packages: [...affected].sort(),
+    packages: [...affected].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
     includeRoot,
     includeScripts,
   }

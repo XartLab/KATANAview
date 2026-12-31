@@ -78,7 +78,7 @@ export function parseShardFlag(args) {
 // 按字典序排序后做轮询取模分片（i % total === index - 1）：
 // 保证各分片互不相交、并集 100% 覆盖全部 spec，同时将连续命名的慢目录均匀打散到各分片。
 export function pickShardSpecs(specs, index, total) {
-  const sorted = [...specs].sort()
+  const sorted = [...specs].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
   return sorted.filter((_, i) => i % total === index - 1)
 }
 
