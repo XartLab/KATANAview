@@ -720,6 +720,10 @@ msgstr ""
 msgid "✓ 已核平"
 msgstr ""
 
+#: src/panels/run-center/strategy/MarketUptime.tsx
+msgid "0 秒"
+msgstr ""
+
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "1 小时"
@@ -1093,6 +1097,11 @@ msgstr "No login needed (LAN or local mail server)"
 
 #: src/panels/run-center/strategy/ExecutionBook.tsx
 msgid "中价"
+msgstr ""
+
+#. placeholder {0}: durationText(to - from)
+#: src/panels/run-center/strategy/MarketUptime.tsx
+msgid "中断 {0}"
 msgstr ""
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
@@ -2684,6 +2693,10 @@ msgstr "Leave empty, or enter AI_MODEL_KEY or AI_MODEL_KEY_SUFFIX (uppercase let
 msgid "只计末级单。部分成交后撤单，成交和撤单各计一次。"
 msgstr ""
 
+#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+msgid "只计行情订阅明确报告的在线与中断时间。空白时段不进分母。"
+msgstr ""
+
 #. placeholder {0}: drawdown.reason
 #: src/panels/run-center/strategy/analysis-engine.ts
 msgid "只许减仓 · {0}"
@@ -4060,6 +4073,11 @@ msgstr "Waited {seconds} s; unconfirmed until the reply arrives"
 msgid "已结束"
 msgstr ""
 
+#. placeholder {0}: durationText(observed)
+#: src/panels/run-center/strategy/MarketUptime.tsx
+msgid "已观测 {0} · 中断 {downtime}"
+msgstr ""
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "已解除"
 msgstr "Cleared"
@@ -4792,6 +4810,10 @@ msgstr "Later"
 msgid "待减配估值"
 msgstr ""
 
+#: src/panels/run-center/strategy/MarketUptime.tsx
+msgid "待回报"
+msgstr ""
+
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
 msgid "待增配估值"
 msgstr ""
@@ -5189,6 +5211,10 @@ msgstr "Full trades for the selected order"
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "所选子单成交量"
+msgstr ""
+
+#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+msgid "所选时段"
 msgstr ""
 
 #: src/panels/run-center/task-runs-model.ts
@@ -5612,6 +5638,10 @@ msgstr ""
 #: src/panels/run-center/strategy/ExecutionInsight.tsx
 msgid "按订单"
 msgstr "By order"
+
+#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+msgid "按记录中所列品种的行情订阅计算在线时间占比。仅统计本窗口实际观测的时段，缺记录的时段不计，不代表交易所整体可用率。"
+msgstr ""
 
 #: src/panels/run-center/strategy/AccountExposure.tsx
 msgid "按资产类别"
@@ -6130,6 +6160,10 @@ msgstr ""
 msgid "无规格"
 msgstr ""
 
+#: src/panels/run-center/strategy/MarketUptime.tsx
+msgid "无记录"
+msgstr ""
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "日志"
 msgstr "Log"
@@ -6533,6 +6567,10 @@ msgstr "Stop not confirmed: no receipt from the engine"
 msgid "未联动"
 msgstr "Unlinked"
 
+#: src/panels/run-center/strategy/MarketUptime.tsx
+msgid "未观测 {gap}"
+msgstr ""
+
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
 #: src/panels/run-center/strategy/StrategyBenchmarks.tsx
 msgid "未计入"
@@ -6569,6 +6607,7 @@ msgid "未运行"
 msgstr "Not running"
 
 #: src/panels/run-center/MonitorView.tsx
+#: src/panels/run-center/strategy/MarketUptime.tsx
 msgid "未连接"
 msgstr "Not connected"
 
@@ -6632,16 +6671,16 @@ msgstr "Local simulated matching only: see an order without waiting for the defa
 msgid "本机模拟撮合时，引擎状态目录在本机服务数据目录下："
 msgstr "Under local matching the engine state folder is inside the local service data folder:"
 
-#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
-msgid "本次查看期间的行情连接在线时长占比，缺状态不计。"
-msgstr "Market feed uptime while this view is open. Unknown states are excluded."
-
 #: src/panels/run-center/strategy/ExecutionCheck.tsx
 msgid "本次核对未列出这笔订单的差异"
 msgstr ""
 
 #: src/panels/run-center/strategy/ExecutionCheck.tsx
 msgid "本次核对未覆盖全部成交或手续费"
+msgstr ""
+
+#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+msgid "本窗口"
 msgstr ""
 
 #: src/panels/run-center/strategy/StrategyBenchmarks.tsx
@@ -6740,6 +6779,10 @@ msgstr "View fills"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "查看所选实例的盈亏、订单和成交"
 msgstr "Review P&L, orders and fills for the selected instance"
+
+#: src/panels/run-center/strategy/MarketUptime.tsx
+msgid "查看时段委托"
+msgstr ""
 
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 #: src/panels/run-center/strategy/ExecutionIssues.tsx
@@ -8606,6 +8649,10 @@ msgstr ""
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "观察间隔（毫秒）"
+msgstr ""
+
+#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+msgid "观测记录"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx

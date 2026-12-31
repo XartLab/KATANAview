@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { afterEach, expect, it, vi } from 'vite-plus/test'
+import type { Quote24h } from '@katanaview/market/instruments'
+import type { DataSource } from '../../../connections/sources/source-types'
+import { FEED_STALE_MS } from '../../../connections/sources/feed-health'
+import { observedTime, observeQuotes, readSpans, recordSpan, type Span } from './quote-history'
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+it('框选时间只与已观测区间求交，既不把空白当中断，也不把实时数填到历史', () => {
+  const rows = [
+    { from: 1, to: 10, up: true },
+    { from: 10, to: 15, up: false },
+    { from: 20, to: 23, up: true },
+  ]
+  expect(observedTime(rows, [5, 20])).toEqual({ observed: 10, offline: 5, share: 0.5, outages: [rows[1]] })
+  expect(observedTime(rows, [11, 14])).toEqual({
+    observed: 3,
+    offline: 3,
+    share: 0,
+    outages: [{ from: 11, to: 14, up: false }],
+  })
+  expect(observedTime(rows, [15, 20]).share).toBeNull()
+  expect(observedTime(rows, [0, 1]).share).toBeNull()
+  expect(observedTime(rows, [20, 22]).share).toBe(1)
+})
+
+it('相邻同状态合并，休眠和时钟倒退不填补，载入时校验顺序、时间、状态和上限', () => {
+  const rows = [{ from: 1, to: 2, up: true }]
+  expect(recordSpan(rows, { from: 2, to: 3, up: true }, 3)).toEqual([{ from: 1, to: 3, up: true }])
+  expect(recordSpan(rows, { from: 2, to: FEED_STALE_MS + 3, up: true }, 3)).toEqual(rows)
+  expect(recordSpan(rows, { from: 2, to: 1, up: false }, 3)).toEqual(rows)
+  expect(recordSpan(rows, { from: 1, to: 3, up: false }, 3)).toEqual(rows)
+  const next = { from: 3, to: 4, up: false }
+  expect(recordSpan(rows, next, 1)).toEqual([next])
+  expect(readSpans(JSON.stringify([...rows, next]), 5, 1)).toEqual([next])
+  for (const bad of [
+    '{',
+    '[null]',
+    JSON.stringify([...rows, ...rows]),
+    JSON.stringify([{ ...next, to: 6 }]),
+    JSON.stringify([{ ...next, up: 1 }]),
+  ])
+    expect(readSpans(bad, 5, 10)).toEqual([])
+})
+
+it('同一行情只订一次，断线收到新报价即恢复。切回保留历史，未查看时间、同名异源不串入', () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(1_000)
+  vi.stubGlobal('window', new EventTarget())
+  const saved = new Map<string, string>()
+  vi.stubGlobal('sessionStorage', {
+    getItem: (key: string) => saved.get(key),
+    setItem: (k: string, v: string) => saved.set(k, v),
+  })
+  const symbol = 'SIM1USDT.P.SIM'
+  let send: (ref: string) => void = () => {}
+  let status: (live: boolean) => void = () => {}
+  const release = vi.fn()
+  const feed: DataSource['subscribeQuotes'] = (_refs, quotes, report) => {
+    send = (ref) => quotes(new Map([[ref, { last: 1 } as Quote24h]]))
+    status = (live) => report?.(live)
+    return release
+  }
+  const subscribeQuotes = vi.fn(feed)
+  const source = { id: 'one', subscribeQuotes } as unknown as DataSource
+  let history: readonly Span[] = []
+  const update = (spans: readonly Span[]) => {
+    history = spans
+  }
+  const first = observeQuotes(source, symbol, update)
+  const second = observeQuotes(source, symbol, () => {})
+  expect(subscribeQuotes).toHaveBeenCalledTimes(1)
+  vi.advanceTimersByTime(1000)
+  send(symbol)
+  vi.advanceTimersByTime(2000)
+  status(false)
+  first()
+  expect(release).not.toHaveBeenCalled()
+  send('OTHER')
+  vi.advanceTimersByTime(1000)
+  send(symbol)
+  vi.advanceTimersByTime(1000)
+  expect(observedTime(history, null)).toMatchObject({ observed: 4000, offline: 1000, share: 0.75 })
+  second()
+  expect(release).toHaveBeenCalledTimes(1)
+  vi.advanceTimersByTime(3000)
+  const other = observeQuotes({ ...source, id: 'two' }, symbol, update)
+  expect(history).toHaveLength(0)
+  other()
+  const reload = observeQuotes(source, symbol, update)
+  expect(observedTime(history, null)).toMatchObject({ observed: 4000, offline: 1000 })
+  expect(observedTime(history, [6000, 9000]).share).toBeNull()
+  reload()
+  expect(vi.getTimerCount()).toBe(0)
+})

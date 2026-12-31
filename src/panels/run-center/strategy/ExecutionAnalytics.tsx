@@ -9,7 +9,7 @@ import { DistributionBars } from '@katana-ui/react/quant'
 import { openSourceIds } from '../../../connections/connect/connection'
 import { useDirectory } from '../../../connections/sources/data-sources'
 import { liveSourceFor } from '../../../connections/sources/sources'
-import type { DataSource } from '../../../connections/sources/source-types'
+import { MarketUptime } from './MarketUptime'
 import { Select } from '../../../ui/Select'
 import { Segmented } from '../../../ui/Segmented'
 import { StatStrip } from '../../../ui/StatStrip'
@@ -46,53 +46,6 @@ import { IntervalDetail } from './IntervalDetail'
 
 const pct = (n: number) => n.toFixed(1) + '%'
 const compact = Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 2 })
-// 行情通道只从本视图得到明确状态的时刻开始计时；不把历史未知、订阅前时间算成在线。
-function MarketUptime({ source, symbol, label }: { source: DataSource | null; symbol: string; label: string }) {
-  const { t } = useLingui()
-  const [ratio, setRatio] = useState<number | null>(null)
-  useEffect(() => {
-    if (!source) return
-    let live: boolean | undefined,
-      at = 0,
-      online = 0,
-      total = 0
-    const update = (next: boolean | undefined) => {
-      const now = performance.now()
-      if (live !== undefined) {
-        total += now - at
-        if (live) online += now - at
-      }
-      at = now
-      live = next
-      if (total > 0) setRatio(online / total)
-    }
-    let stop: () => void
-    try {
-      stop = source.subscribeQuotes(
-        [symbol],
-        (quotes) => {
-          if (live === undefined && quotes.has(symbol)) update(true)
-        },
-        update,
-      )
-    } catch {
-      return
-    }
-    const timer = setInterval(() => update(live), 1000)
-    return () => {
-      stop()
-      clearInterval(timer)
-    }
-  }, [source, symbol])
-  return (
-    <GaugeBar
-      label={label}
-      share={ratio}
-      value={ratio === null ? t`尚无状态` : pct(ratio * 100)}
-      unavailable={ratio === null}
-    />
-  )
-}
 
 // Talos Analytics p.13 的同屏阅读顺序。订单率按独立单和末级子单计，成交额只取同币种。
 type AnalyticsProps = {
@@ -114,6 +67,7 @@ export function ExecutionAnalytics(props: AnalyticsProps) {
 
 function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage, monitor }: AnalyticsProps) {
   const [compare, setCompare] = useState(false)
+  const [records, setRecords] = useState(false)
   const [inspection, setInspection] = useState('benchmark')
   const { t } = useLingui()
   const host = usePanelHost()
@@ -539,37 +493,50 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
                 </div>
               </section>
               <section>
-                <strong title={t`本次查看期间的行情连接在线时长占比，缺状态不计。`}>{t`行情可用率`}</strong>
-                <div className="kc-venue-bars">
+                <strong className="kc-uptime-heading">
+                  <span title={t`只计行情订阅明确报告的在线与中断时间。空白时段不进分母。`}>
+                    {t`行情可用率`} · {period ? t`所选时段` : t`本窗口`}
+                  </span>
+                  <Button size="sm" aria-pressed={records} onClick={() => setRecords(!records)}>{t`观测记录`}</Button>
+                </strong>
+                <div className={records ? 'kc-venue-observations' : 'kc-venue-bars'}>
                   {quality.map((q) => {
-                    const symbol = leaves.find((r) => r.venue === q.venue)!.order.instrumentId
+                    // 框选时间改变订单集合，不能跟着换观测对象。
+                    const symbol =
+                      (filter?.venue === q.venue && filter.symbol) ||
+                      rows.find((r) => r.venue === q.venue && !r.children.length)!.order.instrumentId
                     const source = liveSourceFor(symbol, ids)
                     return (
-                      <button
-                        type="button"
-                        key={q.venue}
-                        aria-pressed={filter?.venue === q.venue}
-                        style={{ color: marketColor(venues.indexOf(q.venue)) }}
-                        onClick={() => change(q.venue === filter?.venue ? null : q.venue)}
-                      >
-                        <MarketUptime
-                          key={JSON.stringify([symbol, source?.id])}
-                          source={source}
-                          symbol={symbol}
-                          label={venueLabel(q.venue, unknown)}
-                        />
-                      </button>
+                      <MarketUptime
+                        key={JSON.stringify([symbol, source?.id])}
+                        source={source}
+                        symbol={symbol}
+                        label={venueLabel(q.venue, unknown)}
+                        records={records}
+                        period={period}
+                        color={marketColor(venues.indexOf(q.venue))}
+                        active={filter?.venue === q.venue}
+                        onVenue={() => change(q.venue === filter?.venue ? null : q.venue)}
+                        onRange={(from, to) => {
+                          data.select({ venue: q.venue, symbol, range: { from, to }, brush: null })
+                          setCompare(false)
+                          setInspection('benchmark')
+                          setPage('orders')
+                        }}
+                      />
                     )
                   })}
                   {!quality.length && <span>{t`尚无状态`}</span>}
                 </div>
-                <div className="kc-exec-axis" aria-hidden="true">
-                  <span>0%</span>
-                  <span>25%</span>
-                  <span>50%</span>
-                  <span>75%</span>
-                  <span>100%</span>
-                </div>
+                {!records && (
+                  <div className="kc-exec-axis" aria-hidden="true">
+                    <span>0%</span>
+                    <span>25%</span>
+                    <span>50%</span>
+                    <span>75%</span>
+                    <span>100%</span>
+                  </div>
+                )}
               </section>
               <section>
                 <strong title={t`只计末级单。部分成交后撤单，成交和撤单各计一次。`}>{t`子单与独立单结果`}</strong>
@@ -603,7 +570,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
                 </p>
               )}
               <p>{t`拖选时段看委托和成交，按 Esc 清除。`}</p>
-              <p>{t`本次查看期间的行情连接在线时长占比，缺状态不计。`}</p>
+              <p>{t`按记录中所列品种的行情订阅计算在线时间占比。仅统计本窗口实际观测的时段，缺记录的时段不计，不代表交易所整体可用率。`}</p>
               <p>{t`订单率按筛选范围内末级单统计。部分成交后撤单同时计入有成交和撤单。`}</p>
               <p>{t`最小值、四分位与最大值，右列为中位数`}</p>
               {section?.basis === 'before_fill' && <p>{t`按成交前最近价，不含等待成本`}</p>}

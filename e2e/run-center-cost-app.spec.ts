@@ -271,6 +271,15 @@ test.describe('多场所共用一套工作台', () => {
       await expect(stat('cost')).toContainText('177.00')
       await expect(analysis.locator('.kc-venue-bars button')).toHaveCount(3)
       await shot(page, 'cn-execution')
+      await test.step('可用率明细标明采样品种，切回场所图不改变成交口径', async () => {
+        await button('观测记录').click()
+        const observations = analysis.locator('.kc-venue-observations')
+        await expect(observations.locator('[data-observed-ms]')).toHaveCount(3)
+        for (const venue of ['.XSHG', '.XSHE', '.BJSE']) await expect(observations).toContainText(venue)
+        await expect(stat('cost')).toContainText('177.00')
+        await button('观测记录').click()
+        await expect(analysis.locator('.kc-venue-bars button')).toHaveCount(3)
+      })
       await test.step('首次查看订单自动预览母单，不要先点一行才显示内容', async () => {
         await button('订单追踪').click()
         await expect(analysis.locator('.kc-order-list tr[data-selected=true]')).toContainText('CN-16')
