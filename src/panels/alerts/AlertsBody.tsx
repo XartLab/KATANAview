@@ -130,7 +130,9 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
     stretch: true,
     timeZone: zone,
     locale: i18n.locale,
-    isOpened: ({ symbol }: { symbol: string | null }) => symbol !== null && symbol === ctx.instance.symbol,
+    rowState: {
+      isOpened: ({ symbol }: { symbol: string | null }) => symbol !== null && symbol === ctx.instance.symbol,
+    },
   } as const
   const logLayout: GridLayout = [
     { id: 'at', label: t`时刻`, width: 140, visible: true },

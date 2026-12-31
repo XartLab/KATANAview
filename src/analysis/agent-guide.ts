@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /* oxlint-disable katana-i18n/no-cjk-literal -- 这是发给 Agent 的格式说明、不是界面文案：跟目录里的中文说明（同样只给 Agent 看）一起，不随界面语言变 */
+import { kitView } from './kit-views'
 import { INTENT_VIEWS } from './shapes'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 import { TOOL_FENCE } from './reply-tools'
@@ -52,14 +53,27 @@ function hint(schema: Schema): string {
   return '值'
 }
 
-function props(schema: Schema, skip: readonly string[] = []): string {
+function props(schema: Schema, skip: readonly string[] = [], seen = new Set<string>()): string {
   const required = new Set(schema.required ?? [])
   return sourceList(
     Object.entries(schema.properties ?? {})
       .filter(([name]) => !skip.includes(name))
       .map(([name, prop]) => {
         const said = ours(prop.description)
-        return `${name}${required.has(name) ? '' : '?'}（${hint(prop)}${said ? `；${said}` : ''}）`
+        const label = name + (required.has(name) ? '' : '?')
+        // 常用属性省去重复的类型说明。函数与自定义结构仍列明输入约束。
+        if (
+          skip.length &&
+          !['value', 'children', 'format', 'display', 'cite', 'light', 'parts', 'regimes', 'spec', 'data'].includes(
+            name,
+          )
+        )
+          return prop.enum ? label + '(' + prop.enum.join('|') + ')' : label
+        const detail = `${hint(prop)}${said ? `；${said}` : ''}`
+        const key = name + ':' + detail
+        if (seen.has(key)) return label
+        seen.add(key)
+        return `${label}（${detail}）`
       }),
   )
 }
@@ -166,6 +180,23 @@ const BUILT_IN_ONLY: ReadonlySet<string> = new Set([
   'MinuteSignals',
 ])
 
+/** 用户明确选中某个件时才取它的完整结构，避免把整个库附在每次会话里。 */
+export function kitRequest(name: string): string {
+  const view = kitView(name)
+  if (!view || name === 'KatanaPasswordInput') throw new Error(name)
+  const catalog = createKatanaCatalog({ source: () => null, link: () => {}, dataset: () => null }).catalogSchema as {
+    components: Record<string, Schema>
+  }
+  const schema = catalog.components[name]
+  const data = [...view.data, ...view.optional]
+  const custom = Object.fromEntries(Object.entries(schema.properties ?? {}).filter(([key]) => !data.includes(key)))
+  return [
+    `请用 ${name} 做一份 KATANA 分析工具。只用已连接的只读平台数据，不收集凭证，不写死数值。缺少数据源就说明缺什么。`,
+    `必填数据：${view.data.join('、') || '无'}。可选数据：${view.optional.join('、') || '无'}。数据项用 {"@call":"query","args":{"dataset":"已登记的数据集 id"}} 或合适的平台函数。`,
+    `其余属性：${JSON.stringify(custom, (key, value) => (key === 'description' ? undefined : value))}`,
+  ].join('\n')
+}
+
 /** 说明全文。目录只建一次（函数在被调用前不碰数据源，传个空的宿主就行）。 */
 export function analysisGuide(): string {
   if (cached) return cached
@@ -173,9 +204,16 @@ export function analysisGuide(): string {
     components: Record<string, Schema>
     functions: Record<string, Schema>
   }
+  const seen = new Set<string>()
   const components = Object.entries(schema.components)
     .filter(([name]) => !BUILT_IN_ONLY.has(name))
-    .map(([name, item]) => `- ${name}：${props(item, ['id', 'component'])}`)
+    .map(([name, item]) => {
+      const kit = kitView(name)
+      if (!kit) return `- ${name}：${props(item, ['id', 'component'], seen)}`
+      if (name === 'KatanaPasswordInput') return `- ${name}：禁用`
+      const keys = (item.required ?? []).filter((key) => key !== 'id' && key !== 'component')
+      return `- ${name}：${keys.map((key) => (kit.data.includes(key) ? '@' + key : key)).join(',')}`
+    })
   const functions = Object.entries(schema.functions).map(
     // 函数的 schema 是整条调用的样子（A2UI 0.14 起）：{ "@call", args }，参数在 args 里。
     ([name, item]) => `- ${name}(${props(item.properties?.args ?? item)})：${ours(item.description)}`,
@@ -201,11 +239,12 @@ export function analysisGuide(): string {
     // Plot 与 transform 的写法在它们自己的说明里（组件、函数两节），规则里只留说明里没有的几句（#2167 板块盘中轮动加件时压的字数）。
     '- 画图用 Plot（closes 的一列数会转成 { i, value } 行）；不许写死数据、image、href、config。',
     '- 先写一句结论 Headline（放最上面），图要有参照物、直接标注。涨跌色：算一列 up/down 文字，color 的 scale 写 { domain: ["up","down"], range: "tone" }；悬停看一行用 tooltip。',
-    '- 要算新的列、筛选、分组、分箱，用 transform 函数。',
+    '- 表、榜、树图、序列和洞察自动联动。异名用 link、linkAs。AiInsightCard 给 label 和 rows 即可。时序 query 自动补品种、板块、交易日，link 空串关闭。',
+    '- 新列、筛选、分组、分箱用 transform。',
     '- 要让用户调参数，用 NumberInput、Select：value 绑 { "@path": "/params/名字" }，默认值写在 dataModel.params 里；函数参数写这个路径，transform 与 Plot 的 params 写 { "@path": "/params" }。',
     '- 要来源角标：Readout、Headline 写 "cite": true（值用 field 从 query 取的表里取数），点开看数据集、数据时点，可打开原表。',
     '- 正文引数据或外部消息，句末写脚注 [^dataset:数据集id]（须是已连接服务提供的，如 cn.limitUp）或 [^external:来源标题]（只写标题，不写网址）；写错的不画。',
-    '组件：',
+    '组件（同名同义属性只解释一次；KatanaUI 只列必填项，@ 前缀表示这个属性只收平台函数，写属性名时去掉 @）：',
     ...components,
     '函数：',
     ...functions,

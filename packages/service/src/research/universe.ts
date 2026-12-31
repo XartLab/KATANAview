@@ -59,7 +59,7 @@ export async function resolveUniverse(
   try {
     const { instruments } = await source.directory()
     const members = instruments
-      .filter((item) => (ASHARE_VENUES as readonly string[]).includes(item.venue))
+      .filter((item) => item.category === 'stocks' && (ASHARE_VENUES as readonly string[]).includes(item.venue))
       .filter((item) => (asset === 'fund' ? item.kind === 'fund' : item.kind === undefined || item.kind === 'stock'))
       .map((item) => ({ symbol: item.ref, name: item.name ?? null, asset }))
     return {

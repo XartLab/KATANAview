@@ -7,6 +7,17 @@ import { APP_ORIGIN } from './local-service-support'
 
 test.use({ baseURL: APP_ORIGIN, viewport: { width: 800, height: 700 } })
 
+test('工作区选中线与下方窗格的焦点线之间留出间隔', async ({ page }) => {
+  await page.setViewportSize({ width: 1181, height: 919 })
+  await openApp(page)
+  const gap = await page.locator('.kc-tab-shell.active').evaluate((tab) => {
+    const line = getComputedStyle(tab, '::after')
+    const bottom = tab.getBoundingClientRect().top + parseFloat(line.top) + parseFloat(line.height)
+    return tab.closest('.kc-topbar')!.getBoundingClientRect().bottom - bottom
+  })
+  expect(gap).toBeGreaterThanOrEqual(2)
+})
+
 /** 出界或看不见的那些，连同宽度；空数组就是全过。 */
 async function sweep(page: Page, extra: string[] = []) {
   const bad: string[] = []

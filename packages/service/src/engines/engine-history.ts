@@ -13,6 +13,8 @@ import {
 } from '@katanaview/market/wire/engine'
 import {
   conditionKey,
+  frameForecasts,
+  type HistoryForecast,
   isEvidence,
   joins,
   keepFiles,
@@ -57,6 +59,7 @@ type Line =
   | { t: number }
   | { p: number; engine: string; id: string; legs: HistoryLeg[] }
   | { d: number; engine: string; id: string; decision: Decision }
+  | { g: number; engine: string; id: string; forecast: HistoryForecast }
   | { r: number; engine: string; id: string; text: string }
   | {
       q: number
@@ -106,6 +109,7 @@ export function createEngineHistory(options: {
   let sampledAt = 0
   const legsSeen = new Map<string, string>()
   /** 记下的原行：换文件时带着原来的时刻过去。 */
+  const forecastSeen = new Map<string, Map<string, number>>()
   const decisionSeen = new Map<string, Extract<Line, { d: number }>>()
   /** 实例 → 品种 → 报错。 */
   const errorsSeen = new Map<string, Map<string, readonly string[]>>()
@@ -191,6 +195,7 @@ export function createEngineHistory(options: {
   const forget = () => {
     legsSeen.clear()
     decisionSeen.clear()
+    forecastSeen.clear()
     errorsSeen.clear()
     sampledAt = 0
   }
@@ -255,6 +260,7 @@ export function createEngineHistory(options: {
         // 它再回来时仓位、决定都要重新记一条，不然那一段没有起点。
         legsSeen.delete(id)
         decisionSeen.delete(id)
+        forecastSeen.delete(id)
         errorsSeen.delete(id)
       }
       write(gone.map(([, item]) => ({ x: item.n })))
@@ -308,6 +314,16 @@ export function createEngineHistory(options: {
         lines.push({ p: at, engine: name, id, legs })
       }
       const rows = snapshot.strategies.filter((row) => row.strategyId === id)
+      // 决策日志只记状态变化。验证信号需要逐 K 线，用每个品种和来源第一次收到的方向，回答滚动窗口不能重复写。
+      const recent = forecastSeen.get(id) ?? new Map<string, number>()
+      for (const strategy of rows)
+        for (const forecast of frameForecasts(strategy, at)) {
+          const key = forecast.source + '/' + forecast.instrument
+          if (forecast.bar <= (recent.get(key) ?? 0)) continue
+          recent.set(key, forecast.bar)
+          lines.push({ g: forecast.at, engine: name, id, forecast })
+        }
+      forecastSeen.set(id, recent)
       const decision = rows[0]?.decision
       const seen = decisionSeen.get(id)
       if (decision && (!seen || decisionKey(seen.decision) !== decisionKey(decision))) {
@@ -472,7 +488,7 @@ async function listFiles(dir: string): Promise<HistoryFile[]> {
 type ParsedSpan = HistorySpan & { key: string; line: Extract<Line, { o: number }> }
 export type Parsed = {
   spans: ParsedSpan[]
-  rows: Extract<Line, { p: number } | { d: number } | { r: number } | { q: number }>[]
+  rows: Extract<Line, { p: number } | { d: number } | { g: number } | { r: number } | { q: number }>[]
 }
 
 /** 读一份。读不出的一行可能正是「关一段」，所以遇到坏行就把开着的段停在那里，不让后面的延长它。 */
@@ -522,7 +538,7 @@ function newestPage(files: readonly Parsed[], current: string | null, from: numb
   add(full.engine)
   add(full.equity)
   for (const row of full.instances)
-    for (const rows of [row.spans, row.positions, row.decisions, row.pnl, row.errors]) add(rows)
+    for (const rows of [row.spans, row.positions, row.decisions, row.forecasts ?? [], row.pnl, row.errors]) add(rows)
   items.sort((a, b) => b.at - a.at)
   let used = 0
   for (const { at, size } of items) {
@@ -570,7 +586,8 @@ function assemble(files: readonly Parsed[], current: string | null, from: number
   const equity: EngineHistory['equity'] = []
   let sampled = -Infinity
   const rows = files.flatMap((item) => item.rows).filter((row) => row.engine === engine)
-  const timeOf = (row: Parsed['rows'][number]) => ('p' in row ? row.p : 'd' in row ? row.d : 'r' in row ? row.r : row.q)
+  const timeOf = (row: Parsed['rows'][number]) =>
+    'p' in row ? row.p : 'd' in row ? row.d : 'g' in row ? row.g : 'r' in row ? row.r : row.q
   rows.sort((a, b) => timeOf(a) - timeOf(b))
   for (const row of rows) {
     const at = timeOf(row)
@@ -590,6 +607,8 @@ function assemble(files: readonly Parsed[], current: string | null, from: number
       const last = target.decisions.at(-1)
       if (last?.at !== at || decisionKey(last.decision) !== decisionKey(row.decision))
         keepFrom(target.decisions, { at, decision: row.decision }, from)
+    } else if ('g' in row) {
+      if (at >= from) (target.forecasts ??= []).push(row.forecast)
     } else if (at >= from) target.errors.push({ at, text: clipped(row.text) })
   }
   return { from, source: engine, service: layer('s'), engine: layer('e'), instances: [...instances.values()], equity }

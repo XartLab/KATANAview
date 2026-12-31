@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
+import type { ReactCatalogComponent } from '@a2ui/react/v0_9'
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import { DataContext } from '@a2ui/web_core/v0_9'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
@@ -25,7 +25,7 @@ const withRows = (value: unknown, rows: Row[]): unknown => {
 }
 
 async function resolveWith(value: unknown) {
-  const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
+  const processor = new MessageProcessor<ReactCatalogComponent>([createKatanaCatalog(env)], undefined, {
     version: '1.0',
   })
   processor.processMessages([

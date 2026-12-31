@@ -36,6 +36,17 @@ describe('主要品种', () => {
     expect(mainInstruments(list, quotes, 2)).toEqual([list[3].ref, list[1].ref])
   })
 
+  it('指数的合计成交额不挤走个股，剩余位置和纯指数来源仍能使用指数', () => {
+    const stock = { ...instrument('605990', 'spot'), category: 'stocks', ref: '605990.XSHG' } as const
+    const index = { ...instrument('000001', 'spot'), category: 'indices', ref: '000001.XSHG' } as const
+    const quotes = new Map([
+      [stock.ref, quote(8)],
+      [index.ref, quote(5000)],
+    ])
+    expect(mainInstruments([index, stock], quotes, 1)).toEqual([stock.ref])
+    expect(mainInstruments([index, stock], quotes, 2)).toEqual([stock.ref, index.ref])
+    expect(mainInstruments([index], quotes, 1)).toEqual([index.ref])
+  })
   it('目录空了就是空，不编品种', () => {
     expect(mainInstruments([], new Map())).toEqual([])
   })

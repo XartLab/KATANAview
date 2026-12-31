@@ -3,13 +3,14 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import type { Locator, Page } from '@playwright/test'
 import { expect } from './app'
+import { addSimFeed, connectionDialog, openPaperForm } from '../paper-setup'
 
 // 外部 Agent（MCP 客户端）经本机服务接上、人在连接窗里放权限、Agent 提一笔单进「待确认」：J11 与开屏页交班（e2e/gate.spec.ts）共用的步骤。
 
 export const AGENT = 'claude-code'
 
 // 「连接」窗：标题跟着页走（连接、添加交易账户、Agent…），所以按类名认，不按名字。
-export const connectionDialog = (page: Page) => page.locator('.kc-conn')
+export { addSimFeed, connectionDialog, openPaperForm }
 export const pendingEntry = (page: Page) => page.getByRole('button', { name: /^待确认 \d+$/ })
 export const pendingDialog = (page: Page) => page.getByRole('dialog', { name: '待确认' })
 export const orderRows = (page: Page) =>
@@ -94,21 +95,6 @@ export async function openPaperAccountAndGrant(page: Page) {
   await setLevel(connections, '读交易数据', '允许')
   await setLevel(connections, '提交订单', '先问')
   await closeConnections(page)
-}
-
-/** 连接窗里「交易账户 › 添加 → 本机模拟」，停在开户表单上；返回那张表。 */
-export async function openPaperForm(connections: Locator) {
-  await connections.getByRole('button', { name: '添加交易账户' }).click()
-  await connections.getByRole('button', { name: '本机模拟', exact: true }).click()
-  return connections.page().getByRole('region', { name: '模拟盘', exact: true })
-}
-
-/** 「行情数据 › 添加 → 其他 → 模拟行情」：点一下就连上，回到列表。 */
-export async function addSimFeed(connections: Locator) {
-  await connections.getByRole('button', { name: '添加行情数据' }).click()
-  await connections.getByText('其他', { exact: true }).click()
-  await connections.getByRole('button', { name: '模拟行情', exact: true }).click()
-  await expect(connections.getByRole('listitem', { name: '模拟行情', exact: true })).toBeVisible()
 }
 
 export async function openCryptoPaper(connections: Locator, cash?: string) {

@@ -18,6 +18,7 @@ import { TextInput } from '../../ui/TextInput'
 import { PanelHostContext, usePanelHost } from '../kit/host'
 import { clearStrategyRunDraft, useStrategyRunDraft } from '../kit/strategy-run-draft'
 import { useInstanceView } from './strategy/use-instance-view'
+import { ExecutionAnalytics } from './strategy/ExecutionAnalytics'
 import { StrategyPane } from './strategy/StrategyPane'
 import { ListTable } from '../kit/table/ListTable'
 import { ConnectSuggestion } from '../kit/market/ConnectSuggestion'
@@ -27,6 +28,7 @@ import { AttachStrategyForm } from './AttachStrategyForm'
 import { BacktestRuns } from './BacktestRuns'
 import { EngineProcessControl } from './EngineProcessControl'
 import { engineConfigHelp, engineStartHelp } from './engine-guide'
+import { useDirectoryView } from '../../connections/sources/data-sources'
 import { heldSize, heldUnits } from './held-size'
 import { InstancesView } from './InstancesView'
 import { MonitorView } from './MonitorView'
@@ -120,13 +122,16 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const snapshot = state.view?.snapshot ?? null
   const [confirming, setConfirming] = useState(false)
   const [review, setReview] = useState(false)
+  const [analytics, setAnalytics] = useState<'market' | 'assets' | null>(null)
   const research = useStrategyRunDraft(ctx.workspaceId)
   const { view, trips, fresh, pickInstance, created, hasSelection } = useInstanceView(
     ctx,
     state.code ? null : state.view,
     now,
+    hosted && analytics !== null,
   )
   const selected = view.selected?.id ?? null
+  const analyzing = hosted && analytics !== null
   const [attaching, setAttaching] = useState(false)
   const [reason, setReason] = useState('')
   const running = snapshot?.engine.state === 'running'
@@ -147,6 +152,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const linkId = ctx.instance?.group != null && ctx.sync?.crosshair ? ctx.instance.id : null
   const timeline = {
     store,
+    strategies: snapshot?.strategies,
     instances: snapshot?.instances.map((row) => row.id) ?? [],
     onSelect: pickInstance,
     linkId,
@@ -160,8 +166,11 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   }
   // 「查看」选中实例，那一行在屏幕外时滚过去，不然看着像没反应。
   const showInstance = (id: string) => {
+    setAnalytics(null)
     pickInstance(id)
-    root.current?.querySelector(`[data-instance="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' })
+    requestAnimationFrame(() =>
+      root.current?.querySelector(`[data-instance="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' }),
+    )
   }
   const instances = snapshot ? (
     <>
@@ -239,75 +248,110 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
     void store.stop(reason)
   }
 
+  const stopButton = running && (
+    <Button
+      variant="danger"
+      size="sm"
+      disabled={state.stop.status === 'pending'}
+      onClick={() => {
+        setReason('')
+        setConfirming(true)
+      }}
+    >
+      {state.stop.status === 'pending' ? t`正在停止…` : t`停止引擎`}
+    </Button>
+  )
+  const gate = snapshot?.engine.drawdownGate
+  const compactGate =
+    analyzing &&
+    !!snapshot &&
+    engineCurrent &&
+    !snapshot.engine.exceptions?.some(isQueueUnreadable) &&
+    ((!gate && snapshot.engine.exec === 'sandbox') || (gate?.status === 'ok' && !gate.missing.length))
   return (
     <div className="kc-run" ref={root}>
-      <header className="kc-run-head">
-        {idleKind ? (
-          <span className="kc-run-light is-idle" title={light.detail}>
-            <Led state="off" label={t`引擎：${idleLabel}`} />
-            <span>
-              {idleLabel}
-              {idleLink && (
-                <>
-                  {' '}
-                  ·{' '}
-                  <Button variant="link" size="sm" onClick={() => openHelp(idleLink.address)}>
-                    {idleLink.label}
-                  </Button>
-                </>
-              )}
-            </span>
-            {processReason && <span className="kc-run-detail">{processReason}</span>}
-          </span>
-        ) : (
-          <>
-            <span className="kc-run-engine-status">
-              <span className="kc-run-light">
-                <Led state={light.led} label={t`引擎：${light.text}`} />
-                <strong>{t`引擎：${light.text}`}</strong>
+      {!analyzing && (
+        <header className="kc-run-head">
+          {idleKind ? (
+            <span className="kc-run-light is-idle" title={light.detail}>
+              <Led state="off" label={t`引擎：${idleLabel}`} />
+              <span>
+                {idleLabel}
+                {idleLink && (
+                  <>
+                    {' '}
+                    ·{' '}
+                    <Button variant="link" size="sm" onClick={() => openHelp(idleLink.address)}>
+                      {idleLink.label}
+                    </Button>
+                  </>
+                )}
               </span>
-              {snapshot && (
-                <>
-                  <span className={`kc-run-exec${isRealMoney(snapshot.engine) ? ' is-live' : ''}`} title={t`执行端`}>
-                    {execName(snapshot.engine.exec)}
-                  </span>
-                  <span>
-                    {runningCount === null
-                      ? t`策略状态待核实`
-                      : t`策略运行 ${runningCount}/${snapshot.instances.length}`}
-                  </span>
-                </>
+              {processReason && <span className="kc-run-detail">{processReason}</span>}
+            </span>
+          ) : (
+            <>
+              <span className="kc-run-engine-status">
+                <span className="kc-run-light">
+                  <Led state={light.led} label={t`引擎：${light.text}`} />
+                  <strong>{t`引擎：${light.text}`}</strong>
+                </span>
+                {snapshot && (
+                  <>
+                    <span className={`kc-run-exec${isRealMoney(snapshot.engine) ? ' is-live' : ''}`} title={t`执行端`}>
+                      {execName(snapshot.engine.exec)}
+                    </span>
+                    <span>
+                      {runningCount === null
+                        ? t`策略状态待核实`
+                        : t`策略运行 ${runningCount}/${snapshot.instances.length}`}
+                    </span>
+                  </>
+                )}
+              </span>
+              <span className="kc-run-detail" title={light.detail}>
+                {light.detail}
+              </span>
+            </>
+          )}
+          {hosted && <EngineProcessControl />}
+          {hosted && (
+            <Button
+              size="sm"
+              onClick={() => {
+                setAnalytics('assets')
+                if (root.current) root.current.scrollTop = 0
+              }}
+            >{t`组合资产`}</Button>
+          )}
+          {snapshot && snapshot.instances.length > 0 && (
+            <>
+              {hosted && (
+                <Button
+                  size="sm"
+                  data-action="execution-analytics"
+                  disabled={!fresh}
+                  onClick={() => {
+                    if (!view.selected && view.instances?.[0]) pickInstance(view.instances[0].id)
+                    setAnalytics('market')
+                    if (root.current) root.current.scrollTop = 0
+                  }}
+                >
+                  {t`执行分析`}
+                </Button>
               )}
-            </span>
-            <span className="kc-run-detail" title={light.detail}>
-              {light.detail}
-            </span>
-          </>
-        )}
-        {hosted && <EngineProcessControl />}
-        {snapshot && snapshot.instances.length > 0 && (
-          <Button size="sm" disabled={!view.selected} onClick={() => setReview(true)}>{t`实例复盘`}</Button>
-        )}
-        {canAttach && (
-          <Button size="sm" variant="primary" onClick={() => setAttaching(true)}>
-            {t`启动策略`}
-          </Button>
-        )}
-        {running && (
-          <Button
-            variant="danger"
-            size="sm"
-            disabled={state.stop.status === 'pending'}
-            onClick={() => {
-              setReason('')
-              setConfirming(true)
-            }}
-          >
-            {state.stop.status === 'pending' ? t`正在停止…` : t`停止引擎`}
-          </Button>
-        )}
-        {snapshot && !engineCurrent && <StaleSnapshot receivedAt={state.view?.receivedAt ?? null} />}
-      </header>
+              <Button size="sm" disabled={!view.selected} onClick={() => setReview(true)}>{t`实例复盘`}</Button>
+            </>
+          )}
+          {canAttach && (
+            <Button size="sm" variant="primary" onClick={() => setAttaching(true)}>
+              {t`启动策略`}
+            </Button>
+          )}
+          {stopButton}
+          {snapshot && !engineCurrent && <StaleSnapshot receivedAt={state.view?.receivedAt ?? null} />}
+        </header>
+      )}
       {snapshot && (
         <AttentionList
           snapshot={snapshot}
@@ -319,7 +363,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         />
       )}
       <StopLine state={state.stop} />
-      {snapshot && (
+      {snapshot && !compactGate && (
         <DrawdownGate
           gate={snapshot.engine.drawdownGate}
           current={engineCurrent}
@@ -413,43 +457,81 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         </ConsoleDialog>
       )}
       {/* 没有引擎时就地建议（决策记录 0062）：探到 k-atana 就点一下由本机服务起引擎 */}
-      {hosted && idle && <EngineSuggestion ctx={ctx} />}
+      {!analyzing && hosted && idle && <EngineSuggestion ctx={ctx} />}
       {/* 无人值守任务在本机服务里跑，跟引擎连不连无关；单测里只渲染面板本身（没有宿主）时不挂，免得去连服务。 */}
-      {hosted ? (
-        <MonitorView
-          engineIdle={idleKind}
-          instruments={snapshot ? heldUnits(snapshot) : undefined}
-          unattended={snapshot ? Object.values(unattended(snapshot)).reduce((sum, list) => sum + list.length, 0) : 0}
-          onOpenChannels={() => ctx.openDialog({ type: 'settings', page: 'channels' })}
-          onNewAlert={() =>
-            ctx.openDialog({ type: 'alert', ...(ctx.instance?.symbol ? { symbol: ctx.instance.symbol } : {}) })
+      {analyzing && (
+        <ExecutionAnalytics
+          ctx={ctx}
+          initialPage={analytics}
+          monitor={showInstance}
+          view={view}
+          pickInstance={pickInstance}
+          controls={
+            <>
+              <span className="kc-run-light" title={light.detail}>
+                <Led state={light.led} label={t`引擎：${light.text}`} />
+                <span className={snapshot && isRealMoney(snapshot.engine) ? 'kc-run-exec is-live' : ''}>
+                  {snapshot ? execName(snapshot.engine.exec) : light.text}
+                </span>
+              </span>
+              {snapshot && !engineCurrent && <StaleSnapshot receivedAt={state.view?.receivedAt ?? null} />}
+              {compactGate && !gate && (
+                <span
+                  className="kc-gate-missing"
+                  role="status"
+                  title={t`引擎没有报回撤闸状态，不能确认有没有闸。`}
+                >{t`回撤闸未报`}</span>
+              )}
+              {compactGate && gate && <span className="kc-cost-note">{t`回撤闸：正常`}</span>}
+              <Button
+                size="sm"
+                onClick={() => {
+                  setAnalytics(null)
+                  if (root.current) root.current.scrollTop = 0
+                }}
+              >{t`返回监控`}</Button>
+              {stopButton}
+            </>
           }
-        >
-          {instances}
-        </MonitorView>
-      ) : (
-        <div className="kc-run-body">{instances}</div>
-      )}
-      {hosted && <BacktestRuns store={store} />}
-      {hosted && <TaskRuns />}
-      {snapshot && light.raw && (
-        <details className="kc-run-details">
-          <summary>{t`详情`}</summary>
-          <pre>{light.raw}</pre>
-        </details>
-      )}
-      {snapshot ? (
-        <SnapshotView
-          snapshot={snapshot}
-          now={now}
-          selected={selected}
-          unavailable={!fresh || (hasSelection && !selected)}
         />
-      ) : idle && hosted ? null : (
-        // 在工作区里（监控概览）没起引擎时，头上那一行灰字加「怎么启动」已经说了，不再在底部摆一块同样意思的大卡（#2355）；
-        // 命令只在链到的文档里。单测里只渲染面板本身（没有宿主）与协议不匹配这类真故障仍写全。
-        <NoEngine store={store} off={idleKind === 'not-configured'} raw={light.raw} />
       )}
+      <div hidden={analyzing} className="kc-monitor-stack">
+        {hosted ? (
+          <MonitorView
+            engineIdle={idleKind}
+            instruments={snapshot ? heldUnits(snapshot) : undefined}
+            unattended={snapshot ? Object.values(unattended(snapshot)).reduce((sum, list) => sum + list.length, 0) : 0}
+            onOpenChannels={() => ctx.openDialog({ type: 'settings', page: 'channels' })}
+            onNewAlert={() =>
+              ctx.openDialog({ type: 'alert', ...(ctx.instance?.symbol ? { symbol: ctx.instance.symbol } : {}) })
+            }
+          >
+            {instances}
+          </MonitorView>
+        ) : (
+          <div className="kc-run-body">{instances}</div>
+        )}
+        {hosted && <BacktestRuns store={store} />}
+        {hosted && <TaskRuns />}
+        {snapshot && light.raw && (
+          <details className="kc-run-details">
+            <summary>{t`详情`}</summary>
+            <pre>{light.raw}</pre>
+          </details>
+        )}
+        {snapshot ? (
+          <SnapshotView
+            snapshot={snapshot}
+            now={now}
+            selected={selected}
+            unavailable={!fresh || (hasSelection && !selected)}
+          />
+        ) : idle && hosted ? null : (
+          // 在工作区里（监控概览）没起引擎时，头上那一行灰字加「怎么启动」已经说了，不再在底部摆一块同样意思的大卡（#2355）；
+          // 命令只在链到的文档里。单测里只渲染面板本身（没有宿主）与协议不匹配这类真故障仍写全。
+          <NoEngine store={store} off={idleKind === 'not-configured'} raw={light.raw} />
+        )}
+      </div>
       {attachTo && (canAttach || attachShown) && (
         <AttachStrategyForm
           key={JSON.stringify([
@@ -585,8 +667,9 @@ function SnapshotView({
 }) {
   const { t } = useLingui()
   const scoped = scopedTo(snapshot, selected)
+  const { byRef } = useDirectoryView()
   const positionSize = (position: EngineSnapshot['positions'][number]) => {
-    return heldSize(heldUnits(snapshot), position.instrumentId, position.quantity)
+    return heldSize(heldUnits(snapshot), position.instrumentId, position.quantity, byRef)
   }
   const plans = planRows(scoped)
   const last = lastOrderAt(scoped)

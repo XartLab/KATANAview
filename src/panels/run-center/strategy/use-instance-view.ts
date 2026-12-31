@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { engineFresh, type EngineView } from '@katanaview/market/wire/engine'
+import type { EngineView } from '@katanaview/market/wire/engine'
 import type { LedgerState } from '@katanaview/ledger'
 import { useLingui } from '@lingui/react/macro'
 import { createStore, useSelector } from '@tanstack/react-store'
-import { useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { createPriorTradeClient } from '../../../connections/sources/trade-prices'
+import { useContext, useEffect, useEffectEvent, useMemo, useState } from 'react'
+import { useDirectoryView } from '../../../connections/sources/data-sources'
+import { usePriorTrades } from './use-prior-trades'
 import { PanelHostContext } from '../../kit/host'
 import { usePublishInstanceFocus } from '../../kit/order/instance-focus'
 import type { PanelContext } from '../../kit/types'
@@ -15,7 +16,6 @@ import {
   priorTradeKey,
   priorTradeQueries,
   strategyReview,
-  type PriorTradeAnswer,
 } from './analysis'
 import {
   engineKey,
@@ -23,32 +23,32 @@ import {
   instanceCostTrips,
   instanceKey,
   orderSelection,
+  matchesOrder,
   selectionFor,
   type Selection,
 } from './selection'
+import { currentPositionAccount } from './strategy-positions'
 import type { StrategyInstance, StrategyView } from './types'
 
 // 页签切换会卸载面板。只按宿主和窗格记选择，行情与台账始终从新快照解析。
 const selections = new WeakMap<object, Map<string, Selection>>()
 
-const priorTrades = createPriorTradeClient()
-/** 一次页面最多事后查多少张订单（最近的先查）：每个只读 5 秒的一小段，但订单很多时不能一口气全问。 */
-const MAX_PRIOR_QUERIES = 200
-
 const NO_LEDGER = createStore<LedgerState>({ version: 0, status: 'unavailable', formatFound: null, exported: false })
 
-export function useInstanceView(ctx: PanelContext, source: EngineView | null, now: number) {
+export function useInstanceView(ctx: PanelContext, source: EngineView | null, now: number, compareCosts = false) {
   const { t, i18n } = useLingui()
   const host = useContext(PanelHostContext)
   const ledger = host?.ledger
+  const { byRef } = useDirectoryView()
   const { version, status } = useSelector<LedgerState>(ledger?.store ?? NO_LEDGER)
   const data = status === 'ready' || status === 'unsaved' ? (ledger ?? null) : null
-  const fresh = !!source && engineFresh(source, now)
+  const positionAccount = currentPositionAccount(source, now)
+  const fresh = !!positionAccount
   // 台账原地更新，版本和语言变化时也要重算追踪与译文。
   const instances = useMemo(
-    () => engineInstances(fresh ? source : null, data),
+    () => engineInstances(fresh ? source : null, data, byRef),
     // oxlint-disable-next-line react/exhaustive-deps
-    [source, fresh, data, version, i18n.locale],
+    [source, fresh, data, version, i18n.locale, byRef],
   )
   const panel = JSON.stringify([ctx.workspaceId, ctx.instance?.id])
   const [selection, setSelection] = useState<Selection>(
@@ -71,41 +71,46 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
   )
   const costTrips = useMemo(() => instanceCostTrips(data, selected), [data, selected])
   const baseCosts = useMemo(() => costFillsOf(selected, data), [data, selected])
-  // 引擎策略的成交没有到达价：事后问服务存的逐笔成交。问过的不再问；服务读不到就保持缺基准，手续费部分照常。
-  const [prior, setPrior] = useState<ReadonlyMap<string, PriorTradeAnswer>>(new Map())
-  const asked = useRef(new Set<string>())
-  const queries = useMemo(
+  const peers = useMemo(
     () =>
-      priorTradeQueries(baseCosts)
-        .sort((a, b) => b.at - a.at)
-        .slice(0, MAX_PRIOR_QUERIES),
-    [baseCosts],
+      compareCosts
+        ? instances.filter((x) => x !== selected).map((instance) => ({ instance, fills: costFillsOf(instance, data) }))
+        : [],
+    [compareCosts, instances, selected, data],
   )
-  const [failed, setFailed] = useState(false)
-  useEffect(() => {
-    const todo = queries.filter((query) => !asked.current.has(priorTradeKey(query)))
-    if (!todo.length) return
-    for (const query of todo) asked.current.add(priorTradeKey(query))
-    void priorTrades(todo).then((results) => {
-      if (!results) return setFailed(true)
-      setPrior((current) => {
-        const next = new Map(current)
-        for (const { instrument, at, price, time } of results)
-          next.set(priorTradeKey({ instrument, at }), price === null || time === null ? null : { price, time })
-        return next
-      })
-    })
-  }, [queries])
+  // 引擎策略的成交没有到达价：事后问服务存的逐笔成交。问过的不再问；服务读不到就保持缺基准，手续费部分照常。
+  const queries = useMemo(() => {
+    // 订单号只在实例内唯一。先各自找首笔成交，再按品种和时刻合并同一条行情查询。
+    const recent = (a: { at: number }, b: { at: number }) => b.at - a.at
+    const selectedFirst = priorTradeQueries(baseCosts).sort(recent)
+    const other = peers.flatMap(({ fills }) => priorTradeQueries(fills)).sort(recent)
+    return [...new Map([...selectedFirst, ...other].map((q) => [priorTradeKey(q), q])).values()]
+  }, [baseCosts, peers])
+  const { prior, pending, failedPrices, retryPrices } = usePriorTrades(queries)
   const costFills = useMemo(() => applyPriorTrades(baseCosts, prior), [baseCosts, prior])
-  const costPending = !failed && queries.some((query) => !prior.has(priorTradeKey(query)))
+  const instanceCosts = useMemo(() => {
+    if (!compareCosts) return
+    const map = new Map(peers.map(({ instance, fills }) => [instance, applyPriorTrades(fills, prior)] as const))
+    if (selected) map.set(selected, costFills)
+    return map
+  }, [compareCosts, peers, prior, selected, costFills])
   usePublishInstanceFocus(ctx, focus)
 
   // 仅在切换实例、品种或选中成交时联动。心跳不能把用户手动查看的图表再拉回来。
   const follow = useEffectEvent((instrument: string, at: number | null) => {
     if (ctx.instance?.group == null) return
     if (ctx.instance.symbol !== instrument) ctx.dispatch({ type: 'symbol', symbol: instrument })
-    if (at !== null)
-      ctx.dispatch({ type: 'showRange', symbol: instrument, from: at, to: at, ...(trip ? { trip } : {}) })
+    if (at !== null) {
+      const orderId = order && selected?.orders.find((item) => matchesOrder(item, order))?.ledgerId
+      ctx.dispatch({
+        type: 'showRange',
+        symbol: instrument,
+        from: at,
+        to: at,
+        ...(trip ? { trip } : {}),
+        ...(orderId ? { orderId } : {}),
+      })
+    }
   })
   const at = fill?.tsEvent ?? null
   useEffect(() => {
@@ -113,11 +118,19 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
   }, [key, symbol, order, fillId, at, selection])
 
   const view: StrategyView = {
+    now,
+    interventions: fresh ? (source?.snapshot?.interventions ?? null) : null,
+    instances,
+    positionAccount,
+    focusIssue: (instance, target) => setSelection(orderSelection(instanceKey(instance), target)),
     selected,
     scope,
     costFills,
+    instanceCosts,
     costTrips,
-    costPending,
+    costPending: pending,
+    failedPrices,
+    retryPrices,
     symbol,
     order,
     fill,
@@ -132,9 +145,9 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
     },
     trace: (params) => ctx.openPanelDialog('trace', params),
   }
-  const pickInstance = (id: string) => {
+  const pickInstance = (id: string, symbol?: string) => {
     const target = instances.find((row) => row.id === id)
-    if (target) setSelection({ key: instanceKey(target) })
+    if (target) setSelection({ key: instanceKey(target), symbol })
   }
   const created = (row: Pick<StrategyInstance, 'id' | 'account' | 'catalogId' | 'catalogVersion'>) => {
     if (source) setSelection({ key: instanceKey({ ...row, engine: engineKey(source) }) })

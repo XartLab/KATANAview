@@ -663,6 +663,9 @@
   gap: var(--space-2);
   padding: var(--space-2);
 }
+.kc-board-grid[data-scaled] .k-pulse {
+  padding-inline: var(--space-1);
+}
 .kc-board .k-pulse-counts {
   flex-wrap: wrap;
   gap: 2px var(--space-2);
@@ -679,6 +682,14 @@
   }
   .kc-board .k-pulse-counts {
     column-gap: var(--space-1);
+  }
+}
+/* 市场宽度在 2K 和 4K 也独占一行，避免 300px 的分布图靠右留下大片空白。 */
+@container board-tile (width >= 420px) {
+  .kc-board-tile:not(.is-max, .is-masthead) .kc-an-slot:first-child .k-pulse-dist {
+    flex: 0 0 100%;
+    width: 100%;
+    margin-left: 0;
   }
 }
 /* 窄格子（不到 420px，同上面「格子窄」那一档）里全景条在第一块时，它那一块正好占格子正文的一屏（100cqh 是格子正文高，减去正文底下 4px 内边）：

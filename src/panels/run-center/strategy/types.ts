@@ -1,10 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Fee, Trip } from '@katanaview/ledger'
-import type { EngineFill, EngineOrder, EnginePosition } from '@katanaview/market/wire/engine'
+import type { Fee, Trip, InstrumentKind, SliceRun } from '@katanaview/ledger'
+import type { RulerLine } from '../risk/drawdown-ruler'
+import type {
+  EngineInstance,
+  EngineFill,
+  EngineOrder,
+  EnginePosition,
+  EngineSnapshot,
+} from '@katanaview/market/wire/engine'
 import type { CostFill } from './execution-cost'
 import type { TraceParams } from '../../ledger-tables/OrderTraceDialog'
 
-export type BoardOrder = EngineOrder & { ledgerId?: string }
+export type BoardOrder = EngineOrder & {
+  executionMethod?: CostFill['method']
+  twapIntervalMs?: number
+  /** 仅来自同一实例、同一账户的本机母单。场所 TWAP 的平均每笔量不能当作固定切片计划。 */
+  localTwap?: { source: 'paper' | 'replay'; run: SliceRun; replayAt?: number }
+  ledgerId?: string
+  parentLedgerId?: string
+  amended?: boolean
+  amendments?: readonly { time: number; note: string }[]
+  lastEvent?: string
+  endTime?: number
+}
 export type OrderRef = Pick<BoardOrder, 'instrumentId' | 'clientOrderId'>
 export type BoardFill = EngineFill & { ledgerId?: string; fromLedger?: boolean }
 
@@ -34,7 +52,14 @@ export type StrategyInstance = {
   account: string
   ledgerAccountId?: string
   state: string
+  /** 引擎当前明确报告的、可定位到本实例的运行异常。 */
+  monitorReasons?: readonly string[]
+  fillsToday?: number | null
+  limits?: EngineInstance['ownLimits']
+  drawdownLine?: RulerLine | null
+  drawdownGap?: import('../watch-model').StopGap
   symbols: string[]
+  daily?: { value: string | null; currency: string | null }
   positions: EnginePosition[]
   orders: BoardOrder[]
   fills: BoardFill[]
@@ -44,7 +69,9 @@ export type StrategyInstance = {
   /** 持仓数量的界面写法（见 ../held-size），键是 `品种|方向`。 */
   positionSizes?: ReadonlyMap<string, { text: string; hint?: string }>
   /** 镜像品种的计价币与种类（数量已换成基础数量）：成交没链到台账时算成本用。 */
-  costSpecs?: ReadonlyMap<string, { kind: 'spot' | 'linear' | 'inverse'; quote: string }>
+  costSpecs?: ReadonlyMap<string, { kind: InstrumentKind; quote: string }>
+  /** 统一后的品种条款，含不能确定币种或条款冲突的情况。 */
+  instrumentTerms?: ReadonlyMap<string, import('../../kit/engine-symbol').EngineTerms | null>
   pricePlaces?: ReadonlyMap<string, number>
   audit: AuditRow[]
 }
@@ -65,13 +92,28 @@ export type StrategyScope = {
 }
 
 export type StrategyView = {
+  /** 同一当前引擎帧的原始干预记录。null 表示未上报，不能从本地按钮点击推断结果。 */
+  interventions?: EngineSnapshot['interventions']
+  now?: number
+  instances?: StrategyInstance[]
+  /** 来自实例所用的同一帧。供持仓浮盈核对和原币余额查看，和实例 UTC 日报分开。 */
+  positionAccount?: {
+    engine: string
+    env?: 'live' | 'demo'
+    account: Pick<EngineSnapshot['account'], 'accountId' | 'pnl' | 'unattributed'> &
+      Partial<Pick<EngineSnapshot['account'], 'balances'>>
+  }
+  focusIssue?: (instance: StrategyInstance, order: OrderRef) => void
   selected: StrategyInstance | null
   scope: StrategyScope
   /** 成本分析的逐笔输入：整个实例的成交，不随订单筛选缩小。 */
   costFills: CostFill[]
+  instanceCosts?: ReadonlyMap<StrategyInstance, CostFill[]>
   costTrips: Trip[]
   /** 还在事后查下单前的成交价。 */
   costPending?: boolean
+  failedPrices?: number
+  retryPrices?: () => void
   order: OrderRef | null
   fill: BoardFill | undefined
   symbol: string | null

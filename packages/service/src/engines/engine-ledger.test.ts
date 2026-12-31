@@ -9,7 +9,7 @@ import { bridgeFrame, startFakeEngine, type FakeEngine } from '../dev/fake-engin
 import { createMemoryVault } from '../dev/memory-vault.ts'
 import { createLiveSources, type LiveSources } from '../exchanges/okx/live.ts'
 import { createTrading, type Trading } from '../trading/ops.ts'
-import { engineInstrument, engineReport } from './engine-ledger.ts'
+import { engineInstrument, engineReport, reportKey } from './engine-ledger.ts'
 import { createEngineBridge, type EngineBridge } from './nautilus-bridge.ts'
 
 // 引擎的成交进台账：桥的快照 → 回报（数量乘合约乘数、品种换成我们的写法、手续费符号、备注是实例号）→ 网关 → 台账 → 交易日志。数字是编的。
@@ -76,6 +76,11 @@ const frame = (filled: 1 | 2) =>
   })
 
 describe('快照换成台账的回报', () => {
+  it('已经空仓但成交还缺规格时，不用空仓去反推另一笔平仓', () => {
+    const data = engineSnapshotSchema.parse({ ...frame(2), positions: [], instruments: [] })
+    expect(engineReport(data, T0)!.data).toMatchObject({ fills: [], unsized: ['ETHUSDT-PERP.OKX'] })
+  })
+
   it('张数乘合约乘数换成基础币，品种换成我们的写法，备注是实例号，手续费按交易所的符号交出', () => {
     const report = engineReport(engineSnapshotSchema.parse(frame(1)), T0 + 60_000)!
     expect(report.identity).toMatchObject({ provider: 'engine', ref: 'engine:OKX-SANDBOX-001:demo', currency: 'USDT' })
@@ -103,6 +108,53 @@ describe('快照换成台账的回报', () => {
         qtyStep: '0',
       },
     ])
+  })
+
+  it('已注册的规范品种按原场所和乘数入账，目录错配、缺失或数量无效时不推断', () => {
+    const ref = 'ETHUSDT-PERP.BINANCE'
+    const spec = { ref, kind: 'linear' as const, base: 'ETH', quote: 'USDT', contractSize: '1', tickSize: '0.01' }
+    const data = engineSnapshotSchema.parse(frame(1))
+    for (const row of [...data.instruments, ...data.positions, ...data.orders, ...data.fills]) row.instrumentId = ref
+    const resolve = (id: string) => (id === ref ? spec : undefined)
+    const report = engineReport(data, T0, resolve)!
+    expect(report.data.orders[0]).toMatchObject({ instrument: ref, qty: '0.2', filledQty: '0.2' })
+    expect(report.data.fills[0]).toMatchObject({ instrument: ref, qty: '0.2', price: '1400' })
+    expect(report.data.positions).toEqual([{ instrument: ref, qty: '0.2', avgPrice: '1400' }])
+    expect(engineReport(data, T0, () => ({ ...spec, ref: 'ETHUSDT-PERP.SIM' }))!.data.fills).toEqual([])
+    expect(engineReport(data, T0, () => ({ ...spec, kind: 'inverse' }))!.data.fills).toEqual([])
+    expect(engineReport(data, T0, () => undefined)!.data).toMatchObject({ fills: [], unsized: [ref] })
+    expect(
+      engineReport({ ...data, instruments: [...data.instruments, ...data.instruments] }, T0, resolve)!.data.fills,
+    ).toEqual([])
+    const direct = { ...data, engine: { ...data.engine, exec: 'gateway' } }
+    expect(engineReport(direct, T0, resolve)!.data.fills[0]?.qty).toBe('2')
+    const unknown = { ...data, engine: { ...data.engine, exec: 'unknown' } }
+    expect(engineReport(unknown, T0, resolve)!.data.fills).toEqual([])
+    expect(engineReport({ ...data, instruments: [] }, T0, resolve)!.data.unsized).toEqual([ref])
+    const invalid = { ...data, instruments: [{ ...data.instruments[0]!, multiplier: '0' }] }
+    expect(engineReport(invalid, T0, resolve)!.data).toMatchObject({ orders: [], fills: [], unsized: [ref] })
+  })
+
+  it('币本位美元面值不能作为基础币数量入账，缺换算时也不能补平既有仓位', () => {
+    const data = engineSnapshotSchema.parse(frame(1))
+    for (const row of [...data.instruments, ...data.positions, ...data.orders, ...data.fills])
+      row.instrumentId = 'BTC-USD-SWAP.OKX'
+    data.instruments[0]!.multiplier = '100'
+    expect(engineReport(data, T0)!.data).toMatchObject({
+      orders: [],
+      fills: [],
+      positions: [],
+      unsized: ['BTCUSD-PERP.OKX'],
+    })
+  })
+
+  it('同号成交换了市场、只改价或只改量都要重读回报', () => {
+    const data = engineSnapshotSchema.parse(frame(1))
+    const key = reportKey(data)
+    const first = data.orders[0]!
+    expect(reportKey({ ...data, orders: [{ ...first, price: '1410' }] })).not.toBe(key)
+    expect(reportKey({ ...data, orders: [{ ...first, quantity: '4' }] })).not.toBe(key)
+    expect(reportKey({ ...data, fills: [{ ...data.fills[0]!, instrumentId: 'ETHUSDT-PERP.BINANCE' }] })).not.toBe(key)
   })
 
   it('实盘的执行端记 live；认不得的品种不报', () => {
@@ -195,6 +247,57 @@ it('引擎的一买一卖进了台账：引擎账户、委托记 strategy 与实
   expect(ui.journalRows().map((row) => row.accountId)).toEqual([account()!.id])
 })
 
+it('目录在断线期间就绪不能把留在界面的旧快照重新写入台账', async () => {
+  const { trading } = await connectLedger()
+  const status = () => bridgeLink()
+  let resolve!: () => void
+  const promise = new Promise<void>((done) => {
+    resolve = done
+  })
+  const reports: string[] = []
+  bridge!.attachLedger({
+    ...trading,
+    ready: promise,
+    reports: {
+      ...trading.reports,
+      snapshot(identity, data) {
+        reports.push(identity.ref)
+        return trading.reports.snapshot(identity, data)
+      },
+    },
+  })
+  await until(() => status() === 'connected')
+  const views: EngineView[] = []
+  bridge!.watch((view) => views.push(view))
+  fake!.send(frame(1))
+  await until(() => !!views.at(-1)?.snapshot)
+  fake!.drop()
+  await until(() => status() === 'connecting')
+  resolve()
+  await promise
+  expect(reports).toEqual([])
+  await until(() => status() === 'connected')
+  fake!.send(frame(2))
+  await until(() => reports.length === 1)
+  expect(reports).toEqual(['engine:OKX-SANDBOX-001:demo'])
+})
+
+it('首帧规格缺失，规格补齐后恢复窗口外成交，不拿对账推断补缺口', async () => {
+  const { ui } = await connectLedger()
+  const engine = fake as FakeEngine
+  const first = fill('O1', 'BUY', '1400', T0)
+  const last = fill('O2', 'SELL', '1450', T0 + 30_000)
+  engine.fillHistory = [first, last]
+  const data = { ...frame(2), fills: [last], fills_total: 2, fills_truncated: true }
+  engine.push({ ...data, instruments: [] })
+  await until(() => engine.commands.length > 0 && ui.queryAll({ kind: 'accounts' }).length > 0)
+  const trades = () => ui.queryAll({ kind: 'trades' }) as Trade[]
+  expect(trades()).toEqual([])
+  engine.push(data)
+  await until(() => trades().length >= 2)
+  expect(trades().map((trade) => trade.execId)).toEqual(['T-O1', 'T-O2'])
+})
+
 it('同址重连等首帧时保留历史成交，收到相同回报也不重复记账（#3162）', async () => {
   const { ui } = await connectLedger()
   const views: EngineView[] = []
@@ -213,6 +316,58 @@ it('同址重连等首帧时保留历史成交，收到相同回报也不重复�
   fake!.send(frame(2))
   await until(() => trades().some((trade) => trade.execId === 'T-O2'))
   expect(trades().map((trade) => trade.execId)).toEqual(['T-O1', 'T-O2'])
+})
+
+it('历史逐笔和快照按品种、成交号去重，跨市场同号保留两笔', async () => {
+  const { ui } = await connectLedger()
+  const engine = fake as FakeEngine
+  const eth = fill('O1', 'BUY', '1400', T0)
+  const other = {
+    ...fill('O1', 'BUY', '24.91', T0 + 1000),
+    trade_id: eth.trade_id,
+    strategy_id: 'cn',
+    instrument_id: '600519.XSHG',
+    last_qty: '100',
+    commission_currency: 'CNY',
+  }
+  engine.fillHistory = [eth, other]
+  engine.push({
+    ...frame(1),
+    orders: [
+      order('O1', 'BUY', '1400', T0),
+      {
+        ...order('O1', 'BUY', '24.91', T0 + 1000),
+        instrument_id: other.instrument_id,
+        quantity: '100',
+        filled_qty: '100',
+        strategy_id: 'cn',
+      },
+    ],
+    fills: [other],
+    fills_total: 2,
+    fills_truncated: true,
+    instruments: [
+      { instrument_id: eth.instrument_id, multiplier: '0.1', price_increment: '0.01', size_increment: '1' },
+      { instrument_id: other.instrument_id, multiplier: '1', price_increment: '0.01', size_increment: '1' },
+    ],
+  })
+  const trades = () => ui.queryAll({ kind: 'trades' }) as Trade[]
+  await until(() => trades().some((trade) => trade.instrument === other.instrument_id))
+  expect(
+    trades()
+      .filter((trade) => trade.execId === eth.trade_id)
+      .map((trade) => trade.instrument)
+      .sort(),
+  ).toEqual([other.instrument_id, 'ETHUSDT-PERP.OKX'])
+  const orders = ui.queryAll({ kind: 'orders' }) as Order[]
+  expect(orders.filter((x) => x.exchangeOrderId === 'O1')).toHaveLength(2)
+  for (const trade of trades().filter((x) => x.execId === eth.trade_id)) {
+    expect(orders.find((x) => x.id === trade.orderId)).toMatchObject({
+      exchangeOrderId: 'O1',
+      instrument: trade.instrument,
+      comment: trade.instrument === other.instrument_id ? 'cn' : 'Tsmom-ts_eth',
+    })
+  }
 })
 
 it('长跑引擎的快照只带最近的成交：新台账先分页取全历史，持仓与成交都对，不靠对账补推断成交', async () => {

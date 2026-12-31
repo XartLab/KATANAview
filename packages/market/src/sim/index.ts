@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 模拟市场的出口（@katanaview/market/sim）：只给开发与测试（决策记录 0009）。
 export { SIM_EPOCH, type SimInstrument } from './minute'
-export { SIM_EX_RIGHTS_DATE, SIM_INSTRUMENTS, SIM_VENUES, simBars, simFactors, simTimeframes } from './sim-market'
+export { simDepth } from './depth'
+export { SimOrderQueue } from './live-orders'
+export { simTrades } from './trades'
+export {
+  simInstrumentByRef,
+  SIM_EX_RIGHTS_DATE,
+  SIM_INSTRUMENTS,
+  SIM_VENUES,
+  simBars,
+  simFactors,
+  simTimeframes,
+} from './sim-market'
 export { happenedBy, simPoolRows } from './cn-pool-rows'
 export { createSimFeed, loadSimDirectory, subscribeSimQuotes, type SimClock } from './sim-feed'
 export { SIM_MOVERS, querySimDataset, simDatasetSpecs } from './dataset'

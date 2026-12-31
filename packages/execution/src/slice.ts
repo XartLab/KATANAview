@@ -4,6 +4,7 @@ import {
   dec,
   parseDec,
   floorLot,
+  twapPlan,
   D,
   ZERO,
   type Dec,
@@ -58,11 +59,12 @@ export function validSlice(qty: string, m: SliceMethod, spec: InstrumentSpec, pr
   )
 }
 export function newSlice(method: SliceMethod, qty: string, step: string, now: number): SliceRun {
-  const m = method.kind === 'twap' ? { ...method, szLimit: canon(floorLot(dec(method.szLimit), dec(step))) } : method
-  const endsAt =
-    m.kind === 'twap'
-      ? now + dec(qty).div(m.szLimit).integerValue(D.ROUND_CEIL).toNumber() * Number(m.timeInterval) * 1000
-      : undefined
+  const plan = method.kind === 'twap' ? twapPlan(qty, method.szLimit, step, method.timeInterval) : null
+  const m =
+    method.kind === 'twap'
+      ? { ...method, szLimit: plan?.size ?? canon(floorLot(dec(method.szLimit), dec(step))) }
+      : method
+  const endsAt = plan ? now + plan.duration : undefined
   return {
     method: m,
     startedAt: now,
@@ -200,8 +202,21 @@ export function simulation(run: SliceRun, order: EngineOrder, reduceOnly: boolea
       if (open && m.kind === 'twap' && !taking) price = dec(previous.price)
       const px = canon(price)
       if (open) {
-        if (previous.price !== px) update({ price: px })
-      } else state = { ...state, piece: { no: count + 1, qty: canon(qty), filledQty: '0', price: px, open: true } }
+        if (previous.price !== px)
+          update({ price: px, ...(m.kind === 'twap' ? { changes: (previous.changes ?? 0) + 1 } : {}) })
+      } else
+        state = {
+          ...state,
+          ...(m.kind === 'twap' && previous ? { completed: [...(state.completed ?? []), previous] } : {}),
+          piece: {
+            no: count + 1,
+            qty: canon(qty),
+            filledQty: '0',
+            price: px,
+            open: true,
+            ...(m.kind === 'twap' ? { openedAt: time, firstPrice: px } : {}),
+          },
+        }
       order.limit = price
       order.role = taking && (buy ? price.gte(against) : price.lte(against)) ? 'taker' : 'maker'
       return 'live'

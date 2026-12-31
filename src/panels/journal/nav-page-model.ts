@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { NAV_YEAR_DAYS, type Account, type Batch, type NavFill, type NavPoint, type Trade } from '@katanaview/ledger'
+import { NAV_YEAR_DAYS, type Account, type NavPoint, type Trade } from '@katanaview/ledger'
 import { benchmarkSymbol, isAshare, type BenchmarkChoice } from '../ledger-tables/nav-view'
+export { navFills } from '../ledger-tables/nav-view'
 
 // 交易日志的「净值」页（#2728）：一个带初始资金的账户（模拟盘、回放交易）的每日定版净值对基准与 FIFO 回合。
-// 这里是不碰 React 的那部分：哪些账户能看、默认看哪个、账户的起点 / 初始资金 / 一年几天、台账成交换成带记账时刻的净值成交。
+// 这里是不碰 React 的那部分：哪些账户能看、默认看哪个、账户的起点 / 初始资金 / 一年几天。
 
 /** 能算净值的账户：有初始资金的模拟盘与回放交易账户（没归档的）。别的账户没有本金，净值只能是累计盈亏，统计页已经有了。 */
 export function navAccounts(accounts: readonly Account[]): Account[] {
@@ -58,28 +59,6 @@ export function navAccountMeta(account: Account, now: number): NavAccountMeta | 
     yearDays: NAV_YEAR_DAYS[market],
     recorded: false,
   }
-}
-
-/** 台账成交 → 净值成交；recorded 时带批次的时刻当记账时刻（批次找不到就当成当场记的）。 */
-export function navFills(
-  trades: readonly Trade[],
-  batches: ReadonlyMap<string, Pick<Batch, 'time'>>,
-  recorded: boolean,
-) {
-  return trades.map((trade): NavFill => {
-    const fill: NavFill = {
-      id: trade.id,
-      kind: trade.kind,
-      side: trade.side,
-      qty: trade.qty,
-      price: trade.price,
-      time: trade.time,
-      seq: trade.seq,
-      fees: trade.fees,
-    }
-    const at = batches.get(trade.batchId)?.time
-    return recorded && at !== undefined ? { ...fill, recordedAt: at } : fill
-  })
 }
 
 /** 成交最多的品种（按笔数，同数按代码）：「本品种持有」的基准与估算点的交易日用它。 */

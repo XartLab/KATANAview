@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { I18nProvider } from '@lingui/react'
-import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
+import type { ReactCatalogComponent } from '@a2ui/react/v0_9'
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import { DataContext } from '@a2ui/web_core/v0_9'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -147,7 +147,7 @@ describe('结论句里停住的值', () => {
 
 describe('结论句经 A2UI 求值', () => {
   it('parts 里的函数调用被解析成值，跟着数据模型变', () => {
-    const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
+    const processor = new MessageProcessor<ReactCatalogComponent>([createKatanaCatalog(env)], undefined, {
       version: '1.0',
     })
     const components = [{ id: 'root', component: 'Headline', parts: ['x'] }]

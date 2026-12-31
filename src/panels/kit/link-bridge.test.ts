@@ -31,6 +31,13 @@ describe('联动通道的消息校验', () => {
         flag: null,
         message: { type: 'show', symbol: 'BTCUSDT.BINANCE', from: 1, to: 2 },
       },
+      {
+        type: 'link',
+        group: 'A',
+        kind: 'chart',
+        flag: null,
+        message: { type: 'show', symbol: 'BTCUSDT.BINANCE', from: 1, to: 2, orderId: 'o2' },
+      },
       { type: 'drawings', symbol: 'BTCUSDT.BINANCE', drawings: [] },
     ]
     for (const message of messages) expect(decodeBridgeMessage(structuredClone(message))).toEqual(message)

@@ -83,7 +83,7 @@ const SPECS: Spec[] = [
   { id: 'S001', instrument: 'XRPUSDT-PERP.OKX', side: 'buy', bench: '0.5', hasSpec: false, fills: [['100', '0.5003']] },
 ]
 
-function build() {
+function build(mixedFees: boolean) {
   const costFills: CostFill[] = []
   const board: BoardFill[] = []
   SPECS.forEach((spec, index) => {
@@ -113,7 +113,9 @@ function build() {
         price,
         fees: [
           { kind: 'commission', amount: notional.times('0.0002').decimalPlaces(4).toFixed(), currency: 'USDT' },
-          ...(spec.id === 'C003' ? [{ kind: 'commission' as const, amount: '0.00001', currency: 'ETH' }] : []),
+          ...(mixedFees && spec.id === 'C003'
+            ? [{ kind: 'commission' as const, amount: '0.00001', currency: 'ETH' }]
+            : []),
         ],
         bench: spec.bench
           ? {
@@ -135,7 +137,7 @@ function RunCostStory() {
   const width = Number(params.get('w') ?? 460)
   const height = Number(params.get('h') ?? 0)
   const [located, setLocated] = useState('—')
-  const { costFills, board } = build()
+  const { costFills, board } = build(params.get('fees') !== 'quote')
   const selected = {
     id: 'trend-eth',
     fills: board,

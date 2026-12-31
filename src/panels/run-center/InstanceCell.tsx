@@ -2,6 +2,8 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import type { EngineInstanceRecord, EngineSnapshot } from '@katanaview/market/wire/engine'
 import { useState } from 'react'
+import { useDirectoryView } from '../../connections/sources/data-sources'
+import { commonQuote } from '../kit/engine-symbol'
 import { formatTimeOrDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
@@ -21,7 +23,6 @@ import {
   instanceLed,
   instanceStateName,
   pnlTone,
-  quoteCurrencyOf,
   sideName,
   versionLabel,
   type InstanceAction,
@@ -57,9 +58,10 @@ export function InstanceCell({
   now: number
 } & ActionProps) {
   const { row } = item
+  const { byRef } = useDirectoryView()
   switch (part) {
     case 'identity':
-      return <IdentityCell row={row} alerts={instanceAlerts(item, snapshot, record, now)} live={live} />
+      return <IdentityCell row={row} alerts={instanceAlerts(item, snapshot, record, now, byRef)} live={live} />
     case 'symbol':
       return <SymbolCell row={row} />
     case 'position':
@@ -208,7 +210,7 @@ function TodayCell({ row }: { row: InstanceRow }) {
   const { t } = useLingui()
   const { pnlToday, fillsToday, symbols } = row.instance
   const tone = pnlTone(pnlToday)
-  const currency = quoteCurrencyOf(symbols[0])
+  const currency = commonQuote(symbols, useDirectoryView().byRef)
   return (
     <div className="kc-ins-today" title={t`今日盈亏和今日成交：今天成交，不含隔夜仓`}>
       <span>
@@ -243,7 +245,7 @@ function FillCount({ count }: { count: number | null }) {
 function GapCell({ item }: { item: WatchRow }) {
   const { t } = useLingui()
   const { ruler } = item
-  const currency = quoteCurrencyOf(item.row.instance.symbols[0])
+  const currency = commonQuote(item.row.instance.symbols, useDirectoryView().byRef)
   const { text, usedPct, hot } = stopGap(ruler, currency)
   // 百分数在、又没到 100 的才是「还差多少」；别的几句自己是整句。
   const measured = usedPct !== null && usedPct < 100

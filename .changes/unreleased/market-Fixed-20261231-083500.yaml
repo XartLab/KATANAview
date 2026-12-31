@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: '**Simulated A-share charts now return the requested number of past sessions before the open.** A trading day with no trades yet no longer takes the place of an earlier daily bar.'
+time: 2026-12-31T08:35:00+08:00

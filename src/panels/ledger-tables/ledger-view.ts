@@ -108,6 +108,10 @@ const SLICE_NAMES: Record<NonNullable<Order['slice']>['method']['kind'], Message
   pullback: msg`回撤单`,
   close_chase: msg`追单平仓`,
 }
+export function executionMethodLabel(method: string) {
+  if (method === 'split') return t`父子单 · 算法未报`
+  return Object.hasOwn(SLICE_NAMES, method) ? i18n._(SLICE_NAMES[method as keyof typeof SLICE_NAMES]) : t`未报算法`
+}
 export const ORDER_TYPE_NAMES: Record<OrderType, MessageDescriptor> = {
   market: msg`市价`,
   limit: msg`限价`,
@@ -614,7 +618,7 @@ export function tradeRows(
 export const feeText = (fees: readonly Fee[]): string =>
   fees.length === 0 ? DASH : fees.map((fee) => `${formatFeeAmount(fee.amount)} ${fee.currency}`).join(t`；`)
 
-const FEE_KIND_NAMES: Record<FeeKind, MessageDescriptor> = {
+export const FEE_KIND_NAMES: Record<FeeKind, MessageDescriptor> = {
   commission: msg`佣金`,
   tax: msg`印花税`,
   exchange: msg`过户费`,

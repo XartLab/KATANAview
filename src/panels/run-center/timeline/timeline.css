@@ -233,3 +233,21 @@
   align-items: center;
   gap: 2px 12px;
 }
+
+.kc-tl-receipts {
+  max-height: 14rem;
+  overflow: auto;
+}
+.kc-tl-receipts table {
+  width: 100%;
+  text-align: start;
+  border-collapse: collapse;
+}
+.kc-tl-receipts :is(th, td) {
+  text-align: start;
+  padding: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.kc-tl-receipts tr[aria-current] {
+  background: var(--bg-400);
+}

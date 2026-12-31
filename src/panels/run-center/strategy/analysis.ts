@@ -2,12 +2,11 @@
 import { t } from '@lingui/core/macro'
 import {
   arrivalBook,
-  arrivalOf,
   canon,
   dec,
+  parseDec,
   sumFees,
   traceOrder,
-  type Fee,
   type IntentVerdict,
   type Ledger,
   type TraceFill,
@@ -18,8 +17,10 @@ import {
   slippageBps,
   slippageTone,
   type TraceData,
-  validCostSource,
+  costSource,
 } from '../../ledger-tables/order-trace-view'
+import { fillFees } from './analysis-engine'
+import { engineSpecIndex, symbolRef } from '../../kit/engine-symbol'
 import { sideName } from '../run-center-model'
 import {
   fillKey,
@@ -61,7 +62,9 @@ const verdictText: Record<IntentVerdict, () => string> = {
 function event(step: TraceStep, order: BoardOrder): Pick<AuditRow, 'label' | 'detail'> | null {
   switch (step.stage) {
     case 'intent':
-      return step.time === null ? null : { label: t`策略要求下单`, detail: step.strategyId ?? order.strategyId }
+      return step.inherited || step.time === null
+        ? null
+        : { label: t`策略要求下单`, detail: step.strategyId ?? order.strategyId }
     case 'gate':
       return step.verdict === 'unknown'
         ? null
@@ -80,11 +83,7 @@ function event(step: TraceStep, order: BoardOrder): Pick<AuditRow, 'label' | 'de
 }
 
 function fillCost(fill: BoardFill, trace?: TraceFill): FillCost {
-  const fees: Fee[] = trace?.fees.length
-    ? trace.fees
-    : fill.commission !== null && fill.commissionCurrency
-      ? [{ kind: 'commission', currency: fill.commissionCurrency, amount: fill.commission }]
-      : []
+  const fees = fillFees(fill, trace)
   if (!trace) return { bps: null, fees }
   const { slippage } = trace
   return {
@@ -112,6 +111,15 @@ function linkedTraceData(orders: BoardOrder[], fills: BoardFill[], ledger: Ledge
   if (data) {
     const linked = new Set(fills.map((fill) => fill.ledgerId))
     data.trades = data.trades.filter((trade) => linked.has(trade.id))
+    // 旧委托可能缺方向。只取唯一关联的引擎委托方向，成交仍要单独核对，不覆盖已有方向。
+    if (data.orders.some((o) => o.side === undefined)) {
+      data.orders = data.orders.map((o) => {
+        if (o.side !== undefined) return o
+        const matches = orders.filter((row) => row.ledgerId === o.id && row.instrumentId === symbolRef(o.instrument))
+        const side = matches.length === 1 ? matches[0]!.orderSide : null
+        return side === 'BUY' || side === 'SELL' ? { ...o, side: side === 'BUY' ? 'buy' : 'sell' } : o
+      })
+    }
   }
   return data
 }
@@ -188,22 +196,61 @@ export function strategyScope(
 export function costFillsOf(instance: StrategyInstance | null, ledger: Ledger | null): CostFill[] {
   if (!instance) return []
   const fills = uniqueFills(instance.fills)
-  const data = linkedTraceData(instance.orders, fills, ledger)
+  return costFillsFromTrace(instance, linkedTraceData(instance.orders, fills, ledger), fills)
+}
+
+// 引擎给出的子单提交中价只对本实例的同一张委托有效。事前预测的冻结中价另有用途。
+function submissionMid(
+  owner: BoardOrder | null | undefined,
+  fill: BoardFill,
+  instance: StrategyInstance,
+): CostFill['bench'] {
+  if (
+    !owner ||
+    !owner.submitMid ||
+    owner.strategyId !== instance.id ||
+    fill.strategyId !== instance.id ||
+    owner.orderSide !== fill.orderSide ||
+    (owner.venueOrderId && fill.venueOrderId && owner.venueOrderId !== fill.venueOrderId) ||
+    owner.planVersion !== fill.planVersion ||
+    (owner.preTrade && owner.preTrade.account !== instance.account) ||
+    owner.submittedAt == null ||
+    !Number.isSafeInteger(owner.submittedAt) ||
+    owner.submittedAt < 0 ||
+    fill.tsEvent == null ||
+    owner.submittedAt > fill.tsEvent ||
+    !parseDec(owner.submitMid)?.gt(0)
+  )
+    return null
+  return { price: owner.submitMid, basis: 'mid', time: owner.submittedAt, dataTime: owner.submittedAt }
+}
+
+export function costFillsFromTrace(
+  instance: StrategyInstance,
+  data: TraceData | null,
+  fills = uniqueFills(instance.fills),
+) {
   const orders = new Map(data?.orders.map((order) => [order.id, order]))
   const trades = new Map(data?.trades.map((trade) => [trade.id, trade]))
+  const specs = data ? engineSpecIndex(data.specs.values()) : null
+  const methods = new Map<string, BoardOrder | null>()
   const traced = new Map<string, { order: string; bench: CostFill['bench'] } | null>()
   for (const row of instance.orders) {
+    const k = orderKey(row)
+    methods.set(k, methods.has(k) ? null : row)
     const order = row.ledgerId ? orders.get(row.ledgerId) : undefined
     if (
       !data ||
       !order ||
       !instance.ledgerAccountId ||
       order.accountId !== instance.ledgerAccountId ||
-      order.instrument !== row.instrumentId ||
-      !validCostSource(order, orders, data)
+      symbolRef(order.instrument) !== row.instrumentId ||
+      order.side?.toUpperCase() !== row.orderSide
     )
       continue
-    const arrival = arrivalOf(order, data)
+    const source = costSource(order, orders, data, instance.id)
+    if (!source) continue
+    const arrival = source.reference?.arrival
     const book = arrivalBook(arrival)
     const mid = book ? dec(book.bid).plus(book.ask).div(2) : null
     const bench: CostFill['bench'] =
@@ -218,29 +265,45 @@ export function costFillsOf(instance: StrategyInstance | null, ledger: Ledger | 
     const trade = fill.ledgerId ? trades.get(fill.ledgerId) : undefined
     const order = orderKey(fill)
     const entry = trade?.orderId ? traced.get(trade.orderId) : undefined
+    const owner = methods.get(order)
     const found =
       trade &&
       trade.kind === 'fill' &&
       trade.deletedAt === null &&
       trade.accountId === instance.ledgerAccountId &&
-      trade.instrument === fill.instrumentId &&
+      symbolRef(trade.instrument) === fill.instrumentId &&
       trade.side.toUpperCase() === fill.orderSide &&
+      owner?.orderSide === fill.orderSide &&
       entry?.order === order
         ? trade
         : undefined
-    const ledgerSpec = found && data?.specs.get(fill.instrumentId)
+    // 镜像台账能确定成交归属，但可能没存到达价。只有同一笔、同价同量同刻才用子单原始中价。
+    const consistent =
+      !fill.ledgerId ||
+      (found &&
+        found.time === fill.tsEvent &&
+        parseDec(found.qty)?.eq(fill.lastQty) &&
+        parseDec(found.price)?.eq(fill.lastPx))
+    const benchmark = (found && entry?.bench) || (consistent ? submissionMid(owner, fill, instance) : null)
+    const ledgerSpec = found && specs?.get(fill.instrumentId)
+    const fees = fillFees(fill, found)
     const mirrored = found ? undefined : instance.costSpecs?.get(fill.instrumentId)
     return {
       key: fillKey(fill),
+      tradeId: fill.tradeId,
       order,
+      method:
+        owner && owner.orderSide === fill.orderSide && owner.strategyId === fill.strategyId && (!fill.ledgerId || found)
+          ? owner.executionMethod
+          : undefined,
       ledgerOrderId: found?.orderId ?? undefined,
       instrument: fill.instrumentId,
       side: found ? found.side : fill.orderSide === 'SELL' ? 'sell' : 'buy',
       time: found?.time ?? fill.tsEvent,
       qty: found?.qty ?? fill.lastQty,
       price: found?.price ?? fill.lastPx,
-      fees: found ? found.fees : fillCost(fill).fees,
-      bench: found ? (entry?.bench ?? null) : null,
+      fees: fees.length ? fees : null,
+      bench: benchmark,
       spec: ledgerSpec
         ? { kind: ledgerSpec.kind, contractSize: ledgerSpec.contractSize, quote: ledgerSpec.quote }
         : mirrored

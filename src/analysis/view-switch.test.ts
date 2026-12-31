@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
+import type { ReactCatalogComponent } from '@a2ui/react/v0_9'
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import type { DatasetField, DatasetSpec } from '@katanaview/market/wire/dataset'
 import {
@@ -161,7 +161,11 @@ describe('换画法的候选', () => {
 
   it('序列：序列图要有时间（或键）当横轴和一个数值', () => {
     const series = (fields: DatasetField[]) => viewCandidates(tableTool(), only(fields, 'series'))
-    expect(series([field('day', 'time', 'time'), field('score', 'value')])).toEqual(['Table', 'Series'])
+    expect(series([field('day', 'time', 'time'), field('score', 'value')])).toEqual([
+      'Table',
+      'Series',
+      'AiInsightCard',
+    ])
     expect(series([field('day', 'time', 'time')])).toEqual([])
   })
 
@@ -219,7 +223,7 @@ describe('换画法的候选', () => {
 
   it('换出来的组件的属性过目录的校验（A2UI 建 surface 时校验，缺必填属性会抛）', () => {
     const open = (definition: AnalysisDefinition) => {
-      const processor = new MessageProcessor<ReactComponentImplementation>(
+      const processor = new MessageProcessor<ReactCatalogComponent>(
         [createKatanaCatalog({ source: () => null, link: () => {}, dataset: () => null })],
         undefined,
         { version: '1.0' },
@@ -328,4 +332,23 @@ describe('存下来的画法', () => {
     expect(parseViews('不是 JSON')).toEqual({})
     expect(parseViews(undefined)).toEqual({})
   })
+})
+
+it('洞察由时序角色自动填列，保留原查询和联动通道，不接受手填数据', () => {
+  const table = tableTool({ link: 'code', linkAs: 'symbol' })
+  const data = only([field('date', 'time', 'time'), field('spread', 'percent')], 'series')
+  const result = applyView(table, 'AiInsightCard', data)
+  expect(component(result, 'root')).toMatchObject({
+    component: 'AiInsightCard',
+    xField: 'date',
+    valueField: 'spread',
+    format: 'percent',
+    link: 'code',
+    linkAs: 'symbol',
+    rows: component(table, 'root').rows,
+  })
+  expect(checkDefinition(result).ok).toBe(true)
+  expect(
+    checkDefinition({ ...result, components: [{ ...component(result, 'root'), rows: [{ date: 123, spread: 0 }] }] }).ok,
+  ).toBe(false)
 })

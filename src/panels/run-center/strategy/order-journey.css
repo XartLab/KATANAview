@@ -1,0 +1,65 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.kc-order-journey {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+  max-height: 100%;
+  overflow: auto;
+  font-variant-numeric: tabular-nums;
+}
+.kc-order-journey > * {
+  flex: none;
+}
+.kc-journey-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--k-container-primary-background);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.kc-journey-toolbar strong,
+.kc-journey-events button span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.kc-journey-toolbar strong {
+  font: var(--text-data) var(--font-sans);
+}
+.kc-journey-selection {
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans-small);
+  overflow-wrap: anywhere;
+}
+.kc-journey-events {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+}
+.kc-journey-events button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, max-content);
+  text-align: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-journey-events button[aria-pressed='true'] {
+  background: var(--k-selectable-background-selected);
+}
+.kc-journey-cost {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.kc-journey-cost .kc-analytics-fills {
+  max-height: 12rem;
+}

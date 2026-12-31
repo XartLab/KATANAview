@@ -1,0 +1,22 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.kc-daily-groups {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr));
+}
+.kc-strategy-positions {
+  font-variant-numeric: tabular-nums;
+}
+.kc-strategy-positions .kc-cost-chips {
+  gap: var(--space-3);
+  margin-bottom: var(--space-1);
+}
+.kc-strategy-positions .kc-cost-chips > span {
+  color: var(--k-content-secondary-foreground);
+}
+.kc-strategy-positions .kc-exec-scroll :is(td, th):nth-child(-n + 3) {
+  text-align: start;
+}
+.kc-strategy-positions .kc-exec-scroll .k-btn {
+  padding-inline: var(--space-2);
+}

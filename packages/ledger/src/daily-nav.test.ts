@@ -687,3 +687,67 @@ describe('选一段看盈亏', () => {
     expect(navPeriod(buildDailyNav(none), none, 0, 3)).toBeNull()
   })
 })
+
+it('日末净值与持仓穿透使用相同成本法，双向账户同一品种不轧差', () => {
+  const fill = (id: number, side: FillIn['side'], price: string): FillIn => ({
+    id: String(id),
+    time: id,
+    seq: id,
+    kind: 'fill',
+    qty: '1',
+    side,
+    price,
+    fees: [],
+  })
+  const base = {
+    instrument: 'A',
+    spec: { ...ASHARE, kind: 'linear' as const, allowShort: true },
+    closes: [{ day: '2026-12-30', settleAt: 10, close: '25' }],
+  }
+  const long = {
+    ...base,
+    leg: 'long' as const,
+    fills: [fill(1, 'buy', '10'), fill(2, 'buy', '20'), fill(3, 'sell', '30')],
+  }
+  const short = { ...base, leg: 'short' as const, fills: [fill(4, 'sell', '30')] }
+  const run = (costMethod: 'average' | 'fifo') => {
+    const input: NavInput = {
+      currency: CNY,
+      start: 0,
+      asOf: 10,
+      initialCash: null,
+      benchmark: null,
+      instruments: [
+        { ...long, costMethod },
+        { ...short, costMethod },
+      ],
+    }
+    const series = buildDailyNav(input)
+    const row = series.points[0]
+    const legs = navPeriod(series, input, 0, 1)!.holdings
+    return {
+      net: row.nav?.toFixed(),
+      realized: row.realized.toFixed(),
+      floating: row.unrealized?.toFixed(),
+      legs: legs.map((l) => [l.qty, l.avgPrice]),
+    }
+  }
+  expect(run('fifo')).toEqual({
+    net: '30',
+    realized: '20',
+    floating: '10',
+    legs: [
+      ['1', '20'],
+      ['-1', '30'],
+    ],
+  })
+  expect(run('average')).toEqual({
+    net: '30',
+    realized: '15',
+    floating: '15',
+    legs: [
+      ['1', '15'],
+      ['-1', '30'],
+    ],
+  })
+})

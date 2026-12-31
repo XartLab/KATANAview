@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { useDirectoryView } from '../../connections/sources/data-sources'
 import { Button } from '../../ui/Button'
 import { useRef } from 'react'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
@@ -9,12 +10,13 @@ import { sameClaim, type ClaimView } from './attention-model'
 /** 每条仓，带它的账户、模拟盘还是实盘。分组和确认框写同一份。 */
 export function ClaimFacts({ view, instruments }: { view: ClaimView; instruments: HeldUnits }) {
   const { t } = useLingui()
+  const { byRef } = useDirectoryView()
   return (
     <ul className="kc-claim-legs">
       {view.legs.map(({ instrumentId, quantity, avgPrice, account, live }) => {
         const short = quantity.startsWith('-')
         const direction = short ? t`空` : t`多`
-        const { text: size, hint } = heldSize(instruments, instrumentId, short ? quantity.slice(1) : quantity)
+        const { text: size, hint } = heldSize(instruments, instrumentId, short ? quantity.slice(1) : quantity, byRef)
         return (
           <li key={instrumentId} title={hint}>
             {t`${instrumentId} · ${direction} · 数量 ${size} · 均价 ${avgPrice}`} · {t`账户 ${account}`} ·{' '}

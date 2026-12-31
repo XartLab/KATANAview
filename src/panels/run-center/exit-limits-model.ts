@@ -3,6 +3,8 @@
 // 这里只换写法：界面填百分数，引擎收 "盈利比例:卖出比例,…" 的小数（挪小数点，不经浮点）。
 
 import { t } from '@lingui/core/macro'
+import { parseDec } from '@katanaview/ledger'
+import { engineTerms, symbolRef, type EngineDirectory } from '../kit/engine-symbol'
 import { engineAmountSchema } from '@katanaview/market/wire/engine-amount'
 import { ENGINE_EXIT_FIELDS, type EngineExitField, type EngineOwnLimits } from '@katanaview/market/wire/engine'
 
@@ -72,14 +74,57 @@ const volumeDraftOf = (text: string | null | undefined): VolumeDraft => {
   return { on: true, count, picked: candidates }
 }
 
-/** 成交额排名只认 OKX 永续（本次只接 OKX）。 */
-const isOkxSwap = (id: string) => id.endsWith('-SWAP.OKX')
+/** market.volumes 只报滚动计价成交额。场所、产品、报价币或模拟环境不同，不能混排。 */
+function volumeGroup(id: string, directory?: EngineDirectory) {
+  if (/[,:\s]/.test(id)) return null
+  const ref = symbolRef(id)
+  const terms = engineTerms(id, directory)
+  const dot = ref.lastIndexOf('.')
+  if (!terms || dot <= 0 || dot === ref.length - 1) return null
+  const entry = directory?.get(ref) ?? directory?.get(id)
+  if (entry?.delaySeconds) return null
+  return JSON.stringify([ref.slice(dot + 1), terms.kind, terms.quote, !!entry?.paperRoute])
+}
 
-/** 这个实例能不能按成交额挑：自己的品种都得是 OKX 永续；还没选品种时看引擎能交易的里有没有。 */
-export const volumeAllowed = (own: readonly string[], tradable: readonly string[] = []) =>
-  own.length > 0 ? own.every(isOkxSwap) : tradable.some(isOkxSwap)
+export function volumeAllowed(own: readonly string[], tradable: readonly string[] = [], directory?: EngineDirectory) {
+  if (!own.length) return tradable.some((id) => volumeGroup(id, directory) !== null)
+  const key = volumeGroup(own[0], directory)
+  return key !== null && own.every((id) => volumeGroup(id, directory) === key)
+}
 
-export const volumeCandidates = (own: readonly string[], picked: readonly string[]) => [...new Set([...own, ...picked])]
+export function volumeCandidates(own: readonly string[], picked: readonly string[]) {
+  const unique = new Map<string, string>()
+  for (const id of [...own, ...picked]) if (!unique.has(symbolRef(id))) unique.set(symbolRef(id), id)
+  return [...unique.values()]
+}
+
+export function volumeRows(
+  rows: readonly { instrumentId: string; quoteVolume24h: string }[],
+  candidates: readonly string[],
+  directory?: EngineDirectory,
+) {
+  if (candidates.length && !volumeAllowed(candidates, [], directory)) return []
+  const group = candidates.length ? volumeGroup(candidates[0], directory) : null
+  const ids = new Map<string, number>()
+  for (const row of rows) {
+    const ref = symbolRef(row.instrumentId)
+    ids.set(ref, (ids.get(ref) ?? 0) + 1)
+  }
+  return rows.flatMap((row) => {
+    const id = row.instrumentId
+    const key = volumeGroup(id, directory)
+    const amount = parseDec(row.quoteVolume24h)
+    if (
+      !key ||
+      (group && key !== group) ||
+      ids.get(symbolRef(id)) !== 1 ||
+      !amount?.gte(0) ||
+      !Number.isFinite(amount.toNumber())
+    )
+      return []
+    return [{ id, ref: symbolRef(id), quote: engineTerms(id, directory)!.quote, amount: amount.toNumber() }]
+  })
+}
 
 export const exitDraftOf = (own: OwnExits | undefined): ExitDraft => ({
   maxConsecutiveLosses: own?.maxConsecutiveLosses ?? '',
@@ -137,6 +182,7 @@ const COUNT = /^[1-9]\d{0,8}$/
 export function parseExitDraft(
   draft: ExitDraft,
   own: readonly string[] = [],
+  directory?: EngineDirectory,
 ): {
   values: Record<EngineExitField, string | null>
   errors: ExitErrors
@@ -160,6 +206,8 @@ export function parseExitDraft(
     const total = candidates.length
     if (!COUNT.test(count) || Number(count) > total)
       errors.volumeTop = t`前几名要填 1 到候选个数（现在 ${total} 个）之间的整数`
+    else if (!volumeAllowed(candidates, [], directory))
+      errors.volumeTop = t`成交额候选需要同一场所、产品和报价币，且有可核对的品种信息`
     else values.volumeTop = `${count}:${candidates.join(',')}`
   }
   const rows = filled(draft.takeProfitSteps)
@@ -178,9 +226,10 @@ export function changedExits(
   draft: ExitDraft,
   own: EngineOwnLimits | undefined,
   instruments: readonly string[] = [],
+  directory?: EngineDirectory,
 ): ExitValues {
-  const next = parseExitDraft(draft, instruments).values
-  const before = parseExitDraft(exitDraftOf(own), instruments).values
+  const next = parseExitDraft(draft, instruments, directory).values
+  const before = parseExitDraft(exitDraftOf(own), instruments, directory).values
   return Object.fromEntries(
     ENGINE_EXIT_FIELDS.flatMap((field) =>
       own?.[field] === undefined || next[field] === before[field] ? [] : [[field, next[field]]],

@@ -69,7 +69,7 @@ function Grid<Row extends object>({
       {...props}
       columns={columns}
       layout={columns.map(({ id, width, label, align }) => ({ id, width, label, align, visible: true }))}
-      rowState={{ isOpened: isOpened }}
+      rowState={{ isOpened }}
       rowProps={(row) => ({ 'aria-current': isOpened?.(row) || undefined })}
       timeZone={zone}
       collapseColumns={false}
@@ -441,6 +441,7 @@ export function StrategyPane({
       )}
       <TabsContent value="activity">
         <RunTimeline
+          key={JSON.stringify([key, zone])}
           {...timeline}
           selected={selected.id}
           timeline={{

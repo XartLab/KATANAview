@@ -12,7 +12,7 @@ import { historicalSize } from '../held-size'
 import { Fragment, useContext, useEffect, useState, type PointerEvent, type ReactNode } from 'react'
 import { symbolRef } from '../../kit/engine-symbol'
 import type { EngineStore } from '../../../connections/service/engine'
-import { formatHourMinute, formatMonthDayMinute, formatTimeOrDateTime } from '../../../time/format'
+import { formatDate, formatHourMinute, formatMonthDayMinute, formatTimeOrDateTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { Button } from '../../../ui/Button'
 import { Segmented } from '../../../ui/Segmented'
@@ -20,7 +20,18 @@ import { PanelHostContext } from '../../kit/host'
 import type { ActionResult } from '../../kit/types'
 import { decisionText, sideName } from '../run-center-model'
 import type { ActivityEvent } from '../strategy/activity'
-import { bandsOf, blockName, durationText, readingName, summaryOf, ticksOf, type Band } from './timeline-model'
+import {
+  receiptRange,
+  bandsOf,
+  blockName,
+  durationText,
+  readingName,
+  summaryOf,
+  ticksOf,
+  type Band,
+} from './timeline-model'
+import { SignalReview } from './SignalReview'
+import type { EngineSnapshot } from '@katanaview/market/wire/engine'
 import { useEngineHistory } from './use-engine-history'
 import './timeline.css'
 
@@ -34,6 +45,7 @@ export type RunTimelineProps = {
   store: EngineStore
   /** 眼下快照里的实例，按列表的次序。 */
   instances: readonly string[]
+  strategies?: EngineSnapshot['strategies']
   selected: string | null
   onSelect: (id: string) => void
   /** 在联动的图上看这一段；没联动图表是 undefined。 */
@@ -79,6 +91,7 @@ export function RunTimeline({ store, ...props }: RunTimelineProps & { timeline?:
   // 没挑过时长：取一天，但只从有记录的那一刻画起，刚开始记的时候不是一条空带。
   const [picked, setSpan] = useState<number | null>(null)
   const [end, setEnd] = useState<number | null>(null)
+  const zone = useDisplayZone()
   const { loaded: raw, error } = useEngineHistory(store, picked ?? DAY, end)
   const span = picked ?? (raw && end === null ? fitSpan(raw) : DAY)
   const loaded = raw && picked === null ? { ...raw, from: Math.max(raw.from, raw.to - span) } : raw
@@ -88,7 +101,13 @@ export function RunTimeline({ store, ...props }: RunTimelineProps & { timeline?:
         {error ? t`读不到运行记录：${error}` : t`正在读运行记录…`}
       </p>
     )
-  return <TimelineView {...props} {...{ loaded, error, span, setSpan, end, setEnd }} />
+  return (
+    <TimelineView
+      key={JSON.stringify([props.selected, zone, formatDate(loaded.to, zone)])}
+      {...props}
+      {...{ loaded, error, span, setSpan, end, setEnd }}
+    />
+  )
 }
 
 /** 从有记录的那一刻看起，最短 5 分钟、最长一天。 */
@@ -105,6 +124,7 @@ export function TimelineView({
   end,
   setEnd,
   instances,
+  strategies,
   selected,
   onSelect,
   linkId,
@@ -126,6 +146,8 @@ export function TimelineView({
   const [zoom, setZoom] = useState<[number, number] | null>(null)
   const [at, setAt] = useState<number | null>(null)
   const [drag, setDrag] = useState<{ from: number; to: number } | null>(null)
+  const [showEvents, setShowEvents] = useState(false)
+  const [study, setStudy] = useState(false)
   const [focus, setFocus] = useState<BlockKind | null>(null)
   const [refusal, setRefusal] = useState<string | null>(null)
   const link = useContext(PanelHostContext)?.link
@@ -175,17 +197,15 @@ export function TimelineView({
   const pickEvent = (event: ActivityEvent) => {
     timeline?.pick(event.id)
     setAt(event.at)
-    if (event.at >= from && event.at <= to) return
-    setZoom(null)
-    setEnd(event.at + span / 2 >= history.at ? null : event.at + span / 2)
+    point(event.at)
   }
   const top = summary.blocks[0]
   const percent = (ms: number) => `${Math.round((ms / Math.max(1, summary.told)) * 100)}%`
   const untold = summary.known - summary.told
   const current = bands.find((band) => band.id === selected) ?? bands[0]
   const inView = timeline?.events.filter((event) => event.at >= from && event.at <= to) ?? []
-  const picked = timeline?.events.find((event) => event.id === timeline.picked) ?? timeline?.events[0]
-  const index = picked && timeline ? timeline.events.indexOf(picked) : -1
+  const picked = inView.find((event) => event.id === timeline?.picked) ?? inView[0]
+  const index = picked ? inView.indexOf(picked) : -1
 
   return (
     <div className="kc-tl">
@@ -228,6 +248,21 @@ export function TimelineView({
           disabled={end === null && !zoom && at === null && !focus}
           onClick={reset}
         >{t`回到现在`}</Button>
+        {zoom && (
+          <Button
+            size="sm"
+            onClick={() => {
+              setZoom(null)
+              setAt(null)
+            }}
+          >{t`还原时段`}</Button>
+        )}
+        {current && <Button size="sm" aria-expanded={study} onClick={() => setStudy(!study)}>{t`信号验证`}</Button>}
+        {timeline && (
+          <Button size="sm" aria-expanded={showEvents} onClick={() => setShowEvents(!showEvents)}>
+            {t`事件`} · {inView.length}
+          </Button>
+        )}
         <span>
           {formatTimeOrDateTime(from, history.at, zone)} – {formatTimeOrDateTime(to, history.at, zone)}
         </span>
@@ -270,6 +305,7 @@ export function TimelineView({
             setAt(Math.min(to, Math.max(from, cursor + (step * (to - from)) / (event.shiftKey ? 20 : 200))))
           }}
           onPointerDown={(event) => {
+            if (event.button !== 0 || !event.isPrimary) return
             event.currentTarget.setPointerCapture(event.pointerId)
             const time = timeAt(event)
             setDrag({ from: time, to: time })
@@ -278,15 +314,18 @@ export function TimelineView({
             const time = timeAt(event)
             setAt(time)
             point(time)
-            if (drag) setDrag({ ...drag, to: time })
+            if (drag && event.isPrimary) setDrag({ ...drag, to: time })
           }}
           onPointerUp={(event) => {
-            if (!drag) return
+            if (!drag || !event.isPrimary) return
             setDrag(null)
             const time = timeAt(event)
             setAt(time)
             const [a, b] = [Math.min(drag.from, time), Math.max(drag.from, time)]
-            if ((b - a) / (to - from) >= MIN_DRAG) return setZoom([a, b])
+            if ((b - a) / (to - from) >= MIN_DRAG) {
+              setZoom(timeline ? receiptRange(a, b, from, to) : [a, b])
+              return
+            }
             const rect = event.currentTarget.getBoundingClientRect()
             const band = bands[Math.floor(((event.clientY - rect.top) / rect.height) * bands.length)]
             const segment = band?.segments.find((row) => row.since <= time && time <= row.until)
@@ -295,6 +334,7 @@ export function TimelineView({
             show(band, segment.since, segment.until)
           }}
           onPointerLeave={() => point(null)}
+          onLostPointerCapture={() => setDrag(null)}
           onPointerCancel={() => setDrag(null)}
         >
           {bands.map((band) => (
@@ -375,6 +415,19 @@ export function TimelineView({
         </div>
       )}
       {current && <Readout band={current} at={cursor} loaded={loaded} />}
+      {current && study && (
+        <SignalReview
+          key={current.id}
+          row={current.history}
+          from={from}
+          to={Math.min(to, history.at)}
+          strategy={strategies?.find((s) => s.strategyId === current.id)}
+          pick={(time) => {
+            setAt(time)
+            point(time)
+          }}
+        />
+      )}
       {bands.length > 1 && (
         <ul className="kc-tl-others">
           {bands
@@ -390,6 +443,34 @@ export function TimelineView({
           {refusal}
         </p>
       )}
+      {timeline && showEvents && inView.length > 0 && (
+        <div className="kc-tl-receipts">
+          <table aria-label={t`事件`}>
+            <thead>
+              <tr>
+                <th>{t`时间`}</th>
+                <th>{t`事件`}</th>
+                <th>{t`品种`}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {inView.map((entry) => (
+                <tr key={entry.id} aria-current={entry.id === picked?.id || undefined}>
+                  <td>
+                    <Button size="sm" onClick={() => pickEvent(entry)}>
+                      {formatTimeOrDateTime(entry.at, history.at, zone)}
+                    </Button>
+                  </td>
+                  <td>
+                    {entry.label} · {entry.detail}
+                  </td>
+                  <td>{[entry.symbol, entry.ref].filter(Boolean).join(' · ')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       {timeline &&
         (picked ? (
           <div className="kc-tl-event">
@@ -399,21 +480,31 @@ export function TimelineView({
             </span>
             <Button
               size="sm"
-              disabled={index >= timeline.events.length - 1}
-              onClick={() => pickEvent(timeline.events[index + 1])}
+              disabled={index >= inView.length - 1}
+              onClick={() => pickEvent(inView[index + 1])}
             >{t`更早`}</Button>
-            <Button
-              size="sm"
-              disabled={index <= 0}
-              onClick={() => pickEvent(timeline.events[index - 1])}
-            >{t`更晚`}</Button>
+            <Button size="sm" disabled={index <= 0} onClick={() => pickEvent(inView[index - 1])}>{t`更晚`}</Button>
+            {locate && picked.fill && (
+              <Button
+                size="sm"
+                onClick={() => {
+                  const result = locate(
+                    symbolRef(picked.fill!.instrumentId),
+                    Math.max(from, picked.at - MINUTE),
+                    Math.min(to, picked.at + MINUTE),
+                  )
+                  setRefusal(result.ok ? null : result.message)
+                  if (result.ok) pickEvent(picked)
+                }}
+              >{t`在图表中查看`}</Button>
+            )}
             <Button size="sm" onClick={() => timeline.inspect(picked)}>
               {picked.fill ? t`查看成交` : picked.order ? t`查看订单` : t`查看审计`}
             </Button>
           </div>
         ) : (
           <p className="kc-tl-note" role="status">
-            {timeline.missing ? t`暂无带有效时间的事件` : t`暂无订单、成交或拒单`}
+            {zoom ? t`这段时间没有事件` : timeline.missing ? t`暂无带有效时间的事件` : t`暂无订单、成交或拒单`}
           </p>
         ))}
       {current && <BlockList band={current} show={locate && ((a, b) => show(current, a, b))} pick={setAt} />}

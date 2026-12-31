@@ -4,15 +4,34 @@ on:
   schedule:
     - cron: '17 18 * * *' # 北京时间 02:17
   workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/bombadil.yml'
+      - 'specs/ui/**'
+      - 'scripts/e2e-build.mjs'
+      - 'e2e/bombadil-start.ts'
+      - 'e2e/paper-setup.ts'
+      - 'e2e/journeys/strategy-markets.ts'
+      - 'src/panels/order-book/**'
+      - 'src/panels/order-ticket/**'
+      - 'src/panels/run-center/**'
+      - 'packages/service/src/trading/**'
+      - 'packages/execution/src/**'
+
+concurrency:
+  group: bombadil-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   bombadil:
-    name: Random UI exploration (report only)
+    name: Random UI exploration
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ${{ fromJSON(vars.RUNS_ON_DOCKER || '"ubuntu-latest"') }}
-    continue-on-error: true
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
         with:
@@ -24,11 +43,35 @@ jobs:
         with:
           node-version: 22
       - run: bash scripts/ci/pnpm-install.sh
+      - id: source
+        run: |
+          hash=$(node scripts/e2e-build.mjs app --hash-only)
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v5
+        id: app-cache
+        with:
+          path: node_modules/.cache/katana-e2e/app
+          key: bombadil-app-${{ runner.os }}-${{ runner.arch }}-${{ steps.source.outputs.hash }}
       - run: bash specs/ui/run.sh
-      - if: failure()
+        env:
+          BOMBADIL_TIME: ${{ github.event_name == 'pull_request' && '45s' || '200s' }}
+      - uses: actions/cache/save@v5
+        if: ${{ !cancelled() && steps.app-cache.outputs.cache-hit != 'true' && hashFiles('node_modules/.cache/katana-e2e/app/.stamp') != '' }}
+        with:
+          path: node_modules/.cache/katana-e2e/app
+          key: ${{ steps.app-cache.outputs.cache-primary-key }}
+      - if: always()
+        run: |
+          for summary in test-results/bombadil.*/summary.txt; do
+            if [ -f "$summary" ]; then cat "$summary" >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+      - if: always()
         uses: actions/upload-artifact@v7
         with:
           name: bombadil
-          path: test-results/bombadil.*/
+          path: |
+            test-results/bombadil.*/summary.txt
+            test-results/bombadil.*/*.log
+            test-results/bombadil.*/*.bin
           retention-days: 7
           if-no-files-found: warn

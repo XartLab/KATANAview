@@ -349,7 +349,7 @@ test('J06 窄账户栏用滚轮横移，能看全风险管理再返回仓位', a
 
 test(
   'J06 手动交易从下单面板开模拟盘，查看委托，减仓，设置保护并全部平仓',
-  { tag: '@feature:下单时带止盈止损' },
+  { tag: ['@feature:下单时带止盈止损', '@feature:单笔复盘成交定位'] },
   async ({ page, rig: _rig }) => {
     test.setTimeout(90_000)
     await openApp(page, '/', { firstScreen: true })
@@ -401,6 +401,15 @@ test(
     await page.getByRole('button', { name: /^最近平仓 SIM1USDT/ }).click()
     await expect(page.getByRole('heading', { name: '单笔复盘' })).toBeVisible()
     await expect(page.getByRole('region', { name: '本笔成交时间线' })).toBeVisible()
+    const timeLine = page.getByRole('region', { name: '本笔成交时间线' })
+    const reviewRows = page.getByRole('grid', { name: '本笔成交' }).locator('.k-grid-row')
+    await timeLine.getByRole('button', { name: '下一笔' }).click()
+    await expect(reviewRows.first()).toHaveClass(/is-opened/)
+    await timeLine.getByRole('button', { name: '下一笔' }).click()
+    await expect(reviewRows.nth(1)).toHaveClass(/is-opened/)
+    await reviewRows.first().click()
+    await expect(timeLine.locator('[data-slot=review-controls] .k-tl-num')).toHaveText(/^1 \/ /)
+    await expect(timeLine.locator('.k-tl-marker[aria-current=true]')).toHaveCount(1)
     await expect(page.getByRole('region', { name: /^本笔结算 · SIM1USDT/ })).toContainText('手续费')
     await page.getByRole('button', { name: '返回看盘' }).click()
     await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toBeVisible()

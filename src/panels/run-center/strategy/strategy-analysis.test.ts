@@ -3,6 +3,7 @@ import { buildTrips, type Ledger } from '@katanaview/ledger'
 import { fill as tripFill, PERP, usdt } from '@katanaview/ledger/testing'
 import type { EngineFill, EngineSnapshot, EngineView } from '@katanaview/market/wire/engine'
 import { beforeAll, expect, it, vi } from 'vite-plus/test'
+import { traceFromEngine } from './analysis-engine'
 import { closedReturns } from './closed-returns'
 import {
   applyPriorTrades,
@@ -165,6 +166,9 @@ it('回补成交不重复收费，缺费、零费、返佣和多币种各自保�
   expect(scope.fills).toHaveLength(5)
   expect(scope.costs.get(zero)?.fees).toMatchObject([{ amount: '0' }])
   expect(scope.costs.get(unknown)?.fees).toEqual([])
+  const measured = costFillsOf(alpha, null)
+  expect(measured.find((f) => f.tradeId === 'F4')?.fees).toBeNull()
+  expect(measured.find((f) => f.tradeId === 'F3')?.fees).toMatchObject([{ amount: '0' }])
   expect(scope.fees).toMatchObject([
     { amount: '0.09', currency: 'USDT' },
     { amount: '0.1', currency: 'BTC' },
@@ -256,6 +260,75 @@ function withMultiplier(exec = 'sandbox') {
   return source
 }
 
+it('算法计划、试算和委托按相同乘数投影，保留成交时刻和版本，拒绝另一个账户的计划', () => {
+  const source = withMultiplier()
+  const order = source.snapshot!.orders[0]
+  order.planId = 'parent'
+  order.planVersion = 1
+  order.executionPlan = {
+    id: 'parent',
+    account,
+    asOf: 24,
+    duplicateCount: 1,
+    events: [],
+    versions: [
+      {
+        version: 1,
+        effectiveAt: 9,
+        start: 10,
+        end: 22,
+        totalQty: '1',
+        slices: [{ no: 1, qty: '1', start: 10, end: 22, clientOrderId: 'child' }],
+      },
+    ],
+  }
+  order.preTrade = {
+    account,
+    parentClientId: 'parent',
+    instrument: order.instrumentId,
+    side: 'BUY',
+    qty: '1',
+    limit: '101',
+    currency: 'USDT',
+    version: 1,
+    at: 9,
+    mid: '99',
+    feeBp: 1,
+    spreadBp: 2,
+    waitBp: 3,
+    impactBp: 4,
+  }
+  order.submittedAt = 10
+  order.submitMid = '100'
+  Object.assign(source.snapshot!.fills[0], { planVersion: 1, receivedAt: 21, beforeMid: '100', afterMid: '101' })
+  const [alpha] = engineInstances(source, null)
+  expect(alpha.orders[0]).toMatchObject({
+    quantity: '0.1',
+    planVersion: 1,
+    submitMid: '100',
+    preTrade: { qty: '0.1' },
+    executionPlan: { asOf: 24, duplicateCount: 1, versions: [{ totalQty: '0.1', slices: [{ qty: '0.1' }] }] },
+  })
+  expect(alpha.fills[0]).toMatchObject({
+    lastQty: '0.1',
+    planVersion: 1,
+    receivedAt: 21,
+    beforeMid: '100',
+    afterMid: '101',
+  })
+  expect(costFillsOf(alpha, null)[0].bench).toEqual({ price: '100', basis: 'mid', time: 10, dataTime: 10 })
+  const stale = { ...alpha, orders: [{ ...alpha.orders[0], submittedAt: 23 }] }
+  expect(costFillsOf(stale, null)[0].bench).toBeNull()
+  const replaced = { ...alpha, orders: [{ ...alpha.orders[0], planVersion: 2 }] }
+  expect(costFillsOf(replaced, null)[0].bench).toBeNull()
+  order.executionPlan.account = 'other'
+  order.preTrade.account = 'other'
+  const unlinked = engineInstances(source, null)[0].orders[0]
+  expect(unlinked.executionPlan).toBeUndefined()
+  expect(unlinked.preTrade).toBeUndefined()
+  expect(unlinked.submitMid).toBeUndefined()
+})
+
 it('镜像按引擎合约乘数换算基础数量，未知规格或未支持的市场保留原值', () => {
   const source = withMultiplier()
   const [alpha] = engineInstances(source, null)
@@ -279,6 +352,66 @@ it('镜像按引擎合约乘数换算基础数量，未知规格或未支持的�
   snapshot.positions.push({ ...snapshot.positions[0], instrumentId: 'ES.CME' })
   snapshot.positions.push({ ...snapshot.positions[0], instrumentId: '600519.XSHG' })
   expect(engineInstances(source, null)[0].positions.map((row) => row.quantity)).toEqual(['0.1', '1', '100'])
+})
+
+it('全部委托与单笔追踪使用相同的引擎母子关系，跨账户、数量冲突或原台账已有父号时不改写', () => {
+  const data = ledger()
+  Object.assign(data, { accountById: () => table(data, 'accounts')[0] })
+  const orders = table(data, 'orders')
+  const child = Object.assign(orders[0], { qty: '1', filledQty: '1', side: 'buy', parentId: null as string | null })
+  const parent = { ...child, id: 'P', exchangeOrderId: 'P1' }
+  orders.push(parent)
+  const source = view()
+  const snapshot = source.snapshot!
+  snapshot.orders.push({ ...snapshot.orders[0], clientOrderId: 'P1' })
+  snapshot.orders[0].parentClientId = 'P1'
+  const parents = () => [undefined, 'O1', 'P'].map((id) => traceFromEngine(data, source, id).data.orders[0].parentId)
+  expect(parents()).toEqual(['P', 'P', 'P'])
+  expect(child.parentId).toBeNull()
+  expect(traceFromEngine(data, null, undefined).data.orders[0].parentId).toBeNull()
+  child.parentId = 'native'
+  expect(parents()).toEqual(['native', 'native', 'native'])
+  child.parentId = null
+  child.qty = '20'
+  expect(parents()).toEqual([null, null, null])
+  child.qty = '1'
+  Object.assign(parent, { accountId: 'B' })
+  expect(parents()).toEqual([null, null, null])
+})
+
+it('追踪和损耗都只认同一笔成交的明报费用，不改原台账', () => {
+  const data = ledger()
+  Object.assign(data, { accountById: () => table(data, 'accounts')[0] })
+  const trade = table(data, 'trades')[0]
+  trade.fees = []
+  const source = view()
+  const fill = source.snapshot!.fills[0]
+  const read = () => traceFromEngine(data, source, 'O1')
+  const costs = () => costFillsOf(engineInstances(source, data)[0], data)[0].fees
+  fill.commission = '0'
+  const expected = [{ kind: 'commission', currency: 'USDT', amount: '0' }]
+  expect(read().data.trades[0].fees).toEqual(expected)
+  expect(read().reported?.has('T1')).toBe(true)
+  expect(costs()).toEqual(expected)
+  expect(trade.fees).toEqual([])
+  expect(traceFromEngine(data, null, 'O1').data.trades[0].fees).toEqual([])
+  for (const patch of [
+    { lastPx: '102' },
+    { lastQty: '2' },
+    { tsEvent: 21 },
+    { commission: null },
+    { commissionCurrency: '' },
+  ]) {
+    const old = { ...fill }
+    Object.assign(fill, patch)
+    expect(read().data.trades[0].fees).toEqual([])
+    expect(costs()).toBeNull()
+    Object.assign(fill, old)
+  }
+  trade.fees = [{ kind: 'commission', currency: 'USDT', amount: '0.03' }]
+  expect(read().data.trades[0].fees).toEqual(trade.fees)
+  expect(read().reported?.has('T1')).toBe(false)
+  expect(costs()).toEqual(trade.fees)
 })
 
 it('截断快照从同账户同实例同委托回补，不重复换算或收费，歧义单号不认领', () => {
@@ -334,6 +467,51 @@ it('直连持仓明细和总览都用基础数量，不标张数', () => {
   const row = alpha.positions[0]
   expect(alpha.positionSizes?.get(`${row.instrumentId}|${row.positionSide}`)).toEqual({ text: '1 BTC' })
   expect(quantityText(alpha, row.instrumentId, row.quantity)).toBe('1 BTC')
+})
+
+it('只从匹配的直连台账恢复改价记录，不混入别的策略的同号单', () => {
+  const data = ledger()
+  Object.assign(table(data, 'accounts')[0], { external: null, source: 'paper' })
+  const amended = { kind: 'amended', time: 18, note: 'price 100 → 101' }
+  Object.assign(table(data, 'orders')[0], {
+    clientId: 'C1',
+    price: '101',
+    events: [{ kind: 'sent', time: 15, note: '' }, amended, { kind: 'filled', time: 21, note: '' }],
+  })
+  const source = withMultiplier('gateway')
+  for (const i of source.snapshot!.instances) i.account = 'A'
+  for (const o of source.snapshot!.orders) Object.assign(o, { venueOrderId: 'O1', orderType: 'LIMIT', price: '101' })
+  const [alpha, beta] = engineInstances(source, data)
+  expect(alpha.orders[0]).toMatchObject({ submittedAt: 15, endTime: 21, amendments: [amended] })
+  expect(beta.orders[0].amendments).toBeUndefined()
+})
+
+it('只有同账户同策略同数量的本机 TWAP 才能恢复固定分片，外部场所只读约定间隔', () => {
+  const data = ledger()
+  const accountRow = table(data, 'accounts')[0],
+    original = table(data, 'orders')[0]
+  const run = {
+    method: { kind: 'twap', timeInterval: '2', szLimit: '0.5', pxLimit: '101' },
+    startedAt: 15,
+    endsAt: 4015,
+  }
+  Object.assign(accountRow, { external: null, source: 'paper' })
+  Object.assign(original, { clientId: 'C1', side: 'buy', qty: '1', slice: run })
+  const source = withMultiplier('gateway')
+  for (const instance of source.snapshot!.instances) instance.account = 'A'
+  for (const order of source.snapshot!.orders) order.venueOrderId = 'O1'
+  const read = () => engineInstances(source, data).map((x) => x.orders[0])
+  const [alpha, beta] = read()
+  expect(alpha).toMatchObject({ twapIntervalMs: 2000, localTwap: { source: 'paper', run } })
+  expect(beta.localTwap).toBeUndefined()
+  original.qty = '2'
+  expect(read()[0].localTwap).toBeUndefined()
+  original.qty = '1'
+  Object.assign(accountRow, { source: 'replay', replay: { lastTime: 1000 } })
+  expect(read()[0].localTwap).toMatchObject({ source: 'replay', replayAt: 1000 })
+  Object.assign(accountRow, { external: { provider: 'okx' }, source: 'sim' })
+  expect(read()[0].twapIntervalMs).toBe(2000)
+  expect(read()[0].localTwap).toBeUndefined()
 })
 
 it('直连网关以实际账户、实例、委托号和台账成交号为准，不再乘一次合约规格', () => {
@@ -576,6 +754,20 @@ it('镜像同号异合约能分别追踪，两张单各两笔成交，所选明�
   }
 })
 
+it('镜像成交的台账缺到达价时保留引擎提交中价，实测台账优先，成交时间冲突拒绝替补', () => {
+  const data = ledger()
+  const source = view()
+  Object.assign(source.snapshot!.orders[0], { submittedAt: 15, submitMid: '98' })
+  const [alpha] = engineInstances(source, data)
+  const value = () => costFillsOf(alpha, data)[0].bench
+  expect(value()?.price).toBe('100')
+  table(data, 'intents')[0].arrival = null
+  table(data, 'trades')[0].time = alpha.fills[0].tsEvent
+  expect(value()).toMatchObject({ basis: 'mid', price: '98', time: 15 })
+  table(data, 'trades')[0].time = 31
+  expect(value()).toBeNull()
+})
+
 it('成本输入：到达价基准、取价时刻与报价年龄来自台账，缺规格不补默认乘数，不随订单筛选缩小', () => {
   const data = ledger()
   const [alpha] = engineInstances(view(), data)
@@ -671,6 +863,65 @@ it('镜像的成交没链到台账也有规格：数量已按引擎乘数换成�
   expect(costFillsOf(engineInstances(source, null)[0], null)[0].spec).toMatchObject({ kind: 'inverse', quote: 'USD' })
 })
 
+it('跨场所只用完整品种号查目录，按引擎乘数折一次。同代码不同场所和未知合约不借规格', () => {
+  const source = withMultiplier()
+  const ref = 'BTCUSDT-PERP.BINANCE'
+  const snapshot = source.snapshot!
+  snapshot.instruments[0].instrumentId = ref
+  snapshot.orders[0].instrumentId = ref
+  snapshot.fills[0].instrumentId = ref
+  snapshot.instances[0].symbols.push(ref)
+  const item = { ref, category: 'crypto', product: 'perp', base: 'BTC', quote: 'USDT' } as const
+  const directory = new Map([[ref, item]])
+  const [alpha] = engineInstances(source, null, directory)
+  expect(costFillsOf(alpha, null)[0]).toMatchObject({
+    qty: '0.1',
+    spec: { quote: 'USDT', kind: 'linear', contractSize: '1' },
+  })
+  expect(alpha.daily?.currency).toBe('USDT')
+  expect(alpha.orders[0].quantity).toBe('0.1')
+  expect(costFillsOf(engineInstances(source, null, new Map([['BTCUSDT-PERP.OKX', item]]))[0], null)[0].spec).toBeNull()
+  expect(engineInstances(source, null, new Map([[ref, { ...item, quote: 'USDC' }]]))[0].daily?.currency).toBeNull()
+  expect(
+    costFillsOf(engineInstances(source, null, new Map([[ref, { ...item, quote: 'USD' }]]))[0], null)[0].spec,
+  ).toBeNull()
+  snapshot.instruments[0].multiplier = '0'
+  expect(costFillsOf(engineInstances(source, null, directory)[0], null)[0].spec).toBeNull()
+})
+
+it.each(['605990.XSHG', '004998.XSHE', '689990.XSHG', '309790.XSHE', '920999.BJSE'])(
+  '股票 %s 的持仓、成交量和费用按股、人民币计，缺乘数时不猜手数',
+  (ref) => {
+    const source = withMultiplier()
+    const snapshot = source.snapshot!
+    snapshot.instruments[0] = { ...snapshot.instruments[0], instrumentId: ref, multiplier: '100' }
+    snapshot.instances[0].symbols = [ref]
+    for (const row of [snapshot.orders[0], snapshot.fills[0], snapshot.positions[0]]) row.instrumentId = ref
+    snapshot.fills[0].commissionCurrency = 'CNY'
+    const [row] = engineInstances(source, null)
+    expect(row.daily?.currency).toBe('CNY')
+    expect(quantityText(row, ref, row.positions[0].quantity)).toBe('100 股')
+    const [trade] = costFillsOf(row, null)
+    expect(trade).toMatchObject({ qty: '100', spec: { kind: 'stock', quote: 'CNY', contractSize: '1' } })
+    const [priced] = costReport([{ ...trade, bench: { price: '100', time: 10, dataTime: 9, basis: 'mid' } }]).sections
+    expect(priced).toMatchObject({ currency: 'CNY', stats: { fee: '0.1', slippage: '100', cost: '100.1' } })
+    snapshot.instruments = []
+    expect(costFillsOf(engineInstances(source, null)[0], null)[0].spec).toBeNull()
+  },
+)
+it('旧镜像缺方向只认唯一的引擎委托，已有相反方向或重复映射时不借价', () => {
+  const book = ledger()
+  const [alpha] = engineInstances(view(), book)
+  const order = table(book, 'orders')[0]
+  expect(costFillsOf(alpha, book)[0].bench?.price).toBe('100')
+  expect(order.side).toBeUndefined()
+  const duplicate = { ...alpha, orders: [...alpha.orders, ...alpha.orders] }
+  expect(costFillsOf(duplicate, book)[0].bench).toBeNull()
+  order.side = 'sell'
+  expect(costFillsOf(alpha, book)[0].bench).toBeNull()
+  expect(strategyScope(alpha, alpha.orders[0], book).costs.get(alpha.fills[0])?.bps).toBeNull()
+})
+
 it('成本输入不借用其他账户的意图或其他品种的成交', () => {
   for (const kind of ['intents', 'trades'] as const) {
     const data = ledger()
@@ -678,4 +929,71 @@ it('成本输入不借用其他账户的意图或其他品种的成交', () => {
     table(data, kind)[0][kind === 'intents' ? 'accountId' : 'instrument'] = kind === 'intents' ? 'OTHER' : '600000.XSHG'
     expect(costFillsOf(alpha, data)[0]).toMatchObject({ bench: null, ledgerOrderId: undefined })
   }
+})
+
+it('按台账母单识别执行方式，缺母单、异账户、跨策略和循环不继承算法', () => {
+  const data = ledger()
+  const orders = table(data, 'orders')
+  const child = orders[0]
+  child.parentId = 'ALGO'
+  child.side = 'buy'
+  const parent = {
+    ...child,
+    id: 'ALGO',
+    parentId: null as string | null,
+    exchangeOrderId: 'P2',
+    intentId: 'I2',
+    side: 'buy',
+    slice: { method: { kind: 'twap' } },
+  }
+  table(data, 'intents').push({ ...table(data, 'intents')[0], id: 'I2' })
+  const method = () => {
+    const [alpha] = engineInstances(view(), data)
+    const [trade] = costFillsOf(alpha, data)
+    expect(trade.method).toBe(alpha.orders[0].executionMethod)
+    return trade.method
+  }
+  expect(method()).toBeUndefined()
+  orders.push(parent)
+  expect(method()).toBe('twap')
+  table(data, 'intents')[1].strategyId = 'beta'
+  expect(method()).toBeUndefined()
+  table(data, 'intents')[1].strategyId = 'alpha'
+  orders[1].accountId = 'B'
+  expect(method()).toBeUndefined()
+  orders[1].accountId = 'A'
+  parent.parentId = 'O1'
+  expect(method()).toBeUndefined()
+})
+
+it('规范编码、展示编码与交易所原生编码可以认领同一场所同一产品，换场所或重复规格不借用乘数', () => {
+  const source = withMultiplier()
+  const snapshot = source.snapshot!
+  snapshot.instruments[0].instrumentId = 'BTCUSDT.P.OKX'
+  const [strategy] = engineInstances(source, ledger('BTC-USDT-SWAP.OKX'))
+  expect(strategy.positions[0].quantity).toBe('0.1')
+  expect(strategy.fills[0]).toMatchObject({ instrumentId: 'BTCUSDT-PERP.OKX', ledgerId: 'T1' })
+  expect(costFillsOf(strategy, ledger('BTC-USDT-SWAP.OKX'))[0].spec).toMatchObject({ contractSize: '1', quote: 'USDT' })
+  expect(engineInstances(source, ledger('BTCUSDT-PERP.BINANCE'))[0].fills[0].ledgerId).toBeUndefined()
+  snapshot.instruments.push({ ...snapshot.instruments[0], instrumentId: 'BTC-USDT-SWAP.OKX', multiplier: '0.01' })
+  const raw = engineInstances(source, null)[0]
+  expect(raw.rawQuantitySymbols).toContain('BTCUSDT-PERP.OKX')
+  expect(costFillsOf(raw, null)[0].spec).toBeNull()
+})
+
+it('交割品种可用台账补种类与计价币，镜像用引擎面值一次，原始单位未知时不从台账猜乘数', () => {
+  const ref = 'ESZ6.CME'
+  const source = withMultiplier()
+  const snapshot = source.snapshot!
+  snapshot.instruments[0] = { ...snapshot.instruments[0], instrumentId: ref, multiplier: '50' }
+  snapshot.instances[0].symbols = [ref]
+  for (const row of [snapshot.positions[0], snapshot.fills[0], snapshot.orders[0]]) row.instrumentId = ref
+  const data = ledger(ref)
+  Object.assign(table(data, 'instruments')[0], { kind: 'future', quote: 'USD', base: 'ES', contractSize: '50' })
+  const [strategy] = engineInstances(source, data)
+  expect(strategy.positions[0].quantity).toBe('50')
+  expect(strategy.daily?.currency).toBe('USD')
+  expect(costFillsOf(strategy, data)[0].spec).toMatchObject({ kind: 'future', contractSize: '50', quote: 'USD' })
+  snapshot.instruments = []
+  expect(engineInstances(source, data)[0].rawQuantitySymbols).toContain(ref)
 })

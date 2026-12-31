@@ -16,7 +16,8 @@ import {
   type PositionRow,
 } from '@katanaview/ledger'
 import { parseSymbolRef } from '@katanaview/market/catalog'
-import { ownerKey, ownerText, ownersByOrder, readIntentStrategies, UNKNOWN_OWNER } from './attribution'
+import { strategyLots } from './strategy-lots'
+import { lotOwners, ownerKey, ownerText, ownersByOrder, readIntentStrategies } from './attribution'
 import type { Owner } from './attribution'
 import type { Account, Cashflow } from '@katanaview/ledger'
 import { readAccounts } from './ledger-view'
@@ -50,8 +51,7 @@ export function readToday(ledger: Ledger) {
   const trades = (ledger.queryAll({ kind: 'trades' }) as Trade[])
     .filter((r) => ids.has(r.accountId) && r.kind === 'fill')
     .sort((a, b) => a.time - b.time || a.seq - b.seq)
-  const byId = new Map(trades.map((r) => [r.id, r]))
-  const owner = (id: string) => owners.get(byId.get(id)?.orderId ?? '') ?? UNKNOWN_OWNER
+  const owner = lotOwners(trades, owners)
   const funding = (ledger.queryAll({ kind: 'cashflows' }) as Cashflow[]).filter(
     (f) => ids.has(f.accountId) && f.kind === 'funding',
   )
@@ -231,23 +231,20 @@ export function todayView(
   )
   const ambiguous: BookLeaf[] = []
   // 仓位归谁只看剩下的批次是谁开的：最近一张策略委托可能还没成交，不能拿来当归属
-  const ownerOf = (l: BookLeaf): Owner | null => {
-    const lots = positions.find(
-      (p) => p.accountId === l.account.id && p.instrument === l.instrument && p.leg === l.leg && p.mode === l.mode,
-    )?.lots
-    const owners = new Map(lots?.map((lot) => [ownerKey(data.owner(lot.id)), data.owner(lot.id)]))
-    const [only] = owners.values()
-    return owners.size === 1 && only!.kind !== 'unknown' ? only! : null
-  }
+  const split = strategyLots(positions, specs, data.owner)
   const held = leaves.flatMap((l) => {
     if (!l.held) return []
-    const owner = ownerOf(l)
     if (selected && dim !== 'strategy' && scopeKey(dim, l.instrument, '') !== selected) return []
-    if (selected && dim === 'strategy') {
-      if (!owner) ambiguous.push(l)
-      if (!owner || key(l.instrument, l.id, owner) !== selected) return []
-    }
-    return [{ ...l, strategy: owner ? ownerText(owner) : t`未归属` }]
+    const parts = split(l)
+    if (dim !== 'strategy' && parts.length > 1) return [{ ...l, strategy: t`多策略` }]
+    return parts.flatMap(({ leaf, owner }) => {
+      const k = key(leaf.instrument, leaf.id, owner)
+      if (selected && dim === 'strategy' && selected !== k) {
+        if (owner.kind === 'unknown') ambiguous.push(leaf)
+        return []
+      }
+      return [{ ...leaf, strategy: owner.kind === 'unknown' ? t`未归属` : ownerText(owner) }]
+    })
   })
   const funding = data.funding.filter(
     (f) =>

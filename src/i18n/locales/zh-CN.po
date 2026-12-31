@@ -4279,6 +4279,19 @@ msgstr "A 股数据"
 msgid "A 股数据源"
 msgstr "A 股数据源"
 
+#: src/analysis/tools.ts
+msgid "A 股横向对比"
+msgstr "A 股横向对比"
+
+#: src/analysis/tools.ts
+msgid "A 股横向对比 · A2UI"
+msgstr "A 股横向对比 · A2UI"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-snapshot-peers.title"
+msgstr "A 股横向对比 · A2UI"
+
 #: src/analysis/board.ts
 msgid "A 股盘面"
 msgstr "A 股盘面"
@@ -4286,6 +4299,15 @@ msgstr "A 股盘面"
 #: src/connections/sources/dataset-names.ts
 msgid "A 股行情快照"
 msgstr "A 股行情快照"
+
+#: src/analysis/tools.ts
+msgid "A 股行情快照，比较涨跌幅、换手率和量比"
+msgstr "A 股行情快照，比较涨跌幅、换手率和量比"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-snapshot-peers.reference"
+msgstr "A 股行情快照，比较涨跌幅、换手率和量比"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/ashare-rules.ts
@@ -6226,6 +6248,10 @@ msgstr "上一步"
 msgid "execution.plan.awaiting"
 msgstr "上一步的场所回报待核实，未继续执行"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "上一笔"
+msgstr "上一笔"
+
 #: src/shell/settings/TranslationEditor.tsx
 msgid "上下文"
 msgstr "上下文"
@@ -6521,6 +6547,10 @@ msgstr "下一步"
 #: src/analysis/cycle-tools.ts
 msgid "下一段"
 msgstr "下一段"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "下一笔"
+msgstr "下一笔"
 
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "下个交易日"
@@ -7518,6 +7548,11 @@ msgid "交易已锁定（只许减仓）：增加仓位的订单会被拒绝，�
 msgstr "交易已锁定（只许减仓）：增加仓位的订单会被拒绝，要先在顶栏解锁"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/paper-transfers.ts
+msgid "service.transfer.locked"
+msgstr "交易已锁定或账户权限已变动，调拨未执行"
+
+#. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.storeUnreadable"
 msgstr "交易库读不出来，不能下单：{reasons}"
@@ -7729,6 +7764,11 @@ msgstr "仅行情 · 账户未配置"
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.notifyOnly"
 msgstr "仅通知"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-transfers.ts
+msgid "service.transfer.invalid"
+msgstr "仅限同币种的不同本机模拟账户，核对金额和最新调拨状态后重试"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -8767,6 +8807,10 @@ msgstr "停复牌"
 #: src/connections/sources/freshness.ts
 msgid "停更"
 msgstr "停更"
+
+#: src/ui/use-insight-labels.ts
+msgid "停止"
+msgstr "停止"
 
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "停止、已触发、已过期的不画"
@@ -10300,6 +10344,14 @@ msgstr "分时数据"
 msgid "分时涨跌"
 msgstr "分时涨跌"
 
+#: src/ui/use-insight-labels.ts
+msgid "分析"
+msgstr "分析"
+
+#: src/ui/use-insight-labels.ts
+msgid "分析失败"
+msgstr "分析失败"
+
 #: src/shell/settings/packs-model.ts
 msgid "分析工具"
 msgstr "分析工具"
@@ -10317,6 +10369,10 @@ msgstr "分析工具定义"
 #: src/panels/catalog.ts
 msgid "panel.analysis.title"
 msgstr "分析组件"
+
+#: src/analysis/definition.ts
+msgid "分析组件不能收集密码"
+msgstr "分析组件不能收集密码"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -12420,6 +12476,11 @@ msgid "可排序项"
 msgstr "可排序项"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/paper-transfers.ts
+msgid "service.transfer.short"
+msgstr "可用余额不足或已有报价预占，请重新预检"
+
+#. js-lingui-explicit-id
 #: src/shell/menus/SymbolSearch.tsx
 msgid "symbol.kind.convertible"
 msgstr "可转债"
@@ -12599,6 +12660,23 @@ msgstr "同一仓位有多张同类保护单，请在图上逐单修改"
 #: src/analysis/adapters/MoneyShiftView.tsx
 msgid "同一只个股会计入多个概念，所以不连线、不合计"
 msgstr "同一只个股会计入多个概念，所以不连线、不合计"
+
+#: src/analysis/tools.ts
+msgid "同业中位数"
+msgstr "同业中位数"
+
+#: src/analysis/tools.ts
+msgid "同业均值"
+msgstr "同业均值"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.watchlist-peers.title"
+msgstr "同业对比 · A2UI"
+
+#: src/analysis/tools.ts
+msgid "同业对比 · A2UI"
+msgstr "同业对比 · A2UI"
 
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "同名的全部"
@@ -16901,6 +16979,7 @@ msgid "归母所有者权益"
 msgstr "归母所有者权益"
 
 #: src/analysis/adapters/ScoreCycleView.tsx
+#: src/analysis/tools.ts
 #: src/shell/workspace/DockSync.tsx
 msgid "当前"
 msgstr "当前"
@@ -16909,6 +16988,10 @@ msgstr "当前"
 msgctxt "tooltip"
 msgid "当前：{current}"
 msgstr "当前：{current}"
+
+#: src/analysis/tools.ts
+msgid "当前品种与自选同业的涨跌、波动、回撤及中位数"
+msgstr "当前品种与自选同业的涨跌、波动、回撤及中位数"
 
 #: src/time/zone-list.ts
 msgid "当前图表的交易所"
@@ -17704,6 +17787,11 @@ msgstr "所选上移一行"
 msgid "hotkey.watchlist.moveDown.name"
 msgstr "所选下移一行"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-route.ts
+msgid "service.route.unavailable"
+msgstr "所选行情或账户未提供可执行的模拟现货报价"
+
 #: src/analysis/user-page-columns.ts
 msgctxt "单位"
 msgid "手"
@@ -18119,6 +18207,11 @@ msgstr "抢筹占比"
 msgid "抢筹贡献"
 msgstr "抢筹贡献"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-route.ts
+msgid "service.route.stale"
+msgstr "报价已失效或余额、费率、盘口已变，请重新询价"
+
 #: src/analysis/premarket-tools.ts
 msgid "报价时刻"
 msgstr "报价时刻"
@@ -18395,6 +18488,10 @@ msgstr "指标 · 叠主图"
 msgid "指标最多 {MAX_PAGE_ITEMS} 个"
 msgstr "指标最多 {MAX_PAGE_ITEMS} 个"
 
+#: src/analysis/tools.ts
+msgid "指标分组"
+msgstr "指标分组"
+
 #: src/shell/settings/PageEditor.tsx
 #: src/shell/settings/PagesSettingsPage.tsx
 #: src/shell/settings/PageTemplateCards.tsx
@@ -18531,9 +18628,22 @@ msgstr "按哪一列排"
 msgid "按回放时刻重放的行情（经本机服务），不是实时行情"
 msgstr "按回放时刻重放的行情（经本机服务），不是实时行情"
 
+#: src/analysis/tools.ts
+msgid "按当前周期和根数计算，均值和中位数包含自选中的当前品种。"
+msgstr "按当前周期和根数计算，均值和中位数包含自选中的当前品种。"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.watchlist-peers.reference"
+msgstr "按当前周期比较自选品种的涨跌、波动、回撤与同业中位数"
+
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "按成交额"
 msgstr "按成交额"
+
+#: src/analysis/tools.ts
+msgid "按成交额取前 200 只。当前品种在样本外时替换末位，均值和中位数按表中样本计算。"
+msgstr "按成交额取前 200 只。当前品种在样本外时替换末位，均值和中位数按表中样本计算。"
 
 #: src/connections/service/engine.ts
 msgid "按成交额挑品种"
@@ -18692,6 +18802,7 @@ msgstr "换手榜"
 msgid "panel.analysis-tool.cn-turnover.title"
 msgstr "换手榜"
 
+#: src/analysis/tools.ts
 #: src/connections/sources/dataset-names.ts
 msgid "换手率"
 msgstr "换手率"
@@ -19707,6 +19818,10 @@ msgstr "数据不足"
 msgid "数据与扩展"
 msgstr "数据与扩展"
 
+#: src/analysis/kit-catalog.tsx
+msgid "数据列与组件不匹配：{key}"
+msgstr "数据列与组件不匹配：{key}"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
 msgid "service.okx.depthMalformed"
@@ -19734,6 +19849,10 @@ msgstr "数据时间 {0}"
 #: src/shell/connections/DatasetSourcesPane.tsx
 msgid "数据来源优先级"
 msgstr "数据来源优先级"
+
+#: src/analysis/view-switch.ts
+msgid "数据洞察"
+msgstr "数据洞察"
 
 #: src/logging/log.ts
 #: src/shell/settings/settings-pages.ts
@@ -20975,6 +21094,14 @@ msgstr "暂停"
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "暂停"
 msgstr "暂停"
+
+#: src/ui/use-insight-labels.ts
+msgid "暂无可用读数"
+msgstr "暂无可用读数"
+
+#: src/analysis/kit-catalog.tsx
+msgid "暂无数据"
+msgstr "暂无数据"
 
 #: src/analysis/adapters/BoardRelayView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
@@ -22452,6 +22579,14 @@ msgid "样本不足（{0} 日，至少 {FEAR_GREED_MIN_SAMPLE} 日）"
 msgstr "样本不足（{0} 日，至少 {FEAR_GREED_MIN_SAMPLE} 日）"
 
 #: src/analysis/tools.ts
+msgid "样本中位数"
+msgstr "样本中位数"
+
+#: src/analysis/tools.ts
+msgid "样本均值"
+msgstr "样本均值"
+
+#: src/analysis/tools.ts
 msgid "样本天数"
 msgstr "样本天数"
 
@@ -22903,6 +23038,11 @@ msgstr "模拟行情"
 msgid "service.sim.noAccount"
 msgstr "模拟行情没有账户"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.transfer.pending"
+msgstr "模拟调拨在途，到账或冲正后才能重置"
+
 #: src/shell/connections/PaperAccountForm.tsx
 msgid "模拟账户名"
 msgstr "模拟账户名"
@@ -23130,6 +23270,10 @@ msgstr "止盈止损单上不能再挂止盈止损"
 #: src/analysis/cycle-tools.ts
 msgid "止跌"
 msgstr "止跌"
+
+#: src/ui/use-insight-labels.ts
+msgid "正在分析"
+msgstr "正在分析"
 
 #. placeholder {0}: symbols.length
 #: src/analysis/adapters/MinuteReplayView.tsx
@@ -24122,6 +24266,10 @@ msgstr "没有可撤销的布局改动"
 msgid "没有可数的"
 msgstr "没有可数的"
 
+#: src/analysis/views/InsightView.tsx
+msgid "没有可比较的变动"
+msgstr "没有可比较的变动"
+
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts
 msgid "service.network.noVault"
@@ -24430,6 +24578,10 @@ msgstr "没有设打板当天总额，不下单"
 #: src/analysis/adapters/RatingDial.tsx
 msgid "没有评级"
 msgstr "没有评级"
+
+#: src/analysis/tools.ts
+msgid "没有该日快照"
+msgstr "没有该日快照"
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "没有读数"
@@ -25429,6 +25581,7 @@ msgstr "涨跌家数暂时取不到，{seconds} 秒后再试"
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/analysis/review-tools.ts
+#: src/analysis/tools.ts
 #: src/connections/sources/dataset-names.ts
 msgid "涨跌幅"
 msgstr "涨跌幅"
@@ -26644,6 +26797,12 @@ msgstr "相对开盘"
 msgid "相对昨收"
 msgstr "相对昨收"
 
+#. placeholder {0}: drivers[0].label
+#. placeholder {1}: drivers[0].value
+#: src/analysis/views/InsightView.tsx
+msgid "相邻两期变动最大的是 {0}，变化 {1}。"
+msgstr "相邻两期变动最大的是 {0}，变化 {1}。"
+
 #. placeholder {0}: lastHit.date
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "看 {0}"
@@ -27399,6 +27558,11 @@ msgstr "第三方声明"
 msgid "第二天平均"
 msgstr "第二天平均"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.route.rollback"
+msgstr "第二段拒单，第一段成交和费用已回滚"
+
 #. placeholder {0}: moment.top.names.length
 #: src/analysis/adapters/LadderReplayView.tsx
 msgid "等 {0} 只"
@@ -27838,6 +28002,10 @@ msgstr "组件不在目录里"
 #: src/panels/CatalogItems.tsx
 msgid "组件不适用于当前市场"
 msgstr "组件不适用于当前市场"
+
+#: src/analysis/definition.ts
+msgid "组件之间不能循环引用"
+msgstr "组件之间不能循环引用"
 
 #: src/analysis/AnalysisSurface.tsx
 msgid "组件出错"
@@ -28780,6 +28948,10 @@ msgstr "自选"
 msgid "自选 · {0} 只"
 msgstr "自选 · {0} 只"
 
+#: src/analysis/tools.ts
+msgid "自选中还没有可比较的行情"
+msgstr "自选中还没有可比较的行情"
+
 #: src/workspace/templates/templates.ts
 msgid "自选候选列表、主图、品种详情在同一联动组：点一行，图与详情一起换"
 msgstr "自选候选列表、主图、品种详情在同一联动组：点一行，图与详情一起换"
@@ -28822,6 +28994,10 @@ msgstr "自选列表里每个品种的涨跌、波动和最大回撤"
 #: src/analysis/tools.ts
 msgid "自选列表里的品种，按每根波动从大到小；点一行，同一联动组的面板换到那个品种。"
 msgstr "自选列表里的品种，按每根波动从大到小；点一行，同一联动组的面板换到那个品种。"
+
+#: src/analysis/tools.ts
+msgid "自选同业对比"
+msgstr "自选同业对比"
 
 #: src/analysis/tools.ts
 msgid "自选每个品种一个点，按设置的周期与根数现算；波动 = 每根收益标准差；橙边是联动组当前品种。"
@@ -29976,10 +30152,19 @@ msgstr "请填 vipdoc 文件夹的完整路径（从盘符或 / 起）"
 msgid "execution.auto.invalid"
 msgstr "请填止损和正距离，保本偏移须小于浮盈门槛"
 
+#: src/analysis/views/InsightView.tsx
+msgid "请指定时间列和数值列"
+msgstr "请指定时间列和数值列"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/bit/manager.ts
 msgid "service.bit.invalid"
 msgstr "请检查 BIT 接口类型、完整凭据和美股代码"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-route.ts
+msgid "service.route.invalid"
+msgstr "请检查数量、限价和场所额度，选择同一资产和计价币的不同模拟账户"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -30032,6 +30217,14 @@ msgstr "请确认本机服务在运行，再点「重新检查」。"
 #: src/analysis/fin-brief/request.ts
 msgid "请给 {who} 写一份 AI 财务分析，按 {0} 写，放进 KATANA。"
 msgstr "请给 {who} 写一份 AI 财务分析，按 {0} 写，放进 KATANA。"
+
+#: src/analysis/katana-catalog.tsx
+msgid "请选择数据中的一个品种"
+msgstr "请选择数据中的一个品种"
+
+#: src/analysis/katana-catalog.tsx
+msgid "请选择数据中的一个板块"
+msgstr "请选择数据中的一个板块"
 
 #: src/connections/connect/connection-state.ts
 msgid "请重新填写 BIT 密钥。"
@@ -31066,6 +31259,10 @@ msgstr "较上一交易日多 {0} 只"
 msgid "较上一交易日少 {0} 只"
 msgstr "较上一交易日少 {0} 只"
 
+#: src/analysis/views/InsightView.tsx
+msgid "较上期"
+msgstr "较上期"
+
 #: src/analysis/adapters/AuctionScoreView.tsx
 msgid "较强信号"
 msgstr "较强信号"
@@ -31507,6 +31704,10 @@ msgstr "还原工作区「{workspace}」的最大化"
 #: src/shell/menus/quick-search-model.ts
 msgid "还原当前格子"
 msgstr "还原当前格子"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "还原时段"
+msgstr "还原时段"
 
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "还在往前查，每分钟更新一次：已查到 {reached}，更早的（到 {from}）还没确认有没有"
@@ -33310,6 +33511,12 @@ msgstr "选了本机模拟撮合就不用填 engine.toml：清掉一个"
 msgid "service.network.needCustom"
 msgstr "选了自定义就要填类型、主机和端口"
 
+#. placeholder {0}: visible.length
+#. placeholder {1}: fills.length
+#: src/shell/trade-review/TradeReview.tsx
+msgid "选区成交 · {0} / {1} 次"
+msgstr "选区成交 · {0} / {1} 次"
+
 #: src/shell/settings/PageEditor.tsx
 msgid "选好数据集后预览。"
 msgstr "选好数据集后预览。"
@@ -33872,6 +34079,7 @@ msgstr "重要程度 {level}"
 #: src/shell/Gate.tsx
 #: src/shell/trade-review/TradeChart.tsx
 #: src/ui/loading-texts.ts
+#: src/ui/use-insight-labels.ts
 msgid "重试"
 msgstr "重试"
 
@@ -33908,6 +34116,7 @@ msgstr "量化研究"
 #: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/tools.ts
 #: src/analysis/user-page-columns.ts
 msgid "量比"
 msgstr "量比"

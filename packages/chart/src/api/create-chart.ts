@@ -220,6 +220,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     attachPrimitive: view.attachPrimitive,
     setBidAsk: quote.setBidAsk,
     setFillMarkers: fills.set,
+    fillMarkerIds: fills.ids,
     setSeriesMarkers: seriesMarks.set,
     setTimescaleMarks: timeMarks.set,
     hitInfo: view.hitInfo,

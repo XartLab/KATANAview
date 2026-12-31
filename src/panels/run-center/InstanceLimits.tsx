@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { commonQuote } from '../kit/engine-symbol'
+import { useDirectoryView } from '../../connections/sources/data-sources'
 import { Trans, useLingui } from '@lingui/react/macro'
 import {
   ENGINE_EXIT_FIELDS,
@@ -42,7 +44,6 @@ import {
   changedCaps,
   expectedCaps,
   parseCapDraft,
-  quoteCurrencyOf,
   timeLeft,
   type CapDraft,
   type CapValues,
@@ -71,7 +72,7 @@ export function InstanceLimits({
   const { t } = useLingui()
   const [notice, setNotice] = useState<Notice>(null)
   const [busy, setBusy] = useState(false)
-  const currency = quoteCurrencyOf(instance.symbols[0]) ?? ''
+  const currency = commonQuote(instance.symbols, useDirectoryView().byRef) ?? ''
   const run = async (action: () => ReturnType<EngineStore['confirmLimits']>) => {
     setBusy(true)
     setNotice(null)
@@ -255,7 +256,8 @@ export function InstanceLimitsForm({
     instance.takeProfitSupported === false &&
     ownLimits?.takeProfitSteps === null &&
     !unsupported.includes('takeProfitSteps')
-  const noVolume = !volumeAllowed(instance.symbols)
+  const volumeDirectory = useDirectoryView().byRef
+  const noVolume = !volumeAllowed(instance.symbols, [], volumeDirectory)
   const [notice, setNotice] = useState<Notice>(null)
   const [confirming, setConfirming] = useState<{
     values: EngineLimitValues
@@ -297,15 +299,17 @@ export function InstanceLimitsForm({
       dropLine ? { ...draft, drawdownStop: '' } : draft,
       dropLine ? required.filter((field) => field !== 'drawdownStop') : required,
     )
-    const checked = parseExitDraft(exits, noVolume ? [] : instance.symbols)
+    const checked = parseExitDraft(exits, noVolume ? [] : instance.symbols, volumeDirectory)
     if (noVolume) delete checked.errors.volumeTop
     setExitErrors(checked.errors)
     if (!parsed.ok) return setErrors(parsed.errors)
     setErrors({})
     if (Object.keys(checked.errors).length > 0) return
+    const changed = changedExits(exits, ownLimits, instance.symbols, volumeDirectory)
+    if (noVolume) delete changed.volumeTop
     const values: EngineLimitValues = {
       ...changedCaps(parsed.values, ownLimits),
-      ...changedExits(exits, ownLimits, instance.symbols),
+      ...changed,
       ...(dropLine ? { drawdownStop: null } : {}),
     }
     if (Object.keys(values).length === 0) return setNotice({ ok: false, text: t`没有改动` })

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../i18n/i18n'
 import { DateTimeInput } from './DateTimeInput'
 
-// 日期时间输入（#368）：不管浏览器语言，写成 年-月-日 与 24 小时制；没填的日期是 年-月-日 的占位；时刻的两段没有占位字（UI SDK 的 TimeInput 不给，旧版画 ––:––，#2470 升级后没了）。
+// 日期时间输入（#368）：不管浏览器语言，写成 年-月-日 与 24 小时制；没填的日期是 年-月-日 的占位；时刻的两个空段显示 ––:––。
 
 const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 // 件把每一段画成 <input>（UI SDK 的分段输入，#2470 升 KatanaUI 起）：用户看到的字是 value，没填的日期段看到的是 placeholder；分隔符还是文字。

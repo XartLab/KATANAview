@@ -36,6 +36,17 @@ const luminance = (hex: string) => {
   })
   return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
 }
+// OKLab 明度 L（Björn Ottosson 的 OKLab，线性 sRGB → LMS → 立方根）。
+const oklabL = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  }) as [number, number, number]
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+  return 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s
+}
 const contrast = (a: string, b: string) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
   return (hi! + 0.05) / (lo! + 0.05)
@@ -47,9 +58,16 @@ describe('Graphite 的色板', () => {
     expect(missing).toEqual([])
   })
 
-  it('底色照 TradingView 深色（2026-12-29 实测）：纯中性灰，内容纯黑，格缝 #222222、浮层 #131313', () => {
-    const layers = ['bg-000', 'bg-100', 'bg-200', 'bg-300', 'bg-400']
-    expect(layers.map((layer) => value(layer, 'graphite'))).toEqual([
+  // KatanaUI #574：工作区与面板同底，分隔层、工具栏、浮层各有自己的中性色。
+  it('Graphite 的工作区与面板同底，浮层高于工具栏，分隔层与面板有明度差', () => {
+    const level = (id: string) => oklabL(value(id, 'graphite'))
+    expect(level('bg-100')).toBe(level('bg-300'))
+    expect(level('bg-200') - level('bg-300')).toBeGreaterThanOrEqual(0.03)
+    expect(level('bg-400')).toBeGreaterThan(level('bg-200'))
+    expect(level('bg-000') - level('bg-300')).toBeGreaterThanOrEqual(0.03)
+  })
+  it('Graphite 的五个中性底色跟工作台设计系统一致', () => {
+    expect(['bg-000', 'bg-100', 'bg-200', 'bg-300', 'bg-400'].map((id) => value(id, 'graphite'))).toEqual([
       '#222222',
       '#000000',
       '#0f0f0f',

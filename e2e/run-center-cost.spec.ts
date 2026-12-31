@@ -21,6 +21,16 @@ for (const size of SIZES) {
     await page.goto(`/run-cost.html?${size.query}`)
     const pane = page.getByTestId('run-cost-story')
 
+    // C003 还有 ETH 费用。没有对应汇率时，漏掉这笔就会虚报总成本和排名。
+    await expect(pane.getByRole('status').first()).toHaveText('异币费用未折算，暂不比较损耗')
+    await expect(pane.getByText(/异币手续费 0\.00001 ETH 单列/)).toBeVisible()
+    await expect(pane.getByText('70.00 USDT')).toHaveCount(0)
+    await expect(pane.getByText('2.9%')).toHaveCount(0)
+    await expect(pane.getByText(/多付最多/)).toHaveCount(0)
+    await shot(page, `cost-${size.name}-mixed-fees`)
+
+    // 同样的成交，改为场所只收计价币手续费，才有完整的金额和可比较的批次。
+    await page.goto(`/run-cost.html?${size.query}&fees=quote`)
     // 第一行就是结论，用人话；数字是 8 单里 6 笔卖单的合计
     await expect(pane.getByRole('status').first()).toHaveText(
       '多付最多的是 OKX 卖单、订单 1万–10万 USDT 的那批，平均 +8.4 基点',

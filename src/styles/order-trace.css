@@ -14,6 +14,10 @@
   align-items: baseline;
   color: var(--ink-200);
 }
+.kc-ot-head span,
+.kc-ot-text {
+  overflow-wrap: anywhere;
+}
 .kc-ot-head strong {
   color: var(--ink-100);
   font-weight: 600;

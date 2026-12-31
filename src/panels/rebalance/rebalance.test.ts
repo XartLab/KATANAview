@@ -13,7 +13,7 @@ import {
 import type { Instrument } from '@katanaview/market/instruments'
 import type { TargetItem, TargetPortfolio } from '../kit/order/targets'
 import { buildBook } from '../ledger-tables/position-book'
-import { buildRebalance, specFromDirectory, splitQty, tradeRules, type TradeRules } from './rebalance'
+import { buildRebalance, specFromDirectory, splitQty, tradeRules, type TradeRules } from '../ledger-tables/rebalance'
 
 // 再平衡台的算法（RebalanceDesk 卡、product.md §3）：每条规则一个用例，期望值是手算的。
 

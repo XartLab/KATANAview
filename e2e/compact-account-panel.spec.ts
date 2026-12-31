@@ -209,6 +209,17 @@ test.describe('矮账户面板（正文约 200 高）', () => {
     for (const card of await cards.all()) expect(await isWhole(card)).toBe(true)
   })
 
+  test('窄格仓位保留品种与平仓操作', async ({ page }, info) => {
+    await openPanel(page, { kind: 'positions', symbol: null, width: 460, height: 240 })
+    await seed(page)
+    const panel = page.locator('.kc-pb-bar').locator('..')
+    const row = panel.getByRole('row').filter({ hasText: 'BTC' }).first()
+    await expect(row).toBeVisible()
+    await panel.screenshot({ path: info.outputPath('positions-460.png') })
+    expect(await isWhole(row.locator('[data-col="instrument"]'))).toBe(true)
+    expect(await isWhole(row.getByRole('button', { name: /^平掉这一组/ }).first())).toBe(true)
+  })
+
   test('460 宽：页签与筛选按钮一排放得下、互不盖住，4 行整行露出', async ({ page }) => {
     await open(page, 460, 198)
     const journal = accountOf(page)

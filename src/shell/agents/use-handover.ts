@@ -6,7 +6,7 @@ import { inboxClient, type InboxPage } from '../../connections/agent/inbox'
 import { settleOutages } from '../../connections/agent/inbox-outages'
 import { monitorClient, type MonitorView } from '../../connections/service/monitor'
 import type { ConsoleController } from '../../workspace/store'
-import { latestCheck, checkNeedsLook, checkVerdict } from '../../panels/accounts/fill-check'
+import { latestCheck, checkNeedsLook, checkVerdict } from '../../panels/ledger-tables/fill-check'
 import {
   buildHandover,
   handoverAccounts,

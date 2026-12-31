@@ -528,6 +528,10 @@ export function createVenueReports(deps: VenueReportsDeps) {
 
   // ---- 委托 ----
 
+  // 引擎的客户端单号只在品种内唯一。台账仍存原号，只有本账户的回报索引按品种区分。
+  const exchangeKey = (account: Account, instrument: string, id: string) =>
+    account.external?.provider === 'engine' ? JSON.stringify([instrument, id]) : id
+
   function writeOrders(account: Account, reported: readonly ReportedOrder[]) {
     const byExchange = new Map<string, Order>()
     // 我们下的单：clOrdId 是从台账委托号算出来的（client-order-id.ts），推送比下单的回执先到时也认得，不会记成两张
@@ -535,7 +539,8 @@ export function createVenueReports(deps: VenueReportsDeps) {
     const all = ordersOf(account.id)
     const slices = new Set<string>()
     for (const order of all) {
-      if (order.exchangeOrderId) byExchange.set(order.exchangeOrderId, order)
+      if (order.exchangeOrderId) byExchange.set(exchangeKey(account, order.instrument, order.exchangeOrderId), order)
+      if (account.external?.provider === 'engine') continue
       byClient.set(clientIdOf(order.id), order)
       if (nativeSlice(order)) {
         if (order.clientId) byClient.set(order.clientId, order)
@@ -548,20 +553,22 @@ export function createVenueReports(deps: VenueReportsDeps) {
     const latest = new Map<string, ReportedOrder>()
     for (const [index, item] of reported.entries()) {
       // 成对的止盈止损共用一个占位号，不是同一张单
-      if (PLACEHOLDER.test(item.exchangeOrderId)) {
+      const key = exchangeKey(account, item.instrument, item.exchangeOrderId)
+      if (PLACEHOLDER.test(key)) {
         latest.set(`${item.exchangeOrderId}#${index}`, item)
         continue
       }
-      const prior = latest.get(item.exchangeOrderId)
+      const prior = latest.get(key)
       if (prior && (stage(item.state) < stage(prior.state) || dec(item.filledQty).lt(prior.filledQty))) continue
-      latest.set(item.exchangeOrderId, item)
+      latest.set(key, item)
     }
     for (const item of latest.values()) {
       if (!deps.ensureSpec(item.instrument)) {
         dropped += 1
         continue
       }
-      const found = byExchange.get(item.exchangeOrderId) ?? (item.clientId ? byClient.get(item.clientId) : undefined)
+      const key = exchangeKey(account, item.instrument, item.exchangeOrderId)
+      const found = byExchange.get(key) ?? (item.clientId ? byClient.get(item.clientId) : undefined)
       // OKX 的子单没有自己的客户端号时报的是父单的号：那是归属，不是父单本身
       const claimed = nativeSlice(found) ? undefined : found
       const algo =
@@ -588,7 +595,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
       if (parentId && claimed?.algoId) slices.add(parentId)
       // 止盈止损共用一个客户端号时：触发出来的单认到它真正对应的那张（actualSide，拿不到按成交价）
       let known: Order | undefined = claimed
-      if (claimed && deps.nativeBracket && !byExchange.has(item.exchangeOrderId)) {
+      if (claimed && deps.nativeBracket && !byExchange.has(key)) {
         const leg = legFor(
           account,
           claimed,
@@ -739,7 +746,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
     if (!result.ok) throw new Error(messageText(result.message))
   }
 
-  // REST 成交只给 ordId。先按成交号入账，普通委托回报给出父单后只补归属，不重记持仓。
+  // 成交先到时按成交号入账，委托回报到达后只补归属，不重记持仓。
   const unclaimed = new Map<string, Map<string, Set<string>>>()
 
   function writeFills(
@@ -747,6 +754,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
     reported: readonly ReportedFill[],
   ): { written: number; dropped: number; rejected: Map<string, Message> } {
     const rejected = new Map<string, Message>()
+    const engine = account.external?.provider === 'engine'
     const orderIds = new Map<string, string>()
     const clientIds = new Map<string, string>()
     const all = ordersOf(account.id)
@@ -754,20 +762,28 @@ export function createVenueReports(deps: VenueReportsDeps) {
     const pending = unclaimed.get(account.id) ?? new Map<string, Set<string>>()
     const claim = (parent: Order, instrument: string, execId: string) => {
       const trade = ledger.tradeByExec(account.id, instrument, execId)
-      if (!trade || trade.orderId || trade.instrument !== parent.instrument || trade.side !== parent.side) return
+      if (!trade || trade.instrument !== parent.instrument || trade.side !== parent.side) return
+      if (trade.orderId) {
+        // 旧镜像可能将同号成交误挂在另一品种上。只纠正原号一致、品种明确冲突的旧关联。
+        const prior = byId.get(trade.orderId)
+        if (!engine || !prior || prior.instrument === instrument || prior.exchangeOrderId !== parent.exchangeOrderId)
+          return
+      }
       const result = write({ type: 'trade.update', id: trade.id, patch: { orderId: parent.id } })
       if (!result.ok) log.warn('execution', `成交归属没写进台账：${messageText(result.message)}`)
     }
     for (const order of all) {
-      if (order.exchangeOrderId) orderIds.set(order.exchangeOrderId, order.id)
+      if (order.exchangeOrderId) orderIds.set(exchangeKey(account, order.instrument, order.exchangeOrderId), order.id)
       // 算法父单自己没有成交：子单的委托还没到时先不归属，不能记到父单上
-      if (!nativeSlice(order)) clientIds.set(clientIdOf(order.id), order.id)
+      if (!engine && !nativeSlice(order)) clientIds.set(clientIdOf(order.id), order.id)
     }
     for (const [ordId, keys] of pending) {
       const id = orderIds.get(ordId)
       if (!id) continue
       const parent = byId.get(id)
-      if (parent?.algoId) for (const key of keys) claim(parent, ...splitKey(key))
+      if (engine && parent) {
+        for (const execId of keys) claim(parent, parent.instrument, execId)
+      } else if (parent?.algoId) for (const key of keys) claim(parent, ...splitKey(key))
       pending.delete(ordId)
     }
     // 止盈止损共用一个客户端号时，跟着委托回报的结论走（同一个交易所委托号只认一次）；成交先到就在这里认并记下
@@ -792,7 +808,8 @@ export function createVenueReports(deps: VenueReportsDeps) {
         continue
       }
       const fee = item.fee && !parseDec(item.fee.amount)?.isZero() ? item.fee : null
-      const orderId = (item.exchangeOrderId ? orderIds.get(item.exchangeOrderId) : undefined) ?? claimedBy(item) ?? null
+      const key = item.exchangeOrderId ? exchangeKey(account, item.instrument, item.exchangeOrderId) : null
+      const orderId = (key ? orderIds.get(key) : undefined) ?? claimedBy(item) ?? null
       const result = write({
         type: 'trade.add',
         account: account.id,
@@ -821,23 +838,24 @@ export function createVenueReports(deps: VenueReportsDeps) {
       const added = (result.added ?? 0) > 0
       if (added) written += 1
       const parent = orderId ? byId.get(orderId) : undefined
-      if (parent?.algoId && !added) claim(parent, item.instrument, item.execId)
+      if (parent && (engine || parent.algoId) && !added) claim(parent, item.instrument, item.execId)
       else if (
         !orderId &&
-        item.exchangeOrderId &&
-        account.external?.provider === 'okx' &&
-        all.some(
-          (order) =>
-            nativeSlice(order) &&
-            order.instrument === item.instrument &&
-            order.side === item.side &&
-            (!order.endedAt || item.time <= order.endedAt) &&
-            item.time >= order.createdAt,
-        )
+        key &&
+        (engine ||
+          (account.external?.provider === 'okx' &&
+            all.some(
+              (order) =>
+                nativeSlice(order) &&
+                order.instrument === item.instrument &&
+                order.side === item.side &&
+                (!order.endedAt || item.time <= order.endedAt) &&
+                item.time >= order.createdAt,
+            )))
       ) {
-        const keys = pending.get(item.exchangeOrderId) ?? new Set<string>()
-        keys.add(auditKey(item))
-        pending.set(item.exchangeOrderId, keys)
+        const keys = pending.get(key) ?? new Set<string>()
+        keys.add(engine ? item.execId : auditKey(item))
+        pending.set(key, keys)
       }
     }
     if (pending.size) unclaimed.set(account.id, pending)
@@ -868,7 +886,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
   function closeSiblings(account: Account): Order[] {
     const groups = new Map<string, Order[]>()
     for (const order of ordersOf(account.id)) {
-      const id = order.exchangeOrderId ?? ''
+      const id = exchangeKey(account, order.instrument, order.exchangeOrderId ?? '')
       if (!PLACEHOLDER.test(id)) continue
       groups.set(id, [...(groups.get(id) ?? []), order])
     }
@@ -927,10 +945,13 @@ export function createVenueReports(deps: VenueReportsDeps) {
       else if (spec.kind !== 'spot') theirs.set(position.instrument, position)
     }
     let written = 0
-    if (mode !== 'check') {
+    // 首轮对齐时规格未到。仅对上一帧明确缺规格、本帧报出确切持仓的引擎品种补做一次。
+    const unresolved = account.external?.provider === 'engine' ? holding.get(account.id)?.unsized : null
+    if (mode !== 'check' || unresolved?.size) {
       const ours = derivedNet(account)
       for (const instrument of new Set([...ours.keys(), ...theirs.keys()])) {
         if (unknown.has(instrument)) continue
+        if (mode === 'check' && (!unresolved?.has(instrument) || !theirs.has(instrument))) continue
         const plan = planReconcile(ours.get(instrument) ?? { qty: '0', avgPrice: null }, theirs.get(instrument) ?? null)
         if (!plan) continue
         const fitted = onTick(instrument, plan.price)

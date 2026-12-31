@@ -103,9 +103,11 @@ CI 怎么分片、怎么汇总报告见 [CI 的自托管 runner](ci-runner.md#�
 
 ## Bombadil 随机探索
 
-Linux 主机安装仓库依赖并启动 Docker 后，在根目录运行 `bash specs/ui/run.sh`。脚本用应用的测试构建，每个市场单独启动断网容器、工作台预览（5341）和模拟服务。Playwright 经界面连接模拟行情、开练习账户、选品种，刷新确认后，Bombadil 用全新浏览器接手。`specs/ui/properties.ts` 是三个市场共用的性质清单。
+Linux 主机安装仓库依赖并启动 Docker 后，在根目录运行 `bash specs/ui/run.sh`。四个入口共享一次测试构建，每个入口在断网容器里使用独立的数据目录、模拟服务和预览。Playwright 先经工作台验证开户、品种或实例数据，再交给 Bombadil 探索。入口包括 A 股（004998）、永续（SIM1）、现货智能路由（SIM3）和执行分析（TALOS）。仅复现单个入口可运行 `bash specs/ui/run.sh SIM3`。
 
-只跑一个入口用 `bash specs/ui/run.sh 004998`（A 股）、`SIM1`（永续）或 `SIM3`（现货）。每个入口探索 200 秒。每晚自动跑，同仓 PR 在 Actions 里手动选分支运行。结果不挡合并。失败时下载 `bombadil` 产物，或在本机 `test-results/bombadil.*` 下找记录。用 `pnpm exec bombadil browser inspect 路径.bin` 查看，用 `bash specs/ui/run.sh SIM1 /绝对路径/SIM1.bin` 重新开户并重放。实时模拟行情和随机生成的账户标识可能使重放偏离原路径。
+同仓 PR 改动相关功能时每入口探索 45 秒，夜间和手动运行每入口 200 秒。`specs/ui/properties.ts` 核对数量守恒、过期与交易锁、风险拆分和通用页面异常。两次打开的工作台相互独立，预检通过后，探索浏览器仍须在 30 秒内进入对应业务面板，现货场景要看到可成交数量。零点击也报错。仅改探索规则时复用应用源码哈希相同的构建。汇总区分启动失败、探索失败和通过，任一入口失败都会使任务失败。下载 Actions 的 `bombadil` 产物或在本机 `test-results/bombadil.*` 下查看各入口的启动日志、探索日志和可用轨迹。
+
+用 `pnpm exec bombadil browser inspect 路径.bin` 查看轨迹，用 `bash specs/ui/run.sh SIM1 /绝对路径/SIM1.bin` 重新开户并重放。实时模拟行情和随机生成的账户标识可能使重放偏离原路径。
 
 ## 视觉回归（pixelgate 试点，只报告）
 

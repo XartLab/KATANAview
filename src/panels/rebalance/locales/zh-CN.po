@@ -45,10 +45,6 @@ msgctxt "tooltip"
 msgid "{0}；改范围不改币种"
 msgstr "{0}；改范围不改币种"
 
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "{code} 可卖 {avail}"
-msgstr "{code} 可卖 {avail}"
-
 #: src/panels/rebalance/rebalance-columns.tsx
 msgid "{code} 目标数量"
 msgstr "{code} 目标数量"
@@ -60,14 +56,6 @@ msgstr "{code} 目标权重"
 #: src/panels/rebalance/rebalance-columns.tsx
 msgid "{code} 锁定目标"
 msgstr "{code} 锁定目标"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "{reason} · 未分配 {qty}"
-msgstr "{reason} · 未分配 {qty}"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "{split} · 未分配 {unallocated}"
-msgstr "{split} · 未分配 {unallocated}"
 
 #: src/panels/rebalance/rebalance-columns.tsx
 msgctxt "tooltip"
@@ -101,14 +89,6 @@ msgstr "Target：百分数，敲完回车提交；锁住后拖别的行时它不
 #: src/panels/rebalance/rebalance-columns.tsx
 msgid "不交易"
 msgstr "不交易"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "不足一手"
-msgstr "不足一手"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "买 {qty} @ {price}"
-msgstr "买 {qty} @ {price}"
 
 #: src/panels/rebalance/RebalanceBody.tsx
 msgctxt "tooltip"
@@ -148,26 +128,9 @@ msgstr "再平衡后最大漂移"
 msgid "删除目标组合"
 msgstr "删除目标组合"
 
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "卖 {qty} @ {price}"
-msgstr "卖 {qty} @ {price}"
-
 #: src/panels/rebalance/NewTargetDialog.tsx
 msgid "取消"
 msgstr "取消"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "受可卖限制"
-msgstr "受可卖限制"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "可能不成"
-msgstr "可能不成"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgctxt "tooltip"
-msgid "台账和品种目录里都没有这个品种的规格，不知道乘数和币种，不出交易"
-msgstr "台账和品种目录里都没有这个品种的规格，不知道乘数和币种，不出交易"
 
 #: src/panels/rebalance/rebalance-columns.tsx
 msgctxt "tooltip"
@@ -178,10 +141,6 @@ msgstr "台账没有现金数据，当前现金算不出，不猜"
 msgctxt "tooltip"
 msgid "同币种、同类；实盘、模拟、回放不混"
 msgstr "同币种、同类；实盘、模拟、回放不混"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "名义 · 不参与"
-msgstr "名义 · 不参与"
 
 #: src/panels/rebalance/EditTargetDialog.tsx
 #: src/panels/rebalance/NewTargetDialog.tsx
@@ -214,18 +173,10 @@ msgstr "完成"
 msgid "展开阈值内"
 msgstr "展开阈值内"
 
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "已在目标"
-msgstr "已在目标"
-
 #: src/panels/rebalance/TargetLock.tsx
 msgctxt "tooltip"
 msgid "已锁：拖其他行时这一行不动；点一下解锁"
 msgstr "已锁：拖其他行时这一行不动；点一下解锁"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "币种不同"
-msgstr "币种不同"
 
 #: src/panels/rebalance/rebalance-columns.tsx
 msgid "当前 {actual} 目标 {target}"
@@ -239,10 +190,6 @@ msgstr "当前 {actual}（实心）；在途之后 {projected}（虚线段）；
 #: src/panels/rebalance/rebalance-columns.tsx
 msgid "当前 ▮ / 目标 ▯"
 msgstr "当前 ▮ / 目标 ▯"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "待选账户"
-msgstr "待选账户"
 
 #: src/panels/rebalance/NewTargetDialog.tsx
 #: src/panels/rebalance/RebalanceBody.tsx
@@ -284,10 +231,6 @@ msgstr "排序"
 msgid "改名、改账户范围、清空目标项或删除这个目标组合。"
 msgstr "改名、改账户范围、清空目标项或删除这个目标组合。"
 
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "整手"
-msgstr "整手"
-
 #: src/panels/rebalance/RebalanceBody.tsx
 msgid "整手取品种交易规则或台账规格的数量步长 · 可卖按交收规则 · 涨跌停价要行情带昨收，没有就不显示 · 费率未接入，不编数"
 msgstr "整手取品种交易规则或台账规格的数量步长 · 可卖按交收规则 · 涨跌停价要行情带昨收，没有就不显示 · 费率未接入，不编数"
@@ -307,23 +250,6 @@ msgstr "新建目标组合"
 #: src/panels/rebalance/RebalanceBody.tsx
 msgid "新建目标组合…"
 msgstr "新建目标组合…"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "无行情"
-msgstr "无行情"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "无规格"
-msgstr "无规格"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgctxt "tooltip"
-msgid "期货、永续的市值是名义值，这一版不按权重再平衡"
-msgstr "期货、永续的市值是名义值，这一版不按权重再平衡"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "未取整"
-msgstr "未取整"
 
 #: src/panels/rebalance/rebalance-columns.tsx
 msgid "未设目标"
@@ -349,30 +275,13 @@ msgstr "来源缺失：现在没有费率表，不编数"
 msgid "模式"
 msgstr "模式"
 
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "没有可卖量"
-msgstr "没有可卖量"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "没有基数 · 仓位市值为 0，换成目标数量"
-msgstr "没有基数 · 仓位市值为 0，换成目标数量"
-
 #: src/panels/rebalance/EditTargetDialog.tsx
 msgid "没有目标组合。"
 msgstr "没有目标组合。"
 
-#: src/panels/rebalance/rebalance-rows.ts
-msgctxt "tooltip"
-msgid "没有行情，市值和数量算不了：连上数据源，行情到了才有。不出交易，不进基数"
-msgstr "没有行情，市值和数量算不了：连上数据源，行情到了才有。不出交易，不进基数"
-
 #: src/panels/rebalance/RebalanceBody.tsx
 msgid "没联动：给再平衡台和图表选同一个联动组，点一行就在那张图上打开。"
 msgstr "没联动：给再平衡台和图表选同一个联动组，点一行就在那张图上打开。"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "涨停 {up} 跌停 {down}"
-msgstr "涨停 {up} 跌停 {down}"
 
 #: src/panels/rebalance/EditTargetDialog.tsx
 msgid "清空"
@@ -468,10 +377,6 @@ msgstr "目标组合的账户范围"
 msgid "目标项"
 msgstr "目标项"
 
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "空头 · 不参与"
-msgstr "空头 · 不参与"
-
 #: src/panels/rebalance/RebalanceBody.tsx
 msgctxt "tooltip"
 msgid "篓子单（OrderBasket）是下一张票，还没做。这里只出交易清单，没有执行按钮：下单只经 Execution Gateway（决策记录 0006）"
@@ -504,16 +409,6 @@ msgstr "费用估"
 msgid "还没有目标组合"
 msgstr "还没有目标组合"
 
-#: src/panels/rebalance/rebalance-rows.ts
-msgctxt "tooltip"
-msgid "这一版只做多头目标，空头仓位不出交易"
-msgstr "这一版只做多头目标，空头仓位不出交易"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgctxt "tooltip"
-msgid "这个品种的计价币种跟目标组合的不一样，权重不跨币种求和"
-msgstr "这个品种的计价币种跟目标组合的不一样，权重不跨币种求和"
-
 #: src/panels/rebalance/EditTargetDialog.tsx
 #: src/panels/rebalance/NewTargetDialog.tsx
 msgid "选择账户"
@@ -532,7 +427,3 @@ msgstr "锁住了：先解锁才能拖"
 #: src/panels/rebalance/RebalanceBody.tsx
 msgid "阈值 ±"
 msgstr "阈值 ±"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "阈值内 · 不交易"
-msgstr "阈值内 · 不交易"

@@ -17,6 +17,9 @@ export const runCenterSpec: PanelSpec = {
   fields: [],
   tools: [groupTool],
   Body: RunCenterBody,
-  dialogs: { trace: lazyDialog(() => import('../ledger-tables/OrderTraceDialog'), 'OrderTraceDialog') },
+  dialogs: {
+    trace: lazyDialog(() => import('../ledger-tables/OrderTraceDialog'), 'OrderTraceDialog'),
+    fillCheck: lazyDialog(() => import('../ledger-tables/FillCheckDialog'), 'FillCheckDialog'),
+  },
   status: () => 'ready',
 }

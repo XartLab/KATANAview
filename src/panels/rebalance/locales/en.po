@@ -45,10 +45,6 @@ msgctxt "tooltip"
 msgid "{0}；改范围不改币种"
 msgstr "{0}; changing the scope does not change the currency"
 
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "{code} 可卖 {avail}"
-msgstr "{code} can sell {avail}"
-
 #: src/panels/rebalance/rebalance-columns.tsx
 msgid "{code} 目标数量"
 msgstr "{code} target quantity"
@@ -60,14 +56,6 @@ msgstr "{code} target weight"
 #: src/panels/rebalance/rebalance-columns.tsx
 msgid "{code} 锁定目标"
 msgstr "Lock target for {code}"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "{reason} · 未分配 {qty}"
-msgstr ""
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "{split} · 未分配 {unallocated}"
-msgstr ""
 
 #: src/panels/rebalance/rebalance-columns.tsx
 msgctxt "tooltip"
@@ -101,14 +89,6 @@ msgstr "Target: percentage, press Enter to submit; when locked it stays put whil
 #: src/panels/rebalance/rebalance-columns.tsx
 msgid "不交易"
 msgstr "No trade"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "不足一手"
-msgstr "Less than one lot"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "买 {qty} @ {price}"
-msgstr "Buy {qty} @ {price}"
 
 #: src/panels/rebalance/RebalanceBody.tsx
 msgctxt "tooltip"
@@ -148,26 +128,9 @@ msgstr "Max drift after rebalance"
 msgid "删除目标组合"
 msgstr "Delete target portfolio"
 
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "卖 {qty} @ {price}"
-msgstr "Sell {qty} @ {price}"
-
 #: src/panels/rebalance/NewTargetDialog.tsx
 msgid "取消"
 msgstr "Cancel"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "受可卖限制"
-msgstr "Capped by sellable quantity"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "可能不成"
-msgstr "May not fill"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgctxt "tooltip"
-msgid "台账和品种目录里都没有这个品种的规格，不知道乘数和币种，不出交易"
-msgstr "Neither the ledger nor the instrument directory has a spec for this instrument, so the multiplier and currency are unknown; no trade is generated"
 
 #: src/panels/rebalance/rebalance-columns.tsx
 msgctxt "tooltip"
@@ -178,10 +141,6 @@ msgstr "The ledger has no cash data, so current cash cannot be computed; no gues
 msgctxt "tooltip"
 msgid "同币种、同类；实盘、模拟、回放不混"
 msgstr "Same currency and same kind; live, simulated and replay accounts are not mixed"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "名义 · 不参与"
-msgstr "Notional · excluded"
 
 #: src/panels/rebalance/EditTargetDialog.tsx
 #: src/panels/rebalance/NewTargetDialog.tsx
@@ -214,18 +173,10 @@ msgstr "Done"
 msgid "展开阈值内"
 msgstr "Expand within-threshold rows"
 
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "已在目标"
-msgstr "On target"
-
 #: src/panels/rebalance/TargetLock.tsx
 msgctxt "tooltip"
 msgid "已锁：拖其他行时这一行不动；点一下解锁"
 msgstr "Locked: this row stays put while you drag other rows; click to unlock"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "币种不同"
-msgstr "Different currency"
 
 #: src/panels/rebalance/rebalance-columns.tsx
 msgid "当前 {actual} 目标 {target}"
@@ -239,10 +190,6 @@ msgstr "Current {actual} (solid); after in-flight {projected} (dashed segment); 
 #: src/panels/rebalance/rebalance-columns.tsx
 msgid "当前 ▮ / 目标 ▯"
 msgstr "Current ▮ / Target ▯"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "待选账户"
-msgstr "Unassigned"
 
 #: src/panels/rebalance/NewTargetDialog.tsx
 #: src/panels/rebalance/RebalanceBody.tsx
@@ -284,10 +231,6 @@ msgstr "Sort"
 msgid "改名、改账户范围、清空目标项或删除这个目标组合。"
 msgstr "Rename, change the account scope, clear the target items or delete this target portfolio."
 
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "整手"
-msgstr "Round lot"
-
 #: src/panels/rebalance/RebalanceBody.tsx
 msgid "整手取品种交易规则或台账规格的数量步长 · 可卖按交收规则 · 涨跌停价要行情带昨收，没有就不显示 · 费率未接入，不编数"
 msgstr "Lot size comes from the instrument trading rules or the ledger spec quantity step · Sellable follows settlement rules · Limit-up/down prices need the previous close in the quote, and are hidden without it · Fees are not connected; no made-up numbers"
@@ -307,23 +250,6 @@ msgstr "New target portfolio"
 #: src/panels/rebalance/RebalanceBody.tsx
 msgid "新建目标组合…"
 msgstr "New target portfolio…"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "无行情"
-msgstr "No quote"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "无规格"
-msgstr "No spec"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgctxt "tooltip"
-msgid "期货、永续的市值是名义值，这一版不按权重再平衡"
-msgstr "The value of futures and perpetuals is notional; this version does not rebalance them by weight"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "未取整"
-msgstr "Not rounded"
 
 #: src/panels/rebalance/rebalance-columns.tsx
 msgid "未设目标"
@@ -349,30 +275,13 @@ msgstr "Source missing: there is no fee table yet; no made-up numbers"
 msgid "模式"
 msgstr "Mode"
 
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "没有可卖量"
-msgstr "Nothing available to sell"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "没有基数 · 仓位市值为 0，换成目标数量"
-msgstr "No base · position value is 0, switch to target quantity"
-
 #: src/panels/rebalance/EditTargetDialog.tsx
 msgid "没有目标组合。"
 msgstr "No target portfolio."
 
-#: src/panels/rebalance/rebalance-rows.ts
-msgctxt "tooltip"
-msgid "没有行情，市值和数量算不了：连上数据源，行情到了才有。不出交易，不进基数"
-msgstr "No quote, so value and quantity cannot be computed: connect a data source and wait for quotes. No trade is generated and it is excluded from the base"
-
 #: src/panels/rebalance/RebalanceBody.tsx
 msgid "没联动：给再平衡台和图表选同一个联动组，点一行就在那张图上打开。"
 msgstr "Not linked: give the Rebalance Desk and a chart the same link group, then click a row to open it on that chart."
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "涨停 {up} 跌停 {down}"
-msgstr "Limit up {up} Limit down {down}"
 
 #: src/panels/rebalance/EditTargetDialog.tsx
 msgid "清空"
@@ -468,10 +377,6 @@ msgstr "Accounts in the target portfolio scope"
 msgid "目标项"
 msgstr "Target items"
 
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "空头 · 不参与"
-msgstr "Short · excluded"
-
 #: src/panels/rebalance/RebalanceBody.tsx
 msgctxt "tooltip"
 msgid "篓子单（OrderBasket）是下一张票，还没做。这里只出交易清单，没有执行按钮：下单只经 Execution Gateway（决策记录 0006）"
@@ -504,16 +409,6 @@ msgstr "Est. fees"
 msgid "还没有目标组合"
 msgstr "No target portfolio yet"
 
-#: src/panels/rebalance/rebalance-rows.ts
-msgctxt "tooltip"
-msgid "这一版只做多头目标，空头仓位不出交易"
-msgstr "This version only supports long targets; short positions generate no trades"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgctxt "tooltip"
-msgid "这个品种的计价币种跟目标组合的不一样，权重不跨币种求和"
-msgstr "This instrument's quote currency differs from the target portfolio's; weights are not summed across currencies"
-
 #: src/panels/rebalance/EditTargetDialog.tsx
 #: src/panels/rebalance/NewTargetDialog.tsx
 msgid "选择账户"
@@ -532,7 +427,3 @@ msgstr "Locked: unlock it before dragging"
 #: src/panels/rebalance/RebalanceBody.tsx
 msgid "阈值 ±"
 msgstr "Threshold ±"
-
-#: src/panels/rebalance/rebalance-rows.ts
-msgid "阈值内 · 不交易"
-msgstr "Within threshold · no trade"

@@ -55,7 +55,7 @@ const IDENTITY: ExchangeIdentity = {
   currency: 'USDT',
 }
 
-async function setup() {
+async function setup(specs: Record<string, InstrumentInput> = SPECS) {
   let counter = 0
   const ledger = createLedger({
     open: () => Promise.resolve(createMemoryPort()),
@@ -76,7 +76,7 @@ async function setup() {
     ledger,
     storage: { getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => void memory.set(key, value) },
     replay: createFakeReplayPort().port,
-    specFor: (ref) => SPECS[ref] ?? null,
+    specFor: (ref) => specs[ref] ?? null,
     wallNow: () => T + 1000,
     riskPollMs: 0,
   })
@@ -367,6 +367,65 @@ const BALANCES = {
 }
 
 describe('gateway.reports：交易所账户写进台账', () => {
+  it('沪深北证券按正式目录迁移旧现货规格，保留碎股持仓', async () => {
+    const ref = '605990.XSHG'
+    const stock: InstrumentInput = {
+      ref,
+      kind: 'stock',
+      base: '605990',
+      quote: 'CNY',
+      tickSize: '0.01',
+      contractSize: '1',
+      qtyStep: '0',
+      allowShort: false,
+    }
+    const { ledger, gateway, accounts, trades } = await setup({ ...SPECS, [ref]: stock })
+    expect(
+      ledger.action(
+        { type: 'instrument.upsert', spec: { ...stock, kind: 'spot', qtyStep: '100', minQty: '100' } },
+        'ui',
+      ).ok,
+    ).toBe(true)
+    const engine: ExchangeIdentity = { ...IDENTITY, provider: 'engine', ref: 'engine:CN:demo', currency: 'CNY' }
+    gateway.reports.snapshot(engine, snapshot({ positions: [{ instrument: ref, qty: '315', avgPrice: '19.99' }] }))
+    expect(ledger.queryAll({ kind: 'instruments' })).toContainEqual(expect.objectContaining(stock))
+    expect(trades()).toMatchObject([{ instrument: ref, qty: '315', kind: 'opening' }])
+    expect(accounts()[0]!.venue!.mismatch).toEqual([])
+  })
+
+  it('引擎迟到的规格只恢复之前无法确定的品种，别的差异仍留待对账', async () => {
+    const { gateway, accounts, trades } = await setup()
+    const engine: ExchangeIdentity = { ...IDENTITY, provider: 'engine', ref: 'engine:sandbox:demo' }
+    gateway.reports.snapshot(engine, snapshot({ unsized: [PERP], realign: true }))
+    const positions = [
+      { instrument: PERP, qty: '1', avgPrice: '60000' },
+      { instrument: ETH, qty: '3', avgPrice: '2000' },
+    ]
+    gateway.reports.snapshot(engine, snapshot({ at: T + 60_000, positions }))
+    expect(trades()).toMatchObject([{ instrument: PERP, qty: '1', kind: 'opening' }])
+    expect(accounts()[0]!.venue!.mismatch).toEqual([{ instrument: ETH, ours: '0', theirs: '3' }])
+  })
+
+  it('引擎平仓缺规格时不生成推断成交，规格恢复后只记一次真实平仓', async () => {
+    const { gateway, accounts, trades } = await setup()
+    const engine: ExchangeIdentity = { ...IDENTITY, provider: 'engine', ref: 'engine:sandbox:demo' }
+    gateway.reports.snapshot(
+      engine,
+      snapshot({ fills: [fill()], positions: [{ instrument: PERP, qty: '1', avgPrice: '60000' }] }),
+    )
+    gateway.reports.snapshot(engine, snapshot({ at: T + 60_000, unsized: [PERP], realign: true }))
+    expect(trades()).toHaveLength(1)
+    const closed = snapshot({
+      at: T + 90_000,
+      fills: [fill(), fill({ side: 'sell', execId: 'F-2', time: T + 30_000 })],
+    })
+    gateway.reports.snapshot(engine, closed)
+    gateway.reports.snapshot(engine, closed)
+    expect(trades()).toHaveLength(2)
+    expect(new Set(trades().map((trade) => trade.execId))).toEqual(new Set(['F-1', 'F-2']))
+    expect(accounts()[0]!.venue!.mismatch).toEqual([])
+  })
+
   it('余额与权益（#1660）：快照写最新一份加时间戳；再来一份换掉旧的；这次没报留着旧的；断开不清；增量推送也换', async () => {
     const { gateway, accounts } = await setup()
     gateway.reports.snapshot(IDENTITY, snapshot({ balances: BALANCES }))
@@ -537,6 +596,52 @@ describe('gateway.reports：交易所账户写进台账', () => {
       }),
     )
     expect(accounts()[0]!.venue!.mismatch).toEqual([])
+  })
+
+  it('引擎同账户按品种认重号委托和成交，重连乱序回报保留原号且不重复', async () => {
+    const { gateway, orders, trades } = await setup()
+    const engine: ExchangeIdentity = { ...IDENTITY, provider: 'engine', ref: 'engine:sandbox:demo' }
+    const data = snapshot({
+      orders: [order(), order({ instrument: ETH }), order({ state: 'filled', filledQty: '1', avgPrice: '60000' })],
+      fills: [fill({ exchangeOrderId: 'O-1', time: T })],
+      positions: [{ instrument: PERP, qty: '1', avgPrice: '60000' }],
+    })
+    gateway.reports.snapshot(engine, data)
+    expect(orders()).toHaveLength(2)
+    expect(orders().find((o) => o.instrument === ETH)?.state).toBe('working')
+    const settled = snapshot({
+      at: T + 100,
+      orders: [order({ instrument: ETH, state: 'filled', filledQty: '1', avgPrice: '60000' }), order()],
+      fills: [fill({ instrument: ETH, exchangeOrderId: 'O-1', time: T }), ...data.fills],
+      positions: [...data.positions, { instrument: ETH, qty: '1', avgPrice: '60000' }],
+    })
+    gateway.reports.snapshot(engine, settled)
+    gateway.reports.snapshot(engine, settled)
+    expect(orders()).toHaveLength(2)
+    expect(trades()).toHaveLength(2)
+    for (const instrument of [PERP, ETH]) {
+      const owner = orders().find((o) => o.instrument === instrument)
+      expect(owner).toMatchObject({ state: 'filled', exchangeOrderId: 'O-1' })
+      expect(trades().find((t) => t.instrument === instrument)).toMatchObject({ execId: 'F-1', orderId: owner!.id })
+    }
+  })
+
+  it('引擎成交先到时只等同品种原单，迟到委托补归属，不重复记成交', async () => {
+    const { gateway, orders, trades } = await setup()
+    const engine: ExchangeIdentity = { ...IDENTITY, provider: 'engine', ref: 'engine:sandbox:demo' }
+    const early = fill({ instrument: ETH, exchangeOrderId: 'O-1', execId: 'exec:1', time: T })
+    gateway.reports.snapshot(engine, snapshot({ orders: [order()] }))
+    gateway.reports.update(engine, { hedge: false, orders: [], fills: [early] })
+    expect(trades()).toMatchObject([{ instrument: ETH, orderId: null }])
+    gateway.reports.update(engine, {
+      hedge: false,
+      orders: [order({ instrument: ETH, state: 'filled', filledQty: '1', avgPrice: '60000' })],
+      fills: [],
+    })
+    const owner = orders().find((o) => o.instrument === ETH)!
+    expect(trades()).toMatchObject([{ orderId: owner.id }])
+    gateway.reports.update(engine, { hedge: false, orders: [], fills: [early] })
+    expect(trades()).toHaveLength(1)
   })
 
   it('realign 只认外部引擎的账户：交易所账户带了也不改账', async () => {

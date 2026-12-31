@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { RegimeStrip, type RegimeSegment, type RegimeState } from '@katana-ui/react/quant'
 import { useLingui } from '@lingui/react/macro'
-import { useId, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { useId, useRef, useState, type CSSProperties } from 'react'
 import { formatValue, type ValueFormat } from '../format'
 import { type Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
@@ -36,6 +36,7 @@ export function SeriesView({
   regimes,
   events,
   eventsOutside = 0,
+  onPoint,
   reason,
 }: {
   label?: string
@@ -51,6 +52,7 @@ export function SeriesView({
   events?: readonly SeriesEvent[]
   /** 有几个事件落在这张图的时间以外（没画）：写在图下面，不悄悄丢。 */
   eventsOutside?: number
+  onPoint?: (index: number) => void
   reason?: string | Problem | null
 }) {
   const { t } = useLingui()
@@ -146,10 +148,12 @@ export function SeriesView({
   const step = hasBars ? slot : n > 1 ? W / (n - 1) : W
   const hoverGap = hover !== null && gaps.some(([from, to]) => hover >= from && hover <= to)
   const hoverAt = hover === null ? null : pointPosition(hover, n, hasBars)
-  const track = (event: PointerEvent<HTMLDivElement>) => {
+  const pointAtClientX = (clientX: number) => {
     const box = plotRef.current?.getBoundingClientRect()
-    if (!box || box.width === 0) return setHover(null)
-    setHover(pointIndex((event.clientX - box.left) / box.width, n, hasBars))
+    return !box || box.width === 0 ? null : pointIndex((clientX - box.left) / box.width, n, hasBars)
+  }
+  const select = (index: number | null) => {
+    if (index !== null && series.some((line) => Number.isFinite(line.values[index]))) onPoint?.(index)
   }
   /** 一点（单独的一天、最后一个值）：零长折线配圆头，图按比例拉伸也不会被压扁；先画一圈底色再画点，压在线和别的点上也分得开。 */
   const dot = (key: string, cx: number, cy: number, className: string) => {
@@ -174,7 +178,48 @@ export function SeriesView({
           )}
           <span>{tick(lo)}</span>
         </div>
-        <div className="kc-an-series-canvas" onPointerMove={track} onPointerLeave={() => setHover(null)}>
+        <div
+          className="kc-an-series-canvas"
+          onPointerMove={(event) => setHover(pointAtClientX(event.clientX))}
+          onPointerLeave={() => setHover(null)}
+          tabIndex={onPoint ? 0 : undefined}
+          role={onPoint ? 'group' : undefined}
+          aria-label={onPoint ? label : undefined}
+          onClick={onPoint ? (event) => select(pointAtClientX(event.clientX)) : undefined}
+          onBlur={() => setHover(null)}
+          onKeyDown={
+            onPoint
+              ? (e) => {
+                  const index = hover ?? 0
+                  switch (e.key) {
+                    case 'ArrowLeft':
+                      setHover(Math.max(0, index - 1))
+                      break
+                    case 'ArrowRight':
+                      setHover(Math.min(n - 1, index + 1))
+                      break
+                    case 'Home':
+                      setHover(0)
+                      break
+                    case 'End':
+                      setHover(n - 1)
+                      break
+                    case 'Enter':
+                    case ' ':
+                      select(index)
+                      break
+                    case 'Escape':
+                      setHover(null)
+                      break
+                    default:
+                      return
+                  }
+                  e.preventDefault()
+                  e.stopPropagation()
+                }
+              : undefined
+          }
+        >
           <svg ref={plotRef} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={label}>
             {signed && (
               <defs>

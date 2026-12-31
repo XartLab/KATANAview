@@ -402,6 +402,76 @@ const goodRows = <T extends z.ZodType>(row: T, max: number) =>
       }),
     )
 
+// 可选的策略执行回报。每版是含已发片的完整目标；修改只影响尚未发出的片，成交保留报单时的版本。
+const planVersion = z.number().int().positive()
+const planSlice = z
+  .object({
+    no: z.number().int().positive(),
+    qty: engineAmountSchema,
+    start: ms,
+    end: ms,
+    client_order_id: instanceId,
+  })
+  .transform(({ client_order_id, ...s }) => ({ ...s, clientOrderId: client_order_id }))
+const planSnapshot = z
+  .object({
+    version: planVersion,
+    effective_at: ms,
+    start: ms,
+    end: ms,
+    total_qty: engineAmountSchema,
+    limit: engineAmountSchema.optional(),
+    slices: z.array(planSlice).min(1).max(1024),
+  })
+  .transform(({ effective_at, total_qty, ...s }) => ({ ...s, effectiveAt: effective_at, totalQty: total_qty }))
+const executionPlanSchema = z
+  .object({
+    id: instanceId,
+    account: instanceId,
+    versions: z.array(planSnapshot).min(1).max(128),
+    as_of: ms.optional(),
+    duplicate_count: z.number().int().nonnegative().optional(),
+    events: z
+      .array(z.object({ at: ms, kind: z.enum(['pause', 'resume', 'limit']), reason: z.string().max(512) }))
+      .max(512),
+  })
+  .transform(({ as_of, duplicate_count, ...plan }) => ({
+    ...plan,
+    ...(as_of != null ? { asOf: as_of } : {}),
+    ...(duplicate_count != null ? { duplicateCount: duplicate_count } : {}),
+  }))
+export type EngineExecutionPlan = z.output<typeof executionPlanSchema>
+export type EngineExecutionPlanFrame = z.input<typeof executionPlanSchema>
+
+// 预测按版本在委托前冻结。数量、价格用订单单位，基点分项独立，不能拿实际成交倒推。
+const preTradeSchema = z
+  .object({
+    account: instanceId,
+    parent_client_id: instanceId,
+    instrument: instanceId,
+    side: z.enum(['BUY', 'SELL']),
+    qty: engineAmountSchema,
+    limit: engineAmountSchema,
+    currency: instanceId,
+    version: planVersion,
+    at: ms,
+    mid: engineAmountSchema,
+    fee_bp: z.number().finite(),
+    spread_bp: z.number().finite(),
+    wait_bp: z.number().finite(),
+    impact_bp: z.number().finite(),
+  })
+  .transform(({ parent_client_id, fee_bp, spread_bp, wait_bp, impact_bp, ...s }) => ({
+    ...s,
+    parentClientId: parent_client_id,
+    feeBp: fee_bp,
+    spreadBp: spread_bp,
+    waitBp: wait_bp,
+    impactBp: impact_bp,
+  }))
+export type EnginePreTrade = z.output<typeof preTradeSchema>
+export type EnginePreTradeFrame = z.input<typeof preTradeSchema>
+
 const orderSchema = z
   .object({
     client_order_id: name,
@@ -420,6 +490,16 @@ const orderSchema = z
     plan_id: name.nullable(),
     role: name.nullable(),
     ts_last: ms.nullable(),
+    // 可选回报。旧引擎只发 ts_last，不能把更新时间当成提交和确认时间。
+    ts_submitted: ms.nullish().catch(undefined),
+    ts_accepted: ms.nullish().catch(undefined),
+    ts_rejected: ms.nullish().catch(undefined),
+    parent_order_id: name.nullish().catch(undefined),
+    reject_reason: z.string().max(512).nullish().catch(undefined),
+    execution_plan: executionPlanSchema.nullish().catch(undefined),
+    pre_trade: preTradeSchema.nullish().catch(undefined),
+    plan_version: planVersion.nullish().catch(undefined),
+    submit_mid: engineAmountSchema.nullish().catch(undefined),
   })
   .transform((o) => ({
     clientOrderId: o.client_order_id,
@@ -438,6 +518,15 @@ const orderSchema = z
     planId: o.plan_id,
     role: o.role,
     tsLast: o.ts_last,
+    ...(o.ts_submitted != null ? { submittedAt: o.ts_submitted } : {}),
+    ...(o.ts_accepted != null ? { ackAt: o.ts_accepted } : {}),
+    ...(o.ts_rejected != null ? { rejectedAt: o.ts_rejected } : {}),
+    ...(o.parent_order_id ? { parentClientId: o.parent_order_id } : {}),
+    ...(o.reject_reason ? { rejectReason: o.reject_reason } : {}),
+    ...(o.execution_plan ? { executionPlan: o.execution_plan } : {}),
+    ...(o.pre_trade ? { preTrade: o.pre_trade } : {}),
+    ...(o.plan_version != null ? { planVersion: o.plan_version } : {}),
+    ...(o.submit_mid ? { submitMid: o.submit_mid } : {}),
   }))
 
 const fillSchema = z
@@ -453,6 +542,10 @@ const fillSchema = z
     commission: optionalNum,
     commission_currency: name.nullable(),
     ts_event: ms.nullable(),
+    plan_version: planVersion.nullish().catch(undefined),
+    received_at: ms.nullish().catch(undefined),
+    before_mid: engineAmountSchema.nullish().catch(undefined),
+    after_mid: engineAmountSchema.nullish().catch(undefined),
   })
   .transform((f) => ({
     tradeId: f.trade_id,
@@ -466,6 +559,10 @@ const fillSchema = z
     commission: f.commission,
     commissionCurrency: f.commission_currency,
     tsEvent: f.ts_event,
+    ...(f.plan_version != null ? { planVersion: f.plan_version } : {}),
+    ...(f.received_at != null ? { receivedAt: f.received_at } : {}),
+    ...(f.before_mid ? { beforeMid: f.before_mid } : {}),
+    ...(f.after_mid ? { afterMid: f.after_mid } : {}),
   }))
 
 const positionSchema = z
@@ -1513,6 +1610,13 @@ export type EngineLockStop = {
   stoppedAt: number | null
   /** 最近一帧里还在交易的实例。 */
   running: string[]
+}
+
+/** 原生 OKX 编码和工作台的规范编码不能混读。BTCUSDT-PERP.OKX 已经是品种引用。 */
+export function nativeOkxSymbol(id: string) {
+  const match = /^([^-]+)-([^-]+)(-SWAP)?\.OKX$/.exec(id)
+  if (!match || match[2] === 'PERP') return null
+  return { base: match[1], quote: match[2], perp: !!match[3] }
 }
 
 /** 执行端决定数量口径。账户闸门只说明何时检查风险，同名账户可能属于别的执行端。 */

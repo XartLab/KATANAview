@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
+import type { ReactCatalogComponent } from '@a2ui/react/v0_9'
 import { simDatasetSpecs } from '@katanaview/market/sim'
 import type { DatasetSpec, DatasetTable } from '@katanaview/market/wire/dataset'
 import { MessageProcessor } from '@a2ui/web_core/processing'
@@ -61,7 +61,7 @@ const definition: AnalysisDefinition = {
 
 function open(env: AnalysisEnv, input: AnalysisDefinition = definition) {
   const wired = wireCites(input.components)
-  const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
+  const processor = new MessageProcessor<ReactCatalogComponent>([createKatanaCatalog(env)], undefined, {
     version: '1.0',
   })
   processor.processMessages([

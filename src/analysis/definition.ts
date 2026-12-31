@@ -3,7 +3,8 @@
 // 内置工具、Agent 给的、存下来的都是这个形状。渲染前先在这里挑一遍错，挑出来的不进渲染：
 // 渲染器对这些情况只画一行英文的红字，说不清是哪一个组件错了。
 import { msg } from '@lingui/core/macro'
-import { callName, isCall, isRecord, legacyBinding, pathOf } from './binding'
+import { KIT_NAMES, kitView } from './kit-views'
+import { callName, isCall, isRecord, legacyBinding, pathOf, platformData } from './binding'
 import { HEADLINE_FORMATS, HEADLINE_TONES } from './headline'
 import { checkPlotSpec } from './plot-spec'
 import { checkSteps } from './transform-steps'
@@ -67,6 +68,7 @@ export const COMPONENT_NAMES: readonly string[] = [
   'Histogram',
   'BarList',
   'Feed',
+  'AiInsightCard',
   'Series',
   'Treemap',
   'Waterfall',
@@ -127,6 +129,7 @@ export const COMPONENT_NAMES: readonly string[] = [
   // 指数页（#2661）
   'Candles',
   'Intraday',
+  ...KIT_NAMES,
 ]
 
 // 能取到东西的地址：http(s):// 或协议相对的 //host.tld（照 OpenAlgo 的 render_ui，2026-10-09 读自其源码）。
@@ -161,6 +164,7 @@ const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   Gauge: ['value'],
   BarList: ['rows'],
   Feed: ['rows'],
+  AiInsightCard: ['rows'],
   Series: ['rows'],
   Treemap: ['rows'],
   Waterfall: ['rows'],
@@ -272,8 +276,29 @@ const EITHER_PROPS: Readonly<Record<string, readonly string[]>> = {
 }
 
 /** 定义里用到的子组件 id：Column、Row 的 children（静态写的 id 清单）。 */
-const childIds = (component: AnalysisComponent): string[] =>
-  Array.isArray(component.children) ? component.children.filter((id): id is string => typeof id === 'string') : []
+function childIds(component: AnalysisComponent): string[] {
+  const names: unknown[] = Array.isArray(component.children) ? [...component.children] : []
+  if (component.component === 'Card') names.push(component.child)
+  if (component.component === 'KatanaSplitter') names.push(component.first, component.second)
+  if (component.component === 'Tabs' && Array.isArray(component.tabs))
+    for (const tab of component.tabs) if (isRecord(tab)) names.push(tab.child)
+  return names.filter((id): id is string => typeof id === 'string')
+}
+
+function cyclic(nodes: Map<string, string[]>): boolean {
+  const active = new Set<string>()
+  const done = new Set<string>()
+  const visit = (id: string): boolean => {
+    if (done.has(id)) return false
+    if (active.has(id)) return true
+    active.add(id)
+    if (nodes.get(id)?.some(visit)) return true
+    active.delete(id)
+    done.add(id)
+    return false
+  }
+  return [...nodes.keys()].some(visit)
+}
 
 /**
  * 函数调用里能在定义阶段查的：transform 的步骤（写成字面量时）按白名单挑一遍，报错带 JSON Pointer。
@@ -534,8 +559,10 @@ export function checkDefinition(value: unknown, names: readonly string[] = COMPO
     }
     if (ids.has(item.id)) problems.push(msg`组件 id 重复：${item.id}`)
     ids.add(item.id)
-    if (typeof item.component !== 'string' || !names.includes(item.component))
+    if (typeof item.component !== 'string' || !names.includes(item.component)) {
       problems.push(msg`组件 ${item.id} 的类型不在目录里：${String(item.component)}`)
+      continue
+    }
     if (item.component === 'Headline') problems.push(...checkHeadline(item as AnalysisComponent, `/components/${i}`))
     if (item.component === 'Readout' || item.component === 'Headline')
       problems.push(...checkCite(item as AnalysisComponent, `/components/${i}`))
@@ -550,14 +577,17 @@ export function checkDefinition(value: unknown, names: readonly string[] = COMPO
       item.component === 'DateRange'
     )
       problems.push(...checkInput(item as AnalysisComponent, value.dataModel))
-    for (const prop of DATA_PROPS[String(item.component)] ?? []) {
+    const kit = kitView(item.component)
+    if (kit && (item.component === 'KatanaPasswordInput' || item.inputType === 'password'))
+      problems.push(msg`分析组件不能收集密码`)
+    for (const prop of kit?.data ?? DATA_PROPS[item.component] ?? []) {
       const given = item[prop]
-      if (callName(given) === undefined)
+      if (kit ? !platformData(given) : !isCall(given))
         problems.push(msg`组件 ${item.id} 的 ${prop} 要来自平台函数（{ "@call": … }），不能写死或绑到数据模型`)
     }
-    for (const prop of OPTIONAL_DATA_PROPS[String(item.component)] ?? []) {
+    for (const prop of kit?.optional ?? OPTIONAL_DATA_PROPS[item.component] ?? []) {
       const given = item[prop]
-      if (given !== undefined && callName(given) === undefined)
+      if (given !== undefined && (kit ? !platformData(given) : !isCall(given)))
         problems.push(msg`组件 ${item.id} 的 ${prop} 要来自平台函数（{ "@call": … }），不能写死或绑到数据模型`)
     }
     const either = EITHER_PROPS[String(item.component)]
@@ -577,11 +607,15 @@ export function checkDefinition(value: unknown, names: readonly string[] = COMPO
     }
   }
   if (components?.length && !ids.has('root')) problems.push(msg`没有根组件（id 为 root 的那个）`)
+  const graph = new Map<string, string[]>()
   for (const item of components ?? []) {
     if (!isObject(item) || typeof item.id !== 'string') continue
-    for (const child of childIds(item as AnalysisComponent))
+    const children = childIds(item as AnalysisComponent)
+    graph.set(item.id, children)
+    for (const child of children)
       if (!ids.has(child)) problems.push(msg`组件 ${item.id} 引用了不存在的子组件：${child}`)
   }
+  if (graph.size <= MAX_COMPONENTS && cyclic(graph)) problems.push(msg`组件之间不能循环引用`)
   for (const [i, item] of (components ?? []).entries()) problems.push(...checkCalls(item, `/components/${i}`))
   if (strings(value).some((text) => URL.test(text)))
     problems.push(msg`定义里有网址：分析组件不取外部地址，数据只走平台函数`)
@@ -599,6 +633,7 @@ export function boundKeys(definition: AnalysisDefinition): Set<string> {
     if (!isObject(value)) return
     const path = pathOf(value)
     if (path?.startsWith('/')) keys.add(path.slice(1).split('/')[0])
+    if (value.component === 'KatanaCompsTable') keys.add('symbol')
     for (const key of Object.keys(value)) walk(value[key])
   }
   walk(definition.components)

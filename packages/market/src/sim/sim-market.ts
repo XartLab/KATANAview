@@ -72,6 +72,7 @@ const simInstrument = (
     tickSize: Number((10 ** -precision).toFixed(precision)),
     qtyStep,
     minQty: qtyStep,
+    ...(product === 'spot' ? { paperRoute: true } : {}),
     sim,
   }
 }
@@ -425,8 +426,8 @@ export function simBars(
     starts.length < limit && time >= lower;
     time = bucketStart(time - 1, rule)
   ) {
-    // A 股没开过市的桶（午休、夜里、周末）不算一根，也不占 limit。
-    if (sessions && !hasBarsIn(instrument, time, bucketEnd(time, rule))) continue
+    // 盘前当天尚无日线，未来才开市的时段不占 limit。右端开区间包含开盘的第一毫秒。
+    if (sessions && !hasBarsIn(instrument, time, Math.min(bucketEnd(time, rule), now + 1))) continue
     starts.push(time)
   }
   starts.reverse()

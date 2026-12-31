@@ -55,6 +55,28 @@ describe('模拟行情的 A 股提供方', () => {
 })
 
 describe('模拟行情的数据集', () => {
+  it('指数列表与目录、行情订阅用同一批品种，指数不进入模拟撮合清单', async () => {
+    const sim = simAdapter().open(clock)
+    const { rows } = await sim.query!('cn.indices', {}, signal)
+    const { instruments, quotes } = await sim.directory!()
+    const indices = instruments.filter((item) => item.category === 'indices')
+    expect(indices.map((item) => item.ref)).toEqual(rows.map((row) => row.symbol))
+    expect(indices).toHaveLength(9)
+    for (const { ref } of indices) expect(SIM_INSTRUMENTS.some((item) => item.ref === ref)).toBe(false)
+    const selected = '399001.XSHE'
+    const match = rows.find((row) => row.symbol === selected)!
+    const quote = { last: match.last, changePercent: match.changePercent, quoteVolume: match.amount }
+    expect(quotes.get(selected)).toEqual(quote)
+    const seen = new Map<string, unknown>()
+    const stop = sim.subscribeQuotes!([selected, '605990.XSHG'], (batch) => {
+      for (const [ref, value] of batch) seen.set(ref, value)
+    })
+    stop()
+    expect(seen.size).toBe(2)
+    expect(seen.get(selected)).toMatchObject({ ...quote, quoteTime: NOW })
+    expect(seen.has('605990.XSHG')).toBe(true)
+  })
+
   it('能力声明里一个数据集只登记一次；板块资金流向走 #2205 的夹具（cn-attention），不被别的模拟文件顶掉', async () => {
     const ids = simSourceInfo().datasets!.map((spec) => spec.id)
     expect(ids.filter((id, at) => ids.indexOf(id) !== at)).toEqual([])

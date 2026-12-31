@@ -134,6 +134,10 @@ msgstr "{sideName} {0} 股"
 msgid "{sideName} {0} 股 · {tifName}"
 msgstr "{sideName} {0} 股 · {tifName}"
 
+#: src/panels/order-ticket/slice-method.ts
+msgid "{source} · 计划 {count} 片，常规每片 {size}，末片 {tail}，共 {seconds} 秒。上一片未完成，下一片顺延。"
+msgstr "{source} · 计划 {count} 片，常规每片 {size}，末片 {tail}，共 {seconds} 秒。上一片未完成，下一片顺延。"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "{symbol} 的品种目录还没取到，或它的数据源没连接。"
 msgstr "{symbol} 的品种目录还没取到，或它的数据源没连接。"
@@ -161,6 +165,10 @@ msgstr "OCO 联动组"
 #: src/panels/order-ticket/OrderTicketForm.tsx
 msgid "OCO 联动组编号"
 msgstr "OCO 联动组编号"
+
+#: src/panels/order-ticket/slice-method.ts
+msgid "OKX 原生执行 · 每笔数量和时间以场所回报为准"
+msgstr "OKX 原生执行 · 每笔数量和时间以场所回报为准"
 
 #: src/panels/order-ticket/SliceFields.tsx
 msgid "RSI 指标"
@@ -669,6 +677,10 @@ msgstr "品种还没就绪"
 msgid "回撤单"
 msgstr "回撤单"
 
+#: src/panels/order-ticket/slice-method.ts
+msgid "回放撮合"
+msgstr "回放撮合"
+
 #: src/panels/order-ticket/AccountModeTag.tsx
 msgid "回放账户：用历史行情撮合，不是实盘"
 msgstr "回放账户：用历史行情撮合，不是实盘"
@@ -1107,6 +1119,10 @@ msgstr "未连接本机服务，不能下单。"
 #: src/panels/order-ticket/no-account.ts
 msgid "本机服务没连上，连不了交易账户：账户都来自本机服务。"
 msgstr "本机服务没连上，连不了交易账户：账户都来自本机服务。"
+
+#: src/panels/order-ticket/slice-method.ts
+msgid "本机模拟撮合"
+msgstr "本机模拟撮合"
 
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "本机触发"

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ENGINE_STALE_MS, type EngineDecision, type EngineInstanceState } from './engine.ts'
+import { ENGINE_STALE_MS, type EngineDecision, type EngineInstanceState, type EngineSnapshot } from './engine.ts'
 
 // 引擎运行记录的规则与形状（服务记、界面画，两边共用）。规则的出处是合约
 // docs/architecture/quant/contract/katana.service.history.vdmsl，这里的函数和它同名同义；改规则先改合约。
@@ -52,6 +52,37 @@ export type HistoryLeg = {
   unit?: 'base' | 'unknown' | { multiplier: string | null }
 }
 
+// 每根有方向的信号独立存证；不存回答正文。老文件只有稀疏的 decisions。
+export type HistoryForecast = {
+  at: number
+  instrument: string
+  source: 'signal' | 'answers'
+  bar: number
+  score: number
+  ordered: boolean | null
+}
+
+export function frameForecasts(
+  strategy: Pick<EngineSnapshot['strategies'][number], 'instrumentId' | 'decision' | 'aiAnswers'>,
+  at: number,
+) {
+  const result: HistoryForecast[] = []
+  const { instrumentId: instrument, decision: d } = strategy
+  if (d?.weight && ['ordered', 'refused', 'on_target', 'below_min', 'signal_flat'].includes(d.reason))
+    result.push({ at, instrument, source: 'signal', bar: d.bar_ts, score: d.weight, ordered: d.reason === 'ordered' })
+  for (const a of strategy.aiAnswers ?? [])
+    if (a.action === 'buy' || a.action === 'sell')
+      result.push({
+        at: a.time,
+        instrument,
+        source: 'answers',
+        bar: a.barTs,
+        score: a.action === 'buy' ? 1 : -1,
+        ordered: a.ordered,
+      })
+  return result.filter((f) => f.at <= at && f.bar > 0 && f.bar <= f.at && Number.isFinite(f.score))
+}
+
 export type HistoryInstance = {
   id: string
   symbols: string[]
@@ -60,6 +91,7 @@ export type HistoryInstance = {
   positions: { at: number; legs: HistoryLeg[] }[]
   /** 策略对 K 线的决定；原因、目标或现有仓位变了，或又下了单，才记一条。 */
   decisions: { at: number; decision: EngineDecision }[]
+  forecasts?: HistoryForecast[]
   /** 约每分钟一个数。 */
   pnl: { at: number; unrealized: string | null; today: string | null }[]
   /** 新冒出来的策略报错；连上那一刻已经在的不知道时间，不列。 */
@@ -124,6 +156,7 @@ export function joinHistory(older: EngineHistory, newer: EngineHistory): EngineH
         spans: spans(a.spans, b?.spans ?? [], (x, y) => conditionKey(x) === conditionKey(y), true),
         positions: rows(a.positions, b?.positions ?? []),
         decisions: rows(a.decisions, b?.decisions ?? []),
+        ...(a.forecasts || b?.forecasts ? { forecasts: rows(a.forecasts ?? [], b?.forecasts ?? []) } : {}),
         pnl: rows(a.pnl, b?.pnl ?? []),
         errors: rows(a.errors, b?.errors ?? []),
       }
@@ -152,6 +185,7 @@ export function trimHistory(history: EngineHistory, from: number): EngineHistory
         spans: spans(row.spans),
         positions: state(row.positions),
         decisions: state(row.decisions),
+        ...(row.forecasts ? { forecasts: rows(row.forecasts) } : {}),
         pnl: rows(row.pnl),
         errors: rows(row.errors),
       }))

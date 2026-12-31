@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../../i18n/test-locale'
+import { dollarPairs, dollarQuotes } from './book-usd'
 import { describe, expect, it } from 'vite-plus/test'
 import {
   bookLeaves,
@@ -346,4 +347,44 @@ it('刻度：含 0，落在两端之内，步长是 1、2、5 乘整十', () => 
   expect(axisTicks(-118, 698)).toEqual([0, 200, 400, 600])
   expect(axisTicks(-50, 100, 5)).toEqual([-50, 0, 50, 100])
   expect(axisTicks(0, 0)).toEqual([0])
+})
+
+it('自动找已接入现货目录中的直盘与倒数，在两腿都有报价时才用交叉价', () => {
+  const pair = (ref: string, base: string, quote: string) => ({
+    ref,
+    base,
+    quote,
+    product: 'spot' as const,
+    category: 'crypto' as const,
+  })
+  const directory = [
+    pair('USDC-USD.X', 'USDC', 'USD'),
+    pair('USDC-USD.Y', 'USDC', 'USD'),
+    pair('BTC-USDC.X', 'BTC', 'USDC'),
+    pair('USD-JPY.Z', 'USD', 'JPY'),
+    pair('BTC-USD.Y', 'BTC', 'USD'),
+    { ...pair('BTC-PERP.Y', 'BTC', 'USD'), product: 'perp' as const },
+    { ...pair('USDCNY.FX', 'USD', 'CNY'), category: 'forex' as const },
+    pair('ETH-USD.Z', 'ETH', 'USD'),
+  ]
+  const currencies = ['BTC', 'JPY', 'CNY', 'USDC']
+  const { paths, refs } = dollarPairs(currencies, directory, new Set(['USDCNY.FX']))
+  expect(refs).not.toContain('USDCNY.FX')
+  expect(refs).not.toContain('BTC-PERP.Y')
+  expect(refs).not.toContain('ETH-USD.Z')
+  const prices = new Map([
+    ['USDC-USD.X', '0'],
+    ['USDC-USD.Y', '0.99'],
+    ['BTC-USDC.X', '43000'],
+    ['USD-JPY.Z', '125'],
+  ])
+  const run = () => usdRates({ currencies, accounts: [], ...dollarQuotes(paths, prices) })
+  expect(run().get('USDC')).toMatchObject({ from: 'spot', ref: 'USDC-USD.Y' })
+  expect(run().get('JPY')?.usd.toFixed()).toBe('0.008')
+  expect(run().get('BTC')?.usd.toFixed()).toBe('42570')
+  expect(run().has('CNY')).toBe(false)
+  prices.delete('USDC-USD.Y')
+  expect(run().has('BTC')).toBe(false)
+  prices.set('BTC-USD.Y', '42812')
+  expect(run().get('BTC')?.usd.toFixed()).toBe('42812')
 })

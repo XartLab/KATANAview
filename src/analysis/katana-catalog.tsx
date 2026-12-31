@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /* oxlint-disable katana-i18n/no-cjk-literal -- .describe() 的中文是写给 Agent 看的组件说明（同 agent-guide.ts），不是界面文案，不随界面语言变；界面上的字（读屏名、工具条、汇总）在下面都经 t 翻 */
-import { createComponentImplementation, type ReactComponentImplementation } from '@a2ui/react/v0_9'
+import { createComponentImplementation, type ReactCatalogComponent } from '@a2ui/react/v0_9'
 import { Catalog, type ComponentApi } from '@a2ui/web_core/catalog'
 import {
   ActionSchema,
@@ -20,10 +20,13 @@ import { formatDate, formatDateTime } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
 import { datasetZone } from '../time/zone'
 import { histogram } from './calc'
+import { kitComponents } from './kit-catalog'
 import { citedFrom } from './cite-source'
 import { formatValue, isStaleValue, isUnavailable, plainText, VALUE_FORMATS } from './format'
 import { headlineSegments } from './headline'
 import { createFunctions, LINK_CHANNELS, type AnalysisEnv, type LinkChannel } from './functions'
+import { insightAxes } from './view-switch'
+import { AnalysisSelection, linkAction, seriesScope } from './row-link'
 import { groupRows } from './groups'
 import {
   autoColumns,
@@ -35,6 +38,7 @@ import {
   RULE_TONES,
   missingOf,
   tableData,
+  tableRows,
   type CellPick,
   type TableData,
   type TableRow,
@@ -48,6 +52,7 @@ import { FeedView } from './views/FeedView'
 import { missingNewsNames } from './news-source'
 import { useBoardFocus, useRelated, type BoardFocus, type Related } from './adapters/board-focus'
 import { sameTheme } from '@katanaview/market/cn-themes'
+import { InsightView } from './views/InsightView'
 import { SeriesView } from './views/SeriesView'
 import { MarketHeat } from './adapters/MarketHeat'
 import { LadderBoard } from './adapters/LadderBoard'
@@ -105,7 +110,7 @@ export const CATALOG_ID = 'katanaview/analysis/v0'
 const format = z
   .enum(VALUE_FORMATS)
   .describe(
-    '数字的写法：price 价格、percent 百分比（值是小数，0.025 写成 +2.50%）、number 一般数字、compact 紧凑（1.2K、3.4M；取的是 A 股 cn.* 数据集的表时写成万 / 亿）、cnAmount A 股金额（1.23亿、4,567万，A 股的金额与读数用它）、auto 照大小挑（一百万以上紧凑写）、time 毫秒时间戳按显示时区写成时分秒、clock 时分、datetime 月-日 时:分（跨天的时刻）',
+    'price 价格、percent 百分比（0.025 即 +2.50%）、number 普通、compact 缩写（A 股万/亿）、cnAmount A 股金额、auto 按量级；毫秒时间戳按显示时区 time 时分秒、clock 时分、datetime 月日时分',
   )
 
 const ColumnApi = {
@@ -264,7 +269,7 @@ const ColumnSchema = z
   })
   .strict()
 
-const linkAs = z.enum(LINK_CHANNELS).optional().describe('link 写进哪个联动通道，默认 symbol')
+const linkAs = z.enum(LINK_CHANNELS).optional().describe('联动通道')
 
 /** 表格与分组列表共用的属性：列、行、联动、排序、筛选。 */
 const tableProps = {
@@ -274,7 +279,7 @@ const tableProps = {
     .optional()
     .describe('列；绑 query 的结果时可以不写，按数据集的字段说明出列（表头、单位、百分比）'),
   rows: DynamicValueSchema.describe('一列对象，一个对象一行；用平台函数给（如 stats，或 query 取的表）'),
-  link: z.string().optional().describe('点一行联动的字段：同一联动组换到那一行的这个值'),
+  link: z.string().optional().describe('联动列，空串关闭'),
   linkAs,
   sortBy: z.string().optional().describe('按哪个字段排'),
   descending: z.boolean().optional().describe('从大到小'),
@@ -467,7 +472,7 @@ const BarListApi = {
         .optional()
         .describe('列表模式：成分股的字段，一列 { name, changePercent }（小数），按给的顺序取前几只'),
       members: z.number().int().min(1).max(8).optional().describe('列表模式：写几只成分股，默认 4'),
-      link: z.string().optional().describe('点一行联动的字段（品种或板块）'),
+      link: z.string().optional().describe('联动列'),
       linkAs,
       sortBy: z.string().optional().describe('按哪个字段排；默认按 valueField 从大到小'),
       descending: z.boolean().optional(),
@@ -503,6 +508,22 @@ const FeedApi = {
     .strict(),
 } satisfies ComponentApi
 
+const InsightApi = {
+  name: 'AiInsightCard',
+  schema: z
+    .object({
+      rows: DynamicValueSchema.describe('时序表'),
+      label: z.string(),
+      xField: z.string().optional().describe('默认时间列'),
+      valueField: z.string().optional().describe('默认首个值或百分比'),
+      summary: DynamicStringSchema.optional().describe('可选解读'),
+      format: format.optional().describe('单位'),
+      link: z.string().optional(),
+      linkAs,
+    })
+    .strict(),
+} satisfies ComponentApi
+
 const SeriesApi = {
   name: 'Series',
   schema: z
@@ -510,6 +531,8 @@ const SeriesApi = {
       label: z.string().optional().describe('标题'),
       rows: DynamicValueSchema.describe('一列对象或 query 的结果，一行一个时点，旧在前'),
       xField: z.string().describe('横轴的字段：日子（文字）或时刻（毫秒时间戳）'),
+      link: z.string().optional(),
+      linkAs,
       series: z
         .array(
           z
@@ -961,9 +984,26 @@ export const channelLabel = (i18n: I18n, channel: LinkChannel, value: string) =>
       ? i18n._(msg`联动组的板块换到 ${value}`)
       : i18n._(msg`联动组的交易日换到 ${value}`)
 
+function useLinkedSeries(
+  env: AnalysisEnv,
+  source: TableData,
+  props: Parameters<typeof linkAction>[2],
+  xField?: string,
+) {
+  const { t } = useLingui()
+  const action = linkAction(env, source, props, xField)
+  const current = use(AnalysisSelection)[action.channel]
+  const data = seriesScope(source, action, current, xField)
+  if (source.rows.length && !data.rows.length && !data.reason) {
+    const reason = action.channel === 'sector' ? t`请选择数据中的一个板块` : t`请选择数据中的一个品种`
+    return { data: { ...data, reason }, onRow: action.onRow }
+  }
+  return { data, onRow: action.onRow }
+}
+
 /** 一个分析组件用一份目录：平台函数接到这个面板的数据源与联动组上。 */
-export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImplementation> {
-  /** 给了 link 字段的行能点：同一联动组的这个通道（默认品种）换到那一行的这个字段。 */
+export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactCatalogComponent> {
+  /** 只改宿主的联动选中项，不直接操作其它组件。 */
   const linkTo = (field: string | undefined, channel: LinkChannel = 'symbol') =>
     field
       ? (row: TableRow) => {
@@ -986,12 +1026,22 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
   }
   const linkLabel = (i18n: I18n, field: string | undefined, channel: LinkChannel = 'symbol') =>
     field ? (row: TableRow) => channelLabel(i18n, channel, plainText(row[field])) : undefined
+  const rowActions = (i18n: I18n, data: TableData, props: Parameters<typeof linkAction>[2]) => {
+    const { field, channel, onRow } = linkAction(env, data, props)
+    return {
+      onRow,
+      rowLabel: linkLabel(i18n, field, channel),
+      symbolOf: symbolOf(field, channel),
+      field,
+      channel,
+    }
+  }
   /** 列声明了 channel 的格子：点了写那个通道；读屏名跟着调用方的 i18n 走。 */
   const pickOf = (i18n: I18n): CellPick => ({
     onPick: (channel, value) => env.link(channel, value),
     label: (channel, value) => channelLabel(i18n, channel, value),
   })
-  const components: ReactComponentImplementation[] = [
+  const components: ReactCatalogComponent[] = [
     createComponentImplementation(ColumnApi, ({ props, buildChild }) => (
       <StackView direction="column" gap={props.gap}>
         {children(props.children, buildChild)}
@@ -1040,8 +1090,8 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       const { i18n } = useLingui()
       const display = useDisplayZone()
       const pick = useMemo(() => pickOf(i18n), [i18n])
-      const link = props.link
       const data = tableOf(props, useRelated(), useBoardFocus())
+      const actions = rowActions(i18n, data, props)
       const missing = props.showMissing ? missingOf(props.rows) : null
       const zone = datasetZone(display, data.exchangeZone)
       return (
@@ -1062,10 +1112,10 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             stale={data.stale}
             exchangeZone={data.exchangeZone}
             cn={data.cn}
-            onRow={linkTo(link, props.linkAs)}
-            rowLabel={linkLabel(i18n, link, props.linkAs)}
-            symbolOf={symbolOf(link, props.linkAs)}
-            opened={currentRow(link, props.current)}
+            onRow={actions.onRow}
+            rowLabel={actions.rowLabel}
+            symbolOf={actions.symbolOf}
+            opened={currentRow(actions.field, props.current ?? use(AnalysisSelection)[actions.channel])}
             actions={env.rowActions}
             pick={pick}
           />
@@ -1075,8 +1125,8 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     createComponentImplementation(GroupedListApi, ({ props }) => {
       const { i18n } = useLingui()
       const pick = useMemo(() => pickOf(i18n), [i18n])
-      const link = props.link
       const data = tableOf(props, useRelated())
+      const actions = rowActions(i18n, data, props)
       return (
         <TableLoading
           pending={props.rows === undefined}
@@ -1097,9 +1147,9 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             reason={data.reason}
             exchangeZone={data.exchangeZone}
             cn={data.cn}
-            onRow={linkTo(link, props.linkAs)}
-            rowLabel={linkLabel(i18n, link, props.linkAs)}
-            symbolOf={symbolOf(link, props.linkAs)}
+            onRow={actions.onRow}
+            rowLabel={actions.rowLabel}
+            symbolOf={actions.symbolOf}
             actions={env.rowActions}
             pick={pick}
           />
@@ -1227,7 +1277,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
         descending: props.sortBy ? props.descending : true,
       })
       const rows = props.limit === undefined ? data.rows : data.rows.slice(0, props.limit)
-      const link = props.link
+      const actions = rowActions(i18n, data, props)
       const count = (row: TableRow, field?: string) => {
         const value = field ? row[field] : undefined
         return typeof value === 'number' && Number.isFinite(value) ? value : undefined
@@ -1244,8 +1294,8 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           }))}
           detailed={props.detailed}
           reason={data.reason}
-          onRow={linkTo(link, props.linkAs)}
-          rowLabel={linkLabel(i18n, link, props.linkAs)}
+          onRow={actions.onRow}
+          rowLabel={actions.rowLabel}
         />
       )
     }),
@@ -1253,7 +1303,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       const { i18n } = useLingui()
       const data = tableData(props.rows, { sortBy: props.timeField, descending: true })
       const rows = useRelated().first(data.rows, (row) => row)
-      const link = props.link
+      const actions = rowActions(i18n, data, props)
       return (
         <FeedView
           rows={props.limit === undefined ? rows : rows.slice(0, props.limit)}
@@ -1274,16 +1324,34 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           typeLabels={props.map}
           reason={data.reason}
           exchangeZone={data.exchangeZone}
-          onRow={linkTo(link, props.linkAs)}
-          rowLabel={linkLabel(i18n, link, props.linkAs)}
-          symbolOf={symbolOf(link, props.linkAs)}
+          onRow={actions.onRow}
+          rowLabel={actions.rowLabel}
+          symbolOf={actions.symbolOf}
+        />
+      )
+    }),
+    createComponentImplementation(InsightApi, ({ props }) => {
+      const source = tableData(props.rows)
+      const axes = insightAxes(source.fields ?? [], props)
+      const { data: scoped, onRow } = useLinkedSeries(env, source, props, axes.xField)
+      const data = { ...scoped, rows: tableRows(scoped.rows, { sortBy: axes.xField }) }
+      return (
+        <InsightView
+          data={data}
+          label={props.label}
+          xField={axes.xField}
+          valueField={axes.valueField}
+          summary={textOf(props.summary)}
+          format={props.format ?? axes.format}
+          onRow={onRow}
         />
       )
     }),
     createComponentImplementation(SeriesApi, ({ props }) => {
       const { i18n } = useLingui()
       const display = useDisplayZone()
-      const data = tableData(props.rows)
+      const source = tableData(props.rows)
+      const { data, onRow } = useLinkedSeries(env, source, props, props.xField)
       const zone = datasetZone(display, data.exchangeZone)
       const value = (cell: unknown) => (typeof cell === 'number' && Number.isFinite(cell) ? cell : null)
       const eventData = props.events !== undefined && props.eventFields ? tableData(props.events) : null
@@ -1291,9 +1359,22 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
         eventData && props.eventFields
           ? seriesEventPlaces(data.rows, props.xField, eventData.rows, props.eventFields)
           : null
-      const pick = linkTo(props.eventFields?.link, props.eventFields?.linkAs)
+      const { field, onRow: pick } = linkAction(
+        env,
+        eventData ?? { rows: [], fields: null },
+        props.eventFields,
+        props.eventFields?.xField,
+      )
       return (
         <SeriesView
+          onPoint={
+            onRow
+              ? (i) => {
+                  const row = data.rows[i]
+                  if (row) onRow(row)
+                }
+              : undefined
+          }
           label={props.label}
           labels={data.rows.map((row) => {
             const x = row[props.xField]
@@ -1311,10 +1392,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             label: place.label,
             detail: place.detail,
             tone: place.tone,
-            onPick:
-              pick && props.eventFields?.link && typeof place.row[props.eventFields.link] === 'string'
-                ? () => pick(place.row)
-                : undefined,
+            onPick: pick && field && typeof place.row[field] === 'string' ? () => pick(place.row) : undefined,
           }))}
           eventsOutside={placed?.outside}
           regimes={
@@ -1329,6 +1407,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     }),
     createComponentImplementation(TreemapApi, ({ props }) => {
       const data = tableData(props.rows)
+      const { onRow } = linkAction(env, data, props)
       return (
         <MarketHeat
           rows={data.rows}
@@ -1339,7 +1418,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           limit={props.limit}
           reason={data.reason}
           cn={data.cn}
-          onRow={linkTo(props.link, props.linkAs)}
+          onRow={onRow}
         />
       )
     }),
@@ -1504,6 +1583,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     ...createCnComponents(env),
     // 指数页的两个件（Candles、Intraday，#2661）：登记与实现在 index-catalog.tsx。
     ...createIndexComponents(env),
+    ...kitComponents,
   ]
   return new Catalog(CATALOG_ID, '1.0', components, createFunctions(env))
 }

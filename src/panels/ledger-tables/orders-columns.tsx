@@ -28,19 +28,19 @@ import {
 // 撤单经执行客户端发给网关（决策记录 0006、#407），账户不能下单时灰着。发出后没收到交易所回话的委托状态写「待核实」。
 
 export const plainOrderColumnSpecs: ColumnSpec[] = [
-  { id: 'state', label: msg`状态`, width: 100, fixed: true },
+  { id: 'state', priority: 2, label: msg`状态`, width: 100, fixed: true },
   { id: 'strategy', label: msg`策略`, width: 130 },
   { id: 'account', label: msg`账户`, width: 130 },
-  { id: 'instrument', label: msg`品种`, width: 150 },
-  { id: 'direction', label: msg`方向`, width: 110 },
+  { id: 'instrument', priority: 1, keepVisible: true, label: msg`品种`, width: 150 },
+  { id: 'direction', priority: 4, keepVisible: true, label: msg`方向`, width: 110 },
   { id: 'time', label: msg`时间`, width: 160 },
   { id: 'price', label: msg`价格（限价 / 触发价）`, width: 170, align: 'right' },
   { id: 'trigger', label: msg`触发价类型`, width: 100, visible: false },
   { id: 'avgPrice', label: msg`成交均价`, width: 120, align: 'right' },
-  { id: 'qty', label: msg`数量`, width: 110, align: 'right' },
+  { id: 'qty', priority: 5, label: msg`数量`, width: 110, align: 'right' },
   { id: 'remaining', label: msg`剩余时间`, width: 100, align: 'right', visible: false },
   { id: 'comment', label: msg`备注`, width: 160 },
-  { id: 'action', label: msg`操作`, width: 196 },
+  { id: 'action', priority: 3, keepVisible: true, label: msg`操作`, width: 196 },
 ]
 
 // 有算法委托时把进度和操作放在前面。订单面板仍优先采用用户保存的列布局。
@@ -149,6 +149,8 @@ function besideInstrument<T extends { id: string }>(columns: T[], quantity: T): 
 }
 export const orderColumnSpecs = besideInstrument(plainOrderColumnSpecs, {
   id: 'qty',
+  priority: 5,
+  keepVisible: true,
   label: msg`执行进度 · 已成 / 目标`,
   width: 438,
   align: 'right',

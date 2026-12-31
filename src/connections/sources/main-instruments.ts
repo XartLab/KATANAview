@@ -18,7 +18,22 @@ export function mainInstruments(
   quotes: ReadonlyMap<string, Quote24h>,
   count = MAIN_INSTRUMENT_COUNT,
 ): string[] {
-  return searchInstruments(instruments, quotes, parseSymbolQuery(''), emptyFilter(), count).flatMap((row) =>
-    row.instruments[0] ? [row.instruments[0].instrument.ref] : [],
+  // 指数成交额是成分股合计，直接和个股排名会挤掉整个股票列表。纯指数源仍能填充自选。
+  const rank = (items: Instrument[], limit: number) =>
+    searchInstruments(items, quotes, parseSymbolQuery(''), emptyFilter(), limit).flatMap((row) =>
+      row.instruments[0] ? [row.instruments[0].instrument.ref] : [],
+    )
+  const symbols = rank(
+    instruments.filter((item) => item.category !== 'indices'),
+    count,
   )
+  return symbols.length >= count
+    ? symbols
+    : [
+        ...symbols,
+        ...rank(
+          instruments.filter((item) => item.category === 'indices'),
+          count - symbols.length,
+        ),
+      ]
 }

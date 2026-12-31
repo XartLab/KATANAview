@@ -49,6 +49,20 @@ export type ServedFeed = Pick<
 > & {
   /** 仅本机的模拟场所可消费队列，行情线路只读。 */
   paperBook?: {
+    routeDepth?: (
+      ref: string,
+      venue: string,
+      time: number,
+    ) => {
+      source: string
+      time: number
+      instrument: string
+      base: string
+      quote: string
+      contractSize: number
+      bids: { price: number; amount: number }[]
+      asks: { price: number; amount: number }[]
+    } | null
     quote: (account: string) => { bid: number | null; ask: number | null }
     symbol: string
     subscribe: (

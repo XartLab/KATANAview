@@ -100,7 +100,10 @@ import { INTENT_TTL_MS, openTradingStore, type StoreStatus, type TradingStore } 
 import { ashareSpecFor } from '../exchanges/qmt/spec.ts'
 import { createLimitUp, type LimitUp, type LimitUpFresh } from './limit-up.ts'
 import { createPaper } from './paper.ts'
-import { createReplayPort, loadSpecs, watchPrices, type ReplayScope } from './venues.ts'
+import { portfolioAudit } from './portfolio-audit.ts'
+import { paperTransfers } from './paper-transfers.ts'
+import { createPaperRouter, PaperConversionDeclined } from './paper-route.ts'
+import { createReplayPort, loadSpecs, sourceOf, watchPrices, type ReplayScope } from './venues.ts'
 import { parseJsonUnknown } from '../safe-json.ts'
 
 export type TradingOptions = {
@@ -126,6 +129,9 @@ export type Trading = {
   engineOrders: EngineOrderGateway
   /** 交易所账户的回报入口（#1459）：账户管理器把账户、委托、成交、持仓对齐交到这里，由网关写台账；启动完成前的回报排队，按到达次序写。 */
   reports: ExchangeLedgerSink
+  /** 只查此范围内行情源实际注册的规格。外部引擎自己报的规格不能作为目录依据。 */
+  directorySpec(ref: string): InstrumentInput | undefined
+  retryDirectory(refs?: readonly string[]): Promise<boolean> | undefined
   /** 外部引擎的品种规格（engines/engine-ledger.ts）：品种目录里没有的，引擎的回报靠它认品种。 */
   addSpecs(specs: readonly InstrumentInput[]): void
   /** 急停执行了（#1991 M1）：监控订它，往事件流记一条。返回取消订阅。 */
@@ -190,7 +196,8 @@ export function createTrading(options: TradingOptions): Trading {
   const eventListeners = new Set<(event: Extract<TradingWatchItem, { kind: 'event' }>) => void>()
   let seq = 0
   let closed = false
-  let specs = new Map<string, InstrumentInput>()
+  const specs = new Map<string, InstrumentInput>()
+  const missingSources = new Set<string>()
   const engineSpecs = new Map<string, InstrumentInput>()
   const unverifiedIds = new Set<string>()
   let unverified: { orderId: string; accountId: string; venue: string; since: number }[] = []
@@ -322,14 +329,31 @@ export function createTrading(options: TradingOptions): Trading {
   }
 
   let gateway: ExecutionGateway | null = null
+  const gate = () => gateway as ExecutionGateway
+  const portfolio = portfolioAudit(ledger, store, gate, now)
+  const router = createPaperRouter(ledger, specs, gate, paper.routeDepth, now)
   let limitUp: LimitUp | null = null
   let stopTick: (() => void) | null = null
   let stopGateway: (() => void) | null = null
 
+  const readDirectory = async (sources: readonly string[]) => {
+    const failed = new Set<string>()
+    const found = await loadSpecs(scope, sources, (source, error) => {
+      failed.add(source)
+      log(`${source} 的品种目录读不出来，它的品种暂时开不了回放账户`, error)
+    })
+    if (closed) return false
+    for (const id of sources) {
+      if (failed.has(id)) missingSources.add(id)
+      else missingSources.delete(id)
+    }
+    const before = specs.size
+    for (const [key, spec] of found) if (!specs.has(key)) specs.set(key, spec)
+    return specs.size > before
+  }
+  let retrying: Promise<boolean> | undefined
   const ready = (async () => {
-    specs = await loadSpecs(scope, options.replayVenues, (source, error) =>
-      log(`${source} 的品种目录读不出来，它的品种暂时开不了回放账户`, error),
-    )
+    await readDirectory(options.replayVenues)
     await ledger.ready
     if (closed) return
     // 崩溃恢复（第 7 节）：上次发出去还没回话的订单标「待核实」，不自动重发
@@ -364,7 +388,7 @@ export function createTrading(options: TradingOptions): Trading {
       ledger,
       storage: store.kv,
       replay: createReplayPort(scope, options.replayVenues, (instrument) => specs.get(instrument) ?? null),
-      paper,
+      paper: { ...paper, quoteHold: router.reserved },
       // A 股（QMT 账户）的品种不在回放的品种目录里：按代码段认股票与 ETF（#1697）
       specFor: (instrument) => specs.get(instrument) ?? engineSpecs.get(instrument) ?? ashareSpecFor(instrument),
       wallNow: now,
@@ -438,6 +462,7 @@ export function createTrading(options: TradingOptions): Trading {
       },
     })
     gateway = built
+    if (store.status().state === 'ok') store.transaction(portfolio.capture)
     // 服务（重新）启动时还没有人连上账户通道：上次留下的交易所账户先全部标断开（#1459 决策 9）
     if (store.status().state === 'ok') built.reports.startup()
     refreshUnverified()
@@ -896,6 +921,7 @@ export function createTrading(options: TradingOptions): Trading {
       const result = store.transaction(() => {
         store.intents.start(cid, op, canonical, now())
         const value = run()
+        if (op === 'risk.action' || op === 'risk.reset' || op === 'account.paper.open') portfolio.capture()
         store.intents.finish(cid, JSON.stringify(value))
         return value
       })
@@ -915,6 +941,8 @@ export function createTrading(options: TradingOptions): Trading {
     } catch (error) {
       writing = undefined
       for (const done of pending.reverse()) done.rollback(error)
+      if (op === 'order.routeFill' && error instanceof PaperConversionDeclined)
+        return reject('venue', /*i18n*/ { id: 'service.route.rollback', message: '第二段拒单，第一段成交和费用已回滚' })
       log(`${op} 出错`, error)
       return reject(
         'ledger',
@@ -928,7 +956,7 @@ export function createTrading(options: TradingOptions): Trading {
     }
   }
 
-  const gate = () => gateway as ExecutionGateway
+  const transfers = paperTransfers(ledger, store.kv, gate, now, portfolio)
   const plans = () => limitUp as LimitUp
 
   /**
@@ -2072,9 +2100,12 @@ export function createTrading(options: TradingOptions): Trading {
   type WriteOp = Exclude<
     TradingRequestOp,
     | 'order.check'
+    | 'order.routeQuote'
+    | 'order.routeFill'
     | 'position.preview'
     | 'risk.estop'
     | CloseOp
+    | 'portfolio.history'
     | 'risk.probe'
     | 'margin.setting'
     | 'margin.estimate'
@@ -2114,7 +2145,12 @@ export function createTrading(options: TradingOptions): Trading {
         ? gate().setLeverage(p.change.account, p.change.instrument, p.change.leverage, 'ui')
         : gate().setMarginMode(p.change.account, p.change.instrument, p.change.mode, 'ui'),
     'account.paper.open': (p) => gate().openPaperAccount(p.input),
-    'account.paper.reset': (p) => gate().resetPaperAccount(p.account),
+    'portfolio.review': (p) => (p.key.startsWith('transfer:') ? { ok: false, code: 'invalid' } : portfolio.review(p)),
+    'account.paper.transfer': transfers.run,
+    'account.paper.reset': (p) =>
+      transfers.pending(p.account)
+        ? reject('account', /*i18n*/ { id: 'service.transfer.pending', message: '模拟调拨在途，到账或冲正后才能重置' })
+        : gate().resetPaperAccount(p.account),
     'account.paper.settings': (p) => gate().updatePaperSettings(p.account, p.input),
     'account.replay.open': (p) => gate().openReplayAccount(p.input),
     'account.replay.resume': (p) => gate().resumeReplayAccount(p.account),
@@ -2236,11 +2272,34 @@ export function createTrading(options: TradingOptions): Trading {
     // 所有别的请求的入口：新加的操作不用自己记得。平仓不能被存储拦下，写不进去的照样留着重写
     if (closesPosition(op)) attempt('cannot book reports before closing', flushReports)
     else flushReports()
+    if (op === 'account.paper.transfer') {
+      const params = rawParams as TradingOpParams<'account.paper.transfer'>
+      if (params.step.kind === 'history') return unavailable() ?? transfers.run(params)
+    }
     if (op === 'position.preview') return previewClose((rawParams as TradingOpParams<'position.preview'>).targets)
+    if (op === 'order.routeQuote')
+      return unavailable() ?? router.quote(rawParams as TradingOpParams<'order.routeQuote'>, call.connection)
+    if (op === 'order.routeFill') {
+      let commit: (() => void) | undefined
+      const result = runWrite(op, rawParams as Params, () =>
+        router.fill(
+          (rawParams as TradingOpParams<'order.routeFill'>).quote,
+          call.connection,
+          (apply) => {
+            commit = apply
+          },
+          (rawParams as TradingOpParams<'order.routeFill'>).action,
+        ),
+      )
+      if ((result as TradingResult).ok) commit?.()
+      return result
+    }
     if (op === 'order.check') {
       const down = unavailable()
       return down ?? gate().check((rawParams as TradingOpParams<'order.check'>).request)
     }
+    if (op === 'portfolio.history')
+      return unavailable() ?? portfolio.history(rawParams as TradingOpParams<'portfolio.history'>)
     if (op === 'risk.probe') {
       const { account, limit } = rawParams as TradingOpParams<'risk.probe'>
       const down = unavailable()
@@ -2630,6 +2689,21 @@ export function createTrading(options: TradingOptions): Trading {
     host: { request: request as TradingHost['request'], stream },
     engineOrders,
     reports,
+    directorySpec: (ref) => specs.get(ref),
+    retryDirectory(refs = []) {
+      if (closed) return
+      const sources = new Set(missingSources)
+      // 一个源可能只读到现货。引擎确认存在、目录却缺少的品种，只补查它所属的源。
+      for (const ref of refs) {
+        if (specs.has(ref)) continue
+        const source = sourceOf(scope, options.replayVenues, ref)
+        if (source) sources.add(source)
+      }
+      if (!sources.size) return
+      return (retrying ??= readDirectory([...sources]).finally(() => {
+        retrying = undefined
+      }))
+    },
     addSpecs(list) {
       for (const spec of list) if (!specs.has(spec.ref)) engineSpecs.set(spec.ref, spec)
     },

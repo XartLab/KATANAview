@@ -29,7 +29,7 @@ import { appQtyStep } from '../../execution/replay-hints'
 import { textOf, textOptions } from '../../i18n/text'
 import { Checkbox } from '../../ui/Checkbox'
 import { SliceFields } from './SliceFields'
-import { methodNames, missingSliceField, oversizeSlice, slicePreview } from './slice-method'
+import { methodNames, missingSliceField, oversizeSlice, slicePreview, twapPreview } from './slice-method'
 import { Segmented } from '../../ui/Segmented'
 import { usePanelHost } from '../kit/host'
 import { ConfirmOrder } from '../kit/order/ConfirmOrder'
@@ -535,11 +535,14 @@ export function OrderTicketForm({
     }
     return send(side, leg.request)
   }
+  const planFor = (leg: TicketLeg) =>
+    twapPreview(method, typeof leg.request === 'string' ? '' : leg.request.qty, qtyStep, account)
   const confirmLines = (leg: TicketLeg) =>
     [
       `${sideName(leg.side)} ${code} · ${qtyLine(leg)} · ${atOf(leg)}`,
       account.name,
       ...(method ? slicePreview(method) : []),
+      planFor(leg),
       leg.immediateWarning ? immediateWarningText(leg.immediateWarning, tif, sideName(leg.side), priceText) : '',
       reducing ? t`只减仓：不会开出反向仓位` : '',
       leg.request !== null && typeof leg.request !== 'string'
@@ -758,6 +761,11 @@ export function OrderTicketForm({
             onPct={setPct}
             pctLabel={closing ? t`占仓位的百分比` : t`占可用保证金的百分比`}
           />
+          {method?.kind === 'twap' && (
+            <div className="kc-ot-hint" role="status">
+              {planFor(preview)}
+            </div>
+          )}
           {!method && !reducing && (
             <ExitFields
               on={exitsOn}

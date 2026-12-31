@@ -27,12 +27,12 @@ import {
 export const tradeColumnSpecs: ColumnSpec[] = [
   { id: 'account', label: msg`账户`, width: 130, fixed: true },
   { id: 'strategy', label: msg`策略`, width: 130 },
-  { id: 'instrument', label: msg`品种`, width: 150 },
-  { id: 'side', label: msg`方向`, width: 80 },
-  { id: 'qty', label: msg`数量`, width: 110, align: 'right' },
-  { id: 'price', label: msg`价格`, width: 110, align: 'right' },
+  { id: 'instrument', priority: 1, keepVisible: true, label: msg`品种`, width: 150 },
+  { id: 'side', priority: 2, label: msg`方向`, width: 80 },
+  { id: 'qty', priority: 4, label: msg`数量`, width: 110, align: 'right' },
+  { id: 'price', priority: 5, label: msg`价格`, width: 110, align: 'right' },
   { id: 'pricing', label: msg`成交价依据`, width: 170, visible: false },
-  { id: 'time', label: msg`时间`, width: 160 },
+  { id: 'time', priority: 3, keepVisible: true, label: msg`时间`, width: 160 },
   { id: 'fees', label: msg`手续费`, width: 120, align: 'right', visible: false },
   { id: 'note', label: msg`备注`, width: 180, visible: false },
 ]

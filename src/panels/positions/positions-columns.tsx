@@ -50,14 +50,14 @@ import {
 // 「名称」：品种目录没有中文名，写交易所名；账户短码在子行里，悬停是账户全名。
 
 export const positionColumnSpecs: ColumnSpec[] = [
-  { id: 'instrument', label: msg`代码 · 名称`, width: 230, fixed: true },
-  { id: 'size', label: msg`仓位 / 可卖`, width: 150, align: 'right' },
-  { id: 'inflight', label: msg`在途`, width: 80, align: 'right' },
-  { id: 'avgPrice', label: msg`均价`, width: 150, align: 'right' },
+  { id: 'instrument', priority: 1, label: msg`代码 · 名称`, width: 184, fixed: true },
+  { id: 'size', priority: 2, label: msg`仓位 / 可卖`, width: 112, align: 'right' },
+  { id: 'inflight', priority: 4, label: msg`在途`, width: 80, align: 'right' },
+  { id: 'avgPrice', label: msg`均价`, width: 128, align: 'right' },
   { id: 'last', label: msg`现价`, width: 110, align: 'right' },
   { id: 'liquidation', label: msg`强平价`, width: 120, align: 'right' },
   { id: 'liqDistance', label: msg`强平距离`, width: 230, align: 'right' },
-  { id: 'openPnl', label: msg`浮盈`, width: 190, align: 'right' },
+  { id: 'openPnl', priority: 5, label: msg`浮盈`, width: 138, align: 'right' },
   { id: 'openPnlPct', label: msg`浮盈 %`, width: 100, align: 'right', visible: false },
   { id: 'margin', label: msg`保证金 / 杠杆`, width: 180, align: 'right' },
   { id: 'marginRatio', label: msg`保证金率`, width: 96, align: 'right' },
@@ -67,7 +67,7 @@ export const positionColumnSpecs: ColumnSpec[] = [
   { id: 'weight', label: msg`权重`, width: 150 },
   { id: 'closedPnl', label: msg`已平盈亏`, width: 120, align: 'right', visible: false },
   { id: 'fees', label: msg`手续费`, width: 100, align: 'right', visible: false },
-  { id: 'close', label: msg`操作`, width: 92 },
+  { id: 'close', priority: 3, keepVisible: true, stickyEnd: true, label: msg`操作`, width: 92 },
 ]
 
 export const todayPositionSpecs: ColumnSpec[] = [
@@ -76,6 +76,23 @@ export const todayPositionSpecs: ColumnSpec[] = [
   { id: 'liqDistance', label: msg`离强平`, width: 90, align: 'right' },
   ...positionColumnSpecs.slice(2).filter((c) => c.id !== 'liqDistance'),
 ]
+
+/** 已成交和挂单并存时必须能同时核对均价、实际数量和在途差额。手动隐藏列仍由用户布局决定。 */
+export function positionSpecsFor(
+  rows: readonly Pick<BookRow, 'holdings' | 'inflight' | 'stopLoss' | 'takeProfit'>[],
+  today: boolean,
+) {
+  const required = new Set(['size'])
+  for (const row of rows) {
+    if (row.holdings > 0) required.add('avgPrice')
+    if (row.inflight != null && row.inflight !== '0') required.add('inflight')
+    if (row.stopLoss != null) required.add('stopLoss')
+    if (row.takeProfit != null) required.add('takeProfit')
+  }
+  return (today ? todayPositionSpecs : positionColumnSpecs).map((c) =>
+    required.has(c.id) ? { ...c, keepVisible: true } : c,
+  )
+}
 
 export const positionFields: FieldSpec[] = [
   { key: 'sort', label: msg`排序`, tab: 'view', type: 'text', default: '', maxLength: 40 },

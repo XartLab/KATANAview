@@ -1,10 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { dec } from '@katanaview/ledger'
 import fc from 'fast-check'
+import { calendarVolumes, marketCalendar } from './calendar-volumes'
 import { expect, it } from 'vite-plus/test'
 import {
+  activityDuring,
   costConclusion,
   costReport,
+  dailyCosts,
+  dailyBreakdown,
+  feeGap,
+  statsOf,
   costTraceId,
   groupCosts,
   groupOrders,
@@ -99,6 +105,33 @@ it('手续费只和计价币相同的相加；异币分列；返佣抵扣；同�
   expect(stats).toMatchObject({ slippage: '0.1', fee: '0.03', cost: '0.13' })
   expect(stats.otherFees).toEqual([{ kind: 'commission', amount: '0.00001', currency: 'BTC' }])
   expect(stats.costBps).toBe('6.5')
+})
+
+it('按可计费成交汇总，缺费、付异币费时整笔留在缺口，零费、返佣都计入', () => {
+  const { rows } = costReport([
+    fill({ price: '101', fees: null }),
+    fill({ price: '102', fees: [{ kind: 'commission', amount: '0.0001', currency: 'BTC' }] }),
+    fill({ price: '103', fees: [] }),
+    fill({ price: '104', fees: [{ kind: 'commission', amount: '-0.25', currency: 'USDT' }] }),
+  ]).sections[0]
+  expect(rows.filter(feeGap).map((r) => r.fill.price)).toEqual(['101', '102'])
+  expect(statsOf(rows.filter((r) => !feeGap(r)))).toMatchObject({ count: 2, fee: '-0.25', slippage: '7', cost: '6.75' })
+})
+
+it('同组两笔异币费用正负抵消也不能冒充完整损耗。明确零费可以排名', () => {
+  const fees = (amount: string) => [{ kind: 'commission' as const, currency: 'BTC', amount }]
+  const section = costReport([
+    fill({ order: 'B', price: '102', fees: fees('0.001') }),
+    fill({ order: 'B', price: '103', fees: fees('-0.001') }),
+    fill({ order: 'A', price: '101', fees: fees('0') }),
+  ]).sections[0]!
+  const groups = groupCosts(section.rows, ['venue'], hourIn('UTC'))
+  expect(section.stats).toMatchObject({ feesComplete: false, missingFees: 0, slippage: '6' })
+  expect(costConclusion(section, groups)).toEqual({ kind: 'fees' })
+  expect(groupOrders(groups[0]!).map((r) => [r.key, r.stats.feesComplete])).toEqual([
+    ['A', true],
+    ['B', false],
+  ])
 })
 
 it('快照被截断时只含已知成交', () => {
@@ -257,4 +290,233 @@ it('同一批次的委托只在每笔成交都能对应到同一台账委托时�
   expect(trace('O-A')).toBe('O-A')
   expect(trace('O-B')).toBeNull()
   expect(trace()).toBeNull()
+})
+
+it('跨策略按场所、品种和 UTC 时段核对金额，重号订单分开，分批成交不重复算单', () => {
+  const start = Date.UTC(2026, 11, 1)
+  const late = start + 6 * 3_600_000
+  const stock = { kind: 'stock', quote: 'CNY', contractSize: '1' } as const
+  const trade = (instrument: string, price: string, time: number) =>
+    fill({ instrument, order: 'A', price, time, spec: stock })
+  const { rows, period } = dailyCosts(
+    new Map([
+      [
+        'long',
+        [
+          trade('605990.XSHG', '102', start),
+          trade('605990.XSHG', '103', start + 100),
+          fill({ time: start, price: '104' }),
+        ],
+      ],
+      [
+        'fast',
+        [
+          trade('605990.XSHG', '99', late),
+          { ...trade('309790.XSHE', '102', late), order: 'B' },
+          fill({ time: late, bench: null }),
+        ],
+      ],
+    ]),
+    late,
+  )
+  const groups = dailyBreakdown(rows, period, 'venue')
+  expect(groups.map((g) => [g.currency, g.basis, g.value, g.stats.count, g.stats.orders, g.stats.cost])).toEqual([
+    ['CNY', 'mid', 'XSHG', 3, 2, '4'],
+    ['CNY', 'mid', 'XSHE', 1, 1, '2'],
+    ['USDT', 'mid', 'OKX', 1, 1, '4'],
+    ['USDT', 'none', 'OKX', 1, 1, '0'],
+  ])
+  const symbol = dailyBreakdown(rows, period, 'instrument').find((g) => g.value === '605990.XSHG')!
+  expect(symbol.members.map((m) => [m.instance, m.section.stats.cost])).toEqual([
+    ['long', '5'],
+    ['fast', '-1'],
+  ])
+  const hours = dailyBreakdown(rows, period, 'hour').filter((g) => g.currency === 'CNY')
+  expect(hours.map((g) => [g.value, g.range, g.stats.count, g.stats.cost])).toEqual([
+    ['00-06', [start, late], 2, '5'],
+    ['06-12', [late, late + 1], 2, '1'],
+  ])
+})
+
+it('按同一 UTC 日比较各策略的损耗，隔离同号订单、不同基准和没有基准的手续费', () => {
+  const day = Date.UTC(2026, 11, 1)
+  const now = day + 60_000
+  const first = fill({ time: day, price: '101' })
+  const second = fill({ time: now, price: '105' })
+  const reference = { price: '99', time: day, basis: 'before_fill', dataTime: day - 1 } as const
+  const groups = dailyCosts(
+    new Map([
+      [
+        'A',
+        [
+          first,
+          fill({ time: day - 1 }),
+          fill({ time: null }),
+          fill({ time: now + 1 }),
+          fill({ time: now, bench: reference }),
+        ],
+      ],
+      [
+        'B',
+        [
+          second,
+          fill({
+            time: now,
+            bench: null,
+            fees: [{ kind: 'commission', amount: '5', currency: 'CNY' }],
+            spec: { kind: 'stock', contractSize: '1', quote: 'CNY' },
+          }),
+        ],
+      ],
+    ]),
+    now,
+  )
+  expect(groups.days).toEqual([day - 86_400_000])
+  const yesterday = dailyCosts(new Map([['A', [fill({ time: day - 1 }), first, fill({ time: null })]]]), now, day - 1)
+  expect(yesterday.rows[0].section.stats.count).toBe(1)
+  expect(dailyBreakdown(yesterday.rows, yesterday.period, 'hour')[0].range).toEqual([day - 21_600_000, day])
+  expect(groups.period).toEqual([day, now + 1])
+  expect(groups.untimed).toBe(1)
+  expect(
+    groups.rows.map(({ instance, section: s }) => [instance, s.currency, s.basis, s.stats.count, s.stats.cost]),
+  ).toEqual([
+    ['B', 'CNY', 'none', 1, '5'],
+    ['A', 'USDT', 'before_fill', 1, '1'],
+    ['B', 'USDT', 'mid', 1, '5'],
+    ['A', 'USDT', 'mid', 1, '1'],
+  ])
+})
+
+it('一笔费用未回报时仍算滑点，不能用已知小计评出最贵批次；明确零费可以', () => {
+  const zero = [{ kind: 'commission' as const, currency: 'USDT', amount: '0' }]
+  const reported = Array.from({ length: 5 }, () => fill({ price: '100.2', fees: zero }))
+  const report = costReport([...reported, fill({ instrument: 'B.SIM', price: '101', fees: null })])
+  const section = report.sections[0]
+  expect(section.stats).toMatchObject({ missingFees: 1, slippage: '2', costBps: null })
+  const groups = groupCosts(section.rows, ['venue'], hourIn('UTC'))
+  expect(costConclusion(section, groups)).toEqual({ kind: 'fees' })
+  expect(groups[0].stats).toMatchObject({ missingFees: 0, costBps: '20' })
+  expect(costConclusion(groups[0], groups.slice(0, 1)).kind).toBe('worst')
+  const skipped = costReport([fill({ bench: null, fees: null })])
+  expect(skipped.feeSections[0].stats).toMatchObject({ missingFees: 1, costBps: null })
+})
+
+it('同一实例的不同执行算法、未报算法的父子单、普通未知单各算各的', () => {
+  const when = fill().time!
+  const all = [
+    fill({ method: 'twap', price: '101' }),
+    fill({ method: 'twap', price: '102' }),
+    fill({ method: 'pullback', order: 'P', price: '99' }),
+    fill({ order: 'S', method: 'split' }),
+    fill({ order: 'X' }),
+  ]
+  const { period, rows } = dailyCosts(new Map([['alpha', all]]), when)
+  const groups = dailyBreakdown(rows, period, 'method')
+  expect(groups.map((g) => [g.value, g.stats.slippage, g.stats.count, g.stats.orders])).toEqual([
+    ['twap', '3', 2, 1],
+    ['split', '0', 1, 1],
+    ['unknown', '0', 1, 1],
+    ['pullback', '-1', 1, 1],
+  ])
+})
+
+it('场所月表按品种、时区和名义金额重算，缺回报不得补零，费用不齐保留笔数', () => {
+  const trades = [
+    fill({ time: Date.parse('2026-12-31T15:59:59Z'), price: '100.10' }),
+    fill({ time: Date.parse('2026-12-31T16:00:00Z'), price: '100.10' }),
+    fill({ time: Date.parse('2027-01-02T03:00:00Z'), price: '100.30', qty: '3' }),
+    fill({
+      instrument: 'BTCUSDT-PERP.BINANCE',
+      price: '100.50',
+      fees: [{ kind: 'commission', currency: 'CNY', amount: '1' }],
+    }),
+    fill({ instrument: 'ETHUSDT-PERP.OKX', time: null }),
+  ]
+  const { dates: months, series } = marketCalendar(costReport(trades).sections[0].rows, 'Asia/Shanghai', 'month')
+  expect(months).toEqual(['2027-01', '2026-12'])
+  expect(series).toHaveLength(2)
+  const ok = series.find((r) => r.venue === 'OKX')!.cells
+  expect(ok.get('2027-01')).toMatchObject({ cost: '25', fills: 2, start: trades[1].time })
+  expect(ok.get('2026-12')).toMatchObject({ cost: '10', fills: 1, end: trades[1].time })
+  const bin = series.find((r) => r.venue === 'BINANCE')!.cells
+  expect(bin.get('2026-12')).toMatchObject({ cost: null, fills: 1 })
+  expect(bin.has('2027-01')).toBe(false)
+})
+
+it('观测时段只联查采样品种的成交，按半开区间排除右边界，基准丢失和缺费分别处理', () => {
+  const activity = activityDuring(
+    [
+      fill({ price: '101', time: 10 }),
+      fill({ time: 12, fees: null }),
+      fill({ time: 20 }),
+      fill({ instrument: 'BTCUSDT-PERP.BINANCE', time: 15 }),
+      fill({ bench: null, time: 11 }),
+      fill({ time: null }),
+    ],
+    'BTCUSDT-PERP.OKX',
+    10,
+    20,
+  )
+  expect(activity).toHaveLength(2)
+  expect(activity[0].stats).toMatchObject({ count: 2, slippage: '1', feesComplete: false })
+  expect(activity[1]).toMatchObject({ basis: 'none', stats: { count: 1 } })
+})
+it('场所日表独立核算手续费、滑点及成交额，缺费不影响成交价与基准的比较', () => {
+  const trades = [
+    fill({
+      time: Date.UTC(2027, 0, 1, 15),
+      price: '100.10',
+      qty: '2',
+      fees: [{ kind: 'commission', currency: 'USDT', amount: '0.3' }],
+    }),
+    fill({ time: Date.UTC(2027, 0, 1, 16), price: '100.40', fees: null }),
+  ]
+  const data = marketCalendar(costReport(trades).sections[0].rows, 'Asia/Shanghai', 'day')
+  expect(data.dates).toEqual(['2027-01-02', '2027-01-01'])
+  const days = data.series[0].cells
+  expect(days.get('2027-01-01')).toMatchObject({ amount: '200.2', fee: '0.3', cost: '25', slippage: '10' })
+  expect(days.get('2027-01-02')).toMatchObject({ amount: '100.4', fee: null, cost: null, slippage: '40' })
+})
+
+it('日/月趋势用显示时区，跨年环比只取紧邻一段，缺基准和异币费用不报全成本', () => {
+  const trades = [
+    fill({ time: Date.parse('2026-12-31T15:59:59Z'), price: '100.10' }),
+    fill({ time: Date.parse('2026-12-31T16:00:00Z'), price: '100.30' }),
+    fill({ time: Date.parse('2027-02-04T01:00Z'), fees: [{ kind: 'commission', currency: 'CNY', amount: '1' }] }),
+    fill({ time: Date.parse('2027-04-01T05:00Z') }),
+    fill({ time: null }),
+  ]
+  const rows = costReport(trades).sections[0].rows
+  const months = calendarVolumes(rows, 'month', 'Asia/Shanghai', ['OKX'], '')
+  expect(months.map((b) => b.key)).toEqual(['2026-12', '2027-01', '2027-02', '2027-04'])
+  expect(months[0].end).toBe(months[1].start)
+  expect(months[1].costChange).toBe('20.00')
+  expect(months[2].cost).toBeNull()
+  expect(months[3].volumeChange).toBeNull()
+  const fees = costReport([fill({ bench: null })]).feeSections[0]
+  expect(calendarVolumes(fees.rows, 'day', 'utc', ['OKX'], '')[0].cost).toBeNull()
+})
+
+it('随机成交在日、月和每个交易所分桶后恰好算一次，换夏令时不按 24 小时生切', () => {
+  const zone = 'America/New_York'
+  const dst = costReport([fill({ time: Date.parse('2026-03-08T14:00Z') })]).sections[0]
+  const [day] = calendarVolumes(dst.rows, 'day', zone, ['OKX'], '')
+  expect(day.end - day.start).toBe(23 * 3600_000)
+  fc.assert(
+    fc.property(fc.array(fc.integer({ min: 0, max: 365 * 86400 }), { minLength: 1, maxLength: 40 }), (seconds) => {
+      const rows = costReport(
+        seconds.map((s, i) =>
+          fill({ instrument: i % 2 ? 'B.BINANCE' : 'A.OKX', time: Date.UTC(2026, 0, 1) + s * 1000 }),
+        ),
+      ).sections[0].rows
+      for (const step of ['day', 'month'] as const) {
+        const bins = calendarVolumes(rows, step, zone, ['OKX', 'BINANCE'], '')
+        expect(bins.reduce((sum, b) => sum + b.fills, 0)).toBe(rows.length)
+        for (const bin of bins) {
+          expect(bin.segments.reduce((sum, s) => sum + s.value, 0)).toBe(bin.count)
+          expect(rows.filter((r) => r.fill.time! >= bin.start && r.fill.time! < bin.end)).toHaveLength(bin.fills)
+        }
+      }
+    }),
+  )
 })

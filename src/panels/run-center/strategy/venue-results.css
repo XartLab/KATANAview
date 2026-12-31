@@ -1,0 +1,36 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.kc-venue-results {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  gap: var(--space-1);
+}
+.kc-venue-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow-x: auto;
+}
+.kc-venue-tools .kc-cost-note {
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-venue-results .kc-exec-scroll {
+  min-width: 0;
+  min-height: 0;
+}
+.kc-venue-results .k-sortable-scroll table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.kc-venue-results .k-sortable-scroll th[data-sorted] {
+  color: var(--k-status-info-foreground);
+}
+.kc-venue-results .k-sortable-scroll th [data-sort-key] {
+  min-height: var(--space-5);
+}

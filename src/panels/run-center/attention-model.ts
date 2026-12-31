@@ -130,7 +130,15 @@ export function attentionItems(
       const what = records[id]!.limitsMissing!.map(limitGapText).join(t`；`)
       items.push({ key: `limits:${id}`, text: t`${id} 限额没落实，还没停下：${what}`, at: null, instanceId: id })
     }
-    if (state === 'error') items.push({ key: `state:${id}`, text: t`${id} 出错了`, at: null, instanceId: id })
+    const note = instance.note
+    if (state === 'error')
+      items.push({
+        key: `state:${id}`,
+        text: note ? t`${id} 出错了：${note}` : t`${id} 出错了`,
+        at: null,
+        instanceId: id,
+        ...(note ? { full: true } : {}),
+      })
     if (state === 'risk_paused')
       items.push({ key: `state:${id}`, text: t`${id} 回撤到线，已暂停`, at: null, instanceId: id })
     // 回撤线：锁着或算不出盈亏时引擎只许减仓，原因照引擎写的给。
@@ -148,8 +156,8 @@ export function attentionItems(
         full: true,
       })
     // 引擎给的话原样带上，前面只加实例名。
-    const note = instance.note
-    if (note) items.push({ key: `note:${id}`, text: t`${id}：${note}`, at: null, instanceId: id, full: true })
+    if (note && state !== 'error')
+      items.push({ key: `note:${id}`, text: t`${id}：${note}`, at: null, instanceId: id, full: true })
   }
 
   snapshot.strategies.forEach((strategy, index) => {

@@ -7,7 +7,7 @@ import {
   type FeedStatusListener,
   type Trade,
 } from '@katanaview/chart'
-import type { Instrument } from '@katanaview/market/instruments'
+import { bookTerms, type Instrument } from '@katanaview/market/instruments'
 
 export type BookVenue = { source: string; symbol: string }
 export type VenueState = 'waiting' | 'connected' | 'live' | 'empty' | 'gap' | 'offline'
@@ -18,24 +18,17 @@ type Listener<T> = { emit: (value: T) => void; status?: FeedStatusListener }
 // 只合并加密现货或同标的线性永续。Datafeed 数量以基础币计，合约面值仅用于场所张数换算，
 // 不再重复乘。到期日、行权价无法比较的期货/期权，以及有延时或非基础币计量的合约不纳入。
 export function comparableBooks(main: Instrument, other: Instrument) {
-  const supported = (item: Instrument) =>
-    item.category === 'crypto' &&
-    (item.product === 'spot' || item.product === 'perp') &&
-    item.venue !== 'SIM' &&
-    !item.delaySeconds &&
-    !!item.base &&
-    !!item.quote &&
-    (!item.unitOfMeasure || item.unitOfMeasure === item.base) &&
-    item.tickSize > 0
+  const a = bookTerms(main)
+  const b = bookTerms(other)
   const ratio = other.tickSize / main.tickSize
   return (
+    !!a &&
+    !!b &&
     main.venue !== other.venue &&
-    main.product === other.product &&
-    main.base === other.base &&
-    main.quote === other.quote &&
-    supported(main) &&
-    supported(other) &&
-    // 以主场所的价阶绘制，不把小于一跳的报价强行舍入。
+    a.paper === b.paper &&
+    a.product === b.product &&
+    a.base === b.base &&
+    a.quote === b.quote &&
     Math.round(ratio) >= 1 &&
     Math.abs(ratio - Math.round(ratio)) <= Number.EPSILON * ratio * 2
   )

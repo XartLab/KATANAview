@@ -66,7 +66,14 @@ import {
 import { createReconnectingSocket, type ReconnectingSocket } from '../exchanges/reconnecting-socket.ts'
 import type { Trading } from '../trading/ops.ts'
 import { createEngineHistory } from './engine-history.ts'
-import { engineIdentity, engineReport, reportKey } from './engine-ledger.ts'
+import {
+  engineFillKey,
+  engineIdentity,
+  engineInstrument,
+  engineReport,
+  reportKey,
+  reportScope,
+} from './engine-ledger.ts'
 import { parseJson } from './parse-json.ts'
 import { createInstanceRecords, createRecordFileStorage, type RecordStorage } from './instance-records.ts'
 import { isLooser, type CapChange, type StartRow } from './instance-demands.ts'
@@ -86,8 +93,8 @@ export type EngineBridgeOptions = {
   log?: (message: string, error?: unknown) => void
 }
 
-/** 引擎的成交进台账要的两样（交易模块给）：回报入口与品种规格登记。 */
-export type EngineLedgerTarget = Pick<Trading, 'reports' | 'addSpecs'>
+/** 锁定同一交易范围的品种目录、规格登记和回报入口。 */
+export type EngineLedgerTarget = Pick<Trading, 'reports' | 'addSpecs' | 'directorySpec' | 'retryDirectory' | 'ready'>
 
 export type EngineBridge = EngineHost & {
   /** 交易模块接上：每一帧里订单状态或成交变了，就把引擎账户的委托、成交、持仓、余额经回报入口写进台账。 */
@@ -290,10 +297,14 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
   let rejects: EngineOrderRejectRecord[] = []
   let unwatchFeed: (() => void) | undefined
   let ledger: EngineLedgerTarget | null = null
+  let directoryReady = false
   let ledgerKey = ''
   let ledgerAt = 0
   let ledgerIdentity: ReturnType<typeof engineIdentity> = null
   // 快照只带最近的成交（fills_truncated）时，新台账要先取全历史再算持仓与方向；取全以后才写，没取到下一帧再试
+  const pendingSpecs = new Set<string>()
+  let historyScope = ''
+  let historyGeneration = 0
   let historyReady = false
   let historyBusy = false
   let historyRetryAt = 0
@@ -317,12 +328,19 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
   }
   /** 中间漏过帧（断线、引擎重启、有帧没读成）：漏掉的成交先从引擎的全历史补，还差的再以它的仓位为准对齐台账。 */
   let realignAt: number | null = null
+  const resetHistory = (scope: string) => {
+    historyGeneration++
+    historyScope = scope
+    pendingSpecs.clear()
+    historyRetryAt = 0
+    historyReady = false
+    history = null
+    ledgerKey = ''
+  }
   const ledgerGap = () => {
     realignAt = null
     gap = true
-    ledgerKey = ''
-    historyReady = false
-    history = null
+    resetHistory('')
   }
   let gap = true
   const loadHistory = async (): Promise<EngineFill[] | null> => {
@@ -334,7 +352,7 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
         options.log?.(`could not page the engine fill history: ${result.message}`)
         return null
       }
-      for (const fill of result.page.fills) all.set(fill.tradeId, fill)
+      for (const fill of result.page.fills) all.set(engineFillKey(fill), fill)
       const next = result.page.next
       if (next === null) return [...all.values()]
       if (next <= after) {
@@ -346,9 +364,14 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
   }
   const backfill = async (target: EngineLedgerTarget) => {
     historyBusy = true
+    const generation = historyGeneration
     const loaded = await loadHistory()
     historyBusy = false
-    if (ledger !== target) return
+    if (closed || ledger !== target) return
+    if (generation !== historyGeneration) {
+      if (view.snapshot) toLedger(view.snapshot)
+      return
+    }
     if (!loaded) {
       historyRetryAt = now() + 5000
       return
@@ -358,11 +381,28 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
     if (view.snapshot) toLedger(view.snapshot)
   }
   const toLedger = (snapshot: EngineSnapshot) => {
-    if (!ledger) return
-    const key = reportKey(snapshot)
+    // 断线后界面保留末帧，只等新连接的有效帧，不让延迟完成的目录或分页触发重记。
+    if (!ledger || !directoryReady || closed || view.link !== 'connected' || view.snapshot !== snapshot || view.message)
+      return
+    const scope = reportScope(snapshot)
+    if (scope !== historyScope) resetHistory(scope)
+    const key = reportKey(snapshot, scope)
     if (gap) {
       gap = false
       realignAt = now() + realignSettleMs
+      // 只重试上次失败或缺品种的行情源。其它市场先记账，目录恢复后再补历史。
+      const target = ledger
+      const refs = snapshot.instruments.flatMap(({ instrumentId }) =>
+        engineInstrument(instrumentId, null, target.directorySpec) ? [] : [instrumentId],
+      )
+      void target.retryDirectory(refs)?.then(
+        (changed) => {
+          if (!changed || closed || ledger !== target) return
+          resetHistory('')
+          if (view.snapshot) toLedger(view.snapshot)
+        },
+        (error) => options.log?.('could not refresh the trading directory', error),
+      )
     }
     const realign = realignAt !== null && now() >= realignAt
     if (!realign && key === ledgerKey && now() - ledgerAt < LEDGER_REFRESH_MS) return
@@ -370,12 +410,18 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
       if (!historyBusy && now() >= historyRetryAt) void backfill(ledger)
       return
     }
-    const known = new Set(history?.map((fill) => fill.tradeId))
+    const known = new Set(history?.map(engineFillKey))
     const full = history
-      ? { ...snapshot, fills: [...history, ...snapshot.fills.filter((fill) => !known.has(fill.tradeId))] }
+      ? { ...snapshot, fills: [...history, ...snapshot.fills.filter((fill) => !known.has(engineFillKey(fill)))] }
       : snapshot
-    const report = engineReport(full, now())
+    const report = engineReport(full, now(), ledger.directorySpec)
     if (!report) return
+    // 首页以后只收到末尾窗口。缺规格的历史成交仍须保护到目录刷新并重新分页为止。
+    if (snapshot.fillsTruncated && history) {
+      const sized = new Set(report.specs.map((spec) => spec.ref))
+      for (const ref of report.data.unsized ?? []) if (!sized.has(ref)) pendingSpecs.add(ref)
+    }
+    if (pendingSpecs.size) report.data.unsized = [...new Set([...pendingSpecs, ...(report.data.unsized ?? [])])]
     history = null
     ledgerKey = key
     ledgerAt = now()
@@ -1162,7 +1208,16 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
     attachLedger(target) {
       ledger = target
       ledgerGap()
-      if (view.snapshot) toLedger(view.snapshot)
+      directoryReady = false
+      // 首帧可能早于行情目录。目录就绪后重读最新快照，截断的成交仍走历史分页。
+      void target.ready.then(
+        () => {
+          if (closed || ledger !== target) return
+          directoryReady = true
+          if (view.snapshot) toLedger(view.snapshot)
+        },
+        (error) => options.log?.('could not initialize the trading directory', error),
+      )
     },
     async tradeLocked(estopId) {
       const trading = (view.snapshot?.instances ?? []).filter(engineTrading)

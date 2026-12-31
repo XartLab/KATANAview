@@ -2,6 +2,7 @@
 // 运行中心（#409）的纯逻辑：把引擎桥的一帧快照拆成界面要的几张表。不碰 React。
 
 import { t } from '@lingui/core/macro'
+import { engineTerms } from '../kit/engine-symbol'
 import type { StrategyRunDraft } from '../kit/host'
 import { checkParams } from '@katanaview/market/wire/engine-params'
 import type { EngineState } from '../../connections/service/engine'
@@ -1057,9 +1058,9 @@ export function barHint(value: string): string | null {
   return match[3] === 'EXTERNAL' ? t`${span}一根，用交易所的 K 线` : t`${span}一根，引擎用成交价合成`
 }
 
-/** OKX 品种的计价币（SOL-USDT-SWAP.OKX → USDT）；别的写法不猜。 */
+/** 运行、风险和回测表单使用同一套品种规则。 */
 export const quoteCurrencyOf = (instrument: string | undefined): string | null =>
-  /^[A-Z0-9]+-([A-Z]+)(?:-SWAP)?\.OKX$/.exec(instrument ?? '')?.[1] ?? null
+  instrument ? (engineTerms(instrument)?.quote ?? null) : null
 
 /**
  * 引擎拒绝启动时的原话常常是整段调用栈：原因取最后一个异常自己的那句话（一个字不改），整段留给详情。

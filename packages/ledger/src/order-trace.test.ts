@@ -117,6 +117,62 @@ describe('traceOrder', () => {
     expect(trace.hasEvents).toBe(false)
   })
 
+  it('子单看得到自己的回报和母单决定，不能把母单的放行记录复制到子单', () => {
+    const decision = intent({ by: 'strategy', strategyId: 'alpha', strategyVersionId: 'v10' })
+    const parent = order('p', {
+      intentId: decision.id,
+      slice: { method: { kind: 'twap', szLimit: '1', timeInterval: '5', pxLimit: '101' } },
+    })
+    const child = order('c', { parentId: 'p' })
+    const first = trade('first', 'c', '1', '101', 1100)
+    const other = trade('second', 'c', '2', '100', 1101)
+    const source: TraceSource = {
+      orders: [parent, child],
+      intents: new Map([[decision.id, decision]]),
+      specs: new Map([['X', spec]]),
+      trades: [other, { ...first, id: 'foreign', accountId: 'b' }, first],
+    }
+    const trace = traceOrder(child.id, source)!
+    expect(trace.method).toBe('twap')
+    expect(trace.steps[0]).toMatchObject({
+      stage: 'intent',
+      inherited: true,
+      parentPrice: true,
+      strategyId: 'alpha',
+      strategyVersionId: 'v10',
+      arrival: decision.arrival,
+    })
+    expect(trace.steps[1]).toMatchObject({ stage: 'gate', verdict: 'unknown', time: null })
+    expect(trace.fills.map((x) => [x.execId, x.slippage.basis])).toEqual([
+      ['first', 'mid'],
+      ['second', 'mid'],
+    ])
+    for (const broken of [
+      { accountId: 'b' },
+      { side: 'sell' as const },
+      { instrument: 'Y' },
+      { deletedAt: 2 },
+      { parentId: 'c' },
+    ]) {
+      const bad = traceOrder(child.id, { ...source, orders: [{ ...parent, ...broken }, child] })!
+      expect(bad.method).toBeUndefined()
+      expect(bad.steps[0]).toMatchObject({ strategyId: null, arrival: null })
+      expect(bad.fills[0].slippage.basis).toBeNull()
+    }
+    expect(orderNode(parent, { ...source, orders: [parent, { ...child, accountId: 'b' }] }).children).toHaveLength(0)
+    expect(traceOrder(child.id, { ...source, orders: [parent, child, { ...child, accountId: 'b' }] })).toBeNull()
+    const changed = traceOrder(child.id, {
+      ...source,
+      intents: new Map([[decision.id, { ...decision, accountId: 'b' }]]),
+    })!
+    expect(changed.steps[0]).toMatchObject({ strategyVersionId: null, arrival: null })
+    const noVersion = traceOrder(child.id, {
+      ...source,
+      intents: new Map([[decision.id, { ...decision, strategyVersionId: null }]]),
+    })!
+    expect(noVersion.steps[0]).toMatchObject({ strategyId: 'alpha', strategyVersionId: null })
+  })
+
   it('只有最新价的到达价按最新价算，并标明基准', () => {
     const source: TraceSource = {
       orders: [order('o1', { intentId: 'i1' })],

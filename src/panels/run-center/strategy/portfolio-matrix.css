@@ -1,0 +1,36 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.kc-portfolio-matrix {
+  --k-comparison-inset: var(--space-2);
+  --k-comparison-row-size: 28px;
+  max-height: min(24rem, 42vh);
+  overflow: auto;
+}
+.kc-portfolio-matrix > .kc-cost-chips {
+  margin-block: var(--space-1);
+}
+.kc-portfolio-weights tr[data-selected='true']:focus {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: -1px;
+}
+.kc-portfolio-drift .kc-cost-chips {
+  gap: var(--space-3);
+  color: var(--k-content-secondary-foreground);
+  margin-block: var(--space-1);
+}
+.kc-portfolio-drift .kc-exec-scroll :is(td, th):first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  background: var(--bg-300);
+}
+.kc-portfolio-drift .kc-exec-scroll .k-btn {
+  padding-inline: 0;
+}
+.kc-portfolio-drift .kc-exec-scroll td:nth-child(2) {
+  min-inline-size: 7rem;
+}
+.kc-portfolio-drift .kc-exec-scroll :is(td, th):last-child {
+  text-align: start;
+  min-inline-size: 12rem;
+  max-inline-size: 24rem;
+  white-space: normal;
+}

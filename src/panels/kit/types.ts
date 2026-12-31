@@ -94,6 +94,12 @@ export type ColumnSpec = {
   width: number
   align?: 'left' | 'right'
   fixed?: boolean
+  /** 值越小越优先，未标优先级的表仍按原布局滚动。 */
+  priority?: number
+  /** 窄格保留操作列，仍尊重用户手动隐藏。 */
+  keepVisible?: boolean
+  /** 末列随横向滚动贴右，给收列开关留位。 */
+  stickyEnd?: boolean
   visible?: boolean
 }
 export type ColumnState = { id: string; visible: boolean; width: number }
@@ -190,9 +196,10 @@ export type PanelAction =
   /**
    * 把这个面板所在联动组里的图表摆到 symbol 的 [from, to] 这一段（毫秒，含头尾；照 TradingView 点交易列表的一笔，主图滚到那一笔）。
    * 图表本身调就是它自己和同组的图；别的面板（日志）调就是同组的图。先用 symbol 动作换品种，这个动作等图换好、数据到了再摆；
+   * orderId 是本次定位的台账委托号，只在点击包含这张单的合并成交标记时优先选中。
    * 没进联动组的非图表面板没有对象，会失败。可见范围是视图状态，不存档。
    */
-  | { type: 'showRange'; symbol: string; from: number; to: number; trip?: string }
+  | { type: 'showRange'; symbol: string; from: number; to: number; trip?: string; orderId?: string }
   /**
    * 拿起一个绘图工具（tool 是绘图工具的 id，null 是放下），跟点绘图栏、按绘图快捷键一样（命令搜索 #697、window.katana 用）。
    * 拿着的工具是视图状态，不存档：宿主经联动通道（link-bus 的 drawingTool）只递给这一个面板。面板认不认得这个工具由 spec.drawingTools 说。

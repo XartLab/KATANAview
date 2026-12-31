@@ -3,6 +3,7 @@ import type { EngineInstance, EngineSnapshot, EngineInstanceRecord } from '@kata
 import { t } from '@lingui/core/macro'
 import { limitGapText, oldCodeNotice } from '../../connections/service/engine'
 import { heldSize, heldUnits } from './held-size'
+import type { EngineDirectory } from '../kit/engine-symbol'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import { heldElsewhere, heldPositions } from './attention-model'
 import {
@@ -35,6 +36,7 @@ export function instanceAlerts(
   snapshot: EngineSnapshot,
   record: EngineInstanceRecord | undefined,
   now: number,
+  directory?: EngineDirectory,
 ): InstanceAlert[] {
   const { instance } = row
   const instruments = heldUnits(snapshot)
@@ -55,7 +57,7 @@ export function instanceAlerts(
     const what = instance.ownPositions
       .map(
         (p) =>
-          `${instrumentCode(p.instrumentId)} ${sideName(p.side)} ${heldSize(instruments, p.instrumentId, p.quantity).text}`,
+          `${instrumentCode(p.instrumentId)} ${sideName(p.side)} ${heldSize(instruments, p.instrumentId, p.quantity, directory).text}`,
       )
       .join(t`；`)
     add('left', t`已停止，仓位还在`, t`已停止，引擎报本实例名下还有仓位：${what}`)
@@ -65,7 +67,7 @@ export function instanceAlerts(
     const what = instance.unconfirmedPositions
       .map(
         (p) =>
-          `${instrumentCode(p.instrumentId)} ${sideName(p.side)} ${heldSize(instruments, p.instrumentId, p.quantity).text}`,
+          `${instrumentCode(p.instrumentId)} ${sideName(p.side)} ${heldSize(instruments, p.instrumentId, p.quantity, directory).text}`,
       )
       .join(t`；`)
     add('unconfirmed', t`有仓位归属未确认，不会自动平`, t`有仓位归属未确认，不会自动平：${what}`)

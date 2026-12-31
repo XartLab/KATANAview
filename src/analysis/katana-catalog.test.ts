@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { MessageProcessor } from '@a2ui/web_core/processing'
-import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
+import type { ReactCatalogComponent } from '@a2ui/react/v0_9'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale, i18n } from '../i18n/i18n'
 import type { Related } from './adapters/board-focus'
 import { checkDefinition, COMPONENT_NAMES } from './definition'
 import { CATALOG_ID, channelLabel, createKatanaCatalog, defaultSummary, tableOf } from './katana-catalog'
+import { bindKitData } from './kit-data'
 import { BUILT_IN_TOOLS } from './tools'
 
 const env = { source: () => null, link: () => {}, dataset: () => null }
@@ -44,8 +45,9 @@ describe('katana 目录', () => {
 
   it('内置工具都过得了校验、处理器收得下', () => {
     for (const tool of BUILT_IN_TOOLS) {
+      const kit = bindKitData(tool.definition.components)
       expect(checkDefinition(tool.definition, COMPONENT_NAMES)).toEqual({ ok: true, definition: tool.definition })
-      const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
+      const processor = new MessageProcessor<ReactCatalogComponent>([createKatanaCatalog(env)], undefined, {
         version: '1.0',
       })
       expect(() =>
@@ -55,8 +57,8 @@ describe('katana 目录', () => {
             createSurface: {
               surfaceId: tool.id,
               catalogId: CATALOG_ID,
-              components: tool.definition.components,
-              dataModel: tool.definition.dataModel,
+              components: kit.components,
+              dataModel: { ...tool.definition.dataModel, _kit: kit.slots },
             },
           },
         ]),
@@ -66,7 +68,7 @@ describe('katana 目录', () => {
   })
 
   it('函数的参数不对时处理器直接拒绝（所以要一条一条交）', () => {
-    const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
+    const processor = new MessageProcessor<ReactCatalogComponent>([createKatanaCatalog(env)], undefined, {
       version: '1.0',
     })
     const components = [
@@ -86,7 +88,7 @@ describe('katana 目录', () => {
 
   it('link 只在用户点了以后才调：处理消息时不会被调到', () => {
     const link = vi.fn()
-    const processor = new MessageProcessor<ReactComponentImplementation>(
+    const processor = new MessageProcessor<ReactCatalogComponent>(
       [createKatanaCatalog({ source: () => null, link, dataset: () => null })],
       undefined,
       { version: '1.0' },

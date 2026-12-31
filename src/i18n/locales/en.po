@@ -4279,6 +4279,19 @@ msgstr ""
 msgid "A 股数据源"
 msgstr "China A-share data sources"
 
+#: src/analysis/tools.ts
+msgid "A 股横向对比"
+msgstr ""
+
+#: src/analysis/tools.ts
+msgid "A 股横向对比 · A2UI"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-snapshot-peers.title"
+msgstr ""
+
 #: src/analysis/board.ts
 msgid "A 股盘面"
 msgstr "A-share market"
@@ -4286,6 +4299,15 @@ msgstr "A-share market"
 #: src/connections/sources/dataset-names.ts
 msgid "A 股行情快照"
 msgstr "A-share market snapshot"
+
+#: src/analysis/tools.ts
+msgid "A 股行情快照，比较涨跌幅、换手率和量比"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-snapshot-peers.reference"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/ashare-rules.ts
@@ -6226,6 +6248,10 @@ msgstr "Back"
 msgid "execution.plan.awaiting"
 msgstr ""
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "上一笔"
+msgstr ""
+
 #: src/shell/settings/TranslationEditor.tsx
 msgid "上下文"
 msgstr "Context"
@@ -6521,6 +6547,10 @@ msgstr "Next"
 #: src/analysis/cycle-tools.ts
 msgid "下一段"
 msgstr "Next period"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "下一笔"
+msgstr ""
 
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "下个交易日"
@@ -7518,6 +7548,11 @@ msgid "交易已锁定（只许减仓）：增加仓位的订单会被拒绝，�
 msgstr ""
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/paper-transfers.ts
+msgid "service.transfer.locked"
+msgstr "Trading locked or account permissions changed. Transfer not submitted."
+
+#. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.storeUnreadable"
 msgstr "The trading store cannot be read, so orders cannot be placed: {reasons}"
@@ -7729,6 +7764,11 @@ msgstr "Market data only · Account not configured"
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.notifyOnly"
 msgstr "Notify only"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-transfers.ts
+msgid "service.transfer.invalid"
+msgstr "Select two different local paper accounts in the same currency. Check the amount and latest transfer status."
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -8767,6 +8807,10 @@ msgstr "Halts"
 #: src/connections/sources/freshness.ts
 msgid "停更"
 msgstr "Stalled"
+
+#: src/ui/use-insight-labels.ts
+msgid "停止"
+msgstr "Stop"
 
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "停止、已触发、已过期的不画"
@@ -10300,6 +10344,14 @@ msgstr "Intraday minutes"
 msgid "分时涨跌"
 msgstr "Intraday change"
 
+#: src/ui/use-insight-labels.ts
+msgid "分析"
+msgstr "Analysis"
+
+#: src/ui/use-insight-labels.ts
+msgid "分析失败"
+msgstr "Analysis failed"
+
 #: src/shell/settings/packs-model.ts
 msgid "分析工具"
 msgstr "Analysis tools"
@@ -10317,6 +10369,10 @@ msgstr "Analysis tool definitions"
 #: src/panels/catalog.ts
 msgid "panel.analysis.title"
 msgstr "Analysis"
+
+#: src/analysis/definition.ts
+msgid "分析组件不能收集密码"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -12420,6 +12476,11 @@ msgid "可排序项"
 msgstr "sortable item"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/paper-transfers.ts
+msgid "service.transfer.short"
+msgstr "Insufficient available balance or funds reserved by a quote. Check again."
+
+#. js-lingui-explicit-id
 #: src/shell/menus/SymbolSearch.tsx
 msgid "symbol.kind.convertible"
 msgstr "Convertible bond"
@@ -12599,6 +12660,23 @@ msgstr "This position has multiple exits of the same kind. Edit each order on th
 #: src/analysis/adapters/MoneyShiftView.tsx
 msgid "同一只个股会计入多个概念，所以不连线、不合计"
 msgstr "One stock counts in several concepts, so no links or totals"
+
+#: src/analysis/tools.ts
+msgid "同业中位数"
+msgstr ""
+
+#: src/analysis/tools.ts
+msgid "同业均值"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.watchlist-peers.title"
+msgstr ""
+
+#: src/analysis/tools.ts
+msgid "同业对比 · A2UI"
+msgstr ""
 
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "同名的全部"
@@ -16901,6 +16979,7 @@ msgid "归母所有者权益"
 msgstr "Equity attributable to parent"
 
 #: src/analysis/adapters/ScoreCycleView.tsx
+#: src/analysis/tools.ts
 #: src/shell/workspace/DockSync.tsx
 msgid "当前"
 msgstr "Current"
@@ -16909,6 +16988,10 @@ msgstr "Current"
 msgctxt "tooltip"
 msgid "当前：{current}"
 msgstr "Current: {current}"
+
+#: src/analysis/tools.ts
+msgid "当前品种与自选同业的涨跌、波动、回撤及中位数"
+msgstr ""
 
 #: src/time/zone-list.ts
 msgid "当前图表的交易所"
@@ -17704,6 +17787,11 @@ msgstr "Move selected up one row"
 msgid "hotkey.watchlist.moveDown.name"
 msgstr "Move selected down one row"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-route.ts
+msgid "service.route.unavailable"
+msgstr ""
+
 #: src/analysis/user-page-columns.ts
 msgctxt "单位"
 msgid "手"
@@ -18119,6 +18207,11 @@ msgstr "Late bidding share"
 msgid "抢筹贡献"
 msgstr "Late bidding points"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-route.ts
+msgid "service.route.stale"
+msgstr ""
+
 #: src/analysis/premarket-tools.ts
 msgid "报价时刻"
 msgstr "Quote time"
@@ -18395,6 +18488,10 @@ msgstr "Indicator · Overlay"
 msgid "指标最多 {MAX_PAGE_ITEMS} 个"
 msgstr "At most {MAX_PAGE_ITEMS} measures"
 
+#: src/analysis/tools.ts
+msgid "指标分组"
+msgstr ""
+
 #: src/shell/settings/PageEditor.tsx
 #: src/shell/settings/PagesSettingsPage.tsx
 #: src/shell/settings/PageTemplateCards.tsx
@@ -18531,9 +18628,22 @@ msgstr "Sort by column"
 msgid "按回放时刻重放的行情（经本机服务），不是实时行情"
 msgstr "Market data replayed at the replay time (via the local service), not live"
 
+#: src/analysis/tools.ts
+msgid "按当前周期和根数计算，均值和中位数包含自选中的当前品种。"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.watchlist-peers.reference"
+msgstr ""
+
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "按成交额"
 msgstr "By turnover value"
+
+#: src/analysis/tools.ts
+msgid "按成交额取前 200 只。当前品种在样本外时替换末位，均值和中位数按表中样本计算。"
+msgstr ""
 
 #: src/connections/service/engine.ts
 msgid "按成交额挑品种"
@@ -18692,6 +18802,7 @@ msgstr "Turnover rate"
 msgid "panel.analysis-tool.cn-turnover.title"
 msgstr "Top by turnover rate"
 
+#: src/analysis/tools.ts
 #: src/connections/sources/dataset-names.ts
 msgid "换手率"
 msgstr "Turnover rate"
@@ -19707,6 +19818,10 @@ msgstr "Insufficient data"
 msgid "数据与扩展"
 msgstr "Data and extensions"
 
+#: src/analysis/kit-catalog.tsx
+msgid "数据列与组件不匹配：{key}"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
 msgid "service.okx.depthMalformed"
@@ -19734,6 +19849,10 @@ msgstr "Data time {0}"
 #: src/shell/connections/DatasetSourcesPane.tsx
 msgid "数据来源优先级"
 msgstr "Data source priority"
+
+#: src/analysis/view-switch.ts
+msgid "数据洞察"
+msgstr "Data insights"
 
 #: src/logging/log.ts
 #: src/shell/settings/settings-pages.ts
@@ -20975,6 +21094,14 @@ msgstr "paused"
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "暂停"
 msgstr "Pause"
+
+#: src/ui/use-insight-labels.ts
+msgid "暂无可用读数"
+msgstr "No readings available"
+
+#: src/analysis/kit-catalog.tsx
+msgid "暂无数据"
+msgstr "No data yet"
 
 #: src/analysis/adapters/BoardRelayView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
@@ -22452,6 +22579,14 @@ msgid "样本不足（{0} 日，至少 {FEAR_GREED_MIN_SAMPLE} 日）"
 msgstr "History too short ({0} days, needs {FEAR_GREED_MIN_SAMPLE})"
 
 #: src/analysis/tools.ts
+msgid "样本中位数"
+msgstr ""
+
+#: src/analysis/tools.ts
+msgid "样本均值"
+msgstr ""
+
+#: src/analysis/tools.ts
 msgid "样本天数"
 msgstr "Days counted"
 
@@ -22903,6 +23038,11 @@ msgstr "Simulated market"
 msgid "service.sim.noAccount"
 msgstr "The simulated market has no account"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.transfer.pending"
+msgstr "A paper transfer is in transit. Settle or reverse it before resetting this account."
+
 #: src/shell/connections/PaperAccountForm.tsx
 msgid "模拟账户名"
 msgstr ""
@@ -23130,6 +23270,10 @@ msgstr "A take-profit or stop-loss order cannot carry its own take-profit or sto
 #: src/analysis/cycle-tools.ts
 msgid "止跌"
 msgstr "Stabilized"
+
+#: src/ui/use-insight-labels.ts
+msgid "正在分析"
+msgstr "Analyzing"
 
 #. placeholder {0}: symbols.length
 #: src/analysis/adapters/MinuteReplayView.tsx
@@ -24122,6 +24266,10 @@ msgstr "No layout change to undo"
 msgid "没有可数的"
 msgstr "Nothing to count"
 
+#: src/analysis/views/InsightView.tsx
+msgid "没有可比较的变动"
+msgstr "No changes to compare"
+
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts
 msgid "service.network.noVault"
@@ -24430,6 +24578,10 @@ msgstr "Daily limit-up budget is not set; no order placed"
 #: src/analysis/adapters/RatingDial.tsx
 msgid "没有评级"
 msgstr "No rating"
+
+#: src/analysis/tools.ts
+msgid "没有该日快照"
+msgstr ""
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "没有读数"
@@ -25429,6 +25581,7 @@ msgstr "Advancer and decliner counts are unavailable; trying again in {seconds} 
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/analysis/review-tools.ts
+#: src/analysis/tools.ts
 #: src/connections/sources/dataset-names.ts
 msgid "涨跌幅"
 msgstr "Change"
@@ -26644,6 +26797,12 @@ msgstr "Change from open"
 msgid "相对昨收"
 msgstr "Change vs previous close"
 
+#. placeholder {0}: drivers[0].label
+#. placeholder {1}: drivers[0].value
+#: src/analysis/views/InsightView.tsx
+msgid "相邻两期变动最大的是 {0}，变化 {1}。"
+msgstr "The largest change between consecutive readings was {1} at {0}."
+
 #. placeholder {0}: lastHit.date
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "看 {0}"
@@ -27399,6 +27558,11 @@ msgstr "Third-party notices"
 msgid "第二天平均"
 msgstr "Next day avg"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.route.rollback"
+msgstr "The second leg was rejected. The first fill and its fees were rolled back."
+
 #. placeholder {0}: moment.top.names.length
 #: src/analysis/adapters/LadderReplayView.tsx
 msgid "等 {0} 只"
@@ -27838,6 +28002,10 @@ msgstr "Component is not in the catalog"
 #: src/panels/CatalogItems.tsx
 msgid "组件不适用于当前市场"
 msgstr "Not available in this market"
+
+#: src/analysis/definition.ts
+msgid "组件之间不能循环引用"
+msgstr ""
 
 #: src/analysis/AnalysisSurface.tsx
 msgid "组件出错"
@@ -28780,6 +28948,10 @@ msgstr "Watchlist"
 msgid "自选 · {0} 只"
 msgstr "Watchlist · {0}"
 
+#: src/analysis/tools.ts
+msgid "自选中还没有可比较的行情"
+msgstr ""
+
 #: src/workspace/templates/templates.ts
 msgid "自选候选列表、主图、品种详情在同一联动组：点一行，图与详情一起换"
 msgstr "Watchlist candidates, chart and symbol details in one link group: click a row and the chart and details follow"
@@ -28822,6 +28994,10 @@ msgstr "KATANA built-in analysis tool · Change, volatility and max drawdown of 
 #: src/analysis/tools.ts
 msgid "自选列表里的品种，按每根波动从大到小；点一行，同一联动组的面板换到那个品种。"
 msgstr "Watchlist instruments sorted by per-bar volatility, high to low. Click a row to switch the panels in the same linked group to that instrument."
+
+#: src/analysis/tools.ts
+msgid "自选同业对比"
+msgstr ""
 
 #: src/analysis/tools.ts
 msgid "自选每个品种一个点，按设置的周期与根数现算；波动 = 每根收益标准差；橙边是联动组当前品种。"
@@ -29976,10 +30152,19 @@ msgstr "Enter the full path of the vipdoc folder (starting from the drive letter
 msgid "execution.auto.invalid"
 msgstr ""
 
+#: src/analysis/views/InsightView.tsx
+msgid "请指定时间列和数值列"
+msgstr "Choose the time and value columns"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/bit/manager.ts
 msgid "service.bit.invalid"
 msgstr "Check the BIT API type, full credentials, and US stock symbol"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-route.ts
+msgid "service.route.invalid"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -30032,6 +30217,14 @@ msgstr "Make sure the local service is running, then click \"Recheck\"."
 #: src/analysis/fin-brief/request.ts
 msgid "请给 {who} 写一份 AI 财务分析，按 {0} 写，放进 KATANA。"
 msgstr ""
+
+#: src/analysis/katana-catalog.tsx
+msgid "请选择数据中的一个品种"
+msgstr "Select an instrument in this dataset"
+
+#: src/analysis/katana-catalog.tsx
+msgid "请选择数据中的一个板块"
+msgstr "Select a sector in this dataset"
 
 #: src/connections/connect/connection-state.ts
 msgid "请重新填写 BIT 密钥。"
@@ -31066,6 +31259,10 @@ msgstr "{0} more than previous trading day"
 msgid "较上一交易日少 {0} 只"
 msgstr "{0} fewer than previous trading day"
 
+#: src/analysis/views/InsightView.tsx
+msgid "较上期"
+msgstr "vs. previous period"
+
 #: src/analysis/adapters/AuctionScoreView.tsx
 msgid "较强信号"
 msgstr "Fairly strong"
@@ -31507,6 +31704,10 @@ msgstr "Restore the maximized pane in workspace \"{workspace}\""
 #: src/shell/menus/quick-search-model.ts
 msgid "还原当前格子"
 msgstr "Restore current pane"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "还原时段"
+msgstr ""
 
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "还在往前查，每分钟更新一次：已查到 {reached}，更早的（到 {from}）还没确认有没有"
@@ -33310,6 +33511,12 @@ msgstr "With local simulated matching, leave engine.toml empty: clear one of the
 msgid "service.network.needCustom"
 msgstr "Custom needs a type, a host and a port"
 
+#. placeholder {0}: visible.length
+#. placeholder {1}: fills.length
+#: src/shell/trade-review/TradeReview.tsx
+msgid "选区成交 · {0} / {1} 次"
+msgstr ""
+
 #: src/shell/settings/PageEditor.tsx
 msgid "选好数据集后预览。"
 msgstr "Preview appears once a dataset is chosen."
@@ -33872,6 +34079,7 @@ msgstr "Importance {level}"
 #: src/shell/Gate.tsx
 #: src/shell/trade-review/TradeChart.tsx
 #: src/ui/loading-texts.ts
+#: src/ui/use-insight-labels.ts
 msgid "重试"
 msgstr "Retry"
 
@@ -33908,6 +34116,7 @@ msgstr "Quant research"
 #: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/tools.ts
 #: src/analysis/user-page-columns.ts
 msgid "量比"
 msgstr "Volume ratio"

@@ -13,6 +13,9 @@ const statusLabels = new Map([
   ['PARTIALLY_FILLED', msg`部分成交`],
   ['FILLED', msg`已成交`],
   ['PENDING_CANCEL', msg`待撤`],
+  ['PENDING_UPDATE', msg`待改单`],
+  ['TRIGGERED', msg`已触发`],
+  ['CANCELLED', msg`已撤`],
   ['CANCELED', msg`已撤`],
   ['REJECTED', msg`已拒绝`],
   ['DENIED', msg`已拦截`],
@@ -78,7 +81,7 @@ export function inspectActivity(event: ActivityEvent, view: Pick<StrategyView, '
 function orderKind(status: string) {
   if (status === 'REJECTED' || status === 'DENIED') return 'alert'
   if (status === 'EXPIRED') return 'anomaly'
-  if (status === 'CANCELED') return 'notice'
+  if (status === 'CANCELED' || status === 'CANCELLED') return 'notice'
   return 'run'
 }
 

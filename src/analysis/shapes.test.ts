@@ -15,8 +15,20 @@ describe('视图按形状挂', () => {
   })
 
   it('按形状列出能画的组件', () => {
-    expect(viewsFor('event')).toEqual(['Table', 'Feed', 'Timeline', 'Calendar', 'CnEvents', 'KeyNews', 'ReminderList'])
-    expect(viewsFor('matrix')).toEqual(['Table', 'Plot'])
+    expect(viewsFor('event')).toEqual([
+      'Table',
+      'Feed',
+      'Timeline',
+      'Calendar',
+      'CnEvents',
+      'KeyNews',
+      'ReminderList',
+      'KatanaNewsReader',
+      'KatanaNewsFeed',
+      'KatanaDocReader',
+      'KatanaEventTimeline',
+    ])
+    expect(viewsFor('matrix')).toEqual(['Table', 'Plot', 'KatanaStatementTable'])
   })
 })
 
@@ -38,7 +50,7 @@ describe('排版组件与意图', () => {
   })
 
   it('按推荐顺序列：排名先条形榜、变化先序列图；空间没有（目录里没有地图）', () => {
-    expect(INTENT_VIEWS.ranking).toEqual(['BarList', 'Table'])
+    expect(INTENT_VIEWS.ranking).toEqual(['BarList', 'Table', 'KatanaCompsTable'])
     expect(INTENT_VIEWS.change).toEqual(['Series', 'Sparkline', 'Plot'])
     expect(INTENT_VIEWS.partToWhole).toEqual(['Treemap', 'SegmentBar'])
     expect(INTENT_VIEWS.distribution).toEqual(['Histogram', 'Plot'])

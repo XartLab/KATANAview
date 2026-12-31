@@ -46,7 +46,7 @@ export function progressLabel({ node, places, spec }: Display) {
         ? 100
         : Math.min(99.9, Math.round(node.progress * 1000) / 10)
   const percent = value === null ? '—' : value === 0 && parseDec(node.filledQty)?.gt(0) ? '<0.1%' : value + '%'
-  const bps = node.scope === 'parent' ? slippageBps(node.slippage) : null
+  const bps = (node.scope === 'parent' || node.scope === 'child') && !reason ? slippageBps(node.slippage) : null
   const cost =
     bps === null
       ? ''

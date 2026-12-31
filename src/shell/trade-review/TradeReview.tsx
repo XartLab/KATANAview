@@ -302,9 +302,15 @@ export function TradeReview({ ledger, rows, accountName, connections, trip, onRe
   const zone = useDisplayZone()
   const [page, setPage] = useState(trip ? { id: trip, detail: true } : null)
   const [highlight, setHighlight] = useState<string | null>(null)
+  const [brush, setBrush] = useState<{ trip: string; zone: string; from: number; to: number }>()
   const selected = page && rows.find((item) => item.trip.id === page.id)
   const row = accountName === null ? null : (selected ?? rows[0])
   const trades = useMemo(() => (row ? tradesOf(ledger, row.trip) : null), [ledger, row])
+  const reviewing = !!selected && !!trades && page?.detail
+  const range = reviewing && brush?.trip === selected.trip.id && brush.zone === zone ? brush : undefined
+  const fills = row && trades ? fillsOf(row, trades) : []
+  const visible = range ? fills.filter((f) => f.time >= range.from && f.time <= range.to) : fills
+  const focused = reviewing && highlight ? visible.findIndex((fill) => fill.fillId === highlight) : -1
   const goBack = (
     <Button size="sm" onClick={onReturn}>
       <ArrowLeft />
@@ -323,11 +329,11 @@ export function TradeReview({ ledger, rows, accountName, connections, trip, onRe
       </div>
     )
   const detail = page?.detail === true && page.id === row.trip.id
-  const fills = fillsOf(row, trades)
-  const { markers, link } = chartMarks(row, fills)
+  const { markers, link } = chartMarks(row, visible)
   const count = rows.length
   const open = (next: Row) => {
     setPage({ id: next.trip.id, detail: true })
+    setBrush(undefined)
     setHighlight(null)
   }
   return (
@@ -373,12 +379,13 @@ export function TradeReview({ ledger, rows, accountName, connections, trip, onRe
                 when
                 symbol={row.trip.instrument}
                 tradeId={row.trip.id}
-                from={row.trip.openTime}
-                to={row.trip.closeTime!}
+                from={range?.from ?? row.trip.openTime}
+                to={range?.to ?? row.trip.closeTime!}
+                cursor={visible[focused]}
                 precision={placesFor(row.spec).price ?? 2}
                 zone={zone}
                 fills={markers}
-                link={link}
+                link={range ? null : link}
                 connections={connections}
               />
               <EventTimeline
@@ -396,6 +403,17 @@ export function TradeReview({ ledger, rows, accountName, connections, trip, onRe
                   ref: fill.order,
                 }))}
                 onSelect={(event) => setHighlight(event.id)}
+                onBrush={{
+                  scopeKey: row.trip.id,
+                  selectedId: highlight,
+                  previous: t`上一笔`,
+                  next: t`下一笔`,
+                  reset: t`还原时段`,
+                  onRangeChange: (next) => {
+                    setHighlight(null)
+                    setBrush(next ? { ...next, trip: row.trip.id, zone } : undefined)
+                  },
+                }}
               />
             </>
           ) : (
@@ -417,15 +435,16 @@ export function TradeReview({ ledger, rows, accountName, connections, trip, onRe
       </AnimatePresence>
       <Summary row={row} recent={!detail && row === rows[0]} />
       <div className="jr-fills">
-        <h3>{t`本笔成交 · ${fills.length} 次`}</h3>
+        <h3>{range ? t`选区成交 · ${visible.length} / ${fills.length} 次` : t`本笔成交 · ${fills.length} 次`}</h3>
         <DataGrid
           label={t`本笔成交`}
           columns={fillColumns}
           layout={fillLayout()}
-          rows={fills}
+          rows={visible}
           rowId={(fill) => fill.fillId}
-          rowState={{ isOpened: (fill) => detail && fill.fillId === highlight }}
-          interactive={false}
+          rowState={{ isOpened: (fill) => detail && fill.fillId === highlight, revealRow: visible[focused]?.fillId }}
+          interactive={detail}
+          onOpen={detail ? (fill) => setHighlight(fill.fillId) : undefined}
           density="relaxed"
           collapseColumns={false}
           stretch

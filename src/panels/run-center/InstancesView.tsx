@@ -18,6 +18,7 @@ import { useEngineCurrent } from './AttentionList'
 import { useWidthOf } from '../kit/use-width-of'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import { heldSize, heldUnits, type HeldUnits } from './held-size'
+import { useDirectoryView } from '../../connections/sources/data-sources'
 import { instanceAlerts } from './instance-alerts'
 import { InstanceCell, type InstanceCellId, type InstancePane } from './InstanceCell'
 import { InstanceDetail } from './InstanceDetail'
@@ -194,7 +195,8 @@ export function InstancesView({
   const [initial] = useState(() => new Set(snapshot.instances.map((item) => item.id)))
   const toggle = (id: string, kind: InstancePane) =>
     setOpen(open?.id === id && open.kind === kind ? null : { id, kind })
-  const alertsOf = (item: WatchRow) => instanceAlerts(item, snapshot, records[item.row.instance.id], now)
+  const { byRef } = useDirectoryView()
+  const alertsOf = (item: WatchRow) => instanceAlerts(item, snapshot, records[item.row.instance.id], now, byRef)
   const cell = (part: InstanceCellId, item: WatchRow) => {
     const { row } = item
     const { id } = row.instance
@@ -586,12 +588,13 @@ export function CloseStopPositions({
   instruments: HeldUnits
 }) {
   const { t } = useLingui()
+  const { byRef } = useDirectoryView()
   return (
     <ul className="kc-run-left-items" aria-label={t`要平的仓位`}>
       {positions.map((position) => {
         const code = instrumentCode(position.instrumentId)
         const side = sideName(position.side)
-        const { text, hint } = heldSize(instruments, position.instrumentId, position.quantity)
+        const { text, hint } = heldSize(instruments, position.instrumentId, position.quantity, byRef)
         return (
           <li key={`${position.instrumentId}:${position.side}`} title={hint}>
             {t`${code} ${side}：现在要平 ${text}`}
@@ -605,6 +608,7 @@ export function CloseStopPositions({
 /** 不给「平仓并停止」时说明原因；给的时候什么都不写。 */
 export function CloseStopNote({ offer, instruments }: { offer: CloseStopOffer; instruments: HeldUnits }) {
   const { t } = useLingui()
+  const { byRef } = useDirectoryView()
   if (!offer || offer.kind === 'ready') return null
   if (offer.kind === 'unconfirmed') {
     const rows = [
@@ -625,7 +629,7 @@ export function CloseStopNote({ offer, instruments }: { offer: CloseStopOffer; i
             const code = instrumentCode(row.instrumentId)
             const side = sideName(row.side)
             const { why } = row
-            const { text, hint } = heldSize(instruments, row.instrumentId, row.quantity)
+            const { text, hint } = heldSize(instruments, row.instrumentId, row.quantity, byRef)
             return (
               <li key={`${why}:${row.instrumentId}:${row.side}`} title={hint}>
                 {t`${why}：${code} ${side} ${text}`}

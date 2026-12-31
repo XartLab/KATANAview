@@ -4,7 +4,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { isBackground } from '../priority.ts'
-import { createTradeArchive, sealPages, type TradeArchive, type TradeArchivePort } from './trade-archive.ts'
+import {
+  createTradeArchive,
+  sealPages,
+  TRADE_WINDOW_MAX_ROWS,
+  TradeWindowLimit,
+  type TradeArchive,
+  type TradeArchivePort,
+} from './trade-archive.ts'
 import { INDEX_FRAME_LEN, INDEX_PATTERN } from './dbn.ts'
 import type { TradeRow } from './trade-frames.ts'
 import { DEFAULT_TRADE_SETTINGS, openTradeSettings, type TradeSettingsData } from './trade-settings.ts'
@@ -915,6 +922,96 @@ describe('逐笔存档：文件坏了', () => {
   })
 })
 
+describe('执行分析的只读逐笔窗口', () => {
+  const instrument = '605990.XSHG'
+  const row = (id: number, time: number, count = 1): TradeRow => ({
+    id,
+    count,
+    time,
+    price: (25 + id) * 1e9,
+    size: 12_345,
+    side: 'buy',
+  })
+  const emptyExchange = () => fakeExchange({ first: 1, last: 0, at: every2s(NOON - 700 * SECOND) })
+  it('存档跨帧连续，始端之前、末端当时有成交才出具覆盖；同毫秒与聚合成交都保留', async () => {
+    const exchange = emptyExchange()
+    const { archive, warehouse } = await start(await tempDir(), exchange)
+    const append = (rows: TradeRow[]) => warehouse.trades.append({ instrument, source: 'sim', decimals: 2, rows })
+    expect(await archive.window(instrument, NOON, NOON + 2)).toBeNull()
+    await append([row(10, NOON - 1), row(11, NOON)])
+    await append([row(13, NOON, 2), row(14, NOON + 2)])
+    const snapshot = await archive.window(instrument, NOON, NOON + 2)
+    expect(snapshot?.coverage).toEqual({ from: NOON, rest: 'complete', gaps: [] })
+    expect(snapshot?.trades.map((trade) => trade.id)).toEqual(['11', '13', '14'])
+    expect(snapshot?.trades[0]).toEqual({ id: '11', price: 36, amount: 123.45, time: NOON, side: 'buy' })
+    expect((await archive.window(instrument, NOON - 1, NOON + 2))?.coverage).toBeNull()
+    expect((await archive.window(instrument, NOON, NOON + 3))?.coverage).toBeNull()
+    expect(await archive.window(instrument, NOON + 1, NOON + 1)).toEqual({
+      trades: [],
+      coverage: { from: NOON + 1, rest: 'complete', gaps: [] },
+    })
+    expect(await archive.coverage(instrument, NOON, NOON + 2)).toBeNull()
+    expect(exchange.state.pages).toEqual([])
+    await archive.set({ enabled: false })
+    expect(await archive.window(instrument, NOON, NOON + 2)).toBeNull()
+  })
+  it('断号或仓库报告坏帧保留读出的逐笔，不证明完整覆盖', async () => {
+    let damage = false,
+      removed = false,
+      removing = false
+    const { archive, warehouse } = await start(await tempDir(), emptyExchange(), {
+      store: (store) => ({
+        ...store,
+        async runs(symbol) {
+          return symbol === instrument && removed ? [] : store.runs(symbol)
+        },
+        async read(...args) {
+          const broken = await store.read(...args)
+          if (args[0] === instrument && removing) removed = true
+          return broken || (args[0] === instrument && damage)
+        },
+      }),
+    })
+    const append = (rows: TradeRow[]) => warehouse.trades.append({ instrument, source: 'sim', decimals: 0, rows })
+    await append([row(10, NOON - 1), row(11, NOON)])
+    await append([row(13, NOON + 2)])
+    const partial = await archive.window(instrument, NOON, NOON + 2)
+    expect(partial?.coverage).toBeNull()
+    expect(partial?.trades.map((trade) => trade.id)).toEqual(['11', '13'])
+    await append([row(12, NOON + 1)])
+    damage = true
+    const broken = await archive.window(instrument, NOON, NOON + 2)
+    expect(broken?.coverage).toBeNull()
+    expect(broken?.trades.map((trade) => trade.id)).toEqual(['11', '12', '13'])
+    damage = false
+    removing = true
+    expect((await archive.window(instrument, NOON, NOON + 2))?.coverage).toBeNull()
+  })
+  it('超过条数上限直接停止读取，不返回截断的前缀', async () => {
+    const { archive } = await start(await tempDir(), emptyExchange(), {
+      store: (store) => ({
+        ...store,
+        instruments: async () => [instrument],
+        async read(symbol, from, to, visit) {
+          if (symbol !== instrument) return store.read(symbol, from, to, visit)
+          const rows = TRADE_WINDOW_MAX_ROWS + 1
+          visit({
+            rows,
+            decimals: 0,
+            id: Float64Array.from({ length: rows }, (_, i) => i + 1),
+            time: new Float64Array(rows).fill(NOON),
+            price: new Float64Array(rows).fill(25e9),
+            size: new Float64Array(rows).fill(100),
+            buy: new Uint8Array(rows).fill(1),
+          })
+          return false
+        },
+      }),
+    })
+    await expect(archive.window(instrument, NOON, NOON)).rejects.toBeInstanceOf(TradeWindowLimit)
+  })
+})
+
 describe('逐笔存档：设置', () => {
   it('天数、上限调小会删掉存过的：没确认就不改也不删，说清会删几天、多少；确认了才删', async () => {
     const exchange = fakeExchange({ first: 1, last: 0, at: (id) => NOON - 27 * DAY + id * 6 * 3600 * SECOND })
@@ -1081,6 +1178,27 @@ describe('逐笔存档：设置', () => {
     expect(waits.filter((ms) => ms < 60_000).length).toBe(tried)
   })
 
+  it('执行分析能按原来的数量精度读取已入库的其他场所，不开订阅、不越过总开关', async () => {
+    const exchange = fakeExchange({ first: 1, last: 0, at: every2s(NOON - 700 * SECOND) })
+    const { archive, warehouse } = await start(await tempDir(), exchange)
+    const instrument = '605990.XSHG'
+    await warehouse.trades.append({
+      instrument,
+      source: 'sim',
+      decimals: 2,
+      rows: [
+        { id: 41, count: 1, time: NOON - 2000, price: 25000000000, size: 12345, side: 'buy' },
+        { id: 42, count: 1, time: NOON, price: 25010000000, size: 1000, side: 'sell' },
+      ],
+    })
+    expect(await archive.trades(instrument, NOON - 2000, NOON - 1)).toEqual([
+      { id: '41', time: NOON - 2000, price: 25, amount: 123.45, side: 'buy' },
+    ])
+    expect(await archive.trades('605990.XSHE', NOON - 2000, NOON)).toEqual([])
+    expect(await archive.coverage(instrument, NOON - 2000, NOON)).toBeNull()
+    await archive.set({ enabled: false })
+    expect(await archive.trades(instrument, NOON - 2000, NOON)).toEqual([])
+  })
   it('去掉的品种不再录、数据留着；加回来接着录', async () => {
     const exchange = fakeExchange({ first: 1, last: 0, at: every2s(NOON - 700 * SECOND) })
     const { archive, warehouse } = await start(await tempDir(), exchange)

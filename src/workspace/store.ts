@@ -1947,6 +1947,7 @@ export function createConsoleController(
           from: action.from,
           to: action.to,
           ...(action.trip ? { trip: action.trip } : {}),
+          ...(typeof action.orderId === 'string' && action.orderId ? { orderId: action.orderId } : {}),
         } as const
         // 图表自己和同组的图（跨类：日志点一笔，同组的图收）；别的窗口里同组的图经通道收。
         const charts = found.workspace.layout.panes

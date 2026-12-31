@@ -37,12 +37,113 @@ export const REJECT_CODES = [
 ] as const
 export type RejectCode = (typeof REJECT_CODES)[number]
 
+/** 报价中的数量按基础资产，价格、成本和额度按报价资产。只有服务端能兑现报价号。 */
+export type PaperTransferEvent = {
+  reconciliation?: 'short' | 'cleared'
+  received?: string
+  reviewId?: string
+  fromVersion?: number
+  toVersion?: number
+  id: string
+  amount: string
+  time: number
+  phase: 'pending' | 'settled' | 'reversed'
+  fromBalance: string
+  toBalance: string
+  transit: string
+  entries: string[]
+}
+export type PaperTransferResult =
+  | { ok: true; records: PaperTransferEvent[]; checked?: { id: string; available: string }; duplicate?: boolean }
+  | Rejected
+
+export type PaperRouteLeg = {
+  account: string
+  instrument: string
+  price: string
+  qty: string
+  fee: string
+}
+export type PaperRouteEvent = {
+  seq: number
+  kind: 'submit' | 'fill' | 'cancel' | 'reject'
+  account: string
+  attempt: string
+  qty: string
+  orders?: string[]
+}
+export type PaperRouteProgress = {
+  parent: string
+  target: string
+  filled: string
+  remaining: string
+  state: 'working' | 'retry' | 'closed'
+  events: PaperRouteEvent[]
+  duplicates: number
+  reordered: number
+}
+export type PaperRouteQuote = {
+  progress?: PaperRouteProgress
+  id: string
+  time: number
+  expires: number
+  side: 'buy' | 'sell'
+  base: string
+  quote: string
+  qty: string
+  unfilled: string
+  total: string
+  fees: string
+  average: string
+  legs: PaperRouteLeg[]
+  solver?: 'exact' | 'bounded'
+  blocked?: 'partial' | 'minimum'
+  comparison?: { account: string; saving: string }
+  conversion?: {
+    base: string
+    qty: string
+    spent: string
+    fees: string
+    remainder: string
+    legs: PaperRouteLeg[]
+    balances?: { account: string; proceeds: string; spent: string; remainder: string; qty: string }[]
+    // 同一换出量下的两段结果。空账户表示首段跨场所分配。
+    paths?: {
+      account: string | null
+      proceeds: string
+      qty: string | null
+      remainder: string | null
+      selected: boolean
+    }[]
+  }
+  venues: {
+    account: string
+    instrument: string
+    bid: string | null
+    ask: string | null
+    available: string
+    routed: string
+    feeRate: string
+    credit: string | null
+    turnover: string
+    source?: string
+    observedAt?: number
+    stale?: boolean
+    unit?: string
+    reserved?: string
+    reservedCredit?: string
+    alone: { qty: string; average: string | null; depth?: PaperRouteLeg[] }
+  }[]
+}
+export type PaperRouteResult = { ok: true; quote: PaperRouteQuote } | Rejected
+
 export type TradingResult =
   | {
       ok: true
       message?: Message
       id?: string
       ids?: string[]
+      route?: { settled?: PaperRouteQuote; next?: PaperRouteQuote; progress?: PaperRouteProgress }
       /** 单已经发到交易所，本机存储没记下来：message 要给人看。 */
       unrecorded?: true
       /** 平仓单发出去了，还有挂单没撤掉或没读到：message 要给人看。 */
@@ -441,6 +542,46 @@ type TradingOpDef = { kind: TradingOpKind; roles: readonly Role[]; params: z.Zod
 
 export const TRADING_OPS = {
   // ---- 命令（请求型，一个回答加 done）----
+  'order.routeQuote': {
+    kind: 'request',
+    roles: UI,
+    params: z
+      .object({
+        venues: z
+          .array(
+            z
+              .object({
+                account,
+                instrument,
+                cap: decimal.optional(),
+                lagMs: z.number().int().min(0).max(60000).optional(),
+              })
+              .strict(),
+          )
+          .min(1)
+          .max(16),
+        side: z.enum(['buy', 'sell']),
+        qty: decimal,
+        limit: decimal.optional(),
+        slot: z.enum(['first', 'second']).optional(),
+        convertTo: instrument.optional(),
+        singleVenue: z.boolean().optional(),
+        requireFull: z.boolean().optional(),
+        minReceive: decimal.optional(),
+      })
+      .strict(),
+  },
+  'order.routeFill': {
+    kind: 'request',
+    roles: UI,
+    params: z
+      .object({
+        cid,
+        quote: cid,
+        action: z.enum(['release', 'partial', 'cancel', 'reject', 'failConversion']).optional(),
+      })
+      .strict(),
+  },
   'order.check': { kind: 'request', roles: BOTH, params: z.object({ request: orderRequestSchema }).strict() },
   'order.place': { kind: 'request', roles: UI, params: z.object({ cid, request: orderRequestSchema }).strict() },
   'order.amend': {
@@ -550,6 +691,53 @@ export const TRADING_OPS = {
       .strict(),
   },
   'margin.set': { kind: 'request', roles: UI, params: z.object({ cid, change: marginChange }).strict() },
+  'portfolio.history': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ account, offset: z.number().int().nonnegative() }).strict(),
+  },
+  'portfolio.review': {
+    kind: 'request',
+    roles: UI,
+    params: z
+      .object({
+        cid,
+        account,
+        key: text(4096),
+        previous: cid.nullable(),
+        note: z.string().trim().min(1).max(200),
+        reviewer: z.string().trim().min(1).max(60),
+        status: z.enum(['open', 'reviewed']),
+      })
+      .strict(),
+  },
+  'account.paper.transfer': {
+    kind: 'request',
+    roles: UI,
+    params: z
+      .object({
+        cid,
+        from: account,
+        to: account,
+        currency: text(16),
+        step: z.discriminatedUnion('kind', [
+          z.object({ kind: z.literal('history') }).strict(),
+          z.object({ kind: z.literal('check'), amount: decimal }).strict(),
+          z.object({ kind: z.enum(['submit', 'reverse']), id: cid }).strict(),
+          z.object({ kind: z.literal('settle'), id: cid, received: decimal.optional() }).strict(),
+          z
+            .object({
+              kind: z.literal('review'),
+              id: cid,
+              received: decimal,
+              reviewer: z.string().trim().min(1).max(60),
+              note: z.string().trim().min(1).max(200),
+            })
+            .strict(),
+        ]),
+      })
+      .strict(),
+  },
   'account.paper.open': {
     kind: 'request',
     roles: UI,
@@ -754,6 +942,19 @@ export type RiskLock = {
   reason: string
 }
 
+export type CustodyReview = {
+  id: string
+  account: string
+  key: string
+  reviewer: string
+  status: 'open' | 'reviewed'
+  note: string
+  updated: number
+}
+export type LimitRevision = { at: number; version: number; limits: RiskLimit[] }
+export type PortfolioHistoryPage =
+  | { ok: true; limits: LimitRevision[]; reviews: CustodyReview[]; more: boolean }
+  | { ok: false }
 export type RiskHistoryEntry = {
   id: string
   time: number

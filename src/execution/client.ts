@@ -26,6 +26,8 @@ import {
   type OrderRequestInput,
   type PendingExecution,
   type RejectCode,
+  type PortfolioHistoryPage,
+  type PaperTransferResult,
   type PaperAccountInput,
   type PaperSettingsInput,
   type ReplayAccountInput,
@@ -35,6 +37,8 @@ import {
   type RiskView as WireRiskView,
   type RiskWatchItem,
   type TradingOpInput,
+  type PaperRouteResult,
+  type PaperRouteQuote,
   type EstopResult,
   type TradingRequestOp,
   type TradingResult,
@@ -239,7 +243,9 @@ function faultResult(error: unknown): ExecutionResult {
 type Written = Exclude<
   TradingRequestOp,
   | 'order.check'
+  | 'order.routeQuote'
   | 'position.preview'
+  | 'portfolio.history'
   | 'risk.probe'
   | 'margin.setting'
   | 'margin.estimate'
@@ -738,6 +744,14 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     store,
     // 命令（都是意图：服务按锁、风控、账户、场所重新判，回答是服务算好的）
     place,
+    routeQuote: (params: TradingOpInput<'order.routeQuote'>) =>
+      send('order.routeQuote', params, { resendOnDisconnect: false }) as Promise<Translated<PaperRouteResult>>,
+    releaseRoute: (quote: PaperRouteQuote) =>
+      command('order.routeFill', { quote: quote.id, action: 'release' }, { resendOnDisconnect: false }),
+    fillRoute: (quote: PaperRouteQuote, action?: TradingOpInput<'order.routeFill'>['action']) =>
+      guarded({ kind: 'order', legs: [...quote.legs, ...(quote.conversion?.legs ?? [])] }, () =>
+        command('order.routeFill', { quote: quote.id, ...(action ? { action } : {}) }, { resendOnDisconnect: false }),
+      ),
     amend: (
       order: string,
       patch: { qty?: string; price?: string; stopPrice?: string; triggerPxType?: TriggerPxType },
@@ -867,7 +881,15 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     setMarginMode: (account: string, instrument: string, mode: 'cross' | 'isolated') =>
       command('margin.set', { change: { kind: 'mode', account, instrument, mode } }),
     openReplayAccount: (input: ReplayAccountInput) => command('account.replay.open', { input }),
+    portfolioHistory: (account: string, offset: number) =>
+      send('portfolio.history', { account, offset }) as Promise<PortfolioHistoryPage>,
+    reviewCustody: (params: WithoutCid<'portfolio.review'>) =>
+      send('portfolio.review', { cid: newCid(), ...params }) as Promise<{ ok: boolean }>,
     /** 开本机模拟账户（#1108）。 */
+    paperTransfer: (params: WithoutCid<'account.paper.transfer'>) =>
+      send('account.paper.transfer', { cid: newCid(), ...params }, { resendOnDisconnect: false }) as Promise<
+        Translated<PaperTransferResult>
+      >,
     openPaperAccount: (input: PaperAccountInput) => command('account.paper.open', { input }),
     /** 重置模拟盘账户：挂单撤掉，持仓与成交清空，资金回初始。 */
     resetPaperAccount: (account: string) => command('account.paper.reset', { account }),

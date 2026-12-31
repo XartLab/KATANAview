@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
-import type { Intent, IntentBy, Ledger, Order } from '@katanaview/ledger'
+import type { Intent, IntentBy, Ledger, Order, Trade } from '@katanaview/ledger'
 
 // 谁下的单（#429 的 by）落到台账表上：订单、成交、仓位都能按策略实例看。策略单的名字取意图里的策略编号；
 // 引擎写进台账的单（engine-ledger.ts）没有意图，by 是 strategy、备注是实例号，就用备注。别的来源不猜，旧单没有 by 读成「不可知」。
@@ -49,9 +49,12 @@ export function intentOwner(intent: Pick<Intent, 'by' | 'strategyId'>): Owner {
 
 /** 策略意图的编号：意图号 → 策略编号。只留策略单的（人工单量大，用不到）。 */
 export function readIntentStrategies(ledger: Ledger): Map<string, string | null> {
+  return intentStrategies(ledger.queryAll({ kind: 'intents' }) as Intent[])
+}
+
+export function intentStrategies(intents: readonly Intent[]): Map<string, string | null> {
   const map = new Map<string, string | null>()
-  for (const intent of ledger.queryAll({ kind: 'intents' }) as Intent[])
-    if (intent.by === 'strategy') map.set(intent.id, intent.strategyId)
+  for (const intent of intents) if (intent.by === 'strategy') map.set(intent.id, intent.strategyId)
   return map
 }
 
@@ -63,19 +66,10 @@ export function ownersByOrder(
   return new Map(orders.map((order) => [order.id, orderOwner(order, intentStrategy)]))
 }
 
-/**
- * 仓位归哪个策略：这个账户这个品种上最近一张策略单的策略（orders 按时间倒序）。没有策略单的仓位是 null（「无策略」）。
- * 同一品种上几个策略都在下单时只认最近的那个，账户里的净仓位本来就分不开。
- */
-export function positionStrategies(orders: readonly Order[], owners: ReadonlyMap<string, Owner>) {
-  const map = new Map<string, string>()
-  for (const order of orders) {
-    const owner = owners.get(order.id)
-    if (owner?.kind !== 'strategy' || owner.name === null) continue
-    const key = `${order.accountId}\u0000${order.instrument}`
-    if (!map.has(key)) map.set(key, owner.name)
-  }
-  return (accountId: string, instrument: string): string | null => map.get(`${accountId}\u0000${instrument}`) ?? null
+/** 开仓批次只认已成交的委托。均价记账可能没有原始成交编号，保留未归属。 */
+export function lotOwners(trades: readonly Trade[], owners: ReadonlyMap<string, Owner>) {
+  const byId = new Map(trades.filter((r) => r.kind === 'fill' && r.deletedAt == null).map((r) => [r.id, r]))
+  return (id: string): Owner => owners.get(byId.get(id)?.orderId ?? '') ?? UNKNOWN_OWNER
 }
 
 /** 筛选条的选项：按 ownerSort 排，每项带行数。 */

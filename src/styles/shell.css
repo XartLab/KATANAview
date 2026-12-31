@@ -399,7 +399,8 @@
 .kc-tab-shell::after {
   content: '';
   position: absolute;
-  inset: auto 8px 0;
+  /* 选中线放在工作区上沿，避免与下一排窗格的焦点线相连。 */
+  inset: 0 8px auto;
   height: 2px;
   pointer-events: none;
   background: var(--accent);

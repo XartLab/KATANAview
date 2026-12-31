@@ -483,7 +483,12 @@ export type GatewayDeps = {
   storage: { getItem: (key: string) => string | null; setItem: (key: string, value: string) => void }
   replay: ReplayPort
   /** 模拟盘（#1108）：实时行情与 A 股规则；不给就没有模拟盘场所（账户建不了）。 */
-  paper?: { feed: PaperFeed; rules: PaperRules }
+  paper?: {
+    feed: PaperFeed
+    rules: PaperRules
+    /** 尚未成交的模拟报价。未传品种查预占现金，传品种查预占的可卖数量。 */
+    quoteHold?: (account: string, instrument?: string) => Dec
+  }
   /** 台账里还没有的品种，从这里取规格（品种目录）；认不得返回 null。 */
   specFor: (instrument: string) => InstrumentInput | null
   /**
@@ -538,6 +543,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 type Prepared = {
+  firmQuote?: true
   checked: Checked<OrderFields, 'submit'>
   account: Account
   venue: Venue
@@ -697,6 +703,8 @@ export function createGateway(deps: GatewayDeps) {
   }
   // 强平的撤单和成交也会同步回报。外层每平一步都会重新读这一池，不从回报里递归强平。
   const liquidating = new Set<string>()
+  // 场所业务拒单是可预期回滚，不能按存储故障停掉其他模拟账户。
+  class PaperRouteInterrupt extends Error {}
   const liquidation: LiquidationHook = {
     applies: (instrument) => fact(`applies|${instrument}`, () => hasMargin(specKnown(instrument))),
     batch(run, stop, command) {
@@ -717,6 +725,9 @@ export function createGateway(deps: GatewayDeps) {
       try {
         return transaction(run, scope)
       } catch (error) {
+        // 隔离盘的现货兑换不修改待确认队列或回放状态。外层事务尚未回滚，此时通知会把
+        // 临时成交的版本号推给 ledger.watch，令常驻订阅漏掉重试时复用同一版本号的第一段。
+        if (!command && error instanceof PaperRouteInterrupt) throw error.cause
         return reject('venue', scope.rollback(error))
       } finally {
         matching = undefined
@@ -1089,7 +1100,23 @@ export function createGateway(deps: GatewayDeps) {
       spec = (ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]).find((item) => item.ref === instrument)
     } else {
       const input = deps.specFor(instrument)
-      if (input?.minQty !== undefined && (input.minQty !== spec.minQty || input.qtyStep !== spec.qtyStep)) {
+      // 旧版模拟目录把沪深北证券存成现货。只在正式股票规格、币种和每股单位都能核实时纠正。
+      if (
+        spec.kind === 'spot' &&
+        input?.kind === 'stock' &&
+        input.ref === spec.ref &&
+        /^\d{6}\.(XSHG|XSHE|BJSE)$/.test(spec.ref) &&
+        spec.base === spec.ref.slice(0, 6) &&
+        input.base === spec.base &&
+        input.quote === 'CNY' &&
+        spec.quote === input.quote &&
+        spec.contractSize === '1' &&
+        input.contractSize === '1' &&
+        input.allowShort !== true
+      ) {
+        if (!result(write({ type: 'instrument.upsert', spec: input })).ok) return null
+        spec = storedSpec(instrument)
+      } else if (input?.minQty !== undefined && (input.minQty !== spec.minQty || input.qtyStep !== spec.qtyStep)) {
         if (
           !result(write({ type: 'instrument.upsert', spec: { ...spec, minQty: input.minQty, qtyStep: input.qtyStep } }))
             .ok
@@ -1266,7 +1293,15 @@ export function createGateway(deps: GatewayDeps) {
       .derive()
       .positions(accountId)
       .find((row) => row.instrument === instrument && row.leg === 'net')?.qty ?? '0'
-  const rules = createOrderRules({ ordersOf, netQty, isLiveOrder, reduceRoom, specOf: storedSpec, amendedQty })
+  const rules = createOrderRules({
+    ordersOf,
+    netQty,
+    quoteHold: deps.paper?.quoteHold,
+    isLiveOrder,
+    reduceRoom,
+    specOf: storedSpec,
+    amendedQty,
+  })
 
   // ---- 风控（决策记录 0021） ----
 
@@ -1578,7 +1613,8 @@ export function createGateway(deps: GatewayDeps) {
     // 永续押着的保证金、浮亏不能拿去买现货；浮盈也还不是现金
     const { available, isolatedMargin } = accountMargin(marginInput(account, { dropOrder: [...dropped] }))
     const unlocked = crossCash(cash, isolatedMargin!)!
-    return available === null ? unlocked : D.min(unlocked, dec(available))
+    const free = available === null ? unlocked : D.min(unlocked, dec(available))
+    return deps.paper?.quoteHold ? free.minus(deps.paper.quoteHold(account.id)) : free
   }
 
   function marginBlock(
@@ -3628,6 +3664,7 @@ export function createGateway(deps: GatewayDeps) {
           id: at(ids, index),
           accountId: account.id,
           ...at(checked, index),
+          ...(prepared.firmQuote ? { firmQuote: true as const } : {}),
           ...(index === 0 && slice ? { slice } : {}),
           ...('triggerPxType' in input ? { triggerPxType: input.triggerPxType } : {}),
           parentId: index === 0 ? null : at(ids, 0),
@@ -3772,6 +3809,7 @@ export function createGateway(deps: GatewayDeps) {
     by: By | 'engine',
     engine?: EngineCall,
     accepted?: { agent: string; reason?: string },
+    firmQuote?: true,
   ): GatewayResult {
     const halted = stoppedFor(request?.account)
     if (halted) return halted
@@ -3788,7 +3826,7 @@ export function createGateway(deps: GatewayDeps) {
       stop: normalize(request?.stopLoss),
       target: normalize(request?.takeProfit),
     }
-    const result = placeChecked(request, trace)
+    const result = placeChecked(request, trace, firmQuote)
     return result.ok || trace.intentId !== null ? result : recordHumanRejected(request, trace, result)
   }
 
@@ -3957,7 +3995,7 @@ export function createGateway(deps: GatewayDeps) {
       : badSlice()
   }
 
-  function placeChecked(request: OrderRequest, trace: HumanTrace): GatewayResult {
+  function placeChecked(request: OrderRequest, trace: HumanTrace, firmQuote?: true): GatewayResult {
     const prepared = prepare(request)
     if (lockEngaged()) {
       // 请求本身都校验不过，分类算不出：按增加处理
@@ -4016,7 +4054,7 @@ export function createGateway(deps: GatewayDeps) {
     )
     trace.intentId = intentId
     const result = submitAll(
-      prepared,
+      firmQuote ? { ...prepared, firmQuote } : prepared,
       true,
       deferred,
       intentId === null ? undefined : { by: trace.by, intentId, clientId: null },
@@ -7728,7 +7766,43 @@ export function createGateway(deps: GatewayDeps) {
     /** 待确认订单过期的清理（服务在读队列之前调）。 */
     sweepPending,
     checkReverse,
-    place: (...args: Parameters<typeof place>) => command(args[0]?.account, () => place(...args)),
+    place: (
+      request: OrderRequest,
+      by: By | 'engine',
+      engine?: EngineCall,
+      accepted?: { agent: string; reason?: string },
+    ) => command(request?.account, () => place(request, by, engine, accepted)),
+    fillPaperRoute: (orders: OrderRequest[], decline?: { at: number; reason: Error }): GatewayResult => {
+      if (
+        !paperMade ||
+        !orders.length ||
+        orders.some((order) => accountOf(order.account)?.source !== 'paper' || order.type !== 'limit' || order.slice)
+      )
+        return actorResult()
+      // 全部是本地撮合，不需要外部提交前的落盘点。两段和所有场所共享一个可回滚的事务。
+      const finish = decline && paperMade.beginPlan?.()
+      let committed = false
+      try {
+        const response = paperMade.command(() => {
+          const ids: string[] = []
+          for (const order of orders) {
+            // 仅供隔离盘的跨币兑换演练：在第一段真实入账后、第二段入账前触发同一个事务回滚。
+            if (decline && ids.length === decline.at)
+              throw new PaperRouteInterrupt('Paper route declined', { cause: decline.reason })
+            const result = place(order, 'ui', undefined, undefined, true)
+            if (!result.ok && !ids.length) return result
+            if (!result.ok || !result.id || orderOf(result.id)?.state !== 'filled')
+              throw new Error('模拟路由未能全部记账')
+            ids.push(result.id)
+          }
+          return { ok: true as const, ids }
+        }, true)
+        committed = response.ok
+        return response
+      } finally {
+        finish?.(committed)
+      }
+    },
     placeLimitUp,
     amend: orderCommand((id, patch: Parameters<typeof amend>[1], by: By | 'engine', engine?: EngineCall) =>
       amend(id, patch, by, engine),

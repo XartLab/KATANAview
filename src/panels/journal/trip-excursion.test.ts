@@ -13,7 +13,8 @@ import {
   excursionState,
   excursionTitle,
 } from './trip-excursion-view'
-import { loadTripPrices, pickFrame, TICK_PAGE, type TripPrices } from './trip-prices'
+import { TICK_PAGE } from '../kit/trade-window'
+import { loadTripPrices, pickFrame, type TripPrices } from './trip-prices'
 import { tripsColumns } from './trips-columns'
 import { tripsColumnSpecs } from '../ledger-tables/journal-columns'
 import type { TripRow } from './trips-view'

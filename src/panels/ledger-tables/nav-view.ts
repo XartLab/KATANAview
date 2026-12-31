@@ -9,9 +9,11 @@ import {
   formatMoneyAmount,
   formatSignedMoney,
   roundStats,
+  type Batch,
   type DayClose,
   type FillIn,
   type NavFill,
+  type NavInstrument,
   navPeriod,
   type NavInput,
   type NavPoint,
@@ -86,7 +88,7 @@ const sessionEnd = (symbol: string) => {
 }
 
 /** 一根日 K 换成的交易日收盘，带高低价与这根的起止（回合内最大浮亏用）。 */
-export type DayBar = DayClose & { open: number; end: number; high: string; low: string }
+export type DayBar = DayClose & { open: number; end: number; high: string; low: string; volume?: number }
 
 /** 一天的定版时刻：A 股北京时间 15:05（同晨报复盘的 settledAt，#447「收盘 15:00，留 5 分钟给上游落定」，#2728 实现决定）。 */
 function settleOf(day: string, symbol: string, end: NonNullable<ReturnType<typeof sessionEnd>>): number {
@@ -100,12 +102,18 @@ function settleOf(day: string, symbol: string, end: NonNullable<ReturnType<typeo
  * 日 K → 交易日收盘。有交易规则的交易所按规则的时区写交易日；A 股在北京时间 15:05 定版（settleOf），别的有规则的取最后一段连续竞价
  * 或收盘集合竞价的结束（market 包的 rules）；没有规则的（加密货币 24 小时）按 UTC 日，这根日 K 结束时（开盘 + 1 天，即 UTC 零点）才算收盘。
  */
-export function dayCloses(bars: readonly Bar[], symbol: string): DayBar[] {
+export function dayCloses(bars: readonly Bar[], symbol: string, includeVolume = false): DayBar[] {
   const end = sessionEnd(symbol)
   return bars
     .filter((bar) => Number.isFinite(bar.close) && bar.close > 0)
     .map((bar) => {
-      const price = { open: bar.time, end: bar.time + DAY_MS, high: String(bar.high), low: String(bar.low) }
+      const price = {
+        open: bar.time,
+        end: bar.time + DAY_MS,
+        high: String(bar.high),
+        low: String(bar.low),
+        ...(includeVolume ? { volume: bar.volume } : {}),
+      }
       if (!end)
         return { day: formatDate(bar.time, 'utc'), settleAt: bar.time + DAY_MS, close: String(bar.close), ...price }
       const day = formatDate(bar.time, end.zone)
@@ -129,7 +137,29 @@ export function tradingDayOf(time: number, symbol: string): string {
   return formatDate(time, sessionEnd(symbol)?.zone ?? 'utc')
 }
 
-export type NavModelInstrument = {
+/** 台账成交 → 净值成交；recorded 时带批次的时刻当记账时刻（批次找不到就当成当场记的）。 */
+export function navFills(
+  trades: readonly Trade[],
+  batches: ReadonlyMap<string, Pick<Batch, 'time'>>,
+  recorded: boolean,
+) {
+  return trades.map((trade): NavFill => {
+    const fill: NavFill = {
+      id: trade.id,
+      kind: trade.kind,
+      side: trade.side,
+      qty: trade.qty,
+      price: trade.price,
+      time: trade.time,
+      seq: trade.seq,
+      fees: trade.fees,
+    }
+    const at = batches.get(trade.batchId)?.time
+    return recorded && at !== undefined ? { ...fill, recordedAt: at } : fill
+  })
+}
+
+export type NavModelInstrument = Pick<NavInstrument, 'costMethod' | 'leg'> & {
   instrument: string
   spec: SpecIn
   /** 带记账时刻的成交（模拟盘：批次时刻）；回放不带，定版值等于现值。 */

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { canon, dec, type Dec } from './num.ts'
+import { canon, dec, parseDec, type Dec } from './num.ts'
+import { exitLegOf } from './legs.ts'
 import { slippageOf, type Slippage } from './slippage.ts'
 import type {
   Arrival,
@@ -38,6 +39,11 @@ export function arrivalBook(arrival: Arrival | null | undefined): ArrivalBook | 
   return null
 }
 
+export function pricedIntent(intent: Intent | undefined) {
+  const book = arrivalBook(intent?.arrival)
+  return parseDec(book?.bid)?.gt(0) && parseDec(book?.ask)?.gt(0) ? intent : undefined
+}
+
 export type FillSlippage = { slippage: Slippage; basis: ArrivalBasis | null }
 
 /** 一笔（或一批的均价）成交相对到达价的滑点：正 = 对我们不利（成本），负 = 有利，符号口径同 slippage.ts。 */
@@ -63,6 +69,7 @@ export type TraceSource = {
 
 export type TraceFill = {
   tradeId: string
+  execId: string | null
   time: number
   side: 'buy' | 'sell'
   qty: string
@@ -81,6 +88,9 @@ export type TraceStep =
       by: IntentBy | 'unknown'
       agent: string | null
       strategyId: string | null
+      strategyVersionId: string | null
+      inherited?: boolean
+      parentPrice?: boolean
       arrival: Arrival | null
     }
   | { stage: 'gate'; time: number | null; verdict: IntentVerdict | 'unknown'; rules: string[]; reason: Message | null }
@@ -90,6 +100,7 @@ export type TraceStep =
   | { stage: 'chart'; time: number | null; count: number; instrument: string }
 
 export type OrderTrace = {
+  method?: NonNullable<Order['slice']>['method']['kind']
   order: Order
   steps: TraceStep[]
   fills: TraceFill[]
@@ -121,18 +132,75 @@ export function fillsOf(orderId: string, trades: readonly Trade[]): Trade[] {
     .sort((a, b) => a.time - b.time || a.seq - b.seq)
 }
 
-/** 到达价：这张单自己的意图记的；子单没有意图时用最近的有到达价的祖先的（算法单的基准是父单决定那一刻）。 */
-export function arrivalOf(order: Order, source: Pick<TraceSource, 'orders' | 'intents'>): Arrival | null {
+/** 意图必须能回到同一账户、品种和方向。旧资料没有委托请求时仍核对其余身份。 */
+export function intentOf(order: Order, intents: TraceSource['intents']) {
+  const intent = order.intentId ? intents.get(order.intentId) : undefined
+  return intent &&
+    intent.deletedAt === null &&
+    (intent.id === undefined || intent.id === order.intentId) &&
+    intent.accountId === order.accountId &&
+    intent.instrument === order.instrument &&
+    (!intent.request?.side || intent.request.side === order.side)
+    ? intent
+    : undefined
+}
+
+// 追踪、成本和委托表沿同一条母子关系取价。策略版本只来自下单决定，不用策略名、备注或算法名猜。
+export function executionOrigin(
+  order: Order,
+  intents: TraceSource['intents'],
+  lookup: (id: string) => Order | null | undefined,
+  strategy?: string,
+) {
+  let method: NonNullable<Order['slice']>['method']['kind'] | undefined
+  let decision: Intent | undefined, reference: Intent | undefined
   const seen = new Set<string>()
-  let current: Order | undefined = order
-  while (current && !seen.has(current.id)) {
+  let current: Order | null | undefined = order
+  while (current) {
+    if (
+      seen.has(current.id) ||
+      current.deletedAt !== null ||
+      current.accountId !== order.accountId ||
+      current.instrument !== order.instrument ||
+      current.side !== order.side
+    )
+      return null
     seen.add(current.id)
-    const arrival = current.intentId ? source.intents.get(current.intentId)?.arrival : null
-    if (arrival) return arrival
-    const parentId: string | null | undefined = current.parentId
-    current = parentId ? source.orders.find((item) => item.id === parentId) : undefined
+    if (current.slice) {
+      if (method && method !== current.slice.method.kind) return null
+      method = current.slice.method.kind
+    }
+    if (current.intentId) {
+      const intent = intentOf(current, intents)
+      if (
+        !intent ||
+        (strategy && intent.strategyId && intent.strategyId !== strategy) ||
+        (decision?.strategyId && intent.strategyId && decision.strategyId !== intent.strategyId)
+      )
+        return null
+      decision ??= intent
+      reference ??= pricedIntent(intent)
+    } else if (strategy && current.by === 'strategy' && current.comment?.trim() && current.comment.trim() !== strategy)
+      return null
+    if (!current.parentId) return { method, decision, reference }
+    if (exitLegOf(current)) return null
+    current = lookup(current.parentId)
   }
   return null
+}
+
+function originOf(order: Order, source: Pick<TraceSource, 'orders' | 'intents'>) {
+  return executionOrigin(order, source.intents, (id) => source.orders.find((o) => o.id === id && o.deletedAt === null))
+}
+
+export function arrivalOf(order: Order, source: Pick<TraceSource, 'orders' | 'intents'>): Arrival | null {
+  return originOf(order, source)?.reference?.arrival ?? null
+}
+
+function orderFills(order: Order, trades: readonly Trade[]) {
+  return fillsOf(order.id, trades).filter(
+    (t) => t.accountId === order.accountId && t.instrument === order.instrument && t.side === order.side,
+  )
 }
 
 const specOf = (source: TraceSource, instrument: string): Pick<InstrumentSpec, 'kind' | 'contractSize'> =>
@@ -145,6 +213,7 @@ export function traceFill(
 ): TraceFill {
   return {
     tradeId: trade.id,
+    execId: trade.execId ?? null,
     time: trade.time,
     side: trade.side,
     qty: trade.qty,
@@ -157,22 +226,27 @@ export function traceFill(
 
 /** 追踪一张委托；台账里没有这张单返回 null。 */
 export function traceOrder(orderId: string, source: TraceSource): OrderTrace | null {
-  const order = source.orders.find((item) => item.id === orderId && item.deletedAt === null)
-  if (!order) return null
-  const intent = order.intentId ? (source.intents.get(order.intentId) ?? null) : null
-  const by: IntentBy | 'unknown' = order.by ?? intent?.by ?? 'unknown'
-  const arrival = intent?.arrival ?? null
+  const matches = source.orders.filter((item) => item.id === orderId && item.deletedAt === null)
+  if (matches.length !== 1) return null
+  const order = matches[0]!
+  const intent = intentOf(order, source.intents)
+  const origin = originOf(order, source)
+  const decision = intent ?? origin?.decision
+  const by: IntentBy | 'unknown' = decision?.by ?? order.by ?? 'unknown'
+  const arrival = origin?.reference?.arrival ?? null
   const spec = specOf(source, order.instrument)
-  const trades = fillsOf(order.id, source.trades)
-  const fills = trades.map((trade) => traceFill(trade, arrivalOf(order, source), spec))
+  const fills = orderFills(order, source.trades).map((trade) => traceFill(trade, arrival, spec))
 
   const steps: TraceStep[] = [
     {
       stage: 'intent',
-      time: intent?.time ?? null,
+      time: decision?.time ?? null,
       by,
-      agent: intent?.agent ?? null,
-      strategyId: intent?.strategyId ?? null,
+      agent: decision?.agent ?? null,
+      strategyId: decision?.strategyId ?? null,
+      strategyVersionId: decision?.strategyVersionId ?? null,
+      inherited: !intent && !!decision,
+      parentPrice: !!arrival && origin?.reference !== intent,
       arrival,
     },
     {
@@ -224,7 +298,7 @@ export function traceOrder(orderId: string, source: TraceSource): OrderTrace | n
     fees: sumFees(fills.flatMap((fill) => fill.fees)),
   })
   steps.push({ stage: 'chart', time: last, count: fills.length, instrument: order.instrument })
-  return { order, steps, fills, hasEvents }
+  return { order, steps, fills, hasEvents, method: origin?.method }
 }
 
 /** 同币种同类的费用加起来（扣费为正，返佣为负）。 */
@@ -248,6 +322,7 @@ export function traceRejected(intent: Intent): TraceStep[] {
       by: intent.by,
       agent: intent.agent,
       strategyId: intent.strategyId,
+      strategyVersionId: intent.strategyVersionId,
       arrival: intent.arrival,
     },
     {
@@ -296,11 +371,15 @@ function rollup(order: Order, children: readonly OrderNode[], ownFilled: Dec): {
 
 /** 一棵（顶层单为根的）订单树；没有子单的单也是一个节点。 */
 export function orderNode(order: Order, source: TraceSource): OrderNode {
+  return buildNode(order, source, new Set())
+}
+function buildNode(order: Order, source: TraceSource, seen: Set<string>): OrderNode {
+  seen.add(order.id)
   const children = source.orders
-    .filter((item) => item.parentId === order.id && item.deletedAt === null)
+    .filter((item) => relatedChild(order, item) && !seen.has(item.id))
     .sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))
-    .map((child) => orderNode(child, source))
-  const own = fillsOf(order.id, source.trades).reduce((sum, trade) => sum.plus(trade.qty), dec('0'))
+    .map((child) => buildNode(child, source, seen))
+  const own = orderFills(order, source.trades).reduce((sum, trade) => sum.plus(trade.qty), dec('0'))
   const { filled, notional } = rollup(order, children, own)
   const target = dec(order.qty)
   const avg = filled.gt(0) && notional.gt(0) ? notional.div(filled) : null
@@ -323,12 +402,22 @@ export function orderNode(order: Order, source: TraceSource): OrderNode {
   }
 }
 
+const relatedChild = (parent: Order, child: Order) =>
+  child.parentId === parent.id &&
+  parent.deletedAt === null &&
+  child.deletedAt === null &&
+  parent.instrument === child.instrument &&
+  parent.accountId === child.accountId
+
 /** 顶层的单（没有父单，或父单不在台账里）。 */
 export function rootOrders(orders: readonly Order[]): Order[] {
-  const ids = new Set(orders.map((order) => order.id))
-  return orders.filter((order) => !order.parentId || !ids.has(order.parentId))
+  const byId = new Map(orders.map((o) => [o.id, o]))
+  return orders.filter((order) => {
+    const parent = order.parentId ? byId.get(order.parentId) : undefined
+    return !parent || !relatedChild(parent, order)
+  })
 }
 
 /** 有子单的父单（算法单、括号单的入场单）。 */
 export const hasChildren = (order: Order, orders: readonly Order[]): boolean =>
-  orders.some((item) => item.parentId === order.id && item.deletedAt === null)
+  orders.some((item) => relatedChild(order, item))

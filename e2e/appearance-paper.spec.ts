@@ -199,6 +199,8 @@ test('浅色主题 Paper：设置里切过去整个应用变浅，看板格子�
 
   // 订单簿没单独设底色：跟别的内容面同一个底，不是地面灰。
   const book = page.locator('.kc-order-book').first()
+  const panel = await book.evaluate((el) => getComputedStyle(el).getPropertyValue('--bg-300').trim())
+  expect(panel.toLowerCase()).toBe('#ffffff')
   await expect(book).toHaveCSS('background-color', 'rgb(255, 255, 255)')
 
   // 设置 › 菜单的预览：小标题与空态字在浅色下也要看得清。

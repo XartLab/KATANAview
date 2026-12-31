@@ -81,7 +81,7 @@ function linkSpan(scope: PrimitiveScope, link: TradeLink) {
 const TAG_GAP = 8
 const TAG_HALF = 9
 
-type HitBox = Obstacle & { marker: FillMarker; count: number; x: number }
+type HitBox = Obstacle & { marker: FillMarker; merged?: string[]; count: number; x: number }
 
 export function fillMarkersPrimitive(
   obstacles: (scope: PrimitiveScope) => readonly Obstacle[] = () => [],
@@ -215,6 +215,8 @@ export function fillMarkersPrimitive(
         const x = scope.column(index)
         const previous = buy ? below : above
         if (marker.compact && previous && mergeArrows((x - previous.x) / dpr, ARROW.half * 2)) {
+          previous.merged ??= [previous.marker.id]
+          previous.merged.push(marker.id)
           previous.count += marker.count ?? 1
           continue
         }
@@ -293,6 +295,11 @@ export function fillMarkersPrimitive(
   return {
     primitive,
     tip,
+    // 只认屏幕上实际合并的箭头。缩放后邻柱也可能合并，反向查时间段会认错单。
+    ids(id: string): readonly string[] {
+      const area = hitBoxes.find((box) => box.marker.id === id)
+      return area ? (area.merged?.slice() ?? [id]) : []
+    },
     /** 整份替换；内容没变就不重画（回放里每个动静都会来）。 */
     set(next: readonly FillMarker[]) {
       const cleaned = clean(next).sort((a, b) => a.time - b.time)

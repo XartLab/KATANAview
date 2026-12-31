@@ -151,3 +151,7 @@ export function ticksOf(from: number, to: number, zone: DisplayZone): number[] {
   for (let at = Math.ceil((from + offset) / step) * step - offset; at <= to; at += step) ticks.push(at)
   return ticks
 }
+
+export function receiptRange(a: number, b: number, from: number, to: number): [number, number] {
+  return [Math.max(from, Math.floor(a / 1000) * 1000), Math.min(to, Math.floor(b / 1000) * 1000 + 999)]
+}

@@ -1,0 +1,12 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 成交核对对话框：一句结论、差异表、没收下的原因。 */
+.kc-fill-check {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+.kc-fill-check p {
+  margin: 0;
+  color: var(--ink-200);
+}

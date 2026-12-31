@@ -2,6 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import ReactGridLayout, { useContainerWidth, verticalCompactor, type Layout } from 'react-grid-layout'
+import { createScaledStrategy } from 'react-grid-layout/core'
 import {
   applyBoardAction,
   BOARD_COLS,
@@ -96,13 +97,21 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   const [height, setHeight] = useState(0)
   // 网格与股票栏一起占的宽：股票栏开着、把网格推窄时，网格自己量到的已经是推窄后的。
   const [stage, setStage] = useState(0)
+  const [scale, setScale] = useState(1)
+  const zoom = board && isAshareBoard(board) ? scale : 1
+  const positionStrategy = useMemo(() => (zoom === 1 ? undefined : createScaledStrategy(zoom)), [zoom])
   // 行高要按面板的高度分：量网格区的高，跟着面板大小变。
   useEffect(() => {
     const element = containerRef.current
     if (!element) return
     const measure = () => {
       setHeight(element.clientHeight)
-      setStage(element.parentElement?.clientWidth ?? 0)
+      const parent = element.parentElement
+      // 按未缩放的可用区域判断，避免分屏或系统放大后再把小格撑开。
+      const w = parent?.clientWidth ?? 0
+      const h = parent?.clientHeight ?? 0
+      setStage(w)
+      setScale(w >= 3500 && h >= 1800 ? 2 : w >= 2300 && h >= 1150 ? 1.25 : 1)
     }
     const observer = new ResizeObserver(measure)
     observer.observe(element)
@@ -292,10 +301,12 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
               <div
                 className={`kc-board-grid is-${fit?.mode ?? 'full'}${fit?.scroll ? ' is-scroll' : ''}${maximized ? ' has-max' : ''}`}
                 ref={containerRef}
+                data-scaled={zoom > 1 || undefined}
                 // 编辑布局时在格点上打一层点（board.css）：点距就是一列宽、一行高，拖格子时看得见往哪一格落。
                 // --board-view-h：网格看得见的高；放大的一格盖满它（网格能滚动时，网格本身比它高）。
                 style={
                   {
+                    zoom,
                     '--board-col': `${(width - gap) / cols}px`,
                     '--board-row': `${rowHeight + gap}px`,
                     '--board-view-h': `${height}px`,
@@ -311,6 +322,7 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                   </PanelState>
                 ) : mounted && width > 0 && height > 0 ? (
                   <ReactGridLayout
+                    positionStrategy={positionStrategy}
                     width={width}
                     layout={layout}
                     gridConfig={{ cols, rowHeight, margin: [gap, gap], containerPadding: [gap, gap] }}

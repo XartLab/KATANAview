@@ -189,7 +189,20 @@ export function DataTable<Row extends object>({
   // 表里的时间文字按全局显示时区写：时区变了表要重画。
   const zone = useDisplayZone()
   const host = usePanelHost()
-  const gridColumns = useMemo(() => columns.map(toGridColumn), [columns])
+  const declared = columnSpecs ?? ctx.spec.columns
+  const gridColumns = useMemo(
+    () =>
+      columns.map((column, index) => {
+        const spec = declared?.find((item) => item.id === column.id)
+        return {
+          ...toGridColumn(column),
+          priority: spec?.priority ?? 6 + index,
+          keepVisible: spec?.keepVisible,
+          stickyEnd: spec?.stickyEnd,
+        }
+      }),
+    [columns, declared],
+  )
   const known = useMemo(() => columns.map((column) => column.id), [columns])
   const sort = parseSort(ctx.settings[sortKey], known) ?? parseSort(defaultSort, known)
   const specs = (fixedLayout ? columnSpecs : ctx.spec.columns) ?? []
@@ -215,8 +228,8 @@ export function DataTable<Row extends object>({
     const wanted = new Map<string, number>()
     let ruler: CanvasRenderingContext2D | null = null
     for (const row of rowsEl)
-      row.querySelectorAll<HTMLElement>('.kc-dt-cell').forEach((cell, index) => {
-        const column = shown[index]
+      row.querySelectorAll<HTMLElement>('.kc-dt-cell').forEach((cell) => {
+        const column = shown.find((item) => item.id === cell.dataset.col)
         if (!column || column.align !== 'end' || cell.scrollWidth <= cell.clientWidth + 1) return
         const style = getComputedStyle(cell)
         const font = (ruler ??= document.createElement('canvas').getContext('2d'))
@@ -292,7 +305,7 @@ export function DataTable<Row extends object>({
           onResetColumns={fixedLayout ? undefined : resetColumns}
           onOpen={onOpen}
           restoreRow={restoreRow}
-          rowState={{ isOpened: isOpened }}
+          rowState={{ isOpened }}
           rowClass={rowClass}
           menu={menu as ((rows: Row[]) => readonly GridMenuEntry[]) | undefined}
           extrasFirst={extrasFirst}
@@ -307,8 +320,7 @@ export function DataTable<Row extends object>({
           presorted={presorted}
           rowTree={rowTree}
           live={live}
-          // 台账表先不收列：按声明顺序收会最先收走「操作」（平仓按钮），看不见平仓比截半列更糟；各表的列优先级另做（#2277）。
-          collapseColumns={false}
+          collapseColumns={declared?.some((spec) => spec.priority !== undefined) ?? false}
           timeZone={zone}
           sortLocale="zh-CN"
           classNames={HOOKS}

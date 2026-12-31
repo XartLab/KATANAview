@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { useDirectoryView } from '../../connections/sources/data-sources'
 import {
   ENGINE_EXIT_FIELDS,
   type EngineExitField,
@@ -236,7 +237,8 @@ export function AttachStrategyForm({
     : (entry.instrumentParam ? [typed] : Object.values(draft).flatMap((value) => String(value).split(',')))
         .map((id) => id.trim())
         .filter((id) => venue?.instruments.includes(id))
-  const volumeOk = volumeAllowed(ownInstruments, venue?.instruments)
+  const volumeDirectory = useDirectoryView().byRef
+  const volumeOk = volumeAllowed(ownInstruments, venue?.instruments, volumeDirectory)
 
   // 启动预估：策略、品种、参数齐了就问引擎；上限一起带上，超单笔上限由引擎判。
   // 建议值要先有一份预估：还空着时拿策略默认值去问，问回来的数不摆给人看。
@@ -448,7 +450,7 @@ export function AttachStrategyForm({
   }
 
   /** 填了、但引擎回测不算的项：结果旁要写明，不然会以为算进去了。 */
-  const exitValues = parseExitDraft(exits).values
+  const exitValues = parseExitDraft(exits, ownInstruments, volumeDirectory).values
   const notBacktested = [
     ...ENGINE_CAP_FIELDS.filter((field) => caps[field].trim() !== '' && !(field === 'drawdownStop' && noLine)),
     ...ENGINE_EXIT_FIELDS.filter((field) => exitValues[field] != null),
@@ -488,6 +490,7 @@ export function AttachStrategyForm({
     const checked = parseExitDraft(
       volumeOk ? exits : { ...exits, volumeTop: exitDraftOf(undefined).volumeTop },
       ownInstruments,
+      volumeDirectory,
     )
     const local: Errors = {
       ...draftErrors,

@@ -1,0 +1,4 @@
+project: chart
+kind: Fixed
+body: '**Merged fill markers now open the selected order.** Switch between orders under the same arrow to check each execution and its fees.'
+time: 2026-12-31T10:54:43.2282826+08:00

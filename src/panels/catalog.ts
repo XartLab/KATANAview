@@ -332,6 +332,15 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       tool(
+        () => i18n._({ id: 'panel.analysis-tool.watchlist-peers.title', message: '同业对比 · A2UI' }),
+        'watchlist-peers',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.watchlist-peers.reference',
+            message: '按当前周期比较自选品种的涨跌、波动、回撤与同业中位数',
+          }),
+      ),
+      tool(
         () => i18n._({ id: 'panel.analysis-tool.watchlist-scatter.title', message: '强弱象限' }),
         'watchlist-scatter',
         () =>
@@ -412,6 +421,15 @@ export const CATALOG: readonly CatalogEntry[] = [
   group(
     () => i18n._({ id: 'panel.group.ashare.title', message: 'A 股' }),
     [
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-snapshot-peers.title', message: 'A 股横向对比 · A2UI' }),
+        'cn-snapshot-peers',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-snapshot-peers.reference',
+            message: 'A 股行情快照，比较涨跌幅、换手率和量比',
+          }),
+      ),
       cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-indices.title', message: 'A 股指数' }),
         'cn-indices',

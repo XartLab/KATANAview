@@ -94,7 +94,7 @@ export type LedgerQuery = {
 }
 
 /**
- * 镜像里的记录类（决策记录 0029 第 2 节）：服务里的网关拥有的记录——账户、品种规格、委托、成交、资金流水、批次、对账记录。
+ * 镜像里的记录类（决策记录 0029 第 2 节）：服务里的网关拥有的记录——账户、品种规格、委托、成交、资金流水、批次、账户快照、对账记录。
  * 剧本、标签、交易复盘是用户自己敲的，永远在这本台账里，不进镜像。
  */
 export const MIRROR_KINDS = [
@@ -105,6 +105,7 @@ export const MIRROR_KINDS = [
   'cashflows',
   'batches',
   'intents',
+  'accountSnapshots',
   'reconcileRuns',
 ] as const
 export type MirrorKind = (typeof MIRROR_KINDS)[number]
@@ -156,6 +157,7 @@ export function createLedger(deps: LedgerDeps) {
     cashflows: new Map(),
     batches: new Map(),
     intents: new Map(),
+    accountSnapshots: new Map(),
     reconcileRuns: new Map(),
   }
   let mirrorClaimed = false
@@ -174,6 +176,7 @@ export function createLedger(deps: LedgerDeps) {
       cashflows: [...mirror.cashflows.values()],
       batches: [...mirror.batches.values()],
       intents: [...mirror.intents.values()],
+      accountSnapshots: [...mirror.accountSnapshots.values()],
       reconcileRuns: [...mirror.reconcileRuns.values()],
     })
   }
@@ -210,6 +213,9 @@ export function createLedger(deps: LedgerDeps) {
       (changes.trades ?? []).some((record) => mirror.trades.has(record.id) || ownedAccount(record.accountId)) ||
       (changes.orders ?? []).some((record) => mirror.orders.has(record.id) || ownedAccount(record.accountId)) ||
       (changes.cashflows ?? []).some((record) => mirror.cashflows.has(record.id) || ownedAccount(record.accountId)) ||
+      (changes.accountSnapshots ?? []).some(
+        (record) => mirror.accountSnapshots.has(record.id) || ownedAccount(record.accountId),
+      ) ||
       (changes.batches ?? []).some((record) => mirror.batches.has(record.id) || ownedAccount(record.accountId))
     )
   }
@@ -443,7 +449,7 @@ export function createLedger(deps: LedgerDeps) {
     data.tripReviews.size +
     (data.intents.size - mirror.intents.size) +
     data.strategyVersions.size +
-    data.accountSnapshots.size +
+    (data.accountSnapshots.size - mirror.accountSnapshots.size) +
     data.reconcileRuns.size
 
   /**

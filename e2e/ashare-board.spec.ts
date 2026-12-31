@@ -1032,10 +1032,20 @@ test('A 股复盘的涨跌分布：家数与档名不重叠，图用满格子宽
   for (const [width, height] of [
     [1600, 900],
     [1280, 800],
+    [2560, 1440],
+    [3840, 2160],
   ] as const) {
     await page.setViewportSize({ width, height })
     const chart = tile(page, '市场宽度').locator('.k-pulse-dist')
     await expect(chart.locator('.k-dist-col').first()).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    )
+    const grid = board(page)
+      .locator('.kc-board-grid')
+      .filter({ has: page.locator('.kc-board-tile[aria-label="市场宽度"]') })
+    await expect(grid).toHaveCSS('zoom', width === 3840 ? '2' : width === 2560 ? '1.25' : '1')
     const problems = () =>
       chart.evaluate((root) => {
         const text = (el: Element) => {
@@ -1071,4 +1081,33 @@ test('A 股复盘的涨跌分布：家数与档名不重叠，图用满格子宽
     await expect.poll(problems, { message: `${width}×${height}` }).toEqual([])
     await page.screenshot({ path: test.info().outputPath(`dist-${width}.png`) })
   }
+})
+
+test('指数分时从画法菜单切到数据洞察，指数表、日 K 与洞察用同一品种', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await openBoard(page, '指数')
+  const rows = tile(page, 'A 股指数').locator('[data-row]')
+  const sh = rows.filter({ hasText: '上证指数' })
+  await sh.click()
+  const daily = tile(page, '日 K').locator('.kc-an-candles')
+  await expect(daily).toHaveAccessibleName(/000001.*日 K/)
+  const minute = tile(page, '分时（按日）')
+  await minute.hover()
+  await minute.getByRole('button', { name: '「分时（按日）」的画法' }).click()
+  await page.getByRole('menuitemradio', { name: '数据洞察' }).click()
+  const card = board(page).locator('[data-slot="ai-insight-card"]')
+  const value = async () => Number((await card.locator('.k-insight-value b').innerText()).replaceAll(',', ''))
+  const path = card.locator('path[data-series=value]')
+  await expect.poll(value).toBeGreaterThan(3000)
+  await expect.poll(value).toBeLessThan(5000)
+  const before = await path.getAttribute('d')
+  await rows.filter({ hasText: '深证成指' }).click()
+  await expect(daily).toHaveAccessibleName(/399001.*日 K/)
+  await expect.poll(value).toBeGreaterThan(9000)
+  await expect(path).not.toHaveAttribute('d', before!)
+  await page.screenshot({ path: test.info().outputPath('index-insight.png') })
+  await sh.click()
+  await expect(daily).toHaveAccessibleName(/000001.*日 K/)
+  await expect.poll(value).toBeLessThan(5000)
+  await expect(path).toHaveAttribute('d', before!)
 })
