@@ -212,8 +212,7 @@ function installColdLoadObservers({ within, skeletonSelector }: { within: string
         break
       }
       const current = node
-      const nth =
-        [...parent.children].filter((sibling) => sibling.localName === current.localName).indexOf(current) + 1
+      const nth = [...parent.children].filter((sibling) => sibling.localName === current.localName).indexOf(current) + 1
       parts.unshift(`${node.localName}:nth-of-type(${nth})`)
       node = parent
     }
@@ -315,7 +314,8 @@ function collectColdLoadData(within: string): {
         try {
           target = snap.uniqueSelector.startsWith('#')
             ? document.querySelector(snap.uniqueSelector)
-            : scopeRoot.querySelector(`:scope > ${snap.uniqueSelector}`) ?? scopeRoot.querySelector(snap.uniqueSelector)
+            : (scopeRoot.querySelector(`:scope > ${snap.uniqueSelector}`) ??
+              scopeRoot.querySelector(snap.uniqueSelector))
         } catch {
           target = null
         }
