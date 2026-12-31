@@ -143,15 +143,14 @@ export function accountEquity(
 /** 一个币值多少美元，和这个价的出处。 */
 export type UsdRate = {
   usd: Dec
-  /** okx：USDT-USD 现价；venue：交易所账户报的折美元；ecb：欧洲央行日参考价（date 是哪一天的）。 */
-  from: 'okx' | 'venue' | 'ecb'
+  /** spot：目录中实际可用的现货及交叉价；okx：旧输入未附品种；venue：交易所账户报的折美元；ecb：欧洲央行日参考价（date 是哪一天的）。 */
+  from: 'okx' | 'spot' | 'venue' | 'ecb'
+  ref?: string
   date?: string
 }
 export type UsdRates = ReadonlyMap<string, UsdRate>
 type Quote = { last: number }
 
-/** 一个币的现货对美元、日参考价叫什么。 */
-export const spotUsdRef = (currency: string): string => `${currency}USD.OKX`
 const fxRef = (currency: string): string => `USD${currency}.FX`
 
 /** 能查到的折价：先用现货对美元的现价，再用交易所账户自己报的折算，法币用欧洲央行的日参考价。都没有就不在表里。 */
@@ -160,6 +159,7 @@ export function usdRates(input: {
   accounts: readonly Account[]
   /** 现货对美元的现价：币 → 价。 */
   spot: ReadonlyMap<string, string>
+  spotRef?: ReadonlyMap<string, string>
   /** 品种目录：日参考价和它的名字（名字末尾是公布日）。 */
   quotes?: ReadonlyMap<string, Quote>
   nameOf?: (ref: string) => string | undefined
@@ -169,11 +169,13 @@ export function usdRates(input: {
     if (currency === 'USD' || currency === '') continue
     const live = parseDec(input.spot.get(currency) ?? '')
     if (live?.gt(0)) {
-      out.set(currency, { usd: live, from: 'okx' })
+      const ref = input.spotRef?.get(currency)
+      out.set(currency, ref ? { usd: live, from: 'spot', ref } : { usd: live, from: 'okx' })
       continue
     }
     const reported = input.accounts
       .flatMap((account) => {
+        if (account.venue?.link === 'disconnected') return []
         const item = account.venue?.balances?.items.find((row) => row.ccy === currency)
         return item && dec(item.equity).gt(0) && dec(item.equityUsd).gt(0)
           ? [{ at: account.venue!.balances!.at, usd: dec(item.equityUsd).div(dec(item.equity)) }]
@@ -320,10 +322,12 @@ export function bookOverview(input: {
         leaf.stoppedAt === null ? first : first === null ? leaf.stoppedAt : Math.min(first, leaf.stoppedAt),
       null,
     ),
-    rates: currencies.flatMap((code) => {
-      const rate = code === currency ? undefined : input.rates.get(code)
-      return rate ? [{ currency: code, rate }] : []
-    }),
+    rates: [...new Set([...currencies, ...(currency === 'USD' ? held.map((leaf) => leaf.currency) : [])])].flatMap(
+      (code) => {
+        const rate = code === currency ? undefined : input.rates.get(code)
+        return rate ? [{ currency: code, rate }] : []
+      },
+    ),
   }
 }
 

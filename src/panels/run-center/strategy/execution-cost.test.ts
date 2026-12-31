@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { dec } from '@katanaview/ledger'
 import fc from 'fast-check'
-import { calendarVolumes, marketMonths } from './calendar-volumes'
+import { calendarVolumes, marketCalendar } from './calendar-volumes'
 import { expect, it } from 'vite-plus/test'
 import {
   costConclusion,
@@ -431,7 +431,7 @@ it('场所月表按品种、时区和名义金额重算，缺回报不得补零�
     }),
     fill({ instrument: 'ETHUSDT-PERP.OKX', time: null }),
   ]
-  const { months, series } = marketMonths(costReport(trades).sections[0].rows, 'Asia/Shanghai')
+  const { dates: months, series } = marketCalendar(costReport(trades).sections[0].rows, 'Asia/Shanghai', 'month')
   expect(months).toEqual(['2027-01', '2026-12'])
   expect(series).toHaveLength(2)
   const ok = series.find((r) => r.venue === 'OKX')!.cells
@@ -440,6 +440,23 @@ it('场所月表按品种、时区和名义金额重算，缺回报不得补零�
   const bin = series.find((r) => r.venue === 'BINANCE')!.cells
   expect(bin.get('2026-12')).toMatchObject({ cost: null, fills: 1 })
   expect(bin.has('2027-01')).toBe(false)
+})
+
+it('场所日表独立核算手续费、滑点及成交额，缺费不影响成交价与基准的比较', () => {
+  const trades = [
+    fill({
+      time: Date.UTC(2027, 0, 1, 15),
+      price: '100.10',
+      qty: '2',
+      fees: [{ kind: 'commission', currency: 'USDT', amount: '0.3' }],
+    }),
+    fill({ time: Date.UTC(2027, 0, 1, 16), price: '100.40', fees: null }),
+  ]
+  const data = marketCalendar(costReport(trades).sections[0].rows, 'Asia/Shanghai', 'day')
+  expect(data.dates).toEqual(['2027-01-02', '2027-01-01'])
+  const days = data.series[0].cells
+  expect(days.get('2027-01-01')).toMatchObject({ amount: '200.2', fee: '0.3', cost: '25', slippage: '10' })
+  expect(days.get('2027-01-02')).toMatchObject({ amount: '100.4', fee: null, cost: null, slippage: '40' })
 })
 
 it('日/月趋势用显示时区，跨年环比只取紧邻一段，缺基准和异币费用不报全成本', () => {

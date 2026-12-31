@@ -204,7 +204,7 @@ export type ReplayVenueDeps = {
 }
 
 type ReplayVenue = Venue & {
-  command: <T>(run: () => T) => T | Extract<GatewayResult, { ok: false }>
+  command: <T>(run: () => T, atomic?: boolean) => T | Extract<GatewayResult, { ok: false }>
   take: (account: Account, instrument: string, want: Dec) => Dec
   /** 现在这一段回放对应的账户绑定串；没在回放是 null。 */
   bindRef: () => string | null
@@ -1491,7 +1491,7 @@ export function createReplayVenue({
   const venue = {
     ...common,
     stopped: () => stopped,
-    command: (run) => batch(run, true),
+    command: (run, atomic = false) => batch(run, !atomic),
     take(account, instrument, want) {
       const session = sessionOf(account)
       const point = session === null ? null : tapeOf(session, instrument, account.id)?.current
@@ -1589,10 +1589,22 @@ export function createReplayVenue({
       const slot = addOrder(order, account, session, current.time)
       undo?.push(() => slots.delete(order.id))
       ensureTape(session, account, order.instrument, current.time)
-      slot.order.role = roleNow(slot)
+      slot.order.role = paper && order.firmQuote ? 'taker' : roleNow(slot)
       const { role } = slot.order
       if (!paper || role)
         onAccepted?.(order.id, { ...(paper ? {} : { queue: seq }), ...(role ? { crossing: role === 'taker' } : {}) })
+      if (paper && order.firmQuote && slot.order.limit) {
+        const fills: VenueFill[] = []
+        const touched = new Set<Slot>()
+        const { qty, limit } = slot.order
+        slot.order.filled = qty
+        record(
+          { orderId: order.id, printId: order.id, price: limit, qty, time: current.time, liquidity: 'taker' },
+          fills,
+          touched,
+        )
+        emit({ fills, orders: [...touched].map((item) => changeOf(item)) })
+      }
       return { ok: true }
     },
     beginPlan() {

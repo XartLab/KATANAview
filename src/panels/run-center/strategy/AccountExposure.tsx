@@ -125,10 +125,11 @@ export function AccountExposure({
                 <th>{t`多头`}</th>
                 <th>{t`空头`}</th>
                 <th>{t`已估值`}</th>
+                <th>{t`折算浮盈`}</th>
               </tr>
             </thead>
             <tbody>
-              {groups.map(({ key, name, currency, apart, totals: sums, accounts, members, missing }) => (
+              {groups.map(({ key, name, currency, apart, totals: sums, accounts, members, missing, floating }) => (
                 <tr
                   key={key}
                   data-selected={current?.key === key}
@@ -157,6 +158,7 @@ export function AccountExposure({
                   <td className={missing ? 'kc-gate-missing' : undefined}>
                     {members.length - missing}/{members.length}
                   </td>
+                  <td>{amount(floating, currency)}</td>
                 </tr>
               ))}
             </tbody>
@@ -181,6 +183,7 @@ export function AccountExposure({
                     {t`敞口`} · {current.currency}
                   </th>
                   <th>{t`状态`}</th>
+                  <th>{t`原币浮盈`}</th>
                 </tr>
               </thead>
               <tbody>
@@ -222,6 +225,11 @@ export function AccountExposure({
                       </td>
                       <td>{amount(value, current.currency)}</td>
                       <td className={issues.length ? 'kc-gate-missing' : undefined}>{issues.join(' · ') || '—'}</td>
+                      <td>
+                        {leaf.openPnl != null && leaf.currency
+                          ? formatMoneyAmount(leaf.openPnl, leaf.currency) + ' ' + leaf.currency
+                          : '—'}
+                      </td>
                     </tr>
                   )
                 })}

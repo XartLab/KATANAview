@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, it } from 'vite-plus/test'
-import { evaluateSignals, signalsIn, signalSpan } from './signal-review'
+import { evaluateSignals, signalsIn, signalSpan, signalWindows } from './signal-review'
 
 const minute = 60000
 const signals = Array.from({ length: 12 }, (_, i) => ({
@@ -61,4 +61,26 @@ it('跨午休、重复报价和未完成的窗口不计，方向常量不能当�
       1,
     ).ic,
   ).toBeNull()
+})
+
+it('归档信号超出模型当前窗口仍可核对，同根按首次方向去重', () => {
+  const old = signals.map((r) => ({ ...r, score: r.score * 0.5 }))
+  expect(signalsIn(0, 14 * minute, [], [], [...old, ...signals])).toEqual(old)
+})
+
+it('假设往返成本可翻转方向命中，前段剔除触及留出价格的窗口，没走完或缺价拆开', () => {
+  const windows = signalWindows(evaluateSignals(signals, bars, 14 * minute, 1).rows, 150)
+  expect(windows[1]).toMatchObject({ holdout: true, count: 3, unordered: 3, hit: 0 })
+  expect(windows[1].net).toBeCloseTo(-0.005)
+  const gapped = signalWindows(
+    evaluateSignals(
+      signals,
+      bars.filter((_, i) => i !== 10),
+      14 * minute,
+      3,
+    ).rows,
+    0,
+  )
+  expect(gapped[0]).toMatchObject({ count: 7, overlap: 2 })
+  expect(gapped[1]).toMatchObject({ count: 0, gap: 1, pending: 2, net: null, hit: null })
 })

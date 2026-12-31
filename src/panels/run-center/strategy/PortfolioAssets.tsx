@@ -21,6 +21,7 @@ import { useRebalance } from '../../ledger-tables/use-rebalance'
 import { PortfolioWeights } from './PortfolioWeights'
 import { pnlTone } from '../run-center-model'
 import { byKey } from './market-breakdown'
+import { PortfolioCapital } from './PortfolioCapital'
 import { AccountExposure } from './AccountExposure'
 import { PortfolioPerformance } from './PortfolioPerformance'
 import './portfolio-exposure.css'
@@ -68,7 +69,7 @@ export function PortfolioAssets({
       setChosen(next)
     }
     setPickedLeaf(leafId)
-    if (exposure) setModeId('account')
+    if (exposure || modeId === 'funds') setModeId('account')
   }
   const mode = (
     <Segmented
@@ -79,6 +80,7 @@ export function PortfolioAssets({
         ['account', t`账户持仓`],
         ['exposure', t`跨账户敞口`],
         ['performance', t`区间归因`],
+        ['funds', t`资金与权限`],
       ]}
       onValue={(value) => {
         if (value) setModeId(value)
@@ -351,6 +353,7 @@ export function PortfolioAssets({
           )}
         </div>
       )}
+      {modeId === 'funds' && <PortfolioCapital lead={mode} view={view} initial={account} inspect={choose} />}
       {exposure && (
         <AccountExposure
           lead={mode}

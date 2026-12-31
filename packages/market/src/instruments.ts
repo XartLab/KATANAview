@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
   applyView,
+  venueById,
   inCnSegment,
   isCnVenue,
   isUsVenue,
@@ -34,6 +35,8 @@ export type Instrument = {
   tickSize: number
   /** 数量步长（币安 LOT_SIZE.stepSize 那一类的数据）：下单量必须是它的整数倍。数据源给得了才填，没有就是不知道（台账里记 0，不取整）。 */
   qtyStep?: number
+  /** 数据源提供可按报价兑现的隔离模拟盘口。 */
+  paperRoute?: boolean
   /** 最小下单量（币安 LOT_SIZE.minQty 那一类的数据，基础币数量）；同样是数据源给得了才填。 */
   minQty?: number
   /** 中文简称（A 股的「贵州茅台」）；搜索也按它找。 */
@@ -65,6 +68,25 @@ export type Instrument = {
   unitOfMeasure?: string
   /** 行情延迟多少秒（照 TradingView LibrarySymbolInfo 的 delay，原页待核对）：数据源声明是延迟行情时才填；没有就是没声明（不当成实时，也不当成延迟）。 */
   delaySeconds?: number
+}
+
+/** 统一盘口口径。适配器保留原生 ref；只能合并同一环境、同一产品且数量已按基础资产表达的盘口。 */
+export function bookTerms(item: Instrument) {
+  const base = item.base?.trim().toUpperCase()
+  const quote = item.quote?.trim().toUpperCase()
+  if (
+    item.category !== 'crypto' ||
+    (item.product !== 'spot' && item.product !== 'perp') ||
+    !base ||
+    !quote ||
+    base === quote ||
+    item.delaySeconds ||
+    !Number.isFinite(item.tickSize) ||
+    item.tickSize <= 0 ||
+    (item.unitOfMeasure && item.unitOfMeasure.trim().toUpperCase() !== base)
+  )
+    return null
+  return { base, quote, product: item.product, paper: !!item.paperRoute || !!venueById(item.venue)?.simulated }
 }
 
 /**

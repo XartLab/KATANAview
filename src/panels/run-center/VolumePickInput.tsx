@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useState } from 'react'
-import type { EngineVolumesResult } from '@katanaview/market/wire/engine'
+import { ENGINE_STALE_MS, engineFresh, type EngineVolumesResult } from '@katanaview/market/wire/engine'
+import { useDirectoryView } from '../../connections/sources/data-sources'
+import { FEED_STALE_MS } from '../../connections/sources/feed-health'
+import { symbolRef } from '../kit/engine-symbol'
 import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { TextInput } from '../../ui/TextInput'
-import { volumeCandidates, type VolumeDraft } from './exit-limits-model'
+import { volumeCandidates, volumeRows, type VolumeDraft } from './exit-limits-model'
 
-/** 一次最多列这么多个没挑的品种（依据：OKX 永续几百个，整份画进弹窗又长又卡；要别的就搜）。起步值。 */
+/** 未选品种只列前几项，其余可以检索。 */
 const SHOWN = 20
 
 /**
@@ -30,44 +33,83 @@ export function VolumePickInput({
   onChange: (value: VolumeDraft) => void
 }) {
   const { t, i18n } = useLingui()
-  const [result, setResult] = useState<EngineVolumesResult | null>(null)
+  const directory = useDirectoryView().byRef
+  const [result, setResult] = useState<EngineVolumesResult | 'expired' | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [search, setSearch] = useState('')
 
   useEffect(() => {
     if (!value.on) return
     let live = true
-    void store.volumes().then((next) => live && setResult(next))
+    let timer: ReturnType<typeof setTimeout>
+    const scope = () => {
+      const view = store.get().view
+      if (!view?.snapshot || view.protocolMismatch || !engineFresh(view, Date.now())) return null
+      const { engine, account } = view.snapshot
+      return JSON.stringify([view.url, engine.node, engine.exec, engine.venue, account.accountId])
+    }
+    const initial = scope()
+    // 引擎不带交易所采集时刻。请求发出至今超过行情静默线，就不再显示上次读到的金额。
+    const expires = Date.now() + FEED_STALE_MS
+    const invalidate = () => {
+      if (!live) return
+      clearTimeout(timer)
+      if (!initial || scope() !== initial || Date.now() >= expires) {
+        live = false
+        setResult('expired')
+        return
+      }
+      const received = store.get().view?.receivedAt
+      if (received != null)
+        timer = setTimeout(invalidate, Math.max(1, Math.min(expires, received + ENGINE_STALE_MS + 1) - Date.now()))
+    }
+    const release = store.subscribe(invalidate)
+    invalidate()
+    if (live)
+      void store.volumes().then((next) => {
+        invalidate()
+        if (live) setResult(next)
+      })
     return () => {
       live = false
+      clearTimeout(timer)
+      release()
     }
   }, [value.on, attempt, store])
 
   const candidates = volumeCandidates(instruments, value.picked)
   const total = candidates.length
-  const rows = result?.ok ? result.instruments.filter((row) => row.instrumentId.endsWith('-SWAP.OKX')) : []
-  const volumes = new Map(rows.map((row) => [row.instrumentId, row.quoteVolume24h]))
+  const rows = result !== 'expired' && result?.ok ? volumeRows(result.instruments, candidates, directory) : []
+  const volumes = new Map(rows.map((row) => [row.ref, row]))
+  const selected = new Set(candidates.map(symbolRef))
   const typed = search.trim().toUpperCase()
   const others = rows
-    .map((row) => row.instrumentId)
-    .filter((id) => !candidates.includes(id) && id.includes(typed))
+    .filter((row) => !selected.has(row.ref) && row.id.toUpperCase().includes(typed))
+    .map((row) => row.id)
     .slice(0, SHOWN)
   const compact = new Intl.NumberFormat(i18n.locale, { notation: 'compact', maximumFractionDigits: 2 })
   const volumeText = (id: string) => {
-    const volume = volumes.get(id)
+    const volume = volumes.get(symbolRef(id))
     if (volume === undefined) return ''
-    const shown = compact.format(Number(volume))
-    return t`24 小时 ${shown} USDT`
+    const shown = compact.format(volume.amount)
+    const quote = volume.quote
+    return t`24 小时 ${shown} ${quote}`
   }
   const toggle = (id: string, checked: boolean) =>
     onChange({
       ...value,
-      picked: checked ? [...value.picked, id] : value.picked.filter((item) => item !== id),
+      picked: checked ? [...value.picked, id] : value.picked.filter((item) => symbolRef(item) !== symbolRef(id)),
     })
 
   return (
     <div className="kc-run-field kc-run-volume">
-      <Checkbox checked={value.on} onChange={(on) => onChange({ ...value, on })}>
+      <Checkbox
+        checked={value.on}
+        onChange={(on) => {
+          setResult(null)
+          onChange({ ...value, on })
+        }}
+      >
         {t`按成交额挑品种`}
       </Checkbox>
       {value.on && (
@@ -118,13 +160,19 @@ export function VolumePickInput({
             })}
           </ul>
           {result === null && <p className="kc-run-field-help">{t`正在读引擎的成交额…`}</p>}
-          {result && !result.ok && (
+          {result && (
             <>
-              <p className="kc-run-note-inline is-warn" role="alert">
-                {result.kind === 'too_old'
-                  ? t`引擎版本旧，读不到成交额。要用先升级引擎。`
-                  : t`读不到成交额：${result.message}`}
-              </p>
+              {result === 'expired' ? (
+                <p className="kc-run-note-inline is-warn" role="alert">{t`引擎行情已过期或切换账户，请重新读取。`}</p>
+              ) : !result.ok ? (
+                <p className="kc-run-note-inline is-warn" role="alert">
+                  {result.kind === 'too_old'
+                    ? t`引擎版本旧，读不到成交额。要用先升级引擎。`
+                    : t`读不到成交额：${result.message}`}
+                </p>
+              ) : !rows.length ? (
+                <p role="status">{t`没有同场所、同产品和同报价币的有效成交额。`}</p>
+              ) : null}
               <Button
                 size="sm"
                 type="button"

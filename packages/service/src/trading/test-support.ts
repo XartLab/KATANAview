@@ -122,14 +122,20 @@ export const spy = createVenueSpy()
 const running: Service[] = []
 const clients: TradingClient[] = []
 
-export async function start(options: { dataDir?: string; engine?: EngineHost } = {}) {
+export async function start(
+  options: { dataDir?: string; engine?: EngineHost; venueHooks?: Parameters<typeof createVenueSpy>[0] } = {},
+) {
   const adapters = [simAdapter()]
   const lanes = createLanes({
     adapters,
     main: createScope(adapters, systemClock),
     adminToken: ADMIN,
     engine: options.engine,
-    trading: { replayVenues: ['sim'], decorateVenue: spy.decorate, dataDir: options.dataDir },
+    trading: {
+      replayVenues: ['sim'],
+      decorateVenue: options.venueHooks ? createVenueSpy(options.venueHooks).decorate : spy.decorate,
+      dataDir: options.dataDir,
+    },
   })
   const service = createService({ token: TOKEN, allowedOrigins: [ORIGIN], version: '1.0.0', hub: lanes, dev: lanes })
   running.push(service)

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Ledger, Trip } from '@katanaview/ledger'
 import type { EngineView } from '@katanaview/market/wire/engine'
+import { symbolRef } from '../../kit/engine-symbol'
 import type { BoardFill, OrderRef, StrategyInstance } from './types'
 
 export type Selection = {
@@ -10,12 +11,14 @@ export type Selection = {
   fillId?: string
 }
 
-export const orderKey = (order: OrderRef) => JSON.stringify([order.instrumentId, order.clientOrderId])
+export const orderKey = (order: OrderRef) => JSON.stringify([symbolRef(order.instrumentId), order.clientOrderId])
 export const fillKey = (fill: Pick<BoardFill, 'instrumentId' | 'clientOrderId' | 'tradeId'>) =>
-  JSON.stringify([fill.instrumentId, fill.clientOrderId, fill.tradeId])
+  JSON.stringify([symbolRef(fill.instrumentId), fill.clientOrderId, fill.tradeId])
 
 export const matchesOrder = (row: Partial<OrderRef>, order: OrderRef) =>
-  row.instrumentId === order.instrumentId && row.clientOrderId === order.clientOrderId
+  !!row.instrumentId &&
+  symbolRef(row.instrumentId) === symbolRef(order.instrumentId) &&
+  row.clientOrderId === order.clientOrderId
 
 export const engineKey = (view: EngineView) =>
   JSON.stringify([view.url, view.snapshot?.engine.node, view.snapshot?.engine.exec, view.snapshot?.engine.venue])
@@ -26,19 +29,23 @@ export const instanceKey = (
 
 export function selectionFor(rows: StrategyInstance[], selection: Selection) {
   const selected = (selection.key === null ? rows[0] : rows.find((row) => instanceKey(row) === selection.key)) ?? null
-  const symbols = new Set([
-    ...(selected?.symbols ?? []),
-    ...(selected?.positions ?? []).map((p) => p.instrumentId),
-    ...(selected?.orders ?? []).map((o) => o.instrumentId),
-    ...(selected?.fills ?? []).map((f) => f.instrumentId),
-  ])
+  const symbols = new Set(
+    [
+      ...(selected?.symbols ?? []),
+      ...(selected?.positions ?? []).map((p) => p.instrumentId),
+      ...(selected?.orders ?? []).map((o) => o.instrumentId),
+      ...(selected?.fills ?? []).map((f) => f.instrumentId),
+    ].map(symbolRef),
+  )
   // 更新时原委托或品种可能暂时消失，保留筛选，不能回退到其他品种的同号单。
-  const order = selected ? (selection.order ?? null) : null
+  const order =
+    selected && selection.order ? { ...selection.order, instrumentId: symbolRef(selection.order.instrumentId) } : null
+  const picked = selection.symbol && symbolRef(selection.symbol)
   const symbol = order
     ? symbols.has(order.instrumentId)
       ? order.instrumentId
       : null
-    : ((selection.symbol && symbols.has(selection.symbol) ? selection.symbol : symbols.values().next().value) ?? null)
+    : ((picked && symbols.has(picked) ? picked : symbols.values().next().value) ?? null)
   const fill = order
     ? selected?.fills.find((row) => row.tradeId === selection.fillId && matchesOrder(row, order))
     : undefined
@@ -62,7 +69,7 @@ export function instanceTrips(
   symbol: string | null,
   order: OrderRef | null,
 ): Trip[] {
-  return symbol ? matchingTrips(ledger, instance, symbol, order) : []
+  return symbol ? matchingTrips(ledger, instance, symbolRef(symbol), order) : []
 }
 
 // 成本是整个实例的。定位一张订单时只缩小图表的范围，不改变成本占比的分母。
@@ -81,19 +88,21 @@ function matchingTrips(
   const owned = new Map<string, string>()
   const visible = new Set<string>()
   for (const fill of instance.fills) {
-    if (!fill.ledgerId || fill.strategyId !== instance.id || (symbol && fill.instrumentId !== symbol)) continue
-    owned.set(fill.ledgerId, fill.instrumentId)
+    if (!fill.ledgerId || fill.strategyId !== instance.id || (symbol && symbolRef(fill.instrumentId) !== symbol))
+      continue
+    owned.set(fill.ledgerId, symbolRef(fill.instrumentId))
     if (!order || matchesOrder(fill, order)) visible.add(fill.ledgerId)
   }
   if (!visible.size) return []
-  const trips = ledger.queryAll({ kind: 'trips', account, instrument: symbol }) as Trip[]
+  // 旧台账可能存了同一产品的原生编码。按账户取，再用完整场所和产品过滤。
+  const trips = ledger.queryAll({ kind: 'trips', account }) as Trip[]
   return trips.filter(
     (trip) =>
       trip.accountId === account &&
-      (!symbol || trip.instrument === symbol) &&
+      (!symbol || symbolRef(trip.instrument) === symbol) &&
       !trip.flags.includes('missingOpen') &&
       !trip.flags.includes('fromOpening') &&
-      trip.fillIds.every((id) => owned.get(id) === trip.instrument) &&
+      trip.fillIds.every((id) => owned.get(id) === symbolRef(trip.instrument)) &&
       trip.fillIds.some((id) => visible.has(id)),
   )
 }

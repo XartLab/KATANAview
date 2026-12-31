@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { canon, dec, parseDec, pnlCurrency, ZERO } from '@katanaview/ledger'
 import { engineFresh, type EngineView } from '@katanaview/market/wire/engine'
-import { engineTerms, type EngineDirectory } from '../../kit/engine-symbol'
+import { engineTerms, symbolRef, type EngineDirectory } from '../../kit/engine-symbol'
 import { engineKey } from './selection'
 import type { StrategyInstance, StrategyView } from './types'
 
@@ -16,6 +16,7 @@ type Source = Pick<
   | 'rawQuantitySymbols'
   | 'quantityUnits'
   | 'costSpecs'
+  | 'instrumentTerms'
 >
 
 const valid = (value: string | null) => (parseDec(value) ? value : null)
@@ -31,7 +32,7 @@ export function strategyPositionRows(instances: readonly Source[], directory?: E
       )
         return []
       const account = instance.ledgerAccountId || instance.account
-      const instrument = position.instrumentId
+      const instrument = symbolRef(position.instrumentId)
       return [
         {
           instance,
@@ -50,20 +51,18 @@ export function strategyPositionRows(instances: readonly Source[], directory?: E
     .sort((left, right) => left.group.localeCompare(right.group))
     .map(({ instance, position, index, group, symbol }) => {
       const { instrumentId: instrument, positionSide: side, priceTs } = position
-      const terms = engineTerms(instrument, directory)
-      const spec = instance.costSpecs?.get(instrument)
+      const key = symbolRef(instrument)
+      const terms = instance.instrumentTerms?.has(key)
+        ? instance.instrumentTerms.get(key)
+        : engineTerms(instrument, directory)
+      const spec = instance.costSpecs?.get(key)
       const quote = terms?.quote ?? spec?.quote ?? null
       // 反向合约的价格以报价币表示，盈亏以基础币结算。没有基础币时不要用报价币补。
-      const currency =
-        spec?.kind === 'inverse'
-          ? directory?.get(instrument)?.base || terms?.base || null
-          : terms
-            ? pnlCurrency(terms)
-            : quote
+      const currency = spec?.kind === 'inverse' ? terms?.base || null : terms ? pnlCurrency(terms) : quote
       const quantity = valid(position.quantity)
-      const size = quantity !== null ? instance.positionSizes?.get(instrument + '|' + side) : undefined
-      const raw = instance.rawQuantitySymbols?.includes(instrument)
-      const unit = raw ? null : instance.quantityUnits?.get(instrument) || (terms?.kind === 'spot' ? terms.base : null)
+      const size = quantity !== null ? instance.positionSizes?.get(key + '|' + side) : undefined
+      const raw = instance.rawQuantitySymbols?.includes(key)
+      const unit = raw ? null : instance.quantityUnits?.get(key) || (terms?.kind === 'spot' ? terms.base : null)
       const aggregateOnly = priceTs === undefined && position.unrealizedPnl !== null && (counts.get(symbol) ?? 0) > 1
       return {
         key: JSON.stringify([group, instance.id, side, position.tsOpened, index]),
@@ -90,7 +89,11 @@ export function strategyPositionRows(instances: readonly Source[], directory?: E
 
 export function currentPositionAccount(view: EngineView | null, now: number): StrategyView['positionAccount'] {
   if (!view?.snapshot || view.protocolMismatch || !engineFresh(view, now)) return
-  return { engine: engineKey(view), account: view.snapshot.account }
+  return {
+    engine: engineKey(view),
+    env: ['okx-live', 'gateway'].includes(view.snapshot.engine.exec) ? 'live' : 'demo',
+    account: view.snapshot.account,
+  }
 }
 
 type PositionRow = ReturnType<typeof strategyPositionRows>[number]

@@ -8,6 +8,7 @@
 
 import { D, type InstrumentInput } from '@katanaview/ledger'
 import type { RawPrint, ReplayFeedState, ReplayFidelity, ReplayPort } from '@katanaview/execution/venues'
+import { bookTerms } from '@katanaview/market/instruments'
 import { isCnVenue } from '@katanaview/market/catalog'
 import { frameMs } from '@katanaview/market/frames'
 import {
@@ -343,11 +344,13 @@ export async function loadSpecs(
           specs.set(found.ref, { ...stock, allowShort: false })
         continue
       }
+      const terms = bookTerms(found)
+      if (found.paperRoute && !terms) continue
       specs.set(found.ref, {
         ref: found.ref,
         kind: found.product === 'perp' ? 'linear' : 'spot',
-        base: found.base,
-        quote: found.quote,
+        base: terms?.base ?? found.base,
+        quote: terms?.quote ?? found.quote,
         tickSize: decimal(found.tickSize),
         contractSize: '1',
         qtyStep: decimal(found.qtyStep ?? 0),

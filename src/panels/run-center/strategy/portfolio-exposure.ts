@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { bookLeaves, dec, ZERO, type BookInput, type BookLeaf, type InstrumentSpec } from '@katanaview/ledger'
+import { bookLeaves, dec, parseDec, ZERO, type BookInput, type BookLeaf, type InstrumentSpec } from '@katanaview/ledger'
 import { CATEGORIES, parseSymbolRef } from '@katanaview/market/catalog'
 import { leafValue, scopeOf, type BookOverview, type BookScope } from '../../ledger-tables/book-overview'
 import { ownerKey, UNKNOWN_OWNER } from '../../ledger-tables/attribution'
@@ -50,7 +50,31 @@ export function portfolioExposure(
       const apart = !!sourceCurrency && sourceCurrency !== overview.currency && !rate?.gt(0)
       const currency = apart ? sourceCurrency : overview.currency
       const value = !native?.currency ? null : rate?.gt(0) ? dec(native.amount).times(rate) : dec(native.amount)
-      return { holding, leaf, owner, native, value, apart, currency, name, market, assetClass, sourceCurrency }
+      // 敞口按合约报价币，浮盈按结算币。反向合约不能把 BTC 浮盈当成 USD。
+      const settled = parseDec(leaf.openPnl)
+      const conversion = currency === 'USD' ? rates.get(leaf.currency) : undefined
+      const floating =
+        settled && leaf.currency
+          ? leaf.currency === currency || settled.isZero()
+            ? settled
+            : conversion?.gt(0)
+              ? settled.times(conversion)
+              : null
+          : null
+      return {
+        holding,
+        leaf,
+        owner,
+        native,
+        value,
+        floating,
+        apart,
+        currency,
+        name,
+        market,
+        assetClass,
+        sourceCurrency,
+      }
     })
   })
   // 同一原币的折价到达或失效时，保留当前展开的币种。其他维度仍按可加总的单位分开。
@@ -68,6 +92,9 @@ export function portfolioExposure(
       members,
       accounts: new Set(members.map(({ leaf }) => leaf.account.id)).size,
       missing: members.length - priced.length,
+      floating: members.every((m) => m.floating !== null)
+        ? members.reduce((sum, m) => sum.plus(m.floating!), ZERO)
+        : null,
       totals: priced.length ? { long, short, net: long.plus(short), gross: long.minus(short) } : null,
     }
   })

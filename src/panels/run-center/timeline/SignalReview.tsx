@@ -10,10 +10,12 @@ import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
 import { formatDateTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { Button } from '../../../ui/Button'
+import { Select } from '../../../ui/Select'
+import { NumberInput } from '../../../ui/NumberInput'
 import { Segmented } from '../../../ui/Segmented'
 import { StatStrip } from '../../../ui/StatStrip'
 import { ListTable } from '../../kit/table/ListTable'
-import { signalsIn, signalSpan, evaluateSignals, type Signal } from './signal-review'
+import { signalsIn, signalSpan, evaluateSignals, signalWindows, type Signal } from './signal-review'
 
 type Props = {
   from: number
@@ -25,19 +27,46 @@ type Props = {
 export function SignalReview({ from, to, row, strategy, pick }: Props) {
   const { t } = useLingui()
   const [source, setSource] = useState('signal')
-  const decisions = signalsIn(from, to, row?.decisions ?? [], [])
-  const answers = signalsIn(from, to, [], strategy?.aiAnswers ?? [])
-  if (!decisions.length && !answers.length)
-    return (
-      <p role="status" className="kc-tl-note">{t`这段没有带方向的信号，扩大时段或切换实例。不会用成交方向补信号。`}</p>
-    )
+  const [picked, setPicked] = useState('')
+  const archive = row?.forecasts ?? []
+  const symbols = [
+    ...new Set([
+      ...archive.map((r) => symbolRef(r.instrument)),
+      ...(row?.symbols.map(symbolRef) ?? []),
+      ...(strategy ? [symbolRef(strategy.instrumentId)] : []),
+    ]),
+  ]
+  const instrument = symbols.includes(picked) ? picked : symbols[0]
+  const current = archive.filter((r) => symbolRef(r.instrument) === instrument)
+  const known = row?.symbols.length === 1 && symbolRef(row.symbols[0]) === instrument
+  const decisions = signalsIn(
+    from,
+    to,
+    known ? row.decisions : [],
+    [],
+    current.filter((r) => r.source === 'signal'),
+  )
+  const answers = signalsIn(
+    from,
+    to,
+    [],
+    strategy && symbolRef(strategy.instrumentId) === instrument ? (strategy.aiAnswers ?? []) : [],
+    current.filter((r) => r.source === 'answers'),
+  )
+  const hasData = !!(decisions.length || answers.length)
   const useAnswers = !!answers.length && (!decisions.length || source === 'answers')
-  const instrument = useAnswers ? strategy?.instrumentId : row?.symbols.length === 1 ? row.symbols[0] : null
   const signals = useAnswers ? answers : decisions
-  const ambiguous =
-    !useAnswers && new Set(row?.spans.filter((s) => s.since <= to && s.until >= from).map((s) => s.account)).size > 1
+  const ambiguous = new Set(row?.spans.filter((s) => s.since <= to && s.until >= from).map((s) => s.account)).size > 1
   return (
     <>
+      {symbols.length > 1 && (
+        <Select
+          label={t`信号品种`}
+          value={instrument}
+          options={symbols.map((s) => [s, s] as const)}
+          onValue={setPicked}
+        />
+      )}
       {!!decisions.length && !!answers.length && (
         <Segmented
           label={t`信号来源`}
@@ -52,16 +81,26 @@ export function SignalReview({ from, to, row, strategy, pick }: Props) {
           }}
         />
       )}
-      {!instrument || ambiguous ? (
+      {!hasData ? (
+        <p
+          role="status"
+          className="kc-tl-note"
+        >{t`这段没有带方向的信号，扩大时段或切换实例。不会用成交方向补信号。`}</p>
+      ) : !instrument || ambiguous ? (
         <p role="status" className="kc-tl-note">{t`记录无法确定唯一账户和品种，请缩小时段或选择单品种实例。`}</p>
       ) : (
-        <ReturnTable
-          symbol={symbolRef(instrument)}
-          signals={signals}
-          to={to}
-          pick={pick}
-          label={useAnswers ? t`模型回答` : t`策略权重`}
-        />
+        <>
+          {!current.some((r) => r.source === (useAnswers ? 'answers' : 'signal') && r.at >= from && r.at <= to) && (
+            <p className="kc-tl-note">{t`此段没有逐根预测记录，仅核对引擎保留的决定或回答。`}</p>
+          )}
+          <ReturnTable
+            symbol={symbolRef(instrument)}
+            signals={signals}
+            to={to}
+            pick={pick}
+            label={useAnswers ? t`模型回答` : t`策略权重`}
+          />
+        </>
       )}
     </>
   )
@@ -79,6 +118,8 @@ function ReturnTable({
   const zone = useDisplayZone()
   const [minutes, setMinutes] = useState(5)
   const [onlyHeld, setOnlyHeld] = useState(false)
+  const [showCoverage, setShowCoverage] = useState(false)
+  const [cost, setCost] = useState(0)
   const span = signalSpan(signals, to, minutes)
   const resolved = useResolvedSymbol(symbol)
   const request: SpanRequest | null =
@@ -106,7 +147,7 @@ function ReturnTable({
   const waiting = span && (resolved.state === 'loading' || (key && data === undefined))
   const failure = span && !waiting && (!key || !data)
   const { rows, count, hits, average, held, ic } = evaluateSignals(signals, data?.bars ?? [], to, minutes)
-  const shown = (onlyHeld ? rows.filter((r) => r.holdout) : rows).reverse()
+  const shown = rows.filter((r) => !onlyHeld || r.holdout).reverse()
   const number = (value: number) => dec(String(value)).precision(9).toFixed()
   return (
     <>
@@ -129,6 +170,11 @@ function ReturnTable({
           }}
         />
         <Button size="sm" aria-pressed={onlyHeld} onClick={() => setOnlyHeld(!onlyHeld)}>{t`只看留出段`}</Button>
+        <Button
+          size="sm"
+          aria-pressed={showCoverage}
+          onClick={() => setShowCoverage(!showCoverage)}
+        >{t`成本与覆盖`}</Button>
       </div>
       {waiting ? (
         <p role="status">{t`正在读取信号后的分钟行情`}</p>
@@ -146,6 +192,41 @@ function ReturnTable({
             ]}
           />
           <p className="kc-tl-note">{t`按记录时间取下一整分钟开盘价。末四分之一留出统计，含未下单信号。方向收益不含费用，未收盘或缺行情不计。`}</p>
+          {data?.capped && <p role="status" className="kc-tl-note">{t`分钟行情只返回了末段，早期缺失不计入收益。`}</p>}
+          {showCoverage && (
+            <>
+              <div className="kc-tl-tools">
+                {t`假设往返成本`}
+                <NumberInput
+                  label={t`假设往返成本`}
+                  size="sm"
+                  min={0}
+                  step={0.1}
+                  unit="bp"
+                  width={105}
+                  value={cost}
+                  onValue={setCost}
+                />
+              </div>
+              <ListTable
+                label={t`信号样本与覆盖`}
+                rows={signalWindows(rows, cost)}
+                rowId={(r) => String(r.holdout)}
+                columns={[
+                  { id: 'set', label: t`样本`, width: 65, cell: (r) => (r.holdout ? t`留出` : t`前段`) },
+                  { id: 'count', label: t`有效 / 总数`, width: 92, cell: (r) => r.count + '/' + r.total },
+                  { id: 'leak', label: t`跨段剔除`, width: 79, align: 'end', cell: (r) => String(r.overlap) },
+                  { id: 'gap', label: t`缺行情`, width: 72, align: 'end', cell: (r) => String(r.gap) },
+                  { id: 'pending', label: t`未走完`, width: 72, align: 'end', cell: (r) => String(r.pending) },
+                  { id: 'idle', label: t`有效未下单`, width: 92, align: 'end', cell: (r) => String(r.unordered) },
+                  { id: 'gross', label: t`毛收益均值`, width: 99, align: 'end', cell: (r) => pct(r.gross) },
+                  { id: 'net', label: t`净收益均值`, width: 99, align: 'end', cell: (r) => pct(r.net) },
+                  { id: 'hit', label: t`扣成本后胜率`, width: 107, align: 'end', cell: (r) => pct(r.hit) },
+                ]}
+              />
+              <p className="kc-tl-note">{t`前段与留出段按记录时序划分，剔除跨入留出段的前段窗口。各信号独立扣费，不合并为策略净值。`}</p>
+            </>
+          )}
           <ListTable
             label={t`信号与后续涨跌`}
             rows={shown}

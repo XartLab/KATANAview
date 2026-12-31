@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Fee, Trip } from '@katanaview/ledger'
+import type { Fee, Trip, InstrumentKind } from '@katanaview/ledger'
 import type { RulerLine } from '../risk/drawdown-ruler'
 import type {
   EngineInstance,
@@ -66,7 +66,9 @@ export type StrategyInstance = {
   /** 持仓数量的界面写法（见 ../held-size），键是 `品种|方向`。 */
   positionSizes?: ReadonlyMap<string, { text: string; hint?: string }>
   /** 镜像品种的计价币与种类（数量已换成基础数量）：成交没链到台账时算成本用。 */
-  costSpecs?: ReadonlyMap<string, { kind: 'stock' | 'spot' | 'linear' | 'inverse'; quote: string }>
+  costSpecs?: ReadonlyMap<string, { kind: InstrumentKind; quote: string }>
+  /** 统一后的品种条款，含不能确定币种或条款冲突的情况。 */
+  instrumentTerms?: ReadonlyMap<string, import('../../kit/engine-symbol').EngineTerms | null>
   pricePlaces?: ReadonlyMap<string, number>
   audit: AuditRow[]
 }
@@ -89,8 +91,13 @@ export type StrategyScope = {
 export type StrategyView = {
   now?: number
   instances?: StrategyInstance[]
-  /** 来自实例所用的同一帧。仅供持仓浮盈核对，和实例 UTC 日报分开。 */
-  positionAccount?: { engine: string; account: Pick<EngineSnapshot['account'], 'accountId' | 'pnl' | 'unattributed'> }
+  /** 来自实例所用的同一帧。供持仓浮盈核对和原币余额查看，和实例 UTC 日报分开。 */
+  positionAccount?: {
+    engine: string
+    env?: 'live' | 'demo'
+    account: Pick<EngineSnapshot['account'], 'accountId' | 'pnl' | 'unattributed'> &
+      Partial<Pick<EngineSnapshot['account'], 'balances'>>
+  }
   focusIssue?: (instance: StrategyInstance, order: OrderRef) => void
   selected: StrategyInstance | null
   scope: StrategyScope

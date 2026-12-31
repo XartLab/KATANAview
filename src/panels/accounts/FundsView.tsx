@@ -18,7 +18,7 @@ import { buildBook } from '../ledger-tables/position-book'
 import { useMarginViews } from '../ledger-tables/use-margin-account'
 import { BookNotes } from '../ledger-tables/BookNotes'
 import { useBookOverview } from '../ledger-tables/use-book-overview'
-import { buildFunds, fundsCsvRows, openRows, type FundsRow } from './funds'
+import { buildFunds, fundsCsvRows, openRows, type FundsRow } from '../ledger-tables/funds'
 import { fundsColumns, fundsColumnSpecs, lineNote, placeName, type FundsTableRow } from './funds-columns'
 
 /** 钱在哪个交易所、可用多少、保证金还剩多少余量，可导出（#3528）。only 给了就只看那一组（账户页里跟着账户走）。 */

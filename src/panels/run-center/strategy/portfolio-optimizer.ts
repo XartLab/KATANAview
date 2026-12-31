@@ -3,7 +3,7 @@ type Close = { settleAt: number; close: string }
 export const MIN_RETURNS = 20
 
 // 比较同一对已经结算的收盘时点。停牌、跨市场收盘时间不一致时不补零、不把两日变动当作单日。
-export function commonReturns(series: readonly (readonly Close[])[], now: number) {
+export function alignedReturns(series: readonly (readonly Close[])[], now: number) {
   const changes = series.map((bars) => {
     const prices = new Map<number, number>()
     for (const { settleAt, close } of bars)
@@ -19,7 +19,15 @@ export function commonReturns(series: readonly (readonly Close[])[], now: number
     return values
   })
   const keys = [...(changes[0]?.keys() ?? [])].filter((k) => changes.every((r) => r.has(k)))
-  return changes.map((r) => keys.map((k) => r.get(k)!))
+  const periods = keys.map((key) => {
+    const [start, end] = key.split('/').map(Number)
+    return { start, end }
+  })
+  return { periods, series: changes.map((r) => keys.map((k) => r.get(k)!)) }
+}
+
+export function commonReturns(series: readonly (readonly Close[])[], now: number) {
+  return alignedReturns(series, now).series
 }
 
 const sum = (a: number[]) => a.reduce((n, x) => n + x, 0)
@@ -57,25 +65,56 @@ export function portfolioRisk(cov: number[][], weights: number[], benchmark: num
   }
 }
 
-// 单一可观测基准。剩余方差含未建模的共同风险，不能都记成个股风险。
-export function factorRisk(series: number[][], cov: number[][], weights: number[], proxy: number[]) {
+// 以可观测收益序列做含截距的回归。剩余方差含未建模的共同风险，不能都记成个股风险。
+export function factorRisk(
+  series: number[][],
+  cov: number[][],
+  weights: number[],
+  proxy: number[],
+  second?: number[],
+  goal = proxy,
+) {
   const against = cov.map((row) => dot(row, proxy))
   const marginal = cov.map((row) => dot(row, weights))
   const benchmark = dot(proxy, against)
   const total = Math.max(0, dot(weights, marginal))
-  const beta = benchmark > 0 ? dot(weights, against) / benchmark : null
-  const common = beta === null ? null : clamp(beta * beta * benchmark, 0, total)
+  const extra = second && cov.map((row) => dot(row, second))
+  const other = second && extra ? dot(second, extra) : 0
+  const cross = extra ? dot(proxy, extra) : 0
+  const det = benchmark * other - cross * cross
+  const singular = !!second && !(det > Number.EPSILON * benchmark * other * 16)
+  const exposure = (a: number, b: number) => {
+    if (!(benchmark > 0) || singular) return { beta: null, beta2: null }
+    return second
+      ? { beta: (a * other - b * cross) / det, beta2: (b * benchmark - a * cross) / det }
+      : { beta: a / benchmark, beta2: null }
+  }
+  const left = dot(weights, against)
+  const right = extra ? dot(weights, extra) : 0
+  const { beta, beta2 } = exposure(left, right)
+  const common = beta === null ? null : clamp(beta * left + (beta2 ?? 0) * right, 0, total)
+  const active = difference(weights, goal)
+  const activeCov = cov.map((r) => dot(active, r))
+  const tracking = Math.sqrt(Math.max(0, dot(active, activeCov)))
   const risk = Math.sqrt(total)
   const dates = series[0].map((_, k) => ({ k, change: weights.reduce((n, w, i) => n + w * series[i][k], 0) }))
   const worst = dates.sort((a, b) => a.change - b.change).slice(0, Math.ceil(dates.length * 0.05))
   const parts = weights.map((w, i) => ({
-    beta: beta === null ? null : against[i] / benchmark,
+    ...exposure(against[i], extra?.[i] ?? 0),
+    active: tracking > 0 ? (active[i] * activeCov[i]) / tracking : null,
     marginal: risk > 0 ? marginal[i] / risk : null,
     contribution: risk > 0 ? (w * marginal[i]) / risk : null,
     loss: (-w * sum(worst.map((r) => series[i][r.k]))) / worst.length,
   }))
   return {
     beta,
+    beta2,
+    singular,
+    tracking,
+    factorShares: [
+      beta === null || total === 0 ? null : (beta * left) / total,
+      beta2 === null || total === 0 ? null : (beta2 * right) / total,
+    ],
     parts,
     risk,
     explained: common !== null && total > 0 ? common / total : null,
@@ -85,8 +124,8 @@ export function factorRisk(series: number[][], cov: number[][], weights: number[
   }
 }
 
-type Asset = { current: number; goal: number; locked: boolean }
-type Constraints = { limit: number; turnover: number; risk: number; feeBp: number; maxTracking?: number }
+export type Asset = { current: number; goal: number; locked: boolean }
+export type Constraints = { limit: number; turnover: number; risk: number; feeBp: number; maxTracking?: number }
 
 // 先用现金比例约束总权重。若买卖绝对值之和触及上限，总买入与总卖出都已确定，可分别求阈值。
 function project(x: number[], current: number[], total: number, limit: number, turnover: number, penalty: number) {

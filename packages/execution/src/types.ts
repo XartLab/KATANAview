@@ -225,6 +225,8 @@ export type ReplayPort = {
 // ---- 场所 ----
 
 export type VenueOrderIn = {
+  /** 仅由本机模拟报价服务在验券后传给撮合器，普通下单协议没有此字段。 */
+  firmQuote?: true
   slice?: NonNullable<Order['slice']>
   /** 台账里这张委托的 id。 */
   id: string

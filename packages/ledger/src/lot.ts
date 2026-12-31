@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { floorSell, oddLot as oddUnits } from './lot-core.ts'
 import { sellReservation } from './sell-reservation.ts'
-import { D, ZERO, type Dec } from './num.ts'
+import { D, ZERO, parseDec, canon, type Dec } from './num.ts'
 import type { Account, Order, Side } from './types.ts'
 
 /** 深交所 3.3.8 的余额扣挂卖余量，不扣今日买入。T+1 可卖上限另算。 */
@@ -53,6 +53,27 @@ export function floorLot(want: Dec, step: Dec, min = step, sellHolding?: Dec): D
     units(balance, scale),
   )
   return new D(result).shiftedBy(-scale)
+}
+
+/** TWAP 时间表在下单前和本机撮合共用。末片只放剩余量，时间是计划时刻，不保证成交。 */
+export function twapPlan(quantity: string, size: string, step: string, interval: string) {
+  const qty = parseDec(quantity),
+    limit = parseDec(size),
+    lot = parseDec(step),
+    seconds = parseDec(interval)
+  if (!qty?.gt(0) || !limit?.gt(0) || !lot?.gt(0) || !seconds?.gt(0) || !seconds.isInteger() || !qty.mod(lot).isZero())
+    return null
+  const piece = floorLot(limit, lot)
+  if (!piece.gt(0) || piece.gt(qty)) return null
+  const leftover = qty.mod(piece)
+  const count = qty
+    .dividedToIntegerBy(piece)
+    .plus(leftover.isZero() ? 0 : 1)
+    .toNumber()
+  const intervalMs = seconds.times(1000).toNumber()
+  const duration = count * intervalMs
+  if (!Number.isSafeInteger(duration)) return null
+  return { size: canon(piece), count, tail: canon(leftover.isZero() ? piece : leftover), intervalMs, duration }
 }
 
 export function allowsExactClose(account: Account, side: Side, reduceOnly: boolean, allowShort: boolean) {

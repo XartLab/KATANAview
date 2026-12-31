@@ -1,10 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 原生持仓按快照里的乘数折一次，品种目录只负责给出单位。
+// 原生持仓先用唯一快照规格；快照缺席才用目录显式声明的乘数。
 import { t } from '@lingui/core/macro'
 import { canon, parseDec } from '@katanaview/ledger'
 import { engineQuantityUnit, type EngineSnapshot } from '@katanaview/market/wire/engine'
 import type { HistoryLeg } from '@katanaview/market/wire/engine-history'
-import { engineTerms, type EngineDirectory } from '../kit/engine-symbol'
+import {
+  engineTerms,
+  directoryMultiplier,
+  symbolRef,
+  type EngineDirectory,
+  type EngineSpecs,
+} from '../kit/engine-symbol'
 
 export type HeldUnits = EngineSnapshot['instruments'] | 'base' | 'unknown'
 
@@ -24,17 +30,24 @@ export function heldSize(
   instrumentId: string,
   quantity: string,
   directory?: EngineDirectory,
+  specs?: EngineSpecs,
 ): { text: string; hint?: string } {
-  if (instruments === 'base') return formatHeldSize(instrumentId, quantity, quantity, true, directory)
+  if (instruments === 'base') return formatHeldSize(instrumentId, quantity, quantity, true, directory, specs)
   if (instruments === 'unknown') {
-    const kind = engineTerms(instrumentId, directory)?.kind
+    const kind = engineTerms(instrumentId, directory, specs)?.kind
     return kind === 'linear' || kind === 'inverse'
       ? { text: t`${quantity} 张`, hint: t`引擎数量单位未知，按张显示，未换算` }
       : { text: t`${quantity} 原量（单位未知）` }
   }
-  const specs = instruments.filter((item) => item.instrumentId === instrumentId)
-  const size = specs.length === 1 ? scaledQuantity(quantity, specs[0].multiplier) : null
-  return formatHeldSize(instrumentId, quantity, size, false, directory)
+  const matches = instruments.filter((item) => symbolRef(item.instrumentId) === symbolRef(instrumentId))
+  const multiplier =
+    matches.length === 0
+      ? directoryMultiplier(instrumentId, directory)
+      : matches.length === 1
+        ? matches[0].multiplier
+        : null
+  const size = multiplier ? scaledQuantity(quantity, multiplier) : null
+  return formatHeldSize(instrumentId, quantity, size, false, directory, specs)
 }
 
 export function historicalSize({ unit, instrumentId, quantity }: HistoryLeg): { text: string; hint?: string } {
@@ -50,8 +63,9 @@ export function formatHeldSize(
   size: string | null,
   direct = false,
   directory?: EngineDirectory,
+  specs?: EngineSpecs,
 ) {
-  const terms = engineTerms(instrumentId, directory)
+  const terms = engineTerms(instrumentId, directory, specs)
   if (!terms) return { text: t`${quantity} 原量` }
   const { kind, base, quote } = terms
   if (kind === 'stock') return size === null ? { text: t`${quantity} 原量` } : { text: t`${size} 股` }

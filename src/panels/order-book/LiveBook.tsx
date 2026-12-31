@@ -8,7 +8,7 @@ import { followTheme } from '../kit/market/follow-theme'
 import { useLingui } from '@lingui/react/macro'
 import { pricePrecision } from '@katanaview/market/rules'
 import { parseDec } from '@katanaview/ledger'
-import { Eraser, ChevronsUp, ChevronsDown, ArrowLeftRight } from 'lucide-react'
+import { Eraser, ChevronsUp, ChevronsDown, ArrowLeftRight, Route } from 'lucide-react'
 import { useContext, useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react'
 import { BookControls } from './BookControls'
 import { BookTicker } from './BookTicker'
@@ -23,6 +23,7 @@ import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { BookTrade } from './BookTrade'
 import { BookSide } from './BookSide'
+import { PaperRoute } from './PaperRoute'
 import { SpotCross } from './SpotCross'
 import { spotPair } from './spot-cross'
 import { useBook, type Source } from './use-book'
@@ -61,9 +62,10 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
   const middle = useRef<HTMLDivElement>(null)
   const aggregate = useContext(BookVenues)
   const enabled = s.view === 'book' && !aggregate && s.click === 'trade'
-  const [cross, setCross] = useState(false)
+  const [mode, setMode] = useState<'cross' | 'route'>()
   const canQuote = s.view === 'book' && !aggregate && !enabled && !resolved.source.replay && spotPair(instrument)
-  const preview = canQuote && cross
+  const preview = canQuote && mode === 'cross'
+  const routing = canQuote && instrument.paperRoute && mode === 'route'
   const { frame, clear, offline } = useBook(resolved, s, step, count, offset, anchor, linked?.top, preview)
   const last = frame?.midPrice ?? frame?.last?.price
   const direction = frame?.direction
@@ -286,8 +288,22 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
       {s.view === 'book' && (
         <BookControls ctx={ctx} linkedStep={linked?.step}>
           {canQuote && (
-            <IconButton label={t`合成兑换试算`} aria-expanded={preview} onClick={() => setCross(!cross)}>
+            <IconButton
+              label={t`合成兑换试算`}
+              aria-expanded={preview}
+              onClick={() => setMode(preview ? undefined : 'cross')}
+            >
               <ArrowLeftRight />
+            </IconButton>
+          )}
+          {canQuote && instrument.paperRoute && (
+            <IconButton
+              data-action="paper-route"
+              label={t`模拟智能路由`}
+              aria-expanded={!!routing}
+              onClick={() => setMode(routing ? undefined : 'route')}
+            >
+              <Route />
             </IconButton>
           )}
           <DropdownTool
@@ -305,6 +321,7 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
         </BookControls>
       )}
       {s.view === 'book' && !!s.ticker && <BookTicker key={resolved.source.id} resolved={resolved} />}
+      {routing && <PaperRoute key={instrument.ref} main={resolved} online={!offline && !!frame} />}
       {preview && <SpotCross main={resolved} depth={offline ? undefined : frame?.quotes} />}
       {offline ? (
         <PanelState tag={t`未连接`} title={t`订单簿连接已断开`} />
@@ -313,7 +330,7 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
       ) : !hasData ? (
         <PanelState tag={t`暂无数据`} title={t`当前没有挂单`} />
       ) : (
-        <div className="kc-ob-scroll" hidden={preview}>
+        <div className="kc-ob-scroll" hidden={preview || !!routing}>
           <div
             className="kc-ob-grid"
             ref={grid}

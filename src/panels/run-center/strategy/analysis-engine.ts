@@ -5,6 +5,7 @@ import {
   type Account,
   type Fee,
   type Intent,
+  type InstrumentSpec,
   type Ledger,
   type Order,
   type TraceFill,
@@ -18,7 +19,15 @@ import {
   type EngineSnapshot,
   type EngineView,
 } from '@katanaview/market/wire/engine'
-import { engineTerms, commonQuote, symbolRef, type EngineDirectory } from '../../kit/engine-symbol'
+import {
+  engineTerms,
+  commonPnlCurrency,
+  directoryMultiplier,
+  engineSpecIndex,
+  symbolRef,
+  type EngineDirectory,
+  type EngineTerms,
+} from '../../kit/engine-symbol'
 import { costSource, readTraceData } from '../../ledger-tables/order-trace-view'
 import { executionRows } from './execution-monitor'
 import { orderOwner, intentStrategies } from '../../ledger-tables/attribution'
@@ -38,11 +47,12 @@ import { drawdownText, runsLoose, stopGap } from '../watch-model'
 import { engineKey, fillKey, orderKey } from './selection'
 import type { BoardFill, BoardOrder, StrategyInstance } from './types'
 
-// 数量必须有引擎明确给的正乘数。相同品种重复报规格时不随意取最后一条。
+// 限定同场所、同产品。引擎重复上报时不取最后一条，也不回退到别处的乘数。
 function multipliers(snapshot: EngineSnapshot) {
   const result = new Map<string, string | null>()
   for (const { instrumentId, multiplier } of snapshot.instruments) {
-    result.set(instrumentId, !result.has(instrumentId) && parseDec(multiplier)?.gt(0) ? multiplier : null)
+    const key = symbolRef(instrumentId)
+    result.set(key, !result.has(key) && parseDec(multiplier)?.gt(0) ? multiplier : null)
   }
   return result
 }
@@ -62,7 +72,8 @@ function indexLedger(ledger: Ledger, account: string, direct: boolean) {
   for (const order of ledger.queryAll({ kind: 'orders', account }) as Order[]) {
     const key = direct
       ? order.id
-      : order.exchangeOrderId && orderKey({ instrumentId: order.instrument, clientOrderId: order.exchangeOrderId })
+      : order.exchangeOrderId &&
+        orderKey({ instrumentId: symbolRef(order.instrument), clientOrderId: order.exchangeOrderId })
     if (order.accountId !== account || order.deletedAt !== null) continue
     unique(byId, order.id, order)
     if (key) unique(orders, key, order)
@@ -84,7 +95,7 @@ function findOrder(index: LedgerIndex | undefined, direct: boolean, row: BoardOr
   const key = direct ? row.venueOrderId : orderKey(row)
   if (!index || !key) return
   const order = index.orders.get(key)
-  if (!order || order.instrument !== row.instrumentId) return
+  if (!order || symbolRef(order.instrument) !== row.instrumentId) return
   if (
     direct &&
     (order.clientId !== row.clientOrderId || !order.intentId || index.owners.get(order.intentId) !== row.strategyId)
@@ -100,14 +111,14 @@ function appendHistory(fills: BoardFill[], orders: BoardOrder[], index: LedgerIn
   for (const order of orders) {
     if (!order.ledgerId) continue
     for (const [tradeId, trade] of index.fills.get(order.ledgerId) ?? []) {
-      if (!trade || trade.instrument !== order.instrumentId) continue
-      const key = fillKey({ instrumentId: trade.instrument, clientOrderId: order.clientOrderId, tradeId })
+      if (!trade || symbolRef(trade.instrument) !== order.instrumentId) continue
+      const key = fillKey({ instrumentId: order.instrumentId, clientOrderId: order.clientOrderId, tradeId })
       if (known.has(key)) continue
       known.add(key)
       const fee = trade.fees.length === 1 && trade.fees[0].kind === 'commission' ? trade.fees[0] : null
       const row = {
         strategyId: order.strategyId,
-        instrumentId: trade.instrument,
+        instrumentId: order.instrumentId,
         clientOrderId: order.clientOrderId,
         venueOrderId: order.venueOrderId,
         orderSide: trade.side.toUpperCase(),
@@ -188,6 +199,7 @@ export function engineInstances(
   if (view?.link !== 'connected' || !view.snapshot) return []
   const { snapshot } = view
   const accounts = ledger ? (ledger.queryAll({ kind: 'accounts' }) as Account[]) : []
+  const specs = ledger ? engineSpecIndex(ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]) : undefined
   const indexes = new Map<string, LedgerIndex>()
   const units = heldUnits(snapshot)
   const direct = units === 'base'
@@ -222,11 +234,13 @@ export function engineInstances(
     }
     const raw = new Set<string>()
     const quantityUnits = new Map<string, string>()
-    const costSpecs = new Map<string, { kind: 'stock' | 'spot' | 'linear' | 'inverse'; quote: string }>()
+    const costSpecs = new Map<string, Pick<EngineTerms, 'kind' | 'quote'>>()
+    const instrumentTerms = new Map<string, EngineTerms | null>()
     const qty = (instrument: string, value: string) => {
       const ref = symbolRef(instrument)
-      const spec = engineTerms(instrument, catalog)
-      const multiplier = scale?.get(instrument)
+      const spec = engineTerms(instrument, catalog, specs)
+      instrumentTerms.set(ref, spec)
+      const multiplier = !scale ? null : scale.has(ref) ? scale.get(ref) : directoryMultiplier(instrument, catalog)
       const quantity = direct ? value : multiplier && spec ? scaledQuantity(value, multiplier) : null
       if (quantity === null) {
         raw.add(ref)
@@ -247,8 +261,15 @@ export function engineInstances(
       positionSizes.set(
         `${instrumentId}|${row.positionSide}`,
         units === 'unknown'
-          ? heldSize(units, row.instrumentId, row.quantity, catalog)
-          : formatHeldSize(row.instrumentId, row.quantity, raw.has(instrumentId) ? null : quantity, direct, catalog),
+          ? heldSize(units, row.instrumentId, row.quantity, catalog, specs)
+          : formatHeldSize(
+              row.instrumentId,
+              row.quantity,
+              raw.has(instrumentId) ? null : quantity,
+              direct,
+              catalog,
+              specs,
+            ),
       )
       return { ...row, instrumentId, quantity }
     })
@@ -308,13 +329,13 @@ export function engineInstances(
       const fill = { ...row, instrumentId: symbolRef(row.instrumentId), lastQty: qty(row.instrumentId, row.lastQty) }
       const owner = findOrder(index, direct, fill)
       const trade = owner ? index?.fills.get(owner)?.get(row.tradeId) : null
-      return { ...fill, ledgerId: trade?.instrument === fill.instrumentId ? trade.id : undefined }
+      return { ...fill, ledgerId: trade && symbolRef(trade.instrument) === fill.instrumentId ? trade.id : undefined }
     })
     if (snapshot.fillsTruncated && index) appendHistory(fills, orders, index)
     fills.sort((a, b) => (b.tsEvent ?? 0) - (a.tsEvent ?? 0))
     return {
       id,
-      daily: { value: instance.pnlToday, currency: commonQuote(instance.symbols, catalog) },
+      daily: { value: instance.pnlToday, currency: commonPnlCurrency(instance.symbols, catalog, specs) },
       engine: engineKey(view),
       catalogId: instance.catalogId,
       catalogVersion: instance.catalogVersion,
@@ -338,6 +359,7 @@ export function engineInstances(
       rawQuantitySymbols: [...raw],
       quantityUnits,
       costSpecs,
+      instrumentTerms,
       pricePlaces,
       audit: (view.orderRejects ?? [])
         .filter((reject) => reject.instance === id)
@@ -401,10 +423,14 @@ export function traceFromEngine(ledger: Ledger, source: EngineView | null, id: s
   const fills = new Map<string, BoardFill | null>()
   for (const fill of instance.fills) if (fill.ledgerId) unique(fills, fill.ledgerId, fill)
   const trades = data.trades.map((trade) => {
-    if (trade.fees.length || trade.accountId !== target.accountId || trade.instrument !== target.instrument)
+    if (
+      trade.fees.length ||
+      trade.accountId !== target.accountId ||
+      symbolRef(trade.instrument) !== symbolRef(target.instrument)
+    )
       return trade
     const fill = fills.get(trade.id)
-    if (!fill || fill.instrumentId !== trade.instrument || fill.strategyId !== instance.id) return trade
+    if (!fill || fill.instrumentId !== symbolRef(trade.instrument) || fill.strategyId !== instance.id) return trade
     const fees = fillFees(fill, trade)
     if (!fees.length) return trade
     reported.add(trade.id)

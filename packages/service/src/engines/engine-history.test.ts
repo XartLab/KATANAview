@@ -594,3 +594,23 @@ describe('引擎运行记录', () => {
     expect(all.engine).toHaveLength(1)
   })
 })
+
+it('权重不变也逐根记，模型滚动回答只记一次，前一页不混入下一页', async () => {
+  const s = start()
+  const patch = (bar: number) => ({
+    strategy: {
+      decision: { bar_ts: bar, reason: 'on_target', weight: 0.1 },
+      ai_answers: [{ bar_ts: T0 - 1000, time: T0, action: 'sell', ordered: false, why: '不写回答正文' }],
+    },
+  })
+  s.run(2000, patch(T0))
+  s.run(2000, patch(T0 + 2000))
+  const { instance } = await read(s.recorder)
+  expect(instance?.decisions).toHaveLength(1)
+  expect(instance?.forecasts).toEqual([
+    { instrument: 'BTC-USDT-SWAP.OKX', source: 'answers', at: T0, bar: T0 - 1000, score: -1, ordered: false },
+    { instrument: 'BTC-USDT-SWAP.OKX', source: 'signal', at: T0 + 500, bar: T0, score: 0.1, ordered: false },
+    { instrument: 'BTC-USDT-SWAP.OKX', source: 'signal', at: T0 + 2000, bar: T0 + 2000, score: 0.1, ordered: false },
+  ])
+  expect((await read(s.recorder, T0 + 2000)).instance?.forecasts).toEqual(instance?.forecasts?.slice(-1))
+})

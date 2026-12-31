@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { Sunburst, useDistributionBrush } from '@katana-ui/react/blocks'
 import { DistributionBars } from '@katana-ui/react/quant'
@@ -9,7 +10,7 @@ import { Segmented } from '../../../ui/Segmented'
 import type { CostSection } from './execution-cost'
 import { Button } from '../../../ui/Button'
 import { ListTable, type ListColumn } from '../../kit/table/ListTable'
-import { calendarVolumes, marketMonths, type CalendarStep } from './calendar-volumes'
+import { calendarVolumes, marketCalendar, type CalendarStep } from './calendar-volumes'
 import { volumeBins, marketBreakdown, volumeMetric, venueLabel } from './market-breakdown'
 import type { useExecutionData } from './use-execution-data'
 
@@ -133,42 +134,65 @@ export function ExecutionVolume({
   )
 }
 
-export function MonthlyCosts({
+export function CalendarCosts({
   rows,
   select,
+  step,
 }: {
+  step: CalendarStep
   rows: CostSection['rows']
   select: ReturnType<typeof useExecutionData>['select']
 }) {
   const { t } = useLingui()
   const zone = useDisplayZone()
-  const { months, series } = marketMonths(rows, zone)
+  const { dates, series } = marketCalendar(rows, zone, step)
+  const [metric, setMetric] = useState('cost')
   const missing = rows.filter((r) => r.fill.time == null || !Number.isFinite(r.fill.time)).length
-  const columns: ListColumn<(typeof series)[number]>[] = months.map((month) => ({
-    id: month,
-    label: month,
+  const columns: ListColumn<(typeof series)[number]>[] = dates.map((date) => ({
+    id: date,
+    label: date,
     width: 164,
     align: 'end',
     cell: ({ cells, symbol, venue }) => {
-      const c = cells.get(month)
+      const c = cells.get(date)
       if (!c) return '—'
-      const fee = c.cost == null ? t`不可比` : dec(c.cost).toFixed(2) + ' bp'
+      const value =
+        metric === 'amount' ? c.amount : metric === 'fees' ? c.fee : metric === 'slippage' ? c.slippage : c.cost
+      const unit = metric === 'cost' || metric === 'slippage' ? ' bp' : ''
+      const shown = value == null ? t`不可比` : dec(value).toFormat(2) + unit
       return (
         <Button size="sm" onClick={() => select({ symbol, venue, range: { from: c.start, to: c.end } })}>
-          {fee} · {t`${c.fills} 笔`}
+          {shown} · {t`${c.fills} 笔`}
         </Button>
       )
     },
   }))
   return (
     <div>
+      <div className="kc-cost-chips">
+        <Segmented
+          size="sm"
+          label={t`场所对比指标`}
+          value={metric}
+          options={[
+            ['cost', t`执行损耗`],
+            ['slippage', t`滑点`],
+            ['fees', t`手续费`],
+            ['amount', t`成交额`],
+          ]}
+          onValue={(v) => {
+            if (v) setMetric(v)
+          }}
+        />
+        {(metric === 'fees' || metric === 'amount') && rows[0]?.currency}
+      </div>
       <div className="kc-cost-note">
-        {t`按现有回报计算月度损耗，点单元格查看成交。缺基准或费用时只列笔数。`}{' '}
+        {t`按现有回报计算。点击单元格核对成交，缺基准、规格或同币费用时相应指标不可比。`}{' '}
         {missing > 0 && t`缺成交时间 ${missing} 笔`}
       </div>
-      {months.length > 0 && (
+      {dates.length > 0 && (
         <ListTable
-          label={t`场所与品种月度损耗`}
+          label={step === 'month' ? t`场所与品种月度损耗` : t`场所与品种日度损耗`}
           rows={series}
           rowId={(r) => r.symbol}
           maxHeight={420}

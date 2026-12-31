@@ -35,6 +35,8 @@ import {
   type RiskView as WireRiskView,
   type RiskWatchItem,
   type TradingOpInput,
+  type PaperRouteResult,
+  type PaperRouteQuote,
   type EstopResult,
   type TradingRequestOp,
   type TradingResult,
@@ -239,6 +241,7 @@ function faultResult(error: unknown): ExecutionResult {
 type Written = Exclude<
   TradingRequestOp,
   | 'order.check'
+  | 'order.routeQuote'
   | 'position.preview'
   | 'risk.probe'
   | 'margin.setting'
@@ -738,6 +741,12 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     store,
     // 命令（都是意图：服务按锁、风控、账户、场所重新判，回答是服务算好的）
     place,
+    routeQuote: (params: TradingOpInput<'order.routeQuote'>) =>
+      send('order.routeQuote', params, { resendOnDisconnect: false }) as Promise<Translated<PaperRouteResult>>,
+    fillRoute: (quote: PaperRouteQuote) =>
+      guarded({ kind: 'order', legs: [...quote.legs, ...(quote.conversion?.legs ?? [])] }, () =>
+        command('order.routeFill', { quote: quote.id }, { resendOnDisconnect: false }),
+      ),
     amend: (
       order: string,
       patch: { qty?: string; price?: string; stopPrice?: string; triggerPxType?: TriggerPxType },

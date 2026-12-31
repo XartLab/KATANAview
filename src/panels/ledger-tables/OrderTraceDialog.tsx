@@ -7,6 +7,7 @@ import {
   dec,
   formatPrice,
   formatQty,
+  type Account,
   type Arrival,
   type ArrivalBasis,
   traceOrder,
@@ -266,7 +267,8 @@ function TraceBody({ target }: { target: TraceParams }) {
       : `${i18n._(SIDE_NAMES[resolved.intent.request.side])}${i18n._(ORDER_TYPE_NAMES[resolved.intent.request.type])} ${resolved.intent.request.qty}`
   const order = resolved.kind === 'order' ? resolved.trace.order : null
   const accountId = resolved.kind === 'order' ? resolved.trace.order.accountId : resolved.intent.accountId
-  const account = accounts.find((x) => x.id === accountId)?.name ?? accountId
+  const owner = accounts.find((x) => x.id === accountId)
+  const account = owner?.name ?? accountId
   const method = resolved.kind === 'order' ? resolved.trace.method : undefined
   const tree = current ? relatedOrders(current, nodes) : []
   const spec = data.specs.get(instrument)
@@ -367,6 +369,7 @@ function TraceBody({ target }: { target: TraceParams }) {
           />
         </section>
       )}
+      {order?.slice?.method.kind === 'twap' && <TwapTrace order={order} owner={owner} />}
       {current && tree.length > 1 && (
         <section className="kc-ot-section">
           <h4>{t`父单与子单`}</h4>
@@ -380,6 +383,89 @@ function TraceBody({ target }: { target: TraceParams }) {
         </section>
       )}
     </div>
+  )
+}
+
+function TwapTrace({ order, owner }: { order: Order; owner: Account | undefined }) {
+  const { t } = useLingui()
+  const run = order.slice
+  if (!run || run.method.kind !== 'twap') return null
+  const { timeInterval, szLimit } = run.method
+  if (owner?.external?.provider === 'okx')
+    return (
+      <section className="kc-ot-section">{t`OKX 原生执行 · 平均每笔 ${szLimit}，间隔 ${timeInterval} 秒。下方只列场所已回报的子单。`}</section>
+    )
+  if (owner?.source !== 'paper' && owner?.source !== 'replay') return null
+  const pieces = [...(run.completed ?? []), ...(run.piece ? [run.piece] : [])]
+  const start = (no: number) =>
+    run.startedAt === undefined ? NaN : run.startedAt + (no - 1) * Number(timeInterval) * 1000
+  const stamp = (time: number | undefined) =>
+    time !== undefined && Number.isSafeInteger(time) ? formatDateTime(time) : '—'
+  const label = owner.source === 'replay' ? t`回放撮合` : t`本机模拟撮合`
+  return (
+    <section className="kc-ot-section">
+      <h4>{t`时间拆单记录`}</h4>
+      <div>
+        {label} · {t`每 ${timeInterval} 秒一片，常规数量 ${szLimit}`} · {t`计划结束`} {stamp(run.endsAt)}
+      </div>
+      {pieces.length === 0 ? (
+        <div>{t`暂无分片回报`}</div>
+      ) : (
+        <>
+          {pieces[0].no > 1 && <div>{t`早期分片未存档，仅展示已有记录`}</div>}
+          <ListTable
+            label={t`本机分片进度`}
+            rows={pieces}
+            rowId={(p) => String(p.no)}
+            maxHeight={230}
+            columns={[
+              { id: 'no', label: t`序号`, width: 52, cell: (p) => String(p.no) },
+              { id: 'planned', label: t`计划挂出`, width: 166, cell: (p) => stamp(start(p.no)) },
+              { id: 'actual', label: t`实际挂出`, width: 166, cell: (p) => stamp(p.openedAt) },
+              {
+                id: 'delay',
+                label: t`偏移 ms`,
+                width: 90,
+                align: 'end',
+                cell: (p) =>
+                  p.openedAt !== undefined && Number.isSafeInteger(start(p.no))
+                    ? String(p.openedAt - start(p.no))
+                    : '—',
+              },
+              {
+                id: 'filled',
+                label: t`已成 / 数量`,
+                width: 115,
+                align: 'end',
+                cell: (p) => p.filledQty + ' / ' + p.qty,
+              },
+              { id: 'first', label: t`初始限价`, width: 92, align: 'end', cell: (p) => p.firstPrice ?? '—' },
+              { id: 'price', label: t`最后限价`, width: 92, align: 'end', cell: (p) => p.price },
+              {
+                id: 'changes',
+                label: t`改价次数`,
+                width: 80,
+                align: 'end',
+                cell: (p) => (p.firstPrice === undefined ? '—' : String(p.changes ?? 0)),
+              },
+              {
+                id: 'state',
+                label: t`分片状态`,
+                width: 100,
+                cell: (p) =>
+                  dec(p.filledQty).eq(p.qty)
+                    ? t`已全成`
+                    : p.open && order.endedAt == null
+                      ? dec(p.filledQty).gt(0)
+                        ? t`部分成交`
+                        : t`挂单中`
+                      : t`已停止`,
+              },
+            ]}
+          />
+        </>
+      )}
+    </section>
   )
 }
 

@@ -9,7 +9,7 @@ import type { PanelContext } from '../../kit/types'
 import { FillCheckLine } from '../../ledger-tables/FillCheckLine'
 import { checkRange, checkRows, latestCheck, checkVerdict } from '../../ledger-tables/fill-check'
 import { useInstrumentPlaces, useLedgerRead, useLedgerState } from '../../ledger-tables/use-ledger'
-import { checkSummary, checkCoverage, checkTargets, orderCheck } from './execution-check'
+import { checkSummary, checkCoverage, checkTargets, orderCheck, unmatchedChecks } from './execution-check'
 import type { ExecutionRow } from './execution-monitor'
 import { instanceKey } from './selection'
 import type { BoardOrder, StrategyInstance, StrategyView } from './types'
@@ -127,6 +127,7 @@ export function ExecutionCheck(props: Props) {
       options.push([id, [instance.id, order.clientOrderId, order.instrumentId].join(' · ')])
     }
   }
+  const unmatched = !current && check ? unmatchedChecks(targets, check.rows) : []
   const differences = check?.rows.filter((row) => row.orderId && selected?.linked.has(row.orderId)) ?? []
   const coverage = current && check && selected ? checkCoverage(check.run, current.order, selected.times) : null
   const coverageLabels = {
@@ -182,6 +183,56 @@ export function ExecutionCheck(props: Props) {
           </span>
         )}
       </div>
+      {unmatched.length > 0 && (
+        <details>
+          <summary>
+            {t`账户内未关联策略的差异`} · {unmatched.length}
+          </summary>
+          <div className="kc-exec-scroll">
+            <table aria-label={t`账户待核实差异`}>
+              <thead>
+                <tr>
+                  <th>{t`品种`}</th>
+                  <th>{t`项目`}</th>
+                  <th>{t`台账`}</th>
+                  <th>{t`交易所`}</th>
+                  <th>{t`差额`}</th>
+                  <th>{t`原因`}</th>
+                  <th>{t`原委托`}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {unmatched.map(({ row, issue }) => (
+                  <tr key={row.id}>
+                    <td>{row.symbol}</td>
+                    <td>{row.what}</td>
+                    <td>{row.ours}</td>
+                    <td>{row.theirs}</td>
+                    <td>{row.gap}</td>
+                    <td>
+                      {issue === 'unknown'
+                        ? t`原委托无法定位`
+                        : issue === 'conflict'
+                          ? t`策略归属冲突`
+                          : t`没有关联实例`}
+                      {row.reason && <div>{row.reason}</div>}
+                    </td>
+                    <td>
+                      {row.orderId ? (
+                        <Button size="sm" onClick={() => trace(row.orderId!)}>
+                          {row.orderId}
+                        </Button>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
       {current &&
         check &&
         coverage &&

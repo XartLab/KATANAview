@@ -72,6 +72,7 @@ const simInstrument = (
     tickSize: Number((10 ** -precision).toFixed(precision)),
     qtyStep,
     minQty: qtyStep,
+    ...(product === 'spot' ? { paperRoute: true } : {}),
     sim,
   }
 }

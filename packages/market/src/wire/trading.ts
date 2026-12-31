@@ -37,6 +37,42 @@ export const REJECT_CODES = [
 ] as const
 export type RejectCode = (typeof REJECT_CODES)[number]
 
+/** 报价中的数量按基础资产，价格、成本和额度按报价资产。只有服务端能兑现报价号。 */
+export type PaperRouteLeg = {
+  account: string
+  instrument: string
+  price: string
+  qty: string
+  fee: string
+}
+export type PaperRouteQuote = {
+  id: string
+  time: number
+  expires: number
+  side: 'buy' | 'sell'
+  base: string
+  quote: string
+  qty: string
+  unfilled: string
+  total: string
+  fees: string
+  average: string
+  legs: PaperRouteLeg[]
+  conversion?: { base: string; qty: string; spent: string; fees: string; remainder: string; legs: PaperRouteLeg[] }
+  venues: {
+    account: string
+    instrument: string
+    bid: string | null
+    ask: string | null
+    available: string
+    routed: string
+    feeRate: string
+    credit: string | null
+    turnover: string
+  }[]
+}
+export type PaperRouteResult = { ok: true; quote: PaperRouteQuote } | Rejected
+
 export type TradingResult =
   | {
       ok: true
@@ -441,6 +477,23 @@ type TradingOpDef = { kind: TradingOpKind; roles: readonly Role[]; params: z.Zod
 
 export const TRADING_OPS = {
   // ---- 命令（请求型，一个回答加 done）----
+  'order.routeQuote': {
+    kind: 'request',
+    roles: UI,
+    params: z
+      .object({
+        venues: z
+          .array(z.object({ account, instrument, cap: decimal.optional() }).strict())
+          .min(1)
+          .max(16),
+        side: z.enum(['buy', 'sell']),
+        qty: decimal,
+        limit: decimal.optional(),
+        convertTo: instrument.optional(),
+      })
+      .strict(),
+  },
+  'order.routeFill': { kind: 'request', roles: UI, params: z.object({ cid, quote: cid }).strict() },
   'order.check': { kind: 'request', roles: BOTH, params: z.object({ request: orderRequestSchema }).strict() },
   'order.place': { kind: 'request', roles: UI, params: z.object({ cid, request: orderRequestSchema }).strict() },
   'order.amend': {

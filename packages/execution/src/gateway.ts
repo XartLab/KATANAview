@@ -538,6 +538,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 type Prepared = {
+  firmQuote?: true
   checked: Checked<OrderFields, 'submit'>
   account: Account
   venue: Venue
@@ -3644,6 +3645,7 @@ export function createGateway(deps: GatewayDeps) {
           id: at(ids, index),
           accountId: account.id,
           ...at(checked, index),
+          ...(prepared.firmQuote ? { firmQuote: true as const } : {}),
           ...(index === 0 && slice ? { slice } : {}),
           ...('triggerPxType' in input ? { triggerPxType: input.triggerPxType } : {}),
           parentId: index === 0 ? null : at(ids, 0),
@@ -3788,6 +3790,7 @@ export function createGateway(deps: GatewayDeps) {
     by: By | 'engine',
     engine?: EngineCall,
     accepted?: { agent: string; reason?: string },
+    firmQuote?: true,
   ): GatewayResult {
     const halted = stoppedFor(request?.account)
     if (halted) return halted
@@ -3804,7 +3807,7 @@ export function createGateway(deps: GatewayDeps) {
       stop: normalize(request?.stopLoss),
       target: normalize(request?.takeProfit),
     }
-    const result = placeChecked(request, trace)
+    const result = placeChecked(request, trace, firmQuote)
     return result.ok || trace.intentId !== null ? result : recordHumanRejected(request, trace, result)
   }
 
@@ -3973,7 +3976,7 @@ export function createGateway(deps: GatewayDeps) {
       : badSlice()
   }
 
-  function placeChecked(request: OrderRequest, trace: HumanTrace): GatewayResult {
+  function placeChecked(request: OrderRequest, trace: HumanTrace, firmQuote?: true): GatewayResult {
     const prepared = prepare(request)
     if (lockEngaged()) {
       // 请求本身都校验不过，分类算不出：按增加处理
@@ -4032,7 +4035,7 @@ export function createGateway(deps: GatewayDeps) {
     )
     trace.intentId = intentId
     const result = submitAll(
-      prepared,
+      firmQuote ? { ...prepared, firmQuote } : prepared,
       true,
       deferred,
       intentId === null ? undefined : { by: trace.by, intentId, clientId: null },
@@ -7743,7 +7746,32 @@ export function createGateway(deps: GatewayDeps) {
     /** 待确认订单过期的清理（服务在读队列之前调）。 */
     sweepPending,
     checkReverse,
-    place: (...args: Parameters<typeof place>) => command(args[0]?.account, () => place(...args)),
+    place: (
+      request: OrderRequest,
+      by: By | 'engine',
+      engine?: EngineCall,
+      accepted?: { agent: string; reason?: string },
+    ) => command(request?.account, () => place(request, by, engine, accepted)),
+    fillPaperRoute: (orders: OrderRequest[]): GatewayResult => {
+      if (
+        !paperMade ||
+        !orders.length ||
+        orders.some((order) => accountOf(order.account)?.source !== 'paper' || order.type !== 'limit' || order.slice)
+      )
+        return actorResult()
+      // 全部是本地撮合，不需要外部提交前的落盘点。两段和所有场所共享一个可回滚的事务。
+      return paperMade.command(() => {
+        const ids: string[] = []
+        for (const order of orders) {
+          const result = place(order, 'ui', undefined, undefined, true)
+          if (!result.ok && !ids.length) return result
+          if (!result.ok || !result.id || orderOf(result.id)?.state !== 'filled')
+            throw new Error('模拟路由未能全部记账')
+          ids.push(result.id)
+        }
+        return { ok: true as const, ids }
+      }, true)
+    },
     placeLimitUp,
     amend: orderCommand((id, patch: Parameters<typeof amend>[1], by: By | 'engine', engine?: EngineCall) =>
       amend(id, patch, by, engine),

@@ -12,20 +12,18 @@ import {
   pickScope,
   scopeOf,
   scopesOf,
-  spotUsdRef,
   usdRates,
   type OverviewBy,
 } from './book-overview'
 import { readAccounts, readSummaries } from './ledger-view'
-import { useLedgerRead } from './use-ledger'
+import { dollarPairs, dollarQuotes } from './book-usd'
+import { useLedgerRead, usePrices } from './use-ledger'
 import type { MarginViews } from './use-margin-account'
 import { usePositionBookInput } from './use-book-input'
 
-const USDT = spotUsdRef('USDT')
 const DOLLARS = new Set(['', 'USD', 'USDT', 'USDC'])
 const readFiat = (ledger: Ledger) =>
   readAccounts(ledger).some((account) => account.archivedAt === null && !DOLLARS.has(account.currency))
-const NONE: readonly string[] = []
 
 /** 仓位簿头部要的：挑出一组账户（模拟、实盘不混），把持仓、委托筛成这一组的，再给算合计的函数。 */
 export function useBookOverview(wanted: unknown, split: unknown) {
@@ -34,8 +32,7 @@ export function useBookOverview(wanted: unknown, split: unknown) {
   // 有法币账户才去取欧洲央行的日参考价
   const fiat = useLedgerRead(readFiat)
   const directory = useSearchDirectory(connections, fiat)
-  // 目录里有 USDT 对美元的现货才订它的价
-  const input = usePositionBookInput(useMemo(() => (directory?.byRef.has(USDT) ? [USDT] : NONE), [directory]))
+  const input = usePositionBookInput()
   const summaries = useLedgerRead(readSummaries)
   const by: OverviewBy = split === 'instrument' ? 'instrument' : 'base'
 
@@ -55,19 +52,34 @@ export function useBookOverview(wanted: unknown, split: unknown) {
     }
   }, [input, accounts, positions, liveOrders, scope])
 
+  const pairs = useMemo(() => {
+    const currencies = new Set(
+      scoped.accounts
+        .filter((a) => a.archivedAt === null && scopeOf(a) === scope)
+        .flatMap((a) => [a.currency, ...(a.venue?.balances?.items.map((r) => r.ccy) ?? [])]),
+    )
+    for (const position of scoped.positions) {
+      const spec = scoped.specs.get(position.instrument)
+      if (!spec || dec(position.qty).isZero()) continue
+      currencies.add(spec.quote)
+      if (spec.kind === 'inverse') currencies.add(spec.base)
+    }
+    return dollarPairs([...currencies], directory?.instruments ?? [], directory?.referenceRefs)
+  }, [scoped.accounts, scoped.positions, scoped.specs, scope, directory])
+  const live = usePrices(pairs.refs)
+  const spot = useMemo(() => dollarQuotes(pairs.paths, live), [pairs.paths, live])
   /** 这几个币折美元的价：现货现价、交易所自己报的折算、欧洲央行日参考价。 */
   const ratesOf = useCallback(
     (currencies: readonly string[]) => {
-      const usdt = scoped.prices.get(USDT)
       return usdRates({
         currencies,
         accounts: scoped.accounts.filter((account) => account.archivedAt === null && scopeOf(account) === scope),
-        spot: new Map(usdt === undefined ? [] : [['USDT', usdt]]),
+        ...spot,
         quotes: directory?.quotes,
         nameOf: (ref) => directory?.byRef.get(ref)?.name,
       })
     },
-    [scoped, scope, directory],
+    [scoped, scope, directory, spot],
   )
 
   const overviewOf = useCallback(
@@ -78,6 +90,7 @@ export function useBookOverview(wanted: unknown, split: unknown) {
       )
       const currencies = [
         ...equities.flatMap((row) => (row.amount ? [row.amount.currency] : [])),
+        ...leaves.map((leaf) => leaf.currency),
         ...leaves.flatMap((leaf) => leafValue(leaf, scoped.specs.get(leaf.instrument))?.currency ?? []),
       ]
       return bookOverview({ leaves, specs: scoped.specs, equities, rates: ratesOf(currencies), by })

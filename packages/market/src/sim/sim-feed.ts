@@ -183,6 +183,13 @@ function accountBooks(clock: SimClock) {
   }
   return {
     paperBook: {
+      routeDepth(ref: string, venue: string, time: number) {
+        const asset = simInstrumentByRef(ref)
+        if (!asset || asset.product !== 'spot' || asset.category === 'stocks') return null
+        // 同一条标的价格路径，各模拟场所用各自的流动性种子，不复制同一份可成交量。
+        const seed = Array.from(venue).reduce((n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) | 0, asset.sim.seed)
+        return simDepth(asset, time, 1, 32, { ...asset, sim: { ...asset.sim, seed } })
+      },
       symbol,
       quote(account: string) {
         const { queue } = ensure(account)

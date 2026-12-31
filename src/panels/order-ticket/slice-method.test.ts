@@ -5,7 +5,15 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { SliceFields } from './SliceFields'
-import { missingSliceField, oversizeSlice, newMethod, slicePrice, slicePreview, type Iceberg } from './slice-method'
+import {
+  missingSliceField,
+  oversizeSlice,
+  newMethod,
+  slicePrice,
+  slicePreview,
+  twapPreview,
+  type Iceberg,
+} from './slice-method'
 
 beforeAll(() => activateLocale('zh-CN'))
 
@@ -13,6 +21,16 @@ describe('算法委托表单', () => {
   const book = { bid: 99, ask: 101 }
   const iceberg: Iceberg = { kind: 'smart_iceberg', szLimit: '2', lmtOrderNumber: '4', aggressiveness: 'mid' }
 
+  it('本机时间拆单预览按实际数量步长给出片数和末片；原生委托不推算子单', () => {
+    const method = { kind: 'twap', szLimit: '0.034', timeInterval: '5', pxSpread: '0', pxLimit: '0' } as const
+    expect(twapPreview(method, '0.10', '0.01', { source: 'paper', external: null })).toContain(
+      '计划 4 片，常规每片 0.03，末片 0.01，共 20 秒',
+    )
+    expect(twapPreview(method, '', '0.01', { source: 'replay', external: null })).toBe('回放撮合')
+    expect(
+      twapPreview(method, '0.10', '0.01', { source: 'live', external: { provider: 'okx', ref: 'okx' } }),
+    ).toContain('OKX 原生执行')
+  })
   it('冰山下限不合步长时在字段后提示，改正后提示消失', () => {
     const render = (szLimit: string) => {
       const fields = createElement(SliceFields, {

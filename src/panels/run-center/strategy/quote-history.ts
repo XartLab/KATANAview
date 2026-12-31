@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { zonedClock } from '../../../time/clock'
+import type { DisplayZone } from '../../../time/zone'
+import type { CalendarStep } from './calendar-volumes'
 import { now } from '../../../connections/clock'
 import type { DataSource } from '../../../connections/sources/source-types'
 import { FEED_STALE_MS } from '../../../connections/sources/feed-health'
@@ -59,6 +62,86 @@ export function recordSpan(history: readonly Span[], span: Span, max: number) {
   return [...history, span].slice(-max)
 }
 
+// 本机档案只有主动开启时才写入。窗口各自记录，重叠处以本窗口实际采样为准。
+export function mergeSpans(archive: readonly Span[], current: readonly Span[], max: number) {
+  const out: Span[] = []
+  const append = (from: number, to: number, up: boolean) => {
+    if (to <= from) return
+    const last = out.at(-1)
+    if (last?.to === from && last.up === up) last.to = to
+    else out.push({ from, to, up })
+  }
+  let cursor = 0
+  for (const row of current) {
+    while (cursor < archive.length && archive[cursor].from < row.from) {
+      const old = archive[cursor]
+      append(Math.max(old.from, out.at(-1)?.to ?? 0), Math.min(old.to, row.from), old.up)
+      if (old.to > row.from) break
+      cursor++
+    }
+    append(row.from, row.to, row.up)
+  }
+  for (; cursor < archive.length; cursor++) {
+    const old = archive[cursor]
+    append(Math.max(old.from, out.at(-1)?.to ?? 0), old.to, old.up)
+  }
+  return out.slice(-max)
+}
+
+export function observedPeriods(
+  spans: readonly Span[],
+  period: readonly [number, number] | null,
+  zone: DisplayZone,
+  step: CalendarStep,
+) {
+  const clock = zonedClock(zone)
+  const records = new Map<number, { from: number; to: number; observed: number; offline: number }>()
+  for (const span of spans) {
+    let time = Math.max(span.from, period?.[0] ?? span.from)
+    const end = Math.min(span.to, period?.[1] ?? span.to)
+    while (time < end) {
+      const { year, month, day } = clock.parts(time)
+      const start = clock.midnight(year, month, step === 'day' ? day : 1)
+      const next = step === 'day' ? clock.midnight(year, month, day + 1) : clock.midnight(year, month + 1, 1)
+      if (!Number.isFinite(next) || next <= time) break
+      const record = records.get(start) ?? {
+        from: Math.max(start, period?.[0] ?? start),
+        to: Math.min(next, period?.[1] ?? next),
+        observed: 0,
+        offline: 0,
+      }
+      const ms = Math.min(next, end) - time
+      record.observed += ms
+      if (!span.up) record.offline += ms
+      records.set(start, record)
+      time += ms
+    }
+  }
+  return [...records.values()].reverse()
+}
+
+export function localObservations(id: string, symbol: string) {
+  const key = 'katana.console.quote-archive.v1.' + JSON.stringify([id, symbol])
+  const max = log.settings().maxRows
+  const read = () => {
+    const raw = localStorage.getItem(key)
+    return raw == null ? null : readSpans(raw, now(), max)
+  }
+  return {
+    read,
+    save(rows: readonly Span[], enable = false) {
+      const stored = read()
+      if (stored === null && !enable) return null
+      const merged = mergeSpans(stored ?? [], rows, max)
+      localStorage.setItem(key, JSON.stringify(merged))
+      return merged
+    },
+    clear() {
+      localStorage.removeItem(key)
+    },
+  }
+}
+
 // 同一标签内的多个面板共用一条行情订阅。只缓存样本品种与时间段，不保存账户、委托或错误原文。
 const channels = new WeakMap<DataSource, Map<string, ReturnType<typeof channel>>>()
 
@@ -72,7 +155,13 @@ function channel(source: DataSource, symbol: string) {
   } catch {
     /* 禁止存储时仍可观察本次订阅。 */
   }
+  const archive = source.replay ? null : localObservations(source.id, symbol)
   const save = () => {
+    try {
+      archive?.save(history)
+    } catch {
+      /* 当前窗口继续工作。 */
+    }
     try {
       if (history.length) sessionStorage.setItem(key, JSON.stringify(history))
     } catch {

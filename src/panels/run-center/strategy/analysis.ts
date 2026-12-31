@@ -19,6 +19,7 @@ import {
   costSource,
 } from '../../ledger-tables/order-trace-view'
 import { fillFees } from './analysis-engine'
+import { engineSpecIndex, symbolRef } from '../../kit/engine-symbol'
 import { sideName } from '../run-center-model'
 import {
   fillKey,
@@ -113,7 +114,7 @@ function linkedTraceData(orders: BoardOrder[], fills: BoardFill[], ledger: Ledge
     if (data.orders.some((o) => o.side === undefined)) {
       data.orders = data.orders.map((o) => {
         if (o.side !== undefined) return o
-        const matches = orders.filter((row) => row.ledgerId === o.id && row.instrumentId === o.instrument)
+        const matches = orders.filter((row) => row.ledgerId === o.id && row.instrumentId === symbolRef(o.instrument))
         const side = matches.length === 1 ? matches[0]!.orderSide : null
         return side === 'BUY' || side === 'SELL' ? { ...o, side: side === 'BUY' ? 'buy' : 'sell' } : o
       })
@@ -204,6 +205,7 @@ export function costFillsFromTrace(
 ) {
   const orders = new Map(data?.orders.map((order) => [order.id, order]))
   const trades = new Map(data?.trades.map((trade) => [trade.id, trade]))
+  const specs = data ? engineSpecIndex(data.specs.values()) : null
   const methods = new Map<string, BoardOrder | null>()
   const traced = new Map<string, { order: string; bench: CostFill['bench'] } | null>()
   for (const row of instance.orders) {
@@ -215,7 +217,7 @@ export function costFillsFromTrace(
       !order ||
       !instance.ledgerAccountId ||
       order.accountId !== instance.ledgerAccountId ||
-      order.instrument !== row.instrumentId ||
+      symbolRef(order.instrument) !== row.instrumentId ||
       order.side?.toUpperCase() !== row.orderSide
     )
       continue
@@ -242,13 +244,13 @@ export function costFillsFromTrace(
       trade.kind === 'fill' &&
       trade.deletedAt === null &&
       trade.accountId === instance.ledgerAccountId &&
-      trade.instrument === fill.instrumentId &&
+      symbolRef(trade.instrument) === fill.instrumentId &&
       trade.side.toUpperCase() === fill.orderSide &&
       owner?.orderSide === fill.orderSide &&
       entry?.order === order
         ? trade
         : undefined
-    const ledgerSpec = found && data?.specs.get(fill.instrumentId)
+    const ledgerSpec = found && specs?.get(fill.instrumentId)
     const fees = fillFees(fill, found)
     const mirrored = found ? undefined : instance.costSpecs?.get(fill.instrumentId)
     return {

@@ -854,3 +854,35 @@ it('按台账母单识别执行方式，缺母单、异账户、跨策略和循�
   parent.parentId = 'O1'
   expect(method()).toBeUndefined()
 })
+
+it('规范编码、展示编码与交易所原生编码可以认领同一场所同一产品，换场所或重复规格不借用乘数', () => {
+  const source = withMultiplier()
+  const snapshot = source.snapshot!
+  snapshot.instruments[0].instrumentId = 'BTCUSDT.P.OKX'
+  const [strategy] = engineInstances(source, ledger('BTC-USDT-SWAP.OKX'))
+  expect(strategy.positions[0].quantity).toBe('0.1')
+  expect(strategy.fills[0]).toMatchObject({ instrumentId: 'BTCUSDT-PERP.OKX', ledgerId: 'T1' })
+  expect(costFillsOf(strategy, ledger('BTC-USDT-SWAP.OKX'))[0].spec).toMatchObject({ contractSize: '1', quote: 'USDT' })
+  expect(engineInstances(source, ledger('BTCUSDT-PERP.BINANCE'))[0].fills[0].ledgerId).toBeUndefined()
+  snapshot.instruments.push({ ...snapshot.instruments[0], instrumentId: 'BTC-USDT-SWAP.OKX', multiplier: '0.01' })
+  const raw = engineInstances(source, null)[0]
+  expect(raw.rawQuantitySymbols).toContain('BTCUSDT-PERP.OKX')
+  expect(costFillsOf(raw, null)[0].spec).toBeNull()
+})
+
+it('交割品种可用台账补种类与计价币，镜像用引擎面值一次，原始单位未知时不从台账猜乘数', () => {
+  const ref = 'ESZ6.CME'
+  const source = withMultiplier()
+  const snapshot = source.snapshot!
+  snapshot.instruments[0] = { ...snapshot.instruments[0], instrumentId: ref, multiplier: '50' }
+  snapshot.instances[0].symbols = [ref]
+  for (const row of [snapshot.positions[0], snapshot.fills[0], snapshot.orders[0]]) row.instrumentId = ref
+  const data = ledger(ref)
+  Object.assign(table(data, 'instruments')[0], { kind: 'future', quote: 'USD', base: 'ES', contractSize: '50' })
+  const [strategy] = engineInstances(source, data)
+  expect(strategy.positions[0].quantity).toBe('50')
+  expect(strategy.daily?.currency).toBe('USD')
+  expect(costFillsOf(strategy, data)[0].spec).toMatchObject({ kind: 'future', contractSize: '50', quote: 'USD' })
+  snapshot.instruments = []
+  expect(engineInstances(source, data)[0].rawQuantitySymbols).toContain(ref)
+})

@@ -17792,6 +17792,11 @@ msgstr "Move selected up one row"
 msgid "hotkey.watchlist.moveDown.name"
 msgstr "Move selected down one row"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-route.ts
+msgid "service.route.unavailable"
+msgstr ""
+
 #: src/analysis/user-page-columns.ts
 msgctxt "单位"
 msgid "手"
@@ -18202,6 +18207,11 @@ msgstr "Late bidding share"
 #: src/analysis/adapters/AuctionScoreView.tsx
 msgid "抢筹贡献"
 msgstr "Late bidding points"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-route.ts
+msgid "service.route.stale"
+msgstr ""
 
 #: src/analysis/premarket-tools.ts
 msgid "报价时刻"
@@ -30129,6 +30139,11 @@ msgstr "Choose the time and value columns"
 #: packages/service/src/exchanges/bit/manager.ts
 msgid "service.bit.invalid"
 msgstr "Check the BIT API type, full credentials, and US stock symbol"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-route.ts
+msgid "service.route.invalid"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts

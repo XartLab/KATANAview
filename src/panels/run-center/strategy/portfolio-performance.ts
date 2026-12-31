@@ -26,6 +26,20 @@ import { byKey } from './market-breakdown'
 
 export type AccountHistory = { snapshots: AccountSnapshot[]; cashflows: Cashflow[] }
 
+// 同一时刻若有多次修订，以当前版本为准，避免时间加权收益重复计入零时长跳变。
+export function observedSnapshots(history: AccountHistory, since: number, until: number, account?: string) {
+  const ordered = history.snapshots
+    .filter(
+      (s) =>
+        (account === undefined || s.accountId === account) &&
+        s.deletedAt === null &&
+        s.time >= since &&
+        s.time <= until,
+    )
+    .sort((a, b) => a.time - b.time || a.rev - b.rev)
+  return ordered.filter((s, i) => ordered[i + 1]?.time !== s.time)
+}
+
 export function readHistory(ledger: Ledger, account: string): AccountHistory {
   return {
     snapshots: ledger.queryAll({ kind: 'accountSnapshots', account }) as AccountSnapshot[],
@@ -44,7 +58,7 @@ export function readAttribution(ledger: Ledger, account: string) {
   }
 }
 
-type Inputs = AccountHistory & {
+export type AttributionInputs = AccountHistory & {
   trades: Pick<Trade, 'accountId' | 'kind' | 'id' | 'instrument' | 'fees' | 'time' | 'deletedAt'>[]
   journal: Pick<
     JournalRow,
@@ -74,11 +88,23 @@ function sum(rows: PeriodEntry[]) {
   return canon(total)
 }
 
+export function summarizeEntries(unit: string, rows: PeriodEntry[]) {
+  const externalFlows = rows.filter(external)
+  const other = rows.filter((e) => !external(e) && !trading(e))
+  return {
+    unit,
+    rows,
+    external: sum(externalFlows),
+    other: sum(other),
+    trading: sum(rows.filter(trading)),
+    fees: sum(rows.filter((r) => r.kind === 'fee')),
+    gross: sum(rows.filter((r) => r.kind === 'close')),
+  }
+}
+
 // 快照是记账后的权益，所以首点的出入金不能再扣一次。成交费只扣实际发生在窗口内的，不能再扣日志配对分摊的开仓费。
-export function periodAttribution(input: Inputs, account: string, since: number, until: number) {
-  const snapshots = input.snapshots
-    .filter((s) => s.accountId === account && s.deletedAt === null && s.time >= since && s.time <= until)
-    .sort((a, b) => a.time - b.time || a.rev - b.rev)
+export function periodAttribution(input: AttributionInputs, account: string, since: number, until: number) {
+  const snapshots = observedSnapshots(input, since, until, account)
   const first = snapshots[0],
     last = snapshots.at(-1)
   const bounded = !!first && !!last && last.time > first.time
@@ -131,19 +157,7 @@ export function periodAttribution(input: Inputs, account: string, since: number,
   }
   const groups = byKey(entries, (e) => e.currency)
   if (currency && !groups.some(([key]) => key === currency)) groups.push([currency, []])
-  const sections = groups.map(([unit, rows]) => {
-    const externalFlows = rows.filter(external)
-    const other = rows.filter((e) => !external(e) && !trading(e))
-    return {
-      unit,
-      rows,
-      external: sum(externalFlows),
-      other: sum(other),
-      trading: sum(rows.filter(trading)),
-      fees: sum(rows.filter((r) => r.kind === 'fee')),
-      gross: sum(rows.filter((r) => r.kind === 'close')),
-    }
-  })
+  const sections = groups.map(([unit, rows]) => summarizeEntries(unit, rows))
   const performance = accountPerformance({ snapshots, cashflows, from, to })
   const comparable = sections.find((s) => s.unit === currency)
   const change =
@@ -183,9 +197,7 @@ const DAY = 86400000
 
 // 两账户取同一 UTC 日内最后一笔快照，必须两端时刻都一致且相隔一天。缺日不插值，不把权重差当收益。
 function dailyReturns(history: AccountHistory, from: number, to: number, currency: string) {
-  const snapshots = history.snapshots
-    .filter((s) => s.deletedAt === null && s.time >= from && s.time <= to)
-    .sort((a, b) => a.time - b.time || a.rev - b.rev)
+  const snapshots = observedSnapshots(history, from, to)
   const ends = new Map(snapshots.map((s, i) => [Math.floor(s.time / DAY), i]))
   const changes = new Map<number, number>()
   for (const [day, right] of ends) {
@@ -218,8 +230,20 @@ export function pairedPerformance(
     const benchmark = other.get(time)
     return benchmark == null ? [] : [{ time, value, benchmark, active: value - benchmark }]
   })
+  const n = pairs.length
+  const x = pairs.reduce((s, p) => s + p.benchmark, 0) / Math.max(1, n)
+  const y = pairs.reduce((s, p) => s + p.value, 0) / Math.max(1, n)
+  const xx = pairs.reduce((s, p) => s + (p.benchmark - x) ** 2, 0)
+  const xy = pairs.reduce((s, p) => s + (p.benchmark - x) * (p.value - y), 0)
+  const beta = n >= 2 && xx > 0 && pairs.some((p) => p.benchmark !== pairs[0].benchmark) ? xy / xx : null
+  const alpha = beta === null ? null : y - beta * x
+  const residual =
+    beta === null || alpha === null ? null : volatility(pairs.map((p) => p.value - alpha - beta * p.benchmark))
   return {
     pairs,
+    beta,
+    alpha,
+    residual,
     trackingError: volatility(pairs.map((p) => p.active)),
     correlation: correlation(
       pairs.map((p) => p.value),

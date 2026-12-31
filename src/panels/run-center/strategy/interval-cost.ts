@@ -214,8 +214,12 @@ export function intervalSnapshot(w: WindowSpec, prints: readonly Trade[], covera
   }
 }
 
-/** 回报后市场发生了什么。只比较母单的有效限价，不据此推断本单的排队位置或应当成交的数量。 */
-export function tradesSinceReport(snapshot: ReturnType<typeof intervalSnapshot>, row: ExecutionRow) {
+/** 对照上次回报后实际生效的母单及子单限价。不据此推断排队位置或本单应当成交的数量。 */
+export function tradesSinceReport(
+  snapshot: ReturnType<typeof intervalSnapshot>,
+  row: ExecutionRow,
+  rows: readonly ExecutionRow[] = [row],
+) {
   const { window: w, tape, verified } = snapshot
   const after = row.last
   if (
@@ -224,19 +228,50 @@ export function tradesSinceReport(snapshot: ReturnType<typeof intervalSnapshot>,
     after === null ||
     after < w.start ||
     after >= w.end ||
-    row.order.parentClientId ||
-    row.order.parentLedgerId ||
+    done(row.order) ||
     row.order.instrumentId !== w.instrument ||
     !parseDec(row.remaining)?.gt(0) ||
     row.problem === 'cancel'
   )
     return null
+  const extra: Pick<WindowSpec, 'side' | 'limit' | 'changes'>[] = []
+  if (row.order.parentClientId || row.order.parentLedgerId) {
+    const parents = new Map(rows.flatMap((parent) => parent.children.map((child) => [child, parent] as const)))
+    const seen = new Set<ExecutionRow>()
+    let child = row
+    while (child.order.parentClientId || child.order.parentLedgerId) {
+      const parent = parents.get(child.order)
+      const order = child.order
+      const start = order.submittedAt
+      if (
+        !parent ||
+        seen.has(child) ||
+        done(parent.order) ||
+        parent.problem === 'cancel' ||
+        parent.problem === 'conflict' ||
+        start == null ||
+        !Number.isSafeInteger(start) ||
+        start < w.start ||
+        start > after
+      )
+        return null
+      if (order.orderType !== 'MARKET' && !(order.orderType === 'LIMIT' && parseDec(order.price)?.gt(0))) return null
+      const terms = limitsOf(order, start, w.end)
+      if (!terms) return null
+      extra.push({ ...terms, side: w.side })
+      seen.add(child)
+      child = parent
+    }
+  }
   let total = 0,
     eligible = 0
   for (const item of tape) {
     if (item.print.time <= after) continue
     total++
-    if (item.eligible) eligible++
+    if (!item.eligible) continue
+    const matches = extra.map((term) => eligibleAt(term, item.print.time, String(item.print.price)))
+    if (matches.includes(null)) return null
+    if (!matches.includes(false)) eligible++
   }
   return { total, eligible }
 }
@@ -278,7 +313,7 @@ function mid(q: Trade['before']) {
   return q && Number.isFinite(q.ask) && q.ask >= q.bid && q.bid > 0 ? dec(String(q.bid)).plus(q.ask).div(2) : null
 }
 
-type FillParts = {
+export type FillParts = {
   missing: 'spec' | 'print' | 'arrival' | 'book' | null
   wait?: string | null
   impact?: string | null
@@ -332,6 +367,31 @@ export function costBreakdown(fills: readonly CostFill[], prints: readonly Trade
   }
   const totals = currencies.size === 1 ? { wait: canon(wait), impact: canon(impact), spread: canon(spread) } : null
   return { entries, matched, totals, currency: totals ? [...currencies][0] : null }
+}
+
+/** 统一用计价币金额、单边交易成本口径。到达滑点 = 等待 + 后续中价变化 + 实现价差。
+ * 观察时刻必须有同源中价，原成交须已核实编号和两侧盘口；其他币种的费用不代换。 */
+export function realizedSpread(fill: CostFill, parts: FillParts, point: Markout) {
+  const { spec, fees } = fill
+  if (
+    point.issue !== null ||
+    point.mid === null ||
+    fill.time == null ||
+    point.at <= fill.time ||
+    !spec ||
+    spec.kind === 'inverse' ||
+    parts.impact == null ||
+    parts.spread == null
+  )
+    return null
+  const units = dec(fill.qty)
+    .times(spec.contractSize)
+    .times(fill.side === 'buy' ? 1 : -1)
+  const realized = dec(fill.price).minus(point.mid).times(units)
+  const drift = dec(parts.impact).plus(parts.spread).minus(realized)
+  const comparable = fees && fees.every((item) => item.currency === spec.quote || parseDec(item.amount)?.isZero())
+  const net = comparable ? fees.reduce((total, item) => total.plus(item.amount), realized) : null
+  return { currency: spec.quote, realized: canon(realized), drift: canon(drift), net: net ? canon(net) : null }
 }
 
 export function costParts(fills: readonly CostFill[], prints: readonly Trade[]) {

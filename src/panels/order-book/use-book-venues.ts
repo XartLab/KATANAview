@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { venueById } from '@katanaview/market/catalog'
+import { bookTerms } from '@katanaview/market/instruments'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useState } from 'react'
 import { openSourceIds } from '../../connections/connect/connection'
@@ -8,15 +10,16 @@ import { usePanelHost } from '../kit/host'
 import { aggregateBook, comparableBooks, type BookVenue, type VenueReport } from '../kit/market/aggregate-book'
 import type { ResolvedSymbol } from '../kit/symbol/resolve-symbol'
 
-const canJoin = (source: DataSource | null) => {
+const canJoin = (source: DataSource | null, paper: boolean) => {
   if (
     !source ||
     source.state !== 'ready' ||
     source.replay ||
     source.offline ||
     source.failure ||
-    source.venues.includes('SIM') ||
-    /(^|[:_-])(sim|fixture|test|mock|demo)([:_-]|$)/i.test(source.id)
+    (!paper &&
+      (source.venues.some((id) => venueById(id)?.simulated) ||
+        /(^|[:_-])(sim|fixture|test|mock|demo)([:_-]|$)/i.test(source.id)))
   )
     return false
   const feed = source.feed()
@@ -34,13 +37,13 @@ export function useBookVenues(resolved: ResolvedSymbol, value: string, settings 
     resolved.state === 'ready' &&
     directory?.status === 'ready' &&
     directory.sources.includes(resolved.source.id) &&
-    canJoin(resolved.source)
+    canJoin(resolved.source, !!bookTerms(resolved.instrument)?.paper)
   ) {
     main = { symbol: resolved.symbol, source: resolved.source.id }
     for (const item of directory.instruments) {
       if (!comparableBooks(resolved.instrument, item) || options.has(item.venue)) continue
       const source = sourceFor(item.ref, connections)
-      if (!source || !directory.sources.includes(source.id) || !canJoin(source)) continue
+      if (!source || !directory.sources.includes(source.id) || !canJoin(source, !!bookTerms(item)?.paper)) continue
       options.set(item.venue, { symbol: item.ref, source: source.id })
     }
   }

@@ -1,14 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { GaugeBar } from '@katana-ui/react/quotes'
 import type { DataSource } from '../../../connections/sources/source-types'
-import { formatDateTime } from '../../../time/format'
+import { formatDate, formatDateTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { Button } from '../../../ui/Button'
 import { durationText } from '../timeline/timeline-model'
-import { observedTime, observeQuotes, type Span } from './quote-history'
+import type { CalendarStep } from './calendar-volumes'
+import { localObservations, mergeSpans, observedPeriods, observedTime, observeQuotes, type Span } from './quote-history'
 
+const percent = (share: number) =>
+  share > 0 && share * 100 < 0.05
+    ? '<0.1%'
+    : share < 1 && share * 100 >= 99.95
+      ? '>99.9%'
+      : (share * 100).toFixed(1) + '%'
 type Props = {
   label: string
   symbol: string
@@ -25,22 +32,30 @@ export function MarketUptime({ source, symbol, label, color, active, records, pe
   const { t } = useLingui()
   const zone = useDisplayZone()
   const [spans, setSpans] = useState<readonly Span[]>([])
+  const device = useMemo(
+    () => (source && !source.replay ? localObservations(source.id, symbol) : null),
+    [source, symbol],
+  )
+  const [archive, setArchive] = useState<readonly Span[] | null>(() => {
+    try {
+      return device?.read() ?? null
+    } catch {
+      return null
+    }
+  })
+  const [failed, setFailed] = useState(false)
+  const [step, setStep] = useState<CalendarStep | null>(null)
   useEffect(() => {
-    if (source) return observeQuotes(source, symbol, setSpans)
+    if (!source) return
+    return observeQuotes(source, symbol, setSpans)
   }, [source, symbol])
-
-  const { observed, offline, share, outages } = observedTime(spans, period)
+  const enabled = archive !== null
+  const history = archive ? mergeSpans(archive, spans, Number.MAX_SAFE_INTEGER) : spans
+  const { observed, offline, share, outages } = observedTime(history, period)
   const range = period ? period[1] - period[0] : 0
   const gap = range > observed ? durationText(range - observed) : null
   const state = !source ? t`未连接` : period ? t`无记录` : t`待回报`
-  const value =
-    share === null
-      ? state
-      : share > 0 && share * 100 < 0.05
-        ? '<0.1%'
-        : share < 1 && share * 100 >= 99.95
-          ? '>99.9%'
-          : (share * 100).toFixed(1) + '%'
+  const value = share === null ? state : percent(share)
   const downtime = offline ? durationText(offline) : t`0 秒`
   const detail = observed ? t`已观测 ${durationText(observed)} · 中断 ${downtime}` : state
   if (!records)
@@ -60,15 +75,50 @@ export function MarketUptime({ source, symbol, label, color, active, records, pe
         <span>{detail}</span>
         {gap && <span>{t`未观测 ${gap}`}</span>}
       </div>
-      {outages.reverse().map(({ from, to }) => (
-        <div key={from}>
-          <time dateTime={new Date(from).toISOString()}>
-            {formatDateTime(from, zone)} – {formatDateTime(to, zone)}
-          </time>
-          <span title={to - from + ' ms'}>{t`中断 ${durationText(to - from)}`}</span>
-          <Button size="sm" onClick={() => onRange(from, to)}>{t`查看时段委托`}</Button>
-        </div>
-      ))}
+      <div>
+        <Button size="sm" onClick={() => setStep(step === null ? 'day' : step === 'day' ? 'month' : null)}>
+          {step === null ? t`按日观测` : step === 'day' ? t`按月观测` : t`返回中断记录`}
+        </Button>
+        {device && (
+          <Button
+            size="sm"
+            onClick={() => {
+              try {
+                if (enabled) {
+                  device.clear()
+                  setArchive(null)
+                } else setArchive(device.save(spans, true))
+                setFailed(false)
+              } catch {
+                setFailed(true)
+              }
+            }}
+          >
+            {enabled ? t`删除本机记录` : t`保留本机记录`}
+          </Button>
+        )}
+        {failed && <span role="status">{t`本机存储不可用`}</span>}
+      </div>
+      {step &&
+        observedPeriods(history, period, zone, step).map((row) => (
+          <div key={row.from}>
+            <Button size="sm" onClick={() => onRange(row.from, row.to)}>
+              {formatDate(row.from, zone).slice(0, step === 'month' ? 7 : 10)}
+            </Button>
+            <span>{percent(1 - row.offline / row.observed)}</span>
+            <span>{t`已观测 ${durationText(row.observed)} · 中断 ${durationText(row.offline)}`}</span>
+          </div>
+        ))}
+      {!step &&
+        outages.reverse().map(({ from, to }) => (
+          <div key={from}>
+            <time dateTime={new Date(from).toISOString()}>
+              {formatDateTime(from, zone)} – {formatDateTime(to, zone)}
+            </time>
+            <span title={to - from + ' ms'}>{t`中断 ${durationText(to - from)}`}</span>
+            <Button size="sm" onClick={() => onRange(from, to)}>{t`查看时段委托`}</Button>
+          </div>
+        ))}
     </div>
   )
 }

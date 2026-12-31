@@ -22,11 +22,29 @@ const filters = new Set([
   'src/panels/analysis/',
   'src/panels/run-center/timeline/',
   'src/panels/order-book/',
+  'src/panels/kit/market/aggregate-book.test.ts',
+  'src/panels/kit/engine-symbol.test.ts',
+  'src/panels/run-center/volume-ranking.test.ts',
+  'src/panels/run-center/instance-limits.test.tsx',
+  'packages/ledger/src/daily-nav.test.ts',
+  'src/panels/run-center/strategy/',
+  'src/panels/ledger-tables/nav-view.test.ts',
+  'src/panels/ledger-tables/book-overview.test.ts',
+  'src/panels/run-center/held-size.test.ts',
+  'src/panels/rebalance/rebalance.test.ts',
+  'src/panels/order-ticket/slice-method.test.ts',
+  'packages/market/src/wire/engine-history.test.ts',
+  'packages/service/src/engines/engine-history.test.ts',
+  'packages/service/src/trading/paper-route.test.ts',
+  'packages/service/src/trading/paper.test.ts',
+  'packages/service/src/trading/trading-protocol.test.ts',
+  'packages/service/src/trading/matching-rollback.test.ts',
+  'packages/service/src/trading/matching-failstop.test.ts',
   'src/panels/kit/analysis-body/',
   'src/panels/catalog.test.ts',
   'scripts/katanaui-source-plugin.test.ts',
 ])
-for (const name of ['test:execution-cost', 'test:order-progress', 'test:exits']) {
+for (const name of ['test:execution-cost', 'test:order-progress', 'test:exits', 'test:slices']) {
   for (const word of scripts[name].split(' ')) if (/^(src|packages|scripts)\//.test(word)) filters.add(word)
 }
 const type = [tsc, '-p', 'tsconfig.json', '--noEmit', '--pretty', 'false']
@@ -35,6 +53,7 @@ const browser = [playwright, 'test', '--workers=1', '--reporter=list', '--retrie
 /** @type {Array<[string, string, string[], NodeJS.ProcessEnv?]>} */
 const jobs = [
   ['view-types', app, type],
+  ['service-types', app, [tsc, '-p', 'packages/service/tsconfig.json', '--noEmit', '--pretty', 'false']],
   ['ui-types', ui, type],
   ['view-unit', app, [...unit, ...filters]],
   ['ui-unit', ui, [...unit, 'src/a2ui/', 'src/quant/', 'src/blocks/', 'src/lib/']],

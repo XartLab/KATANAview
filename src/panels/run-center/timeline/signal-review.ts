@@ -13,8 +13,9 @@ export function signalsIn(
   to: number,
   records: HistoryInstance['decisions'],
   answers: readonly EngineAiAnswer[],
+  archive: readonly Signal[] = [],
 ) {
-  const predictions: Signal[] = []
+  const predictions: Signal[] = archive.map(({ at, bar, score, ordered }) => ({ at, bar, score, ordered }))
   for (const { at, decision: d } of records) {
     if (d.weight == null || !['ordered', 'refused', 'on_target', 'below_min', 'signal_flat'].includes(d.reason))
       continue
@@ -90,4 +91,28 @@ export function evaluateSignals(signals: Signal[], bars: readonly Price[], to: n
           )
         : null,
   }
+}
+
+// 前段的持有窗口不能越过留出区间。按单次信号统计，重叠持有窗口不复利相加。
+export function signalWindows(rows: ReturnType<typeof evaluateSignals>['rows'], costBp: number) {
+  const boundary = rows.find((r) => r.holdout)?.start ?? Infinity
+  const fee = Number.isFinite(costBp) && costBp >= 0 ? costBp / 10000 : null
+  return [false, true].map((holdout) => {
+    const all = rows.filter((r) => r.holdout === holdout)
+    const considered = all.filter((r) => holdout || r.end <= boundary)
+    const scores = considered.flatMap((r) => (r.outcome ? [r.outcome.directed] : []))
+    const gross = mean(scores)
+    return {
+      holdout,
+      total: all.length,
+      count: scores.length,
+      overlap: all.length - considered.length,
+      pending: considered.filter((r) => r.missing === 'pending').length,
+      gap: considered.filter((r) => r.missing === 'gap').length,
+      unordered: considered.filter((r) => r.outcome && r.ordered === false).length,
+      gross,
+      net: gross === null || fee === null ? null : gross - fee,
+      hit: !scores.length || fee === null ? null : scores.filter((x) => x > fee + 1e-12).length / scores.length,
+    }
+  })
 }

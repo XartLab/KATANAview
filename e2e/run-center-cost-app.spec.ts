@@ -222,7 +222,17 @@ test.describe('多场所共用一套工作台', () => {
   test.use({ multiMarket: true })
   test(
     '沪深北成交按人民币计价，持仓从台账读取并可回到各自的策略',
-    { tag: ['@feature:算法执行分析', '@feature:母子单进度', '@feature:执行参数校准'] },
+    {
+      tag: [
+        '@feature:算法执行分析',
+        '@feature:母子单进度',
+        '@feature:执行参数校准',
+        '@feature:场所成交分组',
+        '@feature:组合样本外回测',
+        '@feature:账户收益分期',
+        '@feature:账户资金与权限',
+      ],
+    },
     async ({ page, rig, market }) => {
       test.setTimeout(150_000)
       await rig.restart(async () => {
@@ -306,6 +316,11 @@ test.describe('多场所共用一套工作台', () => {
         await analysis.getByRole('button', { name: /\d{4}-\d{2}-\d{2} – .*×/ }).click()
         await trend.getByText('日', { exact: true }).click()
         await expect(analysis.locator('.kc-volume-change')).toContainText(/\d{4}-\d{2}-\d{2}/)
+        await button('场所日对比').click()
+        const daily = analysis.getByRole('table', { name: '场所与品种日度损耗' })
+        await analysis.getByRole('group', { name: '场所对比指标' }).getByText('手续费', { exact: true }).click()
+        await expect(daily.getByRole('row').filter({ hasText: asset })).toContainText('笔')
+        await button('场所日对比').click()
         const day = analysis.locator('[data-calendar="day"] [data-slot="distribution-bin"]').first()
         await day.click()
         await expect(day).toHaveAttribute('aria-pressed', 'true')
@@ -320,6 +335,9 @@ test.describe('多场所共用一套工作台', () => {
       await test.step('可用率明细标明采样品种，切回场所图不改变成交口径', async () => {
         await button('观测记录').click()
         const observations = analysis.locator('.kc-venue-observations')
+        for (const name of ['按日观测', '按月观测', '返回中断记录']) {
+          await observations.getByRole('button', { name, exact: true }).first().click()
+        }
         await expect(observations.locator('[data-observed-ms]')).toHaveCount(3)
         for (const venue of ['.XSHG', '.XSHE', '.BJSE']) await expect(observations).toContainText(venue)
         await expect(stat('cost')).toContainText('177.00')
@@ -331,6 +349,12 @@ test.describe('多场所共用一套工作台', () => {
         await expect(analysis.locator('.kc-order-list tr[data-selected=true]')).toContainText('CN-16')
         await expect(analysis.locator('.kc-exec-detail')).toContainText('CN-16-2')
         await expect(stat('order-cost')).toContainText('25 CNY')
+        const audit = analysis.locator('summary').filter({ hasText: '子单执行核查' })
+        await audit.click()
+        const children = analysis.getByRole('table', { name: '子单执行核查' })
+        await expect(children).toContainText('CN-16-1')
+        await expect(children.getByRole('row').filter({ hasText: 'CN-16-2' })).toContainText('1000 ms')
+        await audit.click()
         await shot(page, 'cn-parent')
         await button('场所分析').click()
       })
@@ -360,6 +384,10 @@ test.describe('多场所共用一套工作台', () => {
         }
       })
       await test.step('点列头按数值排序，选整行同时更新场所、成交和耗时', async () => {
+        const linked = analysis.locator('summary').filter({ hasText: '仅看已关联子单' })
+        await linked.click()
+        await expect(analysis.getByRole('table', { name: '子单结果分布' })).toContainText('全成')
+        await linked.click()
         const result = analysis.getByRole('table', { name: '子单与独立单结果' })
         const lenses = analysis.getByRole('group', { name: '场所对比' })
         for (const [choice, column, direction] of [
@@ -753,6 +781,10 @@ test.describe('多场所共用一套工作台', () => {
         await expect(training.nth(3)).toHaveText(/\d+\/\d+/)
         await expect(training.nth(4)).toHaveText(/\d+\/\d+/)
         await shot(page, 'cn-execution-calibration')
+        const details = analysis.locator('summary').filter({ hasText: '留出期误差核查' })
+        await details.click()
+        await expect(analysis.getByRole('table', { name: '留出期逐单误差' })).toBeVisible()
+        await details.click()
         await target.getByRole('button', { name: '填入试算' }).click()
         await expect(trial.nth(1)).toHaveText(duration)
         await expect(trial.nth(2)).toHaveText(ceiling.replace('%', ''))
@@ -1096,9 +1128,15 @@ test.describe('多场所共用一套工作台', () => {
         await fee.press('Enter')
         await expect(proposed).toBeVisible()
         await shot(page, 'cn-weight-solver')
+        await button('整手约束').click()
+        await expect(analysis.getByRole('status', { name: '整手约束结果' })).toBeVisible()
+        await button('样本外回测').click()
+        await expect(analysis.getByRole('table', { name: '资金规模与可成交量' })).toBeVisible()
+        await shot(page, 'portfolio-capacity')
         await button('风险拆分').click()
         await analysis.getByRole('combobox', { name: '参考因子' }).click()
         await page.getByRole('option', { name: '605990.XSHG', exact: true }).click()
+        await expect(analysis.getByRole('combobox', { name: '第二因子' })).toBeVisible()
         const contributions = analysis.getByRole('table', { name: '风险与尾部损失贡献' })
         const factor = contributions.getByRole('row').filter({ hasText: '605990.XSHG' })
         await expect(factor.getByRole('cell').nth(2)).toHaveText('1.000')
@@ -1133,6 +1171,21 @@ test.describe('多场所共用一套工作台', () => {
           await expect(cash.locator('[data-stat="paid-fees"] .k-stat-value').first()).toHaveText(total)
         }
         await shot(page, 'cn-period-contributions')
+        await cash.getByRole('button', { name: '收益分期', exact: true }).click()
+        const periods = cash.getByRole('table', { name: '分期收益与差额' })
+        await expect(periods).toContainText('CNY')
+        await cash.getByText('按月', { exact: true }).click()
+        await expect(periods).toContainText('CNY')
+        await periods.getByRole('button').first().click()
+        await expect(cash.getByRole('button', { name: '取消分期筛选' })).toBeVisible()
+        await cash.getByRole('button', { name: '收起分期' }).click()
+        await button('资金与权限').click()
+        const funds = analysis.getByRole('region', { name: '资金与权限' })
+        await expect(funds.getByRole('table', { name: '各账户资金与网关权限' })).toBeVisible()
+        const limits = funds.getByRole('table', { name: '持仓来源与仓位限额' })
+        await expect(limits).toContainText('cn-core')
+        await expect(limits).toContainText('cn-growth')
+        await shot(page, 'portfolio-funds')
         await button('账户持仓').click()
         await expect(analysis.locator('[data-portfolio-account]')).toHaveAttribute('data-portfolio-account', accountId!)
       })
@@ -1250,6 +1303,9 @@ test.describe('多场所共用一套工作台', () => {
         const timeline = center.locator('.kc-tl:visible')
         await timeline.getByRole('button', { name: '1 小时', exact: true }).click()
         await timeline.getByRole('button', { name: '信号验证', exact: true }).click()
+        await timeline.getByRole('button', { name: '成本与覆盖' }).click()
+        await expect(timeline.getByRole('table', { name: '信号样本与覆盖' })).toBeVisible()
+        await timeline.getByRole('button', { name: '成本与覆盖' }).click()
         const outcomes = timeline.getByRole('table', { name: '信号与后续涨跌' })
         await expect(outcomes).toBeVisible({ timeout: 15000 })
         await expect(outcomes.getByRole('row').filter({ hasText: '未下单' })).toHaveCount(12)
@@ -1299,6 +1355,10 @@ test.describe('多场所共用一套工作台', () => {
         await expect(booked.getByRole('cell').nth(5)).toContainText(bps)
         await expect(detail.getByRole('table', { name: '成交明细' })).toContainText(tick.id)
         await detail.locator('summary').filter({ hasText: '下单时盘口' }).click()
+        const distribution = detail.getByRole('button', { name: '跨规模逐日价差' })
+        await distribution.click()
+        await expect(detail.getByRole('table', { name: '逐日双边报价分布' })).toContainText('P95')
+        await distribution.click()
         const depth = detail.getByRole('group', { name: '历史盘口' })
         await expect(depth.getByRole('list', { name: '买', exact: true }).getByRole('listitem')).toHaveCount(5)
         await expect(depth.getByRole('list', { name: '卖', exact: true }).getByRole('listitem')).toHaveCount(5)

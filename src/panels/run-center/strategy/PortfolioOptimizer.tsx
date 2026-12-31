@@ -11,7 +11,9 @@ import { pct, tradeText } from '../../ledger-tables/rebalance-rows'
 import { useManyDayCloses } from '../../ledger-tables/use-day-closes'
 import { settleKey } from '../../ledger-tables/nav-view'
 import { PortfolioRisk } from './PortfolioRisk'
-import { commonReturns, MIN_RETURNS, portfolioRisk, solveWeights } from './portfolio-optimizer'
+import { PortfolioLots } from './PortfolioLots'
+import { PortfolioReplay } from './PortfolioReplay'
+import { alignedReturns, MIN_RETURNS, portfolioRisk, solveWeights } from './portfolio-optimizer'
 
 const daily = (x: number) => (x * 100).toFixed(3) + '%'
 type Props = { input: RebalanceInput; result: Rebalance; now: number; inspect: (symbol: string) => void }
@@ -19,7 +21,7 @@ type Props = { input: RebalanceInput; result: Rebalance; now: number; inspect: (
 export function PortfolioOptimizer({ input, result, now, inspect }: Props) {
   const { t } = useLingui()
   const { target } = input
-  const [riskView, setRiskView] = useState(false)
+  const [detail, setDetail] = useState<'weights' | 'risk' | 'lots' | 'replay'>('weights')
   const [limit, setLimit] = useState(100)
   const [turnover, setTurnover] = useState(200)
   const [risk, setRisk] = useState(50)
@@ -32,13 +34,11 @@ export function PortfolioOptimizer({ input, result, now, inspect }: Props) {
     const item = history.get(s)
     return item?.state === 'pending' && item.reason === 'loading'
   })
-  const series = commonReturns(
-    symbols.map((s) => {
-      const item = history.get(s)
-      return item?.state === 'ready' ? item.closes : []
-    }),
-    now,
-  )
+  const prices = symbols.map((s) => {
+    const item = history.get(s)
+    return item?.state === 'ready' ? item.closes : []
+  })
+  const { series, periods } = alignedReturns(prices, now)
   const observations = series[0]?.length ?? 0
   const blocked = result.rows.filter((r) =>
     r.inTarget ? r.state !== 'ok' || r.projectedWeight === null || r.targetWeight === null : Number(r.projected) !== 0,
@@ -54,13 +54,13 @@ export function PortfolioOptimizer({ input, result, now, inspect }: Props) {
     const row = bySymbol.get(instrument)
     return { current: row?.projectedWeight ?? NaN, goal: row?.targetWeight ?? NaN, locked: !!row?.locked }
   })
-  const solution = solveWeights(assets, series, {
+  const rules = {
     limit: limit / 100,
     turnover: turnover / 100,
     risk: risk / 100,
     feeBp,
     maxTracking,
-  })
+  }
   const reason = {
     input: t`请检查权重、持仓方向和约束范围`,
     turnover: t`双向换手上限不足，至少需要`,
@@ -138,10 +138,51 @@ export function PortfolioOptimizer({ input, result, now, inspect }: Props) {
       )}
     </div>
   )
+  const modes = (
+    <div className="kc-cost-chips">
+      <Button
+        size="sm"
+        aria-pressed={detail === 'risk'}
+        onClick={() => setDetail(detail === 'risk' ? 'weights' : 'risk')}
+      >{t`风险拆分`}</Button>
+      <Button
+        size="sm"
+        aria-pressed={detail === 'lots'}
+        onClick={() => setDetail(detail === 'lots' ? 'weights' : 'lots')}
+      >{t`整手约束`}</Button>
+      <Button
+        size="sm"
+        aria-pressed={detail === 'replay'}
+        onClick={() => setDetail(detail === 'replay' ? 'weights' : 'replay')}
+      >{t`样本外回测`}</Button>
+    </div>
+  )
+  if (detail === 'replay')
+    return (
+      <>
+        {controls}
+        {modes}
+        <PortfolioReplay
+          assets={assets}
+          rules={rules}
+          series={series}
+          periods={periods}
+          prices={prices}
+          base={result.summary.base}
+          currency={target.currency}
+          knownUnits={symbols.every((s) => {
+            const spec = input.book.specs.get(s)
+            return !!spec && (spec.kind === 'stock' || spec.kind === 'spot') && Number(spec.contractSize) === 1
+          })}
+        />
+      </>
+    )
+  const solution = solveWeights(assets, series, rules)
   if (solution.issue)
     return (
       <>
         {controls}
+        {modes}
         <div role="status" className="kc-gate-missing">
           {reason[solution.issue]}{' '}
           {solution.issue === 'turnover' ? Math.ceil(solution.minimum * 10000) / 100 + '%' : ''}
@@ -151,6 +192,22 @@ export function PortfolioOptimizer({ input, result, now, inspect }: Props) {
     )
 
   const { weights, after, before, cov } = solution
+  if (detail === 'lots')
+    return (
+      <>
+        {controls}
+        {modes}
+        <PortfolioLots
+          input={input}
+          original={result}
+          assets={assets}
+          cov={cov}
+          weights={weights}
+          rules={rules}
+          inspect={inspect}
+        />
+      </>
+    )
   // 在同一批行情与可卖头寸上重新试算，不向目标编辑器或下单通道派发动作。
   const trial = buildRebalance({
     ...input,
@@ -184,16 +241,15 @@ export function PortfolioOptimizer({ input, result, now, inspect }: Props) {
   return (
     <>
       {controls}
-      <div className="kc-cost-chips">
-        <Button size="sm" aria-pressed={riskView} onClick={() => setRiskView(!riskView)}>{t`风险拆分`}</Button>
-      </div>
+      {modes}
       {maxTracking !== undefined && rounded.tracking > maxTracking + 1e-9 && (
         <div role="status" className="kc-gate-missing">
           {t`按交易规则复算后超出日跟踪误差上限`} · {(rounded.tracking * 10000).toFixed(2)} bp
         </div>
       )}
-      {riskView ? (
+      {detail === 'risk' ? (
         <PortfolioRisk
+          periods={periods}
           symbols={symbols}
           inspect={inspect}
           series={series}

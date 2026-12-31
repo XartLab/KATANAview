@@ -3,13 +3,21 @@ import { useEffect, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { StatStrip } from '../../../ui/StatStrip'
 import { OrderBook } from '@katana-ui/react/blocks'
-import { sizeText } from './strategy-benchmarks'
+import { sizeText, type Benchmarks } from './strategy-benchmarks'
+import { Button } from '../../../ui/Button'
+import { TextInput } from '../../../ui/TextInput'
+import { useStrategyBenchmarks } from './use-strategy-benchmarks'
+import { quotedDistribution } from './quoted-depth'
+import type { StrategyView } from './types'
+import type { ExecutionRow } from './execution-monitor'
 import { dec } from '@katanaview/ledger'
 import type { DataSource } from '../../../connections/sources/source-types'
 import { formatDateTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import {
   type compareDepth,
+  type WindowSpec,
+  executionList,
   formatExecutionValue as format,
   readExecutionBook,
   type ExecutionBook as Book,
@@ -99,15 +107,140 @@ function DepthComparison({ result }: { result: ReturnType<typeof compareDepth> }
   )
 }
 
-export function ExecutionBook({
+type QuoteHistory = {
+  rows: ExecutionRow[]
+  view: StrategyView
+  lookup: (spec: WindowSpec | null) => Benchmarks | undefined
+}
+
+function DailyQuotes({
+  history,
   response,
   comparison,
 }: {
+  history: QuoteHistory
+  response: Response
+  comparison: Extract<ReturnType<typeof compareDepth>, { issue: null }>
+}) {
+  const { t } = useLingui()
+  const zone = useDisplayZone()
+  const [size, setSize] = useState(comparison.quantity)
+  const [cash, setCash] = useState('')
+  const [position, setPosition] = useState('')
+  const side = comparison.buy ? 'buy' : 'sell'
+  const { rows, view, lookup } = history
+  const samples = executionList(rows, rows, view.costFills).flatMap(({ sample }) => {
+    if (
+      !sample ||
+      sample.issue ||
+      sample.window?.instrument !== response.instrument ||
+      sample.window.side !== side ||
+      sample.fills[0]?.spec?.quote !== comparison.currency
+    )
+      return []
+    return [sample]
+  })
+  // 复用策略基准已有的同来源快照，仅在用户展开后补查未读窗口，不额外请求成交后观察价。
+  const missing = samples.filter((s) => !lookup(s.window) && s.window?.start !== response.time)
+  const loaded = useStrategyBenchmarks(missing, [response.source.id], new Set(), undefined)
+  const records = samples.map((sample) => ({
+    sample,
+    book:
+      sample.window!.start === response.time
+        ? response.book
+        : (lookup(sample.window) ?? loaded.lookup(sample.window))?.book,
+  }))
+  const values = quotedDistribution(records, response.instrument, side, comparison.currency, zone, size, cash, position)
+  const field = (label: string, value: string, change: (next: string) => void) => (
+    <>
+      {label}
+      <TextInput
+        size="sm"
+        inputMode="decimal"
+        aria-label={label}
+        value={value}
+        onChange={(e) => change(e.target.value)}
+      />
+    </>
+  )
+  return (
+    <>
+      <div className="kc-cost-chips">
+        {field(t`基准数量`, size, setSize)}
+        {field(t`买入资金上限`, cash, setCash)} {comparison.currency}
+        {field(t`卖出数量上限`, position, setPosition)}
+      </div>
+      <p className="kc-cost-note">{t`按本实例同品种、同方向母单提交时的盘口，取一半、原量和两倍数量。双边均价差除以当时中价，原委托方向遵守限价。数量用盘口单位，上限留空则不限制，不含费用。点击分位值查看原单。`}</p>
+      {loaded.pending > 0 && <span role="status">{t`待读取 ${loaded.pending} 个窗口`}</span>}
+      {!values ? (
+        <span role="alert">{t`数量必须大于零，资金和持仓上限不能为负。`}</span>
+      ) : !values.length ? (
+        <span>{t`暂无可核对的已结束母单`}</span>
+      ) : (
+        <div className="kc-exec-scroll">
+          <table aria-label={t`逐日双边报价分布`}>
+            <thead>
+              <tr>
+                <th>{t`日期`}</th>
+                <th>{t`数量`}</th>
+                <th>{t`覆盖`}</th>
+                <th>P50 · bp</th>
+                <th>P95 · bp</th>
+                <th>{t`缺盘口`}</th>
+                <th>{t`深度不足`}</th>
+                <th>{t`超出限价`}</th>
+                <th>{t`资金或持仓不足`}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {values.map((row) => (
+                <tr key={row.day + '|' + row.qty}>
+                  <td>{row.day}</td>
+                  <td>{row.qty}</td>
+                  <td>
+                    {row.covered}/{row.total}
+                  </td>
+                  {([row.p50, row.p95] as const).map((item, i) => (
+                    <td key={i === 0 ? 'p50' : 'p95'}>
+                      {item ? (
+                        <Button
+                          size="sm"
+                          title={item.order.clientOrderId + ' · ' + item.bid + ' / ' + item.ask}
+                          onClick={() => view.pickOrder(item.order)}
+                        >
+                          {item.bp.toFormat(2)}
+                        </Button>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                  ))}
+                  <td>{row.skipped.missing}</td>
+                  <td>{row.skipped.depth}</td>
+                  <td>{row.skipped.limit}</td>
+                  <td>{row.skipped.funds}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  )
+}
+
+export function ExecutionBook({
+  history,
+  response,
+  comparison,
+}: {
+  history: QuoteHistory
   response: Response
   comparison: ReturnType<typeof compareDepth> | null
 }) {
   const { t } = useLingui()
   const zone = useDisplayZone()
+  const [daily, setDaily] = useState(false)
   const { book, failed, time } = response
   if (!book)
     return <div className="kc-cost-note">{failed ? t`下单时盘口读取失败` : t`下单时刻没有可核实的双边盘口`}</div>
@@ -120,6 +253,12 @@ export function ExecutionBook({
         {t`下单时盘口`} · {formatDateTime(time, zone)} · {t`中价`} {book.mid}
       </summary>
       {comparison && <DepthComparison result={comparison} />}
+      {comparison?.issue === null && (
+        <>
+          <Button size="sm" aria-pressed={daily} onClick={() => setDaily(!daily)}>{t`跨规模逐日价差`}</Button>
+          {daily && <DailyQuotes history={history} response={response} comparison={comparison} />}
+        </>
+      )}
       <OrderBook
         bids={levels(book.bids)}
         asks={levels(book.asks)}

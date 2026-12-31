@@ -510,6 +510,10 @@ msgctxt "tooltip"
 msgid "CSV，UTF-8 或 GBK"
 msgstr "CSV，UTF-8 或 GBK"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "OKX 原生执行 · 平均每笔 {szLimit}，间隔 {timeInterval} 秒。下方只列场所已回报的子单。"
+msgstr "OKX 原生执行 · 平均每笔 {szLimit}，间隔 {timeInterval} 秒。下方只列场所已回报的子单。"
+
 #: src/panels/ledger-tables/BookNotes.tsx
 msgid "OKX 现价"
 msgstr "OKX 现价"
@@ -856,6 +860,10 @@ msgstr "保证金余量"
 msgid "偏移"
 msgstr "偏移"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "偏移 ms"
+msgstr "偏移 ms"
+
 #: src/panels/ledger-tables/CancelOrderButton.tsx
 #: src/panels/ledger-tables/orders-columns.tsx
 msgid "停止"
@@ -963,6 +971,10 @@ msgctxt "tooltip"
 msgid "最后一个定版点：{0} 收盘（{1}）；定版后只追加，不改写，后来补记或删掉的成交记冲正"
 msgstr "最后一个定版点：{0} 收盘（{1}）；定版后只追加，不改写，后来补记或删掉的成交记冲正"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "最后限价"
+msgstr "最后限价"
+
 #: src/panels/ledger-tables/ProtectionLevels.tsx
 msgid "最多 4 档，同档止盈止损二选一成交。"
 msgstr "最多 4 档，同档止盈止损二选一成交。"
@@ -1053,12 +1065,20 @@ msgid "分档保护需要 1 到 4 档"
 msgstr "分档保护需要 1 到 4 档"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "分片状态"
+msgstr "分片状态"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "切换标记中的委托"
 msgstr "切换标记中的委托"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "列映射"
 msgstr "列映射"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "初始限价"
+msgstr "初始限价"
 
 #: src/panels/ledger-tables/ProtectionLevels.tsx
 msgid "删除"
@@ -1498,6 +1518,10 @@ msgstr "回放"
 msgid "回放已经结束或暂停，这个回放账户不能再下单"
 msgstr "回放已经结束或暂停，这个回放账户不能再下单"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "回放撮合"
+msgstr "回放撮合"
+
 #: src/panels/ledger-tables/position-book.ts
 msgctxt "tooltip"
 msgid "回放账户，用历史行情撮合，不是实盘"
@@ -1692,6 +1716,10 @@ msgctxt "tooltip"
 msgid "实线是收盘定版净值（{currency}，含浮动盈亏、扣手续费）；虚线当日还没收盘、按{lastLabel}估值，未定版"
 msgstr "实线是收盘定版净值（{currency}，含浮动盈亏、扣手续费）；虚线当日还没收盘、按{lastLabel}估值，未定版"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "实际挂出"
+msgstr "实际挂出"
+
 #: src/panels/ledger-tables/position-close.ts
 msgid "对冲账户的分腿还不能单独平"
 msgstr "对冲账户的分腿还不能单独平"
@@ -1800,6 +1828,14 @@ msgstr "差多少"
 msgid "已保本。"
 msgstr "已保本。"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "已停止"
+msgstr "已停止"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "已全成"
+msgstr "已全成"
+
 #: src/panels/ledger-tables/AccountStrip.tsx
 #: src/panels/ledger-tables/position-risk.ts
 msgid "已到强平线"
@@ -1836,6 +1872,10 @@ msgstr "已平盈亏 {0} {1}"
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "已归档"
 msgstr "已归档"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "已成 / 数量"
+msgstr "已成 / 数量"
 
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "已成交"
@@ -1974,6 +2014,10 @@ msgstr "平掉现有仓位，再反向开同样多（市价{0} {1}）。"
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "年化"
 msgstr "年化"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "序号"
+msgstr "序号"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/ImportDialog.tsx
@@ -2359,6 +2403,10 @@ msgstr "持有天数"
 msgid "挂单"
 msgstr "挂单"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "挂单中"
+msgstr "挂单中"
+
 #: src/panels/ledger-tables/ProtectDialog.tsx
 msgid "挂单止盈止损"
 msgstr "挂单止盈止损"
@@ -2527,6 +2575,10 @@ msgstr "收盘集合竞价价"
 #: src/panels/ledger-tables/OrderProgressCell.tsx
 msgid "收起 {code} 的 {0} 笔子单"
 msgstr "收起 {code} 的 {0} 笔子单"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "改价次数"
+msgstr "改价次数"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "改单"
@@ -2726,6 +2778,10 @@ msgstr "日志"
 msgid "日收盘没取到：{0}"
 msgstr "日收盘没取到：{0}"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "早期分片未存档，仅展示已有记录"
+msgstr "早期分片未存档，仅展示已有记录"
+
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "时刻"
 msgstr "时刻"
@@ -2754,6 +2810,10 @@ msgstr "时间不对：写 年-月-日 时:分:秒"
 msgid "时间加权均价"
 msgstr "时间加权均价"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "时间拆单记录"
+msgstr "时间拆单记录"
+
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "明日起可卖"
 msgstr "明日起可卖"
@@ -2761,6 +2821,10 @@ msgstr "明日起可卖"
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "智能冰山"
 msgstr "智能冰山"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "暂无分片回报"
+msgstr "暂无分片回报"
 
 #: src/panels/ledger-tables/BookNotes.tsx
 msgid "有仓位没有行情"
@@ -2858,6 +2922,10 @@ msgstr "本单执行损耗"
 msgid "本品种持有"
 msgstr "本品种持有"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "本机分片进度"
+msgstr "本机分片进度"
+
 #: src/panels/ledger-tables/AutoStopFields.tsx
 msgid "本机服务关掉后不再移动，止损单留在原价。"
 msgstr "本机服务关掉后不再移动，止损单留在原价。"
@@ -2870,6 +2938,10 @@ msgstr "本机服务没装模拟盘场所，现在不能下单"
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "本机服务现在连不上，提醒存在服务里，连上以后再设。"
 msgstr "本机服务现在连不上，提醒存在服务里，连上以后再设。"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "本机模拟撮合"
+msgstr "本机模拟撮合"
 
 #: src/panels/ledger-tables/AccountStrip.tsx
 msgid "权益"
@@ -3107,6 +3179,10 @@ msgstr "母子关系来自引擎"
 msgid "母子单成交口径冲突"
 msgstr "母子单成交口径冲突"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "每 {timeInterval} 秒一片，常规数量 {szLimit}"
+msgstr "每 {timeInterval} 秒一片，常规数量 {szLimit}"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgctxt "tooltip"
 msgid "每一个数量单位对应多少标的；币安 U 本位是 1"
@@ -3336,6 +3412,10 @@ msgstr "现货不能反手"
 #: src/panels/ledger-tables/position-risk.ts
 msgid "现货和股票用自己的钱全额买，没有强平"
 msgstr "现货和股票用自己的钱全额买，没有强平"
+
+#: src/panels/ledger-tables/BookNotes.tsx
+msgid "现货折算"
+msgstr "现货折算"
 
 #: src/panels/ledger-tables/position-close.ts
 msgid "现货没动，要卖请单独平它"
@@ -3774,6 +3854,14 @@ msgstr "触发价类型"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "计价币"
 msgstr "计价币"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "计划挂出"
+msgstr "计划挂出"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "计划结束"
+msgstr "计划结束"
 
 #: src/panels/ledger-tables/ledger-data.ts
 msgctxt "count"

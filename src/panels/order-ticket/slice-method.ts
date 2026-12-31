@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { dec, parseDec, type Side, type SliceMethod } from '@katanaview/ledger'
+import { dec, parseDec, twapPlan, type Account, type Side, type SliceMethod } from '@katanaview/ledger'
 import type { TopOfBook } from '../kit/order/order-ticket-offset'
 
 import { bboPrice } from './ticket-actions'
@@ -81,6 +81,23 @@ export function oversizeSlice(method: SliceMethod, qty: string): string | null {
   if (method.kind === 'smart_iceberg' && dec(method.szLimit).times(method.lmtOrderNumber).gt(qty))
     return t`每笔最少数量乘以笔数不能大于总数量 ${qty}`
   return null
+}
+
+/** 原生 TWAP 的每片数量由场所决定，不能把模拟盘口的确切分配冒充委托承诺。 */
+export function twapPreview(
+  method: SliceMethod | null | undefined,
+  qty: string,
+  step: string,
+  account: Pick<Account, 'source' | 'external'>,
+) {
+  if (method?.kind !== 'twap') return ''
+  if (account.external?.provider === 'okx') return t`OKX 原生执行 · 每笔数量和时间以场所回报为准`
+  const plan = twapPlan(qty, method.szLimit, step, method.timeInterval)
+  const source = account.source === 'replay' ? t`回放撮合` : t`本机模拟撮合`
+  if (!plan) return source
+  const { count, size, tail, duration } = plan
+  const seconds = duration / 1000
+  return t`${source} · 计划 ${count} 片，常规每片 ${size}，末片 ${tail}，共 ${seconds} 秒。上一片未完成，下一片顺延。`
 }
 
 export function slicePreview(method: SliceMethod): string[] {

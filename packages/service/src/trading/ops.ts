@@ -100,6 +100,7 @@ import { INTENT_TTL_MS, openTradingStore, type StoreStatus, type TradingStore } 
 import { ashareSpecFor } from '../exchanges/qmt/spec.ts'
 import { createLimitUp, type LimitUp, type LimitUpFresh } from './limit-up.ts'
 import { createPaper } from './paper.ts'
+import { createPaperRouter } from './paper-route.ts'
 import { createReplayPort, loadSpecs, sourceOf, watchPrices, type ReplayScope } from './venues.ts'
 import { parseJsonUnknown } from '../safe-json.ts'
 
@@ -947,6 +948,7 @@ export function createTrading(options: TradingOptions): Trading {
   }
 
   const gate = () => gateway as ExecutionGateway
+  const router = createPaperRouter(ledger, specs, gate, paper.routeDepth, now)
   const plans = () => limitUp as LimitUp
 
   /**
@@ -2090,6 +2092,8 @@ export function createTrading(options: TradingOptions): Trading {
   type WriteOp = Exclude<
     TradingRequestOp,
     | 'order.check'
+    | 'order.routeQuote'
+    | 'order.routeFill'
     | 'position.preview'
     | 'risk.estop'
     | CloseOp
@@ -2254,6 +2258,18 @@ export function createTrading(options: TradingOptions): Trading {
     if (closesPosition(op)) attempt('cannot book reports before closing', flushReports)
     else flushReports()
     if (op === 'position.preview') return previewClose((rawParams as TradingOpParams<'position.preview'>).targets)
+    if (op === 'order.routeQuote')
+      return unavailable() ?? router.quote(rawParams as TradingOpParams<'order.routeQuote'>, call.connection)
+    if (op === 'order.routeFill') {
+      let commit: (() => void) | undefined
+      const result = runWrite(op, rawParams as Params, () =>
+        router.fill((rawParams as TradingOpParams<'order.routeFill'>).quote, call.connection, (apply) => {
+          commit = apply
+        }),
+      )
+      if ((result as TradingResult).ok) commit?.()
+      return result
+    }
     if (op === 'order.check') {
       const down = unavailable()
       return down ?? gate().check((rawParams as TradingOpParams<'order.check'>).request)

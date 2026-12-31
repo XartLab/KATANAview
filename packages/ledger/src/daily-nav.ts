@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { dec, ZERO, type Dec } from './num.ts'
-import { pairFills, pnlCurrency, unrealizedPnl, type FillIn, type SpecIn } from './pairing.ts'
-import type { Money } from './types.ts'
+import { pairFills, pnlCurrency, unrealizedPnl, type FillIn, type Leg, type SpecIn } from './pairing.ts'
+import type { CostMethod, Money } from './types.ts'
 
 // 每日定版净值对基准（#2710，对齐 TSP P09）。纯函数，不碰行情接口：收盘价由调用方按交易日给。
 // 口径照 tick-stock-panel（MIT，shy3130/tick-stock-panel@51f0929）backend/app/strategy/paper.py 的 settle_day / daily_nav：
@@ -58,6 +58,9 @@ export type NavFill = FillIn & {
 
 export type NavInstrument = {
   instrument: string
+  /** 不提供时沿用 FIFO 净持仓。双向账户的调用者须按方向拆分成交，各腿共用同一份收盘价。 */
+  costMethod?: CostMethod
+  leg?: Leg
   spec: SpecIn
   fills: readonly NavFill[]
   closes: readonly DayClose[]
@@ -220,7 +223,7 @@ function valueAt(
   for (const item of input.instruments) {
     const fills = item.fills.filter((fill) => fill.time <= cutoff && knownAt(fill, ledgerAt))
     if (fills.length === 0) continue
-    const paired = pairFills(fills, item.spec, 'fifo')
+    const paired = pairFills(fills, item.spec, item.costMethod, item.leg)
     const currency = pnlCurrency(item.spec)
     if (currency !== input.currency) foreign.push(item.instrument)
     for (const money of paired.realizedPnl)
@@ -506,7 +509,7 @@ export type NavPeriod = {
 export function navHoldings(input: NavInput, day: string | null, at: number): NavHolding[] {
   return input.instruments.flatMap((item) => {
     const fills = item.fills.filter((fill) => fill.time <= at && knownAt(fill, input.asOf))
-    const { position } = pairFills(fills, item.spec, 'fifo')
+    const { position } = pairFills(fills, item.spec, item.costMethod, item.leg)
     if (position.lots.length === 0) return []
     const price = closeOn(item.closes, day ?? '', at)
     return [

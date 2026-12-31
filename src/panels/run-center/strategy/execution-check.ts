@@ -62,6 +62,14 @@ export function checkTargets(instances: readonly StrategyInstance[], account: st
   return targets
 }
 
+export function unmatchedChecks(targets: ReturnType<typeof checkTargets>, rows: readonly CheckRow[]) {
+  return rows.flatMap((row) => {
+    if (row.orderId && targets.get(row.orderId)) return []
+    const issue = !row.orderId ? 'unknown' : targets.has(row.orderId) ? 'conflict' : 'unlinked'
+    return [{ row, issue }]
+  })
+}
+
 export function orderCheck(
   targets: ReturnType<typeof checkTargets>,
   instance: StrategyInstance,

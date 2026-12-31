@@ -32,7 +32,7 @@ export function createPaper(
   onFeedChange: () => void = () => {},
   /** 行情按交易所时间过滤，强平等待期用单调时钟计时（#3260）。 */
   judge = createJudgePrices(() => performance.now()),
-): { feed: PaperFeed; rules: PaperRules; feedDown: (instrument: string) => boolean } {
+) {
   /** 订阅过的 A 股品种最近一次实时行情（带昨收，涨跌停价由它算）。 */
   const quotes = new Map<string, Quote24h>()
   /** 数据源说断了、还没恢复的品种：只用来在单子上写明，撮合照旧（没有新的成交价就不撮合）。 */
@@ -309,5 +309,14 @@ export function createPaper(
     limits: limitsOf,
     auction,
   }
-  return { feed, rules, feedDown: (instrument) => down.has(instrument) }
+  return {
+    feed,
+    rules,
+    feedDown: (instrument: string) => down.has(instrument),
+    routeDepth(instrument: string, venue: string, time: number) {
+      const id = sourceOf(scope, allowed, instrument)
+      if (!id || down.has(instrument)) return null
+      return scope.resolve(id, scope.clock)?.feed?.paperBook?.routeDepth?.(instrument, venue, time) ?? null
+    },
+  }
 }

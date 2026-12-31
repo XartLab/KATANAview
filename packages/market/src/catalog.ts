@@ -34,6 +34,7 @@ export const QUOTES = ['USD', 'USDT', 'USDC', 'EUR', 'CNY', 'HKD', 'KRW'] as con
 export type Quote = (typeof QUOTES)[number]
 
 export type Venue = {
+  simulated?: boolean
   /**
    * 场所代码（决策记录 0044）：品种 id「代码.场所」里点后面的那段。A 股与美股、港股、芝商所用 ISO 10383 的 MIC（XSHG、XSHE、XNAS……；
    * 北交所 BJSE 待核对，见 venue.ts；XNAS、XNYS、XCBO、XCME、XHKG 是众所周知的 MIC，没逐个核对 ISO 官方表）；加密交易所没有 MIC，
@@ -330,6 +331,7 @@ export const VENUES: readonly Venue[] = [
 
 /** 模拟市场（决策记录 0009）：只在开发与测试里有数据。能按代码解析出来，但不进交易所列表。 */
 export const SIM_VENUE: Venue = {
+  simulated: true,
   id: 'SIM',
   word: 'sim',
   timeZone: 'UTC',

@@ -3,6 +3,7 @@ import type { Datafeed, Trade, TradeCoverage } from '@katanaview/chart'
 import { expect, it } from 'vite-plus/test'
 import type { CostFill } from './execution-cost'
 import { compareBenchmarks } from './strategy-benchmarks'
+import { quotedDistribution } from './quoted-depth'
 import { costHistory } from './execution-scenarios'
 import { executionRows } from './execution-monitor'
 import type { BoardOrder } from './types'
@@ -10,6 +11,7 @@ import {
   compareDepth,
   observeLimit,
   costBreakdown,
+  realizedSpread,
   orderCost,
   orderMismatch,
   intervalMismatch,
@@ -200,6 +202,28 @@ const baseOrder: BoardOrder = {
 }
 const market = [tape[0], print, { ...tape[2], amount: 200 }]
 
+it('在途子单同时核对母子限价，子单改价时间并列或母单缺失不推算', () => {
+  const active = { ...baseOrder, orderStatus: 'ACCEPTED', filledQty: '0' }
+  const late = [
+    { ...print, id: 'a', time: 60, price: 98 },
+    { ...print, id: 'b', time: 61, price: 99 },
+    { ...print, id: 'c', time: 62, price: 101 },
+  ]
+  const result = (patch: Partial<BoardOrder>) => {
+    const rows = executionRows(
+      [active, { ...active, clientOrderId: 'child', parentClientId: 'p', price: '98', ...patch }],
+      100,
+      null,
+    )
+    const snapshot = intervalSnapshot(orderWindow(rows, rows[1], 65)!, late, coverage)
+    expect(tradesSinceReport(snapshot, rows[1])).toBeNull()
+    return tradesSinceReport(snapshot, rows[1], rows)
+  }
+  expect(result({})).toEqual({ total: 3, eligible: 1 })
+  expect(result({ price: '102' })).toEqual({ total: 3, eligible: 2 })
+  expect(result({ amended: true })).toBeNull()
+  expect(result({ amended: true, amendments: [{ time: 61, note: 'price 100 → 98' }] })).toBeNull()
+})
 it('刷新后的在途观察窗口跟随新回报，结束后严格使用终态时间', () => {
   const active = executionRows([{ ...baseOrder, orderStatus: 'PARTIALLY_FILLED', filledQty: '40' }], 100, null)
   expect(orderWindow(active, active[0], 40)?.end).toBe(50)
@@ -219,6 +243,59 @@ it('刷新后的在途观察窗口跟随新回报，结束后严格使用终态�
   expect(tradesSinceReport(intervalSnapshot(current, late, null), active[0])).toBeNull()
 })
 
+it('逐日双边价差按盘口数量和显示时区取最近秩，限价、资金及缺档分别计数', () => {
+  const start = Date.parse('2026-12-31T15:59:59Z')
+  const record = (i: number, ask: number, limit = '105') => {
+    const time = start + i * 100
+    const orders = executionRows(
+      [{ ...baseOrder, price: limit, clientOrderId: 'C' + i, submittedAt: time, ackAt: time + 1, tsLast: time + 9 }],
+      time + 20,
+      null,
+    )
+    const sample = executionList(orders, orders, [{ ...fill, order: orders[0].key, time: time + 3 }])[0].sample!
+    const book = {
+      instrument: w.instrument,
+      time,
+      mid: '100',
+      bids: [{ price: 200 - ask, amount: 100 }],
+      asks: [
+        { price: ask, amount: 50 },
+        { price: ask + 1, amount: 50 },
+      ],
+      quote: { bid: 200 - ask, ask, bidSize: 100, askSize: 50 },
+    }
+    return { sample, book }
+  }
+  const a = record(0, 101),
+    b = record(1, 102),
+    c = record(2, 101, '100'),
+    d = record(10, 101)
+  const records = [a, b, c, { ...record(3, 101), book: null }, d]
+  const data = (cash = '', holding = '') =>
+    quotedDistribution(records, w.instrument, 'buy', 'CNY', 'Asia/Shanghai', '100', cash, holding)
+  const values = data()!
+  expect(values).toHaveLength(6)
+  expect(values[0]).toMatchObject({ day: '2027-01-01', qty: '50', covered: 1, total: 1 })
+  expect(values[4]).toMatchObject({
+    day: '2026-12-31',
+    qty: '100',
+    covered: 2,
+    total: 4,
+    skipped: { limit: 1, missing: 1, depth: 0, funds: 0 },
+  })
+  expect(values[4].p50?.bp.toFixed()).toBe('250')
+  expect(values[4].p95?.bp.toFixed()).toBe('450')
+  expect(values[4].p95?.order.clientOrderId).toBe('C1')
+  expect(values[5].skipped.depth).toBe(2)
+  expect(data('10150')![4].skipped.funds).toBe(1)
+  expect(data('', '99')![4].covered).toBe(0)
+  expect(data('-1')).toBeNull()
+  expect(
+    quotedDistribution([{ sample: a.sample, book: d.book }], w.instrument, 'buy', 'CNY', 'utc', '100', '', '')![0]
+      .skipped.missing,
+  ).toBe(1)
+  expect(quotedDistribution(records, w.instrument, 'sell', 'CNY', 'utc', '100', '', '')).toEqual([])
+})
 it('按已成量取下单时的真实对手档，最后一档只用所需量，买卖方向都以多付、少收为正', () => {
   const asks = [
     { price: 99, amount: 60 },
@@ -492,6 +569,20 @@ function laterTape(
   return intervalSnapshot({ ...w, start: at, end: at + 1000, side }, prints, proof)
 }
 
+it('含费实现价差遵循成交方向，用观察时刻中价拆分，异币、缺失手续费和缺盘口分别处理', () => {
+  const quotes = [{ ...print, time: at }]
+  const calc = (f: CostFill, markets = quotes) => {
+    const [{ parts }] = costBreakdown([f], markets).entries
+    return realizedSpread(f, parts, fillMarkout(f, laterTape([future], f.side), 500))
+  }
+  expect(calc(trade)).toEqual({ currency: 'CNY', realized: '-200', drift: '400', net: '-195' })
+  expect(calc({ ...trade, side: 'sell' })).toMatchObject({ realized: '200', drift: '-400', net: '205' })
+  expect(calc({ ...trade, fees: null })?.net).toBeNull()
+  expect(calc({ ...trade, fees: [{ kind: 'commission', amount: '2', currency: 'USD' }] })?.net).toBeNull()
+  expect(calc({ ...trade, fees: [{ kind: 'commission', amount: '-2', currency: 'CNY' }] })?.net).toBe('-202')
+  expect(calc(trade, [])).toBeNull()
+  expect(calc(trade, [{ ...quotes[0], before: undefined }])).toBeNull()
+})
 it('尾笔成交后继续查同源逐笔，早先已覆盖的观察不补查，不能拉到未来', () => {
   const tape = laterTape()
   const last = { ...trade, time: at + 1000 }

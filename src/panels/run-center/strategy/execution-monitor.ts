@@ -54,6 +54,10 @@ export function executionRows(orders: readonly BoardOrder[], now: number, timeou
         ? byId.get(orderKey({ ...o, clientOrderId: o.parentClientId }))
         : null
     if (!p || p.orderSide !== o.orderSide || o.reduceOnly !== p.reduceOnly) continue
+    if (o.parentClientId && o.parentClientId !== p.clientOrderId) {
+      bad.set(o, 'parent')
+      continue
+    }
     if (bad.has(p) || p === o || p.instrumentId !== o.instrumentId || p.strategyId !== o.strategyId) {
       bad.set(o, 'parent')
       continue
@@ -64,6 +68,7 @@ export function executionRows(orders: readonly BoardOrder[], now: number, timeou
   }
   // 只合并可核实的子单。父单已报累计量时只对账，绝不再加一遍。
   const cache = new Map<BoardOrder, ReturnType<typeof parseDec>>()
+  const latest = new Map<BoardOrder, number>()
   function conflict(order: BoardOrder, reason: NonNullable<ExecutionRow['conflict']>) {
     bad.set(order, reason)
     return null
@@ -71,6 +76,7 @@ export function executionRows(orders: readonly BoardOrder[], now: number, timeou
   function amount(o: BoardOrder): ReturnType<typeof parseDec> {
     if (cache.has(o)) return cache.get(o) ?? null
     cache.set(o, null)
+    latest.set(o, o.tsLast ?? 0)
     const target = parseDec(o.quantity),
       own = parseDec(o.filledQty)
     if (bad.has(o)) return null
@@ -81,6 +87,8 @@ export function executionRows(orders: readonly BoardOrder[], now: number, timeou
       let sum = ZERO
       for (const k of kids) {
         const n = amount(k)
+        // 最末级子单仍有回报时，不能把上层算法单误判为停滞。
+        latest.set(o, Math.max(latest.get(o)!, latest.get(k) ?? 0))
         if (n === null) return conflict(o, 'child')
         sum = sum.plus(n)
       }
@@ -94,7 +102,7 @@ export function executionRows(orders: readonly BoardOrder[], now: number, timeou
   return orders.map((order) => {
     const filled = amount(order)
     const children = childMap.get(order) ?? []
-    const last = Math.max(order.tsLast ?? 0, ...children.map((c) => c.tsLast ?? 0)) || null
+    const last = latest.get(order) || null
     const remaining = filled ? dec(order.quantity).minus(filled) : null
     const ack =
       !rejected(order) && order.ackAt != null && order.submittedAt != null && order.ackAt >= order.submittedAt
@@ -201,6 +209,43 @@ export function executionIssues(instances: readonly StrategyInstance[], now: num
     (a, b) =>
       Number(b.active) - Number(a.active) || priority[a.problem] - priority[b.problem] || (b.time ?? 0) - (a.time ?? 0),
   )
+}
+
+// 子单口径只认完整订单集合里的显式关联。范围筛选可能隐藏母单，不能因此把子单改算成独立单。
+export function childOutcomes(rows: readonly ExecutionRow[], shown: readonly ExecutionRow[]) {
+  const parents = new Map(rows.flatMap((parent) => parent.children.map((order) => [order, parent] as const)))
+  const groups = new Map<string, ExecutionRow[]>()
+  const unknown: ExecutionRow[] = []
+  for (const row of shown) {
+    if (row.children.length) continue
+    const parent = parents.get(row.order)
+    if (!parent) {
+      if (row.order.parentLedgerId || row.order.parentClientId) unknown.push(row)
+      continue
+    }
+    if (parent.conflict || row.conflict) {
+      unknown.push(row)
+      continue
+    }
+    const siblings = groups.get(row.venue) ?? []
+    siblings.push(row)
+    groups.set(row.venue, siblings)
+  }
+  return {
+    unknown,
+    venues: [...groups].map(([venue, orders]) => {
+      const results = { filled: 0, canceled: 0, expired: 0, rejected: 0, open: 0, other: 0 }
+      for (const { order } of orders) {
+        if (rejected(order)) results.rejected++
+        else if (canceled(order)) results.canceled++
+        else if (order.orderStatus === 'EXPIRED') results.expired++
+        else if (order.orderStatus === 'FILLED') results.filled++
+        else if (done(order)) results.other++
+        else results.open++
+      }
+      return { venue, orders, ...results }
+    }),
+  }
 }
 
 export function venueQuality(rows: readonly ExecutionRow[]) {

@@ -2,12 +2,12 @@
 import type { Trade } from '@katanaview/chart'
 import { expect, it } from 'vite-plus/test'
 import { engineInstances } from './analysis-engine'
-import { checkSummary, checkCoverage, checkTargets, orderCheck } from './execution-check'
+import { checkSummary, checkCoverage, checkTargets, orderCheck, unmatchedChecks } from './execution-check'
 import { costReport, type CostFill } from './execution-cost'
 import { costInsight } from './execution-insight'
-import { executionIssueCounts, executionIssues, executionRows, venueQuality } from './execution-monitor'
+import { childOutcomes, executionIssueCounts, executionIssues, executionRows, venueQuality } from './execution-monitor'
 import { costParts, leafKeys, orderWindow, printsInWindow, type WindowSpec } from './interval-cost'
-import { latencyDistribution } from './execution-latency'
+import { childTimeline, latencyDistribution } from './execution-latency'
 import { ordersInWindow, marketBreakdown, turnover, volumeBins } from './market-breakdown'
 import type { BoardOrder } from './types'
 
@@ -80,6 +80,59 @@ it('母单只对账，子单用母单限价和时间窗，部分成交后撤单�
   expect(venueQuality(rows)).toMatchObject([
     { orders: 2, fillRate: 100, fullRate: 50, cancelRate: 50, p95: 30, ackCount: 2 },
   ])
+})
+it('按范围查看子单结果，未选中的母单仍可核实，部分成交后撤单不再计为全成', () => {
+  const rows = executionRows(
+    [
+      order('p'),
+      order('a', { parentClientId: 'p', quantity: '1', filledQty: '1', orderStatus: 'FILLED' }),
+      order('b', { parentClientId: 'p', quantity: '2', filledQty: '1', orderStatus: 'CANCELED' }),
+      order('independent'),
+      order('missing', { parentClientId: 'other' }),
+    ],
+    100,
+    null,
+  )
+  const result = childOutcomes(rows, rows.slice(1))
+  expect(result.venues).toMatchObject([{ orders: [rows[1], rows[2]], filled: 1, canceled: 1, open: 0 }])
+  expect(result.unknown).toEqual([rows[4]])
+})
+it('多级拆单的最近回报、逐子单提交间隔和各段耗时用原回报核算', () => {
+  const rows = executionRows(
+    [
+      order('p'),
+      order('s', { parentClientId: 'p' }),
+      order('missing', { parentClientId: 's', submittedAt: undefined, quantity: '1' }),
+      order('b', { parentClientId: 's', submittedAt: 30, quantity: '1', orderStatus: 'REJECTED', rejectedAt: 34 }),
+      order('a', {
+        parentClientId: 's',
+        submittedAt: 25,
+        ackAt: 28,
+        quantity: '2',
+        filledQty: '2',
+        orderStatus: 'FILLED',
+        tsLast: 99,
+      }),
+    ],
+    100,
+    10,
+  )
+  expect(rows[0]).toMatchObject({ last: 99, problem: null, remaining: '2' })
+  expect(childTimeline(rows, rows[1], [{ ...fill, order: rows[4].key, time: 99 }])).toMatchObject([
+    { row: rows[4], gap: null, ack: 3, first: 74, final: 74, reject: null },
+    { row: rows[3], gap: 5, ack: null, first: null, final: null, reject: 4 },
+    { row: rows[2], gap: null, at: null, ack: null },
+  ])
+})
+it('台账和外部回报同时给出不同母单时，子单不计入任何母单', () => {
+  const rows = executionRows(
+    [order('p', { ledgerId: 'P' }), order('other'), order('x', { parentClientId: 'other', parentLedgerId: 'P' })],
+    100,
+    null,
+  )
+  expect(rows[0].children).toHaveLength(0)
+  expect(rows[1].children).toHaveLength(0)
+  expect(rows[2].conflict).toBe('parent')
 })
 it('累计量冲突、循环父号和未分段的改价不算区间偏差', () => {
   for (const orders of [
@@ -423,6 +476,12 @@ it('账户核对只沿唯一台账委托回到原实例，查母单带出子单�
   expect(checkTargets([other], 'acc', diffs).size).toBe(0)
   const duplicate = { ...instance, id: 'B', orders: [order('b', { strategyId: 'B', ledgerId: 'child' })] }
   expect(checkTargets([instance, duplicate], 'acc', diffs).get('child')).toBeNull()
+  expect(
+    unmatchedChecks(checkTargets([instance, duplicate], 'acc', diffs), [
+      ...diffs,
+      { ...diffs[0], orderId: 'manual' },
+    ]).map((x) => x.issue),
+  ).toEqual(['conflict', 'unknown', 'unlinked'])
 })
 
 it('同一正常核对只代表上次窗口。多个字段只计一笔，错费分币，漏单不推金额', () => {

@@ -40,6 +40,33 @@ function latency(row: ExecutionRow, event: LatencyEvent, fills: readonly CostFil
   return event === 'first' ? first : last
 }
 
+/** 按委托送出时刻排列同一母单的直接子单。缺送出时刻仍列出原记录，不能拿首笔成交时间代替。 */
+export function childTimeline(rows: readonly ExecutionRow[], parent: ExecutionRow, fills: readonly CostFill[]) {
+  const children = new Set(parent.children)
+  const byOrder = new Map(byKey(fills, (fill) => fill.order))
+  const submitted = (row: ExecutionRow) => {
+    const start = row.order.submittedAt
+    return start != null && Number.isSafeInteger(start) && start >= 0 ? start : null
+  }
+  const list = rows
+    .filter((row) => children.has(row.order))
+    .sort((a, b) => (submitted(a) ?? Infinity) - (submitted(b) ?? Infinity))
+  return list.map((row, i) => {
+    const at = submitted(row)
+    const prev = i > 0 ? submitted(list[i - 1]) : null
+    const trades = byOrder.get(row.key) ?? []
+    return {
+      row,
+      at,
+      gap: at !== null && prev !== null ? at - prev : null,
+      ack: latency(row, 'ack', trades),
+      first: latency(row, 'first', trades),
+      final: latency(row, 'final', trades),
+      reject: latency(row, 'reject', trades),
+    }
+  })
+}
+
 // 保留场所空组和原订单对象。分位图与逐单图共用同一条有效性判断，不用耗时反查订单。
 export function latencyObservations(rows: readonly ExecutionRow[], fills: readonly CostFill[], event: LatencyEvent) {
   const trades = new Map(event === 'first' || event === 'final' ? byKey(fills, (f) => f.order) : [])

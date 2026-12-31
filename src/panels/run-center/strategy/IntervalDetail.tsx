@@ -14,6 +14,7 @@ import type { CostSection, CostFill } from './execution-cost'
 import { againstInterval, sizeText, type Benchmarks } from './strategy-benchmarks'
 import {
   formatExecutionValue as format,
+  executionList,
   orderWindow,
   tradesSinceReport,
   leafKeys,
@@ -26,9 +27,12 @@ import {
   markoutWindow,
   readMarkoutBook,
   priceFromBook,
+  realizedSpread,
+  type FillParts,
   type MarkoutBook,
   type WindowSpec,
 } from './interval-cost'
+import { childTimeline } from './execution-latency'
 import { type ExecutionRow } from './execution-monitor'
 import type { StrategyView } from './types'
 import { orderStatus } from './activity'
@@ -171,6 +175,86 @@ function ParticipationSummary({
   )
 }
 
+function ChildAudit({ rows, parent, view }: { rows: ExecutionRow[]; parent: ExecutionRow; view: StrategyView }) {
+  const { t } = useLingui()
+  const zone = useDisplayZone()
+  const basis = useCostBasisLabels()
+  const ms = (value: number | null) => (value === null ? '—' : value + ' ms')
+  const timeline = childTimeline(rows, parent, view.costFills)
+  const costs = new Map(
+    executionList(
+      rows,
+      timeline.map((item) => item.row),
+      view.costFills,
+    ).map(({ row, cost }) => [row, cost]),
+  )
+  return (
+    <details>
+      <summary>{t`子单执行核查`}</summary>
+      <div className="kc-exec-scroll">
+        <table aria-label={t`子单执行核查`}>
+          <thead>
+            <tr>
+              <th>{t`子单`}</th>
+              <th>{t`场所单号`}</th>
+              <th>{t`提交时间`}</th>
+              <th>{t`提交间隔`}</th>
+              <th>{t`确认耗时`}</th>
+              <th>{t`首笔成交耗时`}</th>
+              <th>{t`全成耗时`}</th>
+              <th>{t`拒单耗时`}</th>
+              <th>{t`余量`}</th>
+              <th>{t`回报`}</th>
+              <th>{t`基准价`}</th>
+              <th>{t`滑点`} · bp</th>
+              <th>{t`含费损耗`}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {timeline.map(({ row, at, gap, ack, first, final, reject }) => {
+              const cost = costs.get(row)
+              const { order, problem } = row
+              return (
+                <tr key={row.key}>
+                  <td>
+                    <Button size="sm" onClick={() => view.pickOrder(order)}>
+                      {order.clientOrderId}
+                    </Button>
+                  </td>
+                  <td>{order.venueOrderId ?? '—'}</td>
+                  <td title={at === null ? undefined : formatDateTime(at, zone)}>
+                    {at === null ? '—' : formatTime(at, true, zone)}
+                  </td>
+                  <td>{ms(gap)}</td>
+                  <td>{ms(ack)}</td>
+                  <td>{ms(first)}</td>
+                  <td>{ms(final)}</td>
+                  <td>{ms(reject)}</td>
+                  <td>{sizeText(row.remaining)}</td>
+                  <td>
+                    {problem === 'stalled'
+                      ? t`超过未更新时长`
+                      : problem === 'cancel'
+                        ? t`等待撤单确认`
+                        : problem === 'conflict'
+                          ? t`回报冲突`
+                          : orderStatus(order.orderStatus)}
+                    {order.rejectReason && <div className="kc-cost-note">{order.rejectReason}</div>}
+                    {row.last !== null && <div className="kc-cost-note">{formatDateTime(row.last, zone)}</div>}
+                  </td>
+                  <td>{cost ? basis[cost.basis] + ' · ' + format(cost.benchmark) : '—'}</td>
+                  <td>{cost ? dec(cost.stats.bps).toFormat(2) : '—'}</td>
+                  <td>{cost?.stats.feesComplete ? cost.stats.cost + ' ' + cost.currency : '—'}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  )
+}
+
 export function IntervalDetail({
   rows,
   row,
@@ -195,7 +279,7 @@ export function IntervalDetail({
   const { result, reload } = useWindow(source, request, 'auto', view.now)
   const snapshot = result?.snapshot
   const w = snapshot?.window ?? request
-  const since = snapshot && tradesSinceReport(snapshot, row)
+  const since = snapshot && tradesSinceReport(snapshot, row, rows)
   const bench = snapshot?.bench
   const keys = leafKeys(rows, row)
   // 本机存档不能拿另一条行情的盘口补齐。仅在相同数据源确认区间后回放此单提交时的价格。
@@ -256,6 +340,7 @@ export function IntervalDetail({
       {order.ledgerId && (
         <Button size="sm" onClick={() => view.trace({ orderId: order.ledgerId! })}>{t`订单追踪`}</Button>
       )}
+      {row.children.length > 0 && <ChildAudit rows={rows} parent={row} view={view} />}
       {row.children.map((c) => (
         <Button key={c.clientOrderId} size="sm" onClick={() => view.pickOrder(c)}>
           {c.clientOrderId} · {c.filledQty}/{c.quantity}
@@ -278,7 +363,7 @@ export function IntervalDetail({
                 ? t`上次回报后暂无市场成交`
                 : since.eligible === 0
                   ? t`上次回报后，市场成交均超出限价`
-                  : w.limit
+                  : w.limit || order.orderType === 'LIMIT' || order.parentClientId || order.parentLedgerId
                     ? t`上次回报后有 ${since.eligible} 笔市场成交符合限价，挂单仍有剩余`
                     : t`上次回报后有 ${since.total} 笔市场成交`}
             </>
@@ -303,7 +388,7 @@ export function IntervalDetail({
           )}
         </div>
       )}
-      {arrival && <ExecutionBook response={arrival} comparison={depth} />}
+      {arrival && <ExecutionBook response={arrival} comparison={depth} history={{ rows, view, lookup }} />}
       {cost && (
         <div className="kc-interval-participation">
           <StatStrip
@@ -585,7 +670,17 @@ function useFollowup(
 
 const signedBp = (value: string) => (dec(value).gt(0) ? '+' : '') + dec(value).toFormat(2) + ' bp'
 
-function MarkoutValue({ result, archived }: { result: ReturnType<typeof fillMarkout>; archived: boolean }) {
+function MarkoutValue({
+  result,
+  archived,
+  fill,
+  parts,
+}: {
+  result: ReturnType<typeof fillMarkout>
+  archived: boolean
+  fill: CostFill
+  parts: FillParts
+}) {
   const { t } = useLingui()
   const zone = useDisplayZone()
   if (result.issue !== null) {
@@ -602,6 +697,7 @@ function MarkoutValue({ result, archived }: { result: ReturnType<typeof fillMark
     }
     return <span className="kc-cost-note">{reason[result.issue]}</span>
   }
+  const spread = realizedSpread(fill, parts, result)
   return (
     <>
       <div title={formatDateTime(result.at, zone)}>
@@ -618,6 +714,19 @@ function MarkoutValue({ result, archived }: { result: ReturnType<typeof fillMark
         </div>
       ) : (
         <span className="kc-cost-note">{t`缺成交后盘口`}</span>
+      )}
+      {spread && (
+        <>
+          <div title={t`成交价与观察时刻中价之差，按方向和实际数量折算，正值为成本。`}>
+            {t`实现价差`} {format(spread.realized)} {spread.currency}
+          </div>
+          <div>
+            {t`含费实现价差`} {spread.net === null ? t`缺同币费用` : format(spread.net) + ' ' + spread.currency}
+          </div>
+          <div title={t`从成交前到观察时刻的中价变化，不与即时冲击重复相加。`}>
+            {t`后续中价变化`} {format(spread.drift)} {spread.currency}
+          </div>
+        </>
       )}
     </>
   )
@@ -782,7 +891,12 @@ function FillDetails({
                     {invalid ? (
                       t`无法核对成交`
                     ) : observed ? (
-                      <MarkoutValue archived={archived} result={fillMarkout(fill, observed, horizon, view.now, book)} />
+                      <MarkoutValue
+                        fill={fill}
+                        parts={parts}
+                        archived={archived}
+                        result={fillMarkout(fill, observed, horizon, view.now, book)}
+                      />
                     ) : (
                       '—'
                     )}

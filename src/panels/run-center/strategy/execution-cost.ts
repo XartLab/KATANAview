@@ -2,6 +2,7 @@
 import {
   canon,
   dec,
+  parseDec,
   sumFees,
   ZERO,
   type ArrivalBasis,
@@ -156,7 +157,7 @@ export function statsOf(rows: readonly PricedFill[]): CostStats {
 function price(fill: CostFill): PricedFill | SkipReason {
   const { bench, spec } = fill
   if (!bench) return fill.benchMissing === 'not_stored' ? 'not_stored' : 'no_benchmark'
-  if (!spec) return 'no_spec'
+  if (!spec?.quote || !parseDec(spec.contractSize)?.gt(0)) return 'no_spec'
   if (spec.kind === 'inverse') return 'inverse'
   const base = dec(bench.price)
   if (!base.gt(0)) return 'no_benchmark'
@@ -189,7 +190,7 @@ function price(fill: CostFill): PricedFill | SkipReason {
 /** 没有滑点可算的成交，只留手续费：基准取成交价自己（滑点 0），名义金额缺规格或币本位时记 0。 */
 function feeRow(fill: CostFill): PricedFill {
   const { spec } = fill
-  const linear = spec && spec.kind !== 'inverse'
+  const linear = spec?.quote && spec.kind !== 'inverse' && parseDec(spec.contractSize)?.gt(0)
   const notional = linear ? dec(fill.qty).times(spec.contractSize).times(fill.price) : ZERO
   const currency = spec?.quote ?? fill.fees?.[0]?.currency ?? ''
   let fee = ZERO

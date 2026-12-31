@@ -4,7 +4,7 @@ import { msg, t } from '@lingui/core/macro'
 import { providerName } from '../../connections/connect/connection'
 import type { DataColumn } from '../kit/table/DataTable'
 import type { ColumnSpec } from '../kit/types'
-import type { AccountFunds, FundsRow, Headroom, LocalVenue } from './funds'
+import type { AccountFunds, FundsRow, Headroom, LocalVenue } from '../ledger-tables/funds'
 
 // 资金表的列。Talos 的 Balances 是交易所、折合、可用折合三列；多出来的原币数量、占比、保证金余量写在它们旁边。
 

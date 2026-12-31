@@ -16,6 +16,7 @@ import {
   dayTicks,
   signedPercent,
   isBenchmark,
+  navFills,
   navPeriodOf,
   navSettled,
   navWindow,
@@ -36,14 +37,7 @@ import { openSourceIds } from '../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { canon, D, pairFills } from '@katanaview/ledger'
 import { NavHoldings, NavPeriodSummary } from './NavPeriodSummary'
-import {
-  accountBenchmark,
-  mainInstrument,
-  navAccountMeta,
-  navFills,
-  navLastPrices,
-  underwaterPoints,
-} from './nav-page-model'
+import { accountBenchmark, mainInstrument, navAccountMeta, navLastPrices, underwaterPoints } from './nav-page-model'
 
 // 「净值」页里一个账户的净值与回合（#2728）：取账户做过的全部品种与基准的日 K，台账成交 → 净值（带记账时刻）与 FIFO 回合。
 

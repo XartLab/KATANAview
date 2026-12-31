@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, it, expect } from 'vite-plus/test'
-import { estimateCost, validateCost, calibrateExecution, trialSeed } from './execution-scenarios'
+import { estimateCost, validateCost, validationOrders, calibrateExecution, trialSeed } from './execution-scenarios'
 
 const rows = Array.from({ length: 8 }, (_, i) => ({
   start: i * 2000,
@@ -76,6 +76,14 @@ describe('交易前试算', () => {
     expect(calibrateExecution(data, 10000, NaN).issue).toBe('cap')
   })
 
+  it('留出期逐笔核查保留原始委托、误差方向和训练样本，超范围归因不算入误差', () => {
+    const data = rows.map((r, i) => ({ ...r, id: i, fee: i === 6 ? 1 : r.fee, amount: i === 7 ? 90000 : r.amount }))
+    const test = validationOrders(data)
+    expect(test[0]).toMatchObject({ observation: data[6], estimated: 7, actual: 3, error: -4, issue: null })
+    expect(test[0].peers).toHaveLength(5)
+    expect(test[0].peers.every((row) => row.id < 6)).toBe(true)
+    expect(test[1]).toMatchObject({ observation: data[7], estimated: null, error: null, issue: 'range', peers: [] })
+  })
   it('末段费用变化要反映在误差里，重叠或越界样本不泄漏', () => {
     const changed = rows.map((o, i) => (i > 5 ? { ...o, fee: 8 } : o))
     expect(validateCost(changed)).toEqual({ held: 2, used: 2, mae: 3 })

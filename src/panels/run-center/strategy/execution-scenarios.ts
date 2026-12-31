@@ -176,12 +176,26 @@ export function calibrateExecution(history: readonly Observation[], amount: numb
 }
 
 // 测试单的委托时长和金额视作输入，不能用其实际成交量、费率或重叠窗口拟合。
-export function validateCost(history: readonly Observation[]) {
+export function validationOrders<T extends Observation>(history: readonly T[]) {
   const { train, test } = splitHistory(history)
-  const errors = test.flatMap((o) => {
-    const fitted = estimateCost(train, o.amount, secondsOf(o), 100)?.estimate
-    return fitted ? [Math.abs(o.slippage + (o.fee * 10000) / o.amount - fitted.bp)] : []
+  return test.map((observation) => {
+    const fitted = estimateCost(train, observation.amount, secondsOf(observation), 100)
+    const estimated = fitted?.estimate?.bp ?? null
+    const actual = observation.slippage + (observation.fee * 10000) / observation.amount
+    return {
+      observation,
+      estimated,
+      actual,
+      error: estimated === null ? null : actual - estimated,
+      issue: fitted?.issue ?? null,
+      peers: fitted?.estimate?.peers ?? [],
+    }
   })
+}
+
+export function validateCost(history: readonly Observation[]) {
+  const test = validationOrders(history)
+  const errors = test.flatMap(({ error }) => (error === null ? [] : [Math.abs(error)]))
   return {
     held: test.length,
     used: errors.length,

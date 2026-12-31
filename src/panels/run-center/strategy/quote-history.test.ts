@@ -3,7 +3,57 @@ import { afterEach, expect, it, vi } from 'vite-plus/test'
 import type { Quote24h } from '@katanaview/market/instruments'
 import type { DataSource } from '../../../connections/sources/source-types'
 import { FEED_STALE_MS } from '../../../connections/sources/feed-health'
-import { observedTime, observeQuotes, readSpans, recordSpan, type Span } from './quote-history'
+import {
+  localObservations,
+  mergeSpans,
+  observedPeriods,
+  observedTime,
+  observeQuotes,
+  readSpans,
+  recordSpan,
+  type Span,
+} from './quote-history'
+
+it('观测记录跨年按显示时区切段，按选区裁切，空白不算中断', () => {
+  const midnight = Date.parse('2026-12-31T16:00Z')
+  const rows = [
+    { from: midnight - 2000, to: midnight + 3000, up: false },
+    { from: midnight + 5000, to: midnight + 8000, up: true },
+  ]
+  for (const step of ['day', 'month'] as const) {
+    expect(observedPeriods(rows, [midnight - 1000, midnight + 6000], 'Asia/Shanghai', step)).toEqual([
+      { from: midnight, to: midnight + 6000, observed: 4000, offline: 3000 },
+      { from: midnight - 1000, to: midnight, observed: 1000, offline: 1000 },
+    ])
+  }
+})
+it('本机观测只在主动保留时写入，保留跨窗口空档，已删除的档案不会自动重建', () => {
+  const saved = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => saved.get(key) ?? null,
+    setItem: (key: string, v: string) => saved.set(key, v),
+    removeItem: (key: string) => saved.delete(key),
+  })
+  const shared = localObservations('sim', 'A')
+  const old = [
+    { from: 1, to: 10, up: true },
+    { from: 18, to: 20, up: false },
+  ]
+  expect(shared.save(old)).toBeNull()
+  expect(shared.save(old, true)).toEqual(old)
+  expect(localObservations('other', 'A').read()).toBeNull()
+  expect(localObservations('sim', 'B').read()).toBeNull()
+  const actual = [
+    { from: 3, to: 5, up: false },
+    { from: 8, to: 12, up: true },
+  ]
+  const result = [{ from: 1, to: 3, up: true }, actual[0], { from: 5, to: 12, up: true }, old[1]]
+  expect(shared.save(actual)).toEqual(result)
+  expect(mergeSpans(result, actual, 2)).toEqual(result.slice(-2))
+  expect(shared.read()).toEqual(result)
+  shared.clear()
+  expect(shared.save(actual)).toBeNull()
+})
 
 afterEach(() => {
   vi.useRealTimers()

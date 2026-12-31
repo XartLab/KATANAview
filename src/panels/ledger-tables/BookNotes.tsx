@@ -76,13 +76,15 @@ export function BookNotes({
       : []),
   ]
   const from = (rate: UsdRate) =>
-    rate.from === 'okx'
-      ? t`OKX 现价`
-      : rate.from === 'venue'
-        ? t`交易所折算`
-        : rate.date
-          ? t`欧洲央行 ${rate.date} 日参考价`
-          : t`欧洲央行日参考价`
+    rate.from === 'spot'
+      ? t`现货折算` + ' · ' + rate.ref
+      : rate.from === 'okx'
+        ? t`OKX 现价`
+        : rate.from === 'venue'
+          ? t`交易所折算`
+          : rate.date
+            ? t`欧洲央行 ${rate.date} 日参考价`
+            : t`欧洲央行日参考价`
   const rates = brief ? [] : overview.rates
   if (warnings.length === 0 && rates.length === 0) return null
   return (

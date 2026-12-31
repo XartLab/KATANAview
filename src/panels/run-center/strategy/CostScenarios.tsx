@@ -15,6 +15,7 @@ import {
   secondsOf,
   trialSeed,
   validateCost,
+  validationOrders,
   type EstimatesInput,
 } from './execution-scenarios'
 import { MIN_SAMPLE } from './execution-cost'
@@ -182,6 +183,7 @@ function Compare({ history, select }: { history: Peers; select: PickOrder }) {
       {calibrate ? (
         <Calibration
           history={history}
+          select={select}
           amount={amount}
           cap={cap}
           apply={(seconds, limit) => {
@@ -244,8 +246,10 @@ function Calibration({
   amount,
   cap,
   apply,
+  select,
 }: {
   history: Peers
+  select: PickOrder
   amount: number
   cap: number
   apply: (seconds: number, limit: number) => void
@@ -311,6 +315,61 @@ function Calibration({
           },
         ]}
       />
+      <details>
+        <summary>{t`留出期误差核查`}</summary>
+        <div className="kc-cost-note">{t`按每张留出母单的实际金额和时长，用训练期样本重新试算。误差为实际含费损耗减去预计损耗，正值表示低估。此处不套用上表的目标参数。`}</div>
+        <ListTable
+          label={t`留出期逐单误差`}
+          rows={validationOrders(history)}
+          rowId={({ observation }) => observation.row.key}
+          columns={[
+            {
+              id: 'order',
+              label: t`母单`,
+              width: 135,
+              cell: ({ observation }) => (
+                <Button size="sm" onClick={() => select(observation.row)}>
+                  {observation.row.order.clientOrderId}
+                </Button>
+              ),
+            },
+            {
+              id: 'amount',
+              label: history[0].currency,
+              width: 90,
+              align: 'end',
+              cell: ({ observation }) => show(observation.amount),
+            },
+            {
+              id: 'seconds',
+              label: t`秒数`,
+              width: 70,
+              align: 'end',
+              cell: ({ observation }) => show(secondsOf(observation)),
+            },
+            { id: 'estimate', label: t`预计 bp`, width: 90, align: 'end', cell: (r) => show(r.estimated) },
+            { id: 'actual', label: t`实际 bp`, width: 90, align: 'end', cell: (r) => show(r.actual) },
+            { id: 'delta', label: t`误差 bp`, width: 90, align: 'end', cell: (r) => show(r.error) },
+            {
+              id: 'trace',
+              label: t`训练期参考母单`,
+              width: 400,
+              cell: (r) =>
+                r.issue === 'range'
+                  ? t`金额或时长超出训练期范围`
+                  : r.issue === 'cap'
+                    ? t`历史成交额不足`
+                    : r.issue === 'thin'
+                      ? t`训练样本不足`
+                      : r.peers.map(({ row }) => (
+                          <Button size="sm" key={row.key} onClick={() => select(row)}>
+                            {row.order.clientOrderId}
+                          </Button>
+                        )),
+            },
+          ]}
+        />
+      </details>
     </>
   )
 }

@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { AttributionBars } from '@katana-ui/react/blocks'
 import { dec, type Account, type Ledger } from '@katanaview/ledger'
+import { PortfolioHistory } from './PortfolioHistory'
 import { formatDateTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { Button } from '../../../ui/Button'
@@ -37,6 +38,8 @@ export function PortfolioPerformance({
   const { t } = useLingui()
   const zone = useDisplayZone()
   const [days, setDays] = useState('30')
+  const [history, setHistory] = useState(false)
+  const [range, setRange] = useState<{ from: number; to: number } | null>(null)
   const [ref, setRef] = useState('')
   const [dimension, setDimension] = useState('strategy')
   const candidates = accounts.filter(
@@ -48,9 +51,11 @@ export function PortfolioPerformance({
     useCallback((ledger: Ledger) => (compare ? readHistory(ledger, compare) : null), [compare]),
   )
   const since = days === 'all' ? 0 : now - Number(days) * 86400000
-  const result = periodAttribution(current, account.id, since, now)
+  const result = periodAttribution(current, account.id, range?.from ?? since, range?.to ?? now)
   const { from, to, currency, performance, sections } = result
-  const metrics = benchmark ? pairedPerformance(current, benchmark, since, now, account.currency) : null
+  const metrics = benchmark
+    ? pairedPerformance(current, benchmark, range?.from ?? since, range?.to ?? now, account.currency)
+    : null
   return (
     <section className="kc-asset-group" aria-label={t`区间归因`}>
       <div className="kc-cost-chips">
@@ -64,7 +69,12 @@ export function PortfolioPerformance({
             ['90', t`90 天`],
             ['all', t`全部`],
           ]}
-          onValue={(v) => v && setDays(v)}
+          onValue={(v) => {
+            if (v) {
+              setDays(v)
+              setRange(null)
+            }
+          }}
         />
         <Segmented
           size="sm"
@@ -77,11 +87,20 @@ export function PortfolioPerformance({
           ]}
           onValue={(v) => v && setDimension(v)}
         />
+        <Button
+          size="sm"
+          onClick={() => {
+            setHistory(!history)
+            setRange(null)
+          }}
+        >
+          {history ? t`收起分期` : t`收益分期`}
+        </Button>
         {!!candidates.length && (
           <Select
             label={t`对照账户`}
             width={200}
-            value={compare ?? 'none'}
+            value={compare || 'none'}
             options={[['none', t`不设对照`], ...candidates.map((a) => [a.id, a.name] as const)]}
             onValue={(v) => setRef(v === 'none' ? '' : v)}
           />
@@ -92,6 +111,16 @@ export function PortfolioPerformance({
             : t`不足两个权益快照，仅列窗口内已记账的收支`}
         </span>
       </div>
+      {history && (
+        <PortfolioHistory
+          current={current}
+          identity={account}
+          since={since}
+          now={now}
+          range={range}
+          onRange={setRange}
+        />
+      )}
       {currency && (
         <StatStrip
           label={t`权益核对` + ' · ' + currency}
@@ -109,6 +138,9 @@ export function PortfolioPerformance({
           label={t`同步日收益对比`}
           items={[
             { id: 'paired-days', label: t`同刻日收益样本`, value: metrics.pairs.length },
+            { id: 'alpha', label: t`日回归截距`, value: pct(metrics.alpha) },
+            { id: 'beta', label: t`对照敏感度`, value: metrics.beta?.toFixed(3) ?? '—' },
+            { id: 'residual-vol', label: t`残差日波动`, value: pct(metrics.residual) },
             { id: 'unmatched', label: t`单边样本`, value: metrics.unmatched },
             {
               id: 'tracking-error',
@@ -142,7 +174,11 @@ export function PortfolioPerformance({
         {!sections.length && <span>{t`所选时段没有收支记录`}</span>}
       </div>
       {sections.map((section) => (
-        <Contribution key={section.unit + '-' + dimension + '-' + days} section={section} dimension={dimension} />
+        <Contribution
+          key={section.unit + '-' + dimension + '-' + days + '-' + (range?.from ?? '') + '-' + (range?.to ?? '')}
+          section={section}
+          dimension={dimension}
+        />
       ))}
     </section>
   )

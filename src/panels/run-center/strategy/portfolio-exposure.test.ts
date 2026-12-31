@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../../../i18n/test-locale'
+import { allocatedNotional } from './portfolio-capital'
 import { expect, it } from 'vite-plus/test'
 import { dec, type Account, type BookInput, type InstrumentSpec, type PositionRow } from '@katanaview/ledger'
 import { bookOverview, usdRates } from '../../ledger-tables/book-overview'
@@ -239,4 +240,24 @@ it('共享账户按剩余开仓批次分配敞口，手动、缺归属与数量�
   expect(entry.leaf.qty).toBe('1')
   expect(entry.holding.qty).toBe('5')
   expect(entry.leaf.id).not.toBe(entry.holding.id)
+})
+
+it('按分币种折算浮盈，反向合约的基础币缺价时不把结算币当成报价币', () => {
+  const short = position('b', BTC, '-1')
+  short.lots = short.lots.map((lot) => ({ ...lot, qty: '1' }))
+  const legs = [position('a', BTC, '3'), short]
+  const result = read(legs)
+  expect(result.groups[0].floating?.toFixed()).toBe('198')
+  const mixed = read([...legs, position('a', STOCK, '1')], 'currency', '0.97')
+  expect(mixed.groups.find((r) => r.name === 'USDT')?.floating?.toFixed()).toBe('192.06')
+  expect(mixed.groups.find((r) => r.name === 'CNY')?.floating?.toFixed()).toBe('99')
+  expect(read([position('a', INVERSE, '1')]).groups[0].floating).toBeNull()
+  expect(read(legs, 'base', undefined, BTC).groups[0].floating).toBeNull()
+})
+it('持仓限额按未轧差名义价值比较，缺价、缺汇率或不在同一计价币时不算占用', () => {
+  const leaves = read([position('a', BTC, '3'), position('b', BTC, '-1')]).groups[0].members.map((m) => m.leaf)
+  expect(allocatedNotional(leaves, specs, 'USDT', '500')?.usage).toBeCloseTo(0.8)
+  expect(allocatedNotional(leaves, specs, 'CNY', '500')).toBeNull()
+  expect(allocatedNotional([{ ...leaves[0], stoppedAt: 5 }], specs, 'USDT', '500')).toBeNull()
+  expect(allocatedNotional(leaves, specs, 'USDT', '0')?.usage).toBeNull()
 })

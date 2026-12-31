@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Instrument } from '@katanaview/market/instruments'
+import { bookTerms, type Instrument } from '@katanaview/market/instruments'
 import type { OrderBook } from '@katanaview/chart'
 import { canon, dec, parseDec, ZERO, type Dec } from '@katanaview/ledger'
 
@@ -10,18 +10,21 @@ export const copyDepth = (book: Quotes): Quotes => ({
   asks: new Map(book.asks),
 })
 type Pair = { instrument: Instrument; book: Quotes }
-export const spotPair = (s: Instrument) =>
-  s.category === 'crypto' &&
-  s.product === 'spot' &&
-  !s.delaySeconds &&
-  !!s.base &&
-  !!s.quote &&
-  s.base !== s.quote &&
-  (!s.unitOfMeasure || s.unitOfMeasure === s.base)
-export const canCross = (a: Instrument, b: Instrument) =>
-  spotPair(a) && spotPair(b) && a.venue === b.venue && a.base !== b.base && a.quote === b.quote
+export const spotPair = (s: Instrument) => bookTerms(s)?.product === 'spot'
 
-// 只按可见档逐档消耗。盘口数量是基础币，手续费假设从该段收到的币种扣。
+export const canCross = (a: Instrument, b: Instrument) => {
+  const left = bookTerms(a)
+  const right = bookTerms(b)
+  return (
+    left?.product === 'spot' &&
+    right?.product === 'spot' &&
+    a.venue === b.venue &&
+    left.paper === right.paper &&
+    left.base !== right.base &&
+    left.quote === right.quote
+  )
+}
+
 function sweep({ instrument, book }: Pair, sell: boolean, amount: Dec, feeBp: Dec) {
   const levels = [...(sell ? book.bids : book.asks)].sort(([a], [b]) => (sell ? b - a : a - b))
   const step = parseDec(String(instrument.qtyStep))

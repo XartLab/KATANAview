@@ -17792,6 +17792,11 @@ msgstr "所选上移一行"
 msgid "hotkey.watchlist.moveDown.name"
 msgstr "所选下移一行"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-route.ts
+msgid "service.route.unavailable"
+msgstr "所选行情或账户未提供可执行的模拟现货报价"
+
 #: src/analysis/user-page-columns.ts
 msgctxt "单位"
 msgid "手"
@@ -18202,6 +18207,11 @@ msgstr "抢筹占比"
 #: src/analysis/adapters/AuctionScoreView.tsx
 msgid "抢筹贡献"
 msgstr "抢筹贡献"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-route.ts
+msgid "service.route.stale"
+msgstr "报价已失效或余额、费率、盘口已变，请重新询价"
 
 #: src/analysis/premarket-tools.ts
 msgid "报价时刻"
@@ -30129,6 +30139,11 @@ msgstr "请指定时间列和数值列"
 #: packages/service/src/exchanges/bit/manager.ts
 msgid "service.bit.invalid"
 msgstr "请检查 BIT 接口类型、完整凭据和美股代码"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-route.ts
+msgid "service.route.invalid"
+msgstr "请检查数量、限价和场所额度，选择同一资产和计价币的不同模拟账户"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts

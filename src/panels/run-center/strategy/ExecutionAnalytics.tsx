@@ -5,7 +5,7 @@ import { useSelector } from '@tanstack/react-store'
 import { dec } from '@katanaview/ledger'
 import { createLinkHub, LinkGroupProvider } from '@katana-ui/react/blocks'
 import { GaugeBar } from '@katana-ui/react/quotes'
-import { ExecutionVolume, MonthlyCosts } from './ExecutionVolume'
+import { ExecutionVolume, CalendarCosts } from './ExecutionVolume'
 import type { CalendarStep } from './calendar-volumes'
 import { openSourceIds } from '../../../connections/connect/connection'
 import { useDirectory } from '../../../connections/sources/data-sources'
@@ -21,7 +21,15 @@ import { useCostBasisLabels, useCostExclusions } from './use-cost-exclusions'
 import { executionMethodLabel, feeItemsText } from '../../ledger-tables/ledger-view'
 import { costReport, feeGap } from './execution-cost'
 import { executionTotals, type ExecutionMetric } from './execution-insight'
-import { done, executionIssueCounts, executionIssues, executionRows, venueOf, venueQuality } from './execution-monitor'
+import {
+  childOutcomes,
+  done,
+  executionIssueCounts,
+  executionIssues,
+  executionRows,
+  venueOf,
+  venueQuality,
+} from './execution-monitor'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { formatDateTime, formatTime, sameDay } from '../../../time/format'
 import { venueLabel, marketColor } from './market-breakdown'
@@ -108,6 +116,14 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
   const orderList = page === 'orders' ? executionList(rows, scoped, costFills) : []
   const leaves = scoped.filter((r) => !r.children.length)
   const quality = venueQuality(scoped)
+  const children = childOutcomes(rows, leaves)
+  const outcomeRate = (n: number, total: number) => n + ' · ' + pct((n * 100) / total)
+  const inspectOutcome = (row: (typeof leaves)[number]) => {
+    view.pickOrder(row.order)
+    setCompare(false)
+    setInspection('benchmark')
+    setPage('orders')
+  }
   const during = data.prices(section?.rows ?? [], ['venue', 'symbol'])
   const methods = Array.from(new Set((section?.rows ?? []).map(({ fill }) => fill.method ?? 'unknown')))
   const priced = data.prices(section?.rows ?? [])
@@ -194,7 +210,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
       hint: sectionPrices && stats.feesComplete && stats.costBps ? money(stats.costBps) + ' bp' : '—',
     },
   ] satisfies (ExecutionMetric & { hint?: string })[]
-  const monthly = page === 'market' && step === 'month' && metric === 'monthly'
+  const calendar = page === 'market' && step !== 'auto' && metric === 'calendar'
   const detail = page === 'market' && prices.length ? items.find((x) => x.id === metric && x.value !== '—') : null
   return (
     <div className="kc-cost kc-analytics" data-view={emptyOrders ? 'empty' : detail ? 'fills' : page}>
@@ -249,9 +265,9 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
                   {s.currency} · {basisLabels[s.basis]}
                 </Button>
               ))}
-            {page === 'market' && step === 'month' && (monthly || (!detail && !!priced.length)) && (
-              <Button size="sm" aria-pressed={monthly} onClick={() => setMetric(monthly ? '' : 'monthly')}>
-                {t`场所月对比`}
+            {page === 'market' && step !== 'auto' && (calendar || (!detail && !!priced.length)) && (
+              <Button size="sm" aria-pressed={calendar} onClick={() => setMetric(calendar ? '' : 'calendar')}>
+                {step === 'month' ? t`场所月对比` : t`场所日对比`}
               </Button>
             )}
             {filter && (
@@ -435,8 +451,9 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
           label={t`执行分析`}
         />
       )}
-      {monthly && !emptyOrders ? (
-        <MonthlyCosts
+      {calendar && !emptyOrders ? (
+        <CalendarCosts
+          step={step}
           rows={priced}
           select={(selection) => {
             const span = selection.range
@@ -494,7 +511,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
               <section>
                 <strong className="kc-uptime-heading">
                   <span title={t`只计行情订阅明确报告的在线与中断时间。空白时段不进分母。`}>
-                    {t`行情可用率`} · {period ? t`所选时段` : t`本窗口`}
+                    {t`行情可用率`} · {period ? t`所选时段` : t`观测时段`}
                   </span>
                   <Button size="sm" aria-pressed={records} onClick={() => setRecords(!records)}>{t`观测记录`}</Button>
                 </strong>
@@ -548,6 +565,69 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
                   venue={filter?.venue}
                   onSelect={change}
                 />
+                {(children.venues.length > 0 || children.unknown.length > 0) && (
+                  <details>
+                    <summary>{t`仅看已关联子单`}</summary>
+                    {children.venues.length > 0 && (
+                      <div className="kc-exec-scroll">
+                        <table aria-label={t`子单结果分布`}>
+                          <thead>
+                            <tr>
+                              <th>{t`场所`}</th>
+                              <th>{t`全成`}</th>
+                              <th>{t`撤单`}</th>
+                              <th>{t`过期`}</th>
+                              <th>{t`拒单`}</th>
+                              <th>{t`在途`}</th>
+                              <th>{t`其他终态`}</th>
+                              <th>{t`子单`}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {children.venues.map(
+                              ({ venue, orders, filled, canceled, expired, rejected, open, other }) => (
+                                <tr key={venue}>
+                                  <td>{venueLabel(venue, unknown)}</td>
+                                  <td>{outcomeRate(filled, orders.length)}</td>
+                                  <td>{outcomeRate(canceled, orders.length)}</td>
+                                  <td>{outcomeRate(expired, orders.length)}</td>
+                                  <td>{outcomeRate(rejected, orders.length)}</td>
+                                  <td>{outcomeRate(open, orders.length)}</td>
+                                  <td>{outcomeRate(other, orders.length)}</td>
+                                  <td>
+                                    <details>
+                                      <summary>{orders.length}</summary>
+                                      {orders.map((row) => (
+                                        <Button size="sm" key={row.key} onClick={() => inspectOutcome(row)}>
+                                          {row.order.clientOrderId} · {orderStatus(row.order.orderStatus)}
+                                        </Button>
+                                      ))}
+                                    </details>
+                                  </td>
+                                </tr>
+                              ),
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                    {children.unknown.length > 0 && (
+                      <div className="kc-cost-note">
+                        {t`母子关系待核实，未计入子单分布`} · {children.unknown.length}
+                        {children.unknown.map((row, index) => (
+                          <Button
+                            size="sm"
+                            key={JSON.stringify([row.key, index])}
+                            disabled={row.conflict === 'duplicate'}
+                            onClick={() => inspectOutcome(row)}
+                          >
+                            {row.order.clientOrderId} · {row.order.parentLedgerId ?? row.order.parentClientId}
+                          </Button>
+                        ))}
+                      </div>
+                    )}
+                  </details>
+                )}
               </section>
               <ExecutionLatency
                 latency={latency}
@@ -571,7 +651,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
                 </p>
               )}
               <p>{t`拖选时段看委托和成交，按 Esc 清除。`}</p>
-              <p>{t`按记录中所列品种的行情订阅计算在线时间占比。仅统计本窗口实际观测的时段，缺记录的时段不计，不代表交易所整体可用率。`}</p>
+              <p>{t`按记录中所列品种的行情订阅计算在线时间占比。仅统计本窗口及主动保留在本机的实际观测时段，缺记录的时段不计，不代表交易所整体可用率。`}</p>
               <p>{t`订单率按筛选范围内末级单统计。部分成交后撤单同时计入有成交和撤单。`}</p>
               <p>{t`最小值、四分位与最大值，右列为中位数`}</p>
               {section?.basis === 'before_fill' && <p>{t`按成交前最近价，不含等待成本`}</p>}

@@ -510,6 +510,10 @@ msgctxt "tooltip"
 msgid "CSV，UTF-8 或 GBK"
 msgstr "CSV, UTF-8 or GBK"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "OKX 原生执行 · 平均每笔 {szLimit}，间隔 {timeInterval} 秒。下方只列场所已回报的子单。"
+msgstr ""
+
 #: src/panels/ledger-tables/BookNotes.tsx
 msgid "OKX 现价"
 msgstr ""
@@ -856,6 +860,10 @@ msgstr "Margin buffer"
 msgid "偏移"
 msgstr ""
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "偏移 ms"
+msgstr ""
+
 #: src/panels/ledger-tables/CancelOrderButton.tsx
 #: src/panels/ledger-tables/orders-columns.tsx
 msgid "停止"
@@ -963,6 +971,10 @@ msgctxt "tooltip"
 msgid "最后一个定版点：{0} 收盘（{1}）；定版后只追加，不改写，后来补记或删掉的成交记冲正"
 msgstr "Last finalized point: {0} close ({1}). Finalized records are append-only and never overwritten; fills added or deleted later are logged as adjustments."
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "最后限价"
+msgstr ""
+
 #: src/panels/ledger-tables/ProtectionLevels.tsx
 msgid "最多 4 档，同档止盈止损二选一成交。"
 msgstr ""
@@ -1053,12 +1065,20 @@ msgid "分档保护需要 1 到 4 档"
 msgstr "Tiered protection requires 1 to 4 tiers"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "分片状态"
+msgstr ""
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "切换标记中的委托"
 msgstr ""
 
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "列映射"
 msgstr "Column mapping"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "初始限价"
+msgstr ""
 
 #: src/panels/ledger-tables/ProtectionLevels.tsx
 msgid "删除"
@@ -1498,6 +1518,10 @@ msgstr "Replay"
 msgid "回放已经结束或暂停，这个回放账户不能再下单"
 msgstr "The replay has ended or is paused; this replay account can no longer place orders"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "回放撮合"
+msgstr ""
+
 #: src/panels/ledger-tables/position-book.ts
 msgctxt "tooltip"
 msgid "回放账户，用历史行情撮合，不是实盘"
@@ -1692,6 +1716,10 @@ msgctxt "tooltip"
 msgid "实线是收盘定版净值（{currency}，含浮动盈亏、扣手续费）；虚线当日还没收盘、按{lastLabel}估值，未定版"
 msgstr "Solid line shows finalized close NAV ({currency}, including unrealized P&L, net of fees); dashed line shows unfinalized intraday estimate using {lastLabel}."
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "实际挂出"
+msgstr ""
+
 #: src/panels/ledger-tables/position-close.ts
 msgid "对冲账户的分腿还不能单独平"
 msgstr "Hedged legs cannot be closed separately yet"
@@ -1800,6 +1828,14 @@ msgstr "Difference"
 msgid "已保本。"
 msgstr ""
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "已停止"
+msgstr "Stopped"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "已全成"
+msgstr ""
+
 #: src/panels/ledger-tables/AccountStrip.tsx
 #: src/panels/ledger-tables/position-risk.ts
 msgid "已到强平线"
@@ -1836,6 +1872,10 @@ msgstr "Realized P&L {0} {1}"
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "已归档"
 msgstr "Archived"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "已成 / 数量"
+msgstr ""
 
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "已成交"
@@ -1974,6 +2014,10 @@ msgstr "Close the position, then open the same size the other way (market {0} {1
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "年化"
 msgstr "Annualised"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "序号"
+msgstr "No."
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/ImportDialog.tsx
@@ -2359,6 +2403,10 @@ msgstr "Hold days"
 msgid "挂单"
 msgstr "Working orders"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "挂单中"
+msgstr ""
+
 #: src/panels/ledger-tables/ProtectDialog.tsx
 msgid "挂单止盈止损"
 msgstr "Order exits"
@@ -2526,6 +2574,10 @@ msgstr "close auction"
 #. placeholder {0}: disclosure.count
 #: src/panels/ledger-tables/OrderProgressCell.tsx
 msgid "收起 {code} 的 {0} 笔子单"
+msgstr ""
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "改价次数"
 msgstr ""
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
@@ -2726,6 +2778,10 @@ msgstr "Log"
 msgid "日收盘没取到：{0}"
 msgstr "Daily closes could not be loaded: {0}"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "早期分片未存档，仅展示已有记录"
+msgstr ""
+
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "时刻"
 msgstr "Time"
@@ -2754,12 +2810,20 @@ msgstr "Invalid time: use YYYY-MM-DD HH:MM:SS"
 msgid "时间加权均价"
 msgstr ""
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "时间拆单记录"
+msgstr ""
+
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "明日起可卖"
 msgstr "Sellable from tomorrow"
 
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "智能冰山"
+msgstr ""
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "暂无分片回报"
 msgstr ""
 
 #: src/panels/ledger-tables/BookNotes.tsx
@@ -2858,6 +2922,10 @@ msgstr ""
 msgid "本品种持有"
 msgstr "Buy and hold"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "本机分片进度"
+msgstr ""
+
 #: src/panels/ledger-tables/AutoStopFields.tsx
 msgid "本机服务关掉后不再移动，止损单留在原价。"
 msgstr ""
@@ -2870,6 +2938,10 @@ msgstr "The local service has no paper venue, so orders can't be placed now"
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "本机服务现在连不上，提醒存在服务里，连上以后再设。"
 msgstr "The local service is unreachable. Reminders live in the service; set them once it is connected."
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "本机模拟撮合"
+msgstr ""
 
 #: src/panels/ledger-tables/AccountStrip.tsx
 msgid "权益"
@@ -3107,6 +3179,10 @@ msgstr ""
 msgid "母子单成交口径冲突"
 msgstr ""
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "每 {timeInterval} 秒一片，常规数量 {szLimit}"
+msgstr ""
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgctxt "tooltip"
 msgid "每一个数量单位对应多少标的；币安 U 本位是 1"
@@ -3336,6 +3412,10 @@ msgstr "Spot cannot be reversed"
 #: src/panels/ledger-tables/position-risk.ts
 msgid "现货和股票用自己的钱全额买，没有强平"
 msgstr "Spot and stock positions are fully paid, so there is no liquidation"
+
+#: src/panels/ledger-tables/BookNotes.tsx
+msgid "现货折算"
+msgstr ""
 
 #: src/panels/ledger-tables/position-close.ts
 msgid "现货没动，要卖请单独平它"
@@ -3774,6 +3854,14 @@ msgstr "Trigger price type"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "计价币"
 msgstr "Quote currency"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "计划挂出"
+msgstr ""
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "计划结束"
+msgstr ""
 
 #: src/panels/ledger-tables/ledger-data.ts
 msgctxt "count"

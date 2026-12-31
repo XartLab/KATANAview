@@ -105,7 +105,7 @@ export function useManyDayCloses(
           const bars = await source
             .feed()
             .getBars({ symbol, interval: 'D', start: from, end: to, limit: limitOf(from, to), signal: abort.signal })
-          values.set(symbol, { state: 'ready', closes: dayCloses(bars, symbol) })
+          values.set(symbol, { state: 'ready', closes: dayCloses(bars, symbol, true) })
         } catch (error) {
           values.set(symbol, { state: 'pending', reason: 'failed', message: messageOf(error) })
         }

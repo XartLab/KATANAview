@@ -20,7 +20,13 @@ export type SimBook = { bids: DepthLevel[]; asks: DepthLevel[] }
  * time 时的整本：买盘从高到低、卖盘从低到高；起点之前是空的。group 是几个最小价位一桶（默认 1，不合并）；
  * depth 是每侧从最优价所在的桶往外数几个桶（默认不限）。空桶不给。
  */
-export function simDepth(instrument: SimInstrument, time: number, group = 1, depth = Infinity): SimBook {
+export function simDepth(
+  instrument: SimInstrument,
+  time: number,
+  group = 1,
+  depth = Infinity,
+  liquidity = instrument,
+): SimBook {
   const top = lastTouch(instrument, time)
   if (!top) return { bids: [], asks: [] }
   const factor = 10 ** instrument.precision
@@ -36,7 +42,7 @@ export function simDepth(instrument: SimInstrument, time: number, group = 1, dep
     const bid = top.bid - k
     const bucket = Math.floor(bid / group)
     if (bid <= 0 || firstBid - bucket >= depth) break
-    const amount = levelAmount(instrument, BID, bid, k, time)
+    const amount = levelAmount(liquidity, BID, bid, k, time)
     if (amount <= 0) continue
     if (bucket === bidBucket) bids[bids.length - 1].amount += amount
     else bids.push({ price: (bucket * group) / factor, amount })
@@ -46,7 +52,7 @@ export function simDepth(instrument: SimInstrument, time: number, group = 1, dep
     const ask = top.ask + k
     const bucket = Math.ceil(ask / group)
     if (bucket - firstAsk >= depth) break
-    const amount = levelAmount(instrument, ASK, ask, k, time)
+    const amount = levelAmount(liquidity, ASK, ask, k, time)
     if (amount <= 0) continue
     if (bucket === askBucket) asks[asks.length - 1].amount += amount
     else asks.push({ price: (bucket * group) / factor, amount })
