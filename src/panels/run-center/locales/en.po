@@ -1850,6 +1850,10 @@ msgstr ""
 msgid "估值价"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioControls.tsx
+msgid "估值差额"
+msgstr "Valuation discrepancy"
+
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "估值时刻不一致"
 msgstr ""
@@ -3376,6 +3380,10 @@ msgstr "Weight per constituent"
 msgid "单项超限"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioPlan.tsx
+msgid "单项限额余量"
+msgstr "Position limit headroom"
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/StopLeftovers.tsx
 #: src/panels/run-center/strategy/CostPane.tsx
@@ -4443,6 +4451,7 @@ msgid "含在途数量"
 msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
+#: src/panels/run-center/strategy/PortfolioPlan.tsx
 #: src/panels/run-center/strategy/PortfolioWeights.tsx
 msgid "含在途权重"
 msgstr ""
@@ -6226,6 +6235,7 @@ msgstr ""
 msgid "已核对成交"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioControls.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "已核平"
 msgstr ""
@@ -6376,6 +6386,7 @@ msgstr "Inverse contracts, no amount {0}"
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 #: src/panels/run-center/strategy/PortfolioCapital.tsx
+#: src/panels/run-center/strategy/PortfolioControls.tsx
 #: src/panels/run-center/strategy/PortfolioHistory.tsx
 #: src/panels/run-center/strategy/PortfolioLimitCheck.tsx
 #: src/panels/run-center/strategy/PortfolioMatching.tsx
@@ -7052,6 +7063,7 @@ msgid "当前"
 msgstr "Current"
 
 #: src/panels/run-center/strategy/PortfolioCapital.tsx
+#: src/panels/run-center/strategy/PortfolioControls.tsx
 msgid "当前值"
 msgstr ""
 
@@ -7139,6 +7151,10 @@ msgstr ""
 #: src/panels/run-center/strategy/PortfolioStress.tsx
 msgid "当前账户范围没有持仓"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioControls.tsx
+msgid "当前风控状态"
+msgstr "Current risk status"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "当日亏损触线：目标仓位清零（有仓就发平仓单），锁到 UTC 日界线"
@@ -7936,6 +7952,10 @@ msgstr "Executing"
 msgid "执行分析"
 msgstr "Execution analytics"
 
+#: src/panels/run-center/strategy/PortfolioControls.tsx
+msgid "执行实例"
+msgstr "Execution instance"
+
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 #: src/panels/run-center/strategy/ExecutionFills.tsx
 #: src/panels/run-center/strategy/ExecutionVolume.tsx
@@ -7955,6 +7975,7 @@ msgstr ""
 
 #: src/panels/run-center/strategy/CostPane.tsx
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+#: src/panels/run-center/strategy/PortfolioControls.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "执行方式"
 msgstr ""
@@ -9808,6 +9829,10 @@ msgstr "Has errors"
 msgid "有反向挂单"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioControls.tsx
+msgid "有差额"
+msgstr "Discrepancy"
+
 #: src/panels/run-center/strategy/VenueResults.tsx
 msgid "有成交"
 msgstr "Traded"
@@ -9916,6 +9941,10 @@ msgstr ""
 msgid "期初可用"
 msgstr "Opening balance"
 
+#: src/panels/run-center/strategy/PortfolioControls.tsx
+msgid "期初快照"
+msgstr "Opening snapshot"
+
 #: src/panels/run-center/strategy/PortfolioEquity.tsx
 #: src/panels/run-center/strategy/PortfolioHistory.tsx
 #: src/panels/run-center/strategy/PortfolioJobs.tsx
@@ -9930,6 +9959,10 @@ msgstr ""
 #: src/panels/run-center/strategy/PortfolioStatement.tsx
 msgid "期末"
 msgstr "Period end"
+
+#: src/panels/run-center/strategy/PortfolioControls.tsx
+msgid "期末快照"
+msgstr "Closing snapshot"
 
 #: src/panels/run-center/strategy/PortfolioHistory.tsx
 msgid "期末日期"
@@ -10069,6 +10102,7 @@ msgid "未收到匹配的账户权限"
 msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioCapital.tsx
+#: src/panels/run-center/strategy/PortfolioControls.tsx
 msgid "未收到此账户限额"
 msgstr ""
 
@@ -10193,6 +10227,7 @@ msgid "未设目标"
 msgstr "No target"
 
 #: src/panels/run-center/strategy/PortfolioCapital.tsx
+#: src/panels/run-center/strategy/PortfolioControls.tsx
 msgid "未设置账户限额"
 msgstr ""
 
@@ -10399,6 +10434,10 @@ msgstr ""
 #: src/panels/run-center/strategy/PortfolioStatement.tsx
 msgid "权益变动减去余额变动和浮盈变动"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioControls.tsx
+msgid "权益差额"
+msgstr "Equity discrepancy"
 
 #: src/panels/run-center/BacktestRuns.tsx
 msgid "权益曲线"
@@ -11794,6 +11833,7 @@ msgstr ""
 msgid "滑点算不出，下面只算手续费"
 msgstr "Slippage not computable; fees only below"
 
+#: src/panels/run-center/strategy/PortfolioPlan.tsx
 #: src/panels/run-center/strategy/StrategyBenchmarks.tsx
 msgid "滑点金额"
 msgstr ""
@@ -11889,6 +11929,7 @@ msgstr "Version unchecked"
 #: src/panels/run-center/strategy/AccountExposure.tsx
 #: src/panels/run-center/strategy/MarketUptime.tsx
 #: src/panels/run-center/strategy/PortfolioCapital.tsx
+#: src/panels/run-center/strategy/PortfolioControls.tsx
 #: src/panels/run-center/strategy/PortfolioJobs.tsx
 #: src/panels/run-center/strategy/PortfolioMatching.tsx
 #: src/panels/run-center/strategy/PortfolioStress.tsx
@@ -13200,6 +13241,10 @@ msgstr ""
 msgid "缺行情或规格"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioControls.tsx
+msgid "缺读数"
+msgstr "Missing reading"
+
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "缺账户浮盈"
 msgstr ""
@@ -13238,6 +13283,7 @@ msgid "网关执行"
 msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioCapital.tsx
+#: src/panels/run-center/strategy/PortfolioControls.tsx
 msgid "网关执行限额"
 msgstr ""
 
@@ -14013,6 +14059,10 @@ msgstr ""
 msgid "该账户暂无成交核对记录"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioControls.tsx
+msgid "该选区无可用执行成本记录"
+msgstr "No execution cost records in this selection"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "该项金额与毛盈亏的绝对值之比"
 msgstr "Absolute amount divided by absolute gross P&L"
@@ -14082,6 +14132,10 @@ msgstr ""
 msgid "请选择台账账户"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioControls.tsx
+msgid "请选择对应执行实例"
+msgstr "Choose the corresponding execution instance"
+
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "请选择策略实例"
 msgstr "Select a strategy instance"
@@ -14148,6 +14202,10 @@ msgstr "Loading closes and FX rates"
 msgid "读取盘口"
 msgstr "Loading order book"
 
+#: src/panels/run-center/strategy/PortfolioPlan.tsx
+msgid "调仓前权重"
+msgstr "Weight before rebalance"
+
 #: src/panels/run-center/strategy/PortfolioJobs.tsx
 msgid "调仓次数"
 msgstr "Rebalances"
@@ -14211,6 +14269,7 @@ msgstr ""
 #: src/panels/run-center/strategy/ExecutionCheck.tsx
 #: src/panels/run-center/strategy/ExecutionIssues.tsx
 #: src/panels/run-center/strategy/PortfolioCapital.tsx
+#: src/panels/run-center/strategy/PortfolioControls.tsx
 #: src/panels/run-center/strategy/PortfolioCurrency.tsx
 #: src/panels/run-center/strategy/PortfolioLimitCheck.tsx
 #: src/panels/run-center/strategy/PortfolioPlan.tsx
@@ -14473,6 +14532,10 @@ msgstr "Asset class"
 msgid "资产账户"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioControls.tsx
+msgid "资料不足"
+msgstr "Insufficient data"
+
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 #: src/panels/run-center/strategy/PortfolioCapital.tsx
 msgid "资金与权限"
@@ -14699,10 +14762,22 @@ msgstr ""
 msgid "跨规模逐日价差"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioControls.tsx
+msgid "跨账户台账对账"
+msgstr "Cross-account ledger reconciliation"
+
+#: src/panels/run-center/strategy/PortfolioControls.tsx
+msgid "跨账户对账与限额"
+msgstr "Cross-account reconciliation and limits"
+
 #: src/panels/run-center/strategy/AccountExposure.tsx
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 msgid "跨账户敞口"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioControls.tsx
+msgid "跨账户风险限额"
+msgstr "Cross-account risk limits"
 
 #: src/panels/run-center/strategy/PortfolioLimitCheck.tsx
 msgid "路由资格"
@@ -15332,6 +15407,10 @@ msgstr ""
 msgid "选会话"
 msgstr "Chats"
 
+#: src/panels/run-center/strategy/PortfolioControls.tsx
+msgid "选区执行成本下钻"
+msgstr "Execution cost drill-down for selection"
+
 #: src/panels/run-center/strategy/PortfolioFactors.tsx
 msgid "选区盈亏无波动，无法分解风险"
 msgstr "P&L is constant in this selection. Risk cannot be decomposed."
@@ -15653,6 +15732,10 @@ msgstr "DingTalk"
 msgid "钱包余额"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioControls.tsx
+msgid "钱包差额"
+msgstr "Wallet discrepancy"
+
 #: src/panels/run-center/EstopReport.tsx
 msgid "锁上交易（只许减仓）、暂停策略实例并停引擎、撤掉所有账户里会开仓、加仓的挂单"
 msgstr "Lock trading (reduce-only), pause strategy instances and stop the engine, cancel orders that open or add to positions in all accounts"
@@ -15701,6 +15784,10 @@ msgstr "Missed alerts"
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "间隔偏差"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioControls.tsx
+msgid "阈值"
+msgstr "Value"
 
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
 msgid "阈值内不调整"
@@ -15775,6 +15862,7 @@ msgstr ""
 
 #: src/panels/run-center/InstanceCell.tsx
 #: src/panels/run-center/strategy/PortfolioCapital.tsx
+#: src/panels/run-center/strategy/PortfolioControls.tsx
 #: src/panels/run-center/strategy/PortfolioLimitCheck.tsx
 msgid "限额"
 msgstr "Limit"
@@ -15788,6 +15876,7 @@ msgid "限额与回撤"
 msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioCapital.tsx
+#: src/panels/run-center/strategy/PortfolioControls.tsx
 msgid "限额仅监测"
 msgstr ""
 
@@ -16002,6 +16091,7 @@ msgid "风险拆分汇总"
 msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioCapital.tsx
+#: src/panels/run-center/strategy/PortfolioControls.tsx
 msgid "风险管理"
 msgstr "Risk management"
 

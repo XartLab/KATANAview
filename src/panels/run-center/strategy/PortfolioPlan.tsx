@@ -213,6 +213,7 @@ export function PortfolioPlan({
                   cell: (r) => (r.side === 'sell' ? t`卖` : t`买`) + ' ' + r.qty.toFixed(),
                 },
                 { id: 'price', label: t`模拟成交价`, width: 103, align: 'end', cell: (r) => r.price.toFixed() },
+                { id: 'slip', label: t`滑点金额`, width: 105, align: 'end', cell: (r) => r.slip.toFormat(2) },
                 { id: 'fee', label: t`手续费`, width: 85, align: 'end', cell: (r) => r.fee.toFormat(2) },
                 { id: 'cash', label: t`本笔后可用`, width: 116, align: 'end', cell: (r) => r.after.toFormat(2) },
               ]}
@@ -233,6 +234,20 @@ export function PortfolioPlan({
                   </Button>
                 ),
               },
+              {
+                id: 'before',
+                label: t`调仓前权重`,
+                width: 105,
+                align: 'end',
+                cell: (e) => pct(assets[symbols.indexOf(e.row.instrument)].current),
+              },
+              {
+                id: 'projected',
+                label: t`含在途权重`,
+                width: 105,
+                align: 'end',
+                cell: (e) => pct(e.row.projectedWeight),
+              },
               { id: 'position', label: t`含在途数量`, width: 103, align: 'end', cell: (e) => e.row.projected },
               {
                 id: 'locked',
@@ -242,6 +257,7 @@ export function PortfolioPlan({
                 cell: (e) => e.reserved.toFixed() + ' / ' + e.sellable.toFixed(),
               },
               { id: 'traded', label: t`模拟净成交`, width: 103, align: 'end', cell: (e) => e.filled.toFixed() },
+              { id: 'cap', label: t`单项限额余量`, width: 109, align: 'end', cell: (e) => pct(rules.limit - e.weight) },
               { id: 'after', label: t`模拟后权重`, width: 102, align: 'end', cell: (e) => pct(e.weight) },
               {
                 id: 'drift',

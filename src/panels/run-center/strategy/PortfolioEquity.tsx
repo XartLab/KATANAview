@@ -3,7 +3,7 @@ import { PortfolioIndexImport } from './PortfolioIndexImport'
 import { PortfolioFactors } from './PortfolioFactors'
 import { PortfolioJobs } from './PortfolioJobs'
 import { PortfolioCalendar } from './PortfolioCalendar'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { dec, parseDec, pnlCurrency, ZERO, type Account, type BookInput } from '@katanaview/ledger'
 import { formatDateTime } from '../../../time/format'
@@ -29,8 +29,9 @@ type Props = {
   unit: string
   now: number
   since: number
+  tools: (from: number, to: number, strategy?: string) => ReactNode
 }
-export function PortfolioEquity({ account, current, specs, unit, now, since }: Props) {
+export function PortfolioEquity({ account, current, specs, unit, now, since, tools }: Props) {
   const { t } = useLingui()
   const zone = useDisplayZone()
   const [range, setRange] = useState<{ from: number; to: number } | null>(null)
@@ -452,6 +453,7 @@ export function PortfolioEquity({ account, current, specs, unit, now, since }: P
           {t`原币盈亏按期末汇率折算，期初外币权益单列汇兑损益`}
         </div>
       )}
+      {tools(from, end, chosen && name(chosen.key))}
       <PortfolioFactors points={selected} currency={currency} focus={chosen?.key} scope={chosen && name(chosen.key)} />
       {stats && (
         <PortfolioCalendar

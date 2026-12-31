@@ -4,6 +4,8 @@ import { useLingui } from '@lingui/react/macro'
 import { type Account, type Ledger } from '@katanaview/ledger'
 import { PortfolioStatement, type StatementRange } from './PortfolioStatement'
 import { PortfolioLedger, ledgerWindow, type LedgerBook } from './PortfolioLedger'
+import { PortfolioControls, PortfolioCostLink } from './PortfolioControls'
+import type { StrategyView } from './types'
 import { PortfolioEquity } from './PortfolioEquity'
 import { PortfolioContribution } from './PortfolioContribution'
 import { PortfolioHistory } from './PortfolioHistory'
@@ -31,10 +33,14 @@ export function PortfolioPerformance({
   now,
   leaves,
   specs,
+  view,
+  inspectAccount,
 }: LedgerBook & {
   account: Account
   accounts: Account[]
   now: number
+  view: StrategyView
+  inspectAccount: (id: string) => void
 }) {
   const { t } = useLingui()
   const zone = useDisplayZone()
@@ -159,9 +165,38 @@ export function PortfolioPerformance({
           specs={specs}
           since={since}
           now={now}
+          tools={(from, to, strategy) => (
+            <>
+              <PortfolioControls account={account} accounts={accounts} from={from} to={to} inspect={inspectAccount} />
+              <PortfolioCostLink
+                view={view}
+                account={account.id}
+                from={from}
+                to={to}
+                strategy={strategy}
+                currency={unit === 'combined' ? undefined : unit}
+              />
+            </>
+          )}
         />
       ) : (
         <>
+          <PortfolioControls
+            account={account}
+            accounts={accounts}
+            from={range?.from ?? since}
+            to={range?.to ?? now}
+            inspect={inspectAccount}
+          />
+          <PortfolioCostLink
+            view={view}
+            account={account.id}
+            from={range?.from ?? since}
+            to={range?.to ?? now}
+            symbol={focus}
+            strategy={range?.source}
+            currency={unit}
+          />
           {!history && (
             <PortfolioLedger
               key={JSON.stringify([unit, days])}

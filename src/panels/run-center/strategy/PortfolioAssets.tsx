@@ -356,6 +356,8 @@ export function PortfolioAssets({
               key={account.id}
               account={account}
               accounts={accounts}
+              view={view}
+              inspectAccount={choose}
               now={view.now ?? 0}
             />
           )}
