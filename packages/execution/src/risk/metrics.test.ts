@@ -1,17 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import {
-  type PositionRow,
   type JournalRow,
   type Account,
-  type InstrumentSpec,
   type Trade,
   type BookLeaf,
   utcClock,
   dec,
-  pairFills,
 } from '@katanaview/ledger'
-import { consecutiveLosses, dailyPnl, dayWindow, exposureOf, openingOrderIds, topShare } from './metrics.ts'
+import * as metrics from './metrics.ts'
+import { consecutiveLosses, dayWindow, exposureOf, openingOrderIds, topShare } from './metrics.ts'
 
 // 各项当前值，期望值都是手算的。时钟用 UTC，日界线 2026-10-01 00:00 到 2026-10-02 00:00。
 
@@ -20,17 +18,6 @@ const H = 3600_000
 const window = dayWindow(utcClock, DAY + 5 * H)
 
 const account = { id: 'a', currency: 'USDT' } as Account
-const PERP: InstrumentSpec = {
-  ref: 'P',
-  kind: 'linear',
-  base: 'P',
-  quote: 'USDT',
-  tickSize: '1',
-  contractSize: '1',
-  qtyStep: '0',
-} as InstrumentSpec
-const specs = new Map([['P', PERP]])
-
 const row = (closeId: string, pnl: string, hours: number, extra: Partial<JournalRow> = {}): JournalRow =>
   ({
     key: `${closeId}-${pnl}`,
@@ -53,149 +40,9 @@ describe('dayWindow', () => {
   })
 })
 
-describe('dailyPnl：今日已平净盈亏 + 今日新开仓位的浮动', () => {
-  const position = (lots: PositionRow['lots'], qty = '10'): PositionRow =>
-    ({
-      accountId: 'a',
-      instrument: 'P',
-      leg: 'net',
-      qty,
-      avgPrice: '100',
-      lots,
-      realizedPnl: [],
-      fees: [],
-    }) as PositionRow
-  const today = { id: 't1', direction: 'long' as const, qty: '10', price: '100', time: DAY + 2 * H }
-  const overnight = { id: 't0', direction: 'long' as const, qty: '5', price: '90', time: DAY - 3 * H }
-
-  it('已平扣手续费：毛 −30、手续费 2 → 净 −32；昨天的平仓不算', () => {
-    const rows = [row('c1', '-30', 1, { fees: [{ amount: '2', currency: 'USDT' }] }), row('c2', '-500', -2)]
-    const result = dailyPnl({ account, rows, positions: [], specs, prices: new Map(), window })
-    expect(result.realized.toFixed()).toBe('-32')
-    expect(result.total.toFixed()).toBe('-32')
-  })
-
-  it('浮动只计今天新开的仓：今天 10 @100、现价 94 → −60；隔夜的 5 @90 不计', () => {
-    const result = dailyPnl({
-      account,
-      rows: [],
-      positions: [position([overnight, today], '15')],
-      specs,
-      prices: new Map([['P', '94']]),
-      window,
-    })
-    expect(result.floating.toFixed()).toBe('-60')
-  })
-
-  it('已平加浮动：−32 + (−60) = −92', () => {
-    const result = dailyPnl({
-      account,
-      rows: [row('c1', '-30', 1, { fees: [{ amount: '2', currency: 'USDT' }] })],
-      positions: [position([today])],
-      specs,
-      prices: new Map([['P', '94']]),
-      window,
-    })
-    expect(result.total.toFixed()).toBe('-92')
-  })
-
-  it('没有行情的今日新仓：浮动不算，数出缺几个；别的币种的行不算进来也数出来', () => {
-    const result = dailyPnl({
-      account,
-      rows: [row('c1', '-7', 1, { pnlCurrency: 'BTC' })],
-      positions: [position([today])],
-      specs,
-      prices: new Map(),
-      window,
-    })
-    expect(result.floating.toFixed()).toBe('0')
-    expect(result).toMatchObject({ missingPrices: 1, otherCurrency: 1 })
-    expect(result.realized.toFixed()).toBe('0')
-  })
-
-  it('缺开仓数据的行（pnl 是 null）不算', () => {
-    const result = dailyPnl({
-      account,
-      rows: [row('c1', null as unknown as string, 1)],
-      positions: [],
-      specs,
-      prices: new Map(),
-      window,
-    })
-    expect(result.total.toFixed()).toBe('0')
-  })
-})
-
-describe('dailyPnl：没平仓位的开仓手续费成交时就算（#3642）', () => {
-  type Fill = [id: string, side: 'buy' | 'sell', qty: string, price: string, hours: number, fee: string, ccy?: string]
-  /** 成交配对成日志行和仓位，跟台账走同一个 pairFills。 */
-  const daily = (fills: Fill[], last: string | null, method: 'fifo' | 'average' = 'fifo') => {
-    const { matches, position } = pairFills(
-      fills.map(([id, side, qty, price, hours, fee, currency = 'USDT'], seq) => ({
-        id,
-        seq,
-        side,
-        qty,
-        price,
-        time: DAY + hours * H,
-        kind: 'fill' as const,
-        fees: [{ kind: 'commission' as const, amount: fee, currency }],
-      })),
-      { ...PERP, allowShort: true },
-      method,
-    )
-    const own = { accountId: 'a', instrument: 'P', leg: 'net' as const }
-    const result = dailyPnl({
-      account,
-      rows: matches.map((match, index) => ({ ...match, ...own, key: String(index) }) as unknown as JournalRow),
-      positions: position.lots.length ? [{ ...own, ...position, realizedPnl: [], fees: [] }] : [],
-      specs,
-      prices: new Map(last === null ? [] : [['P', last]]),
-      window,
-    })
-    const { realized, floating, openFees, total } = result
-    return { realized: +realized, floating: +floating, openFees: +openFees, total: +total }
-  }
-  const open: Fill = ['b1', 'buy', '10', '100', 1, '4']
-
-  it('开仓、价格没动：今日就是 −手续费；没有行情也一样', () => {
-    expect(daily([open], '100')).toEqual({ realized: 0, floating: 0, openFees: 4, total: -4 })
-    expect(daily([open], null).total).toBe(-4)
-  })
-
-  it('分笔开仓：每一笔的手续费都算', () => {
-    expect(daily([open, ['b2', 'buy', '5', '102', 2, '2']], '102')).toMatchObject({ openFees: 6, total: 14 })
-  })
-
-  it.each(['fifo', 'average'] as const)('平掉四成再全平：平仓那一刻今日只多出平仓手续费，不重算（%s）', (method) => {
-    // 价格一直是 100，今日 = −(付过的手续费)
-    const part: Fill = ['s1', 'sell', '4', '100', 2, '1']
-    const rest: Fill = ['s2', 'sell', '6', '100', 3, '1.5']
-    expect(daily([open], '100', method).total).toBe(-4)
-    expect(daily([open, part], '100', method)).toEqual({ realized: -2.6, floating: 0, openFees: 2.4, total: -5 })
-    expect(daily([open, part, rest], '100', method)).toEqual({ realized: -6.5, floating: 0, openFees: 0, total: -6.5 })
-  })
-
-  it('反手：平仓、开仓各用自己那一份', () => {
-    expect(daily([open, ['s1', 'sell', '15', '100', 2, '6']], '100')).toEqual({
-      realized: -8,
-      floating: 0,
-      openFees: 2,
-      total: -10,
-    })
-  })
-
-  it('隔夜仓位：手续费跟浮动一样今天不计；今天平掉，跟以前一样整笔算在今天', () => {
-    const old: Fill = ['b0', 'buy', '10', '100', -3, '4']
-    expect(daily([old], '90')).toEqual({ realized: 0, floating: 0, openFees: 0, total: 0 })
-    expect(daily([old, ['b1', 'buy', '5', '100', 1, '2']], '100')).toMatchObject({ openFees: 2, total: -2 })
-    expect(daily([old, ['s1', 'sell', '10', '90', 1, '3']], '90').total).toBe(-107)
-  })
-
-  it('手续费用别的币付：没有汇率不换算，开着和平掉以后都不计', () => {
-    const bnb: Fill = ['b1', 'buy', '10', '100', 1, '0.01', 'BNB']
-    expect(daily([bnb], '100').total).toBe(0)
-    expect(daily([bnb, ['s1', 'sell', '10', '100', 2, '0.01', 'BNB']], '100').total).toBe(0)
+describe('dailyPnl 已移除并收口到 @katanaview/ledger（#3755）', () => {
+  it('metrics.ts 不再导出旧版 dailyPnl', () => {
+    expect('dailyPnl' in metrics).toBe(false)
   })
 })
 

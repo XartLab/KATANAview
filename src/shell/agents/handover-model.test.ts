@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { utcClock } from '@katanaview/ledger'
 import type { InboxEntry } from '../../connections/agent/inbox'
 import { activateLocale } from '../../i18n/i18n'
 import { createInboxClient } from '../../connections/agent/inbox'
@@ -186,7 +187,7 @@ describe('交班清单（#2353）', () => {
   })
 
   it('账户：只是陪衬，单独有账户不算有事；有事时跟着列出，当日盈亏带正负号', () => {
-    const account = { id: 'a1', name: '练习', currency: 'USDT', equity: '10123.45', dayStart: '10000' }
+    const account = { id: 'a1', name: '练习', currency: 'USDT', equity: '10123.45', dayPnl: '123.45' }
     expect(buildHandover({ ...nothing, accounts: [account] }).hasNews).toBe(false)
     const { groups, hasNews } = buildHandover({
       ...nothing,
@@ -196,9 +197,9 @@ describe('交班清单（#2353）', () => {
     expect(hasNews).toBe(true)
     expect(groups.map((group) => group.id)).toEqual(['pending', 'account'])
     expect(groups[1].rows[0].text).toBe('练习 · 净值 10,123.45 USDT · 当日 +123.45')
-    const noStart = buildHandover({ ...nothing, accounts: [{ ...account, dayStart: null }] })
+    const noStart = buildHandover({ ...nothing, accounts: [{ ...account, dayPnl: null }] })
     expect(noStart.groups[0].rows[0].text).toBe('练习 · 净值 10,123.45 USDT')
-    const loss = buildHandover({ ...nothing, accounts: [{ ...account, equity: '9900' }] })
+    const loss = buildHandover({ ...nothing, accounts: [{ ...account, equity: '9900', dayPnl: '-100' }] })
     expect(loss.groups[0].rows[0].text).toBe('练习 · 净值 9,900.00 USDT · 当日 −100.00')
   })
 
@@ -207,60 +208,93 @@ describe('交班清单（#2353）', () => {
       pending: ok([{ id: 'p', summary: 's' }]),
       inbox: ok({ unreadCount: 1, entries: [entry('u')] }),
       instances: ok([{ id: 'x', state: 'error' }]),
-      accounts: [{ id: 'a', name: 'A', currency: 'USD', equity: '1', dayStart: null }],
+      accounts: [{ id: 'a', name: 'A', currency: 'USD', equity: '1', dayPnl: null }],
     })
     expect(groups.map((group) => group.id)).toEqual(['pending', 'inbox', 'runs', 'account'])
   })
 })
 
-describe('账户快照 → 交班里的账户行', () => {
+describe('账户快照 → 交班里的账户行（走统一 computeDailyPnl）', () => {
   const HOUR = 3_600_000
-  const NOW = 100 * HOUR
+  const DAY = Date.UTC(2026, 9, 1)
+  const NOW = DAY + 12 * HOUR
   const accounts = [
     { id: 'a1', name: '练习', currency: 'USDT' },
     { id: 'a2', name: '实盘', currency: 'USD' },
   ]
-  const snap = (accountId: string, time: number, equity: string, reason = 'timer', currency = 'USDT') => ({
+  const snap = (
+    accountId: string,
+    time: number,
+    equity: string,
+    reason: 'timer' | 'day_roll' = 'timer',
+    currency = 'USDT',
+  ) => ({
     accountId,
     time,
     equity,
     currency,
     reason,
+    deletedAt: null,
   })
 
   it('没有快照就没有这一行（不画假数）', () => {
-    expect(handoverAccounts(accounts, [], NOW)).toEqual([])
+    expect(handoverAccounts(accounts, [], NOW, [], utcClock)).toEqual([])
   })
 
-  it('净值取最新一条；当日起点取最近一条日切；最新的比 36 小时还旧整行不给', () => {
+  it('净值取最新一条；当日盈亏按今日 0 点快照扣除净转入；最新的比 36 小时还旧整行不给', () => {
     const rows = handoverAccounts(
       accounts,
       [
-        snap('a1', NOW - 30 * HOUR, '900', 'day_roll'),
-        snap('a1', NOW - 10 * HOUR, '1000', 'day_roll'),
-        snap('a1', NOW - 1 * HOUR, '1100'),
+        snap('a1', DAY - 24 * HOUR, '900', 'day_roll'),
+        snap('a1', DAY, '1000', 'day_roll'),
+        snap('a1', NOW - HOUR, '2100'),
         snap('a2', NOW - 40 * HOUR, '5', 'timer', 'USD'),
       ],
       NOW,
+      [
+        {
+          accountId: 'a1',
+          time: DAY + 2 * HOUR,
+          kind: 'deposit',
+          currency: 'USDT',
+          amount: '1000',
+          deletedAt: null,
+        },
+      ],
+      utcClock,
     )
-    expect(rows).toEqual([{ id: 'a1', name: '练习', currency: 'USDT', equity: '1100', dayStart: '1000' }])
+    expect(rows).toEqual([
+      {
+        id: 'a1',
+        name: '练习',
+        currency: 'USDT',
+        equity: '2100',
+        dayPnl: '100',
+        dayBaselineTime: DAY,
+        dayBaselineFromMidnight: true,
+      },
+    ])
   })
 
-  it('起点太老（超过 36 小时）、币种对不上、最新这条自己就是日切：只给净值', () => {
+  it('起点不在今日、币种对不上、最新这条自己就是今日唯一快照：只给净值', () => {
     const old = handoverAccounts(
       accounts,
-      [snap('a1', NOW - 50 * HOUR, '1', 'day_roll'), snap('a1', NOW - HOUR, '2')],
+      [snap('a1', DAY - 24 * HOUR, '1', 'day_roll'), snap('a1', NOW - HOUR, '2')],
       NOW,
+      [],
+      utcClock,
     )
-    expect(old[0].dayStart).toBeNull()
+    expect(old[0].dayPnl).toBeNull()
     const other = handoverAccounts(
       accounts,
-      [snap('a1', NOW - 5 * HOUR, '1', 'day_roll', 'USD'), snap('a1', NOW - HOUR, '2')],
+      [snap('a1', DAY, '1', 'day_roll', 'USD'), snap('a1', NOW - HOUR, '2', 'timer', 'USDT')],
       NOW,
+      [],
+      utcClock,
     )
-    expect(other[0].dayStart).toBeNull()
-    const self = handoverAccounts(accounts, [snap('a1', NOW - 5 * HOUR, '1', 'day_roll')], NOW)
-    expect(self[0].dayStart).toBeNull()
+    expect(other[0].dayPnl).toBeNull()
+    const self = handoverAccounts(accounts, [snap('a1', DAY, '1', 'day_roll')], NOW, [], utcClock)
+    expect(self[0].dayPnl).toBeNull()
   })
 
   it('账户按最新快照排，新的在前', () => {
@@ -268,6 +302,8 @@ describe('账户快照 → 交班里的账户行', () => {
       accounts,
       [snap('a1', NOW - 5 * HOUR, '1'), snap('a2', NOW - HOUR, '2', 'timer', 'USD')],
       NOW,
+      [],
+      utcClock,
     )
     expect(rows.map((row) => row.id)).toEqual(['a2', 'a1'])
   })

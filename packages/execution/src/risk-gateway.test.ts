@@ -384,3 +384,88 @@ describe('手工账户', () => {
     expect(env.gateway.risk.view((created as { id: string }).id)).toMatchObject({ enforced: false })
   })
 })
+
+describe('以账户权益为准的隔夜仓位、资金费与出入金（#3755、#3650）', () => {
+  it('隔夜仓位次日继续亏 100：次日今日盈亏为 -100，日亏限额算 100 并越限', async () => {
+    const { ledger, gateway, fake, account } = await loseSixty()
+    // 第 1 天持仓 10 @100、现价 94（权益 9940）；跨到第 2 天，锁解除并记录第 2 天起点权益 9940
+    fake.setTime(START + 24 * HOUR)
+    expect(gateway.place(market(account, 'buy', '1'), 'ui')).toMatchObject({ ok: true })
+    // 撤掉刚下的市价单前的成交不触发（没推逐笔前挂着，不干扰）→ 直接推第 2 天跌到 84 的逐笔前先把新单撤了，只留隔夜 10 张
+    for (const order of live(ledger)) gateway.cancel(order.id, 'ui')
+    fake.feed(PERP, [rawPrint(START + 24 * HOUR + 10_000, 84, 1)])
+    const view = gateway.risk.view(account)
+    expect(view?.evaluation.pnl.basis).toBe('equity')
+    expect(view?.evaluation.pnl.total.toFixed()).toBe('-100')
+    expect(view?.evaluation.pnl.dailyLoss.toFixed()).toBe('100')
+    expect(gateway.place(market(account, 'buy', '1'), 'ui')).toMatchObject({ ok: false, code: 'risk' })
+  })
+
+  it('资金费三例（#3650）：亏 60 收 40 算亏 60；亏 60 付 40 算亏 100；付 40 收 30 算亏 40', async () => {
+    const runFunding = async (loss: boolean, flows: readonly string[], limit: string) => {
+      const env = await setup()
+      env.setLimit('dailyLoss', limit)
+      if (loss) {
+        expect(env.gateway.place(market(env.account, 'buy', '10'), 'ui')).toMatchObject({ ok: true })
+        env.fake.feed(PERP, [rawPrint(t(10), 100, 10)])
+        env.fake.feed(PERP, [rawPrint(t(20), 94, 1)])
+      }
+      const writer = env.ledger.claimAdapter('test-funding')
+      const res = writer({
+        type: 'cashflow.add',
+        account: env.account,
+        cashflows: flows.map((amount, i) => ({
+          time: t(30 + i),
+          kind: 'funding' as const,
+          currency: 'USDT',
+          amount,
+          instrument: PERP,
+          note: 'test funding',
+        })),
+      })
+      expect(res.ok).toBe(true)
+      return env.gateway.risk.view(env.account)!
+    }
+
+    const case1 = await runFunding(true, ['40'], '50')
+    expect(case1.evaluation.pnl.total.toFixed()).toBe('-20')
+    expect(case1.evaluation.pnl.dailyLoss.toFixed()).toBe('60')
+    expect(case1.evaluation.statuses[0]).toMatchObject({ current: '60', level: 'breached' })
+
+    const case2 = await runFunding(true, ['-40'], '50')
+    expect(case2.evaluation.pnl.total.toFixed()).toBe('-100')
+    expect(case2.evaluation.pnl.dailyLoss.toFixed()).toBe('100')
+    expect(case2.evaluation.statuses[0]).toMatchObject({ current: '100', level: 'breached' })
+
+    const case3 = await runFunding(false, ['-40', '30'], '50')
+    expect(case3.evaluation.pnl.total.toFixed()).toBe('-10')
+    expect(case3.evaluation.pnl.dailyLoss.toFixed()).toBe('40')
+    expect(case3.evaluation.statuses[0]).toMatchObject({ current: '40', level: 'near' })
+  })
+
+  it('转入 1000 不算盈利（不触发日盈上限），转出 1000 不算亏损（不触发日亏限额）', async () => {
+    const env = await setup()
+    env.setLimit('dailyProfit', '500')
+    env.setLimit('dailyLoss', '500')
+    const writer = env.ledger.claimAdapter('test-transfer')
+    expect(
+      writer({
+        type: 'cashflow.add',
+        account: env.account,
+        cashflows: [{ time: t(10), kind: 'deposit', currency: 'USDT', amount: '1000', note: '转入' }],
+      }).ok,
+    ).toBe(true)
+    expect(env.gateway.risk.view(env.account)?.evaluation.pnl.total.toFixed()).toBe('0')
+    expect(env.gateway.place(market(env.account, 'buy', '1'), 'ui')).toMatchObject({ ok: true })
+
+    expect(
+      writer({
+        type: 'cashflow.add',
+        account: env.account,
+        cashflows: [{ time: t(20), kind: 'withdraw', currency: 'USDT', amount: '-1000', note: '转出' }],
+      }).ok,
+    ).toBe(true)
+    expect(env.gateway.risk.view(env.account)?.evaluation.pnl.total.toFixed()).toBe('0')
+    expect(env.gateway.risk.view(env.account)?.lock).toBeNull()
+  })
+})
