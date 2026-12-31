@@ -53,6 +53,6 @@ export function historyEdgeNotes(input: HistoryEdgeInput): readonly string[] | n
   const date = beijingDate(first)
   return [
     t`分钟线更早的没有：东方财富最早到 ${date}`,
-    t`更早的可接本地通达信的 1、5 分钟文件（连接 › A 股数据源 › 分钟K）`,
+    t`更早能接本地通达信 1、5 分钟文件（连接 › A 股数据源 › 分钟 K）`,
   ]
 }

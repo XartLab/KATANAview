@@ -153,7 +153,7 @@ export async function runWithSeries(
       )
     } catch (error) {
       if (!(error instanceof SeriesTruncated)) throw error
-      const message = t`脚本读的 ${error.symbol} 超过一次能取的 ${MAX_SERIES_BARS} 根，图上这段缺前面一截，这次没有算。换短一点的区间或大一点的周期。`
+      const message = t`脚本读的 ${error.symbol} 超过一次能取的 ${MAX_SERIES_BARS} 根，图上缺前面一截，这次没算；请换短一点的区间或大一点的周期`
       return { outcome: { ok: false, error: message }, missing: true }
     }
     outcome = await run(series)

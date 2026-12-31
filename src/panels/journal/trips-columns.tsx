@@ -66,7 +66,7 @@ export function tripsColumns(input: {
       text: (row) => instrumentCode(row.instrument),
       title: (row) =>
         row.missingOpen
-          ? t`缺开仓数据：平的比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。`
+          ? t`缺开仓数据，平仓比仓位多，多出部分没有开仓记录，不算盈亏，补上开仓成交就能配上`
           : row.fromOpening
             ? t`从期初仓位开始：开仓价是对账单给的，不是真实成交。`
             : row.instrument,
@@ -92,11 +92,11 @@ export function tripsColumns(input: {
       title: (row) => {
         const base =
           row.status === 'open'
-            ? t`进行中：只含已经平掉的部分（${row.pnlCurrency}，盈亏减这部分分摊的同币种手续费）`
+            ? t`进行中只含已平部分（${row.pnlCurrency}，盈亏减这部分分摊的同币种手续费）`
             : t`盈亏减同币种手续费（${row.pnlCurrency}）`
         const off = netRounding(row)
         return off
-          ? `${base}\n${t`显示的毛盈亏 ${off.gross} − 手续费 ${off.fee} 与净盈亏 ${off.net} 差 ${off.diff}：各数先按完整值算再取整，以净盈亏为准。`}`
+          ? `${base}\n${t`毛盈亏 ${off.gross} 减手续费 ${off.fee} 和净盈亏 ${off.net} 差 ${off.diff}，因为各数先按完整值算再取整，以净盈亏为准`}`
           : base
       },
     },

@@ -106,7 +106,7 @@ export function CnWatchRulesBody({ ctx: _ctx }: { ctx: PanelContext }) {
   if (view === null)
     return (
       <EmptyState tag={failed ? t`OFFLINE` : t`LOADING`} title={failed ? t`没有连上本机服务` : t`正在读规则`}>
-        {failed ? t`A 股异动规则存在本机服务里，页面关了也照判；连上本机服务后在这里建、改。` : null}
+        {failed ? t`A 股异动规则存在本机服务里，页面关了也照判；连上本机服务后在这里建或改` : null}
       </EmptyState>
     )
 
@@ -463,9 +463,7 @@ export function CnWatchRulesBody({ ctx: _ctx }: { ctx: PanelContext }) {
   return (
     <section className="kc-cnw" aria-label={t`A 股异动规则`} ref={measure}>
       <header className="kc-cnw-head">
-        <p className="kc-cnw-lead">
-          {t`本机服务每 30 秒判一轮，页面关了也照判；开着 ${enabled} 条，共 ${view.rules.length} 条。`}
-        </p>
+        <p className="kc-cnw-lead">{t`本机服务每 30 秒判一轮，页面关了也照判；开着 ${enabled} 条，共 ${view.rules.length} 条`}</p>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button size="sm" variant="primary">
@@ -494,12 +492,12 @@ export function CnWatchRulesBody({ ctx: _ctx }: { ctx: PanelContext }) {
       )}
       {view.problem?.kind === 'unreadable' && (
         <p className="kc-cnw-note is-warn" role="alert">
-          {t`规则文件 cn-watch-rules.json 读不出来，现在一条规则都不判，也不会改写这个文件。修好或挪走它以后自动恢复。`}
+          {t`cn-watch-rules.json 读不出来，一条规则都不判，修好或挪走后自动恢复`}
         </p>
       )}
       {view.problem?.kind === 'bad_rules' && (
         <p className="kc-cnw-note is-warn" role="alert">
-          {t`规则文件里有 ${view.problem.names.length} 条读不懂，没有在判：${view.problem.names.join('、')}。它们原样留在 cn-watch-rules.json 里，改好后重启本机服务。`}
+          {t`有 ${view.problem.names.length} 条读不懂，没有在判：${view.problem.names.join('、')}；它们原样留在文件里，改好后重启本机服务`}
         </p>
       )}
       {view.gap && (
@@ -511,7 +509,7 @@ export function CnWatchRulesBody({ ctx: _ctx }: { ctx: PanelContext }) {
       )}
       {view.problem?.kind === 'unreadable' ? null : view.rules.length === 0 ? (
         <EmptyState tag={t`NO RULES`} title={t`还没有规则`}>
-          {t`建一条：盯全市场或某个板块的涨停、炸板，或者板块的涨跌、涨停股的封单。`}
+          {t`建一条：盯全市场或某个板块的涨停、炸板，或者板块的涨跌、涨停股的封单`}
         </EmptyState>
       ) : (
         // 只读表（同 panels/kit/table/ListTable 的用法），另开 autoRowHeight：每格两行字（名字与概括、结论与原因），行高跟着内容走。

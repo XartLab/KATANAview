@@ -161,7 +161,7 @@ function Loaded({
               : card.id === 'bps'
                 ? t`上游没给，按 归母所有者权益 ÷ 总股本 推算`
                 : card.id === 'roe'
-                  ? t`上游没给，按 归母净利润 ÷ 期末归母所有者权益 推算（摊薄，不年化）`
+                  ? t`上游没有给，就按归母净利润除以期末归母所有者权益推算（摊薄，不年化）`
                   : undefined
           return (
             <li key={card.id}>
@@ -234,7 +234,7 @@ function Loaded({
 
 function PitNote({ date, replay }: { date: string | null; replay: boolean }) {
   const { t } = useLingui()
-  const title = t`按公告日对齐：交易日只看得到前一天及以前公告的数（公告多在盘后，次日才算数）；回放时看不到当时还没公布的数，更正公告也是次日才换成新版。`
+  const title = t`按公告日对齐：只能看到前一天及以前公告的数，回放看不到未公布的数，更正公告次日生效`
   return (
     <span className="kc-fin-pit" title={title} data-testid="fin-pit">
       {replay ? t`回放` : t`按公告日对齐`}

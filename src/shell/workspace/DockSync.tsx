@@ -155,7 +155,7 @@ export function DockSync({ controller, ws }: { controller: ConsoleController; ws
             </label>
           ))}
         </div>
-        <p>{t`同组同品种的面板各自开启后同步价格范围。双列或单侧盘口独立滚动。`}</p>
+        <p>{t`同组同品种的面板各自开启后同步价格范围；双列或单侧盘口独立滚动`}</p>
         {error && <div role="alert">{error}</div>}
       </PopoverContent>
     </Popover>

@@ -53,6 +53,6 @@ export function finMarkdown(resolved: FinResolved, { draft }: { draft: boolean }
     lines.push(`[^${note.n}]: ${footnoteText(note, symbol, 'cn.financials')} · ${t`引了：${uses}`}`)
   }
   if (notes.list.length > 0) lines.push('')
-  lines.push(t`> AI 生成，仅供参考，不构成投资建议；数由 KATANA 按引用从 cn.financials 取。`)
+  lines.push(t`AI 生成，仅供参考，不构成投资建议；数取自 cn.financials`)
   return `${lines.join('\n')}\n`
 }

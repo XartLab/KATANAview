@@ -20,7 +20,7 @@ export const cnNearLimit = (): AnalysisDefinition => ({
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: t`只列今天最高价距涨停 3% 以内的个股，每分钟取一次价格。价格到涨停价就算触板，不看封单；一分钟内触板又打开的，回看时不计入。「今天进过这个范围」里，开盘就涨停的个股打开后才计入。`,
+      text: t`只列距涨停 3%内的，分钟取价；到涨停价算触板，不看封单；分钟内打开不计，开盘涨停打开后计`,
     },
   ],
 })

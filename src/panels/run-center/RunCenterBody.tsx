@@ -647,7 +647,7 @@ function StopLine({ state }: { state: ReturnType<EngineStore['get']>['stop'] }) 
   return (
     <p className="kc-run-note is-warn" role="alert">
       <Trans>
-        引擎未确认停止（{at}）：{message}。它可能还在跑，到运行引擎的那台机器上看一眼。
+        引擎未确认停止（{at}）：{message}，它可能还在跑，到运行引擎的那台机器上看一眼
       </Trans>
     </p>
   )

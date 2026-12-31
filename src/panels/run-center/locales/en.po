@@ -426,7 +426,7 @@ msgstr "{hours} h {rest} min"
 
 #: src/panels/run-center/AttentionList.tsx
 msgid "{id} 上有认不出来源的仓位，等你认领（下面的回答对全部条目一起生效）"
-msgstr "{id} holds positions of unknown origin and is waiting for your answer (your choice applies to every leg below)"
+msgstr ""
 
 #: src/panels/run-center/attention-model.ts
 msgid "{id} 上次平仓没平完，请再点一次"
@@ -848,8 +848,8 @@ msgid "BotID"
 msgstr "BotID"
 
 #: src/panels/run-center/SignalFileNote.tsx
-msgid "buy 买一份，sell 全部卖出。先用别的扩展名写好再改名；time 比现在早超过 60 秒的不执行。"
-msgstr "buy buys one lot, sell sells everything. Write the file with another extension first, then rename it; a time more than 60 seconds in the past is not executed."
+msgid "buy 买一份，sell 全卖；用别的扩展名写完改名，time 早过 60 秒不执行"
+msgstr ""
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "cron 表达式"
@@ -880,7 +880,7 @@ msgid "Microsoft 365：工作账号的密码或应用密码。"
 msgstr "Microsoft 365: your work account password or an app password."
 
 #: src/panels/run-center/email-presets.ts
-msgid "Outlook 要求 OAuth2，密码可能发不出；发不出换邮箱。"
+msgid "Outlook 要求 OAuth2，密码可能发不出；发不出就换邮箱"
 msgstr ""
 
 #: src/panels/run-center/email-presets.ts
@@ -907,6 +907,10 @@ msgstr ""
 #: src/panels/run-center/WecomBotForm.tsx
 msgid "Secret"
 msgstr "Secret"
+
+#: src/panels/run-center/Channels.tsx
+msgid "Slack 后台建 App，开 Incoming Webhooks 加频道，抄 URL"
+msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 msgid "T+1 锁定"
@@ -2098,10 +2102,6 @@ msgstr "High"
 msgid "写今日复盘：一句话总结、涨停梯队与封板率、题材轮动、龙虎榜。{rules}"
 msgstr ""
 
-#: src/panels/run-center/TaskForm.tsx
-msgid "写盘前早报：昨日盘面（涨停、跌停、炸板、情绪）、题材强弱、今日看点。{rules}"
-msgstr ""
-
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "写进引擎的干预日志；不填也能停，引擎记「未填」。"
 msgstr "Written to the engine's intervention log. You can stop without one; the engine records it as not given."
@@ -3120,6 +3120,10 @@ msgstr ""
 msgid "名称"
 msgstr "Description"
 
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "后台选「API 模式 + 长连接」抄 BotID/Secret，机器人只能连一处，挤掉别处"
+msgstr ""
+
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "后续窗口不足"
 msgstr ""
@@ -3179,8 +3183,8 @@ msgid "启动（实盘）"
 msgstr "Start (live)"
 
 #: src/panels/run-center/SignalFileNote.tsx
-msgid "启动后引擎在它的状态目录里建一个收件文件夹，把 *.json 文件放进去。文件夹名："
-msgstr "After launch the engine creates an inbox folder in its state folder; put *.json files into it. Folder name:"
+msgid "启动后引擎会在状态目录里建一个收件文件夹，把 *.json 文件放进去。文件夹名："
+msgstr ""
 
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "启动后没核对参数"
@@ -3461,10 +3465,6 @@ msgstr "Chart"
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "图表已经改过或关掉，这是启动时存下的"
 msgstr "The chart was changed or closed. This was saved at start"
-
-#: src/panels/run-center/Channels.tsx
-msgid "在 api.slack.com/apps 建 App，开 Incoming Webhooks 并加频道，抄 URL。"
-msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 msgid "在再平衡台新建目标组合，选择当前账户"
@@ -3865,7 +3865,7 @@ msgstr "Instance {id} stops opening new positions; existing positions run out un
 
 #: src/panels/run-center/run-center-model.ts
 msgid "实例 {id} 从引擎里删掉，重启后也不再装；它的成交记录留在台账里。"
-msgstr "Instance {id} is removed from the engine and not loaded again after a restart; its fills stay in the ledger."
+msgstr ""
 
 #: src/panels/run-center/run-center-model.ts
 msgid "实例 {id} 停下来，之后不能从这里恢复。"
@@ -3913,7 +3913,7 @@ msgstr "Instance audit log"
 
 #: src/panels/run-center/ClaimConfirm.tsx
 msgid "实例已停止或出错，引擎现在不接认领。只有运行中、暂停、只停开仓时能回答。"
-msgstr "The instance is stopped or in error, so the engine does not accept a claim now. You can answer only while it is running, paused or has entries stopped."
+msgstr ""
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "实例成交"
@@ -4861,8 +4861,8 @@ msgid "引擎未提供"
 msgstr "Not provided by the engine"
 
 #: src/panels/run-center/RunCenterBody.tsx
-msgid "引擎未确认停止（{at}）：{message}。它可能还在跑，到运行引擎的那台机器上看一眼。"
-msgstr "The engine did not confirm the stop ({at}): {message}. It may still be running; check the machine that runs it."
+msgid "引擎未确认停止（{at}）：{message}，它可能还在跑，到运行引擎的那台机器上看一眼"
+msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎没在运行"
@@ -5137,8 +5137,8 @@ msgid "当日执行损耗"
 msgstr ""
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
-msgid "当时的信号引擎没记：它只留最近一根 K 线的决定，不存每笔交易的"
-msgstr "The signal was not recorded: the engine keeps only the decision for the latest bar, not one per trade"
+msgid "当时的信号引擎没记，它只留最近一根 K 线的决定，不存每笔交易的"
+msgstr ""
 
 #. placeholder {0}: skipped.not_stored
 #: src/panels/run-center/strategy/use-cost-exclusions.ts
@@ -5756,7 +5756,7 @@ msgid "批次"
 msgstr "Group"
 
 #: src/panels/run-center/Channels.tsx
-msgid "找 @BotFather 发 /newbot，抄 token。"
+msgid "找 @BotFather 发 /newbot，抄 token"
 msgstr ""
 
 #: src/panels/run-center/Channels.tsx
@@ -8363,6 +8363,10 @@ msgid "监控规则"
 msgstr "Monitoring rules"
 
 #: src/panels/run-center/TaskForm.tsx
+msgid "盘前早报：昨日盘面（涨停、跌停、炸板、情绪）、题材强弱、今日看点。{rules}"
+msgstr ""
+
+#: src/panels/run-center/TaskForm.tsx
 msgid "盘前早报（08:30）"
 msgstr "Pre-market brief (08:30)"
 
@@ -8811,10 +8815,6 @@ msgstr "Signing key (optional)"
 #: src/panels/run-center/watch-model.ts
 msgid "算不出"
 msgstr "Cannot tell"
-
-#: src/panels/run-center/WecomBotForm.tsx
-msgid "管理后台选「API 模式 + 长连接」抄 BotID/Secret。一个机器人只能连一处，会挤掉别处。"
-msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "类型"
@@ -9903,8 +9903,8 @@ msgstr "At or above"
 
 #. placeholder {0}: run.caps.maxDurationSec
 #: src/panels/run-center/task-runs-model.ts
-msgid "超过时长上限（{0} 秒），已停下。页面没开着时工具没人执行，也会停在这里"
-msgstr "Time limit ({0} s) exceeded, stopped. Tools cannot run while the page is closed, which also ends here"
+msgid "超过时长上限（{0} 秒），已停下；页面没开着时工具没人执行，也会停在这里"
+msgstr ""
 
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 msgid "超过未更新时长"
@@ -10101,8 +10101,8 @@ msgid "还没有价格提醒"
 msgstr "No price alerts yet"
 
 #: src/panels/run-center/TaskRuns.tsx
-msgid "还没有任务。新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱。"
-msgstr "No tasks yet. Create one: the assistant in the local service runs it on schedule and puts the report in the inbox."
+msgid "还没有任务，新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱"
+msgstr ""
 
 #: src/panels/run-center/Channels.tsx
 msgid "还没有会话，在企业微信发消息或拉进群试试。"
@@ -10113,8 +10113,8 @@ msgid "还没有会话：给机器人发消息，或拉进群 @ 它。"
 msgstr ""
 
 #: src/panels/run-center/BacktestGrids.tsx
-msgid "还没有参数扫描结果。在引擎里跑 katana backtest grid 后记在这里。"
-msgstr "No parameter sweeps yet. Run katana backtest grid in the engine and it will show up here."
+msgid "还没有参数扫描结果，在引擎里跑 katana backtest grid 后记在这里"
+msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 msgid "还没有台账账户"
@@ -10150,8 +10150,8 @@ msgstr "No strategies running yet: start the engine first"
 
 #: src/panels/run-center/Backtest.tsx
 #: src/panels/run-center/BacktestRuns.tsx
-msgid "还没有填 k-atana 文件夹：先在账户里加「策略引擎」连接。"
-msgstr "No k-atana folder yet: add the strategy engine connection in Accounts first."
+msgid "还没有填 k-atana 文件夹，先在账户里加「策略引擎」连接"
+msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "还没有干预"
@@ -10258,12 +10258,12 @@ msgid "这个服务没有推送渠道，推不了"
 msgstr "This service has no push channels, so nothing can be pushed."
 
 #: src/panels/run-center/BacktestRuns.tsx
-msgid "这个版本的 k-atana 还没有参数扫描记录命令，更新 k-atana 后再看。"
-msgstr "This k-atana version has no parameter sweep records command. Update k-atana and try again."
+msgid "这个版本的 k-atana 还没有参数扫描记录命令，请更新 k-atana 后再看"
+msgstr ""
 
 #: src/panels/run-center/BacktestRuns.tsx
-msgid "这个版本的 k-atana 还没有回测记录命令，更新 k-atana 后再看。"
-msgstr "This k-atana version has no backtest records command. Update k-atana and try again."
+msgid "这个版本的 k-atana 还没有回测记录命令，请更新 k-atana 后再看"
+msgstr ""
 
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "这个策略不支持分批止盈"
@@ -10355,8 +10355,8 @@ msgid "这段时间没有记录"
 msgstr "No record for this period"
 
 #: src/panels/run-center/SignalFileNote.tsx
-msgid "这版没有接收 TradingView webhook 的地址，只认本机收件目录里的信号文件。"
-msgstr "This version has no address that receives TradingView webhooks; it only reads signal files from a local inbox folder."
+msgid "这版没有接收 TradingView webhook 地址，只认本机收件目录里的信号文件"
+msgstr ""
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "这笔交易的经过"

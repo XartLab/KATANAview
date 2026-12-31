@@ -235,7 +235,7 @@ function TodayPage(props: MinuteSignalsProps & { labels: MinuteLabels }) {
           ))}
           <span className="kc-ms-issues-note">
             {day.issues.includes('closeOnly')
-              ? t`这一天只有每分钟收盘价：距日内与开盘 30 分钟高低点判断不了。`
+              ? t`这一天只有每分钟收盘价，判断不了日内和开盘 30 分钟高低点`
               : day.issues.includes('gaps')
                 ? t`缺的分钟不补零量，放量比按实有的柱往前数。`
                 : day.issues.includes('noAmount')

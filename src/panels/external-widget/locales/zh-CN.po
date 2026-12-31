@@ -76,8 +76,8 @@ msgid "外部小组件：{name}"
 msgstr "外部小组件：{name}"
 
 #: src/panels/external-widget/ExternalWidgetBody.tsx
-msgid "外部小组件的数据和画面都来自 TradingView，要联网才能显示。"
-msgstr "外部小组件的数据和画面都来自 TradingView，要联网才能显示。"
+msgid "外部小组件的数据和画面都来自 TradingView，你要联网才能看到"
+msgstr "外部小组件的数据和画面都来自 TradingView，你要联网才能看到"
 
 #: src/panels/external-widget/external-widget-model.ts
 msgid "头条新闻"
@@ -180,8 +180,8 @@ msgid "高级图表"
 msgstr "高级图表"
 
 #: src/panels/external-widget/spec.tsx
-msgid "高级图表、品种走势、品种信息、公司简介、基本面、技术分析用；写成「交易所:代码」"
-msgstr "高级图表、品种走势、品种信息、公司简介、基本面、技术分析用；写成「交易所:代码」"
+msgid "高级图表、品种走势、品种信息、公司简介、基本面、技术分析，写法是「交易所：代码」"
+msgstr "高级图表、品种走势、品种信息、公司简介、基本面、技术分析，写法是「交易所：代码」"
 
 #: src/panels/external-widget/external-widget-model.ts
 msgid "黄金"

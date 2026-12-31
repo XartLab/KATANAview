@@ -199,7 +199,7 @@ function DraftBar({ entry }: { entry: FinEntry }) {
     <div className="kc-finai-draft" role="group" aria-label={t`审稿`}>
       <span className="kc-finai-draft-text">
         {entry.advice > 0
-          ? t`草稿：接受前不算数。稿里有 ${entry.advice} 处像买卖指令的措辞，已在句子上标出`
+          ? t`草稿接受前不算数，稿里有 ${entry.advice} 处像买卖指令的措辞，已在句上标出`
           : t`草稿：接受前不算数`}
       </span>
       <TextInput

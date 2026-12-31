@@ -95,7 +95,7 @@ function ConditionForm({
       description={
         full
           ? t`条件满了（最多 ${MAX_CONDITIONS} 个），先删几个`
-          : t`所有条件都满足的品种才留下；百分比按百分数填（5 表示 5%）。`
+          : t`所有条件都满足的品种才留下；百分比按百分数填（5 表示 5%）`
       }
       width={520}
       footer={

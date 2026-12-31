@@ -90,7 +90,7 @@ export function Backtest({ state, notIncluded = [] }: { state: BacktestState; no
         </p>
         <pre className="kc-run-backtest-error">
           {outcome.code === 'no_connection'
-            ? t`还没有填 k-atana 文件夹：先在账户里加「策略引擎」连接。`
+            ? t`还没有填 k-atana 文件夹，先在账户里加「策略引擎」连接`
             : outcome.message}
         </pre>
       </div>

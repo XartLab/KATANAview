@@ -36,7 +36,7 @@ msgid "扩展 id"
 msgstr "Extension ID"
 
 #: src/panels/extension-widget/spec.tsx
-msgid "扩展清单 contributes.widgets 里的部件 id"
+msgid "扩展清单 contributes.widgets 里的部件编号"
 msgstr "Widget ID from contributes.widgets in the extension manifest"
 
 #: src/panels/extension-widget/ExtensionWidgetBody.tsx

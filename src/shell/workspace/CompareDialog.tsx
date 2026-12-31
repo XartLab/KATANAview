@@ -42,7 +42,7 @@ export function CompareDialog({
         if (!next) onClose()
       }}
       title={t`多股对比`}
-      description={t`输入 2 到 ${MAX_COMPARE} 只的代码，新开一页：每只一对日 K 与分时，十字线、缩放时间与交易日跨品种同步。`}
+      description={t`输入 2 到 ${MAX_COMPARE} 只代码开新页：每只一对日 K 与分时，十字线、缩放时间和交易日跨品种同步`}
       width={460}
       footer={
         <>

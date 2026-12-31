@@ -28,8 +28,7 @@ export const CHART_FIELDS: FieldSpec[] = [
       ['limit', msg({ message: '涨跌停对称', context: '分时纵轴' })],
     ],
     tip: msg({
-      message:
-        '自适应：按当天的最高最低铺满；涨跌停对称：以昨收为中线，上下沿是涨停价、跌停价，几只票的涨跌幅能直接比。列头点一下也能换',
+      message: '自适应按当日最高和最低铺满；涨跌停对称以昨收为中线，上下沿是涨停价和跌停价，列头点击也能换',
       context: 'tooltip',
     }),
   },

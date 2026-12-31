@@ -81,7 +81,7 @@ export function BriefCard({ source, index }: { source: string; index: number }) 
       {parsed.ok && (
         <p className="kc-chat-request-text">
           {placed
-            ? t`显示 ${placed.shown} 句，${placed.hidden} 句没显示。草稿不生效，到看板那一格里接受、改或退回。`
+            ? t`显示 ${placed.shown} 句，${placed.hidden} 句没显示；草稿不生效，到看板那一格里接受、改或退回`
             : t`点「放进看板」才作为草稿落进那一格；不点就只留在对话里。`}
         </p>
       )}

@@ -8,8 +8,8 @@ msgstr ""
 "Language: zh-CN\n"
 
 #: src/panels/liquidity-stats/LiquidityStatsBody.tsx
-msgid "{symbol} 流动性统计：最近 24 小时每 30 分钟离中间价 2.5% 以内的买、卖挂单额，指着图看某 30 分钟"
-msgstr "{symbol} 流动性统计：最近 24 小时每 30 分钟离中间价 2.5% 以内的买、卖挂单额，指着图看某 30 分钟"
+msgid "{symbol} 流动性：近 24 小时每 30 分钟离中间价 2.5% 以内买卖挂单额，在图中看某一段"
+msgstr "{symbol} 流动性：近 24 小时每 30 分钟离中间价 2.5% 以内买卖挂单额，在图中看某一段"
 
 #: src/panels/liquidity-stats/LiquidityStatsBody.tsx
 msgid "不支持"
@@ -61,8 +61,8 @@ msgstr "流动性统计要实时订单簿，加上最近 24 小时每分钟的�
 
 #: src/panels/liquidity-stats/LiquidityStatsBody.tsx
 msgctxt "tooltip"
-msgid "离中间价 ±2.5% 以内的限价单（美元）。不指着图：现在的订单簿，跟上一个 30 分钟的平均比；指着图：那 30 分钟里每分钟一本的平均，跟前 30 分钟比。"
-msgstr "离中间价 ±2.5% 以内的限价单（美元）。不指着图：现在的订单簿，跟上一个 30 分钟的平均比；指着图：那 30 分钟里每分钟一本的平均，跟前 30 分钟比。"
+msgid "离中间价 ±2.5% 以内的限价单：不指图时与上 30 分钟比，指图时与前 30 分钟比"
+msgstr "离中间价 ±2.5% 以内的限价单：不指图时与上 30 分钟比，指图时与前 30 分钟比"
 
 #: src/panels/liquidity-stats/LiquidityStatsBody.tsx
 msgid "订单簿流动性"

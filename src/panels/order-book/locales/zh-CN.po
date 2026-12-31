@@ -116,8 +116,8 @@ msgid "从现在锚定"
 msgstr "从现在锚定"
 
 #: src/panels/order-book/BookSettings.tsx
-msgid "以下项目需要交易所逐单标识、排队次序与事件时间。聚合深度只能提供价位和总量。"
-msgstr "以下项目需要交易所逐单标识、排队次序与事件时间。聚合深度只能提供价位和总量。"
+msgid "以下项目需要交易所的逐单标识、排队次序和事件时间；聚合深度只能提供价位和总量"
+msgstr "以下项目需要交易所的逐单标识、排队次序和事件时间；聚合深度只能提供价位和总量"
 
 #: src/panels/order-book/BookSettings.tsx
 #: src/panels/order-book/spec.tsx
@@ -512,8 +512,8 @@ msgid "标记价位"
 msgstr "标记价位"
 
 #: src/panels/order-book/BookSettings.tsx
-msgid "标记显示在侦测列。挂撤、近期成交和时段分布可在列设置分别打开。"
-msgstr "标记显示在侦测列。挂撤、近期成交和时段分布可在列设置分别打开。"
+msgid "标记显示在侦测列，挂撤、近期成交和时段分布可在列设置里分别打开"
+msgstr "标记显示在侦测列，挂撤、近期成交和时段分布可在列设置里分别打开"
 
 #: src/panels/order-book/LiveBook.tsx
 msgid "正在等订单簿"

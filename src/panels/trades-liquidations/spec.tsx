@@ -75,7 +75,7 @@ const fields: FieldSpec[] = [
     type: 'bool',
     default: false,
     tip: msg({
-      message: '实时进来、过了第一道门槛的成交响一声，档越高音越高；音量跟全局提示音',
+      message: '实时成交过了第一道门槛就响一声，档越高声音越高；音量跟着全局提示音',
       context: 'tooltip',
     }),
   },
@@ -96,7 +96,7 @@ const fields: FieldSpec[] = [
     min: 0.01,
     max: 1000,
     step: 0.5,
-    tip: msg({ message: '全部门槛一起乘它（OpenMarket 的 Multiplier）', context: 'tooltip' }),
+    tip: msg({ message: '所有门槛都乘以它（OpenMarket 的 Multiplier）', context: 'tooltip' }),
   },
   ...tierFields('tradeTier', TRADE_TIERS),
   ...tierFields('liquidationTier', LIQUIDATION_TIERS),

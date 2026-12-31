@@ -24,14 +24,14 @@ export function spreadColumnHint(id: SpreadColumnId, symbols: UnitSymbols): stri
       })
     case 'bidSize':
       return t({
-        message: `Bid 成交：打在买一（含低于买一的扫穿）的成交量，也就是主动卖。单位：${unit}`,
+        message: `Bid 成交：打在买一（包括扫过买一的）成交量，就是主动卖出。单位：${unit}`,
         context: 'tooltip',
       })
     case 'between':
       return t({ message: `价差内：打在买一与卖一之间的成交量。单位：${unit}`, context: 'tooltip' })
     case 'askSize':
       return t({
-        message: `Ask 成交：打在卖一（含高于卖一的扫穿）的成交量，也就是主动买。单位：${unit}`,
+        message: `Ask 成交：打在卖一（包括扫过卖一的）成交量，就是主动买入。单位：${unit}`,
         context: 'tooltip',
       })
   }

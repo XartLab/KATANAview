@@ -73,7 +73,7 @@ function HotListsPicker({ ctx, onClose }: { ctx: PanelContext; onClose: () => vo
         if (!next) onClose()
       }}
       title={t`热门榜`}
-      description={t`选一个市场和榜单，在这个自选面板里显示成只读的列表，跟着数据刷新。`}
+      description={t`选一个市场和榜单，在这个自选面板里显示成只读的列表，跟着数据刷新`}
       width={460}
       height={640}
       className="kc-hot-dialog"

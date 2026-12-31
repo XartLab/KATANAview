@@ -159,9 +159,7 @@ export function WecomBotForm({
         if (canConnect) void connect()
       }}
     >
-      <p className="kc-mon-hint">
-        {t`管理后台选「API 模式 + 长连接」抄 BotID/Secret。一个机器人只能连一处，会挤掉别处。`}
-      </p>
+      <p className="kc-mon-hint">{t`后台选「API 模式 + 长连接」抄 BotID/Secret，机器人只能连一处，挤掉别处`}</p>
       <label className="kc-mon-field">
         <span>{t`BotID`}</span>
         <TextInput

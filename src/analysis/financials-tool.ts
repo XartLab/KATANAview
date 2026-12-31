@@ -19,7 +19,7 @@ export const cnFinancials = (): AnalysisDefinition => ({
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: t`按公告日对齐：交易日只看得到前一天及以前公告的报告，回放时看不到当时还没公布的数。单季 = 本期累计 − 同年上一期；同比与去年同期比，去年同期 ≤ 0 不算。`,
+      text: t`按公告日对齐，只看昨天以前公告的报告；单季是本期累计减同年上一期，同比去年同期 ≤0 不算`,
     },
   ],
 })

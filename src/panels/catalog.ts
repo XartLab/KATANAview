@@ -178,7 +178,7 @@ export const CATALOG: readonly CatalogEntry[] = [
   atasHelp(
     'web',
     () => i18n._({ id: 'panel.web.title', message: '外部小组件' }),
-    () => i18n._({ id: 'panel.web.reference', message: 'ATAS X New widget › 网页 · TradingView 小组件' }),
+    () => i18n._({ id: 'panel.web.reference', message: '网页小组件' }),
   ),
   separator,
   group(
@@ -197,7 +197,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.help.reference',
-            message: 'KATANA · 随应用打包的用户文档（ATAS X Menu › Help › Help center 的应用内版）',
+            message: '随应用打包的用户文档（应用内版）',
           }),
       ),
     ],
@@ -209,13 +209,12 @@ export const CATALOG: readonly CatalogEntry[] = [
       ours(
         'symbolDetails',
         () => i18n._({ id: 'panel.symbolDetails.title', message: '品种详情' }),
-        () =>
-          i18n._({ id: 'panel.symbolDetails.reference', message: 'KATANA · TradingView Watchlist 下方的品种详情区' }),
+        () => i18n._({ id: 'panel.symbolDetails.reference', message: 'Watchlist 下方的品种详情区' }),
       ),
       ours(
         'tickerTape',
         () => i18n._({ id: 'panel.tickerTape.title', message: '跑马灯' }),
-        () => i18n._({ id: 'panel.tickerTape.reference', message: 'KATANA · TradingView Ticker Tape 小组件' }),
+        () => i18n._({ id: 'panel.tickerTape.reference', message: 'Ticker Tape 小组件' }),
       ),
       ours(
         'multiMinute',
@@ -223,7 +222,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.multiMinute.reference',
-            message: 'KATANA · 通达信「多股同列」、TradingView 多图布局（自选分组并排的今日分时）',
+            message: '自选分组并排的今日分时，支持多股同列和多图布局',
           }),
       ),
       ours(
@@ -232,7 +231,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.extensionWidget.reference',
-            message: 'KATANA · 扩展包带的前端部件，在沙箱里运行（规格 #2056）',
+            message: '扩展包自带的前端部件，在沙箱里运行',
           }),
       ),
       om('objects', () => i18n._({ id: 'panel.objects.title', message: '对象树' }), 'OpenMarket Panels › Objects'),
@@ -243,7 +242,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.editor.reference',
-            message: 'KATANA 研究 · TradingView Pine 编辑器；OpenMarket Panels › Editor',
+            message: 'Pine 编辑器',
           }),
       ),
     ],
@@ -265,7 +264,7 @@ export const CATALOG: readonly CatalogEntry[] = [
           () =>
             i18n._({
               id: 'panel.limitUpOrders.reference',
-              message: 'KATANA · 按规则选票、写草稿单，点确认才下到本机 A 股模拟账户（#2453）',
+              message: '按规则选好股票、写好草稿单，点了确认才下到本机的 A 股模拟账户',
             }),
           ['cn'],
         ),
@@ -304,7 +303,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.depthChart.reference',
-            message: 'KATANA · order-flow-screener Market Depth（买卖两侧的累计挂单量）',
+            message: 'Market Depth：买卖两侧的累计挂单量',
           }),
       ),
     ],
@@ -320,7 +319,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.returns-volatility.reference',
-            message: 'KATANA 内置分析工具 · 联动品种的最新价、涨跌、波动、最大回撤',
+            message: '联动品种的最新价、涨跌、波动和最大回撤',
           }),
       ),
       tool(
@@ -329,7 +328,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.watchlist-risk.reference',
-            message: 'KATANA 内置分析工具 · 自选列表里每个品种的涨跌、波动、最大回撤',
+            message: '自选列表里每个品种的涨跌、波动和最大回撤',
           }),
       ),
       tool(
@@ -347,7 +346,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.watchlist-scatter.reference',
-            message: 'KATANA 内置分析工具 · 自选列表里每个品种的区间涨跌对每根波动',
+            message: '自选列表里每个品种的区间涨跌和逐根波动',
           }),
       ),
       tool(
@@ -374,7 +373,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.session-stats.reference',
-            message: 'KATANA 内置分析工具 · 缺口回补、前日高低突破、当天收阳的历史频率，带样本数与 95% 区间',
+            message: '缺口回补、前日高低突破、当天收阳的历史频率，带有样本数和 95% 区间',
           }),
       ),
     ],
@@ -388,7 +387,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.rebalanceDesk.reference',
-            message: 'KATANAview RebalanceDesk 卡（目标组合 vs 当前组合）',
+            message: '再平衡卡：目标组合与当前组合对比',
           }),
       ),
     ],
@@ -409,7 +408,7 @@ export const CATALOG: readonly CatalogEntry[] = [
       ours(
         'scriptScreener',
         () => i18n._({ id: 'panel.scriptScreener.title', message: '脚本扫描' }),
-        () => i18n._({ id: 'panel.scriptScreener.reference', message: 'KATANA 研究 · TradingView Pine Screener' }),
+        () => i18n._({ id: 'panel.scriptScreener.reference', message: 'Pine 脚本筛选器' }),
       ),
       ours(
         'fundamentals',
@@ -437,7 +436,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-indices.reference',
-            message: 'KATANA 内置分析工具 · A 股主要指数的点位、涨跌幅、成交额（照 tick-stock-panel 的看板）',
+            message: 'A 股主要指数的点位、涨跌幅和成交额',
           }),
       ),
       cnTool(
@@ -446,7 +445,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-market-breadth.reference',
-            message: 'KATANA 内置分析工具 · 主要指数、市场全景条、情绪分与六个维度（功能参照 tick-stock-panel 看板）',
+            message: '主要指数、市场全景条、情绪分和六个维度',
           }),
       ),
       cnTool(
@@ -455,8 +454,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-market-stats.reference',
-            message:
-              'KATANA 内置分析工具 · 涨平跌与强弱势比例条、平均与中位涨跌、涨跌超 5% 家数、换手与量比，可看往日（照 tick-stock-panel 看板的大盘指标）',
+            message: '涨平跌和强弱势比例条、平均涨跌和中位涨跌、涨跌超过 5% 的家数、换手与量比，看往日数据',
           }),
       ),
       cnTool(
@@ -465,8 +463,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-market-trend.reference',
-            message:
-              'KATANA 内置分析工具 · 站上均线占比与 60 日新高新低的逐日走势与逐日表，由本机全市场日线算（照 tick-stock-panel 看板的趋势强度）',
+            message: '站上均线的占比、60 日新高和新低的逐日走势与逐日表',
           }),
       ),
       cnTool(
@@ -475,8 +472,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-market-pulse.reference',
-            message:
-              'KATANA 内置分析工具 · 涨跌家数、涨停炸板跌停、最高板、成交额与涨跌分布合成一条（信息结构参照复盘吧看盘工作台首屏）',
+            message: '把涨跌家数、涨停、炸板、跌停、最高板、成交额和涨跌分布合成一条',
           }),
       ),
       cnTool(
@@ -485,7 +481,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-focus-today.reference',
-            message: 'KATANA 内置分析工具 · 涨停最多的题材和它领头两只票的日 K，「盘前盘中盘后」盘前页的主格',
+            message: '涨停最多的题材和领头两只票的日 K，是「盘前盘中盘后」盘前页的主格',
           }),
       ),
       cnTool(
@@ -494,7 +490,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-prev-today.reference',
-            message: 'KATANA 内置分析工具 · 昨天涨停的票按几板分档，底色按今天涨跌深浅',
+            message: '昨天涨停的股票按板数分档，底色深浅按今天涨跌来分',
           }),
       ),
       cnTool(
@@ -503,8 +499,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-recap-head.reference',
-            message:
-              'KATANA 内置分析工具 · 收盘的一排数带近 20 天小柱，加一天五段各封住几只，「盘前盘中盘后」盘后页的报头',
+            message: '盘后页的报头：一排收盘数字带着近 20 天的小柱图，一天分五段看看每段封住几只',
           }),
       ),
       cnTool(
@@ -513,7 +508,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-desk-pulse.reference',
-            message: 'KATANA 内置分析工具 · 市场全景条与情绪分并排一条，「盘前盘中盘后」盘中页的报头',
+            message: '盘中页的报头：市场全景条和情绪分并排显示在一条里',
           }),
       ),
       cnTool(
@@ -522,7 +517,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-breadth-distribution.reference',
-            message: 'KATANA 内置分析工具 · 当天全市场涨跌幅分布柱（市场宽度里只留分布这一块）',
+            message: '当天全市场的涨跌幅分布柱状图，市场宽度里只保留这一块',
           }),
       ),
       cnTool(
@@ -531,7 +526,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-breadth-day.reference',
-            message: 'KATANA 内置分析工具 · 选一个交易日看本机存档的涨跌家数与涨跌幅分布',
+            message: '选一个交易日，看本机存档的涨跌家数和涨跌幅分布',
           }),
       ),
       cnTool(
@@ -540,7 +535,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-limit-ladder.reference',
-            message: 'KATANA 内置分析工具 · 按连板数分组的涨停股（功能参照 tick-stock-panel 连板梯队）',
+            message: '涨停股按连板数分组',
           }),
       ),
       cnTool(
@@ -549,7 +544,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-ladder-groups.reference',
-            message: 'KATANA 内置分析工具 · 涨停梯队不画最高板与封板率（报头已有这两个数的看板用）',
+            message: '涨停梯队不画最高板和封板率，适合报头已有这两个数的看板',
           }),
       ),
       cnTool(
@@ -558,7 +553,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-theme-pool.reference',
-            message: 'KATANA 内置分析工具 · 题材卡加池子明细，点题材只看这个题材（功能参照复盘吧寻龙看盘的最强题材页）',
+            message: '题材卡和池子明细，点一个题材就只看这个题材',
           }),
       ),
       cnTool(
@@ -567,7 +562,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-seal-times.reference',
-            message: 'KATANA 内置分析工具 · 今天封住的票按首封时刻半小时一档（功能参照复盘吧寻龙看盘）',
+            message: '今天封住的股票按首封时刻每半小时分一档',
           }),
       ),
       cnTool(
@@ -576,7 +571,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-fear-greed.reference',
-            message: 'KATANA 内置分析工具 · 情绪总分当恐贪读数，带档位与六个维度（口径照 tick-stock-panel）',
+            message: '情绪总分当作恐惧贪婪读数看，带着档位和六个维度',
           }),
       ),
       cnTool(
@@ -585,8 +580,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-quotes.reference',
-            message:
-              'KATANA 内置分析工具 · 全市场行情全表，点表头排序、可只看一个交易所（列照 TradingView 筛选器的概览）',
+            message: '全市场行情全表，点表头就能排序，也可以只看一个交易所',
           }),
       ),
       cnTool(
@@ -595,7 +589,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-limit-pools.reference',
-            message: 'KATANA 内置分析工具 · 涨停、炸板、跌停、昨日涨停四个池子',
+            message: '涨停、炸板、跌停和昨日涨停的四个池子',
           }),
       ),
       cnTool(
@@ -604,7 +598,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-seal-book.reference',
-            message: 'KATANA 内置分析工具 · 涨停池、跌停池用五档修正封板真假、封单额与量、骤减与炸板翘板',
+            message: '涨停池、跌停池用五档数据修正封板的真假、封单额和封单量、骤减与炸板翘板',
           }),
       ),
       cnTool(
@@ -613,7 +607,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-hot-boards.reference',
-            message: 'KATANA 内置分析工具 · 概念与行业板块按涨跌幅排（功能参照 tick-stock-panel 概念热度）',
+            message: '概念和行业板块按涨跌幅排序',
           }),
       ),
       cnTool(
@@ -622,8 +616,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-market-changes.reference',
-            message:
-              'KATANA 内置分析工具 · 涨停、炸板、翘板、跌停、新高新低、放量的信号聚合，可切到盘口异动时间流（功能参照 tick-stock-panel 异动监控）',
+            message: '涨停、炸板、翘板、跌停、新高、新低和放量信号的聚合，可以切换到盘口异动时间流',
           }),
       ),
       cnTool(
@@ -632,8 +625,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-dragon-tiger.reference',
-            message:
-              'KATANA 内置分析工具 · 上榜个股带一排席位，报头有机构与北向净买，可按封板、营业部净买净卖、合力、机构筛（结构照复盘吧龙虎榜的个股视图）',
+            message: '上榜个股的一排席位，报头显示机构和北向净买入，可按封板、营业部净买卖、合力和机构筛选',
           }),
       ),
       cnTool(
@@ -642,7 +634,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-dragon-tiger-traders.reference',
-            message: 'KATANA 内置分析工具 · 当天上榜的每个席位碰了几只票、买卖与净额（结构照复盘吧龙虎榜的游资视图）',
+            message: '当天上榜的每个席位碰过几只股票，还有买卖情况和净额',
           }),
       ),
       cnTool(
@@ -651,7 +643,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-dragon-tiger-seats.reference',
-            message: 'KATANA 内置分析工具 · 联动品种的买卖前五席位（功能参照 tick-stock-panel 复盘）',
+            message: '联动品种的买卖前五席位',
           }),
       ),
       cnTool(
@@ -660,8 +652,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-dragon-tiger-top.reference',
-            message:
-              'KATANA 内置分析工具 · 机构净买前五的票与营业部净买前五的席位，营业部带它碰的票（功能参照 tick-stock-panel 复盘的龙虎榜卡片）',
+            message: '机构净买入前五的股票和营业部净买入前五的席位，还有营业部碰过的股票',
           }),
       ),
       cnTool(
@@ -670,8 +661,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-dragon-tiger-seat-view.reference',
-            message:
-              'KATANA 内置分析工具 · 一个营业部当天的票、近三月战绩与近 30 天的上榜（功能参照复盘吧的游资席位透视，不编游资外号）',
+            message: '一个营业部当天的股票、近三个月的战绩、近 30 天的上榜记录，不编游资外号',
           }),
       ),
       cnTool(
@@ -680,7 +670,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-fund-flow.reference',
-            message: 'KATANA 内置分析工具 · 行业与概念板块的资金净流入排行（照复盘吧资金流向，数据来自新浪资金流向）',
+            message: '行业和概念板块的资金净流入排行',
           }),
       ),
       cnTool(
@@ -689,7 +679,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-stock-flow.reference',
-            message: 'KATANA 内置分析工具 · 个股主力资金净流入与净流出排行（照复盘吧个股资金，数据来自新浪资金流向）',
+            message: '个股主力资金净流入和净流出排行（数据来自新浪）',
           }),
       ),
       cnTool(
@@ -698,7 +688,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-popularity.reference',
-            message: 'KATANA 内置分析工具 · 一小时热度前 100，带几天几板与概念（照复盘吧人气榜，数据来自同花顺热榜）',
+            message: '一小时热度排前 100 的股票，带着几天几板和所属概念（数据来自同花顺热榜）',
           }),
       ),
       cnTool(
@@ -707,7 +697,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-soaring.reference',
-            message: 'KATANA 内置分析工具 · 一小时里热度升得最快的票（照复盘吧飙升榜，数据来自同花顺热榜）',
+            message: '一小时里热度升得最快的股票（数据来自同花顺热榜）',
           }),
       ),
       cnTool(
@@ -716,7 +706,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-intraday.reference',
-            message: 'KATANA 内置分析工具 · 四个指数的分时与两市成交今昨对比（照复盘吧分时，数据来自腾讯分时）',
+            message: '四个指数的分时和两市成交今昨对比（数据来自腾讯分时）',
           }),
       ),
       cnTool(
@@ -725,8 +715,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-news.reference',
-            message:
-              'KATANA 内置分析工具 · 7×24 财经快讯，新的在上面（照复盘吧大盘直播，数据来自金十、财联社与东方财富快讯）',
+            message: '7×24 财经快讯，新的在上面（数据来自金十、财联社和东方财富）',
           }),
       ),
       cnTool(
@@ -735,7 +724,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-gainers.reference',
-            message: 'KATANA 内置分析工具 · 全市场涨幅前 50（照 tick-stock-panel 的看板）',
+            message: '全市场涨幅前 50',
           }),
       ),
       cnTool(
@@ -744,7 +733,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-losers.reference',
-            message: 'KATANA 内置分析工具 · 全市场跌幅前 50（照 tick-stock-panel 的看板）',
+            message: '全市场跌幅前 50',
           }),
       ),
       cnTool(
@@ -753,7 +742,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-amount.reference',
-            message: 'KATANA 内置分析工具 · 全市场成交额前 50（照 tick-stock-panel 的看板）',
+            message: '全市场成交额前 50',
           }),
       ),
       cnTool(
@@ -762,7 +751,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-turnover.reference',
-            message: 'KATANA 内置分析工具 · 全市场换手率前 50（照 tick-stock-panel 的看板）',
+            message: '全市场换手率前 50',
           }),
       ),
       cnTool(
@@ -771,8 +760,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-market-strip.reference',
-            message:
-              'KATANA 内置分析工具 · 一排大号的数：指数、涨平跌、涨停炸板跌停、封板率、成交额、情绪（照复盘吧看盘工作台顶上的概况）',
+            message: '一排大号数字：指数、涨平跌、涨停炸板跌停、封板率、成交额和情绪',
           }),
       ),
       cnTool(
@@ -781,7 +769,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-themes.reference',
-            message: 'KATANA 内置分析工具 · 涨停按题材归并计数，带最高板与龙头（照复盘吧看盘工作台）',
+            message: '涨停按题材归并计数，带有最高板和龙头',
           }),
       ),
       cnTool(
@@ -790,7 +778,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-theme-rotation.reference',
-            message: 'KATANA 内置分析工具 · 题材 × 最近 5 个交易日的涨停只数矩阵（#448）',
+            message: '题材与最近 5 个交易日涨停只数的矩阵',
           }),
       ),
       cnTool(
@@ -799,7 +787,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-board-rank.reference',
-            message: 'KATANA 内置分析工具 · 板块按涨跌幅排，带领涨股（照复盘吧看盘工作台）',
+            message: '板块按涨跌幅排序，带着领涨股',
           }),
       ),
       cnTool(
@@ -808,7 +796,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-limit-up-feed.reference',
-            message: 'KATANA 内置分析工具 · 涨停的时间流，带几天几板与涨停原因（照复盘吧看盘工作台）',
+            message: '涨停的时间流，带有几天几板和涨停原因',
           }),
       ),
       cnTool(
@@ -817,7 +805,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-resealed.reference',
-            message: 'KATANA 内置分析工具 · 开板后回封的涨停（照复盘吧看盘工作台）',
+            message: '开板后又回封的涨停股票',
           }),
       ),
       cnTool(
@@ -826,7 +814,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-broken-drop.reference',
-            message: 'KATANA 内置分析工具 · 炸板后回落最深的（照复盘吧看盘工作台的亏钱效应）',
+            message: '炸板后回落最深的票',
           }),
       ),
       cnTool(
@@ -835,7 +823,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-speed-up.reference',
-            message: 'KATANA 内置分析工具 · 全市场 5 分钟涨幅排行（照复盘吧看盘工作台的短时异动）',
+            message: '全市场 5 分钟涨幅排行',
           }),
       ),
       cnTool(
@@ -844,7 +832,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-speed-down.reference',
-            message: 'KATANA 内置分析工具 · 全市场 5 分钟跌幅排行（照复盘吧看盘工作台的短时异动）',
+            message: '全市场 5 分钟跌幅排行',
           }),
       ),
       cnTool(
@@ -853,7 +841,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-rocket-changes.reference',
-            message: 'KATANA 内置分析工具 · 盘口异动里的火箭发射与快速反弹',
+            message: '盘口异动中的火箭发射和快速反弹',
           }),
       ),
       cnTool(
@@ -862,7 +850,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-dive-changes.reference',
-            message: 'KATANA 内置分析工具 · 盘口异动里的加速下跌与高台跳水',
+            message: '盘口异动中的加速下跌和高台跳水',
           }),
       ),
       cnTool(
@@ -871,7 +859,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-sector-map.reference',
-            message: 'KATANA 内置分析工具 · 行业板块的云图（照复盘吧大盘云图）',
+            message: '行业板块的云图',
           }),
       ),
       cnTool(
@@ -880,7 +868,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-concept-map.reference',
-            message: 'KATANA 内置分析工具 · 概念板块的云图（照复盘吧题材星图）',
+            message: '概念板块的云图',
           }),
       ),
       cnTool(
@@ -889,7 +877,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-big-orders.reference',
-            message: 'KATANA 内置分析工具 · 盘中大单异动的时间流（照复盘吧行情异动）',
+            message: '盘中大单异动的时间流',
           }),
       ),
       cnTool(
@@ -898,8 +886,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-overseas.reference',
-            message:
-              'KATANA 内置分析工具 · 美股、港股、亚太、外盘期货与 VIX，每项写自己的报价时刻（照复盘吧隔夜市场，数据来自腾讯与新浪行情）',
+            message: '美股、港股、亚太、外盘期货和 VIX，每项都写明报价时刻',
           }),
       ),
       cnTool(
@@ -908,8 +895,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-global-indices.reference',
-            message:
-              'KATANA 内置分析工具 · 中国、亚洲、美洲、欧非的主要指数（照复盘吧全球与期货，数据来自腾讯与新浪行情）',
+            message: '中国、亚洲、美洲和欧非的主要指数（数据来自腾讯和新浪行情）',
           }),
       ),
       cnTool(
@@ -918,8 +904,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-futures.reference',
-            message:
-              'KATANA 内置分析工具 · 国内期货主连按今日、3 日、7 日涨幅排（照复盘吧全球与期货，数据来自新浪行情）',
+            message: '国内期货主连按今天、3 日和 7 日的涨幅排序（数据来自新浪行情）',
           }),
       ),
       cnTool(
@@ -928,8 +913,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-futures-oi.reference',
-            message:
-              'KATANA 内置分析工具 · 中金所股指期货会员持仓排名与增减（照复盘吧期指持仓，数据来自中金所每日持仓文件）',
+            message: '中金所股指期货会员持仓的排名和增减变化',
           }),
       ),
       cnTool(
@@ -938,7 +922,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-announcements.reference',
-            message: 'KATANA 内置分析工具 · 上市公司公告与增减持，新的在上面（照复盘吧公告与增减持，数据来自巨潮资讯）',
+            message: '上市公司公告和增减持消息，新的在上面（数据来自巨潮资讯）',
           }),
       ),
       cnTool(
@@ -947,8 +931,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-reminders.reference',
-            message:
-              'KATANA 内置分析工具 · 公告里的退市风险、监管、异常波动、停复牌、增减持，按类别分组、可搜索，写明读取时刻与查没查完（功能参照复盘吧今日重要提醒，按公告标题归类，数据来自巨潮资讯）',
+            message: '公告里的退市风险、监管、异常波动、停复牌和增减持，按类别分组可搜索，写清读取时刻和查没查完',
           }),
       ),
       cnTool(
@@ -957,7 +940,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-events.reference',
-            message: 'KATANA 内置分析工具 · 限售解禁、新股、分红送转、业绩预约、停复牌，按交易日排的两周',
+            message: '限售解禁、新股、分红送转、业绩预约和停复牌，按交易日排成两周',
           }),
       ),
       cnTool(
@@ -966,8 +949,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-auction.reference',
-            message:
-              'KATANA 内置分析工具 · 竞价榜带题材、层级、走势与当日 / 次日收益，竞价强的票后来怎样（照复盘吧集合竞价与 TSP 风向标，数据来自本机服务竞价时段存下的快照）',
+            message: '竞价榜带有题材、层级、走势和当日、次日收益，看竞价强的票后来怎样',
           }),
       ),
       cnTool(
@@ -976,8 +958,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-auction-score.reference',
-            message:
-              'KATANA 内置分析工具 · 竞价按可改的规则打分、分四档，高开波动与放量高开徽记（规则评分 · 未历史校准；功能参照复盘吧竞价牛与 TSP 高开标记，口径我们自定）',
+            message: '竞价按可改的规则打分，分成四档，带高开波动和放量高开徽记（规则自定，未历史校准）',
           }),
       ),
       cnTool(
@@ -986,8 +967,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-sentiment-history.reference',
-            message:
-              'KATANA 内置分析工具 · 每个交易日的最新高度、压力高度、大面、大肉，与涨停、跌停、炸板、封板率、上涨比例、百日新高，可叠指数日 K，点数看是哪几只票（照复盘吧情绪数据，数据来自本机服务的每日存档）',
+            message: '每日高度、压力高度、大面、大肉、涨跌停、炸板、封板率等，可叠指数日 K，点数看是哪几只票',
           }),
       ),
       cnTool(
@@ -996,7 +976,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-market-phase.reference',
-            message: 'KATANA 内置分析工具 · 冰点到高潮的周期阶段与驱动量（照 tick-stock-panel 的 market_phase）',
+            message: '从冰点到高潮的周期阶段和驱动量',
           }),
       ),
       cnTool(
@@ -1005,7 +985,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-mainline.reference',
-            message: 'KATANA 内置分析工具 · 按题材聚合涨停梯队的主线分排行（照 tick-stock-panel 的 market_mainline）',
+            message: '按题材聚合涨停梯队，再按主线分给它们排个名',
           }),
       ),
       cnTool(
@@ -1014,7 +994,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-day-ladder.reference',
-            message: 'KATANA 内置分析工具 · 由日线推的连板与连跌梯队（照 tick-stock-panel 的 limit_ladder）',
+            message: '由日线推算的连板和连跌梯队',
           }),
       ),
       cnTool(
@@ -1023,8 +1003,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-board-rank-rotation.reference',
-            message:
-              'KATANA 内置分析工具 · 板块每日涨幅排名与轮动信号（照 tick-stock-panel 的 rps_rotation 与轮动信号）',
+            message: '板块每天的涨幅排名和轮动信号',
           }),
       ),
       cnTool(
@@ -1033,7 +1012,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-theme-members.reference',
-            message: 'KATANA 内置分析工具 · 联动板块的成分股（照 tick-stock-panel 的板块成分）',
+            message: '联动板块的成分股',
           }),
       ),
       cnTool(
@@ -1042,7 +1021,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-abnormal-edge.reference',
-            message: 'KATANA 内置分析工具 · 离交易所异常波动阈值近的票（照 tick-stock-panel 的 abnormal_moves）',
+            message: '离交易所异常波动阈值最近的票',
           }),
       ),
       cnTool(
@@ -1061,8 +1040,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-close-compare.reference',
-            message:
-              'KATANA 内置分析工具 · 今天与上一交易日的指数、成交额、涨跌家数、涨停跌停、炸板率、连板、赚钱效应、温度并排，带差值与好坏',
+            message: '今昨两天指数、成交额、涨跌家数、涨停跌停、炸板率、连板、赚钱效应和温度并排，带差值和好坏',
           }),
       ),
       cnTool(
@@ -1071,8 +1049,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-market-regime.reference',
-            message:
-              'KATANA 内置分析工具 · 环境综合分与五档、情绪周期阶段、四个子分与「然后呢」（照 tick-stock-panel 的市场环境页，数由本机存的全市场日线逐日算）',
+            message: '环境综合分和五档评分、情绪周期阶段、四个子分与「然后呢」',
           }),
       ),
       cnTool(
@@ -1081,8 +1058,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-regime-trend.reference',
-            message:
-              'KATANA 内置分析工具 · 综合分走势与情绪周期阶段色带、涨停跌停与梯队分项走势（照 tick-stock-panel 的市场环境页）',
+            message: '综合分走势、情绪周期阶段色带、涨停、跌停和梯队分项走势',
           }),
       ),
       cnTool(
@@ -1091,7 +1067,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-regime-ladder.reference',
-            message: 'KATANA 内置分析工具 · 梯队五项今天的值与百分位（照 tick-stock-panel 的情绪周期页）',
+            message: '梯队五项当天的数值和百分位',
           }),
       ),
       cnTool(
@@ -1100,8 +1076,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-regime-phases.reference',
-            message:
-              'KATANA 内置分析工具 · 情绪周期各阶段的段数、平均与最长天数与逐段起止（照 tick-stock-panel 的情绪周期页）',
+            message: '情绪周期各阶段有几段、平均多少天、最长多少天，还有每段的起止时间',
           }),
       ),
       cnTool(
@@ -1110,8 +1085,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-similar-days.reference',
-            message:
-              'KATANA 内置分析工具 · 当天的一个情绪指标在存档里接近的交易日，与它们次日的涨停、炸板、溢价（KATANA 自有）',
+            message: '当天的情绪指标在存档里找接近的交易日，看看它们次日的涨停、炸板和溢价情况',
           }),
       ),
       cnTool(
@@ -1120,8 +1094,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-period-rank.reference',
-            message:
-              'KATANA 内置分析工具 · 5、10、20、30、60 日涨幅榜与跌幅榜（照复盘吧区间榜单，数据由本机存的全市场日线算）',
+            message: '5、10、20、30、60 日的涨幅榜和跌幅榜',
           }),
       ),
       cnTool(
@@ -1130,8 +1103,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-rps.reference',
-            message:
-              'KATANA 内置分析工具 · 50、120、250 日相对强度，三线红与今日新入池、出池（照复盘吧强度排行，数据由本机存的全市场日线算）',
+            message: '50、120、250 日相对强度，三线变红没有，还有今天新入池和出池的',
           }),
       ),
       cnTool(
@@ -1140,8 +1112,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-new-high.reference',
-            message:
-              'KATANA 内置分析工具 · 当天收盘创 100 个交易日新高的票（照复盘吧百日新高，数据由本机存的全市场日线算）',
+            message: '当天收盘创了 100 个交易日新高的股票（数据由本机存的全市场日线算出）',
           }),
       ),
       cnTool(
@@ -1150,8 +1121,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-bull-history.reference',
-            message:
-              'KATANA 内置分析工具 · 日线存档里 10、20、60 日最大涨幅的票，启动与见顶、涨停路径、题材与同期对照（照复盘吧历史牛股，数据由本机存的全市场日线算）',
+            message: '日线存档里 10、20、60 日最大涨幅的票，启动见顶、涨停路径、题材与同期对照',
           }),
       ),
       cnTool(
@@ -1160,8 +1130,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-sina-boards.reference',
-            message:
-              'KATANA 内置分析工具 · 新浪的行业与概念板块涨跌与资金净流入，点一行联动板块成分（数据来自新浪财经）',
+            message: '新浪的行业和概念板块涨跌、资金净流入情况，点一行就能联动看它的成分股',
           }),
       ),
       cnTool(
@@ -1170,8 +1139,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-board-members.reference',
-            message:
-              'KATANA 内置分析工具 · 联动组当前（新浪）板块里的票与最新涨停标记（照复盘吧板块成分，数据来自新浪财经）',
+            message: '联动组当前板块里的票和最新涨停标记',
           }),
       ),
       // 指数页（#2661）
@@ -1181,8 +1149,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-index-day.reference',
-            message:
-              'KATANA 内置分析工具 · 选中那天的涨跌家数、成交额与涨停跌停，往日按存档回算（照 tick-stock-panel 看板日期切换）',
+            message: '选中那天的涨跌家数、成交额、涨停和跌停，往日按存档回算',
           }),
       ),
       cnTool(
@@ -1191,8 +1158,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-index-daily.reference',
-            message:
-              'KATANA 内置分析工具 · 联动品种的日 K，点一根换交易日（照 tick-stock-panel 指数页，数据来自腾讯 K 线）',
+            message: '联动品种的日 K，点一根可以换交易日',
           }),
       ),
       cnTool(
@@ -1201,7 +1167,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-index-intraday.reference',
-            message: 'KATANA 内置分析工具 · 联动品种在交易日那天的分时（照 tick-stock-panel 指数页，数据来自腾讯分时）',
+            message: '联动品种在交易日当天的分时',
           }),
       ),
       cnTool(
@@ -1210,7 +1176,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-index-compare.reference',
-            message: 'KATANA 内置分析工具 · 四只指数在交易日那天的涨跌幅叠加与强弱（照复盘吧四分时，数据来自腾讯分时）',
+            message: '四只指数在某个交易日的涨跌幅叠加在一起，再看谁强谁弱（数据来自腾讯分时）',
           }),
       ),
       cnTool(
@@ -1219,8 +1185,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-hot-overview.reference',
-            message:
-              'KATANA 内置分析工具 · 上证分时加每分钟成交额，板块异动在那一分钟立旗（板块、涨跌幅、龙头股），点旗联动板块（口径照通达信在线说明书 7-2 板块攻击图）',
+            message: '上证分时和每分钟成交额，板块异动的那分钟立旗（板块、涨跌幅、龙头股），点旗联动看板块',
           }),
       ),
       cnTool(
@@ -1229,8 +1194,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-earning-effect.reference',
-            message:
-              'KATANA 内置分析工具 · 涨停对比、昨日涨停股平均涨幅与分段、市值分档涨幅与 30 日曲线（口径照通达信在线说明书 6-15）',
+            message: '涨停对比、昨日涨停股的平均涨幅和分段、市值分档涨幅与 30 日曲线',
           }),
       ),
       cnTool(
@@ -1239,8 +1203,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-strength.reference',
-            message:
-              'KATANA 内置分析工具 · 技术面与资金面各 1 到 10 分、强弱势家数（口径照通达信在线说明书 6-15 与 TSP）',
+            message: '技术面和资金面各打 1–10 分，还有强势和弱势的家数',
           }),
       ),
       cnTool(
@@ -1249,8 +1212,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-short-term.reference',
-            message:
-              'KATANA 内置分析工具 · 昨日大涨股今日平均涨跌幅、大肉、大面、压力高度（口径照通达信在线说明书 7-3）',
+            message: '昨天大涨的股票今天平均涨跌幅如何，还有大肉、大面和压力高度',
           }),
       ),
       cnTool(
@@ -1259,8 +1221,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-review-regime.reference',
-            message:
-              'KATANA 内置分析工具 · 情绪分曲线与档位色带、涨停数、六个周期阶段、梯队五项与历史分位（照 TSP 市场环境页）',
+            message: '情绪分曲线和档位色带、涨停数、六个周期阶段、梯队五项和历史分位',
           }),
       ),
       cnTool(
@@ -1269,7 +1230,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-top-concepts.reference',
-            message: 'KATANA 内置分析工具 · 当天涨幅最高的三个概念板块（东方财富）',
+            message: '当天涨幅最高的三个概念板块（来自东方财富）',
           }),
       ),
       cnTool(
@@ -1278,7 +1239,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-real-heat.reference',
-            message: 'KATANA 内置分析工具 · 未实装：口径与来源还没有，只写原因',
+            message: '未实装：口径和来源没定，只写原因',
           }),
       ),
       cnTool(
@@ -1287,8 +1248,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-board-rotation.reference',
-            message:
-              'KATANA 内置分析工具 · 板块盘中净流入与涨跌幅曲线、切换走势与盘中板块榜，可重放（照复盘吧盘中资金动向与 TSP 板块切换，数据是本机存的新浪板块资金流向分钟快照）',
+            message: '板块盘中净流入和涨跌幅曲线、走势切换和盘中板块榜，还可以重放',
           }),
       ),
       cnTool(
@@ -1297,8 +1257,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-money-shift.reference',
-            message:
-              'KATANA 内置分析工具 · 框一段时间看板块净流入从哪边到哪边，可拖可重放（照复盘吧盘中资金动向、板块联动与 TSP 板块切换，数据是本机存的新浪板块资金流向分钟快照）',
+            message: '框选一段时间，就能看板块净流入从哪边流到哪边，可以拖动也可以重放',
           }),
       ),
       cnTool(
@@ -1307,8 +1266,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-ladder-replay.reference',
-            message:
-              'KATANA 内置分析工具 · 拖动时间，回看一天里连板梯队的变化（照 TSP 连板梯队与复盘吧盘面梳理、个股梳理，时刻来自东方财富盘口异动与涨停池）',
+            message: '拖动时间就能回看一天里连板梯队怎么变（时刻来自东方财富盘口异动和涨停池）',
           }),
       ),
       cnTool(
@@ -1317,8 +1275,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-board-quadrant.reference',
-            message:
-              'KATANA 内置分析工具 · 板块四象限：横着比大盘强弱、竖着在变强还是变弱，拖日期看怎么转（带 TSP 的轮动信号，照复盘吧往回翻日期、点板块看票；数据跟「板块涨幅轮动」同一份）',
+            message: '板块四象限：横着比跟大盘比谁强，竖着看是在变强还是变弱，拖日期能看它们怎么转',
           }),
       ),
       cnTool(
@@ -1327,8 +1284,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-next-seal.reference',
-            message:
-              'KATANA 内置分析工具 · 今天涨停的个股按封板时刻和封单占流通盘的比例排开，框选后看过去一年次日再涨停的比例（带 TSP 的晋级率，参照复盘吧「昨日计划今日核对」验证准不准）',
+            message: '今天涨停的个股按封板时刻和封单占流通盘的比例排开，框选后能看过去一年次日再涨停的比例',
           }),
       ),
       cnTool(
@@ -1337,8 +1293,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-auction-hold.reference',
-            message:
-              'KATANA 内置分析工具 · 集合竞价里挂在涨停价上的票，拖 9:15 到 9:25 看谁掉了（带 TSP「竞价异动」的事后对照，照复盘吧竞价按昨天几板分开；数据是本机服务每分钟存的）',
+            message: '竞价时挂在涨停价上的票，拖动 9:15 到 9:25，看谁掉队了',
           }),
       ),
       cnTool(
@@ -1347,8 +1302,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-near-limit.reference',
-            message:
-              'KATANA 内置分析工具 · 离涨停价只差一点、还没封住的票，拖门槛和时间看谁冲上去了（价格来自腾讯公开行情）',
+            message: '离涨停价只差一点、还没封住的票，可以拖动门槛和时间，看谁冲上去了',
           }),
       ),
       cnTool(
@@ -1357,8 +1311,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-theme-lanes.reference',
-            message:
-              'KATANA 内置分析工具 · 涨停按题材分成跑道，拖动时间看谁先封板、谁跟进（涨停原因来自同花顺公开网页）',
+            message: '涨停按题材分成跑道，拖动时间看谁先封板、谁跟进（涨停原因来自同花顺）',
           }),
       ),
       cnTool(
@@ -1367,7 +1320,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-seal-outcome.reference',
-            message: 'KATANA 内置分析工具 · 封板时刻对赚了多少，框一段时间看结果（涨停池来自东方财富公开网页）',
+            message: '封板时刻和赚了多少钱的关系，框选一段时间就能看结果（涨停池来自东方财富公开网页）',
           }),
       ),
       cnTool(
@@ -1376,7 +1329,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-limit-up-list.reference',
-            message: 'KATANA 内置分析工具 · 今天涨停与炸板的票一只一行，带分时小图与题材',
+            message: '今天涨停和炸板的股票一只一行，带着分时小图和题材',
           }),
       ),
       cnTool(
@@ -1385,7 +1338,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-board-strength.reference',
-            message: 'KATANA 内置分析工具 · 概念或行业板块的领涨与领跌两榜、板块矩阵、龙头分拆解',
+            message: '概念和行业板块的领涨榜、领跌榜，板块矩阵和龙头分拆解',
           }),
       ),
       cnTool(
@@ -1394,8 +1347,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-formula-screen.reference',
-            message:
-              'KATANA 内置分析工具 · 18 条选股公式的卡片、策略池与合并结果，看每只票为什么命中（照复盘吧公式库与 tick-stock-panel 策略卡片，数据由本机存的全市场日线算）',
+            message: '18 条选股公式的卡片、策略池和合并结果，能看每只股票为什么命中',
           }),
       ),
       cnTool(
@@ -1404,8 +1356,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-financials.reference',
-            message:
-              'KATANA 内置分析工具 · 核心指标、三表与报告期对比，按公告日对齐（数据来自东方财富 F10 或自接的同形数据）',
+            message: '核心指标、三张表和报告期对比，按公告日对齐（数据来自东方财富 F10）',
           }),
       ),
       cnTool(
@@ -1414,8 +1365,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-technical-rating.reference',
-            message:
-              'KATANA 内置分析工具 · 联动品种 26 项技术指标的机械读数合成一个分数，可展开到每一项（照 TradingView Technical Ratings 的口径，由品种的 K 线现算）',
+            message: '把联动品种的 26 项技术指标读数合成一个分数，可以展开看每一项',
           }),
       ),
       cnTool(
@@ -1424,7 +1374,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-limit-desk.reference',
-            message: 'KATANA 内置分析工具 · 涨停按题材归卡（家数、最高板、首板、炸板、催化）与涨停瀑布图，可搜索',
+            message: '涨停按题材归卡（家数、最高板、首板、炸板、催化）与涨停瀑布图，可搜索',
           }),
       ),
       cnTool(
@@ -1433,7 +1383,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-turnover-forecast.reference',
-            message: 'KATANA 内置分析工具 · 两市成交额按近几日分时节奏估全天，附昨日涨停今日表现',
+            message: '按近几日分时节奏估算两市全天成交额，附带昨天涨停的股票今天表现如何',
           }),
       ),
       cnTool(
@@ -1442,7 +1392,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-key-news.reference',
-            message: 'KATANA 内置分析工具 · 快讯与公告去重后分出重点，首屏 6 张卡加更多，按来源、重点、自选与关键字筛',
+            message: '快讯和公告去重后分出重点，首屏 6 张卡片，还可以按来源、重点、自选和关键字筛选',
           }),
       ),
       cnTool(
@@ -1451,8 +1401,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-minute-signals.reference',
-            message:
-              'KATANA 内置分析工具 · 一分钟 K 逐分钟的均价、涨跌幅、放量比、距高低与距涨停，条件回放写触发时刻、读数与依据（功能参照 tick-stock-panel 盘中信号）',
+            message: '一分钟 K 线逐分钟的均价、涨跌幅、放量比、距高点低点和距涨停，条件回放写触发、读数和依据',
           }),
       ),
     ],
@@ -1463,12 +1412,12 @@ export const CATALOG: readonly CatalogEntry[] = [
       ours(
         'backtest',
         () => i18n._({ id: 'panel.backtest.title', message: '图表脚本回测' }),
-        () => i18n._({ id: 'panel.backtest.reference', message: 'KATANA 量化 · OpenMarket Strategy Tester' }),
+        () => i18n._({ id: 'panel.backtest.reference', message: '策略回测' }),
       ),
       ours(
         'replayTrading',
         () => i18n._({ id: 'panel.replayTrading.title', message: '回放交易' }),
-        () => i18n._({ id: 'panel.replayTrading.reference', message: 'KATANA 量化 · TradingView Replay Trading' }),
+        () => i18n._({ id: 'panel.replayTrading.reference', message: '回放交易' }),
       ),
       ours(
         'today',
@@ -1510,13 +1459,13 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.whiteboard.reference',
-            message: 'KATANA 研究 · Excalidraw 无限画布，AI 的内容先是建议（#319）',
+            message: 'Excalidraw 无限画布，AI 的内容先只是建议',
           }),
       ),
       ours(
         'inbox',
         () => i18n._({ id: 'panel.inbox.title', message: '收件箱' }),
-        () => i18n._({ id: 'panel.inbox.reference', message: 'KATANA · 参照 OpenAlice 收件箱（#1915）' }),
+        () => i18n._({ id: 'panel.inbox.reference', message: '收件箱' }),
       ),
       ours(
         'dataStatus',
@@ -1524,7 +1473,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.dataStatus.reference',
-            message: 'KATANA · 本地仓库的覆盖、缺口与取数（参照 tick-stock-panel 数据页，#2377）',
+            message: 'KATANA · 本地仓库的覆盖、缺口与取数',
           }),
       ),
     ],

@@ -14,6 +14,7 @@ import {
   type ReplayStock,
 } from '../ladder-replay-model'
 import { useRelated } from './board-focus'
+import { StockLogo } from './StockLogo'
 import { ThemeIcon } from './ThemeIcon'
 import { DayScrub } from './DayScrub'
 import { clockOfMinute, clockOfPull, DAY } from './day-tape'
@@ -152,7 +153,9 @@ export function LadderReplayView(props: LadderReplayProps) {
         title={[stock.name, span, topics.join(t`、`), opened, money && t`封单 ${money}`].filter(Boolean).join(' · ')}
         onClick={() => props.onStock?.(stock.code)}
       >
-        <ThemeIcon name={stock.topics[0] ?? stock.industry} size={13} />
+        <StockLogo symbol={stock.code}>
+          <ThemeIcon name={stock.topics[0] ?? stock.industry} size={13} />
+        </StockLogo>
         <span className="kc-lr-who">
           <b>{stock.name}</b>
           {!card && days && (
@@ -387,7 +390,7 @@ export function LadderReplayView(props: LadderReplayProps) {
         !props.exact && (
           <p className="kc-lr-note">
             {props.reason ?? t`这一天没有逐笔的封、开时刻`}
-            {t`；炸过板的个股无法确定中途哪几分钟打开，标为「炸过」，不计入封住`}
+            {t`；炸过板的个股不知道中途哪几分钟打开，标为「炸过」，不计入封住`}
           </p>
         )
       )}

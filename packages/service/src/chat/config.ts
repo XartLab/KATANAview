@@ -72,7 +72,8 @@ export function chatModelFromEnv(env: Env): ChatModelChoice {
     ok: false,
     reason: /*i18n*/ {
       id: 'service.chat.notConfigured',
-      message: '还没配模型：在「连接 → Agent」加凭据，或设 ANTHROPIC_API_KEY',
+      message:
+        '还没配模型：在「连接 → Agent」加凭据；用环境变量 ANTHROPIC_API_KEY 或 KATANA_CHAT_MODEL 的，设完重启服务',
     },
   }
 }

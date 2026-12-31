@@ -99,7 +99,7 @@ export function BriefTile({
         title={t`未连接 A 股数据源`}
         actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>{t`连接…`}</Button>}
       >
-        <p>{t`稿里的每个数都要从 A 股数据集里取；没连上时不写稿，也不判明日验证。`}</p>
+        <p>{t`稿里的每个数都要从 A 股数据集里取；没连上时不写稿，也不判明日验证`}</p>
       </PanelState>
     )
   const ready = agent.connected !== null && agentReady(host)

@@ -91,7 +91,7 @@ export function BriefBody({
   const waiting = !readOnly && waitingAt !== null && !draft && (
     <div className="kc-an-stack is-row gap-tight" role="status">
       <Led state="on" label={t`等 Agent`} />
-      <span className="kc-an-text is-note">{t`请求放进了对话输入框 · ${formatMonthDayMinute(waitingAt, zone)}；在对话里发出，等稿回来点「放进看板」`}</span>
+      <span className="kc-an-text is-note">{t`请求放进了对话输入框 ${formatMonthDayMinute(waitingAt, zone)}，请在对话里发出，等稿回来点「放进看板」`}</span>
       <Button size="sm" onClick={() => host.briefs.act({ type: 'unwait', module, date })}>
         {t`取消`}
       </Button>
@@ -105,10 +105,10 @@ export function BriefBody({
         <PanelState title={t`${date} 还没有稿`} actions={waiting ? undefined : askButton}>
           <p>
             {early
-              ? t`收盘定稿（15:05）以后可以让 Agent 写。稿里每句都带来源，要你接受才生效。`
+              ? t`收盘定稿（15:05）以后可以让 Agent 写，稿里每句都带来源，要你接受才生效`
               : ready
-                ? t`让 Agent 用这一天的数据写；稿里每句都带来源，要你接受才生效。`
-                : t`连接 Agent 后让它写；稿里每句都带来源，要你接受才生效。`}
+                ? t`让 Agent 用这一天的数据写；稿里每句都带来源，要你接受才生效`
+                : t`连接 Agent 后让它写；稿里每句都带来源，要你接受才生效`}
           </p>
           {!waiting && focusField}
         </PanelState>
