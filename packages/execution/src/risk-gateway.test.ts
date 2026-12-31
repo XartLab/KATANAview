@@ -4,6 +4,7 @@ import {
   type InstrumentInput,
   type Order,
   type Trade,
+  dec,
   utcClock,
   createLedger,
   type Ledger,
@@ -177,6 +178,62 @@ describe('日亏限额：越限后只许减仓', () => {
     fake.feed(PERP, [rawPrint(t(30), 94, 10)])
     expect(gateway.place(market(account, 'buy', '1'), 'ui')).toMatchObject({ ok: false, code: 'risk' })
     expect(gateway.risk.view(account)?.evaluation.pnl.realized.toFixed()).toBe('-60')
+  })
+})
+
+describe('资金费算进今日盈亏与日亏 / 日盈限额（#3650）', () => {
+  it('隔夜永续仓位今日付资金费：权益变化、风险页今日和日亏限额用同一个数，越限后只许减仓', async () => {
+    const env = await setup()
+    env.setLimit('dailyLoss', '50')
+    expect(env.gateway.place(market(env.account, 'buy', '10'), 'ui')).toMatchObject({ ok: true })
+    env.fake.feed(PERP, [rawPrint(t(10), 100, 10)])
+    // 跨日后成为隔夜仓位：隔夜仓位价格浮动不计，但今日结算的资金费算进今日
+    const day2 = START + 24 * HOUR
+    env.fake.setTime(day2)
+    env.fake.feed(PERP, [rawPrint(day2 + 10, 99, 1)])
+    const before = dec(env.ledger.derive().summary(env.account)!.balance)
+    const paid = env.ledger.action(
+      {
+        type: 'cashflow.add',
+        account: env.account,
+        cashflows: [{ time: day2 + 20, kind: 'funding', currency: 'USDT', amount: '-60', instrument: PERP }],
+      },
+      'ui',
+    )
+    expect(paid.ok).toBe(true)
+    const delta = dec(env.ledger.derive().summary(env.account)!.balance).minus(before)
+    expect(delta.toFixed()).toBe('-60')
+    const view = env.gateway.risk.view(env.account)!
+    expect(view.evaluation.pnl.total.toFixed()).toBe('-60')
+    expect(view.evaluation.statuses[0]).toMatchObject({ current: '60', level: 'breached' })
+    const refused = env.gateway.place(market(env.account, 'buy', '1'), 'ui')
+    expect(refused).toMatchObject({ ok: false, code: 'risk' })
+    expect(why(refused as Parameters<typeof why>[0])).toContain('日亏限额 50 USDT')
+    expect(why(refused as Parameters<typeof why>[0])).toContain('当前 60')
+    // 减仓仍放行
+    expect(env.gateway.place(market(env.account, 'sell', '4'), 'ui')).toMatchObject({ ok: true })
+  })
+
+  it('隔夜仓位今日收到资金费：算进今日正收益并触发日盈上限', async () => {
+    const env = await setup()
+    env.setLimit('dailyProfit', '50')
+    expect(env.gateway.place(market(env.account, 'buy', '10'), 'ui')).toMatchObject({ ok: true })
+    env.fake.feed(PERP, [rawPrint(t(10), 100, 10)])
+    const day2 = START + 24 * HOUR
+    env.fake.setTime(day2)
+    const received = env.ledger.action(
+      {
+        type: 'cashflow.add',
+        account: env.account,
+        cashflows: [{ time: day2 + 20, kind: 'funding', currency: 'USDT', amount: '60', instrument: PERP }],
+      },
+      'ui',
+    )
+    expect(received.ok).toBe(true)
+    const view = env.gateway.risk.view(env.account)!
+    expect(view.evaluation.pnl.total.toFixed()).toBe('60')
+    expect(view.evaluation.statuses[0]).toMatchObject({ current: '60', level: 'breached' })
+    expect(env.gateway.place(market(env.account, 'buy', '1'), 'ui')).toMatchObject({ ok: false, code: 'risk' })
   })
 })
 
