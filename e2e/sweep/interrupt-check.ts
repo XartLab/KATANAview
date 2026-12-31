@@ -510,10 +510,14 @@ async function runSinglePass(
         begun: performance.now(),
       },
   )
-  if (!info.count || info.duration <= 0) return { info, frames: [], reverseT: 0 }
+  const reverseTarget = cand.reverseKey ?? cand.key
+  if (!info.count || info.duration <= 0) {
+    await clickTagged(page, reverseTarget, cand.reverseKey === null)
+    await pause(page, 20)
+    return { info, frames: [], reverseT: 0 }
+  }
   await page.evaluate(() => (window as InterruptWindow).__dpIntSample?.())
   const duration = Math.min(info.duration, MAX_MS)
-  const reverseTarget = cand.reverseKey ?? cand.key
   let reverseT = 0
   if (interruptAt !== null) {
     const ready = await page.evaluate(
