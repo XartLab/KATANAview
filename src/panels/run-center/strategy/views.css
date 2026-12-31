@@ -959,6 +959,10 @@ button.kc-cost-row:focus-visible {
   .kc-fill-links > :not(span) {
     grid-row: 3;
   }
+  /* 分支图自己滚动到外部选中的成交，视口高度由当前图表区给出。 */
+  .kc-fill-links :is(.k-a2ui-cell, .k-branch-graph) {
+    height: 100%;
+  }
 }
 .kc-fill-inspection .k-insight {
   --k-insight-inset: var(--space-3);

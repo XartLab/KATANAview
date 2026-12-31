@@ -600,6 +600,7 @@ test.describe('多场所共用一套工作台', () => {
           await plot.click({ position })
           await expect(fills.locator('tr[data-selected="true"]')).toContainText('CN-16-2')
           await expect(story.getByRole('option', { selected: true })).toContainText('CN-16-2')
+          await expect(story.getByRole('option', { selected: true })).toBeInViewport()
           await expect(fills.locator('tbody tr')).toHaveCount(25)
           await shot(page, 'cn-a2ui-linked')
           await toggle.click()
