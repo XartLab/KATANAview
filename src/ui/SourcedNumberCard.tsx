@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 
 // 带出处的数字卡：表格里一个数的悬停卡，名字、值，下面几行「名：值」，再几句补充。只管样子，开关与定位在调用方的弹层里。
 
-export function MetricSourceCard({
+export function SourcedNumberCard({
   name,
   value,
   rows,

@@ -3,7 +3,7 @@
 // Enforces monotonically non-increasing ceilings for type-safety escape hatches, lint suppressions,
 // raw JSON.parse boundary calls, and monolithic production files (>500 LOC).
 // 界面件也只许变少（用户 2026-12-31：组件库里写好的件，产品里不要再从零写）：
-// - rawControls：.tsx 里手写的 <button>、<input>、<select>、<textarea>、<table>；实际值低于上限时须运行 --tighten 自动收紧；
+// - rawControls：.tsx 里手写的 <button>、<input>、<select>、<textarea>、<table>；低于上限时提示运行 --tighten 收紧；
 // - libraryTwins：产品里跟 @katana-ui/react 同名的组件。现有的列在基线的 libraryTwins，换掉一个删一个，不许加。
 
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
@@ -120,7 +120,7 @@ export function evaluateRatchet(baseline, metrics, twins) {
   for (const name of baseline.libraryTwins) {
     if (!twins.includes(name)) {
       failures.push(
-        `libraryTwins: ${name} 已经清掉，请从 ratchet-baseline.json 的名单里删掉。[FIX] 运行 node scripts/check-ratchet.mjs --tighten`,
+        `libraryTwins: ${name} 已经换掉，请从 ratchet-baseline.json 的名单里删掉。[FIX] 运行 node scripts/check-ratchet.mjs --tighten`,
       )
     }
   }
@@ -132,8 +132,9 @@ export function evaluateRatchet(baseline, metrics, twins) {
         '多选一用 Segmented，菜单用 DropdownMenu，表格用 DataTable；都不合适就去组件库补。',
     )
   } else if (metrics.rawControls < baseline.ceilings.rawControls) {
-    failures.push(
-      `rawControls: 实际值（${metrics.rawControls}）已低于锁定上限（${baseline.ceilings.rawControls}），须同步收紧以防回退。` +
+    // 低于上限只提示不阻断：避免两个并行 PR 各自减少控件合并到主线后相互卡红。
+    warnings.push(
+      `RATCHET WARN: rawControls: 实际值（${metrics.rawControls}）已低于锁定上限（${baseline.ceilings.rawControls}），可收紧基线以防回退。` +
         '[FIX] 运行 node scripts/check-ratchet.mjs --tighten',
     )
   }

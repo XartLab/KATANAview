@@ -24,7 +24,7 @@ test('检查接在 lint:structure 里，不会又写了没人跑', () => {
   expect(packageJson.scripts['lint:structure']).toContain('node scripts/check-ratchet.mjs')
 })
 
-test('rawControls 上升或低于上限未收紧均阻断，并给出 [FIX] 指引', () => {
+test('rawControls 超限阻断、低于上限只提示不红，并给出 [FIX] 指引', () => {
   const baseline = {
     version: 1,
     measuredOn: '2026-12-31',
@@ -34,15 +34,17 @@ test('rawControls 上升或低于上限未收紧均阻断，并给出 [FIX] 指�
 
   const ok = evaluateRatchet(baseline, { explicitAny: 10, rawControls: 100 }, ['Alpha'])
   expect(ok.failures).toEqual([])
+  expect(ok.warnings).toEqual([])
 
   const regressed = evaluateRatchet(baseline, { explicitAny: 10, rawControls: 101 }, ['Alpha'])
   expect(regressed.failures).toHaveLength(1)
   expect(regressed.failures[0]).toContain('[FIX]')
 
   const slack = evaluateRatchet(baseline, { explicitAny: 10, rawControls: 95 }, ['Alpha'])
-  expect(slack.failures).toHaveLength(1)
-  expect(slack.failures[0]).toContain('--tighten')
-  expect(slack.failures[0]).toContain('[FIX]')
+  expect(slack.failures).toEqual([])
+  expect(slack.warnings).toHaveLength(1)
+  expect(slack.warnings[0]).toContain('--tighten')
+  expect(slack.warnings[0]).toContain('[FIX]')
 
   const newTwin = evaluateRatchet(baseline, { explicitAny: 10, rawControls: 100 }, ['Alpha', 'Beta'])
   expect(newTwin.failures).toHaveLength(1)

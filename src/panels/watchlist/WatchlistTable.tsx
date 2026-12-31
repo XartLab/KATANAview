@@ -41,7 +41,7 @@ import { MiniIntraday } from './MiniIntraday'
 import { createViewWindow, type ViewWindow } from './view-window'
 import type { DataSource } from '../../connections/sources/source-types'
 import { finCellText, finTip, finTipMissing } from './fin-columns'
-import { MetricSourceCard } from '../../ui/MetricSourceCard'
+import { SourcedNumberCard } from '../../ui/SourcedNumberCard'
 import { hoverProps } from '../../ui/hover-props'
 import type { FinReadingKey } from '@katanaview/market/cn-fin-reading'
 import { RemoveSectionDialog } from './RemoveSectionDialog'
@@ -1614,7 +1614,7 @@ export function WatchlistTable({
           onPointerEnter={() => clearTimeout(finTimer.current)}
           onPointerLeave={() => finLater(null, HOVER_CLOSE_MS)}
         >
-          <MetricSourceCard
+          <SourcedNumberCard
             name={tip.name}
             value={tip.value}
             rows={tip.rows}
