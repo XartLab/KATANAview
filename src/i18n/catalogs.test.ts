@@ -138,6 +138,19 @@ describe('四层合并', () => {
   })
 })
 
+describe('源语言目录后到', () => {
+  it('先列过条目、再按 id 查，查得到', async () => {
+    const catalogs = createCatalogs(
+      setupI18n(),
+      {},
+      { 'zh-CN': { name: '简体中文', load: () => Promise.resolve(source) } },
+    )
+    await catalogs.activate('zh-CN')
+    await catalogs.rows('zh-CN')
+    expect(await catalogs.lookup('你好')).toMatchObject({ translation: '你好', origin: 'builtin' })
+  })
+})
+
 describe('语言清单', () => {
   it('新加一种语言后出现在清单里，删了就没了；内置的标签不能占', async () => {
     const { i18n, catalogs } = setup()

@@ -11,6 +11,7 @@ import { LoadingSkeleton } from '../../ui/LoadingSkeleton'
 import { useNow } from '../../ui/use-now'
 import { clockOf, groupSessions, type SessionGroup } from './session-groups'
 import { useSessionList } from './use-session-list'
+import { pointerPick } from '../../ui/hover-props'
 
 // 会话历史（#3022，TSP H06「会话历史」）：清单以后端为准（自带助手是本机服务），换浏览器、换设备、清了本地存储都列得出、打得开。
 // 比 TSP 的会话抽屉（tick-stock-panel，MIT，d552e7f，frontend/src/custom/assistant/ui/AssistantDrawer.tsx 与 store.ts，只看思路）多的：
@@ -174,7 +175,7 @@ export function SessionHistory({
               aria-current={here ? 'true' : undefined}
               aria-label={row.title || t`（没有标题）`}
               className="kc-history-row"
-              onMouseEnter={() => setActiveKey(key)}
+              {...pointerPick(() => setActiveKey(key))}
               onClick={(event) => {
                 if (renaming || (event.target as Element).closest('button, input')) return
                 onOpen(row.session)

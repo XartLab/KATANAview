@@ -32,7 +32,12 @@ export function VenueLogo({ venue, size = 18 }: { venue: Venue; size?: number })
   const style = { width: size, height: size }
   if (!Logo)
     return (
-      <span className="kc-venue-mark" style={{ ...style, fontSize: Math.max(7, size / 2) }} aria-hidden="true">
+      <span
+        className="kc-venue-mark"
+        // 字最小 10px：块也跟着不小于 12px，汉字才放得下。
+        style={{ width: Math.max(12, size), height: Math.max(12, size), fontSize: Math.max(10, size / 2) }}
+        aria-hidden="true"
+      >
         {translateText(venue.mark)}
       </span>
     )

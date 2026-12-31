@@ -9550,7 +9550,7 @@ msgstr "Unfilled"
 
 #: src/panels/run-center/strategy/StrategyBenchmarks.tsx
 msgid "未成交"
-msgstr ""
+msgstr "Unfilled"
 
 #: src/panels/run-center/strategy/PortfolioPlan.tsx
 msgid "未找到联合整手解，以下核对按连续权重逐项取整的缺口"

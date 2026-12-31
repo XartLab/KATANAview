@@ -7,8 +7,8 @@ import type { Messages } from '@lingui/core'
 // 以 / 开头是相对开发服务器的 root，而 e2e 测试台的 root 是 e2e/harness，那样一份也收不到；收不到时代码里还带着中文源文，
 // 界面照样显示中文，出错看不出来（#1320 的 e2e 就这样红过），所以下面收不到就抛错。
 
-// 源语言随主包同步加载，第一次渲染前就有字；其它语言切过去时才加载。
-const sourceFiles = import.meta.glob<Messages>('../**/locales/zh-CN.po', { import: 'messages', eager: true })
+// 两种目录都在用到时才加载：源语言的文案本来就在代码里（描述符带 message），界面是中文且没改过翻译时用不到目录。
+const sourceFiles = import.meta.glob<Messages>('../**/locales/zh-CN.po', { import: 'messages' })
 const englishFiles = import.meta.glob<Messages>('../**/locales/en.po', { import: 'messages' })
 
 /**
@@ -26,12 +26,14 @@ if (Object.keys(sourceFiles).length === 0 || Object.keys(englishFiles).length ==
     '[i18n] import.meta.glob 没收到任何文案目录（src/**/locales/{zh-CN,en}.po）：检查 glob 的路径是不是相对 src/i18n 的',
   )
 
-/** 源语言（zh-CN）的内置目录：所有面板和其余目录合在一起。 */
-export const sourceCatalog: Messages = mergeCatalogFiles(sourceFiles)
-
-/** 英文内置目录：把所有份都加载进来再合并。 */
-export async function loadEnglishCatalog(): Promise<Messages> {
-  const paths = Object.keys(englishFiles).sort()
-  const loaded = await Promise.all(paths.map((path) => englishFiles[path]()))
+async function loadCatalog(files: Readonly<Record<string, () => Promise<Messages>>>): Promise<Messages> {
+  const paths = Object.keys(files).sort()
+  const loaded = await Promise.all(paths.map((path) => files[path]()))
   return mergeCatalogFiles(Object.fromEntries(paths.map((path, index) => [path, loaded[index]])))
 }
+
+/** 源语言（zh-CN）的内置目录：所有面板和其余目录合在一起。 */
+export const loadSourceCatalog = (): Promise<Messages> => loadCatalog(sourceFiles)
+
+/** 英文内置目录。 */
+export const loadEnglishCatalog = (): Promise<Messages> => loadCatalog(englishFiles)

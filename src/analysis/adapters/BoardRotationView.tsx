@@ -39,6 +39,8 @@ import { cnAmountText, formatValue, plainText } from '../format'
 import type { TableRow } from '../table-rows'
 import { useSize } from './use-size'
 import '../../styles/board-rotation.css'
+import { scrollFocus } from '../../ui/scroll-focus'
+import { hoverProps } from '../../ui/hover-props'
 
 // 板块盘中轮动件的画法（TSP L16、复盘吧 Z103）：左边主图（选中板块的累计涨跌幅或累计净流入，叠一条淡的指数虚线，右端直接贴名字），
 // 右边（窄格在下面）是切换走势小图与榜单。悬停一条线高亮、其余变淡，十字线读出那一分钟所有画出来的板块的排序；拖动或播放时间游标看任一分钟。
@@ -108,6 +110,8 @@ export function BoardRotationView(props: BoardRotationProps) {
   const { metric, side } = props
 
   const lines = useMemo(() => bySide(props.lines, side), [props.lines, side])
+  // 指着的线被筛掉了：不清掉的话，剩下的线全按「别人被指着」变淡，等鼠标动了才好。
+  if (hoverCode !== null && !lines.some((line) => line.code === hoverCode)) setHoverCode(null)
   const groupIndex = useMemo(() => {
     const counts = new Map<string, number>()
     const index = new Map<string, { i: number; group: Line['group'] }>()
@@ -456,8 +460,10 @@ export function BoardRotationView(props: BoardRotationProps) {
           <g
             key={label.key}
             className={`kc-br-label${focusClass(label.key)}`}
-            onPointerEnter={() => setHoverCode(label.key)}
-            onPointerLeave={() => setHoverCode(null)}
+            {...hoverProps<SVGGElement>(
+              () => setHoverCode(label.key),
+              () => setHoverCode(null),
+            )}
             onClick={() => props.onPick?.(line.name)}
           >
             <title>{`${line.name} ${show(value, metric)}`}</title>
@@ -574,7 +580,7 @@ export function BoardRotationView(props: BoardRotationProps) {
       {props.rank.length === 0 ? (
         <p className="kc-an-table-reason">{props.rankReason ? <ReasonText reason={props.rankReason} /> : '—'}</p>
       ) : (
-        <div className="kc-br-rank-scroll">
+        <div className="kc-br-rank-scroll" ref={scrollFocus}>
           <table>
             <thead>
               <tr>
@@ -608,8 +614,10 @@ export function BoardRotationView(props: BoardRotationProps) {
                   <tr
                     key={code}
                     className={`${code === picked?.code ? 'is-picked' : ''}${line && line.code === highlight ? ' is-hot' : ''}`}
-                    onPointerEnter={() => setHoverCode(line?.code ?? null)}
-                    onPointerLeave={() => setHoverCode(null)}
+                    {...hoverProps(
+                      () => setHoverCode(line?.code ?? null),
+                      () => setHoverCode(null),
+                    )}
                     onClick={() => props.onPick?.(name)}
                   >
                     <td className="kc-br-rank-name" title={name}>

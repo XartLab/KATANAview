@@ -2118,6 +2118,7 @@ export function createTrading(options: TradingOptions): Trading {
       gate().cancelAll(p.account, p.instrument, 'ui', {
         ...(p.side ? { side: p.side } : {}),
         ...(p.kind ? { kind: p.kind } : {}),
+        ...(p.orders ? { orders: p.orders } : {}),
       }),
     'protection.set': ({ account, instrument, cid: _cid, ...protection }) =>
       gate().setProtection(account, instrument, protection, 'ui'),

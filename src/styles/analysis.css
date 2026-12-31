@@ -115,6 +115,10 @@
   font-size: var(--text-caption-size);
   line-height: 16px;
 }
+.kc-an-text.is-note.is-long {
+  display: flex;
+  justify-content: flex-end;
+}
 
 /* 读数格（#2192）：画的是 KatanaUI 的 MetricCard（.k-metric），这里只管三件事：紧凑的内距、涨跌色与取不到时的字、lg 的密排大字。
    标题字用它自己的；边与底色盖掉（2026-12-02 用户定：面板里的卡片边框「太难看了」，#2552，取代 #2192 里「底色、边都用它自己的」）：
@@ -325,7 +329,7 @@
   max-width: 100%;
   vertical-align: middle;
 }
-/* 公司 logo：圆的，跟 TradingView 的品种圆标一样。 */
+/* 公司 logo：圆的，跟 TradingView 的品种圆标一样。动作在 StockLogo 里。 */
 .kc-an-logo {
   flex: none;
   border-radius: 50%;
@@ -1577,6 +1581,12 @@ figure.kc-an-segbar {
   outline-offset: 2px;
 }
 
+/* 固定的第一列是纯文字时要有省略号：组件库的格子是 flex 盒子，裸文字出不了「…」，改成块并自己居中。 */
+.kc-an-table-wrap .k-grid-cell.is-fixed:not(:has(*)) {
+  display: block;
+  align-content: center;
+}
+
 /* 工具条上的板块、交易日（#444）：小标签 + 值，有值时后面一个清除的叉 */
 .kc-tool-channel {
   display: inline-flex;
@@ -2601,7 +2611,7 @@ figure.kc-an-segbar {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 2px;
-  color: var(--k-content-tertiary-foreground);
+  color: var(--k-content-secondary-foreground);
   font: var(--text-caption) var(--font-sans);
   text-align: center;
 }
@@ -2897,7 +2907,7 @@ figure.kc-an-segbar {
 }
 .kc-an-fg-foot {
   margin: 0;
-  color: var(--k-content-tertiary-foreground);
+  color: var(--k-content-secondary-foreground);
   font: var(--text-caption) var(--font-sans);
 }
 
@@ -3137,7 +3147,7 @@ figure.kc-an-segbar {
 }
 .kc-an-digest-pair .is-flat,
 .kc-an-digest-sep {
-  color: var(--k-content-tertiary-foreground);
+  color: var(--k-content-secondary-foreground);
 }
 .kc-an-digest-drawer {
   display: flex;
@@ -3353,4 +3363,9 @@ figure.kc-an-segbar {
 }
 .kc-upage .kc-an-table-reason {
   padding: var(--space-2);
+}
+
+/* 组件库的刻度字 8px，提到说明字号。 */
+.kc-an .k-meter-ticks {
+  font-size: var(--text-caption-size);
 }
