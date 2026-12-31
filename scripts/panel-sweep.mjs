@@ -104,7 +104,7 @@ export function parseArgs(args) {
       options.shard = { i: Number(i), n: Number(n) }
     } else if (arg === '--changed') {
       options.changed = true
-      if (rest.length && /^[0-9a-f]{7,40}$|\//.test(rest[0])) options.base = rest.shift()
+      if (rest.length && /^HEAD|^[0-9a-f]{7,40}$|\//.test(rest[0])) options.base = rest.shift()
     } else if (arg === '--no-shots') options.shots = false
     else if (arg === '--skip-worst') options.worst = false
     else if (arg === '--no-report') options.report = false
