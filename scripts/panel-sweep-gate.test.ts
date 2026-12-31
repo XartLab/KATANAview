@@ -1,0 +1,207 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 前端自动检查的判定：什么该红、什么不该红。每条都有一个故意弄坏的样例。
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { parseArgs } from './panel-sweep.mjs'
+import { pickPanels, touched } from './sweep/affected.mjs'
+import {
+  CHECK_GROUPS,
+  checkOf,
+  dropFalsePositives,
+  newProblems,
+  shrinkBaseline,
+  toCauses,
+  toPairs,
+  unmeasured,
+} from './sweep/causes.mjs'
+import { report } from './sweep/report.mjs'
+import { buildSourceIndex } from './sweep/source-index.mjs'
+
+const index = {
+  components: new Map([
+    ['Table', 'src/panels/Table.tsx'],
+    ['Quote', 'src/panels/Quote.tsx'],
+  ]),
+  library: new Map([['Button', 'packages/react/src/primitives/button.tsx']]),
+  classes: new Map([['kc-cell', 'src/styles/a.css']]),
+}
+const finding = (panel: string, rule: string, comps: string[], cls = 'kc-cell') => ({
+  panel,
+  name: panel,
+  rule,
+  what: '坏了',
+  where: 'div',
+  text: '1.23',
+  sizes: ['320x300'],
+  count: 1,
+  owner: { comps, cls },
+})
+const row = (panel: string, extra = {}) => ({
+  panel,
+  comps: ['Table'],
+  classes: ['kc-cell'],
+  blank: [],
+  opened: 3,
+  ...extra,
+})
+const metric = (panel: string, check: string, checked = 5) => ({ panel, check, checked })
+
+describe('归类', () => {
+  it('同一个组件在三个面板里的同一种毛病只算一个根因', () => {
+    const causes = toCauses(
+      ['a', 'b', 'c'].map((panel) => finding(panel, 'overlap', ['Slot', 'Table', 'Quote'])),
+      index,
+    )
+    expect(causes).toHaveLength(1)
+    expect(causes[0]).toMatchObject({ component: 'Table', repo: 'KATANAview', panels: ['a', 'b', 'c'] })
+  })
+  it('对比度怪组件库的按钮，排不下怪用按钮的那一层', () => {
+    const [contrast] = toCauses([finding('a', 'axe:color-contrast', ['Button', 'Table'])], index)
+    const [layout] = toCauses([finding('a', 'off-panel', ['Button', 'Table'])], index)
+    expect(contrast).toMatchObject({ repo: 'KatanaUI', component: 'Button' })
+    expect(layout).toMatchObject({ repo: 'KATANAview', component: 'Table' })
+  })
+  it('一次跳动牵动一串组件，只记挪得最多的那个；提示框这类外壳不背锅', () => {
+    const shift = (comps: string[], px: number) => ({
+      ...finding('a', 'delayed-layout-shift', comps),
+      what: `延迟 500ms 后内容意外移动 ${px}px（CLS=0.2）`,
+    })
+    const causes = toCauses([shift(['Quote'], 12), shift(['TooltipTrigger', 'Table'], 80), shift(['Quote'], 30)], index)
+    expect(causes.map((c) => c.component)).toEqual(['Table'])
+  })
+  it('误报没写理由就报错；登记过的不再报，对不上的登记要揪出来', () => {
+    const causes = toCauses([finding('a', 'overlap', ['Table']), finding('b', 'overlap', ['Table'])], index)
+    const { key } = causes[0]
+    expect(() => dropFalsePositives(causes, [{ key, reason: '误报' }])).toThrow('理由')
+    const reason = '两段字是同一格里的前后两态，切换时才会同时在'
+    expect(dropFalsePositives(causes, [{ key, reason }]).kept).toEqual([])
+    expect(dropFalsePositives(causes, [{ key, reason, panels: ['a'] }]).kept[0].panels).toEqual(['b'])
+    expect(dropFalsePositives(causes, [{ key: 'overlap|没有', reason }]).stale).toHaveLength(1)
+  })
+})
+
+describe('只减不增', () => {
+  const causes = toCauses([finding('a', 'overlap', ['Table']), finding('b', 'overlap', ['Table'])], index)
+  const { key } = causes[0]
+  it('基线里没有的根因、老根因蔓延到的新面板都算新问题；主线上已经有的不算', () => {
+    expect(newProblems(causes, {})[0].panels).toEqual(['a', 'b'])
+    expect(newProblems(causes, { [key]: ['a'] })[0].panels).toEqual(['b'])
+    expect(newProblems(causes, { [key]: ['a'] }, { [key]: ['b'] })).toEqual([])
+  })
+  it('修掉的从基线去掉，再冒出来也加不回去', () => {
+    const old = { checks: CHECK_GROUPS, causes: { [key]: ['a', 'b'] } }
+    const fixed = shrinkBaseline(old, [], new Set(['a', 'b']))
+    expect(fixed.causes).toEqual({})
+    expect(shrinkBaseline(fixed, causes, new Set(['a', 'b'])).causes).toEqual({})
+  })
+  it('这次没查到的面板不当成修好了', () => {
+    const old = { checks: CHECK_GROUPS, causes: { [key]: ['a', 'b'] } }
+    expect(shrinkBaseline(old, [], new Set(['a'])).causes).toEqual({ [key]: ['b'] })
+  })
+  it('新接上的检查第一次把现有问题记进来，别的检查不受影响', () => {
+    const old = { checks: CHECK_GROUPS.filter((name) => name !== 'keyboard'), causes: {} }
+    const now = [...causes, ...toCauses([finding('a', 'keyboard-trap', ['Table'])], index)]
+    expect(Object.keys(shrinkBaseline(old, now, new Set(['a', 'b'])).causes)).toEqual(['keyboard-trap|Table.kc-cell'])
+  })
+  it('每条规则都归到登记过的检查', () => {
+    for (const rule of [
+      'axe:button-name',
+      'a11y-role-generic',
+      'keyboard-trap',
+      'skeleton-mismatch',
+      'overlap',
+      'page-error',
+    ])
+      expect(CHECK_GROUPS).toContain(checkOf(rule))
+    expect(checkOf('delayed-layout-shift')).toBe('delayed-layout-shift')
+  })
+})
+
+describe('没测到一律不算通过', () => {
+  const good = { expected: ['a'], inventory: [row('a')], findings: [], metrics: [metric('a', 'axe')], checks: ['axe'] }
+  it('查到了东西才是干净的', () => expect(unmeasured(good)).toEqual([]))
+  it.each([
+    ['一个面板都没查', { expected: [], inventory: [] }],
+    ['没跑完', { inventory: [] }],
+    ['白屏', { inventory: [row('a', { blank: ['320x300'] })] }],
+    ['打不开', { inventory: [row('a', { opened: 0 })] }],
+    ['一个对象都没查到', { metrics: [metric('a', 'axe', 0)] }],
+    ['一个对象都没查到', { metrics: [metric('b', 'axe')], before: { axe: ['a'] } }],
+  ])('%s', (message, broken) => expect(unmeasured({ ...good, ...broken }).join()).toContain(message))
+})
+
+describe('改动影响到哪些面板', () => {
+  const dirs: string[] = []
+  afterEach(() => {
+    for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
+  })
+  const files = new Map([
+    ['src/panels/model.ts', 'export const x = 1'],
+    ['src/panels/Table.tsx', "import { x } from './model'\nexport function Table() {}"],
+    ['src/panels/Shell.tsx', "import { Table } from './Table'\nexport function Shell() {}"],
+    ['src/styles/a.css', '.kc-cell { color: red }'],
+  ])
+  const graph = {
+    files,
+    defines: new Map([
+      ['src/panels/Table.tsx', ['Table']],
+      ['src/panels/Shell.tsx', ['Shell']],
+    ]),
+  }
+  const inventory = [
+    { panel: 'a', comps: ['Table', 'Shell'], classes: [] },
+    { panel: 'b', comps: ['Shell'], classes: ['kc-cell'] },
+  ]
+  const pick = (changed: string[], budget = 9) => pickPanels(touched(changed, graph, inventory), inventory, budget)
+  it('改数据模型，找到画它的组件就停，不牵连外壳', () => expect(pick(['src/panels/model.ts']).picked).toEqual(['a']))
+  it('改样式，查用到那个类的面板', () => expect(pick(['src/styles/a.css']).picked).toEqual(['b']))
+  it('只改文档不查；改了检查本身，全都算受影响', () => {
+    expect(pick(['docs/a.md']).affected).toEqual([])
+    expect(pick(['scripts/sweep/causes.mjs']).affected).toEqual(['a', 'b'])
+  })
+  it('名额不够时先盖住最多的改动，并留着受影响的总数', () => {
+    const plan = pick(['src/panels/Shell.tsx', 'src/panels/Table.tsx'], 1)
+    expect(plan).toMatchObject({ picked: ['a'], affected: ['a', 'b'], uncovered: 0 })
+  })
+  it('对着真仓库建得出索引：组件、样式、组件库都找得到', () => {
+    const real = buildSourceIndex(resolve(import.meta.dirname, '..'))
+    expect(real.components.size).toBeGreaterThan(500)
+    expect(real.library.has('Button')).toBe(true)
+    expect(real.classes.size).toBeGreaterThan(500)
+  })
+  it('整份报告：冒出新问题红，跟基线一样绿，读不到结果红', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sweep-report-'))
+    dirs.push(dir)
+    const put = (name: string, rows: unknown[]) =>
+      writeFileSync(join(dir, name), rows.map((r) => JSON.stringify(r)).join('\n'))
+    writeFileSync(join(dir, 'items.json'), JSON.stringify([{ kind: 'a', tool: null }]))
+    writeFileSync(join(dir, 'run.json'), JSON.stringify({ checks: ['axe'] }))
+    const found = [finding('a', 'overlap', ['Table'])]
+    put('findings.jsonl', found)
+    put('metrics.jsonl', [metric('a', 'axe')])
+    put('inventory.jsonl', [row('a')])
+    const known = (causes: object) => ({ baseline: { checks: CHECK_GROUPS, causes }, latest: null, inventory: [] })
+    const run = (causes: object) =>
+      report({ dirs: [dir], mode: 'pr', known: known(causes), falsePositives: [], index, plan: undefined })
+    expect(run({}).failed).toBe(true)
+    expect(run({}).text).toContain('src/panels/Table.tsx')
+    expect(run(toPairs(toCauses(found, index))).failed).toBe(false)
+    put('inventory.jsonl', [])
+    expect(run(toPairs(toCauses(found, index))).failed).toBe(true)
+  })
+})
+
+describe('命令行', () => {
+  it('认得选项，写错就报错', () => {
+    expect(parseArgs(['--changed', 'origin/main', '--shard', '2/4', 'dom'])).toMatchObject({
+      changed: true,
+      base: 'origin/main',
+      shard: { i: 2, n: 4 },
+      wanted: ['dom'],
+    })
+    expect(() => parseArgs(['--shard', '5/4'])).toThrow('--shard')
+    expect(() => parseArgs(['--retries', '3'])).toThrow('不认识')
+  })
+})

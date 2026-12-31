@@ -1,16 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// pnpm sweep:panels [选项] [面板…]：把面板在三种大小下打开，列出能自动认的毛病（字被切、字压字、控件出界、点了没反应、
-// 键盘遍历、控件名称与角色、骨架对齐与延迟布局跳动、动画中途反向、交互样式重算开销、大段说明、坏值、对比度、打开后自己跳动），再喂超长、一行、空的数据各看一遍。不给面板名就查全部，约 15 分钟。
-// 面板名是目录里的种类，内置工具写工具编号，例：orderTicket cn-auction。
-// 可选参数：--checks <列表>（逗号分隔，如 keyboard-walk,a11y-tree,skeleton-match,delayed-layout-shift,interrupt,style-cost）、--out <目录>、--sizes <宽x高,...>、--no-shots、--skip-worst。
-// 结果在 test-results/panel-sweep/（或 --out）：findings.jsonl 一行一条，metrics.jsonl 记检查覆盖与未测到统计，*.png 是截图。
+// pnpm sweep:panels [选项] [面板…]：前端自动检查。把面板在三种大小下打开，再喂超长、一行、空的数据，量出能自动认的毛病，
+// 归成根因，跟基线比：有新问题、白屏或没测到就红。不给面板名就查全部。面板名是目录里的种类，内置工具写工具编号，例：orderTicket cn-auction。
+// 选项：--changed [提交]（只查跟它比改动影响到的面板，默认主线）、--shard i/n、--checks <列表>、--sizes <宽x高,...>、
+//       --out <目录>、--known <基线目录>（默认从 autocheck-baseline 分支取）、--no-shots、--skip-worst、--no-report（只出原始结果，合并时再判）。
+// 结果在 test-results/panel-sweep/（或 --out）：report.md 是结论，causes.json 是根因，findings.jsonl 一行一条毛病，
+// metrics.jsonl 记每条检查查了几个，inventory.jsonl 记每个面板里有哪些组件，*.png 是截图。
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { pickPanels, touched } from './sweep/affected.mjs'
+import { panelId, readKnown, writeReport } from './sweep/report.mjs'
+import { buildSourceIndex } from './sweep/source-index.mjs'
 
 export const DEFAULT_SWEEP_OUT = 'test-results/panel-sweep'
-const SWEEP_DATA_FILES = ['items.json', 'findings.jsonl', 'metrics.jsonl']
+const SWEEP_DATA_FILES = ['items.json', 'findings.jsonl', 'metrics.jsonl', 'inventory.jsonl', 'run.json', 'plan.json']
 
 /** 只清理本工具上次写出的结果文件，绝不递归清空用户通过 --out 指定的已有目录。 */
 export function prepareSweepOutputDir(outDir, defaultOutDir = DEFAULT_SWEEP_OUT) {
@@ -27,96 +32,156 @@ export function prepareSweepOutputDir(outDir, defaultOutDir = DEFAULT_SWEEP_OUT)
   return dir
 }
 
-function main(args) {
-  const wanted = []
-  let outDir = DEFAULT_SWEEP_OUT
-  let checks = process.env.SWEEP_CHECKS ?? ''
-  let sizes = process.env.SWEEP_SIZES ?? ''
-  let noShots = false
-  let skipWorst = process.env.SWEEP_SKIP_WORST === '1'
+/** 默认跑的检查。interrupt（动画中途反向）没进来：一个面板超过 4 分钟，而且每个面板都报（2027-01-01 实跑），要跑写 --checks interrupt。 */
+export const DEFAULT_CHECKS = [
+  'measure',
+  'axe',
+  'layout-shift',
+  'keyboard-walk',
+  'a11y-tree',
+  'dead-buttons',
+  'skeleton-match',
+  'delayed-layout-shift',
+  'style-cost',
+]
+const BASELINE_BRANCH = 'autocheck-baseline'
+// PR 上最多查几个面板。依据见 docs/contributing/testing.md「前端自动检查」。
+const CHANGED_BUDGET = 24
 
-  for (let i = 0; i < args.length; i += 1) {
-    const arg = args[i]
-    if (arg === '--checks' && args[i + 1]) {
-      checks = args[++i]
-    } else if (arg === '--out' && args[i + 1]) {
-      outDir = args[++i]
-    } else if (arg === '--sizes' && args[i + 1]) {
-      sizes = args[++i]
-    } else if (arg === '--no-shots') {
-      noShots = true
-    } else if (arg === '--skip-worst') {
-      skipWorst = true
-    } else {
-      wanted.push(arg)
-    }
+const root = resolve(fileURLToPath(new URL('..', import.meta.url)))
+const git = (...args) => spawnSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 })
+
+/** 主线仓库的远端名：各个工作副本起的名字不一样，按地址认。 */
+function upstream() {
+  const line = git('remote', '-v')
+    .stdout.split('\n')
+    .find((row) => /github\.com[/:]XartLab\/KATANAview(\.git)?\s/i.test(row))
+  return line?.split('\t')[0] ?? 'origin'
+}
+
+/** 从基线分支取三份文件放到结果目录；取不到返回空。 */
+function fetchKnown(dir) {
+  if (git('fetch', '--quiet', '--depth=1', upstream(), BASELINE_BRANCH).status !== 0) return null
+  mkdirSync(dir, { recursive: true })
+  for (const name of ['baseline.json', 'latest.json', 'inventory.json']) {
+    const { status, stdout } = git('show', `FETCH_HEAD:${name}`)
+    if (status !== 0) return null
+    writeFileSync(join(dir, name), stdout)
   }
+  return dir
+}
 
-  const dir = prepareSweepOutputDir(outDir)
-  const [items, out, metricsFile] = [join(dir, 'items.json'), join(dir, 'findings.jsonl'), join(dir, 'metrics.jsonl')]
-  const run = (cmdArgs, env) => {
-    const { status } = spawnSync('pnpm', ['exec', ...cmdArgs], {
+function changedFiles(base) {
+  const from = base ?? `${upstream()}/main`
+  const { status, stdout, stderr } = git('diff', '--name-only', '--merge-base', from)
+  if (status !== 0) throw new Error(`跟 ${from} 比不出改动：${stderr.trim()}`)
+  return stdout.split('\n').filter(Boolean)
+}
+
+export function parseArgs(args) {
+  const options = {
+    wanted: [],
+    out: DEFAULT_SWEEP_OUT,
+    checks: DEFAULT_CHECKS,
+    sizes: '',
+    shots: true,
+    worst: true,
+    report: true,
+  }
+  const rest = [...args]
+  const value = (name) => {
+    if (!rest.length || rest[0].startsWith('--')) throw new Error(`${name} 后面要给值`)
+    return rest.shift()
+  }
+  while (rest.length) {
+    const arg = rest.shift()
+    if (arg === '--checks')
+      options.checks = value(arg)
+        .split(',')
+        .map((name) => name.trim())
+    else if (arg === '--out') options.out = value(arg)
+    else if (arg === '--sizes') options.sizes = value(arg)
+    else if (arg === '--known') options.known = value(arg)
+    else if (arg === '--shard') {
+      const [, i, n] = /^(\d+)\/(\d+)$/.exec(value(arg)) ?? []
+      if (!(i >= 1 && +i <= +n)) throw new Error('--shard 写成 1/4 这样')
+      options.shard = { i: Number(i), n: Number(n) }
+    } else if (arg === '--changed') {
+      options.changed = true
+      if (rest.length && /^[0-9a-f]{7,40}$|\//.test(rest[0])) options.base = rest.shift()
+    } else if (arg === '--no-shots') options.shots = false
+    else if (arg === '--skip-worst') options.worst = false
+    else if (arg === '--no-report') options.report = false
+    else if (arg.startsWith('--')) throw new Error(`不认识的选项 ${arg}`)
+    else options.wanted.push(arg)
+  }
+  return options
+}
+
+function main(args) {
+  const options = parseArgs(args)
+  const dir = prepareSweepOutputDir(options.out)
+  const file = (name) => join(dir, name)
+  const run = (cmdArgs, env) =>
+    spawnSync('pnpm', ['exec', ...cmdArgs], {
       stdio: 'inherit',
       shell: true,
-      env: { ...process.env, SWEEP_ITEMS: items, ...env },
-    })
-    if (status !== 0) process.exit(status ?? 1)
-  }
-  run(['vp', 'test', 'run', 'src/panels/catalog-list.test.ts'])
-  const all = JSON.parse(readFileSync(items, 'utf8'))
-  const picked = wanted.length ? all.filter((item) => wanted.includes(item.tool ?? item.kind)) : all
+      env: { ...process.env, SWEEP_ITEMS: file('items.json'), ...env },
+    }).status ?? 1
+  if (run(['vp', 'test', 'run', 'src/panels/catalog-list.test.ts']) !== 0) process.exit(1)
+
+  const all = JSON.parse(readFileSync(file('items.json'), 'utf8'))
+  const { wanted, shard } = options
   const unknown = wanted.filter((name) => !all.some((item) => (item.tool ?? item.kind) === name))
   if (unknown.length) throw new Error(`目录里没有：${unknown.join('、')}`)
-  writeFileSync(items, JSON.stringify(picked))
-  const axe = process.env.SWEEP_AXE ?? ''
-  if (!axe) console.log('没给 SWEEP_AXE（axe-core 的 axe.min.js 路径），不查对比度和读屏那几条')
-  run(['playwright', 'test', '-c', 'playwright.sweep.config.ts', `--workers=${process.env.SWEEP_WORKERS ?? 6}`], {
-    SWEEP_OUT: out,
-    SWEEP_METRICS: metricsFile,
-    SWEEP_CHECKS: checks,
-    SWEEP_SIZES: sizes,
-    SWEEP_SKIP_WORST: skipWorst ? '1' : '',
-    SWEEP_AXE: axe,
-    SWEEP_SHOTS: noShots ? '' : dir,
-    E2E_GROUP: 'panel',
-  })
-  const found = existsSync(out)
-    ? readFileSync(out, 'utf8')
-        .trim()
-        .split('\n')
-        .filter(Boolean)
-        .map((line) => JSON.parse(line))
-    : []
-  const count = Map.groupBy(found, (f) => f.rule)
-  for (const [rule, list] of [...count].sort((a, b) => b[1].length - a[1].length))
-    console.log(`${String(list.length).padStart(5)}  ${rule}  ${new Set(list.map((f) => f.panel)).size} 个面板`)
-
-  const metrics = existsSync(metricsFile)
-    ? readFileSync(metricsFile, 'utf8')
-        .trim()
-        .split('\n')
-        .filter(Boolean)
-        .map((line) => JSON.parse(line))
-    : []
-  if (metrics.length > 0) {
-    console.log('--- 检查覆盖统计（没测到的不计通过）---')
-    const byCheck = Map.groupBy(metrics, (m) => m.check)
-    for (const [check, list] of [...byCheck].sort((a, b) => a[0].localeCompare(b[0]))) {
-      const ok = list.filter((m) => m.status === 'ok').length
-      const failed = list.filter((m) => m.status === 'failed').length
-      const unmeasured = list.filter((m) => m.status === 'not-measured' || (m.notMeasuredCount ?? 0) > 0).length
-      const totalChecked = list.reduce((sum, m) => sum + (m.checked ?? 0), 0)
-      const totalUnmeasured = list.reduce((sum, m) => sum + (m.notMeasuredCount ?? 0), 0)
-      console.log(
-        `  ${check}: checked=${totalChecked}, ok=${ok}, failed=${failed}, not-measured=${unmeasured} (unmeasuredItems=${totalUnmeasured})`,
-      )
-    }
+  let picked = wanted.length ? all.filter((item) => wanted.includes(item.tool ?? item.kind)) : all
+  const knownDir = options.known ?? fetchKnown(file('known'))
+  let plan
+  if (options.changed) {
+    const known = readKnown(knownDir)
+    if (!known) throw new Error(`取不到 ${BASELINE_BRANCH} 分支上的基线，算不出改动影响哪些面板`)
+    const ids = new Set(all.map(panelId))
+    const old = known.inventory.filter((row) => ids.has(row.panel))
+    plan = pickPanels(touched(changedFiles(options.base), buildSourceIndex(root), old), old, CHANGED_BUDGET)
+    // 主线上还没有的新面板一定查。
+    const added = [...ids].filter((id) => !old.some((row) => row.panel === id))
+    plan.affected.push(...added)
+    plan.picked.push(...added)
+    writeFileSync(file('plan.json'), JSON.stringify(plan))
+    picked = all.filter((item) => plan.picked.includes(panelId(item)))
+    console.log(`改动影响 ${plan.affected.length} 个面板，这次查 ${picked.length} 个：${plan.picked.join('、')}`)
+  }
+  if (shard) picked = picked.filter((_, at) => at % shard.n === shard.i - 1)
+  writeFileSync(file('items.json'), JSON.stringify(picked))
+  // 没拆开的几项在 metrics 里各有自己的名字，按那个名字核对有没有查到东西。
+  const names = options.checks.flatMap((name) =>
+    name === 'a11y-tree' ? ['a11y-accessible-name', 'a11y-role-match'] : [name],
+  )
+  const worst = options.worst && options.checks.includes('measure') ? ['worst-long', 'worst-one', 'worst-empty'] : []
+  writeFileSync(file('run.json'), JSON.stringify({ checks: [...names, ...worst] }))
+  if (picked.length === 0) {
+    console.log('改动没有影响到任何面板，不用查')
+    return
   }
 
-  if (wanted.length)
-    for (const f of found)
-      console.log(`${f.panel} | ${f.rule} | ${f.sizes.join(' ')} | ${f.what} | ${f.where} | ${f.text}`)
-  console.log(`${picked.length} 个面板，${found.length} 条，${out}`)
+  const status = run(
+    ['playwright', 'test', '-c', 'playwright.sweep.config.ts', `--workers=${process.env.SWEEP_WORKERS ?? 6}`],
+    {
+      SWEEP_OUT: file('findings.jsonl'),
+      SWEEP_METRICS: file('metrics.jsonl'),
+      SWEEP_INVENTORY: file('inventory.jsonl'),
+      SWEEP_CHECKS: options.checks.join(','),
+      SWEEP_SIZES: options.sizes,
+      SWEEP_SKIP_WORST: options.worst ? '' : '1',
+      SWEEP_AXE: createRequire(import.meta.url).resolve('axe-core/axe.min.js'),
+      SWEEP_SHOTS: options.shots ? dir : '',
+      E2E_GROUP: 'panel',
+    },
+  )
+  if (!options.report) process.exit(status)
+  const result = writeReport({ dirs: [dir], out: dir, mode: options.changed ? 'pr' : 'local', knownDir, plan })
+  console.log(result.text)
+  process.exit(status || (result.failed ? 1 : 0))
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

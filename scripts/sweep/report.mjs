@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 面板巡检出报告：把一个或几个分片的结果合起来，归成根因，跟基线比，写 causes.json、report.md，有新问题或没测到就红。
+// 用法：node scripts/sweep/report.mjs <结果目录…> --out <目录> --mode pr|daily|local [--known <基线目录>]
+// 基线目录里是 autocheck-baseline 分支上的三份：baseline.json（只减不增）、latest.json（主线最近一次全量）、inventory.json。
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import {
+  coverageOf,
+  dropFalsePositives,
+  newProblems,
+  shrinkBaseline,
+  toCauses,
+  toPairs,
+  unmeasured,
+} from './causes.mjs'
+import { buildSourceIndex } from './source-index.mjs'
+
+const root = resolve(fileURLToPath(new URL('../..', import.meta.url)))
+const json = (file, fallback = null) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : fallback)
+const lines = (file) =>
+  existsSync(file)
+    ? readFileSync(file, 'utf8')
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => JSON.parse(line))
+    : []
+
+const cell = (text) => String(text).replaceAll('|', '\\|').replaceAll('\n', ' ')
+const where = (c) => (c.file ? `${c.repo} \`${c.file}\`` : '认不出')
+const target = (panel) => panel.split(':').at(-1)
+/** 根因表：影响几个面板、什么毛病、代码在哪、怎么重现。 */
+export function causeTable(causes, limit = causes.length) {
+  const rows = causes
+    .slice(0, limit)
+    .map(
+      (c) =>
+        `| ${c.panels.length} | ${cell(c.rule)} | ${cell(c.sample.what)}${c.sample.text ? `：${cell(c.sample.text.slice(0, 40))}` : ''} | ${cell(c.component || c.cls || '—')} | ${where(c)} | \`pnpm sweep:panels ${target(c.sample.panel)}\`（${c.sample.size}） |`,
+    )
+  return ['| 面板数 | 规则 | 毛病（举一例） | 组件 | 代码 | 重现 |', '|--:|---|---|---|---|---|', ...rows].join('\n')
+}
+
+export function report({ dirs, mode, known, falsePositives, index, plan }) {
+  const read = (name) => dirs.flatMap((dir) => lines(join(dir, name)))
+  const [findings, metrics, inventory] = [read('findings.jsonl'), read('metrics.jsonl'), read('inventory.jsonl')]
+  const expected = [...new Set(dirs.flatMap((dir) => json(join(dir, 'items.json'), []).map(panelId)))]
+  const checks = [...new Set(dirs.flatMap((dir) => json(join(dir, 'run.json'), { checks: [] }).checks))]
+  const { kept, stale } = dropFalsePositives(toCauses(findings, index), falsePositives)
+  const missing = unmeasured({ expected, inventory, findings, metrics, checks, before: known?.latest?.coverage })
+  const fresh = known ? newProblems(kept, known.baseline?.causes, mode === 'pr' ? known.latest?.causes : null) : []
+  const measured = new Set(inventory.filter((row) => !row.blank.length && row.opened).map((row) => row.panel))
+  const baseline = shrinkBaseline(known?.baseline, kept, measured)
+  const size = (causes) => Object.values(causes ?? {}).flat().length
+  const text = [
+    `## 前端自动检查`,
+    '',
+    `查了 ${expected.length} 个面板${plan ? `（改动影响 ${plan.affected.length} 个${plan.affected.length > expected.length ? '，挑了能盖住改动的一组，其余由每天的全量查' : ''}）` : ''}，${findings.length} 条毛病归成 ${kept.length} 个根因。`,
+    known
+      ? `基线 ${size(known.baseline?.causes)} 处 → ${size(baseline.causes)} 处；新问题 ${fresh.length} 个根因。`
+      : '没读到基线，只列清单，不判新旧。',
+    '',
+    ...(missing.length ? ['### 没测到（不算通过）', '', ...missing.map((m) => `- ${m}`), ''] : []),
+    ...(fresh.length ? ['### 新问题', '', causeTable(fresh), ''] : []),
+    ...(mode === 'daily' && stale.length
+      ? ['### 对不上任何问题的误报登记（删掉）', '', ...stale.map((s) => `- \`${s.key}\``), '']
+      : []),
+    ...(mode === 'daily' || !known ? ['### 根因清单（按影响面板数排）', '', causeTable(kept, 80), ''] : []),
+  ].join('\n')
+  const failed = missing.length > 0 || fresh.length > 0 || (mode === 'daily' && stale.length > 0)
+  const latest = { causes: toPairs(kept), coverage: coverageOf(metrics) }
+  return { text, failed, causes: kept, fresh, missing, stale, baseline, latest, inventory }
+}
+
+export const panelId = (item) => (item.tool ? `${item.kind}:${item.tool}` : item.kind)
+
+export function readKnown(dir) {
+  if (!dir || !existsSync(join(dir, 'baseline.json'))) return null
+  return {
+    baseline: json(join(dir, 'baseline.json')),
+    latest: json(join(dir, 'latest.json')),
+    inventory: json(join(dir, 'inventory.json'), []),
+  }
+}
+
+export function writeReport({ dirs, out, mode, knownDir, plan }) {
+  const result = report({
+    dirs,
+    mode,
+    plan,
+    known: readKnown(knownDir),
+    falsePositives: json(join(root, 'scripts/sweep/false-positives.json'), []),
+    index: buildSourceIndex(root),
+  })
+  mkdirSync(out, { recursive: true })
+  const put = (name, value) =>
+    writeFileSync(join(out, name), typeof value === 'string' ? value : `${JSON.stringify(value, null, 1)}\n`)
+  put('report.md', result.text)
+  put('causes.json', result.causes)
+  put('baseline.json', result.baseline)
+  put('latest.json', result.latest)
+  put('inventory.json', result.inventory)
+  return result
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const args = process.argv.slice(2)
+  const take = (name) => {
+    const at = args.indexOf(name)
+    return at < 0 ? undefined : args.splice(at, 2)[1]
+  }
+  const [out, mode, knownDir] = [
+    take('--out') ?? 'test-results/panel-sweep',
+    take('--mode') ?? 'local',
+    take('--known'),
+  ]
+  const plan = json(take('--plan') ?? '', undefined)
+  const result = writeReport({ dirs: args, out, mode, knownDir, plan })
+  console.log(result.text)
+  process.exitCode = result.failed ? 1 : 0
+}

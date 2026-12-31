@@ -7,6 +7,7 @@ import { openPanel, SIM1 } from '../support'
 import { runA11yTree } from './a11y-tree'
 import { runInterruptCheck } from './interrupt-check'
 import { runKeyboardWalk } from './keyboard-walk'
+import { installOwner, panelInventory, type Owner, type OwnerWindow } from './owner'
 import { runStyleCost } from './style-cost'
 import { runDelayedSkeletonAndLayoutShift } from './skeleton-layout-shift'
 import {
@@ -20,11 +21,12 @@ import {
 import { installWorst, WORST } from './worst-data'
 
 type Item = { kind: string; tool: string | null; name: string; markets: string[] | null }
-type Finding = SweepFinding
+type Finding = SweepFinding & { owner?: Owner }
 
 const items: Item[] = process.env.SWEEP_ITEMS ? JSON.parse(readFileSync(process.env.SWEEP_ITEMS, 'utf8')) : []
 const out = process.env.SWEEP_OUT ?? 'sweep.jsonl'
 const metricsOut = process.env.SWEEP_METRICS ?? ''
+const inventoryOut = process.env.SWEEP_INVENTORY ?? ''
 const axe = process.env.SWEEP_AXE
 const enabledChecks = parseEnabledChecks(process.env.SWEEP_CHECKS)
 const skipWorst = process.env.SWEEP_SKIP_WORST === '1'
@@ -72,8 +74,10 @@ function measure(): Finding[] {
       .map(own)
       .join(' > ')
   }
-  const add = (rule: string, what: string, el: Element, text = '') =>
+  const { sweepOwner } = window as unknown as OwnerWindow
+  const add = (rule: string, what: string, el: Element, text = '', blame: Element | null = el) =>
     found.push({
+      owner: sweepOwner(blame),
       rule,
       what,
       where: path(el),
@@ -148,7 +152,11 @@ function measure(): Finding[] {
       // 两段字真的都露在外面才算：盖在上面的浮层、滚出去的行不算。
       if (!top || !(a.el.contains(top) || b.el.contains(top) || top.contains(a.el) || top.contains(b.el))) continue
       const stuck = [a.el, b.el].some((e) => e.closest('thead, [style*="sticky"], .is-sticky') !== null)
-      if (!stuck) add('overlap', `跟「${b.text.slice(0, 20)}」叠在一起`, a.el, a.text)
+      if (stuck) continue
+      // 两段字挤在一起是装着它们的那个容器排得不对，不怪其中一段。
+      let both: Element | null = a.el
+      while (both && !both.contains(b.el)) both = both.parentElement
+      add('overlap', `跟「${b.text.slice(0, 20)}」叠在一起`, a.el, a.text, both)
     }
 
   for (const el of root.querySelectorAll('button, a[href], input, select, textarea, [role=button], [role=tab]')) {
@@ -169,8 +177,8 @@ function measure(): Finding[] {
 }
 
 type AxeNode = { target: string[]; html: string }
-async function audit(page: Page): Promise<Finding[]> {
-  if (!axe) return []
+async function audit(page: Page): Promise<{ findings: Finding[]; checked: number }> {
+  if (!axe) return { findings: [], checked: 0 }
   await page.addScriptTag({ path: axe })
   return page.evaluate(async () => {
     const run = (
@@ -179,7 +187,7 @@ async function audit(page: Page): Promise<Finding[]> {
           run: (
             root: unknown,
             options: unknown,
-          ) => Promise<{ violations: { id: string; help: string; nodes: AxeNode[] }[] }>
+          ) => Promise<{ passes: unknown[]; violations: { id: string; help: string; nodes: AxeNode[] }[] }>
         }
       }
     ).axe
@@ -187,14 +195,17 @@ async function audit(page: Page): Promise<Finding[]> {
       runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'],
       resultTypes: ['violations'],
     })
-    return report.violations.flatMap((v) =>
+    const { sweepOwner } = window as unknown as OwnerWindow
+    const findings = report.violations.flatMap((v) =>
       v.nodes.map((n) => ({
+        owner: sweepOwner(document.querySelector(n.target[0])),
         rule: `axe:${v.id}`,
         what: v.help,
         where: n.target.join(' ').slice(0, 160),
         text: n.html.slice(0, 120),
       })),
     )
+    return { findings, checked: report.passes.length + report.violations.length }
   })
 }
 
@@ -211,7 +222,7 @@ async function deadButtons(page: Page): Promise<{ findings: Finding[]; checked: 
   for (let i = 0; i < count; i++) {
     const button = buttons.nth(i)
     if (!(await button.isVisible().catch(() => false))) continue
-    const info: TradeControlInfo = await button
+    const info: TradeControlInfo & { owner?: Owner } = await button
       .evaluate((el) => ({
         text: (el.textContent ?? '').trim(),
         ariaLabel: el.getAttribute('aria-label') ?? '',
@@ -221,6 +232,7 @@ async function deadButtons(page: Page): Promise<{ findings: Finding[]; checked: 
         id: el.id ?? '',
         tradeAction: el.getAttribute('data-trade-action') ?? '',
         estop: el.getAttribute('data-estop') ?? '',
+        owner: (window as unknown as OwnerWindow).sweepOwner(el),
       }))
       .catch(() => ({}))
     if (isUnsafeTradeControl(info)) {
@@ -254,19 +266,33 @@ async function deadButtons(page: Page): Promise<{ findings: Finding[]; checked: 
     page.off('request', heard)
     const hits = await page.evaluate(() => (window as unknown as { sweepHits: number }).sweepHits).catch(() => 1)
     if (!clicked)
-      dead.push({ rule: 'unclickable', what: '看得见但点不到（被挡住或一直在动）', where: `button #${i}`, text: label })
+      dead.push({
+        rule: 'unclickable',
+        what: '看得见但点不到（被挡住或一直在动）',
+        where: `button #${i}`,
+        text: label,
+        owner: info.owner,
+      })
     else if (hits === 0 && requests.length === 0)
-      dead.push({ rule: 'dead-button', what: '点了没有任何反应', where: `button #${i}`, text: label })
+      dead.push({
+        rule: 'dead-button',
+        what: '点了没有任何反应',
+        where: `button #${i}`,
+        text: label,
+        owner: info.owner,
+      })
     await page.keyboard.press('Escape').catch(() => {})
   }
   return { findings: dead, checked, skippedUnsafe }
 }
 
+type Moved = { value: number; where: string; text: string; owner: Owner }
+
 /** 量布局跳动（fix-layout-shift）：没人动它，已经画出来的东西自己挪了位置。浏览器自带的记录，跟用户操作有关的它自己会剔掉。 */
 function watchShift() {
   // 0.02：分值 = 受影响的面积占比 × 移动距离占比。320×300 的面板（页面 360×380）里半屏内容下移一行字（17px）：0.45 × 17/380 ≈ 0.02。
   const SHIFT = 0.02
-  const w = window as unknown as { sweepShifts: { value: number; where: string; text: string }[] }
+  const w = window as unknown as { sweepShifts: Moved[] } & OwnerWindow
   w.sweepShifts = []
   type Shift = PerformanceEntry & {
     value: number
@@ -281,6 +307,7 @@ function watchShift() {
       const el = moved.node as Element
       w.sweepShifts.push({
         value: entry.value,
+        owner: w.sweepOwner(el),
         where: `${el.tagName.toLowerCase()}.${[...el.classList].slice(0, 2).join('.')}`,
         text: `${Math.round(moved.previousRect.y)}→${Math.round(moved.currentRect.y)} ${(el.textContent ?? '').trim().slice(0, 40)}`,
       })
@@ -306,6 +333,21 @@ function bareEmpty(): Finding[] {
   return found
 }
 
+/** 检查只给了选择器的，补上是哪个组件画的；选择器认不出来就不补。 */
+const locate = (page: Page, found: Finding[]): Promise<Finding[]> =>
+  page.evaluate((list) => {
+    const { sweepOwner } = window as unknown as OwnerWindow
+    return list.map((f) => {
+      if (f.owner) return f
+      try {
+        const el = document.querySelector(f.where === '#pane' ? '#pane > *' : f.where)
+        return el ? { ...f, owner: sweepOwner(el) } : f
+      } catch {
+        return f
+      }
+    })
+  }, found)
+
 const pause = (page: Page, ms: number) => page.evaluate((t) => new Promise((done) => setTimeout(done, t)), ms)
 
 for (const item of items) {
@@ -329,6 +371,7 @@ for (const item of items) {
   }
   test(id, async ({ page, context }) => {
     test.setTimeout(240_000)
+    const started = Date.now()
     const all: (Finding & { size: string })[] = []
     const metrics: CheckMetric[] = []
     let size = ''
@@ -348,11 +391,15 @@ for (const item of items) {
           })
       })
     }
-    const note = (found: Finding[]) => all.push(...found.map((f) => ({ ...f, size })))
+    // 没测到走检查覆盖那条路判红，不混进毛病清单。
+    const note = (found: Finding[]) =>
+      all.push(...found.filter((f) => !f.rule.endsWith('not-measured')).map((f) => ({ ...f, size })))
+    const seen = { comps: new Set<string>(), classes: new Set<string>(), blank: [] as string[], opened: 0 }
     const recordMetric = (metric: Omit<CheckMetric, 'panel' | 'size'>) => metrics.push({ panel: id, size, ...metric })
     const noOpen = (error: unknown) =>
       note([{ rule: 'no-open', what: String(error).split('\n')[0].slice(0, 200), where: '', text: '' }])
     listen(page)
+    await context.addInitScript(installOwner)
     await page.addInitScript(watchShift)
     const runInteractiveSize = SIZES.some((s) => s.width === 520) ? 520 : SIZES[0].width
     for (const at of SIZES) {
@@ -365,6 +412,15 @@ for (const item of items) {
       }
       // 6 秒：测试台的数据几百毫秒就到，等到这时还在转圈就算卡住。
       await pause(page, 6000)
+      const inventory = await page.evaluate(panelInventory)
+      seen.opened += 1
+      for (const name of inventory.comps) seen.comps.add(name)
+      for (const name of inventory.classes) seen.classes.add(name)
+      // 白屏上什么毛病都量不出来：记成没测到，后面的检查不跑。
+      if (inventory.blank) {
+        seen.blank.push(size)
+        continue
+      }
       if (isCheckEnabled(enabledChecks, 'measure')) {
         const measured = await page.evaluate(measure)
         note(measured)
@@ -376,26 +432,42 @@ for (const item of items) {
           notMeasuredCount: 0,
         })
       }
-      if (isCheckEnabled(enabledChecks, 'axe')) note(await audit(page))
+      if (isCheckEnabled(enabledChecks, 'axe')) {
+        const { findings, checked } = await audit(page)
+        note(findings)
+        recordMetric({
+          check: 'axe',
+          status: checked === 0 ? 'not-measured' : findings.length ? 'failed' : 'ok',
+          checked,
+          failedCount: findings.length,
+          notMeasuredCount: checked === 0 ? 1 : 0,
+        })
+      }
       if (isCheckEnabled(enabledChecks, 'layout-shift')) {
-        const shifts = await page.evaluate(
-          () => (window as unknown as { sweepShifts: { value: number; where: string; text: string }[] }).sweepShifts,
-        )
+        const shifts = await page.evaluate(() => (window as unknown as { sweepShifts: Moved[] }).sweepShifts)
         note(
           shifts.map((s) => ({
             rule: 'layout-shift',
             what: `打开后自己挪了位置（${s.value.toFixed(2)}）`,
             where: s.where,
             text: s.text,
+            owner: s.owner,
           })),
         )
+        recordMetric({
+          check: 'layout-shift',
+          status: shifts.length ? 'failed' : 'ok',
+          checked: 1,
+          failedCount: shifts.length,
+          notMeasuredCount: 0,
+        })
       }
       // 截图要在点按钮之前：点过以后面板可能已经切到别的视图。520 点完重开，下一种大小从头来。
       await shot(page, size)
       if (at.width === runInteractiveSize) {
         if (isCheckEnabled(enabledChecks, 'keyboard-walk')) {
           const kb = await runKeyboardWalk(page, { within: '#pane' })
-          note(kb.findings)
+          note(await locate(page, kb.findings))
           recordMetric({
             check: kb.check,
             status: kb.status,
@@ -407,7 +479,7 @@ for (const item of items) {
         }
         if (isCheckEnabled(enabledChecks, 'a11y-tree')) {
           const a11y = await runA11yTree(page, { within: '#pane' })
-          note(a11y.findings)
+          note(await locate(page, a11y.findings))
           for (const summary of [a11y.accessibleName, a11y.roleMatch]) {
             recordMetric({
               check: summary.check,
@@ -471,7 +543,7 @@ for (const item of items) {
           within: '#pane',
         })
         if (runSkeleton) {
-          note(res.skeletonMatch.findings)
+          note(await locate(cold, res.skeletonMatch.findings))
           recordMetric({
             check: res.skeletonMatch.check,
             status: res.skeletonMatch.status,
@@ -482,7 +554,7 @@ for (const item of items) {
           })
         }
         if (runDelayedShift) {
-          note(res.layoutShift.findings)
+          note(await locate(cold, res.layoutShift.findings))
           recordMetric({
             check: res.layoutShift.check,
             status: res.layoutShift.status,
@@ -509,9 +581,16 @@ for (const item of items) {
           await open(worst, SIZES[0])
           await pause(worst, 4000)
           const tables = await worst.evaluate(() => (window as unknown as { sweepTables: number }).sweepTables)
+          recordMetric({
+            check: `worst-${mode}`,
+            status: tables === 0 ? 'not-measured' : 'ok',
+            checked: tables,
+            failedCount: 0,
+            notMeasuredCount: tables === 0 ? 1 : 0,
+          })
           if (tables === 0) continue
           note((await worst.evaluate(measure)).filter((f) => f.rule !== 'wordy'))
-          if (mode === 'empty') note(await worst.evaluate(bareEmpty))
+          if (mode === 'empty') note(await locate(worst, await worst.evaluate(bareEmpty)))
           await shot(worst, size)
         } catch (error) {
           noOpen(error)
@@ -536,6 +615,11 @@ for (const item of items) {
       [...merged.values()].map((f) => JSON.stringify({ panel: id, name: item.name, ...f })).join('\n') +
         (merged.size ? '\n' : ''),
     )
+    if (inventoryOut)
+      appendFileSync(
+        inventoryOut,
+        `${JSON.stringify({ panel: id, comps: [...seen.comps], classes: [...seen.classes], blank: seen.blank, opened: seen.opened, ms: Date.now() - started })}\n`,
+      )
     if (metricsOut && metrics.length > 0) {
       appendFileSync(metricsOut, `${metrics.map((m) => JSON.stringify(m)).join('\n')}\n`)
     }
