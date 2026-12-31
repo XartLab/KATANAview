@@ -716,6 +716,13 @@ button.kc-cost-row:focus-visible {
   grid-template-rows: auto;
   align-content: start;
 }
+.kc-cost.kc-analytics[data-view='empty'] {
+  grid-template-rows: auto minmax(min-content, 1fr);
+  align-content: stretch;
+}
+.kc-analytics[data-view='empty'] > .kc-panel-state {
+  place-self: center;
+}
 .kc-analytics .kc-issue-table {
   max-height: none;
 }

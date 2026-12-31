@@ -23,8 +23,14 @@ function Numbers({ stats, after }: { stats: CostStats; after: After }) {
     <>
       <td>{dec(stats.slippage).toFormat(2)}</td>
       <td>{dec(stats.bps).toFormat(2)}</td>
-      <td>{stats.missingFees ? t`缺 ${stats.missingFees} 笔手续费` : dec(stats.fee).toFormat(2)}</td>
-      <td>{stats.missingFees ? '—' : dec(stats.cost).toFormat(2)}</td>
+      <td>
+        {stats.missingFees
+          ? t`缺 ${stats.missingFees} 笔手续费`
+          : stats.feesComplete
+            ? dec(stats.fee).toFormat(2)
+            : t`异币费用未折算`}
+      </td>
+      <td>{!stats.feesComplete ? '—' : dec(stats.cost).toFormat(2)}</td>
       <td
         data-mark-coverage={after.covered + '/' + after.count}
         title={t`已核对成交` + ' ' + after.covered + '/' + after.count}
@@ -77,7 +83,7 @@ export function BenchmarkSummary({ summary }: { summary: Props['summary'] }) {
     after = group?.after
   const amount = (v?: string | null) => (v == null ? '—' : dec(v).toFormat(2))
   const title = group ? labels[group.basis] + ' · ' + group.currency : undefined
-  const unknown = stats?.missingFees
+  const unknown = stats && !stats.feesComplete
   return (
     <StatStrip
       label={t`策略基准汇总`}
@@ -104,13 +110,17 @@ export function BenchmarkSummary({ summary }: { summary: Props['summary'] }) {
           id: 'fees',
           label: t`手续费`,
           value: unknown ? '—' : amount(stats?.fee),
-          hint: unknown ? t`缺 ${unknown} 笔手续费` : group?.currency,
+          hint: stats?.missingFees
+            ? t`缺 ${stats.missingFees} 笔手续费`
+            : unknown
+              ? t`异币费用未折算`
+              : group?.currency,
         },
         {
           id: 'cost',
           label: t`本组损耗`,
           value: unknown ? '—' : amount(stats?.cost),
-          hint: stats?.costBps ? amount(stats.costBps) + ' bp' : undefined,
+          hint: !unknown && stats?.costBps ? amount(stats.costBps) + ' bp' : undefined,
         },
         {
           id: 'after',

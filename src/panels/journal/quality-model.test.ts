@@ -47,6 +47,16 @@ const data = (liquidity: Record<string, 'maker' | 'taker' | null>, kind = 'linea
     specs: new Map([[REF, { kind, contractSize: '0.1', quote: 'USDT' }]]),
   }) as unknown as TraceData
 
+it('同一委托只报了部分手续费时没有整单费率，明确零费则计入', () => {
+  const first = fill('t1', '1', 'buy', '1', '101', '0.01')
+  const second = fill('t2', '1', 'buy', '3', '101', '0')
+  const snapshot = data({ t1: 'maker', t2: 'taker' })
+  const [partial] = qualityRows([first, { ...second, fees: [] }], snapshot)
+  expect(partial!.fee).toBeNull()
+  expect(feeBps(partial!)).toBeNull()
+  expect(qualityRows([first, second], snapshot)[0]!.fee).toBe('0.01')
+})
+
 it('碎成交按委托合并，合约面值算进成交额，正数是占便宜', () => {
   const trades = [
     fill('t1', '1', 'buy', '1', '101', '0.01'),

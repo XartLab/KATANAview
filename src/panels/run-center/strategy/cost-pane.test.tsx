@@ -177,6 +177,17 @@ it('同币的手续费分组缺一笔合约规格，金额未知不能算成大�
   expect(page).toContain('手续费共 2.00 USDT')
 })
 
+it('手续费不能按计价币全额核算时，分列原币、保留滑点，不报最贵一组', () => {
+  const page = html([
+    fill(1, { fees: [{ kind: 'commission', amount: '0.001', currency: 'BTC' }] }),
+    ...Array.from({ length: 5 }, (_, i) => fill(i + 2)),
+  ])
+  expect(page).toContain('异币费用未折算，暂不比较损耗')
+  expect(page).toContain('BTC')
+  expect(page).not.toContain('多付最多')
+  expect(page).not.toContain('滑点 0.60 + 手续费 0.00')
+})
+
 it('成交未报手续费时保留滑点，暂不排名和计算占比', () => {
   const page = html([fill(1, { fees: null }), ...Array.from({ length: 5 }, (_, i) => fill(i + 2))])
   expect(page).toContain('缺 1 笔手续费，暂不比较损耗')

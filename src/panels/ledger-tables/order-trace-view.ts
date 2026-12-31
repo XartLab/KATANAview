@@ -47,8 +47,6 @@ export function slippageTone(slippage: FillSlippage): 'up' | 'down' | undefined 
 
 /** 「0.1 USDT」；多笔费用用逗号连起来；没有费用是 null。 */
 export function feeSummary(fees: readonly Fee[]): string | null {
-  const parts = fees
-    .filter((fee) => !dec(fee.amount).isZero())
-    .map((fee) => `${canon(dec(fee.amount))} ${fee.currency}`)
+  const parts = fees.map((fee) => `${canon(dec(fee.amount))} ${fee.currency}`)
   return parts.length === 0 ? null : parts.join(', ')
 }

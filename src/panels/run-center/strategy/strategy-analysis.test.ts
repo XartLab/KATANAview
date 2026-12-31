@@ -737,6 +737,19 @@ it.each(['605990.XSHG', '004998.XSHE', '689990.XSHG', '309790.XSHE', '920999.BJS
     expect(costFillsOf(engineInstances(source, null)[0], null)[0].spec).toBeNull()
   },
 )
+it('旧镜像缺方向只认唯一的引擎委托，已有相反方向或重复映射时不借价', () => {
+  const book = ledger()
+  const [alpha] = engineInstances(view(), book)
+  const order = table(book, 'orders')[0]
+  expect(costFillsOf(alpha, book)[0].bench?.price).toBe('100')
+  expect(order.side).toBeUndefined()
+  const duplicate = { ...alpha, orders: [...alpha.orders, ...alpha.orders] }
+  expect(costFillsOf(duplicate, book)[0].bench).toBeNull()
+  order.side = 'sell'
+  expect(costFillsOf(alpha, book)[0].bench).toBeNull()
+  expect(strategyScope(alpha, alpha.orders[0], book).costs.get(alpha.fills[0])?.bps).toBeNull()
+})
+
 it('成本输入不借用其他账户的意图或其他品种的成交', () => {
   for (const kind of ['intents', 'trades'] as const) {
     const data = ledger()

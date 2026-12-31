@@ -209,10 +209,12 @@ export function CostView({
   const conclusion = costConclusion(section, groups)
   const closed = gross.get(currency)
   const share =
-    !stats.missingFees && closed && closed.gt(0) ? `${grouped(dec(stats.cost).div(closed).times(100), 1)}%` : dash
+    stats.feesComplete && closed && closed.gt(0) ? `${grouped(dec(stats.cost).div(closed).times(100), 1)}%` : dash
   const headline =
     conclusion.kind === 'fees'
-      ? t`缺 ${stats.missingFees} 笔手续费，暂不比较损耗`
+      ? stats.missingFees
+        ? t`缺 ${stats.missingFees} 笔手续费，暂不比较损耗`
+        : t`异币费用未折算，暂不比较损耗`
       : feeMode
         ? share === dash
           ? t`手续费共 ${money(stats.fee)} ${currency}，无已平仓毛利，不算占比。`
@@ -228,22 +230,24 @@ export function CostView({
     {
       id: 'cost',
       label: feeMode ? t`手续费` : t`共花`,
-      value: stats.missingFees ? dash : `${money(stats.cost)} ${currency}`,
+      value: !stats.feesComplete ? dash : `${money(stats.cost)} ${currency}`,
       hint: stats.missingFees
         ? stats.count === stats.missingFees
           ? t`手续费未回报`
           : t`已报手续费 ${money(stats.fee)} ${currency}`
-        : feeMode
-          ? t`滑点算不出`
-          : t`滑点 ${money(stats.slippage)} + 手续费 ${money(stats.fee)}`,
-      tone: !stats.missingFees && !feeMode && tone(stats.cost) === 'danger' ? 'danger' : 'neutral',
+        : !stats.feesComplete
+          ? t`异币费用未折算`
+          : feeMode
+            ? t`滑点算不出`
+            : t`滑点 ${money(stats.slippage)} + 手续费 ${money(stats.fee)}`,
+      tone: stats.feesComplete && !feeMode && tone(stats.cost) === 'danger' ? 'danger' : 'neutral',
     },
     {
       id: 'bps',
       label: t`合基点`,
-      value: bps(stats.costBps),
+      value: stats.feesComplete ? bps(stats.costBps) : dash,
       hint: feeMode ? t`只含手续费` : t`滑点 ${bps(stats.bps)}`,
-      tone: !feeMode && tone(stats.costBps) === 'danger' ? 'danger' : 'neutral',
+      tone: stats.feesComplete && !feeMode && tone(stats.costBps) === 'danger' ? 'danger' : 'neutral',
     },
     {
       id: 'share',
@@ -418,11 +422,15 @@ function CostRows({ rows, head, label }: { rows: RowItem[]; head: [string, strin
             {row.tag && <small>{row.tag}</small>}
           </span>
           <span data-end>{row.stats.count}</span>
-          <span data-end data-tone={tone(row.stats.costBps)}>
-            {bps(row.stats.costBps)}
+          <span data-end data-tone={tone(row.stats.feesComplete ? row.stats.costBps : null)}>
+            {row.stats.feesComplete ? bps(row.stats.costBps) : dash}
           </span>
-          <span data-end data-tone={tone(row.stats.missingFees ? null : row.stats.cost)}>
-            {row.stats.missingFees ? t`缺 ${row.stats.missingFees} 笔手续费` : money(row.stats.cost)}
+          <span data-end data-tone={tone(row.stats.feesComplete ? row.stats.cost : null)}>
+            {row.stats.missingFees
+              ? t`缺 ${row.stats.missingFees} 笔手续费`
+              : row.stats.feesComplete
+                ? money(row.stats.cost)
+                : t`异币费用未折算`}
           </span>
         </button>
       ))}
@@ -459,7 +467,9 @@ function OrderDetail({
   const rows = [...order.rows].sort((a, b) => (a.fill.time ?? 0) - (b.fill.time ?? 0))
   const fee = order.stats.missingFees
     ? t`缺 ${order.stats.missingFees} 笔手续费`
-    : t`手续费 ${money(order.stats.fee)} ${currency}`
+    : order.stats.feesComplete
+      ? t`手续费 ${money(order.stats.fee)} ${currency}`
+      : t`异币费用未折算`
   const age = first.ageMs
   const ageText =
     age === null
@@ -486,7 +496,7 @@ function OrderDetail({
             {` · ${ageText}`}
           </p>
           <p className="kc-cost-note">
-            {t`滑点 ${bps(order.stats.bps)} · ${fee} · 合计 ${bps(order.stats.costBps)} 基点`}
+            {t`滑点 ${bps(order.stats.bps)} · ${fee} · 合计 ${bps(order.stats.feesComplete ? order.stats.costBps : null)} 基点`}
           </p>
         </>
       )}

@@ -26,8 +26,7 @@ function sameFills(items: { sample: ExecutionSample; section: CostSection; value
       report.usable !== sample.fills.length ||
       report.sections.length !== 1 ||
       base.currency !== section.currency ||
-      section.stats.missingFees ||
-      section.stats.otherFees.length
+      !section.stats.feesComplete
     ) {
       excluded += sample.fills.length
       continue

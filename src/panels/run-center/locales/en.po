@@ -4346,6 +4346,16 @@ msgstr ""
 msgid "异币手续费另列"
 msgstr ""
 
+#: src/panels/run-center/strategy/CostPane.tsx
+#: src/panels/run-center/strategy/IntervalDetail.tsx
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "异币费用未折算"
+msgstr ""
+
+#: src/panels/run-center/strategy/CostPane.tsx
+msgid "异币费用未折算，暂不比较损耗"
+msgstr ""
+
 #: src/panels/run-center/strategy/ExecutionIssues.tsx
 msgid "异常"
 msgstr ""
@@ -7484,7 +7494,7 @@ msgid "滑点 {0}"
 msgstr "Slippage {0}"
 
 #. placeholder {0}: bps(order.stats.bps)
-#. placeholder {1}: bps(order.stats.costBps)
+#. placeholder {1}: bps(order.stats.feesComplete ? order.stats.costBps : null)
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "滑点 {0} · {fee} · 合计 {1} 基点"
 msgstr ""
@@ -8251,10 +8261,6 @@ msgstr ""
 #. placeholder {0}: stats.missingFees
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "缺 {0} 笔手续费，暂不比较损耗"
-msgstr ""
-
-#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
-msgid "缺 {unknown} 笔手续费"
 msgstr ""
 
 #: src/panels/run-center/strategy/OrderJourney.tsx

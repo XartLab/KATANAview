@@ -3,9 +3,9 @@ import type { EngineView } from '@katanaview/market/wire/engine'
 import type { LedgerState } from '@katanaview/ledger'
 import { useLingui } from '@lingui/react/macro'
 import { createStore, useSelector } from '@tanstack/react-store'
-import { useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { useDirectoryView } from '../../../connections/sources/data-sources'
-import { createPriorTradeClient, PRIOR_TRADE_BATCH } from '../../../connections/sources/trade-prices'
+import { usePriorTrades } from './use-prior-trades'
 import { PanelHostContext } from '../../kit/host'
 import { usePublishInstanceFocus } from '../../kit/order/instance-focus'
 import type { PanelContext } from '../../kit/types'
@@ -16,7 +16,6 @@ import {
   priorTradeKey,
   priorTradeQueries,
   strategyReview,
-  type PriorTradeAnswer,
 } from './analysis'
 import {
   engineKey,
@@ -32,8 +31,6 @@ import type { StrategyInstance, StrategyView } from './types'
 
 // 页签切换会卸载面板。只按宿主和窗格记选择，行情与台账始终从新快照解析。
 const selections = new WeakMap<object, Map<string, Selection>>()
-
-const priorTrades = createPriorTradeClient()
 
 const NO_LEDGER = createStore<LedgerState>({ version: 0, status: 'unavailable', formatFound: null, exported: false })
 
@@ -81,9 +78,6 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
     [compareCosts, instances, selected, data],
   )
   // 引擎策略的成交没有到达价：事后问服务存的逐笔成交。问过的不再问；服务读不到就保持缺基准，手续费部分照常。
-  const [prior, setPrior] = useState<ReadonlyMap<string, PriorTradeAnswer>>(new Map())
-  const loading = useRef(false)
-  const [failed, setFailed] = useState<ReadonlySet<string>>(new Set())
   const queries = useMemo(() => {
     // 订单号只在实例内唯一。先各自找首笔成交，再按品种和时刻合并同一条行情查询。
     const recent = (a: { at: number }, b: { at: number }) => b.at - a.at
@@ -91,29 +85,7 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
     const other = peers.flatMap(({ fills }) => priorTradeQueries(fills)).sort(recent)
     return [...new Map([...selectedFirst, ...other].map((q) => [priorTradeKey(q), q])).values()]
   }, [baseCosts, peers])
-  // 成功的批次立即进入统计，失败的留到显式重试。心跳带来新快照时仍只派一批。
-  const pending = useMemo(
-    () => queries.filter((q) => !prior.has(priorTradeKey(q)) && !failed.has(priorTradeKey(q))),
-    [queries, prior, failed],
-  )
-  useEffect(() => {
-    if (loading.current || !pending.length) return
-    const batch = pending.slice(0, PRIOR_TRADE_BATCH)
-    loading.current = true
-    void priorTrades(batch).then((results) => {
-      loading.current = false
-      if (!results) {
-        setFailed((current) => new Set([...current, ...batch.map(priorTradeKey)]))
-        return
-      }
-      setPrior((current) => {
-        const next = new Map(current)
-        for (const { instrument, at, price, time } of results)
-          next.set(priorTradeKey({ instrument, at }), price === null || time === null ? null : { price, time })
-        return next
-      })
-    })
-  }, [pending])
+  const { prior, pending, failedPrices, retryPrices } = usePriorTrades(queries)
   const costFills = useMemo(() => applyPriorTrades(baseCosts, prior), [baseCosts, prior])
   const instanceCosts = useMemo(() => {
     if (!compareCosts) return
@@ -121,7 +93,6 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
     if (selected) map.set(selected, costFills)
     return map
   }, [compareCosts, peers, prior, selected, costFills])
-  const failedPrices = queries.filter((q) => failed.has(priorTradeKey(q))).length
   usePublishInstanceFocus(ctx, focus)
 
   // 仅在切换实例、品种或选中成交时联动。心跳不能把用户手动查看的图表再拉回来。
@@ -146,9 +117,9 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
     costFills,
     instanceCosts,
     costTrips,
-    costPending: pending.length > 0,
+    costPending: pending,
     failedPrices,
-    retryPrices: () => setFailed(new Set()),
+    retryPrices,
     symbol,
     order,
     fill,

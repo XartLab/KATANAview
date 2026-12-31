@@ -114,6 +114,15 @@ function linkedTraceData(orders: BoardOrder[], fills: BoardFill[], ledger: Ledge
   if (data) {
     const linked = new Set(fills.map((fill) => fill.ledgerId))
     data.trades = data.trades.filter((trade) => linked.has(trade.id))
+    // 旧委托可能缺方向。只取唯一关联的引擎委托方向，成交仍要单独核对，不覆盖已有方向。
+    if (data.orders.some((o) => o.side === undefined)) {
+      data.orders = data.orders.map((o) => {
+        if (o.side !== undefined) return o
+        const matches = orders.filter((row) => row.ledgerId === o.id && row.instrumentId === o.instrument)
+        const side = matches.length === 1 ? matches[0]!.orderSide : null
+        return side === 'BUY' || side === 'SELL' ? { ...o, side: side === 'BUY' ? 'buy' : 'sell' } : o
+      })
+    }
   }
   return data
 }
@@ -190,7 +199,14 @@ export function strategyScope(
 export function costFillsOf(instance: StrategyInstance | null, ledger: Ledger | null): CostFill[] {
   if (!instance) return []
   const fills = uniqueFills(instance.fills)
-  const data = linkedTraceData(instance.orders, fills, ledger)
+  return costFillsFromTrace(instance, linkedTraceData(instance.orders, fills, ledger), fills)
+}
+
+export function costFillsFromTrace(
+  instance: StrategyInstance,
+  data: TraceData | null,
+  fills = uniqueFills(instance.fills),
+) {
   const orders = new Map(data?.orders.map((order) => [order.id, order]))
   const trades = new Map(data?.trades.map((trade) => [trade.id, trade]))
   const methods = new Map<string, BoardOrder | null>()
@@ -205,7 +221,7 @@ export function costFillsOf(instance: StrategyInstance | null, ledger: Ledger | 
       !instance.ledgerAccountId ||
       order.accountId !== instance.ledgerAccountId ||
       order.instrument !== row.instrumentId ||
-      order.side.toUpperCase() !== row.orderSide
+      order.side?.toUpperCase() !== row.orderSide
     )
       continue
     const source = costSource(order, orders, data, instance.id)
@@ -233,6 +249,7 @@ export function costFillsOf(instance: StrategyInstance | null, ledger: Ledger | 
       trade.accountId === instance.ledgerAccountId &&
       trade.instrument === fill.instrumentId &&
       trade.side.toUpperCase() === fill.orderSide &&
+      owner?.orderSide === fill.orderSide &&
       entry?.order === order
         ? trade
         : undefined

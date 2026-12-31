@@ -228,7 +228,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
     {
       id: 'fees',
       label: t`手续费`,
-      value: prices.length && !stats.missingFees ? money(stats.fee) : '—',
+      value: prices.length && stats.feesComplete ? money(stats.fee) : '—',
       hint: stats.missingFees
         ? t`缺 ${stats.missingFees} 笔手续费`
         : stats.otherFees.length
@@ -244,8 +244,8 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
     {
       id: 'cost',
       label: t`执行损耗`,
-      value: sectionPrices && !stats.missingFees ? money(stats.cost) : '—',
-      hint: sectionPrices && stats.costBps ? money(stats.costBps) + ' bp' : '—',
+      value: sectionPrices && stats.feesComplete ? money(stats.cost) : '—',
+      hint: sectionPrices && stats.feesComplete && stats.costBps ? money(stats.costBps) + ' bp' : '—',
     },
   ] satisfies (ExecutionMetric & { hint?: string })[]
   const detail = page === 'market' && prices.length ? items.find((x) => x.id === metric && x.value !== '—') : null
@@ -416,7 +416,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
             inspect(id, filter?.symbol, range, filter?.venue, filter?.method)
             setGapsOnly(!!filter?.gaps)
             setSection(key(source))
-            setMetric(filter?.gaps || source.stats.missingFees ? 'orders' : source.basis === 'none' ? 'fees' : 'cost')
+            setMetric(filter?.gaps || !source.stats.feesComplete ? 'orders' : source.basis === 'none' ? 'fees' : 'cost')
           }}
         />
       ) : page === 'issues' ? (

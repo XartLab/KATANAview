@@ -116,6 +116,22 @@ it('按可计费成交汇总，缺费、付异币费时整笔留在缺口，零�
   expect(statsOf(rows.filter((r) => !feeGap(r)))).toMatchObject({ count: 2, fee: '-0.25', slippage: '7', cost: '6.75' })
 })
 
+it('同组两笔异币费用正负抵消也不能冒充完整损耗。明确零费可以排名', () => {
+  const fees = (amount: string) => [{ kind: 'commission' as const, currency: 'BTC', amount }]
+  const section = costReport([
+    fill({ order: 'B', price: '102', fees: fees('0.001') }),
+    fill({ order: 'B', price: '103', fees: fees('-0.001') }),
+    fill({ order: 'A', price: '101', fees: fees('0') }),
+  ]).sections[0]!
+  const groups = groupCosts(section.rows, ['venue'], hourIn('UTC'))
+  expect(section.stats).toMatchObject({ feesComplete: false, missingFees: 0, slippage: '6' })
+  expect(costConclusion(section, groups)).toEqual({ kind: 'fees' })
+  expect(groupOrders(groups[0]!).map((r) => [r.key, r.stats.feesComplete])).toEqual([
+    ['A', true],
+    ['B', false],
+  ])
+})
+
 it('快照被截断时只含已知成交', () => {
   expect(costReport([fill()], { truncated: true }).truncated).toBe(true)
   expect(costReport([fill()]).truncated).toBe(false)

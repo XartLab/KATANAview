@@ -67,7 +67,8 @@ export function qualityRows(trades: readonly TradeTableRow[], data: TraceData): 
     const mid = book ? dec(book.bid).plus(book.ask).div(2) : null
     // 没记手续费和手续费是 0 是两回事
     const fees = fills.flatMap((fill) => fill.fees)
-    const paid = linear && fees.length > 0 && fees.every((fee) => fee.currency === linear.quote)
+    const paid =
+      linear && fills.every((fill) => fill.fees.length > 0) && fees.every((fee) => fee.currency === linear.quote)
     return {
       id: head.id,
       accountId: head.accountId,

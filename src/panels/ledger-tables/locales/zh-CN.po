@@ -550,6 +550,10 @@ msgstr "不会触发"
 msgid "不可知：这张单没有意图记录（旧来源或导入）"
 msgstr "不可知：这张单没有意图记录（旧来源或导入）"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "不含等待成本"
+msgstr "不含等待成本"
+
 #: src/panels/ledger-tables/nav-view.ts
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "不对比"
@@ -1088,6 +1092,14 @@ msgstr "到达价（{name} {value}，{seconds} 秒前）"
 msgid "到达价（{name} {value}）"
 msgstr "到达价（{name} {value}）"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "到达滑点"
+msgstr "到达滑点"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "到达滑点 bp"
+msgstr "到达滑点 bp"
+
 #. placeholder {0}: Math.min(SAMPLE_ROWS, analysis.preview.rows)
 #. placeholder {1}: analysis.preview.rows
 #: src/panels/ledger-tables/ImportDialog.tsx
@@ -1163,6 +1175,10 @@ msgstr "占用保证金"
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "印花税"
 msgstr "印花税"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "历史行情读取失败"
+msgstr "历史行情读取失败"
 
 #. placeholder {0}: qty(round, round.lotQty)
 #: src/panels/ledger-tables/round-columns.ts
@@ -1807,6 +1823,10 @@ msgstr "已成交"
 msgid "已成超过目标"
 msgstr "已成超过目标"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "已报费用 {fee}"
+msgstr "已报费用 {fee}"
+
 #: src/panels/ledger-tables/ledger-view.ts
 #: src/panels/ledger-tables/PendingDialog.tsx
 msgid "已拒绝"
@@ -1973,6 +1993,10 @@ msgstr "开仓时间"
 msgid "开盘集合竞价价"
 msgstr "开盘集合竞价价"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "异币费用未折算"
+msgstr "异币费用未折算"
+
 #: src/panels/ledger-tables/OrderProgressTable.tsx
 msgid "异常优先"
 msgstr "异常优先"
@@ -2067,6 +2091,10 @@ msgctxt "count"
 msgid "成交"
 msgstr "成交"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "成交与执行记录未完整对应，无法核算整单损耗"
+msgstr "成交与执行记录未完整对应，无法核算整单损耗"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "成交价"
 msgstr "成交价"
@@ -2074,6 +2102,10 @@ msgstr "成交价"
 #: src/panels/ledger-tables/trades-columns.tsx
 msgid "成交价依据"
 msgstr "成交价依据"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "成交前价读取失败"
+msgstr "成交前价读取失败"
 
 #. placeholder {0}: step.fill.execId
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
@@ -2175,6 +2207,10 @@ msgstr "手续费 {0} {1}"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "手续费币种"
 msgstr "手续费币种"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "手续费未回报"
+msgstr "手续费未回报"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "手续费要写成十进制数；没有就留空"
@@ -2384,6 +2420,10 @@ msgstr "按现在的资金，其他仓位价格不变时，这个价格跌到 0 
 #: src/panels/ledger-tables/StrategyBar.tsx
 msgid "按策略筛选"
 msgstr "按策略筛选"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "损耗"
+msgstr "损耗"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "换一个文件…"
@@ -2742,6 +2782,10 @@ msgstr "期货、永续的市值是名义值，这一版不按权重再平衡"
 msgid "未取整"
 msgstr "未取整"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "未回报"
+msgstr "未回报"
+
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "未定版"
 msgstr "未定版"
@@ -2772,6 +2816,10 @@ msgstr "未知交易所"
 msgid "未知币种"
 msgstr "未知币种"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "未记录到达价"
+msgstr "未记录到达价"
+
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "未设"
 msgstr "未设"
@@ -2783,6 +2831,10 @@ msgstr "未连接本机服务，不能下单"
 #: src/panels/ledger-tables/OrderProgressCell.tsx
 msgid "本单"
 msgstr "本单"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "本单执行损耗"
+msgstr "本单执行损耗"
 
 #: src/panels/ledger-tables/nav-view.ts
 #: src/panels/ledger-tables/NavBenchmark.tsx
@@ -2998,6 +3050,10 @@ msgstr "正在向 {exchange} 核对能卖多少…"
 msgid "正在向服务读保证金"
 msgstr "正在向服务读保证金"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "正在核对下单时盘口"
+msgstr "正在核对下单时盘口"
+
 #: src/panels/ledger-tables/CloseDialog.tsx
 msgid "正在核对会撤哪几张挂单…"
 msgstr "正在核对会撤哪几张挂单…"
@@ -3005,6 +3061,10 @@ msgstr "正在核对会撤哪几张挂单…"
 #: src/panels/ledger-tables/use-today.ts
 msgid "正在读取台账"
 msgstr "正在读取台账"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "正在读取成交前价"
+msgstr "正在读取成交前价"
 
 #: src/panels/ledger-tables/loss-limits-model.ts
 msgid "正常"
@@ -3146,10 +3206,6 @@ msgstr "没有这个账户"
 msgid "没核全：{0}"
 msgstr "没核全：{0}"
 
-#: src/panels/ledger-tables/OrderTraceDialog.tsx
-msgid "没记到达价，滑点算不出"
-msgstr "没记到达价，滑点算不出"
-
 #: src/panels/ledger-tables/position-risk.ts
 msgid "没记资金"
 msgstr "没记资金"
@@ -3209,10 +3265,6 @@ msgstr "滑点"
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "滑点 {bps} bps（相对{0}）"
 msgstr "滑点 {bps} bps（相对{0}）"
-
-#: src/panels/ledger-tables/OrderTraceDialog.tsx
-msgid "滑点 bps"
-msgstr "滑点 bps"
 
 #: src/panels/ledger-tables/fill-check.ts
 msgid "漏记 {qty}"
@@ -3545,11 +3597,20 @@ msgstr "维持保证金率跌到 100% 就到强平线"
 msgid "编码"
 msgstr "编码"
 
+#. placeholder {0}: stats.missingFees
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "缺 {0} 笔手续费"
+msgstr "缺 {0} 笔手续费"
+
 #. placeholder {0}: row.name
 #. placeholder {1}: why[row.why!]
 #: src/panels/ledger-tables/BookNotes.tsx
 msgid "缺 {0}：{1}"
 msgstr "缺 {0}：{1}"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "缺 {missing} 笔手续费"
+msgstr "缺 {missing} 笔手续费"
 
 #: src/panels/ledger-tables/fill-check.ts
 msgid "缺 {names} 的合约规格，{count, plural, other {# 笔没法比}}"
@@ -3559,6 +3620,10 @@ msgstr "缺 {names} 的合约规格，{count, plural, other {# 笔没法比}}"
 msgctxt "tooltip"
 msgid "缺品种规格，乘数和币种未知，不出交易"
 msgstr "缺品种规格，乘数和币种未知，不出交易"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "缺少合约规格或基准不一致，无法合计损耗"
+msgstr "缺少合约规格或基准不一致，无法合计损耗"
 
 #: src/panels/ledger-tables/OrderProgressCell.tsx
 msgid "缺少母单记录"
@@ -4090,6 +4155,10 @@ msgstr "重置台账"
 msgid "重置台账…"
 msgstr "重置台账…"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "重试"
+msgstr "重试"
+
 #: src/panels/ledger-tables/FillCheckLine.tsx
 msgid "重连核对"
 msgstr "重连核对"
@@ -4158,3 +4227,7 @@ msgstr "预估盈亏含开平手续费"
 #: src/panels/ledger-tables/ProtectionLevels.tsx
 msgid "预估盈亏含开平手续费。"
 msgstr "预估盈亏含开平手续费。"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "首笔成交前 5 秒内没有可用逐笔"
+msgstr "首笔成交前 5 秒内没有可用逐笔"

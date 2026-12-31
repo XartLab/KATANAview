@@ -4346,6 +4346,16 @@ msgstr "异币手续费单列"
 msgid "异币手续费另列"
 msgstr "异币手续费另列"
 
+#: src/panels/run-center/strategy/CostPane.tsx
+#: src/panels/run-center/strategy/IntervalDetail.tsx
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "异币费用未折算"
+msgstr "异币费用未折算"
+
+#: src/panels/run-center/strategy/CostPane.tsx
+msgid "异币费用未折算，暂不比较损耗"
+msgstr "异币费用未折算，暂不比较损耗"
+
 #: src/panels/run-center/strategy/ExecutionIssues.tsx
 msgid "异常"
 msgstr "异常"
@@ -7484,7 +7494,7 @@ msgid "滑点 {0}"
 msgstr "滑点 {0}"
 
 #. placeholder {0}: bps(order.stats.bps)
-#. placeholder {1}: bps(order.stats.costBps)
+#. placeholder {1}: bps(order.stats.feesComplete ? order.stats.costBps : null)
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "滑点 {0} · {fee} · 合计 {1} 基点"
 msgstr "滑点 {0} · {fee} · 合计 {1} 基点"
@@ -8252,10 +8262,6 @@ msgstr "缺 {0} 笔手续费"
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "缺 {0} 笔手续费，暂不比较损耗"
 msgstr "缺 {0} 笔手续费，暂不比较损耗"
-
-#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
-msgid "缺 {unknown} 笔手续费"
-msgstr "缺 {unknown} 笔手续费"
 
 #: src/panels/run-center/strategy/OrderJourney.tsx
 msgid "缺事件时间"

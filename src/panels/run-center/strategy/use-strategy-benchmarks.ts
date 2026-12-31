@@ -72,7 +72,7 @@ async function load(job: Query, signal: AbortSignal): Promise<Benchmarks> {
 }
 
 // 仅在查看这组已结束的委托时读逐笔。不保留整段行情，心跳也不重复发请求。
-function useStrategyBenchmarks(
+export function useStrategyBenchmarks(
   samples: ExecutionSample[],
   ids: readonly string[],
   compare: Set<ExecutionSample>,

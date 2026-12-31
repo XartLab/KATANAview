@@ -79,6 +79,8 @@ export type CostStats = {
   bps: string
   /** 缺费时只保留已知小计，不用于比较或推断合计。 */
   missingFees: number
+  /** 逐笔都已报费且可以同币计入。异币费用不得用计价币小计代替。 */
+  feesComplete: boolean
   /** 同计价币的手续费，返佣为负。 */
   fee: string
   otherFees: Fee[]
@@ -121,6 +123,8 @@ const bpsOf = (amount: Dec, notional: Dec) =>
 // 不拿整笔的滑点冒充损耗。异币费用缺成交时汇率时，它所在的成交也不能进入同币小计。
 export const feeGap = (row: PricedFill) => row.fill.fees === null || row.otherFees.some((f) => !dec(f.amount).isZero())
 
+const comparable = (s: CostStats) => (s.feesComplete ? s.costBps : null)
+
 export function statsOf(rows: readonly PricedFill[]): CostStats {
   let notional = ZERO
   let slippage = ZERO
@@ -143,6 +147,7 @@ export function statsOf(rows: readonly PricedFill[]): CostStats {
     fee: canon(fee),
     otherFees: sumFees(others),
     missingFees,
+    feesComplete: !rows.some(feeGap),
     cost: canon(cost),
     costBps: missingFees || rows.some((row) => dec(row.notional).isZero()) ? null : canon(bpsOf(cost, notional)),
   }
@@ -279,7 +284,7 @@ export function dailyCosts<T>(instances: ReadonlyMap<T, readonly CostFill[]>, no
     ({ section: a }, { section: b }) =>
       a.currency.localeCompare(b.currency) ||
       a.basis.localeCompare(b.basis) ||
-      compareRate(b.stats.costBps, a.stats.costBps),
+      compareRate(comparable(b.stats), comparable(a.stats)),
   )
   return {
     period: [start, end] as const,
@@ -319,7 +324,7 @@ export function dailyBreakdown<T>(rows: DailyRow<T>[], period: readonly [number,
       (a, b) =>
         a.currency.localeCompare(b.currency) ||
         a.basis.localeCompare(b.basis) ||
-        compareRate(b.stats.missingFees ? null : b.stats.cost, a.stats.missingFees ? null : a.stats.cost) ||
+        compareRate(b.stats.feesComplete ? b.stats.cost : null, a.stats.feesComplete ? a.stats.cost : null) ||
         a.value.localeCompare(b.value),
     )
 }
@@ -391,8 +396,9 @@ export function groupCosts(
     })
     .sort(
       (a, b) =>
+        Number(b.stats.feesComplete) - Number(a.stats.feesComplete) ||
         Number(b.enough) - Number(a.enough) ||
-        compareRate(b.stats.costBps, a.stats.costBps) ||
+        compareRate(comparable(b.stats), comparable(a.stats)) ||
         compare(b.stats.notional, a.stats.notional) ||
         a.key.localeCompare(b.key),
     )
@@ -412,7 +418,9 @@ export function groupOrders(group: Pick<CostGroup, 'rows'>): CostOrder[] {
   for (const row of group.rows) orders.set(row.fill.order, [...(orders.get(row.fill.order) ?? []), row])
   return [...orders]
     .map(([key, rows]) => ({ key, rows, stats: statsOf(rows) }))
-    .sort((a, b) => compareRate(b.stats.costBps, a.stats.costBps) || compare(b.stats.notional, a.stats.notional))
+    .sort(
+      (a, b) => compareRate(comparable(b.stats), comparable(a.stats)) || compare(b.stats.notional, a.stats.notional),
+    )
 }
 
 export type CostConclusion =
@@ -424,7 +432,7 @@ export type CostConclusion =
 
 /** 一句结论：样本不到 5 笔不下；够数的批次里最贵的那批，要是合计没多付就说没有。 */
 export function costConclusion(section: Pick<CostSection, 'stats'>, groups: readonly CostGroup[]): CostConclusion {
-  if (section.stats.missingFees) return { kind: 'fees' }
+  if (!section.stats.feesComplete) return { kind: 'fees' }
   if (section.stats.count < MIN_SAMPLE) return { kind: 'few' }
   const [top] = groups
   if (!top?.enough || top.stats.costBps === null) return { kind: 'thin' }

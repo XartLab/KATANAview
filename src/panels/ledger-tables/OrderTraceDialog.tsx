@@ -26,6 +26,23 @@ import { engineFresh } from '@katanaview/market/wire/engine'
 import { engine } from '../../connections/service/engine'
 import { useNow } from '../../ui/use-now'
 import { traceFromEngine } from '../run-center/strategy/analysis-engine'
+import { applyPriorTrades, costFillsFromTrace, priorTradeQueries } from '../run-center/strategy/analysis'
+import { useSelector } from '@tanstack/react-store'
+import { openSourceIds } from '../../connections/connect/connection'
+import { usePanelHost } from '../kit/host'
+import { useStrategyBenchmarks } from '../run-center/strategy/use-strategy-benchmarks'
+import { done, executionRows } from '../run-center/strategy/execution-monitor'
+import {
+  leafKeys,
+  orderCost,
+  orderMismatch,
+  orderWindow,
+  priceFromBook,
+  type ExecutionSample,
+} from '../run-center/strategy/interval-cost'
+import type { StrategyInstance } from '../run-center/strategy/types'
+import { usePriorTrades } from '../run-center/strategy/use-prior-trades'
+import { useCostBasisLabels } from '../run-center/strategy/use-cost-exclusions'
 import { translateMessage } from '../../i18n/translate-message'
 import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -33,7 +50,7 @@ import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { ListTable, type ListColumn } from '../kit/table/ListTable'
 import type { PanelDialogProps } from '../kit/types'
-import { feeSummary, slippageBps, slippageTone } from './order-trace-view'
+import { feeSummary, slippageBps, slippageTone, type TraceData } from './order-trace-view'
 import {
   ORDER_STATE_NAMES,
   ORDER_TYPE_NAMES,
@@ -101,7 +118,7 @@ const BASIS_NAMES: Record<ArrivalBasis, MessageDescriptor> = {
 /** 到达价写成「到达价（中间价 100.5，3 秒前）」：是哪一种价、价多少、取价时它有多旧；旧记录没有数据时间戳就不写多旧。 */
 function arrivalText(arrival: Arrival): string {
   const book = arrivalBook(arrival)
-  if (!book) return i18n._(msg`没记到达价，滑点算不出`)
+  if (!book) return i18n._(msg`未记录到达价`)
   const value = book.basis === 'mid' ? dec(book.bid).plus(book.ask).div(2).toFixed() : book.bid
   const name = i18n._(BASIS_NAMES[book.basis])
   if (arrival.dataTime == null) return i18n._(msg`到达价（${name} ${value}）`)
@@ -144,7 +161,7 @@ function TraceBody({ target }: { target: TraceParams }) {
     !state.code && state.view && !state.view.protocolMismatch && engineFresh(state.view, now) ? state.view : null
   const id = 'orderId' in target ? target.orderId : undefined
   const read = useCallback((ledger: Ledger) => traceFromEngine(ledger, source, id), [source, id])
-  const { data, owner, parents } = useLedgerRead(read)
+  const { data, instance, parents } = useLedgerRead(read)
   const accounts = useLedgerRead(readAccounts)
   const places = useInstrumentPlaces()
   const [selected, setSelected] = useState<string | null>(null)
@@ -167,8 +184,8 @@ function TraceBody({ target }: { target: TraceParams }) {
     const p = places(instrument)
     switch (step.stage) {
       case 'intent': {
-        const who = BY_NAMES(step.by, step.agent, step.strategyId ?? owner ?? null)
-        const where = step.arrival ? arrivalText(step.arrival) : t`没记到达价，滑点算不出`
+        const who = BY_NAMES(step.by, step.agent, step.strategyId ?? instance?.id ?? null)
+        const where = step.arrival ? arrivalText(step.arrival) : t`未记录到达价`
         const version =
           step.by === 'strategy'
             ? step.strategyVersionId
@@ -204,7 +221,7 @@ function TraceBody({ target }: { target: TraceParams }) {
         const fee = feeSummary(step.fill.fees)
         const parts = [
           `${formatQty(step.fill.qty, p.qty)} @ ${formatPrice(step.fill.price, p.price)}`,
-          fee ? t`费用 ${fee}` : '',
+          fee ? t`费用 ${fee}` : t`手续费未回报`,
           step.fill.execId ? t`成交号 ${step.fill.execId}` : t`台账成交 ${step.fill.tradeId}`,
           bps ? t`滑点 ${bps} bps（相对${basis ?? ''}）` : '',
         ]
@@ -215,11 +232,13 @@ function TraceBody({ target }: { target: TraceParams }) {
           return { stage: t`台账`, text: t`成交按子单入账，选择下方子单查看明细` }
         if (step.count === 0) return { stage: t`台账`, text: t`还没有成交入账` }
         const fee = feeSummary(step.fees)
+        const missing = resolved.kind === 'order' ? resolved.trace.fills.filter((fill) => !fill.fees.length).length : 0
         const qty = formatQty(step.qty, p.qty)
         const parts = [
           t`入账 ${step.count} 笔，共 ${qty}`,
           step.avgPrice ? t`均价 ${formatPrice(step.avgPrice, p.price)}` : '',
-          fee ? t`费用 ${fee}` : '',
+          fee ? (missing ? t`已报费用 ${fee}` : t`费用 ${fee}`) : '',
+          missing ? t`缺 ${missing} 笔手续费` : '',
         ]
         return { stage: t`台账`, text: parts.filter(Boolean).join(' · ') }
       }
@@ -279,7 +298,7 @@ function TraceBody({ target }: { target: TraceParams }) {
               <strong>{current.avgPrice ? formatPrice(current.avgPrice, places(instrument).price) : '—'}</strong>
             </span>
             <span>
-              {t`滑点`} <strong>{bps ? bps + ' bps' : '—'}</strong>
+              {t`到达滑点`} <strong>{bps ? bps + ' bp' : '—'}</strong>
             </span>
             <span>
               {current.scope === 'parent'
@@ -289,6 +308,9 @@ function TraceBody({ target }: { target: TraceParams }) {
                   : null}
             </span>
           </div>
+          {instance && current.scope !== 'conflict' && dec(current.filledQty).gt(0) && (
+            <TraceCost data={data} instance={instance} node={current} />
+          )}
         </section>
       )}
       <ol className="kc-ot-steps" aria-label={t`追踪时间线`}>
@@ -330,6 +352,93 @@ function TraceBody({ target }: { target: TraceParams }) {
           />
         </section>
       )}
+    </div>
+  )
+}
+
+// 与运行中心沿用同一母单执行期和同一批已核实的逐笔。事后取价不能填入到达价。
+function TraceCost({ data, instance, node }: { data: TraceData; instance: StrategyInstance; node: OrderProgress }) {
+  const { t } = useLingui()
+  const labels = useCostBasisLabels()
+  const host = usePanelHost()
+  const ids = openSourceIds(useSelector(host.store, (s) => s.prefs.connections))
+  const sample = useMemo<ExecutionSample | null>(() => {
+    const rows = executionRows(instance.orders, 0, null)
+    const matches = rows.filter(({ order }) => order.ledgerId === node.order.id)
+    const row = matches[0]
+    if (matches.length !== 1 || !row?.filled || !dec(row.filled).eq(node.filledQty)) return null
+    const window = orderWindow(rows, row)
+    if (!window) return null
+    const keys = leafKeys(rows, row)
+    const scoped = costFillsFromTrace(instance, data).filter((f) => keys.has(f.order))
+    if (scoped.some((f) => !f.ledgerOrderId) || orderMismatch(window, rows, row, scoped)) return null
+    return { row, window, fills: scoped, issue: done(row.order) ? null : 'running' }
+  }, [data, instance, node])
+  const queries = useMemo(() => priorTradeQueries(sample?.fills ?? []), [sample])
+  const { prior, pending, failedPrices, retryPrices } = usePriorTrades(queries)
+  const priced = applyPriorTrades(sample?.fills ?? [], prior)
+  const replay = sample && !pending && !failedPrices && priced.every((f) => !f.bench) ? [sample] : []
+  const history = useStrategyBenchmarks(replay, ids, new Set(), undefined)
+  if (!sample) return <div className="kc-ot-metrics">{t`成交与执行记录未完整对应，无法核算整单损耗`}</div>
+  if (failedPrices)
+    return (
+      <div className="kc-ot-metrics">
+        {t`成交前价读取失败`}
+        <Button size="sm" onClick={retryPrices}>{t`重试`}</Button>
+      </div>
+    )
+  if (pending) return <div className="kc-ot-metrics">{t`正在读取成交前价`}</div>
+  if (history.pending) return <div className="kc-ot-metrics">{t`正在核对下单时盘口`}</div>
+  const source = replay.length ? history.lookup(sample.window) : undefined
+  if (source?.missing === 'failed')
+    return (
+      <div className="kc-ot-metrics">
+        {t`历史行情读取失败`}
+        <Button size="sm" onClick={history.retry}>{t`重试`}</Button>
+      </div>
+    )
+  const cost = orderCost(priceFromBook(priced, source?.book))
+  if (!cost)
+    return (
+      <div className="kc-ot-metrics">
+        {priced.some((f) => f.benchMissing)
+          ? t`首笔成交前 5 秒内没有可用逐笔`
+          : t`缺少合约规格或基准不一致，无法合计损耗`}
+      </div>
+    )
+  const { stats, currency, benchmark, basis } = cost
+  return (
+    <div className="kc-ot-metrics" role="group" aria-label={t`本单执行损耗`}>
+      <span>
+        {labels[basis]} <strong>{benchmark}</strong>
+      </span>
+      <span>
+        {t`滑点`}{' '}
+        <strong>
+          {stats.slippage} {currency}
+        </strong>
+      </span>
+      {stats.missingFees ? (
+        <span>{t`缺 ${stats.missingFees} 笔手续费`}</span>
+      ) : !stats.feesComplete ? (
+        <span>{t`异币费用未折算`}</span>
+      ) : (
+        <>
+          <span>
+            {t`手续费`}{' '}
+            <strong>
+              {stats.fee} {currency}
+            </strong>
+          </span>
+          <span>
+            {t`损耗`}{' '}
+            <strong>
+              {stats.cost} {currency}
+            </strong>
+          </span>
+        </>
+      )}
+      {basis === 'before_fill' && <span>{t`不含等待成本`}</span>}
     </div>
   )
 }
@@ -395,11 +504,11 @@ function fillColumns(places: { price: number | null; qty: number | null }): List
       label: i18n._(msg`手续费`),
       width: 110,
       align: 'end',
-      text: (f) => feeSummary(f.fees) ?? '—',
+      text: (f) => feeSummary(f.fees) ?? i18n._(msg`未回报`),
     },
     {
       id: 'slip',
-      label: i18n._(msg`滑点 bps`),
+      label: i18n._(msg`到达滑点 bp`),
       width: 150,
       align: 'end',
       text: (f) => {
@@ -462,7 +571,7 @@ function treeColumns(
     },
     {
       id: 'slip',
-      label: i18n._(msg`滑点 bps`),
+      label: i18n._(msg`到达滑点 bp`),
       width: 100,
       align: 'end',
       text: ({ node }) => slippageBps(node.slippage) ?? '—',

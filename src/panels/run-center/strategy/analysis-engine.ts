@@ -346,13 +346,12 @@ export function traceFromEngine(ledger: Ledger, source: EngineView | null, id: s
   const instance = matches[0]!
   const parents = new Map<string, string>()
   for (const o of instance.orders) if (o.ledgerId && o.parentLedgerId) parents.set(o.ledgerId, o.parentLedgerId)
-  const owner = instance.id
-  if (!parents.size) return { data, owner }
+  if (!parents.size) return { data, instance }
   const orders = data.orders.map((o) => {
     const parentId = parents.get(o.id)
     return parentId && !o.parentId && o.accountId === target.accountId && o.instrument === target.instrument
       ? { ...o, parentId }
       : o
   })
-  return { data: { ...data, orders }, owner, parents }
+  return { data: { ...data, orders }, instance, parents }
 }

@@ -231,8 +231,10 @@ function StrategyCosts({ view, openCosts, slice, onSlice }: ComparisonProps) {
           {stats.otherFees.length > 0 && ' + ' + feeItemsText(stats.otherFees)}
         </td>
         <td>{measured ? dec(stats.slippage).toFormat(2) : '—'}</td>
-        <td>{measured && !stats.missingFees ? dec(stats.cost).toFormat(2) : '—'}</td>
-        <td>{measured && stats.costBps !== null ? dec(stats.costBps).toFormat(2) + ' bp' : '—'}</td>
+        <td>{measured && stats.feesComplete ? dec(stats.cost).toFormat(2) : '—'}</td>
+        <td>
+          {measured && stats.feesComplete && stats.costBps !== null ? dec(stats.costBps).toFormat(2) + ' bp' : '—'}
+        </td>
       </>
     )
   }

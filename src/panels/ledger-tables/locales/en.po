@@ -550,6 +550,10 @@ msgstr "Never reached"
 msgid "不可知：这张单没有意图记录（旧来源或导入）"
 msgstr "Unknown: this order has no intent record (older source or import)"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "不含等待成本"
+msgstr ""
+
 #: src/panels/ledger-tables/nav-view.ts
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "不对比"
@@ -1088,6 +1092,14 @@ msgstr "Arrival ({name} {value}, {seconds}s ago)"
 msgid "到达价（{name} {value}）"
 msgstr "Arrival ({name} {value})"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "到达滑点"
+msgstr ""
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "到达滑点 bp"
+msgstr ""
+
 #. placeholder {0}: Math.min(SAMPLE_ROWS, analysis.preview.rows)
 #. placeholder {1}: analysis.preview.rows
 #: src/panels/ledger-tables/ImportDialog.tsx
@@ -1163,6 +1175,10 @@ msgstr "Margin used"
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "印花税"
 msgstr "Stamp duty"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "历史行情读取失败"
+msgstr ""
 
 #. placeholder {0}: qty(round, round.lotQty)
 #: src/panels/ledger-tables/round-columns.ts
@@ -1807,6 +1823,10 @@ msgstr "Filled"
 msgid "已成超过目标"
 msgstr ""
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "已报费用 {fee}"
+msgstr ""
+
 #: src/panels/ledger-tables/ledger-view.ts
 #: src/panels/ledger-tables/PendingDialog.tsx
 msgid "已拒绝"
@@ -1973,6 +1993,10 @@ msgstr "Entry time"
 msgid "开盘集合竞价价"
 msgstr "open auction"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "异币费用未折算"
+msgstr ""
+
 #: src/panels/ledger-tables/OrderProgressTable.tsx
 msgid "异常优先"
 msgstr ""
@@ -2067,6 +2091,10 @@ msgctxt "count"
 msgid "成交"
 msgstr "Fills"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "成交与执行记录未完整对应，无法核算整单损耗"
+msgstr ""
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "成交价"
 msgstr "Fill price"
@@ -2074,6 +2102,10 @@ msgstr "Fill price"
 #: src/panels/ledger-tables/trades-columns.tsx
 msgid "成交价依据"
 msgstr "Fill price basis"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "成交前价读取失败"
+msgstr ""
 
 #. placeholder {0}: step.fill.execId
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
@@ -2175,6 +2207,10 @@ msgstr "Fee {0} {1}"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "手续费币种"
 msgstr "Fee currency"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "手续费未回报"
+msgstr ""
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "手续费要写成十进制数；没有就留空"
@@ -2384,6 +2420,10 @@ msgstr "With the current funds and other positions' prices unchanged, margin is 
 #: src/panels/ledger-tables/StrategyBar.tsx
 msgid "按策略筛选"
 msgstr "Filter by strategy"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "损耗"
+msgstr ""
 
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "换一个文件…"
@@ -2742,6 +2782,10 @@ msgstr "The value of futures and perpetuals is notional; this version does not r
 msgid "未取整"
 msgstr "Not rounded"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "未回报"
+msgstr ""
+
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "未定版"
 msgstr "Unsettled"
@@ -2772,6 +2816,10 @@ msgstr ""
 msgid "未知币种"
 msgstr ""
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "未记录到达价"
+msgstr ""
+
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "未设"
 msgstr "Not set"
@@ -2782,6 +2830,10 @@ msgstr "Not connected to the local service; cannot place orders"
 
 #: src/panels/ledger-tables/OrderProgressCell.tsx
 msgid "本单"
+msgstr ""
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "本单执行损耗"
 msgstr ""
 
 #: src/panels/ledger-tables/nav-view.ts
@@ -2998,12 +3050,20 @@ msgstr ""
 msgid "正在向服务读保证金"
 msgstr "Reading margin from the service"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "正在核对下单时盘口"
+msgstr ""
+
 #: src/panels/ledger-tables/CloseDialog.tsx
 msgid "正在核对会撤哪几张挂单…"
 msgstr "Checking which orders will be canceled…"
 
 #: src/panels/ledger-tables/use-today.ts
 msgid "正在读取台账"
+msgstr ""
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "正在读取成交前价"
 msgstr ""
 
 #: src/panels/ledger-tables/loss-limits-model.ts
@@ -3146,10 +3206,6 @@ msgstr "No such account"
 msgid "没核全：{0}"
 msgstr "Not fully checked: {0}"
 
-#: src/panels/ledger-tables/OrderTraceDialog.tsx
-msgid "没记到达价，滑点算不出"
-msgstr "No arrival price recorded, slippage cannot be computed"
-
 #: src/panels/ledger-tables/position-risk.ts
 msgid "没记资金"
 msgstr "No funds recorded"
@@ -3209,10 +3265,6 @@ msgstr "Slippage"
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "滑点 {bps} bps（相对{0}）"
 msgstr "Slippage {bps} bps (vs {0})"
-
-#: src/panels/ledger-tables/OrderTraceDialog.tsx
-msgid "滑点 bps"
-msgstr "Slippage (bps)"
 
 #: src/panels/ledger-tables/fill-check.ts
 msgid "漏记 {qty}"
@@ -3545,10 +3597,19 @@ msgstr "Liquidation starts when the margin ratio falls to 100%"
 msgid "编码"
 msgstr "Encoding"
 
+#. placeholder {0}: stats.missingFees
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "缺 {0} 笔手续费"
+msgstr ""
+
 #. placeholder {0}: row.name
 #. placeholder {1}: why[row.why!]
 #: src/panels/ledger-tables/BookNotes.tsx
 msgid "缺 {0}：{1}"
+msgstr ""
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "缺 {missing} 笔手续费"
 msgstr ""
 
 #: src/panels/ledger-tables/fill-check.ts
@@ -3558,6 +3619,10 @@ msgstr "no contract specs for {names}, {count, plural, one {# fill could not be 
 #: src/panels/ledger-tables/rebalance-rows.ts
 msgctxt "tooltip"
 msgid "缺品种规格，乘数和币种未知，不出交易"
+msgstr ""
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "缺少合约规格或基准不一致，无法合计损耗"
 msgstr ""
 
 #: src/panels/ledger-tables/OrderProgressCell.tsx
@@ -4090,6 +4155,10 @@ msgstr "Reset ledger"
 msgid "重置台账…"
 msgstr "Reset ledger…"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "重试"
+msgstr ""
+
 #: src/panels/ledger-tables/FillCheckLine.tsx
 msgid "重连核对"
 msgstr "Reconnect check"
@@ -4157,4 +4226,8 @@ msgstr "Estimates include entry and exit fees"
 
 #: src/panels/ledger-tables/ProtectionLevels.tsx
 msgid "预估盈亏含开平手续费。"
+msgstr ""
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "首笔成交前 5 秒内没有可用逐笔"
 msgstr ""

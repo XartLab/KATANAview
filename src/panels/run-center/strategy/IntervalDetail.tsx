@@ -331,9 +331,11 @@ export function IntervalDetail({
               {
                 id: 'order-cost',
                 label: alternate ? basisNames[cost.basis] + ' · ' + t`本单损耗` : t`本单损耗`,
-                value: cost.stats.missingFees ? '—' : format(cost.stats.cost) + ' ' + cost.currency,
+                value: !cost.stats.feesComplete ? '—' : format(cost.stats.cost) + ' ' + cost.currency,
                 hint: cost.stats.missingFees ? (
                   t`缺 ${cost.stats.missingFees} 笔手续费`
+                ) : !cost.stats.feesComplete ? (
+                  t`异币费用未折算`
                 ) : (
                   <>
                     {t`含手续费`} {format(cost.stats.fee)} {cost.currency}
@@ -345,12 +347,13 @@ export function IntervalDetail({
                     {
                       id: 'benchmark-cost',
                       label: basisNames[alternate.basis] + ' · ' + t`本单损耗`,
-                      value: alternate.stats.missingFees
+                      value: !alternate.stats.feesComplete
                         ? '—'
                         : format(alternate.stats.cost) + ' ' + alternate.currency,
-                      hint: alternate.stats.costBps
-                        ? dec(alternate.stats.costBps).toFormat(2) + ' bp'
-                        : t`手续费未回报`,
+                      hint:
+                        alternate.stats.feesComplete && alternate.stats.costBps
+                          ? dec(alternate.stats.costBps).toFormat(2) + ' bp'
+                          : t`手续费未回报`,
                     },
                   ]
                 : []),

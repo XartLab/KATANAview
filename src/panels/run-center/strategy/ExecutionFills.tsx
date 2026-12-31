@@ -7,7 +7,7 @@ import { dec } from '@katanaview/ledger'
 import { Button } from '../../../ui/Button'
 import { formatDateTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
-import type { PricedFill } from './execution-cost'
+import { feeGap, type PricedFill } from './execution-cost'
 import { turnover } from './market-breakdown'
 import { fillKey } from './selection'
 import type { StrategyView } from './types'
@@ -102,7 +102,7 @@ export function ExecutionFills({
                       {r.otherFees.map((v) => ' + ' + v.amount + ' ' + v.currency).join('')}
                     </td>
                     <td>{measured ? slippage : '—'}</td>
-                    <td>{measured && fill.fees !== null ? dec(fee).plus(slippage).toFixed() : '—'}</td>
+                    <td>{measured && !feeGap(r) ? dec(fee).plus(slippage).toFixed() : '—'}</td>
                   </tr>
                 )
               })}
