@@ -120,7 +120,7 @@ KatanaConsole 是 KATANAview 的前端。KATANAview 是独立工作台，OpenAli
 
 PR 里写清跑了哪几项、在哪个提交上跑的。门禁红了先在 main 上跑那条测试，确认不是 main 本身就红，再去二分（2026-11-07：main 自 #1586 起主菜单的 e2e 就是红的，白二分了一小时）。
 
-- **反复说过的规矩写成 `.omp/rules/kv-*.md`**：AI 写文件的那一刻命中就被打断，并看到正确做法。加一条要在 `scripts/omp-rules.test.ts` 补坏例子和好例子。
+- **反复说过的规矩写成 `.omp/rules/kv-*.md`**：omp 写文件的那一刻命中就被打断，并看到正确做法（Claude Code、Codex 不读，自己先看一遍）。加一条要在 `scripts/omp-rules.test.ts` 补坏例子和好例子。
 
 ## 测试与验证
 

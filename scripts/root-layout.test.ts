@@ -37,6 +37,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   '.github': 'GitHub 工作流与模板',
   '.claude': 'Claude Code 项目技能',
   '.agents': 'pstack 技能显式读的角色表（pstack-models.md）',
+  '.omp': 'omp 写文件时的即时规则（.omp/rules，AGENTS.md「门禁」）',
   // 工具配置
   '.dependency-cruiser.cjs': '依赖方向规则',
   '.dependency-cruiser-known-violations.json': '依赖方向的已知违规（只减不增）',
