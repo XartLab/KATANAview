@@ -9,7 +9,6 @@ import { QuotesGridView } from './adapters/QuotesGridView'
 import { SpeedBoardView } from './adapters/SpeedBoardView'
 import { plainText } from './format'
 import type { AnalysisEnv } from './functions'
-import { parseKinds, parsePicks } from './intraday-model'
 import { tableData } from './table-rows'
 import { TableLoading } from './views/TableLoading'
 
@@ -19,6 +18,7 @@ import { TableLoading } from './views/TableLoading'
 const VALUE = DynamicValueSchema
 const PARAM = DynamicStringSchema.optional()
 
+// picks、kinds 是旧定义里带着的筛选，收下不读。
 const IntradaySignalsApi = {
   name: 'IntradaySignals',
   schema: z.object({ rows: VALUE, feed: VALUE.optional(), view: PARAM, picks: PARAM, kinds: PARAM }).strict(),
@@ -65,19 +65,14 @@ export function createIntradayComponents(env: AnalysisEnv): ReactComponentImplem
       const moves = useKept(props.feed)
       const data = useMemo(() => tableData(rows), [rows])
       const feed = useMemo(() => (moves === undefined ? null : tableData(moves)), [moves])
-      const kinds = plainText(props.kinds)
       return (
         <TableLoading pending={rows === undefined} fetching={env.fetching} onRetry={env.retry} fill>
           <IntradaySignalsView
             data={data}
             feed={feed}
             view={plainText(props.view) === 'feed' ? 'feed' : 'signals'}
-            picks={parsePicks(props.picks)}
-            kinds={useMemo(() => parseKinds(kinds), [kinds])}
             {...headOf(rows)}
             onView={setter(props, 'setView')}
-            onPicks={setter(props, 'setPicks')}
-            onKinds={setter(props, 'setKinds')}
             onLink={link}
             actions={env.rowActions}
           />

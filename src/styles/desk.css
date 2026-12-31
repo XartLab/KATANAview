@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /* 「盘前盘中盘后」照样例加的三格（#3124）：今天看什么（kc-df）、昨天涨停的（kc-ps）、盘后报头（kc-rh）。 */
 
-/* 宿主那几层跟着格子的高走：件铺满一格（同 ladder-replay.css）。 */
+/* 宿主那几层跟着格子的高走：件铺满一格。 */
 .kc-an-stack.is-column:has(> .kc-an-slot > * > :is(.kc-df, .kc-ps)) {
   flex: 1 1 auto;
   min-height: 0;

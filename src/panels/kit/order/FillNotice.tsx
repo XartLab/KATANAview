@@ -2,16 +2,35 @@
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState } from 'react'
 import { verifyEquitySizing, withEquitySizing } from '../../../analysis/pine/costs'
-import { MAX_SCRIPT_CHARS } from '../../../analysis/script/definition'
 import { Button } from '../../../ui/Button'
 import { usePanelHost } from '../host'
 import { checkPine, hasNewDraft } from '../run-script'
-import type { PanelInstance } from '../types'
+import type { ActionResult, PanelInstance } from '../types'
 import { reportState } from './current-report'
 import { useReviewedRuns } from './trade-focus'
 import type { StrategyRun } from './strategy-runs'
 import { fillIssue } from './fill-issue'
 import '../../../styles/fill-notice.css'
+
+export async function applyEquitySizing({
+  source,
+  script,
+  verify,
+  isCurrent,
+  save,
+}: {
+  source: string | undefined
+  script: string
+  verify: (source: string, script: string) => Promise<boolean>
+  isCurrent: () => boolean
+  save: (script: string, isCurrent: () => boolean) => Promise<ActionResult>
+}): Promise<{ ok: true } | { ok: false; kind: 'verify' | 'stale' } | { ok: false; kind: 'save'; message: string }> {
+  if (!source || !(await verify(source, script))) return { ok: false, kind: 'verify' }
+  if (!isCurrent()) return { ok: false, kind: 'stale' }
+  const changed = await save(script, isCurrent)
+  if (!changed.ok) return { ok: false, kind: 'save', message: changed.message }
+  return { ok: true }
+}
 
 export function ChartFillNotices({ chart, workspaceId }: { chart: PanelInstance; workspaceId: string }) {
   const runs = useReviewedRuns(workspaceId)
@@ -36,12 +55,17 @@ export function FillNotice({ chart, run, onChart }: { chart: PanelInstance; run:
   if (!issue || !layer || layer.hidden || reportState(run, chart) !== 'current') return null
   const fileId = layer.scriptId
   async function changeSize(script: string) {
-    if (script.length > MAX_SCRIPT_CHARS) return t`脚本超过 ${MAX_SCRIPT_CHARS} 字，请缩短后再保存`
-    if (!source || !(await verifyEquitySizing(source, script, checkPine))) return t`无法确认策略声明，仓位未改`
-    const current = () => !fileId || !hasNewDraft(fileId, source)
-    if (!current()) return t`代码已改，请先重新运行`
-    const changed = await host.saveStrategyLayer(chart, run.layerId, script, current)
-    if (!changed.ok) return changed.message
+    const result = await applyEquitySizing({
+      source,
+      script,
+      verify: (before, after) => verifyEquitySizing(before, after, checkPine),
+      isCurrent: () => !fileId || !source || !hasNewDraft(fileId, source),
+      save: (next, isCurrent) => host.saveStrategyLayer(chart, run.layerId, next, isCurrent),
+    })
+    if (result.ok) return
+    if (result.kind === 'save') return result.message
+    if (result.kind === 'verify') return t`无法确认策略声明，仓位未改`
+    return t`代码已改，请先重新运行`
   }
   const edit = () => {
     const opened = host.showScriptPanel(chart.id, 'editor', fileId)

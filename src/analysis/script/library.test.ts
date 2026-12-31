@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
+import { MAX_SCRIPT_CHARS } from './definition'
 import { applyScriptLibraryAction, decodeSavedScripts, MAX_SAVED_SCRIPTS, searchSavedScripts } from './library'
 
 const script = (title: string) =>
@@ -58,16 +59,59 @@ describe('我的脚本', () => {
     expect(applyScriptLibraryAction(full, { type: 'save', name: 'y', script: script('y') }, newId).ok).toBe(false)
   })
 
-  it('偏好里读回来：形状不对的、id 重复的丢掉', () => {
+  it('非 Pine 脚本写入与读回共用 MAX_SCRIPT_CHARS 上限，不静默丢稿', () => {
+    const atLimit = 'x'.repeat(MAX_SCRIPT_CHARS)
+    const overLimit = 'x'.repeat(MAX_SCRIPT_CHARS + 1)
+    const created = applyScriptLibraryAction([], { type: 'create', name: 'JSON', script: atLimit }, newId)
+    expect(created.ok).toBe(true)
+    if (!created.ok) return
+    expect(decodeSavedScripts(JSON.parse(JSON.stringify(created.list)))).toEqual(created.list)
+
+    const tooLongCreate = applyScriptLibraryAction([], { type: 'create', name: 'JSON', script: overLimit }, newId)
+    expect(tooLongCreate).toEqual({ ok: false, message: `脚本超过 ${MAX_SCRIPT_CHARS} 字，请缩短后再保存` })
+
+    const tooLongEdit = applyScriptLibraryAction(
+      created.list,
+      { type: 'edit', id: created.list[0].id, previous: atLimit, script: overLimit },
+      newId,
+    )
+    expect(tooLongEdit).toEqual({ ok: false, message: `脚本超过 ${MAX_SCRIPT_CHARS} 字，请缩短后再保存` })
+
+    const exactEdit = applyScriptLibraryAction(
+      created.list,
+      { type: 'edit', id: created.list[0].id, previous: atLimit, script: 'y'.repeat(MAX_SCRIPT_CHARS) },
+      newId,
+    )
+    expect(exactEdit.ok).toBe(true)
+    if (exactEdit.ok) expect(decodeSavedScripts(JSON.parse(JSON.stringify(exactEdit.list)))).toEqual(exactEdit.list)
+
+    const tooLongSave = applyScriptLibraryAction([], { type: 'save', name: 'JSON', script: overLimit }, newId)
+    expect(tooLongSave).toEqual({ ok: false, message: `脚本超过 ${MAX_SCRIPT_CHARS} 字，请缩短后再保存` })
+
+    const tooLongRestore = applyScriptLibraryAction(
+      [],
+      { type: 'restore', saved: { id: 'old', name: 'JSON', script: overLimit }, index: 0 },
+      newId,
+    )
+    expect(tooLongRestore.ok).toBe(false)
+  })
+
+  it('偏好里读回来：形状不对的、id 重复的、非 Pine 超长的丢掉', () => {
+    const overLimit = 'x'.repeat(MAX_SCRIPT_CHARS + 1)
     expect(
       decodeSavedScripts([
         { id: 'a', name: 'EMA', script: 'x' },
         { id: 'a', name: '重复', script: 'y' },
         { id: 'b', name: '', script: 'z' },
         { id: 'c', name: 'ok', script: 3 },
+        { id: 'd', name: 'too-long', script: overLimit },
+        { id: 'e', name: 'long-pine', script: overLimit, language: 'pine' },
         null,
       ]),
-    ).toEqual([{ id: 'a', name: 'EMA', script: 'x' }])
+    ).toEqual([
+      { id: 'a', name: 'EMA', script: 'x' },
+      { id: 'e', name: 'long-pine', script: overLimit, language: 'pine' },
+    ])
     expect(decodeSavedScripts('nope')).toEqual([])
   })
 

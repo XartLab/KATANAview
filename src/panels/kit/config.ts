@@ -30,6 +30,13 @@ export function emptyConfig(): PanelConfig {
   return { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers: [], template: null }
 }
 
+/** 文本设置项的字符上限：省略时默认 200，null 或非有限数表示不限。 */
+export function textMaxLength(maxLength?: number | null): number | undefined {
+  if (maxLength === null) return undefined
+  const limit = maxLength ?? 200
+  return Number.isFinite(limit) ? limit : undefined
+}
+
 /** 把任意输入转成字段合法值；不合法返回 undefined。字符串输入兼容命令行写法（on/off、true/false）。 */
 export function coerce(field: FieldSpec, value: unknown): SettingValue | undefined {
   switch (field.type) {
@@ -81,8 +88,11 @@ export function coerce(field: FieldSpec, value: unknown): SettingValue | undefin
         return undefined
       return [...new Set(list as string[])].slice(0, field.max ?? 100)
     }
-    case 'text':
-      return typeof value === 'string' && value.length <= (field.maxLength ?? 200) ? value : undefined
+    case 'text': {
+      if (typeof value !== 'string') return undefined
+      const limit = textMaxLength(field.maxLength)
+      return limit === undefined || value.length <= limit ? value : undefined
+    }
     case 'color':
       return typeof value === 'string' && (value === '' || /^#[0-9a-f]{6}$/i.test(value))
         ? value.toLowerCase()
