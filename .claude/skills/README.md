@@ -45,6 +45,7 @@ Emil Kowalski 的界面技能（emilkowalski/skills，MIT，Copyright (c) 2026 E
 
 | 技能 | 什么时候用 |
 | --- | --- |
+| `design-system` | 新建或改任何看得见的东西之前：界面分几层、该用哪个现成件、哪些写法会被拦下 |
 | `verify-katanaview` | 在真实浏览器里起工作台、照功能地图从用户视角走一遍并留证据：验证看得见的改动、复现界面问题、盘点哪里该减该修。照 pstack 的 `create-verification-skill` 为本仓库生成（2026-11-19），功能地图在 [`verify-katanaview/features/`](verify-katanaview/features/README.md)，改了功能的入口或路径时同一个 PR 里改地图。 |
 
 ## 出处
