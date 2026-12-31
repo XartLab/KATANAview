@@ -27,8 +27,28 @@ env:
   SWEEP_WORKERS: 4
 
 jobs:
+  # A 股面板要用 Rust 写的数据引擎，没有它面板上只有一句「没有引擎」的报错。跟 ci.yml 一样编一次（有缓存）传给后面；镜像里没有 Rust，单独一个任务。
+  engine:
+    name: Data engine for the sweep
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: ./.github/actions/data-engine
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sweep-engine
+          path: packages/data-engine/native/*.node
+          retention-days: 7
+          if-no-files-found: error
+
   changed:
     name: Affected panels
+    needs: engine
     if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -55,6 +75,11 @@ jobs:
           GIT_CONFIG_COUNT: ${{ secrets.KATANAUI_TOKEN && 1 || 0 }}
           GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.KATANAUI_TOKEN }}@github.com/XartLab/KatanaUI.insteadOf
           GIT_CONFIG_VALUE_0: https://github.com/XartLab/KatanaUI
+      - &engine
+        uses: actions/download-artifact@v8
+        with:
+          name: sweep-engine
+          path: packages/data-engine/native
       - run: pnpm sweep:panels --changed "origin/${GITHUB_BASE_REF}"
       - if: ${{ !cancelled() }}
         run: cat test-results/panel-sweep/report.md >> "$GITHUB_STEP_SUMMARY" || true
@@ -67,6 +92,7 @@ jobs:
 
   shard:
     name: Full sweep ${{ matrix.shard }}/4
+    needs: engine
     if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -81,6 +107,7 @@ jobs:
       - *pnpm
       - *node
       - *install
+      - *engine
       - run: pnpm sweep:panels --shard ${{ matrix.shard }}/4 --no-report
       # 有面板没跑完时这一步是红的；结果照样交上去，由汇总写明是哪几个。
       - if: ${{ !cancelled() }}
@@ -106,6 +133,7 @@ jobs:
       - *install
       - uses: actions/download-artifact@v8
         with:
+          pattern: sweep-[0-9]
           path: shards
       - name: Merge shards and compare with the baseline
         id: report
