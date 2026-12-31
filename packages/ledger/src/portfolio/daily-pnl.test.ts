@@ -249,7 +249,6 @@ describe('computeDailyPnl：以账户权益为准的唯一今日盈亏与日亏�
               cash: '0.1',
               available: '0.1',
               frozen: '0',
-              unrealized: '0',
             },
           ],
         },

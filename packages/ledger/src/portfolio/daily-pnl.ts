@@ -57,8 +57,8 @@ export function venueReportedEquity(account: Pick<Account, 'currency' | 'venue'>
     return {
       equity: only.equity,
       currency: account.currency,
-      wallet: parseDec(only.cash) !== null ? only.cash : null,
-      unrealized: parseDec(only.unrealized) !== null ? only.unrealized : null,
+      wallet: only.cash !== undefined && parseDec(only.cash) !== null ? only.cash : null,
+      unrealized: null,
       source: 'exchange',
       at: report.at,
     }
