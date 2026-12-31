@@ -50,7 +50,10 @@ if [[ -f /replay.bin ]]; then mode=(--reproduce /replay.bin); fi
 bombadil browser test --headless --no-sandbox \
   --instrument-javascript inline --width 1600 --height 900 "${mode[@]}" --output-path "/results/$1.bin" \
   "$KATANA_SERVICE_ORIGINS/$1.html" specs/ui/properties.ts 2>&1 | tee "/results/$1.log"
-grep -q ' Clicking ' "/results/$1.log"
+# 记录动作数量，便于发现切换面板后只剩等待的轨迹。
+clicks=$(grep -c ' Clicking ' "/results/$1.log" || true)
+printf '%s: %d clicks\n' "$1" "$clicks" | tee -a "/results/$1.log"
+(( clicks > 0 ))
 RUN
   result='启动失败'
   if [[ -f "$out/$symbol.ready" ]]; then

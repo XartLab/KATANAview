@@ -116,13 +116,15 @@ const explore = weighted([
 ])
 
 // 从屏幕读出结果，独立于应用的路由和风险计算。
-// 询价后用户可清空数量、切换方向或打开弹层。继续让输入、滚动与关闭操作可用。
-const interactive = extract(
-  ({ document }) => !!document.querySelector('[data-paper-route],.kc-analytics,[role="dialog"]'),
-)
+// 每个入口独立运行。只在首次打开前限制操作，切到别的标签后仍应能探索并返回。
+let opened = false
+const randomActions = explore.filter(() => {
+  opened ||= entry.current.ready
+  return opened
+})
 export const workbenchActions = weighted([
   [100, enter],
-  [100, explore.filter(() => entry.current.ready || interactive.current)],
+  [100, randomActions],
   [1, 'Wait'],
 ])
 
