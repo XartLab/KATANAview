@@ -109,13 +109,9 @@ const truthy = (v: number) => !isNaN(v) && v !== 0
  */
 function timeframeBars(bars: Bar[], tf: string, context?: ChartContext): { htf: Bar[]; group: number[] } {
   const chartTf = chartTimeframe(bars, context)
-  if (tf.trim() === '' || chartTf === '' || timeframe.in_seconds(tf) === timeframe.in_seconds(chartTf)) {
+  // KATANAview：周期不长于图表周期时按图表周期算（上游更短的周期抛错，日线图上默认的 240 什么也画不出来）。
+  if (tf.trim() === '' || chartTf === '' || timeframe.in_seconds(tf) <= timeframe.in_seconds(chartTf)) {
     return { htf: bars, group: bars.map((_b, i) => i) }
-  }
-  if (timeframe.in_seconds(tf) < timeframe.in_seconds(chartTf)) {
-    throw new Error(
-      `The timeframe "${tf}" is lower than the chart timeframe "${chartTf}": the chart bars do not have that data`,
-    )
   }
   // With the exchange calendar of the chart context (time zone and session): the periods come from the library
   // rule (see anchor-period.ts)

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import type { Bar } from '../../model/types'
 import { computeStudy, studyDef } from '../registry'
-import { PINE_COMMUNITY } from './community'
+import { loadCommunityStudies, PINE_COMMUNITY } from './community'
 
 /** 固定的假行情：几段大小不同的波叠一个缓坡，摆动点和突破都有。 */
 const bars: Bar[] = Array.from({ length: 600 }, (_, i) => {
@@ -30,6 +30,8 @@ const counts = (id: string) => {
 }
 
 describe('社区指标：画线、标签、框', () => {
+  beforeAll(loadCommunityStudies)
+
   it('每个都在注册表里、有能改的参数、在固定行情上画得出东西', () => {
     for (const { id } of PINE_COMMUNITY) {
       expect(studyDef(id), id).toBeDefined()
@@ -120,5 +122,12 @@ describe('社区指标：画线、标签、框', () => {
     const period = studyDef('breakout-finder')!.inputs.find((input) => input.type === 'int')!
     const changed = run('breakout-finder', { [period.key]: Number(period.default) * 3 })
     expect(JSON.stringify(changed.marks)).not.toBe(JSON.stringify(run('breakout-finder').marks))
+  })
+
+  it('多周期枢轴在日线图上默认参数也画得出，时间框架能改', () => {
+    const def = studyDef('pivot-points-high-low-multi-time-frame')!
+    expect(def.inputs.find((input) => input.key === 'timeframe')?.type).toBe('enum')
+    const daily = bars.map((bar, i) => ({ ...bar, time: 1_700_000_000_000 + i * 86_400_000 }))
+    expect(computeStudy(def, daily).marks?.segments?.length ?? 0).toBeGreaterThan(0)
   })
 })

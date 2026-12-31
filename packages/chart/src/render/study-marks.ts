@@ -64,7 +64,7 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
     for (const rect of marks.rects ?? []) {
       if (rect.below && !rect.textTop) continue
       const end = rect.to ?? Infinity
-      if (rect.from > extent.to + 1 || end < extent.from - 1) continue
+      if (time.xOf(rect.from) > paneWidth + time.barSpacing || end < extent.from - 1) continue
       if (!rect.below) drawRect(ctx, frame, rect)
       if (rect.textTop && rect.text) {
         const text = (rect.textId && frame.options.localization.labels?.(rect.textId)) || rect.text
@@ -322,7 +322,8 @@ function drawSegment(ctx: Ctx, frame: Frame, segment: MarkSegment, extent: { fro
   const sloped = b.index > a.index
   const right = sloped && (segment.extend === 'right' || segment.extend === 'both')
   const left = sloped && (segment.extend === 'left' || segment.extend === 'both')
-  if ((!left && a.index > extent.to + 1) || (!right && b.index < extent.from - 1)) return
+  // 右边按像素裁：脚本能把整条线画在最后一根之后的留白里，extent 只到最后一根。
+  if ((!left && time.xOf(a.index) > paneWidth) || (!right && b.index < extent.from - 1)) return
   let x0 = time.xOf(a.index) * dpr
   let y0 = price.yOf(a.price) * dpr
   let x1 = time.xOf(b.index) * dpr
@@ -351,7 +352,8 @@ function drawSegment(ctx: Ctx, frame: Frame, segment: MarkSegment, extent: { fro
 export function drawRects(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], extent: { from: number; to: number }) {
   for (const marks of list)
     for (const rect of marks.rects ?? []) {
-      if (!rect.below || rect.from > extent.to + 1 || (rect.to !== null && rect.to < extent.from - 1)) continue
+      const off = frame.time.xOf(rect.from) > frame.layout.paneWidth + frame.time.barSpacing
+      if (!rect.below || off || (rect.to !== null && rect.to < extent.from - 1)) continue
       drawRect(ctx, frame, rect)
     }
 }

@@ -25,7 +25,7 @@ import {
 } from '@katanaview/alerts'
 import type { Bar } from '@katanaview/market/datafeed'
 import { frameMs, parseFrame } from '@katanaview/market/frames'
-import { computeWatchSeries, linePrices, studyAhead, studyDef } from '@katanaview/market/studies'
+import { computeWatchSeries, linePrices, studyAhead, loadCommunityStudies, studyDef } from '@katanaview/market/studies'
 import type { ServedFeed } from '@katanaview/market/wire/source'
 import { packBars, type ScriptRun } from '../research/script-runner.ts'
 import { barCalendar } from './bar-calendar.ts'
@@ -173,6 +173,8 @@ export function createWatchAlerts(options: WatchAlertsOptions): WatchAlerts {
     const made = (): Computed | Promise<Computed> => {
       if (series.kind === 'study') {
         const def = studyDef(series.study)
+        // 社区指标的算法按需下载：没下完先下，再算。
+        if (def?.ready && !def.ready()) return loadCommunityStudies().then(made)
         // 标记一次都没出现过时也是一整段空的，跟「没有这条线」不同：后者才是算不了。
         return (def ? computeWatchSeries(def, bars, series.inputs, series.plot, step) : null) ?? { code: 'study' }
       }

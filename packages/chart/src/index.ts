@@ -245,6 +245,7 @@ export {
 } from './studies/key-levels'
 export { limitDays, type LimitDay, type LimitKind } from './studies/limit-board'
 export { PINE_CATALOG, type PineInfo } from './studies/pine'
+export { loadCommunityStudies, subscribeStudyModules } from './studies/pine/community'
 export { computeStudy, needsTrades, resolveInputs, STUDIES, studyDef } from './studies/registry'
 export { linePrices, lineShapeOf } from './drawings/line-geometry'
 export { studyAhead, watchBlock, watchKeys, watchSeries, type WatchBlock } from './studies/watch-series'

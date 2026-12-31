@@ -384,6 +384,8 @@ export type StudyDef = {
   range?: 'visible'
   /** minute：结果跟着「现在」变（量比的盘中折算），没有新数据也每分钟重算一次（StudyEnv.now）。 */
   clock?: 'minute'
+  /** 算法按需下载的指标：下完没有（下完前 compute 给空输出）。变了图要重算。 */
+  ready?: () => boolean
   /** 这个指标会给的读数说明（StudyOutput.notes）：键与英文默认，宿主据此备好 `study.<id>.text.<键>` 的翻译。 */
   notes?: readonly (readonly [key: string, text: string])[]
   inputs: StudyInput[]

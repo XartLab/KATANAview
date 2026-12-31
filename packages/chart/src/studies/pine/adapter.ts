@@ -48,7 +48,10 @@ export type PineModule = {
 const OUR_SOURCES = new Set<string>(SOURCES.map(([id]) => id))
 const LIMIT = 1e9
 
-/** 上游的参数表译成我们的：数、开关、价格来源、有选项的字符串；颜色、时间框架、时段、时刻不给改，用上游默认。 */
+/** 时间框架可选的周期（TradingView 的写法）。比图表周期还短的按图表周期算。 */
+const TIMEFRAMES = ['60', '240', 'D', 'W', 'M']
+
+/** 上游的参数表译成我们的：数、开关、价格来源、有选项的字符串、时间框架；颜色、时段、时刻不给改，用上游默认。 */
 export function pineInputs(config: readonly InputConfig[]): StudyInput[] {
   const inputs: StudyInput[] = []
   for (const item of config) {
@@ -74,6 +77,14 @@ export function pineInputs(config: readonly InputConfig[]): StudyInput[] {
         type: 'enum',
         default: item.defval,
         options: item.options.map((option) => [String(option), String(option)] as const),
+      })
+    else if (item.type === 'timeframe' && typeof item.defval === 'string' && TIMEFRAMES.includes(item.defval))
+      inputs.push({
+        key: item.id,
+        label,
+        type: 'enum',
+        default: item.defval,
+        options: TIMEFRAMES.map((timeframe) => [timeframe, timeframe] as const),
       })
   }
   return inputs
