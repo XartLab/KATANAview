@@ -20,6 +20,7 @@ import {
   type ExchangeIdentity,
   clientOrderIdOf,
   isUnread,
+  pendingReplacementOrderIds,
   type ExecutionGateway,
   type MarginChange,
   type PendingExecution,
@@ -336,15 +337,16 @@ export function createTrading(options: TradingOptions): Trading {
     let initialPending: PendingExecution[] = []
     if (store.status().state === 'ok') {
       try {
-        // 已经确认受理的算法单也要重新查，断电期间可能已经结束。
+        // 已经确认受理的算法单和换止损途中的新保护单也要重新查，断电期间可能已经结束或被撤。
+        const pendingReplace = new Set(pendingReplacementOrderIds(store.kv))
         for (const account of ledger.queryAll({ kind: 'accounts' }) as Account[]) {
           if (account.external?.provider !== 'okx') continue
-          const parents = (ledger.queryAll({ kind: 'orders', account: account.id }) as Order[]).filter(
-            (o) => o.slice && (o.state === 'working' || o.state === 'partial'),
+          const verify = (ledger.queryAll({ kind: 'orders', account: account.id }) as Order[]).filter(
+            (o) => (o.slice || pendingReplace.has(o.id)) && (o.state === 'working' || o.state === 'partial'),
           )
-          if (parents.length)
+          if (verify.length)
             store.inflight.begin(
-              parents.map((o) => ({ orderId: o.id, accountId: account.id, venue: 'okx' })),
+              verify.map((o) => ({ orderId: o.id, accountId: account.id, venue: 'okx' })),
               now(),
             )
         }

@@ -3447,6 +3447,8 @@ export function createGateway(deps: GatewayDeps) {
 
   // 交易所账户的平仓、反手（要等回报的那几步）
   const exits = createVenueExits({
+    storage,
+    isUnverified: (id) => deps.isUnverified?.(id) === true,
     canRebuild,
     rules,
     specOn,
@@ -7715,6 +7717,7 @@ export function createGateway(deps: GatewayDeps) {
       sweepPending()
       if (siblingsDue.size > 0) cancelSiblings()
       if (sweepAgain.size > 0) attempt('sweep exits again', retrySweeps)
+      if (exits.active()) attempt('close or reverse', exits.step)
       if (!followUpsDue) return
       followUps()
       attempt('notify', bump)

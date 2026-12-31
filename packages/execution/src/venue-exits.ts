@@ -32,8 +32,80 @@ import type { OrderRules } from './order-rules.ts'
 
 /** 现货等撤单和解冻、反手等旧单撤干净，最多各等这么久：等不到就不往下做，写明原因。 */
 const STEP_WAIT_MS = 10_000
+/** 重启后清理半途换档的退避起点与上限。 */
+const RECOVER_BACKOFF_MIN_MS = 1_000
+const RECOVER_BACKOFF_MAX_MS = 30_000
+
+/** 换止盈止损中途持久化键：重启后认出未撤干净的旧止损或残缺新档（#3651）。 */
+export const EXIT_REPLACEMENTS_KEY = 'katana.execution.exitReplacements.v1'
+
+export type ExitStorage = {
+  getItem: (key: string) => string | null
+  setItem: (key: string, value: string) => void
+}
+
+type PersistedReplacement = {
+  accountId: string
+  instrument: string
+  old: string[][]
+  total: number
+  added: string[][]
+  dropping: boolean
+}
+
+const isStringUnits = (value: unknown): value is string[][] =>
+  Array.isArray(value) &&
+  value.every((unit) => Array.isArray(unit) && unit.every((id) => typeof id === 'string' && id.length > 0))
+
+function parseReplacements(raw: string | null): PersistedReplacement[] {
+  if (!raw) return []
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    const plans: PersistedReplacement[] = []
+    for (const item of parsed) {
+      if (typeof item !== 'object' || item === null) continue
+      const row = item as Record<string, unknown>
+      if (
+        typeof row.accountId !== 'string' ||
+        typeof row.instrument !== 'string' ||
+        typeof row.total !== 'number' ||
+        !Number.isInteger(row.total) ||
+        row.total < 1 ||
+        typeof row.dropping !== 'boolean' ||
+        !isStringUnits(row.old) ||
+        !isStringUnits(row.added)
+      )
+        continue
+      plans.push({
+        accountId: row.accountId,
+        instrument: row.instrument,
+        old: row.old.map((u) => [...u]),
+        total: row.total,
+        added: row.added.map((u) => [...u]),
+        dropping: row.dropping,
+      })
+    }
+    return plans
+  } catch {
+    return []
+  }
+}
+
+/** 启动崩溃恢复用：读取尚未收尾的换档计划里的新保护单号，重连时先向交易所核实它们是否真的挂着。 */
+export function pendingReplacementOrderIds(storage: Pick<ExitStorage, 'getItem'>): string[] {
+  let raw: string | null
+  try {
+    raw = storage.getItem(EXIT_REPLACEMENTS_KEY)
+  } catch {
+    return []
+  }
+  return [...new Set(parseReplacements(raw).flatMap((plan) => plan.added.flat()))]
+}
 
 export type VenueExitsDeps = {
+  storage?: ExitStorage
+  isUnverified?: (id: string) => boolean
   rules: OrderRules
   specOn: (account: Account, instrument: string) => InstrumentSpec | null
   ledger: Ledger
@@ -101,8 +173,41 @@ export function createVenueExits(deps: VenueExitsDeps) {
   const staged = new Set<string>()
   /** 没撤成的单和原因；live 是交易所说它还好好挂着，没有就是不知道还在不在。 */
   const failed = new Map<string, { why: string; live?: boolean }>()
+  /** 落盘的换档计划：重启或断线后把半途留下的旧止损或残缺新档收干净（#3651）。 */
+  const persisted = new Map<string, PersistedReplacement>()
+  if (deps.storage) {
+    try {
+      for (const plan of parseReplacements(deps.storage.getItem(EXIT_REPLACEMENTS_KEY)))
+        persisted.set(`${plan.accountId}|${plan.instrument}`, plan)
+    } catch (error) {
+      log.error('execution', `换档记录读不出来：${String(error)}`)
+    }
+  }
+  /** 当前正在登记新单的换档计划：在 inflight.before 提交事务前随 order.add 一起落盘。 */
+  let stagingReplacement: PersistedReplacement | null = null
+  /** 正在发撤单等待回报的恢复单号（按领头单号去重）。 */
+  const recovering = new Set<string>()
+  /** 恢复撤单失败后的退避时间。 */
+  const retryAfter = new Map<string, { at: number; wait: number }>()
+  function savePlans() {
+    if (!deps.storage) return
+    try {
+      deps.storage.setItem(EXIT_REPLACEMENTS_KEY, JSON.stringify([...persisted.values()]))
+    } catch (error) {
+      log.error('execution', `换档记录没存上：${String(error)}`)
+    }
+  }
+  function scheduleRetry(orderId: string) {
+    const prev = retryAfter.get(orderId)?.wait ?? 0
+    const wait = Math.min(prev ? prev * 2 : RECOVER_BACKOFF_MIN_MS, RECOVER_BACKOFF_MAX_MS)
+    retryAfter.set(orderId, { at: deps.now() + wait, wait })
+  }
 
   const orderOf = (id: string) => ordersOf().find((order) => order.id === id)
+  const isOrderLive = (id: string) => {
+    const order = orderOf(id)
+    return order !== undefined && isLive(order)
+  }
   const patch = (id: string, change: Record<string, unknown>) =>
     write({ type: 'order.update', updates: [{ id, patch: change }] } as LedgerAction)
   /** 委托报的成交量是不是都已经记成成交：没记全时台账的仓位还不是真的。 */
@@ -136,6 +241,11 @@ export function createVenueExits(deps: VenueExitsDeps) {
       return null
     }
     for (const id of added.ids) staged.add(id)
+    if (stagingReplacement) {
+      stagingReplacement.added.push([...added.ids])
+      persisted.set(`${stagingReplacement.accountId}|${stagingReplacement.instrument}`, stagingReplacement)
+      savePlans()
+    }
     deps.inflight?.before(added.ids.map((id) => ({ id, accountId: account.id, venue: target.id })))
     return added.ids
   }
@@ -674,6 +784,14 @@ export function createVenueExits(deps: VenueExitsDeps) {
     const key = `${account.id}|${instrument}`
     const old = venueUnits(previous)
     const added: Order[][] = []
+    const plan: PersistedReplacement = {
+      accountId: account.id,
+      instrument,
+      old: old.map((unit) => unit.map((order) => order.id)),
+      total: adds.length,
+      added: [],
+      dropping: false,
+    }
     let dropping = false
     let failure: Message | undefined
     let result: GatewayResult = { ok: true, pending: true }
@@ -684,9 +802,16 @@ export function createVenueExits(deps: VenueExitsDeps) {
     const job: Replacement = { resolve }
     completions.set(result, promise)
     replacements.set(key, job)
+    const hasLiveIn = (units: readonly string[][]) => units.flat().some(isOrderLive)
     function finishPlan(unknown: string[] = []) {
       if (job.timer) clearTimeout(job.timer)
       replacements.delete(key)
+      if (failure !== undefined && hasLiveIn(plan.old) && hasLiveIn(plan.added)) {
+        persisted.set(key, plan)
+        savePlans()
+      } else if (persisted.delete(key)) {
+        savePlans()
+      }
       deps.sweep()
       if (!failure) {
         result = { ok: true }
@@ -749,8 +874,19 @@ export function createVenueExits(deps: VenueExitsDeps) {
         else advancePlan()
       }
       if (!failure && adds.length) {
-        const sent = adds.shift()!()
-        if (!sent.ok) return fail(sent.message)
+        let sent: GatewayResult
+        stagingReplacement = plan
+        try {
+          sent = adds.shift()!()
+        } finally {
+          stagingReplacement = null
+        }
+        if (!sent.ok) {
+          plan.added = plan.added.filter((ids) => ids.some(isOrderLive))
+          if (plan.added.length === 0) persisted.delete(key)
+          savePlans()
+          return fail(sent.message)
+        }
         const ids = sent.ids ?? [sent.id!]
         const done = () => {
           added.push(ids.map((id) => orderOf(id)!))
@@ -763,11 +899,20 @@ export function createVenueExits(deps: VenueExitsDeps) {
       // 换不下去：旧的一张都还没撤，就把这次新挂的撤掉；已经撤过旧的，新旧都留着
       const unit = failure ? (dropping ? undefined : added.at(-1)) : old[0]
       if (!unit) return finishPlan()
+      if (!failure && !plan.dropping) {
+        plan.dropping = true
+        savePlans()
+      }
       const done = () => {
-        if (failure) added.pop()
-        else {
+        if (failure) {
+          added.pop()
+          plan.added = added.map((group) => group.map((order) => order.id))
+          savePlans()
+        } else {
           old.shift()
           dropping = true
+          plan.old = old.map((group) => group.map((order) => order.id))
+          savePlans()
         }
         advancePlan()
       }
@@ -790,6 +935,100 @@ export function createVenueExits(deps: VenueExitsDeps) {
     }
     advancePlan()
     return result
+  }
+
+  /**
+   * 重启或断线后收尾未完成的换档（#3651）：
+   * - 先等场所连上、基准对账完成，且新单经交易所核实不再待核实，绝不盲撤旧止损。
+   * - 新的一整套（total 组）全部确认挂着：撤掉多余旧止损，过程中始终至少有一张有效止损。
+   * - 新单残缺或已不在场，且旧止损完整在场：回滚残缺新单，保留完整旧止损。
+   */
+  function recoverReplacements() {
+    for (const id of [...recovering]) {
+      const order = orderOf(id)
+      if (!order || !isLive(order)) {
+        recovering.delete(id)
+        retryAfter.delete(id)
+      }
+    }
+    const clearPlan = (key: string, plan: PersistedReplacement) => {
+      for (const id of [...plan.old.flat(), ...plan.added.flat()]) {
+        recovering.delete(id)
+        retryAfter.delete(id)
+      }
+      persisted.delete(key)
+      savePlans()
+      deps.sweep()
+    }
+    for (const [key, plan] of [...persisted]) {
+      if (replacements.has(key)) continue
+      const account = deps.accountOf(plan.accountId)
+      const liveUnits = (units: readonly string[][]) =>
+        units
+          .map((ids) => ids.map(orderOf).filter((o): o is Order => o !== undefined && isLive(o)))
+          .filter((unit) => unit.length > 0)
+      const liveOld = liveUnits(plan.old)
+      const liveAdded = liveUnits(plan.added)
+      const anyAddedUnverified = plan.added.flat().some((id) => deps.isUnverified?.(id) === true)
+      const anyOldUnverified = plan.old.flat().some((id) => deps.isUnverified?.(id) === true)
+      if (!account || liveOld.length === 0 || (liveAdded.length === 0 && !anyAddedUnverified)) {
+        clearPlan(key, plan)
+        continue
+      }
+      const target = deps.venueFor(account)
+      if (
+        !target ||
+        !target.check(account).ok ||
+        (account.venue && !account.venue.baselined) ||
+        anyAddedUnverified ||
+        anyOldUnverified
+      )
+        continue
+      const allLive = (units: readonly string[][]) => units.every((ids) => ids.length > 0 && ids.every(isOrderLive))
+      const allNewLive = plan.total > 0 && plan.added.length === plan.total && allLive(plan.added)
+      let toCancel: Order[] | undefined
+      if (allNewLive) {
+        if (!plan.dropping) {
+          plan.dropping = true
+          savePlans()
+        }
+        toCancel = liveOld[0]
+      } else if (!plan.dropping && allLive(plan.old)) {
+        toCancel = liveAdded[0]
+      } else {
+        const oldText = liveOld.flat().map((o) => o.id).join('、')
+        const newText = liveAdded.flat().map((o) => o.id).join('、')
+        log.error(
+          'execution',
+          `换档恢复中止（${plan.instrument}）：新旧保护单都不完整，保留现有挂单（旧：${oldText}；新：${newText}）`,
+        )
+        clearPlan(key, plan)
+        continue
+      }
+      if (!toCancel) continue
+      const lead = toCancel[0]!
+      if (recovering.has(lead.id)) continue
+      const wait = retryAfter.get(lead.id)
+      if (wait && deps.now() < wait.at) continue
+      recovering.add(lead.id)
+      const sent = deps.release(
+        target,
+        [lead],
+        () => {},
+        () => ({ ok: true }),
+      )
+      if (!sent.ok) {
+        recovering.delete(lead.id)
+        scheduleRetry(lead.id)
+      } else {
+        const after = orderOf(lead.id)
+        if (!after || !isLive(after)) {
+          recovering.delete(lead.id)
+          retryAfter.delete(lead.id)
+          again = true
+        }
+      }
+    }
   }
 
   // ---- 推进 ----
@@ -817,6 +1056,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
               phase: 'closing',
             })
         for (const task of tasks.values()) advance(task)
+        recoverReplacements()
       } while (again)
     } finally {
       running = false
@@ -826,7 +1066,8 @@ export function createVenueExits(deps: VenueExitsDeps) {
   return {
     replace,
     completion: (result: GatewayResult) => completions.get(result),
-    replacing: (accountId: string, instrument: string) => replacements.has(`${accountId}|${instrument}`),
+    replacing: (accountId: string, instrument: string) =>
+      replacements.has(`${accountId}|${instrument}`) || persisted.has(`${accountId}|${instrument}`),
     submitGroup(account: Account, target: Venue, rows: Parameters<typeof stage>[2]): GatewayResult {
       const ids = stage(account, target, rows)
       if (!ids) return reject('ledger', /*i18n*/ { id: 'execution.plan.stageFailed', message: '保护单未能登记' })
@@ -838,8 +1079,8 @@ export function createVenueExits(deps: VenueExitsDeps) {
     stay,
     sell,
     step,
-    /** 有平仓、反手还没走完。 */
-    active: () => tasks.size > 0,
+    /** 有平仓、反手或重启后的换档清理还没走完。 */
+    active: () => tasks.size > 0 || persisted.size > 0,
     booked,
     isStaged: (id: string) => staged.has(id),
     /** 还没发出去的单直接在台账里撤掉。 */
@@ -851,8 +1092,15 @@ export function createVenueExits(deps: VenueExitsDeps) {
     /** 撤单的结果：没撤成的记下原因；交易所确认撤掉的记到要它让出币的那张平仓单上。 */
     note(update: Partial<VenueUpdate>) {
       for (const job of replacements.values()) job.next?.({ fills: [], orders: [], ...update })
-      for (const { orderId, ...why } of update.cancelFailed ?? []) failed.set(orderId, why)
+      for (const { orderId, ...why } of update.cancelFailed ?? []) {
+        failed.set(orderId, why)
+        if (recovering.delete(orderId)) scheduleRetry(orderId)
+      }
       const gone = new Set(update.cancelConfirmed)
+      for (const id of gone) {
+        recovering.delete(id)
+        retryAfter.delete(id)
+      }
       if (gone.size === 0) return
       for (const { closeId } of tasks.values()) {
         const freed = orderOf(closeId)?.freed
@@ -867,6 +1115,8 @@ export function createVenueExits(deps: VenueExitsDeps) {
         job.resolve(reject('unknown', /*i18n*/ { id: 'execution.levels.stopped', message: '换档中断，请核对保护单' }))
       }
       replacements.clear()
+      recovering.clear()
+      retryAfter.clear()
       tasks.clear()
     },
   }
