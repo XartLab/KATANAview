@@ -155,6 +155,32 @@ export function createBinanceStream(options: {
     if (fundsDirty && !closed && up) touchFunds()
   }
 
+  let fundingBusy = false
+  let fundingFrom: number | null = null
+  function touchFunding(from: number) {
+    fundingFrom = fundingFrom === null ? from : Math.min(fundingFrom, from)
+    if (fundingBusy) return
+    fundingBusy = true
+    later(FUNDS_SOON_MS, () => void loadFunding())
+  }
+  async function loadFunding() {
+    const from = fundingFrom
+    fundingFrom = null
+    if (from === null) {
+      fundingBusy = false
+      return
+    }
+    try {
+      const cashflows = await reader.funding(from, now())
+      if (!closed && up && cashflows.length > 0) push({ kind: 'cashflows', cashflows })
+    } catch (error) {
+      log(`funding: ${asExchangeError(error).message}`)
+    } finally {
+      fundingBusy = false
+    }
+    if (fundingFrom !== null && !closed && up) touchFunding(fundingFrom)
+  }
+
   // ---- 委托、成交 ----
 
   function report(clientId: string, order: AccountOrder, fill: AccountFill | null) {
@@ -422,7 +448,10 @@ export function createBinanceStream(options: {
         return perpReport(event.o as PerpReport)
       case 'ALGO_UPDATE':
         return algoReport(event.o as AlgoReport, event.E ?? now())
-      case 'ACCOUNT_UPDATE':
+      case 'ACCOUNT_UPDATE': {
+        if ((event as { a?: { m?: string } }).a?.m === 'FUNDING_FEE') touchFunding((event.E ?? now()) - 60_000)
+        return touchFunds()
+      }
       case 'ACCOUNT_CONFIG_UPDATE':
       case 'MARGIN_CALL':
         return touchFunds()

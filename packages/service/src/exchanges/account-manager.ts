@@ -6,7 +6,7 @@
 //   3. 密钥被拒就停；别的失败退避着重试。
 // 一份管理器只管一个连接，几个账户同时连由 multi-account.ts 一个连接造一份。密钥只进保险箱，日志和回答里没有它的任何片段。
 import { rateMismatch } from './rate-rules.ts'
-import type { ExchangeIdentity, ReportedAlgo, VenueSnapshot } from '@katanaview/execution'
+import type { ExchangeIdentity, ReportedAlgo, ReportedCashflow, VenueSnapshot } from '@katanaview/execution'
 import type { DirectExchange } from '@katanaview/ledger'
 import {
   applyAccountEvent,
@@ -58,6 +58,8 @@ export type StreamPush<Push> =
   | { kind: 'data'; data: Push }
   /** 条件单自己结束了。 */
   | { kind: 'algos'; algos: ReportedAlgo[] }
+  /** 结算了新的资金费等资金流水（#2030）。 */
+  | { kind: 'cashflows'; cashflows: ReportedCashflow[] }
   /** 推送说不清现在怎样了（换了杠杆、持仓模式，漏了一段……）：重新读一遍全量。 */
   | { kind: 'stale' }
   | { kind: 'failed'; error: ExchangeError }
@@ -428,6 +430,12 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
         sink?.update(reported.identity, { algos, orders: [], fills: [], hedge: reported.hedge, balances: null })
     }
 
+    /** 实时结算的资金费流水直接经网关写进台账，按交易所流水号去重（#2030）。 */
+    function reportCashflows(cashflows: ReportedCashflow[]) {
+      if (reported && cashflows.length > 0)
+        sink?.update(reported.identity, { orders: [], fills: [], cashflows, hedge: reported.hedge, balances: null })
+    }
+
     function reportSnapshot(identity: ExchangeIdentity, round: FillsRead | 'unread') {
       if (!sink || !state.config) return
       reported = { identity, hedge: isHedge(state.config) }
@@ -604,6 +612,7 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
       if (push.kind === 'failed') return fail(push.error)
       if (push.kind === 'stale') return void reconcile()
       if (push.kind === 'algos') return reportAlgos(push.algos)
+      if (push.kind === 'cashflows') return reportCashflows(push.cashflows)
       if (link !== 'live' || loading) {
         buffered.push(push.data)
         if (buffered.length > BUFFER_LIMIT) {

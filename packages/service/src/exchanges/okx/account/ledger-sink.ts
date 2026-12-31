@@ -8,18 +8,20 @@ import type {
   FillAudit,
   ReportedAlgo,
   ReportedBalances,
+  ReportedCashflow,
   ReportedFill,
   ReportedOrder,
   ReportedPosition,
   VenueIncrement,
   VenueSnapshot,
 } from '@katanaview/execution'
-import { canon, dec, liquidationDistance, type ReconcileGap, type VenuePosition } from '@katanaview/ledger'
+import { canon, dec, liquidationDistance, parseDec, type ReconcileGap, type VenuePosition } from '@katanaview/ledger'
 import type { AccountFill, AccountOrder, AccountState } from '@katanaview/market/wire/account'
 import { baseAmount, type OkxMeta } from '../mapping.ts'
 import type { ConnectionEnv } from './credentials.ts'
 import { decimalOf } from '../../account-sink.ts'
-import type { OkxAlgoPushRaw } from './types.ts'
+import { refFromInstId } from './mapping.ts'
+import type { OkxAlgoPushRaw, OkxBillRaw } from './types.ts'
 
 /** OKX v5 WS Advance algo orders channel（2026-12-29）：actualSz 是下单量，成交只认 orders。 */
 export function reportedAlgo(row: OkxAlgoPushRaw): ReportedAlgo | null {
@@ -121,6 +123,28 @@ export function reportedFill(fill: AccountFill, metas: MetaByRef): ReportedFill 
   }
 }
 
+/** OKX 资金费账单（type=8）转台账资金流水：金额优先取 balChg，逐仓场景回退 posBalChg / pnl（实机待核对）。 */
+export function reportedFundingBill(raw: OkxBillRaw): ReportedCashflow | null {
+  if (raw.type !== '8') return null
+  const billId = raw.billId?.trim()
+  const currency = raw.ccy?.trim()
+  const instrument = refFromInstId(raw.instId ?? '')
+  const time = Number(raw.ts)
+  if (!billId || !currency || !instrument || !Number.isSafeInteger(time) || time <= 0) return null
+  const amount = [raw.balChg, raw.posBalChg, raw.pnl]
+    .map((value) => parseDec(value))
+    .find((parsed) => parsed !== null && !parsed.isZero())
+  if (!amount) return null
+  return {
+    dedupeKey: `okx:bill:${billId}`,
+    time,
+    kind: 'funding',
+    currency,
+    amount: canon(amount),
+    instrument,
+  }
+}
+
 const present = <T>(item: T | null): item is T => item !== null
 
 /** 现在全部的持仓。算不出数量的（缺合约规格）只报品种，认不出品种的只报「有」：漏了它们，台账会当成已经平掉。 */
@@ -215,6 +239,8 @@ export type FillRound = {
   stop: 'end' | 'reached' | 'capped'
   /** 上次核全以后下的、已经结束的委托。 */
   orders: AccountOrder[]
+  /** 这一轮同步到的资金费流水（#2030）。 */
+  cashflows?: ReportedCashflow[]
 }
 
 /** /trade/fills 给的时段：近 3 天（OKX v5 文档「Get transaction details (last 3 days)」，2026-12-26 核对）。 */
@@ -287,6 +313,7 @@ export function snapshotOf(
         reportedFill(fill.clientId ? fill : { ...fill, clientId: clientOfOrder.get(fill.orderId) ?? '' }, metas),
       )
       .filter(present),
+    ...(round?.cashflows?.length ? { cashflows: round.cashflows } : {}),
     ...reportedPositions(state, metas),
     balances: reportedBalances(state),
     level: state.config?.level ?? null,

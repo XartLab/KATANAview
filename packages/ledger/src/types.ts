@@ -531,6 +531,8 @@ export type Cashflow = Meta & {
   /** 资金费必填。 */
   instrument: string | null
   note: string
+  /** 交易所或外部流水编号，用于同一账户内去重（#2030）。 */
+  dedupeKey?: string
   batchId: string
   origin: Origin
 }

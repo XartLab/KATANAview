@@ -42,6 +42,7 @@ import {
   isHedge,
   reportedAlgo,
   reportedBalances,
+  reportedFundingBill,
   reportedPositions,
   snapshotOf,
   type FillRound,
@@ -58,11 +59,12 @@ import {
 import type { OkxPrivateStream } from './stream.ts'
 import { createOkxDirect } from '../trade/direct.ts'
 import type { OkxTradeRest } from '../trade/rest.ts'
-import type { OkxFillRaw, OkxAlgoPushRaw, OkxOrderRaw, OkxPrivatePush } from './types.ts'
+import type { OkxAlgoPushRaw, OkxBillRaw, OkxFillRaw, OkxOrderRaw, OkxPrivatePush } from './types.ts'
 import type {
   ExchangeIdentity,
   ReportedAlgo,
   ReportedBalances,
+  ReportedCashflow,
   ReportedFill,
   ReportedOrder,
   VenueIncrement,
@@ -796,7 +798,37 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       fills.set(fill.id, fill)
       if (feeMissing(row)) feeUnknown.add(fill.id)
     }
-    return { fills: [...fills.values()], feeUnknown, unreadable, contractUnreadable, readAt, stop, orders }
+    const cashflows = await loadFundingBills(rest, since, alive)
+    return { fills: [...fills.values()], feeUnknown, unreadable, contractUnreadable, readAt, stop, orders, cashflows }
+  }
+
+  /** 读取近 3 个月内的 OKX 资金费账单（type=8），按 billId 去重；受 5 页上限保护以免阻塞同步。 */
+  async function loadFundingBills(
+    rest: OkxPrivateRest,
+    since: number | null,
+    alive: () => boolean,
+  ): Promise<ReportedCashflow[]> {
+    const begin = since === null ? undefined : Math.max(0, since - 30_000)
+    const found = new Map<string, ReportedCashflow>()
+    let after: string | undefined
+    for (let page = 0; page < 5; page += 1) {
+      const batch: OkxBillRaw[] = await rest.bills({
+        type: '8',
+        limit: FILL_PAGE,
+        ...(after === undefined ? {} : { after }),
+        ...(begin === undefined ? {} : { begin: String(begin) }),
+      })
+      if (!alive()) throw new OkxApiError('stopped', '账户通道已断开', 'other')
+      for (const row of batch) {
+        const mapped = reportedFundingBill(row)
+        if (mapped) found.set(mapped.dedupeKey, mapped)
+      }
+      const tail = batch.at(-1)
+      if (batch.length < FILL_PAGE || !tail || tail.billId === after) break
+      if (begin !== undefined && Number(tail.ts) < begin) break
+      after = tail.billId
+    }
+    return [...found.values()].sort((a, b) => a.time - b.time)
   }
 
   /** since 以后下的、已经结束的委托：它们报的成交量拿来核对成交给没给全。 */

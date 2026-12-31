@@ -8,7 +8,7 @@
 import { BINANCE_RULES } from '../rules.ts'
 import type { AccountConfig, AccountFill, AccountOrder, AccountState } from '@katanaview/market/wire/account'
 import { isLiveOrder } from '@katanaview/market/wire/account'
-import type { ReportedAlgo } from '@katanaview/execution'
+import type { ReportedAlgo, ReportedCashflow } from '@katanaview/execution'
 import type { AccountRead, ExchangeEnv, FillsRead, KnownInstruments } from '../../account-manager.ts'
 import type { OpenInLedger } from '../../account-sink.ts'
 import { ExchangeError } from '../../exchange-error.ts'
@@ -26,8 +26,10 @@ import {
   positionsOf,
   rawIdOf,
   refFrom,
+  reportedFundingIncome,
   spotOrder,
   type AlgoRaw,
+  type FundingIncomeRaw,
   type PerpAccountRaw,
   type PerpOrderRaw,
   type PerpPositionRaw,
@@ -405,6 +407,29 @@ export function createReader(options: {
     return [...refs].map(parseRef).filter((item) => item !== null && (hasPerp || item.product === 'spot')) as Named[]
   }
 
+  /** 读取一段时间内的币安合约资金费流水（GET /fapi/v1/income?incomeType=FUNDING_FEE），按 tranId 去重。 */
+  async function funding(from: number, until = now()): Promise<ReportedCashflow[]> {
+    if (!hasPerp) return []
+    const found = new Map<string, ReportedCashflow>()
+    let start = Math.max(0, from)
+    for (let page = 0; page < 20; page += 1) {
+      const rows = await perp.call<FundingIncomeRaw[]>('GET', '/fapi/v1/income', {
+        incomeType: 'FUNDING_FEE',
+        startTime: start,
+        endTime: until,
+        limit: PAGE,
+      })
+      for (const row of rows) {
+        const mapped = reportedFundingIncome(row)
+        if (mapped) found.set(mapped.dedupeKey, mapped)
+      }
+      const last = rows.reduce((most, row) => Math.max(most, row.time), 0)
+      if (rows.length < PAGE || last <= start) break
+      start = last
+    }
+    return [...found.values()].sort((a, b) => a.time - b.time)
+  }
+
   const fills = (input: Parameters<typeof readFills>[0]) => runInBackground(() => readFills(input))
   async function readFills(input: {
     since: number | null
@@ -415,7 +440,10 @@ export function createReader(options: {
     const readAt = now()
     const edge = readAt - HISTORY_MS
     const from = Math.max(edge, input.since ?? readAt - FIRST_MS)
-    const names = await candidates(from, input.state, input.heard, input.known)
+    const [names, cashflows] = await Promise.all([
+      candidates(from, input.state, input.heard, input.known),
+      funding(from, readAt),
+    ])
     const found = await Promise.all(
       names.map(async (name) => {
         const load = name.product === 'spot' ? spotTrades : perpTrades
@@ -467,6 +495,7 @@ export function createReader(options: {
       orders: [...orderOfId.values()].filter(
         (order) => !isLiveOrder(order) && order.filled > 0 && order.createdAt >= from,
       ),
+      cashflows,
     }
   }
 
@@ -474,6 +503,7 @@ export function createReader(options: {
     config,
     funds,
     fills,
+    funding,
     hasPerp: () => hasPerp,
     algoHistory,
     learn,

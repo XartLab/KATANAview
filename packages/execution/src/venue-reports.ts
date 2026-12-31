@@ -122,6 +122,18 @@ export type ReportedFill = {
   liquidity: 'maker' | 'taker' | null
 }
 
+/** 交易所报来的资金流水（资金费等，#2030）：按交易所流水编号在账户内去重。 */
+export type ReportedCashflow = {
+  dedupeKey: string
+  time: number
+  kind: 'funding'
+  currency: string
+  /** 带符号，进账为正、付出为负。 */
+  amount: string
+  instrument: string
+  note?: string
+}
+
 /**
  * 交易所报来的账户余额与权益（#1660，照 NautilusTrader 的 AccountState：各币种可用、冻结、权益，加折美元总权益）。
  * 台账只存最新一份加时间戳，不存历史曲线。at 由写入口打（收到的时刻）。
@@ -133,6 +145,8 @@ export type VenueSnapshot = {
   bit?: BitSnapshot
   orders: ReportedOrder[]
   fills: ReportedFill[]
+  /** 资金费等交易所资金流水（#2030），按 dedupeKey 去重写入。 */
+  cashflows?: readonly ReportedCashflow[]
   /** 交易所现在的全部持仓（没列出的品种就是空仓）。 */
   positions: ReportedPosition[]
   /** 同 VenueIncrement。 */
@@ -180,6 +194,7 @@ export type VenueIncrement = {
   algos?: ReportedAlgo[]
   orders: ReportedOrder[]
   fills: ReportedFill[]
+  cashflows?: readonly ReportedCashflow[]
   hedge: boolean
   /** 余额推送：带上现在全部的余额（合并后的），不是只有变了的币种。 */
   balances?: ReportedBalances | null
@@ -1188,6 +1203,8 @@ export function createVenueReports(deps: VenueReportsDeps) {
       const orders = writeOrders(account, data.orders)
       outcome.orders = orders.written
       outcome.dropped += orders.dropped
+      const cashflows = writeCashflows(account, data.cashflows ?? [])
+      outcome.dropped += cashflows.dropped
       let mismatch = venue.mismatch
       let rejected: ReadonlyMap<string, Message> = new Map()
       let added = 0
@@ -1335,11 +1352,53 @@ export function createVenueReports(deps: VenueReportsDeps) {
     }
   }
 
+  /** 资金流水（资金费等，#2030）：按交易所流水编号在台账内去重，逐条写入以免单条脏数据拖垮整批。 */
+  function writeCashflows(account: Account, reported: readonly ReportedCashflow[]): { written: number; dropped: number } {
+    if (reported.length === 0) return { written: 0, dropped: 0 }
+    let written = 0
+    let dropped = 0
+    const ordered = [...reported].sort((a, b) => a.time - b.time)
+    for (const item of ordered) {
+      if (!item.dedupeKey || !deps.ensureSpec(item.instrument)) {
+        dropped += 1
+        continue
+      }
+      const result = write({
+        type: 'cashflow.add',
+        account: account.id,
+        cashflows: [
+          {
+            time: item.time,
+            kind: item.kind,
+            currency: item.currency,
+            amount: item.amount,
+            instrument: item.instrument,
+            dedupeKey: item.dedupeKey,
+            ...(item.note ? { note: item.note } : {}),
+          },
+        ],
+      })
+      if (!result.ok) {
+        log.warn('execution', `资金流水回报没写进台账：${messageText(result.message)}`)
+        dropped += 1
+      } else {
+        written += result.added ?? 0
+      }
+    }
+    return { written, dropped }
+  }
+
   /** 推送来的增量（委托变化、成交）：只写事实，不比持仓（持仓推送与成交推送不同步，每次比会闪）。 */
   function writeUpdate(account: Account, data: VenueIncrement, siblings: Order[]): VenueOutcome {
     const orders = writeOrders(account, data.orders)
     writeAlgos(account, data.algos ?? [])
-    const outcome: VenueOutcome = { ok: true, fills: 0, orders: orders.written, dropped: orders.dropped }
+    const cashflows = writeCashflows(account, data.cashflows ?? [])
+    const outcome: VenueOutcome = {
+      ok: true,
+      fills: 0,
+      orders: orders.written,
+      dropped: orders.dropped + cashflows.dropped,
+    }
     if (!data.hedge) {
       const fills = writeFills(account, data.fills)
       outcome.fills = fills.written
