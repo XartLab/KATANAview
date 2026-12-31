@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Empty analysis panels say why they are empty.** Tables, lists and charts that loaded but have no rows now read \"No data\", and say they are still loading while they are, instead of showing a lone dash."
+time: 2027-01-01T06:00:00Z
