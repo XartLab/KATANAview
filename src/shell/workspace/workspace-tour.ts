@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { SignalMotionProps } from '@katana-ui/react'
 import { msg } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
 
@@ -9,6 +10,7 @@ import type { MessageDescriptor } from '@lingui/core'
 
 type TourStep = {
   id: string
+  signal: NonNullable<SignalMotionProps['variant']>
   /** 卡片贴着哪个元素：按顺序找，第一个找得到、有大小的那个；都没有就停在窗口中间，不画高亮。 */
   targets: readonly string[]
   title: MessageDescriptor
@@ -22,6 +24,7 @@ const PANE_HEAD = '.kc-pane .kc-panel-header'
 export const TOUR_STEPS: readonly TourStep[] = [
   {
     id: 'panes',
+    signal: 'slice-in',
     // 「双击格子头部最大化，右键是面板菜单」照 workspace/PaneFrame.tsx 的格子头部：onDoubleClick（不止一个格子时）与 ContextMenu「面板菜单」。
     targets: [PANE_HEAD],
     title: msg`格子与页签`,
@@ -33,6 +36,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
   {
     id: 'link',
+    signal: 'voltron',
     // 联动组的色点在面板工具条最左边（panels/kit/toolbar/common-tools.tsx 的 groupTool）；格子都空着时没有，退回格子头部。
     targets: ['.kc-tool-group', PANE_HEAD],
     title: msg`联动组`,
@@ -44,6 +48,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
   {
     id: 'layout',
+    signal: 'build-on',
     // 「图表的空态里也有连接按钮」：没连行情时图表格子里的「连接模拟行情」「全部连接…」，e2e/journeys/j01-first-open.spec.ts 第 1 步断言。
     targets: ['.kc-layout-trigger'],
     title: msg`布局与添加面板`,

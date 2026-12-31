@@ -601,6 +601,11 @@
   font: var(--text-body) var(--font-sans);
   outline: 0;
 }
+.kc-tour-heading {
+  display: grid;
+  grid-template-columns: 1fr 108px;
+  align-items: center;
+}
 .kc-tour-count {
   margin: 0 0 var(--space-1);
   color: var(--ink-300);
