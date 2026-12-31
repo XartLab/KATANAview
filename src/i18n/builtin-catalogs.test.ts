@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { loadEnglishCatalog, mergeCatalogFiles, sourceCatalog } from './builtin-catalogs'
+import { loadEnglishCatalog, mergeCatalogFiles, loadSourceCatalog } from './builtin-catalogs'
 import { messageId } from './message-id'
 
 // 拆目录前（2026-11-01 的 main）zh-CN、en 各 2279 条。只许多不许少：有人删了文案目录或 glob 漏了一份，这里先红。
 const MESSAGES_BEFORE_SPLIT = 2279
+
+const sourceCatalog = await loadSourceCatalog()
 
 describe('内置目录由按面板拆开的多份合成（#1320）', () => {
   it('合并：路径排序后依次合，同一个 id 后面的盖前面的', () => {

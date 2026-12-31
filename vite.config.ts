@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { lingui } from '@lingui/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { accessSync, constants } from 'node:fs'
@@ -7,6 +6,7 @@ import { defineConfig, normalizePath } from 'vite-plus'
 import { appVersionDefine } from './scripts/app-version-define.ts'
 import { katanauiSourcePlugin } from './scripts/katanaui-source-plugin.ts'
 import { assetNamesPlugin } from './scripts/asset-names-plugin.ts'
+import { linguiPlugin } from './scripts/lingui-plugin.ts'
 import { messageClassesPlugin } from './scripts/message-classes-plugin.ts'
 import { serviceHandoffPlugin } from './scripts/service-handoff-plugin.ts'
 
@@ -130,7 +130,7 @@ export default defineConfig({
     react(),
     // @katana-ui/react 的样式用 Tailwind（决策记录 0049）；只处理带 Tailwind 指令的那份 ui.css，别的 CSS 原样过。
     tailwindcss(),
-    lingui({ macroTransform: true }),
+    linguiPlugin(),
     messageClassesPlugin(),
     assetNamesPlugin(),
     serviceHandoffPlugin(),
@@ -150,7 +150,7 @@ export default defineConfig({
     ],
     exclude: ['assemblyscript', 'zod'],
   },
-  worker: { format: 'es', plugins: () => [lingui({ macroTransform: true }), messageClassesPlugin()] },
+  worker: { format: 'es', plugins: () => [linguiPlugin(), messageClassesPlugin()] },
   test: {
     environment: 'node',
     // KatanaUI 0.8.0 的 use-type-to-search 导入了不带扩展名的 ./ime，交给 Vite 和浏览器构建共用解析规则。

@@ -37,7 +37,8 @@ describe('文案分类索引', () => {
   })
 
   it('id 的算法同运行时（对着真实目录：带 tooltip 或 newdata 上下文的条目在合并后的内置目录里）', async () => {
-    const { sourceCatalog } = await import('../src/i18n/builtin-catalogs.ts')
+    const { loadSourceCatalog } = await import('../src/i18n/builtin-catalogs.ts')
+    const sourceCatalog = await loadSourceCatalog()
     const ids = mergeClassIds(sourcePoFiles().map((file) => messageClassIds(readFileSync(file, 'utf8'))))
     expect(ids.tooltip.length).toBeGreaterThan(0)
     for (const id of [...ids.tooltip, ...ids.newdata]) expect(sourceCatalog[id]).toBeDefined()

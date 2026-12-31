@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { loadEnglishCatalog, sourceCatalog as zh } from './builtin-catalogs'
+import { loadEnglishCatalog, loadSourceCatalog } from './builtin-catalogs'
 import { messageId } from './message-id'
+
+const zh = await loadSourceCatalog()
 
 describe('消息 id', () => {
   it('源文算出来的 id 就是随包目录里的 id（拿源文当键的来源能对上）', async () => {
