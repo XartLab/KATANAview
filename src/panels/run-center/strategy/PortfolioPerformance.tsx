@@ -4,6 +4,7 @@ import { useLingui } from '@lingui/react/macro'
 import { AttributionBars } from '@katana-ui/react/blocks'
 import { dec, type Account, type Ledger } from '@katanaview/ledger'
 import { PortfolioStatement, type StatementRange } from './PortfolioStatement'
+import { PortfolioLedger, ledgerWindow, type LedgerBook } from './PortfolioLedger'
 import { PortfolioHistory } from './PortfolioHistory'
 import { formatDateTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
@@ -16,6 +17,7 @@ import { ownerText } from '../../ledger-tables/attribution'
 import { FEE_KIND_NAMES } from '../../ledger-tables/ledger-view'
 import { scopeOf } from '../../ledger-tables/book-overview'
 import {
+  summarizeEntries,
   contributionGroups,
   pairedPerformance,
   periodAttribution,
@@ -31,7 +33,9 @@ export function PortfolioPerformance({
   account,
   accounts,
   now,
-}: {
+  leaves,
+  specs,
+}: LedgerBook & {
   account: Account
   accounts: Account[]
   now: number
@@ -54,6 +58,11 @@ export function PortfolioPerformance({
   const since = days === 'all' ? 0 : now - Number(days) * 86400000
   const result = periodAttribution(current, account.id, range?.from ?? since, range?.to ?? now)
   const { from, to, currency, performance, sections } = result
+  const [selection, setSelection] = useState<{ unit: string; symbol?: string }>()
+  const windowData = ledgerWindow({ current, result, leaves, specs })
+  const { units } = windowData
+  const unit = [selection?.unit, account.currency].find((u) => u && units.includes(u)) ?? units[0] ?? account.currency
+  const focus = history || unit !== selection?.unit ? undefined : selection?.symbol
   const metrics = benchmark
     ? pairedPerformance(current, benchmark, range?.from ?? since, range?.to ?? now, account.currency)
     : null
@@ -73,6 +82,7 @@ export function PortfolioPerformance({
           onValue={(v) => {
             if (v) {
               setDays(v)
+              setSelection(undefined)
               setRange(null)
             }
           }}
@@ -92,6 +102,7 @@ export function PortfolioPerformance({
           size="sm"
           onClick={() => {
             setHistory(!history)
+            setSelection(undefined)
             setRange(null)
           }}
         >
@@ -112,6 +123,15 @@ export function PortfolioPerformance({
             : t`不足两个权益快照，仅列窗口内已记账的收支`}
         </span>
       </div>
+      {!history && (
+        <PortfolioLedger
+          key={JSON.stringify([unit, days])}
+          {...windowData}
+          unit={unit}
+          pick={focus}
+          select={(unit, symbol) => setSelection({ unit, symbol })}
+        />
+      )}
       {history && (
         <PortfolioHistory
           current={current}
@@ -182,10 +202,29 @@ export function PortfolioPerformance({
         {!sections.length && <span>{t`所选时段没有收支记录`}</span>}
       </div>
       {sections
-        .filter((s) => !range?.unit || range.unit === s.unit)
+        .filter((s) => (history ? !range?.unit || range.unit === s.unit : s.unit === unit))
+        .map((s) =>
+          focus === undefined
+            ? s
+            : summarizeEntries(
+                s.unit,
+                s.rows.filter((r) => (r.instrument ?? '') === focus && r.kind !== 'deposit' && r.kind !== 'withdraw'),
+              ),
+        )
         .map((section) => (
           <Contribution
-            key={section.unit + '-' + dimension + '-' + days + '-' + (range?.from ?? '') + '-' + (range?.to ?? '')}
+            key={
+              JSON.stringify([focus]) +
+              section.unit +
+              '-' +
+              dimension +
+              '-' +
+              days +
+              '-' +
+              (range?.from ?? '') +
+              '-' +
+              (range?.to ?? '')
+            }
             initial={dimension === 'strategy' ? range?.source : undefined}
             section={section}
             dimension={dimension}

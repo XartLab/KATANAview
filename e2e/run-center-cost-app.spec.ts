@@ -303,6 +303,19 @@ test.describe('多场所共用一套工作台', () => {
     await page.getByRole('option', { name: /SIM-RETURNS/ }).click()
     await analysis.getByRole('button', { name: '区间归因', exact: true }).click()
     const cash = analysis.getByRole('region', { name: '区间归因' })
+    await test.step('已清仓的成交仍可追溯，入金与账户利息不混入品种收益', async () => {
+      const grid = cash.getByRole('table', { name: '持仓与成交分解' })
+      const funding = grid.locator('tbody tr').filter({ hasText: '-7,500.00' })
+      await expect(funding).toHaveCount(1)
+      await expect(grid.getByText('17,000.00').first()).toBeVisible()
+      await shot(page, 'ledger-cashflow')
+      await funding.getByRole('button').click()
+      const linked = cash.getByRole('table', { name: '关联成交' })
+      await expect(linked.locator('tbody tr')).toHaveCount(4)
+      for (const id of report.ids) await expect(linked).toContainText(id)
+      await expect(cash.getByRole('table', { name: '收支明细 · USDT' }).locator('tbody tr')).toHaveCount(7)
+      await funding.getByRole('button').click()
+    })
     await test.step('L4 P05 两策略贡献、其余收支和未归属差额还原权益变化', () => checkAllocation(cash, report))
     await test.step('L4 R07 日月、指定区间和滚动收益核对开仓与成交', () => checkWindows(cash, report))
     await test.step('L4 R05 同刻实测与收盘重建的最深回撤定位同一笔成交', () => checkDrawdown(cash, report))
@@ -1772,6 +1785,22 @@ test.describe('多场所共用一套工作台', () => {
           await expect(detail.getByText('cn-core').first()).toBeVisible()
           await expect(cash.locator('[data-stat="paid-fees"] .k-stat-value').first()).toHaveText(total)
         }
+        const ledger = cash.getByRole('region', { name: '持仓与成交归因' })
+        const allocation = ledger.getByRole('table', { name: '持仓与成交分解' })
+        await expect(allocation.locator('tbody tr')).toHaveCount(5)
+        for (const field of ['exposure', 'risk']) {
+          const cells = allocation.locator('[data-share="' + field + '"]')
+          await expect(cells.first()).toContainText('%')
+          const values = await cells.allTextContents()
+          expect(Math.abs(values.reduce((n, v) => n + parseFloat(v), 0) - 100)).toBeLessThan(0.3)
+        }
+        const symbol = allocation.getByRole('button', { name: '605990' })
+        await symbol.click()
+        await expect(ledger.getByRole('table', { name: '关联成交' }).locator('tbody tr')).toHaveCount(
+          await detail.locator('tbody tr').count(),
+        )
+        await expect(detail).not.toContainText('004998.XSHE')
+        await symbol.click()
         await shot(page, 'cn-period-contributions')
         await cash.getByRole('button', { name: '收益分期', exact: true }).click()
         const periods = cash.getByRole('table', { name: '分期收益与差额' })

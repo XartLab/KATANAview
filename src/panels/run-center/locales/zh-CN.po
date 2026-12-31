@@ -7,6 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
+msgid " 个同步交易日"
+msgstr " 个同步交易日"
+
 #: src/panels/run-center/strategy/CostScenarios.tsx
 msgid " 假设 bp"
 msgstr " 假设 bp"
@@ -1142,6 +1146,7 @@ msgstr "不可比"
 msgid "不可用"
 msgstr "不可用"
 
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
 #: src/panels/run-center/strategy/PortfolioPerformance.tsx
 msgid "不含出入金和浮盈变动"
 msgstr "不含出入金和浮盈变动"
@@ -1329,10 +1334,15 @@ msgstr "买不起一手：现价 {each}，{min} 股至少 {least} CNY。"
 #: src/panels/run-center/strategy/ExecutionForecast.tsx
 #: src/panels/run-center/strategy/OrderJourney.tsx
 #: src/panels/run-center/strategy/PortfolioFunding.tsx
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
 #: src/panels/run-center/strategy/PortfolioMatching.tsx
 #: src/panels/run-center/strategy/PortfolioStatement.tsx
 msgid "买入"
 msgstr "买入"
+
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
+msgid "买入 / 卖出"
+msgstr "买入 / 卖出"
 
 #: src/panels/run-center/strategy/PortfolioReplayAudit.tsx
 msgid "买入成交"
@@ -1712,6 +1722,7 @@ msgstr "价差"
 #: src/panels/run-center/strategy/ExecutionBook.tsx
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 #: src/panels/run-center/strategy/PlanAudit.tsx
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
 #: src/panels/run-center/strategy/PortfolioStatement.tsx
 msgid "价格"
 msgstr "价格"
@@ -2204,6 +2215,10 @@ msgstr "入场"
 msgid "入账"
 msgstr "入账"
 
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
+msgid "入账净额"
+msgstr "入账净额"
+
 #: src/panels/run-center/strategy/PortfolioHistory.tsx
 msgid "入账日期"
 msgstr "入账日期"
@@ -2338,6 +2353,10 @@ msgstr "共花"
 msgid "关"
 msgstr "关"
 
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
+msgid "关联成交"
+msgstr "关联成交"
+
 #: src/panels/run-center/BacktestRuns.tsx
 #: src/panels/run-center/EngineProcessControl.tsx
 msgid "关闭"
@@ -2368,6 +2387,7 @@ msgid "其中部分成交后撤单"
 msgstr "其中部分成交后撤单"
 
 #: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
 #: src/panels/run-center/strategy/PortfolioPerformance.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "其他"
@@ -3157,6 +3177,10 @@ msgstr "区间基点"
 msgid "区间归因"
 msgstr "区间归因"
 
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
+msgid "区间成交"
+msgstr "区间成交"
+
 #: src/panels/run-center/strategy/PortfolioStatement.tsx
 msgid "区间成交与开仓依据"
 msgstr "区间成交与开仓依据"
@@ -3272,6 +3296,7 @@ msgstr "卖一 {0} 高于买入限价 {1}"
 #: src/panels/run-center/strategy/ExecutionForecast.tsx
 #: src/panels/run-center/strategy/OrderJourney.tsx
 #: src/panels/run-center/strategy/PortfolioFunding.tsx
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
 #: src/panels/run-center/strategy/PortfolioMatching.tsx
 #: src/panels/run-center/strategy/PortfolioStatement.tsx
 msgid "卖出"
@@ -4436,6 +4461,7 @@ msgstr "和仓位方向相反，没勾只减仓，也撤了：当止盈挂的话
 #: src/panels/run-center/strategy/ExecutionVolume.tsx
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 #: src/panels/run-center/strategy/PortfolioFunding.tsx
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
 #: src/panels/run-center/strategy/PortfolioLots.tsx
 #: src/panels/run-center/strategy/PortfolioMatching.tsx
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
@@ -5459,6 +5485,10 @@ msgstr "实际少收"
 msgid "实际成本"
 msgstr "实际成本"
 
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
+msgid "实际持仓"
+msgstr "实际持仓"
+
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "实际挂出"
 msgstr "实际挂出"
@@ -6107,6 +6137,10 @@ msgstr "市价单，没有价位"
 msgid "市值"
 msgstr "市值"
 
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
+msgid "市值与合约名义敞口按绝对值计权"
+msgstr "市值与合约名义敞口按绝对值计权"
+
 #: src/panels/run-center/strategy/AccountExposure.tsx
 msgid "市场"
 msgstr "市场"
@@ -6157,6 +6191,7 @@ msgstr "平"
 
 #: src/panels/run-center/BacktestRuns.tsx
 #: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
 #: src/panels/run-center/strategy/PortfolioReconstruction.tsx
 #: src/panels/run-center/strategy/trip-journey.ts
 msgid "平仓"
@@ -6716,6 +6751,10 @@ msgstr "强平价 {liquidation}"
 msgid "归因区间"
 msgstr "归因区间"
 
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
+msgid "归因币种"
+msgstr "归因币种"
+
 #: src/panels/run-center/strategy/PortfolioOverview.tsx
 msgid "归因权重"
 msgstr "归因权重"
@@ -7096,6 +7135,10 @@ msgstr "总收益"
 msgid "总敞口"
 msgstr "总敞口"
 
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
+msgid "总敞口占比"
+msgstr "总敞口占比"
+
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
 msgid "总贡献"
 msgstr "总贡献"
@@ -7327,6 +7370,7 @@ msgid "成交笔数没报"
 msgstr "成交笔数没报"
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
 #: src/panels/run-center/strategy/PortfolioStatement.tsx
 msgid "成交编号"
 msgstr "成交编号"
@@ -7798,6 +7842,14 @@ msgstr "持仓不可核对"
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "持仓不是 U 本位，或缺合约乘数，算不出还能走多少"
 msgstr "持仓不是 U 本位，或缺合约乘数，算不出还能走多少"
+
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
+msgid "持仓与成交分解"
+msgstr "持仓与成交分解"
+
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
+msgid "持仓与成交归因"
+msgstr "持仓与成交归因"
 
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
 msgid "持仓偏离归因"
@@ -8783,6 +8835,7 @@ msgstr "数据第一天"
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 #: src/panels/run-center/strategy/PlanAudit.tsx
 #: src/panels/run-center/strategy/PortfolioFunding.tsx
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
 #: src/panels/run-center/strategy/PortfolioReconstruction.tsx
 #: src/panels/run-center/strategy/PortfolioStatement.tsx
 msgid "数量"
@@ -8914,6 +8967,7 @@ msgstr "新建静默"
 #: src/panels/run-center/strategy/CostPane.tsx
 #: src/panels/run-center/strategy/ExecutionFills.tsx
 #: src/panels/run-center/strategy/PortfolioFunding.tsx
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
 #: src/panels/run-center/strategy/PortfolioLimitCheck.tsx
 #: src/panels/run-center/strategy/PortfolioMatching.tsx
 #: src/panels/run-center/strategy/PortfolioStatement.tsx
@@ -9083,6 +9137,7 @@ msgstr "日收益相关"
 msgid "日期"
 msgstr "日期"
 
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
 #: src/panels/run-center/strategy/PortfolioReplay.tsx
 msgid "日波动"
 msgstr "日波动"
@@ -9170,6 +9225,7 @@ msgstr "时长与参与率校准"
 #: src/panels/run-center/strategy/ExecutionCheck.tsx
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 #: src/panels/run-center/strategy/PaperTransferLedger.tsx
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
 #: src/panels/run-center/strategy/PortfolioPerformance.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
 #: src/panels/run-center/timeline/RunTimeline.tsx
@@ -9975,6 +10031,7 @@ msgid "权益缺失账户"
 msgstr "权益缺失账户"
 
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
 msgid "权重"
 msgstr "权重"
@@ -11034,6 +11091,7 @@ msgstr "沿用旧价"
 msgid "波动率窗口（根）"
 msgstr "波动率窗口（根）"
 
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
 #: src/panels/run-center/strategy/PortfolioOverview.tsx
 #: src/panels/run-center/strategy/PortfolioStressHistory.tsx
 msgid "波动贡献"
@@ -11043,6 +11101,14 @@ msgstr "波动贡献"
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
 msgid "波动贡献 bp"
 msgstr "波动贡献 bp"
+
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
+msgid "波动贡献占比"
+msgstr "波动贡献占比"
+
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
+msgid "波动贡献需有效持仓估值及至少 20 个同步日收益"
+msgstr "波动贡献需有效持仓估值及至少 20 个同步日收益"
 
 #: src/panels/run-center/strategy/PortfolioReplay.tsx
 msgid "流动性压力情景"
@@ -11113,6 +11179,7 @@ msgid "浮动盈亏合计：没有持仓"
 msgstr "浮动盈亏合计：没有持仓"
 
 #: src/panels/run-center/InstanceCell.tsx
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "浮盈"
 msgstr "浮盈"
@@ -11396,6 +11463,10 @@ msgstr "状态不明"
 #: src/panels/run-center/EngineProcessControl.tsx
 msgid "状态不明，请核对"
 msgstr "状态不明，请核对"
+
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
+msgid "现仓"
+msgstr "现仓"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "现在"
@@ -12234,6 +12305,10 @@ msgstr "约束下的组合权重"
 #: src/panels/run-center/strategy/ExecutionInsight.tsx
 msgid "累计{title}"
 msgstr "累计{title}"
+
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
+msgid "累计入账与回撤"
+msgstr "累计入账与回撤"
 
 #: src/panels/run-center/strategy/PortfolioReconstruction.tsx
 msgid "累计净损益"
@@ -13761,6 +13836,7 @@ msgstr "账户浮盈"
 msgid "账户浮盈核对"
 msgstr "账户浮盈核对"
 
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
 #: src/panels/run-center/strategy/PortfolioPerformance.tsx
 msgid "账户级"
 msgstr "账户级"
@@ -13807,6 +13883,7 @@ msgid "费率"
 msgstr "费率"
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "费用"
 msgstr "费用"
@@ -14735,6 +14812,10 @@ msgstr "逐品种保证金占用"
 #: src/panels/run-center/strategy/ExecutionBook.tsx
 msgid "逐日双边报价分布"
 msgstr "逐日双边报价分布"
+
+#: src/panels/run-center/strategy/PortfolioLedger.tsx
+msgid "逐次收支"
+msgstr "逐次收支"
 
 #: src/panels/run-center/strategy/StrategyBenchmarks.tsx
 msgid "逐笔价"

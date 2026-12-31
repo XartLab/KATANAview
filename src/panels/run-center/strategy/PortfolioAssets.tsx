@@ -350,7 +350,14 @@ export function PortfolioAssets({
             {!account && <span>{accounts.length ? t`请选择台账账户` : t`还没有台账账户`}</span>}
           </div>
           {account && (
-            <PortfolioPerformance key={account.id} account={account} accounts={accounts} now={view.now ?? 0} />
+            <PortfolioPerformance
+              leaves={leaves}
+              specs={book.specs}
+              key={account.id}
+              account={account}
+              accounts={accounts}
+              now={view.now ?? 0}
+            />
           )}
         </div>
       )}

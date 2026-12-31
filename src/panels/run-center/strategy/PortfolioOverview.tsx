@@ -18,7 +18,7 @@ const bp = (n: number | null) => (n === null ? '—' : (n * 10000).toFixed(2))
 const colors = ['var(--series-2)', 'var(--series-5)', 'var(--series-6)', 'var(--series-3)', 'var(--series-4)']
 
 // 上下半图共享时间轴，各自按量纲缩放，零线始终居中。
-function Band({
+export function Band({
   top,
   bottom,
   up,
