@@ -114,6 +114,7 @@ for (const item of items) {
       // 白屏上什么毛病都量不出来：记成没测到，后面的检查不跑。
       if (inventory.blank) {
         seen.blank.push(size)
+        await shot(page, size)
         continue
       }
       if (isCheckEnabled(enabledChecks, 'measure')) {
