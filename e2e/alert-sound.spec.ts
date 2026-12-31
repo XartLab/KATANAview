@@ -93,8 +93,12 @@ test('价格提醒还没加载出来时盲打的数，不接到预填的价格�
   await expect.poll(() => asked).toBe(true)
   await chart(page).locator('.kc-chart-plot').click()
   await page.keyboard.press('Alt+a')
-  // 分块被扣住时页面上还没有对话框；等接键盘的那层挂上再打字。
-  await page.waitForTimeout(500)
+  // 分块被扣住时页面上还没有对话框。接键盘的那层挂上了，按键会被它拦下（单按 Shift 不记进补字里），等到这一步再打字。
+  await expect
+    .poll(() =>
+      page.evaluate(() => !window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', cancelable: true }))),
+    )
+    .toBe(true)
   await expect(page.getByRole('dialog')).toHaveCount(0)
   for (const key of '123456') await page.keyboard.press(key)
   release()
