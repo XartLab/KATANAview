@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 面板巡检 interrupt（标签页/折叠区/浮层动画中途反向）的真浏览器验证（#3739）：
 // 验证故意弄坏（关闭时瞬跳回起点、动画期间屏蔽反向输入）会红，平滑重定目标（transition）转绿，0 可测动画报 not-measured。
-import { chromium, type Browser } from '@playwright/test'
+import { chromium, type Browser, type Page } from '@playwright/test'
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { runInterruptCheck } from '../e2e/sweep/interrupt-check'
 
@@ -15,16 +15,27 @@ afterAll(async () => {
   await browser?.close()
 })
 
-async function runOnHtml(html: string) {
+async function loadFixture(page: Page, html: string) {
+  // 每次重置先跳 about:blank 重建干净的 JS 全局作用域，避免重复 setContent 触发顶层脚本重声明报错。
+  await page.goto('about:blank')
+  await page.setContent(html)
+  await page.evaluate(
+    () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
+  )
+}
+
+async function runOnHtml(html: string, useReset = true) {
   const page = await browser.newPage({ viewport: { width: 640, height: 480 } })
+  const pageErrors: string[] = []
+  page.on('pageerror', (err) => pageErrors.push(err.message))
   try {
-    await page.setContent(html)
-    return await runInterruptCheck(page, {
+    await loadFixture(page, html)
+    const result = await runInterruptCheck(page, {
       within: '#pane',
-      reset: async () => {
-        await page.setContent(html)
-      },
+      ...(useReset ? { reset: () => loadFixture(page, html) } : {}),
     })
+    expect(pageErrors).toEqual([])
+    return result
   } finally {
     await page.close()
   }
@@ -42,13 +53,15 @@ describe('panel-sweep interrupt（真浏览器坏/好夹具）', () => {
         <div id="drawer"></div>
       </div>
       <script>
-        const btn = document.getElementById('toggle')
-        const drawer = document.getElementById('drawer')
-        btn.addEventListener('click', () => {
-          const next = btn.getAttribute('aria-expanded') !== 'true'
-          btn.setAttribute('aria-expanded', String(next))
-          drawer.classList.toggle('open', next)
-        })
+        ;(() => {
+          const btn = document.getElementById('toggle')
+          const drawer = document.getElementById('drawer')
+          btn.addEventListener('click', () => {
+            const next = btn.getAttribute('aria-expanded') !== 'true'
+            btn.setAttribute('aria-expanded', String(next))
+            drawer.classList.toggle('open', next)
+          })
+        })()
       </script>
     `)
     expect(broken.status).toBe('failed')
@@ -71,15 +84,49 @@ describe('panel-sweep interrupt（真浏览器坏/好夹具）', () => {
         <div id="drawer"></div>
       </div>
       <script>
-        const btn = document.getElementById('toggle')
-        const drawer = document.getElementById('drawer')
-        btn.addEventListener('click', () => {
-          const next = btn.getAttribute('aria-expanded') !== 'true'
-          btn.setAttribute('aria-expanded', String(next))
-          drawer.classList.toggle('open', next)
-        })
+        ;(() => {
+          const btn = document.getElementById('toggle')
+          const drawer = document.getElementById('drawer')
+          btn.addEventListener('click', () => {
+            const next = btn.getAttribute('aria-expanded') !== 'true'
+            btn.setAttribute('aria-expanded', String(next))
+            drawer.classList.toggle('open', next)
+          })
+        })()
       </script>
     `)
+    expect(fixed.status).toBe('ok')
+    expect(fixed.checked).toBeGreaterThanOrEqual(1)
+    expect(fixed.failedCount).toBe(0)
+  }, 30_000)
+
+  it('不传 reset（真实面板连续巡检模式）：坏夹具会红、好夹具转绿且状态复位', async () => {
+    const fixedHtml = `
+      <style>
+        #drawer {
+          width: 240px; height: 80px; background: #334155;
+          transform: translateX(0px); opacity: 0.1;
+          transition: transform 420ms linear, opacity 420ms linear;
+        }
+        #drawer.open { transform: translateX(200px); opacity: 1; }
+      </style>
+      <div id="pane">
+        <button id="toggle" aria-expanded="false">展开详情</button>
+        <div id="drawer"></div>
+      </div>
+      <script>
+        ;(() => {
+          const btn = document.getElementById('toggle')
+          const drawer = document.getElementById('drawer')
+          btn.addEventListener('click', () => {
+            const next = btn.getAttribute('aria-expanded') !== 'true'
+            btn.setAttribute('aria-expanded', String(next))
+            drawer.classList.toggle('open', next)
+          })
+        })()
+      </script>
+    `
+    const fixed = await runOnHtml(fixedHtml, false)
     expect(fixed.status).toBe('ok')
     expect(fixed.checked).toBeGreaterThanOrEqual(1)
     expect(fixed.failedCount).toBe(0)
@@ -100,17 +147,19 @@ describe('panel-sweep interrupt（真浏览器坏/好夹具）', () => {
         <div id="popover"></div>
       </div>
       <script>
-        const btn = document.getElementById('pop-btn')
-        const pop = document.getElementById('popover')
-        let busy = false
-        btn.addEventListener('click', () => {
-          if (busy) return
-          busy = true
-          const next = btn.getAttribute('aria-expanded') !== 'true'
-          btn.setAttribute('aria-expanded', String(next))
-          pop.classList.toggle('open', next)
-          setTimeout(() => { busy = false }, 460)
-        })
+        ;(() => {
+          const btn = document.getElementById('pop-btn')
+          const pop = document.getElementById('popover')
+          let busy = false
+          btn.addEventListener('click', () => {
+            if (busy) return
+            busy = true
+            const next = btn.getAttribute('aria-expanded') !== 'true'
+            btn.setAttribute('aria-expanded', String(next))
+            pop.classList.toggle('open', next)
+            setTimeout(() => { busy = false }, 460)
+          })
+        })()
       </script>
     `)
     expect(broken.status).toBe('failed')
@@ -136,22 +185,24 @@ describe('panel-sweep interrupt（真浏览器坏/好夹具）', () => {
         <div id="indicator"></div>
       </div>
       <script>
-        const t1 = document.getElementById('t1')
-        const t2 = document.getElementById('t2')
-        const ind = document.getElementById('indicator')
-        document.getElementById('danger').addEventListener('click', () => {
-          throw new Error('must never click unsafe trade button')
-        })
-        t1.addEventListener('click', () => {
-          t1.setAttribute('aria-selected', 'true')
-          t2.setAttribute('aria-selected', 'false')
-          ind.classList.remove('tab-b')
-        })
-        t2.addEventListener('click', () => {
-          t1.setAttribute('aria-selected', 'false')
-          t2.setAttribute('aria-selected', 'true')
-          ind.classList.add('tab-b')
-        })
+        ;(() => {
+          const t1 = document.getElementById('t1')
+          const t2 = document.getElementById('t2')
+          const ind = document.getElementById('indicator')
+          document.getElementById('danger').addEventListener('click', () => {
+            throw new Error('must never click unsafe trade button')
+          })
+          t1.addEventListener('click', () => {
+            t1.setAttribute('aria-selected', 'true')
+            t2.setAttribute('aria-selected', 'false')
+            ind.classList.remove('tab-b')
+          })
+          t2.addEventListener('click', () => {
+            t1.setAttribute('aria-selected', 'false')
+            t2.setAttribute('aria-selected', 'true')
+            ind.classList.add('tab-b')
+          })
+        })()
       </script>
     `)
     expect(fixed.status).toBe('ok')
@@ -178,17 +229,22 @@ describe('panel-sweep interrupt（真浏览器坏/好夹具）', () => {
   it('静态控件无动画且未传 reset：探测后恢复初始展开状态并报 not-measured', async () => {
     const page = await browser.newPage({ viewport: { width: 640, height: 480 } })
     try {
-      await page.setContent(`
-        <div id="pane">
-          <button id="static-toggle" aria-expanded="false">静态折叠</button>
-        </div>
-        <script>
-          const btn = document.getElementById('static-toggle')
-          btn.addEventListener('click', () => {
-            btn.setAttribute('aria-expanded', String(btn.getAttribute('aria-expanded') !== 'true'))
-          })
-        </script>
-      `)
+      await loadFixture(
+        page,
+        `
+          <div id="pane">
+            <button id="static-toggle" aria-expanded="false">静态折叠</button>
+          </div>
+          <script>
+            ;(() => {
+              const btn = document.getElementById('static-toggle')
+              btn.addEventListener('click', () => {
+                btn.setAttribute('aria-expanded', String(btn.getAttribute('aria-expanded') !== 'true'))
+              })
+            })()
+          </script>
+        `,
+      )
       const res = await runInterruptCheck(page, { within: '#pane' })
       expect(res.status).toBe('not-measured')
       const after = await page.evaluate(() => document.getElementById('static-toggle')?.getAttribute('aria-expanded'))

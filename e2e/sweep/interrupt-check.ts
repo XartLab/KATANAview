@@ -23,6 +23,7 @@ export const MAX_MS = 2000
 
 const SCOPED_TRIGGER_SELECTOR = '[role="tab"], [aria-expanded], [aria-haspopup], summary, [data-state]'
 const DEFAULT_MAX_TARGETS = 8
+const ANIM_START_WAIT_MS = 80
 
 export type FrameSample = {
   x: number
@@ -58,6 +59,13 @@ type InterruptCandidate = {
   info: TradeControlInfo
 }
 
+type AnimStartInfo = {
+  count: number
+  duration: number
+  keyframes: boolean
+  begun: number
+}
+
 type SamplerState = {
   frames: TimedFrames[]
   run: boolean
@@ -65,13 +73,13 @@ type SamplerState = {
   anims: Animation[]
   input: number[]
   pre: Set<Animation>
+  cleanup: () => void
 }
 
 type InterruptWindow = Window & {
   __dpInt?: SamplerState
   __dpIntWait?: (frac: number, dur: number) => Promise<number>
-  __dpIntStart?: () => { count: number; duration: number; keyframes: boolean; begun: number }
-  __dpIntSample?: () => void
+  __dpIntStartAndSample?: (maxWaitMs: number) => Promise<AnimStartInfo>
   __dpIntStop?: () => TimedFrames[]
 }
 
@@ -258,6 +266,12 @@ export function analyzeInterrupt({
 
 function installSampler(): void {
   const win = window as InterruptWindow
+  win.__dpInt?.cleanup?.()
+
+  const inputTypes = ['pointerdown', 'keydown'] as const
+  const onInput = () => {
+    state.input.push(performance.now())
+  }
   const state: SamplerState = {
     frames: [],
     run: false,
@@ -265,35 +279,85 @@ function installSampler(): void {
     anims: [],
     input: [],
     pre: new Set(document.getAnimations()),
+    cleanup: () => {
+      state.run = false
+      for (const type of inputTypes) window.removeEventListener(type, onInput, { capture: true })
+    },
   }
+  for (const type of inputTypes) window.addEventListener(type, onInput, { capture: true })
   win.__dpInt = state
-  win.__dpIntWait = (frac: number, dur: number) =>
-    new Promise((done) => {
-      const started = performance.now()
-      const tick = () => {
-        const cur = Math.max(0, ...state.anims.map((a) => Number(a.currentTime) || 0))
-        const elapsed = performance.now() - started
-        if (cur >= frac * dur || elapsed >= dur) done(performance.now())
-        else requestAnimationFrame(tick)
-      }
-      tick()
+
+  const recordFrame = () => {
+    state.frames.push({
+      t: performance.now(),
+      els: state.targets.map((rawEl, k) => {
+        let el: Element = rawEl
+        if (!el.isConnected && el.id) {
+          const replacement = document.getElementById(el.id)
+          if (replacement) {
+            state.targets[k] = replacement
+            el = replacement
+          }
+        }
+        if (!el.isConnected) return null
+        const cs = getComputedStyle(el)
+        const b = el.getBoundingClientRect()
+        let l = b.left
+        let t = b.top
+        let rr = b.right
+        let bb = b.bottom
+        for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+          const ps = getComputedStyle(p)
+          if (ps.overflowX === 'visible' && ps.overflowY === 'visible' && ps.clipPath === 'none') continue
+          const c = p.getBoundingClientRect()
+          l = Math.max(l, c.left)
+          t = Math.max(t, c.top)
+          rr = Math.min(rr, c.right)
+          bb = Math.min(bb, c.bottom)
+        }
+        if (rr - l < 0.5 || bb - t < 0.5) return null
+        const m = /matrix(?:3d)?\(([^)]+)\)/.exec(cs.transform)
+        const v = m ? m[1].split(',').map(Number) : null
+        const rot = cs.rotate && cs.rotate !== 'none' ? Number.parseFloat(cs.rotate.split(' ').at(-1) ?? '0') || 0 : 0
+        const angle = (v ? (Math.atan2(v[1], v[0]) * 180) / Math.PI : 0) + rot
+        return {
+          x: l,
+          y: t,
+          w: rr - l,
+          h: bb - t,
+          a: Math.abs(angle) > 0.01 ? angle : 0,
+          opacity: Number(cs.opacity),
+        }
+      }),
     })
-  for (const type of ['pointerdown', 'keydown']) {
-    window.addEventListener(type, () => state.input.push(performance.now()), { capture: true })
   }
-  win.__dpIntStart = () => {
+
+  const startLoop = () => {
+    state.run = true
+    recordFrame()
+    const tick = () => {
+      if (!state.run) return
+      recordFrame()
+      requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  }
+
+  const detectFresh = (): AnimStartInfo => {
     const fresh = document.getAnimations().filter((a) => !state.pre.has(a) && a.effect && 'target' in a.effect)
     const targets: Element[] = []
     for (const anim of fresh) {
       const eff = anim.effect as KeyframeEffect
       if (eff.target && !targets.includes(eff.target)) targets.push(eff.target)
     }
-    if (!state.targets.length) state.targets = targets.slice(0, 3)
+    if (!state.targets.length && targets.length > 0) state.targets = targets.slice(0, 3)
     const end = Math.max(
       0,
       ...fresh.map((a) => {
         const timing = a.effect?.getComputedTiming()
-        const endTime = typeof timing?.endTime === 'number' ? timing.endTime : 0
+        const rawEnd = timing?.endTime
+        const rawDur = timing?.duration
+        const endTime = typeof rawEnd === 'number' ? rawEnd : typeof rawDur === 'number' ? rawDur : 0
         return Number.isFinite(endTime) ? endTime : 0
       }),
     )
@@ -307,58 +371,42 @@ function installSampler(): void {
       begun: Number.isFinite(begun) ? begun : performance.now(),
     }
   }
-  win.__dpIntSample = () => {
-    state.run = true
-    const tick = () => {
-      if (!state.run) return
-      state.frames.push({
-        t: performance.now(),
-        els: state.targets.map((rawEl, k) => {
-          let el: Element = rawEl
-          if (!el.isConnected && el.id) {
-            const replacement = document.getElementById(el.id)
-            if (replacement) {
-              state.targets[k] = replacement
-              el = replacement
-            }
-          }
-          if (!el.isConnected) return null
-          const cs = getComputedStyle(el)
-          const b = el.getBoundingClientRect()
-          let l = b.left
-          let t = b.top
-          let rr = b.right
-          let bb = b.bottom
-          for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
-            const ps = getComputedStyle(p)
-            if (ps.overflowX === 'visible' && ps.overflowY === 'visible' && ps.clipPath === 'none') continue
-            const c = p.getBoundingClientRect()
-            l = Math.max(l, c.left)
-            t = Math.max(t, c.top)
-            rr = Math.min(rr, c.right)
-            bb = Math.min(bb, c.bottom)
-          }
-          if (rr - l < 0.5 || bb - t < 0.5) return null
-          const m = /matrix(?:3d)?\(([^)]+)\)/.exec(cs.transform)
-          const v = m ? m[1].split(',').map(Number) : null
-          const rot = cs.rotate && cs.rotate !== 'none' ? Number.parseFloat(cs.rotate.split(' ').at(-1) ?? '0') || 0 : 0
-          const angle = (v ? (Math.atan2(v[1], v[0]) * 180) / Math.PI : 0) + rot
-          return {
-            x: l,
-            y: t,
-            w: rr - l,
-            h: bb - t,
-            a: Math.abs(angle) > 0.01 ? angle : 0,
-            opacity: Number(cs.opacity),
-          }
-        }),
-      })
-      requestAnimationFrame(tick)
-    }
-    requestAnimationFrame(tick)
-  }
+
+  win.__dpIntWait = (frac: number, dur: number) =>
+    new Promise((done) => {
+      const started = performance.now()
+      const tick = () => {
+        const cur = Math.max(0, ...state.anims.map((a) => Number(a.currentTime) || 0))
+        const elapsed = performance.now() - started
+        if (cur >= frac * dur || elapsed >= dur) done(performance.now())
+        else requestAnimationFrame(tick)
+      }
+      tick()
+    })
+
+  win.__dpIntStartAndSample = (maxWaitMs: number) =>
+    new Promise((done) => {
+      const started = performance.now()
+      let polls = 0
+      const probe = () => {
+        polls += 1
+        const info = detectFresh()
+        if (info.count > 0 && info.duration > 0) {
+          startLoop()
+          done(info)
+          return
+        }
+        if (polls >= 2 && performance.now() - started >= maxWaitMs) {
+          done(info)
+          return
+        }
+        requestAnimationFrame(probe)
+      }
+      probe()
+    })
+
   win.__dpIntStop = () => {
-    state.run = false
+    state.cleanup()
     return state.frames
   }
 }
@@ -494,29 +542,33 @@ async function runSinglePass(
   cand: InterruptCandidate,
   interruptAt: number | null,
 ): Promise<{
-  info: { count: number; duration: number; keyframes: boolean; begun: number }
+  info: AnimStartInfo
   frames: TimedFrames[]
   reverseT: number
 } | null> {
   await page.evaluate(installSampler)
-  if (!(await clickTagged(page, cand.key, false))) return null
-  await pause(page, 10)
+  if (!(await clickTagged(page, cand.key, false))) {
+    await page.evaluate(() => (window as InterruptWindow).__dpInt?.cleanup?.()).catch(() => {})
+    return null
+  }
   const info = await page.evaluate(
-    () =>
-      (window as InterruptWindow).__dpIntStart?.() ?? {
+    (maxWaitMs) =>
+      (window as InterruptWindow).__dpIntStartAndSample?.(maxWaitMs) ??
+      Promise.resolve({
         count: 0,
         duration: 0,
         keyframes: false,
         begun: performance.now(),
-      },
+      }),
+    ANIM_START_WAIT_MS,
   )
   const reverseTarget = cand.reverseKey ?? cand.key
   if (!info.count || info.duration <= 0) {
+    await page.evaluate(() => (window as InterruptWindow).__dpInt?.cleanup?.()).catch(() => {})
     await clickTagged(page, reverseTarget, cand.reverseKey === null)
     await pause(page, 20)
     return { info, frames: [], reverseT: 0 }
   }
-  await page.evaluate(() => (window as InterruptWindow).__dpIntSample?.())
   const duration = Math.min(info.duration, MAX_MS)
   let reverseT = 0
   if (interruptAt !== null) {
@@ -584,6 +636,10 @@ export async function runInterruptCheck(
   let measured = 0
   let failedCount = 0
   const findings: SweepFinding[] = []
+  const reasons: Record<string, number> = {}
+  const noteReason = (code: string) => {
+    reasons[code] = (reasons[code] ?? 0) + 1
+  }
 
   for (const cand of safeCandidates) {
     if (options.reset) {
@@ -591,26 +647,53 @@ export async function runInterruptCheck(
       await page.evaluate(collectScopedCandidates, { within, selector, maxTargets })
     }
     const full = await runSinglePass(page, cand, null)
-    if (!full || full.frames.length < 3) continue
+    if (!full) {
+      noteReason('click-failed')
+      continue
+    }
+    if (!full.info.count || full.info.duration <= 0) {
+      noteReason('no-animation')
+      continue
+    }
+    if (full.frames.length < 3) {
+      noteReason('too-few-frames')
+      continue
+    }
+    const fullRevIdx = full.frames.findIndex((f) => f.t >= full.reverseT)
+    if (fullRevIdx < 1) {
+      noteReason('no-reverse-frame')
+      continue
+    }
+    const fullEnd = fullRevIdx - 1
+
     if (options.reset) {
       await options.reset()
       await page.evaluate(collectScopedCandidates, { within, selector, maxTargets })
     }
     const cut = await runSinglePass(page, cand, halfwayFraction(full))
-    if (!cut || cut.frames.length < 3) continue
+    if (!cut || cut.frames.length < 3) {
+      noteReason('cut-too-few-frames')
+      continue
+    }
     const reverseAt = cut.frames.findIndex((f) => f.t >= cut.reverseT)
-    const fullEnd = Math.max(0, full.frames.findIndex((f) => f.t >= full.reverseT) - 1)
     const elCount = full.frames[0].els.length
+    let needsRestore = false
     for (let i = 0; i < elCount; i += 1) {
       const fSeries = fillFrames(full.frames, i)
       const cSeries = fillFrames(cut.frames, i)
-      if (!fSeries || !cSeries) continue
+      if (!fSeries || !cSeries) {
+        noteReason('empty-series')
+        continue
+      }
       const start = fSeries[0]
       const end = fSeries[fullEnd]
       const back = fSeries[fSeries.length - 1]
       const span = travel(start, end)
       const returned = travel(back, start)
-      if (span > 1 && returned > span * 0.5) continue
+      if (span > 1 && returned > span * 0.5) {
+        noteReason('one-way')
+        continue
+      }
       const reference = full.frames.slice(0, fullEnd + 1).map((fr, k) => ({ t: fr.t - full.info.begun, s: fSeries[k] }))
       const exitFrames = full.frames
         .slice(fullEnd)
@@ -625,10 +708,14 @@ export async function runInterruptCheck(
         reference,
         exit: exitFrames,
       })
-      if (analysis.status === 'static' || analysis.status === 'unmeasured') continue
+      if (analysis.status === 'static' || analysis.status === 'unmeasured') {
+        noteReason(analysis.status)
+        continue
+      }
       measured += 1
       if (analysis.status === 'failed') {
         for (const item of analysis.findings) {
+          if (item.code === 'interrupt-ignored') needsRestore = true
           failedCount += 1
           findings.push({
             rule: item.code,
@@ -641,17 +728,32 @@ export async function runInterruptCheck(
         }
       }
     }
+    if (needsRestore && !options.reset) {
+      const reverseTarget = cand.reverseKey ?? cand.key
+      await clickTagged(page, reverseTarget, cand.reverseKey === null)
+      await pause(page, Math.round(Math.min(full.info.duration, MAX_MS) + 60))
+    }
   }
 
   await page
     .evaluate(() => {
       for (const el of document.querySelectorAll('[data-dp-int]')) el.removeAttribute('data-dp-int')
       const win = window as InterruptWindow
+      win.__dpInt?.cleanup?.()
       delete win.__dpInt
+      delete win.__dpIntWait
+      delete win.__dpIntStartAndSample
+      delete win.__dpIntStop
     })
     .catch(() => {})
 
   if (measured === 0) {
+    const detail = Object.entries(reasons)
+      .map(([k, v]) => `${k}=${v}`)
+      .join(', ')
+    const summaryText = detail
+      ? `${safeCandidates.length} triggers probed, 0 reversible animations (${detail})`
+      : `${safeCandidates.length} triggers probed, 0 reversible animations`
     return {
       check: 'interrupt',
       status: 'not-measured',
@@ -663,10 +765,10 @@ export async function runInterruptCheck(
           rule: 'interrupt-not-measured',
           what: '作用域内标签页/折叠区/浮层未触发可反向的定时动画（没测到，不算通过）',
           where: within,
-          text: `${safeCandidates.length} triggers probed, 0 reversible animations`,
+          text: summaryText,
         },
       ],
-      note: `${safeCandidates.length} triggers probed, 0 reversible animations measured`,
+      note: summaryText,
     }
   }
 
