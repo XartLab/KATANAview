@@ -23,7 +23,8 @@ export const DEFAULT_HOLD_MS = 500
 export const DEFAULT_SETTLE_MS = 3000
 export const HELD_TYPES = new Set(['image', 'font', 'media', 'fetch', 'xhr'])
 
-const DEFAULT_SKELETON_SELECTOR = '[data-skeleton], .kui-skeleton, .kc-skeleton, [aria-busy="true"], .kui-loading, .kc-loading'
+const DEFAULT_SKELETON_SELECTOR =
+  '[data-skeleton], .kui-skeleton, .kc-skeleton, [aria-busy="true"], .kui-loading, .kc-loading'
 
 export type MeasuredBox = {
   top: number
@@ -129,11 +130,7 @@ function installColdLoadObservers({ within, skeletonSelector }: { within: string
     return parts.join(' > ')
   }
   const MEDIA = new Set(['IMG', 'VIDEO', 'IFRAME', 'CANVAS', 'SVG', 'PICTURE', 'EMBED', 'OBJECT'])
-  const classifyCause = (
-    el: Element,
-    before: ShiftRect,
-    after: ShiftRect,
-  ): ShiftSourceRecord['cause'] => {
+  const classifyCause = (el: Element, before: ShiftRect, after: ShiftRect): ShiftSourceRecord['cause'] => {
     if (before.width === 0 && before.height === 0) return 'late-insert'
     const dw = Math.abs(after.width - before.width)
     const dh = Math.abs(after.height - before.height)
@@ -165,7 +162,7 @@ function installColdLoadObservers({ within, skeletonSelector }: { within: string
           afterInput: Boolean(entry.hadRecentInput),
           sources: (entry.sources ?? []).map((source) => {
             const node = source.node
-            const el = node instanceof Element ? node : node?.parentElement ?? null
+            const el = node instanceof Element ? node : (node?.parentElement ?? null)
             const from = toRect(source.previousRect)
             const to = toRect(source.currentRect)
             if (!el) return { selector: '(removed element)', interactive: false, cause: 'resized', from, to }
