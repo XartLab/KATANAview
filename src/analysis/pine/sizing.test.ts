@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { loadPine } from '@katanaview/pine-wasm'
 import { expect, it } from 'vite-plus/test'
+import { MAX_SCRIPT_CHARS } from '../script/definition'
 import { verifyEquitySizing, withEquitySizing } from './costs'
 
 const source = `//@version=6
@@ -58,4 +59,15 @@ it('引擎确认插入位置和改后的声明，拒绝修改其他参数或正�
   expect(await verifyEquitySizing(original, next + ' ', check)).toBe(false)
   const invalid = source + '\nplot('
   expect(await verifyEquitySizing(invalid, withEquitySizing(invalid)!, check)).toBe(false)
+})
+
+it('超过 32k 字符的大型 Pine 策略改按本金比例下单并通过引擎核验', async () => {
+  const pine = await loadPine(readFileSync(new URL('../../../packages/pine-wasm/wasm/pine.wasm', import.meta.url)))
+  const check = async (code: string) =>
+    pine.run({ source: code, bars: new Float64Array(), intervalMs: 60000, ticker: '', tick: 0.01 })
+  const large = `${source}\n${'// 参数说明\n'.repeat(5000)}plot(close)`
+  expect(large.length).toBeGreaterThan(MAX_SCRIPT_CHARS)
+  const next = withEquitySizing(large)!
+  expect(next.length).toBeGreaterThan(MAX_SCRIPT_CHARS)
+  expect(await verifyEquitySizing(large, next, check)).toBe(true)
 })
