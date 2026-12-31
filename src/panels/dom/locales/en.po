@@ -708,8 +708,16 @@ msgid "撤全部买单"
 msgstr "Cancel all buy orders"
 
 #: src/panels/dom/DomFooter.tsx
+msgid "撤全部买单（{buys} 张）"
+msgstr ""
+
+#: src/panels/dom/DomFooter.tsx
 msgid "撤全部卖单"
 msgstr "Cancel all sell orders"
+
+#: src/panels/dom/DomFooter.tsx
+msgid "撤全部卖单（{sells} 张）"
+msgstr ""
 
 #: src/panels/dom/spec.tsx
 msgid "操作"

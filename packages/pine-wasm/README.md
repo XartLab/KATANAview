@@ -34,6 +34,7 @@ Pine Script v6 引擎，编成 WebAssembly。传脚本和 K 线，回诊断或�
 - 一根的收盘时刻，月线按月历（`time/bucket.rs` 的 `bar_close`，`security_call.rs`、`time_close` 都走它）：一个月记作 30 天直接相加，二月会读到三月头几天，三月合不出当季的值。
 - `request.security` 读其他品种时按（品种, 周期）分开缓存（`security_call.rs` 的 `request_key` 与 `serve_intrabars`）：循环里换品种不共用一份。
 - 保证金与亏光（#3254 的 Pine 一路，规则与出处见 `docs/architecture/adr/0066-pine-margin-and-ruin.md`）：`upstream/src/pine/strategy/broker.rs` 加了入场资金检查、Margin call 强平、权益到 0 就停；`strategy/mod.rs` 的设置加 `margin_long`、`margin_short`，报告加 `ruin`、`rejected`；`compiler/mod.rs` 读这两个参数，并把 `strategy()` 的 12 个设置参数一起在编译期算（字面量、常量、`math.*`、`input.*` 默认值），算不出的给 PINE7010 警告；`check/ignored_features.rs` 去掉「没有保证金模型」的提醒。`strategy.margin_liquidation_price` 还没接。
+- `compiler/mod.rs` 把 `max_lines_count`、`max_labels_count`、`max_boxes_count` 压到 500，`max_polylines_count` 压到 100（[TradingView 的上限](https://www.tradingview.com/pine-script-docs/writing/limitations/)）：上游照收任意大的数。
 - `upstream/src/pine/debug/mod.rs`：`Resume`、`DebugControl`、`DebugOptions`、`Debugger`、`Stop`、`StopView`、`DebugExpression` 原来只在测试里导出，改成一直导出，给 `src/debug.rs` 用。
 - 时钟：`upstream/` 里用 `std::time::Instant`、`SystemTime` 的文件（超时、性能分析、`timenow`）改成 `crate::clock`（`src/clock.rs`，我们写的）。原生目标还是 `std` 的；`wasm32-unknown-unknown` 上由宿主给（`katana.now_ms`、`katana.epoch_ms`）。
 - `ta.*` 的具名参数按 [Pine v6 形参名](https://www.tradingview.com/pine-script-reference/v6/#fun_ta.cmo) 绑定（`builtins/ta/call.rs`、`runtime/call_routes.rs`）。`ta.cmo(series=close, length=2)` 与 `ta.cmo(close, 2)` 等价。首个输入序列兼容 `series` 和 `source`，`ta.stoch` 的 `high`、`low` 也接受 `peak`、`valley`。

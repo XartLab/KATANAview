@@ -92,14 +92,18 @@ test('板块强弱图：键盘换日，图上高亮跟到指针下的板块', as
 test('资金轮动：键盘挪时间，高亮跟到指针下的板块', async ({ page }) => {
   await page.setViewportSize({ width: 1040, height: 600 })
   await openTool(page, 'cn-money-shift')
-  const rows = page.locator('.kc-ms-row[data-kind="board"]')
+  const shift = page.getByTestId('money-shift')
+  const rows = shift.locator('button.k-twr-row')
   await rows.first().waitFor()
   const point = await pointAt(page, rows.nth(1))
+  const lit = shift.locator('.k-twr-row:hover')
+  await expect(lit).toHaveCount(1)
   await follows(page, {
     point,
-    row: '.kc-ms-row',
-    step: () => press(page, page.getByRole('slider', { name: '到几点' }), 'Shift+ArrowLeft'),
-    read: () => page.locator('.kc-ms-bar').evaluateAll((bars) => bars.map((bar) => bar.hasAttribute('data-off'))),
+    row: '.k-twr-row',
+    step: () => press(page, shift.locator('.k-rs-thumb').last(), 'Shift+ArrowLeft'),
+    read: () =>
+      lit.evaluateAll((on) => on.map((row) => `${row.getAttribute('title')} ${getComputedStyle(row).backgroundColor}`)),
     times: 2,
   })
 })

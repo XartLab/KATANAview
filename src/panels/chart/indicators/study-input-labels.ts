@@ -1386,6 +1386,11 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.volume-ratio.input.length': () => i18n._({ id: 'study.volume-ratio.input.length', message: '前几天的均量' }),
   'study.volume-ratio.plot.ratio': (values) => i18n._({ id: 'study.volume-ratio.plot.ratio', message: '量比', values }),
   'study.volume-ratio.short': () => i18n._({ id: 'study.volume-ratio.short', message: '量比' }),
+  'study.pivot-points-high-low-multi-time-frame.text.lowerTimeframe': () =>
+    i18n._({
+      id: 'study.pivot-points-high-low-multi-time-frame.text.lowerTimeframe',
+      message: '周期比图表短，按图表周期算',
+    }),
   'study.volume-ratio.text.dailyOnly': () =>
     i18n._({ id: 'study.volume-ratio.text.dailyOnly', message: '只在日 K 上算' }),
   'study.volume-ratio.text.projected': (values) =>

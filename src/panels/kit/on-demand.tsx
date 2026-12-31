@@ -64,8 +64,11 @@ function KeyHold({ arrived, cancel, done }: { arrived: boolean; cancel: () => vo
   useLayoutEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.key === 'Tab') return
+      // 焦点在急停上时，按住回车或空格就是在急停：任何时候都放行。
+      const target = event.target as Element | null
+      if ((event.key === 'Enter' || event.key === ' ') && target?.closest?.('[data-never-hold]')) return
       // 失败的小窗里，回车、空格、Esc 照常操作它。
-      const inDialog = (event.target as Element | null)?.closest?.('[role="dialog"]')
+      const inDialog = target?.closest?.('[role="dialog"]')
       if (inDialog && (event.key === 'Enter' || event.key === ' ' || event.key === 'Escape')) return
       event.preventDefault()
       event.stopImmediatePropagation()
@@ -73,8 +76,18 @@ function KeyHold({ arrived, cancel, done }: { arrived: boolean; cancel: () => vo
       else if (event.key === 'Backspace') typed.current = typed.current.slice(0, -1)
       else if (event.key.length === 1) typed.current += event.key
     }
+    // 粘贴跟打字一样先存着。
+    const onPaste = (event: ClipboardEvent) => {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      typed.current += event.clipboardData?.getData('text') ?? ''
+    }
     window.addEventListener('keydown', onKeyDown, true)
-    return () => window.removeEventListener('keydown', onKeyDown, true)
+    window.addEventListener('paste', onPaste, true)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true)
+      window.removeEventListener('paste', onPaste, true)
+    }
   }, [])
   useEffect(() => {
     if (!arrived) return
@@ -141,6 +154,8 @@ export function onDemand<P extends object>(load: () => Promise<ComponentType<P>>
       setMounted({ Shown: pick(), attempt: 0 })
     }
     if (!mounted) return null
+    // 代码到了而浮层已经关掉：没有要补字的框了。
+    if (hold === 'arrived' && !when) setHold(null)
     const { Shown, attempt } = mounted
     const retry = () => setMounted({ Shown: pick(), attempt: attempt + 1 })
     const dismiss =
@@ -158,7 +173,10 @@ export function onDemand<P extends object>(load: () => Promise<ComponentType<P>>
             {hold && <Arrived onArrive={arrive} />}
           </Suspense>
         </Boundary>
-        {hold && dismiss && <KeyHold arrived={hold === 'arrived'} cancel={dismiss} done={() => setHold(null)} />}
+        {/* 代码没到就关掉了（如再按一次 Ctrl+K）：按键马上还给主界面 */}
+        {when && hold && dismiss && (
+          <KeyHold arrived={hold === 'arrived'} cancel={dismiss} done={() => setHold(null)} />
+        )}
       </>
     )
   }

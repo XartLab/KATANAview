@@ -2,7 +2,7 @@
 /* 板块盘中轮动的「轮到谁」画法（BoardRelayView.tsx，#3124）：在 day-tape.css 的共用外观上写接力自己的部分。
    灰的面是近几分钟的涨幅，领着的那几段用涨色（跟「红涨绿跌」设置走）；棒子交接是一根竖线。 */
 
-/* 宿主那几层跟着格子的高走：件铺满一格，列表在件里滚（同 seal-book.css 的 .kc-sb）。 */
+/* 宿主那几层跟着格子的高走：件铺满一格，列表在件里滚。 */
 .kc-an-stack.is-column:has(.kc-rl-host) {
   flex: 1 1 auto;
   min-height: 0;

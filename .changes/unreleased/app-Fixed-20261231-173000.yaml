@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: Closing the command search before it has loaded returns the keyboard immediately, text pasted while a window is loading is filled in once it appears, and the order book cancel buttons say how many orders they will cancel.
+time: 2026-12-31T17:30:00Z

@@ -15,7 +15,7 @@ import { Select } from '../../../ui/Select'
 import { TextInput } from '../../../ui/TextInput'
 import { Toggle } from '../../../ui/Toggle'
 import { columnGroupOf } from '../table/column-groups'
-import { orderedTools, resolveColumns } from '../config'
+import { orderedTools, resolveColumns, textMaxLength } from '../config'
 import { usePanelHost } from '../host'
 import { PanelState } from '../PanelState'
 import { accountChoices } from '../order/position-accounts'
@@ -404,7 +404,7 @@ function FieldRowBody({ ctx, field }: { ctx: PanelContext; field: FieldSpec }) {
           <TextInput
             aria-label={label}
             value={String(value)}
-            maxLength={field.maxLength ?? 200}
+            maxLength={textMaxLength(field.maxLength)}
             placeholder={field.placeholder === undefined ? undefined : textOf(field.placeholder)}
             onChange={(event) => set(event.target.value)}
           />

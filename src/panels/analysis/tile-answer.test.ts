@@ -27,6 +27,10 @@ it('封板盘口往日整块没存：这一格这天算没有；有一行有数�
   watch.rows([gone, { status: 'real' }])
   await Promise.resolve()
   expect(answer.blank()).toBe(false)
+  // 涨停池有那天的封单额就有得列，不算没有数。
+  watch.rows([gone, { ...gone, poolSealAmount: 5e8 }])
+  await Promise.resolve()
+  expect(answer.blank()).toBe(false)
   watch.rows([])
   await Promise.resolve()
   expect(answer.blank()).toBe(false)
