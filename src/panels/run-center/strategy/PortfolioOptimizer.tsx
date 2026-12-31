@@ -10,6 +10,7 @@ import { buildRebalance, type RebalanceInput, type Rebalance } from '../../ledge
 import { pct, tradeText } from '../../ledger-tables/rebalance-rows'
 import { useManyDayCloses } from '../../ledger-tables/use-day-closes'
 import { settleKey } from '../../ledger-tables/nav-view'
+import { PortfolioOverview } from './PortfolioOverview'
 import { PortfolioRisk } from './PortfolioRisk'
 import { PortfolioLots } from './PortfolioLots'
 import { PortfolioReplay } from './PortfolioReplay'
@@ -391,6 +392,19 @@ export function PortfolioOptimizer({ funding, input, result, now, inspect }: Pro
                   : undefined,
               },
             ]}
+          />
+          <PortfolioOverview
+            periods={periods}
+            series={series}
+            inspect={inspect}
+            holdings={rows.map(({ row, asset, weight }) => ({
+              symbol: row.instrument,
+              actual: bySymbol.get(row.instrument)?.actualWeight ?? null,
+              current: asset.current,
+              goal: asset.goal,
+              rounded: row.afterWeight!,
+              proposal: weight,
+            }))}
           />
           <div className="kc-cost-note">{t`用 ${observations} 段同期收盘收益试算 20 期风险。降波动权重为零时只跟踪目标，现金和锁定项保持目标比例。结果不写入组合。`}</div>
           {(unfinished.length > 0 || trial.summary.unallocatedRows > 0) && (

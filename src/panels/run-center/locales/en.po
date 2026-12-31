@@ -2252,6 +2252,7 @@ msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/strategy/ExecutionIssues.tsx
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
 #: src/panels/run-center/strategy/PortfolioPerformance.tsx
 msgid "全部"
 msgstr "All"
@@ -2320,6 +2321,14 @@ msgstr ""
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "全量滑点"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
+msgid "共同因子"
+msgstr "Common factor"
+
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
+msgid "共同因子为组合目标，波动贡献按日计"
+msgstr "Target portfolio as common factor · daily volatility contributions"
 
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "共花"
@@ -3058,6 +3067,7 @@ msgstr ""
 msgid "剩余现金"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
 msgid "剩余贡献"
 msgstr ""
@@ -3150,6 +3160,10 @@ msgstr ""
 #: src/panels/run-center/strategy/PortfolioStatement.tsx
 msgid "区间成交与开仓依据"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
+msgid "区间收益"
+msgstr "Period return"
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "区间末端无连续记录"
@@ -4116,6 +4130,7 @@ msgstr ""
 msgid "合约条件单"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "合计"
 msgstr "Total"
@@ -4251,6 +4266,7 @@ msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioLots.tsx
 #: src/panels/run-center/strategy/PortfolioOptimizer.tsx
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
 msgid "含在途"
 msgstr ""
@@ -4424,6 +4440,7 @@ msgstr "Against your position and not reduce-only, so it was canceled too. If it
 #: src/panels/run-center/strategy/PortfolioMatching.tsx
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
 #: src/panels/run-center/strategy/PortfolioOptimizer.tsx
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
 #: src/panels/run-center/strategy/PortfolioPerformance.tsx
 #: src/panels/run-center/strategy/PortfolioPlan.tsx
 #: src/panels/run-center/strategy/PortfolioReconstruction.tsx
@@ -4492,6 +4509,10 @@ msgstr "Order timeline"
 #: src/panels/run-center/strategy/ExecutionForecast.tsx
 msgid "回报超过委托或预测数量，已排除该版本"
 msgstr "Reports exceed the order or forecast quantity. This revision was excluded."
+
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
+msgid "回撤"
+msgstr "Drawdown"
 
 #: src/panels/run-center/strategy/PortfolioLimitCheck.tsx
 msgid "回撤余量"
@@ -4666,6 +4687,10 @@ msgstr "FX rates held at current levels. Only prices change."
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
 msgid "固定所选权重，比较同期收盘收益。尾部取最差 5% 的平均损失，负贡献表示抵消风险。剩余波动还包含其他共同因素。"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
+msgid "固定权重试算"
+msgstr "Fixed-weight simulation"
 
 #: src/panels/run-center/strategy/PortfolioReplayAudit.tsx
 msgid "固定策略本金与瓶颈"
@@ -5447,6 +5472,7 @@ msgid "实际数量"
 msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
 #: src/panels/run-center/strategy/PortfolioWeights.tsx
 msgid "实际权重"
 msgstr ""
@@ -6690,6 +6716,14 @@ msgstr "Liquidation price {liquidation}"
 msgid "归因区间"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
+msgid "归因权重"
+msgstr "Attribution weights"
+
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
+msgid "归因窗口"
+msgstr "Attribution window"
+
 #: src/panels/run-center/strategy/PortfolioStatement.tsx
 msgid "归属期间"
 msgstr ""
@@ -7922,6 +7956,7 @@ msgid "按{name}排序，当前降序"
 msgstr "Sort by {name}, currently descending"
 
 #: src/panels/run-center/strategy/PortfolioOptimizer.tsx
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
 msgid "按交易规则"
 msgstr ""
@@ -8527,6 +8562,10 @@ msgstr "Return {profit}"
 msgid "收益（含未平仓）"
 msgstr "Return (open positions included)"
 
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
+msgid "收益与风险归因"
+msgstr "Return and risk attribution"
+
 #: src/panels/run-center/strategy/PortfolioHistory.tsx
 #: src/panels/run-center/strategy/PortfolioPerformance.tsx
 msgid "收益分期"
@@ -8535,6 +8574,10 @@ msgstr ""
 #: src/panels/run-center/strategy/PortfolioHistory.tsx
 msgid "收益曲线来源"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
+msgid "收益贡献"
+msgstr "Return contribution"
 
 #: src/panels/run-center/strategy/PortfolioReconstruction.tsx
 msgid "收盘价"
@@ -10630,12 +10673,17 @@ msgstr "Gross P&L {gross}, fees {0} for open and close"
 msgid "毫秒"
 msgstr "ms"
 
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
+msgid "水下期数"
+msgstr "Periods below peak"
+
 #: src/panels/run-center/strategy/PortfolioOptimizer.tsx
 msgid "求解未收敛，未生成权重"
 msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioLots.tsx
 #: src/panels/run-center/strategy/PortfolioOptimizer.tsx
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
 msgid "求解权重"
 msgstr ""
@@ -10986,6 +11034,7 @@ msgstr ""
 msgid "波动率窗口（根）"
 msgstr "Volatility window (bars)"
 
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
 #: src/panels/run-center/strategy/PortfolioStressHistory.tsx
 msgid "波动贡献"
 msgstr "Volatility contribution"
@@ -11580,6 +11629,7 @@ msgid "盘口来源"
 msgstr "Order book source"
 
 #: src/panels/run-center/strategy/PortfolioOptimizer.tsx
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
 msgid "目标"
 msgstr "Goal"
 
@@ -11593,6 +11643,7 @@ msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioMatching.tsx
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
 #: src/panels/run-center/strategy/PortfolioWeights.tsx
 msgid "目标权重"
 msgstr "Target weights"
@@ -11609,6 +11660,10 @@ msgstr "Target portfolio"
 #: src/panels/run-center/strategy/PortfolioWeights.tsx
 msgid "目标账户缺失、已归档或范围不一致，请在再平衡台检查"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
+msgid "相对目标"
+msgstr "Vs. target"
 
 #: src/panels/run-center/strategy/PortfolioOptimizer.tsx
 msgid "相对目标偏差"
@@ -12230,6 +12285,10 @@ msgstr ""
 msgid "组合目标"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
+msgid "组合贡献分解"
+msgstr "Portfolio contribution breakdown"
+
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 msgid "组合资产"
@@ -12238,6 +12297,10 @@ msgstr ""
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 msgid "组合资产视图"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
+msgid "组合配置与归因"
+msgstr "Portfolio allocation and attribution"
 
 #: src/panels/run-center/BacktestGrids.tsx
 msgid "组数"
@@ -12283,6 +12346,10 @@ msgstr "No suggestion: the engine gave no notional for the first order. Enter it
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "给不出建议值：引擎没给出预估。自己填。"
 msgstr "No suggestion: the engine gave no estimate. Enter it yourself."
+
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
+msgid "绝对收益"
+msgstr "Absolute return"
 
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 msgid "统计口径"
@@ -13508,6 +13575,10 @@ msgstr ""
 msgid "贡献占期初"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
+msgid "贡献口径"
+msgstr "Contribution basis"
+
 #: src/panels/run-center/strategy/PortfolioPerformance.tsx
 msgid "贡献维度"
 msgstr ""
@@ -14085,6 +14156,10 @@ msgstr "Status overview"
 #: src/panels/run-center/RunLog.tsx
 msgid "运行记录"
 msgstr "Run log"
+
+#: src/panels/run-center/strategy/PortfolioOverview.tsx
+msgid "近 {n} 期"
+msgstr "Last {n} periods"
 
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "返回"

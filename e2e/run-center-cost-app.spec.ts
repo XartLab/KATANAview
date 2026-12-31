@@ -1652,6 +1652,26 @@ test.describe('多场所共用一套工作台', () => {
         await fee.fill('4')
         await fee.press('Enter')
         await expect(proposed).toBeVisible()
+        const overview = analysis.getByRole('region', { name: '组合配置与归因' })
+        await expect(overview.locator('.kc-portfolio-bars i')).toHaveCount(25)
+        await overview.getByRole('group', { name: '贡献口径' }).getByText('相对目标').click()
+        await expect(overview.getByRole('columnheader', { name: /相对目标/ })).toBeVisible()
+        await expect
+          .poll(() =>
+            overview.evaluate((el) => {
+              const total = Number(el.querySelector('[data-total-gain]')?.getAttribute('data-total-gain'))
+              const cells = [...el.querySelectorAll('[data-gain]')]
+              return (
+                cells.length === 5 &&
+                Math.abs(cells.reduce((v, c) => v + Number(c.getAttribute('data-gain')), 0) - total) < 1e-9
+              )
+            }),
+          )
+          .toBe(true)
+        await overview.getByRole('group', { name: '贡献口径' }).getByText('绝对收益').click()
+        await overview.getByRole('slider', { name: '区间收益' }).press('Home')
+        await expect(overview.getByRole('slider', { name: '回撤' })).toHaveValue('0')
+        await overview.getByRole('slider', { name: '回撤' }).press('End')
         await shot(page, 'cn-weight-solver')
         await button('整手约束').click()
         await expect(analysis.getByRole('status', { name: '整手约束结果' })).toBeVisible()

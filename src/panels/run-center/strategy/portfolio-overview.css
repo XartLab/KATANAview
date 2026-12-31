@@ -1,0 +1,190 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.kc-p19 {
+  --plot-line: color-mix(in srgb, var(--k-separable-tertiary-borderColor) 54%, transparent);
+  --plot-grid:
+    linear-gradient(to right, var(--plot-line) 1px, transparent 1px) 0 0 / 10% 100%,
+    linear-gradient(to bottom, var(--plot-line) 1px, transparent 1px) 0 0 / 100% 25%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.84fr) minmax(0, 1fr);
+  background: var(--k-container-secondary-background);
+  border-block: 1px solid var(--k-separable-tertiary-borderColor);
+  margin-block: var(--space-2);
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-p19-controls {
+  grid-column: 1/-1;
+  padding: var(--space-1) var(--inset-x);
+  border-bottom: 1px solid var(--k-separable-tertiary-borderColor);
+}
+.kc-p19-controls > span {
+  margin-inline-start: auto;
+}
+.kc-p19 .kc-cost-chips {
+  gap: var(--space-2);
+}
+.kc-p19-left,
+.kc-p19-right {
+  min-width: 0;
+  padding: var(--space-2) var(--inset-x);
+}
+.kc-p19-left .kc-cost-chips > span {
+  margin-inline-start: auto;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-p19 .kc-portfolio-chart {
+  --weight-plot: clamp(8rem, 18vh, 18rem);
+  margin-block: var(--space-2);
+}
+.kc-p19 .kc-portfolio-clusters {
+  background: none;
+  gap: 0;
+}
+.kc-p19 .kc-portfolio-bars {
+  background: var(--plot-grid);
+  background-size:
+    50% 100%,
+    100% 25%;
+  gap: 0;
+  border-bottom: 1px solid var(--k-separable-tertiary-borderColor);
+}
+.kc-p19 .kc-portfolio-bars i {
+  width: min(15%, 2.2rem);
+  opacity: 0.86;
+}
+.kc-p19 .kc-portfolio-column:hover i {
+  opacity: 1;
+}
+.kc-p19 .kc-portfolio-column > span:last-child {
+  padding-top: var(--space-1);
+}
+.kc-p19 .kc-exec-scroll {
+  margin-top: var(--space-1);
+}
+.kc-p19 .kc-exec-scroll td {
+  padding-block: var(--space-1);
+}
+.kc-p19 .kc-exec-scroll td button {
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  font: inherit;
+}
+.kc-p19 .kc-positive {
+  color: var(--k-status-ok-foreground);
+}
+.kc-p19 .kc-negative {
+  color: var(--k-status-danger-foreground);
+}
+.kc-p19 tfoot {
+  color: var(--k-status-warn-foreground);
+}
+.kc-p19-right {
+  display: grid;
+  grid-template-rows: repeat(2, minmax(10rem, 1fr)) auto;
+  gap: var(--space-3);
+  border-inline-start: 1px solid var(--k-separable-tertiary-borderColor);
+}
+.kc-path-band {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: var(--space-2);
+}
+.kc-path-band > div:first-child,
+.kc-path-axis {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.kc-path-band strong {
+  margin-inline-end: auto;
+}
+.kc-path-band span:last-child {
+  color: var(--k-content-primary-foreground);
+}
+.kc-path-band:first-child > div:first-child span:first-of-type {
+  color: var(--k-status-warn-foreground);
+}
+.kc-path-plot {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: var(--space-2);
+}
+.kc-path-plot > div:first-child {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: end;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-path-plot > div:last-child {
+  position: relative;
+  background: var(--plot-grid);
+  border-block-end: 1px solid var(--plot-line);
+}
+.kc-path-plot svg,
+.kc-p19 .kc-path-plot input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+.kc-path-plot polygon {
+  opacity: 0.62;
+}
+.kc-path-plot input {
+  opacity: 0;
+  cursor: crosshair;
+}
+.kc-path-plot > div:focus-within {
+  outline: 2px solid var(--k-status-info-foreground);
+}
+.kc-path-axis {
+  margin-inline-start: 5rem;
+  font: var(--text-caption) var(--font-sans);
+}
+@container kc-execution (width < 70rem) {
+  .kc-p19 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kc-p19-right {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--k-separable-tertiary-borderColor);
+  }
+}
+.kc-p19 .kc-portfolio-key .k-btn[aria-pressed='true'] {
+  box-shadow: none;
+  background: transparent;
+}
+.kc-p19 .kc-portfolio-key .k-btn {
+  font-weight: normal;
+  padding-inline: var(--space-1);
+}
+.kc-portfolio-weights:has(.kc-p19) > .kc-cost-chips {
+  padding-inline: var(--inset-x);
+}
+@container kc-execution (width >= 76rem) {
+  .kc-portfolio-weights:has(.kc-p19) > .kc-cost-chips:nth-child(2),
+  .kc-portfolio-weights:has(.kc-p19) > .kc-cost-chips:nth-child(3) {
+    display: inline-flex;
+    vertical-align: middle;
+    padding-block: var(--space-1);
+  }
+}
+@media (max-height: 840px) {
+  .kc-p19 .kc-portfolio-chart {
+    --weight-plot: 7.5rem;
+    margin-block: var(--space-1);
+  }
+  .kc-p19 .kc-exec-scroll td {
+    padding-block: calc(var(--space-1) / 2);
+  }
+  .kc-p19 .kc-p19-left,
+  .kc-p19 .kc-p19-right {
+    padding-block: var(--space-1);
+  }
+}
