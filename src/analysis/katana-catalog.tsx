@@ -26,6 +26,7 @@ import { headlineSegments } from './headline'
 import { createFunctions, LINK_CHANNELS, type AnalysisEnv, type LinkChannel } from './functions'
 import { groupRows } from './groups'
 import {
+  lackOf,
   autoColumns,
   BADGE_TONES,
   CELL_CHANNELS,
@@ -1243,7 +1244,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             members: props.membersField ? membersOf(row[props.membersField], props.members ?? 4) : undefined,
           }))}
           detailed={props.detailed}
-          reason={data.reason}
+          reason={lackOf(props.rows, data)}
           onRow={linkTo(link, props.linkAs)}
           rowLabel={linkLabel(i18n, link, props.linkAs)}
         />
@@ -1272,7 +1273,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           )}
           format={props.format}
           typeLabels={props.map}
-          reason={data.reason}
+          reason={lackOf(props.rows, data)}
           exchangeZone={data.exchangeZone}
           onRow={linkTo(link, props.linkAs)}
           rowLabel={linkLabel(i18n, link, props.linkAs)}
@@ -1323,7 +1324,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
               label: props.regimes.label ?? i18n._(msg`状态`),
             }
           }
-          reason={data.reason}
+          reason={lackOf(props.rows, data)}
         />
       )
     }),
@@ -1337,7 +1338,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           colors={props.colors}
           groups={props.groups ?? []}
           limit={props.limit}
-          reason={data.reason}
+          reason={lackOf(props.rows, data)}
           cn={data.cn}
           onRow={linkTo(props.link, props.linkAs)}
         />
@@ -1363,7 +1364,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
               : []
           }
           format={props.format}
-          reason={data.reason}
+          reason={lackOf(props.rows, data)}
         />
       )
     }),

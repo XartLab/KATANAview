@@ -23321,6 +23321,7 @@ msgstr "Loading…"
 #: src/analysis/ladder-replay-catalog.tsx
 #: src/analysis/money-shift-catalog.tsx
 #: src/analysis/next-seal-catalog.tsx
+#: src/analysis/table-rows.ts
 msgid "正在读取"
 msgstr "Loading"
 
@@ -24283,7 +24284,10 @@ msgstr "The limit was not changed: the local service did not answer."
 msgid "没有数"
 msgstr "No data"
 
+#: src/analysis/adapters/DistributionChart.tsx
 #: src/analysis/adapters/MarketHeat.tsx
+#: src/analysis/adapters/PulseView.tsx
+#: src/ui/ReasonText.tsx
 msgid "没有数据"
 msgstr "No data"
 

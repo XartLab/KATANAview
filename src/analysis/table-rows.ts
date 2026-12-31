@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { datasetTimeZone } from '@katanaview/market/wire/cn/datasets'
 import { type DatasetField } from '@katanaview/market/wire/dataset'
+import { msg } from '@lingui/core/macro'
 import type { Problem } from '../i18n/problem'
 import { isUnavailable, staleOf, type Stale, type ValueFormat } from './format'
 
@@ -184,6 +185,10 @@ export function tableData(value: unknown, order: TableOrder = {}): TableData {
     }
   return { rows: tableRows(value, order), fields: null, reason: null, stale: null, exchangeZone: null, cn: false }
 }
+
+/** 没有行时写在那里的话：有原因写原因；rows 绑的函数还没回来写「正在读取」；空着就是取到了、没有行（ReasonText 写「没有数据」）。 */
+export const lackOf = (rows: unknown, data: TableData): string | Problem | null =>
+  data.reason ?? (rows === undefined ? msg`正在读取` : null)
 
 /**
  * 没写列时按字段说明出列：文本原样写；时间按显示时区；比例（单位 ratio，query 已把「%」换成小数）按百分比，
