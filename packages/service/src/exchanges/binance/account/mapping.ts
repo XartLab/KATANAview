@@ -260,7 +260,15 @@ export function reportedFundingIncome(raw: FundingIncomeRaw): ReportedCashflow |
   const currency = raw.asset?.trim()
   const tranId = raw.tranId === undefined || raw.tranId === null ? '' : String(raw.tranId).trim()
   const amount = parseDec(raw.income)
-  if (!instrument || !currency || !tranId || !amount || amount.isZero() || !Number.isSafeInteger(raw.time) || raw.time <= 0)
+  if (
+    !instrument ||
+    !currency ||
+    !tranId ||
+    !amount ||
+    amount.isZero() ||
+    !Number.isSafeInteger(raw.time) ||
+    raw.time <= 0
+  )
     return null
   return {
     dedupeKey: `binance:income:${tranId}`,

@@ -1353,7 +1353,10 @@ export function createVenueReports(deps: VenueReportsDeps) {
   }
 
   /** 资金流水（资金费等，#2030）：按交易所流水编号在台账内去重，逐条写入以免单条脏数据拖垮整批。 */
-  function writeCashflows(account: Account, reported: readonly ReportedCashflow[]): { written: number; dropped: number } {
+  function writeCashflows(
+    account: Account,
+    reported: readonly ReportedCashflow[],
+  ): { written: number; dropped: number } {
     if (reported.length === 0) return { written: 0, dropped: 0 }
     let written = 0
     let dropped = 0

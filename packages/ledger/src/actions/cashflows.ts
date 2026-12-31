@@ -117,16 +117,19 @@ export function addCashflows(
   ids.cashflows.push(...records.map((record) => record.id))
   const batchRecord = newBatch(ctx, actionType, accountId, ids, records.length, skipped, null)
   batchRecord.id = batch
-  return done({ cashflows: records, batches: [batchRecord] }, {
-    batchId: batch,
-    ids: ids.cashflows,
-    ...(records.length === 1 ? { id: at(records, 0).id } : {}),
-    added: records.length,
-    ...(skipped > 0 ? { skipped } : {}),
-    message: /*i18n*/ {
-      id: 'ledger.cashflow.added',
-      message: '{pending}新增 {length} 条',
-      values: { pending: pendingPrefix(batchRecord.state === 'pending'), length: records.length },
+  return done(
+    { cashflows: records, batches: [batchRecord] },
+    {
+      batchId: batch,
+      ids: ids.cashflows,
+      ...(records.length === 1 ? { id: at(records, 0).id } : {}),
+      added: records.length,
+      ...(skipped > 0 ? { skipped } : {}),
+      message: /*i18n*/ {
+        id: 'ledger.cashflow.added',
+        message: '{pending}新增 {length} 条',
+        values: { pending: pendingPrefix(batchRecord.state === 'pending'), length: records.length },
+      },
     },
-  })
+  )
 }

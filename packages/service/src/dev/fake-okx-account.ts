@@ -521,9 +521,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
               .reverse()
               .filter(
                 (item) =>
-                  (type === undefined || item.type === type) &&
-                  Number(item.billId) < after &&
-                  Number(item.ts) >= begin,
+                  (type === undefined || item.type === type) && Number(item.billId) < after && Number(item.ts) >= begin,
               )
               .slice(0, Math.min(Number(query.limit ?? 100), 100)),
           )
