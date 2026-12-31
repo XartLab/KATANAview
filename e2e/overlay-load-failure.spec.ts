@@ -77,3 +77,31 @@ test('工作区管理的分块还没到时，打的字不落到图表上', async
   await expect(page.getByRole('dialog', { name: /工作区/ })).toBeVisible()
   await expect(page.getByRole('dialog', { name: '品种搜索' })).toHaveCount(0)
 })
+
+test('浮层没到时粘贴的内容也补进去；没到就关掉的话按键马上还给图表', async ({ page }) => {
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(/\/assets\/QuickSearch-[^/]*\.js/, async (route) => {
+    await held
+    await route.continue()
+  })
+  await openApp(page, '/', { firstScreen: true })
+  await page.locator('.kc-chart-plot').first().click()
+  const holding = () =>
+    page.evaluate(() => !window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', cancelable: true })))
+
+  await page.keyboard.press('Control+k')
+  await expect.poll(holding).toBe(true)
+  await page.keyboard.press('Control+k')
+  await expect.poll(holding).toBe(false)
+
+  await page.keyboard.press('Control+k')
+  await expect.poll(holding).toBe(true)
+  await page.evaluate(() => {
+    const clipboardData = new DataTransfer()
+    clipboardData.setData('text', 'ETH')
+    document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }))
+  })
+  release()
+  await expect(page.getByRole('dialog').getByRole('combobox')).toHaveValue('ETH')
+})

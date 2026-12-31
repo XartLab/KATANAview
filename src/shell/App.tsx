@@ -669,7 +669,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         {/* 从命令搜索打开的窗口沿用打开命令搜索时记下的入口（不改记成命令搜索的输入框，它马上就拆了）。 */}
         {searchState !== 'closed' && (
           <QuickSearch
-            when
+            when={quickSearch}
             onDismiss={() => setSearchState('closed')}
             open={quickSearch}
             onClose={() => setSearchState('closing')}

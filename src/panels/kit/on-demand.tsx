@@ -73,8 +73,18 @@ function KeyHold({ arrived, cancel, done }: { arrived: boolean; cancel: () => vo
       else if (event.key === 'Backspace') typed.current = typed.current.slice(0, -1)
       else if (event.key.length === 1) typed.current += event.key
     }
+    // 粘贴跟打字一样先存着。
+    const onPaste = (event: ClipboardEvent) => {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      typed.current += event.clipboardData?.getData('text') ?? ''
+    }
     window.addEventListener('keydown', onKeyDown, true)
-    return () => window.removeEventListener('keydown', onKeyDown, true)
+    window.addEventListener('paste', onPaste, true)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true)
+      window.removeEventListener('paste', onPaste, true)
+    }
   }, [])
   useEffect(() => {
     if (!arrived) return
@@ -138,6 +148,8 @@ export function onDemand<P extends object>(load: () => Promise<ComponentType<P>>
       setMounted({ Shown: pick(), attempt: 0 })
     }
     if (!mounted) return null
+    // 代码到了而浮层已经关掉：没有要补字的框了。
+    if (hold === 'arrived' && !when) setHold(null)
     const { Shown, attempt } = mounted
     const retry = () => setMounted({ Shown: pick(), attempt: attempt + 1 })
     const dismiss =
@@ -155,7 +167,10 @@ export function onDemand<P extends object>(load: () => Promise<ComponentType<P>>
             {hold && <Arrived onArrive={arrive} />}
           </Suspense>
         </Boundary>
-        {hold && dismiss && <KeyHold arrived={hold === 'arrived'} cancel={dismiss} done={() => setHold(null)} />}
+        {/* 代码没到就关掉了（如再按一次 Ctrl+K）：按键马上还给主界面 */}
+        {when && hold && dismiss && (
+          <KeyHold arrived={hold === 'arrived'} cancel={dismiss} done={() => setHold(null)} />
+        )}
       </>
     )
   }

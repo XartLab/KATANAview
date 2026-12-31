@@ -50,6 +50,8 @@ export type PanelTrading = {
   setQty: (qty: string) => void
   presets: { label: string; qty: string }[]
   marks: DomOrderMark[]
+  /** 盘口两边的 × 一次撤几张：同账户同品种同侧的全部挂单，盘口上画不出的（没有价格的）也算。 */
+  cancelCounts: Record<Side, number>
   confirming: TradeConfirm | null
   confirm: () => void
   dismiss: () => void
@@ -104,6 +106,12 @@ export function usePanelTrading(
     () => (account ? orderMarks(live, account.id, symbol, instrument.tickSize) : []),
     [live, account, symbol, instrument.tickSize],
   )
+  const cancelCounts = useMemo(() => {
+    const counts = { buy: 0, sell: 0 }
+    for (const order of live)
+      if (order.accountId === account?.id && order.instrument === symbol) counts[order.side] += 1
+    return counts
+  }, [live, account, symbol])
   const chart = ctx.instance.id
   const note = (message: string) => void noteResult(chart, Promise.resolve({ ok: false, code: 'invalid', message }))
 
@@ -244,6 +252,7 @@ export function usePanelTrading(
     },
     presets: qtyPresets(instrument.minQty, instrument.qtyStep),
     marks,
+    cancelCounts,
     confirming,
     confirm: () => {
       const pending = confirming
