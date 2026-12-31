@@ -373,6 +373,9 @@ importers:
       '@hegeldev/hegel':
         specifier: 0.6.11
         version: 0.6.11
+      '@katana-icons/company':
+        specifier: github:XartLab/katana-icons#v0.10.0&path:packages/company
+        version: https://codeload.github.com/XartLab/katana-icons/tar.gz/57b6e4841336619bde8da97243842bdad131475b#path:packages/company
       '@lingui/cli':
         specifier: 6.13.0
         version: 6.13.0(supports-color@9.4.0)
@@ -1207,6 +1210,10 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@katana-icons/company@https://codeload.github.com/XartLab/katana-icons/tar.gz/57b6e4841336619bde8da97243842bdad131475b#path:packages/company':
+    resolution: {gitHosted: true, integrity: sha512-7PCBd48L5+xXaEMG+d3rzVwKx2ZiSing38ZIyuIvi+Wq95PirXYEnFsHKoGFAs1xFxTidVHC9G/xZaxs4q9r9w==, path: packages/company, tarball: https://codeload.github.com/XartLab/katana-icons/tar.gz/57b6e4841336619bde8da97243842bdad131475b}
+    version: 0.10.0
 
   '@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/4478a3181240ae79c24d472eeda8d3fdf18315f2#path:packages/dots':
     resolution: {gitHosted: true, integrity: sha512-zlLo0mkcQwMJ6tv3K6oPTMvEcJyaHqWDEdMF/fsBHCCDHxp8yzZd0YsRljwAgrxDb6Tf7f5iMatta8RacAt2yQ==, path: packages/dots, tarball: https://codeload.github.com/XartLab/KatanaUI/tar.gz/4478a3181240ae79c24d472eeda8d3fdf18315f2}
@@ -8623,6 +8630,8 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
+
+  '@katana-icons/company@https://codeload.github.com/XartLab/katana-icons/tar.gz/57b6e4841336619bde8da97243842bdad131475b#path:packages/company': {}
 
   '@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/4478a3181240ae79c24d472eeda8d3fdf18315f2#path:packages/dots(react@19.3.1)':
     optionalDependencies:

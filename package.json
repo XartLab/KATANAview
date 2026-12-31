@@ -76,7 +76,7 @@
     "test:quick": "node packages/data-engine/scripts/build-native.mjs --test && node scripts/test-quick.mjs",
     "test:qmt-bridge": "PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s bridges/qmt/tests -t bridges/qmt",
     "bump:katanaui": "node scripts/bump-katanaui.mjs",
-    "logos:sync": "katana-logos sync --out public/logos",
+    "logos:sync": "node scripts/logos-sync.mjs",
     "prepare": "node scripts/install-git-hooks.mjs && node packages/data-engine/scripts/build-native.mjs --install",
     "ci:health": "node scripts/ci/health.mjs",
     "merge:main": "node scripts/merge/merge-main.mjs",
@@ -155,6 +155,7 @@
   "devDependencies": {
     "@antithesishq/bombadil": "0.9.0",
     "@hegeldev/hegel": "0.6.11",
+    "@katana-icons/company": "github:XartLab/katana-icons#v0.10.0&path:packages/company",
     "@lingui/cli": "6.13.0",
     "@lingui/format-po": "6.13.0",
     "@lingui/vite-plugin": "6.13.0",
