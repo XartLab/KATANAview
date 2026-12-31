@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
+import shotConfig, { pinWebServerCwd, SHOT_REPO_ROOT } from '../e2e/shot/playwright.config'
 import {
   ASHARE_SHOT_TIME,
   DEFAULT_SHOT_TIME,
@@ -108,5 +111,26 @@ describe('verifyIdenticalCaptures（零容差逐像素校验）', () => {
     const single = verifyIdenticalCaptures([makeCapture(1, new Uint8Array([1, 2, 3]))])
     expect(single.ok).toBe(false)
     expect(single.message).toMatch(/\[FIX\]/)
+  })
+})
+
+describe('e2e/shot/playwright.config（继承的 webServer 固定仓库根目录）', () => {
+  it('每个继承的 webServer 显式把 cwd 固定在仓库根目录，避免嵌套配置从 e2e/shot 启动失败', () => {
+    const repoRoot = resolve(fileURLToPath(new URL('..', import.meta.url)))
+    expect(SHOT_REPO_ROOT).toBe(repoRoot)
+    const servers = Array.isArray(shotConfig.webServer)
+      ? shotConfig.webServer
+      : shotConfig.webServer
+        ? [shotConfig.webServer]
+        : []
+    expect(servers.length).toBeGreaterThan(0)
+    for (const server of servers) {
+      expect(server.cwd).toBe(repoRoot)
+    }
+    expect(pinWebServerCwd({ command: 'echo ok', url: 'http://127.0.0.1:1' })).toEqual({
+      command: 'echo ok',
+      url: 'http://127.0.0.1:1',
+      cwd: repoRoot,
+    })
   })
 })
