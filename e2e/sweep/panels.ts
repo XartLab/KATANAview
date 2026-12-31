@@ -24,6 +24,15 @@ test.describe.configure({ mode: 'parallel' })
 
 /** 在页面里量：字被切、字压字、控件出界、控件没名字、坏掉的数字、一直在加载。 */
 function measure(): Finding[] {
+  // 门槛只决定列不列进清单，不判红。
+  // 60 字：2026-12-31 全量巡检（161 个面板）超过它的 61 条，最短 64 字、最长 323 字，都是值得看一眼的大段文字。
+  const WORDY = 60
+  // 10px：@katana-ui/tokens 字号表最小的一档（micro），再小就不在表里。
+  const TINY = 10
+  // 16px：WCAG 2.2 的 2.5.8 要 24px；这里先只列比常用图标（16px）还小的。
+  const TARGET = 16
+  // 700 段：两两比较约 24.5 万次；再多只比前 700 段，免得几千行的表格卡住。
+  const TEXTS = 700
   const found: Finding[] = []
   const path = (el: Element) => {
     const own = (e: Element) =>
@@ -80,18 +89,19 @@ function measure(): Finding[] {
     if (/\b(NaN|undefined|Infinity|Invalid Date)\b|\[object |^null$/.test(text))
       add('bad-value', '界面上出现了坏值', el, text)
     if (/panel\.[a-zA-Z]+\.[a-zA-Z]+/.test(text)) add('raw-key', '露出了文案编号', el, text)
-    if (text.length > 60 && !el.closest('article, .kc-news, [role=log], pre, code'))
+    if (text.length > WORDY && !el.closest('article, .kc-news, [role=log], pre, code'))
       add('wordy', `一段 ${text.length} 字`, el, text)
     const range = document.createRange()
     range.selectNodeContents(node)
     const rect = visiblePart(el, range.getBoundingClientRect())
     if (rect.width > 1 && rect.height > 1) texts.push({ el, rect, text })
     const s = getComputedStyle(el)
-    if (Number.parseFloat(s.fontSize) < 10) add('tiny-text', `字号 ${s.fontSize}`, el, text)
+    if (Number.parseFloat(s.fontSize) < TINY) add('tiny-text', `字号 ${s.fontSize}`, el, text)
     if (el.scrollWidth > el.clientWidth + 1 && /(hidden|clip)/.test(s.overflowX) && el.clientWidth > 0) {
       const hint = el.closest('[title], [aria-label], [data-tooltip], [data-tip]')
       if (!hint) add('cut-text', `字被切，露出 ${el.clientWidth}/${el.scrollWidth}px，悬停也看不到全文`, el, text)
     }
+    // 五行高、窄到一行放不下两个多字：中文竖着一字一行就是这个形状。
     if (
       el.clientWidth > 0 &&
       rect.height > Number.parseFloat(s.fontSize) * 5 &&
@@ -99,8 +109,8 @@ function measure(): Finding[] {
     )
       add('stacked-text', '字挤成一竖条', el, text)
   }
-  for (let i = 0; i < texts.length && i < 700; i++)
-    for (let j = i + 1; j < texts.length && j < 700; j++) {
+  for (let i = 0; i < texts.length && i < TEXTS; i++)
+    for (let j = i + 1; j < texts.length && j < TEXTS; j++) {
       const [a, b] = [texts[i], texts[j]]
       const w = Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left)
       const h = Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top)
@@ -121,7 +131,7 @@ function measure(): Finding[] {
     if ((r.left >= box.right - 2 || r.right > box.right + 2) && !scrolls(el, 'x'))
       add('off-panel', '控件跑出面板右边，滚也滚不到', el)
     if (r.top >= box.bottom - 2 && !scrolls(el, 'y')) add('off-panel', '控件跑出面板下边，滚也滚不到', el)
-    if (el.tagName !== 'INPUT' && (r.width < 16 || r.height < 16))
+    if (el.tagName !== 'INPUT' && (r.width < TARGET || r.height < TARGET))
       add('small-target', `只有 ${Math.round(r.width)}×${Math.round(r.height)}`, el)
   }
   for (const el of root.querySelectorAll('[aria-busy=true], [role=progressbar], .kui-loading, .kc-loading'))
@@ -168,6 +178,7 @@ async function deadButtons(page: Page): Promise<Finding[]> {
   const buttons = page.locator(
     '#pane button:enabled:not([aria-pressed=true]):not([aria-selected=true]):not([aria-checked=true])',
   )
+  // 最多点 40 个：一个约 0.3 秒，加上打开面板要在用例的 240 秒里跑完。
   const count = Math.min(await buttons.count(), 40)
   for (let i = 0; i < count; i++) {
     const button = buttons.nth(i)
@@ -209,6 +220,8 @@ async function deadButtons(page: Page): Promise<Finding[]> {
 
 /** 量布局跳动（fix-layout-shift）：没人动它，已经画出来的东西自己挪了位置。浏览器自带的记录，跟用户操作有关的它自己会剔掉。 */
 function watchShift() {
+  // 0.02：分值 = 受影响的面积占比 × 移动距离占比。320×300 的面板（页面 360×380）里半屏内容下移一行字（17px）：0.45 × 17/380 ≈ 0.02。
+  const SHIFT = 0.02
   const w = window as unknown as { sweepShifts: { value: number; where: string; text: string }[] }
   w.sweepShifts = []
   type Shift = PerformanceEntry & {
@@ -218,7 +231,7 @@ function watchShift() {
   }
   new PerformanceObserver((list) => {
     for (const entry of list.getEntries() as Shift[]) {
-      if (entry.hadRecentInput || entry.value < 0.02) continue
+      if (entry.hadRecentInput || entry.value < SHIFT) continue
       const moved = entry.sources.find((s) => s.node instanceof Element && s.node.closest('#pane'))
       if (!moved) continue
       const el = moved.node as Element
@@ -303,6 +316,7 @@ for (const item of items) {
         noOpen(error)
         continue
       }
+      // 6 秒：测试台的数据几百毫秒就到，等到这时还在转圈就算卡住。
       await pause(page, 6000)
       note(await page.evaluate(measure))
       note(await audit(page))
