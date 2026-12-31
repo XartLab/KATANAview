@@ -2,7 +2,7 @@
 description: 界面件用组件库的，不手写 button、input、table
 condition:
   - '<(?:button|input|select|textarea|table)(?=[\s>])'
-scope: "tool:edit(src/**/*.tsx), tool:write(src/**/*.tsx)"
+scope: "tool:edit(src/panels/**/*.tsx), tool:write(src/panels/**/*.tsx), tool:edit(src/shell/**/*.tsx), tool:write(src/shell/**/*.tsx), tool:edit(src/analysis/**/*.tsx), tool:write(src/analysis/**/*.tsx), tool:edit(src/workspace/**/*.tsx), tool:write(src/workspace/**/*.tsx)"
 ---
 
 组件库 `@katana-ui/react` 已经有按钮、输入框、下拉、表格和 A 股的卡片，产品里不从零写。

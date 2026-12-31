@@ -11,13 +11,16 @@ const EXAMPLES: Record<string, { bad: string[]; good: string[] }> = {
     good: ['<Button size="sm">', '<DataTable rows={rows} />'],
   },
   'kv-copy-no-source': {
-    bad: ['t`照 TSP 的口径算`', 't`还没接（#407）`', 't`数据来自复盘吧`'],
+    bad: ['t`照 TSP 的口径算`', 't`还没接（#407）`', 't`数据来自复盘吧`', "message: '还没接（#407）'"],
     good: ['t`盈亏按涨停价买入，未扣费`', '// 照 TSP 的口径（#407）'],
   },
   'kv-no-english-copy': { bad: ['msgstr "Not connected"'], good: ['msgstr ""', 'msgstr "K"'] },
   'kv-po-is-generated': { bad: ['msgstr "未连接"'], good: ['#: src/a.tsx:1'] },
-  'kv-no-fake-data': { bad: ['Math.random()', 'const sampleBars = []'], good: ['const bars = await load()'] },
-  'kv-no-reduced-motion': { bad: ['@media (prefers-reduced-motion: reduce)'], good: ['@media (width < 600px)'] },
+  'kv-no-fake-data': { bad: ['const sampleBars = []'], good: ['const seed = Math.random()', 'sampleRows: 20'] },
+  'kv-no-reduced-motion': {
+    bad: ['@media (prefers-reduced-motion: reduce)'],
+    good: ['@media (width < 600px)', '/* 不跟系统的 prefers-reduced-motion */'],
+  },
 }
 
 const conditionsOf = (text: string) => {

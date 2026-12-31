@@ -1,7 +1,7 @@
 ---
 description: 不做「减少动态效果」
 condition:
-  - 'prefers-reduced-motion'
+  - '(?:@media|matchMedia)[^\n]*prefers-reduced-motion'
 scope: "tool:edit(src/**/*.css), tool:write(src/**/*.css), tool:edit(src/**/*.ts), tool:write(src/**/*.ts), tool:edit(src/**/*.tsx), tool:write(src/**/*.tsx)"
 ---
 

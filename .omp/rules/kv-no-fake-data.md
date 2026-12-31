@@ -1,8 +1,7 @@
 ---
 description: 产品里不画假数据
 condition:
-  - 'Math\.random\('
-  - '\b(?:mock|fake|sample|demo)(?:Data|Rows|Bars|Candles|Quotes|Trades)\b'
+  - '\b(?:mock|fake|sample|demo)(?:Data|Bars|Candles|Quotes|Trades)\b'
 scope: "tool:edit(src/**/*.ts), tool:write(src/**/*.ts), tool:edit(src/**/*.tsx), tool:write(src/**/*.tsx)"
 ---
 

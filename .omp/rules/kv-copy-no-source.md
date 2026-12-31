@@ -2,7 +2,8 @@
 description: 界面文字不写参考产品、issue 号和工程过程
 condition:
   - 't`[^`\n]*(?:tick-stock-panel|TSP|复盘吧|[（(]#\d{2,}|（照\s)'
-scope: "tool:edit(src/**/*.ts), tool:write(src/**/*.ts), tool:edit(src/**/*.tsx), tool:write(src/**/*.tsx)"
+  - 'message:\s*[''"`][^''"`\n]*(?:tick-stock-panel|TSP|复盘吧|[（(]#\d{2,}|（照\s)'
+scope: "tool:edit(src/**/*.ts), tool:write(src/**/*.ts), tool:edit(src/**/*.tsx), tool:write(src/**/*.tsx), tool:edit(packages/**/*.ts), tool:write(packages/**/*.ts)"
 ---
 
 界面上的字给交易的人看，只写「现在怎样、要做什么」。
