@@ -11,7 +11,7 @@ import { MoneyRankView } from './adapters/MoneyRankView'
 import { plainText } from './format'
 import type { AnalysisEnv } from './functions'
 import { dayOf } from './ladder-replay-model'
-import { flowBoards, flowStocks, quoteDay, spanMinutes } from './money-shift-model'
+import { flowBoards, flowStocks, quoteDay } from './money-shift-model'
 import { tableData } from './table-rows'
 
 // 「资金轮动」件（MoneyShift，#3124）的目录登记：flow 绑 cn.boardFlowTrail，members、stocks、limitUp 给点中的板块找里面的票。
