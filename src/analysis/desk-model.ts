@@ -99,7 +99,22 @@ export type RecapSpan = {
   themes: { name: string; count: number }[]
 }
 
-/** 每一段第一次封住的有几只、哪几个题材最多。只看收盘还封着的（涨停原因那张表只列它们）。 */
+/**
+ * 今天封住的票，全页只数这一份：有哪几只听涨停池的（东方财富，沪深北都有）；涨停原因表（同花顺）不收北交所，只拿它补原因与时刻。
+ * 只数原因表会比涨停数少几只（2026-12-31：76 对 77，差的是北交所的众诚科技）。两张缺一张时照原因表的来。
+ */
+export function sealedToday(limitUp: readonly TableRow[], reasons: readonly TableRow[]): readonly TableRow[] {
+  if (limitUp.length === 0 || reasons.length === 0) return reasons
+  const known = new Map(reasons.map((row) => [row.symbol, row]))
+  return limitUp.map((row) => {
+    const more = known.get(row.symbol)
+    return more
+      ? { ...row, ...more, firstSealedAt: more.firstSealedAt ?? row.firstSealedAt }
+      : { ...row, opens: row.breaks }
+  })
+}
+
+/** 每一段第一次封住的有几只、哪几个题材最多。只看收盘还封着的（rows 是 sealedToday 给的）。 */
 export function recapSpans(reasons: readonly TableRow[], top: number): RecapSpan[] {
   const bySymbol = themesBySymbol(reasons as readonly DatasetRow[], [])
   return RECAP_SPANS.map(({ key, from, to }) => {

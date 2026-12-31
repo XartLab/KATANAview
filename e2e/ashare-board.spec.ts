@@ -714,6 +714,45 @@ test('「盘前盘中盘后」切回看过的页是原来那一份，马上有�
   await expect(shownPage(page)).not.toHaveAttribute('data-mark', '旧')
 })
 
+test('「盘前盘中盘后」整页只有一只当前选中：在涨停池点一只，人气榜跟着亮；再到人气榜点另一只，涨停池那行不再亮', async ({
+  page,
+}) => {
+  test.setTimeout(180_000)
+  await openBoard(page, '盘前盘中盘后')
+  await pagesOf(page).getByRole('tab', { name: '盘中' }).click()
+  const rail = page.locator('.kc-stock-rail')
+  const rowOf = (name: string, symbol: string) => tile(page, name).locator(`.k-grid-row[data-symbol="${symbol}"]`)
+  for (const name of ['人气榜', '涨停池']) await withTab(page, name).getByRole('tab', { name, exact: true }).click()
+  // 一张表里像「当前」的行：有强调线，或点过还留着底色。
+  const lit = async (name: string) =>
+    tile(page, name)
+      .locator('.k-grid-row[data-symbol]:is(.is-opened, .is-selected)')
+      .evaluateAll((rows) =>
+        rows
+          .filter((row) => row.matches('.is-opened') || getComputedStyle(row).backgroundColor !== 'rgba(0, 0, 0, 0)')
+          .map((row) => (row as HTMLElement).dataset.symbol),
+      )
+  // 模拟数据里创业板那只的代码不是真号段，右栏不认，挑沪主板和科创板的点。
+  const first = '605990.XSHG'
+  const second = '689990.XSHG'
+  await expect(rowOf('人气榜', second)).toBeVisible({ timeout: 40_000 })
+  // 盘中这一格默认看跌停池。
+  await tile(page, '涨停池').getByRole('combobox', { name: '池子' }).click()
+  await page.getByRole('option', { name: '涨停', exact: true }).click()
+  await rowOf('涨停池', first).click({ timeout: 40_000 })
+  await expect(rail).toContainText('605990')
+  await page.mouse.move(0, 0)
+  await expect.poll(() => lit('涨停池')).toEqual([first])
+  await expect.poll(() => lit('人气榜')).toEqual([first])
+
+  await rowOf('人气榜', second).click()
+  await expect(rail).toContainText('689990')
+  await page.mouse.move(0, 0)
+  await expect.poll(() => lit('人气榜')).toEqual([second])
+  // 涨停池里没有这只：一行都不亮，刚才点过的那行也不亮。
+  await expect.poll(() => lit('涨停池')).toEqual([])
+})
+
 test('复盘总结的四段条：四格各有涨跌、形态与成交占比，点一段看分钟明细，三个指数能并排', async ({ page }) => {
   test.setTimeout(180_000)
   const errors: string[] = []

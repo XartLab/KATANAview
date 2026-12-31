@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { themesOfReasons } from '@katanaview/market/cn-themes'
+import { sealedToday } from './desk-model'
 import { isAuction, minuteOf } from './ladder-replay-model'
 import type { TableRow } from './table-rows'
 
@@ -36,7 +37,8 @@ const byTime = (a: LaneStock, b: LaneStock) => a.minute - b.minute || b.streak -
 const text = (value: unknown): string => (typeof value === 'string' ? value : '')
 
 /** 连板数取涨停池的：涨停原因表写的是「8 天 4 板」，中间断过，不是连着 4 板。池子里没有的当首板。 */
-export function laneStocks(rows: readonly TableRow[], limitUp: readonly TableRow[]): LaneStock[] {
+export function laneStocks(reasons: readonly TableRow[], limitUp: readonly TableRow[]): LaneStock[] {
+  const rows = sealedToday(limitUp, reasons)
   const streaks = new Map(limitUp.map((row) => [row.symbol, row.streak]))
   return rows
     .map((row) => {

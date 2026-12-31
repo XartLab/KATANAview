@@ -63,6 +63,7 @@ export const cnRecapHead = (): AnalysisDefinition => ({
       intraday: query('cn.intraday', DATE),
       turnover: query('cn.turnoverProjection', DATE),
       reasons: query('cn.limitUpReasons', DATE),
+      limitUp: query('cn.limitUp', DATE),
       ...DATE,
     },
   ],
