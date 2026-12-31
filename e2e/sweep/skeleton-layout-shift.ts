@@ -206,7 +206,7 @@ function installColdLoadObservers({ within, skeletonSelector }: { within: string
         parts.unshift(`#${CSS.escape(node.id)}`)
         break
       }
-      const parent = node.parentElement
+      const parent: Element | null = node.parentElement
       if (!parent) {
         parts.unshift(node.localName)
         break
