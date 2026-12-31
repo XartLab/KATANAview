@@ -20,7 +20,9 @@ test('打开有历史、缺口有标注；改天数不误删', async ({ page, ri
   // 每 20 秒一笔。假 OKX 的成交号都比这里的小，缺的那一段它给不出来。
   const now = Date.now()
   const start = (Math.floor(now / (24 * 60 * MINUTE)) - DAYS + 1) * 24 * 60 * MINUTE
-  const gap = { from: now - 100 * MINUTE, to: now - 70 * MINUTE }
+  // 缺口固定在前一 UTC 日。无论回归几点开始，都能同时验默认范围与跨日补读。
+  const midnight = start + (DAYS - 1) * 24 * 60 * MINUTE
+  const gap = { from: midnight - 100 * MINUTE, to: midnight - 70 * MINUTE }
   const rows: TradeRow[] = []
   for (let time = start, id = 9_000_000; time < now; time += 20_000, id++)
     rows.push({ id, count: 1, time, price: (60_000 + (id % 40)) * 1e9, size: 100, side: id % 3 ? 'buy' : 'sell' })
@@ -43,6 +45,16 @@ test('打开有历史、缺口有标注；改天数不误删', async ({ page, ri
     await chartBar(page).getByRole('button', { name: '图表类型：蜡烛' }).click()
     await page.getByRole('menu').getByText('足迹图', { exact: false }).first().click()
     await expect(chartBar(page).getByRole('button', { name: /^图表类型：足迹图/ })).toBeVisible()
+    const frames = chartBar(page).getByRole('button', { name: /^时间框架：/ })
+    await frames.click()
+    const load = page.getByLabel('加载天数', { exact: true })
+    await expect(load).toHaveValue('1')
+    await expect(chart(page)).not.toContainText('的成交没有存，这一段不画')
+    await load.fill('2')
+    await load.press('Tab')
+    await expect(load).toHaveValue('2')
+    await page.keyboard.press('Escape')
+    await expect(load).toHaveCount(0)
     await expect(chart(page)).toContainText('的成交没有存，这一段不画')
     await expect(chart(page)).not.toContainText('这个周期没有数据')
     // 假 OKX 只有几百笔成交：图上的柱不是从它现取来的。

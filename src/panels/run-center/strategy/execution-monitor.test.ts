@@ -2,7 +2,7 @@
 import type { Trade } from '@katanaview/chart'
 import { expect, it } from 'vite-plus/test'
 import { engineInstances } from './analysis-engine'
-import { checkCoverage, checkTargets, orderCheck } from './execution-check'
+import { checkSummary, checkCoverage, checkTargets, orderCheck } from './execution-check'
 import { costReport, type CostFill } from './execution-cost'
 import { costInsight } from './execution-insight'
 import { executionIssueCounts, executionIssues, executionRows, venueQuality } from './execution-monitor'
@@ -423,6 +423,35 @@ it('账户核对只沿唯一台账委托回到原实例，查母单带出子单�
   expect(checkTargets([other], 'acc', diffs).size).toBe(0)
   const duplicate = { ...instance, id: 'B', orders: [order('b', { strategyId: 'B', ledgerId: 'child' })] }
   expect(checkTargets([instance, duplicate], 'acc', diffs).get('child')).toBeNull()
+})
+
+it('同一正常核对只代表上次窗口。多个字段只计一笔，错费分币，漏单不推金额', () => {
+  const fee = {
+    kind: 'fee' as const,
+    field: 'fee',
+    ourId: 'a',
+    theirId: 'f1',
+    ours: '5',
+    theirs: '7',
+    currency: { ours: 'CNY', theirs: 'CNY' },
+  }
+  const qty = { ...fee, kind: 'qty' as const, field: 'qty' }
+  const missing = { ...qty, kind: 'missing' as const, theirId: 'f2', ourId: null, ours: null, theirs: '100' }
+  const diff = { status: 'diff' as const, diffs: [fee, qty, missing] }
+  expect(checkSummary(diff)).toEqual({
+    count: 2,
+    fees: [{ kind: 'commission', currency: 'CNY', amount: '2' }],
+    incomplete: false,
+  })
+  expect(checkSummary({ status: 'ok', diffs: [] })).toEqual({ count: 0, fees: [], incomplete: false })
+  expect(checkSummary({ status: 'incomplete', diffs: [{ ...fee, theirId: null }] })).toMatchObject({
+    count: null,
+    incomplete: true,
+  })
+  expect(
+    checkSummary({ ...diff, diffs: [fee, { ...fee, theirId: 'f3', currency: { ours: 'USD', theirs: 'USD' } }] }).fees,
+  ).toHaveLength(2)
+  expect(checkSummary({ ...diff, diffs: [fee, { ...fee, kind: 'currency' }] }).fees).toEqual([])
 })
 
 it('账户核对正常也不能替晚到、早于窗口、缺时间和未核全的成交背书', () => {

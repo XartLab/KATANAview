@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import type { Ledger } from '@katanaview/ledger'
+import { type Ledger, dec } from '@katanaview/ledger'
 import { useCallback, useState } from 'react'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { Button } from '../../../ui/Button'
 import { Select } from '../../../ui/Select'
 import type { PanelContext } from '../../kit/types'
 import { FillCheckLine } from '../../ledger-tables/FillCheckLine'
-import { checkRange, checkRows, latestCheck } from '../../ledger-tables/fill-check'
+import { checkRange, checkRows, latestCheck, checkVerdict } from '../../ledger-tables/fill-check'
 import { useInstrumentPlaces, useLedgerRead, useLedgerState } from '../../ledger-tables/use-ledger'
-import { checkCoverage, checkTargets, orderCheck } from './execution-check'
+import { checkSummary, checkCoverage, checkTargets, orderCheck } from './execution-check'
 import type { ExecutionRow } from './execution-monitor'
 import { instanceKey } from './selection'
 import type { BoardOrder, StrategyInstance, StrategyView } from './types'
@@ -20,16 +20,81 @@ type Props = { ctx: PanelContext; view: StrategyView } & (
   | { robot?: StrategyInstance; inspect: (instance: StrategyInstance, order: BoardOrder) => void }
 )
 
+function linkedAccounts(instances: readonly StrategyInstance[]) {
+  const accounts = new Map<string, string>()
+  for (const item of instances) {
+    if (item.ledgerAccountId) accounts.set(item.ledgerAccountId, item.account)
+  }
+  return accounts
+}
+
+export function ExecutionCheckStatus({
+  ctx,
+  instances,
+}: {
+  ctx: PanelContext
+  instances: readonly StrategyInstance[]
+}) {
+  const { t } = useLingui()
+  useDisplayZone()
+  const state = useLedgerState()
+  const read = useCallback(
+    (ledger: Ledger) => {
+      if (state !== 'ready' && state !== 'unsaved') return []
+      return [...linkedAccounts(instances)].flatMap(([id, account]) => {
+        const run = latestCheck(ledger, id)
+        return run?.accountId === id ? [{ account, run }] : []
+      })
+    },
+    [state, instances],
+  )
+  const checks = useLedgerRead(read)
+  return (
+    <>
+      {checks.map(({ account, run }) => {
+        const { count, fees, incomplete } = checkSummary(run)
+        const fee = fees.length === 1 ? fees[0] : null
+        const reason = run.diffs.length
+          ? count === null
+            ? t`${run.diffs.length} 处差异`
+            : t`${count} 笔没对上`
+          : incomplete || run.status !== 'ok'
+            ? t`未核全`
+            : run.counts.theirs
+              ? t`✓ 已核平`
+              : t`没有成交`
+        return (
+          <Button
+            key={run.accountId}
+            size="sm"
+            data-disputed={!!run.diffs.length || incomplete || undefined}
+            title={account + ' · ' + checkRange(run) + ' · ' + checkVerdict(run)}
+            onClick={() => ctx.openPanelDialog('fillCheck', { account: run.accountId })}
+          >
+            {checks.length > 1 && account + ' · '}
+            {t`上次核对`} · {reason}
+            {!!run.diffs.length && incomplete && <> · {t`未核全`}</>}
+            {fee && (
+              <>
+                {' '}
+                · {dec(fee.amount).gt(0) ? t`手续费少记` : t`手续费多记`} {dec(fee.amount).abs().toFixed()}{' '}
+                {fee.currency}
+              </>
+            )}
+          </Button>
+        )
+      })}
+    </>
+  )
+}
+
 export function ExecutionCheck(props: Props) {
   const { ctx, view } = props
   const { t } = useLingui()
   useDisplayZone()
   const [choice, setChoice] = useState<string | null>(null)
   const instances = view.instances ?? []
-  const accounts = new Map<string, string>()
-  for (const item of instances) {
-    if (item.ledgerAccountId) accounts.set(item.ledgerAccountId, item.account)
-  }
+  const accounts = linkedAccounts(instances)
   const current = 'current' in props ? props.current : null
   const robot = 'inspect' in props ? props.robot : view.selected
   const preferred = choice && accounts.has(choice) ? choice : view.selected?.ledgerAccountId

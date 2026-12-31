@@ -124,6 +124,11 @@ msgstr "{0} 分钟"
 msgid "{0} 分钟前"
 msgstr "{0} 分钟前"
 
+#. placeholder {0}: run.diffs.length
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "{0} 处差异"
+msgstr "{0} 处差异"
+
 #. placeholder {0}: Math.floor(minutes / 60)
 #. placeholder {1}: minutes % 60
 #: src/panels/run-center/task-runs-model.ts
@@ -240,6 +245,11 @@ msgstr "{0} 笔 · {1} 单"
 msgid "{0} 笔成交，共 {1}，{2}"
 msgstr "{0} 笔成交，共 {1}，{2}"
 
+#. placeholder {0}: matched.excluded
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "{0} 笔缺统一基准或同币费用，未对照"
+msgstr "{0} 笔缺统一基准或同币费用，未对照"
+
 #. placeholder {0}: groups[group]
 #. placeholder {1}: top.label
 #. placeholder {2}: top.value
@@ -351,6 +361,10 @@ msgstr "{count} 笔平仓成交记进台账，净盈亏 {net}"
 #: src/panels/run-center/strategy/trip-journey.ts
 msgid "{count} 笔开仓成交记进台账，还没有盈亏"
 msgstr "{count} 笔开仓成交记进台账，还没有盈亏"
+
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "{count} 笔没对上"
+msgstr "{count} 笔没对上"
 
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "{days} 天"
@@ -698,6 +712,10 @@ msgstr "{what}（当前回撤 {pct}%）"
 msgid "{why}：{code} {side} {text}"
 msgstr "{why}：{code} {side} {text}"
 
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "✓ 已核平"
+msgstr "✓ 已核平"
+
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "1 小时"
@@ -900,6 +918,10 @@ msgstr "上次平仓没平完"
 #: src/panels/run-center/instance-alerts.ts
 msgid "上次平仓没平完，请再点一次"
 msgstr "上次平仓没平完，请再点一次"
+
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "上次核对"
+msgstr "上次核对"
 
 #: src/panels/run-center/strategy/ExecutionCheck.tsx
 msgid "上次核对后有新回报，本次结果仅覆盖原时段"
@@ -2829,6 +2851,11 @@ msgstr "同品种还有不归这个实例的仓位，停止不会动它："
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "同币种重复回报"
 msgstr "同币种重复回报"
+
+#. placeholder {0}: pair.count
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "同批 {0} 笔"
+msgstr "同批 {0} 笔"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "同步"
@@ -5182,6 +5209,14 @@ msgstr "手续费共 {0} {currency}，占毛盈亏 {share}"
 msgid "手续费共 {0} {currency}，无已平仓毛利，不算占比。"
 msgstr "手续费共 {0} {currency}，无已平仓毛利，不算占比。"
 
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "手续费多记"
+msgstr "手续费多记"
+
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "手续费少记"
+msgstr "手续费少记"
+
 #: src/panels/run-center/strategy/trip-journey.ts
 msgid "手续费引擎没记"
 msgstr "手续费引擎没记"
@@ -5567,6 +5602,10 @@ msgstr "损耗最高"
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "损耗分组"
 msgstr "损耗分组"
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "损耗差"
+msgstr "损耗差"
 
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "损耗率"
@@ -6457,6 +6496,11 @@ msgstr "未联动"
 msgid "未计入"
 msgstr "未计入"
 
+#. placeholder {0}: missing.length
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "未计入 {0} 单"
+msgstr "未计入 {0} 单"
+
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
 msgid "未计入偏离的品种"
 msgstr "未计入偏离的品种"
@@ -7104,6 +7148,7 @@ msgstr "没有引擎的数据"
 
 #: src/panels/run-center/Backtest.tsx
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
 msgid "没有成交"
 msgstr "没有成交"
 
@@ -8149,7 +8194,7 @@ msgstr "编号"
 
 #. placeholder {0}: cost.stats.missingFees
 #. placeholder {0}: order.stats.missingFees
-#. placeholder {0}: stats.missingFees
+#. placeholder {0}: row.stats.missingFees
 #: src/panels/run-center/strategy/CostPane.tsx
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 #: src/panels/run-center/strategy/IntervalDetail.tsx

@@ -1,10 +1,39 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ReconcileRun } from '@katanaview/ledger'
+import { type ReconcileRun, type Fee, sumFees, dec, parseDec, canon } from '@katanaview/ledger'
 import type { CheckRow } from '../../ledger-tables/fill-check'
 import type { ExecutionRow } from './execution-monitor'
 import { leafKeys } from './interval-cost'
 import { instanceKey, orderKey } from './selection'
 import type { BoardOrder, StrategyInstance } from './types'
+
+/** 一笔成交可能同时错数量、价格和费用。只把已知同币手续费相减，不给漏单估价。 */
+export function checkSummary(run: Pick<ReconcileRun, 'status' | 'diffs' | 'gaps'>) {
+  const trades = new Set<string>()
+  let known = true
+  const fees: Fee[] = []
+  let feeCurrencyKnown = true
+  for (const diff of run.diffs) {
+    if (diff.theirId) trades.add(diff.theirId)
+    else known = false
+    if (diff.kind === 'currency') feeCurrencyKnown = false
+    if (diff.kind !== 'fee') continue
+    const { ours, theirs } = diff.currency ?? {}
+    const currency = theirs || ours
+    if (!currency || currency.includes('+') || (theirs && ours && theirs !== ours)) {
+      feeCurrencyKnown = false
+      continue
+    }
+    const ledger = parseDec(diff.ours ?? '0'),
+      reported = parseDec(diff.theirs)
+    if (ledger && reported) fees.push({ kind: 'commission', currency, amount: canon(reported.minus(ledger)) })
+    else feeCurrencyKnown = false
+  }
+  return {
+    count: known ? trades.size : null,
+    fees: feeCurrencyKnown ? sumFees(fees).filter((x) => !dec(x.amount).isZero()) : [],
+    incomplete: run.status === 'incomplete' || !!run.gaps?.length,
+  }
+}
 
 type Target = { instance: StrategyInstance; order: BoardOrder; rows: CheckRow[] }
 

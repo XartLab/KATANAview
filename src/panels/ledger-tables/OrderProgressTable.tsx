@@ -61,7 +61,10 @@ export function OrderProgressTable(props: Props) {
         if (!node) return row
         const reason =
           row.state === 'rejected' || row.state === 'expired'
-            ? node.order.events?.findLast((e) => e.kind === row.state)?.note
+            ? node.order.events
+                ?.slice()
+                .reverse()
+                .find((e) => e.kind === row.state)?.note
             : ''
         return node.scope === 'parent' || reason
           ? { ...row, avgPrice: node.scope === 'parent' ? node.avgPrice : row.avgPrice, comment: reason || row.comment }

@@ -505,6 +505,28 @@ it('策略区间基准先按各自执行期取价，以基准金额加权，买�
   expect(result.groups[0].after).toEqual({ covered: 2, count: 2, bp: '-50' })
   expect(result.groups[0].items.map((x) => x.after.bp)).toEqual(['-100', '100'])
   expect(compareBenchmarks(covered, 'vwap', 'mid').groups[0].after).toEqual({ covered: 1, count: 2, bp: '-100' })
+  // 同一批原始损耗为 (100−96)×100+(96−100)×300+10；缺档的 D 不得只加入原始侧。
+  expect(groups[0].matched).toEqual({
+    excluded: 0,
+    pairs: [{ basis: 'mid', count: 2, original: '-790', interval: '510', delta: '1300' }],
+  })
+  expect(groups[1].matched).toEqual({ excluded: 1, pairs: [] })
+  const changed = (patch: Partial<CostFill>) => ({
+    sample: { ...sell, fills: [{ ...sell.fills[0], ...patch }] },
+    value: other,
+  })
+  const compare = (patch: Partial<CostFill>) =>
+    compareBenchmarks([entries[0], changed(patch)], 'vwap').groups[0].matched
+  for (const patch of [{ fees: null }, { bench: null }]) {
+    expect(compare(patch)).toEqual({
+      excluded: 1,
+      pairs: [{ basis: 'mid', count: 1, original: '405', interval: '55', delta: '-350' }],
+    })
+  }
+  expect(compare({ bench: { ...sell.fills[0].bench!, basis: 'before_fill' } })?.pairs.map((p) => p.basis)).toEqual([
+    'mid',
+    'before_fill',
+  ])
   expect(groups[0].after).toEqual({ count: 2, covered: 0, bp: null })
   expect(groups[0].stats).toMatchObject({ slippage: '500', notional: '40400', bps: '123.7624', cost: '510' })
   expect(groups[1].stats).toMatchObject({ slippage: '5', fee: '0', otherFees: fill.fees })

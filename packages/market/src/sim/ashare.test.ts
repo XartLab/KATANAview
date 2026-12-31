@@ -93,6 +93,16 @@ describe('开市时段', () => {
     expect(localClock(last.time, 'Asia/Shanghai')).toMatchObject({ date: '2026-09-30', clock: '14:59' })
   })
 
+  it('开盘前仍能取足五根日线，开盘第一毫秒才纳入今天，不越过请求起点', () => {
+    const open = sh('2026-10-08', '09:30')
+    const previous = simBars(MAIN_SH, 'D', { limit: 5, now: open - 1 })
+    expect(previous).toHaveLength(5)
+    expect(previous.at(-1)!.time).toBe(utcDay('2026-09-30'))
+    const now = simBars(MAIN_SH, 'D', { limit: 5, now: open })
+    expect(now.map((row) => row.time)).toEqual([...previous.slice(1).map((row) => row.time), utcDay('2026-10-08')])
+    expect(simBars(MAIN_SH, 'D', { start: utcDay('2026-10-08'), limit: 5, now: open - 1 })).toEqual([])
+  })
+
   it('大周期也跳过没开过市的桶：日线不出周末，1 小时线没有午休那一根', () => {
     const days = simBars(MAIN_SH, 'D', { limit: 10, now: sh('2026-10-12', '16:00') })
     expect(days.map((bar) => new Date(bar.time).getUTCDay()).every((weekday) => weekday >= 1 && weekday <= 5)).toBe(

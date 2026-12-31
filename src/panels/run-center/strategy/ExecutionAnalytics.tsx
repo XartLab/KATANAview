@@ -30,7 +30,7 @@ import { orderKey, instanceKey } from './selection'
 import type { StrategyView } from './types'
 import { StrategyContributions, type CostSlice } from './StrategyContributions'
 import { ExecutionIssues } from './ExecutionIssues'
-import { ExecutionCheck } from './ExecutionCheck'
+import { ExecutionCheck, ExecutionCheckStatus } from './ExecutionCheck'
 import { VenueResults } from './VenueResults'
 import { OrderJourney } from './OrderJourney'
 import { useExecutionData } from './use-execution-data'
@@ -273,19 +273,20 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
                 data.inspect(id)
               }}
             />
-            {sections.map((s) => (
-              <Button
-                key={key(s)}
-                aria-pressed={s === section}
-                size="sm"
-                onClick={() => {
-                  setSection(key(s))
-                  data.select({ venue: undefined, symbol: undefined, range: null, brush: null })
-                }}
-              >
-                {s.currency} · {basisLabels[s.basis]}
-              </Button>
-            ))}
+            {!comparing &&
+              sections.map((s) => (
+                <Button
+                  key={key(s)}
+                  aria-pressed={s === section}
+                  size="sm"
+                  onClick={() => {
+                    setSection(key(s))
+                    data.select({ venue: undefined, symbol: undefined, range: null, brush: null })
+                  }}
+                >
+                  {s.currency} · {basisLabels[s.basis]}
+                </Button>
+              ))}
             {filter && (
               <Button size="sm" onClick={() => change(null)}>
                 {t`全部场所`} / {filter.symbol ?? venueLabel(filter.venue, unknown)} ×
@@ -311,7 +312,11 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
               </Button>
             )}
             <span className="kc-cost-note" title={reasons.join(' · ')}>
-              {view.costPending ? t`读取执行基准` : t`实例可计价`} {report.usable}/{report.total}{' '}
+              {!comparing && (
+                <>
+                  {view.costPending ? t`读取执行基准` : t`实例可计价`} {report.usable}/{report.total}{' '}
+                </>
+              )}
               {selected?.fillsTruncated && t`引擎仅返回部分成交`}
             </span>
           </>
@@ -329,6 +334,10 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
           {t`异常订单`} · {t`待处理`} {counts.active} {t`单`} / {counts.robots} {t`台`} · {t`已结束`} {counts.history} ·{' '}
           {deadline == null ? t`超时监测未启用` : t`未更新 ${threshold} 秒`}
         </Button>
+        <ExecutionCheckStatus
+          ctx={ctx}
+          instances={(page === 'market' || page === 'orders') && selected ? [selected] : (view.instances ?? [])}
+        />
         {controls}
       </div>
       {(page === 'market' || page === 'strategy') && view.failedPrices ? (

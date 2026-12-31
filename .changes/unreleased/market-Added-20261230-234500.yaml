@@ -1,4 +1,4 @@
 project: market
 kind: Added
-body: "**Compare strategy results, execution costs and portfolio weights from Run Center.** Filter fills by execution method, compare completed orders with volume- and time-weighted market prices, and check price moves 500 ms after each fill. Missing fees no longer count as zero. Review stalled orders and bot alerts together. Trace shared holdings to each strategy and compare actual, pending and target allocations for mainland Chinese stocks. Separate currencies and missing market data are shown explicitly."
+body: "**Compare strategy results, execution costs and portfolio weights from Run Center.** Filter fills by execution method, compare completed orders with volume- and time-weighted market prices, and check price moves 500 ms after each fill. Compare costs for the same fills and open account discrepancies from the toolbar. Missing fees no longer count as zero. Review stalled orders and bot alerts together. Trace shared holdings to each strategy and compare actual, pending and target allocations for mainland Chinese stocks. Separate currencies and missing market data are shown explicitly."
 time: 2026-12-30T23:45:00+08:00

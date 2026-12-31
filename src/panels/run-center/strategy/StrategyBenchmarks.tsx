@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { dec } from '@katanaview/ledger'
 import { Button } from '../../../ui/Button'
@@ -127,6 +127,7 @@ export function StrategyBenchmarks({ summary, select }: Props) {
   const { t } = useLingui()
   const labels = useCostBasisLabels()
   const { basis, setBasis, field, setField, pending, retry, groups, missing, total, current } = summary
+  const skipped = useRef<HTMLTableRowElement>(null)
   const why = {
     quantity: t`成交量不符`,
     identity: t`成交编号冲突`,
@@ -188,6 +189,16 @@ export function StrategyBenchmarks({ summary, select }: Props) {
           }}
         />
         <span role="status">{t`已计入 ${n}/${total} 单`}</span>
+        {!!missing.length && (
+          <Button
+            size="sm"
+            variant="link"
+            onClick={() => {
+              skipped.current?.focus({ preventScroll: true })
+              skipped.current?.scrollIntoView({ block: 'start', inline: 'nearest' })
+            }}
+          >{t`未计入 ${missing.length} 单`}</Button>
+        )}
         {!pending &&
           (missing.some(({ issue }) => ['failed', 'offline', 'coverage'].includes(issue)) ||
             groups.some(({ after }) => after.covered < after.count)) && (
@@ -206,7 +217,7 @@ export function StrategyBenchmarks({ summary, select }: Props) {
               <th>{t`成交后`} 500 ms · bp</th>
             </tr>
           </thead>
-          {groups.map(({ currency, basis: label, items, stats, after }) => (
+          {groups.map(({ currency, basis: label, items, stats, after, matched }) => (
             <tbody key={JSON.stringify([currency, label])}>
               <tr data-total="">
                 <th scope="row">
@@ -214,6 +225,21 @@ export function StrategyBenchmarks({ summary, select }: Props) {
                 </th>
                 <Numbers stats={stats} after={after} />
               </tr>
+              {matched?.pairs.map((pair) => (
+                <tr key={pair.basis} data-same-basis={pair.basis}>
+                  <td colSpan={6}>
+                    {t`同批 ${pair.count} 笔`} · {labels[pair.basis]} {dec(pair.original).toFormat(2)} → {labels[label]}{' '}
+                    {dec(pair.interval).toFormat(2)}
+                    {' · '}
+                    {t`损耗差`} {dec(pair.delta).toFormat(2)} {currency}
+                  </td>
+                </tr>
+              ))}
+              {!!matched?.excluded && (
+                <tr>
+                  <td colSpan={6}>{t`${matched.excluded} 笔缺统一基准或同币费用，未对照`}</td>
+                </tr>
+              )}
               {!!stats.otherFees.length && (
                 <tr>
                   <td colSpan={6}>
@@ -231,13 +257,13 @@ export function StrategyBenchmarks({ summary, select }: Props) {
           ))}
           {!!missing.length && (
             <tbody>
-              <tr>
+              <tr ref={skipped} tabIndex={-1}>
                 <th colSpan={6} scope="rowgroup">
                   {t`未计入`} · {missing.length}
                 </th>
               </tr>
               {missing.map(({ sample, issue }, i) => (
-                <tr key={JSON.stringify([sample.row.key, i])} data-selected={current === sample.row.key}>
+                <tr key={JSON.stringify([sample.row.key, i])} data-selected={current === sample.row}>
                   {open(sample)}
                   <td colSpan={5}>{why[issue]}</td>
                 </tr>

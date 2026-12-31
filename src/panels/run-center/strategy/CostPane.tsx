@@ -401,6 +401,7 @@ function Crumb({ back, backLabel, title }: { back: () => void; backLabel: string
 type RowItem = { key: string; title: string; tag?: string; stats: CostStats; open: () => void }
 
 function CostRows({ rows, head, label }: { rows: RowItem[]; head: [string, string, string, string]; label: string }) {
+  const { t } = useLingui()
   return (
     <div className="kc-cost-table" role="group" aria-label={label}>
       <div className="kc-cost-row" data-head>

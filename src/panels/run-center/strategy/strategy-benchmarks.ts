@@ -15,6 +15,41 @@ export function againstInterval(fills: CostFill[], basis: 'vwap' | 'twap', price
   return costReport(fills.map((f): CostFill => ({ ...f, bench: { price, basis, time, dataTime: null } })))
 }
 
+function sameFills(items: { sample: ExecutionSample; section: CostSection; value?: Benchmarks }[]) {
+  // 同一母单的所有成交都能用同一原始基准核价，才把整单放到对照里。
+  const byBasis = new Map<CostSection['basis'], { count: number; original: typeof ZERO; interval: typeof ZERO }>()
+  let excluded = 0
+  for (const { sample, section, value } of items) {
+    const report = costReport(priceFromBook(sample.fills, value?.book))
+    const [base] = report.sections
+    if (
+      report.usable !== sample.fills.length ||
+      report.sections.length !== 1 ||
+      base.currency !== section.currency ||
+      section.stats.missingFees ||
+      section.stats.otherFees.length
+    ) {
+      excluded += sample.fills.length
+      continue
+    }
+    const item = byBasis.get(base.basis) ?? { count: 0, original: ZERO, interval: ZERO }
+    item.count += sample.fills.length
+    item.original = item.original.plus(base.stats.cost)
+    item.interval = item.interval.plus(section.stats.cost)
+    byBasis.set(base.basis, item)
+  }
+  return {
+    excluded,
+    pairs: Array.from(byBasis, ([basis, { count, original, interval }]) => ({
+      basis,
+      count,
+      original: canon(original),
+      interval: canon(interval),
+      delta: canon(interval.minus(original)),
+    })),
+  }
+}
+
 // 按单取自己的区间价，再按基准名义额加权。不能先平均各单的基点，也不能让缺基准的子单消失。
 export function compareBenchmarks(
   entries: { sample: ExecutionSample; value?: Benchmarks }[],
@@ -58,6 +93,7 @@ export function compareBenchmarks(
     items: items.sort((a, b) => dec(b.section.stats.slippage).comparedTo(a.section.stats.slippage) ?? 0),
     stats: statsOf(items.flatMap((item) => item.section.rows)),
     after: afterFills(items, field),
+    matched: mode === 'recorded' ? null : sameFills(items),
   }))
   return { groups, missing }
 }

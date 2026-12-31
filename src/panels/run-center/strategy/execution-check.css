@@ -18,3 +18,10 @@
 .kc-order-check .kc-cost-chips {
   gap: var(--space-2);
 }
+
+.kc-analytics-nav button[data-disputed='true']::before {
+  content: '';
+  width: var(--space-3);
+  height: var(--space-3);
+  background: repeating-linear-gradient(135deg, var(--k-status-warn-foreground) 0 2px, transparent 2px 4px);
+}
