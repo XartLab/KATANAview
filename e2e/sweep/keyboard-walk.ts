@@ -293,9 +293,9 @@ export function analyzeWalk({ targets, stops, ended, trap = null }: KeyboardWalk
 
   if (trap) {
     fail('keyboard-trap', '焦点被困住，按 Tab 无法离开该区域', trap.selector, trap.actual)
-    for (const _target of missed) noteUnmeasured()
+    missed.forEach(() => noteUnmeasured())
   } else if (ended === 'limit') {
-    for (const _target of missed) noteUnmeasured()
+    missed.forEach(() => noteUnmeasured())
     if (reached.size === 0) {
       return {
         check: 'keyboard-walk',
