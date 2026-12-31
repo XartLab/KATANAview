@@ -33,6 +33,9 @@ pub struct State {
     pub derived: Vec<extra::Derived>,
     /// `ta.pivot_point_levels` state: the period since the last anchor and the levels it last set.
     pub pivot: Option<extra::PivotPeriod>,
+    /// `ta.dmi` internal RMA sub-states `[tr, +dm, -dm, dx]`, owned by the call site so they
+    /// cannot collide with other call sites in `ta_states`.
+    dmi: Option<Box<[State; 4]>>,
 }
 
 /// `ta.supertrend` between bars: the final upper/lower bands, the trend direction (-1 up, 1 down, as Pine reports it),
@@ -141,7 +144,7 @@ pub fn evaluate(
         "ta.lowest" => extremum(inputs, count, f64::min),
         "ta.change" => change(inputs, if count > 0 { count } else { 1 }),
         "ta.wma" => wma(inputs, count),
-        "ta.stdev" => stdev(inputs, count),
+        "ta.stdev" => stdev(inputs, count, second.bool().unwrap_or(true)),
         "ta.rising" => trend(inputs, count, true),
         "ta.falling" => trend(inputs, count, false),
         "ta.mom" | "ta.roc" => momentum(inputs, count, name == "ta.roc"),
@@ -151,7 +154,7 @@ pub fn evaluate(
             let low = values.iter().copied().fold(f64::INFINITY, f64::min);
             if values.is_empty() { 0.0 } else { high - low }
         }),
-        "ta.variance" => statistic(inputs, count, variance),
+        "ta.variance" => dispersion_variance(inputs, count, second.bool().unwrap_or(true)),
         "ta.dev" => statistic(inputs, count, mean_deviation),
         "ta.swma" => statistic(inputs, 4, |v| (v[0] + 2.0 * v[1] + 2.0 * v[2] + v[3]) / 6.0),
         "ta.cmo" => cmo(inputs, count),
@@ -471,24 +474,17 @@ pub fn evaluate_vwap(
 /// and true range. The call site's own state remembers the previous bar; each smoothed series
 /// keeps its history under `key * 16 + n`.
 pub fn evaluate_dmi(
-    states: &mut crate::pine::runtime::fast_hash::FastMap<usize, State>,
-    key: usize,
+    state: &mut State,
     bar: &Kline,
     di_length: i64,
     adx_smoothing: i64,
 ) -> RuntimeValue {
-    let (previous_high, previous_low, previous_close) = {
-        let own = states.entry(key).or_default();
-        let previous = (
-            own.highs.last().copied(),
-            own.lows.last().copied(),
-            own.closes.last().copied(),
-        );
-        own.highs.push(bar.high);
-        own.lows.push(bar.low);
-        own.closes.push(bar.close);
-        previous
-    };
+    let previous_high = state.highs.last().copied();
+    let previous_low = state.lows.last().copied();
+    let previous_close = state.closes.last().copied();
+    state.highs.push(bar.high);
+    state.lows.push(bar.low);
+    state.closes.push(bar.close);
     let (mut plus_move, mut minus_move) = (RuntimeValue::Na, RuntimeValue::Na);
     if let (Some(high), Some(low)) = (previous_high, previous_low) {
         let up = bar.high - high;
@@ -496,15 +492,18 @@ pub fn evaluate_dmi(
         plus_move = float(if up > down && up > 0.0 { up } else { 0.0 });
         minus_move = float(if down > up && down > 0.0 { down } else { 0.0 });
     }
-    let mut smooth = |index: usize, value: RuntimeValue, length: i64| {
-        let state = states
-            .entry(key.wrapping_mul(16).wrapping_add(index))
-            .or_default();
-        evaluate("ta.rma", &value, &RuntimeValue::Na, length, state)
-    };
-    let range = smooth(1, float(true_range(bar, previous_close)), di_length);
-    let plus_smoothed = smooth(2, plus_move, di_length);
-    let minus_smoothed = smooth(3, minus_move, di_length);
+    let dmi = state
+        .dmi
+        .get_or_insert_with(|| Box::new(std::array::from_fn(|_| State::default())));
+    let range = evaluate(
+        "ta.rma",
+        &float(true_range(bar, previous_close)),
+        &RuntimeValue::Na,
+        di_length,
+        &mut dmi[0],
+    );
+    let plus_smoothed = evaluate("ta.rma", &plus_move, &RuntimeValue::Na, di_length, &mut dmi[1]);
+    let minus_smoothed = evaluate("ta.rma", &minus_move, &RuntimeValue::Na, di_length, &mut dmi[2]);
     let (mut plus, mut minus, mut strength) =
         (RuntimeValue::Na, RuntimeValue::Na, RuntimeValue::Na);
     if let (Some(r), Some(p), Some(m)) = (
@@ -518,7 +517,7 @@ pub fn evaluate_dmi(
         minus = float(minus_di);
         strength = float((plus_di - minus_di).abs() / if total == 0.0 { 1.0 } else { total });
     }
-    let adx = smooth(4, strength, adx_smoothing)
+    let adx = evaluate("ta.rma", &strength, &RuntimeValue::Na, adx_smoothing, &mut dmi[3])
         .number()
         .map_or(RuntimeValue::Na, |value| float(100.0 * value));
     RuntimeValue::Tuple(vec![plus, minus, adx])
@@ -595,7 +594,7 @@ pub fn evaluate_bb(
     state.inputs.push(source.clone());
     let count = usize::try_from(length).unwrap_or(0);
     let basis = sma(&state.inputs, count).number();
-    let deviation = stdev(&state.inputs, count).number();
+    let deviation = stdev(&state.inputs, count, true).number();
     let bands = basis
         .zip(deviation)
         .map(|(b, d)| (b + multiplier * d, b - multiplier * d));
@@ -742,13 +741,20 @@ fn wma(inputs: &[RuntimeValue], length: usize) -> RuntimeValue {
     float(weighted / (length * (length + 1) / 2) as f64)
 }
 
-fn stdev(inputs: &[RuntimeValue], length: usize) -> RuntimeValue {
-    let Some(window) = last_window(inputs, length) else {
-        return RuntimeValue::Na;
-    };
-    float(variance(&window).sqrt())
+fn stdev(inputs: &[RuntimeValue], length: usize, biased: bool) -> RuntimeValue {
+    optional(
+        last_window(inputs, length)
+            .and_then(|window| sample_variance(&window, biased))
+            .map(f64::sqrt),
+    )
 }
 
+fn dispersion_variance(inputs: &[RuntimeValue], length: usize, biased: bool) -> RuntimeValue {
+    optional(last_window(inputs, length).and_then(|window| sample_variance(&window, biased)))
+}
+
+/// Pine `ta.rising(source, length)` / `ta.falling(source, length)`: true iff the current bar is
+/// strictly greater (or less) than every one of the preceding `length` bars.
 fn trend(inputs: &[RuntimeValue], length: usize, rising: bool) -> RuntimeValue {
     if length == 0 {
         return RuntimeValue::Bool(false);
@@ -756,11 +762,12 @@ fn trend(inputs: &[RuntimeValue], length: usize, rising: bool) -> RuntimeValue {
     let Some(window) = last_window(inputs, length + 1) else {
         return RuntimeValue::Bool(false);
     };
-    RuntimeValue::Bool(window.windows(2).all(|pair| {
+    let current = window[length];
+    RuntimeValue::Bool(window[..length].iter().all(|&previous| {
         if rising {
-            pair[1] > pair[0]
+            current > previous
         } else {
-            pair[1] < pair[0]
+            current < previous
         }
     }))
 }
@@ -902,10 +909,16 @@ fn median(values: &[f64]) -> f64 {
     }
 }
 
-/// The population variance, as `ta.variance` computes by default.
-fn variance(values: &[f64]) -> f64 {
-    let mean = values.iter().sum::<f64>() / values.len() as f64;
-    values.iter().map(|v| (v - mean) * (v - mean)).sum::<f64>() / values.len() as f64
+/// Population (`biased = true`, divisor `n`) or sample (`biased = false`, divisor `n - 1`) variance.
+fn sample_variance(values: &[f64], biased: bool) -> Option<f64> {
+    let n = values.len();
+    if n == 0 || (!biased && n <= 1) {
+        return None;
+    }
+    let mean = values.iter().sum::<f64>() / n as f64;
+    let squares: f64 = values.iter().map(|v| (v - mean) * (v - mean)).sum();
+    let divisor = if biased { n as f64 } else { (n - 1) as f64 };
+    Some(squares / divisor)
 }
 
 fn mean_deviation(values: &[f64]) -> f64 {
@@ -1146,20 +1159,51 @@ mod tests {
     }
 
     #[test]
-    fn rising_and_falling_need_every_step_to_agree() {
+    fn rising_and_falling_compare_current_against_prior_window() {
+        // Pine v6: `ta.rising(src, len)` is true iff current > every prior value in `1..=len`.
+        // On [1, 2, 3, 3, 4] with len=2, bar 4 (4.0) beats both prior bars (3.0, 3.0) -> true.
         let rising = run("ta.rising", &[1.0, 2.0, 3.0, 3.0, 4.0], 2);
         assert_eq!(
             rising,
-            [false, false, true, false, false]
+            [false, false, true, false, true]
                 .map(RuntimeValue::Bool)
                 .to_vec()
         );
-        let falling = run("ta.falling", &[5.0, 4.0, 3.0, 4.0], 2);
+        // Non-monotonic dip before breakout: 12 > 8 and 12 > 10 -> true.
+        let dipped = run("ta.rising", &[10.0, 8.0, 12.0], 2);
+        assert_eq!(dipped[2], RuntimeValue::Bool(true));
+        let falling = run("ta.falling", &[5.0, 4.0, 3.0, 4.0, 2.0], 2);
         assert_eq!(falling[2], RuntimeValue::Bool(true));
         assert_eq!(falling[3], RuntimeValue::Bool(false));
+        assert_eq!(falling[4], RuntimeValue::Bool(true));
         assert_eq!(
             run("ta.rising", &[1.0, 2.0], 0)[1],
             RuntimeValue::Bool(false)
+        );
+    }
+
+    #[test]
+    fn stdev_and_variance_support_unbiased_sample_estimator() {
+        let mut st_var = State::default();
+        let mut st_dev = State::default();
+        let mut last_var = RuntimeValue::Na;
+        let mut last_dev = RuntimeValue::Na;
+        for &x in &[2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0] {
+            last_var = evaluate("ta.variance", &float(x), &RuntimeValue::Bool(false), 8, &mut st_var);
+            last_dev = evaluate("ta.stdev", &float(x), &RuntimeValue::Bool(false), 8, &mut st_dev);
+        }
+        // Sum of squared deviations = 32.0; unbiased divisor n - 1 = 7 -> 32 / 7.
+        assert!(close(last_var.number(), 32.0 / 7.0));
+        assert!(close(last_dev.number(), (32.0_f64 / 7.0).sqrt()));
+        // Unbiased variance/stdev with length 1 is undefined (`na`).
+        let mut one = State::default();
+        assert_eq!(
+            evaluate("ta.variance", &float(5.0), &RuntimeValue::Bool(false), 1, &mut one),
+            RuntimeValue::Na
+        );
+        assert_eq!(
+            evaluate("ta.stdev", &float(5.0), &RuntimeValue::Bool(false), 1, &mut State::default()),
+            RuntimeValue::Na
         );
     }
 
@@ -1747,17 +1791,11 @@ mod tests {
 
     #[test]
     fn dmi_reads_an_uptrend_as_plus_over_minus() {
-        let mut states = crate::pine::runtime::fast_hash::FastMap::default();
+        let mut state = State::default();
         let mut last = RuntimeValue::Na;
         for i in 0..60 {
             let base = 100.0 + i as f64 * 2.0;
-            last = evaluate_dmi(
-                &mut states,
-                7,
-                &candle(base + 1.0, base - 1.0, base),
-                14,
-                14,
-            );
+            last = evaluate_dmi(&mut state, &candle(base + 1.0, base - 1.0, base), 14, 14);
         }
         let RuntimeValue::Tuple(parts) = last else {
             panic!("a tuple");
@@ -1768,7 +1806,7 @@ mod tests {
             minus < 1.0e-9 && (0.0..=100.0).contains(&adx),
             "{minus} {adx}"
         );
-        let early = evaluate_dmi(&mut Default::default(), 1, &candle(2.0, 1.0, 1.5), 14, 14);
+        let early = evaluate_dmi(&mut State::default(), &candle(2.0, 1.0, 1.5), 14, 14);
         assert!(matches!(early, RuntimeValue::Tuple(ref p) if p[0] == RuntimeValue::Na));
     }
 
