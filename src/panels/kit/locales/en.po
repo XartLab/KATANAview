@@ -791,6 +791,7 @@ msgstr "Freeze: display stops, trades keep being recorded"
 msgid "出现"
 msgstr "Appears"
 
+#: src/panels/kit/on-demand.tsx
 #: src/panels/kit/order/trace/TraceDetail.tsx
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "出错"
@@ -2393,6 +2394,10 @@ msgctxt "tooltip"
 msgid "永续合约（.P）"
 msgstr "Perpetual contract (.P)"
 
+#: src/panels/kit/on-demand.tsx
+msgid "没加载出来"
+msgstr ""
+
 #: src/panels/kit/fin-ai/FinAiReport.tsx
 msgid "没有：最近的报告期都在，引到的数都取到了"
 msgstr ""
@@ -3188,6 +3193,10 @@ msgstr "No templates yet"
 msgid "还没有模板。填个名字，把当前设置存成第一个。"
 msgstr "No templates yet. Enter a name to save the current settings as the first one."
 
+#: src/panels/kit/on-demand.tsx
+msgid "这一块没加载出来"
+msgstr ""
+
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "这一格共 {datasets} 个，徽标写最不新鲜的一个"
 msgstr "{datasets} in this tile; the badge shows the least fresh one"
@@ -3255,6 +3264,10 @@ msgstr "This target portfolio is in {0}; it can't use a {1} account"
 #: src/panels/kit/order/targets.ts
 msgid "这个目标组合里没有这个品种"
 msgstr "This instrument isn't in this target portfolio"
+
+#: src/panels/kit/on-demand.tsx
+msgid "这个窗口的代码没取到，可以重试，主界面照常用。"
+msgstr ""
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "这个面板没有可调的设置"
@@ -3413,6 +3426,7 @@ msgstr "Reset columns"
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 #: src/panels/kit/market/DirectoryFailures.tsx
+#: src/panels/kit/on-demand.tsx
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "重试"
 msgstr "Retry"
