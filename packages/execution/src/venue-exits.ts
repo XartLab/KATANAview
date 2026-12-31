@@ -996,8 +996,14 @@ export function createVenueExits(deps: VenueExitsDeps) {
       } else if (!plan.dropping && allLive(plan.old)) {
         toCancel = liveAdded[0]
       } else {
-        const oldText = liveOld.flat().map((o) => o.id).join('、')
-        const newText = liveAdded.flat().map((o) => o.id).join('、')
+        const oldText = liveOld
+          .flat()
+          .map((o) => o.id)
+          .join('、')
+        const newText = liveAdded
+          .flat()
+          .map((o) => o.id)
+          .join('、')
         log.error(
           'execution',
           `换档恢复中止（${plan.instrument}）：新旧保护单都不完整，保留现有挂单（旧：${oldText}；新：${newText}）`,
