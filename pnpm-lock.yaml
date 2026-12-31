@@ -222,9 +222,6 @@ importers:
       '@codemirror/lint':
         specifier: 6.9.8
         version: 6.9.8
-      '@codemirror/state':
-        specifier: 6.7.6
-        version: 6.7.6
       '@codemirror/view':
         specifier: 6.44.5
         version: 6.44.5
