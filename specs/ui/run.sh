@@ -45,7 +45,9 @@ timeout 120s node --experimental-strip-types e2e/bombadil-start.ts "$1" "/tmp/ap
 touch "/results/$1.ready"
 mode=(--time-limit "$2")
 if [[ -f /replay.bin ]]; then mode=(--reproduce /replay.bin); fi
-bombadil browser test --headless --no-sandbox --chrome-grant-permissions=local-network-access \
+# 使用仓库锁定版本的 Chrome 本机网络授权默认值，保留独立的 loopback-network。
+# 每个容器只有回环网卡，运行期间不访问外部网络。
+bombadil browser test --headless --no-sandbox \
   --instrument-javascript inline --width 1600 --height 900 "${mode[@]}" --output-path "/results/$1.bin" \
   "$KATANA_SERVICE_ORIGINS/$1.html" specs/ui/properties.ts 2>&1 | tee "/results/$1.log"
 grep -q ' Clicking ' "/results/$1.log"

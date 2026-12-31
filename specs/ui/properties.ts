@@ -40,9 +40,11 @@ export const sellableWithinPosition = always(() => !oversold.current)
 const entry = extract(({ document, window }) => {
   const symbol = new URL(window.location.href).searchParams.get('explore')
   const gate = document.querySelector('.kc-gate-actions button:last-child')
+  const stage = document.querySelector<HTMLElement>('#kc-gate-title')?.dataset.kind ?? null
   const route = document.querySelector('[data-paper-route]')
   const analytics = document.querySelector('.kc-analytics')
-  const panel = symbol === 'SIM3' ? route : symbol === 'TALOS' ? analytics : document.querySelector('[data-panel-kind]')
+  const panel =
+    symbol === 'SIM3' ? route : symbol === 'TALOS' ? analytics : document.querySelector('.kc-ob-mid strong,.kc-ob-row')
   const ready =
     !!symbol &&
     !gate &&
@@ -50,7 +52,10 @@ const entry = extract(({ document, window }) => {
     (symbol !== 'SIM3' || !!route?.querySelector('[data-stat="qty"]')) &&
     (symbol !== 'TALOS' || analytics?.getAttribute('data-view') !== 'empty')
   let selector = ''
-  if (gate) selector = '.kc-gate-actions button:last-child'
+  if (gate)
+    selector = document.querySelector('.kc-gate-actions button + button')
+      ? '.kc-gate-actions button:first-child'
+      : '.kc-gate-actions button:last-child'
   else if (symbol === 'SIM3' && !route) selector = '[data-action="paper-route"]'
   else if (symbol === 'SIM3' && !ready)
     selector = '[data-paper-route] .kc-book-tools:has([name="route-quantity"]) + .kc-book-tools button'
@@ -63,12 +68,13 @@ const entry = extract(({ document, window }) => {
   }
   const target = selector ? document.querySelector(selector) : null
   const rect = target?.getBoundingClientRect()
-  if (!target || !rect?.width || !rect.height || target.matches(':disabled')) return { ready, selector: '', aim: null }
+  if (!target || !rect?.width || !rect.height || target.matches(':disabled'))
+    return { ready, stage, selector: '', aim: null }
   const point = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
   const aim = target.contains(document.elementFromPoint(point.x, point.y))
     ? { point, fingerprint: getFingerprint(target) }
     : null
-  return { ready, selector, aim }
+  return { ready, stage, selector, aim }
 })
 const reveal = registerCustomAction('showEntry', (doc, _window, selector: string) => {
   doc.querySelector(selector)?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
