@@ -1,0 +1,231 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useState } from 'react'
+import { useLingui } from '@lingui/react/macro'
+import { dec } from '@katanaview/ledger'
+import { Button } from '../../../ui/Button'
+import { StatStrip } from '../../../ui/StatStrip'
+import { NumberInput } from '../../../ui/NumberInput'
+import { ListTable } from '../../kit/table/ListTable'
+import { buildRebalance, type RebalanceInput, type Rebalance } from '../../ledger-tables/rebalance'
+import { pct, tradeText } from '../../ledger-tables/rebalance-rows'
+import { useManyDayCloses } from '../../ledger-tables/use-day-closes'
+import { settleKey } from '../../ledger-tables/nav-view'
+import { commonReturns, MIN_RETURNS, portfolioRisk, solveWeights } from './portfolio-optimizer'
+
+const daily = (x: number) => (x * 100).toFixed(3) + '%'
+type Props = { input: RebalanceInput; result: Rebalance; now: number; inspect: (symbol: string) => void }
+
+export function PortfolioOptimizer({ input, result, now, inspect }: Props) {
+  const { t } = useLingui()
+  const { target } = input
+  const [limit, setLimit] = useState(100)
+  const [turnover, setTurnover] = useState(200)
+  const [risk, setRisk] = useState(50)
+  const [feeBp, setFeeBp] = useState(0)
+  const symbols = target.items.map((item) => item.instrument)
+  const history = useManyDayCloses(symbols, now - 120 * 86400000, now, symbols.map((s) => settleKey(now, s)).join('/'))
+  const waiting = symbols.some((s) => {
+    const item = history.get(s)
+    return item?.state === 'pending' && item.reason === 'loading'
+  })
+  const series = commonReturns(
+    symbols.map((s) => {
+      const item = history.get(s)
+      return item?.state === 'ready' ? item.closes : []
+    }),
+    now,
+  )
+  const observations = series[0]?.length ?? 0
+  const blocked = result.rows.filter((r) =>
+    r.inTarget ? r.state !== 'ok' || r.projectedWeight === null || r.targetWeight === null : Number(r.projected) !== 0,
+  )
+  if (blocked.length || !result.summary.base || !now)
+    return (
+      <div className="kc-gate-missing">
+        {t`需要完整估值，持仓和在途品种都要在目标内`} {blocked.map((r) => r.instrument).join(' · ')}
+      </div>
+    )
+  const bySymbol = new Map(result.rows.map((r) => [r.instrument, r]))
+  const assets = symbols.map((instrument) => {
+    const row = bySymbol.get(instrument)
+    return { current: row?.projectedWeight ?? NaN, goal: row?.targetWeight ?? NaN, locked: !!row?.locked }
+  })
+  const solution = solveWeights(assets, series, {
+    limit: limit / 100,
+    turnover: turnover / 100,
+    risk: risk / 100,
+    feeBp,
+  })
+  const reason = {
+    input: t`请检查权重、持仓方向和约束范围`,
+    turnover: t`双向换手上限不足，至少需要`,
+    limit: t`按单项上限无法分完目标权重，请提高上限`,
+    locked: t`锁定权重超过单项上限，请提高上限`,
+    history: waiting ? t`读取已收盘行情中` : t`至少需要 ${MIN_RETURNS} 段同期收盘收益，目前有 ${observations} 段`,
+    unstable: t`求解未收敛，未生成权重`,
+  }
+  const controls = (
+    <div className="kc-cost-chips">
+      {t`单项上限`}
+      <NumberInput
+        size="sm"
+        label={t`单项上限`}
+        width={85}
+        unit="%"
+        value={limit}
+        min={0}
+        max={100}
+        step={1}
+        onValue={setLimit}
+      />
+      {t`双向换手上限`}
+      <NumberInput
+        size="sm"
+        label={t`双向换手上限`}
+        width={85}
+        unit="%"
+        value={turnover}
+        min={0}
+        max={300}
+        step={1}
+        onValue={setTurnover}
+      />
+      {t`降波动权重`}
+      <NumberInput
+        size="sm"
+        label={t`降波动权重`}
+        width={85}
+        unit="%"
+        value={risk}
+        min={0}
+        max={100}
+        step={5}
+        onValue={setRisk}
+      />
+      {t`假设单边成本`}
+      <NumberInput
+        size="sm"
+        label={t`假设单边成本`}
+        width={90}
+        unit="bp"
+        value={feeBp}
+        min={0}
+        step={0.1}
+        onValue={setFeeBp}
+      />
+    </div>
+  )
+  if (solution.issue)
+    return (
+      <>
+        {controls}
+        <div role="status" className="kc-gate-missing">
+          {reason[solution.issue]}{' '}
+          {solution.issue === 'turnover' ? Math.ceil(solution.minimum * 10000) / 100 + '%' : ''}
+        </div>
+      </>
+    )
+
+  const { weights, after, before, cov } = solution
+  // 在同一批行情与可卖头寸上重新试算，不向目标编辑器或下单通道派发动作。
+  const trial = buildRebalance({
+    ...input,
+    target: {
+      ...target,
+      items: target.items.map((item, i) =>
+        item.locked ? item : { ...item, value: dec(String(weights[i])).times(100).toFixed(10) },
+      ),
+    },
+  })
+  const byId = new Map(trial.rows.map((r) => [r.instrument, r]))
+  const rows = symbols.map((s, i) => ({
+    row: byId.get(s)!,
+    asset: assets[i],
+    weight: weights[i],
+    contribution: after.shares[i],
+  }))
+  const rounded = portfolioRisk(
+    cov,
+    rows.map(({ row }) => row.afterWeight!),
+    assets.map((a) => a.goal),
+  )
+  const unfinished = rows.filter(
+    ({ row }) =>
+      row.trade?.capped ||
+      row.trade?.limit ||
+      row.noTrade === 'noAvail' ||
+      row.noTrade === 'lessThanLot' ||
+      (row.afterWeight ?? 0) > limit / 100 + 1e-8,
+  )
+  return (
+    <>
+      {controls}
+      <StatStrip
+        label={t`权重试算汇总`}
+        items={[
+          {
+            id: 'vol',
+            label: t`日波动率`,
+            value: daily(after.volatility),
+            hint: t`含在途` + ' ' + daily(before.volatility),
+          },
+          {
+            id: 'tracking',
+            label: t`日跟踪误差`,
+            value: daily(after.tracking),
+            hint: t`按交易规则` + ' ' + daily(rounded.tracking),
+          },
+          {
+            id: 'turnover',
+            label: t`双向换手`,
+            value: pct(solution.traded),
+            hint: t`按交易规则` + ' ' + pct(trial.summary.turnover),
+          },
+          {
+            id: 'cost',
+            label: t`假设换手成本`,
+            value: feeBp ? solution.costBp.toFixed(2) + ' bp' : t`未计成本`,
+            hint: feeBp
+              ? dec(result.summary.base).times(String(solution.costBp)).div(10000).toFormat(2) + ' ' + target.currency
+              : undefined,
+          },
+        ]}
+      />
+      <div className="kc-cost-note">{t`用 ${observations} 段同期收盘收益试算 20 期风险。降波动权重为零时只跟踪目标，现金和锁定项保持目标比例。结果不写入组合。`}</div>
+      {(unfinished.length > 0 || trial.summary.unallocatedRows > 0) && (
+        <div role="status" className="kc-gate-missing">
+          {t`交易规则或账户分配会限制执行，请核对试算后权重`} {unfinished.map((r) => r.row.instrument).join(' · ')}
+        </div>
+      )}
+      <ListTable
+        label={t`约束下的组合权重`}
+        rows={rows}
+        rowId={(r) => r.row.instrument}
+        columns={[
+          {
+            id: 'asset',
+            label: t`品种`,
+            width: 155,
+            cell: (r) => (
+              <Button size="sm" onClick={() => inspect(r.row.instrument)}>
+                {r.row.instrument}
+              </Button>
+            ),
+          },
+          { id: 'current', label: t`含在途`, width: 76, align: 'end', cell: (r) => pct(r.asset.current) },
+          {
+            id: 'goal',
+            label: t`目标`,
+            width: 91,
+            align: 'end',
+            cell: (r) => (r.asset.locked ? t`锁定` + ' ' : '') + pct(r.asset.goal),
+          },
+          { id: 'weight', label: t`求解权重`, width: 86, align: 'end', cell: (r) => pct(r.weight) },
+          { id: 'risk', label: t`风险贡献`, width: 86, align: 'end', cell: (r) => pct(r.contribution) },
+          { id: 'trade', label: t`调整量`, width: 138, cell: (r) => tradeText(r.row, target.accountIds.length > 1) },
+          { id: 'after', label: t`试算后权重`, width: 98, align: 'end', cell: (r) => pct(r.row.afterWeight) },
+        ]}
+      />
+    </>
+  )
+}

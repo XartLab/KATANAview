@@ -1,0 +1,215 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useState } from 'react'
+import { useLingui } from '@lingui/react/macro'
+import { dec, parseDec } from '@katanaview/ledger'
+import { Button } from '../../../ui/Button'
+import { NumberInput } from '../../../ui/NumberInput'
+import { Select } from '../../../ui/Select'
+import { TextInput } from '../../../ui/TextInput'
+import { StatStrip } from '../../../ui/StatStrip'
+import { ListTable } from '../../kit/table/ListTable'
+import { costHistory, estimateCost, secondsOf, validateCost, type EstimatesInput } from './execution-scenarios'
+import { MIN_SAMPLE } from './execution-cost'
+
+type Peers = ReturnType<typeof costHistory>[number]
+type PickOrder = (row: Peers[number]['row']) => void
+const show = (x?: number | null) => (x != null && Number.isFinite(x) ? dec(String(x)).toFormat(2) : '—')
+
+export function CostScenarios({
+  entries,
+  select,
+  close,
+}: {
+  entries: EstimatesInput
+  select: PickOrder
+  close: () => void
+}) {
+  const { t } = useLingui()
+  const [key, setKey] = useState('')
+  const groups = costHistory(entries)
+  const rows = groups.find((g) => g[0].key === key) ?? groups[0]
+  return (
+    <div className="kc-exec-scroll">
+      <div className="kc-cost-chips">
+        <Button size="sm" onClick={close}>{t`返回策略基准`}</Button>
+        {rows && (
+          <Select
+            label={t`试算样本`}
+            width={315}
+            options={groups.map((g) => {
+              const r = g[0]
+              return [
+                r.key,
+                [
+                  r.instrument,
+                  r.side === 'buy' ? t`买入` : t`卖出`,
+                  r.limited ? t`限价` : t`无限价`,
+                  r.method,
+                  r.currency,
+                  t`${g.length} 笔`,
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+              ]
+            })}
+            value={rows[0].key}
+            onValue={setKey}
+          />
+        )}
+      </div>
+      {rows ? (
+        <Compare key={rows[0].key} history={rows} select={select} />
+      ) : (
+        <div className="kc-gate-missing">{t`暂无可比母单。需要完全成交、同币种费用和覆盖整个执行区间的逐笔。`}</div>
+      )}
+    </div>
+  )
+}
+
+function Compare({ history, select }: { history: Peers; select: PickOrder }) {
+  const { t } = useLingui()
+  const ordered = [...history].sort((a, b) => a.amount - b.amount)
+  const seed = ordered[Math.floor(history.length / 2)]
+  const [amount, setAmount] = useState(seed.amount)
+  const [seconds, setSeconds] = useState(secondsOf(seed))
+  const [cap, setCap] = useState(100)
+  const [edge, setEdge] = useState('')
+  const gross = parseDec(edge.trim())?.toNumber()
+  const validation = validateCost(history)
+  const error = { thin: t`样本不足`, range: t`超出样本`, cap: t`超过参与上限` }
+  const rows = [
+    [1, 1, cap],
+    [0.5, 1, cap],
+    [2, 1, cap],
+    [5, 1, cap],
+    [10, 1, cap],
+    [1, 0.5, cap],
+    [1, 2, cap],
+    [1, 1, cap / 2],
+  ].map(([x, y, limit]) => {
+    const size = amount * x,
+      duration = seconds * y
+    const result = estimateCost(history, size, duration, limit)
+    return { size, duration, limit, result, estimate: result?.estimate }
+  })
+  const base = rows[0]
+  const durations = history.map(secondsOf)
+  const currency = seed.currency
+  return (
+    <>
+      <div className="kc-cost-chips">
+        {t`委托金额`}{' '}
+        <NumberInput
+          size="sm"
+          width={132}
+          label={t`委托金额`}
+          value={amount}
+          min={0.01}
+          step={0.01}
+          onValue={setAmount}
+        />
+        {currency}
+        {t`执行秒数`}{' '}
+        <NumberInput
+          size="sm"
+          width={96}
+          label={t`执行秒数`}
+          value={seconds}
+          min={0.001}
+          step={0.001}
+          onValue={setSeconds}
+        />
+        {t`参与上限`}
+        <NumberInput
+          size="sm"
+          width={86}
+          label={t`参与上限`}
+          unit="%"
+          value={cap}
+          min={0.01}
+          max={100}
+          step={0.01}
+          onValue={setCap}
+        />
+        {t`预期毛收益`}
+        <TextInput
+          size="sm"
+          aria-label={t`预期毛收益`}
+          placeholder={t`选填`}
+          inputMode="decimal"
+          value={edge}
+          aria-invalid={!!edge && !Number.isFinite(gross)}
+          onChange={(event) => setEdge(event.currentTarget.value)}
+        />
+        bp
+      </div>
+      <StatStrip
+        label={t`交易前试算`}
+        items={[
+          {
+            id: 'cost',
+            label: t`预计损耗`,
+            value: show(base.estimate?.cost),
+            hint: base.result?.issue ? error[base.result.issue] : currency,
+          },
+          { id: 'fee', label: t`其中手续费`, value: show(base.estimate?.fee), hint: currency },
+          { id: 'capacity', label: t`中位流动性下的容量`, value: show(base.result?.capacity), hint: currency },
+          {
+            id: 'error',
+            label: t`样本外绝对误差均值`,
+            value: show(validation.mae),
+            hint: t`末段可比 ${validation.used}/${validation.held} 笔 · bp`,
+          },
+        ]}
+      />
+      <div className="kc-cost-note">
+        {t`历史范围`} {show(ordered[0].amount)} – {show(ordered.at(-1)?.amount)} {currency} · {Math.min(...durations)} –{' '}
+        {Math.max(...durations)} s ·{' '}
+        {t`按限价内逐笔均价比较，取相近的 ${MIN_SAMPLE} 笔全额成交。覆盖数按历史每秒成交额推算，不代表成交概率。`}
+      </div>
+      <ListTable
+        label={t`规模与时长对照`}
+        rows={rows}
+        rowId={(_, i) => String(i)}
+        columns={[
+          { id: 'amount', label: currency, width: 100, align: 'end', cell: (r) => show(r.size) },
+          { id: 'time', label: t`秒数`, width: 62, align: 'end', cell: (r) => String(r.duration) },
+          { id: 'cap', label: t`上限 %`, width: 70, align: 'end', cell: (r) => show(r.limit) },
+          { id: 'part', label: t`需参与 %`, width: 82, align: 'end', cell: (r) => show(r.result?.participation) },
+          {
+            id: 'covered',
+            label: t`可覆盖窗口`,
+            width: 92,
+            align: 'end',
+            cell: (r) => (r.result ? r.result.covered + '/' + history.length : '—'),
+          },
+          { id: 'slip', label: t`滑点 bp`, width: 78, align: 'end', cell: (r) => show(r.estimate?.slippage) },
+          {
+            id: 'cost',
+            label: t`含费 bp`,
+            width: 106,
+            align: 'end',
+            cell: (r) => (r.result?.issue ? error[r.result.issue] : show(r.estimate?.bp)),
+          },
+          {
+            id: 'net',
+            label: t`净收益 bp`,
+            width: 90,
+            align: 'end',
+            cell: (r) => show(gross != null && r.estimate ? gross - r.estimate.bp : null),
+          },
+        ]}
+      />
+      {base.estimate && (
+        <div className="kc-cost-chips">
+          {t`本次参考订单`}
+          {base.estimate.peers.map(({ row }) => (
+            <Button key={row.key} size="sm" onClick={() => select(row)}>
+              {row.order.clientOrderId}
+            </Button>
+          ))}
+        </div>
+      )}
+    </>
+  )
+}

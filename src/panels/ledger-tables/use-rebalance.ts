@@ -50,5 +50,5 @@ export function useRebalance(target: TargetPortfolio | null, threshold = 1.5) {
     () => (target ? buildRebalance({ book, target, rules, threshold }) : null),
     [book, target, rules, threshold],
   )
-  return { input, result }
+  return { input, result, book, rules }
 }

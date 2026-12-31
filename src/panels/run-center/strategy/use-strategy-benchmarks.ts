@@ -88,6 +88,7 @@ async function load(job: Query, previous: Measured | undefined, signal: AbortSig
     }
     return {
       bench,
+      volume: snapshot.volume,
       book,
       history,
       archived: !!archived,

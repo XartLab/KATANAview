@@ -1,0 +1,171 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+type Close = { settleAt: number; close: string }
+export const MIN_RETURNS = 20
+
+// 比较同一对已经结算的收盘时点。停牌、跨市场收盘时间不一致时不补零、不把两日变动当作单日。
+export function commonReturns(series: readonly (readonly Close[])[], now: number) {
+  const changes = series.map((bars) => {
+    const prices = new Map<number, number>()
+    for (const { settleAt, close } of bars)
+      if (settleAt <= now) prices.set(settleAt, prices.has(settleAt) ? NaN : Number(close))
+    const sorted = [...prices].sort(([a], [b]) => a - b)
+    const values = new Map<string, number>()
+    for (let i = 1; i < sorted.length; i++) {
+      const [start, before] = sorted[i - 1],
+        [end, after] = sorted[i]
+      if (before > 0 && after > 0 && Number.isFinite(before) && Number.isFinite(after))
+        values.set(start + '/' + end, after / before - 1)
+    }
+    return values
+  })
+  const keys = [...(changes[0]?.keys() ?? [])].filter((k) => changes.every((r) => r.has(k)))
+  return changes.map((r) => keys.map((k) => r.get(k)!))
+}
+
+const sum = (a: number[]) => a.reduce((n, x) => n + x, 0)
+const dot = (a: number[], b: number[]) => a.reduce((n, x, i) => n + x * b[i], 0)
+const difference = (a: number[], b: number[]) => a.map((x, i) => x - b[i])
+const totalChange = (a: number[], b: number[]) => sum(difference(a, b).map(Math.abs))
+const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(x, hi))
+const eps = 1e-9
+
+export function covariance(returns: number[][]) {
+  const n = returns[0].length
+  const centered = returns.map((series) => {
+    const mean = sum(series) / n
+    return series.map((v) => v - mean)
+  })
+  return centered.map((a) => centered.map((b) => dot(a, b) / (n - 1)))
+}
+
+export function portfolioRisk(cov: number[][], weights: number[], benchmark: number[]) {
+  const marginal = cov.map((r) => dot(r, weights))
+  const variance = dot(marginal, weights)
+  const active = difference(weights, benchmark)
+  return {
+    volatility: Math.sqrt(Math.max(0, variance)),
+    tracking: Math.sqrt(
+      Math.max(
+        0,
+        dot(
+          active,
+          cov.map((r) => dot(r, active)),
+        ),
+      ),
+    ),
+    shares: weights.map((w, i) => (variance > 0 ? (w * marginal[i]) / variance : null)),
+  }
+}
+
+type Asset = { current: number; goal: number; locked: boolean }
+type Constraints = { limit: number; turnover: number; risk: number; feeBp: number }
+
+// 先用现金比例约束总权重。若买卖绝对值之和触及上限，总买入与总卖出都已确定，可分别求阈值。
+function project(x: number[], current: number[], total: number, limit: number, turnover: number, penalty: number) {
+  const shift = (values: number[], lo: number[], hi: number[], wanted: number, fee = 0) => {
+    let left = Infinity,
+      right = -Infinity
+    for (let i = 0; i < values.length; i++) {
+      left = Math.min(left, values[i] - hi[i] - fee)
+      right = Math.max(right, values[i] - lo[i] + fee)
+    }
+    const at = (v: number, i: number, level: number) => {
+      const delta = v - level - current[i]
+      const y = fee === 0 ? v - level : current[i] + Math.sign(delta) * Math.max(0, Math.abs(delta) - fee)
+      return clamp(y, lo[i], hi[i])
+    }
+    for (let k = 0; k < 48; k++) {
+      const mid = (left + right) / 2
+      if (values.reduce((n, v, i) => n + at(v, i, mid), 0) > wanted) left = mid
+      else right = mid
+    }
+    return values.map((v, i) => at(v, i, (left + right) / 2))
+  }
+  const zero = x.map(() => 0)
+  const free = shift(
+    x,
+    zero,
+    x.map(() => limit),
+    total,
+    penalty,
+  )
+  if (totalChange(free, current) <= turnover + eps) return free
+  const net = total - sum(current)
+  const buys = shift(
+    difference(x, current),
+    zero,
+    current.map((v) => Math.max(0, limit - v)),
+    (turnover + net) / 2,
+  )
+  const sells = shift(
+    difference(current, x),
+    current.map((v) => Math.max(0, v - limit)),
+    current,
+    (turnover - net) / 2,
+  )
+  return current.map((v, i) => v + buys[i] - sells[i])
+}
+
+// 20 期内的跟踪方差、组合方差加一次性双向成本。risk 为两类方差之间的权重。
+export function solveWeights(assets: Asset[], returns: number[][], { limit, turnover, risk, feeBp }: Constraints) {
+  const current = assets.map((a) => a.current),
+    goal = assets.map((a) => a.goal)
+  const free = assets.flatMap((a, i) => (a.locked ? [] : [i]))
+  const baseline = free.map((i) => current[i])
+  const budget = sum(free.map((i) => goal[i]))
+  const fixed = sum(assets.map((a) => (a.locked ? Math.abs(a.goal - a.current) : 0)))
+  if (
+    !assets.length ||
+    [...current, ...goal, limit, turnover, risk, feeBp].some((x) => !Number.isFinite(x) || x < 0) ||
+    limit > 1 ||
+    risk > 1 ||
+    sum(goal) > 1 + eps
+  )
+    return { issue: 'input' } as const
+  if (assets.some((a) => a.locked && a.goal > limit + eps)) return { issue: 'locked' } as const
+  if (budget > free.length * limit + eps) return { issue: 'limit' } as const
+  const capped = baseline.map((x) => Math.min(x, limit))
+  const minimum = fixed + totalChange(capped, baseline) + Math.abs(sum(capped) - budget)
+  if (turnover + eps < minimum) return { issue: 'turnover', minimum } as const
+  if (
+    returns.length !== assets.length ||
+    returns.some((r) => r.length < MIN_RETURNS || r.length !== returns[0].length || !r.every(Number.isFinite))
+  )
+    return { issue: 'history' } as const
+  const cov = covariance(returns)
+  const bound = Math.max(...free.map((i) => sum(free.map((j) => Math.abs(cov[i][j])))), 1e-12)
+  const step = 1 / bound
+  const penalty = ((feeBp / 10000) * step) / 20
+  let weights = goal.slice()
+  let momentum = weights
+  if (free.length)
+    for (let iter = 0; iter < 500; iter++) {
+      const active = momentum.map((v, i) => v - (1 - risk) * goal[i])
+      const x = free.map((i) => momentum[i] - step * dot(cov[i], active))
+      const next = goal.slice()
+      project(x, baseline, budget, limit, turnover - fixed, penalty).forEach((w, j) => {
+        next[free[j]] = w
+      })
+      const movement = totalChange(next, weights)
+      momentum = next.map((w, i) => w + (iter / (iter + 3)) * (w - weights[i]))
+      weights = next
+      if (movement < eps && iter > 0) break
+      if (iter === 499) return { issue: 'unstable' } as const
+    }
+  const traded = totalChange(weights, current)
+  if (
+    Math.abs(sum(weights) - sum(goal)) > 1e-7 ||
+    traded > turnover + 1e-7 ||
+    weights.some((w) => !Number.isFinite(w) || w < -eps || w > limit + eps)
+  )
+    return { issue: 'unstable' } as const
+  return {
+    issue: null,
+    weights,
+    cov,
+    traded,
+    costBp: traded * feeBp,
+    before: portfolioRisk(cov, current, goal),
+    after: portfolioRisk(cov, weights, goal),
+  } as const
+}

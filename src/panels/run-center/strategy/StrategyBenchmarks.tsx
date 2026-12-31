@@ -12,6 +12,7 @@ import type { CostStats } from './execution-cost'
 import type { ExecutionSample, LimitObservation } from './interval-cost'
 import { afterFills, compareBenchmarks, type After, type AfterPrice } from './strategy-benchmarks'
 import { MARKOUT_MS, type useExecutionPrices } from './use-strategy-benchmarks'
+import { CostScenarios } from './CostScenarios'
 import { useCostBasisLabels } from './use-cost-exclusions'
 
 type Props = {
@@ -87,6 +88,7 @@ export function useBenchmarkComparison(
     retry,
     groups,
     missing,
+    entries,
     total: samples.length,
     current,
     selected,
@@ -216,6 +218,18 @@ export function StrategyBenchmarks({ summary, select }: Props) {
         )}
       />
     ))
+  const [scenarios, setScenarios] = useState(false)
+  if (scenarios)
+    return (
+      <CostScenarios
+        entries={summary.entries}
+        close={() => setScenarios(false)}
+        select={(row) => {
+          setScenarios(false)
+          select(row)
+        }}
+      />
+    )
   const n = total - missing.length
   return (
     <>
@@ -246,6 +260,7 @@ export function StrategyBenchmarks({ summary, select }: Props) {
           }}
         />
         <Button size="sm" aria-pressed={curve} onClick={() => setCurve(!curve)}>{t`时点对照`}</Button>
+        <Button size="sm" onClick={() => setScenarios(true)}>{t`交易前试算`}</Button>
         <Button size="sm" aria-pressed={byLimit} onClick={() => setByLimit(!byLimit)}>{t`按限价分组`}</Button>
         <span role="status">{t`已计入 ${n}/${total} 单`}</span>
         {!!missing.length && (

@@ -3,6 +3,7 @@ import type { Datafeed, Trade, TradeCoverage } from '@katanaview/chart'
 import { expect, it } from 'vite-plus/test'
 import type { CostFill } from './execution-cost'
 import { compareBenchmarks } from './strategy-benchmarks'
+import { costHistory } from './execution-scenarios'
 import { executionRows } from './execution-monitor'
 import type { BoardOrder } from './types'
 import {
@@ -413,6 +414,16 @@ it('只累加已核对的末级单，子单单独以母单执行期为基准，�
   expect(aggregate.groups).toHaveLength(1)
   expect(aggregate.groups[0].items).toHaveLength(1)
   expect(aggregate.groups[0].stats).toMatchObject({ count: 2, notional: '9950', slippage: '50', fee: '10', cost: '60' })
+  const cohort = costHistory(samples.map((sample) => ({ sample, value })))
+  expect(cohort).toHaveLength(1)
+  expect(cohort[0]).toHaveLength(1)
+  expect(cohort[0][0]).toMatchObject({ amount: 9950, liquidity: 19900, fee: 10, currency: 'CNY' })
+  expect(
+    costHistory(samples.map((sample) => ({ sample, value: { ...value, volume: { total: '200', eligible: '90' } } }))),
+  ).toEqual([])
+  expect(
+    costHistory(samples.map((sample) => ({ sample: { ...sample, row: { ...sample.row, remaining: '1' } }, value }))),
+  ).toEqual([])
   expect(executionList(rows, [rows[1]], children)[0].sample?.issue).toBe('incomplete')
   expect(executionList(rows, rows, children.slice(1))[0].sample?.issue).toBe('quantity')
   const snapshot = intervalSnapshot(orderWindow(rows, rows[1])!, market, coverage)

@@ -12,6 +12,7 @@ import {
 type Snapshot = ReturnType<typeof intervalSnapshot>
 export type Benchmarks = {
   bench: Snapshot['bench']
+  volume?: Snapshot['volume']
   book?: ExecutionBook | null
   constraint?: LimitObservation
   after?: ReadonlyMap<number, AfterPrice | null>

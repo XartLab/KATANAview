@@ -5,7 +5,8 @@ import { formatQty, formatMoneyAmount, type Account } from '@katanaview/ledger'
 import { Button } from '../../../ui/Button'
 import { Segmented } from '../../../ui/Segmented'
 import { accountClassOf, type TargetPortfolio } from '../../kit/order/targets'
-import type { Rebalance } from '../../ledger-tables/rebalance'
+import { PortfolioOptimizer } from './PortfolioOptimizer'
+import type { Rebalance, RebalanceInput } from '../../ledger-tables/rebalance'
 import {
   barScale,
   codeOf,
@@ -27,12 +28,18 @@ type Series = (typeof series)[number]
 export function PortfolioWeights({
   target,
   accounts,
+  now,
+  book,
+  rules,
   result,
   initialInstrument,
   inspectReference,
 }: {
   target: TargetPortfolio
   accounts: readonly Account[]
+  now: number
+  book: RebalanceInput['book']
+  rules: RebalanceInput['rules']
   result: Rebalance
   initialInstrument?: string
   inspectReference: (id: string, instrument: string) => void
@@ -66,6 +73,9 @@ export function PortfolioWeights({
   const rows = result.rows.filter((row) => row.state !== 'otherCurrency' && (row.inTarget || row.state !== 'notional'))
   const ranked = sortRows(rows, null)
   const foreign = result.rows.some((row) => row.state === 'otherCurrency' && row.inTarget)
+  const canSolve =
+    target.mode === 'weights' && !foreign && !!target.items.length && !members.some((a) => a.source === 'replay')
+  const solving = view === 'solve' && canSolve
   const labels = { actualWeight: t`实际权重`, projectedWeight: t`含在途权重`, targetWeight: t`目标权重` }
   // 柱组按目标原顺序排列，避免行情更新后指针下的品种跟着偏离排名跳动。
   const chart = rows.filter((row) => series.some((key) => row[key] !== null))
@@ -86,11 +96,12 @@ export function PortfolioWeights({
           <Segmented
             size="sm"
             label={t`权重视图`}
-            value={view}
+            value={view === 'solve' && !canSolve ? 'detail' : view}
             options={[
               ['detail', t`明细`],
               ['matrix', t`矩阵`],
               ['drift', t`偏离归因`],
+              ...(canSolve ? [['solve', t`权重试算`] as const] : []),
             ]}
             onValue={(value) => {
               if (value) setView(value)
@@ -115,7 +126,15 @@ export function PortfolioWeights({
         {foreign && <span className="kc-gate-missing">{t`已排除不同币种的目标项`}</span>}
         {rows.some((row) => row.state !== 'ok') && <span className="kc-gate-missing">{t`不可估值项未计入基数`}</span>}
       </div>
-      {chart.length > 0 && view !== 'drift' && (
+      {solving && (
+        <PortfolioOptimizer
+          input={{ target, book, rules, threshold: 0 }}
+          result={{ ...result, rows }}
+          now={now}
+          inspect={inspect}
+        />
+      )}
+      {chart.length > 0 && view !== 'drift' && !solving && (
         <div role="group" aria-label={t`按品种比较权重`}>
           <div className="kc-cost-chips kc-portfolio-key">
             {series.map((key, index) => (
@@ -173,7 +192,7 @@ export function PortfolioWeights({
         </div>
       )}
       {result.rows.length > 0 && (
-        <div hidden={view === 'detail'}>
+        <div hidden={view !== 'matrix' && view !== 'drift'}>
           <PortfolioMatrix
             target={target}
             rows={rows}
@@ -186,7 +205,7 @@ export function PortfolioWeights({
         </div>
       )}
       {rows.length > 0 && (
-        <div className="kc-exec-scroll" hidden={view !== 'detail'}>
+        <div className="kc-exec-scroll" hidden={view === 'matrix' || view === 'drift' || solving}>
           <table aria-label={t`组合权重对比`}>
             <thead>
               <tr>

@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { it, expect, describe } from 'vite-plus/test'
+import { commonReturns, solveWeights } from './portfolio-optimizer'
+
+const a = Array.from({ length: 40 }, (_, i) => (i % 2 === 0 ? 0.01 : -0.01))
+const b = Array.from({ length: 40 }, (_, i) => (i % 4 < 2 ? 0.02 : -0.02))
+const goals = [
+  { current: 0.4, goal: 0.4, locked: false },
+  { current: 0.4, goal: 0.4, locked: false },
+]
+const rules = { limit: 1, turnover: 2, risk: 1, feeBp: 0 }
+
+describe('组合联合试算', () => {
+  it('双方端点必须完全相同，不能用未结算、停牌和重复收盘', () => {
+    const series = [1, 2, 4, 8, 16, 32].map((v, i) => ({ settleAt: i + 1, close: String(v) }))
+    expect(commonReturns([series, series.filter((x) => x.settleAt !== 3)], 5)).toEqual([
+      [1, 1],
+      [1, 1],
+    ])
+    expect(commonReturns([series, [...series, series[1]]], 4)).toEqual([[1], [1]])
+    expect(commonReturns([series, series.map((x) => ({ ...x, settleAt: x.settleAt + 0.1 }))], 5)).toEqual([[], []])
+  })
+  it('独立收益按反方差配置，现金保持两成，交易成本和跟踪目标会改变解', () => {
+    const fit = solveWeights(goals, [a, b], rules)
+    if (fit.issue) throw Error(fit.issue)
+    expect(fit.weights[0]).toBeCloseTo(0.64, 6)
+    expect(fit.weights[1]).toBeCloseTo(0.16, 6)
+    expect(fit.after.volatility).toBeLessThan(fit.before.volatility)
+    expect(fit.after.tracking).toBeGreaterThan(0)
+    expect(fit.after.shares[0]! + fit.after.shares[1]!).toBeCloseTo(1)
+    for (const extra of [{ risk: 0 }, { feeBp: 100 }, { turnover: 0 }]) {
+      const result = solveWeights(goals, [a, b], { ...rules, ...extra })
+      if (result.issue) throw Error(result.issue)
+      expect(result.weights[0]).toBeCloseTo(0.4, 7)
+    }
+  })
+  it('双向换手与单项上限、锁定目标共同生效，换手含在途差额', () => {
+    const items = [...goals, { current: 0.05, goal: 0.1, locked: true }]
+    const fit = solveWeights(items, [a, b, a.map(() => 0)], { ...rules, turnover: 0.25, limit: 0.58 })
+    if (fit.issue) throw Error(fit.issue)
+    expect(fit.weights[0]).toBeCloseTo(0.5)
+    expect(fit.weights[1]).toBeCloseTo(0.3)
+    expect(fit.weights[2]).toBe(0.1)
+    expect(fit.traded).toBeCloseTo(0.25)
+    const capped = solveWeights(items, [a, b, a.map(() => 0)], { ...rules, limit: 0.43 })
+    if (capped.issue) throw Error(capped.issue)
+    expect(capped.weights[0]).toBeCloseTo(0.43)
+    expect(solveWeights(items, [], { ...rules, turnover: 0.01 })).toEqual({ issue: 'turnover', minimum: 0.05 })
+    expect(solveWeights(items, [], { ...rules, limit: 0.08 }).issue).toBe('locked')
+    expect(solveWeights(items, [], { ...rules, limit: 0.3 }).issue).toBe('limit')
+    expect(solveWeights(items, [a, b, []], rules).issue).toBe('history')
+  })
+  it('现有持仓超限时，强制调低也计入最低换手', () => {
+    const items = [
+      { ...goals[0], current: 0.8 },
+      { ...goals[1], current: 0.2 },
+    ]
+    const fit = solveWeights(items, [a, b], { ...rules, turnover: 0.4, limit: 0.5 })
+    if (fit.issue) throw Error(fit.issue)
+    expect(fit.weights[0]).toBeCloseTo(0.5)
+    expect(fit.traded).toBeCloseTo(0.4)
+    expect(solveWeights(items, [a, b], { ...rules, turnover: 0.39, limit: 0.5 }).issue).toBe('turnover')
+  })
+})

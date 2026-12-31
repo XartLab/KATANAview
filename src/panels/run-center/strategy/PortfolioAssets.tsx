@@ -48,7 +48,7 @@ export function PortfolioAssets({
   const accountId = chosen ?? view.selected?.ledgerAccountId
   const portfolios = targets.filter((x) => accountId && x.accountIds.includes(accountId))
   const target = portfolios.find((x) => x.id === selectedTarget?.id) ?? portfolios[0] ?? null
-  const { input, result } = useRebalance(target)
+  const { input, result, book, rules } = useRebalance(target)
   const accounts = input.accounts.filter((a) => a.archivedAt === null)
   const account = accounts.find((a) => a.id === accountId)
   const id = account?.id
@@ -153,6 +153,9 @@ export function PortfolioAssets({
       {account && target && result && (
         <PortfolioWeights
           key={target.id}
+          now={view.now ?? 0}
+          book={book}
+          rules={rules}
           target={target}
           accounts={accounts}
           result={result}
