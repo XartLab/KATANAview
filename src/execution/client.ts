@@ -767,13 +767,14 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     cancelAll: (
       account: string,
       instrument?: string,
-      filter: { side?: 'buy' | 'sell'; kind?: 'limit' | 'stop' } = {},
+      filter: { side?: 'buy' | 'sell'; kind?: 'limit' | 'stop'; orders?: readonly string[] } = {},
     ) =>
       command('order.cancelAll', {
         account,
         ...(instrument !== undefined ? { instrument } : {}),
         ...(filter.side ? { side: filter.side } : {}),
         ...(filter.kind ? { kind: filter.kind } : {}),
+        ...(filter.orders ? { orders: [...filter.orders] } : {}),
       }),
     /** 平仓、反手以前看一眼：平几份、各多少、会撤哪几张。读不到是 null。 */
     previewClose: async (

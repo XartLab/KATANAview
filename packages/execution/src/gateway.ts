@@ -4773,7 +4773,8 @@ export function createGateway(deps: GatewayDeps) {
         (!instrument || order.instrument === instrument) &&
         (!filter.side || order.side === filter.side) &&
         (!filter.kind ||
-          (filter.kind === 'limit' ? order.type === 'limit' : order.type === 'stop' || order.type === 'stop_limit')),
+          (filter.kind === 'limit' ? order.type === 'limit' : order.type === 'stop' || order.type === 'stop_limit')) &&
+        (!filter.orders || filter.orders.includes(order.id)),
     )
     // 锁着时跟急停一样：可能护着仓位的不撤。先全部判完再撤，撤掉一张不改别的张的结论
     const kept = new Set(lockEngaged() ? live.filter((order) => mayProtect(order)).map((order) => order.id) : [])
@@ -7887,6 +7888,9 @@ export function createGateway(deps: GatewayDeps) {
 
 export type ExecutionGateway = ReturnType<typeof createGateway>
 
-/** 批量撤单只撤哪些：side 按方向（买单 / 卖单），kind 按类型（limit 限价单、stop 止损与止损限价单）；不给是不限。 */
-export type CancelFilter = { side?: Side; kind?: 'limit' | 'stop' }
+/**
+ * 批量撤单只撤哪些：side 按方向（买单 / 卖单），kind 按类型（limit 限价单、stop 止损与止损限价单），
+ * orders 只撤这几张（确认框里列出的，框开着时新挂的不撤）；不给是不限。
+ */
+export type CancelFilter = { side?: Side; kind?: 'limit' | 'stop'; orders?: readonly string[] }
 export type { AccountRiskView, MaintenanceBracket, MarginRules }
