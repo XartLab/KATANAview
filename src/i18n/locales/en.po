@@ -7970,7 +7970,7 @@ msgstr "Today's orders"
 #: packages/execution/src/risk/types.ts
 #: src/execution/risk.ts
 msgid "execution.risk.limit.dailyLoss.description"
-msgstr "Realized net P&L today (after fees) plus the floating P&L of positions opened today; excludes the floating P&L of overnight positions"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts

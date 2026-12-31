@@ -11,6 +11,7 @@ import {
   type InstrumentSpec,
   type Order,
   type Trade,
+  type Cashflow,
   type Prices,
   type Logger,
   messageText,
@@ -128,6 +129,7 @@ export function createRiskGuard(deps: GuardDeps) {
       positions,
       orders,
       trades: ledger.queryAll({ kind: 'trades', account: account.id }) as Trade[],
+      cashflows: ledger.queryAll({ kind: 'cashflows', account: account.id }) as Cashflow[],
       leaves: bookLeaves({
         positions,
         liveOrders: live,

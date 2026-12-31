@@ -6,6 +6,7 @@ import {
   type InstrumentSpec,
   type Order,
   type Trade,
+  type Cashflow,
   type BookLeaf,
   type Prices,
   dayKey,
@@ -42,11 +43,13 @@ export type DailyPnl = {
   floating: Dec
   /** 今日新开仓位还没随平仓算掉的开仓手续费（同币种）；平掉的那一份在 realized 里，不重复。 */
   openFees: Dec
-  /** realized + floating − openFees。 */
+  /** 今日结算的资金费净额（同币种，进账为正、支出为负；隔夜仓位今日结算的也算，#3650）。 */
+  funding: Dec
+  /** realized + floating − openFees + funding。 */
   total: Dec
   /** 有今日新开仓位没有行情，浮动没算进去的个数。 */
   missingPrices: number
-  /** 币种不是账户币种、没有算进去的行 / 仓位个数（没有汇率，不换算，决策记录 0005）。 */
+  /** 币种不是账户币种、没有算进去的行 / 仓位 / 资金费个数（没有汇率，不换算，决策记录 0005）。 */
   otherCurrency: number
 }
 
@@ -54,6 +57,7 @@ export function dailyPnl(input: {
   account: Account
   rows: readonly JournalRow[]
   positions: readonly PositionRow[]
+  cashflows?: readonly Cashflow[]
   specs: ReadonlyMap<string, InstrumentSpec>
   prices: Prices
   window: DayWindow
@@ -62,6 +66,7 @@ export function dailyPnl(input: {
   let realized = ZERO
   let floating = ZERO
   let openFees = ZERO
+  let funding = ZERO
   let missingPrices = 0
   let otherCurrency = 0
   for (const row of input.rows) {
@@ -90,7 +95,21 @@ export function dailyPnl(input: {
     if (money.currency !== account.currency) otherCurrency += 1
     else floating = floating.plus(dec(money.amount))
   }
-  return { realized, floating, openFees, total: realized.plus(floating).minus(openFees), missingPrices, otherCurrency }
+  for (const flow of input.cashflows ?? []) {
+    if (flow.accountId !== account.id || flow.kind !== 'funding') continue
+    if (flow.time < window.start || flow.time >= window.end) continue
+    if (flow.currency !== account.currency) otherCurrency += 1
+    else funding = funding.plus(dec(flow.amount))
+  }
+  return {
+    realized,
+    floating,
+    openFees,
+    funding,
+    total: realized.plus(floating).minus(openFees).plus(funding),
+    missingPrices,
+    otherCurrency,
+  }
 }
 
 /** 今日连续亏损的平仓笔数（末尾那一段）：一次平仓算一笔，亏损要达到阈值才算一次亏，小亏、盈利、平局都断开。 */

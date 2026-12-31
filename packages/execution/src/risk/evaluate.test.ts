@@ -6,6 +6,7 @@ import {
   type Account,
   type InstrumentSpec,
   type Order,
+  type Cashflow,
   type BookLeaf,
   utcClock,
   dec,
@@ -51,6 +52,7 @@ const ctx = (extra: Partial<EvalContext> = {}): EvalContext => ({
   positions: [],
   orders: [],
   trades: [],
+  cashflows: [],
   leaves: [],
   specs: new Map([['P', PERP]]),
   lossPrices: new Map(),
@@ -108,6 +110,43 @@ describe('evaluateAccount', () => {
   })
   it('只算这个账户的限额', () => {
     expect(evaluateAccount(ctx({ limits: [{ ...lim('dailyLoss', '1'), accountId: 'b' }] })).statuses).toEqual([])
+  })
+  it('资金费同时驱动日亏与日盈上限：付出的算亏、收到的抵扣并算盈（#3650）', () => {
+    const flow = (amount: string): Cashflow =>
+      ({
+        id: `cf-${amount}`,
+        accountId: 'a',
+        time: DAY + 3600_000,
+        kind: 'funding',
+        currency: 'USDT',
+        amount,
+        instrument: 'P',
+        note: '',
+      }) as Cashflow
+    const paid = evaluateAccount(
+      ctx({ limits: [lim('dailyLoss', '50'), lim('dailyProfit', '50')], cashflows: [flow('-60')] }),
+    )
+    expect(paid.pnl.funding.toFixed()).toBe('-60')
+    expect(paid.statuses.map((s) => [s.limit.kind, s.current, s.level])).toEqual([
+      ['dailyLoss', '60', 'breached'],
+      ['dailyProfit', '0', 'ok'],
+    ])
+    const netted = evaluateAccount(
+      ctx({ limits: [lim('dailyLoss', '50'), lim('dailyProfit', '50')], cashflows: [flow('-60'), flow('25')] }),
+    )
+    expect(netted.pnl.funding.toFixed()).toBe('-35')
+    expect(netted.statuses.map((s) => [s.limit.kind, s.current, s.level])).toEqual([
+      ['dailyLoss', '35', 'ok'],
+      ['dailyProfit', '0', 'ok'],
+    ])
+    const received = evaluateAccount(
+      ctx({ limits: [lim('dailyLoss', '50'), lim('dailyProfit', '50')], cashflows: [flow('55')] }),
+    )
+    expect(received.pnl.funding.toFixed()).toBe('55')
+    expect(received.statuses.map((s) => [s.limit.kind, s.current, s.level])).toEqual([
+      ['dailyLoss', '0', 'ok'],
+      ['dailyProfit', '55', 'breached'],
+    ])
   })
 })
 

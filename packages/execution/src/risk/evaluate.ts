@@ -8,6 +8,7 @@ import {
   type Order,
   type Side,
   type Trade,
+  type Cashflow,
   type BookLeaf,
   type Prices,
   exitLegOf,
@@ -40,10 +41,11 @@ export type EvalContext = {
   account: Account
   limits: readonly Limit[]
   rows: readonly JournalRow[]
-  /** 这个账户的持仓行与委托、成交（别的账户的会被忽略）。 */
+  /** 这个账户的持仓行与委托、成交、资金流水（别的账户的会被忽略）。 */
   positions: readonly PositionRow[]
   orders: readonly Order[]
   trades: readonly Trade[]
+  cashflows: readonly Cashflow[]
   leaves: readonly BookLeaf[]
   specs: ReadonlyMap<string, InstrumentSpec>
   /** 日亏估浮动用的价（标记价、最新价里亏得多的）；敞口、集中度的价已经在 leaves 里。 */
@@ -96,6 +98,7 @@ export function evaluateAccount(ctx: EvalContext): AccountEvaluation {
     account,
     rows: ctx.rows,
     positions: ctx.positions,
+    cashflows: ctx.cashflows,
     specs: ctx.specs,
     prices: ctx.lossPrices,
     window,

@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: '**Today''s profit and the daily loss and profit limits now include funding fees settled today.** Both paid and received funding count on a net basis, including settlements on overnight perpetual positions, so the limits stay aligned with equity changes.'
+time: 2026-12-31T12:00:00+08:00

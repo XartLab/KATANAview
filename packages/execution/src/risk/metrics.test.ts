@@ -6,6 +6,7 @@ import {
   type Account,
   type InstrumentSpec,
   type Trade,
+  type Cashflow,
   type BookLeaf,
   utcClock,
   dec,
@@ -196,6 +197,106 @@ describe('dailyPnl：没平仓位的开仓手续费成交时就算（#3642）', 
     const bnb: Fill = ['b1', 'buy', '10', '100', 1, '0.01', 'BNB']
     expect(daily([bnb], '100').total).toBe(0)
     expect(daily([bnb, ['s1', 'sell', '10', '100', 2, '0.01', 'BNB']], '100').total).toBe(0)
+  })
+})
+
+describe('dailyPnl：今日结算的资金费净额（#3650）', () => {
+  const flow = (id: string, amount: string, time: number, extra: Partial<Cashflow> = {}): Cashflow =>
+    ({
+      id,
+      accountId: 'a',
+      time,
+      kind: 'funding',
+      currency: 'USDT',
+      amount,
+      instrument: 'P',
+      note: '',
+      ...extra,
+    }) as Cashflow
+
+  it('隔夜仓位今日付资金费：隔夜浮亏不计，但今日结算的资金费算进今日，没有行情也算', () => {
+    const overnight: PositionRow = {
+      accountId: 'a',
+      instrument: 'P',
+      leg: 'net',
+      qty: '10',
+      avgPrice: '100',
+      lots: [{ id: 'old', direction: 'long', qty: '10', price: '100', time: DAY - 3 * H, fees: [] }],
+      realizedPnl: [],
+      fees: [],
+    }
+    const result = dailyPnl({
+      account,
+      rows: [],
+      positions: [overnight],
+      cashflows: [flow('f1', '-12.5', DAY + 8 * H)],
+      specs,
+      prices: new Map([['P', '90']]),
+      window,
+    })
+    expect(result.floating.toFixed()).toBe('0')
+    expect(result.funding.toFixed()).toBe('-12.5')
+    expect(result.total.toFixed()).toBe('-12.5')
+    const noQuote = dailyPnl({
+      account,
+      rows: [],
+      positions: [overnight],
+      cashflows: [flow('f1', '-12.5', DAY + 8 * H)],
+      specs,
+      prices: new Map(),
+      window,
+    })
+    expect(noQuote.funding.toFixed()).toBe('-12.5')
+    expect(noQuote.total.toFixed()).toBe('-12.5')
+  })
+
+  it('收到的资金费算正收益，与付出的资金费及交易盈亏合并算净额', () => {
+    const result = dailyPnl({
+      account,
+      rows: [row('c1', '-10', 1)],
+      positions: [],
+      cashflows: [flow('f1', '-12.5', DAY + 8 * H), flow('f2', '8', DAY + 16 * H)],
+      specs,
+      prices: new Map(),
+      window,
+    })
+    expect(result.funding.toFixed()).toBe('-4.5')
+    expect(result.total.toFixed()).toBe('-14.5')
+    const gainOnly = dailyPnl({
+      account,
+      rows: [],
+      positions: [],
+      cashflows: [flow('f3', '20', DAY + 8 * H)],
+      specs,
+      prices: new Map(),
+      window,
+    })
+    expect(gainOnly.funding.toFixed()).toBe('20')
+    expect(gainOnly.total.toFixed()).toBe('20')
+  })
+
+  it('只算本账户今日 [start, end) 的同币种资金费；出入金、其他流水与异币种资金费不混算', () => {
+    const result = dailyPnl({
+      account,
+      rows: [],
+      positions: [],
+      cashflows: [
+        flow('exact-start', '-5', window.start),
+        flow('before-start', '-99', window.start - 1),
+        flow('at-end', '-88', window.end),
+        flow('other-account', '-77', DAY + H, { accountId: 'b' }),
+        flow('deposit', '1000', DAY + H, { kind: 'deposit', instrument: null }),
+        flow('withdraw', '-500', DAY + H, { kind: 'withdraw', instrument: null }),
+        flow('interest', '-10', DAY + H, { kind: 'interest', instrument: null }),
+        flow('other-ccy', '-0.1', DAY + H, { currency: 'BTC' }),
+      ],
+      specs,
+      prices: new Map(),
+      window,
+    })
+    expect(result.funding.toFixed()).toBe('-5')
+    expect(result.total.toFixed()).toBe('-5')
+    expect(result.otherCurrency).toBe(1)
   })
 })
 
