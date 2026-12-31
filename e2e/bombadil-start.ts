@@ -73,7 +73,7 @@ try {
   const state = await page.evaluate(() => JSON.stringify(localStorage))
   await writeFile(
     output,
-    `<script>Object.assign(localStorage,${state.replaceAll('<', '\\u003c')});location.replace('/?explore=${encodeURIComponent(symbol)}')</script>`,
+    `<meta charset="utf-8"><script>Object.assign(localStorage,${state.replaceAll('<', '\\u003c')});location.replace('/?explore=${encodeURIComponent(symbol)}')</script>`,
   )
 } finally {
   await browser.close()

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openConnections, openCryptoPaper, closeConnections } from './journeys/agent-kit'
 import { chart, chartBar } from './journeys/app'
 import { addPanelInDepthCell, connectSim, expect, openApp, openDefaultPerp, test } from './journeys/okx'
 
@@ -96,5 +97,42 @@ test(
       await expect(route.getByText('可用资金、持仓或限价内深度不足')).toBeVisible()
       expect(writes()).toBe(before)
     })
+  },
+)
+
+test(
+  '模拟永续的拆单计划按步长重算末片与时长，不提交或遗留草稿',
+  { tag: '@feature:算法拆单' },
+  async ({ page, rig }) => {
+    test.setTimeout(90_000)
+    await page.setViewportSize({ width: 1600, height: 1000 })
+    await openApp(page)
+    await openDefaultPerp(page)
+    await connectSim(page)
+    await openCryptoPaper(await openConnections(page, '连接'))
+    await closeConnections(page)
+    await addPanelInDepthCell(page, '下单面板')
+    const ticket = page.getByRole('region', { name: /^下单(?:面板|（窗格)/ })
+    await expect(ticket).toContainText('练习')
+    const writes = () => rig.fake.account.writes().filter((row) => row.path.startsWith('/api/v5/trade')).length
+    const before = writes()
+    const type = ticket.getByRole('combobox', { name: '单型', exact: true })
+    await type.click()
+    await page.getByRole('option', { name: /时间加权/ }).click()
+    const amount = ticket.getByLabel('数量', { exact: true })
+    const each = ticket.getByLabel(/^平均每笔数量（[^）]+）$/)
+    await each.fill('0.03')
+    await ticket.getByLabel('限价', { exact: true }).fill('10000')
+    await ticket.getByLabel('间隔（秒）', { exact: true }).fill('5')
+    await ticket.getByLabel('浮动价差', { exact: true }).fill('0')
+    await amount.fill('0.10')
+    await expect(ticket).toContainText('本机模拟撮合 · 计划 4 片，常规每片 0.03，末片 0.01，共 20 秒')
+    await each.fill('0.05')
+    await expect(ticket).toContainText('计划 2 片，常规每片 0.05，末片 0.05，共 10 秒')
+    await type.click()
+    await page.getByRole('option', { name: '普通委托', exact: true }).click()
+    await expect(each).toHaveCount(0)
+    await expect(ticket).not.toContainText('本机模拟撮合 · 计划')
+    expect(writes()).toBe(before)
   },
 )

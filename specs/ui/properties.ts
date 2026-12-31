@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { always } from '@antithesishq/bombadil'
-import { extract, weighted } from '@antithesishq/bombadil/browser'
+import { always, eventually } from '@antithesishq/bombadil'
+import { actions, extract, getFingerprint, registerCustomAction, weighted } from '@antithesishq/bombadil/browser'
 import { isAction } from '@antithesishq/bombadil/actions'
 export {
   noConsoleErrors,
@@ -36,6 +36,51 @@ export const sellableWithinPosition = always(() => !oversold.current)
 
 // 加权探索新入口；默认动作仍可离开面板、切品种、输入、滚动并重访。
 // 只从 Bombadil 识别到的可点击目标中选，不绕过禁用态或弹窗。
+// Playwright 预检和 Bombadil 是两个浏览器。先让后者也真正进入业务面板，再随机探索。
+const entry = extract(({ document, window }) => {
+  const symbol = new URL(window.location.href).searchParams.get('explore')
+  const gate = document.querySelector('.kc-gate-actions button:last-child')
+  const route = document.querySelector('[data-paper-route]')
+  const analytics = document.querySelector('.kc-analytics')
+  const panel = symbol === 'SIM3' ? route : symbol === 'TALOS' ? analytics : document.querySelector('[data-panel-kind]')
+  const ready =
+    !!symbol &&
+    !gate &&
+    !!panel &&
+    (symbol !== 'SIM3' || !!route?.querySelector('[data-stat="qty"]')) &&
+    (symbol !== 'TALOS' || analytics?.getAttribute('data-view') !== 'empty')
+  let selector = ''
+  if (gate) selector = '.kc-gate-actions button:last-child'
+  else if (symbol === 'SIM3' && !route) selector = '[data-action="paper-route"]'
+  else if (symbol === 'SIM3' && !ready)
+    selector = '[data-paper-route] .kc-book-tools:has([name="route-quantity"]) + .kc-book-tools button'
+  else if (symbol === 'TALOS' && !analytics) {
+    const core = document.querySelector('[data-instance="cn-core"]')
+    selector =
+      core?.getAttribute('aria-current') === 'true'
+        ? '[data-action="execution-analytics"]'
+        : '[data-instance="cn-core"]'
+  }
+  const target = selector ? document.querySelector(selector) : null
+  const rect = target?.getBoundingClientRect()
+  if (!target || !rect?.width || !rect.height || target.matches(':disabled')) return { ready, selector: '', aim: null }
+  const point = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+  const aim = target.contains(document.elementFromPoint(point.x, point.y))
+    ? { point, fingerprint: getFingerprint(target) }
+    : null
+  return { ready, selector, aim }
+})
+const reveal = registerCustomAction('showEntry', (doc, _window, selector: string) => {
+  doc.querySelector(selector)?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+  return Promise.resolve()
+})
+const enter = actions(() => {
+  const { selector, aim } = entry.current
+  if (aim) return [{ Click: aim }]
+  return selector ? [reveal(selector)] : []
+})
+export const entryReached = eventually(() => entry.current.ready).within(30, 'seconds')
+
 const targets = extract(({ document }) => {
   const selected = document.querySelector('.kc-analytics,[data-paper-route]')
   const selector = selected
@@ -55,7 +100,7 @@ const inWorkbench = clicks.filter((action) => {
     targets.current.some((r) => x >= r.left && x < r.right && y >= r.top && y < r.bottom)
   )
 })
-export const workbenchActions = weighted([
+const explore = weighted([
   [75, inWorkbench],
   [25, clicks],
   [20, inputs],
@@ -65,6 +110,16 @@ export const workbenchActions = weighted([
 ])
 
 // 从屏幕读出结果，独立于应用的路由和风险计算。
+// 询价后用户可清空数量、切换方向或打开弹层。继续让输入、滚动与关闭操作可用。
+const interactive = extract(
+  ({ document }) => !!document.querySelector('[data-paper-route],.kc-analytics,[role="dialog"]'),
+)
+export const workbenchActions = weighted([
+  [100, enter],
+  [100, explore.filter(() => entry.current.ready || interactive.current)],
+  [1, 'Wait'],
+])
+
 const routeProblem = extract(({ document }) => {
   for (const panel of document.querySelectorAll<HTMLElement>('[data-paper-route]')) {
     const confirm = panel.querySelector<HTMLButtonElement>('[data-action="route-fill"]')
