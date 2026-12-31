@@ -13,7 +13,7 @@ import { motion } from 'motion/react'
 import { useLingui } from '@lingui/react/macro'
 import { FloatButton } from './FloatingPane'
 import { Minimize2, X } from 'lucide-react'
-import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useContext, useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { CatalogEntry, PanelKind } from '../../panels/catalog'
 import { MenuEntries } from '../../panels/kit/toolbar/MenuEntries'
@@ -22,6 +22,8 @@ import { symbolCode, symbolTitle } from '../../panels/kit/symbol/symbol-identity
 import { useDirectoryView } from '../../connections/sources/data-sources'
 import type { PanelContext, PanelInstance, Settings } from '../../panels/kit/types'
 import { panelMenuEntries } from '../../panels/panel-menu'
+import { ACCOUNT_TABLES, askAgent, panelQuestion } from '../../panels/kit/ask-agent'
+import { PanelHostContext } from '../../panels/kit/host'
 import { boardName, isBoardPanel, parseBoard } from '../../analysis/board'
 import { BUILT_IN_TOOLS } from '../../analysis/tools'
 import { panelName } from '../../panels/registry'
@@ -47,9 +49,6 @@ import type { CloseFocus } from '../close/use-close-confirm'
 // 底部不再有标签条；工具条按宽度把工具收进「»」，标签占的宽度由它让。头部不放常驻的「最大化」（双击头部、面板菜单里有），最大化以后才出「还原」。
 // Tab 条照 WAI-ARIA APG 的 Tabs 模式：tablist 里只有 tab，焦点只停在当前标签上（其余 tabindex -1），箭头切换、Delete 关闭；
 // 面板内容是对应的 tabpanel。鼠标点标签切换与拖动标签在 WorkspaceCanvas 里处理。
-
-/** 数据不按品种分的面板（账户级的表、自选）：联动组给它的品种只是「点一行在图上打开」用的，标签上不写。 */
-const ACCOUNT_TABLES: readonly PanelKind[] = ['accounts', 'positions', 'orders', 'trades', 'journal', 'watchlist']
 
 /** 标签上写 A 股简称要用的那两样（品种目录里的 venue、name）。 */
 type SymbolNames = Parameters<typeof symbolTitle>[1]
@@ -229,8 +228,15 @@ export function PaneFrame({
   // 名字只在两种时候藏起来（仍留给读屏）：叠了几个面板，名字写在标签上；工具条自己写着认得出它的标题、又没改过名（#2281）。
   const heading = widget?.kind === 'orderTicket' && toolbar ? tabLabel(widget) : title
   const titleHidden = tabbed || (!!toolbar && showsOwnTitle && !widget?.title)
+  const host = useContext(PanelHostContext)
   const menu = panelMenuEntries(ctx, {
     catalog,
+    ...(host
+      ? {
+          ask: (from: PanelContext) =>
+            askAgent(host, from.openDialog, panelQuestion(from, panelName(from.instance.kind))),
+        }
+      : {}),
     hasPanel: widget !== null,
     add: actions.onChoose,
     maximize: actions.onMaximize,

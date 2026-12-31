@@ -239,7 +239,7 @@ export type PanelHost = {
   openOrderTicket: (chartId: string, quote: TicketPrice) => ActionResult
   ticketPrices: Pick<ReturnType<typeof createTicketPriceInbox>, 'subscribe'>
   /**
-   * 问 Agent（#786）：打开或聚焦对话面板；text 不是 null 时新开一个会话、把这段话放进输入框（不发送），是 null 只打开面板。
+   * 问 Agent（#786）：打开或聚焦对话面板；text 不是 null 时追加到当前会话的输入框（不发送）。
    * 没连 Agent 的情形由调用方（kit/ask-agent.ts 的 askAgent）先处理，到这里一定连着。
    */
   askAgent: (text: string | null, source?: string) => ActionResult

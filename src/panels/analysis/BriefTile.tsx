@@ -102,7 +102,7 @@ export function BriefTile({
         <p>{t`稿里的每个数都要从 A 股数据集里取；没连上时不写稿，也不判明日验证`}</p>
       </PanelState>
     )
-  const ready = agent.connected !== null && agentReady(host)
+  const ready = agent.connected !== null && agent.connected !== 'mcp' && agentReady(host)
   // 复盘的四段条（#2977）：指数分时由哪个连接提供（没有就由四段条自己写一句缺什么）。
   const intraday = module === 'recap' ? datasetProvider('cn.intraday', connections, choices) : null
   const auctionProvider = module === 'recap' ? datasetProvider('cn.auction', connections, choices) : null
@@ -135,6 +135,7 @@ export function BriefTile({
         ? `${request}
 ${note}`
         : request
+      if (host.store.get().prefs.agent.connected === 'mcp') return connectAgent()
       const result = askAgent(host, ctx.openDialog, text)
       if (ready && result.ok) {
         host.briefs.act({ type: 'wait', module, date, focus: direction })

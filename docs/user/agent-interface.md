@@ -45,6 +45,18 @@ k.describe()
   `describe()` 与 `widget()` 里面板的 `origin`、`verified`（人做的是 `null`）和图层上的同名两项读得到。
 - 下面各调用的权限归属见 [Agent 权限](agent-permissions.md#每个调用要哪项权限)。
 
+## MCP 信箱
+
+用户在「连接 › 更多 › Agent」里把哪个令牌选作「用于对话」，问题就发到哪个信箱。客户端用这个令牌接入 MCP（Streamable HTTP，2025-11-25），再订阅信箱。2026-07-28 的 `subscriptions/listen` 还不支持；客户端须能回退到 `resources/subscribe`。
+
+1. `initialize` 后用 GET 打开通知流。用 `resources/list` 列出的 `katana-chat://inbox/<令牌名>` 调 `resources/subscribe`。
+2. 收到 `notifications/resources/updated` 后，用 `params._meta.handle` 调 `resources/read`，默认只读这段对话的最新一条。想看最近 5 条，就在 handle 后加 `&limit=5`。要跨对话读，用信箱地址，默认也只读最新一条，加 `?limit=5` 可读最近 5 条。
+   `limit` 取正整数。`messages` 按发送顺序排，提问和回复各算一条。每条有 `sessionId`、`role`（`user` 或 `assistant`）、`message` 和 `sentAt`（UTC 毫秒）。
+3. 用 `tools/call` 调 `chat_reply`，`arguments` 传 `{ "sessionId": "…", "message": "…" }`。`sessionId` 取通知里的 `params._meta.sessionId`（对话 ID），别填 `Mcp-Session-Id`。可以连回几条，回复不会再触发通知。
+
+问的是哪根 K 线，看问题里带的摘要。`widget(widgetId)` 查到的是面板**现在**的状态，品种和周期可能已经换了。
+要核对原始记录，时间柱看 `kref:bar/…`，成交看 `kref:fill/…`（[来源标识](../architecture/adr/0043-every-agent-number-cites-its-record.md)）。
+
 ## 读
 
 | 接口 | 返回 |

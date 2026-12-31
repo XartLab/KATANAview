@@ -1242,15 +1242,14 @@
 .kc-mcp-row {
   align-items: center;
 }
-/* 每分钟上限与被限记录（#3049）：每行是一个四列网格（名字与时间 · 上限框 · 被限记录 · 作废），列宽固定，几行上下对齐；
-   被限记录右对齐、数字等宽。容器窄于 520px 时名字独占一行，下面一行放上限、记录与作废。 */
+/* 窄窗时收件人和对话选择在第一行，限额、被限记录和作废在第二行。 */
 .kc-mcp-rows {
   container-type: inline-size;
 }
 .kc-mcp-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 108px 9em auto;
-  grid-template-areas: 'name limit limited revoke';
+  grid-template-columns: minmax(0, 1fr) 108px 9em auto auto;
+  grid-template-areas: 'name limit limited chat revoke';
   column-gap: var(--space-3);
   padding-block: var(--space-1);
 }
@@ -1285,14 +1284,18 @@
   color: var(--ink-300);
   white-space: nowrap;
 }
+.kc-mcp-chat {
+  grid-area: chat;
+}
 .kc-mcp-row > :last-child {
   grid-area: revoke;
+  justify-self: end;
 }
-@container (max-width: 520px) {
+@container (max-width: 640px) {
   .kc-mcp-row {
     grid-template-columns: 108px minmax(0, 1fr) auto;
     grid-template-areas:
-      'name name name'
+      'name name chat'
       'limit limited revoke';
     row-gap: var(--space-1);
   }

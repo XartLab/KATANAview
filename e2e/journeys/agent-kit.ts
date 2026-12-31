@@ -76,8 +76,10 @@ export async function issueAndConnect(page: Page) {
   const token = (await issued.getByTestId('mcp-token').innerText()).trim()
   const url = (await issued.getByTestId('mcp-url').innerText()).trim()
   const agent = await connectAgent(url, token)
-  // 页面每秒把工具说明交给服务：等 tools/list 有东西，Agent 才算接上。
-  await expect.poll(async () => (await agent.listTools()).tools.length, { timeout: 30_000 }).toBeGreaterThan(0)
+  // 信箱工具不依赖工作台；等页面交来 describe 才能读取工作区。
+  await expect
+    .poll(async () => (await agent.listTools()).tools.some((tool) => tool.name === 'describe'), { timeout: 30_000 })
+    .toBe(true)
   // 第一次调用（读界面）以后，连接窗的「已连上的 Agent」里才有它这一行。
   expect((await call(agent, 'describe')).isError).toBe(false)
   return { agent, dialog, token, url }

@@ -10,6 +10,15 @@ describe('面板记住的会话', () => {
     expect(readSession(stored, null)).toBeNull()
   })
 
+  it('MCP 会话：wsId 是令牌名、agent 是 mcp；换收件人或换后端都不认（不串台）', () => {
+    const stored = writeSession({ wsId: 'claude-code', sessionId: 's1' }, 'mcp')
+    expect(readSession(stored, 'mcp')).toEqual({ wsId: 'claude-code', sessionId: 's1' })
+    expect(readSession(stored, 'builtin')).toBeNull()
+    expect(readSession(stored, 'openalice')).toBeNull()
+    // 调用方再按当前收件人核对 wsId：换了令牌的旧会话当没有（收件人切换在面板层处理）。
+    expect(readSession(stored, 'mcp')?.wsId).toBe('claude-code')
+  })
+
   it('读不出来的是没有会话', () => {
     expect(readSession('', 'sim')).toBeNull()
     expect(readSession('{坏', 'sim')).toBeNull()

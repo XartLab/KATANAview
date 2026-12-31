@@ -3,40 +3,31 @@ import { AuiIf, ComposerPrimitive, useAui } from '@assistant-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { ArrowUp, Square } from 'lucide-react'
 import { useEffect, useRef } from 'react'
-import { draftInput, takeDraft, useDraft } from '../kit/ask-agent'
+import { draftFor, draftInput, takeDraft, useDraft } from '../kit/ask-agent'
 
 // 输入框（#181），用 assistant-ui 的 ComposerPrimitive：回车发送、Shift+回车换行，输入法选字时的回车不算；一轮在走时按钮换成「停止」。
 // 样子学 Claude 网站的输入框：一块圆角的框，字在上、按钮在右下，发送是实心的圆钮。
 
 // waiting：会话还在打开（没收到第一份快照），这时不让发，但不禁用输入框——禁用的元素会让正聚焦的输入框丢焦点（#1230）。
 // 回车与提交在这里拦掉，发送钮照常置灰；字留在框里，等会话打开了再发。
-// conversation：当前会话的键；换成「没有会话」（新对话）时清掉没发的字——输入框不再靠重建清空（#1230），那些字是写给上一个对话的。
-// panelId：这个对话面板的 id。「问 Agent」（#786）把摘要文字留在短暂通道里，等没有会话的输入框来取：放进去、焦点落到输入框、光标停在末尾，不发送。
-// 取走的动作排在「换成新对话就清字」后面（同一个组件里的 effect 按声明先后执行）：新开会话那一刻先清掉上一个对话没发的字，再放摘要，摘要不会被这次清空吞掉。
-// 只在没有会话时取：「问 Agent」先把面板的会话清空再留字，会话键还没变空的那一渲染不取，等清空的那一渲染一并处理。
+// 选区永远追加到现有输入，不另开会话。草稿的保存与恢复由 ChatThread 按收件人和会话处理。
 export function ChatComposer({
   placeholder,
   waiting = false,
-  conversation,
   panelId,
+  recipient,
 }: {
   placeholder: string
   waiting?: boolean
-  conversation: string
   panelId: string
+  recipient: string | undefined
 }) {
   const { t } = useLingui()
   const aui = useAui()
   const input = useRef<HTMLTextAreaElement>(null)
-  const previous = useRef(conversation)
   const draft = useDraft(panelId)
   useEffect(() => {
-    if (previous.current && !conversation) aui.composer().setText('')
-    previous.current = conversation
-  }, [aui, conversation])
-  useEffect(() => {
-    // 扩展部件来的草稿接在输入框已有的内容后面，不管有没有会话在进行；自己人的草稿只在没有会话时整段放进去。
-    if (!draft || (conversation && draft.source === null)) return
+    if (!draft || draftFor(panelId)?.id !== draft.id) return
     aui.composer().setText(draftInput(aui.composer().getState().text, draft))
     takeDraft(panelId, draft.id)
     // 等输入框显示出这段字再放光标：文字进了运行时的状态，输入框在随后的渲染里才有它。
@@ -47,7 +38,7 @@ export function ChatComposer({
       element.focus()
       element.setSelectionRange(element.value.length, element.value.length)
     })
-  }, [aui, conversation, draft, panelId])
+  }, [aui, draft, panelId])
   return (
     <ComposerPrimitive.Root
       className="kc-chat-composer"
@@ -69,7 +60,7 @@ export function ChatComposer({
         }}
       />
       <div className="kc-chat-composer-row">
-        <span className="kc-chat-hint">{t`回车发送 · Shift+回车换行`}</span>
+        <span className="kc-chat-hint">{recipient ? t`发给 ${recipient} · MCP` : t`回车发送 · Shift+回车换行`}</span>
         <AuiIf condition={(state) => state.thread.isRunning}>
           <ComposerPrimitive.Cancel
             className="kc-chat-send is-stop"

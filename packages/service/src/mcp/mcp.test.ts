@@ -360,7 +360,7 @@ describe('令牌与工具说明的接口', () => {
     await running.splice(0)[0]!.close()
     const second = await boot({ dataDir: dir })
     const c = await second.client(mcpToken)
-    expect((await c.listTools()).tools.map((tool) => tool.name)).toEqual(['describe', 'addPanel'])
+    expect((await c.listTools()).tools.map((tool) => tool.name)).toEqual(['describe', 'addPanel', 'chat_reply'])
     await c.close()
   })
 })
@@ -405,8 +405,8 @@ describe('角色与车道', () => {
     const list = { jsonrpc: '2.0', id: 1, method: 'tools/list' }
     const toolNames = async (who: string) =>
       JSON.parse((await raw({ authorization: `Bearer ${who}` }, list)).body).result.tools.map((t: any) => t.name)
-    expect(await toolNames(laneToken)).toEqual(['describe', 'addPanel'])
-    expect(await toolNames(mainToken)).toEqual([])
+    expect(await toolNames(laneToken)).toEqual(['describe', 'addPanel', 'chat_reply'])
+    expect(await toolNames(mainToken)).toEqual(['chat_reply'])
     // 车道页面在取：车道令牌的调用在车道里被答；main 没有页面，main 令牌的调用立刻是「没有窗口」
     await as(token, 'PUT', '/mcp/tools', { tools: TOOLS })
     const seen: Record<string, any>[] = []
@@ -582,11 +582,13 @@ describe('POST /mcp 的三关', () => {
     expect(Object.keys(revoked.headers).filter((name) => name.startsWith('access-control'))).toEqual([])
   })
 
-  it('GET、DELETE 回 405', async () => {
+  it('GET、DELETE 没会话头回 405：GET 要 SSE 流、DELETE 要终止会话，都得指着一个会话', async () => {
     const { raw, issue } = await boot()
     const auth = { authorization: `Bearer ${await issue('claude-code')}` }
     expect((await raw('GET', auth)).status).toBe(405)
     expect((await raw('DELETE', auth)).status).toBe(405)
+    // 带会话头但会话不存在（别人的/乱编的）：404，不让外人指着别人的会话开流
+    expect((await raw('GET', { ...auth, 'mcp-session-id': 'someone-elses' })).status).toBe(404)
   })
 })
 
@@ -595,14 +597,14 @@ describe('用 SDK 的 Client 真连 /mcp', () => {
     const { client, issue, ui } = await boot()
     const mcpToken = await issue('claude-code')
     const empty = await client(mcpToken)
-    expect(await empty.listTools()).toMatchObject({ tools: [] })
+    expect(await empty.listTools()).toMatchObject({ tools: [{ name: 'chat_reply' }] })
     expect(empty.getInstructions()).toBe(NO_TOOLS_YET)
     expect(empty.getServerVersion()).toMatchObject({ name: 'katana-console', version: '9.9.9' })
     await empty.close()
     await ui('PUT', '/mcp/tools', { tools: TOOLS })
     const c = await client(mcpToken)
     const listed = await c.listTools()
-    expect(listed.tools.map((tool) => tool.name)).toEqual(['describe', 'addPanel'])
+    expect(listed.tools.map((tool) => tool.name)).toEqual(['describe', 'addPanel', 'chat_reply'])
     expect(listed.tools[0]).toMatchObject({ description: 'describe the workspace', inputSchema: { type: 'object' } })
     expect(c.getInstructions()).toContain('cli:claude-code')
     // 外部 Agent 也照同一条规矩（#2378）：只描述状态与依据、不给买卖指令，引用数据集编号与来源。

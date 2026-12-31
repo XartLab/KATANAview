@@ -14,5 +14,5 @@ export function logAskText(entry: LogEntry | null, zone: DisplayZone = displayZo
   const level = LEVEL_NAMES[entry.level]
   const source = orNone(sourceLabel(entry.source))
   const time = inZone(clock(entry.at, zone, 'millisecond'), zoneTag(zone, entry.at))
-  return [t`[日志] ${level} · ${source} · ${time}`, orNone(entry.message)].join('\n')
+  return [t`[日志 #${entry.id}] ${level} · ${source} · ${time}`, orNone(entry.message)].join('\n')
 }

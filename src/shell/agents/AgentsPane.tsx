@@ -48,7 +48,7 @@ export function AgentsPane({
           </ul>
         )}
       </section>
-      <McpTokens open={open} />
+      <McpTokens open={open} agent={agent} onAgent={onAgent} />
       <section className="kc-conn-section" aria-label={t`对话面板的 Agent`}>
         <h3 className="k-label">{t`对话面板的 Agent`}</h3>
         <ChatAgents agent={agent} open={open} onChange={onAgent} />

@@ -63,10 +63,6 @@ msgid "（估算）"
 msgstr " (estimate)"
 
 #: src/panels/ledger-tables/trades-ask.ts
-msgid "（选中了 {total} 笔，这里只写了前 {limit} 笔）"
-msgstr "({total} trades selected; only the first {limit} are written here)"
-
-#: src/panels/ledger-tables/trades-ask.ts
 msgid "[交易] {side} {code} · 数量 {qty} · 价格 {price}"
 msgstr "[Trade] {side} {code} · size {qty} · price {price}"
 
@@ -2327,6 +2323,10 @@ msgstr "Allowed"
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "放行（{rules}）"
 msgstr "Allowed ({rules})"
+
+#: src/panels/ledger-tables/trades-ask.ts
+msgid "数据可能已过期"
+msgstr ""
 
 #: src/panels/ledger-tables/AccountBadge.tsx
 msgid "数据可能过期"

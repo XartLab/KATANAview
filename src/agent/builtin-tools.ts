@@ -4,6 +4,7 @@ import type { BuiltinToolHost, BuiltinToolSpec } from '../connections/agent/buil
 import { OPS, type Spec, type SpecTree } from './ops'
 import type { KatanaAgentApi } from './bridge'
 import { toolResultText } from '@katanaview/market/agent-datasets'
+import { CHAT_REPLY_TOOL } from '@katanaview/market/wire/mcp-chat'
 
 // 自带助手的工具（#1915 第二、三刀）：从 ops.ts 那张平台函数表生成。读（state、tradeRead）一直列给模型；
 // 写（panels、watch、ledgerWrite、orders）只在这个 Agent 的这项资源不是「拒绝」时才列（默认全拒，人在「连接 → Agent 权限」里按项开）。
@@ -41,7 +42,7 @@ const specOf = (name: string, { path, spec }: Tool): BuiltinToolSpec => ({
 })
 
 /**
- * MCP 工具契约（#3049，对齐 TSP O05「机器可读契约」）：`tools/list` 回的那张表（就是 allSpecs，名字、说明、参数 JSON Schema），
+ * MCP 工具契约（#3049，对齐 TSP O05「机器可读契约」）：`tools/list` 回的那张表（页面的 allSpecs 和服务的信箱回信），
  * 加上每个工具是读还是写。由 src/agent/mcp-contract.test.ts 生成并守住仓库里的 docs/architecture/mcp-tools.contract.json，
  * 工具改了没重新生成（pnpm contract:mcp）就红。
  * 读写标记用 MCP 规范的工具注解 readOnlyHint（规范 2025-06-18 的 ToolAnnotations；组织方式参照 QuantDinger mcp_server 的
@@ -53,16 +54,22 @@ export function mcpToolContract() {
     format: 'katana-mcp-tools',
     version: 1,
     endpoint: 'POST /mcp (MCP Streamable HTTP, JSON-RPC 2.0); see docs/architecture/local-service.md',
-    tools: collect(OPS).map((tool) => {
-      const { name, description, inputSchema } = specOf(toolName(tool.path), tool)
-      return {
-        name,
-        description,
-        inputSchema,
-        annotations: { readOnlyHint: tool.spec.kind === 'read' },
-        katana: { function: tool.path.join('.'), access: tool.spec.kind, resource: tool.resource },
-      }
-    }),
+    tools: [
+      ...collect(OPS).map((tool) => {
+        const { name, description, inputSchema } = specOf(toolName(tool.path), tool)
+        return {
+          name,
+          description,
+          inputSchema,
+          annotations: { readOnlyHint: tool.spec.kind === 'read' },
+          katana: { function: tool.path.join('.'), access: tool.spec.kind, resource: tool.resource },
+        }
+      }),
+      {
+        ...CHAT_REPLY_TOOL,
+        katana: { function: 'chat.reply', access: 'write', resource: 'mailbox' },
+      },
+    ],
   }
 }
 

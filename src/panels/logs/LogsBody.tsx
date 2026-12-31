@@ -7,7 +7,7 @@ import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type 
 import { LEVEL_NAMES, log, sourceLabel, type LogEntry, type LogLevel } from '../../logging/log'
 import { Button } from '../../ui/Button'
 import { formatTime } from '../../time/format'
-import { askAgent, askAgentEntry, isAskAgentKey } from '../kit/ask-agent'
+import { askAgent, askAgentEntry, isAskAgentKey, panelQuestion } from '../kit/ask-agent'
 import { usePanelHost } from '../kit/host'
 import { MenuEntries } from '../kit/toolbar/MenuEntries'
 import { PanelState } from '../kit/PanelState'
@@ -70,7 +70,10 @@ function LogList({ ctx, rows, autoScroll }: { ctx: PanelContext; rows: readonly 
   // 选中的一行（点一下选中，再点取消不做；「问 Agent」取它）。右键落在哪一行就选哪一行。
   const [selected, setSelected] = useState<number | null>(null)
   const selectedRow = rows.find((row) => row.id === selected) ?? null
-  const ask = (row: LogEntry | null) => askAgent(host, ctx.openDialog, logAskText(row))
+  const ask = (row: LogEntry | null) => {
+    const text = logAskText(row)
+    return askAgent(host, ctx.openDialog, text === null ? null : panelQuestion(ctx, text))
+  }
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.target !== event.currentTarget || !isAskAgentKey(event)) return
     event.preventDefault()

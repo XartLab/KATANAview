@@ -7,9 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#. placeholder {0}: entry.id
 #: src/panels/logs/logs-ask.ts
-msgid "[日志] {level} · {source} · {time}"
-msgstr "[日志] {level} · {source} · {time}"
+msgid "[日志 #{0}] {level} · {source} · {time}"
+msgstr "[日志 #{0}] {level} · {source} · {time}"
 
 #. placeholder {0}: row.subscriptions
 #: src/panels/logs/FeedSummary.tsx
