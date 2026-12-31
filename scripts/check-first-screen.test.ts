@@ -1,10 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
 import { firstScreenAssets, mb } from './check-first-screen.mjs'
+
+const setupFixture = (root: string) => {
+  for (const dir of ['scripts', 'dist/assets']) mkdirSync(join(root, dir), { recursive: true })
+  copyFileSync('scripts/check-first-screen.mjs', join(root, 'scripts/check-first-screen.mjs'))
+  writeFileSync(join(root, 'scripts/first-screen-budget.json'), '{"maxGzipBytes": 1}')
+  writeFileSync(join(root, 'dist/index.html'), '<script src="./assets/a.js"></script>')
+  writeFileSync(join(root, 'dist/assets/a.js'), 'export {}')
+}
 
 describe('首屏体积检查', () => {
   const html = `<script type="module" crossorigin src="./assets/index-A.js"></script>
@@ -25,16 +33,27 @@ describe('首屏体积检查', () => {
   it('脚本放在带空格的路径下照样检查，超了退出 1', () => {
     const root = mkdtempSync(join(tmpdir(), 'first screen '))
     try {
-      for (const dir of ['scripts', 'dist/assets']) mkdirSync(join(root, dir), { recursive: true })
-      copyFileSync('scripts/check-first-screen.mjs', join(root, 'scripts/check-first-screen.mjs'))
-      writeFileSync(join(root, 'scripts/first-screen-budget.json'), '{"maxGzipBytes": 1}')
-      writeFileSync(join(root, 'dist/index.html'), '<script src="./assets/a.js"></script>')
-      writeFileSync(join(root, 'dist/assets/a.js'), 'export {}')
+      setupFixture(root)
       const run = spawnSync(process.execPath, ['scripts/check-first-screen.mjs'], { cwd: root, encoding: 'utf8' })
       expect(run.stderr).toContain('首屏超了')
       expect(run.status).toBe(1)
     } finally {
       rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  it('经符号链接或联接目录运行照样检查，超了退出 1', () => {
+    const parent = mkdtempSync(join(tmpdir(), 'first-screen-link-'))
+    try {
+      const realRoot = join(parent, 'real')
+      const linkRoot = join(parent, 'link')
+      setupFixture(realRoot)
+      symlinkSync(realRoot, linkRoot, process.platform === 'win32' ? 'junction' : 'dir')
+      const run = spawnSync(process.execPath, ['scripts/check-first-screen.mjs'], { cwd: linkRoot, encoding: 'utf8' })
+      expect(run.stderr).toContain('首屏超了')
+      expect(run.status).toBe(1)
+    } finally {
+      rmSync(parent, { recursive: true, force: true })
     }
   })
 })
