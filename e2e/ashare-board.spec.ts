@@ -1047,6 +1047,61 @@ test('「盘前盘中盘后」改过的旧布局：键盘换成新版面，刷�
   await expect(banner).toHaveCount(0)
 })
 
+// 打开后数据源陆续接上，清单会变好几次（#3728）：用不着的变化不许打断正在看的格子；要的来源断了写原因，接上又有数。
+test('「盘前盘中盘后」数据源清单变了但跟格子无关，格子原样不动；要用的来源断了又接上，数回来', async ({ page }) => {
+  test.setTimeout(180_000)
+  type Source = { id: string; name: string; capabilities: Record<string, unknown> }
+  let push: ((change: (sources: Source[]) => Source[]) => void) | null = null
+  await page.routeWebSocket(/./, (socket) => {
+    const server = socket.connectToServer()
+    server.onMessage((message) => {
+      socket.send(message)
+      if (typeof message !== 'string' || !message.includes('"sources":[')) return
+      const frame = JSON.parse(message) as { body?: { sources?: Source[] } }
+      const sources = frame.body?.sources
+      if (!sources?.length) return
+      push = (change) => socket.send(JSON.stringify({ ...frame, body: { ...frame.body, sources: change(sources) } }))
+    })
+  })
+  await openBoard(page, '盘前盘中盘后')
+  await pagesOf(page).getByRole('tab', { name: '盘中', exact: true }).click()
+  const ladder = shownPage(page).locator('[data-testid="ladder-replay"]')
+  const rows = ladder.locator('[data-slot="ladder-row"]')
+  // 盘后也有连板回放：先等盘中真亮出来，记号才不会打在盘后上。
+  await expect(withTab(page, '封板盘口')).toBeVisible({ timeout: 40_000 })
+  await expect(rows.first()).toBeVisible({ timeout: 40_000 })
+  const mark = () => ladder.evaluate((el) => el.setAttribute('data-mark', '旧'))
+  await mark()
+
+  const off = { ok: false, reason: { code: 'disconnected', text: 'offline' } }
+  // 多出一个看板用不着的行情源，再让它断开。
+  const stranger = (source: Source): Source => ({ ...source, id: 'stranger', name: 'Stranger', datasets: [] }) as Source
+  for (const trades of [null, off]) {
+    push!((list) => {
+      const extra = stranger(list[0]!)
+      const capabilities = trades ? { ...extra.capabilities, trades } : extra.capabilities
+      return [...list, { ...extra, venues: ['NOWHERE'], capabilities } as Source]
+    })
+    // browser-practice-allow fixed-wait: 查的是「什么都不发生」，没有元素可等；真要重建，一秒内早换掉了
+    await page.waitForTimeout(1000)
+  }
+  await expect(ladder).toHaveAttribute('data-mark', '旧')
+
+  // 出表的来源换了：整格重建、重新取，还是有数。
+  push!((list) => list.map((source) => ({ ...source, name: '换过的来源' })))
+  await expect(ladder).not.toHaveAttribute('data-mark', '旧')
+  await expect(rows.first()).toBeVisible({ timeout: 40_000 })
+  await mark()
+
+  // 出表的来源断了：没有连接提供；接上之后重新取，又有数。
+  push!((list) => list.map((source) => ({ ...source, capabilities: { ...source.capabilities, query: off } })))
+  await expect(ladder).toHaveCount(0)
+  await expect(shownPage(page).getByText('没有数据源提供').first()).toBeVisible()
+  push!((list) => list)
+  await expect(rows.first()).toBeVisible({ timeout: 40_000 })
+  await expect(ladder).not.toHaveAttribute('data-mark', '旧')
+})
+
 // 往日模式（#3124）：不带日期的数据集给的是最近一天的，选了往日就不画；默认的页签这天没有数先看下一个有数的，点过就听人的，换日期重来。
 test('「盘前盘中盘后」选了往日：别的日子的数不画，没有数的页签先跳过，点过不跳，换日期重来', async ({ page }) => {
   test.setTimeout(180_000)
