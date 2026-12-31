@@ -183,38 +183,9 @@
   display: none;
 }
 
-/* 格子上的那句话：格头下面一行。 */
-.kc-board-theme {
-  flex: none;
-  margin: 0;
-  padding: 0 8px;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
-  color: var(--ink-200);
-  font: var(--text-caption) var(--font-sans);
-  line-height: 20px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* 报头没有格头、只有一行数：那句话落在右上角，跟读数的名字一行。 */
+/* 报头的格头是叠在右上角的绝对定位。 */
 .kc-board-tile.is-masthead {
   position: relative;
-}
-.kc-board-tile.is-masthead > .kc-board-theme {
-  position: absolute;
-  top: 0;
-  /* 右边是说明按钮。 */
-  right: 24px;
-  z-index: 1;
-  padding: 0 4px;
-  background: none;
-  color: var(--ink-300);
-}
-/* 说明按钮带着「没取到」这类字时会变宽，那句话落到右下角，两句不叠。 */
-.kc-board-tile.is-masthead:has(> .kc-board-tile-head > .kc-board-info[data-trouble]) > .kc-board-theme {
-  top: auto;
-  right: 0;
-  bottom: 0;
 }
 .k-theme-cell.is-dimmed {
   opacity: 0.45;
@@ -558,13 +529,6 @@
   .is-desk .kc-bq-body {
     min-height: 144px;
   }
-  /* 选了题材，格头下多一行说明：图再让一行，四角的字不切。 */
-  .is-desk .kc-board-tile:has(.kc-board-theme) .kc-bq-body {
-    min-height: 116px;
-  }
-  .is-desk .kc-board-tile:has(.kc-board-theme) .kc-bq-key {
-    display: none;
-  }
 }
 
 /* 涨跌家数取不到时的报头：取得到的几个数一人一格铺满，下面一句说多久再试。 */
@@ -733,18 +697,11 @@
 .is-desk .kc-board-tile.is-masthead .kc-an > .kc-an-view > * > .kc-an-stack.is-row {
   mask-image: none;
 }
-/* 报头铺满了，右上角没有放那句话的空：它总是全市场的数，那句话只给读屏。 */
 /* 报头右上角的 ⓘ 只占第一行，不压到下面一行的只数。 */
 .is-desk.kc-board:not(.is-edit) .kc-board-tile.is-masthead:not(.is-max) > .kc-board-tile-head {
   height: 18px;
   min-height: 0;
   border: 0;
-}
-.is-desk .kc-board-tile.is-masthead:not(.is-max) > .kc-board-theme {
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  clip-path: inset(50%);
 }
 @container masthead (max-height: 96px) {
   .is-desk .k-pulse {

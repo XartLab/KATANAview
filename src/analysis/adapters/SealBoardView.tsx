@@ -11,7 +11,7 @@ import { Segmented } from '../../ui/Segmented'
 import { cnAmountText, formatValue } from '../format'
 import { blockReason, type SealRowView } from '../seal-book-model'
 import { holdAnswer, holdRow, holdTrack, sortHold, THIN_MAX, THIN_MIN, type HoldRow } from '../seal-hold-model'
-import { useRelated } from './board-focus'
+import { useBoardStock, useRelated } from './board-focus'
 import { clockOfMinute, clockOfPull, DAY } from './day-tape'
 import { fill, REST } from './fill'
 import type { SealBookProps } from './SealBookView'
@@ -26,6 +26,7 @@ export function SealBoardView(props: SealBookProps) {
   const { t } = useLingui()
   const { side, asOf } = props
   const related = useRelated()
+  const selected = useBoardStock()
   // 拖着的时候先在这里走，换到另一侧时一起清掉。
   const [draft, setDraft] = useState<number | null>(null)
   const [pulled, setPulled] = useState<number | null>(null)
@@ -282,6 +283,7 @@ export function SealBoardView(props: SealBookProps) {
             onSortChange={setSort}
             onOpen={(item) => props.onPick?.(item.track.row.symbol)}
             rowProps={(item) => related.mark(item.track.row.symbol)}
+            rowState={{ isOpened: (item) => item.track.row.symbol === selected }}
             density="compact"
             stretch
           />

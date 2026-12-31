@@ -335,6 +335,7 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                           }}
                           onAddTab={() => setBoardUi(id, { library: { into: tile.id } })}
                           themes={tileThemes}
+                          stock={stock}
                         />
                       </div>
                     ))}

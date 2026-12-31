@@ -15,7 +15,7 @@ import {
   type LadderCell,
   type LadderGroup,
 } from '../ladder-replay-model'
-import { useRelated, useRelatedMarks } from './board-focus'
+import { useBoardStock, useRelated, useRelatedMarks } from './board-focus'
 import { clockOfMinute, clockOfPull } from './day-tape'
 import { fill } from './fill'
 import type { LadderReplayProps } from './LadderReplayView'
@@ -34,6 +34,7 @@ export function LadderBoardView(props: LadderReplayProps) {
   const { t } = useLingui()
   const { stocks, end, group } = props
   const related = useRelated()
+  const selected = useBoardStock()
   const [at, setAt] = useState<number | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
@@ -138,6 +139,7 @@ export function LadderBoardView(props: LadderReplayProps) {
               promoted: row.from === null ? undefined : [row.sealed.length, row.from],
               items: related.first([...row.sealed, ...(failed ? row.trying : [])], (cell) => cell.stock.code).map(item),
             }))}
+            selected={selected}
             onSelect={(row) => props.onStock?.(row.code)}
             labels={{
               board: t`板`,

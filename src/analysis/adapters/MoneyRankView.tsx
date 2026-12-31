@@ -4,7 +4,7 @@ import { cnLabelsZh, RangeScrubber } from '@katana-ui/react/cn'
 import { ChangeText, TwoWayRank, type TwoWayRankItem } from '@katana-ui/react/quant'
 import { isLabelBoard } from '@katanaview/market/cn-label-boards'
 import { useLingui } from '@lingui/react/macro'
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
 import { cnAmountText, formatValue } from '../format'
@@ -19,6 +19,7 @@ import {
   type FlowNode,
   type Span,
 } from '../money-shift-model'
+import { useBoardStock } from './board-focus'
 import { clockOfMinute, clockOfPull, DAY, minuteOfClock } from './day-tape'
 import { fill } from './fill'
 import type { MoneyShiftProps } from './MoneyShiftView'
@@ -33,6 +34,19 @@ import { useReplay } from './use-replay'
 const ROWS = 12
 /** 点中的板块列几只，其余写只数。依据：430px 宽的格子一行放得下，榜单不被挤。 */
 const STOCKS = 3
+/** 个股那一行的高：跟小号按钮一样。 */
+const STOCK_ROW: CSSProperties = { flex: 'none', flexWrap: 'nowrap', height: 26, minWidth: 0 }
+const STOCK_LINE: CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: 'var(--space-2)',
+  height: 26,
+  minWidth: 0,
+  // 留出焦点框的位置。
+  overflow: 'clip',
+  overflowClipMargin: 3,
+}
+const CUT: CSSProperties = { overflow: 'hidden', minWidth: 0, textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
 
 const points = (value: number) => formatValue(value / 100, 'percent', { signed: true, digits: 2 }).text
 
@@ -181,30 +195,77 @@ export function MoneyRankView(props: MoneyShiftProps) {
               props.onPick?.(row.name === picked ? '' : row.name, side === 'left' ? 'outflow' : 'inflow')
             }
           />
-          {picked !== '' && (
-            <Cluster gap="space-2" data-testid="money-stocks">
-              <b>{picked}</b>
-              {props.stocksReason ? (
-                <span>{props.stocksReason}</span>
-              ) : props.stocks === undefined ? (
-                <span>{t`正在读取个股`}</span>
-              ) : (
-                <>
-                  {props.stocks.length === 0 && <span>{t`没有上榜个股`}</span>}
-                  {props.stocks.slice(0, STOCKS).map((stock) => (
-                    <Button key={stock.symbol} variant="ghost" size="sm" onClick={() => props.onStock?.(stock.symbol)}>
-                      <StockLogo symbol={stock.symbol} />
-                      {stock.name} {stock.change !== null && <ChangeText value={stock.change * 100} />}
-                      {stock.sealed && t`涨停`}
-                    </Button>
-                  ))}
-                  {props.stocks.length > STOCKS && <span>{t`另有 ${props.stocks.length - STOCKS} 只`}</span>}
-                </>
-              )}
-            </Cluster>
-          )}
+          {/* 这一行一直留着、高度固定：点板块前后名次表不动。 */}
+          <Cluster gap="space-2" data-testid="money-stocks" style={STOCK_ROW}>
+            {picked === '' ? (
+              <span style={CUT}>{t`点一个板块看个股`}</span>
+            ) : (
+              <>
+                <b style={{ whiteSpace: 'nowrap' }}>{picked}</b>
+                {props.stocksReason ? (
+                  <span style={CUT}>{props.stocksReason}</span>
+                ) : props.stocks === undefined ? (
+                  <span style={CUT}>{t`正在读取个股`}</span>
+                ) : props.stocks.length === 0 ? (
+                  <span style={CUT}>{t`没有上榜个股`}</span>
+                ) : (
+                  <StockLine stocks={props.stocks} onStock={props.onStock} />
+                )}
+              </>
+            )}
+          </Cluster>
         </>
       )}
     </Stack>
+  )
+}
+
+/** 点开板块的个股：只占一行。折到第二行的被行高裁掉、不给点也不进 Tab，算进「另有 N 只」。 */
+function StockLine({
+  stocks,
+  onStock,
+}: {
+  stocks: NonNullable<MoneyShiftProps['stocks']>
+  onStock?: (symbol: string) => void
+}) {
+  const { t } = useLingui()
+  const selected = useBoardStock()
+  const line = useRef<HTMLDivElement>(null)
+  const shown = stocks.slice(0, STOCKS)
+  const [fit, setFit] = useState(shown.length)
+  useLayoutEffect(() => {
+    const box = line.current
+    if (!box) return
+    const look = () => {
+      const items = [...box.children] as HTMLElement[]
+      const hidden = items.map((item) => item.offsetTop > items[0]!.offsetTop)
+      items.forEach((item, at) => item.toggleAttribute('inert', hidden[at]))
+      setFit(hidden.filter((wrapped) => !wrapped).length)
+    }
+    look()
+    const observer = new ResizeObserver(look)
+    observer.observe(box)
+    return () => observer.disconnect()
+  })
+  const rest = stocks.length - Math.min(fit, shown.length)
+  return (
+    <>
+      <div ref={line} style={STOCK_LINE}>
+        {shown.map((stock) => (
+          <Button
+            key={stock.symbol}
+            variant={stock.symbol === selected ? undefined : 'ghost'}
+            aria-pressed={stock.symbol === selected}
+            size="sm"
+            onClick={() => onStock?.(stock.symbol)}
+          >
+            <StockLogo symbol={stock.symbol} />
+            {stock.name} {stock.change !== null && <ChangeText value={stock.change * 100} />}
+            {stock.sealed && t`涨停`}
+          </Button>
+        ))}
+      </div>
+      {rest > 0 && <span style={{ whiteSpace: 'nowrap' }}>{t`另有 ${rest} 只`}</span>}
+    </>
   )
 }

@@ -808,16 +808,28 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   await withTab(page, '涨停明细').getByRole('tab', { name: '涨停明细' }).click()
   const replay = tile(page, '连板回放')
   const latest = tile(page, '涨停明细')
-  const note = (name: string) => tile(page, name).locator('.kc-board-theme')
+  // 选了题材，那句话占格头右边结论的位置；话里都带题材名或「题材」。
+  const note = (name: string) => tile(page, name).locator('.kc-board-answer')
+  const themed = board(page)
+    .locator('.kc-board-answer')
+    .filter({ hasText: /题材|「/ })
+  const bodyTops = () =>
+    board(page)
+      .locator('.kc-board-tile-body')
+      .evaluateAll((bodies) => bodies.map((body) => body.getBoundingClientRect().top))
   const names = latest.locator('[data-row]')
   await expect(names).toHaveCount(3, { timeout: 40_000 })
   await expect(replay.getByRole('option').first()).toBeVisible()
   const cells = await replay.getByRole('option').count()
-  await expect(board(page).locator('.kc-board-theme')).toHaveCount(0)
+  await expect(themed).toHaveCount(0)
   await expect(board(page).locator('[data-dim]')).toHaveCount(0)
 
+  const tops0 = await bodyTops()
   await chips.nth(1).click()
   await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  await expect(themed.first()).toBeVisible()
+  // 那句话不另占一行：每一格正文的位置不动。
+  expect(await bodyTops()).toEqual(tops0)
   // 别的两只还在，变暗、排到后面；带 B 的排第一、没变暗。
   await expect(names).toHaveCount(3)
   await expect(names.nth(0)).toContainText('模拟沪主板')
@@ -845,7 +857,11 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   await expect
     .poll(async () => {
       const tiles = await board(page).locator('.kc-board-tile:not(.is-idle)').count()
-      return tiles - (await board(page).locator('.kc-board-tile:not(.is-idle) > .kc-board-theme').count())
+      // 报头没有格头，短句只给读屏。
+      const said = board(page)
+        .locator('.kc-board-tile:not(.is-idle)')
+        .filter({ has: page.locator('.kc-board-answer[title*="题材"], .kc-board-answer[title*="「"], > p.sr-only') })
+      return tiles - (await said.count())
     })
     .toBe(0)
 
@@ -891,7 +907,7 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   await expect(rail).toHaveCount(0)
   await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true')
   await page.keyboard.press('Escape')
-  await expect(board(page).locator('.kc-board-theme')).toHaveCount(0)
+  await expect(themed).toHaveCount(0)
   await expect(board(page).locator('[data-dim]')).toHaveCount(0)
 
   // 窗口够宽：股票栏一直在右边，不用点；点一只换成它，Esc 换回默认的那只，不收栏。

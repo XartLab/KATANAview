@@ -12114,9 +12114,7 @@ msgid "另存的规则"
 msgstr "另存的规则"
 
 #. placeholder {0}: missed.length - MISSED_SHOWN
-#. placeholder {0}: props.stocks.length - STOCKS
 #: src/analysis/adapters/MinuteReplayView.tsx
-#: src/analysis/adapters/MoneyRankView.tsx
 msgid "另有 {0} 只"
 msgstr "另有 {0} 只"
 
@@ -12158,6 +12156,10 @@ msgstr "另有 {eventsOutside} 条事件不在这段时间里，没有画。"
 #: src/ui/grid-texts.ts
 msgid "另有 {hidden, plural, other {# 行}}"
 msgstr "另有 {hidden, plural, other {# 行}}"
+
+#: src/analysis/adapters/MoneyRankView.tsx
+msgid "另有 {rest} 只"
+msgstr "另有 {rest} 只"
 
 #: src/analysis/abnormal-edge-tool.ts
 msgid "另有只数"
@@ -26036,6 +26038,10 @@ msgstr "点一下页面才能出声"
 #: src/analysis/adapters/BoardQuadrantView.tsx
 msgid "点一个板块，看它走过的路和里面的票"
 msgstr "点一个板块，看它走过的路和里面的票"
+
+#: src/analysis/adapters/MoneyRankView.tsx
+msgid "点一个板块看个股"
+msgstr "点一个板块看个股"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "点一个板块看成分"

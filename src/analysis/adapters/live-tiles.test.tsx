@@ -8,6 +8,7 @@ import { activateLocale, i18n } from '../../i18n/i18n'
 import type { LadderMark, ReplayStock } from '../ladder-replay-model'
 import type { FlowBoard } from '../money-shift-model'
 import { sealRowOf } from '../seal-book-model'
+import { BoardStockContext } from './board-focus'
 import { minuteOfClock } from './day-tape'
 import { LadderBoardView } from './LadderBoardView'
 import type { LadderReplayProps } from './LadderReplayView'
@@ -50,6 +51,27 @@ describe('资金轮动', () => {
         {...props}
       />,
     )
+  it('个股那一行一直在：没点板块写怎么看；点开的个股里右栏那只标出来', () => {
+    expect(words(render())).toContain('点一个板块看个股')
+    const stocks = [{ symbol: '600001.XSHG', name: '甲', change: 0.1, sealed: true }] as unknown as NonNullable<
+      MoneyShiftProps['stocks']
+    >
+    const page = html(
+      <BoardStockContext value="600001.XSHG">
+        <MoneyRankView
+          boards={boards.slice(0, 3)}
+          empty="没有快照"
+          boardType="industry"
+          asOf={null}
+          minutes={30}
+          labels={false}
+          picked="证券"
+          stocks={stocks}
+        />
+      </BoardStockContext>,
+    )
+    expect(page).toMatch(/<button[^>]*aria-pressed="true"[^>]*>.*甲/)
+  })
   it('近 30 分钟：框、两边的名次、合计', () => {
     const text = words(render())
     expect(text).toContain('10:00–10:30')
@@ -68,7 +90,7 @@ describe('资金轮动', () => {
     expect(render({ boards: [board(LONG, 1)] })).toContain(`title="${LONG}"`)
   })
   it('点中的板块：正在读、取不到、没有上榜的、多了写只数', () => {
-    expect(render()).not.toContain('money-stocks')
+    expect(words(render())).toContain('点一个板块看个股')
     expect(words(render({ picked: '证券' }))).toContain('正在读取个股')
     expect(render({ picked: '证券', stocksReason: '新浪连不上' })).toContain('新浪连不上')
     expect(render({ picked: '证券', stocks: [] })).toContain('没有上榜个股')
@@ -235,5 +257,42 @@ describe('预测成交', () => {
     expect(render([row('few_days', null)])).toContain('近几日分时只有 5 天')
     expect(render([], { reason: '上游超时' })).toContain('上游超时')
     expect(render([])).toContain('还没有分时')
+  })
+})
+
+describe('右栏那只票在格子里点亮', () => {
+  const ladder = (selected: string | null) =>
+    html(
+      <BoardStockContext value={selected}>
+        <LadderBoardView
+          stocks={[
+            {
+              code: '600001.XSHG',
+              name: '甲',
+              tier: 2,
+              sealed: true,
+              down: false,
+              change: 0.1,
+              topics: [],
+              industry: '机器人',
+              sealAmount: null,
+              span: null,
+              marks: [{ m: 0, sealed: true }],
+              auction: false,
+              vague: null,
+            },
+          ]}
+          empty="这一天没有涨停"
+          day="2026-12-24"
+          end={240}
+          exact
+          group="theme"
+          firsts
+        />
+      </BoardStockContext>,
+    )
+  it('连板回放：那一行 aria-selected；没选时没有', () => {
+    expect(ladder('600001.XSHG')).toContain('aria-selected="true"')
+    expect(ladder(null)).not.toContain('aria-selected="true"')
   })
 })

@@ -32,7 +32,7 @@ import { BRIEF_TOOLS } from '../../analysis/brief/doc'
 import { WEB_PAGE_TOOL } from '../../analysis/web-page'
 import { MONITOR_TOOL } from '../../analysis/monitor-feed'
 import { BoardCellContext, LibraryViewContext } from '../../analysis/adapters/board-cell'
-import { BoardFocusContext, BoardRelatedContext } from '../../analysis/adapters/board-focus'
+import { BoardFocusContext, BoardRelatedContext, BoardStockContext } from '../../analysis/adapters/board-focus'
 import { isStock } from '../../analysis/stock-rail-model'
 import { AnalysisBody } from '../kit/analysis-body/AnalysisBody'
 import { BriefTile } from './BriefTile'
@@ -65,6 +65,7 @@ export function BoardTile({
   onMaximize,
   onAddTab,
   themes,
+  stock = null,
 }: {
   ctx: PanelContext
   tile: Tile
@@ -77,6 +78,8 @@ export function BoardTile({
   onAddTab: () => void
   /** 整屏联动（#3124）：只有「盘前盘中盘后」给，别的看板没有。 */
   themes?: TileThemes
+  /** 右栏显示的那只票：格子里认得的件把它点亮。 */
+  stock?: string | null
 }) {
   const { t, i18n } = useLingui()
   const [raw, setRaw] = useState(false)
@@ -218,6 +221,10 @@ export function BoardTile({
     }),
     [ctx, tool, tile.id, tile.params, tile.views, raw, onAct, linked, themes],
   )
+  // 选了题材，格头右边那句结论换成这一格跟它的关系（整句在悬停里），取消后换回来：不另占一行，正文不动。
+  const theme = empty || pending ? null : themeNote
+  const said = theme ?? answerText
+  const spoken = theme !== null && region === 'masthead'
   return (
     <section
       ref={root}
@@ -260,9 +267,10 @@ export function BoardTile({
           </>
         )}
         <TileInfo name={name} note={note} queries={fetch.summary?.queries ?? []} />
-        {answerText ? (
-          <span className="kc-board-answer" title={answerText}>
-            <span>{answerText}</span>
+        {said && !spoken ? (
+          <span className="kc-board-answer" title={said}>
+            {/* 结论放不下整句不写；题材这句放不下就省略，宽度只吃页签剩下的。 */}
+            <span className={theme === null ? undefined : 'min-w-0 flex-1 basis-0 truncate text-right'}>{said}</span>
           </span>
         ) : null}
         {pinned && !edit ? historyButton : null}
@@ -328,12 +336,8 @@ export function BoardTile({
           <FreshnessIndicator sources={fetch.summary.queries} onReload={fetch.retry} />
         ) : null}
       </header>
-      {themeNote && !empty && !pending ? (
-        <p className="kc-board-theme" title={themeNote}>
-          {/* 报头只有一行数，写短的，整句在悬停里。 */}
-          {region === 'masthead' ? t`全市场的数` : themeNote}
-        </p>
-      ) : null}
+      {/* 报头只有一行数、没有格头：短句只给读屏。 */}
+      {spoken ? <p className="sr-only">{t`全市场的数`}</p> : null}
       <div className="kc-board-tile-body" ref={body}>
         {/* 区域定这一格里工具的默认分量（决策记录 0059）：认分量的 KatanaUI 件自己读，不认的照 standard 画。 */}
         <BoardCellContext value>
@@ -355,14 +359,16 @@ export function BoardTile({
               ) : (
                 <BoardFocusContext value={shared}>
                   <BoardRelatedContext value={related}>
-                    <AnalysisBody
-                      key={`${tool}|${past ?? ''}`}
-                      ctx={inner}
-                      onFetch={onFetch}
-                      compact
-                      watchRows={watched}
-                      pastDay={past}
-                    />
+                    <BoardStockContext value={stock}>
+                      <AnalysisBody
+                        key={`${tool}|${past ?? ''}`}
+                        ctx={inner}
+                        onFetch={onFetch}
+                        compact
+                        watchRows={watched}
+                        pastDay={past}
+                      />
+                    </BoardStockContext>
                   </BoardRelatedContext>
                 </BoardFocusContext>
               )}

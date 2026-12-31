@@ -36,6 +36,10 @@ export function useFollowFocus(names: readonly string[], picked: string, pick: (
 }
 
 /** 这一格按股票（或快讯）列、看板选中了题材时：题材的名字与名单。没选、认不出、不在看板里都是 null，件照旧。 */
+/** 右栏显示的那只票（带交易所后缀，跟看板的 `symbol` 动作同一写法）：认得的件点亮它；没有是 null。 */
+export const BoardStockContext = createContext<string | null>(null)
+export const useBoardStock = (): string | null => use(BoardStockContext)
+
 export type BoardRelated = { name: string; members: ReadonlySet<string> }
 
 export const BoardRelatedContext = createContext<BoardRelated | null>(null)
