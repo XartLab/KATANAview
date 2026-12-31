@@ -47,7 +47,7 @@
 | A09 | Child order outcomes | 比较子单回报。撤单、拒单与全成各占多少？ 场所分析 → 子单与独立单结果。急，母单不重复计入分母，缺父号需核实。 | 部分 | 见[功能表](../product/features.md)「算法执行分析」 | [#1992] | [产品页][产品2]、[手册13] |
 | A10 | Markouts | 从子单成交往后看。后续价格向哪边走？ 策略基准 → 成交后观察价，或查单笔成交后表现。急，汇总可看成交后 500 毫秒，缺同源时点、跨市休或逐笔缺口不插值。 | 部分 | 见[功能表](../product/features.md)「算法执行分析」 | [#2627] | [产品页][产品2]、[交互] |
 | A11 | Realized spread | 含费价差花费多少？ 成交明细 → 手续费、价差、时机、冲击。急，前后盘口和成交号都要对应；中价变化不证明因果。 | 部分 | 见[功能表](../product/features.md)「算法执行分析」 | [#2627] | [产品页][产品2]、[交互] |
-| A12 | Quoted spreads | 不同下单量遇到的报价价差是多少？ 有可核实时点的买卖档。之后，缺跨规模的逐日价差分布和资金约束。 | 部分 | 见[功能表](../product/features.md)「算法执行分析」 | [#2627] | [产品页][产品2]、[交互] |
+| A12 | Quoted spreads | 按已成量在下单时直接成交，价格差多少？ 订单执行偏差 → 下单时盘口 → 对手盘均价。按[执行研究]对照同源限价内挂单。之后，缺跨规模的逐日价差分布和资金约束。 | 部分 | 见[功能表](../product/features.md)「算法执行分析」 | [#2627] | [产品页][产品2]、[交互] |
 | A13 | Participation | 订单占同期成交量多少？ 订单执行偏差 → 总量与限价内参与率。急，区分市场总量与满足限价的量，未知合约单位不算。 | 部分 | 见[功能表](../product/features.md)「算法执行分析」 | [#2627] | [产品页][产品2]、[基准] |
 | A14 | Real-time pricing | 比较含手续费、余额与信用的即时可成交价。可真正动用多少流动性？ 之后，已有账户余额和盘口，缺统一的实时费率等级和信用报价。 | 等后端 | [book-venues.ts](../../src/panels/kit/market/book-venues.ts) | [#2627] | [产品页][产品2] |
 
@@ -107,6 +107,7 @@
 
 [分析]: https://www.talos.com/our-solutions/analytics
 [交互]: https://www.talos.com/insights/interactive-post-trade-analytics-with-tca
+[执行研究]: https://www.talos.com/insights/execution-cost-savings-by-the-numbers-the-talos-quant-execution-insights-report-2026
 [基准]: https://www.talos.com/insights/execution-insights-through-transaction-cost-analysis-tca-benchmarks-and-slippage
 [预测]: https://www.talos.com/insights/before-the-first-fill-quantitative-pre-trade-analytics-and-the-agentic-future-of-digital-and-multi-asset-execution
 [手册13]: https://go.talos.com/rs/545-ATY-448/images/TalosBrochureq224.pdf#page=13

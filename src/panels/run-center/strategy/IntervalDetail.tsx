@@ -17,6 +17,7 @@ import {
   orderWindow,
   tradesSinceReport,
   leafKeys,
+  compareDepth,
   costBreakdown,
   orderMismatch,
   orderCost,
@@ -213,9 +214,9 @@ export function IntervalDetail({
   )
   const mismatch = w && orderMismatch(w, rows, row, fills)
   const basisNames = useCostBasisLabels()
-  const participation =
-    snapshot &&
-    volumeParticipation(snapshot, fills, rows, row, view.selected?.rawQuantitySymbols?.includes(order.instrumentId))
+  const rawQuantity = view.selected?.rawQuantitySymbols?.includes(order.instrumentId)
+  const participation = snapshot && volumeParticipation(snapshot, fills, rows, row, rawQuantity)
+  const depth = arrival?.book && w && fills.length ? compareDepth(arrival.book, w, rows, row, fills, rawQuantity) : null
   const invalid = !w || !!mismatch
   const cost = invalid
     ? null
@@ -300,7 +301,7 @@ export function IntervalDetail({
           )}
         </div>
       )}
-      {arrival && <ExecutionBook response={arrival} />}
+      {arrival && <ExecutionBook response={arrival} comparison={depth} />}
       {cost && (
         <div className="kc-interval-participation">
           <StatStrip

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Page } from '@playwright/test'
 import { writeFile } from 'node:fs/promises'
+import { simDepth } from '../packages/market/src/sim/depth'
+import { simInstrumentByRef } from '../packages/market/src/sim/sim-market'
 import { compareSimFills } from './journeys/sim-audit'
 import { strategyMarkets } from './journeys/strategy-markets'
 import { join } from 'node:path'
@@ -993,6 +995,29 @@ test.describe('多场所共用一套工作台', () => {
         const depth = detail.getByRole('group', { name: '历史盘口' })
         await expect(depth.getByRole('list', { name: '买', exact: true }).getByRole('listitem')).toHaveCount(5)
         await expect(depth.getByRole('list', { name: '卖', exact: true }).getByRole('listitem')).toHaveCount(5)
+        const reference = detail.getByRole('list', { name: '下单时对手盘对照' })
+        await expect(reference).toContainText('按已成量，不含费用')
+        const order = market!.orders.find((o) => o.client_order_id === 'BOOK-1')!
+        const sim = simInstrumentByRef(String(order.instrument_id))!
+        const offers = simDepth(sim, Number(order.ts_submitted), 1, 5).asks
+        let available = 0,
+          value = 0
+        for (const { price, amount } of offers) {
+          if (price > tick.price || available >= tick.amount) break
+          const take = Math.min(amount, tick.amount - available)
+          available += take
+          value += take * price
+        }
+        await expect(stat('depth-covered')).toContainText('卖盘覆盖 / 已成量')
+        if (available < tick.amount) {
+          await expect(stat('depth-covered')).toContainText(/超出限价|深度不足/)
+          expect(await display('depth-average')).toBe('—')
+          expect(await display('depth-difference')).toBe('—')
+        } else {
+          expect(Number(await display('depth-average'))).toBeCloseTo(value / tick.amount, 4)
+          expect(Number.parseFloat(await display('depth-difference'))).toBeCloseTo(tick.price * tick.amount - value, 4)
+          await expect(stat('depth-difference')).toContainText('USDT')
+        }
         await shot(page, 'sim-order-depth')
         await button('BOOK-2').click()
         await expect(detail).toContainText('上次回报后，市场成交均超出限价')

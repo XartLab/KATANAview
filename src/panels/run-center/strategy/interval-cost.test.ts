@@ -6,6 +6,7 @@ import { compareBenchmarks } from './strategy-benchmarks'
 import { executionRows } from './execution-monitor'
 import type { BoardOrder } from './types'
 import {
+  compareDepth,
   costBreakdown,
   orderCost,
   orderMismatch,
@@ -159,6 +160,78 @@ it('刷新后的在途观察窗口跟随新回报，结束后严格使用终态�
     tradesSinceReport(intervalSnapshot({ ...current, side: 'buy', limit: '100' }, late, coverage), active[0]),
   ).toEqual({ total: 2, eligible: 1 })
   expect(tradesSinceReport(intervalSnapshot(current, late, null), active[0])).toBeNull()
+})
+
+it('按已成量取下单时的真实对手档，最后一档只用所需量，买卖方向都以多付、少收为正', () => {
+  const asks = [
+    { price: 99, amount: 60 },
+    { price: 100, amount: 80 },
+  ]
+  const bids = [
+    { price: 98, amount: 70 },
+    { price: 97, amount: 50 },
+  ]
+  const book = {
+    instrument: w.instrument,
+    time: w.start,
+    mid: '98.5',
+    bids,
+    asks,
+    quote: { bid: 98, ask: 99, bidSize: 70, askSize: 60 },
+  }
+  const rows = executionRows([baseOrder], 100, null)
+  const f = { ...fill, order: rows[0].key }
+  const compare = (trade = f) => compareDepth(book, w, rows, rows[0], [trade])
+  // 实付 10000。静态买入 60×99 + 40×100 = 9940，实付多 60。5 元实收费用不计进价差。
+  expect(compare()).toMatchObject({
+    price: '99.4',
+    average: '100',
+    count: 2,
+    covered: '100',
+    difference: '60',
+    currency: 'CNY',
+  })
+  expect(compare({ ...f, fees: null })).toMatchObject({ difference: '60' })
+  expect(compare({ ...f, price: '99' })).toMatchObject({ difference: '-40' })
+  const sell = executionRows([{ ...baseOrder, orderSide: 'SELL', price: '97' }], 100, null)
+  expect(
+    compareDepth(book, orderWindow(sell, sell[0])!, sell, sell[0], [{ ...f, side: 'sell', price: '97' }]),
+  ).toMatchObject({ price: '97.7', difference: '70' })
+  const partial = executionRows([{ ...baseOrder, orderStatus: 'PARTIALLY_FILLED', filledQty: '50' }], 100, null)
+  expect(compareDepth(book, w, partial, partial[0], [{ ...f, qty: '50' }])).toMatchObject({
+    price: '99',
+    quantity: '50',
+    count: 1,
+    difference: '50',
+  })
+  expect(compare({ ...f, time: w.start }).issue).toBe('time')
+  expect(compare({ ...f, order: 'another' }).issue).toBe('identity')
+  expect(compareDepth(book, w, rows, rows[0], [f], true).issue).toBe('spec')
+  const contracts = { ...f, spec: { kind: 'linear' as const, contractSize: '0.01', quote: 'USDT' } }
+  expect(compareDepth(book, w, rows, rows[0], [contracts])).toMatchObject({
+    quantity: '1',
+    price: '99',
+    difference: '1',
+    currency: 'USDT',
+  })
+  const small = { ...book, asks: asks.slice(0, 1) }
+  expect(compareDepth(small, w, rows, rows[0], [f])).toMatchObject({
+    price: null,
+    covered: '60',
+    limited: false,
+    difference: null,
+  })
+  const changed = executionRows(
+    [{ ...baseOrder, amended: true, amendments: [{ time: 20, note: 'price 99 → 100' }] }],
+    100,
+    null,
+  )
+  expect(compareDepth(book, orderWindow(changed, changed[0])!, changed, changed[0], [f])).toMatchObject({
+    price: null,
+    covered: '60',
+    limited: true,
+    difference: null,
+  })
 })
 
 it('仅对可核实的同一委托按数量加权，费用同币相加，缺价或混用基准不报整单成本', () => {

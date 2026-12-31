@@ -678,6 +678,67 @@ export async function readExecutionBook(
 
 export type ExecutionBook = NonNullable<Awaited<ReturnType<typeof readExecutionBook>>>
 
+// 只比较已成数量的成交价和提交当时对手方挂单，不推算缺档、排队、费率和可保证成交量。
+export function compareDepth(
+  book: ExecutionBook,
+  w: WindowSpec,
+  rows: readonly ExecutionRow[],
+  selected: ExecutionRow,
+  fills: readonly CostFill[],
+  rawQuantity = false,
+) {
+  const { order } = selected
+  const issue = orderMismatch(w, rows, selected, fills)
+  if (issue) return { issue } as const
+  const spec = fills[0].spec!
+  if (rawQuantity || spec.kind === 'future') return { issue: 'spec' } as const
+  if (
+    book.instrument !== w.instrument ||
+    book.instrument !== order.instrumentId ||
+    book.time !== order.submittedAt ||
+    book.time < w.start ||
+    book.time > w.end ||
+    fills.some((f) => f.time! <= book.time)
+  )
+    return { issue: 'time' } as const
+  const terms = limitsOf(order, book.time, order.endTime ?? w.end)
+  if (!terms) return { issue: 'ambiguous' } as const
+  const limit = parseDec(terms.limit)
+  const buy = w.side === 'buy'
+  const qty = dec(selected.filled!).times(spec.contractSize)
+  let remaining = qty,
+    amount = ZERO,
+    count = 0,
+    limited = false
+  for (const { price, amount: size } of buy ? book.asks : book.bids) {
+    const eligible = eligibleAt(w, book.time, String(price))
+    if (eligible === null) return { issue: 'ambiguous' } as const
+    if (!eligible || !isEligible(w.side, limit, price)) {
+      limited = true
+      break
+    }
+    const offered = dec(String(size))
+    const take = offered.lt(remaining) ? offered : remaining
+    amount = amount.plus(take.times(String(price)))
+    remaining = remaining.minus(take)
+    count++
+    if (remaining.isZero()) break
+  }
+  const actual = fills.reduce((total, f) => total.plus(dec(f.qty).times(f.price)), ZERO).times(spec.contractSize)
+  return {
+    issue: null,
+    currency: spec.quote,
+    quantity: canon(qty),
+    covered: canon(qty.minus(remaining)),
+    count,
+    limited,
+    buy,
+    average: canon(actual.div(qty)),
+    price: remaining.isZero() ? canon(amount.div(qty)) : null,
+    difference: remaining.isZero() ? canon(buy ? actual.minus(amount) : amount.minus(actual)) : null,
+  }
+}
+
 // 下单时的历史盘口是独立比较口径。不可替换原始到达价，也不与同毫秒成交猜先后。
 export function priceFromBook(fills: CostFill[], book: ExecutionBook | null | undefined) {
   if (

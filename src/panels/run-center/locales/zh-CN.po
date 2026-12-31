@@ -943,6 +943,10 @@ msgstr "上限（必填，超过就停并写明原因）"
 msgid "上面是现在的数量，看过再回答。"
 msgstr "上面是现在的数量，看过再回答。"
 
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "下一档超出限价"
+msgstr "下一档超出限价"
+
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "下一笔"
 msgstr "下一笔"
@@ -980,6 +984,10 @@ msgstr "下单时中间价"
 #: src/panels/run-center/strategy/ExecutionBook.tsx
 msgid "下单时刻没有可核实的双边盘口"
 msgstr "下单时刻没有可核实的双边盘口"
+
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "下单时对手盘对照"
+msgstr "下单时对手盘对照"
 
 #: src/panels/run-center/strategy/ExecutionBook.tsx
 msgid "下单时盘口"
@@ -1148,6 +1156,10 @@ msgstr "买卖"
 #: src/panels/run-center/strategy/ExecutionBook.tsx
 msgid "买盘"
 msgstr "买盘"
+
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "买盘覆盖 / 已成量"
+msgstr "买盘覆盖 / 已成量"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 #: src/panels/run-center/task-runs-model.ts
@@ -2310,6 +2322,10 @@ msgstr "卖单"
 #: src/panels/run-center/strategy/ExecutionBook.tsx
 msgid "卖盘"
 msgstr "卖盘"
+
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "卖盘覆盖 / 已成量"
+msgstr "卖盘覆盖 / 已成量"
 
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
 msgid "占已估值持仓"
@@ -3719,6 +3735,26 @@ msgstr "实盘账户 {account}，确认后会真的平仓。"
 msgid "实际偏离"
 msgstr "实际偏离"
 
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "实际均价"
+msgstr "实际均价"
+
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "实际多付"
+msgstr "实际多付"
+
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "实际多收"
+msgstr "实际多收"
+
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "实际少付"
+msgstr "实际少付"
+
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "实际少收"
+msgstr "实际少收"
+
 #: src/panels/run-center/strategy/PortfolioWeights.tsx
 msgid "实际数量"
 msgstr "实际数量"
@@ -3747,6 +3783,10 @@ msgstr "审计"
 #: src/panels/run-center/InstancesView.tsx
 msgid "对实例 {id} 发出{name}"
 msgstr "对实例 {id} 发出{name}"
+
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "对手盘均价"
+msgstr "对手盘均价"
 
 #: src/panels/run-center/Channels.tsx
 msgid "对话"
@@ -4095,6 +4135,10 @@ msgstr "已计 {0}/{1} 笔"
 #: src/panels/run-center/strategy/StrategyBenchmarks.tsx
 msgid "已计入 {n}/{total} 单"
 msgstr "已计入 {n}/{total} 单"
+
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "已记录的深度不足"
+msgstr "已记录的深度不足"
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "已记录费用"
@@ -5035,6 +5079,10 @@ msgstr "成交与委托不符"
 msgid "成交与委托时段、品种或方向不符"
 msgstr "成交与委托时段、品种或方向不符"
 
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "成交与委托未对上"
+msgstr "成交与委托未对上"
+
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "成交与成本"
 msgstr "成交与成本"
@@ -5055,6 +5103,10 @@ msgstr "成交了 {filled}，撤掉 {rest}"
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "成交价"
 msgstr "成交价"
+
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "成交价差额"
+msgstr "成交价差额"
 
 #: src/panels/run-center/strategy/use-cost-exclusions.ts
 msgid "成交前价"
@@ -5553,6 +5605,10 @@ msgstr "按品种比较权重"
 msgid "按场所"
 msgstr "按场所"
 
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "按已成量，不含费用"
+msgstr "按已成量，不含费用"
+
 #: src/panels/run-center/strategy/StrategyBenchmarks.tsx
 msgid "按币种与基准分组"
 msgstr "按币种与基准分组"
@@ -5951,6 +6007,7 @@ msgstr "改价 {id}：引擎已受理。{message}"
 msgid "改价回报与市场成交在同一毫秒，无法确认限价先后"
 msgstr "改价回报与市场成交在同一毫秒，无法确认限价先后"
 
+#: src/panels/run-center/strategy/ExecutionBook.tsx
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "改价记录不全或与成交先后不明"
 msgstr "改价记录不全或与成交先后不明"
@@ -6140,6 +6197,7 @@ msgstr "无法唯一关联原委托，仅显示账户结果"
 msgid "无法核对成交"
 msgstr "无法核对成交"
 
+#: src/panels/run-center/strategy/ExecutionBook.tsx
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "无法核对成交与市场的数量单位"
 msgstr "无法核对成交与市场的数量单位"
@@ -7669,6 +7727,10 @@ msgstr "用 1 分钟 K 线试跑"
 msgid "用上一份报告测试发送"
 msgstr "用上一份报告测试发送"
 
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "用到第 {count} 档"
+msgstr "用到第 {count} 档"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "用途"
 msgstr "用途"
@@ -7761,6 +7823,10 @@ msgstr "监控规则"
 #: src/panels/run-center/TaskForm.tsx
 msgid "盘前早报（08:30）"
 msgstr "盘前早报（08:30）"
+
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "盘口与成交先后无法核实"
+msgstr "盘口与成交先后无法核实"
 
 #: src/panels/run-center/strategy/StrategyBenchmarks.tsx
 msgid "盘口中价"
