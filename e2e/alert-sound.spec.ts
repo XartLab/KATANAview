@@ -77,3 +77,29 @@ test('建提醒时选声音：选了放一遍，触发时放的就是这一段',
   await expect.poll(async () => (await samples()).length).toBe(2)
   expect((await samples())[1]).toBe(picked)
 })
+
+test('价格提醒还没加载出来时盲打的数，不接到预填的价格后面', async ({ page, setTime: _setTime }) => {
+  test.setTimeout(120_000)
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  let asked = false
+  await page.route(/\/assets\/AlertDialog-[^/]*\.js/, async (route) => {
+    asked = true
+    await held
+    await route.continue()
+  })
+  await openAndConnect(page)
+  await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toContainText(/现价 \d/)
+  await expect.poll(() => asked).toBe(true)
+  await chart(page).locator('.kc-chart-plot').click()
+  await page.keyboard.press('Alt+a')
+  // 分块被扣住时页面上还没有对话框；等接键盘的那层挂上再打字。
+  await page.waitForTimeout(500)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  for (const key of '123456') await page.keyboard.press(key)
+  release()
+  const price = page.getByRole('dialog', { name: '新建提醒' }).getByRole('spinbutton', { name: '价格' })
+  await expect(price).toBeFocused()
+  // 框里预填着现价且全选：盲打的数替换它，不接在后面拼成另一个价格。
+  await expect(price).toHaveValue('123456')
+})
