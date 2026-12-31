@@ -4009,48 +4009,6 @@ button.kc-object-name:hover {
 .kc-wl-message.is-bad {
   color: var(--signal-amber);
 }
-.kc-wl-search {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  margin: 6px var(--inset-x);
-  padding: 0 8px;
-  border: 1px solid var(--line-100);
-  border-radius: var(--radius-sm);
-  color: var(--ink-300);
-}
-.kc-wl-search:focus-within {
-  border-color: var(--line-200);
-}
-.kc-wl-search svg {
-  flex: none;
-  width: 13px;
-  height: 13px;
-}
-.kc-wl-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--ink-100);
-  font: var(--text-data) var(--font-sans);
-  font-weight: 400;
-  line-height: 1;
-}
-.kc-wl-search input::placeholder {
-  color: var(--ink-300);
-}
-.kc-wl-search button {
-  display: inline-flex;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink-300);
-  cursor: pointer;
-}
 .kc-wl-body {
   position: relative;
   flex: 1;

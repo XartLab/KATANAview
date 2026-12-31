@@ -1814,6 +1814,11 @@ msgstr "深证成指"
 msgid "添加组件"
 msgstr "添加组件"
 
+#: src/panels/analysis/BoardLibrary.tsx
+#: src/panels/analysis/ToolMenu.tsx
+msgid "清空搜索"
+msgstr "清空搜索"
+
 #: src/panels/analysis/FocusField.tsx
 msgid "清除关注方向"
 msgstr "清除关注方向"

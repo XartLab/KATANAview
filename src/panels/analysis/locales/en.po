@@ -1814,6 +1814,11 @@ msgstr "SZSE Component"
 msgid "添加组件"
 msgstr "Add component"
 
+#: src/panels/analysis/BoardLibrary.tsx
+#: src/panels/analysis/ToolMenu.tsx
+msgid "清空搜索"
+msgstr "Clear search"
+
 #: src/panels/analysis/FocusField.tsx
 msgid "清除关注方向"
 msgstr "Clear focus"

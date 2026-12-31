@@ -25454,6 +25454,7 @@ msgid "hotkey.dom.clearChanges.name"
 msgstr "Clear order changes"
 
 #: src/analysis/adapters/FormulaRail.tsx
+#: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/adapters/ReminderListView.tsx
 #: src/panels/CatalogItems.tsx
 #: src/shell/connections/ProviderPicker.tsx
