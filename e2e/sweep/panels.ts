@@ -5,6 +5,7 @@ import { appendFileSync, readFileSync } from 'node:fs'
 import { test, type Page } from '@playwright/test'
 import { openPanel, SIM1 } from '../support'
 import { runA11yTree } from './a11y-tree'
+import { runInterruptCheck } from './interrupt-check'
 import { runKeyboardWalk } from './keyboard-walk'
 import { runDelayedSkeletonAndLayoutShift } from './skeleton-layout-shift'
 import {
@@ -416,6 +417,18 @@ for (const item of items) {
               note: summary.note,
             })
           }
+        }
+        if (isCheckEnabled(enabledChecks, 'interrupt')) {
+          const intr = await runInterruptCheck(page, { within: '#pane' })
+          note(intr.findings)
+          recordMetric({
+            check: intr.check,
+            status: intr.status,
+            checked: intr.checked,
+            failedCount: intr.failedCount,
+            notMeasuredCount: intr.notMeasuredCount,
+            note: intr.note,
+          })
         }
         if (isCheckEnabled(enabledChecks, 'dead-buttons')) {
           const db = await deadButtons(page)
