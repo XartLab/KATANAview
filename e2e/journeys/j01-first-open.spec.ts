@@ -91,6 +91,8 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
       await expect(items.nth(index).getByRole('button', { name, exact: true })).toBeVisible()
     await expect(items.getByRole('button', { name: 'A 股复盘', exact: true })).toHaveCount(1)
     await expect(items.getByRole('button', { name: 'A 股盘面', exact: true })).toHaveCount(0)
+    // 模板库是当场打开的，「新建」菜单可能还在收起动画里；等它收完，Esc 才落到模板库上。
+    await expect(page.getByRole('menu')).toHaveCount(0)
     await page.keyboard.press('Escape')
     await expect(library).toHaveCount(0)
   })
