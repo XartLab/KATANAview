@@ -231,6 +231,80 @@ describe('资金费算进今日盈亏与日亏 / 日盈限额（#3650）', () =>
     expect(view.evaluation.statuses[0]).toMatchObject({ current: '60', level: 'breached' })
     expect(env.gateway.place(market(env.account, 'buy', '1'), 'ui')).toMatchObject({ ok: false, code: 'risk' })
   })
+
+  it('日亏限额不以收到资金费抵亏损：亏 60 收 40 仍按 60 拦；亏 60 付 40 按 100 拦；付 40 收 30 按 40 拦', async () => {
+    // 例 1：先收到 40 资金费，再亏 60 → 今日盈亏 -20，日亏限额 50 按 60 触发并拒开新仓
+    const env1 = await setup()
+    env1.setLimit('dailyLoss', '50')
+    const write1 = env1.ledger.claimAdapter('funding')
+    expect(
+      write1({
+        type: 'cashflow.add',
+        account: env1.account,
+        cashflows: [{ time: t(5), kind: 'funding', currency: 'USDT', amount: '40', instrument: PERP }],
+      }).ok,
+    ).toBe(true)
+    expect(env1.gateway.place(market(env1.account, 'buy', '10'), 'ui')).toMatchObject({ ok: true })
+    env1.fake.feed(PERP, [rawPrint(t(10), 100, 10)])
+    env1.fake.feed(PERP, [rawPrint(t(20), 94, 1)])
+    const view1 = env1.gateway.risk.view(env1.account)!
+    expect(view1.evaluation.pnl.total.toFixed()).toBe('-20')
+    expect(view1.evaluation.pnl.lossTotal.toFixed()).toBe('-60')
+    expect(view1.evaluation.statuses[0]).toMatchObject({ current: '60', level: 'breached' })
+    const refused1 = env1.gateway.place(market(env1.account, 'buy', '1'), 'ui')
+    expect(refused1).toMatchObject({ ok: false, code: 'risk' })
+    expect(why(refused1 as Parameters<typeof why>[0])).toContain('当前 60')
+
+    // 例 2：亏 60 未越限额 80，再付 40 资金费 → 今日盈亏 -100，日亏限额按 100 触发
+    const env2 = await setup()
+    env2.setLimit('dailyLoss', '80')
+    expect(env2.gateway.place(market(env2.account, 'buy', '10'), 'ui')).toMatchObject({ ok: true })
+    env2.fake.feed(PERP, [rawPrint(t(10), 100, 10)])
+    env2.fake.feed(PERP, [rawPrint(t(20), 94, 1)])
+    expect(env2.gateway.risk.view(env2.account)!.evaluation.statuses[0]).toMatchObject({ current: '60', level: 'ok' })
+    const write2 = env2.ledger.claimAdapter('funding')
+    expect(
+      write2({
+        type: 'cashflow.add',
+        account: env2.account,
+        cashflows: [{ time: t(25), kind: 'funding', currency: 'USDT', amount: '-40', instrument: PERP }],
+      }).ok,
+    ).toBe(true)
+    const view2 = env2.gateway.risk.view(env2.account)!
+    expect(view2.evaluation.pnl.total.toFixed()).toBe('-100')
+    expect(view2.evaluation.pnl.lossTotal.toFixed()).toBe('-100')
+    expect(view2.evaluation.statuses[0]).toMatchObject({ current: '100', level: 'breached' })
+    const refused2 = env2.gateway.place(market(env2.account, 'buy', '1'), 'ui')
+    expect(refused2).toMatchObject({ ok: false, code: 'risk' })
+    expect(why(refused2 as Parameters<typeof why>[0])).toContain('当前 100')
+
+    // 例 3：隔夜仓位今日先收 30 再付 40 → 今日盈亏 -10，日亏限额 35 逐笔分开看按 40 触发，减仓放行
+    const env3 = await setup()
+    env3.setLimit('dailyLoss', '35')
+    expect(env3.gateway.place(market(env3.account, 'buy', '10'), 'ui')).toMatchObject({ ok: true })
+    env3.fake.feed(PERP, [rawPrint(t(10), 100, 10)])
+    const day2 = START + 24 * HOUR
+    env3.fake.setTime(day2)
+    const write3 = env3.ledger.claimAdapter('funding')
+    expect(
+      write3({
+        type: 'cashflow.add',
+        account: env3.account,
+        cashflows: [
+          { time: day2 + 10, kind: 'funding', currency: 'USDT', amount: '30', instrument: PERP },
+          { time: day2 + 20, kind: 'funding', currency: 'USDT', amount: '-40', instrument: PERP },
+        ],
+      }).ok,
+    ).toBe(true)
+    const view3 = env3.gateway.risk.view(env3.account)!
+    expect(view3.evaluation.pnl.total.toFixed()).toBe('-10')
+    expect(view3.evaluation.pnl.lossTotal.toFixed()).toBe('-40')
+    expect(view3.evaluation.statuses[0]).toMatchObject({ current: '40', level: 'breached' })
+    const refused3 = env3.gateway.place(market(env3.account, 'buy', '1'), 'ui')
+    expect(refused3).toMatchObject({ ok: false, code: 'risk' })
+    expect(why(refused3 as Parameters<typeof why>[0])).toContain('当前 40')
+    expect(env3.gateway.place(market(env3.account, 'sell', '4'), 'ui')).toMatchObject({ ok: true })
+  })
 })
 
 describe('动作：锁定', () => {

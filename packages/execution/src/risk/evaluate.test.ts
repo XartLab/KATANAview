@@ -111,10 +111,10 @@ describe('evaluateAccount', () => {
   it('只算这个账户的限额', () => {
     expect(evaluateAccount(ctx({ limits: [{ ...lim('dailyLoss', '1'), accountId: 'b' }] })).statuses).toEqual([])
   })
-  it('资金费同时驱动日亏与日盈上限：付出的算亏、收到的抵扣并算盈（#3650）', () => {
-    const flow = (amount: string): Cashflow =>
+  it('日亏限额只计今日付出的资金费且逐笔分开看，今日盈亏与日盈上限照旧收付相抵（#3650）', () => {
+    const flow = (id: string, amount: string): Cashflow =>
       ({
-        id: `cf-${amount}`,
+        id,
         accountId: 'a',
         time: DAY + 3600_000,
         kind: 'funding',
@@ -123,24 +123,67 @@ describe('evaluateAccount', () => {
         instrument: 'P',
         note: '',
       }) as Cashflow
-    const paid = evaluateAccount(
-      ctx({ limits: [lim('dailyLoss', '50'), lim('dailyProfit', '50')], cashflows: [flow('-60')] }),
+    const closed = (pnl: string) =>
+      ({
+        accountId: 'a',
+        closeId: 'c1',
+        key: 'k1',
+        closeTime: DAY + 3600_000,
+        pnl,
+        pnlCurrency: 'USDT',
+        fees: [],
+        flags: [],
+      }) as never
+
+    // 例 1：亏 60、收到 40 → 日亏限额按亏 60 算，今日盈亏 -20
+    const lossAndReceive = evaluateAccount(
+      ctx({
+        limits: [lim('dailyLoss', '50'), lim('dailyProfit', '50')],
+        rows: [closed('-60')],
+        cashflows: [flow('f1', '40')],
+      }),
     )
-    expect(paid.pnl.funding.toFixed()).toBe('-60')
-    expect(paid.statuses.map((s) => [s.limit.kind, s.current, s.level])).toEqual([
+    expect(lossAndReceive.pnl.total.toFixed()).toBe('-20')
+    expect(lossAndReceive.pnl.lossTotal.toFixed()).toBe('-60')
+    expect(lossAndReceive.statuses.map((s) => [s.limit.kind, s.current, s.level])).toEqual([
       ['dailyLoss', '60', 'breached'],
       ['dailyProfit', '0', 'ok'],
     ])
-    const netted = evaluateAccount(
-      ctx({ limits: [lim('dailyLoss', '50'), lim('dailyProfit', '50')], cashflows: [flow('-60'), flow('25')] }),
+
+    // 例 2：亏 60、付出 40 → 日亏限额按亏 100 算，今日盈亏 -100
+    const lossAndPay = evaluateAccount(
+      ctx({
+        limits: [lim('dailyLoss', '80'), lim('dailyProfit', '50')],
+        rows: [closed('-60')],
+        cashflows: [flow('f2', '-40')],
+      }),
     )
-    expect(netted.pnl.funding.toFixed()).toBe('-35')
-    expect(netted.statuses.map((s) => [s.limit.kind, s.current, s.level])).toEqual([
-      ['dailyLoss', '35', 'ok'],
+    expect(lossAndPay.pnl.total.toFixed()).toBe('-100')
+    expect(lossAndPay.pnl.lossTotal.toFixed()).toBe('-100')
+    expect(lossAndPay.statuses.map((s) => [s.limit.kind, s.current, s.level])).toEqual([
+      ['dailyLoss', '100', 'breached'],
       ['dailyProfit', '0', 'ok'],
     ])
+
+    // 例 3：付 40、收 30 → 日亏限额逐笔分开看算 40，今日盈亏 -10
+    const payAndReceive = evaluateAccount(
+      ctx({
+        limits: [lim('dailyLoss', '35'), lim('dailyProfit', '50')],
+        cashflows: [flow('f3', '-40'), flow('f4', '30')],
+      }),
+    )
+    expect(payAndReceive.pnl.funding.toFixed()).toBe('-10')
+    expect(payAndReceive.pnl.fundingPaid.toFixed()).toBe('40')
+    expect(payAndReceive.pnl.total.toFixed()).toBe('-10')
+    expect(payAndReceive.pnl.lossTotal.toFixed()).toBe('-40')
+    expect(payAndReceive.statuses.map((s) => [s.limit.kind, s.current, s.level])).toEqual([
+      ['dailyLoss', '40', 'breached'],
+      ['dailyProfit', '0', 'ok'],
+    ])
+
+    // 纯收到资金费：今日盈亏与日盈上限照旧计入
     const received = evaluateAccount(
-      ctx({ limits: [lim('dailyLoss', '50'), lim('dailyProfit', '50')], cashflows: [flow('55')] }),
+      ctx({ limits: [lim('dailyLoss', '50'), lim('dailyProfit', '50')], cashflows: [flow('f5', '55')] }),
     )
     expect(received.pnl.funding.toFixed()).toBe('55')
     expect(received.statuses.map((s) => [s.limit.kind, s.current, s.level])).toEqual([

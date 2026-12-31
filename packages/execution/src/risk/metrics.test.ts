@@ -200,7 +200,7 @@ describe('dailyPnl：没平仓位的开仓手续费成交时就算（#3642）', 
   })
 })
 
-describe('dailyPnl：今日结算的资金费净额（#3650）', () => {
+describe('dailyPnl：今日结算的资金费（#3650）', () => {
   const flow = (id: string, amount: string, time: number, extra: Partial<Cashflow> = {}): Cashflow =>
     ({
       id,
@@ -236,7 +236,9 @@ describe('dailyPnl：今日结算的资金费净额（#3650）', () => {
     })
     expect(result.floating.toFixed()).toBe('0')
     expect(result.funding.toFixed()).toBe('-12.5')
+    expect(result.fundingPaid.toFixed()).toBe('12.5')
     expect(result.total.toFixed()).toBe('-12.5')
+    expect(result.lossTotal.toFixed()).toBe('-12.5')
     const noQuote = dailyPnl({
       account,
       rows: [],
@@ -247,32 +249,71 @@ describe('dailyPnl：今日结算的资金费净额（#3650）', () => {
       window,
     })
     expect(noQuote.funding.toFixed()).toBe('-12.5')
+    expect(noQuote.fundingPaid.toFixed()).toBe('12.5')
     expect(noQuote.total.toFixed()).toBe('-12.5')
+    expect(noQuote.lossTotal.toFixed()).toBe('-12.5')
   })
 
-  it('收到的资金费算正收益，与付出的资金费及交易盈亏合并算净额', () => {
-    const result = dailyPnl({
+  it('今日盈亏收付相抵，日亏口径只计付出的资金费且逐笔分开看（三个示例）', () => {
+    // 例 1：亏 60、收到 40 → 今日盈亏 -20，日亏口径按亏 60 算
+    const lossAndReceive = dailyPnl({
       account,
-      rows: [row('c1', '-10', 1)],
+      rows: [row('c1', '-60', 1)],
       positions: [],
-      cashflows: [flow('f1', '-12.5', DAY + 8 * H), flow('f2', '8', DAY + 16 * H)],
+      cashflows: [flow('f1', '40', DAY + 8 * H)],
       specs,
       prices: new Map(),
       window,
     })
-    expect(result.funding.toFixed()).toBe('-4.5')
-    expect(result.total.toFixed()).toBe('-14.5')
+    expect(lossAndReceive.funding.toFixed()).toBe('40')
+    expect(lossAndReceive.fundingPaid.toFixed()).toBe('0')
+    expect(lossAndReceive.total.toFixed()).toBe('-20')
+    expect(lossAndReceive.lossTotal.toFixed()).toBe('-60')
+
+    // 例 2：亏 60、付出 40 → 今日盈亏 -100，日亏口径按亏 100 算
+    const lossAndPay = dailyPnl({
+      account,
+      rows: [row('c1', '-60', 1)],
+      positions: [],
+      cashflows: [flow('f2', '-40', DAY + 8 * H)],
+      specs,
+      prices: new Map(),
+      window,
+    })
+    expect(lossAndPay.funding.toFixed()).toBe('-40')
+    expect(lossAndPay.fundingPaid.toFixed()).toBe('40')
+    expect(lossAndPay.total.toFixed()).toBe('-100')
+    expect(lossAndPay.lossTotal.toFixed()).toBe('-100')
+
+    // 例 3：付 40、收 30 → 今日盈亏 -10，日亏口径不先相抵、算 40
+    const payAndReceive = dailyPnl({
+      account,
+      rows: [],
+      positions: [],
+      cashflows: [flow('f3', '-40', DAY + 8 * H), flow('f4', '30', DAY + 16 * H)],
+      specs,
+      prices: new Map(),
+      window,
+    })
+    expect(payAndReceive.funding.toFixed()).toBe('-10')
+    expect(payAndReceive.fundingPaid.toFixed()).toBe('40')
+    expect(payAndReceive.total.toFixed()).toBe('-10')
+    expect(payAndReceive.lossTotal.toFixed()).toBe('-40')
+
+    // 纯收到资金费：今日盈亏计正收益，日亏口径不产生亏损
     const gainOnly = dailyPnl({
       account,
       rows: [],
       positions: [],
-      cashflows: [flow('f3', '20', DAY + 8 * H)],
+      cashflows: [flow('f5', '20', DAY + 8 * H)],
       specs,
       prices: new Map(),
       window,
     })
     expect(gainOnly.funding.toFixed()).toBe('20')
+    expect(gainOnly.fundingPaid.toFixed()).toBe('0')
     expect(gainOnly.total.toFixed()).toBe('20')
+    expect(gainOnly.lossTotal.toFixed()).toBe('0')
   })
 
   it('只算本账户今日 [start, end) 的同币种资金费；出入金、其他流水与异币种资金费不混算', () => {
@@ -295,7 +336,9 @@ describe('dailyPnl：今日结算的资金费净额（#3650）', () => {
       window,
     })
     expect(result.funding.toFixed()).toBe('-5')
+    expect(result.fundingPaid.toFixed()).toBe('5')
     expect(result.total.toFixed()).toBe('-5')
+    expect(result.lossTotal.toFixed()).toBe('-5')
     expect(result.otherCurrency).toBe(1)
   })
 })
