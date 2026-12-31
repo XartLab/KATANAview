@@ -55,6 +55,17 @@ const ISOLATED = [
   'src/agent/market.test.ts',
   // All Prices 的工作区验收也替换 service-sources，同样需要独立模块缓存。
   'src/agent/all-prices-acceptance.test.ts',
+  // 在测试里起 Vite 开发服务器的：关掉以后模块图仍留在内存里（共用 worker 里实测 react-dom 源码留了 9 份），
+  // 单独的 worker 跑完就整个回收。新写这类测试也列进来。
+  'src/shell/TrialBar.test.tsx',
+  'src/shell/agents/TodayProvider.test.tsx',
+  'src/shell/connections/ConnectionsDialog.test.tsx',
+  'src/panels/kit/toolbar/MenuEntries.test.tsx',
+  'src/panels/run-center/InstancesView.test.tsx',
+  'src/panels/run-center/PlanLevelsDialog.test.tsx',
+  'src/panels/inbox/inbox-body.test.ts',
+  'src/panels/alice-session/ToolCard.test.tsx',
+  'src/panels/chart/ashare-chart.test.ts',
 ]
 // 计时门限的性能测试：门限按安静机器上的热读定（见各文件开头），跟其余几百个文件并发跑时会被抢 CPU。
 // 2026-11-10 在 16 核机器上实测 read-perf 整段读中位数：单独跑 36 ms，全量并发跑 100.7 ms；CI 上 144.6 ms 超 135 ms 门限（run 42687166369）。
@@ -140,9 +151,6 @@ export default defineConfig({
   worker: { format: 'es', plugins: () => [lingui({ macroTransform: true }), messageClassesPlugin()] },
   test: {
     environment: 'node',
-    // 共用模块的 worker 里垃圾攒着不回收：不设上限时单进程堆涨到 2.3 GB，设 1.5 GB 回收得勤，测试结果和耗时不变
-    // （2026-12-31 4 核实测：全量总峰值 8.6 GB → 6.2 GB，708 s → 674 s）。1 GB 会有 worker 堆满退出，别再往下压。
-    execArgv: ['--max-old-space-size=1536'],
     // KatanaUI 0.8.0 的 use-type-to-search 导入了不带扩展名的 ./ime，交给 Vite 和浏览器构建共用解析规则。
     server: { deps: { inline: ['@katana-ui/react'] } },
     // CI 上另写一份 JUnit（junit-reports/ 已在 .gitignore），自托管 runner 的 ci-pool 靠它认出每条单测的红绿与偶发失败。
