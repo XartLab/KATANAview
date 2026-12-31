@@ -14,6 +14,8 @@ import { useRiskViews } from '../../ledger-tables/use-risk-views'
 import type { AccountRiskView } from '../../../execution/risk'
 import { limitRows, type LimitRow } from '../../ledger-tables/loss-limits-model'
 import { periodAttribution, readAttribution } from './portfolio-performance'
+import type { MarginViews } from '../../ledger-tables/use-margin-account'
+import { PortfolioSettlement } from './PortfolioSettlement'
 import { VenueChecks } from './VenueChecks'
 import { CustodyStatement } from './CustodyStatement'
 import { instanceKey } from './selection'
@@ -31,7 +33,15 @@ export function PortfolioControls({
   from,
   to,
   inspect,
+  margins,
+  instances,
+  frame,
+  now,
 }: Scope & {
+  instances?: StrategyView['instances']
+  margins: MarginViews
+  frame: StrategyView['positionAccount']
+  now: number
   account: Account
   accounts: Account[]
   inspect: (id: string) => void
@@ -40,7 +50,8 @@ export function PortfolioControls({
   const [open, setOpen] = useState(false)
   const host = usePanelHost()
   const zone = useDisplayZone()
-  const ids = JSON.stringify(accounts.filter((a) => scopeOf(a) === scopeOf(account)).map((a) => a.id))
+  const scoped = accounts.filter((a) => scopeOf(a) === scopeOf(account))
+  const ids = JSON.stringify(scoped.map((a) => a.id))
   const histories = useLedgerRead(
     useCallback(
       (ledger: Ledger) =>
@@ -63,9 +74,19 @@ export function PortfolioControls({
   return (
     <details onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>{t`跨账户对账与限额`}</summary>
-      <CustodyStatement histories={histories} from={from} to={to} />
+      <CustodyStatement
+        instances={instances}
+        accounts={scoped}
+        margins={margins}
+        frame={frame}
+        now={now}
+        histories={histories}
+        from={from}
+        to={to}
+      />
       {open && (
         <>
+          <PortfolioSettlement accounts={scoped} histories={histories} views={views} from={from} to={to} />
           <VenueChecks ids={ids} from={from} to={to} />
           <ListTable
             label={t`跨账户台账对账`}

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useRef, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
-import { parseDec } from '@katanaview/ledger'
+import { parseDec, ZERO, type Cashflow } from '@katanaview/ledger'
 import type { PaperTransferEvent, TradingOpInput } from '@katanaview/market/wire/trading'
 import { usePanelHost } from '../../kit/host'
 import { Button } from '../../../ui/Button'
@@ -9,10 +9,10 @@ import { ListTable } from '../../kit/table/ListTable'
 import { formatDateTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 
-type Props = { from: string; to: string; currency: string; amount: string }
+type Props = { from: string; to: string; currency: string; amount: string; entries?: readonly Cashflow[] }
 type Step = TradingOpInput<'account.paper.transfer'>['step']
 
-export function PaperTransferLedger({ from, to, currency, amount }: Props) {
+export function PaperTransferLedger({ from, to, currency, amount, entries }: Props) {
   const { t } = useLingui()
   const zone = useDisplayZone()
   const { execution } = usePanelHost()
@@ -50,6 +50,23 @@ export function PaperTransferLedger({ from, to, currency, amount }: Props) {
     }
   }
   const latest = new Map(records.map((r) => [r.id, r]))
+  const transit = [...latest.values()].reduce((sum, r) => sum.plus(r.transit), ZERO)
+  const posted = new Map(entries?.filter((f) => f.deletedAt === null && f.currency === currency).map((f) => [f.id, f]))
+  const reconcile = (event: PaperTransferEvent) => {
+    const flows = event.entries.map((id) => posted.get(id))
+    if (!flows.length || flows.some((f) => !f)) return t`待入账`
+    const debit = flows.filter((f) => f?.accountId === from).reduce((s, f) => s.plus(f!.amount), ZERO)
+    const credit = flows.filter((f) => f?.accountId === to).reduce((s, f) => s.plus(f!.amount), ZERO)
+    const amount = parseDec(event.amount)
+    if (!amount) return t`资料不足`
+    const matches =
+      event.phase === 'pending'
+        ? debit.eq(amount.negated()) && credit.isZero()
+        : event.phase === 'settled'
+          ? credit.eq(amount) && debit.isZero()
+          : debit.eq(amount) && (flows.length === 1 ? credit.isZero() : credit.eq(amount.negated()))
+    return matches ? t`已核平` : t`有差额`
+  }
   return (
     <section aria-label={t`本机模拟交收`}>
       <div className="kc-cost-chips">
@@ -70,6 +87,9 @@ export function PaperTransferLedger({ from, to, currency, amount }: Props) {
         )}
         <Button size="sm" disabled={busy} onClick={() => void send({ kind: 'history' })}>{t`刷新调拨流水`}</Button>
         <span>{t`确认后扣减本机模拟余额，到账后转入。冲正按原币退回。`}</span>
+        <span>
+          {t`在途资金`} {transit.toFixed()} {currency}
+        </span>
         {message && <span role="status">{message}</span>}
       </div>
       {records.length > 0 && (
@@ -79,6 +99,7 @@ export function PaperTransferLedger({ from, to, currency, amount }: Props) {
           rowId={(r) => r.id + r.phase}
           columns={[
             { id: 'time', label: t`时间`, width: 150, cell: (r) => formatDateTime(r.time, zone) },
+            ...(entries ? [{ id: 'posting', label: t`台账核对`, width: 97, cell: reconcile }] : []),
             { id: 'phase', label: t`阶段`, width: 76, cell: (r) => phases[r.phase] },
             { id: 'amount', label: t`调拨金额`, width: 96, cell: (r) => r.amount + ' ' + currency },
             { id: 'sender', label: t`转出户余额`, width: 114, cell: (r) => r.fromBalance },

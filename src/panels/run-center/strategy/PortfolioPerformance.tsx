@@ -6,6 +6,7 @@ import { PortfolioStatement, type StatementRange } from './PortfolioStatement'
 import { PortfolioLedger, ledgerWindow, type LedgerBook } from './PortfolioLedger'
 import { PortfolioControls, PortfolioCostLink } from './PortfolioControls'
 import type { StrategyView } from './types'
+import type { MarginViews } from '../../ledger-tables/use-margin-account'
 import { PortfolioEquity } from './PortfolioEquity'
 import { PortfolioContribution } from './PortfolioContribution'
 import { PortfolioHistory } from './PortfolioHistory'
@@ -34,11 +35,13 @@ export function PortfolioPerformance({
   leaves,
   specs,
   view,
+  margins,
   inspectAccount,
 }: LedgerBook & {
   account: Account
   accounts: Account[]
   now: number
+  margins: MarginViews
   view: StrategyView
   inspectAccount: (id: string) => void
 }) {
@@ -167,7 +170,17 @@ export function PortfolioPerformance({
           now={now}
           tools={(from, to, strategy) => (
             <>
-              <PortfolioControls account={account} accounts={accounts} from={from} to={to} inspect={inspectAccount} />
+              <PortfolioControls
+                margins={margins}
+                instances={view.instances}
+                frame={view.positionAccount}
+                now={now}
+                account={account}
+                accounts={accounts}
+                from={from}
+                to={to}
+                inspect={inspectAccount}
+              />
               <PortfolioCostLink
                 view={view}
                 account={account.id}
@@ -182,6 +195,10 @@ export function PortfolioPerformance({
       ) : (
         <>
           <PortfolioControls
+            margins={margins}
+            instances={view.instances}
+            frame={view.positionAccount}
+            now={now}
             account={account}
             accounts={accounts}
             from={range?.from ?? since}

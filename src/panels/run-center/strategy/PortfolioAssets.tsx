@@ -357,6 +357,7 @@ export function PortfolioAssets({
               account={account}
               accounts={accounts}
               view={view}
+              margins={input.margins}
               inspectAccount={choose}
               now={view.now ?? 0}
             />
