@@ -31754,7 +31754,7 @@ msgstr "还没结束，委托可撤"
 #. js-lingui-explicit-id
 #: packages/service/src/chat/config.ts
 msgid "service.chat.notConfigured"
-msgstr "还没配模型：在「连接 → Agent」加凭据，或设 ANTHROPIC_API_KEY"
+msgstr "还没配模型：在「连接 → Agent」加凭据；用环境变量 ANTHROPIC_API_KEY 或 KATANA_CHAT_MODEL 的，设完重启服务"
 
 #: src/connections/connect/connection-view.ts
 msgid "还没配置"
@@ -33722,8 +33722,8 @@ msgstr "配置包的版本是 {0}，这一版只认 1"
 
 #. placeholder {0}: needToken.map((item) => item.name).join('、')
 #: src/shell/connections/SourcesImport.tsx
-msgid "配置文件不带 token，{0} 需重新填"
-msgstr "配置文件不带 token，{0} 需重新填"
+msgid "配置文件不带 token，{0} 需重新填：点这一行的「设置」"
+msgstr "配置文件不带 token，{0} 需重新填：点这一行的「设置」"
 
 #. placeholder {0}: failure.problems.length
 #: src/shell/connections/CustomSourceEditor.tsx

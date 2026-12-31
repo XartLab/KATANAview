@@ -33722,7 +33722,7 @@ msgstr "This archive is version {0}; this release only reads version 1"
 
 #. placeholder {0}: needToken.map((item) => item.name).join('、')
 #: src/shell/connections/SourcesImport.tsx
-msgid "配置文件不带 token，{0} 需重新填"
+msgid "配置文件不带 token，{0} 需重新填：点这一行的「设置」"
 msgstr ""
 
 #. placeholder {0}: failure.problems.length
