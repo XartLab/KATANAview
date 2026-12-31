@@ -1,0 +1,556 @@
+{
+  "src/agent/dataset-sources-sync.ts": {
+    "setInterval": 1
+  },
+  "src/agent/ops.ts": {
+    "dateNow": 1
+  },
+  "src/analysis/adapters/AuctionScoreView.tsx": {
+    "dateNow": 2,
+    "setInterval": 1
+  },
+  "src/analysis/adapters/BoardRotationView.tsx": {
+    "raf": 2
+  },
+  "src/analysis/adapters/DataTable.tsx": {
+    "raf": 3
+  },
+  "src/analysis/adapters/DateRangeField.tsx": {
+    "dateNow": 1
+  },
+  "src/analysis/adapters/EventCalendarView.tsx": {
+    "dateNow": 1
+  },
+  "src/analysis/adapters/FormulaScreenView.tsx": {
+    "dateNow": 1
+  },
+  "src/analysis/adapters/StockLogo.tsx": {
+    "setInterval": 1
+  },
+  "src/analysis/adapters/TimelineStrip.tsx": {
+    "dateNow": 1
+  },
+  "src/analysis/adapters/use-replay.ts": {
+    "raf": 2
+  },
+  "src/analysis/adapters/use-row-enter.ts": {
+    "raf": 1
+  },
+  "src/analysis/brief/book.ts": {
+    "dateNow": 2
+  },
+  "src/analysis/brief/range-book.ts": {
+    "dateNow": 1
+  },
+  "src/analysis/brief/resolve.ts": {
+    "dateNow": 1
+  },
+  "src/analysis/cn-events-catalog.tsx": {
+    "dateNow": 1
+  },
+  "src/analysis/fetching.ts": {
+    "dateNow": 1
+  },
+  "src/analysis/fin-brief/book.ts": {
+    "dateNow": 2
+  },
+  "src/analysis/fin-brief/resolve.ts": {
+    "dateNow": 1
+  },
+  "src/analysis/functions.ts": {
+    "dateNow": 2
+  },
+  "src/analysis/use-dataset-table.ts": {
+    "dateNow": 1
+  },
+  "src/analysis/use-minute-replay.ts": {
+    "dateNow": 1
+  },
+  "src/connections/agent/alice-sim.ts": {
+    "dateNow": 13
+  },
+  "src/connections/agent/builtin-chat.ts": {
+    "dateNow": 5,
+    "setInterval": 1
+  },
+  "src/connections/agent/inbox-outages.ts": {
+    "dateNow": 1
+  },
+  "src/connections/service/alerts-mirror.ts": {
+    "setInterval": 1
+  },
+  "src/connections/service/engine-process.ts": {
+    "dateNow": 1
+  },
+  "src/connections/service/engine.ts": {
+    "dateNow": 1
+  },
+  "src/connections/service/service-link.ts": {
+    "setInterval": 1
+  },
+  "src/connections/sources/custom-source-state.ts": {
+    "dateNow": 1
+  },
+  "src/connections/sources/data-sources.ts": {
+    "dateNow": 2
+  },
+  "src/connections/sources/detected.ts": {
+    "dateNow": 1
+  },
+  "src/connections/sources/feed-traffic.ts": {
+    "setInterval": 1
+  },
+  "src/connections/sources/replay.ts": {
+    "dateNow": 1
+  },
+  "src/connections/sources/search-directory.ts": {
+    "dateNow": 2
+  },
+  "src/connections/sources/service-sources.ts": {
+    "setInterval": 1
+  },
+  "src/connections/sources/tasks.ts": {
+    "setInterval": 1
+  },
+  "src/connections/sources/trade-quote.ts": {
+    "dateNow": 1
+  },
+  "src/connections/sources/use-feed-health.ts": {
+    "setInterval": 1
+  },
+  "src/connections/sources/use-tdx-local.ts": {
+    "setInterval": 1
+  },
+  "src/execution/client.ts": {
+    "dateNow": 1
+  },
+  "src/execution/estop.ts": {
+    "dateNow": 1
+  },
+  "src/execution/order-guard.ts": {
+    "dateNow": 1
+  },
+  "src/execution/replay-hints.ts": {
+    "dateNow": 2
+  },
+  "src/i18n/user-locales.ts": {
+    "dateNow": 1
+  },
+  "src/ledger/idb-store.ts": {
+    "dateNow": 1
+  },
+  "src/logging/log.ts": {
+    "dateNow": 1
+  },
+  "src/paint-worker.ts": {
+    "raf": 1
+  },
+  "src/panels/CatalogItems.tsx": {
+    "raf": 1
+  },
+  "src/panels/accounts/FundsView.tsx": {
+    "dateNow": 1
+  },
+  "src/panels/alerts/AlertsBody.tsx": {
+    "dateNow": 2
+  },
+  "src/panels/alice-session/ChatComposer.tsx": {
+    "raf": 1
+  },
+  "src/panels/all-prices/all-prices-painter.ts": {
+    "setInterval": 1
+  },
+  "src/panels/analysis/BoardTile.tsx": {
+    "setInterval": 1
+  },
+  "src/panels/analysis/BriefTile.tsx": {
+    "setInterval": 1
+  },
+  "src/panels/analysis/MonitorTile.tsx": {
+    "setInterval": 1
+  },
+  "src/panels/analysis/NextDayBody.tsx": {
+    "setInterval": 1
+  },
+  "src/panels/analysis/PagesTool.tsx": {
+    "raf": 2
+  },
+  "src/panels/analysis/ToolMenu.tsx": {
+    "raf": 1
+  },
+  "src/panels/analysis/auction-context.ts": {
+    "dateNow": 1
+  },
+  "src/panels/analysis/tile-status.ts": {
+    "dateNow": 1
+  },
+  "src/panels/analysis/use-board-dataset.ts": {
+    "dateNow": 2
+  },
+  "src/panels/analysis/use-monitor-feed.ts": {
+    "dateNow": 1
+  },
+  "src/panels/analysis/use-tile-theme.ts": {
+    "raf": 2
+  },
+  "src/panels/backtest/optimize-store.ts": {
+    "dateNow": 6
+  },
+  "src/panels/bid-ask-tape/BidAskBody.tsx": {
+    "dateNow": 1
+  },
+  "src/panels/book-delta/book-delta-painter.ts": {
+    "setInterval": 1
+  },
+  "src/panels/chart/appearance/time-axis-menu.ts": {
+    "dateNow": 1
+  },
+  "src/panels/chart/drawings/chart-drawings.ts": {
+    "dateNow": 1
+  },
+  "src/panels/chart/hud/legend-store.ts": {
+    "raf": 1
+  },
+  "src/panels/chart/hud/use-hud-inset.ts": {
+    "raf": 2
+  },
+  "src/panels/chart/indicators/StrategyFills.tsx": {
+    "dateNow": 1
+  },
+  "src/panels/chart/indicators/use-backtest-bars.ts": {
+    "setInterval": 1
+  },
+  "src/panels/chart/indicators/use-study-market.ts": {
+    "dateNow": 1
+  },
+  "src/panels/chart/intraday/use-intraday-window.ts": {
+    "raf": 1
+  },
+  "src/panels/chart/live/live-chart-export.ts": {
+    "dateNow": 1
+  },
+  "src/panels/chart/replay/ReplayBar.tsx": {
+    "dateNow": 3,
+    "setInterval": 1
+  },
+  "src/panels/chart/replay/ReplayDateDialog.tsx": {
+    "dateNow": 1
+  },
+  "src/panels/chart/replay/ReplayStatus.tsx": {
+    "dateNow": 2,
+    "setInterval": 1
+  },
+  "src/panels/chart/replay/replay-session.ts": {
+    "dateNow": 11
+  },
+  "src/panels/chart/replay/use-replay-clock.ts": {
+    "dateNow": 1
+  },
+  "src/panels/chart/timeframe/GoToDateDialog.tsx": {
+    "dateNow": 1
+  },
+  "src/panels/chart/timeframe/use-interval-input.ts": {
+    "raf": 5
+  },
+  "src/panels/chart/trade/TradeReview.tsx": {
+    "dateNow": 1
+  },
+  "src/panels/chart/trade/use-limit-lines.ts": {
+    "dateNow": 1
+  },
+  "src/panels/data-status/use-close-pipeline.ts": {
+    "dateNow": 1
+  },
+  "src/panels/data-status/use-data-status.ts": {
+    "dateNow": 1
+  },
+  "src/panels/depth-chart/depth-chart-painter.ts": {
+    "setInterval": 1
+  },
+  "src/panels/dom/DomFunding.tsx": {
+    "setInterval": 2
+  },
+  "src/panels/dom/dom-painter.ts": {
+    "setInterval": 2
+  },
+  "src/panels/heatmap/HeatmapBody.tsx": {
+    "dateNow": 1
+  },
+  "src/panels/heatmap/heatmap-painter.ts": {
+    "setInterval": 2
+  },
+  "src/panels/inbox/use-inbox.ts": {
+    "dateNow": 1
+  },
+  "src/panels/journal/ExportDialog.tsx": {
+    "dateNow": 2
+  },
+  "src/panels/journal/JournalBody.tsx": {
+    "dateNow": 2,
+    "setInterval": 1
+  },
+  "src/panels/journal/QualityPage.tsx": {
+    "setInterval": 1
+  },
+  "src/panels/journal/TripReviewPage.tsx": {
+    "dateNow": 1
+  },
+  "src/panels/journal/TripsPage.tsx": {
+    "dateNow": 1
+  },
+  "src/panels/journal/trip-loader.ts": {
+    "dateNow": 1
+  },
+  "src/panels/kit/alerts/alerts.ts": {
+    "dateNow": 1
+  },
+  "src/panels/kit/alerts/my-sounds.ts": {
+    "dateNow": 1
+  },
+  "src/panels/kit/ask-agent.ts": {
+    "raf": 1
+  },
+  "src/panels/kit/market/use-market-status.ts": {
+    "setInterval": 1
+  },
+  "src/panels/kit/on-demand.tsx": {
+    "raf": 2
+  },
+  "src/panels/kit/order/trace/use-trace-now.ts": {
+    "dateNow": 2,
+    "setInterval": 1
+  },
+  "src/panels/kit/settings/SettingsContent.tsx": {
+    "dateNow": 1
+  },
+  "src/panels/kit/symbol/shared-query.ts": {
+    "dateNow": 1
+  },
+  "src/panels/kit/table/use-cn-financials.ts": {
+    "setInterval": 1
+  },
+  "src/panels/kit/toolbar/toolbar-watch.ts": {
+    "raf": 1
+  },
+  "src/panels/kit/use-engine-process.ts": {
+    "setInterval": 1
+  },
+  "src/panels/ledger-tables/ExecutionDialog.tsx": {
+    "dateNow": 1
+  },
+  "src/panels/ledger-tables/ExitTemplates.tsx": {
+    "dateNow": 1
+  },
+  "src/panels/ledger-tables/LotRemindersDialog.tsx": {
+    "dateNow": 1
+  },
+  "src/panels/ledger-tables/ledger-data.ts": {
+    "dateNow": 1
+  },
+  "src/panels/ledger-tables/use-book-input.ts": {
+    "dateNow": 2,
+    "setInterval": 1
+  },
+  "src/panels/ledger-tables/use-risk-views.ts": {
+    "dateNow": 2,
+    "setInterval": 1
+  },
+  "src/panels/liquidity-stats/liquidity-stats-painter.ts": {
+    "setInterval": 1
+  },
+  "src/panels/logs/spec.tsx": {
+    "dateNow": 1
+  },
+  "src/panels/market-stats/market-stats-painter.ts": {
+    "setInterval": 1
+  },
+  "src/panels/news/NewsBody.tsx": {
+    "dateNow": 2,
+    "setInterval": 1
+  },
+  "src/panels/news/NewsCopyTool.tsx": {
+    "dateNow": 1
+  },
+  "src/panels/order-book/LiveBook.tsx": {
+    "setInterval": 1
+  },
+  "src/panels/order-book/use-book.ts": {
+    "raf": 1
+  },
+  "src/panels/order-ticket/OrderTicketForm.tsx": {
+    "dateNow": 1
+  },
+  "src/panels/order-ticket/PaperOrderTicket.tsx": {
+    "dateNow": 1,
+    "raf": 1
+  },
+  "src/panels/order-ticket/use-margin-read.ts": {
+    "dateNow": 3
+  },
+  "src/panels/order-ticket/use-paper-chart.ts": {
+    "raf": 1
+  },
+  "src/panels/rebalance/RebalanceBody.tsx": {
+    "dateNow": 1
+  },
+  "src/panels/replay-trading/use-nav-series.ts": {
+    "dateNow": 2,
+    "setInterval": 1
+  },
+  "src/panels/run-center/RunCenterBody.tsx": {
+    "dateNow": 2,
+    "setInterval": 1
+  },
+  "src/panels/run-center/TaskRuns.tsx": {
+    "setInterval": 1
+  },
+  "src/panels/run-center/WecomBotForm.tsx": {
+    "setInterval": 1
+  },
+  "src/panels/run-center/attention-model.ts": {
+    "dateNow": 1
+  },
+  "src/panels/run-center/timeline/use-engine-history.ts": {
+    "dateNow": 1,
+    "setInterval": 1
+  },
+  "src/panels/run-center/use-monitor.ts": {
+    "setInterval": 1
+  },
+  "src/panels/run-center/use-tasks.ts": {
+    "setInterval": 1
+  },
+  "src/panels/screener/use-tickers.ts": {
+    "setInterval": 1
+  },
+  "src/panels/script-screener/ScriptScreenerBody.tsx": {
+    "dateNow": 1
+  },
+  "src/panels/symbol-details/use-financials.ts": {
+    "setInterval": 1
+  },
+  "src/panels/tape/tape-painter.ts": {
+    "setInterval": 1
+  },
+  "src/panels/trades-liquidations/tl-painter.ts": {
+    "setInterval": 1
+  },
+  "src/panels/watchlist/WatchlistTable.tsx": {
+    "raf": 1
+  },
+  "src/panels/watchlist/minichart-store.ts": {
+    "dateNow": 3
+  },
+  "src/panels/watchlist/use-hot-data.ts": {
+    "setInterval": 1
+  },
+  "src/panels/watchlist/view-window.ts": {
+    "raf": 1
+  },
+  "src/shell/Gate.tsx": {
+    "dateNow": 1
+  },
+  "src/shell/agents/TodayProvider.tsx": {
+    "dateNow": 1
+  },
+  "src/shell/agents/use-pending-expiry.ts": {
+    "setInterval": 1
+  },
+  "src/shell/alerts/AlertDialog.tsx": {
+    "dateNow": 1
+  },
+  "src/shell/alerts/AlertToasts.tsx": {
+    "dateNow": 4,
+    "setInterval": 1,
+    "raf": 2
+  },
+  "src/shell/connections/SourceProbePane.tsx": {
+    "dateNow": 2
+  },
+  "src/shell/connections/SourceRow.tsx": {
+    "dateNow": 1
+  },
+  "src/shell/connections/SourcesExport.tsx": {
+    "dateNow": 1
+  },
+  "src/shell/connections/entry-request.ts": {
+    "dateNow": 3
+  },
+  "src/shell/last-seen.ts": {
+    "dateNow": 1,
+    "setInterval": 1
+  },
+  "src/shell/menus/QuickSearch.tsx": {
+    "setInterval": 1
+  },
+  "src/shell/menus/menu-badges.ts": {
+    "dateNow": 1
+  },
+  "src/shell/settings/BackupSection.tsx": {
+    "dateNow": 1
+  },
+  "src/shell/settings/GeneralSettingsPage.tsx": {
+    "dateNow": 1
+  },
+  "src/shell/settings/ImportCenter.tsx": {
+    "dateNow": 1
+  },
+  "src/shell/settings/TimeZoneSettingsPage.tsx": {
+    "dateNow": 1
+  },
+  "src/shell/settings/TradeArchiveSettings.tsx": {
+    "setInterval": 1
+  },
+  "src/shell/top-modal.ts": {
+    "raf": 1
+  },
+  "src/shell/workspace/TemplateLibraryDialog.tsx": {
+    "dateNow": 1
+  },
+  "src/shell/workspace/WorkspaceManagerDialog.tsx": {
+    "dateNow": 3
+  },
+  "src/shell/workspace/WorkspaceTour.tsx": {
+    "raf": 1
+  },
+  "src/shell/workspace/workspace-tab-drag.ts": {
+    "raf": 2
+  },
+  "src/ui/koi-pond/vendor/pond-engine.ts": {
+    "setInterval": 1,
+    "raf": 2
+  },
+  "src/ui/koi-pond/vendor/world.ts": {
+    "dateNow": 1
+  },
+  "src/workspace/backup/import-session.ts": {
+    "dateNow": 1
+  },
+  "src/workspace/close/use-close-confirm.ts": {
+    "dateNow": 2
+  },
+  "src/workspace/model.ts": {
+    "dateNow": 5
+  },
+  "src/workspace/monitors/connection-sounds.ts": {
+    "dateNow": 1
+  },
+  "src/workspace/monitors/feed-health-log.ts": {
+    "setInterval": 1
+  },
+  "src/workspace/monitors/order-sounds.ts": {
+    "dateNow": 1
+  },
+  "src/workspace/pane/PaneFrame.tsx": {
+    "raf": 1
+  },
+  "src/workspace/pane/PanelBoundary.tsx": {
+    "dateNow": 4
+  },
+  "src/workspace/proposals.ts": {
+    "dateNow": 1
+  },
+  "src/workspace/store.ts": {
+    "dateNow": 9
+  }
+}

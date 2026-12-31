@@ -4,19 +4,41 @@
 import { appendFileSync, readFileSync } from 'node:fs'
 import { test, type Page } from '@playwright/test'
 import { openPanel, SIM1 } from '../support'
+import { runKeyboardWalk } from './keyboard-walk'
+import {
+  isCheckEnabled,
+  isUnsafeTradeControl,
+  parseEnabledChecks,
+  type CheckMetric,
+  type SweepFinding,
+  type TradeControlInfo,
+} from './sweep-safety'
 import { installWorst, WORST } from './worst-data'
 
 type Item = { kind: string; tool: string | null; name: string; markets: string[] | null }
-type Finding = { rule: string; what: string; where: string; text: string }
+type Finding = SweepFinding
 
 const items: Item[] = process.env.SWEEP_ITEMS ? JSON.parse(readFileSync(process.env.SWEEP_ITEMS, 'utf8')) : []
 const out = process.env.SWEEP_OUT ?? 'sweep.jsonl'
+const metricsOut = process.env.SWEEP_METRICS ?? ''
 const axe = process.env.SWEEP_AXE
-const SIZES = [
+const enabledChecks = parseEnabledChecks(process.env.SWEEP_CHECKS)
+const skipWorst = process.env.SWEEP_SKIP_WORST === '1'
+const DEFAULT_SIZES = [
   { width: 320, height: 300 },
   { width: 520, height: 420 },
   { width: 980, height: 640 },
 ]
+const SIZES = (() => {
+  const raw = (process.env.SWEEP_SIZES ?? '').trim()
+  if (!raw) return DEFAULT_SIZES
+  const parsed = raw
+    .split(',')
+    .map((part) => /^(\d+)x(\d+)$/.exec(part.trim()))
+    .filter((m): m is RegExpExecArray => m !== null)
+    .map((m) => ({ width: Number(m[1]), height: Number(m[2]) }))
+  return parsed.length ? parsed : DEFAULT_SIZES
+})()
 /** A 股夹具的数据停在这一晚（跟 ashare-*.spec.ts 的 EVENING 同一个时刻）。 */
 const EVENING = Date.parse('2026-09-30T12:00:00Z')
 
@@ -172,9 +194,11 @@ async function audit(page: Page): Promise<Finding[]> {
   })
 }
 
-/** 逐个点按钮，看有没有任何反应：页面没变、没弹东西、没请求，就记成死按钮。 */
-async function deadButtons(page: Page): Promise<Finding[]> {
+/** 逐个点按钮，看有没有任何反应：页面没变、没弹东西、没请求，就记成死按钮。跳过下单、平仓、撤单、急停控件。 */
+async function deadButtons(page: Page): Promise<{ findings: Finding[]; checked: number; skippedUnsafe: number }> {
   const dead: Finding[] = []
+  let checked = 0
+  let skippedUnsafe = 0
   const buttons = page.locator(
     '#pane button:enabled:not([aria-pressed=true]):not([aria-selected=true]):not([aria-checked=true])',
   )
@@ -183,8 +207,24 @@ async function deadButtons(page: Page): Promise<Finding[]> {
   for (let i = 0; i < count; i++) {
     const button = buttons.nth(i)
     if (!(await button.isVisible().catch(() => false))) continue
-    const label =
-      (await button.getAttribute('aria-label').catch(() => null)) ?? (await button.innerText().catch(() => '')).trim()
+    const info: TradeControlInfo = await button
+      .evaluate((el) => ({
+        text: (el.textContent ?? '').trim(),
+        ariaLabel: el.getAttribute('aria-label') ?? '',
+        title: el.getAttribute('title') ?? '',
+        testId: el.getAttribute('data-testid') ?? '',
+        className: typeof el.className === 'string' ? el.className : '',
+        id: el.id ?? '',
+        tradeAction: el.getAttribute('data-trade-action') ?? '',
+        estop: el.getAttribute('data-estop') ?? '',
+      }))
+      .catch(() => ({}))
+    if (isUnsafeTradeControl(info)) {
+      skippedUnsafe += 1
+      continue
+    }
+    checked += 1
+    const label = info.ariaLabel || info.text || ''
     await page.evaluate(() => {
       const w = window as unknown as { sweepHits: number; sweepWatch?: MutationObserver }
       w.sweepWatch?.disconnect()
@@ -215,7 +255,7 @@ async function deadButtons(page: Page): Promise<Finding[]> {
       dead.push({ rule: 'dead-button', what: '点了没有任何反应', where: `button #${i}`, text: label })
     await page.keyboard.press('Escape').catch(() => {})
   }
-  return dead
+  return { findings: dead, checked, skippedUnsafe }
 }
 
 /** 量布局跳动（fix-layout-shift）：没人动它，已经画出来的东西自己挪了位置。浏览器自带的记录，跟用户操作有关的它自己会剔掉。 */
@@ -286,6 +326,7 @@ for (const item of items) {
   test(id, async ({ page, context }) => {
     test.setTimeout(240_000)
     const all: (Finding & { size: string })[] = []
+    const metrics: CheckMetric[] = []
     let size = ''
     const listen = (target: Page) => {
       target.on('pageerror', (error) =>
@@ -304,10 +345,12 @@ for (const item of items) {
       })
     }
     const note = (found: Finding[]) => all.push(...found.map((f) => ({ ...f, size })))
+    const recordMetric = (metric: Omit<CheckMetric, 'panel' | 'size'>) => metrics.push({ panel: id, size, ...metric })
     const noOpen = (error: unknown) =>
       note([{ rule: 'no-open', what: String(error).split('\n')[0].slice(0, 200), where: '', text: '' }])
     listen(page)
     await page.addInitScript(watchShift)
+    const runInteractiveSize = SIZES.some((s) => s.width === 520) ? 520 : SIZES[0].width
     for (const at of SIZES) {
       size = `${at.width}x${at.height}`
       try {
@@ -318,41 +361,80 @@ for (const item of items) {
       }
       // 6 秒：测试台的数据几百毫秒就到，等到这时还在转圈就算卡住。
       await pause(page, 6000)
-      note(await page.evaluate(measure))
-      note(await audit(page))
-      const shifts = await page.evaluate(
-        () => (window as unknown as { sweepShifts: { value: number; where: string; text: string }[] }).sweepShifts,
-      )
-      note(
-        shifts.map((s) => ({
-          rule: 'layout-shift',
-          what: `打开后自己挪了位置（${s.value.toFixed(2)}）`,
-          where: s.where,
-          text: s.text,
-        })),
-      )
+      if (isCheckEnabled(enabledChecks, 'measure')) {
+        const measured = await page.evaluate(measure)
+        note(measured)
+        recordMetric({
+          check: 'measure',
+          status: measured.length > 0 ? 'failed' : 'ok',
+          checked: 1,
+          failedCount: measured.length,
+          notMeasuredCount: 0,
+        })
+      }
+      if (isCheckEnabled(enabledChecks, 'axe')) note(await audit(page))
+      if (isCheckEnabled(enabledChecks, 'layout-shift')) {
+        const shifts = await page.evaluate(
+          () => (window as unknown as { sweepShifts: { value: number; where: string; text: string }[] }).sweepShifts,
+        )
+        note(
+          shifts.map((s) => ({
+            rule: 'layout-shift',
+            what: `打开后自己挪了位置（${s.value.toFixed(2)}）`,
+            where: s.where,
+            text: s.text,
+          })),
+        )
+      }
       // 截图要在点按钮之前：点过以后面板可能已经切到别的视图。520 点完重开，下一种大小从头来。
       await shot(page, size)
-      if (at.width === 520) note(await deadButtons(page))
+      if (at.width === runInteractiveSize) {
+        if (isCheckEnabled(enabledChecks, 'keyboard-walk')) {
+          const kb = await runKeyboardWalk(page, { within: '#pane' })
+          note(kb.findings)
+          recordMetric({
+            check: kb.check,
+            status: kb.status,
+            checked: kb.checked,
+            failedCount: kb.failedCount,
+            notMeasuredCount: kb.notMeasuredCount,
+            note: kb.note,
+          })
+        }
+        if (isCheckEnabled(enabledChecks, 'dead-buttons')) {
+          const db = await deadButtons(page)
+          note(db.findings)
+          recordMetric({
+            check: 'dead-buttons',
+            status: db.checked === 0 ? 'not-measured' : db.findings.length > 0 ? 'failed' : 'ok',
+            checked: db.checked,
+            failedCount: db.findings.length,
+            notMeasuredCount: db.checked === 0 ? 1 : 0,
+            note: db.skippedUnsafe > 0 ? `skipped ${db.skippedUnsafe} unsafe trade controls` : undefined,
+          })
+        }
+      }
     }
     // 最坏情况的数据另开一页，不带前面的状态。没换到东西的不记。
-    for (const mode of WORST) {
-      const worst = await context.newPage()
-      listen(worst)
-      await worst.addInitScript(installWorst, mode)
-      size = `${mode}-320x300`
-      try {
-        await open(worst, SIZES[0])
-        await pause(worst, 4000)
-        const tables = await worst.evaluate(() => (window as unknown as { sweepTables: number }).sweepTables)
-        if (tables === 0) continue
-        note((await worst.evaluate(measure)).filter((f) => f.rule !== 'wordy'))
-        if (mode === 'empty') note(await worst.evaluate(bareEmpty))
-        await shot(worst, size)
-      } catch (error) {
-        noOpen(error)
-      } finally {
-        await worst.close()
+    if (!skipWorst && isCheckEnabled(enabledChecks, 'measure')) {
+      for (const mode of WORST) {
+        const worst = await context.newPage()
+        listen(worst)
+        await worst.addInitScript(installWorst, mode)
+        size = `${mode}-320x300`
+        try {
+          await open(worst, SIZES[0])
+          await pause(worst, 4000)
+          const tables = await worst.evaluate(() => (window as unknown as { sweepTables: number }).sweepTables)
+          if (tables === 0) continue
+          note((await worst.evaluate(measure)).filter((f) => f.rule !== 'wordy'))
+          if (mode === 'empty') note(await worst.evaluate(bareEmpty))
+          await shot(worst, size)
+        } catch (error) {
+          noOpen(error)
+        } finally {
+          await worst.close()
+        }
       }
     }
     // 同一处毛病在几种大小下都有就并成一条，记下是哪几种大小。
@@ -371,5 +453,8 @@ for (const item of items) {
       [...merged.values()].map((f) => JSON.stringify({ panel: id, name: item.name, ...f })).join('\n') +
         (merged.size ? '\n' : ''),
     )
+    if (metricsOut && metrics.length > 0) {
+      appendFileSync(metricsOut, `${metrics.map((m) => JSON.stringify(m)).join('\n')}\n`)
+    }
   })
 }

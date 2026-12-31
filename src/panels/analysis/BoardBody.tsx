@@ -10,7 +10,7 @@ import {
   type CSSProperties,
   useDeferredValue,
 } from 'react'
-import ReactGridLayout, { useContainerWidth, verticalCompactor, type Layout } from 'react-grid-layout'
+import { useContainerWidth, type Layout } from 'react-grid-layout'
 import {
   applyBoardAction,
   BOARD_COLS,
@@ -22,6 +22,9 @@ import {
   tileMinSize,
   type BoardAction,
 } from '../../analysis/board'
+import { clockPageId, latestDataDay } from '../../analysis/board-clock'
+import { now as clockNow } from '../../connections/clock'
+import { useNow } from '../../ui/use-now'
 import { TableDensityContext } from '../../analysis/adapters/density'
 import { toolSize } from '../../analysis/tool-meta'
 import { activeTool } from '../../analysis/tools'
@@ -43,7 +46,8 @@ import { BoardLibrary } from './BoardLibrary'
 import { BoardUpdate } from './BoardUpdate'
 import { BoardWaiting } from './BoardWaiting'
 import { boardToolName } from './board-tool-name'
-import { BoardTile } from './BoardTile'
+import { BoardPage } from './BoardPage'
+import { keepPages, type KeptPage } from './board-keep'
 import { defaultStock } from '../../analysis/stock-rail-model'
 import { StockRail } from './StockRail'
 import { ThemeStrip } from './ThemeStrip'
@@ -71,6 +75,9 @@ const DESK_GAP = 4
 const RAIL_PX = 300
 /** 看板被推窄后至少还要这么宽（像素）。依据：#3124 要求 1257 宽的窗口里格子不能挤坏，看过图的最窄的宽就是它；再窄报头的数会被切掉。 */
 const MIN_PUSHED_PX = 1257
+
+/** 多久看一次留着的页过没过时（毫秒）：跟换页的钟一样，晚半分钟看不出来。 */
+const KEEP_TICK_MS = 30_000
 
 /** 自己要用 Esc 的地方：输入框、组件库、点开了下拉或弹层的按钮。 */
 const OWN_ESCAPE = 'input, textarea, select, .kc-board-library, [aria-haspopup][aria-expanded="true"]'
@@ -224,6 +231,17 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   // 点题材、换股票：题材条和点中的记号先变，各格随后在过渡里分片重画，不把一帧卡住。
   const latestTiles = useMemo(() => ({ ctx, themes: tileThemes, stock }), [ctx, tileThemes, stock])
   const lazy = useDeferredValue(latestTiles)
+  // 看过的页留着（board-keep.ts）；渲染时对上，不靠 effect 晚一拍。
+  const now = useNow(KEEP_TICK_MS, clockNow)
+  const [kept, setKept] = useState<readonly KeptPage[]>([])
+  const pages = keepPages(kept, {
+    shown: board?.pages?.[board.page ?? 0]?.id ?? '',
+    drawn: String(lazy.ctx.settings.tradeDate ?? ''),
+    date: tradeDate,
+    clock: `${latestDataDay(now)} ${clockPageId(now, tradeDate)}`,
+    now,
+  })
+  if (pages !== kept) setKept(pages)
   const maximize = useCallback(
     (tileId: string) => {
       // 放大的一格从网格顶上盖下来：先滚回顶上，放大期间网格不滚。
@@ -331,32 +349,29 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                     <p>{t`从组件库里挑分析工具放进来，一格一个，也可以几个叠在一格里当页签`}</p>
                   </PanelState>
                 ) : mounted && width > 0 && height > 0 ? (
-                  <ReactGridLayout
-                    width={width}
-                    layout={layout}
-                    gridConfig={{ cols, rowHeight, margin: [gap, gap], containerPadding: [gap, gap] }}
-                    dragConfig={{ enabled: editable, handle: '.kc-board-tile-head', cancel: 'button', threshold: 3 }}
-                    resizeConfig={{ enabled: editable, handles: ['se', 'e', 's'] }}
-                    compactor={verticalCompactor}
-                    onLayoutChange={onLayoutChange}
-                  >
-                    {board.tiles.map((tile) => (
-                      <div key={tile.id} className={`kc-board-cell${maximized === tile.id ? ' is-max' : ''}`}>
-                        <BoardTile
-                          ctx={lazy.ctx}
-                          tile={tile}
-                          index={themed ? undefined : numbers.get(tile.id)}
-                          edit={ui.edit}
-                          maximized={maximized === tile.id}
-                          onAct={act}
-                          onMaximize={maximize}
-                          onAddTab={addTab}
-                          themes={lazy.themes}
-                          stock={lazy.stock}
-                        />
-                      </div>
-                    ))}
-                  </ReactGridLayout>
+                  pages.map((page) => (
+                    <BoardPage
+                      key={page.serial}
+                      shown={page.leftAt === null}
+                      tiles={board.tiles}
+                      layout={layout}
+                      width={width}
+                      cols={cols}
+                      rowHeight={rowHeight}
+                      gap={gap}
+                      editable={editable}
+                      onLayoutChange={onLayoutChange}
+                      numbers={themed ? undefined : numbers}
+                      maximized={maximized}
+                      ctx={lazy.ctx}
+                      edit={ui.edit}
+                      onAct={act}
+                      onMaximize={maximize}
+                      onAddTab={addTab}
+                      themes={lazy.themes}
+                      stock={lazy.stock}
+                    />
+                  ))
                 ) : null}
               </div>
               {stock !== null ? (

@@ -4,7 +4,7 @@ import { i18n } from '../../../i18n/i18n'
 import { openSourceIds } from '../../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { useLingui } from '@lingui/react/macro'
-import { lazy, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { replayFollows } from '../../../connections/sources/replay'
 import type { FetchSummary } from '../../../analysis/fetching'
 import type { AnalysisEnv } from '../../../analysis/functions'
@@ -23,7 +23,7 @@ import {
   type DatasetChoices,
 } from '../../../connections/sources/sources'
 import { Button } from '../../../ui/Button'
-import { LoadingBoundary } from '../../../ui/LoadingBoundary'
+import { OrbitLoadingBoundary } from '../../../ui/OrbitLoadingBoundary'
 import { usePanelHost } from '../host'
 import { PanelState } from '../PanelState'
 import { searchMarket } from '../symbol/search-market'
@@ -31,6 +31,7 @@ import type { PanelContext } from '../types'
 import { resolveWatchlist, watchlistSymbols } from '../symbol/watchlists'
 import { TileLack } from './TileLack'
 import { useViewSource } from './view-source'
+import { PageGateContext } from './page-gate'
 import { TRADE_DATE } from './trade-date'
 import { renderProblem } from '../../../i18n/problem'
 import { watchlistName } from '../symbol/watchlist-name'
@@ -78,6 +79,7 @@ export function AnalysisBody({
   const mine = useSelector(host.store, (state) => state.prefs.myTools)
   // 加载超过 10 秒点「重试」：attempt 加一，surface 换 key 整块重建，所有函数重新求值、query 重新发出，旧请求随卸载中止（照全部价格、图表的重试写法）。
   const [attempt, setAttempt] = useState(0)
+  const gate = useContext(PageGateContext)
   const replay = useReplay()
   const service = useServiceSources()
   // 界面语言切了：工具名、描述（内置的与我的工具的副本名）按新语言重算，定义也跟着按新语言取（见下面的 memo 依赖）。
@@ -162,7 +164,10 @@ export function AnalysisBody({
           channel === 'symbol' ? { type: 'symbol', symbol: value } : { type: 'set', key: channel, value },
         )
       },
-      dataset: (id) => datasetProvider(id, connections, choices),
+      dataset: (id) => {
+        const provider = datasetProvider(id, connections, choices)
+        return provider && gate ? gate.pass(provider) : provider
+      },
       watchRows,
       pastDay,
       // 行菜单的加自选与新建提醒（#2486）：都走宿主的唯一入口（自选的 watchlistAction、提醒对话框），不另开旁路。
@@ -192,7 +197,7 @@ export function AnalysisBody({
         }),
     }),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- service 不在 env 里读，只用来在服务的数据源列表到达时重建 env
-    [connections, choices, service, host, ctx.instance.id, listId, listName, watchRows, pastDay],
+    [connections, choices, service, host, ctx.instance.id, listId, listName, watchRows, pastDay, gate],
   )
   const saveParams = (params: Record<string, unknown>) => {
     dispatch.current({ type: 'set', key: 'params', value: JSON.stringify(params) })
@@ -321,7 +326,7 @@ export function AnalysisBody({
     )
   }
   return (
-    <LoadingBoundary
+    <OrbitLoadingBoundary
       key={attempt}
       label={t`正在载入分析组件`}
       what={t`分析组件`}
@@ -341,6 +346,6 @@ export function AnalysisBody({
           onFetch={onFetch ? (summary) => onFetch(summary, () => setAttempt((value) => value + 1)) : undefined}
         />
       </RowSequenceContext>
-    </LoadingBoundary>
+    </OrbitLoadingBoundary>
   )
 }

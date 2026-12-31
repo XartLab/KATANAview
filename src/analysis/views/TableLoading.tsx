@@ -33,16 +33,20 @@ export function TableLoading({
   const entries = useSyncExternalStore(fetching ? fetching.subscribe : none, () => fetching?.list() ?? noEntries)
   const current = entries[0]
   return (
-    <Loading
-      pending={pending}
-      label={t`正在载入表格`}
-      what={current?.name}
-      source={current?.source}
-      header={columns && <DataTable columns={columns} sections={[]} headOnly />}
-      onRetry={onRetry}
-      fill={fill}
-    >
-      {children}
-    </Loading>
+    <>
+      {/* 表还在等：样式据此把它下面的注脚先藏着，跟表一起出现，不然表一到就把注脚顶走（analysis.css）。 */}
+      {pending && <span hidden className="kc-an-pending" />}
+      <Loading
+        pending={pending}
+        label={t`正在载入表格`}
+        what={current?.name}
+        source={current?.source}
+        header={columns && <DataTable columns={columns} sections={[]} headOnly />}
+        onRetry={onRetry}
+        fill={fill}
+      >
+        {children}
+      </Loading>
+    </>
   )
 }

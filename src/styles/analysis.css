@@ -23,6 +23,10 @@
 .kc-an [style^='color: gray'] {
   display: none;
 }
+/* 上面的表还在等数据时，下面的注脚先不露面：表到了高出一大截，会把先画好的注脚整个顶走。 */
+.kc-an-stack.is-column > .kc-an-slot:has(> * > .kc-an-pending) ~ .kc-an-slot:has(> * > .kc-an-text) {
+  visibility: hidden;
+}
 .kc-an [style^='color: red'] {
   color: var(--signal-red) !important;
   font: var(--text-caption) var(--font-sans);

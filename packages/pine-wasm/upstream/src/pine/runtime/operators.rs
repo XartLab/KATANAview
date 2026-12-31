@@ -92,7 +92,7 @@ fn arithmetic(op: BinaryOperator, a: &RuntimeValue, b: &RuntimeValue) -> Runtime
 }
 
 fn compare(op: BinaryOperator, a: &RuntimeValue, b: &RuntimeValue) -> RuntimeValue {
-    if *a == RuntimeValue::Na || *b == RuntimeValue::Na {
+    if a.is_na() || b.is_na() {
         return RuntimeValue::Bool(false);
     }
     if let (Some(x), Some(y)) = (a.number(), b.number()) {

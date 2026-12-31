@@ -38,10 +38,9 @@ pub fn read(name: &str, context: &MarketContext) -> Option<RuntimeValue> {
             context.bar.open_time.div_euclid(MILLIS_PER_DAY) * MILLIS_PER_DAY,
         )),
         "timenow" => Some(RuntimeValue::Int(now_millis())),
-        "ta.tr" => Some(RuntimeValue::Float(ta::true_range(
-            context.bar,
-            previous_close(context.state),
-        ))),
+        "ta.tr" => Some(previous_close(context.state).map_or(RuntimeValue::Na, |prev| {
+            RuntimeValue::Float(ta::true_range(context.bar, Some(prev)))
+        })),
         "syminfo.prefix" => Some(
             exchange_prefix(context.symbol)
                 .map(RuntimeValue::String)
@@ -241,6 +240,9 @@ mod tests {
             .insert("close".to_owned(), vec![RuntimeValue::Float(9.0)]);
         // max(high, prev_close) - min(low, prev_close) = 15 - 8 = 7.
         assert_eq!(fixture.read("ta.tr"), Some(RuntimeValue::Float(7.0)));
+        // Without a previous close (first bar), `ta.tr` matches `ta.tr(false)` and yields `na`.
+        let first_bar = Fixture::new(1_000, 60.0);
+        assert_eq!(first_bar.read("ta.tr"), Some(RuntimeValue::Na));
     }
 
     #[test]

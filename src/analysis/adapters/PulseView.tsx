@@ -34,6 +34,7 @@ export function PulseView({
   basis,
   asOf,
   reason,
+  lack,
   stale,
   dense = false,
   sealRate,
@@ -46,6 +47,8 @@ export function PulseView({
   asOf?: string
   /** 分布取不到的原因。 */
   reason?: string | Problem | null
+  /** 分布没画出来时写在那里的话：还在读、没有数据，或同一条原因。 */
+  lack?: string | Problem | null
   /** 有数取自停住的表（决策记录 0037）：件照最后一次的数画，下面写停在什么时候、为什么。 */
   stale?: Stale
   /** 整屏看板的报头：涨跌家数取不到时让位给取得到的数（PulseLack.tsx）。 */
@@ -53,7 +56,7 @@ export function PulseView({
   /** 封板率（小数），只在上面那种情形写。 */
   sealRate?: number | null
 }) {
-  const { i18n } = useLingui()
+  const { i18n, t } = useLingui()
   // 报头格（hero）只有三行网格高（约 90px）：分布柱用默认的 52px 高（连柱顶家数与错开的第二行共 68px，再加档名两行 26px）会被格子上下裁掉，
   // 最高那根柱顶的家数和柱下区间档名的第二行都看不全；改用 36px 高，加上档名 26px 一共 82px，格子里放得下（标题与合计在 board.css 里收起）。
   const hero = useEmphasis() === 'hero'
@@ -78,7 +81,7 @@ export function PulseView({
                 tone: TONE[bucket.tone],
               })),
               totals: labels.distributionTotals,
-              empty: reason ? <ReasonText reason={reason} /> : '—',
+              empty: lack ? <ReasonText reason={lack} /> : t`没有数据`,
             }
           : undefined
       }
