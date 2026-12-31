@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Panels no longer flash \"no market data\" while they open.** Right after opening, a panel whose source is connected says it is loading, instead of briefly claiming the source is not connected."
+time: 2027-01-01T06:45:00Z
