@@ -32,19 +32,28 @@ export function PagesTool({ ctx }: { ctx: PanelContext }) {
   useLayoutEffect(() => {
     latest.current = { board, dispatch: ctx.dispatch }
   })
-  useEffect(() => () => cancelAnimationFrame(frame.current), [])
+  // 还没写进设置的那一页。两帧里就切走工作区的，卸载时补写：只取消的话，人换的页就丢了。
+  const pending = useRef<number | null>(null)
+  const write = useRef(() => {
+    cancelAnimationFrame(frame.current)
+    const { board: now, dispatch } = latest.current
+    const index = pending.current
+    pending.current = null
+    if (!now || index === null) return
+    const next = applyBoardAction(now, { type: 'page', index })
+    if (next !== now) dispatch({ type: 'set', key: 'board', value: boardText(next) })
+  })
+  useEffect(() => write.current, [])
   if (!board?.pages) return null
   const current = going ?? board.page ?? 0
   const go = (index: number) => {
     setGoing(index)
+    pending.current = index
     cancelAnimationFrame(frame.current)
     frame.current = requestAnimationFrame(() => {
       frame.current = requestAnimationFrame(() => {
         setGoing(null)
-        const { board: now, dispatch } = latest.current
-        if (!now) return
-        const next = applyBoardAction(now, { type: 'page', index })
-        if (next !== now) dispatch({ type: 'set', key: 'board', value: boardText(next) })
+        write.current()
       })
     })
   }

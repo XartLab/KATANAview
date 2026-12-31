@@ -463,6 +463,16 @@ test('顶栏「看盘」一点就到「盘前盘中盘后」，再点切回同�
   await expect(pagesOf(page).getByRole('tab', { name: '盘中' })).toHaveAttribute('aria-selected', 'true', {
     timeout: 40_000,
   })
+
+  // 点完页签马上切走：换页晚两帧才写进设置，这中间面板卸载了也不能丢。
+  const pre = await pagesOf(page).getByRole('tab', { name: '盘前' }).elementHandle()
+  await tabs.first().evaluate((away, tab) => {
+    ;(tab as HTMLElement).click()
+    ;(away as HTMLElement).click()
+  }, pre)
+  await expect(board(page)).toHaveCount(0)
+  await enter.click()
+  await expect(pagesOf(page).getByRole('tab', { name: '盘前' })).toHaveAttribute('aria-selected', 'true')
 })
 
 // 同一份数据换画法（issue #2225，决策记录 0058「落地」第 2 步）：「盘前盘中盘后」盘中页里炸板的涨停池从表格换成条形榜，再换回默认，选了刷新后还在；

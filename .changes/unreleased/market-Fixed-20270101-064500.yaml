@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: '**The A-share day board keeps the page you just picked.** Picking a page and switching to another workspace right away used to drop the choice, so the board came back on the old page.'
+time: 2027-01-01T06:45:00+08:00
