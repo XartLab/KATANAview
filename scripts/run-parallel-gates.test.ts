@@ -3,7 +3,15 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
-import { buildTasks, parseCli, runPool, TSC_FILTER_TARGETS, TSCONFIG_TARGETS } from './run-parallel-gates.mjs'
+import {
+  buildTasks,
+  filterTscTargets,
+  filterTsconfigTargets,
+  parseCli,
+  runPool,
+  TSC_FILTER_TARGETS,
+  TSCONFIG_TARGETS,
+} from './run-parallel-gates.mjs'
 
 const REPO = fileURLToPath(new URL('../', import.meta.url))
 
@@ -25,10 +33,12 @@ describe('run-parallel-gates', () => {
   })
 
   it('parses CLI flags and validates --concurrency', () => {
-    expect(parseCli(['--group=lint', '--concurrency=4', '--fail-fast'])).toEqual({
+    expect(parseCli(['--group=lint', '--concurrency=4', '--fail-fast', '--changed', '--base=origin/dev'])).toEqual({
       group: 'lint',
       concurrency: 4,
       failFast: true,
+      changed: true,
+      base: 'origin/dev',
     })
     expect(() => parseCli(['--concurrency=0'])).toThrow(/Invalid --concurrency/)
     expect(() => parseCli(['--concurrency=abc'])).toThrow(/Invalid --concurrency/)
@@ -41,6 +51,44 @@ describe('run-parallel-gates', () => {
     expect(buildTasks('lint', pnpm).map((t) => t.name)).toContain('lint:structure')
     expect(buildTasks('dev', pnpm).map((t) => t.name)).toEqual(['lint:fast', 'typecheck:fast', 'test:quick'])
     expect(() => buildTasks('nope', pnpm)).toThrow(/Unknown --group=nope/)
+  })
+
+  it('filters typecheck targets by affected workspace scope', () => {
+    const pnpm = ['pnpm']
+    const chartScope = {
+      all: false,
+      packages: ['chart', 'desktop', 'market', 'service'],
+      includeRoot: true,
+      includeScripts: false,
+    }
+    expect(filterTsconfigTargets(TSCONFIG_TARGETS, chartScope).map(([name]) => name)).toEqual([
+      'root',
+      'chart',
+      'market',
+      'service',
+      'desktop',
+    ])
+    expect(filterTscTargets(TSC_FILTER_TARGETS, chartScope).map(([name]) => name)).toEqual([
+      'chart',
+      'market',
+      'service',
+      'desktop',
+    ])
+    expect(buildTasks('typecheck', pnpm, chartScope).map((t) => t.name)).toEqual([
+      'tsrs:root',
+      'tsrs:chart',
+      'tsrs:market',
+      'tsrs:service',
+      'tsrs:desktop',
+    ])
+    expect(
+      buildTasks('typecheck', pnpm, { all: false, packages: [], includeRoot: false, includeScripts: false }),
+    ).toEqual([])
+    expect(
+      buildTasks('typecheck', pnpm, { all: false, packages: [], includeRoot: false, includeScripts: true }).map(
+        (t) => t.name,
+      ),
+    ).toEqual(['tsrs:order-lab'])
   })
 
   it('runs a bounded pool and respects --fail-fast', async () => {

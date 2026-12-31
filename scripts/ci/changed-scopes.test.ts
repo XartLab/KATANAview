@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { touchesUi } from './changed-scopes.mjs'
+import { affectedPackages, loadWorkspaceGraph, touchesUi } from './changed-scopes.mjs'
 
 describe('PR 改没改界面', () => {
   it('只改文档、翻译、更新记录片段：没改界面', () => {
@@ -31,5 +31,64 @@ describe('PR 改没改界面', () => {
 
   it('读不到改动列表：按改了界面算', () => {
     expect(touchesUi([])).toBe(true)
+  })
+})
+
+describe('工作区依赖图受影响包闭包（E1）', () => {
+  const graph = loadWorkspaceGraph()
+
+  it('只改文档：受影响包为空且不触发根应用与脚本检查', () => {
+    expect(affectedPackages(['docs/guide.md', 'README.md'], graph)).toEqual({
+      all: false,
+      packages: [],
+      includeRoot: false,
+      includeScripts: false,
+    })
+  })
+
+  it('改底层包 chart 沿 workspace:* 传递命中 market、service、desktop 与根应用', () => {
+    const scope = affectedPackages(['packages/chart/src/view/x.ts'], graph)
+    expect(scope.all).toBe(false)
+    expect(scope.includeRoot).toBe(true)
+    expect(scope.includeScripts).toBe(false)
+    expect(scope.packages).toEqual(['chart', 'desktop', 'market', 'service'])
+  })
+
+  it('改 ledger 沿 workspace:* 传递命中 execution、service、desktop', () => {
+    const scope = affectedPackages(['packages/ledger/src/derive.ts'], graph)
+    expect(scope.all).toBe(false)
+    expect(scope.packages).toEqual(['desktop', 'execution', 'ledger', 'service'])
+  })
+
+  it('改无下游依赖的孤立包 options 仅命中自身与根应用', () => {
+    const scope = affectedPackages(['packages/options/src/index.ts'], graph)
+    expect(scope.all).toBe(false)
+    expect(scope.includeRoot).toBe(true)
+    expect(scope.packages).toEqual(['options'])
+  })
+
+  it('只改 src/ 仅命中根应用；只改普通脚本仅命中 scripts', () => {
+    expect(affectedPackages(['src/panels/chart/ChartBody.tsx'], graph)).toEqual({
+      all: false,
+      packages: [],
+      includeRoot: true,
+      includeScripts: false,
+    })
+    expect(affectedPackages(['scripts/check-ratchet.mjs'], graph)).toEqual({
+      all: false,
+      packages: [],
+      includeRoot: false,
+      includeScripts: true,
+    })
+  })
+
+  it('改全局配置、CI 工作流或改动列表为空时保守退回全量', () => {
+    for (const files of [[], ['pnpm-lock.yaml'], ['tsconfig.json'], ['.github/workflows/ci.yml']]) {
+      const scope = affectedPackages(files, graph)
+      expect(scope.all).toBe(true)
+      expect(scope.includeRoot).toBe(true)
+      expect(scope.includeScripts).toBe(true)
+      expect(scope.packages.length).toBe(graph.dirs.length)
+    }
   })
 })
