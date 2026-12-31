@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // pnpm sweep:panels [选项] [面板…]：把面板在三种大小下打开，列出能自动认的毛病（字被切、字压字、控件出界、点了没反应、
-// 键盘遍历、大段说明、坏值、对比度、打开后自己跳动），再喂超长、一行、空的数据各看一遍。不给面板名就查全部，约 15 分钟。
+// 键盘遍历、控件名称与角色、大段说明、坏值、对比度、打开后自己跳动），再喂超长、一行、空的数据各看一遍。不给面板名就查全部，约 15 分钟。
 // 面板名是目录里的种类，内置工具写工具编号，例：orderTicket cn-auction。
-// 可选参数：--checks <列表>（逗号分隔，如 keyboard-walk）、--out <目录>、--sizes <宽x高,...>、--no-shots、--skip-worst。
+// 可选参数：--checks <列表>（逗号分隔，如 keyboard-walk,a11y-tree）、--out <目录>、--sizes <宽x高,...>、--no-shots、--skip-worst。
 // 结果在 test-results/panel-sweep/（或 --out）：findings.jsonl 一行一条，metrics.jsonl 记检查覆盖与未测到统计，*.png 是截图。
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
