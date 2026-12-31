@@ -281,14 +281,14 @@ export function ReminderListView({
             </Button>
           </PopoverTrigger>
           <PopoverContent align="end" className="kc-rm-rule">
-            {t`收录上次收盘（15:00）以来的公告，按标题归类，难免有遗漏和误判；没有写明增减的权益变动不收录。「需留意」包括退市风险、监管、严重异动、减持。更新时刻是读取的时刻，不是公告的发布时刻。`}
+            {t`收录 15:00 以来的公告，按标题归类，难免有遗漏和误判；没写明增减的权益变动不收录`}
           </PopoverContent>
         </Popover>
       </div>
       {incomplete && (
         <p className="kc-rm-warn" role="status">
           {paging
-            ? t`还在往前查，一分钟更新一次：查到 ${reached}，更早的（到 ${from}）还不能确认有没有。`
+            ? t`还在往前查，每分钟更新一次：已查到 ${reached}，更早的（到 ${from}）还没确认有没有`
             : t`没有查完：只查到 ${reached}，更早的（到 ${from}）还不能确认有没有。`}
         </p>
       )}

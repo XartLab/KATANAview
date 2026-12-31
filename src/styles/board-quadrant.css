@@ -11,7 +11,8 @@
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
-  min-height: 0;
+  /* 不缩到比件的最小高还矮：放不下时整格滚动，件不许盖住下面的说明。 */
+  min-height: 300px;
 }
 .kc-bq {
   display: flex;
@@ -132,6 +133,7 @@
 }
 .kc-bq-name {
   position: absolute;
+  min-width: 16px;
   height: 16px;
   padding: 0;
   border: 0;

@@ -155,7 +155,11 @@ export function FeedView({
             {fields.source && <span className="kc-an-feed-source">{from.join(' · ')}</span>}
             <span className="kc-an-feed-type">{typeLabels?.[type] ?? type}</span>
             {value && <span className={`kc-an-feed-value${value.tone ? ` is-${value.tone}` : ''}`}>{value.text}</span>}
-            {detail && <span className="kc-an-feed-detail">{detail}</span>}
+            {detail && (
+              <span className="kc-an-feed-detail" title={detail}>
+                {detail}
+              </span>
+            )}
           </li>
         )
       })}

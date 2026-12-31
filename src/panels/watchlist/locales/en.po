@@ -68,7 +68,7 @@ msgstr "CNY {0}"
 #. placeholder {0}: clock(entry.since)
 #: src/panels/watchlist/DailyStatusTag.tsx
 msgctxt "tooltip"
-msgid "{0} 开始补近一年的日 K：后台优先级，实时行情与正在看的图先走，可能要几十秒；已有的数据照常看"
+msgid "{0} 开始补近一年的日 K：在后台补，实时行情和正在看的图先走，可能要几十秒，已有数据照常看"
 msgstr "Started filling the past year of daily bars at {0}: runs at background priority, behind live quotes and the charts you are viewing, so it can take tens of seconds; existing data stays viewable"
 
 #. placeholder {0}: label(column.id)
@@ -155,6 +155,11 @@ msgstr "{why}. Click to retry"
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "「{fileName}」里没有认得出的品种{skipped}"
 msgstr "No recognizable instruments in \"{fileName}\"{skipped}"
+
+#. placeholder {0}: finColumns.length ? t`，${finKeys} 看财务格的出处` : ''
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "「{listName}」↑↓开图，Enter 开，Delete 删，{moveUpKeys}或{moveDownKeys}移，Shift/Ctrl 选，右键或 {menuKeys}开{0}"
+msgstr "Watchlist \"{listName}\": Up/Down to pick a row and open it on the chart, Enter to open, Delete to remove, {moveUpKeys} or {moveDownKeys} to move, Shift/Ctrl-click to select several rows, right-click or {menuKeys} for the menu{0}"
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "「{listName}」做不出来"
@@ -363,13 +368,13 @@ msgstr "Price"
 msgid "价 ÷ 最新一期每股净资产"
 msgstr "Price ÷ book value per share of the latest period"
 
-#: src/panels/watchlist/fin-columns.ts
-msgid "价 ÷ 近四个季度归母净利每股；近四季 = 最新一期累计 + 去年年报 − 去年同期累计，每股按最新一期总股本"
-msgstr "Price ÷ trailing four quarters' net profit attributable to parent per share; TTM = latest year-to-date + last annual − last year's same period, per share on the latest total shares"
-
 #: src/panels/watchlist/HotListTable.tsx
 msgid "价格"
 msgstr "Price"
+
+#: src/panels/watchlist/fin-columns.ts
+msgid "价格除以每股近四季归母利润；近四季是最新累计加去年年报减去年同期累计，每股用最新股本"
+msgstr "Price ÷ trailing four quarters' net profit attributable to parent per share; TTM = latest year-to-date + last annual − last year's same period, per share on the latest total shares"
 
 #: src/panels/watchlist/fin-columns.ts
 msgid "倍"
@@ -448,7 +453,7 @@ msgstr "Last"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgctxt "tooltip"
-msgid "最新价：24 小时行情里的最新成交价。图表上的价取最后一根的收盘，市场深度写的是买一、卖一，口径不同，数会差一点"
+msgid "最新价是 24 小时最新成交价；图表取最后一根收盘，深度写买一和卖一，口径不同会差一点"
 msgstr "Last price: the latest trade price from the 24-hour quote. The chart price is the close of its last bar and the depth ladder shows best bid and ask, so the numbers can differ slightly."
 
 #: src/panels/watchlist/WatchlistMiniK.tsx
@@ -1036,7 +1041,7 @@ msgstr "Open interest"
 
 #. placeholder {0}: reading.date
 #: src/panels/watchlist/fin-columns.ts
-msgid "按 {0} 对齐：只算这天之前公告的报告，回放与拨时钟时不看后来的公告"
+msgid "按 {0} 对齐：只算这天之前公告的报告，回放和拨时钟时不看后来的公告"
 msgstr "Aligned to {0}: only reports announced before this day count; replay and clock changes never see later announcements"
 
 #: src/panels/watchlist/watchlist-order.ts
@@ -1044,7 +1049,7 @@ msgid "按列排序时不能手动排顺序：先点列头回到加进来的顺�
 msgstr "Manual order is off while sorted by a column: click the column header until it returns to the added order"
 
 #: src/panels/watchlist/RangesDialog.tsx
-msgid "按范围留下品种，留空的一头不限。没有这一列数的品种在筛选开着时不显示。"
+msgid "按范围留下品种，留空的一头不限；没有这一列数的品种在筛选开着时不显示"
 msgstr "Keep instruments within the ranges; leave an end empty for no limit. Instruments without that column's value are hidden while the filter is on."
 
 #: src/panels/watchlist/RangesDialog.tsx
@@ -1123,12 +1128,17 @@ msgstr "Data as of {0} (read-only, refreshes with the data)"
 
 #. placeholder {0}: codes(dailySum.config)
 #: src/panels/watchlist/WatchlistBody.tsx
-msgid "数据源不在本机服务里（或没装配），补不了日 K，要在「连接」里接一个能给日 K 的源：{0}"
+msgid "数据源不在本机服务里，或没有装配，补不了日 K，请在「连接」里接一个能给日 K 的源：{0}"
 msgstr "Their data source isn't in the local service (or isn't set up), so daily bars can't be filled; add one that provides daily bars under Connections: {0}"
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "数据源回的表是空的。"
 msgstr "The data source returned an empty table."
+
+#: src/panels/watchlist/DailyStatusTag.tsx
+msgctxt "tooltip"
+msgid "数据源没有这个品种近一年的日 K，可能是新股、停牌或源不支持"
+msgstr "The data source returned no daily bars for the past year (new listing, long suspension, or not supported)"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgctxt "tooltip"
@@ -1139,11 +1149,6 @@ msgstr "The data source provides no open interest"
 msgctxt "tooltip"
 msgid "数据源没给资金费率"
 msgstr "The data source provides no funding rate"
-
-#: src/panels/watchlist/DailyStatusTag.tsx
-msgctxt "tooltip"
-msgid "数据源没给这个品种近一年的日 K（新股、长期停牌，或源不支持）"
-msgstr "The data source returned no daily bars for the past year (new listing, long suspension, or not supported)"
 
 #: src/panels/watchlist/MiniIntraday.tsx
 msgctxt "tooltip"
@@ -1161,7 +1166,7 @@ msgstr "The data source has not listed any exchanges yet"
 
 #. placeholder {0}: codes(locked)
 #: src/panels/watchlist/WatchlistBody.tsx
-msgid "数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存日 K：{0}"
+msgid "数据盘不支持硬链接，如 exFAT，请换 NTFS、ext4 或 APFS 才能存日 K：{0}"
 msgstr ""
 
 #: src/panels/watchlist/ListsDialog.tsx
@@ -1333,18 +1338,18 @@ msgstr "Loading \"{listName}\"…"
 msgid "正在取财务报表…"
 msgstr "Loading financial statements…"
 
-#: src/panels/watchlist/DailyStatusTag.tsx
-msgctxt "tooltip"
-msgid "正在补近一年的日 K：后台优先级，实时行情与正在看的图先走，可能要几十秒；已有的数据照常看"
-msgstr "Filling the past year of daily bars: runs at background priority, behind live quotes and the charts you are viewing, so it can take tens of seconds; existing data stays viewable"
-
 #. placeholder {0}: codes(dailySum.preparing)
 #: src/panels/watchlist/WatchlistBody.tsx
-msgid "正在补近一年的日 K（后台优先级，实时行情与正在看的图先走，可能要几十秒）：{0}"
+msgid "正在补近一年的日 K，在后台补，实时行情和正在看的图先走，可能要几十秒：{0}"
 msgstr "Filling the past year of daily bars (background priority, behind live quotes and open charts; can take tens of seconds): {0}"
 
+#: src/panels/watchlist/DailyStatusTag.tsx
+msgctxt "tooltip"
+msgid "正在补近一年的日 K：在后台补，实时行情和正在看的图先走，可能要几十秒，已有数据照常看"
+msgstr "Filling the past year of daily bars: runs at background priority, behind live quotes and the charts you are viewing, so it can take tens of seconds; existing data stays viewable"
+
 #: src/panels/watchlist/WatchlistBody.tsx
-msgid "每个品种都归进了某个列表里的分组。「未分组」列出在任何列表里都没归进分组的品种。"
+msgid "每个品种都归进了某个列表里的分组；「未分组」列出在任何列表里都没归进分组的品种"
 msgstr "Every instrument is in a section of some list. \"Ungrouped\" lists instruments that aren't in a section in any list."
 
 #: src/panels/watchlist/fin-columns.ts
@@ -1424,7 +1429,7 @@ msgstr "no reason given"
 
 #: src/panels/watchlist/HotListBody.tsx
 #: src/panels/watchlist/WatchlistBody.tsx
-msgid "没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
+msgid "没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开"
 msgstr "Not linked: give the watchlist and the chart the same link group (the dot at the top left) and clicking a row opens it on that chart."
 
 #: src/panels/watchlist/HotListBody.tsx
@@ -1631,7 +1636,7 @@ msgid "管理列表…"
 msgstr "Manage lists…"
 
 #: src/panels/watchlist/ImportDialog.tsx
-msgid "粘贴代码，或选券商导出的 txt、csv、blk 文件（通达信、同花顺、东方财富的导出表带「代码」列即可）。文件只在本机读，不上传。"
+msgid "粘贴代码，或选券商的 txt、csv、blk 文件，带「代码」列，文件只在本机读，不上传"
 msgstr "Paste codes, or pick a txt, csv or blk file exported from a broker app (an export with a \"代码\" column works). The file is read on this machine only and never uploaded."
 
 #: src/panels/watchlist/spec.tsx
@@ -1678,13 +1683,8 @@ msgstr "Fit"
 
 #: src/panels/watchlist/chart-columns.ts
 msgctxt "tooltip"
-msgid "自适应：按当天的最高最低铺满；涨跌停对称：以昨收为中线，上下沿是涨停价、跌停价，几只票的涨跌幅能直接比。列头点一下也能换"
+msgid "自适应按当日最高和最低铺满；涨跌停对称以昨收为中线，上下沿是涨停价和跌停价，列头点击也能换"
 msgstr "Fit: stretch to the day's high and low. Limit band: centered on the previous close with the limit-up and limit-down prices at the edges, so moves are comparable across rows. You can also click the column header"
-
-#. placeholder {0}: finColumns.length ? t`，${finKeys} 看财务格的出处` : ''
-#: src/panels/watchlist/WatchlistTable.tsx
-msgid "自选「{listName}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，{moveUpKeys} 或 {moveDownKeys} 上下挪，Shift/Ctrl 点选多行，右键或 {menuKeys} 打开菜单{0}"
-msgstr "Watchlist \"{listName}\": Up/Down to pick a row and open it on the chart, Enter to open, Delete to remove, {moveUpKeys} or {moveDownKeys} to move, Shift/Ctrl-click to select several rows, right-click or {menuKeys} for the menu{0}"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "自选分组菜单"
@@ -1875,7 +1875,7 @@ msgstr "No A-share snapshot data for this instrument"
 
 #: src/panels/watchlist/DailyStatusTag.tsx
 msgctxt "tooltip"
-msgid "这个品种的数据源不在本机服务里（或没装配），补不了日 K：在「连接」里接一个能给它日 K 的数据源"
+msgid "这个品种的数据源不在本机服务里，或没装配，补不了日 K；请在「连接」接能给日 K 的源"
 msgstr "This instrument's data source isn't in the local service (or isn't set up), so daily bars can't be filled: add a source that provides its daily bars under Connections"
 
 #. placeholder {0}: data.dataset
@@ -1921,7 +1921,7 @@ msgid "迷你 K 线"
 msgstr "Mini candlesticks"
 
 #: src/panels/watchlist/HotListsDialog.tsx
-msgid "选一个市场和榜单，在这个自选面板里显示成只读的列表，跟着数据刷新。"
+msgid "选一个市场和榜单，在这个自选面板里显示成只读的列表，跟着数据刷新"
 msgstr "Pick a market and a list; it shows in this watchlist panel as a read-only list that refreshes with the data."
 
 #: src/panels/watchlist/ImportDialog.tsx

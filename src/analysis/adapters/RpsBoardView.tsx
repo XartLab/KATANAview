@@ -340,7 +340,7 @@ export function RpsBoardView({
             stale={data.stale}
             exchangeZone={data.exchangeZone}
             cn={data.cn}
-            empty={t`没有满足条件的票（换档位、范围或上市满一年的筛选试试；日线存档不够天数时那几条线是空的，不会入池）`}
+            empty={t`没有满足条件的票：换档位、范围或上市满一年试试；日线存档天数不够时，线是空的，不会入池`}
             onRow={(row) => onLink(String(row.symbol))}
             rowLabel={(row) => t`联动到 ${String(row.name)}`}
             symbolOf={(row) => (typeof row.symbol === 'string' ? row.symbol : undefined)}

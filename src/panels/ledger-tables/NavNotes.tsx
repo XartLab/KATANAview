@@ -46,7 +46,7 @@ export function NavNotes({
       ratio === null ? '' : `${ratio > 0 ? '+' : ratio < 0 ? '−' : ''}${(Math.abs(ratio) * 100).toFixed(2)}%`
     const percent = ratio === null ? '' : t`（${signed}）`
     notes.push(
-      t`估比上一个定版点（${day} 定版 ${text}）${diff}${percent}。估按最新价，定版按 15:00 收盘集合竞价的收盘价、在 15:05 定下；两者的差来自收盘前最后几分钟的价变，收盘后补记或删掉的成交记成冲正，不改定版值`,
+      t`估比上一个定版点（${day} 定版 ${text}）${diff}${percent}；估按最新价，定版按收盘价，补记或删掉的成交记冲正`,
     )
   }
   if (stale.length > 0)
@@ -56,7 +56,7 @@ export function NavNotes({
   if (missing) notes.push(t`有持仓却还没有任何收盘价的日子，净值不估、曲线断开`)
   if (foreign)
     notes.push(
-      t`这个品种的盈亏按 ${foreign.pnl} 计，跟账户币种 ${foreign.account} 不同、没有汇率换算，净值不画（不当成 0）`,
+      t`这个品种的盈亏按 ${foreign.pnl} 计，和账户币种 ${foreign.account} 不同，没有汇率换算，净值不画（不当成 0）`,
     )
   if (bench && bench.state === 'pending' && bench.reason !== 'loading')
     notes.push(

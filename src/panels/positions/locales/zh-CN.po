@@ -139,8 +139,8 @@ msgid "仓位 / 可卖"
 msgstr "仓位 / 可卖"
 
 #: src/panels/positions/PositionsBody.tsx
-msgid "仓位从成交算出来：买入多于卖出是多头，反过来是空头，平完就从这里消失（已平的成交在交易表里）。"
-msgstr "仓位从成交算出来：买入多于卖出是多头，反过来是空头，平完就从这里消失（已平的成交在交易表里）。"
+msgid "仓位从成交算出来：买入多于卖出是多头，反过来是空头；平完就消失，已平成交在交易表里"
+msgstr "仓位从成交算出来：买入多于卖出是多头，反过来是空头；平完就消失，已平成交在交易表里"
 
 #: src/panels/positions/PositionsBody.tsx
 msgid "仓位所在的账户"
@@ -205,8 +205,8 @@ msgstr "其他 {0} 样"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
-msgid "最近一次对账，交易所的持仓数量和台账由成交算出的不一样；不自动改，请到交易所核对"
-msgstr "最近一次对账，交易所的持仓数量和台账由成交算出的不一样；不自动改，请到交易所核对"
+msgid "最近一次对账，交易所的持仓数量和台账算出的不一样；不自动改，请到交易所核对"
+msgstr "最近一次对账，交易所的持仓数量和台账算出的不一样；不自动改，请到交易所核对"
 
 #: src/panels/positions/BookHeader.tsx
 msgid "净仓"
@@ -238,8 +238,8 @@ msgstr "占合计的比例（绝对值）"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
-msgid "占同币种合计的比例；没有汇率，不跨币种求和（决策记录 0005）"
-msgstr "占同币种合计的比例；没有汇率，不跨币种求和（决策记录 0005）"
+msgid "占同币种合计的比例；没有汇率，不能跨币种求和"
+msgstr "占同币种合计的比例；没有汇率，不能跨币种求和"
 
 #. placeholder {0}: picked.row.value.div(total('long')).times(100).toFixed(1)
 #: src/panels/positions/BookHeader.tsx
@@ -351,6 +351,11 @@ msgstr "已平的分笔"
 #: src/panels/positions/positions-columns.tsx
 msgid "已平盈亏"
 msgstr "已平盈亏"
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgctxt "tooltip"
+msgid "已平算已实现盈亏，没平完的是持仓和浮盈，期初持仓标「期初」；小计是毛盈亏，不含手续费"
+msgstr "已平算已实现盈亏，没平完的是持仓和浮盈，期初持仓标「期初」；小计是毛盈亏，不含手续费"
 
 #: src/panels/positions/positions-columns.tsx
 msgid "市值"
@@ -507,8 +512,8 @@ msgid "没有行情：连上数据源，行情到了才有"
 msgstr "没有行情：连上数据源，行情到了才有"
 
 #: src/panels/positions/PositionsBody.tsx
-msgid "没联动：给仓位簿和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
-msgstr "没联动：给仓位簿和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
+msgid "没联动：给仓位簿和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开"
+msgstr "没联动：给仓位簿和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开"
 
 #: src/panels/positions/positions-columns.tsx
 msgid "浮盈"
@@ -625,22 +630,17 @@ msgstr "账户通道断开了，这里是断开前的记录；连上以后会和
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
-msgid "这一行底下的仓位方向不一致或现价不同，浮盈 % 算不了：展开看每个仓位的"
-msgstr "这一行底下的仓位方向不一致或现价不同，浮盈 % 算不了：展开看每个仓位的"
+msgid "这一行底下的仓位方向不一致或现价不同，浮盈 % 算不了：展开看每个仓位"
+msgstr "这一行底下的仓位方向不一致或现价不同，浮盈 % 算不了：展开看每个仓位"
 
 #: src/panels/positions/PositionsBody.tsx
 msgid "这个账户现在没有持仓"
 msgstr "这个账户现在没有持仓"
 
-#: src/panels/positions/PnlFillsDialog.tsx
-msgctxt "tooltip"
-msgid "这几个账户与品种下的全部成交，含对账单带入的期初持仓（标「期初」，它是已平盈亏的成本基础）。按所在的分笔分两组：已平的分笔算已实现盈亏，还没平完的分笔构成持仓与浮盈（浮盈随行情变，数在仓位簿）。小计的盈亏是毛盈亏，不含手续费。"
-msgstr "这几个账户与品种下的全部成交，含对账单带入的期初持仓（标「期初」，它是已平盈亏的成本基础）。按所在的分笔分两组：已平的分笔算已实现盈亏，还没平完的分笔构成持仓与浮盈（浮盈随行情变，数在仓位簿）。小计的盈亏是毛盈亏，不含手续费。"
-
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
-msgid "这几个账户的现价不同（回放账户只用回放到的那一刻的价）：展开看每个账户的"
-msgstr "这几个账户的现价不同（回放账户只用回放到的那一刻的价）：展开看每个账户的"
+msgid "这几个账户的现价不同（回放账户只用回放到的那一刻的价）：展开看每个账户"
+msgstr "这几个账户的现价不同（回放账户只用回放到的那一刻的价）：展开看每个账户"
 
 #: src/panels/positions/PnlFillsDialog.tsx
 msgid "这里还没有成交。"

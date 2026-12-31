@@ -239,8 +239,8 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   const [perYear, times] = [String(old.perYear), old.ratio.toPrecision(2)]
   const change =
     old.ratio > 1
-      ? t`旧引擎用 √365，本周期 √${perYear}，低估约 ${times} 倍，仓位偏大但封顶。`
-      : t`回测按周期年化，旧引擎固定 √365；日线一致，其他周期不同。`
+      ? t`旧引擎用 √365，本周期 √${perYear}，低估约 ${times} 倍，仓位偏大但封顶`
+      : t`回测按周期年化，旧引擎固定 √365；日线一致，其他周期不同`
   const title = reportTitle(run, (message) => i18n._(message))
   const paramsOf = (entry: StrategyRun) => {
     const on = charts.find((item) => item.id === entry.chartId)?.config.layers.find(({ id }) => id === entry.layerId)
@@ -1514,7 +1514,7 @@ function SampleNote({ analysis }: { analysis: Analysis }) {
   if (!sample.low || analysis.short) return null
   return (
     <p className="kc-backtest-note" data-sample="low">
-      {t`样本太少（${sample.trades} 笔、持仓 ${sample.heldDays} 天，低于 ${MIN_SAMPLE_TRADES} 笔或 ${MIN_SAMPLE_HELD_DAYS} 天），夏普/索提诺被放大，仅供参考。`}
+      {t`样本太少（${sample.trades} 笔、持仓 ${sample.heldDays} 天，低于 ${MIN_SAMPLE_TRADES} 笔或 ${MIN_SAMPLE_HELD_DAYS} 天），夏普和索提诺会被放大，只能参考`}
     </p>
   )
 }
@@ -1552,7 +1552,7 @@ function Basis({ analysis, riskFree }: { analysis: Analysis; riskFree: number })
       <summary>{t`口径`}</summary>
       {analysis.dailyMetrics ? (
         <>
-          <p>{t`每天一个收益：当天末权益÷前一天末权益−1，共 ${periods} 个交易日（北京时间）。`}</p>
+          <p>{t`每天一个收益：当天末权益÷前一天末权益−1，共 ${periods} 个交易日（北京时间）`}</p>
           <p>{t`无风险利率 ${riskFree}%/年（rf 按此折算），可在上面改。`}</p>
           <p>
             {analysis.ashare
@@ -1562,11 +1562,11 @@ function Basis({ analysis, riskFree }: { analysis: Analysis; riskFree: number })
           <p>{t`夏普、索提诺、年化按标准公式算；样本不足时显示「—」。`}</p>
         </>
       ) : analysis.short ? null : (
-        <p>{t`这次回测没有日频收益，无法计算年化收益、夏普和索提诺。仍可查看区间收益与曲线。`}</p>
+        <p>{t`这次回测没有每天的收益，算不出年化收益、夏普和索提诺，还能看区间收益和曲线`}</p>
       )}
       <p>
         {analysis.ashare
-          ? t`买入持有：首根开盘买入、末根收盘卖出，不计费用。沪深 300 从首个收盘起算。`
+          ? t`买入持有：首根开盘买入、末根收盘卖出，不计费用；沪深 300 从首个收盘起算`
           : t`买入持有：首根开盘买入、末根收盘卖出，不计费用。`}
       </p>
     </details>

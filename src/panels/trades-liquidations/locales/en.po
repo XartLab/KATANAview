@@ -52,11 +52,6 @@ msgstr "Buy"
 msgid "倍数"
 msgstr "Multiplier"
 
-#: src/panels/trades-liquidations/spec.tsx
-msgctxt "tooltip"
-msgid "全部门槛一起乘它（OpenMarket 的 Multiplier）"
-msgstr "Multiplies all thresholds together (OpenMarket Multiplier)"
-
 #: src/panels/trades-liquidations/TradesLiquidationsBody.tsx
 msgid "最近没有 ≥ {floor} 的{name}"
 msgstr "No {name} ≥ {floor} recently"
@@ -71,13 +66,13 @@ msgstr "Long"
 
 #: src/panels/trades-liquidations/spec.tsx
 msgctxt "tooltip"
-msgid "实时进来、过了第一道门槛的强平响一声"
-msgstr "Plays a sound for each live liquidation above the first threshold"
+msgid "实时成交过了第一道门槛就响一声，档越高声音越高；音量跟着全局提示音"
+msgstr "Plays a sound for each live trade above the first threshold; higher tiers sound higher; volume follows the global alert sound"
 
 #: src/panels/trades-liquidations/spec.tsx
 msgctxt "tooltip"
-msgid "实时进来、过了第一道门槛的成交响一声，档越高音越高；音量跟全局提示音"
-msgstr "Plays a sound for each live trade above the first threshold; higher tiers sound higher; volume follows the global alert sound"
+msgid "实时进来、过了第一道门槛的强平响一声"
+msgstr "Plays a sound for each live liquidation above the first threshold"
 
 #: src/panels/trades-liquidations/tl-settings.ts
 #: src/panels/trades-liquidations/TradesLiquidationsBody.tsx
@@ -155,6 +150,11 @@ msgstr "Trade sound"
 #: src/panels/trades-liquidations/spec.tsx
 msgid "成交那一段的高度"
 msgstr "Trades section height"
+
+#: src/panels/trades-liquidations/spec.tsx
+msgctxt "tooltip"
+msgid "所有门槛都乘以它（OpenMarket 的 Multiplier）"
+msgstr "Multiplies all thresholds together (OpenMarket Multiplier)"
 
 #: src/panels/trades-liquidations/spec.tsx
 msgid "改门槛…"

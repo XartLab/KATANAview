@@ -51,7 +51,7 @@ export function SetupForm({ ctx, trading }: { ctx: PanelContext; trading: Tradin
   return (
     <section className="kc-rt-setup" aria-label={t`开始回放交易`}>
       <h3>{t`开始回放交易`}</h3>
-      <p className="kc-lt-hint">{t`先设好账户，再在图表上播放。设置只在开始时生效，开了以后账户就固定了。`}</p>
+      <p className="kc-lt-hint">{t`先把账户设好，再在图表上播放；设置只在开始时生效，开了以后账户就固定了`}</p>
       <div className="kc-lt-form">
         <FormRow label={t`品种`} hint={t({ message: '发起回放的那张图的品种', context: 'tooltip' })}>
           <span className="kc-lt-file">{instrument ? instrumentCode(instrument) : '—'}</span>
@@ -125,7 +125,7 @@ export function SetupForm({ ctx, trading }: { ctx: PanelContext; trading: Tradin
       </div>
       {estimate && (
         <p className="kc-rt-note is-warn" role="note" title={estimateTitle()}>
-          {t`这一段回放没有能用来撮合的逐笔，成交会按 K 线估算，和真实成交会有出入；账户和成交都会标「按 K 线估算」。`}
+          {t`本回放没有可用逐笔，成交按 K 线估算，与真实成交有出入，账户和成交标「按 K 线估算」`}
         </p>
       )}
       <div className="kc-rt-setup-actions">

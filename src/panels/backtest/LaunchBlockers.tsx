@@ -34,7 +34,7 @@ export function LaunchBlockers({ blockers, fixes }: { blockers: readonly LaunchB
         return [t`要用本机服务的 OKX 行情，现在没连上。`, button(t`行情连接`, fixes.connect)]
       case 'timeframe':
         return [
-          t`这个周期不能跑（限 1–30 分钟、1–12 小时、日线）。换成`,
+          t`这个周期不能跑（限 1–30 分钟、1–12 小时或日线），换成`,
           ['M1', 'H1', 'D'].map((id) => button(textOf(frameLabel(id)), () => fixes.timeframe(id))),
         ]
       case 'script':

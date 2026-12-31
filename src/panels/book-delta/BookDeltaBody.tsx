@@ -151,7 +151,7 @@ function DeltaLadder({
       )}
       {status.history === 'ready' && !status.covered && !status.empty && (
         <div className="kc-canvas-table-status" role="status">
-          {t`时段起点的订单簿没铺到现价附近，淡色的价位变没变不知道；选短一点的时段看看。`}
+          {t`开始时订单簿没铺到现价附近，淡色价位变没变不知道，选个短一点的时段试试`}
         </div>
       )}
       <PaintSurface
@@ -173,7 +173,7 @@ function DeltaLadder({
         }}
         className="kc-book-delta-rows"
         canvasClassName="kc-book-delta-canvas"
-        label={t`${symbol} 订单簿 Delta：每个价位的挂单比时段起点多了还是少了；点一行看它逐段的变化，滚轮看远处的价位`}
+        label={t`${symbol} 订单簿 Delta：每个价位挂单比开始时多了还是少了，点一行看分段变化，滚轮看远处价位`}
         title={status.live ? undefined : t({ message: '实时订单簿未连上', context: 'tooltip' })}
       >
         {overlay}

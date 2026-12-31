@@ -21,9 +21,9 @@ export type ExcursionState =
   | { kind: 'ready'; excursion: Excursion; basis: 'ticks' | 'bars'; frame: string | null }
 
 export function noPricesText(prices: Extract<TripPrices, { kind: 'none' }>): string {
-  if (prices.reason === 'no-source') return t`这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。`
+  if (prices.reason === 'no-source') return t`这品种没有行情源，连上它所在交易所的数据源才能算，不用成交价顶替`
   if (prices.reason === 'failed') return t`行情没取到（${prices.message ?? ''}）。不用成交价顶替。`
-  return t`行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。`
+  return t`行情源没有这笔持仓期间的数据，超出回溯范围，不用成交价顶替`
 }
 
 export function excursionState(

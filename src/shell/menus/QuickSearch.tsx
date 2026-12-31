@@ -338,7 +338,7 @@ export function QuickSearch({
           {t`命令搜索`}
         </DialogTitle>
         <DialogDescription bare className="kc-visually-hidden">
-          {t`查画图工具、指标、命令、布局、工作区、周期、设置和面板，回车执行。`}
+          {t`查画图工具、指标、命令、布局、工作区、周期、设置和面板，回车执行`}
         </DialogDescription>
         <label className="kc-ib-search">
           <Search />

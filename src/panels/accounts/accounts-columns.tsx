@@ -78,7 +78,7 @@ const unknown = (id: string): DataColumn<AccountRow> => ({
 })
 
 const NO_VENUE_DATA = msg({
-  message: '只有连上的交易所账户有这项数据：手工和导入的账户台账算不出，不猜',
+  message: '只有连上的交易所账户才有这项数据：手工和导入的台账算不出，不猜',
   context: 'tooltip',
 })
 

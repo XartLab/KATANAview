@@ -8,6 +8,7 @@ import type { MoodLack } from '../mood-lack'
 import { useMoodLackWord } from './SentimentView'
 import { ThemeIcon } from './ThemeIcon'
 import '../../styles/desk.css'
+import { scrollFocus } from '../../ui/scroll-focus'
 
 // 盘后报头（#3124）：左边一排数，每个带昨天的数和近 20 天的小柱；右边是一天五段各封住几只、哪个题材最多。样子照用户认可的样例。
 
@@ -78,7 +79,7 @@ export function RecapHeadView({
     close: t`尾盘`,
   }
   return (
-    <div className="kc-rh">
+    <div className="kc-rh" ref={scrollFocus}>
       {cards.map((card) => (
         <Metric key={card.key} card={card} />
       ))}

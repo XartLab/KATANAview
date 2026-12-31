@@ -464,6 +464,8 @@ export const TRADING_OPS = {
         instrument: instrument.optional(),
         side: z.enum(['buy', 'sell']).optional(),
         kind: z.enum(['limit', 'stop']).optional(),
+        // 只撤这几张：确认框里列出的那些
+        orders: orderIds.optional(),
       })
       .strict(),
   },

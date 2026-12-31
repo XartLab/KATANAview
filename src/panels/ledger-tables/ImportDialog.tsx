@@ -50,7 +50,7 @@ async function analyze(source: Source): Promise<Analysis> {
   if (preview.profile === null)
     return {
       ok: false,
-      message: t`认不出这份文件的格式（支持：KATANA 台账导出的 CSV、币安 U 本位永续成交）。可以在上面手动选格式。`,
+      message: t`认不出文件格式，支持台账导出的 CSV 和币安 U 本位永续成交，请在上面手动选`,
     }
   const parsed = await parseCsv(text, {
     fileName: source.name,
@@ -70,7 +70,7 @@ export function ImportDialog({ ctx, open, onClose }: { ctx: PanelContext; open: 
       }}
       title={t`导入 CSV`}
       description={t({
-        message: '从 CSV 文件导入成交：选文件、核对列映射、看新增和重复各几笔，再导入。',
+        message: '从 CSV 导入成交，选文件核对列映射，看新增和重复几笔，再导入',
         context: 'tooltip',
       })}
       width={680}
@@ -226,7 +226,7 @@ function ImportForm({ onClose }: { ctx: PanelContext; onClose: () => void }) {
             {profile === 'binance-um' && (
               <FormRow
                 label={t`时区`}
-                hint={t({ message: '文件里的时间按它读：UTC、+08:00 或 Asia/Shanghai', context: 'tooltip' })}
+                hint={t({ message: '文件时间按自身读：UTC、+08:00 或 Asia/Shanghai', context: 'tooltip' })}
               >
                 <TextInput
                   aria-label={t`时区`}
@@ -290,7 +290,7 @@ function ImportForm({ onClose }: { ctx: PanelContext; onClose: () => void }) {
                         ? dry.ok
                           ? ` ${
                               dry.conflicts
-                                ? t`新增 ${dry.added ?? 0} 笔，重复 ${dry.skipped ?? 0} 笔，冲突 ${dry.conflicts} 笔（同一成交号但价格或数量不同，不写入）。`
+                                ? t`新增 ${dry.added ?? 0} 笔，重复 ${dry.skipped ?? 0} 笔，冲突 ${dry.conflicts} 笔，同成交号但价格或数量不同，不写入`
                                 : t`新增 ${dry.added ?? 0} 笔，重复 ${dry.skipped ?? 0} 笔。`
                             }`
                           : ` ${dry.message}`
@@ -304,7 +304,7 @@ function ImportForm({ onClose }: { ctx: PanelContext; onClose: () => void }) {
                 ))}
                 {analysis.parsed.reportedPnl.length > 0 && (
                   <p className="kc-lt-hint">
-                    {t`文件里交易所报的已实现盈亏合计 ${formatMoneyList(analysis.parsed.reportedPnl)}：只给你对照，台账按成交自己配对算，不采用它。`}
+                    {t`交易所已实现盈亏合计 ${formatMoneyList(analysis.parsed.reportedPnl)} 只是对照，台账按成交配对自算，不采用它`}
                   </p>
                 )}
               </section>

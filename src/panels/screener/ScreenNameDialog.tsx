@@ -68,7 +68,7 @@ function NameForm({
         if (!next) onClose()
       }}
       title={mode === 'rename' ? t`重命名筛选方案` : t`另存为筛选方案`}
-      description={t`方案记下筛选条件、显示的列和排序，跟账户走，所有工作区的筛选器都能选。`}
+      description={t`方案记下筛选条件、显示的列和排序，跟账户走，所有工作区的筛选器都能选`}
       width={420}
       footer={
         <>

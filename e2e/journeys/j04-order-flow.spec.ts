@@ -100,7 +100,7 @@ test('J04 订单流盯盘', async ({ page, lane: _lane }) => {
     await expect(top).toContainText('主动买')
     await expect(top).toContainText('按量 · 半衰期 10 秒')
     await expect(top.locator('.kc-tape-speed')).toHaveAttribute('title', /最近 10 秒的成交笔数/)
-    await expect(top.locator('.kc-strength')).toHaveAttribute('title', /按成交量算，不是笔数.*半衰期 10 秒/)
+    await expect(top.locator('.kc-strength')).toHaveAttribute('title', /按成交量算.*半衰期 10 秒/)
     // 设置里把两个窗口改了，文字跟着变。
     await tape('SIM2USDT.P').locator('.kc-canvas-table').click({ button: 'right' })
     await page.getByRole('menuitem', { name: '设置…' }).click()

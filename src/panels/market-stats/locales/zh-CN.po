@@ -16,8 +16,8 @@ msgid "{label}：{0} {1}，{2} {3}"
 msgstr "{label}：{0} {1}，{2} {3}"
 
 #: src/panels/market-stats/MarketStatsBody.tsx
-msgid "{symbol} 市场统计：最近 15 分钟每 10 秒的成交笔数、订单簿深度与主动买卖成交额，指着图看某一刻"
-msgstr "{symbol} 市场统计：最近 15 分钟每 10 秒的成交笔数、订单簿深度与主动买卖成交额，指着图看某一刻"
+msgid "{symbol} 市场统计：近 15 分钟每 10 秒成交笔数、订单簿深度、主动买卖成交额，在图中看某刻"
+msgstr "{symbol} 市场统计：近 15 分钟每 10 秒成交笔数、订单簿深度、主动买卖成交额，在图中看某刻"
 
 #: src/panels/market-stats/MarketStatsBody.tsx
 msgid "不支持"

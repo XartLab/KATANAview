@@ -42,6 +42,7 @@ import { createViewWindow, type ViewWindow } from './view-window'
 import type { DataSource } from '../../connections/sources/source-types'
 import { finCellText, finTip, finTipMissing } from './fin-columns'
 import { SourcedNumberCard } from '../../ui/SourcedNumberCard'
+import { hoverProps } from '../../ui/hover-props'
 import type { FinReadingKey } from '@katanaview/market/cn-fin-reading'
 import { RemoveSectionDialog } from './RemoveSectionDialog'
 import type { DailyView } from './use-daily-prepare'
@@ -187,8 +188,7 @@ function cell(row: WatchRow, column: ColumnId): { text: string; tone?: 'up' | 'd
         ? {
             text: formatPrice(data.last, row.precision),
             title: t({
-              message:
-                '最新价：24 小时行情里的最新成交价。图表上的价取最后一根的收盘，市场深度写的是买一、卖一，口径不同，数会差一点',
+              message: '最新价是 24 小时最新成交价；图表取最后一根收盘，深度写买一和卖一，口径不同会差一点',
               context: 'tooltip',
             }),
           }
@@ -1322,13 +1322,15 @@ export function WatchlistTable({
                 role="gridcell"
                 className={classes}
                 data-fin={columnId}
-                onPointerEnter={(event) => {
-                  if (event.pointerType !== 'touch')
-                    finLater({ ref: row.ref, column: columnId, keyboard: false }, finOpen ? 0 : HOVER_OPEN_MS)
-                }}
-                onPointerLeave={(event) => {
-                  if (event.pointerType !== 'touch') finLater(null, HOVER_CLOSE_MS)
-                }}
+                {...hoverProps(
+                  (event) => {
+                    if (event.pointerType !== 'touch')
+                      finLater({ ref: row.ref, column: columnId, keyboard: false }, finOpen ? 0 : HOVER_OPEN_MS)
+                  },
+                  (event) => {
+                    if (event.pointerType !== 'touch') finLater(null, HOVER_CLOSE_MS)
+                  },
+                )}
               >
                 {active ? <PopoverAnchor asChild>{value}</PopoverAnchor> : value}
               </div>
@@ -1382,7 +1384,7 @@ export function WatchlistTable({
             role="grid"
             aria-multiselectable="true"
             aria-rowcount={rowCount}
-            aria-label={t`自选「${listName}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，${moveUpKeys} 或 ${moveDownKeys} 上下挪，Shift/Ctrl 点选多行，右键或 ${menuKeys} 打开菜单${finColumns.length ? t`，${finKeys} 看财务格的出处` : ''}`}
+            aria-label={t`「${listName}」↑↓开图，Enter 开，Delete 删，${moveUpKeys}或${moveDownKeys}移，Shift/Ctrl 选，右键或 ${menuKeys}开${finColumns.length ? t`，${finKeys} 看财务格的出处` : ''}`}
             aria-activedescendant={cursor !== null ? rowId(cursor) : undefined}
             aria-describedby={finOpen ? finCardId : undefined}
 

@@ -42,7 +42,7 @@ export function ExportCsvDialog({ open, onClose }: PanelDialogProps) {
       }}
       title={t`导出成交 CSV`}
       description={t({
-        message: '按账户导出台账里的全部成交（不是表里显示的那些），Excel 可以直接打开。',
+        message: '按账户导出台账里的全部成交，不是表里显示的那些，Excel 可以直接打开',
         context: 'tooltip',
       })}
       width={480}

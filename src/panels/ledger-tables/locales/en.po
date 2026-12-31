@@ -309,6 +309,14 @@ msgstr "{hours, plural, one {# hour} other {# hours}}"
 msgid "{hours, plural, other {# 小时}} {minutes, plural, other {# 分}}"
 msgstr "{hours, plural, one {# hour} other {# hours}} {minutes, plural, one {# minute} other {# minutes}}"
 
+#: src/panels/ledger-tables/cancel-orders.ts
+msgid "{instrument} 撤 {total} 张挂单"
+msgstr ""
+
+#: src/panels/ledger-tables/cancel-orders.ts
+msgid "{instrument} 撤 {total} 张挂单，其中 {stops} 张是止损"
+msgstr ""
+
 #: src/panels/ledger-tables/ImportSummary.tsx
 msgid "{instruments, plural, other {个品种}}。"
 msgstr "{instruments, plural, one {instrument.} other {instruments.}}"
@@ -427,7 +435,7 @@ msgstr "Agent-added fills, waiting for your confirmation"
 
 #: src/panels/ledger-tables/PendingDialog.tsx
 msgctxt "tooltip"
-msgid "Agent 补录的成交先放在这里，逐批接受或拒绝；接受后才算进仓位与统计。"
+msgid "Agent 补录的成交先放在这里，逐批接受或拒绝；接受后才算进仓位和统计"
 msgstr "Fills entered by the Agent wait here; accept or reject them batch by batch. Only accepted fills count toward positions and statistics."
 
 #. placeholder {0}: agent ?? ''
@@ -453,7 +461,7 @@ msgid "一次只能保护一条仓位"
 msgstr "Only one position can be protected at a time"
 
 #: src/panels/ledger-tables/LedgerFrame.tsx
-msgid "上一次改动没存下，只在这次打开页面期间有。先导出整库，再查浏览器的存储空间。"
+msgid "上次改动没存下，只在本次打开期间有，先导出整库，再查浏览器存储空间"
 msgstr "The last change was not saved; it only exists while this page stays open. Export the whole ledger first, then check the browser storage space."
 
 #: src/panels/ledger-tables/nav-view.ts
@@ -502,7 +510,7 @@ msgstr "If kept, they may later sell another {0} {1}."
 
 #: src/panels/ledger-tables/orders-columns.tsx
 msgctxt "tooltip"
-msgid "不是 KATANA 下的：交易所账户里别处下的单（备注是对方的策略名）"
+msgid "不是 KATANA 下的单：交易所账户里别处下的单，备注是对方的策略名"
 msgstr "Not placed from KATANA: an order placed elsewhere in the broker account (the comment is the other side's strategy name)"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
@@ -583,6 +591,11 @@ msgstr "Trading is locked: closing and reducing positions still go through."
 msgid "交易所不支持给已有持仓单独加止盈止损，要随开仓单一起带"
 msgstr ""
 
+#. placeholder {0}: formatMoneyList(analysis.parsed.reportedPnl)
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "交易所已实现盈亏合计 {0} 只是对照，台账按成交配对自算，不采用它"
+msgstr "The exchange-reported realized P&L in the file totals {0}. It is shown for comparison only; the ledger pairs trades itself and does not use it."
+
 #: src/panels/ledger-tables/BookNotes.tsx
 msgid "交易所折算"
 msgstr ""
@@ -653,7 +666,7 @@ msgstr "Out of reach today (limit down {0})"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgctxt "tooltip"
-msgid "从 CSV 文件导入成交：选文件、核对列映射、看新增和重复各几笔，再导入。"
+msgid "从 CSV 导入成交，选文件核对列映射，看新增和重复几笔，再导入"
 msgstr "Import fills from a CSV file: choose the file, check the column mapping, see how many are new and how many are duplicates, then import."
 
 #: src/panels/ledger-tables/RestoreDialog.tsx
@@ -674,6 +687,10 @@ msgstr "The position changed. Reopen the position protection dialog."
 msgctxt "tooltip"
 msgid "代码.场所"
 msgstr "Symbol.venue"
+
+#: src/panels/ledger-tables/LedgerFrame.tsx
+msgid "代码读不懂库格式，为免丢记录台账先只读，先导出再重置，最后用导入把记录放回来"
+msgstr "This version cannot read the format in the database. To avoid losing the records you entered, the ledger is read-only for now. Export first, then reset, then import to put the records back."
 
 #. placeholder {0}: move.at
 #. placeholder {1}: move.stop
@@ -723,7 +740,7 @@ msgid "估"
 msgstr "Est."
 
 #: src/panels/ledger-tables/NavNotes.tsx
-msgid "估比上一个定版点（{day} 定版 {text}）{diff}{percent}。估按最新价，定版按 15:00 收盘集合竞价的收盘价、在 15:05 定下；两者的差来自收盘前最后几分钟的价变，收盘后补记或删掉的成交记成冲正，不改定版值"
+msgid "估比上一个定版点（{day} 定版 {text}）{diff}{percent}；估按最新价，定版按收盘价，补记或删掉的成交记冲正"
 msgstr "The estimate is {diff}{percent} against the last settled point ({day}, settled at {text}). Estimates use the latest price; settlement uses the 15:00 closing-auction price and is fixed at 15:05. The difference comes from price moves in the last minutes before the close; fills added or removed after the close are booked as corrections and do not change the settled value"
 
 #: src/panels/ledger-tables/OrderProgressCell.tsx
@@ -862,7 +879,7 @@ msgstr "Other"
 #. placeholder {1}: when(lastSettled.time)
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgctxt "tooltip"
-msgid "最后一个定版点：{0} 收盘（{1}）。定版后只追加、不改写，后来补记或删掉的成交记一条冲正"
+msgid "最后一个定版点：{0} 收盘（{1}）；定版后只追加，不改写，后来补记或删掉的成交记冲正"
 msgstr "Last finalized point: {0} close ({1}). Finalized records are append-only and never overwritten; fills added or deleted later are logged as adjustments."
 
 #: src/panels/ledger-tables/ProtectionLevels.tsx
@@ -1194,6 +1211,11 @@ msgstr ""
 msgid "台账还在加载"
 msgstr "Ledger still loading"
 
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgctxt "tooltip"
+msgid "台账还没有这品种，补规格才能算对盈亏，规格含合约乘数和最小价位"
+msgstr "This instrument is not in the ledger yet: add a spec so P&L is right (contract size, min tick)."
+
 #. placeholder {0}: i18n._(KIND_NAMES[known.kind])
 #. placeholder {1}: known.base
 #. placeholder {2}: known.quote
@@ -1235,11 +1257,6 @@ msgstr "The ledger has no records."
 msgctxt "tooltip"
 msgid "台账里还没有这个品种，规格从品种目录预填，核对一下。"
 msgstr "This instrument is not in the ledger yet; its spec is pre-filled from the instrument directory, please check it."
-
-#: src/panels/ledger-tables/ExecutionDialog.tsx
-msgctxt "tooltip"
-msgid "台账里还没有这个品种：补一份规格，盈亏才算得对（合约乘数、最小价位）。"
-msgstr "This instrument is not in the ledger yet: add a spec so P&L is right (contract size, min tick)."
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "合约乘数"
@@ -1509,7 +1526,7 @@ msgstr "Live account order placement is not connected yet"
 
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgctxt "tooltip"
-msgid "实线是收盘定版的净值（{currency}，含浮动盈亏、扣手续费）；虚线是还没收盘的当日按{lastLabel}估的，未定版"
+msgid "实线是收盘定版净值（{currency}，含浮动盈亏、扣手续费）；虚线当日还没收盘、按{lastLabel}估值，未定版"
 msgstr "Solid line shows finalized close NAV ({currency}, including unrealized P&L, net of fees); dashed line shows unfinalized intraday estimate using {lastLabel}."
 
 #: src/panels/ledger-tables/position-close.ts
@@ -1580,7 +1597,7 @@ msgstr "Export CSV"
 
 #: src/panels/ledger-tables/ExportDialog.tsx
 msgctxt "tooltip"
-msgid "导出一个 JSON 文件：账户、品种规格、成交、订单、资金流水和批次，全在里面。浏览器可能清掉站点数据，隔一阵导出一份留着。"
+msgid "导出 JSON 含账户、规格、成交、订单、流水和批次，浏览器可能清数据，定期导出备份"
 msgstr "Exports one JSON file with the accounts, instrument specs, trades, orders, cash flows and batches. The browser may clear site data, so export a copy from time to time."
 
 #: src/panels/ledger-tables/RoundsTable.tsx
@@ -1964,7 +1981,7 @@ msgstr "Manual and imported accounts only record trades; there is no venue to pl
 
 #: src/panels/ledger-tables/ledger-view.ts
 msgctxt "tooltip"
-msgid "手工和导入的账户没有这项数据：台账只记已经发生的成交，算不出，不猜（决策记录 0005）"
+msgid "手工和导入的账户没有这项数据，台账只记已经发生的成交，算不出来，也不猜"
 msgstr "Manual and imported accounts have no such data: the ledger only records fills that have already happened, so it cannot compute this and does not guess (decision record 0005)."
 
 #: src/panels/ledger-tables/book-overview.ts
@@ -2015,15 +2032,15 @@ msgstr "Lot {0}"
 msgid "批次消耗"
 msgstr "Lot consumption"
 
-#: src/panels/ledger-tables/ExecutionDialog.tsx
-msgctxt "tooltip"
-msgid "把一笔已经发生的成交记进台账：账户、品种、时间、方向、价、量和手续费。"
-msgstr "Record a trade that already happened in the ledger: account, instrument, time, side, price, quantity and fees."
-
 #: src/panels/ledger-tables/ExportDialog.tsx
 msgctxt "tooltip"
-msgid "把台账里的全部记录导出成一个 JSON 文件，可以在另一台电脑或重置之后导入回来。"
+msgid "把台账全部记录导出成 JSON 文件，可在另一台电脑或重置后导入回来"
 msgstr "Export all records in the ledger to one JSON file; you can import it on another computer or after a reset."
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgctxt "tooltip"
+msgid "把已发生的一笔成交记进台账，要填账户、品种、时间、方向、价、量和手续费"
+msgstr "Record a trade that already happened in the ledger: account, instrument, time, side, price, quantity and fees."
 
 #: src/panels/ledger-tables/PendingDialog.tsx
 msgid "拒绝"
@@ -2082,7 +2099,7 @@ msgstr "Holding time"
 #. placeholder {3}: hit.approximate ? '按日 K 的高低价估，分不出日内先后，偏宽' : ''
 #: src/panels/ledger-tables/round-columns.ts
 msgctxt "tooltip"
-msgid "持仓期间最不利的价 {0}（{1}），按开仓价与这一回合的数量算；占入场成本 {2}。{3}"
+msgid "持仓期间最不利的价 {0}（{1}），按开仓价和这一回合的数量算；占入场成本 {2}。{3}"
 msgstr "Most adverse price during holding period: {0} ({1}), based on entry price and round quantity; {2} of entry cost. {3}"
 
 #: src/panels/ledger-tables/round-columns.ts
@@ -2248,6 +2265,14 @@ msgstr "Cancel all"
 msgid "撤单"
 msgstr "Cancel order"
 
+#: src/panels/ledger-tables/cancel-orders.ts
+msgid "撤单会撤掉止损"
+msgstr ""
+
+#: src/panels/ledger-tables/cancel-orders.ts
+msgid "撤单可能撤掉止损"
+msgstr ""
+
 #: src/panels/ledger-tables/CancelOrderButton.tsx
 msgctxt "tooltip"
 msgid "撤掉这张委托"
@@ -2267,7 +2292,7 @@ msgstr "Return"
 
 #. placeholder {0}: mark.day
 #: src/panels/ledger-tables/IntradayMark.tsx
-msgid "收盘后按收盘价算，跟 {0} 15:05 的定版点同一个价；净值页里是定版值。"
+msgid "收盘后按收盘价算，和 {0} 15:05 的定版点同一个价，净值页里是定版值"
 msgstr "After the close this uses the closing price, the same as the {0} 15:05 settled point; the NAV page shows the settled value."
 
 #: src/panels/ledger-tables/ledger-view.ts
@@ -2383,6 +2408,11 @@ msgid "文件"
 msgstr "File"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
+msgctxt "tooltip"
+msgid "文件时间按自身读：UTC、+08:00 或 Asia/Shanghai"
+msgstr "Times in the file are read in this zone: UTC, +08:00 or Asia/Shanghai"
+
+#: src/panels/ledger-tables/ImportDialog.tsx
 msgid "文件格式"
 msgstr "File format"
 
@@ -2390,21 +2420,11 @@ msgstr "File format"
 msgid "文件编码"
 msgstr "File encoding"
 
-#. placeholder {0}: formatMoneyList(analysis.parsed.reportedPnl)
-#: src/panels/ledger-tables/ImportDialog.tsx
-msgid "文件里交易所报的已实现盈亏合计 {0}：只给你对照，台账按成交自己配对算，不采用它。"
-msgstr "The exchange-reported realized P&L in the file totals {0}. It is shown for comparison only; the ledger pairs trades itself and does not use it."
-
-#: src/panels/ledger-tables/ImportDialog.tsx
-msgctxt "tooltip"
-msgid "文件里的时间按它读：UTC、+08:00 或 Asia/Shanghai"
-msgstr "Times in the file are read in this zone: UTC, +08:00 or Asia/Shanghai"
-
 #. placeholder {0}: dry.added ?? 0
 #. placeholder {1}: dry.skipped ?? 0
 #. placeholder {2}: dry.conflicts
 #: src/panels/ledger-tables/ImportDialog.tsx
-msgid "新增 {0} 笔，重复 {1} 笔，冲突 {2} 笔（同一成交号但价格或数量不同，不写入）。"
+msgid "新增 {0} 笔，重复 {1} 笔，冲突 {2} 笔，同成交号但价格或数量不同，不写入"
 msgstr "{0} new, {1} duplicate, {2} conflicting (same fill ID but different price or quantity; not written)."
 
 #. placeholder {0}: dry.added ?? 0
@@ -2684,6 +2704,10 @@ msgstr "Stop loss %"
 msgid "止损会立刻触发，请核对方向和价格"
 msgstr ""
 
+#: src/panels/ledger-tables/cancel-orders.ts
+msgid "止损撤掉以后，仓位就没有这道保护了。"
+msgstr ""
+
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "止损限价"
 msgstr "Stop limit"
@@ -2791,7 +2815,7 @@ msgid "每一个数量单位对应多少标的；币安 U 本位是 1"
 msgstr "How much underlying each unit of quantity represents; for Binance USDT-margined it is 1"
 
 #: src/panels/ledger-tables/IntradayMark.tsx
-msgid "每个交易日 15:05 收盘定版，定版值与估算的差见交易日志的净值页。"
+msgid "每交易日 15:05 收盘定版，定版与估算的差见交易日志净值页"
 msgstr "Each trading day settles at 15:05; see the NAV page in the trade journal for the settled value and how it differs from the estimate."
 
 #: src/panels/ledger-tables/NavBenchmark.tsx
@@ -2912,7 +2936,7 @@ msgid "浏览器不让存：只在本次会话里有"
 msgstr "The browser is blocking storage (private window, etc.): changes exist only in this session"
 
 #: src/panels/ledger-tables/LedgerFrame.tsx
-msgid "浏览器不让存数据（隐私窗口等）：记录只在这次打开页面期间有，关掉就没了。要留就导出整库。"
+msgid "浏览器不让存数据，比如隐私窗口，记录只在本次打开期间有，要留就导出整库"
 msgstr "The browser is blocking storage (private window, etc.): records exist only while this page stays open. Export the whole ledger to keep them."
 
 #: src/panels/ledger-tables/AccountStrip.tsx
@@ -3029,7 +3053,7 @@ msgid "盈亏和余额按它算"
 msgstr "P&L and balance are computed in this currency"
 
 #: src/panels/ledger-tables/IntradayMark.tsx
-msgid "盘中估算：按 {clock}（北京时间）收到的最新价算持仓市值与浮动盈亏；停牌的票没有新成交，最新价停在它最近一个交易日的收盘。"
+msgid "盘中按北京时间 {clock} 的最新价估算市值和浮盈，停牌股没有新成交，最新价停在最近交易日收盘"
 msgstr "Intraday estimate: market value and open P&L use the latest prices received at {clock} (Beijing time); a suspended stock has no new trades, so its latest price stays at its last trading day's close."
 
 #: src/panels/ledger-tables/TradeBar.tsx
@@ -3085,6 +3109,10 @@ msgstr "The remaining {0} will be unprotected."
 #: src/panels/ledger-tables/ProtectDialog.tsx
 msgid "确认后，用所列档位替换该仓位的现有止盈止损。剩余数量不设保护。"
 msgstr "Confirm to replace the existing exits. Any remaining size will be unprotected."
+
+#: src/panels/ledger-tables/cancel-orders.ts
+msgid "确认撤单"
+msgstr ""
 
 #: src/panels/ledger-tables/use-panel-trading.ts
 msgid "确认改价"
@@ -3204,6 +3232,10 @@ msgstr ""
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "类型"
 msgstr "Type"
+
+#: src/panels/ledger-tables/cancel-orders.ts
+msgid "类型未知 {unknown} 张（交易所同步来的单，可能是止损）"
+msgstr ""
 
 #. placeholder {0}: pnlNumber.gt(0) ? '+' : pnlNumber.lt(0) ? '−' : ''
 #. placeholder {1}: formatMoneyAmount(pnlNumber.abs().toFixed(), pnl.currency)
@@ -3384,7 +3416,7 @@ msgid "订单追踪"
 msgstr "Order trace"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
-msgid "认不出这份文件的格式（支持：KATANA 台账导出的 CSV、币安 U 本位永续成交）。可以在上面手动选格式。"
+msgid "认不出文件格式，支持台账导出的 CSV 和币安 U 本位永续成交，请在上面手动选"
 msgstr "The format of this file is not recognized (supported: CSV exported by KATANA's ledger, Binance USDT-margined perpetual trades). You can choose the format manually above."
 
 #: src/panels/ledger-tables/ledger-view.ts
@@ -3590,13 +3622,13 @@ msgid "这一笔平掉 {0}"
 msgstr "This fill closed {0}"
 
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
-msgid "这个品种的交易规则还没读到（先连上 A 股行情），算不出最小价位与交易日。"
+msgid "这个品种的交易规则还没读到，先连上 A 股行情，算不出最小价位和交易日"
 msgstr "Trading rules for this symbol are not loaded yet (connect A-share data first), so tick size and trading days are unknown."
 
 #. placeholder {0}: foreign.pnl
 #. placeholder {1}: foreign.account
 #: src/panels/ledger-tables/NavNotes.tsx
-msgid "这个品种的盈亏按 {0} 计，跟账户币种 {1} 不同、没有汇率换算，净值不画（不当成 0）"
+msgid "这个品种的盈亏按 {0} 计，和账户币种 {1} 不同，没有汇率换算，净值不画（不当成 0）"
 msgstr "This symbol's P&L is in {0}, unlike the account currency {1}, and there is no FX conversion, so NAV is not drawn (not treated as 0)"
 
 #: src/panels/ledger-tables/use-panel-trading.ts
@@ -3604,12 +3636,9 @@ msgid "这个数量是预填的，你还没有改过。核对后确认，这个�
 msgstr "This quantity was prefilled and you have not changed it. Check it and confirm; this symbol then trades at this quantity."
 
 #: src/panels/ledger-tables/lot-reminders.ts
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "这个账户按均价记账，没有分批次；改成先进先出（FIFO）后才能按批次提醒"
 msgstr "This account uses average cost and has no lots; switch to FIFO to set lot reminders"
-
-#: src/panels/ledger-tables/LotRemindersDialog.tsx
-msgid "这个账户按均价记账，没有分批次；改成先进先出（FIFO）后才能按批次提醒。"
-msgstr "This account uses average cost and has no lots; switch to FIFO to set lot reminders."
 
 #: src/panels/ledger-tables/position-risk.ts
 msgid "这个账户没有保证金读数"
@@ -3629,17 +3658,9 @@ msgctxt "tooltip"
 msgid "这个账户的单不是在这里下的（手工、导入的账户只记已经发生的成交），限额只能显示使用度，拦不住下单"
 msgstr "Orders for this account are not placed here (manual and imported accounts only record fills that already happened). The limit only shows usage; it cannot stop an order."
 
-#: src/panels/ledger-tables/LedgerFrame.tsx
-msgid "这份代码读不懂库里的格式，为了不丢你敲进去的记录，台账先只读。先导出，再重置，然后用导入把记录放回来。"
-msgstr "This version cannot read the format in the database. To avoid losing the records you entered, the ledger is read-only for now. Export first, then reset, then import to put the records back."
-
 #: src/panels/ledger-tables/position-risk.ts
 msgid "这张单把仓位平光了"
 msgstr "This order closes the whole position"
-
-#: src/panels/ledger-tables/journal-columns.tsx
-msgid "这张成交同时平了旧仓、开了新仓：数量和手续费只写分到这一笔的那一段"
-msgstr "This fill closed the old position and opened a new one. Quantity and fee show only the part that belongs to this trade."
 
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "这条仓位没有多头批次。"
@@ -3648,6 +3669,10 @@ msgstr "This position has no long lots."
 #: src/panels/ledger-tables/CloseDialog.tsx
 msgid "这次不会平："
 msgstr "Will not close this time:"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "这笔成交同时平了旧仓、开了新仓，数量和手续费只记分到这一笔的那段"
+msgstr "This fill closed the old position and opened a new one. Quantity and fee show only the part that belongs to this trade."
 
 #: src/panels/ledger-tables/journal-columns.tsx
 msgid "进场均价"
@@ -3713,7 +3738,7 @@ msgstr "Select accounts"
 
 #: src/panels/ledger-tables/RestoreDialog.tsx
 msgctxt "tooltip"
-msgid "选整库导出的 JSON 文件。版本对不上的文件会被拒绝，不做迁移。"
+msgid "选整库导出的 JSON 文件，版本对不上的文件会被拒绝，不做迁移"
 msgstr "Choose a whole-ledger JSON export. Files with a mismatched version are rejected; there is no migration."
 
 #: src/panels/ledger-tables/position-book.ts

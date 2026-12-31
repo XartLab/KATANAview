@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { cancelOrders, type CancelFilter } from './cancel-orders'
 import { t } from '@lingui/core/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useState } from 'react'
@@ -30,6 +31,7 @@ export type TradeInstrument = { tickSize: number; minQty?: number; qtyStep?: num
 export type TradeConfirm = { side: Side; title: string; lines: string[] } & (
   | { request: OrderRequest }
   | { move: { ids: string[]; ticks: number; account: string; symbol: string } }
+  | { bulk: { account: string; symbol: string; run: () => void }; description?: string; confirmLabel?: string }
 )
 
 export type PanelTrading = {
@@ -135,6 +137,19 @@ export function usePanelTrading(
     })
   }
 
+  // 一次撤多张：撤到护仓止损时先在本面板确认（cancel-orders.ts）
+  const cancelBulk = (accountId: string, filter: CancelFilter = {}) =>
+    cancelOrders(host, ctx, { accountId, instrument: symbol }, filter, ({ side, title, lines, run, ...words }) =>
+      setConfirming({
+        side,
+        title,
+        lines,
+        description: words.description,
+        confirmLabel: words.confirmLabel,
+        bulk: { account: accountId, symbol, run },
+      }),
+    )
+
   const place = (action: Extract<DomAction, { type: 'place' }>) => {
     if (!account) return
     const chosen = action.chosen ?? clickOrder(action)
@@ -239,6 +254,10 @@ export function usePanelTrading(
           changePrice(pending.move.ids, pending.move.ticks)
         return
       }
+      if ('bulk' in pending) {
+        if (pending.bulk.account === account?.id && pending.bulk.symbol === symbol) pending.bulk.run()
+        return
+      }
       if (!placeable || pending.request.account !== account?.id || pending.request.instrument !== symbol) return
       setConfirmed({ symbol: pending.request.instrument, qty: pending.request.qty })
       void send(pending.request)
@@ -252,11 +271,10 @@ export function usePanelTrading(
       else move(action.ids, action.ticks)
     },
     cancelAll: () => {
-      if (!account) return
-      void noteResult(chart, host.execution.cancelAll(account.id, symbol))
+      if (account) cancelBulk(account.id)
     },
     cancelSide: (side) => {
-      if (ready) cancel(marks.filter((mark) => mark.side === side).map((mark) => mark.id))
+      if (ready && account) cancelBulk(account.id, { side })
     },
     market: (side) => {
       if (placeable) market(side)

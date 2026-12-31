@@ -34,7 +34,7 @@ function ReplayTradingContent({ ctx }: { ctx: PanelContext }) {
       <div className="kc-rt">
         <PanelState tag={t`未回放`} title={t`没有在回放`}>
           <p>
-            {t`在图表上按回放按钮，点一根 K 线作为起点；回到这里设好初始资金和佣金，就可以边回放边下单。成交都记进交易日志（来源：回放），可以复盘。`}
+            {t`在图表上按回放，点一根 K 线作起点；回这里设初始资金和佣金即可下单。成交记入交易日志（来源：回放）。`}
           </p>
         </PanelState>
         <PausedList accounts={paused} replaying={false} />

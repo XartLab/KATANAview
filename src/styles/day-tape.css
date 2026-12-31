@@ -254,7 +254,7 @@
   gap: var(--space-1);
   min-width: 0;
 }
-.kc-dt-name > span:first-child {
+.kc-dt-name > span:first-of-type {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -310,6 +310,12 @@
 @container (max-width: 560px) {
   .kc-dt-tick:nth-of-type(2),
   .kc-dt-tick:nth-of-type(4) {
+    display: none;
+  }
+}
+/* 更窄：中午那个也收起，不然三个时刻首尾相接。 */
+@container (max-width: 360px) {
+  .kc-dt-tick:nth-of-type(3) {
     display: none;
   }
 }

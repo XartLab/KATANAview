@@ -14,6 +14,8 @@ export function tradeRig(
   symbol = 'okx:BTCUSDT.P',
   /** 另有一个连着的实盘账户，而选中的这个断线了。 */
   offline = false,
+  /** 另加一张卖出止损和它护着的多仓。 */
+  guarded = false,
 ) {
   const account = {
     id: 'paper',
@@ -36,12 +38,15 @@ export function tradeRig(
       state: 'working',
     },
   ]
+  if (guarded)
+    orders.push({ ...orders[0]!, id: 'sl', type: 'stop', price: '', side: 'sell', filledQty: '0', state: 'working' })
   const query = ({ kind }: { kind: string }) =>
     kind === 'accounts' ? [...others, account] : kind === 'orders' ? orders : []
   const ok = async () => ({ ok: true })
   const execution = {
     store: createStore({ version: 1, locked, connected: true }),
-    positions: () => [],
+    positions: () => (guarded ? [{ instrument: symbol, qty: '2' }] : []),
+    cancelAll: spies.fn(ok),
     tradable: (item: { id: string }) => !offline || item.id !== account.id,
     canAmend: () => true,
     check: spies.fn(ok),

@@ -40,7 +40,7 @@ export function TradesPage({ ctx, report }: { ctx: PanelContext; report: ReplayR
   if (report.rows.length === 0)
     return (
       <PanelState title={t`还没有平仓的成交`}>
-        <p>{t`开仓以后再平掉，就有一笔。开着的仓位在上面的概览里看浮动盈亏。`}</p>
+        <p>{t`开仓以后再平掉，才会有一笔；开着的仓位在上面的概览里看浮动盈亏`}</p>
       </PanelState>
     )
   return (

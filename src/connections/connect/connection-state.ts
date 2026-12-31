@@ -155,7 +155,7 @@ function marketFailureReason(connection: Connection, failure: SourceFailure): st
     return binanceHint(451)?.text ?? failure.text
   // OKX 公开行情不填任何东西就能连：连不上多半是网络（限制访问的网络要走代理），说原因，也说下一步。
   if (connection.provider === 'okx' && (failure.category === 'network' || failure.category === 'other'))
-    return t`${failure.text}：连不上 OKX 的行情。检查网络，被限制访问的网络要走代理；通了以后点「测试」重试，不用重新填任何东西。`
+    return t`${failure.text}：连不上 OKX 行情，检查网络。受限网络要走代理；通后点「测试」重试，不用重新填写`
   return failure.text
 }
 

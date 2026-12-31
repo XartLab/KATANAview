@@ -452,7 +452,7 @@ export function createBriefBook({
     const provider = lookup(dataset)
     const field = provider?.spec.fields.find((item) => item.name === column)
     if (!JUDGEABLE.has(dataset))
-      problems.push(msg`数据集 ${dataset} 不能事后核：它没有按交易日存档，第二天取不回那天的数`)
+      problems.push(msg`数据集 ${dataset} 不能事后核：没有按交易日存档，第二天取不回那天的数据`)
     else if (!provider) problems.push(msg`没有连接提供数据集 ${dataset}`)
     else if (!field) problems.push(msg`数据集 ${dataset} 没有字段 ${column}`)
     else if (field.type !== 'number') problems.push(msg`那一列不是数，比不了`)

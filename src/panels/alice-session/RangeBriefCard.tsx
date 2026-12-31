@@ -56,7 +56,7 @@ export function RangeBriefCard({ source, index }: { source: string; index: numbe
       {parsed.ok && problems.length === 0 && (
         <p className="kc-chat-request-text">
           {received?.ok && !received.duplicate
-            ? t`显示 ${shown} 句，${hidden} 句没显示。总结在 K 线「区间事件」栏的顶部，只能复制，不存、不生效。`
+            ? t`显示 ${shown} 句，${hidden} 句没显示；总结在 K 线「区间事件」栏的顶部，只能复制，不存、不生效`
             : t`总结在 K 线「区间事件」栏的顶部，只能复制，不存、不生效。`}
         </p>
       )}

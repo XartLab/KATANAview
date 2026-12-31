@@ -47,7 +47,7 @@ function TemplatesForm({ ctx, open, onClose, params }: PanelDialogProps) {
   const [name, setName] = useState(() => (draft ? defaultName(draft, zone) : ''))
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(() =>
     point !== null && draft === null
-      ? { text: t`这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。`, bad: true }
+      ? { text: t`这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着`, bad: true }
       : null,
   )
   const describe = (template: ReplayTemplate) => {
@@ -78,7 +78,7 @@ function TemplatesForm({ ctx, open, onClose, params }: PanelDialogProps) {
         if (!next) onClose()
       }}
       title={t`回放模板`}
-      description={t`存下一段回放的品种、周期、起点、回放周期与速度，以后从起点再练一遍。`}
+      description={t`存下一段回放的品种、周期、起点、回放周期和速度，以后从起点再练一遍`}
       width={500}
       footer={<Button onClick={onClose}>{t`关闭`}</Button>}
     >

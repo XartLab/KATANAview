@@ -108,8 +108,8 @@ msgid "仓位"
 msgstr "仓位"
 
 #: src/panels/replay-trading/ReplayResultDialog.tsx
-msgid "你退出了回放。这次回放交易还留着：下次继续回放时，账户和挂单会接回来。"
-msgstr "你退出了回放。这次回放交易还留着：下次继续回放时，账户和挂单会接回来。"
+msgid "你退出了回放，这次回放交易还留着，下次继续回放时账户和挂单会接回来"
+msgstr "你退出了回放，这次回放交易还留着，下次继续回放时账户和挂单会接回来"
 
 #: src/panels/replay-trading/SetupForm.tsx
 #: src/panels/replay-trading/spec.tsx
@@ -135,8 +135,8 @@ msgid "先在图表上开始回放，再继续"
 msgstr "先在图表上开始回放，再继续"
 
 #: src/panels/replay-trading/SetupForm.tsx
-msgid "先设好账户，再在图表上播放。设置只在开始时生效，开了以后账户就固定了。"
-msgstr "先设好账户，再在图表上播放。设置只在开始时生效，开了以后账户就固定了。"
+msgid "先把账户设好，再在图表上播放；设置只在开始时生效，开了以后账户就固定了"
+msgstr "先把账户设好，再在图表上播放；设置只在开始时生效，开了以后账户就固定了"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "全部"
@@ -149,8 +149,8 @@ msgstr "关：价格穿过限价才成交（保守）"
 
 #: src/panels/replay-trading/spec.tsx
 msgctxt "tooltip"
-msgid "关（默认）：价格穿过限价才成交，只碰到不成交，宁可少成交也不高估。开：碰到限价就成交"
-msgstr "关（默认）：价格穿过限价才成交，只碰到不成交，宁可少成交也不高估。开：碰到限价就成交"
+msgid "关（默认）：价格穿过限价才成交，只碰到不成交，宁可少成交也不高估；开：碰到限价就成交"
+msgstr "关（默认）：价格穿过限价才成交，只碰到不成交，宁可少成交也不高估；开：碰到限价就成交"
 
 #: src/panels/replay-trading/ReplayResultDialog.tsx
 msgid "关闭"
@@ -185,13 +185,13 @@ msgstr "最大回撤 ÷ 初始资金（分母怎么取：待核对）；没设�
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
-msgid "最大回撤：已平盈亏的累计曲线上，从高点到之后低点的最大跌幅（金额，不含浮动）；小字是占初始资金的比例"
-msgstr "最大回撤：已平盈亏的累计曲线上，从高点到之后低点的最大跌幅（金额，不含浮动）；小字是占初始资金的比例"
+msgid "最大回撤：已平盈亏累计曲线上高点到后面低点的最大跌幅（金额，不含浮动）；小字是占初始资金的比例"
+msgstr "最大回撤：已平盈亏累计曲线上高点到后面低点的最大跌幅（金额，不含浮动）；小字是占初始资金的比例"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
-msgid "最大回撤：每日定版净值（含浮动）从高点到之后低点的最大跌幅，跟下面净值对基准同一份；小字是比例，峰值从初始资金算起"
-msgstr "最大回撤：每日定版净值（含浮动）从高点到之后低点的最大跌幅，跟下面净值对基准同一份；小字是比例，峰值从初始资金算起"
+msgid "最大回撤：每日定版净值（含浮动盈亏）从高点到低点最大跌幅；小字是比例，峰值从初始资金算起"
+msgstr "最大回撤：每日定版净值（含浮动盈亏）从高点到低点最大跌幅；小字是比例，峰值从初始资金算起"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "最大回撤占初始资金"
@@ -327,13 +327,13 @@ msgid "在交易日志里打开"
 msgstr "在交易日志里打开"
 
 #: src/panels/replay-trading/ReplayTradingBody.tsx
-msgid "在图表上按回放按钮，点一根 K 线作为起点；回到这里设好初始资金和佣金，就可以边回放边下单。成交都记进交易日志（来源：回放），可以复盘。"
-msgstr "在图表上按回放按钮，点一根 K 线作为起点；回到这里设好初始资金和佣金，就可以边回放边下单。成交都记进交易日志（来源：回放），可以复盘。"
+msgid "在图表上按回放，点一根 K 线作起点；回这里设初始资金和佣金即可下单。成交记入交易日志（来源：回放）。"
+msgstr "在图表上按回放，点一根 K 线作起点；回这里设初始资金和佣金即可下单。成交记入交易日志（来源：回放）。"
 
 #: src/panels/replay-trading/spec.tsx
 msgctxt "tooltip"
-msgid "夏普 = 日盈亏的平均 ÷ 标准差 × √年化天数。股票、期货一年约 252 个交易日；加密货币全年交易，可设 365。跟交易日志的同名设置是两份"
-msgstr "夏普 = 日盈亏的平均 ÷ 标准差 × √年化天数。股票、期货一年约 252 个交易日；加密货币全年交易，可设 365。跟交易日志的同名设置是两份"
+msgid "夏普：日均盈亏÷标准差×√天数；股期约 252 天，加密可设 365 天；与日志设置是两份"
+msgstr "夏普：日均盈亏÷标准差×√天数；股期约 252 天，加密可设 365 天；与日志设置是两份"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "夏普比率"
@@ -415,18 +415,18 @@ msgstr "已平仓笔数：一次平仓对一次开仓算一笔，还没平的仓
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
-msgid "已平净盈亏，按笔（空仓到空仓）：回到空仓的那几笔的盈亏合计，已扣同币种手续费；还没回到空仓的那一笔里已平掉的部分不算，在下面的回合表里；小字是占初始资金的比例"
-msgstr "已平净盈亏，按笔（空仓到空仓）：回到空仓的那几笔的盈亏合计，已扣同币种手续费；还没回到空仓的那一笔里已平掉的部分不算，在下面的回合表里；小字是占初始资金的比例"
-
-#: src/panels/replay-trading/replay-trading-view.ts
-msgctxt "tooltip"
 msgid "已平净盈亏：已平仓的盈亏合计，已扣同币种手续费；小字是占初始资金的比例"
 msgstr "已平净盈亏：已平仓的盈亏合计，已扣同币种手续费；小字是占初始资金的比例"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
-msgid "已平盈亏的累计曲线上，从高点到之后低点的最大跌幅（金额，不含浮动）"
-msgstr "已平盈亏的累计曲线上，从高点到之后低点的最大跌幅（金额，不含浮动）"
+msgid "已平净盈亏（按笔，空仓到空仓），扣同币种手续费；未回空仓部分见回合表，小字占初始资金比例"
+msgstr "已平净盈亏（按笔，空仓到空仓），扣同币种手续费；未回空仓部分见回合表，小字占初始资金比例"
+
+#: src/panels/replay-trading/replay-trading-view.ts
+msgctxt "tooltip"
+msgid "已平盈亏累计曲线上高点到后面低点的最大跌幅（金额，不含浮动）"
+msgstr "已平盈亏累计曲线上高点到后面低点的最大跌幅（金额，不含浮动）"
 
 #: src/panels/replay-trading/SetupForm.tsx
 msgid "币种"
@@ -501,8 +501,8 @@ msgid "平掉现有仓位并反向开同样数量"
 msgstr "平掉现有仓位并反向开同样数量"
 
 #: src/panels/replay-trading/TradesPage.tsx
-msgid "开仓以后再平掉，就有一笔。开着的仓位在上面的概览里看浮动盈亏。"
-msgstr "开仓以后再平掉，就有一笔。开着的仓位在上面的概览里看浮动盈亏。"
+msgid "开仓以后再平掉，才会有一笔；开着的仓位在上面的概览里看浮动盈亏"
+msgstr "开仓以后再平掉，才会有一笔；开着的仓位在上面的概览里看浮动盈亏"
 
 #: src/panels/replay-trading/SetupForm.tsx
 msgid "开始回放交易"
@@ -510,8 +510,8 @@ msgstr "开始回放交易"
 
 #: src/panels/replay-trading/spec.tsx
 msgctxt "tooltip"
-msgid "开始回放交易时记进账户的起始资金，币种是品种的计价币。0 是不设：报告里就没有权益和收益率"
-msgstr "开始回放交易时记进账户的起始资金，币种是品种的计价币。0 是不设：报告里就没有权益和收益率"
+msgid "开始回放交易时记进账户的起始资金，币种是品种的计价币；0 是不设，报告里就没有权益和收益率"
+msgstr "开始回放交易时记进账户的起始资金，币种是品种的计价币；0 是不设，报告里就没有权益和收益率"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "总亏损"
@@ -626,10 +626,14 @@ msgstr "未设"
 msgid "未设初始资金"
 msgstr "未设初始资金"
 
+#: src/panels/replay-trading/SetupForm.tsx
+msgid "本回放没有可用逐笔，成交按 K 线估算，与真实成交有出入，账户和成交标「按 K 线估算」"
+msgstr "本回放没有可用逐笔，成交按 K 线估算，与真实成交有出入，账户和成交标「按 K 线估算」"
+
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
-msgid "权益：最新的净值点（初始资金 + 全部已实现盈亏 − 手续费 + 持仓按回放最新价的浮动盈亏），跟下面净值对基准同一份"
-msgstr "权益：最新的净值点（初始资金 + 全部已实现盈亏 − 手续费 + 持仓按回放最新价的浮动盈亏），跟下面净值对基准同一份"
+msgid "权益：最新净值点，即初始资金加已实现盈亏减手续费，加上持仓按回放最新价算的浮动盈亏"
+msgstr "权益：最新净值点，即初始资金加已实现盈亏减手续费，加上持仓按回放最新价算的浮动盈亏"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
@@ -638,8 +642,8 @@ msgstr "权益：初始资金 + 已平净盈亏 + 浮动盈亏"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
-msgid "权益：初始资金 + 已平净盈亏；浮动盈亏是仓位按回放到的最新价算的盈亏，还没落袋，没有仓位时写 0"
-msgstr "权益：初始资金 + 已平净盈亏；浮动盈亏是仓位按回放到的最新价算的盈亏，还没落袋，没有仓位时写 0"
+msgid "权益等于初始资金加已平净盈亏；浮动盈亏是持仓按回放最新价算的，还没落袋，没有仓位时写 0"
+msgstr "权益等于初始资金加已平净盈亏；浮动盈亏是持仓按回放最新价算的，还没落袋，没有仓位时写 0"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "概览"
@@ -699,8 +703,8 @@ msgstr "盈亏比"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
-msgid "盈亏比：盈利笔合计 ÷ 亏损笔合计的绝对值；没有亏损单时除数是 0，不写数"
-msgstr "盈亏比：盈利笔合计 ÷ 亏损笔合计的绝对值；没有亏损单时除数是 0，不写数"
+msgid "盈亏比：盈利笔合计除以亏损笔合计的绝对值；没有亏损单时除数是 0，不写数字"
+msgstr "盈亏比：盈利笔合计除以亏损笔合计的绝对值；没有亏损单时除数是 0，不写数字"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "盈利 ÷ 亏损"
@@ -776,11 +780,6 @@ msgstr "胜率"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
-msgid "胜率，按笔（空仓到空仓）：盈利笔数 ÷ 总笔数；按回合的胜率在回合表头"
-msgstr "胜率，按笔（空仓到空仓）：盈利笔数 ÷ 总笔数；按回合的胜率在回合表头"
-
-#: src/panels/replay-trading/replay-trading-view.ts
-msgctxt "tooltip"
 msgid "胜率：盈利笔数 ÷ 总笔数"
 msgstr "胜率：盈利笔数 ÷ 总笔数"
 
@@ -788,6 +787,11 @@ msgstr "胜率：盈利笔数 ÷ 总笔数"
 msgctxt "tooltip"
 msgid "胜率：盈利笔数 ÷ 总笔数；小字是多头、空头各自的胜率"
 msgstr "胜率：盈利笔数 ÷ 总笔数；小字是多头、空头各自的胜率"
+
+#: src/panels/replay-trading/replay-trading-view.ts
+msgctxt "tooltip"
+msgid "胜率（按笔，空仓到空仓）：盈利笔数除以总笔数；按回合算的胜率在回合表头"
+msgstr "胜率（按笔，空仓到空仓）：盈利笔数除以总笔数；按回合算的胜率在回合表头"
 
 #: src/panels/replay-trading/spec.tsx
 msgid "账户（下次开始回放交易时生效）"
@@ -815,17 +819,13 @@ msgstr "还没有平仓"
 msgid "还没有平仓的成交"
 msgstr "还没有平仓的成交"
 
-#: src/panels/replay-trading/SetupForm.tsx
-msgid "这一段回放没有能用来撮合的逐笔，成交会按 K 线估算，和真实成交会有出入；账户和成交都会标「按 K 线估算」。"
-msgstr "这一段回放没有能用来撮合的逐笔，成交会按 K 线估算，和真实成交会有出入；账户和成交都会标「按 K 线估算」。"
-
 #: src/panels/replay-trading/ReplayResultDialog.tsx
 msgid "这次回放交易已经结束，挂单已撤。"
 msgstr "这次回放交易已经结束，挂单已撤。"
 
 #: src/panels/replay-trading/ReplayResultDialog.tsx
-msgid "这次回放交易的成交结果；可以在交易日志里打开，或删掉这次记录。"
-msgstr "这次回放交易的成交结果；可以在交易日志里打开，或删掉这次记录。"
+msgid "这次回放交易的成交结果，可以在交易日志里打开，或删掉这次记录"
+msgstr "这次回放交易的成交结果，可以在交易日志里打开，或删掉这次记录"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"

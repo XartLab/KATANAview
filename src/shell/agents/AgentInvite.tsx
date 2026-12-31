@@ -35,7 +35,7 @@ export function AgentInvite({ fresh, address }: { fresh: string | null; address?
     <section className="kc-invite" aria-label={t`连接你的 Agent`}>
       <p className="kc-invite-lead">
         {t({
-          message: '把这句话发给你的 Agent（它得能在浏览器里运行脚本，比如 Claude Code、Codex、Cursor）。',
+          message: '把这句发给 Agent，能在浏览器跑脚本，Claude Code、Codex、Cursor',
           context: 'tooltip',
         })}
       </p>

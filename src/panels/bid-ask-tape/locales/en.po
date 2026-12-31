@@ -31,7 +31,7 @@ msgstr "Ask volume"
 
 #: src/panels/bid-ask-tape/bid-ask-hints.ts
 msgctxt "tooltip"
-msgid "Ask 成交：打在卖一（含高于卖一的扫穿）的成交量，也就是主动买。单位：{unit}"
+msgid "Ask 成交：打在卖一（包括扫过卖一的）成交量，就是主动买入。单位：{unit}"
 msgstr "Ask trades: volume traded at the ask (including sweeps above it), i.e. aggressive buy. Unit: {unit}"
 
 #: src/panels/bid-ask-tape/bid-ask-hints.ts
@@ -45,7 +45,7 @@ msgstr "Bid volume"
 
 #: src/panels/bid-ask-tape/bid-ask-hints.ts
 msgctxt "tooltip"
-msgid "Bid 成交：打在买一（含低于买一的扫穿）的成交量，也就是主动卖。单位：{unit}"
+msgid "Bid 成交：打在买一（包括扫过买一的）成交量，就是主动卖出。单位：{unit}"
 msgstr "Bid trades: volume traded at the bid (including sweeps below it), i.e. aggressive sell. Unit: {unit}"
 
 #: src/panels/bid-ask-tape/bid-ask-hints.ts
@@ -140,6 +140,11 @@ msgid "时间显示毫秒"
 msgstr "Show milliseconds"
 
 #: src/panels/bid-ask-tape/spec.tsx
+msgctxt "tooltip"
+msgid "有高于卖一或低于买一的扫穿成交时，这列用这个颜色；留空用主题色"
+msgstr "Color of the column when a segment has trades above the Ask or below the Bid (sweeps); leave empty to use the theme color"
+
+#: src/panels/bid-ask-tape/spec.tsx
 msgid "未命名"
 msgstr "Untitled"
 
@@ -168,11 +173,6 @@ msgstr "Settings"
 #: src/panels/bid-ask-tape/spec.tsx
 msgid "设置…"
 msgstr "Settings…"
-
-#: src/panels/bid-ask-tape/spec.tsx
-msgctxt "tooltip"
-msgid "这一段有高于卖一、低于买一的成交（扫穿）时，那一列用这个颜色；留空用主题色"
-msgstr "Color of the column when a segment has trades above the Ask or below the Bid (sweeps); leave empty to use the theme color"
 
 #: src/panels/bid-ask-tape/BidAskBody.tsx
 msgid "这个数据源不提供逐笔成交"

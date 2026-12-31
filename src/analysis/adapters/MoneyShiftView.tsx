@@ -2,6 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Segmented } from '../../ui/Segmented'
+import { hoverProps } from '../../ui/hover-props'
 import { isLabelBoard } from '@katanaview/market/cn-label-boards'
 import { cnAmountText, formatValue } from '../format'
 import {
@@ -163,7 +164,7 @@ export function MoneyShiftView(props: MoneyShiftProps) {
           type="button"
           className="kc-ms-chip"
           aria-pressed={!props.labels}
-          title={t`融资融券、专精特新、股权激励这类不算题材，同一只个股往往带好几个`}
+          title={t`融资融券、专精特新和股权激励不算题材，一只个股往往带好几个`}
           onClick={() => props.onLabels?.(!props.labels)}
         >
           {props.labels ? t`只看题材` : t`只看题材，已隐藏 ${hidden} 个`}
@@ -222,8 +223,10 @@ export function MoneyShiftView(props: MoneyShiftProps) {
         {...shared}
         title={label}
         aria-pressed={node.name === picked}
-        onPointerEnter={() => setHover(node.id)}
-        onPointerLeave={() => setHover(null)}
+        {...hoverProps(
+          () => setHover(node.id),
+          () => setHover(null),
+        )}
         onClick={() => props.onPick?.(node.name === picked ? '' : node.name, left ? 'outflow' : 'inflow')}
       >
         {body}

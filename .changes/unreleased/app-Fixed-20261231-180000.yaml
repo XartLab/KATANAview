@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Order confirmations now show up when the order book trade bar is collapsed.** With click trading on, a market or price-level order that needed confirming looked as if nothing had happened, and the question popped up later when you expanded the bar.'
+time: 2026-12-31T18:00:00+08:00

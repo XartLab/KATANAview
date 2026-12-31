@@ -24,6 +24,7 @@ import {
 } from '../seal-hold-model'
 import { clockOfMinute, clockOfPull, DAY, useSlide } from './day-tape'
 import { DayScrub } from './DayScrub'
+import { StockLogo } from './StockLogo'
 import '../../styles/seal-hold.css'
 
 // 封板盘口的「封得牢吗」画法（#3124）：一只一条封单带，越细剩得越少，低于门槛的那几段用琥珀色。拖门槛、拖时刻，带子的颜色、排序和上面的答案一起变。
@@ -186,6 +187,7 @@ export function SealHoldView({ rows, side, asOf, thin, onThin, onPick }: SealHol
                     onClick={() => onPick?.(row.symbol)}
                   >
                     <span className="kc-dt-name">
+                      <StockLogo symbol={row.symbol} />
                       <span>{row.name}</span>
                       {up && row.streak !== null && row.streak > 1 && <StreakBadge streak={row.streak} />}
                     </span>

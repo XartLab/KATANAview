@@ -37,6 +37,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   '.github': 'GitHub 工作流与模板',
   '.claude': 'Claude Code 项目技能',
   '.agents': 'pstack 技能显式读的角色表（pstack-models.md）',
+  '.omp': 'omp 写文件时的即时规则（.omp/rules，AGENTS.md「门禁」）',
   // 工具配置
   '.dependency-cruiser.cjs': '依赖方向规则',
   '.dependency-cruiser-known-violations.json': '依赖方向的已知违规（只减不增）',
@@ -48,6 +49,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   'x18n.config.yml': 'x18n 文案体检配置（不在门禁里，#2070）',
   'happo.config.ts': 'Happo 视觉回归配置（试用，#1905；凭据只从环境读）',
   'playwright.config.ts': 'Playwright 端到端配置',
+  'playwright.sweep.config.ts': '面板巡检（pnpm sweep:panels）自己的一份 Playwright 配置，不进 test:e2e',
   'vite.config.ts': 'Vite / Vite+ 构建、格式与代码检查配置',
   'vite.workbench.config.ts': '工作台和设计白板的 Vite+ 整包开发入口，独立于生产构建',
   'tsconfig.json': 'TypeScript 项目引用',

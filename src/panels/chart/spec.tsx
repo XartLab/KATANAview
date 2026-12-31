@@ -224,7 +224,7 @@ const fields: FieldSpec[] = [
     max: 1_000_000,
     sync: 'interval',
     tip: msg({
-      message: '大小的单位：Tick 是笔数，Volume、Delta 是成交量，新价线图表是线数，其余是最小价位数',
+      message: '单位：Tick 是笔数，Volume、Delta 是成交量，新价线是线数，其余是最小价位数',
       context: 'tooltip',
     }),
   },
@@ -242,7 +242,7 @@ const fields: FieldSpec[] = [
     disabledWhen: (settings) => !['renko', 'kagi', 'pnf'].includes(String(settings.barType)),
     sync: 'interval',
     tip: msg({
-      message: '大于 0 时格子（反转量）按价格的百分比定，每个 UTC 日用当天第一笔成交价换算，盖过非时间柱大小',
+      message: '大于 0 时格子按价格的百分比定，每个 UTC 日按首笔成交价换算，盖过非时间柱大小',
       context: 'tooltip',
     }),
   },
@@ -256,7 +256,7 @@ const fields: FieldSpec[] = [
     min: 1,
     max: 1_000_000,
     sync: 'interval',
-    tip: msg({ message: 'Reversal 柱的 Value：走出 Probe 之后回撤多少个最小价位收柱', context: 'tooltip' }),
+    tip: msg({ message: 'Reversal 柱的 Value：走出 Probe 后回撤多少个最小价位收柱', context: 'tooltip' }),
   },
   {
     key: 'lineBreakMinutes',
@@ -269,7 +269,7 @@ const fields: FieldSpec[] = [
     max: 1440,
     sync: 'interval',
     tip: msg({
-      message: '新价线图表柱：取每根几分钟的时间柱的收盘价来画线（它没有格子大小，逐笔上每动一跳就是一根线）',
+      message: '新价线用每根几分钟的时间柱收盘价画线，没有格子大小，逐笔上每跳动一次就是一根新线',
       context: 'tooltip',
     }),
   },
@@ -295,7 +295,7 @@ const fields: FieldSpec[] = [
     min: 1,
     max: 30,
     sync: 'interval',
-    tip: msg({ message: '非时间柱从逐笔建，加载几天的逐笔；今天从 0 点（UTC）算起', context: 'tooltip' }),
+    tip: msg({ message: '非时间柱从逐笔建，加载几天的逐笔；今天从 UTC 0 点算起', context: 'tooltip' }),
   },
   {
     key: 'priceMerge',
@@ -306,7 +306,7 @@ const fields: FieldSpec[] = [
     default: '1',
     options: PRICE_MERGE,
     tip: msg({
-      message: '放大最小价位：逐笔柱、足迹和订单流指标按放大后的价位汇总，K 线的价也落在这个价位上',
+      message: '放大最小价位：逐笔柱、足迹和订单流指标按放大后的价位汇总，K 线价格也落在新价位上',
       context: 'tooltip',
     }),
   },
@@ -318,7 +318,7 @@ const fields: FieldSpec[] = [
     type: 'bool',
     default: false,
     tip: msg({
-      message: '数据源没给成交方向时，按成交价贴近买一还是卖一来推断，平价沿用上一笔。推断的方向不是交易所给的；默认关',
+      message: '数据源没给方向，按成交价贴近买一还是卖一推断，平价沿上一笔；推断方向不是交易所的，默认关',
       context: 'tooltip',
     }),
   },
@@ -332,7 +332,7 @@ const fields: FieldSpec[] = [
     options: ADJUST_OPTIONS,
     needs: 'adjust',
     tip: msg({
-      message: '除权除息前的价按比例调整，和之后的接得上。只对时间柱有效；数据源不支持时没有这一项',
+      message: '除权除息前的价按比例调整，和后面的接得上，只对时间柱有效；数据源不支持时没有这一项',
       context: 'tooltip',
     }),
   },
@@ -346,8 +346,7 @@ const fields: FieldSpec[] = [
     valid: validIntervalKey,
     max: 30,
     tip: msg({
-      message:
-        '时间柱写周期（M5、H1），非时间柱写 种类:大小（range:100，Reversal 写 reversal:7/4，点数图写 pnf:格子/反转格数，新价线图表写 linebreak:线数/分钟数）；工具条上按周期从小到大排，Alt+1–0 切前十个',
+      message: '时间柱写周期 M5，非时间柱写种类：大小如 range:100，Alt+数字键切前十个',
       context: 'tooltip',
     }),
   },
@@ -394,8 +393,7 @@ const fields: FieldSpec[] = [
     type: 'bool',
     default: false,
     tip: msg({
-      message:
-        '右侧停靠一栏读数：十字线所在那根的开高低收、涨跌、量，以及比较品种和各指标的值；十字线不在图上时读最新一根',
+      message: '右侧读数栏显示十字线所在那根的开高低收、涨跌、量、比较品种和指标值；没有十字线时读最新一根',
       context: 'tooltip',
     }),
   },
@@ -437,7 +435,7 @@ const fields: FieldSpec[] = [
     type: 'bool',
     default: true,
     tip: msg({
-      message: '现价标签下面一行：时间柱写离收柱还有多久，非时间柱写还差几笔、多少量、几跳',
+      message: '现价标签下面一行，时间柱写离收柱还有多久，非时间柱写还差几笔、多少量、几跳',
       context: 'tooltip',
     }),
   },
@@ -535,7 +533,7 @@ const fields: FieldSpec[] = [
       ['gradient', msg`渐变`],
     ],
     tip: msg({
-      message: '渐变：从上到下由「背景」渐变到「背景渐变下端」；坐标轴底色跟着变，除非单独设了「坐标轴背景」',
+      message: '渐变时背景从上到下由背景色渐变到背景渐变下端，坐标轴底色跟着变，除非单独设了坐标轴背景',
       context: 'tooltip',
     }),
   },
@@ -576,7 +574,7 @@ const fields: FieldSpec[] = [
     default: 'crosshair',
     options: CURSORS,
     tip: msg({
-      message: '十字线：画十字线。圆点、箭头：换成对应的指针，不画十字线。橡皮擦：点哪个绘图删哪个，也不画十字线',
+      message: '十字线模式画十字线；圆点和箭头换成指针，不画十字线；橡皮擦点哪个绘图删哪个，也不画十字线',
       context: 'tooltip',
     }),
   },
@@ -588,8 +586,7 @@ const fields: FieldSpec[] = [
     default: true,
     // 照 TradingView 的浮动数据窗开关（帮助中心 support/solutions/43000759580：在左侧工具栏的光标类型菜单里开关，2026-10-24 读）；英文原名「待核对」。
     tip: msg({
-      message:
-        '在图上按住左键，光标下方出现一个浮动数据窗：十字线那一根的时间、开高低收、涨跌、量和各指标的值，松开就收',
+      message: '按住左键光标下方出现浮动数据窗：十字线那根的时间、开高低收、涨跌、量和指标值，松开就收',
       context: 'tooltip',
     }),
   },
@@ -627,7 +624,7 @@ const fields: FieldSpec[] = [
     type: 'enum',
     default: 'hover',
     options: BUTTON_MODES,
-    tip: msg({ message: '图下方的缩小、放大、向左滚、向右滚、重置视图。悬停：指针在图上才出现', context: 'tooltip' }),
+    tip: msg({ message: '图下方的缩小、放大、向左滚、向右滚和重置视图，悬停指针在图上才出现', context: 'tooltip' }),
   },
   {
     key: 'paneButtons',
@@ -636,7 +633,7 @@ const fields: FieldSpec[] = [
     type: 'enum',
     default: 'hover',
     options: BUTTON_MODES,
-    tip: msg({ message: '副图右上角的上移、下移、折叠、最大化。悬停：只在指针所在的那一格出现', context: 'tooltip' }),
+    tip: msg({ message: '副图右上角的上移、下移、折叠和最大化，悬停只在指针所在的那一格出现', context: 'tooltip' }),
   },
   {
     key: 'wheelMode',
@@ -646,8 +643,7 @@ const fields: FieldSpec[] = [
     default: 'zoom',
     options: WHEEL_MODES,
     tip: msg({
-      message:
-        '缩放：滚轮缩放时间轴。平移：滚轮左右平移，按住 Ctrl 才缩放。两轴同缩：缩放时间轴时，价格轴按同样倍数缩放',
+      message: '滚轮缩放时间轴，左右滚是平移，按住 Ctrl 再滚才缩放；两轴同缩时价格轴按同样倍数缩放',
       context: 'tooltip',
     }),
   },
@@ -662,7 +658,7 @@ const fields: FieldSpec[] = [
     type: 'bool',
     default: false,
     tip: msg({
-      message: '缩放时间轴时价格范围跟着伸缩，图形的纵横比不变；锁定时自动缩放不起作用，拖价格轴改的就是被锁的比例',
+      message: '缩放时间轴时价格范围跟着变，纵横比不变；锁定后自动缩放不起作用，拖价格轴改的是锁住的比例',
       context: 'tooltip',
     }),
   },
@@ -673,7 +669,7 @@ const fields: FieldSpec[] = [
     type: 'bool',
     default: false,
     tip: msg({
-      message: '价格轴的范围只看主序列的 K 线，不把指标、比较品种和图上的其他东西算进去',
+      message: '价格轴的范围只看主序列的 K 线，不把指标、比较品种和其他东西算进去',
       context: 'tooltip',
     }),
   },
@@ -701,7 +697,7 @@ const fields: FieldSpec[] = [
     key: 'plusButton',
     label: msg`加号按钮`,
     hint: msg({
-      message: '鼠标在图上时，价格轴边上那一价的「+」：在这一价加提醒，回放交易时也能挂单',
+      message: '鼠标在图上时，价格轴边上那一价旁的 + 可以加提醒，回放交易时也能挂单',
       context: 'tooltip',
     }),
     tab: 'priceAxis',
@@ -719,8 +715,7 @@ const fields: FieldSpec[] = [
       return timeZoneOptions()
     },
     tip: msg({
-      message:
-        '跟随全局：用「设置 › 时区」里选的时区。交易所：用品种所在交易所的时区。日线及以上的柱按交易日标日期，不随时区变',
+      message: '跟随全局用设置中选的时区，交易所用品种所在交易所时区；日线及以上按交易日标日期，不随时区变',
       context: 'tooltip',
     }),
   },
@@ -731,7 +726,7 @@ const fields: FieldSpec[] = [
     type: 'bool',
     default: false,
     tip: msg({
-      message: '日内周期在每个日界画一条竖线，日线及以上不画。日界按 UTC 0 点切，不随时区变',
+      message: '日内周期在每个日界画一条竖线，日线及以上不画；日界按 UTC 0 点切，不随时区变',
       context: 'tooltip',
     }),
   },
@@ -982,7 +977,7 @@ const fields: FieldSpec[] = [
     default: 'cumulative',
     options: ORDER_FLOW_TRADES,
     tip: msg({
-      message: '合并：同一毫秒、同一方向连着的几笔（一张单）画成一个，和磁带一致',
+      message: '合并：同一毫秒、同一方向连着的几笔当成一张单画成一个，和磁带一致',
       context: 'tooltip',
     }),
   },
@@ -1006,7 +1001,7 @@ const fields: FieldSpec[] = [
     min: 0,
     max: 1e12,
     tip: msg({
-      message: '到这个量的画成写着量的大圆；0 是自动：看得见的这些笔平均量的 5 倍（跟磁带的大单一样）',
+      message: '量到这个数就画一个写着量的大圆；0 是自动，按这些笔的平均量 5 倍画，跟磁带大单一样',
       context: 'tooltip',
     }),
   },
@@ -1099,8 +1094,7 @@ const fields: FieldSpec[] = [
     accounts: 'position-lines',
     accepts: (value) => value.length > 0 && value.length <= 80,
     tip: msg({
-      message:
-        '同一个品种有好几个账户持仓时，图上画哪个账户的仓位线。自动：回放交易中画回放账户，平时画有这个品种仓位的第一个账户。',
+      message: '同一品种多个账户持仓时选画哪个账户的仓位线；自动：回放画回放账户，平时画第一个有仓账户',
       context: 'tooltip',
     }),
   },
@@ -1177,8 +1171,7 @@ const fields: FieldSpec[] = [
     accounts: 'unarchived',
     accepts: (value) => value.length > 0 && value.length <= 80,
     tip: msg({
-      message:
-        '图上画哪些账户的成交箭头和挂单（挂单只读，不能拖、不能撤）：全部，或只看一个。回放交易中只画回放账户的。',
+      message: '成交箭头和挂单画全部还是只看一个账户在这里选；回放时只画回放账户，挂单只读，不能拖也不能撤',
       context: 'tooltip',
     }),
   },
@@ -1190,8 +1183,7 @@ const fields: FieldSpec[] = [
     default: 'money',
     options: PNL_UNITS,
     tip: msg({
-      message:
-        '仓位线上的盈亏：金额、跳数（价差 ÷ 最小价位）或百分比（价差 ÷ 开仓均价）。在图上点仓位标签也能依次切换。',
+      message: '仓位线盈亏：金额、跳数（价差÷最小价位）或百分比（价差÷开仓均价），点仓位标签也能切换',
       context: 'tooltip',
     }),
   },
@@ -1222,8 +1214,7 @@ const fields: FieldSpec[] = [
       ['bare', msg`都收起`],
     ],
     tip: msg({
-      message:
-        '左侧绘图栏和底部区间条。自动：这一格小时收起；都收起：一直不画。收起后从标题栏的「绘制对象」进画线工具。',
+      message: '左侧栏和底部区间条，自动时这一格小时收起，都收起时不画；收起后点标题栏绘制对象进画线工具',
       context: 'tooltip',
     }),
   },
@@ -1241,8 +1232,7 @@ const fields: FieldSpec[] = [
       ['strong', msg`强`],
     ],
     tip: msg({
-      message:
-        '吸到所指那根柱的开高低收（线类图型只吸收盘价）：弱是 10px 内才吸，强是一律吸最近的。光标为「十字线」时十字线吸；画图落点和拖锚点也吸，弱的范围见「磁吸范围」',
+      message: '十字线和画图点都吸所指柱的开高低收，线类图只吸收盘价；弱时在 10px 内吸，强时吸最近的',
       context: 'tooltip',
     }),
   },
@@ -1258,8 +1248,7 @@ const fields: FieldSpec[] = [
     unit: 'px',
     disabledWhen: (settings) => settings.magnet !== 'weak',
     tip: msg({
-      message:
-        '弱磁吸的范围（屏幕像素）：画图落点和拖锚点离开高低收不到这个距离才吸；十字线固定 10px。磁吸为「关」或「强」时不起作用',
+      message: '弱磁吸时，落点和锚点离高低收不到设定像素才吸；十字线固定 10px，磁吸关或强时不起作用',
       context: 'tooltip',
     }),
   },
@@ -1272,8 +1261,7 @@ const fields: FieldSpec[] = [
     default: false,
     disabledWhen: (settings) => settings.magnet !== 'weak' && settings.magnet !== 'strong',
     tip: msg({
-      message:
-        '磁吸开着时，画图落点和拖锚点也吸主图指标（均线、布林带、VWAP 等）在那根 K 线的值，取离指针最近的；弱磁吸仍受「磁吸范围」限制。副图指标不算；磁吸为「关」时不起作用',
+      message: '磁吸开时落点和锚点吸主图指标离指针最近的值，弱时受磁吸范围限制；副图指标不算，关时不起作用',
       context: 'tooltip',
     }),
   },
@@ -1288,8 +1276,7 @@ const fields: FieldSpec[] = [
     type: 'bool',
     default: true,
     tip: msg({
-      message:
-        '时间轴上方，有新闻的交易日画一个圆，数字是当天条数，点开右侧事件栏。回放中不显示；只有 A 股、美股和币安的品种有新闻。',
+      message: '有新闻交易日在时间轴画圆标条数，点开事件栏；回放不显示，只有 A 股、美股和币安有新闻',
       context: 'tooltip',
     }),
   },
@@ -1302,8 +1289,7 @@ const fields: FieldSpec[] = [
     options: NEWS_IMPACT_NAMES.map((name) => [name, name] as const),
     dropdown: { empty: msg`全部` },
     tip: msg({
-      message:
-        '只看这些影响类型的新闻，一个都不选是全部。名字按各市场的分类表，选了别的市场才有的名字，这个市场就没有对得上的。',
+      message: '只看选中的影响类型，一个都不选是全部；选了别的市场才有的名字，这个市场就没有对得上的',
       context: 'tooltip',
     }),
   },
@@ -1320,7 +1306,7 @@ const fields: FieldSpec[] = [
     ],
     dropdown: { empty: msg`全部` },
     tip: msg({
-      message: '只看标成利好、利空或中性的新闻，一个都不选是全部。没标过的新闻选了方向就看不到。',
+      message: '只看标成利好、利空或中性的新闻，一个都不选是全部；没标过的新闻选了方向就看不到',
       context: 'tooltip',
     }),
   },

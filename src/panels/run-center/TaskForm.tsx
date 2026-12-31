@@ -121,7 +121,7 @@ export function TaskForm({
       label: t`盘前早报（08:30）`,
       draft: {
         name: t`A 股盘前早报`,
-        prompt: t`写盘前早报：昨日盘面（涨停、跌停、炸板、情绪）、题材强弱、今日看点。${rules}`,
+        prompt: t`盘前早报：昨日盘面（涨停、跌停、炸板、情绪）、题材强弱、今日看点。${rules}`,
         trigger: 'cron' as const,
         cron: '30 8 * * 1-5',
         timezone: 'Asia/Shanghai',

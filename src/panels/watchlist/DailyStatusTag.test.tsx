@@ -20,8 +20,8 @@ describe('缺日 K 标记', () => {
     const since = new Date(2026, 11, 4, 14, 3, 12).getTime()
     const html = render({ state: 'preparing', since })
     expect(html).toContain('14:03:12 开始补近一年的日 K')
-    expect(html).toContain('后台优先级，实时行情与正在看的图先走')
-    expect(render({ state: 'preparing' })).toContain('后台优先级')
+    expect(html).toContain('在后台补，实时行情和正在看的图先走')
+    expect(render({ state: 'preparing' })).toContain('在后台补')
   })
   it('补齐中：中性、不能点', () => {
     const html = render({ state: 'preparing' })
@@ -40,6 +40,6 @@ describe('缺日 K 标记', () => {
     expect(failed).toContain('上次补日 K 失败：HTTP 429。点一下重试')
     expect(failed).not.toContain('disabled')
     expect(render({ state: 'missing', days: 12 })).toContain('缺 12 个交易日')
-    expect(render({ state: 'no_data' })).toContain('数据源没给这个品种近一年的日 K')
+    expect(render({ state: 'no_data' })).toContain('数据源没有这个品种近一年的日 K')
   })
 })

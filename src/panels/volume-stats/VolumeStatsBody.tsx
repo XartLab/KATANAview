@@ -57,8 +57,7 @@ function VolumeStats({ source, symbol }: { source: string; symbol: string }) {
       <StatsHeader
         label={readout?.time ? formatDayMinute(readout.time) : t`24 小时成交额`}
         hint={t({
-          message:
-            '最近 24 小时的成交额，按每 30 分钟的典型价折成美元。指着图看某 30 分钟：百分比跟前 30 分钟比；不指着：跟前一个 24 小时比。',
+          message: '近 24 小时成交额按 30 分钟典型价折美元；指着比前 30 分钟，不指比前 24 小时',
           context: 'tooltip',
         })}
         value={readout?.total ?? null}

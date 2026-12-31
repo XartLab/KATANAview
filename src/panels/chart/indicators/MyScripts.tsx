@@ -6,6 +6,7 @@ import { scriptDescription, exportScript } from '../../kit/ScriptImports'
 import type { SavedScript } from '../../../analysis/script/library'
 import { IconButton } from '../../../ui/IconButton'
 import { Led } from '../../../ui/Led'
+import { pointerPick } from '../../../ui/hover-props'
 
 // 指标库的「我的脚本」（#182，照 TradingView 指标窗口的 My scripts）：存下来的指标脚本一行一个，点一下加到图上；
 // 行上能改名（就地改，回车存、Esc 放弃）、删（点一下变成「确认删除」，再点才删）。跟内置指标的行同一套样子与键盘操作。
@@ -58,7 +59,7 @@ export function MyScripts({
               aria-selected={index === active}
               aria-label={saved.name}
               className="kc-ib-row kc-ib-row-plain"
-              onMouseEnter={() => onActive(index)}
+              {...pointerPick(() => onActive(index))}
               onClick={(event) => {
                 // 行上的按钮与改名框各管各的；行上别处（含「添加」）一点就加到图上。
                 if (renaming || (event.target as Element).closest('button, input')) return

@@ -77,9 +77,7 @@ export function LogsSettingsDialog({ open, onClose }: { ctx: PanelContext; open:
         />
         {page === 'level' ? (
           <div className="kc-logs-levels" role="group" aria-label={t`按来源设级别`}>
-            <p className="kc-logs-note">
-              {t`来源的级别比这一条严重的才记；没设的继承上一级，最上面的「应用」默认是信息。`}
-            </p>
+            <p className="kc-logs-note">{t`来源的级别比这一条严重的才记；没设的继承上一级，最上面的「应用」默认是信息`}</p>
             {logSources().map((source) => (
               <div key={source.id} className="kc-logs-level-row" style={{ paddingLeft: sourceDepth(source.id) * 18 }}>
                 <span>{source.label}</span>
@@ -114,7 +112,7 @@ export function LogsSettingsDialog({ open, onClose }: { ctx: PanelContext; open:
               />
             </label>
             <p className="kc-logs-note">
-              {t`超出时丢最旧的。日志只存在内存里，关掉页面就没了，要留就用工具条上的导出。范围 ${MIN_ROWS}–${MAX_ROWS}。`}
+              {t`超出后丢掉最旧的；日志只存在内存里，关掉页面就没了，要留就用工具条导出，范围 ${MIN_ROWS}–${MAX_ROWS}`}
             </p>
           </div>
         )}

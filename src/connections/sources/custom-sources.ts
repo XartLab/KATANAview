@@ -245,21 +245,21 @@ export function describeProblem(problem: ConfigProblem): string {
     case 'missing_partition':
       return t`${where}：品种怎么传给上游要写明（partition.param，或 url 里写 {symbol}）`
     case 'missing_paging':
-      return t`${where}：要配 paginator，或声明 single_page 的 max_records（上游单页上限）。两样都没有时只发一次请求，窗口里的记录比上游一页多就会被悄悄截断，返回的却像完整结果`
+      return t`${where}：配 paginator 或 single_page.max_records，否则会被截断`
     case 'paging_conflict':
-      return t`${where}：paginator 与 single_page 只能写一个。有 paginator 就翻到上游给完，single_page 是没法翻页时才声明的单页上限`
+      return t`${where}：paginator 和 single_page 只能写一个`
     case 'bad_limit_order':
-      return t`${where}：limit_order 只在 single_page 时有意义。配了 paginator，每页的条数由 page_size 定`
+      return t`${where}：limit_order 只在 single_page 时才有效`
     case 'single_page_too_small':
-      return t`${where}：K 线的单页上限不能小于 ${detail}。取 K 线时每页要比上限少两根，留给上游闭区间窗口两头可能多给的各一根，上限太小一根也取不出来`
+      return t`${where}：K 线的单页上限不能小于 ${detail}，每页要比上限少两根，留给上游窗口两头可能多给的各一根`
     case 'unsafe_dir':
       switch (detail) {
         case 'relative':
           return t`${where}：要写完整的绝对路径（Windows 上以盘符开头，如 D:\\data）。相对路径会按服务的工作目录算，~ 不展开，网络共享与设备路径也不收`
         case 'root':
-          return t`${where}：不能是根目录。它决定本地文件源能读哪些文件，根目录等于整台机器，请写到具体的数据目录`
+          return t`${where}：不能是根目录。根目录等于整台机器，请写到具体的数据目录`
         case 'home_parent':
-          return t`${where}：不能是用户主目录的上级目录（如 /home）。它把主目录和别的用户的目录都圈进来了，请写到具体的数据目录`
+          return t`${where}：不能是用户主目录的上级目录（如 /home），请写到具体的数据目录`
         case 'app_data':
           return t`${where}：不能是应用数据目录（本服务的数据目录、AppData、~/Library）或它们的上级。里面有各个应用的配置、令牌与本服务的密钥，请写到具体的数据目录`
         case 'system':
@@ -272,9 +272,9 @@ export function describeProblem(problem: ConfigProblem): string {
     case 'bad_extension':
       return t`${where}：文件名要以 ${detail} 结尾，和 format 对上`
     case 'unsafe_url':
-      return t`${where}：不能请求 ${detail}。链路本地与云主机元数据地址不连（那里可能交出云主机的临时凭据）；本机与内网的服务可以`
+      return t`${where}：不能请求 ${detail}。链路本地和云元数据地址都不能连，那里可能交出临时凭据；本机和内网可以连`
     case 'poll_too_fast':
-      return t`${where}：轮询间隔不能短于 ${detail} 秒。每次轮询是一次历史请求，要过 rpm 的限频，再短也只是在排队`
+      return t`${where}：轮询间隔不能短于 ${detail} 秒，每次轮询都要过 rpm 的限频`
     case 'bad_template':
       return t`${where}：${detail} 这个写法不对`
     case 'missing_history':

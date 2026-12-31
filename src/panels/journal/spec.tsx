@@ -90,7 +90,7 @@ const fields: FieldSpec[] = [
     step: 1,
     unit: msg`天`,
     tip: msg({
-      message: '夏普 = 日盈亏的平均 ÷ 标准差 × √年化天数。股票、期货一年约 252 个交易日；加密货币全年交易，可设 365',
+      message: '夏普是日盈亏均值除以标准差乘以√年化天数，股票和期货约 252 日，加密货币设 365 日',
       context: 'tooltip',
     }),
   },

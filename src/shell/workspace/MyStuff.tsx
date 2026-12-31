@@ -197,7 +197,7 @@ export function MyStuff({
                 {rows.length === 0 && (
                   <p className="kc-mine-empty">
                     {tab === 'scripts'
-                      ? t`还没有存过指标脚本。在 Agent 对话的脚本卡上点「存为我的脚本」。`
+                      ? t`还没有存过指标脚本，请在 Agent 对话的脚本卡上点「存为我的脚本」`
                       : tab === 'templates'
                         ? t`还没有图表模板。在图表顶栏「图表模板」里点「另存为新模板」。`
                         : t`没有工作区。`}
