@@ -233,10 +233,11 @@ msgstr "Drawdown of {0}"
 msgid "{0} 秒前"
 msgstr "{0} s ago"
 
+#. placeholder {0}: c.fills
 #. placeholder {0}: fills.length
 #. placeholder {0}: g.length
-#. placeholder {0}: snapshot.count
 #: src/panels/run-center/strategy/CostScenarios.tsx
+#: src/panels/run-center/strategy/ExecutionVolume.tsx
 #: src/panels/run-center/strategy/OrderJourney.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "{0} 笔"
@@ -1083,6 +1084,10 @@ msgstr "None"
 
 #: src/panels/run-center/strategy/PortfolioWeights.tsx
 msgid "不可估值项未计入基数"
+msgstr ""
+
+#: src/panels/run-center/strategy/ExecutionVolume.tsx
+msgid "不可比"
 msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioPerformance.tsx
@@ -3420,6 +3425,7 @@ msgstr "Against your position and not reduce-only, so it was canceled too. If it
 #: src/panels/run-center/strategy/CostPane.tsx
 #: src/panels/run-center/strategy/ExecutionFills.tsx
 #: src/panels/run-center/strategy/ExecutionIssues.tsx
+#: src/panels/run-center/strategy/ExecutionVolume.tsx
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
 #: src/panels/run-center/strategy/PortfolioOptimizer.tsx
@@ -3718,6 +3724,7 @@ msgstr "No working stop order"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/strategy/CostPane.tsx
+#: src/panels/run-center/strategy/ExecutionVolume.tsx
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 #: src/panels/run-center/strategy/PortfolioWeights.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
@@ -3729,12 +3736,20 @@ msgstr "Exchange"
 msgid "场所 / 品种"
 msgstr "Venue / Symbol"
 
+#: src/panels/run-center/strategy/ExecutionVolume.tsx
+msgid "场所与品种月度损耗"
+msgstr ""
+
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 msgid "场所分析"
 msgstr "Venues"
 
 #: src/panels/run-center/strategy/VenueResults.tsx
 msgid "场所对比"
+msgstr ""
+
+#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+msgid "场所月对比"
 msgstr ""
 
 #: src/panels/run-center/strategy/AccountExposure.tsx
@@ -5303,6 +5318,10 @@ msgstr ""
 msgid "当前筛选没有订单"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioOptimizer.tsx
+msgid "当前约束下，日跟踪误差上限至少需要"
+msgstr ""
+
 #: src/panels/run-center/strategy/ExecutionCheck.tsx
 msgid "当前订单差异"
 msgstr ""
@@ -6143,6 +6162,10 @@ msgstr "Sort by {name}, currently descending"
 msgid "按交易规则"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioOptimizer.tsx
+msgid "按交易规则复算后超出日跟踪误差上限"
+msgstr ""
+
 #. placeholder {0}: ESTOP_HOLD_MS / 1000
 #: src/panels/run-center/MonitorView.tsx
 msgid "按住 {0} 秒确认：锁交易、停引擎、撤挂单（止损留着，不平仓）"
@@ -6287,6 +6310,10 @@ msgstr "By status"
 #: src/panels/run-center/LotNote.tsx
 msgid "按现价 {each}，至少 {least} CNY。"
 msgstr "At the current price {each}, that is at least {least} CNY."
+
+#: src/panels/run-center/strategy/ExecutionVolume.tsx
+msgid "按现有回报计算月度损耗，点单元格查看成交。缺基准或费用时只列笔数。"
+msgstr ""
 
 #: src/panels/run-center/strategy/AccountExposure.tsx
 #: src/panels/run-center/strategy/PortfolioPerformance.tsx
@@ -6922,6 +6949,10 @@ msgstr "End-of-day account drawdown gate"
 #: src/panels/run-center/strategy/PortfolioOptimizer.tsx
 #: src/panels/run-center/strategy/PortfolioPerformance.tsx
 msgid "日跟踪误差"
+msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioOptimizer.tsx
+msgid "日跟踪误差上限"
 msgstr ""
 
 #: src/panels/run-center/strategy/StrategyContributions.tsx
@@ -9339,6 +9370,10 @@ msgid "缺成交时间"
 msgstr "Missing fill time"
 
 #: src/panels/run-center/strategy/ExecutionVolume.tsx
+msgid "缺成交时间 {missing} 笔"
+msgstr ""
+
+#: src/panels/run-center/strategy/ExecutionVolume.tsx
 msgid "缺成交额"
 msgstr "No volume"
 
@@ -11209,6 +11244,10 @@ msgstr "limit order"
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "限价外"
+msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioOptimizer.tsx
+msgid "限制日跟踪误差"
 msgstr ""
 
 #: src/panels/run-center/InstanceCell.tsx

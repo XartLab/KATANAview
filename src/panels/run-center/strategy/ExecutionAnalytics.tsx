@@ -5,7 +5,7 @@ import { useSelector } from '@tanstack/react-store'
 import { dec } from '@katanaview/ledger'
 import { createLinkHub, LinkGroupProvider } from '@katana-ui/react/blocks'
 import { GaugeBar } from '@katana-ui/react/quotes'
-import { ExecutionVolume } from './ExecutionVolume'
+import { ExecutionVolume, MonthlyCosts } from './ExecutionVolume'
 import type { CalendarStep } from './calendar-volumes'
 import { openSourceIds } from '../../../connections/connect/connection'
 import { useDirectory } from '../../../connections/sources/data-sources'
@@ -194,6 +194,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
       hint: sectionPrices && stats.feesComplete && stats.costBps ? money(stats.costBps) + ' bp' : '—',
     },
   ] satisfies (ExecutionMetric & { hint?: string })[]
+  const monthly = page === 'market' && step === 'month' && metric === 'monthly'
   const detail = page === 'market' && prices.length ? items.find((x) => x.id === metric && x.value !== '—') : null
   return (
     <div className="kc-cost kc-analytics" data-view={emptyOrders ? 'empty' : detail ? 'fills' : page}>
@@ -248,6 +249,11 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
                   {s.currency} · {basisLabels[s.basis]}
                 </Button>
               ))}
+            {page === 'market' && step === 'month' && (monthly || (!detail && !!priced.length)) && (
+              <Button size="sm" aria-pressed={monthly} onClick={() => setMetric(monthly ? '' : 'monthly')}>
+                {t`场所月对比`}
+              </Button>
+            )}
             {filter && (
               <Button size="sm" onClick={() => change(null)}>
                 {t`全部场所`} / {filter.symbol ?? venueLabel(filter.venue, unknown)} ×
@@ -429,7 +435,21 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
           label={t`执行分析`}
         />
       )}
-      {detail ? (
+      {monthly && !emptyOrders ? (
+        <MonthlyCosts
+          rows={priced}
+          select={(selection) => {
+            const span = selection.range
+            data.select(
+              period && span
+                ? { ...selection, range: { from: Math.max(span.from, period[0]), to: Math.min(span.to, period[1]) } }
+                : selection,
+            )
+            setGapsOnly(false)
+            setMetric('orders')
+          }}
+        />
+      ) : detail ? (
         <ExecutionFills
           view={view}
           rows={prices}

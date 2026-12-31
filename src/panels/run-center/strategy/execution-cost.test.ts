@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { dec } from '@katanaview/ledger'
 import fc from 'fast-check'
-import { calendarVolumes } from './calendar-volumes'
+import { calendarVolumes, marketMonths } from './calendar-volumes'
 import { expect, it } from 'vite-plus/test'
 import {
   costConclusion,
@@ -417,6 +417,29 @@ it('同一实例的不同执行算法、未报算法的父子单、普通未知�
     ['unknown', '0', 1, 1],
     ['pullback', '-1', 1, 1],
   ])
+})
+
+it('场所月表按品种、时区和名义金额重算，缺回报不得补零，费用不齐保留笔数', () => {
+  const trades = [
+    fill({ time: Date.parse('2026-12-31T15:59:59Z'), price: '100.10' }),
+    fill({ time: Date.parse('2026-12-31T16:00:00Z'), price: '100.10' }),
+    fill({ time: Date.parse('2027-01-02T03:00:00Z'), price: '100.30', qty: '3' }),
+    fill({
+      instrument: 'BTCUSDT-PERP.BINANCE',
+      price: '100.50',
+      fees: [{ kind: 'commission', currency: 'CNY', amount: '1' }],
+    }),
+    fill({ instrument: 'ETHUSDT-PERP.OKX', time: null }),
+  ]
+  const { months, series } = marketMonths(costReport(trades).sections[0].rows, 'Asia/Shanghai')
+  expect(months).toEqual(['2027-01', '2026-12'])
+  expect(series).toHaveLength(2)
+  const ok = series.find((r) => r.venue === 'OKX')!.cells
+  expect(ok.get('2027-01')).toMatchObject({ cost: '25', fills: 2, start: trades[1].time })
+  expect(ok.get('2026-12')).toMatchObject({ cost: '10', fills: 1, end: trades[1].time })
+  const bin = series.find((r) => r.venue === 'BINANCE')!.cells
+  expect(bin.get('2026-12')).toMatchObject({ cost: null, fills: 1 })
+  expect(bin.has('2027-01')).toBe(false)
 })
 
 it('日/月趋势用显示时区，跨年环比只取紧邻一段，缺基准和异币费用不报全成本', () => {

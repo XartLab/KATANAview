@@ -86,7 +86,7 @@ export function factorRisk(series: number[][], cov: number[][], weights: number[
 }
 
 type Asset = { current: number; goal: number; locked: boolean }
-type Constraints = { limit: number; turnover: number; risk: number; feeBp: number }
+type Constraints = { limit: number; turnover: number; risk: number; feeBp: number; maxTracking?: number }
 
 // 先用现金比例约束总权重。若买卖绝对值之和触及上限，总买入与总卖出都已确定，可分别求阈值。
 function project(x: number[], current: number[], total: number, limit: number, turnover: number, penalty: number) {
@@ -135,7 +135,11 @@ function project(x: number[], current: number[], total: number, limit: number, t
 }
 
 // 20 期内的跟踪方差、组合方差加一次性双向成本。risk 为两类方差之间的权重。
-export function solveWeights(assets: Asset[], returns: number[][], { limit, turnover, risk, feeBp }: Constraints) {
+export function solveWeights(
+  assets: Asset[],
+  returns: number[][],
+  { limit, turnover, risk, feeBp, maxTracking }: Constraints,
+) {
   const current = assets.map((a) => a.current),
     goal = assets.map((a) => a.goal)
   const free = assets.flatMap((a, i) => (a.locked ? [] : [i]))
@@ -144,7 +148,7 @@ export function solveWeights(assets: Asset[], returns: number[][], { limit, turn
   const fixed = sum(assets.map((a) => (a.locked ? Math.abs(a.goal - a.current) : 0)))
   if (
     !assets.length ||
-    [...current, ...goal, limit, turnover, risk, feeBp].some((x) => !Number.isFinite(x) || x < 0) ||
+    [...current, ...goal, limit, turnover, risk, feeBp, maxTracking ?? 0].some((x) => !Number.isFinite(x) || x < 0) ||
     limit > 1 ||
     risk > 1 ||
     sum(goal) > 1 + eps
@@ -163,23 +167,49 @@ export function solveWeights(assets: Asset[], returns: number[][], { limit, turn
   const cov = covariance(returns)
   const bound = Math.max(...free.map((i) => sum(free.map((j) => Math.abs(cov[i][j])))), 1e-12)
   const step = 1 / bound
-  const penalty = ((feeBp / 10000) * step) / 20
-  let weights = goal.slice()
-  let momentum = weights
-  if (free.length)
-    for (let iter = 0; iter < 500; iter++) {
-      const active = momentum.map((v, i) => v - (1 - risk) * goal[i])
-      const x = free.map((i) => momentum[i] - step * dot(cov[i], active))
-      const next = goal.slice()
-      project(x, baseline, budget, limit, turnover - fixed, penalty).forEach((w, j) => {
-        next[free[j]] = w
-      })
-      const movement = totalChange(next, weights)
-      momentum = next.map((w, i) => w + (iter / (iter + 3)) * (w - weights[i]))
-      weights = next
-      if (movement < eps && iter > 0) break
-      if (iter === 499) return { issue: 'unstable' } as const
+  // 增加跟踪方差的拉格朗日乘子后，归一化的波动与成本系数同乘 scale = 1/(1+λ)。
+  function solve(scale: number) {
+    const penalty = ((feeBp / 10000) * step * scale) / 20
+    let weights = goal.slice()
+    let momentum = weights
+    if (free.length)
+      for (let iter = 0; iter < 500; iter++) {
+        const active = momentum.map((v, i) => v - (1 - risk * scale) * goal[i])
+        const x = free.map((i) => momentum[i] - step * dot(cov[i], active))
+        const next = goal.slice()
+        project(x, baseline, budget, limit, turnover - fixed, penalty).forEach((w, j) => {
+          next[free[j]] = w
+        })
+        const movement = totalChange(next, weights)
+        momentum = next.map((w, i) => w + (iter / (iter + 3)) * (w - weights[i]))
+        weights = next
+        if (movement < eps && iter > 0) break
+        if (iter === 499) return null
+      }
+    return { weights, after: portfolioRisk(cov, weights, goal) }
+  }
+  const initial = solve(1)
+  if (!initial) return { issue: 'unstable' } as const
+  let best = initial
+  if (maxTracking !== undefined && initial.after.tracking > maxTracking + eps) {
+    const floor = solve(0)
+    if (!floor) return { issue: 'unstable' } as const
+    if (floor.after.tracking > maxTracking + eps) return { issue: 'tracking', minimum: floor.after.tracking } as const
+    best = floor
+    let low = 0,
+      high = 1
+    for (let i = 0; i < 22; i++) {
+      const mid = (low + high) / 2
+      const fit = solve(mid)
+      if (!fit) return { issue: 'unstable' } as const
+      if (fit.after.tracking > maxTracking) high = mid
+      else {
+        best = fit
+        low = mid
+      }
     }
+  }
+  const { weights, after } = best
   const traded = totalChange(weights, current)
   if (
     Math.abs(sum(weights) - sum(goal)) > 1e-7 ||
@@ -194,6 +224,6 @@ export function solveWeights(assets: Asset[], returns: number[][], { limit, turn
     traded,
     costBp: traded * feeBp,
     before: portfolioRisk(cov, current, goal),
-    after: portfolioRisk(cov, weights, goal),
+    after,
   } as const
 }

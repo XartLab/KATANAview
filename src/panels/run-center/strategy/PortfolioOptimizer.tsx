@@ -24,6 +24,8 @@ export function PortfolioOptimizer({ input, result, now, inspect }: Props) {
   const [turnover, setTurnover] = useState(200)
   const [risk, setRisk] = useState(50)
   const [feeBp, setFeeBp] = useState(0)
+  const [trackingBp, setTrackingBp] = useState<number | null>(null)
+  const maxTracking = trackingBp === null ? undefined : trackingBp / 10000
   const symbols = target.items.map((item) => item.instrument)
   const history = useManyDayCloses(symbols, now - 120 * 86400000, now, symbols.map((s) => settleKey(now, s)).join('/'))
   const waiting = symbols.some((s) => {
@@ -57,10 +59,12 @@ export function PortfolioOptimizer({ input, result, now, inspect }: Props) {
     turnover: turnover / 100,
     risk: risk / 100,
     feeBp,
+    maxTracking,
   })
   const reason = {
     input: t`请检查权重、持仓方向和约束范围`,
     turnover: t`双向换手上限不足，至少需要`,
+    tracking: t`当前约束下，日跟踪误差上限至少需要`,
     limit: t`按单项上限无法分完目标权重，请提高上限`,
     locked: t`锁定权重超过单项上限，请提高上限`,
     history: waiting ? t`读取已收盘行情中` : t`至少需要 ${MIN_RETURNS} 段同期收盘收益，目前有 ${observations} 段`,
@@ -115,6 +119,23 @@ export function PortfolioOptimizer({ input, result, now, inspect }: Props) {
         step={0.1}
         onValue={setFeeBp}
       />
+      <Button
+        size="sm"
+        aria-pressed={trackingBp !== null}
+        onClick={() => setTrackingBp(trackingBp === null ? 10 : null)}
+      >{t`限制日跟踪误差`}</Button>
+      {trackingBp !== null && (
+        <NumberInput
+          size="sm"
+          label={t`日跟踪误差上限`}
+          width={90}
+          unit="bp"
+          value={trackingBp}
+          min={0}
+          step={0.1}
+          onValue={setTrackingBp}
+        />
+      )}
     </div>
   )
   if (solution.issue)
@@ -124,6 +145,7 @@ export function PortfolioOptimizer({ input, result, now, inspect }: Props) {
         <div role="status" className="kc-gate-missing">
           {reason[solution.issue]}{' '}
           {solution.issue === 'turnover' ? Math.ceil(solution.minimum * 10000) / 100 + '%' : ''}
+          {solution.issue === 'tracking' ? Math.ceil(solution.minimum * 100000) / 10 + ' bp' : ''}
         </div>
       </>
     )
@@ -165,6 +187,11 @@ export function PortfolioOptimizer({ input, result, now, inspect }: Props) {
       <div className="kc-cost-chips">
         <Button size="sm" aria-pressed={riskView} onClick={() => setRiskView(!riskView)}>{t`风险拆分`}</Button>
       </div>
+      {maxTracking !== undefined && rounded.tracking > maxTracking + 1e-9 && (
+        <div role="status" className="kc-gate-missing">
+          {t`按交易规则复算后超出日跟踪误差上限`} · {(rounded.tracking * 10000).toFixed(2)} bp
+        </div>
+      )}
       {riskView ? (
         <PortfolioRisk
           symbols={symbols}

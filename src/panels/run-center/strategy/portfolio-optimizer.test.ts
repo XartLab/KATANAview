@@ -52,6 +52,27 @@ describe('组合联合试算', () => {
       expect(result.weights[0]).toBeCloseTo(0.4, 7)
     }
   })
+  it('跟踪误差上限参与优化，最小可行值受换手限制，零限额仍可求解', () => {
+    const fit = solveWeights(goals, [a, b], { ...rules, maxTracking: 0.001 })
+    if (fit.issue) throw Error(fit.issue)
+    const move = 0.001 / Math.sqrt(((0.01 ** 2 + 0.02 ** 2) * 40) / 39)
+    expect(fit.weights[0]).toBeCloseTo(0.4 + move, 6)
+    expect(fit.after.tracking).toBeLessThanOrEqual(0.001)
+    expect(fit.after.volatility).toBeLessThan(fit.before.volatility)
+    const off = [
+      { ...goals[0], current: 0.5 },
+      { ...goals[1], current: 0.3 },
+    ]
+    const pinned = solveWeights(off, [a, b], { ...rules, feeBp: 100, maxTracking: 0 })
+    if (pinned.issue) throw Error(pinned.issue)
+    expect(pinned.after.tracking).toBeCloseTo(0, 9)
+    const blocked = solveWeights(off, [a, b], { ...rules, turnover: 0, maxTracking: 0.001 })
+    if (blocked.issue !== 'tracking') throw Error('required tracking minimum')
+    expect(blocked.minimum).toBeCloseTo((0.1 * 0.001) / move, 8)
+    for (const maxTracking of [-1, NaN, Infinity])
+      expect(solveWeights(goals, [a, b], { ...rules, maxTracking }).issue).toBe('input')
+  })
+
   it('双向换手与单项上限、锁定目标共同生效，换手含在途差额', () => {
     const items = [...goals, { current: 0.05, goal: 0.1, locked: true }]
     const fit = solveWeights(items, [a, b, a.map(() => 0)], { ...rules, turnover: 0.25, limit: 0.58 })

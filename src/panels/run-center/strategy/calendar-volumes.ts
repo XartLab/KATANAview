@@ -4,6 +4,7 @@ import { zonedClock } from '../../../time/clock'
 import { formatDate } from '../../../time/format'
 import type { DisplayZone } from '../../../time/zone'
 import { statsOf, type PricedFill } from './execution-cost'
+import { venueOf } from './execution-monitor'
 import { byKey, volumeMetric, volumeParts } from './market-breakdown'
 
 export type CalendarStep = 'day' | 'month'
@@ -49,4 +50,19 @@ export function calendarVolumes(
       segments: volumeParts(items, venues, unknown, metric),
     }
   })
+}
+
+// 每格只用该场所、品种、自然月内的成交重算基点，不能平均各日的基点。
+export function marketMonths(rows: readonly PricedFill[], zone: DisplayZone) {
+  const months = new Set<string>()
+  const series = byKey(rows, (r) => r.fill.instrument)
+    .flatMap(([symbol, fills]) => {
+      const venue = venueOf(symbol)
+      const cells = calendarVolumes(fills, 'month', zone, [venue], '')
+      if (!cells.length) return []
+      cells.forEach((cell) => months.add(cell.key))
+      return [{ venue, symbol, cells: new Map(cells.map((cell) => [cell.key, cell])) }]
+    })
+    .sort((a, b) => a.venue.localeCompare(b.venue) || a.symbol.localeCompare(b.symbol))
+  return { months: [...months].sort().reverse(), series }
 }

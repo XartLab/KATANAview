@@ -233,10 +233,11 @@ msgstr "{0} 的回撤"
 msgid "{0} 秒前"
 msgstr "{0} 秒前"
 
+#. placeholder {0}: c.fills
 #. placeholder {0}: fills.length
 #. placeholder {0}: g.length
-#. placeholder {0}: snapshot.count
 #: src/panels/run-center/strategy/CostScenarios.tsx
+#: src/panels/run-center/strategy/ExecutionVolume.tsx
 #: src/panels/run-center/strategy/OrderJourney.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "{0} 笔"
@@ -1084,6 +1085,10 @@ msgstr "不加密"
 #: src/panels/run-center/strategy/PortfolioWeights.tsx
 msgid "不可估值项未计入基数"
 msgstr "不可估值项未计入基数"
+
+#: src/panels/run-center/strategy/ExecutionVolume.tsx
+msgid "不可比"
+msgstr "不可比"
 
 #: src/panels/run-center/strategy/PortfolioPerformance.tsx
 msgid "不含出入金和浮盈变动"
@@ -3420,6 +3425,7 @@ msgstr "和仓位方向相反，没勾只减仓，也撤了：当止盈挂的话
 #: src/panels/run-center/strategy/CostPane.tsx
 #: src/panels/run-center/strategy/ExecutionFills.tsx
 #: src/panels/run-center/strategy/ExecutionIssues.tsx
+#: src/panels/run-center/strategy/ExecutionVolume.tsx
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
 #: src/panels/run-center/strategy/PortfolioOptimizer.tsx
@@ -3718,6 +3724,7 @@ msgstr "场上没有止损单"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/strategy/CostPane.tsx
+#: src/panels/run-center/strategy/ExecutionVolume.tsx
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 #: src/panels/run-center/strategy/PortfolioWeights.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
@@ -3729,6 +3736,10 @@ msgstr "场所"
 msgid "场所 / 品种"
 msgstr "场所 / 品种"
 
+#: src/panels/run-center/strategy/ExecutionVolume.tsx
+msgid "场所与品种月度损耗"
+msgstr "场所与品种月度损耗"
+
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 msgid "场所分析"
 msgstr "场所分析"
@@ -3736,6 +3747,10 @@ msgstr "场所分析"
 #: src/panels/run-center/strategy/VenueResults.tsx
 msgid "场所对比"
 msgstr "场所对比"
+
+#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+msgid "场所月对比"
+msgstr "场所月对比"
 
 #: src/panels/run-center/strategy/AccountExposure.tsx
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
@@ -5303,6 +5318,10 @@ msgstr "当前筛选下没有异常订单"
 msgid "当前筛选没有订单"
 msgstr "当前筛选没有订单"
 
+#: src/panels/run-center/strategy/PortfolioOptimizer.tsx
+msgid "当前约束下，日跟踪误差上限至少需要"
+msgstr "当前约束下，日跟踪误差上限至少需要"
+
 #: src/panels/run-center/strategy/ExecutionCheck.tsx
 msgid "当前订单差异"
 msgstr "当前订单差异"
@@ -6143,6 +6162,10 @@ msgstr "按{name}排序，当前降序"
 msgid "按交易规则"
 msgstr "按交易规则"
 
+#: src/panels/run-center/strategy/PortfolioOptimizer.tsx
+msgid "按交易规则复算后超出日跟踪误差上限"
+msgstr "按交易规则复算后超出日跟踪误差上限"
+
 #. placeholder {0}: ESTOP_HOLD_MS / 1000
 #: src/panels/run-center/MonitorView.tsx
 msgid "按住 {0} 秒确认：锁交易、停引擎、撤挂单（止损留着，不平仓）"
@@ -6287,6 +6310,10 @@ msgstr "按状态"
 #: src/panels/run-center/LotNote.tsx
 msgid "按现价 {each}，至少 {least} CNY。"
 msgstr "按现价 {each}，至少 {least} CNY。"
+
+#: src/panels/run-center/strategy/ExecutionVolume.tsx
+msgid "按现有回报计算月度损耗，点单元格查看成交。缺基准或费用时只列笔数。"
+msgstr "按现有回报计算月度损耗，点单元格查看成交。缺基准或费用时只列笔数。"
 
 #: src/panels/run-center/strategy/AccountExposure.tsx
 #: src/panels/run-center/strategy/PortfolioPerformance.tsx
@@ -6923,6 +6950,10 @@ msgstr "日终账户回撤闸"
 #: src/panels/run-center/strategy/PortfolioPerformance.tsx
 msgid "日跟踪误差"
 msgstr "日跟踪误差"
+
+#: src/panels/run-center/strategy/PortfolioOptimizer.tsx
+msgid "日跟踪误差上限"
+msgstr "日跟踪误差上限"
 
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "旧引擎只返回品种浮盈合计，无法按策略拆分"
@@ -9339,6 +9370,10 @@ msgid "缺成交时间"
 msgstr "缺成交时间"
 
 #: src/panels/run-center/strategy/ExecutionVolume.tsx
+msgid "缺成交时间 {missing} 笔"
+msgstr "缺成交时间 {missing} 笔"
+
+#: src/panels/run-center/strategy/ExecutionVolume.tsx
 msgid "缺成交额"
 msgstr "缺成交额"
 
@@ -11210,6 +11245,10 @@ msgstr "限价单"
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "限价外"
 msgstr "限价外"
+
+#: src/panels/run-center/strategy/PortfolioOptimizer.tsx
+msgid "限制日跟踪误差"
+msgstr "限制日跟踪误差"
 
 #: src/panels/run-center/InstanceCell.tsx
 msgid "限额"

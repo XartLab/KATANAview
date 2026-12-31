@@ -7,8 +7,10 @@ import { useDisplayZone } from '../../../time/use-display-zone'
 import { zoneOffsetLabel } from '../../../time/zone'
 import { Segmented } from '../../../ui/Segmented'
 import type { CostSection } from './execution-cost'
-import { calendarVolumes, type CalendarStep } from './calendar-volumes'
-import { volumeBins, marketBreakdown, volumeMetric } from './market-breakdown'
+import { Button } from '../../../ui/Button'
+import { ListTable, type ListColumn } from '../../kit/table/ListTable'
+import { calendarVolumes, marketMonths, type CalendarStep } from './calendar-volumes'
+import { volumeBins, marketBreakdown, volumeMetric, venueLabel } from './market-breakdown'
 import type { useExecutionData } from './use-execution-data'
 
 const compact = Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 2 })
@@ -128,5 +130,55 @@ export function ExecutionVolume({
         </div>
       </div>
     </section>
+  )
+}
+
+export function MonthlyCosts({
+  rows,
+  select,
+}: {
+  rows: CostSection['rows']
+  select: ReturnType<typeof useExecutionData>['select']
+}) {
+  const { t } = useLingui()
+  const zone = useDisplayZone()
+  const { months, series } = marketMonths(rows, zone)
+  const missing = rows.filter((r) => r.fill.time == null || !Number.isFinite(r.fill.time)).length
+  const columns: ListColumn<(typeof series)[number]>[] = months.map((month) => ({
+    id: month,
+    label: month,
+    width: 164,
+    align: 'end',
+    cell: ({ cells, symbol, venue }) => {
+      const c = cells.get(month)
+      if (!c) return '—'
+      const fee = c.cost == null ? t`不可比` : dec(c.cost).toFixed(2) + ' bp'
+      return (
+        <Button size="sm" onClick={() => select({ symbol, venue, range: { from: c.start, to: c.end } })}>
+          {fee} · {t`${c.fills} 笔`}
+        </Button>
+      )
+    },
+  }))
+  return (
+    <div>
+      <div className="kc-cost-note">
+        {t`按现有回报计算月度损耗，点单元格查看成交。缺基准或费用时只列笔数。`}{' '}
+        {missing > 0 && t`缺成交时间 ${missing} 笔`}
+      </div>
+      {months.length > 0 && (
+        <ListTable
+          label={t`场所与品种月度损耗`}
+          rows={series}
+          rowId={(r) => r.symbol}
+          maxHeight={420}
+          columns={[
+            { id: 'venue', label: t`场所`, width: 94, cell: (r) => venueLabel(r.venue, t`未知场所`) },
+            { id: 'symbol', label: t`品种`, width: 160, cell: (r) => r.symbol },
+            ...columns,
+          ]}
+        />
+      )}
+    </div>
   )
 }
