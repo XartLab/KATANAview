@@ -192,7 +192,7 @@ export function MinuteReplayView(props: MinuteReplayProps) {
       : range === 'order'
         ? t`起始日晚于结束日。`
         : range === 'tooLong'
-          ? t`区间最长 ${REPLAY_LIMITS.days} 天（TSP 同样的上限）。`
+          ? t`区间最长 ${REPLAY_LIMITS.days} 天。`
           : null
   const set = (patch: Partial<ReplayParams>) => props.onParams({ ...params, ...patch })
   const done = props.run.status === 'done' ? props.run.view : null

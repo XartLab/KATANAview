@@ -254,7 +254,7 @@
   gap: var(--space-1);
   min-width: 0;
 }
-.kc-dt-name > span:first-child {
+.kc-dt-name > span:first-of-type {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

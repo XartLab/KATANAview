@@ -47,7 +47,7 @@ export function EmotionRadarView({
   values: Readonly<Record<string, number | null>>
   /** 某一维取不到的原因（来源给的），读数行里写。 */
   reasons?: Readonly<Record<string, string | undefined>>
-  /** 存在格子参数里的口径文字（JSON），空是 TSP 出厂口径。 */
+  /** 存在格子参数里的口径文字（JSON），空是 默认口径。 */
   tuning: string
   /** 改口径：整份口径的 JSON 文字，空串是恢复出厂。没给（没绑参数）就不能调。 */
   onTuning?: (text: string) => void
@@ -109,14 +109,14 @@ export function EmotionRadarView({
               {t`自定义口径`}
             </span>
           ) : (
-            t`TSP 出厂口径`
+            t`默认口径`
           )}
           <span aria-hidden="true">·</span>
           {t`规则评分 · 未历史校准`}
         </span>
         {onTuning && invalid && (
           <Button size="sm" onClick={() => save(factoryTuning())}>
-            {t`恢复 TSP 出厂口径`}
+            {t`恢复默认口径`}
           </Button>
         )}
         {onTuning && !invalid && (
@@ -192,7 +192,7 @@ export function EmotionRadarView({
             <div className="kc-emo-actions">
               <span className="kc-emo-hint">{t`权重为 0 的维度不算进总分（全设 0 时六维等权）；档位线填乱了按大小重排`}</span>
               <Button size="sm" disabled={!custom} onClick={() => save(factoryTuning())}>
-                {t`恢复 TSP 出厂口径`}
+                {t`恢复默认口径`}
               </Button>
             </div>
           </div>

@@ -61,14 +61,14 @@ test('ashare-tools-breadth', async ({ page }) => {
   const counts = page.locator('[data-slot="distribution-bin"] .k-dist-count')
   await expect(counts).toHaveCount(11)
   for (const text of await counts.allTextContents()) expect(text).toMatch(/^\d{1,3}(,\d{3})*$/)
-  // 情绪雷达（#2670，KatanaUI 的 RadarChart）：六根轴各写一个 0–100 的读数，中心是总分与档位，口径写「TSP 出厂口径」。
+  // 情绪雷达（#2670，KatanaUI 的 RadarChart）：六根轴各写一个 0–100 的读数，中心是总分与档位，口径写「默认口径」。
   const emo = page.locator('.kc-emo')
   const values = emo.locator('.k-radar-label-value')
   await expect(values).toHaveCount(6)
   for (const text of await values.allTextContents()) expect(text).toMatch(/^\d{1,3}$/)
   await expect(emo.locator('[data-slot="emotion-score"]')).toHaveText(/^\d{1,3}$/)
   await expect(emo.locator('[data-slot="emotion-level"]')).toHaveText(/^(强势|偏强|震荡|偏弱|弱势)$/)
-  await expect(emo).toContainText('TSP 出厂口径')
+  await expect(emo).toContainText('默认口径')
   await expect(emo.locator('.k-radar-area')).toBeVisible()
   // 悬停一维：读数行写这一维的分与权重。
   await emo.locator('g.k-radar-axis[data-key="speculation"] .k-radar-hit').hover()
@@ -85,7 +85,7 @@ test('ashare-tools-breadth', async ({ page }) => {
   await expect(emo.locator('[data-slot="emotion-score"]')).toHaveText(speculation!)
   await expect(emo.locator('[data-slot="emotion-custom"]')).toHaveText('自定义口径')
   await expect(emo.locator('[data-slot="radar-readout"]')).toHaveText('总分按自定义权重算')
-  await emo.getByRole('button', { name: '恢复 TSP 出厂口径' }).click()
+  await emo.getByRole('button', { name: '恢复默认口径' }).click()
   await expect(emo.locator('[data-slot="emotion-score"]')).toHaveText(before!)
   await expect(emo.locator('[data-slot="emotion-custom"]')).toHaveCount(0)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
