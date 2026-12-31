@@ -84,13 +84,18 @@ export function createVirtualUiClock(initialMs = 0, frameMs = 16): VirtualUiCloc
 
   let currentMs = initialMs
   let nextId = 1
+  let nextFrameAt: number | null = null
   const intervals = new Map<number, IntervalEntry>()
   const frames = new Map<number, FrameEntry>()
 
   const flushFramesAt = (atMs: number) => {
-    if (frames.size === 0) return
+    if (frames.size === 0) {
+      nextFrameAt = null
+      return
+    }
     const batch = [...frames.values()].sort((a, b) => a.id - b.id)
     frames.clear()
+    nextFrameAt = null
     for (const entry of batch) {
       if (!entry.active) continue
       entry.active = false
@@ -122,15 +127,20 @@ export function createVirtualUiClock(initialMs = 0, frameMs = 16): VirtualUiCloc
       const id = nextId++
       const entry: FrameEntry = { id, callback, active: true }
       frames.set(id, entry)
+      if (nextFrameAt === null || nextFrameAt <= currentMs) {
+        nextFrameAt = currentMs + frameMs
+      }
       return () => {
         entry.active = false
         frames.delete(id)
+        if (frames.size === 0) nextFrameAt = null
       }
     },
 
     setTime(ms) {
       if (!Number.isFinite(ms)) throw new RangeError('虚拟时钟目标时间必须是有限数字')
       currentMs = ms
+      nextFrameAt = frames.size > 0 ? currentMs + frameMs : null
     },
 
     flushAnimationFrames() {
@@ -140,7 +150,6 @@ export function createVirtualUiClock(initialMs = 0, frameMs = 16): VirtualUiCloc
     advance(deltaMs) {
       if (!Number.isFinite(deltaMs) || deltaMs < 0) throw new RangeError('虚拟时钟不能向回推进')
       const target = currentMs + deltaMs
-      let nextFrameAt = currentMs + frameMs
 
       while (true) {
         let earliestInterval: IntervalEntry | null = null
@@ -156,13 +165,16 @@ export function createVirtualUiClock(initialMs = 0, frameMs = 16): VirtualUiCloc
         }
 
         const intervalDue = earliestInterval !== null && earliestInterval.nextAt <= target
-        const frameDue = frames.size > 0 && nextFrameAt <= target
+        const frameDue = frames.size > 0 && nextFrameAt !== null && nextFrameAt <= target
 
         if (!intervalDue && !frameDue) break
 
-        if (frameDue && (!intervalDue || nextFrameAt <= earliestInterval!.nextAt)) {
+        if (
+          frameDue &&
+          nextFrameAt !== null &&
+          (!intervalDue || (earliestInterval !== null && nextFrameAt <= earliestInterval.nextAt))
+        ) {
           currentMs = nextFrameAt
-          nextFrameAt += frameMs
           flushFramesAt(currentMs)
         } else if (earliestInterval !== null) {
           currentMs = earliestInterval.nextAt

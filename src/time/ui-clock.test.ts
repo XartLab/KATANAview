@@ -80,4 +80,26 @@ describe('统一界面时钟（src/time/ui-clock）', () => {
     expect(() => virtual.advance(-1)).toThrow(RangeError)
     expect(() => virtual.setTime(Number.POSITIVE_INFINITY)).toThrow(RangeError)
   })
+
+  it('跨多次小步 advance 不饿死动画帧，且空闲后定时器新注册的帧绝不倒退时间', () => {
+    const virtual = createVirtualUiClock(0, 16)
+    const stepped: number[] = []
+    virtual.requestAnimationFrame((ts) => stepped.push(ts))
+
+    virtual.advance(10)
+    expect(stepped).toEqual([])
+    virtual.advance(10)
+    expect(stepped).toEqual([16])
+    expect(virtual.now()).toBe(20)
+
+    const idleThenScheduled: number[] = []
+    const stop = virtual.setInterval(() => {
+      virtual.requestAnimationFrame((ts) => idleThenScheduled.push(ts))
+    }, 100)
+
+    virtual.advance(120)
+    stop()
+    expect(idleThenScheduled).toEqual([136])
+    expect(virtual.now()).toBe(140)
+  })
 })
