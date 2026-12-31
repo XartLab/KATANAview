@@ -5570,8 +5570,8 @@ msgid "ROE"
 msgstr "ROE"
 
 #: src/analysis/history-tools.ts
-msgid "RPS = 这只票 N 日涨幅在全市场里的百分位，N 取 50、120、250 个交易日；「红线」是达到阈值的线数，在池 = 红线数 ≥ 档位。池回溯里实格在池、淡格不在、虚格是那天判不了。停住一行（或用方向键）看近 60 根日 K 与当日分时。复制是当前视图筛完的全部行，导出 CSV 是全量。"
-msgstr "RPS = the percentile of the stock's N-day gain across the market, with N = 50, 120 and 250 trading days. A red line is a line at or above its threshold; in the pool means red lines ≥ the tier. In pool history a solid cell is in the pool, a faded one is not, and a dashed one could not be judged that day. Hover a row (or use the arrow keys) to see the last 60 daily bars and the day's intraday. Copy takes all rows of the filtered view; Export CSV takes everything."
+msgid "RPS = N 日涨幅的全市场百分位，N = 50、120、250 个交易日；「红线」= 达到阈值的线数，在池 = 红线数 ≥ 档位。池回溯：实格在池、淡格不在、虚格判不了。停在行上（或用方向键）看近 60 根日 K 与分时。复制为当前筛选结果，导出 CSV 为全量。"
+msgstr ""
 
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "RPS 120"
@@ -5947,8 +5947,8 @@ msgid "一个交易日一行：涨跌家数、涨停跌停、炸板率、连板�
 msgstr "One row per trading day: breadth, limit-ups and limit-downs, broken rate, tier, money effect, turnover and change, 100-day highs and lows, three indices, temperature and top three themes; click a theme to see its stocks and export a TDX block"
 
 #: src/analysis/ashare-tools.ts
-msgid "一个席位一行，把它这一天在各只上榜票上的买卖加起来，按净额的绝对值从大到小。机构专用席位上游不分具体机构，所有机构合成一行；北向按沪股通、深股通专用席位各一行。同一只票几条上榜原因只算一条。口径与取数同「龙虎榜」。"
-msgstr "One row per seat, adding up its buys and sells across the day's listed stocks, ordered by the absolute net. Upstream does not tell institutions apart, so all institutional seats form one row; northbound has one row each for the Shanghai and Shenzhen connect seats. A stock with several listing reasons counts once. Definitions and data source are the same as \"Dragon-tiger board\"."
+msgid "一个席位一行：当天各上榜票买卖合计，按净额绝对值从大到小。所有机构专用席位合成一行（上游不分机构）；北向按沪股通、深股通专用席位各一行。同一只票几条上榜原因只算一条。口径与取数同「龙虎榜」。"
+msgstr ""
 
 #: src/shell/alerts/WatchFields.tsx
 msgid "一个数"
@@ -5974,10 +5974,6 @@ msgstr "1-minute bars failed to load: {0}"
 msgid "panel.analysis-tool.cn-minute-signals.reference"
 msgstr "KATANA built-in analysis tool · Average price, change, volume ratios, distance to highs, lows and limit up for each 1-minute bar; condition replay with trigger time, reading and basis (feature reference: tick-stock-panel intraday signals)"
 
-#: src/analysis/ashare-tools.ts
-msgid "一分钟 K 逐分钟的分时均价、涨跌幅、1 / 3 / 5 分钟放量比、距高低与距涨停；条件回放写触发时刻、读数与依据，按标的 × 日写覆盖"
-msgstr "Average price, change, 1 / 3 / 5-minute volume ratios, distance to highs, lows and limit up for each 1-minute bar; condition replay with trigger time, reading and basis, and coverage per symbol and day"
-
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "一分钟内触板又打开的，无法确定时刻，回看时不计入"
 msgstr "A touch shorter than a minute has no known time, so it is left out when you drag back"
@@ -5987,8 +5983,8 @@ msgid "一句话"
 msgstr "One-liner"
 
 #: src/analysis/ashare-tools.ts
-msgid "一只票一行：同一天有几条上榜原因的，取日榜里排最前的那条（席位也只取那一条的，免得同一个席位算两遍）。席位一排按净额的绝对值从大到小，最多列四个（只写名字，金额在悬停里），多的写「+N」；点这一排看这只票的买入前五、卖出前五，营业部后面写近三月买入上榜次数与上榜后 3 天上涨概率（东方财富给的）。净买是涨色、净卖是跌色；机构专用席位上游不给具体机构，北向是沪股通与深股通专用席位，其余写营业部简称：游资外号没有可靠的公开来源，不编。封板、连板来自当天的涨停池，题材来自涨停原因，取不到时写「—」。「合力」是净买入的营业部席位不少于两个，是我们自定的口径。当天的榜北京时间 18:00 之后才有。数据来自东方财富的公开网页接口，不是官方 API。"
-msgstr "One row per stock: when a stock is listed for several reasons the same day, the first reason on the daily board is used (and only its seats, so a seat is not counted twice). Seats are ordered by absolute net amount, up to four shown (names only, amounts on hover), the rest as \"+N\"; click the row of seats to see the top five buying and selling seats, with each branch's 3-month listing count and 3-day rise rate (from Eastmoney). Net buying uses the up color, net selling the down color. Institutional seats are not broken down by upstream; northbound means the Shanghai and Shenzhen Connect seats; other seats show the branch short name. Hot-money nicknames have no reliable public source, so none are made up. Sealed and streak come from the day's limit-up pool, the theme from limit-up reasons; \"—\" when unavailable. \"Joint\" means at least two branches net buying, our own definition. The day's board is out after 18:00 Beijing time. Data from Eastmoney's public web endpoints, not an official API."
+msgid "一只票一行：同一天几条上榜原因的，原因与席位都只取日榜里排最前的那条。席位按净额绝对值从大到小，最多列四个（金额在悬停里），多的写「+N」；点开看买入、卖出前五，营业部后是近三月买入上榜次数与上榜后 3 天上涨概率（东方财富给的）。净买是涨色、净卖是跌色；机构专用席位上游不给具体机构，北向是沪股通与深股通专用席位，其余写营业部简称，不标游资外号。封板、连板来自当天的涨停池，题材来自涨停原因，取不到时写「—」。「合力」（自定口径）= 净买入的营业部席位不少于两个。当天的榜北京时间 18:00 之后才有。数据：东方财富公开网页接口（非官方）。"
+msgstr ""
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "一周前"
@@ -7273,6 +7269,10 @@ msgstr "Mainline"
 msgid "主线分"
 msgstr "Mainline score"
 
+#: src/analysis/cycle-tools.ts
+msgid "主线分（0–100）按涨停家数、最高连板、梯队档数、二板以上家数的排名加权，至少 3 家涨停才排。龙头取连板最高、再比成交额；点行联动。"
+msgstr ""
+
 #: src/connections/sources/dataset-names.ts
 msgid "主线排行"
 msgstr "Mainline leaders"
@@ -7299,8 +7299,8 @@ msgid "主要指数加市场全景条（涨跌家数、涨停炸板跌停、分�
 msgstr "Major indices, a market-pulse strip (advancers and decliners, limit-ups, broken boards, limit-downs, distribution, turnover), then the sentiment score and its six dimensions"
 
 #: src/analysis/premarket-tools.ts
-msgid "主连是新浪的连续合约（品种代码加 0）。今日涨幅对昨结算；3 日、7 日是最新价对前 3 个、前 7 个已收盘交易日的收盘价，日线取不到的品种这两列是「—」，排在最后。品种清单是我们自己列的主要品种（待核对有没有漏）。数据来自新浪财经的公开网页接口，不是官方 API。"
-msgstr "Main contracts are Sina's continuous contracts (product code plus 0). Today's change is against the previous settlement; 3-day and 7-day change compare the last price with the close 3 and 7 completed trading days back. Products whose daily bars could not be fetched show \"—\" in those two columns and sort last. The product list is our own list of main products (not checked for omissions). Data comes from Sina Finance's public web interface, not an official API."
+msgid "主连是新浪的连续合约（品种代码加 0）。今日涨幅对昨结算；3 日、7 日是最新价对前 3 个、前 7 个已收盘交易日的收盘价，日线取不到的品种这两列是「—」，排在最后。品种为我们自列的主要品种。数据：新浪财经公开网页接口（非官方）。"
+msgstr ""
 
 #: src/shell/settings/AppearanceSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
@@ -8153,8 +8153,8 @@ msgid "仓位数量"
 msgstr "Position size"
 
 #: src/analysis/tools.ts
-msgid "仓位数量 = 账户权益 × 风险比例 ÷ |入场价 − 止损价|；入场价高于止损价按做多算，反之做空；1R 是入场价到止损价的距离。入场价等于止损价时算不出，读数显示「—」。"
-msgstr "Position size = account equity × risk % ÷ |entry − stop|. Entry above stop counts as long, otherwise short. 1R is the distance from entry to stop. If entry equals stop, the value cannot be computed and the readout shows '—'."
+msgid "仓位数量 = 账户权益 × 风险比例 ÷ |入场价 − 止损价|；入场价高于止损价按做多，反之做空；1R = 入场价到止损价的距离；两价相等显示「—」。"
+msgstr ""
 
 #: src/ledger/csv.ts
 msgid "仓位方向"
@@ -8728,8 +8728,8 @@ msgid "偏强"
 msgstr "Firm"
 
 #: src/analysis/abnormal-edge-tool.ts
-msgid "偏离值 = 个股涨跌幅 − 基准指数涨跌幅。触发涨跌按指数不动估，空着是够不着或数据没到。没算换手率和「10 日内多次异动」；回看 90 个交易日，判不了的每种原因最多列 20 只。"
-msgstr "Deviation = the stock's move minus its benchmark index's. The trigger move assumes a flat index; blank means out of reach or data not in yet. Turnover and repeated-fluctuation-in-10-days conditions are not computed. Looks back 90 trading days; unjudged rows show at most 20 per reason."
+msgid "偏离值 = 个股涨跌幅 − 基准指数涨跌幅。触发涨跌按指数不动估算，空着是够不着或数据没到；不含换手率和「10 日内多次异动」；回看 90 个交易日，判不了的每种原因最多列 20 只。"
+msgstr ""
 
 #: src/analysis/adapters/RatingBreakdown.tsx
 #: src/analysis/adapters/RatingDial.tsx
@@ -10195,13 +10195,13 @@ msgstr "Score"
 msgid "分位"
 msgstr "Percentile"
 
+#: src/analysis/regime-tools.ts
+msgid "分位 = 今天值在所选区间的位置（0 最低，100 最高）；最高连板即市场高度。最高连板、2 板及以上、晋级率的逐日走势看「环境走势」分项小图。"
+msgstr ""
+
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "分位 50 是近一年的中位；贡献等于（分位减 50）除以项数，各项相加再加 50 就是读数"
 msgstr "Percentile 50 is the median of the past year; contribution = (percentile − 50) ÷ components used, and the contributions plus 50 make the reading. Components with no data or too short a history are left out, not counted as 0 or neutral."
-
-#: src/analysis/regime-tools.ts
-msgid "分位是今天的值在所选区间里排第几（0 最低，100 最高）；最高连板即市场高度。最高连板、2 板及以上与晋级率的逐日走势看「环境走势」底下的分项小线图。"
-msgstr "Percentile ranks today's value within the selected range (0 lowest, 100 highest); top streak is the market height. See the small charts under Regime trend for the daily path of the top streak, 2+ boards and promotion rate."
 
 #: src/analysis/adapters/KeyNewsView.tsx
 msgid "分层"
@@ -11337,8 +11337,8 @@ msgid "panel.analysis-tool.cn-period-rank.title"
 msgstr "Period change"
 
 #: src/analysis/history-tools.ts
-msgid "区间涨跌 = 最近 N 个交易日每天（收盘 ÷ 昨收）的连乘，昨收是交易所口径，除权除息那天不会被算成大跌，不含现金分红。窗口里有一天没存到日线的票不进榜（不跳过那天、不插值）。日线存在本机，服务在后台从通达信官网的盘后包回补最近 260 个交易日，回补完之前天数不够的区间没有数。数据来自通达信官网的公开文件，不是官方 API。"
-msgstr "Period change = the product over the latest N trading days of (close ÷ previous close). The previous close is the exchange's, so an ex-rights day is not counted as a crash; cash dividends are not included. A stock missing a daily bar anywhere in the window is left out (the day is not skipped, nothing is interpolated). Daily bars are stored on this machine; the service backfills the latest 260 trading days in the background from the Tongdaxin end-of-day packages, and windows with too few days have no data until that finishes. Data comes from public files on the Tongdaxin website, not an official API."
+msgid "区间涨跌 = 近 N 个交易日（收盘 ÷ 昨收）连乘，昨收为交易所口径（除权除息已调整），不含现金分红。窗口内缺日线的票不进榜。本机后台回补 260 个交易日，补完前天数不够的区间没有数。数据来自通达信官网的公开文件，不是官方 API。"
+msgstr ""
 
 #: src/connections/agent/alice-sim.ts
 msgid "区间涨跌（%）"
@@ -11591,6 +11591,10 @@ msgstr "Historical big winners"
 #: src/connections/sources/dataset-names.ts
 msgid "历史牛股走势"
 msgstr "Historical big winner path"
+
+#: src/analysis/tools.ts
+msgid "历史频率，不是预测；区间为 95% Wilson 区间，样本少则宽；看过数据再挑条件会高估。需小时线或日线，按 UTC 日历日分；前后两半各至少 10 天才显示。"
+msgstr ""
 
 #: src/analysis/adapters/EmotionCurvesView.tsx
 #: src/analysis/review-tools.ts
@@ -11911,6 +11915,10 @@ msgstr "Cancel rename"
 msgid "hotkey.chart.cancelTool.name"
 msgstr "Cancel drawing tool, selection, readout mode or focused trade"
 
+#: src/analysis/history-tools.ts
+msgid "取联动交易日（未选为最近已收盘日）的一个指标，在本机情绪存档里找落在 ± 容差内的交易日，按接近程度排；点日期同组翻到那天。次日打板溢价 = 下一交易日「昨日涨停今日涨幅」均值。涨停、炸板、封板率近 30 个交易日读涨停池，更早按日线和涨跌停规则推算，最多 260 个交易日。样本少时均值没有统计意义。这是统计，不是预测。"
+msgstr ""
+
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "变化率"
 msgstr "Change"
@@ -11977,18 +11985,6 @@ msgstr "Basis"
 msgid "口径 basis：{0}（年初累计 / 单季，资产负债表科目不分）；量度 measure：{1}（原值 / 同比 / 环比，环比只对单季）。"
 msgstr ""
 
-#: src/analysis/review-tools.ts
-msgid "口径：技术面 = 1 + 9 × 全市场上涨家数占比；资金面 = 1 + 9 × (上证指数涨跌幅 + 3%) ÷ 6%，超出 ±3% 取端点；两个分的平均是强弱分。说明书写的是「对应指数」的上涨家数，这里用全市场；映射先用线性（待定）。强弱势家数取全市场涨跌幅 ±3% 的线。"
-msgstr "Method: technical = 1 + 9 × share of advancing stocks in the whole market; capital = 1 + 9 × (SSE Composite change + 3%) ÷ 6%, clamped beyond ±3%. The strength score is their average. The reference uses advancers of the matching index; here it is the whole market, and the mapping is linear for now (TBD). Strong and weak counts use the ±3% change lines across the market."
-
-#: src/analysis/review-tools.ts
-msgid "口径：昨天涨幅不低于 7% 的票，今天的平均涨跌幅；大于 1% 活跃，不低于 −2% 震荡，不低于 −4% 低迷，再低冰点。大肉、大面是最近 21 个交易日里今天涨、跌得最狠的只数；压力高度是最近一次断板的高度。「大涨 7%」「21 日」是自拟的。今天的日线要等盘后数据包，当天未到时写「—」。"
-msgstr "Method: today's average change of stocks that rose at least 7% yesterday. Above 1% is active, at least −2% choppy, at least −4% weak, lower is freezing. Big gains and big losses count the stocks that rose or fell hardest today within the last 21 trading days; resistance height is the height of the latest broken streak. The 7% and 21-day thresholds are our own. Today's daily bars come with the after-close data pack; until then it shows \"—\"."
-
-#: src/analysis/review-tools.ts
-msgid "口径：赚钱效应分三块看，涨停对比、昨日涨停股平均涨幅与分段、市值分档涨幅，不合成一个总分。涨停与昨日涨停没能剔除还没开板的新股（没有上市日期的来源）；分段与市值分档的界是自拟的。缺存档的日子写「—」，曲线在那一天断开，不插值。"
-msgstr "Method: money effect is read in three parts (limit-up comparison, average change and bands of yesterday's limit-ups, change by market-cap tier), with no combined score. New listings that have not opened yet are not excluded from limit-up counts (no source of listing dates); band and tier boundaries are our own. Days without an archive show \"—\" and break the line, with no interpolation."
-
 #: src/analysis/adapters/AuctionScoreView.tsx
 msgid "口径：高开涨跌幅、额比、09:20 后抢筹、昨日连板四项加权"
 msgstr "Method: weighted sum of gap vs price limit, turnover ratio, after-09:20 bidding and yesterday's streak"
@@ -12000,10 +11996,6 @@ msgstr "The saved settings cannot be read; no total score"
 #: src/analysis/adapters/EmotionRadarView.tsx
 msgid "口径无效"
 msgstr "Invalid settings"
-
-#: src/analysis/history-tools.ts
-msgid "口径是我们自定的：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
-msgstr ""
 
 #: src/analysis/fin-brief/markdown.ts
 msgid "口径说明"
@@ -12146,8 +12138,8 @@ msgid "只列有得选的"
 msgstr "Only datasets with a choice"
 
 #: src/analysis/ashare-tools.ts
-msgid "只列涨幅最高的 200 个板块，涨跌幅是板块指数的：概念不含昨日涨停这类不是题材的，行业是申万二级。上游只给上涨家数和成分股只数，没有下跌家数。点一行换的是联动组的板块。只有当天的行情。数据来自腾讯的公开网页接口，不是官方 API。"
-msgstr "Only the 200 best-performing boards are listed, by the change of the board index: concepts leave out groups that are not themes, such as limit up yesterday, and industries are Shenwan level 2. The source gives the number of rising stocks and constituents, not falling ones. Clicking a row switches the linked group's board. Today only. Data comes from Tencent's public web pages, not an official API."
+msgid "只列涨幅最高的 200 个板块（板块指数涨跌幅）：概念不含昨日涨停等非题材，行业是申万二级。没有下跌家数。点一行换联动组板块。只有当天行情。数据：腾讯公开网页接口（非官方）。"
+msgstr ""
 
 #: src/analysis/near-limit-tool.ts
 msgid "只列距涨停 3%内的，分钟取价；到涨停价算触板，不看封单；分钟内打开不计，开盘涨停打开后计"
@@ -12640,8 +12632,8 @@ msgid "同期对照 · 区间重叠 ≥ 50%"
 msgstr "Same period · overlap ≥ 50%"
 
 #: src/analysis/regime-tools.ts
-msgid "同档、同阶段是近 250 个交易日里的平均，样本少时参考意义有限。"
-msgstr "Same-regime and same-phase figures are averages over the last 250 trading days; small samples mean little."
+msgid "同档、同阶段为近 250 个交易日均值，样本少时参考有限。"
+msgstr ""
 
 #: src/workspace/store.ts
 msgid "同步方式只有 off、layout、global"
@@ -12812,14 +12804,6 @@ msgstr "opened later"
 #: src/analysis/adapters/SealHoldView.tsx
 msgid "后来翘了 {n}"
 msgstr "{n} opened later"
-
-#: src/analysis/pine/session-stats.ts
-msgid "后面的 K 线突破第一根的最高价"
-msgstr "A later bar breaks the first bar's high"
-
-#: src/analysis/pine/session-stats.ts
-msgid "后面的 K 线跌破第一根的最低价"
-msgstr "A later bar breaks the first bar's low"
 
 #: src/analysis/ashare-tools.ts
 msgid "向上缺口"
@@ -13159,10 +13143,6 @@ msgstr "Thu"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-intraday.reference"
 msgstr "KATANA built-in analysis tool · four index intraday lines and today vs yesterday turnover (modeled on the fupanba Intraday, data from Tencent intraday)"
-
-#: src/analysis/ashare-tools.ts
-msgid "四个池子的列不全一样：炸板池没有连板和封单额，跌停池的首封是空的、连板那一列换成连跌停，昨日涨停没有封单与状态；没有的格子写「—」。回封是开过板又封回的涨停。封单额大于 1 亿的标涨色。昨日涨停的涨跌幅是今天的表现。数据来自东方财富的公开网页接口，不是官方 API。"
-msgstr "The four pools do not share all columns: the broken pool has no consecutive boards or seal value, the limit-down pool has no first-seal time and its board column is replaced by consecutive limit-downs, and previous limit-ups have no seal value or status; a missing cell shows \"—\". Resealed means a limit-up that opened and sealed again. A seal value above 100 million is shown in the rising colour. For previous limit-ups the change is today's performance. Data comes from Eastmoney public web endpoints, not an official API."
 
 #: src/analysis/board.ts
 msgid "四列并排：涨速、跌速、大单异动、盘中异动"
@@ -14124,8 +14104,8 @@ msgid "ledger.side.long"
 msgstr "Long"
 
 #: src/analysis/premarket-tools.ts
-msgid "多头、空头各取持买单量、持卖单量排名的前 20 名合计；三个排名的会员各自排名，同一名次的多头会员和空头会员不一定是同一家。日子跟联动组的交易日走，没选是最近一个已出文件的交易日；当天的文件收盘后才有，没出就写原因，不拿前一天顶。数据来自中金所网站每日的会员持仓 CSV。"
-msgstr "Long and short are the totals of the top 20 by long-position and short-position volume; each of the three rankings ranks members separately, so the long and short member at the same rank need not be the same firm. The day follows the linked trading day; with none selected it is the latest day whose file is out. A day's file appears after the close; if it is not out yet the reason is shown rather than yesterday's data. Data comes from CFFEX's daily member-position CSV files."
+msgid "多头、空头 = 持买单量、持卖单量前 20 名合计；各排名独立，同名次不一定是同一家。跟联动组交易日，未选取最近已出文件日；当天文件收盘后才有，没出写原因。数据来自中金所网站每日的会员持仓 CSV。"
+msgstr ""
 
 #: src/analysis/premarket-tools.ts
 msgid "多头会员"
@@ -14966,8 +14946,8 @@ msgid "封板率"
 msgstr "Seal rate"
 
 #: src/analysis/ashare-tools.ts
-msgid "封板率 = 涨停 ÷（涨停 + 炸板）。晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。"
-msgstr "Seal rate = limit-ups ÷ (limit-ups + broken). Promotion rate = the share of yesterday's n-board stocks that sealed n + 1 boards today. \"Promoted k/n\" in a group header counts the stocks promoted into this tier from the one below. Data comes from Eastmoney public web endpoints, not an official API; the upstream keeps about 30 trading days."
+msgid "封板率 = 涨停 ÷（涨停 + 炸板）。晋级率 = 昨天 n 板今天封到 n + 1 板的占比。组头「晋级 k/n」是从低一档晋级上来的只数。数据：东方财富公开网页接口（非官方），只有约 30 个交易日。"
+msgstr ""
 
 #: src/analysis/adapters/DailyDigestView.tsx
 msgid "封板率（%）"
@@ -17063,6 +17043,10 @@ msgstr "Broken that day"
 msgid "panel.analysis-tool.cn-similar-days.reference"
 msgstr "KATANA built-in analysis tool · archived days where one of the day's sentiment readings was close, with their next-day limit-ups, broken boards and premium (KATANA original)"
 
+#: src/analysis/pine/session-stats.ts
+msgid "当天补缺口"
+msgstr ""
+
 #: src/analysis/board.ts
 msgid "当天龙虎榜按净买额排，点一只票看它的买卖席位"
 msgstr "Today's dragon-tiger board ranked by net buy amount. Click a stock to see its buy and sell seats."
@@ -17130,7 +17114,7 @@ msgid "往日没有"
 msgstr "Not kept for past days"
 
 #: src/analysis/ashare-tools.ts
-msgid "往日的涨跌家数与分布只有本机那天存过才有。上涨、平盘、下跌家数是涨跌幅分布各档加起来的，跟分布柱的合计是一个数，不含北交所；盘中、盘后、往日都是这一个口径。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论；「调口径」改的只在这一格。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
+msgid "往日涨跌家数与分布只有本机当天存过才有。上涨、平盘、下跌家数 = 分布各档合计，不含北交所。刚连上的头两三分钟情绪分只有「投机」一维、总分为空，之后自动补上。六个维度的区间与档位是出厂口径；「调口径」只改这一格。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
 msgstr ""
 
 #: src/analysis/adapters/SealBookView.tsx
@@ -17399,8 +17383,8 @@ msgid "情绪分"
 msgstr "Sentiment score"
 
 #: src/analysis/review-tools.ts
-msgid "情绪分是服务每天收盘后存下的（六个维度的平均与档位，口径同「市场宽度」），存档开始以前的日子没有，曲线在那里断开。六个周期阶段（冰点、启动、主升、高潮、退潮、修复）与梯队五项指标的历史分位只在本机有涨停四池存档的日子里算：分位是在这些日子里的名次，序列开头几天样本少，阶段不可靠。"
-msgstr "The service stores the sentiment score after each close (average and level of six dimensions, same method as Market breadth). Days before the archive started have none and break the line. The six cycle stages (freezing, starting, main rise, climax, ebb, repair) and the historical percentiles of five ladder metrics are computed only over days with an archive of the four limit-up pools on this machine: a percentile is the rank among those days, so stages are unreliable for the first few days with few samples."
+msgid "情绪分 = 每天收盘后存的六维平均与档位（同「市场宽度」），存档前没有。周期阶段与梯队五项指标分位只在有涨停四池存档的日子里算，序列开头样本少、阶段不可靠。"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -18026,6 +18010,10 @@ msgid "技术面"
 msgstr "Technical"
 
 #: src/analysis/review-tools.ts
+msgid "技术面 = 1 + 9 × 全市场（非对应指数）上涨家数占比；资金面 = 1 + 9 × (上证指数涨跌幅 + 3%) ÷ 6%，超出 ±3% 取端点；强弱分 = 两者平均（线性映射，待定）。强弱势家数按涨跌幅 ±3% 划分。"
+msgstr ""
+
+#: src/analysis/review-tools.ts
 msgid "技术面（上涨家数占比）"
 msgstr "Technical (share of advancers)"
 
@@ -18134,6 +18122,10 @@ msgstr "Late bidding points"
 #: src/analysis/premarket-tools.ts
 msgid "报价时刻"
 msgstr "Quote time"
+
+#: src/analysis/premarket-tools.ts
+msgid "报价时刻由上游给出，各市场收盘时间不同；上游没给时刻的、或这一项取不到的写「—」。期货涨跌幅对昨结算（上游未说明昨结算口径）。数据：腾讯行情与新浪行情公开网页接口（非官方）。"
+msgstr ""
 
 #: src/analysis/fin-brief/markdown.ts
 msgid "报告摘要"
@@ -18278,10 +18270,6 @@ msgstr "Takes one reading of the day, such as the seal rate or the number of lim
 #: src/analysis/RawDataView.tsx
 msgid "拿得到的时刻"
 msgstr "Available at"
-
-#: src/analysis/history-tools.ts
-msgid "拿联动的交易日（没选是最近一个已收盘的）的一个指标，到本机按日存的情绪数据里找这个指标落在它 ± 容差以内的交易日，按接近程度排；点日期把同组的工具翻到那一天。次日打板溢价是下一个交易日「昨日涨停今日涨幅」的平均。样本是存档里有的日子：涨停、炸板、封板率近 30 个交易日读涨停池，更早的由全市场日线按涨跌停规则推算，最多回到 260 个交易日；样本少时均值没有统计意义，照实看第一个读数。这是统计，不是预测。"
-msgstr "Takes one reading of the linked trading day (the latest closed one if none is chosen) and looks in the locally archived daily sentiment data for days where that reading falls within the tolerance, sorted by closeness; click a date to move the tools in the same group to that day. Next-day premium is the average gain, on the following trading day, of that day's limit-up stocks. The sample is the days in the archive: limit-ups, broken boards and seal rate come from the limit-up pool for the last 30 trading days or so and, before that, are worked out from the whole-market daily bars using the price-limit rules, up to 260 trading days back; with few samples the means carry no statistical weight, so read the first figure. This is a count, not a forecast."
 
 #: src/agent/ops.ts
 msgid "拿起绘图工具 {tool}"
@@ -18542,10 +18530,6 @@ msgstr "Sort by column"
 #: src/connections/sources/service-sources.ts
 msgid "按回放时刻重放的行情（经本机服务），不是实时行情"
 msgstr "Market data replayed at the replay time (via the local service), not live"
-
-#: src/analysis/cycle-tools.ts
-msgid "按当天涨停家数、最高连板、梯队档数、二板以上家数排名加权，得 0–100 的主线分，至少 3 家涨停才排。龙头是连板最高、再比成交额的那只，点一行联动它。"
-msgstr ""
 
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "按成交额"
@@ -20210,10 +20194,6 @@ msgstr "Sina sectors"
 msgid "panel.analysis-tool.cn-sina-boards.title"
 msgstr "Sina sectors"
 
-#: src/analysis/history-tools.ts
-msgid "新浪的板块一套：板块清单、涨跌幅、资金流向和成分行情都是新浪的，板块名与腾讯的对不上（所以不跟「热门板块」混用）。点一行把板块写进联动组，同组的「板块成分」列出它的票。只有当天的行情。数据来自新浪财经的公开网页接口，不是官方 API。"
-msgstr "One set of Sina boards: the list, changes, money flow and constituent quotes all come from Sina, and its board names do not match Tencent's (so it is not mixed with Hot boards). Clicking a row writes the board to the linked group, and Board members in the same group lists its stocks. Today only. Data comes from Sina Finance's public web pages, not an official API."
-
 #: src/analysis/ashare-tools.ts
 msgid "新浪的行业与概念板块涨跌与资金净流入；点一行联动，板块成分跟着换"
 msgstr "Sina industry and concept sectors with changes and net fund inflow; click a row to link, and Sector members follows"
@@ -20271,6 +20251,10 @@ msgstr "The new page's id is invalid"
 #: src/analysis/market-trend-tools.ts
 msgid "新高"
 msgstr "New high"
+
+#: src/analysis/history-tools.ts
+msgid "新高（自定口径）：当天收盘价 ≥ 前 99 个交易日最高收盘价，价格按交易所昨收连乘复权。100 日内缺日线的票不判；存档不足 100 天整表写原因。数据来自通达信官网的公开文件，不是官方 API。"
+msgstr ""
 
 #: src/analysis/RawDataView.tsx
 msgid "新鲜度"
@@ -20606,8 +20590,8 @@ msgid "明细"
 msgstr "Details"
 
 #: src/analysis/ashare-tools.ts
-msgid "明细包括今天封住的个股，以及昨天涨停、今天未晋级的（炸板、跌停、没涨停）。点题材卡底部或题材标签只看这个题材，再点一次标签回到全部。按题材分组时，个股归在它的第一个题材，在其他题材组里淡显；组头的家数、成交额按组内全部个股计算。几天几板：本轮从第一个涨停起的交易日数和其中的涨停次数，中间断一天仍算同一轮，停牌日不计。封成比 = 封单额 ÷ 成交额。"
-msgstr "The table lists stocks sealed today plus yesterday's limit-ups that did not follow through (broken, limit-down, no limit-up). Click a theme card footer or a theme pill to see only that theme; click the pill again for all. Grouped by theme, a stock belongs to its first theme and is also listed, dimmed, under its other themes; a group's count and turnover cover every row in it. Days / boards: trading days since the first limit-up of the current run and the limit-ups among them; one missed day keeps the run, halted days do not count. Seal / turnover = seal order value ÷ turnover value."
+msgid "明细含今天封住的，和昨天涨停今天未晋级的（炸板、跌停、没涨停）。点题材卡底部或标签只看该题材，再点回全部。按题材分组时个股归第一个题材，在其他组淡显；组头家数、成交额按组内全部计。几天几板：本轮首个涨停起的交易日数与涨停次数，断一天仍算同一轮，停牌日不计。封成比 = 封单额 ÷ 成交额。"
+msgstr ""
 
 #: src/shell/settings/PageEditor.tsx
 #: src/shell/settings/PagesSettingsPage.tsx
@@ -20740,6 +20724,10 @@ msgstr "Average change today of yesterday's limit-up stocks"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-prev-today.reference"
 msgstr "KATANA built-in analysis tool · Yesterday's limit-ups grouped by streak, shaded by today's change"
+
+#: src/analysis/review-tools.ts
+msgid "昨天涨幅 ≥ 7% 的票今天平均涨跌幅：> 1% 活跃，≥ −2% 震荡，≥ −4% 低迷，再低冰点。大肉、大面是最近 21 个交易日里今天涨、跌得最狠的只数；压力高度 = 最近一次断板高度。7%、21 日为自拟。当天日线未到写「—」。"
+msgstr ""
 
 #: src/analysis/adapters/SealOutcomeView.tsx
 msgid "昨天连板数"
@@ -20975,8 +20963,8 @@ msgid "晋级率"
 msgstr "Promotion rate"
 
 #: src/analysis/ashare-tools.ts
-msgid "晋级率 = 昨天 n 板的票里今天封到 n + 1 板的占比。组头的「晋级 k/n」是这一档从低一档晋级上来的只数。数据来自东方财富的公开网页接口，不是官方 API，上游只留约 30 个交易日。"
-msgstr "Promotion rate = the share of yesterday's n-board stocks that sealed n + 1 boards today. \"Promoted k/n\" in a group header counts the stocks promoted into this tier from the one below. Data comes from Eastmoney public web endpoints, not an official API; the upstream keeps about 30 trading days."
+msgid "晋级率 = 昨天 n 板今天封到 n + 1 板的占比。组头「晋级 k/n」是从低一档晋级上来的只数。数据：东方财富公开网页接口（非官方），只有约 30 个交易日。"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -21144,10 +21132,6 @@ msgstr "New version {version} available"
 #: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.gapsNeedIncomplete"
 msgstr "status must be incomplete when gaps are listed"
-
-#: src/analysis/premarket-tools.ts
-msgid "有的指数上游不给报价时刻（写「—」），上游没有的指数也占一行、数是「—」。已收盘的市场写的是它收盘那一刻。数据来自腾讯行情与新浪行情的公开网页接口，不是官方 API。"
-msgstr "Some indices come without a quote time from upstream (shown as \"—\"), and indices upstream does not have still take a row with \"—\" values. A closed market shows the moment it closed. Data comes from Tencent and Sina quote pages (public web data, not an official API)."
 
 #. placeholder {0}: props.incomplete
 #: src/analysis/adapters/BoardRelayView.tsx
@@ -21379,6 +21363,10 @@ msgstr "Not connected"
 #: src/connections/service/local-service.ts
 msgid "未连接本机服务"
 msgstr "Not connected to the local service"
+
+#: src/analysis/premarket-tools.ts
+msgid "未选交易日为最近一次收盘（15:00）以来披露的，选了为当天。列最新 90 条，总数见上方读数。「增减持」= 股权变动类公告中标题含增持、减持的。数据来自巨潮资讯的公开网页接口。"
+msgstr ""
 
 #: src/shell/workspace/DockSync.tsx
 msgid "未选品种"
@@ -22142,8 +22130,8 @@ msgid "panel.analysis-tool.cn-board-quadrant.reference"
 msgstr "KATANA built-in analysis tool · Sectors in four corners: strength against the market across, improving or fading up and down; drag the date to see them move (with TSP rotation signals, and Fupanba-style date browsing and sector stocks; same data as Sector rank rotation)"
 
 #: src/analysis/review-tools.ts
-msgid "板块异动：同一分钟里板块成分股出现的盘口异动不少于 3 只就记一次，板块涨跌幅取这些异动当时涨跌幅的平均，龙头股是其中涨跌幅绝对值最大的一只；参与的是这一天任一分钟进过涨幅前 10 或跌幅前 10 的概念板块（每分钟记一次榜、取并集，早盘进过榜、后来回落的也在）。旗上的虚线连到那一分钟的上证分时。阈值是待定的。"
-msgstr "Sector changes: recorded when at least 3 constituents show order-book moves in the same minute. The sector change is the average of their changes at that moment and the leader is the one with the largest absolute change. Covers concept sectors that entered the top 10 gainers or losers at any minute of the day (ranked every minute and combined, including ones that fell back later). The dashed line of a flag connects to the SSE intraday at that minute. Thresholds are TBD."
+msgid "板块异动：同一分钟成分股盘口异动 ≥ 3 只记一次；板块涨跌幅取异动股当时均值，龙头为绝对值最大者；范围是当天任一分钟进过涨跌幅前 10 的概念板块。旗上虚线连到该分钟上证分时。阈值待定。"
+msgstr ""
 
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
@@ -22227,6 +22215,10 @@ msgstr "Sector moves"
 #: src/analysis/review-tools.ts
 msgid "板块涨跌幅"
 msgstr "Sector change"
+
+#: src/analysis/history-tools.ts
+msgid "板块清单、涨跌幅、资金流向、成分行情均为新浪口径，板块名与腾讯（「热门板块」）不通用。点行联动，「板块成分」列出其股票。只有当天行情。数据：新浪财经公开网页接口（非官方）。"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -23483,10 +23475,6 @@ msgstr "Every {0} s"
 msgid "每 {0} 秒轮询"
 msgstr "Polled every {0} s"
 
-#: src/analysis/premarket-tools.ts
-msgid "每一项的报价时刻是上游自己写的，各市场收盘时间不同，所以不一样；上游没给时刻的、或这一项取不到的，格子写「—」，不拿取数时刻顶、不写 0。期货涨跌幅对昨结算，上游没写昨结算的口径（待核对）。数据来自腾讯行情与新浪行情的公开网页接口，不是官方 API。"
-msgstr "Each item's quote time is the one upstream gives; markets close at different times so they differ. Where upstream gives no time, or the item could not be fetched, the cell shows \"—\"; the fetch time is not substituted and 0 is not written. Futures change is against the previous settlement, whose exact definition upstream does not state (to be checked). Data comes from Tencent and Sina quote pages (public web data, not an official API)."
-
 #: src/shell/settings/McpTokens.tsx
 msgid "每个令牌每分钟上限，0 为不限"
 msgstr ""
@@ -23513,8 +23501,8 @@ msgid "每分钟成交额（沪深两市）"
 msgstr "Turnover per minute (Shanghai and Shenzhen)"
 
 #: src/analysis/cycle-tools.ts
-msgid "每天按板块指数的涨跌幅给全部板块排名，盘中最后一天是此刻的。概念不含昨日涨停、融资融券这类不是题材的，行业是申万二级。名次变化 = 区间首日名次 − 最新名次（正的是往前冲）。信号分主线、新晋、退潮、稳定、波动，每类只标前 8 个。点一行把板块写进联动组。第一次打开要取往日的日线，约几分钟。"
-msgstr "Every day all boards are ranked by the change of the board index; during the session the last day is the current change. Concepts leave out groups that are not themes (limit up yesterday, margin trading), and industries are Shenwan level 2. Rank change = first rank − latest rank (positive means moving up). Signals are persistent, rising, fading, steady and volatile, at most 8 each. Clicking a row writes the board to the linked group. The first opening fetches daily history, which takes a few minutes."
+msgid "每天按板块指数涨跌幅排名，盘中末日为此刻。概念不含昨日涨停、融资融券等非题材，行业是申万二级。名次变化 = 首日名次 − 最新名次（正为上升）。信号分主线、新晋、退潮、稳定、波动，各标前 8。点行联动板块。首次打开取日线约几分钟。"
+msgstr ""
 
 #: src/workspace/templates/templates.ts
 msgid "每日复盘"
@@ -24826,10 +24814,6 @@ msgstr "Not connected to the local service"
 msgid "没连行情时面板是空的，请在菜单›连接接上数据源，图表的空态里也有连接按钮"
 msgstr "Without market data, panels are empty: connect a data source in Menu › Connections; the empty chart has a connect button too."
 
-#: src/analysis/premarket-tools.ts
-msgid "没选交易日时是最近一次收盘（15:00）以来披露的，选了交易日是那一天披露的。表里列最新的 90 条，一共几条看上面的读数。「增减持」取股权变动类公告再按标题里的增持、减持筛。标题是上市公司写的原文。数据来自巨潮资讯的公开网页接口。"
-msgstr "With no trading day selected, covers disclosures since the last close (15:00); otherwise that day's. The table lists the latest 90; the total is above. Shareholder trades are equity-change announcements whose titles mention buying or selling. Titles are the companies' own. Data from CNINFO's public web interface."
-
 #: src/analysis/adapters/QuotesGridView.tsx
 msgid "沪"
 msgstr "SH"
@@ -25116,6 +25100,10 @@ msgstr "Limit-up {sealed} · Broken {broken}"
 msgid "涨停 {upCount}"
 msgstr "Limit-up {upCount}"
 
+#: src/analysis/cycle-tools.ts
+msgid "涨停 = 收盘在涨停价；炸板 = 摸到未封住；断板 = 昨天在梯队、今天两者皆非；跌停同理。组头「封住 k/n」= 本档封住数/候选数。停牌不打断连板。"
+msgstr ""
+
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
 msgid "涨停、炸板、回封"
@@ -25267,10 +25255,6 @@ msgstr "Limit-up list"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-limit-up-list.title"
 msgstr "Limit-up list"
-
-#: src/analysis/cycle-tools.ts
-msgid "涨停是收盘到涨停价，炸板是摸到涨停价但收盘没封住，断板是昨天在梯队里、今天两样都不是；跌停一侧同理。组头的「封住 k/n」是这一档封住的只数与候选只数。停牌不打断连板。"
-msgstr ""
 
 #: src/analysis/ashare-tools.ts
 msgid "涨停梯队"
@@ -25791,6 +25775,10 @@ msgstr "Broken, not resealed"
 #: src/connections/sources/dataset-names.ts
 msgid "炸板池"
 msgstr "Broken limit-up pool"
+
+#: src/analysis/ashare-tools.ts
+msgid "炸板池没有连板和封单额；跌停池没有首封，连板列是连跌停；昨日涨停没有封单与状态；没有的写「—」。回封是开过板又封回的涨停。封单额大于 1 亿的标涨色。昨日涨停的涨跌幅是今天的表现。数据：东方财富公开网页接口（非官方）。"
+msgstr ""
 
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
@@ -26433,8 +26421,8 @@ msgid "的副本"
 msgstr "copy"
 
 #: src/analysis/board-density-tools.ts
-msgid "盈亏按涨停价买入计算，不含手续费，也没有考虑排队买不到的情况。昨天的个股只算封到收盘的，横轴取最后一次封板的时刻；今天的取首次封板的时刻。昨天炸板的不计入。"
-msgstr "Assumes a fill at the limit price, without fees or missed queues. Yesterday's stocks are those sealed at the close, placed at their last seal; today's are placed at their first seal. Stocks that opened yesterday are not included."
+msgid "盈亏按涨停价买入，不含手续费、不考虑排不到。昨天只算封到收盘的（不含炸板），横轴取末次封板时刻；今天取首次。"
+msgstr ""
 
 #: src/workspace/templates/templates.ts
 msgid "监控"
@@ -26710,6 +26698,10 @@ msgstr ""
 msgid "看得到 {0} 期；最近 {window} 期齐全（{oldest} 到 {newest}）"
 msgstr ""
 
+#: src/analysis/ashare-tools.ts
+msgid "看所选交易日收盘后存下的涨跌分布。本机服务每个交易日 15:05 后存一份；没存过的日子显示「没有存档」，不补、不插值。"
+msgstr ""
+
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "看时间轴"
 msgstr "Show timeline"
@@ -26732,14 +26724,6 @@ msgstr "View"
 msgid "看涨吞没标在低点下方，看跌吞没标在高点上方；不看前面的趋势"
 msgstr "Bullish engulfing is marked below the low, bearish above the high; the prior trend is not checked"
 
-#: src/analysis/ashare-tools.ts
-msgid "看的是联动组当前的品种：在「龙虎榜」里点一行，或在工具条上选品种。同一天几条上榜原因（如日涨幅偏离、连续三日累计偏离）各有一份买入前五、卖出前五，按原因分组，组头写那份榜买入前五与卖出前五的合计；按「累计偏离」上榜的是多日合计。机构专用席位上游不给具体机构。「近三月上榜」是近三月内这个营业部买入个股的上榜次数，「3 日上涨率」是所买个股上榜后 3 天的上涨概率，都是东方财富给的；机构与北向的这两个数是所有机构（所有北向）合起来的，看营业部的才有意义。数据来自东方财富的公开网页接口，不是官方 API。"
-msgstr "Shows the link group's current symbol: click a row in \"Dragon-tiger board\" or pick a symbol on the toolbar. Each listing reason of the day (such as daily deviation or three-day cumulative deviation) has its own top five buying and selling seats, grouped by reason, with the group header giving that list's top-five buy and sell totals; listings for cumulative deviation are multi-day totals. Institutional seats are not broken down by upstream. \"3-month listings\" is how many times this branch bought a listed stock in the last three months, \"3-day rise rate\" is how often those stocks rose 3 days after listing, both from Eastmoney; for institutional and northbound seats the two numbers cover all of them combined, so they mean something only for branches. Data from Eastmoney's public web endpoints, not an official API."
-
-#: src/analysis/history-tools.ts
-msgid "看的是联动组当前的板块，名字或代码要是新浪的板块（腾讯的板块名对不上时会写原因，不拿别的板块顶）。「涨停」标的是这只票今天在不在东方财富涨停池里；涨停池取不到时这一列是「—」。大板块翻页取，约每 100 只一页、每页隔 5 秒（新浪限频），第一次打开大板块要等一会儿。数据来自新浪财经的公开网页接口，不是官方 API。"
-msgstr "Shows the linked group's current board, which has to be a Sina board by name or code (a Tencent board name that does not match shows the reason instead of another board). \"Limit up\" marks whether the stock is in today's limit-up pool; the column is — when the pool is unavailable. Large boards are fetched page by page, about 100 stocks per page and 5 seconds apart (Sina's rate limit), so the first opening takes a while. Data comes from Sina Finance's public web pages, not an official API."
-
 #: src/analysis/cycle-tools.ts
 msgid "看的是联动组当前的板块（概念名，或行业的前一两级）。连板是当天的连续涨停天数，没涨停写 0；停牌的涨跌幅写「—」。"
 msgstr ""
@@ -26751,6 +26735,14 @@ msgstr "Day board"
 #: src/shell/menus/DayBoardButton.tsx
 msgid "看盘：打开「盘前盘中盘后」"
 msgstr "Day board: open \"Pre, intraday and post-market\""
+
+#: src/analysis/ashare-tools.ts
+msgid "看联动组当前品种（在「龙虎榜」点一行或在工具条上选）。同一天几条上榜原因（如日涨幅偏离、连续三日累计偏离）各有一份买入前五、卖出前五，按原因分组，组头写那份榜买入前五与卖出前五的合计；按「累计偏离」上榜的是多日合计。机构专用席位上游不给具体机构。「近三月上榜」= 该营业部近三月买入个股的上榜次数，「3 日上涨率」= 所买个股上榜后 3 天上涨概率（东方财富给的）；机构、北向这两个数是全部合计，只看营业部的有意义。数据：东方财富公开网页接口（非官方）。"
+msgstr ""
+
+#: src/analysis/history-tools.ts
+msgid "看联动组当前板块，须是新浪板块（对不上时写原因）。「涨停」= 今天在不在东方财富涨停池，取不到写「—」。大板块约 100 只一页、间隔 5 秒（新浪限频），首次打开稍慢。数据：新浪财经公开网页接口（非官方）。"
+msgstr ""
 
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
@@ -26835,6 +26827,22 @@ msgstr "Research"
 #: src/panels/catalog.ts
 msgid "panel.whiteboard.title"
 msgstr "Research whiteboard"
+
+#: src/analysis/pine/session-stats.ts
+msgid "破前日低点"
+msgstr ""
+
+#: src/analysis/pine/session-stats.ts
+msgid "破前日高点"
+msgstr ""
+
+#: src/analysis/pine/session-stats.ts
+msgid "破首根低点"
+msgstr ""
+
+#: src/analysis/pine/session-stats.ts
+msgid "破首根高点"
+msgstr ""
 
 #: src/shell/settings/RenderingSettingsPage.tsx
 msgctxt "tooltip"
@@ -27116,10 +27124,6 @@ msgstr "Not enough room. Choose another side or use a tab."
 msgid "突破"
 msgstr "Breakout"
 
-#: src/analysis/pine/session-stats.ts
-msgid "突破前一日最高价"
-msgstr "Breaks the previous day's high"
-
 #: src/analysis/adapters/BullHistoryView.tsx
 #: src/shell/alerts/AlertDialog.tsx
 msgid "窗口"
@@ -27226,6 +27230,10 @@ msgstr "Sealed limit-up in the auction, not buyable"
 msgid "panel.analysis-tool.cn-auction-score.reference"
 msgstr "KATANA built-in analysis tool · Scores the opening auction with editable rules into four tiers, with high-open volatility and volume-gap badges (rule-based, not calibrated against history; after Fupanba's auction signals and TSP's high-open mark, scoring rules are our own)"
 
+#: src/analysis/premarket-tools.ts
+msgid "竞价数由本机服务 09:15–09:25 每分钟存一份，服务没开的日子没有。题材取上一交易日涨停原因；开盘到收盘、全天、次日取本机日线，收盘前按现价。"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-auction-hold.reference"
@@ -27273,10 +27281,6 @@ msgstr "Auction change"
 #: src/analysis/adapters/AuctionTrailChart.tsx
 msgid "竞价涨幅台阶与每分钟竞价金额"
 msgstr "Auction change steps and turnover per minute"
-
-#: src/analysis/premarket-tools.ts
-msgid "竞价的数由本机服务在 09:15–09:25 每分钟存一份，服务没开着的日子没有。题材是上一交易日的涨停原因；开盘到收盘、全天、次日取本机日线存档，收盘前按现价。"
-msgstr "This local service saves the auction figures every minute from 09:15 to 09:25; days it was not running have none. Themes are the previous day's limit-up reasons; open to close, day and next day come from the local daily bar archive, at the last price before the close."
 
 #: src/analysis/adapters/AuctionScoreView.tsx
 msgid "竞价结果还没到（09:25 撮合），现在还不能打分"
@@ -28148,10 +28152,6 @@ msgstr "Missing minutes"
 msgid "panel.analysis-tool.session-stats.reference"
 msgstr "KATANA built-in analysis tool · historical frequencies of gap fills, previous-day high and low breaks and up days, with the sample size and a 95% interval"
 
-#: src/analysis/pine/session-stats.ts
-msgid "缺口当天被回补"
-msgstr "Gap is filled the same day"
-
 #: src/analysis/fin-brief/display.ts
 msgid "缺同年上一期的累计数，单季算不出"
 msgstr ""
@@ -28183,6 +28183,10 @@ msgstr "Missing columns: {list} (recognized names: Date(UTC), Symbol, Side, Pric
 #: src/analysis/adapters/AuctionDeskView.tsx
 msgid "缺开盘价"
 msgstr "No open price"
+
+#: src/analysis/premarket-tools.ts
+msgid "缺报价时刻或缺指数的写「—」。已收盘市场的时刻是收盘时刻。数据：腾讯行情与新浪行情公开网页接口（非官方）。"
+msgstr ""
 
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "缺数"
@@ -28423,10 +28427,6 @@ msgstr "26 technical indicators on the linked symbol combined into one score (Tr
 msgid "联动品种：{0}"
 msgstr "Linked symbol: {0}"
 
-#: src/analysis/tools.ts
-msgid "联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最近收盘一根小的收益占其余的多少；还没收盘的那根不算。根数在面板设置里，周期在上面选。"
-msgstr "Per-bar returns come from the closes of the linked instrument's recent bars, counted in 30 bins. The percentile is the share of other returns below the latest closed bar's return. The bar still forming is excluded. The count is set in panel settings; pick the interval above."
-
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-index-intraday.reference"
@@ -28478,6 +28478,10 @@ msgstr "Key metrics, the three statements (YTD / quarterly, YoY) and period comp
 #: src/analysis/tools.ts
 msgid "联动品种的缺口回补、前日高低突破、当天收阳等，在这段 K 线覆盖的交易日里发生的频率，带样本数与 95% 区间"
 msgstr "How often the linked symbol's gap fills, previous-day high and low breaks, up days and the like happened on the days these bars cover, with the sample size and a 95% interval"
+
+#: src/analysis/tools.ts
+msgid "联动品种近若干根 K 线的每根收盘收益，分 30 格计数；百分位 = 小于最新收盘一根的收益占比；不含未收盘的。根数在设置里，周期在上方。"
+msgstr ""
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "联动板块「{linkedName}」不在这几个板块里"
@@ -28801,10 +28805,6 @@ msgstr "Watchlist, instrument favorites, price alerts"
 msgid "自选列表：{type}"
 msgstr "Watchlist: {type}"
 
-#: src/analysis/tools.ts
-msgid "自选列表里每个品种一个点，按设置里的周期与根数现算；波动是每根收益的标准差，描橙边的是联动组当前的品种。"
-msgstr "One dot per watchlist instrument, computed live from the interval and count in settings. Volatility is the std dev of each bar's return. The orange-outlined dot is the linked group's current instrument."
-
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.watchlist-scatter.reference"
@@ -28826,6 +28826,10 @@ msgstr "KATANA built-in analysis tool · Change, volatility and max drawdown of 
 #: src/analysis/tools.ts
 msgid "自选列表里的品种，按每根波动从大到小；点一行，同一联动组的面板换到那个品种。"
 msgstr "Watchlist instruments sorted by per-bar volatility, high to low. Click a row to switch the panels in the same linked group to that instrument."
+
+#: src/analysis/tools.ts
+msgid "自选每个品种一个点，按设置的周期与根数现算；波动 = 每根收益标准差；橙边是联动组当前品种。"
+msgstr ""
 
 #: src/connections/agent/alice-sim.ts
 msgid "自选涨跌与波动散点"
@@ -28920,8 +28924,8 @@ msgid "service.limitUp.account"
 msgstr "Draft account does not match the currently selected local A-share paper account"
 
 #: src/analysis/ashare-tools.ts
-msgid "药丸是当天净额绝对值最大的 12 个营业部（写简称）；没选时看排第一的那个，再点一下选中的药丸也回到它。别的营业部在「龙虎榜席位榜」与上榜个股的席位弹层里。两个读数是近三月内它买入个股的上榜次数、所买个股上榜后 3 天的上涨概率，都是东方财富给的。近 30 天是截至联动组交易日往前 30 个自然日（东方财富营业部统计最短的一档「近一月」），新的在前；点日期把交易日翻到那天，所有龙虎榜工具一起换。不编游资外号：没有可靠的公开来源。机构与北向不在这里：上游把它们各合成一个席位。数据来自东方财富的公开网页接口，不是官方 API。"
-msgstr "The pills are the 12 branches with the largest absolute net that day (short names); with none picked, the first one is shown, and clicking the picked pill again goes back to it. Other branches are in \"Dragon-tiger seat ranking\" and in the seat popover of listed stocks. The two readouts are how many times it bought a listed stock in the last three months and how often those stocks rose 3 days after listing, both from Eastmoney. \"Last 30 days\" runs 30 calendar days back from the link group's trade date (Eastmoney's shortest branch statistics period, one month), newest first; click a date to move the trade date there and every dragon-tiger tool follows. No hot-money nicknames: there is no reliable public source. Institutional and northbound seats are not here: upstream merges each into one seat. Data from Eastmoney's public web endpoints, not an official API."
+msgid "药丸是当天净额绝对值最大的 12 个营业部，默认看第一个；其余在「龙虎榜席位榜」和个股席位弹层里。两个读数是它近三月买入个股的上榜次数、所买个股上榜后 3 天上涨概率（东方财富给的）。近 30 天 = 联动组交易日往前 30 个自然日，新的在前；点日期切到那天。不含机构与北向（上游各合成一个席位）。数据：东方财富公开网页接口（非官方）。"
+msgstr ""
 
 #: src/shell/settings/settings-pages.ts
 msgid "菜单"
@@ -30556,6 +30560,10 @@ msgstr "Money effect"
 msgid "赚钱效应：昨日涨停今日平均涨幅（%）"
 msgstr "Money effect: average change of yesterday's limit-ups (%)"
 
+#: src/analysis/review-tools.ts
+msgid "赚钱效应分涨停对比、昨日涨停股平均涨幅与分段、市值分档涨幅三块，不合总分。涨停与昨日涨停未剔除未开板新股；分段与分档界限为自拟。缺存档写「—」，曲线断开。"
+msgstr ""
+
 #: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/ReadoutCard.tsx
 #: src/analysis/views/SparklineView.tsx
@@ -30755,10 +30763,6 @@ msgstr "Top losers"
 msgid "跌或平"
 msgstr "Down or flat"
 
-#: src/analysis/pine/session-stats.ts
-msgid "跌破前一日最低价"
-msgstr "Breaks the previous day's low"
-
 #: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "跌速"
@@ -30894,16 +30898,16 @@ msgid "跟电脑一致"
 msgstr "Same as this computer"
 
 #: src/analysis/ashare-tools.ts
-msgid "跟联动组的交易日走，不选是最近一个已收盘的交易日。涨停、跌停、炸板、封板率、最高板来自本机按日存的涨停池；没有涨停池存档的日子由全市场日线按涨跌停规则推算。上涨下跌家数与成交额只有本机存过涨跌分布的日子有，没有的写「—」，不补、不插值。"
-msgstr "Follows the link group's trading day; without one it is the latest closed trading day. Limit-ups, limit-downs, broken limit-ups, seal rate and highest tier come from the limit-up pools the local service saves each day; days without a saved pool are worked out from the market-wide daily bars by the price-limit rules. Advancers, decliners and turnover only exist for days whose breadth was saved; other days show \"—\", with nothing filled in or interpolated."
+msgid "跟联动组交易日，未选取最近已收盘日。涨停、跌停、炸板、封板率、最高板取本机涨停池存档，无存档按日线和涨跌停规则推算。涨跌家数、成交额只有存过涨跌分布的日子有，缺的写「—」，不插值。"
+msgstr ""
 
 #: src/analysis/ashare-tools.ts
-msgid "跟联动组的交易日走。机构按票排：一只票上几家机构专用席位的买卖加起来（上游不分具体机构）；点一行联动图表。营业部按席位排：一个营业部这一天在各只上榜票上的买卖加起来，「N 只」点开看每只的买卖，点票名联动图表。排序换的是取哪五个：净买最多只列净额为正的、净卖最多只列净额为负的（不足五个就少几行，不拿反方向的补），涉及最多按碰的票数、不看方向。全部席位在「龙虎榜席位榜」里。营业部不分游资与普通营业部：游资外号没有可靠的公开来源，不编；要看活跃不活跃，在「龙虎榜席位透视」里看它近三月的上榜次数与近 30 天的记录。同一只票几条上榜原因只算一条。数据来自东方财富的公开网页接口，不是官方 API。"
-msgstr "Follows the link group's trade date. Institutions are ranked by stock: the institutional seats on a stock are added up (upstream does not name them); click a row to link the chart. Branches are ranked by seat: a branch's trades across the day's listed stocks are added up; click \"N stocks\" to see each one, click a stock name to link the chart. The order picks which five: most net bought lists only positive net amounts, most net sold only negative ones (fewer than five rows when there are fewer, never filled from the other side), most stocks ranks by stocks traded regardless of direction. All seats are in \"Dragon-tiger seat ranking\". Branches are not split into hot money and ordinary branches: nicknames have no reliable public source, so none are made up; to judge how active a branch is, see its 3-month listing count and last 30 days in \"Dragon-tiger branch view\". A stock listed for several reasons counts once. Data from Eastmoney's public web endpoints, not an official API."
+msgid "跟联动组交易日。机构按票排：各机构专用席位买卖合计（上游不分机构）。营业部按席位排：当天各上榜票买卖合计，点「N 只」看明细；点行或票名联动图表。排序决定取哪五个：净买最多只列净额为正的、净卖最多只列为负的（不足五个就少列），涉及最多按票数、不看方向。全部席位在「龙虎榜席位榜」里。不区分游资营业部；活跃度看「龙虎榜席位透视」。同一只票几条上榜原因只算一条。数据：东方财富公开网页接口（非官方）。"
+msgstr ""
 
 #: src/analysis/ashare-tools.ts
-msgid "跟联动组的品种与交易日走，没选交易日是最近一个。上游只给最近 5 个交易日的分钟线；更早的读本机存档（九只主要指数每个交易日收盘后存），没存过的日子写原因，不补、不插值。均价按成交额加权，单位是点位，不是行情软件指数分时里的那条黄线。"
-msgstr "Follows the link group's symbol and trading day; without a trading day it is the latest. The upstream only keeps minutes for the last 5 trading days; older days are read from the local archive (the nine major indices are saved after every close), and days never saved say why, with nothing filled in or interpolated. The average is turnover-weighted in points, not the yellow line in quote software's index intraday chart."
+msgid "跟联动组品种与交易日，未选取最近一个。分钟线上游只给最近 5 个交易日，更早读本机存档（九只主要指数每个交易日收盘后存），没存过的日子写原因，不补、不插值。均价按成交额加权（单位点），不同于行情软件指数分时的黄线。"
+msgstr ""
 
 #: src/shell/alerts/WatchFields.tsx
 msgid "跟谁比"
@@ -32731,10 +32735,6 @@ msgstr "This is a full backup. Import it under Settings › Import & backup"
 msgid "这是模拟账户的 Key"
 msgstr ""
 
-#: src/analysis/tools.ts
-msgid "这是这段 K 线里的历史频率，不是预测；区间是 95% 的 Wilson 区间，样本越少越宽；条件是看过数据才挑的话，会高估找到的东西。要小时线或日线，一天按 UTC 日历日分。较早与较晚一半各要至少 10 天才显示。"
-msgstr "These are historical frequencies within these bars, not predictions. The interval is a 95% Wilson interval and widens as the sample shrinks; a condition picked after looking at the data overstates what it finds. Needs hourly or daily bars; a day is a UTC calendar day. The older and newer halves are shown only with at least 10 days each."
-
 #: src/analysis/adapters/FormulaHeader.tsx
 msgid "这条公式没有可调的阈值。"
 msgstr "This formula has no adjustable thresholds."
@@ -33245,10 +33245,6 @@ msgid "panel.analysis-tool.cn-breadth-day.reference"
 msgstr "KATANA built-in analysis tool · pick a trading day to see the locally archived advancers, decliners and change distribution"
 
 #: src/analysis/ashare-tools.ts
-msgid "选一个交易日看那天收盘后存下的涨跌分布。上游只给当天的，本机服务从开始存档那天起每个交易日 15:05 之后存一份；没存过的日子（服务没开着、取数失败、开始存档之前）显示「没有存档」，不补、不插值。"
-msgstr "Pick a trading day to see the breadth stored after that day's close. The upstream only gives today's, so the local service saves one copy after 15:05 on every trading day from the day archiving began. Days that were never saved (service off, fetch failed, before archiving began) show \"no archive\"; nothing is filled in or interpolated."
-
-#: src/analysis/ashare-tools.ts
 msgid "选一个交易日看那天收盘后存下的涨跌家数、涨跌幅分布与成交额；没存过的日子写没有存档"
 msgstr "Pick a trading day to see advancers and decliners, the change distribution and turnover stored after its close; days never saved say there is no archive"
 
@@ -33548,6 +33544,10 @@ msgstr "Isolated long"
 #: packages/execution/src/gateway.ts
 msgid "execution.position.book.isolatedShort"
 msgstr "Isolated short"
+
+#: src/analysis/ashare-tools.ts
+msgid "逐分钟分时均价、涨跌幅、1 / 3 / 5 分钟放量比、距高低、距涨停；条件回放记时刻、读数、依据，按标的 × 日覆盖"
+msgstr ""
 
 #: src/analysis/adapters/MinuteSignalsView.tsx
 msgid "逐分钟读数"
@@ -34036,6 +34036,10 @@ msgstr "Question"
 msgid "阈值"
 msgstr "Value"
 
+#: src/analysis/regime-tools.ts
+msgid "阈值为按 A 股历史分位标定的出厂口径；按本机全市场日线逐日算，缺存档的日子没有数，原因见原数。"
+msgstr ""
+
 #: src/analysis/brief/resolve.ts
 msgid "阈值引的不是数"
 msgstr "Threshold reference is not numeric"
@@ -34043,10 +34047,6 @@ msgstr "Threshold reference is not numeric"
 #: src/analysis/adapters/FormulaHeader.tsx
 msgid "阈值改过"
 msgstr "Thresholds changed"
-
-#: src/analysis/regime-tools.ts
-msgid "阈值是按 A 股历史分位数标定的出厂口径，不是我们的结论；数由本机存的全市场日线逐日算，缺存档的日子没有数、原因写在原数里。"
-msgstr "The thresholds are factory settings calibrated on A-share history quantiles, not our conclusions. Values are computed day by day from this machine's daily bars archive; days without an archive have no values and the reason is in the raw data."
 
 #: src/analysis/brief/book.ts
 msgid "阈值要是一个数"
@@ -34079,12 +34079,12 @@ msgid "阶段分段"
 msgstr "Phase segments"
 
 #: src/analysis/cycle-tools.ts
-msgid "阶段由连板梯队判：高潮、主升、冰点、退潮、启动，都不是记修复。各量先做约 5 日平滑，连着两天才切换。晋级率 = 昨天涨停的票今天接着封的比例，不到 10 家不算。"
+msgid "阶段按连板梯队判高潮、主升、冰点、退潮、启动，都不是记修复；各量约 5 日平滑，连续两天才切换。晋级率 = 昨天涨停今天续封的比例，不足 10 家不算。"
 msgstr ""
 
 #: src/analysis/regime-tools.ts
-msgid "阶段由连板高度、宽度、晋级率与封板率平滑后判定，切换要连续两天，偏弱、弱势时不判正向阶段。修复是兜底，A 股大部分日子落在这里。"
-msgstr "Phases are judged from smoothed board height, breadth, promotion and seal rates; a change needs two days in a row, and positive phases are not called in leaning-weak or weak regimes. Repair is the fallback, where most A-share days fall."
+msgid "阶段由连板高度、宽度、晋级率、封板率平滑后判定，连续两天才切换；偏弱、弱势时不判正向阶段。修复为兜底，多数日子落在这里。"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -34533,8 +34533,8 @@ msgid "panel.analysis-tool.cn-theme-pool.reference"
 msgstr "KATANA built-in analysis tool · Theme cards with a pool detail table; pick a theme to see only its stocks (features follow Fupanba Xunlong top themes page)"
 
 #: src/analysis/board-density-tools.ts
-msgid "题材取自同花顺的涨停原因；一只个股有几个题材，就出现在几条跑道里。小柱是该题材最近 5 个交易日每天的涨停只数。只有一只个股的题材合并在最后一条。只有边框、没有底色的，表示中途开过板。"
-msgstr "Themes come from the limit-up reasons written by THS; a stock with several themes appears in each lane. Small bars count the theme's limit-ups over the last 5 trading days. Themes with one stock share the last lane. Names with an edge but no fill have opened."
+msgid "题材取自同花顺涨停原因，多题材个股出现在多条跑道。小柱 = 该题材近 5 个交易日每天涨停只数。单只个股的题材并在最后一条。空心框表示中途开过板。"
+msgstr ""
 
 #: src/analysis/board.ts
 msgid "题材异动"

@@ -1063,6 +1063,8 @@ function OutputFilter({
   onChange: (next: ScanCondition[]) => void
 }) {
   const { t } = useLingui()
+  // 脚本自己定的颜色原样当字色常常看不清：掺一点正文色，色相还认得出。
+  const ink = `color-mix(in srgb, ${color} 65%, var(--ink-100))`
   const at = conditions.findIndex((condition) => condition.output === index)
   const condition = at >= 0 ? conditions[at] : null
   const opNames: Record<ScanOp, string> = {
@@ -1083,13 +1085,13 @@ function OutputFilter({
     return (
       <Button size="sm" onClick={() => replace({ output: index, op: 'above', target: { kind: 'value', value: 0 } })}>
         <Plus size={12} aria-hidden="true" />
-        <span style={{ color }}>{title}</span>
+        <span style={{ color: ink }}>{title}</span>
       </Button>
     )
   const target = condition.target
   return (
     <span className="kc-sscan-chip" role="group" aria-label={t`${title} 的条件`}>
-      <span className="kc-sscan-chip-name" style={{ color }}>
+      <span className="kc-sscan-chip-name" style={{ color: ink }}>
         {title}
       </span>
       <Select

@@ -43,7 +43,7 @@ export function TradeDateTool({ ctx }: { ctx: PanelContext }) {
           <X size={12} aria-hidden />
         </button>
       ) : (
-        <span className="kc-tool-channel-hint">{t`最近交易日`}</span>
+        <span className="kc-tool-channel-hint kc-tool-hint">{t`最近交易日`}</span>
       )}
     </span>
   )

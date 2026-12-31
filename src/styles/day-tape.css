@@ -313,3 +313,9 @@
     display: none;
   }
 }
+/* 更窄：中午那个也收起，不然三个时刻首尾相接。 */
+@container (max-width: 360px) {
+  .kc-dt-tick:nth-of-type(3) {
+    display: none;
+  }
+}

@@ -84,7 +84,7 @@ const windowSelect = () => ({
   ],
 })
 const SOURCE_NOTE = () =>
-  t`阈值是按 A 股历史分位数标定的出厂口径，不是我们的结论；数由本机存的全市场日线逐日算，缺存档的日子没有数、原因写在原数里。`
+  t`阈值为按 A 股历史分位标定的出厂口径；按本机全市场日线逐日算，缺存档的日子没有数，原因见原数。`
 
 /** 环境总览：今天的综合分与档位、情绪周期阶段与天数、4 个子分（较昨日），与「然后呢」。 */
 export const cnMarketRegime = (): AnalysisDefinition => {
@@ -214,7 +214,7 @@ export const cnMarketRegime = (): AnalysisDefinition => {
         id: 'note',
         component: 'Text',
         variant: 'note',
-        text: `${t`综合分 = 赚钱 35% + 投机 25% + 抗跌 20% + 趋势 20%；70 以上强势、55 偏强、45 震荡、30 偏弱，再低弱势。`}${SOURCE_NOTE()}${t`同档、同阶段是近 250 个交易日里的平均，样本少时参考意义有限。`}`,
+        text: `${t`综合分 = 赚钱 35% + 投机 25% + 抗跌 20% + 趋势 20%；70 以上强势、55 偏强、45 震荡、30 偏弱，再低弱势。`}${SOURCE_NOTE()}${t`同档、同阶段为近 250 个交易日均值，样本少时参考有限。`}`,
       },
     ],
   }
@@ -314,7 +314,7 @@ export const cnRegimeLadder = (): AnalysisDefinition => {
         id: 'note',
         component: 'Text',
         variant: 'note',
-        text: t`分位是今天的值在所选区间里排第几（0 最低，100 最高）；最高连板即市场高度。最高连板、2 板及以上与晋级率的逐日走势看「环境走势」底下的分项小线图。`,
+        text: t`分位 = 今天值在所选区间的位置（0 最低，100 最高）；最高连板即市场高度。最高连板、2 板及以上、晋级率的逐日走势看「环境走势」分项小图。`,
       },
     ],
   }
@@ -393,7 +393,7 @@ export const cnRegimePhases = (): AnalysisDefinition => {
         id: 'note',
         component: 'Text',
         variant: 'note',
-        text: t`阶段由连板高度、宽度、晋级率与封板率平滑后判定，切换要连续两天，偏弱、弱势时不判正向阶段。修复是兜底，A 股大部分日子落在这里。`,
+        text: t`阶段由连板高度、宽度、晋级率、封板率平滑后判定，连续两天才切换；偏弱、弱势时不判正向阶段。修复为兜底，多数日子落在这里。`,
       },
     ],
   }

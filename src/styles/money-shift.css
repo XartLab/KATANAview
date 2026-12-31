@@ -7,11 +7,13 @@
   flex: 1 1 auto;
   min-height: 0;
 }
-.kc-an-slot:has(.kc-ms-host) {
+/* 多写一层父级：minute-signals.css 也用 .kc-ms，它的 :has(.kc-ms) 会盖掉这里。 */
+.kc-an-stack > .kc-an-slot:has(.kc-ms-host) {
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
-  min-height: 0;
+  /* 不缩到比件的最小高还矮：放不下时整格滚动，件不许盖住下面的说明。 */
+  min-height: 360px;
 }
 .kc-ms-host,
 .kc-ms {

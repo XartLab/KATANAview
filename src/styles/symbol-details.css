@@ -18,6 +18,10 @@
 .kc-sd-summary .is-missing-change [data-slot='change-text'] {
   display: none;
 }
+/* 组件库的涨跌箭头是 0.8em，小字号下掉到 10px 以下。 */
+.kc-sd-summary [data-tone] > span:first-child {
+  font-size: var(--text-caption-size);
+}
 .kc-sd-meta {
   display: flex;
   flex-wrap: wrap;
