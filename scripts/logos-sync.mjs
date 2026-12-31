@@ -2,14 +2,14 @@
 // 股票的公司徽标：`pnpm logos:sync [目录，默认 public/logos] [cn|us]`。
 //   1. 名单与官网：A 股、美股的代码、名称和公司网址（东方财富的公司资料；美股在市名单用纳斯达克公布的）。
 //   2. 官网图标：交给组件库的 `katana-logos sync`，图放 `<目录>/.web/`，下次只补没有的。
-//   3. 每只一张 `代码.MIC.svg`：有官网图标的包进圆底；没有的用我们自己的 `@katana-icons/company` 按行业画一枚，同一只每次都一样。
+//   3. 每只一张 `代码.MIC.svg`：有官网图标的包进圆底；没有的用我们自己的 `@xartlab/company-marks` 按行业画一枚，同一只每次都一样。
 // 加密币不用下，图标随组件库带。徽标是各公司的商标，不进仓库；也不取别的平台的徽标文件（见 docs/contributing/setup.md）。
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { extname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { companyMark } from '@katana-icons/company'
+import { companyMark } from '@xartlab/company-marks'
 
 const HEADERS = { 'user-agent': 'Mozilla/5.0' }
 // 一页公司资料实测 0.4–0.8 秒，一份美股名单 1.5–2.6 秒（2026-12-31，各取十来次）；等待放到十倍以上，只防一直不回。

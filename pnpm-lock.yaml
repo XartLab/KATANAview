@@ -373,9 +373,6 @@ importers:
       '@hegeldev/hegel':
         specifier: 0.6.11
         version: 0.6.11
-      '@katana-icons/company':
-        specifier: github:XartLab/katana-icons#v0.11.0&path:packages/company
-        version: https://codeload.github.com/XartLab/katana-icons/tar.gz/81d34186f2867667ce19a06d6d6b440448f0d1e1#path:packages/company
       '@lingui/cli':
         specifier: 6.13.0
         version: 6.13.0(supports-color@9.4.0)
@@ -415,6 +412,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: 6.4.0
         version: 6.4.0(@voidzero-dev/vite-plus-core@8.4.5000(@arethetypeswrong/core@0.18.5)(@types/node@22.20.8)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))
+      '@xartlab/company-marks':
+        specifier: github:XartLab/company-marks#v0.1.0
+        version: https://codeload.github.com/XartLab/company-marks/tar.gz/d89b1d9a4ea854e1931f107b7a19ae65c000ca9d
       agent-browser:
         specifier: 0.45.1
         version: 0.45.1
@@ -1210,10 +1210,6 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
-
-  '@katana-icons/company@https://codeload.github.com/XartLab/katana-icons/tar.gz/81d34186f2867667ce19a06d6d6b440448f0d1e1#path:packages/company':
-    resolution: {gitHosted: true, integrity: sha512-W03Pac3hORp6tGjLysenZ+IXoANHHR4iK+s+cPcMkvNes/RdjBsX6CxdLJv/qJNeBXSZogAOB5UqRw1jqFAp7g==, path: packages/company, tarball: https://codeload.github.com/XartLab/katana-icons/tar.gz/81d34186f2867667ce19a06d6d6b440448f0d1e1}
-    version: 0.11.0
 
   '@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/4478a3181240ae79c24d472eeda8d3fdf18315f2#path:packages/dots':
     resolution: {gitHosted: true, integrity: sha512-zlLo0mkcQwMJ6tv3K6oPTMvEcJyaHqWDEdMF/fsBHCCDHxp8yzZd0YsRljwAgrxDb6Tf7f5iMatta8RacAt2yQ==, path: packages/dots, tarball: https://codeload.github.com/XartLab/KatanaUI/tar.gz/4478a3181240ae79c24d472eeda8d3fdf18315f2}
@@ -4092,6 +4088,11 @@ packages:
     resolution: {integrity: sha512-O1IJlBmoTmeAk2qKCRyMo3uJzKo6J+Mj/6d+qXPUwtnQFa2yvXJ9VfT5Dm9W8JfmdFjeSJQzLb97wLu3eurXqA==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
+
+  '@xartlab/company-marks@https://codeload.github.com/XartLab/company-marks/tar.gz/d89b1d9a4ea854e1931f107b7a19ae65c000ca9d':
+    resolution: {gitHosted: true, integrity: sha512-4F/nZnIBHSQPi4xy3E2PZdmQ4uk35loD4njjABIYI2MLhoPIZsIYKPvG8Z3vfv4uuFisf5gUYkq11z8ubUyuow==, tarball: https://codeload.github.com/XartLab/company-marks/tar.gz/d89b1d9a4ea854e1931f107b7a19ae65c000ca9d}
+    version: 0.1.0
+    engines: {node: '>=22.13'}
 
   '@xmldom/xmldom@0.8.15':
     resolution: {integrity: sha512-/5NV/vDALVFDXgLmfsy9TRCBlKwO2LNBFzpzvb9iIj+jR+eSc6DLYYvVOdivT/jm7MtU6TebYuRmzEOI7w40UA==}
@@ -8631,8 +8632,6 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@katana-icons/company@https://codeload.github.com/XartLab/katana-icons/tar.gz/81d34186f2867667ce19a06d6d6b440448f0d1e1#path:packages/company': {}
-
   '@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/4478a3181240ae79c24d472eeda8d3fdf18315f2#path:packages/dots(react@19.3.1)':
     optionalDependencies:
       react: 19.3.1
@@ -11256,6 +11255,8 @@ snapshots:
     dependencies:
       '@web3icons/common': 0.12.1
       react: 19.3.1
+
+  '@xartlab/company-marks@https://codeload.github.com/XartLab/company-marks/tar.gz/d89b1d9a4ea854e1931f107b7a19ae65c000ca9d': {}
 
   '@xmldom/xmldom@0.8.15': {}
 
