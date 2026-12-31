@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Small analysis panels and the script screener no longer pile text on top of text.** When a panel is short it scrolls as a whole, the script screener controls stay reachable, and truncated names and news details show in full on hover."
+time: 2026-12-31T12:00:00+08:00

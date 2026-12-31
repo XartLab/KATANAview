@@ -6,6 +6,7 @@ Emil Kowalski 的界面技能随仓库带在 `.claude/skills/`（MIT，出处见
 
 | 什么时候 | 先读 |
 | --- | --- |
+| 动任何看得见的东西之前 | `.claude/skills/design-system/SKILL.md`：该用哪个现成件，要过哪四种情况 |
 | 新面板或新交互的样子没定，两种以上做法都说得通 | `.claude/skills/prototype/SKILL.md`。只在用户点头的对齐卡里写明「做几个版本挑」时用；「不要没对齐就连做几个版本的样机」那条照旧 |
 | 要加或改进出场、过渡、悬停 / 按下反馈 | `.claude/skills/animate/SKILL.md`（几个元素一起动再读 `choreograph`） |
 | 改了数据展示的面板，交付前 | `.claude/skills/break-ui/SKILL.md`：拿最坏情况的真实数据压它 |

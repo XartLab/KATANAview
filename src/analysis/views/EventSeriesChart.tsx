@@ -147,5 +147,5 @@ export function EventSeriesChart({
     )
   }, [eventKey, dataKey, shape, theme])
 
-  return <div ref={host} className="kc-an-series-events-chart" role="img" aria-label={label} />
+  return <div ref={host} className="kc-an-series-events-chart" role="group" aria-label={label} />
 }

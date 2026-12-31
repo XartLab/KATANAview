@@ -339,7 +339,7 @@ const watchlistScatter = perLocale((): AnalysisDefinition => ({
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: t`自选列表里每个品种一个点，按设置里的周期与根数现算；波动是每根收益的标准差，描橙边的是联动组当前的品种。`,
+      text: t`自选每个品种一个点，按设置的周期与根数现算；波动 = 每根收益标准差；橙边是联动组当前品种。`,
     },
   ],
 }))
@@ -522,7 +522,7 @@ const returnHistogram = perLocale((): AnalysisDefinition => ({
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: t`联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最近收盘一根小的收益占其余的多少；还没收盘的那根不算。根数在面板设置里，周期在上面选。`,
+      text: t`联动品种近若干根 K 线的每根收盘收益，分 30 格计数；百分位 = 小于最新收盘一根的收益占比；不含未收盘的。根数在设置里，周期在上方。`,
     },
   ],
 }))
@@ -757,7 +757,7 @@ const positionCalculator = perLocale((): AnalysisDefinition => ({
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: t`仓位数量 = 账户权益 × 风险比例 ÷ |入场价 − 止损价|；入场价高于止损价按做多算，反之做空；1R 是入场价到止损价的距离。入场价等于止损价时算不出，读数显示「—」。`,
+      text: t`仓位数量 = 账户权益 × 风险比例 ÷ |入场价 − 止损价|；入场价高于止损价按做多，反之做空；1R = 入场价到止损价的距离；两价相等显示「—」。`,
     },
   ],
 }))
@@ -790,7 +790,7 @@ const sessionStatsTool = perLocale((): AnalysisDefinition => ({
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: t`这是这段 K 线里的历史频率，不是预测；区间是 95% 的 Wilson 区间，样本越少越宽；条件是看过数据才挑的话，会高估找到的东西。要小时线或日线，一天按 UTC 日历日分。较早与较晚一半各要至少 10 天才显示。`,
+      text: t`历史频率，不是预测；区间为 95% Wilson 区间，样本少则宽；看过数据再挑条件会高估。需小时线或日线，按 UTC 日历日分；前后两半各至少 10 天才显示。`,
     },
   ],
 }))

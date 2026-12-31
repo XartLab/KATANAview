@@ -29,6 +29,7 @@ import { BullPathChart } from './BullPathChart'
 import { cnLabelsFor } from './cn-labels'
 import { useTableDensity } from './density'
 import '../../styles/bull-history.css'
+import { scrollFocus } from '../../ui/scroll-focus'
 
 // 「历史牛股」件的画法（复盘吧 Z63「历史牛股」、Z102「历史牛股图鉴」，#2990）：
 // 上面一行是窗口（10 / 20 / 60 日）、见顶年份、月份、题材、板块标签（点了筛掉）；下一行写回看范围（日线存档的起止与天数）与筛出几只。
@@ -386,7 +387,7 @@ export function BullHistoryView(props: BullHistoryViewProps) {
             </DataGridHostProvider>
           )}
         </div>
-        <aside className="kc-bull-detail" data-testid="bull-detail">
+        <aside className="kc-bull-detail" data-testid="bull-detail" ref={scrollFocus}>
           {selected ? (
             <Detail
               row={selected}

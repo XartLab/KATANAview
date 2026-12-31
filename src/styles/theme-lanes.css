@@ -133,7 +133,11 @@
   color: var(--ink-200);
 }
 .kc-tl-tag[data-lead] {
-  background: color-mix(in srgb, var(--pnl-up) 38%, var(--k-container-primary-background));
+  background: color-mix(in srgb, var(--pnl-up) 26%, var(--k-container-primary-background));
+}
+/* 龙头底色更深，红字压在上面看不清。 */
+.kc-tl-tag[data-lead] b {
+  color: var(--ink-100);
 }
 .kc-tl-tag:hover,
 .kc-tl-tag:focus-visible {

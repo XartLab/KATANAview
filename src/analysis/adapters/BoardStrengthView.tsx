@@ -363,7 +363,9 @@ function PulseList({
                       data-symbol={member.symbol}
                       onClick={() => onPickSymbol?.(member.symbol)}
                     >
-                      <span className="kc-bs-chip-name">{member.name}</span>
+                      <span className="kc-bs-chip-name" title={member.name}>
+                        {member.name}
+                      </span>
                       {member.changePercent !== null && <ChangeText value={member.changePercent} />}
                     </button>
                   ))}
@@ -401,7 +403,9 @@ const MATRIX_COLUMNS: readonly GridColumn<MatrixRow>[] = [
     cell: (row) =>
       row.stat.leader ? (
         <span className="kc-bs-cell-leader">
-          <span className="kc-bs-cell-leader-name">{row.stat.leader.name}</span>
+          <span className="kc-bs-cell-leader-name" title={row.stat.leader.name}>
+            {row.stat.leader.name}
+          </span>
           <span className="kc-bs-cell-num">{score(row.stat.leader.leader.score)}</span>
         </span>
       ) : (
@@ -460,7 +464,9 @@ const MEMBER_COLUMNS: readonly GridColumn<MemberRow>[] = [
     text: (row) => row.member.name,
     cell: (row) => (
       <span className="kc-bs-cell-stock">
-        <span className="kc-bs-cell-stock-name">{row.member.name}</span>
+        <span className="kc-bs-cell-stock-name" title={row.member.name}>
+          {row.member.name}
+        </span>
         {row.member.st && <span className="k-cn-chip kc-bs-st">{row.stLabel}</span>}
         {(row.member.streak ?? 0) > 0 && <StreakBadge streak={row.member.streak} labels={row.streakLabels} />}
       </span>
