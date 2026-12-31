@@ -233,8 +233,8 @@ export const drawingOffer = (
 
 type Followed = { watch?: AlertWatchDraft; orphan: boolean }
 
-/** 图上那个图层现在给的同一条线；图层没了、那条线没了是 null。 */
-function seriesNow(series: AlertSeries, layers: readonly Layer[]): Line | 'same' | null {
+/** 图上那个图层现在给的同一条线；图层没了、那条线没了是 null；指标算法还没下完是 'pending'。 */
+function seriesNow(series: AlertSeries, layers: readonly Layer[]): Line | 'same' | 'pending' | null {
   if (series.kind === 'price') return 'same'
   const layer = layers.find((item) => item.id === series.layer && !isCompare(item))
   if (!layer) return null
@@ -242,6 +242,8 @@ function seriesNow(series: AlertSeries, layers: readonly Layer[]): Line | 'same'
     if (layer.ref !== series.study) return null
     const def = layerDef(layer)
     if (!def) return null
+    // 按需下载的社区指标还没下完或下载失败时，inputs 为空数组，先不比对，免得把已存提醒的参数清成 {}。
+    if (def.ready && !def.ready()) return 'pending'
     const next: AlertSeries = { ...series, inputs: judgedInputs(def, layer.params) }
     const found = layerLines(layer)
     // 标记要有 K 线才算得出有哪几种，名字换成现在的参数即可。
@@ -276,6 +278,7 @@ export function followWatch(
   const gone = watch.orphan ? null : { orphan: true }
   const left = seriesNow(watch.left, widget.config.layers)
   const right = watch.right ? seriesNow(watch.right, widget.config.layers) : 'same'
+  if (left === 'pending' || right === 'pending') return null
   if (left === null || right === null) return gone
   let { line, against } = watch
   if (watch.line) {

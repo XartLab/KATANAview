@@ -484,7 +484,7 @@ export class ChartModel {
     for (const state of this.studies) {
       const visible = state.def.range === 'visible' ? range : null
       const minute = state.def.clock === 'minute' ? Math.floor(now / 60_000) : ''
-      const view = `${visible ? `${visible.from}:${visible.to}` : ''}|${minute}|${shared}`
+      const view = `${visible ? `${visible.from}:${visible.to}` : ''}|${minute}|${state.def.ready?.() ?? ''}|${shared}`
       if (state.output !== null && state.tick === tick && state.view === view) continue
       state.output = computeStudy(state.def, this.raw, state.spec.inputs, {
         tick,

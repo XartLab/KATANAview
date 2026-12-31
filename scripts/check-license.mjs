@@ -63,6 +63,8 @@ export const VENDORED = [
   ['design/account-board/annotate.js', MIT_ID],
   ['design/account-board/canvas.js', MIT_ID],
   ['design/account-board/gallery/', MIT_ID],
+  // 社区指标各带原 Pine 脚本的许可证（先匹配这一条），其余是上游包自己的 MIT。
+  ['packages/chart/src/studies/pine/vendor/community/', 'MPL-2.0'],
   ['packages/chart/src/studies/pine/vendor/', 'MIT'],
   ['src/ui/koi-pond/vendor/', 'LicenseRef-KoiPond-Attribution'],
   ['factory/', 'GPL-3.0-only'],

@@ -14,6 +14,7 @@ import {
   resolveSettings,
   setSetting,
   setToolHidden,
+  textMaxLength,
   updateColumn,
   updateLayer,
 } from './config'
@@ -72,6 +73,27 @@ describe('设置模型', () => {
     expect(coerce(fields[3], 'H1,M1')).toEqual(['M1', 'H1'])
     expect(coerce(fields[4], '#ABCDEF')).toBe('#abcdef')
     expect(coerce(fields[4], 'red')).toBeUndefined()
+  })
+
+  it('文本字段长度上限：省略默认 200，null 或非有限数不设上限且不向 DOM 透传 Infinity', () => {
+    const defaultField: FieldSpec = { key: 'a', label: 'A', tab: 'g', type: 'text', default: '' }
+    const fixedField: FieldSpec = { key: 'b', label: 'B', tab: 'g', type: 'text', default: '', maxLength: 10 }
+    const nullField: FieldSpec = { key: 'c', label: 'C', tab: 'g', type: 'text', default: '', maxLength: null }
+    const infField: FieldSpec = { key: 'd', label: 'D', tab: 'g', type: 'text', default: '', maxLength: Infinity }
+    const huge = 'x'.repeat(40_000)
+
+    expect(textMaxLength(defaultField.maxLength)).toBe(200)
+    expect(textMaxLength(fixedField.maxLength)).toBe(10)
+    expect(textMaxLength(nullField.maxLength)).toBeUndefined()
+    expect(textMaxLength(infField.maxLength)).toBeUndefined()
+
+    expect(coerce(defaultField, 'a'.repeat(200))).toBe('a'.repeat(200))
+    expect(coerce(defaultField, 'a'.repeat(201))).toBeUndefined()
+    expect(coerce(fixedField, 'a'.repeat(10))).toBe('a'.repeat(10))
+    expect(coerce(fixedField, 'a'.repeat(11))).toBeUndefined()
+    expect(coerce(nullField, huge)).toBe(huge)
+    expect(coerce(infField, huge)).toBe(huge)
+    expect(coerce(nullField, 123)).toBeUndefined()
   })
 
   it('全局设置（pref）不存进面板配置，Agent 经 set 也改不了：只能在界面里改', () => {

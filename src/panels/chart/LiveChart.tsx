@@ -7,6 +7,7 @@ import {
   type FeedStatus,
   type PaneInfo,
   type StudySpec,
+  subscribeStudyModules,
 } from '@katanaview/chart'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { subscribeScriptOutputs } from '../../analysis/script/study'
@@ -210,6 +211,15 @@ export function LiveChart({
   useEffect(() => {
     if (!api) return
     return api.subscribeStudyClock(() => onLegend(readLegend(api, hovered.current, series.current)))
+  }, [api, onLegend])
+
+  // 社区指标的算法第一次用到才下载：下完让图重算一次、图例跟着刷新。
+  useEffect(() => {
+    if (!api) return
+    return subscribeStudyModules(() => {
+      api.refreshStudies()
+      onLegend(readLegend(api, hovered.current, series.current))
+    })
   }, [api, onLegend])
 
   // 指标脚本在 Worker 里算（决策记录 0036）：算完让图重算一次、图例跟着刷新。

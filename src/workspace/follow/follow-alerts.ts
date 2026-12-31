@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { AlertWatch, PriceAlert } from '@katanaview/alerts'
+import { subscribeStudyModules } from '@katanaview/chart'
 import type { AlertMirror } from '../../connections/service/alerts-mirror'
 import { followWatch } from '../../panels/chart/alerts/watch-lines'
 import type { PanelInstance } from '../../panels/kit/types'
@@ -19,12 +20,18 @@ type Deps = {
   }
   mirror: Pick<AlertMirror, 'get'> & { store: { subscribe: (listener: () => void) => { unsubscribe: () => void } } }
   settleMs?: number
+  subscribeModules?: (listener: () => void) => () => void
 }
 
 const changeOf = (alert: PriceAlert, widget: PanelInstance) =>
   followWatch(alert as PriceAlert & { watch: AlertWatch }, widget, widget.config.settings.priceScale === 'log')
 
-export function followAlerts({ controller, mirror, settleMs = SETTLE_MS }: Deps): () => void {
+export function followAlerts({
+  controller,
+  mirror,
+  settleMs = SETTLE_MS,
+  subscribeModules = subscribeStudyModules,
+}: Deps): () => void {
   const sent = new Map<string, PanelInstance>()
   const told = new Set<string>()
   let timer: ReturnType<typeof setTimeout> | null = null
@@ -78,7 +85,15 @@ export function followAlerts({ controller, mirror, settleMs = SETTLE_MS }: Deps)
     if (timer !== null) clearTimeout(timer)
     timer = setTimeout(compare, settleMs)
   }
-  const subscriptions = [controller.store.subscribe(later), mirror.store.subscribe(later)]
+  const onModules = () => {
+    looked = []
+    later()
+  }
+  const subscriptions = [
+    controller.store.subscribe(later),
+    mirror.store.subscribe(later),
+    { unsubscribe: subscribeModules(onModules) },
+  ]
   later()
   return () => {
     if (timer !== null) clearTimeout(timer)

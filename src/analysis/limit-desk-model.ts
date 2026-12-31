@@ -4,7 +4,7 @@ import type { Problem } from '../i18n/problem'
 import { plainText, type Stale } from './format'
 import { tableData } from './table-rows'
 
-// 题材涨停件（LimitDeskView、TurnoverForecastView）的画法计算：密度档、横轴刻度、同题材同色、预测成交按游标取行。纯函数；归并在 limit-desk-data.ts，预测成交在 data-engine。
+// 题材涨停件（LimitDeskView、TurnoverBoardView）的画法计算：密度档、横轴刻度、同题材同色、预测成交按游标取行。纯函数；归并在 limit-desk-data.ts，预测成交在 data-engine。
 
 /** 同题材同色的 8 色：KatanaUI 的七个系列色加琥珀（tokens.css，2026-12-06 读）；其余与「其他」用 --series-other（灰）。 */
 export const THEME_PALETTE: readonly string[] = [

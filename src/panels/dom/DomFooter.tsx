@@ -23,13 +23,12 @@ export function DomFooter({
   onLock: () => void
 }) {
   const { t } = useLingui()
-  const buys = trading.marks.some((mark) => mark.side === 'buy')
-  const sells = trading.marks.some((mark) => mark.side === 'sell')
+  const { buy: buys, sell: sells } = trading.cancelCounts
   return (
     <div className="kc-dom-foot" role="group" aria-label={t`盘口底栏`}>
       {trading.account && (
         <IconButton
-          label={t`撤全部买单`}
+          label={buys ? t`撤全部买单（${buys} 张）` : t`撤全部买单`}
           className="kc-dom-foot-cancel"
           disabled={!trading.ready || !buys}
           onClick={() => trading.cancelSide('buy')}
@@ -62,7 +61,7 @@ export function DomFooter({
       </span>
       {trading.account && (
         <IconButton
-          label={t`撤全部卖单`}
+          label={sells ? t`撤全部卖单（${sells} 张）` : t`撤全部卖单`}
           className="kc-dom-foot-cancel"
           disabled={!trading.ready || !sells}
           onClick={() => trading.cancelSide('sell')}

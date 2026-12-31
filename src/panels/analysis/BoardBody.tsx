@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  useDeferredValue,
+} from 'react'
 import ReactGridLayout, { useContainerWidth, verticalCompactor, type Layout } from 'react-grid-layout'
 import {
   applyBoardAction,
@@ -212,6 +221,18 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   const suggested = useMemo(() => defaultStock(tables.pools[0], focus), [tables, focus])
   const stock = !themed || ui.railClosed ? null : (ui.stock ?? (roomy ? (suggested?.symbol ?? null) : null))
   const pushed = stock !== null && roomy
+  // 点题材、换股票：题材条和点中的记号先变，各格随后在过渡里分片重画，不把一帧卡住。
+  const latestTiles = useMemo(() => ({ ctx, themes: tileThemes, stock }), [ctx, tileThemes, stock])
+  const lazy = useDeferredValue(latestTiles)
+  const maximize = useCallback(
+    (tileId: string) => {
+      // 放大的一格从网格顶上盖下来：先滚回顶上，放大期间网格不滚。
+      containerRef.current?.scrollTo({ top: 0 })
+      setMaximized((current) => (current === tileId ? null : tileId))
+    },
+    [containerRef],
+  )
+  const addTab = useCallback((tileId: string) => setBoardUi(id, { library: { into: tileId } }), [id])
 
   if (!board) {
     return (
@@ -322,19 +343,16 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                     {board.tiles.map((tile) => (
                       <div key={tile.id} className={`kc-board-cell${maximized === tile.id ? ' is-max' : ''}`}>
                         <BoardTile
-                          ctx={ctx}
+                          ctx={lazy.ctx}
                           tile={tile}
                           index={themed ? undefined : numbers.get(tile.id)}
                           edit={ui.edit}
                           maximized={maximized === tile.id}
                           onAct={act}
-                          onMaximize={() => {
-                            // 放大的一格从网格顶上盖下来：先滚回顶上，放大期间网格不滚。
-                            containerRef.current?.scrollTo({ top: 0 })
-                            setMaximized((current) => (current === tile.id ? null : tile.id))
-                          }}
-                          onAddTab={() => setBoardUi(id, { library: { into: tile.id } })}
-                          themes={tileThemes}
+                          onMaximize={maximize}
+                          onAddTab={addTab}
+                          themes={lazy.themes}
+                          stock={lazy.stock}
                         />
                       </div>
                     ))}

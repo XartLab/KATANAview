@@ -1214,7 +1214,7 @@ function kindExpression(): string {
 function changes(): AnalysisDefinition {
   return {
     title: t`盘中异动`,
-    dataModel: { params: { view: 'signals', picks: '', kinds: '' } },
+    dataModel: { params: { view: 'signals' } },
     components: [
       {
         id: 'root',
@@ -1228,8 +1228,6 @@ function changes(): AnalysisDefinition {
           },
         },
         view: { '@path': '/params/view' },
-        picks: { '@path': '/params/picks' },
-        kinds: { '@path': '/params/kinds' },
       },
     ],
   }

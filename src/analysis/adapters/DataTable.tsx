@@ -61,7 +61,7 @@ import { useBoardFocus, useRelated } from './board-focus'
 import { useSymbolTheme } from './theme-icon'
 import { StockLogo } from './StockLogo'
 import { ThemeIcon } from './ThemeIcon'
-import { columnScale, ruleFor, type CellPick, type TableColumn, type TableRow } from '../table-rows'
+import { columnScale, ruleFor, type CellPick, type TableColumn, type TagPick, type TableRow } from '../table-rows'
 
 /** 表里的一节：表格是一节（按日分组时每天一节），分组列表每组两节（正常的、淡的）。 */
 export type TableSection = {
@@ -117,6 +117,7 @@ function gridColumns(
   labels: CnLabels,
   topicOf: ((symbol: string) => string | undefined) | null,
   fit: ChipFit = FULL_CHIPS,
+  tags?: TagPick,
 ): GridColumn<Item>[] {
   const ranks = columnPriorities(columns)
   const build = (column: TableColumn): GridColumn<Item> => {
@@ -139,7 +140,7 @@ function gridColumns(
         </button>
       )
     }
-    const market = cnItemColumn<Item>(column, labels, linked, pick, fit) ?? poolItemColumn<Item>(column)
+    const market = cnItemColumn<Item>(column, labels, linked, pick, fit, tags) ?? poolItemColumn<Item>(column)
     if (market) return market
     if (column.item === 'symbol')
       // 品种圆标加名称（#2477，照 TradingView 的成分表：每只票前一个圆标，2026-11-30 读板块页）：有徽标来源（LogoProvider）时是徽标，
@@ -570,6 +571,7 @@ export function DataTable({
   symbolOf,
   actions,
   pick,
+  tags,
   className,
   headOnly,
   exchangeZone,
@@ -593,6 +595,8 @@ export function DataTable({
   symbolOf?: (row: TableRow) => string | undefined
   actions?: SymbolRowActions
   pick?: CellPick
+  /** 信号徽标能点（只看这一类）。 */
+  tags?: TagPick
   className?: string
   /** 只画表头：加载态先画真表头，骨架占它下面的行区（#1234）。 */
   headOnly?: boolean
@@ -671,8 +675,8 @@ export function DataTable({
         .filter((column) => column.item === 'centerBar')
         .map((column) => [column.key, columnScale(all, column.key)]),
     )
-    return gridColumns(columns, scales, pick, zone, cn, labels, topicOf)
-  }, [key, scalesKey, pick, zone, cn, labels, topicOf])
+    return gridColumns(columns, scales, pick, zone, cn, labels, topicOf, FULL_CHIPS, tags)
+  }, [key, scalesKey, pick, zone, cn, labels, topicOf, tags])
   const items = all.map((row, index): Item => ({ index, row, muted: false }))
   const sortable = onSortChange !== undefined
   // 条形列的小条画不画：看板窄格里 board.css 把它藏起来，同一档把 --kc-an-bars 设成 none，这里读它（420 只写在样式表一处）。
@@ -691,7 +695,7 @@ export function DataTable({
         .filter((column) => column.item === 'centerBar')
         .map((column) => [column.key, columnScale(all, column.key)]),
     )
-    return gridColumns(columns, scales, pick, zone, cn, labels, topicOf, chips)
+    return gridColumns(columns, scales, pick, zone, cn, labels, topicOf, chips, tags)
   }, [base, full, chips.seats, chips.stocks])
   /* oxlint-enable react-hooks/exhaustive-deps */
   // 看板选中了题材时，有关的票在每一节里排前面，其余变暗跟在后面（#3124）；一行都不去掉。

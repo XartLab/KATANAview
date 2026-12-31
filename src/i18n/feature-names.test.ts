@@ -20,7 +20,11 @@ type Named = { readonly id: string; readonly shown: () => string }
 
 const groups = CATALOG.flatMap((entry) => (entry.type === 'group' ? [entry] : []))
 const lists = {
-  指标: INDICATORS.map((item): Named => ({ id: `study.${item.ref}.title`, shown: () => item.name })),
+  // 社区指标的名字是原脚本名，各语言照写，不进文案目录。
+  指标: INDICATORS.filter((item) => item.category !== 'community').map((item): Named => ({
+    id: `study.${item.ref}.title`,
+    shown: () => item.name,
+  })),
   指标预设标题: PRESETS.map((item): Named => ({ id: `study.preset.${item.id}.title`, shown: () => item.title })),
   指标预设介绍: PRESETS.map((item): Named => ({
     id: `study.preset.${item.id}.description`,
@@ -109,12 +113,14 @@ describe('功能名字的文案 id', () => {
 
 describe('图表包的 K 线形态与 TradingView 指标名', () => {
   it('图表包目录里的每一条在应用里都有名字，英文名跟包里的默认名一致', () => {
-    for (const item of PINE_CATALOG) {
+    // 社区指标的名字是原脚本名，各语言照写，不进文案目录。
+    const named = PINE_CATALOG.filter((item) => item.kind !== 'community')
+    for (const item of named) {
       const title = PINE_TITLES[item.id]
       expect(title, item.id).toBeDefined()
       expect(catalogs.textIn('en', `study.${item.id}.title`), item.id).toBe(item.title)
     }
-    expect(Object.keys(PINE_TITLES).sort()).toEqual(PINE_CATALOG.map((item) => item.id).sort())
+    expect(Object.keys(PINE_TITLES).sort()).toEqual(named.map((item) => item.id).sort())
   })
 })
 

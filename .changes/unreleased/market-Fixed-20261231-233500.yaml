@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: "**The intraday event stream no longer breaks when the exchange feed repeats an event.** Two identical events for one stock at the same second used to stop the list from drawing and pushed the whole A-share board down with an error line."
+time: 2026-12-31T23:35:00+08:00

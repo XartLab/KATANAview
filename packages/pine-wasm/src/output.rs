@@ -5,7 +5,8 @@ use serde_json::{Value, json};
 
 use crate::pine::compiler::program::{CompiledProgram, InputControl, InputValue, VisualOutput};
 use crate::pine::outputs::{
-    DISPLAY_PANE, LineStyle, MarkerKind, MarkerLocation, MarkerOutput, PlotOutput, PlotStyle,
+    BoxOutput, DISPLAY_PANE, LabelOutput, LabelStyle, LineOutput, LineStyle, MarkerKind,
+    MarkerLocation, MarkerOutput, PlotOutput, PlotStyle, TextAlign, YLocation,
 };
 use crate::pine::runtime::session::Session;
 use crate::pine::strategy::broker::{Order, OrderKind};
@@ -203,6 +204,92 @@ fn marker(marker: &MarkerOutput) -> Value {
     })
 }
 
+/// `line.style_solid` → `solid`：去掉命名空间，剩下的跟 oakscriptjs 的写法一样。
+fn suffix(name: &'static str, prefix: &str) -> &'static str {
+    name.strip_prefix(prefix).unwrap_or(name)
+}
+
+fn line(line: &LineOutput) -> Value {
+    json!({
+        "x1": line.x1,
+        "y1": number(line.y1),
+        "x2": line.x2,
+        "y2": number(line.y2),
+        "color": color(line.color),
+        "width": line.width,
+        "style": suffix(line.style.pine_name(), "line.style_"),
+        "extend": suffix(line.extend.pine_name(), "extend."),
+        "force_overlay": line.force_overlay,
+    })
+}
+
+fn label_style(style: LabelStyle) -> &'static str {
+    match style {
+        LabelStyle::None => "none",
+        LabelStyle::LabelDown => "label_down",
+        LabelStyle::LabelUp => "label_up",
+        LabelStyle::LabelLeft => "label_left",
+        LabelStyle::LabelRight => "label_right",
+        LabelStyle::LabelCenter => "label_center",
+        LabelStyle::LabelLowerLeft => "label_lower_left",
+        LabelStyle::LabelLowerRight => "label_lower_right",
+        LabelStyle::LabelUpperLeft => "label_upper_left",
+        LabelStyle::LabelUpperRight => "label_upper_right",
+        LabelStyle::Circle => "circle",
+        LabelStyle::Square => "square",
+        LabelStyle::Diamond => "diamond",
+        LabelStyle::Cross => "cross",
+        LabelStyle::Xcross => "xcross",
+        LabelStyle::Flag => "flag",
+        LabelStyle::TriangleUp => "triangleup",
+        LabelStyle::TriangleDown => "triangledown",
+        LabelStyle::ArrowUp => "arrowup",
+        LabelStyle::ArrowDown => "arrowdown",
+        LabelStyle::TextOutline => "text_outline",
+    }
+}
+
+fn label(label: &LabelOutput) -> Value {
+    let yloc = match label.yloc {
+        YLocation::Price => "price",
+        YLocation::AboveBar => "abovebar",
+        YLocation::BelowBar => "belowbar",
+    };
+    json!({
+        "x": label.x,
+        "y": number(label.y),
+        "yloc": yloc,
+        "text": label.text,
+        "color": color_or_null(label.color),
+        "text_color": color(label.text_color),
+        "style": label_style(label.style),
+        "force_overlay": label.force_overlay,
+    })
+}
+
+fn boxed(boxed: &BoxOutput) -> Value {
+    let align = match boxed.text_horizontal_align {
+        TextAlign::Left => "left",
+        TextAlign::Right => "right",
+        _ => "center",
+    };
+    json!({
+        "left": boxed.left,
+        "top": number(boxed.top),
+        "right": boxed.right,
+        "bottom": number(boxed.bottom),
+        "fill": color_or_null(boxed.background_color),
+        "border": color_or_null(boxed.border_color),
+        "border_width": boxed.border_width,
+        "style": suffix(boxed.border_style.pine_name(), "line.style_"),
+        "extend": suffix(boxed.extend.pine_name(), "extend."),
+        "text": boxed.text,
+        "text_color": color(boxed.text_color),
+        "text_align": align,
+        "force_overlay": boxed.force_overlay,
+    })
+}
+
 /// 画面上的输出（不含策略）：plot、水平线、标记、填充、背景色、柱色、蜡烛，其余只给个数。
 pub fn visual(session: &Session, output: &VisualOutput) -> Value {
     let bars = output.bar_count;
@@ -255,11 +342,12 @@ pub fn visual(session: &Session, output: &VisualOutput) -> Value {
         "backgrounds": colors(&output.backgrounds),
         "bar_colors": colors(&output.bar_colors),
         "candles": candles,
-        // 还没接到图上的输出：线、标签、框、表格、箭头、折线、线填充，宿主据此告诉用户有几个没画出来。
+        // 画图对象：坐标还没给全的（na）不交。x 是 K 线序号（按时间定位的引擎已经换好）。
+        "lines": output.lines.iter().filter(|l| l.is_complete()).map(line).collect::<Vec<_>>(),
+        "labels": output.labels.iter().filter(|l| l.is_complete()).map(label).collect::<Vec<_>>(),
+        "boxes": output.boxes.iter().filter(|b| b.is_complete()).map(boxed).collect::<Vec<_>>(),
+        // 还没接到图上的输出：表格、箭头、折线、线填充，宿主据此告诉用户有几个没画出来。
         "unrendered": {
-            "lines": output.lines.len(),
-            "labels": output.labels.len(),
-            "boxes": output.boxes.len(),
             "tables": output.tables.len(),
             "arrows": output.arrows.len(),
             "polylines": output.polylines.len(),

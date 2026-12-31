@@ -116,11 +116,46 @@ export type PineCandle = {
   bars: ([number, number, number, number, string | null] | null)[]
 }
 
-/** 还没接到图上的输出各有多少个（线、标签、框、表格、箭头、折线、线填充）。 */
-export type PineUnrendered = Record<
-  'lines' | 'labels' | 'boxes' | 'tables' | 'arrows' | 'polylines' | 'linefills',
-  number
->
+/** 还没接到图上的输出各有多少个（表格、箭头、折线、线填充）。 */
+export type PineUnrendered = Record<'tables' | 'arrows' | 'polylines' | 'linefills', number>
+
+type PineExtend = 'none' | 'left' | 'right' | 'both'
+/** 画图对象的共有字段：x 坐标是 K 线序号，颜色是 `#rrggbbaa`。 */
+type PineDrawn = { force_overlay: boolean }
+export type PineLine = PineDrawn & {
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+  color: string
+  width: number
+  style: string
+  extend: PineExtend
+}
+export type PineLabel = PineDrawn & {
+  x: number
+  y: number | null
+  yloc: 'price' | 'abovebar' | 'belowbar'
+  text: string
+  color: string | null
+  text_color: string
+  /** label.style_* 去掉前缀。 */
+  style: string
+}
+export type PineBox = PineDrawn & {
+  left: number
+  top: number
+  right: number
+  bottom: number
+  fill: string | null
+  border: string | null
+  border_width: number
+  style: string
+  extend: PineExtend
+  text: string
+  text_color: string
+  text_align: 'left' | 'center' | 'right'
+}
 
 /** 已平的交易在前，没平的在后（出场编号、时间、位置和价格是 null，profit 按最后一根收盘估）。max_runup、max_drawdown 是正数（金额）。 */
 export type PineStrategyTrade = {
@@ -236,6 +271,9 @@ export type PineVisual = {
   backgrounds: PineColorSeries[]
   bar_colors: PineColorSeries[]
   candles: PineCandle[]
+  lines: PineLine[]
+  labels: PineLabel[]
+  boxes: PineBox[]
   unrendered: PineUnrendered
   strategy: PineStrategy | null
   /** 脚本用 `request.security` 要了、这一遍没给数据的其他品种：它们按没有数据算的，给了（PineRun.series）再跑一遍。 */

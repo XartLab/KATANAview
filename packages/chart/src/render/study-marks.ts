@@ -52,6 +52,9 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
   const group = footprint ? footprintGroup(frame, tick, reference) : 1
   const width = Math.max(1, px(time.barSpacing - FOOTPRINT_GAP, dpr))
   const visible = (index: number) => index >= extent.from - 1 && index <= extent.to + 1
+  // 脚本的标签可以放在最后一根之后（目标价的字）：看到了最后一根就一起画，画布会裁掉出界的。
+  const shown = (index: number) =>
+    index >= extent.from - 1 && (index <= extent.to + 1 || extent.to >= frame.bars.length - 1)
   const y = (value: number) => price.yOf(value) * dpr
 
   // 同一根同一边已经排出去多远（CSS 像素）。
@@ -61,7 +64,7 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
     for (const rect of marks.rects ?? []) {
       if (rect.below && !rect.textTop) continue
       const end = rect.to ?? Infinity
-      if (rect.from > extent.to + 1 || end < extent.from - 1) continue
+      if (time.xOf(rect.from) > paneWidth + time.barSpacing || end < extent.from - 1) continue
       if (!rect.below) drawRect(ctx, frame, rect)
       if (rect.textTop && rect.text) {
         const text = (rect.textId && frame.options.localization.labels?.(rect.textId)) || rect.text
@@ -79,7 +82,7 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
           captions.push({ left, top, right: left + w, bottom: top + h, text })
       }
     }
-    for (const shape of marks.shapes ?? []) if (visible(shape.index)) drawShape(ctx, frame, shape, stacks)
+    for (const shape of marks.shapes ?? []) if (shown(shape.index)) drawShape(ctx, frame, shape, stacks)
     for (const box of marks.boxes ?? []) {
       if (!visible(box.index)) continue
       // 一档从 0 价位起每 group 个最小价位一行（跟足迹的行一样），一行占 [起 − 半档, 起 + group − 半档]。
@@ -316,23 +319,28 @@ function drawSegment(ctx: Ctx, frame: Frame, segment: MarkSegment, extent: { fro
   const { time, price } = frame
   // a 是左边那个点，b 是右边那个点；延伸从 b 往右。
   const [a, b] = segment.from.index <= segment.to.index ? [segment.from, segment.to] : [segment.to, segment.from]
-  const extend = segment.extend === 'right' && b.index > a.index
-  if (a.index > extent.to + 1 || (!extend && b.index < extent.from - 1)) return
-  const x0 = time.xOf(a.index) * dpr
-  const y0 = price.yOf(a.price) * dpr
+  const sloped = b.index > a.index
+  const right = sloped && (segment.extend === 'right' || segment.extend === 'both')
+  const left = sloped && (segment.extend === 'left' || segment.extend === 'both')
+  // 右边按像素裁：脚本能把整条线画在最后一根之后的留白里，extent 只到最后一根。
+  if ((!left && time.xOf(a.index) > paneWidth) || (!right && b.index < extent.from - 1)) return
+  let x0 = time.xOf(a.index) * dpr
+  let y0 = price.yOf(a.price) * dpr
   let x1 = time.xOf(b.index) * dpr
   let y1 = price.yOf(b.price) * dpr
-  if (extend) {
-    const edge = paneWidth * dpr
-    if (edge > x1) {
-      y1 += ((y1 - y0) / (x1 - x0)) * (edge - x1)
-      x1 = edge
-    }
+  const slope = sloped ? (y1 - y0) / (x1 - x0) : 0
+  if (right && paneWidth * dpr > x1) {
+    y1 += slope * (paneWidth * dpr - x1)
+    x1 = paneWidth * dpr
+  }
+  if (left && x0 > 0) {
+    y0 -= slope * x0
+    x0 = 0
   }
   const line = Math.max(1, Math.round(segment.width * dpr))
   ctx.strokeStyle = segment.color
   ctx.lineWidth = line
-  ctx.setLineDash(segment.dashed ? [2 * line, 3 * line] : [])
+  ctx.setLineDash(segment.dashed ? [2 * line, 3 * line] : segment.dotted ? [line, 2 * line] : [])
   ctx.beginPath()
   ctx.moveTo(x0, y0)
   ctx.lineTo(x1, y1)
@@ -344,7 +352,8 @@ function drawSegment(ctx: Ctx, frame: Frame, segment: MarkSegment, extent: { fro
 export function drawRects(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], extent: { from: number; to: number }) {
   for (const marks of list)
     for (const rect of marks.rects ?? []) {
-      if (!rect.below || rect.from > extent.to + 1 || (rect.to !== null && rect.to < extent.from - 1)) continue
+      const off = frame.time.xOf(rect.from) > frame.layout.paneWidth + frame.time.barSpacing
+      if (!rect.below || off || (rect.to !== null && rect.to < extent.from - 1)) continue
       drawRect(ctx, frame, rect)
     }
 }
@@ -357,6 +366,7 @@ type ShapePlacement = {
   size: number
   box: { left: number; top: number; right: number; bottom: number }
   label?: { width: number; height: number; top: number; near: number; tip: number }
+  lines: string[]
   stack: number
   key: string
 }
@@ -364,21 +374,59 @@ type ShapePlacement = {
 /** 按同一根同一边往外排的规则，算出一个形状标注的位置；ctx 的字体要先设好（标签的宽度量字）。 */
 function placeShape(ctx: Ctx, frame: Frame, shape: MarkShape, stacks: Map<string, number>): ShapePlacement | null {
   const bar = frame.bars[shape.index]
-  if (!bar) return null
   const { dpr } = frame.layout
   const anchor =
-    shape.position === 'above' ? bar.high : shape.position === 'below' ? bar.low : (shape.price ?? bar.close)
+    shape.position === 'above' ? bar?.high : shape.position === 'below' ? bar?.low : (shape.price ?? bar?.close)
+  if (anchor === undefined) return null
   // 往外的方向：above 往上（−1），below 往下（+1）；price 处居中，不排。
   const outward = shape.position === 'above' ? -1 : shape.position === 'below' ? 1 : 0
+  const lines = shape.text?.split('\n') ?? []
+  const textWidth = () => Math.max(0, ...lines.map((line) => ctx.measureText(line).width / dpr))
   const key = `${shape.index}:${shape.position}`
   const used = stacks.get(key) ?? 0
   const cxCss = frame.time.xOf(shape.index)
   const base = frame.price.yOf(anchor) + outward * (SHAPE_GAP + used)
   const size = fontSize(frame.options.font)
+  if (shape.shape === 'label' && shape.tip) {
+    // 脚本钉在价位上的标签：尖角正好落在价上，不跟别的排队。
+    const width = Math.max(size, textWidth() + LABEL_PAD * 2)
+    const height = Math.max(1, lines.length) * size + 4
+    const y = frame.price.yOf(anchor)
+    const side = shape.tip === 'left' ? 1 : shape.tip === 'right' ? -1 : 0
+    const above = shape.tip === 'down' ? -1 : shape.tip === 'up' ? 1 : 0
+    const cx = cxCss + side * (LABEL_TIP + width / 2)
+    const near = y + above * LABEL_TIP
+    const top = above < 0 ? near - height : above > 0 ? near : y - height / 2
+    return {
+      cx,
+      base: y,
+      outward: above,
+      size,
+      lines,
+      label: { width, height, top, near, tip: above ? LABEL_TIP : 0 },
+      box: { left: cx - width / 2, right: cx + width / 2, top: Math.min(top, y), bottom: Math.max(top + height, y) },
+      stack: used,
+      key,
+    }
+  }
+  if (shape.shape === 'text') {
+    const height = Math.max(1, lines.length) * size
+    const width = textWidth()
+    const top = base - (outward < 0 ? height : outward > 0 ? 0 : height / 2)
+    return {
+      cx: cxCss,
+      base,
+      outward,
+      size,
+      lines,
+      box: { left: cxCss - width / 2, right: cxCss + width / 2, top, bottom: top + height },
+      stack: used + height + SHAPE_STACK_GAP,
+      key,
+    }
+  }
   if (shape.shape === 'label') {
-    const text = shape.text ?? ''
-    const width = Math.max(size, ctx.measureText(text).width / dpr + LABEL_PAD * 2)
-    const height = size + 4
+    const width = Math.max(size, textWidth() + LABEL_PAD * 2)
+    const height = Math.max(1, lines.length) * size + 4
     const tip = outward === 0 ? 0 : LABEL_TIP
     // 框的近端（靠 K 线那边）与远端。
     const near = base + outward * tip
@@ -389,6 +437,7 @@ function placeShape(ctx: Ctx, frame: Frame, shape: MarkShape, stacks: Map<string
       base,
       outward,
       size,
+      lines,
       label: { width, height, top, near, tip },
       box: {
         left: cxCss - width / 2,
@@ -411,7 +460,7 @@ function placeShape(ctx: Ctx, frame: Frame, shape: MarkShape, stacks: Map<string
     const textY = base + away * (SHAPE_SIZE + 2 + size / 2)
     top = Math.min(top, textY - size / 2)
     bottom = Math.max(bottom, textY + size / 2)
-    reach = Math.max(reach, ctx.measureText(shape.text).width / dpr / 2)
+    reach = Math.max(reach, textWidth() / 2)
     extent += 2 + size
   }
   return {
@@ -419,6 +468,7 @@ function placeShape(ctx: Ctx, frame: Frame, shape: MarkShape, stacks: Map<string
     base,
     outward,
     size,
+    lines,
     box: { left: cxCss - reach, right: cxCss + reach, top, bottom },
     stack: used + extent + SHAPE_STACK_GAP,
     key,
@@ -499,6 +549,17 @@ export function lineBoxes<K>(
   return out
 }
 
+/** 标签里的字（可以多行），整块竖直居中在 middle（CSS 像素）。 */
+function fillLines(ctx: Ctx, placed: ShapePlacement, color: string, middle: number, dpr: number) {
+  ctx.fillStyle = color
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  placed.lines.forEach((line, row) => {
+    const y = middle + (row - (placed.lines.length - 1) / 2) * placed.size
+    ctx.fillText(line, placed.cx * dpr, y * dpr)
+  })
+}
+
 function drawShape(ctx: Ctx, frame: Frame, shape: MarkShape, stacks: Map<string, number>) {
   const { dpr } = frame.layout
   ctx.font = scaleFont(frame.options.font, dpr)
@@ -519,13 +580,22 @@ function drawShape(ctx: Ctx, frame: Frame, shape: MarkShape, stacks: Map<string,
       ctx.lineTo(cx + tip * dpr, near * dpr)
       ctx.closePath()
       ctx.fill()
+    } else if (shape.tip === 'left' || shape.tip === 'right') {
+      const point = shape.tip === 'left' ? cx - (width / 2 + LABEL_TIP) * dpr : cx + (width / 2 + LABEL_TIP) * dpr
+      const edge = shape.tip === 'left' ? cx - (width / 2) * dpr : cx + (width / 2) * dpr
+      ctx.beginPath()
+      ctx.moveTo(edge, (base - LABEL_TIP) * dpr)
+      ctx.lineTo(point, base * dpr)
+      ctx.lineTo(edge, (base + LABEL_TIP) * dpr)
+      ctx.closePath()
+      ctx.fill()
     }
-    if (shape.text) {
-      ctx.fillStyle = shape.textColor ?? '#ffffff'
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'middle'
-      ctx.fillText(shape.text, cx, (top + height / 2) * dpr)
-    }
+    fillLines(ctx, placed, shape.textColor ?? '#ffffff', top + height / 2, dpr)
+    stacks.set(placed.key, placed.stack)
+    return
+  }
+  if (shape.shape === 'text') {
+    fillLines(ctx, placed, shape.textColor ?? shape.color, (placed.box.top + placed.box.bottom) / 2, dpr)
     stacks.set(placed.key, placed.stack)
     return
   }

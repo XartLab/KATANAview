@@ -14,6 +14,13 @@ export function clockOfMinute(m: number): string {
   return `${String(Math.floor(wall / 60)).padStart(2, '0')}:${String(wall % 60).padStart(2, '0')}`
 }
 
+/** 时刻（「10:42」）→ 交易分钟；午休两头（11:30、13:00）都是 120。 */
+export function minuteOfClock(clock: string): number {
+  const [hour = 0, minute = 0] = clock.split(':').map(Number)
+  const wall = hour * 60 + minute
+  return Math.min(DAY, Math.max(0, wall <= 690 ? wall - 570 : Math.max(120, wall - 660)))
+}
+
 /** 拖到的那一格 → 时刻。看的是那一分钟结束时，11:30 与 13:00 共用的一格已经含着 13:00 的，写 13:00。 */
 export const clockOfPull = (at: number): string => (at === 120 ? '13:00' : clockOfMinute(at))
 
