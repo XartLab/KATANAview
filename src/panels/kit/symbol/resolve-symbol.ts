@@ -12,6 +12,7 @@ import {
   useServiceSources,
   type DirectoryState,
 } from '../../../connections/sources/data-sources'
+import { sourcesArriving, subscribeSourcesArriving } from '../../../connections/sources/service-feeds'
 import { serviceSources } from '../../../connections/sources/service-sources'
 import { sourceFor, type DataSource } from '../../../connections/sources/sources'
 import { usePanelHost } from '../host'
@@ -45,17 +46,22 @@ export type ResolvedSymbol =
  * 品种、它的已连接数据源、品种目录（没连接时 null）合成面板能不能开始取数据。
  * sourcesReceived：服务的数据源清单到了没有。用户登记的场所只在清单里，没到之前认不得场所不等于品种无效
  * （刷新页面后存着的自定义场所品种），先算没连接；清单到了还认不得才是 unknown。
+ * arriving：用户开着连接、清单正在路上（service-feeds.ts 的 sourcesArriving）。这时说「没有行情」是错的，一闪就换成加载中，先算加载中。
  */
 export function resolveSymbol(
   symbol: string | null,
   source: DataSource | null,
   directory: DirectoryState | null,
   sourcesReceived = true,
+  arriving = false,
 ): ResolvedSymbol {
   if (symbol === null) return { state: 'idle' }
+  if (arriving && !source) return { state: 'loading', symbol }
   if (parseSymbolRef(symbol).venue === null)
     return sourcesReceived ? { state: 'unknown', symbol } : { state: 'offline', symbol }
-  if (!source || !directory) return { state: 'offline', symbol }
+  if (!source) return { state: 'offline', symbol }
+  // 数据源在、目录还没开始取（刚连上的那一帧）：在取，不是没连接。
+  if (!directory) return { state: 'loading', symbol }
   const found = lookupInstrument(directory, symbol, source.id)
   if (found === 'missing') return { state: 'unknown', symbol }
   if (found)
@@ -91,5 +97,12 @@ export function useResolvedSymbol(symbol: string | null, panelId?: string): Reso
   useServiceSources()
   const received = useSyncExternalStore(serviceSources.subscribe, serviceSources.received, serviceSources.received)
   const source = symbol ? sourceFor(symbol, connections, panelId) : null
-  return resolveSymbol(symbol, source, useDirectory(source ? connections : []), received)
+  const arriving = useSyncExternalStore(subscribeSourcesArriving, sourcesArriving, sourcesArriving)
+  return resolveSymbol(
+    symbol,
+    source,
+    useDirectory(source ? connections : []),
+    received,
+    arriving && connections.length > 0,
+  )
 }

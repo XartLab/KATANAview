@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { zoneOffsetMs, zonedParts } from '@katanaview/chart'
 import { displayZone } from './current'
+import { uiNow } from './ui-clock'
 import { intlLocale } from '../i18n/intl-locale'
 import { localZoneName, type DisplayZone } from './zone-core'
 
@@ -63,7 +64,7 @@ export function sameDay(a: number, b: number, zone: DisplayZone = displayZone())
  * milliseconds：带不带毫秒（非时间柱几根可以同一秒开，整份文件统一）。
  */
 /** 当天（按显示时区）只写时分秒，隔天的带日期：旧时间不能看着像刚刚。 */
-export function formatTimeOrDateTime(time: number, now = Date.now(), zone: DisplayZone = displayZone()): string {
+export function formatTimeOrDateTime(time: number, now = uiNow(), zone: DisplayZone = displayZone()): string {
   return formatDate(time, zone) === formatDate(now, zone) ? formatTime(time, false, zone) : formatDateTime(time, zone)
 }
 

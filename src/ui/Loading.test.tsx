@@ -5,8 +5,8 @@ import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../i18n/i18n'
 import { Loading } from './Loading'
-import { LoadingBoundary } from './LoadingBoundary'
-import { LoadingView } from './LoadingView'
+import { OrbitLoadingBoundary } from './OrbitLoadingBoundary'
+import { OrbitLoadingView } from './OrbitLoadingView'
 import { LoadingSkeleton } from './LoadingSkeleton'
 
 const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
@@ -48,7 +48,7 @@ describe('Loading', () => {
     expect(renderToStaticMarkup(<LoadingSkeleton label="X" lines={3} />)).not.toContain('正在载入')
   })
   it('fill 给撑满父级的类', () => {
-    expect(renderToStaticMarkup(<LoadingBoundary fill>内容</LoadingBoundary>)).toContain('is-fill')
+    expect(renderToStaticMarkup(<OrbitLoadingBoundary fill>内容</OrbitLoadingBoundary>)).toContain('is-fill')
   })
   it('等待时用组件库的圆形加载，数据到达后卸载', () => {
     expect(renderToStaticMarkup(<Loading phase="slow" />)).toContain('data-slot="motion-loader"')
@@ -57,9 +57,20 @@ describe('Loading', () => {
 })
 
 // 画法按所处的一段（#1234）：计时在 loading-gate.test.ts，这里看每一段画了什么；点重试用 e2e/analysis.spec.ts 的真实点击。
-const view = (phase: 'loading' | 'slow' | 'timeout' | null, extra: Partial<Parameters<typeof LoadingView>[0]> = {}) =>
+const view = (
+  phase: 'loading' | 'slow' | 'timeout' | null,
+  extra: Partial<Parameters<typeof OrbitLoadingView>[0]> = {},
+) =>
   renderToStaticMarkup(
-    <LoadingView phase={phase} what="涨停池" source="本机服务" rows={3} measured={false} fill={false} {...extra} />,
+    <OrbitLoadingView
+      phase={phase}
+      what="涨停池"
+      source="本机服务"
+      rows={3}
+      measured={false}
+      fill={false}
+      {...extra}
+    />,
   )
 
 describe('LoadingView', () => {
@@ -118,7 +129,7 @@ describe('LoadingView', () => {
     function Probe() {
       // 直接调用 LoadingView 取它返回的元素树（它的 hook 在 Probe 的渲染里跑），再找重试按钮点一下。
       // 应用里的 LoadingView 只补文字、返回包里的 LoadingView 元素（#1860）：再把那个元素的函数调一次，取到真正画出来的树。
-      const outer = LoadingView({
+      const outer = OrbitLoadingView({
         phase: 'timeout',
         what: '涨停池',
         source: '本机服务',

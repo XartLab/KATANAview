@@ -70,7 +70,7 @@ export function DistributionChart({
         }))}
         totals={totalsOf(summary)}
         height={fill ? 'fill' : undefined}
-        empty={reason ? <ReasonText reason={reason} /> : '—'}
+        empty={reason ? <ReasonText reason={reason} /> : t`没有数据`}
       />
     </figure>
   )
