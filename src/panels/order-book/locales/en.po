@@ -186,6 +186,7 @@ msgid "价差内"
 msgstr "Inside spread"
 
 #: src/panels/order-book/PaperRoute.tsx
+#: src/panels/order-book/RouteDepth.tsx
 #: src/panels/order-book/spec.tsx
 msgid "价格"
 msgstr "Price"
@@ -256,9 +257,17 @@ msgstr "Center last price"
 msgid "最新成交"
 msgstr "Last trade"
 
+#: src/panels/order-book/RouteDepth.tsx
+msgid "最终换入"
+msgstr "Amount received"
+
 #: src/panels/order-book/spec.tsx
 msgid "净变化"
 msgstr "Net change"
+
+#: src/panels/order-book/RouteDepth.tsx
+msgid "分配"
+msgstr "Allocation"
 
 #: src/panels/order-book/PaperRoute.tsx
 msgid "分配量"
@@ -373,6 +382,14 @@ msgstr ""
 msgid "可选，按委托价过滤"
 msgstr ""
 
+#: src/panels/order-book/RouteDepth.tsx
+msgid "各场所独立计算至本次询价量，按首段含费价排序。点累计量仅填入新询价。"
+msgstr "Each venue is capped at the requested size and ranked by the all-in price of the first leg. Select a cumulative quantity to fill a new quote request."
+
+#: src/panels/order-book/RouteDepth.tsx
+msgid "合并可用深度"
+msgstr "Consolidated depth"
+
 #: src/panels/order-book/LiveBook.tsx
 #: src/panels/order-book/SpotCross.tsx
 msgid "合成兑换试算"
@@ -382,9 +399,21 @@ msgstr ""
 msgid "同量最优单场所"
 msgstr ""
 
+#: src/panels/order-book/RouteDepth.tsx
+msgid "同量换出路径"
+msgstr "Routes for the same sell size"
+
 #: src/panels/order-book/PaperRoute.tsx
 msgid "同量比价"
 msgstr ""
+
+#: src/panels/order-book/RouteDepth.tsx
+msgid "含费单价"
+msgstr "All-in unit price"
+
+#: src/panels/order-book/RouteDepth.tsx
+msgid "含费可用深度"
+msgstr "Available depth after fees"
 
 #: src/panels/order-book/PaperRoute.tsx
 msgid "含费均价"
@@ -420,6 +449,7 @@ msgid "固定中线，分开滚动买卖盘"
 msgstr "Pin the center line and scroll each side separately"
 
 #: src/panels/order-book/PaperRoute.tsx
+#: src/panels/order-book/RouteDepth.tsx
 #: src/panels/order-book/RouteReceipts.tsx
 msgid "场所"
 msgstr "Exchange"
@@ -476,6 +506,10 @@ msgstr "Center this level"
 msgid "左右并列"
 msgstr "Side by side"
 
+#: src/panels/order-book/RouteDepth.tsx
+msgid "已按各场所数量步长和整单费用求解"
+msgstr "Optimized using the lot size for each venue and total fees"
+
 #: src/panels/order-book/SpotCross.tsx
 msgid "已换部分汇率"
 msgstr ""
@@ -487,6 +521,10 @@ msgstr ""
 #: src/panels/order-book/OrderBookBody.tsx
 msgid "已连"
 msgstr "Connected"
+
+#: src/panels/order-book/RouteDepth.tsx
+msgid "已选"
+msgstr "Selected"
 
 #: src/panels/order-book/spec.tsx
 msgid "布局"
@@ -801,6 +839,10 @@ msgstr "Not connected"
 msgid "未连接行情源"
 msgstr "Market data disconnected"
 
+#: src/panels/order-book/RouteDepth.tsx
+msgid "本档可成"
+msgstr "Available here"
+
 #: src/panels/order-book/spec.tsx
 msgid "标记价位"
 msgstr "Mark price level"
@@ -841,6 +883,10 @@ msgstr ""
 #: src/panels/order-book/LiveBook.tsx
 msgid "正在等订单簿"
 msgstr "Waiting for the order book"
+
+#: src/panels/order-book/RouteDepth.tsx
+msgid "步长组合超出求解范围，显示可行分配，未保证最优"
+msgstr "The search limit was reached. This allocation is feasible but may not be optimal."
 
 #: src/panels/order-book/spec.tsx
 msgid "每侧档数"
@@ -968,6 +1014,10 @@ msgstr "Empty book"
 msgid "第二个盘口已断线"
 msgstr ""
 
+#: src/panels/order-book/RouteDepth.tsx
+msgid "第二段不可成交"
+msgstr "Second leg unavailable"
+
 #: src/panels/order-book/PaperRoute.tsx
 msgid "第二段兑换"
 msgstr ""
@@ -996,6 +1046,14 @@ msgstr "Compact"
 msgid "累计"
 msgstr "Cumulative"
 
+#: src/panels/order-book/RouteDepth.tsx
+msgid "累计含费均价"
+msgstr "Cumulative all-in VWAP"
+
+#: src/panels/order-book/RouteDepth.tsx
+msgid "累计量"
+msgstr "Cumulative size"
+
 #: src/panels/order-book/spec.tsx
 msgid "累计阶梯线"
 msgstr "Cumulative depth line"
@@ -1005,6 +1063,7 @@ msgid "经典"
 msgstr "Classic"
 
 #: src/panels/order-book/PaperRoute.tsx
+#: src/panels/order-book/RouteDepth.tsx
 msgid "结余"
 msgstr ""
 
@@ -1116,6 +1175,14 @@ msgstr "Funding rate"
 msgid "足迹"
 msgstr "Footprint"
 
+#: src/panels/order-book/RouteDepth.tsx
+msgid "跨场所"
+msgstr "Multiple venues"
+
+#: src/panels/order-book/RouteDepth.tsx
+msgid "路径"
+msgstr "Route"
+
 #: src/panels/order-book/RouteReceipts.tsx
 msgid "路由成交回报"
 msgstr ""
@@ -1213,6 +1280,10 @@ msgstr ""
 #: src/panels/order-book/spec.tsx
 msgid "风暴"
 msgstr "Storm"
+
+#: src/panels/order-book/RouteDepth.tsx
+msgid "首段净收"
+msgstr "Net proceeds"
 
 #: src/panels/order-book/PaperRoute.tsx
 msgid "首段节省"

@@ -15,6 +15,7 @@ import { usePanelHost } from '../kit/host'
 import { ListTable } from '../kit/table/ListTable'
 import { readAccounts } from '../ledger-tables/ledger-view'
 import { useLedgerRead } from '../ledger-tables/use-ledger'
+import { RouteDepth } from './RouteDepth'
 import { RouteReceipts, type SubmittedRoute } from './RouteReceipts'
 import { spotPair } from './spot-cross'
 import type { Source } from './use-book'
@@ -368,6 +369,15 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
               { id: 'used', label: t`当日已用`, width: 90, cell: (r) => display(r.turnover) },
               { id: 'room', label: t`剩余额度`, width: 90, cell: (r) => (r.credit === null ? '—' : display(r.credit)) },
             ]}
+          />
+          <RouteDepth
+            quote={quote}
+            label={label}
+            account={drill.state.account}
+            onQuantity={(qty) => {
+              clear()
+              setAmount(qty)
+            }}
           />
           {quote.conversion && (
             <StatStrip

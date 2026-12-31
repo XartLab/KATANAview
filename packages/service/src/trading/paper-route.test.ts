@@ -146,6 +146,204 @@ describe('标准盘口路由', () => {
     })
   })
 
+  const stepped = (id: string, price: number, step: string, fee = '0') => ({
+    ...market(id, 'ALPHA-USD.' + id, price, fee),
+    spec: { ...spec, ref: 'ALPHA-USD.' + id, qtyStep: step, minQty: step },
+  })
+  const references = (books: (typeof a)[]) => books.map((m) => ({ account: m.account, instrument: m.spec.ref }))
+
+  it('两种步长任一优先都会卡尾数，精确组合同时减少两边的最大可发量', () => {
+    const books = [stepped('a', 100, '0.2'), stepped('b', 101, '0.3')]
+    const input = { venues: references(books), side: 'buy' as const, qty: '0.7', requireFull: true }
+    const result = planRoute(input, books, 'q', T0)
+    expect(result).toMatchObject({
+      ok: true,
+      quote: {
+        solver: 'exact',
+        qty: '0.7',
+        unfilled: '0',
+        total: '70.3',
+        legs: [
+          { account: 'a', qty: '0.4' },
+          { account: 'b', qty: '0.3' },
+        ],
+        venues: [
+          { routed: '0.4', alone: { qty: '0.6', depth: [{ qty: '0.6', price: '100', fee: '0' }] } },
+          { routed: '0.3', alone: { qty: '0.6', depth: [{ qty: '0.6', price: '101', fee: '0' }] } },
+        ],
+      },
+    })
+    expect(result.ok && result.quote.blocked).toBeUndefined()
+    expect(result.ok && result.quote.comparison).toBeUndefined()
+    expect(planRoute({ ...input, qty: '0.79' }, books, 'q', T0)).toMatchObject({
+      ok: true,
+      quote: {
+        solver: 'exact',
+        qty: '0.7',
+        unfilled: '0.09',
+        blocked: 'partial',
+      },
+    })
+  })
+
+  it('已能全成也要比较净额，买入最省、卖出最多，独立场所同量才计算节省', () => {
+    for (const side of ['buy', 'sell'] as const) {
+      const buy = side === 'buy'
+      const books = [
+        stepped('a', buy ? 100 : 110, '0.2', '0.001'),
+        stepped('b', buy ? 101 : 109, '0.3'),
+        stepped('c', buy ? 150 : 100, '0.1'),
+      ]
+      const result = planRoute({ venues: references(books), side, qty: '0.7' }, books, 'q', T0)
+      expect(result).toMatchObject({
+        ok: true,
+        quote: {
+          solver: 'exact',
+          qty: '0.7',
+          unfilled: '0',
+          total: buy ? '70.34' : '76.656',
+          fees: buy ? '0.04' : '0.044',
+          legs: [
+            { account: 'a', qty: '0.4' },
+            { account: 'b', qty: '0.3' },
+          ],
+          comparison: { account: 'c', saving: buy ? '34.66' : '6.656' },
+        },
+      })
+    }
+  })
+
+  it('最小委托量按每一档向上取整，独立报价也应为后档保留可发手数', () => {
+    const m = stepped('a', 100, '0.1')
+    m.spec.minQty = '0.25'
+    m.book.asks = [
+      { price: 100, amount: 0.4 },
+      { price: 101, amount: 0.3 },
+    ]
+    const books = [m, { ...stepped('b', 102, '0.2'), cash: ZERO }]
+    const result = planRoute({ venues: references(books), side: 'buy', qty: '0.6' }, books, 'q', T0)
+    expect(result).toMatchObject({
+      ok: true,
+      quote: {
+        solver: 'exact',
+        qty: '0.6',
+        total: '60.3',
+        venues: [
+          {
+            alone: {
+              qty: '0.6',
+              depth: [
+                { price: '100', qty: '0.3' },
+                { price: '101', qty: '0.3' },
+              ],
+            },
+          },
+          { alone: { qty: '0', depth: [] } },
+        ],
+      },
+    })
+  })
+
+  it('卖出先最大化可成交量，保留不同比例的前档以同时满足剩余额度、持仓和逐档限价', () => {
+    const m = stepped('a', 110, '0.1', '0.001')
+    m.book.bids = [
+      { price: 110, amount: 0.2 },
+      { price: 100, amount: 0.2 },
+      { price: 90, amount: 0.1 },
+    ]
+    const books = [
+      { ...m, cap: '40', turnover: dec('10'), held: dec('0.3') },
+      { ...stepped('b', 120, '0.2'), held: ZERO },
+    ]
+    const input = { venues: references(books), side: 'sell' as const, qty: '0.4' }
+    expect(planRoute(input, books, 'q', T0)).toMatchObject({
+      ok: true,
+      quote: {
+        solver: 'exact',
+        qty: '0.3',
+        unfilled: '0.1',
+        total: '29.97',
+        fees: '0.03',
+        legs: [
+          { price: '110', qty: '0.1' },
+          { price: '100', qty: '0.1' },
+          { price: '90', qty: '0.1' },
+        ],
+      },
+    })
+    expect(planRoute({ ...input, limit: '100' }, books, 'q', T0)).toMatchObject({
+      ok: true,
+      quote: {
+        solver: 'exact',
+        qty: '0.2',
+        total: '21.978',
+        legs: [{ price: '110', qty: '0.2' }],
+      },
+    })
+  })
+
+  it('三种步长与逐场所额度的全部小规模组合，逐一核对最大可成量及同量含费最优值', () => {
+    const books = [
+      { ...stepped('a', 100, '0.2', '0.001'), cap: '80' },
+      { ...stepped('b', 100.5, '0.3', '0.003'), cap: '60.3' },
+      { ...stepped('c', 99.8, '0.5', '0.002'), cap: '49.9' },
+    ]
+    books[0]!.spec.minQty = '0.3'
+    // 独立列出 4 × 3 × 2 个可行组合，按十分之一单位比较，不使用求解器的候选表。
+    for (const side of ['buy', 'sell'] as const) {
+      const net = books.map((book) =>
+        dec(String(book.book.asks[0]!.price)).times(
+          side === 'buy' ? dec('1').plus(book.rates.commissionRate) : dec('1').minus(book.rates.commissionRate),
+        ),
+      )
+      for (let demand = 1; demand <= 21; demand++) {
+        let filled = 0,
+          best = ZERO
+        for (const x of [0, 4, 6, 8])
+          for (const y of [0, 3, 6])
+            for (const z of [0, 5]) {
+              const qty = x + y + z
+              if (qty > demand || qty < filled) continue
+              const total = net[0]!.times(x).plus(net[1]!.times(y)).plus(net[2]!.times(z)).div(10)
+              if (qty > filled || (side === 'buy' ? total.lt(best) : total.gt(best))) {
+                filled = qty
+                best = total
+              }
+            }
+        const result = planRoute(
+          { venues: references(books), side, qty: dec('0.1').times(demand).toFixed() },
+          books,
+          'q',
+          T0,
+        )
+        expect(result).toMatchObject({
+          ok: true,
+          quote: { solver: 'exact', qty: dec('0.1').times(filled).toFixed(), total: best.toFixed() },
+        })
+      }
+    }
+  })
+
+  it('按确定的枚举上限降级，保持原限价、全量门槛和同帧可复核性；同质盘口沿用原路径', () => {
+    const books = [stepped('a', 100, '0.000001'), stepped('b', 101, '0.1')]
+    const quote = () =>
+      planRoute({ venues: references(books), side: 'buy', qty: '6', limit: '100', requireFull: true }, books, 'q', T0)
+    const first = quote()
+    expect(first).toMatchObject({
+      ok: true,
+      quote: {
+        solver: 'bounded',
+        qty: '5',
+        unfilled: '1',
+        blocked: 'partial',
+        legs: [{ account: 'a', qty: '5' }],
+      },
+    })
+    expect(quote()).toEqual(first)
+    const pooled = planRoute({ venues, side: 'buy', qty: '1' }, [a, b], 'q', T0)
+    expect(pooled.ok && pooled.quote.solver).toBeUndefined()
+  })
+
   it('两段路由按委托号而非成交顺序核对，价格与费用相抵仍需提示，缺量不记节省', () => {
     const sale = { account: 'a', instrument: 'X', price: '100', qty: '1', fee: '1' }
     const ticket = {

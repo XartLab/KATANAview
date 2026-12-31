@@ -21,7 +21,7 @@ import { byKey } from './market-breakdown'
 export type ExposureBy = 'base' | 'market' | 'instrument' | 'assetClass' | 'currency' | 'strategy'
 
 // 股票同代码不一定是同一标的；币的现货和不同场所的合约按台账登记的基础币合并。
-const baseOf = (leaf: BookLeaf, spec: InstrumentSpec | undefined) =>
+export const baseOf = (leaf: BookLeaf, spec: InstrumentSpec | undefined) =>
   spec?.kind === 'stock' ? leaf.instrument : spec?.base || leaf.instrument
 
 export const exposureCategory = (id: string | null) => CATEGORIES.find(([key]) => key !== 'all' && key === id)
@@ -164,6 +164,20 @@ function stressSum(legs: readonly StressLeg[]): StressLoss | null {
   return { price, fx, loss: price.plus(fx) }
 }
 
+// 压力和历史风险共用台账的一段盈亏，数量是有符号的持仓单位，反向合约由台账按倒数价计算。
+export function holdingMove(leaf: BookLeaf, spec: InstrumentSpec, qty: Dec, from: string, to: string) {
+  const delta = unrealizedPnl(
+    {
+      qty: leaf.qty,
+      avgPrice: from,
+      lots: [{ id: leaf.id, direction: qty.gt(0) ? 'long' : 'short', qty: qty.abs().toFixed(), price: from, time: 0 }],
+    },
+    spec,
+    to,
+  )
+  return delta ? dec(delta.amount) : null
+}
+
 // 同一持仓只重估一次。先在原汇率计价差，再把压力后市值（合约只用浮盈）按新汇率折算。
 // 交叉项只进入汇率贡献。不把账户现金、保证金或已平损益当成持仓的外汇风险。
 export function portfolioStress(
@@ -200,26 +214,8 @@ export function portfolioStress(
       if (!target || !leaf.mark) return missing('price')
       if (!rate?.gt(0)) return missing('rate')
 
-      // 把当下的标记价作为差额起点，复用台账的有符号方向、张数乘数和反向合约倒数价公式。
-      const delta = unrealizedPnl(
-        {
-          qty: leaf.qty,
-          avgPrice: leaf.mark,
-          lots: [
-            {
-              id: leaf.id,
-              direction: qty.gt(0) ? 'long' : 'short',
-              qty: qty.abs().toFixed(),
-              price: leaf.mark,
-              time: 0,
-            },
-          ],
-        },
-        spec,
-        target.toFixed(),
-      )
-      if (!delta) return missing('price')
-      const move = dec(delta.amount)
+      const move = holdingMove(leaf, spec, qty, leaf.mark, target.toFixed())
+      if (!move) return missing('price')
       const price = move.times(rate).negated()
       let fx = ZERO
       if (!domestic && !fxChange.isZero()) {

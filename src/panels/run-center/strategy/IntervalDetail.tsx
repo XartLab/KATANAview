@@ -41,6 +41,7 @@ import { interventionActionName, interventionSourceName, interventionOutcomeName
 import type { StrategyView } from './types'
 import { orderStatus } from './activity'
 import { useSubmissionBook, ExecutionBook } from './ExecutionBook'
+import { bookEvents } from './book-events'
 import { useCostBasisLabels } from './use-cost-exclusions'
 import { fillKey } from './selection'
 import './interval-detail.css'
@@ -618,7 +619,7 @@ export function IntervalDetail({
     order.instrumentId,
     order.submittedAt,
   )
-  const arrival = shared ?? local
+  const arrival = result?.archived ? null : (shared ?? local)
   const fills = priceFromBook(
     view.costFills.filter((f) => keys.has(f.order)),
     arrival?.book,
@@ -725,7 +726,15 @@ export function IntervalDetail({
           )}
         </div>
       )}
-      {arrival && <ExecutionBook response={arrival} comparison={depth} history={{ rows, view, lookup }} />}
+      {arrival && (
+        <ExecutionBook
+          response={arrival}
+          comparison={depth}
+          history={{ rows, view, lookup }}
+          events={snapshot?.verified && !result?.archived ? bookEvents(snapshot.window, rows, row, fills) : []}
+          buy={order.orderSide === 'BUY'}
+        />
+      )}
       {cost && (
         <div className="kc-interval-participation">
           <StatStrip

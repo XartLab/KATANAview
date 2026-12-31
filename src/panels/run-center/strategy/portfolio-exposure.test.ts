@@ -7,6 +7,7 @@ import { bookOverview, usdRates } from '../../ledger-tables/book-overview'
 import { strategyLots } from '../../ledger-tables/strategy-lots'
 import { UNKNOWN_OWNER, type Owner } from '../../ledger-tables/attribution'
 import { exposureLeaves, portfolioExposure, portfolioStress, type ExposureBy } from './portfolio-exposure'
+import { stressHistory, stressPairs } from './portfolio-stress-history'
 
 const BTC = 'BTCUSDT-PERP.OKX'
 const SPOT = 'BTCUSDT.BINANCE'
@@ -368,4 +369,85 @@ it('缺价、缺汇率、未知乘数或失效持仓会暂停所属分组和总�
   expect(blocked.missing).toBe(2)
   expect(blocked.groups.every((g) => !g.result)).toBe(true)
   expect(portfolioStress(rows, stressSpecs, stressRates, { ...params, pricePct: -100 })).toBeNull()
+})
+
+const dayMs = 86_400_000
+const bars = (value: (i: number) => number) =>
+  Array.from({ length: 22 }, (_, i) => ({ settleAt: i * dayMs, close: String(value(i)) }))
+const fxPairs = [
+  { ref: 'USDCNY.SIM', category: 'forex', product: 'spot', base: 'USD', quote: 'CNY' },
+  { ref: 'USDTUSD.SIM', category: 'crypto', product: 'spot', base: 'USDT', quote: 'USD' },
+  { ref: 'BTCUSD.SIM', category: 'crypto', product: 'spot', base: 'BTC', quote: 'USD' },
+] as const
+function historicalBook() {
+  return {
+    leaves: stressLeaves([position('a', STOCK, '8'), position('b', simulated, '-3')]),
+    specs: stressSpecs,
+    unit: 'USD',
+    basis: 'history' as const,
+    by: 'position' as const,
+    until: 20 * dayMs,
+    rates: stressRates,
+    paths: stressPairs(['CNY', 'USDT'], 'USD', fxPairs).paths,
+    closes: new Map([
+      [STOCK, bars((i) => 100 + i)],
+      [simulated, bars((i) => (i === 20 ? 98 : 100))],
+      ['USDCNY.SIM', bars((i) => (i === 20 ? 16 : 8))],
+      ['USDTUSD.SIM', bars((i) => (i === 20 ? 0.5 : 1))],
+    ]),
+  }
+}
+
+it('历史组合按同步两端汇率折市值，合约按期末折算；负贡献与总损失在各维度准确相加，未来价格不进入样本', () => {
+  const input = historicalBook()
+  for (const by of ['position', 'account', 'asset'] as const) {
+    const result = stressHistory({ ...input, by })
+    expect(result.periods).toHaveLength(20)
+    const report = result.report!
+    // 前 19 段各赚 1，最后股票 119 → 60，空头赚 6，合计损失 53。
+    expect(report.count).toBe(1)
+    expect(report.loss).toBeCloseTo(53)
+    expect(report.risk).toBeCloseTo(54 / Math.sqrt(20))
+    expect(report.groups.map((g) => g.loss)).toEqual([59, -6])
+    expect(report.groups[1].risk).toBeLessThan(0)
+    expect(report.groups.reduce((n, g) => n + g.risk!, 0)).toBeCloseTo(report.risk)
+  }
+})
+
+it('历史缺汇率时即使有现汇也不回填，仅显式恒汇率情景和同币子集仍可算；报价重复或收盘错时不给完整样本', () => {
+  const input = historicalBook()
+  input.closes.delete('USDCNY.SIM')
+  expect(stressHistory(input).report).toBeNull()
+  expect(stressHistory({ ...input, basis: 'fixed' }).report?.risk).toBeCloseTo(9.6 / Math.sqrt(20))
+  const subset = stressHistory({ ...input, unit: 'CNY', basis: 'native' })
+  expect(subset.count).toBe(1)
+  expect(subset.report?.risk).toBe(0)
+  const prices = bars(() => 8)
+  input.closes.set('USDCNY.SIM', [...prices, prices[7]])
+  const duplicate = stressHistory(input)
+  expect(duplicate.periods).toHaveLength(18)
+  expect(duplicate.report).toBeNull()
+  input.closes.set(
+    STOCK,
+    prices.map((p) => ({ ...p, settleAt: p.settleAt + 1 })),
+  )
+  expect(stressHistory(input).periods).toHaveLength(0)
+})
+
+it('币本位逐段按倒数价折回基础币；跨币种只用真实可取的现货路径，不拿只读参考目录补历史', () => {
+  const input = historicalBook()
+  input.leaves = stressLeaves([position('a', INVERSE, '3')])
+  input.closes.set(
+    INVERSE,
+    bars((i) => (i === 20 ? 80 : 100)),
+  )
+  input.closes.set(
+    'BTCUSD.SIM',
+    bars((i) => (i === 20 ? 80 : 100)),
+  )
+  input.paths = stressPairs(['BTC'], 'USD', fxPairs).paths
+  expect(stressHistory(input).report?.loss).toBeCloseTo(60)
+  const pairs = stressPairs(['BTC'], 'CNY', fxPairs)
+  expect(stressHistory({ ...input, unit: 'CNY', paths: pairs.paths }).report?.loss).toBeCloseTo(60 * 16)
+  expect(stressPairs(['BTC'], 'CNY', fxPairs, new Set(['USDCNY.SIM'])).paths).toHaveLength(0)
 })

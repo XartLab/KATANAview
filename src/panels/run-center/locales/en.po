@@ -1014,6 +1014,10 @@ msgstr ""
 msgid "上面是现在的数量，看过再回答。"
 msgstr "The quantities above are current. Check them before answering."
 
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "下一档价量"
+msgstr "Next price and size"
+
 #: src/panels/run-center/strategy/ExecutionBook.tsx
 msgid "下一档超出限价"
 msgstr ""
@@ -1223,6 +1227,10 @@ msgstr ""
 msgid "不需要登录（内网或本机邮件服务器）"
 msgstr "No login needed (LAN or local mail server)"
 
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "与提交时盘口对照"
+msgstr "Compared with submission"
+
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
 msgid "两个因子没有独立波动，请更换参考因子"
 msgstr ""
@@ -1295,6 +1303,7 @@ msgstr ""
 #: src/panels/run-center/strategy/CostScenarios.tsx
 #: src/panels/run-center/strategy/OrderJourney.tsx
 #: src/panels/run-center/strategy/PortfolioFunding.tsx
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
 #: src/panels/run-center/strategy/PortfolioStatement.tsx
 msgid "买入"
 msgstr "Buy"
@@ -1314,6 +1323,10 @@ msgstr "Bids"
 #: src/panels/run-center/strategy/ExecutionBook.tsx
 msgid "买卖"
 msgstr "Side"
+
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "买卖价差"
+msgstr "Bid-ask spread"
 
 #: src/panels/run-center/strategy/ExecutionBook.tsx
 msgid "买盘"
@@ -1344,6 +1357,10 @@ msgstr "Loss"
 #: src/panels/run-center/strategy/PortfolioFunding.tsx
 msgid "互撤组"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "交收受限"
+msgstr "Settlement restriction"
 
 #: src/panels/run-center/strategy/PortfolioFunding.tsx
 msgid "交收锁定"
@@ -1454,6 +1471,10 @@ msgstr ""
 msgid "仅品种合计"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "仅在副本内按锁定的前十档依次成交。先卖后买，不预支未成交卖款。返回即丢弃副本，不发单、不改账户和草稿。"
+msgstr "Only the top ten levels of the frozen book are available. Sales settle before purchases. Leaving discards the copy without sending orders or changing accounts or drafts."
+
 #: src/panels/run-center/timeline/SignalReview.tsx
 msgid "仅在留出段按记录顺序选取互不重叠的观察区间，缺行情不补位。秩相关比较信号与后续市场涨跌，同值并列。下表随所选时长显示入样记录，已下单与未下单均按信号方向估算。"
 msgstr ""
@@ -1478,6 +1499,10 @@ msgstr ""
 msgid "仅查看"
 msgstr ""
 
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "仅比较两帧可见挂单，不套用委托限价或推断撮合先后。"
+msgstr "Only visible liquidity in the two snapshots is compared. No order limit or assumed fill sequence is applied."
+
 #: src/panels/run-center/strategy/PortfolioLimitCheck.tsx
 msgid "仅监测"
 msgstr ""
@@ -1485,6 +1510,10 @@ msgstr ""
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 msgid "仅看已关联子单"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
+msgid "仅计结算币与展示币相同的持仓"
+msgstr "Only positions settled in the display currency"
 
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "仅部分"
@@ -2319,6 +2348,10 @@ msgstr ""
 msgid "再平衡试算缺口"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "再平衡隔离撮合"
+msgstr "Isolated rebalance matching"
+
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "再涨 {pct}% 碰线"
 msgstr "hits the line {pct}% higher"
@@ -2397,6 +2430,7 @@ msgstr "Minimum buy is {min} shares; above that, add {step} shares at a time."
 
 #. placeholder {0}: report.count
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
 msgid "最差的 {0} 段"
 msgstr ""
 
@@ -2476,6 +2510,7 @@ msgid "最近快照"
 msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
+#: src/panels/run-center/strategy/ExecutionBook.tsx
 msgid "最近成交"
 msgstr "Last trade"
 
@@ -2543,6 +2578,10 @@ msgstr "Freeze"
 #: src/panels/run-center/strategy/PortfolioStatement.tsx
 msgid "净出入金"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "净成交"
+msgstr "Net filled"
 
 #: src/panels/run-center/strategy/PortfolioCapital.tsx
 msgid "净持仓"
@@ -2885,6 +2924,10 @@ msgstr ""
 msgid "剔除重叠窗口后训练样本不足"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "副本账户"
+msgstr "Account copy"
+
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "剩余价差"
 msgstr "Residual spread"
@@ -2892,6 +2935,10 @@ msgstr "Residual spread"
 #: src/panels/run-center/strategy/PortfolioLots.tsx
 msgid "剩余偏离"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "剩余可用"
+msgstr "Remaining balance"
 
 #: src/panels/run-center/strategy/PortfolioFunding.tsx
 msgid "剩余名义金额"
@@ -3100,6 +3147,7 @@ msgstr ""
 #: src/panels/run-center/strategy/CostScenarios.tsx
 #: src/panels/run-center/strategy/OrderJourney.tsx
 #: src/panels/run-center/strategy/PortfolioFunding.tsx
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
 #: src/panels/run-center/strategy/PortfolioStatement.tsx
 msgid "卖出"
 msgstr "Sell"
@@ -3202,6 +3250,10 @@ msgstr "Historical backtest results. Parameters are picked in-sample; the out-of
 msgid "历史回测结果。没有跑滚动样本外，从这些组里挑最好的会高估。"
 msgstr "Historical backtest results. No walk-forward test was run, so picking the best of these overstates performance."
 
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
+msgid "历史归因口径"
+msgstr "Historical attribution basis"
+
 #: src/panels/run-center/strategy/CostScenarios.tsx
 msgid "历史成交额不足"
 msgstr ""
@@ -3218,6 +3270,14 @@ msgstr ""
 msgid "历史核对差异"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
+msgid "历史汇率"
+msgstr "Historical FX rates"
+
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
+msgid "历史波动与尾部损失贡献"
+msgstr "Historical volatility and tail loss contributions"
+
 #: src/panels/run-center/strategy/ExecutionBook.tsx
 msgid "历史盘口"
 msgstr ""
@@ -3229,6 +3289,14 @@ msgstr ""
 #: src/panels/run-center/strategy/CostScenarios.tsx
 msgid "历史范围"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
+msgid "历史风险汇总"
+msgstr "Historical risk summary"
+
+#: src/panels/run-center/strategy/PortfolioStress.tsx
+msgid "历史风险贡献"
+msgstr "Historical risk contributions"
 
 #: src/panels/run-center/strategy/PortfolioReplay.tsx
 msgid "压力下日量保留"
@@ -3257,6 +3325,10 @@ msgstr ""
 #: src/panels/run-center/strategy/PortfolioStress.tsx
 msgid "压力损失贡献"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "原含在途"
+msgstr "Initial incl. pending"
 
 #: src/panels/run-center/EngineLocks.tsx
 #: src/panels/run-center/InstancesView.tsx
@@ -3758,6 +3830,10 @@ msgstr ""
 msgid "可用不足"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "可用余额不足"
+msgstr "Insufficient balance"
+
 #: src/panels/run-center/TaskRuns.tsx
 msgid "可用写工具（只进待确认）"
 msgstr "May use write tools (Pending only)"
@@ -3785,6 +3861,14 @@ msgstr "May protect a position, so the emergency stop keeps it. Not confirmed re
 #: src/panels/run-center/strategy/CostScenarios.tsx
 msgid "可覆盖窗口"
 msgstr ""
+
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "可见买量"
+msgstr "Visible bid size"
+
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "可见卖量"
+msgstr "Visible ask size"
 
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 msgid "台"
@@ -3917,6 +4001,10 @@ msgstr ""
 msgid "同品种还有不归这个实例的仓位，停止不会动它："
 msgstr "Positions on the same instrument that do not belong to this instance. Stopping does not touch them:"
 
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
+msgid "同币持仓"
+msgstr "Same-currency positions"
+
 #: src/panels/run-center/strategy/PortfolioPerformance.tsx
 msgid "同币种、同起止时刻"
 msgstr ""
@@ -3942,6 +4030,10 @@ msgstr ""
 msgid "同步"
 msgstr "Sync"
 
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
+msgid "同步区间"
+msgstr "Aligned periods"
+
 #: src/panels/run-center/strategy/PortfolioPerformance.tsx
 msgid "同步日收益对比"
 msgstr ""
@@ -3953,6 +4045,14 @@ msgstr ""
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "同类订单成本"
 msgstr "Cost of similar orders"
+
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "同量对手盘均价"
+msgstr "Opposite side VWAP at equal size"
+
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "同量覆盖"
+msgstr "Same-size coverage"
 
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 msgid "名义价值"
@@ -4162,6 +4262,7 @@ msgstr "Against your position and not reduce-only, so it was canceled too. If it
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 #: src/panels/run-center/strategy/PortfolioFunding.tsx
 #: src/panels/run-center/strategy/PortfolioLots.tsx
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
 #: src/panels/run-center/strategy/PortfolioOptimizer.tsx
 #: src/panels/run-center/strategy/PortfolioPerformance.tsx
@@ -4171,6 +4272,7 @@ msgstr "Against your position and not reduce-only, so it was canceled too. If it
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
 #: src/panels/run-center/strategy/PortfolioStatement.tsx
 #: src/panels/run-center/strategy/PortfolioStress.tsx
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
 #: src/panels/run-center/strategy/PortfolioWeights.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
@@ -4214,6 +4316,10 @@ msgstr "Status"
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "回报冲突"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "回报序号"
+msgstr "Fill ID"
 
 #: src/panels/run-center/strategy/OrderJourney.tsx
 msgid "回报时序"
@@ -4371,6 +4477,14 @@ msgstr "After backfill completes"
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
 msgid "因子方差贡献"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
+msgid "固定当前数量，取近 120 天相隔 24 小时的同步收盘。股票和现货按两端市值差，合约按期末汇率折算区间盈亏。波动为样本标准差，尾部损失取组合最差 5% 的平均损失。"
+msgstr "With quantities held constant, use aligned closing prices 24 hours apart from the last 120 days. Stocks and spot use changes in market value. Contract P&L uses end-of-period FX. Volatility is the sample standard deviation. Tail loss is the mean loss over the worst 5% of periods."
+
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
+msgid "固定当前汇率，仅模拟价格变化"
+msgstr "FX rates held at current levels. Only prices change."
 
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
 msgid "固定所选权重，比较同期收盘收益。尾部取最差 5% 的平均损失，负贡献表示抵消风险。剩余波动还包含其他共同因素。"
@@ -4773,6 +4887,10 @@ msgstr "Order price"
 #: src/panels/run-center/strategy/ExecutionFillLinks.tsx
 msgid "委托到成交耗时"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "委托序号"
+msgstr "Order ID"
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "委托或成交编号冲突"
@@ -5218,12 +5336,17 @@ msgid "尾部"
 msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioReplay.tsx
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
 msgid "尾部损失"
 msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
 msgid "尾部损失 · bp"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
+msgid "尾部损失贡献"
+msgstr "Tail loss contribution"
 
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
 msgid "尾部损失贡献 bp"
@@ -5448,6 +5571,10 @@ msgstr "On"
 msgid "已归集总敞口"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "已成"
+msgstr "Filled"
+
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "已成 / 数量"
 msgstr ""
@@ -5459,8 +5586,13 @@ msgstr "Filled / Target"
 
 #: src/panels/run-center/strategy/activity.ts
 #: src/panels/run-center/strategy/PortfolioFunding.tsx
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
 msgid "已成交"
 msgstr "Filled"
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "已扣费用"
+msgstr "Fees deducted"
 
 #: src/panels/run-center/strategy/ExecutionIssues.tsx
 msgid "已报全成，累计成交量与目标不符"
@@ -5513,6 +5645,10 @@ msgstr "Canceled"
 #: src/panels/run-center/EstopReport.tsx
 msgid "已撤 {0}"
 msgstr "Canceled {0}"
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "已撤余量"
+msgstr "Remainder canceled"
 
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
 msgid "已核对品种"
@@ -5670,6 +5806,7 @@ msgstr "Inverse contracts, no amount {0}"
 #: src/panels/run-center/strategy/PortfolioCapital.tsx
 #: src/panels/run-center/strategy/PortfolioHistory.tsx
 #: src/panels/run-center/strategy/PortfolioLimitCheck.tsx
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
 msgid "币种"
 msgstr "Currency"
 
@@ -5818,6 +5955,10 @@ msgstr "Annualised"
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "序"
+msgstr "No."
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "序号"
 msgstr "No."
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
@@ -6464,6 +6605,14 @@ msgstr "Pending"
 msgid "待撤"
 msgstr "Cancel pending"
 
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "待撮合"
+msgstr "Awaiting match"
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "待撮合净量"
+msgstr "Pending net quantity"
+
 #: src/panels/run-center/strategy/activity.ts
 msgid "待改单"
 msgstr ""
@@ -6486,6 +6635,7 @@ msgstr ""
 
 #: src/panels/run-center/EstopReport.tsx
 #: src/panels/run-center/strategy/analysis-engine.ts
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
 msgid "待确认"
 msgstr "Pending"
 
@@ -6658,6 +6808,10 @@ msgstr ""
 msgid "总额"
 msgstr "Total"
 
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
+msgid "恒汇率情景"
+msgstr "Constant FX scenario"
+
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/use-exception-resolve.tsx
@@ -6742,6 +6896,7 @@ msgid "成交了 {filled}，撤掉 {rest}"
 msgstr "Filled {filled}, canceled {rest}"
 
 #: src/panels/run-center/strategy/ExecutionFills.tsx
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "成交价"
 msgstr "Fill price"
@@ -6783,9 +6938,29 @@ msgstr ""
 msgid "成交后中价"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "成交后可卖"
+msgstr "Sellable after fills"
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "成交后可用"
+msgstr "Available after fill"
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "成交后持仓"
+msgstr "Position after fill"
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "成交后权重"
+msgstr "Weight after fills"
+
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "成交后涨跌按买卖方向计算，正数有利，未扣费。"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "成交后目标缺口"
+msgstr "Target gaps after fills"
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "成交后表现"
@@ -6801,6 +6976,7 @@ msgstr ""
 
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 #: src/panels/run-center/strategy/IntervalDetail.tsx
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
 msgid "成交均价"
 msgstr "Avg fill price"
 
@@ -7285,6 +7461,10 @@ msgstr "Open interest"
 msgid "持仓 {0}"
 msgstr "Positions {0}"
 
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
+msgid "持仓不可核对"
+msgstr "Position cannot be reconciled"
+
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "持仓不是 U 本位，或缺合约乘数，算不出还能走多少"
 msgstr "The position is not USDT-margined or its multiplier is missing, so the remaining move cannot be computed"
@@ -7326,6 +7506,7 @@ msgid "持仓手续费"
 msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioCapital.tsx
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
 msgid "持仓数"
 msgstr ""
 
@@ -7816,6 +7997,10 @@ msgstr "Push results"
 msgid "推送这份报告"
 msgstr "Push this report"
 
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "提交"
+msgstr "Submission"
+
 #: src/panels/run-center/PlanLevelsDialog.tsx
 msgid "提交后撤掉止盈单。"
 msgstr ""
@@ -7904,6 +8089,10 @@ msgstr "Search candidates"
 msgid "搜索提醒"
 msgstr "Search alerts"
 
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "撤余量"
+msgstr "Cancel remainder"
+
 #: src/panels/run-center/EstopReport.tsx
 msgid "撤前已成交"
 msgstr "Filled before cancel"
@@ -7939,14 +8128,27 @@ msgstr "Cancel failed"
 msgid "撤失败 {0}"
 msgstr "Cancel failed {0}"
 
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "撤销剩余"
+msgstr "Cancel all remaining"
+
 #: src/panels/run-center/strategy/ExecutionFillLinks.tsx
 #: src/panels/run-center/strategy/OrderJourney.tsx
 msgid "播放"
 msgstr "Play"
 
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "撮合下一档"
+msgstr "Match next level"
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "撮合可用深度"
+msgstr "Match available depth"
+
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/strategy/InstanceReturns.tsx
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
 msgid "操作"
 msgstr "Actions"
 
@@ -8230,6 +8432,10 @@ msgstr ""
 msgid "数量精度限制"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "数量缺口"
+msgstr "Quantity gap"
+
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "整单实现价差"
 msgstr ""
@@ -8278,6 +8484,10 @@ msgstr "A new task has no report yet: save it, run it once, then come back to pr
 msgid "新增亏损"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "新增交收锁定"
+msgstr "New settlement hold"
+
 #: src/panels/run-center/strategy/PortfolioLimitCheck.tsx
 msgid "新增名义金额"
 msgstr ""
@@ -8305,6 +8515,7 @@ msgstr "New silence"
 #: src/panels/run-center/strategy/ExecutionFills.tsx
 #: src/panels/run-center/strategy/PortfolioFunding.tsx
 #: src/panels/run-center/strategy/PortfolioLimitCheck.tsx
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
 #: src/panels/run-center/strategy/PortfolioStatement.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "方向"
@@ -8395,6 +8606,14 @@ msgstr ""
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "无法补录"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "无盘口"
+msgstr "No book"
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "无纸盘费率的子单沿用单边假设费率"
+msgstr "Orders without paper rates use the assumed one-way fee rate"
 
 #: src/panels/run-center/strategy/AccountExposure.tsx
 #: src/panels/run-center/strategy/PortfolioStress.tsx
@@ -8847,6 +9066,10 @@ msgstr "Interrupted by a service restart"
 msgid "期初"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "期初可用"
+msgstr "Opening balance"
+
 #: src/panels/run-center/strategy/PortfolioHistory.tsx
 msgid "期初权益"
 msgstr ""
@@ -8936,6 +9159,10 @@ msgstr ""
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "未归属"
 msgstr "Unassigned"
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "未成"
+msgstr "Unfilled"
 
 #: src/panels/run-center/strategy/StrategyBenchmarks.tsx
 msgid "未成交"
@@ -9044,6 +9271,10 @@ msgstr "Stop not confirmed: no receipt from the engine"
 msgid "未联动"
 msgstr "Unlinked"
 
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "未覆盖缺口"
+msgstr "Uncovered gap"
+
 #: src/panels/run-center/strategy/MarketUptime.tsx
 msgid "未观测 {gap}"
 msgstr ""
@@ -9144,6 +9375,10 @@ msgstr ""
 msgid "末段连续记录"
 msgstr ""
 
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "末笔成交"
+msgstr "Final fill"
+
 #: src/panels/run-center/strategy/VenueResults.tsx
 msgid "末级单 · 按单数"
 msgstr ""
@@ -9216,6 +9451,10 @@ msgstr "Under local matching the engine state folder is inside the local service
 msgid "本次参考订单"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "本次成交"
+msgstr "Fill size"
+
 #: src/panels/run-center/strategy/ExecutionCheck.tsx
 msgid "本次核对未列出这笔订单的差异"
 msgstr ""
@@ -9223,6 +9462,10 @@ msgstr ""
 #: src/panels/run-center/strategy/ExecutionCheck.tsx
 msgid "本次核对未覆盖全部成交或手续费"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "本次费用"
+msgstr "Fill fee"
 
 #: src/panels/run-center/strategy/PortfolioPlan.tsx
 msgid "本笔后可用"
@@ -9790,6 +10033,10 @@ msgstr ""
 msgid "正在读取提醒…"
 msgstr "Loading alerts…"
 
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "正在读取该时点盘口"
+msgstr "Loading snapshot"
+
 #: src/panels/run-center/strategy/StrategyBenchmarks.tsx
 msgid "正在读取逐笔"
 msgstr ""
@@ -10083,6 +10330,10 @@ msgstr "No model available: {said}"
 msgid "没有同场所、同产品和同报价币的有效成交额。"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
+msgid "没有同步收盘区间"
+msgstr "No aligned closing periods"
+
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
 msgid "没有同账户、同币种且品种可比的参考权重计划"
 msgstr ""
@@ -10160,6 +10411,10 @@ msgstr "No working orders"
 msgid "没有改动"
 msgstr "Nothing changed"
 
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "没有更多对手盘"
+msgstr "No more opposite liquidity"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "没有未解除的告警"
 msgstr "No unresolved alerts"
@@ -10171,6 +10426,10 @@ msgstr "No stop"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "没有渠道投递"
 msgstr "No channel delivery"
+
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
+msgid "没有符合口径的持仓"
+msgstr "No eligible positions"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "没有符合的提醒"
@@ -10274,6 +10533,10 @@ msgstr ""
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "波动率窗口（根）"
 msgstr "Volatility window (bars)"
+
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
+msgid "波动贡献"
+msgstr "Volatility contribution"
 
 #: src/panels/run-center/strategy/PortfolioReplay.tsx
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
@@ -10598,6 +10861,7 @@ msgstr "Version unchecked"
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/strategy/AccountExposure.tsx
 #: src/panels/run-center/strategy/PortfolioCapital.tsx
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
 #: src/panels/run-center/strategy/PortfolioStress.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
@@ -10696,6 +10960,10 @@ msgstr ""
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "用途"
 msgstr "Role"
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "申报量"
+msgstr "Submitted size"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "申请放宽限额"
@@ -10830,6 +11098,14 @@ msgstr ""
 msgid "盘口匹配"
 msgstr ""
 
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "盘口时点"
+msgstr "Book time"
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "盘口来源"
+msgstr "Book source"
+
 #: src/panels/run-center/strategy/PortfolioOptimizer.tsx
 msgid "目标"
 msgstr "Goal"
@@ -10842,6 +11118,7 @@ msgstr "Target quantity"
 msgid "目标数量减去含在途数量，未取整"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
 #: src/panels/run-center/strategy/PortfolioWeights.tsx
 msgid "目标权重"
@@ -10932,6 +11209,7 @@ msgstr "The research instrument does not match the execution venue's tradable in
 
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/strategy/analysis.ts
+#: src/panels/run-center/strategy/ExecutionBook.tsx
 #: src/panels/run-center/strategy/ExecutionLatency.tsx
 #: src/panels/run-center/strategy/OrderJourney.tsx
 msgid "确认"
@@ -10987,6 +11265,10 @@ msgstr "Limits loosen confirmed"
 #: src/panels/run-center/strategy/VenueResults.tsx
 msgid "确认样本"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "确认模拟委托"
+msgstr "Confirm simulated orders"
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "确认耗时"
@@ -11418,6 +11700,7 @@ msgid "组合权重矩阵"
 msgstr "Portfolio weight matrix"
 
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
 msgid "组合波动"
 msgstr ""
 
@@ -11536,6 +11819,10 @@ msgstr ""
 msgid "缺到达中价"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
+msgid "缺历史收盘"
+msgstr "Missing historical closes"
+
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "缺口"
 msgstr "Gaps"
@@ -11561,6 +11848,18 @@ msgstr ""
 #: src/panels/run-center/strategy/PortfolioReplay.tsx
 msgid "缺同期成交量或数量单位，无法比较放大后的容量"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
+msgid "缺同步历史汇率"
+msgstr "Missing aligned FX rates"
+
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
+msgid "缺品种单位"
+msgstr "Missing instrument units"
+
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
+msgid "缺回放时间"
+msgstr "Missing replay time"
 
 #: src/panels/run-center/strategy/MarketUptime.tsx
 msgid "缺基准"
@@ -11673,6 +11972,7 @@ msgid "缺母单、有效时段或限价记录，无法计算区间基准。"
 msgstr "A verified parent, time window and price history are required."
 
 #: src/panels/run-center/strategy/PortfolioStress.tsx
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
 msgid "缺汇率"
 msgstr ""
 
@@ -11849,6 +12149,10 @@ msgstr ""
 #: src/panels/run-center/strategy/PortfolioOptimizer.tsx
 msgid "至少需要 {MIN_RETURNS} 段同期收盘收益，目前有 {observations} 段"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
+msgid "至少需要 {MIN_RETURNS} 段同步收益"
+msgstr "At least {MIN_RETURNS} aligned returns are required"
 
 #: src/panels/run-center/strategy/PortfolioHistory.tsx
 msgid "至少需要两个不同时刻的权益快照"
@@ -12056,6 +12360,10 @@ msgstr "Rules"
 msgid "规则已保存"
 msgstr "Rule saved"
 
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "规格或账户不匹配"
+msgstr "Instrument or account mismatch"
+
 #: src/panels/run-center/strategy/CostScenarios.tsx
 msgid "规模与时长对照"
 msgstr ""
@@ -12126,6 +12434,7 @@ msgid "计入委托"
 msgstr ""
 
 #: src/panels/run-center/strategy/AccountExposure.tsx
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
 msgid "计入持仓"
 msgstr ""
 
@@ -12428,6 +12737,14 @@ msgstr ""
 msgid "该时段暂无实例干预记录"
 msgstr ""
 
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "该时点没有可核实的双边盘口"
+msgstr "No verifiable two-sided book at this time"
+
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "该时点盘口读取失败"
+msgstr "Could not read this snapshot"
+
 #: src/panels/run-center/strategy/ExecutionIssues.tsx
 msgid "该机器人已无异常"
 msgstr ""
@@ -12563,6 +12880,14 @@ msgstr ""
 msgid "读取执行基准"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
+msgid "读取收盘与汇率"
+msgstr "Loading closes and FX rates"
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "读取盘口"
+msgstr "Loading order book"
+
 #: src/panels/run-center/strategy/PortfolioLimitCheck.tsx
 msgid "调拨前"
 msgstr ""
@@ -12610,6 +12935,7 @@ msgstr ""
 #: src/panels/run-center/strategy/PortfolioLimitCheck.tsx
 #: src/panels/run-center/strategy/PortfolioPlan.tsx
 #: src/panels/run-center/strategy/PortfolioStress.tsx
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "账户"
 msgstr "Account"
@@ -12841,6 +13167,7 @@ msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 #: src/panels/run-center/strategy/PortfolioStress.tsx
+#: src/panels/run-center/strategy/PortfolioStressHistory.tsx
 msgid "资产"
 msgstr "Assets"
 
@@ -12916,6 +13243,10 @@ msgstr ""
 #: src/panels/run-center/strategy/CostScenarios.tsx
 msgid "超出样本"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "超出涨跌停范围"
+msgstr "Outside price limits"
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "超出留存期"
@@ -13158,6 +13489,10 @@ msgstr "Back to {backLabel}"
 #: src/panels/run-center/strategy/MarketUptime.tsx
 msgid "返回中断记录"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "返回再平衡试算"
+msgstr "Back to rebalance preview"
 
 #: src/panels/run-center/strategy/PortfolioStress.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
@@ -13820,12 +14155,17 @@ msgstr ""
 
 #: src/panels/run-center/strategy/activity.ts
 #: src/panels/run-center/strategy/analysis.ts
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
 msgid "部分成交"
 msgstr "Partially filled"
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "部分成交缺少观察时点中价或计价币不一致，仅列逐笔结果"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "部分股票缺少涨跌停价，只按锁定的盘口撮合"
+msgstr "Some stocks lack price limits. Only the frozen order book constrains execution."
 
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "配置的线：警戒线 {warn}%，停止线 {stop}%"
@@ -13939,6 +14279,10 @@ msgstr "Lock trading (reduce-only), pause strategy instances and stop the engine
 #: src/panels/run-center/strategy/PortfolioOptimizer.tsx
 msgid "锁定"
 msgstr "Lock"
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "锁定时刻"
+msgstr "Snapshot time"
 
 #: src/panels/run-center/strategy/PortfolioOptimizer.tsx
 msgid "锁定权重超过单项上限，请提高上限"
@@ -14087,6 +14431,22 @@ msgstr "Limits not in place, not halted yet"
 msgid "隐藏"
 msgstr "Hide"
 
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "隔离成交回报"
+msgstr "Simulated fills"
+
+#: src/panels/run-center/strategy/PortfolioPlan.tsx
+msgid "隔离撮合"
+msgstr "Isolated matching"
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "隔离模拟委托"
+msgstr "Isolated orders"
+
+#: src/panels/run-center/strategy/PortfolioMatching.tsx
+msgid "隔离账户结算"
+msgstr "Account settlement"
+
 #: src/panels/run-center/strategy/analysis-engine.ts
 msgid "需到交易所处理"
 msgstr ""
@@ -14106,6 +14466,10 @@ msgstr ""
 #: src/panels/run-center/email-presets.ts
 msgid "需管理员开 SMTP 验证；发不出先问管理员。"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioPlan.tsx
+msgid "需要可分配的模拟委托和独立账户映射"
+msgstr "Allocatable orders and distinct simulated accounts are required"
 
 #: src/panels/run-center/strategy/PortfolioHistory.tsx
 msgid "需要同一币种下至少两条有入账记录的策略"
@@ -14248,6 +14612,10 @@ msgstr ""
 #: src/panels/run-center/strategy/ExecutionLatency.tsx
 msgid "首笔"
 msgstr ""
+
+#: src/panels/run-center/strategy/ExecutionBook.tsx
+msgid "首笔成交"
+msgstr "First fill"
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "首笔成交耗时"

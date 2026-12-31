@@ -36,7 +36,7 @@ export function AccountExposure({
   const [picked, setPicked] = useState<string>()
   const [showPnl, setShowPnl] = useState(false)
   const [showStress, setShowStress] = useState(false)
-  const { input, scope, scopes, overviewOf, summaries, ratesOf } = useBookOverview(wanted, by)
+  const { input, scope, scopes, overviewOf, summaries, ratesOf, directory } = useBookOverview(wanted, by)
   const all = exposureLeaves(input, scope)
   const choices = [...new Map(all.map(({ account }) => [account.id, account])).values()]
   const selected = choices.find((a) => a.id === only)
@@ -170,6 +170,16 @@ export function AccountExposure({
           leaves={leaves}
           specs={input.specs}
           defaultUnit={unit}
+          directory={directory}
+          replayUntil={
+            scope === 'replay'
+              ? leaves.reduce(
+                  (time, leaf) =>
+                    Math.min(time, input.accounts.find((a) => a.id === leaf.account.id)?.replay?.lastTime ?? 0),
+                  Infinity,
+                )
+              : undefined
+          }
           ratesOf={ratesOf}
           amount={amount}
           inspect={inspect}

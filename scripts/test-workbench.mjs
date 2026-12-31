@@ -36,6 +36,7 @@ const filters = new Set([
   'packages/market/src/wire/engine-history.test.ts',
   'packages/service/src/engines/engine-history.test.ts',
   'packages/service/src/trading/paper-route.test.ts',
+  'packages/service/src/trading/paper-cross.test.ts',
   'packages/service/src/trading/paper.test.ts',
   'packages/service/src/trading/trading-protocol.test.ts',
   'packages/service/src/trading/matching-rollback.test.ts',

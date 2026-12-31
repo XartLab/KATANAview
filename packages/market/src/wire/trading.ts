@@ -58,9 +58,25 @@ export type PaperRouteQuote = {
   fees: string
   average: string
   legs: PaperRouteLeg[]
+  solver?: 'exact' | 'bounded'
   blocked?: 'partial' | 'minimum'
   comparison?: { account: string; saving: string }
-  conversion?: { base: string; qty: string; spent: string; fees: string; remainder: string; legs: PaperRouteLeg[] }
+  conversion?: {
+    base: string
+    qty: string
+    spent: string
+    fees: string
+    remainder: string
+    legs: PaperRouteLeg[]
+    // 同一换出量下的两段结果。空账户表示首段跨场所分配。
+    paths?: {
+      account: string | null
+      proceeds: string
+      qty: string | null
+      remainder: string | null
+      selected: boolean
+    }[]
+  }
   venues: {
     account: string
     instrument: string
@@ -71,7 +87,7 @@ export type PaperRouteQuote = {
     feeRate: string
     credit: string | null
     turnover: string
-    alone: { qty: string; average: string | null }
+    alone: { qty: string; average: string | null; depth?: PaperRouteLeg[] }
   }[]
 }
 export type PaperRouteResult = { ok: true; quote: PaperRouteQuote } | Rejected

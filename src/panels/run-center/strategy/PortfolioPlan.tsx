@@ -10,6 +10,8 @@ import type { RebalanceInput, Rebalance } from '../../ledger-tables/rebalance'
 import { fitLots, lotChoices } from './portfolio-lots'
 import type { Asset, Constraints, alignedReturns } from './portfolio-optimizer'
 import { simulatePlan, type PlanFunding } from './portfolio-plan'
+import { copyPlan, type MatchingPlan } from './portfolio-matching'
+import { PortfolioMatching } from './PortfolioMatching'
 import { PortfolioRisk } from './PortfolioRisk'
 
 type Props = ReturnType<typeof alignedReturns> & {
@@ -41,6 +43,8 @@ export function PortfolioPlan({
   const [coverage, setCoverage] = useState(100)
   const [fitMode, setFitMode] = useState(true)
   const [showRisk, setShowRisk] = useState(false)
+  const [copy, setCopy] = useState<MatchingPlan | null>(null)
+  if (copy) return <PortfolioMatching initial={copy} close={() => setCopy(null)} />
   const groups = lotChoices(input, original, weights, rules.limit)
   const symbols = input.target.items.map((item) => item.instrument)
   // 新建仓位可在模拟时按各户资金分配，不能因为原试算没有持仓比例就丢掉全部买入候选。
@@ -71,6 +75,7 @@ export function PortfolioPlan({
   const plan = simulatePlan(input, rows, funding, base, assets, cov, rules, coverage)
   if (!plan)
     return <div className="kc-gate-missing" role="status">{t`需要同币种、未归档的模拟账户和完整的组合估值`}</div>
+  const isolated = copyPlan(input, plan, base, rules.feeBp)
   const unit = input.target.currency
   const accountFees = plan.accounts.some((w) => !w.account.paper)
   const reason = {
@@ -110,6 +115,8 @@ export function PortfolioPlan({
           unit="%"
           onValue={setCoverage}
         />
+        <Button size="sm" disabled={!isolated} onClick={() => setCopy(isolated)}>{t`隔离撮合`}</Button>
+        {!isolated && <span>{t`需要可分配的模拟委托和独立账户映射`}</span>}
         <Button size="sm" aria-pressed={showRisk} onClick={() => setShowRisk(!showRisk)}>{t`核对模拟后风险`}</Button>
       </div>
       <div className="kc-cost-note">

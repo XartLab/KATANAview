@@ -12,7 +12,9 @@ import type { StrategyView } from './types'
 import type { ExecutionRow } from './execution-monitor'
 import { dec } from '@katanaview/ledger'
 import type { DataSource } from '../../../connections/sources/source-types'
-import { formatDateTime } from '../../../time/format'
+import { formatDate, formatTime } from '../../../time/format'
+import { Segmented } from '../../../ui/Segmented'
+import { bookEventDelta, type BookEvent } from './book-events'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import {
   type compareDepth,
@@ -229,55 +231,157 @@ function DailyQuotes({
   )
 }
 
+function EventComparison({
+  result,
+  buy,
+  quantity,
+}: {
+  result: NonNullable<ReturnType<typeof bookEventDelta>>
+  buy: boolean
+  quantity: string | null
+}) {
+  const { t } = useLingui()
+  const { before, after, delta } = result
+  const hint = (key: keyof typeof delta) => {
+    const change = delta[key]
+    return (
+      <>
+        {t`提交`} {format(before[key])} · Δ {change && dec(change).gt(0) ? '+' : ''}
+        {format(change)}
+      </>
+    )
+  }
+  return (
+    <div className="kc-interval-participation">
+      <StatStrip
+        label={t`与提交时盘口对照`}
+        items={[
+          { id: 'event-mid', label: t`中价`, value: format(after.mid), hint: hint('mid') },
+          { id: 'event-spread', label: t`买卖价差`, value: format(after.spread), hint: hint('spread') },
+          {
+            id: 'event-depth',
+            label: buy ? t`可见卖量` : t`可见买量`,
+            value: sizeText(after.depth),
+            hint: hint('depth'),
+          },
+          ...(quantity
+            ? [{ id: 'event-average', label: t`同量对手盘均价`, value: format(after.average), hint: hint('average') }]
+            : []),
+        ]}
+      />
+      <div className="kc-cost-note">
+        {quantity && (
+          <>
+            {t`同量覆盖`} {sizeText(before.covered)} → {sizeText(after.covered)} / {sizeText(quantity)} ·{' '}
+          </>
+        )}
+        {t`仅比较两帧可见挂单，不套用委托限价或推断撮合先后。`}
+      </div>
+    </div>
+  )
+}
+
 export function ExecutionBook({
   history,
   response,
   comparison,
+  events,
+  buy,
 }: {
   history: QuoteHistory
   response: Response
   comparison: ReturnType<typeof compareDepth> | null
+  events: BookEvent[]
+  buy: boolean
 }) {
   const { t } = useLingui()
   const zone = useDisplayZone()
   const [daily, setDaily] = useState(false)
-  const { book, failed, time } = response
-  if (!book)
-    return <div className="kc-cost-note">{failed ? t`下单时盘口读取失败` : t`下单时刻没有可核实的双边盘口`}</div>
-  const levels = (rows: Book['bids']) => rows.map(({ price, amount }) => ({ price, size: amount }))
-  const all = [...book.bids, ...book.asks]
-  const places = (key: 'price' | 'amount') => Math.max(...all.map((row) => dec(String(row[key])).decimalPlaces() ?? 0))
+  const [moment, setMoment] = useState('submit')
+  const labels = { ack: t`确认`, first: t`首笔成交`, last: t`末笔成交`, latest: t`最近成交` }
+  const event = events.find((e) => e.kind === moment)
+  const target = useSubmissionBook(event ? response.source : null, response.instrument, event?.time)
+  const selected = event ? target : response
+  const book = selected?.book
+  const time = event?.time ?? response.time
+  const quantity = comparison?.issue === null ? comparison.quantity : null
+  const delta = event && target ? bookEventDelta(response, target, event.time, buy, quantity) : null
+  const unavailable = response.failed ? t`下单时盘口读取失败` : t`下单时刻没有可核实的双边盘口`
+  if (!response.book && !events.length) return <div className="kc-cost-note">{unavailable}</div>
   return (
     <details className="kc-exec-snapshot">
       <summary>
-        {t`下单时盘口`} · {formatDateTime(time, zone)} · {t`中价`} {book.mid}
+        {event ? labels[event.kind] : t`下单时盘口`} · {formatDate(time, zone)} {formatTime(time, true, zone)}
+        {book && (
+          <>
+            {' '}
+            · {t`中价`} {book.mid}
+          </>
+        )}
       </summary>
-      {comparison && <DepthComparison result={comparison} />}
-      {comparison?.issue === null && (
+      {events.length > 0 && (
+        <Segmented
+          size="sm"
+          label={t`盘口时点`}
+          value={event?.kind ?? 'submit'}
+          options={[['submit', t`提交`], ...events.map(({ kind }) => [kind, labels[kind]] as const)]}
+          onValue={(id) => {
+            if (id) {
+              setMoment(id)
+              setDaily(false)
+            }
+          }}
+        />
+      )}
+      {!book && (
+        <div role="status" className="kc-cost-note">
+          {!event
+            ? unavailable
+            : !selected
+              ? t`正在读取该时点盘口`
+              : selected.failed
+                ? t`该时点盘口读取失败`
+                : t`该时点没有可核实的双边盘口`}
+        </div>
+      )}
+      {event && book && !delta && <div className="kc-cost-note">{unavailable}</div>}
+      {delta && <EventComparison result={delta} buy={buy} quantity={quantity} />}
+      {!event && comparison && <DepthComparison result={comparison} />}
+      {!event && comparison?.issue === null && (
         <>
           <Button size="sm" aria-pressed={daily} onClick={() => setDaily(!daily)}>{t`跨规模逐日价差`}</Button>
           {daily && <DailyQuotes history={history} response={response} comparison={comparison} />}
         </>
       )}
-      <OrderBook
-        bids={levels(book.bids)}
-        asks={levels(book.asks)}
-        priceDecimals={places('price')}
-        sizeDecimals={places('amount')}
-        formatSize={(value) => sizeText(String(value))}
-        depth={5}
-        labels={{
-          list: t`历史盘口`,
-          modes: { group: t`显示方向`, both: t`买卖`, bids: t`买盘`, asks: t`卖盘` },
-          tick: t`合并价位`,
-          columns: { price: t`价格`, size: t`挂单量`, total: t`累计量` },
-          bid: t`买`,
-          ask: t`卖`,
-          spread: t`价差`,
-          share: (bid, ask) => t`买 ${bid} · 卖 ${ask}`,
-          empty: t`无挂单`,
-        }}
-      />
+      {book && <HistoricalBook book={book} />}
     </details>
+  )
+}
+
+function HistoricalBook({ book }: { book: Book }) {
+  const { t } = useLingui()
+  const levels = (rows: Book['bids']) => rows.map(({ price, amount }) => ({ price, size: amount }))
+  const all = [...book.bids, ...book.asks]
+  const places = (key: 'price' | 'amount') => Math.max(...all.map((row) => dec(String(row[key])).decimalPlaces() ?? 0))
+  return (
+    <OrderBook
+      bids={levels(book.bids)}
+      asks={levels(book.asks)}
+      priceDecimals={places('price')}
+      sizeDecimals={places('amount')}
+      formatSize={(value) => sizeText(String(value))}
+      depth={5}
+      labels={{
+        list: t`历史盘口`,
+        modes: { group: t`显示方向`, both: t`买卖`, bids: t`买盘`, asks: t`卖盘` },
+        tick: t`合并价位`,
+        columns: { price: t`价格`, size: t`挂单量`, total: t`累计量` },
+        bid: t`买`,
+        ask: t`卖`,
+        spread: t`价差`,
+        share: (bid, ask) => t`买 ${bid} · 卖 ${ask}`,
+        empty: t`无挂单`,
+      }}
+    />
   )
 }

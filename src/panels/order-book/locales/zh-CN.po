@@ -186,6 +186,7 @@ msgid "价差内"
 msgstr "价差内"
 
 #: src/panels/order-book/PaperRoute.tsx
+#: src/panels/order-book/RouteDepth.tsx
 #: src/panels/order-book/spec.tsx
 msgid "价格"
 msgstr "价格"
@@ -256,9 +257,17 @@ msgstr "最新价居中"
 msgid "最新成交"
 msgstr "最新成交"
 
+#: src/panels/order-book/RouteDepth.tsx
+msgid "最终换入"
+msgstr "最终换入"
+
 #: src/panels/order-book/spec.tsx
 msgid "净变化"
 msgstr "净变化"
+
+#: src/panels/order-book/RouteDepth.tsx
+msgid "分配"
+msgstr "分配"
 
 #: src/panels/order-book/PaperRoute.tsx
 msgid "分配量"
@@ -373,6 +382,14 @@ msgstr "可选"
 msgid "可选，按委托价过滤"
 msgstr "可选，按委托价过滤"
 
+#: src/panels/order-book/RouteDepth.tsx
+msgid "各场所独立计算至本次询价量，按首段含费价排序。点累计量仅填入新询价。"
+msgstr "各场所独立计算至本次询价量，按首段含费价排序。点累计量仅填入新询价。"
+
+#: src/panels/order-book/RouteDepth.tsx
+msgid "合并可用深度"
+msgstr "合并可用深度"
+
 #: src/panels/order-book/LiveBook.tsx
 #: src/panels/order-book/SpotCross.tsx
 msgid "合成兑换试算"
@@ -382,9 +399,21 @@ msgstr "合成兑换试算"
 msgid "同量最优单场所"
 msgstr "同量最优单场所"
 
+#: src/panels/order-book/RouteDepth.tsx
+msgid "同量换出路径"
+msgstr "同量换出路径"
+
 #: src/panels/order-book/PaperRoute.tsx
 msgid "同量比价"
 msgstr "同量比价"
+
+#: src/panels/order-book/RouteDepth.tsx
+msgid "含费单价"
+msgstr "含费单价"
+
+#: src/panels/order-book/RouteDepth.tsx
+msgid "含费可用深度"
+msgstr "含费可用深度"
 
 #: src/panels/order-book/PaperRoute.tsx
 msgid "含费均价"
@@ -420,6 +449,7 @@ msgid "固定中线，分开滚动买卖盘"
 msgstr "固定中线，分开滚动买卖盘"
 
 #: src/panels/order-book/PaperRoute.tsx
+#: src/panels/order-book/RouteDepth.tsx
 #: src/panels/order-book/RouteReceipts.tsx
 msgid "场所"
 msgstr "场所"
@@ -476,6 +506,10 @@ msgstr "居中查看"
 msgid "左右并列"
 msgstr "左右并列"
 
+#: src/panels/order-book/RouteDepth.tsx
+msgid "已按各场所数量步长和整单费用求解"
+msgstr "已按各场所数量步长和整单费用求解"
+
 #: src/panels/order-book/SpotCross.tsx
 msgid "已换部分汇率"
 msgstr "已换部分汇率"
@@ -487,6 +521,10 @@ msgstr "已核平"
 #: src/panels/order-book/OrderBookBody.tsx
 msgid "已连"
 msgstr "已连"
+
+#: src/panels/order-book/RouteDepth.tsx
+msgid "已选"
+msgstr "已选"
 
 #: src/panels/order-book/spec.tsx
 msgid "布局"
@@ -801,6 +839,10 @@ msgstr "未连接"
 msgid "未连接行情源"
 msgstr "未连接行情源"
 
+#: src/panels/order-book/RouteDepth.tsx
+msgid "本档可成"
+msgstr "本档可成"
+
 #: src/panels/order-book/spec.tsx
 msgid "标记价位"
 msgstr "标记价位"
@@ -841,6 +883,10 @@ msgstr "模拟智能路由"
 #: src/panels/order-book/LiveBook.tsx
 msgid "正在等订单簿"
 msgstr "正在等订单簿"
+
+#: src/panels/order-book/RouteDepth.tsx
+msgid "步长组合超出求解范围，显示可行分配，未保证最优"
+msgstr "步长组合超出求解范围，显示可行分配，未保证最优"
 
 #: src/panels/order-book/spec.tsx
 msgid "每侧档数"
@@ -968,6 +1014,10 @@ msgstr "空本"
 msgid "第二个盘口已断线"
 msgstr "第二个盘口已断线"
 
+#: src/panels/order-book/RouteDepth.tsx
+msgid "第二段不可成交"
+msgstr "第二段不可成交"
+
 #: src/panels/order-book/PaperRoute.tsx
 msgid "第二段兑换"
 msgstr "第二段兑换"
@@ -996,6 +1046,14 @@ msgstr "紧凑"
 msgid "累计"
 msgstr "累计"
 
+#: src/panels/order-book/RouteDepth.tsx
+msgid "累计含费均价"
+msgstr "累计含费均价"
+
+#: src/panels/order-book/RouteDepth.tsx
+msgid "累计量"
+msgstr "累计量"
+
 #: src/panels/order-book/spec.tsx
 msgid "累计阶梯线"
 msgstr "累计阶梯线"
@@ -1005,6 +1063,7 @@ msgid "经典"
 msgstr "经典"
 
 #: src/panels/order-book/PaperRoute.tsx
+#: src/panels/order-book/RouteDepth.tsx
 msgid "结余"
 msgstr "结余"
 
@@ -1116,6 +1175,14 @@ msgstr "资金费率"
 msgid "足迹"
 msgstr "足迹"
 
+#: src/panels/order-book/RouteDepth.tsx
+msgid "跨场所"
+msgstr "跨场所"
+
+#: src/panels/order-book/RouteDepth.tsx
+msgid "路径"
+msgstr "路径"
+
 #: src/panels/order-book/RouteReceipts.tsx
 msgid "路由成交回报"
 msgstr "路由成交回报"
@@ -1213,6 +1280,10 @@ msgstr "预计收到"
 #: src/panels/order-book/spec.tsx
 msgid "风暴"
 msgstr "风暴"
+
+#: src/panels/order-book/RouteDepth.tsx
+msgid "首段净收"
+msgstr "首段净收"
 
 #: src/panels/order-book/PaperRoute.tsx
 msgid "首段节省"

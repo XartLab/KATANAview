@@ -24,7 +24,9 @@ import type {
   TradingResult,
   Rejected,
 } from '@katanaview/market/wire/trading'
+import { bestConversion } from './paper-cross.ts'
 import type { createPaper } from './paper.ts'
+import { solveRouteLots } from './paper-route-lots.ts'
 
 type Input = TradingOpParams<'order.routeQuote'>
 type Depth = NonNullable<ReturnType<ReturnType<typeof createPaper>['routeDepth']>>
@@ -161,21 +163,46 @@ export function planRoute(input: Input, markets: Market[], id: string, time: num
   type Plan = ReturnType<typeof allocate>
   const better = (a: Plan, b: Plan) =>
     a.filled.gt(b.filled) || (a.filled.eq(b.filled) && (buy ? a.total.lt(b.total) : a.total.gt(b.total)))
+  const single = input.singleVenue || venues.length === 1
+  const discrete =
+    !single &&
+    markets.some(({ spec }) => !dec(spec.qtyStep!).eq(first.qtyStep!) || dec(spec.minQty ?? '0').gt(spec.qtyStep!))
+  // 贪心即使凑够数量，也可能为末尾一手吃到更差的价格。异构手数总是同时比较可成交量和含费净额。
+  const solution = discrete
+    ? solveRouteLots(
+        levels,
+        markets.map(({ spec }, index) => ({
+          ...room[index]!,
+          step: dec(spec.qtyStep!),
+          minimum: dec(spec.minQty ?? '0'),
+        })),
+        requested,
+        buy,
+      )
+    : null
+  // 仍在原盘口顺序上复用逐档限额、余额、费用和最小委托量核算，求解器只决定每档选多少。
+  const selected = (takes: Map<number, Dec>) =>
+    levels.flatMap((level, rank) => {
+      const amount = takes.get(rank)
+      return amount ? [{ ...level, amount }] : []
+    })
   const best = venues
     .map((row, index) => {
-      const plan = allocate(levels.filter((l) => l.index === index))
-      row.alone = { qty: canon(plan.filled), average: plan.filled.gt(0) ? canon(plan.total.div(plan.filled)) : null }
+      const plan = allocate(solution ? selected(solution.alone[index]!) : levels.filter((l) => l.index === index))
+      row.alone = {
+        qty: canon(plan.filled),
+        average: plan.filled.gt(0) ? canon(plan.total.div(plan.filled)) : null,
+        depth: plan.legs,
+      }
       return { ...plan, account: row.account }
     })
     .reduce((a, b) => (better(b, a) ? b : a))
-  const single = input.singleVenue || venues.length === 1
   let pooled = single ? best : allocate()
-  // 先扫便宜的小手数可能把尾量卡在另一场所的最小手数以下。逐个保留整手场所，再用费后最优档补足。
-  if (
-    !single &&
-    pooled.left.gt(0) &&
-    markets.some(({ spec }) => !dec(spec.qtyStep!).eq(first.qtyStep!) || dec(spec.minQty ?? '0').gt(spec.qtyStep!))
-  ) {
+  if (solution) {
+    const optimized = allocate(selected(solution.pooled))
+    if (better(optimized, pooled)) pooled = optimized
+  } else if (discrete && pooled.left.gt(0)) {
+    // 组合太多时保留原策略：逐个预留整手场所，再用费后最优档补足。报价明确标记未证明最优。
     for (const index of venues.keys()) {
       const alternate = allocate([
         ...levels.filter((l) => l.index === index),
@@ -201,6 +228,7 @@ export function planRoute(input: Input, markets: Market[], id: string, time: num
       quote: first.quote,
       qty: canon(filled),
       unfilled: canon(left),
+      ...(discrete ? { solver: solution ? ('exact' as const) : ('bounded' as const) } : {}),
       ...(input.requireFull && left.gt(0) ? { blocked: 'partial' as const } : {}),
       ...(filled.gt(0) && best.filled.eq(filled) && venues.length > 1 && !input.singleVenue
         ? {
@@ -302,62 +330,66 @@ export function createPaperRouter(
       target.base === result.quote.base
     )
       return badInput()
-    // 两段都在同一模拟账户结算。第二段只能花刚卖出的净款，不能跨账户借款。
-    const conversion: NonNullable<PaperRouteQuote['conversion']> = {
-      base: target.base,
-      qty: '0',
-      spent: '0',
-      fees: '0',
-      remainder: '0',
-      legs: [],
-    }
-    for (const market of markets) {
-      const { account } = market
-      const proceeds = result.quote.legs
-        .filter((leg) => leg.account === account)
-        .reduce((total, leg) => total.plus(dec(leg.qty).times(leg.price)).minus(leg.fee), ZERO)
-      if (!proceeds.gt(0)) continue
-      const book = remainingBook(target.ref, account, 'buy')
-      if (!book?.asks.length) return unsupported()
-      const capacity = proceeds.dividedToIntegerBy(targetStep.times(book.asks[0]!.price)).plus(1).times(targetStep)
-      const next = planRoute(
-        { side: 'buy', qty: canon(capacity), venues: [{ account, instrument: target.ref }] },
-        [
-          {
-            ...market,
-            spec: target,
-            book,
-            cash: proceeds,
-            turnover: result.quote.legs
-              .filter((leg) => leg.account === account)
-              .reduce((sum, leg) => sum.plus(dec(leg.qty).times(leg.price)), market.turnover ?? ZERO),
-          },
-        ],
-        id,
-        frame,
-      )
-      if (!next.ok) return next
-      const rest = proceeds.minus(next.quote.total)
-      const last = next.quote.legs.at(-1)
-      if (
-        !last ||
-        rest.gte(
-          dec(last.price)
-            .times(D.max(targetStep, dec(target.minQty ?? '0')))
-            .times(dec('1').plus(next.quote.venues[0]!.feeRate)),
+    // 同一报价号下所有候选路径共享同一时刻、同一账户的第二段盘口。
+    const books = new Map(markets.map(({ account }) => [account, remainingBook(target.ref, account, 'buy')]))
+    const quote = bestConversion(result.quote, (sales) => {
+      // 两段都在同一模拟账户结算。第二段只能花刚卖出的净款，不能跨账户借款。
+      const conversion: NonNullable<PaperRouteQuote['conversion']> = {
+        base: target.base,
+        qty: '0',
+        spent: '0',
+        fees: '0',
+        remainder: '0',
+        legs: [],
+      }
+      for (const market of markets) {
+        const { account } = market
+        const proceeds = sales
+          .filter((leg) => leg.account === account)
+          .reduce((total, leg) => total.plus(dec(leg.qty).times(leg.price)).minus(leg.fee), ZERO)
+        if (!proceeds.gt(0)) continue
+        const book = books.get(account)
+        if (!book?.asks.length) return null
+        const capacity = proceeds.dividedToIntegerBy(targetStep.times(book.asks[0]!.price)).plus(1).times(targetStep)
+        const next = planRoute(
+          { side: 'buy', qty: canon(capacity), venues: [{ account, instrument: target.ref }] },
+          [
+            {
+              ...market,
+              spec: target,
+              book,
+              cash: proceeds,
+              turnover: sales
+                .filter((leg) => leg.account === account)
+                .reduce((sum, leg) => sum.plus(dec(leg.qty).times(leg.price)), market.turnover ?? ZERO),
+            },
+          ],
+          id,
+          frame,
         )
-      )
-        return unsupported()
-      conversion.legs.push(...next.quote.legs)
-      conversion.qty = canon(dec(conversion.qty).plus(next.quote.qty))
-      conversion.spent = canon(dec(conversion.spent).plus(next.quote.total))
-      conversion.fees = canon(dec(conversion.fees).plus(next.quote.fees))
-      conversion.remainder = canon(dec(conversion.remainder).plus(rest))
-    }
-    result.quote.conversion = conversion
-    if (input.minReceive && dec(conversion.qty).lt(input.minReceive) && !result.quote.blocked)
-      result.quote.blocked = 'minimum'
-    return result
+        if (!next.ok) return null
+        const rest = proceeds.minus(next.quote.total)
+        const last = next.quote.legs.at(-1)
+        if (
+          !last ||
+          rest.gte(
+            dec(last.price)
+              .times(D.max(targetStep, dec(target.minQty ?? '0')))
+              .times(dec('1').plus(next.quote.venues[0]!.feeRate)),
+          )
+        )
+          return null
+        conversion.legs.push(...next.quote.legs)
+        conversion.qty = canon(dec(conversion.qty).plus(next.quote.qty))
+        conversion.spent = canon(dec(conversion.spent).plus(next.quote.total))
+        conversion.fees = canon(dec(conversion.fees).plus(next.quote.fees))
+        conversion.remainder = canon(dec(conversion.remainder).plus(rest))
+      }
+      return conversion
+    })
+    if (!quote?.conversion) return unsupported()
+    if (input.minReceive && dec(quote.conversion.qty).lt(input.minReceive) && !quote.blocked) quote.blocked = 'minimum'
+    return { ok: true, quote }
   }
   return {
     quote(input: Input, connection?: object): PaperRouteResult {

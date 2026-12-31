@@ -19,7 +19,7 @@ import {
 } from '@katanaview/ledger'
 import type { AccountMarginView } from '@katanaview/market/wire/trading'
 import type { RebalanceInput, RebalanceRow, RebalanceTrade } from '../../ledger-tables/rebalance'
-import { engineWallet } from './portfolio-capital'
+import { engineWallet, walletDifference } from './portfolio-capital'
 import { portfolioRisk, type Asset, type Constraints } from './portfolio-optimizer'
 import type { StrategyView } from './types'
 
@@ -44,10 +44,10 @@ function spendable(account: Account, funding: PlanFunding) {
       ? parseDec(view.spotAvailable)
       : null
   }
-  if (account.source !== 'sim') return null
+  if (account.source !== 'sim' || account.venue?.link === 'disconnected' || account.venue?.mismatch.length) return null
   if (account.external?.provider === 'engine') {
     const wallets = engineWallet(account, funding.positionAccount)?.filter((row) => row.currency === account.currency)
-    return wallets?.length === 1 ? parseDec(wallets[0].free) : null
+    return wallets?.length === 1 && walletDifference(wallets[0])?.isZero() ? parseDec(wallets[0].free) : null
   }
   const wallet = account.venue?.balances?.items.filter((row) => row.ccy === account.currency)
   return account.venue?.link === 'connected' && wallet?.length === 1 ? parseDec(wallet[0].available) : null
