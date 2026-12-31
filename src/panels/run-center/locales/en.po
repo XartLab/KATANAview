@@ -2687,10 +2687,6 @@ msgstr "Fees only. Slippage unavailable"
 msgid "只核对了这个实例自己的方向，数量没有核对"
 msgstr "Only this instance's own direction was checked, not the size"
 
-#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
-msgid "只看下单时和逐笔前后的对手报价。未见受限，也可能有采样间隔或排队。"
-msgstr ""
-
 #: src/panels/run-center/MonitorView.tsx
 msgid "只看最近几条"
 msgstr "Show latest only"
@@ -10032,6 +10028,10 @@ msgstr "Partially filled"
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "配置的线：警戒线 {warn}%，停止线 {stop}%"
 msgstr "Configured lines: warning at {warn}%, stop at {stop}%"
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "采样时对手价在限价内，仍可能需要排队。"
+msgstr ""
 
 #: src/panels/run-center/strategy/StrategyBenchmarks.tsx
 msgid "采样时未受限"

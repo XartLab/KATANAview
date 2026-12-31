@@ -310,9 +310,7 @@ export function StrategyBenchmarks({ summary, select }: Props) {
         {!total && <p>{t`当前筛选没有订单`}</p>}
       </div>
       <span className="kc-cost-note">
-        {byLimit
-          ? t`只看下单时和逐笔前后的对手报价。未见受限，也可能有采样间隔或排队。`
-          : t`滑点为正表示多付。成交后为正表示有利，按成交额加权。`}
+        {byLimit ? t`采样时对手价在限价内，仍可能需要排队。` : t`滑点为正表示多付。成交后为正表示有利，按成交额加权。`}
       </span>
     </>
   )

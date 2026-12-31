@@ -2687,10 +2687,6 @@ msgstr "只有费用，无法算滑点"
 msgid "只核对了这个实例自己的方向，数量没有核对"
 msgstr "只核对了这个实例自己的方向，数量没有核对"
 
-#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
-msgid "只看下单时和逐笔前后的对手报价。未见受限，也可能有采样间隔或排队。"
-msgstr "只看下单时和逐笔前后的对手报价。未见受限，也可能有采样间隔或排队。"
-
 #: src/panels/run-center/MonitorView.tsx
 msgid "只看最近几条"
 msgstr "只看最近几条"
@@ -10032,6 +10028,10 @@ msgstr "部分成交"
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "配置的线：警戒线 {warn}%，停止线 {stop}%"
 msgstr "配置的线：警戒线 {warn}%，停止线 {stop}%"
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "采样时对手价在限价内，仍可能需要排队。"
+msgstr "采样时对手价在限价内，仍可能需要排队。"
 
 #: src/panels/run-center/strategy/StrategyBenchmarks.tsx
 msgid "采样时未受限"
