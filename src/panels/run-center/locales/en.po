@@ -1985,6 +1985,10 @@ msgstr "Last {0}"
 msgid "最近 {0} 条"
 msgstr "Latest {0}"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "最近 {EVENTS_MAX} 条（另有 {beyond} 条）"
+msgstr ""
+
 #: src/panels/run-center/BacktestRuns.tsx
 msgid "最近 {shown} 笔（共 {total} 笔），时间是 UTC，数量单位是张，盈亏不含资金费"
 msgstr "Latest {shown} trades ({total} in total). Times are UTC, quantity is in contracts, PnL excludes funding"
@@ -6516,10 +6520,6 @@ msgstr "Show all {0}"
 #: src/panels/run-center/strategy/PortfolioWeights.tsx
 msgid "显示全部品种"
 msgstr ""
-
-#: src/panels/run-center/MonitorView.tsx
-msgid "显示最近 {EVENTS_MAX} 条（另有 {beyond} 条）"
-msgstr "Show the latest {EVENTS_MAX} ({beyond} more not shown)"
 
 #: src/panels/run-center/strategy/ExecutionBook.tsx
 msgid "显示方向"

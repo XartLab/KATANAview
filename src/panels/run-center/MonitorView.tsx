@@ -527,7 +527,7 @@ function Overview({
           {all
             ? t`只看最近几条`
             : beyond > 0
-              ? t`显示最近 ${EVENTS_MAX} 条（另有 ${beyond} 条）`
+              ? t`最近 ${EVENTS_MAX} 条（另有 ${beyond} 条）`
               : t`显示全部 ${events.length} 条`}
         </Button>
       )}

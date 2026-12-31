@@ -107,8 +107,7 @@ export function McpTokens({ open }: { open: boolean }) {
       <h3 className="k-label">{t`MCP 令牌`}</h3>
       <p className="k-help">
         {t({
-          message:
-            '让 Claude Code、Codex 等命令行 Agent 经 MCP 用 KATANA 的工具：每个 Agent 一个名字，发一个令牌。工具在开着的 KATANA 窗口里执行，权限同上面的 Agent；窗口没开时它什么都做不了。',
+          message: '给命令行 Agent 发令牌，用 KATANA 的工具；要开着 KATANA 窗口',
           context: 'tooltip',
         })}
       </p>
@@ -161,7 +160,7 @@ export function McpTokens({ open }: { open: boolean }) {
                 {t`地址：`}
                 <code data-testid="mcp-url">{issued.url}</code>
               </p>
-              <p className="k-help">{t`在终端里运行这条命令登记到 Claude Code（别的 Agent 照它的 MCP 登记方式填地址和 Authorization 头）：`}</p>
+              <p className="k-help">{t`在终端运行这条命令，登记到 Claude Code：`}</p>
               <div className="kc-invite-box">
                 <p className="kc-invite-text" data-testid="mcp-command">
                   {claudeAddCommand(issued)}
@@ -173,9 +172,7 @@ export function McpTokens({ open }: { open: boolean }) {
                   {copied === 'command' ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
                 </IconButton>
               </div>
-              <p className="k-help">
-                {t`桌面版每次启动，地址里的端口都会变，要重新登记；网页版的端口固定，登记一次就一直能用。`}
-              </p>
+              <p className="k-help">{t`桌面版每次启动端口会变，需重新登记`}</p>
               {copied === 'failed' && <p className="k-help">{t`没复制上，点一下上面的文字全选后手动复制。`}</p>}
             </div>
           )}
@@ -188,9 +185,7 @@ export function McpTokens({ open }: { open: boolean }) {
                   <TokenRow key={row.name} row={row} onRevoke={() => void revoke(row.name)} onSaved={saved} />
                 ))}
               </ul>
-              <p className="k-help">
-                {t`每分钟上限按令牌算，改了立即生效，0 是不限；超过的调用回 429，并告诉 Agent 等几秒再试。`}
-              </p>
+              <p className="k-help">{t`每个令牌每分钟上限，0 为不限`}</p>
             </>
           )}
         </>

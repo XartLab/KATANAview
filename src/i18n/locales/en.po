@@ -300,7 +300,7 @@ msgstr "{0, plural, one {# connecting} other {# connecting}}"
 
 #. placeholder {0}: cards.length
 #: src/shell/connections/SourcesImport.tsx
-msgid "{0, plural, other {# 份}}（没有清单，按包里的 .yaml 读）"
+msgid "{0, plural, other {# 份}}"
 msgstr ""
 
 #. placeholder {0}: open.length
@@ -1108,8 +1108,8 @@ msgstr "{0}: {1} more"
 
 #. placeholder {0}: failure.text
 #: src/connections/connect/connection-state.ts
-msgid "{0}：连不上 OKX 的行情。检查网络，被限制访问的网络要走代理；通了以后点「测试」重试，不用重新填任何东西。"
-msgstr "{0}: cannot reach OKX market data. Check your network (a network that blocks OKX needs a proxy); once it is back, click \"Test\" to retry. Nothing needs to be re-entered."
+msgid "{0}：连不上 OKX 行情，检查网络。受限网络要走代理；通后点「测试」重试，不用重新填写"
+msgstr ""
 
 #. placeholder {0}: rule[item.rule]
 #. placeholder {1}: item.need
@@ -1727,7 +1727,7 @@ msgid "{diffText} 个百分点"
 msgstr "{diffText} pp"
 
 #: src/shell/settings/BackupSection.tsx
-msgid "{done}。网址里有密钥、没写进备份的自建页面：{skipped}"
+msgid "{done}。网址带密钥、没备份的页面：{skipped}"
 msgstr ""
 
 #: src/analysis/fin-brief/notes.ts
@@ -3022,8 +3022,8 @@ msgid "ledger.order.badIntentId"
 msgstr "{where}: intentId must be a string of at most {MAX_ID} characters"
 
 #: src/connections/sources/custom-sources.ts
-msgid "{where}：K 线的单页上限不能小于 {detail}。取 K 线时每页要比上限少两根，留给上游闭区间窗口两头可能多给的各一根，上限太小一根也取不出来"
-msgstr "{where}: the single-page limit for candles cannot be less than {detail}. Each page requests two fewer bars than the limit, to allow for one extra bar at each end of the upstream's closed-interval window, so a smaller limit can fetch no bars at all"
+msgid "{where}：K 线的单页上限不能小于 {detail}，每页要比上限少两根，留给上游窗口两头可能多给的各一根"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/cashflows.ts
@@ -3042,8 +3042,8 @@ msgid "ledger.reconcile.badLayer"
 msgstr "{where}: layer is one of {list}"
 
 #: src/connections/sources/custom-sources.ts
-msgid "{where}：limit_order 只在 single_page 时有意义。配了 paginator，每页的条数由 page_size 定"
-msgstr "{where}: limit_order only matters with single_page. With a paginator, each page's size is set by page_size"
+msgid "{where}：limit_order 只在 single_page 时才有效"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/order-parse.ts
@@ -3066,8 +3066,8 @@ msgid "ledger.order.badOcoGroupId"
 msgstr "{where}: ocoGroupId must be a string of at most {MAX_ID} characters"
 
 #: src/connections/sources/custom-sources.ts
-msgid "{where}：paginator 与 single_page 只能写一个。有 paginator 就翻到上游给完，single_page 是没法翻页时才声明的单页上限"
-msgstr "{where}: write either paginator or single_page, not both. A paginator pages until the upstream is done; single_page is the one-page cap you declare when paging is not possible"
+msgid "{where}：paginator 和 single_page 只能写一个"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/order-parse.ts
@@ -3214,24 +3214,24 @@ msgid "{where}：不能是应用数据目录（本服务的数据目录、AppDat
 msgstr "{where}: cannot be an application data folder (this service's data folder, AppData, ~/Library) or a folder above one. They hold apps' settings and tokens and this service's keys. Point it at a specific data folder"
 
 #: src/connections/sources/custom-sources.ts
-msgid "{where}：不能是根目录。它决定本地文件源能读哪些文件，根目录等于整台机器，请写到具体的数据目录"
-msgstr "{where}: cannot be the root directory. It decides which files the local file source can read, and the root is the whole machine; point it at a specific data folder"
+msgid "{where}：不能是根目录。根目录等于整台机器，请写到具体的数据目录"
+msgstr ""
 
 #: src/connections/sources/custom-sources.ts
 msgid "{where}：不能是用户主目录本身。主目录里有密钥与各种令牌，请写到它下面具体的数据目录"
 msgstr "{where}: cannot be the home directory itself. It holds keys and tokens; point it at a specific data folder inside it"
 
 #: src/connections/sources/custom-sources.ts
-msgid "{where}：不能是用户主目录的上级目录（如 /home）。它把主目录和别的用户的目录都圈进来了，请写到具体的数据目录"
-msgstr "{where}: cannot be a parent of the home directory (such as /home). It would take in the home directory and other users' folders; point it at a specific data folder"
+msgid "{where}：不能是用户主目录的上级目录（如 /home），请写到具体的数据目录"
+msgstr ""
 
 #: src/connections/sources/custom-sources.ts
 msgid "{where}：不能是系统目录（如 /etc、C:\\Windows）。请写到具体的数据目录"
 msgstr "{where}: cannot be a system folder (such as /etc or C:\\Windows). Point it at a specific data folder"
 
 #: src/connections/sources/custom-sources.ts
-msgid "{where}：不能请求 {detail}。链路本地与云主机元数据地址不连（那里可能交出云主机的临时凭据）；本机与内网的服务可以"
-msgstr "{where}: cannot request {detail}. Link-local and cloud metadata addresses are never contacted (they can hand out the cloud machine's temporary credentials); services on this machine and the local network are fine"
+msgid "{where}：不能请求 {detail}。链路本地和云元数据地址都不能连，那里可能交出临时凭据；本机和内网可以连"
+msgstr ""
 
 #: src/connections/sources/custom-sources.ts
 msgid "{where}：写法只能是 {detail}"
@@ -3342,10 +3342,6 @@ msgstr "{where}: must specify venue (built-in exchange or one registered below)"
 msgid "{where}：要写完整的绝对路径（Windows 上以盘符开头，如 D:\\data）。相对路径会按服务的工作目录算，~ 不展开，网络共享与设备路径也不收"
 msgstr "{where}: write the full absolute path (on Windows, starting with a drive letter, such as D:\\data). A relative path would be resolved against the service working folder, ~ is not expanded, and network shares and device paths are not accepted"
 
-#: src/connections/sources/custom-sources.ts
-msgid "{where}：要配 paginator，或声明 single_page 的 max_records（上游单页上限）。两样都没有时只发一次请求，窗口里的记录比上游一页多就会被悄悄截断，返回的却像完整结果"
-msgstr "{where}: set a paginator, or declare single_page with max_records (the upstream's one-page cap). With neither, only one request is sent and a window with more records than one page is silently cut short while looking complete"
-
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/trades.ts
 msgid "ledger.instrument.notObject"
@@ -3362,12 +3358,16 @@ msgid "ledger.cashflow.fundingNeedsInstrument"
 msgstr "{where}: a funding fee needs an instrument (one the ledger has)"
 
 #: src/connections/sources/custom-sources.ts
-msgid "{where}：轮询间隔不能短于 {detail} 秒。每次轮询是一次历史请求，要过 rpm 的限频，再短也只是在排队"
-msgstr "{where}: the polling interval cannot be shorter than {detail} seconds. Each poll is one history request and goes through the rpm limit, so a shorter interval only waits in the queue"
+msgid "{where}：轮询间隔不能短于 {detail} 秒，每次轮询都要过 rpm 的限频"
+msgstr ""
 
 #: src/connections/sources/custom-sources.ts
 msgid "{where}：这一版不能按配置接 {detail}"
 msgstr "{where}: config-based connection to {detail} is not supported in this version"
+
+#: src/connections/sources/custom-sources.ts
+msgid "{where}：配 paginator 或 single_page.max_records，否则会被截断"
+msgstr ""
 
 #: src/analysis/script/definition.ts
 msgid "{where}.{field} 不能写：kind 是 {kind}，这个词只用于 {want}"
@@ -4559,6 +4559,10 @@ msgstr "The API Key is wrong: copy it again from OKX API management, without ext
 msgid "API Key 不对：到币安的 API 管理页重新复制，模拟盘的 Key 要在模拟盘（Demo Trading）里建。"
 msgstr ""
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "API Key 和 Secret 已填，还差 Passphrase"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.badKey"
@@ -4880,6 +4884,11 @@ msgstr "id"
 #. placeholder {0}: preview.id
 #: src/shell/connections/ImportPreview.tsx
 msgid "id {0} 已存在，不会覆盖"
+msgstr ""
+
+#. placeholder {0}: card.id
+#: src/shell/connections/SourcesImport.tsx
+msgid "id {0} 已存在，不会覆盖；换个标识可另存一份"
 msgstr ""
 
 #: src/connections/sources/custom-sources.ts
@@ -5648,12 +5657,12 @@ msgstr "KATANAview RebalanceDesk card (target portfolio vs. current portfolio)"
 msgid "KDJ 低位金叉"
 msgstr "KDJ low golden cross"
 
-#: src/shell/connections/ConnectionForm.tsx
-msgid "Key 只存在这台电脑"
+#: src/shell/settings/BuiltinCredentials.tsx
+msgid "key 只存在本机，存后只显示末四位"
 msgstr ""
 
-#: src/shell/settings/BuiltinCredentials.tsx
-msgid "key 只存进本机服务的保险箱：存了以后页面读不回来，列表里只看得到末四位。"
+#: src/shell/connections/ConnectionForm.tsx
+msgid "Key 只存在这台电脑"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -6209,7 +6218,7 @@ msgid "SAR 翻到价格下方进多、翻到上方进空（0.02 / 0.02 / 0.2）"
 msgstr "Long when SAR flips below price, short when it flips above (0.02 / 0.02 / 0.2)"
 
 #: src/shell/connections/ConnectionForm.tsx
-msgid "Secret Key 只显示这一次：把 API Key 和 Secret Key 分别复制过来。"
+msgid "Secret Key 只显示一次：分别复制 API Key 和 Secret Key 过来"
 msgstr ""
 
 #: src/connections/service/exchange-errors.ts
@@ -7535,6 +7544,10 @@ msgstr "At or below"
 msgid "与上一交易日持平"
 msgstr "Same as previous trading day"
 
+#: src/shell/connections/SourcesImport.tsx
+msgid "与导出时不同，按现在内容预览"
+msgstr ""
+
 #: src/workspace/templates/templates.ts
 msgid "专业（盘口在右）"
 msgstr "Pro (order book right)"
@@ -8032,8 +8045,8 @@ msgid "交易已锁定（只许减仓）：不能开仓、加仓，可以平仓�
 msgstr "Trading locked (reduce-only): no new positions or adding to them. Closing, reducing and cancelling still work. Click to unlock"
 
 #: src/shell/agents/PendingQueueDialog.tsx
-msgid "交易已锁定（只许减仓）：增加仓位的订单接受时会被拒绝，要先在顶栏解锁。"
-msgstr "Trading locked (reduce-only): orders that add to a position are rejected on accept. Unlock it in the top bar first."
+msgid "交易已锁定（只许减仓）：增加仓位的订单会被拒绝，要先在顶栏解锁"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -8233,6 +8246,10 @@ msgstr "×100M"
 
 #: src/shell/settings/PageEditor.tsx
 msgid "仅 https，{PLACEHOLDER_LIST} 换为联动品种"
+msgstr ""
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "仅 QMT 登模拟账户才勾：登真账户误勾会下真单"
 msgstr ""
 
 #: src/connections/connect/connection-summary.ts
@@ -8610,7 +8627,7 @@ msgid "从模板新建…"
 msgstr "New from template…"
 
 #: src/connections/connect/connection.ts
-msgid "从源码跑的填 k-atana 文件夹；安装版不用填。同一环境有几个 OKX 账户时在这里选一个。"
+msgid "从源码运行填 k-atana 文件夹，安装版不用填；有多个 OKX 账户时选一个"
 msgstr ""
 
 #: src/shell/settings/MenuSettingsPage.tsx
@@ -11469,10 +11486,6 @@ msgstr "Playbooks can only be created, edited and deleted in the interface"
 msgid "ledger.playbook.needsName"
 msgstr "A playbook needs a name (1 to 64 characters)"
 
-#: src/shell/connections/ConnectionForm.tsx
-msgid "剪贴板里没认出 Key：到 OKX 把建好后显示的那段（apikey、secretkey）整段复制再点。"
-msgstr ""
-
 #: src/analysis/adapters/SealHoldView.tsx
 msgid "剩"
 msgstr "Left"
@@ -12631,10 +12644,6 @@ msgstr "Only my edits"
 msgid "只影响之后的成交，不重算已记的"
 msgstr ""
 
-#: src/shell/connections/ConnectionForm.tsx
-msgid "只想练手不用引擎：开一个本机模拟账户，马上能下单。"
-msgstr ""
-
 #: src/analysis/fin-brief/request.ts
 msgid "只描述财务状况与依据，不写买入、卖出、仓位、目标价这类建议。"
 msgstr ""
@@ -12667,10 +12676,6 @@ msgstr "Counts only stocks sealed today, by first seal time; seals before 09:30 
 #: src/analysis/off-day.ts
 msgid "只有 {have} 的，没有 {day} 的"
 msgstr "Only {have} is available, not {day}"
-
-#: src/shell/connections/ConnectionForm.tsx
-msgid "只有 QMT 里登着模拟账户才勾：登着真账户却勾了，会下真单。"
-msgstr ""
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "只有一个时自动用它"
@@ -12859,6 +12864,10 @@ msgstr "Read-only"
 
 #: src/connections/connect/connection.ts
 msgid "只读行情 · 填 API 密钥"
+msgstr ""
+
+#: src/connections/connect/connection.ts
+msgid "只读通达信的文件，先做「盘后数据下载」，再在「数据来源」里指定目录、日 K 和分钟 K"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -14074,13 +14083,13 @@ msgstr "Below last price"
 msgid "hotkey.chart.addAlert.name"
 msgstr "Add alert at current price"
 
+#: src/shell/settings/McpTokens.tsx
+msgid "在终端运行这条命令，登记到 Claude Code："
+msgstr ""
+
 #: src/shell/Gate.tsx
 msgid "在终端里运行："
 msgstr "Run in a terminal:"
-
-#: src/shell/settings/McpTokens.tsx
-msgid "在终端里运行这条命令登记到 Claude Code（别的 Agent 照它的 MCP 登记方式填地址和 Authorization 头）："
-msgstr ""
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -14293,10 +14302,6 @@ msgstr "vipdoc path needed"
 #: src/analysis/script/study.ts
 msgid "填充 {n} 的颜色"
 msgstr "Fill {n} color"
-
-#: src/shell/connections/ConnectionForm.tsx
-msgid "填好了 API Key 和 Secret，还差 Passphrase。"
-msgstr ""
 
 #: src/shell/settings/PageEditor.tsx
 msgid "填好网址、离开输入框后预览。"
@@ -15180,7 +15185,7 @@ msgid "导入与备份"
 msgstr "Import & backup"
 
 #: src/shell/connections/SourcesImport.tsx
-msgid "导入前逐份预览；只新建，不覆盖已有的配置与 token。ZIP 最多 {MAX_SOURCES} 份、4 MiB"
+msgid "导入前预览，只新建不覆盖（最多 {MAX_SOURCES} 份、4 MiB）"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -15454,6 +15459,10 @@ msgstr "below"
 msgctxt "筛选"
 msgid "小于"
 msgstr "Less than"
+
+#: src/shell/connections/SourcesImport.tsx
+msgid "小写字母开头，2–32 位小写、数字或短横线"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
@@ -15964,14 +15973,14 @@ msgid "已导出 {0} 行"
 msgstr "Exported {0} rows"
 
 #. placeholder {0}: target.id
-#. placeholder {1}: portable.stripped.length
 #: src/shell/connections/CustomSourceEditor.tsx
-msgid "已导出 {0}.yaml，去掉了 {1} 项凭据（token 本来就不在文件里）"
+msgid "已导出 {0}.yaml"
 msgstr ""
 
 #. placeholder {0}: target.id
+#. placeholder {1}: portable.stripped.length
 #: src/shell/connections/CustomSourceEditor.tsx
-msgid "已导出 {0}.yaml（token 不在文件里）"
+msgid "已导出 {0}.yaml，去掉 {1} 项凭据"
 msgstr ""
 
 #. placeholder {0}: picked.length
@@ -16217,9 +16226,8 @@ msgstr "Created {0}, copied {1, plural, one {# entry} other {# entries}}. Entrie
 msgid "已是最新版本 {version}"
 msgstr "You are on the latest version, {version}"
 
-#. placeholder {0}: card.id
-#: src/shell/connections/SourcesImport.tsx
-msgid "已有 id 为 {0} 的数据源，不会覆盖它；换个标识就能另存为新的一份"
+#: src/shell/connections/ConnectionForm.tsx
+msgid "已有本地通达信连接，在它的「设置」里改路径"
 msgstr ""
 
 #: src/analysis/adapters/ReminderListView.tsx
@@ -16264,10 +16272,6 @@ msgstr "Already accepted, running now"
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.already"
 msgstr "Already {mode} {leverage}x"
-
-#: src/shell/connections/ConnectionForm.tsx
-msgid "已经有一个本地通达信连接了：在它的「设置」里改路径就行。"
-msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/engines/engine-process.ts
@@ -16945,6 +16949,10 @@ msgstr ""
 #: src/workspace/backup/backup-sources.ts
 msgid "建不了账户"
 msgstr "Could not create the account"
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "建好后把显示的那段整段复制，回来点「粘贴自动填」"
+msgstr ""
 
 #: src/shell/connections/ProbeMatrix.tsx
 msgid "建议"
@@ -18439,10 +18447,6 @@ msgstr "Arrange the charts in workspace \"{workspace}\" as {preset}"
 msgid "把工作区的格子与面板换回新建时的样子。"
 msgstr "Put the workspace's panes and panels back to how they were when it was created."
 
-#: src/shell/connections/ConnectionForm.tsx
-msgid "把建好后显示的那段整段复制，回来点「粘贴自动填」。"
-msgstr ""
-
 #: src/analysis/ashare-tools.ts
 msgid "把昨天涨停和今天炸板的个股按封板时刻和盈亏画在一张图上：框选一段时间，看这段时间打板的平均盈亏、胜率和炸板只数"
 msgstr "Yesterday's limit-ups and today's opened boards on one chart, by seal time and gain. Drag a span to see the average gain, the share in profit and how many opened"
@@ -19839,6 +19843,10 @@ msgstr ""
 msgid "收阳：收盘 > 开盘"
 msgstr "Closes up: close > open"
 
+#: src/shell/connections/SourcesImport.tsx
+msgid "改不了标识：先在编辑器里把 id 写成单独一行"
+msgstr ""
+
 #: src/shell/agents/AgentRow.tsx
 msgid "改为全部工作区"
 msgstr "Change to all workspaces"
@@ -20420,6 +20428,13 @@ msgstr "New name: {0}"
 msgid "新增 {0, plural, other {# 条}}，覆盖 {1, plural, other {# 条}}，{2, plural, other {# 条}}有问题（跳过）"
 msgstr "Adds {0, plural, one {# entry} other {# entries}}, overwrites {1, plural, one {# entry} other {# entries}}, and skips {2, plural, one {# entry} other {# entries}} with problems"
 
+#. placeholder {0}: summary.added
+#. placeholder {1}: summary.replaced
+#. placeholder {2}: summary.skipped
+#: src/shell/settings/ImportPreviewCard.tsx
+msgid "新增 {0} 项，覆盖 {1} 项，跳过 {2} 项"
+msgstr ""
+
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "新增 {added} · 同名 {same} · 跳过 {skip}"
 msgstr "New {added} · Match {same} · Skip {skip}"
@@ -20452,14 +20467,14 @@ msgid "新建"
 msgstr "New"
 
 #. placeholder {0}: made.length
-#. placeholder {1}: failed.length
 #: src/shell/connections/SourcesImport.tsx
-msgid "新建了 {0, plural, other {# 份}}，{1, plural, other {# 份}}没导入。已有的数据源、配置与 token 都没动"
+msgid "新建 {0, plural, other {# 份}}"
 msgstr ""
 
 #. placeholder {0}: made.length
+#. placeholder {1}: failed.length
 #: src/shell/connections/SourcesImport.tsx
-msgid "新建了 {0, plural, other {# 份}}。已有的数据源、配置与 token 都没动"
+msgid "新建 {0, plural, other {# 份}}，{1, plural, other {# 份}}未导入"
 msgstr ""
 
 #: src/shell/settings/AppearanceSettingsPage.tsx
@@ -21871,8 +21886,8 @@ msgid "本机服务不认这个访问口令"
 msgstr "The local service rejected this access token"
 
 #: src/connections/connect/connection-view.ts
-msgid "本机服务停了，界面会自动重连。一直连不上，请重启 KATANA。"
-msgstr "The local service stopped; the interface reconnects automatically. If it keeps failing, restart KATANA."
+msgid "本机服务停了，界面会自动重连。一直连不上，请重启 KATANA"
+msgstr ""
 
 #. placeholder {0}: frame.protocol
 #: src/connections/service/service-link.ts
@@ -22191,13 +22206,6 @@ msgstr "Tier sealed"
 #: src/connections/sources/dataset-names.ts
 msgid "本档晋级只数"
 msgstr "Tier promoted"
-
-#. placeholder {0}: summary.added
-#. placeholder {1}: summary.replaced
-#. placeholder {2}: summary.skipped
-#: src/shell/settings/ImportPreviewCard.tsx
-msgid "本次变更：新增 {0} 项，覆盖 {1} 项，跳过 {2} 项"
-msgstr ""
 
 #: src/shell/agents/AgentRow.tsx
 msgctxt "tooltip"
@@ -22721,10 +22729,6 @@ msgstr "Mark"
 msgid "标识不合规"
 msgstr "Invalid ID"
 
-#: src/shell/connections/SourcesImport.tsx
-msgid "标识要小写字母开头，只用小写字母、数字、短横线，2 到 32 位"
-msgstr ""
-
 #. placeholder {0}: day.sample
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "校准样本不足（{0} 日）"
@@ -22835,7 +22839,7 @@ msgid "框选一段时间，看哪些板块资金流出、哪些流入、各有�
 msgstr "Pick a window to see which sectors lost or gained money and how much; drag its position and length, or replay the day. Shows rank moves and sectors that took in money but fell; click a sector to see which stocks are drawing money"
 
 #: src/shell/settings/McpTokens.tsx
-msgid "桌面版每次启动，地址里的端口都会变，要重新登记；网页版的端口固定，登记一次就一直能用。"
+msgid "桌面版每次启动端口会变，需重新登记"
 msgstr ""
 
 #: src/analysis/adapters/AuctionScoreView.tsx
@@ -23755,6 +23759,10 @@ msgstr "Polled every {0} s"
 msgid "每一项的报价时刻是上游自己写的，各市场收盘时间不同，所以不一样；上游没给时刻的、或这一项取不到的，格子写「—」，不拿取数时刻顶、不写 0。期货涨跌幅对昨结算，上游没写昨结算的口径（待核对）。数据来自腾讯行情与新浪行情的公开网页接口，不是官方 API。"
 msgstr "Each item's quote time is the one upstream gives; markets close at different times so they differ. Where upstream gives no time, or the item could not be fetched, the cell shows \"—\"; the fetch time is not substituted and 0 is not written. Futures change is against the previous settlement, whose exact definition upstream does not state (to be checked). Data comes from Tencent and Sina quote pages (public web data, not an official API)."
 
+#: src/shell/settings/McpTokens.tsx
+msgid "每个令牌每分钟上限，0 为不限"
+msgstr ""
+
 #: src/analysis/ashare-tools.ts
 msgid "每个情绪周期阶段出现几段、平均几天、最长几天，与逐段的起止；点一段交易日翻到那段的最后一天"
 msgstr "How many segments each sentiment-cycle phase had, their average and longest length, and each segment's dates; click one to jump to its last day"
@@ -23766,10 +23774,6 @@ msgstr "One lane per theme, with limit-ups placed at the minute they sealed. Dra
 #: src/shell/connections/ProbeMatrix.tsx
 msgctxt "tooltip"
 msgid "每分钟上限与一次只数"
-msgstr ""
-
-#: src/shell/settings/McpTokens.tsx
-msgid "每分钟上限按令牌算，改了立即生效，0 是不限；超过的调用回 429，并告诉 Agent 等几秒再试。"
 msgstr ""
 
 #: src/analysis/review-tools.ts
@@ -24977,11 +24981,6 @@ msgstr ""
 msgid "没有那天的数：{reason}"
 msgstr "No data for that day: {reason}"
 
-#. js-lingui-explicit-id
-#: packages/service/src/chat/config.ts
-msgid "service.chat.notConfigured"
-msgstr "No model is set up: add a model credential under Connections > Agent, or set ANTHROPIC_API_KEY / KATANA_CHAT_MODEL (local Ollama) in the service environment and restart the service"
-
 #: src/workspace/store.ts
 msgid "没有面板动作 {unknownType}"
 msgstr "No such panel action: {unknownType}"
@@ -25058,6 +25057,10 @@ msgstr "Not triggered · {0}"
 #: src/analysis/adapters/MinuteReplayView.tsx
 msgid "没触发的标的"
 msgstr "Symbols that never triggered"
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "没认出 Key：把 OKX 建好后显示的那段整段复制再点"
+msgstr ""
 
 #: src/shell/connections/AshareRoutingPane.tsx
 msgid "没读到 A 股数据源：{loadError}"
@@ -26540,11 +26543,11 @@ msgid "留空沿用已存的"
 msgstr "Leave empty to keep the saved one"
 
 #: src/shell/connections/ConnectionForm.tsx
-msgid "登录 OKX，打开「API 管理」，新建一把。练手就先切到「模拟交易」再建。"
+msgid "登录 OKX，在「API 管理」新建一把；练手先切到「模拟交易」"
 msgstr ""
 
 #: src/shell/connections/ConnectionForm.tsx
-msgid "登录币安，打开「API 管理」，新建一把，类型选「系统生成（HMAC）」。练手就先切到「模拟交易」再建。"
+msgid "登录币安，在「API 管理」新建并选「系统生成（HMAC）」；练手先切模拟交易再建"
 msgstr ""
 
 #: src/shell/connections/ConnectionForm.tsx
@@ -27761,7 +27764,7 @@ msgid "market.query.legend.type"
 msgstr "Type"
 
 #: src/shell/connections/CustomSourceEditor.tsx
-msgid "粘贴数据源的配置：id、name、venue、auth，datasets 下每个标准数据集、records 下每个行情 schema（history 或 file）的 url、field_map、formats"
+msgid "粘贴数据源配置"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -27859,6 +27862,10 @@ msgstr "The line is shifted {waits} bars left, so this waits for {waits} more ba
 #: src/shell/connections/PaperAccountForm.tsx
 msgid "练习"
 msgstr "Practice"
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "练手不用引擎：开一个本机模拟账户就能下单"
+msgstr ""
 
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "组"
@@ -28070,6 +28077,11 @@ msgstr "Drawing"
 #: src/workspace/store.ts
 msgid "绘图太多，存不下了"
 msgstr "Too many drawings to store"
+
+#: src/shell/settings/McpTokens.tsx
+msgctxt "tooltip"
+msgid "给命令行 Agent 发令牌，用 KATANA 的工具；要开着 KATANA 窗口"
+msgstr ""
 
 #: src/agent/ops.ts
 msgid "给成交 {id} 写备注"
@@ -28377,12 +28389,9 @@ msgstr "Web page"
 msgid "网页格只在看板里用：编辑布局，在组件库里添加「网页」。"
 msgstr "Web page tiles are only available on boards: edit layout and add \"Web page\" from the widget library."
 
+#: src/shell/connections/ConnectionForm.tsx
 #: src/shell/connections/ConnectionList.tsx
 msgid "网页版不能存 API Key，请用桌面版"
-msgstr ""
-
-#: src/shell/connections/ConnectionForm.tsx
-msgid "网页版存不了 API Key：密钥要交给本机服务加密保存。请用桌面版打开 KATANA。"
 msgstr ""
 
 #: src/analysis/user-page-columns.ts
@@ -28438,7 +28447,7 @@ msgid "美股主题"
 msgstr "US-stock themes"
 
 #: src/shell/connections/ConnectionForm.tsx
-msgid "美股实时行情。账户、持仓和订单只读，不可下单。"
+msgid "美股实时行情；账户、持仓和订单只读，不可下单"
 msgstr ""
 
 #: src/connections/connect/connection.ts
@@ -28807,7 +28816,7 @@ msgid "自定义工具条…"
 msgstr "Customize toolbar…"
 
 #: src/shell/connections/ConnectionForm.tsx
-msgid "自己设一个 Passphrase 并记下来，OKX 不会再显示。"
+msgid "自己设一个 Passphrase 并记下来，OKX 不会再显示"
 msgstr ""
 
 #: src/connections/agent/agent-permissions.ts
@@ -29175,8 +29184,8 @@ msgid "行情数据"
 msgstr ""
 
 #: src/connections/connect/connection-view.ts
-msgid "行情数据源要靠本机服务提供，现在没有找到它。请用桌面版打开 KATANA。"
-msgstr "The market data source comes from the local service, which was not found. Open KATANA in the desktop app."
+msgid "行情数据源要靠本机服务，现在没有找到它，请用桌面版打开 KATANA"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/router.ts
@@ -29238,8 +29247,8 @@ msgstr "Market data channel disconnected: {0}"
 
 #. placeholder {0}: textOf(link.message)
 #: src/connections/connect/connection-view.ts
-msgid "行情通道断开了（{0}），界面正在自动重连。一直连不上，请重启 KATANA。"
-msgstr "Market data channel disconnected ({0}); the interface is reconnecting automatically. If it keeps failing, restart KATANA."
+msgid "行情通道断开了（{0}），界面正在自动重连。一直连不上，请重启 KATANA"
+msgstr ""
 
 #: src/connections/service/service-link-view.ts
 msgid "行情通道版本不符"
@@ -29785,11 +29794,6 @@ msgstr "Unknown placeholder {bad}: available placeholders are {known}"
 msgid "认出 {0} 只，只取前 {MAX_COMPARE} 只"
 msgstr "{0} recognized; only the first {MAX_COMPARE} are used"
 
-#: src/shell/settings/McpTokens.tsx
-msgctxt "tooltip"
-msgid "让 Claude Code、Codex 等命令行 Agent 经 MCP 用 KATANA 的工具：每个 Agent 一个名字，发一个令牌。工具在开着的 KATANA 窗口里执行，权限同上面的 Agent；窗口没开时它什么都做不了。"
-msgstr ""
-
 #: src/shell/menus/MainMenu.tsx
 msgid "训练场 · 看盘快问（demo）"
 msgstr "Training ground · quick market questions (demo)"
@@ -30133,7 +30137,7 @@ msgid "读不到（等了 {ms} 毫秒还没答回来）"
 msgstr "Unavailable (no answer after {ms} ms)"
 
 #: src/shell/connections/ConnectionForm.tsx
-msgid "读不到剪贴板：点一下「API Key」框，按 Ctrl+V 贴进去，会自动拆开。"
+msgid "读不到剪贴板：点「API Key」框，按 Ctrl+V"
 msgstr ""
 
 #: src/workspace/store.ts
@@ -30194,10 +30198,6 @@ msgstr "Reads return data immediately and can't pause for a person to confirm; o
 #: src/connections/connect/connection-state.ts
 msgid "读本机的行情文件，没有账户"
 msgstr "Reads data files on this computer, no account"
-
-#: src/connections/connect/connection.ts
-msgid "读本机通达信的行情文件：只读，不会改里面的文件；通达信里要先做一次「盘后数据下载」才有数据，数据新不新取决于最近一次下载。路径由本机服务检查，不对会在这里说明原因。连上以后，到「数据来源」页的「A 股数据源」里把品种目录、日K、分钟K 指过来才会用它。"
-msgstr ""
 
 #: src/connections/agent/agent-permissions.ts
 msgid "读界面状态"
@@ -30312,7 +30312,7 @@ msgid "panel.accounts.title"
 msgstr "Accounts"
 
 #: src/shell/connections/ConnectionForm.tsx
-msgid "账户、持仓和订单只读，不可下单。行情需另接数据源，可单独配置 Alpaca。"
+msgid "账户、持仓和订单只读，不可下单；行情可另配 Alpaca"
 msgstr ""
 
 #: src/agent/paper-cycle.ts
@@ -31842,6 +31842,11 @@ msgstr "not finished"
 msgid "还没结束，委托可撤"
 msgstr "not finished, orders can still be cancelled"
 
+#. js-lingui-explicit-id
+#: packages/service/src/chat/config.ts
+msgid "service.chat.notConfigured"
+msgstr "No model is set up: add a model credential under Connections > Agent, or set ANTHROPIC_API_KEY / KATANA_CHAT_MODEL (local Ollama) in the service environment and restart the service"
+
 #: src/connections/connect/connection-view.ts
 msgid "还没配置"
 msgstr "Not set up yet"
@@ -32531,10 +32536,6 @@ msgstr "This brief was scripted by the Simulated Agent; all numbers are populate
 msgid "这份草稿已经处理过了"
 msgstr "This draft has already been processed"
 
-#: src/shell/connections/SourcesImport.tsx
-msgid "这份跟导出时不一样（包里的文件后来改过），按现在的内容预览"
-msgstr ""
-
 #: src/analysis/adapters/BullHistoryView.tsx
 msgid "这几个筛选下没有票：换个年份、月份、题材，或放回筛掉的板块标签"
 msgstr "No stocks under these filters: try another year, month or theme, or show the hidden board tags"
@@ -32739,10 +32740,6 @@ msgstr ""
 msgid "service.okx.withdrawWarning"
 msgstr "This key has the Withdraw permission. If it leaks, the money can be moved out: turn Withdraw off at OKX."
 
-#: src/shell/connections/ConnectionForm.tsx
-msgid "这把密钥带提现权限，泄露后能把钱转走：到 OKX 把提现关掉。"
-msgstr ""
-
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/account-manager.ts
 msgid "service.exchange.withdrawWarning"
@@ -32777,6 +32774,10 @@ msgstr ""
 #: src/connections/service/exchange-errors.ts
 msgid "这把密钥的权限不够：到 OKX 的 API 管理页给它「读取」权限（不要给提现）。"
 msgstr "This key lacks permission: give it Read permission in OKX API management (never Withdraw)."
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "这把密钥能提现，泄露后钱会被转走：到 OKX 关掉提现"
+msgstr ""
 
 #: src/connections/agent/alice-sim.ts
 msgid "这是**模拟 Agent** 按脚本交的一个分析工具，看联动品种的 24 小时涨跌、成交额和收盘价走势。按你的话现做工具要连上本机的 OpenAlice。"
@@ -33813,7 +33814,7 @@ msgstr "This archive is version {0}; this release only reads version 1"
 
 #. placeholder {0}: needToken.map((item) => item.name).join('、')
 #: src/shell/connections/SourcesImport.tsx
-msgid "配置文件不带 token：{0} 要重新填。在上面的连接列表里点这一行的「设置」，填进 Token 框保存。"
+msgid "配置文件不带 token，{0} 需重新填"
 msgstr ""
 
 #. placeholder {0}: failure.problems.length
@@ -33824,10 +33825,6 @@ msgstr "The config has {0} problems to fix"
 #: src/connections/sources/custom-source-state.ts
 msgid "配置里没有写任何数据集"
 msgstr "The config does not list any dataset"
-
-#: src/shell/connections/SourcesImport.tsx
-msgid "配置里没有单独一行「id:」，改不了标识：先在编辑器里把 id 写成单独一行"
-msgstr ""
 
 #: src/shell/settings/packs-model.ts
 msgid "配色"

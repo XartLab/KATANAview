@@ -172,7 +172,7 @@ export async function routeConnections(
           error: 'invalid',
           message: /*i18n*/ {
             id: 'service.admin.badConnectionId',
-            message: '连接 id 要小写字母开头，只含小写字母、数字、短横线，最长 43',
+            message: '连接 id 要以小写字母开头，含小写字母、数字和短横线，最长 43',
           },
         },
       }

@@ -299,7 +299,7 @@ export const positionColumns: DataColumn<BookRow>[] = [
           <span
             className="kc-pb-tag is-warn"
             title={t({
-              message: '最近一次对账，交易所的持仓数量和台账由成交算出的不一样；不自动改，请到交易所核对',
+              message: '最近一次对账，交易所的持仓数量和台账算出的不一样；不自动改，请到交易所核对',
               context: 'tooltip',
             })}
           >
@@ -362,7 +362,7 @@ export const positionColumns: DataColumn<BookRow>[] = [
     sort: (row) => sortValue(row, 'last'),
     title: (row) =>
       row.mixedLast
-        ? t({ message: '这几个账户的现价不同（回放账户只用回放到的那一刻的价）：展开看每个账户的', context: 'tooltip' })
+        ? t({ message: '这几个账户的现价不同（回放账户只用回放到的那一刻的价）：展开看每个账户', context: 'tooltip' })
         : row.qty !== null && row.last === null
           ? t({ message: '没有行情：连上数据源，行情到了才有', context: 'tooltip' })
           : undefined,
@@ -432,7 +432,7 @@ export const positionColumns: DataColumn<BookRow>[] = [
           ? row.qty !== null && row.last === null
             ? t({ message: '没有行情，浮盈 % 算不了：连上数据源，行情到了才有', context: 'tooltip' })
             : t({
-                message: '这一行底下的仓位方向不一致或现价不同，浮盈 % 算不了：展开看每个仓位的',
+                message: '这一行底下的仓位方向不一致或现价不同，浮盈 % 算不了：展开看每个仓位',
                 context: 'tooltip',
               })
           : t({
@@ -505,7 +505,7 @@ export const positionColumns: DataColumn<BookRow>[] = [
     sort: (row) => sortValue(row, 'weight'),
     title: (row) =>
       row.showCurrency
-        ? t({ message: '占同币种合计的比例；没有汇率，不跨币种求和（决策记录 0005）', context: 'tooltip' })
+        ? t({ message: '占同币种合计的比例；没有汇率，不能跨币种求和', context: 'tooltip' })
         : t({ message: '占合计的比例（绝对值）', context: 'tooltip' }),
     render: (row) =>
       row.holdings === 0 ? null : (

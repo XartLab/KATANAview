@@ -4229,7 +4229,7 @@ export function createGateway(deps: GatewayDeps) {
             'venue',
             /*i18n*/ {
               id: 'execution.venue.engineNoVenue',
-              message: '这个账户的场所还没接（#407）：{source} 账户的引擎单暂时不能下',
+              message: '这个账户的场所还没接：{source} 账户的引擎单暂时不能下',
               values: { source: account.source },
             },
           ),
