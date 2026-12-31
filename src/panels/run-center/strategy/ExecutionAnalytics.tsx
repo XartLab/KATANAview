@@ -18,7 +18,7 @@ import { usePanelHost } from '../../kit/host'
 import type { PanelContext } from '../../kit/types'
 import { useCostBasisLabels, useCostExclusions } from './use-cost-exclusions'
 import { executionMethodLabel, feeItemsText } from '../../ledger-tables/ledger-view'
-import { costReport } from './execution-cost'
+import { costReport, feeGap } from './execution-cost'
 import { executionTotals, type ExecutionMetric } from './execution-insight'
 import { done, executionIssueCounts, executionIssues, executionRows, venueOf, venueQuality } from './execution-monitor'
 import { useDisplayZone } from '../../../time/use-display-zone'
@@ -30,6 +30,7 @@ import { orderKey, instanceKey } from './selection'
 import type { StrategyView } from './types'
 import { StrategyContributions, type CostSlice } from './StrategyContributions'
 import { ExecutionIssues } from './ExecutionIssues'
+import { PanelState } from '../../kit/PanelState'
 import { ExecutionCheck, ExecutionCheckStatus } from './ExecutionCheck'
 import { VenueResults } from './VenueResults'
 import { OrderJourney } from './OrderJourney'
@@ -123,6 +124,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
   const [requestedPage, setPage] = useState(initialPage)
   const page = source.instances?.length ? requestedPage : 'assets'
   const [metric, setMetric] = useState('')
+  const [gapsOnly, setGapsOnly] = useState(false)
   const [sectionId, setSection] = useState('')
   const [costSlice, setCostSlice] = useState<CostSlice>({ dimension: 'strategy' })
   const [threshold, setThreshold] = useState('')
@@ -153,7 +155,9 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
   const during = data.prices(section?.rows ?? [], ['venue', 'symbol'])
   const leaves = scoped.filter((r) => !r.children.length)
   const quality = venueQuality(scoped)
-  const prices = data.prices(section?.rows ?? [])
+  const priced = data.prices(section?.rows ?? [])
+  const showGaps = page === 'market' && gapsOnly && priced.some(feeGap)
+  const prices = showGaps ? priced.filter(feeGap) : priced
   const stats = executionTotals(prices)
   const volume = volumeMetric(section?.rows ?? [])
   const venues = Array.from(
@@ -175,7 +179,10 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
       scoped.find((r) => r.children.length && !done(r.order)) ??
       scoped.find((r) => r.children.length) ??
       scoped[0])
-  const comparing = page === 'orders' && compare
+  const emptyOrders =
+    (page === 'orders' && scoped.length === 0) ||
+    (page === 'market' && !!selected && !rows.length && !selected.fills.length)
+  const comparing = page === 'orders' && compare && !emptyOrders
   const comparison = useBenchmarkComparison(
     comparing ? orderList.flatMap(({ sample }) => (sample ? [sample] : [])) : [],
     pricesByWindow,
@@ -196,6 +203,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
   const counts = executionIssueCounts(issues, view.instances)
   const resetScope = () => {
     setCompare(false)
+    setGapsOnly(false)
     setMetric('')
     setSection('')
     setInspection('benchmark')
@@ -221,7 +229,11 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
       id: 'fees',
       label: t`手续费`,
       value: prices.length && !stats.missingFees ? money(stats.fee) : '—',
-      hint: stats.missingFees ? t`缺 ${stats.missingFees} 笔手续费` : (section?.currency ?? '—'),
+      hint: stats.missingFees
+        ? t`缺 ${stats.missingFees} 笔手续费`
+        : stats.otherFees.length
+          ? t`异币手续费另列`
+          : (section?.currency ?? '—'),
     },
     {
       id: 'slippage',
@@ -238,7 +250,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
   ] satisfies (ExecutionMetric & { hint?: string })[]
   const detail = page === 'market' && prices.length ? items.find((x) => x.id === metric && x.value !== '—') : null
   return (
-    <div className="kc-cost kc-analytics" data-view={detail ? 'fills' : page}>
+    <div className="kc-cost kc-analytics" data-view={emptyOrders ? 'empty' : detail ? 'fills' : page}>
       <div className="kc-cost-chips kc-analytics-nav">
         <Segmented
           size="sm"
@@ -256,6 +268,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
           }
           onValue={(value) => {
             if (value) {
+              setGapsOnly(false)
               setMetric('')
               setPage(value)
             }
@@ -274,12 +287,14 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
               }}
             />
             {!comparing &&
+              !emptyOrders &&
               sections.map((s) => (
                 <Button
                   key={key(s)}
                   aria-pressed={s === section}
                   size="sm"
                   onClick={() => {
+                    setGapsOnly(false)
                     setSection(key(s))
                     data.select({ venue: undefined, symbol: undefined, range: null, brush: null })
                   }}
@@ -312,7 +327,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
               </Button>
             )}
             <span className="kc-cost-note" title={reasons.join(' · ')}>
-              {!comparing && (
+              {!comparing && !emptyOrders && (
                 <>
                   {view.costPending ? t`读取执行基准` : t`实例可计价`} {report.usable}/{report.total}{' '}
                 </>
@@ -324,6 +339,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
         <Button
           size="sm"
           className="kc-issues"
+          title={deadline == null ? t`超时监测未启用` : t`未更新 ${threshold} 秒`}
           aria-pressed={page === 'issues'}
           disabled={!view.instances?.length}
           onClick={() => {
@@ -331,8 +347,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
             setPage('issues')
           }}
         >
-          {t`异常订单`} · {t`待处理`} {counts.active} {t`单`} / {counts.robots} {t`台`} · {t`已结束`} {counts.history} ·{' '}
-          {deadline == null ? t`超时监测未启用` : t`未更新 ${threshold} 秒`}
+          {t`异常订单`} · {t`待处理`} {counts.active} {t`单`} / {counts.robots} {t`台`} · {t`已结束`} {counts.history}
         </Button>
         <ExecutionCheckStatus
           ctx={ctx}
@@ -343,7 +358,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
       {(page === 'market' || page === 'strategy') && view.failedPrices ? (
         <Button size="sm" onClick={view.retryPrices}>{t`重试 ${view.failedPrices} 条失败的行情查询`}</Button>
       ) : null}
-      {(page === 'issues' || page === 'orders') && (
+      {(page === 'issues' || (page === 'orders' && !emptyOrders)) && (
         <div className="kc-cost-chips">
           <strong title={t`运行告警和待处理订单按机器人合并，同一台只计一次`}>
             {t`需核查的机器人`} · {counts.robots}
@@ -358,10 +373,37 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
               onChange={(e) => setThreshold(e.target.value)}
             />
           </label>
+          <span className="kc-cost-note">{deadline == null ? t`超时监测未启用` : t`未更新 ${threshold} 秒`}</span>
           {page === 'issues' && <span className="kc-cost-note">{t`全部实例 · 点订单查回报，点机器人看监控`}</span>}
         </div>
       )}
-      {page === 'assets' ? (
+      {emptyOrders ? (
+        <PanelState
+          title={rows.length ? t`没有符合筛选条件的订单` : t`该实例暂无订单`}
+          actions={
+            rows.length ? (
+              <Button
+                onClick={() => {
+                  resetScope()
+                  data.select({
+                    venue: undefined,
+                    symbol: undefined,
+                    range: null,
+                    brush: null,
+                    executionMethod: undefined,
+                  })
+                }}
+              >{t`清空筛选`}</Button>
+            ) : selected ? (
+              <Button onClick={() => monitor(selected.id)}>{t`查看机器人监控`}</Button>
+            ) : null
+          }
+        >
+          {rows.length
+            ? t`清空筛选后可查看该实例的全部订单。`
+            : selected?.monitorReasons?.join(' · ') || t`收到委托回报后，这里会显示执行进度。`}
+        </PanelState>
+      ) : page === 'assets' ? (
         <PortfolioAssets view={view} inspect={inspect} />
       ) : page === 'strategy' ? (
         <StrategyContributions
@@ -370,10 +412,11 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
           slice={costSlice}
           onSlice={setCostSlice}
           select={inspect}
-          openCosts={(id, source, range, symbol, venue, method) => {
-            inspect(id, symbol, range, venue, method)
+          openCosts={(id, source, range, filter) => {
+            inspect(id, filter?.symbol, range, filter?.venue, filter?.method)
+            setGapsOnly(!!filter?.gaps)
             setSection(key(source))
-            setMetric(source.stats.missingFees ? 'orders' : source.basis === 'none' ? 'fees' : 'cost')
+            setMetric(filter?.gaps || source.stats.missingFees ? 'orders' : source.basis === 'none' ? 'fees' : 'cost')
           }}
         />
       ) : page === 'issues' ? (
@@ -409,12 +452,19 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
           items={items.map((item) => ({
             ...item,
             onSelect:
-              prices.length && item.value !== '—'
+              item.id === 'fees' && !showGaps && priced.some(feeGap)
                 ? () => {
-                    setMetric(detail?.id === item.id ? '' : item.id)
+                    setGapsOnly(true)
+                    setMetric('orders')
                     setPage('market')
                   }
-                : undefined,
+                : prices.length && item.value !== '—'
+                  ? () => {
+                      if (detail?.id === item.id) setGapsOnly(false)
+                      setMetric(detail?.id === item.id ? '' : item.id)
+                      setPage('market')
+                    }
+                  : undefined,
           }))}
           label={t`执行分析`}
         />
@@ -425,15 +475,31 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
           rows={prices}
           metric={detail}
           select={data.select}
-          back={() => setMetric('')}
+          gaps={
+            showGaps
+              ? {
+                  all: priced.length,
+                  clear: () => {
+                    setGapsOnly(false)
+                    setMetric('orders')
+                  },
+                }
+              : undefined
+          }
+          back={() => {
+            setMetric('')
+            setGapsOnly(false)
+          }}
           open={() => {
             setInspection('benchmark')
+            setGapsOnly(false)
             setMetric('')
             setPage('orders')
           }}
         />
       ) : (
-        page === 'market' && (
+        page === 'market' &&
+        !emptyOrders && (
           <>
             <div className="kc-market-matrix kc-execution-overview">
               <section>
@@ -546,7 +612,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
           </>
         )
       )}
-      {page === 'orders' && (
+      {page === 'orders' && !emptyOrders && (
         <div className="kc-market-matrix kc-order-matrix">
           <section>
             <div className="kc-cost-chips">

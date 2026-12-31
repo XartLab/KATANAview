@@ -72,7 +72,7 @@ export function ExecutionCheckStatus({
             onClick={() => ctx.openPanelDialog('fillCheck', { account: run.accountId })}
           >
             {checks.length > 1 && account + ' · '}
-            {t`上次核对`} · {reason}
+            {t`账户上次核对`} · {reason}
             {!!run.diffs.length && incomplete && <> · {t`未核全`}</>}
             {fee && (
               <>
@@ -98,7 +98,10 @@ export function ExecutionCheck(props: Props) {
   const current = 'current' in props ? props.current : null
   const robot = 'inspect' in props ? props.robot : view.selected
   const preferred = choice && accounts.has(choice) ? choice : view.selected?.ledgerAccountId
-  const account = robot || current ? robot?.ledgerAccountId : (preferred ?? accounts.keys().next().value)
+  const account =
+    robot || current
+      ? robot?.ledgerAccountId
+      : (preferred ?? instances.find((item) => item.ledgerAccountId)?.ledgerAccountId)
   const places = useInstrumentPlaces()
   const state = useLedgerState()
   const ready = state === 'ready' || state === 'unsaved'

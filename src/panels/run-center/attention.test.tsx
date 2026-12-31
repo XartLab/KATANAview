@@ -123,6 +123,21 @@ describe('要处理', () => {
     expect(attentionItems(snapshot(), {}, [])).toEqual([])
   })
 
+  it('出错状态和引擎给的原因属于同一台机器人的同一条告警', () => {
+    const items = attentionItems(
+      snapshot({ instances: [instance({ id: 'paused-sim', state: 'error', note: '模拟策略数据中断' })] }),
+      {},
+      [],
+    )
+    expect(items).toHaveLength(1)
+    expect(items[0]).toMatchObject({
+      key: 'state:paused-sim',
+      instanceId: 'paused-sim',
+      full: true,
+      text: 'paused-sim 出错了：模拟策略数据中断',
+    })
+  })
+
   it('停机、实例出错与回撤到线、计划报错、拒单、失败干预各成一行，能定位的带实例', () => {
     const items = attentionItems(
       snapshot({

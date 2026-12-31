@@ -7,6 +7,8 @@ import {
   costReport,
   dailyCosts,
   dailyBreakdown,
+  feeGap,
+  statsOf,
   costTraceId,
   groupCosts,
   groupOrders,
@@ -101,6 +103,17 @@ it('手续费只和计价币相同的相加；异币分列；返佣抵扣；同�
   expect(stats).toMatchObject({ slippage: '0.1', fee: '0.03', cost: '0.13' })
   expect(stats.otherFees).toEqual([{ kind: 'commission', amount: '0.00001', currency: 'BTC' }])
   expect(stats.costBps).toBe('6.5')
+})
+
+it('按可计费成交汇总，缺费、付异币费时整笔留在缺口，零费、返佣都计入', () => {
+  const { rows } = costReport([
+    fill({ price: '101', fees: null }),
+    fill({ price: '102', fees: [{ kind: 'commission', amount: '0.0001', currency: 'BTC' }] }),
+    fill({ price: '103', fees: [] }),
+    fill({ price: '104', fees: [{ kind: 'commission', amount: '-0.25', currency: 'USDT' }] }),
+  ]).sections[0]
+  expect(rows.filter(feeGap).map((r) => r.fill.price)).toEqual(['101', '102'])
+  expect(statsOf(rows.filter((r) => !feeGap(r)))).toMatchObject({ count: 2, fee: '-0.25', slippage: '7', cost: '6.75' })
 })
 
 it('快照被截断时只含已知成交', () => {

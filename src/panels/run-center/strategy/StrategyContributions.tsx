@@ -15,7 +15,7 @@ import { pnlTone, sideName } from '../run-center-model'
 import { reconcilePositionPnl, strategyPositionRows } from './strategy-positions'
 import { byKey, venueLabel } from './market-breakdown'
 import { executionMethodLabel, feeItemsText } from '../../ledger-tables/ledger-view'
-import { dailyBreakdown, dailyCosts, type DailyDimension, type CostSection } from './execution-cost'
+import { dailyBreakdown, dailyCosts, feeGap, statsOf, type DailyDimension, type CostSection } from './execution-cost'
 import { useCostBasisLabels } from './use-cost-exclusions'
 import type { StrategyInstance, StrategyView } from './types'
 
@@ -36,9 +36,7 @@ type ComparisonProps = {
     id: string,
     section: CostSection,
     period: readonly [number, number],
-    symbol?: string,
-    venue?: string,
-    method?: string,
+    filter?: { symbol?: string; venue?: string; method?: string; gaps?: boolean },
   ) => void
 }
 
@@ -278,14 +276,33 @@ function StrategyCosts({ view, openCosts, slice, onSlice }: ComparisonProps) {
         byKey(groups, (g) => JSON.stringify([g.currency, g.basis])).map(([key, bucket]) => {
           const top = bucket[0]
           const same = rows.filter(({ section }) => section.currency === top.currency && section.basis === top.basis)
-          const missing = same.reduce((n, { section }) => n + section.stats.missingFees, 0)
-          if (missing)
+          const gaps = same.filter(({ section }) => section.rows.some(feeGap))
+          if (gaps.length) {
+            const all = same.flatMap(({ section }) => section.rows)
+            const known = statsOf(all.filter((row) => !feeGap(row)))
             return (
               <div key={key} className="kc-cost-chips">
                 <strong>{basisName(top)}</strong>
-                <span>{t`缺 ${missing} 笔手续费，暂不比较损耗`}</span>
+                <span>{t`已计 ${known.count}/${all.length} 笔`}</span>
+                {known.count > 0 && top.currency && (
+                  <span>
+                    {top.basis === 'none' ? t`手续费小计` : t`损耗小计`} {dec(known.cost).toFormat(2)} {top.currency}
+                  </span>
+                )}
+                {gaps.map(({ instance, section }) => (
+                  <Button
+                    key={JSON.stringify([instance.account, instance.id])}
+                    size="sm"
+                    onClick={() => openCosts(instance.id, section, period, { gaps: true })}
+                  >
+                    {instance.id} · {section.stats.missingFees > 0 && t`缺 ${section.stats.missingFees} 笔手续费`}
+                    {section.stats.missingFees > 0 && section.rows.some((r) => r.otherFees.length) && ' · '}
+                    {section.rows.some((r) => r.otherFees.length) && t`异币手续费`}
+                  </Button>
+                ))}
               </div>
             )
+          }
           const total = same.reduce((n, { section }) => n.plus(section.stats.cost), ZERO)
           const worst = same.reduce((a, b) => (dec(a.section.stats.cost).gte(b.section.stats.cost) ? a : b))
           const group = dimension === 'strategy' ? 'venue' : dimension
@@ -366,14 +383,11 @@ function StrategyCosts({ view, openCosts, slice, onSlice }: ComparisonProps) {
                           size="sm"
                           aria-label={t`${instance.id} 成交明细` + ' · ' + basisName(section)}
                           onClick={() =>
-                            openCosts(
-                              instance.id,
-                              section,
-                              active?.range ?? period,
-                              dimension === 'instrument' ? active?.value : undefined,
-                              dimension === 'venue' ? active?.value : undefined,
-                              dimension === 'method' ? active?.value : undefined,
-                            )
+                            openCosts(instance.id, section, active?.range ?? period, {
+                              symbol: dimension === 'instrument' ? active?.value : undefined,
+                              venue: dimension === 'venue' ? active?.value : undefined,
+                              method: dimension === 'method' ? active?.value : undefined,
+                            })
                           }
                         >
                           {t`查看 ${instance.id}`}

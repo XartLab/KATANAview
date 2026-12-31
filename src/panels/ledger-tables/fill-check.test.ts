@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Ledger, ReconcileDiff, ReconcileRun } from '@katanaview/ledger'
 import { describe, expect, it } from 'vite-plus/test'
-import { checkNeedsLook, checkRows, checkVerdict } from './fill-check'
-import { formatMonthDayMinute } from '../../time/format'
+import { checkNeedsLook, checkRows, checkVerdict, checkRange } from './fill-check'
+import { formatMonthDayMinute, formatTime, formatDate } from '../../time/format'
 
 const AT = Date.UTC(2026, 11, 26, 12)
 const run = (patch: Partial<ReconcileRun>): ReconcileRun =>
@@ -63,6 +63,15 @@ const ledger = {
 } as unknown as Ledger
 
 describe('一行结论', () => {
+  it('同一分钟内的核对窗口精确到毫秒，能区分两张子单的回报', () => {
+    const from = AT + 1500,
+      to = AT + 3000
+    const range = checkRange(run({ from, to }))
+    expect(range).toContain(formatDate(from))
+    expect(range).toContain(formatTime(from, true))
+    expect(range).toContain(formatTime(to, true))
+    expect(checkRange(run({}))).toContain(formatMonthDayMinute(AT - 3600000))
+  })
   it('一致时安静，写笔数和补上的', () => {
     expect(checkVerdict(run({ added: 2 }))).toBe('3 笔成交和手续费与交易所一致 · 补上 2 笔')
     expect(checkNeedsLook(run({}))).toBe(false)

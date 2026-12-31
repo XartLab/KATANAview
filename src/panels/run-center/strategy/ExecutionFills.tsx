@@ -16,6 +16,7 @@ export function ExecutionFills({
   view,
   rows,
   metric,
+  gaps,
   select,
   back,
   open,
@@ -23,6 +24,7 @@ export function ExecutionFills({
   view: StrategyView
   rows: PricedFill[]
   metric: ExecutionMetric
+  gaps?: { all: number; clear: () => void }
   select: (patch: DataSelection) => void
   back: () => void
   open: () => void
@@ -34,6 +36,11 @@ export function ExecutionFills({
     <>
       <div className="kc-cost-chips">
         <Button size="sm" onClick={back}>{t`返回图表`}</Button>
+        {gaps && (
+          <Button size="sm" onClick={gaps.clear}>
+            {t`手续费缺口 · ${rows.length}/${gaps.all} 笔`} ×
+          </Button>
+        )}
         <strong>
           {metric.label} · {t`成交明细`} · {rows.length} · {rows[0]?.currency}
         </strong>

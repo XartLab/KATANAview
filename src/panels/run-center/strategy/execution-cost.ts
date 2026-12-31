@@ -105,9 +105,21 @@ export type CostReport = {
 const compare = (a: string, b: string) => dec(a).comparedTo(b) ?? 0
 const compareRate = (a: string | null, b: string | null) =>
   a === null || b === null ? Number(a !== null) - Number(b !== null) : compare(a, b)
-const BASIS_ORDER: (CostBasis | 'none')[] = ['mid', 'last', 'mark', 'before_fill', 'order_book', 'vwap', 'twap', 'none']
+export const BASIS_ORDER: readonly (CostBasis | 'none')[] = [
+  'mid',
+  'last',
+  'mark',
+  'before_fill',
+  'order_book',
+  'vwap',
+  'twap',
+  'none',
+]
 const bpsOf = (amount: Dec, notional: Dec) =>
   notional.isZero() ? ZERO : amount.div(notional).times(10_000).decimalPlaces(4)
+
+// 不拿整笔的滑点冒充损耗。异币费用缺成交时汇率时，它所在的成交也不能进入同币小计。
+export const feeGap = (row: PricedFill) => row.fill.fees === null || row.otherFees.some((f) => !dec(f.amount).isZero())
 
 export function statsOf(rows: readonly PricedFill[]): CostStats {
   let notional = ZERO

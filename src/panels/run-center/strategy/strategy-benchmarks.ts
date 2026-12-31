@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { canon, dec, parseDec, ZERO } from '@katanaview/ledger'
-import { costReport, statsOf, type CostSection, type CostFill } from './execution-cost'
+import { BASIS_ORDER, costReport, statsOf, type CostSection, type CostFill } from './execution-cost'
 import { priceFromBook, type ExecutionBook, type ExecutionSample, type intervalSnapshot } from './interval-cost'
 
 type Snapshot = ReturnType<typeof intervalSnapshot>
@@ -46,7 +46,7 @@ function sameFills(items: { sample: ExecutionSample; section: CostSection; value
       original: canon(original),
       interval: canon(interval),
       delta: canon(interval.minus(original)),
-    })),
+    })).sort((a, b) => BASIS_ORDER.indexOf(a.basis) - BASIS_ORDER.indexOf(b.basis)),
   }
 }
 

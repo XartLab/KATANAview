@@ -240,12 +240,6 @@ msgctxt "tooltip"
 msgid "{0} 盈 / {1} 亏 / {2} 平"
 msgstr "{0} 盈 / {1} 亏 / {2} 平"
 
-#. placeholder {0}: formatMonthDayMinute(run.from)
-#. placeholder {1}: formatMonthDayMinute(run.to)
-#: src/panels/ledger-tables/fill-check.ts
-msgid "{0} 至 {1}"
-msgstr "{0} 至 {1}"
-
 #. placeholder {0}: plan.accountName
 #. placeholder {1}: plan.reason
 #: src/panels/ledger-tables/CloseDialog.tsx
@@ -348,6 +342,10 @@ msgstr "{days, plural, other {# 天}}"
 msgid "{days, plural, other {# 天}} {hours, plural, other {# 小时}}"
 msgstr "{days, plural, other {# 天}} {hours, plural, other {# 小时}}"
 
+#: src/panels/ledger-tables/fill-check.ts
+msgid "{from} 至 {to}"
+msgstr "{from} 至 {to}"
+
 #: src/panels/ledger-tables/journal-view.ts
 msgid "{hours, plural, other {# 小时}}"
 msgstr "{hours, plural, other {# 小时}}"
@@ -427,6 +425,10 @@ msgstr "{sent, plural, other {# 条仓位的平仓单已提交，回放到下一
 #: src/panels/ledger-tables/rebalance-rows.ts
 msgid "{split} · 未分配 {unallocated}"
 msgstr "{split} · 未分配 {unallocated}"
+
+#: src/panels/ledger-tables/fill-check.ts
+msgid "{start} 至 {end}"
+msgstr "{start} 至 {end}"
 
 #. placeholder {0}: run.diffs.length
 #: src/panels/ledger-tables/fill-check.ts

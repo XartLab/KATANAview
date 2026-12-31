@@ -15,7 +15,7 @@ import {
   type Trade,
 } from '@katanaview/ledger'
 import { translateMessage } from '../../i18n/translate-message'
-import { formatMonthDayMinute } from '../../time/format'
+import { formatMonthDayMinute, formatTime, formatDate } from '../../time/format'
 import { instrumentCode, SIDE_NAMES } from './ledger-view'
 
 // 重连后核对成交和手续费（#1992）：服务每次重连写一条对账记录，这里把最近一条说成人话。
@@ -57,8 +57,15 @@ function gapText({ kind, count, instruments, from, to }: ReconcileGap): string {
 }
 
 /** 核对的时段：从哪一刻起，到重连那一刻。 */
-export const checkRange = (run: ReconcileRun): string =>
-  i18n._(msg`${formatMonthDayMinute(run.from)} 至 ${formatMonthDayMinute(run.to)}`)
+export function checkRange(run: ReconcileRun) {
+  const from = formatMonthDayMinute(run.from),
+    to = formatMonthDayMinute(run.to)
+  if (from !== to) return i18n._(msg`${from} 至 ${to}`)
+  const start = formatDate(run.from) + ' ' + formatTime(run.from, true)
+  if (run.from === run.to) return start
+  const end = (formatDate(run.from) === formatDate(run.to) ? '' : formatDate(run.to) + ' ') + formatTime(run.to, true)
+  return i18n._(msg`${start} 至 ${end}`)
+}
 
 /** 一行结论里时段后面的那半句。 */
 export function checkVerdict(run: ReconcileRun): string {

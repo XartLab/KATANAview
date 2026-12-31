@@ -240,12 +240,6 @@ msgctxt "tooltip"
 msgid "{0} 盈 / {1} 亏 / {2} 平"
 msgstr "{0} won / {1} lost / {2} flat"
 
-#. placeholder {0}: formatMonthDayMinute(run.from)
-#. placeholder {1}: formatMonthDayMinute(run.to)
-#: src/panels/ledger-tables/fill-check.ts
-msgid "{0} 至 {1}"
-msgstr "{0} – {1}"
-
 #. placeholder {0}: plan.accountName
 #. placeholder {1}: plan.reason
 #: src/panels/ledger-tables/CloseDialog.tsx
@@ -348,6 +342,10 @@ msgstr "{days, plural, one {# day} other {# days}}"
 msgid "{days, plural, other {# 天}} {hours, plural, other {# 小时}}"
 msgstr "{days, plural, one {# day} other {# days}} {hours, plural, one {# hour} other {# hours}}"
 
+#: src/panels/ledger-tables/fill-check.ts
+msgid "{from} 至 {to}"
+msgstr ""
+
 #: src/panels/ledger-tables/journal-view.ts
 msgid "{hours, plural, other {# 小时}}"
 msgstr "{hours, plural, one {# hour} other {# hours}}"
@@ -426,6 +424,10 @@ msgstr "{sent, plural, other {Close orders for # positions submitted; they fill 
 
 #: src/panels/ledger-tables/rebalance-rows.ts
 msgid "{split} · 未分配 {unallocated}"
+msgstr ""
+
+#: src/panels/ledger-tables/fill-check.ts
+msgid "{start} 至 {end}"
 msgstr ""
 
 #. placeholder {0}: run.diffs.length

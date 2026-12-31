@@ -419,6 +419,10 @@ msgid "{id} 出错了"
 msgstr "{id} is in error"
 
 #: src/panels/run-center/attention-model.ts
+msgid "{id} 出错了：{note}"
+msgstr ""
+
+#: src/panels/run-center/attention-model.ts
 msgid "{id} 只许减仓"
 msgstr "{id} is reduce-only"
 
@@ -917,10 +921,6 @@ msgstr ""
 
 #: src/panels/run-center/instance-alerts.ts
 msgid "上次平仓没平完，请再点一次"
-msgstr ""
-
-#: src/panels/run-center/strategy/ExecutionCheck.tsx
-msgid "上次核对"
 msgstr ""
 
 #: src/panels/run-center/strategy/ExecutionCheck.tsx
@@ -4068,6 +4068,12 @@ msgstr "Cleared"
 msgid "已触发"
 msgstr ""
 
+#. placeholder {0}: known.count
+#. placeholder {1}: all.length
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "已计 {0}/{1} 笔"
+msgstr ""
+
 #: src/panels/run-center/strategy/StrategyBenchmarks.tsx
 msgid "已计入 {n}/{total} 单"
 msgstr ""
@@ -4322,6 +4328,10 @@ msgstr "Enabled channels automatically receive every alert that needs action (pr
 msgid "开账户回撤闸"
 msgstr "Turn on the account drawdown gate"
 
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "异币手续费"
+msgstr ""
+
 #. placeholder {0}: feeList(stats.otherFees)
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "异币手续费 {0} 单列，未并入"
@@ -4330,6 +4340,10 @@ msgstr "Fees in other currencies {0} listed apart, not included"
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 #: src/panels/run-center/strategy/StrategyBenchmarks.tsx
 msgid "异币手续费单列"
+msgstr ""
+
+#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+msgid "异币手续费另列"
 msgstr ""
 
 #: src/panels/run-center/strategy/ExecutionIssues.tsx
@@ -5213,6 +5227,10 @@ msgstr ""
 msgid "手续费多记"
 msgstr ""
 
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "手续费小计"
+msgstr ""
+
 #: src/panels/run-center/strategy/ExecutionCheck.tsx
 msgid "手续费少记"
 msgstr ""
@@ -5224,6 +5242,12 @@ msgstr "Fees not recorded by the engine"
 #: src/panels/run-center/strategy/CostPane.tsx
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "手续费未回报"
+msgstr ""
+
+#. placeholder {0}: rows.length
+#. placeholder {1}: gaps.all
+#: src/panels/run-center/strategy/ExecutionFills.tsx
+msgid "手续费缺口 · {0}/{1} 笔"
 msgstr ""
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
@@ -5603,6 +5627,10 @@ msgstr ""
 msgid "损耗分组"
 msgstr ""
 
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "损耗小计"
+msgstr ""
+
 #: src/panels/run-center/strategy/StrategyBenchmarks.tsx
 msgid "损耗差"
 msgstr ""
@@ -5795,6 +5823,10 @@ msgstr "No contact with the engine"
 #: src/panels/run-center/EmailChannelForm.tsx
 msgid "收件人"
 msgstr "Recipients"
+
+#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+msgid "收到委托回报后，这里会显示执行进度。"
+msgstr ""
 
 #: src/panels/run-center/WecomBotForm.tsx
 msgid "收提醒的会话"
@@ -6699,6 +6731,7 @@ msgstr "View fills"
 msgid "查看所选实例的盈亏、订单和成交"
 msgstr "Review P&L, orders and fills for the selected instance"
 
+#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 #: src/panels/run-center/strategy/ExecutionIssues.tsx
 msgid "查看机器人监控"
 msgstr ""
@@ -7195,6 +7228,10 @@ msgstr "No channel delivery"
 msgid "没有符合的提醒"
 msgstr "No matching alerts"
 
+#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+msgid "没有符合筛选条件的订单"
+msgstr ""
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有订单"
 msgstr "No orders"
@@ -7396,6 +7433,14 @@ msgstr "Clear"
 
 #: src/panels/run-center/PlanLevelsDialog.tsx
 msgid "清空止盈价再提交，就是撤掉止盈单。"
+msgstr ""
+
+#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+msgid "清空筛选"
+msgstr ""
+
+#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+msgid "清空筛选后可查看该实例的全部订单。"
 msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
@@ -8208,10 +8253,6 @@ msgstr ""
 msgid "缺 {0} 笔手续费，暂不比较损耗"
 msgstr ""
 
-#: src/panels/run-center/strategy/StrategyContributions.tsx
-msgid "缺 {missing} 笔手续费，暂不比较损耗"
-msgstr ""
-
 #: src/panels/run-center/strategy/StrategyBenchmarks.tsx
 msgid "缺 {unknown} 笔手续费"
 msgstr ""
@@ -8791,6 +8832,7 @@ msgstr "This instance has no fills yet"
 msgid "该实例暂无持仓"
 msgstr "This instance has no positions yet"
 
+#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "该实例暂无订单"
 msgstr "This instance has no orders yet"
@@ -8926,6 +8968,10 @@ msgstr "Resuming will place orders on account {account}."
 
 #: src/panels/run-center/InstancesView.tsx
 msgid "账户 {account}。"
+msgstr ""
+
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "账户上次核对"
 msgstr ""
 
 #: src/panels/run-center/strategy/StrategyContributions.tsx
