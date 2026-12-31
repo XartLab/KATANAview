@@ -484,12 +484,12 @@ test('看板换画法：涨停池表格换成条形榜再换回，刷新后保�
 
   // 画法按钮平时不占格头，指到这一格才出（#3124）。
   const choose = async (tileLocator: Locator, tool: string, view: string | RegExp) => {
-    await tileLocator.hover()
+    await tileLocator.locator('.kc-board-tile-head').hover()
     await tileLocator.getByRole('button', { name: `「${tool}」的画法` }).click()
     await page.getByRole('menuitemradio', { name: view }).click()
   }
   // 候选：原来的表格标「默认」排第一，后面按目录顺序。
-  await pool.hover()
+  await pool.locator('.kc-board-tile-head').hover()
   await pool.getByRole('button', { name: '「涨停池」的画法' }).click()
   await expect(page.getByRole('menuitemradio')).toHaveText([/表格（默认）/, '分组列表', '条形榜', '矩形树'])
   await expect(page.getByRole('menuitemradio', { name: '表格（默认）' })).toBeChecked()
@@ -516,7 +516,7 @@ test('看板换画法：涨停池表格换成条形榜再换回，刷新后保�
 
   // 矩形树有、贡献条没有（#2231）：大小只从数据集标了「可相加」的字段里挑（成交额、市值），按「第一个 value」会绑到现价上；
   // 贡献条要能正能负的量，可相加区分不了，仍不出。
-  await pool.hover()
+  await pool.locator('.kc-board-tile-head').hover()
   await pool.getByRole('button', { name: '「涨停池」的画法' }).click()
   await expect(page.getByRole('menuitemradio', { name: '贡献条' })).toHaveCount(0)
   await page.getByRole('menuitemradio', { name: '矩形树' }).click()
@@ -532,8 +532,28 @@ test('看板换画法：涨停池表格换成条形榜再换回，刷新后保�
     return changes
   })
   expect(churn).toBeLessThan(30)
+  // 格头的钮指到格头才出；双击格头空白处放大，再双击还原。
+  const head = pool.locator('.kc-board-tile-head')
+  const max = pool.getByRole('button', { name: '放大「涨停池」' })
+  // 刚从画法菜单回来，焦点还停在钮上。
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  await page.mouse.move(0, 0)
+  await expect(max).toHaveCSS('opacity', '0')
+  await head.hover()
+  await expect(max).toHaveCSS('opacity', '1')
+  const blank = await head.evaluate((el) => {
+    const box = el.getBoundingClientRect()
+    for (let x = box.left + 2; x < box.right; x += 3)
+      if (document.elementFromPoint(x, box.top + box.height / 2) === el) return x - box.left
+    return null
+  })
+  const spot = { position: { x: blank!, y: 10 } }
+  await head.dblclick(spot)
+  await expect(pool).toHaveClass(/is-max/)
+  await head.dblclick(spot)
+  await expect(pool).not.toHaveClass(/is-max/)
   // 矮格子只画图，控件放大了才有。
-  await pool.hover()
+  await pool.locator('.kc-board-tile-head').hover()
   await pool.getByRole('button', { name: '放大「涨停池」' }).click()
   const sizes = pool.getByRole('combobox', { name: '大小来自' })
   await expect(sizes).toBeVisible()
@@ -551,7 +571,7 @@ test('看板换画法：涨停池表格换成条形榜再换回，刷新后保�
   const rail = board(page).locator('.kc-board-tile', { has: page.getByRole('tab', { name: '大盘直播' }) })
   await rail.getByRole('tab', { name: '大盘直播' }).click()
   await expect(rail.locator('.kc-an-feed li').first()).toBeVisible({ timeout: 30_000 })
-  await rail.hover()
+  await rail.locator('.kc-board-tile-head').hover()
   await rail.getByRole('button', { name: '「大盘直播」的画法' }).click()
   await expect(page.getByRole('menuitemradio')).toHaveText([/消息流（默认）/, '表格', '时间线'])
   await page.getByRole('menuitemradio', { name: '时间线' }).click()
@@ -812,7 +832,7 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   const note = (name: string) => tile(page, name).locator('.kc-board-answer')
   const themed = board(page)
     .locator('.kc-board-answer')
-    .filter({ hasText: /题材|「/ })
+    .filter({ hasText: /分题材|「/ })
   const bodyTops = () =>
     board(page)
       .locator('.kc-board-tile-body')

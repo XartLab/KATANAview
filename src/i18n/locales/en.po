@@ -2859,7 +2859,6 @@ msgstr "Sealed before {untilText}, queue at least {leastText} of float:"
 msgid "{used}/6 项"
 msgstr "{used}/6 factors"
 
-#: src/analysis/adapters/MoneyRankView.tsx
 #: src/analysis/adapters/MoneyShiftView.tsx
 msgid "{value} 分"
 msgstr "{value} min"
@@ -6837,10 +6836,6 @@ msgstr ""
 msgid "不画"
 msgstr "Don't draw"
 
-#: src/analysis/adapters/LadderBoardView.tsx
-msgid "不看首板"
-msgstr ""
-
 #: src/analysis/adapters/SealBoardView.tsx
 msgid "不稳"
 msgstr ""
@@ -9010,7 +9005,6 @@ msgstr "Cross short"
 
 #: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
-#: src/analysis/adapters/MoneyRankView.tsx
 #: src/analysis/adapters/MoneyShiftView.tsx
 msgid "全天"
 msgstr "Full day"
@@ -9171,7 +9165,6 @@ msgstr "Select all"
 #: src/analysis/adapters/EmotionCurvesView.tsx
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/adapters/KeyNewsView.tsx
-#: src/analysis/adapters/LadderBoardView.tsx
 #: src/analysis/adapters/MarketHeat.tsx
 #: src/analysis/adapters/NearLimitView.tsx
 #: src/analysis/adapters/NextSealView.tsx
@@ -9304,10 +9297,6 @@ msgstr "All auction stocks"
 msgid "全部竞价票开盘到收盘平均"
 msgstr "All auction stocks, average open to close"
 
-#: src/analysis/adapters/LadderBoardView.tsx
-msgid "全部行业"
-msgstr ""
-
 #: src/shell/settings/SoundEventRows.tsx
 msgid "全部跟随套装"
 msgstr "Use the set for all"
@@ -9317,7 +9306,6 @@ msgid "全部隐藏了"
 msgstr "All hidden"
 
 #: src/analysis/adapters/BullHistoryView.tsx
-#: src/analysis/adapters/LadderBoardView.tsx
 msgid "全部题材"
 msgstr "All themes"
 
@@ -10433,7 +10421,6 @@ msgstr "Grouped list"
 msgid "分组字段"
 msgstr "Group by"
 
-#: src/analysis/adapters/LadderBoardView.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
 msgid "分组方式"
 msgstr "Group by"
@@ -12329,14 +12316,6 @@ msgstr "Show only active alerts"
 msgid "只看{0}"
 msgstr ""
 
-#: src/analysis/adapters/LadderBoardView.tsx
-msgid "只看一个行业"
-msgstr ""
-
-#: src/analysis/adapters/LadderBoardView.tsx
-msgid "只看一个题材"
-msgstr ""
-
 #: src/analysis/formula-tool.ts
 msgid "只看以前的日线，选过去就是回放；根数不够不参加；新是昨天没中今天中；只是选股，不是买卖建议"
 msgstr "Computed by the local service over every stock's daily bars, using only data up to each day; picking a past day replays it. Stocks without enough daily bars are skipped. \"New\" means not matched on the previous trading day but matched on this one. These are screening rules, not trading advice."
@@ -12379,7 +12358,6 @@ msgid "只看重要"
 msgstr "High importance only"
 
 #: src/analysis/adapters/BoardQuadrantView.tsx
-#: src/analysis/adapters/MoneyRankView.tsx
 #: src/analysis/adapters/MoneyShiftView.tsx
 msgid "只看题材"
 msgstr "Themes only"
@@ -19155,7 +19133,6 @@ msgstr "Search limit-ups"
 msgid "搜画图工具、指标、命令、设置…"
 msgstr "Search drawing tools, indicators, commands, settings…"
 
-#: src/analysis/adapters/LadderBoardView.tsx
 #: src/shell/connections/ProviderPicker.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "搜索"
@@ -20677,10 +20654,6 @@ msgstr "Time order"
 #: src/analysis/adapters/IntradaySignalsView.tsx
 msgid "时间流"
 msgstr "Event stream"
-
-#: src/analysis/adapters/MoneyRankView.tsx
-msgid "时间窗口"
-msgstr ""
 
 #: src/analysis/view-switch.ts
 msgid "时间线"
@@ -24243,10 +24216,6 @@ msgstr "Could not delete"
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "没有匹配「{0}」的模板"
 msgstr "No templates match \"{0}\""
-
-#: src/analysis/adapters/LadderBoardView.tsx
-msgid "没有匹配的"
-msgstr ""
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "没有匹配的交易所"
@@ -29268,7 +29237,6 @@ msgstr "No cancelling past the dashed line; later drops are selling"
 msgid "融资融券、专精特新、股权激励这类不是题材，一只票会带好几个"
 msgstr "Labels such as margin trading or equity incentives are not themes, and one stock carries several"
 
-#: src/analysis/adapters/MoneyRankView.tsx
 #: src/analysis/adapters/MoneyShiftView.tsx
 msgid "融资融券、专精特新和股权激励不算题材，一只个股往往带好几个"
 msgstr "Labels such as margin trading or equity incentives are not themes, and one stock carries several"
@@ -33352,7 +33320,6 @@ msgstr "A connection needs a name"
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/FormulaResultCards.tsx
 #: src/analysis/adapters/FormulaScreenView.tsx
-#: src/analysis/adapters/LadderBoardView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/ashare-tools.ts
@@ -33386,10 +33353,6 @@ msgstr "Limit-up ladder"
 #: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "连板家数"
 msgstr "Multi-board stocks"
-
-#: src/analysis/adapters/LadderBoardView.tsx
-msgid "连板封住"
-msgstr ""
 
 #: src/connections/sources/dataset-names.ts
 msgid "连板数"

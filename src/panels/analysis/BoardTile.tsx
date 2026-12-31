@@ -232,7 +232,19 @@ export function BoardTile({
       aria-label={name}
       data-tile={tile.id}
     >
-      <header className="kc-board-tile-head">
+      {/* 双击格头空白处放大、再双击还原；页签和钮自己的双击不算。键盘走「放大」钮。 */}
+      <header
+        className="kc-board-tile-head"
+        onMouseDown={(event) => {
+          if (!edit && event.detail > 1) event.preventDefault()
+        }}
+        onDoubleClick={(event) => {
+          // 弹层在别处画、事件照样冒到这里：只认格头里的。
+          const target = event.target as Element
+          if (edit || !event.currentTarget.contains(target) || target.closest('button, a, input')) return
+          onMaximize()
+        }}
+      >
         {index !== undefined ? (
           <span className="kc-board-tile-index" aria-hidden="true">
             {String(index).padStart(2, '0')}

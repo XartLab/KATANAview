@@ -421,18 +421,59 @@
 .is-desk .kc-board-answer + .kc-board-ctls {
   margin-left: 0;
 }
-/* 放大一直在；换画法、看原数指到这一格才出，平时不占地方。 */
 .is-desk .kc-board-ctls {
   flex: none;
   opacity: 1;
 }
-.kc-board.is-desk:not(.is-edit)
-  .kc-board-tile:not(:hover, :focus-within, .is-max)
-  .kc-board-ctls
-  > .kc-board-ctl:not(.kc-board-max, [aria-expanded='true']) {
+/* 格头的钮平时看不见，指到格头或键盘焦点进这一格才出；触屏没有悬停，一直在。
+   放大、原数、画法、历史不占格头的宽（页签和结论优先），出来时盖在结论右端上。放大着的一格、编辑布局照常占位。 */
+@media (hover: hover) {
+  .kc-board.is-desk:not(.is-edit) .kc-board-tile:not(.is-max) .kc-board-ctls {
+    justify-content: flex-end;
+    gap: 0;
+    width: 0;
+    margin-left: auto;
+  }
+  .kc-board.is-desk:not(.is-edit) .kc-board-tile:not(.is-max) .kc-board-answer + .kc-board-ctls {
+    margin-left: -8px;
+  }
+  .kc-board.is-desk:not(.is-edit) .kc-board-tile:not(.is-max) .kc-board-ctls > * {
+    position: relative;
+    flex: none;
+    background-color: var(--bg-100);
+  }
+  .kc-board.is-desk:not(.is-edit) .kc-board-tile:not(.is-max) .kc-board-ctls > :is(:hover, .is-on) {
+    background-color: var(--bg-300);
+  }
+  .kc-board.is-desk:not(.is-edit)
+    .kc-board-tile
+    .kc-board-tile-head
+    :is(.kc-board-ctl, .kc-board-info:not([data-trouble])):not([aria-expanded='true']) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .kc-board.is-desk:not(.is-edit)
+    .kc-board-tile
+    .kc-board-tile-head:hover
+    :is(.kc-board-ctl, .kc-board-info:not([data-trouble])):not([aria-expanded='true']),
+  .kc-board.is-desk:not(.is-edit)
+    .kc-board-tile:has(:focus-visible)
+    .kc-board-tile-head
+    :is(.kc-board-ctl, .kc-board-info:not([data-trouble])):not([aria-expanded='true']),
+  /* 报头没有格头，指到这一格就出；放大着的「还原」一直在。 */
+  .kc-board.is-desk:not(.is-edit)
+    .kc-board-tile.is-masthead:hover
+    .kc-board-tile-head
+    .kc-board-info:not([data-trouble], [aria-expanded='true']),
+  .kc-board.is-desk:not(.is-edit) .kc-board-tile.is-max .kc-board-tile-head .kc-board-max:not([aria-expanded='true']) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+/* 数是新的、收盘了不画；取数中只留一盏灯，延迟和停更才写字，点开有来源和时间。 */
+.is-desk .kc-board-tile-head > [data-slot='freshness-badge']:is([data-freshness='live'], [data-freshness='closed']) {
   display: none;
 }
-/* 数是新的、收盘了都只留一盏灯，延迟和停更才写字；点开照样有来源和时间。 */
 .is-desk
   .kc-board-tile-head
   > [data-slot='freshness-badge']:not([data-freshness='delayed'], [data-freshness='stalled']) {

@@ -78,12 +78,20 @@ describe('资金轮动', () => {
     expect(text).toMatch(/流出 半导体 .*12\.00 ?亿/)
     expect(text).toMatch(/流入，合计净流入 9\.00 ?亿 证券 .*15\.00 ?亿 白酒/)
   })
-  it('概念：不是题材的默认藏着、不合计；要看时一起算', () => {
+  it('概念：不是题材的藏着、不合计', () => {
     const hidden = words(render({ boardType: 'concept', boards }))
-    expect(hidden).toContain('只看题材')
     expect(hidden).not.toContain('融资融券')
     expect(hidden).not.toContain('合计')
-    expect(words(render({ boardType: 'concept', boards, labels: true }))).toContain('融资融券')
+  })
+  it('布局里存着的时间窗口和「只看题材」不读：新画法没有开关能改回来', () => {
+    expect(render({ minutes: 60, labels: true, boardType: 'concept', boards })).toBe(
+      render({ boardType: 'concept', boards }),
+    )
+  })
+  it('只剩行业、概念两个钮，没有重放和时间窗口', () => {
+    const page = render({ boardType: 'concept', boards })
+    // 名次行本身是按钮，不算。
+    expect(page.match(/<button(?![^>]*k-twr-row)/g)).toHaveLength(2)
   })
   it('没有数据写原因；名字很长时全名在提示里', () => {
     expect(render({ boards: [] })).toContain('没有快照')
@@ -158,8 +166,14 @@ describe('连板回放', () => {
     expect(page).not.toContain('data-code="没接上"')
     expect(text).toMatch(/三板甲 5 天 3 板 .*竞价 3\.20 ?亿 .*封住/)
   })
-  it('只看连板时没有首板；没有逐笔、正在读、没有涨停各写各的', () => {
-    expect(render({ firsts: false })).not.toContain('data-code="首板丁"')
+  it('布局里存着的分组和「连板」不读：首板照常显示，按题材写', () => {
+    const old = render({ group: 'industry', firsts: false })
+    expect(old).toBe(render())
+    expect(old).toContain('data-code="首板丁"')
+    expect(words(old)).toContain('题材')
+    expect(words(old)).not.toContain('只看一个')
+  })
+  it('没有逐笔、正在读、没有涨停各写各的', () => {
     expect(render({ exact: false })).toContain('没有逐笔的封、开时刻')
     expect(render({ exact: false, reason: '东财连不上' })).toContain('东财连不上')
     expect(render({ loading: true })).toContain('正在读取逐笔')

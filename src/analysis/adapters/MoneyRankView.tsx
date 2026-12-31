@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Cluster, EmphasisProvider, Stack, Toggle } from '@katana-ui/react'
+import { Cluster, EmphasisProvider, Stack } from '@katana-ui/react'
 import { cnLabelsZh, RangeScrubber } from '@katana-ui/react/cn'
 import { ChangeText, TwoWayRank, type TwoWayRankItem } from '@katana-ui/react/quant'
 import { isLabelBoard } from '@katanaview/market/cn-label-boards'
@@ -13,19 +13,17 @@ import {
   flowSides,
   measured,
   minutesSeen,
-  SPAN_PRESETS,
+  SPAN_DEFAULT,
   spanFrom,
   spanOf,
   type FlowNode,
   type Span,
 } from '../money-shift-model'
 import { useBoardStock } from './board-focus'
-import { clockOfMinute, clockOfPull, DAY, minuteOfClock } from './day-tape'
+import { clockOfMinute, clockOfPull, minuteOfClock } from './day-tape'
 import { fill } from './fill'
 import type { MoneyShiftProps } from './MoneyShiftView'
-import { ReplayButton } from './ReplayButton'
 import { StockLogo } from './StockLogo'
-import { useReplay } from './use-replay'
 
 // 「资金轮动」在看盘「盘中」的画法：组件库的 TwoWayRank（左流出、右流入，同一个刻度）加 RangeScrubber（框哪一段）。
 // 取数、口径、联动跟 MoneyShiftView 一样，都在 money-shift-model.ts 与 money-shift-catalog.tsx。
@@ -52,29 +50,23 @@ const points = (value: number) => formatValue(value / 100, 'percent', { signed: 
 
 export function MoneyRankView(props: MoneyShiftProps) {
   const { t } = useLingui()
-  const { picked, boardType, minutes } = props
+  // 时间窗口和「只看题材」这里没有开关：固定用默认，不读布局里存着的 minutes、labels。
+  const { picked, boardType } = props
   const whole = boardType === 'industry'
-  /** 拖出来的一段；没拖是近 minutes 分钟。 */
+  /** 拖出来的一段；没拖是近 30 分钟。 */
   const [pulled, setPulled] = useState<Span | null>(null)
   const boards = useMemo(
-    () => (whole || props.labels ? props.boards : props.boards.filter((board) => !isLabelBoard(board.name))),
-    [props.boards, props.labels, whole],
+    () => (whole ? props.boards : props.boards.filter((board) => !isLabelBoard(board.name))),
+    [props.boards, whole],
   )
   const seen = useMemo(() => minutesSeen(boards), [boards])
   const end = seen.at(-1) ?? 0
-  const span = pulled ?? { len: minutes, to: null }
+  const span = pulled ?? { len: SPAN_DEFAULT, to: null }
   const [from, to] = spanOf(span, end)
   const real = measured(seen, [from, to])
   const moves = real ? flowMoves(boards, seen, real) : []
   const sides = flowSides(moves, ROWS, whole)
 
-  // 重放：框一样长，从开盘走到最后一份快照。
-  const [playing, setPlaying] = useReplay((ratio) => {
-    const next = Math.round(span.len + (end - span.len) * ratio)
-    if (next >= end) setPulled(span.len === minutes ? null : { len: span.len, to: null })
-    else if (next !== span.to) setPulled({ len: span.len, to: next })
-    return next >= end
-  })
   // 框的两头落在没取到的分钟里时，实际算的不是框的那一段：读数写实际的。
   const measuredSpan =
     real === null
@@ -82,12 +74,10 @@ export function MoneyRankView(props: MoneyShiftProps) {
       : real[0] !== from || real[1] !== to
         ? t`实际算 ${clockOfMinute(real[0])}–${clockOfPull(real[1])}`
         : null
+  // 右端拖到最新（to 是 null）就接着跟最新走。
   const pull = ([low, high]: readonly [string, string]) => {
-    setPlaying(false)
     const next = spanFrom(minuteOfClock(low), minuteOfClock(high), end)
-    const preset = next.to === null ? SPAN_PRESETS.find((value) => Math.min(value, end) === next.len) : undefined
-    setPulled(preset === undefined ? next : null)
-    if (preset !== undefined && preset !== minutes) props.onMinutes?.(preset)
+    setPulled(next.to === null && next.len === SPAN_DEFAULT ? null : next)
   }
 
   const item = (node: FlowNode, left: boolean): TwoWayRankItem => ({
@@ -118,63 +108,35 @@ export function MoneyRankView(props: MoneyShiftProps) {
       data-testid="money-shift"
       data-pulled={pulled !== null || undefined}
     >
-      <Cluster gap="space-1" justify="between">
-        <Cluster gap="space-1">
-          <Segmented
-            size="sm"
-            label={t`板块类型`}
-            value={boardType}
-            options={[
-              ['industry', t`行业`],
-              ['concept', t`概念`],
-            ]}
-            onValue={(value) => props.onBoardType?.(value)}
-          />
-          <Segmented
-            size="sm"
-            label={t`时间窗口`}
-            value={pulled === null ? String(minutes) : ''}
-            options={SPAN_PRESETS.map((value) => [String(value), value === DAY ? t`全天` : t`${value} 分`])}
-            onValue={(value) => {
-              setPlaying(false)
-              setPulled(null)
-              props.onMinutes?.(Number(value))
-            }}
-          />
-          {!whole && (
-            <Toggle
-              size="sm"
-              pressed={!props.labels}
-              title={t`融资融券、专精特新和股权激励不算题材，一只个股往往带好几个`}
-              onPressedChange={(only) => props.onLabels?.(!only)}
-            >
-              {t`只看题材`}
-            </Toggle>
-          )}
-        </Cluster>
+      {/* 类型和时间轴排一行：省下的高给名次表和底下的个股行。 */}
+      <Cluster gap="space-2" style={{ flexWrap: 'nowrap' }}>
+        <Segmented
+          size="sm"
+          label={t`板块类型`}
+          value={boardType}
+          options={[
+            ['industry', t`行业`],
+            ['concept', t`概念`],
+          ]}
+          onValue={(value) => props.onBoardType?.(value)}
+        />
         {boards.length > 0 && (
-          <ReplayButton
-            playing={playing}
-            disabled={end <= span.len}
-            onClick={() => {
-              if (!playing) setPulled({ len: span.len, to: span.len })
-              setPlaying(!playing)
-            }}
-          />
+          <div style={{ flex: '1 1 0', minWidth: 0 }}>
+            <EmphasisProvider value="compact">
+              <RangeScrubber
+                value={[clockOfMinute(from), clockOfMinute(to)]}
+                now={clockOfMinute(end)}
+                labels={{ ...cnLabelsZh.rangeScrubber, span: (low, high) => measuredSpan ?? `${low}–${high}` }}
+                onValueChange={pull}
+              />
+            </EmphasisProvider>
+          </div>
         )}
       </Cluster>
       {boards.length === 0 ? (
         <div>{props.empty}</div>
       ) : (
         <>
-          <EmphasisProvider value="compact">
-            <RangeScrubber
-              value={[clockOfMinute(from), clockOfMinute(to)]}
-              now={clockOfMinute(end)}
-              labels={{ ...cnLabelsZh.rangeScrubber, span: (low, high) => measuredSpan ?? `${low}–${high}` }}
-              onValueChange={pull}
-            />
-          </EmphasisProvider>
           <TwoWayRank
             label={t`板块资金`}
             left={{
