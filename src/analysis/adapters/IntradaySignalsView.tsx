@@ -135,7 +135,8 @@ export function IntradaySignalsView({
     '[aria-current]',
   )
   const columns: TableColumn[] = [
-    { key: 'name', label: t`名称`, item: 'symbol', mark: false, maxWidth: 75 },
+    { key: 'name', label: t`名称`, item: 'symbol', ...(library ? { maxWidth: 102 } : { mark: false, maxWidth: 75 }) },
+    // 看盘「盘中」画圆标，列宽和保底都要算上它，四个字才写得全。
     // 信号是主列：窄格收列时跟名称一起留到最后。名称不画圆标、起步 75px（四个汉字有余），330px 的格子里才放得下三枚信号加涨跌幅。
     { key: 'signals', label: t`信号`, item: 'signals', map: badges, tones, lead: true },
     { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },

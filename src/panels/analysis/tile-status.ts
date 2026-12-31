@@ -64,14 +64,15 @@ export function tilePhase(status: TileStatus, summary: FetchSummary | null): Til
 /** 取数这么快就到了的不画灰条。 */
 export const SKELETON_DELAY_MS = 150
 
-/** on 连着为真满 ms 毫秒才为真。 */
-export function useLasting(on: boolean, ms: number): boolean {
-  const [lasted, setLasted] = useState(false)
-  if (!on && lasted) setLasted(false)
+/** 同一个 on 连着满 ms 毫秒才为真；false、null 不计时，换了值重新计。 */
+export function useLasting(on: string | boolean | null, ms: number): boolean {
+  const [lasted, setLasted] = useState<string | boolean | null>(null)
+  const idle = on === false || on === null
+  if (idle && lasted !== null) setLasted(null)
   useEffect(() => {
-    if (!on) return
-    const timer = setTimeout(() => setLasted(true), ms)
+    if (idle) return
+    const timer = setTimeout(() => setLasted(on), ms)
     return () => clearTimeout(timer)
-  }, [on, ms])
-  return on && lasted
+  }, [on, idle, ms])
+  return !idle && lasted === on
 }

@@ -31,6 +31,7 @@ import { usePanelHost } from '../kit/host'
 import { gapTexts, moveOf, namedPools } from './theme-text'
 import { useBoardDataset } from './use-board-dataset'
 import type { BoardThemes } from './use-theme-focus'
+import { useLasting } from './tile-status'
 
 // 看板右边的股票栏（#3124）：点了哪只票，这里换成它的日 K、分时、封板、涨停原因和同题材。取不到的写缺什么，不画样本。
 
@@ -72,6 +73,9 @@ function useBars(symbol: string, date: string | null): Bars {
 const beijingClock = (time: number): string => new Date(time + 8 * 3_600_000).toISOString().slice(11, 19)
 
 type Shown = { symbol: string; date: string }
+
+/** 换股票时上一只最多留多久（毫秒）。 */
+const HOLD_MS = 600
 
 /** 换了股票、新的还没到：上一只留着不换。换了日期不留，别的日子的数不顶着新日期画。 */
 export const keepsOld = (held: Shown | null, now: Shown, arrived: boolean): boolean =>
@@ -307,7 +311,10 @@ export function StockRail({
   useLayoutEffect(() => {
     if (arrived) setHeld({ symbol, date: tradeDate, aside: latest.current })
   }, [arrived, symbol, tradeDate, drawnMinutes, drawnBars])
-  return keepsOld(held, { symbol, date: tradeDate }, arrived) ? held?.aside : aside
+  // 取数慢时不能一直顶着上一只的价格：最多留 HOLD_MS，再久就换成新的（写着取数中）。
+  const holding = keepsOld(held, { symbol, date: tradeDate }, arrived)
+  const overdue = useLasting(holding ? symbol : null, HOLD_MS)
+  return holding && !overdue ? held?.aside : aside
 }
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
