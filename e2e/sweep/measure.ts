@@ -254,7 +254,9 @@ export function watchShift() {
   w.sweepShifts = []
   /** 自己没变高、只是上下挪了位置的，是被上面那一块顶开的：算上面那一块的。 */
   const pusher = (el: Element, before: DOMRect, after: DOMRect) => {
-    if (before.y === after.y || Math.abs(before.height - after.height) > 1) return el
+    // 顶出屏幕的，后来的框读出来是空的，也算被顶开。
+    const gone = after.height === 0
+    if (!gone && (before.y === after.y || Math.abs(before.height - after.height) > 1)) return el
     let at: Element | null = el
     while (at && at.id !== 'pane' && !at.previousElementSibling) at = at.parentElement
     const above = at && at.id !== 'pane' ? at.previousElementSibling : null
