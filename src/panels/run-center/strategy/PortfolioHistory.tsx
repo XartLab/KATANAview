@@ -190,6 +190,7 @@ export function PortfolioHistory({
     equityText: value.toFormat(2),
     drawdownText: drawdown.toFormat(2),
   }))
+  const drawdown = new Map(points.map((p) => [p.time, p.drawdownText]))
   const deepest = deepestDrawdown(points)
   const pick = (from: number, to: number) => {
     const selected = periods.filter((p) => p.to >= from && p.to <= to)
@@ -287,6 +288,7 @@ export function PortfolioHistory({
           { id: 'gap', label: t`未解释差额`, width: 95, align: 'end', cell: (p) => p.residual?.toFormat(2) ?? '—' },
           { id: 'pnl', label: t`净损益`, width: 95, align: 'end', cell: (p) => p.pnl?.toFormat(2) ?? '—' },
           { id: 'return', label: t`时间加权收益`, width: 115, align: 'end', cell: (p) => pct(p.twr) },
+          { id: 'drawdown', label: t`回撤金额`, width: 110, align: 'end', cell: (p) => drawdown.get(p.to) ?? '—' },
           ...(strategy
             ? [
                 {

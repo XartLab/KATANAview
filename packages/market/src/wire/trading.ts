@@ -38,6 +38,20 @@ export const REJECT_CODES = [
 export type RejectCode = (typeof REJECT_CODES)[number]
 
 /** 报价中的数量按基础资产，价格、成本和额度按报价资产。只有服务端能兑现报价号。 */
+export type PaperTransferEvent = {
+  id: string
+  amount: string
+  time: number
+  phase: 'pending' | 'settled' | 'reversed'
+  fromBalance: string
+  toBalance: string
+  transit: string
+  entries: string[]
+}
+export type PaperTransferResult =
+  | { ok: true; records: PaperTransferEvent[]; checked?: { id: string; available: string }; duplicate?: boolean }
+  | Rejected
+
 export type PaperRouteLeg = {
   account: string
   instrument: string
@@ -45,7 +59,26 @@ export type PaperRouteLeg = {
   qty: string
   fee: string
 }
+export type PaperRouteEvent = {
+  seq: number
+  kind: 'submit' | 'fill' | 'cancel' | 'reject'
+  account: string
+  attempt: string
+  qty: string
+  orders?: string[]
+}
+export type PaperRouteProgress = {
+  parent: string
+  target: string
+  filled: string
+  remaining: string
+  state: 'working' | 'retry' | 'closed'
+  events: PaperRouteEvent[]
+  duplicates: number
+  reordered: number
+}
 export type PaperRouteQuote = {
+  progress?: PaperRouteProgress
   id: string
   time: number
   expires: number
@@ -68,6 +101,7 @@ export type PaperRouteQuote = {
     fees: string
     remainder: string
     legs: PaperRouteLeg[]
+    balances?: { account: string; proceeds: string; spent: string; remainder: string; qty: string }[]
     // 同一换出量下的两段结果。空账户表示首段跨场所分配。
     paths?: {
       account: string | null
@@ -87,6 +121,12 @@ export type PaperRouteQuote = {
     feeRate: string
     credit: string | null
     turnover: string
+    source?: string
+    observedAt?: number
+    stale?: boolean
+    unit?: string
+    reserved?: string
+    reservedCredit?: string
     alone: { qty: string; average: string | null; depth?: PaperRouteLeg[] }
   }[]
 }
@@ -98,6 +138,7 @@ export type TradingResult =
       message?: Message
       id?: string
       ids?: string[]
+      route?: { settled?: PaperRouteQuote; next?: PaperRouteQuote; progress?: PaperRouteProgress }
       /** 单已经发到交易所，本机存储没记下来：message 要给人看。 */
       unrecorded?: true
       /** 平仓单发出去了，还有挂单没撤掉或没读到：message 要给人看。 */
@@ -502,12 +543,22 @@ export const TRADING_OPS = {
     params: z
       .object({
         venues: z
-          .array(z.object({ account, instrument, cap: decimal.optional() }).strict())
+          .array(
+            z
+              .object({
+                account,
+                instrument,
+                cap: decimal.optional(),
+                lagMs: z.number().int().min(0).max(60000).optional(),
+              })
+              .strict(),
+          )
           .min(1)
           .max(16),
         side: z.enum(['buy', 'sell']),
         qty: decimal,
         limit: decimal.optional(),
+        slot: z.enum(['first', 'second']).optional(),
         convertTo: instrument.optional(),
         singleVenue: z.boolean().optional(),
         requireFull: z.boolean().optional(),
@@ -515,7 +566,17 @@ export const TRADING_OPS = {
       })
       .strict(),
   },
-  'order.routeFill': { kind: 'request', roles: UI, params: z.object({ cid, quote: cid }).strict() },
+  'order.routeFill': {
+    kind: 'request',
+    roles: UI,
+    params: z
+      .object({
+        cid,
+        quote: cid,
+        action: z.enum(['release', 'partial', 'cancel', 'reject', 'failConversion']).optional(),
+      })
+      .strict(),
+  },
   'order.check': { kind: 'request', roles: BOTH, params: z.object({ request: orderRequestSchema }).strict() },
   'order.place': { kind: 'request', roles: UI, params: z.object({ cid, request: orderRequestSchema }).strict() },
   'order.amend': {
@@ -623,6 +684,23 @@ export const TRADING_OPS = {
       .strict(),
   },
   'margin.set': { kind: 'request', roles: UI, params: z.object({ cid, change: marginChange }).strict() },
+  'account.paper.transfer': {
+    kind: 'request',
+    roles: UI,
+    params: z
+      .object({
+        cid,
+        from: account,
+        to: account,
+        currency: text(16),
+        step: z.discriminatedUnion('kind', [
+          z.object({ kind: z.literal('history') }).strict(),
+          z.object({ kind: z.literal('check'), amount: decimal }).strict(),
+          z.object({ kind: z.enum(['submit', 'settle', 'reverse']), id: cid }).strict(),
+        ]),
+      })
+      .strict(),
+  },
   'account.paper.open': {
     kind: 'request',
     roles: UI,

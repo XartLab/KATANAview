@@ -26,6 +26,7 @@ import {
   type OrderRequestInput,
   type PendingExecution,
   type RejectCode,
+  type PaperTransferResult,
   type PaperAccountInput,
   type PaperSettingsInput,
   type ReplayAccountInput,
@@ -743,9 +744,11 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     place,
     routeQuote: (params: TradingOpInput<'order.routeQuote'>) =>
       send('order.routeQuote', params, { resendOnDisconnect: false }) as Promise<Translated<PaperRouteResult>>,
-    fillRoute: (quote: PaperRouteQuote) =>
+    releaseRoute: (quote: PaperRouteQuote) =>
+      command('order.routeFill', { quote: quote.id, action: 'release' }, { resendOnDisconnect: false }),
+    fillRoute: (quote: PaperRouteQuote, action?: TradingOpInput<'order.routeFill'>['action']) =>
       guarded({ kind: 'order', legs: [...quote.legs, ...(quote.conversion?.legs ?? [])] }, () =>
-        command('order.routeFill', { quote: quote.id }, { resendOnDisconnect: false }),
+        command('order.routeFill', { quote: quote.id, ...(action ? { action } : {}) }, { resendOnDisconnect: false }),
       ),
     amend: (
       order: string,
@@ -876,6 +879,10 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       command('margin.set', { change: { kind: 'mode', account, instrument, mode } }),
     openReplayAccount: (input: ReplayAccountInput) => command('account.replay.open', { input }),
     /** 开本机模拟账户（#1108）。 */
+    paperTransfer: (params: WithoutCid<'account.paper.transfer'>) =>
+      send('account.paper.transfer', { cid: newCid(), ...params }, { resendOnDisconnect: false }) as Promise<
+        Translated<PaperTransferResult>
+      >,
     openPaperAccount: (input: PaperAccountInput) => command('account.paper.open', { input }),
     /** 重置模拟盘账户：挂单撤掉，持仓与成交清空，资金回初始。 */
     resetPaperAccount: (account: string) => command('account.paper.reset', { account }),

@@ -95,6 +95,10 @@ msgstr "Center line color"
 msgid "中间币剩余"
 msgstr ""
 
+#: src/panels/order-book/PaperRoute.tsx
+msgid "中间币结余"
+msgstr "Bridge asset balance"
+
 #: src/panels/order-book/spec.tsx
 msgid "主动买"
 msgstr "Aggressive buy"
@@ -135,6 +139,14 @@ msgstr "Bids"
 #: src/panels/order-book/spec.tsx
 msgid "买盘颜色"
 msgstr "Bid color"
+
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "乱序回报"
+msgstr "Out-of-order reports"
+
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "事件"
+msgstr "Event"
 
 #: src/panels/order-book/SpotCross.tsx
 msgid "交换方向"
@@ -203,6 +215,18 @@ msgstr "Below best bid"
 msgid "低于最低换入量，未提交"
 msgstr ""
 
+#: src/panels/order-book/PaperRoute.tsx
+msgid "保留并另询一单"
+msgstr "Hold and request another quote"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "保留报价"
+msgstr "Held quote"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "保留报价已过期"
+msgstr "Held quote expired"
+
 #: src/panels/order-book/book-views.ts
 #: src/panels/order-book/BookSettings.tsx
 msgid "信号"
@@ -232,6 +256,10 @@ msgstr ""
 msgctxt "depth bars"
 msgid "关闭"
 msgstr "Off"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "其他报价预占"
+msgstr "Reserved by other quotes"
 
 #: src/panels/order-book/PaperRoute.tsx
 msgid "最低换入"
@@ -264,6 +292,10 @@ msgstr "Amount received"
 #: src/panels/order-book/spec.tsx
 msgid "净变化"
 msgstr "Net change"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "净换入量"
+msgstr "Net amount received"
 
 #: src/panels/order-book/RouteDepth.tsx
 msgid "分配"
@@ -382,6 +414,10 @@ msgstr ""
 msgid "可选，按委托价过滤"
 msgstr ""
 
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "台账委托号"
+msgstr "Ledger order ID"
+
 #: src/panels/order-book/RouteDepth.tsx
 msgid "各场所独立计算至本次询价量，按首段含费价排序。点累计量仅填入新询价。"
 msgstr "Each venue is capped at the requested size and ranked by the all-in price of the first leg. Select a cumulative quantity to fill a new quote request."
@@ -449,10 +485,15 @@ msgid "固定中线，分开滚动买卖盘"
 msgstr "Pin the center line and scroll each side separately"
 
 #: src/panels/order-book/PaperRoute.tsx
+#: src/panels/order-book/PaperRouteStatus.tsx
 #: src/panels/order-book/RouteDepth.tsx
 #: src/panels/order-book/RouteReceipts.tsx
 msgid "场所"
 msgstr "Exchange"
+
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "场所请求号"
+msgstr "Venue request ID"
 
 #: src/panels/order-book/spec.tsx
 msgid "增减与成交"
@@ -473,6 +514,10 @@ msgstr "Large order highlight threshold"
 #: src/panels/order-book/LiveBook.tsx
 msgid "失衡"
 msgstr "Imbalance"
+
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "委托"
+msgstr "Orders"
 
 #: src/panels/order-book/RouteReceipts.tsx
 msgid "委托号"
@@ -506,6 +551,14 @@ msgstr "Center this level"
 msgid "左右并列"
 msgstr "Side by side"
 
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "已成交"
+msgstr "Filled"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "已按余量重新询价"
+msgstr "New quote for the remaining quantity"
+
 #: src/panels/order-book/RouteDepth.tsx
 msgid "已按各场所数量步长和整单费用求解"
 msgstr "Optimized using the lot size for each venue and total fees"
@@ -530,9 +583,17 @@ msgstr "Selected"
 msgid "布局"
 msgstr "Layout"
 
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "序号"
+msgstr "No."
+
 #: src/panels/order-book/PaperRoute.tsx
 msgid "应付"
 msgstr ""
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "延迟毫秒"
+msgstr "Delay (ms)"
 
 #: src/panels/order-book/PaperRoute.tsx
 msgid "开通隔离模拟场所"
@@ -577,6 +638,10 @@ msgstr "Restore session"
 #: src/panels/order-book/spec.tsx
 msgid "悬停高亮"
 msgstr "Highlight on hover"
+
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "成交"
+msgstr "Fills"
 
 #: src/panels/order-book/OrderBookBody.tsx
 msgctxt "depth status"
@@ -640,6 +705,10 @@ msgstr "Quote font size"
 msgid "报价已失效，请重新询价"
 msgstr ""
 
+#: src/panels/order-book/PaperRoute.tsx
+msgid "报价已撤销，预占已释放"
+msgstr "Quote canceled and reservation released"
+
 #: src/panels/order-book/RouteReceipts.tsx
 msgid "报价费用 / 实收"
 msgstr ""
@@ -647,6 +716,10 @@ msgstr ""
 #: src/panels/order-book/RouteReceipts.tsx
 msgid "报价量 / 入账量"
 msgstr ""
+
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "拒单"
+msgstr "Order rejected"
 
 #: src/panels/order-book/BookTicker.tsx
 msgid "持仓量"
@@ -684,6 +757,14 @@ msgstr "Color by size or age, limit blocks per level, expand the queue and view 
 msgid "换入"
 msgstr ""
 
+#: src/panels/order-book/PaperRoute.tsx
+msgid "换入含费支出"
+msgstr "Purchase cost with fees"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "换出净收"
+msgstr "Net sale proceeds"
+
 #: src/panels/order-book/SpotCross.tsx
 msgid "换出数量"
 msgstr ""
@@ -705,6 +786,10 @@ msgstr ""
 msgid "搜索路由号"
 msgstr ""
 
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "撤余确认"
+msgstr "Cancellation confirmed"
+
 #: src/panels/order-book/spec.tsx
 msgctxt "depth changes"
 msgid "撤单"
@@ -714,6 +799,14 @@ msgstr "Pulling"
 msgid "撤该档"
 msgstr ""
 
+#: src/panels/order-book/PaperRoute.tsx
+msgid "撤销保留报价"
+msgstr "Cancel held quote"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "撤销报价"
+msgstr "Cancel quote"
+
 #: src/panels/order-book/SpotCross.tsx
 msgid "收到"
 msgstr ""
@@ -722,12 +815,21 @@ msgstr ""
 msgid "收起"
 msgstr "Less"
 
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "改派回报"
+msgstr "Rerouting reports"
+
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "改派进度"
+msgstr "Rerouting progress"
+
 #: src/panels/order-book/spec.tsx
 msgid "数字缩写"
 msgstr "Abbreviate numbers"
 
 #: src/panels/order-book/BookSettings.tsx
 #: src/panels/order-book/PaperRoute.tsx
+#: src/panels/order-book/PaperRouteStatus.tsx
 #: src/panels/order-book/spec.tsx
 msgid "数量"
 msgstr "Qty"
@@ -737,6 +839,7 @@ msgid "数量不符"
 msgstr ""
 
 #: src/panels/order-book/BookSettings.tsx
+#: src/panels/order-book/PaperRoute.tsx
 #: src/panels/order-book/spec.tsx
 msgid "数量单位"
 msgstr "Size unit"
@@ -762,6 +865,10 @@ msgstr "Added"
 #: src/panels/order-book/SpotCross.tsx
 msgid "方向"
 msgstr "Side"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "无其他可用场所，余量未成交"
+msgstr "No other venue available. The balance remains unfilled."
 
 #: src/panels/order-book/spec.tsx
 msgid "无操作"
@@ -816,8 +923,16 @@ msgid "更多 · 带止盈止损"
 msgstr ""
 
 #: src/panels/order-book/PaperRoute.tsx
+msgid "有效"
+msgstr "Valid"
+
+#: src/panels/order-book/PaperRoute.tsx
 msgid "未分配"
 msgstr ""
+
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "未成交"
+msgstr "Unfilled"
 
 #: src/panels/order-book/SpotCross.tsx
 msgid "未换出"
@@ -842,6 +957,14 @@ msgstr "Market data disconnected"
 #: src/panels/order-book/RouteDepth.tsx
 msgid "本档可成"
 msgstr "Available here"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "来源延迟"
+msgstr "Source lag"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "来源状态"
+msgstr "Source status"
 
 #: src/panels/order-book/spec.tsx
 msgid "标记价位"
@@ -868,6 +991,10 @@ msgid "模拟成交已记入台账"
 msgstr ""
 
 #: src/panels/order-book/PaperRoute.tsx
+msgid "模拟拒单并改派"
+msgstr "Simulate rejection and reroute"
+
+#: src/panels/order-book/PaperRoute.tsx
 msgid "模拟日额度"
 msgstr ""
 
@@ -880,6 +1007,14 @@ msgstr ""
 msgid "模拟智能路由"
 msgstr ""
 
+#: src/panels/order-book/PaperRoute.tsx
+msgid "模拟第二段拒单"
+msgstr "Simulate second-leg rejection"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "模拟首场所部分成交"
+msgstr "Simulate a partial fill at the first venue"
+
 #: src/panels/order-book/LiveBook.tsx
 msgid "正在等订单簿"
 msgstr "Waiting for the order book"
@@ -887,6 +1022,10 @@ msgstr "Waiting for the order book"
 #: src/panels/order-book/RouteDepth.tsx
 msgid "步长组合超出求解范围，显示可行分配，未保证最优"
 msgstr "The search limit was reached. This allocation is feasible but may not be optimal."
+
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "母单量"
+msgstr "Parent quantity"
 
 #: src/panels/order-book/spec.tsx
 msgid "每侧档数"
@@ -994,9 +1133,21 @@ msgstr ""
 msgid "盘口方向"
 msgstr "Book side"
 
+#: src/panels/order-book/PaperRoute.tsx
+msgid "盘口来源"
+msgstr "Order book source"
+
 #: src/panels/order-book/SpotCross.tsx
 msgid "盘口超过 5 秒未更新或时间异常，暂停试算"
 msgstr ""
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "确认保留报价"
+msgstr "Accept held quote"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "确认撤余并改派"
+msgstr "Confirm cancellation and reroute the balance"
 
 #: src/panels/order-book/PaperRoute.tsx
 msgid "确认模拟兑换"
@@ -1099,6 +1250,10 @@ msgstr "Background color"
 msgid "获取可执行报价"
 msgstr ""
 
+#: src/panels/order-book/PaperRoute.tsx
+msgid "行情延迟毫秒"
+msgstr "Market data delay in milliseconds"
+
 #: src/panels/order-book/OrderBookBody.tsx
 msgid "行情缺失或单位不兼容"
 msgstr "Missing market data or incompatible units"
@@ -1167,6 +1322,10 @@ msgstr ""
 msgid "费用币种不符"
 msgstr ""
 
+#: src/panels/order-book/PaperRoute.tsx
+msgid "资金归属"
+msgstr "Funding account"
+
 #: src/panels/order-book/BookTicker.tsx
 msgid "资金费率"
 msgstr "Funding rate"
@@ -1207,6 +1366,10 @@ msgstr "ticks"
 msgid "轮换显示价差和买卖占比"
 msgstr "Alternate between spread and bid/ask shares"
 
+#: src/panels/order-book/PaperRoute.tsx
+msgid "过期已排除"
+msgstr "Stale, excluded"
+
 #: src/panels/order-book/SpotCross.tsx
 msgid "这个场所没有同计价币的其他现货"
 msgstr ""
@@ -1233,13 +1396,25 @@ msgid "逐单统计"
 msgstr "Order statistics"
 
 #: src/panels/order-book/PaperRoute.tsx
+msgid "逐户兑换结算"
+msgstr "Conversion settlement by account"
+
+#: src/panels/order-book/PaperRoute.tsx
 msgid "逐档路由"
 msgstr ""
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "部分已成交，撤余确认前不改派"
+msgstr "Partially filled. Rerouting awaits cancellation of the balance."
 
 #: src/panels/order-book/book-views.ts
 #: src/panels/order-book/spec.tsx
 msgid "配色"
 msgstr "Colors"
+
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "重复回报"
+msgstr "Duplicate reports"
 
 #: src/panels/order-book/LiveBook.tsx
 msgid "重置成交分布"
@@ -1273,9 +1448,17 @@ msgstr "Limit"
 msgid "需要同场所、同计价币的现货"
 msgstr ""
 
+#: src/panels/order-book/PaperRoute.tsx
+msgid "预占"
+msgstr "Reserved"
+
 #: src/panels/order-book/SpotCross.tsx
 msgid "预计收到"
 msgstr ""
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "额度预占"
+msgstr "Credit reserved"
 
 #: src/panels/order-book/spec.tsx
 msgid "风暴"

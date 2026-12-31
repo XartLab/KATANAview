@@ -173,10 +173,18 @@ export function periodAttribution(input: AttributionInputs, account: string, sin
     change && comparable?.external != null && !performance.reasons.includes('flowCurrency')
       ? change.minus(comparable.external)
       : null
-  const residual =
-    pnl && floating && comparable?.trading != null && comparable.other != null && !foreign && !estimates
-      ? pnl.minus(floating).minus(comparable.trading).minus(comparable.other)
+  // 只给有明确策略编号的已入账记录认领贡献。其他现金收支与持有期间的估值变化不摊给策略。
+  const strategyEntries = comparable?.rows.filter(
+    (entry) => !external(entry) && entry.owner.kind === 'strategy' && entry.owner.name,
+  )
+  const assigned = strategyEntries ? parseDec(sum(strategyEntries)) : null
+  const booked =
+    comparable?.trading != null && comparable.other != null && !foreign && !estimates
+      ? dec(comparable.trading).plus(comparable.other)
       : null
+  const unassigned = booked && assigned ? booked.minus(assigned) : null
+  const reconstructed = booked && floating ? booked.plus(floating) : null
+  const residual = pnl && reconstructed ? pnl.minus(reconstructed) : null
   const opening = currency ? first : null
   const closing = currency ? last! : null
   const startWallet = parseDec(opening?.wallet)
@@ -203,6 +211,9 @@ export function periodAttribution(input: AttributionInputs, account: string, sin
     floating,
     pnl,
     residual,
+    assigned,
+    unassigned,
+    reconstructed,
     foreign,
     estimates,
     sections,

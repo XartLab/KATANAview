@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { PortfolioReplayAudit } from './PortfolioReplayAudit'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { useSelector } from '@tanstack/react-store'
 import type { AdjustFactor } from '@katanaview/market/adjust'
@@ -34,6 +35,7 @@ type Props = ReturnType<typeof alignedReturns> & {
   prices: Parameters<typeof dayLiquidity>[1]
   currency: string
   base: string
+  target: { id: string; updatedAt: number }
   knownUnits: boolean
 }
 // 与 useManyDayCloses 相同的行情连接。只在要求复权时读因子，不把读取失败当成无除权。
@@ -80,6 +82,7 @@ function useReplayFactors(symbols: string[], enabled: boolean, last: number | un
 const money = (n: number) => dec(String(n)).toFormat(2)
 const bp = (value: number | null) => (value === null ? '—' : (value * 10000).toFixed(3))
 export function PortfolioReplay({
+  target,
   series,
   periods,
   assets,
@@ -257,6 +260,21 @@ export function PortfolioReplay({
         {t`样本内 70%`} {first} – {split} · {fit.cut} {t`段`} · {t`样本外 30%`} {split} – {end} · {fit.periods.length}{' '}
         {t`段`}
       </div>
+      <PortfolioReplayAudit
+        key={target.id}
+        input={{
+          target: { id: target.id, updatedAt: target.updatedAt },
+          symbols,
+          assets,
+          series: returns,
+          periods,
+          rules,
+          adjusted: enabled,
+          capital,
+          currency,
+          capacity: flow ? { flow, participation, impactBp, liquidityPct } : undefined,
+        }}
+      />
       <ListTable
         label={t`资金规模与可成交量`}
         rows={rows}

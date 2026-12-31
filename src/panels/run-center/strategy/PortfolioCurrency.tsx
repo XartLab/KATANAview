@@ -65,7 +65,37 @@ export function PortfolioCurrency({
           { id: 'fees', label: t`手续费`, width: 95, cell: (r) => amount(r.fees, r.currency) },
           { id: 'income', label: t`其他收支`, width: 100, cell: (r) => amount(r.income, r.currency) },
           { id: 'net', label: t`原币净损益`, width: 110, cell: (r) => amount(r.net, r.currency) },
-          { id: 'fx', label: t`折算汇率`, width: 104, cell: (r) => r.fx?.precision(8).toFixed() ?? '—' },
+          { id: 'route', label: t`折算路径`, width: 150, cell: (r) => r.path.join(' → ') },
+          {
+            id: 'fx',
+            label: t`折算汇率`,
+            width: 104,
+            cell: (r) => <span title={r.fx?.toFixed()}>{r.fx?.precision(8).toFixed() ?? '—'}</span>,
+          },
+          {
+            id: 'converted-closed',
+            label: t`已平盈亏` + ' · ' + unit,
+            width: 136,
+            cell: (r) => amount(r.converted.closed, unit),
+          },
+          {
+            id: 'converted-open',
+            label: t`持仓浮盈` + ' · ' + unit,
+            width: 136,
+            cell: (r) => amount(r.converted.open, unit),
+          },
+          {
+            id: 'converted-fees',
+            label: t`手续费` + ' · ' + unit,
+            width: 121,
+            cell: (r) => amount(r.converted.fees, unit),
+          },
+          {
+            id: 'converted-income',
+            label: t`其他收支` + ' · ' + unit,
+            width: 136,
+            cell: (r) => amount(r.converted.income, unit),
+          },
           { id: 'converted', label: unit, width: 112, cell: (r) => amount(r.value, unit) },
         ]}
       />

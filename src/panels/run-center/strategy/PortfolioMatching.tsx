@@ -7,19 +7,20 @@ import { liveSourceFor } from '../../../connections/sources/sources'
 import { formatDateTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { Button } from '../../../ui/Button'
+import { NumberInput } from '../../../ui/NumberInput'
+import { openSimulation, type SimCommand } from './portfolio-matching-gateway'
 import { usePanelHost } from '../../kit/host'
 import { ListTable } from '../../kit/table/ListTable'
 import { pct } from '../../ledger-tables/rebalance-rows'
 import { readExecutionBook } from './interval-cost'
 import {
   bindPlanDepth,
-  cancelPlan,
-  confirmPlan,
+  fundLocks,
+  sellLock,
   matchedHolding,
   matchedTargets,
   outstanding,
   pendingMatch,
-  runPlan,
   type MatchedDepth,
   type MatchingPlan,
 } from './portfolio-matching'
@@ -69,6 +70,39 @@ export function PortfolioMatching({ initial, close }: { initial: MatchingPlan; c
   const host = usePanelHost()
   const zone = useDisplayZone()
   const [plan, setPlan] = useState(initial)
+  const [gateway, setGateway] = useState<ReturnType<typeof openSimulation>>(null)
+  const [offline, setOffline] = useState(false)
+  const [message, setMessage] = useState('')
+  const [edit, setEdit] = useState<{ id: number; value: number; tick: number }>()
+  useEffect(() => () => gateway?.dispose(), [gateway])
+  const confirm = () => {
+    try {
+      const session = openSimulation(plan, sessionStorage, 'katana.sim.rebalance.' + crypto.randomUUID())
+      if (session) {
+        setGateway(session)
+        setPlan(session.current())
+        setMessage(t`隔离模拟网关已连接`)
+      }
+    } catch {
+      setMessage(t`无法保存本机模拟日志，未确认委托`)
+    }
+  }
+  const send = (cmd: SimCommand) => {
+    if (!gateway || offline) return
+    if (!gateway.dispatch(cmd)) {
+      setMessage(
+        cmd.action === 'amend'
+          ? t`改价未生效，请检查价格步长、涨跌停和可用资金`
+          : t`没有新增回报，请核对限价与可用深度`,
+      )
+      return
+    }
+    setEdit(undefined)
+    setPlan(gateway.current())
+    setMessage(
+      cmd.action === 'amend' ? t`余量改价已确认` : cmd.action === 'cancel' ? t`已撤销未成交余量` : t`已更新模拟成交`,
+    )
+  }
   useEffect(() => {
     const controller = new AbortController()
     const ids = openSourceIds(host.store.get().prefs.connections)
@@ -128,27 +162,75 @@ export function PortfolioMatching({ initial, close }: { initial: MatchingPlan; c
       <div className="kc-cost-chips">
         <Button size="sm" onClick={close}>{t`返回再平衡试算`}</Button>
         {!plan.confirmed ? (
-          <Button
-            size="sm"
-            disabled={!plan.ready || !canRun}
-            onClick={() => setPlan(confirmPlan)}
-          >{t`确认模拟委托`}</Button>
+          <Button size="sm" disabled={!plan.ready || !canRun} onClick={confirm}>{t`确认模拟委托`}</Button>
         ) : (
           <>
             <Button
               size="sm"
-              disabled={!canRun}
-              onClick={() => setPlan((p) => runPlan(p, true))}
+              disabled={!canRun || offline}
+              onClick={() => send({ action: 'next' })}
             >{t`撮合下一档`}</Button>
             <Button
               size="sm"
-              disabled={!canRun}
-              onClick={() => setPlan((p) => runPlan(p, false))}
+              disabled={!canRun || offline}
+              onClick={() => send({ action: 'all' })}
             >{t`撮合可用深度`}</Button>
-            <Button size="sm" disabled={!any} onClick={() => setPlan((p) => cancelPlan(p))}>{t`撤销剩余`}</Button>
+            <Button
+              size="sm"
+              disabled={!any || offline}
+              onClick={() => send({ action: 'cancel' })}
+            >{t`撤销剩余`}</Button>
+            {offline ? (
+              <Button
+                size="sm"
+                onClick={() => {
+                  if (!gateway?.reconnect()) {
+                    setMessage(t`模拟日志与断开前结算不符，保持断开`)
+                    return
+                  }
+                  setOffline(false)
+                  setPlan(gateway.current())
+                  setMessage(t`重连核对一致，现金、锁定量、成交回报与目标差已复核`)
+                }}
+              >{t`重新连接并核对`}</Button>
+            ) : (
+              <Button
+                size="sm"
+                onClick={() => {
+                  gateway?.disconnect()
+                  setOffline(true)
+                  setEdit(undefined)
+                  setMessage(t`模拟网关已断开，暂停操作`)
+                }}
+              >{t`断开模拟网关`}</Button>
+            )}
           </>
         )}
       </div>
+      {message && (
+        <div role="status" aria-label={t`模拟网关状态`}>
+          {message}
+        </div>
+      )}
+      {edit && (
+        <div className="kc-cost-chips">
+          {t`委托序号`} {edit.id} · {t`余量限价`}
+          <NumberInput
+            label={t`余量限价`}
+            value={edit.value}
+            step={edit.tick}
+            min={edit.tick}
+            width={128}
+            size="sm"
+            onValue={(value) => setEdit({ ...edit, value })}
+          />
+          <Button
+            size="sm"
+            onClick={() => send({ action: 'amend', id: edit.id, price: String(edit.value) })}
+          >{t`确认改价`}</Button>
+          <Button size="sm" onClick={() => setEdit(undefined)}>{t`取消改价`}</Button>
+        </div>
+      )}
       <div className="kc-cost-note">{t`仅在副本内按锁定的前十档依次成交。先卖后买，不预支未成交卖款。返回即丢弃副本，不发单、不改账户和草稿。`}</div>
       {orders.some((o) => !o.rates) && (
         <div className="kc-cost-note">
@@ -170,17 +252,65 @@ export function PortfolioMatching({ initial, close }: { initial: MatchingPlan; c
           { id: 'qty', label: t`申报量`, width: 78, cell: (o) => o.qty.toFixed() },
           { id: 'filled', label: t`已成`, width: 76, cell: (o) => o.filled.toFixed() },
           { id: 'open', label: t`未成`, width: 76, cell: (o) => outstanding(o).toFixed() },
-          { id: 'status', label: t`状态`, width: 132, cell: (o) => o.state },
+          {
+            id: 'status',
+            label: t`状态`,
+            width: 132,
+            cell: (o) => (
+              <span
+                data-order={o.id}
+                data-wallet={o.accountId}
+                data-instrument={o.instrument}
+                data-side={o.side}
+                data-notional={o.amount.toFixed()}
+                data-fee={o.fee.toFixed()}
+                data-filled={o.filled.toFixed()}
+                data-locked={o.position.locked.toFixed()}
+                data-reserved={plan.confirmed ? sellLock(o).toFixed() : '0'}
+                data-remaining={pendingMatch(o) ? outstanding(o).toFixed() : '0'}
+                data-limit={o.limit?.toFixed() ?? ''}
+              >
+                {o.state}
+              </span>
+            ),
+          },
           {
             id: 'cancel',
             label: t`操作`,
-            width: 91,
+            width: 142,
             cell: (o) =>
               plan.confirmed && pendingMatch(o) ? (
-                <Button size="sm" onClick={() => setPlan((p) => cancelPlan(p, o.id))}>{t`撤余量`}</Button>
+                <>
+                  <Button
+                    size="sm"
+                    disabled={offline}
+                    onClick={() => send({ action: 'cancel', id: o.id })}
+                  >{t`撤余量`}</Button>
+                  {o.level && o.tick?.gt(0) && o.reason !== 'terms' && o.reason !== 'settlement' && (
+                    <Button
+                      size="sm"
+                      disabled={offline}
+                      onClick={() =>
+                        setEdit({ id: o.id, tick: o.tick!.toNumber(), value: (o.limit ?? o.level!.price).toNumber() })
+                      }
+                    >{t`改价`}</Button>
+                  )}
+                </>
               ) : (
                 '—'
               ),
+          },
+          {
+            id: 'limit',
+            label: t`余量限价`,
+            width: 98,
+            cell: (o) => o.limit?.toFixed() ?? '—',
+          },
+          {
+            id: 'reserved',
+            label: t`挂卖锁定`,
+            width: 98,
+            cell: (o) => (plan.confirmed ? sellLock(o).toFixed() : '—'),
           },
           {
             id: 'level',
@@ -227,14 +357,31 @@ export function PortfolioMatching({ initial, close }: { initial: MatchingPlan; c
       )}
       <ListTable
         label={t`隔离账户结算`}
-        rows={plan.funds}
+        rows={fundLocks(plan)}
         rowId={(w) => w.id}
         columns={[
           { id: 'account', label: t`副本账户`, width: 163, cell: (w) => w.name },
           { id: 'unit', label: t`币种`, width: 90, cell: () => plan.currency },
           { id: 'initial', label: t`期初可用`, width: 133, cell: (w) => w.opening?.toFixed() ?? '—' },
           { id: 'fees', label: t`已扣费用`, width: 130, cell: (w) => w.fee.toFixed() },
-          { id: 'cash', label: t`剩余可用`, width: 142, cell: (w) => w.cash?.toFixed() ?? '—' },
+          {
+            id: 'cash',
+            label: t`剩余可用`,
+            width: 142,
+            cell: (w) => (
+              <span
+                data-balance={w.id}
+                data-opening={w.opening?.toFixed()}
+                data-cash={w.cash?.toFixed()}
+                data-reserved={w.locked.toFixed()}
+                data-free={w.free?.toFixed()}
+                data-fees={w.fee.toFixed()}
+              >
+                {w.free?.toFixed() ?? '—'}
+              </span>
+            ),
+          },
+          { id: 'frozen', label: t`限价买单预留`, width: 120, cell: (w) => w.locked.toFixed() },
         ]}
       />
       <ListTable
@@ -247,7 +394,26 @@ export function PortfolioMatching({ initial, close }: { initial: MatchingPlan; c
           { id: 'done', label: t`净成交`, width: 92, cell: (r) => r.net.toFixed() },
           { id: 'weight', label: t`成交后权重`, width: 118, cell: (r) => pct(r.weight.toNumber()) },
           { id: 'goal', label: t`目标权重`, width: 103, cell: (r) => pct(r.goal.toNumber()) },
-          { id: 'gap', label: t`数量缺口`, width: 111, cell: (r) => r.gap.toFormat(4) },
+          {
+            id: 'gap',
+            label: t`数量缺口`,
+            width: 111,
+            cell: (r) => (
+              <span
+                data-gap={r.gap.toFixed()}
+                data-instrument={r.instrument}
+                data-unit={r.unit.toFixed()}
+                data-base={plan.base.toFixed()}
+                data-goal={r.goal.toFixed()}
+                data-projected={r.projected.toFixed()}
+                data-net={r.net.toFixed()}
+                data-working={r.working.toFixed()}
+                data-uncovered={r.uncovered.toFixed()}
+              >
+                {r.gap.toFormat(4)}
+              </span>
+            ),
+          },
           { id: 'pending', label: t`待撮合净量`, width: 114, cell: (r) => r.working.toFixed() },
           { id: 'uncovered', label: t`未覆盖缺口`, width: 118, cell: (r) => r.uncovered.toFormat(4) },
         ]}

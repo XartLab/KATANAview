@@ -3,7 +3,8 @@ import { useDataLink } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { dec } from '@katanaview/ledger'
-import type { PaperRouteQuote } from '@katanaview/market/wire/trading'
+import type { PaperRouteProgress, PaperRouteQuote, TradingOpInput } from '@katanaview/market/wire/trading'
+import { PaperRouteStatus } from './PaperRouteStatus'
 import { useDirectoryView } from '../../connections/sources/data-sources'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
@@ -48,6 +49,10 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
   const [caps, setCaps] = useState<Record<string, string>>({})
   const [excluded, setExcluded] = useState<string[]>([])
   const [quote, setQuote] = useState<PaperRouteQuote>()
+  const [retained, setRetained] = useState<PaperRouteQuote>()
+  const [slot, setSlot] = useState<'first' | 'second'>('first')
+  const [lag, setLag] = useState<Record<string, string>>({})
+  const [progress, setProgress] = useState<PaperRouteProgress>()
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [submitted, setSubmitted] = useState(() => new Map<string, SubmittedRoute>())
@@ -56,15 +61,20 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
   const [minimum, setMinimum] = useState('')
   const drill = useDataLink(null)
   const available = connected && online && !busy
+  const waiting = quote?.progress?.state === 'working' && now < quote.expires
+  const editingDisabled = busy || waiting
   const venues = accounts
     .filter((a) => !excluded.includes(a.id))
     .map(({ id }) => ({
       account: id,
       instrument: instrument.ref,
       ...(caps[id]?.trim() ? { cap: caps[id]!.trim() } : {}),
+      ...(lag[id]?.trim() ? { lagMs: Number(lag[id]) } : {}),
     }))
   const clear = () => {
+    if (quote && quote.legs.length && !quote.blocked && quote.expires > now) void execution.releaseRoute(quote)
     setQuote(undefined)
+    setProgress(undefined)
     setMessage('')
     drill.clear()
   }
@@ -99,6 +109,7 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
     try {
       const result = await execution.routeQuote({
         venues,
+        slot,
         side: mode === 'buy' ? 'buy' : 'sell',
         qty: amount.trim(),
         ...(limit.trim() ? { limit: limit.trim() } : {}),
@@ -113,14 +124,33 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
       setBusy(false)
     }
   }
-  async function confirm(ticket: PaperRouteQuote) {
+  async function confirm(ticket: PaperRouteQuote, action?: TradingOpInput<'order.routeFill'>['action']) {
     setBusy(true)
-    setQuote(undefined)
+    const saved = ticket === retained
     try {
-      const result = await execution.fillRoute(ticket)
+      const result =
+        action === 'release' ? await execution.releaseRoute(ticket) : await execution.fillRoute(ticket, action)
+      if (saved) setRetained(undefined)
+      else setQuote(undefined)
       if (result.ok) {
-        setSubmitted((previous) => new Map(previous).set(ticket.id, { ticket, ids: result.ids ?? [] }))
-        setMessage(t`模拟成交已记入台账`)
+        const executed = result.route?.settled ?? ticket
+        if (result.ids?.length)
+          setSubmitted((previous) => new Map(previous).set(executed.id, { ticket: executed, ids: result.ids ?? [] }))
+        if (!saved) {
+          setProgress(result.route?.progress)
+          setQuote(result.route?.next)
+        }
+        setMessage(
+          action === 'release'
+            ? t`报价已撤销，预占已释放`
+            : result.route?.progress?.state === 'working'
+              ? t`部分已成交，撤余确认前不改派`
+              : result.route?.progress?.state === 'retry'
+                ? result.route.next
+                  ? t`已按余量重新询价`
+                  : t`无其他可用场所，余量未成交`
+                : t`模拟成交已记入台账`,
+        )
       } else setMessage(result.message)
     } finally {
       setBusy(false)
@@ -143,7 +173,7 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
           <Button
             key={side}
             size="sm"
-            disabled={busy || (side === 'convert' && !pairs.length)}
+            disabled={editingDisabled || (side === 'convert' && !pairs.length)}
             aria-pressed={mode === side}
             onClick={() => {
               clear()
@@ -172,11 +202,11 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
       </div>
       {accounts.length < 3 && (
         <div className="kc-book-tools">
-          <Button size="sm" disabled={!available} onClick={setup}>{t`开通隔离模拟场所`}</Button>
+          <Button size="sm" disabled={!available || waiting} onClick={setup}>{t`开通隔离模拟场所`}</Button>
           {t`补至 3 个模拟账户，每个 10 万`} {instrument.quote} · 10 / 6 / 8 bp
         </div>
       )}
-      {!!optional.length && !busy && accounts.length < 16 && (
+      {!!optional.length && !editingDisabled && accounts.length < 16 && (
         <div className="kc-book-tools">
           <SearchSelect
             label={t`加入已有模拟账户`}
@@ -197,7 +227,7 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
         <div className="kc-book-tools" key={a.id}>
           <Checkbox
             checked={!excluded.includes(a.id)}
-            disabled={busy}
+            disabled={editingDisabled}
             onChange={(v) => {
               clear()
               setExcluded(v ? excluded.filter((id) => id !== a.id) : [...excluded, a.id])
@@ -208,7 +238,7 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
           <TextInput
             size="sm"
             inputMode="decimal"
-            disabled={busy}
+            disabled={editingDisabled}
             aria-label={a.name + ' ' + t`模拟日额度`}
             placeholder={t`模拟日额度（可选）`}
             value={caps[a.id] ?? ''}
@@ -218,6 +248,18 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
             }}
           />
           {instrument.quote}
+          <TextInput
+            size="sm"
+            inputMode="numeric"
+            disabled={editingDisabled}
+            aria-label={a.name + ' ' + t`行情延迟毫秒`}
+            placeholder={t`延迟毫秒`}
+            value={lag[a.id] ?? ''}
+            onChange={(event) => {
+              clear()
+              setLag({ ...lag, [a.id]: event.currentTarget.value })
+            }}
+          />
         </div>
       ))}
       <div className="kc-book-tools">
@@ -227,7 +269,7 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
           inputMode="decimal"
           name="route-quantity"
           aria-label={t`路由数量`}
-          disabled={busy}
+          disabled={editingDisabled}
           value={amount}
           onChange={(event) => {
             clear()
@@ -239,7 +281,7 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
       <div className="kc-book-tools">
         <Button
           size="sm"
-          disabled={busy}
+          disabled={editingDisabled}
           aria-pressed={singleVenue}
           onClick={() => {
             clear()
@@ -248,7 +290,7 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
         >{t`仅选一个场所`}</Button>
         <Button
           size="sm"
-          disabled={busy}
+          disabled={editingDisabled}
           aria-pressed={requireFull}
           onClick={() => {
             clear()
@@ -262,7 +304,7 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
           <TextInput
             size="sm"
             inputMode="decimal"
-            disabled={busy}
+            disabled={editingDisabled}
             aria-label={t`最低换入`}
             placeholder={t`可选`}
             value={minimum}
@@ -280,7 +322,7 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
           size="sm"
           inputMode="decimal"
           aria-label={t`路由限价`}
-          disabled={busy}
+          disabled={editingDisabled}
           placeholder={t`可选，按委托价过滤`}
           value={limit}
           onChange={(event) => {
@@ -292,11 +334,34 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
           size="sm"
           data-action="route-quote"
           onClick={request}
-          disabled={!available || !venues.length || !amount.trim() || (mode === 'convert' && !target)}
+          disabled={!available || waiting || !venues.length || !amount.trim() || (mode === 'convert' && !target)}
         >{t`获取可执行报价`}</Button>
       </div>
       {locked && <p role="status">{t`交易已锁，暂停确认`}</p>}
       {message && <p role="status">{message}</p>}
+      {retained && (
+        <div className="kc-book-tools">
+          {t`保留报价`} · {retained.side === 'buy' ? t`买入` : t`卖出`} {retained.qty} {retained.base} · {t`预占`}{' '}
+          {retained.side === 'buy' ? retained.total + ' ' + retained.quote : retained.qty + ' ' + retained.base}
+          {retained.expires > now ? (
+            <>
+              <Button
+                size="sm"
+                disabled={!available || locked}
+                onClick={() => confirm(retained)}
+              >{t`确认保留报价`}</Button>
+              <Button
+                size="sm"
+                disabled={!available}
+                onClick={() => confirm(retained, 'release')}
+              >{t`撤销保留报价`}</Button>
+            </>
+          ) : (
+            <span>{t`保留报价已过期`}</span>
+          )}
+        </div>
+      )}
+      {progress && <PaperRouteStatus progress={progress} label={label} />}
       {quote && (
         <>
           <StatStrip
@@ -366,6 +431,17 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
                 width: 108,
                 cell: (r) => display(r.available),
               },
+              { id: 'reserved', label: t`其他报价预占`, width: 130, cell: (r) => r.reserved ?? '—' },
+              { id: 'creditHeld', label: t`额度预占`, width: 108, cell: (r) => r.reservedCredit ?? '—' },
+              { id: 'source', label: t`盘口来源`, width: 134, cell: (r) => r.source ?? '—' },
+              {
+                id: 'clock',
+                label: t`来源延迟`,
+                width: 110,
+                cell: (r) => (r.observedAt == null ? '—' : quote.time - r.observedAt + ' ms'),
+              },
+              { id: 'unit', label: t`数量单位`, width: 86, cell: (r) => r.unit ?? '—' },
+              { id: 'status', label: t`来源状态`, width: 98, cell: (r) => (r.stale ? t`过期已排除` : t`有效`) },
               { id: 'used', label: t`当日已用`, width: 90, cell: (r) => display(r.turnover) },
               { id: 'room', label: t`剩余额度`, width: 90, cell: (r) => (r.credit === null ? '—' : display(r.credit)) },
             ]}
@@ -375,6 +451,7 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
             label={label}
             account={drill.state.account}
             onQuantity={(qty) => {
+              if (editingDisabled) return
               clear()
               setAmount(qty)
             }}
@@ -389,6 +466,20 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
               ]}
             />
           )}
+          {quote.conversion?.balances && (
+            <ListTable
+              label={t`逐户兑换结算`}
+              rows={quote.conversion.balances}
+              rowId={(r) => r.account}
+              columns={[
+                { id: 'account', label: t`资金归属`, width: 135, cell: (r) => label(r.account) },
+                { id: 'received', label: t`换出净收`, width: 154, cell: (r) => r.proceeds },
+                { id: 'spent', label: t`换入含费支出`, width: 154, cell: (r) => r.spent },
+                { id: 'remainder', label: t`中间币结余`, width: 154, cell: (r) => r.remainder },
+                { id: 'qty', label: t`净换入量`, width: 120, cell: (r) => r.qty },
+              ]}
+            />
+          )}
           {!quote.legs.length ? (
             <p role="status">{t`可用资金、持仓或限价内深度不足`}</p>
           ) : (
@@ -399,19 +490,68 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
                 </p>
               ) : (
                 <div className="kc-book-tools">
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    data-action="route-fill"
-                    disabled={!available || locked || !seconds}
-                    onClick={() => confirm(quote)}
-                  >
-                    {quote.conversion
-                      ? t`确认模拟兑换`
-                      : quote.unfilled === '0'
-                        ? t`确认模拟成交`
-                        : t`仅成交已分配数量`}
-                  </Button>
+                  {waiting ? (
+                    <Button
+                      size="sm"
+                      disabled={!available || locked || !seconds}
+                      onClick={() => confirm(quote, 'cancel')}
+                    >
+                      {t`确认撤余并改派`}
+                    </Button>
+                  ) : (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        data-action="route-fill"
+                        disabled={!available || locked || !seconds}
+                        onClick={() => confirm(quote)}
+                      >
+                        {quote.conversion
+                          ? t`确认模拟兑换`
+                          : quote.unfilled === '0'
+                            ? t`确认模拟成交`
+                            : t`仅成交已分配数量`}
+                      </Button>
+                      <Button
+                        size="sm"
+                        disabled={!available || !seconds}
+                        onClick={() => confirm(quote, 'release')}
+                      >{t`撤销报价`}</Button>
+                      {!quote.conversion && !quote.progress && (!retained || retained.expires <= now) && (
+                        <Button
+                          size="sm"
+                          disabled={!available || !seconds}
+                          onClick={() => {
+                            setRetained(quote)
+                            setSlot(slot === 'first' ? 'second' : 'first')
+                            setQuote(undefined)
+                            setMessage('')
+                            drill.clear()
+                          }}
+                        >{t`保留并另询一单`}</Button>
+                      )}
+                      {quote.conversion ? (
+                        <Button
+                          size="sm"
+                          disabled={!available || !seconds || locked}
+                          onClick={() => confirm(quote, 'failConversion')}
+                        >{t`模拟第二段拒单`}</Button>
+                      ) : quote.progress?.state === 'retry' ? (
+                        <Button
+                          size="sm"
+                          disabled={!available || !seconds || locked}
+                          onClick={() => confirm(quote, 'reject')}
+                        >{t`模拟拒单并改派`}</Button>
+                      ) : singleVenue && !requireFull && quote.unfilled === '0' && venues.length > 1 ? (
+                        <Button
+                          size="sm"
+                          disabled={!available || !seconds || locked}
+                          onClick={() => confirm(quote, 'partial')}
+                        >{t`模拟首场所部分成交`}</Button>
+                      ) : null}
+                    </>
+                  )}
                   {seconds ? t`${seconds} 秒内有效` : t`报价已失效，请重新询价`}
                 </div>
               )}

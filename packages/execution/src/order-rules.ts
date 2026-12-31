@@ -53,6 +53,7 @@ type Inventory = {
   reduceRoom: (order: { accountId: string; instrument: string; side: Order['side'] }) => Dec | null
   ordersOf: (accountId: string) => Order[]
   netQty: (accountId: string, instrument: string) => string
+  quoteHold?: ((account: string, instrument: string) => Dec) | undefined
   isLiveOrder: (order: Order) => boolean
   /** 改单发出去还没确认时要改成的数量。 */
   amendedQty: (id: string) => string | undefined
@@ -69,7 +70,15 @@ function pass<T, Op extends 'submit' | 'amend' | 'bracket' | 'restore'>(value: T
 
 export type OrderRules = ReturnType<typeof createOrderRules>
 
-export function createOrderRules({ ordersOf, netQty, isLiveOrder, reduceRoom, specOf, amendedQty }: Inventory) {
+export function createOrderRules({
+  ordersOf,
+  netQty,
+  quoteHold,
+  isLiveOrder,
+  reduceRoom,
+  specOf,
+  amendedQty,
+}: Inventory) {
   // 改单没确认前不知道场所按新的还是旧的算，占用取大的那个
   const reserving = (orders: Order[]) =>
     orders.map((order) => {
@@ -199,7 +208,8 @@ export function createOrderRules({ ordersOf, netQty, isLiveOrder, reduceRoom, sp
       : (spot?.qty ??
         sellReservation(reserving(booked), account.id, instrument, (item) => isLiveOrder(item) && !exempt?.has(item.id))
           .qty)
-    if (remaining.gt(sellBalance(held, resting))) return rejectSale(instrument, held, resting)
+    const reserved = account.paper && quoteHold ? resting.plus(quoteHold(account.id, instrument)) : resting
+    if (remaining.gt(sellBalance(held, reserved))) return rejectSale(instrument, held, reserved)
     if (coin && spot) {
       const total = dec(coin.cash ?? coin.equity)
       if (remaining.gt(total.minus(spot.total))) return rejectSale(instrument, total, spot.total)

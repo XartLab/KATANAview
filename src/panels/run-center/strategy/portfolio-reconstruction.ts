@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { parseDec, ZERO, type Cashflow, type NavSeries, type Dec } from '@katanaview/ledger'
 import { ownerKey } from '../../ledger-tables/attribution'
-import type { AttributionInputs } from './portfolio-performance'
+import { observedSnapshots, type AccountHistory, type AttributionInputs } from './portfolio-performance'
 
 // 共享账户中另一策略平掉的批次不能单独重放为新空仓。只要有一边不属于该策略就停止拆分。
 export function ambiguousPairing(current: AttributionInputs, strategy: string, until: number) {
@@ -12,6 +12,29 @@ export function ambiguousPairing(current: AttributionInputs, strategy: string, u
     const open = j.openId ? ownerKey(current.owner(j.openId)) : null
     const close = ownerKey(current.owner(j.closeId))
     return (open === selected || close === selected) && (open !== close || j.estimated)
+  })
+}
+
+// 只比较同一账户同一结算时点的交易所权益。不能拿临近快照替代缺失的期末净值。
+export function reconcileReconstruction(
+  rows: ReturnType<typeof reconstructedPeriods>,
+  history: AccountHistory | null,
+  account: string,
+  currency: string,
+) {
+  const snapshots =
+    history && rows.length ? observedSnapshots(history, rows[0].from, rows[rows.length - 1].to, account) : []
+  const equities = new Map(
+    snapshots
+      .filter((s) => s.currency === currency && s.source === 'exchange')
+      .map((s) => [s.time, parseDec(s.equity)]),
+  )
+  return rows.map((row) => {
+    const opening = equities.get(row.from)
+    const closing = equities.get(row.to)
+    const observed = opening && closing && row.deposits ? closing.minus(opening).minus(row.deposits) : null
+    const difference = observed && row.profit ? observed.minus(row.profit) : null
+    return { ...row, observed, difference }
   })
 }
 

@@ -15,7 +15,7 @@ import { PortfolioLots } from './PortfolioLots'
 import { PortfolioReplay } from './PortfolioReplay'
 import { PortfolioPlan } from './PortfolioPlan'
 import type { PlanFunding } from './portfolio-plan'
-import { alignedReturns, MIN_RETURNS, portfolioRisk, solveWeights } from './portfolio-optimizer'
+import { alignedReturns, MIN_RETURNS, checkRounded, solveWeights } from './portfolio-optimizer'
 
 const daily = (x: number) => (x * 100).toFixed(3) + '%'
 type Props = {
@@ -176,6 +176,7 @@ export function PortfolioOptimizer({ funding, input, result, now, inspect }: Pro
         {controls}
         {modes}
         <PortfolioReplay
+          target={target}
           symbols={symbols}
           inspect={inspect}
           assets={assets}
@@ -260,11 +261,20 @@ export function PortfolioOptimizer({ funding, input, result, now, inspect }: Pro
     weight: weights[i],
     contribution: after.shares[i],
   }))
-  const rounded = portfolioRisk(
+  const rounded = checkRounded(
     cov,
-    rows.map(({ row }) => row.afterWeight!),
-    assets.map((a) => a.goal),
+    assets,
+    rows.map(({ row }) => row.afterWeight),
+    rules,
   )
+  if (!rounded)
+    return (
+      <>
+        {controls}
+        {modes}
+        <div role="status">{t`试算后权重不全，无法核对约束`}</div>
+      </>
+    )
   const unfinished = rows.filter(
     ({ row }) =>
       row.trade?.capped ||
@@ -277,7 +287,60 @@ export function PortfolioOptimizer({ funding, input, result, now, inspect }: Pro
     <>
       {controls}
       {modes}
-      {maxTracking !== undefined && rounded.tracking > maxTracking + 1e-9 && (
+      {maxTracking !== undefined && (
+        <>
+          <div
+            role="status"
+            aria-label={t`整手后约束核对`}
+            className="kc-cost-note"
+            data-continuous-bp={after.tracking * 10000}
+            data-rounded-bp={rounded.tracking * 10000}
+            data-cap-bp={trackingBp}
+            data-over-bp={rounded.excess * 10000}
+          >
+            {t`整手后日跟踪误差`} {(rounded.tracking * 10000).toFixed(3)} / {trackingBp} bp
+            {rounded.excess > 1e-9 && (
+              <>
+                {' '}
+                · {t`超出`} {(rounded.excess * 10000).toFixed(3)} bp
+              </>
+            )}
+            {' · '}
+            {t`双向换手`} {pct(rounded.traded)} / {pct(rules.turnover)}
+            {rounded.overTurnover && t`换手超限`} · {t`扣费后现金与目标`} {pct(rounded.cash)} /{' '}
+            {pct(rounded.cashTarget)}
+            {rounded.shortCash && t`现金不足`}
+          </div>
+          <ListTable
+            label={t`整手后跟踪误差归因`}
+            rows={rounded.attribution.map((a, i) => ({ ...a, symbol: symbols[i] }))}
+            rowId={(r) => r.symbol}
+            columns={[
+              { id: 'instrument', label: t`品种`, width: 154, cell: (r) => r.symbol },
+              { id: 'active', label: t`相对目标偏差`, width: 114, align: 'end', cell: (r) => pct(r.active) },
+              {
+                id: 'contribution',
+                label: t`日跟踪误差贡献`,
+                width: 130,
+                align: 'end',
+                cell: (r) => (
+                  <span data-active={r.active} data-marginal={r.marginal} data-contribution-bp={r.contribution * 10000}>
+                    {(r.contribution * 10000).toFixed(3)} bp
+                  </span>
+                ),
+              },
+              {
+                id: 'check',
+                label: t`逐项约束`,
+                width: 154,
+                cell: (r) =>
+                  [r.outside ? t`权重超限` : '', r.moved ? t`锁定项偏离` : ''].filter(Boolean).join(' · ') || '—',
+              },
+            ]}
+          />
+        </>
+      )}
+      {rounded.excess > 1e-9 && (
         <div role="status" className="kc-gate-missing">
           {t`按交易规则复算后超出日跟踪误差上限`} · {(rounded.tracking * 10000).toFixed(2)} bp
         </div>

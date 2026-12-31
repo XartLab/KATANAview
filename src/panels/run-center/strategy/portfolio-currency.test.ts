@@ -43,3 +43,27 @@ it('计入未平收益，缺价和断线时保留原币明细并停止合计', (
   expect(read([leg, { ...leg, openPnl: null }]).total).toBeNull()
   expect(read([{ ...leg, account: { ...account, stale: true } }]).rows[0].net).toBeNull()
 })
+
+it('按正向、反向和交叉汇率逐项折算，不因浮盈缺价丢掉已知费用', () => {
+  const rates = new Map([
+    ['CNY', { from: 'venue' as const, usd: dec('0.125') }],
+    ['EUR', { from: 'venue' as const, usd: dec('1.25') }],
+  ])
+  const account = { id: 'a', code: 'A', index: 0, sim: null, name: 'paper', stale: false, mismatch: new Set<string>() }
+  const read = (currency: string, unit: string, openPnl: string | null = '16') => {
+    const summaries = new Map([['a', { closedPnl: [{ currency, amount: '80' }], fees: [{ currency, amount: '8' }] }]])
+    const leg = { account, instrument: 'x', openPnl, currency, stoppedAt: null }
+    const flow = { accountId: 'a', currency, amount: '24', kind: 'dividend' as const, deletedAt: null }
+    return consolidatedPnl(['a'], summaries, [leg], [flow], unit, () => rates).rows[0]
+  }
+  const values = (r: ReturnType<typeof read>) =>
+    [r.converted.closed, r.converted.open, r.converted.fees, r.converted.income, r.value].map(
+      (n) => n?.toFixed() ?? null,
+    )
+  expect(values(read('CNY', 'USD'))).toEqual(['10', '2', '1', '3', '14'])
+  expect(values(read('USD', 'CNY'))).toEqual(['640', '128', '64', '192', '896'])
+  expect(read('CNY', 'EUR').path).toEqual(['CNY', 'USD', 'EUR'])
+  expect(values(read('CNY', 'EUR'))).toEqual(['8', '1.6', '0.8', '2.4', '11.2'])
+  expect(values(read('CNY', 'USD', null))).toEqual(['10', null, '1', '3', null])
+  expect(values(read('CNY', 'GBP'))).toEqual([null, null, null, null, null])
+})

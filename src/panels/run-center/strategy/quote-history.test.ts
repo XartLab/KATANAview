@@ -6,6 +6,7 @@ import { FEED_STALE_MS } from '../../../connections/sources/feed-health'
 import {
   localObservations,
   mergeSpans,
+  observationSegments,
   observedPeriods,
   observedTime,
   observeQuotes,
@@ -150,4 +151,22 @@ it('同一行情只订一次，断线收到新报价即恢复。切回保留历�
   expect(observedTime(history, [6000, 9000]).share).toBeNull()
   reload()
   expect(vi.getTimerCount()).toBe(0)
+})
+
+it('非连续观测保留首尾及中间空档，缩放裁切不扩大中断', () => {
+  const h = [
+    { from: 10, to: 12, up: true },
+    { from: 14, to: 16, up: false },
+    { from: 16, to: 20, up: true },
+  ]
+  expect(observationSegments(h, [8, 22]).map((s) => [s.status, s.to - s.from])).toEqual([
+    ['none', 2],
+    ['up', 2],
+    ['none', 2],
+    ['down', 2],
+    ['up', 4],
+    ['none', 2],
+  ])
+  expect(observationSegments(h, [15, 16])).toEqual([{ from: 15, to: 16, status: 'down' }])
+  expect(observationSegments([], null)).toEqual([])
 })

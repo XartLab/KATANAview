@@ -2,8 +2,11 @@
 import { expect, it } from 'vite-plus/test'
 import { type Account, type BookInput, type InstrumentSpec, type Order } from '@katanaview/ledger'
 import { buildRebalance, type RebalanceInput } from '../../ledger-tables/rebalance'
+import { openSimulation } from './portfolio-matching-gateway'
 import { simulatePlan, type PlanFunding } from './portfolio-plan'
 import {
+  fundLocks,
+  sellLock,
   bindPlanDepth,
   cancelPlan,
   confirmPlan,
@@ -341,4 +344,50 @@ it('无有效盘口、价格越限或实盘账户均不得按参考价成交', (
       0,
     ),
   ).toBeNull()
+})
+
+it('隔离网关按序重放成交、改价和撤单，现金、卖单锁定与目标差不重复记账', () => {
+  const storage = new Map<string, string>()
+  const store = {
+    getItem: (k: string) => storage.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      storage.set(k, v)
+    },
+    removeItem: (k: string) => {
+      storage.delete(k)
+    },
+  }
+  const seed = bindPlanDepth(isolated(), [depth(x), depth(y)])
+  const gateway = openSimulation(seed, store, 'one')!
+  expect(gateway.dispatch({ action: 'next' })).toBe(true)
+  expect(gateway.dispatch({ action: 'amend', id: 1, price: '10.005' })).toBe(false)
+  expect(gateway.dispatch({ action: 'amend', id: 1, price: '10' })).toBe(true)
+  expect(gateway.dispatch({ action: 'amend', id: 2, price: '10.01' })).toBe(false)
+  expect(gateway.dispatch({ action: 'amend', id: 2, price: '10' })).toBe(true)
+  expect(gateway.dispatch({ action: 'all' })).toBe(false)
+  const locked = gateway.current()
+  expect(sellLock(locked.orders[0]).toFixed()).toEqual('60')
+  expect(fundLocks(locked)[1].locked.toFixed()).toEqual('1005')
+  expect(fundLocks(locked)[1].free?.toFixed()).toEqual('0')
+  gateway.disconnect()
+  expect(gateway.dispatch({ action: 'cancel' })).toBe(false)
+  const log = storage.get('one')!
+  storage.set('one', '[]')
+  expect(gateway.reconnect()).toBe(false)
+  storage.set('one', log)
+  expect(gateway.reconnect()).toBe(true)
+  expect(gateway.current()).not.toBe(locked)
+  expect(gateway.current()).toEqual(locked)
+  expect(gateway.dispatch({ action: 'cancel' })).toBe(true)
+  gateway.disconnect()
+  expect(gateway.reconnect()).toBe(true)
+  const final = gateway.current()
+  expect(final.fills).toHaveLength(1)
+  expect(final.funds[0].cash?.toFixed()).toBe('394.6')
+  expect(fundLocks(final)[1].free?.toFixed()).toEqual('1005')
+  expect(sellLock(final.orders[0]).toFixed()).toEqual('0')
+  expect(matchedTargets(final)[0].uncovered.toFixed()).toEqual('-60')
+  expect(seed.confirmed).toBe(false)
+  gateway.dispose()
+  expect(storage.size).toBe(0)
 })

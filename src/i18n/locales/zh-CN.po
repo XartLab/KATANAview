@@ -7556,6 +7556,11 @@ msgid "交易已锁定（只许减仓）：增加仓位的订单会被拒绝，�
 msgstr "交易已锁定（只许减仓）：增加仓位的订单会被拒绝，要先在顶栏解锁"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/paper-transfers.ts
+msgid "service.transfer.locked"
+msgstr "交易已锁定或账户权限已变动，调拨未执行"
+
+#. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.storeUnreadable"
 msgstr "交易库读不出来，不能下单：{reasons}"
@@ -7767,6 +7772,11 @@ msgstr "仅行情 · 账户未配置"
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.notifyOnly"
 msgstr "仅通知"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-transfers.ts
+msgid "service.transfer.invalid"
+msgstr "仅限同币种的不同本机模拟账户，核对金额和最新调拨状态后重试"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -12480,6 +12490,11 @@ msgstr "可得时点"
 #: src/shell/SortableList.tsx
 msgid "可排序项"
 msgstr "可排序项"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-transfers.ts
+msgid "service.transfer.short"
+msgstr "可用余额不足或已有报价预占，请重新预检"
 
 #. js-lingui-explicit-id
 #: src/shell/menus/SymbolSearch.tsx
@@ -23035,6 +23050,11 @@ msgstr "模拟行情"
 msgid "service.sim.noAccount"
 msgstr "模拟行情没有账户"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.transfer.pending"
+msgstr "模拟调拨在途，到账或冲正后才能重置"
+
 #: src/shell/connections/PaperAccountForm.tsx
 msgid "模拟账户名"
 msgstr "模拟账户名"
@@ -27537,6 +27557,11 @@ msgstr "第三方声明"
 #: src/analysis/adapters/BoardQuadrantView.tsx
 msgid "第二天平均"
 msgstr "第二天平均"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.route.rollback"
+msgstr "第二段拒单，第一段成交和费用已回滚"
 
 #. placeholder {0}: moment.top.names.length
 #: src/analysis/adapters/LadderReplayView.tsx

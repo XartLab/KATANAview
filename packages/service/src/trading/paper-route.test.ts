@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { dec, ZERO, paperRouteCheck, type InstrumentInput } from '@katanaview/ledger'
-import { TRADING_OPS, type PaperRouteResult } from '@katanaview/market/wire/trading'
+import { TRADING_OPS, type PaperRouteResult, type TradingResult } from '@katanaview/market/wire/trading'
 import { cid, cleanup, connectTrading, ORIGIN, lane, snapshot, start, T0 } from './test-support.ts'
 import { planRoute } from './paper-route.ts'
+import { replayRoute } from './paper-route-progress.ts'
 
 afterEach(cleanup)
 const spec: InstrumentInput = {
@@ -511,4 +512,198 @@ it('第二段撮合抛错时不留下第一段订单、成交和费用', async (
   const after = await snapshot(t.ui)
   expect(after.orders).toEqual(before.orders)
   expect(after.trades).toEqual(before.trades)
+})
+
+it('独立源和时钟必须可核对，过期档不合并，异币种、重复源或错误单位整单不报价', () => {
+  const attach = (v: typeof a, source: string, time: number) => ({
+    ...v,
+    book: { ...v.book, source, time, instrument: v.spec.ref, base: v.spec.base, quote: v.spec.quote, contractSize: 1 },
+  })
+  const old = attach(a, 'one', T0 - 10_000)
+  const valid = attach(b, 'two', T0)
+  const input = { venues, side: 'buy' as const, qty: '1' }
+  expect(planRoute(input, [old, valid], 'test', T0)).toMatchObject({
+    ok: true,
+    quote: {
+      venues: [
+        { source: 'one', stale: true, routed: '0', bid: null, ask: null },
+        { source: 'two', stale: false, routed: '1' },
+      ],
+      legs: [{ account: 'b', qty: '1' }],
+    },
+  })
+  for (const patch of [
+    { source: 'one' },
+    { time: T0 + 1 },
+    { quote: 'CNY' },
+    { contractSize: 100 },
+    { instrument: 'wrong' },
+  ])
+    expect(planRoute(input, [old, { ...valid, book: { ...valid.book, ...patch } }], 'test', T0)).toMatchObject({
+      ok: false,
+    })
+})
+
+it('两张报价跨连接只占用相应现金、信用和档位，错误连接不能释放，过期、撤销和成功成交各释放一次', async () => {
+  const t = await setup()
+  const copy = await connectTrading(t.port, ORIGIN, t.token)
+  try {
+    const venues = t.venues.slice(0, 1)
+    const a = await t.quote({ venues })
+    const gross = dec(a.total).minus(a.fees)
+    const capped = [{ ...venues[0]!, cap: gross.toFixed() }]
+    const blocked = await copy.request('order.routeQuote', { venues: capped, qty: '1', side: 'buy' })
+    expect(blocked).toMatchObject({
+      ok: true,
+      quote: {
+        qty: '0',
+        venues: [
+          {
+            reserved: a.total,
+            reservedCredit: gross.toFixed(),
+            credit: '0',
+            available: dec('100000').minus(a.total).toFixed(),
+          },
+        ],
+      },
+    })
+    expect(await copy.request('order.routeFill', { cid: cid(), quote: a.id, action: 'release' })).toMatchObject({
+      ok: false,
+    })
+    const release = { quote: a.id, action: 'release' }
+    expect(await t.cmd('order.routeFill', release)).toMatchObject({ ok: true })
+    expect(await t.cmd('order.routeFill', release)).toMatchObject({ ok: false })
+    const b = await t.quote({ venues })
+    const second = await t.quote({ venues, slot: 'second' })
+    expect(second.venues[0]!.reserved).toBe(b.total)
+    expect(await t.cmd('order.routeFill', { quote: b.id })).toMatchObject({ ok: true })
+    expect(await t.cmd('order.routeFill', { quote: second.id })).toMatchObject({ ok: true })
+    const cash = dec('100000').minus(b.total).minus(second.total)
+    const park = await t.quote({ venues })
+    expect(park.venues[0]).toMatchObject({ available: cash.toFixed(), reserved: '0' })
+    await t.setTime(park.expires)
+    const open = await t.quote({ venues, slot: 'second' })
+    expect(open.venues[0]).toMatchObject({ available: cash.toFixed(), reserved: '0' })
+    expect(await t.cmd('order.routeFill', { quote: park.id })).toMatchObject({ ok: false })
+    const sale = await t.quote({ venues, side: 'sell', qty: '1.5' })
+    const another = await t.quote({ venues, side: 'sell', qty: '1.5', slot: 'second' })
+    expect(sale.qty).toBe('1.5')
+    expect(another.qty).toBe('0.5')
+    expect(another.venues[0]!.reserved).toBe('1.5')
+  } finally {
+    copy.close()
+  }
+})
+
+it('余量确认之前拒绝改派，重放同一受理号不再成交，部分成交和改派后的账本总量等于母单', async () => {
+  const t = await setup()
+  const first = await t.quote({ singleVenue: true })
+  const request = { cid: cid(), quote: first.id, action: 'partial' }
+  const result = (await t.ui.request('order.routeFill', request)) as TradingResult
+  expect(await t.ui.request('order.routeFill', request)).toEqual(result)
+  if (!result.ok || !result.route?.next) throw Error('missing partial')
+  const pending = result.route.next
+  expect(result.route.progress).toMatchObject({ state: 'working', filled: '0.5', remaining: '0.5' })
+  expect(await t.cmd('order.routeFill', { quote: pending.id, action: 'reject' })).toMatchObject({ ok: false })
+  expect(await t.cmd('order.routeFill', { quote: pending.id })).toMatchObject({ ok: false })
+  const retry = (await t.cmd('order.routeFill', { quote: pending.id, action: 'cancel' })) as TradingResult
+  if (!retry.ok || !retry.route?.next) throw Error('missing new venue')
+  expect(retry.route.progress).toMatchObject({ state: 'retry', remaining: '0.5', duplicates: 1, reordered: 1 })
+  expect(retry.route.next.legs[0]!.account).not.toBe(first.legs[0]!.account)
+  expect(await t.cmd('order.routeFill', { quote: pending.id, action: 'cancel' })).toMatchObject({ ok: false })
+  expect(await t.cmd('order.routeFill', { quote: retry.route.next.id })).toMatchObject({
+    ok: true,
+    route: { progress: { state: 'closed', filled: '1', remaining: '0' } },
+  })
+  const ledger = await snapshot(t.ui)
+  expect((ledger.trades ?? []).reduce((sum, t) => sum.plus(String(t.qty)), ZERO).toFixed()).toBe('1')
+})
+
+it('撤单乱序按回报序号恢复，重报内容冲突、空洞、提前改派或重复使用同一成交均停止路由', () => {
+  const base = { account: 'a', attempt: 'first', qty: '1' }
+  const submit = { ...base, seq: 1, kind: 'submit' as const }
+  const fill = { ...base, seq: 2, kind: 'fill' as const, qty: '0.4', orders: ['1'] }
+  const cancel = { ...base, seq: 3, kind: 'cancel' as const, qty: '0.6' }
+  const second = { ...submit, seq: 4, attempt: 'next', account: 'b', qty: '0.6' }
+  const finish = { ...second, seq: 5, kind: 'fill' as const, orders: ['2'] }
+  expect(replayRoute('first', '1', [submit, cancel, fill, fill, second, finish])).toMatchObject({
+    state: 'closed',
+    remaining: '0',
+    duplicates: 1,
+    reordered: 1,
+  })
+  for (const bad of [
+    [submit, cancel],
+    [submit, fill, { ...fill, qty: '0.6' }],
+    [submit, fill, { ...second, seq: 3 }],
+    [submit, fill, cancel, second, { ...finish, qty: '0.7' }],
+    [submit, fill, cancel, second, { ...finish, orders: ['1'] }],
+  ])
+    expect(replayRoute('first', '1', bad)).toBeNull()
+})
+
+it('隔离盘演练第二跳拒单时第一跳的现金、持仓、费用和深度一起回滚，随后同一账户能重新成交', async () => {
+  const t = await setup()
+  const buy = await t.quote()
+  expect(await t.cmd('order.routeFill', { quote: buy.id })).toMatchObject({ ok: true })
+  const before = await snapshot(t.ui)
+  // 工作台在整个拒单和重试过程中持续订阅增量；重新订阅全量会掩盖游标越过回滚记录。
+  const watch = t.ui.watch('ledger.watch')
+  const synced = () => watch.items.filter((item) => (item as { type: string }).type === 'synced').length
+  await watch.until(() => synced() === 1)
+  const initial = watch.items.length
+  const input = { side: 'sell', qty: '0.2', convertTo: 'SIM4USDT.SIM' }
+  const failed = await t.quote(input)
+  expect(await t.cmd('order.routeFill', { quote: failed.id, action: 'failConversion' })).toMatchObject({
+    ok: false,
+    code: 'venue',
+  })
+  const after = await snapshot(t.ui)
+  expect(after.orders).toEqual(before.orders)
+  expect(after.trades).toEqual(before.trades)
+  expect(watch.items).toHaveLength(initial)
+  const retry = await t.quote(input)
+  expect(retry.conversion?.balances).toEqual(failed.conversion?.balances)
+  expect(retry.legs).toEqual(failed.legs)
+  for (const balance of retry.conversion!.balances!) {
+    expect(dec(balance.spent).plus(balance.remainder).toFixed()).toBe(balance.proceeds)
+    expect(dec(balance.remainder).gte(0)).toBe(true)
+  }
+  const result = (await t.cmd('order.routeFill', { quote: retry.id })) as TradingResult
+  if (!result.ok || !result.ids) throw Error('missing conversion receipts')
+  await watch.until(() => synced() > 1)
+  const delta = watch.items.slice(initial) as { type: string; kind?: string; record?: { orderId: string } }[]
+  const ids = delta.filter((item) => item.kind === 'trades').map((item) => item.record!.orderId)
+  expect(ids).toHaveLength(retry.legs.length + retry.conversion!.legs.length)
+  expect(ids.sort()).toEqual([...result.ids].sort())
+  watch.close()
+})
+
+it('同个纸盘的普通委托与调拨不能重复动用报价预占的现金和持仓，释放后恢复', async () => {
+  const t = await setup()
+  const venues = [t.venues[0]!]
+  const { account, instrument } = venues[0]!
+  const buy = await t.quote({ venues, qty: '1' })
+  const price = dec('100000').minus(dec(buy.total).div(2)).div('1.001').toFixed(0)
+  const check = (side: 'buy' | 'sell') =>
+    t.ui.request('order.check', { request: { account, instrument, type: 'limit', side, price, qty: '1' } })
+  const transfer = () =>
+    t.cmd('account.paper.transfer', {
+      from: account,
+      to: t.venues[1]!.account,
+      currency: 'USDT',
+      step: { kind: 'check', amount: price },
+    })
+  expect(await check('buy')).toMatchObject({ ok: false, code: 'margin' })
+  expect(await transfer()).toMatchObject({ ok: false, code: 'margin' })
+  expect(await t.cmd('order.routeFill', { quote: buy.id, action: 'release' })).toMatchObject({ ok: true })
+  expect(await check('buy')).toMatchObject({ ok: true })
+  expect(await transfer()).toMatchObject({ ok: true })
+  const again = await t.quote({ venues, qty: '1' })
+  expect(await t.cmd('order.routeFill', { quote: again.id })).toMatchObject({ ok: true })
+  const sell = await t.quote({ venues, side: 'sell', qty: '1' })
+  expect(sell.qty).toBe('1')
+  expect(await check('sell')).toMatchObject({ ok: false, code: 'position' })
+  expect(await t.cmd('order.routeFill', { quote: sell.id, action: 'release' })).toMatchObject({ ok: true })
+  expect(await check('sell')).toMatchObject({ ok: true })
 })

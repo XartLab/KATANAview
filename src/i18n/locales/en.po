@@ -7556,6 +7556,11 @@ msgid "交易已锁定（只许减仓）：增加仓位的订单会被拒绝，�
 msgstr ""
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/paper-transfers.ts
+msgid "service.transfer.locked"
+msgstr "Trading locked or account permissions changed. Transfer not submitted."
+
+#. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.storeUnreadable"
 msgstr "The trading store cannot be read, so orders cannot be placed: {reasons}"
@@ -7767,6 +7772,11 @@ msgstr "Market data only · Account not configured"
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.notifyOnly"
 msgstr "Notify only"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-transfers.ts
+msgid "service.transfer.invalid"
+msgstr "Select two different local paper accounts in the same currency. Check the amount and latest transfer status."
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -12480,6 +12490,11 @@ msgstr "Available at"
 #: src/shell/SortableList.tsx
 msgid "可排序项"
 msgstr "sortable item"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-transfers.ts
+msgid "service.transfer.short"
+msgstr "Insufficient available balance or funds reserved by a quote. Check again."
 
 #. js-lingui-explicit-id
 #: src/shell/menus/SymbolSearch.tsx
@@ -23035,6 +23050,11 @@ msgstr "Simulated market"
 msgid "service.sim.noAccount"
 msgstr "The simulated market has no account"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.transfer.pending"
+msgstr "A paper transfer is in transit. Settle or reverse it before resetting this account."
+
 #: src/shell/connections/PaperAccountForm.tsx
 msgid "模拟账户名"
 msgstr ""
@@ -27537,6 +27557,11 @@ msgstr "Third-party notices"
 #: src/analysis/adapters/BoardQuadrantView.tsx
 msgid "第二天平均"
 msgstr "Next day avg"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.route.rollback"
+msgstr "The second leg was rejected. The first fill and its fees were rolled back."
 
 #. placeholder {0}: moment.top.names.length
 #: src/analysis/adapters/LadderReplayView.tsx

@@ -112,6 +112,8 @@ export function copyPlan(input: RebalanceInput, plan: SimulatedPlan, base: strin
       available,
       stock,
       step: stock ? dec('1') : step,
+      tick: parseDec(spec?.tickSize),
+      limit: null as Dec | null,
       multiplier,
       rates,
       limits: row?.trade?.limits,
@@ -219,6 +221,47 @@ function tryFill(o: Ticket, price: Dec, qty: Dec, cash: Dec, feeBp: number) {
   return { qty, amount, total, fee, after }
 }
 
+// 限价买单按剩余量与累计手续费差预留，市价单仍在吃档前预检，不锁住未来卖款。
+function reservedBuy(o: Ticket, feeBp: number) {
+  if (!pendingMatch(o) || o.side !== 'buy' || !o.limit || !o.multiplier) return ZERO
+  return tryFill(o, o.limit, outstanding(o), ZERO, feeBp).after.negated()
+}
+export function fundLocks(plan: MatchingPlan) {
+  return plan.funds.map((w) => {
+    const locked = plan.orders.reduce((n, o) => (o.accountId === w.id ? n.plus(reservedBuy(o, plan.feeBp)) : n), ZERO)
+    return { ...w, locked, free: w.cash?.minus(locked) ?? null }
+  })
+}
+export function sellLock(o: Ticket) {
+  return o.side === 'sell' && pendingMatch(o) && o.reason !== 'terms' && o.reason !== 'settlement'
+    ? outstanding(o)
+    : ZERO
+}
+
+export function amendPlan(plan: MatchingPlan, id: number, price: string): MatchingPlan {
+  const o = plan.orders.find((x) => x.id === id),
+    limit = parseDec(price)
+  if (
+    !plan.confirmed ||
+    !o ||
+    !pendingMatch(o) ||
+    o.reason === 'settlement' ||
+    o.reason === 'terms' ||
+    !o.tick?.gt(0) ||
+    !limit?.gt(0) ||
+    !limit.mod(o.tick).isZero() ||
+    limit.eq(o.limit ?? 0) ||
+    (o.limits && (limit.gt(o.limits.up) || limit.lt(o.limits.down)))
+  )
+    return plan
+  const levels = plan.books.get(o.instrument)
+  if (!(o.side === 'buy' ? levels?.asks : levels?.bids)?.length) return plan
+  const updated = { ...plan, orders: plan.orders.map((x) => (x === o ? { ...o, limit, reason: null } : x)) }
+  const wallet = fundLocks(updated).find((w) => w.id === o.accountId)
+  if (o.side === 'buy' && !wallet?.free?.gte(0)) return plan
+  return updated
+}
+
 export function runPlan(plan: MatchingPlan, oneLevel: boolean): MatchingPlan {
   if (!plan.confirmed) return plan
   const orders = plan.orders.map((o) => ({ ...o }))
@@ -243,6 +286,7 @@ export function runPlan(plan: MatchingPlan, oneLevel: boolean): MatchingPlan {
         break
       }
       const price = best.price
+      if (o.limit && (buy ? price.gt(o.limit) : price.lt(o.limit))) break
       if (o.limits && (price.gt(o.limits.up) || price.lt(o.limits.down))) {
         o.reason = 'price'
         break
@@ -257,7 +301,11 @@ export function runPlan(plan: MatchingPlan, oneLevel: boolean): MatchingPlan {
         ladder.shift()
         continue
       }
-      const cash: Dec = wallet.cash!
+      const reserved = orders.reduce(
+        (sum, x) => (x !== o && x.accountId === o.accountId ? sum.plus(reservedBuy(x, plan.feeBp)) : sum),
+        ZERO,
+      )
+      const cash: Dec = wallet.cash!.minus(reserved)
       // 首档申报不能由资金不足自动缩成零股。订单正常受理后才可按实际可见股数部分成交。
       if (buy && o.filled.isZero() && tryFill(o, price, o.qty, cash, plan.feeBp).after.lt(0)) {
         o.reason = 'cash'
@@ -282,7 +330,7 @@ export function runPlan(plan: MatchingPlan, oneLevel: boolean): MatchingPlan {
       o.filled = o.filled.plus(trade.qty)
       o.amount = trade.amount
       o.fee = trade.total
-      wallet.cash = trade.after
+      wallet.cash = trade.after.plus(reserved)
       wallet.fee = wallet.fee.plus(trade.fee)
       const left = best.qty.minus(trade.qty)
       if (left.lt(o.step)) ladder.shift()
@@ -296,7 +344,7 @@ export function runPlan(plan: MatchingPlan, oneLevel: boolean): MatchingPlan {
         price,
         qty: trade.qty,
         fee: trade.fee,
-        cash: trade.after,
+        cash: wallet.cash,
         time: depth.time,
       })
       if (oneLevel) break outer

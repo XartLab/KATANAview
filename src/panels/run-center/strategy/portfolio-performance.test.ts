@@ -2,7 +2,7 @@
 import { rollingStatements, statementDays, statementTrades } from './portfolio-statement'
 import { bookedPeriods, performancePeriods, strategyHistory, strategyCorrelations } from './portfolio-history'
 import { describe, expect, it } from 'vite-plus/test'
-import { ambiguousPairing, reconstructedPeriods } from './portfolio-reconstruction'
+import { ambiguousPairing, reconstructedPeriods, reconcileReconstruction } from './portfolio-reconstruction'
 import { buildDailyNav, type AccountSnapshot, type Cashflow } from '@katanaview/ledger'
 import { contributionGroups, pairedPerformance, periodAttribution, type AccountHistory } from './portfolio-performance'
 
@@ -73,6 +73,14 @@ describe('区间归因', () => {
       result.pnl?.toString(),
       result.residual?.toString(),
     ]).toEqual([10, 20, '660', '160', '5'])
+    expect([result.assigned, result.unassigned, result.reconstructed].map((n) => n?.toFixed())).toEqual([
+      '90',
+      '45',
+      '155',
+    ])
+    expect(
+      result.assigned!.plus(result.unassigned!).plus(result.floating!).plus(result.residual!).plus('500').toFixed(),
+    ).toBe('660')
     expect(result.sections).toHaveLength(1)
     const [section] = result.sections
     expect(section).toMatchObject({
@@ -257,6 +265,27 @@ describe('收盘重建', () => {
       [day2.realized, day2.floating, day2.fees, day2.adjustments, day2.profit, day2.total].map((v) => v?.toFixed()),
     ).toEqual(['300', '-100', '-3', '10', '207', '305'])
     expect(reconstructedPeriods(reprice(), flows, 'CNY', 0, 11)[0].total?.toFixed()).toBe('207')
+  })
+  it('同刻净值先扣入金，再核对收盘重建，同币异户、旧修订与推算净值不能补位', () => {
+    const cashflows = [flow(1, '500'), flow(15, '10', 'dividend')]
+    const series = reconstructedPeriods(reprice(), cashflows, 'CNY', 0, 0)
+    const snapshots = [
+      snapshot(0, '1000'),
+      snapshot(10, '9'),
+      { ...snapshot(10, '1598'), rev: 2 },
+      snapshot(20, '1808'),
+      { ...snapshot(20, '4000'), accountId: 'b', rev: 3 },
+    ]
+    const compare = () => reconcileReconstruction(series, { cashflows, snapshots }, 'a', 'CNY')
+    expect(compare().map((r) => [r.observed?.toFixed(), r.difference?.toFixed()])).toEqual([
+      ['98', '0'],
+      ['210', '3'],
+    ])
+    snapshots[3].source = 'derived'
+    expect(compare()[1].difference).toBeNull()
+    snapshots[3] = { ...snapshot(20, '1808'), currency: 'EUR' }
+    expect(compare()[1].observed).toBeNull()
+    expect(reconcileReconstruction(series, null, 'a', 'CNY').every((r) => r.observed === null)).toBe(true)
   })
   it('缺当日收盘和异币收支不接入累计损益', () => {
     const series = reprice()

@@ -275,3 +275,39 @@ export function solveWeights(
     after,
   } as const
 }
+
+// 对执行路径实际给出的逐项权重重算，绝不以求解器的可行性代替整手化后的核对。
+export function checkRounded(cov: number[][], assets: Asset[], rounded: (number | null)[], rules: Constraints) {
+  if (rounded.length !== assets.length || !rounded.every((x): x is number => x !== null && Number.isFinite(x)))
+    return null
+  const goal = assets.map((a) => a.goal)
+  const active = difference(rounded, goal)
+  const tracking = portfolioRisk(cov, rounded, goal).tracking
+  const traded = totalChange(
+    rounded,
+    assets.map((a) => a.current),
+  )
+  const cash = 1 - sum(rounded) - (traded * rules.feeBp) / 10000
+  const cashTarget = 1 - sum(goal)
+  if (!Number.isFinite(tracking + traded + cash)) return null
+  const attribution = cov.map((row, i) => {
+    const marginal = dot(row, active)
+    return {
+      active: active[i],
+      marginal,
+      contribution: tracking > 0 ? (active[i] * marginal) / tracking : 0,
+      outside: rounded[i] < -eps || rounded[i] > rules.limit + eps,
+      moved: assets[i].locked && Math.abs(active[i]) > eps,
+    }
+  })
+  return {
+    tracking,
+    traded,
+    cash,
+    cashTarget,
+    attribution,
+    excess: Math.max(0, tracking - (rules.maxTracking ?? Infinity)),
+    overTurnover: traded > rules.turnover + eps,
+    shortCash: cash < cashTarget - eps,
+  }
+}

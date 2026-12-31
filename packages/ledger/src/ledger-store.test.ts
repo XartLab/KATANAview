@@ -713,6 +713,7 @@ describe('台账：镜像（服务拥有的记录，决策记录 0029 第 2 节�
       cashflows: server.queryAll({ kind: 'cashflows' }) as never,
       batches: server.queryAll({ kind: 'batches' }) as never,
       intents: server.queryAll({ kind: 'intents' }) as never,
+      accountSnapshots: server.queryAll({ kind: 'accountSnapshots' }) as never,
     })
     return { server, writer, account: made.id, changes }
   }
@@ -737,6 +738,40 @@ describe('台账：镜像（服务拥有的记录，决策记录 0029 第 2 节�
     expect(dumped.records.accounts.map((item) => item.id)).toEqual([manual])
     expect(dumped.records.trades).toHaveLength(0)
     expect(ledger.snapshot().rev).toBe(rev)
+  })
+
+  it('服务账户的历史净值参与收益核对，不能本地改写、入库或导出；断开后只移除镜像', async () => {
+    const port = createMemoryPort()
+    const { ledger } = await setup({}, port)
+    const { changes, writer, account } = await serverSide()
+    expect(
+      writer({
+        type: 'snapshot.add',
+        account,
+        snapshots: [
+          {
+            time: T0,
+            equity: '1007',
+            wallet: '1005',
+            unrealized: '2',
+            currency: 'USDT',
+            source: 'exchange',
+            reason: 'day_roll',
+          },
+        ],
+      }).ok,
+    ).toBe(true)
+    const mirror = ledger.claimMirror()
+    mirror.apply(changes())
+    const snapshots = () => ledger.queryAll({ kind: 'accountSnapshots', account })
+    expect(snapshots()).toMatchObject([{ equity: '1007', unrealized: '2' }])
+    const id = changes().accountSnapshots![0]!.id
+    expect(ledger.action({ type: 'snapshot.delete', ids: [id] }, 'ui').ok).toBe(false)
+    await ledger.flush()
+    expect((await port.dump()).records.accountSnapshots).toHaveLength(0)
+    expect(await ledger.exportAll()).toMatchObject({ ok: true, counts: { accountSnapshots: 0 } })
+    mirror.reset()
+    expect(snapshots()).toEqual([])
   })
 
   it('镜像带着意图（订单追踪读它，#1992）：被拒的、带原话的意图在镜像里也读得到', async () => {

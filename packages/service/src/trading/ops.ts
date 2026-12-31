@@ -100,7 +100,8 @@ import { INTENT_TTL_MS, openTradingStore, type StoreStatus, type TradingStore } 
 import { ashareSpecFor } from '../exchanges/qmt/spec.ts'
 import { createLimitUp, type LimitUp, type LimitUpFresh } from './limit-up.ts'
 import { createPaper } from './paper.ts'
-import { createPaperRouter } from './paper-route.ts'
+import { paperTransfers } from './paper-transfers.ts'
+import { createPaperRouter, PaperConversionDeclined } from './paper-route.ts'
 import { createReplayPort, loadSpecs, sourceOf, watchPrices, type ReplayScope } from './venues.ts'
 import { parseJsonUnknown } from '../safe-json.ts'
 
@@ -327,6 +328,8 @@ export function createTrading(options: TradingOptions): Trading {
   }
 
   let gateway: ExecutionGateway | null = null
+  const gate = () => gateway as ExecutionGateway
+  const router = createPaperRouter(ledger, specs, gate, paper.routeDepth, now)
   let limitUp: LimitUp | null = null
   let stopTick: (() => void) | null = null
   let stopGateway: (() => void) | null = null
@@ -383,7 +386,7 @@ export function createTrading(options: TradingOptions): Trading {
       ledger,
       storage: store.kv,
       replay: createReplayPort(scope, options.replayVenues, (instrument) => specs.get(instrument) ?? null),
-      paper,
+      paper: { ...paper, quoteHold: router.reserved },
       // A 股（QMT 账户）的品种不在回放的品种目录里：按代码段认股票与 ETF（#1697）
       specFor: (instrument) => specs.get(instrument) ?? engineSpecs.get(instrument) ?? ashareSpecFor(instrument),
       wallNow: now,
@@ -934,6 +937,8 @@ export function createTrading(options: TradingOptions): Trading {
     } catch (error) {
       writing = undefined
       for (const done of pending.reverse()) done.rollback(error)
+      if (op === 'order.routeFill' && error instanceof PaperConversionDeclined)
+        return reject('venue', /*i18n*/ { id: 'service.route.rollback', message: '第二段拒单，第一段成交和费用已回滚' })
       log(`${op} 出错`, error)
       return reject(
         'ledger',
@@ -947,8 +952,7 @@ export function createTrading(options: TradingOptions): Trading {
     }
   }
 
-  const gate = () => gateway as ExecutionGateway
-  const router = createPaperRouter(ledger, specs, gate, paper.routeDepth, now)
+  const transfers = paperTransfers(ledger, store.kv, gate, now)
   const plans = () => limitUp as LimitUp
 
   /**
@@ -2135,7 +2139,11 @@ export function createTrading(options: TradingOptions): Trading {
         ? gate().setLeverage(p.change.account, p.change.instrument, p.change.leverage, 'ui')
         : gate().setMarginMode(p.change.account, p.change.instrument, p.change.mode, 'ui'),
     'account.paper.open': (p) => gate().openPaperAccount(p.input),
-    'account.paper.reset': (p) => gate().resetPaperAccount(p.account),
+    'account.paper.transfer': transfers.run,
+    'account.paper.reset': (p) =>
+      transfers.pending(p.account)
+        ? reject('account', /*i18n*/ { id: 'service.transfer.pending', message: '模拟调拨在途，到账或冲正后才能重置' })
+        : gate().resetPaperAccount(p.account),
     'account.paper.settings': (p) => gate().updatePaperSettings(p.account, p.input),
     'account.replay.open': (p) => gate().openReplayAccount(p.input),
     'account.replay.resume': (p) => gate().resumeReplayAccount(p.account),
@@ -2257,15 +2265,24 @@ export function createTrading(options: TradingOptions): Trading {
     // 所有别的请求的入口：新加的操作不用自己记得。平仓不能被存储拦下，写不进去的照样留着重写
     if (closesPosition(op)) attempt('cannot book reports before closing', flushReports)
     else flushReports()
+    if (op === 'account.paper.transfer') {
+      const params = rawParams as TradingOpParams<'account.paper.transfer'>
+      if (params.step.kind === 'history') return unavailable() ?? transfers.run(params)
+    }
     if (op === 'position.preview') return previewClose((rawParams as TradingOpParams<'position.preview'>).targets)
     if (op === 'order.routeQuote')
       return unavailable() ?? router.quote(rawParams as TradingOpParams<'order.routeQuote'>, call.connection)
     if (op === 'order.routeFill') {
       let commit: (() => void) | undefined
       const result = runWrite(op, rawParams as Params, () =>
-        router.fill((rawParams as TradingOpParams<'order.routeFill'>).quote, call.connection, (apply) => {
-          commit = apply
-        }),
+        router.fill(
+          (rawParams as TradingOpParams<'order.routeFill'>).quote,
+          call.connection,
+          (apply) => {
+            commit = apply
+          },
+          (rawParams as TradingOpParams<'order.routeFill'>).action,
+        ),
       )
       if ((result as TradingResult).ok) commit?.()
       return result

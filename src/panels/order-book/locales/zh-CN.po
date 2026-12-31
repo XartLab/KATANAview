@@ -95,6 +95,10 @@ msgstr "中心线颜色"
 msgid "中间币剩余"
 msgstr "中间币剩余"
 
+#: src/panels/order-book/PaperRoute.tsx
+msgid "中间币结余"
+msgstr "中间币结余"
+
 #: src/panels/order-book/spec.tsx
 msgid "主动买"
 msgstr "主动买"
@@ -135,6 +139,14 @@ msgstr "买盘"
 #: src/panels/order-book/spec.tsx
 msgid "买盘颜色"
 msgstr "买盘颜色"
+
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "乱序回报"
+msgstr "乱序回报"
+
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "事件"
+msgstr "事件"
 
 #: src/panels/order-book/SpotCross.tsx
 msgid "交换方向"
@@ -203,6 +215,18 @@ msgstr "低于买一"
 msgid "低于最低换入量，未提交"
 msgstr "低于最低换入量，未提交"
 
+#: src/panels/order-book/PaperRoute.tsx
+msgid "保留并另询一单"
+msgstr "保留并另询一单"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "保留报价"
+msgstr "保留报价"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "保留报价已过期"
+msgstr "保留报价已过期"
+
 #: src/panels/order-book/book-views.ts
 #: src/panels/order-book/BookSettings.tsx
 msgid "信号"
@@ -232,6 +256,10 @@ msgstr "全部回报"
 msgctxt "depth bars"
 msgid "关闭"
 msgstr "关闭"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "其他报价预占"
+msgstr "其他报价预占"
 
 #: src/panels/order-book/PaperRoute.tsx
 msgid "最低换入"
@@ -264,6 +292,10 @@ msgstr "最终换入"
 #: src/panels/order-book/spec.tsx
 msgid "净变化"
 msgstr "净变化"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "净换入量"
+msgstr "净换入量"
 
 #: src/panels/order-book/RouteDepth.tsx
 msgid "分配"
@@ -382,6 +414,10 @@ msgstr "可选"
 msgid "可选，按委托价过滤"
 msgstr "可选，按委托价过滤"
 
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "台账委托号"
+msgstr "台账委托号"
+
 #: src/panels/order-book/RouteDepth.tsx
 msgid "各场所独立计算至本次询价量，按首段含费价排序。点累计量仅填入新询价。"
 msgstr "各场所独立计算至本次询价量，按首段含费价排序。点累计量仅填入新询价。"
@@ -449,10 +485,15 @@ msgid "固定中线，分开滚动买卖盘"
 msgstr "固定中线，分开滚动买卖盘"
 
 #: src/panels/order-book/PaperRoute.tsx
+#: src/panels/order-book/PaperRouteStatus.tsx
 #: src/panels/order-book/RouteDepth.tsx
 #: src/panels/order-book/RouteReceipts.tsx
 msgid "场所"
 msgstr "场所"
+
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "场所请求号"
+msgstr "场所请求号"
 
 #: src/panels/order-book/spec.tsx
 msgid "增减与成交"
@@ -473,6 +514,10 @@ msgstr "大单高亮阈值"
 #: src/panels/order-book/LiveBook.tsx
 msgid "失衡"
 msgstr "失衡"
+
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "委托"
+msgstr "委托"
 
 #: src/panels/order-book/RouteReceipts.tsx
 msgid "委托号"
@@ -506,6 +551,14 @@ msgstr "居中查看"
 msgid "左右并列"
 msgstr "左右并列"
 
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "已成交"
+msgstr "已成交"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "已按余量重新询价"
+msgstr "已按余量重新询价"
+
 #: src/panels/order-book/RouteDepth.tsx
 msgid "已按各场所数量步长和整单费用求解"
 msgstr "已按各场所数量步长和整单费用求解"
@@ -530,9 +583,17 @@ msgstr "已选"
 msgid "布局"
 msgstr "布局"
 
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "序号"
+msgstr "序号"
+
 #: src/panels/order-book/PaperRoute.tsx
 msgid "应付"
 msgstr "应付"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "延迟毫秒"
+msgstr "延迟毫秒"
 
 #: src/panels/order-book/PaperRoute.tsx
 msgid "开通隔离模拟场所"
@@ -577,6 +638,10 @@ msgstr "恢复时段"
 #: src/panels/order-book/spec.tsx
 msgid "悬停高亮"
 msgstr "悬停高亮"
+
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "成交"
+msgstr "成交"
 
 #: src/panels/order-book/OrderBookBody.tsx
 msgctxt "depth status"
@@ -640,6 +705,10 @@ msgstr "报价字号"
 msgid "报价已失效，请重新询价"
 msgstr "报价已失效，请重新询价"
 
+#: src/panels/order-book/PaperRoute.tsx
+msgid "报价已撤销，预占已释放"
+msgstr "报价已撤销，预占已释放"
+
 #: src/panels/order-book/RouteReceipts.tsx
 msgid "报价费用 / 实收"
 msgstr "报价费用 / 实收"
@@ -647,6 +716,10 @@ msgstr "报价费用 / 实收"
 #: src/panels/order-book/RouteReceipts.tsx
 msgid "报价量 / 入账量"
 msgstr "报价量 / 入账量"
+
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "拒单"
+msgstr "拒单"
 
 #: src/panels/order-book/BookTicker.tsx
 msgid "持仓量"
@@ -684,6 +757,14 @@ msgstr "按挂量或年龄着色、每档色块上限、队列展开与订单明
 msgid "换入"
 msgstr "换入"
 
+#: src/panels/order-book/PaperRoute.tsx
+msgid "换入含费支出"
+msgstr "换入含费支出"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "换出净收"
+msgstr "换出净收"
+
 #: src/panels/order-book/SpotCross.tsx
 msgid "换出数量"
 msgstr "换出数量"
@@ -705,6 +786,10 @@ msgstr "搜索现货"
 msgid "搜索路由号"
 msgstr "搜索路由号"
 
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "撤余确认"
+msgstr "撤余确认"
+
 #: src/panels/order-book/spec.tsx
 msgctxt "depth changes"
 msgid "撤单"
@@ -714,6 +799,14 @@ msgstr "撤单"
 msgid "撤该档"
 msgstr "撤该档"
 
+#: src/panels/order-book/PaperRoute.tsx
+msgid "撤销保留报价"
+msgstr "撤销保留报价"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "撤销报价"
+msgstr "撤销报价"
+
 #: src/panels/order-book/SpotCross.tsx
 msgid "收到"
 msgstr "收到"
@@ -722,12 +815,21 @@ msgstr "收到"
 msgid "收起"
 msgstr "收起"
 
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "改派回报"
+msgstr "改派回报"
+
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "改派进度"
+msgstr "改派进度"
+
 #: src/panels/order-book/spec.tsx
 msgid "数字缩写"
 msgstr "数字缩写"
 
 #: src/panels/order-book/BookSettings.tsx
 #: src/panels/order-book/PaperRoute.tsx
+#: src/panels/order-book/PaperRouteStatus.tsx
 #: src/panels/order-book/spec.tsx
 msgid "数量"
 msgstr "数量"
@@ -737,6 +839,7 @@ msgid "数量不符"
 msgstr "数量不符"
 
 #: src/panels/order-book/BookSettings.tsx
+#: src/panels/order-book/PaperRoute.tsx
 #: src/panels/order-book/spec.tsx
 msgid "数量单位"
 msgstr "数量单位"
@@ -762,6 +865,10 @@ msgstr "新增"
 #: src/panels/order-book/SpotCross.tsx
 msgid "方向"
 msgstr "方向"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "无其他可用场所，余量未成交"
+msgstr "无其他可用场所，余量未成交"
 
 #: src/panels/order-book/spec.tsx
 msgid "无操作"
@@ -816,8 +923,16 @@ msgid "更多 · 带止盈止损"
 msgstr "更多 · 带止盈止损"
 
 #: src/panels/order-book/PaperRoute.tsx
+msgid "有效"
+msgstr "有效"
+
+#: src/panels/order-book/PaperRoute.tsx
 msgid "未分配"
 msgstr "未分配"
+
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "未成交"
+msgstr "未成交"
 
 #: src/panels/order-book/SpotCross.tsx
 msgid "未换出"
@@ -842,6 +957,14 @@ msgstr "未连接行情源"
 #: src/panels/order-book/RouteDepth.tsx
 msgid "本档可成"
 msgstr "本档可成"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "来源延迟"
+msgstr "来源延迟"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "来源状态"
+msgstr "来源状态"
 
 #: src/panels/order-book/spec.tsx
 msgid "标记价位"
@@ -868,6 +991,10 @@ msgid "模拟成交已记入台账"
 msgstr "模拟成交已记入台账"
 
 #: src/panels/order-book/PaperRoute.tsx
+msgid "模拟拒单并改派"
+msgstr "模拟拒单并改派"
+
+#: src/panels/order-book/PaperRoute.tsx
 msgid "模拟日额度"
 msgstr "模拟日额度"
 
@@ -880,6 +1007,14 @@ msgstr "模拟日额度（可选）"
 msgid "模拟智能路由"
 msgstr "模拟智能路由"
 
+#: src/panels/order-book/PaperRoute.tsx
+msgid "模拟第二段拒单"
+msgstr "模拟第二段拒单"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "模拟首场所部分成交"
+msgstr "模拟首场所部分成交"
+
 #: src/panels/order-book/LiveBook.tsx
 msgid "正在等订单簿"
 msgstr "正在等订单簿"
@@ -887,6 +1022,10 @@ msgstr "正在等订单簿"
 #: src/panels/order-book/RouteDepth.tsx
 msgid "步长组合超出求解范围，显示可行分配，未保证最优"
 msgstr "步长组合超出求解范围，显示可行分配，未保证最优"
+
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "母单量"
+msgstr "母单量"
 
 #: src/panels/order-book/spec.tsx
 msgid "每侧档数"
@@ -994,9 +1133,21 @@ msgstr "盘口均价"
 msgid "盘口方向"
 msgstr "盘口方向"
 
+#: src/panels/order-book/PaperRoute.tsx
+msgid "盘口来源"
+msgstr "盘口来源"
+
 #: src/panels/order-book/SpotCross.tsx
 msgid "盘口超过 5 秒未更新或时间异常，暂停试算"
 msgstr "盘口超过 5 秒未更新或时间异常，暂停试算"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "确认保留报价"
+msgstr "确认保留报价"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "确认撤余并改派"
+msgstr "确认撤余并改派"
 
 #: src/panels/order-book/PaperRoute.tsx
 msgid "确认模拟兑换"
@@ -1099,6 +1250,10 @@ msgstr "背景色"
 msgid "获取可执行报价"
 msgstr "获取可执行报价"
 
+#: src/panels/order-book/PaperRoute.tsx
+msgid "行情延迟毫秒"
+msgstr "行情延迟毫秒"
+
 #: src/panels/order-book/OrderBookBody.tsx
 msgid "行情缺失或单位不兼容"
 msgstr "行情缺失或单位不兼容"
@@ -1167,6 +1322,10 @@ msgstr "费用多付"
 msgid "费用币种不符"
 msgstr "费用币种不符"
 
+#: src/panels/order-book/PaperRoute.tsx
+msgid "资金归属"
+msgstr "资金归属"
+
 #: src/panels/order-book/BookTicker.tsx
 msgid "资金费率"
 msgstr "资金费率"
@@ -1207,6 +1366,10 @@ msgstr "跳"
 msgid "轮换显示价差和买卖占比"
 msgstr "轮换显示价差和买卖占比"
 
+#: src/panels/order-book/PaperRoute.tsx
+msgid "过期已排除"
+msgstr "过期已排除"
+
 #: src/panels/order-book/SpotCross.tsx
 msgid "这个场所没有同计价币的其他现货"
 msgstr "这个场所没有同计价币的其他现货"
@@ -1233,13 +1396,25 @@ msgid "逐单统计"
 msgstr "逐单统计"
 
 #: src/panels/order-book/PaperRoute.tsx
+msgid "逐户兑换结算"
+msgstr "逐户兑换结算"
+
+#: src/panels/order-book/PaperRoute.tsx
 msgid "逐档路由"
 msgstr "逐档路由"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "部分已成交，撤余确认前不改派"
+msgstr "部分已成交，撤余确认前不改派"
 
 #: src/panels/order-book/book-views.ts
 #: src/panels/order-book/spec.tsx
 msgid "配色"
 msgstr "配色"
+
+#: src/panels/order-book/PaperRouteStatus.tsx
+msgid "重复回报"
+msgstr "重复回报"
 
 #: src/panels/order-book/LiveBook.tsx
 msgid "重置成交分布"
@@ -1273,9 +1448,17 @@ msgstr "限价"
 msgid "需要同场所、同计价币的现货"
 msgstr "需要同场所、同计价币的现货"
 
+#: src/panels/order-book/PaperRoute.tsx
+msgid "预占"
+msgstr "预占"
+
 #: src/panels/order-book/SpotCross.tsx
 msgid "预计收到"
 msgstr "预计收到"
+
+#: src/panels/order-book/PaperRoute.tsx
+msgid "额度预占"
+msgstr "额度预占"
 
 #: src/panels/order-book/spec.tsx
 msgid "风暴"

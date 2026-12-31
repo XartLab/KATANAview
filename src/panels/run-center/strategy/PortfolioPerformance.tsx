@@ -133,6 +133,9 @@ export function PortfolioPerformance({
             { id: 'period-pnl', label: t`扣除出入金后`, value: result.pnl?.toFormat(2) ?? '—' },
             { id: 'floating', label: t`浮盈变动`, value: result.floating?.toFormat(2) ?? '—' },
             { id: 'twr', label: t`时间加权收益`, value: pct(performance.twr) },
+            { id: 'assigned', label: t`策略已记账贡献`, value: result.assigned?.toFormat(2) ?? '—' },
+            { id: 'unassigned', label: t`非策略及未归属收支`, value: result.unassigned?.toFormat(2) ?? '—' },
+            { id: 'reconstructed', label: t`收支与浮盈重建`, value: result.reconstructed?.toFormat(2) ?? '—' },
             { id: 'residual', label: t`未解释差额`, value: result.residual?.toFormat(2) ?? '—' },
           ]}
         />

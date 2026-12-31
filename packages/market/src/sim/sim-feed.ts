@@ -8,7 +8,7 @@ import type {
   OrderEvent,
   Trade,
 } from '@katanaview/chart/datafeed'
-import type { Instrument, Quote24h } from '../instruments'
+import { contractSize, type Instrument, type Quote24h } from '../instruments'
 import { hasSessions } from './ashare'
 import { SimOrderQueue } from './live-orders'
 import type { MatchingBook as MatchBook } from '../wire/source'
@@ -188,7 +188,16 @@ function accountBooks(clock: SimClock) {
         if (!asset || asset.product !== 'spot' || asset.category === 'stocks') return null
         // 同一条标的价格路径，各模拟场所用各自的流动性种子，不复制同一份可成交量。
         const seed = Array.from(venue).reduce((n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) | 0, asset.sim.seed)
-        return simDepth(asset, time, 1, 32, { ...asset, sim: { ...asset.sim, seed } })
+        const book = simDepth(asset, time, 1, 32, { ...asset, sim: { ...asset.sim, seed } })
+        return {
+          ...book,
+          source: asset.venue + '/' + (seed >>> 0).toString(16),
+          time,
+          instrument: asset.ref,
+          base: asset.base,
+          quote: asset.quote,
+          contractSize: contractSize(asset),
+        }
       },
       symbol,
       quote(account: string) {

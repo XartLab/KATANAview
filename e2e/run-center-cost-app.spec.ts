@@ -5,9 +5,24 @@ import { writeFile } from 'node:fs/promises'
 import { simTrades } from '../packages/market/src/sim/trades'
 import { simDepth } from '../packages/market/src/sim/depth'
 import { simInstrumentByRef } from '../packages/market/src/sim/sim-market'
+import { verifySettlement } from './journeys/transfer-settlement'
 import { compareSimFills } from './journeys/sim-audit'
 import { openConnections, closeConnections, openPaperForm } from './journeys/agent-kit'
 import { strategyMarkets } from './journeys/strategy-markets'
+import {
+  checkAllocation,
+  checkCurrency,
+  checkDrawdown,
+  checkWindows,
+  seedPerformance,
+} from './journeys/portfolio-performance'
+import {
+  amendRebalance,
+  capacityTurns,
+  frozenNav,
+  reconcileGateway,
+  roundedTracking,
+} from './journeys/portfolio-validation'
 import { join } from 'node:path'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../packages/service/src/dev/fake-engine'
 import type { TradeRow } from '../packages/service/src/warehouse/trade-frames.ts'
@@ -265,6 +280,86 @@ test.describe('多场所共用一套工作台', () => {
     }))
     await writeFile(join(dataDir, 'connections.json'), JSON.stringify({ connections }))
   }
+
+  test('组合收益、收盘重建与原币折算', { tag: ['@feature:账户收益分期'] }, async ({ page, rig }) => {
+    test.setTimeout(90_000)
+    let report!: Awaited<ReturnType<typeof seedPerformance>>
+    await rig.restart(async () => {
+      await connectMarkets(rig.dataDir)
+      report = await seedPerformance(rig.dataDir)
+    })
+    await page.setViewportSize({ width: 1600, height: 1000 })
+    await openApp(page)
+    await runCommand(page, '运行中心')
+    const center = page.getByRole('region', { name: /^运行中心/ })
+    await page
+      .getByRole('tab', { name: /^运行中心/ })
+      .first()
+      .dblclick()
+    await center.locator('[data-instance="cn-core"]').click()
+    await center.getByRole('button', { name: '组合资产', exact: true }).click()
+    const analysis = center.locator('.kc-analytics')
+    await analysis.getByRole('combobox', { name: '资产账户' }).click()
+    await page.getByRole('option', { name: /SIM-RETURNS/ }).click()
+    await analysis.getByRole('button', { name: '区间归因', exact: true }).click()
+    const cash = analysis.getByRole('region', { name: '区间归因' })
+    await test.step('L4 P05 两策略贡献、其余收支和未归属差额还原权益变化', () => checkAllocation(cash, report))
+    await test.step('L4 R07 日月、指定区间和滚动收益核对开仓与成交', () => checkWindows(cash, report))
+    await test.step('L4 R05 同刻实测与收盘重建的最深回撤定位同一笔成交', () => checkDrawdown(cash, report))
+    await test.step('L4 R02 已平、浮盈与费用按正向反向和交叉汇率折算', () => checkCurrency(page, analysis, report))
+  })
+
+  test(
+    '中断时间只计实测并关联中断期间的未完委托',
+    { tag: ['@feature:按订阅核对行情可用率'] },
+    async ({ page, rig, engine, market }) => {
+      const open = market!.orders.find(
+        (row) => row.strategy_id === 'trend-sim' && row.instrument_id === SYMBOL && row.order_status === 'ACCEPTED',
+      )
+      if (!open) throw Error('隔离行情缺少在场委托')
+      market!.push(engine)
+      await rig.restart(() => connectMarkets(rig.dataDir))
+      await page.setViewportSize({ width: 1600, height: 1000 })
+      await openApp(page)
+      await runCommand(page, '运行中心')
+      const center = page.getByRole('region', { name: /^运行中心/ })
+      await page
+        .getByRole('tab', { name: /^运行中心/ })
+        .first()
+        .dblclick()
+      await center.locator('[data-instance="trend-sim"]').click()
+      await center.getByRole('button', { name: '执行分析', exact: true }).click()
+      const analysis = center.locator('.kc-analytics')
+      await analysis.getByRole('button', { name: '观测记录' }).click()
+      await test.step('L4 A08 独立行情真实断连、重订阅和恢复，排除未观测时间并定位中断时的在场委托', async () => {
+        const feed = analysis.locator('.kc-observation[data-symbol="' + ARCHIVED + '"]')
+        await expect(feed).toHaveAttribute('data-observed-ms', /^[1-9]/, { timeout: 15000 })
+        await expect(feed).toHaveAttribute('data-unobserved-ms', /^[1-9]/)
+        const active = () =>
+          rig.fake.subscriptions.filter(
+            (s) => s.op === 'subscribe' && s.channel === 'tickers' && s.instId === 'BTC-USDT-SWAP',
+          ).length
+        await expect.poll(active).toBeGreaterThan(0)
+        const before = active()
+        rig.fake.dropSockets('tickers')
+        await expect(feed).toHaveAttribute('data-unavailable-ms', /^[1-9]/, { timeout: 12000 })
+        await expect.poll(active, { timeout: 15000 }).toBeGreaterThan(before)
+        const segment = feed.locator('[data-status="down"]').last()
+        // 重订阅时两次明确状态之间允许有未观测空档，只有最后一段恢复在线才算恢复。
+        await expect(segment).toBeVisible()
+        await expect(feed.locator('.k-uptime-cell').last()).toHaveAttribute('data-status', 'up', { timeout: 10000 })
+        await expect(analysis.locator('.kc-observation[data-symbol="BTCUSDT-PERP.BINANCE"]')).toHaveAttribute(
+          'data-unavailable-ms',
+          '0',
+        )
+        await segment.press('Enter')
+        await expect(segment).toHaveAttribute('aria-pressed', 'true')
+        await expect(feed.getByRole('button', { name: 'TR-01', exact: true })).toHaveCount(0)
+        await feed.getByRole('button', { name: String(open.client_order_id), exact: true }).click()
+        await expect(analysis.locator('tr[data-selected="true"]')).toContainText(String(open.client_order_id))
+      })
+    },
+  )
 
   test(
     '策略计划从冻结预测到三片实发、迟到重报和母单实际损耗',
@@ -535,7 +630,7 @@ test.describe('多场所共用一套工作台', () => {
       await selectPhase('调拨联动阶段', /^到账$/)
       await expect(recipient).toContainText('41100')
       await shot(page, 'portfolio-funds')
-      await funds.getByRole('button', { name: '收起调拨试算' }).click()
+      await verifySettlement(funds, rig)
     },
   )
   test(
@@ -1416,7 +1511,7 @@ test.describe('多场所共用一套工作台', () => {
       // 引擎另报一笔没有合约乘数的持仓。只列原量，既不能丢也不能与台账重复计数。
       const unposted = analysis.getByRole('table', { name: '台账未列的引擎持仓' })
       await expect(unposted).toHaveCount(0)
-      market!.positions.push({
+      const unsizedPosition = {
         strategy_id: 'trend-sim',
         instrument_id: 'SIM3USDT-PERP.SIM',
         position_side: 'LONG',
@@ -1425,7 +1520,8 @@ test.describe('多场所共用一套工作台', () => {
         realized_pnl: '0',
         unrealized_pnl: '0',
         ts_opened: Date.now(),
-      })
+      }
+      market!.positions.push(unsizedPosition)
       await expect(unposted).toContainText('SIM3USDT-PERP.SIM')
       await expect(unposted.locator('tbody tr')).toHaveCount(1)
       await expect(contracts.locator('tbody tr')).toHaveCount(3)
@@ -1433,6 +1529,9 @@ test.describe('多场所共用一套工作台', () => {
       await expect(gem).toContainText('cn-core')
       await expect(gem).toContainText('cn-growth')
       await shot(page, 'cn-assets')
+      // 缺乘数持仓会把整户标为对账不符。结束异常场景后等下一帧正常持仓，再试算该户资金。
+      expect(market!.positions.pop()).toBe(unsizedPosition)
+      await expect(unposted).toHaveCount(0)
       await gem.getByRole('button', { name: 'cn-growth' }).click()
       await expect(analysis.getByRole('combobox', { name: '选择实例' })).toContainText('cn-growth')
       await expect(analysis.getByRole('button', { name: /全部场所/ })).toContainText('309790.XSHE')
@@ -1537,6 +1636,7 @@ test.describe('多场所共用一套工作台', () => {
         await expect(proposed).toBeVisible()
         await expect(analysis.locator('[data-stat="tracking"] .k-stat-value')).toHaveText('0.000%')
         await shot(page, 'cn-tracking-cap')
+        await test.step('L4 P02 连续权重满足零上限，整手后跟踪误差超额与贡献回加', () => roundedTracking(analysis))
         await button('限制日跟踪误差').click()
         await max.fill('32')
         await max.press('Enter')
@@ -1555,24 +1655,26 @@ test.describe('多场所共用一套工作台', () => {
         await expect(analysis.getByRole('table', { name: '模拟后权重与缺口' })).toContainText('605990.XSHG')
         await button('联立整手约束').click()
         await expect(analysis.getByRole('status', { name: '模拟再平衡核对' })).toBeVisible()
+        const balance = analysis.getByRole('table', { name: '分账户模拟资金' }).getByRole('cell').nth(1)
+        await expect(balance).toHaveText(/^900,?000\.00$/)
+        await expect(button('隔离撮合')).toBeEnabled()
         await button('隔离撮合').click()
         const matching = analysis.getByRole('region', { name: '再平衡隔离撮合' })
         const confirm = matching.getByRole('button', { name: '确认模拟委托' })
         await expect(confirm).toBeEnabled({ timeout: 15000 })
         await expect(matching.getByRole('table', { name: '隔离成交回报' })).toHaveCount(0)
         await confirm.click()
-        await matching.getByRole('button', { name: '撮合下一档' }).click()
-        const receipt = matching.getByRole('table', { name: '隔离成交回报' })
-        await expect(receipt.getByRole('row').nth(1)).toBeVisible()
-        await expect(matching.getByRole('table', { name: '成交后目标缺口' }).getByRole('row')).toHaveCount(6)
-        await expect(matching.getByRole('table', { name: '隔离账户结算' })).toContainText('CNY')
-        await shot(page, 'portfolio-match')
-        const cancel = matching.getByRole('button', { name: '撤销剩余' })
-        if (await cancel.isEnabled()) {
-          await cancel.click()
-          await expect(matching.getByRole('table', { name: '隔离模拟委托' })).toContainText('已撤余量')
+        await test.step('L4 P04 隔离改价成交、撤单及重连后核对资金、锁定量和目标差', async () => {
+          await amendRebalance(matching)
+          await matching.getByRole('button', { name: '撮合下一档' }).click()
+          const receipt = matching.getByRole('table', { name: '隔离成交回报' })
           await expect(receipt.getByRole('row').nth(1)).toBeVisible()
-        }
+          await expect(matching.getByRole('table', { name: '成交后目标缺口' }).getByRole('row')).toHaveCount(6)
+          await expect(matching.getByRole('table', { name: '隔离账户结算' })).toContainText('CNY')
+          await shot(page, 'portfolio-match')
+          await reconcileGateway(matching)
+          await expect(receipt.getByRole('row').nth(1)).toBeVisible()
+        })
         await matching.getByRole('button', { name: '返回再平衡试算' }).click()
         await button('核对模拟后风险').click()
         await expect(analysis.getByRole('table', { name: '风险与尾部损失贡献' })).toBeVisible()
@@ -1596,6 +1698,8 @@ test.describe('多场所共用一套工作台', () => {
         await expect(stressed).toContainText('冲击成本')
         await expect(analysis.getByRole('table', { name: '样本外逐日成交与缺口' })).toContainText('实际参与率')
         await shot(page, 'portfolio-liquidity')
+        await test.step('L4 P03 冻结策略版本与训练边界，逐事件重放至样本外末笔净值', () => frozenNav(analysis))
+        await test.step('L4 P07 同版七档本金回放，对账费用、过零与日量瓶颈', () => capacityTurns(analysis))
         await button('流动性压力情景').click()
         await button('风险拆分').click()
         await analysis.getByRole('combobox', { name: '参考因子' }).click()
@@ -1671,7 +1775,9 @@ test.describe('多场所共用一套工作台', () => {
           market!.pnl.find((row) => row.currency === 'CNY')!.unrealized,
         )
         await expect(reconciliation.getByRole('cell').nth(4)).toHaveText('12.5')
-        // SIM3 仍缺结算币和估值时刻，撤回这笔未入账仓位后才允许核平。
+        // 再次注入缺结算币和估值时刻的 SIM3 持仓，核对账户从已核平到待核实再恢复的全过程。
+        await expect(reconciliation.getByRole('cell').last()).toHaveText('0')
+        market!.positions.push(unsizedPosition)
         await expect(reconciliation.getByRole('cell').last()).toHaveText('—')
         expect(market!.positions.pop()?.instrument_id).toBe('SIM3USDT-PERP.SIM')
         await expect(reconciliation.getByRole('cell').last()).toHaveText('0')

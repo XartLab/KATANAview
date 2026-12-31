@@ -54,6 +54,12 @@ export type ServedFeed = Pick<
       venue: string,
       time: number,
     ) => {
+      source: string
+      time: number
+      instrument: string
+      base: string
+      quote: string
+      contractSize: number
       bids: { price: number; amount: number }[]
       asks: { price: number; amount: number }[]
     } | null

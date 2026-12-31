@@ -67,8 +67,12 @@ export function consolidatedPnl(
     const fx = currency && currency === unit ? dec('1') : source?.gt(0) && base?.gt(0) ? source.div(base) : null
     const net = open ? closed.plus(income).plus(open).minus(fees) : null
     const value = net && fx ? net.times(fx) : null
+    const convert = (n: Dec | null) => (n && fx ? n.times(fx) : null)
+    const path =
+      currency === unit ? [unit] : currency === 'USD' || unit === 'USD' ? [currency, unit] : [currency, 'USD', unit]
+    const converted = { closed: convert(closed), open: convert(open), fees: convert(fees), income: convert(income) }
     if (value === null) unknown++
-    return { ...entry, net, value, fx }
+    return { ...entry, net, value, fx, converted, path }
   })
   const total = unknown || !rows.length ? null : rows.reduce((s, r) => s.plus(r.value!), ZERO)
   return { rows, total, unknown, units, rates }

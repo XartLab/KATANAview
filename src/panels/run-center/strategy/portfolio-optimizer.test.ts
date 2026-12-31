@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { it, expect, describe } from 'vite-plus/test'
-import { commonReturns, solveWeights, covariance, factorRisk } from './portfolio-optimizer'
+import { checkRounded, commonReturns, solveWeights, covariance, factorRisk } from './portfolio-optimizer'
 
 const a = Array.from({ length: 40 }, (_, i) => (i % 2 === 0 ? 0.01 : -0.01))
 const b = Array.from({ length: 40 }, (_, i) => (i % 4 < 2 ? 0.02 : -0.02))
@@ -118,4 +118,21 @@ describe('组合联合试算', () => {
     expect(fit.traded).toBeCloseTo(0.4)
     expect(solveWeights(items, [a, b], { ...rules, turnover: 0.39, limit: 0.5 }).issue).toBe('turnover')
   })
+})
+
+it('整手成交后按实际配置复算跟踪误差和现金，逐项贡献可回加', () => {
+  const cov = [
+    [0.0004, 0.0002],
+    [0.0002, 0.0004],
+  ]
+  const caps = { ...rules, limit: 0.45, turnover: 0.05, feeBp: 10, maxTracking: 0.001 }
+  const positions = [{ ...goals[0], locked: true }, goals[1]]
+  const result = checkRounded(cov, positions, [0.5, 0.35], caps)!
+  expect(result.tracking).toBeCloseTo(Math.sqrt(0.000003), 10)
+  expect(result.excess).toBeCloseTo(result.tracking - 0.001, 10)
+  expect(result.attribution.reduce((s, a) => s + a.contribution, 0)).toBeCloseTo(result.tracking, 10)
+  expect(result.attribution[0]).toMatchObject({ outside: true, moved: true })
+  expect(result.cash).toBeCloseTo(0.15 - 0.00015)
+  expect(result.shortCash && result.overTurnover).toBe(true)
+  expect(checkRounded(cov, positions, [0.4, null], caps)).toBeNull()
 })

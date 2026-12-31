@@ -21,8 +21,8 @@ import {
 import { useManyDayCloses } from '../../ledger-tables/use-day-closes'
 import { useLedgerRead } from '../../ledger-tables/use-ledger'
 import { byKey } from './market-breakdown'
-import type { readAttribution } from './portfolio-performance'
-import { ambiguousPairing, reconstructedPeriods } from './portfolio-reconstruction'
+import { observedSnapshots, type readAttribution } from './portfolio-performance'
+import { ambiguousPairing, reconstructedPeriods, reconcileReconstruction } from './portfolio-reconstruction'
 import { deepestDrawdown } from './returns-curve'
 
 type Range = { from: number; to: number }
@@ -91,7 +91,9 @@ export function PortfolioReconstruction({
   const symbols = [...new Set(groups.map((g) => g.symbol))].sort()
   const missing = symbols.filter((s) => !specs.has(s))
   const first = trades.reduce((min, f) => Math.min(min, f.time), until)
-  const start = Math.max(0, first - 1)
+  const opening = selected ? undefined : observedSnapshots(current, Math.max(reset, from), first - 1, account.id).at(-1)
+  const start =
+    opening?.currency === account.currency && opening.source === 'exchange' ? opening.time : Math.max(0, first - 1)
   const bounds = Math.max(0, Math.max(start, from) - 14 * 86400000)
   const days = symbols.map((s) => settleKey(until, s)).join(',')
   const closes = useManyDayCloses(
@@ -157,9 +159,10 @@ export function PortfolioReconstruction({
     days,
   ])
   const series = useMemo(() => input && navSettled(input), [input])
-  const rows = series
+  const rebuilt = series
     ? reconstructedPeriods(series, selected ? [] : current.cashflows, account.currency, start, from)
     : []
+  const rows = reconcileReconstruction(rebuilt, selected ? null : current, account.id, account.currency)
   const controls = (
     <div className="kc-cost-chips">
       <Select
@@ -303,6 +306,9 @@ export function PortfolioReconstruction({
                         ? t`补记冲正` + ' × ' + r.point.corrections.length
                         : t`日线收盘`,
           },
+          { id: 'drawdown', label: t`回撤金额`, width: 110, cell: (r) => amount(r.drawdown) },
+          { id: 'measured', label: t`同刻实测损益`, width: 118, cell: (r) => amount(r.observed) },
+          { id: 'difference', label: t`实测减重建`, width: 112, cell: (r) => amount(r.difference) },
         ]}
       />
       {period && (

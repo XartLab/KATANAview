@@ -233,3 +233,21 @@ export function observeQuotes(source: DataSource, symbol: string, fn: Listener) 
   entry.add(fn)
   return () => entry.remove(fn)
 }
+
+/** 明确区分未订阅和断流。保留时间轴两端的空白，分母仍只计实际观测。 */
+export function observationSegments(history: readonly Span[], period: readonly [number, number] | null) {
+  const out: { from: number; to: number; status: 'up' | 'down' | 'none' }[] = []
+  let cursor = period?.[0] ?? history[0]?.from
+  const end = period?.[1] ?? history.at(-1)?.to
+  if (cursor == null || end == null || end <= cursor) return out
+  for (const span of history) {
+    const from = Math.max(cursor, span.from)
+    const to = Math.min(end, span.to)
+    if (to <= from) continue
+    if (from > cursor) out.push({ from: cursor, to: from, status: 'none' })
+    out.push({ from, to, status: span.up ? 'up' : 'down' })
+    cursor = to
+  }
+  if (cursor < end) out.push({ from: cursor, to: end, status: 'none' })
+  return out
+}

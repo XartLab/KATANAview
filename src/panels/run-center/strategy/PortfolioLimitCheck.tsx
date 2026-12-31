@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react'
+import { PaperTransferLedger } from './PaperTransferLedger'
 import { useLingui } from '@lingui/react/macro'
 import { parseDec, type Account, type BookInput, type BookLeaf } from '@katanaview/ledger'
 import { limitName, type AccountRiskView } from '../../../execution/risk'
@@ -442,6 +443,15 @@ function TransferCalculator({
           </>
         )}
       </div>
+      {open && currency && from?.account.source === 'paper' && to?.account.source === 'paper' && (
+        <PaperTransferLedger
+          key={JSON.stringify([from.account.id, to.account.id, currency])}
+          from={from.account.id}
+          to={to.account.id}
+          currency={currency}
+          amount={amount}
+        />
+      )}
       {open &&
         (!result || result.reason ? (
           <div className="kc-cost-note">{result?.reason ? messages[result.reason] : t`没有第二个同币种模拟账户`}</div>

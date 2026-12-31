@@ -537,6 +537,15 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
                     const source = liveSourceFor(symbol, ids)
                     return (
                       <MarketUptime
+                        orders={rows}
+                        onInspect={(row) => {
+                          if (selected && view.focusIssue) {
+                            view.focusIssue(selected, row.order)
+                            setCompare(false)
+                            setInspection('benchmark')
+                            setPage('orders')
+                          } else inspectOutcome(row)
+                        }}
                         key={JSON.stringify([symbol, source?.id])}
                         source={source}
                         symbol={symbol}
