@@ -52,7 +52,7 @@ export const LIMIT_INFO: Record<LimitKind, LimitInfo> = {
       return i18n._({
         id: 'execution.risk.limit.dailyLoss.description',
         message:
-          '今日已平净盈亏（含手续费）加今日新开仓位的浮动和开仓手续费、今日结算的资金费净额（含隔夜仓位，收付相抵）；不含隔夜仓位的浮动',
+          '今日已平净盈亏（含手续费）加今日新开仓位的浮动和开仓手续费；台账里已有今日资金费记录的也会计入（OKX、币安与模拟盘目前还不自动记录）；不含隔夜仓位的浮动',
       })
     },
   },
