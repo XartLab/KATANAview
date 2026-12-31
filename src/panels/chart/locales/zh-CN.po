@@ -4768,6 +4768,11 @@ msgctxt "tooltip"
 msgid "周期后面写市场状态：开盘、集合竞价、午休、盘后、休市，按品种所在交易所的交易时段与休市日历算（7×24 的加密货币一直开盘）。只在数据源连着时写；断开、没连上、回放里，和交易所还没有时段规则的品种都不写"
 msgstr "周期后面写市场状态：开盘、集合竞价、午休、盘后、休市，按品种所在交易所的交易时段与休市日历算（7×24 的加密货币一直开盘）。只在数据源连着时写；断开、没连上、回放里，和交易所还没有时段规则的品种都不写"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.pivot-points-high-low-multi-time-frame.text.lowerTimeframe"
+msgstr "周期比图表短，按图表周期算"
+
 #: src/panels/chart/timeframe/interval-input.ts
 msgid "周期要大于 0"
 msgstr "周期要大于 0"

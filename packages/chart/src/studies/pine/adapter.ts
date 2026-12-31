@@ -24,6 +24,7 @@ import {
   type StudyDef,
   type StudyInput,
   type StudyInputs,
+  type StudyNote,
   type StudyOutput,
 } from '../types'
 import { drawingMarks, type Drawings } from '../drawings'
@@ -372,6 +373,9 @@ export function pineOutput(module: PineModule, bars: readonly Bar[], inputs: Stu
   )
 
   const output: StudyOutput = { plots, bands, levels, levelBands }
+  // 社区移植件可以带一句读数旁的说明（如周期按图表的算）。
+  const { note } = result as { note?: StudyNote }
+  if (note) output.notes = new Array(length).fill(note)
   const used = new Set(bands.flatMap((band) => [band.upper, band.lower]))
   const edges = anchors.filter((plot) => used.has(plot.key))
   if (edges.length > 0) output.anchors = edges

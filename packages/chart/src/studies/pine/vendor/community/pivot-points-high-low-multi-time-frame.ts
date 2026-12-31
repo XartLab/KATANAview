@@ -126,7 +126,7 @@ export function calculate(
   bars: Bar[],
   inputs: Partial<PivotPointsHighLowMultiTimeFrameInputs> = {},
   chart?: ChartContext,
-): IndicatorResult & { lines: LineDrawingData[]; labels: LabelData[] } {
+): IndicatorResult & { lines: LineDrawingData[]; labels: LabelData[]; note?: { key: string; text: string } } {
   const cfg = { ...defaultInputs, ...inputs }
   const n = bars.length
   const { leftBars, rightBars } = cfg
@@ -134,6 +134,9 @@ export function calculate(
 
   // get_phpl() on the bars of the timeframe
   const { htf, group } = timeframeBars(bars, cfg.timeframe, chart)
+  // KATANAview：周期比图表短、按图表周期算时，图例要写明（图例上还是用户填的周期）。
+  const chartTf = chartTimeframe(bars, chart)
+  const lower = chartTf !== '' && timeframe.in_seconds(cfg.timeframe) < timeframe.in_seconds(chartTf)
   const phH = A(
     ta.pivothigh(
       Series.fromArray(
@@ -261,6 +264,7 @@ export function calculate(
   }
   const out = drawingOutputs(bars, ms ? 'ms' : 's')
   return {
+    ...(lower ? { note: { key: 'lowerTimeframe', text: 'Shorter than the chart timeframe: using chart bars' } } : {}),
     metadata: { title: metadata.title, shorttitle: metadata.shortTitle, overlay: metadata.overlay },
     plots: {},
     lines: out.lines ?? [],

@@ -129,5 +129,8 @@ describe('社区指标：画线、标签、框', () => {
     expect(def.inputs.find((input) => input.key === 'timeframe')?.type).toBe('enum')
     const daily = bars.map((bar, i) => ({ ...bar, time: 1_700_000_000_000 + i * 86_400_000 }))
     expect(computeStudy(def, daily).marks?.segments?.length ?? 0).toBeGreaterThan(0)
+    // 默认 240 比日线短：图例要写明按图表周期算；不短时不写。
+    expect(computeStudy(def, daily).notes?.at(-1)?.key).toBe('lowerTimeframe')
+    expect(computeStudy(def, daily, { timeframe: 'W' }).notes).toBeUndefined()
   })
 })

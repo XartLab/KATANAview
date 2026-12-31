@@ -22,6 +22,7 @@ export const PINE_COMMUNITY = [
     id: 'pivot-points-high-low-multi-time-frame',
     title: 'Pivot Points High Low Multi Time Frame',
     short: 'PivotHL MTF',
+    notes: [['lowerTimeframe', 'Shorter than the chart timeframe: using chart bars']],
   },
   {
     id: 'market-structure-by-leviathan',
@@ -66,7 +67,10 @@ export function subscribeStudyModules(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
-export function communityStudy({ id, title, short }: (typeof PINE_COMMUNITY)[number]): StudyDef {
+let warned = false
+
+export function communityStudy(entry: (typeof PINE_COMMUNITY)[number]): StudyDef {
+  const { id, title, short } = entry
   let made: StudyDef | undefined
   const real = () => (made ??= modules && pineStudy(id, title, short, modules[id]))
   return {
@@ -75,6 +79,7 @@ export function communityStudy({ id, title, short }: (typeof PINE_COMMUNITY)[num
     short,
     overlay: true,
     precision: null,
+    ...('notes' in entry ? { notes: entry.notes } : {}),
     get inputs() {
       return real()?.inputs ?? []
     },
@@ -82,7 +87,11 @@ export function communityStudy({ id, title, short }: (typeof PINE_COMMUNITY)[num
     compute(bars, inputs, env) {
       const def = real()
       if (def) return def.compute(bars, inputs, env)
-      void loadCommunityStudies()
+      // 下载失败的下次重算再试；实时行情每一笔都重算，只记第一次。
+      loadCommunityStudies().catch((error: unknown) => {
+        if (!warned) console.warn('community indicators: download failed', error)
+        warned = true
+      })
       return emptyOutput()
     },
   }
