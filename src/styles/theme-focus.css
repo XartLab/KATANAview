@@ -537,11 +537,14 @@
 .is-desk .k-theme-foot {
   display: none;
 }
-/* 卡窄于 220px 时一行放不下「时刻 名字 小走势 连板」：先收小走势，名字写全。 */
+/* 卡窄于 270px 时一行放不下「时刻 logo 名字 小走势 连板」：先收小走势，名字写全。 */
 .is-desk .k-theme-cell {
   container: theme-cell / inline-size;
 }
-@container theme-cell (width < 220px) {
+.k-theme-member-name > .kc-an-logo {
+  margin-right: var(--space-1);
+}
+@container theme-cell (width < 270px) {
   /* 迷你线收起时它那一列也收：不然「8天4板」落进 44px 的列里，字压出边框。 */
   .is-desk .k-theme-members[data-spark] .k-theme-row {
     grid-template-columns: 40px minmax(0, 1fr) auto;

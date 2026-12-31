@@ -141,7 +141,7 @@ export function AuctionRulesDialog({
                 onValueChange={(value) => set({ gapFull: value / 100 })}
               />
             </Field>
-            <Field label={t`额比满分线`} hint={t`TSP 竞价扫描的量比阈值是 10`}>
+            <Field label={t`额比满分线`} hint={t`常用 10`}>
               <NumberInput
                 size="sm"
                 width={72}

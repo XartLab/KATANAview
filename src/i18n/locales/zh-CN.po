@@ -5841,14 +5841,6 @@ msgstr "tripReviews 里的复盘 {id} 指着不存在的剧本"
 msgid "ledger.backup.reviewNoTag"
 msgstr "tripReviews 里的复盘 {id} 指着不存在的标签"
 
-#: src/analysis/adapters/EmotionRadarView.tsx
-msgid "TSP 出厂口径"
-msgstr "TSP 出厂口径"
-
-#: src/analysis/adapters/AuctionRulesDialog.tsx
-msgid "TSP 竞价扫描的量比阈值是 10"
-msgstr "TSP 竞价扫描的量比阈值是 10"
-
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badType"
@@ -11311,8 +11303,8 @@ msgstr "区间内无涨停原因"
 
 #. placeholder {0}: REPLAY_LIMITS.days
 #: src/analysis/adapters/MinuteReplayView.tsx
-msgid "区间最长 {0} 天（TSP 同样的上限）。"
-msgstr "区间最长 {0} 天（TSP 同样的上限）。"
+msgid "区间最长 {0} 天。"
+msgstr "区间最长 {0} 天。"
 
 #: src/analysis/brief/resolve.ts
 msgid "区间总结只能引某一条新闻，不能引整张表"
@@ -12010,8 +12002,8 @@ msgid "口径无效"
 msgstr "口径无效"
 
 #: src/analysis/history-tools.ts
-msgid "口径是我们自定的（复盘吧没写用收盘还是最高价，待核对）：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
-msgstr "口径是我们自定的（复盘吧没写用收盘还是最高价，待核对）：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
+msgid "口径是我们自定的：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
+msgstr "口径是我们自定的：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
 
 #: src/analysis/fin-brief/markdown.ts
 msgid "口径说明"
@@ -16322,6 +16314,10 @@ msgstr "帮助文档"
 msgid "常用"
 msgstr "常用"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "常用 10"
+msgstr "常用 10"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/bit/market.ts
 msgid "service.bit.note"
@@ -17336,10 +17332,6 @@ msgstr "恐贪读数与走势、涨跌结构与情绪走势"
 msgid "恐贪读数逐日走势，{count} 个交易日；方向键移动，回车翻到那一天"
 msgstr "恐贪读数逐日走势，{count} 个交易日；方向键移动，回车翻到那一天"
 
-#: src/analysis/adapters/EmotionRadarView.tsx
-msgid "恢复 TSP 出厂口径"
-msgstr "恢复 TSP 出厂口径"
-
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.dom.restoreTrades.name"
@@ -17359,6 +17351,10 @@ msgstr "恢复默认"
 #: src/shell/settings/HotkeySettingsPage.tsx
 msgid "恢复默认：{0}"
 msgstr "恢复默认：{0}"
+
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "恢复默认口径"
+msgstr "恢复默认口径"
 
 #: src/shell/workspace/ResetLayoutDialog.tsx
 msgid "恢复默认布局"
@@ -34946,6 +34942,10 @@ msgstr "默认：装了 uv 用 uv run python，否则 python"
 #: src/shell/settings/TradeArchiveSettings.tsx
 msgid "默认三个品种 30 天约 1 GB"
 msgstr "默认三个品种 30 天约 1 GB"
+
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "默认口径"
+msgstr "默认口径"
 
 #: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "默认四条"
