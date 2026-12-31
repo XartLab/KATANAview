@@ -26,6 +26,7 @@ import {
   type OrderRequestInput,
   type PendingExecution,
   type RejectCode,
+  type PortfolioHistoryPage,
   type PaperTransferResult,
   type PaperAccountInput,
   type PaperSettingsInput,
@@ -244,6 +245,7 @@ type Written = Exclude<
   | 'order.check'
   | 'order.routeQuote'
   | 'position.preview'
+  | 'portfolio.history'
   | 'risk.probe'
   | 'margin.setting'
   | 'margin.estimate'
@@ -879,6 +881,10 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     setMarginMode: (account: string, instrument: string, mode: 'cross' | 'isolated') =>
       command('margin.set', { change: { kind: 'mode', account, instrument, mode } }),
     openReplayAccount: (input: ReplayAccountInput) => command('account.replay.open', { input }),
+    portfolioHistory: (account: string, offset: number) =>
+      send('portfolio.history', { account, offset }) as Promise<PortfolioHistoryPage>,
+    reviewCustody: (params: WithoutCid<'portfolio.review'>) =>
+      send('portfolio.review', { cid: newCid(), ...params }) as Promise<{ ok: boolean }>,
     /** 开本机模拟账户（#1108）。 */
     paperTransfer: (params: WithoutCid<'account.paper.transfer'>) =>
       send('account.paper.transfer', { cid: newCid(), ...params }, { resendOnDisconnect: false }) as Promise<

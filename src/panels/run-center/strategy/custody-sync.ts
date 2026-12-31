@@ -95,6 +95,3 @@ export function reviewHistory() {
   }
   return events.sort((a, b) => a.updated - b.updated)
 }
-export function recordReview(review: Review) {
-  localStorage.setItem(prefix + crypto.randomUUID(), JSON.stringify(review))
-}

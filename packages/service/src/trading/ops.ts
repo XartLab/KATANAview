@@ -100,6 +100,7 @@ import { INTENT_TTL_MS, openTradingStore, type StoreStatus, type TradingStore } 
 import { ashareSpecFor } from '../exchanges/qmt/spec.ts'
 import { createLimitUp, type LimitUp, type LimitUpFresh } from './limit-up.ts'
 import { createPaper } from './paper.ts'
+import { portfolioAudit } from './portfolio-audit.ts'
 import { paperTransfers } from './paper-transfers.ts'
 import { createPaperRouter, PaperConversionDeclined } from './paper-route.ts'
 import { createReplayPort, loadSpecs, sourceOf, watchPrices, type ReplayScope } from './venues.ts'
@@ -329,6 +330,7 @@ export function createTrading(options: TradingOptions): Trading {
 
   let gateway: ExecutionGateway | null = null
   const gate = () => gateway as ExecutionGateway
+  const portfolio = portfolioAudit(ledger, store, gate, now)
   const router = createPaperRouter(ledger, specs, gate, paper.routeDepth, now)
   let limitUp: LimitUp | null = null
   let stopTick: (() => void) | null = null
@@ -460,6 +462,7 @@ export function createTrading(options: TradingOptions): Trading {
       },
     })
     gateway = built
+    if (store.status().state === 'ok') store.transaction(portfolio.capture)
     // 服务（重新）启动时还没有人连上账户通道：上次留下的交易所账户先全部标断开（#1459 决策 9）
     if (store.status().state === 'ok') built.reports.startup()
     refreshUnverified()
@@ -918,6 +921,7 @@ export function createTrading(options: TradingOptions): Trading {
       const result = store.transaction(() => {
         store.intents.start(cid, op, canonical, now())
         const value = run()
+        if (op === 'risk.action' || op === 'risk.reset' || op === 'account.paper.open') portfolio.capture()
         store.intents.finish(cid, JSON.stringify(value))
         return value
       })
@@ -2101,6 +2105,7 @@ export function createTrading(options: TradingOptions): Trading {
     | 'position.preview'
     | 'risk.estop'
     | CloseOp
+    | 'portfolio.history'
     | 'risk.probe'
     | 'margin.setting'
     | 'margin.estimate'
@@ -2140,6 +2145,7 @@ export function createTrading(options: TradingOptions): Trading {
         ? gate().setLeverage(p.change.account, p.change.instrument, p.change.leverage, 'ui')
         : gate().setMarginMode(p.change.account, p.change.instrument, p.change.mode, 'ui'),
     'account.paper.open': (p) => gate().openPaperAccount(p.input),
+    'portfolio.review': portfolio.review,
     'account.paper.transfer': transfers.run,
     'account.paper.reset': (p) =>
       transfers.pending(p.account)
@@ -2292,6 +2298,8 @@ export function createTrading(options: TradingOptions): Trading {
       const down = unavailable()
       return down ?? gate().check((rawParams as TradingOpParams<'order.check'>).request)
     }
+    if (op === 'portfolio.history')
+      return unavailable() ?? portfolio.history(rawParams as TradingOpParams<'portfolio.history'>)
     if (op === 'risk.probe') {
       const { account, limit } = rawParams as TradingOpParams<'risk.probe'>
       const down = unavailable()

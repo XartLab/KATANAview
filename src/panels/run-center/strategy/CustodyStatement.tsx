@@ -1,13 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import {
-  custodyBalances,
-  reviewHistory,
-  recordReview,
-  type Statement,
-  type SyncInput,
-  type Review,
-} from './custody-sync'
-import { useEffect, useState } from 'react'
+import { custodyBalances, reviewHistory, type Statement, type SyncInput, type Review } from './custody-sync'
+import { useState } from 'react'
+import type { PortfolioAudit } from './use-portfolio-history'
 import { useLingui } from '@lingui/react/macro'
 import { instanceKey, fillKey } from './selection'
 import type { StrategyView } from './types'
@@ -50,6 +44,7 @@ function parseStatement(text: string, ids: Set<string>) {
 
 export function CustodyStatement({
   instances = [],
+  audit,
   accounts,
   margins,
   frame,
@@ -60,6 +55,7 @@ export function CustodyStatement({
 }: SyncInput & {
   instances?: StrategyView['instances']
   histories: readonly (readonly [string, ReturnType<typeof readAttribution>])[]
+  audit: PortfolioAudit
   from: number
   to: number
 }) {
@@ -68,34 +64,31 @@ export function CustodyStatement({
   const [imported, setRows] = useState<Statement[]>([])
   const [reviewer, setReviewer] = useState('')
   const [failed, setFailed] = useState(false)
-  const [events, setEvents] = useState<Review[]>([])
-  const [drafts, setDrafts] = useState<Record<string, string>>({})
-  useEffect(() => {
-    const refresh = () => {
-      try {
-        setEvents(reviewHistory())
-        setFailed(false)
-      } catch {
-        setFailed(true)
-      }
+  const [legacy] = useState(() => {
+    try {
+      return reviewHistory()
+    } catch {
+      return null
     }
-    refresh()
-    window.addEventListener('storage', refresh)
-    return () => window.removeEventListener('storage', refresh)
-  }, [])
-  const visible = events.filter((e) => accounts.some((a) => a.id === e.account))
-  const notes = new Map(visible.map((event) => [event.key, event]))
+  })
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const visible = [
+    ...(legacy ?? []).filter((e) => accounts.some((a) => a.id === e.account)).map((e) => ({ ...e, id: null })),
+    ...audit.events,
+  ]
+  const notes = new Map(audit.events.map((event) => [event.key, event]))
   const synced = custodyBalances({ accounts, margins, frame, now })
   const rows = [...synced, ...imported]
-  const save = (key: string, account: string, note: string, status: Review['status']) => {
-    try {
-      const event = { key, account, note: note.trim(), status, updated: Date.now(), reviewer: reviewer.trim() }
-      recordReview(event)
-      setEvents((previous) => [...previous, event])
-      setFailed(false)
-    } catch {
-      setFailed(true)
-    }
+  const save = async (key: string, account: string, note: string, status: Review['status']) => {
+    const ok = await audit.save({
+      key,
+      account,
+      note: note.trim(),
+      status,
+      reviewer: reviewer.trim(),
+      previous: notes.get(key)?.id ?? null,
+    })
+    setFailed(!ok)
   }
   const [invalid, setInvalid] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -197,8 +190,8 @@ export function CustodyStatement({
       />
       <Button
         size="sm"
-        disabled={!r.note.trim() || !reviewer.trim()}
-        onClick={() => save(r.key, r.account, r.note, r.review?.status === 'reviewed' ? 'open' : 'reviewed')}
+        disabled={audit.disabled || !r.note.trim() || !reviewer.trim()}
+        onClick={() => void save(r.key, r.account, r.note, r.review?.status === 'reviewed' ? 'open' : 'reviewed')}
       >
         {r.review?.status === 'reviewed' ? t`重新打开` : t`确认复核`}
       </Button>
@@ -231,7 +224,8 @@ export function CustodyStatement({
           maxLength={60}
           onChange={(e) => setReviewer(e.target.value)}
         />
-        {failed && <span role="alert">{t`本机复核记录读写失败`}</span>}
+        {!legacy && <span role="alert">{t`本机复核记录读写失败`}</span>}
+        {(failed || audit.failed) && <span role="alert">{t`服务端复核同步失败，请核对最新记录后重试`}</span>}
         <Button
           size="sm"
           disabled={!visible.length}
@@ -278,9 +272,10 @@ export function CustodyStatement({
             .slice()
             .reverse()
             .map((e, i) => ({ ...e, i }))}
-          rowId={(e) => String(e.i)}
+          rowId={(e) => e.id ?? String(e.i)}
           columns={[
             { id: 'time', label: t`时间`, width: 160, cell: (e) => formatDateTime(e.updated, zone) },
+            { id: 'source', label: t`来源`, width: 96, cell: (e) => (e.id ? t`服务端` : t`本机`) },
             { id: 'user', label: t`复核人`, width: 110, cell: (e) => e.reviewer },
             { id: 'account', label: t`账户`, width: 140, cell: (e) => e.account },
             {

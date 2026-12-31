@@ -8675,10 +8675,6 @@ msgstr ""
 msgid "按本实例同品种、同方向母单提交时的盘口，取一半、原量和两倍数量。双边均价差除以当时中价，原委托方向遵守限价。数量用盘口单位，上限留空则不限制，不含费用。点击分位值查看原单。"
 msgstr ""
 
-#: src/panels/run-center/strategy/LimitObservations.tsx
-msgid "按本机观察时间记录配置变更，含选区前最后一版，每户保留最近 500 版。"
-msgstr "Changes are recorded when observed locally. Includes the last version before the selection. Up to 500 versions per account."
-
 #: src/panels/run-center/strategy/ExecutionIssues.tsx
 msgid "按机器人筛选"
 msgstr ""
@@ -10092,6 +10088,22 @@ msgstr "The service didn't accept it: {0}"
 msgid "服务环境变量里的模型"
 msgstr "Model from the service environment variable"
 
+#: src/panels/run-center/strategy/CustodyStatement.tsx
+msgid "服务端"
+msgstr "Server"
+
+#: src/panels/run-center/strategy/CustodyStatement.tsx
+msgid "服务端复核同步失败，请核对最新记录后重试"
+msgstr "Could not sync reviews. Check the latest records and retry."
+
+#: src/panels/run-center/strategy/LimitObservations.tsx
+msgid "服务端记录限额变更，含选区前最后一版。"
+msgstr "Limit changes recorded by the server include the last version before the selected range."
+
+#: src/panels/run-center/strategy/LimitObservations.tsx
+msgid "服务端限额历史读取失败"
+msgstr "Could not read limit history from the server"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "服务还没报"
 msgstr "Not reported by the service yet"
@@ -10474,6 +10486,7 @@ msgstr "Local jobs use the closes and effective weights captured at creation. Fe
 msgid "本期"
 msgstr ""
 
+#: src/panels/run-center/strategy/CustodyStatement.tsx
 #: src/panels/run-center/strategy/PortfolioCapital.tsx
 msgid "本机"
 msgstr "This machine"
@@ -10533,10 +10546,6 @@ msgstr "Under local matching the engine state folder is inside the local service
 #: src/panels/run-center/strategy/PaperTransferLedger.tsx
 msgid "本机模拟调拨流水"
 msgstr "Local paper transfer history"
-
-#: src/panels/run-center/strategy/LimitObservations.tsx
-msgid "本机限额快照读写失败"
-msgstr "Could not read or write local limit snapshots"
 
 #: src/panels/run-center/strategy/CostScenarios.tsx
 msgid "本次参考订单"

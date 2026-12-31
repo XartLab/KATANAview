@@ -15,6 +15,7 @@ import type { AccountRiskView } from '../../../execution/risk'
 import { limitRows, type LimitRow } from '../../ledger-tables/loss-limits-model'
 import { periodAttribution, readAttribution } from './portfolio-performance'
 import type { MarginViews } from '../../ledger-tables/use-margin-account'
+import { usePortfolioHistory } from './use-portfolio-history'
 import { PortfolioSettlement } from './PortfolioSettlement'
 import { VenueChecks } from './VenueChecks'
 import { CustodyStatement } from './CustodyStatement'
@@ -52,6 +53,7 @@ export function PortfolioControls({
   const zone = useDisplayZone()
   const scoped = accounts.filter((a) => scopeOf(a) === scopeOf(account))
   const ids = JSON.stringify(scoped.map((a) => a.id))
+  const audit = usePortfolioHistory(ids, open)
   const histories = useLedgerRead(
     useCallback(
       (ledger: Ledger) =>
@@ -75,6 +77,7 @@ export function PortfolioControls({
     <details onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>{t`跨账户对账与限额`}</summary>
       <CustodyStatement
+        audit={audit}
         instances={instances}
         accounts={scoped}
         margins={margins}
@@ -86,7 +89,14 @@ export function PortfolioControls({
       />
       {open && (
         <>
-          <PortfolioSettlement accounts={scoped} histories={histories} views={views} from={from} to={to} />
+          <PortfolioSettlement
+            audit={audit}
+            accounts={scoped}
+            histories={histories}
+            views={views}
+            from={from}
+            to={to}
+          />
           <VenueChecks ids={ids} from={from} to={to} />
           <ListTable
             label={t`跨账户台账对账`}

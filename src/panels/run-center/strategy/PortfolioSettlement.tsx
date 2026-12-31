@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react'
+import type { PortfolioAudit } from './use-portfolio-history'
 import { useLingui } from '@lingui/react/macro'
 import { type Account, parseDec } from '@katanaview/ledger'
 import { Select } from '../../../ui/Select'
@@ -14,6 +15,7 @@ import { PaperTransferLedger } from './PaperTransferLedger'
 import type { AccountHistory } from './portfolio-performance'
 
 export function PortfolioSettlement({
+  audit,
   accounts,
   histories,
   views,
@@ -23,6 +25,7 @@ export function PortfolioSettlement({
   accounts: Account[]
   histories: readonly (readonly [string, AccountHistory])[]
   views: ReadonlyMap<string, AccountRiskView>
+  audit: PortfolioAudit
   from: number
   to: number
 }) {
@@ -60,7 +63,7 @@ export function PortfolioSettlement({
         <summary>
           {t`历史风险限额`} · {history.length}
         </summary>
-        <LimitObservations accounts={accounts} views={views} from={from} to={to} />
+        <LimitObservations accounts={accounts} audit={audit} from={from} to={to} />
         <ListTable
           label={t`限额触发与解除`}
           rows={history}

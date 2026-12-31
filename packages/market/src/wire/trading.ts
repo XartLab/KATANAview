@@ -686,6 +686,26 @@ export const TRADING_OPS = {
       .strict(),
   },
   'margin.set': { kind: 'request', roles: UI, params: z.object({ cid, change: marginChange }).strict() },
+  'portfolio.history': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ account, offset: z.number().int().nonnegative() }).strict(),
+  },
+  'portfolio.review': {
+    kind: 'request',
+    roles: UI,
+    params: z
+      .object({
+        cid,
+        account,
+        key: text(4096),
+        previous: cid.nullable(),
+        note: z.string().trim().min(1).max(200),
+        reviewer: z.string().trim().min(1).max(60),
+        status: z.enum(['open', 'reviewed']),
+      })
+      .strict(),
+  },
   'account.paper.transfer': {
     kind: 'request',
     roles: UI,
@@ -907,6 +927,19 @@ export type RiskLock = {
   reason: string
 }
 
+export type CustodyReview = {
+  id: string
+  account: string
+  key: string
+  reviewer: string
+  status: 'open' | 'reviewed'
+  note: string
+  updated: number
+}
+export type LimitRevision = { at: number; version: number; limits: RiskLimit[] }
+export type PortfolioHistoryPage =
+  | { ok: true; limits: LimitRevision[]; reviews: CustodyReview[]; more: boolean }
+  | { ok: false }
 export type RiskHistoryEntry = {
   id: string
   time: number

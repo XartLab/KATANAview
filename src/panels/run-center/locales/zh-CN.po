@@ -8675,10 +8675,6 @@ msgstr "按未成交数量和委托价列名义金额。冻结额取账户回报
 msgid "按本实例同品种、同方向母单提交时的盘口，取一半、原量和两倍数量。双边均价差除以当时中价，原委托方向遵守限价。数量用盘口单位，上限留空则不限制，不含费用。点击分位值查看原单。"
 msgstr "按本实例同品种、同方向母单提交时的盘口，取一半、原量和两倍数量。双边均价差除以当时中价，原委托方向遵守限价。数量用盘口单位，上限留空则不限制，不含费用。点击分位值查看原单。"
 
-#: src/panels/run-center/strategy/LimitObservations.tsx
-msgid "按本机观察时间记录配置变更，含选区前最后一版，每户保留最近 500 版。"
-msgstr "按本机观察时间记录配置变更，含选区前最后一版，每户保留最近 500 版。"
-
 #: src/panels/run-center/strategy/ExecutionIssues.tsx
 msgid "按机器人筛选"
 msgstr "按机器人筛选"
@@ -10092,6 +10088,22 @@ msgstr "服务没收下：{0}"
 msgid "服务环境变量里的模型"
 msgstr "服务环境变量里的模型"
 
+#: src/panels/run-center/strategy/CustodyStatement.tsx
+msgid "服务端"
+msgstr "服务端"
+
+#: src/panels/run-center/strategy/CustodyStatement.tsx
+msgid "服务端复核同步失败，请核对最新记录后重试"
+msgstr "服务端复核同步失败，请核对最新记录后重试"
+
+#: src/panels/run-center/strategy/LimitObservations.tsx
+msgid "服务端记录限额变更，含选区前最后一版。"
+msgstr "服务端记录限额变更，含选区前最后一版。"
+
+#: src/panels/run-center/strategy/LimitObservations.tsx
+msgid "服务端限额历史读取失败"
+msgstr "服务端限额历史读取失败"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "服务还没报"
 msgstr "服务还没报"
@@ -10474,6 +10486,7 @@ msgstr "本地任务按创建时选区的收盘价和已生效权重回放，期
 msgid "本期"
 msgstr "本期"
 
+#: src/panels/run-center/strategy/CustodyStatement.tsx
 #: src/panels/run-center/strategy/PortfolioCapital.tsx
 msgid "本机"
 msgstr "本机"
@@ -10533,10 +10546,6 @@ msgstr "本机模拟撮合时，引擎状态目录在本机服务数据目录下
 #: src/panels/run-center/strategy/PaperTransferLedger.tsx
 msgid "本机模拟调拨流水"
 msgstr "本机模拟调拨流水"
-
-#: src/panels/run-center/strategy/LimitObservations.tsx
-msgid "本机限额快照读写失败"
-msgstr "本机限额快照读写失败"
 
 #: src/panels/run-center/strategy/CostScenarios.tsx
 msgid "本次参考订单"
