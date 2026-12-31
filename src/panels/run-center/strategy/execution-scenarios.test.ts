@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, it, expect } from 'vite-plus/test'
-import { estimateCost, validateCost } from './execution-scenarios'
+import { estimateCost, validateCost, calibrateExecution, trialSeed } from './execution-scenarios'
 
 const rows = Array.from({ length: 8 }, (_, i) => ({
   start: i * 2000,
@@ -31,6 +31,51 @@ describe('交易前试算', () => {
     expect(estimateCost(rows, 10000, 0, 100)).toBeNull()
     expect(estimateCost(rows, 10000, 1, 101)).toBeNull()
   })
+  it('逐笔到齐后默认值回到训练样本，不被最先返回的极值或末段决定', () => {
+    const history = rows.map((r, i) => ({ ...r, amount: i < 6 ? (i + 1) * 1000 : 90000 }))
+    expect(trialSeed(history.slice(-1)).amount).toBe(90000)
+    expect(trialSeed([...history].reverse()).amount).toBe(4000)
+    expect(trialSeed(history.map((r, i) => (i < 6 ? r : { ...r, amount: 1 }))).amount).toBe(4000)
+  })
+
+  it('校准时长和参与率只看前段，后段骤降只改变留出覆盖', () => {
+    const data = rows.map((r, i) => ({
+      ...r,
+      start: i * 3000,
+      end: i * 3000 + (i < 3 ? 1000 : 2000),
+      liquidity: i < 3 ? 20000 : 24000,
+    }))
+    const touching = calibrateExecution(
+      data.map((row, i) => (i === 5 ? { ...row, end: data[6].start } : row)),
+      10000,
+      50,
+    )
+    expect(touching).toMatchObject({ issue: null, train: 5, test: 2 })
+    const r = calibrateExecution(data, 10000, 50)
+    if (r.issue) throw Error(r.issue)
+    expect(r.rows[0].fit).toMatchObject({ seconds: 2, limit: 31.25, covered: 3, held: 0, bp: 7 })
+    expect(r.rows[1].fit).toMatchObject({ seconds: 2, limit: 41.67, covered: 6, held: 2 })
+    const changed = calibrateExecution(
+      data.map((row, i) => (i < 6 ? row : { ...row, liquidity: 11000, fee: 70, slippage: 500 })),
+      10000,
+      50,
+    )
+    if (changed.issue) throw Error(changed.issue)
+    expect(changed.rows[1].fit).toEqual({ ...r.rows[1].fit, held: 0 })
+    const blocked = calibrateExecution(data, 10000, 1)
+    if (blocked.issue) throw Error(blocked.issue)
+    expect(blocked.rows.every((r) => r.fit === null)).toBe(true)
+    expect(calibrateExecution(data, 10001, 50).issue).toBe('range')
+    expect(
+      calibrateExecution(
+        data.map((o, i) => (i === 4 || i === 5 ? { ...o, end: data[6].start } : o)),
+        10000,
+        50,
+      ).issue,
+    ).toBe('thin')
+    expect(calibrateExecution(data, 10000, NaN).issue).toBe('cap')
+  })
+
   it('末段费用变化要反映在误差里，重叠或越界样本不泄漏', () => {
     const changed = rows.map((o, i) => (i > 5 ? { ...o, fee: 8 } : o))
     expect(validateCost(changed)).toEqual({ held: 2, used: 2, mae: 3 })

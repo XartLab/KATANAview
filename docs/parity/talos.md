@@ -22,7 +22,7 @@
 | T01 | Order Management | 委托、回报和成交归在同一张单下。它被谁受理了？ 委托表 → 订单追踪。急，外部回报漏单号时不能猜归属。 | 部分 | [OrderTraceDialog.tsx](../../src/panels/ledger-tables/OrderTraceDialog.tsx) | [#1992] | [产品页][产品1] |
 | T02 | Time-based execution | 按时间切分订单。哪些拆单由场所执行？ 单型与间隔。之后，现成拆单范围由场所决定。 | 部分 | 见[功能表](../product/features.md)「算法拆单」 | [#1992] | [产品页][产品1] |
 | T03 | Execution progress | 执行中看算法单表现。母单还差多少，哪张子单停了？ 委托表 → 母单。急，需外部回报提供真实父号、目标量和时间。 | 部分 | 见[功能表](../product/features.md)「母子单进度」 | [#1992] | [产品页][产品1]、[分析] |
-| T04 | Algorithm calibration | 调整算法参数。能按市场行情校准吗？ 可填拆单参数。之后，缺按历史执行结果校准。 | 部分 | 见[功能表](../product/features.md)「算法拆单」 | [#2627] | [产品页][产品1] |
+| T04 | Algorithm calibration | 调整算法参数。能按市场行情校准吗？ 交易前试算 → 历史校准，从可核对委托取满足历史覆盖目标的时长与参与上限，末段独立核对。只回填试算，不改策略。 | 部分 | 见[功能表](../product/features.md)「执行参数校准」 | [#2627] | [产品页][产品1] |
 | T05 | Liquidity aggregation | 跨交易场所聚合报价。当前可成交多少？ 盘口可选场所。急，观察到的深度还要与账户可动资金区分。 | 部分 | [book-venues.ts](../../src/panels/kit/market/book-venues.ts) | [#1992] | [产品页][产品1] |
 | T06 | Smart order router | 综合费用、价格和资金限制选择场所。哪条路径成本最低？ 已有场所适配。之后，缺统一可执行报价和路由决策记录。 | 等后端 | [venues.ts](../../packages/execution/src/venues.ts) | [#2627] | [产品页][产品1] |
 | T07 | Historical Market Data | 取回历史逐笔。下单时市场发生了什么？ 订单追踪 → 合格逐笔、下单时盘口。急，真实通道要能证明无缺口，盘口按时间点核对。 | 部分 | 见[功能表](../product/features.md)「算法执行分析」 | [#2627] | [产品页][产品1] |

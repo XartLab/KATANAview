@@ -8,7 +8,15 @@ import { Select } from '../../../ui/Select'
 import { TextInput } from '../../../ui/TextInput'
 import { StatStrip } from '../../../ui/StatStrip'
 import { ListTable } from '../../kit/table/ListTable'
-import { costHistory, estimateCost, secondsOf, validateCost, type EstimatesInput } from './execution-scenarios'
+import {
+  calibrateExecution,
+  costHistory,
+  estimateCost,
+  secondsOf,
+  trialSeed,
+  validateCost,
+  type EstimatesInput,
+} from './execution-scenarios'
 import { MIN_SAMPLE } from './execution-cost'
 
 type Peers = ReturnType<typeof costHistory>[number]
@@ -69,10 +77,13 @@ export function CostScenarios({
 function Compare({ history, select }: { history: Peers; select: PickOrder }) {
   const { t } = useLingui()
   const ordered = [...history].sort((a, b) => a.amount - b.amount)
-  const seed = ordered[Math.floor(history.length / 2)]
-  const [amount, setAmount] = useState(seed.amount)
-  const [seconds, setSeconds] = useState(secondsOf(seed))
+  const seed = trialSeed(history)
+  const [customAmount, setAmount] = useState<number>()
+  const [customSeconds, setSeconds] = useState<number>()
+  const amount = customAmount ?? seed.amount
+  const seconds = customSeconds ?? secondsOf(seed)
   const [cap, setCap] = useState(100)
+  const [calibrate, setCalibrate] = useState(false)
   const [edge, setEdge] = useState('')
   const gross = parseDec(edge.trim())?.toNumber()
   const validation = validateCost(history)
@@ -142,6 +153,7 @@ function Compare({ history, select }: { history: Peers; select: PickOrder }) {
           onChange={(event) => setEdge(event.currentTarget.value)}
         />
         bp
+        <Button size="sm" aria-pressed={calibrate} onClick={() => setCalibrate(!calibrate)}>{t`历史校准`}</Button>
       </div>
       <StatStrip
         label={t`交易前试算`}
@@ -167,40 +179,53 @@ function Compare({ history, select }: { history: Peers; select: PickOrder }) {
         {Math.max(...durations)} s ·{' '}
         {t`按限价内逐笔均价比较，取相近的 ${MIN_SAMPLE} 笔全额成交。覆盖数按历史每秒成交额推算，不代表成交概率。`}
       </div>
-      <ListTable
-        label={t`规模与时长对照`}
-        rows={rows}
-        rowId={(_, i) => String(i)}
-        columns={[
-          { id: 'amount', label: currency, width: 100, align: 'end', cell: (r) => show(r.size) },
-          { id: 'time', label: t`秒数`, width: 62, align: 'end', cell: (r) => String(r.duration) },
-          { id: 'cap', label: t`上限 %`, width: 70, align: 'end', cell: (r) => show(r.limit) },
-          { id: 'part', label: t`需参与 %`, width: 82, align: 'end', cell: (r) => show(r.result?.participation) },
-          {
-            id: 'covered',
-            label: t`可覆盖窗口`,
-            width: 92,
-            align: 'end',
-            cell: (r) => (r.result ? r.result.covered + '/' + history.length : '—'),
-          },
-          { id: 'slip', label: t`滑点 bp`, width: 78, align: 'end', cell: (r) => show(r.estimate?.slippage) },
-          {
-            id: 'cost',
-            label: t`含费 bp`,
-            width: 106,
-            align: 'end',
-            cell: (r) => (r.result?.issue ? error[r.result.issue] : show(r.estimate?.bp)),
-          },
-          {
-            id: 'net',
-            label: t`净收益 bp`,
-            width: 90,
-            align: 'end',
-            cell: (r) => show(gross != null && r.estimate ? gross - r.estimate.bp : null),
-          },
-        ]}
-      />
-      {base.estimate && (
+      {calibrate ? (
+        <Calibration
+          history={history}
+          amount={amount}
+          cap={cap}
+          apply={(seconds, limit) => {
+            setSeconds(seconds)
+            setCap(limit)
+            setCalibrate(false)
+          }}
+        />
+      ) : (
+        <ListTable
+          label={t`规模与时长对照`}
+          rows={rows}
+          rowId={(_, i) => String(i)}
+          columns={[
+            { id: 'amount', label: currency, width: 100, align: 'end', cell: (r) => show(r.size) },
+            { id: 'time', label: t`秒数`, width: 62, align: 'end', cell: (r) => String(r.duration) },
+            { id: 'cap', label: t`上限 %`, width: 70, align: 'end', cell: (r) => show(r.limit) },
+            { id: 'part', label: t`需参与 %`, width: 82, align: 'end', cell: (r) => show(r.result?.participation) },
+            {
+              id: 'covered',
+              label: t`可覆盖窗口`,
+              width: 92,
+              align: 'end',
+              cell: (r) => (r.result ? r.result.covered + '/' + history.length : '—'),
+            },
+            { id: 'slip', label: t`滑点 bp`, width: 78, align: 'end', cell: (r) => show(r.estimate?.slippage) },
+            {
+              id: 'cost',
+              label: t`含费 bp`,
+              width: 106,
+              align: 'end',
+              cell: (r) => (r.result?.issue ? error[r.result.issue] : show(r.estimate?.bp)),
+            },
+            {
+              id: 'net',
+              label: t`净收益 bp`,
+              width: 90,
+              align: 'end',
+              cell: (r) => show(gross != null && r.estimate ? gross - r.estimate.bp : null),
+            },
+          ]}
+        />
+      )}
+      {!calibrate && base.estimate && (
         <div className="kc-cost-chips">
           {t`本次参考订单`}
           {base.estimate.peers.map(({ row }) => (
@@ -210,6 +235,82 @@ function Compare({ history, select }: { history: Peers; select: PickOrder }) {
           ))}
         </div>
       )}
+    </>
+  )
+}
+
+function Calibration({
+  history,
+  amount,
+  cap,
+  apply,
+}: {
+  history: Peers
+  amount: number
+  cap: number
+  apply: (seconds: number, limit: number) => void
+}) {
+  const { t } = useLingui()
+  const result = calibrateExecution(history, amount, cap)
+  if (result.issue) {
+    const reasons = { thin: t`剔除重叠窗口后训练样本不足`, range: t`金额超出训练期范围`, cap: t`请检查参与上限` }
+    return (
+      <div className="kc-gate-missing" role="status">
+        {reasons[result.issue]}
+      </div>
+    )
+  }
+  return (
+    <>
+      <div className="kc-cost-note">{t`按参与上限找能达到覆盖目标的最短历史时长。末四分之一只核对可用成交额，不作为成交概率。仅填入试算。`}</div>
+      <ListTable
+        label={t`时长与参与率校准`}
+        rows={result.rows}
+        rowId={(r) => String(r.target)}
+        columns={[
+          { id: 'target', label: t`窗口覆盖目标`, width: 110, cell: (r) => r.target + '%' },
+          {
+            id: 'duration',
+            label: t`秒数`,
+            width: 70,
+            align: 'end',
+            cell: (r) => (r.fit ? String(r.fit.seconds) : '—'),
+          },
+          {
+            id: 'limit',
+            label: t`参与上限`,
+            width: 96,
+            align: 'end',
+            cell: (r) => (r.fit ? show(r.fit.limit) + '%' : '—'),
+          },
+          {
+            id: 'train',
+            label: t`训练期覆盖`,
+            width: 102,
+            align: 'end',
+            cell: (r) => (r.fit ? r.fit.covered + '/' + result.train : '—'),
+          },
+          {
+            id: 'held',
+            label: t`留出期覆盖`,
+            width: 102,
+            align: 'end',
+            cell: (r) => (r.fit ? r.fit.held + '/' + result.test : '—'),
+          },
+          { id: 'bp', label: t`训练期含费 bp`, width: 120, align: 'end', cell: (r) => show(r.fit?.bp) },
+          {
+            id: 'apply',
+            label: t`试算`,
+            width: 112,
+            cell: ({ fit }) =>
+              fit ? (
+                <Button size="sm" onClick={() => apply(fit.seconds, fit.limit)}>{t`填入试算`}</Button>
+              ) : (
+                t`上限内不可达`
+              ),
+          },
+        ]}
+      />
     </>
   )
 }

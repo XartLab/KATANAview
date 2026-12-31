@@ -990,6 +990,10 @@ msgstr ""
 msgid "上限（必填，超过就停并写明原因）"
 msgstr "Limit (required; stops with a reason when exceeded)"
 
+#: src/panels/run-center/strategy/CostScenarios.tsx
+msgid "上限内不可达"
+msgstr ""
+
 #: src/panels/run-center/AttentionList.tsx
 msgid "上面是现在的数量，看过再回答。"
 msgstr "The quantities above are current. Check them before answering."
@@ -2434,6 +2438,10 @@ msgstr "Enter a whole number from 1 to the number of candidates (currently {tota
 msgid "前段"
 msgstr ""
 
+#: src/panels/run-center/strategy/CostScenarios.tsx
+msgid "剔除重叠窗口后训练样本不足"
+msgstr ""
+
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "剩余价差"
 msgstr "Residual spread"
@@ -2665,6 +2673,10 @@ msgstr "Historical backtest results. Parameters are picked in-sample; the out-of
 #: src/panels/run-center/BacktestGrids.tsx
 msgid "历史回测结果。没有跑滚动样本外，从这些组里挑最好的会高估。"
 msgstr "Historical backtest results. No walk-forward test was run, so picking the best of these overstates performance."
+
+#: src/panels/run-center/strategy/CostScenarios.tsx
+msgid "历史校准"
+msgstr ""
 
 #: src/panels/run-center/strategy/ExecutionBook.tsx
 msgid "历史盘口"
@@ -3821,6 +3833,10 @@ msgstr "Enter a number"
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "填一个金额，或选「不设」"
 msgstr "Enter an amount, or choose \"None\""
+
+#: src/panels/run-center/strategy/CostScenarios.tsx
+msgid "填入试算"
+msgstr ""
 
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "填好后实例停在暂停，点「恢复」才开始下单。"
@@ -6183,6 +6199,10 @@ msgstr "Counted over the last 5 minutes"
 msgid "按单项上限无法分完目标权重，请提高上限"
 msgstr ""
 
+#: src/panels/run-center/strategy/CostScenarios.tsx
+msgid "按参与上限找能达到覆盖目标的最短历史时长。末四分之一只核对可用成交额，不作为成交概率。仅填入试算。"
+msgstr ""
+
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "按台账改价回报分段"
 msgstr ""
@@ -6975,6 +6995,10 @@ msgstr ""
 #: src/panels/run-center/AlertRouting.tsx
 msgid "时长"
 msgstr "Duration"
+
+#: src/panels/run-center/strategy/CostScenarios.tsx
+msgid "时长与参与率校准"
+msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/RunLog.tsx
@@ -8615,6 +8639,10 @@ msgstr "Loosen limits requested"
 msgid "留出"
 msgstr ""
 
+#: src/panels/run-center/strategy/CostScenarios.tsx
+msgid "留出期覆盖"
+msgstr ""
+
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "留着核对的"
 msgstr "Kept for checking"
@@ -8961,6 +8989,10 @@ msgstr "Flat; no price move hits the line"
 #: src/panels/run-center/strategy/AccountExposure.tsx
 msgid "空头"
 msgstr "Short"
+
+#: src/panels/run-center/strategy/CostScenarios.tsx
+msgid "窗口覆盖目标"
+msgstr ""
 
 #: src/panels/run-center/EmailChannelForm.tsx
 msgid "端口"
@@ -9853,6 +9885,14 @@ msgstr "Not recognised. Check that the whole address was copied."
 msgid "训练夏普"
 msgstr "Training Sharpe"
 
+#: src/panels/run-center/strategy/CostScenarios.tsx
+msgid "训练期含费 bp"
+msgstr ""
+
+#: src/panels/run-center/strategy/CostScenarios.tsx
+msgid "训练期覆盖"
+msgstr ""
+
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/TaskRuns.tsx
 msgid "记录"
@@ -9900,6 +9940,10 @@ msgstr "Set account drawdown lines"
 #: src/panels/run-center/Channels.tsx
 msgid "识别为：{0}"
 msgstr "Recognised as: {0}"
+
+#: src/panels/run-center/strategy/CostScenarios.tsx
+msgid "试算"
+msgstr "Trial"
 
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
 msgid "试算余量"
@@ -10010,6 +10054,10 @@ msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioWeights.tsx
 msgid "请在再平衡台填写目标权重或数量"
+msgstr ""
+
+#: src/panels/run-center/strategy/CostScenarios.tsx
+msgid "请检查参与上限"
 msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioOptimizer.tsx
@@ -11155,6 +11203,10 @@ msgstr "Reconnecting (attempt {0}, in {seconds}s)"
 #: src/panels/run-center/strategy/PortfolioPerformance.tsx
 msgid "金额"
 msgstr "Amount"
+
+#: src/panels/run-center/strategy/CostScenarios.tsx
+msgid "金额超出训练期范围"
+msgstr ""
 
 #: src/panels/run-center/Channels.tsx
 #: src/panels/run-center/task-runs-model.ts

@@ -133,11 +133,51 @@ export function estimateCost<T extends Observation>(
   }
 }
 
-// 留出末四分之一。测试单的委托时长和金额视作输入，不能用其实际成交量、费率或重叠窗口拟合。
-export function validateCost(history: readonly Observation[]) {
+// 留出末段仅检验覆盖率，不能用它挑时长或参与上限。训练窗口必须在留出时刻之前结束。
+function splitHistory<T extends Observation>(history: readonly T[]) {
   const sorted = [...history].sort((a, b) => a.start - b.start)
   const test = sorted.slice(Math.floor(sorted.length * 0.75))
-  const train = sorted.filter((o) => o.end < test[0]?.start)
+  return { train: sorted.filter((o) => o.end < test[0]?.start), test }
+}
+
+// 逐笔可能分批到达。使用者未改输入前，默认金额和时长跟随可比样本更新。
+export function trialSeed<T extends Observation>(history: readonly T[]) {
+  const { train } = splitHistory(history)
+  const rows = (train.length >= MIN_SAMPLE ? train : [...history]).sort((a, b) => a.amount - b.amount)
+  return rows[Math.floor(rows.length / 2)]
+}
+
+// 只用训练期出现过的时长，在指定参与上限内先找最短的，再向上取整到 0.01 个百分点。
+export function calibrateExecution(history: readonly Observation[], amount: number, cap: number) {
+  const { train, test } = splitHistory(history)
+  if (train.length < MIN_SAMPLE) return { issue: 'thin' } as const
+  if (
+    !Number.isFinite(amount) ||
+    amount <= 0 ||
+    !train.some((r) => r.amount <= amount) ||
+    !train.some((r) => r.amount >= amount)
+  )
+    return { issue: 'range' } as const
+  if (!Number.isFinite(cap) || cap <= 0 || cap > 100) return { issue: 'cap' } as const
+  const flow = train.map(rate).sort((a, b) => a - b)
+  const durations = [...new Set(train.map(secondsOf))].sort((a, b) => a - b)
+  const rows = [50, 75, 90, 100].map((target) => {
+    const threshold = Math.min(median(flow), flow[flow.length - Math.ceil((target * flow.length) / 100)])
+    const required = (seconds: number) => Math.ceil((amount * 10000) / (threshold * seconds) - 1e-9) / 100
+    const seconds = durations.find((t) => required(t) <= cap)
+    if (seconds === undefined) return { target, fit: null }
+    const limit = Math.max(0.01, required(seconds))
+    const fitted = estimateCost(train, amount, seconds, limit)
+    if (!fitted?.estimate) return { target, fit: null }
+    const held = test.filter((o) => (rate(o) * seconds * limit) / 100 >= amount * (1 - 1e-12)).length
+    return { target, fit: { seconds, limit, covered: fitted.covered, held, bp: fitted.estimate.bp } }
+  })
+  return { issue: null, rows, train: train.length, test: test.length } as const
+}
+
+// 测试单的委托时长和金额视作输入，不能用其实际成交量、费率或重叠窗口拟合。
+export function validateCost(history: readonly Observation[]) {
+  const { train, test } = splitHistory(history)
   const errors = test.flatMap((o) => {
     const fitted = estimateCost(train, o.amount, secondsOf(o), 100)?.estimate
     return fitted ? [Math.abs(o.slippage + (o.fee * 10000) / o.amount - fitted.bp)] : []

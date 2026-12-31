@@ -222,7 +222,7 @@ test.describe('多场所共用一套工作台', () => {
   test.use({ multiMarket: true })
   test(
     '沪深北成交按人民币计价，持仓从台账读取并可回到各自的策略',
-    { tag: ['@feature:算法执行分析', '@feature:母子单进度'] },
+    { tag: ['@feature:算法执行分析', '@feature:母子单进度', '@feature:执行参数校准'] },
     async ({ page, rig, market }) => {
       test.setTimeout(150_000)
       await rig.restart(async () => {
@@ -743,6 +743,23 @@ test.describe('多场所共用一套工作台', () => {
         expect(Number.isFinite(estimated)).toBe(true)
         expect(Number(await trial.nth(7).innerText())).toBeCloseTo(20 - estimated, 1)
         await shot(page, 'cn-pretrade')
+        await button('历史校准').click()
+        const calibration = analysis.getByRole('table', { name: '时长与参与率校准' })
+        const target = calibration.getByRole('row').filter({ hasText: '50%' }).first()
+        await expect(target).toBeVisible()
+        const training = target.getByRole('cell')
+        const duration = await training.nth(1).innerText()
+        const ceiling = await training.nth(2).innerText()
+        await expect(training.nth(3)).toHaveText(/\d+\/\d+/)
+        await expect(training.nth(4)).toHaveText(/\d+\/\d+/)
+        await shot(page, 'cn-execution-calibration')
+        await target.getByRole('button', { name: '填入试算' }).click()
+        await expect(trial.nth(1)).toHaveText(duration)
+        await expect(trial.nth(2)).toHaveText(ceiling.replace('%', ''))
+        await expect(analysis.getByRole('textbox', { name: '预期毛收益' })).toHaveValue('20')
+        const limit = analysis.getByRole('spinbutton', { name: '参与上限' })
+        await limit.fill('100')
+        await limit.press('Enter')
         const source = analysis.locator('.kc-cost-chips').filter({ hasText: '本次参考订单' }).getByRole('button')
         await expect(source).toHaveCount(5)
         const reference = await source.first().innerText()
