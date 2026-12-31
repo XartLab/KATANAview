@@ -2,14 +2,14 @@
 // 股票的公司徽标：`pnpm logos:sync [目录，默认 public/logos] [cn|us]`。
 //   1. 名单与官网：A 股、美股的代码、名称和公司网址（东方财富的公司资料；美股在市名单用纳斯达克公布的）。
 //   2. 官网图标：交给组件库的 `katana-logos sync`，图放 `<目录>/.web/`，下次只补没有的。
-//   3. 每只一张 `代码.MIC.svg`：有官网图标的包进圆底；没有的用我们自己的 `@katana-icons/company` 按行业画一枚，同一只每次都一样。
+//   3. 每只一张 `代码.MIC.svg`：有官网图标的包进圆底；没有的用我们自己的 `@xartlab/company-marks` 按行业画一枚，同一只每次都一样。
 // 加密币不用下，图标随组件库带。徽标是各公司的商标，不进仓库；也不取别的平台的徽标文件（见 docs/contributing/setup.md）。
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { extname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { companyMark } from '@katana-icons/company'
+import { companyMark } from '@xartlab/company-marks'
 
 const HEADERS = { 'user-agent': 'Mozilla/5.0' }
 // 一页公司资料实测 0.4–0.8 秒，一份美股名单 1.5–2.6 秒（2026-12-31，各取十来次）；等待放到十倍以上，只防一直不回。
@@ -33,8 +33,11 @@ export function domainOf(site) {
   return /[a-z0-9-]+(?:\.[a-z0-9-]+)+/.exec(plain)?.[0] ?? ''
 }
 
+/** 地址带 `#live` 时像硬币一样翻面，跟自己画的那些同一个开关。 */
+const FLIP =
+  '<style>@keyframes f{0%,100%{transform:none}50%{transform:scaleX(-1)}}#live:target g{transform-origin:32px 32px;animation:f 1.6s ease-in-out infinite}</style>'
 const circle = (inner) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><clipPath id="c"><circle cx="32" cy="32" r="32"/></clipPath><g clip-path="url(#c)">${inner}</g></svg>\n`
+  `<svg xmlns="http://www.w3.org/2000/svg" id="live" viewBox="0 0 64 64">${FLIP}<clipPath id="c"><circle cx="32" cy="32" r="32"/></clipPath><g clip-path="url(#c)">${inner}</g></svg>\n`
 
 /** 建站工具和框架自带的图标（WordPress、Vue、React、Webflow、阿里云、空白文件……）：公司没换掉默认图，不算它的徽标。按文件 sha1 前 12 位认。 */
 const STOCK_ICONS = new Set(
@@ -245,7 +248,9 @@ export function finish(out, web, market) {
     const icon = file !== undefined && existsSync(join(web, file)) ? usableIcon(join(web, file)) : undefined
     writeFileSync(
       join(out, `${id}.svg`),
-      icon ? wrapIcon(icon, extname(file).toLowerCase()) : companyMark({ code: symbol, venue, name, industry }),
+      icon
+        ? wrapIcon(icon, extname(file).toLowerCase())
+        : companyMark({ code: symbol, venue, name, industry }, { animated: 'live' }),
     )
     return { symbol: id, source: icon ? 'website' : 'generated' }
   })
