@@ -678,6 +678,53 @@ export async function readExecutionBook(
 
 export type ExecutionBook = NonNullable<Awaited<ReturnType<typeof readExecutionBook>>>
 
+export type LimitObservation =
+  | {
+      kind: 'blocked'
+      time: number
+      moment: 'start' | 'before' | 'after'
+      side: WindowSpec['side']
+      price: string
+      limit: string
+    }
+  | { kind: 'sampled' | 'unknown' | 'market' }
+
+// 只认同源对手报价。成交价超出限价不等于当时买一或卖一不可成交；离散快照也不能证明全程可成交。
+export function observeLimit(
+  snapshot: ReturnType<typeof intervalSnapshot>,
+  book: ExecutionBook | null,
+): LimitObservation {
+  const { window: w, tape, verified } = snapshot
+  if (w.limit === null) return { kind: 'market' }
+  if (!verified || w.start >= w.end) return { kind: 'unknown' }
+  let observed = false
+  const check = (
+    quote: Trade['before'],
+    time: number,
+    limit: string | null,
+    moment: 'start' | 'before' | 'after',
+  ): LimitObservation | null => {
+    if (!quote || !limit || !quoteMid(quote)) return null
+    const cap = parseDec(limit)
+    if (!cap?.gt(0)) return null
+    observed = true
+    const price = String(w.side === 'buy' ? quote.ask : quote.bid)
+    return isEligible(w.side, cap, price) ? null : { kind: 'blocked', time, side: w.side, moment, price, limit }
+  }
+  if (book?.instrument === w.instrument && book.time === w.start) {
+    const atStart = check(book.quote, w.start, w.limit, 'start')
+    if (atStart) return atStart
+  }
+  // 端点外的报价不属于母单执行期。改价同毫秒的逐笔已在快照核对时排除。
+  for (const { print, limit } of tape) {
+    const blocked =
+      (print.time > w.start && check(print.before, print.time, limit, 'before')) ||
+      (print.time < w.end && check(print.after, print.time, limit, 'after'))
+    if (blocked) return blocked
+  }
+  return { kind: observed ? 'sampled' : 'unknown' }
+}
+
 // 只比较已成数量的成交价和提交当时对手方挂单，不推算缺档、排队、费率和可保证成交量。
 export function compareDepth(
   book: ExecutionBook,

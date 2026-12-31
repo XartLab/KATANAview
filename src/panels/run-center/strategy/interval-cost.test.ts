@@ -7,6 +7,7 @@ import { executionRows } from './execution-monitor'
 import type { BoardOrder } from './types'
 import {
   compareDepth,
+  observeLimit,
   costBreakdown,
   orderCost,
   orderMismatch,
@@ -63,6 +64,61 @@ it('仅完整且无缺口的本品种档案生成正式基准，保留限价外�
     count: 1,
     invalid: 1,
   })
+})
+
+it('限价分组核对执行期内对手价。成交价越界不能直接判定订单受限', () => {
+  // 末笔成交价 103，限价 100。执行期内记录的卖一均不超过 100，不能用 103 判为受限。
+  const buy = intervalSnapshot(w, tape, coverage)
+  expect(observeLimit(buy, null)).toEqual({ kind: 'sampled' })
+  const sell = intervalSnapshot({ ...w, side: 'sell' }, tape, coverage)
+  expect(observeLimit(sell, null)).toMatchObject({
+    kind: 'blocked',
+    time: 10,
+    side: 'sell',
+    price: '98',
+    limit: '100',
+    moment: 'after',
+  })
+  const first = {
+    instrument: w.instrument,
+    time: w.start,
+    quote: quote(99),
+    mid: '100',
+    asks: [{ price: 101, amount: 100 }],
+    bids: [{ price: 99, amount: 100 }],
+  }
+  expect(observeLimit(buy, first)).toMatchObject({
+    kind: 'blocked',
+    time: 10,
+    price: '101',
+    limit: '100',
+    moment: 'start',
+  })
+  expect(observeLimit(buy, { ...first, instrument: 'another' }).kind).toBe('sampled')
+  expect(observeLimit(buy, { ...first, time: 9 }).kind).toBe('sampled')
+  expect(observeLimit(intervalSnapshot({ ...w, limit: null }, tape, coverage), first).kind).toBe('market')
+  expect(observeLimit(intervalSnapshot(w, tape, null), first).kind).toBe('unknown')
+  const bare = { ...print, after: undefined, before: undefined }
+  const outside = [
+    { ...bare, time: w.start, before: quote(120) },
+    { ...bare, id: 'end', time: w.end, after: quote(130) },
+  ]
+  expect(observeLimit(intervalSnapshot(w, outside, coverage), null).kind).toBe('unknown')
+  expect(
+    observeLimit(intervalSnapshot(w, [{ ...bare, before: { ...quote(112), askSize: 0 } }], coverage), null).kind,
+  ).toBe('unknown')
+})
+
+it('执行期间改价从回报后生效。同毫秒无法核实时不分类', () => {
+  const revised = { ...w, changes: [{ time: 25, limit: '98' }] }
+  expect(observeLimit(intervalSnapshot(revised, [print], coverage), null)).toMatchObject({
+    kind: 'blocked',
+    time: 30,
+    price: '99',
+    limit: '98',
+    moment: 'before',
+  })
+  expect(observeLimit(intervalSnapshot(revised, [{ ...print, time: 25 }], coverage), null).kind).toBe('unknown')
 })
 
 it('缺档、留存不足、无覆盖接口、覆盖查询失败都继续读逐笔，不发布基准', async () => {
@@ -568,6 +624,24 @@ it('策略区间基准先按各自执行期取价，以基准金额加权，买�
   const { groups, missing } = compareBenchmarks(entries, 'vwap')
   // (100-99.5)×100 + (101.5-100)×300，分母是两个不同的基准金额。
   expect(groups.map((x) => x.currency)).toEqual(['CNY', 'USD'])
+  const split = compareBenchmarks(
+    [
+      { sample: buy, value: { ...value, constraint: observeLimit(value, null) } },
+      { sample: sell, value: { ...other, constraint: observeLimit(other, null) } },
+      entries[2],
+      entries[3],
+    ],
+    'vwap',
+    'tradePrice',
+    true,
+  )
+  expect(split.groups.map((g) => [g.currency, g.constraint, g.stats.slippage])).toEqual([
+    ['CNY', 'sampled', '50'],
+    ['CNY', 'blocked', '450'],
+    ['USD', 'unknown', '5'],
+  ])
+  expect(split.missing).toEqual(missing)
+  expect(groups[0].stats.slippage).toBe('500')
   const trade = { tradePrice: '101', mid: null }
   const covered = [
     { sample: buy, value: { ...value, after: new Map([[30, { ...trade, mid: '99' }]]) } },

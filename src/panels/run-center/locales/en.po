@@ -972,6 +972,10 @@ msgstr "Pre-trade check"
 msgid "下单前检查：{0}"
 msgstr "Pre-trade check: {0}"
 
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "下单时"
+msgstr ""
+
 #: src/panels/run-center/strategy/CostPane.tsx
 #: src/panels/run-center/strategy/use-cost-exclusions.ts
 msgid "下单时中价（回放）"
@@ -1135,6 +1139,12 @@ msgstr "Buy"
 
 #: src/panels/run-center/strategy/ExecutionBook.tsx
 msgid "买 {bid} · 卖 {ask}"
+msgstr ""
+
+#. placeholder {0}: detail.price
+#. placeholder {1}: detail.limit
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "买一 {0} 低于卖出限价 {1}"
 msgstr ""
 
 #: src/panels/run-center/LotNote.tsx
@@ -2307,6 +2317,12 @@ msgstr ""
 msgid "卖"
 msgstr "Sell"
 
+#. placeholder {0}: detail.price
+#. placeholder {1}: detail.limit
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "卖一 {0} 高于买入限价 {1}"
+msgstr ""
+
 #: src/panels/run-center/strategy/OrderJourney.tsx
 msgid "卖出"
 msgstr "Sell"
@@ -2670,6 +2686,10 @@ msgstr "Fees only. Slippage unavailable"
 #: src/panels/run-center/MonitorView.tsx
 msgid "只核对了这个实例自己的方向，数量没有核对"
 msgstr "Only this instance's own direction was checked, not the size"
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "只看下单时和逐笔前后的对手报价。未见受限，也可能有采样间隔或排队。"
+msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "只看最近几条"
@@ -5610,6 +5630,10 @@ msgid "按已成量，不含费用"
 msgstr ""
 
 #: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "按币种、基准与限价分组"
+msgstr ""
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
 msgid "按币种与基准分组"
 msgstr ""
 
@@ -5701,6 +5725,10 @@ msgstr ""
 
 #: src/panels/run-center/strategy/AccountExposure.tsx
 msgid "按资产类别"
+msgstr ""
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "按限价分组"
 msgstr ""
 
 #: src/panels/run-center/LaunchBacktest.tsx
@@ -6222,6 +6250,10 @@ msgstr ""
 msgid "无记录"
 msgstr ""
 
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "无限价"
+msgstr ""
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "日志"
 msgstr "Log"
@@ -6412,6 +6444,10 @@ msgstr "Earlier"
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "更晚"
 msgstr "Later"
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "曾受限"
+msgstr ""
 
 #: src/panels/run-center/Backtest.tsx
 msgid "月份"
@@ -7823,6 +7859,10 @@ msgstr "Monitoring rules"
 #: src/panels/run-center/TaskForm.tsx
 msgid "盘前早报（08:30）"
 msgstr "Pre-market brief (08:30)"
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "盘口不足"
+msgstr ""
 
 #: src/panels/run-center/strategy/ExecutionBook.tsx
 msgid "盘口与成交先后无法核实"
@@ -9892,6 +9932,14 @@ msgstr "Order cancels"
 msgid "逐笔价"
 msgstr ""
 
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "逐笔成交前"
+msgstr ""
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "逐笔成交后"
+msgstr ""
+
 #: src/panels/run-center/strategy/ExecutionCheck.tsx
 msgid "逐笔成交时间不完整，无法确认覆盖范围"
 msgstr ""
@@ -9984,6 +10032,10 @@ msgstr "Partially filled"
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "配置的线：警戒线 {warn}%，停止线 {stop}%"
 msgstr "Configured lines: warning at {warn}%, stop at {stop}%"
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "采样时未受限"
+msgstr ""
 
 #: src/panels/run-center/strategy/OrderJourney.tsx
 msgid "重新播放"

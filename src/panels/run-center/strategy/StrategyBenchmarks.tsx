@@ -3,11 +3,13 @@ import { useRef, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { dec } from '@katanaview/ledger'
 import { Button } from '../../../ui/Button'
+import { formatDateTime } from '../../../time/format'
+import { useDisplayZone } from '../../../time/use-display-zone'
 import { StatStrip } from '../../../ui/StatStrip'
 import { Segmented } from '../../../ui/Segmented'
 import { feeItemsText } from '../../ledger-tables/ledger-view'
 import type { CostStats } from './execution-cost'
-import type { ExecutionSample } from './interval-cost'
+import type { ExecutionSample, LimitObservation } from './interval-cost'
 import { compareBenchmarks, type After, type AfterPrice } from './strategy-benchmarks'
 import type { useExecutionPrices } from './use-strategy-benchmarks'
 import { useCostBasisLabels } from './use-cost-exclusions'
@@ -54,14 +56,20 @@ export function useBenchmarkComparison(
 ) {
   const [basis, setBasis] = useState<'recorded' | 'vwap' | 'twap'>('vwap')
   const [field, setField] = useState<keyof AfterPrice>('tradePrice')
+  const { t } = useLingui()
+  const [byLimit, setByLimit] = useState(false)
+  const constraints = { blocked: t`曾受限`, sampled: t`采样时未受限`, market: t`无限价`, unknown: t`盘口不足` }
   const { pending, retry, lookup } = prices
   const entries = samples.map((sample) => ({ sample, value: lookup(sample.window) }))
-  const { groups, missing } = compareBenchmarks(entries, basis, field)
+  const { groups, missing } = compareBenchmarks(entries, basis, field, byLimit)
   const active = groups.find((g) => g.items.some((i) => i.sample.row === current))
   const selected = active?.items.find((i) => i.sample.row === current)?.section
   return {
     basis,
     setBasis,
+    byLimit,
+    setByLimit,
+    constraints,
     field,
     setField,
     pending,
@@ -82,7 +90,11 @@ export function BenchmarkSummary({ summary }: { summary: Props['summary'] }) {
   const stats = group?.stats,
     after = group?.after
   const amount = (v?: string | null) => (v == null ? '—' : dec(v).toFormat(2))
-  const title = group ? labels[group.basis] + ' · ' + group.currency : undefined
+  const title = group
+    ? [labels[group.basis], group.currency, group.constraint && summary.constraints[group.constraint]]
+        .filter(Boolean)
+        .join(' · ')
+    : undefined
   const unknown = stats && !stats.feesComplete
   return (
     <StatStrip
@@ -92,7 +104,7 @@ export function BenchmarkSummary({ summary }: { summary: Props['summary'] }) {
           id: 'covered',
           label: t`计入委托`,
           value: total - missing.length + ' / ' + total,
-          hint: group ? title : t`按币种与基准分组`,
+          hint: group ? title : summary.byLimit ? t`按币种、基准与限价分组` : t`按币种与基准分组`,
         },
         {
           id: 'compared',
@@ -161,12 +173,24 @@ export function StrategyBenchmarks({ summary, select }: Props) {
     noDuration: t`缺持续时间`,
     inconsistent: t`基准缺失或不一致`,
   }
-  const open = ({ row }: ExecutionSample) => (
+  const zone = useDisplayZone()
+  const { byLimit, setByLimit, constraints } = summary
+  const moment = { start: t`下单时`, before: t`逐笔成交前`, after: t`逐笔成交后` }
+  const open = ({ row }: ExecutionSample, detail?: LimitObservation) => (
     <td>
       <Button size="sm" onClick={() => select(row)}>
         {row.order.clientOrderId}
       </Button>
       <div className="kc-cost-note">{row.order.instrumentId}</div>
+      {byLimit && detail?.kind === 'blocked' && (
+        <div className="kc-cost-note">
+          {formatDateTime(detail.time, zone)} · {moment[detail.moment]}
+          <br />
+          {detail.side === 'buy'
+            ? t`卖一 ${detail.price} 高于买入限价 ${detail.limit}`
+            : t`买一 ${detail.price} 低于卖出限价 ${detail.limit}`}
+        </div>
+      )}
     </td>
   )
   const n = total - missing.length
@@ -198,6 +222,7 @@ export function StrategyBenchmarks({ summary, select }: Props) {
             if (v === 'tradePrice' || v === 'mid') setField(v)
           }}
         />
+        <Button size="sm" aria-pressed={byLimit} onClick={() => setByLimit(!byLimit)}>{t`按限价分组`}</Button>
         <span role="status">{t`已计入 ${n}/${total} 单`}</span>
         {!!missing.length && (
           <Button
@@ -227,10 +252,11 @@ export function StrategyBenchmarks({ summary, select }: Props) {
               <th>{t`成交后`} 500 ms · bp</th>
             </tr>
           </thead>
-          {groups.map(({ currency, basis: label, items, stats, after, matched }) => (
-            <tbody key={JSON.stringify([currency, label])}>
+          {groups.map(({ currency, basis: label, constraint, items, stats, after, matched }) => (
+            <tbody key={JSON.stringify([currency, label, constraint])} data-constraint={constraint}>
               <tr data-total="">
                 <th scope="row">
+                  {constraint && constraints[constraint] + ' · '}
                   {labels[label]} · {currency} · {items.length} {t`单`}
                 </th>
                 <Numbers stats={stats} after={after} />
@@ -257,9 +283,9 @@ export function StrategyBenchmarks({ summary, select }: Props) {
                   </td>
                 </tr>
               )}
-              {items.map(({ sample, section, after: movement }) => (
+              {items.map(({ sample, section, value, after: movement }) => (
                 <tr key={sample.row.key} data-selected={current === sample.row}>
-                  {open(sample)}
+                  {open(sample, value?.constraint)}
                   <Numbers stats={section.stats} after={movement} />
                 </tr>
               ))}
@@ -283,7 +309,11 @@ export function StrategyBenchmarks({ summary, select }: Props) {
         </table>
         {!total && <p>{t`当前筛选没有订单`}</p>}
       </div>
-      <span className="kc-cost-note">{t`滑点为正表示多付。成交后为正表示有利，按成交额加权。`}</span>
+      <span className="kc-cost-note">
+        {byLimit
+          ? t`只看下单时和逐笔前后的对手报价。未见受限，也可能有采样间隔或排队。`
+          : t`滑点为正表示多付。成交后为正表示有利，按成交额加权。`}
+      </span>
     </>
   )
 }

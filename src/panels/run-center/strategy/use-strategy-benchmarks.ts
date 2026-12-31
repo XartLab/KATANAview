@@ -5,6 +5,7 @@ import type { DataSource } from '../../../connections/sources/source-types'
 import { queryInterval, type Snapshot } from './interval-query'
 import {
   fillMarkout,
+  observeLimit,
   markoutWindow,
   readMarkoutBook,
   readExecutionBook,
@@ -65,7 +66,13 @@ async function load(job: Query, signal: AbortSignal): Promise<Benchmarks> {
       ? await readExecutionBook(feed, spec.instrument, spec.start, signal).catch(() => null)
       : null
     const after = observe.size ? await subsequent(job, snapshot, !!archived, signal) : undefined
-    return { bench, book, after, missing: bench ? undefined : snapshot.excluded ? 'limitOnly' : 'emptyMarket' }
+    return {
+      bench,
+      book,
+      after,
+      constraint: observeLimit(snapshot, book),
+      missing: bench ? undefined : snapshot.excluded ? 'limitOnly' : 'emptyMarket',
+    }
   } catch {
     return { bench: null, missing: 'failed' }
   }

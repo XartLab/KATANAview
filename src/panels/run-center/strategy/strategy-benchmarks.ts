@@ -1,12 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { canon, dec, parseDec, ZERO } from '@katanaview/ledger'
 import { BASIS_ORDER, costReport, statsOf, type CostSection, type CostFill } from './execution-cost'
-import { priceFromBook, type ExecutionBook, type ExecutionSample, type intervalSnapshot } from './interval-cost'
+import {
+  priceFromBook,
+  type ExecutionBook,
+  type ExecutionSample,
+  type LimitObservation,
+  type intervalSnapshot,
+} from './interval-cost'
 
 type Snapshot = ReturnType<typeof intervalSnapshot>
 export type Benchmarks = {
   bench: Snapshot['bench']
   book?: ExecutionBook | null
+  constraint?: LimitObservation
   after?: ReadonlyMap<number, AfterPrice | null>
   missing?: 'failed' | 'offline' | 'duration' | 'unsupported' | 'coverage' | 'emptyMarket' | 'limitOnly' | 'tooMany'
 }
@@ -54,10 +61,14 @@ export function compareBenchmarks(
   entries: { sample: ExecutionSample; value?: Benchmarks }[],
   mode: 'recorded' | 'vwap' | 'twap',
   field: keyof AfterPrice = 'tradePrice',
+  byLimit = false,
 ) {
   type Issue = ExecutionSample['issue'] | Benchmarks['missing'] | 'pending' | 'noDuration' | 'inconsistent'
   type Item = { sample: ExecutionSample; section: CostSection; value?: Benchmarks; after: After }
-  const buckets = new Map<string, { currency: string; basis: CostSection['basis']; items: Item[] }>()
+  const buckets = new Map<
+    string,
+    { currency: string; basis: CostSection['basis']; constraint?: LimitObservation['kind']; items: Item[] }
+  >()
   const missing: { sample: ExecutionSample; issue: NonNullable<Issue> }[] = []
   for (const { sample, value } of entries) {
     if (sample.issue) {
@@ -82,8 +93,13 @@ export function compareBenchmarks(
     }
     const section = report.sections[0]
     const { currency, basis } = section
-    const key = JSON.stringify([currency, basis])
-    const group = buckets.get(key) ?? { currency, basis, items: [] as Item[] }
+    const constraint = byLimit
+      ? sample.window?.limit === null
+        ? 'market'
+        : (value?.constraint?.kind ?? 'unknown')
+      : undefined
+    const key = JSON.stringify([currency, basis, constraint])
+    const group = buckets.get(key) ?? { currency, basis, constraint, items: [] as Item[] }
     group.items.push({ sample, section, value, after: afterFills([{ sample, value }], field) })
     buckets.set(key, group)
   }
