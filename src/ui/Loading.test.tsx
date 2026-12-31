@@ -57,9 +57,20 @@ describe('Loading', () => {
 })
 
 // 画法按所处的一段（#1234）：计时在 loading-gate.test.ts，这里看每一段画了什么；点重试用 e2e/analysis.spec.ts 的真实点击。
-const view = (phase: 'loading' | 'slow' | 'timeout' | null, extra: Partial<Parameters<typeof OrbitLoadingView>[0]> = {}) =>
+const view = (
+  phase: 'loading' | 'slow' | 'timeout' | null,
+  extra: Partial<Parameters<typeof OrbitLoadingView>[0]> = {},
+) =>
   renderToStaticMarkup(
-    <OrbitLoadingView phase={phase} what="涨停池" source="本机服务" rows={3} measured={false} fill={false} {...extra} />,
+    <OrbitLoadingView
+      phase={phase}
+      what="涨停池"
+      source="本机服务"
+      rows={3}
+      measured={false}
+      fill={false}
+      {...extra}
+    />,
   )
 
 describe('LoadingView', () => {
