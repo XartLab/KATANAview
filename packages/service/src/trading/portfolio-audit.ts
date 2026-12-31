@@ -59,5 +59,8 @@ export function portfolioAudit(ledger: Ledger, store: TradingStore, gate: () => 
       more: Math.max(reviews.length, limits.length) > start + 32,
     }
   }
-  return { capture, review, history }
+  function version(account: string) {
+    return read<LimitRevision>(account, 'limits').at(-1)?.version
+  }
+  return { capture, review, history, version }
 }

@@ -956,7 +956,7 @@ export function createTrading(options: TradingOptions): Trading {
     }
   }
 
-  const transfers = paperTransfers(ledger, store.kv, gate, now)
+  const transfers = paperTransfers(ledger, store.kv, gate, now, portfolio)
   const plans = () => limitUp as LimitUp
 
   /**
@@ -2145,7 +2145,7 @@ export function createTrading(options: TradingOptions): Trading {
         ? gate().setLeverage(p.change.account, p.change.instrument, p.change.leverage, 'ui')
         : gate().setMarginMode(p.change.account, p.change.instrument, p.change.mode, 'ui'),
     'account.paper.open': (p) => gate().openPaperAccount(p.input),
-    'portfolio.review': portfolio.review,
+    'portfolio.review': (p) => (p.key.startsWith('transfer:') ? { ok: false, code: 'invalid' } : portfolio.review(p)),
     'account.paper.transfer': transfers.run,
     'account.paper.reset': (p) =>
       transfers.pending(p.account)

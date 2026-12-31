@@ -4,18 +4,37 @@ import { useLingui } from '@lingui/react/macro'
 import { parseDec, ZERO, type Cashflow } from '@katanaview/ledger'
 import type { PaperTransferEvent, TradingOpInput } from '@katanaview/market/wire/trading'
 import { usePanelHost } from '../../kit/host'
+import { TextInput } from '../../../ui/TextInput'
+import { LimitAt } from './LimitObservations'
+import { usePortfolioHistory, type PortfolioAudit } from './use-portfolio-history'
 import { Button } from '../../../ui/Button'
 import { ListTable } from '../../kit/table/ListTable'
 import { formatDateTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 
-type Props = { from: string; to: string; currency: string; amount: string; entries?: readonly Cashflow[] }
+type Props = {
+  audit?: PortfolioAudit
+  from: string
+  to: string
+  currency: string
+  amount: string
+  entries?: readonly Cashflow[]
+}
 type Step = TradingOpInput<'account.paper.transfer'>['step']
 
-export function PaperTransferLedger({ from, to, currency, amount, entries }: Props) {
+export function PaperTransferLedger({ from, to, currency, amount, entries, audit: shared }: Props) {
   const { t } = useLingui()
   const zone = useDisplayZone()
   const { execution } = usePanelHost()
+  const local = usePortfolioHistory(JSON.stringify([from, to]), !shared)
+  const audit = shared ?? local
+  const [draft, setDraft] = useState({ id: '', received: '', reviewer: '', note: '' })
+  const change = (id: string, key: 'received' | 'reviewer' | 'note', value: string) =>
+    setDraft((old) => ({
+      ...old,
+      ...(old.id === id ? {} : { id, received: '', reviewer: '', note: '' }),
+      [key]: value,
+    }))
   const [records, setRecords] = useState<PaperTransferEvent[]>([])
   const [check, setCheck] = useState<{ amount: string; available: string; id: string } | null>(null)
   const [message, setMessage] = useState('')
@@ -43,6 +62,10 @@ export function PaperTransferLedger({ from, to, currency, amount, entries }: Pro
         return
       }
       setRecords(reply.records)
+      if (step.kind !== 'check') {
+        audit.refresh()
+        setDraft({ id: '', received: '', reviewer: '', note: '' })
+      }
       if (reply.checked) setCheck({ ...reply.checked, amount })
       if (reply.duplicate) setMessage(t`重复回报，未重复记账`)
     } finally {
@@ -59,13 +82,94 @@ export function PaperTransferLedger({ from, to, currency, amount, entries }: Pro
     const credit = flows.filter((f) => f?.accountId === to).reduce((s, f) => s.plus(f!.amount), ZERO)
     const amount = parseDec(event.amount)
     if (!amount) return t`资料不足`
+    const received = parseDec(event.received ?? event.amount)
+    if (!received) return t`资料不足`
     const matches =
       event.phase === 'pending'
         ? debit.eq(amount.negated()) && credit.isZero()
         : event.phase === 'settled'
           ? credit.eq(amount) && debit.isZero()
-          : debit.eq(amount) && (flows.length === 1 ? credit.isZero() : credit.eq(amount.negated()))
-    return matches ? t`已核平` : t`有差额`
+          : debit.eq(amount) && (flows.length === 1 ? credit.isZero() : credit.eq(received.negated()))
+    if (!matches) return t`有差额`
+    if (event.reconciliation === 'cleared') {
+      const all = records
+        .filter((r) => r.id === event.id)
+        .flatMap((r) => r.entries)
+        .map((id) => posted.get(id))
+      if (all.some((f) => !f)) return t`待入账`
+      if (
+        [from, to].some(
+          (id) =>
+            !all
+              .filter((f) => f?.accountId === id)
+              .reduce((s, f) => s.plus(f!.amount), ZERO)
+              .isZero(),
+        )
+      )
+        return t`有差额`
+      return t`重新核平`
+    }
+    return t`已核平`
+  }
+  const action = (r: PaperTransferEvent) => {
+    if (latest.get(r.id) !== r || r.phase === 'reversed') return '—'
+    const { id } = r
+    const active = draft.id === id
+    if (r.reconciliation === 'short' && !r.reviewId) {
+      return (
+        <>
+          <TextInput
+            size="sm"
+            aria-label={t`复核人`}
+            placeholder={t`复核人`}
+            maxLength={60}
+            value={active ? draft.reviewer : ''}
+            onChange={(e) => change(id, 'reviewer', e.target.value)}
+          />
+          <TextInput
+            size="sm"
+            aria-label={t`复核说明`}
+            placeholder={t`复核说明`}
+            maxLength={200}
+            value={active ? draft.note : ''}
+            onChange={(e) => change(id, 'note', e.target.value)}
+          />
+          <Button
+            size="sm"
+            disabled={busy || !active || !draft.note.trim() || !draft.reviewer.trim() || !r.received}
+            onClick={() =>
+              void send({ kind: 'review', id, received: r.received!, reviewer: draft.reviewer, note: draft.note })
+            }
+          >{t`确认复核`}</Button>
+        </>
+      )
+    }
+    const value = active ? draft.received.trim() : ''
+    const valid = !value || !!(parseDec(value)?.gt(0) && parseDec(r.amount)?.gte(value))
+    return (
+      <>
+        {r.phase === 'pending' && (
+          <TextInput
+            size="sm"
+            aria-label={t`模拟实收金额`}
+            placeholder={r.amount}
+            value={value}
+            maxLength={40}
+            onChange={(e) => change(id, 'received', e.target.value)}
+          />
+        )}
+        {r.reconciliation !== 'short' && (
+          <Button
+            size="sm"
+            disabled={busy || !valid}
+            onClick={() => void send({ kind: 'settle', id, ...(value ? { received: value } : {}) })}
+          >
+            {r.phase === 'pending' ? t`确认到账` : t`重放到账回报`}
+          </Button>
+        )}
+        <Button size="sm" disabled={busy} onClick={() => void send({ kind: 'reverse', id })}>{t`冲正`}</Button>
+      </>
+    )
   }
   return (
     <section aria-label={t`本机模拟交收`}>
@@ -105,25 +209,46 @@ export function PaperTransferLedger({ from, to, currency, amount, entries }: Pro
             { id: 'sender', label: t`转出户余额`, width: 114, cell: (r) => r.fromBalance },
             { id: 'via', label: t`在途资金`, width: 98, cell: (r) => r.transit },
             { id: 'recipient', label: t`转入户余额`, width: 114, cell: (r) => r.toBalance },
+            { id: 'action', label: t`交收`, width: 310, cell: action },
             {
-              id: 'action',
-              label: t`交收`,
-              width: 205,
+              id: 'received',
+              label: t`实收金额`,
+              width: 106,
+              cell: (r) => (r.phase === 'settled' ? (r.received ?? r.amount) + ' ' + currency : '—'),
+            },
+            {
+              id: 'gap',
+              label: t`到账差异`,
+              width: 136,
               cell: (r) =>
-                latest.get(r.id) === r && r.phase !== 'reversed' ? (
-                  <>
-                    <Button size="sm" disabled={busy} onClick={() => void send({ kind: 'settle', id: r.id })}>
-                      {r.phase === 'pending' ? t`确认到账` : t`重放到账回报`}
-                    </Button>
-                    <Button
-                      size="sm"
-                      disabled={busy}
-                      onClick={() => void send({ kind: 'reverse', id: r.id })}
-                    >{t`冲正`}</Button>
-                  </>
-                ) : (
-                  '—'
-                ),
+                r.reconciliation === 'short'
+                  ? t`少收` + ' ' + r.transit + ' ' + currency
+                  : r.reconciliation === 'cleared'
+                    ? t`重新核平`
+                    : '—',
+            },
+            {
+              id: 'review',
+              label: t`复核留痕`,
+              width: 300,
+              cell: (r) => {
+                const event = r.reviewId && audit.events.find((e) => e.id === r.reviewId && e.account === to)
+                return event
+                  ? [event.reviewer, formatDateTime(event.updated, zone), event.note].join(' · ')
+                  : (r.reviewId ?? '—')
+              },
+            },
+            {
+              id: 'fromRisk',
+              label: t`转出户生效限额`,
+              width: 220,
+              cell: (r) => <LimitAt audit={audit} account={from} time={r.time} version={r.fromVersion} />,
+            },
+            {
+              id: 'toRisk',
+              label: t`转入户生效限额`,
+              width: 220,
+              cell: (r) => <LimitAt audit={audit} account={to} time={r.time} version={r.toVersion} />,
             },
             { id: 'id', label: t`调拨编号`, width: 158, cell: (r) => <span title={r.id}>{r.id}</span> },
             { id: 'entries', label: t`流水号`, width: 225, cell: (r) => r.entries.join(' / ') },

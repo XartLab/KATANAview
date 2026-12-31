@@ -10,7 +10,7 @@ import { ACTION_NAMES } from '../../ledger-tables/loss-limits-model'
 import { limitName, type AccountRiskView } from '../../../execution/risk'
 import { formatDateTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
-import { LimitObservations } from './LimitObservations'
+import { LimitAt, LimitObservations } from './LimitObservations'
 import { PaperTransferLedger } from './PaperTransferLedger'
 import type { AccountHistory } from './portfolio-performance'
 
@@ -71,6 +71,12 @@ export function PortfolioSettlement({
           columns={[
             { id: 'account', label: t`账户`, width: 140, cell: (r) => r.account.name },
             { id: 'time', label: t`触发时间`, width: 165, cell: (r) => formatDateTime(r.h.time, zone) },
+            {
+              id: 'asof',
+              label: t`当时生效限额`,
+              width: 235,
+              cell: (r) => <LimitAt audit={audit} account={r.account.id} time={r.h.time} />,
+            },
             { id: 'limit', label: t`限额`, width: 130, cell: (r) => limitName(r.h.kind) },
             { id: 'value', label: t`当时阈值`, width: 95, cell: (r) => r.h.limit },
             { id: 'current', label: t`触发读数`, width: 104, cell: (r) => r.h.current },
@@ -120,6 +126,7 @@ export function PortfolioSettlement({
               {source.currency}
             </div>
             <PaperTransferLedger
+              audit={audit}
               entries={histories.flatMap(([, h]) => h.cashflows)}
               key={JSON.stringify([source.id, target.id, source.paper?.resets, target.paper?.resets])}
               from={source.id}
@@ -141,6 +148,12 @@ export function PortfolioSettlement({
               label: t`账户`,
               width: 140,
               cell: (r) => accounts.find((a) => a.id === r.accountId)?.name ?? r.accountId,
+            },
+            {
+              id: 'asof',
+              label: t`当时生效限额`,
+              width: 235,
+              cell: (r) => <LimitAt audit={audit} account={r.accountId} time={r.time} />,
             },
             { id: 'kind', label: t`类别`, width: 100, cell: (r) => r.kind },
             { id: 'value', label: t`结算金额`, width: 120, cell: (r) => parseDec(r.amount)?.toFixed() ?? '—' },

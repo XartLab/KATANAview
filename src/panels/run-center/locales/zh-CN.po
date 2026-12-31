@@ -3124,6 +3124,10 @@ msgstr "到线后引擎只许减仓、撤掉未成交的加仓单，解锁后才
 msgid "到账"
 msgstr "到账"
 
+#: src/panels/run-center/strategy/PaperTransferLedger.tsx
+msgid "到账差异"
+msgstr "到账差异"
+
 #: src/panels/run-center/strategy/use-cost-exclusions.ts
 msgid "到达中价"
 msgstr "到达中价"
@@ -4913,6 +4917,10 @@ msgstr "回放成交"
 msgid "回放撮合"
 msgstr "回放撮合"
 
+#: src/panels/run-center/strategy/LimitObservations.tsx
+msgid "回放时刻"
+msgstr "回放时刻"
+
 #: src/panels/run-center/strategy/PortfolioEquity.tsx
 msgid "回放权益"
 msgstr "回放权益"
@@ -5358,14 +5366,17 @@ msgid "复核"
 msgstr "复核"
 
 #: src/panels/run-center/strategy/CustodyStatement.tsx
+#: src/panels/run-center/strategy/PaperTransferLedger.tsx
 msgid "复核人"
 msgstr "复核人"
 
 #: src/panels/run-center/strategy/CustodyStatement.tsx
+#: src/panels/run-center/strategy/PaperTransferLedger.tsx
 msgid "复核留痕"
 msgstr "复核留痕"
 
 #: src/panels/run-center/strategy/CustodyStatement.tsx
+#: src/panels/run-center/strategy/PaperTransferLedger.tsx
 msgid "复核说明"
 msgstr "复核说明"
 
@@ -5745,6 +5756,10 @@ msgstr "实例身份不唯一"
 msgid "实发量"
 msgstr "实发量"
 
+#: src/panels/run-center/strategy/PaperTransferLedger.tsx
+msgid "实收金额"
+msgstr "实收金额"
+
 #: src/panels/run-center/strategy/PortfolioReconstruction.tsx
 msgid "实测减重建"
 msgstr "实测减重建"
@@ -5942,6 +5957,10 @@ msgstr "导出选区核对记录"
 #: src/panels/run-center/WecomBotForm.tsx
 msgid "将发给 {0} 个会话"
 msgstr "将发给 {0} 个会话"
+
+#: src/panels/run-center/strategy/PaperTransferLedger.tsx
+msgid "少收"
+msgstr "少收"
 
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 msgid "尚无状态"
@@ -7293,6 +7312,10 @@ msgstr "当日可参与额"
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "当日执行损耗"
 msgstr "当日执行损耗"
+
+#: src/panels/run-center/strategy/PortfolioSettlement.tsx
+msgid "当时生效限额"
+msgstr "当时生效限额"
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "当时的信号引擎没记，它只留最近一根 K 线的决定，不存每笔交易的"
@@ -9539,6 +9562,10 @@ msgstr "无可用账户"
 msgid "无对应策略持仓"
 msgstr "无对应策略持仓"
 
+#: src/panels/run-center/strategy/LimitObservations.tsx
+msgid "无当时版本"
+msgstr "无当时版本"
+
 #: src/panels/run-center/strategy/ExecutionBook.tsx
 msgid "无挂单"
 msgstr "无挂单"
@@ -10973,6 +11000,10 @@ msgstr "模拟后权重与缺口"
 msgid "模拟后满足当前约束"
 msgstr "模拟后满足当前约束"
 
+#: src/panels/run-center/strategy/PaperTransferLedger.tsx
+msgid "模拟实收金额"
+msgstr "模拟实收金额"
+
 #: src/panels/run-center/strategy/PortfolioPlan.tsx
 msgid "模拟成交价"
 msgstr "模拟成交价"
@@ -12110,6 +12141,7 @@ msgid "片号"
 msgstr "片号"
 
 #: src/panels/run-center/strategy/ExecutionForecast.tsx
+#: src/panels/run-center/strategy/LimitObservations.tsx
 msgid "版本"
 msgstr "版本"
 
@@ -12228,6 +12260,10 @@ msgstr "生效时段"
 #: src/panels/run-center/strategy/PortfolioIndexImport.tsx
 msgid "生效时间"
 msgstr "生效时间"
+
+#: src/panels/run-center/strategy/LimitObservations.tsx
+msgid "生效版本与限额"
+msgstr "生效版本与限额"
 
 #: src/panels/run-center/strategy/PortfolioOptimizer.tsx
 msgid "用 {observations} 段同期收盘收益试算 20 期风险。降波动权重为零时只跟踪目标，现金和锁定项保持目标比例。结果不写入组合。"
@@ -12546,6 +12582,7 @@ msgid "确认处理"
 msgstr "确认处理"
 
 #: src/panels/run-center/strategy/CustodyStatement.tsx
+#: src/panels/run-center/strategy/PaperTransferLedger.tsx
 msgid "确认复核"
 msgstr "确认复核"
 
@@ -15070,6 +15107,10 @@ msgstr "转入"
 msgid "转入户余额"
 msgstr "转入户余额"
 
+#: src/panels/run-center/strategy/PaperTransferLedger.tsx
+msgid "转入户生效限额"
+msgstr "转入户生效限额"
+
 #: src/panels/run-center/strategy/PortfolioLimitCheck.tsx
 msgid "转入模拟账户"
 msgstr "转入模拟账户"
@@ -15081,6 +15122,10 @@ msgstr "转出"
 #: src/panels/run-center/strategy/PaperTransferLedger.tsx
 msgid "转出户余额"
 msgstr "转出户余额"
+
+#: src/panels/run-center/strategy/PaperTransferLedger.tsx
+msgid "转出户生效限额"
+msgstr "转出户生效限额"
 
 #: src/panels/run-center/strategy/PortfolioLimitCheck.tsx
 msgid "转出模拟账户"
@@ -15690,6 +15735,10 @@ msgstr "选区执行成本下钻"
 msgid "选区盈亏无波动，无法分解风险"
 msgstr "选区盈亏无波动，无法分解风险"
 
+#: src/panels/run-center/strategy/LimitObservations.tsx
+msgid "选区结束时的生效限额"
+msgstr "选区结束时的生效限额"
+
 #: src/panels/run-center/strategy/PortfolioJobs.tsx
 msgid "选区缺少至少两个可比较的同步收盘点，请核对行情与权重生效时间"
 msgstr "选区缺少至少两个可比较的同步收盘点，请核对行情与权重生效时间"
@@ -15937,6 +15986,10 @@ msgstr "重新打开"
 #: src/panels/run-center/strategy/OrderJourney.tsx
 msgid "重新播放"
 msgstr "重新播放"
+
+#: src/panels/run-center/strategy/PaperTransferLedger.tsx
+msgid "重新核平"
+msgstr "重新核平"
 
 #: src/panels/run-center/VolumePickInput.tsx
 msgid "重新读取"

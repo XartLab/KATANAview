@@ -8,6 +8,32 @@ import { ListTable } from '../../kit/table/ListTable'
 import { formatDateTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 
+export function LimitAt({
+  audit,
+  account,
+  time,
+  version,
+}: {
+  audit: PortfolioAudit
+  account: string
+  time: number
+  version?: number
+}) {
+  const { t, i18n } = useLingui()
+  const current = audit.limits
+    ?.get(account)
+    ?.findLast((r) => r.at <= time && (version === undefined || r.version === version))
+  if (!current) return <>{t`无当时版本`}</>
+  return (
+    <>
+      v{current.version} ·{' '}
+      {current.limits
+        .map((l) => limitName(l.kind) + ' ' + l.value + ' ' + i18n._(ACTION_NAMES[l.action]))
+        .join(' / ') || t`未设置账户限额`}
+    </>
+  )
+}
+
 export function LimitObservations({
   audit,
   accounts,
@@ -40,11 +66,27 @@ export function LimitObservations({
       {audit.failed && <div role="alert">{t`服务端限额历史读取失败`}</div>}
       <div className="kc-cost-note">{t`服务端记录限额变更，含选区前最后一版。`}</div>
       <ListTable
+        label={t`选区结束时的生效限额`}
+        rows={accounts}
+        rowId={(a) => a.id}
+        columns={[
+          { id: 'account', label: t`账户`, width: 148, cell: (a) => a.name },
+          { id: 'asof', label: t`回放时刻`, width: 175, cell: () => formatDateTime(to, zone) },
+          {
+            id: 'active',
+            label: t`生效版本与限额`,
+            width: 350,
+            cell: (a) => <LimitAt audit={audit} account={a.id} time={to} />,
+          },
+        ]}
+      />
+      <ListTable
         label={t`历史限额快照`}
         rows={rows}
         rowId={(r) => JSON.stringify([r.account.id, r.version, r.limit?.kind])}
         columns={[
           { id: 'account', label: t`账户`, width: 148, cell: (r) => r.account.name },
+          { id: 'version', label: t`版本`, width: 65, cell: (r) => 'v' + r.version },
           { id: 'at', label: t`观察时间`, width: 175, cell: (r) => formatDateTime(r.at, zone) },
           {
             id: 'kind',

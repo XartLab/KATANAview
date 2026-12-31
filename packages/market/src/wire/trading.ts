@@ -39,6 +39,11 @@ export type RejectCode = (typeof REJECT_CODES)[number]
 
 /** 报价中的数量按基础资产，价格、成本和额度按报价资产。只有服务端能兑现报价号。 */
 export type PaperTransferEvent = {
+  reconciliation?: 'short' | 'cleared'
+  received?: string
+  reviewId?: string
+  fromVersion?: number
+  toVersion?: number
   id: string
   amount: string
   time: number
@@ -718,7 +723,17 @@ export const TRADING_OPS = {
         step: z.discriminatedUnion('kind', [
           z.object({ kind: z.literal('history') }).strict(),
           z.object({ kind: z.literal('check'), amount: decimal }).strict(),
-          z.object({ kind: z.enum(['submit', 'settle', 'reverse']), id: cid }).strict(),
+          z.object({ kind: z.enum(['submit', 'reverse']), id: cid }).strict(),
+          z.object({ kind: z.literal('settle'), id: cid, received: decimal.optional() }).strict(),
+          z
+            .object({
+              kind: z.literal('review'),
+              id: cid,
+              received: decimal,
+              reviewer: z.string().trim().min(1).max(60),
+              note: z.string().trim().min(1).max(200),
+            })
+            .strict(),
         ]),
       })
       .strict(),

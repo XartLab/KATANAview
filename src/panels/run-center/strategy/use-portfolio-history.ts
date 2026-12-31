@@ -64,6 +64,7 @@ export function usePortfolioHistory(ids: string, open: boolean) {
     events: current?.events ?? [],
     failed,
     disabled: saving || !current || failed,
+    refresh: () => refresh((n) => n + 1),
     save,
   }
 }

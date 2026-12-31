@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import { canon, dec, parseDec, type Dec, type Ledger } from '@katanaview/ledger'
+import { canon, dec, parseDec, type Cashflow, type Dec, type Ledger } from '@katanaview/ledger'
 import type { ExecutionGateway } from '@katanaview/execution'
 import type { PaperTransferResult, TradingOpParams, Rejected } from '@katanaview/market/wire/trading'
+import type { portfolioAudit } from './portfolio-audit.ts'
 import type { TradingStore } from './store.ts'
 
 const KEY = 'katana.paper.transfers.v1'
@@ -11,6 +12,11 @@ const amount = z.string().refine((value) => parseDec(value)?.gt(0))
 const scope = { from: z.string(), to: z.string(), currency: z.string(), fromReset: z.number(), toReset: z.number() }
 const ticket = z.object({ ...scope, id: z.string(), amount })
 const record = ticket.extend({
+  reconciliation: z.enum(['short', 'cleared']).optional(),
+  received: amount.optional(),
+  reviewId: z.string().optional(),
+  fromVersion: z.number().int().positive().optional(),
+  toVersion: z.number().int().positive().optional(),
   phase: z.enum(['pending', 'settled', 'reversed']),
   time: z.number(),
   fromBalance: z.string(),
@@ -46,6 +52,7 @@ export function paperTransfers(
   kv: TradingStore['kv'],
   gate: () => ExecutionGateway,
   now: () => number,
+  audit: ReturnType<typeof portfolioAudit>,
 ) {
   const write = ledger.claimAdapter('paper-transfer')
   function load() {
@@ -54,10 +61,11 @@ export function paperTransfers(
   }
   function pending(account: string) {
     const last = new Map<string, string>()
-    for (const r of load().records) if (r.from === account || r.to === account) last.set(r.id, r.phase)
+    for (const r of load().records)
+      if (r.from === account || r.to === account) last.set(r.id, r.transit !== '0' ? 'pending' : r.phase)
     return [...last.values()].includes('pending')
   }
-  function run({ from, to, currency, step }: Request): PaperTransferResult {
+  function run({ cid, from, to, currency, step }: Request): PaperTransferResult {
     const a = ledger.accountById(from),
       b = ledger.accountById(to)
     if (
@@ -117,6 +125,37 @@ export function paperTransfers(
       .slice()
       .reverse()
       .find((row) => row.id === step.id)
+    if (step.kind === 'review') {
+      if (
+        !last ||
+        last.phase !== 'settled' ||
+        !last.received ||
+        last.transit === '0' ||
+        !parseDec(step.received)?.eq(last.received)
+      )
+        return invalid()
+      if (last.reviewId) return { ok: true, records, duplicate: true }
+      const result = audit.review({
+        account: to,
+        cid,
+        key: 'transfer:' + last.id,
+        reviewer: step.reviewer,
+        note: step.note,
+        previous: null,
+        status: 'reviewed',
+      })
+      if (!result.ok) return invalid()
+      last.reviewId = cid
+      save()
+      return { ok: true, records }
+    }
+    if (
+      step.kind === 'settle' &&
+      last?.phase === 'settled' &&
+      step.received !== undefined &&
+      !parseDec(step.received)?.eq(last.received ?? last.amount)
+    )
+      return invalid()
     const check = book.checks.find((row) => same(row) && row.id === step.id)
     if (
       step.kind === 'submit' ? !!last : step.kind === 'settle' ? last?.phase === 'settled' : last?.phase === 'reversed'
@@ -128,6 +167,10 @@ export function paperTransfers(
     const time = now()
     const entries: string[] = []
     const value = dec(plan.amount)
+    const received =
+      step.kind === 'settle' ? parseDec(step.received ?? plan.amount) : dec(last?.received ?? plan.amount)
+    if (!received?.gt(0) || received.gt(value)) return invalid()
+    if (step.kind === 'reverse' && last?.phase === 'settled' && received.lt(value) && !last.reviewId) return invalid()
     const post = (account: string, delta: Dec) => {
       const result = write({
         type: 'cashflow.add',
@@ -150,11 +193,11 @@ export function paperTransfers(
       post(from, value.negated())
       book.checks = book.checks.filter((r) => r.id !== plan.id)
     } else if (step.kind === 'settle') {
-      post(to, value)
+      post(to, received)
     } else {
       if (last?.phase === 'settled') {
-        if (!available(to)?.gte(value)) return short()
-        post(to, value.negated())
+        if (!available(to)?.gte(received)) return short()
+        post(to, received.negated())
       }
       post(from, value)
     }
@@ -170,7 +213,30 @@ export function paperTransfers(
       fromBalance,
       toBalance,
       phase: step.kind === 'submit' ? 'pending' : step.kind === 'settle' ? 'settled' : 'reversed',
-      transit: step.kind === 'submit' ? plan.amount : '0',
+      received: step.kind === 'settle' || last?.phase === 'settled' ? canon(received) : undefined,
+      reviewId: last?.reviewId,
+      fromVersion: audit.version(from),
+      toVersion: audit.version(to),
+      transit: step.kind === 'submit' ? plan.amount : step.kind === 'settle' ? canon(value.minus(received)) : '0',
+    }
+    if (received.lt(value)) {
+      const ids = records
+        .filter((r) => r.id === plan.id)
+        .flatMap((r) => r.entries)
+        .concat(event.entries)
+      const flows = (ledger.queryAll({ kind: 'cashflows' }) as Cashflow[]).filter(
+        (f) => ids.includes(f.id) && f.deletedAt === null && f.currency === currency,
+      )
+      const total = (account: string) =>
+        flows.filter((f) => f.accountId === account).reduce((sum, f) => sum.plus(f.amount), dec('0'))
+      const reversed = event.phase === 'reversed'
+      if (
+        flows.length !== ids.length ||
+        !total(from).eq(reversed ? '0' : value.negated()) ||
+        !total(to).eq(reversed ? '0' : received)
+      )
+        throw Error('Paper transfer journal and ledger disagree')
+      event.reconciliation = reversed ? 'cleared' : 'short'
     }
     book.records.push(event)
     save()
