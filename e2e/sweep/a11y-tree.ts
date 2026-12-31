@@ -218,11 +218,16 @@ function finishTree(): void {
   delete win.__dpA11y
 }
 
+/** 无障碍树的值都是字符串、数字或布尔；别的形状照 JSON 写出来，不写成 [object Object]。 */
+function plain(value: unknown): string {
+  return typeof value === 'string' ? value : JSON.stringify(value)
+}
+
 function stateValue(value: unknown): string | undefined {
   if (value === true || value === 1 || value === 'true') return 'true'
   if (value === false || value === 0 || value === 'false') return 'false'
   if (value === 'mixed') return 'mixed'
-  return value === undefined ? undefined : String(value)
+  return value === undefined ? undefined : plain(value)
 }
 
 export function readAxNode(node: AxNodeLike): {
@@ -240,8 +245,8 @@ export function readAxNode(node: AxNodeLike): {
   }
   const roleVal = node.role?.value
   return {
-    role: typeof roleVal === 'string' ? roleVal : roleVal != null ? String(roleVal) : null,
-    name: String(node.name?.value ?? ''),
+    role: roleVal == null ? null : plain(roleVal),
+    name: plain(node.name?.value ?? ''),
     ignored: node.ignored === true,
     focusable: props.get('focusable') === true,
     states,
