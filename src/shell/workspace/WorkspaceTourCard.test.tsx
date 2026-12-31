@@ -28,6 +28,9 @@ const buttons = (html: string) =>
 describe('工作区教程的卡片', () => {
   it('照 OKX 是 3 步：格子与页签、联动组、布局与添加面板', () => {
     expect(TOUR_STEPS.map((step) => step.id)).toEqual(['panes', 'link', 'layout'])
+    for (const [step, variant] of ['slice-in', 'voltron', 'build-on'].entries()) {
+      expect(render(step)).toContain(`data-variant="${variant}"`)
+    }
     expect(text(render(0))).toContain('格子与页签')
     expect(text(render(1))).toContain('联动组')
     expect(text(render(2))).toContain('布局与添加面板')

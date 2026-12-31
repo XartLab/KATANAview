@@ -2,6 +2,7 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { accessSync, constants } from 'node:fs'
+import { availableParallelism } from 'node:os'
 import { defineConfig, normalizePath } from 'vite-plus'
 import { appVersionDefine } from './scripts/app-version-define.ts'
 import { katanauiSourcePlugin } from './scripts/katanaui-source-plugin.ts'
@@ -155,6 +156,9 @@ export default defineConfig({
   worker: { format: 'es', plugins: () => [linguiPlugin(), messageClassesPlugin()] },
   test: {
     environment: 'node',
+    // 默认按核数开 worker，16 个逻辑处理器就是 15 个，每个常驻约 2 GB（2026-12-31 4 核实测：3 个 worker 总峰值 6～8 GB），
+    // 32 GB 的开发机常驻程序之外只剩几个 GB。封顶 4 个是估算，还没在大机器上实测，内存腾出来后再量；核少的机器和默认一样。
+    maxWorkers: Math.max(1, Math.min(availableParallelism() - 1, 4)),
     // KatanaUI 0.8.0 的 use-type-to-search 导入了不带扩展名的 ./ime，交给 Vite 和浏览器构建共用解析规则。
     server: { deps: { inline: ['@katana-ui/react'] } },
     // CI 上另写一份 JUnit（junit-reports/ 已在 .gitignore），自托管 runner 的 ci-pool 靠它认出每条单测的红绿与偶发失败。

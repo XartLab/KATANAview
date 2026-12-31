@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { SignalMotion } from '@katana-ui/react'
 import {
   DataGrid,
   type GridColumn,
@@ -803,6 +804,9 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
         </>
       ) : busy ? (
         <PanelState title={t`扫描中`}>
+          <div className="kc-sscan-signal">
+            <SignalMotion variant="scanner" />
+          </div>
           <p>{t`正在取名单与 K 线：${busy.done} / ${busy.total}。可以随时点「取消」。`}</p>
         </PanelState>
       ) : (
