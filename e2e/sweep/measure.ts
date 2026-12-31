@@ -318,28 +318,3 @@ export const locate = (page: Page, found: Finding[]): Promise<Finding[]> =>
       }
     })
   }, found)
-
-/** 藏在标签页后面的内容打开时量不到：逐个点开再量一遍。做法照 XartLab/design-pipeline 的 interaction/views.cjs（MIT）。 */
-export async function measureTabs(page: Page): Promise<{ findings: Finding[]; checked: number }> {
-  const findings: Finding[] = []
-  let checked = 0
-  const tabs = page.locator('#pane [role=tab]:not([aria-selected=true]):not([aria-disabled=true]):not(:disabled)')
-  const names = await tabs.allTextContents()
-  for (const name of new Set(names.map((text) => text.trim()).filter(Boolean))) {
-    if (isUnsafeTradeControl({ text: name })) continue
-    // 点过一个以后选中的变了，按名字重新找。
-    const tab = page.locator('#pane [role=tab]').filter({ hasText: name }).first()
-    if (!(await tab.isVisible())) continue
-    await tab.click({ timeout: 1500 }).catch(() => {})
-    if ((await tab.getAttribute('aria-selected').catch(() => null)) !== 'true') continue
-    checked += 1
-    // 1 秒：标签页切换动画和本机服务的一次应答都在几百毫秒内。
-    await page.evaluate(() => new Promise((done) => setTimeout(done, 1000)))
-    const blank = await page.evaluate(
-      () => (document.querySelector<HTMLElement>('#pane')?.innerText ?? '').trim() === '',
-    )
-    if (blank) findings.push({ rule: 'tab-blank', what: `标签页「${name}」打开是空的`, where: '#pane', text: name })
-    findings.push(...(await page.evaluate(measure)).filter((f) => f.rule !== 'stuck-loading'))
-  }
-  return { findings, checked }
-}

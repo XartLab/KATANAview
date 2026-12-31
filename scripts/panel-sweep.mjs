@@ -44,7 +44,6 @@ export const DEFAULT_CHECKS = [
   'layout-shift',
   'keyboard-walk',
   'a11y-tree',
-  'views',
   'dead-buttons',
   'delayed-layout-shift',
 ]

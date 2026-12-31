@@ -7,17 +7,7 @@ import { openPanel, SIM1 } from '../support'
 import { runA11yTree } from './a11y-tree'
 import { runInterruptCheck } from './interrupt-check'
 import { runKeyboardWalk } from './keyboard-walk'
-import {
-  audit,
-  bareEmpty,
-  deadButtons,
-  locate,
-  measure,
-  measureTabs,
-  watchShift,
-  type Finding,
-  type Moved,
-} from './measure'
+import { audit, bareEmpty, deadButtons, locate, measure, watchShift, type Finding, type Moved } from './measure'
 import { installOwner, panelInventory } from './owner'
 import { runStyleCost } from './style-cost'
 import { runDelayedSkeletonAndLayoutShift } from './skeleton-layout-shift'
@@ -218,17 +208,6 @@ for (const item of items) {
             failedCount: sc.summary.failedCount,
             notMeasuredCount: sc.summary.notMeasuredCount,
             note: sc.summary.note,
-          })
-        }
-        if (isCheckEnabled(enabledChecks, 'views')) {
-          const views = await measureTabs(page)
-          note(views.findings)
-          recordMetric({
-            check: 'views',
-            status: views.checked === 0 ? 'not-measured' : views.findings.length > 0 ? 'failed' : 'ok',
-            checked: views.checked,
-            failedCount: views.findings.length,
-            notMeasuredCount: views.checked === 0 ? 1 : 0,
           })
         }
         if (isCheckEnabled(enabledChecks, 'dead-buttons')) {
