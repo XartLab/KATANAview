@@ -241,6 +241,8 @@ export type FillRound = {
   orders: AccountOrder[]
   /** 这一轮同步到的资金费流水（#2030）。 */
   cashflows?: ReportedCashflow[]
+  /** 资金费账单到了本轮翻页上限还没读完，下一轮顺着游标继续补齐（#2030）。 */
+  fundingCapped?: boolean
 }
 
 /** /trade/fills 给的时段：近 3 天（OKX v5 文档「Get transaction details (last 3 days)」，2026-12-26 核对）。 */

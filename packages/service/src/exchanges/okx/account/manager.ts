@@ -392,6 +392,8 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   }
   /** 翻到页数上限还没读完的成交（从最新到最早、中间不缺），一个账户一份；读完就没有了。手动断开再连也接着读，服务重启从头读。 */
   const partials = new Map<string, { rows: OkxFillRaw[]; readAt: number }>()
+  /** 翻到页数上限还没读完的资金费账单游标，一个账户一份；读完就没有了（#2030）。 */
+  const fundingCursors = new Map<string, { after: string; begin: number | undefined }>()
   let reported: { uid: string; env: ConnectionEnv; hedge: boolean } | null = null
   const reportLink = (state: 'connected' | 'disconnected') => {
     if (ledgerSink && reported) ledgerSink.link(identityOf(reported.uid, reported.env), state, reported.hedge)
@@ -798,20 +800,33 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       fills.set(fill.id, fill)
       if (feeMissing(row)) feeUnknown.add(fill.id)
     }
-    const cashflows = await loadFundingBills(rest, since, alive)
-    return { fills: [...fills.values()], feeUnknown, unreadable, contractUnreadable, readAt, stop, orders, cashflows }
+    const funding = await loadFundingBills(rest, account, since, alive)
+    return {
+      fills: [...fills.values()],
+      feeUnknown,
+      unreadable,
+      contractUnreadable,
+      readAt,
+      stop,
+      orders,
+      cashflows: funding.cashflows,
+      ...(funding.capped ? { fundingCapped: true } : {}),
+    }
   }
 
-  /** 读取近 3 个月内的 OKX 资金费账单（type=8），按 billId 去重；受 5 页上限保护以免阻塞同步。 */
+  /** 读取近 3 个月内的 OKX 资金费账单（type=8），按 billId 去重；单轮最多翻 FILL_PAGES 页，未读完则保留游标在下一轮继续补齐。 */
   async function loadFundingBills(
     rest: OkxPrivateRest,
+    account: string,
     since: number | null,
     alive: () => boolean,
-  ): Promise<ReportedCashflow[]> {
-    const begin = since === null ? undefined : Math.max(0, since - 30_000)
+  ): Promise<{ cashflows: ReportedCashflow[]; capped: boolean }> {
+    const cursor = fundingCursors.get(account)
+    const begin = cursor ? cursor.begin : since === null ? undefined : Math.max(0, since - 30_000)
     const found = new Map<string, ReportedCashflow>()
-    let after: string | undefined
-    for (let page = 0; page < 5; page += 1) {
+    let after = cursor?.after
+    let done = false
+    for (let page = 0; page < FILL_PAGES; page += 1) {
       const batch: OkxBillRaw[] = await rest.bills({
         type: '8',
         limit: FILL_PAGE,
@@ -824,11 +839,23 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         if (mapped) found.set(mapped.dedupeKey, mapped)
       }
       const tail = batch.at(-1)
-      if (batch.length < FILL_PAGE || !tail || tail.billId === after) break
-      if (begin !== undefined && Number(tail.ts) < begin) break
+      if (batch.length < FILL_PAGE || !tail || tail.billId === after) {
+        done = true
+        break
+      }
+      if (begin !== undefined && Number(tail.ts) < begin) {
+        done = true
+        break
+      }
       after = tail.billId
     }
-    return [...found.values()].sort((a, b) => a.time - b.time)
+    const cashflows = [...found.values()].sort((a, b) => a.time - b.time)
+    if (!done && after !== undefined) {
+      fundingCursors.set(account, { after, begin })
+      return { cashflows, capped: true }
+    }
+    fundingCursors.delete(account)
+    return { cashflows, capped: false }
   }
 
   /** since 以后下的、已经结束的委托：它们报的成交量拿来核对成交给没给全。 */
@@ -1026,6 +1053,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
               emit(event)
             }
             reportSnapshot(round)
+            if (round.fundingCapped) continue
             // 双向持仓的成交不进台账，读一轮给界面看就够
             if (isHedge(config)) return
             if (round.stop === 'capped') continue
@@ -1090,7 +1118,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
           reportSnapshot(round)
           broadcastStatus()
           notify()
-          void readFills({ onlyIfUnread: round !== 'unread' })
+          void readFills({ onlyIfUnread: round !== 'unread' && !round.fundingCapped })
         } while (again && alive())
       } catch (error) {
         fail(error)

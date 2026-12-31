@@ -89,6 +89,8 @@ export type AccountDriver<Push, Trade> = {
     heard: readonly string[]
     known: KnownInstruments
   }): Promise<FillsRead>
+  /** 双向持仓等不跑成交对账时，单独补读资金费等资金流水（#2030）。 */
+  funding?(since: number | null): Promise<ReportedCashflow[]>
   /** 一条推送换成事件；比现有的旧的不要。 */
   apply(state: AccountState, push: Push): AccountEvent[]
   stream: AccountStream<Push>
@@ -352,6 +354,7 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
     let refill = false
     let wake: () => void = () => {}
     let baselined = false
+    let fundingSyncedAt: number | null = null
     /** 推送里见过、还没确认入账的成交。 */
     const heard = new Set<string>()
     const alive = () => !ended && !closed
@@ -533,7 +536,10 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
     /** 成交在后面接着读，读回上次核全的那一刻、丢掉过的都补齐为止；读的时候照常交易。 */
     async function readFills({ wait = 0, onlyIfUnread = false } = {}) {
       const { config } = state
-      if (!sink || !config || isHedge(config)) return
+      if (!sink || !config) return
+      const hedge = isHedge(config)
+      const loadFunding = driver.funding
+      if (hedge && !loadFunding) return
       if (filling) {
         refill = true
         return wake()
@@ -544,6 +550,34 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
       let failed = 0
       try {
         if (wait > 0) await pause(wait)
+        if (hedge && loadFunding) {
+          while (alive() && link === 'live') {
+            refill = false
+            const connection = connections
+            try {
+              const startedAt = now()
+              const cashflows = await loadFunding(
+                fundingSyncedAt === null ? null : Math.max(0, fundingSyncedAt - 30_000),
+              )
+              if (connection !== connections) continue
+              if (!alive() || link !== 'live') return
+              failed = 0
+              reportCashflows(cashflows)
+              fundingSyncedAt = startedAt
+              if (refill) continue
+              return
+            } catch (error) {
+              if (!alive()) return
+              const failure = asExchangeError(error)
+              if (failure.final) return fail(failure)
+              log(
+                `读资金流水失败，稍后再读：${failure.raw ?? (error instanceof Error ? error.message : String(error))}`,
+              )
+              await pause(retryMs(failed++))
+            }
+          }
+          return
+        }
         if (onlyIfUnread && !refill && !(await sink.fillsState(identity))?.unread) return
         while (alive() && link === 'live') {
           refill = false

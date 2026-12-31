@@ -412,7 +412,7 @@ export function createReader(options: {
     if (!hasPerp) return []
     const found = new Map<string, ReportedCashflow>()
     let start = Math.max(0, from)
-    for (let page = 0; page < 20; page += 1) {
+    for (;;) {
       const rows = await perp.call<FundingIncomeRaw[]>('GET', '/fapi/v1/income', {
         incomeType: 'FUNDING_FEE',
         startTime: start,
@@ -429,6 +429,13 @@ export function createReader(options: {
     }
     return [...found.values()].sort((a, b) => a.time - b.time)
   }
+
+  const fundingHistory = (since: number | null) =>
+    runInBackground(() => {
+      const readAt = now()
+      const from = Math.max(readAt - HISTORY_MS, since ?? readAt - FIRST_MS)
+      return funding(from, readAt)
+    })
 
   const fills = (input: Parameters<typeof readFills>[0]) => runInBackground(() => readFills(input))
   async function readFills(input: {
@@ -504,6 +511,7 @@ export function createReader(options: {
     funds,
     fills,
     funding,
+    fundingHistory,
     hasPerp: () => hasPerp,
     algoHistory,
     learn,

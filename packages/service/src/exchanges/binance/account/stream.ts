@@ -112,6 +112,7 @@ export function createBinanceStream(options: {
   let up = false
   let perpSocket: ReconnectingSocket | null = null
   let perpTries = 0
+  let fundingFails = 0
   const timers = new Set<ReturnType<typeof setTimeout>>()
   const later = (ms: number, run: () => void) => {
     const timer = setTimeout(() => {
@@ -126,6 +127,7 @@ export function createBinanceStream(options: {
     const next = spotUp && perpUp
     if (next === up || closed) return
     up = next
+    if (!up) fundingFails = 0
     onLink(up ? 'up' : 'down')
   }
 
@@ -157,11 +159,11 @@ export function createBinanceStream(options: {
 
   let fundingBusy = false
   let fundingFrom: number | null = null
-  function touchFunding(from: number) {
+  function touchFunding(from: number, delay = FUNDS_SOON_MS) {
     fundingFrom = fundingFrom === null ? from : Math.min(fundingFrom, from)
     if (fundingBusy) return
     fundingBusy = true
-    later(FUNDS_SOON_MS, () => void loadFunding())
+    later(delay, () => void loadFunding())
   }
   async function loadFunding() {
     const from = fundingFrom
@@ -170,15 +172,20 @@ export function createBinanceStream(options: {
       fundingBusy = false
       return
     }
+    let failed = false
     try {
       const cashflows = await reader.funding(from, now())
+      fundingFails = 0
       if (!closed && up && cashflows.length > 0) push({ kind: 'cashflows', cashflows })
     } catch (error) {
+      failed = true
       log(`funding: ${asExchangeError(error).message}`)
+      fundingFrom = fundingFrom === null ? from : Math.min(fundingFrom, from)
     } finally {
       fundingBusy = false
     }
-    if (fundingFrom !== null && !closed && up) touchFunding(fundingFrom)
+    if (fundingFrom !== null && !closed && up)
+      touchFunding(fundingFrom, failed ? backoffDelay(fundingFails++, tuning.backoff) : FUNDS_SOON_MS)
   }
 
   // ---- 委托、成交 ----

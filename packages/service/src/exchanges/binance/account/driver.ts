@@ -85,6 +85,7 @@ export function createBinanceDriver(options: {
     config: reader.config,
     read: (_config, known) => reader.read(known),
     fills: reader.fills,
+    funding: reader.fundingHistory,
     stream,
     trade,
     direct: (uid) =>
