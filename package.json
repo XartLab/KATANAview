@@ -93,6 +93,7 @@
     "evidence:capture": "node scripts/capture-evidence.mjs",
     "test:visual": "node scripts/visual.mjs",
     "visual:approve": "pixelgate approve --out-dir e2e/visual/pixelgate",
+    "sweep:panels": "node scripts/panel-sweep.mjs",
     "test:journeys": "node scripts/journeys.mjs"
   },
   "dependencies": {
