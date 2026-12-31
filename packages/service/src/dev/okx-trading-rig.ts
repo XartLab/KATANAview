@@ -16,44 +16,51 @@ const demo = { provider: 'okx' as const, env: 'demo' as const, credentials: FAKE
 
 let fake: FakeOkx | null = null
 let live: LiveSources | null = null
+let activeTrading: Trading | null = null
 let abort: AbortController | null = null
+
+function closeService() {
+  abort?.abort()
+  activeTrading?.close()
+  live?.close()
+  abort = null
+  activeTrading = null
+  live = null
+}
 
 /** 关掉这一次的假 OKX 与连接；每个用例之后调。 */
 export async function stop() {
-  abort?.abort()
-  live?.close()
+  closeService()
   // 第一次连、断线重连都不许超过建连限速；接口超限的由各条测试自己看
   const over = fake?.limited.filter((pool) => pool === 'connects').length ?? 0
   await fake?.close()
-  fake = live = abort = null
+  fake = null
   if (over > 0) throw new Error(`OKX refused ${over} connects over the limit`)
 }
 
-export async function start(
-  options: { hedge?: boolean; acctLv?: string; sideLookupTimeoutMs?: number } & Pick<
-    FakeOkxOptions,
-    'demoInstruments'
-  > = {},
-) {
-  fake = await startFakeOkx({ demoInstruments: options.demoInstruments })
-  fake.account.setConfig({
-    perm: 'read_only,trade',
-    ...(options.hedge ? { posMode: 'long_short_mode' } : {}),
-    ...(options.acctLv ? { acctLv: options.acctLv } : {}),
-  })
+type StartOptions = {
+  hedge?: boolean
+  acctLv?: string
+  sideLookupTimeoutMs?: number
+  path?: string
+} & Pick<FakeOkxOptions, 'demoInstruments'>
+
+async function boot(okx: FakeOkx, options: StartOptions, nextCid: () => string) {
+  const dbPath = options.path ?? ':memory:'
   live = createLiveSources({
-    rest: { baseUrl: fake.url },
-    stream: { wsUrl: fake.wsUrl, reconnectMs: 20, log: () => {} },
+    rest: { baseUrl: okx.url },
+    stream: { wsUrl: okx.wsUrl, reconnectMs: 20, log: () => {} },
     account: {
-      baseUrl: fake.url,
-      wsUrl: fake.wsUrl,
+      baseUrl: okx.url,
+      wsUrl: okx.wsUrl,
       sideLookupTimeoutMs: options.sideLookupTimeoutMs,
     },
     vault: createMemoryVault(),
-    trading: (scope, venues) => createTrading({ scope, path: ':memory:', replayVenues: ['okx'], venues }),
+    trading: (scope, venues) => createTrading({ scope, path: dbPath, replayVenues: ['okx'], venues }),
   })
   const scope = live.hub.scope(MAIN_PRINCIPAL)!
   const trading: Trading = scope.trading!
+  activeTrading = trading
   await trading.ready
   const records = {
     accounts: new Map<string, Account>(),
@@ -93,9 +100,8 @@ export async function start(
     '账户进台账并标已连',
   )
   const accountId = [...records.accounts.values()][0].id
-  let n = 0
   const send = (op: string, params: Record<string, unknown>) =>
-    trading.host.request(op as never, { cid: `cid-${(n += 1)}`, ...params }, call) as Promise<{
+    trading.host.request(op as never, { cid: nextCid(), ...params }, call) as Promise<{
       ok: boolean
       id?: string
       code?: string
@@ -116,8 +122,12 @@ export async function start(
   }
   const orders = () => [...records.orders.values()]
   const trades = () => [...records.trades.values()]
+  const restart = async () => {
+    closeService()
+    return boot(okx, options, nextCid)
+  }
   return {
-    okx: fake,
+    okx,
     scope,
     manager,
     records,
@@ -129,7 +139,20 @@ export async function start(
     trades,
     trading,
     state: () => state,
+    closeService,
+    restart,
   }
+}
+
+export async function start(options: StartOptions = {}) {
+  fake = await startFakeOkx({ demoInstruments: options.demoInstruments })
+  fake.account.setConfig({
+    perm: 'read_only,trade',
+    ...(options.hedge ? { posMode: 'long_short_mode' } : {}),
+    ...(options.acctLv ? { acctLv: options.acctLv } : {}),
+  })
+  let n = 0
+  return boot(fake, options, () => `cid-${(n += 1)}`)
 }
 
 export const posts = (okx: FakeOkx, path: string) => okx.account.writes().filter((item) => item.path === path)

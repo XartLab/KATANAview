@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { clientOrderIdOf } from '@katanaview/execution'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { FAKE_CREDENTIALS } from '../dev/fake-okx-account.ts'
@@ -1162,5 +1165,138 @@ describe('只撤一条腿，另一条要留着（#3600）', () => {
     expect(t.orders().filter((row) => row.state === 'working')).toHaveLength(2)
     expect(await t.send('order.cancelAll', { account: t.accountId })).toMatchObject({ ok: true })
     await until(() => t.orders().every((row) => row.state !== 'working'), '两边一起撤掉')
+  })
+})
+
+describe('换止损途中重启（#3651）', () => {
+  const hasLiveStop = (t: Rig) => t.okx.account.resting().algos.some((algo) => algo.slTriggerPx !== undefined)
+
+  it('新止损受理后、撤旧止损前重启：重启后撤掉旧止损，全程至少留一张止损，加仓后触发只平设定数量', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kv-okx-replace-'))
+    const dbPath = join(dir, 'trading.db')
+    try {
+      const t1 = await start({ path: dbPath })
+      const oldStopId = await long(t1)
+      await until(() => t1.okx.account.resting().algos.length === 1, '旧止损已在假 OKX 挂出')
+      let crashed = false
+      let algosAtCrash = 0
+      t1.okx.account.intercept((path) => {
+        if (path === CANCEL_ALGO && !crashed) {
+          crashed = true
+          algosAtCrash = t1.okx.account.resting().algos.length
+          t1.closeService()
+          return { code: '50001', msg: 'Service crashed before cancel' }
+        }
+        return undefined
+      })
+      void t1.send('protection.set', { ...target(t1), takeProfit: '65000', stopLoss: '57000' }).catch(() => {})
+      await until(() => crashed, '新止损已受理、撤旧止损前崩溃')
+      t1.okx.account.intercept(() => undefined)
+      // 崩溃瞬间新旧两张止损都在交易所挂着，绝无空窗
+      expect(algosAtCrash).toBe(2)
+      expect(t1.okx.account.resting().algos).toHaveLength(2)
+
+      const t2 = await t1.restart()
+      await until(() => {
+        expect(hasLiveStop(t2)).toBe(true)
+        return t2.okx.account.resting().algos.length === 1 && orderOf(t2, oldStopId)?.state === 'canceled'
+      }, '重启后认出并撤掉多出来的旧止损')
+      const [surviving] = t2.okx.account.resting().algos
+      expect(surviving).toMatchObject({ slTriggerPx: '57000', sz: '1' })
+
+      // 同方向再加 1 张（总共 2 张），旧止损（58000）已撤不会触发；触发新止损（57000）只平设定的 1 张
+      expect((await t2.placeReady({ type: 'market', qty: '0.01' })).ok).toBe(true)
+      await until(() => t2.okx.account.positionSize(INST) === '2', '同方向加仓至 2 张')
+      expect(t2.okx.account.resting().algos.every((algo) => algo.slTriggerPx !== '58000')).toBe(true)
+      t2.okx.account.triggerAlgo(surviving!.algoClOrdId, 'sl')
+      await until(() => t2.okx.account.positionSize(INST) === '1', '触发只平设定的 1 张，不因旧止损多平')
+    } finally {
+      await stop()
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('停机期间新止损在交易所被撤掉：重启核实后不撤旧止损，仓位始终有保护', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kv-okx-replace-gone-'))
+    const dbPath = join(dir, 'trading.db')
+    try {
+      const t1 = await start({ path: dbPath })
+      const oldStopId = await long(t1)
+      let crashed = false
+      t1.okx.account.intercept((path) => {
+        if (path === CANCEL_ALGO && !crashed) {
+          crashed = true
+          t1.closeService()
+          return { code: '50001', msg: 'Service crashed before cancel' }
+        }
+        return undefined
+      })
+      void t1.send('protection.set', { ...target(t1), takeProfit: '65000', stopLoss: '57000' }).catch(() => {})
+      await until(() => crashed, '新止损受理后、撤旧止损前崩溃')
+      t1.okx.account.intercept(() => undefined)
+      const addedAlgo = t1.okx.account.resting().algos.find((algo) => algo.slTriggerPx === '57000')
+      expect(addedAlgo).toBeDefined()
+      // 模拟停机期间新止损在交易所端被撤
+      t1.okx.account.cancelAlgo(addedAlgo!.algoClOrdId)
+
+      const t2 = await t1.restart()
+      await until(
+        () => t2.orders().some((row) => row.stopPrice === '57000' && row.state === 'canceled'),
+        '重启核实到新止损已撤',
+      )
+      await quiet()
+      expect(orderOf(t2, oldStopId)?.state).toBe('working')
+      expect(t2.okx.account.resting().algos).toMatchObject([{ slTriggerPx: '58000', sz: '1' }])
+    } finally {
+      await stop()
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('分档换止损第二档被拒、回滚第一档前重启：重启后回滚残缺新档，完整保留原来的全仓止损', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kv-okx-replace-levels-'))
+    const dbPath = join(dir, 'trading.db')
+    try {
+      const t1 = await start({ path: dbPath })
+      const placed = await t1.placeReady({ type: 'market', qty: '0.02', stopLoss: '57000' })
+      const oldStopId = (placed as { ids?: string[] }).ids![1]!
+      await until(() => t1.trades().length === 1, '开仓 2 张成交')
+      let crashed = false
+      t1.okx.account.intercept((path, body) => {
+        if (path === ALGO && (body as { slTriggerPx?: string }).slTriggerPx === '56000')
+          return { code: '51008', msg: 'Insufficient balance' }
+        if (path === CANCEL_ALGO && !crashed) {
+          crashed = true
+          t1.closeService()
+          return { code: '50001', msg: 'Service crashed before rollback' }
+        }
+        return undefined
+      })
+      void t1
+        .send('protection.set', {
+          ...target(t1),
+          positionQty: '0.02',
+          expectedExits: [{ id: oldStopId, rev: orderOf(t1, oldStopId)!.rev }],
+          levels: [
+            { qty: '0.01', takeProfit: '64000', stopLoss: '58000' },
+            { qty: '0.01', takeProfit: '65000', stopLoss: '56000' },
+          ],
+        })
+        .catch(() => {})
+      await until(() => crashed, '第一档已挂出、第二档被拒且尚未回滚第一档时崩溃')
+      t1.okx.account.intercept(() => undefined)
+      expect(t1.okx.account.resting().algos).toHaveLength(2)
+
+      const t2 = await t1.restart()
+      await until(() => {
+        expect(hasLiveStop(t2)).toBe(true)
+        return t2.okx.account.resting().algos.length === 1
+      }, '重启后回滚残缺的第一档新保护单')
+      expect(orderOf(t2, oldStopId)?.state).toBe('working')
+      expect(t2.okx.account.resting().algos).toMatchObject([{ slTriggerPx: '57000', sz: '2' }])
+    } finally {
+      await stop()
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })
