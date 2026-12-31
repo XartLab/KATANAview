@@ -1151,18 +1151,36 @@ test.describe('多场所共用一套工作台', () => {
             }
             return null
           }, fillTime)
-        await expect.poll(arrow, { timeout: 15000 }).not.toBeNull()
-        const point = (await arrow())!
-        await page.mouse.click(point.x, point.y)
+        // 回图时价格轴逐帧缩放，首个命中位置在实际点击时可能已经移出箭头。
+        let previous: Awaited<ReturnType<typeof arrow>> = null
+        await expect
+          .poll(
+            async () => {
+              const point = await arrow()
+              const stable = point && previous?.x === point.x && previous.y === point.y
+              previous = point
+              if (point) await page.mouse.move(point.x, point.y)
+              return stable
+            },
+            { intervals: [120], timeout: 15000 },
+          )
+          .toBe(true)
+        await page.mouse.down()
+        await page.mouse.up()
         const head = dialog.getByTestId('order-trace-head')
         const loss = dialog.getByRole('group', { name: '本单执行损耗' })
         await expect(head).toContainText('CN-16-2')
         await expect(loss).toContainText('损耗 15 CNY')
         await shot(page, 'cn-merged-fill')
-        await dialog.getByRole('combobox', { name: '切换标记中的委托' }).click()
+        const switchOrder = dialog.getByRole('combobox', { name: '切换标记中的委托' })
+        await switchOrder.click()
         await page.getByRole('option', { name: /CN-16-1/ }).click()
         await expect(head).toContainText('CN-16-1')
         await expect(loss).toContainText('损耗 10 CNY')
+        await switchOrder.click()
+        await page.getByRole('option', { name: /CN-16-2/ }).click()
+        await expect(head).toContainText('CN-16-2')
+        await expect(loss).toContainText('损耗 15 CNY')
       })
     },
   )
