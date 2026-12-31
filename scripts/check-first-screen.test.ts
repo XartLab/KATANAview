@@ -4,7 +4,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
-import { firstScreenAssets, mb } from './check-first-screen.mjs'
+import { firstScreenAssets, isEntrypoint, mb } from './check-first-screen.mjs'
 
 const setupFixture = (root: string) => {
   for (const dir of ['scripts', 'dist/assets']) mkdirSync(join(root, dir), { recursive: true })
@@ -55,5 +55,28 @@ describe('首屏体积检查', () => {
     } finally {
       rmSync(parent, { recursive: true, force: true })
     }
+  })
+
+  it('入口判断兼容 Windows 盘符大小写、正反斜杠、空格、8.3 短路径与 UNC', () => {
+    const identity = (p: string) => p
+    const win = { platform: 'win32', realpath: identity }
+    const winUrl = 'file:///C:/repo/scripts/check-first-screen.mjs'
+    const spaceUrl = 'file:///C:/my%20repo/scripts/check-first-screen.mjs'
+    const uncUrl = 'file://server/share/scripts/check-first-screen.mjs'
+    const shortUrl = 'file:///C:/Users/runneradmin/repo/scripts/check-first-screen.mjs'
+    const shortArg = 'C:\\Users\\RUNNER~1\\repo\\scripts\\check-first-screen.mjs'
+    const shortOpt = { platform: 'win32', realpath: (p: string) => p.replace('RUNNER~1', 'runneradmin') }
+    const linux = { platform: 'linux', realpath: identity }
+    const linuxUrl = 'file:///repo/scripts/check-first-screen.mjs'
+
+    expect(isEntrypoint('C:\\repo\\scripts\\check-first-screen.mjs', winUrl, win)).toBe(true)
+    expect(isEntrypoint('c:\\Repo\\scripts\\check-first-screen.mjs', winUrl, win)).toBe(true)
+    expect(isEntrypoint('C:/repo/scripts/./check-first-screen.mjs', winUrl, win)).toBe(true)
+    expect(isEntrypoint('C:\\my repo\\scripts\\check-first-screen.mjs', spaceUrl, win)).toBe(true)
+    expect(isEntrypoint('\\\\server\\share\\scripts\\check-first-screen.mjs', uncUrl, win)).toBe(true)
+    expect(isEntrypoint(shortArg, shortUrl, shortOpt)).toBe(true)
+    expect(isEntrypoint('C:\\repo\\scripts\\other.mjs', winUrl, win)).toBe(false)
+    expect(isEntrypoint('', winUrl, win)).toBe(false)
+    expect(isEntrypoint('/Repo/scripts/check-first-screen.mjs', linuxUrl, linux)).toBe(false)
   })
 })
