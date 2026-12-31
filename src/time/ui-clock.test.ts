@@ -54,13 +54,7 @@ describe('统一界面时钟（src/time/ui-clock）', () => {
 
     virtual.advance(50)
     expect(uiNow()).toBe(10_050)
-    expect(events).toEqual([
-      'raf1@10016',
-      'fast@10025',
-      'raf2@10032',
-      'fast@10050',
-      'slow@10050',
-    ])
+    expect(events).toEqual(['raf1@10016', 'fast@10025', 'raf2@10032', 'fast@10050', 'slow@10050'])
 
     stopFast()
     stopSlow()
