@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: Cancelling orders in bulk (E, X or the trade line menu on the chart, and Cancel all in quick trade and market depth) now asks for confirmation when it would remove a stop-loss. Cancelling only ordinary orders stays one keypress. Only the orders listed in the dialog are cancelled, and orders synced from an exchange whose type is unknown are treated as stops.
+time: 2026-12-30T18:30:00Z

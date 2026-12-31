@@ -1359,6 +1359,8 @@ export type PanelHarness = {
   replayTemplates(): ReplayTemplate[]
   /** 我的脚本（个人偏好里存的指标脚本）。 */
   scripts(): SavedScript[]
+  /** 往我的脚本里存一份。 */
+  saveScript(name: string, script: string): Promise<unknown>
   screens(): Screen[]
   watchlists(): Watchlist[]
   /** 改弹出提示用的告警设置（toasts=on）。 */
@@ -1556,6 +1558,7 @@ const harness: PanelHarness = {
   savedReplay: () => store.state.workspace.workspaces.find((item) => item.id === 'harness')?.replay ?? null,
   replayTemplates: () => store.state.prefs.replayTemplates,
   scripts: () => store.state.prefs.scripts,
+  saveScript: (name, script) => host.scriptLibraryAction({ type: 'create', name, script, language: 'pine' }),
   screens: () => store.state.prefs.screens,
   watchlists: () => store.state.prefs.watchlists,
   toastPrefs: (patch) => agentController.setAlertPrefs(patch),
