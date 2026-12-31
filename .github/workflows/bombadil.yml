@@ -9,6 +9,7 @@ on:
     paths:
       - '.github/workflows/bombadil.yml'
       - 'specs/ui/**'
+      - 'scripts/e2e-build.mjs'
       - 'e2e/bombadil-start.ts'
       - 'e2e/paper-setup.ts'
       - 'e2e/journeys/strategy-markets.ts'
@@ -42,9 +43,23 @@ jobs:
         with:
           node-version: 22
       - run: bash scripts/ci/pnpm-install.sh
+      - id: source
+        run: |
+          hash=$(node scripts/e2e-build.mjs app --hash-only)
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v5
+        id: app-cache
+        with:
+          path: node_modules/.cache/katana-e2e/app
+          key: bombadil-app-${{ runner.os }}-${{ runner.arch }}-${{ steps.source.outputs.hash }}
       - run: bash specs/ui/run.sh
         env:
           BOMBADIL_TIME: ${{ github.event_name == 'pull_request' && '45s' || '200s' }}
+      - uses: actions/cache/save@v5
+        if: ${{ !cancelled() && steps.app-cache.outputs.cache-hit != 'true' && hashFiles('node_modules/.cache/katana-e2e/app/.stamp') != '' }}
+        with:
+          path: node_modules/.cache/katana-e2e/app
+          key: ${{ steps.app-cache.outputs.cache-primary-key }}
       - if: always()
         run: |
           for summary in test-results/bombadil.*/summary.txt; do

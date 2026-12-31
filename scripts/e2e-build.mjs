@@ -23,6 +23,7 @@ const IGNORED = [
   /^(docs|design|factory|\.claude|\.agents|\.changes|\.github|blob-report|test-results|playwright-report)\//,
   /\.md$/,
   /\.test\.tsx?$/,
+  /^specs\/ui\//,
   /^e2e\/(?!harness\/|vite[^/]*\.ts$|local-service-support\.ts$)/,
   /^packages\/[^/]+\/(e2e|bench|docs)\//,
 ]
@@ -48,11 +49,12 @@ export function sourceHash(target, files, readText = (path) => readFileSync(join
 }
 
 function listFiles() {
-  const { stdout } = spawnSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+  const { stdout, error, status } = spawnSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
     cwd: ROOT,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
   })
+  if (error || status !== 0) throw error ?? new Error('git ls-files failed')
   return stdout.split('\0').filter(Boolean)
 }
 
@@ -62,6 +64,10 @@ function main() {
   const outDir = outDirOf(target)
   const stamp = join(outDir, '.stamp')
   const hash = sourceHash(target, listFiles())
+  if (process.argv[3] === '--hash-only') {
+    console.log(hash)
+    return
+  }
   if (process.env.E2E_REBUILD !== '1' && existsSync(stamp) && readFileSync(stamp, 'utf8') === hash) {
     console.log(`[e2e-build] ${target}：源码没变，用已有的打包产物（${outDir}；E2E_REBUILD=1 强制重打）`)
     return

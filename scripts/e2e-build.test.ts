@@ -25,6 +25,7 @@ describe('浏览器测试打包的源码哈希（#1678）：没变就跳过打�
     const extra = { ...base, 'e2e/chart-bars.spec.ts': 'x', 'src/a.test.ts': 'x', 'docs/a.md': 'x' }
     const files = Object.keys(extra)
     const before = sourceHash('app', files, read(extra))
+    expect(sourceHash('app', [...files, 'specs/ui/properties.ts', 'specs/ui/run.sh'], read(extra))).toBe(before)
     const changed = { ...extra, 'e2e/chart-bars.spec.ts': 'y', 'src/a.test.ts': 'y', 'docs/a.md': 'y' }
     expect(sourceHash('app', files, read(changed))).toBe(before)
   })

@@ -9,7 +9,7 @@ export {
   noUnhandledPromiseRejections,
 } from '@antithesishq/bombadil/browser/defaults'
 // 默认导航在工作台加载完前反复刷新。保留随机操作，允许连续等待首屏。
-import { clicks, inputs, scroll, waitOnce } from '@antithesishq/bombadil/browser/defaults/actions'
+import { clicks, inputs, scroll } from '@antithesishq/bombadil/browser/defaults/actions'
 
 const invalidReading = extract(({ document }) =>
   /\b(?:NaN|undefined|Infinity)\b|\[object Object\]/.test(document.body?.innerText ?? ''),
@@ -60,7 +60,8 @@ export const workbenchActions = weighted([
   [25, clicks],
   [20, inputs],
   [10, scroll],
-  [4, waitOnce],
+  // 首屏跳转到工作台时可能连续数帧没有控件。没有实际点击的运行仍由 run.sh 判失败。
+  [4, 'Wait'],
 ])
 
 // 从屏幕读出结果，独立于应用的路由和风险计算。
