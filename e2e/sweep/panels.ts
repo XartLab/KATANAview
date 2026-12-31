@@ -231,6 +231,24 @@ function watchShift() {
   }).observe({ type: 'layout-shift', buffered: true })
 }
 
+/** 没数据时要用一句话说为什么没有：只剩「—」，或「--板」这种半句话，都算没说。 */
+function bareEmpty(): Finding[] {
+  const root =
+    document.querySelector<HTMLElement>('#pane .kc-pane-content') ?? document.querySelector<HTMLElement>('#pane')
+  const text = root?.innerText ?? ''
+  const half = /(—|--|––)\s?(板|只|家|个|天|次)/.exec(text)
+  const found: Finding[] = []
+  if (half) found.push({ rule: 'half-empty', what: '没数据时留着半句话', where: '#pane', text: half[0] })
+  if (/—/.test(text) && !/没有|暂无|还没|未|无数据|取不到|不可用/.test(text))
+    found.push({
+      rule: 'bare-empty',
+      what: '没数据时只画「—」，没说为什么',
+      where: '#pane',
+      text: text.replace(/\s+/g, ' ').slice(0, 80),
+    })
+  return found
+}
+
 const pause = (page: Page, ms: number) => page.evaluate((t) => new Promise((done) => setTimeout(done, t)), ms)
 
 for (const item of items) {
@@ -315,6 +333,7 @@ for (const item of items) {
         const tables = await worst.evaluate(() => (window as unknown as { sweepTables: number }).sweepTables)
         if (tables === 0) continue
         note((await worst.evaluate(measure)).filter((f) => f.rule !== 'wordy'))
+        if (mode === 'empty') note(await worst.evaluate(bareEmpty))
         await shot(worst, size)
       } catch (error) {
         noOpen(error)
