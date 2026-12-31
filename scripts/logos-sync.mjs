@@ -12,6 +12,13 @@ import { pathToFileURL } from 'node:url'
 import { companyMark } from '@katana-icons/company'
 
 const HEADERS = { 'user-agent': 'Mozilla/5.0' }
+// 一页公司资料实测 0.4–0.8 秒，一份美股名单 1.5–2.6 秒（2026-12-31，各取十来次）；等待放到十倍以上，只防一直不回。
+const PROFILE_TIMEOUT_MS = 25_000
+const LISTED_TIMEOUT_MS = 30_000
+/** 一页都不能少，偶尔会回「服务器繁忙」；四次还不行就报错，不拿残缺名单往下走。 */
+const PROFILE_TRIES = 4
+/** 同时开的网站数。抽两批 A 股各 390 家：开 100 个要 50 秒以上，400 个 38 秒，都取到 197 张（2026-12-31）。 */
+const CONCURRENCY = '400'
 const PROFILES = 'https://datacenter.eastmoney.com/securities/api/data/v1/get'
 const LISTED = 'https://www.nasdaqtrader.com/dynamic/SymDir'
 const CN_VENUES = { SH: 'XSHG', SZ: 'XSHE', BJ: 'BJSE' }
@@ -31,11 +38,11 @@ const circle = (inner) =>
 
 /** 建站工具和框架自带的图标（WordPress、Vue、React、Webflow、阿里云、空白文件……）：公司没换掉默认图，不算它的徽标。按文件 sha1 前 12 位认。 */
 const STOCK_ICONS = new Set(
-  '0209760c8e31 027f41ebf680 0686d0c35f2f 116425cfc132 1c0c85678ae9 1c3671510d60 27608d84e28f 2a62bdd689a8 384023452346 55263cd7da57 5a55b83e73be 5f0926ba6bec 60039efa3dc2 7f4f2d68782a 8f20cc5b884b 9731f9b9fd5e 9bdf72a290af 9ecfcc8f0ead a97daa53750e abbe5f24dae7 ad0186b2ab69 be24ecf5ff3f c0605efed936 c2cd244001ee c3532d39f298 cab5cc2527a6 e5c92646c68b ee4c109d5bee f1f1489abece'.split(
+  '1120538c77ad 0209760c8e31 027f41ebf680 0686d0c35f2f 116425cfc132 1c0c85678ae9 1c3671510d60 27608d84e28f 2a62bdd689a8 384023452346 55263cd7da57 5a55b83e73be 5f0926ba6bec 60039efa3dc2 7f4f2d68782a 8f20cc5b884b 9731f9b9fd5e 9bdf72a290af 9ecfcc8f0ead a97daa53750e abbe5f24dae7 ad0186b2ab69 be24ecf5ff3f c0605efed936 c2cd244001ee c3532d39f298 cab5cc2527a6 e5c92646c68b ee4c109d5bee f1f1489abece'.split(
     ' ',
   ),
 )
-/** 再大就是没压缩过的原图，列表里几十张会拖慢页面。 */
+/** 再大就是没压缩过的原图，列表里几十张会拖慢页面。2026-12-31 全市场 7869 张：中位 4KB，99% 在 134KB 以内，超过 400KB 的 13 张、最大 2.4MB。 */
 const MAX_BYTES = 400_000
 
 /** .ico 里常有十来个尺寸：只留 64 像素以上最小的一个，都不到就留最大的。 */
@@ -54,7 +61,7 @@ export function slimIco(bytes) {
 }
 
 /** 能用就给字节，默认图标、过大的给空。 */
-function usableIcon(file) {
+export function usableIcon(file) {
   const raw = readFileSync(file)
   if (STOCK_ICONS.has(createHash('sha1').update(raw).digest('hex').slice(0, 12))) return undefined
   const bytes = file.endsWith('.ico') ? slimIco(raw) : raw
@@ -89,12 +96,12 @@ async function profiles(report, source, industry) {
     for (let attempt = 1; ; attempt++) {
       try {
         const body = await (
-          await fetch(`${PROFILES}?${query}`, { headers: HEADERS, signal: AbortSignal.timeout(25_000) })
+          await fetch(`${PROFILES}?${query}`, { headers: HEADERS, signal: AbortSignal.timeout(PROFILE_TIMEOUT_MS) })
         ).json()
         if (body.result) return body.result
         throw new Error(body.message)
       } catch (error) {
-        if (attempt === 4) throw new Error(`公司资料第 ${number} 页没取到`, { cause: error })
+        if (attempt === PROFILE_TRIES) throw new Error(`公司资料第 ${number} 页没取到`, { cause: error })
       }
     }
   }
@@ -144,7 +151,10 @@ async function usMarket() {
   )
   const out = []
   for (const file of ['nasdaqlisted', 'otherlisted']) {
-    const response = await fetch(`${LISTED}/${file}.txt`, { headers: HEADERS, signal: AbortSignal.timeout(30_000) })
+    const response = await fetch(`${LISTED}/${file}.txt`, {
+      headers: HEADERS,
+      signal: AbortSignal.timeout(LISTED_TIMEOUT_MS),
+    })
     for (const { symbol, venue, name } of listedStocks(await response.text(), file)) {
       const profile = known.get(symbol)
       out.push({
@@ -177,7 +187,7 @@ function fetchIcons(list, out, extra = []) {
   return new Promise((done, fail) => {
     const child = spawn(
       process.execPath,
-      [bin, 'sync', '--list', list, '--out', out, '--config', config, '--concurrency', '400', ...extra],
+      [bin, 'sync', '--list', list, '--out', out, '--config', config, '--concurrency', CONCURRENCY, ...extra],
       {
         stdio: ['ignore', 'ignore', 'inherit'],
         // 域名解析默认只有 4 个线程，几百个网站会全堵在那一步。

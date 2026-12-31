@@ -2,9 +2,15 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { inflateSync } from 'node:zlib'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 // @ts-expect-error 脚本是 .mjs，没有类型
-import { domainOf, finish, listedStocks, slimIco } from './logos-sync.mjs'
+import { domainOf, finish, listedStocks, slimIco, usableIcon } from './logos-sync.mjs'
+
+/** 名单里那张全白的占位图标（压缩过）。 */
+const STOCK_SAMPLE = inflateSync(
+  Buffer.from('eNrtybENgDAQQ9FPT40oKK7MGIyWcbIlGEXMQMF/J7vwwZKrIr0zVtiAlmTiZO6Pnl8dM69LkiRJ0m/wsRvTDfdw', 'base64'),
+)
 
 const dirs: string[] = []
 afterEach(() => {
@@ -56,6 +62,18 @@ describe('股票徽标下载', () => {
     expect(slim.length).toBe(25)
     expect([slim.readUInt16LE(4), slim[6], slim.readUInt32LE(18)]).toEqual([1, 64, 22])
     expect([...slim.subarray(22)]).toEqual([7, 7, 7])
+  })
+
+  it('建站工具的默认图标和超过 400KB 的图不用，正好 400KB 的用', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'logos-'))
+    dirs.push(dir)
+    const file = join(dir, 'a.png')
+    writeFileSync(file, Buffer.alloc(400_000))
+    expect(usableIcon(file)).toHaveLength(400_000)
+    writeFileSync(file, Buffer.alloc(400_001))
+    expect(usableIcon(file)).toBeUndefined()
+    writeFileSync(file, STOCK_SAMPLE)
+    expect(usableIcon(file)).toBeUndefined()
   })
 
   it('每只都有图：下到官网图标的用图标，没下到的生成；清单是页面认的 entries 数组', () => {
