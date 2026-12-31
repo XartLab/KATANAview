@@ -28628,6 +28628,10 @@ msgstr "脚本读的 {0} 超过一次能取的 {MAX_SERIES_BARS} 根，图上缺
 msgid "脚本读的其他品种和周期超过 {MAX_SERIES} 个，这次没有算。"
 msgstr "脚本读的其他品种和周期超过 {MAX_SERIES} 个，这次没有算。"
 
+#: src/analysis/script/library.ts
+msgid "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
+msgstr "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
+
 #: src/analysis/pine/study.ts
 msgid "脚本运行出错"
 msgstr "脚本运行出错"

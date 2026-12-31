@@ -2912,10 +2912,6 @@ msgstr "Empty script. Paste code."
 msgid "config.invalidScript"
 msgstr "Script source must be text"
 
-#: src/panels/kit/order/FillNotice.tsx
-msgid "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
-msgstr "Script exceeds {MAX_SCRIPT_CHARS} characters. Shorten it to save."
-
 #: src/panels/kit/alerts/alerts.ts
 msgid "脚本跑不起来"
 msgstr "The script fails to run"

@@ -11,7 +11,7 @@ const EditorBody = lazyBody(() => import('./EditorBody'), 'EditorBody')
 const fields = (): FieldSpec[] => [
   { key: 'file', label: t`我的脚本`, tab: 'view', type: 'text', default: '', maxLength: 64 },
   { key: 'chart', label: t`图表`, tab: 'view', type: 'text', default: '', maxLength: 128 },
-  { key: 'source', label: t`脚本`, tab: 'view', type: 'text', default: '', maxLength: Infinity },
+  { key: 'source', label: t`脚本`, tab: 'view', type: 'text', default: '', maxLength: null },
 ]
 
 export const editorSpec: PanelSpec = {

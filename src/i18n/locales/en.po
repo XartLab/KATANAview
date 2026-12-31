@@ -28628,6 +28628,10 @@ msgstr ""
 msgid "脚本读的其他品种和周期超过 {MAX_SERIES} 个，这次没有算。"
 msgstr ""
 
+#: src/analysis/script/library.ts
+msgid "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
+msgstr "Script exceeds {MAX_SCRIPT_CHARS} characters. Shorten it to save."
+
 #: src/analysis/pine/study.ts
 msgid "脚本运行出错"
 msgstr "The script failed to run"
