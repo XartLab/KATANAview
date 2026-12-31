@@ -425,21 +425,33 @@ export function traceEntries(ctx: PanelContext, orderIds: readonly string[]): Me
   ]
 }
 
-/** 单击图上的成交标记：有委托号就打开那张单的追踪（#1992）；没有委托号的成交（补录的）没有链路可追，不动。 */
-export function traceFillMarker(host: PanelHost, ctx: PanelContext, hovered: string | null | undefined): boolean {
-  if (!hovered?.startsWith(FILL_MARKER_HIT)) return false
+/** 只从本帧命中的成交里找单。选择可以改变先后，不能把另一个账户或品种的委托加进来。 */
+export function traceFillMarker(
+  host: PanelHost,
+  ctx: PanelContext,
+  hovered: string | null | undefined,
+  markerIds?: (id: string) => readonly string[],
+  preferred?: string,
+): boolean {
+  const symbol = ctx.instance.symbol
+  if (!symbol || !hovered?.startsWith(FILL_MARKER_HIT)) return false
   const id = hovered.slice(FILL_MARKER_HIT.length)
+  const ids = new Set(markerIds ? markerIds(id) : [id])
+  if (!ids.has(id)) return false
   const focus = instanceFocus(host, ctx)
+  let orders: string[]
   if (focus !== undefined) {
-    const symbol = ctx.instance.symbol
-    if (!symbol) return false
-    const [orderId] = instanceTraceIds(focus, symbol, (fill) => fill.id === id)
-    if (!orderId) return false
-    ctx.openPanelDialog('trace', { orderId })
-    return true
+    orders = instanceTraceIds(focus, symbol, (fill) => ids.has(fill.id))
+  } else {
+    const byFill = new Map<string, string>()
+    for (const trade of host.ledger.queryAll({ kind: 'trades', instrument: symbol }) as Trade[]) {
+      if (trade.kind === 'fill' && trade.instrument === symbol && trade.orderId && ids.has(trade.id))
+        byFill.set(trade.id, trade.orderId)
+    }
+    orders = [...new Set([...ids].flatMap((key) => byFill.get(key) ?? []))]
   }
-  const trade = (host.ledger.queryAll({ kind: 'trades' }) as Trade[]).find((item) => item.id === id)
-  if (!trade || trade.orderId === null) return false
-  ctx.openPanelDialog('trace', { orderId: trade.orderId })
+  const orderId = preferred && orders.includes(preferred) ? preferred : orders[0]
+  if (!orderId) return false
+  ctx.openPanelDialog('trace', { orderId, ...(orders.length > 1 ? { markerOrders: orders } : {}) })
   return true
 }

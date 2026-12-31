@@ -146,7 +146,7 @@ export function OrderProgressTable(props: Props) {
       const changed = ctx.dispatch({ type: 'symbol', symbol })
       if (!changed.ok) return setNotice(changed.message)
     }
-    const result = ctx.dispatch({ type: 'showRange', symbol, from: row.time, to: row.time })
+    const result = ctx.dispatch({ type: 'showRange', symbol, from: row.time, to: row.time, orderId: row.id })
     if (!result.ok) setNotice(result.message)
   }
   return (

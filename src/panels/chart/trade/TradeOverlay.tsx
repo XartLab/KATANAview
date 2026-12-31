@@ -329,7 +329,19 @@ export function TradeOverlay({
   useEffect(() => {
     if (api) drawLinks(api)
   }, [api, linkSignature])
-  const traceMarker = useEffectEvent((hovered: string | null) => traceFillMarker(host, ctx, hovered))
+  const linkedOrder = useRef<{ symbol: string; orderId: string } | null>(null)
+  useEffect(() => {
+    if (linkedOrder.current?.symbol !== symbol) linkedOrder.current = null
+  }, [symbol])
+  const traceMarker = useEffectEvent((hovered: string | null) =>
+    traceFillMarker(
+      host,
+      ctx,
+      hovered,
+      api?.fillMarkerIds,
+      linkedOrder.current?.symbol === symbol ? linkedOrder.current.orderId : undefined,
+    ),
+  )
   useEffect(() => {
     if (!api) return
     return api.subscribeClick((event) => {
@@ -342,6 +354,8 @@ export function TradeOverlay({
   useEffect(
     () =>
       host.link.subscribe(chartId, (message) => {
+        if (message.type === 'show')
+          linkedOrder.current = message.orderId ? { symbol: message.symbol, orderId: message.orderId } : null
         if (message.type === 'orderEditDecide') layer.current?.decide(message.line, message.confirm)
       }),
     [host, chartId],

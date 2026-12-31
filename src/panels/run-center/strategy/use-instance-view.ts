@@ -23,6 +23,7 @@ import {
   instanceCostTrips,
   instanceKey,
   orderSelection,
+  matchesOrder,
   selectionFor,
   type Selection,
 } from './selection'
@@ -99,8 +100,17 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
   const follow = useEffectEvent((instrument: string, at: number | null) => {
     if (ctx.instance?.group == null) return
     if (ctx.instance.symbol !== instrument) ctx.dispatch({ type: 'symbol', symbol: instrument })
-    if (at !== null)
-      ctx.dispatch({ type: 'showRange', symbol: instrument, from: at, to: at, ...(trip ? { trip } : {}) })
+    if (at !== null) {
+      const orderId = order && selected?.orders.find((item) => matchesOrder(item, order))?.ledgerId
+      ctx.dispatch({
+        type: 'showRange',
+        symbol: instrument,
+        from: at,
+        to: at,
+        ...(trip ? { trip } : {}),
+        ...(orderId ? { orderId } : {}),
+      })
+    }
   })
   const at = fill?.tsEvent ?? null
   useEffect(() => {

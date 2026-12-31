@@ -137,6 +137,26 @@ describe('运行中心的实例焦点', () => {
       trips: [],
     })
   })
+  it('合并箭头优先追到选中的第二张子单，只列命中组，忽略失效焦点、其他品种和重复成交', () => {
+    const fills = ['a', 'b', 'b', 'other'].map((orderId, i) => ({
+      id: String(i),
+      orderId,
+      instrument: i === 3 ? 'other' : symbol,
+      kind: 'fill',
+    }))
+    const host = { ledger: { queryAll: () => fills } } as unknown as PanelHost
+    const openPanelDialog = vi.fn()
+    const ctx = { workspaceId: 'w', instance: { symbol, group: 'A' }, openPanelDialog } as unknown as PanelContext
+    const hit = FILL_MARKER_HIT + '0'
+    const merged = () => ['0', '1', '2', '3']
+    expect(traceFillMarker(host, ctx, hit, merged, 'b')).toBe(true)
+    expect(openPanelDialog).toHaveBeenLastCalledWith('trace', { orderId: 'b', markerOrders: ['a', 'b'] })
+    traceFillMarker(host, ctx, hit, merged, 'other')
+    expect(openPanelDialog).toHaveBeenLastCalledWith('trace', { orderId: 'a', markerOrders: ['a', 'b'] })
+    expect(traceFillMarker(host, ctx, hit, () => [], 'b')).toBe(false)
+    expect(openPanelDialog).toHaveBeenCalledTimes(2)
+  })
+
   it('点击和右键只追踪实例已核实的台账单，陈旧的标记与无归属记录不回退到账户查询', () => {
     const queryAll = vi.fn(() => [{ id: 'other', instrument: symbol, kind: 'fill', time: 1, orderId: 'other-order' }])
     const host = { ledger: { queryAll } } as unknown as PanelHost
@@ -150,6 +170,7 @@ describe('运行中心的实例焦点', () => {
     const release = publishInstanceFocus(host, ctx, focus)
     expect(fillOrdersAt(host, ctx, span)).toEqual(['order-a'])
     expect(traceFillMarker(host, ctx, hit)).toBe(true)
+    expect(traceFillMarker(host, ctx, hit, (id) => [id, 'other'], 'other-order')).toBe(true)
     expect(ctx.openPanelDialog).toHaveBeenCalledWith('trace', { orderId: 'order-a' })
     expect(traceFillMarker(host, ctx, FILL_MARKER_HIT + 'other')).toBe(false)
     release?.()

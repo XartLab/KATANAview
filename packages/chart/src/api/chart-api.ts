@@ -202,6 +202,8 @@ export type ChartApi = {
    * 画在成交时间所在的那根 K 线上，不在可见范围的不画。给空数组摘掉全部。
    */
   setFillMarkers(markers: readonly FillMarker[]): void
+  /** 按命中箭头的标记 id 取本帧合并的所有标记 id，未画出时为空。 */
+  fillMarkerIds(id: string): readonly string[]
   /**
    * 序列标记（#1820，照 Lightweight Charts 的 createSeriesMarkers）：整份替换；挂在 K 线时间上，可悬停出说明、可被单击与右键命中
    * （命中的 id 是 `mark:series:${id}`，用 hitInfo 取说明与价）。

@@ -44,6 +44,7 @@ import { translateMessage } from '../../i18n/translate-message'
 import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
+import { Select } from '../../ui/Select'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { ListTable, type ListColumn } from '../kit/table/ListTable'
 import type { PanelDialogProps } from '../kit/types'
@@ -66,12 +67,20 @@ import '../../styles/order-trace.css'
 // 被网关拦下、没有委托的单传 { intentId }，只有前两步。参照：NinjaTrader 的 Orders / Executions 页签、QuantConnect 实盘订单事件流、
 // OKX 订单详情的成交明细（只读、记出处，不抄；2026-11-15 凭文档记忆，待核对）。
 
-export type TraceParams = { orderId: string } | { intentId: string }
+export type TraceParams = { orderId: string; markerOrders?: string[] } | { intentId: string }
 
 export function asTraceParams(params: unknown): TraceParams | null {
   if (typeof params !== 'object' || params === null) return null
-  const { orderId, intentId } = params as Record<string, unknown>
-  if (typeof orderId === 'string') return { orderId }
+  const { orderId, intentId, markerOrders } = params as Record<string, unknown>
+  if (typeof orderId === 'string') {
+    if (
+      Array.isArray(markerOrders) &&
+      markerOrders.includes(orderId) &&
+      markerOrders.every((id) => typeof id === 'string' && id)
+    )
+      return { orderId, markerOrders: [...new Set<string>(markerOrders)] }
+    return { orderId }
+  }
   if (typeof intentId === 'string') return { intentId }
   return null
 }
@@ -152,10 +161,12 @@ const EVENT_NAMES: Record<OrderEventKind, MessageDescriptor> = {
 
 function TraceBody({ target }: { target: TraceParams }) {
   const { t } = useLingui()
-  const { data, instance, parents, reported } = useOrderTrace('orderId' in target ? target.orderId : undefined)
+  const [selected, setSelected] = useState<string | null>(null)
+  const { data, instance, parents, reported } = useOrderTrace(
+    'orderId' in target ? (selected ?? target.orderId) : undefined,
+  )
   const accounts = useLedgerRead(readAccounts)
   const places = useInstrumentPlaces()
-  const [selected, setSelected] = useState<string | null>(null)
   const nodes = useMemo(() => buildOrderProgress(data.orders, data.trades, data.intents, data.specs), [data])
   const resolved = useMemo(() => {
     if ('intentId' in target) {
@@ -260,8 +271,29 @@ function TraceBody({ target }: { target: TraceParams }) {
   const tree = current ? relatedOrders(current, nodes) : []
   const spec = data.specs.get(instrument)
   const bps = current && slippageBps(current.slippage)
+  const markerOptions =
+    'orderId' in target
+      ? target.markerOrders?.flatMap((id) => {
+          const item = nodes.get(id)?.order
+          if (!item || item.instrument !== instrument) return []
+          const name = accounts.find((row) => row.id === item.accountId)?.name ?? item.accountId
+          return [[id, [name, item.exchangeOrderId || id, headLine(item)].join(' · ')] as const]
+        })
+      : undefined
   return (
     <div className="kc-ot">
+      {order && markerOptions && markerOptions.length > 1 && (
+        <div className="kc-ot-head">
+          <span>{t`同一标记 · ${markerOptions.length} 笔委托`}</span>
+          <Select
+            label={t`切换标记中的委托`}
+            value={markerOptions.some(([id]) => id === order.id) ? order.id : null}
+            placeholder={t`查看标记中的委托`}
+            options={markerOptions}
+            onValue={setSelected}
+          />
+        </div>
+      )}
       <div className="kc-ot-head" data-testid="order-trace-head">
         <strong>{instrumentCode(instrument)}</strong>
         <span>{head}</span>
@@ -304,7 +336,7 @@ function TraceBody({ target }: { target: TraceParams }) {
             </span>
           </div>
           {instance && current.scope !== 'conflict' && dec(current.filledQty).gt(0) && (
-            <TraceCost data={data} instance={instance} node={current} />
+            <TraceCost key={current.order.id} data={data} instance={instance} node={current} />
           )}
         </section>
       )}

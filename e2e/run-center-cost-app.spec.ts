@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Page } from '@playwright/test'
+import type { ChartApi } from '@katanaview/chart'
 import { writeFile } from 'node:fs/promises'
 import { simDepth } from '../packages/market/src/sim/depth'
 import { simInstrumentByRef } from '../packages/market/src/sim/sim-market'
@@ -1111,6 +1112,48 @@ test.describe('多场所共用一套工作台', () => {
         const dialog = page.getByRole('dialog', { name: /订单追踪/ })
         await expect(dialog.getByTestId('order-trace-head')).toContainText('CN-16-1')
         await expect(dialog.getByRole('group', { name: '本单执行损耗' })).toContainText('损耗 10 CNY')
+        await page.keyboard.press('Escape')
+        await expect(dialog).toBeHidden()
+        // 委托相隔 1 秒，在同一根 5 分钟柱上。先从第二张单定位，再点箭头，不能回到第一张。
+        const locate = children.filter({ hasText: '1,000 / 1,000 股' }).getByText('605990', { exact: true }).first()
+        await locate.click()
+        if (!(await chart(page).isVisible()))
+          await page
+            .getByRole('tab', { name: /605990/ })
+            .first()
+            .click()
+        await chart(page).getByText('5m', { exact: true }).first().click()
+        await locate.click()
+        const fillTime = Number(market!.orders.find((o) => o.client_order_id === 'CN-16-2')!.ts_last)
+        const arrow = () =>
+          page.evaluate((at) => {
+            const charts = (globalThis as unknown as { katanaCharts: Map<string, ChartApi> }).katanaCharts
+            const interval = 300_000
+            for (const api of charts.values()) {
+              if (api.options().intervalMs !== interval) continue
+              const rect = api.element.getBoundingClientRect()
+              const x = api.timeToCoordinate(Math.floor(at / interval) * interval)
+              if (x == null || x < 0 || x >= rect.width) continue
+              for (let y = 0; y < rect.height; y += 2) {
+                const hit = api.hitAt(x, y)
+                if (!hit?.startsWith('fill:') || api.fillMarkerIds(hit.slice(5)).length !== 2) continue
+                if (api.hitAt(x, y + 4) === hit) return { x: rect.left + x, y: rect.top + y + 2 }
+              }
+            }
+            return null
+          }, fillTime)
+        await expect.poll(arrow, { timeout: 15000 }).not.toBeNull()
+        const point = (await arrow())!
+        await page.mouse.click(point.x, point.y)
+        const head = dialog.getByTestId('order-trace-head')
+        const loss = dialog.getByRole('group', { name: '本单执行损耗' })
+        await expect(head).toContainText('CN-16-2')
+        await expect(loss).toContainText('损耗 15 CNY')
+        await shot(page, 'cn-merged-fill')
+        await dialog.getByRole('combobox', { name: '切换标记中的委托' }).click()
+        await page.getByRole('option', { name: /CN-16-1/ }).click()
+        await expect(head).toContainText('CN-16-1')
+        await expect(loss).toContainText('损耗 10 CNY')
       })
     },
   )

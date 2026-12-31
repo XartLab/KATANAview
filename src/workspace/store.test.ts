@@ -3320,6 +3320,14 @@ describe('控制台状态', () => {
       expect([got.c, got.d, got.e]).toEqual([[], [], []])
     })
 
+    it('同组图表保留子单台账编号，未联动画面不收', () => {
+      const { controller, ids, got } = setupShow()
+      expect(controller.panelAction(ids.d, { ...show, orderId: 'order-b' })).toEqual({ ok: true })
+      expect(got.a).toEqual([{ type: 'show', symbol: 'A@x', from: 1, to: 2, orderId: 'order-b' }])
+      expect(got.b).toEqual(got.a)
+      expect(got.c).toEqual([])
+    })
+
     it('图表自己发：自己和同组的图收到', () => {
       const { controller, ids, got } = setupShow()
       expect(controller.panelAction(ids.a, show).ok).toBe(true)

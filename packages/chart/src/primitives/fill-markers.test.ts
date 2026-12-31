@@ -261,6 +261,23 @@ describe('成交箭头', () => {
     expect(textY('平多 1')).toBeLessThan(Math.min(...lines.slice(2, 4).map((p) => p[1])))
   })
 
+  it('同柱的两个买单共用箭头，命中保留两个编号，卖单独立，重画后不带旧单', () => {
+    const markers = fillMarkersPrimitive()
+    const a = { id: 'a', time: 60_000, price: 100, side: 'buy' as const, text: '', compact: String }
+    markers.set([a, { ...a, id: 'b', time: 60_001 }, { ...a, id: 'c', side: 'sell' }])
+    const { ctx, calls } = recorder()
+    const view = frame(markers.primitive)
+    expect(markers.ids('a')).toEqual([])
+    drawMain(ctx, view)
+    expect(triangles(calls)).toBe(2)
+    expect(markers.ids('a')).toEqual(['a', 'b'])
+    expect(markers.ids('c')).toEqual(['c'])
+    markers.set([a])
+    drawMain(ctx, view)
+    expect(markers.ids('a')).toEqual(['a'])
+    expect(markers.ids('c')).toEqual([])
+  })
+
   it('同一根同一侧的几笔，箭头一层一层往外叠，不画在同一处', () => {
     const markers = fillMarkersPrimitive()
     markers.set([

@@ -1043,6 +1043,10 @@ msgstr "Exit time"
 msgid "分档保护需要 1 到 4 档"
 msgstr "Tiered protection requires 1 to 4 tiers"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "切换标记中的委托"
+msgstr ""
+
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "列映射"
 msgstr "Column mapping"
@@ -1388,6 +1392,11 @@ msgstr "Total"
 #: src/panels/ledger-tables/position-levels.ts
 msgid "合计数量超过当前持仓"
 msgstr "Total size exceeds the position"
+
+#. placeholder {0}: markerOptions.length
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "同一标记 · {0} 笔委托"
+msgstr ""
 
 #: src/panels/ledger-tables/rebalance-rows.ts
 msgid "名义 · 不参与"
@@ -2886,6 +2895,10 @@ msgstr ""
 #: src/panels/ledger-tables/PendingNotice.tsx
 msgid "查看…"
 msgstr "View…"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "查看标记中的委托"
+msgstr ""
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "标记价"
