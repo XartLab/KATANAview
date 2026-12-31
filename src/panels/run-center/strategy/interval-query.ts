@@ -23,13 +23,13 @@ export async function queryInterval(
   const prints: Trade[] = []
   let coverage: TradeCoverage | null = null
   let feed: ReturnType<DataSource['feed']> | undefined
+  let width = span
   for (let start = spec.start; start <= spec.end;) {
     signal.throwIfAborted()
-    const end = Math.min(start + span, spec.end)
+    const end = Math.min(start + width, spec.end)
     const part = { ...spec, start, end }
     const archive = origin === 'feed' ? null : await archivedTrades(part, signal)
     signal.throwIfAborted()
-    if (archive === 'limit') return { snapshot: null }
     if (!archive) {
       // 存档中间缺段时，整单改用同一行情源重读。禁止把两个来源拼成完整覆盖。
       if (start !== spec.start && !feed && origin === 'auto' && source)
@@ -39,9 +39,14 @@ export async function queryInterval(
       if (!feed.getTrades) return { snapshot: null, error: 'unsupported' }
       origin = 'feed'
     }
-    const page = archive ?? (await readIntervalPage(feed!, part, signal))
+    const page = archive === 'limit' ? null : (archive ?? (await readIntervalPage(feed!, part, signal)))
     signal.throwIfAborted()
-    if (!page || prints.length + page.trades.length > 100_000) return { snapshot: null }
+    // 存档 413 或行情页数用尽，只缩小当前闭区间。单毫秒仍无法取全时没有可靠游标，不能跳过。
+    if (!page) {
+      if (end === start) return { snapshot: null }
+      width = Math.floor((end - start) / 2)
+      continue
+    }
     for (const trade of page.trades) if (trade.time >= start && trade.time <= end) prints.push(trade)
     if (start === spec.start) coverage = page.coverage
     else if (!coverage || !page.coverage) coverage = null
@@ -60,6 +65,7 @@ export async function queryInterval(
         })
       coverage = contiguous ? coverage : { ...next, from: next.from > start ? next.from : end + 1, gaps }
     }
+    width = Math.min(span, width * 2 + 1)
     start = end + 1
   }
   const snapshot = intervalSnapshot(spec, prints, coverage)

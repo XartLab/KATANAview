@@ -2284,7 +2284,7 @@ msgstr "Fees must be a decimal number; leave empty if none"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "执行进度"
-msgstr ""
+msgstr "Execution progress"
 
 #: src/panels/ledger-tables/orders-columns.tsx
 msgid "执行进度 · 已成 / 目标"

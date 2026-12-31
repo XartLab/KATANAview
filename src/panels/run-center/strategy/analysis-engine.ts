@@ -280,6 +280,31 @@ export function engineInstances(
         quantity: qty(row.instrumentId, row.quantity),
         filledQty: qty(row.instrumentId, row.filledQty),
       }
+      // 计划、成交和母子委托必须共用同一数量口径。先限定账户，避免把另一账户的计划挂在同名实例上。
+      if (row.executionPlan) {
+        const plan = row.executionPlan
+        if (plan.account !== account || plan.id !== row.planId) delete order.executionPlan
+        else
+          order.executionPlan = {
+            ...plan,
+            versions: plan.versions.map((version) => ({
+              ...version,
+              totalQty: qty(row.instrumentId, version.totalQty),
+              slices: version.slices.map((slice) => ({ ...slice, qty: qty(row.instrumentId, slice.qty) })),
+            })),
+          }
+      }
+      if (row.preTrade) {
+        const trial = row.preTrade
+        if (
+          trial.account !== account ||
+          symbolRef(trial.instrument) !== order.instrumentId ||
+          trial.side !== row.orderSide
+        ) {
+          delete order.preTrade
+          delete order.submitMid
+        } else order.preTrade = { ...trial, instrument: order.instrumentId, qty: qty(row.instrumentId, trial.qty) }
+      }
       const ledgerId = findOrder(index, direct, order)
       const linked = ledgerId ? index?.byId.get(ledgerId) : null
       const source = direct ? linked : null

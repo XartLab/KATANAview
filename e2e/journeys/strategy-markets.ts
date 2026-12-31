@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 运行中心和原生浏览器回归共用，所有记录都经假引擎和本机行情仓库。没有页面注入。
+import { createAlgorithmExecution, type AlgorithmStage } from '../../packages/service/src/dev/algorithm-execution.ts'
 import { bridgeFrame, defaultInstances, type FakeEngine } from '../../packages/service/src/dev/fake-engine.ts'
 import { isTradingDay, previousTradingDay, localClock } from '../../packages/market/src/rules.ts'
 import { simTrades } from '../../packages/market/src/sim/trades.ts'
@@ -40,31 +41,40 @@ export function strategyMarkets(now: number) {
     const cn = stocks.includes(symbols[0])
     const currency = cn ? 'CNY' : 'USDT'
     const offset = cn ? start : Math.floor((now - 30 * minute) / minute) * minute
-    const held = new Map<string, { quantity: number; amount: number; at: number }>()
+    const held = new Map<string, { quantity: number; amount: number; at: number; realized: number }>()
+    let overnight: { price: number; available: number } | undefined
     let count = 0
     let result = 0
     for (let i = 0; i < segments.length; i++) {
       const slot = segments[i]
       const ref = symbols[slot]
       const key = prefix + '-' + String(i + 1).padStart(2, '0')
-      // 科创板一笔隔夜买入，一笔当日挂卖，和当天买入的锁定量在同一行核对。
+      // R08：成长策略隔夜持有 1000 股，当天挂卖 200 股未成。等核心策略也买入后，再分两次卖出各 200 股。
       const carried = prefix === 'GR' && i === 1
-      const sell = prefix === 'GR' && i === segments.length - 1
-      const at = (carried ? prior : offset) + i * (cn ? 215000 : 48000) + slot * 720
+      const sell = prefix === 'GR' && i >= 7
+      const interval = sell && i > 7 ? 7 * minute : cn ? 215000 : 48000
+      const at = (carried ? prior : offset) + i * interval + slot * 720
       const stockLot = ref === stocks[3] ? 200 : 100
-      const qty = sell
-        ? 200
-        : cn
-          ? stockLot * (i === 15 ? 15 : 1 + ((i * 7) % 5))
-          : i === 15
-            ? 1.8
-            : 0.08 + 0.01 * (i % 6)
+      const qty = carried
+        ? 1000
+        : sell
+          ? 200
+          : cn
+            ? stockLot * (i === 15 ? 15 : 1 + ((i * 7) % 5))
+            : i === 15
+              ? 1.8
+              : 0.08 + 0.01 * (i % 6)
       const reject = i === 11 || i === 25
       const cancel = i === 4 || i === 18 || i === 20
-      const open = sell || (i === segments.length - 1 && segments.length > 10)
+      const open = (sell && i === 7) || (i === segments.length - 1 && segments.length > 10)
+      if (sell) {
+        if (!overnight || overnight.available < qty) throw Error('模拟减仓超过隔夜可卖量')
+        overnight.available -= qty
+      }
       const filled = reject || open || cancel ? 0 : qty
       const lag = 12 + slot * 6 + ((i * 17 + slot * 3) % 31) + (i === 15 ? 65 : 0)
       const price = Number((last(ref, at) + (cn ? ((i % 5) - 2) * 0.01 : (i * 7) % 23)).toFixed(cn ? 2 : 1))
+      if (carried) overnight = { price, available: filled }
       const end = at + (reject ? lag : open ? lag : 3000 + (i % 5) * 735)
       const fee = cn ? 5 : key === 'RV-03' ? 0 : 0.3
       const common = {
@@ -136,7 +146,7 @@ export function strategyMarkets(now: number) {
             price: Math.round(p * 1e9),
             size: Math.round(amount * 10000),
             id: 0,
-            side: 'buy',
+            side: sell ? 'sell' : 'buy',
           }
           rows.push(row)
           if (t === when) own.set(row, fill)
@@ -144,12 +154,18 @@ export function strategyMarkets(now: number) {
         tape.set(instrument, rows)
         if (Math.floor(when / 86400000) === Math.floor(now / 86400000)) {
           count++
-          result += (last(ref, now) - price) * amount - fee
+          result += (last(ref, now) - price) * amount * (sell ? -1 : 1) - fee
         }
       })
-      const prev = held.get(ref) ?? { quantity: 0, amount: 0, at: end }
-      prev.quantity += filled
-      prev.amount += filled * price
+      const prev = held.get(ref) ?? { quantity: 0, amount: 0, at: end, realized: 0 }
+      if (sell && overnight) {
+        prev.quantity -= filled
+        prev.amount -= filled * overnight.price
+        prev.realized += filled * (price - overnight.price)
+      } else {
+        prev.quantity += filled
+        prev.amount += filled * price
+      }
       held.set(ref, prev)
     }
     for (const [instrument_id, h] of held) {
@@ -162,7 +178,7 @@ export function strategyMarkets(now: number) {
         position_side: 'LONG',
         quantity: String(Number(h.quantity.toFixed(6))),
         avg_px_open: String(Number((h.amount / h.quantity).toFixed(8))),
-        realized_pnl: '0',
+        realized_pnl: String(Number(h.realized.toFixed(2))),
         unrealized_pnl: String(pnl),
         ts_opened: h.at,
         price_ts: cn ? Math.min(start + 120 * minute, now) : now,
@@ -203,7 +219,7 @@ export function strategyMarkets(now: number) {
       plan.map((v, i) => (i === 12 ? 3 : i === 22 ? 4 : v)),
     ),
     strategy('trend-sim', pairs, 'TR', plan),
-    strategy('cn-growth', [stocks[4], stocks[3]], 'GR', [0, 1, 1, 0, 1, 0, 1, 1]),
+    strategy('cn-growth', [stocks[4], stocks[3]], 'GR', [0, 1, 1, 0, 1, 0, 1, 1, 1, 1]),
     strategy('revert-sim', [pairs[0]], 'RV', [0, 0, 0, 0, 0, 0]),
   ]
   // 同一笔模拟成交在引擎和逐笔仓库使用同一编号，不能只按时间和价格追认。
@@ -375,13 +391,70 @@ export function strategyMarkets(now: number) {
       },
     ]
   }
+  let executeAlgorithm: ReturnType<typeof createAlgorithmExecution> | undefined
+  let algorithm: ReturnType<ReturnType<typeof createAlgorithmExecution>> | undefined
+  function includeAlgorithm(stage: AlgorithmStage = 'completed') {
+    executeAlgorithm ??= createAlgorithmExecution(now, account, { pause: '等待策略改量', resume: '改量生效，继续执行' })
+    const next = executeAlgorithm(stage)
+    const { strategyId: id, instrument, position } = next
+    // 只替换本实例上一帧。重复心跳或重复到达同一阶段不会再次记入盈亏或生成成交。
+    for (const table of [orders, fills, positions]) {
+      for (let i = table.length - 1; i >= 0; i--) if (table[i].strategy_id === id) table.splice(i, 1)
+    }
+    const previous = instances.findIndex((item) => item.id === id)
+    if (previous >= 0) instances.splice(previous, 1)
+    const spec = specs.find((s) => s.instrument_id === instrument)
+    if (!spec) throw Error('缺少算法模拟盘品种规格')
+    spec.size_increment = next.sizeIncrement
+    orders.push(...next.orders)
+    fills.push(...next.fills)
+    if (position) positions.push(position)
+    const unrealized = Number(position?.unrealized_pnl ?? 0)
+    const before = Number(algorithm?.position?.unrealized_pnl ?? 0)
+    const currency = next.forecast.currency
+    const owned = (assigned.get(currency) ?? 0) + Math.round(unrealized * 100) - Math.round(before * 100)
+    assigned.set(currency, owned)
+    pnl.find((row) => row.currency === currency)!.unrealized = String(owned / 100)
+    const today = next.fills.filter((f) => Math.floor(f.ts_event / 86400000) === Math.floor(now / 86400000))
+    instances.push({
+      ...defaultInstances()[0],
+      id,
+      account,
+      symbols: [instrument],
+      fills_today: today.length,
+      pnl_today: (
+        (position && Math.floor(position.ts_opened / 86400000) === Math.floor(now / 86400000) ? unrealized : 0) -
+        today.reduce((sum, f) => sum + Number(f.commission), 0)
+      ).toFixed(2),
+    })
+    algorithm = next
+    return next
+  }
+  function algorithmStrategy() {
+    if (!algorithm) return []
+    const { stage, position, strategyId, instrument, plan } = algorithm
+    return [
+      {
+        strategy_id: strategyId,
+        plan_id: plan.id,
+        instrument_id: instrument,
+        side: position ? 'long' : 'flat',
+        state: stage === 'paused' ? 'PAUSED' : stage === 'completed' ? 'COMPLETED' : 'RUNNING',
+        done: stage === 'completed',
+        entry_price: position?.avg_px_open ?? null,
+        stop_price: null,
+        extreme: null,
+        errors: [],
+      },
+    ]
+  }
   function push(engine: FakeEngine) {
     engine.instances = instances
     engine.push(
       bridgeFrame({
         engine: { node: 'katana-engine', exec: 'sandbox', venue: 'SIM', state: 'running', ts: Date.now(), locks: [] },
         account: {
-          account_id: account,
+          account_id: instances.length === 1 ? instances[0].account : account,
           pnl,
           unattributed,
           balances: [
@@ -393,7 +466,7 @@ export function strategyMarkets(now: number) {
         orders,
         fills,
         positions,
-        strategies: recordedSignals(),
+        strategies: [...recordedSignals(), ...algorithmStrategy()],
         instruments: specs,
       }),
     )
@@ -408,5 +481,18 @@ export function strategyMarkets(now: number) {
     items: stocks.map((instrument, i) => ({ instrument, value: ['38', '20', '12', '17', '8'][i], locked: false })),
     updatedAt: now,
   })
-  return { push, includeBook, tape, orders, fills, instances, target, positions, pnl, unattributed, assigned }
+  return {
+    push,
+    includeBook,
+    includeAlgorithm,
+    tape,
+    orders,
+    fills,
+    instances,
+    target,
+    positions,
+    pnl,
+    unattributed,
+    assigned,
+  }
 }

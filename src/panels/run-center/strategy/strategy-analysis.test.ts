@@ -260,6 +260,75 @@ function withMultiplier(exec = 'sandbox') {
   return source
 }
 
+it('算法计划、试算和委托按相同乘数投影，保留成交时刻和版本，拒绝另一个账户的计划', () => {
+  const source = withMultiplier()
+  const order = source.snapshot!.orders[0]
+  order.planId = 'parent'
+  order.planVersion = 1
+  order.executionPlan = {
+    id: 'parent',
+    account,
+    asOf: 24,
+    duplicateCount: 1,
+    events: [],
+    versions: [
+      {
+        version: 1,
+        effectiveAt: 9,
+        start: 10,
+        end: 22,
+        totalQty: '1',
+        slices: [{ no: 1, qty: '1', start: 10, end: 22, clientOrderId: 'child' }],
+      },
+    ],
+  }
+  order.preTrade = {
+    account,
+    parentClientId: 'parent',
+    instrument: order.instrumentId,
+    side: 'BUY',
+    qty: '1',
+    limit: '101',
+    currency: 'USDT',
+    version: 1,
+    at: 9,
+    mid: '99',
+    feeBp: 1,
+    spreadBp: 2,
+    waitBp: 3,
+    impactBp: 4,
+  }
+  order.submittedAt = 10
+  order.submitMid = '100'
+  Object.assign(source.snapshot!.fills[0], { planVersion: 1, receivedAt: 21, beforeMid: '100', afterMid: '101' })
+  const [alpha] = engineInstances(source, null)
+  expect(alpha.orders[0]).toMatchObject({
+    quantity: '0.1',
+    planVersion: 1,
+    submitMid: '100',
+    preTrade: { qty: '0.1' },
+    executionPlan: { asOf: 24, duplicateCount: 1, versions: [{ totalQty: '0.1', slices: [{ qty: '0.1' }] }] },
+  })
+  expect(alpha.fills[0]).toMatchObject({
+    lastQty: '0.1',
+    planVersion: 1,
+    receivedAt: 21,
+    beforeMid: '100',
+    afterMid: '101',
+  })
+  expect(costFillsOf(alpha, null)[0].bench).toEqual({ price: '100', basis: 'mid', time: 10, dataTime: 10 })
+  const stale = { ...alpha, orders: [{ ...alpha.orders[0], submittedAt: 23 }] }
+  expect(costFillsOf(stale, null)[0].bench).toBeNull()
+  const replaced = { ...alpha, orders: [{ ...alpha.orders[0], planVersion: 2 }] }
+  expect(costFillsOf(replaced, null)[0].bench).toBeNull()
+  order.executionPlan.account = 'other'
+  order.preTrade.account = 'other'
+  const unlinked = engineInstances(source, null)[0].orders[0]
+  expect(unlinked.executionPlan).toBeUndefined()
+  expect(unlinked.preTrade).toBeUndefined()
+  expect(unlinked.submitMid).toBeUndefined()
+})
+
 it('镜像按引擎合约乘数换算基础数量，未知规格或未支持的市场保留原值', () => {
   const source = withMultiplier()
   const [alpha] = engineInstances(source, null)
@@ -683,6 +752,20 @@ it('镜像同号异合约能分别追踪，两张单各两笔成交，所选明�
       expect(result.net.toFixed()).toBe('1.6')
     }
   }
+})
+
+it('镜像成交的台账缺到达价时保留引擎提交中价，实测台账优先，成交时间冲突拒绝替补', () => {
+  const data = ledger()
+  const source = view()
+  Object.assign(source.snapshot!.orders[0], { submittedAt: 15, submitMid: '98' })
+  const [alpha] = engineInstances(source, data)
+  const value = () => costFillsOf(alpha, data)[0].bench
+  expect(value()?.price).toBe('100')
+  table(data, 'intents')[0].arrival = null
+  table(data, 'trades')[0].time = alpha.fills[0].tsEvent
+  expect(value()).toMatchObject({ basis: 'mid', price: '98', time: 15 })
+  table(data, 'trades')[0].time = 31
+  expect(value()).toBeNull()
 })
 
 it('成本输入：到达价基准、取价时刻与报价年龄来自台账，缺规格不补默认乘数，不随订单筛选缩小', () => {

@@ -36,6 +36,7 @@ import {
 import { executionPhases } from './limit-cost'
 import { childTimeline } from './execution-latency'
 import { childPacing, sliceAudit } from './slice-audit'
+import { PlanAudit } from './PlanAudit'
 import { interventionReceipts, type ExecutionRow } from './execution-monitor'
 import { interventionActionName, interventionSourceName, interventionOutcomeName } from '../run-center-model'
 import type { StrategyView } from './types'
@@ -404,7 +405,11 @@ function ChildAudit({ rows, parent, view }: { rows: ExecutionRow[]; parent: Exec
     <details>
       <summary>{t`子单执行核查`}</summary>
       <div className="kc-cost-note">
-        {interval ? t`计划间隔 ${interval} ms，未提供固定片数` : t`未提供分时计划`}
+        {parent.order.executionPlan
+          ? t`按版本核对分片`
+          : interval
+            ? t`计划间隔 ${interval} ms，未提供固定片数`
+            : t`未提供分时计划`}
         {' · '}
         {t`子单回报`} {timeline.length} · {t`有提交时间`} {pacing.sent}
         {pacing.missingTime > 0 && (
@@ -602,7 +607,7 @@ export function IntervalDetail({
   const [phases, setPhases] = useState(false)
   const request = orderWindow(rows, row)
   const zone = useDisplayZone()
-  const { result, reload } = useWindow(source, request, 'auto', view.now)
+  const { result, reload } = useWindow(source, request, 'auto', (parent ?? row).order.executionPlan?.asOf ?? view.now)
   const snapshot = result?.snapshot
   const w = snapshot?.window ?? request
   const since = snapshot && tradesSinceReport(snapshot, row, rows)
@@ -672,9 +677,10 @@ export function IntervalDetail({
           {t`返回母单`} {parent.order.clientOrderId}
         </Button>
       )}
+      {order.executionPlan && <PlanAudit parent={row} rows={rows} view={view} />}
       {order.localTwap && <SliceAudit row={row} view={view} />}
       {row.children.length > 0 && <ChildAudit rows={rows} parent={row} view={view} />}
-      {!order.localTwap && !row.children.length && order.twapIntervalMs && (
+      {!order.executionPlan && !order.localTwap && !row.children.length && order.twapIntervalMs && (
         <div className="kc-cost-note">
           {t`计划间隔`} {order.twapIntervalMs} ms · {t`未提供固定片数，暂无子单回报`}
         </div>
@@ -714,7 +720,7 @@ export function IntervalDetail({
           {w.changes && (
             <details>
               <summary>
-                {t`按台账改价回报分段`} · {w.changes.length}
+                {t`按改价回报分段`} · {w.changes.length}
               </summary>
               {w.changes.map(({ time, limit }) => (
                 <div key={time}>
@@ -728,6 +734,7 @@ export function IntervalDetail({
       )}
       {arrival && (
         <ExecutionBook
+          key={row.key}
           response={arrival}
           comparison={depth}
           history={{ rows, view, lookup }}

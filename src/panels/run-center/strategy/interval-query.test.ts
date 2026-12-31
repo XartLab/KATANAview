@@ -63,3 +63,28 @@ it('取消后不再读下一页，不返回部分订单', async () => {
   await expect(queryInterval(source, order, controller.signal, 'feed')).rejects.toMatchObject({ name: 'AbortError' })
   expect(windows).toHaveLength(1)
 })
+
+it('同一段超过十万笔时按毫秒切窗续读，页尾重叠只计一次，保留中途断档', async () => {
+  const end = 100_007
+  const { source } = requests(false)
+  const feed = source.feed()
+  feed.getTrades = async ({ start = 0, end: until = end, limit }) => {
+    const first = Math.max(start, until - limit + 1)
+    return Array.from({ length: until - first + 1 }, (_, i) => ({
+      id: String(first + i),
+      time: first + i,
+      price: 99,
+      amount: 1,
+      side: 'buy' as const,
+    })).filter((p) => p.time !== 4)
+  }
+  feed.getTradeCoverage = async ({ start }) => ({
+    from: start,
+    rest: 'complete',
+    gaps: start ? [] : [{ from: 4, to: 4, lost: true }],
+  })
+  const result = await queryInterval(source, { ...order, end }, new AbortController().signal, 'feed')
+  expect(result.snapshot?.tape).toHaveLength(end)
+  expect(result.snapshot?.tape.at(-1)?.print.time).toBe(end)
+  expect(result.snapshot).toMatchObject({ verified: false, bench: null, volume: { total: String(end) } })
+})

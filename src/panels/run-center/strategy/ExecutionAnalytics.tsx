@@ -41,6 +41,7 @@ import { ExecutionIssues } from './ExecutionIssues'
 import { PanelState } from '../../kit/PanelState'
 import type { CheckSelection } from './execution-check'
 import { ExecutionCheck, ExecutionCheckStatus } from './ExecutionCheck'
+import { ExecutionForecast } from './ExecutionForecast'
 import { VenueResults } from './VenueResults'
 import { OrderJourney } from './OrderJourney'
 import { useExecutionData } from './use-execution-data'
@@ -52,6 +53,7 @@ import { sizeText } from './strategy-benchmarks'
 import { useExecutionPrices } from './use-strategy-benchmarks'
 import { StrategyBenchmarks, BenchmarkSummary, useBenchmarkComparison } from './StrategyBenchmarks'
 import { IntervalDetail } from './IntervalDetail'
+import { PlanState } from './PlanAudit'
 
 const pct = (n: number) => n.toFixed(1) + '%'
 
@@ -793,7 +795,18 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
                           )}
                         </td>
                         <td title={r.order.rejectReason ?? r.order.lastEvent}>
-                          {r.problem ? problems[r.problem] : orderStatus(r.order.orderStatus)}
+                          {r.order.executionPlan ? (
+                            <PlanState
+                              parent={r}
+                              rows={rows}
+                              view={view}
+                              fallback={r.problem ? problems[r.problem] : orderStatus(r.order.orderStatus)}
+                            />
+                          ) : r.problem ? (
+                            problems[r.problem]
+                          ) : (
+                            orderStatus(r.order.orderStatus)
+                          )}
                           {r.problem === 'rejected' && r.order.rejectReason && (
                             <div className="kc-cost-note">{r.order.rejectReason}</div>
                           )}
@@ -814,12 +827,15 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
                 ['benchmark', t`订单执行偏差`],
                 ['journey', t`执行路径`],
                 ['check', t`成交核对`],
+                ['forecast', t`预测偏差`],
               ]}
               onValue={(id) => {
                 if (id) setInspection(id)
               }}
             />
-            {current && inspection === 'check' ? (
+            {current && selected && inspection === 'forecast' ? (
+              <ExecutionForecast instance={selected} rows={rows} current={current} />
+            ) : current && inspection === 'check' ? (
               <ExecutionCheck
                 ctx={ctx}
                 view={view}

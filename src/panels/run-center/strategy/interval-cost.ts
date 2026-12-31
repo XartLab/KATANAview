@@ -30,6 +30,31 @@ export type WindowSpec = {
 function limitsOf(order: ExecutionRow['order'], start: number, end: number) {
   let limit = order.orderType === 'LIMIT' ? order.price : null
   const events = order.amendments ?? []
+  const versions = order.executionPlan?.versions
+  // 版本中的限价是已生效的整单约束。拒绝错序、跳过的修订和与当前委托不符的末版。
+  if (!events.length && versions?.some((v) => v.limit != null)) {
+    const first = versions[0]
+    if (!limit || !first.limit || first.effectiveAt > start) return null
+    const changes: LimitChange[] = []
+    let prior = first
+    for (const revision of versions) {
+      if (
+        !revision.limit ||
+        !parseDec(revision.limit)?.gt(0) ||
+        !Number.isSafeInteger(revision.effectiveAt) ||
+        revision.effectiveAt > end
+      )
+        return null
+      if (revision !== first) {
+        if (revision.version !== prior.version + 1 || revision.effectiveAt <= Math.max(start, prior.effectiveAt))
+          return null
+        if (!dec(revision.limit).eq(prior.limit!)) changes.push({ time: revision.effectiveAt, limit: revision.limit })
+      }
+      prior = revision
+    }
+    if (!dec(prior.limit!).eq(limit) || (order.planVersion != null && prior.version !== order.planVersion)) return null
+    return changes.length ? { limit: first.limit, changes } : { limit }
+  }
   if (order.amended && !events.length) return null
   const changes: LimitChange[] = []
   let until = end + 1
@@ -64,11 +89,12 @@ export function orderWindow(rows: readonly ExecutionRow[], selection: ExecutionR
   }
   const o = root.order
   if (o.parentClientId || o.parentLedgerId || o.submittedAt == null) return null
+  const clock = o.executionPlan?.asOf ?? asOf
   const end = done(o)
     ? (o.endTime ?? o.tsLast)
-    : asOf == null
+    : clock == null
       ? (root.last ?? o.submittedAt)
-      : Math.max(root.last ?? 0, asOf)
+      : Math.max(root.last ?? 0, clock)
   if (
     end === null ||
     !Number.isSafeInteger(end) ||

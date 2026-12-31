@@ -4,6 +4,7 @@ import { useLingui } from '@lingui/react/macro'
 import { StatStrip } from '../../../ui/StatStrip'
 import { OrderBook } from '@katana-ui/react/blocks'
 import { sizeText, type Benchmarks } from './strategy-benchmarks'
+import { Slider } from '../../../ui/Slider'
 import { Button } from '../../../ui/Button'
 import { TextInput } from '../../../ui/TextInput'
 import { useStrategyBenchmarks } from './use-strategy-benchmarks'
@@ -298,8 +299,13 @@ export function ExecutionBook({
   const zone = useDisplayZone()
   const [daily, setDaily] = useState(false)
   const [moment, setMoment] = useState('submit')
-  const labels = { ack: t`确认`, first: t`首笔成交`, last: t`末笔成交`, latest: t`最近成交` }
-  const event = events.find((e) => e.kind === moment)
+  const [cursor, setCursor] = useState(0)
+  const labels = { ack: t`确认`, first: t`首笔成交`, last: t`末笔成交`, latest: t`最近成交`, cursor: t`区间回放` }
+  const max = Math.max(0, ...events.map((e) => e.time - response.time))
+  const event =
+    moment === 'cursor' && cursor > 0 && cursor <= max
+      ? { kind: 'cursor' as const, time: response.time + cursor }
+      : events.find((e) => e.kind === moment)
   const target = useSubmissionBook(event ? response.source : null, response.instrument, event?.time)
   const selected = event ? target : response
   const book = selected?.book
@@ -309,7 +315,12 @@ export function ExecutionBook({
   const unavailable = response.failed ? t`下单时盘口读取失败` : t`下单时刻没有可核实的双边盘口`
   if (!response.book && !events.length) return <div className="kc-cost-note">{unavailable}</div>
   return (
-    <details className="kc-exec-snapshot">
+    <details
+      className="kc-exec-snapshot"
+      data-book-account={history.view.selected?.account}
+      data-book-source={response.source.id}
+      data-book-time={book?.time}
+    >
       <summary>
         {event ? labels[event.kind] : t`下单时盘口`} · {formatDate(time, zone)} {formatTime(time, true, zone)}
         {book && (
@@ -330,6 +341,21 @@ export function ExecutionBook({
               setMoment(id)
               setDaily(false)
             }
+          }}
+        />
+      )}
+      {max > 1 && (
+        <Slider
+          plain
+          label={t`距提交毫秒`}
+          min={0}
+          max={max}
+          step={1}
+          value={time - response.time}
+          onValue={(offset) => {
+            setMoment(offset ? 'cursor' : 'submit')
+            setCursor(offset)
+            setDaily(false)
           }}
         />
       )}

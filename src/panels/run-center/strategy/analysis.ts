@@ -4,6 +4,7 @@ import {
   arrivalBook,
   canon,
   dec,
+  parseDec,
   sumFees,
   traceOrder,
   type IntentVerdict,
@@ -198,6 +199,32 @@ export function costFillsOf(instance: StrategyInstance | null, ledger: Ledger | 
   return costFillsFromTrace(instance, linkedTraceData(instance.orders, fills, ledger), fills)
 }
 
+// 引擎给出的子单提交中价只对本实例的同一张委托有效。事前预测的冻结中价另有用途。
+function submissionMid(
+  owner: BoardOrder | null | undefined,
+  fill: BoardFill,
+  instance: StrategyInstance,
+): CostFill['bench'] {
+  if (
+    !owner ||
+    !owner.submitMid ||
+    owner.strategyId !== instance.id ||
+    fill.strategyId !== instance.id ||
+    owner.orderSide !== fill.orderSide ||
+    (owner.venueOrderId && fill.venueOrderId && owner.venueOrderId !== fill.venueOrderId) ||
+    owner.planVersion !== fill.planVersion ||
+    (owner.preTrade && owner.preTrade.account !== instance.account) ||
+    owner.submittedAt == null ||
+    !Number.isSafeInteger(owner.submittedAt) ||
+    owner.submittedAt < 0 ||
+    fill.tsEvent == null ||
+    owner.submittedAt > fill.tsEvent ||
+    !parseDec(owner.submitMid)?.gt(0)
+  )
+    return null
+  return { price: owner.submitMid, basis: 'mid', time: owner.submittedAt, dataTime: owner.submittedAt }
+}
+
 export function costFillsFromTrace(
   instance: StrategyInstance,
   data: TraceData | null,
@@ -250,6 +277,14 @@ export function costFillsFromTrace(
       entry?.order === order
         ? trade
         : undefined
+    // 镜像台账能确定成交归属，但可能没存到达价。只有同一笔、同价同量同刻才用子单原始中价。
+    const consistent =
+      !fill.ledgerId ||
+      (found &&
+        found.time === fill.tsEvent &&
+        parseDec(found.qty)?.eq(fill.lastQty) &&
+        parseDec(found.price)?.eq(fill.lastPx))
+    const benchmark = (found && entry?.bench) || (consistent ? submissionMid(owner, fill, instance) : null)
     const ledgerSpec = found && specs?.get(fill.instrumentId)
     const fees = fillFees(fill, found)
     const mirrored = found ? undefined : instance.costSpecs?.get(fill.instrumentId)
@@ -268,7 +303,7 @@ export function costFillsFromTrace(
       qty: found?.qty ?? fill.lastQty,
       price: found?.price ?? fill.lastPx,
       fees: fees.length ? fees : null,
-      bench: found ? (entry?.bench ?? null) : null,
+      bench: benchmark,
       spec: ledgerSpec
         ? { kind: ledgerSpec.kind, contractSize: ledgerSpec.contractSize, quote: ledgerSpec.quote }
         : mirrored

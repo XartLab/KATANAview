@@ -109,9 +109,22 @@ export function executionRows(orders: readonly BoardOrder[], now: number, timeou
       !rejected(order) && order.ackAt != null && order.submittedAt != null && order.ackAt >= order.submittedAt
         ? order.ackAt - order.submittedAt
         : null
-    const elapsed = sinceReport(last, now)
+    // 模拟执行帧有自己的截止时刻。暂停和市场限制已有明确原因，不再将同一母单误报为无响应。
+    const plan = order.executionPlan
+    const clock = plan?.asOf ?? now
+    const control = plan?.events
+      .filter((event) => event.at <= clock)
+      .sort((a, b) => a.at - b.at)
+      .at(-1)
+    const elapsed = sinceReport(last, clock)
     const stalled =
-      timeoutMs != null && timeoutMs > 0 && elapsed != null && elapsed >= timeoutMs && !done(order) && remaining?.gt(0)
+      (!control || control.kind === 'resume') &&
+      timeoutMs != null &&
+      timeoutMs > 0 &&
+      elapsed != null &&
+      elapsed >= timeoutMs &&
+      !done(order) &&
+      remaining?.gt(0)
     const problem = !filled
       ? 'conflict'
       : rejected(order)
@@ -207,7 +220,7 @@ export function executionIssues(instances: readonly StrategyInstance[], now: num
         active,
         time,
         problem: row.problem,
-        waitMs: active ? sinceReport(row.last, now) : null,
+        waitMs: active ? sinceReport(row.last, row.order.executionPlan?.asOf ?? now) : null,
       })
     }
     for (const event of instance.audit) {

@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
-import { type BookLeaf, type InstrumentSpec, type PositionRow, type Trade, type Order } from '@katanaview/ledger'
+import {
+  pairFills,
+  type BookLeaf,
+  type InstrumentSpec,
+  type PositionRow,
+  type Trade,
+  type Order,
+} from '@katanaview/ledger'
 import { activateLocale } from '../../i18n/i18n'
 import { filterByOwner, orderOwner, ownerKey, ownerOptions, ownerText, ownersByOrder, lotOwners } from './attribution'
 
@@ -81,6 +88,73 @@ describe('谁下的单', () => {
       ['A', '1', '15'],
       ['B', '1', '-10'],
     ])
+  })
+
+  it('同账户两策略分批减仓，逐步核对剩余批次、数量、浮盈与开仓费用', () => {
+    const instrument = '689990.XSHG'
+    const spec = {
+      kind: 'stock',
+      base: '689990',
+      quote: 'CNY',
+      allowShort: false,
+      tickSize: '0.01',
+      contractSize: '1',
+    } as InstrumentSpec
+    const rows = [
+      ['A', 'buy', '1000', '10'],
+      ['A', 'buy', '1600', '10'],
+      ['B', 'buy', '1000', '20'],
+      ['A', 'sell', '200', '15'],
+      ['A', 'sell', '200', '16'],
+    ] as const
+    const orders = rows.map(([comment], i) =>
+      order({ id: 'o' + i, accountId: 'shared', instrument, by: 'strategy', comment }),
+    )
+    const trades = rows.map(([, side, qty, price], i) => ({
+      id: 't' + i,
+      kind: 'fill',
+      accountId: 'shared',
+      instrument,
+      orderId: orders[i]!.id,
+      deletedAt: null,
+      side,
+      qty,
+      price,
+      time: i,
+      seq: i,
+      fees: [{ kind: 'commission', amount: '5', currency: 'CNY' }],
+    })) as Trade[]
+    for (const [count, remaining, fee] of [
+      [3, 2600, '10'],
+      [4, 2400, '9'],
+      [5, 2200, '8'],
+    ] as const) {
+      const filled = trades.slice(0, count)
+      const { position } = pairFills(filled, spec, 'fifo', 'net')
+      const input = { ...position, accountId: 'shared', instrument, leg: 'net' } as PositionRow
+      const owner = lotOwners(filled, ownersByOrder(orders, new Map()))
+      const split = strategyLots([input], new Map([[instrument, spec]]), owner)
+      const base = {
+        id: 'shared-asset',
+        account: { id: 'shared' },
+        instrument,
+        leg: 'net',
+        held: true,
+        qty: position.qty,
+        mark: '14',
+        openPnl: String(remaining * 4 - 6000),
+      } as BookLeaf
+      const [a, b] = split(base).map((row) => row.leaf)
+      expect(a).toMatchObject({
+        strategy: 'A',
+        qty: String(remaining),
+        openPnl: String(remaining * 4),
+        fees: [{ currency: 'CNY', amount: fee }],
+      })
+      expect(b).toMatchObject({ strategy: 'B', qty: '1000', openPnl: '-6000' })
+      expect(Number(a!.qty) + Number(b!.qty)).toBe(Number(position.qty))
+      expect(Number(a!.openPnl) + Number(b!.openPnl)).toBe(Number(base.openPnl))
+    }
   })
 
   it('筛选条：策略在前带行数；选了表里已经没有的策略就显示全部', () => {

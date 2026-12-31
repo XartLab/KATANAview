@@ -204,6 +204,41 @@ const baseOrder: BoardOrder = {
 }
 const market = [tape[0], print, { ...tape[2], amount: 200 }]
 
+it('引擎在途改价按计划生效时刻分段，不能以最新价格倒算历史，缺版本或价格冲突则拒绝', () => {
+  const versions = [
+    { version: 1, limit: '99', effectiveAt: 9 },
+    { version: 2, limit: '100', effectiveAt: 25 },
+  ].map((revision) => ({
+    ...revision,
+    start: 10,
+    end: 80,
+    totalQty: '100',
+    slices: [{ no: 1, qty: '100', clientOrderId: 'c', start: 10, end: 80 }],
+  }))
+  const order: BoardOrder = {
+    ...baseOrder,
+    planId: 'p',
+    orderStatus: 'PARTIALLY_FILLED',
+    filledQty: '10',
+    planVersion: 2,
+    executionPlan: { id: 'p', account: 'a', asOf: 55, versions, events: [] },
+  }
+  const read = () => {
+    const rows = executionRows([order], 100, null)
+    return orderWindow(rows, rows[0], 75)
+  }
+  expect(read()).toMatchObject({ limit: '99', end: 55, changes: [{ time: 25, limit: '100' }] })
+  expect(intervalSnapshot(read()!, [{ ...print, id: 'before', time: 20 }, print], coverage)).toMatchObject({
+    count: 1,
+    excluded: 1,
+  })
+  versions[1].version = 3
+  expect(read()).toBeNull()
+  versions[1].version = 2
+  versions[1].limit = '101'
+  expect(read()).toBeNull()
+})
+
 it('在途子单同时核对母子限价，子单改价时间并列或母单缺失不推算', () => {
   const active = { ...baseOrder, orderStatus: 'ACCEPTED', filledQty: '0' }
   const late = [
