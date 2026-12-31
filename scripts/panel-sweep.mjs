@@ -69,7 +69,9 @@ function fetchKnown(dir) {
 
 function changedFiles(base) {
   const from = base ?? `${upstream()}/main`
-  const { status, stdout, stderr } = git('diff', '--name-only', '--merge-base', from)
+  // 反复合入主线的分支有几个共同起点，git diff --merge-base 会直接报错；取 merge-base 给的第一个。
+  const start = git('merge-base', from, 'HEAD')
+  const { status, stdout, stderr } = start.status === 0 ? git('diff', '--name-only', start.stdout.trim()) : start
   if (status !== 0) throw new Error(`跟 ${from} 比不出改动：${stderr.trim()}`)
   return stdout.split('\n').filter(Boolean)
 }

@@ -80,7 +80,8 @@ jobs:
         with:
           name: sweep-engine
           path: packages/data-engine/native
-      - run: pnpm sweep:panels --changed "origin/${GITHUB_BASE_REF}"
+      # 检出的是 PR 合进主线后的提交，它的第一个父提交就是主线：两者的差正好是这个 PR 的改动。
+      - run: pnpm sweep:panels --changed HEAD^1
       - if: ${{ !cancelled() }}
         run: cat test-results/panel-sweep/report.md >> "$GITHUB_STEP_SUMMARY" || true
       - if: ${{ failure() }}
