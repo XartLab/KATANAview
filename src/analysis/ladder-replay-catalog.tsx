@@ -6,6 +6,8 @@ import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
 import { z } from 'zod'
 import { ReasonText } from '../ui/ReasonText'
+import { useLibraryView } from './adapters/board-cell'
+import { LadderBoardView } from './adapters/LadderBoardView'
 import { LadderReplayView } from './adapters/LadderReplayView'
 import { isUnavailable, plainText } from './format'
 import type { AnalysisEnv } from './functions'
@@ -40,6 +42,7 @@ export function createLadderReplayComponents(env: AnalysisEnv): ReactComponentIm
   return [
     createComponentImplementation(LadderReplayApi, ({ props }) => {
       const { t } = useLingui()
+      const View = useLibraryView() ? LadderBoardView : LadderReplayView
       const params: Record<string, unknown> =
         typeof props.params === 'object' && props.params !== null && !Array.isArray(props.params)
           ? (props.params as Record<string, unknown>)
@@ -62,7 +65,7 @@ export function createLadderReplayComponents(env: AnalysisEnv): ReactComponentIm
       const gone = isUnavailable(props.changes) && props.changes.absent === true
       const exact = changes.rows.some((row) => typeof row.time === 'number' && dayOf(row.time) === day)
       return (
-        <LadderReplayView
+        <View
           stocks={stocks}
           empty={
             props.ladder === undefined ? (

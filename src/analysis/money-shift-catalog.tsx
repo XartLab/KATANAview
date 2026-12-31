@@ -7,6 +7,8 @@ import { useMemo } from 'react'
 import { z } from 'zod'
 import { ReasonText } from '../ui/ReasonText'
 import { useBoardFocus, useFollowFocus } from './adapters/board-focus'
+import { useLibraryView } from './adapters/board-cell'
+import { MoneyRankView } from './adapters/MoneyRankView'
 import { MoneyShiftView } from './adapters/MoneyShiftView'
 import { plainText } from './format'
 import type { AnalysisEnv } from './functions'
@@ -40,6 +42,7 @@ export function createMoneyShiftComponents(env: AnalysisEnv): ReactComponentImpl
   return [
     createComponentImplementation(MoneyShiftApi, ({ props }) => {
       const { t } = useLingui()
+      const View = useLibraryView() ? MoneyRankView : MoneyShiftView
       const params: Record<string, unknown> =
         typeof props.params === 'object' && props.params !== null && !Array.isArray(props.params)
           ? (props.params as Record<string, unknown>)
@@ -71,7 +74,7 @@ export function createMoneyShiftComponents(env: AnalysisEnv): ReactComponentImpl
       })
       const reason = members.reason ?? limitUp.reason
       return (
-        <MoneyShiftView
+        <View
           // 换板块类型是另一批板块：框的那一段从头来。
           key={type}
           boardType={type}

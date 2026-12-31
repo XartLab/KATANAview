@@ -4,6 +4,8 @@ import type { ComponentApi } from '@a2ui/web_core/catalog'
 import { DynamicValueSchema } from '@a2ui/web_core/v1_0'
 import { useMemo, useState } from 'react'
 import { z } from 'zod'
+import { useLibraryView } from './adapters/board-cell'
+import { SealBoardView } from './adapters/SealBoardView'
 import { SealBookView } from './adapters/SealBookView'
 import { plainText } from './format'
 import type { AnalysisEnv } from './functions'
@@ -28,6 +30,7 @@ const num = (value: unknown): number | null => (typeof value === 'number' && Num
 export function createSealBookComponents(env: AnalysisEnv): ReactComponentImplementation[] {
   return [
     createComponentImplementation(SealBookApi, ({ props }) => {
+      const View = useLibraryView() ? SealBoardView : SealBookView
       // 由 props 推导的状态在渲染时调整（React 文档的写法），不在渲染里写 ref。
       const [kept, setKept] = useState<unknown>(props.rows)
       if (props.rows !== undefined && props.rows !== kept) setKept(props.rows)
@@ -47,7 +50,7 @@ export function createSealBookComponents(env: AnalysisEnv): ReactComponentImplem
       const sort = plainText(params.sort)
       return (
         <TableLoading pending={shown === undefined} fetching={env.fetching} onRetry={env.retry}>
-          <SealBookView
+          <View
             rows={rows}
             reason={table.reason}
             asOf={num((shown as { asOf?: unknown } | null | undefined)?.asOf)}

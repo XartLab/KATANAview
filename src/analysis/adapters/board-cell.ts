@@ -11,3 +11,11 @@ export const BoardCellContext = createContext(false)
 export const UpDownContext = createContext<'cn' | undefined>(undefined)
 
 export const useInBoardCell = (): boolean => useContext(BoardCellContext)
+
+/**
+ * 这一格改用组件库的件画（看盘「盘中」重搭，docs/architecture/ashare-board/live-tiles.md）。由看板格子给，单开的分析面板和别的页照旧。
+ * 用户看过满意后旧画法删掉，这个开关一起删。
+ */
+export const LibraryViewContext = createContext(false)
+
+export const useLibraryView = (): boolean => useContext(LibraryViewContext)

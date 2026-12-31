@@ -811,8 +811,8 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   const note = (name: string) => tile(page, name).locator('.kc-board-theme')
   const names = latest.locator('[data-row]')
   await expect(names).toHaveCount(3, { timeout: 40_000 })
-  await expect(replay.locator('.kc-lr-cell').first()).toBeVisible()
-  const cells = await replay.locator('.kc-lr-cell').count()
+  await expect(replay.getByRole('option').first()).toBeVisible()
+  const cells = await replay.getByRole('option').count()
   await expect(board(page).locator('.kc-board-theme')).toHaveCount(0)
   await expect(board(page).locator('[data-dim]')).toHaveCount(0)
 
@@ -823,8 +823,8 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   await expect(names.nth(0)).toContainText('模拟沪主板')
   await expect(names.nth(0)).toHaveAttribute('data-related')
   for (const rest of [1, 2]) await expect(names.nth(rest)).toHaveAttribute('data-dim')
-  await expect(replay.locator('.kc-lr-cell')).toHaveCount(cells)
-  await expect(replay.locator('.kc-lr-cell[data-related]').first()).toContainText('模拟沪主板')
+  await expect(replay.getByRole('option')).toHaveCount(cells)
+  await expect(replay.locator('[role="option"][data-related]').first()).toContainText('模拟沪主板')
   await expect(note('涨停明细')).toHaveText('3 只里 1 只是「模拟题材 B」的，亮着；其余变暗')
   await expect(strip).toContainText(/认出 1 只.*腾讯板块里没有同名的/)
   // 盘中异动的时间流也跟题材（#2689）：无关的变暗，有关的排到前面。
