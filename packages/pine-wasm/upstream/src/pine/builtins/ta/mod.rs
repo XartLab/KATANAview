@@ -1492,7 +1492,11 @@ mod tests {
             let mut state = State::default();
             let mut last = RuntimeValue::Na;
             for value in &series {
-                last = evaluate(name, &float(*value), &float(2.0), 5, &mut state);
+                last = if name == "ta.macd" {
+                    evaluate_macd(&float(*value), 12, 26, 9, &mut state)
+                } else {
+                    evaluate(name, &float(*value), &float(2.0), 5, &mut state)
+                };
             }
             assert!(
                 last != RuntimeValue::Na
