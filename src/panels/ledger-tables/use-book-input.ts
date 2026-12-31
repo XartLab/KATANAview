@@ -4,19 +4,11 @@ import { openSourceIds } from '../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useMemo, useState } from 'react'
 import { useDirectory } from '../../connections/sources/data-sources'
-import type { Ledger, BookInput } from '@katanaview/ledger'
+import { isSliceChild, type Ledger, type BookInput, type Order } from '@katanaview/ledger'
 import { usePanelHost } from '../kit/host'
 import { readFills, sellableOf } from './book-sellable'
 import { lotOwners, type Owner, readIntentStrategies, ownersByOrder } from './attribution'
-import {
-  readAccounts,
-  readLiveOrders,
-  readOrders,
-  readPositions,
-  readSpecs,
-  readSummaries,
-  readReservationOrders,
-} from './ledger-view'
+import { readAccounts, readLiveOrders, readPositions, readSpecs, readSummaries } from './ledger-view'
 import { snapshotValuation } from './snapshot-valuation'
 import { useInstrumentPlaces, useLedgerRead, useOwnQuote, usePrices } from './use-ledger'
 import { useMarginViews, type MarginViews } from './use-margin-account'
@@ -24,14 +16,18 @@ import { useMarginViews, type MarginViews } from './use-margin-account'
 // 仓位簿的输入（台账里的持仓、在途委托、账户、品种规格，加行情与品种目录）。仓位簿与再平衡台（#337）都从这里取，
 // 两张面板的聚合才吃同一份输入，页面上的数不会因为输入不同而分叉。
 
-const readBundle = (ledger: Ledger) => ({
-  accounts: readAccounts(ledger),
-  positions: readPositions(ledger),
-  specs: readSpecs(ledger),
-  liveOrders: readLiveOrders(ledger),
-  reservationOrders: readReservationOrders(ledger),
-  owners: ownersByOrder(readOrders(ledger), readIntentStrategies(ledger)),
-})
+const readBundle = (ledger: Ledger) => {
+  // 仓位可能比订单表的一万行窗口更早。用全部有效委托追溯开仓批次，拆单子单也保留归属。
+  const orders = ledger.queryAll({ kind: 'orders' }) as Order[]
+  return {
+    accounts: readAccounts(ledger),
+    positions: readPositions(ledger),
+    specs: readSpecs(ledger),
+    liveOrders: readLiveOrders(ledger),
+    reservationOrders: orders.filter((order) => !isSliceChild(order)),
+    owners: ownersByOrder(orders, readIntentStrategies(ledger)),
+  }
+}
 
 const SEP = '\u0000'
 

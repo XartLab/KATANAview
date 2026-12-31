@@ -76,6 +76,8 @@ export function performancePeriods(
       residual: result.residual,
       pnl: result.pnl,
       twr: result.performance.twr,
+      sections: result.sections,
+      estimates: result.estimates,
       complete,
       strategies,
     }
@@ -144,6 +146,7 @@ export function bookedPeriods(
       return {
         name,
         currency,
+        rows,
         from: day[0].time,
         to: day[day.length - 1].time,
         external: section.external,

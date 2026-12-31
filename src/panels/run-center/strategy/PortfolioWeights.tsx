@@ -6,6 +6,7 @@ import { Button } from '../../../ui/Button'
 import { Segmented } from '../../../ui/Segmented'
 import { accountClassOf, type TargetPortfolio } from '../../kit/order/targets'
 import { PortfolioOptimizer } from './PortfolioOptimizer'
+import type { PlanFunding } from './portfolio-plan'
 import type { Rebalance, RebalanceInput } from '../../ledger-tables/rebalance'
 import {
   barScale,
@@ -33,12 +34,14 @@ export function PortfolioWeights({
   rules,
   result,
   initialInstrument,
+  positionAccount,
   inspectReference,
 }: {
   target: TargetPortfolio
   accounts: readonly Account[]
   now: number
-  book: RebalanceInput['book']
+  book: RebalanceInput['book'] & Pick<PlanFunding, 'margins'>
+  positionAccount?: PlanFunding['positionAccount']
   rules: RebalanceInput['rules']
   result: Rebalance
   initialInstrument?: string
@@ -128,6 +131,7 @@ export function PortfolioWeights({
       </div>
       {solving && (
         <PortfolioOptimizer
+          funding={{ margins: book.margins, positionAccount }}
           input={{ target, book, rules, threshold: 0 }}
           result={{ ...result, rows }}
           now={now}

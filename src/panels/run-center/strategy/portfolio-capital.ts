@@ -4,6 +4,7 @@ import { accountRefOf, buildAccountOwners } from '../../../connections/connect/a
 import type { Connection } from '../../../connections/connect/connection'
 import type { ServerConnection } from '../../../connections/connect/connection-vault'
 import { leafValue } from '../../ledger-tables/book-overview'
+import { reconcilePositionPnl, strategyPositionRows } from './strategy-positions'
 import type { StrategyView } from './types'
 
 // 同名或重连不能互借权限。使用账户表同一套 provider + uid + env 映射，并且只读该连接自己的能力。
@@ -21,12 +22,37 @@ export function connectionFor(
   if (connection?.provider === identity.provider && server) return { connection, server, owner }
 }
 
-export function engineWallet(account: Account, scope: StrategyView['positionAccount']) {
+function engineFrame(account: Account, scope: StrategyView['positionAccount']) {
   if (!scope?.env || account.external?.provider !== 'engine' || !scope.account.accountId || account.archivedAt !== null)
     return
   if (account.source !== (scope.env === 'live' ? 'live' : 'sim')) return
   if (account.external.ref !== accountRefOf('engine', scope.account.accountId, scope.env)) return
-  return scope.account.balances
+  return scope
+}
+export function engineWallet(account: Account, scope: StrategyView['positionAccount']) {
+  return engineFrame(account, scope)?.account.balances
+}
+
+export function enginePnlRollup(
+  account: Account,
+  scope: StrategyView['positionAccount'],
+  instances: Parameters<typeof strategyPositionRows>[0],
+  directory?: Parameters<typeof strategyPositionRows>[1],
+): ReturnType<typeof ledgerPnlRollup> {
+  const frame = engineFrame(account, scope)
+  if (!frame) return []
+  const same = instances.filter(
+    (i) => i.engine === frame.engine && i.account === frame.account.accountId && i.ledgerAccountId === account.id,
+  )
+  return reconcilePositionPnl(frame, strategyPositionRows(same, directory)).map((row) => ({
+    currency: row.currency,
+    account: parseDec(row.account),
+    assigned: parseDec(row.assigned),
+    other: parseDec(row.unattributed),
+    difference: parseDec(row.difference),
+    held: null,
+    gap: null,
+  }))
 }
 
 export function reportedPermissions(
@@ -134,4 +160,57 @@ export function ledgerPnlRollup(
     const gap = held && assigned && other ? held.minus(assigned).minus(other) : null
     return { currency, account, held, assigned, other, difference, gap }
   })
+}
+
+type ReserveInput = Pick<
+  import('@katanaview/market/wire/trading').AccountMarginView,
+  | 'balance'
+  | 'marginFunds'
+  | 'crossMargin'
+  | 'isolatedMargin'
+  | 'reserved'
+  | 'available'
+  | 'fundsKnown'
+  | 'missingPrice'
+  | 'priceStoppedAt'
+>
+
+// 已占用金额直接核对与账户条相同的保证金分项。可用调整包含全仓浮亏等，不能用挂单名义金额代替冻结额。
+export function fundingBreakdown(input: ReserveInput) {
+  const balance = parseDec(input.balance),
+    wallet = parseDec(input.marginFunds)
+  const cross = parseDec(input.crossMargin),
+    isolated = parseDec(input.isolatedMargin)
+  const reserved = parseDec(input.reserved),
+    available = parseDec(input.available)
+  const ready = input.fundsKnown && input.priceStoppedAt === null && !input.missingPrice.length
+  const spot = ready && balance && wallet ? balance.minus(wallet) : null
+  const used = ready && cross && isolated && reserved ? cross.plus(isolated).plus(reserved) : null
+  const adjustment = wallet && used && available ? available.minus(wallet).plus(used) : null
+  return { ready, spot, used, adjustment }
+}
+
+type OpenOrder = Pick<import('@katanaview/ledger').Order, 'qty' | 'filledQty' | 'price' | 'type'>
+export function remainingOrder(order: OpenOrder, spec?: Pick<InstrumentSpec, 'quote' | 'kind' | 'contractSize'>) {
+  const size = parseDec(order.qty),
+    filled = parseDec(order.filledQty)
+  const remaining = size?.gt(0) && filled?.gte(0) && filled.lte(size) ? size.minus(filled) : null
+  const multiplier = parseDec(spec?.contractSize)
+  const price = order.type === 'limit' || order.type === 'stop_limit' ? parseDec(order.price) : null
+  const nominal =
+    spec?.quote && remaining && multiplier?.gt(0)
+      ? spec.kind === 'inverse'
+        ? remaining.times(multiplier)
+        : price?.gt(0)
+          ? remaining.times(multiplier).times(price)
+          : null
+      : null
+  return { remaining, nominal, currency: spec?.quote || null }
+}
+
+export function walletDifference(line: { total: string; free: string; locked: string }) {
+  const total = parseDec(line.total),
+    free = parseDec(line.free),
+    locked = parseDec(line.locked)
+  return total && free && locked ? total.minus(free).minus(locked) : null
 }

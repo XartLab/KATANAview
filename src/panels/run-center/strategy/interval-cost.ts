@@ -277,7 +277,7 @@ export function tradesSinceReport(
 }
 
 /** 先查覆盖，以免读取中途刚补齐的档案误作本次逐笔已完整。覆盖接口不可用也保留实际成交。 */
-export async function readInterval(feed: Datafeed, w: WindowSpec, signal: AbortSignal) {
+export async function readIntervalPage(feed: Datafeed, w: WindowSpec, signal: AbortSignal) {
   const { instrument: symbol, start, end } = w
   let coverage: TradeCoverage | null = null
   try {
@@ -287,7 +287,12 @@ export async function readInterval(feed: Datafeed, w: WindowSpec, signal: AbortS
   }
   signal.throwIfAborted()
   const trades = await loadTradeWindow(feed, symbol, start, end, signal)
-  return trades && intervalSnapshot(w, trades, coverage)
+  return trades && { trades, coverage }
+}
+
+export async function readInterval(feed: Datafeed, w: WindowSpec, signal: AbortSignal) {
+  const page = await readIntervalPage(feed, w, signal)
+  return page && intervalSnapshot(w, page.trades, page.coverage)
 }
 
 export function leafKeys(rows: readonly ExecutionRow[], selected: ExecutionRow) {
@@ -392,6 +397,42 @@ export function realizedSpread(fill: CostFill, parts: FillParts, point: Markout)
   const comparable = fees && fees.every((item) => item.currency === spec.quote || parseDec(item.amount)?.isZero())
   const net = comparable ? fees.reduce((total, item) => total.plus(item.amount), realized) : null
   return { currency: spec.quote, realized: canon(realized), drift: canon(drift), net: net ? canon(net) : null }
+}
+
+/** 同一观察时点口径，整单覆盖才报总额。净额用成交名义金额加权，不平均逐笔基点。 */
+export function spreadTotals(entries: readonly { fill: CostFill; parts: FillParts; point: Markout | null }[]) {
+  let covered = 0,
+    feeCovered = 0,
+    gross = ZERO,
+    drift = ZERO,
+    net = ZERO,
+    notional = ZERO
+  const currencies = new Set<string>()
+  for (const { fill, parts, point } of entries) {
+    const spread = point && realizedSpread(fill, parts, point)
+    if (!spread || !fill.spec) continue
+    currencies.add(spread.currency)
+    covered++
+    gross = gross.plus(spread.realized)
+    drift = drift.plus(spread.drift)
+    notional = notional.plus(dec(fill.qty).times(fill.spec.contractSize).times(fill.price))
+    if (spread.net !== null) {
+      feeCovered++
+      net = net.plus(spread.net)
+    }
+  }
+  const complete = currencies.size === 1 && covered === entries.length && notional.gt(0)
+  const feeComplete = complete && feeCovered === covered
+  return {
+    covered,
+    feeCovered,
+    total: entries.length,
+    currency: complete ? [...currencies][0] : null,
+    realized: complete ? canon(gross) : null,
+    drift: complete ? canon(drift) : null,
+    net: feeComplete ? canon(net) : null,
+    netBp: feeComplete ? canon(net.times(10000).div(notional)) : null,
+  }
 }
 
 export function costParts(fills: readonly CostFill[], prints: readonly Trade[]) {

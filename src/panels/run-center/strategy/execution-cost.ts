@@ -258,6 +258,13 @@ export function costReport(fills: readonly CostFill[], options: { truncated?: bo
   }
 }
 
+// 按观测区间联查本实例成交。日期/月份取完整选区，中断时段仅取中断内成交，右端不重复计入。
+export function activityDuring(fills: readonly CostFill[], symbol: string, from: number, to: number) {
+  const matched = fills.filter((f) => f.instrument === symbol && f.time !== null && f.time >= from && f.time < to)
+  const report = costReport(matched)
+  return [...report.sections, ...report.feeSections]
+}
+
 // ---- 分组 ----
 
 // 日报按 UTC 日结算。各实例独立算订单与手续费，只有同计价币、同基准的损耗率才相互排序。

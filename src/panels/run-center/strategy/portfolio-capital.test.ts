@@ -3,7 +3,16 @@ import '../../../i18n/test-locale'
 import { expect, it } from 'vite-plus/test'
 import type { Account } from '@katanaview/ledger'
 import type { ServerConnection } from '../../../connections/connect/connection-vault'
-import { ledgerPnlRollup, connectionFor, engineWallet, reportedPermissions } from './portfolio-capital'
+import {
+  fundingBreakdown,
+  remainingOrder,
+  walletDifference,
+  ledgerPnlRollup,
+  connectionFor,
+  engineWallet,
+  enginePnlRollup,
+  reportedPermissions,
+} from './portfolio-capital'
 
 const account: Account = {
   id: 'a',
@@ -94,4 +103,79 @@ it('按持仓同一估值快照核对策略、手动和未归属浮盈，错位�
   expect(ledgerPnlRollup([leaf], split, { ...margin, holdings: [{ ...holding, qty: '400' }] })[0].difference).toBeNull()
   expect(ledgerPnlRollup([leaf], split, { ...margin, priceStoppedAt: 1 })[0].difference).toBeNull()
   expect(ledgerPnlRollup([leaf], split, { ...margin, currency: 'USD' })[0].difference).toBeNull()
+})
+
+it('资金占用来自保证金分项，将可用调整与挂单预留分开；行情停止不报实时占用', () => {
+  const cash = {
+    balance: '1000',
+    marginFunds: '790',
+    crossMargin: '110',
+    isolatedMargin: '70',
+    reserved: '20',
+    available: '580',
+    fundsKnown: true,
+    missingPrice: [],
+    priceStoppedAt: null,
+  }
+  const row = fundingBreakdown(cash)
+  expect([row.spot, row.used, row.adjustment].map((x) => x?.toFixed())).toEqual(['210', '200', '-10'])
+  expect(fundingBreakdown({ ...cash, reserved: null }).used).toBeNull()
+  expect(fundingBreakdown({ ...cash, priceStoppedAt: 1 }).used).toBeNull()
+  expect(fundingBreakdown({ ...cash, missingPrice: ['AAA'] }).used).toBeNull()
+  expect(walletDifference({ total: '150', free: '100', locked: '47' })?.toFixed()).toBe('3')
+  expect(walletDifference({ total: '', free: '100', locked: '47' })).toBeNull()
+})
+it('挂单按剩余量和真实合约乘数核对，反向合约按面值，市价和未知品种不补名义金额', () => {
+  const order = { qty: '10', filledQty: '3', type: 'limit' as const, price: '22' }
+  const spec = { kind: 'linear' as const, contractSize: '0.1', quote: 'USDT' }
+  expect(remainingOrder(order, spec).nominal?.toFixed()).toBe('15.4')
+  expect(remainingOrder(order, { kind: 'inverse', contractSize: '100', quote: 'USD' }).nominal?.toFixed()).toBe('700')
+  expect(remainingOrder({ ...order, type: 'market' }, spec).nominal).toBeNull()
+  expect(remainingOrder(order).nominal).toBeNull()
+  expect(remainingOrder({ ...order, filledQty: '11' }, spec).remaining).toBeNull()
+})
+
+it('仅用同一环境、引擎、账户和估值时刻的原币回报核对账户浮盈，不从台账补造值', () => {
+  const owner = { ...account, external: { provider: 'engine', ref: 'engine:123:demo' } }
+  const scope = {
+    engine: 'SIM',
+    env: 'demo' as const,
+    account: {
+      accountId: '123',
+      pnl: [{ currency: 'CNY', unrealized: '268.5', priceTs: 100 }],
+      unattributed: [{ currency: 'CNY', unrealized: '12.5', priceTs: 100 }],
+    },
+  }
+  const source = {
+    id: 's',
+    account: '123',
+    ledgerAccountId: 'a',
+    engine: 'SIM',
+    positions: [
+      {
+        strategyId: 's',
+        instrumentId: '600000.XSHG',
+        positionSide: 'LONG',
+        quantity: '3',
+        avgPxOpen: '10',
+        realizedPnl: '0',
+        unrealizedPnl: '256',
+        tsOpened: 80,
+        priceTs: 100,
+      },
+    ],
+  }
+  const [row] = enginePnlRollup(owner, scope, [source, { ...source, ledgerAccountId: 'b' }])
+  expect([row.account, row.assigned, row.other, row.difference].map((n) => n?.toFixed())).toEqual([
+    '268.5',
+    '256',
+    '12.5',
+    '0',
+  ])
+  expect(enginePnlRollup(owner, { ...scope, env: 'live' }, [source])).toEqual([])
+  expect(enginePnlRollup(owner, scope, [{ ...source, engine: 'other' }])[0].difference).toBeNull()
+  expect(
+    enginePnlRollup(owner, scope, [{ ...source, positions: [{ ...source.positions[0], priceTs: 101 }] }])[0].difference,
+  ).toBeNull()
+  expect(enginePnlRollup(owner, { ...scope, account: { ...scope.account, pnl: [] } }, [source])[0].account).toBeNull()
 })

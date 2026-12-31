@@ -83,8 +83,13 @@ export function useBookOverview(wanted: unknown, split: unknown) {
   )
 
   const overviewOf = useCallback(
-    (leaves: readonly BookLeaf[], margins: MarginViews) => {
-      const mine = scoped.accounts.filter((account) => account.archivedAt === null && scopeOf(account) === scope)
+    (leaves: readonly BookLeaf[], margins: MarginViews, accountId?: string) => {
+      const mine = scoped.accounts.filter(
+        (account) =>
+          account.archivedAt === null &&
+          scopeOf(account) === scope &&
+          (accountId === undefined || account.id === accountId),
+      )
       const equities = mine.map((account) =>
         accountEquity(account, summaries.get(account.id), margins.get(account.id), leaves),
       )

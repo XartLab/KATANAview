@@ -39,6 +39,7 @@ import type { StrategyView } from './types'
 import { StrategyContributions, type CostSlice } from './StrategyContributions'
 import { ExecutionIssues } from './ExecutionIssues'
 import { PanelState } from '../../kit/PanelState'
+import type { CheckSelection } from './execution-check'
 import { ExecutionCheck, ExecutionCheckStatus } from './ExecutionCheck'
 import { VenueResults } from './VenueResults'
 import { OrderJourney } from './OrderJourney'
@@ -75,6 +76,8 @@ export function ExecutionAnalytics(props: AnalyticsProps) {
 function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage, monitor }: AnalyticsProps) {
   const [compare, setCompare] = useState(false)
   const [records, setRecords] = useState(false)
+  const [runSelection, setRunSelection] = useState<CheckSelection>(null)
+  const [subscriptions, setSubscriptions] = useState<Record<string, string>>({})
   const [inspection, setInspection] = useState('benchmark')
   const { t } = useLingui()
   const host = usePanelHost()
@@ -408,6 +411,8 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
               ctx={ctx}
               view={view}
               robot={robot}
+              runSelection={runSelection}
+              onRun={setRunSelection}
               inspect={(instance, order) => {
                 resetScope()
                 view.focusIssue?.(instance, order)
@@ -518,9 +523,15 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
                 <div className={records ? 'kc-venue-observations' : 'kc-venue-bars'}>
                   {quality.map((q) => {
                     // 框选时间改变订单集合，不能跟着换观测对象。
+                    const options = Array.from(
+                      new Set(
+                        rows.filter((r) => r.venue === q.venue && !r.children.length).map((r) => r.order.instrumentId),
+                      ),
+                    )
+                    const subscription = JSON.stringify([selectedKey, q.venue])
+                    const chosen = subscriptions[subscription]
                     const symbol =
-                      (filter?.venue === q.venue && filter.symbol) ||
-                      rows.find((r) => r.venue === q.venue && !r.children.length)!.order.instrumentId
+                      (filter?.venue === q.venue && filter.symbol) || (options.includes(chosen) ? chosen : options[0])
                     const source = liveSourceFor(symbol, ids)
                     return (
                       <MarketUptime
@@ -533,8 +544,32 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
                         color={marketColor(venues.indexOf(q.venue))}
                         active={filter?.venue === q.venue}
                         onVenue={() => change(q.venue === filter?.venue ? null : q.venue)}
+                        symbols={options}
+                        onSymbol={(next) => {
+                          if (filter?.venue === q.venue && filter.symbol) change(q.venue, next)
+                          setSubscriptions((prev) => ({ ...prev, [subscription]: next }))
+                        }}
+                        fills={costFills}
+                        onFills={(from, to, section) => {
+                          data.select({
+                            venue: q.venue,
+                            symbol,
+                            range: { from, to },
+                            brush: null,
+                            executionMethod: undefined,
+                          })
+                          setSection(key(section))
+                          setGapsOnly(false)
+                          setMetric('orders')
+                        }}
                         onRange={(from, to) => {
-                          data.select({ venue: q.venue, symbol, range: { from, to }, brush: null })
+                          data.select({
+                            venue: q.venue,
+                            symbol,
+                            range: { from, to },
+                            brush: null,
+                            executionMethod: undefined,
+                          })
                           setCompare(false)
                           setInspection('benchmark')
                           setPage('orders')
@@ -576,6 +611,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
                               <th>{t`场所`}</th>
                               <th>{t`全成`}</th>
                               <th>{t`撤单`}</th>
+                              <th>{t`其中部分成交后撤单`}</th>
                               <th>{t`过期`}</th>
                               <th>{t`拒单`}</th>
                               <th>{t`在途`}</th>
@@ -585,11 +621,22 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
                           </thead>
                           <tbody>
                             {children.venues.map(
-                              ({ venue, orders, filled, canceled, expired, rejected, open, other }) => (
+                              ({
+                                venue,
+                                orders,
+                                filled,
+                                canceled,
+                                partialCanceled,
+                                expired,
+                                rejected,
+                                open,
+                                other,
+                              }) => (
                                 <tr key={venue}>
                                   <td>{venueLabel(venue, unknown)}</td>
                                   <td>{outcomeRate(filled, orders.length)}</td>
                                   <td>{outcomeRate(canceled, orders.length)}</td>
+                                  <td>{partialCanceled}</td>
                                   <td>{outcomeRate(expired, orders.length)}</td>
                                   <td>{outcomeRate(rejected, orders.length)}</td>
                                   <td>{outcomeRate(open, orders.length)}</td>
@@ -773,7 +820,14 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
               }}
             />
             {current && inspection === 'check' ? (
-              <ExecutionCheck ctx={ctx} view={view} current={current} orders={rows} />
+              <ExecutionCheck
+                ctx={ctx}
+                view={view}
+                current={current}
+                orders={rows}
+                runSelection={runSelection}
+                onRun={setRunSelection}
+              />
             ) : current && inspection === 'journey' ? (
               <OrderJourney key={selectedKey} rows={rows} current={current} sections={sections} view={view} />
             ) : current ? (
@@ -783,6 +837,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
                 row={current}
                 view={view}
                 source={liveSourceFor(current.order.instrumentId, ids)}
+                monitor={monitor}
                 lookup={pricesByWindow.lookup}
                 comparison={comparing ? comparison.selected : undefined}
                 markoutMs={comparing && pricesByWindow.curve ? pricesByWindow.horizon : undefined}

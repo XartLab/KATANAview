@@ -6,6 +6,19 @@ import { leafKeys } from './interval-cost'
 import { instanceKey, orderKey } from './selection'
 import type { BoardOrder, StrategyInstance } from './types'
 
+export type CheckSelection = { account: string; id: string } | null
+
+// 台账按写入次序返回。默认跟最近一次成交核对，选中历史批次后保留其身份，不能跟着心跳变成下一次核对。
+export function selectCheckRun<T extends Pick<ReconcileRun, 'accountId' | 'layer' | 'id'>>(
+  all: readonly T[],
+  account: string,
+  selected: CheckSelection,
+) {
+  const runs = all.filter((run) => run.accountId === account && run.layer === 'trades').reverse()
+  const picked = selected?.account === account ? runs.find((run) => run.id === selected.id) : null
+  return { runs, run: picked ?? runs[0], historical: !!picked && picked !== runs[0] }
+}
+
 /** 一笔成交可能同时错数量、价格和费用。只把已知同币手续费相减，不给漏单估价。 */
 export function checkSummary(run: Pick<ReconcileRun, 'status' | 'diffs' | 'gaps'>) {
   const trades = new Set<string>()

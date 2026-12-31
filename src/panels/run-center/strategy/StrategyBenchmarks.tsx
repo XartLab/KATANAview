@@ -177,7 +177,7 @@ export function StrategyBenchmarks({ summary, select }: Props) {
     pending: t`正在读取逐笔`,
     failed: t`逐笔读取失败`,
     offline: t`缺存档且行情离线`,
-    duration: t`超过七天`,
+    duration: t`起止时间无效`,
     unsupported: t`未提供历史逐笔`,
     coverage: t`逐笔覆盖不全`,
     emptyMarket: t`区间内无逐笔`,

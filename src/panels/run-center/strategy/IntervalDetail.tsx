@@ -28,12 +28,15 @@ import {
   readMarkoutBook,
   priceFromBook,
   realizedSpread,
+  spreadTotals,
   type FillParts,
   type MarkoutBook,
   type WindowSpec,
 } from './interval-cost'
+import { executionPhases } from './limit-cost'
 import { childTimeline } from './execution-latency'
-import { type ExecutionRow } from './execution-monitor'
+import { interventionReceipts, type ExecutionRow } from './execution-monitor'
+import { interventionActionName, interventionSourceName, interventionOutcomeName } from '../run-center-model'
 import type { StrategyView } from './types'
 import { orderStatus } from './activity'
 import { useSubmissionBook, ExecutionBook } from './ExecutionBook'
@@ -104,6 +107,116 @@ function deviation(fills: CostFill[], basis: 'vwap' | 'twap', price: string | nu
 }
 
 const percent = (value: string | null) => (value === null ? '—' : dec(value).toFormat(2) + '%')
+
+function LimitCosts({
+  snapshot,
+  rows,
+  row,
+  view,
+  fills,
+}: {
+  snapshot: Snapshot
+  rows: ExecutionRow[]
+  row: ExecutionRow
+  view: StrategyView
+  fills: CostFill[]
+}) {
+  const { t } = useLingui()
+  const zone = useDisplayZone()
+  const [active, setActive] = useState<number | null>(null)
+  const phases = executionPhases(
+    snapshot,
+    rows,
+    row,
+    fills,
+    view.selected?.rawQuantitySymbols?.includes(row.order.instrumentId),
+  )
+  if (!phases.length) return null
+  const focused = phases.find((item) => item.window.start === active)
+  const board = new Map(view.selected?.fills.map((item) => [fillKey(item), item]))
+  const currency = fills[0]?.spec?.quote
+  return (
+    <div className="kc-exec-scroll">
+      <div className="kc-cost-note">
+        {t`按母单限价生效时间分段。全量均价包含限价外成交，仅用于核对基准选择。正数表示多付或少收。`} {currency}
+      </div>
+      <table aria-label={t`分段执行成本`}>
+        <thead>
+          <tr>
+            <th>{t`生效时段`}</th>
+            <th>{t`限价`}</th>
+            <th>{t`合格量 / 市场量`}</th>
+            <th>{t`本单成交量`}</th>
+            <th>{t`限价内参与率`}</th>
+            <th>{t`限价内 VWAP`}</th>
+            <th>{t`滑点`}</th>
+            <th>{t`手续费`}</th>
+            <th>{t`含费损耗`}</th>
+            <th>{t`限价内 TWAP`}</th>
+            <th>{t`TWAP 滑点`}</th>
+            <th>{t`全量 VWAP`}</th>
+            <th>{t`全量滑点`}</th>
+            <th>{t`剔除超限后滑点变化`}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {phases.map(({ window: w, market, own, participation, vwap, twap, unrestricted, raw, difference }) => (
+            <tr key={w.start}>
+              <td>
+                <Button
+                  size="sm"
+                  aria-pressed={active === w.start}
+                  title={formatDateTime(w.start, zone)}
+                  onClick={() => setActive(active === w.start ? null : w.start)}
+                >
+                  {period(w.start, w.end)}
+                </Button>
+              </td>
+              <td>{w.limit ?? t`市价`}</td>
+              <td>
+                {sizeText(market.volume.eligible)} / {sizeText(market.volume.total)}
+              </td>
+              <td>{sizeText(own)}</td>
+              <td>{percent(participation)}</td>
+              <td>{format(market.bench?.vwap ?? null)}</td>
+              <td>{format(vwap?.stats.slippage ?? null)}</td>
+              <td>{vwap?.stats.feesComplete ? format(vwap.stats.fee) : '—'}</td>
+              <td>{vwap?.stats.feesComplete ? format(vwap.stats.cost) : '—'}</td>
+              <td>{format(market.bench?.twap ?? null)}</td>
+              <td>{format(twap?.stats.slippage ?? null)}</td>
+              <td>{format(unrestricted)}</td>
+              <td>{format(raw?.stats.slippage ?? null)}</td>
+              <td>{format(difference)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {focused && (
+        <>
+          <div className="kc-cost-chips">
+            {t`该段成交`} · {focused.fills.length}
+            {focused.fills.map((fill) => {
+              const selected = board.get(fill.key)
+              return (
+                <Button
+                  key={fill.key}
+                  size="sm"
+                  disabled={!selected}
+                  onClick={() => {
+                    if (selected) view.pickFill(selected)
+                  }}
+                >
+                  {fill.tradeId ?? '—'} · {fill.qty} × {fill.price}
+                </Button>
+              )
+            })}
+          </div>
+          <MarketTape key={focused.window.start} snapshot={focused.market} window={focused.window} />
+        </>
+      )}
+    </div>
+  )
+}
 
 function ParticipationSummary({
   value,
@@ -199,8 +312,10 @@ function ChildAudit({ rows, parent, view }: { rows: ExecutionRow[]; parent: Exec
               <th>{t`场所单号`}</th>
               <th>{t`提交时间`}</th>
               <th>{t`提交间隔`}</th>
+              {parent.order.twapIntervalMs && <th title={t`实际提交间隔减母单设定间隔`}>{t`间隔偏差`}</th>}
               <th>{t`确认耗时`}</th>
               <th>{t`首笔成交耗时`}</th>
+              <th>{t`确认至首成`}</th>
               <th>{t`全成耗时`}</th>
               <th>{t`拒单耗时`}</th>
               <th>{t`余量`}</th>
@@ -211,7 +326,7 @@ function ChildAudit({ rows, parent, view }: { rows: ExecutionRow[]; parent: Exec
             </tr>
           </thead>
           <tbody>
-            {timeline.map(({ row, at, gap, ack, first, final, reject }) => {
+            {timeline.map(({ row, at, gap, gapDelta, ack, first, afterAck, final, reject }) => {
               const cost = costs.get(row)
               const { order, problem } = row
               return (
@@ -226,8 +341,10 @@ function ChildAudit({ rows, parent, view }: { rows: ExecutionRow[]; parent: Exec
                     {at === null ? '—' : formatTime(at, true, zone)}
                   </td>
                   <td>{ms(gap)}</td>
+                  {parent.order.twapIntervalMs && <td>{ms(gapDelta)}</td>}
                   <td>{ms(ack)}</td>
                   <td>{ms(first)}</td>
+                  <td>{ms(afterAck)}</td>
                   <td>{ms(final)}</td>
                   <td>{ms(reject)}</td>
                   <td>{sizeText(row.remaining)}</td>
@@ -255,7 +372,85 @@ function ChildAudit({ rows, parent, view }: { rows: ExecutionRow[]; parent: Exec
   )
 }
 
+function OrderInterventions({
+  view,
+  row,
+  monitor,
+}: {
+  view: StrategyView
+  row: ExecutionRow
+  monitor: (id: string) => void
+}) {
+  const { t } = useLingui()
+  const zone = useDisplayZone()
+  const selected = view.selected
+  if (!selected) return null
+  const ambiguous = view.instances?.filter((item) => item.id === selected.id).length !== 1
+  const result = interventionReceipts(view.interventions, selected.id, row.order.submittedAt)
+  return (
+    <details>
+      <summary>{t`实例处置与回执`}</summary>
+      <div className="kc-cost-chips">
+        <strong>{selected.id}</strong> {selected.account} · {selected.state}
+        <Button size="sm" disabled={ambiguous} onClick={() => monitor(selected.id)}>{t`前往实例处置`}</Button>
+      </div>
+      {selected.monitorReasons?.length ? (
+        <div className="kc-gate-missing">{selected.monitorReasons.join(' · ')}</div>
+      ) : null}
+      {ambiguous ? (
+        <div>{t`实例身份不唯一`}</div>
+      ) : result.issue ? (
+        <div>
+          {result.issue === 'unsupported'
+            ? t`引擎未提供干预记录`
+            : result.issue === 'time'
+              ? t`缺委托提交时刻，无法筛选干预记录`
+              : t`实例已重建或创建时间不明，无法确认干预归属`}
+        </div>
+      ) : (
+        <>
+          <div className="kc-cost-note">{t`仅列本单提交后引擎回报的实例操作。回执不代表本单的撤单结果。`}</div>
+          {result.undated > 0 && (
+            <div>
+              {t`未列出时间不明的记录`} · {result.undated}
+            </div>
+          )}
+          {!result.rows.length ? (
+            <div>{t`该时段暂无实例干预记录`}</div>
+          ) : (
+            <div className="kc-exec-scroll">
+              <table aria-label={t`实例干预回执`}>
+                <thead>
+                  <tr>
+                    <th>{t`时间`}</th>
+                    <th>{t`动作`}</th>
+                    <th>{t`来源`}</th>
+                    <th>{t`结果`}</th>
+                    <th>{t`原因`}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {result.rows.map((record, index) => (
+                    <tr key={JSON.stringify([record.recordedAt, record.action, index])}>
+                      <td>{formatDateTime(record.recordedAt!, zone)}</td>
+                      <td>{interventionActionName(record.action)}</td>
+                      <td>{interventionSourceName(record.source)}</td>
+                      <td>{interventionOutcomeName(record.outcome)}</td>
+                      <td>{record.reason}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+    </details>
+  )
+}
+
 export function IntervalDetail({
+  monitor,
   rows,
   row,
   view,
@@ -264,6 +459,7 @@ export function IntervalDetail({
   comparison,
   markoutMs,
 }: {
+  monitor?: (id: string) => void
   markoutMs?: number
   comparison?: CostSection
   lookup: (spec: WindowSpec | null) => Benchmarks | undefined
@@ -274,6 +470,7 @@ export function IntervalDetail({
 }) {
   const { t } = useLingui()
   const order = row.order
+  const [phases, setPhases] = useState(false)
   const request = orderWindow(rows, row)
   const zone = useDisplayZone()
   const { result, reload } = useWindow(source, request, 'auto', view.now)
@@ -320,7 +517,7 @@ export function IntervalDetail({
   const status = (() => {
     if (!w) return t`缺母单、有效时段或限价记录，无法计算区间基准。`
     if (result?.error === 'offline') return t`无区间存档，未连接该场所行情`
-    if (result?.error === 'duration') return t`区间超过七天，无法读取完整逐笔`
+    if (result?.error === 'duration') return t`委托起止时间无效，无法读取逐笔`
     if (!result) return t`正在读取区间逐笔`
     if (result.error === 'unsupported') return t`该数据源不提供历史逐笔`
     if (result.error === 'failed') return t`逐笔读取失败`
@@ -340,6 +537,7 @@ export function IntervalDetail({
       {order.ledgerId && (
         <Button size="sm" onClick={() => view.trace({ orderId: order.ledgerId! })}>{t`订单追踪`}</Button>
       )}
+      {monitor && <OrderInterventions row={row} view={view} monitor={monitor} />}
       {row.children.length > 0 && <ChildAudit rows={rows} parent={row} view={view} />}
       {row.children.map((c) => (
         <Button key={c.clientOrderId} size="sm" onClick={() => view.pickOrder(c)}>
@@ -482,6 +680,12 @@ export function IntervalDetail({
               child={!!(order.parentClientId || order.parentLedgerId)}
               unit={view.selected?.quantityUnits?.get(order.instrumentId)}
             />
+          )}
+          {snapshot.verified && (!mismatch || mismatch === 'empty') && (
+            <>
+              <Button size="sm" aria-pressed={phases} onClick={() => setPhases(!phases)}>{t`按限价分段核查`}</Button>
+              {phases && <LimitCosts snapshot={snapshot} rows={rows} row={row} view={view} fills={fills} />}
+            </>
           )}
           <MarketTape snapshot={snapshot} window={w} />
         </>
@@ -770,6 +974,11 @@ function FillDetails({
   if (!fills.length) return <div className="kc-cost-note">{t`暂无成交明细`}</div>
   const board = new Map(view.selected?.fills.map((f) => [fillKey(f), f]))
   const { entries, matched, totals, currency } = costBreakdown(fills, invalid ? [] : (snapshot?.trades ?? []))
+  const marked = entries.map((entry) => {
+    const observed = observedFor(entry.fill)
+    return { ...entry, point: !invalid && observed ? fillMarkout(entry.fill, observed, horizon, view.now, book) : null }
+  })
+  const spread = spreadTotals(marked)
   const fees = sumFees(fills.flatMap((f) => f.fees ?? []))
   const missing = {
     spec: t`缺适用合约规格`,
@@ -782,6 +991,24 @@ function FillDetails({
       <div>
         {t`已记录费用`} {feeTotalText(fees)} · {t`完整拆分`} {matched}/{entries.length}
       </div>
+      {marked.length > 1 && spread.covered > 0 && (
+        <details>
+          <summary>
+            {t`整单实现价差`} · {spread.covered}/{spread.total}
+          </summary>
+          <div>
+            {t`同币费用覆盖`} {spread.feeCovered}/{spread.total}
+          </div>
+          {spread.currency ? (
+            <div>
+              {t`实现价差`} {format(spread.realized)} · {t`后续中价变化`} {format(spread.drift)} · {t`含费实现价差`}{' '}
+              {format(spread.net)} {spread.currency} · {spread.netBp === null ? '—' : signedBp(spread.netBp)}
+            </div>
+          ) : (
+            <div>{t`部分成交缺少观察时点中价或计价币不一致，仅列逐笔结果`}</div>
+          )}
+        </details>
+      )}
       {matched > 0 && !totals && <div className="kc-cost-note">{t`多币种成本逐笔列示`}</div>}
       {totals && (
         <div>
@@ -835,7 +1062,7 @@ function FillDetails({
           {!request.result
             ? t`正在读取后续行情`
             : request.result.error === 'duration'
-              ? t`区间超过七天，无法读取完整逐笔`
+              ? t`委托起止时间无效，无法读取逐笔`
               : request.result.error === 'offline'
                 ? t`同一来源没有后续存档`
                 : request.result.error
@@ -859,8 +1086,7 @@ function FillDetails({
             </tr>
           </thead>
           <tbody>
-            {entries.map(({ fill, parts }) => {
-              const observed = observedFor(fill)
+            {marked.map(({ fill, parts, point }) => {
               const target = board.get(fill.key)
               return (
                 <tr key={fill.key} data-selected={view.fill && fillKey(view.fill) === fill.key}>
@@ -890,13 +1116,8 @@ function FillDetails({
                   <td data-markout={fill.key}>
                     {invalid ? (
                       t`无法核对成交`
-                    ) : observed ? (
-                      <MarkoutValue
-                        fill={fill}
-                        parts={parts}
-                        archived={archived}
-                        result={fillMarkout(fill, observed, horizon, view.now, book)}
-                      />
+                    ) : point ? (
+                      <MarkoutValue fill={fill} parts={parts} archived={archived} result={point} />
                     ) : (
                       '—'
                     )}

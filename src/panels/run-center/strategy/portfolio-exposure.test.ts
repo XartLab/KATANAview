@@ -261,3 +261,20 @@ it('持仓限额按未轧差名义价值比较，缺价、缺汇率或不在同�
   expect(allocatedNotional([{ ...leaves[0], stoppedAt: 5 }], specs, 'USDT', '500')).toBeNull()
   expect(allocatedNotional(leaves, specs, 'USDT', '0')?.usage).toBeNull()
 })
+
+it('估值与归属缺口逐笔标明依据，汇率恢复后只移除汇率缺口', () => {
+  const positions = [position('a', STOCK, '100'), position('b', SPOT, '1'), position('b', 'UNKNOWN.SIM', '1')]
+  const run = (usdCny?: number) =>
+    read(positions, 'strategy', undefined, SPOT, { usdCny, ownerOf: () => UNKNOWN_OWNER }).groups.flatMap(
+      (g) => g.members,
+    )
+  const gaps = (code: string, fx?: number) => run(fx).find((row) => row.leaf.instrument === code)?.issues
+  expect(gaps('UNKNOWN.SIM')).toContain('spec')
+  expect(gaps(SPOT)).toContain('price')
+  expect(gaps(STOCK)).toContain('owner')
+  const mixed = [position('a', STOCK, '100'), position('b', SPOT, '1')]
+  const stockGap = (fx?: number) =>
+    read(mixed, 'currency', '1', undefined, { usdCny: fx }).groups.find((g) => g.name === 'CNY')?.members[0].issues
+  expect(stockGap()).toEqual(['rate'])
+  expect(stockGap(5)).toEqual([])
+})

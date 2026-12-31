@@ -13,6 +13,7 @@ import type { TraceParams } from '../../ledger-tables/OrderTraceDialog'
 
 export type BoardOrder = EngineOrder & {
   executionMethod?: CostFill['method']
+  twapIntervalMs?: number
   ledgerId?: string
   parentLedgerId?: string
   amended?: boolean
@@ -89,6 +90,8 @@ export type StrategyScope = {
 }
 
 export type StrategyView = {
+  /** 同一当前引擎帧的原始干预记录。null 表示未上报，不能从本地按钮点击推断结果。 */
+  interventions?: EngineSnapshot['interventions']
   now?: number
   instances?: StrategyInstance[]
   /** 来自实例所用的同一帧。供持仓浮盈核对和原币余额查看，和实例 UTC 日报分开。 */

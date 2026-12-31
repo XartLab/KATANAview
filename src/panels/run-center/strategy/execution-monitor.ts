@@ -2,6 +2,7 @@
 import { canon, dec, parseDec, ZERO } from '@katanaview/ledger'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { instanceKey, orderKey } from './selection'
+import type { EngineIntervention } from '@katanaview/market/wire/engine'
 import type { AuditRow, BoardOrder, StrategyInstance } from './types'
 
 export const venueOf = (ref: string) => parseSymbolRef(ref).venue?.id ?? ''
@@ -138,6 +139,30 @@ export function executionRows(orders: readonly BoardOrder[], now: number, timeou
   })
 }
 
+// 干预日志只有实例号，没有订单号。展示自本单提交后、同一代实例的回执，明确不当作订单事件。
+export function interventionReceipts(
+  records: readonly EngineIntervention[] | null | undefined,
+  id: string,
+  submittedAt: number | null | undefined,
+) {
+  if (!records) return { issue: 'unsupported', rows: [] } as const
+  if (submittedAt == null || !Number.isSafeInteger(submittedAt)) return { issue: 'time', rows: [] } as const
+  const mine = records.filter((record) => record.instance === id)
+  const rebuilt = mine.some(
+    (event) =>
+      event.action === 'instance.create' &&
+      event.outcome === 'succeeded' &&
+      (event.recordedAt === null || event.recordedAt > submittedAt),
+  )
+  if (rebuilt) return { issue: 'rebuilt', rows: [] } as const
+  const rows = mine
+    .filter(
+      (record) => record.recordedAt !== null && record.recordedAt >= submittedAt && record.action !== 'instance.create',
+    )
+    .sort((left, right) => right.recordedAt! - left.recordedAt!)
+  return { issue: null, rows, undated: mine.filter((event) => event.recordedAt === null).length } as const
+}
+
 export type ExecutionIssue = {
   key: string
   instance: StrategyInstance
@@ -243,7 +268,10 @@ export function childOutcomes(rows: readonly ExecutionRow[], shown: readonly Exe
         else if (done(order)) results.other++
         else results.open++
       }
-      return { venue, orders, ...results }
+      const partialCanceled = orders.filter(
+        (row) => canceled(row.order) && row.filled !== null && dec(row.filled).gt(0) && row.remaining !== '0',
+      ).length
+      return { venue, orders, partialCanceled, ...results }
     }),
   }
 }

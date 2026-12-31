@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, it } from 'vite-plus/test'
-import { evaluateSignals, signalsIn, signalSpan, signalWindows } from './signal-review'
+import { evaluateSignals, signalsIn, signalSpan, signalWindows, signalHorizons } from './signal-review'
 
 const minute = 60000
 const signals = Array.from({ length: 12 }, (_, i) => ({
@@ -83,4 +83,30 @@ it('假设往返成本可翻转方向命中，前段剔除触及留出价格的�
   )
   expect(gapped[0]).toMatchObject({ count: 7, overlap: 2 })
   expect(gapped[1]).toMatchObject({ count: 0, gap: 1, pending: 2, net: null, hit: null })
+})
+
+it('信号衰减用同一批行情，不重叠窗口缺价不补位，秩相关保留并列名次和未下单样本', () => {
+  const decisions = signals.map((record, i) => ({ ...record, ordered: i === 9 }))
+  const [one, five, fifteen, hour] = signalHorizons(decisions, bars, 14 * minute, 150)
+  expect(one).toMatchObject({ count: 3, held: 3, gap: 0, pending: 0, hit: 0 })
+  expect(one.rankIc).toBeCloseTo(1)
+  expect(one.ordered).toBeCloseTo(-0.005)
+  expect(one.unordered).toBeCloseTo(-0.005)
+  expect(five.samples.map((r) => r.at)).toEqual([signals[9].at])
+  expect([five, fifteen, hour].every((h) => h.pending === 1 && h.count === 0 && h.hit === null)).toBe(true)
+  const missing = signalHorizons(
+    decisions,
+    bars.filter((_, i) => i !== 9),
+    30 * minute,
+    0,
+  )[1]
+  expect(missing).toMatchObject({ gap: 1, count: 0 })
+  expect(missing.samples[0].at).toBe(signals[9].at)
+  const flat = signalHorizons(
+    decisions.map((s) => ({ ...s, score: 1 })),
+    bars,
+    14 * minute,
+    0,
+  )
+  expect(flat[0].rankIc).toBeNull()
 })

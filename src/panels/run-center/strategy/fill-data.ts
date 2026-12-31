@@ -124,5 +124,5 @@ export function fillData(instance: Scope, rows: readonly PricedFill[]) {
           },
         ],
   )
-  return { nodes, data, categories, points, drivers, handoffs }
+  return { nodes, data, categories, points, drivers, handoffs, rows: amounts }
 }

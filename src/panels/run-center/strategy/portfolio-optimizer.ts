@@ -99,13 +99,22 @@ export function factorRisk(
   const risk = Math.sqrt(total)
   const dates = series[0].map((_, k) => ({ k, change: weights.reduce((n, w, i) => n + w * series[i][k], 0) }))
   const worst = dates.sort((a, b) => a.change - b.change).slice(0, Math.ceil(dates.length * 0.05))
-  const parts = weights.map((w, i) => ({
-    ...exposure(against[i], extra?.[i] ?? 0),
-    active: tracking > 0 ? (active[i] * activeCov[i]) / tracking : null,
-    marginal: risk > 0 ? marginal[i] / risk : null,
-    contribution: risk > 0 ? (w * marginal[i]) / risk : null,
-    loss: (-w * sum(worst.map((r) => series[i][r.k]))) / worst.length,
-  }))
+  const parts = weights.map((w, i) => {
+    // Euler 分解按该持仓与组合中每个因子分量的协方差计算，保留对冲的负贡献。
+    const contribution = risk > 0 ? (w * marginal[i]) / risk : null
+    const first = risk > 0 && beta !== null ? (w * beta * against[i]) / risk : null
+    const other = risk > 0 && beta2 !== null && extra ? (w * beta2 * extra[i]) / risk : null
+    return {
+      ...exposure(against[i], extra?.[i] ?? 0),
+      active: tracking > 0 ? (active[i] * activeCov[i]) / tracking : null,
+      marginal: risk > 0 ? marginal[i] / risk : null,
+      contribution,
+      first,
+      other,
+      remainder: contribution === null || first === null ? null : contribution - first - (other ?? 0),
+      loss: (-w * sum(worst.map((r) => series[i][r.k]))) / worst.length,
+    }
+  })
   return {
     beta,
     beta2,

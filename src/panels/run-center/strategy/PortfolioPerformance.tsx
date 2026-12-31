@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { AttributionBars } from '@katana-ui/react/blocks'
 import { dec, type Account, type Ledger } from '@katanaview/ledger'
+import { PortfolioStatement, type StatementRange } from './PortfolioStatement'
 import { PortfolioHistory } from './PortfolioHistory'
 import { formatDateTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
@@ -39,7 +40,7 @@ export function PortfolioPerformance({
   const zone = useDisplayZone()
   const [days, setDays] = useState('30')
   const [history, setHistory] = useState(false)
-  const [range, setRange] = useState<{ from: number; to: number } | null>(null)
+  const [range, setRange] = useState<StatementRange | null>(null)
   const [ref, setRef] = useState('')
   const [dimension, setDimension] = useState('strategy')
   const candidates = accounts.filter(
@@ -118,7 +119,10 @@ export function PortfolioPerformance({
           since={since}
           now={now}
           range={range}
-          onRange={setRange}
+          onRange={(next) => {
+            setRange(next)
+            if (next?.source) setDimension('strategy')
+          }}
         />
       )}
       {currency && (
@@ -133,6 +137,7 @@ export function PortfolioPerformance({
           ]}
         />
       )}
+      {history && range && <PortfolioStatement current={current} account={account.id} result={result} range={range} />}
       {metrics && (
         <StatStrip
           label={t`同步日收益对比`}
@@ -173,27 +178,32 @@ export function PortfolioPerformance({
         )}
         {!sections.length && <span>{t`所选时段没有收支记录`}</span>}
       </div>
-      {sections.map((section) => (
-        <Contribution
-          key={section.unit + '-' + dimension + '-' + days + '-' + (range?.from ?? '') + '-' + (range?.to ?? '')}
-          section={section}
-          dimension={dimension}
-        />
-      ))}
+      {sections
+        .filter((s) => !range?.unit || range.unit === s.unit)
+        .map((section) => (
+          <Contribution
+            key={section.unit + '-' + dimension + '-' + days + '-' + (range?.from ?? '') + '-' + (range?.to ?? '')}
+            initial={dimension === 'strategy' ? range?.source : undefined}
+            section={section}
+            dimension={dimension}
+          />
+        ))}
     </section>
   )
 }
 
 function Contribution({
+  initial,
   section,
   dimension,
 }: {
+  initial?: string
   section: ReturnType<typeof periodAttribution>['sections'][number]
   dimension: string
 }) {
   const { t, i18n } = useLingui()
   const zone = useDisplayZone()
-  const [pick, setPick] = useState<string>()
+  const [pick, setPick] = useState<string | undefined>(initial)
   const { unit, rows } = section
   const kinds = {
     deposit: t`入金`,
@@ -235,7 +245,7 @@ function Contribution({
         ],
   )
   const label = t`已记账贡献` + ' · ' + unit
-  const detail = (selected?.items ?? rows).slice().sort((a, b) => b.time - a.time)
+  const detail = (selected?.items ?? (pick && initial === pick ? [] : rows)).slice().sort((a, b) => b.time - a.time)
   return (
     <>
       <StatStrip
@@ -270,7 +280,13 @@ function Contribution({
           <Button size="sm" onClick={() => setPick(undefined)}>{t`全部收支`}</Button>
         </div>
       )}
-      {!!rows.length && (
+      {pick && pick === initial && !selected && (
+        <div className="kc-cost-chips">
+          {t`该来源在此期间没有入账`}
+          <Button size="sm" onClick={() => setPick(undefined)}>{t`全部收支`}</Button>
+        </div>
+      )}
+      {!!detail.length && (
         <div className="kc-exec-scroll">
           <table aria-label={t`收支明细` + ' · ' + unit}>
             <thead>

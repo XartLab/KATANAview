@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { rollingStatements, statementDays, statementTrades } from './portfolio-statement'
 import { bookedPeriods, performancePeriods, strategyHistory, strategyCorrelations } from './portfolio-history'
 import { describe, expect, it } from 'vite-plus/test'
 import { ambiguousPairing, reconstructedPeriods } from './portfolio-reconstruction'
@@ -270,5 +271,71 @@ describe('收盘重建', () => {
     expect(ambiguousPairing(input, 'a', 20)).toBe(true)
     expect(ambiguousPairing(input, 'b', 20)).toBe(true)
     expect(ambiguousPairing(input, 'c', 20)).toBe(false)
+  })
+})
+
+describe('滚动核对和首末差额', () => {
+  it('钱包流水与估值差额恰好组成未解释差额，没报钱包时不倒推', () => {
+    const input = ledger()
+    expect(periodAttribution(input, 'a', 10, 20).walletGap).toBeNull()
+    input.snapshots = input.snapshots.map((s) => ({ ...s, wallet: s.time === 10 ? '900' : '1537' }))
+    const r = periodAttribution(input, 'a', 10, 20)
+    expect(r.walletChange?.toFixed()).toBe('637')
+    expect(r.walletGap?.toFixed()).toBe('2')
+    expect(r.markGap?.toFixed()).toBe('3')
+    expect(r.walletGap?.plus(r.markGap!).toFixed()).toBe(r.residual?.toFixed())
+    input.journal[0].estimated = true
+    expect(periodAttribution(input, 'a', 10, 20).walletGap).toBeNull()
+  })
+  it('相邻快照只算一次期初资金，策略贡献不混入另一策略的平仓或入金', () => {
+    const input = ledger()
+    input.snapshots = [snapshot(10, '1000'), snapshot(15, '1600'), snapshot(20, '1660', '20')]
+    const periods = performancePeriods(input, 'a', 10, 20, String)
+    const days = statementDays(periods, input, 'a', 10, 20, String)
+    const [window] = rollingStatements(days, 'CNY', 'strategy:a', 2)
+    expect(window).toMatchObject({ from: 10, to: 20, entries: 2 })
+    expect(window.recorded?.toFixed()).toBe('90')
+    expect(window.external?.toFixed()).toBe('500')
+    expect(window.contribution?.toFixed()).toBe('0.09')
+    expect(window.amount?.toFixed()).toBe('160')
+    expect(window.twr?.toFixed()).toBe('0.14125')
+    expect(rollingStatements(days, 'CNY', '', 2)[0].recorded?.toFixed()).toBe('135')
+    expect(rollingStatements(days, 'CNY', '', 3)).toEqual([])
+  })
+  it('缺权益快照按原币分期，异币利息不折到本币、不生成账户回报', () => {
+    const input = ledger()
+    input.snapshots = []
+    input.cashflows.push({ ...flow(19, '2', 'interest'), currency: 'USD' })
+    const days = statementDays([], input, 'a', 10, 20, (t) => (t < 15 ? 'A' : 'B'))
+    const [usd] = rollingStatements(days, 'USD', '', 2)
+    expect(usd.recorded?.toFixed()).toBe('2')
+    expect(usd).toMatchObject({ twr: null, amount: null, contribution: null })
+    expect(rollingStatements(days, 'CNY', '', 2)[0].recorded?.toFixed()).toBe('125')
+  })
+  it('同账户日内成交含无费成交，穿透平仓能看到之前开仓；选策略后只留相关记录', () => {
+    const input = ledger()
+    const r = periodAttribution(input, 'a', 10, 20)
+    const trade = (id: string, time: number, accountId = 'a') => ({ id, time, seq: time, accountId, deletedAt: null })
+    const records = {
+      trades: [
+        trade('a1', 5),
+        trade('a2', 15),
+        trade('b1', 15),
+        trade('zero', 20),
+        trade('later', 21),
+        trade('other', 17, 'b'),
+      ],
+      owner: input.owner,
+    }
+    expect(statementTrades(records, 'a', r).map((v) => [v.trade.id, v.inside])).toEqual([
+      ['a1', false],
+      ['a2', true],
+      ['b1', true],
+      ['zero', true],
+    ])
+    expect(statementTrades(records, 'a', r, { source: 'strategy:a', unit: 'CNY' }).map((v) => v.trade.id)).toEqual([
+      'a1',
+      'a2',
+    ])
   })
 })

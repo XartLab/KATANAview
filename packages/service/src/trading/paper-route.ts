@@ -68,7 +68,8 @@ export function planRoute(input: Input, markets: Market[], id: string, time: num
   const limit = parseDec(input.limit)
   if (!first || !requested?.gt(0) || (input.limit !== undefined && !limit?.gt(0))) return badInput()
   const venues: PaperRouteQuote['venues'] = []
-  const legs: PaperRouteQuote['legs'] = []
+  const minimum = parseDec(input.minReceive)
+  if (input.minReceive !== undefined && (!input.convertTo || side !== 'sell' || !minimum?.gt(0))) return badInput()
   const levels: { market: Market; price: Dec; amount: Dec; net: Dec; index: number }[] = []
   const room: { available: Dec; cap: Dec | null }[] = []
   for (const [index, market] of markets.entries()) {
@@ -106,6 +107,7 @@ export function planRoute(input: Input, markets: Market[], id: string, time: num
       turnover: canon(turnover),
       credit: cap ? canon(cap) : null,
       routed: '0',
+      alone: { qty: '0', average: null },
       feeRate: canon(feeRate),
     })
     for (const level of buy ? book.asks : book.bids) {
@@ -126,32 +128,54 @@ export function planRoute(input: Input, markets: Market[], id: string, time: num
   levels.sort(
     (a, b) => (buy ? 1 : -1) * (a.net.comparedTo(b.net) || a.price.comparedTo(b.price) || 0) || a.index - b.index,
   )
-  let left = requested,
-    fees = ZERO,
-    total = ZERO
-  for (const { market, price, amount, net, index } of levels) {
-    if (left.isZero()) break
-    const { account, spec, rates } = market
-    const wallet = room[index]!
-    const step = dec(spec.qtyStep ?? '0')
-    const cost = buy ? net : dec('1')
-    let lots = D.min(amount, left).dividedToIntegerBy(step)
-    lots = D.min(lots, wallet.available.dividedToIntegerBy(cost.times(step)))
-    if (wallet.cap) lots = D.min(lots, wallet.cap.dividedToIntegerBy(price.times(step)))
-    const qty = lots.times(step)
-    if (!qty.gt(0) || qty.lt(dec(spec.minQty ?? '0'))) continue
-    const raw = qty.times(price)
-    const fee = paperFeeTotal(rates, side, raw)
-    wallet.available = wallet.available.minus(qty.times(cost))
-    if (wallet.cap) wallet.cap = wallet.cap.minus(raw)
-    const row = venues[index]!
-    row.routed = canon(dec(row.routed).plus(qty))
-    legs.push({ account, instrument: spec.ref, qty: canon(qty), price: canon(price), fee: canon(fee) })
-    total = total.plus(qty.times(net))
-    fees = fees.plus(fee)
-    left = left.minus(qty)
+  // 同一帧、同一费用和额度重算各场所独立报价，只有相同成交量才可比较成本。
+  const allocate = (only?: number) => {
+    const wallets = room.map((r) => ({ ...r }))
+    const legs: PaperRouteQuote['legs'] = []
+    let left = requested,
+      fees = ZERO,
+      total = ZERO
+    for (const { market, price, amount, net, index } of levels) {
+      if (only !== undefined && only !== index) continue
+      if (left.isZero()) break
+      const { account, spec, rates } = market
+      const wallet = wallets[index]!
+      const step = dec(spec.qtyStep ?? '0')
+      const cost = buy ? net : dec('1')
+      let lots = D.min(amount, left).dividedToIntegerBy(step)
+      lots = D.min(lots, wallet.available.dividedToIntegerBy(cost.times(step)))
+      if (wallet.cap) lots = D.min(lots, wallet.cap.dividedToIntegerBy(price.times(step)))
+      const qty = lots.times(step)
+      if (!qty.gt(0) || qty.lt(dec(spec.minQty ?? '0'))) continue
+      const raw = qty.times(price)
+      const fee = paperFeeTotal(rates, side, raw)
+      wallet.available = wallet.available.minus(qty.times(cost))
+      if (wallet.cap) wallet.cap = wallet.cap.minus(raw)
+      legs.push({ account, instrument: spec.ref, qty: canon(qty), price: canon(price), fee: canon(fee) })
+      total = total.plus(qty.times(net))
+      fees = fees.plus(fee)
+      left = left.minus(qty)
+    }
+
+    return { filled: requested.minus(left), left, fees, total, legs }
   }
-  const filled = requested.minus(left)
+  type Plan = ReturnType<typeof allocate>
+  const better = (a: Plan, b: Plan) =>
+    a.filled.gt(b.filled) || (a.filled.eq(b.filled) && (buy ? a.total.lt(b.total) : a.total.gt(b.total)))
+  const best = venues
+    .map((row, index) => {
+      const plan = allocate(index)
+      row.alone = { qty: canon(plan.filled), average: plan.filled.gt(0) ? canon(plan.total.div(plan.filled)) : null }
+      return { ...plan, account: row.account }
+    })
+    .reduce((a, b) => (better(b, a) ? b : a))
+  const pooled = input.singleVenue || venues.length === 1 ? best : allocate()
+  // 不同最小委托量可能使逐档贪心剩下零头，优先选能多成交的单场所方案。
+  const { filled, left, fees, total, legs } = better(best, pooled) ? best : pooled
+  for (const leg of legs) {
+    const row = venues.find((v) => v.account === leg.account)!
+    row.routed = canon(dec(row.routed).plus(leg.qty))
+  }
   return {
     ok: true,
     quote: {
@@ -163,6 +187,15 @@ export function planRoute(input: Input, markets: Market[], id: string, time: num
       quote: first.quote,
       qty: canon(filled),
       unfilled: canon(left),
+      ...(input.requireFull && left.gt(0) ? { blocked: 'partial' as const } : {}),
+      ...(filled.gt(0) && best.filled.eq(filled) && venues.length > 1 && !input.singleVenue
+        ? {
+            comparison: {
+              account: best.account,
+              saving: canon(buy ? best.total.minus(total) : total.minus(best.total)),
+            },
+          }
+        : {}),
       fees: canon(fees),
       total: canon(total),
       average: filled.gt(0) ? canon(total.div(filled)) : '0',
@@ -308,6 +341,8 @@ export function createPaperRouter(
       conversion.remainder = canon(dec(conversion.remainder).plus(rest))
     }
     result.quote.conversion = conversion
+    if (input.minReceive && dec(conversion.qty).lt(input.minReceive) && !result.quote.blocked)
+      result.quote.blocked = 'minimum'
     return result
   }
   return {
@@ -320,7 +355,8 @@ export function createPaperRouter(
         consumed.clear()
       }
       const result = calculate(input, crypto.randomUUID())
-      if (result.ok && result.quote.legs.length) tickets.set(connection, { input, quote: result.quote })
+      if (result.ok && !result.quote.blocked && result.quote.legs.length)
+        tickets.set(connection, { input, quote: result.quote })
       return result
     },
     fill(id: string, connection: object | undefined, afterCommit: (apply: () => void) => void): TradingResult {
@@ -337,7 +373,7 @@ export function createPaperRouter(
       )
         return stale()
       const fresh = calculate(input, id)
-      if (!fresh.ok || JSON.stringify(fresh.quote) !== JSON.stringify(quote)) return stale()
+      if (!fresh.ok || fresh.quote.blocked || JSON.stringify(fresh.quote) !== JSON.stringify(quote)) return stale()
       const gateway = gate()
       const orders = [...quote.legs, ...(quote.conversion?.legs ?? [])].map(
         ({ account, instrument, qty, price }, i) => ({

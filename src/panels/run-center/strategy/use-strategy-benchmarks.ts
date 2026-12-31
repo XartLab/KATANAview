@@ -21,7 +21,7 @@ import type { Benchmarks, AfterPrice } from './strategy-benchmarks'
 
 export const MARKOUT_MS = [500, 1000, 5000, 30000, 60000] as const
 type Observations = Map<number, Map<number, CostFill>>
-type Query = { source: DataSource | null; spec: WindowSpec; observe: Observations }
+type Query = { source: DataSource | null; spec: WindowSpec; observe: Observations; tradeIds: Set<string> }
 type Measured = Omit<Benchmarks, 'after'> & {
   history?: Map<number, ReadonlyMap<number, AfterPrice | null>>
   archived?: boolean
@@ -66,12 +66,15 @@ async function subsequent(
 }
 
 async function load(job: Query, previous: Measured | undefined, signal: AbortSignal): Promise<Measured> {
-  const { spec, source, observe } = job
+  const { spec, source, observe, tradeIds } = job
   try {
     const { snapshot, error, archived } = await queryInterval(source, spec, signal)
     if (!snapshot) return { bench: null, missing: error ?? 'tooMany' }
     if (!snapshot.verified) return { bench: null, missing: 'coverage' }
     const { bench } = snapshot
+    const matches = new Map<string, (typeof snapshot.trades)[number] | null>()
+    for (const id of tradeIds) matches.set(id, null)
+    for (const trade of snapshot.trades) if (tradeIds.has(trade.id)) matches.set(trade.id, trade)
     const feed = source && !archived ? source.feed() : null
     const book = feed?.getDepthHistory
       ? await readExecutionBook(feed, spec.instrument, spec.start, signal).catch(() => null)
@@ -89,6 +92,7 @@ async function load(job: Query, previous: Measured | undefined, signal: AbortSig
     return {
       bench,
       volume: snapshot.volume,
+      matches,
       book,
       history,
       archived: !!archived,
@@ -121,7 +125,9 @@ export function useStrategyBenchmarks(
       source: liveSourceFor(spec.instrument, ids),
       spec,
       observe: new Map<number, Map<number, CostFill>>(),
+      tradeIds: new Set<string>(),
     }
+    for (const fill of sample.fills) if (fill.tradeId) job.tradeIds.add(fill.tradeId)
     // 同场所、品种、执行窗口共用行情。每个成交时刻只查一次，等观察时点到达后再取。
     if (compare.has(sample) && now !== undefined)
       for (const ms of curve ? MARKOUT_MS : [MARKOUT_MS[0]]) {
@@ -138,12 +144,19 @@ export function useStrategyBenchmarks(
     const old = data.get(id)
     return (
       !old ||
+      (!!old.matches && [...job.tradeIds].some((tradeId) => !old.matches?.has(tradeId))) ||
       (!!old.history &&
         [...job.observe].some(([ms, rows]) => [...rows.keys()].some((time) => !old.history?.get(ms)?.has(time))))
     )
   })
   const batch = jobs.slice(0, 3)
-  const key = JSON.stringify(batch.map(([id, job]) => [id, [...job.observe].map(([ms, rows]) => [ms, ...rows.keys()])]))
+  const key = JSON.stringify(
+    batch.map(([id, job]) => [
+      id,
+      [...job.tradeIds].sort(),
+      [...job.observe].map(([ms, rows]) => [ms, ...rows.keys()]),
+    ]),
+  )
   const current = useEffectEvent(() => batch.map(([id, job]) => [id, job, data.get(id)] as const))
   useEffect(() => {
     const tasks = current()

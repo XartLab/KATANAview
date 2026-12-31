@@ -15,6 +15,7 @@ import { Button } from '../../../ui/Button'
 import { Segmented } from '../../../ui/Segmented'
 import { StatStrip } from '../../../ui/StatStrip'
 import { buildFunds } from '../../ledger-tables/funds'
+import { commonQuote, engineSpecIndex } from '../../kit/engine-symbol'
 import { usePanelHost } from '../../kit/host'
 import { ListTable } from '../../kit/table/ListTable'
 import { ownerKey, ownerText } from '../../ledger-tables/attribution'
@@ -25,12 +26,17 @@ import { useBookOverview } from '../../ledger-tables/use-book-overview'
 import { useRiskViews } from '../../ledger-tables/use-risk-views'
 import { byKey, venueLabel } from './market-breakdown'
 import {
+  walletDifference,
   ledgerPnlRollup,
   allocatedNotional,
   connectionFor,
   engineWallet,
+  enginePnlRollup,
   reportedPermissions,
 } from './portfolio-capital'
+import { sameStrategyPositions, transferSources } from './portfolio-limit-check'
+import { PortfolioLimitCheck } from './PortfolioLimitCheck'
+import { PortfolioFunding } from './PortfolioFunding'
 import { exposureLeaves } from './portfolio-exposure'
 import type { StrategyView } from './types'
 
@@ -112,7 +118,9 @@ export function PortfolioCapital({
   const zone = useDisplayZone()
   const [wanted, setWanted] = useState<BookScope | undefined>(initial && scopeOf(initial))
   const [picked, setPicked] = useState(initial?.id)
-  const { input, scope, scopes, ratesOf, summaries } = useBookOverview(wanted, undefined)
+  const [preview, setPreview] = useState(false)
+  const [drill, setDrill] = useState<string>()
+  const { input, scope, scopes, ratesOf, summaries, directory } = useBookOverview(wanted, undefined)
   const { views, codes } = useRiskViews()
   const connected = useSelector(host.execution.store, (s) => s.connected)
   const locked = useSelector(host.execution.store, (s) => s.locked)
@@ -150,20 +158,31 @@ export function PortfolioCapital({
   const holdings = selectedLeaves.flatMap(split)
   const rollup =
     account?.external?.provider === 'engine'
-      ? []
+      ? enginePnlRollup(account, view.positionAccount, view.instances ?? [], directory?.byRef)
       : ledgerPnlRollup(
           selectedLeaves,
           holdings.map(({ leaf, owner }) => ({ leaf, assigned: owner.kind === 'strategy' && !!owner.name })),
           margin,
         )
+  const viaEngine = account?.external?.provider === 'engine'
+  const reported = (v: Dec | null) => (viaEngine ? (v?.toFixed() ?? '—') : cash(v))
   const instances = (view.instances ?? []).filter((i) => i.ledgerAccountId && i.ledgerAccountId === account?.id)
   const unknown = holdings.some((x) => x.owner.kind === 'unknown' || (x.owner.kind === 'strategy' && !x.owner.name))
+  const specIndex = engineSpecIndex(input.specs.values())
   const usage = byKey(holdings, (r) => ownerKey(r.owner)).map(([key, parts]) => {
     const { owner } = parts[0]
     const matches = owner.kind === 'strategy' ? instances.filter((i) => i.id === owner.name) : []
     const instance = matches.length === 1 ? matches[0] : undefined
     const limit = instance?.limits?.maxPositionNotional
-    const currency = instance?.daily?.currency ?? account!.currency
+    const quote = instance ? commonQuote(instance.symbols, directory?.byRef, specIndex) : null
+    const currency = quote ?? account!.currency
+    const exact =
+      instance &&
+      sameStrategyPositions(
+        parts.map((p) => p.leaf),
+        instance.positions,
+        instance.rawQuantitySymbols,
+      )
     const amount = allocatedNotional(
       parts.map((p) => p.leaf),
       input.specs,
@@ -177,7 +196,7 @@ export function PortfolioCapital({
       limit,
       currency,
       amount,
-      usage: !unknown && instance?.daily?.currency ? amount?.usage : null,
+      usage: !unknown && quote && exact ? amount?.usage : null,
     }
   })
   return (
@@ -192,6 +211,7 @@ export function PortfolioCapital({
           onValue={(v) => {
             if (v) {
               setWanted(v as BookScope)
+              setPreview(false)
               setPicked(undefined)
             }
           }}
@@ -268,6 +288,14 @@ export function PortfolioCapital({
             <Button size="sm" onClick={() => inspect(account.id)}>
               {t`查看持仓`} · {codes.get(account.id)} · {account.name}
             </Button>
+            <Button size="sm" onClick={() => setDrill(drill === account.id ? undefined : account.id)}>
+              {drill === account.id ? t`收起占用明细` : t`资金占用明细`}
+            </Button>
+            {scope === 'sim' && (
+              <Button size="sm" aria-expanded={preview} onClick={() => setPreview(!preview)}>
+                {preview ? t`收起限额试算` : t`模拟限额试算`}
+              </Button>
+            )}
             {account.external && account.external.provider !== 'engine' && (
               <AccountPermissions key={account.id} account={account} />
             )}
@@ -283,6 +311,34 @@ export function PortfolioCapital({
             {selected.gap && <span>{t`此账户可用金额未报全或缺少折算价`}</span>}
             {risk && <span>{risk.enforced ? t`网关执行限额` : t`限额仅监测`}</span>}
           </div>
+          {scope === 'sim' && preview && (
+            <PortfolioLimitCheck
+              sources={transferSources(accounts, input.margins, view.positionAccount)}
+              gate={(a) =>
+                connected && !locked && host.execution.tradable(a) && host.execution.risk.status() !== 'unreadable'
+              }
+              accounts={accounts}
+              codes={codes}
+              input={input}
+              directory={directory?.byRef}
+              leaves={leaves}
+              split={split}
+              instances={view.instances ?? []}
+              risk={views}
+              permission={permission}
+              picked={account.id}
+              onPick={setPicked}
+            />
+          )}
+          {drill === account.id && (
+            <PortfolioFunding
+              key={account.id}
+              account={account.id}
+              margin={margin}
+              leaves={selectedLeaves}
+              input={input}
+            />
+          )}
           {selected.lines.length > 0 && (
             <ListTable
               label={t`账户原币资金`}
@@ -310,6 +366,12 @@ export function PortfolioCapital({
                   { id: 'total', label: t`余额`, width: 160, cell: (r) => r.total },
                   { id: 'free', label: t`可用`, width: 160, cell: (r) => r.free },
                   { id: 'locked', label: t`冻结`, width: 160, cell: (r) => r.locked },
+                  {
+                    id: 'wallet-gap',
+                    label: t`余额减可用与冻结`,
+                    width: 150,
+                    cell: (r) => walletDifference(r)?.toFixed() ?? '—',
+                  },
                 ]}
               />
             </>
@@ -335,12 +397,17 @@ export function PortfolioCapital({
               rowId={(r) => r.currency}
               columns={[
                 { id: 'currency', label: t`结算币`, width: 80, cell: (r) => r.currency || t`未知` },
-                { id: 'report', label: t`账户回报`, width: 117, cell: (r) => cash(r.account) },
+                {
+                  id: 'report',
+                  label: viaEngine ? t`引擎账户回报` : t`账户回报`,
+                  width: 117,
+                  cell: (r) => reported(r.account),
+                },
                 { id: 'held', label: t`持仓合计`, width: 113, cell: (r) => cash(r.held) },
-                { id: 'assigned', label: t`策略浮盈`, width: 109, cell: (r) => cash(r.assigned) },
-                { id: 'other', label: t`其他与未归属`, width: 126, cell: (r) => cash(r.other) },
+                { id: 'assigned', label: t`策略浮盈`, width: 109, cell: (r) => reported(r.assigned) },
+                { id: 'other', label: t`其他与未归属`, width: 126, cell: (r) => reported(r.other) },
                 { id: 'gap', label: t`批次分摊差`, width: 110, cell: (r) => cash(r.gap) },
-                { id: 'diff', label: t`账户核对差`, width: 117, cell: (r) => cash(r.difference) },
+                { id: 'diff', label: t`账户核对差`, width: 117, cell: (r) => reported(r.difference) },
               ]}
             />
           )}

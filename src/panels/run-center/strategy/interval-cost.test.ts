@@ -3,6 +3,7 @@ import type { Datafeed, Trade, TradeCoverage } from '@katanaview/chart'
 import { expect, it } from 'vite-plus/test'
 import type { CostFill } from './execution-cost'
 import { compareBenchmarks } from './strategy-benchmarks'
+import { executionPhases } from './limit-cost'
 import { quotedDistribution } from './quoted-depth'
 import { costHistory } from './execution-scenarios'
 import { executionRows } from './execution-monitor'
@@ -12,6 +13,7 @@ import {
   observeLimit,
   costBreakdown,
   realizedSpread,
+  spreadTotals,
   orderCost,
   orderMismatch,
   intervalMismatch,
@@ -537,6 +539,58 @@ it('只累加已核对的末级单，子单单独以母单执行期为基准，�
   expect(volumeParticipation(snapshot, [children[0]], repriced, repriced[1]).issue).toBe('ambiguous')
 })
 
+it('价格为 99、100、103 的等量买单，限价 100 时按合格逐笔核算，单列全量口径产生的反向偏差', () => {
+  const rows = executionRows([baseOrder], 100, null)
+  const deals = [{ ...fill, order: rows[0].key }]
+  const phases = executionPhases(intervalSnapshot(w, tape, coverage), rows, rows[0], deals)
+  expect(phases[0]).toMatchObject({
+    qty: '100',
+    own: '100',
+    participation: '50',
+    market: { volume: { total: '300', eligible: '200' } },
+    vwap: { benchmark: '99.5', stats: { slippage: '50', cost: '55' } },
+  })
+  expect(Number(phases[0].raw?.stats.slippage)).toBeCloseTo(-66.66667)
+  expect(Number(phases[0].difference)).toBeCloseTo(116.66667)
+  expect(executionPhases(intervalSnapshot(w, tape, null), rows, rows[0], deals)).toEqual([])
+  expect(executionPhases(intervalSnapshot(w, tape, coverage), rows, rows[0], deals, true)[0].participation).toBeNull()
+})
+it('每次有效改价独立分段，成交与费用不跨段，不把改价同毫秒的数据拆成两个可信区间', () => {
+  const rows = executionRows(
+    [{ ...baseOrder, price: '104', amended: true, amendments: [{ time: 40, note: 'price 100 → 104' }] }],
+    100,
+    null,
+  )
+  const changed = orderWindow(rows, rows[0])!
+  const deals = [
+    { ...fill, order: rows[0].key, qty: '40' },
+    { ...fill, order: rows[0].key, key: 'next', price: '103', qty: '60', tradeId: 'outside', time: 50, fees: null },
+  ]
+  const result = executionPhases(intervalSnapshot(changed, tape, coverage), rows, rows[0], deals)
+  expect(result).toHaveLength(2)
+  expect(result[0]).toMatchObject({
+    own: '40',
+    participation: '20',
+    vwap: { stats: { slippage: '20', fee: '5', feesComplete: true } },
+  })
+  expect(result[1]).toMatchObject({
+    own: '60',
+    participation: '60',
+    vwap: { stats: { slippage: '0', feesComplete: false } },
+    twap: null,
+  })
+  expect(
+    executionPhases(
+      intervalSnapshot(changed, [...tape, { ...print, id: 'bound', time: 40 }], coverage),
+      rows,
+      rows[0],
+      deals,
+    ),
+  ).toEqual([])
+  expect(
+    executionPhases(intervalSnapshot(changed, tape, coverage), rows, rows[0], [deals[0], { ...deals[1], time: 40 }]),
+  ).toEqual([])
+})
 it('按生效限价逐段筛量，改价同毫秒、冲突逐笔、缺口与超量均不报比例', () => {
   const rows = executionRows(
     [{ ...baseOrder, price: '104', amended: true, amendments: [{ time: 40, note: 'price 100 → 104' }] }],
@@ -582,6 +636,25 @@ it('含费实现价差遵循成交方向，用观察时刻中价拆分，异币�
   expect(calc({ ...trade, fees: [{ kind: 'commission', amount: '-2', currency: 'CNY' }] })?.net).toBe('-202')
   expect(calc(trade, [])).toBeNull()
   expect(calc(trade, [{ ...quotes[0], before: undefined }])).toBeNull()
+})
+it('整单实现价差按名义金额加权。缺一笔费用只报毛额，缺一笔时点不把部分成交当成整单', () => {
+  const [{ parts }] = costBreakdown([trade], [{ ...print, time: at }]).entries
+  const first = { fill: trade, parts, point: fillMarkout(trade, laterTape(), 500) }
+  const secondTrade = { ...trade, key: 'two', qty: '200', fees: [] }
+  const second = {
+    fill: secondTrade,
+    parts: costBreakdown([secondTrade], [{ ...print, time: at }]).entries[0].parts,
+    point: fillMarkout(secondTrade, laterTape(), 500),
+  }
+  const totals = spreadTotals([first, second])
+  expect(totals).toMatchObject({ realized: '-600', drift: '1200', net: '-595', covered: 2, feeCovered: 2 })
+  expect(Number(totals.netBp)).toBeCloseTo((-595 / 30000) * 10000)
+  expect(spreadTotals([first, { ...second, fill: { ...second.fill, fees: null } }])).toMatchObject({
+    realized: '-600',
+    net: null,
+    netBp: null,
+  })
+  expect(spreadTotals([first, { ...second, point: null }])).toMatchObject({ covered: 1, net: null, realized: null })
 })
 it('尾笔成交后继续查同源逐笔，早先已覆盖的观察不补查，不能拉到未来', () => {
   const tape = laterTape()

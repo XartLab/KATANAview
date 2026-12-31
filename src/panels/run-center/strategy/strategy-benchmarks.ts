@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Trade } from '@katanaview/chart'
 import { canon, dec, parseDec, ZERO } from '@katanaview/ledger'
 import { BASIS_ORDER, costReport, statsOf, type CostSection, type CostFill } from './execution-cost'
 import {
@@ -12,6 +13,8 @@ import {
 type Snapshot = ReturnType<typeof intervalSnapshot>
 export type Benchmarks = {
   bench: Snapshot['bench']
+  // 仅保留已核实窗口内、符合分段限价的自有成交；null 表示该编号已查过但未命中。
+  matches?: ReadonlyMap<string, Trade | null>
   volume?: Snapshot['volume']
   book?: ExecutionBook | null
   constraint?: LimitObservation

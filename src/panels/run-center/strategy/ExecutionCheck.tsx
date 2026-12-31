@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { type Ledger, dec } from '@katanaview/ledger'
+import { type ReconcileRun, type Ledger, dec } from '@katanaview/ledger'
 import { useCallback, useState } from 'react'
+import { formatDateTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { Button } from '../../../ui/Button'
 import { Select } from '../../../ui/Select'
@@ -9,13 +10,26 @@ import type { PanelContext } from '../../kit/types'
 import { FillCheckLine } from '../../ledger-tables/FillCheckLine'
 import { checkRange, checkRows, latestCheck, checkVerdict } from '../../ledger-tables/fill-check'
 import { useInstrumentPlaces, useLedgerRead, useLedgerState } from '../../ledger-tables/use-ledger'
-import { checkSummary, checkCoverage, checkTargets, orderCheck, unmatchedChecks } from './execution-check'
+import {
+  selectCheckRun,
+  type CheckSelection,
+  checkSummary,
+  checkCoverage,
+  checkTargets,
+  orderCheck,
+  unmatchedChecks,
+} from './execution-check'
 import type { ExecutionRow } from './execution-monitor'
 import { instanceKey } from './selection'
 import type { BoardOrder, StrategyInstance, StrategyView } from './types'
 import './execution-check.css'
 
-type Props = { ctx: PanelContext; view: StrategyView } & (
+type Props = {
+  ctx: PanelContext
+  view: StrategyView
+  runSelection: CheckSelection
+  onRun: (selection: CheckSelection) => void
+} & (
   | { current: ExecutionRow; orders: readonly ExecutionRow[] }
   | { robot?: StrategyInstance; inspect: (instance: StrategyInstance, order: BoardOrder) => void }
 )
@@ -89,7 +103,7 @@ export function ExecutionCheckStatus({
 }
 
 export function ExecutionCheck(props: Props) {
-  const { ctx, view } = props
+  const { ctx, view, runSelection, onRun } = props
   const { t } = useLingui()
   useDisplayZone()
   const [choice, setChoice] = useState<string | null>(null)
@@ -108,11 +122,12 @@ export function ExecutionCheck(props: Props) {
   const read = useCallback(
     (ledger: Ledger) => {
       if (!ready || !account) return null
-      const run = latestCheck(ledger, account)
-      if (!run || run.accountId !== account) return null
-      return { run, rows: checkRows(run, ledger, places) }
+      const all = ledger.queryAll({ kind: 'reconcileRuns', account }) as ReconcileRun[]
+      const { runs, run, historical } = selectCheckRun(all, account, runSelection)
+      if (!run) return null
+      return { run, runs, historical, rows: checkRows(run, ledger, places) }
     },
-    [account, places, ready],
+    [account, places, ready, runSelection],
   )
   const check = useLedgerRead(read)
   const targets = checkTargets(instances, account ?? '', check?.rows ?? [])
@@ -131,7 +146,7 @@ export function ExecutionCheck(props: Props) {
   const differences = check?.rows.filter((row) => row.orderId && selected?.linked.has(row.orderId)) ?? []
   const coverage = current && check && selected ? checkCoverage(check.run, current.order, selected.times) : null
   const coverageLabels = {
-    newer: t`上次核对后有新回报，本次结果仅覆盖原时段`,
+    newer: t`所选核对后有新回报，本次结果仅覆盖原时段`,
     earlier: t`订单或成交早于本次核对范围`,
     incomplete: t`本次核对未覆盖全部成交或手续费`,
     unknown: t`逐笔成交时间不完整，无法确认覆盖范围`,
@@ -154,6 +169,20 @@ export function ExecutionCheck(props: Props) {
             {t`账户`} · {accounts.get(account) ?? account}
           </span>
         ) : null}
+        {check && check.runs.length > 1 && (
+          <Select
+            label={t`成交核对批次`}
+            value={check.run.id}
+            options={check.runs.map(
+              (run, i) =>
+                [
+                  run.id,
+                  [i === 0 ? t`最近一次` : null, formatDateTime(run.at), checkVerdict(run)].filter(Boolean).join(' · '),
+                ] as const,
+            )}
+            onValue={(id) => onRun(id === check.runs[0].id ? null : { account: check.run.accountId, id })}
+          />
+        )}
         {orderId && selected?.linked.has(orderId) && (
           <Button size="sm" onClick={() => trace(orderId)}>{t`订单追踪`}</Button>
         )}
@@ -175,6 +204,10 @@ export function ExecutionCheck(props: Props) {
           <span className="kc-cost-note">{t`未关联台账账户`}</span>
         ) : !check ? (
           <span className="kc-cost-note">{t`该账户暂无成交核对记录`}</span>
+        ) : check.historical ? (
+          <span className="kc-cost-note">
+            {t`历史核对`} {checkRange(check.run)} · {checkVerdict(check.run)}
+          </span>
         ) : check.run.diffs.length || check.run.gaps?.length ? (
           <FillCheckLine ctx={ctx} run={check.run} />
         ) : (
@@ -183,6 +216,55 @@ export function ExecutionCheck(props: Props) {
           </span>
         )}
       </div>
+      {check?.historical && (
+        <details>
+          <summary>
+            {t`所选批次的账户差异`} · {check.rows.length}
+          </summary>
+          <div>
+            {t`台账`} {check.run.counts.ours} · {t`交易所`} {check.run.counts.theirs} · {t`匹配`}{' '}
+            {check.run.counts.matched} · {t`核对接口`} {check.run.endpoint}
+          </div>
+          {check.rows.length > 0 && (
+            <div className="kc-exec-scroll">
+              <table aria-label={t`历史核对差异`}>
+                <thead>
+                  <tr>
+                    <th>{t`时间`}</th>
+                    <th>{t`品种`}</th>
+                    <th>{t`项目`}</th>
+                    <th>{t`台账`}</th>
+                    <th>{t`交易所`}</th>
+                    <th>{t`差额`}</th>
+                    <th>{t`原委托`}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {check.rows.map((row) => (
+                    <tr key={row.id}>
+                      <td>{formatDateTime(row.time)}</td>
+                      <td>{row.symbol}</td>
+                      <td>{row.what}</td>
+                      <td>{row.ours}</td>
+                      <td>{row.theirs}</td>
+                      <td>{row.gap}</td>
+                      <td>
+                        {row.orderId ? (
+                          <Button size="sm" onClick={() => trace(row.orderId!)}>
+                            {row.orderId}
+                          </Button>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </details>
+      )}
       {unmatched.length > 0 && (
         <details>
           <summary>

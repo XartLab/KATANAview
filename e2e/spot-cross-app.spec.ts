@@ -5,7 +5,7 @@ import { addPanelInDepthCell, connectSim, expect, openApp, openDefaultPerp, test
 
 test(
   '订单簿 · 两个模拟现货盘口可以双向试算，不提交交易',
-  { tag: ['@feature:合成兑换试算', '@feature:模拟智能路由'] },
+  { tag: ['@feature:合成兑换试算', '@feature:模拟智能路由', '@feature:独立场所流动性', '@feature:含费可执行报价'] },
   async ({ page, rig }) => {
     test.setTimeout(100000)
     await page.setViewportSize({ width: 1600, height: 1000 })
@@ -70,6 +70,13 @@ test(
       const quotes = route.getByRole('table', { name: '模拟场所报价' })
       await expect(quotes.getByRole('row').filter({ hasText: 'SOR · ' })).toHaveCount(3)
       await expect(quotes).toContainText('6 bp')
+      await expect(quotes).toContainText('单独含费均价')
+      await expect(route.getByRole('list', { name: '同量比价' })).toContainText('路由节省')
+      await quotes
+        .getByRole('button', { name: /SOR · / })
+        .first()
+        .click()
+      await click('显示全部档位')
       await expect(route.getByRole('table', { name: '逐档路由' })).toContainText('SIM3USDT.SIM')
       await expect(route.getByRole('table', { name: '路由成交回报' })).toHaveCount(0)
       if (process.env.SHOTS)
@@ -80,6 +87,12 @@ test(
       await click('两段兑换')
       const qty = route.getByRole('textbox', { name: '路由数量' })
       await qty.fill('0.2')
+      const min = route.getByRole('textbox', { name: '最低换入' })
+      await min.fill('10000000')
+      await click('获取可执行报价')
+      await expect(route.getByText('低于最低换入量，未提交')).toBeVisible()
+      await expect(route.locator('[data-action="route-fill"]')).toHaveCount(0)
+      await min.fill('')
       await click('获取可执行报价')
       await expect(route.getByRole('table', { name: '逐档路由' })).toContainText('SIM4USDT.SIM')
       await click('确认模拟兑换')
@@ -89,6 +102,13 @@ test(
         await page.screenshot({ path: process.env.SHOTS + '/smart-receipt.png', animations: 'disabled' })
       await click('卖出')
       await qty.fill('10')
+      await click('仅选一个场所')
+      await click('只接受全量')
+      await click('获取可执行报价')
+      await expect(route.getByText('未满足全量要求，未提交')).toBeVisible()
+      await expect(route.locator('[data-action="route-fill"]')).toHaveCount(0)
+      await click('只接受全量')
+      await click('仅选一个场所')
       await click('获取可执行报价')
       await click('仅成交已分配数量')
       await expect(fills).not.toContainText('SIM4USDT.SIM')

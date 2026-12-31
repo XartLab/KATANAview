@@ -116,3 +116,57 @@ export function signalWindows(rows: ReturnType<typeof evaluateSignals>['rows'], 
     }
   })
 }
+
+// 只按事先记录的时刻抽取不重叠区间，遇到缺价或未走完也要保留原来的位置，不能看完收益再补下一条。
+function independent(records: ReturnType<typeof evaluateSignals>['rows']) {
+  let until = -Infinity
+  return records.filter((row) => {
+    if (!row.holdout || row.start < until) return false
+    until = row.end
+    return true
+  })
+}
+
+// 同值取并列名次的均值。方向相同的模型回答不能用输入顺序人为制造相关性。
+function ranks(values: number[]) {
+  const sorted = values.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v)
+  const result: number[] = []
+  for (let start = 0; start < sorted.length;) {
+    let end = start + 1
+    while (end < sorted.length && sorted[end].v === sorted[start].v) end++
+    const rank = (start + 1 + end) / 2
+    for (let i = start; i < end; i++) result[sorted[i].i] = rank
+    start = end
+  }
+  return result
+}
+
+export const SIGNAL_HORIZONS = [1, 5, 15, 60] as const
+export function signalHorizons(signals: Signal[], bars: readonly Price[], to: number, costBp: number) {
+  const fee = Number.isFinite(costBp) && costBp >= 0 ? costBp / 10000 : null
+  return SIGNAL_HORIZONS.map((minutes) => {
+    const { held, rows } = evaluateSignals(signals, bars, to, minutes)
+    const samples = independent(rows)
+    const usable = samples.flatMap((s) => (s.outcome ? [{ ordered: s.ordered, score: s.score, ...s.outcome }] : []))
+    const gross = mean(usable.map((s) => s.directed))
+    const net = (ordered: boolean) =>
+      fee === null ? null : mean(usable.filter((s) => s.ordered === ordered).map((s) => s.directed - fee))
+    const scores = usable.map((s) => s.score),
+      returns = usable.map((s) => s.change)
+    return {
+      minutes,
+      samples,
+      held,
+      count: usable.length,
+      gap: samples.filter((s) => s.missing === 'gap').length,
+      pending: samples.filter((s) => s.missing === 'pending').length,
+      rankIc: usable.length >= 3 ? correlation(ranks(scores), ranks(returns)) : null,
+      gross,
+      net: gross === null || fee === null ? null : gross - fee,
+      ordered: net(true),
+      unordered: net(false),
+      hit:
+        !usable.length || fee === null ? null : usable.filter((s) => s.directed > fee + 1e-12).length / usable.length,
+    }
+  })
+}

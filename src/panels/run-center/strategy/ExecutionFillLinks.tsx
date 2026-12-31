@@ -22,7 +22,7 @@ export function ExecutionFillLinks({
 }) {
   const { t, i18n } = useLingui()
   const data = fillData(instance, rows)
-  // 四件共用同一批成交。目录的节点和图例都有上限，不能各自静默截断。
+  // 图表和成交表共用同一批成交。目录的节点和图例都有上限，不能各自静默截断。
   if (!data.points.length) return <span role="status">{t`缺少成交时间、回报或合约规格，无法联动`}</span>
   if (data.nodes.length > 1000 || data.categories.length > 63)
     return <span role="status">{t`请先选择场所或缩短成交时段`}</span>
@@ -106,6 +106,21 @@ function LinkedCharts({
       amount,
       { series: amount, labels, summary: t`按成交时刻排列，选择一笔查看原始回报`, source: t`成交台账` },
       ['points', 'drivers'],
+    )
+    chart(
+      'KatanaDataGrid',
+      t`联动成交明细`,
+      {
+        columns: [
+          { id: 'label', title: t`委托与成交`, type: 'text', width: 196 },
+          { id: 'amount', title: amount, type: 'number', digits: 2, width: 124 },
+          { id: 'seconds', title: t`成交耗时（秒）`, type: 'number', digits: 3, width: 112 },
+        ],
+        selectable: true,
+        selectLabels: { rowActions: t`成交操作`, selectedRows: t`已选成交` + ' {count}' },
+        maxHeight: 208,
+      },
+      ['rows'],
     )
     return processor
   })

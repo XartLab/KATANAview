@@ -58,6 +58,8 @@ export type PaperRouteQuote = {
   fees: string
   average: string
   legs: PaperRouteLeg[]
+  blocked?: 'partial' | 'minimum'
+  comparison?: { account: string; saving: string }
   conversion?: { base: string; qty: string; spent: string; fees: string; remainder: string; legs: PaperRouteLeg[] }
   venues: {
     account: string
@@ -69,6 +71,7 @@ export type PaperRouteQuote = {
     feeRate: string
     credit: string | null
     turnover: string
+    alone: { qty: string; average: string | null }
   }[]
 }
 export type PaperRouteResult = { ok: true; quote: PaperRouteQuote } | Rejected
@@ -490,6 +493,9 @@ export const TRADING_OPS = {
         qty: decimal,
         limit: decimal.optional(),
         convertTo: instrument.optional(),
+        singleVenue: z.boolean().optional(),
+        requireFull: z.boolean().optional(),
+        minReceive: decimal.optional(),
       })
       .strict(),
   },

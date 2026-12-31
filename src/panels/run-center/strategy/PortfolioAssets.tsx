@@ -155,6 +155,7 @@ export function PortfolioAssets({
       {account && target && result && (
         <PortfolioWeights
           key={target.id}
+          positionAccount={view.positionAccount}
           now={view.now ?? 0}
           book={book}
           rules={rules}

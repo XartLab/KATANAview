@@ -101,6 +101,35 @@ const test = base.extend<{
   market: async ({ multiMarket }, use) => use(multiMarket ? strategyMarkets(Date.now()) : null),
   engine: async ({ page: _page, market }, use) => {
     const engine = await startFakeEngine()
+    if (market) {
+      const time = Date.now() - 3000
+      engine.interventions.push(
+        {
+          action: 'params_change',
+          instance: 'trend-sim',
+          outcome: 'requested',
+          recorded_at: time,
+          source: 'panel',
+          reason: '核对执行偏差',
+        },
+        {
+          action: 'params_change',
+          instance: 'trend-sim',
+          outcome: 'failed',
+          recorded_at: time + 1000,
+          source: 'panel',
+          reason: '参数未生效',
+        },
+        {
+          action: 'params_change',
+          instance: 'cn-core',
+          outcome: 'succeeded',
+          recorded_at: time,
+          source: 'panel',
+          reason: '隔离实例操作',
+        },
+      )
+    }
     const publish = market?.push ?? push
     publish(engine)
     const beat = setInterval(() => publish(engine), 500)
@@ -231,6 +260,38 @@ test.describe('多场所共用一套工作台', () => {
         '@feature:组合样本外回测',
         '@feature:账户收益分期',
         '@feature:账户资金与权限',
+        '@feature:委托受理与处置追踪',
+        '@feature:在途母子单执行监控',
+        '@feature:历史逐笔与盘口回查',
+        '@feature:订单到达价与执行损耗',
+        '@feature:按日分组核对执行损耗',
+        '@feature:在途执行成本追踪',
+        '@feature:委托回报分段耗时',
+        '@feature:交易前成本预测',
+        '@feature:按订阅核对行情可用率',
+        '@feature:子单成交与撤拒分布',
+        '@feature:成交后多时点对照',
+        '@feature:含费实现价差核对',
+        '@feature:按规模核对报价价差',
+        '@feature:限价内外成交参与率',
+        '@feature:带交易约束的目标权重',
+        '@feature:跟踪误差约束与归因',
+        '@feature:分账户模拟再平衡',
+        '@feature:策略区间收益归因',
+        '@feature:持仓因子与剩余风险',
+        '@feature:资金规模与策略容量',
+        '@feature:预测信号留出检验',
+        '@feature:持仓风险与尾部损失贡献',
+        '@feature:交易账户回报核对',
+        '@feature:跨市场折算核对',
+        '@feature:策略限额与回撤试算',
+        '@feature:历史收益与回撤定位',
+        '@feature:跨账户分层敞口',
+        '@feature:分期与滚动收益核对',
+        '@feature:同账户多策略持仓归属',
+        '@feature:可用资金与交收占用',
+        '@feature:账户范围与限额试算',
+        '@feature:账户到持仓浮盈核对',
       ],
     },
     async ({ page, rig, market }) => {
@@ -507,6 +568,17 @@ test.describe('多场所共用一套工作台', () => {
       await issues.getByRole('button', { name: 'TR-12', exact: true }).click()
       await expect(analysis.getByRole('combobox', { name: '选择实例' })).toContainText('trend-sim')
       await expect(analysis.locator('.kc-exec-detail')).toContainText('模拟拒单')
+      await test.step('拒单详情只列当前实例回执，已请求和失败分别显示，处置需进入原监控', async () => {
+        const summary = analysis.locator('summary').filter({ hasText: '实例处置与回执' })
+        await summary.click()
+        const receipts = analysis.getByRole('table', { name: '实例干预回执' })
+        await expect(receipts).toContainText('已请求')
+        await expect(receipts).toContainText('失败')
+        await expect(receipts).toContainText('参数未生效')
+        await expect(receipts).not.toContainText('隔离实例操作')
+        await expect(analysis.getByRole('button', { name: '前往实例处置' })).toBeEnabled()
+        await summary.click()
+      })
       await button('场所分析').click()
       await expect(analysis).toContainText('25/25')
       await expect(stat('fees')).toContainText('7.50')
@@ -645,6 +717,11 @@ test.describe('多场所共用一套工作台', () => {
           await expect(story.getByRole('option', { selected: true })).toContainText('CN-16-2')
           await expect(story.getByRole('option', { selected: true })).toBeInViewport()
           await expect(fills.locator('tbody tr')).toHaveCount(25)
+          const linkedGrid = story.getByRole('grid', { name: /联动成交明细/ })
+          await expect(linkedGrid.locator('[aria-current="true"]')).toContainText('CN-16-2')
+          await linkedGrid.getByRole('row').filter({ hasText: 'CN-16-1' }).first().click()
+          await expect(fills.locator('tr[data-selected="true"]')).toContainText('CN-16-1')
+          await expect(story.getByRole('option', { selected: true })).toContainText('CN-16-1')
           await shot(page, 'cn-a2ui-linked')
           await toggle.click()
         })
@@ -672,6 +749,15 @@ test.describe('多场所共用一套工作台', () => {
         await expect(stat('interval-quantity')).toContainText('1000')
         await expect(stat('interval-participation')).toContainText('28.57%')
         await expect(stat('eligible-participation')).toContainText('33.33%')
+        const phases = detail.getByRole('button', { name: '按限价分段核查' })
+        await phases.click()
+        const segment = detail.getByRole('table', { name: '分段执行成本' }).locator('tbody tr').first()
+        await expect(segment).toContainText('33.33%')
+        await expect(segment.getByRole('cell').nth(6)).toHaveText('5')
+        await expect(segment.getByRole('cell').nth(8)).toHaveText('10')
+        await segment.getByRole('button').click()
+        await expect(detail).toContainText('该段成交')
+        await phases.click()
         await detail.getByLabel('观察间隔（毫秒）').fill('500')
         await detail.getByRole('button', { name: '读取后续行情' }).click()
         await expect(detail.locator('td[data-markout]')).toContainText('+500 ms')
@@ -771,6 +857,23 @@ test.describe('多场所共用一套工作台', () => {
         expect(Number.isFinite(estimated)).toBe(true)
         expect(Number(await trial.nth(7).innerText())).toBeCloseTo(20 - estimated, 1)
         await shot(page, 'cn-pretrade')
+        await button('分项试算').click()
+        const parts = analysis.getByRole('table', { name: '历史可比成本分项' })
+        await expect(parts.getByRole('row').nth(1)).toContainText('0/5')
+        for (const [field, value] of [
+          ['价差', '1'],
+          ['时机', '2'],
+          ['冲击', '3'],
+          ['费率', '4'],
+        ]) {
+          await analysis.getByRole('textbox', { name: '假设' + field + ' bp', exact: true }).fill(value)
+        }
+        await expect(parts).toContainText('假设含费 bp')
+        await expect(parts.getByRole('row').nth(1).getByRole('cell').nth(9)).toHaveText('10.00')
+        await shot(page, 'cn-cost-components')
+        await button('清除假设').click()
+        await expect(parts).toContainText('历史含费 bp')
+        await button('分项试算').click()
         await button('历史校准').click()
         const calibration = analysis.getByRole('table', { name: '时长与参与率校准' })
         const target = calibration.getByRole('row').filter({ hasText: '50%' }).first()
@@ -780,6 +883,12 @@ test.describe('多场所共用一套工作台', () => {
         const ceiling = await training.nth(2).innerText()
         await expect(training.nth(3)).toHaveText(/\d+\/\d+/)
         await expect(training.nth(4)).toHaveText(/\d+\/\d+/)
+        const goal = analysis.getByRole('group', { name: '校准目标' })
+        await goal.getByRole('button', { name: '最低历史损耗' }).click()
+        await expect(calibration).toContainText('参考单含费 P90')
+        await expect(training.nth(3)).toHaveText(/\d+\/\d+/)
+        await goal.getByRole('button', { name: '最短时长' }).click()
+        await expect(training.nth(1)).toHaveText(duration)
         await shot(page, 'cn-execution-calibration')
         const details = analysis.locator('summary').filter({ hasText: '留出期误差核查' })
         await details.click()
@@ -1130,9 +1239,37 @@ test.describe('多场所共用一套工作台', () => {
         await shot(page, 'cn-weight-solver')
         await button('整手约束').click()
         await expect(analysis.getByRole('status', { name: '整手约束结果' })).toBeVisible()
+        await button('模拟再平衡').click()
+        await expect(analysis.getByRole('table', { name: '分账户模拟资金' })).toBeVisible()
+        const coverage = analysis.getByRole('spinbutton', { name: '卖出成交上限' })
+        await coverage.fill('50')
+        await coverage.press('Enter')
+        await expect(analysis.getByRole('table', { name: '模拟后权重与缺口' })).toContainText('605990.XSHG')
+        await button('联立整手约束').click()
+        await expect(analysis.getByRole('status', { name: '模拟再平衡核对' })).toBeVisible()
+        await button('核对模拟后风险').click()
+        await expect(analysis.getByRole('table', { name: '风险与尾部损失贡献' })).toBeVisible()
+        await shot(page, 'portfolio-rebalance')
         await button('样本外回测').click()
         await expect(analysis.getByRole('table', { name: '资金规模与可成交量' })).toBeVisible()
+        await analysis.getByRole('table', { name: '资金规模与可成交量' }).getByRole('button').last().click()
+        await expect(analysis.getByRole('table', { name: '样本外风险与容量归因' })).toContainText('605990.XSHG')
+        await analysis
+          .getByRole('table', { name: '样本外风险与容量归因' })
+          .getByRole('button', { name: '605990.XSHG' })
+          .click()
+        await expect(analysis.getByRole('table', { name: '样本外逐日成交与缺口' })).toBeVisible()
         await shot(page, 'portfolio-capacity')
+        await button('流动性压力情景').click()
+        const liquidity = analysis.getByRole('spinbutton', { name: '压力下日量保留' })
+        await liquidity.fill('35')
+        await liquidity.press('Enter')
+        const stressed = analysis.getByRole('status', { name: '流动性压力结果' })
+        await expect(stressed).toContainText('35%')
+        await expect(stressed).toContainText('冲击成本')
+        await expect(analysis.getByRole('table', { name: '样本外逐日成交与缺口' })).toContainText('实际参与率')
+        await shot(page, 'portfolio-liquidity')
+        await button('流动性压力情景').click()
         await button('风险拆分').click()
         await analysis.getByRole('combobox', { name: '参考因子' }).click()
         await page.getByRole('option', { name: '605990.XSHG', exact: true }).click()
@@ -1151,6 +1288,10 @@ test.describe('多场所共用一套工作台', () => {
         )
         const total = Number(await stat('tail').locator('.k-stat-value').innerText())
         expect(Math.abs(losses.reduce((sum, x) => sum + x, 0) - total)).toBeLessThan(0.04)
+        await button('持仓因子贡献').click()
+        const risks = analysis.getByRole('table', { name: '持仓波动来源' })
+        await expect(risks.getByRole('button', { name: /XSHG|XSHE|BJSE/ })).toHaveCount(5)
+        await button('持仓因子贡献').click()
         await shot(page, 'cn-factor-risk')
         await button('风险拆分').click()
         await proposed.getByRole('button', { name: '689990.XSHG' }).click()
@@ -1178,6 +1319,12 @@ test.describe('多场所共用一套工作台', () => {
         await expect(periods).toContainText('CNY')
         await periods.getByRole('button').first().click()
         await expect(cash.getByRole('button', { name: '取消分期筛选' })).toBeVisible()
+        await cash.getByText('滚动核对', { exact: true }).click()
+        const rolling = cash.getByRole('table', { name: '原币滚动收益' })
+        await rolling.getByRole('button').first().click()
+        await expect(cash.getByRole('button', { name: '取消分期筛选' })).toBeVisible()
+        await expect(cash.getByRole('table', { name: '区间成交与开仓依据' })).toBeVisible()
+        await shot(page, 'portfolio-rolling')
         await cash.getByRole('button', { name: '收起分期' }).click()
         await button('资金与权限').click()
         const funds = analysis.getByRole('region', { name: '资金与权限' })
@@ -1185,7 +1332,38 @@ test.describe('多场所共用一套工作台', () => {
         const limits = funds.getByRole('table', { name: '持仓来源与仓位限额' })
         await expect(limits).toContainText('cn-core')
         await expect(limits).toContainText('cn-growth')
+        await funds.getByRole('button', { name: '资金占用明细', exact: true }).click()
+        await expect(funds.getByRole('table', { name: '持仓可卖与交收占用' })).toContainText('605990')
+        const reconciliation = funds
+          .getByRole('table', { name: '持仓到账户浮盈核对' })
+          .getByRole('row')
+          .filter({ hasText: 'CNY' })
+        await expect(reconciliation.getByRole('cell').nth(1)).toHaveText(
+          market!.pnl.find((row) => row.currency === 'CNY')!.unrealized,
+        )
+        await expect(reconciliation.getByRole('cell').nth(4)).toHaveText('12.5')
+        // SIM3 仍缺结算币和估值时刻，撤回这笔未入账仓位后才允许核平。
+        await expect(reconciliation.getByRole('cell').last()).toHaveText('—')
+        expect(market!.positions.pop()?.instrument_id).toBe('SIM3USDT-PERP.SIM')
+        await expect(reconciliation.getByRole('cell').last()).toHaveText('0')
+        await funds.getByRole('button', { name: '模拟限额试算' }).click()
+        await expect(funds.getByRole('table', { name: '模拟账户交易范围' })).toContainText('cn-core')
+        const boundary = funds.getByRole('table', { name: '模拟限额临界值' })
+        await expect(boundary).toContainText('持仓名义')
+        await expect(boundary).toContainText('850000')
+        const notional = funds.getByRole('textbox', { name: '新增名义金额' })
+        await notional.fill('-1')
+        await expect(funds).toContainText('请输入非负金额')
+        await notional.fill('900000')
+        await funds.getByRole('textbox', { name: '新增亏损' }).fill('15000')
+        await expect(boundary).toContainText('回撤线')
+        await expect(funds.getByRole('table', { name: '模拟账户交易范围' })).toContainText('路由资格')
+        await funds.getByRole('button', { name: '模拟资金调拨' }).click()
+        await funds.getByRole('textbox', { name: '模拟调拨金额' }).fill('100')
+        await expect(funds.getByRole('combobox', { name: '调拨原币' })).toBeVisible()
         await shot(page, 'portfolio-funds')
+        await funds.getByRole('button', { name: '收起调拨试算' }).click()
+        await funds.getByRole('button', { name: '收起限额试算' }).click()
         await button('账户持仓').click()
         await expect(analysis.locator('[data-portfolio-account]')).toHaveAttribute('data-portfolio-account', accountId!)
       })
@@ -1216,6 +1394,19 @@ test.describe('多场所共用一套工作台', () => {
               }),
             )
             .toBe('reconciled')
+        await expectCoverage()
+        const pnlButton = exposure.getByRole('button', { name: '跨币种损益', exact: true })
+        await pnlButton.click()
+        const pnlTable = exposure.getByRole('table', { name: '跨币种损益明细' })
+        await expect(pnlTable).toContainText('CNY')
+        await expect(pnlTable).toContainText('USDT')
+        await exposure.getByRole('combobox', { name: '损益展示币' }).click()
+        await page.getByRole('option', { name: 'CNY', exact: true }).click()
+        await expect(pnlTable.getByRole('columnheader').last()).toHaveText('CNY')
+        await shot(page, 'portfolio-fx')
+        await pnlButton.click()
+        await exposure.getByRole('button', { name: '仅显示有缺口的分组' }).click()
+        await exposure.getByRole('button', { name: '显示全部分组' }).click()
         await expectCoverage()
         await exposure.getByRole('button', { name: '按策略', exact: true }).click()
         const shared = exposure.locator('tr[data-exposure-instrument="689990.XSHG"]')
@@ -1324,6 +1515,13 @@ test.describe('多场所共用一套工作台', () => {
         await line.first().getByRole('button').click()
         await expect(timeline.getByRole('button', { name: '回到现在' })).toBeEnabled()
         await shot(page, 'signal-review')
+        await timeline.getByRole('button', { name: '信号衰减', exact: true }).click()
+        const horizons = timeline.getByRole('table', { name: '留出段信号衰减' })
+        await expect(horizons.getByRole('button')).toHaveCount(4)
+        const five = horizons.getByRole('button', { name: '5', exact: true })
+        await five.click()
+        await expect(five).toHaveAttribute('aria-pressed', 'true')
+        await expect(horizons).toContainText('重叠剔除')
         await timeline.getByRole('button', { name: '信号验证', exact: true }).click()
         await center.getByRole('button', { name: '执行分析', exact: true }).click()
         await button('订单追踪').click()
@@ -1354,10 +1552,20 @@ test.describe('多场所共用一套工作台', () => {
         expect(Number.isFinite(Number(bps))).toBe(true)
         await expect(booked.getByRole('cell').nth(5)).toContainText(bps)
         await expect(detail.getByRole('table', { name: '成交明细' })).toContainText(tick.id)
+        await detail.getByLabel('观察间隔（毫秒）').fill('500')
+        await detail.getByRole('button', { name: '读取后续行情' }).click()
+        await expect(detail.locator('td[data-markout]')).toContainText('含费实现价差')
+        await expect(detail.locator('td[data-markout]')).toContainText('后续中价变化')
         await detail.locator('summary').filter({ hasText: '下单时盘口' }).click()
         const distribution = detail.getByRole('button', { name: '跨规模逐日价差' })
         await distribution.click()
         await expect(detail.getByRole('table', { name: '逐日双边报价分布' })).toContainText('P95')
+        const dailySpreads = detail.getByRole('table', { name: '逐日双边报价分布' })
+        await expect(dailySpreads.locator('tbody tr')).toHaveCount(3)
+        const cashCap = detail.getByLabel('买入资金上限')
+        await cashCap.fill('0')
+        await expect(dailySpreads.locator('tbody tr').first().locator('td').nth(2)).toHaveText('0/1')
+        await cashCap.fill('')
         await distribution.click()
         const depth = detail.getByRole('group', { name: '历史盘口' })
         await expect(depth.getByRole('list', { name: '买', exact: true }).getByRole('listitem')).toHaveCount(5)

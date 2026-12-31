@@ -55,12 +55,18 @@ export function childTimeline(rows: readonly ExecutionRow[], parent: ExecutionRo
     const at = submitted(row)
     const prev = i > 0 ? submitted(list[i - 1]) : null
     const trades = byOrder.get(row.key) ?? []
+    const gap = at !== null && prev !== null ? at - prev : null
+    const ack = latency(row, 'ack', trades),
+      first = latency(row, 'first', trades)
+    const interval = parent.order.twapIntervalMs
     return {
       row,
       at,
-      gap: at !== null && prev !== null ? at - prev : null,
-      ack: latency(row, 'ack', trades),
-      first: latency(row, 'first', trades),
+      gap,
+      gapDelta: interval && gap !== null ? gap - interval : null,
+      afterAck: ack !== null && first !== null && first >= ack ? first - ack : null,
+      ack,
+      first,
       final: latency(row, 'final', trades),
       reject: latency(row, 'reject', trades),
     }

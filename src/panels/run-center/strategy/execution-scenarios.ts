@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { MIN_SAMPLE } from './execution-cost'
+import { dec, ZERO } from '@katanaview/ledger'
+import { MIN_SAMPLE, type CostFill } from './execution-cost'
+import { costBreakdown } from './interval-cost'
 import { compareBenchmarks } from './strategy-benchmarks'
 
 export type Observation = {
@@ -9,6 +11,62 @@ export type Observation = {
   liquidity: number
   slippage: number
   fee: number
+  parts?: PriceParts | null
+}
+
+type PriceParts = { spread: number; timing: number; impact: number }
+export type ScenarioRates = PriceParts & { fee: number }
+
+// 相对同一段限价内 VWAP 拆解。成交前后中价来自同一成交号，不能用相邻成交推算。
+// 时机为 VWAP 到成交前中价的有向变动，所以三项严格还原原始滑点。
+export function observedRates(
+  fills: CostFill[],
+  matches: NonNullable<EstimatesInput[number]['value']>['matches'],
+  notional: string,
+  slippage: string,
+): PriceParts | null {
+  if (!matches || !fills.length || !dec(notional).gt(0)) return null
+  const prints = fills.flatMap((f) => {
+    const print = f.tradeId && matches.get(f.tradeId)
+    return print ? [print] : []
+  })
+  if (prints.length !== fills.length) return null
+  const { entries } = costBreakdown(fills, prints)
+  let spread = ZERO,
+    impact = ZERO
+  for (const { parts } of entries) {
+    if (parts.spread == null || parts.impact == null) return null
+    spread = spread.plus(parts.spread)
+    impact = impact.plus(parts.impact)
+  }
+  const bp = (amount: typeof ZERO) => amount.times(10000).div(notional).toNumber()
+  const rates = { spread: bp(spread), timing: bp(dec(slippage).minus(spread).minus(impact)), impact: bp(impact) }
+  return Object.values(rates).every(Number.isFinite) ? rates : null
+}
+
+// 逐单先按其 VWAP 名义额归一，再对同一组近邻等权，便于把四项相加。
+// 不用四项各自的中位数拼成一张并不存在的订单，也不覆盖默认的历史中位数结果。
+export function scenarioRates(peers: readonly Observation[], amount: number, assumptions: Partial<ScenarioRates> = {}) {
+  if (peers.length < MIN_SAMPLE || !Number.isFinite(amount) || amount <= 0) return null
+  const known = peers.flatMap((r) => (r.parts ? [r.parts] : []))
+  const mean = (xs: number[]) => xs.reduce((sum, v) => sum + v / xs.length, 0)
+  const historical = {
+    spread: known.length === peers.length ? mean(known.map((r) => r.spread)) : null,
+    timing: known.length === peers.length ? mean(known.map((r) => r.timing)) : null,
+    impact: known.length === peers.length ? mean(known.map((r) => r.impact)) : null,
+    fee: mean(peers.map((r) => (r.fee * 10000) / r.amount)),
+  }
+  const read = (key: keyof ScenarioRates) => {
+    const value = assumptions[key] ?? historical[key]
+    return Number.isFinite(value) ? value : null
+  }
+  const spread = read('spread'),
+    timing = read('timing'),
+    impact = read('impact'),
+    fee = read('fee')
+  const bp =
+    spread === null || timing === null || impact === null || fee === null ? null : spread + timing + impact + fee
+  return { spread, timing, impact, fee, bp, cost: bp === null ? null : (amount * bp) / 10000, covered: known.length }
 }
 
 export type EstimatesInput = Parameters<typeof compareBenchmarks>[0]
@@ -66,6 +124,7 @@ export function costHistory(entries: EstimatesInput) {
           start: w.start,
           end: w.end,
           amount,
+          parts: observedRates(fills, value.matches, stats.notional, stats.slippage),
           liquidity,
           slippage,
           fee,
@@ -124,12 +183,15 @@ export function estimateCost<T extends Observation>(
   const slippage = median(peers.map((r) => r.slippage))
   const fee = median(peers.map((r) => r.fee))
   const cost = (amount * slippage) / 10000 + fee
+  // 同组参考母单的实际含费基点，反映这几笔的离散程度，不是假设正态分布的置信区间。
+  const actual = peers.map((peer) => peer.slippage + (peer.fee * 10000) / peer.amount).sort((a, b) => a - b)
+  const p90 = actual[Math.ceil(actual.length * 0.9) - 1]
   return {
     participation,
     capacity,
     covered,
     issue,
-    estimate: { slippage, fee, cost, bp: (10000 * cost) / amount, peers },
+    estimate: { slippage, fee, cost, bp: (10000 * cost) / amount, peers, p90 },
   }
 }
 
@@ -147,8 +209,13 @@ export function trialSeed<T extends Observation>(history: readonly T[]) {
   return rows[Math.floor(rows.length / 2)]
 }
 
-// 只用训练期出现过的时长，在指定参与上限内先找最短的，再向上取整到 0.01 个百分点。
-export function calibrateExecution(history: readonly Observation[], amount: number, cap: number) {
+// 只用训练期出现过的时长。参与率向上取整到 0.01 个百分点；同一损耗优先短时长。
+export function calibrateExecution(
+  history: readonly Observation[],
+  amount: number,
+  cap: number,
+  goal: 'duration' | 'cost' = 'duration',
+) {
   const { train, test } = splitHistory(history)
   if (train.length < MIN_SAMPLE) return { issue: 'thin' } as const
   if (
@@ -164,13 +231,20 @@ export function calibrateExecution(history: readonly Observation[], amount: numb
   const rows = [50, 75, 90, 100].map((target) => {
     const threshold = Math.min(median(flow), flow[flow.length - Math.ceil((target * flow.length) / 100)])
     const required = (seconds: number) => Math.ceil((amount * 10000) / (threshold * seconds) - 1e-9) / 100
-    const seconds = durations.find((t) => required(t) <= cap)
-    if (seconds === undefined) return { target, fit: null }
-    const limit = Math.max(0.01, required(seconds))
-    const fitted = estimateCost(train, amount, seconds, limit)
-    if (!fitted?.estimate) return { target, fit: null }
+    let best: { seconds: number; limit: number; covered: number; bp: number; p90: number } | null = null
+    for (const seconds of durations) {
+      const limit = Math.max(0.01, required(seconds))
+      if (limit > cap) continue
+      const fitted = estimateCost(train, amount, seconds, limit)
+      if (!fitted?.estimate || fitted.covered * 100 < target * train.length) continue
+      if (!best || fitted.estimate.bp < best.bp)
+        best = { seconds, limit, covered: fitted.covered, bp: fitted.estimate.bp, p90: fitted.estimate.p90 }
+      if (goal === 'duration') break
+    }
+    if (!best) return { target, fit: null }
+    const { seconds, limit } = best
     const held = test.filter((o) => (rate(o) * seconds * limit) / 100 >= amount * (1 - 1e-12)).length
-    return { target, fit: { seconds, limit, covered: fitted.covered, held, bp: fitted.estimate.bp } }
+    return { target, fit: { ...best, held } }
   })
   return { issue: null, rows, train: train.length, test: test.length } as const
 }

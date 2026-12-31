@@ -2,10 +2,24 @@
 import type { Trade } from '@katanaview/chart'
 import { expect, it } from 'vite-plus/test'
 import { engineInstances } from './analysis-engine'
-import { checkSummary, checkCoverage, checkTargets, orderCheck, unmatchedChecks } from './execution-check'
+import {
+  selectCheckRun,
+  checkSummary,
+  checkCoverage,
+  checkTargets,
+  orderCheck,
+  unmatchedChecks,
+} from './execution-check'
 import { costReport, type CostFill } from './execution-cost'
 import { costInsight } from './execution-insight'
-import { childOutcomes, executionIssueCounts, executionIssues, executionRows, venueQuality } from './execution-monitor'
+import {
+  interventionReceipts,
+  childOutcomes,
+  executionIssueCounts,
+  executionIssues,
+  executionRows,
+  venueQuality,
+} from './execution-monitor'
 import { costParts, leafKeys, orderWindow, printsInWindow, type WindowSpec } from './interval-cost'
 import { childTimeline, latencyDistribution } from './execution-latency'
 import { ordersInWindow, marketBreakdown, turnover, volumeBins } from './market-breakdown'
@@ -94,14 +108,16 @@ it('按范围查看子单结果，未选中的母单仍可核实，部分成交�
     null,
   )
   const result = childOutcomes(rows, rows.slice(1))
-  expect(result.venues).toMatchObject([{ orders: [rows[1], rows[2]], filled: 1, canceled: 1, open: 0 }])
+  expect(result.venues).toMatchObject([
+    { orders: [rows[1], rows[2]], filled: 1, canceled: 1, partialCanceled: 1, open: 0 },
+  ])
   expect(result.unknown).toEqual([rows[4]])
 })
 it('多级拆单的最近回报、逐子单提交间隔和各段耗时用原回报核算', () => {
   const rows = executionRows(
     [
       order('p'),
-      order('s', { parentClientId: 'p' }),
+      order('s', { parentClientId: 'p', twapIntervalMs: 4 }),
       order('missing', { parentClientId: 's', submittedAt: undefined, quantity: '1' }),
       order('b', { parentClientId: 's', submittedAt: 30, quantity: '1', orderStatus: 'REJECTED', rejectedAt: 34 }),
       order('a', {
@@ -119,8 +135,8 @@ it('多级拆单的最近回报、逐子单提交间隔和各段耗时用原回�
   )
   expect(rows[0]).toMatchObject({ last: 99, problem: null, remaining: '2' })
   expect(childTimeline(rows, rows[1], [{ ...fill, order: rows[4].key, time: 99 }])).toMatchObject([
-    { row: rows[4], gap: null, ack: 3, first: 74, final: 74, reject: null },
-    { row: rows[3], gap: 5, ack: null, first: null, final: null, reject: 4 },
+    { row: rows[4], gap: null, gapDelta: null, ack: 3, first: 74, afterAck: 71, final: 74, reject: null },
+    { row: rows[3], gap: 5, gapDelta: 1, ack: null, first: null, afterAck: null, final: null, reject: 4 },
     { row: rows[2], gap: null, at: null, ack: null },
   ])
 })
@@ -302,6 +318,33 @@ function issueInstance() {
   }
 }
 
+it('处置回执只看提交后的同实例原始回报，重建实例或缺时间不能串联，不把请求当成成功', () => {
+  const receipt = {
+    instance: 'a',
+    recordedAt: 20,
+    action: 'instance.stop',
+    source: 'panel',
+    outcome: 'requested',
+    reason: 'test',
+  }
+  const history = [
+    receipt,
+    { ...receipt, instance: 'b' },
+    { ...receipt, recordedAt: 4 },
+    { ...receipt, recordedAt: null },
+    { ...receipt, recordedAt: 24, outcome: 'failed' },
+  ]
+  expect(interventionReceipts(history, 'a', 10)).toMatchObject({
+    issue: null,
+    undated: 1,
+    rows: [{ outcome: 'failed', recordedAt: 24 }, receipt],
+  })
+  expect(interventionReceipts(null, 'a', 10).issue).toBe('unsupported')
+  expect(interventionReceipts(history, 'a', null).issue).toBe('time')
+  expect(
+    interventionReceipts([...history, { ...receipt, action: 'instance.create', outcome: 'succeeded' }], 'a', 10),
+  ).toMatchObject({ issue: 'rebuilt', rows: [] })
+})
 it('异常按待处理程度排序，确认拒单去重但保留网关未落单和跨品种同号的记录', () => {
   const item = issueInstance()
   const [refused] = item.orders
@@ -453,6 +496,16 @@ it('没有订单也能定位出错、风控锁、回撤和未完成计划的实�
   expect(executionIssueCounts(issues, instances)).toEqual({ active: 1, history: 0, robots: 6 })
 })
 
+it('切换核对批次只读当前账户成交层，新记录到达时仍定位到原批次，切换账户不会串批次', () => {
+  const first = { id: '1', accountId: 'a', layer: 'trades' as const }
+  const second = { ...first, id: '2' }
+  const other = { ...first, accountId: 'b' }
+  const history = [first, second, { ...second, id: '3', layer: 'balance' as const }, other]
+  const choice = { account: 'a', id: '1' }
+  expect(selectCheckRun(history, 'a', null)).toEqual({ runs: [second, first], run: second, historical: false })
+  expect(selectCheckRun(history, 'a', choice)).toMatchObject({ run: first, historical: true })
+  expect(selectCheckRun(history, 'b', choice)).toMatchObject({ run: other, historical: false })
+})
 it('账户核对只沿唯一台账委托回到原实例，查母单带出子单但不带同号的其他品种', () => {
   const orders = [
     order('parent'),

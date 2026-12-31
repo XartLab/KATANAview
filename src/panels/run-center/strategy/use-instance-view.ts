@@ -119,6 +119,7 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
 
   const view: StrategyView = {
     now,
+    interventions: fresh ? (source?.snapshot?.interventions ?? null) : null,
     instances,
     positionAccount,
     focusIssue: (instance, target) => setSelection(orderSelection(instanceKey(instance), target)),

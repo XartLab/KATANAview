@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useDataLink } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { dec } from '@katanaview/ledger'
@@ -50,6 +51,10 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [last, setLast] = useState<string>()
+  const [singleVenue, setSingleVenue] = useState(false)
+  const [requireFull, setRequireFull] = useState(false)
+  const [minimum, setMinimum] = useState('')
+  const drill = useDataLink(null)
   const available = connected && online && !busy
   const venues = accounts
     .filter((a) => !excluded.includes(a.id))
@@ -61,6 +66,7 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
   const clear = () => {
     setQuote(undefined)
     setMessage('')
+    drill.clear()
   }
   const label = (id: string) => accounts.find((a) => a.id === id)?.name ?? id
   async function setup() {
@@ -97,6 +103,9 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
         qty: amount.trim(),
         ...(limit.trim() ? { limit: limit.trim() } : {}),
         ...(target ? { convertTo: target.ref } : {}),
+        ...(target && minimum.trim() ? { minReceive: minimum.trim() } : {}),
+        ...(singleVenue ? { singleVenue } : {}),
+        ...(requireFull ? { requireFull } : {}),
       })
       if (result.ok) setQuote(result.quote)
       else setMessage(result.message)
@@ -121,7 +130,8 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
   const recent = orderRows.filter(
     (row) => active.has(row.accountId) && row.comment.startsWith('SOR ') && row.instrument === instrument.ref,
   )
-  const reference = last ?? recent[0]?.comment.slice(4)
+  const history = [...new Set(recent.map((r) => r.comment.slice(4)))]
+  const reference = last && history.includes(last) ? last : history[0]
   const orders = new Set(
     orderRows.filter((row) => active.has(row.accountId) && row.comment === 'SOR ' + reference).map((r) => r.id),
   )
@@ -159,6 +169,7 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
             value={target.ref}
             onValue={(v) => {
               clear()
+              setMinimum('')
               setOther(v)
             }}
             options={pairs.map((s) => ({ id: s.ref, text: s.code }))}
@@ -236,6 +247,44 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
         {instrument.base}
       </div>
       <div className="kc-book-tools">
+        <Button
+          size="sm"
+          disabled={busy}
+          aria-pressed={singleVenue}
+          onClick={() => {
+            clear()
+            setSingleVenue(!singleVenue)
+          }}
+        >{t`仅选一个场所`}</Button>
+        <Button
+          size="sm"
+          disabled={busy}
+          aria-pressed={requireFull}
+          onClick={() => {
+            clear()
+            setRequireFull(!requireFull)
+          }}
+        >{t`只接受全量`}</Button>
+      </div>
+      {target && (
+        <div className="kc-book-tools">
+          {t`最低换入`}
+          <TextInput
+            size="sm"
+            inputMode="decimal"
+            disabled={busy}
+            aria-label={t`最低换入`}
+            placeholder={t`可选`}
+            value={minimum}
+            onChange={(event) => {
+              clear()
+              setMinimum(event.currentTarget.value)
+            }}
+          />
+          {target.base}
+        </div>
+      )}
+      <div className="kc-book-tools">
         {t`限价`}
         <TextInput
           size="sm"
@@ -274,12 +323,49 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
               },
             ]}
           />
+          {quote.comparison && (
+            <StatStrip
+              label={t`同量比价`}
+              items={[
+                { id: 'venue', label: t`同量最优单场所`, value: label(quote.comparison.account) },
+                {
+                  id: 'saved',
+                  label: quote.conversion ? t`首段节省` : t`路由节省`,
+                  value: display(quote.comparison.saving),
+                  hint: quote.quote,
+                },
+              ]}
+            />
+          )}
           <ListTable
             label={t`模拟场所报价`}
             rows={quote.venues}
             rowId={(r) => r.account}
             columns={[
-              { id: 'venue', label: t`场所`, width: 122, cell: (r) => label(r.account) },
+              {
+                id: 'venue',
+                label: t`场所`,
+                width: 130,
+                cell: (r) => (
+                  <Button
+                    size="sm"
+                    aria-pressed={drill.state.account === r.account}
+                    onClick={() =>
+                      drill.state.account === r.account ? drill.clear() : drill.select({ account: r.account })
+                    }
+                  >
+                    {label(r.account)}
+                  </Button>
+                ),
+              },
+              { id: 'qty', label: t`分配量`, width: 80, cell: (r) => display(r.routed) },
+              { id: 'alone', label: t`单独可成`, width: 82, cell: (r) => (r.alone ? display(r.alone.qty) : '—') },
+              {
+                id: 'allIn',
+                label: t`单独含费均价`,
+                width: 110,
+                cell: (r) => (r.alone?.average == null ? '—' : display(r.alone.average)),
+              },
               { id: 'bid', label: t`买一`, width: 75, cell: (r) => r.bid ?? '—' },
               { id: 'ask', label: t`卖一`, width: 75, cell: (r) => r.ask ?? '—' },
               { id: 'rate', label: t`费率`, width: 70, cell: (r) => dec(r.feeRate).times(10000).toFixed() + ' bp' },
@@ -291,7 +377,6 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
               },
               { id: 'used', label: t`当日已用`, width: 90, cell: (r) => display(r.turnover) },
               { id: 'room', label: t`剩余额度`, width: 90, cell: (r) => (r.credit === null ? '—' : display(r.credit)) },
-              { id: 'qty', label: t`分配量`, width: 80, cell: (r) => display(r.routed) },
             ]}
           />
           {quote.conversion && (
@@ -308,21 +393,37 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
             <p role="status">{t`可用资金、持仓或限价内深度不足`}</p>
           ) : (
             <>
-              <div className="kc-book-tools">
-                <Button
-                  size="sm"
-                  variant="primary"
-                  data-action="route-fill"
-                  disabled={!available || locked || !seconds}
-                  onClick={() => confirm(quote)}
-                >
-                  {quote.conversion ? t`确认模拟兑换` : quote.unfilled === '0' ? t`确认模拟成交` : t`仅成交已分配数量`}
-                </Button>
-                {seconds ? t`${seconds} 秒内有效` : t`报价已失效，请重新询价`}
-              </div>
+              {quote.blocked ? (
+                <p role="status">
+                  {quote.blocked === 'partial' ? t`未满足全量要求，未提交` : t`低于最低换入量，未提交`}
+                </p>
+              ) : (
+                <div className="kc-book-tools">
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    data-action="route-fill"
+                    disabled={!available || locked || !seconds}
+                    onClick={() => confirm(quote)}
+                  >
+                    {quote.conversion
+                      ? t`确认模拟兑换`
+                      : quote.unfilled === '0'
+                        ? t`确认模拟成交`
+                        : t`仅成交已分配数量`}
+                  </Button>
+                  {seconds ? t`${seconds} 秒内有效` : t`报价已失效，请重新询价`}
+                </div>
+              )}
+              {drill.state.account && (
+                <div className="kc-book-tools">
+                  <Button size="sm" onClick={drill.clear}>{t`显示全部档位`}</Button>
+                  {label(drill.state.account)} · {t`仅筛选明细，确认仍按整笔报价`}
+                </div>
+              )}
               <ListTable
                 label={t`逐档路由`}
-                rows={[...quote.legs, ...(quote.conversion?.legs ?? [])]}
+                rows={drill.rows([...quote.legs, ...(quote.conversion?.legs ?? [])])}
                 rowId={(_, i) => String(i)}
                 columns={[
                   { id: 'account', label: t`场所`, width: 120, cell: (r) => label(r.account) },
@@ -335,6 +436,20 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
             </>
           )}
         </>
+      )}
+      {history.length > 1 && (
+        <div className="kc-book-tools">
+          <SearchSelect
+            label={t`历史路由回报`}
+            value={reference ?? null}
+            onValue={setLast}
+            options={history.map((id) => ({ id, text: id }))}
+            placeholder={t`选择路由`}
+            searchPlaceholder={t`搜索路由号`}
+            empty={t`没有匹配的路由`}
+            width={250}
+          />
+        </div>
       )}
       {!!receipts.length && (
         <ListTable

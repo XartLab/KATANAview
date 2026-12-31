@@ -5,6 +5,9 @@ import { GaugeBar } from '@katana-ui/react/quotes'
 import type { DataSource } from '../../../connections/sources/source-types'
 import { formatDate, formatDateTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
+import { activityDuring, type CostFill, type CostSection } from './execution-cost'
+import { useCostBasisLabels } from './use-cost-exclusions'
+import { Select } from '../../../ui/Select'
 import { Button } from '../../../ui/Button'
 import { durationText } from '../timeline/timeline-model'
 import type { CalendarStep } from './calendar-volumes'
@@ -24,13 +27,46 @@ type Props = {
   active: boolean
   records: boolean
   period: readonly [number, number] | null
+  symbols: string[]
+  onSymbol: (next: string) => void
+  fills: readonly CostFill[]
+  onFills: (from: number, to: number, section: CostSection) => void
   onVenue: () => void
   onRange: (from: number, to: number) => void
 }
 
-export function MarketUptime({ source, symbol, label, color, active, records, period, onVenue, onRange }: Props) {
+export function MarketUptime({
+  source,
+  symbol,
+  label,
+  color,
+  active,
+  records,
+  period,
+  onVenue,
+  onRange,
+  symbols,
+  onSymbol,
+  fills,
+  onFills,
+}: Props) {
   const { t } = useLingui()
   const zone = useDisplayZone()
+  const labels = useCostBasisLabels()
+  const activity = (from: number, to: number) => {
+    const groups = activityDuring(fills, symbol, from, to)
+    if (!groups.length) return <span>{t`时段内无成交`}</span>
+    return groups.map((section) => {
+      const { basis, currency, stats } = section
+      const loss =
+        basis === 'none' ? t`缺基准` : stats.feesComplete ? t`含费损耗 ${stats.cost} ${currency}` : t`缺同币费用`
+      return (
+        <Button size="sm" key={JSON.stringify([basis, currency])} onClick={() => onFills(from, to, section)}>
+          {t`查看时段成交`} · {stats.count} · {labels[basis]} · {loss}
+        </Button>
+      )
+    })
+  }
   const [spans, setSpans] = useState<readonly Span[]>([])
   const device = useMemo(
     () => (source && !source.replay ? localObservations(source.id, symbol) : null),
@@ -70,7 +106,16 @@ export function MarketUptime({ source, symbol, label, color, active, records, pe
         <Button size="sm" aria-pressed={active} onClick={onVenue}>
           {label}
         </Button>
-        <span>{symbol}</span>
+        {symbols.length > 1 ? (
+          <Select
+            label={t`观测品种 · ${label}`}
+            value={symbol}
+            options={symbols.map((item) => [item, item] as const)}
+            onValue={onSymbol}
+          />
+        ) : (
+          <span>{symbol}</span>
+        )}
         {observed > 0 && <strong>{value}</strong>}
         <span>{detail}</span>
         {gap && <span>{t`未观测 ${gap}`}</span>}
@@ -107,6 +152,7 @@ export function MarketUptime({ source, symbol, label, color, active, records, pe
             </Button>
             <span>{percent(1 - row.offline / row.observed)}</span>
             <span>{t`已观测 ${durationText(row.observed)} · 中断 ${durationText(row.offline)}`}</span>
+            {activity(row.from, row.to)}
           </div>
         ))}
       {!step &&
@@ -117,6 +163,7 @@ export function MarketUptime({ source, symbol, label, color, active, records, pe
             </time>
             <span title={to - from + ' ms'}>{t`中断 ${durationText(to - from)}`}</span>
             <Button size="sm" onClick={() => onRange(from, to)}>{t`查看时段委托`}</Button>
+            {activity(from, to)}
           </div>
         ))}
     </div>

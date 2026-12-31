@@ -13,15 +13,23 @@ import { settleKey } from '../../ledger-tables/nav-view'
 import { PortfolioRisk } from './PortfolioRisk'
 import { PortfolioLots } from './PortfolioLots'
 import { PortfolioReplay } from './PortfolioReplay'
+import { PortfolioPlan } from './PortfolioPlan'
+import type { PlanFunding } from './portfolio-plan'
 import { alignedReturns, MIN_RETURNS, portfolioRisk, solveWeights } from './portfolio-optimizer'
 
 const daily = (x: number) => (x * 100).toFixed(3) + '%'
-type Props = { input: RebalanceInput; result: Rebalance; now: number; inspect: (symbol: string) => void }
+type Props = {
+  funding: PlanFunding
+  input: RebalanceInput
+  result: Rebalance
+  now: number
+  inspect: (symbol: string) => void
+}
 
-export function PortfolioOptimizer({ input, result, now, inspect }: Props) {
+export function PortfolioOptimizer({ funding, input, result, now, inspect }: Props) {
   const { t } = useLingui()
   const { target } = input
-  const [detail, setDetail] = useState<'weights' | 'risk' | 'lots' | 'replay'>('weights')
+  const [detail, setDetail] = useState<'weights' | 'risk' | 'lots' | 'replay' | 'plan'>('weights')
   const [limit, setLimit] = useState(100)
   const [turnover, setTurnover] = useState(200)
   const [risk, setRisk] = useState(50)
@@ -155,6 +163,11 @@ export function PortfolioOptimizer({ input, result, now, inspect }: Props) {
         aria-pressed={detail === 'replay'}
         onClick={() => setDetail(detail === 'replay' ? 'weights' : 'replay')}
       >{t`样本外回测`}</Button>
+      <Button
+        size="sm"
+        aria-pressed={detail === 'plan'}
+        onClick={() => setDetail(detail === 'plan' ? 'weights' : 'plan')}
+      >{t`模拟再平衡`}</Button>
     </div>
   )
   if (detail === 'replay')
@@ -163,6 +176,8 @@ export function PortfolioOptimizer({ input, result, now, inspect }: Props) {
         {controls}
         {modes}
         <PortfolioReplay
+          symbols={symbols}
+          inspect={inspect}
           assets={assets}
           rules={rules}
           series={series}
@@ -218,6 +233,26 @@ export function PortfolioOptimizer({ input, result, now, inspect }: Props) {
       ),
     },
   })
+  if (detail === 'plan')
+    return (
+      <>
+        {controls}
+        {modes}
+        <PortfolioPlan
+          input={input}
+          funding={funding}
+          original={result}
+          trial={trial}
+          assets={assets}
+          cov={cov}
+          periods={periods}
+          series={series}
+          weights={weights}
+          rules={rules}
+          inspect={inspect}
+        />
+      </>
+    )
   const byId = new Map(trial.rows.map((r) => [r.instrument, r]))
   const rows = symbols.map((s, i) => ({
     row: byId.get(s)!,

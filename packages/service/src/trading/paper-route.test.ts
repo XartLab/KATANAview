@@ -64,6 +64,72 @@ describe('标准盘口路由', () => {
     expect(planRoute(input, [a, { ...b, spec: { ...b.spec, quote: 'CNY' } }], 'q', T0)).toMatchObject({ ok: false })
     expect(planRoute(input, [a, a], 'q', T0)).toMatchObject({ ok: false })
   })
+  it('同量才比较净额，单场所优先满足数量，余量不够全成不得兑现', () => {
+    const cheap = {
+      ...a,
+      book: {
+        ...a.book,
+        asks: [
+          { price: 99, amount: 1 },
+          { price: 102, amount: 2 },
+        ],
+      },
+    }
+    const input = { venues, side: 'buy' as const, qty: '2' }
+    expect(planRoute(input, [cheap, b], 'q', T0)).toMatchObject({
+      ok: true,
+      quote: {
+        total: '199.298',
+        comparison: { account: 'b', saving: '0.902' },
+        venues: [
+          { alone: { qty: '2', average: '100.701' }, routed: '1' },
+          { alone: { qty: '2', average: '100.1' }, routed: '1' },
+        ],
+      },
+    })
+    expect(planRoute({ ...input, singleVenue: true }, [cheap, b], 'q', T0)).toMatchObject({
+      ok: true,
+      quote: {
+        total: '200.2',
+        legs: [{ account: 'b', qty: '2' }],
+      },
+    })
+    const partial = planRoute(
+      { ...input, requireFull: true },
+      [
+        { ...cheap, cap: '99' },
+        { ...b, cap: '50' },
+      ],
+      'q',
+      T0,
+    )
+    expect(partial).toMatchObject({ ok: true, quote: { qty: '1.4', blocked: 'partial' } })
+    if (partial.ok) expect(partial.quote.comparison).toBeUndefined()
+    const indivisible = { ...b, spec: { ...b.spec, minQty: '2' } }
+    expect(planRoute(input, [cheap, indivisible], 'q', T0)).toMatchObject({
+      ok: true,
+      quote: { qty: '2', total: '200.2' },
+    })
+    expect(planRoute({ ...input, minReceive: '1' }, [cheap, b], 'q', T0)).toMatchObject({ ok: false })
+    const seller = {
+      ...b,
+      book: {
+        ...b.book,
+        bids: [
+          { price: 104, amount: 0.5 },
+          { price: 98, amount: 1 },
+        ],
+      },
+    }
+    expect(planRoute({ ...input, qty: '1', side: 'sell' }, [a, seller], 'q', T0)).toMatchObject({
+      ok: true,
+      quote: {
+        total: '101.9',
+        comparison: { account: 'b', saving: '0.9' },
+      },
+    })
+  })
+
   it('对外成交请求不能指定成交价格或账户', () => {
     expect(TRADING_OPS['order.routeFill'].params.safeParse({ cid: cid(), quote: 'q', price: '1' }).success).toBe(false)
   })
@@ -116,6 +182,24 @@ it('原模拟服务 → 含费报价 → 真实撮合回报 → 两段兑换，�
   expect(await cmd('order.routeFill', { quote: sell.id })).toMatchObject({ ok: true })
   expect((await quote({ side: 'sell' })).qty).toBe('0')
 })
+it('全量和最低换入由服务裁决，拒绝后不留下任一腿', async () => {
+  const { ui, cmd, quote } = await setup()
+  const buy = await quote({ singleVenue: true, requireFull: true })
+  expect(new Set(buy.legs.map((l) => l.account)).size).toBe(1)
+  expect(await cmd('order.routeFill', { quote: buy.id })).toMatchObject({ ok: true })
+  const before = await snapshot(ui)
+  for (const params of [
+    { qty: '2', requireFull: true },
+    { qty: '0.2', convertTo: 'SIM4USDT.SIM', minReceive: '100000000' },
+  ]) {
+    const denied = await quote({ ...params, side: 'sell' })
+    expect(denied.blocked).toBe(params.requireFull ? 'partial' : 'minimum')
+    expect(await cmd('order.routeFill', { quote: denied.id })).toMatchObject({ ok: false })
+  }
+  expect((await snapshot(ui)).trades).toEqual(before.trades)
+  expect((await snapshot(ui)).orders).toEqual(before.orders)
+})
+
 it('账户错配、非界面角色、失效报价、交易锁不写入任何委托', async () => {
   const t = await setup()
   const input = { venues: t.venues, side: 'buy', qty: '1' }

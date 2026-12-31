@@ -61,7 +61,20 @@ export function portfolioExposure(
               ? settled.times(conversion)
               : null
           : null
+      const problems = [
+        !spec && 'spec',
+        spec && !parseDec(spec.contractSize)?.gt(0) && 'unit',
+        spec && !native && 'price',
+        !sourceCurrency && 'currency',
+        leaf.account.stale && 'link',
+        leaf.account.mismatch.has(leaf.instrument) && 'mismatch',
+        leaf.stoppedAt !== null && 'stale',
+        apart && 'rate',
+        by === 'strategy' && (owner.kind === 'unknown' || (owner.kind === 'strategy' && !owner.name)) && 'owner',
+      ] as const
+      const issues = problems.filter((item): item is Extract<typeof item, string> => !!item)
       return {
+        issues,
         holding,
         leaf,
         owner,

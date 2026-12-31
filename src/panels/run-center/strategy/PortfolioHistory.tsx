@@ -19,10 +19,11 @@ import {
   strategyHistory,
   strategyNames,
 } from './portfolio-history'
+import { PortfolioRolling, type StatementRange } from './PortfolioStatement'
 import { PortfolioReconstruction } from './PortfolioReconstruction'
 import type { AttributionInputs, readAttribution } from './portfolio-performance'
 
-type Range = { from: number; to: number }
+type Range = StatementRange
 const amount = (v: string | null) => parseDec(v)?.toFormat(2) ?? '—'
 const pct = (v: string | null) => (v === null ? '—' : (Number(v) * 100).toFixed(2) + '%')
 const corr = (v: number | null) => (v === null ? '—' : v.toFixed(3))
@@ -90,6 +91,7 @@ export function PortfolioHistory({
           ['day', t`按日`],
           ['month', t`按月`],
           ['corr', t`策略相关`],
+          ['rolling', t`滚动核对`],
           ['nav', t`收盘重建`],
         ]}
         onValue={(v) => {
@@ -99,7 +101,7 @@ export function PortfolioHistory({
           }
         }}
       />
-      {mode !== 'corr' && names.length > 0 && (
+      {mode !== 'corr' && mode !== 'rolling' && names.length > 0 && (
         <Select
           width={176}
           label={t`收益曲线来源`}
@@ -108,7 +110,7 @@ export function PortfolioHistory({
           onValue={(n) => setOwner(n === 'account' ? '' : n.slice(9))}
         />
       )}
-      {mode !== 'corr' && strategy && (
+      {mode !== 'corr' && mode !== 'rolling' && strategy && (
         <>
           {t`假设期初本金`}{' '}
           <NumberInput
@@ -126,6 +128,20 @@ export function PortfolioHistory({
       {range && <Button size="sm" onClick={() => onRange(null)}>{t`取消分期筛选`}</Button>}
     </div>
   )
+  if (mode === 'rolling')
+    return (
+      <>
+        {controls}
+        <PortfolioRolling
+          current={current}
+          account={identity}
+          since={since}
+          now={now}
+          periods={periods}
+          onRange={onRange}
+        />
+      </>
+    )
   if (mode === 'nav')
     return (
       <>

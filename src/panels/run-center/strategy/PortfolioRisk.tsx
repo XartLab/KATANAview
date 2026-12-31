@@ -20,16 +20,29 @@ type Props = {
   goal: number[]
   proposal: number[]
   rounded: number[]
+  simulated?: boolean
   inspect: (symbol: string) => void
 }
 const bp = (value: number | null) => (value === null ? '—' : (value * 10000).toFixed(2))
 const beta = (value: number | null) => (value === null ? '—' : value.toFixed(3))
 
-export function PortfolioRisk({ symbols, series, periods, cov, current, goal, proposal, rounded, inspect }: Props) {
+export function PortfolioRisk({
+  symbols,
+  series,
+  periods,
+  cov,
+  current,
+  goal,
+  proposal,
+  rounded,
+  inspect,
+  simulated,
+}: Props) {
   const { t } = useLingui()
-  const [mode, setMode] = useState('current')
+  const [mode, setMode] = useState(simulated ? 'rounded' : 'current')
   const [factor, setFactor] = useState('')
   const [other, setOther] = useState('')
+  const [showFactors, setShowFactors] = useState(false)
   const zone = useDisplayZone()
   const weights = mode === 'current' ? current : mode === 'rounded' ? rounded : proposal
   const chosen = symbols.includes(factor) ? factor : ''
@@ -61,7 +74,7 @@ export function PortfolioRisk({ symbols, series, periods, cov, current, goal, pr
           options={[
             ['current', t`含在途`],
             ['proposal', t`求解权重`],
-            ['rounded', t`按交易规则`],
+            ['rounded', simulated ? t`模拟后权重` : t`按交易规则`],
           ]}
           onValue={(v) => {
             if (v) setMode(v)
@@ -83,6 +96,11 @@ export function PortfolioRisk({ symbols, series, periods, cov, current, goal, pr
           options={[['none', t`不加入`], ...symbols.filter((s) => s !== chosen).map((s) => [s, s] as const)]}
           onValue={(s) => setOther(s === 'none' ? '' : s)}
         />
+        <Button
+          size="sm"
+          aria-pressed={showFactors}
+          onClick={() => setShowFactors(!showFactors)}
+        >{t`持仓因子贡献`}</Button>
       </div>
       <StatStrip
         label={t`风险拆分汇总`}
@@ -125,6 +143,42 @@ export function PortfolioRisk({ symbols, series, periods, cov, current, goal, pr
               { id: 'second', label: extra, width: 128, align: 'end', cell: (r) => beta(r.beta2) },
               { id: 'share', label: t`联合解释的方差`, width: 119, align: 'end', cell: (r) => pct(r.explained) },
               { id: 'residual', label: t`剩余波动 · bp`, width: 103, align: 'end', cell: (r) => bp(r.residual) },
+            ]}
+          />
+        </>
+      )}
+      {showFactors && (
+        <>
+          <div className="kc-cost-note">{t`按每项持仓分摊组合日波动，单位为基点。因子贡献与剩余贡献相加为该持仓的总贡献，负值表示对冲。`}</div>
+          <ListTable
+            label={t`持仓波动来源`}
+            rows={rows}
+            rowId={(r) => r.name}
+            columns={[
+              {
+                id: 'asset',
+                label: t`品种`,
+                width: 160,
+                cell: (r) => (
+                  <Button size="sm" onClick={() => inspect(r.name)}>
+                    {r.name}
+                  </Button>
+                ),
+              },
+              { id: 'ref', label: chosen || t`组合目标`, width: 148, align: 'end', cell: (r) => bp(r.first) },
+              ...(second
+                ? [
+                    {
+                      id: 'other',
+                      label: extra,
+                      width: 148,
+                      align: 'end' as const,
+                      cell: (r: (typeof rows)[number]) => bp(r.other),
+                    },
+                  ]
+                : []),
+              { id: 'rest', label: t`剩余贡献`, width: 105, align: 'end', cell: (r) => bp(r.remainder) },
+              { id: 'total', label: t`总贡献`, width: 105, align: 'end', cell: (r) => bp(r.contribution) },
             ]}
           />
         </>

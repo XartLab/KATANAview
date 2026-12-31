@@ -274,7 +274,7 @@ export function engineInstances(
       return { ...row, instrumentId, quantity }
     })
     const orders: BoardOrder[] = allOrders(rows, rows.orders.length).map((row) => {
-      const order = {
+      const order: BoardOrder = {
         ...row,
         instrumentId: symbolRef(row.instrumentId),
         quantity: qty(row.instrumentId, row.quantity),
@@ -287,6 +287,12 @@ export function engineInstances(
         linked && index && linked.side?.toUpperCase() === row.orderSide
           ? costSource(linked, index.byId, index, id)?.method
           : undefined
+      const twap = linked?.slice?.method
+      if (executionMethod === 'twap' && twap?.kind === 'twap') {
+        const seconds = parseDec(twap.timeInterval)
+        const ms = seconds?.times(1000).toNumber()
+        if (ms !== undefined && Number.isSafeInteger(ms) && ms > 0) order.twapIntervalMs = ms
+      }
       if (!source) return { ...order, ledgerId, executionMethod }
       const events = source.events ?? []
       return {

@@ -69,6 +69,7 @@ export type AttributionInputs = AccountHistory & {
 export type PeriodEntry = {
   kind: Cashflow['kind'] | 'close' | 'fee'
   fee?: FeeKind
+  openId?: string | null
   id: string
   currency: string
   amount: string | null
@@ -132,6 +133,7 @@ export function periodAttribution(input: AttributionInputs, account: string, sin
     entries.push({
       kind: 'close',
       id: row.closeId,
+      openId: row.openId,
       time: row.closeTime,
       instrument: row.instrument,
       currency: row.pnlCurrency,
@@ -175,7 +177,41 @@ export function periodAttribution(input: AttributionInputs, account: string, sin
     pnl && floating && comparable?.trading != null && comparable.other != null && !foreign && !estimates
       ? pnl.minus(floating).minus(comparable.trading).minus(comparable.other)
       : null
-  return { from, to, bounded, currency, performance, change, floating, pnl, residual, foreign, estimates, sections }
+  const opening = currency ? first : null
+  const closing = currency ? last! : null
+  const startWallet = parseDec(opening?.wallet)
+  const endWallet = parseDec(closing?.wallet)
+  const walletChange = startWallet && endWallet ? endWallet.minus(startWallet) : null
+  // 钱包端只对已记账现金，权益端单独核对估值。缺快照时不能用权益倒推钱包再把差额写成零。
+  const walletGap =
+    walletChange &&
+    comparable?.external != null &&
+    comparable.trading !== null &&
+    comparable.other !== null &&
+    !foreign &&
+    !estimates
+      ? walletChange.minus(comparable.external).minus(comparable.trading).minus(comparable.other)
+      : null
+  const markGap = change && walletChange && floating ? change.minus(walletChange).minus(floating) : null
+  return {
+    from,
+    to,
+    bounded,
+    currency,
+    performance,
+    change,
+    floating,
+    pnl,
+    residual,
+    foreign,
+    estimates,
+    sections,
+    opening,
+    closing,
+    walletChange,
+    walletGap,
+    markGap,
+  }
 }
 
 // 同一组明细切换维度。外部出入金只计入权益变动，不能算作贡献。

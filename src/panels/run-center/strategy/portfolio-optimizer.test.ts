@@ -11,6 +11,24 @@ const goals = [
 const rules = { limit: 1, turnover: 2, risk: 1, feeBp: 0 }
 
 describe('组合联合试算', () => {
+  it('按持仓分摊共同与剩余波动，跨持仓与跨因子都能回加，因子共线不分摊', () => {
+    const c = a.map((v, i) => v * 0.5 - b[i] * 0.25 + (i % 8 < 4 ? 0.01 : -0.01))
+    const data = [a, b, c],
+      cov = covariance(data),
+      weights = [0.3, 0.2, 0.5],
+      primary = [1, 0, 0]
+    const report = factorRisk(data, cov, weights, primary, [0, 1, 0])
+    for (const part of report.parts)
+      expect(part.first! + part.other! + part.remainder!).toBeCloseTo(part.contribution!, 10)
+    expect(report.parts.reduce((sum, p) => sum + p.first!, 0)).toBeCloseTo(report.factorShares[0]! * report.risk, 10)
+    expect(report.parts.reduce((sum, p) => sum + p.remainder!, 0)).toBeCloseTo(report.residual! ** 2 / report.risk, 10)
+    expect(report.parts[2].other).toBeLessThan(0)
+    expect(factorRisk(data, cov, weights, primary, primary).parts[0]).toMatchObject({
+      first: null,
+      other: null,
+      remainder: null,
+    })
+  })
   it('独立基准只解释自身方差，风险和尾部贡献都能加回组合', () => {
     const data = [a, b]
     const view = factorRisk(data, covariance(data), [0.5, 0.5], [1, 0])

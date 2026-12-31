@@ -15,7 +15,7 @@ import { NumberInput } from '../../../ui/NumberInput'
 import { Segmented } from '../../../ui/Segmented'
 import { StatStrip } from '../../../ui/StatStrip'
 import { ListTable } from '../../kit/table/ListTable'
-import { signalsIn, signalSpan, evaluateSignals, signalWindows, type Signal } from './signal-review'
+import { signalsIn, signalSpan, evaluateSignals, signalWindows, signalHorizons, type Signal } from './signal-review'
 
 type Props = {
   from: number
@@ -120,7 +120,8 @@ function ReturnTable({
   const [onlyHeld, setOnlyHeld] = useState(false)
   const [showCoverage, setShowCoverage] = useState(false)
   const [cost, setCost] = useState(0)
-  const span = signalSpan(signals, to, minutes)
+  const [durationReview, setDurationReview] = useState(false)
+  const span = signalSpan(signals, to, durationReview ? 60 : minutes)
   const resolved = useResolvedSymbol(symbol)
   const request: SpanRequest | null =
     resolved.state === 'ready' && span
@@ -147,7 +148,9 @@ function ReturnTable({
   const waiting = span && (resolved.state === 'loading' || (key && data === undefined))
   const failure = span && !waiting && (!key || !data)
   const { rows, count, hits, average, held, ic } = evaluateSignals(signals, data?.bars ?? [], to, minutes)
-  const shown = rows.filter((r) => !onlyHeld || r.holdout).reverse()
+  const horizons = durationReview ? signalHorizons(signals, data?.bars ?? [], to, cost) : []
+  const focused = horizons.find((row) => row.minutes === minutes)
+  const shown = focused ? focused.samples.slice().reverse() : rows.filter((r) => !onlyHeld || r.holdout).reverse()
   const number = (value: number) => dec(String(value)).precision(9).toFixed()
   return (
     <>
@@ -169,7 +172,17 @@ function ReturnTable({
             if (id) setMinutes(Number(id))
           }}
         />
-        <Button size="sm" aria-pressed={onlyHeld} onClick={() => setOnlyHeld(!onlyHeld)}>{t`只看留出段`}</Button>
+        <Button
+          size="sm"
+          disabled={durationReview}
+          aria-pressed={durationReview || onlyHeld}
+          onClick={() => setOnlyHeld(!onlyHeld)}
+        >{t`只看留出段`}</Button>
+        <Button
+          size="sm"
+          aria-pressed={durationReview}
+          onClick={() => setDurationReview(!durationReview)}
+        >{t`信号衰减`}</Button>
         <Button
           size="sm"
           aria-pressed={showCoverage}
@@ -193,21 +206,66 @@ function ReturnTable({
           />
           <p className="kc-tl-note">{t`按记录时间取下一整分钟开盘价。末四分之一留出统计，含未下单信号。方向收益不含费用，未收盘或缺行情不计。`}</p>
           {data?.capped && <p role="status" className="kc-tl-note">{t`分钟行情只返回了末段，早期缺失不计入收益。`}</p>}
+          {(showCoverage || durationReview) && (
+            <div className="kc-tl-tools">
+              {t`假设往返成本`}
+              <NumberInput
+                label={t`假设往返成本`}
+                size="sm"
+                min={0}
+                step={0.1}
+                unit="bp"
+                width={105}
+                value={cost}
+                onValue={setCost}
+              />
+            </div>
+          )}
+          {durationReview && (
+            <>
+              <ListTable
+                label={t`留出段信号衰减`}
+                rows={horizons}
+                rowId={(r) => String(r.minutes)}
+                columns={[
+                  {
+                    id: 'minutes',
+                    label: t`观察分钟`,
+                    width: 86,
+                    cell: (r) => (
+                      <Button size="sm" aria-pressed={minutes === r.minutes} onClick={() => setMinutes(r.minutes)}>
+                        {r.minutes}
+                      </Button>
+                    ),
+                  },
+                  { id: 'count', label: t`有效 / 不重叠`, width: 112, cell: (r) => r.count + ' / ' + r.samples.length },
+                  {
+                    id: 'overlap',
+                    label: t`重叠剔除`,
+                    width: 82,
+                    align: 'end',
+                    cell: (r) => String(r.held - r.samples.length),
+                  },
+                  { id: 'lost', label: t`缺价 / 待收盘`, width: 115, cell: (r) => r.gap + ' / ' + r.pending },
+                  {
+                    id: 'rank',
+                    label: t`秩相关`,
+                    width: 86,
+                    align: 'end',
+                    cell: (r) => (r.rankIc == null ? '—' : r.rankIc.toFixed(3)),
+                  },
+                  { id: 'gross', label: t`毛收益`, width: 88, align: 'end', cell: (r) => pct(r.gross) },
+                  { id: 'net', label: t`扣费后`, width: 88, align: 'end', cell: (r) => pct(r.net) },
+                  { id: 'hit', label: t`净胜率`, width: 88, align: 'end', cell: (r) => pct(r.hit) },
+                  { id: 'ordered', label: t`已下单净收益`, width: 114, align: 'end', cell: (r) => pct(r.ordered) },
+                  { id: 'unordered', label: t`未下单净收益`, width: 114, align: 'end', cell: (r) => pct(r.unordered) },
+                ]}
+              />
+              <p className="kc-tl-note">{t`仅在留出段按记录顺序选取互不重叠的观察区间，缺行情不补位。秩相关比较信号与后续市场涨跌，同值并列。下表随所选时长显示入样记录，已下单与未下单均按信号方向估算。`}</p>
+            </>
+          )}
           {showCoverage && (
             <>
-              <div className="kc-tl-tools">
-                {t`假设往返成本`}
-                <NumberInput
-                  label={t`假设往返成本`}
-                  size="sm"
-                  min={0}
-                  step={0.1}
-                  unit="bp"
-                  width={105}
-                  value={cost}
-                  onValue={setCost}
-                />
-              </div>
               <ListTable
                 label={t`信号样本与覆盖`}
                 rows={signalWindows(rows, cost)}

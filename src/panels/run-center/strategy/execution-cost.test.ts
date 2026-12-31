@@ -4,6 +4,7 @@ import fc from 'fast-check'
 import { calendarVolumes, marketCalendar } from './calendar-volumes'
 import { expect, it } from 'vite-plus/test'
 import {
+  activityDuring,
   costConclusion,
   costReport,
   dailyCosts,
@@ -442,6 +443,24 @@ it('场所月表按品种、时区和名义金额重算，缺回报不得补零�
   expect(bin.has('2027-01')).toBe(false)
 })
 
+it('观测时段只联查采样品种的成交，按半开区间排除右边界，基准丢失和缺费分别处理', () => {
+  const activity = activityDuring(
+    [
+      fill({ price: '101', time: 10 }),
+      fill({ time: 12, fees: null }),
+      fill({ time: 20 }),
+      fill({ instrument: 'BTCUSDT-PERP.BINANCE', time: 15 }),
+      fill({ bench: null, time: 11 }),
+      fill({ time: null }),
+    ],
+    'BTCUSDT-PERP.OKX',
+    10,
+    20,
+  )
+  expect(activity).toHaveLength(2)
+  expect(activity[0].stats).toMatchObject({ count: 2, slippage: '1', feesComplete: false })
+  expect(activity[1]).toMatchObject({ basis: 'none', stats: { count: 1 } })
+})
 it('场所日表独立核算手续费、滑点及成交额，缺费不影响成交价与基准的比较', () => {
   const trades = [
     fill({
