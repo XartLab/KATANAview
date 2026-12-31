@@ -178,10 +178,10 @@ export function measureRepo(repoRoot = root) {
       metrics.rawControls += countRawControls(txt)
       for (const name of findTwins(txt, library)) twins.add(name)
     }
-    metrics.explicitAny += (txt.match(/(?::\s*any|as\s+any|<any>)/g) ?? []).length
-    metrics.asUnknownAs += (txt.match(/as\s+unknown\s+as/g) ?? []).length
+    metrics.explicitAny += (txt.match(/(?::\s*any\b|\bas\s+any\b|<any>)/g) ?? []).length
+    metrics.asUnknownAs += (txt.match(/\bas\s+unknown\s+as\b/g) ?? []).length
     metrics.lintDisable += (txt.match(/(?:oxlint|eslint)-disable/g) ?? []).length
-    metrics.rawJsonParse += (txt.match(/JSON\.parse/g) ?? []).length
+    metrics.rawJsonParse += (txt.match(/\bJSON\.parse\b/g) ?? []).length
     metrics.tsIgnoreOrNoCheck += (txt.match(/@ts-ignore|@ts-nocheck/g) ?? []).length
   }
   return { metrics, largeFiles, twins: [...twins].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)) }
