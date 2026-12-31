@@ -1009,6 +1009,20 @@ test('「盘前盘中盘后」改过的旧布局：键盘换成新版面，刷�
 // 往日模式（#3124）：不带日期的数据集给的是最近一天的，选了往日就不画；默认的页签这天没有数先看下一个有数的，点过就听人的，换日期重来。
 test('「盘前盘中盘后」选了往日：别的日子的数不画，没有数的页签先跳过，点过不跳，换日期重来', async ({ page }) => {
   test.setTimeout(180_000)
+  // 先当涨停池没给封单额（那天封板盘口整块没得看）：改的是服务回的那一帧。
+  let pooled = false
+  await page.routeWebSocket(/./, (socket) => {
+    const server = socket.connectToServer()
+    server.onMessage((message) => {
+      if (pooled || typeof message !== 'string' || !message.includes('"historical"')) return socket.send(message)
+      const frame: unknown = JSON.parse(message, (_key, value: unknown) =>
+        (value as { reason?: unknown } | null)?.reason === 'historical'
+          ? { ...(value as object), poolSealAmount: null }
+          : value,
+      )
+      socket.send(JSON.stringify(frame))
+    })
+  })
   await openBoard(page, '盘前盘中盘后')
   await pagesOf(page).getByRole('tab', { name: '盘中', exact: true }).click()
   const seal = withTab(page, '封板盘口')
@@ -1039,6 +1053,13 @@ test('「盘前盘中盘后」选了往日：别的日子的数不画，没有�
   await expect(page.getByRole('group', { name: '交易日的日期' }).getByRole('spinbutton').first()).toBeFocused()
   await expect(tab('封板盘口')).toHaveAttribute('aria-selected', 'true', { timeout: 40_000 })
   await expect(tile(page, '盘中异动').getByText('模拟科创板').first()).toBeVisible({ timeout: 40_000 })
+
+  // 往日没有存盘口，涨停池有封单额就照样列，不跳过。
+  pooled = true
+  await pick('2026-09-24')
+  await expect(seal).toContainText('只有涨停池的封单额', { timeout: 40_000 })
+  await expect(tab('封板盘口')).toHaveAttribute('aria-selected', 'true')
+  await expect(tab('封板盘口')).not.toHaveClass(/is-none/)
 })
 
 // 盘中页报头的涨跌分布柱（1600×900，三行高的报头约 90px）：最高那根柱顶的家数、柱下区间档名的第二行都在格子里，不被格子裁掉。

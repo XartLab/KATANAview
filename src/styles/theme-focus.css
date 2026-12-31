@@ -275,6 +275,11 @@
 .kc-stock-rail-code {
   font-variant-numeric: tabular-nums;
 }
+/* 换了股票：新内容淡入，只动透明度（换 key 才重播）。 */
+.kc-stock-rail-head,
+.kc-stock-rail-body {
+  animation: kc-book-fade var(--dur-exit) var(--ease-hover);
+}
 .kc-stock-rail-body {
   flex: 1 1 auto;
   min-height: 0;
@@ -394,8 +399,32 @@
   padding: 0 6px;
   border-radius: 0;
 }
-.is-desk .kc-board-tab.is-on {
-  box-shadow: inset 0 -2px 0 var(--accent);
+.is-desk .kc-board-tabs {
+  position: relative;
+}
+/* 选中页签的下划线是一条，滑到新页签（位置与宽由 BoardTile 量）；键盘切换直接到位。 */
+.is-desk .kc-board-tabs::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: left;
+  translate: var(--tab-x, 0) 0;
+  scale: var(--tab-width, 0) 1;
+  transition:
+    translate var(--dur-exit) var(--ease-hover),
+    scale var(--dur-exit) var(--ease-hover);
+}
+.is-desk .kc-board-tabs:has(:focus-visible)::after {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-desk .kc-board-tabs::after {
+    transition: none;
+  }
 }
 /* 结论放不下时整句不写，不切半句、也不挤页签：第一行留一个空的占位，句子折到第二行就被高度裁掉。 */
 .is-desk .kc-board-answer {

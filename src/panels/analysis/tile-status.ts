@@ -39,3 +39,39 @@ export function useTileStatus(summary: FetchSummary | null): TileStatus {
   }, [since])
   return tileStatus(summary, since !== null && timedOutSince === since)
 }
+
+/** 一格此刻在哪一步：头一次取数、有数、有数且在换、没有数、出错。画什么由它推出来。 */
+export type TilePhase = 'loading' | 'shown' | 'refreshing' | 'none' | 'error'
+
+export function tilePhase(status: TileStatus, summary: FetchSummary | null): TilePhase {
+  switch (status) {
+    case 'fetching':
+    case 'preparing':
+      return 'loading'
+    case 'timeout':
+    case 'error':
+      return 'error'
+    case 'empty':
+      return 'none'
+    case 'data':
+      return summary?.fetching ? 'refreshing' : 'shown'
+    case 'none':
+      // 不经数据集取数的格子：照画。
+      return 'shown'
+  }
+}
+
+/** 取数这么快就到了的不画灰条。 */
+export const SKELETON_DELAY_MS = 150
+
+/** on 连着为真满 ms 毫秒才为真。 */
+export function useLasting(on: boolean, ms: number): boolean {
+  const [lasted, setLasted] = useState(false)
+  if (!on && lasted) setLasted(false)
+  useEffect(() => {
+    if (!on) return
+    const timer = setTimeout(() => setLasted(true), ms)
+    return () => clearTimeout(timer)
+  }, [on, ms])
+  return on && lasted
+}
