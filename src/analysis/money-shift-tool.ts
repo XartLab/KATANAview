@@ -29,7 +29,7 @@ export const cnMoneyShift = (): AnalysisDefinition => ({
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: t`本机服务在交易时段每分钟存一份新浪板块资金流向，没有运行的时段留空，不补数据。净流入 = 全部成交的流入减流出（不是主力资金口径）；↑↓ 表示名次比前一时段升降了几名。`,
+      text: t`每分钟存新浪板块资金流，没运行留空不补；净流入是流入减流出，非主力口径；↑↓是名次升降`,
     },
   ],
 })

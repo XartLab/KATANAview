@@ -107,9 +107,9 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
     feishu: t`群设置→群机器人→加「自定义机器人」抄 Webhook；签名校验的密钥填下面。`,
     wecom: t`群聊加机器人并抄 Webhook（限 20 条/分钟）。`,
     dingtalk: t`群设置→机器人→自定义，选「加签」抄 Webhook 与 SEC 密钥。`,
-    slack: t`在 api.slack.com/apps 建 App，开 Incoming Webhooks 并加频道，抄 URL。`,
+    slack: t`Slack 后台建 App，开 Incoming Webhooks 加频道，抄 URL`,
     discord: t`频道→整合→Webhook→新建，抄 URL。`,
-    telegram: t`找 @BotFather 发 /newbot，抄 token。`,
+    telegram: t`找 @BotFather 发 /newbot，抄 token`,
   }
   const found = detectChannel(input)
   const preset = found.preset === 'email' ? null : found.preset

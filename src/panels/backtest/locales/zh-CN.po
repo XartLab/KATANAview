@@ -470,12 +470,12 @@ msgid "买入持有"
 msgstr "买入持有"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "买入持有：首根开盘买入、末根收盘卖出，不计费用。"
-msgstr "买入持有：首根开盘买入、末根收盘卖出，不计费用。"
+msgid "买入持有：首根开盘买入、末根收盘卖出，不计费用；沪深 300 从首个收盘起算"
+msgstr "买入持有：首根开盘买入、末根收盘卖出，不计费用；沪深 300 从首个收盘起算"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "买入持有：首根开盘买入、末根收盘卖出，不计费用。沪深 300 从首个收盘起算。"
-msgstr "买入持有：首根开盘买入、末根收盘卖出，不计费用。沪深 300 从首个收盘起算。"
+msgid "买入持有：首根开盘买入、末根收盘卖出，不计费用。"
+msgstr "买入持有：首根开盘买入、末根收盘卖出，不计费用。"
 
 #: src/panels/backtest/KeptCompare.tsx
 msgid "亏光"
@@ -1225,8 +1225,8 @@ msgid "回测多长"
 msgstr "回测多长"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "回测按周期年化，旧引擎固定 √365；日线一致，其他周期不同。"
-msgstr "回测按周期年化，旧引擎固定 √365；日线一致，其他周期不同。"
+msgid "回测按周期年化，旧引擎固定 √365；日线一致，其他周期不同"
+msgstr "回测按周期年化，旧引擎固定 √365；日线一致，其他周期不同"
 
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "回测时间序列动量"
@@ -1961,8 +1961,8 @@ msgid "日内周期可查看交易时段"
 msgstr "日内周期可查看交易时段"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "旧引擎用 √365，本周期 √{perYear}，低估约 {times} 倍，仓位偏大但封顶。"
-msgstr "旧引擎用 √365，本周期 √{perYear}，低估约 {times} 倍，仓位偏大但封顶。"
+msgid "旧引擎用 √365，本周期 √{perYear}，低估约 {times} 倍，仓位偏大但封顶"
+msgstr "旧引擎用 √365，本周期 √{perYear}，低估约 {times} 倍，仓位偏大但封顶"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "时刻"
@@ -2226,8 +2226,8 @@ msgstr "样本外笔数"
 #. placeholder {0}: sample.trades
 #. placeholder {1}: sample.heldDays
 #: src/panels/backtest/BacktestBody.tsx
-msgid "样本太少（{0} 笔、持仓 {1} 天，低于 {MIN_SAMPLE_TRADES} 笔或 {MIN_SAMPLE_HELD_DAYS} 天），夏普/索提诺被放大，仅供参考。"
-msgstr "样本太少（{0} 笔、持仓 {1} 天，低于 {MIN_SAMPLE_TRADES} 笔或 {MIN_SAMPLE_HELD_DAYS} 天），夏普/索提诺被放大，仅供参考。"
+msgid "样本太少（{0} 笔、持仓 {1} 天，低于 {MIN_SAMPLE_TRADES} 笔或 {MIN_SAMPLE_HELD_DAYS} 天），夏普和索提诺会被放大，只能参考"
+msgstr "样本太少（{0} 笔、持仓 {1} 天，低于 {MIN_SAMPLE_TRADES} 笔或 {MIN_SAMPLE_HELD_DAYS} 天），夏普和索提诺会被放大，只能参考"
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "样本约 {inDays}/{outDays} 天，低于 {MIN_SAMPLE_HELD_DAYS} 天门槛，夏普不可信；加长区间。"
@@ -2441,8 +2441,8 @@ msgid "每单佣金"
 msgstr "每单佣金"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "每天一个收益：当天末权益÷前一天末权益−1，共 {periods} 个交易日（北京时间）。"
-msgstr "每天一个收益：当天末权益÷前一天末权益−1，共 {periods} 个交易日（北京时间）。"
+msgid "每天一个收益：当天末权益÷前一天末权益−1，共 {periods} 个交易日（北京时间）"
+msgstr "每天一个收益：当天末权益÷前一天末权益−1，共 {periods} 个交易日（北京时间）"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "每平一笔记录一次累计净盈亏"
@@ -3369,8 +3369,8 @@ msgid "这个参数只能是整数"
 msgstr "这个参数只能是整数"
 
 #: src/panels/backtest/LaunchBlockers.tsx
-msgid "这个周期不能跑（限 1–30 分钟、1–12 小时、日线）。换成"
-msgstr "这个周期不能跑（限 1–30 分钟、1–12 小时、日线）。换成"
+msgid "这个周期不能跑（限 1–30 分钟、1–12 小时或日线），换成"
+msgstr "这个周期不能跑（限 1–30 分钟、1–12 小时或日线），换成"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "这个品种不是 A 股（没有交易所规则表）：没有 A 股约束。"
@@ -3402,8 +3402,8 @@ msgid "这次 {0} 组，累计 {tried} 组，最好那组多半碰巧。"
 msgstr "这次 {0} 组，累计 {tried} 组，最好那组多半碰巧。"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "这次回测没有日频收益，无法计算年化收益、夏普和索提诺。仍可查看区间收益与曲线。"
-msgstr "这次回测没有日频收益，无法计算年化收益、夏普和索提诺。仍可查看区间收益与曲线。"
+msgid "这次回测没有每天的收益，算不出年化收益、夏普和索提诺，还能看区间收益和曲线"
+msgstr "这次回测没有每天的收益，算不出年化收益、夏普和索提诺，还能看区间收益和曲线"
 
 #. placeholder {0}: overlappingTrades(result.trades, from, to).length
 #: src/panels/backtest/BacktestBody.tsx

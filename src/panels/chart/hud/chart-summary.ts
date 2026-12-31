@@ -29,7 +29,7 @@ export function chartSummary(code: string, frame: string, latest: LegendValues |
 
 // 读数模式（#474）的读出：进入、退出各一句；逐根读「时间，开高低收，涨跌」，数值与图例、数据窗口同源（readout.ts 的 barReadout）。
 
-export const readoutEntered = (): string => t`读数模式，左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出`
+export const readoutEntered = (): string => t`读数模式：左右键逐根，Home、End、PageUp、PageDown 跳转，Esc 退出`
 
 export const readoutExited = (): string => t`已退出读数模式`
 

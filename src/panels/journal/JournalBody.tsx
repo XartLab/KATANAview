@@ -486,8 +486,7 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
                 <span
                   className="kc-jr-incomplete"
                   title={t({
-                    message:
-                      '按 K 线估算的回放交易不是交易所的真实成交，默认不和真实成交一起统计；在「成交精度」里选「按 K 线估算」单独看',
+                    message: '按 K 线估算的回放成交不是真实成交，默认分开统计，在成交精度里选这一项可以单独看',
                     context: 'tooltip',
                   })}
                 >

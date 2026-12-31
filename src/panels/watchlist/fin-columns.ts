@@ -129,7 +129,7 @@ function titleOf(key: FinReadingKey): { name: string; basis: string } {
   if (key === 'peTtm')
     return {
       name: t`市盈率 PE(TTM)`,
-      basis: t`价 ÷ 近四个季度归母净利每股；近四季 = 最新一期累计 + 去年年报 − 去年同期累计，每股按最新一期总股本`,
+      basis: t`价格除以每股近四季归母利润；近四季是最新累计加去年年报减去年同期累计，每股用最新股本`,
     }
   if (key === 'pb') return { name: t`市净率 PB`, basis: t`价 ÷ 最新一期每股净资产` }
   const card = METRIC_CARDS.find((item) => item.id === key)
@@ -259,6 +259,6 @@ export function finTip(key: FinReadingKey, reading: FinReading, price: number | 
   if (cell.derived) notes.push(t`上游没给，按报表推算`)
   if (reading.stale && reading.due)
     notes.push(t`报告期比最新应披露的 ${periodShort(reading.due)} 旧：法定截止日已过，还没看到公告`)
-  if (reading.date) notes.push(t`按 ${reading.date} 对齐：只算这天之前公告的报告，回放与拨时钟时不看后来的公告`)
+  if (reading.date) notes.push(t`按 ${reading.date} 对齐：只算这天之前公告的报告，回放和拨时钟时不看后来的公告`)
   return { name, value: shown.text, rows, notes }
 }

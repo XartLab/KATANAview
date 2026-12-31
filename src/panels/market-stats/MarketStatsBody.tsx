@@ -150,7 +150,7 @@ function MarketStats({ source, symbol, base, quote, precision, tick, price, dept
         onStatus={(next) => setStatus(next as MarketStatsStatus)}
         className="kc-market-plot"
         canvasClassName="kc-market-canvas"
-        label={t`${symbol} 市场统计：最近 15 分钟每 10 秒的成交笔数、订单簿深度与主动买卖成交额，指着图看某一刻`}
+        label={t`${symbol} 市场统计：近 15 分钟每 10 秒成交笔数、订单簿深度、主动买卖成交额，在图中看某刻`}
       >
         <div
           className="kc-market-rows"

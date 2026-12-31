@@ -288,7 +288,7 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
           )}
           {languageMismatch(panel.language, locale) && (
             <p className="kc-tr-hint" role="status">
-              {t`这份文件的语言是 ${fileLanguage}，和现在选的 ${locale} 不一样。不影响导入，确认是对的文件再点「确认导入」。`}
+              {t`这份文件的语言是 ${fileLanguage}，和所选的 ${locale} 不一样；这不影响导入，确认文件没错再点「确认导入」`}
             </p>
           )}
           {overLimit(panel.plan) && (
@@ -369,7 +369,7 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
       )}
       {panel?.kind === 'delete' && (
         <section className="kc-tr-panel" aria-label={t`删除语言`}>
-          <p>{t`删掉 ${locale} 和它里面的全部译文，不能恢复。正用着它的界面会回到中文。`}</p>
+          <p>{t`删掉 ${locale} 和它里面的全部译文，不能恢复，正用着它的界面会回到中文`}</p>
           <div className="kc-tr-actions">
             <Button
               variant="danger"

@@ -70,7 +70,9 @@ describe('今日重要提醒件', () => {
     const html = text(render({ coverage: partial }))
     expect(html).toContain('2+ 条需留意')
     expect(html).toContain('没有查完：只查到 12-21 18:20，更早的（到 12-18 15:00）还不能确认有没有。')
-    expect(text(render({ coverage: partial, paging: true }))).toContain('还在往前查，一分钟更新一次：查到 12-21 18:20')
+    expect(text(render({ coverage: partial, paging: true }))).toContain(
+      '还在往前查，每分钟更新一次：已查到 12-21 18:20',
+    )
   })
 
   it('按类别分组：自己的票置顶、带类别与「自选」；其余类别写在组头上，行里不重复；标题链到原文', () => {

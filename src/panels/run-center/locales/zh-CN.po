@@ -769,8 +769,8 @@ msgid "BotID"
 msgstr "BotID"
 
 #: src/panels/run-center/SignalFileNote.tsx
-msgid "buy 买一份，sell 全部卖出。先用别的扩展名写好再改名；time 比现在早超过 60 秒的不执行。"
-msgstr "buy 买一份，sell 全部卖出。先用别的扩展名写好再改名；time 比现在早超过 60 秒的不执行。"
+msgid "buy 买一份，sell 全卖；用别的扩展名写完改名，time 早过 60 秒不执行"
+msgstr "buy 买一份，sell 全卖；用别的扩展名写完改名，time 早过 60 秒不执行"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "cron 表达式"
@@ -801,8 +801,8 @@ msgid "Microsoft 365：工作账号的密码或应用密码。"
 msgstr "Microsoft 365：工作账号的密码或应用密码。"
 
 #: src/panels/run-center/email-presets.ts
-msgid "Outlook 要求 OAuth2，密码可能发不出；发不出换邮箱。"
-msgstr "Outlook 要求 OAuth2，密码可能发不出；发不出换邮箱。"
+msgid "Outlook 要求 OAuth2，密码可能发不出；发不出就换邮箱"
+msgstr "Outlook 要求 OAuth2，密码可能发不出；发不出就换邮箱"
 
 #: src/panels/run-center/email-presets.ts
 msgid "Outlook.com"
@@ -828,6 +828,10 @@ msgstr "QQ 邮箱：开 POP3/SMTP 后填授权码（不是密码）。"
 #: src/panels/run-center/WecomBotForm.tsx
 msgid "Secret"
 msgstr "Secret"
+
+#: src/panels/run-center/Channels.tsx
+msgid "Slack 后台建 App，开 Incoming Webhooks 加频道，抄 URL"
+msgstr "Slack 后台建 App，开 Incoming Webhooks 加频道，抄 URL"
 
 #: src/panels/run-center/Channels.tsx
 msgid "Telegram 还没收到消息：先发一句话再点一次。"
@@ -1637,10 +1641,6 @@ msgstr "最高"
 msgid "写今日复盘：一句话总结、涨停梯队与封板率、题材轮动、龙虎榜。{rules}"
 msgstr "写今日复盘：一句话总结、涨停梯队与封板率、题材轮动、龙虎榜。{rules}"
 
-#: src/panels/run-center/TaskForm.tsx
-msgid "写盘前早报：昨日盘面（涨停、跌停、炸板、情绪）、题材强弱、今日看点。{rules}"
-msgstr "写盘前早报：昨日盘面（涨停、跌停、炸板、情绪）、题材强弱、今日看点。{rules}"
-
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "写进引擎的干预日志；不填也能停，引擎记「未填」。"
 msgstr "写进引擎的干预日志；不填也能停，引擎记「未填」。"
@@ -2287,6 +2287,10 @@ msgstr "同类订单成本"
 msgid "名称"
 msgstr "名称"
 
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "后台选「API 模式 + 长连接」抄 BotID/Secret，机器人只能连一处，挤掉别处"
+msgstr "后台选「API 模式 + 长连接」抄 BotID/Secret，机器人只能连一处，挤掉别处"
+
 #: src/panels/run-center/EmailChannelForm.tsx
 msgid "含纯文本与 HTML 两份，涨跌色跟外观设置走"
 msgstr "含纯文本与 HTML 两份，涨跌色跟外观设置走"
@@ -2301,8 +2305,8 @@ msgid "启动（实盘）"
 msgstr "启动（实盘）"
 
 #: src/panels/run-center/SignalFileNote.tsx
-msgid "启动后引擎在它的状态目录里建一个收件文件夹，把 *.json 文件放进去。文件夹名："
-msgstr "启动后引擎在它的状态目录里建一个收件文件夹，把 *.json 文件放进去。文件夹名："
+msgid "启动后引擎会在状态目录里建一个收件文件夹，把 *.json 文件放进去。文件夹名："
+msgstr "启动后引擎会在状态目录里建一个收件文件夹，把 *.json 文件放进去。文件夹名："
 
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "启动后没核对参数"
@@ -2545,10 +2549,6 @@ msgstr "图表"
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "图表已经改过或关掉，这是启动时存下的"
 msgstr "图表已经改过或关掉，这是启动时存下的"
-
-#: src/panels/run-center/Channels.tsx
-msgid "在 api.slack.com/apps 建 App，开 Incoming Webhooks 并加频道，抄 URL。"
-msgstr "在 api.slack.com/apps 建 App，开 Incoming Webhooks 并加频道，抄 URL。"
 
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "在图上看这一刻"
@@ -3511,8 +3511,8 @@ msgid "引擎未提供"
 msgstr "引擎未提供"
 
 #: src/panels/run-center/RunCenterBody.tsx
-msgid "引擎未确认停止（{at}）：{message}。它可能还在跑，到运行引擎的那台机器上看一眼。"
-msgstr "引擎未确认停止（{at}）：{message}。它可能还在跑，到运行引擎的那台机器上看一眼。"
+msgid "引擎未确认停止（{at}）：{message}，它可能还在跑，到运行引擎的那台机器上看一眼"
+msgstr "引擎未确认停止（{at}）：{message}，它可能还在跑，到运行引擎的那台机器上看一眼"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎没在运行"
@@ -3734,8 +3734,8 @@ msgid "当日亏损锁"
 msgstr "当日亏损锁"
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
-msgid "当时的信号引擎没记：它只留最近一根 K 线的决定，不存每笔交易的"
-msgstr "当时的信号引擎没记：它只留最近一根 K 线的决定，不存每笔交易的"
+msgid "当时的信号引擎没记，它只留最近一根 K 线的决定，不存每笔交易的"
+msgstr "当时的信号引擎没记，它只留最近一根 K 线的决定，不存每笔交易的"
 
 #. placeholder {0}: skipped.not_stored
 #: src/panels/run-center/strategy/CostPane.tsx
@@ -4059,8 +4059,8 @@ msgid "批次"
 msgstr "批次"
 
 #: src/panels/run-center/Channels.tsx
-msgid "找 @BotFather 发 /newbot，抄 token。"
-msgstr "找 @BotFather 发 /newbot，抄 token。"
+msgid "找 @BotFather 发 /newbot，抄 token"
+msgstr "找 @BotFather 发 /newbot，抄 token"
 
 #: src/panels/run-center/Channels.tsx
 msgid "找到对话"
@@ -5803,6 +5803,10 @@ msgid "监控规则"
 msgstr "监控规则"
 
 #: src/panels/run-center/TaskForm.tsx
+msgid "盘前早报：昨日盘面（涨停、跌停、炸板、情绪）、题材强弱、今日看点。{rules}"
+msgstr "盘前早报：昨日盘面（涨停、跌停、炸板、情绪）、题材强弱、今日看点。{rules}"
+
+#: src/panels/run-center/TaskForm.tsx
 msgid "盘前早报（08:30）"
 msgstr "盘前早报（08:30）"
 
@@ -6119,10 +6123,6 @@ msgstr "签名密钥（可选）"
 #: src/panels/run-center/watch-model.ts
 msgid "算不出"
 msgstr "算不出"
-
-#: src/panels/run-center/WecomBotForm.tsx
-msgid "管理后台选「API 模式 + 长连接」抄 BotID/Secret。一个机器人只能连一处，会挤掉别处。"
-msgstr "管理后台选「API 模式 + 长连接」抄 BotID/Secret。一个机器人只能连一处，会挤掉别处。"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "类型"
@@ -6690,8 +6690,8 @@ msgstr "超过多少"
 
 #. placeholder {0}: run.caps.maxDurationSec
 #: src/panels/run-center/task-runs-model.ts
-msgid "超过时长上限（{0} 秒），已停下。页面没开着时工具没人执行，也会停在这里"
-msgstr "超过时长上限（{0} 秒），已停下。页面没开着时工具没人执行，也会停在这里"
+msgid "超过时长上限（{0} 秒），已停下；页面没开着时工具没人执行，也会停在这里"
+msgstr "超过时长上限（{0} 秒），已停下；页面没开着时工具没人执行，也会停在这里"
 
 #. placeholder {0}: run.caps.maxSteps
 #: src/panels/run-center/task-runs-model.ts
@@ -6835,8 +6835,8 @@ msgid "还没有价格提醒"
 msgstr "还没有价格提醒"
 
 #: src/panels/run-center/TaskRuns.tsx
-msgid "还没有任务。新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱。"
-msgstr "还没有任务。新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱。"
+msgid "还没有任务，新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱"
+msgstr "还没有任务，新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱"
 
 #: src/panels/run-center/Channels.tsx
 msgid "还没有会话，在企业微信发消息或拉进群试试。"
@@ -6847,8 +6847,8 @@ msgid "还没有会话：给机器人发消息，或拉进群 @ 它。"
 msgstr "还没有会话：给机器人发消息，或拉进群 @ 它。"
 
 #: src/panels/run-center/BacktestGrids.tsx
-msgid "还没有参数扫描结果。在引擎里跑 katana backtest grid 后记在这里。"
-msgstr "还没有参数扫描结果。在引擎里跑 katana backtest grid 后记在这里。"
+msgid "还没有参数扫描结果，在引擎里跑 katana backtest grid 后记在这里"
+msgstr "还没有参数扫描结果，在引擎里跑 katana backtest grid 后记在这里"
 
 #: src/panels/run-center/BacktestRuns.tsx
 msgid "还没有回测结果。挂策略时点「先回测」，跑完就记在这里。"
@@ -6880,8 +6880,8 @@ msgstr "还没有在跑的策略：要先启动引擎"
 
 #: src/panels/run-center/Backtest.tsx
 #: src/panels/run-center/BacktestRuns.tsx
-msgid "还没有填 k-atana 文件夹：先在账户里加「策略引擎」连接。"
-msgstr "还没有填 k-atana 文件夹：先在账户里加「策略引擎」连接。"
+msgid "还没有填 k-atana 文件夹，先在账户里加「策略引擎」连接"
+msgstr "还没有填 k-atana 文件夹，先在账户里加「策略引擎」连接"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "还没有干预"
@@ -6988,12 +6988,12 @@ msgid "这个服务没有推送渠道，推不了"
 msgstr "这个服务没有推送渠道，推不了"
 
 #: src/panels/run-center/BacktestRuns.tsx
-msgid "这个版本的 k-atana 还没有参数扫描记录命令，更新 k-atana 后再看。"
-msgstr "这个版本的 k-atana 还没有参数扫描记录命令，更新 k-atana 后再看。"
+msgid "这个版本的 k-atana 还没有参数扫描记录命令，请更新 k-atana 后再看"
+msgstr "这个版本的 k-atana 还没有参数扫描记录命令，请更新 k-atana 后再看"
 
 #: src/panels/run-center/BacktestRuns.tsx
-msgid "这个版本的 k-atana 还没有回测记录命令，更新 k-atana 后再看。"
-msgstr "这个版本的 k-atana 还没有回测记录命令，更新 k-atana 后再看。"
+msgid "这个版本的 k-atana 还没有回测记录命令，请更新 k-atana 后再看"
+msgstr "这个版本的 k-atana 还没有回测记录命令，请更新 k-atana 后再看"
 
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "这个策略不支持分批止盈"
@@ -7081,8 +7081,8 @@ msgid "这段时间没有记录"
 msgstr "这段时间没有记录"
 
 #: src/panels/run-center/SignalFileNote.tsx
-msgid "这版没有接收 TradingView webhook 的地址，只认本机收件目录里的信号文件。"
-msgstr "这版没有接收 TradingView webhook 的地址，只认本机收件目录里的信号文件。"
+msgid "这版没有接收 TradingView webhook 地址，只认本机收件目录里的信号文件"
+msgstr "这版没有接收 TradingView webhook 地址，只认本机收件目录里的信号文件"
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "这笔交易的经过"

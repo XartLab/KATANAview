@@ -569,7 +569,7 @@ function ImportResults({ results, onAgain, onClose }: { results: Result[]; onAga
       )}
       {needToken.length > 0 && (
         <p className="kc-src-line is-warn">
-          {t`配置文件不带 token，${needToken.map((item) => item.name).join('、')} 需重新填`}
+          {t`配置文件不带 token，${needToken.map((item) => item.name).join('、')} 需重新填：点这一行的「设置」`}
         </p>
       )}
       {failed.length > 0 && (

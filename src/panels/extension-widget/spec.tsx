@@ -35,7 +35,7 @@ export const extensionWidgetSpec: PanelSpec = {
       default: '',
       maxLength: 48,
       placeholder: msg`例如 mover-table`,
-      hint: msg`扩展清单 contributes.widgets 里的部件 id`,
+      hint: msg`扩展清单 contributes.widgets 里的部件编号`,
     },
     {
       key: 'interval',

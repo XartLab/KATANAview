@@ -124,7 +124,7 @@ const PERFORMANCE: Metric[] = [
   {
     id: 'max-drawdown',
     label: msg`最大回撤`,
-    hint: msg({ message: '已平盈亏的累计曲线上，从高点到之后低点的最大跌幅（金额，不含浮动）', context: 'tooltip' }),
+    hint: msg({ message: '已平盈亏累计曲线上高点到后面低点的最大跌幅（金额，不含浮动）', context: 'tooltip' }),
     of: (s, c) => ({
       text: s.maxDrawdown.isZero() ? '0' : formatSignedMoney(s.maxDrawdown.negated(), c),
       tone: s.maxDrawdown.isZero() ? '' : 'is-down',
@@ -343,7 +343,7 @@ export function overviewCards(
       tag: 'NET',
       hint: byTrip
         ? t({
-            message: `已平净盈亏，按笔（空仓到空仓）：回到空仓的那几笔的盈亏合计，已扣同币种手续费；还没回到空仓的那一笔里已平掉的部分不算，在下面的回合表里；小字是占初始资金的比例`,
+            message: `已平净盈亏（按笔，空仓到空仓），扣同币种手续费；未回空仓部分见回合表，小字占初始资金比例`,
             context: 'tooltip',
           })
         : t({
@@ -361,13 +361,13 @@ export function overviewCards(
       tag: 'EQUITY',
       hint: nav?.equity
         ? t({
-            message: `权益：最新的净值点（初始资金 + 全部已实现盈亏 − 手续费 + 持仓按回放最新价的浮动盈亏），跟下面净值对基准同一份`,
+            message: `权益：最新净值点，即初始资金加已实现盈亏减手续费，加上持仓按回放最新价算的浮动盈亏`,
             context: 'tooltip',
           })
         : withFloating && floating !== null
           ? t({ message: `权益：初始资金 + 已平净盈亏 + 浮动盈亏`, context: 'tooltip' })
           : t({
-              message: `权益：初始资金 + 已平净盈亏；浮动盈亏是仓位按回放到的最新价算的盈亏，还没落袋，没有仓位时写 0`,
+              message: `权益等于初始资金加已平净盈亏；浮动盈亏是持仓按回放最新价算的，还没落袋，没有仓位时写 0`,
               context: 'tooltip',
             }),
       value: equity,
@@ -384,11 +384,11 @@ export function overviewCards(
       tag: 'MAX DD',
       hint: dd
         ? t({
-            message: `最大回撤：每日定版净值（含浮动）从高点到之后低点的最大跌幅，跟下面净值对基准同一份；小字是比例，峰值从初始资金算起`,
+            message: `最大回撤：每日定版净值（含浮动盈亏）从高点到低点最大跌幅；小字是比例，峰值从初始资金算起`,
             context: 'tooltip',
           })
         : t({
-            message: `最大回撤：已平盈亏的累计曲线上，从高点到之后低点的最大跌幅（金额，不含浮动）；小字是占初始资金的比例`,
+            message: `最大回撤：已平盈亏累计曲线上高点到后面低点的最大跌幅（金额，不含浮动）；小字是占初始资金的比例`,
             context: 'tooltip',
           }),
       // 按定版净值时读数写比例（短，跟净值图回撤副区同一种写法），金额在小字；没设初始资金没有比例时写金额
@@ -412,7 +412,7 @@ export function overviewCards(
       id: 'win-rate',
       tag: 'WIN',
       hint: byTrip
-        ? t({ message: `胜率，按笔（空仓到空仓）：盈利笔数 ÷ 总笔数；按回合的胜率在回合表头`, context: 'tooltip' })
+        ? t({ message: `胜率（按笔，空仓到空仓）：盈利笔数除以总笔数；按回合算的胜率在回合表头`, context: 'tooltip' })
         : t({ message: `胜率：盈利笔数 ÷ 总笔数`, context: 'tooltip' }),
       value: all.winRate === null ? null : formatPercent(all.winRate),
       tone: 'neutral',
@@ -425,7 +425,10 @@ export function overviewCards(
     {
       id: 'profit-factor',
       tag: 'PF',
-      hint: t({ message: `盈亏比：盈利笔合计 ÷ 亏损笔合计的绝对值；没有亏损单时除数是 0，不写数`, context: 'tooltip' }),
+      hint: t({
+        message: `盈亏比：盈利笔合计除以亏损笔合计的绝对值；没有亏损单时除数是 0，不写数字`,
+        context: 'tooltip',
+      }),
       value: all.profitFactor === null || !Number.isFinite(all.profitFactor) ? null : formatRatio(all.profitFactor),
       tone: 'neutral',
       note: noTrades ? noTripText : all.profitFactor === Number.POSITIVE_INFINITY ? t`无亏损单` : t`盈利 ÷ 亏损`,
@@ -509,7 +512,10 @@ export function analysisCards(report: ReplayReport): OverviewCard[] {
     {
       id: 'profit-factor',
       tag: 'PROFIT FACTOR',
-      hint: t({ message: `盈亏比：盈利笔合计 ÷ 亏损笔合计的绝对值；没有亏损单时除数是 0，不写数`, context: 'tooltip' }),
+      hint: t({
+        message: `盈亏比：盈利笔合计除以亏损笔合计的绝对值；没有亏损单时除数是 0，不写数字`,
+        context: 'tooltip',
+      }),
       value: all.profitFactor === null || !Number.isFinite(all.profitFactor) ? null : formatRatio(all.profitFactor),
       tone: 'neutral',
       note: none

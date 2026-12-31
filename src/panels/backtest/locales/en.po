@@ -470,11 +470,11 @@ msgid "买入持有"
 msgstr "Buy and hold"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "买入持有：首根开盘买入、末根收盘卖出，不计费用。"
+msgid "买入持有：首根开盘买入、末根收盘卖出，不计费用；沪深 300 从首个收盘起算"
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "买入持有：首根开盘买入、末根收盘卖出，不计费用。沪深 300 从首个收盘起算。"
+msgid "买入持有：首根开盘买入、末根收盘卖出，不计费用。"
 msgstr ""
 
 #: src/panels/backtest/KeptCompare.tsx
@@ -1225,7 +1225,7 @@ msgid "回测多长"
 msgstr "Backtest length"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "回测按周期年化，旧引擎固定 √365；日线一致，其他周期不同。"
+msgid "回测按周期年化，旧引擎固定 √365；日线一致，其他周期不同"
 msgstr ""
 
 #: src/panels/backtest/BacktestSetup.tsx
@@ -1961,7 +1961,7 @@ msgid "日内周期可查看交易时段"
 msgstr "Switch to intraday bars to see trading hours"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "旧引擎用 √365，本周期 √{perYear}，低估约 {times} 倍，仓位偏大但封顶。"
+msgid "旧引擎用 √365，本周期 √{perYear}，低估约 {times} 倍，仓位偏大但封顶"
 msgstr ""
 
 #: src/panels/backtest/use-report-labels.ts
@@ -2226,7 +2226,7 @@ msgstr "OOS trades"
 #. placeholder {0}: sample.trades
 #. placeholder {1}: sample.heldDays
 #: src/panels/backtest/BacktestBody.tsx
-msgid "样本太少（{0} 笔、持仓 {1} 天，低于 {MIN_SAMPLE_TRADES} 笔或 {MIN_SAMPLE_HELD_DAYS} 天），夏普/索提诺被放大，仅供参考。"
+msgid "样本太少（{0} 笔、持仓 {1} 天，低于 {MIN_SAMPLE_TRADES} 笔或 {MIN_SAMPLE_HELD_DAYS} 天），夏普和索提诺会被放大，只能参考"
 msgstr ""
 
 #: src/panels/backtest/OptimizeResults.tsx
@@ -2441,7 +2441,7 @@ msgid "每单佣金"
 msgstr "Per order"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "每天一个收益：当天末权益÷前一天末权益−1，共 {periods} 个交易日（北京时间）。"
+msgid "每天一个收益：当天末权益÷前一天末权益−1，共 {periods} 个交易日（北京时间）"
 msgstr ""
 
 #: src/panels/backtest/use-report-labels.ts
@@ -3369,7 +3369,7 @@ msgid "这个参数只能是整数"
 msgstr "Whole numbers only"
 
 #: src/panels/backtest/LaunchBlockers.tsx
-msgid "这个周期不能跑（限 1–30 分钟、1–12 小时、日线）。换成"
+msgid "这个周期不能跑（限 1–30 分钟、1–12 小时或日线），换成"
 msgstr ""
 
 #: src/panels/backtest/ConstraintsReport.tsx
@@ -3402,7 +3402,7 @@ msgid "这次 {0} 组，累计 {tried} 组，最好那组多半碰巧。"
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "这次回测没有日频收益，无法计算年化收益、夏普和索提诺。仍可查看区间收益与曲线。"
+msgid "这次回测没有每天的收益，算不出年化收益、夏普和索提诺，还能看区间收益和曲线"
 msgstr "This backtest has no daily returns to calculate annualised return, Sharpe or Sortino. Period return and the curve are still available."
 
 #. placeholder {0}: overlappingTrades(result.trades, from, to).length

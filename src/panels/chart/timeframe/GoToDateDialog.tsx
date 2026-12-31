@@ -92,7 +92,7 @@ function GoToForm({ ctx, open, onClose }: { ctx: PanelContext; open: boolean; on
       }}
       title={t`转到日期`}
       description={t({
-        message: '把图表转到某个日期和时刻，或把可见范围设成一段区间；日期和时刻按这张图的时区解读。',
+        message: '把图表转到某个日期和时刻，或把可见范围设成一段区间，日期和时刻按这张图的时区解读',
         context: 'tooltip',
       })}
       width={460}
@@ -139,7 +139,7 @@ function GoToForm({ ctx, open, onClose }: { ctx: PanelContext; open: boolean; on
         </p>
         <p className="kc-goto-help">
           {tab === 'date'
-            ? t`时刻留空是当天 0 点。那一刻之前图上还没有的，会往前补历史。`
+            ? t`时刻留空是当天 0 点，那一刻之前图上还没有的，会往前补历史`
             : t`时刻留空：起是当天 0 点，止是当天结束。`}
         </p>
         <p className={`kc-goto-message${error ? ' is-bad' : ''}`} role="alert">

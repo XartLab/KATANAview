@@ -70,7 +70,7 @@ export function AdvancedStats({ stats, annualDays }: { stats: JournalStats; annu
               label: t`夏普比率`,
               value: formatRatio(stats.sharpe),
               hint: t({
-                message: `日盈亏的平均 ÷ 样本标准差 × √${annualDays}，无风险利率 0；没有本金，用日盈亏金额代替日收益率；少于 2 个交易日算不出`,
+                message: `日盈亏平均值除以样本标准差乘以 √${annualDays}，无本金用金额代替收益率，少于 2 天算不出来`,
                 context: 'tooltip',
               }),
             },

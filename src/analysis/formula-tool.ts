@@ -51,7 +51,7 @@ export const cnFormulaScreen = (): AnalysisDefinition => ({
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: t`由本机服务对全市场日线逐只算，每天只用那天以前的数据，选往日就是回放。日线不够根数的票不参与。「新」是前一个交易日没命中、这一天命中。只是选股条件，不是买卖建议。`,
+      text: t`只看以前的日线，选过去就是回放；根数不够不参加；新是昨天没中今天中；只是选股，不是买卖建议`,
     },
   ],
 })

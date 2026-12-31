@@ -230,7 +230,7 @@ function resolveCheck(
   const { subject } = spec
   const provider = lookup(subject.dataset)
   if (!JUDGEABLE.has(subject.dataset))
-    problems.push(msg`数据集 ${subject.dataset} 不能事后核：它没有按交易日存档，第二天取不回那天的数`)
+    problems.push(msg`数据集 ${subject.dataset} 不能事后核：没有按交易日存档，第二天取不回那天的数据`)
   else if (!provider) problems.push(msg`没有连接提供数据集 ${subject.dataset}`)
   const missing = subjectParamsProblem(subject)
   if (missing) problems.push(missing)

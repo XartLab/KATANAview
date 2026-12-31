@@ -110,9 +110,9 @@ function LotForm({ request, onClose }: { request: LotRequest; onClose: () => voi
 
   const why =
     account?.costMethod === 'average'
-      ? t`这个账户按均价记账，没有分批次；改成先进先出（FIFO）后才能按批次提醒。`
+      ? t`这个账户按均价记账，没有分批次；改成先进先出（FIFO）后才能按批次提醒`
       : !instrument || !basis
-        ? t`这个品种的交易规则还没读到（先连上 A 股行情），算不出最小价位与交易日。`
+        ? t`这个品种的交易规则还没读到，先连上 A 股行情，算不出最小价位和交易日`
         : rules?.settlement !== 'T+1' && rules?.settlement !== 'T+0'
           ? t`持仓提醒只给有交易规则的市场（A 股）。`
           : !online

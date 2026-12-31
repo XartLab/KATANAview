@@ -73,7 +73,7 @@ export const studyLabelFields: FieldSpec[] = [
     default: [...DEFAULT_STUDY_LABELS],
     options: STUDY_LABEL_PARTS,
     dropdown: { empty: msg`隐藏` },
-    tip: msg`名称：价格轴上写指标名（跟「值」一起勾写在值标签的左边，只勾名称就是一块只写指标名的标签）；值：指标各条线最新一根的值。都不选就是隐藏`,
+    tip: msg`名称写在价格轴上，和「值」同勾时在值标签左边，只勾名称只写名称；值是各线最新值，都不选隐藏`,
   },
 ]
 
@@ -87,7 +87,7 @@ export const highLowFields: FieldSpec[] = [
     default: [],
     options: VALUE_LINE_PARTS,
     dropdown: { empty: msg`隐藏` },
-    tip: msg`可见范围的最高价和最低价：值是价格轴上带「最高」「最低」的标签，线形图是横线，都不选就是隐藏`,
+    tip: msg`可见范围的最高价和最低价：值是价格轴上带「最高」和「最低」的标签，线形图是横线，都不选隐藏`,
   },
   {
     key: 'highLowColor',
@@ -109,7 +109,7 @@ export const bidAskFields: FieldSpec[] = [
     default: [],
     options: VALUE_LINE_PARTS,
     dropdown: { empty: msg`隐藏` },
-    tip: msg`实时订单簿的最优买价（Bid）、卖价（Ask）：值是价格轴上的标签，线形图是横线，都不选就是隐藏；没有订单簿（数据源没提供、断线）时不画`,
+    tip: msg`订单簿最优买价（Bid）和卖价（Ask）：值是轴标签，线形图横线，都不选隐藏；无订单簿不画`,
   },
   { key: 'bidColor', label: msg`Bid 颜色`, tab: 'priceAxis', type: 'color', default: '', tip: BID_ASK_COLOR_HINT },
   { key: 'askColor', label: msg`Ask 颜色`, tab: 'priceAxis', type: 'color', default: '', tip: BID_ASK_COLOR_HINT },

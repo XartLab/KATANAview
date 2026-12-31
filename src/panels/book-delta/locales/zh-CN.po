@@ -8,8 +8,8 @@ msgstr ""
 "Language: zh-CN\n"
 
 #: src/panels/book-delta/BookDeltaBody.tsx
-msgid "{symbol} 订单簿 Delta：每个价位的挂单比时段起点多了还是少了；点一行看它逐段的变化，滚轮看远处的价位"
-msgstr "{symbol} 订单簿 Delta：每个价位的挂单比时段起点多了还是少了；点一行看它逐段的变化，滚轮看远处的价位"
+msgid "{symbol} 订单簿 Delta：每个价位挂单比开始时多了还是少了，点一行看分段变化，滚轮看远处价位"
+msgstr "{symbol} 订单簿 Delta：每个价位挂单比开始时多了还是少了，点一行看分段变化，滚轮看远处价位"
 
 #: src/panels/book-delta/book-delta-model.ts
 msgid "1 天"
@@ -34,8 +34,8 @@ msgstr "5 分钟"
 
 #: src/panels/book-delta/spec.tsx
 msgctxt "tooltip"
-msgid "5 分钟分 5 段，4 小时分 8 段，其余分 12 段。最后一段截至现在。"
-msgstr "5 分钟分 5 段，4 小时分 8 段，其余分 12 段。最后一段截至现在。"
+msgid "5 分钟分 5 段，4 小时分 8 段，其余分 12 段，最后一段算到现在"
+msgstr "5 分钟分 5 段，4 小时分 8 段，其余分 12 段，最后一段算到现在"
 
 #: src/panels/book-delta/BookDeltaBody.tsx
 msgid "不支持"
@@ -128,6 +128,10 @@ msgid "币"
 msgstr "币"
 
 #: src/panels/book-delta/BookDeltaBody.tsx
+msgid "开始时订单簿没铺到现价附近，淡色价位变没变不知道，选个短一点的时段试试"
+msgstr "开始时订单簿没铺到现价附近，淡色价位变没变不知道，选个短一点的时段试试"
+
+#: src/panels/book-delta/BookDeltaBody.tsx
 msgctxt "tooltip"
 msgid "挂单比时段起点多了"
 msgstr "挂单比时段起点多了"
@@ -167,10 +171,6 @@ msgstr "时段：{0}"
 #: src/panels/book-delta/BookDeltaBody.tsx
 msgid "时段起点没有订单簿记录"
 msgstr "时段起点没有订单簿记录"
-
-#: src/panels/book-delta/BookDeltaBody.tsx
-msgid "时段起点的订单簿没铺到现价附近，淡色的价位变没变不知道；选短一点的时段看看。"
-msgstr "时段起点的订单簿没铺到现价附近，淡色的价位变没变不知道；选短一点的时段看看。"
 
 #: src/panels/book-delta/spec.tsx
 msgctxt "设置页签"

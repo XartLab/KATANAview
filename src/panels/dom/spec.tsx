@@ -171,7 +171,7 @@ const fields: FieldSpec[] = [
     default: 'single',
     options: DEPTHS,
     tip: msg({
-      message: '单档 = 每个价位自己挂了多少；累计 = 从买一、卖一往外一档档加起来，量条按累计长度画',
+      message: '单档是每个价位自己挂的量，累计是从买一和卖一往外一档档加起来，量条按累计画',
       context: 'tooltip',
     }),
   },
@@ -185,7 +185,7 @@ const fields: FieldSpec[] = [
     min: 0,
     max: 1_000_000_000,
     tip: msg({
-      message: '最小变动价位的倍数；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便',
+      message: '最小变动价位的倍数；自动（最小值）按价格选一档，工具条显示选中的档位，按档位选更方便',
       context: 'tooltip',
     }),
   },
@@ -208,7 +208,7 @@ const fields: FieldSpec[] = [
     default: 'ocean',
     options: THEMES,
     tip: msg({
-      message: 'Ocean 照 OpenMarket 的紫到黄（默认，用户 2026-10-07 定）；KATANA 用买卖两色阶',
+      message: 'Ocean 是从紫到黄的配色，这是默认的，KATANA 用买和卖的两种颜色',
       context: 'tooltip',
     }),
   },
@@ -226,7 +226,7 @@ const fields: FieldSpec[] = [
     step: 1,
     unit: msg({ message: '秒', context: '单位' }),
     tip: msg({
-      message: '主动买、主动卖、成交量只算最近这么多秒的成交，旧的自动清掉；0 = 从打开起一直累计',
+      message: '主动买、主动卖和成交量只算最近几秒的成交，旧的自动清掉，0 就从打开起累计',
       context: 'tooltip',
     }),
   },
@@ -240,7 +240,7 @@ const fields: FieldSpec[] = [
       ['volume', msg`成交量`],
       ['count', msg`成交笔数`],
     ],
-    tip: msg({ message: '主动买、主动卖、成交量三列按量还是按笔数累计；Delta 一直按量算', context: 'tooltip' }),
+    tip: msg({ message: '主动买、主动卖和成交量可以按成交量或笔数累计，Delta 一直按量算', context: 'tooltip' }),
   },
   {
     key: 'flowDisplay',
@@ -290,7 +290,7 @@ const fields: FieldSpec[] = [
     max: 8,
     step: 1,
     tip: msg({
-      message: '自动（最小值）= 小数留两位、大数取整，K 留一位；设了数就每个数都用这么多位',
+      message: '自动就是小数留两位、大数取整，K 留一位，设了数字就所有数都用这个位数',
       context: 'tooltip',
     }),
   },
@@ -331,7 +331,7 @@ const fields: FieldSpec[] = [
     max: 1000,
     step: 1,
     unit: msg({ message: '行', context: 'unit' }),
-    tip: msg({ message: '滚过之后，买一离中间超过这么多行就自动回到中间；0 = 不自动', context: 'tooltip' }),
+    tip: msg({ message: '滚后买一离中间超过这么多行，就自动回中间，设为 0 就不自动', context: 'tooltip' }),
   },
 ]
 

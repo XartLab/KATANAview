@@ -277,7 +277,7 @@ function limit(id: string, loaded: Loaded, first: number, view: View): string | 
   if (loaded.error !== null) return t`补历史没成（${loaded.error}）`
   if (loaded.reach === 'capped') return capped()
   if (!histories.has(id))
-    return t`这张图的柱是逐笔建的，只有 ${showTime(first, view.zone, view.frame)} 起的；调大「加载天数」能看更早的`
+    return t`这张图的柱是逐笔建的，只有 ${showTime(first, view.zone, view.frame)} 起的；调大加载天数能看更早的`
   return null
 }
 
