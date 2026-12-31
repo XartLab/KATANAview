@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // PR 改没改界面与受影响工作区包（#1337、#3737）：
 // 1. 界面范围（ui=true|false）：没改界面的 PR 跳过浏览器测试；
-// 2. 工作区依赖图闭包（packages=...、root=...、scripts=...）：按 packages/*/package.json 的 workspace:* 边
+// 2. 工作区依赖图闭包（packages=...、root=...、scripts=...）：按各子包 package.json 的 workspace:* 边
 //    沿反向依赖传递展开受影响的包，供 run-parallel-gates.mjs --changed 与 CI 按图只跑受影响目标。
 // 工作区反向依赖闭包算法参考 stencil-hq/tern（MIT License）tools/build/changed-packages.py。
 // 用法：git diff --name-only <分叉点> HEAD | node scripts/ci/changed-scopes.mjs
@@ -34,7 +34,7 @@ export function touchesUi(files) {
   return files.some((file) => !NOT_UI.some((pattern) => pattern.test(file)))
 }
 
-/** 扫描 packages/*/package.json 构建工作区内部 workspace:* 依赖图与反向依赖表。 */
+// 扫描各工作区包的 package.json，构建工作区内部 workspace:* 依赖图与反向依赖表。
 export function loadWorkspaceGraph(repoRoot = REPO) {
   const packagesDir = join(repoRoot, 'packages')
   const dirs = readdirSync(packagesDir, { withFileTypes: true })
@@ -71,7 +71,7 @@ export function loadWorkspaceGraph(repoRoot = REPO) {
   return { dirs, deps, dependents }
 }
 
-/** 根据改动文件列表与工作区依赖图，计算受影响的包集合及是否涉及根应用/脚本 tsconfig。 */
+// 根据改动文件列表与工作区依赖图，计算受影响的包集合及是否涉及根应用/脚本 tsconfig。
 export function affectedPackages(files, graph) {
   const allResult = () => ({
     all: true,

@@ -99,6 +99,9 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
             export GITLEAKS_LOG_OPTS="origin/${BASE_REF}..HEAD"
+          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$GITHUB_REF_NAME" != main ]; then
+            git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main"
+            export GITLEAKS_LOG_OPTS="origin/main..HEAD"
           elif [ "$GITHUB_EVENT_NAME" = push ] && [ -n "$BEFORE" ] && [ "${BEFORE//0/}" != "" ] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
             export GITLEAKS_LOG_OPTS="${BEFORE}..${GITHUB_SHA}"
           fi

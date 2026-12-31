@@ -232,9 +232,9 @@ async function main() {
     return
   }
   const wallStart = Date.now()
-  console.log(
-    `[parallel-gates] group=${group} tasks=${tasks.length} concurrency=${Math.min(concurrency, tasks.length)}${changed ? ` changed=true base=${base}` : ''}`,
-  )
+  const scopeNote = changed ? ` changed=true base=${base}` : ''
+  const poolSize = Math.min(concurrency, tasks.length)
+  console.log(`[parallel-gates] group=${group} tasks=${tasks.length} concurrency=${poolSize}${scopeNote}`)
   const results = await runPool(tasks, concurrency, failFast)
   const wallMs = Date.now() - wallStart
   const sumMs = results.reduce((acc, r) => acc + r.ms, 0)
