@@ -30,6 +30,15 @@
 .kc-board-grid.has-max {
   overflow: hidden;
 }
+/* 切走的页留着（BoardPage.tsx）：大小照旧，里面不画、点不到、Tab 不进去、读屏不念。
+   不用 visibility 和 inert：它们传给里面每个元素，切一次要把整页的样式重算一遍。 */
+.kc-board-page[data-shown='false'] {
+  /* 挪到网格外面，不挡亮着那页的点击；宽高跟网格一样。 */
+  position: absolute;
+  inset: 0 100% 0 -100%;
+  overflow: hidden;
+  content-visibility: hidden;
+}
 /* 编辑布局时在格点上打点：点距是一列宽、一行高（BoardBody 写的 --board-col / --board-row），拖格子时看得见往哪一格落。 */
 .kc-board.is-edit .kc-board-grid {
   user-select: none;
