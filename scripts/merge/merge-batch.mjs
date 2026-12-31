@@ -8,7 +8,7 @@
 // 加上它红了，所以连「两个 PR 各自绿、合起来红」的相互影响也归给后到的那个）；去掉它，剩下的再测，直到绿。
 // e2e 默认门禁里挑哪些：PR 改到的 spec，加 e2e/impact.json 按改动路径映射来的（e2e-impact.mjs，超过 25 个按规则具体程度挑到 25 个）。
 // 门禁（默认全套，环境变量换掉）：
-//   MERGE_BATCH_GATE       整串 shell 命令，替换默认的 `pnpm test && pnpm typecheck && pnpm build`（+ e2e）；
+//   MERGE_BATCH_GATE       整串 shell 命令，替换默认的 `pnpm test && pnpm typecheck && pnpm build && pnpm lint:first-screen`（+ e2e）；
 //                          环境里有 MERGE_BATCH_PRS（这次合进来的 PR 号，空格分隔）与 MERGE_BATCH_E2E_FILES
 //   MERGE_BATCH_E2E_ARGS   默认 e2e 命令的额外参数（默认没有）
 //   MERGE_BATCH_INSTALL    合出的结果改了 lockfile 时先跑的命令（默认 pnpm install --frozen-lockfile）
@@ -22,7 +22,7 @@ import { selectE2e } from './e2e-impact.mjs'
 import { git, gitOut, sh } from './git.mjs'
 import { DEFAULT_EXTRACT, isDirty, mergeInto } from './merge-main.mjs'
 
-const DEFAULT_GATE = 'pnpm test && pnpm typecheck && pnpm build'
+const DEFAULT_GATE = 'pnpm test && pnpm typecheck && pnpm build && pnpm lint:first-screen'
 const DEFAULT_INSTALL = 'pnpm install --frozen-lockfile'
 // 报告与日志默认写进系统临时目录：仓库里的代码不引用草稿目录（AGENTS.md「开工前」），想放草稿目录就设 MERGE_BATCH_OUT。
 const DEFAULT_OUT = join(tmpdir(), 'katana-merge-batch')
