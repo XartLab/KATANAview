@@ -10,8 +10,29 @@ export const ConnectionsDialog = onDemand(() =>
 )
 export const QuickSearch = onDemand(() => import('./menus/QuickSearch').then((m) => m.QuickSearch))
 export const StockPreview = onDemand(() => import('../panels/symbol-details/StockPreview').then((m) => m.StockPreview))
+export const SaveTemplateDialog = onDemand(() =>
+  import('./workspace/SaveTemplateDialog').then((m) => m.SaveTemplateDialog),
+)
+export const TemplateLibraryDialog = onDemand(() =>
+  import('./workspace/TemplateLibraryDialog').then((m) => m.TemplateLibraryDialog),
+)
+export const WorkspaceManagerDialog = onDemand(() =>
+  import('./workspace/WorkspaceManagerDialog').then((m) => m.WorkspaceManagerDialog),
+)
+export const WorkspaceTour = onDemand(() => import('./workspace/WorkspaceTour').then((m) => m.WorkspaceTour))
 
-const OVERLAYS = [AlertDialog, AppSettingsDialog, CompareDialog, ConnectionsDialog, QuickSearch, StockPreview]
+const OVERLAYS = [
+  AlertDialog,
+  AppSettingsDialog,
+  CompareDialog,
+  ConnectionsDialog,
+  QuickSearch,
+  SaveTemplateDialog,
+  StockPreview,
+  TemplateLibraryDialog,
+  WorkspaceManagerDialog,
+  WorkspaceTour,
+]
 
 /** 首屏画完、浏览器空下来以后预取全部浮层；返回取消函数。 */
 export function preloadOverlaysWhenIdle(): () => void {
