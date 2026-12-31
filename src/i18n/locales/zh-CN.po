@@ -12316,6 +12316,12 @@ msgstr "只画生效的提醒"
 msgid "只看{0}"
 msgstr "只看{0}"
 
+#. placeholder {0}: badges[only]
+#. placeholder {1}: countText(shown.length)
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "只看{0} {1} 只"
+msgstr "只看{0} {1} 只"
+
 #: src/analysis/formula-tool.ts
 msgid "只看以前的日线，选过去就是回放；根数不够不参加；新是昨天没中今天中；只是选股，不是买卖建议"
 msgstr "只看以前的日线，选过去就是回放；根数不够不参加；新是昨天没中今天中；只是选股，不是买卖建议"
@@ -26859,6 +26865,10 @@ msgstr "看 {0} 「{1}」的涨停个股"
 #: src/workspace/templates/templates.ts
 msgid "看今天的盈亏、成交、持仓风险、相关消息和待办"
 msgstr "看今天的盈亏、成交、持仓风险、相关消息和待办"
+
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "看全部"
+msgstr "看全部"
 
 #: src/analysis/adapters/BoardQuadrantView.tsx
 msgid "看几天的累计"

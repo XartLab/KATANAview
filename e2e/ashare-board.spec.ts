@@ -862,6 +862,15 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   // 盘中异动的时间流也跟题材（#2689）：无关的变暗，有关的排到前面。
   await withTab(page, '盘中异动').getByRole('tab', { name: '盘中异动' }).click()
   const moves = tile(page, '盘中异动')
+  // 没有筛选芯片：点行里的信号标签只看这一类，点那句话回到全部。
+  const tag = moves.getByRole('gridcell').getByRole('button').first()
+  const count = moves.locator('.kc-im-count')
+  const all = (await count.textContent())!
+  await tag.click()
+  await expect(count).toContainText('只看')
+  await expect(tag).toHaveAttribute('aria-pressed', 'true')
+  await count.getByRole('button').click()
+  await expect(count).toHaveText(all)
   await moves.getByRole('button', { name: '时间流', exact: true }).click()
   const moveRows = moves.locator('[data-slot="move-row"]')
   await expect(moveRows.and(moves.locator('[data-dim]')).first()).toBeVisible()

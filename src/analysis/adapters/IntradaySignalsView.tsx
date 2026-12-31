@@ -3,7 +3,7 @@ import { ChipGroup } from '@katana-ui/react'
 import { MoveFeed } from '@katana-ui/react/cn'
 import { CN_SIGNALS, type CnSignal } from '@katanaview/market/cn-intraday-signals'
 import { useLingui } from '@lingui/react/macro'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ReasonText } from '../../ui/ReasonText'
 import { Segmented } from '../../ui/Segmented'
 import type { SymbolRowActions } from '../functions'
@@ -11,6 +11,7 @@ import {
   clockMinute,
   countText,
   filterSignalRows,
+  keptOnly,
   MOVE_KINDS,
   moveFeedOf,
   signalCounts,
@@ -18,6 +19,7 @@ import {
 } from '../intraday-model'
 import type { BadgeTone, TableColumn, TableData } from '../table-rows'
 import { cnLabelsFor } from './cn-labels'
+import { useLibraryView } from './board-cell'
 import { useRelated, useRelatedMarks } from './board-focus'
 import { DataTable } from './DataTable'
 import { useRowSequence } from './row-sequence'
@@ -28,6 +30,16 @@ import '../../styles/intraday.css'
 
 /** 时间流最多画几条：200，MoveFeed 的默认；上游一个交易日几千条，顶上写画了几条、一共几条。 */
 const FEED_LIMIT = 200
+
+/** 计数那句当按钮时：看着就是文字。 */
+const TEXT_BUTTON: CSSProperties = {
+  padding: 0,
+  border: 0,
+  background: 'none',
+  color: 'inherit',
+  font: 'inherit',
+  cursor: 'pointer',
+}
 
 export function IntradaySignalsView({
   data,
@@ -61,6 +73,10 @@ export function IntradaySignalsView({
   actions?: SymbolRowActions
 }) {
   const { t, i18n } = useLingui()
+  // 看盘「盘中」没有筛选芯片：只有「全部」和「只看某一类」，点行里的信号标签进、点同类标签或那句话出。
+  // 布局里存着的 picks、kinds 这里不读，免得卡在旧筛选上。
+  const library = useLibraryView()
+  const [only, setOnly] = useState<CnSignal | null>(null)
   const [sort, setSort] = useState<{ id: string; desc: boolean } | null>(null)
   const names: Record<CnSignal, string> = {
     limitUp: t`涨停`,
@@ -89,8 +105,19 @@ export function IntradaySignalsView({
     volume: t`大单`,
   }
   const counts = useMemo(() => signalCounts(data.rows), [data.rows])
-  const shown = useMemo(() => filterSignalRows(data.rows, picks), [data.rows, picks])
-  const moves = useMemo(() => moveFeedOf(feed?.rows ?? [], kinds), [feed?.rows, kinds])
+  // 选中的那类一只都没有了，回到全部。
+  if (keptOnly(only, counts) !== only) setOnly(null)
+  const chosen = useMemo<readonly CnSignal[]>(
+    () => (!library ? picks : only === null ? [] : [only]),
+    [library, picks, only],
+  )
+  const shown = useMemo(() => filterSignalRows(data.rows, chosen), [data.rows, chosen])
+  const moves = useMemo(() => moveFeedOf(feed?.rows ?? [], library ? [] : kinds), [feed?.rows, kinds, library])
+  const tags = useMemo(
+    () =>
+      library ? { pressed: only, press: (id: string) => setOnly(only === id ? null : (id as CnSignal)) } : undefined,
+    [library, only],
+  )
   // 时间流也报顺序给品种详情的上一只 / 下一只；信号表由 DataTable 自己报。MoveFeed 不标当前行，所以选择器找不到行、不滚。
   const scope = useRef<HTMLDivElement>(null)
   // 整屏选中题材（#3124）：无关的变暗。MoveFeed 自己按时刻重排，有关的提前靠 intraday.css 的 order，报顺序这里照同样的次序。
@@ -133,13 +160,27 @@ export function IntradaySignalsView({
           onValue={(next) => onView?.(next)}
         />
         <span className="kc-im-count" role="status">
-          {view === 'feed'
-            ? drawn < moves.total
-              ? t`${countText(drawn)} / ${countText(moves.total)} 条`
-              : t`${countText(moves.total)} 条`
-            : picks.length > 0
-              ? t`${countText(shown.length)} / ${countText(data.rows.length)} 只`
-              : t`${countText(data.rows.length)} 只`}
+          {view === 'feed' ? (
+            drawn < moves.total ? (
+              t`${countText(drawn)} / ${countText(moves.total)} 条`
+            ) : (
+              t`${countText(moves.total)} 条`
+            )
+          ) : library && only !== null ? (
+            // 这句话本身可点取消：长得像文字的按钮。
+            <button /* motion-ok: 长得像文字的取消钮，不给按下态 */
+              type="button"
+              style={TEXT_BUTTON}
+              title={t`看全部`}
+              onClick={() => setOnly(null)}
+            >
+              {t`只看${badges[only]} ${countText(shown.length)} 只`}
+            </button>
+          ) : picks.length > 0 && !library ? (
+            t`${countText(shown.length)} / ${countText(data.rows.length)} 只`
+          ) : (
+            t`${countText(data.rows.length)} 只`
+          )}
         </span>
         {asOf !== null && view === 'signals' && <span className="kc-im-asof">{t`${clockMinute(asOf)} 更新`}</span>}
         <RuleInfo
@@ -152,19 +193,21 @@ export function IntradaySignalsView({
       </div>
       {view === 'signals' ? (
         <>
-          <ChipGroup
-            label={t`按信号筛`}
-            // 没有票命中的芯片淡掉；选着的照样能取消。
-            items={CN_SIGNALS.map((signal) => ({
-              value: signal,
-              label: names[signal],
-              count: counts[signal],
-              disabled: counts[signal] === 0 && !picks.includes(signal),
-            }))}
-            value={picks}
-            onValueChange={(value) => onPicks?.(value.join(','))}
-            labels={{ clear: t`清除筛选` }}
-          />
+          {!library && (
+            <ChipGroup
+              label={t`按信号筛`}
+              // 没有票命中的芯片淡掉；选着的照样能取消。
+              items={CN_SIGNALS.map((signal) => ({
+                value: signal,
+                label: names[signal],
+                count: counts[signal],
+                disabled: counts[signal] === 0 && !picks.includes(signal),
+              }))}
+              value={picks}
+              onValueChange={(value) => onPicks?.(value.join(','))}
+              labels={{ clear: t`清除筛选` }}
+            />
+          )}
           {incomplete && (
             <p className="kc-im-note" role="note" title={incomplete}>
               {t`日线存档还没备齐，60 日新高新低暂缺`}
@@ -178,7 +221,8 @@ export function IntradaySignalsView({
             stale={data.stale}
             exchangeZone={data.exchangeZone}
             cn
-            empty={picks.length > 0 ? t`没有票命中选的信号` : t`此刻没有异动`}
+            empty={chosen.length > 0 ? t`没有票命中选的信号` : t`此刻没有异动`}
+            tags={tags}
             sort={sort}
             onSortChange={(next) => setSort(next && next.id !== sort?.id ? { id: next.id, desc: true } : next)}
             onRow={(row) => onLink(String(row.symbol))}
@@ -189,18 +233,20 @@ export function IntradaySignalsView({
         </>
       ) : (
         <>
-          <ChipGroup
-            label={t`按类筛`}
-            items={MOVE_KINDS.map((kind) => ({
-              value: kind,
-              label: kindNames[kind],
-              count: moves.counts[kind],
-              disabled: moves.counts[kind] === 0 && !kinds.includes(kind),
-            }))}
-            value={kinds}
-            onValueChange={(value) => onKinds?.(value.join(','))}
-            labels={{ clear: t`清除筛选` }}
-          />
+          {!library && (
+            <ChipGroup
+              label={t`按类筛`}
+              items={MOVE_KINDS.map((kind) => ({
+                value: kind,
+                label: kindNames[kind],
+                count: moves.counts[kind],
+                disabled: moves.counts[kind] === 0 && !kinds.includes(kind),
+              }))}
+              value={kinds}
+              onValueChange={(value) => onKinds?.(value.join(','))}
+              labels={{ clear: t`清除筛选` }}
+            />
+          )}
           {feed?.reason && feed.rows.length === 0 ? (
             <p className="kc-an-table-reason is-unavailable">
               <ReasonText reason={feed.reason} />

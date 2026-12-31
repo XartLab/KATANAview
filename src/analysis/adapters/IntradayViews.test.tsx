@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vite-plus/test'
 import { i18n } from '../../i18n/i18n'
 import { displayZone, setDisplayZone } from '../../time/current'
 import type { TableData } from '../table-rows'
+import { keptOnly } from '../intraday-model'
+import { LibraryViewContext } from './board-cell'
 import { IntradaySignalsView } from './IntradaySignalsView'
 import { QuotesGridView } from './QuotesGridView'
 import { SpeedBoardView } from './SpeedBoardView'
@@ -158,5 +160,34 @@ describe('盘中异动三件的画法', () => {
     )
     expect(html).toContain('1 只')
     expect(html).not.toContain('沪甲')
+  })
+})
+
+describe('盘中异动在看盘「盘中」：没有芯片，只有全部和只看一类', () => {
+  const page = () =>
+    render(
+      <LibraryViewContext value>
+        <IntradaySignalsView
+          data={data(signalRows)}
+          feed={null}
+          view="signals"
+          picks={['limitUp']}
+          kinds={[]}
+          asOf={null}
+          incomplete={null}
+          onLink={() => {}}
+        />
+      </LibraryViewContext>,
+    )
+  it('默认全部：不画芯片，布局里存着的筛选不读', () => {
+    const html = page()
+    expect(html).not.toContain('按信号筛')
+    expect(html).not.toContain('只看')
+    expect(html).toContain(`${signalRows.length} 只`)
+  })
+  it('选中的那类一只都没有了回到全部', () => {
+    expect(keptOnly<string>('broken', { broken: 23, limitUp: 1 })).toBe('broken')
+    expect(keptOnly<string>('broken', { broken: 0, limitUp: 1 })).toBeNull()
+    expect(keptOnly(null, { broken: 0 })).toBeNull()
   })
 })

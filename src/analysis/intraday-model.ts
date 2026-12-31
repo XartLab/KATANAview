@@ -106,6 +106,10 @@ const isKind = (value: unknown): value is MoveKind => (MOVE_KINDS as readonly un
 export const parseKinds = (value: unknown): MoveKind[] =>
   typeof value === 'string' ? value.split(',').filter(isKind) : []
 
+/** 「只看某一类」还作不作数：那类一只都没有了就回到全部。 */
+export const keptOnly = <K extends string>(only: K | null, counts: Readonly<Record<K, number>>): K | null =>
+  only !== null && counts[only] > 0 ? only : null
+
 /** 毫秒时刻 → 北京时间「HH:MM:SS」（1991 年以后没有夏令时，固定 UTC+8）。 */
 export const beijingClock = (time: number): string => new Date(time + 8 * 3_600_000).toISOString().slice(11, 19)
 /** 北京时间的月-日。 */
