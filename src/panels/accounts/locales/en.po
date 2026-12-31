@@ -340,8 +340,8 @@ msgstr "Applies to later fills only. Spot rates stay the same; recorded fills ar
 
 #: src/panels/accounts/accounts-columns.tsx
 msgctxt "tooltip"
-msgid "只有连上的交易所账户有这项数据：手工和导入的账户台账算不出，不猜"
-msgstr "Only connected exchange accounts have this: the ledger cannot work it out for manual and imported accounts, and does not guess"
+msgid "只有连上的交易所账户才有这项数据：手工和导入的台账算不出，不猜"
+msgstr ""
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/accounts-columns.tsx

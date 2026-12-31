@@ -77,8 +77,7 @@ const headId = (text: string | null) => (text === null ? null : (/^id:[ \t]*['"]
 function failureLines(failure: CustomFailure): string[] {
   if (failure.error === 'invalid_config') return failure.problems.map(describeProblem)
   // 服务的 import-preview 换不了标识时回 422 cannot_rename（流式写法的配置没有单独一行 id:），带的是英文的 message。
-  if (/no top-level id line/.test(failure.message))
-    return [t`配置里没有单独一行「id:」，改不了标识：先在编辑器里把 id 写成单独一行`]
+  if (/no top-level id line/.test(failure.message)) return [t`改不了标识：先在编辑器里把 id 写成单独一行`]
   return [failure.message]
 }
 
@@ -300,7 +299,7 @@ export function SourcesImport({
           <div className="kc-src-drop">
             <span className="kc-src-drop-text">
               <b>{phase.reading ? t`正在读…` : t`把 .zip 或 .yaml 拖到这里`}</b>
-              <small>{t`导入前逐份预览；只新建，不覆盖已有的配置与 token。ZIP 最多 ${MAX_SOURCES} 份、4 MiB`}</small>
+              <small>{t`导入前预览，只新建不覆盖（最多 ${MAX_SOURCES} 份、4 MiB）`}</small>
             </span>
             <label className={buttonClass({ size: 'sm', className: 'kc-file-button' })}>
               {t`选择文件…`}
@@ -337,7 +336,7 @@ export function SourcesImport({
             <small>
               {phase.manifest?.createdAt
                 ? t`导出于 ${new Date(phase.manifest.createdAt).toLocaleString()} · ${plural(cards.length, { other: '# 份' })}`
-                : t`${plural(cards.length, { other: '# 份' })}（没有清单，按包里的 .yaml 读）`}
+                : t`${plural(cards.length, { other: '# 份' })}`}
             </small>
           </p>
           <ul className="kc-src-cards" aria-label={t`要导入的数据源`}>
@@ -432,13 +431,13 @@ function ImportCard({
   const reason = (() => {
     switch (status) {
       case 'exists':
-        return t`已有 id 为 ${card.id} 的数据源，不会覆盖它；换个标识就能另存为新的一份`
+        return t`id ${card.id} 已存在，不会覆盖；换个标识可另存一份`
       case 'reserved':
         return t`${card.id} 是内置数据源的 id，不能用：改个标识`
       case 'duplicate':
         return t`包里另一份也叫 ${card.id}：改个标识，或只勾其中一份`
       case 'badId':
-        return t`标识要小写字母开头，只用小写字母、数字、短横线，2 到 32 位`
+        return t`小写字母开头，2–32 位小写、数字或短横线`
       case 'unreadable':
         return card.unreadable === 'tooLarge'
           ? t`这份太大（超过 1 MiB），没有读`
@@ -489,7 +488,7 @@ function ImportCard({
         {card.strippedOnRead.length > 0 && (
           <p className="kc-src-line is-warn">{t`文件里带着凭据，导入时去掉了：${strippedSummary(card.strippedOnRead)}`}</p>
         )}
-        {card.changed && <p className="kc-src-line">{t`这份跟导出时不一样（包里的文件后来改过），按现在的内容预览`}</p>}
+        {card.changed && <p className="kc-src-line">{t`与导出时不同，按现在内容预览`}</p>}
         {reason && <p className={status === 'unreadable' ? 'kc-src-line is-bad' : 'kc-src-line is-warn'}>{reason}</p>}
         {status === 'invalid' && card.problems.length > 0 && (
           <ul className="kc-src-problems" aria-label={t`${name} 的问题`}>
@@ -555,8 +554,8 @@ function ImportResults({ results, onAgain, onClose }: { results: Result[]; onAga
     <div className="kc-src-result">
       <p className={failed.length > 0 ? 'kc-okx-note is-warn' : 'kc-okx-note is-ok'} role="status">
         {failed.length > 0
-          ? t`新建了 ${plural(made.length, { other: '# 份' })}，${plural(failed.length, { other: '# 份' })}没导入。已有的数据源、配置与 token 都没动`
-          : t`新建了 ${plural(made.length, { other: '# 份' })}。已有的数据源、配置与 token 都没动`}
+          ? t`新建 ${plural(made.length, { other: '# 份' })}，${plural(failed.length, { other: '# 份' })}未导入`
+          : t`新建 ${plural(made.length, { other: '# 份' })}`}
       </p>
       {made.length > 0 && (
         <ul className="kc-src-facts" aria-label={t`新建的`}>
@@ -570,7 +569,7 @@ function ImportResults({ results, onAgain, onClose }: { results: Result[]; onAga
       )}
       {needToken.length > 0 && (
         <p className="kc-src-line is-warn">
-          {t`配置文件不带 token：${needToken.map((item) => item.name).join('、')} 要重新填。在上面的连接列表里点这一行的「设置」，填进 Token 框保存。`}
+          {t`配置文件不带 token，${needToken.map((item) => item.name).join('、')} 需重新填`}
         </p>
       )}
       {failed.length > 0 && (

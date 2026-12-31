@@ -64,8 +64,8 @@ msgid "导出所选账户的全部订单记录"
 msgstr "导出所选账户的全部订单记录"
 
 #: src/panels/orders/OrderReportDialog.tsx
-msgid "导出本机已记入台账的记录，不向交易所补取历史；包含完整品种、母单编号及 UTC 时间；空值表示台账未记或不适用。"
-msgstr "导出本机已记入台账的记录，不向交易所补取历史；包含完整品种、母单编号及 UTC 时间；空值表示台账未记或不适用。"
+msgid "导出本机台账记录，不补交易所历史；包含品种、母单编号和 UTC 时间，空值是未记或不适用"
+msgstr "导出本机台账记录，不补交易所历史；包含品种、母单编号和 UTC 时间，空值是未记或不适用"
 
 #: src/panels/orders/OrderReportDialog.tsx
 #: src/panels/orders/spec.tsx

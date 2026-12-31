@@ -34,7 +34,7 @@ export function chatModelFromEnv(env: Env): ChatModelChoice {
         ok: false,
         reason: /*i18n*/ {
           id: 'service.chat.noAnthropicKey',
-          message: '选了 Anthropic 但服务的环境里没有 ANTHROPIC_API_KEY',
+          message: '选了 Anthropic，但服务环境没有 ANTHROPIC_API_KEY',
         },
       }
     const name = model ?? DEFAULT_ANTHROPIC_MODEL
@@ -55,7 +55,7 @@ export function chatModelFromEnv(env: Env): ChatModelChoice {
         ok: false,
         reason: /*i18n*/ {
           id: 'service.chat.noOllamaModel',
-          message: '选了 Ollama 但服务的环境里没有 KATANA_CHAT_MODEL（要用本机装的哪个模型）',
+          message: '选了 Ollama，但没有设置 KATANA_CHAT_MODEL，要填本机装的模型名',
         },
       }
     return {
@@ -72,8 +72,7 @@ export function chatModelFromEnv(env: Env): ChatModelChoice {
     ok: false,
     reason: /*i18n*/ {
       id: 'service.chat.notConfigured',
-      message:
-        '没有配模型：在「连接 → Agent」里添加一条模型凭据，或在服务的环境里设 ANTHROPIC_API_KEY / KATANA_CHAT_MODEL（本机的 Ollama）后重启服务',
+      message: '还没配模型：在「连接 → Agent」加凭据，或设 ANTHROPIC_API_KEY',
     },
   }
 }

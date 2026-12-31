@@ -1579,6 +1579,10 @@ msgstr "Last {0}"
 msgid "最近 {0} 条"
 msgstr "Latest {0}"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "最近 {EVENTS_MAX} 条（另有 {beyond} 条）"
+msgstr ""
+
 #: src/panels/run-center/BacktestRuns.tsx
 msgid "最近 {shown} 笔（共 {total} 笔），时间是 UTC，数量单位是张，盈亏不含资金费"
 msgstr ""
@@ -4654,10 +4658,6 @@ msgstr "Show all"
 #: src/panels/run-center/MonitorView.tsx
 msgid "显示全部 {0} 条"
 msgstr "Show all {0}"
-
-#: src/panels/run-center/MonitorView.tsx
-msgid "显示最近 {EVENTS_MAX} 条（另有 {beyond} 条）"
-msgstr ""
 
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "普通停止会留着仓位。要平本实例名下的仓，点下面的「平仓并停止…」；别的仓位要另外处理。"

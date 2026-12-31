@@ -162,7 +162,7 @@ export function describeFailure(error: OkxApiError, env: ConnectionEnv): Message
     case 'clock_skew':
       return /*i18n*/ {
         id: 'service.okx.failure.clockSkew',
-        message: '本机时间和 OKX 对不上（请求的时间戳已过期）：请校准系统时间后再试。{detail}',
+        message: '本机时间和 OKX 对不上（时间戳已经过期），请校准系统时间后再试。{detail}',
         values: { detail },
       }
     case 'ip_not_allowed':
