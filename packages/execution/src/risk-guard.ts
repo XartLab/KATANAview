@@ -1,15 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
   localClock,
+  dayWindow,
   type Clock,
+  type DayWindow,
   dec,
   ZERO,
   type Dec,
   bookLeaves,
   type Ledger,
   type Account,
+  type AccountSnapshot,
+  type Cashflow,
+  type EquityReading,
   type InstrumentSpec,
   type Order,
+  type PositionRow,
   type Trade,
   type Prices,
   type Logger,
@@ -59,6 +65,16 @@ export type GuardDeps = {
   /** 估名义（总敞口、集中度）用的价，和估亏损（日亏）用的价：pick-price.ts。 */
   notionalPriceOf: (account: Account, instrument: string) => string | null
   lossPriceOf: (account: Account, instrument: string, qty: string) => string | null
+  /** 读取账户当下总权益；交易所账户读交易所报的，模拟 / 回放账户由网关按余额加浮盈算。 */
+  equityOf?: (
+    account: Account,
+    positions: readonly PositionRow[],
+    specs: ReadonlyMap<string, InstrumentSpec>,
+    lossPrices: Prices,
+    now: number,
+  ) => EquityReading | null
+  /** 确保账户在当日有起点权益快照（reason: 'day_roll'）；写操作只在 sync / syncAll 里调，不在只读 view 里调。 */
+  ensureDaySnapshot?: (account: Account, window: DayWindow, now: number, equity: EquityReading | null) => void
   /** 撤掉这个账户还在场上、会加仓的挂单（出场单留着）；返回撤了几张。 */
   cancelIncreasing: (accountId: string, why: string) => number
   onChange: () => void
@@ -100,26 +116,38 @@ export function createRiskGuard(deps: GuardDeps) {
     return target.now(account) ?? account.replay?.lastTime ?? wallNow()
   }
 
+  function lossPricesOf(account: Account, positions: readonly PositionRow[], extraPrices?: Prices): Map<string, string> {
+    const lossPrices = new Map<string, string>()
+    for (const row of positions) {
+      const price = extraPrices?.get(row.instrument) ?? deps.lossPriceOf(account, row.instrument, row.qty)
+      if (price !== null) lossPrices.set(row.instrument, price)
+    }
+    return lossPrices
+  }
+
   function contextOf(
     account: Account,
     data: RiskData,
-    extra: { prices?: Prices; instrument?: string } = {},
+    extra: { prices?: Prices; instrument?: string; ensureSnapshot?: boolean } = {},
   ): EvalContext {
     const specs = specsMap()
     const positions = ledger.derive().positions(account.id)
     const orders = ledger.queryAll({ kind: 'orders', account: account.id }) as Order[]
     const prices = new Map<string, string>()
-    const lossPrices = new Map<string, string>()
     const instruments = new Set(positions.map((row) => row.instrument))
     if (extra.instrument) instruments.add(extra.instrument)
     for (const instrument of instruments) {
       const price = extra.prices?.get(instrument) ?? deps.notionalPriceOf(account, instrument)
       if (price !== null) prices.set(instrument, price)
     }
-    for (const row of positions) {
-      const price = extra.prices?.get(row.instrument) ?? deps.lossPriceOf(account, row.instrument, row.qty)
-      if (price !== null) lossPrices.set(row.instrument, price)
+    const lossPrices = lossPricesOf(account, positions, extra.prices)
+    const now = nowOf(account)
+    const currentEquity = deps.equityOf?.(account, positions, specs, lossPrices, now) ?? null
+    if (extra.ensureSnapshot && deps.ensureDaySnapshot) {
+      deps.ensureDaySnapshot(account, dayWindow(clock, now), now, currentEquity)
     }
+    const snapshots = ledger.queryAll({ kind: 'accountSnapshots', account: account.id }) as AccountSnapshot[]
+    const cashflows = ledger.queryAll({ kind: 'cashflows', account: account.id }) as Cashflow[]
     const live = orders.filter((order) => order.state === 'working' || order.state === 'partial')
     return {
       account,
@@ -138,8 +166,11 @@ export function createRiskGuard(deps: GuardDeps) {
       }),
       specs,
       lossPrices,
+      snapshots,
+      cashflows,
+      currentEquity,
       clock,
-      now: nowOf(account),
+      now,
     }
   }
 
@@ -167,7 +198,7 @@ export function createRiskGuard(deps: GuardDeps) {
     write = true,
   ): { evaluation: AccountEvaluation; context: EvalContext; lock: AccountLock | null } {
     const { data } = store.read()
-    const context = contextOf(account, data, extra)
+    const context = contextOf(account, data, { ...extra, ensureSnapshot: write })
     const evaluation = evaluateAccount(context)
     const day = evaluation.window.key
     const old = data.locks[account.id] ?? null
@@ -397,6 +428,19 @@ export function createRiskGuard(deps: GuardDeps) {
       const account = deps.accountOf(id)
       const target = account ? deps.venueFor(account) : undefined
       if (account && account.archivedAt === null && target?.check(account).ok) sync(account)
+    }
+    if (deps.ensureDaySnapshot && deps.equityOf) {
+      const specs = specsMap()
+      for (const account of ledger.queryAll({ kind: 'accounts' }) as Account[]) {
+        if (account.archivedAt !== null || ids.has(account.id)) continue
+        const target = deps.venueFor(account)
+        if (!target?.check(account).ok && !account.venue) continue
+        const positions = ledger.derive().positions(account.id)
+        const lossPrices = lossPricesOf(account, positions)
+        const now = nowOf(account)
+        const equity = deps.equityOf(account, positions, specs, lossPrices, now)
+        deps.ensureDaySnapshot(account, dayWindow(clock, now), now, equity)
+      }
     }
   }
 

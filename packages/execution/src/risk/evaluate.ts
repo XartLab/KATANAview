@@ -4,12 +4,19 @@ import {
   type Clock,
   type JournalRow,
   type Account,
+  type AccountSnapshot,
+  type Cashflow,
+  type DailyPnl,
+  type DayWindow,
+  type EquityReading,
   type InstrumentSpec,
   type Order,
   type Side,
   type Trade,
   type BookLeaf,
   type Prices,
+  computeDailyPnl,
+  dayWindow,
   exitLegOf,
   D,
   dec,
@@ -20,15 +27,11 @@ import {
 import type { Message } from '../types.ts'
 import {
   consecutiveLosses,
-  dailyPnl,
-  dayWindow,
   exposureOf,
   growsPosition,
   openingOrderIds,
   restingEntries,
   topShare,
-  type DailyPnl,
-  type DayWindow,
   type Exposure,
 } from './metrics.ts'
 import { LIMIT_INFO, NEAR_RATIO, type Level, type Limit } from './types.ts'
@@ -48,6 +51,12 @@ export type EvalContext = {
   specs: ReadonlyMap<string, InstrumentSpec>
   /** 日亏估浮动用的价（标记价、最新价里亏得多的）；敞口、集中度的价已经在 leaves 里。 */
   lossPrices: Prices
+  /** 账户快照（用于取今日起点权益与部分权益兜底）。 */
+  snapshots?: readonly AccountSnapshot[]
+  /** 账户资金流水（出入金扣除、资金费逐笔计入）。 */
+  cashflows?: readonly Cashflow[]
+  /** 当前账户总权益读数；拿不到是 null（退回分项兜底）。 */
+  currentEquity?: EquityReading | null
   clock: Clock
   /** 账户的「现在」（毫秒）：回放账户是回放时刻，别的是系统时间。 */
   now: number
@@ -92,8 +101,11 @@ function netOf(positions: readonly PositionRow[], accountId: string, instrument:
 export function evaluateAccount(ctx: EvalContext): AccountEvaluation {
   const { account } = ctx
   const window = dayWindow(ctx.clock, ctx.now)
-  const pnl = dailyPnl({
+  const pnl = computeDailyPnl({
     account,
+    currentEquity: ctx.currentEquity ?? null,
+    snapshots: ctx.snapshots ?? [],
+    cashflows: ctx.cashflows ?? [],
     rows: ctx.rows,
     positions: ctx.positions,
     specs: ctx.specs,
@@ -124,9 +136,9 @@ export function evaluateAccount(ctx: EvalContext): AccountEvaluation {
       }
       switch (limit.kind) {
         case 'dailyLoss':
-          return done(pnl.total.lt(0) ? pnl.total.negated() : ZERO)
+          return done(pnl.dailyLoss)
         case 'dailyProfit':
-          return done(pnl.total.gt(0) ? pnl.total : ZERO)
+          return done(pnl.dailyProfit)
         case 'consecutiveLosses':
           return done(lossStreakFor(dec(limit.lossThreshold ?? '0')))
         case 'maxTrades':
@@ -147,7 +159,7 @@ export function evaluateAccount(ctx: EvalContext): AccountEvaluation {
     exposure,
     top,
     statuses,
-    incomplete: pnl.missingPrices > 0 || exposure.unpriced > 0,
+    incomplete: pnl.basis === 'fallback' || pnl.missing.length > 0 || exposure.unpriced > 0,
   }
 }
 

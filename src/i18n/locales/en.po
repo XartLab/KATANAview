@@ -159,6 +159,10 @@ msgstr "; runner commands: "
 msgid "：{0}"
 msgstr ": {0}"
 
+#: src/shell/agents/handover-model.ts
+msgid "{name} · 净值 {equity} · 当日 {day}（从 {since} 算起）"
+msgstr "{name} · Equity {equity} · Today {day} (since {since})"
+
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "…（太长，后面没列出）"
 msgstr "… (too long, the rest is not shown)"
@@ -7917,12 +7921,6 @@ msgstr "Today's orders"
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
 #: src/execution/risk.ts
-msgid "execution.risk.limit.dailyLoss.description"
-msgstr "Realized net P&L today (after fees) plus the floating P&L of positions opened today; excludes the floating P&L of overnight positions"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/risk/types.ts
-#: src/execution/risk.ts
 msgid "execution.risk.limit.maxTrades.description"
 msgstr "Opening orders filled today, plus opening orders still resting"
 
@@ -9593,6 +9591,18 @@ msgstr ""
 #: src/shell/gate-model.ts
 msgid "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
+msgid "execution.risk.limit.dailyLoss.description"
+msgstr "Daily loss based on account equity (current equity - today's start equity - today's net transfers); received funding does not offset losses, while paid funding counts toward losses"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
+msgid "execution.risk.limit.dailyProfit.description"
+msgstr "Daily profit based on account equity (current equity - today's start equity - today's net transfers, with funding netted); once reached, no new positions are allowed"
 
 #: src/analysis/adapters/QuotesGridView.tsx
 msgid "最低"
@@ -12522,12 +12532,6 @@ msgstr "All matches"
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "同意并安装"
 msgstr "Approve and install"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/risk/types.ts
-#: src/execution/risk.ts
-msgid "execution.risk.limit.dailyProfit.description"
-msgstr "Same basis as the daily loss, in the profit direction; once reached, no new positions are allowed"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"

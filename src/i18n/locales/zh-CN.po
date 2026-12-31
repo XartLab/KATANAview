@@ -159,6 +159,10 @@ msgstr "；运行器命令："
 msgid "：{0}"
 msgstr "：{0}"
 
+#: src/shell/agents/handover-model.ts
+msgid "{name} · 净值 {equity} · 当日 {day}（从 {since} 算起）"
+msgstr "{name} · 净值 {equity} · 当日 {day}（从 {since} 算起）"
+
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "…（太长，后面没列出）"
 msgstr "…（太长，后面没列出）"
@@ -7917,12 +7921,6 @@ msgstr "今日委托"
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
 #: src/execution/risk.ts
-msgid "execution.risk.limit.dailyLoss.description"
-msgstr "今日已平净盈亏（含手续费）加今日新开仓位的浮动盈亏；不含隔夜仓位的浮动"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/risk/types.ts
-#: src/execution/risk.ts
 msgid "execution.risk.limit.maxTrades.description"
 msgstr "今日开仓成交的委托数，加上还挂着的开仓单"
 
@@ -9593,6 +9591,18 @@ msgstr "再绑一个"
 #: src/shell/gate-model.ts
 msgid "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
 msgstr "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
+msgid "execution.risk.limit.dailyLoss.description"
+msgstr "按账户权益算的今日亏损（现在权益 − 今日起点权益 − 今日净转入），收到的资金费不抵亏损，付出的计入亏损"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
+msgid "execution.risk.limit.dailyProfit.description"
+msgstr "按账户权益算的今日盈利（现在权益 − 今日起点权益 − 今日净转入，资金费收付相抵）；到了就不让再开新仓"
 
 #: src/analysis/adapters/QuotesGridView.tsx
 msgid "最低"
@@ -12522,12 +12532,6 @@ msgstr "同名的全部"
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "同意并安装"
 msgstr "同意并安装"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/risk/types.ts
-#: src/execution/risk.ts
-msgid "execution.risk.limit.dailyProfit.description"
-msgstr "同日亏的口径，盈利方向；到了就不让再开新仓"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"

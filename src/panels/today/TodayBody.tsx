@@ -19,7 +19,7 @@ import { atTime, todayAmount as amount } from '../ledger-tables/today-model'
 export function TodayBody({ ctx }: { ctx: PanelContext }) {
   useDisplayZone()
   const { t } = useLingui()
-  const { series, yesterday, labels, selected, dim, host, issue, stories, start, now, story, style } = useToday(ctx)
+  const { data, views, series, yesterday, labels, selected, dim, host, issue, stories, start, now, story, style } = useToday(ctx)
   const [currency, choose] = useState('')
   const [hover, setHover] = useState<number | null>(null)
   const state = useSyncExternalStore(engine.subscribe, engine.get, engine.get)
@@ -139,10 +139,62 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
     }
   })
   const message = stories.find((r) => r.time === time)
+  const accountNames = new Map(data.accounts.map((a) => [a.id, a.name]))
+  const missingLabel = (code: 'noEquity' | 'noBaseline' | 'unconvertedTransfer' | 'missingPrices' | 'otherCurrency') => {
+    switch (code) {
+      case 'noEquity':
+        return t`缺实时权益`
+      case 'noBaseline':
+        return t`缺今日起点权益`
+      case 'unconvertedTransfer':
+        return t`有未换算的出入金`
+      case 'missingPrices':
+        return t`有仓位缺行情`
+      case 'otherCurrency':
+        return t`有其他币种未换算`
+    }
+  }
+  const equityRows =
+    !selected && !issue
+      ? [...views.values()].map((view) => ({
+          accountId: view.accountId,
+          name: accountNames.get(view.accountId) ?? view.accountId,
+          today: view.evaluation.today,
+        }))
+      : []
   return (
     <section className="kc-today kc-today-summary" style={style}>
       <div className="kc-today-actions kc-today-hero">
         {selected && <strong>{labels.get(selected) ?? selected}</strong>}
+        {equityRows.map(({ accountId, name, today }) => {
+          const pnlNum = dec(today.pnl).toNumber()
+          const ccy = today.currency
+          const since =
+            today.baselineTime !== null && !today.baselineFromMidnight ? formatHourMinute(today.baselineTime) : null
+          const otherDec = dec(today.other)
+          const otherText = !otherDec.isZero() ? amount(otherDec.toNumber()) : null
+          const missingText =
+            today.basis === 'fallback' && today.missing.length > 0
+              ? today.missing.map(missingLabel).join(t`；`)
+              : null
+          return (
+            <Button
+              variant="ghost"
+              className="h-auto"
+              key={`equity:${accountId}`}
+              onClick={() => host.showPanel('riskManager')}
+            >
+              {name} · {t`今日盈亏`}{' '}
+              <strong data-sign={Math.sign(pnlNum)} className="kc-today-value kc-today-pnl">
+                {roll(pnlNum)}
+              </strong>{' '}
+              {ccy}
+              {since && <> · {t`从 ${since} 算起`}</>}
+              {otherText && <> · {t`其他 ${otherText} ${ccy}`}</>}
+              {missingText && <> · {missingText}</>}
+            </Button>
+          )
+        })}
         {issue || !series.length ? (
           <Button variant="ghost" className="h-auto" onClick={open}>
             {missing} · {t`查看日志`}

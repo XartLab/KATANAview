@@ -5,7 +5,6 @@ import {
   dayWindow,
   venueReportedEquity,
   D,
-  dec,
   ZERO,
   pairFills,
   utcClock,

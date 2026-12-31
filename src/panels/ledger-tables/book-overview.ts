@@ -4,6 +4,7 @@ import {
   dec,
   parseDec,
   sumMoney,
+  venueReportedEquity,
   ZERO,
   type Account,
   type AccountSource,
@@ -91,24 +92,14 @@ export function accountEquity(
     stoppedBy: null,
   })
   if (account.venue || (account.external && account.source !== 'replay')) {
-    const { venue } = account
-    const report = venue?.bit ?? venue?.balances
-    // A 股通道不报折美元的总权益，只有一项人民币总资产：按原币收，折算留给合计
-    const [only, more] = venue?.balances?.items ?? []
-    const own = only && !more && only.ccy === account.currency ? only.equity : null
-    const amount =
-      report?.equityUsd != null
-        ? { currency: 'USD', amount: report.equityUsd }
-        : own !== null
-          ? { currency: account.currency, amount: own }
-          : null
-    if (!report || !amount) return missing('notReported')
+    const reported = venueReportedEquity(account)
+    if (!reported) return missing('notReported')
     return {
       ...head,
-      amount,
+      amount: { currency: reported.currency, amount: reported.equity },
       why: null,
-      stoppedAt: venue!.link === 'disconnected' ? report.at : null,
-      stoppedBy: venue!.link === 'disconnected' ? 'link' : null,
+      stoppedAt: account.venue!.link === 'disconnected' ? reported.at : null,
+      stoppedBy: account.venue!.link === 'disconnected' ? 'link' : null,
     }
   }
   if (margin) {

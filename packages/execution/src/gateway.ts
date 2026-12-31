@@ -4,7 +4,16 @@ import { validSlice, followPrice, newSlice } from './slice.ts'
 import {
   advanceStop,
   trailOrigin,
+  dayWindow,
+  localClock,
+  unrealizedPnl,
+  venueReportedEquity,
+  type AccountSnapshot,
   type Clock,
+  type DayWindow,
+  type EquityReading,
+  type LedgerAction,
+  type PositionRow,
   type AutoStop,
   type ExitMark,
   validAutoStop,
@@ -1115,9 +1124,14 @@ export function createGateway(deps: GatewayDeps) {
   }
 
   // 交易所账户的回报写入（#1459）：账户、委托、成交、持仓对齐只经这里写，占的是 adapter:okx 写入口，下单不走它
-  const reportsDeps = (adapter: string): VenueReportsDeps => ({
+  const adapterWriters = new Map<string, (request: LedgerAction) => LedgerResult>()
+  const reportsDeps = (adapter: string): VenueReportsDeps => {
+    const adapterWrite = ledger.claimAdapter(adapter)
+    adapterWriters.set(adapter, adapterWrite)
+    return {
     ledger,
-    write: ledger.claimAdapter(adapter),
+    write: adapterWrite,
+    clock: deps.clock,
     ensureSpec: (instrument) => ensureSpec(instrument, saved),
     transaction: (run) => {
       try {
@@ -1145,7 +1159,8 @@ export function createGateway(deps: GatewayDeps) {
       for (const order of closed) dueSibling(order, '对侧成交，随之撤销')
       cancelSiblings()
     },
-  })
+    }
+  }
 
   // 入账以后的动作（发代管的止损、撤残留的单、走平仓步骤）跟入账分开失败：哪一步抛错都只影响它自己，记下来，
   // 下一条回报或下一秒（tick）从台账现在的样子重做，一直到做成。止损没发出去不能没人管。
@@ -1268,7 +1283,86 @@ export function createGateway(deps: GatewayDeps) {
       .find((row) => row.instrument === instrument && row.leg === 'net')?.qty ?? '0'
   const rules = createOrderRules({ ordersOf, netQty, isLiveOrder, reduceRoom, specOf: storedSpec, amendedQty })
 
-  // ---- 风控（决策记录 0021） ----
+  // ---- 风控（决策记录 0021、#3755） ----
+
+  const riskClock = deps.clock ?? localClock
+
+  function recordInitialSnapshot(accountId: string, time: number, cash: string, currency: string) {
+    const win = dayWindow(riskClock, time)
+    const reason = time <= win.start + 60_000 ? ('day_roll' as const) : ('cashflow' as const)
+    write({
+      type: 'snapshot.add',
+      account: accountId,
+      snapshots: [{ time, equity: cash, wallet: cash, unrealized: '0', currency, source: 'derived', reason }],
+    })
+  }
+
+  function equityOf(
+    account: Account,
+    positions: readonly PositionRow[],
+    specs: ReadonlyMap<string, InstrumentSpec>,
+    lossPrices: Prices,
+    now: number,
+  ): EquityReading | null {
+    if (account.venue || (account.external && account.source !== 'replay')) return venueReportedEquity(account)
+    const summary = ledger.derive().summary(account.id)
+    if (!summary) return null
+    if (!fundsKnown(account) && !summary.cashflows.some((flow) => flow.currency === account.currency)) return null
+    let unrealized = ZERO
+    for (const row of positions) {
+      if (dec(row.qty).isZero()) continue
+      const spec = specs.get(row.instrument)
+      const last = lossPrices.get(row.instrument)
+      if (!spec || last === undefined) return null
+      const money = unrealizedPnl({ qty: row.qty, avgPrice: row.avgPrice, lots: row.lots }, spec, last)
+      if (!money || money.currency !== account.currency) return null
+      unrealized = unrealized.plus(dec(money.amount))
+    }
+    const wallet = dec(summary.balance)
+    return {
+      equity: canon(wallet.plus(unrealized)),
+      currency: account.currency,
+      wallet: canon(wallet),
+      unrealized: canon(unrealized),
+      source: 'derived',
+      at: now,
+    }
+  }
+
+  function ensureDaySnapshot(account: Account, window: DayWindow, now: number, equity: EquityReading | null) {
+    if (!equity) return
+    const existing = ledger.queryAll({ kind: 'accountSnapshots', account: account.id }) as AccountSnapshot[]
+    if (
+      existing.some(
+        (snap) => snap.deletedAt === null && snap.time >= window.start && snap.time < window.end && snap.currency === equity.currency,
+      )
+    )
+      return
+    const run =
+      account.source === 'manual' || account.source === 'import'
+        ? (request: LedgerAction) => ledger.action(request, 'ui')
+        : account.source === 'paper' || account.source === 'replay'
+          ? write
+          : account.external?.provider
+            ? adapterWriters.get(account.external.provider)
+            : undefined
+    if (!run) return
+    run({
+      type: 'snapshot.add',
+      account: account.id,
+      snapshots: [
+        {
+          time: now,
+          equity: equity.equity,
+          wallet: equity.wallet,
+          unrealized: equity.unrealized,
+          currency: equity.currency,
+          source: equity.source,
+          reason: 'day_roll',
+        },
+      ],
+    })
+  }
 
   const guard = createRiskGuard({
     ledger,
@@ -1296,6 +1390,8 @@ export function createGateway(deps: GatewayDeps) {
     onChange: () => bump(),
     notionalPriceOf: (account, ref) => notionalPrice(venueFor(account), account, ref).mark,
     lossPriceOf: (account, ref, qty) => lossPrice(venueFor(account), account, ref, qty),
+    equityOf,
+    ensureDaySnapshot,
   })
   const pollMs = deps.riskPollMs ?? 1000
   const poll = pollMs > 0 ? setInterval(() => guard.syncAll(), pollMs) : null
@@ -6801,6 +6897,7 @@ export function createGateway(deps: GatewayDeps) {
         cashflows: [{ time: start, kind: 'deposit', currency: input.currency, amount: cash, note: '回放初始资金' }],
       })
       if (!deposited.ok) log.warn('execution', `起始资金没能记进台账：${messageText(deposited.message)}`)
+      else recordInitialSnapshot(created.id, start, cash, input.currency)
     }
     bump()
     log.info('execution', `开了回放账户「${input.name}」`)
@@ -7103,13 +7200,15 @@ export function createGateway(deps: GatewayDeps) {
         'ledger',
         created.ok ? /*i18n*/ { id: 'execution.ledger.noAccountId', message: '台账没有返回账户号' } : created.message,
       )
+    const paperAt = deps.paper.feed.now()
     const deposited = write({
       type: 'cashflow.add',
       account: created.id,
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 资金流水的备注是存档文字，不随界面语言变
-      cashflows: [{ time: deps.paper.feed.now(), kind: 'deposit', currency, amount: cash, note: '模拟盘初始资金' }],
+      cashflows: [{ time: paperAt, kind: 'deposit', currency, amount: cash, note: '模拟盘初始资金' }],
     })
     if (!deposited.ok) log.warn('execution', `模拟盘起始资金没能记进台账：${messageText(deposited.message)}`)
+    else recordInitialSnapshot(created.id, paperAt, cash, currency)
     bump()
     log.info('execution', `开了模拟盘账户「${input.name}」`)
     return { ok: true, id: created.id }
@@ -7158,12 +7257,13 @@ export function createGateway(deps: GatewayDeps) {
     const result = transaction(() => {
       const reset = write({ type: 'account.reset', account: accountId })
       if (!reset.ok) return reset
-      return write({
+      const resetAt = deps.paper!.feed.now()
+      const deposited = write({
         type: 'cashflow.add',
         account: accountId,
         cashflows: [
           {
-            time: deps.paper!.feed.now(),
+            time: resetAt,
             kind: 'deposit',
             currency: account.currency,
             amount: meta.initialCash,
@@ -7172,6 +7272,8 @@ export function createGateway(deps: GatewayDeps) {
           },
         ],
       })
+      if (deposited.ok) recordInitialSnapshot(accountId, resetAt, meta.initialCash, account.currency)
+      return deposited
     })
     if (!result.ok) return reject('ledger', result.message)
     bump()

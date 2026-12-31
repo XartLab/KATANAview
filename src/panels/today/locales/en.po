@@ -7,6 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/panels/today/TodayBody.tsx
+msgid "；"
+msgstr "; "
+
 #. placeholder {0}: pending.length
 #. placeholder {1}: pending[0].text
 #: src/panels/today/TodayBody.tsx
@@ -26,12 +30,24 @@ msgid "今日已平净盈亏、成交和消息"
 msgstr ""
 
 #: src/panels/today/TodayBody.tsx
+msgid "今日盈亏"
+msgstr "Today's P&L"
+
+#: src/panels/today/TodayBody.tsx
+msgid "从 {since} 算起"
+msgstr "since {since}"
+
+#: src/panels/today/TodayBody.tsx
 msgid "估算已平净盈亏"
 msgstr ""
 
 #: src/panels/today/TodayBody.tsx
 msgid "全部策略"
 msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "其他 {otherText} {ccy}"
+msgstr "Other {otherText} {ccy}"
 
 #: src/panels/today/TodayBody.tsx
 msgid "最大回撤"
@@ -91,6 +107,18 @@ msgid "昨日无同类平仓"
 msgstr ""
 
 #: src/panels/today/TodayBody.tsx
+msgid "有仓位缺行情"
+msgstr "Positions missing price"
+
+#: src/panels/today/TodayBody.tsx
+msgid "有其他币种未换算"
+msgstr "Other currencies unconverted"
+
+#: src/panels/today/TodayBody.tsx
+msgid "有未换算的出入金"
+msgstr "Unconverted transfers"
+
+#: src/panels/today/TodayBody.tsx
 msgid "服务断线，策略状态未知"
 msgstr ""
 
@@ -139,12 +167,20 @@ msgid "笔委托"
 msgstr ""
 
 #: src/panels/today/TodayBody.tsx
+msgid "缺今日起点权益"
+msgstr "Missing start-of-day equity"
+
+#: src/panels/today/TodayBody.tsx
 msgid "缺净额"
 msgstr ""
 
 #: src/panels/today/TodayBody.tsx
 msgid "缺可比净额"
 msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "缺实时权益"
+msgstr "Missing live equity"
 
 #: src/panels/today/TodayBody.tsx
 msgid "缺开仓成本或费用币种不一致"

@@ -19,14 +19,19 @@
 import {
   canon,
   D,
+  dayWindow,
   dec,
+  localClock,
+  type Clock,
   type Dec,
   exitLegOf,
   isMultiple,
   messageText,
   parseDec,
+  venueReportedEquity,
   type DirectExchange,
   type Account,
+  type AccountSnapshot,
   type AccountSource,
   type BitSnapshot,
   bitSnapshotFrom,
@@ -229,6 +234,7 @@ export type VenueReportsDeps = {
   ensureSpec: (instrument: string) => InstrumentSpec | null
   transaction: <T>(run: () => T) => T
   now: () => number
+  clock?: Clock
   log: Logger
   /**
    * 写完了（让界面跟上、做入账以后的动作）。changed、updated、siblingsClosed 都在事务提交以后调，不许往外抛：
@@ -474,10 +480,36 @@ export function createVenueReports(deps: VenueReportsDeps) {
     )
   }
 
+  const clock = deps.clock ?? localClock
+
   function setVenue(account: Account, venue: VenueMeta): boolean {
     const result = write({ type: 'account.update', account: account.id, patch: { venue } })
     if (!result.ok) log.warn('execution', `交易所账户的状态没写进去：${messageText(result.message)}`)
     return result.ok
+  }
+
+  function ensureDaySnapshot(account: Account, at: number) {
+    const reading = venueReportedEquity(account)
+    if (!reading) return
+    const win = dayWindow(clock, at)
+    const existing = ledger.queryAll({ kind: 'accountSnapshots', account: account.id }) as AccountSnapshot[]
+    if (existing.some((snap) => snap.deletedAt === null && snap.time >= win.start && snap.time < win.end && snap.currency === reading.currency))
+      return
+    write({
+      type: 'snapshot.add',
+      account: account.id,
+      snapshots: [
+        {
+          time: at,
+          equity: reading.equity,
+          wallet: reading.wallet,
+          unrealized: reading.unrealized,
+          currency: reading.currency,
+          source: 'exchange',
+          reason: 'day_roll',
+        },
+      ],
+    })
   }
 
   const venueOf = (account: Account): VenueMeta =>
@@ -1156,6 +1188,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
           link: 'connected',
           linkAt: venue.link === 'connected' ? venue.linkAt : bit.at,
         })
+        if (outcome.ok) ensureDaySnapshot(findAccount(identity) ?? account, bit.at)
       })
       if (outcome.ok) deps.changed()
       return outcome
@@ -1228,6 +1261,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
         ...(baseAt === undefined || data.hedge ? {} : { baseAt }),
         ...(managedFrom === undefined || data.hedge ? {} : { managedFrom }),
       })
+      if (data.balances) ensureDaySnapshot(findAccount(identity) ?? fresh, data.at)
       siblings.push(...closeSiblings(fresh))
       prune(fresh)
       if (data.audit) {
@@ -1349,12 +1383,18 @@ export function createVenueReports(deps: VenueReportsDeps) {
     prune(account)
     const venue = venueOf(account)
     const moved = data.books !== undefined && JSON.stringify(data.books) !== JSON.stringify(venue.positions)
-    if (data.balances || moved)
+    if (data.balances || moved) {
+      const at = deps.now()
       setVenue(account, {
         ...venue,
-        ...(data.balances ? balancesOf(venue, data.balances, deps.now()) : {}),
+        ...(data.balances ? balancesOf(venue, data.balances, at) : {}),
         ...(moved ? { positions: [...data.books!] } : {}),
       })
+      if (data.balances) {
+        const updated = (ledger.queryAll({ kind: 'accounts' }) as Account[]).find((item) => item.id === account.id)
+        if (updated) ensureDaySnapshot(updated, at)
+      }
+    }
     return outcome
   }
 
