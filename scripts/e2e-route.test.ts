@@ -1,12 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import {
-  balanceSuiteArgs,
-  hasExplicitE2ePaths,
-  parseShardFlag,
-  pickShardSpecs,
-  routeE2eArgs,
-} from './e2e-route.mjs'
+import { balanceSuiteArgs, hasExplicitE2ePaths, parseShardFlag, pickShardSpecs, routeE2eArgs } from './e2e-route.mjs'
 
 describe('routeE2eArgs', () => {
   it('没有路径参数：两套都跑，参数原样（CI 分片）', () => {

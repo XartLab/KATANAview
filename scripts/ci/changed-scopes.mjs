@@ -103,7 +103,7 @@ export function affectedPackages(files, graph) {
       includeRoot = true
       continue
     }
-    if (/^scripts\//.test(file)) {
+    if (file.startsWith('scripts/')) {
       includeScripts = true
       continue
     }
