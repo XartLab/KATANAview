@@ -61,6 +61,28 @@ const PAGES: Record<string, string> = {
   '/static-empty': `<!doctype html><html><body style="margin:0">
     <div id="pane" style="width:400px;padding:12px;"><p>纯静态面板，无骨架无异步请求</p></div>
   </body></html>`,
+  '/skeleton-dup-rows': `<!doctype html><html><body style="margin:0">
+    <div id="pane" style="width:400px;padding:12px;">
+      <div class="kc-mini" aria-busy="true" style="height:24px;">loading 1</div>
+      <div class="kc-mini" aria-busy="true" style="height:24px;">loading 2</div>
+    </div>
+    <script>
+      fetch('/api/data').then((r) => r.json()).then(() => {
+        const rows = document.querySelectorAll('.kc-mini')
+        rows[0].removeAttribute('aria-busy')
+        rows[0].style.height = '24px'
+        rows[0].textContent = 'row 1 ok'
+        rows[1].removeAttribute('aria-busy')
+        rows[1].style.height = '96px'
+        rows[1].textContent = 'row 2 taller'
+      })
+    </script>
+  </body></html>`,
+  '/skeleton-stuck': `<!doctype html><html><body style="margin:0">
+    <div id="pane" style="width:400px;padding:12px;">
+      <div id="stuck" class="kc-mini" aria-busy="true" style="height:36px;">still loading</div>
+    </div>
+  </body></html>`,
 }
 
 beforeAll(async () => {
@@ -140,5 +162,20 @@ describe('panel-sweep skeleton-match 与 delayed-layout-shift（真浏览器坏/
     expect(res.skeletonMatch.findings.some((f) => f.rule === 'skeleton-not-measured')).toBe(true)
     expect(res.layoutShift.status).toBe('not-measured')
     expect(res.layoutShift.findings.some((f) => f.rule === 'delayed-layout-shift-not-measured')).toBe(true)
+  })
+
+  it('同类多行骨架按元素身份分别检查：首行对齐但次行错位时不会漏报', async () => {
+    const res = await runPath('/skeleton-dup-rows')
+    expect(res.skeletonMatch.checked).toBe(2)
+    expect(res.skeletonMatch.status).toBe('failed')
+    expect(res.skeletonMatch.findings.some((f) => f.rule === 'skeleton-mismatch')).toBe(true)
+  })
+
+  it('等待结束仍未退出加载态的骨架：报 not-measured，不当作通过', async () => {
+    const res = await runPath('/skeleton-stuck')
+    expect(res.skeletonMatch.status).toBe('not-measured')
+    expect(res.skeletonMatch.checked).toBe(0)
+    expect(res.skeletonMatch.notMeasuredCount).toBe(1)
+    expect(res.skeletonMatch.findings.some((f) => f.rule === 'skeleton-still-loading')).toBe(true)
   })
 })

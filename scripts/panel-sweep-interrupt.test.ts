@@ -174,4 +174,27 @@ describe('panel-sweep interrupt（真浏览器坏/好夹具）', () => {
     expect(empty.checked).toBe(0)
     expect(empty.findings.some((f) => f.rule === 'interrupt-not-measured')).toBe(true)
   })
+
+  it('静态控件无动画且未传 reset：探测后恢复初始展开状态并报 not-measured', async () => {
+    const page = await browser.newPage({ viewport: { width: 640, height: 480 } })
+    try {
+      await page.setContent(`
+        <div id="pane">
+          <button id="static-toggle" aria-expanded="false">静态折叠</button>
+        </div>
+        <script>
+          const btn = document.getElementById('static-toggle')
+          btn.addEventListener('click', () => {
+            btn.setAttribute('aria-expanded', String(btn.getAttribute('aria-expanded') !== 'true'))
+          })
+        </script>
+      `)
+      const res = await runInterruptCheck(page, { within: '#pane' })
+      expect(res.status).toBe('not-measured')
+      const after = await page.evaluate(() => document.getElementById('static-toggle')?.getAttribute('aria-expanded'))
+      expect(after).toBe('false')
+    } finally {
+      await page.close()
+    }
+  })
 })

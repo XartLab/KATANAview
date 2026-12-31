@@ -290,11 +290,13 @@ export function analyzeWalk({ targets, stops, ended, trap = null }: KeyboardWalk
 
   const reached = new Set(stops.map((stop) => stop.index).filter((index) => index >= 0))
   const missed = targets.filter((target) => !reached.has(target.index))
+  let limitSkipped = 0
 
   if (trap) {
     fail('keyboard-trap', '焦点被困住，按 Tab 无法离开该区域', trap.selector, trap.actual)
     missed.forEach(() => noteUnmeasured())
   } else if (ended === 'limit') {
+    limitSkipped = missed.length
     missed.forEach(() => noteUnmeasured())
     if (reached.size === 0) {
       return {
@@ -313,6 +315,14 @@ export function analyzeWalk({ targets, stops, ended, trap = null }: KeyboardWalk
         ],
         note: `0/${targets.length} targets reached within ${MAX_STOPS} Tab presses`,
       }
+    }
+    if (limitSkipped > 0 && findings.length < MAX_ITEMS) {
+      findings.push({
+        rule: 'keyboard-not-measured',
+        what: `超过 Tab 遍历上限，${limitSkipped} 个控件未测到（不算通过）`,
+        where: '#pane',
+        text: `${reached.size}/${targets.length} visited before limit`,
+      })
     }
   } else {
     for (const target of missed) {
@@ -354,8 +364,8 @@ export function analyzeWalk({ targets, stops, ended, trap = null }: KeyboardWalk
     )
   }
 
-  const checked = targets.length
-  const status = failedCount > 0 ? 'failed' : checked === 0 ? 'not-measured' : 'ok'
+  const checked = trap || ended === 'limit' ? reached.size : targets.length
+  const status = failedCount > 0 ? 'failed' : checked === 0 || limitSkipped > 0 ? 'not-measured' : 'ok'
   return {
     check: 'keyboard-walk',
     status,
