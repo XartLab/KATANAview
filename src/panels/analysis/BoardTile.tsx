@@ -9,6 +9,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useContext,
   useEffectEvent,
   useLayoutEffect,
   useMemo,
@@ -37,6 +38,7 @@ import { BoardCellContext } from '../../analysis/adapters/board-cell'
 import { BoardFocusContext, BoardRelatedContext, BoardStockContext } from '../../analysis/adapters/board-focus'
 import { isStock } from '../../analysis/stock-rail-model'
 import { AnalysisBody } from '../kit/analysis-body/AnalysisBody'
+import { PageGateContext } from '../kit/analysis-body/page-gate'
 import { BriefTile } from './BriefTile'
 import { MonitorTile } from './MonitorTile'
 import { TileInfo } from './TileInfo'
@@ -101,12 +103,16 @@ export const BoardTile = memo(function BoardTile({
     const back = await askSkipped(skips)
     if (back.length > 0) setSkips((old) => unskip(skipsOf(old, day), back))
   })
+  // 切走的页（BoardPage.tsx）不问；切回来时没取到的那格再取一次。
+  const gate = useContext(PageGateContext)
   const waiting = passed && past === null
   useEffect(() => {
     if (!waiting) return
-    const timer = setInterval(() => void recheck(), RECHECK_MS)
+    const timer = setInterval(() => {
+      if (gate?.shown() ?? true) void recheck()
+    }, RECHECK_MS)
     return () => clearInterval(timer)
-  }, [waiting])
+  }, [waiting, gate])
   const tool = tile.tools[shown] ?? tile.tools[0]
   const tabs = useTabMark(shown, tile.tools)
   const region = regionOf(tile)
@@ -173,6 +179,10 @@ export const BoardTile = memo(function BoardTile({
   // 不是取坏了，是本来就没有：不写「报错」，也不给「重试」。
   const absent =
     status === 'error' && (summary?.queries ?? []).every((query) => query.lastError === null || query.absent === true)
+  const again = useEffectEvent(() => {
+    if (status === 'timeout' || (status === 'error' && !absent)) fetch.retry?.()
+  })
+  useEffect(() => gate?.onShow(again), [gate])
   const reason =
     status === 'timeout'
       ? t`超时：${LOADING_TIMEOUT_MS / 1000} 秒没有回应`

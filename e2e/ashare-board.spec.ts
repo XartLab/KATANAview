@@ -105,12 +105,14 @@ async function narrowTile(cell: Locator, width: number) {
 }
 
 const board = (page: Page) => page.locator('.kc-board')
+/** 看过的页切走后还留着（BoardPage.tsx），只找亮着的这一页。 */
+const shownPage = (page: Page) => board(page).locator('.kc-board-page[data-shown="true"]')
 /** 换页在面板的工具条上（#3124），不在看板里。 */
 const pagesOf = (page: Page) => page.getByRole('tablist', { name: '看板的页' })
 /** 这一格不管现在停在哪个页签：按它叠着的一个页签找。 */
 const withTab = (page: Page, name: string) =>
-  board(page).locator('.kc-board-tile', { has: page.getByRole('tab', { name, exact: true }) })
-const tile = (page: Page, name: string) => board(page).locator(`.kc-board-tile[aria-label="${name}"]`)
+  shownPage(page).locator('.kc-board-tile', { has: page.getByRole('tab', { name, exact: true }) })
+const tile = (page: Page, name: string) => shownPage(page).locator(`.kc-board-tile[aria-label="${name}"]`)
 
 test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，点板块梯队筛到它，断开数据源每格写原因', async ({ page }) => {
   test.setTimeout(180_000)
@@ -673,6 +675,35 @@ test('刚点完换页就点格子的页签：页签不会被换页盖回去', as
   await expect(tab).toHaveAttribute('aria-selected', 'true')
 })
 
+test('「盘前盘中盘后」切回看过的页是原来那一份，马上有内容；换了日期，藏着的页丢掉，不摆旧日期的数', async ({
+  page,
+}) => {
+  test.setTimeout(180_000)
+  await openBoard(page, '盘前盘中盘后')
+  const go = (name: string) => pagesOf(page).getByRole('tab', { name }).click()
+  const pages = board(page).locator('.kc-board-page')
+  const ladder = shownPage(page).locator('[data-testid="ladder-replay"] [data-slot="ladder-row"]')
+  await go('盘中')
+  // 盘后也有连板回放：先等盘中真亮出来，记号才不会打在盘后上。
+  await expect(withTab(page, '封板盘口')).toBeVisible({ timeout: 40_000 })
+  await expect(ladder.first()).toBeVisible({ timeout: 40_000 })
+  await shownPage(page).evaluate((el) => el.setAttribute('data-mark', '旧'))
+  await go('盘后')
+  await expect(withTab(page, '复盘总结')).toBeVisible({ timeout: 40_000 })
+  // 藏着的那页点不到、读屏也念不到。
+  await expect(board(page).locator('.kc-board-page[data-mark="旧"]')).toHaveAttribute('aria-hidden', 'true')
+  await go('盘中')
+  await expect(shownPage(page)).toHaveAttribute('data-mark', '旧')
+  await expect(ladder).not.toHaveCount(0)
+
+  await go('盘后')
+  await expect(withTab(page, '复盘总结')).toBeVisible()
+  await fillDateTime(page.locator('.kc-pane'), '交易日的日期', '2026-09-29')
+  await expect(pages).toHaveCount(1)
+  await go('盘中')
+  await expect(shownPage(page)).not.toHaveAttribute('data-mark', '旧')
+})
+
 test('复盘总结的四段条：四格各有涨跌、形态与成交占比，点一段看分钟明细，三个指数能并排', async ({ page }) => {
   test.setTimeout(180_000)
   const errors: string[] = []
@@ -830,11 +861,11 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   const latest = tile(page, '涨停明细')
   // 选了题材，那句话占格头右边结论的位置；话里都带题材名或「题材」。
   const note = (name: string) => tile(page, name).locator('.kc-board-answer')
-  const themed = board(page)
+  const themed = shownPage(page)
     .locator('.kc-board-answer')
     .filter({ hasText: /分题材|「/ })
   const bodyTops = () =>
-    board(page)
+    shownPage(page)
       .locator('.kc-board-tile-body')
       .evaluateAll((bodies) => bodies.map((body) => body.getBoundingClientRect().top))
   const names = latest.locator('[data-row]')
@@ -842,7 +873,7 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   await expect(replay.getByRole('option').first()).toBeVisible()
   const cells = await replay.getByRole('option').count()
   await expect(themed).toHaveCount(0)
-  await expect(board(page).locator('[data-dim]')).toHaveCount(0)
+  await expect(shownPage(page).locator('[data-dim]')).toHaveCount(0)
 
   const tops0 = await bodyTops()
   await chips.nth(1).click()
@@ -885,9 +916,9 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   await expect(note('预测成交')).toHaveText('这格是全市场的数，不分题材')
   await expect
     .poll(async () => {
-      const tiles = await board(page).locator('.kc-board-tile:not(.is-idle)').count()
+      const tiles = await shownPage(page).locator('.kc-board-tile:not(.is-idle)').count()
       // 报头没有格头，短句只给读屏。
-      const said = board(page)
+      const said = shownPage(page)
         .locator('.kc-board-tile:not(.is-idle)')
         .filter({ has: page.locator('.kc-board-answer[title*="题材"], .kc-board-answer[title*="「"], > p.sr-only') })
       return tiles - (await said.count())
@@ -937,7 +968,7 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true')
   await page.keyboard.press('Escape')
   await expect(themed).toHaveCount(0)
-  await expect(board(page).locator('[data-dim]')).toHaveCount(0)
+  await expect(shownPage(page).locator('[data-dim]')).toHaveCount(0)
 
   // 窗口够宽：股票栏一直在右边，不用点；点一只换成它，Esc 换回默认的那只，不收栏。
   await page.setViewportSize({ width: 1920, height: 1080 })
