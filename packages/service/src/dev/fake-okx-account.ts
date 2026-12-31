@@ -159,6 +159,29 @@ export type FakeAccount = {
   allFills(): readonly OkxFillRaw[]
   /** 让 /trade/fills 跟真接口一样只给近 3 天（按 ts）；默认全给，因为这里的钟停在 2026-10。 */
   limitFills(now: () => number): void
+  /** 记一条资金费账单（/api/v5/account/bills-archive，type=8）。 */
+  addFundingBill(input: {
+    billId?: string
+    instId: string
+    ccy?: string
+    balChg: string
+    posBalChg?: string
+    pnl?: string
+    ts?: number | string
+    type?: string
+    subType?: string
+  }): {
+    billId: string
+    instId: string
+    instType: string
+    type: string
+    subType: string
+    ccy: string
+    balChg: string
+    posBalChg: string
+    pnl: string
+    ts: string
+  }
 }
 
 export type FakeAccountHooks = {
@@ -199,6 +222,18 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
   const positions = new Map<string, OkxPositionRaw>()
   const orders = new Map<string, OkxOrderRaw>()
   const fills: OkxFillRaw[] = []
+  const fundingBills: {
+    billId: string
+    instId: string
+    instType: string
+    type: string
+    subType: string
+    ccy: string
+    balChg: string
+    posBalChg: string
+    pnl: string
+    ts: string
+  }[] = []
   let fillsNow: (() => number) | null = null
   let lastPrice = '60000'
   const matchingQuotes = new Map<string, { bid: number; ask: number }>()
@@ -473,6 +508,22 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
               .reverse()
               .filter(
                 (item) => Number(item.billId) < after && Number(item.ts) >= (fillsNow ? fillsNow() - 3 * DAY_MS : 0),
+              )
+              .slice(0, Math.min(Number(query.limit ?? 100), 100)),
+          )
+        }
+        case '/api/v5/account/bills-archive': {
+          const after = query.after === undefined ? Number.POSITIVE_INFINITY : Number(query.after)
+          const begin = query.begin === undefined ? 0 : Number(query.begin)
+          const type = query.type
+          return ok(
+            [...fundingBills]
+              .reverse()
+              .filter(
+                (item) =>
+                  (type === undefined || item.type === type) &&
+                  Number(item.billId) < after &&
+                  Number(item.ts) >= begin,
               )
               .slice(0, Math.min(Number(query.limit ?? 100), 100)),
           )
@@ -1096,6 +1147,22 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     },
     allFills: () => fills,
     limitFills: (now) => void (fillsNow = now),
+    addFundingBill(input) {
+      const row = {
+        billId: input.billId ?? String((bill += 1)),
+        instId: input.instId,
+        instType: input.instId.endsWith('-SWAP') ? 'SWAP' : 'SPOT',
+        type: input.type ?? '8',
+        subType: input.subType ?? (Number(input.balChg) < 0 ? '173' : '174'),
+        ccy: input.ccy ?? 'USDT',
+        balChg: input.balChg,
+        posBalChg: input.posBalChg ?? '0',
+        pnl: input.pnl ?? '0',
+        ts: String(input.ts ?? tick()),
+      }
+      fundingBills.push(row)
+      return row
+    },
     seedHolding(options) {
       const push = { push: options?.push ?? false }
       api.setPosition({ posId: 'P-SEED', instId: 'BTC-USDT-SWAP', pos: '3', avgPx: '60000' }, push)

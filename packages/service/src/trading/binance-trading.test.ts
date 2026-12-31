@@ -882,4 +882,28 @@ describe('止盈止损丢了一步，仓位照样有人管', () => {
     await until(() => live(book.algos).length === 0, '后来撤掉了', 20_000)
     await stateIs(rig, stop, 'canceled')
   }, 30_000)
+
+  it('币安资金费初始同步与实时推送写入台账，重连复读同一 tranId 不重复记账（#2030）', async () => {
+    const t1 = Date.now() - 10_000
+    const rig = await start({
+      setup: (fake) => {
+        fake.accounts[0]!.settleFunding({ symbol: 'BTCUSDT', income: '-4.5', time: t1, tranId: 910001, push: false })
+      },
+    })
+    await until(() => rig.cashflows().length === 1, '首次同步写入资金费')
+    expect(rig.cashflows()).toMatchObject([
+      { dedupeKey: 'binance:income:910001', kind: 'funding', instrument: PERP, currency: 'USDT', amount: '-4.5' },
+    ])
+    const book = rig.fake.accounts[0]!
+    book.settleFunding({ symbol: 'BTCUSDT', income: '1.75', time: Date.now() - 1_000, tranId: 910002, push: true })
+    await until(() => rig.cashflows().length === 2, '实时资金费推送入账')
+    book.dropStreams()
+    await until(() => rig.accountOf(0)?.venue?.link === 'disconnected', '断开')
+    await until(() => rig.accountOf(0)?.venue?.link === 'connected', '重连')
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    expect(rig.cashflows().map((item) => [item.dedupeKey, item.amount])).toEqual([
+      ['binance:income:910001', '-4.5'],
+      ['binance:income:910002', '1.75'],
+    ])
+  })
 })

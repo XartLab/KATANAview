@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { messageText, type Account, type ReconcileRun, type Trade } from '@katanaview/ledger'
+import { messageText, type Account, type Cashflow, type ReconcileRun, type Trade } from '@katanaview/ledger'
 import type { LedgerWatchItem } from '@katanaview/market/wire/trading'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { MAIN_PRINCIPAL } from '../access.ts'
@@ -47,6 +47,7 @@ async function start(prepare: (okx: FakeOkx) => void = () => {}, daysAgo = 0) {
   const records = {
     accounts: new Map<string, Account>(),
     trades: new Map<string, Trade>(),
+    cashflows: new Map<string, Cashflow>(),
     reconcileRuns: new Map<string, ReconcileRun>(),
   }
   trading.host.stream('ledger.watch', {}, {
@@ -85,6 +86,7 @@ async function start(prepare: (okx: FakeOkx) => void = () => {}, daysAgo = 0) {
     accounts: () => [...records.accounts.values()],
     reconnect,
     trades: () => [...records.trades.values()],
+    cashflows: () => [...records.cashflows.values()].sort((a, b) => a.time - b.time),
   }
 }
 
@@ -397,5 +399,24 @@ describe('离上次核全超过 3 天', () => {
     expect(await reconnect()).toMatchObject({ status: 'ok', counts: { ours: 1, theirs: 1, matched: 1 } })
     expect(trades().map((item) => [item.execId, item.qty])).toEqual([['T-1', '0.01']])
     expect(accounts()[0]!.venue).toMatchObject({ baselined: true, mismatch: [] })
+  })
+
+  it('OKX 资金费账单写入台账，重连复读同一笔 billId 不重复记账（#2030）', async () => {
+    const t1 = Date.now() - 10_000
+    const t2 = Date.now() - 2_000
+    const { okx, reconnect, cashflows } = await start((fake) => {
+      fake.account.addFundingBill({ billId: '500001', instId: 'BTC-USDT-SWAP', balChg: '-3.25', ts: t1 })
+    })
+    expect(cashflows().map((item) => [item.dedupeKey, item.kind, item.instrument, item.currency, item.amount])).toEqual(
+      [['okx:bill:500001', 'funding', 'BTCUSDT-PERP.OKX', 'USDT', '-3.25']],
+    )
+    await reconnect()
+    expect(cashflows()).toHaveLength(1)
+    okx.account.addFundingBill({ billId: '500002', instId: 'BTC-USDT-SWAP', balChg: '1.1', ts: t2 })
+    await reconnect()
+    expect(cashflows().map((item) => [item.dedupeKey, item.amount])).toEqual([
+      ['okx:bill:500001', '-3.25'],
+      ['okx:bill:500002', '1.1'],
+    ])
   })
 })

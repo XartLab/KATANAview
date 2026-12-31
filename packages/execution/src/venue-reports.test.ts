@@ -6,6 +6,7 @@ import {
   createMemoryPort,
   legComment,
   type Account,
+  type Cashflow,
   type InstrumentInput,
   type Order,
   type ReconcileRun,
@@ -939,5 +940,26 @@ describe('重连后的成交核对：核全到哪一刻、读多少台账、留�
     gateway.reports.snapshot(IDENTITY, { ...sync(T + 1000, all), positions: position })
     expect(trades()).toHaveLength(2)
     expect(latest(ledger)).toMatchObject({ status: 'ok', counts: { ours: 1, theirs: 1, matched: 1 } })
+  })
+
+  it('快照与增量回报写入资金费流水（含双向持仓），同一交易所编号不重复记账（#2030）', async () => {
+    const { gateway, ledger } = await setup()
+    const flow = {
+      dedupeKey: 'okx:bill:8801',
+      time: T,
+      kind: 'funding' as const,
+      currency: 'USDT',
+      amount: '-2.75',
+      instrument: PERP,
+    }
+    const second = { ...flow, dedupeKey: 'okx:bill:8802', time: T + 1000, amount: '1.25' }
+    gateway.reports.snapshot(IDENTITY, { ...snapshot({ hedge: true }), cashflows: [flow] })
+    gateway.reports.snapshot(IDENTITY, { ...snapshot({ hedge: true }), cashflows: [flow, second] })
+    gateway.reports.update(IDENTITY, { ...snapshot({ hedge: true }), cashflows: [second] })
+    const cashflows = ledger.queryAll({ kind: 'cashflows' }) as Cashflow[]
+    expect(cashflows.map((item) => [item.dedupeKey, item.kind, item.instrument, item.currency, item.amount])).toEqual([
+      ['okx:bill:8801', 'funding', PERP, 'USDT', '-2.75'],
+      ['okx:bill:8802', 'funding', PERP, 'USDT', '1.25'],
+    ])
   })
 })
