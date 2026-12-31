@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**OKX and Binance funding fees are recorded in the ledger.** Perpetual funding settlements are synced into ledger cashflows and deduplicated by exchange bill or transaction ID, with live updates while connected and durable pagination across disconnects and restarts. Accounts that were already connected before this update sync funding fees forward from their last reconciled timestamp without backfilling earlier history. ([#2030](https://github.com/XartLab/KATANAview/issues/2030))"
+time: 2026-12-31T16:00:00+08:00

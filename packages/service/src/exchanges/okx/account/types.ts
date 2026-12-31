@@ -187,9 +187,16 @@ export type OkxAlgoPushRaw = {
   actualPx?: string
 }
 
-/** 私有 WebSocket 推来的东西：四个频道的数据；密钥被拒（rejected：无效、环境不符、口令错、签名错……）；别的订阅错误（failed）。 */
+/** balance_and_position 频道推送（只取触发资金费补读所需的字段，OKX v5 文档 2026-12-31 核对）。 */
+export type OkxBalanceAndPositionRaw = {
+  pTime?: string
+  eventType?: string
+}
+
+/** 私有 WebSocket 推来的东西：账户、资金费事件、持仓、委托、算法单推送；密钥被拒（rejected）；别的订阅错误（failed）。 */
 export type OkxPrivatePush =
   | { kind: 'balance'; data: OkxBalanceRaw[] }
+  | { kind: 'funding'; data: OkxBalanceAndPositionRaw[] }
   | { kind: 'positions'; data: OkxPositionRaw[] }
   | { kind: 'orders'; data: OkxOrderRaw[] }
   | { kind: 'algo'; data: OkxAlgoPushRaw[] }

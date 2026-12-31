@@ -27,6 +27,16 @@ const FUNDS_GAP_MS = 1_000
 const FUNDS_SOON_MS = 100
 /** 订阅被临时拒了（限频、币安那头出错）隔多久再订。 */
 const RESUBSCRIBE_MS = 5_000
+/**
+ * 收到 ACCOUNT_UPDATE(FUNDING_FEE) 推送后往回多查 60 秒（#2030）：
+ * 覆盖币安 REST recvWindow 上限（60 秒）、时钟偏差及 WS 推送与 /fapi/v1/income 结算时间戳的边界差；
+ * 重复记录由台账按 binance:income:<tranId> 去重。
+ */
+const FUNDING_LOOKBACK_MS = 60_000
+/** 币安 WS 资金费推送常早于 /fapi/v1/income 落库（实机可达 1.5 秒以上）：未拉到新记录时按退避再查这么多次。 */
+const FUNDING_EMPTY_RETRIES = 6
+/** 判定某条新拉到的资金费就是这次 WS 推送对应结算的容差（毫秒）：窄于 60 秒回查窗，避免把前一次已落库的旧记录误判成新结算而提前停试。 */
+const FUNDING_MATCH_SLACK_MS = 5_000
 
 type SpotReport = {
   s: string
@@ -127,7 +137,12 @@ export function createBinanceStream(options: {
     const next = spotUp && perpUp
     if (next === up || closed) return
     up = next
-    if (!up) fundingFails = 0
+    if (!up) {
+      fundingFails = 0
+      fundingEmptyTries = 0
+      fundingExpectedAt = null
+      fundingFrom = null
+    }
     onLink(up ? 'up' : 'down')
   }
 
@@ -159,6 +174,9 @@ export function createBinanceStream(options: {
 
   let fundingBusy = false
   let fundingFrom: number | null = null
+  let fundingExpectedAt: number | null = null
+  let fundingEmptyTries = 0
+  const fundingSeen = new Set<string>()
   function touchFunding(from: number, delay = FUNDS_SOON_MS) {
     fundingFrom = fundingFrom === null ? from : Math.min(fundingFrom, from)
     if (fundingBusy) return
@@ -173,10 +191,27 @@ export function createBinanceStream(options: {
       return
     }
     let failed = false
+    let emptyDelay: number | null = null
     try {
       const cashflows = await reader.funding(from, now())
       fundingFails = 0
-      if (!closed && up && cashflows.length > 0) push({ kind: 'cashflows', cashflows })
+      const fresh = cashflows.filter((item) => !fundingSeen.has(item.dedupeKey))
+      for (const item of fresh) fundingSeen.add(item.dedupeKey)
+      if (!closed && up && fresh.length > 0) push({ kind: 'cashflows', cashflows: fresh })
+      const expectedAt = fundingExpectedAt
+      const matched = expectedAt !== null && fresh.some((item) => item.time >= expectedAt - FUNDING_MATCH_SLACK_MS)
+      if (matched) {
+        fundingExpectedAt = null
+        fundingEmptyTries = 0
+      } else if (expectedAt !== null && !closed && up) {
+        if (fundingEmptyTries < FUNDING_EMPTY_RETRIES) {
+          emptyDelay = backoffDelay(fundingEmptyTries++, tuning.backoff)
+          fundingFrom = fundingFrom === null ? from : Math.min(fundingFrom, from)
+        } else {
+          fundingExpectedAt = null
+          fundingEmptyTries = 0
+        }
+      }
     } catch (error) {
       failed = true
       log(`funding: ${asExchangeError(error).message}`)
@@ -185,7 +220,10 @@ export function createBinanceStream(options: {
       fundingBusy = false
     }
     if (fundingFrom !== null && !closed && up)
-      touchFunding(fundingFrom, failed ? backoffDelay(fundingFails++, tuning.backoff) : FUNDS_SOON_MS)
+      touchFunding(
+        fundingFrom,
+        failed ? backoffDelay(fundingFails++, tuning.backoff) : (emptyDelay ?? FUNDS_SOON_MS),
+      )
   }
 
   // ---- 委托、成交 ----
@@ -449,14 +487,19 @@ export function createBinanceStream(options: {
   }
   function perpMessage(text: string) {
     const outer = parse(text) as { data?: unknown } | undefined
-    const event = (outer?.data ?? outer) as { e?: string; E?: number; o?: unknown } | undefined
+    const event = (outer?.data ?? outer) as { e?: string; E?: number; T?: number; o?: unknown } | undefined
     switch (event?.e) {
       case 'ORDER_TRADE_UPDATE':
         return perpReport(event.o as PerpReport)
       case 'ALGO_UPDATE':
         return algoReport(event.o as AlgoReport, event.E ?? now())
       case 'ACCOUNT_UPDATE': {
-        if ((event as { a?: { m?: string } }).a?.m === 'FUNDING_FEE') touchFunding((event.E ?? now()) - 60_000)
+        if ((event as { a?: { m?: string } }).a?.m === 'FUNDING_FEE') {
+          const at = event.T ?? event.E ?? now()
+          fundingExpectedAt = fundingExpectedAt === null ? at : Math.max(fundingExpectedAt, at)
+          fundingEmptyTries = 0
+          touchFunding(Math.max(0, at - FUNDING_LOOKBACK_MS))
+        }
         return touchFunds()
       }
       case 'ACCOUNT_CONFIG_UPDATE':

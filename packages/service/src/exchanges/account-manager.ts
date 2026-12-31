@@ -89,7 +89,7 @@ export type AccountDriver<Push, Trade> = {
     heard: readonly string[]
     known: KnownInstruments
   }): Promise<FillsRead>
-  /** 双向持仓等不跑成交对账时，单独补读资金费等资金流水（#2030）。 */
+  /** 独立补读资金费等资金流水，与账户连接及成交对账解耦（#2030）。 */
   funding?(since: number | null): Promise<ReportedCashflow[]>
   /** 一条推送换成事件；比现有的旧的不要。 */
   apply(state: AccountState, push: Push): AccountEvent[]
@@ -184,6 +184,12 @@ const BUFFER_LIMIT = 2000
 /** 没补齐的成交先按 retryMs 退避着读几次，再往后隔这么久读一次（同 okx/account/manager.ts）。 */
 const REREADS = 10
 const REREAD_SLOW_MS = 600_000
+/**
+ * 资金费同步水位往回多读 60 秒（#2030）：
+ * 覆盖币安 REST recvWindow 上限（60 秒）、本机与交易所时钟偏差以及结算落库时间边界；
+ * 重叠区间内的记录由台账按交易所流水编号（dedupeKey）去重。
+ */
+const FUNDING_SLACK_MS = 60_000
 
 /** 数量本来就是基础币，不用换算；借用共用换算函数时给它的规格。 */
 export const BASE_UNITS: MetaByRef = {
@@ -353,8 +359,10 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
     let filling = false
     let refill = false
     let wake: () => void = () => {}
+    let fundingSyncing = false
+    let fundingAgain = false
+    let wakeFunding: () => void = () => {}
     let baselined = false
-    let fundingSyncedAt: number | null = null
     /** 推送里见过、还没确认入账的成交。 */
     const heard = new Set<string>()
     const alive = () => !ended && !closed
@@ -364,6 +372,7 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
       ended = true
       clearTimeout(retry)
       wake()
+      wakeFunding()
       driver.stream.close()
     }
 
@@ -516,6 +525,7 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
           broadcast()
           notify()
           void readFills({ onlyIfUnread: round !== 'unread' })
+          if (driver.funding) void syncFunding()
         } while (again && alive())
       } catch (error) {
         fail(error)
@@ -533,13 +543,79 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
         }
       })
 
+    const pauseFunding = (ms: number) =>
+      new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, ms)
+        wakeFunding = () => {
+          clearTimeout(timer)
+          resolve()
+        }
+      })
+
+    /** 独立同步资金费流水（单向、双向持仓通用，#2030）：失败只退避重试自身，不阻塞账户连接与成交 / 仓位同步。 */
+    async function syncFunding() {
+      const { config } = state
+      const loadFunding = driver.funding
+      if (!sink || !config || !loadFunding) return
+      if (fundingSyncing) {
+        fundingAgain = true
+        return wakeFunding()
+      }
+      fundingSyncing = true
+      const identity = identityOf(config.uid, record.env)
+      const hedge = isHedge(config)
+      let failed = 0
+      try {
+        while (alive() && link === 'live') {
+          fundingAgain = false
+          const connection = connections
+          try {
+            const known = await sink.fillsState(identity)
+            if (!alive() || link !== 'live') return
+            if (connection !== connections) continue
+            if (!known) return
+            const watermark = known.fundingCheckedTo ?? known.checkedTo
+            const targetTo = Math.max(1, now() - FUNDING_SLACK_MS)
+            const since = watermark && watermark > 0 ? Math.max(0, watermark - FUNDING_SLACK_MS) : null
+            const cashflows = await loadFunding(since)
+            if (!alive() || link !== 'live') return
+            if (connection !== connections) continue
+            failed = 0
+            sink.update(identity, {
+              orders: [],
+              fills: [],
+              cashflows,
+              funding: { checkedTo: targetTo, cursor: null },
+              hedge,
+              balances: null,
+            })
+            const committed = await sink.fillsState(identity)
+            if (!alive() || link !== 'live') return
+            if (connection !== connections) continue
+            if (!committed) return
+            if ((committed.fundingCheckedTo ?? 0) < targetTo) {
+              await pauseFunding(retryMs(failed++))
+              continue
+            }
+            if (fundingAgain) continue
+            return
+          } catch (error) {
+            if (!alive()) return
+            const failure = asExchangeError(error)
+            if (failure.final) return fail(failure)
+            log(`读资金流水失败，稍后再读：${failure.raw ?? (error instanceof Error ? error.message : String(error))}`)
+            await pauseFunding(retryMs(failed++))
+          }
+        }
+      } finally {
+        fundingSyncing = false
+      }
+    }
+
     /** 成交在后面接着读，读回上次核全的那一刻、丢掉过的都补齐为止；读的时候照常交易。 */
     async function readFills({ wait = 0, onlyIfUnread = false } = {}) {
       const { config } = state
-      if (!sink || !config) return
-      const hedge = isHedge(config)
-      const loadFunding = driver.funding
-      if (hedge && !loadFunding) return
+      if (!sink || !config || isHedge(config)) return
       if (filling) {
         refill = true
         return wake()
@@ -550,34 +626,6 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
       let failed = 0
       try {
         if (wait > 0) await pause(wait)
-        if (hedge && loadFunding) {
-          while (alive() && link === 'live') {
-            refill = false
-            const connection = connections
-            try {
-              const startedAt = now()
-              const cashflows = await loadFunding(
-                fundingSyncedAt === null ? null : Math.max(0, fundingSyncedAt - 30_000),
-              )
-              if (connection !== connections) continue
-              if (!alive() || link !== 'live') return
-              failed = 0
-              reportCashflows(cashflows)
-              fundingSyncedAt = startedAt
-              if (refill) continue
-              return
-            } catch (error) {
-              if (!alive()) return
-              const failure = asExchangeError(error)
-              if (failure.final) return fail(failure)
-              log(
-                `读资金流水失败，稍后再读：${failure.raw ?? (error instanceof Error ? error.message : String(error))}`,
-              )
-              await pause(retryMs(failed++))
-            }
-          }
-          return
-        }
         if (onlyIfUnread && !refill && !(await sink.fillsState(identity))?.unread) return
         while (alive() && link === 'live') {
           refill = false
@@ -639,6 +687,7 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
       }
       streamUp = false
       clearTimeout(retry)
+      wakeFunding()
       setLink('down', texts.down)
     })
     driver.stream.start((push) => {

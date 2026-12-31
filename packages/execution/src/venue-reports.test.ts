@@ -962,4 +962,69 @@ describe('重连后的成交核对：核全到哪一刻、读多少台账、留�
       ['okx:bill:8802', 'funding', PERP, 'USDT', '1.25'],
     ])
   })
+
+  it('资金费断点游标与水位同事务落盘：翻页中不推进 fundingCheckedTo，旧账户升级从 checkedTo 起算（#2030）', async () => {
+    const { gateway, ledger, accounts } = await setup()
+    gateway.reports.snapshot(IDENTITY, snapshot())
+    expect(gateway.reports.fillsState(IDENTITY)).toMatchObject({ fundingCheckedTo: 0, fundingCursor: null })
+
+    const first = {
+      dedupeKey: 'okx:bill:9001',
+      time: T - 2_000,
+      kind: 'funding' as const,
+      currency: 'USDT',
+      amount: '-1.5',
+      instrument: PERP,
+    }
+    const second = { ...first, dedupeKey: 'okx:bill:9002', time: T - 1_000, amount: '0.5' }
+    gateway.reports.update(IDENTITY, {
+      hedge: false,
+      orders: [],
+      fills: [],
+      balances: null,
+      cashflows: [first],
+      funding: { cursor: { after: '9001', targetTo: T } },
+    })
+    expect(gateway.reports.fillsState(IDENTITY)).toMatchObject({
+      fundingCheckedTo: 0,
+      fundingCursor: { after: '9001', targetTo: T },
+    })
+    expect((ledger.queryAll({ kind: 'cashflows' }) as Cashflow[]).map((item) => item.dedupeKey)).toEqual([
+      'okx:bill:9001',
+    ])
+
+    gateway.reports.update(IDENTITY, {
+      hedge: false,
+      orders: [],
+      fills: [],
+      balances: null,
+      cashflows: [second],
+      funding: { checkedTo: T, cursor: null },
+    })
+    expect(gateway.reports.fillsState(IDENTITY)).toMatchObject({ fundingCheckedTo: T, fundingCursor: null })
+    expect((ledger.queryAll({ kind: 'cashflows' }) as Cashflow[]).map((item) => item.dedupeKey)).toEqual([
+      'okx:bill:9001',
+      'okx:bill:9002',
+    ])
+
+    // 模拟旧版账户（有 checkedTo，但升级前没有 fundingCheckedTo / fundingCursor）：startup 将水位初始化为 checkedTo
+    const account = accounts()[0]!
+    const legacyVenue = { ...account.venue! }
+    delete legacyVenue.fundingCheckedTo
+    delete legacyVenue.fundingCursor
+    const adapter = ledger.claimAdapter('test')
+    expect(
+      adapter({
+        type: 'account.update',
+        id: account.id,
+        patch: { venue: { ...legacyVenue, checkedTo: T + 5_000 } },
+      }),
+    ).toMatchObject({ ok: true })
+    expect(gateway.reports.fillsState(IDENTITY)).toMatchObject({ fundingCheckedTo: null, fundingCursor: null })
+    gateway.reports.startup()
+    expect(gateway.reports.fillsState(IDENTITY)).toMatchObject({
+      fundingCheckedTo: T + 5_000,
+      fundingCursor: null,
+    })
+  })
 })

@@ -73,8 +73,9 @@ export function createReader(options: {
   now: () => number
   /** 换单以后多出来的一张，要撤掉。 */
   onExtra: (order: SurplusOrder) => void
+  log?: (message: string) => void
 }) {
-  const { env, spot, perp, ids, now } = options
+  const { env, spot, perp, ids, now, log } = options
   /** 这把密钥没有合约权限、或没开合约账户时只看现货。 */
   let hasPerp = true
 
@@ -422,6 +423,8 @@ export function createReader(options: {
       for (const row of rows) {
         const mapped = reportedFundingIncome(row)
         if (mapped) found.set(mapped.dedupeKey, mapped)
+        else if (row.incomeType === 'FUNDING_FEE' && Number(row.income) !== 0)
+          log?.(`跳过无法映射的币安资金费流水（tranId=${String(row.tranId)}，symbol=${row.symbol}）`)
       }
       const last = rows.reduce((most, row) => Math.max(most, row.time), 0)
       if (rows.length < PAGE || last <= start) break
@@ -447,10 +450,7 @@ export function createReader(options: {
     const readAt = now()
     const edge = readAt - HISTORY_MS
     const from = Math.max(edge, input.since ?? readAt - FIRST_MS)
-    const [names, cashflows] = await Promise.all([
-      candidates(from, input.state, input.heard, input.known),
-      funding(from, readAt),
-    ])
+    const names = await candidates(from, input.state, input.heard, input.known)
     const found = await Promise.all(
       names.map(async (name) => {
         const load = name.product === 'spot' ? spotTrades : perpTrades
@@ -502,7 +502,6 @@ export function createReader(options: {
       orders: [...orderOfId.values()].filter(
         (order) => !isLiveOrder(order) && order.filled > 0 && order.createdAt >= from,
       ),
-      cashflows,
     }
   }
 

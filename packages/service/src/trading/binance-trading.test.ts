@@ -946,4 +946,62 @@ describe('止盈止损丢了一步，仓位照样有人管', () => {
       { dedupeKey: 'binance:income:910201', kind: 'funding', instrument: PERP, currency: 'USDT', amount: '-3.5' },
     ])
   })
+
+  it('币安资金费接口初始失败不阻塞账户连接与下单成交，恢复后独立补齐（#2030）', async () => {
+    const rig = await start({
+      setup: (fake) => {
+        fake.fault('GET', '/fapi/v1/income', 'refuse')
+        fake.fault('GET', '/fapi/v1/income', 'refuse')
+        fake.accounts[0]!.settleFunding({
+          symbol: 'BTCUSDT',
+          income: '-2.1',
+          time: Date.now() - 10_000,
+          tranId: 910301,
+          push: false,
+        })
+      },
+    })
+    expect(rig.accountOf(0)?.venue?.link).toBe('connected')
+    const placed = await rig.place({ type: 'market', qty: '0.01' })
+    await stateIs(rig, placed.id, 'filled')
+    await until(
+      () => rig.cashflows().some((item) => item.dedupeKey === 'binance:income:910301'),
+      '资金费接口恢复后自动补齐',
+    )
+  })
+
+  it('币安收到 FUNDING_FEE 推送但 /fapi/v1/income 延迟可见时按退避重试直至入账（#2030）', async () => {
+    const rig = await start({
+      setup: (fake) => {
+        fake.accounts[0]!.settleFunding({
+          symbol: 'BTCUSDT',
+          income: '-1.2',
+          time: Date.now() - 15_000,
+          tranId: 910401,
+          push: false,
+        })
+      },
+    })
+    await until(() => rig.cashflows().length === 1, '首次同步写入较早一笔资金费')
+    const beforeCalls = rig.fake.requests.filter(
+      (item) => item.path === '/fapi/v1/income' && item.params.incomeType === 'FUNDING_FEE',
+    ).length
+    rig.fake.accounts[0]!.settleFunding({
+      symbol: 'BTCUSDT',
+      income: '-3.3',
+      time: Date.now() - 500,
+      tranId: 910402,
+      push: true,
+      hideForCalls: 2,
+    })
+    await until(() => rig.cashflows().length === 2, '延迟可见的资金费经退避重试入账')
+    const afterCalls = rig.fake.requests.filter(
+      (item) => item.path === '/fapi/v1/income' && item.params.incomeType === 'FUNDING_FEE',
+    ).length
+    expect(afterCalls - beforeCalls).toBeGreaterThanOrEqual(3)
+    expect(rig.cashflows().map((item) => [item.dedupeKey, item.amount])).toEqual([
+      ['binance:income:910401', '-1.2'],
+      ['binance:income:910402', '-3.3'],
+    ])
+  })
 })

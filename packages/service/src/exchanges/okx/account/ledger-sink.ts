@@ -239,17 +239,13 @@ export type FillRound = {
   stop: 'end' | 'reached' | 'capped'
   /** 上次核全以后下的、已经结束的委托。 */
   orders: AccountOrder[]
-  /** 这一轮同步到的资金费流水（#2030）。 */
-  cashflows?: ReportedCashflow[]
-  /** 资金费账单到了本轮翻页上限还没读完，下一轮顺着游标继续补齐（#2030）。 */
-  fundingCapped?: boolean
 }
 
 /** /trade/fills 给的时段：近 3 天（OKX v5 文档「Get transaction details (last 3 days)」，2026-12-26 核对）。 */
 const FILLS_WINDOW_MS = 3 * 24 * 60 * 60 * 1000
 
 /** 本机和交易所的钟最多差多少：差过 30 秒 OKX 就拒收请求（50102），读得到就在这以内。「已核全到」往前留这么多，重叠的再比一遍。 */
-const CLOCK_SLACK_MS = 30_000
+export const CLOCK_SLACK_MS = 30_000
 
 /** 两次读之间隔得比近 3 天还久：中间有一段两次都没读到，上次的不能接着用。 */
 export const fillsOverlap = (before: number, readAt: number): boolean =>
@@ -315,7 +311,6 @@ export function snapshotOf(
         reportedFill(fill.clientId ? fill : { ...fill, clientId: clientOfOrder.get(fill.orderId) ?? '' }, metas),
       )
       .filter(present),
-    ...(round?.cashflows?.length ? { cashflows: round.cashflows } : {}),
     ...reportedPositions(state, metas),
     balances: reportedBalances(state),
     level: state.config?.level ?? null,

@@ -36,8 +36,14 @@ const TRADE_WRITES = new Set([
   '/api/v5/trade/amend-algos',
 ])
 
-export type PrivateChannel = 'account' | 'positions' | 'orders' | 'orders-algo'
-export const PRIVATE_CHANNELS: readonly string[] = ['account', 'positions', 'orders', 'orders-algo']
+export type PrivateChannel = 'account' | 'balance_and_position' | 'positions' | 'orders' | 'orders-algo'
+export const PRIVATE_CHANNELS: readonly string[] = [
+  'account',
+  'balance_and_position',
+  'positions',
+  'orders',
+  'orders-algo',
+]
 
 type PushOptions = { push?: boolean }
 
@@ -159,7 +165,7 @@ export type FakeAccount = {
   allFills(): readonly OkxFillRaw[]
   /** 让 /trade/fills 跟真接口一样只给近 3 天（按 ts）；默认全给，因为这里的钟停在 2026-10。 */
   limitFills(now: () => number): void
-  /** 记一条资金费账单（/api/v5/account/bills-archive，type=8）。 */
+  /** 记一条资金费账单（/api/v5/account/bills-archive，type=8）；push=true 时同时推一条 balance_and_position(funding_fee)。 */
   addFundingBill(input: {
     billId?: string
     instId: string
@@ -170,6 +176,7 @@ export type FakeAccount = {
     ts?: number | string
     type?: string
     subType?: string
+    push?: boolean
   }): {
     billId: string
     instId: string
@@ -182,6 +189,8 @@ export type FakeAccount = {
     pnl: string
     ts: string
   }
+  /** 往 balance_and_position 私有频道推一条指定 eventType 的事件（如 funding_fee、deposit）。 */
+  pushBalanceAndPosition(eventType: string, ts?: number | string): void
 }
 
 export type FakeAccountHooks = {
@@ -1159,7 +1168,14 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         ts: String(input.ts ?? tick()),
       }
       fundingBills.push(row)
+      if (input.push) api.pushBalanceAndPosition('funding_fee', row.ts)
       return row
+    },
+    pushBalanceAndPosition(eventType, ts) {
+      const pTime = String(ts ?? tick())
+      hooks.push('balance_and_position', [
+        { pTime, eventType, balData: [{ ccy: 'USDT', cashBal: '10000', uTime: pTime }], posData: [] },
+      ])
     },
     seedHolding(options) {
       const push = { push: options?.push ?? false }

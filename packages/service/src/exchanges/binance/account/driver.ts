@@ -58,6 +58,7 @@ export function createBinanceDriver(options: {
     perp,
     ids,
     now,
+    log,
     onExtra: (order) => onExtra(order),
     spotSymbols: async () =>
       new Set(

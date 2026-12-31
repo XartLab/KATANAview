@@ -103,6 +103,7 @@ function createAccount(index: number, key: FakeKey, prices: Map<string, number>,
     asset: string
     time: number
     tranId: number
+    hiddenCalls: number
   }[] = []
   const spot = new Map([
     ['USDT', { free: 10_000, locked: 0 }],
@@ -643,7 +644,32 @@ function createAccount(index: number, key: FakeKey, prices: Map<string, number>,
             time: item.time,
             tranId: item.id,
           }))
-        const funding = fundingIncomes.filter((item) => item.time >= start && item.time <= end)
+        const wantsFunding = params.incomeType === undefined || params.incomeType === 'FUNDING_FEE'
+        const funding: {
+          symbol: string
+          incomeType: 'FUNDING_FEE'
+          income: string
+          asset: string
+          time: number
+          tranId: number
+        }[] = []
+        if (wantsFunding) {
+          for (const item of fundingIncomes) {
+            if (item.time < start || item.time > end) continue
+            if (item.hiddenCalls > 0) {
+              item.hiddenCalls -= 1
+              continue
+            }
+            funding.push({
+              symbol: item.symbol,
+              incomeType: item.incomeType,
+              income: item.income,
+              asset: item.asset,
+              time: item.time,
+              tranId: item.tranId,
+            })
+          }
+        }
         const rows =
           params.incomeType === 'FUNDING_FEE'
             ? funding
@@ -737,7 +763,7 @@ function createAccount(index: number, key: FakeKey, prices: Map<string, number>,
     age(days: number) {
       for (const row of [...orders, ...algos]) row.time -= days * 86_400_000
     },
-    /** 结算一笔资金费：写入 /fapi/v1/income，按需推送 ACCOUNT_UPDATE(FUNDING_FEE)。 */
+    /** 结算一笔资金费：写入 /fapi/v1/income，按需推送 ACCOUNT_UPDATE(FUNDING_FEE)；hideForCalls 可模拟 REST 延迟可见。 */
     settleFunding(input: {
       symbol: string
       income: string
@@ -745,6 +771,7 @@ function createAccount(index: number, key: FakeKey, prices: Map<string, number>,
       time?: number
       tranId?: number
       push?: boolean
+      hideForCalls?: number
     }) {
       const row = {
         symbol: input.symbol,
@@ -754,7 +781,7 @@ function createAccount(index: number, key: FakeKey, prices: Map<string, number>,
         time: input.time ?? Date.now(),
         tranId: input.tranId ?? nextId(),
       }
-      fundingIncomes.push(row)
+      fundingIncomes.push({ ...row, hiddenCalls: input.hideForCalls ?? 0 })
       wallet.usdt += Number(row.income)
       if (input.push !== false)
         send('perp', { e: 'ACCOUNT_UPDATE', E: row.time, T: row.time, a: { m: 'FUNDING_FEE', B: [], P: [] } })
