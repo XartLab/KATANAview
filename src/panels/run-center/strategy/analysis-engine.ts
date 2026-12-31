@@ -10,7 +10,7 @@ import {
   type EngineView,
 } from '@katanaview/market/wire/engine'
 import { engineTerms, commonQuote, symbolRef, type EngineDirectory } from '../../kit/engine-symbol'
-import { costSource } from '../../ledger-tables/order-trace-view'
+import { costSource, readTraceData } from '../../ledger-tables/order-trace-view'
 import { executionRows } from './execution-monitor'
 import { orderOwner, intentStrategies } from '../../ledger-tables/attribution'
 import { limitGapText } from '../../../connections/service/engine'
@@ -279,7 +279,11 @@ export function engineInstances(
       for (const row of executionRows(orders, 0, null)) {
         if (row.conflict || !row.children.length) continue
         row.order.executionMethod ??= 'split'
-        for (const child of row.children) child.executionMethod ??= 'split'
+        const parentId = !direct && row.children.every((o) => !!o.ledgerId) ? row.order.ledgerId : undefined
+        for (const child of row.children) {
+          child.executionMethod ??= 'split'
+          if (parentId) child.parentLedgerId = parentId
+        }
       }
     }
     const fills: BoardFill[] = rows.fills.map((row) => {
@@ -328,4 +332,27 @@ export function engineInstances(
         })),
     }
   })
+}
+
+// 台账镜像有时只保存场所委托号。只补本次快照中已逐单对上的父号，不写回台账。
+export function traceFromEngine(ledger: Ledger, source: EngineView | null, id: string | undefined) {
+  const data = readTraceData(ledger)
+  const target = id ? data.orders.find((o) => o.id === id) : undefined
+  if (!source || !target || ledger.accountById(target.accountId)?.external?.provider !== 'engine') return { data }
+  const matches = engineInstances(source, ledger).filter(
+    (i) => i.ledgerAccountId === target.accountId && i.orders.some((o) => o.ledgerId === id),
+  )
+  if (matches.length !== 1) return { data }
+  const instance = matches[0]!
+  const parents = new Map<string, string>()
+  for (const o of instance.orders) if (o.ledgerId && o.parentLedgerId) parents.set(o.ledgerId, o.parentLedgerId)
+  const owner = instance.id
+  if (!parents.size) return { data, owner }
+  const orders = data.orders.map((o) => {
+    const parentId = parents.get(o.id)
+    return parentId && !o.parentId && o.accountId === target.accountId && o.instrument === target.instrument
+      ? { ...o, parentId }
+      : o
+  })
+  return { data: { ...data, orders }, owner, parents }
 }

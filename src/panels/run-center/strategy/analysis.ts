@@ -2,7 +2,6 @@
 import { t } from '@lingui/core/macro'
 import {
   arrivalBook,
-  arrivalOf,
   canon,
   dec,
   parseDec,
@@ -62,7 +61,9 @@ const verdictText: Record<IntentVerdict, () => string> = {
 function event(step: TraceStep, order: BoardOrder): Pick<AuditRow, 'label' | 'detail'> | null {
   switch (step.stage) {
     case 'intent':
-      return step.time === null ? null : { label: t`策略要求下单`, detail: step.strategyId ?? order.strategyId }
+      return step.inherited || step.time === null
+        ? null
+        : { label: t`策略要求下单`, detail: step.strategyId ?? order.strategyId }
     case 'gate':
       return step.verdict === 'unknown'
         ? null
@@ -204,10 +205,12 @@ export function costFillsOf(instance: StrategyInstance | null, ledger: Ledger | 
       !instance.ledgerAccountId ||
       order.accountId !== instance.ledgerAccountId ||
       order.instrument !== row.instrumentId ||
-      !costSource(order, orders, data, instance.id)
+      order.side.toUpperCase() !== row.orderSide
     )
       continue
-    const arrival = arrivalOf(order, data)
+    const source = costSource(order, orders, data, instance.id)
+    if (!source) continue
+    const arrival = source.reference?.arrival
     const book = arrivalBook(arrival)
     const mid = book ? dec(book.bid).plus(book.ask).div(2) : null
     const bench: CostFill['bench'] =

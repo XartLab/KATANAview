@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { arrivalBook, arrivalOf, canon, dec, ZERO, type ArrivalBasis, type Dec } from '@katanaview/ledger'
+import { arrivalBook, canon, dec, ZERO, type ArrivalBasis, type Dec } from '@katanaview/ledger'
 import type { Bar } from '@katanaview/chart'
-import { validCostSource, type TraceData } from '../ledger-tables/order-trace-view'
+import { costSource, type TraceData } from '../ledger-tables/order-trace-view'
 import type { TradeTableRow } from '../ledger-tables/ledger-view'
 import { mergeByOrder } from '../ledger-tables/execution-tree'
 
@@ -59,7 +59,10 @@ export function qualityRows(trades: readonly TradeTableRow[], data: TraceData): 
       if (liquidity === 'taker') taker = taker.plus(amount)
     }
     const order = head.orderId ? orders.get(head.orderId) : undefined
-    const arrival = order && validCostSource(order, orders, data) ? arrivalOf(order, data) : null
+    const arrival =
+      order && order.accountId === head.accountId && order.instrument === head.instrument && order.side === head.side
+        ? costSource(order, orders, data)?.reference?.arrival
+        : null
     const book = arrivalBook(arrival)
     const mid = book ? dec(book.bid).plus(book.ask).div(2) : null
     // 没记手续费和手续费是 0 是两回事

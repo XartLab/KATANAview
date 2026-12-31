@@ -267,3 +267,94 @@ it('错误母单号不能把 BTC 报价带入 A 股成本或打开跨账户追�
     ledger.close()
   }
 })
+
+it('同号委托分账户重放，策略版本、算法、两张子单的三次成交与损耗来自同一批原始记录', async () => {
+  const records = costRecords()
+  for (const { key } of markets) {
+    const parent = records.orders.find((x) => x.id === key + '-parent')!
+    const first = records.orders.find((x) => x.id === key + '-slice-1')!
+    const second = records.orders.find((x) => x.id === key + '-slice-2')!
+    const intent = records.intents.find((x) => x.id === parent.intentId)!
+    const fill = records.trades.find((x) => x.orderId === first.id)!
+    const batch = records.batches.find((x) => x.id === parent.batchId)!
+    first.exchangeOrderId = 'same-1'
+    second.exchangeOrderId = 'same-2'
+    parent.qty = key === 'cn' ? '200' : '0.02'
+    parent.state = 'filled'
+    parent.filledQty = parent.qty
+    parent.avgPrice = first.avgPrice
+    parent.endedAt = second.endedAt
+    parent.slice = { method: { kind: 'twap', szLimit: first.qty, pxLimit: first.avgPrice!, timeInterval: '30' } }
+    const version = key + '-v2'
+    records.strategyVersions.push({
+      id: version,
+      strategyId: intent.strategyId!,
+      accountId: parent.accountId,
+      engine: 'sim',
+      fingerprint: key + '-config',
+      params: {},
+      parentId: null,
+      firstSeenAt: intent.time - 1,
+      batchId: batch.id,
+      origin: 'import',
+      rev: 0,
+      deletedAt: null,
+    })
+    batch.ids.strategyVersions.push(version)
+    intent.strategyVersionId = version
+    intent.request.qty = parent.qty
+    fill.qty = key === 'cn' ? '40' : '0.004'
+    const extra = structuredClone(fill)
+    extra.id = fill.id + '-part2'
+    extra.dedupeKey = extra.execId = 'part2'
+    extra.qty = key === 'cn' ? '60' : '0.006'
+    fill.time -= 20
+    fill.fees[0].amount = key === 'cn' ? '2' : '0.1'
+    extra.fees[0].amount = key === 'cn' ? '3' : '0.2'
+    records.trades.unshift(extra)
+    batch.ids.trades.push(extra.id)
+    for (const order of records.orders) {
+      if (order.parentId === parent.id && order !== first && order !== second) order.parentId = null
+    }
+  }
+  const port = createMemoryPort()
+  await port.commit(records)
+  await port.commit(records)
+  for (let replay = 0; replay < 2; replay++) {
+    const ledger = createLedger({ open: () => Promise.resolve(port) })
+    await ledger.ready
+    try {
+      const data = readTraceData(ledger)
+      const nodes = buildOrderProgress(data.orders, data.trades, data.intents, data.specs)
+      for (const { key, currency } of markets) {
+        const account = key + '-sim',
+          parent = key + '-parent',
+          id = key + '-slice-1'
+        const orders = data.orders.filter((o) => o.accountId === account && o.parentId === parent)
+        const trades = data.trades.filter((t) => orders.some((o) => o.id === t.orderId))
+        const [instance] = engineInstances(engineView(account, orders, trades), ledger)
+        const costs = costFillsOf(instance, ledger)
+        expect(costs.map((f) => f.method)).toEqual(['twap', 'twap', 'twap'])
+        expect(costReport(costs).sections).toMatchObject([
+          { currency, basis: 'mid', stats: { count: 3, orders: 2, cost: key === 'cn' ? '12' : '0.72' } },
+        ])
+        expect(nodes.get(parent)).toMatchObject({
+          progress: 1,
+          remainingQty: '0',
+          children: [{ order: { id } }, { order: { id: key + '-slice-2' } }],
+        })
+        expect(traceOrder(id, data)?.fills.map((f) => f.execId)).toEqual(['exec-' + id, 'part2'])
+        for (const cost of costs) {
+          const trace = traceOrder(cost.ledgerOrderId!, data)!
+          expect(trace.order.accountId).toBe(account)
+          expect(trace.steps[0]).toMatchObject({ strategyVersionId: key + '-v2', parentPrice: true })
+          expect(trace.fills.find((x) => x.execId === cost.tradeId)?.slippage.slippage).toMatchObject({
+            bps: key === 'cn' ? '10' : '1',
+          })
+        }
+      }
+    } finally {
+      ledger.close()
+    }
+  }
+})

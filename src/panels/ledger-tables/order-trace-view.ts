@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Fee, FillSlippage, Intent, Ledger, Order, Trade } from '@katanaview/ledger'
-import { canon, dec, exitLegOf, type InstrumentSpec } from '@katanaview/ledger'
+import { canon, dec, executionOrigin, type InstrumentSpec } from '@katanaview/ledger'
 import { readSpecs } from './ledger-view'
 
 // 订单追踪对话框读台账、把滑点与费用写成字：纯函数与读取，组件在 OrderTraceDialog.tsx。
@@ -21,57 +21,13 @@ export const readTraceData = (ledger: Ledger): TraceData => ({
 })
 
 // 到达价可能从母单继承。追踪数据包含所有账户，不能只核对最下面一张单。
-export function validCostSource(order: Order, orders: ReadonlyMap<string, Order>, data: TraceData) {
-  return costSource(order, orders, data) !== null
-}
-
 export function costSource(
   order: Order,
   orders: ReadonlyMap<string, Order | null>,
   data: Pick<TraceData, 'intents'>,
   strategy?: string,
 ) {
-  let method: NonNullable<Order['slice']>['method']['kind'] | undefined
-  const seen = new Set<string>()
-  let current: Order | undefined | null = order
-  while (current) {
-    if (
-      seen.has(current.id) ||
-      current.deletedAt !== null ||
-      current.accountId !== order.accountId ||
-      current.instrument !== order.instrument ||
-      current.side !== order.side
-    )
-      return null
-    seen.add(current.id)
-    if (current.slice) {
-      if (method && method !== current.slice.method.kind) return null
-      method = current.slice.method.kind
-    }
-    if (current.intentId) {
-      const intent = data.intents.get(current.intentId)
-      if (
-        !intent ||
-        intent.deletedAt !== null ||
-        intent.accountId !== order.accountId ||
-        intent.instrument !== order.instrument ||
-        (strategy && intent.strategyId && intent.strategyId !== strategy)
-      )
-        return null
-    }
-    if (
-      strategy &&
-      current.by === 'strategy' &&
-      !current.intentId &&
-      current.comment?.trim() &&
-      current.comment.trim() !== strategy
-    )
-      return null
-    if (!current.parentId) return { method }
-    if (exitLegOf(current)) return null
-    current = orders.get(current.parentId)
-  }
-  return null
+  return executionOrigin(order, data.intents, (id) => orders.get(id), strategy)
 }
 
 /** 滑点的基点：带符号（正 = 对我们不利），保留一位小数；算不出是 null。 */

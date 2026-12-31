@@ -530,10 +530,9 @@ msgstr "SSE Composite"
 msgid "下单数量"
 msgstr "Order quantity"
 
-#. placeholder {0}: strategy ?? ''
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
-msgid "下单策略 {0} 自动下的单"
-msgstr "Order placed automatically by strategy {0}"
+msgid "下单策略 {strategy} 自动下的单"
+msgstr ""
 
 #: src/panels/ledger-tables/TradeBar.tsx
 msgid "下单账户"
@@ -1223,6 +1222,10 @@ msgstr "Sent to venue"
 msgid "取消"
 msgstr "Cancel"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "取自母单"
+msgstr ""
+
 #: src/panels/ledger-tables/rebalance-rows.ts
 msgid "受可卖限制"
 msgstr "Capped by sellable quantity"
@@ -1282,9 +1285,18 @@ msgctxt "tooltip"
 msgid "台账和交易所对不上的成交与手续费"
 msgstr "Fills and fees that differ between the ledger and the exchange"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "台账委托号"
+msgstr ""
+
 #: src/panels/ledger-tables/ResetDialog.tsx
 msgid "台账已清空。"
 msgstr "Ledger cleared."
+
+#. placeholder {0}: step.fill.tradeId
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "台账成交 {0}"
+msgstr ""
 
 #: src/panels/ledger-tables/LedgerFrame.tsx
 msgid "台账是旧格式"
@@ -1473,6 +1485,10 @@ msgstr "At average price"
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "场所"
 msgstr "Exchange"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "场所委托号"
+msgstr ""
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "场所拒绝"
@@ -2058,6 +2074,11 @@ msgstr "Fill price"
 #: src/panels/ledger-tables/trades-columns.tsx
 msgid "成交价依据"
 msgstr "Fill price basis"
+
+#. placeholder {0}: step.fill.execId
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "成交号 {0}"
+msgstr ""
 
 #: src/panels/ledger-tables/position-risk.ts
 msgid "成交后空仓"
@@ -2993,6 +3014,14 @@ msgstr "Normal"
 msgid "母单"
 msgstr ""
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "母单意图"
+msgstr ""
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "母子关系来自引擎"
+msgstr ""
+
 #: src/panels/ledger-tables/OrderProgressCell.tsx
 msgid "母子单成交口径冲突"
 msgstr ""
@@ -3435,6 +3464,10 @@ msgctxt "下单来源"
 msgid "策略"
 msgstr "Strategy"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "策略下单 · 未报策略编号"
+msgstr ""
+
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "策略引擎已断开"
 msgstr ""
@@ -3447,8 +3480,21 @@ msgstr ""
 msgid "策略引擎没有起来"
 msgstr ""
 
+#. placeholder {0}: step.strategyVersionId
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "策略版本 {0}"
+msgstr ""
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "策略版本未报"
+msgstr ""
+
 #: src/panels/ledger-tables/ProtectDialog.tsx
 msgid "简单"
+msgstr ""
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "算法版本未报"
 msgstr ""
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
@@ -3691,6 +3737,7 @@ msgstr "Reading"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/journal-columns.tsx
 #: src/panels/ledger-tables/orders-columns.tsx
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
 #: src/panels/ledger-tables/position-book.ts
 #: src/panels/ledger-tables/trades-columns.tsx
 msgid "账户"

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
-  arrivalBook,
+  pricedIntent,
+  intentOf,
   canon,
   dec,
   exitLegOf,
@@ -138,7 +139,7 @@ function summarize(
   if (filled.gt(target)) return { ...conflict(order, 'overfill'), filledQty: canon(filled) }
   // 已按层汇好数量和到达价来源。每单仅调用一次台账节点计算，不在每行重新扫描整张表或递归追溯。
   const node = orderNode(
-    { ...order, intentId, filledQty: canon(filled), avgPrice },
+    { ...order, parentId: null, intentId, filledQty: canon(filled), avgPrice },
     { orders: [], trades: [], intents, specs },
   )
   return {
@@ -167,17 +168,8 @@ export function buildOrderProgress(
   // 正序传递最近的到达价，倒序汇总子单。环及其下游从根不可达，一律不算。
   for (const item of queue) {
     const { order } = item
-    const intent = order.intentId ? intents.get(order.intentId) : undefined
-    const book = arrivalBook(intent?.arrival)
-    item.intentId =
-      intent &&
-      intent.deletedAt === null &&
-      intent.accountId === order.accountId &&
-      intent.instrument === order.instrument &&
-      parseDec(book?.bid)?.gt(0) &&
-      parseDec(book?.ask)?.gt(0)
-        ? intent.id
-        : item.parent?.intentId
+    const intent = intentOf(order, intents)
+    item.intentId = order.intentId && !intent ? undefined : (pricedIntent(intent)?.id ?? item.parent?.intentId)
     item.children.sort((a, b) => a.order.createdAt - b.order.createdAt || a.order.id.localeCompare(b.order.id))
     for (const child of item.children) queue.push(child)
   }

@@ -9,6 +9,7 @@ import {
   formatQty,
   type Arrival,
   type ArrivalBasis,
+  type Ledger,
   traceOrder,
   traceRejected,
   type IntentBy,
@@ -20,7 +21,11 @@ import {
   type TraceStep,
 } from '@katanaview/ledger'
 import { CornerDownRight } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
+import { engineFresh } from '@katanaview/market/wire/engine'
+import { engine } from '../../connections/service/engine'
+import { useNow } from '../../ui/use-now'
+import { traceFromEngine } from '../run-center/strategy/analysis-engine'
 import { translateMessage } from '../../i18n/translate-message'
 import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -28,8 +33,16 @@ import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { ListTable, type ListColumn } from '../kit/table/ListTable'
 import type { PanelDialogProps } from '../kit/types'
-import { feeSummary, readTraceData, slippageBps, slippageTone } from './order-trace-view'
-import { ORDER_STATE_NAMES, ORDER_TYPE_NAMES, SIDE_NAMES, instrumentCode, orderKindText } from './ledger-view'
+import { feeSummary, slippageBps, slippageTone } from './order-trace-view'
+import {
+  ORDER_STATE_NAMES,
+  ORDER_TYPE_NAMES,
+  SIDE_NAMES,
+  instrumentCode,
+  orderKindText,
+  executionMethodLabel,
+  readAccounts,
+} from './ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from './use-ledger'
 import { buildOrderProgress, type OrderProgress } from './order-progress'
 import { OrderProgressCell, progressLabel } from './OrderProgressCell'
@@ -103,7 +116,7 @@ const BY_NAMES = (by: IntentBy | 'unknown', agent: string | null, strategy: stri
     case 'assistant_approved':
       return i18n._(msg`AI 助手 ${agent ?? ''} 提的单，人接受后才下`)
     case 'strategy':
-      return i18n._(msg`下单策略 ${strategy ?? ''} 自动下的单`)
+      return strategy ? i18n._(msg`下单策略 ${strategy} 自动下的单`) : i18n._(msg`策略下单 · 未报策略编号`)
     case 'external':
       return i18n._(msg`外部下单：交易所里别处下的单`)
     default:
@@ -125,7 +138,14 @@ const EVENT_NAMES: Record<OrderEventKind, MessageDescriptor> = {
 
 function TraceBody({ target }: { target: TraceParams }) {
   const { t } = useLingui()
-  const data = useLedgerRead(readTraceData)
+  const state = useSyncExternalStore(engine.subscribe, engine.get, engine.get)
+  const now = useNow(1000)
+  const source =
+    !state.code && state.view && !state.view.protocolMismatch && engineFresh(state.view, now) ? state.view : null
+  const id = 'orderId' in target ? target.orderId : undefined
+  const read = useCallback((ledger: Ledger) => traceFromEngine(ledger, source, id), [source, id])
+  const { data, owner, parents } = useLedgerRead(read)
+  const accounts = useLedgerRead(readAccounts)
   const places = useInstrumentPlaces()
   const [selected, setSelected] = useState<string | null>(null)
   const nodes = useMemo(() => buildOrderProgress(data.orders, data.trades, data.intents, data.specs), [data])
@@ -147,9 +167,19 @@ function TraceBody({ target }: { target: TraceParams }) {
     const p = places(instrument)
     switch (step.stage) {
       case 'intent': {
-        const who = BY_NAMES(step.by, step.agent, step.strategyId)
+        const who = BY_NAMES(step.by, step.agent, step.strategyId ?? owner ?? null)
         const where = step.arrival ? arrivalText(step.arrival) : t`没记到达价，滑点算不出`
-        return { stage: t`意图`, text: [who, where].filter(Boolean).join(' · '), unknown: step.by === 'unknown' }
+        const version =
+          step.by === 'strategy'
+            ? step.strategyVersionId
+              ? t`策略版本 ${step.strategyVersionId}`
+              : t`策略版本未报`
+            : ''
+        return {
+          stage: step.inherited ? t`母单意图` : t`意图`,
+          text: [who, version, step.parentPrice ? t`取自母单` : '', where].filter(Boolean).join(' · '),
+          unknown: step.by === 'unknown',
+        }
       }
       case 'gate': {
         if (step.verdict === 'unknown') return { stage: t`网关`, text: t`没有判定记录`, unknown: true }
@@ -175,6 +205,7 @@ function TraceBody({ target }: { target: TraceParams }) {
         const parts = [
           `${formatQty(step.fill.qty, p.qty)} @ ${formatPrice(step.fill.price, p.price)}`,
           fee ? t`费用 ${fee}` : '',
+          step.fill.execId ? t`成交号 ${step.fill.execId}` : t`台账成交 ${step.fill.tradeId}`,
           bps ? t`滑点 ${bps} bps（相对${basis ?? ''}）` : '',
         ]
         return { stage: t`成交`, text: parts.filter(Boolean).join(' · ') }
@@ -208,6 +239,10 @@ function TraceBody({ target }: { target: TraceParams }) {
     resolved.kind === 'order'
       ? headLine(resolved.trace.order)
       : `${i18n._(SIDE_NAMES[resolved.intent.request.side])}${i18n._(ORDER_TYPE_NAMES[resolved.intent.request.type])} ${resolved.intent.request.qty}`
+  const order = resolved.kind === 'order' ? resolved.trace.order : null
+  const accountId = resolved.kind === 'order' ? resolved.trace.order.accountId : resolved.intent.accountId
+  const account = accounts.find((x) => x.id === accountId)?.name ?? accountId
+  const method = resolved.kind === 'order' ? resolved.trace.method : undefined
   const tree = current ? relatedOrders(current, nodes) : []
   const spec = data.specs.get(instrument)
   const bps = current && slippageBps(current.slippage)
@@ -216,6 +251,24 @@ function TraceBody({ target }: { target: TraceParams }) {
       <div className="kc-ot-head" data-testid="order-trace-head">
         <strong>{instrumentCode(instrument)}</strong>
         <span>{head}</span>
+        <span title={accountId}>
+          {t`账户`} · {account}
+        </span>
+        {order && (
+          <span title={order.id}>
+            {order.exchangeOrderId ? t`场所委托号` : t`台账委托号`} · {order.exchangeOrderId || order.id}
+          </span>
+        )}
+        {order && parents && (parents.has(order.id) || current?.children.some((c) => parents.has(c.order.id))) && (
+          <span>{t`母子关系来自引擎`}</span>
+        )}
+        {method ? (
+          <span>
+            {executionMethodLabel(method)} · {t`算法版本未报`}
+          </span>
+        ) : (
+          (current?.scope === 'parent' || current?.scope === 'child') && <span>{executionMethodLabel('split')}</span>
+        )}
       </div>
       {current && (
         <section className="kc-ot-progress" aria-label={t`执行进度`}>
@@ -377,11 +430,12 @@ function treeColumns(
           className="kc-ot-select"
           type="button"
           aria-current={node.order.id === current ? 'true' : undefined}
-          title={node.order.id}
+          title={node.order.exchangeOrderId || node.order.id}
           onClick={() => select(node.order.id)}
         >
           {depth ? <CornerDownRight size={12} aria-hidden="true" /> : null}
-          {orderKindText(node.order)} · {formatDateTime(node.order.createdAt).split(' ').at(-1)}
+          {orderKindText(node.order)} ·{' '}
+          {node.order.exchangeOrderId || formatDateTime(node.order.createdAt).split(' ').at(-1)}
         </button>
       ),
     },
