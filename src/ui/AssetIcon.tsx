@@ -16,7 +16,7 @@ export const rowName = (row: AssetRow): string => row.instruments[0]?.instrument
 
 export function AssetIcon({ base, size = 28 }: { base: string; size?: number }) {
   const fallback = (
-    <span className="kc-asset-mark" style={{ width: size, height: size, fontSize: Math.max(8, size / 3) }}>
+    <span className="kc-asset-mark" style={{ width: size, height: size, fontSize: Math.max(10, size / 3) }}>
       {base.slice(0, 3)}
     </span>
   )

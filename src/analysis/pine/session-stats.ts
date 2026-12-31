@@ -33,17 +33,17 @@ export type SessionRow = {
 export const questionText = (outcome: SessionOutcome): string => {
   switch (outcome) {
     case 'gap_fill':
-      return t`缺口当天被回补`
+      return t`当天补缺口`
     case 'day_up':
       return t`当天收阳`
     case 'prior_high_break':
-      return t`突破前一日最高价`
+      return t`破前日高点`
     case 'prior_low_break':
-      return t`跌破前一日最低价`
+      return t`破前日低点`
     case 'first_bar_high_break':
-      return t`后面的 K 线突破第一根的最高价`
+      return t`破首根高点`
     case 'first_bar_low_break':
-      return t`后面的 K 线跌破第一根的最低价`
+      return t`破首根低点`
   }
 }
 

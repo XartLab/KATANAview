@@ -506,7 +506,7 @@ describe('分析组件的画法', () => {
     expect(html).toContain('kc-an-feed-type">Rocket launch')
     expect(html).not.toContain('rocket_launch')
     expect(html).toContain('kc-an-feed-type">odd_kind')
-    expect(html).toContain('kc-an-feed-detail">Robots+Space')
+    expect(html).toContain('kc-an-feed-detail" title="Robots+Space')
     expect(html.match(/kc-an-feed-detail/g)).toHaveLength(1)
     expect(html.match(/has-detail/g)).toHaveLength(1)
   })

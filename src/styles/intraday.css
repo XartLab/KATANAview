@@ -63,6 +63,8 @@
 }
 .kc-im-rule {
   max-width: 320px;
+  max-height: var(--radix-popover-content-available-height);
+  overflow-y: auto;
   font: var(--text-caption) var(--font-sans);
 }
 

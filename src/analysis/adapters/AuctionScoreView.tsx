@@ -241,6 +241,16 @@ export function AuctionScoreView({
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
       toggle(symbol)
+    } else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      event.preventDefault()
+      if ((event.key === 'ArrowRight') !== (open === symbol)) toggle(symbol)
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      const rows = [...(event.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[tabindex][role=row]') ?? [])]
+      const next = rows[rows.indexOf(event.currentTarget) + (event.key === 'ArrowDown' ? 1 : -1)]
+      if (next) {
+        event.preventDefault()
+        next.focus()
+      }
     }
   }
 
@@ -456,7 +466,7 @@ export function AuctionScoreView({
           )}
         </div>
       </div>
-      <div className="kc-as-list" role="table" aria-label={t`竞价评分`} aria-rowcount={filtered.length + 1}>
+      <div className="kc-as-list" role="treegrid" aria-label={t`竞价评分`} aria-rowcount={filtered.length + 1}>
         <div className="kc-as-row is-head" role="row">
           <span role="columnheader" className="kc-as-c-name">
             {t`名称`}
