@@ -192,14 +192,12 @@ describe('资金费算进今日盈亏与日亏 / 日盈限额（#3650）', () =>
     env.fake.setTime(day2)
     env.fake.feed(PERP, [rawPrint(day2 + 10, 99, 1)])
     const before = dec(env.ledger.derive().summary(env.account)!.balance)
-    const paid = env.ledger.action(
-      {
-        type: 'cashflow.add',
-        account: env.account,
-        cashflows: [{ time: day2 + 20, kind: 'funding', currency: 'USDT', amount: '-60', instrument: PERP }],
-      },
-      'ui',
-    )
+    const writeFunding = env.ledger.writer('funding')
+    const paid = writeFunding({
+      type: 'cashflow.add',
+      account: env.account,
+      cashflows: [{ time: day2 + 20, kind: 'funding', currency: 'USDT', amount: '-60', instrument: PERP }],
+    })
     expect(paid.ok).toBe(true)
     const delta = dec(env.ledger.derive().summary(env.account)!.balance).minus(before)
     expect(delta.toFixed()).toBe('-60')
@@ -221,14 +219,12 @@ describe('资金费算进今日盈亏与日亏 / 日盈限额（#3650）', () =>
     env.fake.feed(PERP, [rawPrint(t(10), 100, 10)])
     const day2 = START + 24 * HOUR
     env.fake.setTime(day2)
-    const received = env.ledger.action(
-      {
-        type: 'cashflow.add',
-        account: env.account,
-        cashflows: [{ time: day2 + 20, kind: 'funding', currency: 'USDT', amount: '60', instrument: PERP }],
-      },
-      'ui',
-    )
+    const writeFunding = env.ledger.writer('funding')
+    const received = writeFunding({
+      type: 'cashflow.add',
+      account: env.account,
+      cashflows: [{ time: day2 + 20, kind: 'funding', currency: 'USDT', amount: '60', instrument: PERP }],
+    })
     expect(received.ok).toBe(true)
     const view = env.gateway.risk.view(env.account)!
     expect(view.evaluation.pnl.total.toFixed()).toBe('60')
