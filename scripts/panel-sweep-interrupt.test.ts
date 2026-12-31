@@ -53,9 +53,9 @@ describe('panel-sweep interrupt（真浏览器坏/好夹具）', () => {
     `)
     expect(broken.status).toBe('failed')
     expect(broken.checked).toBeGreaterThanOrEqual(1)
-    expect(
-      broken.findings.some((f) => f.rule === 'interrupt-snapped-to-start' || f.rule === 'interrupt-jump'),
-    ).toBe(true)
+    expect(broken.findings.some((f) => f.rule === 'interrupt-snapped-to-start' || f.rule === 'interrupt-jump')).toBe(
+      true,
+    )
 
     const fixed = await runOnHtml(`
       <style>

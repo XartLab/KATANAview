@@ -157,13 +157,7 @@ type CandidateTrigger = {
   info: TradeControlInfo
 }
 
-function collectSafeTriggerCandidates({
-  within,
-  selector,
-}: {
-  within: string
-  selector: string
-}): CandidateTrigger[] {
+function collectSafeTriggerCandidates({ within, selector }: { within: string; selector: string }): CandidateTrigger[] {
   const root = within ? document.querySelector(within) : document.body
   if (!root) return []
   for (const prev of document.querySelectorAll('[data-dp-style]')) prev.removeAttribute('data-dp-style')

@@ -82,10 +82,7 @@ const sizeDelta = (a: FrameSample, b: FrameSample) => Math.max(Math.abs(a.w - b.
 export function geoStep(a: FrameSample, b: FrameSample): number {
   const turn = Math.abs((((((b.a || 0) - (a.a || 0)) % 360) + 540) % 360) - 180)
   if (turn > 0.01 || a.a || b.a) {
-    return Math.max(
-      dist(centre(a), centre(b)),
-      ((turn * Math.PI) / 180) * (Math.max(a.w, a.h, b.w, b.h) / 2),
-    )
+    return Math.max(dist(centre(a), centre(b)), ((turn * Math.PI) / 180) * (Math.max(a.w, a.h, b.w, b.h) / 2))
   }
   return Math.max(dist(centre(a), centre(b)), sizeDelta(a, b))
 }
@@ -131,14 +128,8 @@ export function analyzeInterrupt({
   const exitList = exit ?? []
   const exitSteps = exitList.slice(1).map((f, i) => geoStep(exitList[i], f))
   const exitFades = exitList.slice(1).map((f, i) => Math.abs(f.opacity - exitList[i].opacity))
-  const expected = Math.max(
-    median(steps.filter((d) => d > 0.01)),
-    median(exitSteps.filter((d) => d > 0.01)),
-  )
-  const expectedFade = Math.max(
-    median(fadeSteps.filter((d) => d > 0.001)),
-    median(exitFades.filter((d) => d > 0.001)),
-  )
+  const expected = Math.max(median(steps.filter((d) => d > 0.01)), median(exitSteps.filter((d) => d > 0.01)))
+  const expectedFade = Math.max(median(fadeSteps.filter((d) => d > 0.001)), median(exitFades.filter((d) => d > 0.001)))
   const limit = Math.max(JUMP_RATIO * expected, MIN_JUMP_PX)
   const fadeLimit = Math.max(JUMP_RATIO * expectedFade, MIN_JUMP_OPACITY)
 
@@ -442,10 +433,13 @@ async function clickTagged(page: Page, key: string, reverse: boolean): Promise<b
   const y = box.y + box.height / 2
   if (reverse) {
     const stillTop = await loc
-      .evaluate((el, pt) => {
-        const hit = document.elementFromPoint(pt.x, pt.y)
-        return hit !== null && (el.contains(hit) || hit.contains(el))
-      }, { x, y })
+      .evaluate(
+        (el, pt) => {
+          const hit = document.elementFromPoint(pt.x, pt.y)
+          return hit !== null && (el.contains(hit) || hit.contains(el))
+        },
+        { x, y },
+      )
       .catch(() => false)
     if (!stillTop) {
       await page.keyboard.press('Escape')
@@ -471,7 +465,11 @@ function fillFrames(frames: TimedFrames[], i: number): FrameSample[] | null {
   })
 }
 
-function halfwayFraction(run: { info: { duration: number; begun: number }; frames: TimedFrames[]; reverseT: number }): number {
+function halfwayFraction(run: {
+  info: { duration: number; begun: number }
+  frames: TimedFrames[]
+  reverseT: number
+}): number {
   const until = run.frames.filter((f) => f.t < run.reverseT)
   if (until.length < 3) return 0.5
   let best: { i: number; a: FrameSample; span: number } | null = null
@@ -495,11 +493,23 @@ async function runSinglePass(
   page: Page,
   cand: InterruptCandidate,
   interruptAt: number | null,
-): Promise<{ info: { count: number; duration: number; keyframes: boolean; begun: number }; frames: TimedFrames[]; reverseT: number } | null> {
+): Promise<{
+  info: { count: number; duration: number; keyframes: boolean; begun: number }
+  frames: TimedFrames[]
+  reverseT: number
+} | null> {
   await page.evaluate(installSampler)
   if (!(await clickTagged(page, cand.key, false))) return null
   await pause(page, 10)
-  const info = await page.evaluate(() => (window as InterruptWindow).__dpIntStart?.() ?? { count: 0, duration: 0, keyframes: false, begun: performance.now() })
+  const info = await page.evaluate(
+    () =>
+      (window as InterruptWindow).__dpIntStart?.() ?? {
+        count: 0,
+        duration: 0,
+        keyframes: false,
+        begun: performance.now(),
+      },
+  )
   if (!info.count || info.duration <= 0) return { info, frames: [], reverseT: 0 }
   await page.evaluate(() => (window as InterruptWindow).__dpIntSample?.())
   const duration = Math.min(info.duration, MAX_MS)
@@ -557,7 +567,10 @@ export async function runInterruptCheck(
           rule: 'interrupt-not-measured',
           what: '作用域内没有可安全测量的标签页/折叠区/浮层触发器（没测到，不算通过）',
           where: within,
-          text: skippedUnsafe > 0 ? `0 safe triggers (${skippedUnsafe} unsafe trade controls skipped)` : '0 scoped triggers',
+          text:
+            skippedUnsafe > 0
+              ? `0 safe triggers (${skippedUnsafe} unsafe trade controls skipped)`
+              : '0 scoped triggers',
         },
       ],
       note: `0 safe scoped triggers in ${within}`,
