@@ -30,3 +30,6 @@ public/logos/
 
 # Local Designer Pipeline reference evidence
 .design-pipeline/
+
+# 嵌在仓库里的 git 工作树是整份源码的副本，knip 按 .gitignore 跳过它们
+.claude/worktrees/
