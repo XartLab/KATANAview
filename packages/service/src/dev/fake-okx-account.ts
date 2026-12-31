@@ -142,7 +142,14 @@ export type FakeAccount = {
   algoSize(attachAlgoClOrdId: string): string | null
   /** 现在单独挂着的算法单（sz 是张数）和普通挂单。 */
   resting(): {
-    algos: { side: 'buy' | 'sell'; sz: string; tpTriggerPx?: string; slTriggerPx?: string; reduceOnly: boolean }[]
+    algos: {
+      algoClOrdId: string
+      side: 'buy' | 'sell'
+      sz: string
+      tpTriggerPx?: string
+      slTriggerPx?: string
+      reduceOnly: boolean
+    }[]
     orders: OkxOrderRaw[]
   }
   /** 交易所侧撤掉一张条件单（不是我们撤的）：推 orders-algo（#1702）；随单挂的止盈止损（OCO 一整项）也一样。 */
