@@ -4776,6 +4776,11 @@ msgctxt "tooltip"
 msgid "周期后写市场状态（开盘、集合竞价、午休、盘后、休市），按交易所时段算，只在数据源连着时写"
 msgstr "Writes the market status after the timeframe: open, auction, lunch break, after hours, closed, calculated from the trading hours and holiday calendar of the exchange the instrument trades on (24/7 crypto is always open). Only written while the data source is connected; not written when disconnected, in replay, or for instruments whose exchange has no session rules yet"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.pivot-points-high-low-multi-time-frame.text.lowerTimeframe"
+msgstr ""
+
 #: src/panels/chart/timeframe/interval-input.ts
 msgid "周期要大于 0"
 msgstr "The interval must be greater than 0"
@@ -10671,6 +10676,11 @@ msgstr "Magnet range"
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "示例"
 msgstr "Examples"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/indicators.ts
+msgid "indicator.category.community.title"
+msgstr ""
 
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "视图"
