@@ -65,7 +65,9 @@ export function parseThsPage(date: string, payload: unknown): ThsPage {
     const code = typeof record.code === 'string' ? record.code : ''
     const symbol = stockRef(code)
     const firstSealedAt = seconds(record.first_limit_up_time)
-    if (!symbol || firstSealedAt === null) throw changed()
+    if (!symbol) throw changed()
+    // 刚封板的几秒里这只还没有封板时间（2026-12-31 实测北方铜业）：这一轮先不列，下一轮就有了。
+    if (firstSealedAt === null) continue
     if (beijingDate(firstSealedAt) !== date) return { kind: 'otherDay', date: beijingDate(firstSealedAt) }
     const rate = num(record.limit_up_suc_rate)
     rows.push({
@@ -84,6 +86,8 @@ export function parseThsPage(date: string, payload: unknown): ThsPage {
       sealSuccessRate: rate === null ? null : Math.round(rate * 10_000) / 100,
     })
   }
+  // 一只都没有封板时间：多半是接口换了字段名。
+  if (data.info.length > 0 && rows.length === 0) throw changed()
   return { kind: 'rows', rows, pages: num(data.page?.count) ?? 0 }
 }
 

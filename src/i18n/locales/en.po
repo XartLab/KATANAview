@@ -5841,14 +5841,6 @@ msgstr "Review {id} in tripReviews points to a playbook that does not exist"
 msgid "ledger.backup.reviewNoTag"
 msgstr "Review {id} in tripReviews points to a tag that does not exist"
 
-#: src/analysis/adapters/EmotionRadarView.tsx
-msgid "TSP 出厂口径"
-msgstr "TSP factory basis"
-
-#: src/analysis/adapters/AuctionRulesDialog.tsx
-msgid "TSP 竞价扫描的量比阈值是 10"
-msgstr "TSP's auction scan uses a volume-ratio threshold of 10"
-
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badType"
@@ -11311,8 +11303,8 @@ msgstr "No limit-up reason in the run"
 
 #. placeholder {0}: REPLAY_LIMITS.days
 #: src/analysis/adapters/MinuteReplayView.tsx
-msgid "区间最长 {0} 天（TSP 同样的上限）。"
-msgstr "The range can be at most {0} days (the same limit as TSP)."
+msgid "区间最长 {0} 天。"
+msgstr ""
 
 #: src/analysis/brief/resolve.ts
 msgid "区间总结只能引某一条新闻，不能引整张表"
@@ -12010,8 +12002,8 @@ msgid "口径无效"
 msgstr "Invalid settings"
 
 #: src/analysis/history-tools.ts
-msgid "口径是我们自定的（复盘吧没写用收盘还是最高价，待核对）：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
-msgstr "The definition is our own (the reference site does not say whether it uses close or high; to be verified): today's close is at or above the highest close of the previous 99 trading days, with prices chained through the exchange previous close onto one basis so splits and ex-rights do not inflate old highs. Stocks missing a daily bar within the 100 days are not judged; if the archive has fewer than 100 days the whole table says why. Data comes from public files on the Tongdaxin website, not an official API."
+msgid "口径是我们自定的：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
+msgstr ""
 
 #: src/analysis/fin-brief/markdown.ts
 msgid "口径说明"
@@ -16322,6 +16314,10 @@ msgstr "Help"
 msgid "常用"
 msgstr "Common"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "常用 10"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/bit/market.ts
 msgid "service.bit.note"
@@ -17336,10 +17332,6 @@ msgstr "Fear & greed reading and trend, breadth structure, and sentiment trend"
 msgid "恐贪读数逐日走势，{count} 个交易日；方向键移动，回车翻到那一天"
 msgstr "Daily fear & greed reading, {count} trading days; arrow keys move, Enter jumps to that day"
 
-#: src/analysis/adapters/EmotionRadarView.tsx
-msgid "恢复 TSP 出厂口径"
-msgstr "Restore TSP factory basis"
-
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.dom.restoreTrades.name"
@@ -17359,6 +17351,10 @@ msgstr "Reset"
 #: src/shell/settings/HotkeySettingsPage.tsx
 msgid "恢复默认：{0}"
 msgstr "Reset: {0}"
+
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "恢复默认口径"
+msgstr ""
 
 #: src/shell/workspace/ResetLayoutDialog.tsx
 msgid "恢复默认布局"
@@ -34946,6 +34942,10 @@ msgstr "Default: uv run python if uv is installed, otherwise python"
 #: src/shell/settings/TradeArchiveSettings.tsx
 msgid "默认三个品种 30 天约 1 GB"
 msgstr "The three default symbols take about 1 GB for 30 days"
+
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "默认口径"
+msgstr ""
 
 #: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "默认四条"

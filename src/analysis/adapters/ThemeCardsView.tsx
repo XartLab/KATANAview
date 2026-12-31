@@ -7,6 +7,7 @@ import { ReasonText } from '../../ui/ReasonText'
 import type { PoolThemeCard } from '../cn-pieces'
 import { cnLabelsFor } from './cn-labels'
 import { HoverLayer, type HoverInfo } from './HoverLayer'
+import { StockLogo } from './StockLogo'
 
 // A 股件的画法（#2194）：KatanaUI 的 A 股件包（ThemeCard）。目录的 schema 与取数在 cn-catalog.tsx，这里只管把取到的值交给件、把文案按界面语言传进去。
 // 选中态、成交额条、成员分时都是件本体画的（KatanaUI #278，#2470 升上来）：应用层不再自己给卡描边。
@@ -76,7 +77,11 @@ export function ThemeCardsView({
               data-focused={dimmed && selected === theme.key ? '' : undefined}
             >
               <ThemeCard
-                theme={{ ...theme, highestBoard: text === null ? null : Math.max(2, maxStreak ?? 0) }}
+                theme={{
+                  ...theme,
+                  highestBoard: text === null ? null : Math.max(2, maxStreak ?? 0),
+                  members: theme.members.map((member) => ({ ...member, mark: <StockLogo symbol={member.code} /> })),
+                }}
                 index={position + 1}
                 selected={selected === theme.key}
                 onSelect={onPick}
