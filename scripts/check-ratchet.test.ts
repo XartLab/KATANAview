@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { expect, test } from 'vite-plus/test'
 import packageJson from '../package.json'
 import { countRawControls, evaluateRatchet, findTwins, tightenBaseline } from './check-ratchet.mjs'
+
+const REPO = fileURLToPath(new URL('../', import.meta.url))
 
 test('手写的原生控件按标签数，注释里提到的和组件不算', () => {
   expect(countRawControls('<button type="button">\n<input\n  value="" />\n<table>')).toBe(3)
@@ -68,4 +75,31 @@ test('tightenBaseline 只降不升：压低低于上限的指标、删掉已清�
     { key: 'rawControls', from: 425, to: 370 },
   ])
   expect(res.removedTwins).toEqual(['Beta'])
+})
+
+test('CLI 端到端：基线超限时非零退出并打印 RATCHET FAIL 与 [FIX]', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ratchet-cli-'))
+  try {
+    const base = JSON.parse(readFileSync(join(REPO, 'scripts/ratchet-baseline.json'), 'utf8')) as {
+      ceilings: Record<string, number>
+      libraryTwins: string[]
+    }
+    const tighterPath = join(dir, 'tighter-baseline.json')
+    writeFileSync(
+      tighterPath,
+      JSON.stringify({
+        ...base,
+        ceilings: { ...base.ceilings, rawControls: base.ceilings.rawControls - 1 },
+      }),
+    )
+    const res = spawnSync(process.execPath, [join(REPO, 'scripts/check-ratchet.mjs'), `--baseline=${tighterPath}`], {
+      cwd: REPO,
+      encoding: 'utf8',
+    })
+    expect(res.status).toBe(1)
+    expect(res.stderr).toContain('RATCHET FAIL:')
+    expect(res.stderr).toContain('[FIX]')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

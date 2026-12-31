@@ -11,7 +11,7 @@ import { extname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)))
-const baselinePath = join(root, 'scripts', 'ratchet-baseline.json')
+const defaultBaselinePath = join(root, 'scripts', 'ratchet-baseline.json')
 
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.git', 'e2e', 'bench', 'target', '.scratch'])
 
@@ -101,9 +101,7 @@ export function evaluateRatchet(baseline, metrics, twins) {
   for (const [key, ceiling] of Object.entries(baseline.ceilings)) {
     if (key === 'rawControls') continue
     if (metrics[key] > ceiling) {
-      warnings.push(
-        `RATCHET WARN: ${key}: actual ${metrics[key]} exceeds ratchet ceiling ${ceiling}`,
-      )
+      warnings.push(`RATCHET WARN: ${key}: actual ${metrics[key]} exceeds ratchet ceiling ${ceiling}`)
     } else if (metrics[key] < ceiling) {
       warnings.push(
         `RATCHET WARN: ${key}: actual ${metrics[key]} is below ceiling ${ceiling} ([FIX] 运行 node scripts/check-ratchet.mjs --tighten 收紧上限)`,
@@ -168,8 +166,7 @@ export function measureRepo(repoRoot = root) {
   const twins = new Set()
   for (const file of files) {
     const txt = readFileSync(file, 'utf8')
-    const loc = txt.split('
-').length
+    const loc = txt.split('\n').length
     if (loc >= 500) {
       metrics.filesOver500Loc += 1
       largeFiles.push({ path: relative(repoRoot, file), loc })
@@ -187,21 +184,25 @@ export function measureRepo(repoRoot = root) {
   return { metrics, largeFiles, twins: [...twins].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)) }
 }
 
-export function run() {
+function resolveBaselinePath(argv) {
+  const flag = argv.find((arg) => arg.startsWith('--baseline='))
+  return flag ? resolve(flag.slice('--baseline='.length)) : defaultBaselinePath
+}
+
+export function run(argv = process.argv.slice(2)) {
+  const baselinePath = resolveBaselinePath(argv)
   const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'))
   const { metrics, twins } = measureRepo(root)
   // 组件库升级会带来新的同名件，那不是产品新写的：升级脚本用 --sync-twins 把名单对齐，之后仍只许减少。
-  if (process.argv.includes('--sync-twins')) {
-    writeFileSync(baselinePath, JSON.stringify({ ...baseline, libraryTwins: twins }, null, 2) + '
-')
+  if (argv.includes('--sync-twins')) {
+    writeFileSync(baselinePath, `${JSON.stringify({ ...baseline, libraryTwins: twins }, null, 2)}\n`)
     console.log(`同名件名单已对齐：${twins.length} 个`)
     return
   }
-  if (process.argv.includes('--tighten')) {
+  if (argv.includes('--tighten')) {
     const today = new Date().toISOString().slice(0, 10)
     const { baseline: next, tightened, removedTwins } = tightenBaseline(baseline, metrics, twins, today)
-    writeFileSync(baselinePath, JSON.stringify(next, null, 2) + '
-')
+    writeFileSync(baselinePath, `${JSON.stringify(next, null, 2)}\n`)
     console.log(
       `棘轮基线已收紧：下调上限 ${tightened.length} 项（${tightened.map((t) => `${t.key}:${t.from}->${t.to}`).join(', ') || '无'}），移除同名件 ${removedTwins.length} 个`,
     )
