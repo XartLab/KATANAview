@@ -133,6 +133,7 @@ export function moveFeedOf(
 ): { items: MoveItem[]; types: MoveType[]; counts: Record<MoveKind, number>; total: number } {
   const items: MoveItem[] = []
   const types = new Map<string, MoveType>()
+  const seen = new Map<string, number>()
   const counts: Record<MoveKind, number> = { limit: 0, up: 0, down: 0, volume: 0 }
   let total = 0
   rows.forEach((row, index) => {
@@ -142,8 +143,12 @@ export function moveFeedOf(
     total += 1
     if (kinds.length > 0 && !kinds.includes(kind)) return
     const symbol = typeof row.symbol === 'string' ? row.symbol : undefined
+    // 上游偶尔给同一时刻、同一只、同一类的两条：编号要分得开，列表才认得清。
+    const base = `${row.time}|${symbol ?? index}|${row.type}`
+    const again = seen.get(base) ?? 0
+    seen.set(base, again + 1)
     items.push({
-      id: `${row.time}|${symbol ?? index}|${row.type}`,
+      id: again === 0 ? base : `${base}|${again}`,
       time: beijingClock(row.time),
       name: typeof row.name === 'string' ? row.name : (symbol ?? ''),
       ...(symbol ? { code: symbol.slice(0, 6), symbol } : {}),

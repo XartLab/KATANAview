@@ -115,6 +115,11 @@ describe('盘中异动三件的纯函数', () => {
     ])
   })
 
+  it('上游给两条一模一样的异动：两条都在，编号分得开', () => {
+    const { items } = moveFeedOf([moves[1]!, moves[1]!], [])
+    expect(new Set(items.map((item) => item.id)).size).toBe(2)
+  })
+
   it('时间流按组筛：只留选中的几组，各组条数还是整张表的', () => {
     expect(parseKinds('limit,nope')).toEqual(['limit'])
     const { items, counts, total } = moveFeedOf(moves, ['limit'])
