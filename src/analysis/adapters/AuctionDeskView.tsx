@@ -426,19 +426,21 @@ export function AuctionDeskView(props: AuctionDeskProps) {
           {pills('sides', SIDE_PILLS, sideLabels, t`盘面`)}
           {pills('boards', BOARD_PILLS, boardLabels, t`板块`)}
         </div>
+      </div>
+      <div className="kc-auc-meta">
+        <p className="kc-auc-count" role="status">
+          {filtered ? t`筛出 ${shown.length} / ${items.length} 只` : t`共 ${items.length} 只`}
+          {filtered && (
+            <Button size="sm" variant="ghost" onClick={() => props.onFilters({ tiers: [], sides: [], boards: [] })}>
+              {t`清除筛选`}
+            </Button>
+          )}
+        </p>
         <label className="kc-auc-pin">
           <Switch checked={pin} onCheckedChange={(next) => props.onPin(next)} aria-label={t`自选置顶`} />
           <span>{t`自选置顶`}</span>
         </label>
       </div>
-      <p className="kc-auc-count" role="status">
-        {filtered ? t`筛出 ${shown.length} / ${items.length} 只` : t`共 ${items.length} 只`}
-        {filtered && (
-          <Button size="sm" variant="ghost" onClick={() => props.onFilters({ tiers: [], sides: [], boards: [] })}>
-            {t`清除筛选`}
-          </Button>
-        )}
-      </p>
       {shown.length === 0 ? (
         <p className="kc-an-table-reason">{t`筛选下没有票`}</p>
       ) : (

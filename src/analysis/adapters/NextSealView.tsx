@@ -365,20 +365,6 @@ export function NextSealView(props: NextSealProps) {
                 />
                 <span
                   className="kc-ns-grip"
-                  data-axis="x"
-                  role="slider"
-                  tabIndex={0}
-                  aria-label={t`最晚封板时刻`}
-                  aria-valuemin={1}
-                  aria-valuemax={COLUMNS - 1}
-                  aria-valuenow={pick.until}
-                  aria-valuetext={untilText}
-                  style={{ left: corner.x, height: corner.y }}
-                  onKeyDown={onKey('until', 1, COLUMNS - 1)}
-                  {...handlers('until')}
-                />
-                <span
-                  className="kc-ns-grip"
                   data-axis="y"
                   role="slider"
                   tabIndex={0}
@@ -390,6 +376,20 @@ export function NextSealView(props: NextSealProps) {
                   style={{ top: corner.y, width: corner.x }}
                   onKeyDown={onKey('least', 0, ROWS - 1)}
                   {...handlers('least')}
+                />
+                <span
+                  className="kc-ns-grip"
+                  data-axis="x"
+                  role="slider"
+                  tabIndex={0}
+                  aria-label={t`最晚封板时刻`}
+                  aria-valuemin={1}
+                  aria-valuemax={COLUMNS - 1}
+                  aria-valuenow={pick.until}
+                  aria-valuetext={untilText}
+                  style={{ left: corner.x, height: corner.y }}
+                  onKeyDown={onKey('until', 1, COLUMNS - 1)}
+                  {...handlers('until')}
                 />
                 <span className="kc-ns-grip" data-axis="both" style={{ left: corner.x, top: corner.y }} />
                 {dots.map(({ stock, x, y, on }) => (
