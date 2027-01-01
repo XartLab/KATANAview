@@ -163,13 +163,28 @@ for (const file of files) {
             : ''
       if (name?.startsWith('lazy')) d.lazy = [...(d.lazy ?? []), ...node.arguments.flatMap(str)]
       // 工具目录的短写法：tool('cn-xxx', () => t`名字`, () => t`说明`, cnXxx)
-      if (name === 'tool' && str(node.arguments[0])[0])
-        tools.push({
-          id: node.arguments[0].value,
+      if (name === 'tool' && str(node.arguments[0])[0]) {
+        // 最后一个参数可能是函数名，也可能是现写的箭头函数，都单独算一个节点
+        const key = `tool:${node.arguments[0].value}`
+        const last = node.arguments.findLast(
+          (a) =>
+            a.type === 'Identifier' ||
+            (a.type === 'ArrowFunctionExpression' && !/^(TemplateLiteral|TaggedTemplateExpression)$/.test(a.body.type)),
+        )
+        const sub = {
+          name: key,
           file,
-          ref: node.arguments.findLast((a) => a.type === 'Identifier')?.name,
-          name: cjk(node),
-        })
+          refs: new Set(),
+          hops: [],
+          types: new Set(),
+          modules: new Set(),
+          exits: new Set(),
+          line: node.loc.start.line,
+        }
+        decls.set(`${file}#${key}`, sub)
+        if (last) visit(last, sub)
+        tools.push({ id: node.arguments[0].value, file, ref: key, name: cjk(node) })
+      }
       if (HOPS.has(name)) {
         const args = node.arguments
         // 弹窗名只在第一个参数，后面是给弹窗的参数
