@@ -42,3 +42,9 @@ if bar_index == 4
     expect(prefix.ok && prefix.targets).toEqual([t])
   }
 })
+
+it('保证金不足的市价委托不授予开仓额度', () => {
+  const source = '//@version=6\nstrategy("不足",initial_capital=10)\nstrategy.order("L",strategy.long)\n'
+  const result = pine.targets({ source, bars, intervalMs: 60000, ticker: '', tick: 0.1 }, bars.length - 1)
+  expect(result.ok && result.targets[0]?.lots).toEqual([])
+})

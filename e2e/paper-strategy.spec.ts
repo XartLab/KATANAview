@@ -13,7 +13,8 @@ test('图表回测后开户运行，模拟成交后手动停止', { tag: '@featu
   await expect(report.locator('[data-metric="finalEquity"]')).toBeVisible({ timeout: 60_000 })
   await page.getByRole('textbox', { name: 'Pine 脚本' }).fill(`//@version=6
 strategy("收盘验证",overlay=true)
-strategy.order("paper",strategy.long,comment="收盘买入")`)
+if barstate.islast
+    strategy.order("paper",strategy.long,comment="收盘买入")`)
   await page.getByRole('toolbar', { name: '脚本编辑器' }).getByRole('button', { name: '运行', exact: true }).click()
   await expect(report.locator('.kc-tester-tabs').getByRole('button', { pressed: true })).toContainText('收盘验证')
   await report.getByRole('button', { name: '放到模拟户跑' }).click()

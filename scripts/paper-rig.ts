@@ -35,7 +35,7 @@ export async function rig(
   bars: PineBar[],
   path = ':memory:',
   time = bars[0]![0],
-  opts: { onGetBars?: () => void } = {},
+  opts: { onGetBars?: () => void; reject?: (type: string, reduce: boolean) => boolean } = {},
 ) {
   const clock = createManualClock(time)
   const set = clock.set
@@ -44,7 +44,20 @@ export async function rig(
     set(next)
   }
   const scope = createScope([simAdapter()], clock, (s) =>
-    createTrading({ scope: s, path, replayVenues: ['sim'], testing: true }),
+    createTrading({
+      scope: s,
+      path,
+      replayVenues: ['sim'],
+      testing: true,
+      decorateVenue: (venue) => ({
+        ...venue,
+        submit(order, account) {
+          if (opts.reject?.(order.type, order.reduceOnly === true))
+            return { ok: false, code: 'venue', message: { id: 'test.reject', message: '模拟拒单' } }
+          return venue.submit(order, account)
+        },
+      }),
+    }),
   )
   const feed = scope.resolve('sim', clock)!.feed!
   // SIM1 默认优先用订单簿。改用逐笔输入，仍由模拟场所撮合、网关记账。
