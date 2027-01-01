@@ -28,26 +28,19 @@ const render = (symbol: string) =>
     </I18nProvider>,
   )
 
-describe('SymbolDetailsBody 的上一只 / 下一只', () => {
+describe('品种详情不重复显示自选导航', () => {
   afterEach(() => retractSequence('wl'))
 
-  it('品种的数据源没连接（空态）时导航还在，写第几只，两边都能切', () => {
-    publishSequence('wl', 'A', '自选', ['SIM1USDT-PERP.SIM', 'SIM2USDT-PERP.SIM', 'SIM3USDT-PERP.SIM'])
-    const html = render('SIM2USDT-PERP.SIM')
-    expect(html).toContain('品种详情不显示任何数字')
-    expect(html).toContain('data-slot="sequence-nav"')
-    expect(html).toContain('aria-label="在「自选」里切换品种"')
-    expect(html).toContain('第 2 / 3 只')
-    expect(html).toContain('aria-label="上一只"')
-    expect(html).toContain('aria-label="下一只"')
-    expect(html).not.toMatch(/<button(?=[^>]*aria-label="[上下]一只")[^>]*aria-disabled="true"/)
-  })
-
-  it('首尾禁用对应方向，保留按键焦点', () => {
-    publishSequence('wl', 'A', '自选', ['SIM2USDT-PERP.SIM', 'SIM1USDT-PERP.SIM'])
-    expect(render('SIM2USDT-PERP.SIM')).toMatch(/<button(?=[^>]*aria-label="上一只")[^>]*aria-disabled="true"/)
-    expect(render('SIM1USDT-PERP.SIM')).toMatch(/<button(?=[^>]*aria-label="下一只")[^>]*aria-disabled="true"/)
-  })
+  it.each(['SIM1USDT-PERP.SIM', 'SIM2USDT-PERP.SIM', 'SIM3USDT-PERP.SIM'])(
+    '列表中 %s 保留空态，移除导航和翻页按钮',
+    (symbol) => {
+      publishSequence('wl', 'A', '自选', ['SIM1USDT-PERP.SIM', 'SIM2USDT-PERP.SIM', 'SIM3USDT-PERP.SIM'])
+      const html = render(symbol)
+      expect(html).toContain('品种详情不显示任何数字')
+      expect(html).not.toContain('data-slot="sequence-nav"')
+      expect(html).not.toMatch(/在「自选」里切换品种|上一只|下一只/)
+    },
+  )
 
   it('不在任何列表里：没有导航，只有空态', () => {
     const html = render('SIM9USDT-PERP.SIM')

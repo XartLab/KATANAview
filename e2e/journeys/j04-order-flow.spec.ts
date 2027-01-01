@@ -131,7 +131,6 @@ test('J04 订单流盯盘', async ({ page, lane: _lane }) => {
         (event) => {
           if (event.animationName !== 'kc-symbol-flash') return
           const panel = (event.target as HTMLElement).closest('.kc-panel')
-          // 图的品种框在顶栏里，不在格子里
           flashed.push(panel?.getAttribute('aria-label') ?? '顶栏')
         },
         true,
@@ -158,9 +157,9 @@ test('J04 订单流盯盘', async ({ page, lane: _lane }) => {
     await expect(tape('SIM2USDT.P')).toBeVisible()
     const flashed = () => page.evaluate(() => (window as unknown as { flashed: string[] }).flashed)
     const names = await Promise.all(
-      [depth('SIM1USDT.P'), heatmap('SIM1USDT.P')].map((panel) => panel.getAttribute('aria-label')),
+      [chart(page), depth('SIM1USDT.P'), heatmap('SIM1USDT.P')].map((panel) => panel.getAttribute('aria-label')),
     )
-    await expect.poll(async () => [...(await flashed())].sort()).toEqual(['顶栏', ...names.map(String)].sort())
+    await expect.poll(async () => [...(await flashed())].sort()).toEqual(names.map(String).sort())
     expect((await flashed()).some((name) => name.startsWith('Smart Tape'))).toBe(false)
   })
 })
