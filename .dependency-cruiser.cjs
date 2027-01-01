@@ -360,8 +360,11 @@ module.exports = {
       name: 'service-sqlite-only-in-store',
       severity: 'error',
       comment:
-        'node:sqlite 只有 trading/store.ts 引入：库的打开、独占锁、事务、表结构都在那一个文件里，别处经 TradingStore 的接口读写（决策记录 0029 第 7 节）。测试文件可以直接改库文件（模拟库坏了）。',
-      from: { path: '^packages/service/src/', pathNot: '^packages/service/src/trading/store\\.ts$|\\.test\\.ts$' },
+        'node:sqlite 只有两个文件引入，各管各的库文件：trading/store.ts（交易库：打开、独占锁、事务、表结构，别处经 TradingStore 的接口读写，决策记录 0029 第 7 节）与 mcp/mailbox.ts（MCP 对话信箱，只存聊天文字，不碰交易库，决策记录 0060）。测试文件可以直接改库文件（模拟库坏了）。',
+      from: {
+        path: '^packages/service/src/',
+        pathNot: '^packages/service/src/(trading/store|mcp/mailbox)\\.ts$|\\.test\\.ts$',
+      },
       to: { dependencyTypes: ['core'], path: 'sqlite' },
     },
     {

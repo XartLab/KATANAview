@@ -1018,7 +1018,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     )),
     createComponentImplementation(HeadlineApi, ({ props }) => (
       <HeadlineView
-        segments={headlineSegments(props.parts)}
+        segments={headlineSegments(props.parts, { reserve: true })}
         cite={<CiteView sources={citedFrom(props.cite)} openTable={env.openTable} />}
       />
     )),

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katana-ui/react'
+import { DropdownMenu, DropdownMenuTrigger } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import { ChevronDown, X } from 'lucide-react'
+import { ChartCandlestick, ChartSpline, ChevronDown, X } from 'lucide-react'
 import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { DialogMenuContent } from '../../../ui/DialogMenuContent'
 import { IconButton } from '../../../ui/IconButton'
 import { MenuEntries } from '../toolbar/MenuEntries'
 import { SettingsContent } from './SettingsContent'
@@ -70,7 +71,7 @@ export function SettingsDock({
       className={`kc-dock is-${mode}`}
       aria-label={t`设置`}
       data-dock-mode={mode}
-      style={{ width: mode !== 'docked' ? `min(${width}px, 100%)` : width }}
+      style={{ width: mode === 'popover' ? '100%' : mode === 'drawer' ? `min(${width}px, 100%)` : width }}
       onKeyDown={onKeyDown}
     >
       {mode !== 'popover' && <Grip width={width} onWidth={onWidth} />}
@@ -84,9 +85,9 @@ export function SettingsDock({
                 <ObjectName object={object} />
                 <ChevronDown />
               </DropdownMenuTrigger>
-              <DropdownMenuContent side="bottom" align="start" sideOffset={2} aria-label={t`设置对象`}>
+              <DialogMenuContent side="bottom" align="start" sideOffset={2} aria-label={t`设置对象`}>
                 <MenuEntries entries={objectEntries(objects, object.id, choose)} />
-              </DropdownMenuContent>
+              </DialogMenuContent>
             </DropdownMenu>
           ) : (
             <span className="kc-dock-object">
@@ -118,21 +119,21 @@ export function SettingsDock({
 function ObjectName({ object }: { object: ReturnType<typeof settingsObjects>[number] }) {
   return (
     <>
-      <ObjectDot object={object} />
+      <ObjectIcon object={object} />
       <span className="kc-dock-object-name">{object.name}</span>
     </>
   )
 }
 
-/** 图层的色点：取指标第一条线的颜色（照 TradingView 对象树），隐藏的变淡；主图和没有颜色的图层不放点。 */
-function ObjectDot({ object }: { object: ReturnType<typeof settingsObjects>[number] }) {
+/** 对象的图标：主图是 K 线，指标是一条线，颜色取指标第一条线的颜色，隐藏的变淡。 */
+function ObjectIcon({ object }: { object: ReturnType<typeof settingsObjects>[number] }) {
   const { t } = useLingui()
-  if (!object.color) return null
-  const hidden = object.layer?.hidden
+  if (!object.layer) return <ChartCandlestick aria-hidden="true" />
+  const hidden = object.layer.hidden
   return (
-    <span
-      className={`kc-dock-dot${hidden ? ' is-hidden' : ''}`}
-      style={{ background: object.color }}
+    <ChartSpline
+      className={`kc-dock-layer${hidden ? ' is-hidden' : ''}`}
+      style={object.color ? { color: object.color } : undefined}
       role="img"
       aria-label={hidden ? t`已隐藏` : t`显示中`}
     />
@@ -148,7 +149,7 @@ const objectEntries = (
     type: 'item',
     label: item.name,
     checked: item.id === current,
-    icon: item.color ? <ObjectDot object={item} /> : undefined,
+    icon: <ObjectIcon object={item} />,
     onSelect: () => choose(item.id),
   }))
 

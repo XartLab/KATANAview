@@ -163,6 +163,8 @@ export type OpenOptions = {
   lock?: ProcessLock
   /** 自己开锁时，拿不到多久再试一次（毫秒；测试注入）。 */
   takeOverMs?: number
+  /** 启动时只读、后来接过写入锁并收拾完仓库后调（service-cache.ts 用来补跑回补）。 */
+  onTakeOver?: (warehouse: Warehouse) => void
   log?: (message: string, error?: unknown) => void
 }
 
@@ -533,11 +535,14 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
     })
   }
+  let closing = false
   const takeOver = async () => {
     await startWriting().catch((error: unknown) => log?.(`接过写入锁以后仓库没收拾干净，接着写：${dir}`, error))
+    if (closing) return
     // 那个进程写过的，内存里的逐笔索引不知道：重新扫。K 线的索引按文件大小与时间校验，不用管。
     trades.forget()
     readOnly = false
+    options.onTakeOver?.(api)
   }
   let taking: Promise<void> | undefined
   if (lock?.held()) {
@@ -550,7 +555,7 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
     readOnly = false
   } else lock?.onTaken(() => (taking = takeOver()))
 
-  return {
+  const api: Warehouse = {
     get readOnly() {
       return readOnly
     },
@@ -616,6 +621,7 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
       trades.forget()
     },
     async close() {
+      closing = true
       const settle = async () => {
         await taking
         await Promise.all(tails.values())
@@ -626,4 +632,5 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
       await (own ? own.close(settle) : settle())
     },
   }
+  return api
 }

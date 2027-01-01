@@ -45,6 +45,8 @@ export type Lake = {
   days(table: LakeTable): Promise<string[]>
   /** 写一个交易日；这一天已经有数就整天替换。日期列不用给。 */
   append(table: LakeTable, day: string, columns: LakeColumns): Promise<{ rows: number; replaced: boolean }>
+  /** 存档版本号：每次成功写入或重新打开都会递增，用来给缓存识别同日覆盖。 */
+  version(): number
   scan(table: LakeTable, options?: LakeScanOptions): Promise<LakeFrame>
   /** 同 scan，但整块按 Arrow IPC 流给：过界只拷一次内存。用任何 Arrow 的实现解，或原样转发。 */
   scanArrow(table: LakeTable, options?: LakeScanOptions): Promise<Uint8Array>
@@ -179,23 +181,29 @@ export function closeLake(dir: string): void {
   opened.get(resolve(dir))?.close()
 }
 
+let lakeRevision = 0
+
 function wrap(lake: NativeLake, closed: () => void): Lake {
+  let revision = ++lakeRevision
   return {
     close: () => {
       lake.close()
       closed()
     },
+    version: () => revision,
     days: (table) => translated(() => lake.days(table)),
     append: (table, day, columns) =>
-      translated(() =>
-        lake.append(
+      translated(async () => {
+        const result = await lake.append(
           table,
           day,
           Object.entries(columns).map(([name, values]) =>
             values instanceof Float64Array ? { name, numbers: values } : { name, strings: [...values] },
           ),
-        ),
-      ),
+        )
+        revision = ++lakeRevision
+        return result
+      }),
     scan: (table, options = {}) =>
       translated(async () => {
         const frame: LakeFrame = { rows: 0, columns: {} }

@@ -2095,6 +2095,10 @@ msgstr "未连接"
 msgid "未选品种"
 msgstr "未选品种"
 
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "本机服务断了，正在重连，连上后自动恢复。"
+msgstr "本机服务断了，正在重连，连上后自动恢复。"
+
 #. placeholder {0}: job.state.error
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "本机服务断了或出错（{0}），下面只是断之前跑完的这些组。"

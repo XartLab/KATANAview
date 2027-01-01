@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import '../../i18n/test-locale'
 import { describe, expect, it } from 'vite-plus/test'
 import {
   createDailyTracker,
@@ -79,12 +80,51 @@ describe('补日 K 的前端状态', () => {
     expect(calls.map((call) => call.refs.length)).toEqual([50, 50, 20])
   })
 
-  it('没连上服务：回到没问过，不留「在问」', async () => {
-    const tracker = createDailyTracker({ check: async () => null, prepare: async () => null })
-    tracker.ensure([{ instrument: 'A', source: null }])
+  it('服务没回应：记成 failed 并带原因，可点重试恢复（#2807）', async () => {
+    let online = false
+    const tracker = createDailyTracker({
+      check: async () => null,
+      prepare: async (items) =>
+        online
+          ? { warehouse: 'ready', results: items.map((item) => ({ instrument: item.instrument, state: 'ready' })) }
+          : null,
+    })
+    const item = { instrument: 'A', source: 'ashare' }
+    tracker.ensure([item])
+    await settle()
+    expect(tracker.get('A')).toEqual({ state: 'failed', reason: '本机服务没有回应' })
+    expect(tracker.warehouse()).toBe('unknown')
+    online = true
+    tracker.retry(item)
+    await settle()
+    expect(tracker.get('A')?.state).toBe('ready')
+    expect(tracker.warehouse()).toBe('ready')
+  })
+
+  it('服务无本地仓库（warehouse: none）：不卡在 checking（#2807）', async () => {
+    const tracker = createDailyTracker({
+      check: async () => ({ warehouse: 'none', results: [] }),
+      prepare: async () => ({ warehouse: 'none', results: [] }),
+    })
+    tracker.ensure([{ instrument: 'A', source: 'ashare' }])
     await settle()
     expect(tracker.get('A')).toBeUndefined()
-    expect(tracker.warehouse()).toBe('unknown')
+    expect(tracker.warehouse()).toBe('none')
+  })
+
+  it('批量重试按每批 50 只切分，不逐只发请求（#2807）', async () => {
+    const { client, calls } = fakeClient(() => 'ready')
+    const tracker = createDailyTracker(client)
+    const items = Array.from({ length: 120 }, (_, i) => ({ instrument: `S${i}`, source: 'ashare' }))
+    tracker.retry(items)
+    await settle()
+    await settle()
+    await settle()
+    expect(calls.map((call) => [call.phase, call.refs.length, call.retry])).toEqual([
+      ['prepare', 50, true],
+      ['prepare', 50, true],
+      ['prepare', 20, true],
+    ])
   })
 
   it('响应形状：不认的状态与坏行丢掉，仓库状态不认整个不认', () => {

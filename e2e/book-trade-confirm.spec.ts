@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openConnectionWindow } from './journeys/app'
 import { test as base, expect } from '@playwright/test'
 import { laneClient, type Lane } from './lanes'
 import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
@@ -34,8 +35,7 @@ test('订单簿点击下单：交易条收着也弹确认框，确认才成交�
   test.setTimeout(120_000)
   await openApp(page)
   await page.getByRole('button', { name: '连接模拟行情' }).click()
-  await page.getByRole('button', { name: /个连接/ }).click()
-  await page.getByRole('button', { name: '管理连接…' }).click()
+  await openConnectionWindow(page)
   await openCryptoPaper(connectionDialog(page))
   await page.keyboard.press('Escape')
   await newFromTemplate(page, '交易')

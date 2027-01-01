@@ -2261,7 +2261,11 @@ export function createTrading(options: TradingOptions): Trading {
   ): Promise<unknown> {
     if (!roleAllows(call.role, op)) throw new WireError('forbidden', `${call.role} 角色不能调 ${op}`)
     await ready
-    if (op === 'strategy.paper.start') await preparePine()
+    if (op === 'strategy.paper.start') {
+      // 引擎第一次加载要等一会儿：等之前先把排着的成交记完，等的时候新来的由下面再清一次。
+      flushReports()
+      await preparePine()
+    }
     // 急停不清队：排着的再多也不能让落锁、撤单等（startEstop）
     if (op === 'risk.estop') return startEstop(rawParams as Params)
     if (op.startsWith('order.') || op === 'protection.set' || op === 'pending.accept' || closesPosition(op)) {

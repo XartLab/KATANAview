@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, t } from '@lingui/core/macro'
 import type { FieldSpec, PanelSpec } from '../kit/types'
-import { SCAN_INTERVALS } from './ScriptScreenerBody'
+import { SCAN_INTERVALS } from './scan-model'
 import { lazyBody } from '../kit/lazy-body'
 
 const ScriptScreenerBody = lazyBody(() => import('./ScriptScreenerBody'), 'ScriptScreenerBody')

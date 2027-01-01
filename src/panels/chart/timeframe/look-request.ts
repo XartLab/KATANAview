@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { View } from './go-to'
+import type { DisplayZone as Zone } from '../../../time/zone'
+
+/** 这张图现在怎么看：周期（非时间柱没有）与时区（这张图实际用的那个，见 chart-zone.ts）。 */
+export type View = { frame: string | null; zone: Zone }
 
 // 提醒的「看图」（#alerts）：先选定一张目标图，把「品种 + 要停的时刻」直接写进这张图自己的待办；
 // 图能画了（连着这个品种、数据到了）就取走一次并删掉（go-to.ts 的 flushLook）。不走联动广播，所以只动这一张图。

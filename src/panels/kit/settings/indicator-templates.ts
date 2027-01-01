@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
+import { scriptVersionKey } from '../../../analysis/script/library'
 import { addLayer, isLayerParams, isScriptText, MAX_LAYERS } from '../config'
 import type { Layer, PanelConfig } from '../types'
 
@@ -14,24 +15,40 @@ export const MAX_INDICATOR_TEMPLATE_NAME = 60
 /** 模板里的一个指标：图层去掉 id（套用时现发新的）。 */
 export type TemplateLayer = Omit<Layer, 'id'>
 export type IndicatorTemplate = { name: string; layers: TemplateLayer[] }
+type CompactedTemplateLayer = Omit<TemplateLayer, 'script' | 'before'> & {
+  script?: string
+  scriptVersion?: string
+}
+type CompactedIndicatorTemplate = { name: string; layers: CompactedTemplateLayer[] }
 
-const decodeLayer = (value: unknown): TemplateLayer | null => {
+const decodeLayer = (value: unknown, sources?: ReadonlyMap<string, string>): TemplateLayer | null => {
   if (!value || typeof value !== 'object') return null
-  const { ref, hidden, collapsed, params, script } = value as Record<string, unknown>
+  const { ref, hidden, collapsed, params, script, scriptId, scriptVersion } = value as Record<string, unknown>
   if (typeof ref !== 'string' || ref === '') return null
   if (params !== undefined && !isLayerParams(params)) return null
-  if (script !== undefined && !isScriptText(script)) return null
+  if (scriptId !== undefined && (typeof scriptId !== 'string' || scriptId === '')) return null
+  let resolvedScript: string | undefined
+  if (scriptVersion !== undefined) {
+    if (typeof scriptVersion !== 'string' || !scriptId) return null
+    const text = sources?.get(scriptVersion)
+    if (text === undefined || scriptVersionKey(scriptId, text) !== scriptVersion) return null
+    resolvedScript = text
+  } else if (script !== undefined) {
+    if (!isScriptText(script)) return null
+    resolvedScript = script
+  }
   return {
     ref,
     hidden: hidden === true,
     ...(collapsed === true ? { collapsed: true } : {}),
     ...(params !== undefined && Object.keys(params).length ? { params } : {}),
-    ...(script !== undefined ? { script } : {}),
+    ...(resolvedScript !== undefined ? { script: resolvedScript } : {}),
+    ...(scriptId ? { scriptId } : {}),
   }
 }
 
-/** 偏好里读回来的模板：形状不对的丢掉，名字重复的留第一个。 */
-export function decodeIndicatorTemplates(value: unknown): IndicatorTemplate[] {
+/** 偏好里读回来的模板：形状不对的丢掉，名字重复的留第一个；支持旧内联脚本与去重后的 scriptVersion 引用。 */
+export function decodeIndicatorTemplates(value: unknown, sources?: ReadonlyMap<string, string>): IndicatorTemplate[] {
   if (!Array.isArray(value)) return []
   const out: IndicatorTemplate[] = []
   for (const item of value.slice(0, MAX_INDICATOR_TEMPLATES)) {
@@ -41,16 +58,33 @@ export function decodeIndicatorTemplates(value: unknown): IndicatorTemplate[] {
       continue
     if (!Array.isArray(layers) || layers.length === 0 || layers.length > MAX_LAYERS) continue
     if (out.some((template) => template.name === name)) continue
-    const decoded = layers.map(decodeLayer)
+    const decoded = layers.map((layer) => decodeLayer(layer, sources))
     if (decoded.some((layer) => layer === null)) continue
     out.push({ name, layers: decoded as TemplateLayer[] })
   }
   return out
 }
 
-/** 图上要存进模板的指标：只要指标图层（isIndicator），去掉 id。 */
+/** 本机偏好落盘时将已入库脚本压成 scriptVersion 引用，避免在偏好里重复拷贝长脚本正文。 */
+export function compactIndicatorTemplates(
+  templates: readonly IndicatorTemplate[],
+  sources: ReadonlyMap<string, string>,
+): CompactedIndicatorTemplate[] {
+  return templates.map((template) => ({
+    name: template.name,
+    layers: template.layers.map((layer): CompactedTemplateLayer => {
+      if (!layer.scriptId || layer.script === undefined) return layer
+      const key = scriptVersionKey(layer.scriptId, layer.script)
+      if (layer.script.length <= key.length + 'version'.length || sources.get(key) !== layer.script) return layer
+      const { script: _script, before: _before, ...rest } = layer
+      return { ...rest, scriptVersion: key }
+    }),
+  }))
+}
+
+/** 图上要存进模板的指标：只要指标图层（isIndicator），去掉 id 与改前对照 before。 */
 export const templateLayers = (layers: readonly Layer[], isIndicator: (ref: string) => boolean): TemplateLayer[] =>
-  layers.filter((layer) => isIndicator(layer.ref)).map(({ id: _id, ...rest }) => rest)
+  layers.filter((layer) => isIndicator(layer.ref)).map(({ id: _id, before: _before, ...rest }) => rest)
 
 /** 存一个模板：同名的原地替换，新名字加在最后。名字不对、没有指标、满了回原因。 */
 export function saveIndicatorTemplate(
@@ -81,7 +115,7 @@ export function applyIndicatorTemplate(
 ): PanelConfig | string {
   let next: PanelConfig = { ...config, layers: config.layers.filter((layer) => !isIndicator(layer.ref)) }
   for (const layer of template.layers) {
-    const added = addLayer(next, layer.ref, newId(), layer.params, layer.script)
+    const added = addLayer(next, layer.ref, newId(), layer.params, layer.script, layer.scriptId)
     if (typeof added === 'string') return added
     const last = added.layers.length - 1
     const placed: Layer = {

@@ -32,7 +32,7 @@ export function useHeaderQuote(ctx: PanelContext): HeaderQuote {
   const symbol = ctx.instance.symbol
   const directory = useDirectory(connections)
   const live = useLiveQuotes(symbol ? [symbol] : [], connections)
-  const close = useLastClose(ctx.instance.id)
+  const close = useLastClose(ctx.instance.id, ctx.instance.symbol)
   const replaying = useReplayMode() !== null
   const source = symbol ? sourceFor(symbol, connections) : null
   if (replaying || !symbol || source === null) return { quote: null, quoteCurrency: null, close: null, rescaled: false }

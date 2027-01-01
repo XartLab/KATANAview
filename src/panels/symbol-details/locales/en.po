@@ -456,6 +456,10 @@ msgstr "More"
 msgid "未收盘累计"
 msgstr ""
 
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "本机服务断了"
+msgstr "Local service disconnected"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "标记价"
 msgstr "Mark price"
@@ -493,6 +497,10 @@ msgstr "Loading limit-up reasons…"
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "正在取财务报表…"
 msgstr "Loading financial statements…"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "正在重连本机服务，连上后自动恢复。"
+msgstr ""
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "此前 30 个交易日均量"

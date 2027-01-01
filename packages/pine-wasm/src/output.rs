@@ -5,8 +5,9 @@ use serde_json::{Value, json};
 
 use crate::pine::compiler::program::{CompiledProgram, InputControl, InputValue, VisualOutput};
 use crate::pine::outputs::{
-    BoxOutput, DISPLAY_PANE, LabelOutput, LabelStyle, LineOutput, LineStyle, MarkerKind,
-    MarkerLocation, MarkerOutput, PlotOutput, PlotStyle, TextAlign, YLocation,
+    BoxOutput, DISPLAY_PANE, LabelOutput, LabelStyle, LineOutput, LineStyle, LinefillOutput,
+    MarkerKind, MarkerLocation, MarkerOutput, PlotOutput, PlotStyle, PolylineOutput, Size,
+    TableCell, TableOutput, TextAlign, YLocation,
 };
 use crate::pine::runtime::session::Session;
 use crate::pine::strategy::broker::{Order, OrderKind};
@@ -290,7 +291,109 @@ fn boxed(boxed: &BoxOutput) -> Value {
     })
 }
 
-/// 画面上的输出（不含策略）：plot、水平线、标记、填充、背景色、柱色、蜡烛，其余只给个数。
+fn size_value(size: Size) -> Value {
+    match size {
+        Size::Auto => json!("auto"),
+        Size::Tiny => json!("tiny"),
+        Size::Small => json!("small"),
+        Size::Normal => json!("normal"),
+        Size::Large => json!("large"),
+        Size::Huge => json!("huge"),
+        Size::Points(points) => json!(points),
+    }
+}
+
+fn text_align(align: TextAlign) -> &'static str {
+    match align {
+        TextAlign::Left => "left",
+        TextAlign::Center => "center",
+        TextAlign::Right => "right",
+        TextAlign::Top => "top",
+        TextAlign::Bottom => "bottom",
+    }
+}
+
+fn table_cell(cell: &TableCell) -> Value {
+    json!({
+        "column": cell.column,
+        "row": cell.row,
+        "text": cell.text,
+        "text_color": color(cell.text_color),
+        "bgcolor": color_or_null(cell.background_color),
+        "text_size": size_value(cell.text_size),
+        "colspan": cell.column_span,
+        "rowspan": cell.row_span,
+        "halign": text_align(cell.text_horizontal_align),
+        "valign": text_align(cell.text_vertical_align),
+        "width": number(cell.width),
+        "height": number(cell.height),
+        "tooltip": cell.tooltip,
+    })
+}
+
+fn table(table: &TableOutput) -> Value {
+    json!({
+        "id": table.id,
+        "position": suffix(table.position.pine_name(), "position."),
+        "columns": table.columns,
+        "rows": table.rows,
+        "bgcolor": color_or_null(table.background_color),
+        "border_color": color_or_null(table.border_color),
+        "border_width": table.border_width,
+        "frame_color": color_or_null(table.frame_color),
+        "frame_width": table.frame_width,
+        "cells": table.cells.iter().map(table_cell).collect::<Vec<_>>(),
+        "force_overlay": table.force_overlay,
+    })
+}
+
+fn polyline(polyline: &PolylineOutput) -> Value {
+    let points: Vec<Value> = polyline
+        .points
+        .iter()
+        .map(|point| json!({ "x": point.index, "y": number(point.price) }))
+        .collect();
+    json!({
+        "points": points,
+        "closed": polyline.closed,
+        "line_color": color_or_null(polyline.line_color),
+        "fill_color": color_or_null(polyline.fill_color),
+        "style": suffix(polyline.style.pine_name(), "line.style_"),
+        "width": polyline.width,
+        "curved": polyline.curved,
+        "force_overlay": polyline.force_overlay,
+    })
+}
+
+fn line_span(line: &LineOutput) -> Value {
+    json!({
+        "x1": line.x1,
+        "y1": number(line.y1),
+        "x2": line.x2,
+        "y2": number(line.y2),
+        "extend": suffix(line.extend.pine_name(), "extend."),
+    })
+}
+
+fn linefill(
+    fill: &LinefillOutput,
+    lines: &std::collections::HashMap<usize, &LineOutput>,
+    overlay: bool,
+) -> Option<Value> {
+    let first = lines.get(&fill.line1)?;
+    let second = lines.get(&fill.line2)?;
+    if !overlay && first.force_overlay != second.force_overlay {
+        return None;
+    }
+    Some(json!({
+        "line1": line_span(first),
+        "line2": line_span(second),
+        "color": color(fill.color),
+        "force_overlay": first.force_overlay && second.force_overlay,
+    }))
+}
+
+/// 画面上的输出（不含策略）：plot、水平线、标记、填充、背景色、柱色、蜡烛与画图对象，其余只给个数。
 pub fn visual(session: &Session, output: &VisualOutput) -> Value {
     let bars = output.bar_count;
     // plot 的 offset 不在这里套：往后挪出最后一根的那一段（一目均衡表的云）要画到未来，交回原值与 offset，由宿主挪。
@@ -329,8 +432,19 @@ pub fn visual(session: &Session, output: &VisualOutput) -> Value {
                     None => Value::Null,
                 })
                 .collect();
-            json!({ "id": c.id, "title": c.title, "bar_style": c.bar_style, "shown": c.display & DISPLAY_PANE != 0, "bars": bars_json })
+            json!({ "id": c.id, "title": c.title, "bar_style": c.bar_style, "shown": c.display & DISPLAY_PANE != 0, "force_overlay": c.force_overlay, "bars": bars_json })
         })
+        .collect();
+    let complete_lines: std::collections::HashMap<usize, &LineOutput> = output
+        .lines
+        .iter()
+        .filter(|l| l.is_complete())
+        .map(|l| (l.id, l))
+        .collect();
+    let linefills: Vec<Value> = output
+        .linefills
+        .iter()
+        .filter_map(|lf| linefill(lf, &complete_lines, output.overlay))
         .collect();
     json!({
         "overlay": output.overlay,
@@ -346,12 +460,15 @@ pub fn visual(session: &Session, output: &VisualOutput) -> Value {
         "lines": output.lines.iter().filter(|l| l.is_complete()).map(line).collect::<Vec<_>>(),
         "labels": output.labels.iter().filter(|l| l.is_complete()).map(label).collect::<Vec<_>>(),
         "boxes": output.boxes.iter().filter(|b| b.is_complete()).map(boxed).collect::<Vec<_>>(),
-        // 还没接到图上的输出：表格、箭头、折线、线填充，宿主据此告诉用户有几个没画出来。
+        "tables": output.tables.iter().filter(|t| t.columns > 0 && t.rows > 0).map(table).collect::<Vec<_>>(),
+        "polylines": output.polylines.iter().filter(|p| p.points.len() >= 2).map(polyline).collect::<Vec<_>>(),
+        "linefills": linefills,
+        // 还没接到图上的输出：箭头仍未接入，表格、折线、线填充已交回宿主绘制。
         "unrendered": {
-            "tables": output.tables.len(),
+            "tables": 0,
             "arrows": output.arrows.len(),
-            "polylines": output.polylines.len(),
-            "linefills": output.linefills.len(),
+            "polylines": 0,
+            "linefills": 0,
         },
     })
 }

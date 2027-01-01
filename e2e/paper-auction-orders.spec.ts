@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openConnectionWindow } from './journeys/app'
 import { test as base, expect, type Page } from '@playwright/test'
 import { laneClient, type Lane } from './lanes'
 import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
@@ -53,8 +54,7 @@ test('A 股模拟盘：费率可改，按金额下次日开盘单，开盘按集
   await test.step('1. 连上模拟行情，开一个 A 股模拟盘账户，开户时把佣金改成万 3、滑点 10 bp。', async () => {
     await openApp(page)
     await page.getByRole('button', { name: '连接模拟行情' }).click()
-    await page.getByRole('button', { name: /个连接/ }).click()
-    await page.getByRole('button', { name: '管理连接…' }).click()
+    await openConnectionWindow(page)
     const dialog = connectionDialog(page)
     const paper = await openPaperForm(dialog)
     await paper.getByRole('textbox', { name: '模拟账户名' }).fill('集合竞价练习')

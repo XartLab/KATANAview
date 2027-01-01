@@ -4,7 +4,8 @@ import { bracketMatching, HighlightStyle, StreamLanguage, syntaxHighlighting } f
 import { setDiagnostics, type Diagnostic } from '@codemirror/lint'
 import { EditorView, highlightActiveLine, keymap, lineNumbers } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useLingui } from '@lingui/react/macro'
+import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 
 const pine = StreamLanguage.define({
   token(stream) {
@@ -54,6 +55,9 @@ export function CodeEditor({
   onSave: () => void
   onSymbol: (rename: boolean) => void
 }) {
+  const { t } = useLingui()
+  // Tab 在编辑器里是缩进；离开靠 CodeMirror 自带的做法（按 Esc 后两秒内的 Tab 交还给浏览器），这里说给读屏器听。
+  const hint = useId()
   const view = useRef<EditorView | null>(null)
   const parent = useRef<HTMLDivElement>(null)
   const actions = useRef({ value, onChange, onRun, onSave, onSymbol })
@@ -73,7 +77,7 @@ export function CodeEditor({
         pine,
         syntaxHighlighting(colors),
         EditorView.darkTheme.of(true),
-        EditorView.contentAttributes.of({ 'aria-label': label, spellcheck: 'false' }),
+        EditorView.contentAttributes.of({ 'aria-label': label, 'aria-describedby': hint, spellcheck: 'false' }),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) actions.current.onChange(update.state.doc.toString())
         }),
@@ -120,10 +124,17 @@ export function CodeEditor({
       view.current = null
       editor.destroy()
     }
-  }, [label, connect])
+  }, [label, connect, hint])
   useEffect(() => {
     const editor = view.current
     if (editor) editor.dispatch(setDiagnostics(editor.state, problems))
   }, [problems, view])
-  return <div className="kc-editor-area" ref={parent} />
+  return (
+    <>
+      <span id={hint} className="kc-visually-hidden">
+        {t`按 Tab 缩进；按 Esc 再按 Tab 离开编辑器。`}
+      </span>
+      <div className="kc-editor-area" ref={parent} />
+    </>
+  )
 }

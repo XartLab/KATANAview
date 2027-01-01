@@ -837,3 +837,98 @@ plot(total)`
     expect(run('request.security("NOPE", "60", close, ignore_invalid_symbol=true)')).toMatchObject({ ok: true })
   })
 })
+
+describe('table / polyline / linefill 输出与清理', () => {
+  const sampleBars = BARS.slice(0, 12)
+  const runScript = async (source: string) => {
+    const engine = await loadPine(wasm)
+    const out = engine.run({ source, bars: sampleBars, intervalMs: 300_000, ticker: 'SIM1USDT', tick: 0.1 })
+    if (!out.ok) throw new Error(JSON.stringify(out))
+    return out
+  }
+
+  it('table：创建、合并、更新与删除后无残留', async () => {
+    const kept = await runScript(`//@version=6
+indicator("表格", overlay=false)
+var table t = table.new(position.top_right, 2, 2, bgcolor=color.new(color.black, 20), force_overlay=true)
+if barstate.islast
+    table.cell(t, 0, 0, "旧值", text_color=color.white, tooltip="提示")
+    table.cell(t, 0, 0, "新值", text_color=color.white, tooltip="提示")
+    table.merge_cells(t, 0, 0, 1, 0)
+`)
+    expect(kept.unrendered.tables).toBe(0)
+    expect(kept.tables).toHaveLength(1)
+    expect(kept.tables?.[0]).toMatchObject({ position: 'top_right', columns: 2, rows: 2, force_overlay: true })
+    expect(kept.tables?.[0]?.cells[0]).toMatchObject({ column: 0, row: 0, text: '新值', colspan: 2, tooltip: '提示' })
+
+    const deleted = await runScript(`//@version=6
+indicator("删表", overlay=true)
+var table t = table.new(position.top_right, 1, 1)
+if barstate.islast
+    table.cell(t, 0, 0, "待删")
+    table.delete(t)
+`)
+    expect(deleted.unrendered.tables).toBe(0)
+    expect(deleted.tables).toEqual([])
+  })
+
+  it('polyline：创建、更新与删除后无残留', async () => {
+    const kept = await runScript(`//@version=6
+indicator("折线", overlay=true)
+if barstate.islast
+    pts = array.from(chart.point.from_index(1, 100), chart.point.from_index(5, 110), chart.point.from_index(9, 104))
+    polyline.new(pts, curved=true, closed=true, line_color=color.aqua, fill_color=color.new(color.aqua, 80), line_width=2)
+`)
+    expect(kept.unrendered.polylines).toBe(0)
+    expect(kept.polylines).toHaveLength(1)
+    expect(kept.polylines?.[0]).toMatchObject({
+      closed: true,
+      curved: true,
+      width: 2,
+      points: [
+        { x: 1, y: 100 },
+        { x: 5, y: 110 },
+        { x: 9, y: 104 },
+      ],
+    })
+
+    const deleted = await runScript(`//@version=6
+indicator("删折线", overlay=true)
+if barstate.islast
+    pts = array.from(chart.point.from_index(1, 100), chart.point.from_index(5, 110))
+    p = polyline.new(pts, line_color=color.aqua)
+    polyline.delete(p)
+`)
+    expect(deleted.unrendered.polylines).toBe(0)
+    expect(deleted.polylines).toEqual([])
+  })
+
+  it('linefill：创建、改色与删除后无残留', async () => {
+    const kept = await runScript(`//@version=6
+indicator("填充", overlay=false)
+if barstate.islast
+    l1 = line.new(1, 105, 8, 108, extend=extend.right, force_overlay=true)
+    l2 = line.new(1, 95, 8, 98, extend=extend.right, force_overlay=true)
+    lf = linefill.new(l1, l2, color.new(color.blue, 80))
+    linefill.set_color(lf, color.new(color.red, 60))
+`)
+    expect(kept.unrendered.linefills).toBe(0)
+    expect(kept.linefills).toHaveLength(1)
+    expect(kept.linefills?.[0]).toMatchObject({
+      force_overlay: true,
+      line1: { x1: 1, y1: 105, x2: 8, y2: 108, extend: 'right' },
+      line2: { x1: 1, y1: 95, x2: 8, y2: 98, extend: 'right' },
+    })
+
+    const deleted = await runScript(`//@version=6
+indicator("删填充", overlay=true)
+if barstate.islast
+    l1 = line.new(1, 105, 8, 108)
+    l2 = line.new(1, 95, 8, 98)
+    lf = linefill.new(l1, l2, color.new(color.blue, 80))
+    linefill.delete(lf)
+`)
+    expect(deleted.unrendered.linefills).toBe(0)
+    expect(deleted.linefills).toEqual([])
+  })
+})

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useSyncExternalStore } from 'react'
@@ -8,7 +7,11 @@ import { catalogs } from '../../i18n/i18n'
 import { BUILTIN_LOCALE_NAMES, decodeLanguage } from '../../i18n/locale'
 import { type MessageClass } from '../../i18n/message-class'
 import { packsStore } from '../../connections/service/packs'
-import { THEMES, isTheme, isUpDown, packPalettes } from '../../styles/appearance'
+import { THEMES, isTheme, packPalettes } from '../../styles/appearance'
+import { DEFAULT_CUSTOM_COLORS, SCHEME_IDS, schemeChoice, schemeOf } from '../../styles/trade-colors'
+import { Button } from '../../ui/Button'
+import { CustomColorRow } from './CustomColorRow'
+import { SCHEME_NAMES } from './scheme-names'
 import { Select } from '../../ui/Select'
 import { Segmented } from '../../ui/Segmented'
 import { Toggle } from '../../ui/Toggle'
@@ -18,12 +21,6 @@ import type { SettingsPageProps } from './settings-types'
 // （2026-10-17 读自 https://in.tradingview.com/support/solutions/43000478062 ）；OpenMarket 的界面里没有主题入口（2026-10-17 实测）。
 // 我们多一个「减少透明度」，所以和声音、时区一样是设置窗口的一页（原来是「菜单 › 外观」一个小对话框，内容与行为不变）。
 // 跟账户走，所有工作区和标签页共用；切换只换根节点上的 data-theme，不重排、不重建画布。设置项的 id 在 settings-pages.ts 的登记表里。
-const UPDOWN_OPTIONS = [
-  ['auto', msg`跟市场`],
-  ['intl', msg`绿涨红跌`],
-  ['cn', msg`红涨绿跌`],
-] as const
-
 export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) {
   const { t, i18n } = useLingui()
   // 用户新建、删除语言时语言选项跟着变
@@ -112,22 +109,37 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
       {show('updown') && (
         <div className="kc-appearance-row">
           <div className="kc-appearance-text">
-            <span className="kc-appearance-title">{t`涨跌颜色`}</span>
-            <span className="kc-appearance-hint">
-              {t({
-                message: '跟市场（默认）或选定一种',
-                context: 'tooltip',
-              })}
-            </span>
+            <span className="kc-appearance-title">{t`配色`}</span>
           </div>
           <Segmented
-            label={t`涨跌颜色`}
-            value={appearance.updownChoice}
-            options={UPDOWN_OPTIONS.map(([value, label]) => [value, i18n._(label)] as const)}
-            onValue={(updownChoice) => {
-              if (isUpDown(updownChoice)) controller.setAppearance({ updownChoice })
+            label={t`配色`}
+            value={schemeOf(appearance)}
+            options={SCHEME_IDS.map((id) => [id, i18n._(SCHEME_NAMES[id])] as const)}
+            onValue={(value) => {
+              const scheme = SCHEME_IDS.find((id) => id === value)
+              if (scheme) controller.setAppearance(schemeChoice(scheme))
             }}
           />
+          <Button
+            size="sm"
+            variant="link"
+            disabled={appearance.tradeColors === null && appearance.updownChoice === 'auto'}
+            onClick={() =>
+              controller.setAppearance({
+                updownChoice: 'auto',
+                tradeColors: null,
+                customColors: DEFAULT_CUSTOM_COLORS,
+              })
+            }
+          >
+            {t`恢复默认`}
+          </Button>
+          {schemeOf(appearance) === 'custom' && (
+            <CustomColorRow
+              value={appearance.customColors}
+              onValue={(customColors) => controller.setAppearance({ customColors })}
+            />
+          )}
         </div>
       )}
       {show('language') && (

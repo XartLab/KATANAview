@@ -102,6 +102,12 @@ export async function openAndConnect(page: Page) {
   await expect(chartBar(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
 }
 
+/** 打开「连接」窗。入口只有主菜单 › 连接；入口再搬家只改这里。 */
+export async function openConnectionWindow(page: Page) {
+  await page.getByRole('button', { name: '打开菜单' }).click()
+  await page.getByRole('menuitem', { name: '连接', exact: true }).click()
+}
+
 /** 新工作区默认直接提交。要核对确认框的流程，先从面板设置里打开名义价值门槛。 */
 export async function setConfirmAbove(page: Page, amount: string) {
   const ticket = page.getByRole('region', { name: /^下单面板/ })

@@ -62,7 +62,7 @@ const result = pine.run({ source, bars, intervalMs: 300_000, ticker: 'BTCUSDT', 
 `result.ok` 为假时看 `diagnostics`（编译不过或运行时出错，带行列；上游文案里的产品名已换成中性说法）或 `error`。
 成功时交回：声明（标题、画在哪、precision、脚本类型）、输入参数表（`input.*`，`run` 的 `inputs` 按 id 传值）、
 plot（逐根的值与颜色，`offset` 不套：往后挪出最后一根的部分画到未来，由宿主挪）、水平线、标记（plotshape / plotchar，只给出现的那几根）、填充、背景色、柱色、蜡烛，
-线、标签、框、表格、箭头、折线、线填充只交个数（`unrendered`，宿主还没画它们），以及策略的成交数与期末权益。
+线、标签、框、表格、折线、线填充会完整交回，箭头仍只交个数（`unrendered.arrows`），以及策略的成交数与期末权益。
 颜色一律 `#rrggbbaa`。一根 K 线的时长固定用 `intervalMs`，不按相邻两根的间隔推。
 实时增量还没接出来（#2151）。
 策略结果的 `intents` 只列最后一根收盘时新发或替换且未撤销的委托，包含收盘即成交的单。`pending` 仍列撮合后留下的全部挂单。

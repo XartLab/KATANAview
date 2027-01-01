@@ -3,7 +3,7 @@
 // 图上画、点中、本机服务判提醒（#1991）都从这里算，不许各写一份：以前服务自己写的那份在对数通道和换周期时算出过另一个价。
 // 图上的像素坐标是「第几根 × 换过刻度的价」的线性变换，所以同一段算法两边都能用：图喂像素，服务喂根数与刻度值。
 
-import { PARALLEL_CHANNEL_LEVEL_DEFAULTS } from './specs'
+import { PARALLEL_CHANNEL_LEVEL_DEFAULTS } from './parallel-channel-defaults'
 import type { Drawing, DrawingStyle } from './types'
 
 type Point = { x: number; y: number }

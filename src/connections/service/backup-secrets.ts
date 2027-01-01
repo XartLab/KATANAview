@@ -25,6 +25,7 @@ export function createSecretsClient(
     action: string,
     body: unknown,
     read: (data: Record<string, unknown>) => T | null,
+    idempotencyKey?: string,
   ): Promise<SecretsResult<T>> => {
     const at = endpoint()
     if (!at) return { ok: false, error: 'offline' }
@@ -32,7 +33,11 @@ export function createSecretsClient(
     try {
       response = await fetchImpl(`${at.url}/backup/secrets/${action}`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${at.token}`, 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: `Bearer ${at.token}`,
+          'Content-Type': 'application/json',
+          ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
+        },
         body: JSON.stringify(body),
       })
     } catch {
@@ -90,11 +95,16 @@ export function createSecretsClient(
         )
         return { batch: data.batch, written, failed }
       }),
-    undo: (batch: string) =>
-      post('undo', { batch }, (data) => {
-        const failed = strings(data.failed)
-        return typeof data.restored === 'number' && failed ? { restored: data.restored, failed } : null
-      }),
+    undo: (batch: string, idempotencyKey?: string) =>
+      post(
+        'undo',
+        { batch },
+        (data) => {
+          const failed = strings(data.failed)
+          return typeof data.restored === 'number' && failed ? { restored: data.restored, failed } : null
+        },
+        idempotencyKey,
+      ),
   }
 }
 

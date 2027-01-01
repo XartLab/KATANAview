@@ -20,7 +20,7 @@ import {
   type RangePreset,
 } from './go-to-date'
 import { liveCharts } from '../live-charts'
-import { dropLook, peekLook, setLookFlusher } from './look-request'
+import { dropLook, peekLook, setLookFlusher, type View } from './look-request'
 import { chooseTimeframe } from '../shared'
 import type { ChartStatus } from '../trade/trade-feed'
 
@@ -28,8 +28,6 @@ import type { ChartStatus } from '../trade/trade-feed'
 // 纯逻辑（区间 → 周期、日期解读、落到哪根柱）在 go-to-date.ts；这里碰图表实例（liveCharts）和数据源把手。
 // 三个入口各管自己的一件事：goToTime 转到某一刻、showCustomRange 看一段、showPreset 区间快捷键（同时改周期）。
 
-/** 这张图现在怎么看：周期（非时间柱没有）与时区（这张图实际用的那个，见 chart-zone.ts）。 */
-export type View = { frame: string | null; zone: Zone }
 export const viewOf = (settings: PanelContext['settings'], symbol: string | null): View => ({
   frame: settings.barType === 'time' ? String(settings.timeframe) : null,
   zone: chartZoneOf(settings, symbol),

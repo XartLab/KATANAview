@@ -133,6 +133,10 @@ msgstr ""
 msgid "指标"
 msgstr "Indicators"
 
+#: src/panels/editor/CodeEditor.tsx
+msgid "按 Tab 缩进；按 Esc 再按 Tab 离开编辑器。"
+msgstr ""
+
 #: src/panels/editor/EditorBody.tsx
 msgid "搜索脚本"
 msgstr "Search scripts"

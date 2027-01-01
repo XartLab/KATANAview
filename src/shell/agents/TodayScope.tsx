@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { lazy, Suspense, useState, type ComponentProps, type ContextType, type ReactNode } from 'react'
+import { lazy, Suspense, useState, type ComponentProps, type ReactNode } from 'react'
 import { TodayTasksContext } from '../../panels/kit/today-view'
-import { TodayContext, type TodayReadings } from '../../panels/ledger-tables/today-readings'
+import { TodayContext } from '../../panels/ledger-tables/today-readings'
+import type { TodayValue } from './TodayProvider'
 
 const TodayProvider = lazy(() => import('./TodayProvider').then((module) => ({ default: module.TodayProvider })))
-export type TodayValue = { readings: TodayReadings; tasks: ContextType<typeof TodayTasksContext> }
 
 /**
  * 「今天」的读数给画布里的面板用。画布的父级一直是这一个：工作区里加上或去掉「今天」只换 today，

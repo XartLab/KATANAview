@@ -102,6 +102,70 @@ describe('结论句：把算出来的数填进句式', () => {
     expect(sentence).toContain('kc-an-headline-reason is-inline')
   })
 
+  it('全缺数时带单位或句式的结论句收成一个「—」，不留「— 板」「— 只票」半句话（RC-10）', () => {
+    const emptyLeader = headlineSegments([
+      { value: unavailable('没有数据'), format: 'text' },
+      ' ',
+      { value: unavailable('没有数据'), format: 'number', digits: 0, signed: false },
+      ' 板',
+    ])
+    const leaderText = renderToStaticMarkup(<HeadlineView segments={emptyLeader} />).replace(/<[^>]*>/g, '')
+    expect(leaderText).toContain('—')
+    expect(leaderText).toContain('没有数据')
+    expect(leaderText).not.toMatch(/—\s*板/)
+
+    const emptySeat = headlineSegments([
+      { value: unavailable('没有数据'), format: 'text' },
+      ' · 净额 ',
+      { value: unavailable('没有数据'), format: 'cnAmount', tone: 'auto' },
+      ' · 碰了 ',
+      { value: unavailable('没有数据'), format: 'number', digits: 0 },
+      ' 只票',
+    ])
+    const seatText = renderToStaticMarkup(<HeadlineView segments={emptySeat} />).replace(/<[^>]*>/g, '')
+    expect(seatText).toContain('没有数据')
+    expect(seatText).not.toMatch(/—\s*只/)
+
+    // 有数时照常带单位；纯分隔符「— / —」不收起。
+    const filled = renderToStaticMarkup(
+      <HeadlineView
+        segments={headlineSegments([
+          { value: '甲股', format: 'text' },
+          ' ',
+          { value: 3, format: 'number', digits: 0, signed: false },
+          ' 板',
+        ])}
+      />,
+    ).replace(/<[^>]*>/g, '')
+    expect(filled).toBe('甲股 3 板')
+
+    const sepOnly = renderToStaticMarkup(
+      <HeadlineView
+        segments={headlineSegments([
+          { value: unavailable('没有数据'), format: 'number' },
+          ' / ',
+          { value: unavailable('没有数据'), format: 'number' },
+        ])}
+      />,
+    ).replace(/<[^>]*>/g, '')
+    expect(sepOnly).toContain('— / —')
+  })
+
+  it('画在屏上时，还没到的数先按到手后的宽度占好；取不到的仍是一个「—」', () => {
+    const [pending, text, missing] = headlineSegments(
+      [
+        { value: undefined, format: 'number', digits: 4 },
+        { value: undefined, format: 'text' },
+        { value: unavailable('没有数据'), format: 'number' },
+      ],
+      { reserve: true },
+    )
+    // 「100.0000」八格、名字四格：「—」加垫的空格。
+    expect(pending.text).toBe('—' + '\u2007'.repeat(7))
+    expect(text.text).toBe('—' + '\u2007'.repeat(3))
+    expect(missing.text).toBe('—')
+  })
+
   it('渲染：数用读数的样式，涨跌用语义色的类', () => {
     const html = renderToStaticMarkup(
       <HeadlineView

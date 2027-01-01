@@ -2,6 +2,8 @@
 import { t } from '@lingui/core/macro'
 import { MAX_SCRIPT_CHARS, parseScript } from './definition'
 import { declaresStrategy, guessTitle } from '../pine/declaration'
+import { pineSourceLimitError } from '../pine/limits'
+import { textHash } from '../text-hash'
 
 // 我的脚本（#182 的「我的工具」，脚本这一种；照 TradingView 指标窗口的 My scripts）：存下来的指标脚本跟账户走（个人偏好，同决策记录 0010），
 // 在指标库的「我的脚本」里一点加到图上，能改名、删。存的是脚本的定义文本（跟图层上存的同一份），名字默认是脚本的标题。纯函数。
@@ -12,7 +14,7 @@ export type ScriptLibraryAction =
   /** 同一份脚本已经存过就不再存一份（结果的 id 是存着的那份）。 */
   | { type: 'save'; name: string; script: string }
   | { type: 'create'; name: string; script: string; language?: 'pine' }
-  | { type: 'edit'; id: string; script: string; previous: string }
+  | { type: 'edit'; id: string; script: string; previous?: string; previousHash?: string }
   | { type: 'rename'; id: string; name: string }
   | { type: 'remove'; id: string }
   /** 撤销删除（#724「我的」的「已删除 · 撤销」）：把删掉的那份原样（同一个 id）放回第 index 位。 */
@@ -25,6 +27,22 @@ export type ScriptLibraryResult =
 
 export const MAX_SAVED_SCRIPTS = 100
 export const MAX_SCRIPT_NAME = 60
+
+/** 脚本文本的长度+哈希指纹，用于草稿并发校验与同步层版本引用。 */
+export const scriptFingerprint = (script: string) => `${script.length}:${textHash(script)}`
+
+/** 结合脚本标识与正文指纹生成版本键，供工作区存档与指标模板去重引用。 */
+export const scriptVersionKey = (id: string, script: string) => `${id}:${scriptFingerprint(script)}`
+
+/** 校验编辑动作携带的基线版本（兼容全文 previous 与去重草稿 previousHash）。 */
+export function matchesPreviousScript(
+  current: string,
+  action: Pick<Extract<ScriptLibraryAction, { type: 'edit' }>, 'previous' | 'previousHash'>,
+): boolean {
+  if (action.previous !== undefined) return current === action.previous
+  if (action.previousHash !== undefined) return scriptFingerprint(current) === action.previousHash
+  return false
+}
 
 export function pineInfo(script: string) {
   const version = /^\s*\/\/@version\s*=\s*(\d+)\b/m.exec(script)?.[1]
@@ -102,9 +120,13 @@ export function applyScriptLibraryAction(
   if (action.type === 'edit') {
     const file = list.find((item) => item.id === action.id)
     if (!file) return { ok: false, message: t`没有这个脚本` }
-    if (file.language !== 'pine' && action.script.length > MAX_SCRIPT_CHARS)
+    if (file.language === 'pine') {
+      const overLimit = pineSourceLimitError(action.script)
+      if (overLimit) return { ok: false, message: overLimit }
+    } else if (action.script.length > MAX_SCRIPT_CHARS) {
       return { ok: false, message: tooLongMessage() }
-    if (file.script !== action.previous && file.script !== action.script)
+    }
+    if (!matchesPreviousScript(file.script, action) && file.script !== action.script)
       return { ok: false, message: t`脚本已在别处修改，请先导出当前内容` }
     const title = file.autoName && file.language && !file.script.trim() ? pineInfo(action.script).title : null
     const name = title
@@ -120,8 +142,12 @@ export function applyScriptLibraryAction(
     }
   }
   if (action.type === 'create') {
-    if (action.language !== 'pine' && action.script.length > MAX_SCRIPT_CHARS)
+    if (action.language === 'pine') {
+      const overLimit = pineSourceLimitError(action.script)
+      if (overLimit) return { ok: false, message: overLimit }
+    } else if (action.script.length > MAX_SCRIPT_CHARS) {
       return { ok: false, message: tooLongMessage() }
+    }
     if (!action.name.trim()) return { ok: false, message: t`名字要是 1 到 ${MAX_SCRIPT_NAME} 个字` }
     if (list.length >= MAX_SAVED_SCRIPTS)
       return { ok: false, message: t`我的脚本满了（最多 ${MAX_SAVED_SCRIPTS} 个），先删几个` }

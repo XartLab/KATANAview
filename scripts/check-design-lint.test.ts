@@ -47,6 +47,13 @@ describe('设计系统静态检查（design-pipeline）', () => {
     expect(checkCss('.a { overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: 2; }', defined)).toEqual([])
   })
 
+  it('禁止对布局几何属性做 transition，放行 transform/opacity 与 border-top-color', () => {
+    const rules = (css: string) => checkCss(css, defined).map((p: { rule: string }) => p.rule)
+    expect(rules('.a { transition: width 150ms ease; }')).toEqual(['transition-layout'])
+    expect(rules('.a { transition-property: height, opacity; }')).toEqual(['transition-layout'])
+    expect(rules('.a { transition: transform 150ms ease, opacity 120ms, border-top-color 120ms; }')).toEqual([])
+  })
+
   it('禁止 --radius-* 变量携带写死像素兜底', () => {
     const withRadius = new Set([...defined, '--radius-sm', '--radius-md'])
     expect(
@@ -64,5 +71,13 @@ describe('设计系统静态检查（design-pipeline）', () => {
     const { left, unused } = applyAllowlist(problems, allow)
     expect(left).toEqual([])
     expect(unused).toHaveLength(1)
+  })
+
+  it('按钮胶囊报错并说用哪个令牌；圆点 50% 放行', () => {
+    const [problem] = checkCss('.a { border-radius: var(--radius-pill); }')
+    expect(problem).toMatchObject({ rule: 'pill-radius' })
+    expect(problem?.hint).toContain('--radius-control')
+    expect(checkCss('.b { border-radius: 999px; }')).toHaveLength(1)
+    expect(checkCss('.c { border-radius: 50%; }')).toEqual([])
   })
 })

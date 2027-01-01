@@ -1104,6 +1104,15 @@ msgstr "未设"
 msgid "未连接本机服务，不能下单。"
 msgstr "未连接本机服务，不能下单。"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "本机服务断了"
+msgstr "本机服务断了"
+
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+#: src/panels/order-ticket/TicketSubmitFooter.tsx
+msgid "本机服务断了，暂时不能下单。"
+msgstr "本机服务断了，暂时不能下单。"
+
 #: src/panels/order-ticket/no-account.ts
 msgid "本机服务没连上，连不了交易账户：账户都来自本机服务。"
 msgstr "本机服务没连上，连不了交易账户：账户都来自本机服务。"
@@ -1267,6 +1276,10 @@ msgstr "正在同步账户…"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "正在连接行情…"
 msgstr "正在连接行情…"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "正在重连本机服务，连上后自动恢复。"
+msgstr "正在重连本机服务，连上后自动恢复。"
 
 #: src/panels/order-ticket/SliceFields.tsx
 msgid "每笔最少数量（{base}）"

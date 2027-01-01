@@ -227,4 +227,18 @@ describe('通知路由', () => {
     await router.settled()
     expect(sent.length).toBe(base * 2)
   })
+
+  it('带单品种的价格提醒与错过的提醒写进收件箱时带结构化 facts；多品种或非品种事件不带', () => {
+    const { router, inbox, event } = rig()
+    router.handle(event({ code: 'alert.price', subject: 'BTCUSDT.OKX' }))
+    router.handle(event({ code: 'alert.missed', subject: 'ETHUSDT.OKX' }))
+    router.handle(event({ code: 'alert.missed', subject: 'BTCUSDT.OKX、ETHUSDT.OKX' }))
+    router.handle(event({ code: 'alert.health', subject: 'source:okx' }))
+    expect(inbox.map((item) => item.facts)).toEqual([
+      { kind: 'alert.price', subject: 'BTCUSDT.OKX' },
+      { kind: 'alert.missed', subject: 'ETHUSDT.OKX' },
+      undefined,
+      undefined,
+    ])
+  })
 })

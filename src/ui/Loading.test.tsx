@@ -68,11 +68,10 @@ describe('LoadingState phase 渲染', () => {
     expect(filled).not.toContain('k-loading-line')
     expect(filled).not.toContain('k-loading-caption')
   })
-  it('出骨架：caption「加载 数据集名 · 来源」，LED on（小灯，不是 warn），骨架在', () => {
+  it('出骨架：caption「加载 数据集名 · 来源」，转圈的小动画，骨架在', () => {
     const html = view('loading')
     expect(html).toContain('加载 涨停池 · 本机服务')
-    expect(html).toMatch(/k-led on sm|k-led on/)
-    expect(html).not.toContain('k-led warn')
+    expect(html).toContain('kc-loading-orbit')
     expect(html).toContain('k-loading-line')
     expect(html).not.toContain('k-loading-bar')
   })
@@ -81,17 +80,17 @@ describe('LoadingState phase 渲染', () => {
     expect(html).toContain('加载 涨停池<')
     expect(view('slow', { source: null })).toContain('仍在加载<')
   })
-  it('2s：caption 换成「仍在加载 · 来源」，LED 与骨架不变', () => {
+  it('2s：caption 换成「仍在加载 · 来源」，小动画与骨架不变', () => {
     const html = view('slow')
     expect(html).toContain('仍在加载 · 本机服务')
-    expect(html).not.toContain('加载 涨停池')
-    expect(html).toContain('k-led on')
+    // 画出来的是「仍在加载」；骨架自己的读屏名字还带数据集名
+    expect(html.replace(/<span class="sr-only">[^<]*<\/span>/g, '')).not.toContain('加载 涨停池')
+    expect(html).toContain('kc-loading-orbit')
     expect(html).toContain('k-loading-line')
   })
-  it('10s：琥珀条（LED warn、「点重试 · 来源 10 秒无回应」、重试按钮），骨架还在', () => {
+  it('10s：琥珀条（「点重试 · 来源 10 秒无回应」、重试按钮），骨架还在', () => {
     const html = view('timeout', { onRetry: () => {} })
     expect(html).toContain('k-loading-bar')
-    expect(html).toContain('k-led warn')
     expect(html).toContain('点重试 · 本机服务 10 秒无回应')
     expect(html).toContain('重试</button>')
     expect(html).toContain('is-timeout')

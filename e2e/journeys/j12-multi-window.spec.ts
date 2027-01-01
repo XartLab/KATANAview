@@ -57,7 +57,7 @@ test('J12 多屏与恢复', async ({ page, lane }) => {
     const id = workspaceOf(popupOf())
     // 新窗口里是从图表复制出来的新工作区，排在默认工作区后面。
     const tabs = popupOf().getByRole('navigation', { name: '工作区' })
-    const tab = tabs.getByRole('link', { name: '工作区 2', exact: true })
+    const tab = tabs.getByRole('tab', { name: '工作区 2', exact: true })
     await expect(tab).toBeVisible()
     await expect(tab).toHaveAttribute('aria-current', 'page')
     // 新窗口开着工作区 2：原窗口的命令搜索里没有「切换到工作区 2」；新窗口关了，这一行回来。

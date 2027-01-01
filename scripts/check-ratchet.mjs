@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Architectural Debt Ratchet Gate (`pnpm lint:ratchet`, #3737 E4):
+// Architectural Debt Ratchet Gate (`pnpm lint:ratchet`, #3737 E4 / #3783 S1):
 // Enforces monotonically non-increasing ceilings for type-safety escape hatches, lint suppressions,
-// raw JSON.parse boundary calls, and monolithic production files (>500 LOC).
-// 界面件也只许变少（用户 2026-12-31：组件库里写好的件，产品里不要再从零写）：
-// - rawControls：.tsx 里手写的 <button>、<input>、<select>、<textarea>、<table>；低于上限时提示运行 --tighten 收紧；
+// raw JSON.parse boundary calls, monolithic production files (>500 LOC), and handwritten UI controls.
+// 所有指标超上限一律阻断报红，只许降不许升；低于上限时仅提示运行 --tighten 收紧基线：
+// - rawControls：.tsx 里手写的 <button>、<input>、<select>、<textarea>、<table>；
 // - libraryTwins：产品里跟 @katana-ui/react 同名的组件。现有的列在基线的 libraryTwins，换掉一个删一个，不许加。
 
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
@@ -14,6 +14,18 @@ const root = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const defaultBaselinePath = join(root, 'scripts', 'ratchet-baseline.json')
 
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.git', 'e2e', 'bench', 'target', '.scratch'])
+
+const CEILING_FIX = {
+  explicitAny: '[FIX] 用具体类型、泛型或 unknown 配合运行时校验替换 any。',
+  asUnknownAs: '[FIX] 用类型守卫、判别联合或边界解析替代 `as unknown as` 双重断言。',
+  lintDisable: '[FIX] 修复根因问题，不要新增 `oxlint-disable` / `eslint-disable` 豁免注释。',
+  rawJsonParse: '[FIX] 在边界使用带校验的解析封装，避免新增裸 `JSON.parse`。',
+  filesOver500Loc: '[FIX] 拆分达到或超过 500 行的生产文件，把纯模型或子视图抽到独立模块。',
+  tsIgnoreOrNoCheck: '[FIX] 移除 `@ts-ignore` / `@ts-nocheck` 并修复对应类型错误。',
+  rawControls:
+    '[FIX] 按钮用 src/ui/Button 或 IconButton，输入框用 TextInput / NumberInput，下拉用 Select，' +
+    '多选一用 Segmented，菜单用 DropdownMenu，表格用 DataTable；都不合适就去组件库补。',
+}
 
 function walkProdTs(dir, out = []) {
   for (const entry of readdirSync(dir)) {
@@ -97,15 +109,28 @@ export function evaluateRatchet(baseline, metrics, twins) {
   const failures = []
   const warnings = []
 
-  // 其余架构债上限目前只提示不阻断，免得不相干改动被历史存量卡住；低于上限时提示收紧。
+  // 所有棘轮上限超限一律阻断报红；低于上限只提示不阻断，避免两个并行 PR 各自降债合并到主线后相互卡红。
   for (const [key, ceiling] of Object.entries(baseline.ceilings)) {
-    if (key === 'rawControls') continue
-    if (metrics[key] > ceiling) {
-      warnings.push(`RATCHET WARN: ${key}: actual ${metrics[key]} exceeds ratchet ceiling ${ceiling}`)
-    } else if (metrics[key] < ceiling) {
-      warnings.push(
-        `RATCHET WARN: ${key}: actual ${metrics[key]} is below ceiling ${ceiling} ([FIX] 运行 node scripts/check-ratchet.mjs --tighten 收紧上限)`,
-      )
+    const actual = metrics[key]
+    if (typeof actual !== 'number') continue
+    if (actual > ceiling) {
+      const fix = CEILING_FIX[key] ?? '[FIX] 回退新增的架构债或拆分改动，使其不高于锁定上限。'
+      if (key === 'rawControls') {
+        failures.push(`rawControls: 手写的原生控件变多了（${actual}，上限 ${ceiling}）。${fix}`)
+      } else {
+        failures.push(`${key}: actual ${actual} exceeds ratchet ceiling ${ceiling} (${fix})`)
+      }
+    } else if (actual < ceiling) {
+      if (key === 'rawControls') {
+        warnings.push(
+          `RATCHET WARN: rawControls: 实际值（${actual}）已低于锁定上限（${ceiling}），可收紧基线以防回退。` +
+            '[FIX] 运行 node scripts/check-ratchet.mjs --tighten',
+        )
+      } else {
+        warnings.push(
+          `RATCHET WARN: ${key}: actual ${actual} is below ceiling ${ceiling} ([FIX] 运行 node scripts/check-ratchet.mjs --tighten 收紧上限)`,
+        )
+      }
     }
   }
 
@@ -123,20 +148,6 @@ export function evaluateRatchet(baseline, metrics, twins) {
         `libraryTwins: ${name} 已经换掉，请从 ratchet-baseline.json 的名单里删掉。[FIX] 运行 node scripts/check-ratchet.mjs --tighten`,
       )
     }
-  }
-
-  if (metrics.rawControls > baseline.ceilings.rawControls) {
-    failures.push(
-      `rawControls: 手写的原生控件变多了（${metrics.rawControls}，上限 ${baseline.ceilings.rawControls}）。` +
-        '[FIX] 按钮用 src/ui/Button 或 IconButton，输入框用 TextInput / NumberInput，下拉用 Select，' +
-        '多选一用 Segmented，菜单用 DropdownMenu，表格用 DataTable；都不合适就去组件库补。',
-    )
-  } else if (metrics.rawControls < baseline.ceilings.rawControls) {
-    // 低于上限只提示不阻断：避免两个并行 PR 各自减少控件合并到主线后相互卡红。
-    warnings.push(
-      `RATCHET WARN: rawControls: 实际值（${metrics.rawControls}）已低于锁定上限（${baseline.ceilings.rawControls}），可收紧基线以防回退。` +
-        '[FIX] 运行 node scripts/check-ratchet.mjs --tighten',
-    )
   }
 
   return { failures, warnings }

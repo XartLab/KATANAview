@@ -18,6 +18,7 @@ import { Led } from '../../ui/Led'
 import { TextInput } from '../../ui/TextInput'
 import { PanelHostContext, usePanelHost } from '../kit/host'
 import { clearStrategyRunDraft, useStrategyRunDraft } from '../kit/strategy-run-draft'
+import { hasSameGroupChart, openSymbolOnChart } from '../kit/symbol/open-symbol-on-chart'
 import { useInstanceView } from './strategy/use-instance-view'
 import { StrategyPane } from './strategy/StrategyPane'
 import { ListTable } from '../kit/table/ListTable'
@@ -31,6 +32,7 @@ import { engineConfigHelp, engineStartHelp } from './engine-guide'
 import { heldSize, heldUnits } from './held-size'
 import { InstancesView } from './InstancesView'
 import { MonitorView } from './MonitorView'
+import { PaperInstances } from './PaperInstances'
 import { TaskRuns } from './TaskRuns'
 import {
   allOrders,
@@ -118,7 +120,8 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const light = describeEngine(state.code === 'disconnected' ? { ...state, view: null } : state, now)
   const locked = useTradeLocked()
   const [closeAsk, setCloseAsk] = useState<string | null>(null)
-  const hosted = useContext(PanelHostContext) !== null
+  const host = useContext(PanelHostContext)
+  const hosted = host !== null
   const snapshot = state.view?.snapshot ?? null
   const [confirming, setConfirming] = useState(false)
   const [review, setReview] = useState(false)
@@ -152,13 +155,13 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
     instances: snapshot?.instances.map((row) => row.id) ?? [],
     onSelect: pickInstance,
     linkId,
-    locate:
-      ctx.instance?.group == null
-        ? undefined
-        : (symbol: string, from: number, to: number) => {
-            if (ctx.instance?.symbol !== symbol) ctx.dispatch({ type: 'symbol', symbol })
-            return ctx.dispatch({ type: 'showRange', symbol, from, to })
-          },
+    locate: (symbol: string, from: number, to: number) => {
+      if (hasSameGroupChart(ctx, host)) {
+        if (ctx.instance?.symbol !== symbol) ctx.dispatch({ type: 'symbol', symbol })
+        return ctx.dispatch({ type: 'showRange', symbol, from, to })
+      }
+      return openSymbolOnChart(ctx, host, symbol, from)
+    },
   }
   // 「查看」选中实例，那一行在屏幕外时滚过去，不然看着像没反应。
   const showInstance = (id: string) => {
@@ -420,20 +423,19 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
               timeline={timeline}
               review={{
                 trips,
-                locate:
-                  ctx.instance?.group == null
-                    ? undefined
-                    : (trip, closeTime) => {
-                        const result = ctx.dispatch({
-                          type: 'showRange',
-                          symbol: trip.instrument,
-                          from: trip.openTime,
-                          to: closeTime,
-                          trip: trip.id,
-                        })
-                        if (result.ok) setReview(false)
-                        return result
-                      },
+                locate: (trip, closeTime) => {
+                  const result = hasSameGroupChart(ctx, host)
+                    ? ctx.dispatch({
+                        type: 'showRange',
+                        symbol: trip.instrument,
+                        from: trip.openTime,
+                        to: closeTime,
+                        trip: trip.id,
+                      })
+                    : openSymbolOnChart(ctx, host, trip.instrument, trip.openTime)
+                  if (result.ok) setReview(false)
+                  return result
+                },
               }}
             />
             {view.selected && (
@@ -455,7 +457,8 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         </ConsoleDialog>
       )}
       {/* 没有引擎时就地建议（决策记录 0062）：探到 k-atana 就点一下由本机服务起引擎 */}
-      {hosted && section === 'instances' && idle && <EngineSuggestion ctx={ctx} />}
+      {/* 图上放到模拟户跑的策略排最前，不用外部引擎；有了它就不再劝人接引擎。 */}
+      {hosted && section === 'instances' && <PaperInstances empty={idle ? <EngineSuggestion ctx={ctx} /> : null} />}
       {/* 无人值守任务在本机服务里跑，跟引擎连不连无关；单测里只渲染面板本身（没有宿主）时不挂，免得去连服务。 */}
       {hosted && section === 'monitor' && (
         <MonitorView

@@ -22,6 +22,7 @@ const VAULT_NAME = /^[a-z][a-z0-9-]{0,47}$/
 const INTERNAL_PREFIX = 'backup-'
 const BATCH = /^[0-9a-f]{12}$/
 const undoName = (batch: string) => `backup-undo-${batch}`
+const doneName = (batch: string) => `backup-undone-${batch}`
 
 export type SecretState = 'new' | 'same' | 'changed'
 export type SecretsPreview = { items: { name: string; state: SecretState }[] } | { locked: true }
@@ -167,16 +168,34 @@ export function createSecretsBackup(options: {
           failed.push(name)
         }
       }
+      if (failed.length > 0 && picked.length > 0) {
+        try {
+          if (written.length === 0) vault.remove(undoName(batch))
+          else vault.write(undoName(batch), Object.fromEntries(written.map((item) => [item.name, before[item.name]])))
+        } catch {
+          // 保险箱写不进时保留原快照，避免丢旧值
+        }
+      }
       return { batch, written, failed }
     },
 
     undo(batch) {
       ready()
       if (!BATCH.test(batch)) throw new BackupError('invalid')
+      // 响应丢失后重试：已有不含密钥值的完成标记就直接报成功，不再重复写回旧值
+      if (vault.read(doneName(batch)).ok) {
+        try {
+          vault.remove(undoName(batch))
+        } catch {
+          // 快照可能已删
+        }
+        return { restored: 0, failed: [] }
+      }
       const stored = vault.read(undoName(batch))
       if (!stored.ok || !isRecord(stored.value)) throw new BackupError('no_undo', 404)
       let restored = 0
       const failed: string[] = []
+      const remaining: Record<string, unknown> = {}
       for (const [name, value] of Object.entries(stored.value)) {
         if (!VAULT_NAME.test(name) || name.startsWith(INTERNAL_PREFIX)) continue
         try {
@@ -185,8 +204,22 @@ export function createSecretsBackup(options: {
           restored++
         } catch {
           failed.push(name)
+          remaining[name] = value
         }
       }
+      if (failed.length > 0) {
+        // 还有没恢复成功的：快照不能删；已恢复的从快照里移走，重试不再盖掉
+        if (restored > 0) {
+          try {
+            vault.write(undoName(batch), remaining)
+          } catch {
+            // 缩减失败时保留原快照，确保旧值不丢
+          }
+        }
+        return { restored, failed }
+      }
+      // 全部恢复成功：先写不含任何密钥名与值的完成标记，再删快照
+      vault.write(doneName(batch), { done: true })
       vault.remove(undoName(batch))
       return { restored, failed }
     },

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import type { Bar } from '../model/types'
 import { ema, rma } from './moving-averages'
+import { loadPineStudies } from './pine'
 import { computeStudy, resolveInputs, STUDIES, studyDef } from './registry'
 
 const DAY = 86_400_000
@@ -18,6 +19,8 @@ const bars = (closes: number[], step = 60_000): Bar[] =>
 const plot = (id: string, key: string, data: Bar[], inputs = {}) =>
   computeStudy(studyDef(id)!, data, inputs).plots.find((item) => item.key === key)!.values
 const ramp = Array.from({ length: 60 }, (_, index) => 100 + index)
+
+beforeAll(loadPineStudies)
 
 describe('指标目录', () => {
   it('id 唯一，每个都有短名；输入都有默认值', () => {

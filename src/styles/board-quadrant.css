@@ -157,12 +157,15 @@
 .kc-bq-corner {
   position: absolute;
   z-index: 1;
+  height: 16px;
   padding: 0 2px;
+  border: 0;
   background: var(--k-container-primary-background);
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   font-variant-numeric: tabular-nums;
-  border: 0;
+  line-height: 16px;
+  white-space: nowrap;
   cursor: pointer;
 }
 .kc-bq-corner:hover,

@@ -762,7 +762,7 @@
   .is-desk .kc-board-tile:not(.is-max) .kc-lr-time > svg {
     height: 24px;
   }
-  .is-desk .kc-board-tile:not(.is-max) .kc-lr-time > .kc-dt-axis-side {
+  .is-desk .kc-board-tile:not(.is-max) .kc-lr-time > .kc-daytape-axis-side {
     display: none;
   }
   .is-desk .kc-board-tile:not(.is-max) .kc-lr-fold {

@@ -19,7 +19,7 @@ import {
 } from '@katanaview/market/wire/protocol'
 import { type ServedSource } from '@katanaview/market/wire/source'
 import { type ServiceClock } from '@katanaview/market/wire/clock'
-import type { Quote24h } from '@katanaview/market/instruments'
+import type { Instrument, Quote24h } from '@katanaview/market/instruments'
 import {
   createSimFeed,
   isSimCnChanges,
@@ -92,6 +92,7 @@ import {
 } from '@katanaview/market/sim'
 import { ASHARE_VENUES } from '../exchanges/ashare/symbols.ts'
 import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
+import { createHeavyQueue } from '../exchanges/ashare/heavy-queue.ts'
 import { withPinyin } from '../pinyin.ts'
 import type { SourceAdapter } from '../sources.ts'
 
@@ -244,6 +245,29 @@ export function simAdapter({
   const source = universe
   // 历史牛股（sim-ashare-bull.ts）：模拟的日线存档与涨停原因存档，算法同真实源。
   const bull = createSimBull(universe)
+  // 模拟全市场有几千只股票：拼音首字母和行情分段让出并缓存静态品种表，不在启动阶段一口气堵住主线程（#3474）。
+  const heavy = createHeavyQueue()
+  let cachedDirectory: Promise<{ instruments: readonly Instrument[]; ownRefs: ReadonlySet<string> }> | null = null
+  const loadDirectoryInstruments = (base: readonly Instrument[], target: AshareUniverse) => {
+    if (!cachedDirectory) {
+      const pending = heavy.steps(function* () {
+        const own = target.instruments()
+        const ownRefs = new Set(own.map((item) => item.ref))
+        const raw = [...base.filter((item) => !ownRefs.has(item.ref)), ...own]
+        const instruments: Instrument[] = []
+        for (let at = 0; at < raw.length; at++) {
+          if (at > 0 && at % 200 === 0) yield
+          instruments.push(withPinyin(raw[at]))
+        }
+        return { instruments, ownRefs }
+      })
+      cachedDirectory = pending
+      pending.catch(() => {
+        if (cachedDirectory === pending) cachedDirectory = null
+      })
+    }
+    return cachedDirectory
+  }
   return withSimMinuteSignals(fault, {
     info: () => info,
     open: (clock) => ({
@@ -256,12 +280,21 @@ export function simAdapter({
         // 模拟 A 股的简称也带拼音（和真实的 A 股目录一个生成法），浏览器测试靠它敲拼音首字母。
         const found = loadSimDirectory(clock)
         if (!universe) return { ...found, instruments: found.instruments.map(withPinyin) }
-        const own = universe.instruments()
-        const refs = new Set(own.map((item) => item.ref))
-        const instruments = [...found.instruments.filter((item) => !refs.has(item.ref)), ...own].map(withPinyin)
-        const quotes = new Map([...found.quotes].filter(([ref]) => !refs.has(ref)))
-        for (const [ref, quote] of universe.dayQuotes(clock.now())) quotes.set(ref, quote)
-        return { instruments, quotes }
+        const { instruments, ownRefs } = await loadDirectoryInstruments(found.instruments, universe)
+        const quotes = await heavy.steps(function* () {
+          const dayQuotes = universe.dayQuotes(clock.now())
+          yield
+          const out = new Map<string, Quote24h>()
+          for (const [ref, quote] of found.quotes) if (!ownRefs.has(ref)) out.set(ref, quote)
+          let at = 0
+          for (const [ref, quote] of dayQuotes) {
+            if (at > 0 && at % 200 === 0) yield
+            at++
+            out.set(ref, quote)
+          }
+          return out
+        })
+        return { instruments: [...instruments], quotes }
       },
       subscribeQuotes: (refs, push) => {
         // 模拟行情也带时刻：A 股模拟撮合只认带时刻的报价

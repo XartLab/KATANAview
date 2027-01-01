@@ -48,6 +48,7 @@ import {
   NO_SCORE,
   rankHits,
   readTop,
+  SCAN_INTERVALS,
   scoreDigits,
   scanDay,
   settleScan,
@@ -98,7 +99,6 @@ import '../../styles/script-screener.css'
 // 这次不命中的票灰字接在表尾，按从哪一次起落空分节。键盘 ↑↓ 换行跟点行一样联动换品种。口径与出处见 scan-model.ts。
 
 /** 周期：同图表的周期写法（M1 一分钟、H1 一小时、D 日线）。 */
-export const SCAN_INTERVALS = ['M1', 'M5', 'M15', 'H1', 'H4', 'D'] as const
 
 type ScriptChoice = { id: string; title: string; script: string }
 

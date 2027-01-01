@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ExecutionGateway } from '@katanaview/execution'
-import { dec, strategyLeg, ZERO, unrealizedPnl, type Account, type InstrumentInput } from '@katanaview/ledger'
+import { dec, strategyLeg, ZERO, type Account, type InstrumentInput } from '@katanaview/ledger'
 import { parseFrame } from '@katanaview/market/frames'
 import { localClock } from '@katanaview/market/rules'
 import type { PaperInstance, PaperStrategy, TradingResult } from '@katanaview/market/wire/trading'
 import { parseJsonUnknown } from '../safe-json.ts'
 import { endOf, paperBars, type PaperBars } from './paper-bars.ts'
+import { paperPnl } from './paper-pnl.ts'
 import {
   cancel,
   desiredOrders,
@@ -76,22 +77,7 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
     if (!spec || !active(account)) return null
     const { net, working, exposure } = gateway.paperPosition(account, instrument, run.id)
     const price = quotes.get(instrument) ?? run.closePrice ?? null
-    let pnl = exposure?.realized ?? ZERO
-    if (exposure) {
-      const mark = unrealizedPnl(
-        exposure.position,
-        {
-          ...spec,
-          tickSize: spec.tickSize ?? '0',
-          contractSize: spec.contractSize ?? '1',
-          allowShort: spec.allowShort ?? spec.kind !== 'spot',
-        },
-        price,
-      )
-      pnl = pnl.plus(mark?.amount ?? '0')
-      for (const [currency, fee] of exposure.fees)
-        pnl = pnl.minus(currency === spec.base && currency !== spec.quote && price ? fee.times(price) : fee)
-    }
+    const pnl = paperPnl(exposure, spec, price)
     return {
       net,
       working,

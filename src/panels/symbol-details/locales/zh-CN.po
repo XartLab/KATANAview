@@ -456,6 +456,10 @@ msgstr "更多"
 msgid "未收盘累计"
 msgstr "未收盘累计"
 
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "本机服务断了"
+msgstr "本机服务断了"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "标记价"
 msgstr "标记价"
@@ -493,6 +497,10 @@ msgstr "正在取涨停原因…"
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "正在取财务报表…"
 msgstr "正在取财务报表…"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "正在重连本机服务，连上后自动恢复。"
+msgstr "正在重连本机服务，连上后自动恢复。"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "此前 30 个交易日均量"

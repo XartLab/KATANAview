@@ -102,18 +102,23 @@ export function IndexLines({ lines, quotesStopped, minutesStopped }: ReturnType<
   if (lines.every((line) => line.text === null)) return null
   return (
     <div className="kc-board-indices" data-updown={lines[0]?.updown}>
-      {quotesStopped && <span>{t`报价停更`}</span>}
-      {minutesStopped && <span>{t`分时停更`}</span>}
+      {quotesStopped && <span className="kc-board-index">{t`报价停更`}</span>}
+      {minutesStopped && <span className="kc-board-index">{t`分时停更`}</span>}
       {lines.map((line) => (
-        <span key={line.symbol} data-tone={line.tone} title={line.last === null ? undefined : line.last}>
+        <span
+          key={line.symbol}
+          className="kc-board-index"
+          data-tone={line.tone}
+          title={line.last === null ? undefined : line.last}
+        >
           {names[line.symbol]}
           {line.path !== '' && (
-            <svg viewBox="0 0 54 18" aria-hidden="true">
-              <path className="is-zero" d={`M0 ${line.zero}H54`} />
-              <path d={line.path} />
+            <svg className="kc-board-index-spark" viewBox="0 0 54 18" aria-hidden="true">
+              <path className="kc-board-index-line is-zero" d={`M0 ${line.zero}H54`} />
+              <path className="kc-board-index-line" d={line.path} />
             </svg>
           )}
-          <b>{line.text ?? '—'}</b>
+          <b className="kc-board-index-val">{line.text ?? '—'}</b>
         </span>
       ))}
     </div>

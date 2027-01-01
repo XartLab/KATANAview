@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { builtinToolHost, mcpToolContract } from './builtin-tools'
 import type { KatanaAgentApi } from './bridge'
 
-// MCP 工具契约的快照（#3049，对齐 TSP O05）：工具表的权威来源是页面里的 src/agent/ops.ts（经 builtin-tools.ts 生成，页面用 PUT /mcp/tools 交给服务，#2301），
+// MCP 工具契约的快照（#3049，对齐 TSP O05）：来源是平台函数表（页面用 PUT /mcp/tools 交给服务，#2301）与信箱的回信定义，
 // 所以契约从这里生成，不从服务存下的 mcp-tools.json 读。改了工具（加删、改名、改参数或说明、读写换了）而没重新生成，这里红。
 
 const CONTRACT = '../../docs/architecture/mcp-tools.contract.json'
@@ -16,12 +16,27 @@ describe('MCP 工具契约', () => {
     await expect(`${JSON.stringify(mcpToolContract(), null, 2)}\n`, HOW).toMatchFileSnapshot(CONTRACT)
   })
 
-  it('契约就是页面交给服务的那张表：名字、说明、参数一一对得上；读写标记与平台函数的种类一致', () => {
+  it('回信指向会话而非一次性问题；自带助手不能替外部客户端回信', () => {
+    const reply = mcpToolContract().tools.find((item) => item.name === 'chat_reply')
+    expect(reply).toMatchObject({
+      inputSchema: { type: 'object', required: ['sessionId', 'message'], additionalProperties: false },
+      annotations: { readOnlyHint: false },
+    })
+    expect(
+      builtinToolHost({} as KatanaAgentApi)
+        .allSpecs()
+        .some((item) => item.name === 'chat_reply'),
+    ).toBe(false)
+  })
+
+  it('平台工具与页面交给服务的那张表一一对应；读写标记与平台函数的种类一致', () => {
     const published = builtinToolHost({} as KatanaAgentApi).allSpecs()
     const contract = mcpToolContract()
-    expect(contract.tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))).toEqual(
-      published,
-    )
+    expect(
+      contract.tools
+        .filter((tool) => tool.name !== 'chat_reply')
+        .map(({ name, description, inputSchema }) => ({ name, description, inputSchema })),
+    ).toEqual(published)
     for (const tool of contract.tools) {
       expect(tool.annotations.readOnlyHint).toBe(tool.katana.access === 'read')
       expect(tool.description).toContain(tool.katana.access === 'read' ? '(read-only' : '(write')

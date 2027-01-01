@@ -22,7 +22,7 @@
   min-height: 0;
   container-type: inline-size;
 }
-.kc-dt.kc-rl {
+.kc-daytape.kc-rl {
   --dt-name: 116px;
   --dt-tail: 40px 54px 54px 64px;
 }
@@ -72,26 +72,26 @@
 
 /* 板块不多（十几个），格子高的时候行跟着长高、带子画得更大，下面不留一大块空；一行最矮 24px，最高 56px（再高一屏反而看不全，推导）。
    行里的带子、交接的竖线都按比例跟着长（SVG 自己拉），所以带子的高写成百分比：24px 的行里正好 20px。 */
-.kc-rl .kc-dt-scroll {
+.kc-rl .kc-daytape-scroll {
   display: flex;
   flex-direction: column;
 }
-.kc-rl .kc-dt-axis {
+.kc-rl .kc-daytape-axis {
   flex: none;
 }
-.kc-rl .kc-dt-body {
+.kc-rl .kc-daytape-body {
   display: grid;
   flex: 1 0 auto;
   max-height: calc(var(--rl-rows) * 56px);
 }
-.kc-rl .kc-dt-list {
+.kc-rl .kc-daytape-list {
   display: grid;
   grid-auto-rows: minmax(24px, 1fr);
 }
-.kc-rl .kc-dt-list li {
+.kc-rl .kc-daytape-list li {
   display: grid;
 }
-.kc-rl .kc-dt-row {
+.kc-rl .kc-daytape-row {
   height: auto;
 }
 .kc-rl-tape {
@@ -148,10 +148,10 @@
   text-align: right;
   white-space: nowrap;
 }
-.kc-rl li:not([data-led]) > .kc-dt-row .kc-dt-name {
+.kc-rl li:not([data-led]) > .kc-daytape-row .kc-daytape-name {
   color: var(--ink-300);
 }
-.kc-rl li[data-now] > .kc-dt-row .kc-dt-name {
+.kc-rl li[data-now] > .kc-daytape-row .kc-daytape-name {
   color: var(--dt-tone);
   font-weight: 700;
 }
@@ -161,7 +161,7 @@
   font: var(--text-caption) var(--font-num);
   font-variant-numeric: tabular-nums;
 }
-.kc-rl li[data-picked] > .kc-dt-row {
+.kc-rl li[data-picked] > .kc-daytape-row {
   background: var(--k-selectable-background-hover);
 }
 
@@ -233,7 +233,7 @@
 
 /* 窄格：名称收窄；不到 560px 收掉净流入和接了几次棒，不到 440px 再收掉领了几分（带子上看得出来）。 */
 @container (max-width: 560px) {
-  .kc-dt.kc-rl {
+  .kc-daytape.kc-rl {
     --dt-name: 88px;
     --dt-tail: 40px 54px 54px;
   }
@@ -243,7 +243,7 @@
   }
 }
 @container (max-width: 440px) {
-  .kc-dt.kc-rl {
+  .kc-daytape.kc-rl {
     --dt-name: 72px;
     --dt-tail: 50px 50px;
   }

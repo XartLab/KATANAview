@@ -11,8 +11,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import { Client } from '@modelcontextprotocol/sdk/client/index.js'
-import { StdioClientTransport, getDefaultEnvironment } from '@modelcontextprotocol/sdk/client/stdio.js'
+import { Client } from '@modelcontextprotocol/client'
+import { StdioClientTransport, getDefaultEnvironment } from '@modelcontextprotocol/client/stdio'
 import { datasetsOf } from '../runners/table.ts'
 import { loadNewsTape, startFakeNewsnow, type NewsPhase, type RecordedEntry } from '../dev/fake-newsnow.ts'
 import { checkPack } from './author.ts'
@@ -83,9 +83,16 @@ async function silentService(): Promise<string> {
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 }
 
-/** 直接用 MCP 客户端起运行器调一次 feed，拿原始的 structuredContent（checkPack 只给「取到几行」，看不到 source 里写了什么）。 */
-async function openRunner(url: string) {
-  const client = new Client({ name: 'news-pack-test', version: '0' })
+/**
+ * 直接用 MCP 客户端起运行器调一次 feed，拿原始的 structuredContent（checkPack 只给「取到几行」，看不到 source 里写了什么）。
+ * 默认钉死现代（2026-07-28）：serveStdio 的现代路必须真被 SDK 客户端走过，不是只靠老 initialize 连上；
+ * 传 'legacy' 走 2025-11-25 的 initialize，证明同一个 server.mjs 两代都答得上。
+ */
+async function openRunner(url: string, era: 'modern' | 'legacy' = 'modern') {
+  const client = new Client(
+    { name: 'news-pack-test', version: '0' },
+    era === 'modern' ? { capabilities: {}, versionNegotiation: { mode: { pin: '2026-07-28' } } } : { capabilities: {} },
+  )
   cleanup.push(() => void client.close())
   await client.connect(
     new StdioClientTransport({
@@ -599,6 +606,9 @@ describe('新闻样板包的运行器', () => {
   })
   it('登记出四个数据集：news.feed 与 news.themes 是 event，news.days 与 news.meta 是 table；前三个每 60 秒刷新', async () => {
     const client = await openRunner('http://127.0.0.1:3000')
+    // 默认钉死现代版：确实用 server/discover 谈成了 2026-07-28，而不是悄悄退回老握手
+    expect(client.getProtocolEra()).toBe('modern')
+    expect(client.getNegotiatedProtocolVersion()).toBe('2026-07-28')
     const { tools } = await client.listTools()
     const found = datasetsOf('news', 'news', tools).map((dataset) => [
       dataset.spec.id,
@@ -614,6 +624,18 @@ describe('新闻样板包的运行器', () => {
     const feed = datasetsOf('news', 'news', tools)[0].spec.fields
     // 几行的来源数加起来没有意义：角色是 label，不是 value（不变量「能不能相加」）
     expect(feed.find((field) => field.name === 'sourcesCount')?.role).toBe('label')
+  }, 120_000)
+  it('老客户端（2025-11-25 initialize）连同一个运行器：era 是 legacy，四个数据集照样列得出', async () => {
+    const client = await openRunner('http://127.0.0.1:3000', 'legacy')
+    expect(client.getProtocolEra()).toBe('legacy')
+    expect(client.getNegotiatedProtocolVersion()).toBe('2025-11-25')
+    const { tools } = await client.listTools()
+    expect(datasetsOf('news', 'news', tools).map((dataset) => dataset.spec.id)).toEqual([
+      'news.feed',
+      'news.days',
+      'news.themes',
+      'news.meta',
+    ])
   }, 120_000)
   it('days：参数进查询串，返回长表；区间缺了、市场不对被拒', async () => {
     const fake = await startFakeNewsnow()

@@ -4,7 +4,7 @@ import { catalogs } from '../../i18n/i18n'
 import { isLocaleTag } from '../../i18n/locale'
 import { parsePo } from '../../i18n/po-file'
 import { log } from '../../logging/log'
-import { packHelpName, setPackHelpDocs, type PackHelpDoc } from '../../panels/help/help-docs'
+import { packHelpName, setPackHelpDocs, type PackHelpDoc } from '../../panels/help/help-registry'
 import { setPackPalettes, type PackPalette } from '../../styles/appearance'
 
 // 扩展包登记的东西里不用工具（分析组件按需取，analysis/pack-tools.ts）、看板模板（工作区管理里取，workspace/pack-boards.ts）的三类，

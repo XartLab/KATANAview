@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeAll, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
+import { scriptFingerprint } from '../analysis/script/library'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
 import { removeScript } from '../panels/kit/ScriptImports'
 import type { ActionResult } from '../panels/kit/types'
@@ -69,4 +70,21 @@ it('手动改名的空白稿重开再粘贴仍用自选名，普通空白稿采�
     await load().scriptLibraryAction({ type: 'edit', id, previous: '', script: `strategy("${name}标题")` })
   }
   expect(load().store.state.prefs.scripts.map((file) => file.name)).toEqual(['策略', '自选', '乙标题'])
+})
+
+it('去重草稿仅携带 previousHash 提交编辑：未冲突时原地保存，别窗先改过时生成冲突副本', async () => {
+  const { load, original } = library()
+  const a = load()
+  const b = load()
+  const hash = scriptFingerprint(original.script)
+  expect((await a.scriptLibraryAction({ type: 'edit', id: original.id, previousHash: hash, script: 'A' })).ok).toBe(
+    true,
+  )
+  const second = await b.scriptLibraryAction({ type: 'edit', id: original.id, previousHash: hash, script: 'B' })
+  expect(second.ok).toBe(true)
+  const saved = load().store.state.prefs.scripts
+  expect(saved.map(({ name, script }) => [name, script])).toEqual([
+    ['策略', 'A'],
+    ['策略（冲突副本）', 'B'],
+  ])
 })

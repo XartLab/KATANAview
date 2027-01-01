@@ -22,6 +22,8 @@ export type ToScript = {
 }
 
 export type FromScript =
+  /** 共享引擎模块加载失败：这次 Worker 实例不可再用，主线程结算其全部待处理请求并废弃它。 */
+  | { type: 'init-error'; error: string }
   /** 编译好了、开始跑：主线程从这时起计运行超时（第一次要先下载编译器，不算在里面）。 */
   | { type: 'started'; id: number }
   | { type: 'result'; id: number; outputs: Float64Array[]; objects: ScriptObject[][] }

@@ -478,13 +478,15 @@ export function FormulaScreenView({
               </button>
             )}
           </span>
-          <Tooltip label={elapsedMs === null ? t`扫描的只数` : t`这次算了 ${(elapsedMs / 1000).toFixed(2)} 秒`}>
-            <span className="kc-fs-pill" role="note">
-              <Trans>
-                扫描 <b>{scanned ?? '—'}</b> 只
-              </Trans>
-            </span>
-          </Tooltip>
+          {scanned !== null && (
+            <Tooltip label={elapsedMs === null ? t`扫描的只数` : t`这次算了 ${(elapsedMs / 1000).toFixed(2)} 秒`}>
+              <span className="kc-fs-pill" role="note">
+                <Trans>
+                  扫描 <b>{scanned}</b> 只
+                </Trans>
+              </span>
+            </Tooltip>
+          )}
           <span className="kc-fs-pill kc-fs-sum">
             <Trans>
               命中 <b>{active ? rows.length : all.length}</b> 只

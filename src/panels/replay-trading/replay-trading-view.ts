@@ -133,7 +133,7 @@ const PERFORMANCE: Metric[] = [
   {
     id: 'max-drawdown-ratio',
     label: msg`最大回撤占初始资金`,
-    hint: msg({ message: '最大回撤 ÷ 初始资金（分母怎么取：待核对）；没设初始资金时没有', context: 'tooltip' }),
+    hint: msg({ message: '最大回撤 ÷ 初始资金；没设初始资金时没有', context: 'tooltip' }),
     of: () => plain('—'),
     allOnly: (r) => plain(formatPercent(r.drawdownRatio, 2)),
   },

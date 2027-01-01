@@ -14,8 +14,9 @@ import { useSelector } from '@tanstack/react-store'
 import { Check, Copy, Download, Ellipsis, FolderOpen, Pencil, Save, Trash2, X } from 'lucide-react'
 import { useImperativeHandle, useCallback, useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react'
 import { pineSymbol } from '../../analysis/pine/client'
+import { explainPineDiagnostic, formatPineDiagnostic, localizePineError } from '../../analysis/pine/diagnostics'
 import { parseScript } from '../../analysis/script/definition'
-import { pineFile, searchSavedScripts, type SavedScript } from '../../analysis/script/library'
+import { pineFile, scriptFingerprint, searchSavedScripts, type SavedScript } from '../../analysis/script/library'
 import { Button } from '../../ui/Button'
 import { IconButton, iconButtonClass } from '../../ui/IconButton'
 import { TextInput } from '../../ui/TextInput'
@@ -24,15 +25,16 @@ import { ScriptImports, exportScript, scriptDescription, scriptKind, useFileActi
 import { applyFile, checkPine, registerScriptDraft } from '../kit/run-script'
 import type { PanelContext } from '../kit/types'
 import { CodeEditor } from './CodeEditor'
-import { diagnosticRange, lineColumn } from './editor-model'
+import { decodeDraft, diagnosticRange, encodeDraft, lineColumn } from './editor-model'
 import { usePineInsights } from './pine-insights'
 import '../../styles/editor.css'
 
+const draftDirty = (value: string, saved: string | null, savedHash: string) =>
+  saved !== null ? value !== saved : scriptFingerprint(value) !== savedHash
+
 function readDraft(key: string) {
   try {
-    const draft = JSON.parse(localStorage.getItem(key) ?? sessionStorage.getItem(key) ?? 'null')
-    if (typeof draft?.script === 'string' && typeof draft.previous === 'string')
-      return { script: String(draft.script), previous: String(draft.previous) }
+    return decodeDraft(localStorage.getItem(key) ?? sessionStorage.getItem(key))
   } catch {
     // 禁用会话存储时仍可编辑、保存到库和导出。
   }
@@ -110,7 +112,11 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
         >
           <FolderOpen />
         </IconButton>
-        <ScriptImports open={open} onError={setNote} />
+        <ScriptImports
+          open={open}
+          onError={setNote}
+          template={selected && scriptKind(selected) === 'strategy' ? 'strategy' : 'indicator'}
+        />
       </div>
       {note && <div role="alert">{note}</div>}
       {recovered.map((draft, i) => (
@@ -227,12 +233,17 @@ function Document({
   const [renaming, setRenaming] = useState<{ name: string; symbol?: number } | null>(null)
   const [confirm, setConfirm] = useState(false)
   const [check, setCheck] = useState<{ source: string; result: PineResult } | null>(null)
-  const saved = useRef(draft?.previous ?? file.script)
+  const savedHash = useRef(draft?.previousHash ?? scriptFingerprint(file.script))
+  const saved = useRef<string | null>(
+    !draft
+      ? file.script
+      : (draft.previous ?? (scriptFingerprint(file.script) === draft.previousHash ? file.script : null)),
+  )
   const latest = useRef(text)
   const keepDraft = useCallback(() => {
     try {
-      if (saved.current === latest.current) localStorage.removeItem(draftKey)
-      else localStorage.setItem(draftKey, JSON.stringify({ previous: saved.current, script: latest.current }))
+      if (!draftDirty(latest.current, saved.current, savedHash.current)) localStorage.removeItem(draftKey)
+      else localStorage.setItem(draftKey, encodeDraft(latest.current, savedHash.current))
       sessionStorage.removeItem(draftKey)
     } catch {
       setNote(t`保存失败，请检查浏览器存储空间`)
@@ -240,8 +251,10 @@ function Document({
   }, [draftKey, t])
   useEffect(() => registerScriptDraft(file.id, () => latest.current), [file.id])
   useEffect(() => {
-    if (file.script === saved.current || latest.current !== saved.current || !view.current) return
+    if (saved.current === null || file.script === saved.current || latest.current !== saved.current || !view.current)
+      return
     saved.current = file.script
+    savedHash.current = scriptFingerprint(file.script)
     view.current.dispatch({ changes: { from: 0, to: view.current.state.doc.length, insert: file.script } })
   }, [file.script])
   const writing = useRef<Promise<boolean> | null>(null)
@@ -253,20 +266,20 @@ function Document({
   const save = useCallback(() => {
     if (writing.current) return writing.current
     const write = async () => {
-      while (saved.current !== latest.current) {
+      while (draftDirty(latest.current, saved.current, savedHash.current)) {
         const script = latest.current
-        const result = await host.scriptLibraryAction({
-          type: 'edit',
-          id: target.current,
-          previous: saved.current,
-          script,
-        })
+        const result = await host.scriptLibraryAction(
+          saved.current !== null
+            ? { type: 'edit', id: target.current, previous: saved.current, script }
+            : { type: 'edit', id: target.current, previousHash: savedHash.current, script },
+        )
         if (!result.ok) {
           setNote(result.message)
           return false
         }
         target.current = result.id ?? target.current
         saved.current = script
+        savedHash.current = scriptFingerprint(script)
         keepDraft()
       }
       if (target.current !== file.id) {
@@ -284,7 +297,8 @@ function Document({
   const initial = useRef(file)
   useEffect(() => {
     const flush = async () => {
-      if (!(await save()) && latest.current !== saved.current) recover({ ...initial.current, script: latest.current })
+      if (!(await save()) && draftDirty(latest.current, saved.current, savedHash.current))
+        recover({ ...initial.current, script: latest.current })
     }
     window.addEventListener('pagehide', keepDraft)
     return () => {
@@ -293,7 +307,7 @@ function Document({
     }
   }, [save, recover, keepDraft])
   useEffect(() => {
-    if (text === saved.current) return
+    if (!draftDirty(text, saved.current, savedHash.current)) return
     // OpenMarket 编辑器的停笔保存间隔（#940）。
     const timer = setTimeout(save, 1200)
     return () => clearTimeout(timer)
@@ -321,14 +335,14 @@ function Document({
       return {
         from,
         to,
-        message: d.message,
+        message: explainPineDiagnostic(d),
         severity: d.severity === 'error' ? ('error' as const) : ('warning' as const),
       }
     })
   }, [fresh, text])
   const error = file.language
     ? fresh && !fresh.ok
-      ? fresh.error
+      ? localizePineError(fresh.error)
       : null
     : (() => {
         const parsed = parseScript(text)
@@ -392,7 +406,8 @@ function Document({
       if (!view.current || latest.current !== text) return
       setCheck({ source: text, result })
       if (!result.ok) {
-        setNote(result.error ?? t`请先修正脚本`)
+        const first = result.diagnostics?.[0]
+        setNote(first ? formatPineDiagnostic(first, text) : (localizePineError(result.error) ?? t`请先修正脚本`))
         return
       }
       name = result.declaration.title.trim() || file.name
@@ -401,6 +416,8 @@ function Document({
     const result = applyFile(host, ctx.workspaceId, chart.id, { ...current, name })
     setNote(result.message ?? '')
   }
+  const hasSameProblem = problems.some((item) => t`第 ${lineColumn(text, item.from).line} 行：${item.message}` === note)
+  const showNote = Boolean(note && note !== error && !hasSameProblem)
   return (
     <>
       <div className="kc-editor-bar" role="toolbar" aria-label={t`脚本编辑器`}>
@@ -509,7 +526,7 @@ function Document({
       </div>
       <div className="kc-editor-side" role="status">
         {!chart && <span>{t`没有联动的图表`}</span>}
-        {note && note !== error && <div>{note}</div>}
+        {showNote && <div>{note}</div>}
         {error && <div className="kc-editor-bad">{error}</div>}
         {file.language && !fresh && <span>{t`检查中…`}</span>}
         {file.language && insights.results}

@@ -96,7 +96,7 @@ export function ConnectionList({
   const server = useConnectionRows()
   const account = useOkxAccount()
   // 添加先选提供方；预选的提供方要填表（密钥或本机路径）时直接进它的表单。
-  const [pick, setPick] = useState<string | null>(add?.paperMarket ? PAPER : formToOpen(add))
+  const [pick, setPick] = useState<string | null>(formToOpen(add))
   // 从「在这台电脑上找到了」点开的：表里先填好找到的路径。
   const [prefill, setPrefill] = useState<Record<string, string> | null>(null)
   const { detected } = useSyncExternalStore(detectedStore.subscribe, detectedStore.get, detectedStore.get)
@@ -334,7 +334,8 @@ export function ConnectionList({
   }
 
   // 关掉窄窗：从选提供方那一页点开的留在那一页，可以换一家。加好了才回列表。
-  const quitAdding = () => setPick(null)
+  // 别处直接点进某一家的表单：不填了就回原处，不把没要看的连接列表留在后面。
+  const quitAdding = () => (fromEntry && formToOpen(add) !== null ? onClose() : setPick(null))
   const finishAdding = () => {
     setPick(null)
     onPicking(null)
@@ -345,9 +346,8 @@ export function ConnectionList({
       <ConnectWindow title={t`开本机模拟账户`} logo={<ProviderLogo provider={PAPER} />} onClose={quitAdding}>
         <PaperAccountForm
           controller={controller}
-          initialMarket={add?.paperMarket}
           onOpened={(id, name) => {
-            // 从下单面板来的：选上这个账户、关窗回去接着下单；自己在表里加的留在表里。
+            // 从空态的「连接交易账户」进来、又挑了模拟盘的：选上这个账户、关窗回去接着下单；自己在表里加的留在表里。
             if (fromEntry && id) {
               controller.setTradeAccount(id)
               return onClose()
@@ -378,7 +378,7 @@ export function ConnectionList({
       <ConnectWindow
         title={
           add?.matching && pick === add.provider
-            ? t`用本机模拟试跑`
+            ? t`开本机模拟账户`
             : hasAccount(pick)
               ? t`绑定 ${label} 账户`
               : t`连接 ${label}`

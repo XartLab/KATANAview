@@ -1,0 +1,485 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 初始化界面：左栏一问，右边是缩小的真工作台。动画只用 transform 和 opacity（放大收尾的圆角、标题逐字对焦除外）。 */
+:root {
+  --ease-onb: cubic-bezier(0.23, 1, 0.32, 1);
+  --onb-spring: cubic-bezier(0.34, 1.7, 0.5, 1);
+  /* 开场到最后一步同一个底：近黑。 */
+  --onb-canvas: color-mix(in srgb, black 95.6%, white);
+}
+
+/* body.console-mode 自带底色，这里要压得过它。 */
+:root:root[data-onb] body {
+  background: var(--onb-canvas);
+}
+
+html[data-onb] {
+  overflow: hidden;
+
+  & .kc-app {
+    transform-origin: 0 0;
+    overflow: hidden;
+  }
+}
+
+html[data-onb='stage'] .kc-app {
+  transform: translate(var(--onb-x), var(--onb-y)) scale(var(--onb-scale));
+  border-radius: var(--radius-dialog);
+  box-shadow: var(--shadow-dialog);
+  outline: 1px solid var(--alpha-white-8);
+  outline-offset: -1px;
+}
+
+html[data-onb='enter'] .kc-app {
+  transform: none;
+  border-radius: 0;
+  transition:
+    transform 520ms cubic-bezier(0.32, 0.72, 0, 1),
+    border-radius 520ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* 台上的工作台是一张画面：不露滚动条。 */
+html[data-onb] .kc-app * {
+  scrollbar-width: none;
+}
+
+.kc-onb-scrim,
+.kc-onb::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.kc-onb {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+  color: var(--ink-100);
+}
+
+/* 对话框自带半透明底和模糊（特异性更高）：右边的工作台要原样看得见。 */
+:root:root .kc-app dialog.kc-onb.kc-onb {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.kc-onb-column {
+  position: fixed;
+  inset: 0 auto 0 0;
+  display: flex;
+  flex-direction: column;
+  width: calc(var(--onb-column, 400px) + var(--space-6));
+  padding: 30vh var(--space-6) var(--space-6) calc(var(--space-8) * 2);
+  overflow: hidden auto;
+  pointer-events: auto;
+  transition:
+    transform 220ms var(--ease-onb),
+    opacity 220ms var(--ease-onb);
+}
+
+.kc-onb[data-intro] .kc-onb-column {
+  pointer-events: none;
+}
+
+.kc-onb[data-leaving] .kc-onb-column {
+  transform: translateX(-100%);
+  opacity: 0;
+}
+
+.kc-onb-page {
+  display: grid;
+  justify-items: start;
+}
+
+.kc-onb-page[data-ghost] {
+  position: absolute;
+  left: calc(var(--space-8) * 2);
+  right: var(--space-6);
+  pointer-events: none;
+
+  & * {
+    animation: none;
+  }
+}
+
+.kc-onb .kc-onb-question {
+  margin: 0 0 var(--space-6);
+  font-size: calc(var(--text-display-size) + 2px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.kc-onb-rows {
+  display: grid;
+  width: 100%;
+}
+
+/* 标题一个字一个字对上焦；新行依次错开，从下面虚着进来。 */
+.kc-onb-question > span {
+  display: inline-block;
+  animation: kc-onb-letter 520ms var(--ease-onb) backwards;
+  animation-delay: calc(var(--order) * 34ms);
+}
+
+@keyframes kc-onb-letter {
+  from {
+    opacity: 0;
+    filter: blur(12px);
+    transform: translateY(0.4em) scale(1.25);
+  }
+}
+
+.kc-onb-rows > div,
+.kc-onb-next {
+  animation: kc-onb-in 420ms var(--ease-onb) backwards;
+}
+
+.kc-onb-rows > div:nth-child(1) {
+  animation-delay: 120ms;
+}
+
+.kc-onb-rows > div:nth-child(2) {
+  animation-delay: 175ms;
+}
+
+.kc-onb-rows > div:nth-child(3) {
+  animation-delay: 230ms;
+}
+
+.kc-onb-rows > div:nth-child(4) {
+  animation-delay: 285ms;
+}
+
+.kc-onb-next {
+  animation-delay: 340ms;
+}
+
+@keyframes kc-onb-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.kc-onb .k-btn.kc-onb-row {
+  position: relative;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  height: 56px;
+  padding: 0 0 0 var(--space-4);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: var(--text-lcd-size);
+  font-size: calc(var(--text-lcd-size) * 1.25);
+  color: var(--ink-100);
+  opacity: 0.55;
+  cursor: pointer;
+  transition: opacity 180ms var(--ease-onb);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: var(--space-3) auto var(--space-3) 0;
+    width: 2px;
+    background: currentcolor;
+    transform: scaleY(0);
+    transition: transform 180ms var(--ease-onb);
+  }
+
+  &:hover,
+  &:focus-visible,
+  &[aria-pressed='true'] {
+    opacity: 1;
+  }
+
+  /* 键盘焦点画在字下面：整行描边会变成一张卡。 */
+  &:focus-visible {
+    outline: none;
+    text-decoration: none;
+  }
+
+  &[aria-pressed='true']::before {
+    background: var(--ink-100);
+    transform: scaleY(1);
+  }
+
+  &:focus-visible::before {
+    background: var(--accent);
+    transform: scaleY(1);
+  }
+
+  & small {
+    margin-left: auto;
+    font-size: var(--text-body-size);
+    color: var(--ink-300);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.kc-onb-logos {
+  display: flex;
+  min-width: 40px;
+
+  & > * + * {
+    margin-left: -8px;
+  }
+
+  & img,
+  & > span {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+/* Button 把里面的图标压到 14px：标志按自己的框画满。 */
+.kc-onb .k-btn.kc-onb-row .kc-onb-logos svg {
+  width: 100%;
+  height: 100%;
+}
+
+.kc-onb .k-btn.kc-onb-row .kc-onb-logos .kc-venue-logo.is-okx svg {
+  width: 62%;
+  height: 62%;
+}
+
+.kc-onb .k-btn.kc-onb-row svg.kc-onb-candles {
+  width: 40px;
+  height: 22px;
+  margin-left: auto;
+}
+
+/* 悬停：标志往前凑，叠着的两枚分开；选中：弹一下。 */
+.kc-onb .kc-onb-row .kc-onb-logos,
+.kc-onb .kc-onb-row .kc-onb-logos > * {
+  transition: transform 320ms var(--onb-spring);
+}
+
+.kc-onb .kc-onb-row:is(:hover, :focus-visible) .kc-onb-logos {
+  --onb-spread: 5px;
+  transform: translateX(3px) scale(1.14);
+}
+
+/* 悬停只改上面那个距离，不在悬停后面挑子元素。 */
+.kc-onb .kc-onb-row .kc-onb-logos > * + * {
+  transform: translateX(var(--onb-spread, 0));
+}
+
+.kc-onb .kc-onb-row[aria-pressed='true'] .kc-onb-logos > * {
+  animation: kc-onb-pop 460ms var(--onb-spring);
+}
+
+/* 行情还在路上：等过半秒，标志轻轻呼吸。 */
+.kc-onb .kc-onb-row[data-waiting] .kc-onb-logos {
+  animation: kc-onb-breathe 900ms 500ms ease-in-out infinite alternate;
+}
+
+@keyframes kc-onb-breathe {
+  to {
+    opacity: 0.35;
+  }
+}
+
+@keyframes kc-onb-pop {
+  from {
+    transform: scale(0.6) rotate(-14deg);
+  }
+}
+
+/* 色样的小 K 线一根根长出来，悬停和选中时再长一遍。 */
+.kc-onb-candles g {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: kc-onb-candle 420ms var(--onb-spring) backwards;
+  animation-delay: calc(260ms + var(--order) * 55ms);
+}
+
+.kc-onb .kc-onb-row:is(:hover, [aria-pressed='true']) .kc-onb-candles g {
+  animation-name: kc-onb-candle-again;
+  animation-delay: calc(var(--order) * 45ms);
+}
+
+@keyframes kc-onb-candle {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes kc-onb-candle-again {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.kc-onb-form {
+  padding: var(--space-2) 0 var(--space-3) var(--space-4);
+}
+
+.kc-onb .k-btn.kc-onb-next {
+  height: 36px;
+  margin-top: 28px;
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-control);
+}
+
+.kc-onb-low {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding-top: var(--space-6);
+  font-size: var(--text-body-size);
+  color: var(--ink-300);
+}
+
+.kc-onb-dashes {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.kc-onb .kc-onb-dashes .k-btn {
+  width: 24px;
+  height: 10px;
+  min-width: 0;
+  padding: var(--space-1) 0;
+  border: 0;
+  border-radius: 0;
+  background: currentcolor content-box;
+  color: var(--ink-100);
+  opacity: 0.2;
+  cursor: pointer;
+
+  &[aria-current='step'] {
+    opacity: 1;
+    animation: kc-onb-fill 480ms var(--ease-onb);
+  }
+}
+
+@keyframes kc-onb-fill {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.kc-onb .k-btn.kc-onb-skip {
+  padding: 0;
+  font-size: var(--text-caption-size);
+  color: var(--ink-300);
+}
+
+/* 开场：盖住整屏；线落到图表上以后底色退掉，露出下面的真工作台，线和 K 线留在原处接上。 */
+.kc-onb-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: auto;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--onb-canvas);
+    transition: opacity 620ms cubic-bezier(0.5, 0, 0.2, 1);
+  }
+
+  &[data-landed] {
+    pointer-events: none;
+
+    &::before {
+      opacity: 0;
+    }
+  }
+}
+
+.kc-onb-thread {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition: opacity 300ms var(--ease-onb);
+}
+
+.kc-onb .kc-asset-mark.kc-onb-gold {
+  width: 24px;
+  height: 24px;
+  font-size: var(--text-micro-size);
+  background: var(--signal-amber);
+  color: var(--onb-canvas);
+}
+
+.kc-app > .kc-onb-freeze {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  background: var(--bg-100);
+
+  & * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* 图上的浮层带 z-index：不各自成层，会从盖子上面冒出来。 */
+html[data-onb] .kc-app > .kc-stage-row {
+  isolation: isolate;
+}
+
+/* 牵线：盖在最上面，不挡点击。 */
+.kc-guide-line {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.kc-onb .kc-onb-row small {
+  animation: kc-onb-in 360ms var(--ease-onb) both;
+}
+
+/* 第一笔模拟单的提示：跟着目标走，不挡别的。 */
+.kc-first-trade {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--ink-100);
+  color: var(--bg-100);
+  font: var(--text-body) var(--font-sans);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    translate 420ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 240ms ease-out;
+
+  &[data-placed] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  & .k-btn {
+    color: inherit;
+  }
+}

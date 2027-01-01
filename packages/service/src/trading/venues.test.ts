@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import type { RawBar } from '@katanaview/execution/venues'
 import { createReplayRegistry, type ServiceClock } from '@katanaview/market/wire/clock'
 import { type Bar } from '@katanaview/market/wire/datafeed'
 import { type ServedFeed } from '@katanaview/market/wire/source'
 import { type SourceInfo } from '@katanaview/market/wire/protocol'
-import { createReplayPort } from './venues.ts'
+import { createReplayPort, loadSpecs } from './venues.ts'
 
 // 服务里的回放来源（#394）：这一段回放到的时刻数据源取不到逐笔的品种按 K 线估算，给已收盘的最细 K 线。
 
@@ -102,5 +102,76 @@ describe('服务的回放来源：按 K 线估算', () => {
       },
     ])
     expect(new Set(asked)).toEqual(new Set(['M1']))
+  })
+})
+
+describe('启动读取品种规格分段让出（#3474）', () => {
+  it('目录品种多时 loadSpecs 在事件循环轮次间让出，规格不漏', async () => {
+    let turns = 0
+    let running = true
+    const pump = () => {
+      turns++
+      if (running) setImmediate(pump)
+    }
+    setImmediate(pump)
+    const spin = (ms: number) => {
+      const until = performance.now() + ms
+      while (performance.now() < until);
+    }
+    const seenTurns: number[] = []
+    const instruments = Array.from({ length: 650 }, (_, i) => {
+      const item = {
+        ref: `SYM${i}.X`,
+        code: `SYM${i}`,
+        symbol: `SYM${i}`,
+        venue: 'X',
+        category: 'crypto' as const,
+        product: 'spot' as const,
+        base: `S${i}`,
+        quote: 'USDT',
+        precision: 2,
+        qtyStep: 0.01,
+        minQty: 0.01,
+      }
+      Object.defineProperty(item, 'tickSize', {
+        enumerable: true,
+        get() {
+          spin(0.4)
+          seenTurns.push(turns)
+          return 0.01
+        },
+      })
+      return item
+    })
+    const clock: ServiceClock = { now: () => WALL, every: () => () => {} }
+    const replays = createReplayRegistry(clock)
+    const info = { id: 'x', venues: ['X'] } as unknown as SourceInfo
+    try {
+      const specs = await loadSpecs(
+        {
+          clock,
+          replays,
+          resolve: () => ({ directory: async () => ({ instruments: instruments as never, quotes: new Map() }) }),
+          sources: { list: () => [info] },
+        },
+        ['x'],
+      )
+      expect(specs.size).toBe(650)
+      expect(new Set(seenTurns).size).toBeGreaterThanOrEqual(3)
+    } finally {
+      running = false
+    }
+  })
+
+  it('允许清单为空时在假时钟下不额外等待 setImmediate', async () => {
+    vi.useFakeTimers({ now: WALL })
+    try {
+      const clock: ServiceClock = { now: () => WALL, every: () => () => {} }
+      const replays = createReplayRegistry(clock)
+      const specs = await loadSpecs({ clock, replays, resolve: () => null, sources: { list: () => [] } }, [])
+      expect(specs.size).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

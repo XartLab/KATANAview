@@ -115,13 +115,15 @@ function NotReady({
   const { t } = useLingui()
   const symbol = resolved.state === 'idle' ? '' : resolved.symbol
   const [title, body] =
-    resolved.state === 'offline'
-      ? [t`没有行情`, t`这只品种的数据源还没连接，预览里不显示任何数字。`]
-      : resolved.state === 'unknown'
-        ? [t`数据源里没有这只品种`, t`代码写错了、已退市，或这个数据源不提供它。`]
-        : resolved.state === 'failed'
-          ? [t`品种目录没取到`, resolved.message]
-          : [t`正在取品种信息…`, '']
+    resolved.state === 'serviceDown'
+      ? [t`本机服务断了`, t`正在重连本机服务，连上后自动恢复。`]
+      : resolved.state === 'offline'
+        ? [t`没有行情`, t`这只品种的数据源还没连接，预览里不显示任何数字。`]
+        : resolved.state === 'unknown'
+          ? [t`数据源里没有这只品种`, t`代码写错了、已退市，或这个数据源不提供它。`]
+          : resolved.state === 'failed'
+            ? [t`品种目录没取到`, resolved.message]
+            : [t`正在取品种信息…`, '']
   return (
     <>
       <header className="kc-pv-info">

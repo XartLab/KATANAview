@@ -225,3 +225,34 @@ test('J03 指标、绘图，下次还在', async ({ page, lane: _lane }) => {
       .click()
   })
 })
+
+test('J03 图表设置居中打开，抓标题栏能拖，拖不出屏幕', async ({ page, lane: _lane }) => {
+  await page.setViewportSize({ width: 1746, height: 866 })
+  await openAndConnect(page)
+  await chartBar(page).locator('[data-tool="settings"] button').click()
+  const win = page.locator('.kc-settings-window')
+  const box = async () => {
+    const { x, y, width, height } = (await win.boundingBox())!
+    return { x, y, width, height }
+  }
+  // 进场是从中心放大的：宽度到位才算停稳，不然起点不准。
+  await expect.poll(async () => Math.round((await box()).width)).toBe(750)
+  const from = await box()
+  expect(Math.abs(from.x + from.width / 2 - 1746 / 2)).toBeLessThan(2)
+  expect(Math.abs(from.y + from.height / 2 - 866 / 2)).toBeLessThan(2)
+
+  const grip = { x: from.x + from.width / 2, y: from.y + 20 }
+  await page.mouse.move(grip.x, grip.y)
+  await page.mouse.down()
+  await page.mouse.move(grip.x + 60, grip.y + 40, { steps: 4 })
+  await expect.poll(async () => Math.round((await box()).x - from.x)).toBe(60)
+  await expect.poll(async () => Math.round((await box()).y - from.y)).toBe(40)
+  // 往左上角外面猛拖：标题栏仍在屏幕里。
+  await page.mouse.move(0, 0, { steps: 4 })
+  await expect.poll(async () => Math.round((await box()).y)).toBe(0)
+  expect((await box()).x).toBeGreaterThanOrEqual(0)
+  await page.mouse.up()
+
+  await page.keyboard.press('Escape')
+  await expect(win).toHaveCount(0)
+})

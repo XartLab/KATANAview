@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { MarkLinefill, MarkLinefillEdge, MarkPolyline } from './grid-table'
 import type { MarkRect, MarkSegment, MarkShape } from './types'
 
 // 脚本画图对象（Pine 的 line.new / label.new / box.new）→ 指标标注。内置的社区指标（oakscriptjs）与用户的 Pine 脚本
@@ -40,10 +41,33 @@ export type DrawnBox = {
   textColor?: string
   textAlign?: 'left' | 'center' | 'right'
 }
+export type DrawnPolyline = {
+  points: readonly { x: number; y: number }[]
+  closed?: boolean
+  lineColor?: string
+  fillColor?: string
+  width: number
+  style?: string
+  curved?: boolean
+}
+export type DrawnLinefillEdge = {
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+  extend?: 'none' | 'left' | 'right' | 'both'
+}
+export type DrawnLinefill = {
+  line1: DrawnLinefillEdge
+  line2: DrawnLinefillEdge
+  color: string
+}
 export type Drawings = {
   lines: readonly DrawnLine[]
   labels: readonly DrawnLabel[]
   boxes: readonly DrawnBox[]
+  polylines?: readonly DrawnPolyline[]
+  linefills?: readonly DrawnLinefill[]
 }
 
 const TIP: Record<string, MarkShape['tip']> = {
@@ -69,12 +93,12 @@ const GLYPH: Record<string, MarkShape['shape']> = {
   arrowdown: 'arrow-down',
 }
 
-function segment(line: DrawnLine): MarkSegment {
+function normalizeEdge(line: DrawnLinefillEdge): MarkLinefillEdge {
   let [a, b] = [
     { index: line.x1, price: line.y1 },
     { index: line.x2, price: line.y2 },
   ]
-  let extend = line.extend ?? 'none'
+  const extend = line.extend ?? 'none'
   // 起点远在第一根之前的（脚本拿时间戳 1 当起点）收到第一根上，斜率不变；画到几十亿像素外的虚线会卡住画布。
   if (a.index > b.index) [a, b] = [b, a]
   if (a.index < 0 && b.index > 0) {
@@ -83,11 +107,18 @@ function segment(line: DrawnLine): MarkSegment {
   return {
     from: a,
     to: b,
+    ...(extend === 'none' ? {} : { extend }),
+  }
+}
+
+function segment(line: DrawnLine): MarkSegment {
+  const edge = normalizeEdge(line)
+  return {
+    ...edge,
     color: line.color,
     width: line.width,
     ...(line.style === 'dashed' ? { dashed: true } : {}),
     ...(line.style === 'dotted' ? { dotted: true } : {}),
-    ...(extend === 'none' ? {} : { extend }),
   }
 }
 
@@ -127,18 +158,55 @@ function rect(box: DrawnBox): MarkRect {
   }
 }
 
-/** 三样画图对象译成标注；没有的那一样不带键。 */
+function polyline(item: DrawnPolyline): MarkPolyline | null {
+  const points = item.points
+    .filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y))
+    .map((point) => ({ index: point.x, price: point.y }))
+  if (points.length < 2 || (!item.lineColor && !item.fillColor)) return null
+  return {
+    points,
+    width: item.width,
+    ...(item.closed ? { closed: true } : {}),
+    ...(item.lineColor ? { lineColor: item.lineColor } : {}),
+    ...(item.fillColor ? { fillColor: item.fillColor } : {}),
+    ...(item.style === 'dashed' ? { dashed: true } : {}),
+    ...(item.style === 'dotted' ? { dotted: true } : {}),
+    ...(item.curved ? { curved: true } : {}),
+  }
+}
+
+function linefill(item: DrawnLinefill): MarkLinefill | null {
+  const { line1, line2 } = item
+  if (
+    ![line1.x1, line1.y1, line1.x2, line1.y2, line2.x1, line2.y1, line2.x2, line2.y2].every(Number.isFinite) ||
+    !item.color
+  )
+    return null
+  return {
+    line1: normalizeEdge(line1),
+    line2: normalizeEdge(line2),
+    color: item.color,
+  }
+}
+
+/** 画图对象译成标注；没有的那一样不带键。 */
 export function drawingMarks(drawings: Drawings): {
   segments?: MarkSegment[]
   shapes?: MarkShape[]
   rects?: MarkRect[]
+  polylines?: MarkPolyline[]
+  linefills?: MarkLinefill[]
 } {
   const segments = drawings.lines.filter((line) => [line.x1, line.y1, line.x2, line.y2].every(Number.isFinite))
   const shapes = drawings.labels.map(shape).filter((item) => item !== null)
   const rects = drawings.boxes.filter((box) => [box.left, box.top, box.right, box.bottom].every(Number.isFinite))
+  const polylines = (drawings.polylines ?? []).map(polyline).filter((item) => item !== null)
+  const linefills = (drawings.linefills ?? []).map(linefill).filter((item) => item !== null)
   return {
     ...(segments.length > 0 ? { segments: segments.map(segment) } : {}),
     ...(shapes.length > 0 ? { shapes } : {}),
     ...(rects.length > 0 ? { rects: rects.map(rect) } : {}),
+    ...(polylines.length > 0 ? { polylines } : {}),
+    ...(linefills.length > 0 ? { linefills } : {}),
   }
 }

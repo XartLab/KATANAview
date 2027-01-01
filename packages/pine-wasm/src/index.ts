@@ -113,6 +113,7 @@ export type PineCandle = {
   title: string | null
   bar_style: boolean
   shown: boolean
+  force_overlay?: boolean
   bars: ([number, number, number, number, string | null] | null)[]
 }
 
@@ -155,6 +156,67 @@ export type PineBox = PineDrawn & {
   text: string
   text_color: string
   text_align: 'left' | 'center' | 'right'
+}
+export type PineSize = 'auto' | 'tiny' | 'small' | 'normal' | 'large' | 'huge' | number
+export type PineTextAlign = 'left' | 'center' | 'right' | 'top' | 'bottom'
+export type PineTablePosition =
+  | 'top_left'
+  | 'top_center'
+  | 'top_right'
+  | 'middle_left'
+  | 'middle_center'
+  | 'middle_right'
+  | 'bottom_left'
+  | 'bottom_center'
+  | 'bottom_right'
+export type PineTableCell = {
+  column: number
+  row: number
+  text: string
+  text_color: string
+  bgcolor: string | null
+  text_size: PineSize
+  colspan: number
+  rowspan: number
+  halign: PineTextAlign
+  valign: PineTextAlign
+  width: number | null
+  height: number | null
+  tooltip: string
+}
+export type PineTable = PineDrawn & {
+  id: number
+  position: PineTablePosition
+  columns: number
+  rows: number
+  bgcolor: string | null
+  border_color: string | null
+  border_width: number
+  frame_color: string | null
+  frame_width: number
+  cells: PineTableCell[]
+}
+export type PinePolylinePoint = { x: number; y: number | null }
+export type PinePolyline = PineDrawn & {
+  points: PinePolylinePoint[]
+  closed: boolean
+  line_color: string | null
+  fill_color: string | null
+  style: string
+  width: number
+  curved: boolean
+}
+export type PineLinefillSpan = {
+  x1: number
+  y1: number | null
+  x2: number
+  y2: number | null
+  extend: PineExtend
+}
+export type PineLinefill = PineDrawn & {
+  line1: PineLinefillSpan
+  line2: PineLinefillSpan
+  color: string
 }
 
 /** 已平的交易在前，没平的在后（出场编号、时间、位置和价格是 null，profit 按最后一根收盘估）。max_runup、max_drawdown 是正数（金额）。 */
@@ -278,6 +340,9 @@ export type PineVisual = {
   lines: PineLine[]
   labels: PineLabel[]
   boxes: PineBox[]
+  tables?: PineTable[]
+  polylines?: PinePolyline[]
+  linefills?: PineLinefill[]
   unrendered: PineUnrendered
   strategy: PineStrategy | null
   /** 脚本用 `request.security` 要了、这一遍没给数据的其他品种：它们按没有数据算的，给了（PineRun.series）再跑一遍。 */

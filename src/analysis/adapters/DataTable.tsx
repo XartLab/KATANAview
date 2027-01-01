@@ -559,6 +559,24 @@ export function stillListed(
  * 行已经按 sortBy 排好（presorted），表头不能点着排。DataGrid 一张表一个滚动区，没有分组行，所以按节画：每节一张 fit 高度的表，
  * 节标题自己画；只有第一节画表头，后面的 hideHeader，列宽按比例撑满，各节对得齐。
  */
+const HIDDEN_NAMES_MAX_CHARS = 34
+
+function summarizeHiddenNames(labels: readonly string[]): string {
+  const full = labels.join(' · ')
+  if (full.length <= HIDDEN_NAMES_MAX_CHARS) return full
+  const limit = HIDDEN_NAMES_MAX_CHARS - 1
+  const picked: string[] = []
+  let len = 0
+  for (const label of labels) {
+    const next = picked.length === 0 ? label.length : len + 3 + label.length
+    if (next > limit) break
+    picked.push(label)
+    len = next
+  }
+  if (picked.length === 0) return `${labels[0]!.slice(0, limit)}…`
+  return `${picked.join(' · ')}…`
+}
+
 export function DataTable({
   columns: declared,
   sections,
@@ -821,10 +839,12 @@ export function DataTable({
     containerWidth ?? measured,
     !collapseColumns,
   )
-  // 分组的表收了列没有「+N 列」胶囊（DataGrid 不参与），在表上面写一行说收了哪几列。
+  // 分组的表收了列没有「+N 列」胶囊（DataGrid 不参与），在表上面写一行说收了哪几列；列多时截断显示、全量放悬停提示。
   const hiddenCount = fit.hidden.size
-  const hiddenNames = columns.flatMap((column, i) => (fit.hidden.has(i) ? [column.label] : [])).join(' · ')
-  const hiddenNote = hiddenCount > 0 ? t`+${hiddenCount} 列没显示：${hiddenNames}` : null
+  const hiddenLabels = columns.flatMap((column, i) => (fit.hidden.has(i) ? [column.label] : []))
+  const formatHiddenNote = (hiddenCount: number, hiddenNames: string) => t`+${hiddenCount} 列没显示：${hiddenNames}`
+  const hiddenNoteTitle = hiddenCount > 0 ? formatHiddenNote(hiddenCount, hiddenLabels.join(' · ')) : null
+  const hiddenNote = hiddenCount > 0 ? formatHiddenNote(hiddenCount, summarizeHiddenNames(hiddenLabels)) : null
   const layout: GridColumnLayout[] = columns.map((column, i) => ({
     id: column.key,
     label: column.label,
@@ -892,7 +912,7 @@ export function DataTable({
       >
         {stale && <StaleNote className="is-inline" at={stale.at} reason={stale.reason} />}
         {hiddenNote && (
-          <p className="kc-an-table-reason kc-an-table-hidden" title={hiddenNote}>
+          <p className="kc-an-table-reason kc-an-table-hidden" title={hiddenNoteTitle ?? hiddenNote}>
             {hiddenNote}
           </p>
         )}

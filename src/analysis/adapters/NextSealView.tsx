@@ -365,6 +365,20 @@ export function NextSealView(props: NextSealProps) {
                 />
                 <span
                   className="kc-ns-grip"
+                  data-axis="y"
+                  role="slider"
+                  tabIndex={0}
+                  aria-label={t`封单占流通盘至少`}
+                  aria-valuemin={0}
+                  aria-valuemax={ROWS - 1}
+                  aria-valuenow={pick.least}
+                  aria-valuetext={leastText}
+                  style={{ top: corner.y, width: Math.max(0, corner.x - 7) }}
+                  onKeyDown={onKey('least', 0, ROWS - 1)}
+                  {...handlers('least')}
+                />
+                <span
+                  className="kc-ns-grip"
                   data-axis="x"
                   role="slider"
                   tabIndex={0}
@@ -376,20 +390,6 @@ export function NextSealView(props: NextSealProps) {
                   style={{ left: corner.x, height: corner.y }}
                   onKeyDown={onKey('until', 1, COLUMNS - 1)}
                   {...handlers('until')}
-                />
-                <span
-                  className="kc-ns-grip"
-                  data-axis="y"
-                  role="slider"
-                  tabIndex={0}
-                  aria-label={t`封单占流通盘至少`}
-                  aria-valuemin={0}
-                  aria-valuemax={ROWS - 1}
-                  aria-valuenow={pick.least}
-                  aria-valuetext={leastText}
-                  style={{ top: corner.y, width: corner.x }}
-                  onKeyDown={onKey('least', 0, ROWS - 1)}
-                  {...handlers('least')}
                 />
                 <span className="kc-ns-grip" data-axis="both" style={{ left: corner.x, top: corner.y }} />
                 {dots.map(({ stock, x, y, on }) => (

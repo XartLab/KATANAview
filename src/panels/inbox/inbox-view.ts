@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { parseSymbolRef } from '@katanaview/market/catalog'
+import { CN_WATCH_CODES } from '@katanaview/market/cn-watch'
 import { t } from '@lingui/core/macro'
 import type { ChatSession } from '../../connections/agent/chat-backend'
 import {
@@ -38,14 +40,21 @@ export function sourceLabel(source: string): string {
 export const entryTitle = (entry: InboxEntry): string => entry.title ?? reportTitle(entry.body)
 
 /**
- * 「回到会话」回哪个会话：有人看着的会话（interactive）带会话 id 与它所在的工作区；OpenAlice 的会话只在连着 OpenAlice（或模拟）时回得去。
- * 无人值守的运行（headless）与手动放的（manual）没有会话可回，是 null。
+ * 各后端认得哪些来源的会话：OpenAlice 的会话只在连着 OpenAlice（或模拟）时回得去；MCP 对话不经收件箱出报告，哪份报告都回不去。
+ * Record 让新增后端时编译不过，逼着在这里答一次。
  */
+const RETURNS_TO: Record<AgentId, (source: string) => boolean> = {
+  openalice: () => true,
+  sim: () => true,
+  builtin: (source) => source !== SOURCE_OPENALICE,
+  mcp: () => false,
+}
+
+/** 「回到会话」回哪个会话：有人看着的会话（interactive）带会话 id 与它所在的工作区。无人值守的运行（headless）与手动放的（manual）没有会话可回，是 null。 */
 export function jumpSession(entry: InboxEntry, connected: AgentId | null): ChatSession | null {
   const { kind, sessionId, workspaceId } = entry.origin
   if (kind !== 'interactive' || !sessionId || !workspaceId || connected === null) return null
-  if (entry.source === SOURCE_OPENALICE && connected === 'builtin') return null
-  return { wsId: workspaceId, sessionId }
+  return RETURNS_TO[connected](entry.source) ? { wsId: workspaceId, sessionId } : null
 }
 
 /** 断线的是谁：engine 是交易引擎，source:okx 这类是数据源，instance:* 是策略实例。 */
@@ -66,6 +75,40 @@ export const outageText = (outages: readonly Outage[]): string =>
         : `- ${t`${formatDateTime(from)} 记下断线，${formatDateTime(to)} 恢复`}`,
     )
     .join('\n')
+
+type AlertChartTarget = { symbol: string; at: number }
+
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 解析旧版服务端写入收件箱的固定中文，非界面文字
+const ALERT_PREFIXES = { title: ['提醒触发：', '错过的提醒：'], body: ['**提醒触发**', '**错过的提醒**'] }
+const ALERT_SUBJECT_LINE = /^- \u5bf9\u8c61\uff1a(.+)$/m
+
+function symbolTarget(raw: string | undefined): string | null {
+  const text = raw?.trim() ?? ''
+  if (!text || /[\s\u3001,\uff0c]/.test(text)) return null
+  return parseSymbolRef(text).venue !== null ? text : null
+}
+
+/** 带具体品种的提醒条目（价格告警、A 股个股/封单异动，及旧版价格告警正文）：能点「看图」跳到触发那一根。 */
+export function alertChartTarget(entry: InboxEntry): AlertChartTarget | null {
+  if (entry.facts) {
+    if (entry.facts.kind === CN_WATCH_CODES.board) return null
+    const symbol = symbolTarget(entry.facts.subject)
+    return symbol ? { symbol, at: entry.ts } : null
+  }
+  if (entry.source !== SOURCE_ALERTS) return null
+  for (const prefix of ALERT_PREFIXES.title) {
+    if (entry.title?.startsWith(prefix)) {
+      const symbol = symbolTarget(entry.title.slice(prefix.length))
+      if (symbol) return { symbol, at: entry.ts }
+    }
+  }
+  if (ALERT_PREFIXES.body.some((prefix) => entry.body.startsWith(prefix))) {
+    const matched = entry.body.match(ALERT_SUBJECT_LINE)
+    const symbol = symbolTarget(matched?.[1])
+    if (symbol) return { symbol, at: entry.ts }
+  }
+  return null
+}
 
 /** 第一页（每次拉新的）接上已经往旧翻出来的那几页，同一条只留一份。 */
 export function mergePages(first: readonly InboxEntry[], older: readonly InboxEntry[]): InboxEntry[] {

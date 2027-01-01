@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Client } from '@modelcontextprotocol/sdk/client/index.js'
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 import { expect, test, type Page } from '@playwright/test'
 import { startService, type Lane, type TestService } from './service-feed-support'
 
@@ -39,10 +38,15 @@ async function openAgentPage(page: Page, lane: Lane) {
 
 /** Agent 那头：不带 Origin（Node 的 fetch 不加），Bearer 是 MCP 令牌，连的是服务的 /mcp。 */
 const connectAgent = async (url: string, token: string) => {
-  const client = new Client({ name: 'e2e-agent', version: '1' })
+  const client = new Client(
+    { name: 'e2e-agent', version: '1' },
+    { versionNegotiation: { mode: { pin: '2026-07-28' } } },
+  )
   await client.connect(
     new StreamableHTTPClientTransport(new URL(url), { requestInit: { headers: { authorization: `Bearer ${token}` } } }),
   )
+  expect(client.getProtocolEra()).toBe('modern')
+  expect(client.getNegotiatedProtocolVersion()).toBe('2026-07-28')
   return client
 }
 
@@ -145,7 +149,7 @@ test('令牌行改每分钟上限；超限的调用回 429，行里看到被限�
   await limit.press('Enter')
   await expect(limit).toHaveAttribute('aria-valuenow', '1')
 
-  // Agent 那头：不带 Origin 的 POST。上限交给服务有 400 毫秒的停顿，等到第二次真的被限。
+  // Agent 那头：不带 Origin 的现代 2026-07-28 POST（无会话，请求头与正文 _meta 一致）。上限交给服务有 400 毫秒的停顿，等到第二次真的被限。
   const hit = () =>
     fetch(url, {
       method: 'POST',
@@ -153,8 +157,21 @@ test('令牌行改每分钟上限；超限的调用回 429，行里看到被限�
         authorization: `Bearer ${token}`,
         'content-type': 'application/json',
         accept: 'application/json, text/event-stream',
+        'mcp-protocol-version': '2026-07-28',
+        'mcp-method': 'tools/list',
       },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/list',
+        params: {
+          _meta: {
+            'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+            'io.modelcontextprotocol/clientCapabilities': {},
+            'io.modelcontextprotocol/clientInfo': { name: 'e2e-raw', version: '1' },
+          },
+        },
+      }),
     })
   let limited: Response | null = null
   await expect

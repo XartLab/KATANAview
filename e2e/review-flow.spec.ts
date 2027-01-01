@@ -95,6 +95,13 @@ test('休市日不跑：国庆休市日的 15:30 过了没有运行，节后第�
     height: 520,
     time: beijing('2026-10-01T20:00:00'),
   })
+  // 任务单独一页：先切到「无人值守任务」。
+  await page
+    .getByRole('radio', { name: '无人值守任务' })
+    .or(page.getByRole('tab', { name: '无人值守任务' }))
+    .or(page.getByRole('button', { name: '无人值守任务', exact: true }))
+    .first()
+    .click()
   await page.getByRole('button', { name: '新建任务' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('textbox', { name: '任务名称' }).fill('收盘后复盘')

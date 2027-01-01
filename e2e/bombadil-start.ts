@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openConnectionWindow } from './journeys/app'
 import { writeFile } from 'node:fs/promises'
 import { chromium, expect } from '@playwright/test'
 import { openApp } from './enter-app.ts'
@@ -15,8 +16,7 @@ try {
   })
   page.on('pageerror', (error) => console.error(error.message))
   await openApp(page, '/', { firstScreen: true })
-  await page.getByRole('button', { name: /个连接/ }).click()
-  await page.getByRole('button', { name: '管理连接…' }).click()
+  await openConnectionWindow(page)
   const dialog = connectionDialog(page)
   // 新数据目录自带几条行情。先逐条断开（行尾菜单里），再只开模拟行情。
   const rows = dialog.getByRole('region', { name: '行情数据' }).getByRole('listitem')

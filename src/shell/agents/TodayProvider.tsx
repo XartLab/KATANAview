@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { memo, useState, useEffect, useLayoutEffect } from 'react'
+import { memo, useState, useEffect, useLayoutEffect, type ContextType } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import type { ConsoleController } from '../../workspace/store'
 import { useTodayReadings } from '../../panels/ledger-tables/use-today'
@@ -9,7 +9,10 @@ import { useServiceConnection } from '../connections/LocalServiceStatus'
 import { useHandover } from './use-handover'
 import type { ConnectionSummary } from '../../connections/connect/connection-summary'
 import { todayTasks } from './today-tasks'
-import type { TodayValue } from './TodayScope'
+import type { TodayTasksContext } from '../../panels/kit/today-view'
+import type { TodayReadings } from '../../panels/ledger-tables/today-readings'
+
+export type TodayValue = { readings: TodayReadings; tasks: ContextType<typeof TodayTasksContext> }
 const params = feedParamsOf(filtersOf({}), null)
 
 // 只算读数，算完交给 TodayScope；自己不包着画布，挂上、卸下都不会重建面板。

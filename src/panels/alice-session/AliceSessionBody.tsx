@@ -14,6 +14,7 @@ import type { ActionResult, PanelContext } from '../kit/types'
 import { nextSlot, nodeElement } from '../kit/whiteboard-model'
 import { i18n } from '../../i18n/i18n'
 import { chatItems, type ChatItem } from './chat-items'
+import { adoptNewDraft, conversationOf } from './chat-drafts'
 import { ChatThread } from './ChatThread'
 import { PlaceToolContext } from './place-tool'
 import { RequestCard } from './RequestCard'
@@ -41,7 +42,8 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
   const agent = useSelector(host.store, (state) => state.prefs.agent)
   const client = agentClient(agent)
-  const session = readSession(ctx.settings.session, agent.connected)
+  const session = readSession(ctx.settings.session, agent)
+  const recipient = agent.connected === 'mcp' ? agent.mcp?.name : undefined
   /** 刚发出去的第一句：快照到之前先显示出来（照 OpenAlice 的 launch preview）。 */
   const [opening, setOpening] = useState<{ key: string; text: string } | null>(null)
 
@@ -51,12 +53,11 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
         title={t`没有连 Agent`}
         actions={<Button onClick={() => ctx.openDialog({ type: 'connections', page: 'agent' })}>{t`连接…`}</Button>}
       >
-        <p>{t`在「连接」里打开 OpenAlice，这里就能跟它对话。它说的只是建议，不能下单。`}</p>
+        <p>{t`在「连接 › Agent」里选择对话助手，或指定一个 MCP 收件人。`}</p>
       </PanelState>
     )
   }
-  const name = textOf(AGENT_NAMES[agent.connected])
-  const connected = agent.connected
+  const name = recipient ? `MCP · ${recipient}` : textOf(AGENT_NAMES[agent.connected])
   if (ctx.settings.view === 'history') {
     const back = () => ctx.dispatch({ type: 'set', key: 'view', value: '' })
     if (!client.directory)
@@ -75,7 +76,7 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
         current={session}
         onBack={back}
         onOpen={(picked) => {
-          ctx.dispatch({ type: 'set', key: 'session', value: writeSession(picked, connected) })
+          ctx.dispatch({ type: 'set', key: 'session', value: writeSession(picked, agent) })
           back()
         }}
         onRemoved={(removed) => {
@@ -92,20 +93,37 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
     workspaceId: ctx.workspaceId,
   }
   const start = async (text: string) => {
-    const [{ analysisGuide }, { scriptGuide }] = await Promise.all([
-      import('../../analysis/agent-guide'),
-      import('../../analysis/script/agent-guide'),
-    ])
-    const created = await client.start(withBrief(text, `${analysisGuide()}\n\n${scriptGuide()}`))
-    const stored = writeSession(created, agent.connected!)
+    // 信箱只投递用户看到的内容，不把内置模型的长提示附到第一封信里。
+    let prompt = text
+    if (client.kind !== 'mcp') {
+      const [{ analysisGuide }, { scriptGuide }] = await Promise.all([
+        import('../../analysis/agent-guide'),
+        import('../../analysis/script/agent-guide'),
+      ])
+      prompt = withBrief(text, `${analysisGuide()}\n\n${scriptGuide()}`)
+    }
+    const created = await client.start(prompt)
+    if (agentClient(host.store.get().prefs.agent) !== client) return
+    // 请求期间可能从历史打开了别的对话，不能用发起请求时的旧 ctx 判断。
+    const panel = host.store
+      .get()
+      .workspace.workspaces.find((workspace) => workspace.id === ctx.workspaceId)
+      ?.layout.panes.flatMap((pane) => pane.widgets)
+      .find((widget) => widget.id === ctx.instance.id)
+    if (!panel || panel.config.settings.session !== ctx.instance.config.settings.session) return
+    const stored = writeSession(created, agent)
+    // 等第一句回来期间接着打的字归刚开好的会话；只在这里搬一次，以后重开它只看它自己的草稿。
+    adoptNewDraft(host.store, ctx.instance.id, client.id, conversationOf(created))
     setOpening({ key: stored, text })
     ctx.dispatch({ type: 'set', key: 'session', value: stored })
   }
-  // 没会话与有会话走同一棵树、同一个位置（不加 key）：第一句话开出会话时输入框还是原来那个元素，焦点不丢（#1230）。
+  // 只在切换后端或收件人时丢弃旧输入框；第一句话开出会话时不重建，焦点不丢（#1230）。
   return (
-    <PlaceToolContext value={placeTool}>
+    <PlaceToolContext value={recipient ? null : placeTool}>
       <LiveChat
+        key={client.id}
         client={client}
+        recipient={recipient}
         session={session}
         panelId={ctx.instance.id}
         name={name}
@@ -119,6 +137,7 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
 
 function LiveChat({
   client,
+  recipient,
   session,
   panelId,
   name,
@@ -127,6 +146,7 @@ function LiveChat({
   onNew,
 }: {
   client: ChatBackend
+  recipient: string | undefined
   session: ChatSession | null
   panelId: string
   name: string
@@ -143,13 +163,19 @@ function LiveChat({
         items={[]}
         busy={false}
         conversation=""
+        backendId={client.id}
         panelId={panelId}
+        recipient={recipient}
         placeholder={t`给 ${name} 写点什么`}
         welcome={
           <div className="kc-chat-welcome">
             <MessagesSquare aria-hidden="true" />
             <h3>{t`问 ${name} 点什么`}</h3>
-            <p>{t`比如「自选里过去一天波动最大的是哪几个」。它说的只是建议，不能下单。`}</p>
+            <p>
+              {recipient
+                ? t`在面板里选「问 Agent」，补充问题后发送。`
+                : t`比如「自选里过去一天波动最大的是哪几个」。它说的只是建议，不能下单。`}
+            </p>
           </div>
         }
         onSend={onStart}
@@ -170,7 +196,11 @@ function LiveChat({
   }
   const snapshot = live.snapshot
   const items: ChatItem[] = snapshot
-    ? chatItems(snapshot.messages, snapshot.streamingMessage, { busy: live.busy, agent: snapshot.agent })
+    ? chatItems(snapshot.messages, snapshot.streamingMessage, {
+        busy: live.busy,
+        agent: snapshot.agent,
+        mailbox: client.kind === 'mcp',
+      })
     : opening
       ? [{ kind: 'user', key: 'opening', text: opening }]
       : []
@@ -180,8 +210,10 @@ function LiveChat({
     <ChatThread
       items={items}
       busy={live.busy}
-      conversation={`${session.wsId}/${session.sessionId}`}
+      conversation={conversationOf(session)}
+      backendId={client.id}
       panelId={panelId}
+      recipient={recipient}
       waiting={!snapshot}
       placeholder={live.busy ? t`${name} 在回话…` : t`接着问 ${name}`}
       dock={

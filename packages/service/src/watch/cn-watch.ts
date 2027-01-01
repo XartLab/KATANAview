@@ -195,8 +195,8 @@ export function basisText(basis: CnHitBasis): string | null {
 /** 一条规则最近的样子（界面规则那一行写的）。 */
 export type CnRuleStatus = {
   check: CnRuleCheck | null
-  /** 最近一次触发：时刻、对象名；今天触发了几次。 */
-  last: { at: number; name: string } | null
+  /** 最近一次触发：时刻、对象名（个股和封单规则另带品种引用，便于直接看图）；今天触发了几次。 */
+  last: { at: number; name: string; symbol?: string } | null
   today: number
 }
 
@@ -265,7 +265,7 @@ export function createCnWatchService(options: CnWatchOptions): CnWatchService {
   const abort = new AbortController()
   const pushes = new Set<Promise<void>>()
   const checks = new Map<string, CnRuleCheck>()
-  const lastHit = new Map<string, { at: number; name: string; day: string }>()
+  const lastHit = new Map<string, { at: number; name: string; symbol?: string; day: string }>()
   const todayCount = new Map<string, { day: string; count: number }>()
   let state = createState(PARAMS)
   let inflight: Promise<void> | null = null
@@ -438,7 +438,8 @@ export function createCnWatchService(options: CnWatchOptions): CnWatchService {
     const groups = new Map<string, Group>()
     for (const hit of hits) {
       const day = dayOf(now)
-      lastHit.set(hit.ruleId, { at: hit.at, name: hit.name, day })
+      const symbol = hit.code === CN_WATCH_CODES.board ? undefined : hit.subject
+      lastHit.set(hit.ruleId, { at: hit.at, name: hit.name, ...(symbol ? { symbol } : {}), day })
       const counted = todayCount.get(hit.ruleId)
       todayCount.set(hit.ruleId, { day, count: counted?.day === day ? counted.count + 1 : 1 })
       const group = groups.get(hit.event)
@@ -596,7 +597,7 @@ export function createCnWatchService(options: CnWatchOptions): CnWatchService {
         const counted = todayCount.get(rule.id)
         status[rule.id] = {
           check: checks.get(rule.id) ?? null,
-          last: hit ? { at: hit.at, name: hit.name } : null,
+          last: hit ? { at: hit.at, name: hit.name, ...(hit.symbol ? { symbol: hit.symbol } : {}) } : null,
           today: counted?.day === day ? counted.count : 0,
         }
       }

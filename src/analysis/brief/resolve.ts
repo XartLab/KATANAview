@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
-import type { DatasetCell, DatasetRow, DatasetSpec, DatasetTable } from '@katanaview/market/wire/dataset'
+import type { DatasetCell, DatasetSpec, DatasetTable } from '@katanaview/market/wire/dataset'
 import { datasetTrust } from '../../connections/agent/agent-trust'
 import type { Problem } from '../../i18n/problem'
 import { hasUrl } from '../definition'
@@ -9,10 +9,12 @@ import {
   placeholdersOf,
   type CheckSpec,
   type CiteSpec,
-  type Compare,
   type Resolvable,
+  type FrozenCite,
   type Slot,
+  type StoredCheck,
 } from './doc'
+export type { FrozenCite, StoredCheck }
 import { JUDGEABLE, nextTradingDay, subjectParamsProblem } from './judge'
 
 // 收稿（规格 #1802）：按稿里的引用取数、冻结被引的那几行，逐句判能不能显示。
@@ -22,47 +24,10 @@ import { JUDGEABLE, nextTradingDay, subjectParamsProblem } from './judge'
 // - 明日验证的条件另判：只收能事后核的数据集（judge.ts 的 JUDGEABLE），阈值是数或写稿那天的某个数。
 // 取数从外面传进来（lookup），单测不用起服务。
 
-/** 冻结的一处引用：被引的那一行（key 给了时）或整表的行数，加上取数的参数、时点与来源。 */
-export type FrozenCite = {
-  dataset: string
-  /** 数据源报的名字（界面上按编号翻，见 connections/dataset-names.ts）。 */
-  name: string
-  params: Record<string, unknown>
-  key: string | null
-  row: DatasetRow | null
-  count: number
-  asOf: number
-  availableAt: number
-  provider: string
-  official: boolean
-  /** 用的是备用来源时，口径差在哪。 */
-  fallback: string | null
-  /** 第三方写的文字（新闻、涨停原因、题材），connections/agent-trust.ts 判的。 */
-  external: boolean
-  fields: string[]
-  /** 单位是 % 的字段（3.66 是 3.66%）：存的是数据源的原值；按百分比格式写时换成小数，跟分析组件的约定一致（functions.ts 的 ratioRow）。 */
-  percent: string[]
-}
-
 /** 存下来的一句：句式、槽位、引用名；数不存，显示时从冻结的引用里取。 */
 export type StoredSentence = { id: string; text: string; slots: Record<string, Slot>; cites: string[]; edited?: true }
 export type HiddenSentence = { text: string; reasons: Problem[] }
 export type StoredSection = { title: string; sentences: StoredSentence[] }
-
-export type StoredCheck = {
-  text: string
-  slots: Record<string, Slot>
-  cites: string[]
-  subject: CheckSpec['subject']
-  op: Compare | null
-  threshold: number | null
-  /** 阈值取自写稿那天的哪一处引用（相对的判断）；人改过阈值就清掉。 */
-  thresholdFrom: string | null
-  /** 比的那一列单位是 %：阈值与实际值都是数据源的原值（50 是 50%），写成百分比时换成小数。 */
-  percent: boolean
-  /** 比的那一列的单位（CNY 是金额，按万 / 亿写；没有单位不写）。#2755 之前存的条件没有这一项。 */
-  unit?: string
-}
 
 export type ResolvedBrief = {
   cites: Record<string, FrozenCite>

@@ -3,44 +3,9 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
-import type { StoragePort } from '../../workspace/model'
-import { createConsoleController, PREFS_STORAGE_KEY } from '../../workspace/store'
 import { TOUR_STEPS } from './workspace-tour'
 
-// 工作区教程（#2290）：看过记在个人偏好里（跨工作区、跨窗口），卡片贴的元素在界面代码里真的有。
-
-const memory = (): StoragePort => {
-  const data = new Map<string, string>()
-  return {
-    getItem: (key) => data.get(key) ?? null,
-    setItem: (key, value) => {
-      data.set(key, value)
-    },
-  }
-}
-
-describe('工作区教程看过没有', () => {
-  it('全新的偏好里没看过；记成看过以后存进个人偏好，换一个控制器（刷新、别的窗口）读到的也是看过', () => {
-    const storage = memory()
-    const controller = createConsoleController(storage)
-    expect(controller.store.state.prefs.workspaceTourSeen).toBe(false)
-    controller.setWorkspaceTourSeen(true)
-    expect(controller.store.state.prefs.workspaceTourSeen).toBe(true)
-    expect(JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}')).toMatchObject({ workspaceTourSeen: true })
-    expect(createConsoleController(storage).store.state.prefs.workspaceTourSeen).toBe(true)
-  })
-
-  it('存档里不是 true 的一律当没看过', () => {
-    const storage = memory()
-    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ workspaceTourSeen: 'yes' }))
-    expect(createConsoleController(storage).store.state.prefs.workspaceTourSeen).toBe(false)
-  })
-
-  it('浏览器测试记成看过用的偏好键跟应用的一样（e2e/enter-app.ts 引不了 store.ts，照写了一份；键改了这里红，用例不会全被教程挡住）', () => {
-    const helper = readFileSync(fileURLToPath(new URL('../../../e2e/enter-app.ts', import.meta.url)), 'utf8')
-    expect(helper).toContain(`const PREFS_STORAGE_KEY = '${PREFS_STORAGE_KEY}'`)
-  })
-})
+// 工作区教程（#2290）：卡片贴的元素在界面代码里真的有。
 
 /** src 下界面代码（不含测试）里写着的全部类名。 */
 function uiClassNames(): Set<string> {

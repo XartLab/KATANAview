@@ -148,9 +148,10 @@ export async function runAlertAction(
   deps: {
     act?: (action: AlertAction) => Promise<{ ok: true; value: unknown } | { ok: false; error: string }>
     mirror?: Pick<AlertMirror, 'refresh'>
+    idempotencyKey?: string
   } = {},
 ): Promise<AlertActionOutcome> {
-  const act = deps.act ?? ((next) => monitorClient.act(next))
+  const act = deps.act ?? ((next) => monitorClient.act(next, deps.idempotencyKey))
   const sent = await act(action)
   if (!sent.ok) return { ok: false, reason: sent.error === 'offline' ? 'offline' : 'refused' }
   const result = parseAlertResult(sent.value)

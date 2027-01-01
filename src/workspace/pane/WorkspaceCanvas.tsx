@@ -16,6 +16,8 @@ import {
 import { PaneLayout } from './PaneLayout'
 import { openMenuPanel } from '../open-menu-panel'
 import { currentSymbol } from '../current-symbol'
+import { changeWidgetSymbol } from '../model'
+import { usePreviewSymbol } from '../preview-symbol'
 import { isHotkey } from '../../hotkeys/match'
 import { usePackCatalog } from '../../panels/pack-catalog'
 import type { CatalogItem } from '../../panels/catalog'
@@ -63,9 +65,9 @@ import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
 import { PanelBoundary } from './PanelBoundary'
 import { CloseConfirmDialog } from '../close/CloseConfirmDialog'
 import { useCloseConfirm } from '../close/use-close-confirm'
-import { gentle } from '../../styles/motion'
+import { gentle, splitterTuning } from '../../styles/motion'
 import { usePaneFlip } from './use-pane-flip'
-import { byDirection, paneNeighbour } from './split-tree'
+import { byDirection, ORDER_TICKET_MIN_HEIGHT_PX, paneNeighbour } from './split-tree'
 import type { ConsoleController } from '../store'
 
 /** 主区域的 id：「跳到主内容」链接的落点（shell/SkipLink）。 */
@@ -77,7 +79,7 @@ const NO_MARKS: readonly string[] = []
 /** 活动面板：组装 PanelContext（UI 与 Agent 共用的 dispatch），渲染工具条、主体（右边按需停靠设置栏）和面板的对话框。主体出错只坏它自己（PanelBoundary）。 */
 function ActivePanel({
   workspace,
-  widget,
+  widget: stored,
   controller,
   openDialog,
   frame,
@@ -88,6 +90,8 @@ function ActivePanel({
   openDialog: (dialog: ShellDialog) => void
   frame: Omit<Parameters<typeof PaneFrame>[0], 'toolbar' | 'children' | 'ctx'>
 }) {
+  const preview = usePreviewSymbol()
+  const widget = preview && (stored.symbol || stored.kind === 'chart') ? changeWidgetSymbol(stored, preview) : stored
   const book = useSelector(controller.store, (state) => state.templates[widget.kind]) ?? EMPTY_BOOK
   const history = useSelector(controller.store, (state) => state.history[widget.id])
   // 设置栏开着、又是这个面板的：看哪一页（面板状态，走 panelAction，一次只开一个，见 store 的 settings 动作）。
@@ -541,6 +545,16 @@ export function WorkspaceCanvas({
     mainRef.current?.querySelector<HTMLElement>(`[data-pane-id="${target}"] .kc-chart-plot`)?.focus()
   }
 
+  const paneMinimum = useCallback(
+    (id: string, axis: 'row' | 'column') => {
+      if (axis === 'column') {
+        const pane = layout.panes.find((item) => item.id === id)
+        if (pane?.widgets[pane.activeWidgetIndex]?.kind === 'orderTicket') return ORDER_TICKET_MIN_HEIGHT_PX
+      }
+      return axis === 'row' ? splitterTuning.minWidthPx : splitterTuning.minHeightPx
+    },
+    [layout.panes],
+  )
   const paneLabel = (pane: WorkspacePane) =>
     pane.widgets[pane.activeWidgetIndex] ? panelName(pane.widgets[pane.activeWidgetIndex].kind) : t`空白区域`
   const Container = embedded ? 'section' : 'main'
@@ -576,6 +590,7 @@ export function WorkspaceCanvas({
           key={workspace.id}
           tree={layout.tree}
           hiddenPanes={visiblePaneId ? [] : emptied}
+          paneMinimum={paneMinimum}
           onResize={(ratio, path) => controller.resizeWorkspace(workspace.id, ratio, path)}
           renderPane={renderPane}
         />

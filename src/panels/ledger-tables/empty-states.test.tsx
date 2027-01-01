@@ -12,6 +12,8 @@ import { localService } from '../../connections/service/local-service'
 import { i18n } from '../../i18n/i18n'
 import { PERP, START, tradingEnv, type TradingEnv } from '../../execution/test-env'
 import { AccountsBody } from '../accounts/AccountsBody'
+import { BacktestSetup } from '../backtest/BacktestSetup'
+import { SymbolState } from '../kit/symbol/SymbolState'
 import { JournalBody } from '../journal/JournalBody'
 import { PanelHostContext, type PanelHost, type Prefs } from '../kit/host'
 import { resolveSettings } from '../kit/config'
@@ -24,6 +26,7 @@ import { RebalanceBody } from '../rebalance/RebalanceBody'
 import { RiskBoardBody } from '../risk-board/RiskBoardBody'
 import { specFor } from '../registry'
 import { TradesBody } from '../trades/TradesBody'
+import { rememberAccounts } from './use-ledger'
 
 // 台账面板的空态（#1076）：没有账户时只有账户面板放补录 / 导入入口，其余面板写一行提示、不放按钮；
 // 有账户但没有数据时各写各的。渲染成字符串，点击在 e2e 里测。
@@ -52,6 +55,7 @@ async function mount(
   account: boolean,
   prepare?: (env: TradingEnv) => void | Promise<void>,
   connections: readonly Connection[] = [],
+  tradeAccount?: string,
 ) {
   const env = await tradingEnv({ now: () => Date.now() })
   envs.push(env)
@@ -59,7 +63,10 @@ async function mount(
   await prepare?.(env)
   if (account) await env.openReplay({ name: '回放A', initialCash: '10000' })
   const host = {
-    store: createStore({ prefs: { connections, targets: [] } as unknown as Prefs, workspace: { workspaces: [] } }),
+    store: createStore({
+      prefs: { connections, targets: [], tradeAccount } as unknown as Prefs,
+      workspace: { workspaces: [] },
+    }),
     ledger: env.ledger,
     execution: env.client,
     riskAction: env.client.risk.action,
@@ -342,10 +349,10 @@ describe('账户面板空态的本机模拟引导（#3324）', () => {
   afterEach(() => vi.restoreAllMocks())
 
   it('本机服务连着：多一个不用密钥的入口；网页版没有', async () => {
-    expect(await view()).not.toContain('用本机模拟试跑')
+    expect(await view()).not.toContain('开本机模拟账户')
     vi.spyOn(localService, 'get').mockReturnValue({ status: 'connected', version: '1', latencyMs: 1 })
     const html = await view()
-    expect(html).toContain('用本机模拟试跑')
+    expect(html).toContain('开本机模拟账户')
     expect(html).toContain('不用密钥')
     expect(html).toContain('连接交易账户')
   })
@@ -374,5 +381,100 @@ describe('账户面板空态的本机模拟引导（#3324）', () => {
     await answer({ link: 'running' })
     expect(await withEngine(true)).toContain('还没有连接交易账户')
     resetEngineProcess()
+  })
+})
+
+describe('本机服务断开重连态（#3881）', () => {
+  afterEach(() => {
+    rememberAccounts(0)
+    vi.restoreAllMocks()
+  })
+
+  const disconnect = () =>
+    vi.spyOn(localService, 'get').mockReturnValue({
+      status: 'disconnected',
+      message: '连不上本机服务',
+      wasConnected: true,
+    })
+
+  it('本机服务断了：账户面板、下单面板、回测和品种空态统一说「本机服务断了」，不叫人去连行情或账户', async () => {
+    disconnect()
+    const accounts = await mount('accounts', (ctx) => <AccountsBody ctx={ctx} />, false)
+    expect(accounts).toContain('本机服务断了')
+    expect(accounts).not.toContain('还没有连接交易账户')
+    expect(accounts).not.toContain('连接交易账户')
+
+    const ticket = await mount('orderTicket', (ctx) => <OrderTicketBody ctx={ctx} />, false)
+    expect(ticket).toContain('本机服务断了')
+    expect(ticket).not.toContain('没有能下单的账户')
+    expect(ticket).not.toContain('连接交易账户')
+
+    const symbol = await mount(
+      'accounts',
+      (ctx) => (
+        <SymbolState
+          ctx={ctx}
+          resolved={{ state: 'serviceDown', symbol: 'BTCUSDT-PERP.OKX' }}
+          idle="选择品种"
+          offline="不显示"
+        />
+      ),
+      false,
+    )
+    expect(symbol).toContain('本机服务断了')
+    expect(symbol).not.toContain('没有行情')
+    expect(symbol).not.toContain('连接行情')
+
+    const chart = {
+      id: 'c1',
+      kind: 'chart',
+      symbol: 'BTCUSDT-PERP.OKX',
+      config: { settings: {}, layers: [] },
+    }
+    const backtest = await mount(
+      'accounts',
+      (ctx) => <BacktestSetup ctx={ctx} charts={[chart as never]} onRun={() => {}} />,
+      false,
+    )
+    expect(backtest).toContain('本机服务断了，正在重连，连上后自动恢复。')
+    expect(backtest).not.toContain('连接 OKX 行情')
+  })
+
+  it('有账户的用户重连期间显示「正在同步账户…」，不说「还没有连接交易账户」', async () => {
+    const fresh = await mount(
+      'accounts',
+      (ctx) => <AccountsBody ctx={ctx} />,
+      false,
+      (env) => {
+        env.client.store.setState((state) => ({ ...state, connected: false, ledgerSynced: false }))
+      },
+    )
+    expect(fresh).toContain('还没有连接交易账户')
+
+    const syncing = await mount(
+      'accounts',
+      (ctx) => <AccountsBody ctx={ctx} />,
+      false,
+      (env) => {
+        env.client.store.setState((state) => ({ ...state, connected: false, ledgerSynced: false }))
+      },
+      [],
+      'acc-1',
+    )
+    expect(syncing).toContain('正在同步账户…')
+    expect(syncing).not.toContain('还没有连接交易账户')
+
+    disconnect()
+    const downKnown = await mount('accounts', (ctx) => <AccountsBody ctx={ctx} />, false, undefined, [], 'acc-1')
+    expect(downKnown).toContain('本机服务断了')
+    expect(downKnown).toContain('正在重连并同步账户…')
+    expect(downKnown).not.toContain('还没有连接交易账户')
+  })
+
+  it('已有账户加载后本机服务断开：保留账户内容并挂出断线状态条', async () => {
+    disconnect()
+    const html = await mount('accounts', (ctx) => <AccountsBody ctx={ctx} />, true)
+    expect(html).toContain('本机服务断了，正在重连，数据暂不更新')
+    expect(html).toContain('回放A')
   })
 })
