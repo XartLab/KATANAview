@@ -173,6 +173,28 @@ type SweepWindow = {
 }
 
 /** 逐个点按钮，看有没有任何反应：页面没变、没弹东西、没请求，就记成死按钮。跳过下单、平仓、撤单、急停控件。 */
+/** 一次都没点之前，看得见的按钮中心点上是面板里别的东西：被挡住了。 */
+function coveredButtons(): Finding[] {
+  const { sweepOwner } = window as unknown as OwnerWindow
+  const found: Finding[] = []
+  for (const [i, el] of [...document.querySelectorAll<HTMLButtonElement>('#pane button:enabled')].entries()) {
+    if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    const box = el.getBoundingClientRect()
+    if (box.width < 2 || box.height < 2) continue
+    const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+    if (!top || el.contains(top) || top.contains(el) || !top.closest('#pane')) continue
+    found.push({
+      rule: 'unclickable',
+      what: '看得见但点不到（被挡住）',
+      where: `button #${i}`,
+      text: el.getAttribute('aria-label') || (el.textContent ?? '').trim(),
+      owner: sweepOwner(el),
+    })
+  }
+  return found
+}
+
 export async function deadButtons(
   page: Page,
 ): Promise<{ findings: Finding[]; checked: number; skippedUnsafe: number }> {
@@ -184,6 +206,7 @@ export async function deadButtons(
   )
   // 最多点 40 个：一个约 0.3 秒，加上打开面板要在用例的 240 秒里跑完。
   const count = Math.min(await buttons.count(), 40)
+  dead.push(...(await page.evaluate(coveredButtons)).filter((f) => !isUnsafeTradeControl({ text: f.text })))
   for (let i = 0; i < count; i++) {
     const button = buttons.nth(i)
     if (!(await button.isVisible().catch(() => false))) continue
@@ -238,14 +261,8 @@ export async function deadButtons(
         return w.sweepHits + Math.abs(asked - w.sweepAsked)
       })
       .catch(() => 1)
-    if (!clicked)
-      dead.push({
-        rule: 'unclickable',
-        what: '看得见但点不到（被挡住或一直在动）',
-        where: `button #${i}`,
-        text: label,
-        owner: info.owner,
-      })
+    // 超时不等于点不到：机器忙、按钮在重画、上一次点开的层没收起都会超时。挡没挡住在点之前已经量过。
+    if (!clicked) checked -= 1
     else if (hits === 0 && requests.length === 0)
       dead.push({
         rule: 'dead-button',

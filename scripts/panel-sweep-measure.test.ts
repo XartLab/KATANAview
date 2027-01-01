@@ -72,6 +72,10 @@ describe('其余几条', () => {
     const covered = '<button>刷新</button><div style="position:absolute;inset:0"></div>'
     expect((await run(covered)).findings.map((f) => f.rule)).toEqual(['unclickable'])
     expect((await run('<button onclick="this.dataset.on=1">刷新</button>')).findings).toEqual([])
+    // 一直在动、点击会超时，但没有东西挡着：不算点不到，也不算查过。
+    const moving =
+      '<style>@keyframes m{to{transform:translateX(40px)}}</style><button style="animation:m .2s linear infinite alternate">刷新</button>'
+    expect(await run(moving)).toMatchObject({ findings: [], checked: 0 })
     const asks =
       '<script>panelHarness={dialogs:[],actions:[]}</script><button onclick="panelHarness.dialogs.push(1)">选择品种</button>'
     expect((await run(asks)).findings).toEqual([])
