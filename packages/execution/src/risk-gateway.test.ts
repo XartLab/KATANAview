@@ -557,13 +557,7 @@ describe('限额永远不能比分项算法松：五种缺数场景与过夜断�
       equityUsd,
       items: [{ ccy: 'USDT', equity: equityUsd, cash: equityUsd, available: equityUsd, frozen: '0', equityUsd }],
     })
-    const fill = (
-      execId: string,
-      side: 'buy' | 'sell',
-      qty: string,
-      price: string,
-      time: number,
-    ): ReportedFill => ({
+    const fill = (execId: string, side: 'buy' | 'sell', qty: string, price: string, time: number): ReportedFill => ({
       execId,
       exchangeOrderId: `ex-${execId}`,
       instrument: EXCHANGE_PERP,
@@ -588,10 +582,7 @@ describe('限额永远不能比分项算法松：五种缺数场景与过夜断�
     const env = await setupExchange(T0 + 9 * HOUR)
     env.gateway.reports.snapshot(OKX_LIVE, {
       orders: [],
-      fills: [
-        env.fill('f1', 'buy', '10', '100', T0 + 2 * HOUR),
-        env.fill('f2', 'sell', '10', '50', T0 + 3 * HOUR),
-      ],
+      fills: [env.fill('f1', 'buy', '10', '100', T0 + 2 * HOUR), env.fill('f2', 'sell', '10', '50', T0 + 3 * HOUR)],
       positions: [],
       balances: env.balances('9500'),
       hedge: false,
@@ -619,10 +610,7 @@ describe('限额永远不能比分项算法松：五种缺数场景与过夜断�
     env.wall.now = T0 + HOUR
     env.gateway.reports.update(OKX_LIVE, {
       orders: [],
-      fills: [
-        env.fill('f1', 'buy', '10', '100', T0 + 30 * 60_000),
-        env.fill('f2', 'sell', '10', '50', T0 + HOUR),
-      ],
+      fills: [env.fill('f1', 'buy', '10', '100', T0 + 30 * 60_000), env.fill('f2', 'sell', '10', '50', T0 + HOUR)],
       positions: [],
       hedge: false,
     })
@@ -647,10 +635,7 @@ describe('限额永远不能比分项算法松：五种缺数场景与过夜断�
     env.wall.now = T0 + HOUR
     env.gateway.reports.update(OKX_LIVE, {
       orders: [],
-      fills: [
-        env.fill('f1', 'buy', '10', '100', T0 + 30 * 60_000),
-        env.fill('f2', 'sell', '10', '50', T0 + HOUR),
-      ],
+      fills: [env.fill('f1', 'buy', '10', '100', T0 + 30 * 60_000), env.fill('f2', 'sell', '10', '50', T0 + HOUR)],
       positions: [],
       balances: env.balances('10500'),
       hedge: false,
@@ -675,10 +660,7 @@ describe('限额永远不能比分项算法松：五种缺数场景与过夜断�
     env.wall.now = T0 + HOUR
     env.gateway.reports.update(OKX_LIVE, {
       orders: [],
-      fills: [
-        env.fill('f1', 'buy', '10', '100', T0 + 30 * 60_000),
-        env.fill('f2', 'sell', '10', '94', T0 + HOUR),
-      ],
+      fills: [env.fill('f1', 'buy', '10', '100', T0 + 30 * 60_000), env.fill('f2', 'sell', '10', '94', T0 + HOUR)],
       positions: [],
       balances: env.balances('9980'),
       hedge: false,

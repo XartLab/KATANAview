@@ -291,10 +291,7 @@ export function computeDailyPnl(input: DailyPnlInput): DailyPnl {
 
   const todayFlows = input.cashflows.filter(
     (flow) =>
-      flow.accountId === account.id &&
-      flow.deletedAt === null &&
-      flow.time >= window.start &&
-      flow.time < window.end,
+      flow.accountId === account.id && flow.deletedAt === null && flow.time >= window.start && flow.time < window.end,
   )
 
   for (const flow of todayFlows) {
