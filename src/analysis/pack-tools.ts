@@ -98,8 +98,18 @@ export function packTools(): readonly PackTool[] {
     cached.ready !== ready ||
     cached.locale !== i18n.locale ||
     cached.catalogs !== version
-  )
-    cached = { revision, ready, locale: i18n.locale, catalogs: version, tools: buildPackTools(state) }
+  ) {
+    const tools = buildPackTools(state)
+    // 运行器开始和完成查询也会上调修订号。工具没变时保留引用，否则面板重建会取消正在触发这次更新的查询。
+    const unchanged = cached && JSON.stringify(cached.tools) === JSON.stringify(tools)
+    cached = {
+      revision,
+      ready,
+      locale: i18n.locale,
+      catalogs: version,
+      tools: unchanged && cached ? cached.tools : tools,
+    }
+  }
   return cached.tools
 }
 
