@@ -795,6 +795,8 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       if (args.cite !== undefined)
         context.set(`/cite/${args.cite}`, rows === undefined || isUnavailable(rows) ? null : sourcesOf(rows))
       if (rows === undefined || isUnavailable(rows)) return absent(rows as unknown as number | undefined)
+      // 取到了、一行也没有：说出来，不然读数与结论句只剩一个「—」。
+      if (Array.isArray(rows) && rows.length === 0) return unavailable(msg`没有数据`)
       const index = typeof args.row === 'number' && Number.isInteger(args.row) ? args.row : 0
       const value = rows.at(index)?.[text(args.column)]
       const found = typeof value === 'number' || typeof value === 'string' ? value : null
