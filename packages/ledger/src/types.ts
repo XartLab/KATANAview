@@ -373,7 +373,18 @@ export type SliceMethod =
   | { kind: 'pullback' | 'close_chase'; offsetMode: 'ticks' | 'price' | 'percent'; offset: string }
 /** 本机模拟的算法单正挂着的这一片，重启时从这里接回。交易所的子单是台账里单独的委托，不在这里。 */
 export type SlicePiece = { no: number; qty: string; price: string; filledQty: string; open: boolean }
+export type SliceRsi = {
+  previous?: number
+  bucket: number
+  close: number
+  gain: number
+  loss: number
+  count: number
+  last?: number
+}
 export type SliceRun = {
+  /** 按触发条件的下标保存，重启后对象引用会变。 */
+  rsi?: Record<number, SliceRsi>
   piece?: SlicePiece
   initialBest?: string
   method: SliceMethod

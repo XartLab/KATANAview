@@ -612,19 +612,45 @@ export function createVenueReports(deps: VenueReportsDeps) {
 
   // ---- 委托 ----
 
-  function writeOrders(account: Account, reported: readonly ReportedOrder[]) {
+  // 单条推送从最新委托往前找，与批量索引里同号取最后一张一致。成交不能归给算法父单。
+  function lookupOrders(all: readonly Order[], count: number, fills: boolean) {
     const byExchange = new Map<string, Order>()
-    // 我们下的单：clOrdId 是从台账委托号算出来的（client-order-id.ts），推送比下单的回执先到时也认得，不会记成两张
     const byClient = new Map<string, Order>()
-    const all = ordersOf(account.id)
-    const slices = new Set<string>()
-    for (const order of all) {
-      if (order.exchangeOrderId) byExchange.set(order.exchangeOrderId, order)
-      byClient.set(clientIdOf(order.id), order)
-      if (nativeSlice(order)) {
-        if (order.clientId) byClient.set(order.clientId, order)
+    if (count > 1) {
+      for (const order of all) {
+        if (order.exchangeOrderId) byExchange.set(order.exchangeOrderId, order)
+        if (fills && nativeSlice(order)) continue
+        byClient.set(clientIdOf(order.id), order)
+        if (nativeSlice(order) && order.clientId) byClient.set(order.clientId, order)
       }
     }
+    function latest(matches: (order: Order) => boolean) {
+      for (let i = all.length - 1; i >= 0; i--) {
+        const order = all[i]!
+        if (matches(order)) return order
+      }
+      return undefined
+    }
+    const exchange = (id: string) =>
+      byExchange.get(id) ?? (count === 1 && id ? latest((order) => order.exchangeOrderId === id) : undefined)
+    const client = (id: string) =>
+      count > 1
+        ? byClient.get(id)
+        : latest((order) => {
+            if (nativeSlice(order)) {
+              if (fills) return false
+              if (order.clientId === id) return true
+            }
+            return clientIdOf(order.id) === id
+          })
+    return { exchange, client, byExchange }
+  }
+
+  function writeOrders(account: Account, reported: readonly ReportedOrder[]) {
+    if (reported.length === 0) return { written: 0, dropped: 0 }
+    const all = ordersOf(account.id)
+    const { exchange, client, byExchange } = lookupOrders(all, reported.length, false)
+    const slices = new Set<string>()
     const adds: LedgerAction[] = []
     const updates: { id: string; patch: Record<string, unknown> }[] = []
     let dropped = 0
@@ -645,12 +671,12 @@ export function createVenueReports(deps: VenueReportsDeps) {
         dropped += 1
         continue
       }
-      const found = byExchange.get(item.exchangeOrderId) ?? (item.clientId ? byClient.get(item.clientId) : undefined)
+      const found = exchange(item.exchangeOrderId) ?? (item.clientId ? client(item.clientId) : undefined)
       // OKX 的子单没有自己的客户端号时报的是父单的号：那是归属，不是父单本身
       const claimed = nativeSlice(found) ? undefined : found
       const algo =
-        (item.algoId ? byExchange.get(item.algoId) : undefined) ??
-        (item.algoClOrdId ? byClient.get(item.algoClOrdId) : undefined) ??
+        (item.algoId ? exchange(item.algoId) : undefined) ??
+        (item.algoClOrdId ? client(item.algoClOrdId) : undefined) ??
         found
       const parent = nativeSlice(algo) ? algo : undefined
       if (parent) {
@@ -662,7 +688,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
           dropped += 1
           continue
         }
-        if (item.algoId && !parent.exchangeOrderId && !byExchange.has(item.algoId)) {
+        if (item.algoId && !parent.exchangeOrderId && !exchange(item.algoId)) {
           byExchange.set(item.algoId, parent)
           if (!terminal(parent.state)) updates.push({ id: parent.id, patch: { exchangeOrderId: item.algoId } })
         }
@@ -672,7 +698,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
       if (parentId && claimed?.algoId) slices.add(parentId)
       // 止盈止损共用一个客户端号时：触发出来的单认到它真正对应的那张（actualSide，拿不到按成交价）
       let known: Order | undefined = claimed
-      if (claimed && deps.nativeBracket && !byExchange.has(item.exchangeOrderId)) {
+      if (claimed && deps.nativeBracket && !exchange(item.exchangeOrderId)) {
         const leg = legFor(
           account,
           claimed,
@@ -831,41 +857,33 @@ export function createVenueReports(deps: VenueReportsDeps) {
     reported: readonly ReportedFill[],
   ): { written: number; dropped: number; rejected: Map<string, Message> } {
     const rejected = new Map<string, Message>()
-    const orderIds = new Map<string, string>()
-    const clientIds = new Map<string, string>()
-    const all = ordersOf(account.id)
-    const byId = new Map(all.map((order) => [order.id, order]))
     const pending = unclaimed.get(account.id) ?? new Map<string, Set<string>>()
+    if (reported.length === 0 && pending.size === 0) return { written: 0, dropped: 0, rejected }
+    const all = ordersOf(account.id)
+    const { exchange, client } = lookupOrders(all, reported.length + pending.size, true)
     const claim = (parent: Order, instrument: string, execId: string) => {
       const trade = ledger.tradeByExec(account.id, instrument, execId)
       if (!trade || trade.orderId || trade.instrument !== parent.instrument || trade.side !== parent.side) return
       const result = write({ type: 'trade.update', id: trade.id, patch: { orderId: parent.id } })
       if (!result.ok) log.warn('execution', `成交归属没写进台账：${messageText(result.message)}`)
     }
-    for (const order of all) {
-      if (order.exchangeOrderId) orderIds.set(order.exchangeOrderId, order.id)
-      // 算法父单自己没有成交：子单的委托还没到时先不归属，不能记到父单上
-      if (!nativeSlice(order)) clientIds.set(clientIdOf(order.id), order.id)
-    }
     for (const [ordId, keys] of pending) {
-      const id = orderIds.get(ordId)
-      if (!id) continue
-      const parent = byId.get(id)
-      if (parent?.algoId) for (const key of keys) claim(parent, ...splitKey(key))
+      const parent = exchange(ordId)
+      if (!parent) continue
+      if (parent.algoId) for (const key of keys) claim(parent, ...splitKey(key))
       pending.delete(ordId)
     }
     // 止盈止损共用一个客户端号时，跟着委托回报的结论走（同一个交易所委托号只认一次）；成交先到就在这里认并记下
-    const claimedBy = (item: ReportedFill): string | undefined => {
-      const id = item.clientId ? clientIds.get(item.clientId) : undefined
-      const leg = id && deps.nativeBracket ? byId.get(id) : undefined
-      if (!leg) return id
+    const claimedBy = (item: ReportedFill): Order | undefined => {
+      const leg = item.clientId ? client(item.clientId) : undefined
+      if (!leg || !deps.nativeBracket) return leg
       const found = legFor(
         account,
         leg,
         { exchangeOrderId: item.exchangeOrderId, clientId: item.clientId ?? null, price: item.price },
         all,
       )
-      return found === 'unknown' ? id : found.id
+      return found === 'unknown' ? leg : found
     }
     let written = 0
     let dropped = 0
@@ -876,7 +894,8 @@ export function createVenueReports(deps: VenueReportsDeps) {
         continue
       }
       const fee = item.fee && !parseDec(item.fee.amount)?.isZero() ? item.fee : null
-      const orderId = (item.exchangeOrderId ? orderIds.get(item.exchangeOrderId) : undefined) ?? claimedBy(item) ?? null
+      const parent = (item.exchangeOrderId ? exchange(item.exchangeOrderId) : undefined) ?? claimedBy(item)
+      const orderId = parent?.id ?? null
       const result = write({
         type: 'trade.add',
         account: account.id,
@@ -904,7 +923,6 @@ export function createVenueReports(deps: VenueReportsDeps) {
       }
       const added = (result.added ?? 0) > 0
       if (added) written += 1
-      const parent = orderId ? byId.get(orderId) : undefined
       if (parent?.algoId && !added) claim(parent, item.instrument, item.execId)
       else if (
         !orderId &&

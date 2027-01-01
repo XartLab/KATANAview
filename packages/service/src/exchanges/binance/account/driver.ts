@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 把币安的读、推、下单、急停拼成账户会话要的 AccountDriver（account-manager.ts）。
+import type { RetryClock } from '../../retry-clock.ts'
 import type { Agent } from 'node:http'
 import type { AccountEvent, AccountState } from '@katanaview/market/wire/account'
 import { isLiveOrder } from '@katanaview/market/wire/account'
@@ -31,6 +32,7 @@ export function createBinanceDriver(options: {
   fetch?: typeof fetch
   agent?: Agent
   tuning?: BinanceTuning
+  retryClock?: RetryClock
   now?: () => number
   onRateMismatch?: (route: string) => void
   log: (message: string) => void
@@ -78,7 +80,7 @@ export function createBinanceDriver(options: {
         [...(await rules.all()).keys()].map(parseRef).flatMap((item) => (item?.product === 'spot' ? item.symbol : [])),
       ),
   })
-  const trade = createBinanceTrade({ spot, perp, ids, reread: () => stream.reread(), log, now })
+  const trade = createBinanceTrade({ spot, perp, ids, reread: () => stream.reread(), log, clock: options.retryClock })
   const stream = createBinanceStream({
     env: record.env,
     endpoints,

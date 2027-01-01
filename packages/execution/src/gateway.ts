@@ -1154,6 +1154,11 @@ export function createGateway(deps: GatewayDeps) {
       followUp: (fills, first) => reportFollowUp(fills, first),
       updated: () => attempt('replace entry', settleReplacements),
       changed: () => {
+        // 撤单回报提交后才清标记，避免回滚漏撤，也别让已结束的单把后续回报一直拆成单条事务。
+        for (const id of sweeping) {
+          const order = ledger.orderById(id)
+          if (order && !isLiveOrder(order)) sweeping.delete(id)
+        }
         reconcileAmendments()
         if (reportFollowUp()) followUps()
         else {
@@ -3361,14 +3366,18 @@ export function createGateway(deps: GatewayDeps) {
   /** 交易所的回报不论从哪条来（推送、快照、核实），仓位没了就收掉残留的止盈止损。 */
   function sweepVenueExits() {
     for (const account of (ledger.queryAll({ kind: 'accounts' }) as Account[]).filter(remote)) {
-      const instruments = new Set(
-        ordersOf(account.id).flatMap((order) =>
-          isLiveOrder(order) && order.type !== 'market' ? [order.instrument] : [],
-        ),
-      )
+      // 没有保护单、括号腿或平仓请求的品种无需清理，避免每批回报都复制全部历史委托再推仓位。
+      const instruments = new Set<string>()
+      const protectedInstruments = new Set<string>()
+      for (const order of ledger.ordersView(account.id)) {
+        if (!isLiveOrder(order) || isSliceChild(order)) continue
+        if (order.type !== 'market') instruments.add(order.instrument)
+        if (isProtection(order) || isBracketLeg(order)) protectedInstruments.add(order.instrument)
+      }
       for (const key of closing.keys())
         if (splitPair(key, '|')[0] === account.id) instruments.add(splitPair(key, '|')[1])
       for (const instrument of instruments) {
+        if (!protectedInstruments.has(instrument) && !closing.has(`${account.id}|${instrument}`)) continue
         if (exits.replacing(account.id, instrument)) continue
         attempt(`leftover exits of ${account.id} ${instrument}`, () => sweepClosedExits(account.id, instrument))
         if (

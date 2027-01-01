@@ -33,6 +33,7 @@ import { cnNearLimit } from './near-limit-tool'
 import { cnLimitUpList, cnMarketStrip, cnSealOutcome, cnThemeLanes } from './board-density-tools'
 import { cnBoardQuadrant } from './board-quadrant-tool'
 import { cnLadderReplay } from './ladder-replay-tool'
+import { cnDayTrails } from './mainline-tool'
 import { cnMoneyShift } from './money-shift-tool'
 import { cnNextSeal } from './next-seal-tool'
 import { cnBoardStrength } from './board-strength-tool'
@@ -2941,6 +2942,12 @@ export const ashareTools: readonly BuiltInTool[] = [
     cnMoneyShift,
   ),
   tool(
+    'cn-day-trails',
+    () => t`主线`,
+    () => t`一天里每只涨停票什么时候封住、什么时候炸板，按题材排在一起，最强的在最上面；拖时间回看，点题材只看它的票`,
+    cnDayTrails,
+  ),
+  tool(
     'cn-ladder-replay',
     () => t`连板回放`,
     () =>
@@ -3050,7 +3057,7 @@ export const ashareTools: readonly BuiltInTool[] = [
 ]
 
 /**
- * 还没接数据源的 A 股模块（cn-pending.ts）：只在内置看板里占位、照实写缺什么，不进组件库与工具下拉（pending）。
+ * 还没接数据源的 A 股模块（cn-pending.ts）：组件库里只供查看，不进工具下拉（pending）。
  * 名字与说明按当前语言取，定义按语言各造一份。
  */
 export const ashareWaitingTools: readonly BuiltInTool[] = CN_PENDING.map((module) =>

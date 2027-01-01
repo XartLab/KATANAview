@@ -213,7 +213,9 @@ impl Storage for LocalLake {
         let staged = write::write_staged(&self.root.join(STAGING_DIR), &handle, &mut frame)?;
         let relative = handle.relative_path(day, &staged.file_name);
         let target = self.files_dir().join(&relative);
-        let directory = target.parent().expect("数据文件总在分区目录里");
+        let Some(directory) = target.parent() else {
+            return broken(format!("数据文件路径缺少父目录：{}", target.display()));
+        };
         fs::create_dir_all(directory)?;
         self.note_pending(&relative)?;
         fs::rename(&staged.path, &target)?;
