@@ -542,6 +542,12 @@ test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#272
     await details.getByRole('button', { name: '收起季节性' }).click()
     const technical = details.getByRole('region', { name: '技术指标', exact: true })
     await expect(technical.locator('[data-slot="card"] .k-rating-word')).toBeVisible()
+    const card = technical.locator('[data-slot="card"]')
+    const bounds = (await card.boundingBox())!
+    for (const part of ['.k-rating svg', '.k-rating-word']) {
+      const box = (await card.locator(part).boundingBox())!
+      expect(Math.abs(box.x + box.width / 2 - (bounds.x + bounds.width / 2))).toBeLessThan(1)
+    }
     await expect(
       details.getByRole('region', { name: '季节性' }).locator('[data-slot="card"] [data-slot="seasonal-chart"]'),
     ).toBeVisible()
