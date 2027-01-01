@@ -7,6 +7,7 @@ import { useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from
 import { createPriorTradeClient } from '../../../connections/sources/trade-prices'
 import { PanelHostContext } from '../../kit/host'
 import { usePublishInstanceFocus } from '../../kit/order/instance-focus'
+import { hasSameGroupChart, openSymbolOnChart } from '../../kit/symbol/open-symbol-on-chart'
 import type { PanelContext } from '../../kit/types'
 import {
   applyPriorTrades,
@@ -122,13 +123,22 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
     order,
     fill,
     empty: !fresh ? t`引擎快照已过时` : selection.key ? t`该实例已不在当前引擎快照中` : '',
-    pickSymbol: (symbol) => setSelection({ key, symbol }),
+    pickSymbol: (next) => {
+      setSelection({ key, symbol: next })
+      if (!hasSameGroupChart(ctx, host)) openSymbolOnChart(ctx, host, next)
+    },
     pickOrder: (row) => {
       if (!row) setSelection({ key, symbol: symbol ?? undefined })
-      else if (key && row.instrumentId && row.clientOrderId) setSelection(orderSelection(key, row))
+      else if (key && row.instrumentId && row.clientOrderId) {
+        setSelection(orderSelection(key, row))
+        if (!hasSameGroupChart(ctx, host)) openSymbolOnChart(ctx, host, row.instrumentId)
+      }
     },
-    pickFill: (fill) => {
-      if (key && fill.instrumentId && fill.clientOrderId) setSelection(fillSelection(key, fill))
+    pickFill: (picked) => {
+      if (key && picked.instrumentId && picked.clientOrderId) {
+        setSelection(fillSelection(key, picked))
+        if (!hasSameGroupChart(ctx, host)) openSymbolOnChart(ctx, host, picked.instrumentId, picked.tsEvent)
+      }
     },
     trace: (params) => ctx.openPanelDialog('trace', params),
   }

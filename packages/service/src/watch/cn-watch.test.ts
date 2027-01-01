@@ -68,6 +68,11 @@ describe('A 股异动事件源', () => {
     expect(found.map((entry) => entry.facts?.subject)).toEqual(['605990.XSHG', '605990.XSHG', '605990.XSHG'])
     expect(found.map((entry) => entry.facts?.changePercent)).toEqual([10, 8.7, 10])
     expect(found[0]?.facts?.name).toBe(found[0]?.title?.replace('涨停：', ''))
+    const firedLast = Object.values(r.watch.view().status)
+      .map((item) => item.last)
+      .filter((item) => item !== null)
+    expect(firedLast.length).toBeGreaterThan(0)
+    expect(firedLast.every((item) => item.symbol === '605990.XSHG')).toBe(true)
   })
 
   it('一次拨过整段：三条一起进，按发生的先后；再拨一次不重复', async () => {

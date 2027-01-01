@@ -58,10 +58,37 @@ export function openTodayTask(row: TodayTask, ctx: PanelContext, openPending: ()
   else if (row.target === 'pending') openPending()
   else host.showPanel(row.target)
 }
-/** 打开交易日志并翻到指定那一页：日志可能停在别的页上。 */
-export function openJournal(host: Pick<PanelHost, 'showPanel' | 'panelAction'>, page: 'executions' | 'trips') {
+export type JournalTarget = { account?: string; instrument?: string; focus?: string }
+
+/** 打开交易日志并翻到指定那一页；给了 target 时同时按账户、品种或具体成交定位并清掉旧筛选。 */
+export function openJournal(
+  host: Pick<PanelHost, 'showPanel' | 'panelAction'>,
+  page: 'executions' | 'trips',
+  target?: JournalTarget,
+) {
   const shown = host.showPanel('journal')
-  if (shown.ok && shown.id) host.panelAction(shown.id, { type: 'set', key: 'page', value: page })
+  if (!shown.ok || !shown.id) return
+  if (!target) {
+    host.panelAction(shown.id, { type: 'set', key: 'page', value: page })
+    return
+  }
+  const settings: [string, string][] = [
+    ['page', page],
+    ['account', target.account ?? ''],
+    ['source', ''],
+    ['period', 'all'],
+    ['from', ''],
+    ['to', ''],
+    ['instrument', target.instrument ?? ''],
+    ['playbook', ''],
+    ['fills', 'all'],
+    ['trip', ''],
+    ['focus', target.focus ?? ''],
+  ]
+  for (const [key, value] of settings) {
+    const result = host.panelAction(shown.id, { type: 'set', key, value })
+    if (!result.ok) return
+  }
 }
 export const TodayTasksContext = createContext<{
   items: TodayTask[]

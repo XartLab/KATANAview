@@ -560,7 +560,7 @@ export function WatchlistTable({
 
   const open = (ref: string) => {
     touchSequence(panelId)
-    if (ref !== opened) onOpen(ref)
+    onOpen(ref)
   }
   /**
    * 多股对比（复盘吧 Z97，#3005）：这几只新开一页，每只一对日 K + 分时。合并行用它这一行的品种（几个市场里显示的那一个），不展开。
@@ -919,7 +919,6 @@ export function WatchlistTable({
     {
       type: 'item',
       label: t`在图上打开`,
-      hint: ctx.instance.group === null ? t`先联动` : undefined,
       disabled: refs.length !== 1,
       onSelect: () => open(refs[0]),
     },
@@ -946,7 +945,6 @@ export function WatchlistTable({
     {
       type: 'item',
       label: t`在图上打开`,
-      hint: ctx.instance.group === null ? t`先联动` : undefined,
       disabled: refs.length !== 1,
       onSelect: () => open(refs[0]),
     },

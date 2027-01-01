@@ -2,7 +2,7 @@
 import '../../i18n/test-locale'
 import { describe, expect, it } from 'vite-plus/test'
 import type { InboxEntry } from '../../connections/agent/inbox'
-import { entryTitle, jumpSession, mergePages, sourceLabel } from './inbox-view'
+import { alertChartTarget, entryTitle, jumpSession, mergePages, sourceLabel } from './inbox-view'
 
 const entry = (patch: Partial<InboxEntry> = {}): InboxEntry => ({
   id: 'a',
@@ -46,5 +46,59 @@ describe('收件箱的纯逻辑', () => {
     )
     expect(merged.map((item) => item.id)).toEqual(['a', 'b', 'c'])
     expect(merged[1]!.body).not.toBe('old')
+  })
+
+  it('看图目标：价格告警和个股/封单异动回到品种与触发时刻，板块异动、多品种和普通报告返回 null', () => {
+    expect(
+      alertChartTarget(
+        entry({
+          source: 'alerts',
+          ts: 1_700_000_000_000,
+          facts: { kind: 'alert.price', subject: 'BTCUSDT.OKX' },
+        }),
+      ),
+    ).toEqual({ symbol: 'BTCUSDT.OKX', at: 1_700_000_000_000 })
+
+    expect(
+      alertChartTarget(
+        entry({
+          source: 'cn-watch',
+          ts: 1_700_000_010_000,
+          facts: { kind: 'cn.limit_up', subject: '600519.XSHG', name: '贵州茅台' },
+        }),
+      ),
+    ).toEqual({ symbol: '600519.XSHG', at: 1_700_000_010_000 })
+
+    expect(
+      alertChartTarget(
+        entry({
+          source: 'cn-watch',
+          facts: { kind: 'cn.board', subject: 'BK0001', name: '算力' },
+        }),
+      ),
+    ).toBeNull()
+
+    expect(
+      alertChartTarget(
+        entry({
+          source: 'alerts',
+          ts: 1_700_000_020_000,
+          title: '提醒触发：ETHUSDT.BINANCE',
+          body: '**提醒触发**（需要处理）\n\n- 对象：ETHUSDT.BINANCE',
+        }),
+      ),
+    ).toEqual({ symbol: 'ETHUSDT.BINANCE', at: 1_700_000_020_000 })
+
+    expect(
+      alertChartTarget(
+        entry({
+          source: 'alerts',
+          title: '错过的提醒：BTCUSDT.OKX、ETHUSDT.OKX',
+          body: '**错过的提醒**（需要处理）\n\n- 对象：BTCUSDT.OKX、ETHUSDT.OKX',
+        }),
+      ),
+    ).toBeNull()
+
+    expect(alertChartTarget(entry({ source: 'service', title: '回补完成' }))).toBeNull()
   })
 })

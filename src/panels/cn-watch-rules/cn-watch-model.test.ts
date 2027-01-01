@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import {
   goneWatchlist,
   checkDraft,
+  hitChartTarget,
   refreshWatchlistScope,
   staleWatchlistRules,
   draftFromRule,
@@ -94,5 +95,24 @@ describe('自选分组删了', () => {
     expect(goneWatchlist(scope, [])).toBe(2)
     expect(goneWatchlist(scope, [{ id: 'w' }])).toBeNull()
     expect(goneWatchlist({ type: 'all' }, [])).toBeNull()
+  })
+})
+
+describe('规则命中跳图表', () => {
+  it('个股与封单规则带品种引用时返回看图目标；板块规则或无品种返回 null', () => {
+    const last = { at: 1_700_000_000_000, name: '贵州茅台', symbol: '600519.XSHG' }
+    expect(hitChartTarget({ kind: 'stock' }, last)).toEqual({
+      symbol: '600519.XSHG',
+      name: '贵州茅台',
+      at: 1_700_000_000_000,
+    })
+    expect(hitChartTarget({ kind: 'seal' }, last)).toEqual({
+      symbol: '600519.XSHG',
+      name: '贵州茅台',
+      at: 1_700_000_000_000,
+    })
+    expect(hitChartTarget({ kind: 'sector' }, last)).toBeNull()
+    expect(hitChartTarget({ kind: 'stock' }, { at: 1, name: '贵州茅台' })).toBeNull()
+    expect(hitChartTarget({ kind: 'stock' }, null)).toBeNull()
   })
 })

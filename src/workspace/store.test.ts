@@ -2556,7 +2556,7 @@ describe('控制台状态', () => {
       expect(find(controller, main).group).toBe('A')
     })
 
-    it('待办：这张图换了品种就作废；又来新的看图，旧的被取代', () => {
+    it('待办：这张图换了品种就作废；又来新的看图，旧的被取代；不给时刻只换图不写待办', () => {
       const { controller } = setup()
       const opened = controller.showAlertOnChart('BTCUSDT.BINANCE', at)
       const id = opened.ok ? opened.id! : ''
@@ -2565,6 +2565,10 @@ describe('控制台状态', () => {
       controller.showAlertOnChart('ETHUSDT.BINANCE', at)
       controller.showAlertOnChart('BTCUSDT.BINANCE', at + 5)
       expect(peekLook(id)).toMatchObject({ symbol: 'BTCUSDT.BINANCE', at: at + 5 })
+      const plain = controller.showAlertOnChart('ETHUSDT.BINANCE')
+      expect(plain).toEqual({ ok: true, id })
+      expect(find(controller, id).symbol).toBe('ETHUSDT.BINANCE')
+      expect(peekLook(id)).toBeUndefined()
     })
 
     it('有窗格最大化：目标图在别的窗格时，取消最大化让它显示出来；目标图就在最大化的窗格里则保持', () => {
