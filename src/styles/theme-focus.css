@@ -52,10 +52,10 @@
   color: var(--ink-100);
 }
 /* 点中一个，别的退后：不用边框说「选中」。 */
-.kc-theme-strip-list:has(> [data-open]) > button:not([aria-pressed='true'], :hover) {
-  color: var(--ink-400);
+.kc-theme-strip-list[data-picked] > button:not([aria-pressed='true'], :hover) {
+  color: var(--ink-300);
 }
-.kc-theme-strip-list:has(> [data-open]) > button:not([aria-pressed='true'], :hover) > :is(b, em) {
+.kc-theme-strip-list[data-picked] > button:not([aria-pressed='true'], :hover) > :is(b, em) {
   color: inherit;
 }
 .kc-theme-strip-list > button[aria-pressed='true'] > span {
@@ -66,7 +66,7 @@
 }
 .kc-theme-strip-list > button > b > i {
   margin-left: 2px;
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
 .kc-theme-strip-list > button[data-tone='up'] > b {

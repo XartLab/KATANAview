@@ -63,6 +63,7 @@ export function ThemeStrip({ themes, onPick }: { themes: BoardThemes; onPick: (n
       {strip.chips.length > 0 ? (
         <div
           className="kc-theme-strip-list"
+          data-picked={opened ? '' : undefined}
           ref={list}
           // 横着排的一条：竖向滚轮也往右走。
           onWheel={(event) => {
