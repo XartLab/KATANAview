@@ -6,4 +6,4 @@ import { candlestickPortAllPatterns, candlestickPortEntries } from './vendor/can
 // K 线形态算法本体（含 oakscriptjs/script）：单独成块，首次算到才按需下载（见 ./index.ts），不进首屏。
 export const PATTERN_MODULES = Object.fromEntries(
   [...candlestickPortEntries, candlestickPortAllPatterns].map(({ id, indicator }) => [id, indicator]),
-) as Record<PatternId, PineModule>
+) as unknown as Record<PatternId, PineModule>
