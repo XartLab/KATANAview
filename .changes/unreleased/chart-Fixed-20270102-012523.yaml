@@ -1,0 +1,4 @@
+project: chart
+kind: Fixed
+body: Charts reuse their drawing buffers while a divider moves horizontally, keeping the price axis aligned with the pane.
+time: 2027-01-02T01:25:23.1765055+08:00

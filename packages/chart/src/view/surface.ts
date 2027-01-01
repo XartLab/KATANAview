@@ -38,24 +38,48 @@ export function createSurface(
   overlay.style.cursor = 'crosshair'
   container.append(root)
 
+  let observed: DOMRectReadOnly | undefined
+  let resizing = false
+  let settle = 0
   function measure(device?: DeviceSize): SurfaceSize {
-    const rect = root.getBoundingClientRect()
+    const rect = observed ?? root.getBoundingClientRect()
     const dpr = window.devicePixelRatio || 1
     // 浏览器给的物理像素只用来修正取整误差；跟「CSS 尺寸 × 缩放」差得多（比如模拟缩放时它按 1 倍报）就不信它。
     const fit = (reported: number | undefined, css: number) =>
       reported !== undefined && Math.abs(reported - css * dpr) <= 2 ? reported : Math.round(css * dpr)
     const width = fit(device?.width, rect.width)
     const height = fit(device?.height, rect.height)
+    // 横向拖动时按真实可见宽度排版，复用较宽的底图。只在容量不足时翻倍，最多预留到窗口宽。
+    const capacity =
+      resizing && width && height && height === main.height
+        ? Math.max(
+            width,
+            width <= main.width ? main.width : Math.min(main.width * 2, Math.ceil(window.innerWidth * dpr)),
+          )
+        : width
+    const cssWidth = capacity === width ? '100%' : `${capacity / dpr}px`
     for (const canvas of [main, overlay]) {
-      if (canvas.width !== width) canvas.width = width
+      if (canvas.width !== capacity) canvas.width = capacity
+      if (canvas.style.width !== cssWidth) canvas.style.width = cssWidth
       if (canvas.height !== height) canvas.height = height
     }
     return { width: Math.max(0, width / dpr), height: Math.max(0, height / dpr), dpr }
   }
 
   const observer = new ResizeObserver((entries) => {
+    observed = entries[entries.length - 1]?.contentRect
     const box = entries[entries.length - 1]?.devicePixelContentBoxSize?.[0]
-    onResize(box ? { width: box.inlineSize, height: box.blockSize } : undefined)
+    const device = box ? { width: box.inlineSize, height: box.blockSize } : undefined
+    resizing = true
+    onResize(device)
+    // 第一帧应用尺寸。下一轮布局没有新的通知，才收回预留的像素。
+    cancelAnimationFrame(settle)
+    settle = requestAnimationFrame(() => {
+      settle = requestAnimationFrame(() => {
+        resizing = false
+        if (main.style.width !== '100%') onResize(device)
+      })
+    })
   })
   try {
     observer.observe(root, { box: 'device-pixel-content-box' })
@@ -73,6 +97,7 @@ export function createSurface(
     overlayCtx: overlay.getContext('2d')!,
     measure,
     dispose() {
+      cancelAnimationFrame(settle)
       observer.disconnect()
       document.fonts?.removeEventListener?.('loadingdone', onFonts)
       root.remove()

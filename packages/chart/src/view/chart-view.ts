@@ -219,9 +219,11 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   const surface = createSurface(
     container,
     (device) => {
-      // 改画布宽高会清空两层。仅记录最新尺寸，等实际绘制帧再改，限帧期间保留上一帧。
+      // 布局后、合成前绘制新尺寸，避免先把上一帧的图拉伸。限帧时 tick 保留最新尺寸。
       pendingResize = device
-      invalidate()
+      dirtyMain = true
+      if (frameRequest) cancelAnimationFrame(frameRequest)
+      tick(performance.now())
     },
     () => {
       footprints.clear()
@@ -823,9 +825,9 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
 
   /** 换图型 / 坐标模式时：把旧画面留在上层淡出（交叉淡化）。 */
   function crossfade() {
-    if (surface.main.width === 0 || shown.length === 0) return
+    if (layout.width === 0 || shown.length === 0) return
     const canvas = ghost?.canvas ?? document.createElement('canvas')
-    canvas.width = surface.main.width
+    canvas.width = Math.round(layout.width * layout.dpr)
     canvas.height = surface.main.height
     canvas.getContext('2d')!.drawImage(surface.main, 0, 0)
     ghost = { canvas, start: performance.now() }
@@ -1140,7 +1142,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     screenshot() {
       render()
       const canvas = document.createElement('canvas')
-      canvas.width = surface.main.width
+      canvas.width = Math.round(layout.width * layout.dpr)
       canvas.height = surface.main.height
       const ctx = canvas.getContext('2d')!
       ctx.drawImage(surface.main, 0, 0)
