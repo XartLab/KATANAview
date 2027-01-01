@@ -31,12 +31,11 @@ it('盘前、盘中、盘后都保留断线横幅，不显示「未接入」', (
   }
 })
 
-it('组件库能查到待接组件，但不能把它们加成空格子', () => {
+it('组件库不列还没接数据的组件，加不出空格子', () => {
   const html = renderToStaticMarkup(
     <I18nProvider i18n={i18n}>
       <BoardLibrary used={new Set()} onAdd={() => {}} onClose={() => {}} />
     </I18nProvider>,
   )
-  const disabled = html.match(/<button[^>]* disabled=""[^>]*>.*?<\/button>/gs) ?? []
-  for (const item of CN_PENDING) expect(disabled.some((row) => row.includes(`<b>${i18n._(item.name)}</b>`))).toBe(true)
+  for (const item of CN_PENDING) expect(html).not.toContain(`<b>${i18n._(item.name)}</b>`)
 })

@@ -459,11 +459,7 @@
   text-align: left;
   cursor: pointer;
 }
-.kc-board-library-item:disabled {
-  color: var(--ink-300);
-  cursor: default;
-}
-.kc-board-library-item:enabled:hover {
+.kc-board-library-item:hover {
   background: var(--bg-300);
 }
 .kc-board-library-item b {
