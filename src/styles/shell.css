@@ -8,6 +8,7 @@
 
 /* Topbar：照 OpenMarket 顶栏。比工作区暗一级；工作区标签 32 高 · 上圆角 8 · 当前标签亮底 + 顶部 1px 高光，贴底；其余按钮是透明的 28 高小键 */
 .kc-topbar {
+  z-index: 1;
   --workspace-control-height: var(--k-size-row, 28px);
   display: flex;
   align-items: flex-end;
@@ -399,6 +400,13 @@
   flex: none;
 }
 .kc-workspace-strip {
+  --tab-join: var(--radius-overlay);
+  --tab-surface: var(--kc-surface);
+  --tab-outline: var(--line-100);
+  /* 让首尾标签的外弧也留在横向滚动区内，底部衔接面板头的 1px 高光。 */
+  padding-inline: var(--tab-join);
+  scroll-padding-inline: var(--tab-join);
+  margin-bottom: -1px;
   display: flex;
   align-items: flex-end;
   min-width: 0;
@@ -431,15 +439,40 @@
   background: var(--alpha-white-2);
 }
 .kc-tab-shell.active {
+  z-index: 1;
   color: var(--seg-on-ink);
-  background: var(--kc-surface);
-  border-color: var(--line-100);
+  background: var(--tab-surface);
+  border-color: var(--tab-outline);
 }
-:root[data-theme='graphite'] .kc-topbar {
+.kc-tab-shell.active::before,
+.kc-tab-shell.active::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  bottom: 0;
+  width: calc(var(--tab-join) + 1px);
+  height: calc(var(--tab-join) + 1px);
+  background: radial-gradient(
+    circle at top left,
+    transparent calc(var(--tab-join) - 0.5px),
+    var(--tab-outline) var(--tab-join),
+    var(--tab-outline) calc(var(--tab-join) + 0.5px),
+    var(--tab-surface) calc(var(--tab-join) + 1px)
+  );
+}
+.kc-tab-shell.active::before {
+  right: 100%;
+}
+.kc-tab-shell.active::after {
+  left: 100%;
+  transform: scaleX(-1);
+}
+:root[data-theme='graphite'] .kc-app .kc-topbar {
   background: var(--bg-100);
 }
-:root[data-theme='graphite'] .kc-tab-shell.active {
-  background: var(--glass-bg);
+:root[data-theme='graphite'] .kc-workspace-strip {
+  --tab-surface: var(--bg-400);
+  --tab-outline: var(--glass-highlight);
 }
 .kc-tab-shell.active .kc-tab-name {
   font-weight: 600;
