@@ -15,11 +15,26 @@ type Scope = {
 const scope = self as unknown as Scope
 reportWorkerErrors('script')
 
+let initReported = false
+const reportInitError = (error: unknown) => {
+  if (initReported) return
+  initReported = true
+  scope.postMessage({ type: 'init-error', error: error instanceof Error ? error.message : String(error) })
+}
+
 const engine = import('@katanaview/script/engine')
+void engine.catch(reportInitError)
 const compiled = new Map<string, Promise<CompileResult>>()
 
 scope.onmessage = async ({ data }) => {
-  const { compileScript, runScript } = await engine
+  let loaded: Awaited<typeof engine>
+  try {
+    loaded = await engine
+  } catch (error) {
+    reportInitError(error)
+    return
+  }
+  const { compileScript, runScript } = loaded
   let result = compiled.get(data.source)
   if (!result) {
     result = compileScript(data.source)
