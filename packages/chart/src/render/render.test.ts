@@ -1812,3 +1812,209 @@ describe('文字对齐整像素', () => {
     expect(ctx.textAlign).toBe('center')
   })
 })
+
+describe('Pine 表格、折线与线间填充渲染', () => {
+  const withStudy = (output: StudyOutput, patch: DeepPartial<ChartOptions> = {}): Frame => {
+    const base = frame(patch)
+    const pane: PaneView = {
+      id: 'main',
+      top: 0,
+      height: base.layout.paneHeight,
+      price: base.price,
+      format: (value) => value.toFixed(2),
+      main: true,
+      collapsed: false,
+      studies: [{ id: 'pine', name: 'Pine', output, visible: true }],
+    }
+    return { ...base, panes: [pane] }
+  }
+
+  it('table：可见、按九宫格定位与避让图例、更新与删除后无残留且清掉旧悬停', () => {
+    const empty: StudyOutput = { plots: [], bands: [], levels: [], levelBands: [] }
+    const tableV1: StudyOutput = {
+      ...empty,
+      tables: [
+        {
+          id: 1,
+          position: 'top_right',
+          columns: 2,
+          rows: 1,
+          backgroundColor: '#112233ff',
+          borderColor: '#445566ff',
+          borderWidth: 1,
+          cells: [
+            {
+              column: 0,
+              row: 0,
+              text: '旧表头',
+              textColor: '#ffffff',
+              backgroundColor: '#223344ff',
+              columnSpan: 2,
+              tooltip: '旧提示',
+            },
+          ],
+        },
+        {
+          id: 2,
+          position: 'top_left',
+          columns: 1,
+          rows: 1,
+          cells: [{ column: 0, row: 0, text: '左上', textColor: '#ffffff' }],
+        },
+      ],
+    }
+    const f1 = withStudy(tableV1, { legendBox: { left: 0, top: 0, width: 120, height: 40 } })
+    const r1 = recorder()
+    drawMain(r1.ctx, f1)
+    const rightText = r1.calls.find((call) => call.op === 'fillText' && call.args[0] === '旧表头')
+    const leftText = r1.calls.find((call) => call.op === 'fillText' && call.args[0] === '左上')
+    expect(rightText).toBeDefined()
+    expect(Number(rightText!.args[1])).toBeGreaterThan(f1.layout.paneWidth / 2)
+    expect(Number(rightText!.args[2])).toBeLessThan(f1.layout.paneHeight / 2)
+    expect(leftText).toBeDefined()
+    expect(Number(leftText!.args[2])).toBeGreaterThan(40)
+    expect(r1.calls.some((call) => call.op === 'fillRect' && call.fill === '#223344ff')).toBe(true)
+    expect(r1.calls.some((call) => call.op === 'strokeRect' && call.stroke === '#445566ff')).toBe(true)
+
+    // 悬停命中单元格 tooltip，删除表格后命中清空且旧悬停不再残留
+    const hits = f1.primitives!.find((item) => item.hitTest && item.hoverChanged)!
+    const shapes = primitiveScope(r1.ctx, f1, f1.panes![0]).studyShapes()
+    const box = shapes.find((item) => item.tooltip === '旧提示')!
+    expect(box).toBeDefined()
+    const hit = hits.hitTest!((box.box.left + box.box.right) / 2, (box.box.top + box.box.bottom) / 2)
+    expect(hit).not.toBeNull()
+    hits.hoverChanged!(hit!.id)
+
+    const tableV2: StudyOutput = {
+      ...empty,
+      tables: [
+        {
+          id: 1,
+          position: 'bottom_left',
+          columns: 1,
+          rows: 1,
+          cells: [{ column: 0, row: 0, text: '新表头', textColor: '#ffffff' }],
+        },
+      ],
+    }
+    const r2 = recorder()
+    drawMain(r2.ctx, withStudy(tableV2))
+    expect(r2.calls.some((call) => call.op === 'fillText' && call.args[0] === '旧表头')).toBe(false)
+    const movedText = r2.calls.find((call) => call.op === 'fillText' && call.args[0] === '新表头')
+    expect(movedText).toBeDefined()
+    expect(Number(movedText!.args[1])).toBeLessThan(f1.layout.paneWidth / 2)
+    expect(Number(movedText!.args[2])).toBeGreaterThan(f1.layout.paneHeight / 2)
+
+    const r3 = recorder()
+    const f3 = { ...withStudy(empty), primitives: f1.primitives }
+    drawMain(r3.ctx, f3)
+    expect(r3.calls.some((call) => call.op === 'fillText' && call.args[0] === '新表头')).toBe(false)
+    expect(hits.describeHit!(hit!.id)).toBeNull()
+  })
+
+  it('polyline：可见、坐标对齐、平滑曲线，更新与删除后无残留', () => {
+    const empty: StudyOutput = { plots: [], bands: [], levels: [], levelBands: [] }
+    const polyV1: StudyOutput = {
+      ...empty,
+      marks: {
+        polylines: [
+          {
+            points: [
+              { index: 0, price: 98 },
+              { index: 1, price: 106 },
+              { index: 2, price: 100 },
+            ],
+            closed: true,
+            curved: true,
+            lineColor: '#12ab34ff',
+            fillColor: '#12ab3440',
+            width: 2,
+          },
+        ],
+      },
+    }
+    const f1 = withStudy(polyV1)
+    const r1 = recorder()
+    drawMain(r1.ctx, f1)
+    expect(r1.calls.some((call) => call.op === 'fill' && call.fill === '#12ab3440')).toBe(true)
+    expect(r1.calls.some((call) => call.op === 'stroke' && call.stroke === '#12ab34ff')).toBe(true)
+    expect(r1.calls.some((call) => call.op === 'bezierCurveTo')).toBe(true)
+    const startMove = r1.calls.find(
+      (call) =>
+        call.op === 'moveTo' &&
+        Math.abs(Number(call.args[0]) - f1.time.xOf(0)) < 1 &&
+        Math.abs(Number(call.args[1]) - f1.price.yOf(98)) < 1,
+    )
+    expect(startMove).toBeDefined()
+
+    const polyV2: StudyOutput = {
+      ...empty,
+      marks: {
+        polylines: [
+          {
+            points: [
+              { index: 0, price: 95 },
+              { index: 2, price: 105 },
+            ],
+            lineColor: '#ff00aaff',
+            width: 2,
+          },
+        ],
+      },
+    }
+    const r2 = recorder()
+    drawMain(r2.ctx, withStudy(polyV2))
+    expect(r2.calls.some((call) => call.op === 'stroke' && call.stroke === '#12ab34ff')).toBe(false)
+    expect(r2.calls.some((call) => call.op === 'stroke' && call.stroke === '#ff00aaff')).toBe(true)
+
+    const r3 = recorder()
+    drawMain(r3.ctx, withStudy(empty))
+    expect(r3.calls.some((call) => call.op === 'stroke' && call.stroke === '#ff00aaff')).toBe(false)
+  })
+
+  it('linefill：可见、支持右延伸定位，改色与删除后无残留', () => {
+    const empty: StudyOutput = { plots: [], bands: [], levels: [], levelBands: [] }
+    const fillV1: StudyOutput = {
+      ...empty,
+      marks: {
+        linefills: [
+          {
+            line1: { from: { index: 0, price: 106 }, to: { index: 1, price: 108 }, extend: 'right' },
+            line2: { from: { index: 0, price: 96 }, to: { index: 1, price: 98 }, extend: 'right' },
+            color: '#2962ff55',
+          },
+        ],
+      },
+    }
+    const f1 = withStudy(fillV1)
+    const r1 = recorder()
+    drawMain(r1.ctx, f1)
+    const fillIdx = r1.calls.findIndex((call) => call.op === 'fill' && call.fill === '#2962ff55')
+    expect(fillIdx).toBeGreaterThan(-1)
+    const extendedVertex = r1.calls
+      .slice(0, fillIdx)
+      .some((call) => call.op === 'lineTo' && Math.abs(Number(call.args[0]) - f1.layout.paneWidth) < 1)
+    expect(extendedVertex).toBe(true)
+
+    const fillV2: StudyOutput = {
+      ...empty,
+      marks: {
+        linefills: [
+          {
+            line1: { from: { index: 0, price: 106 }, to: { index: 1, price: 108 } },
+            line2: { from: { index: 0, price: 96 }, to: { index: 1, price: 98 } },
+            color: '#ff980055',
+          },
+        ],
+      },
+    }
+    const r2 = recorder()
+    drawMain(r2.ctx, withStudy(fillV2))
+    expect(r2.calls.some((call) => call.op === 'fill' && call.fill === '#2962ff55')).toBe(false)
+    expect(r2.calls.some((call) => call.op === 'fill' && call.fill === '#ff980055')).toBe(true)
+
+    const r3 = recorder()
+    drawMain(r3.ctx, withStudy(empty))
+    expect(r3.calls.some((call) => call.op === 'fill' && call.fill === '#ff980055')).toBe(false)
+  })
+})

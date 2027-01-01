@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, StudyLabelId, StudyMarket } from '../model/types'
+import type { MarkLinefill, MarkPolyline, StudyGridTable } from './grid-table'
 
 // 指标定义照 Vela / TradingView 的做法：一个指标 = 输入参数表 + 纯函数 compute(K 线, 参数) → 线 / 柱 / 填充带 / 水平线。
 // 输出按 K 线下标对齐，null 表示这一根没有值。overlay 的画在主图，否则各自一个副图。
@@ -64,6 +65,8 @@ export type Plot = {
    * 连起来会在日界画一道竖着的假走势（照 TradingView 内置 VWAP 换锚点时断线，2026-12-05 在多日分时里看到的问题，K16）。
    */
   breaks?: readonly number[]
+  /** 非叠加指标里强制画在主图上（Pine 的 force_overlay = true）。 */
+  forceOverlay?: boolean
 }
 
 export type Band = { upper: string; lower: string; color: string }
@@ -305,6 +308,8 @@ export type StudyMarks = {
   slots?: MarkSlot[]
   rects?: MarkRect[]
   segments?: MarkSegment[]
+  polylines?: MarkPolyline[]
+  linefills?: MarkLinefill[]
   dots?: MarkDot[]
   bubbles?: MarkBubble[]
   shapes?: MarkShape[]
@@ -343,6 +348,8 @@ export type StudyOutput = {
   backgrounds?: (string | null)[]
   anchors?: Plot[]
   table?: StudyTable
+  /** 脚本浮层网格表（Pine table.new）：按九宫格位置画在对应窗格上。 */
+  tables?: StudyGridTable[]
   marks?: StudyMarks
   /**
    * HUD 读数卡，按 K 线下标给（null 这一根没有卡）。引擎不画，只经 studyReadout 交给宿主（跟图例同一根：最新一根或指针那根），

@@ -746,3 +746,85 @@ describe('序列放进新的副图（比较品种的「新面板」）', () => {
     expect(model.panes.map((pane) => pane.id)).toEqual(['main'])
   })
 })
+
+describe('非叠加指标的 forceOverlay 拆分', () => {
+  it('forceOverlay 的 plot 并入主图价格轴，副图 plot 独立缩放且互不挤压', () => {
+    const model = new ChartModel({ timeScale: { barSpacing: 10, rightOffset: 0 } })
+    model.time.setWidth(200)
+    model.setData(bars)
+    const spec: StudySpec = {
+      id: 'mix',
+      type: 'custom-mix',
+      def: {
+        id: 'custom-mix',
+        title: 'Mix',
+        short: 'Mix',
+        overlay: false,
+        precision: 2,
+        inputs: [],
+        compute: (list) => ({
+          ...emptyOutput(),
+          plots: [
+            {
+              key: 'ema',
+              title: 'EMA',
+              kind: 'line',
+              values: list.map(() => 220),
+              color: '#ff9800',
+              forceOverlay: true,
+            },
+            {
+              key: 'rsi',
+              title: 'RSI',
+              kind: 'line',
+              values: list.map(() => 50),
+              color: '#2962ff',
+            },
+          ],
+          levels: [{ value: 30, color: '#787b86' }, { value: 70, color: '#787b86' }],
+        }),
+      },
+    }
+    model.setStudies([spec])
+    model.ensureStudies()
+    model.layoutPanes(401)
+    expect(model.panes.map((pane) => pane.id)).toEqual(['main', 'mix'])
+    model.fit(model.display, 'snap', 200, () => {})
+    const sub = model.paneById('mix')!
+    expect(model.price.priceAt(0)).toBeGreaterThanOrEqual(220)
+    expect(sub.price.priceAt(0)).toBeLessThan(100)
+    expect(sub.price.priceAt(sub.box.height)).toBeGreaterThan(0)
+  })
+
+  it('只含 forceOverlay 表格的非叠加指标不开空副图；含副图表格则保留副图', () => {
+    const makeSpec = (id: string, forceOverlay: boolean): StudySpec => ({
+      id,
+      type: id,
+      def: {
+        id,
+        title: id,
+        short: id,
+        overlay: false,
+        precision: 2,
+        inputs: [],
+        compute: () => ({
+          ...emptyOutput(),
+          tables: [
+            {
+              position: 'top_right',
+              columns: 1,
+              rows: 1,
+              forceOverlay,
+              cells: [{ column: 0, row: 0, text: 'A', textColor: '#ffffff' }],
+            },
+          ],
+        }),
+      },
+    })
+    const model = new ChartModel({})
+    model.setData(bars)
+    model.setStudies([makeSpec('main-tbl', true), makeSpec('sub-tbl', false)])
+    model.ensureStudies()
+    expect(model.panes.map((pane) => pane.id)).toEqual(['main', 'sub-tbl'])
+  })
+})
