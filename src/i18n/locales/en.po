@@ -628,7 +628,6 @@ msgstr "{0} min ago"
 #: src/analysis/adapters/SealOutcomeView.tsx
 #: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/adapters/StockChipsCell.tsx
-#: src/analysis/adapters/ThemeLanesView.tsx
 #: src/analysis/adapters/ThemePoolTable.tsx
 msgid "{0} 只"
 msgstr "{0}"
@@ -759,9 +758,9 @@ msgstr ""
 msgid "{0} 条"
 msgstr "{0, plural, one {# item} other {# items}}"
 
+#. placeholder {0}: leader.streak
 #. placeholder {0}: row.maxStreak
 #. placeholder {0}: row.streak
-#. placeholder {0}: row.tier
 #: src/analysis/adapters/BoardMemberList.tsx
 #: src/analysis/adapters/BullHistoryView.tsx
 #: src/analysis/adapters/FormulaResultCards.tsx
@@ -936,12 +935,6 @@ msgstr "Readings as of {0}"
 #: src/shell/settings/TradeArchiveSettings.tsx
 msgid "{0} 起都有"
 msgstr "complete since {0}"
-
-#. placeholder {0}: stock.name
-#. placeholder {1}: bars.length
-#: src/analysis/adapters/LadderHero.tsx
-msgid "{0} 近 {1} 天"
-msgstr ""
 
 #. placeholder {0}: stock.name
 #. placeholder {1}: candles.length
@@ -2239,6 +2232,11 @@ msgstr ""
 msgid "{name} 要是最多 {max} 项的清单，每项是一个对象"
 msgstr "{name} must be a list of at most {max} items, each an object"
 
+#. placeholder {0}: bars.length
+#: src/analysis/adapters/StockLead.tsx
+msgid "{name} 近 {0} 天"
+msgstr ""
+
 #. placeholder {0}: candles.length
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "{name} 近 {0} 根日 K"
@@ -2722,6 +2720,10 @@ msgstr ""
 msgid "execution.venue.sourceNoVenue"
 msgstr "The {source} account has no venue yet"
 
+#: src/analysis/lead-stock-catalog.tsx
+msgid "{streak} 连板"
+msgstr "{streak} in a row"
+
 #. placeholder {0}: note.source.periodEnd
 #. placeholder {1}: note.source.announceDate
 #: src/analysis/fin-brief/footnotes.ts
@@ -2746,6 +2748,10 @@ msgstr "{target} is not a trading day"
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.increasesOnlyClose"
 msgstr "{text}. This order would increase the position; only closing or reducing is allowed"
+
+#: src/analysis/adapters/ThemeLanesView.tsx
+msgid "{theme} 这一天的涨停只数"
+msgstr ""
 
 #: src/shell/alerts/alert-notify.ts
 msgid "{time} 成交 {last}"
@@ -10045,6 +10051,7 @@ msgid "净买"
 msgstr "Net buy"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/lead-stock-catalog.tsx
 msgid "净买入"
 msgstr "Net buy"
 
@@ -10084,6 +10091,10 @@ msgstr "Net sell"
 #: src/analysis/ashare-tools.ts
 msgid "净卖最多"
 msgstr "Most net sold"
+
+#: src/analysis/lead-stock-catalog.tsx
+msgid "净卖出"
+msgstr ""
 
 #: src/analysis/adapters/BoardRelayView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
@@ -14844,10 +14855,6 @@ msgstr "Sealed"
 #: src/analysis/adapters/AuctionRecapCard.tsx
 msgid "封板 {0}"
 msgstr "Sealed {0}"
-
-#: src/analysis/ashare-tools.ts
-msgid "封板上榜"
-msgstr "Listed and sealed"
 
 #: src/analysis/review-tools.ts
 #: src/connections/sources/dataset-names.ts
@@ -21830,6 +21837,10 @@ msgstr "Institution"
 msgid "机构 · 前 5 只票"
 msgstr "Institutions · top 5 stocks"
 
+#: src/analysis/lead-stock-catalog.tsx
+msgid "机构 {seats} 席"
+msgstr ""
+
 #: src/analysis/ashare-tools.ts
 msgid "机构买入"
 msgstr "Institution buy"
@@ -23252,9 +23263,8 @@ msgstr "Loading…"
 msgid "正在读取"
 msgstr "Loading"
 
-#. placeholder {0}: stock.name
-#: src/analysis/adapters/LadderHero.tsx
-msgid "正在读取 {0} 的走势"
+#: src/analysis/adapters/StockLead.tsx
+msgid "正在读取 {name} 的走势"
 msgstr ""
 
 #: src/analysis/near-limit-catalog.tsx
@@ -25063,10 +25073,6 @@ msgstr "Limit-ups and boards"
 #: src/connections/sources/dataset-names.ts
 msgid "涨停价"
 msgstr "Limit-up price"
-
-#: src/analysis/adapters/ThemeLanesView.tsx
-msgid "涨停最多"
-msgstr "most in"
 
 #: src/analysis/ashare-tools.ts
 msgid "涨停最多的题材一块一个：涨停几只、为什么、成交多少，下面是连板最高的两只票的日 K；点题材整屏联动，点票联动品种"
@@ -30501,8 +30507,8 @@ msgstr "Trend, {points} points"
 msgid "走势不够长"
 msgstr "Trend too short"
 
-#: src/analysis/adapters/LadderHero.tsx
 #: src/analysis/adapters/MainlineStock.tsx
+#: src/analysis/adapters/StockLead.tsx
 msgid "走势没取到"
 msgstr ""
 
@@ -34678,6 +34684,7 @@ msgstr "First seal"
 #: src/analysis/adapters/ThemeLanesView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
+#: src/analysis/lead-stock-catalog.tsx
 #: src/analysis/regime-tools.ts
 msgid "首板"
 msgstr "1st board"

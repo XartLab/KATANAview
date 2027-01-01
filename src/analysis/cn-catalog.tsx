@@ -38,6 +38,7 @@ import { createBoardDensityComponents } from './board-density-catalog'
 import { createNearLimitComponents } from './near-limit-catalog'
 import { createBoardQuadrantComponents } from './board-quadrant-catalog'
 import { createLadderReplayComponents } from './ladder-replay-catalog'
+import { createLeadStockComponents } from './lead-stock-catalog'
 import { createMoneyShiftComponents } from './money-shift-catalog'
 import { createNextSealComponents } from './next-seal-catalog'
 import { createBoardStrengthComponents } from './board-strength-catalog'
@@ -653,6 +654,7 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
     ...createMoneyShiftComponents(env),
     // 连板回放（LadderReplay，#3124）：登记与实现在 ladder-replay-catalog.tsx。
     ...createLadderReplayComponents(env),
+    ...createLeadStockComponents(env),
     // 板块强弱图（BoardQuadrant，#3124）：登记与实现在 board-quadrant-catalog.tsx。
     ...createBoardQuadrantComponents(env),
     // 明日连板概率（NextSeal，#3124）：登记与实现在 next-seal-catalog.tsx。

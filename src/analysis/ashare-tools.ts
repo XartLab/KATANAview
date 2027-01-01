@@ -391,8 +391,9 @@ function dragonTiger(): AnalysisDefinition {
     title: t`龙虎榜`,
     dataModel: { show: [] },
     components: [
-      { id: 'root', component: 'Column', children: ['head', 'show', 'board', 'note'] },
-      { id: 'head', component: 'Row', children: ['listed', 'sealed', 'branches', 'institution', 'northbound'] },
+      { id: 'root', component: 'Column', children: ['lead', 'show', 'head', 'board', 'note'] },
+      { id: 'lead', component: 'LeadStock', rows: stocks },
+      { id: 'head', component: 'Row', children: ['listed', 'branches', 'institution', 'northbound'] },
       {
         id: 'listed',
         component: 'Readout',
@@ -401,14 +402,6 @@ function dragonTiger(): AnalysisDefinition {
         format: 'number',
         digits: 0,
         size: 'lg',
-      },
-      {
-        id: 'sealed',
-        component: 'Readout',
-        label: t`封板上榜`,
-        value: count(stocks, 'datum.sealed === true'),
-        format: 'number',
-        digits: 0,
       },
       { id: 'branches', component: 'Readout', label: t`营业部席位`, value: branches, format: 'number', digits: 0 },
       {
@@ -430,6 +423,7 @@ function dragonTiger(): AnalysisDefinition {
       {
         id: 'show',
         component: 'FilterPills',
+        shape: 'tiles',
         label: t`筛选`,
         value: { '@path': '/show' },
         counts: hits,

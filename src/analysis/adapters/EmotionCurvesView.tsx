@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Skeleton } from '@katana-ui/react'
+import { Button, Skeleton } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import {
+  useId,
   Fragment,
   useCallback,
   useLayoutEffect,
@@ -141,6 +142,9 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
   }, [])
   const room = useRoom(boxRef, width)
   const [hover, setHover] = useState<number | null>(null)
+  // 主角：点哪个数，图上就是哪条亮着、带光柱；没点就是第一条。
+  const [picked, setPicked] = useState<CurveKey | null>(null)
+  const light = useId()
   const names: Record<CurveKey, string> = {
     maxStreak: t`最新高度`,
     pressureHeight: t`压力高度`,
@@ -160,6 +164,7 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
   const kindNames: Record<MemberKind, string> = { bigLoss: t`大面`, bigGain: t`大肉`, pressure: t`压力高度` }
   const { days, curves } = props
   const panes = panesOf(curves)
+  const lead = picked !== null && curves.includes(picked) ? picked : curves[0]
   const dates = days.map((day) => day.date)
   const count = days.length
 
@@ -252,7 +257,33 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
             const color = colorOf(key)
             const step = pane.unit === 'tier' && slot >= STEP_MIN_SLOT
             return (
-              <g key={key} className="kc-ec-line" data-curve={key} style={{ color }}>
+              <g
+                key={key}
+                className="kc-ec-line"
+                data-curve={key}
+                data-dim={(picked !== null && key !== lead) || undefined}
+                style={{ color }}
+              >
+                {key === lead && (
+                  <g className="kc-ec-light" key={lead}>
+                    <pattern id={light} width={4} height={3} patternUnits="userSpaceOnUse">
+                      <rect width={4} height={2} style={{ fill: color }} />
+                    </pattern>
+                    {series.map(
+                      (value, at) =>
+                        value !== null && (
+                          <rect
+                            key={at}
+                            x={xAt(at) - slot * 0.32}
+                            y={y(value)}
+                            width={slot * 0.64}
+                            height={Math.max(0, top + height - y(value))}
+                            fill={`url(#${light})`}
+                          />
+                        ),
+                    )}
+                  </g>
+                )}
                 {runsOf(series).map((run) => {
                   const points = step
                     ? run.flatMap(([at, value]) => [
@@ -405,16 +436,21 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
         />
       </div>
 
-      <ul className="kc-ec-legend" aria-label={t`曲线读数`}>
-        {hoverDay && <li className="kc-ec-legend-date">{hoverDay.date}</li>}
+      <div className="kc-lr-tiers kc-ec-tiles" role="group" aria-label={t`曲线读数`}>
         {curves.map((key) => (
-          <li key={key} style={{ color: colorOf(key) }}>
-            <span className="kc-ec-swatch" aria-hidden="true" />
-            <span className="kc-ec-legend-name">{names[key]}</span>
-            <span className="kc-ec-legend-value">{fmtUnit(unitOf(key), hoverDay?.values[key] ?? null)}</span>
-          </li>
+          <Button
+            key={key}
+            variant="ghost"
+            aria-pressed={picked === key}
+            onClick={() => setPicked(picked === key ? null : key)}
+          >
+            <span>
+              <i className="kc-ec-swatch" aria-hidden="true" style={{ color: colorOf(key) }} /> {names[key]}
+            </span>
+            <b>{fmtUnit(unitOf(key), hoverDay?.values[key] ?? null)}</b>
+          </Button>
         ))}
-      </ul>
+      </div>
 
       {props.reason ? (
         <p className="kc-ec-empty">

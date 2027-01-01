@@ -47,8 +47,11 @@
   font: var(--text-title) var(--font-sans);
   font-style: normal;
 }
-.kc-lh em[data-state='sealed'] {
+.kc-lh em[data-tone='up'] {
   color: var(--pnl-up);
+}
+.kc-lh em[data-tone='down'] {
+  color: var(--pnl-down);
 }
 .kc-lh p {
   flex-basis: 100%;
@@ -84,6 +87,9 @@
 }
 .kc-lh-scan rect[data-board] {
   fill: var(--pnl-up);
+}
+.kc-lh-scan rect[data-after] {
+  opacity: 0.16;
 }
 .kc-lh-scan i {
   position: absolute;
@@ -146,6 +152,94 @@
   background: color-mix(in srgb, var(--pnl-up) 16%, transparent);
   color: var(--ink-100);
 }
+/* 定义里的筛选（FilterPills shape="tiles"）跟上面同一个样子。 */
+.k-chips.kc-lr-tiers {
+  width: 100%;
+  margin-inline-start: 0;
+}
+.kc-board .k-chips.kc-lr-tiers {
+  padding: 0;
+}
+.kc-lr-tiers .k-chip[data-state='on'] {
+  background: color-mix(in srgb, var(--pnl-up) 16%, transparent);
+  color: var(--ink-100);
+}
+.kc-lr-tiers .k-chip-count {
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+}
+/* 情绪走势：名在左、数在右，只占一行高。 */
+.kc-ec-tiles button {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  height: 32px;
+  padding-block: 0;
+}
+.kc-ec-tiles .kc-ec-swatch {
+  vertical-align: middle;
+}
+.kc-ec-line {
+  transition: opacity 160ms;
+}
+.kc-ec-line[data-dim] {
+  opacity: 0.25;
+}
+.kc-ec-light {
+  opacity: 0.34;
+  animation: kc-lh-open calc(620ms * var(--k-motion, 1)) cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+/* 题材龙头：主角跟跑道同一套列，时间对得齐。 */
+.kc-tl-lead {
+  flex: none;
+  height: 72px;
+  margin-block: 4px;
+  padding-block: 8px;
+  border-radius: var(--radius-control);
+  background: var(--k-selectable-background-hover);
+}
+.kc-tl-lead header {
+  overflow: hidden;
+  grid-column: 1 / 3;
+  padding-left: 8px;
+  white-space: nowrap;
+}
+.kc-tl-lead strong {
+  display: block;
+  overflow: hidden;
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-tl-lead p {
+  overflow: hidden;
+  color: var(--ink-300);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-tl-lead > div {
+  position: relative;
+  height: 100%;
+}
+.kc-tl-lead > b {
+  padding-right: 8px;
+  color: var(--pnl-up);
+  font: var(--text-display-dense) var(--font-sans);
+  text-align: right;
+}
+button.kc-tl-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+button.kc-tl-name:is(:hover, [aria-pressed='true']) {
+  font-weight: 600;
+}
+
 /* 封住只数的走势垫在时间轨上：拖到哪，线就到哪。 */
 .kc-lr-time {
   position: relative;
@@ -163,6 +257,17 @@
 /* 格子矮：主角先让位，名单留着。 */
 @container kc-lr (height < 420px) {
   .kc-lh {
+    display: none;
+  }
+}
+/* 格子矮（笔记本屏）：主角让位，地方留给名单。 */
+@container board-tile (height < 420px) {
+  .kc-an-slot .kc-lh {
+    display: none;
+  }
+}
+@container board-tile (height < 300px) {
+  .kc-tl .kc-tl-lead {
     display: none;
   }
 }

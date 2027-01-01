@@ -18,6 +18,7 @@ describe('给 Agent 看的分析工具说明', () => {
       'BoardRotation',
       'MoneyShift',
       'LadderReplay',
+      'LeadStock',
       'Mainline',
       'BoardQuadrant',
       'BoardMembers',
