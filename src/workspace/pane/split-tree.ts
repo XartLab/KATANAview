@@ -189,11 +189,22 @@ export function splitCells(node: SplitNode, rect: CellRect = { x: 0, y: 0, width
   ]
 }
 
-/** 一棵子树沿 axis 方向至少要多宽 / 高（像素）：窗格取分隔线拖动用的最小宽高，同方向的分割相加再加缝。WorkspaceCanvas 的夹取与拖放预览共用。 */
-export function minimumSpan(node: SplitNode, axis: 'row' | 'column', gap: number = splitterTuning.gapPx): number {
-  if (node.kind === 'pane') return axis === 'row' ? splitterTuning.minWidthPx : splitterTuning.minHeightPx
-  const first = minimumSpan(node.children[0], axis, gap)
-  const second = minimumSpan(node.children[1], axis, gap)
+/** 下单面板在纵向分栏里的保底高度（像素）：1366×768 / 1600×900 下先让出盘口，保证止盈止损两框完整露出（#3879）。 */
+export const ORDER_TICKET_MIN_HEIGHT_PX = 520
+
+/** 一棵子树沿 axis 方向至少要多宽 / 高（像素）：窗格取分隔线拖动用的最小宽高（可按窗格内容给更高下限），同方向的分割相加再加缝。WorkspaceCanvas 的夹取与拖放预览共用。 */
+export function minimumSpan(
+  node: SplitNode,
+  axis: 'row' | 'column',
+  gap: number = splitterTuning.gapPx,
+  paneMinimum?: (instanceId: string, axis: 'row' | 'column') => number,
+): number {
+  if (node.kind === 'pane')
+    return (
+      paneMinimum?.(node.instanceId, axis) ?? (axis === 'row' ? splitterTuning.minWidthPx : splitterTuning.minHeightPx)
+    )
+  const first = minimumSpan(node.children[0], axis, gap, paneMinimum)
+  const second = minimumSpan(node.children[1], axis, gap, paneMinimum)
   return node.axis === axis ? first + second + gap : Math.max(first, second)
 }
 
