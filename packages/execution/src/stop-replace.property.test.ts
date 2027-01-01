@@ -40,6 +40,7 @@ type QueuedMsg =
   | { kind: 'submit'; unitKey: string; ids: string[]; reject: boolean }
   | { kind: 'cancel'; unitKey: string; ids: string[]; fail: boolean }
   | { kind: 'verify'; ids: string[] }
+  | { kind: 'userCancel'; unitKey: string; ids: string[] }
 
 type Action =
   | { kind: 'deliver' }
@@ -50,8 +51,8 @@ type Action =
   | { kind: 'toggleCancelFail' }
   | { kind: 'toggleVerifyFail' }
   | { kind: 'toggleSubmitReject' }
-  | { kind: 'userCancelOld'; index: number }
-  | { kind: 'userCancelNew'; index: number }
+  | { kind: 'userCancelOld'; index: number; delayed?: boolean }
+  | { kind: 'userCancelNew'; index: number; delayed?: boolean }
   | { kind: 'tick' }
 
 type Scenario = {
@@ -69,8 +70,14 @@ const actionArb: fc.Arbitrary<Action> = fc.oneof(
   { weight: 2, arbitrary: fc.constant({ kind: 'toggleCancelFail' as const }) },
   { weight: 2, arbitrary: fc.constant({ kind: 'toggleVerifyFail' as const }) },
   { weight: 1, arbitrary: fc.constant({ kind: 'toggleSubmitReject' as const }) },
-  { weight: 2, arbitrary: fc.record({ kind: fc.constant('userCancelOld' as const), index: fc.nat(1) }) },
-  { weight: 2, arbitrary: fc.record({ kind: fc.constant('userCancelNew' as const), index: fc.nat(1) }) },
+  {
+    weight: 2,
+    arbitrary: fc.record({ kind: fc.constant('userCancelOld' as const), index: fc.nat(1), delayed: fc.boolean() }),
+  },
+  {
+    weight: 2,
+    arbitrary: fc.record({ kind: fc.constant('userCancelNew' as const), index: fc.nat(1), delayed: fc.boolean() }),
+  },
   { weight: 3, arbitrary: fc.constant({ kind: 'tick' as const }) },
 )
 
@@ -188,11 +195,13 @@ async function runScenario(scenario: Scenario) {
         const unitKey = orderToUnit.get(orderId)
         const unit = unitKey ? units.get(unitKey) : undefined
         if (unit && phase === 'replacing') {
-          // 统一总规则 1 & 2：撤任何一张之前，另一组必须在交易所完整在场；未提交的退回方向绝不撤旧止损
+          // 统一总规则 1 & 2：未提交的退回方向绝不撤旧止损；若另一侧没有在途晚到的用户撤单推送，撤前另一组必须在场
+          const hasInflightUserCancel = (side: 'old' | 'new') =>
+            queue.some((m) => m.kind === 'userCancel' && units.get(m.unitKey)?.side === side)
           if (unit.side === 'old') {
             expect(committed).toBe(true)
-            expect(exchangeNewComplete()).toBe(true)
-          } else {
+            if (!hasInflightUserCancel('new')) expect(exchangeNewComplete()).toBe(true)
+          } else if (!hasInflightUserCancel('old')) {
             expect(exchangeOldComplete()).toBe(true)
           }
         }
@@ -209,9 +218,10 @@ async function runScenario(scenario: Scenario) {
         return () => {}
       },
       verify: () => {
-        if (!online || unverified.size === 0 || queue.some((m) => m.kind === 'verify')) return
-        const ids = [...unverified]
-        queue.push({ kind: 'verify', ids })
+        if (!online || unverified.size === 0) return
+        const queued = new Set(queue.flatMap((m) => (m.kind === 'verify' ? m.ids : [])))
+        const ids = [...unverified].filter((id) => !queued.has(id))
+        if (ids.length > 0) queue.push({ kind: 'verify', ids })
       },
       dispose: () => {},
     }
@@ -308,6 +318,19 @@ async function runScenario(scenario: Scenario) {
         ...(alreadyGone
           ? { cancelFailed: msg.ids.map((orderId) => ({ orderId, why: 'already canceled' })) }
           : { cancelConfirmed: msg.ids }),
+      })
+      return
+    }
+    if (msg.kind === 'userCancel') {
+      emitVenue({
+        fills: [],
+        orders: msg.ids.map((orderId) => ({
+          orderId,
+          state: 'canceled',
+          filledQty: '0',
+          avgPrice: null,
+          endedAt: now,
+        })),
       })
       return
     }
@@ -446,17 +469,21 @@ async function runScenario(scenario: Scenario) {
           picked.state = 'canceled'
           userCanceledUnits.add(picked.key)
           if (online) {
-            now += 50
-            emitVenue({
-              fills: [],
-              orders: picked.ids.map((orderId) => ({
-                orderId,
-                state: 'canceled',
-                filledQty: '0',
-                avgPrice: null,
-                endedAt: now,
-              })),
-            })
+            if (action.delayed) {
+              queue.push({ kind: 'userCancel', unitKey: picked.key, ids: picked.ids })
+            } else {
+              now += 50
+              emitVenue({
+                fills: [],
+                orders: picked.ids.map((orderId) => ({
+                  orderId,
+                  state: 'canceled',
+                  filledQty: '0',
+                  avgPrice: null,
+                  endedAt: now,
+                })),
+              })
+            }
           }
         }
         break
@@ -468,24 +495,28 @@ async function runScenario(scenario: Scenario) {
           picked.state = 'canceled'
           userCanceledUnits.add(picked.key)
           if (online) {
-            now += 50
-            emitVenue({
-              fills: [],
-              orders: picked.ids.map((orderId) => ({
-                orderId,
-                state: 'canceled',
-                filledQty: '0',
-                avgPrice: null,
-                endedAt: now,
-              })),
-            })
+            if (action.delayed) {
+              queue.push({ kind: 'userCancel', unitKey: picked.key, ids: picked.ids })
+            } else {
+              now += 50
+              emitVenue({
+                fills: [],
+                orders: picked.ids.map((orderId) => ({
+                  orderId,
+                  state: 'canceled',
+                  filledQty: '0',
+                  avgPrice: null,
+                  endedAt: now,
+                })),
+              })
+            }
           }
         }
         break
       }
       case 'tick': {
         now += 2_000
-        if (online && unverified.size > 0 && !queue.some((m) => m.kind === 'verify')) activeVenue.verify?.()
+        activeVenue.verify?.()
         gateway.tick()
         break
       }
@@ -504,11 +535,11 @@ async function runScenario(scenario: Scenario) {
     gateway.reports.snapshot(IDENTITY, snapshot(now))
   }
   for (let round = 0; round < 30; round += 1) {
-    if (unverified.size > 0 && !queue.some((m) => m.kind === 'verify')) activeVenue.verify?.()
+    activeVenue.verify?.()
     while (queue.length > 0) deliverMessage(queue.shift()!)
     now += 35_000
     gateway.tick()
-    if (unverified.size > 0 && !queue.some((m) => m.kind === 'verify')) activeVenue.verify?.()
+    activeVenue.verify?.()
     if (queue.length === 0 && unverified.size === 0) break
   }
   while (queue.length > 0) deliverMessage(queue.shift()!)
@@ -569,6 +600,29 @@ describe('换止损统一不变式随机性质测试（#3651）', () => {
         { kind: 'toggleCancelFail' },
         { kind: 'lock' },
         { kind: 'userCancelOld', index: 0 },
+      ],
+    })
+  })
+
+  it('退回撤新止损期间用户手动撤旧止损且推送晚到：删计划前核实旧止损，两条路径均标无止损', async () => {
+    // 路径 1（finishPlan）：按锁进入退回并撤新止损，用户在撤单回报前手动撤旧止损且推送排队晚到
+    await runScenario({
+      mode: 'loosen1',
+      actions: [
+        { kind: 'lock' },
+        { kind: 'deliver' },
+        { kind: 'userCancelOld', index: 0, delayed: true },
+        { kind: 'deliver' },
+      ],
+    })
+    // 路径 2（recoverReplacements）：重启核实后退回撤新止损，撤单在途时用户手动撤旧止损且推送晚到
+    await runScenario({
+      mode: 'loosen1',
+      actions: [
+        { kind: 'restart' },
+        { kind: 'deliver' },
+        { kind: 'userCancelOld', index: 0, delayed: true },
+        { kind: 'deliver' },
       ],
     })
   })

@@ -1557,4 +1557,37 @@ describe('换止损途中重启（#3651）', () => {
       rmSync(dir, { recursive: true, force: true })
     }
   })
+
+  it('退回撤新止损时用户在交易所撤旧止损且推送晚到 300ms：删计划前核实仍标无止损', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ type: 'market', qty: '0.02', stopLoss: '57000' })
+    const oldStopId = (placed as { ids?: string[] }).ids![1]!
+    await until(() => t.trades().length === 1, '开仓 2 张成交')
+    const oldAlgo = t.okx.account.resting().algos.find((algo) => algo.slTriggerPx === '57000')
+    expect(oldAlgo).toBeDefined()
+    let canceledOldLate = false
+    t.okx.account.intercept((path, body) => {
+      if (path === ALGO && (body as { slTriggerPx?: string }).slTriggerPx === '56000')
+        return { code: '51008', msg: 'Insufficient balance' }
+      if (path === CANCEL_ALGO && !canceledOldLate) {
+        canceledOldLate = true
+        t.okx.account.cancelAlgo(oldAlgo!.algoClOrdId, { pushDelayMs: 300 })
+      }
+      return undefined
+    })
+    const result = await t.send('protection.set', {
+      ...target(t),
+      positionQty: '0.02',
+      expectedExits: [{ id: oldStopId, rev: orderOf(t, oldStopId)!.rev }],
+      levels: [
+        { qty: '0.01', takeProfit: '64000', stopLoss: '58000' },
+        { qty: '0.01', takeProfit: '65000', stopLoss: '56000' },
+      ],
+    })
+    expect(result).toMatchObject({ ok: false })
+    expect(canceledOldLate).toBe(true)
+    expect(t.okx.account.resting().algos).toHaveLength(0)
+    expect(orderOf(t, oldStopId)?.state).toBe('canceled')
+    expect(t.orders().some((row) => row.lostStop?.includes('没有止损'))).toBe(true)
+  })
 })

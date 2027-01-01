@@ -859,21 +859,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
     const job: Replacement = { plan, resolve }
     completions.set(result, promise)
     replacements.set(key, job)
-    function finishPlan(unknown: string[] = []) {
-      if (job.timer) clearTimeout(job.timer)
-      replacements.delete(key)
-      const liveOld = liveUnitsOf(plan.old)
-      const liveAdded = liveUnitsOf(plan.added)
-      if (liveOld.length > 0 && liveAdded.length > 0) {
-        persisted.set(key, plan)
-        needsVerify.add(key)
-        savePlans()
-      } else {
-        if (liveOld.length === 0 && liveAdded.length === 0) warnIfUnprotected(plan)
-        needsVerify.delete(key)
-        if (persisted.delete(key)) savePlans()
-      }
-      deps.sweep()
+    function resolveResult(unknown: string[]) {
       if (!failure) {
         result = { ok: true }
         resolve(result)
@@ -888,6 +874,74 @@ export function createVenueExits(deps: VenueExitsDeps) {
       result = { ...reject('venue', message), partial: { live, unknown, unrestored: [] } }
       resolve(result)
       log.error('execution', messageText(message))
+    }
+    function concludePlan(unknown: string[]) {
+      if (job.timer) clearTimeout(job.timer)
+      replacements.delete(key)
+      const liveOld = liveUnitsOf(plan.old)
+      const liveAdded = liveUnitsOf(plan.added)
+      if (liveOld.length > 0 && liveAdded.length > 0) {
+        persisted.set(key, plan)
+        needsVerify.add(key)
+        savePlans()
+      } else {
+        if (liveOld.length === 0 && liveAdded.length === 0) warnIfUnprotected(plan)
+        needsVerify.delete(key)
+        if (persisted.delete(key)) savePlans()
+      }
+      deps.sweep()
+      resolveResult(unknown)
+    }
+    function finishPlan(unknown: string[] = []) {
+      const liveOld = liveUnitsOf(plan.old)
+      const liveAdded = liveUnitsOf(plan.added)
+      const oneSide = (liveOld.length === 0) !== (liveAdded.length === 0)
+      if (!oneSide || !plan.hadStop || plan.added.length === 0) return concludePlan(unknown)
+      const surviving = [...liveOld.flat(), ...liveAdded.flat()].map((o) => o.id)
+      if (!target.verify || !deps.inflight?.unverified || !deps.isUnverified) return concludePlan(unknown)
+      if (job.timer) clearTimeout(job.timer)
+      // 撤完一边、删计划前先向交易所核实留下的那组，防止用户手动撤单的推送晚到而漏报无止损
+      persisted.set(key, plan)
+      savePlans()
+      if (!target.check(account).ok) {
+        replacements.delete(key)
+        needsVerify.add(key)
+        deps.inflight.unverified(surviving)
+        deps.sweep()
+        resolveResult(unknown)
+        return
+      }
+      const outstanding = new Set(surviving)
+      const missing = surviving.filter((id) => deps.isUnverified?.(id) !== true)
+      if (missing.length > 0) deps.inflight.unverified(missing)
+      const finalizeIfReady = () => {
+        if (!replacements.has(key)) return true
+        for (const id of outstanding) if (!isOrderLive(id)) outstanding.delete(id)
+        if (outstanding.size > 0) return false
+        const stale = surviving.filter((id) => !isOrderLive(id) && deps.isUnverified?.(id) === true)
+        if (stale.length > 0) deps.inflight?.after(stale)
+        concludePlan(unknown)
+        return true
+      }
+      const verifyTimedOut = () => {
+        if (!replacements.has(key)) return
+        replacements.delete(key)
+        needsVerify.add(key)
+        persisted.set(key, plan)
+        savePlans()
+        deps.sweep()
+        if (!failure) failure = /*i18n*/ { id: 'execution.levels.unknown', message: '场所未确认，已停止换档' }
+        resolveResult([...new Set([...unknown, ...outstanding])])
+      }
+      job.timer = setTimeout(() => deps.transaction(verifyTimedOut), STEP_WAIT_MS)
+      ;(job.timer as { unref?: () => void }).unref?.()
+      job.next = (update) => {
+        for (const id of update.settled ?? []) outstanding.delete(id)
+        finalizeIfReady()
+      }
+      target.verify()
+      for (const id of outstanding) if (deps.isUnverified?.(id) !== true) outstanding.delete(id)
+      finalizeIfReady()
     }
     function waitFor(ids: string[], cancel: boolean, done: () => void, refused: (why: Message) => void) {
       const outstanding = new Set(ids)
@@ -1075,6 +1129,9 @@ export function createVenueExits(deps: VenueExitsDeps) {
       if (!order || !isLive(order)) {
         recovering.delete(id)
         retryAfter.delete(id)
+        for (const [key, plan] of persisted)
+          if (planHasOrder(plan, id) && (liveUnitsOf(plan.old).length > 0 || liveUnitsOf(plan.added).length > 0))
+            needsVerify.add(key)
       }
     }
     const clearPlan = (key: string, plan: PersistedReplacement) => {
@@ -1097,27 +1154,29 @@ export function createVenueExits(deps: VenueExitsDeps) {
       const target = deps.venueFor(account)
       if (!target || !target.check(account).ok || (account.venue && !account.venue.baselined)) continue
       const planIds = [...new Set([...plan.old.flat(), ...plan.added.flat()])]
-      const anyUnverified = planIds.some((id) => deps.isUnverified?.(id) === true)
-      if (anyUnverified) {
-        if (needsVerify.delete(key)) target.verify?.()
-        continue
-      }
+      const staleUnverified = planIds.filter((id) => !isOrderLive(id) && deps.isUnverified?.(id) === true)
+      if (staleUnverified.length > 0) deps.inflight?.after(staleUnverified)
       const liveOld = liveUnitsOf(plan.old)
       const liveAdded = liveUnitsOf(plan.added)
       const liveIds = [...liveOld.flat(), ...liveAdded.flat()].map((o) => o.id)
       if (needsVerify.has(key)) {
-        const waiting = liveIds.some((id) => {
-          const wait = retryAfter.get(id)
-          return wait !== undefined && deps.now() < wait.at
-        })
+        const waiting =
+          liveOld.length > 0 &&
+          liveAdded.length > 0 &&
+          liveIds.some((id) => {
+            const wait = retryAfter.get(id)
+            return wait !== undefined && deps.now() < wait.at
+          })
         if (waiting) continue
         needsVerify.delete(key)
         if (liveIds.length > 0 && target.verify && deps.inflight?.unverified && deps.isUnverified) {
-          deps.inflight.unverified(liveIds)
+          const missing = liveIds.filter((id) => deps.isUnverified?.(id) !== true)
+          if (missing.length > 0) deps.inflight.unverified(missing)
           target.verify()
           if (liveIds.some((id) => deps.isUnverified?.(id) === true)) continue
         }
       }
+      if (liveIds.some((id) => deps.isUnverified?.(id) === true)) continue
       const verifiedOld = liveUnitsOf(plan.old)
       const verifiedAdded = liveUnitsOf(plan.added)
       if (verifiedOld.length === 0 && verifiedAdded.length === 0) {
@@ -1179,7 +1238,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
         if (!after || !isLive(after)) {
           recovering.delete(lead.id)
           retryAfter.delete(lead.id)
-          if (liveUnitsOf(plan.old).length > 0 && liveUnitsOf(plan.added).length > 0) needsVerify.add(key)
+          if (liveUnitsOf(plan.old).length > 0 || liveUnitsOf(plan.added).length > 0) needsVerify.add(key)
           again = true
         }
       }
@@ -1251,7 +1310,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
       for (const { orderId, ...why } of update.cancelFailed ?? []) {
         failed.set(orderId, why)
         if (recovering.delete(orderId)) {
-          scheduleRetry(orderId)
+          if (isOrderLive(orderId)) scheduleRetry(orderId)
           for (const [key, plan] of persisted) if (planHasOrder(plan, orderId)) needsVerify.add(key)
         }
       }
@@ -1261,7 +1320,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
         retryAfter.delete(id)
         if (wasRecovering)
           for (const [key, plan] of persisted)
-            if (planHasOrder(plan, id) && liveUnitsOf(plan.old).length > 0 && liveUnitsOf(plan.added).length > 0)
+            if (planHasOrder(plan, id) && (liveUnitsOf(plan.old).length > 0 || liveUnitsOf(plan.added).length > 0))
               needsVerify.add(key)
       }
       if (gone.size === 0) return

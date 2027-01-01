@@ -153,7 +153,7 @@ export type FakeAccount = {
     orders: OkxOrderRaw[]
   }
   /** 交易所侧撤掉一张条件单（不是我们撤的）：推 orders-algo（#1702）；随单挂的止盈止损（OCO 一整项）也一样。 */
-  cancelAlgo(algoClOrdId: string): void
+  cancelAlgo(algoClOrdId: string, options?: { pushDelayMs?: number }): void
   /** 只发触发通知，子单等测试调用 triggerAlgo（algoPush: false）时才产生。 */
   pushAlgo(key: string, extra: { state: 'effective'; actualSide: 'tp' | 'sl' }): void
   /** 交易所侧的算法单触发后没下成（order_failed）：推 orders-algo，不下触发单。 */
@@ -1015,11 +1015,16 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       algos.set(id, { ...algo, state: 'order_failed' })
       pushAlgo(id)
     },
-    cancelAlgo(id) {
+    cancelAlgo(id, options) {
       const algo = algos.get(id)
       if (!algo || algo.state !== 'live') throw new Error(`假 OKX 没有在等的算法单 ${id}`)
       algos.set(id, { ...algo, state: 'canceled' })
-      pushAlgo(id)
+      if (options?.pushDelayMs && options.pushDelayMs > 0) {
+        const timer = setTimeout(() => pushAlgo(id), options.pushDelayMs)
+        ;(timer as { unref?: () => void }).unref?.()
+      } else {
+        pushAlgo(id)
+      }
     },
     positionSize(instId, posSide = 'net') {
       return String(held(instId, posSide))
