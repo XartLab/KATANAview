@@ -168,7 +168,7 @@ describe('启动读取品种规格分段让出（#3474）', () => {
     try {
       const clock: ServiceClock = { now: () => WALL, every: () => () => {} }
       const replays = createReplayRegistry(clock)
-      const specs = await loadSpecs({ clock, replays, resolve: () => undefined, sources: { list: () => [] } }, [])
+      const specs = await loadSpecs({ clock, replays, resolve: () => null, sources: { list: () => [] } }, [])
       expect(specs.size).toBe(0)
     } finally {
       vi.useRealTimers()
