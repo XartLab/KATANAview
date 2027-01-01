@@ -398,6 +398,11 @@ export function computeDailyPnl(input: DailyPnlInput): DailyPnl {
   }
   const funding = fundingReceived.minus(fundingPaid)
 
+  // 仅起点之后才开的仓（openTime > baseSnap.snap.time）才从权益法中扣回其他币种盈利；
+  // 隔夜开仓或 openTime 缺失的平仓盈利多半已计入日初权益，再减一次会把赚钱的平仓误算成日亏。
+  const openedAfterBase = (row: JournalRow): boolean =>
+    baseSnap !== null && row.openTime !== null && row.openTime > baseSnap.snap.time
+
   // 分项明细：今日已平净盈亏、手续费（扣费为正、返佣为负）、今日新开仓位浮动与未摊销开仓手续费（#3642）
   let realized = ZERO
   let closedFees = ZERO
@@ -449,7 +454,7 @@ export function computeDailyPnl(input: DailyPnlInput): DailyPnl {
         row.closeTime <= equityAt
       ) {
         postBaseTradeFeeRebate = postBaseTradeFeeRebate.plus(rowAnyRebate)
-        if (row.pnlCurrency !== currency) {
+        if (row.pnlCurrency !== currency && openedAfterBase(row)) {
           addCcy(postBaseOtherNoOffsetByCcy, row.pnlCurrency, rowNoRebate)
         }
       }
@@ -616,7 +621,7 @@ export function computeDailyPnl(input: DailyPnlInput): DailyPnl {
             if (fee.currency === row.pnlCurrency) rowSameCcyRebate = rowSameCcyRebate.plus(rebate)
           }
         }
-        if (row.pnlCurrency !== currency) {
+        if (row.pnlCurrency !== currency && openedAfterBase(row)) {
           addCcy(partialOtherNoOffsetByCcy, row.pnlCurrency, net.minus(rowSameCcyRebate))
         }
       }

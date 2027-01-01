@@ -124,6 +124,7 @@ const row = (closeId: string, pnl: string, hours: number, extra: Partial<Journal
     accountId: 'a',
     instrument: 'P',
     closeId,
+    openTime: DAY + Math.max(M, hours * H - 10 * M),
     closeTime: DAY + hours * H,
     pnl,
     pnlCurrency: 'USDT',
@@ -1124,7 +1125,149 @@ describe('computeDailyPnl：限额不松于分项、缺数保护、币种换算�
     expect(noDoubleDeduct.dailyLoss.toFixed()).toBe('180')
   })
 
-  it('随机属性测试（独立旧算法基线，含 USDC 与币本位合约）：任何组合下限额日亏均不松于只计账户币种的旧算法', () => {
+  it('隔夜别币止盈与 openTime 为空不重复扣减：昨日浮盈 290 今日平掉赚 300 算日亏 0；另亏 USDT 110 算 110', () => {
+    const synced = account({
+      source: 'live',
+      venue: {
+        link: 'connected',
+        linkAt: DAY,
+        baselined: true,
+        hedge: false,
+        mismatch: [],
+        transferCheckedTo: DAY + 5 * H,
+        fundingCheckedTo: DAY + 5 * H,
+      },
+    })
+    const base = [snap(DAY, '10000', 'day_roll', 'USD', { source: 'exchange' })]
+    const overnightUsdc = row('ov-usdc', '300', 2, {
+      instrument: 'P_USDC',
+      pnlCurrency: 'USDC',
+      openTime: DAY - 10 * H,
+    })
+
+    // 表第 1 行：隔夜 USDC 仓昨日已浮盈 290，今日平掉共赚 300 → 权益 10010（+10），日亏必须为 0
+    const row1 = computeDailyPnl({
+      account: synced,
+      currentEquity: reading('10010', 'USD', DAY + 5 * H),
+      snapshots: base,
+      cashflows: [],
+      rows: [overnightUsdc],
+      positions: [],
+      specs,
+      prices: new Map(),
+      window,
+      now: DAY + 5 * H,
+    })
+    expect(row1.basis).toBe('equity')
+    expect(row1.total.toFixed()).toBe('10')
+    expect(row1.dailyLoss.toFixed()).toBe('0')
+
+    // 表第 2 行：同上隔夜 USDC 仓，另有今日 USDT 亏 110 → 权益 9900（-100），日亏必须为 110（不是 400）
+    const row2 = computeDailyPnl({
+      account: synced,
+      currentEquity: reading('9900', 'USD', DAY + 5 * H),
+      snapshots: base,
+      cashflows: [],
+      rows: [overnightUsdc, row('usdt-110', '-110', 3, { pnlCurrency: 'USDT' })],
+      positions: [],
+      specs,
+      prices: new Map(),
+      window,
+      now: DAY + 5 * H,
+    })
+    expect(row2.basis).toBe('equity')
+    expect(row2.total.toFixed()).toBe('-100')
+    expect(row2.dailyLoss.toFixed()).toBe('110')
+
+    // openTime 为空（缺开仓时间）同样不得从权益法重复扣减
+    const nullOpenUsdc = row('null-open-usdc', '300', 2, {
+      instrument: 'P_USDC',
+      pnlCurrency: 'USDC',
+      openTime: null,
+    })
+    const nullOpenOnly = computeDailyPnl({
+      account: synced,
+      currentEquity: reading('10010', 'USD', DAY + 5 * H),
+      snapshots: base,
+      cashflows: [],
+      rows: [nullOpenUsdc],
+      positions: [],
+      specs,
+      prices: new Map(),
+      window,
+      now: DAY + 5 * H,
+    })
+    expect(nullOpenOnly.total.toFixed()).toBe('10')
+    expect(nullOpenOnly.dailyLoss.toFixed()).toBe('0')
+
+    const nullOpenWithLoss = computeDailyPnl({
+      account: synced,
+      currentEquity: reading('9900', 'USD', DAY + 5 * H),
+      snapshots: base,
+      cashflows: [],
+      rows: [nullOpenUsdc, row('usdt-110-b', '-110', 3, { pnlCurrency: 'USDT' })],
+      positions: [],
+      specs,
+      prices: new Map(),
+      window,
+      now: DAY + 5 * H,
+    })
+    expect(nullOpenWithLoss.total.toFixed()).toBe('-100')
+    expect(nullOpenWithLoss.dailyLoss.toFixed()).toBe('110')
+
+    // 对照：USDC 仓今天开、今天平赚 300 → 权益 10300，日亏 0；币本位隔夜 BNB 止盈同样不误算
+    const todayUsdc = computeDailyPnl({
+      account: synced,
+      currentEquity: reading('10300', 'USD', DAY + 5 * H),
+      snapshots: base,
+      cashflows: [],
+      rows: [row('today-usdc', '300', 2, { instrument: 'P_USDC', pnlCurrency: 'USDC', openTime: DAY + H })],
+      positions: [],
+      specs,
+      prices: new Map(),
+      window,
+      now: DAY + 5 * H,
+    })
+    expect(todayUsdc.total.toFixed()).toBe('300')
+    expect(todayUsdc.dailyLoss.toFixed()).toBe('0')
+
+    const bnbSynced = account({
+      source: 'live',
+      venue: {
+        link: 'connected',
+        linkAt: DAY,
+        baselined: true,
+        hedge: false,
+        mismatch: [],
+        transferCheckedTo: DAY + 5 * H,
+        fundingCheckedTo: DAY + 5 * H,
+        balances: {
+          at: DAY + 5 * H,
+          equityUsd: '10010',
+          items: [
+            { ccy: 'USDT', equity: '9410', equityUsd: '9410', cash: '9410', available: '9410', frozen: '0' },
+            { ccy: 'BNB', equity: '1', equityUsd: '600', cash: '1', available: '1', frozen: '0' },
+          ],
+        },
+      },
+    })
+    const overnightBnb = computeDailyPnl({
+      account: bnbSynced,
+      currentEquity: venueReportedEquity(bnbSynced),
+      snapshots: base,
+      cashflows: [],
+      rows: [row('ov-bnb', '0.5', 2, { instrument: 'BNB_INV', pnlCurrency: 'BNB', openTime: DAY - 8 * H })],
+      positions: [],
+      specs,
+      prices: new Map(),
+      window,
+      now: DAY + 5 * H,
+    })
+    expect(overnightBnb.total.toFixed()).toBe('10')
+    expect(overnightBnb.dailyLoss.toFixed()).toBe('0')
+  })
+
+  it('随机属性测试（双向边界，含隔夜仓、USDC 与币本位）：既不松于只计账户币种旧算法，也不凭空多算日亏', () => {
     // 独立实现主线旧算法（只统计账户币种的已平、今日新开浮盈与开仓手续费），不依赖 computeDailyPnl 内部口径
     const legacyAccountCurrencyDailyLoss = (input: {
       accountCurrency: string
@@ -1161,6 +1304,67 @@ describe('computeDailyPnl：限额不松于分项、缺数保护、币种换算�
       return D.max(ZERO, realized.plus(floating).minus(openFees).negated())
     }
 
+    // 独立计算「逐项相加」日亏（账户币种净额 + 非账户币种仅亏损部分 + 付出资金费/调账）用于校验上界
+    const componentOnlyLoss = (input: {
+      accountCurrency: string
+      rows: readonly JournalRow[]
+      positions: readonly PositionRow[]
+      cashflows: readonly Cashflow[]
+      prices: ReadonlyMap<string, string>
+      toAcc: (amt: Dec, ccy: string) => Dec | null
+    }): Dec => {
+      let acc = ZERO
+      const other = new Map<string, Dec>()
+      const addOther = (ccy: string, v: Dec) => other.set(ccy, (other.get(ccy) ?? ZERO).plus(v))
+      for (const r of input.rows) {
+        if (r.accountId !== 'a' || r.closeTime < window.start || r.closeTime >= window.end) continue
+        const res = resultOf(r)
+        if (!res) continue
+        const net = input.toAcc(res.net, r.pnlCurrency)
+        if (net === null) continue
+        if (r.pnlCurrency === input.accountCurrency) acc = acc.plus(net)
+        else addOther(r.pnlCurrency, net)
+      }
+      for (const p of input.positions) {
+        if (p.accountId !== 'a') continue
+        const lots = p.lots.filter((lot) => lot.time >= window.start && lot.time < window.end)
+        if (lots.length === 0) continue
+        const spec = specs.get(p.instrument)
+        const posCcy = spec ? pnlCurrency(spec) : null
+        if (spec && posCcy !== null && input.toAcc(ZERO, posCcy) !== null) {
+          for (const lot of lots) {
+            for (const fee of lot.fees ?? []) {
+              const v = input.toAcc(dec(fee.amount), fee.currency)
+              if (v !== null && v.gt(0)) {
+                if (posCcy === input.accountCurrency) acc = acc.minus(v)
+                else addOther(posCcy, v.negated())
+              }
+            }
+          }
+        }
+        const last = input.prices.get(p.instrument)
+        if (!spec || last === undefined) continue
+        const money = unrealizedPnl({ qty: p.qty, avgPrice: p.avgPrice, lots }, spec, last)
+        if (!money) continue
+        const v = input.toAcc(dec(money.amount), money.currency)
+        if (v === null) continue
+        if (money.currency === input.accountCurrency) acc = acc.plus(v)
+        else addOther(money.currency, v)
+      }
+      for (const cf of input.cashflows) {
+        if (cf.kind !== 'funding' && cf.kind !== 'fee_adjust') continue
+        const v = input.toAcc(dec(cf.amount), cf.currency)
+        if (v === null || !v.lt(0)) continue
+        if (cf.currency === input.accountCurrency) acc = acc.plus(v)
+        else addOther(cf.currency, v)
+      }
+      let otherNeg = ZERO
+      for (const v of other.values()) {
+        if (v.lt(0)) otherNeg = otherNeg.plus(v)
+      }
+      return D.max(ZERO, acc.plus(otherNeg).negated())
+    }
+
     let seed = 37652026
     const next = () => {
       seed = (seed * 1664525 + 1013904223) >>> 0
@@ -1177,12 +1381,16 @@ describe('computeDailyPnl：限额不松于分项、缺数保护、币种换算�
     let equityBasisHits = 0
     let usdcGainHits = 0
     let bnbGainHits = 0
+    let overnightOtherGainHits = 0
+    let upperBoundChecked = 0
 
     for (const ccys of currencySets) {
-      for (let trial = 0; trial < 80; trial += 1) {
+      for (let trial = 0; trial < 100; trial += 1) {
         const bnbRate = new D(randInt(300, 800))
         const includeBnbRate = next() < 0.85
-        const lateStart = next() < 0.35
+        // 一半试验专门生成「无资金费收入、无返还、无别币今日新开盈利但含隔夜别币止盈」以密集校验上界
+        const upperFocus = trial % 2 === 1
+        const lateStart = !upperFocus && next() < 0.35
         const baseTime = lateStart ? DAY + randInt(1, 6) * H : DAY
         const startEquity = new D(randInt(8000, 20000))
         let walletUsd = startEquity
@@ -1194,33 +1402,52 @@ describe('computeDailyPnl：限额不松于分项、缺数保护、币种换算�
         const cashflows: Cashflow[] = []
         const positions: PositionRow[] = []
         const toUsd = (amt: Dec, ccy: 'USDT' | 'USDC' | 'BNB') => (ccy === 'BNB' ? amt.times(bnbRate) : amt)
+        const toAcc = (amt: Dec, ccy: string): Dec | null => {
+          if (ccy === 'USDT' || ccy === 'USDC' || ccy === 'USD') return amt
+          if (ccy === 'BNB' && includeBnbRate) return amt.times(bnbRate)
+          return null
+        }
 
         const steps = randInt(6, 12)
         for (let step = 1; step <= steps; step += 1) {
           const at = DAY + step * 30 * M
           if (baseEquity === null && at >= baseTime) baseEquity = walletUsd
           const ccy = ccys[randInt(0, ccys.length - 1)]!
-          const inst = ccy === 'USDT' ? 'P' : ccy === 'USDC' ? 'P_USDC' : 'BNB_INV'
+          let inst = 'BNB_INV'
+          if (ccy === 'USDT') inst = 'P'
+          else if (ccy === 'USDC') inst = 'P_USDC'
           const roll = randInt(0, 4)
           if (roll <= 1) {
-            const rawNum = randInt(-250, 250)
+            const isOvernight = next() < (upperFocus ? 0.5 : 0.3)
+            const isNullOpen = !isOvernight && next() < 0.15
+            const rawNum =
+              upperFocus && !isOvernight && !isNullOpen && ccy !== 'USDT' ? randInt(-250, 0) : randInt(-250, 250)
             const gross = ccy === 'BNB' ? new D(rawNum).div(500) : new D(rawNum)
-            const feeNum = randInt(-15, 20)
+            const feeNum = upperFocus ? randInt(0, 20) : randInt(-15, 20)
             const fee = ccy === 'BNB' ? new D(feeNum).div(500) : new D(feeNum)
             const net = gross.minus(fee)
-            walletUsd = walletUsd.plus(toUsd(net, ccy))
+            // 隔夜仓大部分盈亏已体现在昨日 0 点权益，今日仅落袋增量部分；当日新开仓全部落袋进今日权益
+            const deltaNum = randInt(-40, 40)
+            const deltaVal = ccy === 'BNB' ? new D(deltaNum).div(500) : new D(deltaNum)
+            const todayDelta = isOvernight || isNullOpen ? deltaVal : gross
+            walletUsd = walletUsd.plus(toUsd(todayDelta.minus(fee), ccy))
             if (ccy === 'USDC' && net.gt(0)) usdcGainHits += 1
             if (ccy === 'BNB' && net.gt(0)) bnbGainHits += 1
+            if ((isOvernight || isNullOpen) && ccy !== 'USDT' && net.gt(0)) overnightOtherGainHits += 1
+            let openTime: number | null = at - randInt(1, 20) * M
+            if (isOvernight) openTime = DAY - randInt(1, 24) * H
+            else if (isNullOpen) openTime = null
             rows.push(
               row(`mc-${trial}-${step}`, gross.toFixed(), (at - DAY) / H, {
                 instrument: inst,
+                openTime,
                 closeTime: at,
                 pnlCurrency: ccy,
                 fees: fee.isZero() ? [] : [{ amount: fee.toFixed(), currency: ccy }],
               }),
             )
           } else if (roll === 2) {
-            const amtNum = randInt(-60, 60)
+            const amtNum = upperFocus ? randInt(-60, 0) : randInt(-60, 60)
             if (amtNum !== 0) {
               const amt = ccy === 'BNB' ? new D(amtNum).div(500) : new D(amtNum)
               walletUsd = walletUsd.plus(toUsd(amt, ccy))
@@ -1238,7 +1465,7 @@ describe('computeDailyPnl：限额不松于分项、缺数保护、币种换算�
           } else {
             const openPrice = ccy === 'BNB' ? randInt(400, 700) : randInt(80, 120)
             const qty = String(randInt(1, 3))
-            const feeNum = randInt(-4, 8)
+            const feeNum = upperFocus ? randInt(0, 8) : randInt(-4, 8)
             const fee = ccy === 'BNB' ? new D(feeNum).div(500) : new D(feeNum)
             walletUsd = walletUsd.minus(toUsd(fee, ccy))
             positions.push({
@@ -1331,13 +1558,67 @@ describe('computeDailyPnl：限额不松于分项、缺数保护、币种换算�
             now: at,
           })
           if (result.basis === 'equity') equityBasisHits += 1
+
+          // 下界：任何组合下日亏均不松于只计账户币种的旧算法
           const legacyLoss = legacyAccountCurrencyDailyLoss({ accountCurrency: 'USDT', rows, positions, prices })
           expect(result.dailyLoss.gte(legacyLoss)).toBe(true)
+
+          // 上界：无资金费收入、无手续费返还、别的币无今天新开盈利时，日亏不得超过「权益跌幅」与「逐项相加」里较大的那个
+          const hasPositiveFundingOrRebate =
+            cashflows.some((cf) => (cf.kind === 'funding' || cf.kind === 'fee_adjust') && dec(cf.amount).gt(0)) ||
+            rows.some((r) => r.fees.some((f) => dec(f.amount).lt(0))) ||
+            positions.some((p) => p.lots.some((l) => (l.fees ?? []).some((f) => dec(f.amount).lt(0))))
+          const hasTodayOpenedOtherProfit =
+            rows.some((r) => {
+              if (r.pnlCurrency === 'USDT' || r.openTime === null || r.openTime <= baseTime) return false
+              const res = resultOf(r)
+              return res !== null && res.net.gt(0)
+            }) ||
+            positions.some((p) => {
+              const spec = specs.get(p.instrument)
+              const last = prices.get(p.instrument)
+              if (!spec || last === undefined || pnlCurrency(spec) === 'USDT') return false
+              const postLots = p.lots.filter((l) => l.time > baseTime && l.time <= lastReadingAt)
+              if (postLots.length === 0) return false
+              const m = unrealizedPnl({ qty: p.qty, avgPrice: p.avgPrice, lots: postLots }, spec, last)
+              return m !== null && dec(m.amount).gt(0)
+            })
+          if (!lateStart && !hasPositiveFundingOrRebate && !hasTodayOpenedOtherProfit) {
+            const compLoss = componentOnlyLoss({
+              accountCurrency: 'USDT',
+              rows,
+              positions,
+              cashflows,
+              prices,
+              toAcc,
+            })
+            let netTransferUpToReading = ZERO
+            let transferOk = synced && baseEquity !== null
+            for (const cf of cashflows) {
+              if (cf.kind !== 'deposit' && cf.kind !== 'withdraw') continue
+              if (cf.time <= baseTime || cf.time > lastReadingAt) continue
+              const v = toAcc(dec(cf.amount), cf.currency)
+              if (v === null) {
+                transferOk = false
+                break
+              }
+              netTransferUpToReading = netTransferUpToReading.plus(v)
+            }
+            const equityDrop =
+              transferOk && baseEquity !== null
+                ? D.max(ZERO, lastReadingEquity.minus(baseEquity).minus(netTransferUpToReading).negated())
+                : ZERO
+            const upperBound = D.max(equityDrop, compLoss)
+            expect(result.dailyLoss.lte(upperBound)).toBe(true)
+            upperBoundChecked += 1
+          }
         }
       }
     }
     expect(equityBasisHits).toBeGreaterThan(0)
     expect(usdcGainHits).toBeGreaterThan(0)
     expect(bnbGainHits).toBeGreaterThan(0)
+    expect(overnightOtherGainHits).toBeGreaterThan(0)
+    expect(upperBoundChecked).toBeGreaterThan(0)
   })
 })
