@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useMemo, useState, type ReactNode, type CSSProperties, type KeyboardEvent } from 'react'
 import type { Datafeed } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
@@ -227,88 +227,103 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
         ) : crypto ? null : (
           <QuoteStats volume={volume} instrument={instrument} quote={quote} now={source.now()} />
         )}
-        <PerformanceSection daily={daily} last={quote?.last ?? null} />
+        <PerformanceSection crypto={crypto} daily={daily} last={quote?.last ?? null} />
         <Seasonality daily={daily} ashare={ashare} />
         {(crypto || stock) && <DailyRating key={symbol} daily={daily} />}
-        {crypto && <QuoteStats volume={volume} instrument={instrument} quote={quote} now={source.now()} />}
-        <section className="kc-sd-section" aria-label={t`价格区间`}>
-          <h4>{t`价格区间`}</h4>
-          {ranges ? (
-            <div className="k-syminfo-ranges">
-              {[
-                { id: 'day', period: t`日内`, ...ranges.day },
-                { id: 'year', period: ranges.fullYear ? t`52 周` : t`历史不足 52 周`, ...ranges.year },
-              ].map(({ id, period, low, high }) => {
-                const title =
-                  low === high && low === last
-                    ? t`${period} · 高低相同 · ${instrument.quote}`
-                    : t`${period}低 / 高 · ${instrument.quote}`
-                return (
-                  <RangeBar
-                    key={id}
-                    label={title}
-                    title={title}
-                    marker="triangle"
-                    low={Math.min(last, low)}
-                    high={Math.max(last, high)}
-                    value={last}
-                    format={(value) => formatPrice(value, precision)}
-                  />
-                )
-              })}
-            </div>
-          ) : (
-            <p className="kc-sd-empty" data-state={daily.state}>
-              {daily.state === 'loading' ? t`正在取日 K…` : t`无数据`}
-            </p>
-          )}
-        </section>
-        {stock && <LimitUpSection info={limitUp} />}
-        {ashare && depthSupported && (
-          <DepthSection
-            feed={feed}
-            source={source}
-            symbol={symbol}
-            instrument={instrument}
-            quote={quote}
-            limit={limitOf(instrument, quote, source.now())}
-          />
-        )}
-        {stock && <FinancialsSection ctx={ctx} symbol={symbol} source={source} />}
-        <section className="kc-sd-section">
-          <h4>{t`概览`}</h4>
-          <div className="kc-sd-card">
-            <KeyStats
-              layout="inline"
-              title={t`交易规格`}
-              items={[
-                {
-                  id: 'product',
-                  label: t`类型`,
-                  value: (
-                    <span>
-                      {translateText(productName(instrument.product))} <Badges instrument={instrument} />
-                    </span>
-                  ),
-                },
-                { id: 'venue', label: t`交易所`, value: venue ? translateText(venue.name) : instrument.venue },
-                { id: 'quote', label: t`计价货币`, value: instrument.quote },
-                specs,
-              ]}
+        <MarketDetails crypto={crypto}>
+          {crypto && <QuoteStats volume={volume} instrument={instrument} quote={quote} now={source.now()} />}
+          <section className="kc-sd-section" aria-label={t`价格区间`}>
+            <h4>{t`价格区间`}</h4>
+            {ranges ? (
+              <div className="k-syminfo-ranges">
+                {[
+                  { id: 'day', period: t`日内`, ...ranges.day },
+                  { id: 'year', period: ranges.fullYear ? t`52 周` : t`历史不足 52 周`, ...ranges.year },
+                ].map(({ id, period, low, high }) => {
+                  const title =
+                    low === high && low === last
+                      ? t`${period} · 高低相同 · ${instrument.quote}`
+                      : t`${period}低 / 高 · ${instrument.quote}`
+                  return (
+                    <RangeBar
+                      key={id}
+                      label={title}
+                      title={title}
+                      marker="triangle"
+                      low={Math.min(last, low)}
+                      high={Math.max(last, high)}
+                      value={last}
+                      format={(value) => formatPrice(value, precision)}
+                    />
+                  )
+                })}
+              </div>
+            ) : (
+              <p className="kc-sd-empty" data-state={daily.state}>
+                {daily.state === 'loading' ? t`正在取日 K…` : t`无数据`}
+              </p>
+            )}
+          </section>
+          {stock && <LimitUpSection info={limitUp} />}
+          {ashare && depthSupported && (
+            <DepthSection
+              feed={feed}
+              source={source}
+              symbol={symbol}
+              instrument={instrument}
+              quote={quote}
+              limit={limitOf(instrument, quote, source.now())}
             />
-          </div>
-        </section>
-        <NoSourceLine
-          ctx={ctx}
-          unsupported={unsourced.unsupported.map((block) => blockNames[block])}
-          connectable={unsourced.connectable.map((block) => ({
-            name: blockNames[block],
-            how: blockHow[block],
-            why: block === 'depth' ? depthWhy : undefined,
-          }))}
-        />
+          )}
+          {stock && <FinancialsSection ctx={ctx} symbol={symbol} source={source} />}
+          <section className="kc-sd-section">
+            <h4>{t`概览`}</h4>
+            <div className="kc-sd-card">
+              <KeyStats
+                layout="inline"
+                title={t`交易规格`}
+                items={[
+                  {
+                    id: 'product',
+                    label: t`类型`,
+                    value: (
+                      <span>
+                        {translateText(productName(instrument.product))} <Badges instrument={instrument} />
+                      </span>
+                    ),
+                  },
+                  { id: 'venue', label: t`交易所`, value: venue ? translateText(venue.name) : instrument.venue },
+                  { id: 'quote', label: t`计价货币`, value: instrument.quote },
+                  specs,
+                ]}
+              />
+            </div>
+          </section>
+          <NoSourceLine
+            ctx={ctx}
+            unsupported={unsourced.unsupported.map((block) => blockNames[block])}
+            connectable={unsourced.connectable.map((block) => ({
+              name: blockNames[block],
+              how: blockHow[block],
+              why: block === 'depth' ? depthWhy : undefined,
+            }))}
+          />
+        </MarketDetails>
       </div>
     </div>
+  )
+}
+
+function MarketDetails({ crypto, children }: { crypto: boolean; children: ReactNode }) {
+  const { t } = useLingui()
+  if (!crypto) return <>{children}</>
+  return (
+    <Collapsible className="kc-sd-extra">
+      <CollapsibleTrigger>{t`市场数据与交易规格`}</CollapsibleTrigger>
+      <CollapsibleContent bare>
+        <div className="kc-sd-body">{children}</div>
+      </CollapsibleContent>
+    </Collapsible>
   )
 }
 
@@ -461,15 +476,20 @@ function Seasonality({ daily, ashare }: { daily: DailyBars; ashare: boolean }) {
       .slice(-3)
       .reverse()
   }, [daily, ashare])
+  const [expanded, setExpanded] = useState(false)
   if (years.length < 2) return null
   return (
     <section className="kc-sd-section" aria-label={t`季节性`}>
       <h4>{t`季节性`}</h4>
-      <div className="kc-sd-card">
+      <Collapsible open={expanded} onOpenChange={setExpanded} className="kc-sd-card kc-sd-rating">
         <SeasonalChart
           years={years}
-          height={160}
-          actionLabels={{ group: t`季节性操作`, table: t`表格视图`, exportCsv: t`导出 CSV`, fullscreen: t`全屏` }}
+          height={expanded ? 300 : 160}
+          actionLabels={
+            expanded
+              ? { group: t`季节性操作`, table: t`表格视图`, exportCsv: t`导出 CSV`, fullscreen: t`全屏` }
+              : undefined
+          }
           tableLabel={t`各年累计涨跌幅`}
           legendPosition="bottom"
           labels={{
@@ -479,7 +499,11 @@ function Seasonality({ daily, ashare }: { daily: DailyBars; ashare: boolean }) {
             empty: t`无数据`,
           }}
         />
-      </div>
+        <CollapsibleContent bare>
+          <span className="kc-sd-period">{t`按日线收盘价对比历年累计涨跌幅`}</span>
+        </CollapsibleContent>
+        <CollapsibleTrigger className="kc-sd-toggle">{expanded ? t`收起季节性` : t`更多季节性`}</CollapsibleTrigger>
+      </Collapsible>
     </section>
   )
 }
@@ -512,7 +536,7 @@ function DailyRating({ daily }: { daily: DailyBars }) {
   )
 }
 
-function PerformanceSection({ daily, last }: { daily: DailyBars; last: number | null }) {
+function PerformanceSection({ daily, last, crypto }: { crypto: boolean; daily: DailyBars; last: number | null }) {
   const { t } = useLingui()
   const names: Record<Period, string> = {
     '1W': t`1 周`,
@@ -536,7 +560,11 @@ function PerformanceSection({ daily, last }: { daily: DailyBars; last: number | 
       <h4 title={last === null ? t`区间涨跌 · 收盘价相对期初前收` : t`区间涨跌 · 最新价相对期初前收`}>{t`表现`}</h4>
       <PerformanceStrip
         label={t`品种区间涨跌`}
-        items={PERIODS.map((period) => ({ id: period, label: names[period], change: result?.[period] }))}
+        items={PERIODS.map((period) => ({
+          id: period,
+          label: crypto ? period : names[period],
+          change: result?.[period],
+        }))}
       />
     </section>
   )
