@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { SearchField } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { plural } from '@lingui/core/macro'
 import { useSelector } from '@tanstack/react-store'
@@ -210,14 +211,14 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
           onValue={changeLocale}
           width={150}
         />
-        <TextInput
+        <SearchField
           size="sm"
-          className="kc-tr-search"
-          aria-label={t`搜索条目`}
+          className="kc-tr-search w-auto"
+          label={t`搜索条目`}
           placeholder={t`搜 id、源文、译文`}
+          labels={{ clear: t`清空搜索` }}
           value={query}
-          autoComplete="off"
-          onChange={(event) => setQuery(event.target.value)}
+          onValueChange={setQuery}
         />
         <Button size="sm" disabled={!loaded} onClick={() => fileInput.current?.click()}>
           {t`导入 .po`}

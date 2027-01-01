@@ -124,6 +124,22 @@ export type OkxFillRaw = {
   ts: string
 }
 
+/** GET /api/v5/account/bills-archive 的一行（只写资金费入账用到的字段，OKX v5 文档 2026-12-31 核对）。 */
+export type OkxBillRaw = {
+  billId: string
+  instId: string
+  instType?: string
+  /** 8 是资金费（subType 173 支出、174 收入）。 */
+  type: string
+  subType?: string
+  ccy: string
+  /** 账户层余额变动，带符号（支出为负、收入为正）；逐仓模式下可能落在 posBalChg（实机待核对）。 */
+  balChg: string
+  posBalChg?: string
+  pnl?: string
+  ts: string
+}
+
 /**
  * GET /trade/orders-algo-pending 的一行（只写用到的）。reduceOnly 是字符串 'true' / 'false'；closeFraction 是 '1' 时触发后平掉整个仓位
  * （字段 2026-12-27 对过官方文档，逐项写在 trade/direct.test.ts；没在模拟盘上看过真的返回）。
@@ -171,9 +187,16 @@ export type OkxAlgoPushRaw = {
   actualPx?: string
 }
 
-/** 私有 WebSocket 推来的东西：四个频道的数据；密钥被拒（rejected：无效、环境不符、口令错、签名错……）；别的订阅错误（failed）。 */
+/** balance_and_position 频道推送（只取触发资金费补读所需的字段，OKX v5 文档 2026-12-31 核对）。 */
+export type OkxBalanceAndPositionRaw = {
+  pTime?: string
+  eventType?: string
+}
+
+/** 私有 WebSocket 推来的东西：账户、资金费事件、持仓、委托、算法单推送；密钥被拒（rejected）；别的订阅错误（failed）。 */
 export type OkxPrivatePush =
   | { kind: 'balance'; data: OkxBalanceRaw[] }
+  | { kind: 'funding'; data: OkxBalanceAndPositionRaw[] }
   | { kind: 'positions'; data: OkxPositionRaw[] }
   | { kind: 'orders'; data: OkxOrderRaw[] }
   | { kind: 'algo'; data: OkxAlgoPushRaw[] }

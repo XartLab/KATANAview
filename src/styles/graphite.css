@@ -60,12 +60,19 @@
   border-radius: var(--radius-control);
 }
 :root:is([data-theme='graphite'], [data-theme='paper'])
-  :is(.k-pop-item, .k-seg-pill, .k-seg.sm button, .k-btn.sm, .kc-settings-nav button) {
+  :is(
+    .k-pop-item,
+    .k-seg-pill,
+    .k-seg.sm button,
+    .k-btn.sm,
+    .kc-settings-nav button:not([data-slot='search-field-clear'])
+  ) {
   border-radius: var(--radius-inner);
 }
 
 /* 竖排页签栏（#1832）：整行的底色块，不要圆角 */
-:root:is([data-theme='graphite'], [data-theme='paper']) :is(.k-rail-item, .kc-app-settings .kc-settings-nav button) {
+:root:is([data-theme='graphite'], [data-theme='paper'])
+  :is(.k-rail-item, .kc-app-settings .kc-settings-nav button:not([data-slot='search-field-clear'])) {
   border-radius: 0;
 }
 

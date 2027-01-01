@@ -41,6 +41,8 @@ export type LedgerData = {
   reconcileRuns: Map<string, ReconcileRun>
   /** `账户\0去重键` → 成交 id */
   dedupe: Map<string, string>
+  /** `账户\0去重键` → 资金流水 id */
+  cashflowDedupe: Map<string, string>
   /** `账户\0品种` → 成交 id 们（未排序，含还没被接受的待确认批次） */
   groups: Map<string, Set<string>>
   /** 分组的版本戳：分组里任何成交 / 所属批次 / 品种规格变了就加一，派生缓存按它判断要不要重算。 */
@@ -67,6 +69,7 @@ export const emptyData = (): LedgerData => ({
   accountSnapshots: new Map(),
   reconcileRuns: new Map(),
   dedupe: new Map(),
+  cashflowDedupe: new Map(),
   groups: new Map(),
   stamps: new Map(),
   rev: 0,
@@ -100,6 +103,19 @@ function putTrade(data: LedgerData, trade: Trade) {
   bump(data, key)
 }
 
+function removeCashflow(data: LedgerData, cashflow: Cashflow) {
+  data.cashflows.delete(cashflow.id)
+  if (cashflow.dedupeKey) data.cashflowDedupe.delete(dedupeIndexKey(cashflow.accountId, cashflow.dedupeKey))
+}
+
+function putCashflow(data: LedgerData, cashflow: Cashflow) {
+  const previous = data.cashflows.get(cashflow.id)
+  if (previous) removeCashflow(data, previous)
+  if (cashflow.deletedAt !== null) return
+  data.cashflows.set(cashflow.id, cashflow)
+  if (cashflow.dedupeKey) data.cashflowDedupe.set(dedupeIndexKey(cashflow.accountId, cashflow.dedupeKey), cashflow.id)
+}
+
 function putOther<T extends { deletedAt: number | null }>(map: Map<string, T>, id: string, record: T) {
   if (record.deletedAt === null) map.set(id, record)
   else map.delete(id)
@@ -125,7 +141,7 @@ export function applyChanges(data: LedgerData, changes: Changes) {
     data.rev = Math.max(data.rev, record.rev)
   }
   for (const record of changes.cashflows ?? []) {
-    putOther(data.cashflows, record.id, record)
+    putCashflow(data, record)
     data.rev = Math.max(data.rev, record.rev)
   }
   for (const record of changes.playbooks ?? []) {

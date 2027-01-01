@@ -13,6 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   MenuItemLabel,
+  SearchField,
 } from '@katana-ui/react'
 import { Segmented } from '../../ui/Segmented'
 import { ALERT_TONE, alertState, filterSortAlerts, type AlertSort, type AlertState } from './monitor-model'
@@ -192,11 +193,13 @@ function PriceAlerts({ view, run, onNewAlert }: { view: MonitorView; run: Run; o
       ) : tab === 'alerts' ? (
         <>
           <div className="kc-mon-toolbar" role="toolbar" aria-label={t`提醒工具条`}>
-            <TextInput
-              aria-label={t`搜索提醒`}
+            <SearchField
+              className="flex-1 min-w-0 w-auto"
+              label={t`搜索提醒`}
               placeholder={t`按名称或品种搜索`}
+              labels={{ clear: t`清空搜索` }}
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onValueChange={setQuery}
             />
             <Select
               label={t`提醒排序`}

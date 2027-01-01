@@ -1,17 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Kbd } from '@katana-ui/react'
+import { Kbd, SearchField } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import { ArrowDown, ArrowUp, Search, Shuffle, Star, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Shuffle, Star } from 'lucide-react'
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { MARKET_SCOPES, type MarketScope } from '../../panels/catalog'
 import type { MyWorkspaceTemplate } from '../../panels/kit/host'
 import { Button } from '../../ui/Button'
 import { CellThumb } from '../../ui/CellThumb'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { IconButton } from '../../ui/IconButton'
 import { Segmented } from '../../ui/Segmented'
 import { TemplateCard } from '../../ui/TemplateCard'
-import { TextInput } from '../../ui/TextInput'
 import {
   featuredEntries,
   groupShortName,
@@ -274,39 +272,26 @@ export function TemplateLibraryDialog({
     >
       <div className="kc-tlib-body">
         <div className="kc-tlib-bar">
-          <div className="kc-tlib-search">
-            <Search aria-hidden="true" />
-            <TextInput
-              ref={search}
-              type="search"
-              aria-label={t`搜索模板`}
-              placeholder={t`搜模板名、说明或里面的工具，如「龙虎榜」`}
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'ArrowDown') {
-                  event.preventDefault()
-                  focusFirst()
-                } else if (event.key === 'Enter') {
-                  event.preventDefault()
-                  const first = shown[0]
-                  if (first) onPick(first.id)
-                }
-              }}
-            />
-            {text !== '' && (
-              <IconButton
-                className="kc-tlib-clear"
-                label={t`清空搜索`}
-                onClick={() => {
-                  setText('')
-                  search.current?.focus()
-                }}
-              >
-                <X />
-              </IconButton>
-            )}
-          </div>
+          <SearchField
+            ref={search}
+            className="kc-tlib-search w-auto"
+            label={t`搜索模板`}
+            placeholder={t`搜模板名、说明或里面的工具，如「龙虎榜」`}
+            labels={{ clear: t`清空搜索` }}
+            value={text}
+            onValueChange={setText}
+            onSubmit={() => {
+              const first = shown[0]
+              if (first) onPick(first.id)
+            }}
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing || event.keyCode === 229) return
+              if (event.key === 'ArrowDown') {
+                event.preventDefault()
+                focusFirst()
+              }
+            }}
+          />
           <Segmented
             size="sm"
             label={t`排序`}

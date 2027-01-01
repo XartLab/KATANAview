@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { focusThemes, prevTiers, recapSeries, recapSpans } from './desk-model'
+import { focusThemes, prevTiers, recapSeries, recapSpans, sealedToday } from './desk-model'
+import { laneStocks, themeLanes } from './theme-lanes-model'
 
 /** 北京时间 2026-12-25 几点几分。 */
 const at = (clock: string) => Date.parse(`2026-12-25T${clock}+08:00`)
@@ -67,6 +68,35 @@ describe('「盘前盘中盘后」照样例加的三格（#3124）', () => {
       ['close', 1],
     ])
     expect(spans[1].themes).toEqual([{ name: '芯片', count: 2 }])
+  })
+
+  it('涨停只数一份：北交所的票原因表里没有，收盘一览的五段、题材龙头跟涨停池的只数还是一样', () => {
+    const pool = [
+      { symbol: '002912.XSHE', name: '中新赛克', streak: 3, firstSealedAt: at('09:25:00'), breaks: 0 },
+      { symbol: '920207.BJSE', name: '众诚科技', streak: 1, firstSealedAt: at('14:06:41'), breaks: 4 },
+    ]
+    const reasons = [{ symbol: '002912.XSHE', name: '中新赛克', reasons: '网络安全', firstSealedAt: at('09:25:00') }]
+    const spans = recapSpans(sealedToday(pool, reasons), 3)
+    expect(spans.reduce((sum, span) => sum + span.count, 0)).toBe(pool.length)
+    const stocks = laneStocks(reasons, pool)
+    expect(stocks).toHaveLength(pool.length)
+    expect(stocks.find((stock) => stock.code === '920207.BJSE')).toMatchObject({
+      name: '众诚科技',
+      opens: 4,
+      reasons: '',
+    })
+    // 没给原因的不丢，归到「没有同伴的」。
+    expect(
+      themeLanes(stocks, [])
+        .at(-1)
+        ?.stocks.map((stock) => stock.name),
+    ).toContain('众诚科技')
+  })
+
+  it('两张表缺一张时照原因表的来，不拿半份数当 0', () => {
+    const reasons = [{ symbol: 'A', reasons: '芯片' }]
+    expect(sealedToday([], reasons)).toBe(reasons)
+    expect(sealedToday([{ symbol: 'A' }], [])).toEqual([])
   })
 
   it('每一段照钟点分，边界含头不含尾：11:30 是上午，13:00 是下午，14:30 是尾盘', () => {

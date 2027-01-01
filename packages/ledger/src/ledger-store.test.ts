@@ -81,6 +81,29 @@ describe('台账：账户与成交', () => {
     expect(ledger.query({ kind: 'matches', account: id })).toMatchObject([{ pnl: '10' }])
   })
 
+  it('资金流水按账户与 dedupeKey 去重；批内与跨批重复都不重记，删除后可重新入账（#2030）', async () => {
+    const { ledger, id } = await setup()
+    const item = {
+      time: T0,
+      kind: 'funding' as const,
+      currency: 'USDT',
+      amount: '-1.5',
+      instrument: BTC_PERP.ref,
+      dedupeKey: 'okx:bill:9001',
+    }
+    const first = ledger.action({ type: 'cashflow.add', account: id, cashflows: [item, item] }, 'ui')
+    expect(first).toMatchObject({ ok: true, added: 1, skipped: 1 })
+    const second = ledger.action({ type: 'cashflow.add', account: id, cashflows: [item] }, 'ui')
+    expect(second).toMatchObject({ ok: true, added: 0, skipped: 1 })
+    expect(ledger.query({ kind: 'cashflows', account: id })).toHaveLength(1)
+    const deleted = ledger.action({ type: 'cashflow.delete', ids: [first.ids![0]!] }, 'ui')
+    expect(deleted.ok).toBe(true)
+    const readded = ledger.action({ type: 'cashflow.add', account: id, cashflows: [item] }, 'ui')
+    expect(readded).toMatchObject({ ok: true, added: 1 })
+    expect(ledger.query({ kind: 'cashflows', account: id })).toHaveLength(1)
+    expect(ledger.query({ kind: 'summary', account: id })).toMatchObject([{ balance: '-1.5' }])
+  })
+
   it('校验：数量步长、最小价位、未来时间、没有规格的品种；整批要么全写要么全不写', async () => {
     const { ledger, id } = await setup()
     const bad = (extra: Record<string, unknown>) =>
