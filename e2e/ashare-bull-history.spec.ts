@@ -104,6 +104,8 @@ test('ashare-bull-history', async ({ page }) => {
   const tile = page.getByRole('region', { name: '历史牛股', exact: true })
   await expect(tile).toBeVisible()
   await expect(tile.locator('.kc-board-idle')).toHaveCount(0)
+  // 整格到齐才一起亮相，亮相前字已在页面上但还藏着，innerText 是空的
+  await expect(fallback).toBeVisible()
   const shorter = /最长窗口 (\d+) 日/.exec(await fallback.innerText())![1]!
   await fallback.getByRole('button', { name: `改选 ${shorter} 日` }).click()
   await expect(fallback).toHaveCount(0)
