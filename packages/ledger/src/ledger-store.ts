@@ -688,12 +688,18 @@ export function createLedger(deps: LedgerDeps) {
     return (id === undefined ? undefined : data.trades.get(id)) ?? null
   }
 
+  let orderMemo: { version: number; account: string; rows: readonly Readonly<Order>[] } | null = null
   /**
    * 一个账户的委托，跟 queryAll 一样的次序，但不复制：给逐条处理回报的地方读，几千张委托每条回报都复制一遍太慢。
    * 拿到的是台账里的那一份，只许读；台账改委托是换一条新记录，手里这份不会跟着变。
    */
-  const ordersView = (account: string): readonly Readonly<Order>[] =>
-    run({ kind: 'orders', account }, Infinity, false) as Order[]
+  function ordersView(account: string): readonly Readonly<Order>[] {
+    const version = store.state.version
+    if (orderMemo?.version === version && orderMemo.account === account) return orderMemo.rows
+    const rows = run({ kind: 'orders', account }, Infinity, false) as Order[]
+    orderMemo = { version, account, rows }
+    return rows
+  }
 
   let journalMemo: { version: number; rows: JournalRow[] } | null = null
   /**

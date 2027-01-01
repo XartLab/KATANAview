@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { dec } from '@katanaview/ledger'
+import { D } from '@katanaview/ledger'
 import { at } from './at.ts'
 import {
   barEnds,
@@ -22,10 +22,13 @@ import type { StrategyBar, StrategyFill, StrategyResult, StrategySettings, Strat
 //      不然后面的成交量会改前面的权益，样本外就漏进了样本内（决策记录 0065）。
 //  N5. 只改账，不重新决定数量：按权益百分比定数量的策略，数量仍是按多扣了成本的权益算出来的，会略小。
 
-const minus = (a: number, b: number) =>
-  dec(String(a))
-    .minus(dec(String(b)))
-    .toNumber()
+function minus(a: number, b: number): number {
+  // 首笔累加、整笔抵消和未参与调仓的成交都能直接得出精确数量。
+  if (a === b) return 0
+  if (a === 0) return -b
+  if (b === 0) return a
+  return new D(a).minus(b).toNumber()
+}
 
 /** 历史盖不盖得住抵完以后的持仓：平掉到补回来之间也算拿着，那几期少了也是缺。 */
 function coverage(
@@ -44,17 +47,33 @@ function coverage(
   return meter.finish(end)
 }
 
+// 部分成交每补一笔都要重算抵扣，前面各笔的累计量和抵完的余量通常没变。
+type Difference = { a: number; b: number; value: number }
+const totals = new WeakMap<StrategyFill, Difference>()
+const balances = new WeakMap<StrategyFill, Difference>()
+
+function difference(cache: WeakMap<StrategyFill, Difference>, fill: StrategyFill, a: number, b: number) {
+  const last = cache.get(fill)
+  if (last && last.a === a && last.b === b) return last.value
+  const value = minus(a, b)
+  cache.set(fill, { a, b, value })
+  return value
+}
+
 /** 两边重叠的数量，都从最后成交的往前抵。 */
 function overlap(...legs: readonly [StrategyFill[], StrategyFill[]]): Map<StrategyFill, number> {
-  const total = (leg: StrategyFill[]) => leg.reduce((sum, fill) => minus(sum, -fill.qty), 0)
+  const total = (leg: StrategyFill[]) =>
+    leg.reduce((sum, fill) => (sum === 0 ? fill.qty : difference(totals, fill, sum, -fill.qty)), 0)
   const both = Math.min(...legs.map(total))
   const offset = new Map<StrategyFill, number>()
   for (const leg of legs) {
     let left = both
-    for (const fill of [...leg].reverse()) {
+    for (let i = leg.length - 1; i >= 0 && left > 0; i--) {
+      const fill = at(leg, i)
       const cut = Math.min(left, fill.qty)
       if (cut > 0) offset.set(fill, cut)
-      left = minus(left, cut)
+      if (left === cut) break
+      left = difference(balances, fill, left, cut)
     }
   }
   return offset
@@ -80,16 +99,17 @@ export function refundOf(
 ): Refund {
   let price = 0
   let fee = 0
-  const cuts = [...overlap(exits, entries)]
+  const cuts = overlap(exits, entries)
   for (const [fill, qty] of cuts) {
     price += (fill.side === 'buy' ? qty : -qty) * fill.price
     fee += (fill.commission * qty) / fill.qty
   }
   // 抵掉的那部分等于一直拿着，平掉到补回来之间的资金费也要补。
-  const held = cuts
+  if (!funding || cuts.size === 0) return { price, fee, charges: [] }
+  const held = [...cuts]
     .map(([fill, qty]) => ({ time: fill.settledAt ?? fill.time, qty: fill.side === 'buy' ? -qty : qty }))
     .sort((a, b) => a.time - b.time)
-  return { price, fee, charges: funding ? chargesBetween(bars, funding.rows, trade, held) : [] }
+  return { price, fee, charges: chargesBetween(bars, funding.rows, trade, held) }
 }
 
 export function netRebalance(
@@ -118,7 +138,9 @@ export function netRebalance(
   const entries = new Map<number, StrategyFill[]>()
   for (const fill of result.fills) {
     const legs = fill.role === 'exit' ? exits : entries
-    legs.set(fill.trade, [...(legs.get(fill.trade) ?? []), fill])
+    const leg = legs.get(fill.trade)
+    if (leg) leg.push(fill)
+    else legs.set(fill.trade, [fill])
   }
   /** 到 until 那根为止，第 index 笔的进场和前一笔的平仓。 */
   const legsOf = (index: number, until: number): [StrategyFill[], StrategyFill[]] => {

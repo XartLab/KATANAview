@@ -4,6 +4,7 @@
 import { canon, dec, reverseQty, type MarginMode } from '@katanaview/ledger'
 import { KATANA_ORDER_TAG } from '@katanaview/market/wire/account'
 import type { Text } from '@katanaview/market/wire/message'
+import { retryClock, type RetryClock } from '../../retry-clock.ts'
 import { refFromInstId } from '../account/mapping.ts'
 import { decimalOf } from '../../account-sink.ts'
 import type {
@@ -73,7 +74,6 @@ type Live = {
 }
 type Read = { live: Live[]; positions: OkxPositionRaw[] | null }
 
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 /** 等 ms 还没有结果就是 null；计时器不留着。 */
 function within<T>(run: Promise<T>, ms: number): Promise<T | null> {
   let timer: ReturnType<typeof setTimeout>
@@ -136,13 +136,16 @@ export function createOkxDirect(options: {
   /** 这把密钥是不是这个账户的；不知道就先问交易所。 */
   uid: string
   known: boolean
+  retryClock?: RetryClock
   rest: OkxReads
   trade: OkxTradeRest
   metas: () => Promise<MetaByRef>
   log: (message: string) => void
 }): ExchangeDirect {
   const { rest, trade, log } = options
-  const now = () => performance.now()
+  const clock = options.retryClock ?? retryClock
+  const now = clock.now
+  const sleep = (ms: number) => new Promise<void>((resolve) => clock.after(ms, resolve))
 
   /**
    * 读到为止，最多 READ_MS；密钥被拒的不再试。
@@ -421,7 +424,10 @@ export function createOkxDirect(options: {
     // 币币杠杆的不算：它的仓位不按张数、方向看币种
     (await rest.positions()).filter((row) => Number(row.pos) !== 0 && !isSpot(row))
 
-  async function clear(inFlight: () => Promise<boolean>, localAlgos?: ReadonlySet<string>): Promise<DirectClear> {
+  async function clear(
+    inFlight: (seen?: ReadonlySet<string>) => Promise<boolean>,
+    localAlgos?: ReadonlySet<string>,
+  ): Promise<DirectClear> {
     // 网关已接管的父单和它派生的普通单一起排除，避免急停再撤一遍。
     const managed = (raw: Live['raw']) =>
       localAlgos &&
@@ -435,6 +441,7 @@ export function createOkxDirect(options: {
     let missed = new Set<DirectPart>(['orders', ...ALGO_PARTS, 'positions'])
     /** 冰山、时间加权这些单的编号：它们拆出来的小单也带着算法单号，不是触发出来的止损。 */
     const sliced = new Set<string>()
+    const seen = new Set<string>()
     const owned = await mine()
     for (let round = 0; owned; round += 1) {
       const before = missed
@@ -480,7 +487,12 @@ export function createOkxDirect(options: {
           : []
       const cleared = await Promise.all(buybacks.map((order) => dropBuyback(order, asked)))
       await Promise.all(sent)
-      const pending = await inFlight()
+      // 推送没落盘时，刚读到的挂单也能证明该请求已到交易所。
+      for (const { algo, raw } of live) {
+        const id = algo ? (raw as OkxPendingAlgoRaw).algoClOrdId : (raw as OkxOrderRaw).clOrdId
+        if (id) seen.add(id)
+      }
+      const pending = await inFlight(seen)
       changed += cleared.reduce((sum, count) => sum + count, 0)
       if (round >= ROUNDS || (changed === 0 && !pending)) break
       const limited = [...asked.values()].some(({ outcome }) => outcome.kind === 'rejected' && outcome.code === '50011')

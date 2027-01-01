@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { RetryClock } from '../../retry-clock.ts'
 import { OKX_RULES } from '../rules.ts'
 import { canon, D, dec, exitLegOf, isMultiple, parseDec, type Account, type Order } from '@katanaview/ledger'
 import type {
@@ -72,6 +73,7 @@ export type OkxVenueOptions = {
    */
   prices?: Record<OkxTradeSession['env'], EnvPrices>
   now?: () => number
+  retryClock?: RetryClock
   log?: (message: string) => void
 }
 
@@ -519,6 +521,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
   // ---- 对账：核实待核实的单 ----
 
   const unanswered = createUnanswered({
+    clock: options.retryClock,
     // 几个账户可能环境不同，取长的
     landsMs: Math.max(OKX_RULES.demo.landsMs, OKX_RULES.live.landsMs),
     pending: () => {

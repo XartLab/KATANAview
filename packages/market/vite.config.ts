@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { defineConfig } from 'vite-plus'
+import { maxWorkers } from '../../scripts/test-workers.ts'
 
 // 构建（`vp pack`，底下是 tsdown）：只出 ESM 加 .d.ts，依赖不打进包。写法与理由同 packages/chart/vite.config.ts。
-// 单测与格式化、代码检查走根目录的 vite.config.ts。
+// 从包内跑单测时，Vitest 只加载这份配置。
 export default defineConfig({
+  test: { maxWorkers },
   pack: {
     entry: { index: 'src/index.ts', wire: 'src/wire/index.ts', sim: 'src/sim/index.ts' },
     format: 'esm',

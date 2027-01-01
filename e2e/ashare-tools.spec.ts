@@ -278,10 +278,17 @@ test('ashare-tools-intraday-feed-sequence', async ({ page }) => {
   const board = page.locator('#pane')
   await board.getByRole('button', { name: '时间流', exact: true }).click()
   await board.locator('[data-slot="move-type"]').first().click()
-  // 时间流也报顺序：详情写工具名与第几只，能接着往下切。
-  const nav = page.locator('#pane2').getByRole('navigation', { name: /里切换品种$/ })
-  await expect(nav).toContainText(/盘中异动.*第 1 \/ \d+ 只/)
-  await expect(nav.getByRole('button', { name: '下一只' })).toBeEnabled()
+  const details = page.locator('#pane2 .kc-sd-frame')
+  const stock = details.locator('.kc-sd')
+  await expect(stock).toHaveAttribute('data-symbol', /^\d{6}\./)
+  await expect(details.getByRole('navigation', { name: /里切换品种$/ })).toHaveCount(0)
+  const first = await stock.getAttribute('data-symbol')
+  await details.focus()
+  await page.keyboard.press(']')
+  await expect(stock).not.toHaveAttribute('data-symbol', first!)
+  await expect(stock).toHaveAttribute('data-symbol', /^\d{6}\./)
+  await page.keyboard.press('[')
+  await expect(stock).toHaveAttribute('data-symbol', first!)
 })
 
 test('ashare-tools-speed-quotes', async ({ page }) => {

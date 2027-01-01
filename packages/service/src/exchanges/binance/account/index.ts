@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 币安的账户与下单装配（#3579）：驱动、规则、限频器，加上行情那边现成的最新价和标记价，交给各家共用的 exchange-accounts.ts。
+import type { RetryClock } from '../../retry-clock.ts'
 import { BINANCE_RULES } from '../rules.ts'
 import type { Agent } from 'node:http'
 import type { Message } from '@katanaview/market/wire/message'
@@ -39,11 +40,13 @@ export function createBinanceAccounts(options: {
   endpoints?: AccountEndpoints
   network?: Network
   tuning?: BinanceTuning
+  retryClock?: RetryClock
   now?: () => number
   retryMs?: (failures: number) => number
   log?: (message: string) => void
 }): BinanceAccounts {
   const { network } = options
+  const retryClock = options.endpoints ? options.retryClock : undefined
   const log = options.log ?? ((message: string) => console.error(`[binance-account] ${message}`))
   const endpointsOf = (env: ExchangeEnv) => options.endpoints ?? ACCOUNT_ENDPOINTS[env]
   const agent: Agent | undefined = options.endpoints ? undefined : network?.agent
@@ -115,6 +118,7 @@ export function createBinanceAccounts(options: {
         fetch: fetcher,
         agent,
         tuning: options.tuning,
+        retryClock,
         now: options.now,
         onRateMismatch,
         log,
@@ -122,6 +126,7 @@ export function createBinanceAccounts(options: {
     },
     venue: {
       noteName: 'Binance',
+      retryClock,
       landsMs: Math.max(BINANCE_RULES.demo.landsMs, BINANCE_RULES.live.landsMs),
       // 场所只接模拟环境（async-venue.ts），规则也用它的
       rules: (instrument) => environmentOf('demo').rules.now(instrument),
