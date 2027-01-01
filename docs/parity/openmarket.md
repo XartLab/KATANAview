@@ -46,7 +46,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | P10 | Narratives / Markets（终端标签） | 终端里的两个标签（内容文档未写） | 没有 | 无对应面板 | [#886] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | P11 | Objects panel | 图上对象列表（列出全部画线；显示/隐藏、锁定、改名、复制） | 部分 | 目录「对象树」面板（`panels/object-tree/`，#633）常驻列出同组那张图的数据源、比较品种、指标、绘图；指标与比较品种可隐藏、移除，绘图可隐藏、锁定、移除，点名字在图上选中；图表里的「对象树」对话框用同一份列表（`kit/ObjectTreeList.tsx`）。没有改名、复制 | [#886] | https://openmarket.xyz/learn/charting/drawing-tools |
 | P12 | Editor | wrun 脚本编辑器面板（工具条代码图标；Panels 菜单；需登录且邮箱已验证） | 有 | 目录、指标库「构建」和图表「策略」都能进入 Pine 编辑器 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
-| P13 | Strategy Tester | 策略回测面板（停靠在图表下方） | 没有 | 有入口：目录「量化 › 回测」未实装卡 | [#637] | https://openmarket.xyz/wrun/strategies/overview |
+| P13 | Strategy Tester | 策略回测面板（停靠在图表下方） | 有 | 图表脚本回测面板已实装（`src/panels/backtest/BacktestBody.tsx`，含概览/绩效/交易/优化/多策略对比/实盘对照标签页） | [#637] | https://openmarket.xyz/wrun/strategies/overview |
 | P14 | Alerts panel / Alerts 标签 | 告警管理面板（集中管理、编辑、查看生效告警；终端 Alerts 标签；侧栏 Alert on > Indicators） | 有 | 告警面板（`panels/alerts/`）：状态、条件、到期、触发时间，停止 / 恢复 / 编辑 / 删除，按状态筛，另有触发记录页与智能磁带提醒页；指标告警见 A07（没有） | — | https://openmarket.xyz/blog/price-alerts-launch ；https://openmarket.xyz/learn/charting/workspaces-and-widgets ；https://openmarket.xyz/wrun/functions/alerts |
 | P15 | In-app chat（含 clans） | 应用内聊天（V3 起讨论行情、建 clan；页脚右下 chat） | 不做 | 无。用户 2026-10-26 定不做：要账户与服务端，开源单机场景用处小；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/blog/v3-launch ；https://openmarket.xyz/learn/getting-started/reading-the-interface |
 
@@ -83,7 +83,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| P40 | News drawer | 新闻抽屉（仅桌面；ticker bar 报纸图标开关；attention.me 话题流里的 X 帖子；开合与宽度按工作区） | 等后端 | 有入口：目录「新闻」未实装卡；差新闻 / 社媒话题数据源 | [#636] | https://openmarket.xyz/learn/core/terminal/news-feed |
+| P40 | News drawer | 新闻抽屉（仅桌面；ticker bar 报纸图标开关；attention.me 话题流里的 X 帖子；开合与宽度按工作区） | 部分 | 新闻面板已实装（`src/panels/news/NewsBody.tsx`，分页加载与阅读窗）；仍缺 attention.me / X 话题数据源与顶栏抽屉形态 | [#636] | https://openmarket.xyz/learn/core/terminal/news-feed |
 | P41 | Topic tabs | 话题标签（All + 每个关注话题；默认关注近 7 天发帖最多的 5 个） | 等后端 | 同上，差话题数据 | [#636] | https://openmarket.xyz/learn/core/terminal/news-feed |
 | P42 | Latest / Top | 排序（Latest 按时间、"N new posts"；Top 按互动；失败保留旧帖 + Retry） | 等后端 | 同上 | [#636] | https://openmarket.xyz/learn/core/terminal/news-feed |
 | P43 | Customize | 新闻设置（Topics 分组至少选 1；On chart 选图上标记；Feed reposts/replies；只存本设备） | 等后端 | 同上；图上标记见 C66 | [#636] | https://openmarket.xyz/learn/core/terminal/news-feed |
@@ -218,7 +218,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | C57 | Per-tool settings | 单工具设置（文字；Fibonacci 24 档；线样式；仓位工具账户与风险；重置） | 部分 | 设置窗（`DrawingSettingsDialog.tsx`）：输入、样式、文字、坐标、可见性页签，模板保存 / 套用 / 恢复默认；斐波那契 24 档待核对；仓位工具的账户与风险没有（#833） | [#833] | https://openmarket.xyz/learn/charting/drawing-tools |
 | C58 | 画线保存 / 隐藏 / 全锁 | 持久化与侧栏开关（按品种自动保存；眼睛隐藏画线或指标；锁冻结全部画线） | 有 | 画图按品种存进工作区（`workspace/model.ts` withSymbolDrawings）；设置「隐藏绘图」「锁定全部绘图」与绘图栏开关都管用（`use-drawings.ts`）；画图同步（不同步 / 布局内 / 全局，#694）有；隐藏指标有 | — | https://openmarket.xyz/learn/charting/drawing-tools |
 | C59 | 画线快捷键 | 画线热键（Alt+字母选工具；Shift+拖 Measure；删除、复制粘贴、撤销重做；Ctrl/Cmd+Alt+H 隐藏；方向键微移；可改键） | 部分 | Alt+H/J/C/F/W、Alt+Shift+R 选工具（Alt+T、Alt+V 让给了足迹内容）；Delete / Backspace 删除、Ctrl+C / V 复制粘贴、Ctrl+D 克隆、Ctrl+Z / Y 撤销重做、Ctrl+Alt+H 隐藏全部绘图和指标都有，Shift+点击临时测量有（#687），快捷键设置页可改键（`hotkeys/hotkey-table.ts`）；没有方向键微移 | [#687] | https://openmarket.xyz/learn/charting/drawing-tools |
-| C60 | Dark / Light | 明暗模式（日月按钮、Profile、移动端 Appearance、super search；浅色需账号） | 没有 | 只有深色：设置 › 外观的两套主题 Console、Graphite 都是暗色（`styles/appearance.ts`），没有浅色 | [#875] | https://openmarket.xyz/learn/charting/themes-and-appearance |
+| C60 | Dark / Light | 明暗模式（日月按钮、Profile、移动端 Appearance、super search；浅色需账号） | 部分 | 设置 › 外观已提供浅色主题 Paper（暖白纸面，`src/styles/appearance.ts`）与 Console/Graphite 两套暗色；仍缺顶栏日月一键切换与账号同步 | [#875] | https://openmarket.xyz/learn/charting/themes-and-appearance |
 | C61 | Color themes（8） | 配色主题（正文列 8 套：Volt、Percept、Seoul、Shanghai、Classic、Sourgum、Carbon、Quartz，页首写 6 套；按浏览器语言选起始；Shuffle colors 随机配色；改背景、K 线、指标色板、盘口色；实时重绘） | 部分 | 设置 › 外观有 2 套全局主题 Console、Graphite（`styles/appearance.ts`，改根节点 `data-theme`），不是 8 套，不按浏览器语言选；Heatmap 15 套色板、市场深度 2 个主题只作用于各自面板 | [#875] | https://openmarket.xyz/learn/charting/themes-and-appearance |
 | C62 | Advanced Settings → Main → Style | 单图配色覆盖（右键 Settings 或图例齿轮；背景、K 线、量色、网格 4 种；重置） | 有 | 设置「样式」页：背景（纯色 / 渐变）、上涨 / 下跌实体边框影线、上涨 / 下跌成交量颜色、网格 4 种，每节「重置」；网格颜色与透明度在设置 › 画布；品种图例行悬停出齿轮，点开这张图的设置栏 | — | https://openmarket.xyz/learn/charting/themes-and-appearance |
 | C63 | 保存位置 | 设置存哪里（明暗与主题存账号；单图覆盖存工作区；无保存按钮） | 部分 | 单图设置随工作区自动存在本机，无需保存；主题与涨跌色是个人偏好、所有工作区共用（`styles/appearance.ts`，只有 2 套主题，见 C61）；不跨设备（无账号同步） | [#874] | https://openmarket.xyz/learn/charting/themes-and-appearance |
@@ -447,8 +447,8 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | S35 | Per-bar proof / pan-back | 往回平移只重算新加载的根（证明脚本是逐根的才这样做） | 没有 | 整段重算（10 万根 19 ms，0036） | [#938] | https://openmarket.xyz/wrun/core-concepts/per-bar-scripts |
 | S36 | Types、classes、functions、lambdas、collections | 语言：类型、自定义类、函数、无捕获的 lambda、Map / List、排序 | 有 | AssemblyScript 本身就有（0036 同一门语言） | — | https://openmarket.xyz/wrun/core-concepts/type-system |
 | S37 | Memory 4 MiB | 模块内存上限 4 MiB | 有 | 64 页 = 4 MiB（0036） | — | https://openmarket.xyz/wrun/reference/limits |
-| S38 | Multi-timeframe | 读高周期：`interval` 钉、`view`（confirmed、forming、is_new_period）、`offset`、`bars`，高周期按收线折叠 | 没有 | 无 | [#858] | https://openmarket.xyz/wrun/core-concepts/multi-timeframe |
-| S39 | Multi-symbol / multi-venue | 读别的品种、别的交易所（`symbol` + `exchange` 钉） | 没有 | 无 | [#854] | https://openmarket.xyz/wrun/core-concepts/multi-source |
+| S38 | Multi-timeframe | 读高周期：`interval` 钉、`view`（confirmed、forming、is_new_period）、`offset`、`bars`，高周期按收线折叠 | 部分 | Pine WASM 运行时已支持 `request.security` 跨周期请求与宿主回填（`packages/pine-wasm/src/series.rs`）；缺 wrun 式的 `view`/偏移细控与内置指标通用多周期选项 | [#858] | https://openmarket.xyz/wrun/core-concepts/multi-timeframe |
+| S39 | Multi-symbol / multi-venue | 读别的品种、别的交易所（`symbol` + `exchange` 钉） | 部分 | Pine WASM 运行时已通过 `request.security` 支持跨品种序列请求（`packages/pine-wasm/src/series.rs`）；尚未支持同脚本跨交易所行情合并 | [#854] | https://openmarket.xyz/wrun/core-concepts/multi-source |
 | S40 | `missing`：carry / nan / zero | 某根没有读数时怎么填 | 没有 | 无（现在只读本品种 K 线，不缺） | [#938] | https://openmarket.xyz/wrun/core-concepts/na-and-scalar-types |
 | S41 | Clock / time source | 时钟：时、分、星期、换日、换周、换月；交易日与盘前盘后 | 没有 | 只有 `time`，要自己算 | [#938] | https://openmarket.xyz/wrun/core-concepts/time-and-sessions |
 
@@ -588,7 +588,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | S146 | Overview | 概览：净利、胜率、盈亏比、最大回撤、Sharpe、笔数；权益曲线 + DD 条 + Buy & hold | 有 | 模拟报告见净利 +361.25、胜率 33.33%、盈亏比 1.36、最大回撤 −3.67%、夏普 6.01、42 笔及权益与回撤图。切换买入持有可对比 −2.80%。 | — | https://openmarket.xyz/wrun/strategies/reading-the-tester |
 | S147 | Performance | 绩效：Returns、Risk、Trades 三组，多空对比，盈亏分布与连胜连亏 | 部分 | 模拟报告有收益、风险、交易、多空对比、盈亏分布、交易时段和连胜连亏（本次各 5）。本次仅 42 笔，未核超万笔截断及 Pine 成交分类。最大回升与模型判定成交均显示「—」。 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-performance.png |
 | S148 | Trades | 交易：已平（Exit via、± fill 徽标、可排序、累计）、未平、挂单 | 部分 | 模拟报告的 42 笔已平交易能按盈亏额排序，列进出场、累计和出场原因。点击 −90.77 一行定位第 21 笔。未见同根双触 ± 徽标，未平和期末挂单本次未核。 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-trades.png |
-| S149 | On the chart | 图上成交标记（Chevron / Bubble / Badge、止损止盈轨、超过 150 笔聚成计数） | 部分 | 模拟图见开平仓箭头和连线，点交易后显示第 21 笔净亏 90.77。右键箭头可读平仓价与数量。未核超过 150 笔的聚合，双保护轨和气泡样式仍缺。 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
+| S149 | On the chart | 图上成交标记（Chevron / Bubble / Badge、止损止盈轨、超过 150 笔聚成计数） | 部分 | 模拟图见开平仓箭头与连线，源码已内置超阈值聚合标记（`CLUSTER_THRESHOLD`，`BacktestBody.tsx:327`）；气泡样式与完整双保护轨仍缺 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
 | S150 | Run details / Compare | 运行详情（周期、根数、成交精度、耗时）；多策略对比（归一权益、对比表、合并列、相关） | 部分 | 同一模拟图 5m、2,016 根，运行详情列耗时、成本与 K 线级精度。保存均线交叉后与海龟突破并排，可见净值图和 3.61%、−1.36% 两列。此路径未见合并列与相关性，同图多策略模式未核。 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
 | S151 | Stats reference | 每个统计数的精确公式（收益、交易、风险、成本、永续、多空、模拟质量） | 部分 | 模拟报告可展开查看每日收益、无风险利率、年化、夏普、索提诺和买入持有的公式，成本区另列手续费、滑点及资金费缺口。未见双触统计及逐根实缴保证金。 | [#637] | https://openmarket.xyz/wrun/strategies/stats-reference |
 
