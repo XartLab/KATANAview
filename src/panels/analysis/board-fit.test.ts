@@ -1,9 +1,31 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { BOARD_COLS, BUILT_IN_BOARDS, pageView, regionOf, type Board, type BoardPlace } from '../../analysis/board'
+import { BOARD_COLS, regionOf, type Board, type BoardPlace } from '../../analysis/board'
 import { boardFitMode, fitBoard, MIN_ROW_PX, MIN_TILE_PX } from './board-fit'
 
-const live = pageView(BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')!.board, 'live')!
+// 八格的一页：整宽报头加七格，最窄 11 列。排法自己写在这里，内置看板改版不牵动这份测试。
+const PLACES = [
+  ['masthead', 0, 0, 40, 3],
+  ['money', 0, 3, 11, 8],
+  ['themes', 11, 3, 18, 8],
+  ['ladder', 29, 3, 11, 14],
+  ['seal', 0, 11, 18, 13],
+  ['moves', 18, 11, 11, 6],
+  ['broken', 18, 17, 11, 7],
+  ['volume', 29, 17, 11, 7],
+] as const
+const live: Board = {
+  tiles: PLACES.map(([id, x, y, w, h]) => ({
+    id,
+    x,
+    y,
+    w,
+    h,
+    tools: ['cn-news'],
+    active: 0,
+    ...(id === 'masthead' ? { region: 'masthead' as const } : {}),
+  })),
+}
 
 /** 两格有没有重叠。 */
 const overlap = (a: BoardPlace, b: BoardPlace) =>
