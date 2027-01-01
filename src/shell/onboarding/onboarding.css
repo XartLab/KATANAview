@@ -468,12 +468,14 @@ html[data-onb] .kc-app > .kc-stage-row {
   color: var(--bg-100);
   font: var(--text-body) var(--font-sans);
   opacity: 0;
+  pointer-events: none;
   transition:
     translate 420ms cubic-bezier(0.23, 1, 0.32, 1),
     opacity 240ms ease-out;
 
   &[data-placed] {
     opacity: 1;
+    pointer-events: auto;
   }
 
   & .k-btn {

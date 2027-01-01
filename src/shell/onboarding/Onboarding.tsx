@@ -209,7 +209,11 @@ export function Onboarding({
     ;(list.find((row) => row.getAttribute('aria-pressed') === 'true') ?? list[0])?.focus()
   }, [intro, step])
 
+  const done = useRef(false)
   const finish = () => {
+    // 离场这半秒里按钮还有焦点，按住回车会一直进来。
+    if (done.current) return
+    done.current = true
     setLeaving(true)
     onApply(markets)
     endPreview()
@@ -220,7 +224,12 @@ export function Onboarding({
         openDialog({ type: 'connections', page: 'connections', add: { provider: account } })
       else scheduleAnimationFrame(focusChart)
       // 等放大走完再开：两件事挤在一起会掉帧。
-      if (account === PAPER) void ensurePaperAccounts(controller, markets, paper).then((id) => id && onPaper(id))
+      if (account === PAPER)
+        void ensurePaperAccounts(controller, markets).then(({ failed, guide }) => {
+          if (guide) onPaper(guide)
+          // 没开成就把连接页打开，在那里接着开，不装作开好了。
+          else if (failed) openDialog({ type: 'connections', page: 'connections' })
+        })
     }, LEAVE_MS)
   }
   const change = (to: number) => {

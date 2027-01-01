@@ -6,6 +6,8 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { scheduleInterval } from '../../time/ui-clock'
 import { Button } from '../../ui/Button'
+import { pickTradeAccount, tradableAccounts } from '../../panels/kit/order/trade-accounts'
+import { readAccounts } from '../../panels/ledger-tables/ledger-view'
 import type { ConsoleController } from '../../workspace/store'
 import { at, guideLine, lastCandle } from './guide-line'
 import './onboarding.css'
@@ -46,7 +48,24 @@ export function beside(target: DOMRect, width: number, height: number): { left: 
   return { left: Math.max(NEAR, target.left), top: Math.max(NEAR, target.top - height - NEAR) }
 }
 
-export function FirstTrade({
+/** 下单面板现在用的就是这个模拟账户。换到别的（尤其是实盘）就收起，绝不指着那边的买入按钮。 */
+export const onPaperDesk = (controller: ConsoleController, account: string) => {
+  const choices = tradableAccounts(controller, readAccounts(controller.ledger))
+  const used = pickTradeAccount(choices, controller.store.state.prefs.tradeAccount)
+  return used?.id === account && used.source === 'paper'
+}
+
+export function FirstTrade(props: { controller: ConsoleController; account: string; onClose: () => void }) {
+  const { controller, account } = props
+  useSelector(controller.store, (state) => state.prefs.tradeAccount)
+  useSelector(controller.ledger.store, (state) => state.version)
+  // 连接断开不一定动台账，隔一会儿再认一次。
+  const [, look] = useState(0)
+  useEffect(() => scheduleInterval(() => look((n) => n + 1), 150), [])
+  return onPaperDesk(controller, account) ? <Guide {...props} /> : null
+}
+
+function Guide({
   controller,
   account,
   onClose,

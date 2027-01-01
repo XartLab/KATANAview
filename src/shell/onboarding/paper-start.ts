@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import type { Account, PositionRow } from '@katanaview/ledger'
+import { readAccounts } from '../../panels/ledger-tables/ledger-view'
 import type { ConsoleController } from '../../workspace/store'
 import type { Market } from './onboarding-model'
 
@@ -19,13 +20,16 @@ export const paperMarketsFor = (markets: ReadonlySet<Market>): PaperMarket[] => 
   ),
 ]
 
-/** 缺的开好；还没选过下单账户的替他选上。返回要带着下第一笔的数字货币模拟账户，老用户（选过账户）返回 null。 */
+/** 缺的开好；没选过下单账户、也没接实盘的替他选上。返回要带着下第一笔的数字货币模拟账户，老用户（选过账户）返回 null。 */
 export async function ensurePaperAccounts(
   controller: ConsoleController,
   markets: ReadonlySet<Market>,
-  existing: readonly Account[],
-): Promise<string | null> {
+): Promise<{ failed: boolean; guide: string | null }> {
+  // 现查台账，不用引导打开时那份名单：那以后可能已经开过。
+  const existing: readonly Account[] = readAccounts(controller.ledger)
+  const live = existing.some((account) => account.source !== 'paper' && controller.execution.tradable(account))
   const ids = new Map<PaperMarket, string>()
+  let failed = false
   for (const market of paperMarketsFor(markets)) {
     const own = existing.find((account) => account.paper?.market === market)
     const result = own
@@ -37,14 +41,15 @@ export async function ensurePaperAccounts(
           currency: market === 'ashare' ? 'CNY' : 'USDT',
         })
     if (result.ok && result.id) ids.set(market, result.id)
+    else failed = true
   }
   const first = [...ids.values()][0]
-  if (!first || controller.store.state.prefs.tradeAccount) return null
+  if (!first || live || controller.store.state.prefs.tradeAccount) return { failed, guide: null }
   controller.setTradeAccount(first)
   const desk = ids.get('crypto')
   // 已经下过单、手里有仓位的不用带。
   const held = (controller.ledger.query({ kind: 'positions' }) as PositionRow[]).some(
     (row) => row.accountId === desk && Number(row.qty) !== 0,
   )
-  return desk && !held ? desk : null
+  return { failed, guide: desk && !held ? desk : null }
 }
