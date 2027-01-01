@@ -22,10 +22,14 @@ import type { StrategyBar, StrategyFill, StrategyResult, StrategySettings, Strat
 //      不然后面的成交量会改前面的权益，样本外就漏进了样本内（决策记录 0065）。
 //  N5. 只改账，不重新决定数量：按权益百分比定数量的策略，数量仍是按多扣了成本的权益算出来的，会略小。
 
-const minus = (a: number, b: number) =>
-  dec(String(a))
+function minus(a: number, b: number): number {
+  if (a === b) return 0
+  if (b === 0) return a
+  if (a === 0) return -b
+  return dec(String(a))
     .minus(dec(String(b)))
     .toNumber()
+}
 
 /** 历史盖不盖得住抵完以后的持仓：平掉到补回来之间也算拿着，那几期少了也是缺。 */
 function coverage(
@@ -51,7 +55,8 @@ function overlap(...legs: readonly [StrategyFill[], StrategyFill[]]): Map<Strate
   const offset = new Map<StrategyFill, number>()
   for (const leg of legs) {
     let left = both
-    for (const fill of [...leg].reverse()) {
+    for (let index = leg.length - 1; index >= 0 && left > 0; index--) {
+      const fill = at(leg, index)
       const cut = Math.min(left, fill.qty)
       if (cut > 0) offset.set(fill, cut)
       left = minus(left, cut)
@@ -80,16 +85,17 @@ export function refundOf(
 ): Refund {
   let price = 0
   let fee = 0
-  const cuts = [...overlap(exits, entries)]
+  const cuts = overlap(exits, entries)
   for (const [fill, qty] of cuts) {
     price += (fill.side === 'buy' ? qty : -qty) * fill.price
     fee += (fill.commission * qty) / fill.qty
   }
   // 抵掉的那部分等于一直拿着，平掉到补回来之间的资金费也要补。
-  const held = cuts
+  if (!funding) return { price, fee, charges: [] }
+  const held = [...cuts]
     .map(([fill, qty]) => ({ time: fill.settledAt ?? fill.time, qty: fill.side === 'buy' ? -qty : qty }))
     .sort((a, b) => a.time - b.time)
-  return { price, fee, charges: funding ? chargesBetween(bars, funding.rows, trade, held) : [] }
+  return { price, fee, charges: chargesBetween(bars, funding.rows, trade, held) }
 }
 
 export function netRebalance(

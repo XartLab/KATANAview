@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { RetryClock } from '../../retry-clock.ts'
 import { rateMismatch } from '../../rate-rules.ts'
 import {
   applyAccountEvent,
@@ -304,6 +305,7 @@ export type OkxAccountManagerOptions = {
   /** 下单用的写接口（#407）；不给就是只读账户，trading 能力说明原因。 */
   makeTrade?(credentials: OkxCredentials, env: ConnectionEnv, onRateMismatch?: (route: string) => void): OkxTradeRest
   now?: () => number
+  retryClock?: RetryClock
   /** 读全量失败后第几次重试等多久，毫秒。 */
   retryMs?: (failures: number) => number
   log?: (message: string) => void
@@ -1979,6 +1981,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
           const [, wanted = '', env] = ref.split(':')
           if (!reads || !trade || !options.metas || env !== activeEnv || (uid ?? wanted) !== wanted) return null
           return createOkxDirect({
+            retryClock: options.retryClock,
             uid: wanted,
             known: uid !== undefined,
             rest: reads.urgent,

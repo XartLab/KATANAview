@@ -289,7 +289,7 @@ export function createReplayVenue({
   const sessionOf = (account: Account): number | null => {
     if (paper) return account.source === 'paper' ? 1 : null
     const external = account.external
-    if (account.source !== 'replay' || external?.provider !== 'replay') return null
+    if (account.source !== 'replay' || external?.provider !== 'replay' || account.replay?.endedAt != null) return null
     const prefix = `${token}:`
     return external.ref.startsWith(prefix) ? Number(external.ref.slice(prefix.length)) : null
   }

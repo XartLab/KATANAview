@@ -4,6 +4,7 @@
 // 改单：合约的限价单原地改。别的币安都不能原地改价，换一张新的：
 //   现货用 cancelReplace（撤成了才下新的）；
 //   合约只减仓的条件单先挂新的再撤旧的，保护不断；会开仓的先撤旧的，不能两张同时在。
+import { retryClock, type RetryClock } from '../../retry-clock.ts'
 import { BINANCE_RULES } from '../rules.ts'
 import type { TradeOutcome } from '../../direct.ts'
 import type { AmendOutcome, FoundOrder, OrderKey, PlaceOrder, TradePort } from '../../async-venue.ts'
@@ -55,9 +56,9 @@ export function createBinanceTrade(options: {
   /** 不知道换成了没有：重新读一遍账户。 */
   reread: () => void
   log: (message: string) => void
-  now?: () => number
+  clock?: RetryClock
 }): BinanceTrade {
-  const now = options.now ?? Date.now
+  const { now, after } = options.clock ?? retryClock
   const { spot, perp, ids } = options
   const swaps = new Map<string, Swap>()
   /** 换过以后可能还挂着的旧单：撤这张委托时一起撤。 */
@@ -230,7 +231,7 @@ export function createBinanceTrade(options: {
       if (got.kind === 'ok' && got.data !== null) return got.data
       if (got.kind === 'ok' && at >= until) return null
       if (at >= until + TIMEOUT_MS) return 'unknown'
-      await sleep(at < until ? Math.min(ASK_MS, until - at) : ASK_MS)
+      await new Promise<void>((resolve) => after(at < until ? Math.min(ASK_MS, until - at) : ASK_MS, resolve))
     }
   }
 

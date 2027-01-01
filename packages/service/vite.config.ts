@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { availableParallelism } from 'node:os'
 import { defineConfig } from 'vite-plus'
 
 // 网页版的可执行文件入口打成一个 CommonJS 文件（vp pack，rolldown）：Node 的单个可执行文件只认 CommonJS 的单文件，依赖全部打进去。
 export default defineConfig({
   // 外面环境里设的引擎地址不带进测试：要连引擎的用例自己给地址。
-  test: { env: { KATANA_ENGINE_URL: 'off' } },
+  test: {
+    env: { KATANA_ENGINE_URL: 'off' },
+    // 单独从包里跑不会读根配置，沿用根目录的并发预算。
+    maxWorkers: Math.max(1, Math.min(availableParallelism() - 1, 4)),
+  },
   pack: [
     {
       entry: { 'katana-web': 'src/web-main.ts' },

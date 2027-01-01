@@ -745,6 +745,16 @@ export function simulateStrategy(
 
     const matcher = barMatcher(bar, rules)
     const { legs } = matcher
+    const priceOf = (price: Dec) =>
+      price === bar.open
+        ? raw.open
+        : price === bar.high
+          ? raw.high
+          : price === bar.low
+            ? raw.low
+            : price === bar.close
+              ? raw.close
+              : price.toNumber()
     /** 这一根进场最后一次成交在第几个路径点（没有是 -1）。 */
     let entryLeg = -1
 
@@ -752,14 +762,18 @@ export function simulateStrategy(
     let leg = { from: raw.open, to: raw.open, start: raw.time, end: raw.time }
     let cursor = raw.open
     let clock = raw.time
+    // 同一根里单纯移动价格不改账，成交、结算资金费或换一批挂单后再算调仓抵扣。
+    let book: Book | undefined
     /** 停在现在的价上，账还够不够。 */
     const check = () => {
-      if (!ruined && closeout(bookAt(clock), cursor) <= dust) ruin(cursor, index, clock)
+      if (ruined) return
+      book = bookAt(clock)
+      if (closeout(book, cursor) <= dust) ruin(cursor, index, clock)
     }
     const move = (to: number) => {
       const { from, start, end } = leg
       if ((to - cursor) * (leg.to - from) <= 0) return
-      const book = bookAt(clock)
+      book ??= bookAt(clock)
       if (book.size * (to - cursor) < 0 && closeout(book, to) <= dust) {
         const price = Math.min(Math.max(ruinPrice(book), Math.min(cursor, to)), Math.max(cursor, to))
         const when = start + Math.floor(((price - from) / (leg.to - from)) * (end - start))
@@ -869,9 +883,12 @@ export function simulateStrategy(
       const buy = item.order.side === 'buy'
       // S13：滑点封顶在涨跌停价；滑点成本按封顶以后的价算。
       let price = fill.price
-      const base = fill.liquidity === 'taker' ? (buy ? price.minus(slip) : price.plus(slip)) : price
-      if (limit) price = buy ? D.min(price, num(limit.up)) : D.max(price, num(limit.down))
-      const worse = buy ? price.minus(base) : base.minus(price)
+      let worse = fill.liquidity === 'taker' ? slip : ZERO
+      if (limit) {
+        const base = buy ? price.minus(worse) : price.plus(worse)
+        price = buy ? D.min(price, num(limit.up)) : D.max(price, num(limit.down))
+        worse = buy ? price.minus(base) : base.minus(price)
+      }
       if (worse.gt(0)) costs.slippage += worse.times(fill.qty).toNumber()
       // 成交时刻记成交的那根 K 线的时刻（#3039）：路径点的时刻（开盘后三分之一根、收盘前一毫秒）只是估算路径的内部刻度，
       // 日线上会露成 16:00、23:59:59；进场、止损、到期都按「哪一根」记，跟图上的成交标记同一口径。
@@ -889,7 +906,7 @@ export function simulateStrategy(
         return item.trade === activeTrade && left.gt(0) && !(item.protective && !fired(item) && pending.some(fired))
       })
     for (const [k, { price, time }] of legs.entries()) {
-      leg = { from: leg.to, to: price.toNumber(), start: leg.end, end: time }
+      leg = { from: leg.to, to: priceOf(price), start: leg.end, end: time }
       cursor = leg.from
       if (k === 0) {
         walk(cursor)
@@ -899,7 +916,7 @@ export function simulateStrategy(
       const step = (at: number, batch: Batch) =>
         matcher.step(at, batch.queue, {
           room: batch.quota.room,
-          before: (point) => walk(point.toNumber()),
+          before: (point) => walk(priceOf(point)),
           clip,
           onFill: (fill) => onFill(fill, at, batch),
         })
@@ -909,6 +926,7 @@ export function simulateStrategy(
       if (batches.length === 1 && bare(k)) {
         settlePending()
         fresh = protect(index)
+        book = undefined
         const batch = batchOf(fresh, true)
         batches.push(batch)
         // 补进来的那部分从它进场以后的路径点算起。
