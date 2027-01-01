@@ -24,7 +24,7 @@ export type SeriesRegimes = { segments: readonly RegimeSegment[]; states: readon
 /**
  * 序列图（#443）：按时间画一条或几条同单位的线或柱，只有一个纵轴（不同单位分开画，不做双纵轴）。
  * 纵轴写最大、最小（跨 0 时画一条 0 线并写 0），横轴写头尾两点的字，下面是图例；颜色用系列色 token。
- * 百分比（带正负的涨跌幅）不用系列色：0 线以上用涨色、以下用跌色，跟着「设置 › 外观 › 涨跌颜色」走。
+ * 只有一条百分比（带正负的涨跌幅）线时不用系列色：0 线以上用涨色、以下用跌色，跟着「设置 › 外观 › 涨跌颜色」走。
  * 缺档的日子（每条序列都没有值）画浅色竖带；悬停读那一点每条序列的值，缺档的写「这天没有数据」。每条线的最后一个值与前后都缺的单独一点画成带底色描边的点。
  */
 export function SeriesView({
@@ -72,6 +72,8 @@ export function SeriesView({
   const zero = lo < 0 && hi > 0 ? y(0) : null
   // 带正负的涨跌幅按涨跌上色；0 线（不跨 0 时是离 0 近的那条边）以上涨色、以下跌色。
   const signed = format === 'percent'
+  /** 只有一条线时按 0 线分涨跌色；几条线一起比就各用各的系列色，不然全涨的日子每条都是红的，认不出谁是谁。 */
+  const tinted = signed && series.filter((line) => line.kind !== 'bar').length === 1
   const zeroAt = y(Math.min(hi, Math.max(lo, 0)))
   const sideOf = (value: number) => (value > 0 ? 'is-up' : value < 0 ? 'is-down' : '')
   // 有事件这个参数就留出事件图的高（加载中、这天没有异动也留），图的外框不随数据跳。
@@ -88,7 +90,9 @@ export function SeriesView({
         <li
           key={line.label}
           className={
-            signed && line.kind !== 'bar' ? `is-s${(s % MAX_SERIES) + 1} is-signed` : `is-s${(s % MAX_SERIES) + 1}`
+            (events === undefined ? tinted : signed && s === 0) && line.kind !== 'bar'
+              ? `is-s${(s % MAX_SERIES) + 1} is-signed`
+              : `is-s${(s % MAX_SERIES) + 1}`
           }
         >
           {line.label}
@@ -276,7 +280,7 @@ export function SeriesView({
               // 面积填到 0 线（跨 0 时）或图底；涨跌幅填到 0（全在 0 以下时是图顶）。
               const base = signed ? zeroAt : (zero ?? H)
               /** 涨跌幅的线与面积画两遍，各裁到 0 线以上、以下，分别上涨色、跌色。 */
-              const sides = signed
+              const sides = tinted
                 ? [
                     { className: 'is-up', clipPath: `url(#${clip}-up)` },
                     { className: 'is-down', clipPath: `url(#${clip}-down)` },
@@ -315,17 +319,17 @@ export function SeriesView({
                         `one-${point!.i}`,
                         point!.x,
                         point!.y,
-                        signed ? sideOf(line.values[point!.i] as number) || tone : tone,
+                        tinted ? sideOf(line.values[point!.i] as number) || tone : tone,
                       ),
                     )}
-                  {last && dot('last', last.x, last.y, signed ? sideOf(line.values[last.i] as number) || tone : tone)}
+                  {last && dot('last', last.x, last.y, tinted ? sideOf(line.values[last.i] as number) || tone : tone)}
                   {hover !== null &&
                     typeof line.values[hover] === 'number' &&
                     dot(
                       'hover',
                       x(hover),
                       y(line.values[hover] as number),
-                      signed ? sideOf(line.values[hover] as number) || tone : tone,
+                      tinted ? sideOf(line.values[hover] as number) || tone : tone,
                     )}
                 </g>
               )
@@ -353,8 +357,8 @@ export function SeriesView({
                   return (
                     <span
                       key={line.label}
-                      // 涨跌幅的线没有单一的颜色：色标跟这一点的正负走，跟图上那一点的颜色一样。
-                      className={`kc-an-series-tip-row is-s${(s % MAX_SERIES) + 1}${signed && typeof value === 'number' && sideOf(value) ? ` ${sideOf(value)}` : ''}`}
+                      // 单独一条涨跌幅的线没有单一的颜色：色标跟这一点的正负走，跟图上那一点的颜色一样。
+                      className={`kc-an-series-tip-row is-s${(s % MAX_SERIES) + 1}${(tinted || (signed && line.kind === 'bar')) && typeof value === 'number' && sideOf(value) ? ` ${sideOf(value)}` : ''}`}
                     >
                       <span className="kc-an-series-tip-name">{line.label}</span>
                       <span className={`kc-an-series-tip-value${text.tone ? ` is-${text.tone}` : ''}`}>
