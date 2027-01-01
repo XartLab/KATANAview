@@ -49,6 +49,16 @@ msgstr "{board}但没封死：{board}价上还有 {qty} 挂单没清"
 msgid "{board}封死"
 msgstr "{board}封死"
 
+#. placeholder {0}: instrument.quote
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "{period} · 高低相同 · {0}"
+msgstr "{period} · 高低相同 · {0}"
+
+#. placeholder {0}: instrument.quote
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "{period}低 / 高 · {0}"
+msgstr "{period}低 / 高 · {0}"
+
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "{value} 根"
 msgstr "{value} 根"
@@ -129,10 +139,6 @@ msgstr "五档盘口"
 msgid "交易状态"
 msgstr "交易状态"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "交易规格"
-msgstr "交易规格"
-
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "今天（{day}）没有 1 分钟 K 线（盘前、休市日，或数据源不提供分钟线）"
 msgstr "今天（{day}）没有 1 分钟 K 线（盘前、休市日，或数据源不提供分钟线）"
@@ -188,7 +194,6 @@ msgid "份"
 msgstr "份"
 
 #: src/panels/symbol-details/PreviewPane.tsx
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "低"
 msgstr "低"
 
@@ -217,9 +222,11 @@ msgstr "关闭预览"
 msgid "最低"
 msgstr "最低"
 
+#. placeholder {0}: formatPrice(tickSizeOf(instrument, source.now()), precision)
+#. placeholder {1}: instrument.quote
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "最小变动价位"
-msgstr "最小变动价位"
+msgid "最小变动价位 {0} {1}"
+msgstr "最小变动价位 {0} {1}"
 
 #. placeholder {0}: candles.length
 #: src/panels/symbol-details/PreviewPane.tsx
@@ -241,6 +248,18 @@ msgstr "分钟线取不到"
 #: src/panels/symbol-details/SealLine.tsx
 msgid "切换封单量与封单额"
 msgstr "切换封单量与封单额"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "前 30 日全天均量"
+msgstr "前 30 日全天均量"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "区间涨跌 · 最新价相对期初前收"
+msgstr "区间涨跌 · 最新价相对期初前收"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "区间涨跌 · 收盘价相对期初前收"
+msgstr "区间涨跌 · 收盘价相对期初前收"
 
 #. placeholder {0}: asks.length - index
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
@@ -271,14 +290,6 @@ msgstr "可卖"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "品种区间涨跌"
 msgstr "品种区间涨跌"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "品种区间涨跌 · 最新价对期初前收盘价"
-msgstr "品种区间涨跌 · 最新价对期初前收盘价"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "品种区间涨跌 · 最近收盘价对期初前收盘价"
-msgstr "品种区间涨跌 · 最近收盘价对期初前收盘价"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "品种目录没取到"
@@ -424,10 +435,13 @@ msgstr "日 K 取不到"
 msgid "日 K 根数"
 msgstr "日 K 根数"
 
-#. placeholder {0}: new Date(ranges.time).toISOString().slice(0, 10)
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "日内 {0}"
-msgstr "日内 {0}"
+msgid "日内"
+msgstr "日内"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "日成交量"
+msgstr "日成交量"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
@@ -531,11 +545,6 @@ msgstr "涨停"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "涨停与题材"
 msgstr "涨停与题材"
-
-#. placeholder {0}: (position * 100).toFixed(1)
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "现价位置 {0}%"
-msgstr "现价位置 {0}%"
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "现价在{board}价上，盘口里没看到封单：不下结论"
@@ -642,10 +651,5 @@ msgid "首封 {0}"
 msgstr "首封 {0}"
 
 #: src/panels/symbol-details/PreviewPane.tsx
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "高"
 msgstr "高"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "高低相同"
-msgstr "高低相同"
