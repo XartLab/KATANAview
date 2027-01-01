@@ -115,6 +115,7 @@ describe('A 股的内置工具', () => {
       'cn-real-heat',
       'cn-board-rotation',
       'cn-money-shift',
+      'cn-day-trails',
       'cn-ladder-replay',
       'cn-board-quadrant',
       'cn-next-seal',

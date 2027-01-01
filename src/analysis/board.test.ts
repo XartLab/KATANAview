@@ -365,6 +365,13 @@ describe('看板区域', () => {
     expect(live.tiles.flatMap((tile) => tile.tools)).not.toContain('cn-indices')
   })
 
+  it('「主线」自己占一页、只放它一个；老看板的功能都还在「盘中」那一页', () => {
+    const review = BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')!.board
+    const main = review.pages!.find((page) => page.id === 'main')!
+    expect(main.tiles.map((tile) => tile.tools)).toEqual([['cn-day-trails']])
+    expect(livePage().tiles.flatMap((tile) => tile.tools)).toHaveLength(25)
+  })
+
   it('同一个工具在一页里只摆一处（#3124：原来炸板、跌停、昨日涨停都是「涨停池」）', () => {
     const review = BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')!.board
     for (const page of review.pages ?? []) {
@@ -407,8 +414,8 @@ describe('分页的看板（#2194「盘前盘中盘后」）', () => {
 
   it('「盘前盘中盘后」是一张看板、三个页签：盘前、盘中、盘后；每页都铺满 40 列 × 24 行，格子 id 跨页不重名', () => {
     const review = BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')!
-    expect(review.pages?.map((page) => page.name)).toEqual(['盘前', '盘中', '盘后'])
-    expect(review.board.pages?.map((page) => page.id)).toEqual(['pre', 'live', 'after'])
+    expect(review.pages?.map((page) => page.name)).toEqual(['盘前', '主线', '盘中', '盘后'])
+    expect(review.board.pages?.map((page) => page.id)).toEqual(['pre', 'main', 'live', 'after'])
     expect(review.board.tiles).toEqual(review.board.pages![0].tiles)
     const ids = allTiles(review.board).map((tile) => tile.id)
     expect(new Set(ids).size).toBe(ids.length)
@@ -427,7 +434,7 @@ describe('分页的看板（#2194「盘前盘中盘后」）', () => {
 
   it('页名跟着模板与界面语言走；不是模板来的叫「第 n 页」', () => {
     const review = BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')!.board
-    expect([0, 1, 2].map((index) => pageName(review, index))).toEqual(['盘前', '盘中', '盘后'])
+    expect([0, 1, 2, 3].map((index) => pageName(review, index))).toEqual(['盘前', '主线', '盘中', '盘后'])
     expect(pageName({ ...paged(), preset: undefined }, 1)).toBe('第 2 页')
   })
 

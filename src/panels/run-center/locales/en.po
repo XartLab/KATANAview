@@ -622,6 +622,10 @@ msgstr "{split} to {end}"
 msgid "{start} 至 {split}"
 msgstr "{start} to {split}"
 
+#: src/panels/run-center/task-runs-model.ts
+msgid "{symbol} 个股量价报告"
+msgstr ""
+
 #: src/panels/run-center/Backtest.tsx
 msgid "{symbol} 从 {from} 到 {to} 缺资金费，按 0 算的。"
 msgstr ""
@@ -971,6 +975,10 @@ msgstr ""
 #: src/panels/run-center/EmailChannelForm.tsx
 msgid "不需要登录（内网或本机邮件服务器）"
 msgstr "No login needed (LAN or local mail server)"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "个股量价报告"
+msgstr ""
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "之后"
@@ -1608,6 +1616,10 @@ msgstr "Last order {lastText}"
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "最近事件"
 msgstr "Last event"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "最近几个交易日"
+msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "最近成交"
@@ -2406,6 +2418,10 @@ msgstr "Symbol / order ID"
 msgid "品种 / 时间"
 msgstr "Symbol / time"
 
+#: src/panels/run-center/TaskForm.tsx
+msgid "品种代码（六位代码加 .XSHG、.XSHE 或 .BJSE）"
+msgstr ""
+
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "品种和周期"
 msgstr "Symbol and timeframe"
@@ -2655,6 +2671,10 @@ msgstr "Enter a number"
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "填一个金额，或选「不设」"
 msgstr "Enter an amount, or choose \"None\""
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "填入任务"
+msgstr ""
 
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "填好后实例停在暂停，点「恢复」才开始下单。"
@@ -5725,6 +5745,10 @@ msgstr "Active — silenced"
 #: src/panels/run-center/TrialBar.tsx
 msgid "用 1 分钟 K 线试跑"
 msgstr "Trial run with 1-minute bars"
+
+#: src/panels/run-center/task-runs-model.ts
+msgid "用 datasets_read 读取 cn.dailyBars，symbol 为 {symbol}，按时间取最近 {days} 个已收盘交易日。列明实际区间、收盘价、涨跌幅、成交量与成交额变化。缺数据或行数不足时说明缺口，不推算。每次运行重新取数。{rules}"
+msgstr ""
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "用上一份报告测试发送"
