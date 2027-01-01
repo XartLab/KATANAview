@@ -400,13 +400,7 @@
   flex: none;
 }
 .kc-workspace-strip {
-  --tab-join: var(--radius-overlay);
   --tab-surface: var(--kc-surface);
-  --tab-outline: var(--line-100);
-  /* 让首尾标签的外弧也留在横向滚动区内，底部衔接面板头的 1px 高光。 */
-  padding-inline: var(--tab-join);
-  scroll-padding-inline: var(--tab-join);
-  margin-bottom: -1px;
   display: flex;
   align-items: flex-end;
   min-width: 0;
@@ -439,33 +433,8 @@
   background: var(--alpha-white-2);
 }
 .kc-tab-shell.active {
-  z-index: 1;
   color: var(--seg-on-ink);
-  background: var(--tab-surface);
-  border-color: var(--tab-outline);
-}
-.kc-tab-shell.active::before,
-.kc-tab-shell.active::after {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-  bottom: 0;
-  width: calc(var(--tab-join) + 1px);
-  height: calc(var(--tab-join) + 1px);
-  background: radial-gradient(
-    circle at top left,
-    transparent calc(var(--tab-join) - 0.5px),
-    var(--tab-outline) var(--tab-join),
-    var(--tab-outline) calc(var(--tab-join) + 0.5px),
-    var(--tab-surface) calc(var(--tab-join) + 1px)
-  );
-}
-.kc-tab-shell.active::before {
-  right: 100%;
-}
-.kc-tab-shell.active::after {
-  left: 100%;
-  transform: scaleX(-1);
+  background: transparent;
 }
 :root[data-theme='graphite'] .kc-app .kc-topbar {
   background: var(--bg-100);
