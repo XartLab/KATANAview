@@ -63,7 +63,7 @@ async function rig(path = ':memory:', time = T0) {
       .map(([time, open, high, low, close, volume]) => ({ time, open, high, low, close, volume }))
   feed.subscribeBars = (_, onBar, onStatus) => {
     push = ([time, open, high, low, close, volume], backfill = false) =>
-      onBar({ time, open, high, low, close, volume }, backfill)
+      onBar({ time, open, high, low, close, volume, confirmed: true }, backfill)
     status = (live) => onStatus?.(live)
     return () => {}
   }
@@ -282,6 +282,7 @@ it.each(['before', 'after'])('在网关调用 %s 中断，重启后只成交一�
     }
     set(key, value)
   }
+  env.push(0)
   env.clock.set(T0 + step)
   await vi.waitFor(() => expect(cut).toBe(true))
   expect(env.orders.size).toBe(point === 'before' ? 0 : 1)

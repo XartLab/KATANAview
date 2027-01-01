@@ -34,6 +34,7 @@ export function PaperInstances({ empty = null }: { empty?: ReactNode }) {
       case 'symbol':
         return `${row.instrument} · ${row.interval}`
       case 'state':
+        if (row.state === 'retrying') return t`行情断了，重试中`
         return row.state === 'running' ? t`运行中` : t`已停止`
       case 'today':
         return row.today == null ? '—' : Number(row.today).toLocaleString(undefined, { maximumFractionDigits: 8 })
@@ -49,7 +50,7 @@ export function PaperInstances({ empty = null }: { empty?: ReactNode }) {
     text: (row) => text(part, row),
     cell: (row) => {
       if (part === 'actions')
-        return row.state === 'running' ? (
+        return row.state !== 'stopped' ? (
           <Button
             size="sm"
             variant="link"

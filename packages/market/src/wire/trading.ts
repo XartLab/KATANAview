@@ -235,7 +235,7 @@ const paperStrategy = z
 export type PaperStrategy = z.infer<typeof paperStrategy>
 export type PaperInstance = Pick<PaperStrategy, 'name' | 'account' | 'instrument' | 'interval'> & {
   id: string
-  state: 'running' | 'stopped'
+  state: 'running' | 'retrying' | 'stopped'
   today: string | null
   lastAction: Text
   missed: number

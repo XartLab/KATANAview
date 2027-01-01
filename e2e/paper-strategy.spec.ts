@@ -30,7 +30,10 @@ strategy.order("paper",strategy.long,comment="收盘买入")`)
     const instId = 'BTC-USDT-SWAP'
     const time = Math.floor(Date.now() / 60000) * 60000
     rig.fake.push('candle1m', instId, {
-      data: [[String(time), '60000', '60001', '59999', '60000', '10', '10', '10', '0']],
+      data: [
+        [String(time - 60000), '60000', '60001', '59999', '60000', '10', '10', '10', '1'],
+        [String(time), '60000', '60001', '59999', '60000', '10', '10', '10', '0'],
+      ],
     })
     rig.fake.push('trades', instId, {
       data: [{ instId, tradeId: String(++id), px: '60000', sz: '1', side: 'buy', ts: String(Date.now()) }],

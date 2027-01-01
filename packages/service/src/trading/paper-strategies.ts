@@ -2,10 +2,11 @@
 import { readFile } from 'node:fs/promises'
 import type { ExecutionGateway } from '@katanaview/execution'
 import { dec, type Account, type InstrumentInput } from '@katanaview/ledger'
-import { frameMs, parseFrame } from '@katanaview/market/frames'
+import { parseFrame } from '@katanaview/market/frames'
 import { localClock } from '@katanaview/market/rules'
 import type { PaperInstance, PaperStrategy, TradingResult } from '@katanaview/market/wire/trading'
-import { loadPine, type PineBar, type PineEngine } from '@katanaview/pine-wasm'
+import { loadPine, type PineEngine } from '@katanaview/pine-wasm'
+import { endOf, paperBars, type PaperBars } from './paper-bars.ts'
 import { actions, exposure, type Action } from './paper-strategy-orders.ts'
 import type { TradingStore } from './store.ts'
 import { sourceOf, type ReplayScope } from './venues.ts'
@@ -15,7 +16,7 @@ const locked = /*i18n*/ { id: 'service.paper.lock', message: '交易已锁定' }
 type Run = {
   id: string
   input: PaperStrategy
-  state: PaperInstance['state']
+  state: 'running' | 'stopped'
   lastAction: PaperInstance['lastAction']
   missed: number
   cursor: number
@@ -24,13 +25,9 @@ type Run = {
   queue: Action[]
 }
 type Session = {
-  abort: AbortController
-  detach: () => void
-  bars: Map<number, PineBar>
-  loading: boolean
-  down: boolean
+  stream: PaperBars
+  tick: () => void
   busy: boolean
-  nextClose: number
 }
 type Dependencies = {
   scope: ReplayScope
@@ -50,13 +47,6 @@ export interface PaperStrategies {
   lock(): void
   tick(): void
   close(): void
-}
-
-function endOf(input: PaperStrategy, time: number) {
-  const duration = frameMs(input.interval)
-  if (duration) return time + duration
-  const date = new Date(time + 86_400_000)
-  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + parseFrame(input.interval)!.n, 1)
 }
 
 let engine: Promise<PineEngine> | undefined
@@ -84,8 +74,7 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
   function detach(id: string) {
     const session = sessions.get(id)
     sessions.delete(id)
-    session?.abort.abort()
-    session?.detach()
+    session?.stream.close()
   }
   function halt(run: Run, reason: PaperInstance['lastAction']) {
     run.state = 'stopped'
@@ -180,27 +169,18 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
     check(run)
   }
   async function advance(run: Run, session: Session) {
-    if (session.loading || session.down || session.busy || session.abort.signal.aborted) return
-    if (!run.queue.length && session.nextClose > now()) return
+    if (session.stream.blocked() || session.busy) return
     session.busy = true
     try {
       const { input } = run
       drain(run)
       if (run.queue.length || !check(run)) return
-      const at = now()
-      session.nextClose = Infinity
-      const bars = [...session.bars.values()]
-        .filter((bar) => {
-          const close = endOf(input, bar[0])
-          if (close > at) session.nextClose = Math.min(session.nextClose, close)
-          return close <= at
-        })
-        .sort((a, b) => a[0] - b[0])
+      const bars = session.stream.take()
       const first = bars.findIndex((bar) => endOf(input, bar[0]) > run.cursor)
       if (first < 0) return
       const pine = await preparePine()
       for (let i = first; i < bars.length; i++) {
-        if (session.abort.signal.aborted || session.down) return
+        if (session.stream.blocked()) return
         const snapshot = check(run)
         if (!snapshot) return
         const close = endOf(input, bars[i]![0])
@@ -233,7 +213,7 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
       }
     } catch (error) {
       deps.log('paper strategy', error)
-      if (!session.abort.signal.aborted) run.lastAction = String(error)
+      if (!session.stream.blocked()) run.lastAction = String(error)
     } finally {
       session.busy = false
     }
@@ -242,68 +222,17 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
     const { input } = run
     const feed = feedFor(input)
     if (!feed) return
-    const request = { symbol: input.instrument, interval: input.interval, adjust: input.adjust }
-    const abort = new AbortController()
-    const session: Session = {
-      abort,
-      detach: () => {},
-      bars: new Map(),
-      loading: false,
-      down: false,
-      busy: false,
-      nextClose: Infinity,
-    }
-    sessions.set(run.id, session)
-    const add = (bar: { time: number; open: number; high: number; low: number; close: number; volume: number }) => {
-      if (bar.time < input.from) return
-      const close = endOf(input, bar.time)
-      if (close > run.cursor) session.nextClose = Math.min(session.nextClose, close)
-      session.bars.set(bar.time, [bar.time, bar.open, bar.high, bar.low, bar.close, bar.volume])
-    }
-    async function sync() {
-      if (session.loading || abort.signal.aborted) return
-      session.loading = true
-      try {
-        const start = session.bars.size ? Math.max(run.cursor, input.from) : input.from
-        let end = now()
-        while (end >= start && !abort.signal.aborted) {
-          const bars = await feed!.getBars({
-            ...request,
-            start,
-            end,
-            limit: Math.ceil((end - start) / input.intervalMs) + 1,
-            signal: abort.signal,
-          })
-          if (!bars.length) break
-          for (const bar of bars) if (!session.bars.has(bar.time) || endOf(input, bar.time) <= now()) add(bar)
-          const next = bars[0]!.time - 1
-          if (next >= end) break
-          end = next
-        }
-        session.down = false
-      } catch (error) {
-        if (abort.signal.aborted) return
-        session.down = true
-        deps.log('paper strategy history', error)
-      } finally {
-        session.loading = false
-      }
-      await advance(run, session)
-    }
-    session.detach = feed.subscribeBars(
-      request,
-      (bar, backfill) => {
-        if (endOf(input, bar.time) <= run.cursor) return
-        add(bar)
-        if (!backfill) void advance(run, session)
-      },
-      (live) => {
-        if (!live) session.down = true
-        else if (session.down) void sync()
-      },
-      () => void sync(),
+    const stream = paperBars(
+      feed,
+      input,
+      () => run.cursor,
+      now,
+      () => void advance(run, session),
+      changed,
     )
-    void sync()
+    const session: Session = { stream, busy: false, tick: () => {} }
+    sessions.set(run.id, session)
+    session.tick = stream.start(deps.log)
   }
   return {
     start(input): TradingResult {
@@ -384,7 +313,7 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
         } = run
         return {
           id,
-          state,
+          state: sessions.get(id)?.stream.down() ? 'retrying' : state,
           lastAction,
           missed,
           account,
@@ -401,8 +330,10 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
       for (const run of runs) {
         if (!check(run)) continue
         const session = sessions.get(run.id)
-        if (session) void advance(run, session)
-        else attach(run)
+        if (session) {
+          session.tick()
+          if (run.queue.length) void advance(run, session)
+        } else attach(run)
       }
     },
     close() {
