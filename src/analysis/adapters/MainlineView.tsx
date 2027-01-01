@@ -34,8 +34,8 @@ export type MainlineProps = {
 }
 
 /** 左边放名字、右边放封单的宽（含两侧 20 的边）；中间全给时间。 */
-const LEFT = 240
-const RIGHT = 216
+/** 名字一栏、封单一栏各多宽：格子窄了先收这两栏，时间留给中间。 */
+const sidesOf = (width: number): [number, number] => (width >= 720 ? [240, 216] : width >= 440 ? [160, 136] : [128, 64])
 const RIVER = 72
 const HOURS = [0, 60, 120, 180, 240]
 
@@ -76,7 +76,8 @@ export function MainlineView({ stocks, empty, day, end, source, onStock }: Mainl
     setClosed(code === open ? code : null)
     if (code !== open) onStock?.(code)
   }
-  const span = Math.max(1, width - LEFT - RIGHT)
+  const [left, right] = sidesOf(width)
+  const span = Math.max(1, width - left - right)
   const x = (minute: number): number => (minute / DAY) * span
   const [lead] = [...stage.heads].filter(([name]) => name !== '')
   const most = Math.max(1, ...curve)
@@ -89,7 +90,7 @@ export function MainlineView({ stocks, empty, day, end, source, onStock }: Mainl
   }
   const drag = (event: PointerEvent<HTMLElement>) => {
     const box = event.currentTarget.closest('.kc-ml')?.getBoundingClientRect()
-    if (box) moveTo(((event.clientX - box.left - LEFT) / span) * DAY)
+    if (box) moveTo(((event.clientX - box.left - left) / span) * DAY)
   }
   const scrub = {
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
@@ -116,16 +117,23 @@ export function MainlineView({ stocks, empty, day, end, source, onStock }: Mainl
       className="kc-ml"
       data-testid="mainline"
       data-hand={(hand && !playing) || undefined}
+      data-size={width >= 720 ? undefined : width >= 440 ? 'mid' : 'small'}
       ref={stageRef}
-      style={{ '--left': `${LEFT}px`, '--right': `${RIGHT}px`, '--now': `${x(m)}px` } as CSSProperties}
+      style={{ '--left': `${left}px`, '--right': `${right}px`, '--now': `${x(m)}px` } as CSSProperties}
     >
       <header className="kc-ml-head">
-        <h2 key={theme || lead?.[0]}>{theme || lead?.[0] || t`还没有主线`}</h2>
+        <h2 key={theme || lead?.[0]} title={theme || lead?.[0]}>
+          {theme || lead?.[0] || t`还没有主线`}
+        </h2>
         <p>
-          <b>{moment.sealed}</b> {t`只封住`}
+          <span>
+            <b>{moment.sealed}</b> {t`只封住`}
+          </span>
           {moment.open > 0 && <span>{t`${moment.open} 只炸开`}</span>}
           {moment.rate !== null && <span>{t`封板率 ${Math.round(moment.rate * 100)}%`}</span>}
-          {moment.again.from > 0 && <span>{t`昨天的 ${moment.again.from} 只晋级 ${moment.again.done}`}</span>}
+          {moment.again.from > 0 && (
+            <span className="is-more">{t`昨天的 ${moment.again.from} 只晋级 ${moment.again.done}`}</span>
+          )}
         </p>
         <div className="kc-ml-time">
           <button type="button" onClick={() => setPlaying(!playing)} aria-label={playing ? t`停下` : t`重放当天`}>
@@ -161,7 +169,7 @@ export function MainlineView({ stocks, empty, day, end, source, onStock }: Mainl
             <circle cx={x(m)} cy={peak(m)} r={4} />
           </svg>
         )}
-        {HOURS.map((minute) => (
+        {HOURS.filter((minute) => span >= 260 || minute === 0 || minute === DAY).map((minute) => (
           <i
             key={minute}
             style={{ left: x(minute) }}
@@ -246,9 +254,13 @@ function Seal({ cell, latest }: { cell: LadderCell; latest: boolean }) {
   const { stock, state, since, opens } = cell
   const when =
     state !== 'sealed' || since === null ? t`没封住` : since === 0 && stock.auction ? t`竞价` : clockOfMinute(since)
+  const said = opens > 0 ? t`${when} 炸过 ${opens} 次` : when
   return (
-    <div className="kc-ml-seal">
-      <span>{opens > 0 ? t`${when} 炸过 ${opens} 次` : when}</span>
+    <div className="kc-ml-seal" data-opens={opens || undefined} title={said}>
+      <span>
+        {when}
+        {opens > 0 && <i>{t`炸过 ${opens} 次`}</i>}
+      </span>
       {latest && state === 'sealed' && stock.sealAmount !== null && <b>{cnAmountText(stock.sealAmount)}</b>}
     </div>
   )

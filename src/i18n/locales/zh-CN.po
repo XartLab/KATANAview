@@ -25707,6 +25707,10 @@ msgstr "炸板的票按此刻涨跌幅从低到高，看亏钱效应"
 msgid "炸过"
 msgstr "炸过"
 
+#: src/analysis/adapters/MainlineView.tsx
+msgid "炸过 {opens} 次"
+msgstr "炸过 {opens} 次"
+
 #. placeholder {0}: moment.vague
 #: src/analysis/adapters/LadderBoardView.tsx
 msgid "炸过板、当时是否封住不明的 {0} 只"
