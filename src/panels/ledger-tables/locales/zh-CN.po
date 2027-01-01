@@ -1836,6 +1836,10 @@ msgstr "开仓日到平仓日的自然日差，同日开平是 0"
 msgid "开仓时间"
 msgstr "开仓时间"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "开本机模拟账户"
+msgstr "开本机模拟账户"
+
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "开盘集合竞价价"
 msgstr "开盘集合竞价价"
@@ -3053,10 +3057,6 @@ msgstr "现货没动，要卖请单独平它"
 #: src/panels/ledger-tables/AccountStrip.tsx
 msgid "现金"
 msgstr "现金"
-
-#: src/panels/ledger-tables/NoAccounts.tsx
-msgid "用本机模拟试跑"
-msgstr "用本机模拟试跑"
 
 #: src/panels/ledger-tables/position-risk.ts
 msgid "由交易所算"

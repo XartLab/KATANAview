@@ -322,7 +322,9 @@ export const cnRegimeLadder = (): AnalysisDefinition => {
 
 /** 阶段规律：每个阶段出现几段、平均与最长几天；阶段段落（新的在上，点一行交易日翻到那段的最后一天）。 */
 export const cnRegimePhases = (): AnalysisDefinition => {
-  const segments = transform(regime(), [
+  // 窄格子里阶段统计排在段落表上面，它必须先到：后到的话会把画好的段落表整个顶下去（实测 122px）。
+  // 所以阶段统计从查询出发只隔一层变换，段落表隔两层。
+  const segmentSteps = [
     { filter: 'isValid(datum.phase)' },
     { calculate: labelOf('phase', PHASES()), as: 'phaseLabel' },
     { window: [{ op: 'lag', field: 'phase', as: 'phaseBefore' }], sort: byDate },
@@ -338,9 +340,12 @@ export const cnRegimePhases = (): AnalysisDefinition => {
       ],
       groupby: ['segment', 'phase', 'phaseLabel'],
     },
+  ]
+  const segments = transform(transform(regime(), segmentSteps), [
     { calculate: `datum.firstDay > 1 ? ${quote(t`早于`)} + ' ' + datum.from : datum.from`, as: 'from' },
   ])
-  const habits = transform(segments, [
+  const habits = transform(regime(), [
+    ...segmentSteps,
     {
       aggregate: [
         { op: 'count', as: 'segments' },

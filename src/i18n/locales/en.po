@@ -15538,6 +15538,7 @@ msgid "已开在工作区里，点一下跳过去"
 msgstr "Already open in this workspace; click to go to it"
 
 #: src/shell/connections/ConnectionList.tsx
+#: src/shell/connections/ConnectionsDialog.tsx
 msgid "已开本机模拟账户「{name}」，在下单面板里选它就能用。"
 msgstr ""
 
@@ -16490,6 +16491,7 @@ msgid "开收几乎相等，标在高点上方；开收相等的蜻蜓、墓碑�
 msgstr "Open and close almost equal; marked above the high. A dragonfly or gravestone doji is also marked by Hammer / Shooting Star"
 
 #: src/shell/connections/ConnectionList.tsx
+#: src/shell/connections/ConnectionsDialog.tsx
 msgid "开本机模拟账户"
 msgstr ""
 
@@ -26153,10 +26155,6 @@ msgstr "Build analysis pages from a dataset's fields with a live preview; switch
 #: src/shell/settings/PagesSettingsPage.tsx
 msgid "用数据集的字段拼分析页。启用的出现在「+ 新面板」里。"
 msgstr "Build analysis pages from a dataset's fields. Switched-on pages show up in \"+ New panel\"."
-
-#: src/shell/connections/ConnectionList.tsx
-msgid "用本机模拟试跑"
-msgstr "Try with local simulation"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts

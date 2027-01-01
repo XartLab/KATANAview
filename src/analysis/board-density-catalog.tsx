@@ -3,7 +3,7 @@ import { createComponentImplementation, type ReactComponentImplementation } from
 import type { ComponentApi } from '@a2ui/web_core/catalog'
 import { DynamicValueSchema } from '@a2ui/web_core/v1_0'
 import { useLingui } from '@lingui/react/macro'
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { z } from 'zod'
 import { now as clockNow } from '../connections/clock'
 import { ReasonText } from '../ui/ReasonText'
@@ -49,6 +49,15 @@ const staleNote = (values: readonly unknown[]) => {
   return stale && <StaleNote className="is-inline" at={stale.at} reason={stale.reason} />
 }
 
+/** 取到头了还有空着的理由：有表带原因写第一个；一张也没给行写「没有数据」；还在路上的什么也不写。 */
+export function lackNote(values: readonly unknown[]): ReactNode {
+  if (values.includes(undefined)) return undefined
+  const tables = values.map((value) => tableData(value))
+  const reason = tables.find((table) => table.reason)?.reason
+  if (reason || tables.every((table) => table.rows.length === 0)) return <ReasonText reason={reason} />
+  return undefined
+}
+
 const asOfOf = (value: unknown): number | null => {
   const asOf = (value as { asOf?: unknown } | null | undefined)?.asOf
   return typeof asOf === 'number' && Number.isFinite(asOf) ? asOf : null
@@ -72,7 +81,8 @@ export function createBoardDensityComponents(env: AnalysisEnv): ReactComponentIm
           }),
         [indices, breadth, sentiment, history, intraday, date],
       )
-      return <MarketHeadView head={head} stale={staleNote([indices, breadth, sentiment, history, intraday])} />
+      const tables = [indices, breadth, sentiment, history, intraday]
+      return <MarketHeadView head={head} stale={staleNote(tables)} lack={lackNote(tables)} />
     }),
     createComponentImplementation(ThemeLanesApi, ({ props }) => {
       const { t } = useLingui()
