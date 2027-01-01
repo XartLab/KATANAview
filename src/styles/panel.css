@@ -516,7 +516,7 @@
   padding: 16px 16px 12px 20px;
   border: 0;
 }
-.kc-settings-window .kc-dock :is(.kc-dock-body, .kc-dock-foot, .kc-field) {
+.kc-settings-window .kc-dock :is(.kc-dock-body, .kc-dock-foot, .kc-dock-content .kc-field.kc-field) {
   border: 0;
 }
 .kc-settings-window .kc-dock-title {
