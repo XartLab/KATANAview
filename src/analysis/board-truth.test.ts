@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, it, vi } from 'vite-plus/test'
-import { minuteBarTime } from '../../packages/service/src/exchanges/ashare/periods'
 import { daySummaries, dayPrevClose } from '../panels/chart/intraday/intraday-days'
 import { loadCardBars } from './adapters/RpsHoverCard'
 import { dayCandles } from './index-charts'
@@ -19,7 +18,8 @@ const bar = (time: number, close: number, prevClose: number) => ({
 })
 const daily = [bar(Date.parse('2026-06-01'), 10, 10), bar(Date.parse(day), 9.69, 9.5)]
 const clocks = ['09:31', '11:30', '13:01', '15:00']
-const minutes = clocks.map((time) => bar(minuteBarTime(1, day + ' ' + time), 9.69, 9.5))
+// 服务给的分钟 K 线记的是这一分钟的开始，界面显示的是它的收盘时刻。
+const minutes = clocks.map((time) => bar(Date.parse(`${day}T${time}:00+08:00`) - 60_000, 9.69, 9.5))
 
 it('除息日基线、标签、股票栏、RPS 和日 K 都按 9.50 显示 +2%', () => {
   const bars = [daily[0], ...minutes]
