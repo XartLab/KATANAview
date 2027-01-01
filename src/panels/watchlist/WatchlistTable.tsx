@@ -54,6 +54,7 @@ import { MenuEntries } from '../kit/toolbar/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import {
   FLAG_COLORS,
+  MAX_LIST_DOTS,
   colorsOf,
   encodeViewSort,
   flagOf,
@@ -1225,10 +1226,10 @@ export function WatchlistTable({
                     )}
                     {rowColors.length > 0 && (
                       <span className="kc-wl-colors" title={t({ message: `也在：${alsoIn}`, context: 'tooltip' })}>
-                        {rowColors.slice(0, 3).map((item) => (
+                        {rowColors.slice(0, MAX_LIST_DOTS).map((item) => (
                           <i key={item.list.id} className={`kc-list-dot is-flag-${item.color}`} aria-hidden="true" />
                         ))}
-                        {rowColors.length > 3 && <small>+{rowColors.length - 3}</small>}
+                        {rowColors.length > MAX_LIST_DOTS && <small>+{rowColors.length - MAX_LIST_DOTS}</small>}
                         <span className="kc-visually-hidden">{t`也在：${alsoIn}`}</span>
                       </span>
                     )}

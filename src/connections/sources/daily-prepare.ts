@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import { sharedEndpoint } from '../agent/builtin-chat'
 import type { ServiceEndpoint } from '../service/local-service'
 import { now as clockNow } from '../clock'
@@ -92,8 +93,8 @@ export type DailyTracker = {
   warehouse(): DailyWarehouse
   /** 没问过的问一遍，缺的（这一页里第一次）自动提交补齐。 */
   ensure(items: readonly DailyItem[]): void
-  /** 点了重试：不管上次是什么，提交补齐。 */
-  retry(item: DailyItem): void
+  /** 点了重试：不管上次是什么，提交补齐（可一次传多只，按每批 DAILY_BATCH 切）。 */
+  retry(items: DailyItem | readonly DailyItem[]): void
   subscribe(listener: () => void): () => void
   /** 变一次加一（useSyncExternalStore 的快照）。 */
   version(): number
@@ -103,6 +104,10 @@ function chunks<T>(items: readonly T[]): T[][] {
   const out: T[][] = []
   for (let at = 0; at < items.length; at += DAILY_BATCH) out.push(items.slice(at, at + DAILY_BATCH))
   return out
+}
+
+function asList<T>(value: T | readonly T[]): readonly T[] {
+  return Array.isArray(value) ? (value as readonly T[]) : [value as T]
 }
 
 export function createDailyTracker(client: DailyClient, now: () => number = clockNow): DailyTracker {
@@ -120,22 +125,41 @@ export function createDailyTracker(client: DailyClient, now: () => number = cloc
   }
   const apply = (reply: DailyReply, items: readonly DailyItem[]) => {
     if (!reply) {
-      // 没连上服务、服务不是这一版：这几只回到「没问过」，下次 ensure 再问
+      // 服务没回应时留成 failed 并带原因，行上标记、表下汇总和「重试」按钮都在（#2807）
+      const reason = t`本机服务没有回应`
+      for (const item of items) {
+        entries.set(item.instrument, { state: 'failed', reason })
+        askedWith.set(item.instrument, item.source)
+      }
+      return
+    }
+    store = reply.warehouse
+    if (reply.warehouse === 'none') {
+      // 没有本地仓库时不返回逐只结果，清掉 checking/preparing 免得一直卡住
       for (const item of items) {
         entries.delete(item.instrument)
         askedWith.delete(item.instrument)
       }
       return
     }
-    store = reply.warehouse
+    const seen = new Set<string>()
     for (const status of reply.results) {
       const { instrument, ...entry } = status
+      seen.add(instrument)
       entries.set(instrument, entry)
+    }
+    for (const item of items) {
+      if (seen.has(item.instrument)) continue
+      const cur = entries.get(item.instrument)
+      if (cur?.state === 'checking' || cur?.state === 'preparing') {
+        entries.set(item.instrument, { state: 'failed', reason: t`本机服务没有回应` })
+      }
     }
   }
   const prepare = async (items: readonly DailyItem[], retry = false) => {
     for (const item of items) {
       attempted.add(item.instrument)
+      askedWith.set(item.instrument, item.source)
       entries.set(item.instrument, { ...entries.get(item.instrument), state: 'preparing', since: now() })
     }
     changed()
@@ -165,9 +189,9 @@ export function createDailyTracker(client: DailyClient, now: () => number = cloc
       )
       if (fresh.length) void check(fresh)
     },
-    retry(item) {
-      if (entries.get(item.instrument)?.state === 'preparing') return
-      void prepare([item], true)
+    retry(items) {
+      const batch = asList(items).filter((item) => entries.get(item.instrument)?.state !== 'preparing')
+      if (batch.length) void prepare(batch, true)
     },
     subscribe(listener) {
       listeners.add(listener)

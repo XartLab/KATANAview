@@ -331,7 +331,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
             {locked.length > 0 && <span>{lockShown}</span>}
           </span>
           {dailySum.data.length > 0 && (
-            <Button size="sm" onClick={() => dailySum.data.forEach((ref) => daily.retry(ref))}>
+            <Button size="sm" onClick={() => daily.retry(dailySum.data)}>
               {t({ message: '重试', context: '补日K' })}
             </Button>
           )}

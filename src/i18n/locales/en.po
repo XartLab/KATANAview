@@ -21484,6 +21484,7 @@ msgid "本机服务没有 A 股数据源接口"
 msgstr "The local service has no A-share data source endpoint"
 
 #: src/connections/service/service-link.ts
+#: src/connections/sources/daily-prepare.ts
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "本机服务没有回应"
 msgstr "The local service didn't respond"
