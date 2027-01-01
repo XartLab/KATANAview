@@ -30,6 +30,7 @@ export const THEME_LINKS: Readonly<Record<string, ThemeLink>> = {
   'cn-auction-score': { kind: 'none', why: 'other' },
   'cn-popularity': { kind: 'stocks', count: 'cn.hotStocks' },
   'cn-ladder-groups': { kind: 'stocks', count: 'cn.ladder' },
+  'cn-day-trails': { kind: 'stocks', count: 'cn.ladder' },
   'cn-ladder-replay': { kind: 'stocks', count: 'cn.ladder' },
   'cn-limit-up-feed': { kind: 'stocks', count: 'cn.limitUpReasons' },
   'cn-dragon-tiger': { kind: 'stocks', count: 'cn.dragonTigerStocks' },
