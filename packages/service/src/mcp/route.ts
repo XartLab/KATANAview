@@ -338,15 +338,8 @@ function buildLegacySession(service: McpService, scope: McpScope, who: Identity,
   server.setRequestHandler('resources/subscribe', (subscribe) => {
     if (subscribe.params.uri !== uri) throw new ProtocolError(INVALID_PARAMS, UNKNOWN_RESOURCE(subscribe.params.uri))
     if (!session) throw new ProtocolError(INVALID_PARAMS, 'resources/subscribe needs a session')
-    session.unsubscribe ??= mailbox.subscribe(who.name, async (notice) => {
-      const sent = await deliverUpdated(session, uri, notice)
-      // 通知流已经断了：订阅一并清掉，客户端重连后重订。
-      if (!sent) {
-        session.unsubscribe?.()
-        session.unsubscribe = null
-      }
-      return sent
-    })
+    // 通知流断着时只是这一条不算它收到；订阅留着，重连通知流后接着收。
+    session.unsubscribe ??= mailbox.subscribe(who.name, (notice) => deliverUpdated(session, uri, notice))
     return {}
   })
   server.setRequestHandler('resources/unsubscribe', (unsubscribe) => {
@@ -513,6 +506,7 @@ export async function handleMcp(
         body,
         () => buildMcpServer(service, scope, who, version),
         uri,
+        service.keepAliveMs,
         (stream) => {
           const id = Symbol()
           const unsubscribe = scope.mailbox.subscribe(who.name, (notice) => stream.send(noticeMeta(uri, notice)))

@@ -19,12 +19,14 @@ export const REPLY_MS = 50_000
 export type McpScope = { tokens: TokenStore; tools: ToolsStore; mailbox: Mailbox }
 
 /** 可调项（测试里压小）。 */
-export type McpTuning = { windowMs?: number; replyMs?: number; now?: () => number }
+export type McpTuning = { windowMs?: number; replyMs?: number; keepAliveMs?: number; now?: () => number }
 
 export type McpService = {
   readonly pageCalls: PageCallsService
   readonly windowMs: number
   readonly replyMs: number
+  /** 通知流的心跳间隔；不给用 SDK 的默认 15 秒（Node 的 fetch 5 分钟收不到数据就断流）。 */
+  readonly keepAliveMs?: number
   /** 服务的时钟（测试里可换）：限流的响应头按它算「多少秒后回满」。 */
   readonly now: () => number
   of(principal: Principal): McpScope
@@ -65,6 +67,7 @@ export function createMcpService(options: {
     pageCalls: options.pageCalls,
     windowMs: options.tuning?.windowMs ?? WINDOW_MS,
     replyMs: options.tuning?.replyMs ?? REPLY_MS,
+    keepAliveMs: options.tuning?.keepAliveMs,
     now,
     of: (principal) => scopes.get(principal) ?? open(principal),
     resolve(presented) {

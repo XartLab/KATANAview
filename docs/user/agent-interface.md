@@ -55,7 +55,7 @@ k.describe()
    `limit` 取正整数。`messages` 按发送顺序排，提问和回复各算一条。每条有 `sessionId`、`role`（`user` 或 `assistant`）、`message` 和 `sentAt`（UTC 毫秒）。
 3. 用 `tools/call` 调 `chat_reply`，`arguments` 传 `{ "sessionId": "…", "message": "…" }`。`sessionId` 取通知里的 `params._meta.sessionId`（工作台对话 ID），不是 MCP 传输会话 ID。可以连回几条，回复不会再触发通知。
 
-至少一条已订阅的信箱流写入了通知，提问就会保存；没人订阅，或订阅的流全都断开、写入全都失败时回 503，不保存原文，用户需手动重发。通知流断开的订阅会清掉，客户端重连后要重新订阅。
+至少一条已订阅的信箱流写入了通知，提问就会保存；没人订阅，或订阅的流全都断开、写入全都失败时回 503，不保存原文，用户需手动重发。通知流断开的客户端这期间收不到：2026-07-28 的 `subscriptions/listen` 断了要重新调用，2025-11-25 重连 GET 流即可。断开期间漏的用信箱地址加 `?limit=` 补读。
 
 问的是哪根 K 线，看问题里带的摘要。`widget(widgetId)` 查到的是面板**现在**的状态，品种和周期可能已经换了。
 要核对原始记录，时间柱看 `kref:bar/…`，成交看 `kref:fill/…`（[来源标识](../architecture/adr/0043-every-agent-number-cites-its-record.md)）。

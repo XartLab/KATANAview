@@ -271,6 +271,8 @@ export default defineConfig({
       'agentskills.patches/**',
       // 录下的新闻服务响应，原样存（scripts/record-news-fixtures.mjs 写出，重录要得到同样的字节）
       'e2e/fixtures/news/*.json',
+      // 从平台函数表生成（UPDATE_MCP_CONTRACT=1 跑 src/agent/mcp-contract.test.ts），按字节比对
+      'docs/architecture/mcp-tools.contract.json',
     ],
   },
   // 代码检查（Oxlint，带类型信息，#188）。默认规则加 React 插件；关掉的写明为什么。

@@ -6,7 +6,7 @@ import { generateToken } from '../access.ts'
 import { createPageCallsService } from '../page-calls/queue.ts'
 import { createService, type Service } from '../server.ts'
 import { goodHeaders, send } from '../test-support.ts'
-import { createMcpService } from './service.ts'
+import { createMcpService, type McpTuning } from './service.ts'
 
 // MCP chat mailbox 传输（附加流模型，Streamable HTTP 会话 + resources）：
 // resources/list 只列调用方自己的收件箱；订阅后每条用户消息都会推一个不带正文的会话 handle。
@@ -28,10 +28,10 @@ afterEach(async () => {
   await Promise.all(running.splice(0).map((service) => service.close()))
 })
 
-async function boot() {
+async function boot(tuning: McpTuning = {}) {
   const token = generateToken()
   const pageCalls = createPageCallsService()
-  const mcp = createMcpService({ pageCalls })
+  const mcp = createMcpService({ pageCalls, tuning })
   const mailbox = mcp.of('main').mailbox
   const service = createService({ token, allowedOrigins: [ORIGIN], version: '9.9.9', pageCalls, mcp })
   running.push(service)
@@ -472,6 +472,25 @@ describe('通知指向它说的那一条消息', () => {
     ])
   })
 
+  it('心跳帧夹在通知之间：连发的每条都对得上，各收到一次', async () => {
+    const { connect, issue, startChat, promptChat } = await boot({ keepAliveMs: 5 })
+    const { client, updates } = await connect(await issue('alpha'), 'modern')
+    await client.listen({ resourceSubscriptions: [uri] })
+    const idle = () => new Promise((resolve) => setTimeout(resolve, 60))
+    await idle()
+    const asked = ['第一条', '第二条', '第三条', '第四条']
+    const { sessionId } = (await startChat('alpha', asked[0]!)).body.session as { sessionId: string }
+    for (const text of asked.slice(1)) {
+      await idle()
+      expect((await promptChat(sessionId, text)).status).toBe(200)
+    }
+    await until(() => updates.length === asked.length, '每条一个通知')
+    await idle()
+    expect(updates).toHaveLength(asked.length)
+    for (const [index, update] of updates.entries())
+      expect((await readStream(client, handleOf(update))).messages.map((m) => m.message)).toEqual([asked[index]])
+  })
+
   it('另一个订阅者还没收完时就来读：等投递有结果再回，不回空', async () => {
     const { connect, issue, startChat, promptChat, mailbox } = await boot()
     const { client, updates } = await connect(await issue('alpha'), 'modern')
@@ -511,7 +530,7 @@ describe('发送门：没订或全部订阅都断了不留消息（不重试、�
     expect((await readStream(a.client, handle)).messages.map((m) => m.message)).toEqual(['now listening'])
   })
 
-  it('prompt 在流断开后 → 503 stream_disconnected 且库不变；还有一个订阅者在线就算成功，全断了才失败且清掉订阅', async () => {
+  it('prompt 在流断开后 → 503 stream_disconnected 且库不变；还有一个订阅者在线就算成功，全断了才失败', async () => {
     const { connect, issue, startChat, promptChat, mailbox } = await boot()
     const alpha = await issue('alpha')
     const a1 = await connect(alpha)
@@ -530,7 +549,6 @@ describe('发送门：没订或全部订阅都断了不留消息（不重试、�
       body: { error: 'stream_disconnected' },
     })
     expect(mailbox.read('alpha')).toEqual(before)
-    expect(await promptChat(started.sessionId, 'third')).toMatchObject({ body: { error: 'not_subscribed' } })
     const fresh = await connect(alpha)
     await fresh.client.subscribeResource({ uri: 'katana-chat://inbox/alpha' })
     expect((await promptChat(started.sessionId, 'manual resend')).status).toBe(200)
@@ -538,6 +556,61 @@ describe('发送门：没订或全部订阅都断了不留消息（不重试、�
       'second',
       'manual resend',
     ])
+  })
+
+  it('旧协议客户端的通知流断一下又重连：断开期间跳过它，重连后不用重订就接着收', async () => {
+    const { connect, port, issue, raw, startChat, promptChat } = await boot()
+    const alpha = await issue('alpha')
+    const online = await connect(alpha, 'modern')
+    await online.client.listen({ resourceSubscriptions: ['katana-chat://inbox/alpha'] })
+    const auth = { authorization: `Bearer ${alpha}` }
+    const init = await raw('POST', auth, '/mcp', {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'initialize',
+      params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'raw', version: '1' } },
+    })
+    const headers = {
+      ...auth,
+      'mcp-session-id': init.headers['mcp-session-id'] as string,
+      'mcp-protocol-version': '2025-11-25',
+    }
+    await raw('POST', headers, '/mcp', {
+      jsonrpc: '2.0',
+      id: 2,
+      method: 'resources/subscribe',
+      params: { uri: 'katana-chat://inbox/alpha' },
+    })
+    const open = () =>
+      new Promise<{ received: () => string; abort: () => void }>((resolve, reject) => {
+        const req = request(
+          {
+            host: '127.0.0.1',
+            port,
+            path: '/mcp',
+            method: 'GET',
+            headers: { host: `127.0.0.1:${port}`, accept: 'text/event-stream', ...headers },
+            agent: false,
+          },
+          (res) => {
+            let text = ''
+            res.on('data', (chunk) => (text += String(chunk)))
+            res.on('error', () => {})
+            resolve({ received: () => text, abort: () => req.destroy() })
+          },
+        )
+        req.once('error', reject)
+        req.end()
+      })
+    const first = await open()
+    const { sessionId } = (await startChat('alpha', 'first')).body.session as { sessionId: string }
+    await until(() => first.received().includes('resources/updated'), '断开前收到通知')
+    first.abort()
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect((await promptChat(sessionId, 'while away')).status).toBe(200)
+    const again = await open()
+    expect((await promptChat(sessionId, 'back')).status).toBe(200)
+    await until(() => again.received().includes('resources/updated'), '重连后收到通知')
   })
 
   it('原始 GET SSE 流被 abort（活动流断开）→ start 回 503 stream_disconnected 且不留空会话', async () => {

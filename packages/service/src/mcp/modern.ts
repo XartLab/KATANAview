@@ -25,10 +25,14 @@ export async function serveModern(
   body: unknown,
   buildServer: () => Server,
   uri: string,
+  keepAliveMs: number | undefined,
   onListen: (stream: ListenStream) => void,
 ) {
   // 每个 listen 有自己的事件总线。SDK 校验请求头和版本、构造 ack、标注订阅 ID 并在关闭时发出最终结果。
-  const handler = createMcpHandler(buildServer, { legacy: 'reject', keepAliveMs: 0 })
+  const handler = createMcpHandler(buildServer, {
+    legacy: 'reject',
+    ...(keepAliveMs === undefined ? {} : { keepAliveMs }),
+  })
   if (!selectInbox(body, uri)) return toNodeHandler(handler)(request, response, body)
 
   const webRequest = await toWebRequest(request, body)
@@ -39,31 +43,48 @@ export async function serveModern(
     return
   }
 
-  // publish() 只把事件放进 SDK 流。关掉额外的心跳帧，每次取出对应的帧，等 Node 写完才准许信箱落库。
+  // publish() 只把事件放进 SDK 流。这里一直读到流结束，把心跳与通知照次序写出去；
+  // 带着某条通知地址的那一帧写完了，才准许信箱落库。心跳不能关：Node 的 fetch 5 分钟收不到数据就断流。
   const reader = result.body.getReader()
+  const waiting = new Map<string, (error?: Error | null) => void>()
   let closed = false
   const close = () => {
     if (closed) return
     closed = true
     void handler.close()
-    if (!response.destroyed) void reader.read().then(({ value }) => response.end(value))
   }
   response.once('close', close)
   const ack = await reader.read()
   if (ack.done || response.destroyed) return close()
   response.write(ack.value)
+  const pump = async () => {
+    const decoder = new TextDecoder()
+    for (let frame = await reader.read(); !frame.done; frame = await reader.read()) {
+      if (response.destroyed) continue
+      const text = decoder.decode(frame.value)
+      const error = await new Promise<Error | null | undefined>((resolve) => response.write(frame.value, resolve))
+      for (const [handle, written] of waiting) if (text.includes(handle)) written(error)
+    }
+  }
+  void pump()
+    .catch(() => {})
+    .finally(() => {
+      closed = true
+      for (const written of waiting.values()) written()
+      if (!response.destroyed) response.end()
+    })
   onListen({
     close,
-    async send(meta) {
-      if (closed || response.destroyed) return false
-      handler.bus.publish({ kind: 'resource_updated', uri, params: { _meta: meta } })
-      const frame = await reader.read()
-      if (closed || frame.done || response.destroyed) return false
+    send(meta) {
+      if (closed || response.destroyed) return Promise.resolve(false)
+      const handle = JSON.stringify(meta.handle)
       return new Promise<boolean>((resolve, reject) => {
-        response.write(frame.value, (error) => {
+        waiting.set(handle, (error) => {
+          waiting.delete(handle)
           if (error) reject(error)
           else resolve(!closed && !response.destroyed)
         })
+        handler.bus.publish({ kind: 'resource_updated', uri, params: { _meta: meta } })
       })
     },
   })
