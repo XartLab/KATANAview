@@ -2713,11 +2713,6 @@ msgstr "{target} is not a trading day"
 msgid "execution.risk.increasesOnlyClose"
 msgstr "{text}. This order would increase the position; only closing or reducing is allowed"
 
-#. js-lingui-explicit-id
-#: packages/execution/src/risk-guard.ts
-msgid "execution.risk.amendIncreases"
-msgstr "{text}. This order would increase the position; it can only be canceled"
-
 #: src/shell/alerts/alert-notify.ts
 msgid "{time} 成交 {last}"
 msgstr "{time} filled at {last}"
@@ -31918,6 +31913,11 @@ msgstr "This symbol has both cross and isolated positions, so it is unclear whic
 #: src/ui/AgentMark.tsx
 msgid "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
 msgstr "Agent {agent} added or last changed this layer at {when}, and nobody has checked it yet. Look over its parameters and the lines it draws, then mark it once you are satisfied. If the agent changes it again, it goes back to unchecked."
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.reduceOnly.unsupported"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
