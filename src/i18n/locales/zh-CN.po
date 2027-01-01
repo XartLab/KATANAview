@@ -33185,6 +33185,10 @@ msgstr "这笔成交"
 msgid "进入工作台"
 msgstr "进入工作台"
 
+#: src/shell/onboarding/Onboarding.tsx
+msgid "进去后绑定"
+msgstr "进去后绑定"
+
 #. placeholder {0}: today.included
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "进合成的成分只有 {0} 个（至少 {FEAR_GREED_MIN_PARTS} 个）"

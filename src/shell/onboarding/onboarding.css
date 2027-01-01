@@ -1,6 +1,7 @@
-/* 初始化界面：左栏一问，右边是缩小的真工作台。动画只用 transform 和 opacity（放大收尾的圆角除外）。 */
+/* 初始化界面：左栏一问，右边是缩小的真工作台。动画只用 transform 和 opacity（放大收尾的圆角、标题逐字对焦除外）。 */
 :root {
   --ease-onb: cubic-bezier(0.23, 1, 0.32, 1);
+  --onb-spring: cubic-bezier(0.34, 1.7, 0.5, 1);
   /* 开场到最后一步同一个底：近黑。 */
   --onb-canvas: color-mix(in srgb, black 95.6%, white);
 }
@@ -33,6 +34,11 @@ html[data-onb='enter'] .kc-app {
   transition:
     transform 520ms cubic-bezier(0.32, 0.72, 0, 1),
     border-radius 520ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* 台上的工作台是一张画面：不露滚动条。 */
+html[data-onb] .kc-app * {
+  scrollbar-width: none;
 }
 
 .kc-onb-scrim,
@@ -115,37 +121,50 @@ html[data-onb='enter'] .kc-app {
   width: 100%;
 }
 
-/* 新行依次错开 35ms 从下 12px 进入；标题和按钮跟着这一页一起。 */
-.kc-onb-question,
+/* 标题一个字一个字对上焦；新行依次错开，从下面虚着进来。 */
+.kc-onb-question > span {
+  display: inline-block;
+  animation: kc-onb-letter 520ms var(--ease-onb) backwards;
+  animation-delay: calc(var(--order) * 34ms);
+}
+
+@keyframes kc-onb-letter {
+  from {
+    opacity: 0;
+    filter: blur(12px);
+    transform: translateY(0.4em) scale(1.25);
+  }
+}
+
 .kc-onb-rows > div,
 .kc-onb-next {
-  animation: kc-onb-in 260ms var(--ease-onb) backwards;
+  animation: kc-onb-in 420ms var(--ease-onb) backwards;
 }
 
 .kc-onb-rows > div:nth-child(1) {
-  animation-delay: 35ms;
+  animation-delay: 120ms;
 }
 
 .kc-onb-rows > div:nth-child(2) {
-  animation-delay: 70ms;
+  animation-delay: 175ms;
 }
 
 .kc-onb-rows > div:nth-child(3) {
-  animation-delay: 105ms;
+  animation-delay: 230ms;
 }
 
 .kc-onb-rows > div:nth-child(4) {
-  animation-delay: 140ms;
+  animation-delay: 285ms;
 }
 
 .kc-onb-next {
-  animation-delay: 175ms;
+  animation-delay: 340ms;
 }
 
 @keyframes kc-onb-in {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(14px);
   }
 }
 
@@ -240,6 +259,66 @@ html[data-onb='enter'] .kc-app {
   margin-left: auto;
 }
 
+/* 悬停：标志往前凑，叠着的两枚分开；选中：弹一下。 */
+.kc-onb .kc-onb-row .kc-onb-logos,
+.kc-onb .kc-onb-row .kc-onb-logos > * {
+  transition: transform 320ms var(--onb-spring);
+}
+
+.kc-onb .kc-onb-row:is(:hover, :focus-visible) .kc-onb-logos {
+  transform: translateX(3px) scale(1.14);
+
+  & > * + * {
+    transform: translateX(5px);
+  }
+}
+
+.kc-onb .kc-onb-row[aria-pressed='true'] .kc-onb-logos > * {
+  animation: kc-onb-pop 460ms var(--onb-spring);
+}
+
+/* 行情还在路上：等过半秒，标志轻轻呼吸。 */
+.kc-onb .kc-onb-row[data-waiting] .kc-onb-logos {
+  animation: kc-onb-breathe 900ms 500ms ease-in-out infinite alternate;
+}
+
+@keyframes kc-onb-breathe {
+  to {
+    opacity: 0.35;
+  }
+}
+
+@keyframes kc-onb-pop {
+  from {
+    transform: scale(0.6) rotate(-14deg);
+  }
+}
+
+/* 色样的小 K 线一根根长出来，悬停和选中时再长一遍。 */
+.kc-onb-candles g {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: kc-onb-candle 420ms var(--onb-spring) backwards;
+  animation-delay: calc(260ms + var(--order) * 55ms);
+}
+
+.kc-onb .kc-onb-row:is(:hover, [aria-pressed='true']) .kc-onb-candles g {
+  animation-name: kc-onb-candle-again;
+  animation-delay: calc(var(--order) * 45ms);
+}
+
+@keyframes kc-onb-candle {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes kc-onb-candle-again {
+  from {
+    transform: scaleY(0);
+  }
+}
+
 .kc-onb-form {
   padding: var(--space-2) 0 var(--space-3) var(--space-4);
 }
@@ -280,6 +359,17 @@ html[data-onb='enter'] .kc-app {
 
   &[aria-current='step'] {
     opacity: 1;
+    animation: kc-onb-fill 480ms var(--ease-onb);
+  }
+}
+
+@keyframes kc-onb-fill {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
   }
 }
 

@@ -18,7 +18,6 @@ import { openSourceIds, providerName } from '../../connections/connect/connectio
 import { useServiceSources } from '../../connections/sources/data-sources'
 import { sourceFor } from '../../connections/sources/sources'
 import { readCapabilities } from '../../connections/connect/connection-capabilities'
-import { providerChoices } from '../../connections/connect/connection-list'
 import type { ConnectionSummary } from '../../connections/connect/connection-summary'
 import { localService } from '../../connections/service/local-service'
 import type { ShellDialog } from '../../panels/kit/types'
@@ -28,10 +27,8 @@ import { AssetIcon } from '../../ui/AssetIcon'
 import { Button } from '../../ui/Button'
 import { scheduleAnimationFrame } from '../../time/ui-clock'
 import type { ConsoleController } from '../../workspace/store'
-import { ConnectionForm } from '../connections/ConnectionForm'
 import { useLocalService } from '../connections/LocalServiceStatus'
 import { PAPER as PAPER_PROVIDER, ProviderMark } from '../connections/ProviderMark'
-import { useConnectionRows } from '../connections/use-connection-rows'
 import { usePaperAccounts } from '../connections/use-paper-accounts'
 import { CustomColorRow } from '../settings/CustomColorRow'
 import { SCHEME_NAMES } from '../settings/scheme-names'
@@ -43,7 +40,7 @@ import '../../styles/connections.css'
 import './onboarding.css'
 
 // 第一次打开的初始化界面：真工作台缩在右边，左边一次只问一句话；答完放大进去。
-// 连账户用现有的连接表单，原地展开；这里不碰密钥。
+// 账户这一问只选用哪家，不填密钥；选了还没连的，进工作台后打开连接窗，随时能关。
 
 /** 两只 A 股的徽标按行业画（company-marks，原创图形，不用公司商标）。 */
 const BADGES = { '600519': { venue: 'XSHG', motif: 'bottle' }, '300750': { venue: 'XSHE', motif: 'battery' } } as const
@@ -80,13 +77,14 @@ const LAST = QUESTIONS.length - 1
 const LEAVE_MS = 520
 /** 服务起得慢不算出错：过这么久还没连上才说。 */
 const GRACE_MS = 4000
+const DWELL_MS = 140
+const SETTLE_MS = 460
 const PAPER = 'paper'
 const TEXT_FIELD = 'input, textarea, select, [contenteditable="true"]'
 
-/** 换色走外观唯一的那一处（applyAppearance），只画不存；工作台淡入 200ms 把这一下接住。 */
+/** 换色走外观唯一的那一处（applyAppearance），只画不存。 */
 function paint(appearance: Appearance) {
   applyAppearance(document.documentElement, appearance, false)
-  document.querySelector('.kc-app > .kc-stage-row')?.animate([{ opacity: 0.4 }, { opacity: 1 }], 200)
 }
 
 export function Onboarding({
@@ -109,13 +107,14 @@ export function Onboarding({
   const [leaving, setLeaving] = useState(false)
   const [markets, setMarkets] = useState<ReadonlySet<Market>>(() => new Set<Market>(['crypto']))
   const [peek, setPeek] = useState<Market | null>(null)
+  /** 正在等哪个市场的行情。 */
+  const [waiting, setWaiting] = useState<Market | null>(null)
   const [account, setAccount] = useState(PAPER)
   const [late, setLate] = useState(false)
   const column = useRef<HTMLDivElement>(null)
 
   const appearance = useSelector(controller.store, (state) => state.prefs.appearance)
   const service = useLocalService()
-  const server = useConnectionRows()
   const paper = usePaperAccounts(controller)
 
   useLayoutEffect(openStage, [])
@@ -133,8 +132,20 @@ export function Onboarding({
   useEffect(() => {
     const symbol = shown && MARKET_SYMBOL[shown]
     if (symbol && !sourceFor(symbol, connections ? connections.split(',') : [])) return
-    return switchPreview(chartNow(), symbol)
-  }, [shown, connections, sources])
+    // 鼠标划过不算，停住才换；换页那一下等新一页进完场再换回来。
+    let cancel = () => {}
+    const timer = setTimeout(
+      () => {
+        setWaiting(shown)
+        cancel = switchPreview(chartNow(), symbol, () => setWaiting(null))
+      },
+      peek ? DWELL_MS : SETTLE_MS,
+    )
+    return () => {
+      clearTimeout(timer)
+      cancel()
+    }
+  }, [shown, connections, sources, peek])
   // 收尾、跳过、Esc 都从这里还原：预览的品种与悬停的颜色都不落盘。
   const restore = useEffectEvent(() => {
     endPreview()
@@ -164,7 +175,9 @@ export function Onboarding({
     enterStage()
     setTimeout(() => {
       onClose()
-      scheduleAnimationFrame(focusChart)
+      if (account !== PAPER && !linked(account))
+        openDialog({ type: 'connections', page: 'connections', add: { provider: account } })
+      else scheduleAnimationFrame(focusChart)
     }, LEAVE_MS)
   }
   const change = (to: number) => {
@@ -248,8 +261,12 @@ export function Onboarding({
         <div className="kc-onb-column" ref={column}>
           {!intro && (
             <div className="kc-onb-page" key={step}>
-              <DialogTitle bare className="kc-onb-question">
-                {i18n._(QUESTIONS[step]!)}
+              <DialogTitle bare className="kc-onb-question" aria-label={i18n._(QUESTIONS[step]!)}>
+                {Array.from(i18n._(QUESTIONS[step]!)).map((letter, index) => (
+                  <span key={index} aria-hidden="true" style={{ '--order': index } as CSSProperties}>
+                    {letter}
+                  </span>
+                ))}
               </DialogTitle>
 
               <div className="kc-onb-rows">
@@ -261,8 +278,8 @@ export function Onboarding({
                         markets.has(id),
                         {
                           onClick: () => toggle(id),
+                          'data-waiting': waiting === id || undefined,
                           onPointerEnter: () => setPeek(id),
-                          onPointerLeave: () => setPeek(null),
                           onFocus: () => setPeek(id),
                         },
                         <>
@@ -291,21 +308,10 @@ export function Onboarding({
                           <span>{provider === PAPER ? t`先用模拟账户` : providerName(provider)}</span>
                           {provider === PAPER
                             ? account === PAPER && <Equity amount={Number(paper[0]?.paper?.initialCash ?? 0)} />
-                            : linked(provider) && <small>{t`已连接`}</small>}
+                            : (linked(provider) || account === provider) && (
+                                <small>{linked(provider) ? t`已连接` : t`进去后绑定`}</small>
+                              )}
                         </>,
-                      )}
-                      {provider !== PAPER && account === provider && !linked(provider) && (
-                        <div className="kc-onb-form">
-                          <ConnectionForm
-                            mode={{ kind: 'add', provider }}
-                            providers={providerChoices([])}
-                            vault={server.rows?.vault ?? null}
-                            rows={server.rows?.rows ?? []}
-                            controller={controller}
-                            onPaper={() => setAccount(PAPER)}
-                            onDone={() => void server.refresh()}
-                          />
-                        </div>
                       )}
                     </div>
                   ))}
@@ -378,7 +384,7 @@ export function Onboarding({
   )
 }
 
-/** 旧一页原样留个影子向上淡出；新页照常进场，不用等它，连着按也不排队。 */
+/** 旧一页原样留个影子，退到远处虚掉；新页照常进场，不用等它，连着按也不排队。 */
 function leaveGhost(column: HTMLElement) {
   const page = column.querySelector<HTMLElement>('.kc-onb-page:not([data-ghost])')
   if (!page) return
@@ -389,10 +395,16 @@ function leaveGhost(column: HTMLElement) {
   for (const node of ghost.querySelectorAll('[id]')) node.removeAttribute('id')
   ghost.style.top = `${page.offsetTop - column.scrollTop}px`
   column.append(ghost)
-  const fade = ghost.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-8px)' }], {
-    duration: 260,
-    easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
-  })
+  const fade = ghost.animate(
+    [
+      { opacity: 1, filter: 'blur(0)' },
+      { opacity: 0, filter: 'blur(10px)', scale: '0.94' },
+    ],
+    {
+      duration: 320,
+      easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+    },
+  )
   fade.onfinish = () => ghost.remove()
 }
 
@@ -425,8 +437,8 @@ const CANDLES = [
 function Candles({ up, down }: { up: string; down: string }) {
   return (
     <svg className="kc-onb-candles" viewBox="0 0 40 22" aria-hidden="true">
-      {CANDLES.map(([x, top, bottom, rises]) => (
-        <g key={x} style={{ fill: rises ? up : down }}>
+      {CANDLES.map(([x, top, bottom, rises], index) => (
+        <g key={x} style={{ fill: rises ? up : down, '--order': index } as CSSProperties}>
           <rect x={x + 2} y={top - 3} width="1" height={bottom - top + 6} />
           <rect x={x} y={top} width="5" height={bottom - top} />
         </g>

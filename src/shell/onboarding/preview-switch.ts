@@ -6,8 +6,11 @@ import { setPreviewSymbol } from '../../workspace/preview-symbol'
 // 换预览品种时，旧画面原样盖在工作台上，等图表自己的那份 K 线到手、盘口和下单两块也不在加载了，再一起揭开。
 // 数据只由图表取一次；取不到就换回原来的品种，右边从头到尾没有空图。
 
-const POLL_MS = 100
+const POLL_MS = 60
 const GIVE_UP_MS = 10_000
+const FADE_MS = 240
+/** 工作台里会停在半中间的滚动区。逐个元素问滚到哪要强制排版，太慢。 */
+const SCROLLERS = '.kc-ob-scroll, .kc-ot'
 const BUSY = /加载中|正在加载|正在取/u
 
 let cover: HTMLElement | null = null
@@ -45,17 +48,25 @@ function freeze() {
   row.querySelectorAll('canvas').forEach((source, index) => {
     if (source.width && source.height) canvases[index]?.getContext('2d')?.drawImage(source, 0, 0)
   })
-  const copies = copy.querySelectorAll('*')
-  row.querySelectorAll('*').forEach((source, index) => {
-    const target = copies[index]
-    if (target && (source.scrollTop || source.scrollLeft)) target.scrollTo(source.scrollLeft, source.scrollTop)
+  const copies = copy.querySelectorAll(SCROLLERS)
+  row.querySelectorAll(SCROLLERS).forEach((source, index) => {
+    copies[index]?.scrollTo(source.scrollLeft, source.scrollTop)
   })
   cover = copy
 }
 
-export function liftCover() {
-  cover?.remove()
+/** 揭开盖子：旧画面淡掉。只动透明度，显卡自己做，主线程忙也不掉帧。 */
+function fadeCover() {
+  const old = cover
   cover = null
+  if (!old) return
+  old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS, easing: 'ease-out', fill: 'forwards' }).onfinish =
+    () => old.remove()
+}
+
+export function liftCover() {
+  cover = null
+  for (const old of document.querySelectorAll('.kc-onb-freeze')) old.remove()
 }
 
 /** 初始化界面关掉时：忘掉预览，揭开盖子。 */
@@ -65,7 +76,7 @@ export function endPreview() {
   setPreviewSymbol(null)
 }
 
-export function switchPreview(chart: PreviewChart, symbol: string | null): () => void {
+export function switchPreview(chart: PreviewChart, symbol: string | null, settled: () => void): () => void {
   // 现在这张图本来就没画出来时没有可保住的旧画面，直接换。
   if (symbol !== showing && ready(chart, showing)) freeze()
   setPreviewSymbol(symbol)
@@ -83,7 +94,8 @@ export function switchPreview(chart: PreviewChart, symbol: string | null): () =>
       setPreviewSymbol(wanted)
       return
     } else if (waited < GIVE_UP_MS) return
-    liftCover()
+    fadeCover()
+    settled()
     stop()
   }, POLL_MS)
   return stop

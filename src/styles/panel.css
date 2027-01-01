@@ -2831,6 +2831,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
+  scrollbar-width: none;
 }
 .kc-ob-grid {
   height: 100%;

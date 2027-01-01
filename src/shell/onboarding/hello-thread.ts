@@ -71,7 +71,11 @@ const STEP = 1.5
 /** 笔迹与走势都用这么多段，一段对一段。 */
 const SEGMENTS = 900
 
-const LEAD_MS = 350
+const LEAD_MS = 120
+const CALM_FRAME_MS = 26
+const CALM_FRAMES = 14
+/** 最多等这么久，电脑一直忙也照样开写。 */
+const HOLD_PEN_MS = 2600
 const WRITE_MS = 2500
 const HOLD_MS = 650
 const UNWIND_MS = 1700
@@ -328,6 +332,11 @@ export function playHello(
   let wordLength = 0
   let priceLength = 0
   let clock = 0
+  let calm = 0
+  let held = 0
+  let looked = 0
+  let drawn = false
+  let writing = false
   let rate = 1
   let last = 0
   let waited = 0
@@ -381,6 +390,19 @@ export function playHello(
   const draw = (now: number) => {
     const delta = last ? Math.min(now - last, 50) : 0
     last = now
+    if (!writing) {
+      // 工作台还在底下装：它占着主线程时落笔会一顿一顿，等连着几帧都稳了再写。
+      if (!drawn && held >= looked) {
+        looked = held + 200
+        const source = chart()
+        drawn = !!source && candleColumns(source).length > 0
+      }
+      calm = drawn && delta < CALM_FRAME_MS ? calm + 1 : 0
+      held += delta
+      writing = calm >= CALM_FRAMES || held > HOLD_PEN_MS
+      cancel = scheduleAnimationFrame(draw)
+      return
+    }
     clock += delta * (unwound < 0 ? rate : 1)
     context.clearRect(0, 0, view.width, view.height)
     const written = LEAD_MS + WRITE_MS + HOLD_MS

@@ -29,6 +29,7 @@ import { requestReport } from './panels/kit/order/report-request'
 import { clearStrategyRunDraft, setStrategyRunDraft } from './panels/kit/strategy-run-draft'
 import type { ConsoleController } from './workspace/store'
 import { scriptPanel } from './workspace/script-panel'
+import { onboardingPending } from './shell/onboarding/onboarding-model'
 
 function WorkspaceNotFound() {
   const { t } = useLingui()
@@ -54,7 +55,8 @@ export function createConsoleRouter(controller: ConsoleController, history: Rout
     validateSearch: (search: Record<string, unknown>): { enter?: true } =>
       search.enter === true || search.enter === 'true' || search.enter === '1' ? { enter: true } : {},
     beforeLoad: async ({ search }) => {
-      if (!search.enter) return
+      // 第一次打开先见初始化界面，它自己有开场；开屏页从第二次起出现。
+      if (!search.enter && !onboardingPending()) return
       const id = (await controller.freeWorkspaceId()) ?? controller.store.state.workspace.activeWorkspaceId
       throw redirect({ to: '/w/$workspaceId', params: { workspaceId: id }, replace: true })
     },
