@@ -39,7 +39,7 @@ describe('startServiceFor 交接文件隔离（#3161）', () => {
 
     // 三个服务用各自的管理 token 建车道都必须成功（共用交接文件时会连到别人的服务回 401）。
     const lanes = await Promise.all(services.map((service) => service.lane(NOW)))
-    expect(new Set(lanes.map((lane) => lane.url)).size).toBe(3)
+    expect(new Set(lanes.map((lane) => lane.endpoint.url)).size).toBe(3)
 
     const first = services[0]!
     const second = services[1]!
@@ -53,7 +53,7 @@ describe('startServiceFor 交接文件隔离（#3161）', () => {
 
     // 停止第一个服务后，其余服务仍能正常建车道。
     const laneAfter = await second.lane(NOW + 1000)
-    expect(laneAfter.url).toBe(second.handoff.url)
+    expect(laneAfter.endpoint.url).toBe(second.handoff.url)
   }, 30_000)
 
   it('显式传入 KATANA_SERVICE_HANDOFF 时按调用方路径写交接文件，停服务只删该文件不删父目录', async () => {
