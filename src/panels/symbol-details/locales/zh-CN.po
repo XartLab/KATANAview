@@ -663,10 +663,6 @@ msgstr "盘口没在实时推送，下面的数是最后一次收到的"
 msgid "盘口没在实时推送，这是用断开前最后收到的盘口算的，现在可能已经变了"
 msgstr "盘口没在实时推送，这是用断开前最后收到的盘口算的，现在可能已经变了"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "笔记"
-msgstr "笔记"
-
 #: src/panels/symbol-details/SequenceNav.tsx
 msgid "第 {at} / {total} 只"
 msgstr "第 {at} / {total} 只"
