@@ -8,9 +8,9 @@ import {
   PRESETS,
   indicatorDef,
   presetsFor,
-  requirementOf,
   searchIndicators,
 } from './indicators'
+import { requirementOf } from './indicator-needs'
 import { layerDef, layerInputs, studyLabel, studySpecs } from './studies'
 
 describe('指标注册表', () => {

@@ -386,6 +386,8 @@ export type StudyDef = {
   clock?: 'minute'
   /** 算法按需下载的指标：下完没有（下完前 compute 给空输出）。变了图要重算。 */
   ready?: () => boolean
+  /** 算法按需下载的指标：触发下载对应算法块，下完后 resolve。 */
+  load?: () => Promise<void>
   /** 这个指标会给的读数说明（StudyOutput.notes）：键与英文默认，宿主据此备好 `study.<id>.text.<键>` 的翻译。 */
   notes?: readonly (readonly [key: string, text: string])[]
   inputs: StudyInput[]

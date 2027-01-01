@@ -41,14 +41,13 @@ import {
   placementName,
   indicatorDef,
   needName,
-  needOf,
   presetsFor,
-  requirementOf,
   searchIndicators,
   type IndicatorCategory,
   type IndicatorDef,
   type IndicatorPreset,
 } from './indicators'
+import { needOf, requirementOf } from './indicator-needs'
 import { pointerPick } from '../../../ui/hover-props'
 
 // 指标库照 OpenMarket 的浮层搜索：顶部收藏 / 构建、大搜索框、来源（内置 / 我的脚本）、分类小标签、发现 / 全部。

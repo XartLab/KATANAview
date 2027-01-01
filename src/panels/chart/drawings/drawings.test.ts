@@ -11,11 +11,11 @@ import {
   DRAWING_GROUPS,
   hotkeyDrawTool,
   MEASURE_GROUP,
-  placementHint,
   toolIcon,
   type DrawingTool,
   visibleTools,
 } from './drawings'
+import { placementHint } from './placement-hint'
 
 // 绘图栏的清单（#1037）：每个有 kind 的工具都是引擎里有的种类，id 不重复，一个 kind 只出现一次，
 // 手绘（按住画）与变长折线（双击结束）只许是画笔、荧光笔、折线、路径、Ghost feed 这五种（#1056）；文字、图片、表格由 #1038 的行内编辑框与对话框接，只许在「文本」组里。

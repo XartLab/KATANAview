@@ -5,7 +5,7 @@ import { useSelector } from '@tanstack/react-store'
 import { ArrowRightToLine } from 'lucide-react'
 import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import type { PanelContext } from '../kit/types'
-import { heatmapFollowing, heatmapViews } from './HeatmapBody'
+import { heatmapFollowing, heatmapViews } from './heatmap-bridge'
 
 /** 回到实时：时间轴、价格重新跟着实时走（缩放不变）。正跟着实时时按不了。 */
 export const goLive = (ctx: PanelContext) => heatmapViews.get(ctx.instance.id)?.live()

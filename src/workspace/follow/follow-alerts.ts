@@ -2,7 +2,6 @@
 import type { AlertWatch, PriceAlert } from '@katanaview/alerts'
 import { subscribeStudyModules } from '@katanaview/chart'
 import type { AlertMirror } from '../../connections/service/alerts-mirror'
-import { followWatch } from '../../panels/chart/alerts/watch-lines'
 import type { PanelInstance } from '../../panels/kit/types'
 import type { ConsoleController } from '../store'
 
@@ -14,6 +13,26 @@ import type { ConsoleController } from '../store'
 /** 拖画线、连着调参数时等手停下来再发，毫秒。 */
 const SETTLE_MS = 600
 
+type FollowWatch = typeof import('../../panels/chart/alerts/watch-lines').followWatch
+
+let cachedFollowWatch: FollowWatch | null = null
+let loadingFollowWatch: Promise<FollowWatch> | null = null
+
+function loadFollowWatch(): Promise<FollowWatch> {
+  if (!loadingFollowWatch) {
+    loadingFollowWatch = import('../../panels/chart/alerts/watch-lines')
+      .then((mod) => {
+        cachedFollowWatch = mod.followWatch
+        return mod.followWatch
+      })
+      .catch((error: unknown) => {
+        loadingFollowWatch = null
+        throw error
+      })
+  }
+  return loadingFollowWatch
+}
+
 type Deps = {
   controller: Pick<ConsoleController, 'alertAction' | 'ownWidget'> & {
     store: { subscribe: (listener: () => void) => { unsubscribe: () => void } }
@@ -24,7 +43,9 @@ type Deps = {
 }
 
 const changeOf = (alert: PriceAlert, widget: PanelInstance) =>
-  followWatch(alert as PriceAlert & { watch: AlertWatch }, widget, widget.config.settings.priceScale === 'log')
+  cachedFollowWatch
+    ? cachedFollowWatch(alert as PriceAlert & { watch: AlertWatch }, widget, widget.config.settings.priceScale === 'log')
+    : null
 
 export function followAlerts({
   controller,
@@ -35,11 +56,12 @@ export function followAlerts({
   const sent = new Map<string, PanelInstance>()
   const told = new Set<string>()
   let timer: ReturnType<typeof setTimeout> | null = null
+  let stopped = false
 
   const compare = () => {
     timer = null
     const { book, link } = mirror.get()
-    if (link !== 'online') return
+    if (link !== 'online' || !cachedFollowWatch) return
     for (const alert of book.alerts) {
       if (!alert.watch) continue
       const widget = controller.ownWidget(alert.watch.panel)
@@ -62,7 +84,7 @@ export function followAlerts({
   /** 松手就先说一声「正在换」，等新的送到之前服务不拿旧的判。 */
   const announce = () => {
     const { book, link } = mirror.get()
-    if (link !== 'online') return
+    if (link !== 'online' || !cachedFollowWatch) return
     for (const alert of book.alerts) {
       const widget = alert.watch && controller.ownWidget(alert.watch.panel)
       if (!alert.watch || !widget || sent.get(alert.id) === widget || told.has(alert.id)) continue
@@ -75,10 +97,17 @@ export function followAlerts({
   let looked: readonly unknown[] = []
   const later = () => {
     const { book, link } = mirror.get()
-    const now = [
-      link,
-      ...book.alerts.flatMap((alert) => (alert.watch ? [alert, controller.ownWidget(alert.watch.panel)] : [])),
-    ]
+    const watched = book.alerts.flatMap((alert) => (alert.watch ? [alert, controller.ownWidget(alert.watch.panel)] : []))
+    if (watched.length > 0 && !cachedFollowWatch) {
+      void loadFollowWatch().then(
+        () => {
+          if (!stopped) later()
+        },
+        () => {},
+      )
+      return
+    }
+    const now = [link, ...watched]
     if (now.length === looked.length && now.every((item, index) => item === looked[index])) return
     looked = now
     announce()
@@ -96,6 +125,7 @@ export function followAlerts({
   ]
   later()
   return () => {
+    stopped = true
     if (timer !== null) clearTimeout(timer)
     for (const subscription of subscriptions) subscription.unsubscribe()
   }

@@ -95,7 +95,7 @@ import { createTicketPriceInbox, type TicketPrice } from '../panels/kit/order/ti
 import { pickTradeAccount, tradableAccounts } from '../panels/kit/order/trade-accounts'
 import { ledgerOutcome, type LedgerOutcome } from '../ledger/outcome'
 import { parseHelpAddress } from '../panels/help/help-address'
-import { isHelpDoc } from '../panels/help/help-docs'
+import { isHelpDoc } from '../panels/help/help-registry'
 import { postReveal } from '../panels/help/help-reveal'
 import { createLinkBridge, type BridgeMessage, type LinkBridge } from '../panels/kit/link-bridge'
 import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'

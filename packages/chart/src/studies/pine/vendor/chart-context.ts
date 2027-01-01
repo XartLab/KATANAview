@@ -58,12 +58,7 @@ export function symbolBarsOf(requests: SymbolRequest[], chart?: ChartContext): B
   return out as Bar[][]
 }
 
-/** Symbol tick (PineScript `syminfo.mintick`); fallback 0.01 */
-export function mintickOf(chart?: ChartContext): number {
-  if (chart?.mintick !== undefined) return chart.mintick
-  if (chart?.minmove !== undefined && chart.pricescale !== undefined) return chart.minmove / chart.pricescale
-  return 0.01
-}
+export { mintickOf } from './mintick'
 
 /**
  * Session hours of the symbol (the hours of `chart.session`, a string or the `session` of a session object), e.g.

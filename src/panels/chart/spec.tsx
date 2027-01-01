@@ -43,7 +43,7 @@ import { Tooltip } from '../../ui/Tooltip'
 import { canvasFields, gridFields } from './appearance/canvas-appearance'
 import { ChartTypeIcon } from './appearance/ChartTypeIcon'
 import { chartTypeEntries } from './appearance/chart-type-menu'
-import { goToDateEntry, noData } from './context-menu'
+import { goToDateEntry, noData } from './menu-common'
 import { ALL_DRAWING_TOOLS, visibleTools } from './drawings/drawings'
 import { indicatorDef } from './indicators/indicators'
 import {
