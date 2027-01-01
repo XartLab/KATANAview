@@ -20,7 +20,7 @@ import { MarkCounter } from '../../ui/MarkCounter'
 import { Segmented } from '../../ui/Segmented'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
-import { entryTitle, jumpSession, linkName, outageText, sourceLabel } from './inbox-view'
+import { alertChartTarget, entryTitle, jumpSession, linkName, outageText, sourceLabel } from './inbox-view'
 import { copyText, downloadMarkdown } from '../kit/export-markdown'
 import { ReportText } from './ReportText'
 import { useInbox } from './use-inbox'
@@ -50,6 +50,7 @@ export function InboxBody() {
   const rows = useMemo(() => foldOutages(inbox.entries), [inbox.entries])
   const shown = rows.find((row) => row.entry.id === chosen) ?? rows[0] ?? null
   const current = shown?.entry ?? null
+  const chartTarget = current ? alertChartTarget(current) : null
   const advice = useMemo(
     () => new Map(inbox.entries.map((entry) => [entry.id, reportAdviceCount(entry.body)])),
     [inbox.entries],
@@ -193,6 +194,11 @@ export function InboxBody() {
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
+                {chartTarget && (
+                  <Button size="sm" onClick={() => host.showAlertOnChart(chartTarget.symbol, chartTarget.at)}>
+                    {t`看图`}
+                  </Button>
+                )}
                 {jumpSession(current, agent.connected) && (
                   <Button size="sm" onClick={() => jump(current)}>
                     {t`回到会话`}

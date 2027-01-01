@@ -190,7 +190,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   }
   const addSymbols = () => addWatchlistSymbols(ctx, lists)
   const openSymbol = (symbol: string) => {
-    const error = selectWatchlistSymbol(ctx, symbol)
+    const error = selectWatchlistSymbol(ctx, symbol, host)
     setSaid(error === null ? null : { list: list.id, text: error, bad: true })
   }
   const onSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -336,9 +336,6 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
             </Button>
           )}
         </p>
-      )}
-      {ctx.instance.group === null && refs.length > 0 && (
-        <p className="kc-wl-note is-foot">{t`没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开`}</p>
       )}
       {/* 状态一直挂着、只换字：读屏才念得出来。 */}
       <p className={`kc-wl-message${message?.bad ? ' is-bad' : ''}`} role="status">

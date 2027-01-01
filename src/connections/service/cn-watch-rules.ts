@@ -7,7 +7,11 @@ import type { ServiceEndpoint } from './local-service'
 // A 股异动规则的客户端（#3038）：本机服务的 /watch/cn/rules（packages/service/src/watch/cn-watch-route.ts）。规则存在服务里、判定也在服务里，
 // 页面关着照判；这里只读规则与每条规则最近一次的结论，增删改。校验跟服务是同一份（市场包 parseRuleDraft），服务回的错照字段标出来。
 
-export type CnRuleStatus = { check: CnRuleCheck | null; last: { at: number; name: string } | null; today: number }
+export type CnRuleStatus = {
+  check: CnRuleCheck | null
+  last: { at: number; name: string; symbol?: string } | null
+  today: number
+}
 
 export type CnWatchView = {
   at: number

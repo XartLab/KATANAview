@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { parseSymbolRef } from '@katanaview/market/catalog'
+import { CN_WATCH_CODES } from '@katanaview/market/cn-watch'
 import { t } from '@lingui/core/macro'
 import type { ChatSession } from '../../connections/agent/chat-backend'
 import {
@@ -66,6 +68,42 @@ export const outageText = (outages: readonly Outage[]): string =>
         : `- ${t`${formatDateTime(from)} 记下断线，${formatDateTime(to)} 恢复`}`,
     )
     .join('\n')
+
+type AlertChartTarget = { symbol: string; at: number }
+
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 解析旧版服务端写入收件箱的固定中文标题，非界面文字
+const ALERT_TITLE_PREFIXES = ['提醒触发：', '错过的提醒：'] as const
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 解析旧版服务端写入收件箱的固定中文正文，非界面文字
+const ALERT_BODY_PREFIXES = ['**提醒触发**', '**错过的提醒**'] as const
+const ALERT_SUBJECT_LINE = /^- \u5bf9\u8c61\uff1a(.+)$/m
+
+function symbolTarget(raw: string | undefined): string | null {
+  const text = raw?.trim() ?? ''
+  if (!text || /[\s\u3001,\uff0c]/.test(text)) return null
+  return parseSymbolRef(text).venue !== null ? text : null
+}
+
+/** 带具体品种的提醒条目（价格告警、A 股个股/封单异动，及旧版价格告警正文）：能点「看图」跳到触发那一根。 */
+export function alertChartTarget(entry: InboxEntry): AlertChartTarget | null {
+  if (entry.facts) {
+    if (entry.facts.kind === CN_WATCH_CODES.board) return null
+    const symbol = symbolTarget(entry.facts.subject)
+    return symbol ? { symbol, at: entry.ts } : null
+  }
+  if (entry.source !== SOURCE_ALERTS) return null
+  for (const prefix of ALERT_TITLE_PREFIXES) {
+    if (entry.title?.startsWith(prefix)) {
+      const symbol = symbolTarget(entry.title.slice(prefix.length))
+      if (symbol) return { symbol, at: entry.ts }
+    }
+  }
+  if (ALERT_BODY_PREFIXES.some((prefix) => entry.body.startsWith(prefix))) {
+    const matched = entry.body.match(ALERT_SUBJECT_LINE)
+    const symbol = symbolTarget(matched?.[1])
+    if (symbol) return { symbol, at: entry.ts }
+  }
+  return null
+}
 
 /** 第一页（每次拉新的）接上已经往旧翻出来的那几页，同一条只留一份。 */
 export function mergePages(first: readonly InboxEntry[], older: readonly InboxEntry[]): InboxEntry[] {

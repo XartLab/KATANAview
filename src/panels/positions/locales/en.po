@@ -190,10 +190,6 @@ msgstr "Margin / leverage"
 msgid "保证金率"
 msgstr "Margin ratio"
 
-#: src/panels/positions/PositionsBody.tsx
-msgid "先联动"
-msgstr "Link first"
-
 #: src/panels/positions/PnlFillsDialog.tsx
 msgid "关闭"
 msgstr "Close"
@@ -294,6 +290,10 @@ msgstr "Incl. simulated"
 msgctxt "tooltip"
 msgid "含模拟或回放账户"
 msgstr "Includes simulated or replay accounts"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "在交易日志里打开"
+msgstr "Open in journal"
 
 #: src/panels/positions/PositionsBody.tsx
 msgid "在图上打开"
@@ -510,10 +510,6 @@ msgstr "No quotes, so unrealized P&L cannot be calculated: connect a data source
 msgctxt "tooltip"
 msgid "没有行情：连上数据源，行情到了才有"
 msgstr "No quotes: connect a data source and wait for quotes"
-
-#: src/panels/positions/PositionsBody.tsx
-msgid "没联动：给仓位簿和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开"
-msgstr ""
 
 #: src/panels/positions/positions-columns.tsx
 msgid "浮盈"

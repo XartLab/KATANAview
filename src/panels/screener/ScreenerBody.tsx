@@ -18,6 +18,7 @@ import { tableCsv } from '@katana-ui/react/blocks'
 import { downloadText } from '../kit/download'
 import { MAX_COMPARE } from '../kit/compare-link'
 import { usePanelHost } from '../kit/host'
+import { openSymbolOnChart } from '../kit/symbol/open-symbol-on-chart'
 import { DropdownTool } from '../kit/toolbar/MenuEntries'
 import { PanelState } from '../kit/PanelState'
 import type { MenuEntry, PanelContext } from '../kit/types'
@@ -196,8 +197,10 @@ export function ScreenerBody({ ctx }: { ctx: PanelContext }) {
         presorted
         isOpened={(row) => row.symbol === ctx.instance.symbol}
         onOpen={(row) => {
-          if (typeof row.symbol === 'string' && row.symbol !== ctx.instance.symbol)
-            ctx.dispatch({ type: 'symbol', symbol: row.symbol })
+          if (typeof row.symbol === 'string') {
+            const result = openSymbolOnChart(ctx, host, row.symbol)
+            if (!result.ok) setNote({ text: result.message, bad: true })
+          }
         }}
         menu={(picked) => [
           { type: 'submenu', label: t`加到自选`, entries: listEntries(() => symbolsOf(picked)) },

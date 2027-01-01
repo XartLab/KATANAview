@@ -192,6 +192,10 @@ msgstr "没有连上本机服务"
 msgid "目前没有要处理的事"
 msgstr "目前没有要处理的事"
 
+#: src/panels/inbox/InboxBody.tsx
+msgid "看图"
+msgstr "看图"
+
 #. placeholder {0}: doc.tradeDate
 #: src/panels/inbox/BriefBlock.tsx
 msgid "稿 · {0}"

@@ -101,11 +101,11 @@ export function TripsPage({
   )
   const focusId = focusedTripId(ctx.settings.focus, rows, trades)
   const [openTrips, setOpenTrips] = useState<ReadonlySet<string>>(() => new Set(focusId ? [focusId] : []))
-  // 成交比表晚到（刚打开、刚连上服务）：落到的那一笔第一次认出来时展开它，之后展开收起归人
+  // 成交比表晚到（刚打开、刚连上服务）或从别处跳到新的一笔：落到的那一笔变了就展开它，之后展开收起归人
   const [landed, setLanded] = useState(focusId)
-  if (landed === null && focusId !== null) {
+  if (focusId !== landed) {
     setLanded(focusId)
-    setOpenTrips((set) => new Set(set).add(focusId))
+    if (focusId !== null) setOpenTrips((set) => new Set(set).add(focusId))
   }
   // 从单笔复盘页返回时回到刚才那一行（restoreRow），不去落到的那一笔
   const [returning] = useState(restoreRow !== null)

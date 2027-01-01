@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useMemo, useState, type ComponentProps } from 'react'
+import { useContext, useMemo, useState, type ComponentProps } from 'react'
 import { t } from '@lingui/core/macro'
+import { PanelHostContext } from '../kit/host'
+import { hasSameGroupChart, openSymbolOnChart } from '../kit/symbol/open-symbol-on-chart'
 import { DataTable } from '../kit/table/DataTable'
 import { parseSort, sortHeads } from '../kit/table/data-table-model'
 import type { OrderTableRow } from './ledger-view'
@@ -14,6 +16,7 @@ type Props = ComponentProps<typeof DataTable<OrderTableRow>>
 /** 只收起当前筛选范围中的已成子单。挂单、拒单、异常和范围外的母单所对应的子单仍是独立可操作的行。 */
 export function OrderProgressTable(props: Props) {
   const { rows, columns, ctx, sortKey = 'sort', defaultSort } = props
+  const host = useContext(PanelHostContext)
   const data = useLedgerRead(readTraceData)
   const nodes = useMemo(() => buildOrderProgress(data.orders, data.trades, data.intents, data.specs), [data])
   const [notice, setNotice] = useState<string | null>(null)
@@ -113,13 +116,23 @@ export function OrderProgressTable(props: Props) {
   function openRow(row: OrderTableRow) {
     setNotice(null)
     if (groups.has(row.id) && !props.onOpen) return toggle(row.id)
-    if (ctx.instance.group == null || nodes.get(row.id)?.scope !== 'child') return props.onOpen?.(row)
-    const symbol = row.instrument
-    if (ctx.instance.symbol !== symbol) {
-      const changed = ctx.dispatch({ type: 'symbol', symbol })
-      if (!changed.ok) return setNotice(changed.message)
+    if (nodes.get(row.id)?.scope === 'child') {
+      const symbol = row.instrument
+      if (hasSameGroupChart(ctx, host)) {
+        if (ctx.instance.symbol !== symbol) {
+          const changed = ctx.dispatch({ type: 'symbol', symbol })
+          if (!changed.ok) return setNotice(changed.message)
+        }
+        const result = ctx.dispatch({ type: 'showRange', symbol, from: row.time, to: row.time })
+        if (!result.ok) setNotice(result.message)
+        return
+      }
+      const result = openSymbolOnChart(ctx, host, symbol, row.time)
+      if (!result.ok) setNotice(result.message)
+      return
     }
-    const result = ctx.dispatch({ type: 'showRange', symbol, from: row.time, to: row.time })
+    if (props.onOpen) return props.onOpen(row)
+    const result = openSymbolOnChart(ctx, host, row.instrument)
     if (!result.ok) setNotice(result.message)
   }
   return (

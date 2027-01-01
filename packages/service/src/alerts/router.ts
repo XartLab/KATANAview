@@ -397,6 +397,11 @@ export function createRouter(options: RouterOptions): Router {
         : quiet
           ? `静默中，没有推送（${quiet.note || '无备注'}）`
           : `将推送（同类事件 ${groupWait / 1000} 秒内合并成一条）`
+      const subject = event.subject.trim()
+      const facts =
+        subject && (event.code === 'alert.price' || (event.code === 'alert.missed' && !/\u3001/.test(subject)))
+          ? { kind: event.code, subject }
+          : undefined
       options.publish({
         source: 'alerts',
         title: `${eventTitle(event.code)}：${event.subject}`,
@@ -410,6 +415,7 @@ export function createRouter(options: RouterOptions): Router {
         ].join('\n'),
         key: event.id,
         ts: event.at,
+        ...(facts ? { facts } : {}),
       })
       if (!pushed || quiet) return
       // 同一个事件码、同一批渠道的合并成一条；规则选了不同渠道的各发各的。
