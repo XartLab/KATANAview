@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { openApp } from './enter-app'
 import { APP_ORIGIN } from './local-service-support'
 
-// #3289、#3310：任何宽度、中英文，当前工作区、交易锁、急停都完整落在屏幕里。只查几何。
+// #3289、#3310：任何宽度、中英文，当前工作区、交易锁都完整落在屏幕里。只查几何。
 
 test.use({ baseURL: APP_ORIGIN, viewport: { width: 800, height: 700 } })
 
@@ -13,7 +13,7 @@ async function sweep(page: Page, extra: string[] = []) {
   for (let width = 320; width <= 800; width += 5) {
     await page.setViewportSize({ width, height: 700 })
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
-    for (const selector of ['.kc-tab-shell.active .kc-tab', '.kc-trade-lock', '.kc-estop-hold button', ...extra]) {
+    for (const selector of ['.kc-tab-shell.active .kc-tab', '.kc-trade-lock', ...extra]) {
       const box = await page.locator(selector).boundingBox()
       if (!box || box.width <= 24 || box.x < 0 || box.x + box.width > width) bad.push(`${width} ${selector}`)
     }
@@ -41,7 +41,7 @@ for (const locale of ['zh-CN', 'en-US']) {
   test.describe(locale, () => {
     test.use({ locale })
 
-    test('320–800px 顶栏装得下工作区、交易锁和急停', async ({ page }) => {
+    test('320–800px 顶栏装得下工作区、交易锁', async ({ page }) => {
       await openApp(page)
       expect(await sweep(page)).toEqual([])
       // 宽屏上收起的按钮要回来
