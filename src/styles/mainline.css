@@ -1,0 +1,344 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「主线」：夜里的驾驶舱。整页一个台面，界面是灰的，只有行情发光；光跟着时间线走。 */
+.kc-ml {
+  --lit: var(--pnl-up);
+  --hot: color-mix(in srgb, var(--pnl-up) 55%, var(--ink-100));
+  /* 换位用弹簧：快到位、轻轻过一点再停。 */
+  --spring: linear(0, 0.18 8%, 0.62 22%, 0.9 34%, 1.02 46%, 1.03 56%, 1.005 74%, 1);
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  color: var(--ink-300);
+  font: var(--text-body) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-ml button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kc-ml b {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-ml em {
+  color: var(--lit);
+  font-style: normal;
+}
+.kc-ml-empty {
+  margin: auto;
+  color: var(--ink-300);
+}
+
+/* 光：跟着时间线的一团，很淡。 */
+.kc-ml::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    640px 236px at calc(var(--left) + var(--now)) 236px,
+    color-mix(in srgb, var(--lit) 13%, transparent),
+    transparent
+  );
+  pointer-events: none;
+}
+
+.kc-ml-head {
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  padding: 20px 20px 16px;
+}
+.kc-ml-head h2,
+.kc-ml-time output {
+  color: var(--ink-100);
+  font: var(--text-display) var(--font-sans);
+  font-size: calc(var(--text-display-size) * 1.7);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.kc-ml-head h2 {
+  overflow: hidden;
+  margin: 0;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: kc-ml-rise 420ms var(--spring);
+}
+@keyframes kc-ml-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(6px);
+  }
+}
+.kc-ml-head p {
+  grid-row: 2;
+  margin: 8px 0 0;
+}
+.kc-ml-head p span {
+  margin-left: 20px;
+}
+.kc-ml-time {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.kc-ml-time output {
+  font-weight: 300;
+  text-align: right;
+}
+.kc-ml .kc-ml-time button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--ink-200);
+}
+.kc-ml .kc-ml-time button:hover {
+  color: var(--ink-100);
+}
+
+.kc-ml-river {
+  position: relative;
+  flex: none;
+  height: 100px;
+  margin: 0 var(--right) 0 var(--left);
+  cursor: ew-resize;
+  touch-action: none;
+}
+.kc-ml-river svg {
+  display: block;
+  overflow: visible;
+}
+.kc-ml-river:focus-visible {
+  outline: 1px solid var(--ink-300);
+  outline-offset: 6px;
+}
+.kc-ml-lit {
+  stop-color: var(--pnl-up);
+  stop-opacity: 0.34;
+}
+.kc-ml-dark {
+  stop-color: var(--pnl-up);
+  stop-opacity: 0;
+}
+.kc-ml-river .is-line {
+  fill: none;
+  stroke: var(--hot);
+  stroke-width: 1.5;
+}
+.kc-ml-river circle {
+  fill: var(--ink-100);
+  filter: drop-shadow(0 0 8px var(--lit));
+}
+.kc-ml-river i {
+  position: absolute;
+  bottom: 4px;
+  font-style: normal;
+  font-size: var(--text-data-size);
+  translate: -50% 0;
+}
+.kc-ml-river i[data-edge='start'] {
+  translate: 0 0;
+}
+.kc-ml-river i[data-edge='end'] {
+  translate: -100% 0;
+}
+
+.kc-ml-stage {
+  position: relative;
+  flex: 1 1 0;
+  overflow: hidden auto;
+  min-height: 0;
+  scrollbar-width: none;
+  /* 上下两头淡出，不用线切断。 */
+  mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 56px), transparent);
+}
+.kc-ml-sheet {
+  position: relative;
+  margin-block: 8px 32px;
+}
+.kc-ml-theme,
+.kc-ml-row {
+  position: absolute;
+  inset: 0 0 auto;
+  transition:
+    transform 460ms var(--spring),
+    height 460ms var(--spring);
+}
+.kc-ml .kc-ml-theme {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 20px;
+}
+.kc-ml .kc-ml-theme[hidden] {
+  display: none;
+}
+.kc-ml-theme b {
+  font: var(--text-title) var(--font-sans);
+}
+.kc-ml-theme span {
+  color: var(--lit);
+}
+.kc-ml .kc-ml-theme em {
+  color: var(--ink-300);
+}
+
+.kc-ml-row {
+  display: grid;
+  grid-template: 30px minmax(0, 1fr) / var(--left) minmax(0, 1fr) var(--right);
+  overflow: hidden;
+  animation: kc-ml-in 260ms ease-out;
+}
+@keyframes kc-ml-in {
+  from {
+    opacity: 0;
+  }
+}
+.kc-ml .kc-ml-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 20px;
+  white-space: nowrap;
+}
+.kc-ml-who b {
+  color: var(--ink-200);
+  font-weight: 400;
+  transition: color 120ms;
+}
+.kc-ml-row:is(:hover, [data-on], [data-high]) .kc-ml-who b {
+  color: var(--ink-100);
+}
+.kc-ml-row[data-on] .kc-ml-who b {
+  font-weight: 600;
+}
+.kc-ml-row:not([data-state='sealed']) {
+  opacity: 0.5;
+}
+.kc-ml-trail {
+  position: relative;
+}
+.kc-ml-trail i {
+  position: absolute;
+  top: 50%;
+  height: 1px;
+  background: var(--ink-400);
+  translate: 0 -50%;
+}
+/* 整张图一把尺子：离时间线越近越亮。 */
+.kc-ml-trail i[data-sealed] {
+  height: 3px;
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--lit) 10%, transparent),
+    color-mix(in srgb, var(--lit) 85%, transparent)
+  );
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-size: var(--now) 100%;
+  border-radius: 2px;
+}
+.kc-ml-row[data-high] .kc-ml-trail i[data-sealed] {
+  height: 6px;
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--lit) 16%, transparent), var(--hot));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--lit) 28%, transparent);
+}
+.kc-ml-row:hover .kc-ml-trail i[data-sealed] {
+  filter: brightness(1.35);
+}
+.kc-ml-seal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-inline: 20px;
+  white-space: nowrap;
+}
+.kc-ml-seal b {
+  font-weight: 400;
+}
+
+.kc-ml-open {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  padding: 8px 0 20px;
+  animation: kc-ml-in 320ms 80ms ease-out backwards;
+}
+.kc-ml-daily {
+  height: 118px;
+  padding-inline: 20px 24px;
+}
+/* 日 K 只是背景，压暗，不跟分时抢。 */
+.kc-ml-daily svg {
+  opacity: 0.8;
+}
+.kc-ml-minute {
+  position: relative;
+}
+.kc-ml-minute svg {
+  display: block;
+  overflow: visible;
+}
+.kc-ml-minute line {
+  stroke: var(--ink-400);
+  stroke-dasharray: 2 4;
+}
+.kc-ml-minute .is-line {
+  fill: none;
+  stroke: var(--ink-100);
+  stroke-width: 1.25;
+}
+.kc-ml-minute .is-area {
+  fill-opacity: 0.7;
+}
+.kc-ml-minute span {
+  position: absolute;
+  padding-left: 20px;
+  color: var(--lit);
+  font: var(--text-title) var(--font-sans);
+  translate: 0 -50%;
+}
+.kc-ml-open .kc-ml-why {
+  grid-column: 3;
+  align-self: end;
+  margin: 0;
+  padding-inline: 20px;
+}
+
+.kc-ml-now {
+  position: absolute;
+  top: 112px;
+  bottom: 0;
+  left: calc(var(--left) + var(--now) - 8px);
+  width: 17px;
+  background: linear-gradient(var(--ink-100), color-mix(in srgb, var(--ink-100) 18%, transparent)) center / 1px 100%
+    no-repeat;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kc-ml-theme,
+  .kc-ml-row {
+    transition: none;
+  }
+  .kc-ml-head h2,
+  .kc-ml-row,
+  .kc-ml-open {
+    animation: none;
+  }
+}

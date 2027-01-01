@@ -48,10 +48,10 @@ describe('「盘前盘中盘后」按北京时间落页（#3124）', () => {
 
   it('翻页不丢这一页刚改的布局；改格子不算手动换页', () => {
     const live = onClockPage(board(), at('2026-12-25T10:00:00'), '')
-    const changed = applyBoardAction(live, { type: 'activate', tile: 'live-themes', index: 1 })
+    const changed = applyBoardAction(live, { type: 'activate', tile: 'live-main', index: 1 })
     const after = onClockPage(changed, at('2026-12-25T15:30:00'), '')
     expect(pageOf(after)).toBe('after')
-    expect(after.pages![1].tiles.find((tile) => tile.id === 'live-themes')!.active).toBe(1)
+    expect(after.pages![1].tiles.find((tile) => tile.id === 'live-main')!.active).toBe(1)
   })
 
   it('不分页的看板、没有这几页的看板原样返回', () => {

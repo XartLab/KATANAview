@@ -11,7 +11,6 @@ import {
   useEffect,
   useContext,
   useEffectEvent,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -114,7 +113,6 @@ export const BoardTile = memo(function BoardTile({
     return () => clearInterval(timer)
   }, [waiting, gate])
   const tool = tile.tools[shown] ?? tile.tools[0]
-  const tabs = useTabMark(shown, tile.tools)
   const region = regionOf(tile)
   const name = boardToolName(tool)
   const Icon = boardToolIcon(tool)
@@ -251,7 +249,6 @@ export const BoardTile = memo(function BoardTile({
     >
       {/* 双击格头空白处放大、再双击还原；页签和钮自己的双击不算。键盘走「放大」钮。 */}
       <header
-        ref={tabs}
         className="kc-board-tile-head"
         onMouseDown={(event) => {
           if (!edit && event.detail > 1) event.preventDefault()
@@ -463,26 +460,6 @@ export const BoardTile = memo(function BoardTile({
     </section>
   )
 })
-
-/** 量选中页签的位置和宽，写给那条下划线（theme-focus.css）。页签宽会变（字体到位、语言换了），跟着重量。 */
-function useTabMark(shown: number, tools: readonly string[]) {
-  const [host, setHost] = useState<HTMLElement | null>(null)
-  useLayoutEffect(() => {
-    const list = host?.querySelector<HTMLElement>('.kc-board-tabs')
-    if (!list) return
-    const measure = () => {
-      const on = list.querySelector<HTMLElement>('[aria-selected="true"]')
-      if (!on) return
-      list.style.setProperty('--tab-x', `${on.offsetLeft}px`)
-      list.style.setProperty('--tab-width', String(on.offsetWidth))
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(list)
-    return () => observer.disconnect()
-  }, [host, shown, tools])
-  return setHost
-}
 
 /** 没有数的页签隔多久再问一次（毫秒）：竞价、封板盘口都是整分钟才变得有数的，问的是本机服务。 */
 const RECHECK_MS = 60_000

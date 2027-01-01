@@ -708,33 +708,14 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
       {
         id: 'live',
         name: () => t`盘中`,
-        // 报头是全市场的数；头条带左边资金轮动、中间题材，连板梯队在右边从头条带一直到第三排；
-        // 左下封得牢吗、右下炸板和量能。连板梯队比头条带高，不标「头条」（头条要同高）。
+        // 一个主角：整页只有「主线」，右边是选中那只票的股票栏。别的工具都在同一行页签里，要看才点。
         tiles: [
-          tile('live-masthead', [0, 0, 40, 3], ['cn-desk-pulse'], 'masthead'),
           tile(
-            'live-money',
-            [0, 3, 11, 8],
-            ['cn-money-shift', 'cn-board-rotation', 'cn-board-rank', 'cn-fund-flow'],
+            'live-main',
+            [0, 0, 40, 24],
+            ['cn-day-trails', 'cn-near-limit', 'cn-seal-book', 'cn-broken-drop', 'cn-market-changes', 'cn-money-shift'],
             'lead',
           ),
-          tile(
-            'live-themes',
-            [11, 3, 18, 8],
-            ['cn-themes', 'cn-theme-lanes', 'cn-concept-map', 'cn-popularity'],
-            'lead',
-          ),
-          tile('live-ladder', [29, 3, 11, 14], ['cn-ladder-replay', 'cn-ladder-groups']),
-          tile('live-seal', [0, 11, 18, 13], ['cn-seal-book', 'cn-near-limit', 'cn-limit-up-feed', 'cn-limit-up-list']),
-          tile('live-moves', [18, 11, 11, 6], ['cn-market-changes', 'cn-speed-up', 'cn-speed-down', 'cn-news']),
-          tile(
-            'live-broken',
-            [18, 17, 11, 7],
-            ['cn-broken-drop', 'cn-limit-pools', 'cn-seal-outcome', 'cn-resealed'],
-            undefined,
-            POOL('cn.limitDown'),
-          ),
-          tile('live-volume', [29, 17, 11, 7], ['cn-turnover-forecast', 'cn-intraday']),
         ],
       },
       {

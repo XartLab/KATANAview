@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { IntradaySeries, MiniKline } from '@katana-ui/react/cn'
-import { Pill } from '@katana-ui/react'
 import type { Bar } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
@@ -235,9 +234,9 @@ export function StockRail({
               {reasons.themes.map((theme) => {
                 const on = sameTheme(theme, picked)
                 return (
-                  <Pill key={theme} size="sm" selected={on} onClick={() => onTheme(on ? '' : theme)}>
+                  <button key={theme} type="button" aria-pressed={on} onClick={() => onTheme(on ? '' : theme)}>
                     {theme}
-                  </Pill>
+                  </button>
                 )
               })}
             </div>

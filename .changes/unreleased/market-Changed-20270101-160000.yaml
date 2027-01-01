@@ -1,0 +1,4 @@
+project: market
+kind: Changed
+body: '**Intraday board redesigned around one picture.** The intraday page now opens on Leading Themes: one line per limit-up stock, lit from the minute it sealed, grouped by theme with the strongest on top. Drag the time line to take the whole page back to any minute and watch the themes change places; open a stock and its price line appears in the row on the same time axis. Frames, pills and the theme strip are gone from this page; the other tools sit in one row of tabs.'
+time: 2027-01-01T16:00:00+08:00

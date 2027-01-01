@@ -33,6 +33,7 @@ import { cnNearLimit } from './near-limit-tool'
 import { cnLimitUpList, cnMarketStrip, cnSealOutcome, cnThemeLanes } from './board-density-tools'
 import { cnBoardQuadrant } from './board-quadrant-tool'
 import { cnLadderReplay } from './ladder-replay-tool'
+import { cnDayTrails } from './mainline-tool'
 import { cnMoneyShift } from './money-shift-tool'
 import { cnNextSeal } from './next-seal-tool'
 import { cnBoardStrength } from './board-strength-tool'
@@ -2939,6 +2940,12 @@ export const ashareTools: readonly BuiltInTool[] = [
     () =>
       t`框选一段时间，看哪些板块资金流出、哪些流入、各有多少；时间和长短都可拖动，也可重放当天。附名次升降，以及资金流入但没有上涨的板块；点板块看资金流入了哪些个股`,
     cnMoneyShift,
+  ),
+  tool(
+    'cn-day-trails',
+    () => t`主线`,
+    () => t`一天里每只涨停票什么时候封住、什么时候炸板，按题材排在一起，最强的在最上面；拖时间回看，点题材只看它的票`,
+    cnDayTrails,
   ),
   tool(
     'cn-ladder-replay',

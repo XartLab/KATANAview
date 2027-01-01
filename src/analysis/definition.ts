@@ -93,6 +93,7 @@ export const COMPONENT_NAMES: readonly string[] = [
   'BoardRotation',
   'MoneyShift',
   'LadderReplay',
+  'Mainline',
   'BoardQuadrant',
   'BoardMembers',
   'NextSeal',

@@ -193,7 +193,9 @@
 
 /* 网格和股票栏放在一起的那一块。推窄时网格让出股票栏的宽；窗口窄时股票栏盖在右边的格子上。 */
 .kc-board-stage {
-  --kc-stock-rail: 300px;
+  /* 分区靠明暗：台面最暗，旁边那一栏亮一点，不画线。 */
+  --kc-desk-raised: color-mix(in srgb, var(--ink-100) 5%, var(--bg-100));
+  --kc-stock-rail: 340px;
   position: relative;
   display: flex;
   flex: 1 1 auto;
@@ -213,31 +215,26 @@
   display: flex;
   flex-direction: column;
   width: min(var(--kc-stock-rail), 100%);
-  background: var(--bg-100);
-  box-shadow: -1px 0 0 var(--line-200);
+  background: var(--kc-desk-raised);
 }
 /* 盖着的时候跟网格的一列一样宽（四列各占四分之一），正好盖住整列，不露出一条切断的字。 */
 .kc-stock-rail.is-overlay {
   width: min(max(var(--kc-stock-rail), 25%), 100%);
-  box-shadow:
-    -1px 0 0 var(--line-200),
-    var(--shadow-overlay);
+  box-shadow: var(--shadow-overlay);
 }
 .kc-stock-rail-head {
   display: flex;
   flex: none;
   align-items: center;
   gap: 8px;
-  height: 32px;
-  padding: 0 6px 0 12px;
-  box-shadow: inset 0 -1px 0 var(--line-100);
-  font: var(--text-data) var(--font-sans);
+  height: 56px;
+  padding: 0 12px 0 20px;
+  font: var(--text-body) var(--font-sans);
 }
 .kc-stock-rail-why {
   flex: none;
   margin: 0;
-  padding: 4px 12px;
-  box-shadow: inset 0 -1px 0 var(--line-100);
+  padding: 0 20px 4px;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
@@ -253,8 +250,7 @@
   justify-content: space-between;
   gap: 8px;
   margin: 0;
-  padding: 4px 12px;
-  box-shadow: inset 0 -1px 0 var(--line-100);
+  padding: 0 20px 4px;
   color: var(--ink-200);
   font: var(--text-caption) var(--font-sans);
 }
@@ -287,9 +283,8 @@
   scrollbar-gutter: stable;
 }
 .kc-stock-rail-part {
-  padding: 8px 12px;
-  box-shadow: inset 0 -1px 0 var(--line-100);
-  font: var(--text-data) var(--font-sans);
+  padding: 12px 20px;
+  font: var(--text-body) var(--font-sans);
 }
 .kc-stock-rail-part > h3 {
   margin: 0 0 6px;
@@ -332,10 +327,25 @@
 .kc-stock-rail-themes {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 4px 16px;
+}
+.kc-stock-rail-themes button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-200);
+  font: inherit;
+  cursor: pointer;
+}
+.kc-stock-rail-themes button:hover,
+.kc-stock-rail-themes button[aria-pressed='true'] {
+  color: var(--ink-100);
+}
+.kc-stock-rail-themes button[aria-pressed='true'] {
+  font-weight: 600;
 }
 .kc-stock-rail-peers {
-  margin: 0 -12px;
+  margin: 0 -20px;
   padding: 0;
   list-style: none;
 }
@@ -344,8 +354,8 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  height: 26px;
-  padding: 0 12px;
+  height: 30px;
+  padding: 0 20px;
   border: 0;
   background: none;
   color: var(--ink-100);
@@ -362,20 +372,20 @@
 /* 「盘前盘中盘后」的格子（#3124，用户拿样例定的样子）：一格一框，中间留 4px 的缝（BoardBody 的 DESK_GAP）；
    格头 28px 带下边线，前面是图标，选中的页签是 2px 的强调色下划线，右边一句结论和放大。没有编号和橙条。 */
 .is-desk .kc-board-grid {
-  background: var(--bg-000);
+  background: var(--bg-100);
 }
 .is-desk .kc-board-tile {
-  border: 1px solid var(--line-200);
+  border: 0;
   background: var(--bg-100);
   box-shadow: none;
 }
 .is-desk .kc-board-tile > .kc-board-tile-head,
 .is-desk .kc-board-tile.is-lead > .kc-board-tile-head {
   gap: 8px;
-  height: 28px;
-  padding: 0 4px 0 8px;
-  border-bottom: 1px solid var(--line-200);
-  font: var(--text-caption) var(--font-sans);
+  height: 36px;
+  padding: 0 8px 0 20px;
+  border-bottom: 0;
+  font: var(--text-body) var(--font-sans);
 }
 .is-desk .kc-board-tile-title::before,
 .is-desk .kc-board-tab.is-on::before {
@@ -386,45 +396,25 @@
   font-weight: 600;
 }
 .is-desk .kc-board-tile-icon {
-  width: 14px;
-  height: 14px;
+  display: none;
 }
 .is-desk .kc-board-tabs {
   align-self: stretch;
-  gap: 0;
+  gap: 20px;
   margin-left: 0;
 }
 .is-desk .kc-board-tab {
   height: 100%;
-  padding: 0 6px;
+  padding: 0;
   border-radius: 0;
 }
 .is-desk .kc-board-tabs {
   position: relative;
 }
-/* 选中页签的下划线是一条，滑到新页签（位置与宽由 BoardTile 量）；键盘切换直接到位。 */
-.is-desk .kc-board-tabs::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 1px;
-  height: 2px;
-  background: var(--accent);
-  transform-origin: left;
-  translate: var(--tab-x, 0) 0;
-  scale: var(--tab-width, 0) 1;
-  transition:
-    translate var(--dur-exit) var(--ease-hover),
-    scale var(--dur-exit) var(--ease-hover);
-}
-.is-desk .kc-board-tabs:has(:focus-visible)::after {
-  transition: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .is-desk .kc-board-tabs::after {
-    transition: none;
-  }
+/* 选中只有一种样子：字变亮变粗。没有下划线、底色和图标。 */
+.is-desk .kc-board-tab.is-on {
+  color: var(--ink-100);
+  font-weight: 600;
 }
 /* 结论放不下时整句不写，不切半句、也不挤页签：第一行留一个空的占位，句子折到第二行就被高度裁掉。 */
 .is-desk .kc-board-answer {
@@ -514,14 +504,6 @@
   > [data-slot='freshness-badge']:not([data-freshness='delayed'], [data-freshness='stalled'])
   .k-fresh-text {
   display: none;
-}
-.is-desk .kc-stock-rail:not(.is-overlay) {
-  top: 4px;
-  right: 4px;
-  bottom: 4px;
-  width: calc(var(--kc-stock-rail) - 4px);
-  border: 1px solid var(--line-200);
-  box-shadow: none;
 }
 /* 涨跌幅的格子整格上底色，越涨越深；原来那条正负条不画（净买入那种不是涨跌幅的照旧画条）。 */
 .is-desk :is([role='gridcell'], [role='cell']):has(.is-heat) {

@@ -341,28 +341,11 @@ describe('看板区域', () => {
     }
   })
 
-  it('「盘前盘中盘后」的盘中一页（#3124）：整宽报头、头条带左资金轮动右题材、右边连板梯队从头条带贯到第三排、左下封得牢吗、右下炸板和量能', () => {
+  it('「盘前盘中盘后」的盘中一页只有一个主角：整页一格，打开就是「主线」，别的工具在它的页签里', () => {
     const live = livePage()
-    const by = (region: string) => live.tiles.filter((tile) => regionOf(tile) === region)
-    expect(by('masthead')).toMatchObject([{ x: 0, y: 0, w: 40, h: 3 }])
-    const lead = by('lead')
-    expect(lead.map((tile) => [tile.tools[0], tile.x, tile.w])).toEqual([
-      ['cn-money-shift', 0, 11],
-      ['cn-themes', 11, 18],
-    ])
-    expect(new Set(lead.map((tile) => `${tile.y}/${tile.h}`))).toEqual(new Set(['3/8']))
-    expect(live.tiles.filter((tile) => tile.x >= 29)).toMatchObject([
-      { x: 29, y: 3, w: 11, h: 14, tools: ['cn-ladder-replay', 'cn-ladder-groups'] },
-      { x: 29, y: 17, w: 11, h: 7, tools: ['cn-turnover-forecast', 'cn-intraday'] },
-    ])
-    expect(live.tiles.filter((tile) => tile.y >= 11).map((tile) => tile.tools[0])).toEqual([
-      'cn-seal-book',
-      'cn-market-changes',
-      'cn-broken-drop',
-      'cn-turnover-forecast',
-    ])
-    // 工具条里已有三条指数，盘中页不再单放「A 股指数」。
-    expect(live.tiles.flatMap((tile) => tile.tools)).not.toContain('cn-indices')
+    expect(live.tiles).toMatchObject([{ x: 0, y: 0, w: 40, h: 24, active: 0 }])
+    expect(live.tiles[0]!.tools[0]).toBe('cn-day-trails')
+    expect(live.tiles[0]!.tools).toContain('cn-seal-book')
   })
 
   it('同一个工具在一页里只摆一处（#3124：原来炸板、跌停、昨日涨停都是「涨停池」）', () => {
@@ -376,8 +359,6 @@ describe('看板区域', () => {
   it('同屏不重复（决策记录 0059）：「盘前盘中盘后」的盘中一页里除报头外，没有工具再读报头读数用到的涨平跌家数、成交额、涨停跌停家数', () => {
     const live = livePage()
     const toolOf = (id: string) => BUILT_IN_TOOLS.find((tool) => tool.id === id)!
-    const masthead = live.tiles.filter((tile) => regionOf(tile) === 'masthead').flatMap((tile) => tile.tools)
-    expect(masthead).toEqual(['cn-desk-pulse'])
     // 只认 field 调用读的列；分布柱两端的「跌停」「涨停」是分布的一部分，不是读数，不在内。报头自己是一个件（MarketHead），读哪几列见 market-head-model.ts。
     const counts = ['rising', 'unchanged', 'falling', 'amount', 'limitUp', 'limitDown']
     for (const tile of live.tiles.filter((item) => regionOf(item) !== 'masthead'))
