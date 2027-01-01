@@ -191,7 +191,7 @@ describe('自选的面板契约', () => {
     ])
   })
 
-  it('「热门榜」在工具条上打开对话框；显示着热门榜时筛选不出现（榜是只读的）', () => {
+  it('「热门榜」从溢出菜单打开对话框；显示着热门榜时筛选不出现（榜是只读的）', () => {
     const { ctx } = fakeCtx()
     const opened: string[] = []
     ;(ctx as { openPanelDialog: (name: string) => void }).openPanelDialog = (name) => opened.push(name)

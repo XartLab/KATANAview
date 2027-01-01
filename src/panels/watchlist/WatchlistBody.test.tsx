@@ -179,3 +179,11 @@ it('选中标记跟着完整品种，另一市场的同名报价不会串进摘�
   expect(html.split(`data-ref="${ref}"`)[1]).toContain('kc-wl-opened-marker')
   expect(html).not.toContain('kc-wl-quote')
 })
+
+it('热门榜在工具栏上是锚定弹层的触发器，收起时不渲染榜单', () => {
+  const tool = watchlistSpec.tools!.find((item) => item.id === 'hot')!
+  const html = renderToStaticMarkup(<I18nProvider i18n={i18n}>{tool.render({} as PanelContext)}</I18nProvider>)
+  expect(html).toContain('data-slot="popover-trigger"')
+  expect(html).toContain('aria-label="热门榜"')
+  expect(html).not.toContain('role="radiogroup"')
+})
