@@ -17,6 +17,7 @@ import {
   formatChange,
   formatFunding,
   formatPrice,
+  quoteDelta,
   moveCursor,
   nextSort,
   priceMoves,
@@ -253,4 +254,12 @@ describe('自选分组的显示与拖放落点（#468）', () => {
     expect(dropPlace(l, groups, { section: 's1', after: true })).toEqual({ section: 's1' })
     expect(dropPlace(l, groups, { section: 's1', after: false })).toEqual({ section: null })
   })
+})
+
+it('涨跌额优先用昨收，滚动行情由百分比还原，不可换算显示缺值', () => {
+  const quote = { last: 110, changePercent: 10, quoteVolume: 0 }
+  expect(quoteDelta({ ...quote, prevClose: 101 })).toBe(9)
+  expect(quoteDelta(quote)).toBeCloseTo(10)
+  expect(quoteDelta({ ...quote, changePercent: -100 })).toBeNull()
+  expect(quoteDelta(null)).toBeNull()
 })
