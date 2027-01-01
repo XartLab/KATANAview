@@ -214,5 +214,7 @@ describe('命令行', () => {
     })
     expect(() => parseArgs(['--shard', '5/4'])).toThrow('--shard')
     expect(() => parseArgs(['--retries', '3'])).toThrow('不认识')
+    expect(() => parseArgs(['--checks', 'axe,theme'])).toThrow('没有这项检查：theme')
+    expect(parseArgs(['--checks', 'axe, reconnect']).checks).toEqual(['axe', 'reconnect'])
   })
 })

@@ -50,6 +50,7 @@ export const DEFAULT_CHECKS = [
   'dead-buttons',
   'slow',
 ]
+const EXTRA_CHECKS = ['interrupt', 'skeleton-match', 'style-cost', 'delayed-layout-shift', 'reconnect']
 const BASELINE_BRANCH = 'autocheck-baseline'
 // PR 上最多查几个面板。依据见 docs/contributing/testing.md「前端自动检查」。
 const CHANGED_BUDGET = 24
@@ -103,11 +104,15 @@ export function parseArgs(args) {
   }
   while (rest.length) {
     const arg = rest.shift()
-    if (arg === '--checks')
+    if (arg === '--checks') {
       options.checks = value(arg)
         .split(',')
         .map((name) => name.trim())
-    else if (arg === '--out') options.out = value(arg)
+      // 写错名字的那项不会跑，报告上也看不出来，所以直接拦下。
+      const all = [...DEFAULT_CHECKS, ...EXTRA_CHECKS]
+      const unknown = options.checks.filter((name) => !all.includes(name))
+      if (unknown.length) throw new Error(`没有这项检查：${unknown.join('、')}。有的是：${all.join('、')}`)
+    } else if (arg === '--out') options.out = value(arg)
     else if (arg === '--sizes') options.sizes = value(arg)
     else if (arg === '--known') options.known = value(arg)
     else if (arg === '--shard') {
