@@ -4509,6 +4509,10 @@ msgstr "Relative Volume at Time"
 msgid "同步中 · {n} 个面板"
 msgstr "Syncing · {n} panels"
 
+#: src/panels/chart/spec.tsx
+msgid "同步价格范围 · {linked}"
+msgstr ""
+
 #. placeholder {0}: t(DRAWING_SYNC_LABELS[state.sync])
 #: src/panels/chart/drawings/drawing-rail/DrawingRail.tsx
 msgid "同步绘图：{0}"
@@ -6622,6 +6626,10 @@ msgstr "Opened"
 #: src/panels/chart/drawings/drawing-settings/settings-labels.ts
 msgid "开仓/平仓盈亏"
 msgstr "Open/closed P&L"
+
+#: src/panels/chart/spec.tsx
+msgid "开启后同步价格范围 · {linked}"
+msgstr ""
 
 #: src/panels/chart/alerts/watch-lines.ts
 #: src/panels/chart/indicators/strategy-overlay.ts
@@ -12163,6 +12171,10 @@ msgstr "Comment"
 msgid "drawing.comment.title"
 msgstr "Comment"
 
+#: src/panels/chart/spec.tsx
+msgid "请先切到相同品种"
+msgstr ""
+
 #: src/panels/chart/drawings/DrawingImageDialog.tsx
 msgid "请先选一张图片"
 msgstr "Choose an image first"
@@ -12171,6 +12183,14 @@ msgstr "Choose an image first"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.volume-heat-hours.text.short"
 msgstr "Use bars shorter than 1 hour"
+
+#: src/panels/chart/spec.tsx
+msgid "请在同组的另一面板开启链接价格轴"
+msgstr ""
+
+#: src/panels/chart/spec.tsx
+msgid "请在联动中加入另一张图表或盘口所在组"
+msgstr ""
 
 #: src/panels/chart/timeframe/range-prompt.ts
 msgid "请总结 {symbol} 在 {from} 到 {to} 的新闻事件，区间涨跌 {change}，按 K 线首根开盘到末根收盘计算"

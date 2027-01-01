@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { LINK_GROUPS } from '@katana-ui/react'
 import { Led } from '../../../ui/Led'
 import { DropdownTool } from './MenuEntries'
 import { useContext } from 'react'
-import { LinkMainContext, SymbolYieldedContext } from '../link-main'
+import { LinkMembersContext, LinkMainContext, SymbolYieldedContext } from '../link-main'
 import { symbolCode } from '../symbol/symbol-identity'
 import { SymbolFlash, useSymbolFlash } from '../symbol/SymbolFlash'
 import type { MenuEntry, PanelContext } from '../types'
@@ -25,6 +26,18 @@ export function GroupTool({
 }) {
   const { t } = useLingui()
   const { group, symbol } = ctx.instance
+  const members = useContext(LinkMembersContext)
+  const summaries = LINK_GROUPS.map((target) => {
+    const groupMembers = members.filter((m) => m.widget.group === target)
+    const others = groupMembers.filter((m) => m.widget.id !== ctx.instance.id)
+    const names = others.map((m) => m.label).join('、')
+    const lead = groupMembers[0]?.widget.symbol
+    const action = target !== group && lead ? t`切到 ${lead}` : t`一起换品种`
+    const noChart = ctx.instance.kind !== 'chart' && !others.some((m) => m.widget.kind === 'chart')
+    return [names ? action + ' · ' + names : '', noChart ? t`当前没有图表跟随` : !names ? t`没有其他面板` : '']
+      .filter(Boolean)
+      .join(' · ')
+  })
   const main = useContext(LinkMainContext)
   // 这一格没画品种框，换品种的闪烁就落在组标记上；画了品种框的格子由品种框闪，这里不重复。
   const yielded = useContext(SymbolYieldedContext)
@@ -46,19 +59,21 @@ export function GroupTool({
             : t({ message: `联动组：不联动`, context: 'tooltip' })
       }
       hint={
-        group
-          ? code
-            ? t({
-                message: `联动组 ${group}，当前品种 ${code}：同组的面板一起换品种，在这里点开换组`,
-                context: 'tooltip',
-              })
-            : t({
-                message: `联动组 ${group}：同组的面板一起换品种，在这里点开换组`,
-                context: 'tooltip',
-              })
-          : paired
-            ? t({ message: `同一只股票的日 K 和分时一起换品种，点开选「不联动」各换各的`, context: 'tooltip' })
-            : t({ message: `不联动：这个面板自己换品种，不带动别的面板；点开选联动组`, context: 'tooltip' })
+        group && members.length
+          ? summaries[LINK_GROUPS.indexOf(group)]
+          : group
+            ? code
+              ? t({
+                  message: `联动组 ${group}，当前品种 ${code}：同组的面板一起换品种，在这里点开换组`,
+                  context: 'tooltip',
+                })
+              : t({
+                  message: `联动组 ${group}：同组的面板一起换品种，在这里点开换组`,
+                  context: 'tooltip',
+                })
+            : paired
+              ? t({ message: `同一只股票的日 K 和分时一起换品种，点开选「不联动」各换各的`, context: 'tooltip' })
+              : t({ message: `不联动：这个面板自己换品种，不带动别的面板；点开选联动组`, context: 'tooltip' })
       }
       label={
         <>
@@ -70,7 +85,15 @@ export function GroupTool({
           </span>
         </>
       }
-      entries={entries}
+      entries={
+        members.length
+          ? entries.map((entry, i) => {
+              const index = i - (paired ? 2 : 1)
+              if (entry.type !== 'item' || !summaries[index]) return entry
+              return { ...entry, label: t`联动组 ${LINK_GROUPS[index]} · ${summaries[index]}` }
+            })
+          : entries
+      }
     />
   )
 }

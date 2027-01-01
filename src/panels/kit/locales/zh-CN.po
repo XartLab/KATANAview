@@ -387,6 +387,10 @@ msgstr "Smart Tape 提醒"
 msgid "一个目标组合只能放同一个币种的账户（权重不跨币种求和）"
 msgstr "一个目标组合只能放同一个币种的账户（权重不跨币种求和）"
 
+#: src/panels/kit/toolbar/GroupTool.tsx
+msgid "一起换品种"
+msgstr "一起换品种"
+
 #: src/panels/kit/alerts/alerts.ts
 msgid "上涨"
 msgstr "上涨"
@@ -826,6 +830,10 @@ msgstr "分组不存在"
 msgctxt "绘图分组"
 msgid "分组名"
 msgstr "分组名"
+
+#: src/panels/kit/toolbar/GroupTool.tsx
+msgid "切到 {lead}"
+msgstr "切到 {lead}"
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "列"
@@ -1657,6 +1665,10 @@ msgstr "强平"
 msgid "当前更改没保存，丢弃并应用「{name}」？"
 msgstr "当前更改没保存，丢弃并应用「{name}」？"
 
+#: src/panels/kit/toolbar/GroupTool.tsx
+msgid "当前没有图表跟随"
+msgstr "当前没有图表跟随"
+
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgctxt "tooltip"
 msgid "当前面板正在用"
@@ -2402,6 +2414,10 @@ msgstr "没加载出来"
 msgid "没有：最近的报告期都在，引到的数都取到了"
 msgstr "没有：最近的报告期都在，引到的数都取到了"
 
+#: src/panels/kit/toolbar/GroupTool.tsx
+msgid "没有其他面板"
+msgstr "没有其他面板"
+
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
 msgid "config.noColumn"
@@ -2854,6 +2870,12 @@ msgstr "联动档距 {0}，手动选择后解除价格轴联动"
 #: src/panels/kit/toolbar/common-tools.tsx
 msgid "联动组"
 msgstr "联动组"
+
+#. placeholder {0}: LINK_GROUPS[index]
+#. placeholder {1}: summaries[index]
+#: src/panels/kit/toolbar/GroupTool.tsx
+msgid "联动组 {0} · {1}"
+msgstr "联动组 {0} · {1}"
 
 #: src/panels/kit/toolbar/common-tools.tsx
 #: src/panels/kit/toolbar/GroupTool.tsx
