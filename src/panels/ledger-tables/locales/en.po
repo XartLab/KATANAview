@@ -1836,6 +1836,10 @@ msgstr "Calendar days from entry date to exit date; 0 when opened and closed the
 msgid "开仓时间"
 msgstr "Entry time"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "开本机模拟账户"
+msgstr ""
+
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "开盘集合竞价价"
 msgstr "open auction"
@@ -3053,10 +3057,6 @@ msgstr "Spot left alone; close it on its own to sell"
 #: src/panels/ledger-tables/AccountStrip.tsx
 msgid "现金"
 msgstr "Cash"
-
-#: src/panels/ledger-tables/NoAccounts.tsx
-msgid "用本机模拟试跑"
-msgstr "Try with local simulation"
 
 #: src/panels/ledger-tables/position-risk.ts
 msgid "由交易所算"

@@ -102,6 +102,21 @@ describe('结论句：把算出来的数填进句式', () => {
     expect(sentence).toContain('kc-an-headline-reason is-inline')
   })
 
+  it('画在屏上时，还没到的数先按到手后的宽度占好；取不到的仍是一个「—」', () => {
+    const [pending, text, missing] = headlineSegments(
+      [
+        { value: undefined, format: 'number', digits: 4 },
+        { value: undefined, format: 'text' },
+        { value: unavailable('没有数据'), format: 'number' },
+      ],
+      { reserve: true },
+    )
+    // 「100.0000」八格、名字四格：「—」加垫的空格。
+    expect(pending.text).toBe('—' + '\u2007'.repeat(7))
+    expect(text.text).toBe('—' + '\u2007'.repeat(3))
+    expect(missing.text).toBe('—')
+  })
+
   it('渲染：数用读数的样式，涨跌用语义色的类', () => {
     const html = renderToStaticMarkup(
       <HeadlineView

@@ -133,6 +133,10 @@ msgstr "持久变量（var）"
 msgid "指标"
 msgstr "指标"
 
+#: src/panels/editor/CodeEditor.tsx
+msgid "按 Tab 缩进；按 Esc 再按 Tab 离开编辑器。"
+msgstr "按 Tab 缩进；按 Esc 再按 Tab 离开编辑器。"
+
 #: src/panels/editor/EditorBody.tsx
 msgid "搜索脚本"
 msgstr "搜索脚本"

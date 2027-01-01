@@ -342,10 +342,10 @@ describe('账户面板空态的本机模拟引导（#3324）', () => {
   afterEach(() => vi.restoreAllMocks())
 
   it('本机服务连着：多一个不用密钥的入口；网页版没有', async () => {
-    expect(await view()).not.toContain('用本机模拟试跑')
+    expect(await view()).not.toContain('开本机模拟账户')
     vi.spyOn(localService, 'get').mockReturnValue({ status: 'connected', version: '1', latencyMs: 1 })
     const html = await view()
-    expect(html).toContain('用本机模拟试跑')
+    expect(html).toContain('开本机模拟账户')
     expect(html).toContain('不用密钥')
     expect(html).toContain('连接交易账户')
   })

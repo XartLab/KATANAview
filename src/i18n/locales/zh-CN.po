@@ -15529,6 +15529,7 @@ msgid "已开在工作区里，点一下跳过去"
 msgstr "已开在工作区里，点一下跳过去"
 
 #: src/shell/connections/ConnectionList.tsx
+#: src/shell/connections/ConnectionsDialog.tsx
 msgid "已开本机模拟账户「{name}」，在下单面板里选它就能用。"
 msgstr "已开本机模拟账户「{name}」，在下单面板里选它就能用。"
 
@@ -16486,6 +16487,7 @@ msgid "开收几乎相等，标在高点上方；开收相等的蜻蜓、墓碑�
 msgstr "开收几乎相等，标在高点上方；开收相等的蜻蜓、墓碑十字也会同时被锤子线、射击之星标出"
 
 #: src/shell/connections/ConnectionList.tsx
+#: src/shell/connections/ConnectionsDialog.tsx
 msgid "开本机模拟账户"
 msgstr "开本机模拟账户"
 
@@ -26161,10 +26163,6 @@ msgstr "用数据集的字段拼分析页，边改边预览；可启停、导出
 #: src/shell/settings/PagesSettingsPage.tsx
 msgid "用数据集的字段拼分析页。启用的出现在「+ 新面板」里。"
 msgstr "用数据集的字段拼分析页。启用的出现在「+ 新面板」里。"
-
-#: src/shell/connections/ConnectionList.tsx
-msgid "用本机模拟试跑"
-msgstr "用本机模拟试跑"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts

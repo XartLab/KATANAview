@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { noteToolbarCompact } from '../kit/toolbar/toolbar-compact'
 
 // 图表那一格小到什么程度算「小」（#2554）：小了且「边栏」是自动时，不画左侧绘图栏与底部区间条，只留图；
@@ -35,7 +35,8 @@ export const heightWithoutToolRow = (element: Element, height: number) => {
  */
 export function useSmallChart(panelId: string, auto: boolean) {
   const ref = useRef<HTMLDivElement | null>(null)
-  useEffect(() => {
+  // 首帧上屏前就量一次：等 ResizeObserver 回话时绘图栏已经画出来又收掉，绘图区跟着左移一截。
+  useLayoutEffect(() => {
     const element = ref.current
     if (!element) return
     const apply = (width: number, height: number) => {
@@ -43,6 +44,7 @@ export function useSmallChart(panelId: string, auto: boolean) {
       element.toggleAttribute('data-small', small)
       noteToolbarCompact(panelId, auto && isCompactToolbar(width, heightWithoutToolRow(element, height)))
     }
+    apply(element.clientWidth, element.clientHeight)
     const observer = new ResizeObserver(([entry]) => apply(entry.contentRect.width, entry.contentRect.height))
     observer.observe(element)
     return () => {

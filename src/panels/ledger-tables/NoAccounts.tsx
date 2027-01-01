@@ -47,7 +47,7 @@ export function NoAccounts({ ctx }: { ctx: PanelContext }) {
                 })
               }
             >
-              {t`用本机模拟试跑`}
+              {t`开本机模拟账户`}
             </Button>
           )}
         </>
