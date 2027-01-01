@@ -10,13 +10,12 @@
    "analysis:cn-technical-rating",
    "analysis:watchlist-risk",
    "analysis:watchlist-scatter",
-   "orderTicket",
-   "screener"
+   "orderTicket"
   ],
   "layout-shift|DataTable.": [
-   "analysis:cn-futures-oi",
-   "analysis:cn-ladder-groups",
-   "analysis:cn-limit-up-list",
+   "analysis:cn-dragon-tiger",
+   "analysis:cn-dragon-tiger-seat-view",
+   "analysis:cn-dragon-tiger-top",
    "analysis:cn-regime-phases"
   ],
   "half-empty|HeadlineView.kc-an-headline-value": [
@@ -24,52 +23,13 @@
    "analysis:cn-ladder-groups",
    "analysis:cn-limit-ladder"
   ],
-  "layout-shift|PaintSurface.": [
-   "liquidityStats",
-   "smartTape",
-   "volumeStats"
-  ],
-  "layout-shift|SeriesView.": [
-   "analysis:cn-breadth-distribution",
-   "analysis:cn-hot-overview",
-   "analysis:cn-intraday"
-  ],
-  "layout-shift|TextView.": [
-   "analysis:cn-dragon-tiger-top",
-   "analysis:cn-market-regime",
-   "analysis:cn-seal-times"
-  ],
   "axe:color-contrast|HeatmapCell.": [
    "analysis:cn-concept-map",
    "analysis:cn-sector-map"
   ],
-  "bare-empty|GaugeView.kc-an-gauge-value": [
-   "analysis:cn-market-regime",
-   "analysis:cn-regime-ladder"
-  ],
-  "layout-shift|Grid.": [
-   "analysis:cn-index-day",
-   "analysis:cn-market-stats"
-  ],
-  "layout-shift|PulseView.": [
-   "analysis:cn-desk-pulse",
-   "analysis:cn-market-pulse"
-  ],
   "layout-shift|ReadoutCard.": [
-   "analysis:cn-dragon-tiger",
-   "analysis:cn-limit-ladder"
-  ],
-  "layout-shift|ReasonGroup.": [
-   "analysis:cn-dragon-tiger-seat-view",
-   "analysis:cn-similar-days"
-  ],
-  "layout-shift|SparklineView.": [
    "analysis",
    "analysis:returns-volatility"
-  ],
-  "layout-shift|StackView.": [
-   "analysis:cn-theme-pool",
-   "analysis:position-calculator"
   ],
   "wordy|DataTable.kc-an-grid": [
    "analysis:cn-announcements",
@@ -78,20 +38,8 @@
   "a11y-accessible-name|WhiteboardCanvas.kc-whiteboard": [
    "whiteboard"
   ],
-  "a11y-role-generic|AuctionScoreView.kc-as-idle": [
-   "analysis:cn-auction-score"
-  ],
-  "a11y-role-generic|FormulaScreenView.kc-fs-pill": [
-   "analysis:cn-formula-screen"
-  ],
   "a11y-role-generic|NewsRow.": [
    "analysis:cn-reminders"
-  ],
-  "a11y-role-generic|RangeBox.kc-sscan-chip-name": [
-   "scriptScreener"
-  ],
-  "a11y-role-generic|Tag.": [
-   "analysis:cn-auction-score"
   ],
   "a11y-role-generic|WhiteboardCanvas.kc-whiteboard": [
    "whiteboard"
@@ -108,20 +56,8 @@
   "bad-value|TextView.kc-an-text": [
    "analysis:cn-market-regime"
   ],
-  "bare-empty|HeadlineView.kc-an-headline-value": [
-   "analysis:return-histogram"
-  ],
   "bare-empty|MarketHeadView.kc-mh-value": [
    "analysis:cn-market-strip"
-  ],
-  "bare-empty|ReadoutCard.kc-an-readout": [
-   "analysis:return-histogram"
-  ],
-  "bare-empty|SegmentGauge.kc-an-table-reason": [
-   "analysis:cn-market-regime"
-  ],
-  "bare-empty|ShareBar.kc-share-value": [
-   "marketStats"
   ],
   "console-error|TypeError: Cannot read properties of undefined (reading 'open')\n    at LimitUpContent (#\n    at renderWithHooks (# #": [
    "limitUpOrders"
@@ -141,110 +77,29 @@
   "keyboard-order|Switch.": [
    "analysis:cn-auction"
   ],
-  "layout-shift|AuctionHoldView.": [
-   "analysis:cn-auction-hold"
-  ],
-  "layout-shift|AuctionRecapCard.": [
-   "analysis:cn-auction"
-  ],
-  "layout-shift|AuctionScoreView.": [
-   "analysis:cn-auction-score"
-  ],
-  "layout-shift|BoardQuadrantView.": [
-   "analysis:cn-board-quadrant"
-  ],
-  "layout-shift|BoardStrengthView.": [
-   "analysis:cn-board-strength"
-  ],
   "layout-shift|BookSide.": [
    "orderBook"
   ],
   "layout-shift|ChartBody.": [
    "chart"
   ],
-  "layout-shift|DistributionChart.": [
-   "analysis:cn-breadth-day"
-  ],
-  "layout-shift|EmotionCurvesView.": [
-   "analysis:cn-sentiment-history"
-  ],
-  "layout-shift|EmotionRadarView.": [
-   "analysis:cn-market-breadth"
-  ],
-  "layout-shift|FormulaScreenView.": [
-   "analysis:cn-formula-screen"
-  ],
-  "layout-shift|HeadlineView.": [
-   "analysis:return-histogram"
-  ],
   "layout-shift|KeyLevelsSection.": [
    "symbolDetails"
   ],
-  "layout-shift|LadderBoardView.": [
-   "analysis:cn-ladder-replay"
+  "layout-shift|PaintSurface.": [
+   "smartTape"
   ],
-  "layout-shift|MarketHeadView.": [
-   "analysis:cn-market-strip"
-  ],
-  "layout-shift|NearLimitView.": [
-   "analysis:cn-near-limit"
-  ],
-  "layout-shift|NextSealView.": [
-   "analysis:cn-next-seal"
-  ],
-  "layout-shift|PrevSealedView.": [
-   "analysis:cn-prev-today"
-  ],
-  "layout-shift|ReminderListView.": [
-   "analysis:cn-reminders"
-  ],
-  "layout-shift|SealOutcomeView.": [
-   "analysis:cn-seal-outcome"
-  ],
-  "layout-shift|Stock.": [
-   "analysis:cn-focus-today"
-  ],
-  "layout-shift|ThemeLanesView.": [
-   "analysis:cn-theme-lanes"
-  ],
-  "layout-shift|TurnoverBoardView.": [
-   "analysis:cn-turnover-forecast"
+  "layout-shift|PlotCanvas.": [
+   "analysis:return-histogram"
   ],
   "overlap|AuctionDeskView.kc-an-grid": [
    "analysis:cn-auction"
   ],
-  "overlap|WeekRow.kc-ev-week-row": [
-   "analysis:cn-events"
-  ],
-  "stuck-loading|Loading.kc-an-slot": [
+  "stuck-loading|LoadingState.kc-an-slot": [
    "analysis:session-stats"
-  ],
-  "theme-contrast|BoardRotationView.kc-br-more": [
-   "analysis:cn-board-rotation"
-  ],
-  "theme-contrast|BookLine.kc-ob-row": [
-   "orderBook"
-  ],
-  "theme-contrast|BookTicker.kc-ob-track": [
-   "orderBook"
-  ],
-  "theme-contrast|DataGrid.": [
-   "analysis:cn-daily-digest"
-  ],
-  "theme-contrast|FearGreedTrend.kc-an-fg-grid": [
-   "analysis:cn-fear-greed"
-  ],
-  "theme-contrast|FearGreedTrend.kc-an-fg-x": [
-   "analysis:cn-fear-greed"
   ],
   "theme-contrast|HeatmapCell.": [
    "analysis:cn-concept-map"
-  ],
-  "theme-contrast|NextSealView.kc-ns-name": [
-   "analysis:cn-next-seal"
-  ],
-  "theme-contrast|RotationSpark.kc-br-rot-axis": [
-   "analysis:cn-board-rotation"
   ],
   "wordy|DataTable.kc-an-table-reason": [
    "analysis:cn-theme-pool"
