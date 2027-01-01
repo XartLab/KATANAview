@@ -623,10 +623,6 @@ msgstr "In use · edited"
 msgid "使用中，有未保存更改"
 msgstr "In use, unsaved changes"
 
-#: src/panels/kit/symbol/InlineSymbolNote.tsx
-msgid "保存"
-msgstr "Save"
-
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "保存为新模板"
 msgstr "Save as new template"
@@ -772,10 +768,6 @@ msgstr "Last success"
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "最近错误"
 msgstr "Last error"
-
-#: src/panels/kit/symbol/InlineSymbolNote.tsx
-msgid "写笔记"
-msgstr "Write a note"
 
 #: src/panels/kit/toolbar/common-tools.tsx
 #: src/panels/kit/toolbar/FreezeTool.tsx
@@ -1000,7 +992,6 @@ msgstr "Loading failed and the service gave no reason"
 
 #: src/panels/kit/order/ConfirmOrder.tsx
 #: src/panels/kit/settings/TemplatesDialog.tsx
-#: src/panels/kit/symbol/InlineSymbolNote.tsx
 #: src/panels/kit/symbol/SymbolNoteDialog.tsx
 msgid "取消"
 msgstr "Cancel"
@@ -2575,10 +2566,6 @@ msgctxt "tooltip"
 msgid "清空{what}，设置不动（表有焦点时也可以按 {0}）"
 msgstr "Clear {what}; settings unchanged (or press {0} while the table has focus)"
 
-#: src/panels/kit/symbol/InlineSymbolNote.tsx
-msgid "清空再存就删掉。"
-msgstr "Clear it and save to delete it."
-
 #: src/panels/kit/symbol/watchlists.ts
 msgid "源列表和目标列表是同一个"
 msgstr "Source and target lists are the same"
@@ -2840,10 +2827,6 @@ msgstr "Green"
 msgctxt "newdata"
 msgid "绿旗"
 msgstr "Green flag"
-
-#: src/panels/kit/symbol/InlineSymbolNote.tsx
-msgid "编辑"
-msgstr "Edit"
 
 #: src/panels/kit/order/FillNotice.tsx
 msgid "编辑策略"

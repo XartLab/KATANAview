@@ -7,6 +7,11 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#. placeholder {0}: new Date(daily.at).toISOString().slice(0, 16).replace('T', ' ')
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid " · 截至 {0} UTC"
+msgstr ""
+
 #. placeholder {0}: symbols.length
 #: src/panels/symbol-details/StockPreview.tsx
 msgid "— / {0}"
@@ -44,25 +49,15 @@ msgstr "{board} but not sealed: {qty} of orders still open at the {board} price"
 msgid "{board}封死"
 msgstr "{board} sealed"
 
-#: src/panels/symbol-details/key-level-names.ts
-msgid "{count} 日新低"
-msgstr "{count}-day low"
-
-#: src/panels/symbol-details/key-level-names.ts
-msgid "{count} 日新高"
-msgstr "{count}-day high"
-
-#: src/panels/symbol-details/key-level-names.ts
-msgid "{group}上轨"
-msgstr "{group} upper"
-
-#: src/panels/symbol-details/key-level-names.ts
-msgid "{group}下轨"
-msgstr "{group} lower"
-
+#. placeholder {0}: instrument.quote
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "{name} {price}（{group}）：建提醒"
-msgstr "{name} {price} ({group}): create alert"
+msgid "{period} · 高低相同 · {0}"
+msgstr ""
+
+#. placeholder {0}: instrument.quote
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "{period}低 / 高 · {0}"
+msgstr ""
 
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "{value} 根"
@@ -88,14 +83,14 @@ msgstr "1 week"
 msgid "1 年"
 msgstr "1Y"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "24 小时成交额"
+msgstr ""
+
 #: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "3 个月"
 msgstr "3M"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "30 日均量 {averageText}"
-msgstr "Avg. volume (30D) {averageText}"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "52 周"
@@ -110,38 +105,6 @@ msgstr "6M"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "A 股快照里没有这只品种"
 msgstr "Not in the A-share snapshot"
-
-#: src/panels/symbol-details/key-level-names.ts
-msgid "ATR 上轨 +1.5"
-msgstr "ATR band +1.5"
-
-#: src/panels/symbol-details/key-level-names.ts
-msgid "ATR 上轨 +2"
-msgstr "ATR band +2"
-
-#: src/panels/symbol-details/key-level-names.ts
-msgid "ATR 下轨 −1.5"
-msgstr "ATR band −1.5"
-
-#: src/panels/symbol-details/key-level-names.ts
-msgid "ATR 下轨 −2"
-msgstr "ATR band −2"
-
-#: src/panels/symbol-details/key-level-names.ts
-msgid "ATR 波动通道"
-msgstr "ATR bands"
-
-#: src/panels/symbol-details/key-level-names.ts
-msgid "Keltner 中期"
-msgstr "Keltner mid"
-
-#: src/panels/symbol-details/key-level-names.ts
-msgid "Keltner 短期"
-msgstr "Keltner short"
-
-#: src/panels/symbol-details/key-level-names.ts
-msgid "Keltner 长期"
-msgstr "Keltner long"
 
 #: src/panels/symbol-details/StockPreview.tsx
 msgid "上一只"
@@ -226,6 +189,10 @@ msgstr "Price"
 msgid "价格区间"
 msgstr "Price range"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "份"
+msgstr "units"
+
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "低"
 msgstr "Low"
@@ -237,10 +204,6 @@ msgstr "Trading halt"
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "停牌：今天没有分时"
 msgstr "Halted: no intraday today"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "关键价位"
-msgstr "Key levels"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
@@ -259,9 +222,11 @@ msgstr "Close preview"
 msgid "最低"
 msgstr "Low"
 
+#. placeholder {0}: formatPrice(tickSizeOf(instrument, source.now()), precision)
+#. placeholder {1}: instrument.quote
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "最小变动价位"
-msgstr "Min tick"
+msgid "最小变动价位 {0} {1}"
+msgstr ""
 
 #. placeholder {0}: candles.length
 #: src/panels/symbol-details/PreviewPane.tsx
@@ -284,26 +249,26 @@ msgstr "Minute bars unavailable"
 msgid "切换封单量与封单额"
 msgstr "Switch between sealed volume and sealed value"
 
-#: src/panels/symbol-details/key-level-names.ts
-msgid "前低"
-msgstr "Swing low"
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "前 30 日全天均量"
+msgstr ""
 
-#: src/panels/symbol-details/key-level-names.ts
-msgid "前高"
-msgstr "Swing high"
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "区间涨跌 · 最新价相对期初前收"
+msgstr ""
 
-#: src/panels/symbol-details/key-level-names.ts
-msgid "前高前低"
-msgstr "Prior highs and lows"
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "区间涨跌 · 收盘价相对期初前收"
+msgstr ""
 
 #. placeholder {0}: asks.length - index
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "卖{0}"
 msgstr "Ask {0}"
 
-#: src/panels/symbol-details/key-level-names.ts
-msgid "压力位 {id}"
-msgstr "Resistance {id}"
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "历史不足 52 周"
+msgstr ""
 
 #: src/panels/symbol-details/use-symbol-news.ts
 msgid "取数失败，服务没有说原因"
@@ -322,13 +287,9 @@ msgstr "Only A-share stocks have financial statements; ETFs, indexes and other m
 msgid "可卖"
 msgstr "Can sell"
 
-#: src/panels/symbol-details/key-level-names.ts
-msgid "向上缺口"
-msgstr "Gap up"
-
-#: src/panels/symbol-details/key-level-names.ts
-msgid "向下缺口"
-msgstr "Gap down"
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "品种区间涨跌"
+msgstr ""
 
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "品种目录没取到"
@@ -337,10 +298,6 @@ msgstr "Instrument list could not be loaded"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "品种详情不显示任何数字"
 msgstr "Symbol details shows no numbers"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "在 {price} 建价格提醒"
-msgstr "Create a price alert at {price}"
 
 #. placeholder {0}: request.name
 #: src/panels/symbol-details/StockPreview.tsx
@@ -381,21 +338,9 @@ msgstr "Sealed volume"
 msgid "封单额"
 msgstr "Seal value"
 
-#: src/panels/symbol-details/key-level-names.ts
-msgid "布林上轨"
-msgstr "BB upper"
-
-#: src/panels/symbol-details/key-level-names.ts
-msgid "布林下轨"
-msgstr "BB lower"
-
-#: src/panels/symbol-details/key-level-names.ts
-msgid "布林中轨"
-msgstr "BB basis"
-
-#: src/panels/symbol-details/key-level-names.ts
-msgid "布林带"
-msgstr "Bollinger bands"
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "已收盘"
+msgstr ""
 
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "开"
@@ -405,33 +350,24 @@ msgstr "O"
 msgid "开市以后这只一笔成交也没有，数据源不直接报停牌，按成交额为 0 认"
 msgstr "No trade since the open (the source does not report halts; judged by zero turnover)"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "当日"
-msgstr "Day 0"
-
 #: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "总市值"
 msgstr "Market cap"
-
-#: src/panels/symbol-details/key-level-names.ts
-msgid "成交密集区"
-msgstr "Volume nodes"
-
-#: src/panels/symbol-details/key-level-names.ts
-msgid "成交密集区 POC"
-msgstr "Volume node POC"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "成交量"
 msgstr "Volume"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "成交量 {volumeText}，30 日均量 {averageText}"
-msgstr "Volume {volumeText}, average volume (30D) {averageText}"
+msgid "成交量单位未知"
+msgstr ""
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "成交量对比"
+msgstr ""
 
 #: src/panels/symbol-details/PreviewPane.tsx
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "成交额"
 msgstr "Turnover"
 
@@ -461,10 +397,6 @@ msgstr "Amplitude"
 msgid "换手率"
 msgstr "Turnover rate"
 
-#: src/panels/symbol-details/key-level-names.ts
-msgid "支撑位 {id}"
-msgstr "Support {id}"
-
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "收"
 msgstr "C"
@@ -481,18 +413,6 @@ msgstr "The source gave no previous close"
 msgid "数据源里没有这只品种"
 msgstr "This source does not have the symbol"
 
-#: src/panels/symbol-details/key-level-names.ts
-msgid "整数关口"
-msgstr "Round numbers"
-
-#: src/panels/symbol-details/key-level-names.ts
-msgid "斐波那契"
-msgstr "Fibonacci"
-
-#: src/panels/symbol-details/key-level-names.ts
-msgid "斐波那契 {percent}%"
-msgstr "Fib {percent}%"
-
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 #: src/panels/symbol-details/SymbolNews.tsx
 msgid "新闻"
@@ -503,6 +423,7 @@ msgid "无数据"
 msgstr "No data"
 
 #: src/panels/symbol-details/PreviewPane.tsx
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "日 K"
 msgstr "Daily"
 
@@ -514,6 +435,14 @@ msgstr "Daily bars unavailable"
 msgid "日 K 根数"
 msgstr "Daily bars"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "日内"
+msgstr ""
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "日成交量"
+msgstr ""
+
 #: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "昨收"
@@ -523,13 +452,9 @@ msgstr "Previous close"
 msgid "更多"
 msgstr "More"
 
-#: src/panels/symbol-details/key-level-names.ts
-msgid "枢轴位 P"
-msgstr "Pivot P"
-
-#: src/panels/symbol-details/key-level-names.ts
-msgid "枢轴点"
-msgstr "Pivot points"
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "未收盘累计"
+msgstr ""
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "标记价"
@@ -568,6 +493,10 @@ msgstr "Loading limit-up reasons…"
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "正在取财务报表…"
 msgstr "Loading financial statements…"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "此前 30 个交易日均量"
+msgstr ""
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "没在涨停或跌停价上"
@@ -617,25 +546,9 @@ msgstr "Limit up"
 msgid "涨停与题材"
 msgstr "Limit-up and themes"
 
-#: src/panels/symbol-details/key-level-names.ts
-msgid "涨停价"
-msgstr "Limit-up price"
-
-#: src/panels/symbol-details/key-level-names.ts
-msgid "涨跌停价"
-msgstr "Limit up/down prices"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "现价 {current}"
-msgstr "Last {current}"
-
 #: src/panels/symbol-details/SealLine.tsx
 msgid "现价在{board}价上，盘口里没看到封单：不下结论"
 msgstr "Last price is at the {board} price but the book shows no seal: no conclusion"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "现价附近没有价位"
-msgstr "No levels near the last price"
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "盘口断开"
@@ -650,17 +563,20 @@ msgid "盘口没在实时推送，这是用断开前最后收到的盘口算的�
 msgstr "The order book is not live: this comes from the last book received before it disconnected and may have changed since"
 
 #: src/panels/symbol-details/PreviewPane.tsx
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "绩效"
 msgstr "Performance"
-
-#: src/panels/symbol-details/key-level-names.ts
-msgid "缺口位"
-msgstr "Gaps"
 
 #: src/panels/symbol-details/StockPreview.tsx
 msgid "翻页"
 msgstr "Move"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "股"
+msgstr "Shares"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "行情"
+msgstr ""
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "装新闻包并起新闻服务"
@@ -682,10 +598,6 @@ msgstr "Funding rate"
 #: src/panels/symbol-details/SealLine.tsx
 msgid "跌停"
 msgstr "Limit down"
-
-#: src/panels/symbol-details/key-level-names.ts
-msgid "跌停价"
-msgstr "Limit-down price"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "还没有今天的日 K（盘前或休市日）"
