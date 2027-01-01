@@ -36,7 +36,7 @@ pnpm dev                  # 终端 2：开发服务器；界面顶栏显示「�
 
 ## 从本机 Katana 读取 QMT 快照
 
-将 `KATANA_PEER_ROOT` 设为本机 `k-atana` 仓库的绝对路径。先确认其 `backend/.venv` 中的 Python 能运行 `scripts/cli/data.py quotes <代码.市场>`，再启动服务。在 A 股数据源设置里为实时报价和五档盘口选择 `Katana QMT`，重新打开品种以更新订阅。
+将 `KATANA_PEER_ROOT` 设为本机 `k-atana` 仓库的绝对路径。通过 `KATANA_PEER_CONFIG` 选择后端已有的对端配置文件，供数端须发布 `qmt.quotes`。更换对端后重启服务。先确认其 `backend/.venv` 中的 Python 能运行 `scripts/cli/data.py quotes <代码.市场>`，再启动服务。在 A 股数据源设置里为实时报价和五档盘口选择 `Katana QMT`，重新打开品种以更新订阅。
 
 报价按交易所时间显示，盘后可能停在上一交易日，零价盘口按空档显示。分钟线、日线、下单核价与交易账户沿用原通道。
 
