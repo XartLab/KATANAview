@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Workspace tabs.** The active tab now curves into the toolbar below it.'
+time: 2027-01-02T00:29:53.6199614+08:00
