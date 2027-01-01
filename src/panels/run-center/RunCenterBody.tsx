@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../../styles/run-center.css'
+import { Segmented } from '../../ui/Segmented'
 import { AccountPnl } from './AccountPnl'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@katana-ui/react'
 import { Trans, useLingui } from '@lingui/react/macro'
@@ -106,6 +107,7 @@ function EngineSuggestion({ ctx }: { ctx: PanelContext }) {
 export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext; store?: EngineStore }) {
   const { t } = useLingui()
   const cancel = useRef<HTMLButtonElement>(null)
+  const [section, setSection] = useState('instances')
   const root = useRef<HTMLDivElement>(null)
   const state = useSyncExternalStore(store.subscribe, store.get, store.get)
   const now = useNow()
@@ -160,6 +162,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   }
   // 「查看」选中实例，那一行在屏幕外时滚过去，不然看着像没反应。
   const showInstance = (id: string) => {
+    setSection('instances')
     pickInstance(id)
     root.current?.querySelector(`[data-instance="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' })
   }
@@ -308,6 +311,40 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         )}
         {snapshot && !engineCurrent && <StaleSnapshot receivedAt={state.view?.receivedAt ?? null} />}
       </header>
+      {hosted && (
+        <div className="kc-run-head">
+          <Segmented
+            size="sm"
+            label={t`运行中心视图`}
+            value={section}
+            options={[
+              ['instances', t`策略实例`],
+              ['monitor', t`监控与通知`],
+              ['backtests', t`回测`],
+              ['tasks', t`无人值守任务`],
+            ]}
+            onValue={setSection}
+          />
+          {snapshot && section === 'instances' && (
+            <span className="kc-run-light">
+              <strong>
+                {t`账户`} · {snapshot.account.accountId ?? DASH}
+              </strong>
+              {engineCurrent && fresh ? (
+                view.selected ? (
+                  <span>
+                    {view.selected.catalogId} · {view.selected.id} · {view.selected.symbols.join(' / ') || DASH}
+                  </span>
+                ) : snapshot.instances.length === 0 ? (
+                  <span>{canAttach ? t`尚无实例，可启动策略` : t`尚无实例`}</span>
+                ) : null
+              ) : (
+                <strong>{t`历史快照`}</strong>
+              )}
+            </span>
+          )}
+        </div>
+      )}
       {snapshot && (
         <AttentionList
           snapshot={snapshot}
@@ -413,9 +450,9 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         </ConsoleDialog>
       )}
       {/* 没有引擎时就地建议（决策记录 0062）：探到 k-atana 就点一下由本机服务起引擎 */}
-      {hosted && idle && <EngineSuggestion ctx={ctx} />}
+      {hosted && section === 'instances' && idle && <EngineSuggestion ctx={ctx} />}
       {/* 无人值守任务在本机服务里跑，跟引擎连不连无关；单测里只渲染面板本身（没有宿主）时不挂，免得去连服务。 */}
-      {hosted ? (
+      {hosted && section === 'monitor' && (
         <MonitorView
           engineIdle={idleKind}
           instruments={snapshot ? heldUnits(snapshot) : undefined}
@@ -424,21 +461,18 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
           onNewAlert={() =>
             ctx.openDialog({ type: 'alert', ...(ctx.instance?.symbol ? { symbol: ctx.instance.symbol } : {}) })
           }
-        >
-          {instances}
-        </MonitorView>
-      ) : (
-        <div className="kc-run-body">{instances}</div>
+        />
       )}
-      {hosted && <BacktestRuns store={store} />}
-      {hosted && <TaskRuns />}
-      {snapshot && light.raw && (
+      {section === 'instances' && <div className="kc-run-body">{instances}</div>}
+      {hosted && section === 'backtests' && <BacktestRuns store={store} />}
+      {hosted && section === 'tasks' && <TaskRuns />}
+      {section === 'instances' && snapshot && light.raw && (
         <details className="kc-run-details">
           <summary>{t`详情`}</summary>
           <pre>{light.raw}</pre>
         </details>
       )}
-      {snapshot ? (
+      {section !== 'instances' ? null : snapshot ? (
         <SnapshotView
           snapshot={snapshot}
           now={now}
