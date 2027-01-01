@@ -12,6 +12,11 @@ msgstr ""
 msgid "— / {0}"
 msgstr "— / {0}"
 
+#. placeholder {0}: (bar.volume / volume.average).toFixed(2)
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "({0}× 均量)"
+msgstr ""
+
 #. placeholder {0}: symbolCode(symbol)
 #. placeholder {1}: series.date
 #: src/panels/symbol-details/PreviewPane.tsx
@@ -35,6 +40,11 @@ msgstr "{0} / {1}"
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "{0} 公告"
 msgstr "Announced {0}"
+
+#. placeholder {0}: i + 1
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "{0}月"
+msgstr ""
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "{board}但没封死：{board}价上还有 {qty} 挂单没清"
@@ -130,6 +140,10 @@ msgstr "Depth and seal"
 msgid "五档盘口"
 msgstr "Five-level order book"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "交易所"
+msgstr ""
+
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "交易状态"
 msgstr "Trading status"
@@ -221,9 +235,10 @@ msgstr "Close preview"
 msgid "最低"
 msgstr "Low"
 
-#. placeholder {0}: formatMonthDayMinute(updated)
+#. placeholder {0}: formatDayMinute(updated, zone)
+#. placeholder {1}: zoneOffsetLabel(zone, updated)
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "最后更新于 {0}"
+msgid "最后更新于 {0} {1}"
 msgstr ""
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
@@ -290,6 +305,10 @@ msgid "可卖"
 msgstr "Can sell"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "各年累计涨跌幅"
+msgstr ""
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "品种区间涨跌"
 msgstr ""
 
@@ -332,6 +351,10 @@ msgstr "Avg"
 msgid "均价"
 msgstr "Avg price"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "季节性"
+msgstr ""
+
 #: src/panels/symbol-details/SealLine.tsx
 msgid "封单量"
 msgstr "Sealed volume"
@@ -341,7 +364,15 @@ msgid "封单额"
 msgstr "Seal value"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "展开或收起关键统计"
+msgstr ""
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "已收盘"
+msgstr ""
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "年份"
 msgstr ""
 
 #: src/panels/symbol-details/PreviewPane.tsx
@@ -443,12 +474,20 @@ msgid "更多"
 msgstr "More"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "更多统计"
+msgstr ""
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "未收盘累计"
 msgstr ""
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "标记价"
 msgstr "Mark price"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "概览"
+msgstr ""
 
 #: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
@@ -571,6 +610,10 @@ msgstr ""
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "装新闻包并起新闻服务"
 msgstr "install the news pack and start the news service"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "计价货币"
+msgstr ""
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "财务"
