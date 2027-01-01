@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**A-share numbers and freezes after fills.** A limit-up stock whose streak is missing upstream is no longer counted as zero, so the promotion rate and highest streak are right again; stocks without trades during the call auction are no longer shown as halted; replaying a day no longer writes into the live archive; the chart reads your orders and fills only when they change, which shortens the freeze after a busy fill or close."
+time: 2027-01-01T13:30:00Z

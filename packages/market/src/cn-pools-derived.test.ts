@@ -8,6 +8,7 @@ import {
   parseSpark,
   type CnMarket,
   type CnPools,
+  unknownStreaks,
 } from './cn-pools-derived'
 import { CN_LADDER, CN_SENTIMENT } from './wire/cn/derived'
 
@@ -173,6 +174,36 @@ describe('市场情绪（cn.sentiment）', () => {
   it('行情缺一块（没有板块）：那个维度是空，总分也是空', () => {
     const partial = cnSentimentRow('2026-10-22', POOLS, { market: { ...MARKET, concepts: [], industries: [] } })
     expect(partial).toMatchObject({ indexScore: 65, mainlineScore: null, emotionScore: null, emotionLabel: null })
+  })
+
+  it('连板数上游没给：按另一天的推出来，跟不缺时一样，不当 0 板', () => {
+    const lost = (rows: CnPools['limitUp'], symbol: string, key: string) =>
+      rows.map((item) => (item.symbol === symbol ? { ...item, [key]: null } : item))
+    for (const pools of [
+      { ...POOLS, limitUp: lost(POOLS.limitUp, 'A', 'streak') },
+      { ...POOLS, limitUp: lost(POOLS.limitUp, 'F', 'streak') },
+      { ...POOLS, prevLimitUp: lost(POOLS.prevLimitUp, 'A', 'prevStreak') },
+    ]) {
+      expect(cnSentimentRow('2026-10-22', pools)).toEqual(row)
+      expect(cnLadderRows(pools)).toEqual(cnLadderRows(POOLS))
+      expect(unknownStreaks(pools)).toBe(0)
+    }
+  })
+
+  it('两天都推不出来的不算进晋级率和最高板，只数报出去；一只都不知道时是空，不是 0', () => {
+    const none = {
+      ...POOLS,
+      limitUp: POOLS.limitUp.map((item) => (item.symbol === 'A' ? { ...item, streak: null } : item)),
+      prevLimitUp: POOLS.prevLimitUp.map((item) => (item.symbol === 'A' ? { ...item, prevStreak: null } : item)),
+    }
+    expect(unknownStreaks(none)).toBe(1)
+    expect(cnSentimentRow('2026-10-22', none)).toMatchObject({
+      maxStreak: 2,
+      promote1to2: (1 / 3) * 100,
+      promote2to3: null,
+    })
+    const only = { limitUp: [{ symbol: 'A', streak: null }], broken: [], limitDown: [], prevLimitUp: [] }
+    expect(cnSentimentRow('2026-10-22', only)).toMatchObject({ maxStreak: null, tier2Plus: null })
   })
 
   it('昨天没有的档，晋级率是空，不是 0；空池的封板率是空', () => {
