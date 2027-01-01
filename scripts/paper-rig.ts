@@ -35,7 +35,12 @@ export async function rig(
   bars: PineBar[],
   path = ':memory:',
   time = bars[0]![0],
-  opts: { ashare?: boolean; onGetBars?: () => void; reject?: (type: string, reduce: boolean) => boolean } = {},
+  opts: {
+    ashare?: boolean
+    onGetBars?: () => void
+    reject?: (type: string, reduce: boolean) => boolean
+    onOrder?: (order: Order) => void
+  } = {},
 ) {
   const clock = createManualClock(time)
   const set = clock.set
@@ -64,7 +69,7 @@ export async function rig(
   const instrument = opts.ashare ? '600001.XSHG' : SIM1
   // SIM1 默认优先用订单簿。改用逐笔输入，仍由模拟场所撮合、网关记账。
   delete feed.paperBook
-  const prints = new Set<(price: number) => void>()
+  const prints = new Set<(price: number, amount: number) => void>()
   if (opts.ashare) {
     source.subscribeQuotes = (_, listener, status) => {
       const send = (last: number) =>
@@ -82,8 +87,8 @@ export async function rig(
     }
   }
   feed.subscribeTrades = (_, listener, onStatus) => {
-    const send = (price: number) =>
-      listener([{ id: String(clock.now()), time: clock.now(), price, amount: 100, side: 'buy' }])
+    const send = (price: number, amount: number) =>
+      listener([{ id: String(clock.now()), time: clock.now(), price, amount, side: 'buy' }])
     prints.add(send)
     onStatus?.(true)
     return () => prints.delete(send)
@@ -148,6 +153,7 @@ export async function rig(
           if (item.kind === 'orders') {
             const order = item.record as Order
             orders.set(order.id, order)
+            opts.onOrder?.(order)
           } else if (item.kind === 'trades') {
             const trade = item.record as Trade
             trades.set(trade.id, trade)
@@ -189,9 +195,9 @@ export async function rig(
     await settle()
     return { id: reply.id, input }
   }
-  async function print(price: number, dt = 100) {
+  async function print(price: number, dt = 100, amount = 100) {
     clock.set(clock.now() + dt)
-    for (const listener of prints) listener(price)
+    for (const listener of prints) listener(price, amount)
     await settle()
     // 成交后让策略读一次新仓位和盈亏，不在同一笔行情里撮合后续委托。
     clock.set(clock.now() + 1)

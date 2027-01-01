@@ -3,6 +3,7 @@ import { silentLogger, type Logger } from './logger.ts'
 import { ZERO, type Dec } from './num.ts'
 import { isConditionalOrder } from './types.ts'
 import type { StrategyIndex } from './strategy-index.ts'
+import type { StrategyAllocation } from './strategy-lots.ts'
 import type {
   Account,
   Batch,
@@ -26,6 +27,7 @@ import type {
 
 export type LedgerData = {
   strategies?: StrategyIndex
+  strategyAllocations?: Map<string, StrategyAllocation>
   accounts: Map<string, Account>
   instruments: Map<string, InstrumentSpec>
   trades: Map<string, Trade>

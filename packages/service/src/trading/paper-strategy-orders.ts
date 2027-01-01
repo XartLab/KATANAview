@@ -7,11 +7,12 @@ import {
   D,
   floorLot,
   strategyLeg,
+  StrategyLots,
   ZERO,
   type Dec,
   type InstrumentInput,
   type Order,
-  type StrategyLots,
+  type StrategyAllocation,
 } from '@katanaview/ledger'
 import { rulesFor } from '@katanaview/market/rules'
 import { parseRef, toInstrument } from '../exchanges/ashare/symbols.ts'
@@ -20,9 +21,11 @@ import type { PineExit, PineTarget } from '@katanaview/pine-wasm'
 
 type Request = Parameters<ExecutionGateway['place']>[0]
 type Leg = 'takeProfit' | 'stopLoss'
+export type Entry = { key: number; id: string; comment: string; target: number; exits: PineExit[] }
 type Place = { client: string; request: Request; reduce: boolean; protection?: Leg; flip?: Entry }
-export type Action = Place | { client: string; cancel: string; replacements?: { client: string; qty: string }[] }
-type Entry = { key: number; id: string; comment: string; target: number; exits: PineExit[] }
+type Cover = { client: string; qty: string }
+type Cancel = { client: string; cancel: string; replacements?: Cover[] }
+export type Action = Place | Cancel | { allocation: StrategyAllocation; replacements: Cover[] }
 export type Run = {
   id: string
   input: PaperStrategy
@@ -35,7 +38,9 @@ export type Run = {
   queue: Action[]
   closePrice?: string
   frame?: PineTarget
-  flips?: Record<string, Entry>
+  flips?: Record<string, Entry & { stop: string | null }>
+  resume?: { key: number; long: boolean; stop: string }[]
+  allocation?: StrategyAllocation
   revision?: number
   lastFill?: string
   expires?: number
@@ -48,16 +53,68 @@ export type Holding = {
   today: Dec | null
   last: { id: string; client: string } | undefined
 }
+type Mode = 'close' | 'offline' | 'fill' | 'protect'
+export type Desired = {
+  orders: Place[]
+  retain: Set<string>
+  dust: boolean
+  allocation?: StrategyAllocation
+  protectedLots: Set<number>
+  reduceBy: Dec
+  allowEntry: boolean
+}
 const digest = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 24)
 const live = (order: Order) => dec(order.qty).minus(order.filledQty)
-export function cancel(run: Run, order: Order): Action {
+export function cancel(run: Run, order: Order): Cancel {
   return { client: `cancel.${digest(`${order.id}:${run.cursor}:${run.revision}`)}`, cancel: order.id }
 }
 
-/** 以原始入场为单位，价格只向风险较小的一侧贴档，数量永不向上补足。 */
-export function reconcile(run: Run, held: Holding, mode: 'close' | 'offline' | 'fill' | 'protect', flip?: Entry) {
+/** 先留下脚本仍持有的份额。只转移平旧开新可以相抵的实仓，不生成成交。 */
+function assignLots(held: Holding, frame: PineTarget, unit: Dec, mode: Mode) {
+  const { lots, net } = held
+  if (!lots?.size || mode !== 'close' || net.times(frame.target).lte(0)) return lots
+  if (frame.lots.every((plan) => lots.has(plan.key))) return lots
+  const targets = new Map(frame.lots.map((l) => [l.key, unit.times(Math.abs(l.units))]))
+  const assigned = new StrategyLots(lots)
+  let moved = false
+  for (const plan of frame.lots) {
+    if (lots.has(plan.key)) continue
+    let need = targets.get(plan.key)!
+    let cost = ZERO
+    let qty = ZERO
+    for (const [key, lot] of lots) {
+      const source = assigned.get(key)
+      if (!source) continue
+      const amount = D.min(need, source.qty.minus(targets.get(key) ?? ZERO))
+      if (!amount.gt(0)) continue
+      const left = source.qty.minus(amount)
+      if (left.isZero()) assigned.delete(key)
+      else assigned.set(key, { ...source, qty: left })
+      qty = qty.plus(amount)
+      cost = cost.plus(amount.times(lot.average))
+      need = need.minus(amount)
+      if (need.isZero()) break
+    }
+    if (qty.gt(0)) {
+      assigned.set(plan.key, { qty, average: cost.div(qty), spent: new Map() })
+      moved = true
+    }
+  }
+  return moved ? assigned : lots
+}
+
+/** 纯投影。只读本次内核帧、账户和已确认的挂单，不写实例或台账。 */
+export function desiredOrders(run: Run, held: Holding, mode: Mode, flip?: Entry): Desired {
+  const desired: Desired = {
+    orders: [],
+    retain: new Set(),
+    dust: false,
+    protectedLots: new Set(),
+    reduceBy: ZERO,
+    allowEntry: mode === 'close' || !!flip || (mode === 'fill' && !!run.resume?.length),
+  }
   const { input, frame } = run
-  if (!frame) return []
+  if (!frame) return desired
   const { account, instrument } = input
   const { net, working, spec } = held
   const unit = dec(String(input.quantity))
@@ -66,48 +123,42 @@ export function reconcile(run: Run, held: Holding, mode: 'close' | 'offline' | '
   const lotRule = stock && rulesFor(stock, run.cursor)?.lot
   const step = new D(lotRule?.step ?? spec.qtyStep ?? '0')
   const tick = dec(spec.tickSize ?? '0')
-  const actions: Action[] = []
-  const stamp = `${run.id}:${run.cursor}:${run.revision ?? 0}`
-  const entries = working.filter((o) => !o.exit && o.type !== 'market')
-  const guards = working.filter((o) => o.exit)
-  for (const order of working) {
-    if (!order.reduceOnly || order.exit) continue
-    const leg = strategyLeg(order.clientId)
-    if ((leg?.kind === 'close' && !held.lots?.has(leg.key)) || (leg?.kind === 'reverse' && net.isZero()))
-      actions.push(cancel(run, order))
-  }
-  const kept = new Set<string>()
-  const replacements = new Map<string, { client: string; qty: string }[]>()
   const round = (value: Dec) => floorLot(value, step, lotRule ? new D(lotRule.min) : step)
-  const target = (lotRule ? unit.times(Math.abs(frame.target)) : round(unit.times(Math.abs(frame.target)))).times(
-    Math.sign(frame.target),
-  )
-  function place(
+  // 断线中旧批已平、同向新批已开，即使净额相等也只能补平，不能认领错过的入场。
+  const units =
+    mode === 'offline'
+      ? Math.min(
+          Math.abs(frame.target),
+          frame.lots.reduce((sum, l) => sum + (held.lots?.has(l.key) ? Math.abs(l.units) : 0), 0),
+        )
+      : Math.abs(frame.target)
+  const target = (lotRule ? unit.times(units) : round(unit.times(units))).times(Math.sign(frame.target))
+  const lots = assignLots(held, frame, unit, mode)
+  if (lots && lots !== held.lots && held.last) desired.allocation = lots.snapshot(held.last.id)
+  const stamp = `${run.id}:${run.cursor}:${run.revision ?? 0}`
+  const align = (value: Dec, up: boolean) =>
+    canon(
+      tick.gt(0)
+        ? value
+            .div(tick)
+            .integerValue(up ? D.ROUND_CEIL : D.ROUND_FLOOR)
+            .times(tick)
+        : value,
+    )
+  function want(
     key: string,
     reason: string,
     buy: boolean,
     amount: Dec,
     reduce: boolean,
-    price?: Dec,
-    stop?: Dec,
-    group?: string,
-    protection?: Leg,
-    reverse?: Entry,
+    extra: { price?: Dec; stop?: Dec; group?: string; protection?: Leg; reverse?: Entry } = {},
   ) {
+    const { price, stop, group, protection, reverse } = extra
     const qty = reduce && amount.eq(net.abs()) ? amount : round(amount)
     if (!qty.gt(0)) {
-      run.lastAction = /*i18n*/ { id: 'service.paper.dust', message: '数量按步长取整后为零，未下单' }
+      desired.dust = true
       return
     }
-    const align = (value: Dec, up: boolean) =>
-      canon(
-        tick.gt(0)
-          ? value
-              .div(tick)
-              .integerValue(up ? D.ROUND_CEIL : D.ROUND_FLOOR)
-              .times(tick)
-          : value,
-      )
     const type = price ? (stop ? 'stop_limit' : 'limit') : stop ? 'stop' : 'market'
     const side = buy ? 'buy' : 'sell'
     const request: Request = {
@@ -122,78 +173,92 @@ export function reconcile(run: Run, held: Holding, mode: 'close' | 'offline' | '
       ...(stop ? { stopPrice: align(stop, !buy) } : {}),
       ...(group ? { ocoGroupId: group } : {}),
     }
-    const family = `${key}.${type}.`
-    const current = working.find((o) => o.clientId?.startsWith(family) && o.side === side)
-    if (
-      current &&
-      !!current.reduceOnly === reduce &&
-      (current.ocoGroupId ?? null) === (group ?? null) &&
-      live(current).eq(qty) &&
-      current.price === (request.price ?? null) &&
-      current.stopPrice === (request.stopPrice ?? null)
-    ) {
-      kept.add(current.id)
-      return current.clientId!
-    }
-    const client = family + digest(`${stamp}:${side}:${request.qty}:${request.price}:${request.stopPrice}`)
-    actions.push({
+    const client = `${key}.${type}.${digest(`${stamp}:${side}:${request.qty}:${request.price}:${request.stopPrice}`)}`
+    desired.orders.push({
       client,
       request,
       reduce,
       ...(protection ? { protection } : {}),
       ...(reverse ? { flip: reverse } : {}),
     })
-    return client
   }
 
-  function open(entry: Entry) {
-    const need = unit.times(Math.abs(entry.target)).minus(net.abs())
-    if (need.gt(0))
-      place(`e${entry.key}`, `entry ${entry.id} ${entry.comment}`, entry.target > 0, D.min(unit, need), false)
+  const entries = new Map<number, Order>()
+  const plans = new Map<number, PineTarget['lots'][number] | PineTarget['pending'][number]>()
+  for (const plan of frame.pending) plans.set(plan.key, plan)
+  for (const plan of frame.lots) plans.set(plan.key, plan)
+  for (const order of working) {
+    const leg = strategyLeg(order.clientId)
+    if (!leg) continue
+    if (order.exit) {
+      // 内核已投影市价平仓，实单仍可能被拒。最后一张止损留到成交。
+      if (order.type === 'stop' && lots?.has(leg.key) && !plans.has(leg.key)) desired.retain.add(order.id)
+    } else if (order.type === 'market') {
+      if (!order.reduceOnly || (leg.kind === 'reverse' ? !net.isZero() : lots?.has(leg.key)))
+        desired.retain.add(order.id)
+    } else {
+      entries.set(leg.key, order)
+      if (mode === 'protect' && run.state === 'running') desired.retain.add(order.id)
+    }
   }
   if (mode === 'close' || mode === 'offline') {
     const fresh = frame.lots.filter((l) => l.fresh)
     const next = fresh.at(-1)
     const reversing = net.times(target).lt(0)
-    const toClose = reversing ? net.abs() : net.abs().minus(target.abs())
-    if (toClose.gt(0) && !working.some((o) => o.type === 'market' && o.reduceOnly)) {
-      const reverse = reversing && next && mode === 'close' ? { ...next, target: frame.target } : undefined
-      if (reverse)
-        place(`r${reverse.key}`, 'close', net.lt(0), toClose, true, undefined, undefined, undefined, undefined, reverse)
-      else {
-        let left = toClose
-        for (const [key, lot] of held.lots ?? []) {
-          const wanted = frame.lots.find((l) => l.key === key)
-          const excess = lot.qty.minus(wanted ? unit.times(Math.abs(wanted.units)) : ZERO)
-          if (!excess.gt(0)) continue
+    let left = reversing ? net.abs() : net.abs().minus(target.abs())
+    if (left.gt(0)) desired.reduceBy = round(left)
+    if (left.gt(0) && !working.some((o) => o.type === 'market' && o.reduceOnly && desired.retain.has(o.id))) {
+      if (reversing && next && mode === 'close') {
+        want(`r${next.key}`, 'close', net.lt(0), left, true, { reverse: { ...next, target: frame.target } })
+      } else {
+        for (const [key, lot] of lots ?? []) {
+          const plan = plans.get(key)
+          const excess = lot.qty.minus(plan && 'units' in plan ? unit.times(Math.abs(plan.units)) : ZERO)
           const amount = D.min(left, excess)
-          place(`c${key}`, 'close', net.lt(0), amount, true)
+          if (!amount.gt(0)) continue
+          want(`c${key}`, 'close', net.lt(0), amount, true)
           left = left.minus(amount)
           if (!left.gt(0)) break
         }
-        if (left.gt(0)) place('c', 'close', net.lt(0), left, true)
+        if (left.gt(0)) want('c', 'close', net.lt(0), left, true)
       }
-    } else if (mode === 'close' && !reversing && !toClose.gt(0)) {
-      let left = target.abs().minus(net.abs())
+    } else if (mode === 'close' && !reversing && !left.gt(0)) {
+      let need = target.abs().minus(net.abs())
       for (const lot of fresh) {
-        if (left.lte(0) && !target.isZero()) break
-        const amount = D.min(unit.times(Math.abs(lot.units)), left)
-        place(`e${lot.key}`, `entry ${lot.id} ${lot.comment}`, lot.units > 0, amount, false)
-        left = left.minus(amount)
+        if (need.lte(0) && !target.isZero()) break
+        const amount = D.min(unit.times(Math.abs(lot.units)).minus(lots?.get(lot.key)?.qty ?? ZERO), need)
+        want(`e${lot.key}`, `entry ${lot.id} ${lot.comment}`, lot.units > 0, amount, false)
+        need = need.minus(amount)
       }
     }
-  } else if (flip && net.isZero()) open(flip)
-  if (mode !== 'protect' && (mode !== 'fill' || !net.isZero())) {
+  } else if (flip && net.isZero()) {
+    want(
+      `e${flip.key}`,
+      `entry ${flip.id} ${flip.comment}`,
+      flip.target > 0,
+      D.min(unit, unit.times(Math.abs(flip.target))),
+      false,
+    )
+  }
+  if (mode !== 'protect') {
     for (const entry of frame.pending) {
-      const prior = entries.find((o) => strategyLeg(o.clientId)?.key === entry.key)
-      if (held.lots?.has(entry.key) || (mode === 'fill' && entry.long === net.gt(0))) {
-        if (prior) kept.add(prior.id)
+      const prior = entries.get(entry.key)
+      if (lots?.has(entry.key) || (mode === 'fill' && !net.isZero() && entry.long === net.gt(0))) {
+        if (prior) desired.retain.add(prior.id)
         continue
       }
       const reducing = !net.isZero() && net.gt(0) !== entry.long
-      const convertToClose = reducing && prior && !prior.reduceOnly
-      if ((!entry.fresh || mode === 'offline') && !convertToClose) {
-        if (prior && !!prior.reduceOnly === reducing) kept.add(prior.id)
+      // 延续在场的突破。刚在本根新报或改报的反手信号要等下一定稿确认，不能在止损这笔开仓。
+      const resume =
+        net.isZero() &&
+        run.resume?.some((e) => e.key === entry.key && e.long === entry.long) &&
+        (mode === 'close' || (mode === 'fill' && !entry.fresh))
+      if (mode === 'fill' && net.isZero() && !resume) continue
+      const opened = mode === 'fill' && reducing && strategyLeg(held.last?.client)?.kind === 'entry'
+      if (!prior && !resume && !(entry.fresh && (mode === 'close' || opened))) continue
+      if (mode === 'offline' && prior && !reducing && prior.reduceOnly) continue
+      if (mode === 'offline' && prior && !!prior.reduceOnly === reducing) {
+        desired.retain.add(prior.id)
         continue
       }
       const future = unit.times(entry.target)
@@ -204,31 +269,29 @@ export function reconcile(run: Run, held: Holding, mode: 'close' | 'offline' | '
           : net.abs().minus(future.abs())
         : D.min(unit, future.abs().minus(net.abs()))
       if (amount.gt(0))
-        place(
+        want(
           `${reducing ? 'r' : 'e'}${entry.key}`,
           `entry ${entry.id} ${entry.comment}`,
           entry.long,
           amount,
           reducing,
-          entry.limit == null ? undefined : new D(entry.limit),
-          entry.stop == null ? undefined : new D(entry.stop),
-          entry.cancel ? digest(`${run.id}:${entry.cancel}`) : undefined,
-          undefined,
-          reverse ? entry : undefined,
+          {
+            ...(entry.limit == null ? {} : { price: new D(entry.limit) }),
+            ...(entry.stop == null ? {} : { stop: new D(entry.stop) }),
+            ...(entry.cancel ? { group: digest(`${run.id}:${entry.cancel}`) } : {}),
+            ...(reverse ? { reverse: entry } : {}),
+          },
         )
     }
-    for (const old of entries) if (!kept.has(old.id)) actions.unshift(cancel(run, old))
   }
 
   const buy = net.lt(0)
-  const projected = new Set<number>()
-  for (const [key, lot] of held.lots ?? []) {
-    const plan = frame.lots.find((l) => l.key === key) ?? frame.pending.find((e) => e.key === key)
-    // 核已投影市价平仓，但实单可能被拒。保留该批最后的止损，直到真实平仓。
-    if (!plan) continue
-    projected.add(key)
+  for (const [key, plan] of plans) {
+    const lot = lots?.get(key)
+    if (!lot || net.isZero()) continue
     const distance = (ticks: number) => lot.average.plus(new D(input.tick).times(ticks).times(buy ? -1 : 1))
     const units = 'units' in plan ? Math.abs(plan.units) : 1
+    if (plan.exits.some((e) => e.stop != null || e.loss != null)) desired.protectedLots.add(key)
     const remaining = { stopLoss: lot.qty, takeProfit: lot.qty }
     const allocated = { stopLoss: 0, takeProfit: 0 }
     for (const exit of plan.exits) {
@@ -237,38 +300,124 @@ export function reconcile(run: Run, held: Holding, mode: 'close' | 'offline' | '
       const limit = exit.limit != null ? new D(exit.limit) : exit.profit != null ? distance(exit.profit) : undefined
       const stop = exit.stop != null ? new D(exit.stop) : exit.loss != null ? distance(-exit.loss) : undefined
       const leg = (kind: Leg, price: Dec) => {
-        allocated[kind] += exit.units
-        const final = allocated[kind] >= units - 1e-12
-        const amount = final ? remaining[kind] : D.min(remaining[kind], round(unit.times(exit.units)).minus(spent))
-        if (!amount.gt(0)) return
-        remaining[kind] = remaining[kind].minus(amount)
-        const client = place(
-          `g${key}.${group}`,
-          `exit ${exit.id}`,
-          buy,
-          amount,
-          true,
-          kind === 'takeProfit' ? price : undefined,
-          kind === 'stopLoss' ? price : undefined,
+        // 全仓指令彼此独立，逐笔撮合共用这个批次的余额。只有分档指令分摊取整尾差。
+        const full = exit.units >= units - 1e-12
+        let amount = lot.qty
+        if (!full) {
+          allocated[kind] += exit.units
+          amount =
+            allocated[kind] >= units - 1e-12
+              ? remaining[kind]
+              : D.min(remaining[kind], round(unit.times(exit.units)).minus(spent))
+          if (!amount.gt(0)) return
+          remaining[kind] = remaining[kind].minus(amount)
+        }
+        want(`g${key}.${group}`, `exit ${exit.id}`, buy, amount, true, {
           group,
-          kind,
-        )
-        if (!client) return
-        const slot = `${key}.${kind}`
-        const required = replacements.get(slot) ?? []
-        required.push({ client, qty: canon(amount) })
-        replacements.set(slot, required)
+          protection: kind,
+          ...(kind === 'stopLoss' ? { stop: price } : { price }),
+        })
       }
       if (stop) leg('stopLoss', stop)
       if (limit) leg('takeProfit', limit)
     }
   }
-  for (const old of guards) {
-    if (kept.has(old.id)) continue
-    const key = strategyLeg(old.clientId)?.key
-    if (key != null && held.lots?.has(key) && !projected.has(key) && old.type === 'stop') continue
-    const required = replacements.get(`${key}.${old.exit!.leg}`)
-    actions.push({ ...cancel(run, old), ...(required ? { replacements: required } : {}) })
+  return desired
+}
+
+/** 条件和活量没变就保留原单，含已触发的部分成交单。改保护用先挂后撤。 */
+export function diffOrders(run: Run, working: Order[], desired: Desired): Action[] {
+  const keep = new Set(desired.retain)
+  const guards: Place[] = []
+  const submit: Place[] = []
+  const cancelEntries: Cancel[] = []
+  const retire: Cancel[] = []
+  const stops: Cover[] = []
+  const limits: Cover[] = []
+  for (const order of desired.orders) {
+    const { request, reduce, protection } = order
+    const family = order.client.slice(0, order.client.lastIndexOf('.') + 1)
+    const current = working.find(
+      (o) =>
+        !keep.has(o.id) &&
+        o.clientId?.startsWith(family) &&
+        o.side === request.side &&
+        !!o.reduceOnly === reduce &&
+        (o.ocoGroupId ?? null) === (request.ocoGroupId ?? null) &&
+        live(o).eq(request.qty) &&
+        o.price === (request.price ?? null) &&
+        o.stopPrice === (request.stopPrice ?? null),
+    )
+    if (current) keep.add(current.id)
+    else if (protection) guards.push(order)
+    else submit.push(order)
+    if (protection) {
+      const required = protection === 'stopLoss' ? stops : limits
+      required.push({ client: current?.clientId ?? order.client, qty: request.qty })
+    }
   }
-  return actions
+  for (const old of working) {
+    if (keep.has(old.id)) continue
+    const remove = cancel(run, old)
+    if (!old.exit) cancelEntries.push(remove)
+    else {
+      remove.replacements = old.exit.leg === 'stopLoss' ? stops : limits
+      retire.push(remove)
+    }
+  }
+  const actions: Action[] = [...guards]
+  if (desired.allocation) actions.push({ allocation: desired.allocation, replacements: stops })
+  return [...actions, ...retire, ...cancelEntries, ...submit]
+}
+
+/** 对账后只看真实在场余量。共享同批上限的止损不能累加成另一批的保护。 */
+export function verifyOrders(desired: Desired, held: Holding) {
+  const { net, working, lots } = held
+  const side = net.gt(0) ? 'sell' : 'buy'
+  const covered = new Map<number, Dec>()
+  let reducing = ZERO
+  for (const order of working) {
+    if (!order.exit) {
+      if (order.reduceOnly && order.type === 'market' && order.side === side) reducing = reducing.plus(live(order))
+      if (
+        !order.reduceOnly &&
+        !desired.retain.has(order.id) &&
+        (!desired.allowEntry ||
+          !desired.orders.some((item) => !item.reduce && order.clientId?.startsWith(item.client.split('.')[0] + '.')))
+      )
+        throw new Error(`unexpected entry ${order.id}`)
+      continue
+    }
+    const leg = strategyLeg(order.clientId)
+    const lot = leg && lots?.get(leg.key)
+    if (!leg || leg.kind !== 'guard' || !lot || !order.reduceOnly || order.side !== side || live(order).gt(lot.qty))
+      throw new Error(`invalid protection ${order.id}`)
+    if (order.exit.leg === 'stopLoss') covered.set(leg.key, (covered.get(leg.key) ?? ZERO).plus(live(order)))
+  }
+  for (const item of desired.orders) {
+    const request = item.request
+    if (item.protection === 'stopLoss') {
+      const key = strategyLeg(item.client)!.key
+      const price = dec(request.stopPrice!)
+      if (
+        !working.some(
+          (o) =>
+            o.exit?.leg === 'stopLoss' &&
+            o.ocoGroupId === request.ocoGroupId &&
+            o.stopPrice &&
+            (side === 'sell' ? dec(o.stopPrice).gte(price) : dec(o.stopPrice).lte(price)) &&
+            live(o).gte(request.qty),
+        )
+      )
+        throw new Error(`missing stop ${key} ${request.qty} @ ${request.stopPrice}`)
+    }
+  }
+  if (reducing.lt(desired.reduceBy)) throw new Error(`missing reduction ${desired.reduceBy.minus(reducing).toFixed()}`)
+  for (const key of desired.protectedLots) {
+    const lot = lots?.get(key)
+    if (!lot || (covered.get(key) ?? ZERO).lt(lot.qty)) throw new Error(`uncovered allocation ${key}`)
+  }
+  let total = ZERO
+  for (const lot of lots?.values() ?? []) total = total.plus(lot.qty)
+  if (!total.eq(net.abs())) throw new Error('strategy allocations differ from position')
 }

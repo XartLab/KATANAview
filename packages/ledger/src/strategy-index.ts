@@ -2,7 +2,7 @@
 import type { LedgerData } from './data.ts'
 import { dec, ZERO, type Dec } from './num.ts'
 import { pairFills, prepare, type PairResult, type FillIn } from './pairing.ts'
-import { StrategyLots, strategyLeg } from './strategy-lots.ts'
+import { StrategyLots, strategyLeg, type StrategyAllocation } from './strategy-lots.ts'
 import type { Changes, InstrumentSpec, Order, Trade } from './types.ts'
 
 type Position = PairResult['position']
@@ -117,9 +117,11 @@ export class StrategyIndex {
       applyFill(state, trade, spec, orderId ? owner.orders.get(orderId) : undefined)
     }
     // 每笔账户成交后收口，手平的旧仓不能在下一次同向开仓时复活。
-    for (const book of this.accounts.get(accountId)?.values() ?? []) {
+    for (const [instance, book] of this.accounts.get(accountId) ?? []) {
       const state = book.exposure.get(instrument)
       if (!state) continue
+      const allocation = this.data.strategyAllocations?.get(instance)
+      if (allocation?.fill === trade.id && state.last?.id === trade.id) state.lots.restore(allocation)
       const net = dec(state.position.qty)
       if (net.isZero()) continue
       const left = net.times(total).gt(0) ? total.abs() : ZERO
@@ -138,7 +140,18 @@ export class StrategyIndex {
         },
         spec,
       )
+      if (allocation?.fill === trade.id) state.lots.restore(allocation)
     }
+  }
+
+  /** 每个实例仅保留最后一次换仓。重建索引时从该笔成交后继续逐笔扣减。 */
+  allocate(account: string, instrument: string, instance: string, allocation: StrategyAllocation) {
+    const state = this.book(account, instance)?.exposure.get(instrument)
+    if (!state) return
+    const allocations = (this.data.strategyAllocations ??= new Map())
+    allocations.set(instance, allocation)
+    if (state.last?.id === allocation.fill) state.lots.restore(allocation)
+    else delete this.data.strategies
   }
 
   append(changes: Changes) {

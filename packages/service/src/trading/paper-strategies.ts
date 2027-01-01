@@ -6,7 +6,16 @@ import { localClock } from '@katanaview/market/rules'
 import type { PaperInstance, PaperStrategy, TradingResult } from '@katanaview/market/wire/trading'
 import { parseJsonUnknown } from '../safe-json.ts'
 import { endOf, paperBars, type PaperBars } from './paper-bars.ts'
-import { cancel, reconcile, type Holding, type Run } from './paper-strategy-orders.ts'
+import {
+  cancel,
+  desiredOrders,
+  diffOrders,
+  verifyOrders,
+  type Desired,
+  type Entry,
+  type Holding,
+  type Run,
+} from './paper-strategy-orders.ts'
 import { targets } from './paper-targets.ts'
 import type { TradingStore } from './store.ts'
 import { sourceOf, type ReplayScope } from './venues.ts'
@@ -40,6 +49,8 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
   const { scope, venues, gateway, store, write, changed } = deps
   const sessions = new Map<string, Session>()
   const runs = parseJsonUnknown(store.kv.getItem(KEY) ?? '[]') as Run[]
+  for (const run of runs)
+    if (run.allocation) gateway.allocatePaperLots(run.input.account, run.input.instrument, run.id, run.allocation)
   const quotes = new Map<string, string>()
   const now = () => scope.clock.now()
   const day = () => localClock(now(), 'Asia/Shanghai').date
@@ -102,6 +113,7 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
     run.lastAction = reason
     run.queue = []
     delete run.flips
+    delete run.resume
     save()
     detach(run.id)
     if (!estop) stopEntries(run, outer)
@@ -110,10 +122,13 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
   function protect(run: Run, held: Holding) {
     if (held.last) run.lastFill = held.last.id
     run.revision = (run.revision ?? 0) + 1
-    run.queue = reconcile(run, held, 'protect')
+    if (!run.frame) return
+    const desired = desiredOrders(run, held, 'protect')
+    run.queue = diffOrders(run, held.working, desired)
     const reason = run.lastAction
     save()
     drain(run, true)
+    audit(run, desired)
     run.lastAction = reason
     save()
   }
@@ -150,17 +165,24 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
       const held = protecting ? facts(run) : check(run)
       if (!held) return
       const action = run.queue[0]!
-      const call = { instance: run.id, state: run.state, clientOrderId: action.client, paperStrategy: true }
-      const known = gateway.engineOrderId(run.input.account, run.id, action.client)
-      if (
-        'cancel' in action &&
+      const missing =
+        'replacements' in action &&
         action.replacements?.some(
           ({ client, qty }) =>
             !held.working.some((o) => o.clientId === client && dec(o.qty).minus(o.filledQty).gte(qty)),
         )
-      ) {
-        // 换单被拒或新腿已不在场，原保护继续有效。
-      } else if (known)
+      if (missing || 'allocation' in action) {
+        if (!missing && 'allocation' in action && held.last?.id === action.allocation.fill) {
+          run.allocation = action.allocation
+          gateway.allocatePaperLots(run.input.account, run.input.instrument, run.id, action.allocation)
+        }
+        run.queue.shift()
+        save()
+        continue
+      }
+      const call = { instance: run.id, state: run.state, clientOrderId: action.client, paperStrategy: true }
+      const known = gateway.engineOrderId(run.input.account, run.id, action.client)
+      if (known)
         run.lastAction = /*i18n*/ { id: 'service.paper.known', message: '已核对 {order}', values: { order: known } }
       else if ('request' in action && !action.reduce && now() > (run.expires ?? endOf(run.input, run.cursor))) {
         run.missed++
@@ -184,15 +206,39 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
               : /*i18n*/ { id: 'service.paper.sell', message: '卖出 {qty} · {reason}', values }
         }
       }
+      if ('request' in action && action.flip && gateway.engineOrderId(run.input.account, run.id, action.client))
+        (run.flips ??= {})[action.client] = { ...action.flip, stop: action.request.stopPrice ?? null }
       run.queue.shift()
       save()
       changed()
     }
   }
-  function commit(run: Run) {
-    for (const action of run.queue) if ('flip' in action && action.flip) (run.flips ??= {})[action.client] = action.flip
+  function audit(run: Run, desired: Desired) {
+    const actual = facts(run)
+    if (!actual || run.queue.length) return
+    try {
+      verifyOrders(desired, actual)
+    } catch (error) {
+      deps.log('paper strategy reconciliation', error)
+      run.lastAction = String(error)
+      save()
+    }
+  }
+  function commit(run: Run, held: Holding, mode: 'close' | 'offline' | 'fill', flip?: Entry) {
+    const desired = desiredOrders(run, held, mode, flip)
+    run.queue = diffOrders(run, held.working, desired)
+    if (desired.dust) run.lastAction = /*i18n*/ { id: 'service.paper.dust', message: '数量按步长取整后为零，未下单' }
+    if (mode !== 'fill') delete run.resume
     save()
     drain(run)
+    audit(run, desired)
+    if (run.flips && !run.queue.length) {
+      const working = facts(run)?.working ?? []
+      for (const client of Object.keys(run.flips))
+        if (!working.some((o) => o.clientId === client)) delete run.flips[client]
+      if (!Object.keys(run.flips).length) delete run.flips
+      save()
+    }
     changed()
   }
   function filled(run: Run, held: Holding) {
@@ -208,9 +254,20 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
     run.lastFill = last.id
     run.revision = (run.revision ?? 0) + 1
     const fresh = now() <= (run.expires ?? run.cursor) && !sessions.get(run.id)?.stream.down()
-    run.queue = reconcile(run, held, 'fill', fresh ? flip : undefined)
-    if (held.net.isZero()) delete run.flips
-    commit(run)
+    if (held.net.isZero()) {
+      // 只延续真实在场的反手突破。手平没有策略委托号，止盈和反手成交也不产生续挂资格。
+      delete run.resume
+      const price = quotes.get(run.input.instrument)
+      if (leg?.kind === 'guard' && last.client.includes('.stop.') && fresh && run.flips && price) {
+        run.resume = Object.values(run.flips).flatMap(({ key, stop, target }) => {
+          const long = target > 0
+          if (!stop || (long ? dec(price).gte(stop) : dec(price).lte(stop))) return []
+          return [{ key, long, stop }]
+        })
+      }
+      delete run.flips
+    }
+    commit(run, held, 'fill', fresh ? flip : undefined)
   }
   async function advance(run: Run, session: Session) {
     if (session.stream.blocked()) return
@@ -267,8 +324,7 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
         }
       if (offline) frame.target = Math.sign(frame.target) * result.floor
       run.frame = frame
-      run.queue = reconcile(run, held, offline ? 'offline' : 'close')
-      commit(run)
+      commit(run, held, offline ? 'offline' : 'close')
     } catch (error) {
       deps.log('paper strategy', error)
       if (!session.stream.blocked()) run.lastAction = String(error)
@@ -398,6 +454,13 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
           }
           const held = check(run)
           if (held) filled(run, held)
+          if (run.resume?.length) {
+            const remaining = run.resume.filter(({ long, stop }) => (long ? dec(price).lt(stop) : dec(price).gt(stop)))
+            if (remaining.length !== run.resume.length) {
+              run.resume = remaining
+              save()
+            }
+          }
         }
     },
     tick() {

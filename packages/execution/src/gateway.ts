@@ -4,6 +4,7 @@ import { validSlice, followPrice, newSlice } from './slice.ts'
 import {
   advanceStop,
   strategyLeg,
+  type StrategyAllocation,
   trailOrigin,
   dayWindow,
   localClock,
@@ -7941,6 +7942,9 @@ export function createGateway(deps: GatewayDeps) {
     /** 引擎的委托号对应的台账委托号（只认该实例名下的），给服务回 ack、改单、撤单用。 */
     engineOrderId,
     engineBook,
+    allocatePaperLots(account: string, instrument: string, instance: string, allocation: StrategyAllocation) {
+      ledger.strategies().allocate(account, instrument, instance, allocation)
+    },
     paperPosition(account: string, instrument: string, instance: string) {
       const book = ledger.strategies().book(account, instance)
       const exposure = book?.exposure.get(instrument)

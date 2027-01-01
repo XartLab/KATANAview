@@ -21,10 +21,33 @@ export function strategyLeg(client: string | null | undefined) {
 }
 
 type Lot = { qty: Dec; average: Dec; spent: Map<string, Dec> }
+/** 只记录无成交换仓后的批次归属。台账的实际成交、持仓成本和盈亏保持原样。 */
+export type StrategyAllocation = {
+  fill: string
+  lots: { key: number; qty: string; average: string; spent: [string, string][] }[]
+}
 export type StrategyReduction = { lots: StrategyLots | undefined; lot: Lot | undefined; qty: Dec }
 
 /** 会计盈亏仍按台账配对。策略的指定退出只消耗绑定批次，手平才按入场顺序收口。 */
 export class StrategyLots extends Map<number, Lot> {
+  snapshot(fill: string): StrategyAllocation {
+    return {
+      fill,
+      lots: Array.from(this, ([key, lot]) => ({
+        key,
+        qty: lot.qty.toFixed(),
+        average: lot.average.toFixed(),
+        spent: Array.from(lot.spent, ([group, qty]) => [group, qty.toFixed()]),
+      })),
+    }
+  }
+
+  restore(allocation: StrategyAllocation) {
+    this.clear()
+    for (const { key, qty, average, spent } of allocation.lots)
+      this.set(key, { qty: dec(qty), average: dec(average), spent: new Map(spent.map(([id, n]) => [id, dec(n)])) })
+  }
+
   apply(before: Dec, after: Dec, price: string, order?: Order) {
     const leg = strategyLeg(order?.clientId)
     if (after.isZero() || before.times(after).lt(0)) this.clear()
