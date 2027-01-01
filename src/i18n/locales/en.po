@@ -29294,6 +29294,10 @@ msgstr "Behind"
 msgid "ledger.store.saveFailed"
 msgstr "Saving failed; this change did not take effect ({error})"
 
+#: src/shell/settings/scheme-names.ts
+msgid "蓝红"
+msgstr ""
+
 #. placeholder {0}: answer.thin.total
 #. placeholder {1}: rate(answer.thin.total, answer.thin.opened)
 #: src/analysis/adapters/SealBoardView.tsx

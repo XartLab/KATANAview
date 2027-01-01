@@ -3,9 +3,10 @@
   position: fixed;
   inset: 0;
   display: grid;
-  place-items: center;
+  place-content: safe center;
+  justify-items: center;
   overflow: auto;
-  padding: var(--space-8) var(--space-6) calc(var(--space-8) * 3);
+  padding: calc(var(--space-8) * 3) var(--space-6);
   background: var(--kc-surface);
   color: var(--ink-100);
 }
@@ -28,11 +29,17 @@
 .kc-onb-pond {
   position: fixed;
   inset: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-settle) var(--ease-settle);
+}
+
+.kc-onb:not([data-step='0']) .kc-onb-pond {
+  opacity: 0.12;
 }
 
 .k-btn.kc-onb-skip {
   position: fixed;
-  top: calc(var(--space-8) * 2);
+  top: var(--space-6);
   right: var(--space-6);
   z-index: 1;
 }
@@ -45,14 +52,42 @@
   animation: kc-onb-in var(--dur-settle) var(--ease-settle) both;
 
   &[data-back] {
-    --from: -32px;
+    --from: -24px;
   }
 }
 
 @keyframes kc-onb-in {
   from {
     opacity: 0;
-    transform: translateX(var(--from, 32px));
+    transform: translateX(var(--from, 24px));
+  }
+}
+
+/* 卡片跟着这一页依次进场。位移用 translate，不占悬停和选中用的 transform。 */
+.kc-onb .kc-onb-tile,
+.kc-onb .kc-onb-scheme {
+  animation: kc-onb-card var(--dur-settle) var(--ease-settle) calc(var(--order) * 40ms) backwards;
+}
+
+@keyframes kc-onb-card {
+  from {
+    opacity: 0;
+    translate: var(--from, 24px) 0;
+  }
+}
+
+/* 选中时图标短促回弹一下。 */
+.kc-onb .k-btn.kc-onb-tile[aria-pressed='true'] > :first-child {
+  animation: kc-onb-pop var(--dur-settle) var(--ease-snappy);
+}
+
+@keyframes kc-onb-pop {
+  40% {
+    scale: 1.18;
+  }
+
+  70% {
+    scale: 0.95;
   }
 }
 
@@ -85,10 +120,10 @@
   place-content: center;
   justify-items: center;
   gap: var(--space-4);
-  width: 176px;
-  height: 176px;
+  width: 200px;
+  height: 200px;
   padding: 0;
-  font-size: var(--text-body-size);
+  font-size: var(--text-lcd-size);
   border: 1px solid transparent;
   border-radius: var(--radius-dialog);
   background: var(--bg-200);
@@ -131,9 +166,19 @@
   }
 }
 
+.kc-onb .kc-onb-markets .k-btn.kc-onb-tile {
+  width: 240px;
+  height: 240px;
+}
+
 .kc-onb .k-btn.kc-onb-tile > svg:not(.kc-onb-linked) {
-  width: 56px;
-  height: 56px;
+  width: 72px;
+  height: 72px;
+}
+
+.kc-onb .kc-onb-markets .k-btn.kc-onb-tile > svg:not(.kc-onb-linked) {
+  width: 88px;
+  height: 88px;
 }
 
 .kc-onb .k-btn.kc-onb-tile > svg.kc-onb-linked {
@@ -256,26 +301,32 @@
 .kc-onb-checks {
   display: grid;
   gap: var(--space-5);
-  width: 320px;
+  width: 420px;
   margin: 0;
+  font-size: calc(var(--text-lcd-size) * 1.125);
   padding: 0;
   list-style: none;
 
   & li {
     display: grid;
-    grid-template-columns: 32px 1fr auto;
+    grid-template-columns: 40px 1fr auto;
     align-items: center;
     gap: var(--space-4);
-    min-height: 32px;
+    min-height: 40px;
     animation: kc-onb-light var(--dur-settle) var(--ease-settle) calc(var(--order) * 220ms) both;
   }
+}
+
+.kc-onb-result {
+  color: var(--ink-200);
+  font-variant-numeric: tabular-nums;
 }
 
 .kc-onb-dot {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   border: 2px solid var(--line-100);
   border-radius: 50%;
 
@@ -312,25 +363,6 @@
 
   & .kc-onb-next {
     margin-left: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .kc-onb-page,
-  .kc-onb-checks li {
-    animation-name: kc-onb-fade;
-  }
-
-  .kc-onb-tile,
-  .kc-onb-scheme,
-  .kc-onb-progress i {
-    transition: none;
-  }
-}
-
-@keyframes kc-onb-fade {
-  from {
-    opacity: 0;
   }
 }
 

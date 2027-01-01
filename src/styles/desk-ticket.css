@@ -157,6 +157,15 @@
     background: var(--ask);
   }
 
+  /* 1600x950 默认布局里格子高 488px：强平价与费用明细收紧 12px 才整个露出。 */
+  & .kc-ot-liq {
+    margin-top: 0;
+  }
+
+  & .kc-ot-fees + button {
+    height: 16px;
+  }
+
   /* 成交后强平价不用涨跌色：这栏买蓝卖橙，红绿会读成告警；到了强平线仍用告警色。 */
   & .kc-ot-liq dd:not([data-risk='reached']) {
     color: var(--ink-100);

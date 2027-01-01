@@ -116,6 +116,9 @@ export function GlobalEstop({
       }}
     >
       {modal &&
+        // 初始化界面（连同它上面叠的对话框）不放浮动急停：全新安装没有可停的东西，右上角是「跳过」。
+        modal.isConnected &&
+        !document.querySelector('.kc-onb') &&
         createPortal(
           <div popover="manual" className="kc-estop-float" ref={raise}>
             {hold}

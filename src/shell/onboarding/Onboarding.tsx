@@ -95,10 +95,28 @@ export function Onboarding({
   // 三项都读真实状态：行情看有没有连着的源，账户看模拟账户或连着账户通道的连接，服务看握手。
   const hasQuotes = summary.counts.connected + summary.counts.marketOnly > 0
   const hasAccount = paper.length > 0 || providersFor(new Set()).some(linked)
+  // 通了的项在右边写出是谁：行情源名、账户名、本机服务的往返毫秒。
+  const source = summary.rows.find((row) => row.bucket === 'connected' || row.bucket === 'marketOnly')?.name
+  const linkedProvider = providersFor(new Set()).find(linked)
+  const account = paper[0]?.name ?? (linkedProvider && providerName(linkedProvider))
+  const latency =
+    'latencyMs' in service && service.latencyMs != null ? `${Math.round(service.latencyMs)} ms` : undefined
   const checks = [
-    { name: t`行情`, ok: hasQuotes, action: t`连接行情`, run: () => openDialog({ type: 'connections' }) },
-    { name: t`账户`, ok: hasAccount, action: t`开模拟账户`, run: openPaper },
-    { name: t`本机服务`, ok: service.status === 'connected', action: t`重试`, run: () => localService.refresh() },
+    {
+      name: t`行情`,
+      ok: hasQuotes,
+      result: source,
+      action: t`连接行情`,
+      run: () => openDialog({ type: 'connections' }),
+    },
+    { name: t`账户`, ok: hasAccount, result: account, action: t`开模拟账户`, run: openPaper },
+    {
+      name: t`本机服务`,
+      ok: service.status === 'connected',
+      result: latency,
+      action: t`重试`,
+      run: () => localService.refresh(),
+    },
   ]
 
   const title = TITLES[step]
@@ -125,11 +143,10 @@ export function Onboarding({
         <span className="kc-onb-progress" aria-hidden="true">
           <i style={{ transform: `scaleX(${(step + 1) / (LAST + 1)})` }} />
         </span>
-        {step === 0 && (
-          <Suspense fallback={null}>
-            <KoiPond className="kc-onb-pond" mood="connected" anchor=".kc-onb-page" />
-          </Suspense>
-        )}
+        {/* 锦鲤从开场一直游到最后一步：换步只改亮度，不重启 */}
+        <Suspense fallback={null}>
+          <KoiPond className="kc-onb-pond" mood="connected" anchor=".kc-onb-page" />
+        </Suspense>
         <Button variant="link" className="kc-onb-skip" onClick={onSkip}>
           {t`跳过`}
         </Button>
@@ -141,16 +158,17 @@ export function Onboarding({
 
           {step === 1 && (
             <div className="kc-onb-markets">
-              {MARKETS.map(({ id, name, Icon }) => (
+              {MARKETS.map(({ id, name, Icon }, index) => (
                 <Button
                   variant="ghost"
                   key={id}
+                  style={{ '--order': index } as CSSProperties}
                   className="kc-onb-tile"
                   data-market={id}
                   aria-pressed={markets.has(id)}
                   onClick={() => toggle(id)}
                 >
-                  <Icon size={56} strokeWidth={1.25} aria-hidden="true" />
+                  <Icon size={88} strokeWidth={1.25} aria-hidden="true" />
                   <span>{i18n._(name)}</span>
                 </Button>
               ))}
@@ -159,15 +177,16 @@ export function Onboarding({
 
           {step === 2 && (
             <div className="kc-onb-accounts">
-              {providersFor(markets).map((provider) => (
+              {providersFor(markets).map((provider, index) => (
                 <Button
                   variant="ghost"
                   key={provider}
+                  style={{ '--order': index } as CSSProperties}
                   className="kc-onb-tile"
                   aria-pressed={linked(provider)}
                   onClick={() => openDialog({ type: 'connections', add: { provider } })}
                 >
-                  <ProviderMark provider={provider} size={48} />
+                  <ProviderMark provider={provider} size={72} />
                   <span>{providerName(provider)}</span>
                   {linked(provider) && <Check className="kc-onb-linked" role="img" aria-label={t`已连接`} />}
                 </Button>
@@ -175,10 +194,11 @@ export function Onboarding({
               <Button
                 variant="ghost"
                 className="kc-onb-tile is-paper"
+                style={{ '--order': providersFor(markets).length } as CSSProperties}
                 aria-pressed={paper.length > 0}
                 onClick={openPaper}
               >
-                <FlaskConical size={48} strokeWidth={1.25} aria-hidden="true" />
+                <FlaskConical size={72} strokeWidth={1.25} aria-hidden="true" />
                 <span>{t`先用模拟账户`}</span>
                 {paper.length > 0 && <Check className="kc-onb-linked" role="img" aria-label={t`已开好`} />}
               </Button>
@@ -189,12 +209,13 @@ export function Onboarding({
             <div className="kc-onb-colors">
               <Preview />
               <div className="kc-onb-schemes">
-                {SCHEME_IDS.map((id) => {
+                {SCHEME_IDS.map((id, index) => {
                   const colors = schemeColors(id, appearance.customColors)
                   return (
                     <Button
                       variant="ghost"
                       key={id}
+                      style={{ '--order': index } as CSSProperties}
                       className="kc-onb-scheme"
                       aria-pressed={schemeOf(appearance) === id}
                       onClick={() => controller.setAppearance(schemeChoice(id))}
@@ -220,11 +241,13 @@ export function Onboarding({
               {checks.map((check, index) => (
                 <li key={check.name} data-ok={check.ok || undefined} style={{ '--order': index } as CSSProperties}>
                   <span className="kc-onb-dot">
-                    {check.ok && <Check size={16} strokeWidth={3} aria-hidden="true" />}
+                    {check.ok && <Check size={20} strokeWidth={3} aria-hidden="true" />}
                   </span>
                   <span>{check.name}</span>
                   <span className="kc-visually-hidden">{check.ok ? t`正常` : t`没通`}</span>
-                  {!check.ok && (
+                  {check.ok ? (
+                    <span className="kc-onb-result">{check.result}</span>
+                  ) : (
                     <Button size="sm" onClick={check.run}>
                       {check.action}
                     </Button>

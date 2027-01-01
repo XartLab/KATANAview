@@ -25,7 +25,7 @@ describe('配色存取', () => {
   })
 
   it('默认买=涨、卖=跌，红涨绿跌时一起换', () => {
-    for (const scheme of ['tradingview', 'atas', 'cn'] as const) {
+    for (const scheme of ['tradingview', 'bluered', 'cn'] as const) {
       const { up, down, buy, sell } = schemeColors(scheme, DEFAULT_CUSTOM_COLORS)
       expect([buy, sell]).toEqual([up, down])
     }

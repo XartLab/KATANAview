@@ -6,13 +6,13 @@ export type TradeColors = { up: string; down: string; buy: string; sell: string 
 export const TRADE_COLOR_KEYS = ['up', 'down', 'buy', 'sell'] as const
 
 /** null 是跟主题走（没选过）。红涨绿跌是 TradingView 这套加 updownChoice = 'cn'。 */
-export const TRADE_PRESETS = ['tradingview', 'atas', 'custom'] as const
+export const TRADE_PRESETS = ['tradingview', 'bluered', 'custom'] as const
 export type TradePreset = (typeof TRADE_PRESETS)[number] | null
 
-/** 预设只定涨跌两色（买卖跟着涨跌）。ATAS：浅钢蓝买、绯红卖（照 ATAS X 桌面版的观感取色）。 */
+/** 预设只定涨跌两色（买卖跟着涨跌）。蓝红：钢蓝买、绯红卖。 */
 export const PRESET_COLORS = {
   tradingview: { up: '#089981', down: '#f23645' },
-  atas: { up: '#5b9bd5', down: '#e0445a' },
+  bluered: { up: '#5b9bd5', down: '#e0445a' },
 } as const
 
 export const DEFAULT_CUSTOM_COLORS: TradeColors = { up: '#089981', down: '#f23645', buy: '#089981', sell: '#f23645' }
@@ -33,13 +33,13 @@ export function decodeCustomColors(value: unknown): TradeColors {
 export const sameColors = (a: TradeColors, b: TradeColors) => TRADE_COLOR_KEYS.every((key) => a[key] === b[key])
 
 /** 界面上选哪一套。 */
-export type SchemeId = 'tradingview' | 'atas' | 'cn' | 'custom'
-export const SCHEME_IDS: readonly SchemeId[] = ['tradingview', 'atas', 'cn', 'custom']
+export type SchemeId = 'tradingview' | 'bluered' | 'cn' | 'custom'
+export const SCHEME_IDS: readonly SchemeId[] = ['tradingview', 'bluered', 'cn', 'custom']
 
 type Choice = { updownChoice: 'auto' | 'intl' | 'cn'; tradeColors: TradePreset }
 
 export const schemeOf = ({ updownChoice, tradeColors }: Choice): SchemeId =>
-  tradeColors === 'custom' || tradeColors === 'atas' ? tradeColors : updownChoice === 'cn' ? 'cn' : 'tradingview'
+  tradeColors === 'custom' || tradeColors === 'bluered' ? tradeColors : updownChoice === 'cn' ? 'cn' : 'tradingview'
 
 export const schemeChoice = (scheme: SchemeId): Choice => ({
   updownChoice: scheme === 'cn' ? 'cn' : 'intl',
