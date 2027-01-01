@@ -6,6 +6,7 @@ import { test, type Page } from '@playwright/test'
 import { openPanel, SIM1 } from '../support'
 import { runA11yTree } from './a11y-tree'
 import { runKeyboardWalk } from './keyboard-walk'
+import { runDelayedSkeletonAndLayoutShift } from './skeleton-layout-shift'
 import {
   isCheckEnabled,
   isUnsafeTradeControl,
@@ -428,6 +429,47 @@ for (const item of items) {
             note: db.skippedUnsafe > 0 ? `skipped ${db.skippedUnsafe} unsafe trade controls` : undefined,
           })
         }
+      }
+    }
+    // 冷加载延迟数据检查（骨架对齐 + 延迟数据布局跳动）：另开一页保证无缓存与干净观察器。
+    const runSkeleton = isCheckEnabled(enabledChecks, 'skeleton-match')
+    const runDelayedShift = isCheckEnabled(enabledChecks, 'delayed-layout-shift')
+    if (runSkeleton || runDelayedShift) {
+      const cold = await context.newPage()
+      listen(cold)
+      const coldAt = SIZES.find((s) => s.width === runInteractiveSize) ?? SIZES[0]
+      size = `delayed-${coldAt.width}x${coldAt.height}`
+      try {
+        const res = await runDelayedSkeletonAndLayoutShift(cold, {
+          navigate: () => open(cold, coldAt),
+          within: '#pane',
+        })
+        if (runSkeleton) {
+          note(res.skeletonMatch.findings)
+          recordMetric({
+            check: res.skeletonMatch.check,
+            status: res.skeletonMatch.status,
+            checked: res.skeletonMatch.checked,
+            failedCount: res.skeletonMatch.failedCount,
+            notMeasuredCount: res.skeletonMatch.notMeasuredCount,
+            note: res.skeletonMatch.note,
+          })
+        }
+        if (runDelayedShift) {
+          note(res.layoutShift.findings)
+          recordMetric({
+            check: res.layoutShift.check,
+            status: res.layoutShift.status,
+            checked: res.layoutShift.checked,
+            failedCount: res.layoutShift.failedCount,
+            notMeasuredCount: res.layoutShift.notMeasuredCount,
+            note: res.layoutShift.note,
+          })
+        }
+      } catch (error) {
+        noOpen(error)
+      } finally {
+        await cold.close()
       }
     }
     // 最坏情况的数据另开一页，不带前面的状态。没换到东西的不记。
