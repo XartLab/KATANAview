@@ -10,6 +10,8 @@ name: Autocheck
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+    # 只改文档不会改到面板，引擎和依赖也不用装。
+    paths-ignore: ['**/*.md', 'docs/**']
   schedule:
     - cron: '43 19 * * *' # 北京时间 03:43
   workflow_dispatch:

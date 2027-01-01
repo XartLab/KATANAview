@@ -45,13 +45,27 @@ export function causeTable(causes, limit = causes.length) {
 export function report({ dirs, mode, known, falsePositives, index, plan }) {
   const read = (name) => dirs.flatMap((dir) => lines(join(dir, name)))
   const [findings, metrics, inventory] = [read('findings.jsonl'), read('metrics.jsonl'), read('inventory.jsonl')]
-  const expected = [...new Set(dirs.flatMap((dir) => json(join(dir, 'items.json'), []).map(panelId)))]
-  const checks = [...new Set(dirs.flatMap((dir) => json(join(dir, 'run.json'), { checks: [] }).checks))]
+  const runs = dirs.map((dir) => json(join(dir, 'run.json'), {}))
+  // 分片跑时每片都带着整份目录：少交一片，它那些面板照样在 expected 里，会列进没测到。
+  const expected = [
+    ...new Set([
+      ...dirs.flatMap((dir) => json(join(dir, 'items.json'), []).map(panelId)),
+      ...runs.flatMap((run) => run.catalog ?? []),
+    ]),
+  ]
+  const checks = [...new Set(runs.flatMap((run) => run.checks ?? []))]
   const { kept, stale: unmatched } = dropFalsePositives(toCauses(findings, index), falsePositives)
   const stale = unmatched.filter((entry) => ranFor(entry.key.split('|')[0], checks))
-  const missing = unmeasured({ expected, inventory, findings, metrics, checks, before: known?.latest?.coverage })
+  const missing = [
+    ...lostShards(runs, mode),
+    ...unmeasured({ expected, inventory, findings, metrics, checks, before: known?.latest?.coverage }),
+  ]
   const fresh = known ? newProblems(kept, known.baseline?.causes, mode === 'pr' ? known.latest?.causes : null) : []
-  const baseline = shrinkBaseline(known?.baseline, kept, coverageCheck({ inventory, findings, metrics }))
+  // 没测全的那次，基线分支上的三份文件都保持旧的：写回去的话，明天就没有「以前查得到」可比，检查坏了会自己变绿。
+  const keep = known && missing.length > 0
+  const baseline = keep
+    ? known.baseline
+    : shrinkBaseline(known?.baseline, kept, coverageCheck({ inventory, findings, metrics }))
   const size = (causes) => Object.values(causes ?? {}).flat().length
   const wobbly = kept.flatMap((c) => c.unsteady ?? [])
   const text = [
@@ -63,7 +77,11 @@ export function report({ dirs, mode, known, falsePositives, index, plan }) {
       : '没读到基线，只列清单，不判新旧。',
     '',
     ...(missing.length ? ['### 没测到（不算通过）', '', ...missing.map((m) => `- ${m}`), ''] : []),
+    ...(keep && mode === 'daily' ? ['没测全，这次不改基线分支，只更新这张票。', ''] : []),
     ...(fresh.length ? ['### 新问题', '', causeTable(fresh), ''] : []),
+    ...(fresh.length && mode === 'pr'
+      ? ['主线今天刚合进来的问题也会列在这里：不像是这个 PR 带来的，先在主线上用「重现」那条命令跑一次。', '']
+      : []),
     ...(wobbly.length ? [`只在一个尺寸跳动、随数据到达先后会变的 ${wobbly.length} 个面板只列不拦。`, ''] : []),
     ...(mode === 'daily' && stale.length
       ? ['### 对不上任何问题的误报登记（删掉）', '', ...stale.map((s) => `- \`${s.key}\``), '']
@@ -71,8 +89,29 @@ export function report({ dirs, mode, known, falsePositives, index, plan }) {
     ...(mode === 'daily' || !known ? ['### 根因清单（按影响面板数排）', '', causeTable(kept, 80), ''] : []),
   ].join('\n')
   const failed = missing.length > 0 || fresh.length > 0 || (mode === 'daily' && stale.length > 0)
-  const latest = { causes: toPairs(kept), coverage: coverageOf(metrics) }
-  return { text, failed, causes: kept, fresh, missing, stale, baseline, latest, inventory }
+  const latest = keep ? known.latest : { causes: toPairs(kept), coverage: coverageOf(metrics) }
+  return {
+    text,
+    failed,
+    causes: kept,
+    fresh,
+    missing,
+    stale,
+    baseline,
+    latest,
+    inventory: keep ? known.inventory : inventory,
+  }
+}
+
+/** 每天那次要交齐所有片；哪一片没交，写出是第几片。 */
+function lostShards(runs, mode) {
+  if (mode !== 'daily') return []
+  const total = Math.max(0, ...runs.map((run) => run.shard?.n ?? 0))
+  if (!total) return ['一片结果都没交上来']
+  const here = new Set(runs.map((run) => run.shard?.i))
+  return Array.from({ length: total }, (_, at) => at + 1)
+    .filter((i) => !here.has(i))
+    .map((i) => `第 ${i}/${total} 片：没有交上来`)
 }
 
 export const panelId = (item) => (item.tool ? `${item.kind}:${item.tool}` : item.kind)

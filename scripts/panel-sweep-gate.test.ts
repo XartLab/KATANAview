@@ -233,6 +233,45 @@ describe('改动影响到哪些面板', () => {
     put('inventory.jsonl', [])
     expect(run(toPairs(toCauses(found, index))).failed).toBe(true)
   })
+  describe('每天那次没测全', () => {
+    const shard = (i: number, panel: string, checked = 5) => {
+      const dir = mkdtempSync(join(tmpdir(), 'sweep-shard-'))
+      dirs.push(dir)
+      const put = (name: string, value: unknown) => writeFileSync(join(dir, name), JSON.stringify(value))
+      put('items.json', [{ kind: panel, tool: null }])
+      put('run.json', { checks: ['axe'], shard: { i, n: 2 }, catalog: ['a', 'b'] })
+      put('metrics.jsonl', metric(panel, 'axe', checked))
+      put('inventory.jsonl', row(panel))
+      return dir
+    }
+    const before = {
+      baseline: { checks: CHECK_GROUPS, causes: { 'axe:x|Table.': ['a', 'b'] } },
+      latest: { causes: {}, coverage: { axe: ['a', 'b'] } },
+      inventory: [row('a'), row('b')],
+    }
+    const daily = (...shards: string[]) =>
+      report({ dirs: shards, mode: 'daily', known: before, falsePositives: [], index, plan: undefined })
+    const kept = { baseline: before.baseline, latest: before.latest, inventory: before.inventory }
+
+    it('测全了才收紧', () => {
+      const result = daily(shard(1, 'a'), shard(2, 'b'))
+      expect(result).toMatchObject({ failed: false, missing: [] })
+      expect(result.baseline.causes).toEqual({})
+    })
+    it('少一片：写明是第几片、哪几个面板，三份文件保持旧的', () => {
+      const result = daily(shard(1, 'a'))
+      expect(result.failed).toBe(true)
+      expect(result.missing).toEqual(['第 2/2 片：没有交上来', 'b：没跑完，没有结果'])
+      expect(result).toMatchObject(kept)
+    })
+    it('某项检查一个对象都没查到：三份文件保持旧的，第二天照样红', () => {
+      const result = daily(shard(1, 'a', 0), shard(2, 'b'))
+      expect(result.missing).toHaveLength(1)
+      expect(result).toMatchObject(kept)
+      expect(result.text).toContain('不改基线分支')
+    })
+    it('一片都没交', () => expect(daily().missing).toContain('一片结果都没交上来'))
+  })
 })
 
 describe('命令行', () => {

@@ -26,9 +26,12 @@ const tree = api('git/trees', {
     content: readFileSync(join(dir, path), 'utf8'),
   })),
 })
-const commit = api('git/commits', { message: `chore: 收紧基线（${runUrl}）`, tree: tree.sha, parents: [parent] })
-// 不强推：这期间分支被别的运行改过就报错，由人看。
-api(`git/refs/heads/${BRANCH}`, { sha: commit.sha, force: false }, 'PATCH')
+// 没测全的那次三份文件跟旧的一样，不提交，只更新票。
+if (tree.sha !== api(`git/commits/${parent}`).tree.sha) {
+  const commit = api('git/commits', { message: `chore: 收紧基线（${runUrl}）`, tree: tree.sha, parents: [parent] })
+  // 不强推：这期间分支被别的运行改过就报错，由人看。
+  api(`git/refs/heads/${BRANCH}`, { sha: commit.sha, force: false }, 'PATCH')
+}
 
 const body = `领域: 测试
 

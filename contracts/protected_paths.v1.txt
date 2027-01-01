@@ -125,6 +125,7 @@ e2e/local-service-support.ts
 e2e/vite.config.ts
 e2e/vite.app.config.ts
 scripts/check-*
+e2e/sweep/
 scripts/sweep/
 scripts/panel-sweep.mjs
 scripts/ci/
