@@ -52,6 +52,7 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
   const right = visible.filter((tool) => tool.side === 'right')
   const compact = useToolbarCompact(ctx.instance.id)
   const ref = useRef<HTMLDivElement>(null)
+  const hintWidths = useRef(new Map<string, number>())
   const widths = useRef(new Map<string, number>())
   // 收起来的工具 id（逗号连起来，好比较）。
   const [foldedKey, setFoldedKey] = useState('')
@@ -75,29 +76,35 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
     measureRef.current = () => {
       const element = ref.current
       if (!element) return
-      // 提示字先摆出来量：同一段同步代码里撤掉再决定，不会闪。
-      delete element.dataset.tight
-      const hints = new Map<string, number>()
-      element.querySelectorAll<HTMLElement>('[data-tool]').forEach((node) => {
-        let hint = 0
-        node.querySelectorAll<HTMLElement>('.kc-tool-hint').forEach((part) => (hint += part.offsetWidth + HINT_GAP))
-        hints.set(node.dataset.tool!, hint)
-        // 没有内容的工具（还没有数据）宽度是 0，不占位；分隔线的宽另算，量的时候扣掉。
-        const own = node.offsetWidth - (node.dataset.sep === undefined ? 0 : SEP_WIDTH)
-        widths.current.set(node.dataset.tool!, node.offsetWidth === 0 ? 0 : own + 2)
-      })
       const all = [...left, ...right]
+      const hints = hintWidths.current
+      // 拖动只改变可用空间。复用自然宽度，避免在每次指针移动时撤销紧凑样式、强制布局、再恢复。
+      const dragging = element.closest('.kc-split-branch.is-resizing')
+      if (!dragging || all.some((tool) => !widths.current.has(tool.id))) {
+        widths.current.clear()
+        hints.clear()
+        delete element.dataset.tight
+        element.querySelectorAll<HTMLElement>('[data-tool]').forEach((node) => {
+          let hint = 0
+          node.querySelectorAll<HTMLElement>('.kc-tool-hint').forEach((part) => (hint += part.offsetWidth + HINT_GAP))
+          hints.set(node.dataset.tool!, hint)
+          // 没有内容的工具（还没有数据）宽度是 0，不占位；分隔线的宽另算，量的时候扣掉。
+          const own = node.offsetWidth - (node.dataset.sep === undefined ? 0 : SEP_WIDTH)
+          widths.current.set(node.dataset.tool!, node.offsetWidth === 0 ? 0 : own + 2)
+        })
+      }
       const starts = separatorIds(all, new Set())
       const width = (tool: ToolSpec) => {
         const base = widths.current.get(tool.id) ?? FALLBACK_WIDTH
         return base === 0 ? 0 : base + (starts.has(tool.id) ? SEP_WIDTH : 0)
       }
       // 全摆放不下：先去掉提示字（「最近交易日」这类，panel.css），还不够才往「»」里收。
-      const tight = all.reduce((sum, tool) => sum + width(tool), MORE_WIDTH + GROUP_GAP) > element.clientWidth
-      if (tight) element.dataset.tight = ''
+      const available = element.clientWidth
+      const tight = all.reduce((sum, tool) => sum + width(tool), MORE_WIDTH + GROUP_GAP) > available
+      if (tight !== (element.dataset.tight !== undefined)) element.toggleAttribute('data-tight', tight)
       const fitted = (tool: ToolSpec) => width(tool) - (tight ? (hints.get(tool.id) ?? 0) : 0)
       // 面板说这一格很小（toolbar-compact.ts）：当作一点宽度都没有，工具全收进「»」。
-      const next = fitTools(all, fitted, compact ? 0 : element.clientWidth)
+      const next = fitTools(all, fitted, compact ? 0 : available)
       // 工具全摆出来要多宽（给格子头部判断「页签加工具放不放得下一行」用，#2357）：只跟工具有关，不跟现在收起了哪几个、容器多宽有关，
       // 所以格子头部在一行与两行之间切换时这个数不变，不会来回跳。等于 fitTools 里「一个都不收」所需的宽，再加左右两组之间的间距。
       // 面板说这一格很小（compact）时工具本来就全收进「»」，只算留下的（keep）加「»」一格：不为收起来的工具多占一行。
