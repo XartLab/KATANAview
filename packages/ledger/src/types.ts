@@ -197,15 +197,19 @@ export type VenueMeta = {
   fundingCheckedTo?: number
   /** 资金费分页回补未完成时的断点游标：与本轮流水同一事务落盘，断开或重启后接着翻。可选字段、不升格式版本（#2030）。 */
   fundingCursor?: VenueFundingCursor
+  /** 转入转出流水已同步全到哪一刻（epoch 毫秒）：整轮转账流水写进台账且翻完后才往前推，0 表示尚未完成首次全量同步，缺省表示未同步或当前环境不支持。可选字段、不升格式版本。 */
+  transferCheckedTo?: number
+  /** 转入转出分页回补未完成时的断点游标：与本轮流水同一事务落盘，断开或重启后接着翻。可选字段、不升格式版本。 */
+  transferCursor?: VenueFundingCursor
 }
 
-/** 资金费分页回补未完成时的断点游标（#2030）：与本轮流水同一事务落盘，断开或重启后接着翻。 */
+/** 资金费 / 转账分页回补未完成时的断点游标（#2030）：与本轮流水同一事务落盘，断开或重启后接着翻。 */
 export type VenueFundingCursor = {
   /** 本轮翻页停在交易所哪一条流水号，下一轮传给 after 继续往回翻。 */
   after: string
   /** 这一轮回补要翻到哪一刻为止（epoch 毫秒）；首次全量回补不设。 */
   begin?: number
-  /** 这一轮回补开始时的目标水位（epoch 毫秒）；整轮翻完后才把 fundingCheckedTo 推到这里。 */
+  /** 这一轮回补开始时的目标水位（epoch 毫秒）；整轮翻完后才把对应水位推到这里。 */
   targetTo: number
 }
 

@@ -17,6 +17,7 @@ import { parseRef, type BinanceProduct } from '../symbols.ts'
 import type { ClientIds } from './client-ids.ts'
 import {
   balancesOf,
+  binanceTransferTypes,
   fillOf,
   isConditional,
   isOurs,
@@ -26,9 +27,13 @@ import {
   positionsOf,
   rawIdOf,
   refFrom,
+  reportedBinanceDeposit,
+  reportedBinanceTransfer,
+  reportedBinanceWithdraw,
   reportedFundingIncome,
   spotOrder,
   type AlgoRaw,
+  type DepositHistoryRaw,
   type FundingIncomeRaw,
   type PerpAccountRaw,
   type PerpOrderRaw,
@@ -38,6 +43,8 @@ import {
   type SpotOrderRaw,
   type SpotTradeRaw,
   type SymbolConfigRaw,
+  type UniversalTransferRaw,
+  type WithdrawHistoryRaw,
 } from './mapping.ts'
 import { TIMEOUT_MS, type PrivateRest } from './rest.ts'
 import type { SurplusOrder } from './trade.ts'
@@ -440,6 +447,76 @@ export function createReader(options: {
       return funding(from, readAt)
     })
 
+  /**
+   * 读取一段时间内的币安实盘转入转出流水（仅 live 环境，demo 无 /sapi 钱包接口）：
+   * 汇总现货充值（deposit/hisrec）、现货提现（withdraw/history）与跨交易边界的万向划转（asset/transfer），
+   * 按各自流水编号去重并按时间升序返回。
+   */
+  async function transfers(from: number, until = now()): Promise<ReportedCashflow[]> {
+    if (env !== 'live') return []
+    const found = new Map<string, ReportedCashflow>()
+    const types = binanceTransferTypes(hasPerp)
+    let start = Math.max(0, from)
+    while (start <= until) {
+      const end = Math.min(start + HISTORY_MS, until)
+      // 1. 现货充值（单页最多 1000 条，用 offset 翻页）
+      for (let offset = 0; ; ) {
+        const rows = await spot.call<DepositHistoryRaw[]>('GET', '/sapi/v1/capital/deposit/hisrec', {
+          startTime: start,
+          endTime: end,
+          offset,
+          limit: PAGE,
+        })
+        for (const row of rows) {
+          const mapped = reportedBinanceDeposit(row)
+          if (mapped) found.set(mapped.dedupeKey, mapped)
+        }
+        if (rows.length < PAGE) break
+        offset += rows.length
+      }
+      // 2. 现货提现（单页最多 1000 条，用 offset 翻页）
+      for (let offset = 0; ; ) {
+        const rows = await spot.call<WithdrawHistoryRaw[]>('GET', '/sapi/v1/capital/withdraw/history', {
+          startTime: start,
+          endTime: end,
+          offset,
+          limit: PAGE,
+        })
+        for (const row of rows) {
+          const mapped = reportedBinanceWithdraw(row)
+          if (mapped) found.set(mapped.dedupeKey, mapped)
+        }
+        if (rows.length < PAGE) break
+        offset += rows.length
+      }
+      // 3. 跨交易边界万向划转（每页最多 100 条，用 current 翻页）
+      for (const { type, kind } of types) {
+        for (let current = 1; ; current += 1) {
+          const page = await spot.call<{ total?: number; rows?: UniversalTransferRaw[] }>(
+            'GET',
+            '/sapi/v1/asset/transfer',
+            { type, startTime: start, endTime: end, current, size: 100 },
+          )
+          const rows = page.rows ?? []
+          for (const row of rows) {
+            const mapped = reportedBinanceTransfer(row, kind)
+            if (mapped) found.set(mapped.dedupeKey, mapped)
+          }
+          if (rows.length < 100) break
+        }
+      }
+      start = end + 1
+    }
+    return [...found.values()].sort((a, b) => a.time - b.time)
+  }
+
+  const transferHistory = (since: number | null) =>
+    runInBackground(() => {
+      const readAt = now()
+      const from = Math.max(readAt - HISTORY_MS, since ?? readAt - FIRST_MS)
+      return transfers(from, readAt)
+    })
+
   const fills = (input: Parameters<typeof readFills>[0]) => runInBackground(() => readFills(input))
   async function readFills(input: {
     since: number | null
@@ -511,6 +588,8 @@ export function createReader(options: {
     fills,
     funding,
     fundingHistory,
+    transfers,
+    transferHistory,
     hasPerp: () => hasPerp,
     algoHistory,
     learn,

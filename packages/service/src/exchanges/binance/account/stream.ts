@@ -5,7 +5,7 @@
 import type { Agent } from 'node:http'
 import type { ReportedAlgo } from '@katanaview/execution'
 import type { AccountFill, AccountOrder } from '@katanaview/market/wire/account'
-import type { AccountRead, AccountStream, StreamPush } from '../../account-manager.ts'
+import type { AccountRead, AccountStream, ExchangeEnv, StreamPush } from '../../account-manager.ts'
 import { backoffDelay } from '../../backoff.ts'
 import { asExchangeError } from '../../exchange-error.ts'
 import { createReconnectingSocket, type ReconnectingSocket } from '../../reconnecting-socket.ts'
@@ -99,6 +99,7 @@ type AlgoReport = {
 }
 
 export function createBinanceStream(options: {
+  env: ExchangeEnv
   endpoints: AccountEndpoints
   credentials: BinanceCredentials
   perp: PrivateRest
@@ -111,7 +112,7 @@ export function createBinanceStream(options: {
   now?: () => number
   log: (message: string) => void
 }): AccountStream<BinancePush> & { reread(): void } {
-  const { credentials, perp, reader, ids, log } = options
+  const { env, credentials, perp, reader, ids, log } = options
   const tuning = options.tuning ?? BINANCE_TUNING
   const now = options.now ?? Date.now
   let push: (item: StreamPush<BinancePush>) => void = () => {}
@@ -123,6 +124,7 @@ export function createBinanceStream(options: {
   let perpSocket: ReconnectingSocket | null = null
   let perpTries = 0
   let fundingFails = 0
+  let transferFails = 0
   const timers = new Set<ReturnType<typeof setTimeout>>()
   const later = (ms: number, run: () => void) => {
     const timer = setTimeout(() => {
@@ -142,6 +144,10 @@ export function createBinanceStream(options: {
       fundingEmptyTries = 0
       fundingExpectedAt = null
       fundingFrom = null
+      transferFails = 0
+      transferEmptyTries = 0
+      transferExpectedAt = null
+      transferFrom = null
     }
     onLink(up ? 'up' : 'down')
   }
@@ -221,6 +227,60 @@ export function createBinanceStream(options: {
     }
     if (fundingFrom !== null && !closed && up)
       touchFunding(fundingFrom, failed ? backoffDelay(fundingFails++, tuning.backoff) : (emptyDelay ?? FUNDS_SOON_MS))
+  }
+
+  let transferBusy = false
+  let transferFrom: number | null = null
+  let transferExpectedAt: number | null = null
+  let transferEmptyTries = 0
+  const transferSeen = new Set<string>()
+  function touchTransfers(from: number, delay = FUNDS_SOON_MS) {
+    transferFrom = transferFrom === null ? from : Math.min(transferFrom, from)
+    if (transferBusy) return
+    transferBusy = true
+    later(delay, () => void loadTransfers())
+  }
+  async function loadTransfers() {
+    const from = transferFrom
+    transferFrom = null
+    if (from === null) {
+      transferBusy = false
+      return
+    }
+    let failed = false
+    let emptyDelay: number | null = null
+    try {
+      const cashflows = await reader.transfers(from, now())
+      transferFails = 0
+      const fresh = cashflows.filter((item) => !transferSeen.has(item.dedupeKey))
+      for (const item of fresh) transferSeen.add(item.dedupeKey)
+      if (!closed && up && fresh.length > 0) push({ kind: 'cashflows', cashflows: fresh })
+      const expectedAt = transferExpectedAt
+      const matched = expectedAt !== null && fresh.some((item) => item.time >= expectedAt - FUNDING_MATCH_SLACK_MS)
+      if (matched) {
+        transferExpectedAt = null
+        transferEmptyTries = 0
+      } else if (expectedAt !== null && !closed && up) {
+        if (transferEmptyTries < FUNDING_EMPTY_RETRIES) {
+          emptyDelay = backoffDelay(transferEmptyTries++, tuning.backoff)
+          transferFrom = transferFrom === null ? from : Math.min(transferFrom, from)
+        } else {
+          transferExpectedAt = null
+          transferEmptyTries = 0
+        }
+      }
+    } catch (error) {
+      failed = true
+      log(`transfers: ${asExchangeError(error).message}`)
+      transferFrom = transferFrom === null ? from : Math.min(transferFrom, from)
+    } finally {
+      transferBusy = false
+    }
+    if (transferFrom !== null && !closed && up)
+      touchTransfers(
+        transferFrom,
+        failed ? backoffDelay(transferFails++, tuning.backoff) : (emptyDelay ?? FUNDS_SOON_MS),
+      )
   }
 
   // ---- 委托、成交 ----
@@ -398,8 +458,18 @@ export function createBinanceStream(options: {
         }
         const { event } = item
         if (event?.e === 'executionReport') spotReport(event as unknown as SpotReport)
-        else if (event?.e === 'outboundAccountPosition' || event?.e === 'balanceUpdate') touchFunds()
-        else if (event?.e === 'eventStreamTerminated') spotSocket.restart()
+        else if (event?.e === 'outboundAccountPosition' || event?.e === 'balanceUpdate') {
+          if (event.e === 'balanceUpdate' && env === 'live') {
+            const at =
+              (typeof event.T === 'number' ? event.T : undefined) ??
+              (typeof event.E === 'number' ? event.E : undefined) ??
+              now()
+            transferExpectedAt = transferExpectedAt === null ? at : Math.max(transferExpectedAt, at)
+            transferEmptyTries = 0
+            touchTransfers(Math.max(0, at - FUNDING_LOOKBACK_MS))
+          }
+          touchFunds()
+        } else if (event?.e === 'eventStreamTerminated') spotSocket.restart()
       },
     },
   )
@@ -491,11 +561,17 @@ export function createBinanceStream(options: {
       case 'ALGO_UPDATE':
         return algoReport(event.o as AlgoReport, event.E ?? now())
       case 'ACCOUNT_UPDATE': {
-        if ((event as { a?: { m?: string } }).a?.m === 'FUNDING_FEE') {
+        const reason = (event as { a?: { m?: string } }).a?.m
+        if (reason === 'FUNDING_FEE') {
           const at = event.T ?? event.E ?? now()
           fundingExpectedAt = fundingExpectedAt === null ? at : Math.max(fundingExpectedAt, at)
           fundingEmptyTries = 0
           touchFunding(Math.max(0, at - FUNDING_LOOKBACK_MS))
+        } else if ((reason === 'DEPOSIT' || reason === 'WITHDRAW') && env === 'live') {
+          const at = event.T ?? event.E ?? now()
+          transferExpectedAt = transferExpectedAt === null ? at : Math.max(transferExpectedAt, at)
+          transferEmptyTries = 0
+          touchTransfers(Math.max(0, at - FUNDING_LOOKBACK_MS))
         }
         return touchFunds()
       }

@@ -155,6 +155,8 @@ export function venueMetaFrom(value: unknown): VenueMeta | Message {
   if (value.bit !== undefined && !bit) return bad
   const fundingCursor = value.fundingCursor === undefined ? null : venueFundingCursorFrom(value.fundingCursor)
   if (value.fundingCursor !== undefined && !fundingCursor) return bad
+  const transferCursor = value.transferCursor === undefined ? null : venueFundingCursorFrom(value.transferCursor)
+  if (value.transferCursor !== undefined && !transferCursor) return bad
   return {
     link: value.link,
     linkAt: value.linkAt,
@@ -174,6 +176,10 @@ export function venueMetaFrom(value: unknown): VenueMeta | Message {
       ? { fundingCheckedTo: value.fundingCheckedTo }
       : {}),
     ...(fundingCursor ? { fundingCursor } : {}),
+    ...(value.transferCheckedTo === 0 || isTime(value.transferCheckedTo)
+      ? { transferCheckedTo: value.transferCheckedTo }
+      : {}),
+    ...(transferCursor ? { transferCursor } : {}),
   }
 }
 

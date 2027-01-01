@@ -45,6 +45,7 @@ import {
   reportedBalances,
   reportedFundingBill,
   reportedPositions,
+  reportedTransferBill,
   snapshotOf,
   type FillRound,
   type MetaByRef,
@@ -851,6 +852,43 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     return !done && after !== undefined ? { cashflows, capped: true, after } : { cashflows, capped: false }
   }
 
+  /** 读取一轮（最多 FILL_PAGES 页）OKX 划转 / 充提账单（type=1），不自行改游标；调用方确认写进台账后再推进断点。 */
+  async function loadTransferBills(
+    rest: OkxPrivateRest,
+    startAfter: string | undefined,
+    begin: number | undefined,
+    alive: () => boolean,
+  ): Promise<{ cashflows: ReportedCashflow[]; capped: boolean; after?: string }> {
+    const found = new Map<string, ReportedCashflow>()
+    let after = startAfter
+    let done = false
+    for (let page = 0; page < FILL_PAGES; page += 1) {
+      const batch: OkxBillRaw[] = await rest.bills({
+        type: '1',
+        limit: FILL_PAGE,
+        ...(after === undefined ? {} : { after }),
+        ...(begin === undefined ? {} : { begin: String(begin) }),
+      })
+      if (!alive()) throw new OkxApiError('stopped', '账户通道已断开', 'other')
+      for (const row of batch) {
+        const mapped = reportedTransferBill(row)
+        if (mapped) found.set(mapped.dedupeKey, mapped)
+      }
+      const tail = batch.at(-1)
+      if (batch.length < FILL_PAGE || !tail || tail.billId === after) {
+        done = true
+        break
+      }
+      if (begin !== undefined && Number(tail.ts) < begin) {
+        done = true
+        break
+      }
+      after = tail.billId
+    }
+    const cashflows = [...found.values()].sort((a, b) => a.time - b.time)
+    return !done && after !== undefined ? { cashflows, capped: true, after } : { cashflows, capped: false }
+  }
+
   /** since 以后下的、已经结束的委托：它们报的成交量拿来核对成交给没给全。 */
   async function loadEnded(rest: OkxPrivateRest, since: number, alive: () => boolean): Promise<AccountOrder[]> {
     const read = async (type: 'SPOT' | 'SWAP') => {
@@ -950,6 +988,10 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     let fundingSyncing = false
     let fundingAgain = false
     let wakeFunding: () => void = () => {}
+    /** 转账账单同样独立后台同步：失败只退避重试自身，不拖住账户连接、成交或资金费同步。 */
+    let transferSyncing = false
+    let transferAgain = false
+    let wakeTransfer: () => void = () => {}
     /** 定过期初仓位的账户：先连上能交易，成交在后面读。 */
     let baselined = false
     /** 回报因为读不到品种目录积压超限、整份作废过：目录读到了才重新对账，之前一直算没连上。 */
@@ -1162,6 +1204,96 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       }
     }
 
+    const pauseTransfer = (ms: number) =>
+      new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, ms)
+        wakeTransfer = () => {
+          clearTimeout(timer)
+          resolve()
+        }
+      })
+
+    /**
+     * 独立同步 OKX 划转 / 充提账单（type=1）：
+     * - 与资金费共用分页断点落盘机制，但使用独立的 transferCursor 与 transferCheckedTo；
+     * - 旧账户升级后不拿 checkedTo 假装已同步转账，首次从头回补；
+     * - 账单接口失败只退避重试自身，不影响连接、成交与资金费同步。
+     */
+    async function syncTransfers() {
+      const config = state.config
+      if (!ledgerSink || !config) return
+      if (transferSyncing) {
+        transferAgain = true
+        wakeTransfer()
+        return
+      }
+      transferSyncing = true
+      const identity = identityOf(config.uid, activeEnv)
+      const hedge = isHedge(config)
+      let failed = 0
+      try {
+        while (alive() && link === 'live') {
+          transferAgain = false
+          const connection = connections
+          try {
+            const known = await ledgerSink.fillsState(identity)
+            if (!alive() || link !== 'live') return
+            if (connection !== connections) continue
+            if (!known) {
+              if (reports.length === 0) return
+              await pauseTransfer(retryMs(failed++))
+              continue
+            }
+            const cursor = known.transferCursor
+            // 同资金费，往回多读 CLOCK_SLACK_MS（30 秒，与 OKX 50102 时钟容差一致），重叠区间按 okx:bill:<billId> 去重。
+            const watermark = known.transferCheckedTo
+            const targetTo = cursor ? cursor.targetTo : Math.max(1, now() - CLOCK_SLACK_MS)
+            const begin = cursor
+              ? cursor.begin
+              : watermark && watermark > 0
+                ? Math.max(0, watermark - CLOCK_SLACK_MS)
+                : undefined
+            const round = await loadTransferBills(rest, cursor?.after, begin, alive)
+            if (!alive() || link !== 'live') return
+            if (connection !== connections) continue
+            failed = 0
+            const transfer: VenueIncrement['transfer'] = round.capped
+              ? { cursor: { after: round.after!, ...(begin === undefined ? {} : { begin }), targetTo } }
+              : { checkedTo: targetTo, cursor: null }
+            ledgerSink.update(identity, {
+              orders: [],
+              fills: [],
+              cashflows: round.cashflows,
+              transfer,
+              hedge,
+              balances: null,
+            })
+            const committed = await ledgerSink.fillsState(identity)
+            if (!alive() || link !== 'live') return
+            if (connection !== connections) continue
+            if (!committed) return
+            if (round.capped) {
+              if (committed.transferCursor?.after !== round.after) await pauseTransfer(retryMs(failed++))
+              continue
+            }
+            if (committed.transferCursor !== null || (committed.transferCheckedTo ?? 0) < targetTo) {
+              await pauseTransfer(retryMs(failed++))
+              continue
+            }
+            if (transferAgain) continue
+            return
+          } catch (error) {
+            if (!alive()) return
+            if (error instanceof OkxApiError && error.kind === 'auth') return reject(error.message)
+            log(`读 OKX 转账账单失败，稍后再读：${error instanceof Error ? error.message : String(error)}`)
+            await pauseTransfer(retryMs(failed++))
+          }
+        }
+      } finally {
+        transferSyncing = false
+      }
+    }
+
     reread = () => void readFills({ wait: retryMs(0) })
     resyncNow = () => void reconcile()
 
@@ -1210,6 +1342,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
           notify()
           void readFills({ onlyIfUnread: round !== 'unread' })
           void syncFunding()
+          void syncTransfers()
         } while (again && alive())
       } catch (error) {
         fail(error)
@@ -1229,6 +1362,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       streamUp = false
       clearTimeout(retry)
       wakeFunding()
+      wakeTransfer()
       if (link !== 'rejected')
         setLink(
           'down',
@@ -1258,6 +1392,11 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         else fundingAgain = true
         return
       }
+      if (push.kind === 'transfer') {
+        if (link === 'live' && !loading) void syncTransfers()
+        else transferAgain = true
+        return
+      }
       // 还没读完全量（或断着）：先排着，读完按更新时间合进去。
       if (link !== 'live' || loading) {
         buffered.push(push)
@@ -1277,6 +1416,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       clearTimeout(retry)
       wakeFills()
       wakeFunding()
+      wakeTransfer()
       stream.close()
       rest.close?.()
     }

@@ -591,8 +591,15 @@ function createAccount(index: number, key: FakeKey, prices: Map<string, number>,
             item.hiddenCalls -= 1
             continue
           }
-          const { hiddenCalls: _, ...row } = item
-          visible.push(row)
+          visible.push({
+            id: item.id,
+            amount: item.amount,
+            coin: item.coin,
+            status: item.status,
+            insertTime: item.insertTime,
+            completeTime: item.completeTime,
+            walletType: item.walletType,
+          })
         }
         return visible.slice(offset, offset + limit)
       }
@@ -608,8 +615,16 @@ function createAccount(index: number, key: FakeKey, prices: Map<string, number>,
             item.hiddenCalls -= 1
             continue
           }
-          const { hiddenCalls: _, time: __, ...row } = item
-          visible.push(row)
+          visible.push({
+            id: item.id,
+            amount: item.amount,
+            transactionFee: item.transactionFee,
+            coin: item.coin,
+            status: item.status,
+            applyTime: item.applyTime,
+            completeTime: item.completeTime,
+            walletType: item.walletType,
+          })
         }
         return visible.slice(offset, offset + limit)
       }
@@ -626,8 +641,14 @@ function createAccount(index: number, key: FakeKey, prices: Map<string, number>,
             item.hiddenCalls -= 1
             continue
           }
-          const { hiddenCalls: _, ...row } = item
-          visible.push(row)
+          visible.push({
+            asset: item.asset,
+            amount: item.amount,
+            type: item.type,
+            status: item.status,
+            tranId: item.tranId,
+            timestamp: item.timestamp,
+          })
         }
         const from = (current - 1) * size
         return { total: visible.length, rows: visible.slice(from, from + size) }

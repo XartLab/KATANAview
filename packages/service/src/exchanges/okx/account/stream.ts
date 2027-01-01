@@ -41,6 +41,8 @@ export type OkxPrivateStreamOptions = {
 }
 
 const CHANNELS = ['account', 'balance_and_position', 'positions', 'orders', 'orders-algo', 'algo-advance'] as const
+/** OKX v5 balance_and_position 文档中对应转入转出交易账户的 eventType。 */
+const TRANSFER_EVENTS = new Set(['transfer', 'deposit', 'withdraw'])
 type Channel = (typeof CHANNELS)[number]
 
 type PrivateEvent = {
@@ -110,8 +112,11 @@ export function createOkxPrivateStream(options: OkxPrivateStreamOptions): OkxPri
     if (!Array.isArray(event.data)) return
     if (channel === 'account') on?.({ kind: 'balance', data: event.data as never })
     else if (channel === 'balance_and_position') {
-      const funding = (event.data as OkxBalanceAndPositionRaw[]).filter((row) => row?.eventType === 'funding_fee')
+      const rows = event.data as OkxBalanceAndPositionRaw[]
+      const funding = rows.filter((row) => row?.eventType === 'funding_fee')
       if (funding.length > 0) on?.({ kind: 'funding', data: funding })
+      const transfer = rows.filter((row) => row?.eventType !== undefined && TRANSFER_EVENTS.has(row.eventType))
+      if (transfer.length > 0) on?.({ kind: 'transfer', data: transfer })
     } else if (channel === 'positions') on?.({ kind: 'positions', data: event.data as never })
     else if (channel === 'orders') on?.({ kind: 'orders', data: event.data as never })
     else if (channel === 'orders-algo' || channel === 'algo-advance') on?.({ kind: 'algo', data: event.data as never })

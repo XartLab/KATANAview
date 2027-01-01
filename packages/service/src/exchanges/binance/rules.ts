@@ -6,7 +6,12 @@ import type { RatePool, RulesByEnv, VenueRules } from '../rate-rules.ts'
 import { BINANCE_LIMITS, BINANCE_WEIGHTS } from './limits.generated.ts'
 
 /** 表里有的接口；请求一个表里没有的编译不过。 */
-export type BinanceRoute = keyof typeof BINANCE_WEIGHTS | 'GET /sapi/v1/account/apiRestrictions'
+export type BinanceRoute =
+  | keyof typeof BINANCE_WEIGHTS
+  | 'GET /sapi/v1/account/apiRestrictions'
+  | 'GET /sapi/v1/capital/deposit/hisrec'
+  | 'GET /sapi/v1/capital/withdraw/history'
+  | 'GET /sapi/v1/asset/transfer'
 
 const weights: Readonly<Record<string, number>> = {
   ...BINANCE_WEIGHTS,
@@ -39,8 +44,11 @@ function rulesOf(env: ExchangeEnv): VenueRules {
       orderPools[product].push(name)
     }
   const routes: Record<string, Record<string, number>> = {
-    // /sapi 另算一份额度，不占现货的；只在连接时读一次，不记
+    // /sapi 另算一份额度，不占现货 / 合约的 IP 权重池
     'GET /sapi/v1/account/apiRestrictions': {},
+    'GET /sapi/v1/capital/deposit/hisrec': {},
+    'GET /sapi/v1/capital/withdraw/history': {},
+    'GET /sapi/v1/asset/transfer': {},
   }
   for (const [route, weight] of Object.entries(weights)) {
     const product = productOf(route)

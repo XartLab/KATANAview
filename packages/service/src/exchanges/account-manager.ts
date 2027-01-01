@@ -91,6 +91,8 @@ export type AccountDriver<Push, Trade> = {
   }): Promise<FillsRead>
   /** 独立补读资金费等资金流水，与账户连接及成交对账解耦（#2030）。 */
   funding?(since: number | null): Promise<ReportedCashflow[]>
+  /** 独立补读转入转出流水（如币安实盘充提与跨边界万向划转），与账户连接及成交对账解耦。 */
+  transfers?(since: number | null): Promise<ReportedCashflow[]>
   /** 一条推送换成事件；比现有的旧的不要。 */
   apply(state: AccountState, push: Push): AccountEvent[]
   stream: AccountStream<Push>
@@ -362,6 +364,9 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
     let fundingSyncing = false
     let fundingAgain = false
     let wakeFunding: () => void = () => {}
+    let transferSyncing = false
+    let transferAgain = false
+    let wakeTransfer: () => void = () => {}
     let baselined = false
     /** 推送里见过、还没确认入账的成交。 */
     const heard = new Set<string>()
@@ -373,6 +378,7 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
       clearTimeout(retry)
       wake()
       wakeFunding()
+      wakeTransfer()
       driver.stream.close()
     }
 
@@ -526,6 +532,7 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
           notify()
           void readFills({ onlyIfUnread: round !== 'unread' })
           if (driver.funding) void syncFunding()
+          if (driver.transfers) void syncTransfers()
         } while (again && alive())
       } catch (error) {
         fail(error)
@@ -612,6 +619,76 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
       }
     }
 
+    const pauseTransfer = (ms: number) =>
+      new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, ms)
+        wakeTransfer = () => {
+          clearTimeout(timer)
+          resolve()
+        }
+      })
+
+    /** 独立同步转入转出流水（单向、双向持仓通用）：失败只退避重试自身，不阻塞账户连接、成交与资金费同步。 */
+    async function syncTransfers() {
+      const { config } = state
+      const loadTransfers = driver.transfers
+      if (!sink || !config || !loadTransfers) return
+      if (transferSyncing) {
+        transferAgain = true
+        return wakeTransfer()
+      }
+      transferSyncing = true
+      const identity = identityOf(config.uid, record.env)
+      const hedge = isHedge(config)
+      let failed = 0
+      try {
+        while (alive() && link === 'live') {
+          transferAgain = false
+          const connection = connections
+          try {
+            const known = await sink.fillsState(identity)
+            if (!alive() || link !== 'live') return
+            if (connection !== connections) continue
+            if (!known) return
+            // 不回退到 checkedTo：升级前从未同步过转账的账户必须执行首次回补，避免把旧水位误标为已同步。
+            const watermark = known.transferCheckedTo
+            const targetTo = Math.max(1, now() - FUNDING_SLACK_MS)
+            const since = watermark && watermark > 0 ? Math.max(0, watermark - FUNDING_SLACK_MS) : null
+            const cashflows = await loadTransfers(since)
+            if (!alive() || link !== 'live') return
+            if (connection !== connections) continue
+            failed = 0
+            sink.update(identity, {
+              orders: [],
+              fills: [],
+              cashflows,
+              transfer: { checkedTo: targetTo, cursor: null },
+              hedge,
+              balances: null,
+            })
+            const committed = await sink.fillsState(identity)
+            if (!alive() || link !== 'live') return
+            if (connection !== connections) continue
+            if (!committed) return
+            if ((committed.transferCheckedTo ?? 0) < targetTo) {
+              await pauseTransfer(retryMs(failed++))
+              continue
+            }
+            if (transferAgain) continue
+            return
+          } catch (error) {
+            if (!alive()) return
+            const failure = asExchangeError(error)
+            if (failure.final) return fail(failure)
+            log(`读转账流水失败，稍后再读：${failure.raw ?? (error instanceof Error ? error.message : String(error))}`)
+            await pauseTransfer(retryMs(failed++))
+          }
+        }
+      } finally {
+        transferSyncing = false
+      }
+    }
+
     /** 成交在后面接着读，读回上次核全的那一刻、丢掉过的都补齐为止；读的时候照常交易。 */
     async function readFills({ wait = 0, onlyIfUnread = false } = {}) {
       const { config } = state
@@ -688,6 +765,7 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
       streamUp = false
       clearTimeout(retry)
       wakeFunding()
+      wakeTransfer()
       setLink('down', texts.down)
     })
     driver.stream.start((push) => {

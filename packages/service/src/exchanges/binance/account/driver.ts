@@ -67,6 +67,7 @@ export function createBinanceDriver(options: {
   })
   const trade = createBinanceTrade({ spot, perp, ids, reread: () => stream.reread(), log, now })
   const stream = createBinanceStream({
+    env: record.env,
     endpoints,
     credentials,
     perp,
@@ -87,6 +88,7 @@ export function createBinanceDriver(options: {
     read: (_config, known) => reader.read(known),
     fills: reader.fills,
     funding: reader.fundingHistory,
+    ...(record.env === 'live' ? { transfers: reader.transferHistory } : {}),
     stream,
     trade,
     direct: (uid) =>
