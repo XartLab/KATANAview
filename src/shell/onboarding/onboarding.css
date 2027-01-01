@@ -345,3 +345,20 @@ html[data-onb='enter'] .kc-app {
   background: var(--signal-amber);
   color: var(--onb-canvas);
 }
+
+.kc-app > .kc-onb-freeze {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  background: var(--bg-100);
+
+  & * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* 图上的浮层带 z-index：不各自成层，会从盖子上面冒出来。 */
+html[data-onb] .kc-app > .kc-stage-row {
+  isolation: isolate;
+}
