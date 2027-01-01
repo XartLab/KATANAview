@@ -143,6 +143,7 @@ describe('正式入口', () => {
       await production.closePacks()
       production.sources.hub.close?.()
       production.sources.close()
+      production.mcp.close()
       production.network.close()
       await production.flushDerivatives()
       await holder.close()
@@ -156,6 +157,7 @@ describe('正式入口', () => {
     try {
       let closed = false
       run.production.sources.close()
+      run.production.mcp.close()
       const closing = run.production.flushDerivatives().then(() => (closed = true))
       await new Promise((resolve) => setTimeout(resolve, 100))
       expect(closed).toBe(false)
@@ -183,6 +185,7 @@ describe('正式入口', () => {
     try {
       run.open()
       run.production.sources.close()
+      run.production.mcp.close()
       const closing = run.production.flushDerivatives()
       await vi.waitFor(async () => {
         const next = await openWarehouse({ dir: join(folder!, 'warehouse') })
@@ -207,6 +210,7 @@ describe('正式入口', () => {
     try {
       let closed = false
       run.production.sources.close()
+      run.production.mcp.close()
       const closing = run.production.flushDerivatives().then(() => (closed = true))
       await vi.advanceTimersByTimeAsync(3_999)
       expect(closed).toBe(false)

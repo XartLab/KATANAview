@@ -27,6 +27,7 @@ import { adjustBlocked, adjustSetting, effectiveAdjust, rescaledNow } from './ap
 import { chartUpDown } from './appearance/css-token'
 import { priceScaleSide } from './appearance/price-scale'
 import { chartAskText, volumeUnitOf } from './chart-ask'
+import { panelQuestion } from '../kit/ask-agent'
 import { useDerivativesFeed } from './derivatives-feed'
 import { drawingLayers, selectionChanged } from './drawings/chart-drawings'
 import { ALL_DRAWING_TOOLS, GLYPH_TOOLS } from './drawings/drawings'
@@ -218,17 +219,25 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     const api = chart()
     const options = api?.options()
     const bar = values !== null && !values.latest ? values.bar : null
-    return chartAskText({
-      code: plotName?.code ?? null,
-      timeframe: timeframeLabel(ctx),
-      bar,
-      intervalMs: options?.intervalMs ?? null,
-      dayBars: options?.dayBars ?? false,
-      precision: values?.precision ?? null,
-      volumeUnit: volumeUnitOf(grid),
-      visible: api?.visibleTimeRange() ?? null,
-      zone,
-    })
+    const ref =
+      ready && instance.symbol && timeBars
+        ? { source: ready.source.id, symbol: instance.symbol, period: String(settings.timeframe) }
+        : undefined
+    const summary = chartAskText(
+      {
+        code: plotName?.code ?? null,
+        timeframe: timeframeLabel(ctx),
+        bar,
+        intervalMs: options?.intervalMs ?? null,
+        dayBars: options?.dayBars ?? false,
+        precision: values?.precision ?? null,
+        volumeUnit: volumeUnitOf(grid),
+        visible: api?.visibleTimeRange() ?? null,
+        zone,
+      },
+      ref,
+    )
+    return panelQuestion(ctx, ready?.source.replay ? t`[回放] ${summary}` : summary)
   }
   const readout = useReadoutMode(instance.id, instance.symbol, live, legendStore.seen)
   // 图例和数据窗口读同一份：比较品种的线色，和它们接不上、没数据的原因。

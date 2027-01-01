@@ -81,7 +81,7 @@ export function InboxBody() {
     if (!session || !agent.connected) return
     const shown = host.showPanel('aliceSession')
     if (shown.ok && shown.id)
-      host.panelAction(shown.id, { type: 'set', key: 'session', value: writeSession(session, agent.connected) })
+      host.panelAction(shown.id, { type: 'set', key: 'session', value: writeSession(session, agent) })
   }
   const title = (row: InboxRow) =>
     row.kind === 'outages'

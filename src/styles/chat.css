@@ -509,6 +509,9 @@
   gap: 8px;
 }
 .kc-chat-hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   line-height: 1;

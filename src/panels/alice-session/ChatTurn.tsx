@@ -27,7 +27,7 @@ import { TurnTrace } from './TurnTrace'
 // 各段由 assistant-ui 的 MessagePrimitive.Parts 按类型分给下面几个组件画。话里的 ```a2ui 代码块是 Agent 交的分析工具，画成工具卡（#182）；
 // ```katana-script 是指标脚本，画成脚本卡（决策记录 0036）；```katana-brief 是 A 股看板的稿，落进看板、这里画结果小卡（#1802）；module 是 financials 的是 AI 财务分析稿（#3009）。
 
-export function ChatTurn() {
+export function ChatTurn({ mailbox = false }: { mailbox?: boolean }) {
   const { t } = useLingui()
   const streaming = useAuiState((state) => state.message.status?.type === 'running')
   const custom = useAuiState((state) => state.message.metadata.custom as Partial<AssistantCustom>)
@@ -38,10 +38,15 @@ export function ChatTurn() {
   return (
     <MessagePrimitive.Root className="kc-chat-turn" aria-busy={streaming}>
       <MessagePrimitive.Parts
-        components={{ Text, Reasoning, tools: { Fallback: ToolStep }, data: { Fallback: Data } }}
+        components={{
+          Text: mailbox ? ReplyText : Text,
+          Reasoning,
+          tools: { Fallback: ToolStep },
+          data: { Fallback: Data },
+        }}
       />
       {streaming && <span className="kc-chat-caret" aria-hidden="true" />}
-      {trace && <TurnTrace trace={trace} />}
+      {!mailbox && trace && <TurnTrace trace={trace} />}
       {answered && !streaming && !trace?.running && <TurnAdviceNote />}
       {/* 固定的合规提示（TSP H07）：回答写完才出，是界面写的，不靠模型自己写；Agent 的话只作带来源的建议（产品底线）。 */}
       {answered && !streaming && !trace?.running && (

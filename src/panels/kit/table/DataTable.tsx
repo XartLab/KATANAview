@@ -16,7 +16,7 @@ import { hotkeyKeys, hotkeyText, matchHotkey } from '../../../hotkeys/match'
 import { textOf } from '../../../i18n/text'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { useGridCountTexts } from '../../../ui/grid-texts'
-import { askAgent, isAskAgentKey } from '../ask-agent'
+import { askAgent, isAskAgentKey, panelQuestion } from '../ask-agent'
 import { resolveColumns } from '../config'
 import { fitWidth, formatSort, parseSort } from './data-table-model'
 import { useRevealRow } from './reveal-row'
@@ -259,7 +259,7 @@ export function DataTable<Row extends object>({
   const gridHost: DataGridHost = {
     matchKey,
     keysOf,
-    askAgent: (text) => void askAgent(host, ctx.openDialog, text),
+    askAgent: (text) => void askAgent(host, ctx.openDialog, text === null ? null : panelQuestion(ctx, text)),
     renderMenu: (entries) => <MenuEntries entries={entries as MenuEntry[]} />,
     texts: {
       ...countTexts,

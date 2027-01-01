@@ -151,6 +151,18 @@ describe('面板菜单（⋮ 与标题右键共用）最多一层 submenu，五�
       expect(names[0].includes('模板')).toBe((spec.tools ?? []).some((tool) => tool.id === 'templates'))
     })
   }
+  it('点面板菜单只引用这一格的对象；空格和会话自己不发问', () => {
+    const picked: string[] = []
+    const entries = (ctx: PanelContext | null) =>
+      panelMenuEntries(ctx, { ...win, ask: (from) => picked.push(from.instance.id) })
+    const ask = (ctx: PanelContext | null) => entries(ctx).find((e) => e.type === 'item' && e.label === '问此面板')
+    const action = ask(fakeCtx(specFor('orderBook')))
+    if (action?.type === 'item') action.onSelect()
+    expect(picked).toEqual(['w'])
+    expect(ask(null)).toBeUndefined()
+    expect(ask(fakeCtx(specFor('aliceSession')))).toBeUndefined()
+  })
+
   it('不可用的项照窗口的状态置灰', () => {
     const off = panelMenuEntries(fakeCtx(specFor('chart')), {
       ...win,

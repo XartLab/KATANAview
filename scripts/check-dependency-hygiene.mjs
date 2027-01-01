@@ -17,7 +17,10 @@ export const ALIGNED_PACKAGES = [
   '@types/three',
   '@types/node',
   '@types/react',
-  '@modelcontextprotocol/sdk',
+  '@modelcontextprotocol/client',
+  '@modelcontextprotocol/core',
+  '@modelcontextprotocol/node',
+  '@modelcontextprotocol/server',
   'hyparquet',
   'zod',
 ]
