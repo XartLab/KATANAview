@@ -418,6 +418,10 @@ msgid "已收盘"
 msgstr ""
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "市场数据与交易规格"
+msgstr ""
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "年份"
 msgstr ""
 
@@ -475,6 +479,10 @@ msgstr "Open interest"
 msgid "挂着的卖单占用的已扣掉"
 msgstr "Shares held by open sell orders are excluded"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "按日线收盘价对比历年累计涨跌幅"
+msgstr ""
+
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "振幅"
 msgstr "Amplitude"
@@ -487,6 +495,10 @@ msgstr "Turnover rate"
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "收"
 msgstr "C"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "收起季节性"
+msgstr ""
 
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "数据源标记停牌"
@@ -542,6 +554,10 @@ msgstr "Previous close"
 #: src/panels/symbol-details/SymbolNews.tsx
 msgid "更多"
 msgstr "More"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "更多季节性"
+msgstr ""
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "更多统计"

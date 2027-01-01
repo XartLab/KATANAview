@@ -418,6 +418,10 @@ msgid "已收盘"
 msgstr "已收盘"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "市场数据与交易规格"
+msgstr "市场数据与交易规格"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "年份"
 msgstr "年份"
 
@@ -475,6 +479,10 @@ msgstr "持仓量"
 msgid "挂着的卖单占用的已扣掉"
 msgstr "挂着的卖单占用的已扣掉"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "按日线收盘价对比历年累计涨跌幅"
+msgstr "按日线收盘价对比历年累计涨跌幅"
+
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "振幅"
 msgstr "振幅"
@@ -487,6 +495,10 @@ msgstr "换手率"
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "收"
 msgstr "收"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "收起季节性"
+msgstr "收起季节性"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "数据源标记停牌"
@@ -542,6 +554,10 @@ msgstr "昨收"
 #: src/panels/symbol-details/SymbolNews.tsx
 msgid "更多"
 msgstr "更多"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "更多季节性"
+msgstr "更多季节性"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "更多统计"

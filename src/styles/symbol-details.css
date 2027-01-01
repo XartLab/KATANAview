@@ -370,3 +370,30 @@
 .kc-sd .k-perf-cell[data-key='1Y'] {
   --sd-heat: var(--sd-1Y);
 }
+
+.kc-sd-extra > button {
+  width: 100%;
+  background: var(--k-container-secondary-background);
+  border-radius: var(--radius-control);
+  padding-inline: var(--space-3);
+}
+.kc-sd-rating .k-rating-zone {
+  stroke-width: 7;
+  stroke-linecap: round;
+  opacity: 1;
+}
+.kc-sd-rating .k-rating-zone.is-z3,
+.kc-sd-rating .k-rating-zone.is-z4 {
+  stroke: var(--series-2);
+}
+.kc-sd-rating .k-rating-word {
+  font-size: 20px;
+}
+.kc-sd[data-market='crypto'] .k-seasonal {
+  --series-1: var(--pnl-up);
+  --series-2: var(--series-5);
+}
+.kc-sd[data-market='crypto'] .k-seasonal-line {
+  stroke-width: 1.25;
+  opacity: 1;
+}
