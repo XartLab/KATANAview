@@ -1,14 +1,16 @@
-/* 位置与过渡交给 KatanaUI 的 tabs-line，取消旧的逐标签选中线。 */
+/* 选中状态由标签底色表达，焦点轮廓只留给键盘。 */
+.kc-panel.is-focused .kc-widget-tabs .kc-widget-tab.active,
 .kc-panel .kc-widget-tabs .kc-widget-tab.active {
   box-shadow: none;
 }
 .kc-widget-tabs .kc-widget-tab {
   padding: 0;
 }
-.kc-widget-tabs [data-slot='tabs-line'] {
-  z-index: 1;
-  background: var(--line-200);
-}
-.kc-panel.is-focused .kc-widget-tabs [data-slot='tabs-line'] {
-  background: var(--accent);
+
+.kc-pane-tab-content:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
 }

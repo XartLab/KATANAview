@@ -191,7 +191,7 @@ function ActivePanel({
           onOpenChange={setTemplatesOpen}
         />
       )}
-      <FocusReturnContext.Provider key={widget.id} value={() => dialogOpener.current}>
+      <FocusReturnContext.Provider key={`dialogs-${widget.id}`} value={() => dialogOpener.current}>
         {Object.entries(spec.dialogs ?? {}).map(([name, Dialog]) =>
           'deferred' in Dialog && panelDialog?.name !== name && !openedDialogs.has(name) ? null : (
             <Suspense key={name} fallback={<DialogLoading what={widgetLabel(widget)} />}>

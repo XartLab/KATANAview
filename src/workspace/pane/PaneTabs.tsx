@@ -1,12 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  Tabs,
-  TabsList,
-} from '@katana-ui/react'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, TabsList } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { markTone, mergeMarks, type TabMark } from '../../panels/kit/attention'
@@ -95,16 +88,9 @@ export function PaneTabs({
   const count = folded.length
   const moreLabel = news ? t`更多页签（${count}）：${news}` : t`更多页签（${count}）`
   return (
-    <Tabs
-      bare
-      value={String(active)}
-      activationMode="manual"
-      onValueChange={(value) => onSelect(Number(value))}
-      ref={row}
-      className={`kc-pane-tabrow${inline && !toolsInRow ? ' is-toolless' : ''}`}
-    >
+    <div ref={row} className={`kc-pane-tabrow${inline && !toolsInRow ? ' is-toolless' : ''}`}>
       <TabsList
-        variant="line"
+        variant="bare"
         className="kc-widget-tabs h-auto items-stretch justify-start gap-0 border-b-0"
         aria-label={label}
       >
@@ -141,6 +127,6 @@ export function PaneTabs({
           </span>
         ))}
       </span>
-    </Tabs>
+    </div>
   )
 }
