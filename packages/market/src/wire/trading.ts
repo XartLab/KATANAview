@@ -215,6 +215,32 @@ const cid = text(64)
 const account = text(128)
 const instrument = text(64)
 
+const paperStrategy = z
+  .object({
+    account,
+    instrument,
+    name: z.string().min(1),
+    interval: text(16),
+    source: z.string().min(1),
+    inputs: z.record(z.string(), z.union([z.number(), z.string(), z.boolean()])),
+    tick: z.number().positive(),
+    intervalMs: z.number().positive(),
+    from: z.number().int(),
+    adjust: z.enum(['none', 'forward', 'backward']),
+    feed: z.string().nullable(),
+    quantity: z.number().positive(),
+    dailyLoss: z.number().positive(),
+  })
+  .strict()
+export type PaperStrategy = z.infer<typeof paperStrategy>
+export type PaperInstance = Pick<PaperStrategy, 'name' | 'account' | 'instrument' | 'interval'> & {
+  id: string
+  state: 'running' | 'stopped'
+  today: string | null
+  lastAction: Text
+  missed: number
+}
+
 /** 有效期（#407、ATAS #843）；DAY 当日有效，at_open 次日开盘、at_close 今日收盘只有 A 股模拟盘的市价单能选（#3044），由网关校验。 */
 export const TIF_NAMES = ['GTC', 'DAY', 'IOC', 'FOK', 'post_only', 'at_open', 'at_close'] as const
 
@@ -550,6 +576,8 @@ export const TRADING_OPS = {
       .strict(),
   },
   'margin.set': { kind: 'request', roles: UI, params: z.object({ cid, change: marginChange }).strict() },
+  'strategy.paper.start': { kind: 'request', roles: UI, params: z.object({ cid, input: paperStrategy }).strict() },
+  'strategy.paper.stop': { kind: 'request', roles: UI, params: z.object({ cid, instance: text(64) }).strict() },
   'account.paper.open': {
     kind: 'request',
     roles: UI,
@@ -935,6 +963,7 @@ export type UnverifiedOrder = { orderId: string; accountId: string; venue: strin
 export type TradingEventName = 'fill' | 'reject' | 'risk.locked' | 'replay.ended' | 'pending.added'
 
 export type TradingState = {
+  paperInstances?: PaperInstance[]
   /** 服务进程的标识：重启后 seq 从头数。 */
   epoch: string
   locked: { locked: boolean; at: number | null; by: Role | null }

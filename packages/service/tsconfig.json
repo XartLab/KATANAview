@@ -2,8 +2,8 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "noUncheckedIndexedAccess": false,
-    "lib": ["ES2023"],
-    "types": ["node"],
+    "lib": ["ES2023", "WebWorker"],
+    "types": ["node", "vite-plus/client"],
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true
   },

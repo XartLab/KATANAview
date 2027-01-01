@@ -4438,6 +4438,8 @@ export function createGateway(deps: GatewayDeps) {
       return fail(
         reject('ledger', /*i18n*/ { id: 'execution.ledger.intentNotRecorded', message: '台账没有记下这条意图' }),
       )
+    // 模拟撮合与订单、回执共用本机交易库。崩溃时一起回滚，避免留下未提交给场所的在途单。
+    if (account.source === 'paper' && matching) matching.atomic = true
     return submitAll(
       prepared,
       false,
