@@ -32,7 +32,7 @@ import {
 } from 'react'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, Stack } from '@katana-ui/react'
 import { Button } from '../../ui/Button'
-import { AssetIcon } from '../../ui/AssetIcon'
+import { AssetIcon, assetName } from '../../ui/AssetIcon'
 import { Badges } from '../../ui/Badges'
 import { useNow } from '../../ui/use-now'
 import { VenueLogo } from '../../ui/VenueLogo'
@@ -1258,7 +1258,9 @@ export function WatchlistTable({
                     )}
                   </span>
                   {(paired || comfortable) && (
-                    <small title={instrumentLabel}>{paired ? row.name || venueName : (shortName ?? venueName)}</small>
+                    <small title={instrumentLabel}>
+                      {paired ? row.name || (row.base && assetName(row.base)) || venueName : (shortName ?? venueName)}
+                    </small>
                   )}
                 </Stack>
               </div>
@@ -1468,8 +1470,8 @@ export function WatchlistTable({
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" size="sm" type="button">
-                        {list.sort ? label(list.sort.column) : t`视图排序`}
-                        {list.sort ? list.sort.descending ? '▼' : '▲' : <ChevronDown size={14} />}
+                        {list.sort && list.sort.column !== 'symbol' ? label(list.sort.column) : t`视图排序`}
+                        {<ChevronDown size={14} />}
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
