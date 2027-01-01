@@ -154,31 +154,11 @@
   /* 现代化的皮肤只在这里改：三页看板和股票栏一起变。平时的字不加粗，没有胶囊，不画框线。 */
   --text-data: 400 12px/16px;
 }
-.is-desk :is(.k-pill, .k-cn-chip, .k-ladder-status, .k-news-symbol, .kc-an-badge, .kc-ns-chip, .kc-ev-tier) {
+.is-desk :is(.k-ladder-status, .k-news-symbol, .kc-an-badge, .kc-ns-chip) {
   padding-inline: 0;
   border-color: transparent;
   background: none;
   box-shadow: none;
-}
-/* 分段按钮和小按钮也不画盒子：选中靠字。 */
-.is-desk .k-seg {
-  gap: 16px;
-  padding: 0;
-  background: none;
-}
-.is-desk .k-seg > button {
-  padding-inline: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--ink-300);
-}
-.is-desk .k-seg > button :is(span, div) {
-  background: none;
-  box-shadow: none;
-}
-.is-desk .k-seg > button:is([data-state='on'], [aria-checked='true'], [aria-pressed='true']) {
-  color: var(--ink-100);
-  font-weight: 600;
 }
 .is-desk :is(.k-pulse, .k-sentiment, .k-theme-card) {
   background: none;
@@ -186,7 +166,7 @@
 .is-desk :is(.k-theme-cell, .kc-an-slot, .kc-rh-span, .kc-tl-row) {
   border-color: transparent;
 }
-.is-desk :is(.k-pill, .kc-ns-chip)[aria-pressed='true'] {
+.is-desk .kc-ns-chip[aria-pressed='true'] {
   color: var(--ink-100);
   font-weight: 600;
 }
@@ -431,15 +411,6 @@
 }
 [role='tablist'][data-mark]:has(:focus-visible)::after {
   transition: none;
-}
-/* 按下去有回应，松手弹回。 */
-.is-desk :is(button, [role='tab']):not(:disabled) {
-  transition:
-    color var(--dur-hover) var(--ease-hover),
-    scale var(--dur-snappy) var(--ease-snappy);
-}
-.is-desk :is(button, [role='tab']):not(:disabled):active {
-  scale: 0.97;
 }
 .kc-stock-rail-logo {
   display: inline-flex;

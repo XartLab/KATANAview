@@ -257,14 +257,24 @@
   gap: var(--space-2);
   width: 100%;
   min-width: 0;
-  padding: 2px var(--space-1) 2px var(--space-2);
+  padding: 2px var(--space-1) 2px 0;
   border: 0;
-  border-left: 3px solid var(--ev-color, transparent);
   background: transparent;
   color: var(--ink-100);
   font: var(--text-caption) var(--font-sans);
   text-align: left;
   cursor: pointer;
+}
+/* 类别用跟上面芯片同一种小圆点，不画竖条。 */
+.kc-ev-row > :first-child::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: var(--ev-color, transparent);
+  vertical-align: middle;
 }
 .kc-ev-row:hover {
   background: var(--k-selectable-background-hover);
@@ -343,18 +353,14 @@
 }
 .kc-ev-tier {
   min-width: 1.5em;
-  padding: 0 4px;
   text-align: center;
-  border-radius: var(--radius-sm);
   font-family: var(--font-sans);
   line-height: 1.4;
 }
 .kc-ev-tier.is-large {
-  background: var(--k-status-warn-background);
   color: var(--k-status-warn-foreground);
 }
 .kc-ev-tier.is-medium {
-  background: var(--k-status-neutral-background);
   color: var(--ink-200);
 }
 .kc-ev-tier.is-small {
