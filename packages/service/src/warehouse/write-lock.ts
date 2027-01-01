@@ -59,9 +59,7 @@ export async function openWriteLock(
       problem = unsupported ? 'no_hard_links' : 'lock_failed'
       stop = unsupported && !error.retryable
       log(
-        unsupported
-          ? error.message
-          : `仓库的写入锁建不了，这个进程先只读，每隔一会儿再试：${path}（${String(error)}）`,
+        unsupported ? error.message : `仓库的写入锁建不了，这个进程先只读，每隔一会儿再试：${path}（${String(error)}）`,
       )
     }
     if (!lock) return stop
