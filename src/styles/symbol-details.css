@@ -76,6 +76,7 @@
 
 .kc-sd [data-slot='performance-strip'] {
   display: grid;
+  grid-auto-flow: row;
   grid-template-columns: repeat(auto-fit, minmax(min(84px, 100%), 1fr));
 }
 .kc-sd .k-keystats-grid {
