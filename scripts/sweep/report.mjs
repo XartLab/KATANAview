@@ -10,6 +10,7 @@ import {
   coverageOf,
   dropFalsePositives,
   newProblems,
+  ranFor,
   shrinkBaseline,
   toCauses,
   toPairs,
@@ -46,7 +47,8 @@ export function report({ dirs, mode, known, falsePositives, index, plan }) {
   const [findings, metrics, inventory] = [read('findings.jsonl'), read('metrics.jsonl'), read('inventory.jsonl')]
   const expected = [...new Set(dirs.flatMap((dir) => json(join(dir, 'items.json'), []).map(panelId)))]
   const checks = [...new Set(dirs.flatMap((dir) => json(join(dir, 'run.json'), { checks: [] }).checks))]
-  const { kept, stale } = dropFalsePositives(toCauses(findings, index), falsePositives)
+  const { kept, stale: unmatched } = dropFalsePositives(toCauses(findings, index), falsePositives)
+  const stale = unmatched.filter((entry) => ranFor(entry.key.split('|')[0], checks))
   const missing = unmeasured({ expected, inventory, findings, metrics, checks, before: known?.latest?.coverage })
   const fresh = known ? newProblems(kept, known.baseline?.causes, mode === 'pr' ? known.latest?.causes : null) : []
   const baseline = shrinkBaseline(known?.baseline, kept, coverageCheck({ inventory, findings, metrics }))

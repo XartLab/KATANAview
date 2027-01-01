@@ -172,6 +172,9 @@ const COVERED_BY = {
   theme: ['themes'],
 }
 
+/** 报这条规则的检查这次跑了没有：单独跑的检查没跑，登记的误报对不上是正常的。 */
+export const ranFor = (rule, checks) => (COVERED_BY[checkOf(rule)] ?? [checkOf(rule)]).some((c) => checks.includes(c))
+
 /** 这次这个面板上，报这条规则的检查真查过没有：打不开、白屏，或那项检查一个对象都没查到，都不算查过。 */
 export function coverageCheck({ inventory, findings, metrics }) {
   const failed = new Set(findings.filter((f) => UNMEASURED.has(f.rule)).map((f) => f.panel))

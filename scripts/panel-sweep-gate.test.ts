@@ -12,6 +12,7 @@ import {
   coverageCheck,
   dropFalsePositives,
   newProblems,
+  ranFor,
   shrinkBaseline,
   toCauses,
   toPairs,
@@ -80,6 +81,11 @@ describe('归类', () => {
     expect(dropFalsePositives(causes, [{ key, reason }]).kept).toEqual([])
     expect(dropFalsePositives(causes, [{ key, reason, panels: ['a'] }]).kept[0].panels).toEqual(['b'])
     expect(dropFalsePositives(causes, [{ key: 'overlap|没有', reason }]).stale).toHaveLength(1)
+  })
+  it('没跑的检查，它的登记对不上任何问题是正常的', () => {
+    expect(ranFor('reconnect-console-error', ['measure', 'slow'])).toBe(false)
+    expect(ranFor('slow-console-error', ['measure', 'slow'])).toBe(true)
+    expect(ranFor('overlap', ['measure'])).toBe(true)
   })
 })
 
