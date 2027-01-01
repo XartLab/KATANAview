@@ -105,6 +105,38 @@ function createAccount(index: number, key: FakeKey, prices: Map<string, number>,
     tranId: number
     hiddenCalls: number
   }[] = []
+  const deposits: {
+    id: string
+    amount: string
+    coin: string
+    status: number
+    insertTime: number
+    completeTime: number
+    walletType: number
+    hiddenCalls: number
+  }[] = []
+  const withdrawals: {
+    id: string
+    amount: string
+    transactionFee: string
+    coin: string
+    status: number
+    applyTime: string
+    completeTime: string
+    time: number
+    walletType: number
+    hiddenCalls: number
+  }[] = []
+  const universalTransfers: {
+    asset: string
+    amount: string
+    type: string
+    status: string
+    tranId: number
+    timestamp: number
+    hiddenCalls: number
+  }[] = []
+  const utcString = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace('T', ' ')
   const spot = new Map([
     ['USDT', { free: 10_000, locked: 0 }],
     ['BTC', { free: 1, locked: 0 }],
@@ -546,6 +578,60 @@ function createAccount(index: number, key: FakeKey, prices: Map<string, number>,
           enableSpotAndMarginTrading: settings.canTrade,
           enableFutures: settings.canTrade,
         }
+      case 'GET /sapi/v1/capital/deposit/hisrec': {
+        const start = params.startTime ? Number(params.startTime) : 0
+        const end = params.endTime ? Number(params.endTime) : Number.POSITIVE_INFINITY
+        const offset = Number(params.offset ?? 0)
+        const limit = Math.min(Number(params.limit ?? 1000), 1000)
+        const visible: Omit<(typeof deposits)[number], 'hiddenCalls'>[] = []
+        for (const item of deposits) {
+          const ts = item.completeTime || item.insertTime
+          if (ts < start || ts > end) continue
+          if (item.hiddenCalls > 0) {
+            item.hiddenCalls -= 1
+            continue
+          }
+          const { hiddenCalls: _, ...row } = item
+          visible.push(row)
+        }
+        return visible.slice(offset, offset + limit)
+      }
+      case 'GET /sapi/v1/capital/withdraw/history': {
+        const start = params.startTime ? Number(params.startTime) : 0
+        const end = params.endTime ? Number(params.endTime) : Number.POSITIVE_INFINITY
+        const offset = Number(params.offset ?? 0)
+        const limit = Math.min(Number(params.limit ?? 1000), 1000)
+        const visible: Omit<(typeof withdrawals)[number], 'hiddenCalls' | 'time'>[] = []
+        for (const item of withdrawals) {
+          if (item.time < start || item.time > end) continue
+          if (item.hiddenCalls > 0) {
+            item.hiddenCalls -= 1
+            continue
+          }
+          const { hiddenCalls: _, time: __, ...row } = item
+          visible.push(row)
+        }
+        return visible.slice(offset, offset + limit)
+      }
+      case 'GET /sapi/v1/asset/transfer': {
+        const type = params.type ?? ''
+        const start = params.startTime ? Number(params.startTime) : 0
+        const end = params.endTime ? Number(params.endTime) : Number.POSITIVE_INFINITY
+        const current = Math.max(1, Number(params.current ?? 1))
+        const size = Math.min(Number(params.size ?? 10), 100)
+        const visible: Omit<(typeof universalTransfers)[number], 'hiddenCalls'>[] = []
+        for (const item of universalTransfers) {
+          if (item.type !== type || item.timestamp < start || item.timestamp > end) continue
+          if (item.hiddenCalls > 0) {
+            item.hiddenCalls -= 1
+            continue
+          }
+          const { hiddenCalls: _, ...row } = item
+          visible.push(row)
+        }
+        const from = (current - 1) * size
+        return { total: visible.length, rows: visible.slice(from, from + size) }
+      }
       case 'GET /fapi/v1/accountConfig':
         return { canTrade: settings.canTrade, dualSidePosition: settings.dual, multiAssetsMargin: false }
       case 'GET /fapi/v3/account': {
@@ -785,6 +871,89 @@ function createAccount(index: number, key: FakeKey, prices: Map<string, number>,
       wallet.usdt += Number(row.income)
       if (input.push !== false)
         send('perp', { e: 'ACCOUNT_UPDATE', E: row.time, T: row.time, a: { m: 'FUNDING_FEE', B: [], P: [] } })
+      return row
+    },
+    /** 记一笔现货充值（/sapi/v1/capital/deposit/hisrec）；push=true 时推现货 balanceUpdate。 */
+    addDeposit(input: {
+      id?: string
+      coin?: string
+      amount: string
+      status?: number
+      time?: number
+      walletType?: number
+      push?: boolean
+      hideForCalls?: number
+    }) {
+      const ts = input.time ?? Date.now()
+      const row = {
+        id: input.id ?? String(nextId()),
+        coin: input.coin ?? 'USDT',
+        amount: input.amount,
+        status: input.status ?? 1,
+        insertTime: ts,
+        completeTime: ts,
+        walletType: input.walletType ?? 0,
+      }
+      deposits.push({ ...row, hiddenCalls: input.hideForCalls ?? 0 })
+      if ((row.status === 1 || row.status === 6) && row.walletType === 0) coin(row.coin).free += Number(row.amount)
+      if (input.push) send('spot', { e: 'balanceUpdate', E: ts, a: row.coin, d: row.amount, T: ts })
+      return row
+    },
+    /** 记一笔现货提现（/sapi/v1/capital/withdraw/history）；push=true 时推现货 balanceUpdate。 */
+    addWithdraw(input: {
+      id?: string
+      coin?: string
+      amount: string
+      transactionFee?: string
+      status?: number
+      time?: number
+      walletType?: number
+      push?: boolean
+      hideForCalls?: number
+    }) {
+      const ts = Math.floor((input.time ?? Date.now()) / 1000) * 1000
+      const stamp = utcString(ts)
+      const row = {
+        id: input.id ?? String(nextId()),
+        coin: input.coin ?? 'USDT',
+        amount: input.amount,
+        transactionFee: input.transactionFee ?? '1',
+        status: input.status ?? 6,
+        applyTime: stamp,
+        completeTime: stamp,
+        walletType: input.walletType ?? 0,
+      }
+      withdrawals.push({ ...row, time: ts, hiddenCalls: input.hideForCalls ?? 0 })
+      if (row.status === 6 && row.walletType === 0) coin(row.coin).free -= Number(row.amount)
+      if (input.push) send('spot', { e: 'balanceUpdate', E: ts, a: row.coin, d: `-${row.amount}`, T: ts })
+      return row
+    },
+    /** 记一笔万向划转（/sapi/v1/asset/transfer）；push='spot' 推 balanceUpdate，push='perp' 推 ACCOUNT_UPDATE。 */
+    addTransfer(input: {
+      tranId?: number
+      type: string
+      asset?: string
+      amount: string
+      status?: string
+      time?: number
+      push?: false | 'spot' | 'perp'
+      hideForCalls?: number
+    }) {
+      const ts = input.time ?? Date.now()
+      const row = {
+        tranId: input.tranId ?? nextId(),
+        type: input.type,
+        asset: input.asset ?? 'USDT',
+        amount: input.amount,
+        status: input.status ?? 'CONFIRMED',
+        timestamp: ts,
+      }
+      universalTransfers.push({ ...row, hiddenCalls: input.hideForCalls ?? 0 })
+      if (input.push === 'spot') send('spot', { e: 'balanceUpdate', E: ts, a: row.asset, d: row.amount, T: ts })
+      else if (input.push === 'perp') {
+        const reason = input.type.endsWith('_UMFUTURE') ? 'DEPOSIT' : 'WITHDRAW'
+        send('perp', { e: 'ACCOUNT_UPDATE', E: ts, T: ts, a: { m: reason, B: [], P: [] } })
+      }
       return row
     },
     /** 推送悄悄丢掉（连接还在）。 */

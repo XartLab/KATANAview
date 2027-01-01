@@ -1004,4 +1004,98 @@ describe('止盈止损丢了一步，仓位照样有人管', () => {
       ['binance:income:910402', '-3.3'],
     ])
   })
+
+  it('币安实盘充提与跨边界万向划转写入台账，跳过现货合约内部互转和资金钱包充提，重连按流水号去重', async () => {
+    const base = Math.floor(Date.now() / 1000) * 1000 - 30_000
+    const rig = await start({
+      env: 'live',
+      setup: (fake) => {
+        const book = fake.accounts[0]!
+        // 现货外部充值（进账）+ 资金钱包充值（walletType=1，不在交易边界内，跳过）
+        book.addDeposit({ id: 'dep-1', coin: 'USDT', amount: '1000', time: base + 1_000 })
+        book.addDeposit({ id: 'dep-funding', coin: 'USDT', amount: '500', walletType: 1, time: base + 2_000 })
+        // 现货外部提现（出账，负号）+ 未完成提现（status=4，跳过）
+        book.addWithdraw({ id: 'wd-1', coin: 'USDT', amount: '200', time: base + 3_000 })
+        book.addWithdraw({ id: 'wd-pending', coin: 'USDT', amount: '150', status: 4, time: base + 4_000 })
+        // 资金账户 <-> 现货/合约（跨交易边界，入账）+ 现货 <-> 合约内部互转（不入账）
+        book.addTransfer({ tranId: 920001, type: 'FUNDING_MAIN', asset: 'USDT', amount: '300', time: base + 5_000 })
+        book.addTransfer({ tranId: 920002, type: 'UMFUTURE_FUNDING', asset: 'USDT', amount: '120', time: base + 6_000 })
+        book.addTransfer({ tranId: 920003, type: 'MAIN_UMFUTURE', asset: 'USDT', amount: '400', time: base + 7_000 })
+      },
+    })
+    await until(() => rig.cashflows().length === 4, '币安实盘首次同步写入 4 笔跨边界转账流水')
+    await until(() => (rig.accountOf(0)?.venue?.transferCheckedTo ?? 0) > 0, '推进 transferCheckedTo')
+    expect(
+      rig.cashflows().map((item) => [item.dedupeKey, item.kind, item.instrument, item.currency, item.amount]),
+    ).toEqual([
+      ['binance:deposit:dep-1', 'deposit', null, 'USDT', '1000'],
+      ['binance:withdraw:wd-1', 'withdraw', null, 'USDT', '-200'],
+      ['binance:transfer:920001', 'deposit', null, 'USDT', '300'],
+      ['binance:transfer:920002', 'withdraw', null, 'USDT', '-120'],
+    ])
+
+    // 断线重连复读同一窗口：按 dedupeKey 去重，不重复入账
+    rig.fake.accounts[0]!.dropStreams()
+    await until(() => rig.accountOf(0)?.venue?.link === 'disconnected', '断开')
+    await until(() => rig.accountOf(0)?.venue?.link === 'connected', '重连')
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    expect(rig.cashflows()).toHaveLength(4)
+  })
+
+  it('币安实盘收到现货 balanceUpdate 与合约 ACCOUNT_UPDATE(DEPOSIT/WITHDRAW) 延迟可见时按退避重试入账', async () => {
+    const rig = await start({ env: 'live' })
+    await until(() => (rig.accountOf(0)?.venue?.transferCheckedTo ?? 0) > 0, '初始转账同步完成')
+    const book = rig.fake.accounts[0]!
+    book.addDeposit({
+      id: 'dep-live-1',
+      coin: 'USDT',
+      amount: '600',
+      time: Date.now() - 500,
+      push: true,
+      hideForCalls: 2,
+    })
+    await until(() => rig.cashflows().some((item) => item.dedupeKey === 'binance:deposit:dep-live-1'), '现货推送退避入账')
+
+    book.addTransfer({
+      tranId: 920101,
+      type: 'FUNDING_UMFUTURE',
+      asset: 'USDT',
+      amount: '250',
+      time: Date.now() - 500,
+      push: 'perp',
+      hideForCalls: 1,
+    })
+    await until(
+      () => rig.cashflows().some((item) => item.dedupeKey === 'binance:transfer:920101'),
+      '合约 DEPOSIT 推送退避入账',
+    )
+    expect(rig.cashflows().map((item) => [item.dedupeKey, item.kind, item.amount])).toEqual([
+      ['binance:deposit:dep-live-1', 'deposit', '600'],
+      ['binance:transfer:920101', 'deposit', '250'],
+    ])
+  })
+
+  it('币安转账接口失败不阻塞账户连接与下单成交，恢复后自动补齐；模拟盘不调用 /sapi 转账接口', async () => {
+    const demoRig = await start({ env: 'demo' })
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    expect(demoRig.accountOf(0)?.venue?.transferCheckedTo).toBeUndefined()
+    expect(demoRig.fake.requests.some((item) => item.path.startsWith('/sapi/v1/capital/'))).toBe(false)
+    await stop()
+
+    const liveRig = await start({
+      env: 'live',
+      setup: (fake) => {
+        fake.fault('GET', '/sapi/v1/capital/deposit/hisrec', 'refuse')
+        fake.fault('GET', '/sapi/v1/capital/deposit/hisrec', 'refuse')
+        fake.accounts[0]!.addDeposit({ id: 'dep-retry-1', coin: 'USDT', amount: '750', time: Date.now() - 5_000 })
+      },
+    })
+    expect(liveRig.accountOf(0)?.venue?.link).toBe('connected')
+    const placed = await liveRig.place({ type: 'market', qty: '0.01' })
+    await stateIs(liveRig, placed.id, 'filled')
+    await until(
+      () => liveRig.cashflows().some((item) => item.dedupeKey === 'binance:deposit:dep-retry-1'),
+      '转账接口恢复后自动补齐',
+    )
+  })
 })

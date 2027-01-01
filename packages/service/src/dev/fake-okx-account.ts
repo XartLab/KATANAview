@@ -189,7 +189,29 @@ export type FakeAccount = {
     pnl: string
     ts: string
   }
-  /** 往 balance_and_position 私有频道推一条指定 eventType 的事件（如 funding_fee、deposit）。 */
+  /** 记一条划转 / 充提账单（/api/v5/account/bills-archive，type=1）；push 可传 true（默认 transfer）或具体 eventType。 */
+  addTransferBill(input: {
+    billId?: string
+    instId?: string
+    ccy?: string
+    balChg: string
+    posBalChg?: string
+    subType?: string
+    ts?: number | string
+    push?: boolean | 'transfer' | 'deposit' | 'withdraw'
+  }): {
+    billId: string
+    instId: string
+    instType: string
+    type: string
+    subType: string
+    ccy: string
+    balChg: string
+    posBalChg: string
+    pnl: string
+    ts: string
+  }
+  /** 往 balance_and_position 私有频道推一条指定 eventType 的事件（如 funding_fee、transfer、deposit、withdraw）。 */
   pushBalanceAndPosition(eventType: string, ts?: number | string): void
 }
 
@@ -1169,6 +1191,23 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       }
       fundingBills.push(row)
       if (input.push) api.pushBalanceAndPosition('funding_fee', row.ts)
+      return row
+    },
+    addTransferBill(input) {
+      const row = {
+        billId: input.billId ?? String((bill += 1)),
+        instId: input.instId ?? '',
+        instType: '',
+        type: '1',
+        subType: input.subType ?? (Number(input.balChg) >= 0 ? '11' : '12'),
+        ccy: input.ccy ?? 'USDT',
+        balChg: input.balChg,
+        posBalChg: input.posBalChg ?? '0',
+        pnl: '0',
+        ts: String(input.ts ?? tick()),
+      }
+      fundingBills.push(row)
+      if (input.push) api.pushBalanceAndPosition(input.push === true ? 'transfer' : input.push, row.ts)
       return row
     },
     pushBalanceAndPosition(eventType, ts) {

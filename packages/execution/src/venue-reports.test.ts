@@ -1027,4 +1027,74 @@ describe('重连后的成交核对：核全到哪一刻、读多少台账、留�
       fundingCursor: null,
     })
   })
+
+  it('转入转出流水（instrument 为 null）按 dedupeKey 去重写入，游标与水位同事务落盘且旧账户升级不跳过回补', async () => {
+    const { gateway, ledger, accounts } = await setup()
+    gateway.reports.snapshot(IDENTITY, snapshot())
+    expect(gateway.reports.fillsState(IDENTITY)).toMatchObject({ transferCheckedTo: 0, transferCursor: null })
+
+    const dep = {
+      dedupeKey: 'okx:bill:t-1001',
+      time: T - 2_000,
+      kind: 'deposit' as const,
+      currency: 'USDT',
+      amount: '500',
+      instrument: null,
+    }
+    const wd = {
+      dedupeKey: 'okx:bill:t-1002',
+      time: T - 1_000,
+      kind: 'withdraw' as const,
+      currency: 'USDT',
+      amount: '-200',
+      instrument: null,
+    }
+    gateway.reports.update(IDENTITY, {
+      hedge: false,
+      orders: [],
+      fills: [],
+      balances: null,
+      cashflows: [dep],
+      transfer: { cursor: { after: 't-1001', targetTo: T } },
+    })
+    expect(gateway.reports.fillsState(IDENTITY)).toMatchObject({
+      transferCheckedTo: 0,
+      transferCursor: { after: 't-1001', targetTo: T },
+    })
+
+    // 重复带入 dep + 新增 wd，整轮翻完后才清断点并推 transferCheckedTo
+    gateway.reports.update(IDENTITY, {
+      hedge: false,
+      orders: [],
+      fills: [],
+      balances: null,
+      cashflows: [dep, wd],
+      transfer: { checkedTo: T, cursor: null },
+    })
+    expect(gateway.reports.fillsState(IDENTITY)).toMatchObject({ transferCheckedTo: T, transferCursor: null })
+    const cashflows = ledger.queryAll({ kind: 'cashflows' }) as Cashflow[]
+    expect(cashflows.map((item) => [item.dedupeKey, item.kind, item.instrument, item.currency, item.amount])).toEqual([
+      ['okx:bill:t-1001', 'deposit', null, 'USDT', '500'],
+      ['okx:bill:t-1002', 'withdraw', null, 'USDT', '-200'],
+    ])
+
+    // 旧版账户升级后没有 transferCheckedTo：startup 不拿 checkedTo 假装已同步转账，留给同步器真实补齐
+    const account = accounts()[0]!
+    const legacyVenue = { ...account.venue! }
+    delete legacyVenue.transferCheckedTo
+    delete legacyVenue.transferCursor
+    const adapter = ledger.claimAdapter('test')
+    expect(
+      adapter({
+        type: 'account.update',
+        account: account.id,
+        patch: { venue: { ...legacyVenue, checkedTo: T + 5_000 } },
+      }),
+    ).toMatchObject({ ok: true })
+    gateway.reports.startup()
+    expect(gateway.reports.fillsState(IDENTITY)).toMatchObject({
+      transferCheckedTo: null,
+      transferCursor: null,
+    })
+  })
 })

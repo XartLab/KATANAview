@@ -578,4 +578,160 @@ describe('离上次核全超过 3 天', () => {
       rmSync(dir, { recursive: true, force: true })
     }
   }, 60_000)
+
+  it('OKX 划转与充提账单（type=1）入账并跳过全仓逐仓内部互转，重连按 billId 去重', async () => {
+    const t1 = Date.now() - 30_000
+    const t2 = Date.now() - 20_000
+    const t3 = Date.now() - 10_000
+    const { okx, cashflows, accounts, reconnect } = await start((fake) => {
+      fake.account.addTransferBill({ billId: '900001', balChg: '1000', ts: t1 })
+      // 交易账户内部全仓 <-> 逐仓保证金划转：balChg + posBalChg === 0，不算外部转入转出
+      fake.account.addTransferBill({ billId: '900002', balChg: '-300', posBalChg: '300', ts: t2 })
+      fake.account.addTransferBill({ billId: '900003', balChg: '-250.5', ts: t3 })
+    })
+    await until(() => cashflows().length === 2, '首次同步写入 OKX 转入转出流水')
+    await until(() => (accounts()[0]?.venue?.transferCheckedTo ?? 0) > 0, '推进 transferCheckedTo')
+    expect(cashflows().map((item) => [item.dedupeKey, item.kind, item.instrument, item.currency, item.amount])).toEqual([
+      ['okx:bill:900001', 'deposit', null, 'USDT', '1000'],
+      ['okx:bill:900003', 'withdraw', null, 'USDT', '-250.5'],
+    ])
+    okx.account.addTransferBill({ billId: '900004', balChg: '500', ts: Date.now() - 1_000 })
+    await reconnect()
+    await until(() => cashflows().length === 3, '重连补齐新增转账流水且旧单不重复')
+    expect(cashflows().map((item) => [item.dedupeKey, item.kind, item.amount])).toEqual([
+      ['okx:bill:900001', 'deposit', '1000'],
+      ['okx:bill:900003', 'withdraw', '-250.5'],
+      ['okx:bill:900004', 'deposit', '500'],
+    ])
+  })
+
+  it('OKX 不断线收到 balance_and_position(transfer) 推送即补读转账账单入账，失败时退避重试', async () => {
+    const { okx, account, cashflows, accounts } = await start()
+    await until(() => (accounts()[0]?.venue?.transferCheckedTo ?? 0) > 0, '初始转账同步完成')
+    const loginsBefore = okx.logins()
+    okx.failNext('/api/v5/account/bills-archive', 1)
+    okx.account.addTransferBill({
+      billId: '910001',
+      balChg: '800',
+      ts: Date.now() - 1_000,
+      push: 'transfer',
+    })
+    await until(() => cashflows().length === 1, '不断线收到推送并重试拉取转账流水入账', 10_000)
+    expect(cashflows().map((item) => [item.dedupeKey, item.kind, item.amount])).toEqual([
+      ['okx:bill:910001', 'deposit', '800'],
+    ])
+    expect(okx.logins()).toBe(loginsBefore)
+    expect(account.status().link).toBe('live')
+  })
+
+  it('OKX 转账账单接口失败不阻塞账户连接与成交同步，恢复后自动补齐', async () => {
+    const { okx, account, trades, cashflows } = await start((fake) => {
+      fake.account.refuse('/api/v5/account/bills-archive', true)
+      fake.account.setPosition({ posId: 'P-T1', instId: 'BTC-USDT-SWAP', pos: '1', avgPx: '59000' }, quiet)
+      fake.account.fill('O-1', { tradeId: 'T-T1', px: '59000', sz: '1' }, quiet)
+      fake.account.addTransferBill({ billId: '920001', balChg: '-400', ts: Date.now() - 1_000 })
+    })
+    expect(account.status().link).toBe('live')
+    expect(trades().map((item) => item.execId)).toContain('T-T1')
+    expect(cashflows()).toHaveLength(0)
+
+    okx.account.refuse('/api/v5/account/bills-archive', false)
+    await until(() => cashflows().length === 1, '账单接口恢复后自动补齐转账流水', 10_000)
+    expect(cashflows().map((item) => [item.dedupeKey, item.kind, item.amount])).toEqual([
+      ['okx:bill:920001', 'withdraw', '-400'],
+    ])
+  })
+
+  it('OKX 1620 笔转账账单续翻途中经历一次断线和一次重启，最终全部写入台账且不漏不重', async () => {
+    const total = 1620
+    const base = Date.now() - (total + 60) * 1_000
+    const dir = mkdtempSync(join(tmpdir(), 'katana-okx-transfer-'))
+    const dbPath = join(dir, 'ledger.sqlite')
+    const okx = await startFakeOkx()
+    for (let index = 0; index < total; index += 1)
+      okx.account.addTransferBill({
+        billId: String(950001 + index),
+        balChg: index % 2 === 0 ? '10' : '-5',
+        ts: base + index * 1_000,
+      })
+
+    const openInstance = async () => {
+      const instance = createLiveSources({
+        rest: { baseUrl: okx.url },
+        stream: { wsUrl: okx.wsUrl, reconnectMs: 20, log: () => {} },
+        account: { baseUrl: okx.url, wsUrl: okx.wsUrl },
+        vault: createMemoryVault(),
+        trading: (scope) => createTrading({ scope, path: dbPath, replayVenues: ['okx'] }),
+      })
+      const trading = instance.hub.scope(MAIN_PRINCIPAL)!.trading!
+      await trading.ready
+      const records = {
+        accounts: new Map<string, Account>(),
+        cashflows: new Map<string, Cashflow>(),
+      }
+      trading.host.stream('ledger.watch', {}, {
+        role: 'ui',
+        signal: new AbortController().signal,
+        data: (body: unknown) => {
+          for (const item of body as LedgerWatchItem[]) {
+            if (item.type !== 'record') continue
+            const map = (records as Record<string, Map<string, unknown>>)[item.kind]
+            const { id, deletedAt } = item.record as { id: string; deletedAt?: number | null }
+            if (deletedAt) map?.delete(id)
+            else map?.set(id, item.record)
+          }
+        },
+        fail: () => {},
+      } as never)
+      await instance.account!.configure('c1', { provider: 'okx', env: 'demo', credentials: FAKE_CREDENTIALS })
+      instance.account!.connect('c1')
+      return {
+        accounts: () => [...records.accounts.values()],
+        cashflows: () => [...records.cashflows.values()].sort((a, b) => a.time - b.time),
+        close: () => {
+          trading.close()
+          instance.close()
+        },
+      }
+    }
+
+    let s1: Awaited<ReturnType<typeof openInstance>> | null = null
+    let s2: Awaited<ReturnType<typeof openInstance>> | null = null
+    try {
+      s1 = await openInstance()
+      await until(() => s1!.cashflows().length >= 500, '第一轮 500 笔转账落盘', 20_000)
+      expect(s1.cashflows().length).toBeLessThan(total)
+      expect(s1.accounts()[0]?.venue?.transferCursor?.after).toBeTruthy()
+      expect(s1.accounts()[0]?.venue?.transferCheckedTo ?? 0).toBe(0)
+
+      okx.dropSockets()
+      await until(() => s1!.cashflows().length >= 1000, '断线重连后续翻至 1000 笔转账', 25_000)
+      expect(s1.cashflows().length).toBeLessThan(total)
+      expect(s1.accounts()[0]?.venue?.transferCursor?.after).toBeTruthy()
+      expect(s1.accounts()[0]?.venue?.transferCheckedTo ?? 0).toBe(0)
+
+      s1.close()
+      s1 = null
+      await new Promise((resolve) => setTimeout(resolve, 1_100))
+
+      s2 = await openInstance()
+      await until(() => s2!.cashflows().length === total, '重启后续翻补齐全部 1620 笔转账', 30_000)
+      await until(
+        () =>
+          s2!.accounts()[0]?.venue?.transferCursor === undefined &&
+          (s2!.accounts()[0]?.venue?.transferCheckedTo ?? 0) > 0,
+        '整轮翻完后清空转账游标并推进水位',
+        10_000,
+      )
+      const keys = new Set(s2.cashflows().map((item) => item.dedupeKey))
+      expect(keys.size).toBe(total)
+      expect(keys.has('okx:bill:950001')).toBe(true)
+      expect(keys.has(`okx:bill:${950000 + total}`)).toBe(true)
+    } finally {
+      s1?.close()
+      s2?.close()
+      await okx.close()
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }, 60_000)
 })
