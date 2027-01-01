@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { StoragePort } from '../../workspace/model'
+import type { ConsoleController } from '../../workspace/store'
 
 // 初始化界面出不出现、开完开哪些工作区。步骤照 TSP（MIT）frontend/src/pages/Onboarding.tsx：一步一件事、做完写标记、没配好也放行。
 
@@ -35,6 +36,20 @@ export function markOnboarding(storage: StoragePort, mark: 'pending' | 'done'): 
 export type Market = 'crypto' | 'forex' | 'cn'
 const TEMPLATE_OF: Record<Market, string> = { crypto: 'trading-desk', forex: 'trading-desk', cn: 'cn-overview' }
 
+/** 每个市场拿来预览的代表品种。 */
+export const MARKET_SYMBOL: Record<Market, string> = {
+  crypto: 'BTCUSDT-PERP.OKX',
+  forex: 'XAUUSDT-PERP.OKX',
+  cn: '600519.XSHG',
+}
+
+/** 当前工作区里第一张 K 线图。 */
+export const firstChart = (controller: ConsoleController) =>
+  controller
+    .activeWorkspace()
+    .layout.panes.flatMap((pane) => pane.widgets)
+    .find((widget) => widget.kind === 'chart')?.id
+
 /** 选了哪些市场就开哪几份现有模板（同一份只开一次），顺序按界面上从左到右。 */
 export const templatesFor = (markets: ReadonlySet<Market>): string[] => [
   ...new Set((['crypto', 'forex', 'cn'] as const).filter((id) => markets.has(id)).map((id) => TEMPLATE_OF[id])),
@@ -53,6 +68,10 @@ export function startOnboarding(storage: StoragePort, keys: { workspace: string;
   open = onboardingAtBoot(storage, keys) === 'show' ? storage : null
 }
 export const onboardingPending = () => open !== null
+/** 界面分块载入前先别闪出整屏工作台（onboarding-boot.css）。 */
+export const markBoot = (root: HTMLElement) => {
+  if (open) root.dataset.onbBoot = ''
+}
 export function finishOnboarding(): void {
   if (open) markOnboarding(open, 'done')
   open = null

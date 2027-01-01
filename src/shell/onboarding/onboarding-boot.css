@@ -1,0 +1,4 @@
+/* 初始化界面的分块载入前先藏住工作台，免得整屏闪一下再缩小。 */
+html[data-onb-boot] .kc-app {
+  visibility: hidden;
+}

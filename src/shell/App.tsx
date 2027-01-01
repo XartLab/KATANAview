@@ -87,7 +87,13 @@ import {
   Onboarding,
   WorkspaceTour,
 } from './shell-overlays'
-import { finishOnboarding, onboardingPending, templatesFor } from './onboarding/onboarding-model'
+import {
+  finishOnboarding,
+  firstChart,
+  MARKET_SYMBOL,
+  onboardingPending,
+  templatesFor,
+} from './onboarding/onboarding-model'
 import { StockPreviewSlot } from './StockPreviewSlot'
 import { RunCenterButton } from './menus/RunCenterButton'
 import { TrialBar } from './TrialBar'
@@ -816,9 +822,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           controller={controller}
           summary={connectionSummary}
           openDialog={showDialog}
-          onSkip={closeSetup}
-          onDone={(markets) => {
-            closeSetup()
+          onClose={closeSetup}
+          onApply={(markets) => {
             // 已经有从这份模板开的工作区就切过去，没有才新开；别的工作区一个都不动。
             const ids = templatesFor(markets).map(
               (template) =>
@@ -826,6 +831,9 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                   ?.id ?? controller.createWorkspaceFromTemplate(`ws-${crypto.randomUUID()}`, template),
             )
             if (ids[0]) go(ids[0])
+            // 没选数字货币、选了外汇黄金：交易台的图换到黄金，跟引导里看到的一致。
+            const chart = markets.has('forex') && !markets.has('crypto') ? firstChart(controller) : undefined
+            if (chart) controller.panelAction(chart, { type: 'symbol', symbol: MARKET_SYMBOL.forex })
           }}
         />
       )}

@@ -6287,7 +6287,6 @@ msgstr "The last reverse has not finished yet. Try again when it has."
 msgid "上一次操作还在等引擎答复，这次没有发出去，请稍后再试。"
 msgstr "The previous action is still waiting for the engine, so this one was not sent. Try again shortly."
 
-#: src/shell/onboarding/Onboarding.tsx
 #: src/shell/workspace/WorkspaceTourCard.tsx
 msgid "上一步"
 msgstr "Back"
@@ -8580,7 +8579,7 @@ msgid "你不在的时候"
 msgstr "While you were away"
 
 #: src/shell/onboarding/Onboarding.tsx
-msgid "你做什么市场"
+msgid "你做什么市场？"
 msgstr ""
 
 #: src/shell/settings/PagesSettingsPage.tsx
@@ -15753,10 +15752,6 @@ msgctxt "tooltip"
 msgid "已开在工作区里，点一下跳过去"
 msgstr "Already open in this workspace; click to go to it"
 
-#: src/shell/onboarding/Onboarding.tsx
-msgid "已开好"
-msgstr ""
-
 #: src/shell/connections/ConnectionList.tsx
 #: src/shell/connections/ConnectionsDialog.tsx
 msgid "已开本机模拟账户「{name}」，在下单面板里选它就能用。"
@@ -16695,14 +16690,6 @@ msgstr "A demo in the dev build: replies follow a script, not a real model"
 msgid "开回放账户"
 msgstr "Open replay account"
 
-#: src/shell/onboarding/Onboarding.tsx
-msgid "开多"
-msgstr "Open long"
-
-#: src/shell/onboarding/Onboarding.tsx
-msgid "开始"
-msgstr ""
-
 #: src/analysis/adapters/DateRangeField.tsx
 msgid "开始日期"
 msgstr "Start date"
@@ -16746,10 +16733,6 @@ msgstr "KATANA built-in tool · limit-ups that opened and resealed (after the 84
 #: src/connections/sources/dataset-names.ts
 msgid "开板次数"
 msgstr "Limit-up break count"
-
-#: src/shell/onboarding/Onboarding.tsx
-msgid "开模拟账户"
-msgstr ""
 
 #: src/analysis/adapters/AuctionDeskView.tsx
 msgid "开盘→收盘"
@@ -16795,10 +16778,6 @@ msgstr "Open watch"
 #: src/connections/sources/dataset-names.ts
 msgid "开盘集合竞价"
 msgstr "Opening auction"
-
-#: src/shell/onboarding/Onboarding.tsx
-msgid "开空"
-msgstr "Open short"
 
 #: src/agent/ops.ts
 msgid "开账户「{name}」（{currency}）"
@@ -21720,7 +21699,6 @@ msgstr ""
 #: src/logging/log.ts
 #: src/shell/connections/LocalServiceStatus.tsx
 #: src/shell/Gate.tsx
-#: src/shell/onboarding/Onboarding.tsx
 #: src/shell/settings/settings-pages.ts
 #: src/shell/TradeDesk.tsx
 msgid "本机服务"
@@ -21900,6 +21878,7 @@ msgid "desktop.service.crashed.restartFailed"
 msgstr "The local service could not be restarted: {reason}"
 
 #: src/shell/connections/PaperAccountRows.tsx
+#: src/shell/onboarding/Onboarding.tsx
 #: src/shell/settings/backup-texts.ts
 #: src/shell/settings/BackupSection.tsx
 #: src/workspace/backup/backup-sources.ts
@@ -22794,10 +22773,6 @@ msgstr "KATANA built-in analysis tool · Today's five ladder readings and their 
 msgid "梯队完整度"
 msgstr "Ladder completeness"
 
-#: src/shell/onboarding/Onboarding.tsx
-msgid "检查一下"
-msgstr ""
-
 #: src/shell/connections/sources-transfer-texts.ts
 msgid "检查中"
 msgstr "Checking"
@@ -22954,6 +22929,10 @@ msgstr "Ranking as of {0}; use the crosshair for any minute"
 #: packages/market/src/catalog.ts
 msgid "market.venue.sim.mark"
 msgstr "SIM"
+
+#: src/shell/onboarding/Onboarding.tsx
+msgid "模"
+msgstr ""
 
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "模型"
@@ -23623,10 +23602,6 @@ msgstr "Asking the local service…"
 #: src/connections/connect/connection-state.ts
 msgid "正在验证"
 msgstr "Verifying"
-
-#: src/shell/onboarding/Onboarding.tsx
-msgid "正常"
-msgstr "Normal"
 
 #: src/shell/app-info.ts
 msgid "正式"
@@ -25069,10 +25044,6 @@ msgstr "Not connected to the local service"
 msgid "没连行情时面板是空的，请在菜单›连接接上数据源，图表的空态里也有连接按钮"
 msgstr "Without market data, panels are empty: connect a data source in Menu › Connections; the empty chart has a connect button too."
 
-#: src/shell/onboarding/Onboarding.tsx
-msgid "没通"
-msgstr ""
-
 #: src/analysis/adapters/QuotesGridView.tsx
 msgid "沪"
 msgstr "SH"
@@ -25701,6 +25672,10 @@ msgstr "Change distribution (stocks)"
 #: src/analysis/adapters/AuctionScoreView.tsx
 msgid "涨跌幅档位"
 msgstr "Price limit band"
+
+#: src/shell/onboarding/Onboarding.tsx
+msgid "涨跌用什么颜色？"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -26486,6 +26461,10 @@ msgstr ""
 
 #: src/shell/settings/McpTokens.tsx
 msgid "用于对话中"
+msgstr ""
+
+#: src/shell/onboarding/Onboarding.tsx
+msgid "用哪个账户？"
 msgstr ""
 
 #: src/shell/ReplayOrderDialog.tsx
@@ -29371,7 +29350,6 @@ msgid "行尾存在多余内容，请检查是否缺少换行、逗号或运算�
 msgstr ""
 
 #: src/connections/connect/connection-list.ts
-#: src/shell/onboarding/Onboarding.tsx
 msgid "行情"
 msgstr "Market data"
 
@@ -29432,6 +29410,10 @@ msgstr "Quotes"
 #: src/analysis/adapters/SentimentView.tsx
 msgid "行情没取到"
 msgstr "Quotes could not be loaded"
+
+#: src/shell/onboarding/Onboarding.tsx
+msgid "行情没连上"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
@@ -30552,7 +30534,6 @@ msgstr "CLS"
 #: src/connections/connect/connection-list.ts
 #: src/shell/agents/handover-model.ts
 #: src/shell/connections/ConnectionRow.tsx
-#: src/shell/onboarding/Onboarding.tsx
 msgid "账户"
 msgstr "Account"
 
@@ -33243,10 +33224,6 @@ msgstr ""
 msgid "连上本机服务后才有数据集可选。"
 msgstr "Datasets appear once the local service is connected."
 
-#: src/shell/onboarding/Onboarding.tsx
-msgid "连上账户"
-msgstr ""
-
 #: src/connections/connect/connection-view.ts
 #: src/shell/connections/ConnectionRow.tsx
 msgid "连不上"
@@ -33414,10 +33391,6 @@ msgstr "Connection change failed: {reason}. Restored to what the local service h
 #: src/connections/connect/connection-registry.ts
 msgid "连接的内容不对"
 msgstr "The connection's content is invalid"
-
-#: src/shell/onboarding/Onboarding.tsx
-msgid "连接行情"
-msgstr ""
 
 #: src/connections/connect/connection-actions.ts
 msgid "连接要有名字"
@@ -33865,10 +33838,6 @@ msgstr "Stock screening"
 #: src/shell/settings/GeneralSettingsPage.tsx
 msgid "选过不再询问，现在直接关"
 msgstr "Don't ask again was chosen; panels close right away"
-
-#: src/shell/onboarding/Onboarding.tsx
-msgid "选配色"
-msgstr ""
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"

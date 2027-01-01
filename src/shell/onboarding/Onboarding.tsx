@@ -3,124 +3,214 @@ import { Dialog, DialogContent, DialogTitle } from '@katana-ui/react'
 import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { Bitcoin, Check, ChartCandlestick, CircleDollarSign, FlaskConical } from 'lucide-react'
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
-import { localService } from '../../connections/service/local-service'
+import { companyMark } from '@xartlab/company-marks'
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react'
 import { providerName } from '../../connections/connect/connection'
 import { readCapabilities } from '../../connections/connect/connection-capabilities'
+import { providerChoices } from '../../connections/connect/connection-list'
 import type { ConnectionSummary } from '../../connections/connect/connection-summary'
+import { localService } from '../../connections/service/local-service'
 import type { ShellDialog } from '../../panels/kit/types'
-import { schemeChoice, schemeColors, schemeOf, SCHEME_IDS } from '../../styles/trade-colors'
+import { applyAppearance, type Appearance } from '../../styles/appearance'
+import { schemeChoice, schemeColors, schemeOf, SCHEME_IDS, type SchemeId } from '../../styles/trade-colors'
+import { AssetIcon } from '../../ui/AssetIcon'
 import { Button } from '../../ui/Button'
+import { scheduleAnimationFrame } from '../../time/ui-clock'
+import { setPreviewSymbol } from '../../workspace/preview-symbol'
 import type { ConsoleController } from '../../workspace/store'
+import { ConnectionForm } from '../connections/ConnectionForm'
 import { useLocalService } from '../connections/LocalServiceStatus'
 import { ProviderMark } from '../connections/ProviderMark'
+import { useConnectionRows } from '../connections/use-connection-rows'
 import { usePaperAccounts } from '../connections/use-paper-accounts'
 import { CustomColorRow } from '../settings/CustomColorRow'
 import { SCHEME_NAMES } from '../settings/scheme-names'
-import { providersFor, type Market } from './onboarding-model'
+import { Intro } from './Intro'
+import { MARKET_SYMBOL, providersFor, type Market } from './onboarding-model'
+import { enterStage, focusChart, openStage } from './stage'
+import '../../styles/connections.css'
 import './onboarding.css'
 
-// 第一次打开的初始化界面：全屏五步，一步一件事。步骤照 TSP（MIT）frontend/src/pages/Onboarding.tsx，文案与界面是我们自己的。
-// 连账户、开模拟账户都走现有的连接对话框（盖在这一层上面）；这里不碰密钥。
+// 第一次打开的初始化界面：真工作台缩在右边，左边一次只问一句话；答完放大进去。
+// 连账户用现有的连接表单，原地展开；这里不碰密钥。
 
-const KoiPond = lazy(() => import('../../ui/koi-pond/KoiPond').then((m) => ({ default: m.KoiPond })))
+/** 两只 A 股的徽标按行业画（company-marks，原创图形，不用公司商标）。 */
+const BADGES = { '600519': { venue: 'XSHG', motif: 'bottle' }, '300750': { venue: 'XSHE', motif: 'battery' } } as const
+const mark = (code: keyof typeof BADGES) => (
+  <img alt="" src={`data:image/svg+xml,${encodeURIComponent(companyMark({ code, ...BADGES[code] }))}`} />
+)
 
-const MARKETS = [
-  { id: 'crypto', name: msg`数字货币`, Icon: Bitcoin },
-  { id: 'forex', name: msg`外汇黄金`, Icon: CircleDollarSign },
-  { id: 'cn', name: msg`A 股`, Icon: ChartCandlestick },
-] as const
+const MARKETS: readonly { id: Market; name: ReturnType<typeof msg>; logos: ReactNode }[] = [
+  {
+    id: 'crypto',
+    name: msg`数字货币`,
+    logos: (
+      <>
+        <AssetIcon base="BTC" size={24} />
+        <AssetIcon base="ETH" size={24} />
+      </>
+    ),
+  },
+  { id: 'forex', name: msg`外汇黄金`, logos: <AssetIcon base="XAU" size={24} /> },
+  {
+    id: 'cn',
+    name: msg`A 股`,
+    logos: (
+      <>
+        {mark('600519')}
+        {mark('300750')}
+      </>
+    ),
+  },
+]
 
-const TITLES = [null, msg`你做什么市场`, msg`连上账户`, msg`选配色`, msg`检查一下`]
-const LAST = TITLES.length - 1
-/** 方向键在这些里面是它们自己的（移光标、改值）。 */
+const QUESTIONS = [msg`你做什么市场？`, msg`用哪个账户？`, msg`涨跌用什么颜色？`]
+const LAST = QUESTIONS.length - 1
+const LEAVE_MS = 520
+/** 服务起得慢不算出错：过这么久还没连上才说。 */
+const GRACE_MS = 4000
+const PAPER = 'paper'
 const TEXT_FIELD = 'input, textarea, select, [contenteditable="true"]'
+
+/** 换色走外观唯一的那一处（applyAppearance），只画不存；工作台淡入 200ms 把这一下接住。 */
+function paint(appearance: Appearance) {
+  applyAppearance(document.documentElement, appearance, false)
+  document.querySelector('.kc-app > .kc-stage-row')?.animate([{ opacity: 0.4 }, { opacity: 1 }], 200)
+}
 
 export function Onboarding({
   controller,
   summary,
   openDialog,
-  onSkip,
-  onDone,
+  onClose,
+  onApply,
 }: {
   controller: ConsoleController
   summary: ConnectionSummary
   openDialog: (dialog: ShellDialog) => void
-  onSkip: () => void
-  onDone: (markets: ReadonlySet<Market>) => void
+  onClose: () => void
+  onApply: (markets: ReadonlySet<Market>) => void
 }) {
   const { t, i18n } = useLingui()
+  const [intro, setIntro] = useState(true)
   const [step, setStep] = useState(0)
-  const [back, setBack] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const [markets, setMarkets] = useState<ReadonlySet<Market>>(new Set())
-  const primary = useRef<HTMLButtonElement>(null)
+  const [peek, setPeek] = useState<Market | null>(null)
+  const [account, setAccount] = useState(PAPER)
+  const [late, setLate] = useState(false)
+  const column = useRef<HTMLDivElement>(null)
 
   const appearance = useSelector(controller.store, (state) => state.prefs.appearance)
   const service = useLocalService()
+  const server = useConnectionRows()
   const paper = usePaperAccounts(controller)
 
-  const go = (delta: 1 | -1) => {
-    const next = step + delta
-    if (next > LAST) return onDone(markets)
-    if (next < 0) return
-    setBack(delta < 0)
-    setStep(next)
+  useLayoutEffect(openStage, [])
+
+  // 右边图表跟着看一眼：悬停的市场优先，其次最后选定的那个。
+  const shown = peek ?? [...markets].at(-1) ?? null
+  useEffect(() => setPreviewSymbol(shown && MARKET_SYMBOL[shown]), [shown])
+  // 收尾、跳过、Esc 都从这里还原：预览的品种与悬停的颜色都不落盘。
+  const restore = useEffectEvent(() => {
+    setPreviewSymbol(null)
+    applyAppearance(document.documentElement, controller.store.state.prefs.appearance, false)
+  })
+  useEffect(() => () => restore(), [])
+
+  useEffect(() => {
+    const timer = setTimeout(() => setLate(true), GRACE_MS)
+    return () => clearTimeout(timer)
+  }, [])
+
+  const rows = () => [
+    ...(column.current?.querySelectorAll<HTMLElement>('.kc-onb-page:not([data-ghost]) [data-row]') ?? []),
+  ]
+  // 进到一步，焦点落在亮着的那行上：回车就是下一步。
+  useEffect(() => {
+    if (intro) return
+    const list = rows()
+    ;(list.find((row) => row.getAttribute('aria-pressed') === 'true') ?? list[0])?.focus()
+  }, [intro, step])
+
+  const finish = () => {
+    setLeaving(true)
+    onApply(markets)
+    setPreviewSymbol(null)
+    enterStage()
+    setTimeout(() => {
+      onClose()
+      scheduleAnimationFrame(focusChart)
+    }, LEAVE_MS)
   }
-  // 换步后焦点落在主按钮上：回车就是下一步。
-  useEffect(() => primary.current?.focus(), [step])
+  const change = (to: number) => {
+    if (column.current) leaveGhost(column.current)
+    setStep(to)
+  }
+  const next = () => {
+    setPeek(null)
+    if (step === LAST) finish()
+    else change(step + 1)
+  }
+  const back = (to = step - 1) => {
+    setPeek(null)
+    if (to < 0) onClose()
+    else change(to)
+  }
+
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.defaultPrevented || (event.target as Element).closest(TEXT_FIELD)) return
-    if (event.key === 'ArrowRight') go(1)
-    else if (event.key === 'ArrowLeft') go(-1)
-    else if (event.key === 'Enter' && !(event.target as Element).closest('button')) go(1)
+    const target = event.target as Element
+    if (intro || leaving || event.defaultPrevented || target.closest(TEXT_FIELD)) return
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      const list = rows()
+      const at = list.indexOf(target as HTMLElement)
+      list[(at + (event.key === 'ArrowDown' ? 1 : list.length - 1)) % list.length]?.focus()
+    } else if (event.key === 'Enter' && (target.closest('[data-row]') || !target.closest('button'))) next()
     else return
     event.preventDefault()
   }
 
   const toggle = (id: Market) => {
-    const next = new Set(markets)
-    if (!next.delete(id)) next.add(id)
-    setMarkets(next)
+    const chosen = new Set(markets)
+    if (!chosen.delete(id)) chosen.add(id)
+    else setPeek(null)
+    setMarkets(chosen)
   }
-  // 账户通道连上了才算（公开行情连接没有账户）。用的是顶栏发布的同一份连接能力。
   const linked = (provider: string) =>
     readCapabilities(controller).some((item) => item.provider === provider && item.account.state === 'connected')
-  const openPaper = () =>
-    openDialog({
-      type: 'connections',
-      add: { paperMarket: markets.size === 1 && markets.has('cn') ? 'ashare' : 'crypto' },
-    })
+  const hoverScheme = (id: SchemeId | null) =>
+    paint(id ? { ...appearance, ...schemeChoice(id) } : controller.store.state.prefs.appearance)
 
-  // 三项都读真实状态：行情看有没有连着的源，账户看模拟账户或连着账户通道的连接，服务看握手。
-  const hasQuotes = summary.counts.connected + summary.counts.marketOnly > 0
-  const hasAccount = paper.length > 0 || providersFor(new Set()).some(linked)
-  // 通了的项在右边写出是谁：行情源名、账户名、本机服务的往返毫秒。
-  const source = summary.rows.find((row) => row.bucket === 'connected' || row.bucket === 'marketOnly')?.name
-  const linkedProvider = providersFor(new Set()).find(linked)
-  const account = paper[0]?.name ?? (linkedProvider && providerName(linkedProvider))
-  const latency =
-    'latencyMs' in service && service.latencyMs != null ? `${Math.round(service.latencyMs)} ms` : undefined
-  const checks = [
-    {
-      name: t`行情`,
-      ok: hasQuotes,
-      result: source,
-      action: t`连接行情`,
-      run: () => openDialog({ type: 'connections' }),
-    },
-    { name: t`账户`, ok: hasAccount, result: account, action: t`开模拟账户`, run: openPaper },
-    {
-      name: t`本机服务`,
-      ok: service.status === 'connected',
-      result: latency,
-      action: t`重试`,
-      run: () => localService.refresh(),
-    },
-  ]
+  // 只有出错才说话。
+  const trouble =
+    late && service.status !== 'connected'
+      ? { text: t`本机服务没连上`, retry: () => localService.refresh() }
+      : late && summary.counts.connected + summary.counts.marketOnly === 0 && summary.counts.error > 0
+        ? { text: t`行情没连上`, retry: () => openDialog({ type: 'connections' }) }
+        : null
 
-  const title = TITLES[step]
-  const next = step === 0 ? t`开始` : step === LAST ? t`进入工作台` : t`下一步`
+  const row = (index: number, selected: boolean, props: Record<string, unknown>, children: ReactNode) => (
+    <Button
+      variant="ghost"
+      className="kc-onb-row"
+      data-row=""
+      aria-pressed={selected}
+      style={{ '--order': index } as CSSProperties}
+      {...props}
+    >
+      {children}
+    </Button>
+  )
+
   return (
     <Dialog open>
       <DialogContent
@@ -128,188 +218,204 @@ export function Onboarding({
         className="kc-onb"
         overlayClassName="kc-onb-scrim"
         aria-describedby={undefined}
-        data-step={step}
+        data-intro={intro || undefined}
+        data-leaving={leaving || undefined}
         onKeyDown={onKeyDown}
         onEscapeKeyDown={(event) => {
           event.preventDefault()
-          onSkip()
+          if (!intro && !leaving) back()
         }}
         onInteractOutside={(event) => event.preventDefault()}
-        onOpenAutoFocus={(event) => {
-          event.preventDefault()
-          primary.current?.focus()
-        }}
+        onOpenAutoFocus={(event) => event.preventDefault()}
       >
-        <span className="kc-onb-progress" aria-hidden="true">
-          <i style={{ transform: `scaleX(${(step + 1) / (LAST + 1)})` }} />
-        </span>
-        {/* 锦鲤从开场一直游到最后一步：换步只改亮度，不重启 */}
-        <Suspense fallback={null}>
-          <KoiPond className="kc-onb-pond" mood="connected" anchor=".kc-onb-page" />
-        </Suspense>
-        <Button variant="link" className="kc-onb-skip" onClick={onSkip}>
-          {t`跳过`}
-        </Button>
+        {intro && <Intro onDone={() => setIntro(false)} />}
 
-        <div className="kc-onb-page" key={step} data-back={back || undefined} data-koi-avoid>
-          <DialogTitle bare className={step === 0 ? 'kc-gate-mark kc-onb-mark' : 'kc-onb-title'}>
-            {title ? i18n._(title) : 'KATANA'}
-          </DialogTitle>
+        <div className="kc-onb-column" ref={column}>
+          {!intro && (
+            <div className="kc-onb-page" key={step}>
+              <DialogTitle bare className="kc-onb-question">
+                {i18n._(QUESTIONS[step]!)}
+              </DialogTitle>
 
-          {step === 1 && (
-            <div className="kc-onb-markets">
-              {MARKETS.map(({ id, name, Icon }, index) => (
-                <Button
-                  variant="ghost"
-                  key={id}
-                  style={{ '--order': index } as CSSProperties}
-                  className="kc-onb-tile"
-                  data-market={id}
-                  aria-pressed={markets.has(id)}
-                  onClick={() => toggle(id)}
-                >
-                  <Icon size={88} strokeWidth={1.25} aria-hidden="true" />
-                  <span>{i18n._(name)}</span>
-                </Button>
-              ))}
-            </div>
-          )}
+              <div className="kc-onb-rows">
+                {step === 0 &&
+                  MARKETS.map(({ id, name, logos }, index) => (
+                    <div key={id}>
+                      {row(
+                        index,
+                        markets.has(id),
+                        {
+                          onClick: () => toggle(id),
+                          onPointerEnter: () => setPeek(id),
+                          onPointerLeave: () => setPeek(null),
+                          onFocus: () => setPeek(id),
+                        },
+                        <>
+                          <span className="kc-onb-logos">{logos}</span>
+                          <span>{i18n._(name)}</span>
+                        </>,
+                      )}
+                    </div>
+                  ))}
 
-          {step === 2 && (
-            <div className="kc-onb-accounts">
-              {providersFor(markets).map((provider, index) => (
-                <Button
-                  variant="ghost"
-                  key={provider}
-                  style={{ '--order': index } as CSSProperties}
-                  className="kc-onb-tile"
-                  aria-pressed={linked(provider)}
-                  onClick={() => openDialog({ type: 'connections', add: { provider } })}
-                >
-                  <ProviderMark provider={provider} size={72} />
-                  <span>{providerName(provider)}</span>
-                  {linked(provider) && <Check className="kc-onb-linked" role="img" aria-label={t`已连接`} />}
-                </Button>
-              ))}
-              <Button
-                variant="ghost"
-                className="kc-onb-tile is-paper"
-                style={{ '--order': providersFor(markets).length } as CSSProperties}
-                aria-pressed={paper.length > 0}
-                onClick={openPaper}
-              >
-                <FlaskConical size={72} strokeWidth={1.25} aria-hidden="true" />
-                <span>{t`先用模拟账户`}</span>
-                {paper.length > 0 && <Check className="kc-onb-linked" role="img" aria-label={t`已开好`} />}
+                {step === 1 &&
+                  [...providersFor(markets), PAPER].map((provider, index) => (
+                    <div key={provider}>
+                      {row(
+                        index,
+                        account === provider,
+                        { onClick: () => setAccount(provider) },
+                        <>
+                          <span className="kc-onb-logos">
+                            {provider === PAPER ? (
+                              <span className="kc-onb-paper">{t`模`}</span>
+                            ) : (
+                              <ProviderMark provider={provider} size={24} />
+                            )}
+                          </span>
+                          <span>{provider === PAPER ? t`先用模拟账户` : providerName(provider)}</span>
+                          {provider === PAPER
+                            ? account === PAPER && <Equity amount={Number(paper[0]?.paper?.initialCash ?? 0)} />
+                            : linked(provider) && <small>{t`已连接`}</small>}
+                        </>,
+                      )}
+                      {provider !== PAPER && account === provider && !linked(provider) && (
+                        <div className="kc-onb-form">
+                          <ConnectionForm
+                            mode={{ kind: 'add', provider }}
+                            providers={providerChoices([])}
+                            vault={server.rows?.vault ?? null}
+                            rows={server.rows?.rows ?? []}
+                            controller={controller}
+                            onPaper={() => setAccount(PAPER)}
+                            onDone={() => void server.refresh()}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  ))}
+
+                {step === 2 &&
+                  SCHEME_IDS.map((id, index) => (
+                    <div key={id}>
+                      {row(
+                        index,
+                        schemeOf(appearance) === id,
+                        {
+                          onClick: () => controller.setAppearance(schemeChoice(id)),
+                          onPointerEnter: () => hoverScheme(id),
+                          onPointerLeave: () => hoverScheme(null),
+                        },
+                        <>
+                          <span>{i18n._(SCHEME_NAMES[id])}</span>
+                          <Candles {...schemeColors(id, appearance.customColors)} />
+                        </>,
+                      )}
+                      {id === 'custom' && schemeOf(appearance) === 'custom' && (
+                        <div className="kc-onb-form">
+                          <CustomColorRow
+                            pair
+                            value={appearance.customColors}
+                            onValue={(customColors) => controller.setAppearance({ customColors })}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  ))}
+              </div>
+
+              <Button variant="primary" className="kc-onb-next" onClick={next}>
+                {step === LAST ? t`进入工作台` : t`下一步`}
               </Button>
             </div>
           )}
 
-          {step === 3 && (
-            <div className="kc-onb-colors">
-              <Preview />
-              <div className="kc-onb-schemes">
-                {SCHEME_IDS.map((id, index) => {
-                  const colors = schemeColors(id, appearance.customColors)
-                  return (
-                    <Button
-                      variant="ghost"
-                      key={id}
-                      style={{ '--order': index } as CSSProperties}
-                      className="kc-onb-scheme"
-                      aria-pressed={schemeOf(appearance) === id}
-                      onClick={() => controller.setAppearance(schemeChoice(id))}
-                    >
-                      <span>{i18n._(SCHEME_NAMES[id])}</span>
-                      <i style={{ '--chip': colors.up } as CSSProperties} />
-                      <i style={{ '--chip': colors.down } as CSSProperties} />
-                    </Button>
-                  )
-                })}
-                {schemeOf(appearance) === 'custom' && (
-                  <CustomColorRow
-                    value={appearance.customColors}
-                    onValue={(customColors) => controller.setAppearance({ customColors })}
+          {!intro && (
+            <div className="kc-onb-low">
+              {trouble && (
+                <p role="status">
+                  {trouble.text} ·{' '}
+                  <Button variant="link" onClick={trouble.retry}>
+                    {t`重试`}
+                  </Button>
+                </p>
+              )}
+              <div className="kc-onb-dashes">
+                {QUESTIONS.map((question, index) => (
+                  <Button
+                    variant="ghost"
+                    key={question.id}
+                    aria-label={i18n._(question)}
+                    aria-current={index === step ? 'step' : undefined}
+                    disabled={index > step}
+                    onClick={() => back(index)}
                   />
-                )}
+                ))}
               </div>
+              <Button variant="link" className="kc-onb-skip" onClick={onClose}>
+                {t`跳过`}
+              </Button>
             </div>
           )}
-
-          {step === LAST && (
-            <ul className="kc-onb-checks">
-              {checks.map((check, index) => (
-                <li key={check.name} data-ok={check.ok || undefined} style={{ '--order': index } as CSSProperties}>
-                  <span className="kc-onb-dot">
-                    {check.ok && <Check size={20} strokeWidth={3} aria-hidden="true" />}
-                  </span>
-                  <span>{check.name}</span>
-                  <span className="kc-visually-hidden">{check.ok ? t`正常` : t`没通`}</span>
-                  {check.ok ? (
-                    <span className="kc-onb-result">{check.result}</span>
-                  ) : (
-                    <Button size="sm" onClick={check.run}>
-                      {check.action}
-                    </Button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div className="kc-onb-foot">
-          {step > 0 && (
-            <Button variant="ghost" onClick={() => go(-1)}>
-              {t`上一步`}
-            </Button>
-          )}
-          <Button ref={primary} variant="primary" className="kc-onb-next" onClick={() => go(1)}>
-            {next}
-          </Button>
         </div>
       </DialogContent>
     </Dialog>
   )
 }
 
+/** 旧一页原样留个影子向上淡出；新页照常进场，不用等它，连着按也不排队。 */
+function leaveGhost(column: HTMLElement) {
+  const page = column.querySelector<HTMLElement>('.kc-onb-page:not([data-ghost])')
+  if (!page) return
+  const ghost = page.cloneNode(true) as HTMLElement
+  ghost.dataset.ghost = ''
+  ghost.setAttribute('aria-hidden', 'true')
+  ghost.inert = true
+  for (const node of ghost.querySelectorAll('[id]')) node.removeAttribute('id')
+  ghost.style.top = `${page.offsetTop - column.scrollTop}px`
+  column.append(ghost)
+  const fade = ghost.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-8px)' }], {
+    duration: 260,
+    easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+  })
+  fade.onfinish = () => ghost.remove()
+}
+
+/** 模拟账户的起始权益，从 0 滚上去。 */
+function Equity({ amount }: { amount: number }) {
+  const [value, setValue] = useState(0)
+  useEffect(() => {
+    let cancel = () => {}
+    let start = 0
+    const tick = (now: number) => {
+      start ||= now
+      const t = Math.min((now - start) / 700, 1)
+      setValue(Math.round(amount * (1 - (1 - t) ** 3)))
+      if (t < 1) cancel = scheduleAnimationFrame(tick)
+    }
+    cancel = scheduleAnimationFrame(tick)
+    return () => cancel()
+  }, [amount])
+  return <small className="kc-onb-equity">{value.toLocaleString('en-US')} USDT</small>
+}
+
 const CANDLES = [
-  [12, 30, 24, 52, 1],
-  [40, 24, 30, 58, 1],
-  [68, 18, 34, 50, 0],
-  [96, 26, 44, 74, 0],
-  [124, 44, 52, 84, 1],
-  [152, 30, 36, 70, 1],
-  [180, 14, 22, 48, 1],
-  [208, 20, 26, 46, 0],
-  [236, 10, 18, 40, 1],
+  [2, 7, 16, true],
+  [10, 5, 12, true],
+  [18, 6, 14, false],
+  [26, 9, 18, false],
+  [34, 3, 13, true],
 ] as const
 
-/** 实时小预览：K 线、盘口几档、开多开空，全读令牌，选了配色跟着变。 */
-function Preview() {
-  const { t } = useLingui()
+function Candles({ up, down }: { up: string; down: string }) {
   return (
-    <div className="kc-onb-preview" aria-hidden="true">
-      <svg viewBox="0 0 264 96">
-        {CANDLES.map(([x, high, top, low, up]) => (
-          <g key={x} className={up ? 'is-up' : 'is-down'}>
-            <line x1={x + 8} x2={x + 8} y1={high - 6} y2={low + 6} />
-            <rect x={x} y={top} width="16" height={low - top} />
-          </g>
-        ))}
-      </svg>
-      <div className="kc-onb-book">
-        {[38, 62, 84].map((width) => (
-          <i key={`b${width}`} className="is-buy" style={{ transform: `scaleX(${width / 100})` }} />
-        ))}
-        {[74, 52, 30].map((width) => (
-          <i key={`s${width}`} className="is-sell" style={{ transform: `scaleX(${width / 100})` }} />
-        ))}
-      </div>
-      <div className="kc-onb-sides">
-        <span className="is-buy">{t`开多`}</span>
-        <span className="is-sell">{t`开空`}</span>
-      </div>
-    </div>
+    <svg className="kc-onb-candles" viewBox="0 0 40 22" aria-hidden="true">
+      {CANDLES.map(([x, top, bottom, rises]) => (
+        <g key={x} style={{ fill: rises ? up : down }}>
+          <rect x={x + 2} y={top - 3} width="1" height={bottom - top + 6} />
+          <rect x={x} y={top} width="5" height={bottom - top} />
+        </g>
+      ))}
+    </svg>
   )
 }

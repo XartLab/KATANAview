@@ -6287,7 +6287,6 @@ msgstr "上一次反手还没有结果，等它办完再操作"
 msgid "上一次操作还在等引擎答复，这次没有发出去，请稍后再试。"
 msgstr "上一次操作还在等引擎答复，这次没有发出去，请稍后再试。"
 
-#: src/shell/onboarding/Onboarding.tsx
 #: src/shell/workspace/WorkspaceTourCard.tsx
 msgid "上一步"
 msgstr "上一步"
@@ -8580,8 +8579,8 @@ msgid "你不在的时候"
 msgstr "你不在的时候"
 
 #: src/shell/onboarding/Onboarding.tsx
-msgid "你做什么市场"
-msgstr "你做什么市场"
+msgid "你做什么市场？"
+msgstr "你做什么市场？"
 
 #: src/shell/settings/PagesSettingsPage.tsx
 msgid "你在 {when} 停用"
@@ -15753,10 +15752,6 @@ msgctxt "tooltip"
 msgid "已开在工作区里，点一下跳过去"
 msgstr "已开在工作区里，点一下跳过去"
 
-#: src/shell/onboarding/Onboarding.tsx
-msgid "已开好"
-msgstr "已开好"
-
 #: src/shell/connections/ConnectionList.tsx
 #: src/shell/connections/ConnectionsDialog.tsx
 msgid "已开本机模拟账户「{name}」，在下单面板里选它就能用。"
@@ -16695,14 +16690,6 @@ msgstr "开发版里的演示：按脚本回话，不是真的模型"
 msgid "开回放账户"
 msgstr "开回放账户"
 
-#: src/shell/onboarding/Onboarding.tsx
-msgid "开多"
-msgstr "开多"
-
-#: src/shell/onboarding/Onboarding.tsx
-msgid "开始"
-msgstr "开始"
-
 #: src/analysis/adapters/DateRangeField.tsx
 msgid "开始日期"
 msgstr "开始日期"
@@ -16746,10 +16733,6 @@ msgstr "开板后又回封的涨停股票"
 #: src/connections/sources/dataset-names.ts
 msgid "开板次数"
 msgstr "开板次数"
-
-#: src/shell/onboarding/Onboarding.tsx
-msgid "开模拟账户"
-msgstr "开模拟账户"
 
 #: src/analysis/adapters/AuctionDeskView.tsx
 msgid "开盘→收盘"
@@ -16795,10 +16778,6 @@ msgstr "开盘观察"
 #: src/connections/sources/dataset-names.ts
 msgid "开盘集合竞价"
 msgstr "开盘集合竞价"
-
-#: src/shell/onboarding/Onboarding.tsx
-msgid "开空"
-msgstr "开空"
 
 #: src/agent/ops.ts
 msgid "开账户「{name}」（{currency}）"
@@ -21720,7 +21699,6 @@ msgstr "本机时间和币安差得太多：校准系统时间后再试。"
 #: src/logging/log.ts
 #: src/shell/connections/LocalServiceStatus.tsx
 #: src/shell/Gate.tsx
-#: src/shell/onboarding/Onboarding.tsx
 #: src/shell/settings/settings-pages.ts
 #: src/shell/TradeDesk.tsx
 msgid "本机服务"
@@ -21900,6 +21878,7 @@ msgid "desktop.service.crashed.restartFailed"
 msgstr "本机服务没能重启：{reason}"
 
 #: src/shell/connections/PaperAccountRows.tsx
+#: src/shell/onboarding/Onboarding.tsx
 #: src/shell/settings/backup-texts.ts
 #: src/shell/settings/BackupSection.tsx
 #: src/workspace/backup/backup-sources.ts
@@ -22794,10 +22773,6 @@ msgstr "梯队五项当天的数值和百分位"
 msgid "梯队完整度"
 msgstr "梯队完整度"
 
-#: src/shell/onboarding/Onboarding.tsx
-msgid "检查一下"
-msgstr "检查一下"
-
 #: src/shell/connections/sources-transfer-texts.ts
 msgid "检查中"
 msgstr "检查中"
@@ -22953,6 +22928,10 @@ msgstr "榜单是 {0} 的读数；看某一分钟的排序用十字线"
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
 msgid "market.venue.sim.mark"
+msgstr "模"
+
+#: src/shell/onboarding/Onboarding.tsx
+msgid "模"
 msgstr "模"
 
 #: src/shell/settings/BuiltinCredentials.tsx
@@ -23623,10 +23602,6 @@ msgstr "正在问本机服务…"
 #: src/connections/connect/connection-state.ts
 msgid "正在验证"
 msgstr "正在验证"
-
-#: src/shell/onboarding/Onboarding.tsx
-msgid "正常"
-msgstr "正常"
 
 #: src/shell/app-info.ts
 msgid "正式"
@@ -25069,10 +25044,6 @@ msgstr "没连上本机服务"
 msgid "没连行情时面板是空的，请在菜单›连接接上数据源，图表的空态里也有连接按钮"
 msgstr "没连行情时面板是空的，请在菜单›连接接上数据源，图表的空态里也有连接按钮"
 
-#: src/shell/onboarding/Onboarding.tsx
-msgid "没通"
-msgstr "没通"
-
 #: src/analysis/adapters/QuotesGridView.tsx
 msgid "沪"
 msgstr "沪"
@@ -25701,6 +25672,10 @@ msgstr "涨跌幅分布（家数）"
 #: src/analysis/adapters/AuctionScoreView.tsx
 msgid "涨跌幅档位"
 msgstr "涨跌幅档位"
+
+#: src/shell/onboarding/Onboarding.tsx
+msgid "涨跌用什么颜色？"
+msgstr "涨跌用什么颜色？"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -26487,6 +26462,10 @@ msgstr "用于对话"
 #: src/shell/settings/McpTokens.tsx
 msgid "用于对话中"
 msgstr "用于对话中"
+
+#: src/shell/onboarding/Onboarding.tsx
+msgid "用哪个账户？"
+msgstr "用哪个账户？"
 
 #: src/shell/ReplayOrderDialog.tsx
 msgid "用回放账户下"
@@ -29371,7 +29350,6 @@ msgid "行尾存在多余内容，请检查是否缺少换行、逗号或运算�
 msgstr "行尾存在多余内容，请检查是否缺少换行、逗号或运算符"
 
 #: src/connections/connect/connection-list.ts
-#: src/shell/onboarding/Onboarding.tsx
 msgid "行情"
 msgstr "行情"
 
@@ -29432,6 +29410,10 @@ msgstr "行情明细"
 #: src/analysis/adapters/SentimentView.tsx
 msgid "行情没取到"
 msgstr "行情没取到"
+
+#: src/shell/onboarding/Onboarding.tsx
+msgid "行情没连上"
+msgstr "行情没连上"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
@@ -30552,7 +30534,6 @@ msgstr "财联社"
 #: src/connections/connect/connection-list.ts
 #: src/shell/agents/handover-model.ts
 #: src/shell/connections/ConnectionRow.tsx
-#: src/shell/onboarding/Onboarding.tsx
 msgid "账户"
 msgstr "账户"
 
@@ -33243,10 +33224,6 @@ msgstr "连上本机服务以后才能导出、导入。"
 msgid "连上本机服务后才有数据集可选。"
 msgstr "连上本机服务后才有数据集可选。"
 
-#: src/shell/onboarding/Onboarding.tsx
-msgid "连上账户"
-msgstr "连上账户"
-
 #: src/connections/connect/connection-view.ts
 #: src/shell/connections/ConnectionRow.tsx
 msgid "连不上"
@@ -33414,10 +33391,6 @@ msgstr "连接没改成：{reason}，已恢复成本机服务里的样子"
 #: src/connections/connect/connection-registry.ts
 msgid "连接的内容不对"
 msgstr "连接的内容不对"
-
-#: src/shell/onboarding/Onboarding.tsx
-msgid "连接行情"
-msgstr "连接行情"
 
 #: src/connections/connect/connection-actions.ts
 msgid "连接要有名字"
@@ -33865,10 +33838,6 @@ msgstr "选股分析"
 #: src/shell/settings/GeneralSettingsPage.tsx
 msgid "选过不再询问，现在直接关"
 msgstr "选过不再询问，现在直接关"
-
-#: src/shell/onboarding/Onboarding.tsx
-msgid "选配色"
-msgstr "选配色"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"

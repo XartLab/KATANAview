@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { StoragePort } from '../../workspace/model'
 import { ONBOARDING_KEY, onboardingAtBoot, providersFor, templatesFor } from './onboarding-model'
+import { stageLayout } from './stage'
 
 const keys = { workspace: 'ws', prefs: 'prefs' }
 const memory = (seed: Record<string, string> = {}): StoragePort => {
@@ -48,5 +49,16 @@ describe('初始化界面出不出现', () => {
     expect(providersFor(new Set(['forex']))).toEqual([])
     expect(providersFor(new Set(['cn']))).toEqual(['qmt'])
     expect(providersFor(new Set())).toEqual(['okx', 'binance', 'qmt'])
+  })
+})
+
+describe('舞台缩放', () => {
+  it('宽屏左栏 400、缩放 0.74，窄屏左栏 340、按剩余宽度', () => {
+    expect(stageLayout(1600, 950)).toMatchObject({ column: 400, x: 464 })
+    expect(stageLayout(1600, 950).scale).toBeCloseTo(0.74, 2)
+    const narrow = stageLayout(1280, 720)
+    expect(narrow).toMatchObject({ column: 340, x: 404 })
+    expect(narrow.scale).toBeCloseTo(0.713, 2)
+    expect(narrow.y).toBeCloseTo((720 - 720 * narrow.scale) / 2, 5)
   })
 })

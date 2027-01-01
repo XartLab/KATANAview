@@ -20,7 +20,7 @@ import type { DisplayMessage } from './panels/kit/paint/display'
 import { createPaintClient, PaintContext } from './panels/kit/paint/paint-client'
 import { currentRendering, subscribeAppearance } from './styles/appearance'
 import { createConsoleRouter } from './router'
-import { startOnboarding } from './shell/onboarding/onboarding-model'
+import { markBoot, startOnboarding } from './shell/onboarding/onboarding-model'
 import { displayZone, subscribeDisplayZone, type ZoneMessage } from './time/current'
 import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
 import { playAlert } from './panels/kit/alerts/sound-events'
@@ -70,6 +70,7 @@ import './styles/graphite.css'
 // @katana-ui/react 的 Tailwind 类不分层，要压得过上面没分层的旧样式，所以排在最后（@katana-ui/react 的 src/ui.css 开头写了为什么）。
 import '@katana-ui/react/ui.css'
 import './styles/trade-colors.css'
+import './shell/onboarding/onboarding-boot.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Console root missing')
@@ -94,6 +95,7 @@ const { ledger, dispose: disposeLedger } = createBrowserLedger()
 // A 股看板的稿件（#1802）：也存在 IndexedDB 里（另一个库）。
 // 要在控制器写存档之前判：存过东西的就是老用户。
 startOnboarding(storage, { workspace: WORKSPACE_STORAGE_KEY, prefs: PREFS_STORAGE_KEY })
+markBoot(document.documentElement)
 const controller = createConsoleController(storage, ledger, undefined, {
   locks: createWindowLocks(),
   bridge: createLinkBridge(openLinkChannel()),
