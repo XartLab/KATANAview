@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Settings.** Chart and watchlist settings now close with the same transition as the timeframe picker.'
+time: 2027-01-02T00:17:36.2213969+08:00

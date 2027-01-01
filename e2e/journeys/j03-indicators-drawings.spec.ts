@@ -81,8 +81,21 @@ test('J03 再点同一张图的设置按钮关闭弹层（#3838）', async ({ pa
   const close = page.getByRole('button', { name: '关闭设置', exact: true })
   await gear.click()
   await expect(close).toBeVisible()
+  const panel = page.locator('[data-slot="popover-content"]:has(.kc-dock)')
+  await panel.getByRole('tab', { name: '价格轴', exact: true }).click()
+  const exit = await panel.evaluateHandle((el) => {
+    const result = { tab: '' }
+    el.addEventListener('animationstart', (event) => {
+      if (event instanceof AnimationEvent && event.target === el && event.animationName === 'kc-pop-out') {
+        result.tab = el.querySelector('[role="tab"][aria-selected="true"]')?.textContent ?? ''
+      }
+    })
+    return result
+  })
   await gear.click()
   await expect(close).toBeHidden()
+  expect((await exit.jsonValue()).tab).toContain('价格轴')
+  await exit.dispose()
   await expect(gear).toBeFocused()
 })
 

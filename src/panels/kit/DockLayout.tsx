@@ -57,8 +57,8 @@ export function DockLayout({
     wasOpen.current = open
   }, [open])
 
-  const floating = ctx.spec.kind === 'chart'
-  const settings = open && (
+  const floating = ctx.spec.kind === 'chart' || ctx.spec.kind === 'watchlist'
+  const settings = (floating || open) && (
     <SettingsDock
       ctx={ctx}
       panelName={panelName}
@@ -78,10 +78,10 @@ export function DockLayout({
       <div ref={main} className="kc-dockhost-main" tabIndex={-1}>
         {children}
       </div>
-      {floating && open ? (
-        <ChartSettingsPopover ctx={ctx} width={width}>
+      {floating ? (
+        <SettingsPopover ctx={ctx} width={width}>
           {settings}
-        </ChartSettingsPopover>
+        </SettingsPopover>
       ) : (
         settings
       )}
@@ -91,20 +91,25 @@ export function DockLayout({
 
 // 与图表周期选择器共用 KatanaUI 弹层。设置还可从右键、快捷键、脚本打开，
 // 用入口相对面板的位置作锚点，让组件库负责边缘翻转、可用高度与焦点。
-function ChartSettingsPopover({ ctx, width, children }: { ctx: PanelContext; width: number; children: ReactNode }) {
+function SettingsPopover({ ctx, width, children }: { ctx: PanelContext; width: number; children: ReactNode }) {
+  const open = ctx.settingsDock !== null
   const anchor = useRef<HTMLDivElement>(null)
   const [point, setPoint] = useState<{ left: number; top: number } | null>(null)
   useLayoutEffect(() => {
+    if (!open) return
     const host = anchor.current?.parentElement
     const opener = settingsOpener()
-    if (!host || !opener || !host.closest('.k-panel')?.contains(opener)) return
+    if (!host || !opener || !host.closest('.k-panel')?.contains(opener)) {
+      setPoint(null)
+      return
+    }
     const area = host.getBoundingClientRect()
     const button = opener.getBoundingClientRect()
     setPoint({ left: button.right - area.left, top: button.bottom - area.top })
-  }, [])
+  }, [open])
   return (
     <Popover
-      open
+      open={open}
       closeOnScroll={false}
       onOpenChange={(open) => {
         if (!open) ctx.dispatch({ type: 'settings', target: null })
@@ -112,6 +117,8 @@ function ChartSettingsPopover({ ctx, width, children }: { ctx: PanelContext; wid
     >
       <PopoverAnchor ref={anchor} aria-hidden style={{ position: 'absolute', ...(point ?? { right: 0, top: 0 }) }} />
       <PopoverContent
+        // 零尺寸定位点不是真实触发器，不能据此判断按钮被滚出视口。
+        hideWhenDetached={false}
         side="bottom"
         align="end"
         aria-label={ctx.spec.settingsHeading?.(ctx) ?? ctx.instance.id}
@@ -119,7 +126,7 @@ function ChartSettingsPopover({ ctx, width, children }: { ctx: PanelContext; wid
         className="p-0 overflow-hidden"
         style={{ width, maxWidth: 'var(--available-width)', height: 'min(520px, var(--available-height))' }}
         onInteractOutside={(event) => {
-          // 同一张图的齿轮由 click 切换，不能在按下时先关闭，否则松开又会打开。
+          // 同一面板的设置按钮由 click 切换，避免按下时关闭、松开又重开。
           const toggle = event.target instanceof Element && event.target.closest('[data-tool="settings"] button')
           if (toggle && anchor.current?.closest('.k-panel')?.contains(toggle)) event.preventDefault()
         }}
