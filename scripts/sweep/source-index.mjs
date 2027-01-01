@@ -34,6 +34,24 @@ function libraryComponents(root) {
   return found
 }
 
+
+/** 设计令牌（--xxx）定义在哪个仓库的哪个 CSS 文件里：先认组件库 @katana-ui/tokens，再补应用内 CSS。 */
+function tokenDefinitions(root, files) {
+  const tokens = new Map()
+  const libTokens = join(root, 'node_modules/@katana-ui/tokens/src/tokens.css')
+  if (existsSync(libTokens)) {
+    const css = readFileSync(libTokens, 'utf8')
+    for (const [, name] of css.matchAll(/(--[a-zA-Z0-9_-]+)\s*:/g))
+      if (!tokens.has(name)) tokens.set(name, { repo: 'KatanaUI', file: 'packages/tokens/src/tokens.css' })
+  }
+  for (const [file, text] of files) {
+    if (!file.endsWith('.css')) continue
+    for (const [, name] of text.matchAll(/(--[a-zA-Z0-9_-]+)\s*:/g))
+      if (!tokens.has(name)) tokens.set(name, { repo: 'KATANAview', file })
+  }
+  return tokens
+}
+
 export function buildSourceIndex(root) {
   const files = new Map(
     ['src', ...readdirSync(join(root, 'packages')).map((name) => `packages/${name}/src`)]
@@ -52,7 +70,7 @@ export function buildSourceIndex(root) {
     if (file.endsWith('.css'))
       for (const [, name] of text.matchAll(/\.(kc-[a-z0-9-]+)/g)) if (!classes.has(name)) classes.set(name, file)
   }
-  return { root, files, components, defines, classes, library: libraryComponents(root) }
+  return { root, files, components, defines, classes, library: libraryComponents(root), tokens: tokenDefinitions(root, files) }
 }
 
 /** 每个文件被哪些文件引用。@katanaview/x 指到 packages/x/src 的同名出口。 */
