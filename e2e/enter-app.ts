@@ -17,11 +17,6 @@ export async function enterApp(page: Page) {
   await expect(page).toHaveURL(/#\/w\//)
 }
 
-/**
- * 个人偏好在存储里的键，同 src/workspace/store.ts 的 PREFS_STORAGE_KEY。那个模块引了 Lingui 的宏，Playwright 在 Node 里加载不了
- * （scripts/e2e-node-macros.test.ts），所以这里照写一份，由 src/shell/workspace/workspace-tour.test.ts 守着两边一样。
- */
-const PREFS_STORAGE_KEY = 'katana.console.prefs.v1'
 /** 工作区存档的键，同 src/workspace/model.ts 的 WORKSPACE_STORAGE_KEY（同样由 src/workspace/templates/templates.test.ts 守着两边一样）。 */
 const WORKSPACE_STORAGE_KEY = 'katana.console.workspace.v1'
 
@@ -41,29 +36,14 @@ function seedTradingDesk({ key, archive }: { key: string; archive: string }) {
   }
 }
 
-/**
- * 工作区教程（#2290）记成看过：全新的浏览器第一次进工作区会弹它，用例要的是工作区。在页面脚本之前写进个人偏好
- * （别的偏好原样留着），刷新、同源的新窗口都读得到。作为 addInitScript 传进页面跑，只能用页面里有的东西。
- */
-function markTourSeen(key: string) {
-  try {
-    const stored: unknown = JSON.parse(localStorage.getItem(key) ?? '{}')
-    const prefs = stored && typeof stored === 'object' ? stored : {}
-    localStorage.setItem(key, JSON.stringify({ ...prefs, workspaceTourSeen: true }))
-  } catch {
-    /* 没有 localStorage 的页面（about:blank）不管 */
-  }
-}
-
-/** 打开应用，停在开屏页该去的地方（不替它进工作区）。要测工作区教程本身的传 tour: true，教程照全新的浏览器那样弹。 */
-export async function openGate(page: Page, path = '/', { tour = false }: { tour?: boolean } = {}) {
-  if (!tour) await page.addInitScript(markTourSeen, PREFS_STORAGE_KEY)
+/** 打开应用，停在开屏页该去的地方（不替它进工作区）。初始化界面由 playwright.config.ts 的 storageState 记成做过。 */
+export async function openGate(page: Page, path = '/') {
   await page.goto(path)
 }
 
 /**
  * 打开应用并进入最近的工作区。默认从交易布局起（见 TRADING_DESK_ARCHIVE）。
- * 要测工作区教程本身的传 tour: true，教程照全新的浏览器那样弹；要看新用户真正的第一屏（监控）传 firstScreen: true，不放存档。
+ * 要测工作区教程本身的传 tour: true，进去以后从菜单打开它；要看新用户真正的第一屏（监控）传 firstScreen: true，不放存档。
  */
 export async function openApp(
   page: Page,
@@ -72,8 +52,16 @@ export async function openApp(
 ) {
   if (!firstScreen)
     await page.addInitScript(seedTradingDesk, { key: WORKSPACE_STORAGE_KEY, archive: TRADING_DESK_ARCHIVE })
-  await openGate(page, path, { tour })
+  await openGate(page, path)
   await enterApp(page)
+  if (tour) await openTour(page)
+}
+
+/** 菜单 › 帮助 › 工作区教程。 */
+export async function openTour(page: Page) {
+  await page.locator('.kc-menu-trigger').click()
+  await page.getByRole('menuitem', { name: '帮助' }).click()
+  await page.getByRole('menuitem', { name: '工作区教程' }).click()
 }
 
 /**

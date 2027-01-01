@@ -1,0 +1,341 @@
+/* 初始化界面：全屏、一屏一个重点。动画只用 transform 和 opacity。 */
+.kc-onb {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: var(--space-8) var(--space-6) calc(var(--space-8) * 3);
+  background: var(--kc-surface);
+  color: var(--ink-100);
+}
+
+.kc-onb-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--line-100);
+
+  & i {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform-origin: left;
+    transition: transform var(--dur-settle) var(--ease-settle);
+  }
+}
+
+.kc-onb-pond {
+  position: fixed;
+  inset: 0;
+}
+
+.k-btn.kc-onb-skip {
+  position: fixed;
+  top: calc(var(--space-8) * 2);
+  right: var(--space-6);
+  z-index: 1;
+}
+
+.kc-onb-page {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-8);
+  animation: kc-onb-in var(--dur-settle) var(--ease-settle) both;
+
+  &[data-back] {
+    --from: -32px;
+  }
+}
+
+@keyframes kc-onb-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from, 32px));
+  }
+}
+
+.kc-onb .kc-onb-title,
+.kc-onb .kc-onb-mark {
+  margin: 0;
+  font-size: calc(var(--text-display-size) * 1.5);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.kc-onb .kc-onb-mark {
+  margin-bottom: 10vh;
+  font-size: calc(var(--text-display-size) * 3);
+  letter-spacing: 0.2em;
+}
+
+.kc-onb-markets,
+.kc-onb-accounts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-5);
+}
+
+/* 大卡片也是 src/ui 的 Button：把它的小按钮尺寸、按下底色和图标大小盖掉。 */
+.kc-onb .k-btn.kc-onb-tile {
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-4);
+  width: 176px;
+  height: 176px;
+  padding: 0;
+  font-size: var(--text-body-size);
+  border: 1px solid transparent;
+  border-radius: var(--radius-dialog);
+  background: var(--bg-200);
+  color: var(--ink-200);
+  cursor: pointer;
+  transition:
+    transform var(--dur-snappy) var(--ease-snappy),
+    opacity var(--dur-hover) var(--ease-hover);
+
+  &:hover {
+    transform: translateY(-4px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  &[aria-pressed='true'] {
+    border-color: currentcolor;
+    background: color-mix(in srgb, var(--tone, var(--accent)) 18%, var(--bg-200));
+    color: var(--tone, var(--accent));
+    transform: scale(1.08);
+  }
+
+  & > span {
+    color: var(--ink-100);
+  }
+
+  &[data-market='crypto'] {
+    --tone: var(--signal-amber, var(--accent));
+  }
+
+  &[data-market='cn'] {
+    --tone: var(--signal-red);
+  }
+
+  &[data-market='forex'] {
+    --tone: var(--signal-green);
+  }
+}
+
+.kc-onb .k-btn.kc-onb-tile > svg:not(.kc-onb-linked) {
+  width: 56px;
+  height: 56px;
+}
+
+.kc-onb .k-btn.kc-onb-tile > svg.kc-onb-linked {
+  width: 20px;
+  height: 20px;
+}
+
+/* Button 把里面的图标都压到 14px：交易所标志按它自己的框画满。 */
+.kc-onb .k-btn.kc-onb-tile span svg {
+  width: 100%;
+  height: 100%;
+}
+
+.kc-onb-linked {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+}
+
+.kc-onb-colors {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+
+.kc-onb-preview {
+  display: grid;
+  gap: var(--space-4);
+  width: 360px;
+
+  & svg {
+    width: 100%;
+  }
+
+  & g {
+    stroke: var(--pnl-up-area);
+    fill: var(--pnl-up-area);
+  }
+
+  & g.is-down {
+    stroke: var(--pnl-down-area);
+    fill: var(--pnl-down-area);
+  }
+}
+
+.kc-onb-book {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(3, 10px);
+  grid-auto-flow: column;
+  gap: var(--space-1) 2px;
+
+  & i {
+    background: var(--bid);
+    opacity: 0.55;
+    transform-origin: right;
+  }
+
+  & i.is-sell {
+    background: var(--ask);
+    transform-origin: left;
+  }
+}
+
+.kc-onb-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+
+  & span {
+    padding: var(--space-3);
+    border-radius: var(--radius-control);
+    background: var(--bid);
+    color: var(--kc-on-bid);
+    font-weight: 600;
+    text-align: center;
+  }
+
+  & span.is-sell {
+    background: var(--ask);
+    color: var(--kc-on-ask);
+  }
+}
+
+.kc-onb-schemes {
+  display: grid;
+  gap: var(--space-2);
+  width: 240px;
+}
+
+.kc-onb .k-btn.kc-onb-scheme {
+  display: grid;
+  grid-template-columns: 1fr 16px 16px;
+  align-items: center;
+  gap: var(--space-2);
+  height: 52px;
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--bg-200);
+  color: var(--ink-100);
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--dur-snappy) var(--ease-snappy);
+
+  &[aria-pressed='true'] {
+    border-color: var(--accent);
+    transform: translateX(-8px);
+  }
+
+  & i {
+    height: 16px;
+    border-radius: var(--radius-sm);
+    background: var(--chip);
+  }
+}
+
+.kc-onb-checks {
+  display: grid;
+  gap: var(--space-5);
+  width: 320px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & li {
+    display: grid;
+    grid-template-columns: 32px 1fr auto;
+    align-items: center;
+    gap: var(--space-4);
+    min-height: 32px;
+    animation: kc-onb-light var(--dur-settle) var(--ease-settle) calc(var(--order) * 220ms) both;
+  }
+}
+
+.kc-onb-dot {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--line-100);
+  border-radius: 50%;
+
+  li[data-ok] & {
+    border-color: var(--signal-green);
+    background: var(--signal-green);
+    color: var(--kc-surface);
+  }
+}
+
+@keyframes kc-onb-light {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+.kc-onb-foot {
+  position: fixed;
+  inset: auto var(--space-6) var(--space-6);
+  display: flex;
+  gap: var(--space-3);
+
+  & .kc-onb-next {
+    min-width: 128px;
+    margin-left: auto;
+  }
+}
+
+/* 开场只有一个按钮，放在字标下面。 */
+.kc-onb[data-step='0'] .kc-onb-foot {
+  inset: 58% 0 auto;
+  justify-content: center;
+
+  & .kc-onb-next {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kc-onb-page,
+  .kc-onb-checks li {
+    animation-name: kc-onb-fade;
+  }
+
+  .kc-onb-tile,
+  .kc-onb-scheme,
+  .kc-onb-progress i {
+    transition: none;
+  }
+}
+
+@keyframes kc-onb-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* OKX 的单色标要留白，跟 Button 之外的样子一样。 */
+.kc-onb .k-btn.kc-onb-tile .kc-venue-logo.is-okx svg {
+  width: 62%;
+  height: 62%;
+}

@@ -19,6 +19,7 @@ export const TemplateLibraryDialog = onDemand(() =>
 export const WorkspaceManagerDialog = onDemand(() =>
   import('./workspace/WorkspaceManagerDialog').then((m) => m.WorkspaceManagerDialog),
 )
+export const Onboarding = onDemand(() => import('./onboarding/Onboarding').then((m) => m.Onboarding))
 export const WorkspaceTour = onDemand(() => import('./workspace/WorkspaceTour').then((m) => m.WorkspaceTour))
 
 const OVERLAYS = [
@@ -26,6 +27,7 @@ const OVERLAYS = [
   AppSettingsDialog,
   CompareDialog,
   ConnectionsDialog,
+  Onboarding,
   QuickSearch,
   SaveTemplateDialog,
   StockPreview,

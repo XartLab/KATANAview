@@ -72,4 +72,12 @@ describe('设计系统静态检查（design-pipeline）', () => {
     expect(left).toEqual([])
     expect(unused).toHaveLength(1)
   })
+
+  it('按钮胶囊报错并说用哪个令牌；圆点 50% 放行', () => {
+    const [problem] = checkCss('.a { border-radius: var(--radius-pill); }')
+    expect(problem).toMatchObject({ rule: 'pill-radius' })
+    expect(problem?.hint).toContain('--radius-control')
+    expect(checkCss('.b { border-radius: 999px; }')).toHaveLength(1)
+    expect(checkCss('.c { border-radius: 50%; }')).toEqual([])
+  })
 })

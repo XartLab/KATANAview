@@ -41,6 +41,7 @@ export function MainMenu({
   onLoad,
   onManage,
   onOpenTour,
+  onOpenSetup,
   onRemoveWorkspace,
   onOpenInNewWindow,
   openDialog,
@@ -58,6 +59,8 @@ export function MainMenu({
   onManage: () => void
   /** 帮助 › 工作区教程（#2290）：再看一遍上手引导，教程由外壳挂着。菜单关完（归还焦点那一步）才调。 */
   onOpenTour: () => void
+  /** 帮助 › 初始设置：再走一遍初始化界面。 */
+  onOpenSetup: () => void
   /** 删掉一个工作区（跟标签栏的关闭同一个）：删不成的结果里写原因；删正在看的那个时先切走再删。「我的」里删工作区用。 */
   onRemoveWorkspace: (id: string) => Promise<ActionResult>
   onOpenInNewWindow: (id: string) => void
@@ -150,6 +153,7 @@ export function MainMenu({
               >
                 {t`工作区教程`}
               </DropdownMenuItem>
+              <DropdownMenuItem onSelect={onOpenSetup}>{t`初始设置`}</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => onOpenHelp('help:')}>{t`帮助文档`}</DropdownMenuItem>
               <DropdownMenuItem onSelect={openTraining}>{t`训练场 · 看盘快问（demo）`}</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => onOpenPanel('logs')}>{t`日志`}</DropdownMenuItem>

@@ -84,8 +84,10 @@ import {
   SaveTemplateDialog,
   TemplateLibraryDialog,
   WorkspaceManagerDialog,
+  Onboarding,
   WorkspaceTour,
 } from './shell-overlays'
+import { finishOnboarding, onboardingPending, templatesFor } from './onboarding/onboarding-model'
 import { StockPreviewSlot } from './StockPreviewSlot'
 import { RunCenterButton } from './menus/RunCenterButton'
 import { TrialBar } from './TrialBar'
@@ -182,8 +184,9 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   // 搜索关闭时不量画布、不建命令索引。等 Radix 退场并归还焦点后再卸载。
   const [searchState, setSearchState] = useState<'closed' | 'open' | 'closing'>('closed')
   const quickSearch = searchState === 'open'
-  // 工作区教程（#2290）：没看过的第一次进工作区自己弹；菜单 › 帮助 › 工作区教程 再看（session 换 key，每次从第 1 步开始）。
-  const tourSeen = useSelector(controller.store, (current) => current.prefs.workspaceTourSeen)
+  // 初始化界面：全新的第一次打开时弹（onboarding-model.ts），菜单 › 帮助 › 初始设置 再开。
+  const [setup, setSetup] = useState(onboardingPending)
+  // 工作区教程（#2290）：菜单 › 帮助 › 工作区教程（session 换 key，每次从第 1 步开始）。
   const [tourAgain, setTourAgain] = useState<{ session: number } | null>(null)
   // 对话框关上以后焦点回到打开它的控件（#471）：从没有对话框到有的那一刻记下是谁点的；对话框之间互相跳（品种搜索里点「连接」）不改记录。
   const dialogOpener = useRef<HTMLElement | null>(null)
@@ -194,6 +197,10 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     },
     [dialog],
   )
+  const closeSetup = () => {
+    finishOnboarding()
+    setSetup(false)
+  }
   const workspace = state.workspaces.find((item) => item.id === workspaceId)
   const go = useCallback(
     (id: string) => {
@@ -483,6 +490,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           onLoad={go}
           onManage={() => openManager(activeOpener())}
           onOpenTour={() => setTourAgain((current) => ({ session: (current?.session ?? 0) + 1 }))}
+          onOpenSetup={() => setSetup(true)}
           onRemoveWorkspace={removeFromMine}
           onOpenInNewWindow={(id) => openWorkspace(id, true)}
           openDialog={showDialog}
@@ -788,23 +796,37 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         onOpenJournal={(accountId) => controller.openInJournal(accountId)}
         zoneFor={(instrument) => replayZoneOf(state.workspaces, replay?.owner ?? null, instrument)}
       />
-      {(tourAgain !== null || !tourSeen) && (
+      {tourAgain !== null && (
         <WorkspaceTour
           when
-          // 从菜单打开的才接键盘；首次自己弹出来的那次用户没在等它。
-          onDismiss={tourAgain ? () => setTourAgain(null) : undefined}
-          key={tourAgain?.session ?? 0}
+          onDismiss={() => setTourAgain(null)}
+          key={tourAgain.session}
           store={controller.store}
-          takeFocus={tourAgain !== null}
+          takeFocus
           paused={dialog?.type === 'connections'}
-          onClose={() => {
-            controller.setWorkspaceTourSeen(true)
-            setTourAgain(null)
+          onClose={() => setTourAgain(null)}
+          // 进卡片之前没有焦点、或那个元素不在了：回到主菜单按钮（「帮助」二级菜单里那一项已经跟着菜单拆了）。
+          returnFocus={() => document.querySelector<HTMLElement>('.kc-menu-trigger')}
+        />
+      )}
+      {setup && (
+        <Onboarding
+          when
+          onDismiss={closeSetup}
+          controller={controller}
+          summary={connectionSummary}
+          openDialog={showDialog}
+          onSkip={closeSetup}
+          onDone={(markets) => {
+            closeSetup()
+            // 已经有从这份模板开的工作区就切过去，没有才新开；别的工作区一个都不动。
+            const ids = templatesFor(markets).map(
+              (template) =>
+                state.workspaces.find((item) => item.origin?.kind === 'template' && item.origin.template === template)
+                  ?.id ?? controller.createWorkspaceFromTemplate(`ws-${crypto.randomUUID()}`, template),
+            )
+            if (ids[0]) go(ids[0])
           }}
-          // 进卡片之前没有焦点、或那个元素不在了：从菜单打开的回到主菜单按钮（「帮助」二级菜单里那一项已经跟着菜单拆了），首次自己弹出来的回到工作区。
-          returnFocus={() =>
-            tourAgain ? document.querySelector<HTMLElement>('.kc-menu-trigger') : document.getElementById(MAIN_ID)
-          }
         />
       )}
     </div>

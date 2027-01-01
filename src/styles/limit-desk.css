@@ -99,7 +99,7 @@
   flex: none;
   width: 8px;
   height: 8px;
-  border-radius: var(--radius-pill);
+  border-radius: 50%;
   background: var(--ld-color);
   align-self: center;
 }
@@ -241,7 +241,7 @@
   /* 全圆例外：图例里的空心点 */
   width: 6px;
   border: 1px solid var(--ink-200);
-  border-radius: var(--radius-pill);
+  border-radius: 50%;
 }
 .kc-ld-chart {
   position: relative;
@@ -356,7 +356,7 @@
   height: calc(var(--ld-bar) + 2px);
   translate: calc(var(--ld-bar) / -2 - 1px) 0;
   border: 1px solid var(--ld-color);
-  border-radius: var(--radius-pill);
+  border-radius: 50%;
 }
 /* 条头：板数写在条头上方，从首封往右写；太靠右（放不下）时往左写。thin 时让位，悬停看。 */
 .kc-ld-head {

@@ -30,7 +30,7 @@
   /* 全圆例外：6px 指示点（有草稿待处理） */
   width: 6px;
   height: 6px;
-  border-radius: var(--radius-pill);
+  border-radius: 50%;
   background: var(--signal-amber);
 }
 
