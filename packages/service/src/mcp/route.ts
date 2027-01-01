@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 本机服务的 MCP（#451，决策记录 0060）：
-//   POST /mcp                  Streamable HTTP（官方 SDK，无会话，直接回 JSON）；GET、DELETE 回 405。三关见下。
+//   POST /mcp                  Streamable HTTP。initialize 建会话；不带会话头的普通调用是一次性的。
+//   GET /mcp、DELETE /mcp      订阅通知走会话的 GET 事件流，DELETE 结束会话。
+//   resources                  每个令牌一只信箱。通知带对话地址，读地址看这段对话，读信箱看全部。
+//   tools/call chat_reply      服务核对收件人后直接把回复写进对话。
 //   POST   /mcp/tokens         {name} → {name, token, url}：发令牌，明文只在这一次回答里；同名再发就是换新；名字不合 400 {error: 'invalid_name'}，满了 409 {error: 'too_many'}
 //   GET    /mcp/tokens         {tokens: [{name, createdAt, lastUsedAt, perMinute, limitedCount, lastLimitedAt}]}
 //   PUT    /mcp/tokens/<名字>/limit {perMinute} → {token}：改这个令牌的每分钟上限（0 = 不限，1 到 10000），立即生效；不合法 400 {error: 'invalid'}，没有这个令牌 404
@@ -12,26 +15,40 @@
 // 令牌只认 MCP 令牌（运行 token、测试车道 token 都不认）。
 // 限流（#3049）：/mcp 过了三关之后按令牌过令牌桶（rate-limit.ts，默认每分钟 120 次，每个令牌可改）；一次 HTTP 请求算一次，不管里面是 initialize、
 // tools/list 还是 tools/call。超限回 429，带 Retry-After 与 RateLimit 头（见 rateLimitHeaders），体是 JSON-RPC 错误，写同一个原因与要等几秒。
-// tools/call 不在服务里执行：放进页面待执行队列，页面用身份 cli:<令牌名> 经 0018 的 guard 执行、交回结果，服务原样回给 Agent。
+// 平台工具 不在服务里执行：放进页面待执行队列，页面用身份 cli:<令牌名> 经 0018 的 guard 执行、交回结果，服务原样回给 Agent。
 // 协议用官方 SDK 的低层 Server（工具表是页面交来的 JSON Schema，不是 zod；McpServer 的 registerTool 要 zod 形状），不自写。
 
+import { AsyncLocalStorage } from 'node:async_hooks'
+import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
-import { CallToolRequestSchema, ListToolsRequestSchema, type CallToolResult } from '@modelcontextprotocol/sdk/types.js'
+import {
+  ErrorCode,
+  ListResourcesRequestSchema,
+  ListToolsRequestSchema,
+  CallToolRequestSchema,
+  McpError,
+  ReadResourceRequestSchema,
+  SubscribeRequestSchema,
+  UnsubscribeRequestSchema,
+  type CallToolResult,
+} from '@modelcontextprotocol/sdk/types.js'
 import type { Role } from '@katanaview/market/wire/trading'
 import type { Principal } from '../access.ts'
 import { BodyError, readJson } from '../credential-admin.ts'
 import { CITE_DATASETS, STATE_NOT_ORDERS } from '../chat/guardrails.ts'
-import type { McpService } from './service.ts'
+import { CHAT_REPLY_TOOL } from '@katanaview/market/wire/mcp-chat'
+import { handleMailbox, MCP_BODY_BYTES } from './mailbox.ts'
+import type { McpScope, McpService } from './service.ts'
 import { UNLIMITED } from './rate-limit.ts'
 import type { Admission } from './tokens.ts'
 import { parseTools } from './tools.ts'
 
 export const MCP_PATH = '/mcp'
 const ADMIN_PREFIX = '/mcp/'
-/** 请求体上限：工具调用的参数，1 MiB（同聊天与任务；起步值，待定，#2300，没有实测）。工具说明表约 40 个、每个几百字，也在它之内。 */
-const MAX_REQUEST = 1024 * 1024
+/** 请求体上限：与 mailbox 共用一处定义（MCP_BODY_BYTES，1 MiB）：工具调用参数与聊天正文、工具说明表都在它之内。 */
+const MAX_REQUEST = MCP_BODY_BYTES
 /** 发令牌的请求体上限：里面只有一个名字，名字最长 64 个字符（TOKEN_NAME），4096 字节绰绰有余（起步值，待定，#2300，没有实测）。 */
 const MAX_TOKEN_REQUEST = 4096
 /**
@@ -46,6 +63,91 @@ export const NO_TOOLS_YET =
   'KATANA has not reported its tools yet: open a KATANA window once, then list the tools again.'
 export const QUEUE_FULL = `KATANA already has ${MAX_WAITING_CALLS} tool calls waiting: try again after they finish`
 export const replyTimeout = (seconds: number) => `KATANA's window did not answer within ${seconds} seconds`
+
+/** 给 Agent 看的话，不进翻译。 */
+export const CHAT_REPLY_OK = 'reply recorded'
+export const CHAT_REPLY_REJECTED = 'chat_reply rejected: no such chat conversation for this agent'
+export const UNKNOWN_RESOURCE = (uri: string) => `unknown resource: ${uri}`
+const chatInboxUri = (name: string) => `katana-chat://inbox/${name}`
+
+// 同一 MCP 会话可以并发调工具。原始 POST 断开时，只取消这个请求里的调用。
+const requestSignal = new AsyncLocalStorage<AbortSignal>()
+
+/**
+ * 一个 (范围 + 令牌名) 最多同时开着的会话数，超了关最老的（客户端重新 initialize 即可）；全局上限防着一次误开太多连接把服务灌满。
+ * 起步值，待定，#2300。
+ */
+export const MAX_SESSIONS_PER_IDENTITY = 32
+const MAX_SESSIONS_TOTAL = 512
+
+type McpSession = {
+  id: string
+  principal: Principal
+  name: string
+  /** 建会话时那个令牌的 createdAt：同名轮换后对不上 → 会话作废，不让新令牌的连接继承旧会话的订阅。 */
+  createdAt: number
+  server: Server
+  transport: StreamableHTTPServerTransport
+  unsubscribe: (() => void) | null
+  getResponse: ServerResponse | null
+  streamWriteFailures: number
+  requests: Set<AbortController>
+  closed: boolean
+}
+
+/** 会话注册表按 McpService 对象分（WeakMap：服务没了表也没了）。detach 时经 service.detachHooks 关掉那个范围的全部会话。 */
+const registries = new WeakMap<McpService, Map<string, McpSession>>()
+
+function finishSession(session: McpSession) {
+  // 先让在途调用把 cancelled 交回；提前 close 会让 SDK 丢掉该请求的响应。
+  if (session.closed && !session.requests.size) void session.server.close()
+}
+
+function cleanupSession(sessions: Map<string, McpSession>, session: McpSession) {
+  if (session.closed) return
+  session.closed = true
+  sessions.delete(session.id)
+  session.unsubscribe?.()
+  session.transport.closeStandaloneSSEStream()
+  for (const controller of session.requests) controller.abort()
+  finishSession(session)
+}
+
+function registryOf(service: McpService): Map<string, McpSession> {
+  const existing = registries.get(service)
+  if (existing) return existing
+  const sessions = new Map<string, McpSession>()
+  registries.set(service, sessions)
+  service.detachHooks.add((principal) => {
+    for (const session of sessions.values()) if (session.principal === principal) cleanupSession(sessions, session)
+  })
+  return sessions
+}
+
+/** 关掉 (范围 + 令牌名) 的全部会话：作废/轮换令牌时调用（开着的 GET SSE 流被关，客户端后续请求 401/404）。 */
+function closeSessionsForIdentity(service: McpService, principal: Principal, name: string) {
+  const sessions = registryOf(service)
+  for (const session of sessions.values())
+    if (session.principal === principal && session.name === name) cleanupSession(sessions, session)
+}
+
+function evictOverflowSessions(sessions: Map<string, McpSession>, fresh: McpSession) {
+  const closeOldest = (match: (session: McpSession) => boolean, cap: number) => {
+    for (;;) {
+      let count = 0
+      let oldest: McpSession | null = null
+      for (const session of sessions.values()) {
+        if (!match(session)) continue
+        count += 1
+        oldest ??= session
+      }
+      if (count <= cap || !oldest) return
+      cleanupSession(sessions, oldest)
+    }
+  }
+  closeOldest((s) => s.principal === fresh.principal && s.name === fresh.name, MAX_SESSIONS_PER_IDENTITY)
+  closeOldest(() => true, MAX_SESSIONS_TOTAL)
+}
 
 /** 限流拒绝时 JSON-RPC 错误的 code：-32000 是 JSON-RPC 2.0 留给实现自定的「服务器错误」段（-32000 到 -32099）的第一个；MCP 规范没有给限流定专门的码。 */
 export const RATE_LIMITED_CODE = -32000
@@ -90,40 +192,268 @@ function plain(response: ServerResponse, status: number, body: unknown, headers:
   response.end(JSON.stringify(body))
 }
 
-/** POST /mcp（路径是 /mcp 的请求都归这里）。 */
-export async function handleMcp(
+function parseInboxUri(rawUri: string, baseUri: string) {
+  const query: { sessionId?: string; limit?: number } = {}
+  if (rawUri === baseUri) return query
+  if (!rawUri.startsWith(`${baseUri}?`) || rawUri.includes('#')) return null
+  const params = new URLSearchParams(rawUri.slice(baseUri.length + 1))
+  if (!params.size) return null
+  for (const [key, value] of params) {
+    if (key === 'sessionId' && query.sessionId === undefined && value) {
+      query.sessionId = value
+    } else if (key === 'limit' && query.limit === undefined && /^[1-9]\d*$/.test(value)) {
+      query.limit = Number(value)
+      if (!Number.isSafeInteger(query.limit)) return null
+    } else return null
+  }
+  return query
+}
+
+// SDK 在没有 GET 流时也会 resolve；往已关闭的流写失败只调 transport.onerror。
+function liveStream(session: McpSession) {
+  const stream = session.getResponse
+  return !session.closed &&
+    stream?.headersSent &&
+    stream.statusCode === 200 &&
+    !stream.writableEnded &&
+    !stream.destroyed
+    ? stream
+    : null
+}
+
+async function deliverUpdated(session: McpSession, uri: string, sessionId: string) {
+  const stream = liveStream(session)
+  if (!stream) return false
+  const before = session.streamWriteFailures
+  await session.server.sendResourceUpdated({
+    uri,
+    _meta: { sessionId, handle: `${uri}?sessionId=${encodeURIComponent(sessionId)}` },
+  })
+  return liveStream(session) === stream && session.streamWriteFailures === before
+}
+
+function buildMcpServer(args: {
+  service: McpService
+  scope: McpScope
+  who: { name: string; principal: Principal; createdAt: number }
+  version: string
+  stateful: boolean
+}) {
+  const { service, scope, who, version, stateful } = args
+  const mailbox = scope.mailbox
+  const queue = service.pageCalls.of(who.principal)
+  const tools = scope.tools.get()
+  const uri = chatInboxUri(who.name)
+
+  const server = new Server(
+    { name: 'katana-console', version },
+    {
+      capabilities: { tools: {}, resources: { subscribe: true, listChanged: false } },
+      instructions:
+        tools === null
+          ? NO_TOOLS_YET
+          : `KATANA Console trading workbench. Each tool is a KATANA platform function and runs inside the open KATANA window under the permissions the person gave this agent (cli:${who.name}). Pass the function's positional arguments, in order, as args. Changes to the interface, watchlist, ledger and orders wait for the person to confirm. ${CITE_DATASETS} ${STATE_NOT_ORDERS}`,
+    },
+  )
+  server.setRequestHandler(ListToolsRequestSchema, () => {
+    // 每次现查工具表：页面在会话已建后才交表（或换表）也要看得到，不能用建会话时的快照。
+    const fresh = scope.tools.get()
+    return {
+      // chat_reply 永远在（页面没交过工具表时也；页面表里有同名工具时去重，以服务侧这份为准）。
+      tools: [
+        ...(fresh ?? [])
+          .filter((tool) => tool.name !== CHAT_REPLY_TOOL.name)
+          .map((tool) => ({
+            name: tool.name,
+            description: tool.description,
+            inputSchema: { ...tool.inputSchema, type: 'object' as const },
+          })),
+        {
+          name: CHAT_REPLY_TOOL.name,
+          description: CHAT_REPLY_TOOL.description,
+          inputSchema: CHAT_REPLY_TOOL.inputSchema,
+          annotations: CHAT_REPLY_TOOL.annotations,
+        },
+      ],
+    }
+  })
+  server.setRequestHandler(CallToolRequestSchema, async (call, extra): Promise<CallToolResult> => {
+    const fail = (text: string): CallToolResult => ({ content: [{ type: 'text', text }], isError: true })
+    const { name, arguments: toolArgs } = call.params
+    // 唯一的服务侧回复路径：只把文本追加进对话流，不进页面队列、不执行页面工具。
+    if (name === CHAT_REPLY_TOOL.name) {
+      const input = isRecord(toolArgs) ? toolArgs : {}
+      const sessionId = typeof input.sessionId === 'string' ? input.sessionId : ''
+      const message = typeof input.message === 'string' ? input.message : ''
+      return mailbox.reply(who.name, { sessionId, message })
+        ? { content: [{ type: 'text', text: CHAT_REPLY_OK }], isError: false }
+        : fail(CHAT_REPLY_REJECTED)
+    }
+    const fresh = scope.tools.get()
+    if (!fresh?.some((tool) => tool.name === name)) return fail(fresh === null ? NO_TOOLS_YET : `unknown tool: ${name}`)
+    if (!queue.windowOpen(service.windowMs, service.replyMs)) return fail(NO_WINDOW)
+    if (queue.size() >= MAX_WAITING_CALLS) return fail(QUEUE_FULL)
+    const enqueued = queue.enqueue(
+      {
+        identity: { kind: 'cli', name: who.name },
+        name,
+        arguments: isRecord(toolArgs) ? toolArgs : {},
+        unattended: false,
+      },
+      { timeoutMs: service.replyMs, timeoutText: replyTimeout(Math.round(service.replyMs / 1000)) },
+    )
+    const socket = requestSignal.getStore()
+    const signal = socket ? AbortSignal.any([extra.signal, socket]) : extra.signal
+    const onAbort = () => enqueued.cancel()
+    if (signal.aborted) onAbort()
+    else signal.addEventListener('abort', onAbort, { once: true })
+    const result = await enqueued.result
+    signal.removeEventListener('abort', onAbort)
+    if (!result) return fail('cancelled')
+    return { content: [{ type: 'text', text: result.text }], isError: result.isError }
+  })
+  server.setRequestHandler(ListResourcesRequestSchema, () => ({
+    resources: [
+      {
+        uri,
+        name: `katana chat inbox for ${who.name}`,
+        mimeType: 'application/json',
+        description:
+          'Read the latest message. For the last 5 in chronological order, append ?limit=5 to the inbox URI or &limit=5 to a conversation handle.',
+      },
+    ],
+  }))
+  server.setRequestHandler(ReadResourceRequestSchema, (read) => {
+    const query = parseInboxUri(read.params.uri, uri)
+    if (!query) throw new McpError(ErrorCode.InvalidParams, UNKNOWN_RESOURCE(read.params.uri))
+    const snapshot = mailbox.read(who.name, query.sessionId, query.limit)
+    return {
+      contents: [{ uri: read.params.uri, mimeType: 'application/json', text: JSON.stringify(snapshot) }],
+    }
+  })
+  server.setRequestHandler(SubscribeRequestSchema, (subscribe) => {
+    if (subscribe.params.uri !== uri)
+      throw new McpError(ErrorCode.InvalidParams, UNKNOWN_RESOURCE(subscribe.params.uri))
+    if (!session)
+      throw new McpError(
+        ErrorCode.InvalidParams,
+        'resources/subscribe needs a session (no subscription over a one-shot request)',
+      )
+    // 客户端重新 initialize 并订阅时，旧连接留下的断流订阅不再挡住新消息。
+    for (const old of registryOf(service).values()) {
+      if (
+        old !== session &&
+        old.principal === who.principal &&
+        old.name === who.name &&
+        old.unsubscribe &&
+        !old.getResponse
+      ) {
+        old.unsubscribe()
+        old.unsubscribe = null
+      }
+    }
+    session.unsubscribe ??= mailbox.subscribe(who.name, ({ sessionId }) => deliverUpdated(session, uri, sessionId))
+    return {}
+  })
+  server.setRequestHandler(UnsubscribeRequestSchema, (unsubscribe) => {
+    if (unsubscribe.params.uri !== uri)
+      throw new McpError(ErrorCode.InvalidParams, UNKNOWN_RESOURCE(unsubscribe.params.uri))
+    if (session) {
+      session.unsubscribe?.()
+      session.unsubscribe = null
+    }
+    return {}
+  })
+  const transport = new StreamableHTTPServerTransport({
+    sessionIdGenerator: stateful ? () => randomUUID() : undefined,
+    enableJsonResponse: true,
+    ...(stateful
+      ? {
+          onsessioninitialized: (sessionId: string) => {
+            session!.id = sessionId
+            const sessions = registryOf(service)
+            sessions.set(sessionId, session!)
+            evictOverflowSessions(sessions, session!)
+          },
+          onsessionclosed: (sessionId: string) => {
+            const sessions = registryOf(service)
+            const found = sessions.get(sessionId)
+            if (found) cleanupSession(sessions, found)
+          },
+        }
+      : {}),
+  })
+  const session: McpSession | null = stateful
+    ? {
+        id: '',
+        ...who,
+        server,
+        transport,
+        unsubscribe: null,
+        getResponse: null,
+        streamWriteFailures: 0,
+        requests: new Set(),
+        closed: false,
+      }
+    : null
+  if (session) {
+    transport.onerror = () => {
+      session.streamWriteFailures += 1
+    }
+  }
+  return { server, transport, session }
+}
+
+/** /mcp 的三关（0060 第 4 节）：Host 对、Origin 必须没有、令牌只认 MCP 令牌。任一关不过已写响应并回 null（不带 CORS 头）。 */
+function mcpGate(
   service: McpService,
   request: IncomingMessage,
   response: ServerResponse,
   port: number,
-  version: string,
-): Promise<void> {
-  // 以下三种拒绝都不带 CORS 头：浏览器里的网页读不到响应；预检（OPTIONS）同样带 Origin，一律 403。
-  if (request.headers.host !== `127.0.0.1:${port}`) return plain(response, 403, { error: 'forbidden' })
-  if (request.headers.origin !== undefined) return plain(response, 403, { error: 'forbidden' })
-  if (request.method !== 'POST') return plain(response, 405, { error: 'method_not_allowed' }, { allow: 'POST' })
+): { name: string; principal: Principal; createdAt: number } | null {
+  // 以下拒绝都不带 CORS 头：浏览器里的网页读不到响应；预检（OPTIONS）同样带 Origin，一律 403。
+  if (request.headers.host !== `127.0.0.1:${port}`) {
+    plain(response, 403, { error: 'forbidden' })
+    return null
+  }
+  if (request.headers.origin !== undefined) {
+    plain(response, 403, { error: 'forbidden' })
+    return null
+  }
   const header = request.headers.authorization
   const presented = header?.startsWith('Bearer ') ? header.slice('Bearer '.length) : ''
   const who = presented === '' ? null : service.resolve(presented)
-  if (!who) return plain(response, 401, { error: 'unauthorized' }, { 'www-authenticate': 'Bearer' })
-
-  let body: unknown
-  try {
-    body = await readJson(request, MAX_REQUEST)
-  } catch (error) {
-    if (error instanceof BodyError) return plain(response, error.reply.status, error.reply.body)
-    throw error
+  if (!who) {
+    plain(response, 401, { error: 'unauthorized' }, { 'www-authenticate': 'Bearer' })
+    return null
   }
-
   const scope = service.of(who.principal)
-  const admission = scope.tokens.admit(who.name)
-  // 刚好在 resolve 与这里之间被作废：同 401
-  if (!admission) return plain(response, 401, { error: 'unauthorized' }, { 'www-authenticate': 'Bearer' })
+  const version = scope.tokens.version(who.name)
+  if (version === null) {
+    plain(response, 401, { error: 'unauthorized' }, { 'www-authenticate': 'Bearer' })
+    return null
+  }
+  return { name: who.name, principal: who.principal, createdAt: version }
+}
+
+/** 限流（#3049）：过了三关才 admit；被限时 JSON-RPC 错误带上请求 id（读得出时），批量或读不出写 null。不允许时已写响应并回 true。 */
+function overLimit(
+  service: McpService,
+  scope: McpScope,
+  name: string,
+  body: unknown,
+  response: ServerResponse,
+): boolean {
+  const admission = scope.tokens.admit(name)
+  // 刚好在三关与这里之间被作废：同 401
+  if (!admission) {
+    plain(response, 401, { error: 'unauthorized' }, { 'www-authenticate': 'Bearer' })
+    return true
+  }
   const limitHeaders = rateLimitHeaders(admission, service.now())
   if (!admission.allowed) {
-    // 单个请求就带回它的 id，好让客户端对上；批量或读不出 id 的照 JSON-RPC 2.0 写 null。
     const id = isRecord(body) && (typeof body.id === 'string' || typeof body.id === 'number') ? body.id : null
-    return plain(
+    plain(
       response,
       429,
       {
@@ -131,7 +461,7 @@ export async function handleMcp(
         id,
         error: {
           code: RATE_LIMITED_CODE,
-          message: rateLimited(who.name, admission),
+          message: rateLimited(name, admission),
           data: {
             reason: 'rate_limited',
             limitPerMinute: admission.perMinute,
@@ -142,52 +472,91 @@ export async function handleMcp(
       },
       limitHeaders,
     )
+    return true
   }
   for (const [key, value] of Object.entries(limitHeaders)) response.setHeader(key, value)
+  return false
+}
 
-  const queue = service.pageCalls.of(who.principal)
-  const tools = scope.tools.get()
-  // 无会话：每个请求一对新的 Server 与传输（SDK 无会话模式的标准做法，一个传输实例不能服务多个请求）。
-  const server = new Server(
-    { name: 'katana-console', version },
-    {
-      capabilities: { tools: {} },
-      instructions:
-        tools === null
-          ? NO_TOOLS_YET
-          : `KATANA Console trading workbench. Each tool is a KATANA platform function and runs inside the open KATANA window under the permissions the person gave this agent (cli:${who.name}). Pass the function's positional arguments, in order, as args. Changes to the interface, watchlist, ledger and orders wait for the person to confirm. ${CITE_DATASETS} ${STATE_NOT_ORDERS}`,
-    },
-  )
-  server.setRequestHandler(ListToolsRequestSchema, () => ({
-    tools: (tools ?? []).map((tool) => ({
-      name: tool.name,
-      description: tool.description,
-      inputSchema: { ...tool.inputSchema, type: 'object' as const },
-    })),
-  }))
-  server.setRequestHandler(CallToolRequestSchema, async (call): Promise<CallToolResult> => {
-    const fail = (text: string): CallToolResult => ({ content: [{ type: 'text', text }], isError: true })
-    const { name, arguments: args } = call.params
-    if (!tools?.some((tool) => tool.name === name)) return fail(tools === null ? NO_TOOLS_YET : `unknown tool: ${name}`)
-    if (!queue.windowOpen(service.windowMs, service.replyMs)) return fail(NO_WINDOW)
-    if (queue.size() >= MAX_WAITING_CALLS) return fail(QUEUE_FULL)
-    const enqueued = queue.enqueue(
-      { identity: { kind: 'cli', name: who.name }, name, arguments: isRecord(args) ? args : {}, unattended: false },
-      { timeoutMs: service.replyMs, timeoutText: replyTimeout(Math.round(service.replyMs / 1000)) },
-    )
-    // Agent 断开了（客户端取消、连接掉了）就不再等：调用从队列里拿掉。
-    response.once('close', () => enqueued.cancel())
-    const result = await enqueued.result
-    if (!result) return fail('cancelled')
-    return { content: [{ type: 'text', text: result.text }], isError: result.isError }
-  })
-  const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })
+/** 处理 MCP 的 Streamable HTTP 请求。 */
+export async function handleMcp(
+  service: McpService,
+  request: IncomingMessage,
+  response: ServerResponse,
+  port: number,
+  version: string,
+): Promise<void> {
+  const who = mcpGate(service, request, response, port)
+  if (!who) return
+  const method = request.method ?? 'GET'
+  if (method !== 'POST' && method !== 'GET' && method !== 'DELETE') {
+    return plain(response, 405, { error: 'method_not_allowed' }, { allow: 'POST, GET, DELETE' })
+  }
+  const scope = service.of(who.principal)
+  const sessions = registryOf(service)
+  const headerSessionId = request.headers['mcp-session-id']
+  const sessionId = typeof headerSessionId === 'string' && headerSessionId !== '' ? headerSessionId : null
+
+  // 会话绑定：带会话头的请求必须指着自己（同范围 + 同名 + 同 createdAt）建的活会话；轮换/作废后对不上 → 404 并清掉。
+  let bound: McpSession | null = null
+  if (sessionId !== null) {
+    const found = sessions.get(sessionId)
+    if (!found || found.principal !== who.principal || found.name !== who.name || found.createdAt !== who.createdAt) {
+      return plain(response, 404, { error: 'unknown_session' })
+    }
+    bound = found
+  } else if (method !== 'POST') {
+    // GET 要 SSE 流、DELETE 要终止会话，都得指着一个会话；没会话头 405（与无会话时「GET 回 405」一致）。
+    return plain(response, 405, { error: 'method_not_allowed' }, { allow: 'POST' })
+  }
+
+  if (bound && method !== 'POST') {
+    if (overLimit(service, scope, who.name, null, response)) return
+    if (method === 'GET' && !bound.getResponse) {
+      const session = bound
+      session.getResponse = response
+      response.once('close', () => {
+        if (session.getResponse === response) session.getResponse = null
+      })
+    }
+    // 重复 GET 由 SDK 回 409，不能让这次失败的请求覆盖原来的通知流。
+    await bound.transport.handleRequest(request, response)
+    return
+  }
+
+  // POST：先读一次体（限流与 initialize 判定都要它；传输用预读好的体）。
+  let body: unknown
+  try {
+    body = await readJson(request, MAX_REQUEST)
+  } catch (error) {
+    if (error instanceof BodyError) return plain(response, error.reply.status, error.reply.body)
+    throw error
+  }
+  // 读体期间令牌可能被作废/轮换：重新认一次（名字 + createdAt），对不上收尾，不把旧令牌的请求放进新会话。
+  const currentVersion = scope.tokens.version(who.name)
+  if (currentVersion === null) return plain(response, 401, { error: 'unauthorized' }, { 'www-authenticate': 'Bearer' })
+  if (currentVersion !== who.createdAt) {
+    if (bound) cleanupSession(sessions, bound)
+    return plain(response, 401, { error: 'unauthorized' }, { 'www-authenticate': 'Bearer' })
+  }
+  if (overLimit(service, scope, who.name, body, response)) return
+
+  if (bound?.closed) return plain(response, 404, { error: 'unknown_session' })
+  const { server, transport, session } = bound
+    ? { server: bound.server, transport: bound.transport, session: bound }
+    : buildMcpServer({ service, scope, who, version, stateful: isRecord(body) && body.method === 'initialize' })
+  const controller = new AbortController()
+  session?.requests.add(controller)
   response.once('close', () => {
-    void transport.close()
-    void server.close()
+    controller.abort()
+    if (!session) void server.close()
+    else {
+      session.requests.delete(controller)
+      finishSession(session)
+    }
   })
-  await server.connect(transport)
-  await transport.handleRequest(request, response, body)
+  if (!bound) await server.connect(transport)
+  await requestSignal.run(controller.signal, () => transport.handleRequest(request, response, body))
 }
 
 /** /mcp/tokens 与 /mcp/tools：界面用，只给 ui 角色。 */
@@ -209,7 +578,7 @@ export async function routeMcpAdmin(
   if (role !== 'ui') return reply(403, { error: 'forbidden' })
   if (!service) return reply(404, { error: 'not_found' })
   const scope = service.of(principal)
-  const method = request.method
+  const method = request.method ?? 'GET'
   try {
     if (pathname === '/mcp/tokens') {
       if (method === 'GET') return reply(200, { tokens: scope.tokens.list() })
@@ -217,8 +586,26 @@ export async function routeMcpAdmin(
       const body = await readJson(request, MAX_TOKEN_REQUEST)
       const issued = scope.tokens.issue(isRecord(body) && typeof body.name === 'string' ? body.name : '')
       if (!issued.ok)
-        return issued.reason === 'name' ? reply(400, { error: 'invalid_name' }) : reply(409, { error: 'too_many' })
+        return reply(issued.reason === 'name' ? 400 : 409, {
+          error: issued.reason === 'name' ? 'invalid_name' : 'too_many',
+        })
+      closeSessionsForIdentity(service, principal, issued.info.name)
       return reply(200, { name: issued.info.name, token: issued.token, url: `http://127.0.0.1:${port}${MCP_PATH}` })
+    }
+    if (pathname.startsWith('/mcp/chat')) {
+      const url = new URL(request.url ?? pathname, 'http://127.0.0.1')
+      const handled = await handleMailbox(
+        scope.mailbox,
+        scope.tokens,
+        method ?? 'GET',
+        pathname,
+        url,
+        request,
+        (status: number, body: unknown) => {
+          plain(response, status, body, cors)
+        },
+      )
+      return handled ? true : reply(404, { error: 'not_found' })
     }
     if (pathname === '/mcp/tools') {
       if (method !== 'PUT') return reply(405, { error: 'method_not_allowed' })
@@ -243,7 +630,8 @@ export async function routeMcpAdmin(
     const name = decodeURIComponent(match[1]!)
     if (method !== 'DELETE') return reply(405, { error: 'method_not_allowed' })
     if (!scope.tokens.revoke(name)) return reply(404, { error: 'not_found' })
-    // 作废是怀疑令牌泄露时的应急动作：这个 Agent 已排队、已开始的调用一起放掉，不再执行、不再交回（PR #2301 审查）。
+    // 作废时连已开始的调用一起取消（PR #2301）。
+    closeSessionsForIdentity(service, principal, name)
     service.pageCalls.of(principal).cancelIdentity({ kind: 'cli', name })
     return reply(200, { ok: true })
   } catch (error) {

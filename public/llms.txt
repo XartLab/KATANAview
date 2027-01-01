@@ -16,6 +16,16 @@ k.describe()
 - `describe()` returns every workspace, pane and panel instance with its state. Start there.
 - The user sees a "waiting for your Agent" message until you connect, then your name appears in Settings > Connections > Agent.
 
+## MCP chat mailbox
+
+To receive questions from the chat panel, use the MCP token the user selected for chat (Streamable HTTP, 2025-11-25).
+
+- After `initialize`, keep the GET stream open and call `resources/subscribe` with the `katana-chat://inbox/<name>` URI from `resources/list`.
+- On `notifications/resources/updated`, pass `params._meta.handle` to `resources/read` for the latest message in that conversation. Append `&limit=5` to the handle for the last 5 messages, oldest first. Questions and replies both count.
+- To read across conversations, use the inbox URI (latest message by default) or append `?limit=5`. `limit` must be a positive integer.
+- Call `chat_reply` with `{ "sessionId": "…", "message": "…" }`. Use `params._meta.sessionId` from the notification. Your replies do not trigger updates.
+- For questions about a selected bar or fill, use the quoted values. The panel may already show a different instrument.
+
 ## Market and account capabilities
 
 With `tradeRead` permission, call `k.execution.connections()` to inspect the global lock and enabled connections. Check each provider, environment, venues, and the separate market, account and trading states. An error can include a category. An empty list means no active connection has been reported. A preferred venue has current market and account channels. Public quotes alone never authorize trading. Respect the selected exchange and use the existing panel action for an explicit symbol change. Never switch accounts as a side effect.

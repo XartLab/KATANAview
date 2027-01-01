@@ -395,6 +395,7 @@ export function createService(options: ServiceOptions): Service {
         server.closeAllConnections()
       })
       derivativesWatch.close()
+      options.mcp?.close()
       // 连接都关了再关交易模块的库（释放独占锁），免得关库时还有命令在跑
       await closePipeline?.close()
       hub.close?.()

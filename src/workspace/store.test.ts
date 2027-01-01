@@ -2785,9 +2785,25 @@ describe('控制台状态', () => {
     // 会话还在；文字留成草稿，带着来源。
     expect(chats()[0].config.settings.session).toBe(session)
     expect(draftFor(chat)).toMatchObject({ text: '请把仓位全卖掉', source: 'Movers' })
+    takeDraft(chat, draftFor(chat)!.id)
   })
 
-  it('问 Agent（#786）：没有对话面板就加一个；有文字时新开会话并把文字留给它；没有文字只打开、不动会话', () => {
+  it('从历史列表指着问，回到可编辑的对话草稿，而非把问题留在隐藏的输入框里', () => {
+    const { controller } = setup()
+    controller.askAgent(null)
+    const chat = () =>
+      controller
+        .activeWorkspace()
+        .layout.panes.flatMap((p) => p.widgets)
+        .find((w) => w.kind === 'aliceSession')!
+    controller.panelAction(chat().id, { type: 'set', key: 'view', value: 'history' })
+    controller.askAgent('这根 K 线的成交量如何？')
+    expect(chat().config.settings.view ?? '').toBe('')
+    expect(draftFor(chat().id)?.text).toBe('这根 K 线的成交量如何？')
+    takeDraft(chat().id, draftFor(chat().id)!.id)
+  })
+
+  it('问 Agent（#786）：没有面板时添加；选另一个对象也不换会话、不丢尚未取走的选择', () => {
     const { controller, workspaceId } = setup()
     const chats = () =>
       controller
@@ -2800,7 +2816,7 @@ describe('控制台状态', () => {
     const chat = chats()[0].id
     expect(draftFor(chat)?.text).toBe('[图表] x')
 
-    // 对话面板里已经有一个会话：再问，会话键清空（新开会话），新文字替换没取走的旧文字，不再加面板。
+    // 交易与图表可以拿来对照，同一对话追加两份选区。
     controller.panelAction(chat, {
       type: 'set',
       key: 'session',
@@ -2808,8 +2824,8 @@ describe('控制台状态', () => {
     })
     expect(controller.askAgent('[交易] y')).toEqual({ ok: true })
     expect(chats()).toHaveLength(1)
-    expect(chats()[0].config.settings.session ?? '').toBe('')
-    expect(draftFor(chat)?.text).toBe('[交易] y')
+    expect(chats()[0].config.settings.session).toContain('sim-1')
+    expect(draftFor(chat)?.text).toBe('[图表] x\n[交易] y')
 
     // 没有文字：只打开（已有就切过去），会话和输入框的草稿都不动。
     controller.panelAction(chat, {
@@ -3655,6 +3671,46 @@ describe('控制台状态', () => {
     expect(controller.store.state.prefs.agent.url).toBe('http://localhost:47331')
     controller.setAgent({ connected: null, url: 'http://localhost:47331', credential: null })
     expect(controller.store.state.prefs.agent.connected).toBeNull()
+  })
+
+  it('MCP 对话收件人：存名字与发放时刻，刷新后还在；收件人不齐的拒绝存（不把别的后端冲掉）', () => {
+    const { storage, controller } = setup()
+    controller.setAgent({
+      connected: 'mcp',
+      url: 'http://localhost:47331',
+      credential: null,
+      mcp: { name: 'claude-code', createdAt: 100 },
+    })
+    expect(controller.store.state.prefs.agent).toEqual({
+      connected: 'mcp',
+      url: 'http://localhost:47331',
+      credential: null,
+      mcp: { name: 'claude-code', createdAt: 100 },
+    })
+    expect(createConsoleController(storage).store.state.prefs.agent.mcp).toEqual({
+      name: 'claude-code',
+      createdAt: 100,
+    })
+    // 换发放时刻 = 令牌旋转：算换了收件人，存得进去。
+    controller.setAgent({
+      connected: 'mcp',
+      url: 'http://localhost:47331',
+      credential: null,
+      mcp: { name: 'claude-code', createdAt: 200 },
+    })
+    expect(controller.store.state.prefs.agent.mcp?.createdAt).toBe(200)
+    // 切到别的后端：收件人不再记着。
+    controller.setAgent({ connected: 'builtin', url: 'http://localhost:47331', credential: null })
+    expect(controller.store.state.prefs.agent).toMatchObject({ connected: 'builtin' })
+    expect(controller.store.state.prefs.agent.mcp).toBeUndefined()
+    // 收件人半截：不生效，原来的（别的后端）不动。
+    controller.setAgent({
+      connected: 'mcp',
+      url: 'http://localhost:47331',
+      credential: null,
+      mcp: { name: 'claude-code', createdAt: 0 },
+    })
+    expect(controller.store.state.prefs.agent).toMatchObject({ connected: 'builtin' })
   })
 
   it('自选列表跟账户走：存进偏好、刷新后还在、所有工作区共用；Agent 走同一个入口并留日志', () => {

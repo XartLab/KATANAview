@@ -35,7 +35,7 @@ export function RangeSummary({
   const { t, i18n } = useLingui()
   const host = usePanelHost()
   const agent = useSelector(host.store, (state) => state.prefs.agent.connected)
-  const ready = agent !== null && agentReady(host)
+  const ready = agent !== null && agent !== 'mcp' && agentReady(host)
   const signature = rangeSignature(params)
   const summary = useSelector(host.briefs.range.store, (state) => state.summaries[signature] ?? null)
   const ask = () => {
@@ -57,7 +57,11 @@ export function RangeSummary({
         <Button size="sm" disabled={!ready || rows.length === 0} onClick={ask}>
           {t`让 Agent 总结`}
         </Button>
-        {!ready && <span className="kc-news-note-inline">{t`没连 Agent`}</span>}
+        {!ready && (
+          <span className="kc-news-note-inline">
+            {agent === 'mcp' ? t`MCP 只收发对话，写稿请切换对话助手` : t`没连 Agent`}
+          </span>
+        )}
       </div>
       {summary && (
         <section className="kc-news-summary-body" aria-label={t`Agent 总结 · 建议`}>

@@ -215,6 +215,8 @@ function measureTools(turn: Extract<ChatItem, { kind: 'assistant' }>) {
 }
 
 export type ChatItemsOptions = {
+  /** 信箱传的是原文，不附模型说明。 */
+  mailbox?: boolean
   /** Agent 在忙（快照的 phase）：最后一轮才算没结束。 */
   busy?: boolean
   /** 快照里的 agent 名；'pi' 走时间戳的保守做法。 */
@@ -224,7 +226,7 @@ export type ChatItemsOptions = {
 export function chatItems(
   messages: readonly ChatMessage[],
   streaming: ChatMessage | null,
-  { busy = false, agent }: ChatItemsOptions = {},
+  { busy = false, agent, mailbox = false }: ChatItemsOptions = {},
 ): ChatItem[] {
   const items: ChatItem[] = []
   let turn: Extract<ChatItem, { kind: 'assistant' }> | null = null
@@ -233,7 +235,7 @@ export function chatItems(
     const key = `m${index}`
     const live = streaming !== null && index === all.length - 1
     if (message.role === 'assistant' || message.role === 'toolResult') {
-      if (!turn) {
+      if (!turn || mailbox) {
         const lead = index > 0 ? [all[index - 1]] : []
         turn = {
           kind: 'assistant',
@@ -276,8 +278,10 @@ export function chatItems(
       return
     }
     turn = null
-    if (message.role === 'user') items.push({ kind: 'user', key, text: withoutBrief(plain(message.content)) })
-    else if (message.role === 'notice') items.push({ kind: 'notice', key, text: message.text })
+    if (message.role === 'user') {
+      const text = plain(message.content)
+      items.push({ kind: 'user', key, text: mailbox ? text : withoutBrief(text) })
+    } else if (message.role === 'notice') items.push({ kind: 'notice', key, text: message.text })
     else items.push({ kind: 'unknown', key, json: json(message.value) })
   })
   const last = items.at(-1)

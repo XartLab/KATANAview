@@ -41,6 +41,7 @@ export type TokenStore = {
   /** 发一个令牌；同名再发就是换新，旧的立即作废。 */
   issue(name: string): IssueResult
   list(): TokenInfo[]
+  version(name: string): number | null
   revoke(name: string): boolean
   /** 改每分钟上限；立即生效（rate-limit.ts 的「改上限」）。没有这个令牌回 null，上限不合法回 'invalid'。 */
   setLimit(name: string, perMinute: number): TokenInfo | 'invalid' | null
@@ -96,17 +97,22 @@ export function createTokenStore({ path, now = Date.now }: { path?: string; now?
   }
   const info = ({ hash: _hash, ...rest }: Stored): TokenInfo => rest
   const find = (name: string) => items.find((item) => item.name === name)
+  // 刚作废又重发的同名令牌也要区分，不能让旧窗口把内容投递到新信箱。
+  const lastIssue = new Map(items.map((item) => [item.name, item.createdAt]))
   return {
     issue(name) {
       if (!TOKEN_NAME.test(name)) return { ok: false, reason: 'name' }
       const at = items.findIndex((item) => item.name === name)
       if (at < 0 && items.length >= MAX_TOKENS) return { ok: false, reason: 'too_many' }
       const token = randomBytes(32).toString('base64url')
+      // 同名换令牌即使发生在同一毫秒，也必须生成新的会话版本。
+      const createdAt = Math.max(now(), (lastIssue.get(name) ?? -1) + 1)
+      lastIssue.set(name, createdAt)
       // 换新令牌：上限是人给这个 Agent 设的，照旧；被限的记录跟着旧令牌走，清零。
       const entry: Stored = {
         name,
         hash: digest(token).toString('hex'),
-        createdAt: now(),
+        createdAt,
         lastUsedAt: null,
         perMinute: at < 0 ? DEFAULT_PER_MINUTE : items[at]!.perMinute,
         limitedCount: 0,
@@ -119,6 +125,7 @@ export function createTokenStore({ path, now = Date.now }: { path?: string; now?
       return { ok: true, token, info: info(entry) }
     },
     list: () => items.map(info),
+    version: (name) => find(name)?.createdAt ?? null,
     revoke(name) {
       const at = items.findIndex((item) => item.name === name)
       if (at < 0) return false

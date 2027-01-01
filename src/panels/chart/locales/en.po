@@ -43,6 +43,10 @@ msgstr "HL2"
 msgid "study.source.hlc3"
 msgstr "HLC3"
 
+#: src/panels/chart/ChartBody.tsx
+msgid "[回放] {summary}"
+msgstr ""
+
 #: src/panels/chart/chart-ask.ts
 msgid "[图表] {code} {timeframe} · {span}"
 msgstr "[Chart] {code} {timeframe} · {span}"
@@ -1000,6 +1004,10 @@ msgstr "MACD"
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.market-profile.title"
 msgstr "Market Profile"
+
+#: src/panels/chart/timeframe/RangeSummary.tsx
+msgid "MCP 只收发对话，写稿请切换对话助手"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-bundled.ts

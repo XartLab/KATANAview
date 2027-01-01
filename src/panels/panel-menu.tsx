@@ -21,6 +21,7 @@ export type PanelWindow = {
   catalog: readonly CatalogEntry[]
   /** 这一格里有没有面板（空格子只有替换、移动、打开与关闭）。 */
   hasPanel: boolean
+  ask?: (ctx: PanelContext) => void
   /** 往这一格加一个面板（成为新标签，#2138）。 */
   add: (kind: PanelKind, settings?: Settings) => void
   /** 最大化 / 还原这一格：头部不放常驻的钮（#2138），入口在这里与双击头部。 */
@@ -56,6 +57,9 @@ export function panelMenuEntries(ctx: PanelContext | null, win: PanelWindow): Me
   const own: MenuEntry[] = ctx
     ? [
         { type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() },
+        ...(win.ask && ctx.spec.kind !== 'aliceSession'
+          ? [{ type: 'item', label: t`问此面板`, onSelect: () => win.ask?.(ctx) } satisfies MenuEntry]
+          : []),
         ...(tools.some((tool) => tool.id === 'templates')
           ? [{ type: 'submenu', label: t`模板`, entries: templateEntries(ctx) } satisfies MenuEntry]
           : []),

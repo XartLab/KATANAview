@@ -2873,18 +2873,25 @@ export function createConsoleController(
       const appearance = decodeAppearance({ ...prefs.appearance, ...patch })
       if (!sameAppearance(appearance, prefs.appearance)) commitPrefs({ ...prefs, appearance })
     },
-    /** Agent 连接：连哪一个（同一时间只连一个）、OpenAlice 的地址。地址写错了不改。 */
+    /** Agent 连接：连哪一个（同一时间只连一个）、OpenAlice 的地址。地址写错了不改；MCP 收件人不齐整个不生效（不把别的后端冲掉）。 */
     setAgent: (next: AgentPref) => {
       const prefs = freshPrefs()
       const agent = decodeAgentPref({
         connected: next.connected,
         url: normalizeAliceUrl(next.url) ?? prefs.agent.url,
         credential: next.credential,
+        ...(next.mcp ? { mcp: next.mcp } : {}),
       })
+      // decodeAgentPref 对「连着 mcp 却没有齐全的收件人」落回「没连」：那是要存的就还不是 MCP——
+      // 若这与当前不同（比如当前连着别的后端、刚被不齐的收件人顶掉），原样不动，避免误冲。
+      const invalidMcp = next.connected === 'mcp' && agent.connected !== 'mcp'
+      if (invalidMcp) return
       if (
         agent.connected === prefs.agent.connected &&
         agent.url === prefs.agent.url &&
-        agent.credential === prefs.agent.credential
+        agent.credential === prefs.agent.credential &&
+        agent.mcp?.name === prefs.agent.mcp?.name &&
+        agent.mcp?.createdAt === prefs.agent.mcp?.createdAt
       )
         return
       commitPrefs({ ...prefs, agent })
@@ -2892,8 +2899,8 @@ export function createConsoleController(
         log.info(
           'connections.agent',
           agent.connected
-            ? `连接 Agent：${agent.connected === 'sim' ? '模拟 Agent' : `OpenAlice（${agent.url}）`}`
-            : `断开 Agent：${prefs.agent.connected === 'sim' ? '模拟 Agent' : 'OpenAlice'}`,
+            ? `连接 Agent：${agent.connected === 'sim' ? '模拟 Agent' : agent.connected === 'mcp' ? `MCP 对话（${agent.mcp?.name}）` : `OpenAlice（${agent.url}）`}`
+            : `断开 Agent：${prefs.agent.connected === 'sim' ? '模拟 Agent' : prefs.agent.connected === 'mcp' ? 'MCP 对话' : 'OpenAlice'}`,
         )
     },
     /** 待确认的动作（权限为「先问」的 Agent 调用，决策记录 0018）。接受与拒绝只在界面里点。 */
@@ -3264,18 +3271,16 @@ export function createConsoleController(
       return { ok: true, id }
     },
     /**
-     * 问 Agent（#786）：打开或聚焦对话面板（没有就加到焦点窗格）；有摘要文字时新开一个会话（面板的 session 设置清空，走 panelAction），
-     * 文字留在短暂通道里，等对话面板的输入框取走；没有文字只打开面板，不动它的会话。
+     * 问 Agent（#786）：把选区追加到当前会话的输入框；只有用户点「新对话」或从历史里打开另一条才换会话。
      */
     askAgent: (text: string | null, source?: string): ActionResult => {
       const target = focusOrAddWidget('aliceSession')
       if (target === null) return fail(t`放不下：这个窗格的标签满了`)
-      if (text === null) return ok()
-      // 扩展部件来的话（source 是它的名字）只是草稿：不换掉用户当前的会话，输入框里标明来源，用户自己发。
-      if (source === undefined) {
-        const reset = panelAction(target, { type: 'set', key: 'session', value: '' })
-        if (!reset.ok) return reset
+      if (findWidget(store.state.workspace, target)?.widget.config.settings.view === 'history') {
+        const back = panelAction(target, { type: 'set', key: 'view', value: '' })
+        if (!back.ok) return back
       }
+      if (text === null) return ok()
       postDraft(target, text, source ?? null)
       return ok()
     },

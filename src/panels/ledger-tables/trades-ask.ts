@@ -11,9 +11,6 @@ import { instrumentCode, type TradeTableRow } from './ledger-view'
 
 export type SpecUnits = Pick<InstrumentSpec, 'base' | 'quote' | 'contractSize'>
 
-/** 一次最多写几笔：选中太多整段塞进输入框没法看，超出的只报个数。 */
-export const MAX_TRADES = 20
-
 const sideName = (side: Side): string => (side === 'buy' ? t`买入` : t`卖出`)
 
 /** 成交的来源：台账里的 origin；其余（适配器来源等）原样写台账里的值，不改写。 */
@@ -37,12 +34,15 @@ function oneTrade(row: TradeTableRow, spec: SpecUnits | undefined, zone: Display
   const code = instrumentCode(row.instrument)
   const qty = withUnit(row.qty, qtyUnit(spec))
   const price = withUnit(row.price, spec?.quote)
-  const time = inZone(clock(row.time, zone, 'second'), zoneTag(zone, row.time))
+  const time = inZone(clock(row.time, zone, 'millisecond'), zoneTag(zone, row.time))
   const origin = orNone(row.origin ? originName(row.origin) : null)
   const account = orNone(row.account)
+  const fill = `kref:fill/${encodeURIComponent(row.accountId)}/${encodeURIComponent(row.id)}`
   return [
     t`[交易] ${side} ${code} · 数量 ${qty} · 价格 ${price}`,
     t`时间 ${time} · 来源 ${origin} · 账户 ${account}`,
+    `${row.instrument} · ${row.accountSource} · ${fill}`,
+    ...(row.stale ? [t`数据可能已过期`] : []),
   ].join('\n')
 }
 
@@ -53,11 +53,5 @@ export function tradeAskText(
   zone: DisplayZone = displayZone(),
 ): string | null {
   if (rows.length === 0) return null
-  const shown = rows.slice(0, MAX_TRADES).map((row) => oneTrade(row, specs.get(row.instrument), zone))
-  if (rows.length > MAX_TRADES) {
-    const total = rows.length
-    const limit = MAX_TRADES
-    shown.push(t`（选中了 ${total} 笔，这里只写了前 ${limit} 笔）`)
-  }
-  return shown.join('\n\n')
+  return rows.map((row) => oneTrade(row, specs.get(row.instrument), zone)).join('\n\n')
 }

@@ -24,6 +24,13 @@ beforeAll(() => activateLocale('zh-CN'))
 afterAll(() => activateLocale('zh-CN'))
 
 describe('图表摘要', () => {
+  it('选中的时间柱用数据源、完整合约、周期和 UTC 开盘时刻指认；没有柱不造引用', () => {
+    const ref = { source: 'service:okx', symbol: 'BTCUSDT-PERP.OKX', period: 'M15' }
+    expect(chartAskText(input(), ref)).toContain(`kref:bar/service%3Aokx/BTCUSDT-PERP.OKX/M15/${BAR.time}`)
+    expect(chartAskText(input({ bar: null }), ref)).not.toContain('kref:bar/')
+    expect(chartAskText(input({ intervalMs: null, timeframe: 'Range 100' }), ref)).not.toContain('kref:bar/')
+  })
+
   it('票里的样例：开收时间带时区、开高低收量带单位、可见范围', () => {
     expect(chartAskText(input())).toBe(
       [
