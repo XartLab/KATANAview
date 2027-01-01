@@ -6,10 +6,12 @@ import {
   checkTemplate,
   checkWebUrl,
   DEFAULT_ZOOM,
+  embedZoomText,
   EMPTY_WEB_PARAMS,
   fillWebUrl,
   MAX_WEB_URL,
   placeholdersIn,
+  readEmbedZoom,
   readWebParams,
   stepZoom,
   WEB_PRESETS,
@@ -178,6 +180,15 @@ describe('输入值', () => {
     expect(stepZoom(DEFAULT_ZOOM, -1)).toBe(90)
     expect(stepZoom(200, 1)).toBe(200)
     expect(stepZoom(50, -1)).toBe(50)
+  })
+
+  it('自建嵌入页只存缩放值；读旧参数时丢掉网址（#3473）', () => {
+    expect(embedZoomText(125)).toBe('{"zoom":125}')
+    expect(embedZoomText(DEFAULT_ZOOM)).toBe('')
+    expect(embedZoomText(133)).toBe('')
+    expect(readEmbedZoom('{"url":"https://secret.example/?token=abc","zoom":125}')).toBe(125)
+    expect(embedZoomText(readEmbedZoom('{"url":"https://secret.example/?token=abc","zoom":125}'))).toBe('{"zoom":125}')
+    expect(embedZoomText(readEmbedZoom('{"url":"https://secret.example/?token=abc"}'))).toBe('')
   })
 })
 

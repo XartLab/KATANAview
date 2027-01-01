@@ -239,6 +239,16 @@ export function webParamsText(params: WebParams): string {
   })
 }
 
+/** 自建嵌入页的面板参数只存缩放值（默认不写）；网址始终取自页面定义（#3473）。 */
+export function embedZoomText(zoom: number): string {
+  return zoom !== DEFAULT_ZOOM && (WEB_ZOOMS as readonly number[]).includes(zoom) ? JSON.stringify({ zoom }) : ''
+}
+
+/** 读自建嵌入页的缩放值；旧参数里若混入了网址，一并丢掉只留缩放（#3473）。 */
+export function readEmbedZoom(text: string): number {
+  return readWebParams(text).zoom
+}
+
 /** 上一档 / 下一档缩放；到头了原样。 */
 export function stepZoom(zoom: number, direction: 1 | -1): number {
   const index = WEB_ZOOMS.indexOf(zoom as (typeof WEB_ZOOMS)[number])

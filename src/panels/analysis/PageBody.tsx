@@ -5,7 +5,7 @@ import { lazy, useLayoutEffect, useMemo, useRef } from 'react'
 import { openSourceIds } from '../../connections/connect/connection'
 import { renderProblem } from '../../i18n/problem'
 import { pageHasSecret, SECRET_PAGE_PROBLEM, pageIdOf, type PageIssue } from '../../analysis/user-page'
-import { readWebParams, webParamsText } from '../../analysis/web-page'
+import { embedZoomText, readEmbedZoom } from '../../analysis/web-page'
 import { formatMonthDayMinute } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
@@ -106,17 +106,15 @@ export function PageBody({ ctx }: { ctx: PanelContext }) {
     )
   }
   if (page.definition.template === 'embed') {
-    // URL 嵌入页：不取数，画面同看板「网页」格；缩放跟网页格一样存在这一格的输入值里，改网址回设置。
+    // URL 嵌入页：不取数，画面同看板「网页」格；面板参数只存缩放值，网址始终取自页面定义（#3473）。
     const url = page.definition.url ?? ''
-    const { zoom } = readWebParams(String(ctx.settings.params ?? ''))
+    const zoom = readEmbedZoom(String(ctx.settings.params ?? ''))
     return (
       <div className="kc-upage-panel">
         <WebPageView
           params={{ preset: null, url, zoom }}
           symbol={ctx.instance.symbol}
-          onZoom={(next) =>
-            dispatch.current({ type: 'set', key: 'params', value: webParamsText({ preset: null, url, zoom: next }) })
-          }
+          onZoom={(next) => dispatch.current({ type: 'set', key: 'params', value: embedZoomText(next) })}
           onEdit={() => openDialog.current({ type: 'settings', page: 'pages' })}
         />
       </div>

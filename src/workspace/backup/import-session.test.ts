@@ -8,7 +8,7 @@ import { createFakeAlertService } from '../../connections/service/test-alert-ser
 import { activateLocale } from '../../i18n/i18n'
 import { alertActionResult } from '../../panels/kit/alerts/alert-result'
 import { workspaceName } from '../../panels/kit/workspace-name'
-import { emptyWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY, type StoragePort } from '../model'
+import { decodeWorkspaceState, emptyWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY, type StoragePort } from '../model'
 import { createConsoleController, PREFS_STORAGE_KEY } from '../store'
 import { applyStep, revertStep, type BackupServices } from './backup-sources'
 import { CATEGORY_IDS } from './backup-format'
@@ -624,5 +624,58 @@ describe('自建页导入与撤回（张数上限 50）', () => {
     await revertStep(target, undo)
     expect(pagesOf(target)).toEqual(original)
     if (before !== null) expect(raw(target)).toBe(before)
+  })
+
+  it('自建嵌入页旧参数里的网址在读档和工作区备份里都被丢掉，只留缩放值（#3473）', async () => {
+    const source = await machine()
+    seed(source, [secret])
+    const state = source.controller.store.state.workspace
+    const workspace = state.workspaces[0]!
+    const pane = workspace.layout.panes[0]!
+    const legacy = {
+      ...state,
+      workspaces: [
+        {
+          ...workspace,
+          layout: {
+            ...workspace.layout,
+            panes: [
+              {
+                ...pane,
+                widgets: [
+                  {
+                    ...pane.widgets[0]!,
+                    kind: 'analysis' as const,
+                    config: {
+                      ...pane.widgets[0]!.config,
+                      settings: {
+                        tool: 'page:pg-0000',
+                        params: JSON.stringify({ url: secret.definition.url, zoom: 125 }),
+                      },
+                    },
+                  },
+                ],
+                activeWidgetIndex: 0,
+              },
+              ...workspace.layout.panes.slice(1),
+            ],
+          },
+        },
+        ...state.workspaces.slice(1),
+      ],
+    }
+    const decoded = decodeWorkspaceState(JSON.stringify(legacy))!
+    const decodedWidget = decoded.workspaces[0]!.layout.panes[0]!.widgets[0]!
+    expect(decodedWidget.config.settings.params).toBe('{"zoom":125}')
+
+    source.controller.store.setState((current) => ({ ...current, workspace: legacy }))
+    const backup = await createBackup(source, ['workspaces', 'prefs'], Date.UTC(2026, 11, 7), { appVersion: 'test' })
+    const entries = unzipSync(backup.zip)
+    const allText = Object.values(entries)
+      .map((bytes) => strFromU8(bytes))
+      .join('\n')
+    expect(allText).not.toContain('FAKE_MARKER')
+    expect(allText).not.toContain(secret.definition.url)
+    expect(strFromU8(entries['workspaces.json']!)).toContain('\"zoom\":125')
   })
 })

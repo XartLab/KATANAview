@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { MAX_SYMBOL_LENGTH, symbolFits } from '@katanaview/market/formula'
+import { isPageKey } from '../analysis/user-page'
+import { embedZoomText, readEmbedZoom } from '../analysis/web-page'
 import { decodeReplaySave, type ReplaySave } from '../connections/sources/replay'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import { isBoard } from '../panels/kit/whiteboard-model'
@@ -1626,13 +1628,49 @@ export function setWorkspaceReplay(
 
 // ---- 存档 ----
 
+/** 自建嵌入页（page:<id>）的网址只留在页面定义里；读到或导出旧面板参数里的网址时丢掉，只留缩放值（#3473）。 */
+function stripUserPageParamsUrl(widget: PanelInstance): PanelInstance {
+  if (widget.kind !== 'analysis') return widget
+  const { tool, definition, params } = widget.config.settings
+  if (!isPageKey(tool) || definition || typeof params !== 'string' || params === '') return widget
+  const cleaned = embedZoomText(readEmbedZoom(params))
+  if (cleaned === params) return widget
+  return {
+    ...widget,
+    config: { ...widget.config, settings: { ...widget.config.settings, params: cleaned } },
+  }
+}
+
+function cleanUserPageParams(state: WorkspaceState): WorkspaceState {
+  let changed = false
+  const workspaces = state.workspaces.map((workspace) => {
+    let wsChanged = false
+    const panes = workspace.layout.panes.map((pane) => {
+      let paneChanged = false
+      const widgets = pane.widgets.map((widget) => {
+        const next = stripUserPageParamsUrl(widget)
+        if (next !== widget) paneChanged = true
+        return next
+      })
+      if (!paneChanged) return pane
+      wsChanged = true
+      return { ...pane, widgets }
+    })
+    if (!wsChanged) return workspace
+    changed = true
+    return { ...workspace, layout: { ...workspace.layout, panes } }
+  })
+  return changed ? { ...state, workspaces } : state
+}
+
 export function serializeWorkspaceState(state: WorkspaceState): string {
-  return JSON.stringify(state)
+  return JSON.stringify(cleanUserPageParams(state))
 }
 
 /** 本机存档才引用个人库。导出、模板仍携带可独立打开的源码。 */
 export function localArchive(state: WorkspaceState, sources: Sources, scriptCommit?: string): string {
-  const originals = state.workspaces.flatMap((workspace) =>
+  const cleaned = cleanUserPageParams(state)
+  const originals = cleaned.workspaces.flatMap((workspace) =>
     workspace.layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.config)),
   )
   const missing = layerSources(originals, sources)
@@ -1647,7 +1685,7 @@ export function localArchive(state: WorkspaceState, sources: Sources, scriptComm
   const archive = {
     ...(scriptCommit ? { scriptCommit } : {}),
     ...(missing.size > 0 ? { scriptTexts: Object.fromEntries(missing) } : {}),
-    ...state,
+    ...cleaned,
   }
   return JSON.stringify(archive, (key, value) => (key === 'config' ? (configs.get(value) ?? value) : value))
 }
@@ -1788,7 +1826,10 @@ function decodeLayout(value: unknown, sources?: Sources): WorkspaceLayout | null
   if (!tree) return null
   // 先校验完整原档（包括面板 ID 唯一），再归并旧交易页签。只作用于读出的副本，不写存储。
   return {
-    panes: panes.map((pane) => accountPane(pane, MAX_CONFIG_BYTES)),
+    panes: panes.map((pane) => {
+      const migrated = accountPane(pane, MAX_CONFIG_BYTES)
+      return { ...migrated, widgets: migrated.widgets.map(stripUserPageParamsUrl) }
+    }),
     tree,
     focusedPaneId: candidate.focusedPaneId,
     maximizedPaneId: candidate.maximizedPaneId ?? null,
