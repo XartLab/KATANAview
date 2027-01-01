@@ -736,7 +736,7 @@ export function createTrading(options: TradingOptions): Trading {
   const stalledOrders = (): string[] =>
     (ledger.queryAll({ kind: 'accounts' }) as Account[])
       .filter((account) => account.source === 'paper')
-      .flatMap((account) => ledger.queryAll({ kind: 'orders', account: account.id }) as Order[])
+      .flatMap((account) => ledger.ordersView(account.id))
       .filter((order) => (order.state === 'working' || order.state === 'partial') && paper.feedDown(order.instrument))
       .map((order) => order.id)
 

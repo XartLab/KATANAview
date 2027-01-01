@@ -132,7 +132,7 @@ export function createRiskGuard(deps: GuardDeps) {
   ): EvalContext {
     const specs = specsMap()
     const positions = ledger.derive().positions(account.id)
-    const orders = ledger.queryAll({ kind: 'orders', account: account.id }) as Order[]
+    const orders = ledger.ordersView(account.id)
     const prices = new Map<string, string>()
     const instruments = new Set(positions.map((row) => row.instrument))
     const live = orders.filter((order) => order.state === 'working' || order.state === 'partial')

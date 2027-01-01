@@ -1009,8 +1009,10 @@ export function createGateway(deps: GatewayDeps) {
   const accountOf = (id: unknown): Account | undefined =>
     typeof id === 'string' ? (ledger.queryAll({ kind: 'accounts' }) as Account[]).find((a) => a.id === id) : undefined
   // 交易所算法单拆出来的子单由交易所管：父单已经占了全部额度，也只能停父单，这里一律不看子单。
-  const ordersOf = (accountId?: string): Order[] =>
-    (ledger.queryAll({ kind: 'orders', account: accountId }) as Order[]).filter((order) => !isSliceChild(order))
+  const ordersOf = (accountId?: string): Readonly<Order>[] =>
+    (accountId === undefined ? (ledger.queryAll({ kind: 'orders' }) as Order[]) : ledger.ordersView(accountId)).filter(
+      (order) => !isSliceChild(order),
+    )
   const orderOf = (id: unknown): Order | undefined => {
     const order = typeof id === 'string' ? ledger.orderById(id) : undefined
     return order && !isSliceChild(order) ? order : undefined
