@@ -120,10 +120,10 @@
   background: var(--k-container-secondary-background);
 }
 .kc-sd .k-perf-cell[data-tone='up'] {
-  background: color-mix(in srgb, var(--pnl-up) 12%, transparent);
+  background: color-mix(in srgb, var(--pnl-up) var(--sd-heat, 12%), transparent);
 }
 .kc-sd .k-perf-cell[data-tone='down'] {
-  background: color-mix(in srgb, var(--pnl-down) 12%, transparent);
+  background: color-mix(in srgb, var(--pnl-down) var(--sd-heat, 12%), transparent);
 }
 .kc-sd .k-keystats-title {
   margin-bottom: var(--space-2);
@@ -312,4 +312,61 @@
 .kc-sd-headline .k-btn {
   justify-self: start;
   padding: 0;
+}
+
+/* TradingView OKX:BTCUSDT.P，2027-01-02。品种头下方是表现、季节性和技术指标。 */
+.kc-sd .kc-sd-period {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-sd-rating .k-rating {
+  margin-inline: auto;
+  max-width: 160px;
+}
+.kc-sd .kc-sd-rating .kc-sd-toggle {
+  width: max-content;
+  padding-inline: var(--space-2);
+  font-size: var(--text-caption-size);
+}
+.kc-sd-rating [data-slot='rating-detail'] {
+  overflow: auto;
+}
+.kc-sd[data-market='crypto'] .k-perf-cell {
+  height: 40px;
+  gap: 0;
+}
+.kc-sd[data-market='crypto'] .k-perf-label {
+  line-height: 16px;
+  font-size: var(--text-caption-size);
+}
+.kc-sd[data-market='crypto'] .k-syminfo-head {
+  padding-block: var(--space-3);
+}
+.kc-sd[data-market='crypto'] .k-syminfo-footer {
+  color: var(--ink-300);
+  font-size: var(--text-body);
+}
+
+.kc-sd .k-perf-cell[data-key='1W'] {
+  --sd-heat: var(--sd-1W);
+}
+
+.kc-sd .k-perf-cell[data-key='1M'] {
+  --sd-heat: var(--sd-1M);
+}
+
+.kc-sd .k-perf-cell[data-key='3M'] {
+  --sd-heat: var(--sd-3M);
+}
+
+.kc-sd .k-perf-cell[data-key='6M'] {
+  --sd-heat: var(--sd-6M);
+}
+
+.kc-sd .k-perf-cell[data-key='YTD'] {
+  --sd-heat: var(--sd-YTD);
+}
+
+.kc-sd .k-perf-cell[data-key='1Y'] {
+  --sd-heat: var(--sd-1Y);
 }

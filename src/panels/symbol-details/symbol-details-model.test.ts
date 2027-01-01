@@ -8,6 +8,7 @@ import {
   isAshareStock,
   performanceOf,
   priceChange,
+  utcDayChange,
   priceRanges,
   sealOf,
   topOfBook,
@@ -235,4 +236,12 @@ describe('unsourcedBlocks：品种详情里缺数据源的块（#2357）', () =>
       connectable: ['news', 'depth'],
     })
   })
+})
+
+it('OKX 日涨跌取 UTC 前收，缺前一天不能回退到更早日期', () => {
+  const bars = [bar(0, 90), bar(DAY, 100), bar(2 * DAY, 115)]
+  expect(utcDayChange(bars, 2 * DAY + 1, 110)).toBeCloseTo(10)
+  expect(utcDayChange(bars, 3 * DAY, 115)).toBe(0)
+  expect(utcDayChange(bars, 4 * DAY, 115)).toBeNull()
+  expect(utcDayChange([bar(0, 0)], DAY, 115)).toBeNull()
 })

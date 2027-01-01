@@ -13,20 +13,21 @@ import { useSymbolNews } from './use-symbol-news'
 // 底部「更多」在旁边开新闻面板，筛选这个标的。没装新闻包时写原因与怎么开（同图表事件栏的说法，NewsRail.tsx），不画假数据；
 // 不写「未实装」：功能做好了，缺的是数据源（PR #2433 第 96 轮评审）。
 
-export function SymbolNews({ ctx, symbol }: { ctx: PanelContext; symbol: string }) {
+export function SymbolNews({ ctx, symbol, query }: { ctx: PanelContext; symbol: string; query?: string }) {
   const { t } = useLingui()
   useDisplayZone()
   const host = usePanelHost()
-  const news = useSymbolNews(symbol)
+  const news = useSymbolNews(symbol, query)
   // 详情里的头条不带分类，面板也不带默认的「财经」分类，不然点「更多」看到的反而比详情里少。
-  const more = () => host.placePanel(ctx.instance.id, 'news', { symbols: [symbol], categories: [] })
+  const more = () =>
+    host.placePanel(ctx.instance.id, 'news', { symbols: query ? [] : [symbol], query: query ?? '', categories: [] })
   if (news.status === 'ready' && news.rows.length) {
     const row = news.rows[0]
     const link = safeNewsUrl(row.url)
     return (
       <Alert role="note" className="kc-sd-headline" aria-label={t`新闻`} data-testid="sd-news">
         <AlertTitle>
-          {t`新闻`} · {formatMonthDayMinute(row.time)} · {row.source}
+          {query ? t`${query} 相关新闻` : t`新闻`} · {formatMonthDayMinute(row.time)} · {row.source}
         </AlertTitle>
         <AlertDescription>
           {link ? (
