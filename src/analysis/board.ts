@@ -690,6 +690,12 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
         ],
       },
       {
+        id: 'main',
+        name: () => t`主线`,
+        // 一个主角：盘中先看这一页定主线，要看全再翻到「盘中」那张老看板，功能都在那里。
+        tiles: [tile('main-stage', [0, 0, 40, 24], ['cn-day-trails'], 'lead')],
+      },
+      {
         id: 'live',
         name: () => t`盘中`,
         // 报头是全市场的数；头条带左边资金轮动、中间题材，连板梯队在右边从头条带一直到第三排；

@@ -74,7 +74,10 @@ impl<T: Send + 'static, J: napi::bindgen_prelude::ToNapiValue + napi::bindgen_pr
     type JsValue = J;
 
     fn compute(&mut self) -> napi::Result<T> {
-        let work = self.work.take().expect("一个任务只跑一次");
+        let work = self
+            .work
+            .take()
+            .ok_or_else(|| napi::Error::new(napi::Status::GenericFailure, "一个任务只跑一次"))?;
         Ok(work()?)
     }
 

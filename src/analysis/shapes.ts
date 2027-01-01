@@ -67,6 +67,7 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   MoneyShift: ['table'],
   // 连板回放（#3124）：只认 cn.ladder 的列，同上不进「换个画法」的候选。
   LadderReplay: ['table'],
+  Mainline: ['table'],
   // 板块强弱图（#3124）：只认 cn.boardRankRotation 的列，同上不进「换个画法」的候选。
   BoardQuadrant: ['table'],
   // 点开的板块里的票（#3124）：只认 cn.themeMembers 的列，同上不进「换个画法」的候选。

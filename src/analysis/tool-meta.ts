@@ -113,6 +113,7 @@ const META: Readonly<Record<string, Meta>> = {
   // 24 × 14：「盘中资金动向」里它整宽 40 × 14；单独加进别的看板时取一半多的宽，右端标签与右栏榜单放得下（BoardRotationView 的 WIDE_MIN）。
   'cn-board-rotation': meta('theme', { w: 24, h: 14 }),
   'cn-money-shift': meta('flow', { w: 20, h: 14 }),
+  'cn-day-trails': meta('limit', { w: 24, h: 18 }),
   'cn-ladder-replay': meta('limit', { w: 20, h: 14 }),
   'cn-next-seal': meta('limit', { w: 20, h: 14 }),
   'cn-auction-hold': meta('pre', { w: 20, h: 14 }),
