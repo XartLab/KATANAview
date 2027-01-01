@@ -1,0 +1,81 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 配色的单一来源（trade-colors.ts 往根节点写 --kc-*，data-colors 是选了哪套）。没选过时涨跌色跟主题走。 */
+
+/* 买卖色默认就是涨跌色；自定义时单独给。 */
+html:root[data-theme] {
+  --bid: var(--kc-buy, var(--pnl-up-area));
+  --ask: var(--kc-sell, var(--pnl-down-area));
+  --bid-200: color-mix(in srgb, var(--bid) 55%, var(--bg-100));
+  --bid-100: color-mix(in srgb, var(--bid) 28%, var(--bg-100));
+  --ask-200: color-mix(in srgb, var(--ask) 55%, var(--bg-100));
+  --ask-100: color-mix(in srgb, var(--ask) 28%, var(--bg-100));
+}
+
+html:root[data-theme][data-colors],
+html:root[data-colors] [data-updown='intl'] {
+  --pnl-up: var(--kc-up);
+  --pnl-down: var(--kc-down);
+  --pnl-up-area: var(--kc-up);
+  --pnl-down-area: var(--kc-down);
+  --pnl-up-text: var(--kc-up);
+  --pnl-down-text: var(--kc-down);
+}
+
+html:root[data-theme][data-colors][data-updown='cn'],
+html:root[data-colors] [data-updown='cn'] {
+  --pnl-up: var(--kc-down);
+  --pnl-down: var(--kc-up);
+  --pnl-up-area: var(--kc-down);
+  --pnl-down-area: var(--kc-up);
+  --pnl-up-text: var(--kc-down);
+  --pnl-down-text: var(--kc-up);
+}
+
+/* 开多、开空：底色上的字按对比度换黑白；圆角跟旁边的输入框一样（不做胶囊）。 */
+html [data-slot='ticket-submit'],
+html .kc-ot-submit {
+  border-radius: var(--radius-control);
+}
+
+html [data-slot='ticket-submit'][data-side='buy'],
+html .k-btn.kc-ot-submit.is-buy {
+  background: var(--bid);
+  color: var(--kc-on-bid);
+}
+
+html [data-slot='ticket-submit'][data-side='sell'],
+html .k-btn.kc-ot-submit.is-sell {
+  background: var(--ask);
+  color: var(--kc-on-ask);
+}
+
+.kc-custom-colors {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+
+  & > span {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    font-size: var(--text-caption-size);
+    color: var(--ink-200);
+  }
+}
+
+/* 色格：画线设置那份样式只在它自己的弹层里加载，这里自带尺寸。 */
+.kc-custom-colors .kc-ds-swatch {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  padding: 2px;
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-control);
+  background: transparent;
+  cursor: pointer;
+
+  & .kc-ds-swatch-fill {
+    border-radius: var(--radius-sm);
+    background: var(--swatch-color);
+  }
+}

@@ -4,7 +4,7 @@
 //   POST   /watch/cn/rules          规则草稿（cn-watch-rules.ts 的 CnWatchRuleDraft）→ {rule}；不合格 400 {error: 'invalid', field, reason}
 //   PUT    /watch/cn/rules/<id>     同上，改一条 → {rule}；没有这条 404
 //   DELETE /watch/cn/rules/<id>     → {ok: true}；内置的 409 {error: 'builtin'}（内置的只能停）；写盘失败 500 {error: 'write_failed'}
-// 每个主体一份（主范围存数据目录，测试车道各一份内存的）：CnWatchHub.of(主体)，没有异动源的主体 404。
+// 每个主体一份（主范围存数据目录，测试车道各一份内存的）：CnWatchHub.of(主体)，没有异动源的主体读回 null，改与删 404。
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Principal } from '../access.ts'
@@ -54,7 +54,11 @@ export async function routeCnWatch(
   }
   if (role !== 'ui') return reply(403, { error: 'forbidden' })
   const service = hub?.of(principal)
-  if (!service) return reply(404, { error: 'not_found' })
+  // 页面开机就读一次：没有异动源（开发入口的主范围）时读回 null，不让控制台记一条 404。改与删照旧 404。
+  if (!service)
+    return pathname === CN_WATCH_PATH && request.method === 'GET'
+      ? reply(200, null)
+      : reply(404, { error: 'not_found' })
   const method = request.method
   const failed = (problem: { field?: string; reason: string }) =>
     problem.reason === 'not_found'

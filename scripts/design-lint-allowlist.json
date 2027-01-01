@@ -78,6 +78,12 @@
       "file": "src/styles/mainline.css",
       "match": "height 460ms var(--spring)",
       "reason": "主线页的行是绝对定位，一次只有选中那一行变高，不挤动别的行"
+    },
+    {
+      "rule": "pill-radius",
+      "file": "src/styles/panel.css",
+      "match": "border-radius: var(--radius-pill)",
+      "reason": "占比条的槽与填充、热力图图例色条：条的端头，不是按钮"
     }
   ]
 }

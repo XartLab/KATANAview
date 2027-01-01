@@ -13,6 +13,7 @@ import {
   SERVICE_PORT,
   SERVICE_URL,
 } from './e2e/local-service-support'
+import { ONBOARDING_KEY } from './src/shell/onboarding/onboarding-model'
 
 // 端口默认 5330；同一台机器上几个工作副本同时跑时，各设一个 E2E_PORT。不复用已有的服务器：端口上要是别的副本起的服务，
 // 测到的就是别人的代码，宁可起不来报错。
@@ -174,6 +175,14 @@ export default defineConfig<VisualArgs>({
     viewport: { width: 680, height: 360 },
     timezoneId: 'UTC',
     locale: 'zh-CN',
+    // 全新的浏览器第一次打开会弹初始化界面；用例要的是工作区，默认记成做过（要测它的自己清掉：e2e/onboarding.spec.ts）。
+    storageState: {
+      cookies: [],
+      origins: [PAGE_ORIGIN, APP_ORIGIN].map((origin) => ({
+        origin,
+        localStorage: [{ name: ONBOARDING_KEY, value: 'done' }],
+      })),
+    },
   },
   webServer: servers,
   projects: group === 'visual' ? visualProjects : projects,

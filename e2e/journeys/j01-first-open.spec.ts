@@ -19,9 +19,7 @@ test('J01 已开启模拟行情时首次进入和从模板新建直接看到行�
   expect(added.ok(), await added.text()).toBe(true)
   const connected = await page.request.post(`${url}/on`, { headers, data: { on: true } })
   expect(connected.ok(), await connected.text()).toBe(true)
-  await openApp(page, '/', { firstScreen: true, tour: true })
-  const skip = page.getByRole('button', { name: '跳过', exact: true })
-  await skip.click()
+  await openApp(page, '/', { firstScreen: true })
   const plot = page.getByRole('group', { name: /SIM\d+USDT\.P 图表/ })
   await expect(plot).toContainText(/最新一根.*现价 \d/, { timeout: 20_000 })
   const instrument = await plot.getAttribute('aria-label')
@@ -30,7 +28,6 @@ test('J01 已开启模拟行情时首次进入和从模板新建直接看到行�
     await expect(page.getByRole('navigation', { name: '工作区' }).getByRole('tab', { name })).toBeVisible()
     await expect(plot).toHaveAttribute('aria-label', instrument!)
     await expect(plot).toContainText(/最新一根.*现价 \d/, { timeout: 20_000 })
-    await expect(skip).toHaveCount(0)
   }
 })
 
@@ -216,10 +213,7 @@ test('J01 新开的面板跟着联动组看同一个品种', async ({ page, lane
   await expect(tape).not.toContainText('选择品种')
 })
 
-test('J01 第一次进工作区出工作区教程：不抢焦点、跟着布局走、F6 进出；跳过以后刷新不再出，菜单里能再看', async ({
-  page,
-  lane: _lane,
-}) => {
+test('J01 工作区教程从菜单打开：跟着布局走、F6 进出；刷新不自己出来，菜单里能再看', async ({ page, lane: _lane }) => {
   test.setTimeout(60_000)
   const tour = page.getByRole('dialog', { name: '工作区教程' })
   const next = tour.getByRole('button', { name: '下一步' })
@@ -234,13 +228,13 @@ test('J01 第一次进工作区出工作区教程：不抢焦点、跟着布局�
     )
   }
 
-  await test.step('1. 全新的浏览器进工作区，教程自己出来停在第 1 步，高亮框套着第一个格子的头部，卡片贴在框下面；焦点不被它拿走。', async () => {
+  await test.step('1. 菜单 › 帮助 打开教程，停在第 1 步，高亮框套着第一个格子的头部，卡片贴在框下面；焦点在「下一步」。', async () => {
     await openApp(page, '/', { tour: true })
     await expect(tour).toContainText('第 1 步，共 3 步')
     await expect(tour.getByRole('heading', { name: '格子与页签' })).toBeVisible()
     await expect.poll(ringFitsHead).toBe(true)
     await expect.poll(() => cardHugsRing(page)).toBe(true)
-    await expect(next).not.toBeFocused()
+    await expect(next).toBeFocused()
   })
 
   await test.step('2. 挪左右分割线（键盘挪，跟拖一样只改布局），格子头部变了宽窄，高亮框跟着走，卡片还贴着框。', async () => {

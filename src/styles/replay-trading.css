@@ -214,6 +214,7 @@
 .kc-ot.kc-paper-ticket {
   gap: 0;
   padding: 0;
+  scrollbar-width: none;
 }
 
 /* 现货、股票不能卖空：卖出侧的数字是 KatanaUI 按现金算的，藏掉（可卖多少写在标签里）；一点都卖不了时卖出钮换成灰的那一个、下面写原因。 */

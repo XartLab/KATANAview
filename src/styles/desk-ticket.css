@@ -111,7 +111,7 @@
     }
 
     & [role='tabpanel'] > div:has(:is([data-slot='ticket-price'], [data-slot='ticket-amount'])) {
-      padding-block: 2px;
+      padding-block: 0;
     }
 
     & div:has(> [data-slot='ticket-submit']) {
@@ -155,6 +155,25 @@
 
   & .kc-ot-submit.is-sell {
     background: var(--ask);
+  }
+
+  /* 1600x950 默认布局里格子高 488px：头一行与价格、数量两格收紧，强平价和费用明细才整个露出、留得开。 */
+  & .kc-ot-top {
+    height: 28px;
+  }
+
+  & [role='tabpanel'] > div:has(:is([data-slot='ticket-price'], [data-slot='ticket-amount'])) {
+    padding-block: 0;
+  }
+
+  & .kc-ot-liq {
+    margin-top: 0;
+    padding-inline: var(--space-3);
+  }
+
+  & .kc-ot-fees + button {
+    height: 20px;
+    margin-block: var(--space-1);
   }
 
   /* 成交后强平价不用涨跌色：这栏买蓝卖橙，红绿会读成告警；到了强平线仍用告警色。 */

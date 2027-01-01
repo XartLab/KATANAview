@@ -40,3 +40,12 @@ describe('每张图最后一根的收盘价', () => {
     noteLastClose('c2', null)
   })
 })
+
+describe('换了品种、还没有新数据', () => {
+  it('旧品种的价不再给：没有报价就没有价格', () => {
+    noteLastClose('s1', { latest: true, bar: { close: 3583.4 } as never, precision: 1 }, 'XAUUSDT-PERP.OKX')
+    expect(lastCloseOf('s1', 'XAUUSDT-PERP.OKX')?.close).toBe(3583.4)
+    expect(lastCloseOf('s1', '600519.XSHG')).toBeNull()
+    noteLastClose('s1', null)
+  })
+})

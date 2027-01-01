@@ -689,6 +689,11 @@ msgstr "{0} sealed consecutive limit-up #{1}."
 msgid "{0} 封板"
 msgstr "{0}, sealed"
 
+#. placeholder {0}: sourceName(id)
+#: src/shell/onboarding/Onboarding.tsx
+msgid "{0} 已接通"
+msgstr ""
+
 #. placeholder {0}: rotationAt.clock
 #. placeholder {1}: Math.round(rotationAt.value * 100)
 #: src/analysis/adapters/BoardRotationView.tsx
@@ -4154,6 +4159,7 @@ msgstr "90 days"
 
 #: src/analysis/tool-groups.ts
 #: src/shell/connections/use-paper-accounts.ts
+#: src/shell/onboarding/Onboarding.tsx
 msgid "A 股"
 msgstr "China A-shares"
 
@@ -4294,6 +4300,10 @@ msgstr "China A-share data sources"
 #: src/analysis/board.ts
 msgid "A 股盘面"
 msgstr "A-share market"
+
+#: src/shell/onboarding/paper-start.ts
+msgid "A 股练习"
+msgstr ""
 
 #: src/connections/sources/dataset-names.ts
 msgid "A 股行情快照"
@@ -6583,6 +6593,7 @@ msgstr "Next week"
 msgid "下一收盘触发"
 msgstr "Triggers at next close"
 
+#: src/shell/onboarding/Onboarding.tsx
 #: src/shell/workspace/WorkspaceTourCard.tsx
 msgid "下一步"
 msgstr "Next"
@@ -7428,6 +7439,7 @@ msgstr "Buy"
 
 #: src/analysis/adapters/TimelineStrip.tsx
 #: src/shell/alerts/AlertToasts.tsx
+#: src/shell/settings/CustomColorRow.tsx
 msgid "买"
 msgstr "Buy"
 
@@ -8214,6 +8226,7 @@ msgid "从顶栏隐藏（仍固定着）"
 msgstr "Hide from the top bar (stays pinned)"
 
 #: src/shell/AccountSummary.tsx
+#: src/shell/onboarding/FirstTrade.tsx
 msgid "仓位"
 msgstr "Positions"
 
@@ -8324,6 +8337,10 @@ msgstr "Code widgets"
 #: src/shell/settings/McpTokens.tsx
 msgid "令牌已经发满了，先作废不用的。"
 msgstr "Token limit reached; revoke unused tokens first."
+
+#: src/shell/onboarding/FirstTrade.tsx
+msgid "以后再说"
+msgstr ""
 
 #: src/workspace/close/CloseConfirmDialog.tsx
 msgid "以后都不问"
@@ -8574,6 +8591,10 @@ msgstr "Revoke {0}"
 #: src/shell/Gate.tsx
 msgid "你不在的时候"
 msgstr "While you were away"
+
+#: src/shell/onboarding/Onboarding.tsx
+msgid "你做什么市场？"
+msgstr ""
 
 #: src/shell/settings/PagesSettingsPage.tsx
 msgid "你在 {when} 停用"
@@ -8953,6 +8974,10 @@ msgstr "Enter codes first (600519, 000001.XSHE and sh688981 all work)."
 #: src/shell/menus/quick-search-model.ts
 msgid "先打开一张图表"
 msgstr "Open a chart first"
+
+#: src/shell/onboarding/Onboarding.tsx
+msgid "先用模拟账户"
+msgstr ""
 
 #: src/connections/agent/alice-sim.ts
 msgid "先看哪个周期的走势？"
@@ -10751,6 +10776,10 @@ msgstr "Create"
 msgid "创建提醒"
 msgstr "Create alert"
 
+#: src/shell/menus/MainMenu.tsx
+msgid "初始设置"
+msgstr ""
+
 #: src/shell/connections/PaperAccountForm.tsx
 msgid "初始资金"
 msgstr "Initial capital"
@@ -11568,6 +11597,7 @@ msgstr "Single-category backup"
 
 #: src/analysis/adapters/TimelineStrip.tsx
 #: src/shell/alerts/AlertToasts.tsx
+#: src/shell/settings/CustomColorRow.tsx
 msgid "卖"
 msgstr "Sell"
 
@@ -14152,6 +14182,10 @@ msgstr "Forex"
 msgid "market.scope.forex.name"
 msgstr "Forex"
 
+#: src/shell/onboarding/Onboarding.tsx
+msgid "外汇黄金"
+msgstr ""
+
 #: src/shell/settings/settings-pages.ts
 msgid "外观"
 msgstr "Appearance"
@@ -16036,6 +16070,7 @@ msgstr "Connected Agents"
 #: src/shell/connections/ConnectionRow.tsx
 #: src/shell/connections/PaperAccountRows.tsx
 #: src/shell/menus/SymbolSearch.tsx
+#: src/shell/onboarding/Onboarding.tsx
 msgid "已连接"
 msgstr "Connected"
 
@@ -16185,6 +16220,10 @@ msgstr "Currency"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.currencyMismatch"
 msgstr "The currency must match the quote currency of the instrument ({quote}): replay trading has no currency conversion"
+
+#: src/shell/onboarding/FirstTrade.tsx
+msgid "市价"
+msgstr "Market"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
@@ -17442,6 +17481,7 @@ msgstr "Reset trading bar"
 
 #: src/analysis/adapters/AuctionRulesDialog.tsx
 #: src/analysis/adapters/FormulaHeader.tsx
+#: src/shell/settings/AppearanceSettingsPage.tsx
 #: src/shell/settings/HotkeySettingsPage.tsx
 msgid "恢复默认"
 msgstr "Reset"
@@ -17631,6 +17671,10 @@ msgstr "Fills, orders and cash flows go into a pending-confirmation batch first;
 #: src/panels/catalog.ts
 msgid "panel.tradesLiquidations.title"
 msgstr "Trades & Liquidations"
+
+#: src/shell/onboarding/FirstTrade.tsx
+msgid "成交了，仓位和盈亏在这里"
+msgstr ""
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "成交价"
@@ -18716,6 +18760,10 @@ msgstr "KATANA built-in analysis tool · Full-day two-market turnover estimated 
 msgid "按这个标识预览"
 msgstr "Preview with this id"
 
+#: src/shell/onboarding/FirstTrade.tsx
+msgid "按这里，下第一笔模拟单"
+msgstr ""
+
 #: src/analysis/ashare-tools.ts
 msgid "按连板数分组的涨停股：封单额、首封时刻、开板次数，组头写晋级 k/n，未晋级的放组尾；带封板率与晋级率"
 msgstr "Limit-up stocks grouped by consecutive boards: seal value, first-seal time and opens; group headers show promoted k/n and stocks that failed to follow sit at the end; with seal and promotion rates"
@@ -19793,6 +19841,10 @@ msgstr "Count badges"
 
 #: src/analysis/pine/diagnostics.ts
 msgid "数字格式不正确，请检查小数点或数字写法"
+msgstr ""
+
+#: src/shell/onboarding/Onboarding.tsx
+msgid "数字货币"
 msgstr ""
 
 #: src/analysis/RawDataView.tsx
@@ -21852,6 +21904,7 @@ msgid "desktop.service.crashed.restartFailed"
 msgstr "The local service could not be restarted: {reason}"
 
 #: src/shell/connections/PaperAccountRows.tsx
+#: src/shell/onboarding/Onboarding.tsx
 #: src/shell/settings/backup-texts.ts
 #: src/shell/settings/BackupSection.tsx
 #: src/workspace/backup/backup-sources.ts
@@ -23390,6 +23443,10 @@ msgstr "Looking for the local service…"
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.levels.busy"
+msgstr ""
+
+#: src/shell/onboarding/Onboarding.tsx
+msgid "正在接通行情"
 msgstr ""
 
 #: src/shell/settings/PacksSettingsPage.tsx
@@ -25216,6 +25273,7 @@ msgid "涉及股票"
 msgstr "Stocks"
 
 #: src/analysis/adapters/NextSealView.tsx
+#: src/shell/settings/CustomColorRow.tsx
 msgid "涨"
 msgstr "Up"
 
@@ -25594,6 +25652,11 @@ msgstr "Breadth by day"
 msgid "涨跌列"
 msgstr "Change columns"
 
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "涨跌和下单按钮的颜色"
+msgstr ""
+
 #: src/connections/agent/agent-trust.ts
 msgid "涨跌家数"
 msgstr "Market breadth"
@@ -25636,10 +25699,9 @@ msgstr "Change distribution (stocks)"
 msgid "涨跌幅档位"
 msgstr "Price limit band"
 
-#: src/shell/settings/AppearanceSettingsPage.tsx
-#: src/shell/settings/settings-pages.ts
-msgid "涨跌颜色"
-msgstr "Up/down colors"
+#: src/shell/onboarding/Onboarding.tsx
+msgid "涨跌用什么颜色？"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -26427,6 +26489,10 @@ msgstr ""
 msgid "用于对话中"
 msgstr ""
 
+#: src/shell/onboarding/Onboarding.tsx
+msgid "用哪个账户？"
+msgstr ""
+
 #: src/shell/ReplayOrderDialog.tsx
 msgid "用回放账户下"
 msgstr "Use replay account"
@@ -26984,6 +27050,10 @@ msgstr "Real fills"
 #: src/connections/agent/alice-sim.ts
 msgid "真正的分析要连上本机的 OpenAlice。"
 msgstr "Real analysis needs a connection to the local OpenAlice."
+
+#: src/shell/onboarding/FirstTrade.tsx
+msgid "知道了"
+msgstr "Got it"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -27869,7 +27939,7 @@ msgstr "The system keychain is unavailable, so keys cannot be saved (on Linux, i
 msgid "desktop.vault.keychainError"
 msgstr "The system keychain failed, so keys cannot be saved (see the desktop shell log for details)"
 
-#: src/shell/settings/AppearanceSettingsPage.tsx
+#: src/shell/settings/scheme-names.ts
 msgid "红涨绿跌"
 msgstr "Red up, green down"
 
@@ -27920,6 +27990,7 @@ msgid "线往左平移了 {waits} 根，要等后面 {waits} 根也走完"
 msgstr "The line is shifted {waits} bars left, so this waits for {waits} more bars to close"
 
 #: src/shell/connections/PaperAccountForm.tsx
+#: src/shell/onboarding/paper-start.ts
 msgid "练习"
 msgstr "Practice"
 
@@ -28200,10 +28271,6 @@ msgstr "KATANA built-in analysis tool · Regime score trend over a sentiment-cyc
 #: src/analysis/ashare-tools.ts
 msgid "综合分走势与五档界线，下方色带是情绪周期阶段，底下是涨停、跌停、最高连板、2 板及以上、晋级率与封板率的分项走势"
 msgstr "Regime score over time with the five level lines and a sentiment-cycle band; below it, limit-ups, limit-downs, top streak, 2+ boards, promotion rate and seal rate"
-
-#: src/shell/settings/AppearanceSettingsPage.tsx
-msgid "绿涨红跌"
-msgstr "Green up, red down"
 
 #: src/analysis/adapters/AuctionDeskView.tsx
 msgid "绿盘"
@@ -28926,6 +28993,7 @@ msgstr "Custom"
 
 #: src/analysis/adapters/DateRangeField.tsx
 #: src/shell/settings/NetworkSettingsPage.tsx
+#: src/shell/settings/scheme-names.ts
 msgid "自定义"
 msgstr "Custom"
 
@@ -29236,6 +29304,10 @@ msgstr "Behind"
 msgid "ledger.store.saveFailed"
 msgstr "Saving failed; this change did not take effect ({error})"
 
+#: src/shell/settings/scheme-names.ts
+msgid "蓝红"
+msgstr ""
+
 #. placeholder {0}: answer.thin.total
 #. placeholder {1}: rate(answer.thin.total, answer.thin.opened)
 #: src/analysis/adapters/SealBoardView.tsx
@@ -29369,6 +29441,10 @@ msgstr "Quotes"
 #: src/analysis/adapters/SentimentView.tsx
 msgid "行情没取到"
 msgstr "Quotes could not be loaded"
+
+#: src/shell/onboarding/Onboarding.tsx
+msgid "行情没连上"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
@@ -30966,6 +31042,10 @@ msgstr ""
 msgid "hotkey.chart.footprint.deltaProfile.name"
 msgstr "Footprint display: Delta profile"
 
+#: src/shell/settings/CustomColorRow.tsx
+msgid "跌"
+msgstr ""
+
 #: src/analysis/market-trend-tools.ts
 msgid "跌 >5%"
 msgstr "Down > 5%"
@@ -31142,16 +31222,6 @@ msgstr "Merge with the pane on the right"
 msgid "跟左边的格子合并"
 msgstr "Merge with the pane on the left"
 
-#: src/shell/settings/AppearanceSettingsPage.tsx
-msgid "跟市场"
-msgstr "Follow market"
-
-#: src/shell/settings/AppearanceSettingsPage.tsx
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "跟市场（默认）或选定一种"
-msgstr ""
-
 #: src/time/zone-list.ts
 msgid "跟电脑一致"
 msgstr "Same as this computer"
@@ -31251,6 +31321,7 @@ msgstr "Dive moves"
 msgid "跳空顺势进场，同色 K 线加仓，止盈止损各 10 个最小价位，每天最多成交 5 笔"
 msgstr "Enters with the gap, adds on same-colour bars, take profit and stop loss 10 ticks each, at most 5 fills a day"
 
+#: src/shell/onboarding/Onboarding.tsx
 #: src/shell/workspace/WorkspaceTourCard.tsx
 msgid "跳过"
 msgstr "Skip"
@@ -33145,8 +33216,13 @@ msgid "ledger.where.thisTrade"
 msgstr "This trade"
 
 #: src/shell/Gate.tsx
+#: src/shell/onboarding/Onboarding.tsx
 msgid "进入工作台"
 msgstr "Enter workspace"
+
+#: src/shell/onboarding/Onboarding.tsx
+msgid "进去后绑定"
+msgstr ""
 
 #. placeholder {0}: today.included
 #: src/analysis/adapters/FearGreedBoardView.tsx
@@ -33632,6 +33708,10 @@ msgstr "The chosen data source {source} is gone"
 msgid "service.ashare.route.noIntervals"
 msgstr "The chosen data source offers no bar intervals"
 
+#: src/shell/onboarding/FirstTrade.tsx
+msgid "选市价，马上成交"
+msgstr ""
+
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "选择 .po 文件"
 msgstr "Choose a .po file"
@@ -34006,7 +34086,9 @@ msgstr "The config has {0} problems to fix"
 msgid "配置里没有写任何数据集"
 msgstr "The config does not list any dataset"
 
+#: src/shell/settings/AppearanceSettingsPage.tsx
 #: src/shell/settings/packs-model.ts
+#: src/shell/settings/settings-pages.ts
 msgid "配色"
 msgstr "Colors"
 
@@ -34154,6 +34236,7 @@ msgstr "Importance {level}"
 #: src/shell/connections/AshareRoutingPane.tsx
 #: src/shell/connections/ConnectionRow.tsx
 #: src/shell/Gate.tsx
+#: src/shell/onboarding/Onboarding.tsx
 #: src/shell/trade-review/TradeChart.tsx
 #: src/ui/loading-texts.ts
 msgid "重试"

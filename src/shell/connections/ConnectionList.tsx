@@ -334,7 +334,8 @@ export function ConnectionList({
   }
 
   // 关掉窄窗：从选提供方那一页点开的留在那一页，可以换一家。加好了才回列表。
-  const quitAdding = () => setPick(null)
+  // 别处直接点进某一家的表单：不填了就回原处，不把没要看的连接列表留在后面。
+  const quitAdding = () => (fromEntry && formToOpen(add) !== null ? onClose() : setPick(null))
   const finishAdding = () => {
     setPick(null)
     onPicking(null)

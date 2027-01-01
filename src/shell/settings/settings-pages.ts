@@ -87,9 +87,9 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
       },
       {
         id: 'updown',
-        title: msg`涨跌颜色`,
+        title: msg`配色`,
         description: msg({
-          message: '跟市场（默认）或选定一种',
+          message: '涨跌和下单按钮的颜色',
           context: 'tooltip',
         }),
       },

@@ -10,7 +10,7 @@ import { WorkspaceTourCard } from './WorkspaceTourCard'
 
 // 工作区教程（#2290）：照 OKX 网页版的 3 步工作区引导（2026-11-23 实测），卡片贴着这一步讲的真实元素出现，元素外面画一圈高亮。
 // 浮层皮肤照设计稿 Overlays（components/Overlays/README.md：Popover 材质、从目标处升起、不做超过 40% 的遮罩变暗）：
-// 这里不加遮罩，也不挡操作，点卡片外面不关；「跳过」「完成」或焦点在卡片里时按 Esc 关掉，由外壳记成看过（个人偏好 workspaceTourSeen）。
+// 这里不加遮罩，也不挡操作，点卡片外面不关；「跳过」「完成」或焦点在卡片里时按 Esc 关掉，由外壳收起。
 //
 // 定位只用 Radix 的 Popper（Popover 底下定位的那一层，radix-ui/internal），不用 Popover：Popover 的内容是 DismissableLayer，
 // 它在 document 的捕获阶段收 Esc，卡片是最上层时焦点在卡片外按 Esc 也被它 preventDefault，工作区里看 defaultPrevented 的 Esc

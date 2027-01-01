@@ -16,6 +16,8 @@ import {
 import { PaneLayout } from './PaneLayout'
 import { openMenuPanel } from '../open-menu-panel'
 import { currentSymbol } from '../current-symbol'
+import { changeWidgetSymbol } from '../model'
+import { usePreviewSymbol } from '../preview-symbol'
 import { isHotkey } from '../../hotkeys/match'
 import { usePackCatalog } from '../../panels/pack-catalog'
 import type { CatalogItem } from '../../panels/catalog'
@@ -77,7 +79,7 @@ const NO_MARKS: readonly string[] = []
 /** 活动面板：组装 PanelContext（UI 与 Agent 共用的 dispatch），渲染工具条、主体（右边按需停靠设置栏）和面板的对话框。主体出错只坏它自己（PanelBoundary）。 */
 function ActivePanel({
   workspace,
-  widget,
+  widget: stored,
   controller,
   openDialog,
   frame,
@@ -88,6 +90,8 @@ function ActivePanel({
   openDialog: (dialog: ShellDialog) => void
   frame: Omit<Parameters<typeof PaneFrame>[0], 'toolbar' | 'children' | 'ctx'>
 }) {
+  const preview = usePreviewSymbol()
+  const widget = preview && (stored.symbol || stored.kind === 'chart') ? changeWidgetSymbol(stored, preview) : stored
   const book = useSelector(controller.store, (state) => state.templates[widget.kind]) ?? EMPTY_BOOK
   const history = useSelector(controller.store, (state) => state.history[widget.id])
   // 设置栏开着、又是这个面板的：看哪一页（面板状态，走 panelAction，一次只开一个，见 store 的 settings 动作）。

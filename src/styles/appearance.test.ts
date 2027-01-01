@@ -7,7 +7,6 @@ import {
   ashareUpDown,
   decodeAppearance,
   DEFAULT_APPEARANCE,
-  DEFAULT_RENDERING,
   DEFAULT_THEME,
   THEMES,
 } from './appearance'
@@ -141,11 +140,7 @@ describe('applyAppearance', () => {
 
   it('没选过涨跌颜色：整个界面绿涨红跌，A 股看板那一块自己写红涨绿跌；选过的哪里都照选的', () => {
     const root = fakeRoot()
-    applyAppearance(
-      root,
-      { theme: 'graphite', updownChoice: 'auto', reduceTransparency: false, palette: null, ...DEFAULT_RENDERING },
-      false,
-    )
+    applyAppearance(root, { ...DEFAULT_APPEARANCE, theme: 'graphite' }, false)
     expect(root.dataset.updown).toBe('intl')
     expect([ashareUpDown('auto'), ashareUpDown('intl'), ashareUpDown('cn')]).toEqual(['cn', undefined, undefined])
   })

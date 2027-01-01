@@ -135,10 +135,7 @@ export function ChartClickTrading({ api, ctx, plot, grid }: Props) {
       }}
     >
       {pair.map(({ side, orderType, price }, index) => (
-        <span
-          key={side}
-          style={{ background: side === 'buy' ? 'var(--signal-green)' : 'var(--signal-red)', paddingInline: 4 }}
-        >
+        <span key={side} style={{ background: side === 'buy' ? 'var(--bid)' : 'var(--ask)', paddingInline: 4 }}>
           {index === 0 ? t`左键` : t`右键`} {side === 'buy' ? t`买入` : t`卖出`}
           {orderKind(orderType)} {Number(price).toFixed(precision)}
         </span>
