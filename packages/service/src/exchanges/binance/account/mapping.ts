@@ -285,7 +285,7 @@ export type DepositHistoryRaw = {
   id?: string
   amount: string
   coin: string
-  /** 0=pending, 1=success, 6=credited but cannot withdraw（均已入账现货钱包）, 7=Wrong Deposit, 8=Waiting User Confirm。 */
+  /** 0=pending, 1=success, 2=rejected, 6=credited but cannot withdraw（均已入账现货钱包）, 7=Wrong Deposit, 8=Waiting User Confirm。 */
   status: number
   insertTime?: number
   completeTime?: number
@@ -367,10 +367,10 @@ export function reportedBinanceDeposit(raw: DepositHistoryRaw): ReportedCashflow
   }
 }
 
-/** 币安现货充值若尚未到达终态（0=pending、8=Waiting User Confirm 等），返回其提交时间以持续跟踪。 */
+/** 币安现货充值若尚未到达终态（非 1=success / 2=rejected / 6=credited / 7=Wrong Deposit），返回其提交时间以持续跟踪。 */
 export function pendingBinanceDeposit(raw: DepositHistoryRaw): PendingBinanceTransfer | null {
   if (raw.walletType !== undefined && raw.walletType !== 0) return null
-  if (raw.status === 1 || raw.status === 6 || raw.status === 7) return null
+  if (raw.status === 1 || raw.status === 2 || raw.status === 6 || raw.status === 7) return null
   const id = raw.id?.trim()
   const submittedAt = raw.insertTime
   if (!id || typeof submittedAt !== 'number' || !Number.isSafeInteger(submittedAt) || submittedAt <= 0) return null
