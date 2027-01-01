@@ -84,16 +84,11 @@ import {
   SaveTemplateDialog,
   TemplateLibraryDialog,
   WorkspaceManagerDialog,
+  FirstTrade,
   Onboarding,
   WorkspaceTour,
 } from './shell-overlays'
-import {
-  finishOnboarding,
-  firstChart,
-  MARKET_SYMBOL,
-  onboardingPending,
-  templatesFor,
-} from './onboarding/onboarding-model'
+import { applySetup, finishOnboarding, onboardingPending } from './onboarding/onboarding-model'
 import { StockPreviewSlot } from './StockPreviewSlot'
 import { RunCenterButton } from './menus/RunCenterButton'
 import { TrialBar } from './TrialBar'
@@ -192,6 +187,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const quickSearch = searchState === 'open'
   // 初始化界面：全新的第一次打开时弹（onboarding-model.ts），菜单 › 帮助 › 初始设置 再开。
   const [setup, setSetup] = useState(onboardingPending)
+  /** 引导刚给开好的模拟账户：带着下第一笔。 */
+  const [firstTrade, setFirstTrade] = useState<string | null>(null)
   // 工作区教程（#2290）：菜单 › 帮助 › 工作区教程（session 换 key，每次从第 1 步开始）。
   const [tourAgain, setTourAgain] = useState<{ session: number } | null>(null)
   // 对话框关上以后焦点回到打开它的控件（#471）：从没有对话框到有的那一刻记下是谁点的；对话框之间互相跳（品种搜索里点「连接」）不改记录。
@@ -203,7 +200,9 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     },
     [dialog],
   )
+  const closeFirstTrade = () => setFirstTrade(null)
   const closeSetup = () => {
+    delete document.documentElement.dataset.onbBoot
     finishOnboarding()
     setSetup(false)
   }
@@ -815,6 +814,15 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           returnFocus={() => document.querySelector<HTMLElement>('.kc-menu-trigger')}
         />
       )}
+      {firstTrade && !setup && (
+        <FirstTrade
+          when
+          controller={controller}
+          account={firstTrade}
+          onDismiss={closeFirstTrade}
+          onClose={closeFirstTrade}
+        />
+      )}
       {setup && (
         <Onboarding
           when
@@ -824,22 +832,10 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           openDialog={showDialog}
           onClose={closeSetup}
           onApply={(markets) => {
-            // 已经有从这份模板开的工作区就切过去，没有才新开；别的工作区一个都不动。
-            const ids = templatesFor(markets).map(
-              (template) =>
-                state.workspaces.find((item) => item.origin?.kind === 'template' && item.origin.template === template)
-                  ?.id ?? controller.createWorkspaceFromTemplate(`ws-${crypto.randomUUID()}`, template),
-            )
-            if (ids[0]) go(ids[0])
-            // 交易台的图停在引导里看到的品种上。品种目录还没到时图是空的，这里补上，不让人进去看到「选择品种」。
-            const symbol = markets.has('crypto')
-              ? MARKET_SYMBOL.crypto
-              : markets.has('forex')
-                ? MARKET_SYMBOL.forex
-                : null
-            const chart = symbol ? firstChart(controller) : undefined
-            if (chart && symbol) controller.panelAction(chart, { type: 'symbol', symbol })
+            const first = applySetup(controller, markets, onboardingPending())
+            if (first) go(first)
           }}
+          onPaper={setFirstTrade}
         />
       )}
     </div>

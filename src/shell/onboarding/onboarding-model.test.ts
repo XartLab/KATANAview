@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { StoragePort } from '../../workspace/model'
-import { ONBOARDING_KEY, onboardingAtBoot, providersFor, templatesFor } from './onboarding-model'
+import type { ConsoleController } from '../../workspace/store'
+import {
+  applySetup,
+  MARKET_SYMBOL,
+  ONBOARDING_KEY,
+  onboardingAtBoot,
+  providersFor,
+  templatesFor,
+} from './onboarding-model'
 import { stageLayout } from './stage'
 
 const keys = { workspace: 'ws', prefs: 'prefs' }
@@ -60,5 +68,46 @@ describe('舞台缩放', () => {
     expect(narrow).toMatchObject({ column: 340, x: 404 })
     expect(narrow.scale).toBeCloseTo(0.713, 2)
     expect(narrow.y).toBeCloseTo((720 - 720 * narrow.scale) / 2, 5)
+  })
+})
+
+describe('引导走完', () => {
+  const desk = (id: string) => ({
+    id,
+    origin: { kind: 'template', template: 'trading-desk' },
+    layout: { panes: [{ widgets: [{ id: `${id}-chart`, kind: 'chart', symbol: 'ETHUSDT-PERP.OKX' }] }] },
+  })
+  const run = (active: string, markets: ('crypto' | 'forex' | 'cn')[], firstRun: boolean, ids = ['desk', 'other']) => {
+    const workspaces = ids.map(desk)
+    if (workspaces[1]) workspaces[1].origin = { kind: 'template', template: 'blank' }
+    const actions: unknown[] = []
+    const made: unknown[] = []
+    const controller = {
+      store: { state: { workspace: { workspaces, activeWorkspaceId: active } } },
+      activeWorkspace: () => workspaces.find((item) => item.id === active),
+      panelAction: (...action: unknown[]) => void actions.push(action),
+      createWorkspaceFromTemplate: (_id: string, template: string, symbol?: string) => {
+        made.push([template, symbol])
+        return `new-${template}`
+      },
+    } as unknown as ConsoleController
+    return { go: applySetup(controller, new Set(markets), firstRun), actions, made }
+  }
+
+  it('老用户重走：人在交易台或别的工作区里，图上的品种都不动', () => {
+    expect(run('desk', ['crypto'], false)).toEqual({ go: 'desk', actions: [], made: [] })
+    expect(run('other', ['crypto'], false)).toEqual({ go: 'desk', actions: [], made: [] })
+    expect(run('other', ['crypto'], true).actions).toEqual([])
+  })
+
+  it('第一次打开：交易台的图停在选的市场上，外汇加 A 股时也一样', () => {
+    const { go, actions, made } = run('desk', ['forex', 'cn'], true)
+    expect(go).toBe('desk')
+    expect(actions).toEqual([['desk-chart', { type: 'symbol', symbol: MARKET_SYMBOL.forex }]])
+    expect(made).toEqual([['cn-overview', undefined]])
+  })
+
+  it('没有交易台就带着品种新开', () => {
+    expect(run('x', ['crypto'], false, []).made).toEqual([['trading-desk', MARKET_SYMBOL.crypto]])
   })
 })

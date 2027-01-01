@@ -76,7 +76,11 @@ export function endPreview() {
   setPreviewSymbol(null)
 }
 
-export function switchPreview(chart: PreviewChart, symbol: string | null, settled: () => void): () => void {
+export function switchPreview(
+  chart: PreviewChart,
+  symbol: string | null,
+  settled: (arrived: boolean) => void,
+): () => void {
   // 现在这张图本来就没画出来时没有可保住的旧画面，直接换。
   if (symbol !== showing && ready(chart, showing)) freeze()
   setPreviewSymbol(symbol)
@@ -95,7 +99,7 @@ export function switchPreview(chart: PreviewChart, symbol: string | null, settle
       return
     } else if (waited < GIVE_UP_MS) return
     fadeCover()
-    settled()
+    settled(wanted === symbol)
     stop()
   }, POLL_MS)
   return stop

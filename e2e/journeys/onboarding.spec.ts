@@ -50,6 +50,11 @@ test('键盘走完三步，放大后的布局尺寸与平时一致', async ({ pa
   await expect(page.locator('html')).not.toHaveAttribute('data-onb')
   await expect(page).toHaveURL(/#\/w\//)
   await expect(page.locator('.kc-pane').first()).toBeVisible()
+  // 选的是模拟账户：进来就已经开好、选上，下单面板不再是「没有能下单的账户」。
+  await expect(page.getByText('没有能下单的账户')).toHaveCount(0, { timeout: 15_000 })
+  const guide = page.locator('.kc-first-trade')
+  await guide.getByRole('button', { name: '以后再说' }).click()
+  await expect(guide).toHaveCount(0)
   const after = await paneBoxes(page)
   await page.reload()
   await expect(page.locator('.kc-pane').first()).toBeVisible()

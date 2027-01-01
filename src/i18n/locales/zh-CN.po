@@ -689,6 +689,11 @@ msgstr "{0} 封在第 {1} 板。"
 msgid "{0} 封板"
 msgstr "{0} 封板"
 
+#. placeholder {0}: sourceName(id)
+#: src/shell/onboarding/Onboarding.tsx
+msgid "{0} 已接通"
+msgstr "{0} 已接通"
+
 #. placeholder {0}: rotationAt.clock
 #. placeholder {1}: Math.round(rotationAt.value * 100)
 #: src/analysis/adapters/BoardRotationView.tsx
@@ -4295,6 +4300,10 @@ msgstr "A 股数据源"
 #: src/analysis/board.ts
 msgid "A 股盘面"
 msgstr "A 股盘面"
+
+#: src/shell/onboarding/paper-start.ts
+msgid "A 股练习"
+msgstr "A 股练习"
 
 #: src/connections/sources/dataset-names.ts
 msgid "A 股行情快照"
@@ -8217,6 +8226,7 @@ msgid "从顶栏隐藏（仍固定着）"
 msgstr "从顶栏隐藏（仍固定着）"
 
 #: src/shell/AccountSummary.tsx
+#: src/shell/onboarding/FirstTrade.tsx
 msgid "仓位"
 msgstr "仓位"
 
@@ -8327,6 +8337,10 @@ msgstr "代码部件"
 #: src/shell/settings/McpTokens.tsx
 msgid "令牌已经发满了，先作废不用的。"
 msgstr "令牌已经发满了，先作废不用的。"
+
+#: src/shell/onboarding/FirstTrade.tsx
+msgid "以后再说"
+msgstr "以后再说"
 
 #: src/workspace/close/CloseConfirmDialog.tsx
 msgid "以后都不问"
@@ -16207,6 +16221,10 @@ msgstr "币种"
 msgid "execution.invalid.currencyMismatch"
 msgstr "币种要和品种的计价币一致（{quote}）：回放交易没有汇率换算"
 
+#: src/shell/onboarding/FirstTrade.tsx
+msgid "市价"
+msgstr "市价"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.external.marketPrice"
@@ -17654,6 +17672,10 @@ msgstr "成交、委托、资金流水先进待确认批次；开账户、加品
 msgid "panel.tradesLiquidations.title"
 msgstr "成交与强平"
 
+#: src/shell/onboarding/FirstTrade.tsx
+msgid "成交了，仓位和盈亏在这里"
+msgstr "成交了，仓位和盈亏在这里"
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "成交价"
 msgstr "成交价"
@@ -18737,6 +18759,10 @@ msgstr "按近几日分时节奏估算两市全天成交额，附带昨天涨停
 #: src/shell/connections/ImportPreview.tsx
 msgid "按这个标识预览"
 msgstr "按这个标识预览"
+
+#: src/shell/onboarding/FirstTrade.tsx
+msgid "按这里，下第一笔模拟单"
+msgstr "按这里，下第一笔模拟单"
 
 #: src/analysis/ashare-tools.ts
 msgid "按连板数分组的涨停股：封单额、首封时刻、开板次数，组头写晋级 k/n，未晋级的放组尾；带封板率与晋级率"
@@ -23419,6 +23445,10 @@ msgstr "正在找本机服务…"
 msgid "execution.levels.busy"
 msgstr "正在换档，请等场所确认"
 
+#: src/shell/onboarding/Onboarding.tsx
+msgid "正在接通行情"
+msgstr "正在接通行情"
+
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "正在撤掉…"
 msgstr "正在撤掉…"
@@ -27021,6 +27051,10 @@ msgstr "真实成交"
 msgid "真正的分析要连上本机的 OpenAlice。"
 msgstr "真正的分析要连上本机的 OpenAlice。"
 
+#: src/shell/onboarding/FirstTrade.tsx
+msgid "知道了"
+msgstr "知道了"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.draw.rectangle.name"
@@ -27956,6 +27990,7 @@ msgid "线往左平移了 {waits} 根，要等后面 {waits} 根也走完"
 msgstr "线往左平移了 {waits} 根，要等后面 {waits} 根也走完"
 
 #: src/shell/connections/PaperAccountForm.tsx
+#: src/shell/onboarding/paper-start.ts
 msgid "练习"
 msgstr "练习"
 
@@ -33672,6 +33707,10 @@ msgstr "选定的数据源 {source} 不在了"
 #: packages/service/src/exchanges/ashare/router.ts
 msgid "service.ashare.route.noIntervals"
 msgstr "选定的数据源没有给出任何 K 线周期"
+
+#: src/shell/onboarding/FirstTrade.tsx
+msgid "选市价，马上成交"
+msgstr "选市价，马上成交"
 
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "选择 .po 文件"

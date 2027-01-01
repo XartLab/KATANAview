@@ -689,6 +689,11 @@ msgstr "{0} sealed consecutive limit-up #{1}."
 msgid "{0} 封板"
 msgstr "{0}, sealed"
 
+#. placeholder {0}: sourceName(id)
+#: src/shell/onboarding/Onboarding.tsx
+msgid "{0} 已接通"
+msgstr ""
+
 #. placeholder {0}: rotationAt.clock
 #. placeholder {1}: Math.round(rotationAt.value * 100)
 #: src/analysis/adapters/BoardRotationView.tsx
@@ -4295,6 +4300,10 @@ msgstr "China A-share data sources"
 #: src/analysis/board.ts
 msgid "A 股盘面"
 msgstr "A-share market"
+
+#: src/shell/onboarding/paper-start.ts
+msgid "A 股练习"
+msgstr ""
 
 #: src/connections/sources/dataset-names.ts
 msgid "A 股行情快照"
@@ -8217,6 +8226,7 @@ msgid "从顶栏隐藏（仍固定着）"
 msgstr "Hide from the top bar (stays pinned)"
 
 #: src/shell/AccountSummary.tsx
+#: src/shell/onboarding/FirstTrade.tsx
 msgid "仓位"
 msgstr "Positions"
 
@@ -8327,6 +8337,10 @@ msgstr "Code widgets"
 #: src/shell/settings/McpTokens.tsx
 msgid "令牌已经发满了，先作废不用的。"
 msgstr "Token limit reached; revoke unused tokens first."
+
+#: src/shell/onboarding/FirstTrade.tsx
+msgid "以后再说"
+msgstr ""
 
 #: src/workspace/close/CloseConfirmDialog.tsx
 msgid "以后都不问"
@@ -16207,6 +16221,10 @@ msgstr "Currency"
 msgid "execution.invalid.currencyMismatch"
 msgstr "The currency must match the quote currency of the instrument ({quote}): replay trading has no currency conversion"
 
+#: src/shell/onboarding/FirstTrade.tsx
+msgid "市价"
+msgstr "Market"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.external.marketPrice"
@@ -17654,6 +17672,10 @@ msgstr "Fills, orders and cash flows go into a pending-confirmation batch first;
 msgid "panel.tradesLiquidations.title"
 msgstr "Trades & Liquidations"
 
+#: src/shell/onboarding/FirstTrade.tsx
+msgid "成交了，仓位和盈亏在这里"
+msgstr ""
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "成交价"
 msgstr "Fill price"
@@ -18737,6 +18759,10 @@ msgstr "KATANA built-in analysis tool · Full-day two-market turnover estimated 
 #: src/shell/connections/ImportPreview.tsx
 msgid "按这个标识预览"
 msgstr "Preview with this id"
+
+#: src/shell/onboarding/FirstTrade.tsx
+msgid "按这里，下第一笔模拟单"
+msgstr ""
 
 #: src/analysis/ashare-tools.ts
 msgid "按连板数分组的涨停股：封单额、首封时刻、开板次数，组头写晋级 k/n，未晋级的放组尾；带封板率与晋级率"
@@ -23419,6 +23445,10 @@ msgstr "Looking for the local service…"
 msgid "execution.levels.busy"
 msgstr ""
 
+#: src/shell/onboarding/Onboarding.tsx
+msgid "正在接通行情"
+msgstr ""
+
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "正在撤掉…"
 msgstr "Removing…"
@@ -27021,6 +27051,10 @@ msgstr "Real fills"
 msgid "真正的分析要连上本机的 OpenAlice。"
 msgstr "Real analysis needs a connection to the local OpenAlice."
 
+#: src/shell/onboarding/FirstTrade.tsx
+msgid "知道了"
+msgstr "Got it"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.draw.rectangle.name"
@@ -27956,6 +27990,7 @@ msgid "线往左平移了 {waits} 根，要等后面 {waits} 根也走完"
 msgstr "The line is shifted {waits} bars left, so this waits for {waits} more bars to close"
 
 #: src/shell/connections/PaperAccountForm.tsx
+#: src/shell/onboarding/paper-start.ts
 msgid "练习"
 msgstr "Practice"
 
@@ -33672,6 +33707,10 @@ msgstr "The chosen data source {source} is gone"
 #: packages/service/src/exchanges/ashare/router.ts
 msgid "service.ashare.route.noIntervals"
 msgstr "The chosen data source offers no bar intervals"
+
+#: src/shell/onboarding/FirstTrade.tsx
+msgid "选市价，马上成交"
+msgstr ""
 
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "选择 .po 文件"

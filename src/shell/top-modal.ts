@@ -34,5 +34,6 @@ export function useTopModal(): HTMLElement | null {
 
 /** popover 挂上就升到顶层：不被弹窗裁切，也排在遮罩上面。 */
 export function raise(element: HTMLElement | null) {
-  if (element && !element.matches(':popover-open')) element.showPopover()
+  // 对话框正好在这一刻关掉：元素已经不在页面上，没有可抬的。
+  if (element?.isConnected && !element.matches(':popover-open')) element.showPopover()
 }

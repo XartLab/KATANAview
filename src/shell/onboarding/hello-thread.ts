@@ -5,7 +5,7 @@
 
 import { scheduleAnimationFrame } from '../../time/ui-clock'
 
-type Point = readonly [number, number]
+export type Point = readonly [number, number]
 
 const SKELETON: readonly Point[] = [
   [-96, 4],
@@ -172,16 +172,16 @@ export function helloLine(width: number, centerX: number, centerY: number): Poin
 }
 
 /** 笔迹从 head 往右抽走：每一点都沿线自己的路走，任何一刻都是一段干净的曲线。 */
-type Route = { points: Point[]; at: number[]; total: number }
+export type Route = { points: Point[]; at: number[]; total: number }
 
-const routeOf = (points: Point[]): Route => {
+export const routeOf = (points: Point[]): Route => {
   const at = [0]
   for (let i = 1; i < points.length; i++) at.push(at[i - 1]! + distance(points[i - 1]!, points[i]!))
   return { points, at, total: at.at(-1)! }
 }
 
 /** 三次贝塞尔，取 count 段。 */
-const curve = (a: Point, b: Point, c: Point, d: Point, count: number): Point[] =>
+export const curve = (a: Point, b: Point, c: Point, d: Point, count: number): Point[] =>
   Array.from({ length: count }, (_, i) => {
     const t = (i + 1) / count
     const u = 1 - t
@@ -296,7 +296,7 @@ export function penTimes(line: readonly Point[]): number[] {
 
 const INK = '#f5f2ec'
 /** 写完以后沿笔迹走一遍的那道光：锦鲤的橙与金。 */
-const light = (k: number) => `rgb(255 ${Math.round(mix(194, 96, k))} ${Math.round(mix(75, 62, k))})`
+export const light = (k: number) => `rgb(255 ${Math.round(mix(194, 96, k))} ${Math.round(mix(75, 62, k))})`
 
 export type Play = { hurry: () => void; stop: () => void }
 

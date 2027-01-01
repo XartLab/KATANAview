@@ -30,6 +30,10 @@ import type { ConsoleController } from '../../workspace/store'
 import { useLocalService } from '../connections/LocalServiceStatus'
 import { PAPER as PAPER_PROVIDER, ProviderMark } from '../connections/ProviderMark'
 import { usePaperAccounts } from '../connections/use-paper-accounts'
+import { textOf } from '../../i18n/text'
+import { at, guideLine, lastCandle, type GuideLine } from './guide-line'
+import { ensurePaperAccounts, PAPER_CASH } from './paper-start'
+import { Candles, Equity, leaveGhost } from './pieces'
 import { CustomColorRow } from '../settings/CustomColorRow'
 import { SCHEME_NAMES } from '../settings/scheme-names'
 import { Intro } from './Intro'
@@ -79,8 +83,11 @@ const LEAVE_MS = 520
 const GRACE_MS = 4000
 const DWELL_MS = 140
 const SETTLE_MS = 460
+const LAND_AFTER_MS = 160
 const PAPER = 'paper'
 const TEXT_FIELD = 'input, textarea, select, [contenteditable="true"]'
+
+const previewChart = () => document.querySelector<HTMLCanvasElement>('.kc-app .kv-chart canvas')
 
 /** 换色走外观唯一的那一处（applyAppearance），只画不存。 */
 function paint(appearance: Appearance) {
@@ -93,12 +100,15 @@ export function Onboarding({
   openDialog,
   onClose,
   onApply,
+  onPaper,
 }: {
   controller: ConsoleController
   summary: ConnectionSummary
   openDialog: (dialog: ShellDialog) => void
   onClose: () => void
   onApply: (markets: ReadonlySet<Market>) => void
+  /** 选了模拟账户、刚给新人开好：带他下第一笔。 */
+  onPaper: (account: string) => void
 }) {
   const { t, i18n } = useLingui()
   const [intro, setIntro] = useState(true)
@@ -111,6 +121,8 @@ export function Onboarding({
   const [waiting, setWaiting] = useState<Market | null>(null)
   const [account, setAccount] = useState(PAPER)
   const [late, setLate] = useState(false)
+  /** 接通过的市场：那一行写着行情来自哪里。 */
+  const [live, setLive] = useState<ReadonlySet<Market>>(() => new Set<Market>(['crypto']))
   const column = useRef<HTMLDivElement>(null)
 
   const appearance = useSelector(controller.store, (state) => state.prefs.appearance)
@@ -129,15 +141,39 @@ export function Onboarding({
     const widgets = controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
     return { id, symbol: widgets.find((widget) => widget.id === id)?.symbol ?? null }
   })
+  /** 从这个市场的图标牵一根线到图上，数据在路上时光一直往前送。 */
+  const wire = useEffectEvent((market: Market): GuideLine | null => {
+    const dialog = column.current?.closest<HTMLElement>('.kc-onb')
+    const row = () => column.current?.querySelector(`[data-market='${market}']`) ?? null
+    return dialog && step === 0 && !intro ? guideLine(dialog, at(row, 1), at(previewChart, 0.86)) : null
+  })
   useEffect(() => {
     const symbol = shown && MARKET_SYMBOL[shown]
-    if (symbol && !sourceFor(symbol, connections ? connections.split(',') : [])) return
+    const reachable = !symbol || sourceFor(symbol, connections ? connections.split(',') : []) !== null
     // 鼠标划过不算，停住才换；换页那一下等新一页进完场再换回来。
     let cancel = () => {}
+    let landing: ReturnType<typeof setTimeout> | undefined
     const timer = setTimeout(
       () => {
+        if (!reachable) {
+          // 上一次换图可能正停在半路：揭开盖子，别把旧画面和等待标记留在那儿。
+          endPreview()
+          return setWaiting(null)
+        }
         setWaiting(shown)
-        cancel = switchPreview(chartNow(), symbol, () => setWaiting(null))
+        const line = shown && wire(shown)
+        const stop = switchPreview(chartNow(), symbol, (arrived) => {
+          setWaiting(null)
+          if (!arrived || !shown) return line?.stop()
+          setLive((old) => (old.has(shown) ? old : new Set(old).add(shown)))
+          // 先让新画面揭开，再去读最后一根 K 线在哪。
+          landing = setTimeout(() => line?.land(lastCandle(previewChart)), LAND_AFTER_MS)
+        })
+        cancel = () => {
+          stop()
+          clearTimeout(landing)
+          line?.stop()
+        }
       },
       peek ? DWELL_MS : SETTLE_MS,
     )
@@ -146,6 +182,11 @@ export function Onboarding({
       cancel()
     }
   }, [shown, connections, sources, peek])
+  const sourceName = (market: Market) => {
+    const source = sourceFor(MARKET_SYMBOL[market], connections ? connections.split(',') : [])
+    // 「OKX（本机服务）」只留前面的名字，怎么接的不用告诉新人。
+    return source ? textOf(source.name).replace(/（.*$/u, '') : null
+  }
   // 收尾、跳过、Esc 都从这里还原：预览的品种与悬停的颜色都不落盘。
   const restore = useEffectEvent(() => {
     endPreview()
@@ -178,6 +219,8 @@ export function Onboarding({
       if (account !== PAPER && !linked(account))
         openDialog({ type: 'connections', page: 'connections', add: { provider: account } })
       else scheduleAnimationFrame(focusChart)
+      // 等放大走完再开：两件事挤在一起会掉帧。
+      if (account === PAPER) void ensurePaperAccounts(controller, markets, paper).then((id) => id && onPaper(id))
     }, LEAVE_MS)
   }
   const change = (to: number) => {
@@ -278,6 +321,7 @@ export function Onboarding({
                         markets.has(id),
                         {
                           onClick: () => toggle(id),
+                          'data-market': id,
                           'data-waiting': waiting === id || undefined,
                           onPointerEnter: () => setPeek(id),
                           onFocus: () => setPeek(id),
@@ -285,6 +329,13 @@ export function Onboarding({
                         <>
                           <span className="kc-onb-logos">{logos}</span>
                           <span>{i18n._(name)}</span>
+                          {waiting === id ? (
+                            <small key="wait">{t`正在接通行情`}</small>
+                          ) : (
+                            live.has(id) &&
+                            markets.has(id) &&
+                            sourceName(id) && <small key="live">{t`${sourceName(id)} 已接通`}</small>
+                          )}
                         </>,
                       )}
                     </div>
@@ -307,7 +358,9 @@ export function Onboarding({
                           </span>
                           <span>{provider === PAPER ? t`先用模拟账户` : providerName(provider)}</span>
                           {provider === PAPER
-                            ? account === PAPER && <Equity amount={Number(paper[0]?.paper?.initialCash ?? 0)} />
+                            ? account === PAPER && (
+                                <Equity amount={Number(paper[0]?.paper?.initialCash ?? PAPER_CASH)} />
+                              )
                             : (linked(provider) || account === provider) && (
                                 <small>{linked(provider) ? t`已连接` : t`进去后绑定`}</small>
                               )}
@@ -381,68 +434,5 @@ export function Onboarding({
         </div>
       </DialogContent>
     </Dialog>
-  )
-}
-
-/** 旧一页原样留个影子，退到远处虚掉；新页照常进场，不用等它，连着按也不排队。 */
-function leaveGhost(column: HTMLElement) {
-  const page = column.querySelector<HTMLElement>('.kc-onb-page:not([data-ghost])')
-  if (!page) return
-  const ghost = page.cloneNode(true) as HTMLElement
-  ghost.dataset.ghost = ''
-  ghost.setAttribute('aria-hidden', 'true')
-  ghost.inert = true
-  for (const node of ghost.querySelectorAll('[id]')) node.removeAttribute('id')
-  ghost.style.top = `${page.offsetTop - column.scrollTop}px`
-  column.append(ghost)
-  const fade = ghost.animate(
-    [
-      { opacity: 1, filter: 'blur(0)' },
-      { opacity: 0, filter: 'blur(10px)', scale: '0.94' },
-    ],
-    {
-      duration: 320,
-      easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
-    },
-  )
-  fade.onfinish = () => ghost.remove()
-}
-
-/** 模拟账户的起始权益，从 0 滚上去。 */
-function Equity({ amount }: { amount: number }) {
-  const [value, setValue] = useState(0)
-  useEffect(() => {
-    let cancel = () => {}
-    let start = 0
-    const tick = (now: number) => {
-      start ||= now
-      const t = Math.min((now - start) / 700, 1)
-      setValue(Math.round(amount * (1 - (1 - t) ** 3)))
-      if (t < 1) cancel = scheduleAnimationFrame(tick)
-    }
-    cancel = scheduleAnimationFrame(tick)
-    return () => cancel()
-  }, [amount])
-  return <small className="kc-onb-equity">{value.toLocaleString('en-US')} USDT</small>
-}
-
-const CANDLES = [
-  [2, 7, 16, true],
-  [10, 5, 12, true],
-  [18, 6, 14, false],
-  [26, 9, 18, false],
-  [34, 3, 13, true],
-] as const
-
-function Candles({ up, down }: { up: string; down: string }) {
-  return (
-    <svg className="kc-onb-candles" viewBox="0 0 40 22" aria-hidden="true">
-      {CANDLES.map(([x, top, bottom, rises], index) => (
-        <g key={x} style={{ fill: rises ? up : down, '--order': index } as CSSProperties}>
-          <rect x={x + 2} y={top - 3} width="1" height={bottom - top + 6} />
-          <rect x={x} y={top} width="5" height={bottom - top} />
-        </g>
-      ))}
-    </svg>
   )
 }

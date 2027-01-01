@@ -14,6 +14,7 @@ import { formatTime } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
 import type { ConsoleController } from '../workspace/store'
 import './global-estop.css'
+import { onboardingPending } from './onboarding/onboarding-model'
 import { raise, useTopModal } from './top-modal'
 
 // 弹窗保留急停入口，外壳持续接收回执，有记录时才显示结果。
@@ -116,9 +117,9 @@ export function GlobalEstop({
       }}
     >
       {modal &&
-        // 初始化界面（连同它上面叠的对话框）不放浮动急停：全新安装没有可停的东西，右上角是「跳过」。
+        // 全新安装的初始化界面（连同它上面叠的对话框）不放浮动急停：没有可停的东西。老用户从菜单重走时照样在。
         modal.isConnected &&
-        !document.querySelector('.kc-onb') &&
+        !(onboardingPending() && document.querySelector('.kc-onb')) &&
         createPortal(
           <div popover="manual" className="kc-estop-float" ref={raise}>
             {hold}

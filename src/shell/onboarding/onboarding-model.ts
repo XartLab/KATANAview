@@ -76,3 +76,25 @@ export function finishOnboarding(): void {
   if (open) markOnboarding(open, 'done')
   open = null
 }
+
+/**
+ * 引导走完：打开选好的工作区，返回该切过去的那个。已经有从这份模板开的就用它，没有才新开。
+ * 只有第一次打开才把品种写进现成的交易台（目录没到时图是空的）；老用户重走引导，他图上的品种一个都不动。
+ */
+export function applySetup(
+  controller: ConsoleController,
+  markets: ReadonlySet<Market>,
+  firstRun: boolean,
+): string | null {
+  const desk = markets.has('crypto') ? MARKET_SYMBOL.crypto : markets.has('forex') ? MARKET_SYMBOL.forex : undefined
+  const ids = templatesFor(markets).map((template) => {
+    const { workspaces, activeWorkspaceId } = controller.store.state.workspace
+    const own = workspaces.find((item) => item.origin?.kind === 'template' && item.origin.template === template)
+    const symbol = template === TEMPLATE_OF.crypto ? desk : undefined
+    if (!own) return controller.createWorkspaceFromTemplate(`ws-${crypto.randomUUID()}`, template, symbol)
+    const chart = firstRun && symbol && own.id === activeWorkspaceId ? firstChart(controller) : undefined
+    if (chart && symbol) controller.panelAction(chart, { type: 'symbol', symbol })
+    return own.id
+  })
+  return ids[0] ?? null
+}
