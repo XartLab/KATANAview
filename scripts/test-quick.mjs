@@ -174,6 +174,12 @@ else {
       )
     if (plan.untested.length) console.log(`没有单测引到：${plan.untested.join('、')}`)
     const uncovered = plan.untested.length ? `，${plan.untested.length} 个改动文件没有单测引到` : ''
+    // 大改动在 CI 里分几路跑（QUICK_SHARD=第几路/共几路）：每个文件只归一路，几路合起来就是全部。
+    if (process.env.QUICK_SHARD) {
+      const [index, count] = process.env.QUICK_SHARD.split('/').map(Number)
+      if (!(index >= 1 && index <= count)) throw new Error(`QUICK_SHARD 要写成 1/3 这样：${process.env.QUICK_SHARD}`)
+      plan.files = [...plan.files].sort().filter((_, i) => i % count === index - 1)
+    }
     if (plan.files.length === 0) {
       if (plan.partial)
         rows.push({

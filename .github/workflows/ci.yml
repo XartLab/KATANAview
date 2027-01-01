@@ -183,11 +183,15 @@ jobs:
 
   # PR 快检单测：依赖 data-engine 原生模块与受改动影响的相关单测（pnpm test:quick）。
   unit-quick:
-    name: Unit tests (quick)
+    name: Unit tests (quick) ${{ matrix.shard }}/3
     needs: native
     if: ${{ !cancelled() && needs.native.result == 'success' && github.event_name == 'pull_request' && !github.event.pull_request.draft }}
     runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-linux' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"')) }}
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     env:
       pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || (vars.RUNS_ON && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
     steps:
@@ -217,6 +221,8 @@ jobs:
       # TrialBar、ToolCard 两个单测要开真浏览器量排版，PR 的快检也可能选中它们，所以装在测试之前。
       - run: bash scripts/ci/annotate.sh pnpm exec playwright install ${{ runner.environment == 'github-hosted' && '--with-deps' || '' }} --only-shell chromium
       - run: bash scripts/ci/annotate.sh pnpm test:quick
+        env:
+          QUICK_SHARD: ${{ matrix.shard }}/3
 
   # push / workflow_dispatch 全量单测：分 4 片并行跑（#3737 E1），消除单 job 600–850s 关键路径瓶颈。
   unit-shard:
