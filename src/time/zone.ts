@@ -2,6 +2,7 @@
 import { formatUtcOffset, zoneOffsetMs } from '@katanaview/chart'
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { msg, t } from '@lingui/core/macro'
+import { uiNow } from './ui-clock'
 import { decodeDisplayZone, localZoneName, type DisplayZone } from './zone-core'
 export { decodeDisplayZone, DEFAULT_DISPLAY_ZONE, localZoneName, parseDisplayZone, type DisplayZone } from './zone-core'
 
@@ -19,7 +20,7 @@ export function ianaZones(): string[] {
 }
 
 /** 这一刻这个时区的偏移写法：UTC、UTC+8、UTC-4。 */
-export const zoneOffsetLabel = (zone: DisplayZone, at: number = Date.now()): string =>
+export const zoneOffsetLabel = (zone: DisplayZone, at: number = uiNow()): string =>
   formatUtcOffset(zoneOffsetMs(at, zone))
 
 /** 短名，放在读数旁边：本地 / UTC / 时区名（Asia/Shanghai）。 */
@@ -48,13 +49,13 @@ export const cityName = (zone: string): string => {
 }
 
 /** 菜单项后面的灰字：这个时区现在是什么——本地 UTC+8、UTC、纽约 UTC-4、Berlin UTC+2。 */
-export function zoneHint(zone: DisplayZone, at: number = Date.now()): string {
+export function zoneHint(zone: DisplayZone, at: number = uiNow()): string {
   if (zone === 'utc') return 'UTC'
   return `${zone === 'local' ? t`本地` : cityName(zone)} ${zoneOffsetLabel(zone, at)}`
 }
 
 /** 全名，说明输入框按哪个时区解读：本地（Asia/Shanghai，UTC+8）、UTC、Asia/Shanghai（UTC+8）。偏移按 at 那一刻算（夏令时）。 */
-export function zoneLabel(zone: DisplayZone, at: number = Date.now()): string {
+export function zoneLabel(zone: DisplayZone, at: number = uiNow()): string {
   if (zone === 'utc') return 'UTC'
   if (zone === 'local') return t`本地（${localZoneName()}，${zoneOffsetLabel(zone, at)}）`
   return t`${zone}（${zoneOffsetLabel(zone, at)}）`

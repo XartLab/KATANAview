@@ -349,7 +349,7 @@ export function TimelineView({
           {drag && <i className="kc-tl-drag" style={box(Math.min(drag.from, drag.to), Math.max(drag.from, drag.to))} />}
           <i className="kc-tl-cursor" style={{ insetInlineStart: place(cursor) }} />
         </div>
-        <div className="kc-tl-axis" aria-hidden>
+        <div className="kc-tl-clock" aria-hidden>
           {ticksOf(from, to, zone).map((time) => (
             <span key={time} style={{ insetInlineStart: place(time) }}>
               {to - from > DAY ? formatMonthDayMinute(time, zone) : formatHourMinute(time, zone)}

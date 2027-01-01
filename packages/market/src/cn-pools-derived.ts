@@ -39,20 +39,54 @@ export type CnPools = {
 
 const numberOf = (cell: DatasetCell | undefined): number | null =>
   typeof cell === 'number' && Number.isFinite(cell) ? cell : null
-const streakOf = (row: DatasetRow, key: 'streak' | 'prevStreak') => numberOf(row[key]) ?? 0
+const streakOf = (row: DatasetRow, key: 'streak' | 'prevStreak') => numberOf(row[key])
+
+/**
+ * 补上游没给的连板数（东方财富的 lbc 偶尔是「-」）：不能当 0 板，那样晋级率和最高板都会偏低。两天的池子互相推得出：
+ * 今天封住的，昨天也封了就是昨天的板数加一，昨天不在池里就是首板；昨天缺数、今天封到 n 板的，昨天是 n − 1 板。
+ * 推不出来的留空，下面的统计一律不算它，只数由 unknownStreaks 报出去。
+ */
+function fillStreaks(pools: CnPools): CnPools {
+  const before = new Map(pools.prevLimitUp.map((row) => [row.symbol, row]))
+  const today = new Map(pools.limitUp.map((row) => [row.symbol, row]))
+  return {
+    ...pools,
+    limitUp: pools.limitUp.map((row) => {
+      if (streakOf(row, 'streak') !== null || pools.prevLimitUp.length === 0) return row
+      const last = before.get(row.symbol)
+      const prev = last ? streakOf(last, 'prevStreak') : 0
+      return prev === null ? row : { ...row, streak: prev + 1 }
+    }),
+    prevLimitUp: pools.prevLimitUp.map((row) => {
+      if (streakOf(row, 'prevStreak') !== null) return row
+      const sealed = today.get(row.symbol)
+      const streak = sealed ? streakOf(sealed, 'streak') : null
+      return streak === null || streak < 2 ? row : { ...row, prevStreak: streak - 1 }
+    }),
+  }
+}
+
+/** 今天、昨天的涨停池里，连板数上游没给、也推不出来的只数。 */
+export function unknownStreaks(pools: CnPools): number {
+  const filled = fillStreaks(pools)
+  const lost = (rows: readonly DatasetRow[], key: 'streak' | 'prevStreak') =>
+    rows.filter((row) => streakOf(row, key) === null).map((row) => row.symbol)
+  return new Set([...lost(filled.limitUp, 'streak'), ...lost(filled.prevLimitUp, 'prevStreak')]).size
+}
 
 const percent = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : null)
 
 /** 昨天 tier 板（3 是「3 板及以上」）的票：昨日涨停池里 prevStreak 落在这一档的。 */
 const candidatesOf = (pools: CnPools, tier: number, orMore = false) =>
-  pools.prevLimitUp.filter((row) =>
-    orMore ? streakOf(row, 'prevStreak') >= tier : streakOf(row, 'prevStreak') === tier,
-  )
+  pools.prevLimitUp.filter((row) => {
+    const streak = streakOf(row, 'prevStreak')
+    return streak !== null && (orMore ? streak >= tier : streak === tier)
+  })
 
 /** 这些昨天的票里，今天封到更高一档的只数。 */
 function promoted(pools: CnPools, candidates: readonly DatasetRow[]): number {
   const sealed = new Map(pools.limitUp.map((row) => [row.symbol, streakOf(row, 'streak')]))
-  return candidates.filter((row) => (sealed.get(row.symbol) ?? 0) > streakOf(row, 'prevStreak')).length
+  return candidates.filter((row) => (sealed.get(row.symbol) ?? 0) > (streakOf(row, 'prevStreak') ?? 0)).length
 }
 
 /** 情绪分另外五个维度要的行情：cn.snapshot、cn.indices、cn.boards 的概念与行业两张表（都是同一个交易日的）。 */
@@ -163,13 +197,16 @@ export type SentimentOptions = {
 }
 
 /** 一个交易日的情绪读数（cn.sentiment 的一行）。 */
-export function cnSentimentRow(date: string, pools: CnPools, options: SentimentOptions = {}): DatasetRow {
+export function cnSentimentRow(date: string, given: CnPools, options: SentimentOptions = {}): DatasetRow {
+  const pools = fillStreaks(given)
   const config = options.config ?? TSP_EMOTION_CONFIG
   const limitUp = pools.limitUp.length
   const broken = pools.broken.length
-  const streaks = pools.limitUp.map((row) => streakOf(row, 'streak'))
-  const maxStreak = streaks.length > 0 ? Math.max(...streaks) : 0
-  const tier2Plus = streaks.filter((streak) => streak >= 2).length
+  const streaks = pools.limitUp.map((row) => streakOf(row, 'streak')).filter((streak) => streak !== null)
+  // 有涨停、却一只的连板数都没有：最高板不知道，不是 0。
+  const unknown = limitUp > 0 && streaks.length === 0
+  const maxStreak = unknown ? null : Math.max(0, ...streaks)
+  const tier2Plus = unknown ? null : streaks.filter((streak) => streak >= 2).length
   const sealRate = percent(limitUp, limitUp + broken)
   const rate = (candidates: readonly DatasetRow[]) => percent(promoted(pools, candidates), candidates.length)
   const prevChanges = pools.prevLimitUp.map((row) => numberOf(row.changePercent)).filter((value) => value !== null)
@@ -177,8 +214,8 @@ export function cnSentimentRow(date: string, pools: CnPools, options: SentimentO
   const metrics = {
     ...(options.market ? cnMarketMetrics(options.market) : {}),
     limit_up: limitUp,
-    max_boards: maxStreak,
-    tier2_count: tier2Plus,
+    ...(maxStreak === null ? {} : { max_boards: maxStreak }),
+    ...(tier2Plus === null ? {} : { tier2_count: tier2Plus }),
     ...(sealRate === null ? {} : { seal_rate: sealRate }),
   }
   const overall = emotionScore(metrics, config)
@@ -253,7 +290,8 @@ const windowCells = (window: LimitWindow | null) => ({
   statCount: window?.boards ?? null,
 })
 
-export function cnLadderRows(pools: CnPools, extras: LadderExtras = {}): DatasetRow[] {
+export function cnLadderRows(given: CnPools, extras: LadderExtras = {}): DatasetRow[] {
+  const pools = fillStreaks(given)
   const extra = (symbol: unknown) => {
     const key = String(symbol)
     const spark = extras.sparks?.get(key)
@@ -271,13 +309,16 @@ export function cnLadderRows(pools: CnPools, extras: LadderExtras = {}): Dataset
   })
   const sealedByTier = new Map<number, DatasetRow[]>()
   for (const row of pools.limitUp) {
-    const tier = Math.max(1, streakOf(row, 'streak'))
+    const tier = Math.max(1, streakOf(row, 'streak') ?? 1)
     sealedByTier.set(tier, [...(sealedByTier.get(tier) ?? []), row])
   }
   const sealedSymbols = new Set(pools.limitUp.map((row) => row.symbol))
   const brokenSymbols = new Set(pools.broken.map((row) => row.symbol))
   const downSymbols = new Set(pools.limitDown.map((row) => row.symbol))
-  const tiers = new Set([...sealedByTier.keys(), ...pools.prevLimitUp.map((row) => streakOf(row, 'prevStreak') + 1)])
+  const tiers = new Set([
+    ...sealedByTier.keys(),
+    ...pools.prevLimitUp.map((row) => (streakOf(row, 'prevStreak') ?? 0) + 1),
+  ])
   const rows: DatasetRow[] = []
   for (const tier of [...tiers].filter((value) => value >= 1).sort((a, b) => b - a)) {
     const sealed = [...(sealedByTier.get(tier) ?? [])].sort(

@@ -550,7 +550,7 @@
   border-right: 1px solid var(--alpha-white-5);
 }
 .k-rail-item,
-.kc-app-settings .kc-settings-nav button {
+.kc-app-settings .kc-settings-nav button:not([data-slot='search-field-clear']) {
   position: relative;
   display: flex;
   align-items: center;
@@ -574,10 +574,10 @@
     color 0.1s;
 }
 /* 页签名超过一行（「Order Flow」「时间价格机会（TPO）」）折成两行，再长才用省略号（悬停给全文，ui/truncation-title.ts） */
-.kc-app-settings .kc-settings-nav button {
+.kc-app-settings .kc-settings-nav button:not([data-slot='search-field-clear']) {
   gap: 8px;
 }
-.kc-app-settings .kc-settings-nav button > svg {
+.kc-app-settings .kc-settings-nav button:not([data-slot='search-field-clear']) > svg {
   flex: none;
   opacity: 0.8;
 }
@@ -601,7 +601,7 @@
   -webkit-line-clamp: 2;
 }
 .k-rail-item:hover,
-.kc-app-settings .kc-settings-nav button:hover {
+.kc-app-settings .kc-settings-nav button:not([data-slot='search-field-clear']):hover {
   background: var(--bg-400);
   color: var(--ink-100);
 }
@@ -613,7 +613,7 @@
   box-shadow: inset 2px 0 0 var(--accent);
 }
 .k-rail-item:focus-visible,
-.kc-app-settings .kc-settings-nav button:focus-visible {
+.kc-app-settings .kc-settings-nav button:not([data-slot='search-field-clear']):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
@@ -2000,7 +2000,7 @@
   max-width: 80%;
   background: var(--bg-300);
   color: var(--ink-100);
-  z-index: 100;
+  z-index: var(--kc-z-banner);
   overflow-wrap: anywhere;
 }
 .kc-script-actions {
@@ -2906,7 +2906,7 @@ button.kc-object-name:hover {
 .kc-ob-cols {
   height: 26px;
   color: var(--ink-300);
-  font: 600 var(--text-tag-size)/1.5 var(--font-sans);
+  font: var(--text-micro) var(--font-sans);
   letter-spacing: 0.63px;
   border-bottom: 1px solid var(--alpha-white-4);
 }
@@ -3631,6 +3631,9 @@ button.kc-object-name:hover {
 .kc-heatmap-legend-close {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  min-height: 16px;
   gap: 2px;
   padding: 0;
   border: 0;
@@ -4005,48 +4008,6 @@ button.kc-object-name:hover {
 }
 .kc-wl-message.is-bad {
   color: var(--signal-amber);
-}
-.kc-wl-search {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  margin: 6px var(--inset-x);
-  padding: 0 8px;
-  border: 1px solid var(--line-100);
-  border-radius: var(--radius-sm);
-  color: var(--ink-300);
-}
-.kc-wl-search:focus-within {
-  border-color: var(--line-200);
-}
-.kc-wl-search svg {
-  flex: none;
-  width: 13px;
-  height: 13px;
-}
-.kc-wl-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--ink-100);
-  font: var(--text-data) var(--font-sans);
-  font-weight: 400;
-  line-height: 1;
-}
-.kc-wl-search input::placeholder {
-  color: var(--ink-300);
-}
-.kc-wl-search button {
-  display: inline-flex;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink-300);
-  cursor: pointer;
 }
 .kc-wl-body {
   position: relative;
@@ -4510,7 +4471,7 @@ button.kc-object-name:hover {
 /* 悬停读数：跟着指针，在格子上方；不挡指针。 */
 .kc-mini-tip {
   position: fixed;
-  z-index: 50;
+  z-index: var(--kc-z-overlay);
   display: flex;
   gap: var(--space-2);
   padding: 2px 6px;
@@ -5147,6 +5108,16 @@ button.kc-object-name:hover {
 .kc-logs-row.is-debug > span {
   color: var(--ink-300);
 }
+/* 这几个钮不带 .k-tool：不写底色就是浏览器默认的灰底，彩色字看不清。 */
+.kc-logs-level {
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  cursor: pointer;
+}
+.kc-logs-level.is-on {
+  background: var(--alpha-white-4);
+}
 .kc-logs-level.is-on.is-error {
   color: var(--signal-red);
 }
@@ -5164,9 +5135,6 @@ button.kc-object-name:hover {
 }
 .kc-logs-level .kc-tool-count {
   margin-left: 4px;
-}
-.k-in.kc-logs-search {
-  width: 160px;
 }
 .kc-logs-settings {
   display: flex;
@@ -6304,6 +6272,42 @@ button.kc-object-name:hover {
 .kc-toolbar .k-seg.sm button[data-pressed],
 .kc-toolbar .k-seg.sm button[data-pressed]:hover {
   color: var(--ink-100);
+}
+
+/* 面板 ⋮ 永远完整可见：右组不缩。左组放不下时（data-tight，PanelToolbar.tsx）先去掉提示字，
+   钉住收不掉的工具还超宽就裁在左组里，「»」钉在左组可见的右边沿。 */
+.kc-toolbar > .kc-toolbar-group.is-right {
+  flex: none;
+}
+.kc-toolbar[data-tight] > .kc-toolbar-group.is-left {
+  overflow: hidden;
+}
+.kc-toolbar[data-tight] .kc-tool-hint {
+  display: none;
+}
+/* 再收内边距；名字长的选择器（分析工具名、列表名）缩短出省略号，给日期和「»」让位。 */
+.kc-toolbar[data-tight] .k-tool.kc-tool-text,
+.kc-toolbar[data-tight] .kc-tool-channel {
+  padding: 0 2px;
+}
+.kc-toolbar[data-tight] .kc-tool-slot:has(> .kc-tool-text) {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.kc-toolbar[data-tight] .kc-tool-text {
+  max-width: 100%;
+}
+.kc-toolbar[data-tight] .kc-tool-text > b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-toolbar[data-tight] .kc-tool-overflow {
+  position: sticky;
+  right: 0;
+  flex: none;
+  background: var(--bg-300);
 }
 
 /* 收起的工具的「»」：只在真有东西收起时才有，跟最右的面板 ⋮ 分开 */

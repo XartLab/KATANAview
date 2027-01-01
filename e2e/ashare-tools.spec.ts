@@ -223,7 +223,7 @@ test('ashare-tools-boards', async ({ page }) => {
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
-// 盘中异动、涨速、行情明细（#2689）：信号聚合的芯片多选筛、点一行联动图表，切到时间流按四组筛；
+// 盘中异动、涨速、行情明细（#2689）：点行里的信号标签只看那一类、再点回到全部，点一行联动图表，切到时间流；
 // 涨速表头写样本时长、按 5 分钟涨幅从高到低；行情明细全部列出、点表头排序。
 test('ashare-tools-intraday', async ({ page }) => {
   await open(page, 'cn-market-changes', {
@@ -236,40 +236,36 @@ test('ashare-tools-intraday', async ({ page }) => {
   const rows = dataRows(board)
   await expect(rows.first()).toBeVisible()
   const count = board.locator('.kc-im-count')
-  const chips = board.getByRole('group', { name: '按信号筛' }).locator('.k-chip')
-  await expect(chips).toHaveCount(7)
   const all = await rows.count()
   await expect(count).toHaveText(`${all} 只`)
-  for (const badge of await rows.locator('.kc-an-badge').allTextContents())
-    expect(['涨停', '炸板', '翘板', '跌停', '新高', '新低', '放量']).toContain(badge)
-  // 点一个有数的芯片：只剩命中它的行；再点一个是「或」，行数只多不少。
-  const live = chips.filter({ hasNot: page.locator('.k-chip-count', { hasText: /^0$/ }) })
-  const names = (await live.locator('span:first-child').allTextContents()).map((name) => name.replace('60日', ''))
-  await live.first().click()
-  await expect(count).toHaveText(new RegExp(`^\\d+ / ${all} 只$`))
-  for (const text of await rows.locator('[data-col="signals"]').allTextContents()) expect(text).toContain(names[0])
-  const one = await rows.count()
-  await live.nth(1).click()
-  await expect(live.nth(1)).toHaveAttribute('aria-pressed', 'true')
-  await expect.poll(() => rows.count()).toBeGreaterThanOrEqual(one)
-  for (const text of await rows.locator('[data-col="signals"]').allTextContents())
-    expect(text.includes(names[0]!) || text.includes(names[1]!)).toBe(true)
+  const badges = rows.locator('.kc-an-badge')
+  const names = await badges.allTextContents()
+  for (const badge of names) expect(['涨停', '炸板', '翘板', '跌停', '新高', '新低', '放量']).toContain(badge)
+  // 点一个不是每只都有的信号标签：只剩命中它的行，计数写「只看…」；点那句话回到全部。
+  const signals = await rows.locator('[data-col="signals"]').allTextContents()
+  const some = names.find((name) => !signals.every((text) => text.includes(name)))!
+  expect(some).toBeTruthy()
+  const hit = signals.filter((text) => text.includes(some)).length
+  await badges.filter({ hasText: some }).first().click()
+  await expect(count).toHaveText(`只看${some} ${hit} 只`)
+  await expect(rows).toHaveCount(hit)
+  for (const text of await rows.locator('[data-col="signals"]').allTextContents()) expect(text).toContain(some)
+  await count.getByRole('button').click()
+  await expect(rows).toHaveCount(all)
+  // 再点同一类标签也回到全部。
+  await badges.filter({ hasText: some }).first().click()
+  await expect(rows).toHaveCount(hit)
+  await badges.filter({ hasText: some }).first().click()
+  await expect(rows).toHaveCount(all)
   // 点一行联动：旁边同组的图表换成这只票。
-  await rows.first().click()
+  await rows.first().locator('[data-col="name"]').click()
   await expect(page.locator('#pane2').getByRole('group', { name: /^\d{6} 图表$/ })).toBeVisible()
-  // 切到时间流：类型写名字；只看「涨跌停」，剩下封板、开板四类。
+  // 切到时间流：类型写名字。
   await board.getByRole('button', { name: '时间流', exact: true }).click()
   const types = board.locator('[data-slot="move-type"]')
   await expect(types.first()).toBeVisible()
-  const kinds = await types.allTextContents()
-  for (const type of kinds) expect(type).toMatch(/^[一-鿿0-9 ]+$/)
-  await board
-    .getByRole('group', { name: '按类筛' })
-    .getByRole('button', { name: /^涨跌停/ })
-    .click()
-  await expect.poll(async () => (await types.count()) > 0 && (await types.count()) < kinds.length).toBe(true)
-  for (const type of await types.allTextContents())
-    expect(['封涨停板', '打开涨停板', '封跌停板', '打开跌停板']).toContain(type)
+  for (const type of await types.allTextContents()) expect(type).toMatch(/^[一-鿿0-9 ]+$/)
+  await expect(count).toHaveText(/条$/)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
@@ -282,10 +278,17 @@ test('ashare-tools-intraday-feed-sequence', async ({ page }) => {
   const board = page.locator('#pane')
   await board.getByRole('button', { name: '时间流', exact: true }).click()
   await board.locator('[data-slot="move-type"]').first().click()
-  // 时间流也报顺序：详情写工具名与第几只，能接着往下切。
-  const nav = page.locator('#pane2').getByRole('navigation', { name: /里切换品种$/ })
-  await expect(nav).toContainText(/盘中异动.*第 1 \/ \d+ 只/)
-  await expect(nav.getByRole('button', { name: '下一只' })).toBeEnabled()
+  const details = page.locator('#pane2 .kc-sd-frame')
+  const stock = details.locator('.kc-sd')
+  await expect(stock).toHaveAttribute('data-symbol', /^\d{6}\./)
+  await expect(details.getByRole('navigation', { name: /里切换品种$/ })).toHaveCount(0)
+  const first = await stock.getAttribute('data-symbol')
+  await details.focus()
+  await page.keyboard.press(']')
+  await expect(stock).not.toHaveAttribute('data-symbol', first!)
+  await expect(stock).toHaveAttribute('data-symbol', /^\d{6}\./)
+  await page.keyboard.press('[')
+  await expect(stock).toHaveAttribute('data-symbol', first!)
 })
 
 test('ashare-tools-speed-quotes', async ({ page }) => {
@@ -1122,102 +1125,83 @@ test('ashare-tools-board-relay', async ({ page }) => {
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
-// 封得牢吗（#3124，封板盘口的默认画法）：拖门槛，不稳的只数跟着变；拖时间轴回到上午，列表换成那一刻封着的票并标出后来炸的，按「回到现在」复原。
 test('ashare-tools-money-shift', async ({ page }) => {
-  // 「资金轮动」（#3124）：框一段时间，两边的板块与答案一起变；点板块看里面谁在吸钱；概念剔掉不是题材的；重放走到头回到现在。
+  // 「资金轮动」（#3124）：框一段时间，两边的板块一起变，右端拖到最新接着跟；点板块看里面谁在吸钱；概念不合计、剔掉不是题材的。
   await page.setViewportSize({ width: 1040, height: 600 })
   await open(page, 'cn-money-shift', { width: 1000, height: 560 })
   const shift = page.getByTestId('money-shift')
-  const say = page.getByTestId('money-say')
+  const say = shift.locator('[data-slot="range-scrubber-readout"]')
+  const into = shift.locator('.k-twr-side[data-side="right"]')
+  const values = () => into.locator('.k-twr-value').allTextContents()
   await expect(say).toContainText('14:30–15:00', { timeout: 20_000 })
-  await expect(say).toContainText('流出最多')
-  await expect(say).toContainText('流入最多')
-  await expect(shift.getByText(/30 个行业合计流[入出]/)).toBeVisible()
+  await expect(into).toContainText(/合计净流[入出]/)
+  const latest = await values()
+  expect(latest.length).toBeGreaterThan(0)
 
-  // 拖框的中间：整段往回挪，长短不变。
-  const track = (await page.getByTestId('money-span').boundingBox())!
+  // 拖框的中间：整段往回挪，长短不变，名次表跟着变。
+  const track = (await shift.locator('[data-slot="range-scrubber-track"]').boundingBox())!
   const x = (m: number) => track.x + (track.width * m) / 240
-  await page.mouse.move(x(225), track.y + 20)
+  const y = track.y + track.height / 2
+  await page.mouse.move(x(225), y)
   await page.mouse.down()
-  await page.mouse.move(x(105), track.y + 20, { steps: 6 })
+  await page.mouse.move(x(105), y, { steps: 6 })
   await page.mouse.up()
-  await expect(say).toContainText('11:00–13:00')
-  // 拖左边那一头：只改长短。重放完停在最新，长短还是自己拖的。
-  await page.getByRole('slider', { name: '从几点' }).press('Shift+ArrowLeft')
-  await expect(say).toContainText('10:50–13:00')
-  await page.getByRole('button', { name: '重放当天走势' }).click()
-  await expect(page.getByRole('button', { name: '停止重放' })).toBeVisible()
-  await expect(say).toContainText('14:20–15:00', { timeout: 16_000 })
-  await expect(page.getByRole('button', { name: '重放当天走势' })).toBeVisible()
-  await expect(page.getByRole('button', { name: '回到现在' })).toHaveCount(0)
-  await page.getByRole('button', { name: '30 分', exact: true }).click()
-  await expect(say).toContainText('14:30–15:00')
-  await page.getByRole('slider', { name: '到几点' }).press('Shift+ArrowLeft')
-  await expect(say).toContainText('14:30–14:50')
-  await page.getByRole('button', { name: '回到现在' }).click()
-  await expect(say).toContainText('14:30–15:00')
+  await expect(shift).toHaveAttribute('data-pulled', 'true')
+  await expect(say).toContainText('11:00–11:30')
+  expect(await values()).not.toEqual(latest)
+  // 右端拉到最新：又跟着时间走，长短是自己拖的。
+  const ends = shift.locator('.k-rs-thumb')
+  await ends.last().press('End')
+  await expect(say).toContainText('–15:00')
 
   // 点流进最多的板块：下面列里面的票，再点一次收起。
-  const first = shift.locator('.kc-ms-row[data-side="into"]').first()
-  const name = (await first.getAttribute('title'))!
+  const first = into.locator('button.k-twr-row').first()
+  const name = (await first.locator('.k-twr-name').innerText()).trim()
   await first.click()
   await expect(page.getByTestId('money-stocks')).toContainText(name)
   await expect(first).toHaveAttribute('aria-pressed', 'true')
   await first.click()
-  await expect(page.getByTestId('money-stocks')).toContainText('点板块')
+  await expect(page.getByTestId('money-stocks')).toContainText('点一个板块')
 
-  // 概念：不合计；属性类板块默认藏着，点一下都看。
+  // 概念：一只票算进好几个，所以不合计。
   await page.getByRole('button', { name: '概念', exact: true }).click()
-  await expect(shift.getByText('同一只个股会计入多个概念，所以不连线、不合计')).toBeVisible()
-  await page.getByRole('button', { name: /只看题材，已隐藏 \d+ 个/ }).click()
-  await expect(page.getByRole('button', { name: '只看题材', exact: true })).toHaveAttribute('aria-pressed', 'false')
+  await expect(into.locator('button.k-twr-row').first()).toBeVisible()
+  await expect(into).not.toContainText('合计')
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
 test('ashare-tools-ladder-replay', async ({ page }) => {
-  // 「连板回放」（#3124）：模拟里 605990 十点一刻封上、十点半炸、十点三刻回封，拖时间看它在左右两边来回；按行业筛；重放走到头回到现在。
+  // 「连板回放」（#3124）：模拟里 605990 十点一刻封上、十点半炸、十点三刻回封，拖时刻看它在封住与没封住之间来回。
   await page.setViewportSize({ width: 1040, height: 600 })
   await open(page, 'cn-ladder-replay', { width: 1000, height: 560 })
   const ladder = page.getByTestId('ladder-replay')
   const say = page.getByTestId('ladder-say')
   const time = page.getByRole('slider', { name: '选择时刻' })
-  const sealed = ladder.locator('.kc-lr-side[data-side="sealed"]')
-  const trying = ladder.locator('.kc-lr-side[data-side="try"]')
-  await expect(sealed.getByText('回封 10:45')).toBeVisible({ timeout: 20_000 })
-  await expect(sealed.getByText('竞价')).toBeVisible()
+  const row = ladder.locator('[data-slot="ladder-row"][data-code^="605990"]')
+  await expect(row).toHaveAttribute('data-status', 'sealed', { timeout: 20_000 })
+  await expect(row).toContainText('10:45')
+  await expect(ladder.getByText('竞价').first()).toBeVisible()
   await expect(say).toContainText('封板率')
-  const name = (await sealed.locator('.kc-lr-cell', { hasText: '回封 10:45' }).locator('b').innerText()).trim()
 
-  // 拖到 10:35：它炸着，在左边；黄字写这时封住的到最后还封着几只。
-  const box = (await time.boundingBox())!
-  await page.mouse.move(box.x + box.width * (200 / 240), box.y + 20)
-  await page.mouse.down()
-  await page.mouse.move(box.x + box.width * (65 / 240), box.y + 20, { steps: 6 })
-  await page.mouse.up()
+  // 往回到 10:35：它炸着，默认不列；点「没封住」才出来。话里写这时封住的到最后还封着几只，涨幅不拿现在的顶。
+  await time.press('Home')
+  for (let step = 0; step < 65; step += 1) await time.press('ArrowRight')
   await expect(say).toContainText('10:35')
-  await expect(trying.locator('.kc-lr-cell', { hasText: name })).toContainText('炸 10:30')
-  await expect(say).toContainText('此刻封住的')
+  await expect(say).toContainText('现在仍封住')
+  await expect(row).toHaveCount(0)
+  await page.getByRole('button', { name: /^没封住 \d+$/ }).click()
+  await expect(row).toHaveAttribute('data-status', 'broken')
+  await expect(row).not.toContainText('%')
   // 再往前到 10:20：封着，还没炸过。
-  await time.press('Shift+ArrowLeft')
-  await time.press('ArrowLeft')
-  await expect(sealed.locator('.kc-lr-cell', { hasText: name })).toContainText('10:15')
-  await page.getByRole('button', { name: '回到现在' }).click()
-  await expect(sealed.getByText('回封 10:45')).toBeVisible()
-
-  // 按行业筛：点一个只剩它的票，再点一次全回来。
-  const cells = ladder.locator('.kc-lr-cell')
-  const all = await cells.count()
-  await page.getByRole('button', { name: '行业', exact: true }).click()
-  const chip = page.getByTestId('ladder-groups').getByRole('button').first()
-  await chip.click()
-  await expect(chip).toHaveAttribute('aria-pressed', 'true')
-  await expect(cells).not.toHaveCount(all)
-  await chip.click()
-  await expect(cells).toHaveCount(all)
-
-  await page.getByRole('button', { name: '重放当天走势' }).click()
-  await expect(page.getByRole('button', { name: '停止重放' })).toBeVisible()
-  await expect(sealed.getByText('回封 10:45')).toBeVisible({ timeout: 16_000 })
-  await expect(page.getByRole('button', { name: '重放当天走势' })).toBeVisible({ timeout: 16_000 })
+  for (let step = 0; step < 15; step += 1) await time.press('ArrowLeft')
+  await expect(say).toContainText('10:20')
+  await expect(row).toHaveAttribute('data-status', 'sealed')
+  await expect(row).toContainText('10:15')
+  // 拖到最右就是最新。
+  await time.press('End')
+  await expect(row).toContainText('10:45')
+  await expect(row).toContainText('%')
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
 test('ashare-tools-board-quadrant', async ({ page }) => {
@@ -1363,66 +1347,61 @@ test('ashare-tools-near-limit', async ({ page }) => {
 })
 
 test('ashare-tools-seal-hold', async ({ page }) => {
+  // 封得牢吗（#3124）：拖门槛，不稳的只数跟着变；拖时刻回到上午，标出后来炸的，拖到最右复原。
   await open(page, 'cn-seal-book', { width: 980, height: 620, time: Date.parse('2026-10-22T15:30:00+08:00') })
-  const hold = page.getByTestId('seal-hold')
-  await expect(hold.locator('li')).toHaveCount(114)
-  const shaky = async () => hold.locator('li[data-group="shaky"]').count()
+  const book = page.getByTestId('seal-book')
+  const shaky = async () => Number(/\d+/.exec(await page.getByTestId('seal-hold-shaky').innerText())![0])
+  await expect(page.getByTestId('seal-hold-shaky')).toBeVisible()
   const before = await shaky()
   expect(before).toBeGreaterThan(0)
-  await expect(hold.locator('li').first()).toHaveAttribute('data-group', 'shaky')
+  // 不稳的排在最前。
+  await expect(book.locator('[data-row]').first()).toContainText('不稳')
   // 门槛降到最低：不稳的变少。
-  await hold.getByRole('slider', { name: '封单剩不到几成算不稳' }).press('Home')
+  await book.getByRole('slider', { name: '封单剩不到几成算不稳' }).press('Home')
   await expect.poll(shaky).toBeLessThan(before)
-  // 时间拖回 10:20：13:45 炸的那些那时还封着，标「后来炸」。
-  const time = hold.getByRole('slider', { name: '看哪一刻的封单' })
-  await expect(hold.getByText('后来炸', { exact: true })).toHaveCount(0)
+  // 时刻拖回 10:20：13:45 炸的那些那时还封着，标「后来炸」。
+  const time = book.getByRole('slider', { name: '看哪一刻的封单' })
+  await expect(book.getByText('后来炸', { exact: true })).toHaveCount(0)
   await time.press('Home')
-  for (let step = 0; step < 5; step += 1) await time.press('Shift+ArrowRight')
+  for (let step = 0; step < 50; step += 1) await time.press('ArrowRight')
   await expect(time).toHaveAttribute('aria-valuetext', '10:20')
-  await expect(hold.getByText('后来炸', { exact: true }).first()).toBeAttached()
-  await hold.getByRole('button', { name: '回到现在' }).click()
-  await expect(time).toHaveAttribute('aria-valuetext', '现在')
+  await expect(book.getByText('后来炸', { exact: true }).first()).toBeAttached()
+  await time.press('End')
+  await expect(time).toHaveAttribute('aria-valuetext', /最新$/)
+  await expect(book.getByText('后来炸', { exact: true })).toHaveCount(0)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
-// 封板盘口的明细（#2768，TSP L06 / L07 / L08）：车道拨到 2026-10-22（周四）15:30，模拟源给全天的五档判定（一百多只涨停、几只跌停）。
-// 断言用户看得见的：计数一行跟列表对得上、真封排在假封前面并按封单额从大到小、切到封单量读数写股、跌停池的翘板带时刻且用跌停色、
-// 按异动排时最新的事在最前、往日整块写原因且不逐行重复。
+// 封板盘口（#2768、#3718）：车道拨到 2026-10-22（周四）15:30，模拟源给全天的五档判定（一百多只涨停、几只跌停）。
+// 断言用户看得见的：行数跟池子的钮对得上、点表头按封单额与最近的事排、跌停池写翘板与时刻、往日写原因。
 test('ashare-tools-seal-book', async ({ page }) => {
   await open(page, 'cn-seal-book', { width: 980, height: 620, time: Date.parse('2026-10-22T15:30:00+08:00') })
   const book = page.getByTestId('seal-book')
-  await book.getByRole('button', { name: '明细', exact: true }).click()
-  const rows = book.locator('tbody tr')
-  await expect(rows).toHaveCount(114)
-  const counts = page.getByTestId('seal-counts')
-  const real = await book.locator('tbody tr[data-status="real"]').count()
-  expect(real).toBeGreaterThan(0)
-  await expect(counts).toContainText(`真封 ${real}`)
-  await expect(counts).toContainText(/假封 \d+/)
-  await expect(counts).toContainText(/待定 \d+/)
-  await expect(book.locator('.kc-sb-asof')).toHaveText('盘口 14:56')
-  // 默认按封单额：真封在前，第一行的封单额不小于第二行（亿 / 万照写）。
-  await expect(rows.first()).toHaveAttribute('data-status', 'real')
-  await expect(rows.first().locator('.kc-sb-seal-text')).toHaveText(/^[\d,.]+(亿|万)$/)
-  // 假封写对面的挂单量，琥珀色的「卖 …股」。
-  await expect(
-    book
-      .locator('.kc-sb-against')
-      .filter({ hasText: /^卖 [\d,.]+万?股$/ })
-      .first(),
-  ).toBeVisible()
-  // 切到封单量：表头与读数都写股。
-  await page.getByRole('button', { name: '封单量', exact: true }).click()
-  await expect(book.locator('th.kc-sb-c-seal')).toHaveText('封单量')
-  await expect(rows.first().locator('.kc-sb-seal-text')).toHaveText(/股$/)
-  // 按异动排：最新的事（13:45 炸板）在最前。
-  await page.getByRole('button', { name: '异动', exact: true }).click()
-  await expect(rows.first().locator('.kc-sb-event')).toHaveText('炸板13:45')
-  // 跌停池：翘板 14:10，真封用跌停一侧的颜色。
-  await page.getByRole('button', { name: /^跌停 \d+$/ }).click()
+  const grid = book.locator('[data-slot="data-grid-body"]')
+  const rows = book.locator('[data-row]')
+  await expect(rows.first()).toBeVisible()
+  await expect(book.getByRole('button', { name: '触及涨停 114', exact: true })).toBeVisible()
+  await expect(grid).toHaveAttribute('aria-rowcount', /^11[45]$/)
+  await expect(book).toContainText('盘口 14:56')
+  // 点「封单额」表头：从大到小。
+  const yuan = (text: string) =>
+    Number(text.replace(/[^\d.]/g, '')) * (text.includes('亿') ? 1e8 : text.includes('万') ? 1e4 : 1)
+  const head = book.getByRole('columnheader', { name: /^封单额/ })
+  await head.click()
+  if ((await head.getAttribute('aria-sort')) !== 'descending') await head.click()
+  await expect(head).toHaveAttribute('aria-sort', 'descending')
+  const amounts = (await rows.locator('[data-col="amount"]').allTextContents()).filter((text) => text !== '—').map(yuan)
+  expect(amounts.length).toBeGreaterThan(1)
+  expect(amounts).toEqual([...amounts].sort((a, b) => b - a))
+  // 按「最近」排：最新的事（13:45 炸板）在最前。
+  const event = book.getByRole('columnheader', { name: /^最近/ })
+  await event.click()
+  if ((await event.getAttribute('aria-sort')) !== 'descending') await event.click()
+  await expect(rows.first().locator('[data-col="event"]')).toHaveText('炸板 13:45')
+  // 跌停池：翘板 14:10。
+  await book.getByRole('button', { name: '触及跌停 9', exact: true }).click()
   await expect(rows).toHaveCount(9)
-  await expect(book.locator('.kc-sb-event').filter({ hasText: '翘板' }).first()).toHaveText('翘板14:10')
-  await expect(book.locator('.kc-sb-chip.is-down').first()).toHaveText('真封')
+  await expect(rows.locator('[data-col="event"]').filter({ hasText: '翘板' }).first()).toHaveText('翘板 14:10')
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
@@ -1433,9 +1412,10 @@ test('ashare-tools-seal-book-past-day', async ({ page }) => {
     time: Date.parse('2026-10-22T15:30:00+08:00'),
     settings: { tool: 'cn-seal-book', tradeDate: '2026-10-21' },
   })
-  await expect(page.getByTestId('seal-block')).toContainText('往日补不回来')
-  await expect(page.getByTestId('seal-counts')).toContainText('真封 0')
-  await expect(page.locator('.kc-sb-reason').filter({ hasText: '历史日期' })).toHaveCount(0)
+  await expect(page.getByTestId('seal-block')).toContainText('往日的盘口没有存')
+  // 比不出稳不稳：没有那两条滑块，也不写只数。
+  await expect(page.getByTestId('seal-hold')).toHaveCount(0)
+  await expect(page.getByTestId('seal-book').getByText('不稳', { exact: true })).toHaveCount(0)
 })
 // 概念强度（#2856，TSP L13 / L14）：模拟源每种板块 3 个，全取到；龙头分缺量比（数据源没有）。同一联动组里开两个「概念强度」（左 #pane、右 #pane2）。
 // 断言用户看得见的：领涨榜只有上涨的板块、领跌榜只有下跌的（没有就是空态）、强度是 0–100 的数、矩阵换「跌幅」排序后均涨幅从低到高、

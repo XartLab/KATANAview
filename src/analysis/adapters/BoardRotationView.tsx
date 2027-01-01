@@ -39,6 +39,7 @@ import { cnAmountText, formatValue, plainText } from '../format'
 import type { TableRow } from '../table-rows'
 import { useSize } from './use-size'
 import '../../styles/board-rotation.css'
+import { scrollFocus } from '../../ui/scroll-focus'
 import { hoverProps } from '../../ui/hover-props'
 
 // 板块盘中轮动件的画法（TSP L16、复盘吧 Z103）：左边主图（选中板块的累计涨跌幅或累计净流入，叠一条淡的指数虚线，右端直接贴名字），
@@ -579,7 +580,7 @@ export function BoardRotationView(props: BoardRotationProps) {
       {props.rank.length === 0 ? (
         <p className="kc-an-table-reason">{props.rankReason ? <ReasonText reason={props.rankReason} /> : '—'}</p>
       ) : (
-        <div className="kc-br-rank-scroll">
+        <div className="kc-br-rank-scroll" ref={scrollFocus}>
           <table>
             <thead>
               <tr>

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import type { KeyboardEvent } from 'react'
+import { scheduleAnimationFrame } from '../../../time/ui-clock'
 import type { SettingsTab } from './settings-model'
 
 // 设置栏左边的竖排页签栏（#1832）：一页一行，当前页 bg-000 + 左 2px 橙，悬停 bg-400（皮肤在 panel.css 的 .k-rail-item，
@@ -33,7 +34,7 @@ export function SettingsRail({
     if (next < 0) return
     event.preventDefault()
     onSelect(tabs[next].id)
-    requestAnimationFrame(() => document.getElementById(`${uid}-tab-${tabs[next].id}`)?.focus())
+    scheduleAnimationFrame(() => document.getElementById(`${uid}-tab-${tabs[next].id}`)?.focus())
   }
   return (
     <div role="tablist" aria-orientation="vertical" aria-label={t`设置页签`} className="k-rail" onKeyDown={onKeyDown}>

@@ -11,6 +11,7 @@ import { BAND, bandGrouping } from '../kit/paint/book-band'
 import { spanText } from '../kit/order/recorded-text'
 import { PaintSurface } from '../kit/paint/PaintSurface'
 import { missingReason } from '../kit/market/missing-reason'
+import { PanelErrorState } from '../kit/PanelErrorState'
 import { PanelState } from '../kit/PanelState'
 import { ChangeSymbolButton } from '../kit/ChangeSymbolButton'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
@@ -111,11 +112,7 @@ function MarketStats({ source, symbol, base, quote, precision, tick, price, dept
   let overlay = null
   if (status.state === 'loading') overlay = <PanelState tag={t`加载中`} title={t`正在取最近的成交与订单簿`} />
   else if (status.state === 'error')
-    overlay = (
-      <PanelState tag={t`出错`} title={t`没取到成交或订单簿，过一会儿再取`}>
-        <p>{status.message}</p>
-      </PanelState>
-    )
+    overlay = <PanelErrorState tag={t`出错`} title={t`没取到成交或订单簿，过一会儿再取`} detail={status.message} />
 
   return (
     <div className="kc-market">

@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '@katana-ui/react'
 import { I18nProvider } from '@lingui/react'
 import type { ReactElement, ReactNode } from 'react'
 import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../i18n/i18n'
-import { Loading } from './Loading'
-import { LoadingBoundary } from './LoadingBoundary'
-import { LoadingView } from './LoadingView'
-import { LoadingSkeleton } from './LoadingSkeleton'
+import { LoadingState, type LoadingStateProps } from './LoadingState'
 
 const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 
@@ -15,9 +13,9 @@ beforeAll(() => activateLocale('zh-CN'))
 
 // 结构：骨架的角色、读屏文字、行宽；内容没等过就不带揭示的类。计时与揭示的时机在 loading-gate.test.ts 与 e2e/analysis.spec.ts。
 
-describe('LoadingSkeleton', () => {
+describe('Skeleton', () => {
   it('role=status、aria-busy，读屏读 label，三行宽度 40/100/70，高 12px 的块由样式给', () => {
-    const html = renderToStaticMarkup(<LoadingSkeleton label="正在载入分析组件" lines={3} />)
+    const html = renderToStaticMarkup(<Skeleton label="正在载入分析组件" lines={3} />)
     expect(html).toContain('role="status"')
     expect(html).toContain('aria-busy="true"')
     expect(html).toContain('正在载入分析组件')
@@ -25,44 +23,44 @@ describe('LoadingSkeleton', () => {
   })
 })
 
-describe('Loading', () => {
+describe('LoadingState', () => {
   it('没在等：内容直接出现，不带揭示', () => {
     const html = renderToStaticMarkup(
-      <Loading pending={false}>
+      <LoadingState pending={false}>
         <p>表</p>
-      </Loading>,
+      </LoadingState>,
     )
     expect(html).toContain('<p>表</p>')
     expect(html).not.toContain('is-reveal')
   })
   it('在等：刚开始不出骨架，内容也不挂载', () => {
     const html = renderToStaticMarkup(
-      <Loading pending>
+      <LoadingState pending>
         <p>表</p>
-      </Loading>,
+      </LoadingState>,
     )
     expect(html).toBe('')
   })
   it('不给 label 时读屏读默认的「正在载入」', () => {
-    expect(renderToStaticMarkup(<LoadingSkeleton lines={3} />)).toContain('正在载入')
-    expect(renderToStaticMarkup(<LoadingSkeleton label="X" lines={3} />)).not.toContain('正在载入')
+    expect(renderToStaticMarkup(<LoadingState phase="loading" />)).toContain('正在载入')
+    expect(renderToStaticMarkup(<LoadingState phase="loading" label="X" />)).not.toContain('正在载入')
   })
-  it('fill 给撑满父级的类', () => {
-    expect(renderToStaticMarkup(<LoadingBoundary fill>内容</LoadingBoundary>)).toContain('is-fill')
+  it('fill 给撑满父级的类（Suspense 边界模式）', () => {
+    expect(renderToStaticMarkup(<LoadingState fill>内容</LoadingState>)).toContain('is-fill')
   })
   it('等待时用组件库的圆形加载，数据到达后卸载', () => {
-    expect(renderToStaticMarkup(<Loading phase="slow" />)).toContain('data-slot="motion-loader"')
-    expect(renderToStaticMarkup(<Loading pending={false}>内容</Loading>)).not.toContain('motion-loader')
+    expect(renderToStaticMarkup(<LoadingState phase="slow" />)).toContain('data-slot="motion-loader"')
+    expect(renderToStaticMarkup(<LoadingState pending={false}>内容</LoadingState>)).not.toContain('motion-loader')
   })
 })
 
 // 画法按所处的一段（#1234）：计时在 loading-gate.test.ts，这里看每一段画了什么；点重试用 e2e/analysis.spec.ts 的真实点击。
-const view = (phase: 'loading' | 'slow' | 'timeout' | null, extra: Partial<Parameters<typeof LoadingView>[0]> = {}) =>
+const view = (phase: 'loading' | 'slow' | 'timeout' | null, extra: Partial<LoadingStateProps> = {}) =>
   renderToStaticMarkup(
-    <LoadingView phase={phase} what="涨停池" source="本机服务" rows={3} measured={false} fill={false} {...extra} />,
+    <LoadingState phase={phase} what="涨停池" source="本机服务" rows={3} measured={false} fill={false} {...extra} />,
   )
 
-describe('LoadingView', () => {
+describe('LoadingState phase 渲染', () => {
   it('没到 500ms：什么也不画；撑满时只留一个空的行区给量高度', () => {
     expect(view(null)).toBe('')
     const filled = view(null, { fill: true })
@@ -116,9 +114,8 @@ describe('LoadingView', () => {
     let tree: ReactElement | null = null
     let retried = 0
     function Probe() {
-      // 直接调用 LoadingView 取它返回的元素树（它的 hook 在 Probe 的渲染里跑），再找重试按钮点一下。
-      // 应用里的 LoadingView 只补文字、返回包里的 LoadingView 元素（#1860）：再把那个元素的函数调一次，取到真正画出来的树。
-      const outer = LoadingView({
+      // 直接调用 LoadingState 取它返回的元素树（它的 hook 在 Probe 的渲染里跑），再找重试按钮点一下。
+      const outer = LoadingState({
         phase: 'timeout',
         what: '涨停池',
         source: '本机服务',
@@ -146,11 +143,11 @@ describe('LoadingView', () => {
 })
 
 describe('晚到的数据', () => {
-  it('Loading 一旦不再 pending，错误态（琥珀条）就不在，内容直接出现', () => {
+  it('LoadingState 一旦不再 pending，错误态（琥珀条）就不在，内容直接出现', () => {
     const html = renderToStaticMarkup(
-      <Loading pending={false} what="涨停池" source="本机服务" onRetry={() => {}}>
+      <LoadingState pending={false} what="涨停池" source="本机服务" onRetry={() => {}}>
         <p>表</p>
-      </Loading>,
+      </LoadingState>,
     )
     expect(html).toContain('<p>表</p>')
     expect(html).not.toContain('k-loading-bar')

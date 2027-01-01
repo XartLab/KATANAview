@@ -26,11 +26,29 @@ export type ServiceFeeds = {
   stop(): void
 }
 
+/** startServiceFeeds 跟着的那个；没启动（Worker、没有服务的页面）是 null。 */
+let followed: LocalServiceMonitor | null = null
+
+/** 数据源清单正在路上：服务在查或已连上，清单还没到也没报错。刚打开页面的那几百毫秒是 true；服务不在、断了是 false。 */
+export function sourcesArriving(): boolean {
+  const status = followed?.get().status
+  return (status === 'checking' || status === 'connected') && !serviceSources.received() && !serviceSources.listFailed()
+}
+
+/** sourcesArriving 变了通知。 */
+export function subscribeSourcesArriving(listener: () => void): () => void {
+  const stops = [serviceSources.subscribe(listener), followed?.subscribe(listener)]
+  return () => {
+    for (const stop of stops) stop?.()
+  }
+}
+
 /**
  * 主线程启动：跟着 monitor 的地址走，连上了就 watch 清单，地址或清单变了发给所有已 attach 的 Worker。
  * 服务暂时连不上（health 失败）时地址留着，链路自己按退避重连；服务没了（没有办法找到）才清掉地址。
  */
 export function startServiceFeeds(monitor: LocalServiceMonitor): ServiceFeeds {
+  followed = monitor
   const targets = new Set<MessageTarget>()
   const message = (): ServiceMessage => ({
     type: 'service',
@@ -67,6 +85,7 @@ export function startServiceFeeds(monitor: LocalServiceMonitor): ServiceFeeds {
       target.postMessage(message())
     },
     stop() {
+      if (followed === monitor) followed = null
       stopMonitor()
       stopWatch()
       stopSources()

@@ -25,7 +25,13 @@
 // 同一张池子在一个刷新间隔里共用一次（createPools）。
 
 import { boardOf, isTradingDay, previousTradingDay } from '@katanaview/market/rules'
-import { cnLadderRows, cnSentimentRow, type CnPools, type LadderExtras } from '@katanaview/market/cn-pools-derived'
+import {
+  cnLadderRows,
+  cnSentimentRow,
+  unknownStreaks,
+  type CnPools,
+  type LadderExtras,
+} from '@katanaview/market/cn-pools-derived'
 import { WireError } from '@katanaview/market/wire/protocol'
 import { type DatasetRow, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { createArchive, type Archive } from './archive.ts'
@@ -312,6 +318,10 @@ export function createPools(provider: Provider, options: PoolsOptions = {}): Poo
       const lacks = tables.flatMap(({ dataset: pool, source }) =>
         source.incomplete ? [`${pool}: ${source.incomplete}`] : [],
       )
+      const unknown = unknownStreaks(input)
+      if (unknown > 0)
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 服务写进来源里的原因，同 poolLack
+        lacks.push(`有 ${unknown} 只涨停的连板数上游没给，没算进晋级率和最高板`)
       const lacking = (more: readonly string[]) => {
         const notes = [...lacks, ...more]
         return notes.length > 0 ? { incomplete: notes.join('; ') } : {}

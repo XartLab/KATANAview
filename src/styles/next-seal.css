@@ -112,7 +112,7 @@
 }
 .kc-ns-row i[data-move='0'] {
   --move: var(--pnl-down);
-  --deep: 60%;
+  --deep: 40%;
 }
 .kc-ns-row i[data-move='1'] {
   --move: var(--pnl-down);
@@ -124,7 +124,7 @@
 }
 .kc-ns-row i[data-move='3'] {
   --move: var(--pnl-up);
-  --deep: 60%;
+  --deep: 40%;
 }
 .kc-ns-body {
   display: flex;
@@ -214,22 +214,31 @@
 .kc-ns-grip:focus-visible {
   outline: 1px solid var(--signal-amber);
 }
+/* 点画 8px，可点范围 16px：样子画在 ::before 上。 */
 .kc-ns-dot {
   position: absolute;
-  width: 8px;
-  height: 8px;
-  margin: -4px 0 0 -4px;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
   padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.kc-ns-dot::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
   border: 1.5px solid var(--ink-300);
   border-radius: 50%;
   background: var(--ink-300);
-  cursor: pointer;
 }
-.kc-ns-dot[data-on] {
+.kc-ns-dot[data-on]::before {
   border-color: var(--ink-100);
   background: var(--ink-100);
 }
-.kc-ns-dot[data-miss] {
+.kc-ns-dot[data-miss]::before {
   background: var(--k-container-primary-background);
 }
 .kc-ns-dot[data-out] {
@@ -237,6 +246,8 @@
 }
 .kc-ns-dot[data-hover] {
   opacity: 1;
+}
+.kc-ns-dot[data-hover]::before {
   outline: 2px solid var(--ink-100);
 }
 .kc-ns-name {
@@ -351,12 +362,6 @@
 /* 窄而矮的格子（看板里一格 12 列）：图例要折成两行，名单会被挤出格子，收掉它；说明在格头的 ⓘ 里。 */
 @container board-tile (height < 480px) and (width < 640px) {
   .kc-ns-key {
-    display: none;
-  }
-}
-/* 选中题材时格头下面多一行字，图例两行就放不下了，会切掉半行。 */
-@container board-tile (height < 480px) {
-  .kc-board-theme ~ * .kc-ns-key {
     display: none;
   }
 }

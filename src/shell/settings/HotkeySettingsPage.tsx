@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { SearchField } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { HotkeyRecorder } from '@tanstack/hotkeys'
 import { useSelector } from '@tanstack/react-store'
@@ -8,7 +9,6 @@ import { HOTKEY_SCOPES, type HotkeyId } from '../../hotkeys/hotkey-table'
 import { recordedHotkey } from '../../hotkeys/match'
 import { Button } from '../../ui/Button'
 import { Keys } from '../../ui/Keys'
-import { TextInput } from '../../ui/TextInput'
 import { hotkeyGroups, rejectHotkey } from './hotkey-settings-model'
 import type { SettingsPageProps } from './settings-types'
 
@@ -70,12 +70,12 @@ export function HotkeySettingsPage({ controller, show }: SettingsPageProps) {
   return (
     <div className="kc-tm kc-settings-rows kc-hk">
       <div className="kc-tm-new">
-        <TextInput
-          aria-label={t`搜索快捷键`}
+        <SearchField
+          label={t`搜索快捷键`}
           placeholder={t`搜索：动作名或键，如 截图、Alt+R`}
+          labels={{ clear: t`清空搜索` }}
           value={query}
-          autoComplete="off"
-          onChange={(event) => setQuery(event.target.value)}
+          onValueChange={setQuery}
         />
         <Button size="sm" disabled={customized === 0} onClick={() => controller.resetHotkeys()}>
           {t`全部恢复默认`}

@@ -90,16 +90,19 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
     for (const layer of ctx.instance.config.layers) counts.set(layer.ref, (counts.get(layer.ref) ?? 0) + 1)
     return counts
   }, [ctx.instance.config.layers])
+  const searching = query.trim() !== ''
+  // 社区指标很多：「全部」里不列，搜索、收藏和「社区」分类里才出。
   const pool = useMemo(
     () =>
       INDICATORS.filter(
         (item) =>
-          (category === 'all' || item.category === category) &&
+          (category === 'all'
+            ? item.category !== 'community' || searching || favoritesOnly
+            : item.category === category) &&
           (!favoritesOnly || prefs.indicatorFavorites.includes(item.ref)),
       ),
-    [category, favoritesOnly, prefs.indicatorFavorites],
+    [category, favoritesOnly, searching, prefs.indicatorFavorites],
   )
-  const searching = query.trim() !== ''
   const listing = searching || tab === 'all' || favoritesOnly
   // 搜索别名要读英文原名：英文目录加载好以后重搜；名字随界面语言，换语言也要重搜。
   const enReady = useLocaleLoaded('en')

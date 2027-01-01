@@ -6,6 +6,10 @@
   "workspaces": {
     ".": {
       "entry": [
+        "playwright.sweep.config.ts",
+        "e2e/sweep/panels.ts",
+        "e2e/shot/playwright.config.ts",
+        "e2e/shot/capture.ts",
         "e2e/harness/*.{ts,tsx}",
         "specs/ui/*.ts",
         "e2e/bombadil-start.ts",

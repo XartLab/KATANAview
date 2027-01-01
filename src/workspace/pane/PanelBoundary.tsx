@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { Component, useLayoutEffect, useRef, type ErrorInfo, type ReactNode } from 'react'
 import { log } from '../../logging/log'
-import { PanelState } from '../../panels/kit/PanelState'
+import { PanelErrorState } from '../../panels/kit/PanelErrorState'
 import { Button } from '../../ui/Button'
 import { StaleNote } from '../../ui/StaleNote'
 
@@ -159,8 +159,12 @@ function FrozenPanel({ frozen, error, onReload }: { frozen: Frozen; error: Error
 function BrokenPanel({ error, onReload }: { error: Error; onReload: () => void }) {
   const { t } = useLingui()
   return (
-    <PanelState tag={t`出错`} title={t`这个面板出错了`} actions={<Button onClick={onReload}>{t`重新加载`}</Button>}>
-      <p>{error.message}</p>
-    </PanelState>
+    <PanelErrorState
+      tag={t`出错`}
+      title={t`这个面板出错了`}
+      detail={error.message}
+      retryLabel={t`重新加载`}
+      onRetry={onReload}
+    />
   )
 }

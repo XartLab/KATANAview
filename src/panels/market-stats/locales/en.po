@@ -95,6 +95,10 @@ msgstr "Book depth · ±{reach}%"
 msgid "订单簿深度 · ±{reach}% · 从打开起"
 msgstr "Book depth · ±{reach}% · since opened"
 
+#: src/panels/market-stats/ShareBar.tsx
+msgid "还没有数据"
+msgstr ""
+
 #: src/panels/market-stats/MarketStatsBody.tsx
 msgid "这个数据源不提供逐笔或订单簿"
 msgstr "This data source has no trades or order book"

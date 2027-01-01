@@ -47,6 +47,7 @@ import { rpsSheet, sheetCsv, sheetTsv, type RpsSheetColumn } from '../rps-model'
 import { AuctionBreakdown } from './AuctionBreakdown'
 import { AuctionRulesDialog } from './AuctionRulesDialog'
 import { cnLabelsFor } from './cn-labels'
+import { useContentWidth } from './use-size'
 import '../../styles/auction-score.css'
 
 // 「竞价评分」一格（#2762，TSP A02「追高风险标记」、复盘吧 Z92「竞价牛」）：上面四档家数（点一档只看那一档）、最低分滑块、分组 / 按分、两条规则徽记的开关与规则编辑；
@@ -132,14 +133,8 @@ export function AuctionScoreView({
     const timer = setInterval(() => setNow(Date.now()), 60_000)
     return () => clearInterval(timer)
   }, [])
-  const [width, setWidth] = useState<number | null>(null)
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
-  useEffect(() => {
-    if (!root || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry?.contentRect.width ?? 0)))
-    observer.observe(root)
-    return () => observer.disconnect()
-  }, [root])
+  const width = useContentWidth(root)
   const narrow = width !== null && width < NARROW_PX
 
   const tierName: Record<AuctionTier, string> = {
@@ -241,6 +236,16 @@ export function AuctionScoreView({
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
       toggle(symbol)
+    } else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      event.preventDefault()
+      if ((event.key === 'ArrowRight') !== (open === symbol)) toggle(symbol)
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      const rows = [...(event.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[tabindex][role=row]') ?? [])]
+      const next = rows[rows.indexOf(event.currentTarget) + (event.key === 'ArrowDown' ? 1 : -1)]
+      if (next) {
+        event.preventDefault()
+        next.focus()
+      }
     }
   }
 
@@ -356,7 +361,7 @@ export function AuctionScoreView({
           )}
           {model.idle.length > 0 && (
             <Tooltip label={model.idle.map((item) => item.name).join(' / ')}>
-              <span className="kc-as-idle" tabIndex={0}>
+              <span className="kc-as-idle" tabIndex={0} role="note">
                 {t`无竞价成交 ${model.idle.length}`}
               </span>
             </Tooltip>
@@ -456,7 +461,7 @@ export function AuctionScoreView({
           )}
         </div>
       </div>
-      <div className="kc-as-list" role="table" aria-label={t`竞价评分`} aria-rowcount={filtered.length + 1}>
+      <div className="kc-as-list" role="treegrid" aria-label={t`竞价评分`} aria-rowcount={filtered.length + 1}>
         <div className="kc-as-row is-head" role="row">
           <span role="columnheader" className="kc-as-c-name">
             {t`名称`}
@@ -578,6 +583,7 @@ export function AuctionScoreView({
                             <Tag
                               tone={flag === 'highOpen' ? 'warn' : 'neutral'}
                               outlined
+                              role="note"
                               className="kc-as-chip"
                               data-flag={flag}
                             >

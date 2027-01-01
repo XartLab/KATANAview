@@ -3,6 +3,7 @@ import '../../styles/loss-limits.css'
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState } from 'react'
+import { RuleInfo } from '../../analysis/adapters/RuleInfo'
 import { useSelector } from '@tanstack/react-store'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
@@ -129,9 +130,9 @@ function LossLimitsContent({ accountId }: { accountId?: string }) {
         <footer className="kc-ll-foot-line">
           <span>{t`${plural(count, { other: '# 条限额' })} · 越限 ${breached} · 接近 ${near}`}</span>
           <span>{t`越限时由本机服务自己拒单、锁账户，这里只显示和改设置`}</span>
-          <span>
-            {t`日亏 = 今日已平净盈亏（含手续费）+ 今日新开仓位的浮动和开仓手续费；不含隔夜仓位的。日亏的浮动按标记价和最新价里亏得多的算，敞口按标记价算，标「估算」`}
-          </span>
+          <RuleInfo
+            text={t`今日盈亏 = 现在权益 − 今日 0 点权益 − 今日净转入（资金费收付相抵，分项差额计入「其他」）；日亏限额用同一口径再扣掉今日收到的资金费（收到的资金费不抵亏损，付出的计入亏损）。权益不可得时退回分项重算并与可算权益差取更严，缺项会标明；敞口按标记价算，标「估算」`}
+          />
         </footer>
       )}
       {dialog?.type === 'limit' && opened && openedView && (

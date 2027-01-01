@@ -19,7 +19,7 @@ import { windowSortKey, type LimitWindow } from '@katanaview/market/cn-limit-win
 import { themesOfReasons } from '@katanaview/market/cn-themes'
 import { cnAmountText, plainText } from '../format'
 import { boardOf, streakOf } from '../cn-pieces'
-import type { CellPick, TableColumn, TableRow } from '../table-rows'
+import type { CellPick, TableColumn, TableRow, TagPick } from '../table-rows'
 import { STOCKS_SHOWN, stockTouches } from './dragon-tiger-cells'
 import { SeatsCell } from './SeatsCell'
 import { StockChipsCell } from './StockChipsCell'
@@ -81,6 +81,7 @@ export function cnItemColumn<R extends Item>(
   linked: (content: ReactNode, text: string) => ReactNode,
   pick?: CellPick,
   fit: ChipFit = FULL_CHIPS,
+  tags?: TagPick,
 ): GridColumn<R> | null {
   const read = (item: R): unknown => item.row[column.key]
   if (column.item === 'streak') {
@@ -264,14 +265,29 @@ export function cnItemColumn<R extends Item>(
       },
       cell: (item) => (
         <span className="kc-an-seats">
-          {ids(item).map((id) => (
-            <span
-              key={id}
-              className={`kc-an-badge is-${column.tones?.[id] ?? 'neutral'}${LIMIT_SIGNALS.has(id) ? '' : ' is-quiet'}`}
-            >
-              {nameOf(id)}
-            </span>
-          ))}
+          {ids(item).map((id) => {
+            const look = `kc-an-badge is-${column.tones?.[id] ?? 'neutral'}${LIMIT_SIGNALS.has(id) ? '' : ' is-quiet'}`
+            return tags ? (
+              // 样子跟不能点的一样，指上去亮一档；点它不算点这一行。
+              <button /* motion-ok: 行里的徽标当筛选用，只换亮度、不下沉 */
+                key={id}
+                type="button"
+                className={`${look} cursor-pointer border-0 hover:brightness-150`}
+                aria-pressed={tags.pressed === id}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  tags.press(id)
+                }}
+                onKeyDown={(event) => event.stopPropagation()}
+              >
+                {nameOf(id)}
+              </button>
+            ) : (
+              <span key={id} className={look}>
+                {nameOf(id)}
+              </span>
+            )
+          })}
         </span>
       ),
     }

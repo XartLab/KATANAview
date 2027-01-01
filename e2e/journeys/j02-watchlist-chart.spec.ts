@@ -515,14 +515,13 @@ test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#272
   /** 自选此刻从上到下显示的品种名（跟详情品种头上的名字同一种写法）。 */
   const shown = () => watchlist.locator('.kc-wl-pair-text').allTextContents()
 
-  await test.step('1. 连上模拟行情，点自选的第一行：详情是它，写「第 1 / N 只」，上一只禁用', async () => {
+  await test.step('1. 连上模拟行情，点自选的第一行：详情是它，没有翻页栏', async () => {
     await openAndConnect(page)
     await expect(watchlist.locator('.kc-wl-pair-text').nth(2)).toBeVisible()
     const order = await shown()
     await watchlist.getByRole('row').filter({ hasText: order[0] }).first().click()
     await expect(code).toHaveText(order[0])
-    await expect(nav).toContainText(`第 1 / ${order.length} 只`)
-    await expect(nav.getByRole('button', { name: '上一只' })).toBeDisabled()
+    await expect(nav).toHaveCount(0)
     await expect(details.locator('[data-slot="symbol-info-price"]')).toHaveText(/\d/)
     await expect(details.locator('[data-slot="key-stats"]')).toContainText('最小变动价位')
     await expect(details.locator('[data-slot="performance-cell"]')).toHaveCount(6)
@@ -533,28 +532,20 @@ test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#272
     await details.locator('.k-syminfo-quote').click()
     await page.keyboard.press(']')
     await expect(code).toHaveText(order[1])
-    await expect(nav).toContainText(`第 2 / ${order.length} 只`)
+    await expect(nav).toHaveCount(0)
     await expect(watchlist.getByRole('row').filter({ hasText: order[1] }).first()).toHaveClass(/is-opened/)
     await page.keyboard.press('[')
     await expect(code).toHaveText(order[0])
   })
 
-  await test.step('笔记和当前品种绑定，换行后不串到下一只', async () => {
-    const order = await shown()
-    const note = details.locator('[data-slot="symbol-note-trigger"]')
-    await note.click()
-    await details.getByRole('textbox', { name: '笔记' }).fill('盘后复核')
-    await details.getByRole('button', { name: '保存', exact: true }).click()
-    await expect(details.locator('[data-slot="symbol-note-text"]')).toHaveText('盘后复核')
-    await page.keyboard.press('Escape')
-    await nav.getByRole('button', { name: '下一只' }).click()
-    await expect(code).toHaveText(order[1])
-    await expect(note).toHaveAccessibleName('写笔记')
-    await nav.getByRole('button', { name: '上一只' }).click()
-    await expect(code).toHaveText(order[0])
-    await note.click()
-    await expect(details.locator('[data-slot="symbol-note-text"]')).toHaveText('盘后复核')
-    await page.keyboard.press('Escape')
+  await test.step('详情不装配笔记，仍可在自选行编辑对应品种的笔记', async () => {
+    await expect(details.locator('[data-slot="symbol-note-trigger"]')).toHaveCount(0)
+    const first = watchlist
+      .getByRole('row')
+      .filter({ hasText: (await shown())[0] })
+      .first()
+    await first.hover()
+    await expect(first.locator('[data-slot="symbol-note-trigger"]')).toBeVisible()
   })
 
   await test.step('3. 自选按「品种」列排序：顺序跟着变，] 走的是排序后的下一只', async () => {
@@ -563,14 +554,14 @@ test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#272
     await expect.poll(shown).not.toEqual(before)
     const sorted = await shown()
     const at = sorted.indexOf(before[0])
-    await expect(nav).toContainText(`第 ${at + 1} / ${sorted.length} 只`)
+    await expect(nav).toHaveCount(0)
     expect(at).toBeLessThan(sorted.length - 1)
     await details.locator('.k-syminfo-quote').click()
     await page.keyboard.press(']')
     await expect(code).toHaveText(sorted[at + 1])
   })
 
-  await test.step('4. 走到最后一只：下一只禁用，再按 ] 停住不循环', async () => {
+  await test.step('4. 走到最后一只：再按 ] 停住不循环', async () => {
     const sorted = await shown()
     await watchlist
       .getByRole('row')
@@ -578,10 +569,10 @@ test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#272
       .first()
       .click()
     await expect(code).toHaveText(sorted.at(-1)!)
-    await expect(nav.getByRole('button', { name: '下一只' })).toBeDisabled()
+    await expect(nav).toHaveCount(0)
     await details.locator('.k-syminfo-quote').click()
     await page.keyboard.press(']')
-    await expect(nav).toContainText(`第 ${sorted.length} / ${sorted.length} 只`)
+    await expect(nav).toHaveCount(0)
     await expect(code).toHaveText(sorted.at(-1)!)
   })
 })

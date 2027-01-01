@@ -4784,6 +4784,11 @@ msgctxt "tooltip"
 msgid "周期后写市场状态（开盘、集合竞价、午休、盘后、休市），按交易所时段算，只在数据源连着时写"
 msgstr "周期后写市场状态（开盘、集合竞价、午休、盘后、休市），按交易所时段算，只在数据源连着时写"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.pivot-points-high-low-multi-time-frame.text.lowerTimeframe"
+msgstr "周期比图表短，按图表周期算"
+
 #: src/panels/chart/timeframe/interval-input.ts
 msgid "周期要大于 0"
 msgstr "周期要大于 0"
@@ -10679,6 +10684,11 @@ msgstr "磁吸范围"
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "示例"
 msgstr "示例"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/indicators.ts
+msgid "indicator.category.community.title"
+msgstr "社区"
 
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "视图"

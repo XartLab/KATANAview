@@ -19,15 +19,15 @@ impl Session {
     ) -> Result<Option<RuntimeValue>, Diagnostic> {
         match name {
             "na" => Ok(Some(RuntimeValue::Bool(
-                self.arg_value(arguments, 0, None, context)? == RuntimeValue::Na,
+                self.arg_value(arguments, 0, None, context)?.is_na(),
             ))),
             "nz" => {
                 let v = self.arg_value(arguments, 0, None, context)?;
-                if v != RuntimeValue::Na {
+                if !v.is_na() {
                     return Ok(Some(v));
                 }
                 let replacement = self.arg_value(arguments, 1, None, context)?;
-                Ok(Some(if replacement == RuntimeValue::Na {
+                Ok(Some(if replacement.is_na() {
                     RuntimeValue::Float(0.0)
                 } else {
                     replacement

@@ -1,4 +1,11 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
+.kc-stage-row {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
 /* Topbar：照 OpenMarket 顶栏。比工作区暗一级；工作区标签 32 高 · 上圆角 8 · 当前标签亮底 + 顶部 1px 高光，贴底；其余按钮是透明的 28 高小键 */
 .kc-topbar {
   display: flex;
@@ -97,7 +104,7 @@
   border-right: 1px solid var(--alpha-white-5);
   overflow-y: auto;
 }
-.kc-settings-nav button {
+.kc-settings-nav button:not([data-slot='search-field-clear']) {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -124,7 +131,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.kc-settings-nav button:hover {
+.kc-settings-nav button:not([data-slot='search-field-clear']):hover {
   background: var(--alpha-white-3);
 }
 .kc-settings-nav button[aria-current='true'] {
@@ -151,9 +158,6 @@
 .kc-app-settings-search {
   flex: none;
   padding: 6px 12px 8px;
-}
-.kc-app-settings-search .k-in {
-  width: 100%;
 }
 .kc-settings-nav button[data-hit='true'] {
   color: var(--ink-100);
@@ -600,6 +604,11 @@
   color: var(--ink-200);
   font: var(--text-body) var(--font-sans);
   outline: 0;
+}
+.kc-tour-heading {
+  display: grid;
+  grid-template-columns: 1fr 108px;
+  align-items: center;
 }
 .kc-tour-count {
   margin: 0 0 var(--space-1);
@@ -2743,34 +2752,8 @@ html.is-pane-dragging * {
   padding: 12px 16px 8px;
 }
 .kc-tlib-search {
-  position: relative;
-  display: flex;
   flex: 1 1 260px;
-  align-items: center;
   min-width: 0;
-}
-.kc-tlib-search > svg {
-  position: absolute;
-  left: 9px;
-  width: 14px;
-  height: 14px;
-  color: var(--k-content-tertiary-foreground);
-  pointer-events: none;
-}
-.kc-tlib-search .k-in {
-  width: 100%;
-  padding-right: 32px;
-  padding-left: 32px;
-}
-/* 浏览器自带的清除叉（白色粗叉）不跟主题：藏起来，换成我们自己的清除钮。 */
-.kc-tlib-search .k-in::-webkit-search-cancel-button {
-  appearance: none;
-}
-.kc-tlib-search .kc-tlib-clear {
-  position: absolute;
-  top: 50%;
-  right: 4px;
-  transform: translateY(-50%);
 }
 .kc-tlib-tags {
   display: flex;
@@ -3291,38 +3274,4 @@ html.is-pane-dragging * {
 .kc-toast-voice:focus-visible {
   outline: 1px solid var(--line-200, currentColor);
   outline-offset: 2px;
-}
-
-/* 图表工具条搬进顶栏（照 TradingView 的单行顶栏）：占掉菜单和右侧按钮之间的全部宽度。 */
-.kc-topbar-tools {
-  display: flex;
-  flex: 1 1 0;
-  align-self: stretch;
-  align-items: center;
-  min-width: 0;
-}
-.kc-topbar > .kc-topbar-tools {
-  margin-bottom: 0;
-}
-.kc-topbar-tools:empty {
-  display: none;
-}
-.kc-app .kc-topbar .kc-lifted-tools {
-  flex: 1 1 auto;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-/* 工具条在顶栏时右侧按钮只留图标，给图表工具让位；文字仍在读屏名里，悬停有提示。 */
-.kc-topbar:has(.kc-lifted-tools) :is(.kc-pinned-tool-text, .kc-estop-caption) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.kc-topbar:has(.kc-lifted-tools) > .kc-workspaces {
-  flex: 0 1 auto;
 }

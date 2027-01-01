@@ -10,7 +10,6 @@ const query = (dataset: string, params: Record<string, unknown>) => ({ '@call': 
 
 export const cnLadderReplay = (): AnalysisDefinition => ({
   title: t`连板回放`,
-  dataModel: { params: { group: 'theme', firsts: true } },
   components: [
     { id: 'root', component: 'Column', children: ['ladder', 'note'] },
     {
@@ -22,13 +21,12 @@ export const cnLadderReplay = (): AnalysisDefinition => ({
       // 逐笔的封、开时刻只有最近一个交易日的；日子对不上时件里不用它。
       changes: query('cn.changes', { types: ['limit_up_seal', 'limit_up_open'] }),
       reasons: query('cn.limitUpReasons', { date: DATE }),
-      params: { '@path': '/params' },
     },
     {
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: t`左边是昨天涨停还没封住的和今天炸板的；封板率是封住除以封住加炸板；封单额回看不显示`,
+      text: t`没封住的是昨天涨停还没封住的和今天炸板的；封板率是封住除以封住加炸板；涨幅和封单额回看不显示`,
     },
   ],
 })

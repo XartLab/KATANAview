@@ -213,6 +213,7 @@
   gap: var(--space-2);
   min-width: 0;
   min-height: 0;
+  overflow: hidden auto;
 }
 .kc-br-rot-head {
   display: flex;
@@ -326,14 +327,19 @@
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
-  min-height: 0;
+  /* 不缩到比件的最小高还矮：放不下时整格滚动，件不许盖住下面的说明。 */
+  min-height: 360px;
 }
 .kc-br {
   flex: 1 1 0;
   min-height: 360px;
 }
 .kc-br:not(.is-wide) {
-  grid-template-rows: auto minmax(200px, 1fr) minmax(0, 34%);
+  min-height: 440px;
+  grid-template-rows: auto minmax(200px, 1fr) minmax(150px, 34%);
+}
+.kc-an-slot:has(.kc-br:not(.is-wide)) {
+  min-height: 440px;
 }
 .kc-br:not(.is-wide) .kc-br-rot-note {
   display: none;

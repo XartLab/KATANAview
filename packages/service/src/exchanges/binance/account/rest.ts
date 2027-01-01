@@ -6,7 +6,7 @@
 // 不用那个 SDK：它拿不到 listenKey 时不报错也不重试，回话的「拒了」和「不知道」也分不开，而下单靠的就是这个区别。
 import type { ExchangeEnv } from '../../account-manager.ts'
 import { createRateMeter } from '../../rate-rules.ts'
-import { BINANCE_RULES, weightOf, type BinanceRoute } from '../rules.ts'
+import { BINANCE_RULES, sapiPoolOf, weightOf, type BinanceRoute } from '../rules.ts'
 import { createHmac } from 'node:crypto'
 import { ExchangeError, type FailureCategory, type FailureField } from '../../exchange-error.ts'
 import type { TradeOutcome } from '../../direct.ts'
@@ -84,20 +84,29 @@ export function createPrivateRest(options: {
   credentials: BinanceCredentials
   /** 同一个 IP 的权重大家一起花：几个账户共用一份。 */
   limiter: Limiter
+  /** /sapi 独立的 IP 与 UID 限频器：不与现货 /api 权重池互相干扰或互暂停。 */
+  sapiLimiters?: { ip: Limiter; uid: Limiter }
   env: ExchangeEnv
   /** 币安说超限、按规则表却还没到（../rules.ts 跟真规则对不上）。 */
   onRateMismatch?: (route: string) => void
   fetch?: typeof fetch
   now?: () => number
 }): PrivateRest {
-  const { base, credentials, limiter } = options
+  const { base, credentials, limiter, sapiLimiters } = options
   const fetcher = options.fetch ?? fetch
   const now = options.now ?? Date.now
   const orders = createRateMeter(BINANCE_RULES[options.env])
 
+  function targetOf(route: BinanceRoute): { bucket: Limiter; weight: number; sapi: boolean } {
+    const sapi = sapiPoolOf(route)
+    if (sapi && sapiLimiters)
+      return { bucket: sapi.pool === 'sapiUid' ? sapiLimiters.uid : sapiLimiters.ip, weight: sapi.weight, sapi: true }
+    return { bucket: limiter, weight: weightOf(route), sapi: sapi !== null }
+  }
+
   /** 被币安限频、停着的时候一个都不发，也不排着：马上说没发。 */
-  function open() {
-    const left = limiter.state().pausedUntil - now()
+  function open(bucket: Limiter) {
+    const left = bucket.state().pausedUntil - now()
     if (left <= 0) return
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 会写进委托备注，是存档文字，不随界面语言变
     const raw = `被币安限频了，没有发出去，${Math.ceil(left / 1000)} 秒后再试`
@@ -105,18 +114,23 @@ export function createPrivateRest(options: {
   }
   async function call<T>(...[method, path, params = {}]: Call): Promise<T> {
     const route = `${method} ${path}` as BinanceRoute
-    open()
-    await limiter.acquire(weightOf(route))
-    return send(route, params)
+    const target = targetOf(route)
+    open(target.bucket)
+    await target.bucket.acquire(target.weight)
+    return send(route, params, target)
   }
-  async function send<T>(route: BinanceRoute, params: Params): Promise<T> {
+  async function send<T>(
+    route: BinanceRoute,
+    params: Params,
+    target: { bucket: Limiter; weight: number; sapi: boolean },
+  ): Promise<T> {
     const [method, path] = route.split(' ')
     const query = new URLSearchParams()
     for (const [key, value] of Object.entries(params)) if (value !== undefined) query.set(key, String(value))
     query.set('timestamp', String(now()))
     const payload = query.toString()
     // 下单次数只记账、不排队
-    const booked = limiter.state()
+    const booked = target.bucket.state()
     const room = orders.spend(route, { user: '' }, true).ok
     let response: Response
     let text: string
@@ -135,12 +149,12 @@ export function createPrivateRest(options: {
       throw new BinancePrivateError('network', 'network', raw, true, { raw })
     }
     const used = Number(response.headers.get('x-mbx-used-weight-1m'))
-    if (used > 0) limiter.observe(used)
+    if (!target.sapi && used > 0) target.bucket.observe(used)
     if (response.status === 429 || response.status === 418) {
       // 我们记的还没用完、交易所却说超了：表跟真规则对不上
       if (room && booked.used < booked.capacity) options.onRateMismatch?.(route)
       const seconds = Number(response.headers.get('retry-after'))
-      limiter.pause(now() + (seconds > 0 ? seconds * 1000 : 60_000))
+      target.bucket.pause(now() + (seconds > 0 ? seconds * 1000 : 60_000))
     }
     let body: unknown
     try {
@@ -162,10 +176,11 @@ export function createPrivateRest(options: {
     call,
     async trade<T>(...[method, path, params = {}]: Call): Promise<TradeOutcome<T>> {
       const route = `${method} ${path}` as BinanceRoute
+      const target = targetOf(route)
       try {
-        open()
-        limiter.observe(limiter.state().used + weightOf(route))
-        return { kind: 'ok', data: await send<T>(route, params) }
+        open(target.bucket)
+        target.bucket.observe(target.bucket.state().used + target.weight)
+        return { kind: 'ok', data: await send<T>(route, params, target) }
       } catch (error) {
         if (!(error instanceof BinancePrivateError)) return { kind: 'unknown', message: 'unexpected' }
         const message = error.raw ?? error.message

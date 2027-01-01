@@ -35,14 +35,15 @@ async function connect(credentials = FAKE_CREDENTIALS) {
 }
 
 describe('私有 WebSocket', () => {
-  it('登录通过、五个频道都订上才算 up；account 与 positions 订上先推一次全量；之后的变化推进来', async () => {
+  it('登录通过、六个频道都订上才算 up；account 与 positions 订上先推一次全量；之后的变化推进来', async () => {
     const { fake: okx, pushes, links } = await connect()
     okx.account.setPosition({ posId: 'P1', instId: 'BTC-USDT-SWAP', pos: '1' }, { push: false })
-    await until(() => links.includes('up'), '四个频道订上')
+    await until(() => links.includes('up'), '六个频道订上')
     expect(okx.account.counts).toMatchObject({ loginOk: 2, loginRejected: 0 })
     expect(okx.subscriptions.map((item) => item.channel).sort()).toEqual([
       'account',
       'algo-advance',
+      'balance_and_position',
       'orders',
       'orders-algo',
       'positions',
@@ -53,6 +54,24 @@ describe('私有 WebSocket', () => {
     await until(() => pushes.some((item) => item.kind === 'orders'), '委托推送')
     const order = pushes.find((item) => item.kind === 'orders')
     expect(order?.kind === 'orders' && order.data[0]).toMatchObject({ ordId: 'O1', state: 'live' })
+
+    okx.account.pushBalanceAndPosition('filled')
+    okx.account.pushBalanceAndPosition('deposit')
+    okx.account.pushBalanceAndPosition('transfer')
+    okx.account.pushBalanceAndPosition('withdraw')
+    okx.account.pushBalanceAndPosition('funding_fee')
+    await until(() => pushes.some((item) => item.kind === 'funding'), '资金费事件推送')
+    const fundingPushes = pushes.filter((item) => item.kind === 'funding')
+    expect(fundingPushes).toHaveLength(1)
+    expect(fundingPushes[0]?.kind === 'funding' && fundingPushes[0].data[0]).toMatchObject({
+      eventType: 'funding_fee',
+    })
+    const transferPushes = pushes.filter((item) => item.kind === 'transfer')
+    expect(transferPushes.map((item) => item.kind === 'transfer' && item.data[0]?.eventType)).toEqual([
+      'deposit',
+      'transfer',
+      'withdraw',
+    ])
   })
 
   it('断线后 okx-api 重连、重新登录、重订，link 经历 down → up', async () => {

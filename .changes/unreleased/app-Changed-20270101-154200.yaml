@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: Use the bracket keys to browse linked symbols without a second navigation bar.
+time: 2027-01-01T15:41:59.8533318+08:00

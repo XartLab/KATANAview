@@ -21,10 +21,13 @@ const ROWS = [
 const stocks = laneStocks(ROWS, [
   { symbol: 'a', streak: 3 },
   { symbol: 'b', streak: 1 },
+  { symbol: 'c' },
+  { symbol: 'd' },
+  { symbol: 'e' },
 ])
 
 describe('题材龙头的数', () => {
-  it('连板数取涨停池的，不拿「8天4板」当 4 连板；池子里没有的当首板', () => {
+  it('连板数取涨停池的，不拿「8天4板」当 4 连板；池子没写几板的当首板', () => {
     expect(Object.fromEntries(stocks.map((stock) => [stock.code, stock.streak]))).toEqual({
       a: 3,
       b: 1,

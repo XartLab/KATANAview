@@ -3,10 +3,11 @@ import { openSourceIds } from '../../connections/connect/connection'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Download, Plus, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useSyncExternalStore } from 'react'
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import { usePanelRefresh } from '../../connections/service/use-refresh-settings'
 import { useServiceSources } from '../../connections/sources/data-sources'
+import { sourcesArriving, subscribeSourcesArriving } from '../../connections/sources/service-feeds'
 import { knownDataset } from '../../connections/sources/sources'
 import { formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -67,8 +68,11 @@ export function ScreenerBody({ ctx }: { ctx: PanelContext }) {
     () => sortRows(filterRows(tickers.table?.rows ?? [], conditions), sort),
     [tickers.table, conditions, sort],
   )
+  const arriving = useSyncExternalStore(subscribeSourcesArriving, sourcesArriving, sourcesArriving)
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null)
 
+  // 清单还在路上时不先说「没有连接」：几百毫秒后来了又改口。
+  if (tickers.source === null && arriving) return <PanelState tag={t`加载中`} title={t`正在取全市场行情`} />
   if (tickers.source === null) {
     const known = knownDataset(SCREENER_DATASET)
     return (

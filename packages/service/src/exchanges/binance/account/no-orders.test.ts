@@ -27,6 +27,31 @@ it('清单里的文件真的在发，不是正则没认出来', () => {
   for (const name of Object.keys(ALLOWED)) expect(new Set(writesIn(read(name)))).toEqual(new Set(ALLOWED[name]))
 })
 
+/** 仅 reader.ts 允许发这三条只读 GET 查询充提与划转历史；其余文件与任何写操作一律禁止。 */
+const ALLOWED_WALLET_GETS = [
+  '/sapi/v1/capital/deposit/hisrec',
+  '/sapi/v1/capital/withdraw/history',
+  '/sapi/v1/asset/transfer',
+] as const
+
+const walletGetPattern = (path: string, flags?: string) =>
+  new RegExp(`'GET',\\s*'${path.replaceAll('/', '\\/')}'`, flags)
+
+const stripAllowedWalletGets = (name: string, text: string) =>
+  name !== 'reader.ts'
+    ? text
+    : ALLOWED_WALLET_GETS.reduce(
+        (source, path) => source.replace(walletGetPattern(path, 'g'), "'GET', '<allowed-wallet-read>'"),
+        text,
+      )
+
+it('reader.ts 确实只通过 GET 调用清单里的三条只读钱包历史接口', () => {
+  const text = read('reader.ts')
+  for (const path of ALLOWED_WALLET_GETS) expect(text).toMatch(walletGetPattern(path))
+})
+
 it.each(files)('%s 不碰划转、提现、改杠杆、改持仓模式', (name) => {
-  expect(read(name)).not.toMatch(/withdraw\/apply|\/transfer|\/leverage'|marginType'|\/sapi\/v1\/capital/i)
+  expect(stripAllowedWalletGets(name, read(name))).not.toMatch(
+    /withdraw\/apply|\/transfer|\/leverage'|marginType'|\/sapi\/v1\/capital/i,
+  )
 })

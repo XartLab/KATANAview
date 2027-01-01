@@ -281,7 +281,7 @@
 /* 拆解的悬停卡（挂在 body 上，跟着条的位置）。 */
 .kc-bs-card {
   position: fixed;
-  z-index: 50;
+  z-index: var(--kc-z-overlay);
   min-width: 240px;
   max-width: 320px;
   padding: var(--space-2);

@@ -7,7 +7,7 @@ import { openSourceIds } from '../../connections/connect/connection'
 import { useLiveQuotes } from '../../connections/sources/data-sources'
 import '../../styles/whiteboard.css'
 import { Button } from '../../ui/Button'
-import { LoadingBoundary } from '../../ui/LoadingBoundary'
+import { LoadingState } from '../../ui/LoadingState'
 import { usePanelHost } from '../kit/host'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import type { PanelContext } from '../kit/types'
@@ -102,7 +102,7 @@ export function WhiteboardBody({ ctx }: { ctx: PanelContext }) {
 
   return (
     <div className="kc-whiteboard" data-empty={empty} data-lang={i18n.locale === 'en' ? 'en' : 'zh-CN'}>
-      <LoadingBoundary label={t`正在加载画布`} what={t`研究白板`} fill>
+      <LoadingState label={t`正在加载画布`} what={t`研究白板`} fill>
         <WhiteboardCanvas
           key={canvasKey}
           controlRef={control}
@@ -112,7 +112,7 @@ export function WhiteboardBody({ ctx }: { ctx: PanelContext }) {
           onElements={save}
           renderNode={(element) => <BoardNodeView element={element} ctx={ctx} />}
         />
-      </LoadingBoundary>
+      </LoadingState>
       {empty && (
         <div className="kc-whiteboard-empty" role="note">
           <strong>{t`空白板`}</strong>
@@ -136,7 +136,7 @@ export function WhiteboardBody({ ctx }: { ctx: PanelContext }) {
         </div>
       )}
       <div className="kc-whiteboard-bar">
-        <SymbolNote ctx={ctx} control={control} onAppend={append} />
+        <WhiteboardSymbolNote ctx={ctx} control={control} onAppend={append} />
         {board.proposals.length > 0 && (
           <section className="kc-whiteboard-proposals" role="region" aria-label={t`AI 建议`}>
             {board.proposals.map((proposal) => (
@@ -176,7 +176,7 @@ const isReady = (proposal: Proposal, resolved: Resolved) => {
   )
 }
 
-function SymbolNote({
+function WhiteboardSymbolNote({
   ctx,
   control,
   onAppend,

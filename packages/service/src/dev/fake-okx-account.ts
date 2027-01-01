@@ -36,8 +36,14 @@ const TRADE_WRITES = new Set([
   '/api/v5/trade/amend-algos',
 ])
 
-export type PrivateChannel = 'account' | 'positions' | 'orders' | 'orders-algo'
-export const PRIVATE_CHANNELS: readonly string[] = ['account', 'positions', 'orders', 'orders-algo']
+export type PrivateChannel = 'account' | 'balance_and_position' | 'positions' | 'orders' | 'orders-algo'
+export const PRIVATE_CHANNELS: readonly string[] = [
+  'account',
+  'balance_and_position',
+  'positions',
+  'orders',
+  'orders-algo',
+]
 
 type PushOptions = { push?: boolean }
 
@@ -142,11 +148,18 @@ export type FakeAccount = {
   algoSize(attachAlgoClOrdId: string): string | null
   /** 现在单独挂着的算法单（sz 是张数）和普通挂单。 */
   resting(): {
-    algos: { side: 'buy' | 'sell'; sz: string; tpTriggerPx?: string; slTriggerPx?: string; reduceOnly: boolean }[]
+    algos: {
+      algoClOrdId: string
+      side: 'buy' | 'sell'
+      sz: string
+      tpTriggerPx?: string
+      slTriggerPx?: string
+      reduceOnly: boolean
+    }[]
     orders: OkxOrderRaw[]
   }
   /** 交易所侧撤掉一张条件单（不是我们撤的）：推 orders-algo（#1702）；随单挂的止盈止损（OCO 一整项）也一样。 */
-  cancelAlgo(algoClOrdId: string): void
+  cancelAlgo(algoClOrdId: string, options?: { pushDelayMs?: number }): void
   /** 只发触发通知，子单等测试调用 triggerAlgo（algoPush: false）时才产生。 */
   pushAlgo(key: string, extra: { state: 'effective'; actualSide: 'tp' | 'sl' }): void
   /** 交易所侧的算法单触发后没下成（order_failed）：推 orders-algo，不下触发单。 */
@@ -159,6 +172,56 @@ export type FakeAccount = {
   allFills(): readonly OkxFillRaw[]
   /** 让 /trade/fills 跟真接口一样只给近 3 天（按 ts）；默认全给，因为这里的钟停在 2026-10。 */
   limitFills(now: () => number): void
+  /** 记一条资金费账单（/api/v5/account/bills-archive，type=8）；push=true 时同时推一条 balance_and_position(funding_fee)；hideForCalls 模拟落账延迟可见。 */
+  addFundingBill(input: {
+    billId?: string
+    instId: string
+    ccy?: string
+    balChg: string
+    posBalChg?: string
+    pnl?: string
+    ts?: number | string
+    type?: string
+    subType?: string
+    push?: boolean
+    hideForCalls?: number
+  }): {
+    billId: string
+    instId: string
+    instType: string
+    type: string
+    subType: string
+    ccy: string
+    balChg: string
+    posBalChg: string
+    pnl: string
+    ts: string
+  }
+  /** 记一条划转 / 充提账单（/api/v5/account/bills-archive，type=1）；push 可传 true（默认 transfer）或具体 eventType；hideForCalls 模拟落账延迟可见。 */
+  addTransferBill(input: {
+    billId?: string
+    instId?: string
+    ccy?: string
+    balChg: string
+    posBalChg?: string
+    subType?: string
+    ts?: number | string
+    push?: boolean | 'transfer' | 'deposit' | 'withdraw'
+    hideForCalls?: number
+  }): {
+    billId: string
+    instId: string
+    instType: string
+    type: string
+    subType: string
+    ccy: string
+    balChg: string
+    posBalChg: string
+    pnl: string
+    ts: string
+  }
+  /** 往 balance_and_position 私有频道推一条指定 eventType 的事件（如 funding_fee、transfer、deposit、withdraw）。 */
+  pushBalanceAndPosition(eventType: string, ts?: number | string): void
 }
 
 export type FakeAccountHooks = {
@@ -199,6 +262,19 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
   const positions = new Map<string, OkxPositionRaw>()
   const orders = new Map<string, OkxOrderRaw>()
   const fills: OkxFillRaw[] = []
+  const fundingBills: {
+    billId: string
+    instId: string
+    instType: string
+    type: string
+    subType: string
+    ccy: string
+    balChg: string
+    posBalChg: string
+    pnl: string
+    ts: string
+    hiddenCalls: number
+  }[] = []
   let fillsNow: (() => number) | null = null
   let lastPrice = '60000'
   const matchingQuotes = new Map<string, { bid: number; ask: number }>()
@@ -476,6 +552,35 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
               )
               .slice(0, Math.min(Number(query.limit ?? 100), 100)),
           )
+        }
+        case '/api/v5/account/bills-archive': {
+          const after = query.after === undefined ? Number.POSITIVE_INFINITY : Number(query.after)
+          const begin = query.begin === undefined ? 0 : Number(query.begin)
+          const type = query.type
+          const limit = Math.min(Number(query.limit ?? 100), 100)
+          const visible: Omit<(typeof fundingBills)[number], 'hiddenCalls'>[] = []
+          for (let index = fundingBills.length - 1; index >= 0 && visible.length < limit; index -= 1) {
+            const item = fundingBills[index]!
+            if ((type !== undefined && item.type !== type) || Number(item.billId) >= after || Number(item.ts) < begin)
+              continue
+            if (item.hiddenCalls > 0) {
+              item.hiddenCalls -= 1
+              continue
+            }
+            visible.push({
+              billId: item.billId,
+              instId: item.instId,
+              instType: item.instType,
+              type: item.type,
+              subType: item.subType,
+              ccy: item.ccy,
+              balChg: item.balChg,
+              posBalChg: item.posBalChg,
+              pnl: item.pnl,
+              ts: item.ts,
+            })
+          }
+          return ok(visible)
         }
         default:
           // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 假上游的回包，模拟交易所的原话
@@ -1008,11 +1113,16 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       algos.set(id, { ...algo, state: 'order_failed' })
       pushAlgo(id)
     },
-    cancelAlgo(id) {
+    cancelAlgo(id, options) {
       const algo = algos.get(id)
       if (!algo || algo.state !== 'live') throw new Error(`假 OKX 没有在等的算法单 ${id}`)
       algos.set(id, { ...algo, state: 'canceled' })
-      pushAlgo(id)
+      if (options?.pushDelayMs && options.pushDelayMs > 0) {
+        const timer = setTimeout(() => pushAlgo(id), options.pushDelayMs)
+        ;(timer as { unref?: () => void }).unref?.()
+      } else {
+        pushAlgo(id)
+      }
     },
     positionSize(instId, posSide = 'net') {
       return String(held(instId, posSide))
@@ -1096,6 +1206,46 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     },
     allFills: () => fills,
     limitFills: (now) => void (fillsNow = now),
+    addFundingBill(input) {
+      const row = {
+        billId: input.billId ?? String((bill += 1)),
+        instId: input.instId,
+        instType: input.instId.endsWith('-SWAP') ? 'SWAP' : 'SPOT',
+        type: input.type ?? '8',
+        subType: input.subType ?? (Number(input.balChg) < 0 ? '173' : '174'),
+        ccy: input.ccy ?? 'USDT',
+        balChg: input.balChg,
+        posBalChg: input.posBalChg ?? '0',
+        pnl: input.pnl ?? '0',
+        ts: String(input.ts ?? tick()),
+      }
+      fundingBills.push({ ...row, hiddenCalls: input.hideForCalls ?? 0 })
+      if (input.push) api.pushBalanceAndPosition('funding_fee', row.ts)
+      return row
+    },
+    addTransferBill(input) {
+      const row = {
+        billId: input.billId ?? String((bill += 1)),
+        instId: input.instId ?? '',
+        instType: '',
+        type: '1',
+        subType: input.subType ?? (Number(input.balChg) >= 0 ? '11' : '12'),
+        ccy: input.ccy ?? 'USDT',
+        balChg: input.balChg,
+        posBalChg: input.posBalChg ?? '0',
+        pnl: '0',
+        ts: String(input.ts ?? tick()),
+      }
+      fundingBills.push({ ...row, hiddenCalls: input.hideForCalls ?? 0 })
+      if (input.push) api.pushBalanceAndPosition(input.push === true ? 'transfer' : input.push, row.ts)
+      return row
+    },
+    pushBalanceAndPosition(eventType, ts) {
+      const pTime = String(ts ?? tick())
+      hooks.push('balance_and_position', [
+        { pTime, eventType, balData: [{ ccy: 'USDT', cashBal: '10000', uTime: pTime }], posData: [] },
+      ])
+    },
     seedHolding(options) {
       const push = { push: options?.push ?? false }
       api.setPosition({ posId: 'P-SEED', instId: 'BTC-USDT-SWAP', pos: '3', avgPx: '60000' }, push)

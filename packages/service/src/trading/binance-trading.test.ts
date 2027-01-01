@@ -882,4 +882,421 @@ describe('止盈止损丢了一步，仓位照样有人管', () => {
     await until(() => live(book.algos).length === 0, '后来撤掉了', 20_000)
     await stateIs(rig, stop, 'canceled')
   }, 30_000)
+
+  it('币安资金费初始同步与实时推送写入台账，重连复读同一 tranId 不重复记账（#2030）', async () => {
+    const t1 = Date.now() - 10_000
+    const rig = await start({
+      setup: (fake) => {
+        fake.accounts[0]!.settleFunding({ symbol: 'BTCUSDT', income: '-4.5', time: t1, tranId: 910001, push: false })
+      },
+    })
+    await until(() => rig.cashflows().length === 1, '首次同步写入资金费')
+    expect(rig.cashflows()).toMatchObject([
+      { dedupeKey: 'binance:income:910001', kind: 'funding', instrument: PERP, currency: 'USDT', amount: '-4.5' },
+    ])
+    const book = rig.fake.accounts[0]!
+    book.settleFunding({ symbol: 'BTCUSDT', income: '1.75', time: Date.now() - 1_000, tranId: 910002, push: true })
+    await until(() => rig.cashflows().length === 2, '实时资金费推送入账')
+    book.dropStreams()
+    await until(() => rig.accountOf(0)?.venue?.link === 'disconnected', '断开')
+    await until(() => rig.accountOf(0)?.venue?.link === 'connected', '重连')
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    expect(rig.cashflows().map((item) => [item.dedupeKey, item.amount])).toEqual([
+      ['binance:income:910001', '-4.5'],
+      ['binance:income:910002', '1.75'],
+    ])
+  })
+
+  it('双向持仓模式首次同步与断线重连后同样补齐币安资金费（#2030）', async () => {
+    const t1 = Date.now() - 20_000
+    const rig = await start({
+      setup: (fake) => {
+        fake.accounts[0]!.settings.dual = true
+        fake.accounts[0]!.settleFunding({ symbol: 'BTCUSDT', income: '-4.5', time: t1, tranId: 910101, push: false })
+      },
+    })
+    await until(() => rig.cashflows().length === 1, '双向持仓首次同步写入资金费')
+    expect(rig.cashflows()).toMatchObject([
+      { dedupeKey: 'binance:income:910101', kind: 'funding', instrument: PERP, currency: 'USDT', amount: '-4.5' },
+    ])
+    const book = rig.fake.accounts[0]!
+    book.settleFunding({ symbol: 'BTCUSDT', income: '-2.25', time: Date.now() - 1_000, tranId: 910102, push: false })
+    book.dropStreams()
+    await until(() => rig.accountOf(0)?.venue?.link === 'disconnected', '断开')
+    await until(() => rig.accountOf(0)?.venue?.link === 'connected', '重连')
+    await until(() => rig.cashflows().length === 2, '双向持仓重连补齐漏掉的资金费')
+    expect(rig.cashflows().map((item) => [item.dedupeKey, item.amount])).toEqual([
+      ['binance:income:910101', '-4.5'],
+      ['binance:income:910102', '-2.25'],
+    ])
+  })
+
+  it('实时资金费推送触发读取失败后保留起点并自动重试入账（#2030）', async () => {
+    const rig = await start()
+    rig.fake.fault('GET', '/fapi/v1/income', 'refuse')
+    rig.fake.accounts[0]!.settleFunding({
+      symbol: 'BTCUSDT',
+      income: '-3.5',
+      time: Date.now() - 1_000,
+      tranId: 910201,
+      push: true,
+    })
+    await until(() => rig.cashflows().length === 1, '失败后自动重试并写入资金费')
+    expect(rig.cashflows()).toMatchObject([
+      { dedupeKey: 'binance:income:910201', kind: 'funding', instrument: PERP, currency: 'USDT', amount: '-3.5' },
+    ])
+  })
+
+  it('币安资金费接口初始失败不阻塞账户连接与下单成交，恢复后独立补齐（#2030）', async () => {
+    const rig = await start({
+      setup: (fake) => {
+        fake.fault('GET', '/fapi/v1/income', 'refuse')
+        fake.fault('GET', '/fapi/v1/income', 'refuse')
+        fake.accounts[0]!.settleFunding({
+          symbol: 'BTCUSDT',
+          income: '-2.1',
+          time: Date.now() - 10_000,
+          tranId: 910301,
+          push: false,
+        })
+      },
+    })
+    expect(rig.accountOf(0)?.venue?.link).toBe('connected')
+    const placed = await rig.place({ type: 'market', qty: '0.01' })
+    await stateIs(rig, placed.id, 'filled')
+    await until(
+      () => rig.cashflows().some((item) => item.dedupeKey === 'binance:income:910301'),
+      '资金费接口恢复后自动补齐',
+    )
+  })
+
+  it('币安收到 FUNDING_FEE 推送但 /fapi/v1/income 延迟可见时按退避重试直至入账（#2030）', async () => {
+    const rig = await start({
+      setup: (fake) => {
+        fake.accounts[0]!.settleFunding({
+          symbol: 'BTCUSDT',
+          income: '-1.2',
+          time: Date.now() - 15_000,
+          tranId: 910401,
+          push: false,
+        })
+      },
+    })
+    await until(() => rig.cashflows().length === 1, '首次同步写入较早一笔资金费')
+    const beforeCalls = rig.fake.requests.filter(
+      (item) => item.path === '/fapi/v1/income' && item.params.incomeType === 'FUNDING_FEE',
+    ).length
+    rig.fake.accounts[0]!.settleFunding({
+      symbol: 'BTCUSDT',
+      income: '-3.3',
+      time: Date.now() - 500,
+      tranId: 910402,
+      push: true,
+      hideForCalls: 2,
+    })
+    await until(() => rig.cashflows().length === 2, '延迟可见的资金费经退避重试入账')
+    const afterCalls = rig.fake.requests.filter(
+      (item) => item.path === '/fapi/v1/income' && item.params.incomeType === 'FUNDING_FEE',
+    ).length
+    expect(afterCalls - beforeCalls).toBeGreaterThanOrEqual(3)
+    expect(rig.cashflows().map((item) => [item.dedupeKey, item.amount])).toEqual([
+      ['binance:income:910401', '-1.2'],
+      ['binance:income:910402', '-3.3'],
+    ])
+  })
+
+  it('币安实盘充提与跨边界万向划转写入台账，跳过现货合约内部互转和资金钱包充提，重连按流水号去重', async () => {
+    const base = Math.floor(Date.now() / 1000) * 1000 - 30_000
+    const rig = await start({
+      env: 'live',
+      setup: (fake) => {
+        const book = fake.accounts[0]!
+        // 现货外部充值（进账）+ 资金钱包充值（walletType=1，不在交易边界内，跳过）
+        book.addDeposit({ id: 'dep-1', coin: 'USDT', amount: '1000', time: base + 1_000 })
+        book.addDeposit({ id: 'dep-funding', coin: 'USDT', amount: '500', walletType: 1, time: base + 2_000 })
+        // 现货外部提现（出账，负号）+ 未完成提现（status=4，跳过）
+        book.addWithdraw({ id: 'wd-1', coin: 'USDT', amount: '200', time: base + 3_000 })
+        book.addWithdraw({ id: 'wd-pending', coin: 'USDT', amount: '150', status: 4, time: base + 4_000 })
+        // 资金账户 <-> 现货/合约（跨交易边界，入账）+ 现货 <-> 合约内部互转（不入账）
+        book.addTransfer({ tranId: 920001, type: 'FUNDING_MAIN', asset: 'USDT', amount: '300', time: base + 5_000 })
+        book.addTransfer({ tranId: 920002, type: 'UMFUTURE_FUNDING', asset: 'USDT', amount: '120', time: base + 6_000 })
+        book.addTransfer({ tranId: 920003, type: 'MAIN_UMFUTURE', asset: 'USDT', amount: '400', time: base + 7_000 })
+      },
+    })
+    await until(() => rig.cashflows().length === 4, '币安实盘首次同步写入 4 笔跨边界转账流水')
+    await until(() => (rig.accountOf(0)?.venue?.transferCheckedTo ?? 0) > 0, '推进 transferCheckedTo')
+    expect(
+      rig.cashflows().map((item) => [item.dedupeKey, item.kind, item.instrument, item.currency, item.amount]),
+    ).toEqual([
+      ['binance:deposit:dep-1', 'deposit', null, 'USDT', '1000'],
+      ['binance:withdraw:wd-1', 'withdraw', null, 'USDT', '-200'],
+      ['binance:transfer:920001', 'deposit', null, 'USDT', '300'],
+      ['binance:transfer:920002', 'withdraw', null, 'USDT', '-120'],
+    ])
+
+    // 断线重连复读同一窗口：按 dedupeKey 去重，不重复入账
+    rig.fake.accounts[0]!.dropStreams()
+    await until(() => rig.accountOf(0)?.venue?.link === 'disconnected', '断开')
+    await until(() => rig.accountOf(0)?.venue?.link === 'connected', '重连')
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    expect(rig.cashflows()).toHaveLength(4)
+  })
+
+  it('币安实盘收到现货 balanceUpdate 与合约 ACCOUNT_UPDATE(DEPOSIT/WITHDRAW) 延迟可见时按退避重试入账', async () => {
+    const rig = await start({ env: 'live' })
+    await until(() => (rig.accountOf(0)?.venue?.transferCheckedTo ?? 0) > 0, '初始转账同步完成')
+    const book = rig.fake.accounts[0]!
+    book.addDeposit({
+      id: 'dep-live-1',
+      coin: 'USDT',
+      amount: '600',
+      time: Date.now() - 500,
+      push: true,
+      hideForCalls: 2,
+    })
+    await until(
+      () => rig.cashflows().some((item) => item.dedupeKey === 'binance:deposit:dep-live-1'),
+      '现货推送退避入账',
+    )
+
+    book.addTransfer({
+      tranId: 920101,
+      type: 'FUNDING_UMFUTURE',
+      asset: 'USDT',
+      amount: '250',
+      time: Date.now() - 500,
+      push: 'perp',
+      hideForCalls: 1,
+    })
+    await until(
+      () => rig.cashflows().some((item) => item.dedupeKey === 'binance:transfer:920101'),
+      '合约 DEPOSIT 推送退避入账',
+    )
+    expect(rig.cashflows().map((item) => [item.dedupeKey, item.kind, item.amount])).toEqual([
+      ['binance:deposit:dep-live-1', 'deposit', '600'],
+      ['binance:transfer:920101', 'deposit', '250'],
+    ])
+  })
+
+  it('币安转账接口失败不阻塞账户连接与下单成交，恢复后自动补齐；模拟盘不调用 /sapi 转账接口', async () => {
+    const demoRig = await start({ env: 'demo' })
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    expect(demoRig.accountOf(0)?.venue?.transferCheckedTo).toBeUndefined()
+    expect(demoRig.fake.requests.some((item) => item.path.startsWith('/sapi/v1/capital/'))).toBe(false)
+    await stop()
+
+    const liveRig = await start({
+      env: 'live',
+      setup: (fake) => {
+        fake.fault('GET', '/sapi/v1/capital/deposit/hisrec', 'refuse')
+        fake.fault('GET', '/sapi/v1/capital/deposit/hisrec', 'refuse')
+        fake.accounts[0]!.addDeposit({ id: 'dep-retry-1', coin: 'USDT', amount: '750', time: Date.now() - 5_000 })
+      },
+    })
+    expect(liveRig.accountOf(0)?.venue?.link).toBe('connected')
+    const session = liveRig.accounts.manager.tradeSession({
+      uid: String(liveRig.fake.accounts[0]!.settings.uid),
+      env: 'live',
+    })
+    expect(session).not.toBeNull()
+    const placed = await session!.trade.place({
+      instrument: PERP,
+      clientId: 'katana-live-transfer-fail-1',
+      exchangeId: null,
+      stop: false,
+      side: 'buy',
+      type: 'market',
+      qty: '0.01',
+      price: null,
+      stopPrice: null,
+    })
+    expect(placed.kind).toBe('ok')
+    expect(positionOf(liveRig)).toBe(0.01)
+    await until(() => liveRig.trades().length === 1, '实盘成交同步进台账')
+    expect(liveRig.orders().some((item) => item.state === 'filled')).toBe(true)
+    await until(
+      () => liveRig.cashflows().some((item) => item.dedupeKey === 'binance:deposit:dep-retry-1'),
+      '转账接口恢复后自动补齐',
+    )
+  })
+
+  it('币安实盘：2 小时前提交的现货充值到账并推送 balanceUpdate 时按提交时间回溯补齐入账', async () => {
+    const rig = await start({ env: 'live' })
+    await until(() => (rig.accountOf(0)?.venue?.transferCheckedTo ?? 0) > 0, '初始转账同步完成')
+    const book = rig.fake.accounts[0]!
+    const submittedAt = Date.now() - 2 * 3_600_000
+    book.addDeposit({
+      id: 'dep-2h',
+      coin: 'USDT',
+      amount: '900',
+      status: 0,
+      insertTime: submittedAt,
+    })
+    book.completeDeposit('dep-2h', Date.now(), true)
+    await until(
+      () => rig.cashflows().some((item) => item.dedupeKey === 'binance:deposit:dep-2h'),
+      '2 小时前提交的充值到账后经 7 天提交时间窗口补齐',
+    )
+    expect(rig.cashflows().map((item) => [item.dedupeKey, item.kind, item.amount])).toEqual([
+      ['binance:deposit:dep-2h', 'deposit', '900'],
+    ])
+  })
+
+  it('币安实盘：处理中提现钉住水位并无推送续查至完成，取消或失败的提现停止轮询且不入账', async () => {
+    const applyProc = Math.floor((Date.now() - 10 * 60_000) / 1000) * 1000
+    const applyCancel = Math.floor((Date.now() - 5 * 60_000) / 1000) * 1000
+    const rig = await start({
+      env: 'live',
+      setup: (fake) => {
+        const book = fake.accounts[0]!
+        book.addWithdraw({ id: 'wd-proc', coin: 'USDT', amount: '320', status: 4, applyTime: applyProc })
+        book.addWithdraw({ id: 'wd-cancel', coin: 'USDT', amount: '80', status: 4, applyTime: applyCancel })
+      },
+    })
+    await until(() => (rig.accountOf(0)?.venue?.transferCheckedTo ?? 0) > 0, '首次同步写下被未完成提现钉住的水位')
+    expect(rig.accountOf(0)?.venue?.transferCheckedTo).toBeLessThan(applyProc)
+    expect(rig.cashflows()).toHaveLength(0)
+
+    // 既不推 WS 也不重连：一笔完成（status=6），另一笔被取消（status=1）
+    const book = rig.fake.accounts[0]!
+    book.updateWithdraw('wd-proc', 6, Date.now(), false)
+    book.updateWithdraw('wd-cancel', 1, undefined, false)
+    await until(
+      () => rig.cashflows().some((item) => item.dedupeKey === 'binance:withdraw:wd-proc'),
+      '无推送续查到提现完成并写入台账',
+    )
+    await until(
+      () => (rig.accountOf(0)?.venue?.transferCheckedTo ?? 0) >= applyProc,
+      '所有在途提现到终态后水位越过提交时间',
+    )
+    expect(rig.cashflows().map((item) => [item.dedupeKey, item.kind, item.amount])).toEqual([
+      ['binance:withdraw:wd-proc', 'withdraw', '-320'],
+    ])
+  })
+
+  it('币安实盘：早于上次同步提交的在途充提在断线期间完成，重连后补齐不漏', async () => {
+    const submittedAt = Math.floor((Date.now() - 2 * 3_600_000) / 1000) * 1000
+    const rig = await start({
+      env: 'live',
+      setup: (fake) => {
+        const book = fake.accounts[0]!
+        book.addDeposit({ id: 'dep-off', coin: 'USDT', amount: '550', status: 0, insertTime: submittedAt })
+        book.addWithdraw({ id: 'wd-off', coin: 'USDT', amount: '180', status: 4, applyTime: submittedAt + 1_000 })
+      },
+    })
+    await until(() => (rig.accountOf(0)?.venue?.transferCheckedTo ?? 0) > 0, '首次同步钉住水位在最早在途充提之前')
+    expect(rig.accountOf(0)?.venue?.transferCheckedTo).toBeLessThan(submittedAt)
+
+    const book = rig.fake.accounts[0]!
+    // 审核中先经历一次断线重连：水位仍不得越过未完成充提的提交时间
+    rig.fake.refuseStreams(true)
+    book.dropStreams()
+    await until(() => rig.accountOf(0)?.venue?.link === 'disconnected', '审核中第一次断线')
+    rig.fake.refuseStreams(false)
+    await until(() => rig.accountOf(0)?.venue?.link === 'connected', '审核中第一次重连')
+    expect(rig.accountOf(0)?.venue?.transferCheckedTo).toBeLessThan(submittedAt)
+
+    // 再断线一次并在离线期间完成，重连后全部补齐
+    rig.fake.refuseStreams(true)
+    book.dropStreams()
+    await until(() => rig.accountOf(0)?.venue?.link === 'disconnected', '第二次断线')
+    book.completeDeposit('dep-off', Date.now(), false)
+    book.updateWithdraw('wd-off', 6, Date.now(), false)
+    rig.fake.refuseStreams(false)
+    await until(() => rig.accountOf(0)?.venue?.link === 'connected', '第二次重连')
+    await until(
+      () =>
+        rig.cashflows().some((item) => item.dedupeKey === 'binance:deposit:dep-off') &&
+        rig.cashflows().some((item) => item.dedupeKey === 'binance:withdraw:wd-off'),
+      '断线期间完成的充提在重连后全部补齐',
+    )
+    await until(() => (rig.accountOf(0)?.venue?.transferCheckedTo ?? 0) >= submittedAt + 1_000, '重连补齐后推进水位')
+  })
+
+  it('币安实盘钱包接口无权限（-2015）不让账户断开，只标 transferUnread，下单成交正常且恢复权限后补齐', async () => {
+    const rig = await start({
+      env: 'live',
+      setup: (fake) => {
+        const book = fake.accounts[0]!
+        book.settings.walletAllowed = false
+        book.addDeposit({ id: 'dep-perm-1', coin: 'USDT', amount: '420', time: Date.now() - 10_000 })
+      },
+    })
+    expect(rig.accountOf(0)?.venue?.link).toBe('connected')
+    await until(() => rig.accountOf(0)?.venue?.transferUnread === true, '钱包接口 -2015 标记 transferUnread')
+    expect(rig.accountOf(0)?.venue?.link).toBe('connected')
+
+    const session = rig.accounts.manager.tradeSession({
+      uid: String(rig.fake.accounts[0]!.settings.uid),
+      env: 'live',
+    })
+    expect(session).not.toBeNull()
+    const placed = await session!.trade.place({
+      instrument: PERP,
+      clientId: 'katana-live-wallet-2015-1',
+      exchangeId: null,
+      stop: false,
+      side: 'buy',
+      type: 'market',
+      qty: '0.01',
+      price: null,
+      stopPrice: null,
+    })
+    expect(placed.kind).toBe('ok')
+    await until(() => rig.trades().length === 1, '钱包无权限期间下单成交照常入账')
+
+    rig.fake.accounts[0]!.settings.walletAllowed = true
+    await until(
+      () =>
+        rig.cashflows().some((item) => item.dedupeKey === 'binance:deposit:dep-perm-1') &&
+        rig.accountOf(0)?.venue?.transferUnread === undefined,
+      '恢复权限后自动补齐转账并清除 transferUnread 标记',
+    )
+  })
+
+  it('币安首次回补覆盖 89 天窗口且已下架品种的资金费照常写入台账', async () => {
+    const fourteenDaysAgo = Date.now() - 14 * 86_400_000
+    const rig = await start({
+      env: 'live',
+      setup: (fake) => {
+        const book = fake.accounts[0]!
+        book.addDeposit({ id: 'dep-14d', coin: 'USDT', amount: '2000', time: fourteenDaysAgo })
+        book.settleFunding({
+          symbol: 'LUNAUSDT',
+          income: '-1.75',
+          time: fourteenDaysAgo + 1_000,
+          tranId: 910901,
+          push: false,
+        })
+      },
+    })
+    await until(
+      () =>
+        rig.cashflows().some((item) => item.dedupeKey === 'binance:deposit:dep-14d') &&
+        rig.cashflows().some((item) => item.dedupeKey === 'binance:income:910901'),
+      '14 天前的充值与已下架品种资金费在首次回补全部入账',
+    )
+    expect(rig.cashflows().map((item) => [item.dedupeKey, item.kind, item.instrument, item.amount])).toEqual([
+      ['binance:deposit:dep-14d', 'deposit', null, '2000'],
+      ['binance:income:910901', 'funding', 'LUNAUSDT-PERP.BINANCE', '-1.75'],
+    ])
+  })
+
+  it('币安实盘：已拒绝（status=2）的现货充值按终态处理，不钉住水位、不标 transferUnread 也不入账', async () => {
+    const threeDaysAgo = Math.floor((Date.now() - 3 * 86_400_000) / 1000) * 1000
+    const rig = await start({
+      env: 'live',
+      setup: (fake) => {
+        const book = fake.accounts[0]!
+        book.addDeposit({ id: 'dep-rej-3d', coin: 'USDT', amount: '500', status: 2, insertTime: threeDaysAgo })
+      },
+    })
+    await until(
+      () =>
+        (rig.accountOf(0)?.venue?.transferCheckedTo ?? 0) > threeDaysAgo &&
+        rig.accountOf(0)?.venue?.transferUnread === undefined,
+      '已拒绝充值按终态处理后水位越过提交时间且不标未读',
+    )
+    expect(rig.cashflows()).toHaveLength(0)
+  })
 })

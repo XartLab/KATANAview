@@ -11,12 +11,6 @@ export const signalsOfRow = (row: TableRow): CnSignal[] =>
     .map((id) => id.trim())
     .filter((id): id is CnSignal => (CN_SIGNALS as readonly string[]).includes(id))
 
-/** 选了的信号（多选，按逗号存在数据模型里）→ 编号；认不出的丢掉。 */
-export const parsePicks = (value: unknown): CnSignal[] =>
-  typeof value === 'string'
-    ? value.split(',').filter((id): id is CnSignal => (CN_SIGNALS as readonly string[]).includes(id))
-    : []
-
 /** 按选了的信号筛：命中其中任何一种就留（多选是「或」，同 TSP 盘中 tab 的筛选 chips）；没选是全部。行的次序不变。 */
 export function filterSignalRows(rows: readonly TableRow[], picks: readonly CnSignal[]): TableRow[] {
   if (picks.length === 0) return [...rows]
@@ -93,8 +87,8 @@ export const withAmplitude = (rows: readonly TableRow[]): TableRow[] =>
   }))
 
 /** 盘口异动的四组：涨跌停、拉升与新高、跳水与新低、大单。 */
-export const MOVE_KINDS = ['limit', 'up', 'down', 'volume'] as const
-export type MoveKind = (typeof MOVE_KINDS)[number]
+const MOVE_KINDS = ['limit', 'up', 'down', 'volume'] as const
+type MoveKind = (typeof MOVE_KINDS)[number]
 type MoveTone = 'up' | 'down' | 'volume' | 'board'
 /** 四组 → KatanaUI MoveFeed 的色调；封板跟方向走，开板（炸板、翘板）用警示色。 */
 const MOVE_TONES: Readonly<Record<MoveKind, MoveTone>> = { limit: 'board', up: 'up', down: 'down', volume: 'volume' }
@@ -102,9 +96,9 @@ const SEAL_TONES: Readonly<Record<string, MoveTone>> = { limit_up_seal: 'up', li
 
 const isKind = (value: unknown): value is MoveKind => (MOVE_KINDS as readonly unknown[]).includes(value)
 
-/** 选了的几组（逗号存在数据模型里）；认不出的丢掉。 */
-export const parseKinds = (value: unknown): MoveKind[] =>
-  typeof value === 'string' ? value.split(',').filter(isKind) : []
+/** 「只看某一类」还作不作数：那类一只都没有了就回到全部。 */
+export const keptOnly = <K extends string>(only: K | null, counts: Readonly<Record<K, number>>): K | null =>
+  only !== null && counts[only] > 0 ? only : null
 
 /** 毫秒时刻 → 北京时间「HH:MM:SS」（1991 年以后没有夏令时，固定 UTC+8）。 */
 export const beijingClock = (time: number): string => new Date(time + 8 * 3_600_000).toISOString().slice(11, 19)
@@ -124,26 +118,25 @@ type MoveItem = {
 type MoveType = { key: string; label: string; tone: MoveTone }
 
 /**
- * 时间流的行（cn.changes 加 kind、typeName 两列，涨跌幅已是小数）→ MoveFeed 的条目（只留选中的几组，空是全部）、类型表、各组条数。
+ * 时间流的行（cn.changes 加 kind、typeName 两列，涨跌幅已是小数）→ MoveFeed 的条目、类型表、条数。
  * 时刻按北京时间写，不跟显示时区走：transform 出来的表没有数据集名，MoveFeed 也只认钟点字。涨跌幅换回百分数。
  */
-export function moveFeedOf(
-  rows: readonly TableRow[],
-  kinds: readonly MoveKind[],
-): { items: MoveItem[]; types: MoveType[]; counts: Record<MoveKind, number>; total: number } {
+export function moveFeedOf(rows: readonly TableRow[]): { items: MoveItem[]; types: MoveType[]; total: number } {
   const items: MoveItem[] = []
   const types = new Map<string, MoveType>()
-  const counts: Record<MoveKind, number> = { limit: 0, up: 0, down: 0, volume: 0 }
+  const seen = new Map<string, number>()
   let total = 0
   rows.forEach((row, index) => {
     if (!finite(row.time) || typeof row.type !== 'string') return
     const kind = isKind(row.kind) ? row.kind : 'volume'
-    counts[kind] += 1
     total += 1
-    if (kinds.length > 0 && !kinds.includes(kind)) return
     const symbol = typeof row.symbol === 'string' ? row.symbol : undefined
+    // 上游偶尔给同一时刻、同一只、同一类的两条：编号要分得开，列表才认得清。
+    const base = `${row.time}|${symbol ?? index}|${row.type}`
+    const again = seen.get(base) ?? 0
+    seen.set(base, again + 1)
     items.push({
-      id: `${row.time}|${symbol ?? index}|${row.type}`,
+      id: again === 0 ? base : `${base}|${again}`,
       time: beijingClock(row.time),
       name: typeof row.name === 'string' ? row.name : (symbol ?? ''),
       ...(symbol ? { code: symbol.slice(0, 6), symbol } : {}),
@@ -157,5 +150,5 @@ export function moveFeedOf(
         tone: SEAL_TONES[row.type] ?? MOVE_TONES[kind],
       })
   })
-  return { items, types: [...types.values()], counts, total }
+  return { items, types: [...types.values()], total }
 }

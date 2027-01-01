@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: Keys typed while the workspace manager, template or tour windows are still loading no longer reach chart shortcuts.
+time: 2026-12-31T17:00:00Z

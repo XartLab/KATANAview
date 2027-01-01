@@ -795,6 +795,7 @@ msgstr "冻结：画面停住，成交照收"
 msgid "出现"
 msgstr "出现"
 
+#: src/panels/kit/on-demand.tsx
 #: src/panels/kit/order/trace/TraceDetail.tsx
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "出错"
@@ -2397,6 +2398,10 @@ msgctxt "tooltip"
 msgid "永续合约（.P）"
 msgstr "永续合约（.P）"
 
+#: src/panels/kit/on-demand.tsx
+msgid "没加载出来"
+msgstr "没加载出来"
+
 #: src/panels/kit/fin-ai/FinAiReport.tsx
 msgid "没有：最近的报告期都在，引到的数都取到了"
 msgstr "没有：最近的报告期都在，引到的数都取到了"
@@ -2908,13 +2913,8 @@ msgstr "脚本为空，请粘贴代码"
 
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
-msgid "config.scriptTooLong"
-msgstr "脚本太长（最多 {max} 个字）"
-
-#: src/panels/kit/order/FillNotice.tsx
-#: src/panels/kit/ScriptImports.tsx
-msgid "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
-msgstr "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
+msgid "config.invalidScript"
+msgstr "脚本必须是文本"
 
 #: src/panels/kit/alerts/alerts.ts
 msgid "脚本跑不起来"
@@ -3192,6 +3192,10 @@ msgstr "还没有模板"
 msgid "还没有模板。填个名字，把当前设置存成第一个。"
 msgstr "还没有模板。填个名字，把当前设置存成第一个。"
 
+#: src/panels/kit/on-demand.tsx
+msgid "这一块没加载出来"
+msgstr "这一块没加载出来"
+
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "这一格共 {datasets} 个，徽标写最不新鲜的一个"
 msgstr "这一格共 {datasets} 个，徽标写最不新鲜的一个"
@@ -3259,6 +3263,10 @@ msgstr "这个目标组合是 {0} 的，不能换成 {1} 的账户"
 #: src/panels/kit/order/targets.ts
 msgid "这个目标组合里没有这个品种"
 msgstr "这个目标组合里没有这个品种"
+
+#: src/panels/kit/on-demand.tsx
+msgid "这个窗口的代码没取到，可以重试，主界面照常用。"
+msgstr "这个窗口的代码没取到，可以重试，主界面照常用。"
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "这个面板没有可调的设置"
@@ -3417,6 +3425,7 @@ msgstr "重置列"
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 #: src/panels/kit/market/DirectoryFailures.tsx
+#: src/panels/kit/on-demand.tsx
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "重试"
 msgstr "重试"

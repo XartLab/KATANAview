@@ -186,6 +186,10 @@ msgstr "没有取到 K 线"
 msgid "没有联动的图表"
 msgstr "没有联动的图表"
 
+#: src/panels/editor/EditorBody.tsx
+msgid "清空搜索"
+msgstr "清空搜索"
+
 #: src/panels/editor/pine-insights.tsx
 msgid "监视表达式"
 msgstr "监视表达式"
@@ -250,10 +254,6 @@ msgstr "脚本编辑器"
 #: src/panels/editor/pine-insights.tsx
 msgid "脚本读了其他品种，这次没取它们的数据"
 msgstr "脚本读了其他品种，这次没取它们的数据"
-
-#: src/panels/editor/EditorBody.tsx
-msgid "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
-msgstr "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "草稿"

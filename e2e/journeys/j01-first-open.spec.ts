@@ -91,6 +91,8 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
       await expect(items.nth(index).getByRole('button', { name, exact: true })).toBeVisible()
     await expect(items.getByRole('button', { name: 'A 股复盘', exact: true })).toHaveCount(1)
     await expect(items.getByRole('button', { name: 'A 股盘面', exact: true })).toHaveCount(0)
+    // 模板库是当场打开的，「新建」菜单可能还在收起动画里；等它收完，Esc 才落到模板库上。
+    await expect(page.getByRole('menu')).toHaveCount(0)
     await page.keyboard.press('Escape')
     await expect(library).toHaveCount(0)
   })
@@ -374,13 +376,14 @@ test('J01 工作区教程不挡工作区：卡片外的 Esc 归工作区，模�
   })
 })
 
-test('J01 切到交易复盘时，图表的工具条不留在顶栏，回到交易台再出现', async ({ page }) => {
+test('J01 切换交易复盘后，交易台的图表工具条仍属于图表窗格', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 })
   await openApp(page, '/', { firstScreen: true })
-  const tools = page.locator('.kc-topbar-tools .kc-lifted-tools')
+  await expect(page.locator('.kc-topbar .kc-toolbar')).toHaveCount(0)
+  const tools = page.locator('.kc-pane-slot[data-panel-kind="chart"] .kc-panel-header .kc-toolbar')
   await expect(tools).toBeVisible()
   await page.getByRole('button', { name: /^交易复盘/ }).click()
-  await expect(tools).toHaveCount(0)
+  await expect(page.locator('.kc-topbar .kc-toolbar')).toHaveCount(0)
   await page.getByRole('button', { name: '交易台', exact: true }).click()
   await expect(tools).toBeVisible()
 })
@@ -406,7 +409,7 @@ test('J01 工作区教程在交易首屏上：三步的高亮框各套着它讲�
     await expect(page.getByRole('main').getByRole('region', { name: /^图表/ })).toBeVisible()
     await expect(tour).toContainText('第 1 步，共 3 步')
     await expect(tour.getByRole('heading', { name: '格子与页签' })).toBeVisible()
-    await expect.poll(() => ringFits('.kc-pane .kc-panel-header.is-tabbed')).toBe(true)
+    await expect.poll(() => ringFits('.kc-pane:has(.kc-chart-plot) .kc-panel-header')).toBe(true)
     await expect.poll(() => cardHugsRing(page)).toBe(true)
     await expect(page.locator('.kc-pane').first().locator('.kc-chart-plot')).toBeVisible()
   })
@@ -431,15 +434,17 @@ test('J01 工作区教程在交易首屏上：三步的高亮框各套着它讲�
 
 /**
  * 卡片贴着高亮框：在框下面隔 6 像素（框往外占 4、再隔开 2，WorkspaceTour 的 RING_OUTSET + CARD_GAP），左边跟框对齐；
- * 框贴着窗口左边时卡片被推到离窗口边 8 像素（EDGE_PADDING）。入场动效放完前卡片有缩放，量到的不对，所以都要 poll。
+ * 卡片碰到窗口左右边缘时留出 8 像素（EDGE_PADDING）。入场动效放完前卡片有缩放，量到的不对，所以都要 poll。
  */
 async function cardHugsRing(page: Page) {
   const [ring, card] = await Promise.all([
     page.locator('.kc-tour-ring').boundingBox(),
     page.locator('.kc-tour-pop').boundingBox(),
   ])
-  if (!ring || !card) return false
-  return Math.abs(card.y - (ring.y + ring.height + 6)) < 1 && Math.abs(card.x - Math.max(ring.x, 8)) < 1
+  const viewport = page.viewportSize()
+  if (!ring || !card || !viewport) return false
+  const left = Math.max(8, Math.min(ring.x, viewport.width - card.width - 8))
+  return Math.abs(card.y - (ring.y + ring.height + 6)) < 1 && Math.abs(card.x - left) < 1
 }
 
 /** 记下页面里的下一次按键有没有被谁 preventDefault：等这一次按键派发完（所有监听都跑过）再读。 */

@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { Fragment, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
+import {
+  Fragment,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+} from 'react'
 import type { Problem } from '../../i18n/problem'
 import type { MembersState } from './EmotionMembers'
 import { MultiSelect } from '../../ui/MultiSelect'
@@ -23,6 +31,7 @@ import {
 } from '../emotion-curves-model'
 import { formatValue } from '../format'
 import { EmotionMembers } from './EmotionMembers'
+import { useContentWidth } from './use-size'
 import '../../styles/emotion-curves.css'
 
 // 「情绪走势」件（#2703，复盘吧 Z49 / Z99「情绪数据」）：上面按单位分栏画选中的曲线（板数一栏、家数一栏、比例一栏，各自的纵轴），
@@ -93,34 +102,18 @@ export type EmotionCurvesProps = {
   onLink?: (symbol: string) => void
 }
 
-function useWidth<T extends HTMLElement>() {
-  const ref = useRef<T>(null)
-  const [width, setWidth] = useState(0)
-  useEffect(() => {
-    const node = ref.current
-    if (!node) return
-    const observer = new ResizeObserver(([entry]) => {
-      if (!entry) return
-      const next = entry.contentRect.width
-      setWidth((old) => (Math.abs(old - next) < 0.5 ? old : next))
-    })
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [])
-  return [ref, width] as const
-}
-
 /** 看板的一格里图能占多高：格子的高减去图上面那几行。不在看板里是 null（一栏固定高，往下滚）。 */
 function useRoom(ref: RefObject<HTMLElement | null>, width: number): number | null {
   const [room, setRoom] = useState<number | null>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const box = ref.current
     const host = box?.closest<HTMLElement>('.is-desk .kc-board-tile-body')
-    if (!box || !host) return
+    if (!box || !host || typeof ResizeObserver === 'undefined') return
     const measure = () => {
       const chart = box.querySelector('.kc-ec-chart')
       if (chart) setRoom(host.clientHeight - (chart.getBoundingClientRect().top - box.getBoundingClientRect().top))
     }
+    measure()
     const observer = new ResizeObserver(measure)
     observer.observe(host)
     observer.observe(box)
@@ -138,7 +131,13 @@ const tone = (value: number | null) => (value === null || value === 0 ? undefine
 
 export function EmotionCurvesView(props: EmotionCurvesProps) {
   const { t } = useLingui()
-  const [boxRef, width] = useWidth<HTMLDivElement>()
+  const boxRef = useRef<HTMLDivElement>(null)
+  const [box, setBox] = useState<HTMLDivElement | null>(null)
+  const width = useContentWidth(box) ?? 0
+  const attachBox = useCallback((node: HTMLDivElement | null) => {
+    boxRef.current = node
+    setBox(node)
+  }, [])
   const room = useRoom(boxRef, width)
   const [hover, setHover] = useState<number | null>(null)
   const names: Record<CurveKey, string> = {
@@ -373,7 +372,7 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
   }
 
   return (
-    <div className="kc-ec" ref={boxRef}>
+    <div className="kc-ec" ref={attachBox}>
       <div className="kc-ec-bar">
         <MultiSelect
           label={t`曲线`}

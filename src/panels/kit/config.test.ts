@@ -14,6 +14,7 @@ import {
   resolveSettings,
   setSetting,
   setToolHidden,
+  textMaxLength,
   updateColumn,
   updateLayer,
 } from './config'
@@ -72,6 +73,27 @@ describe('设置模型', () => {
     expect(coerce(fields[3], 'H1,M1')).toEqual(['M1', 'H1'])
     expect(coerce(fields[4], '#ABCDEF')).toBe('#abcdef')
     expect(coerce(fields[4], 'red')).toBeUndefined()
+  })
+
+  it('文本字段长度上限：省略默认 200，null 或非有限数不设上限且不向 DOM 透传 Infinity', () => {
+    const defaultField: FieldSpec = { key: 'a', label: 'A', tab: 'g', type: 'text', default: '' }
+    const fixedField: FieldSpec = { key: 'b', label: 'B', tab: 'g', type: 'text', default: '', maxLength: 10 }
+    const nullField: FieldSpec = { key: 'c', label: 'C', tab: 'g', type: 'text', default: '', maxLength: null }
+    const infField: FieldSpec = { key: 'd', label: 'D', tab: 'g', type: 'text', default: '', maxLength: Infinity }
+    const huge = 'x'.repeat(40_000)
+
+    expect(textMaxLength(defaultField.maxLength)).toBe(200)
+    expect(textMaxLength(fixedField.maxLength)).toBe(10)
+    expect(textMaxLength(nullField.maxLength)).toBeUndefined()
+    expect(textMaxLength(infField.maxLength)).toBeUndefined()
+
+    expect(coerce(defaultField, 'a'.repeat(200))).toBe('a'.repeat(200))
+    expect(coerce(defaultField, 'a'.repeat(201))).toBeUndefined()
+    expect(coerce(fixedField, 'a'.repeat(10))).toBe('a'.repeat(10))
+    expect(coerce(fixedField, 'a'.repeat(11))).toBeUndefined()
+    expect(coerce(nullField, huge)).toBe(huge)
+    expect(coerce(infField, huge)).toBe(huge)
+    expect(coerce(nullField, 123)).toBeUndefined()
   })
 
   it('全局设置（pref）不存进面板配置，Agent 经 set 也改不了：只能在界面里改', () => {
@@ -140,12 +162,13 @@ describe('设置模型', () => {
     expect(isLayer({ id: 'l1', ref: 'rsi', hidden: false })).toBe(true)
   })
 
-  it('指标脚本图层：定义文本存在 script 上，太长的拒绝', () => {
+  it('指标脚本图层保留完整定义并拒绝非文本来源', () => {
     const added = addLayer(emptyConfig(), 'script', 'l1', undefined, '{"title":"x"}')
     if (typeof added === 'string') throw new Error(added)
     expect(added.layers[0]).toEqual({ id: 'l1', ref: 'script', hidden: false, script: '{"title":"x"}' })
     expect(isLayer(added.layers[0])).toBe(true)
-    expect(typeof addLayer(emptyConfig(), 'script', 'l1', undefined, 'x'.repeat(40_000))).toBe('string')
+    const source = '// 长脚本\n'.repeat(40000)
+    expect(addLayer(emptyConfig(), 'pine', 'l1', undefined, source)).toMatchObject({ layers: [{ script: source }] })
     expect(isLayer({ id: 'l1', ref: 'script', hidden: false, script: 1 })).toBe(false)
   })
 
@@ -178,7 +201,8 @@ describe('设置模型', () => {
     const back = change(saved, { script: 'old', params: { n: 1 } })
     expect(back.layers[0]).toMatchObject({ script: 'old', before: { script: 'new', params: { n: 1 } } })
     expect('before' in change(back, { before: null }).layers[0]!).toBe(false)
-    expect(updateLayer(added, 'l1', { script: 'x'.repeat(40_000) })).toMatch('脚本太长')
+    const source = '// 长脚本\n'.repeat(40000)
+    expect(updateLayer(added, 'l1', { script: source })).toMatchObject({ layers: [{ script: source }] })
     expect(isLayer({ id: 'l1', ref: 'pine', hidden: false, script: 'a', before: { script: 1 } })).toBe(false)
   })
 

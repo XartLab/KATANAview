@@ -4,6 +4,7 @@ import { type Changes } from '../types.ts'
 import { type LedgerAction, type LedgerResult, type ActionContext } from './types.ts'
 import { fail, isRecord } from './helpers.ts'
 import { addTrades } from './trades.ts'
+import { addCashflows } from './cashflows.ts'
 import { addSimple, updateOrders, deleteSimple } from './orders.ts'
 import { batchAction, playbookAction, tagAction, reviewAction } from './journal-and-batches.ts'
 import { addProvenance, updateProvenance, deleteProvenance } from './provenance-crud.ts'
@@ -49,7 +50,7 @@ export function applyLedgerAction(
     case 'order.delete':
       return deleteSimple(data, 'orders', action.ids, ctx)
     case 'cashflow.add':
-      return addSimple(data, 'cashflows', action.account, action.cashflows, ctx, action.type)
+      return addCashflows(data, action.account, action.cashflows, ctx, action.type)
     case 'cashflow.delete':
       return deleteSimple(data, 'cashflows', action.ids, ctx)
     case 'intent.add':

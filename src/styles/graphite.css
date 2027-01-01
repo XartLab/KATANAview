@@ -17,6 +17,11 @@
 :root[data-theme='paper'] {
   color-scheme: light;
 }
+/* Graphite 与 Paper 下第四级墨色（--k-content-tertiary-foreground 指向 --ink-400）：
+   令牌原值在面板底色上均低于 3:1，在颜色变量层按 --ink-300 与 --bg-100 混色抬至在实底与半透淡底上均 ≥ 3:1，仍弱于 --ink-300（#3739）。 */
+:root:is([data-theme='graphite'], [data-theme='paper']) {
+  --ink-400: color-mix(in srgb, var(--ink-300) 88%, var(--bg-100));
+}
 /* 层次：地面（窗口背景、面板之间的缝）取 bg-000，面板的内容层（图、表、盘口）是 bg-100，面板头与顶栏是 bg-300 之上的玻璃，浮层 bg-400。
    相邻层亮度对比都 ≥ 1.12（Console 现在约 1.04，「层次不清」就在这里）。 */
 :root:is([data-theme='graphite'], [data-theme='paper']) body,
@@ -60,12 +65,19 @@
   border-radius: var(--radius-control);
 }
 :root:is([data-theme='graphite'], [data-theme='paper'])
-  :is(.k-pop-item, .k-seg-pill, .k-seg.sm button, .k-btn.sm, .kc-settings-nav button) {
+  :is(
+    .k-pop-item,
+    .k-seg-pill,
+    .k-seg.sm button,
+    .k-btn.sm,
+    .kc-settings-nav button:not([data-slot='search-field-clear'])
+  ) {
   border-radius: var(--radius-inner);
 }
 
 /* 竖排页签栏（#1832）：整行的底色块，不要圆角 */
-:root:is([data-theme='graphite'], [data-theme='paper']) :is(.k-rail-item, .kc-app-settings .kc-settings-nav button) {
+:root:is([data-theme='graphite'], [data-theme='paper'])
+  :is(.k-rail-item, .kc-app-settings .kc-settings-nav button:not([data-slot='search-field-clear'])) {
   border-radius: 0;
 }
 

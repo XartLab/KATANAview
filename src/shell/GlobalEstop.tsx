@@ -2,13 +2,13 @@
 import { HoldToConfirm } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { Info, ListChecks, X } from 'lucide-react'
+import { ListChecks, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { engine as sharedEngine, type EngineStore } from '../connections/service/engine'
 import { estop, ESTOP_KEY, openItems } from '../execution/estop'
 import { readLiveOrders, readPositions } from '../panels/ledger-tables/ledger-view'
-import { EstopReport, EstopScope, useEstopAccounts, type EstopPlace } from '../panels/run-center/EstopReport'
+import { EstopReport, useEstopAccounts, type EstopPlace } from '../panels/run-center/EstopReport'
 import { countOpenPositions, ESTOP_HOLD_MS, estopTone } from '../panels/run-center/monitor-model'
 import { formatTime } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
@@ -16,10 +16,7 @@ import type { ConsoleController } from '../workspace/store'
 import './global-estop.css'
 import { raise, useTopModal } from './top-modal'
 
-// 顶栏常驻的「全局急停」：任何工作区按住 2 秒就停，结果在按钮下面原地展开，不跳页。底子是 QuantConnect 的停止与清仓分开：
-// 这里只停，不提供平仓。按下去（还没满 2 秒）就展开范围说明：点一下的人看得到会停什么、要按住。
-// 结果是 execution/estop.ts 的那一份，监控面板读的也是它；引擎回执由这里收（顶栏一直挂着）。
-
+// 弹窗保留急停入口，外壳持续接收回执，有记录时才显示结果。
 export function GlobalEstop({
   controller,
   onOpen,
@@ -33,10 +30,9 @@ export function GlobalEstop({
   useDisplayZone()
   const { execution, ledger } = controller
   const [open, setOpen] = useState(false)
-  const root = useRef<HTMLDivElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
   const panelId = useId()
-  // 模态弹窗的遮罩盖着顶栏 (#3288): 开着时在最上面那个弹窗里再放一个急停按钮
+  // 模态弹窗的遮罩盖着顶栏 (#3288): 开着时在最上面那个弹窗里放一个急停按钮
   const modal = useTopModal()
   const record = useSyncExternalStore(estop.subscribe, estop.get, estop.get)
   const engineState = useSyncExternalStore(engine.subscribe, engine.get, engine.get)
@@ -51,16 +47,6 @@ export function GlobalEstop({
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
   }, [])
-  // 只是看说明时点别处就收起；有结果时留着，边看边去别的面板核查，按叉或 Esc 收。
-  useEffect(() => {
-    if (!open || record) return
-    const onDown = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false)
-    }
-    document.addEventListener('pointerdown', onDown)
-    return () => document.removeEventListener('pointerdown', onDown)
-  }, [open, record])
-
   const version = useSelector(ledger.store, (state) => state.version)
   // 台账镜像要跟服务连着、同步完才算数：断线时空的镜像不等于没有挂单
   const synced = useSelector(execution.store, (state) => state.connected && state.ledgerSynced)
@@ -102,10 +88,8 @@ export function GlobalEstop({
   const hold = (
     <span
       className="kc-estop-hold"
-      onPointerDown={() => setOpen(true)}
-      onKeyDown={(event) => {
-        if (event.key === ' ' || event.key === 'Enter') setOpen(true)
-      }}
+      // 急停不让任何接管键盘的层挡住（panels/kit/on-demand.tsx）
+      data-never-hold=""
     >
       <HoldToConfirm
         holdMs={ESTOP_HOLD_MS}
@@ -120,9 +104,9 @@ export function GlobalEstop({
       </HoldToConfirm>
     </span>
   )
+  if (!modal && !record) return null
   return (
     <div
-      ref={root}
       className="kc-estop"
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || !open) return
@@ -131,7 +115,6 @@ export function GlobalEstop({
         toggle.current?.focus()
       }}
     >
-      {hold}
       {modal &&
         createPortal(
           <div popover="manual" className="kc-estop-float" ref={raise}>
@@ -140,22 +123,23 @@ export function GlobalEstop({
           </div>,
           modal,
         )}
-      <span className="kc-estop-caption">{t`停策略、撤开仓单，不平仓`}</span>
-      <button
-        ref={toggle}
-        type="button"
-        className="kc-estop-toggle"
-        data-open-items={left === 0 && naked === 0 && reversible === 0 ? undefined : 'true'}
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        aria-label={toggleLabel}
-        title={toggleLabel}
-        onClick={() => setOpen(!open)}
-      >
-        {record ? <ListChecks aria-hidden="true" /> : <Info aria-hidden="true" />}
-        {record && <span>{toggleLabel}</span>}
-      </button>
-      {open && (
+      {record && (
+        <button
+          ref={toggle}
+          type="button"
+          className="kc-estop-toggle"
+          data-open-items={left === 0 && naked === 0 && reversible === 0 ? undefined : 'true'}
+          aria-expanded={open}
+          aria-controls={open ? panelId : undefined}
+          aria-label={toggleLabel}
+          title={toggleLabel}
+          onClick={() => setOpen(!open)}
+        >
+          <ListChecks aria-hidden="true" />
+          <span>{toggleLabel}</span>
+        </button>
+      )}
+      {open && record && (
         <div id={panelId} className="kc-estop-pop" role="region" aria-label={t`全局急停`}>
           <button
             type="button"
@@ -177,8 +161,6 @@ export function GlobalEstop({
               onOpen(place)
             }}
           />
-          <p className="kc-estop-how">{t`按住「全局急停」${ESTOP_HOLD_MS / 1000} 秒触发，中途松手就取消。键盘按住空格或回车也一样。`}</p>
-          {!record && <EstopScope />}
         </div>
       )}
     </div>

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Tabs, TabsList, TabsTrigger } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { Moon, Sun, Sunrise, type LucideIcon } from 'lucide-react'
 import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -32,38 +33,61 @@ export function PagesTool({ ctx }: { ctx: PanelContext }) {
   useLayoutEffect(() => {
     latest.current = { board, dispatch: ctx.dispatch }
   })
-  useEffect(() => () => cancelAnimationFrame(frame.current), [])
+  // 还没写进设置的那一页。两帧里就切走工作区的，卸载时补写：只取消的话，人换的页就丢了。
+  const pending = useRef<number | null>(null)
+  const write = useRef(() => {
+    cancelAnimationFrame(frame.current)
+    const { board: now, dispatch } = latest.current
+    const index = pending.current
+    pending.current = null
+    if (!now || index === null) return
+    const next = applyBoardAction(now, { type: 'page', index })
+    if (next !== now) dispatch({ type: 'set', key: 'board', value: boardText(next) })
+  })
+  useEffect(() => write.current, [])
   if (!board?.pages) return null
   const current = going ?? board.page ?? 0
   const go = (index: number) => {
     setGoing(index)
+    pending.current = index
     cancelAnimationFrame(frame.current)
     frame.current = requestAnimationFrame(() => {
       frame.current = requestAnimationFrame(() => {
         setGoing(null)
-        const { board: now, dispatch } = latest.current
-        if (!now) return
-        const next = applyBoardAction(now, { type: 'page', index })
-        if (next !== now) dispatch({ type: 'set', key: 'board', value: boardText(next) })
+        write.current()
       })
     })
   }
   return (
-    <div className="kc-board-pages" role="tablist" aria-label={t`看板的页`}>
-      {board.pages.map((page, index) => (
-        <button key={page.id} type="button" role="tab" aria-selected={index === current} onClick={() => go(index)}>
-          {ICONS[page.id] ? createElement(ICONS[page.id], { size: 14, strokeWidth: 1.7, 'aria-hidden': true }) : null}
-          {pageName(board, index)}
-        </button>
-      ))}
-    </div>
+    <Tabs
+      bare
+      className="contents"
+      value={String(current)}
+      onValueChange={(next) => {
+        const index = Number(next)
+        if (!Number.isNaN(index)) go(index)
+      }}
+    >
+      <TabsList variant="bare" className="kc-board-pages" aria-label={t`看板的页`}>
+        {board.pages.map((page, index) => (
+          <TabsTrigger bare key={page.id} value={String(index)}>
+            {ICONS[page.id] ? createElement(ICONS[page.id], { size: 14, strokeWidth: 1.7, 'aria-hidden': true }) : null}
+            {pageName(board, index)}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
   )
 }
 
 /** 三个指数：当天的走势和涨跌幅；看往日时没有当天的分时，只写涨跌幅。 */
 export function IndexTool({ ctx }: { ctx: PanelContext }) {
+  const model = useIndexLines(String(ctx.settings.tradeDate ?? ''))
+  return <IndexLines {...model} />
+}
+
+export function IndexLines({ lines, quotesStopped, minutesStopped }: ReturnType<typeof useIndexLines>) {
   const { t } = useLingui()
-  const lines = useIndexLines(String(ctx.settings.tradeDate ?? ''))
   const names: Record<(typeof MASTHEAD_INDICES)[number], string> = {
     '000001.XSHG': t`上证`,
     '399001.XSHE': t`深成`,
@@ -72,6 +96,8 @@ export function IndexTool({ ctx }: { ctx: PanelContext }) {
   if (lines.every((line) => line.text === null)) return null
   return (
     <div className="kc-board-indices" data-updown={lines[0]?.updown}>
+      {quotesStopped && <span>{t`报价停更`}</span>}
+      {minutesStopped && <span>{t`分时停更`}</span>}
       {lines.map((line) => (
         <span key={line.symbol} data-tone={line.tone} title={line.last === null ? undefined : line.last}>
           {names[line.symbol]}

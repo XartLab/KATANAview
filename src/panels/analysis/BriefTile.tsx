@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import type { BriefModule } from '../../analysis/brief/doc'
 import { cleanFocus, dayFocus } from '../../analysis/brief/focus'
 import { briefHistory, nextDayHistory } from '../../analysis/brief/history'
@@ -12,6 +12,7 @@ import { openSourceIds } from '../../connections/connect/connection'
 import { useServiceSources } from '../../connections/sources/data-sources'
 import { datasetName } from '../../connections/sources/dataset-names'
 import { datasetProvider, knownDataset } from '../../connections/sources/sources'
+import { PageGateContext } from '../kit/analysis-body/page-gate'
 import { Button } from '../../ui/Button'
 import { agentReady, askAgent } from '../kit/ask-agent'
 import { usePanelHost } from '../kit/host'
@@ -63,6 +64,11 @@ export function BriefTile({
   const agent = useSelector(host.store, (state) => state.prefs.agent)
   // 服务的数据集清单到了要重画（有没有连接提供 A 股数据集）。
   useServiceSources()
+  const gate = useContext(PageGateContext)
+  const gated = (dataset: string) => {
+    const provider = datasetProvider(dataset, connections, choices)
+    return provider && gate ? gate.pass(provider) : provider
+  }
   const [time, setTime] = useState(() => now())
   useEffect(() => {
     const timer = setInterval(() => setTime(now()), MINUTE)
@@ -104,8 +110,8 @@ export function BriefTile({
     )
   const ready = agent.connected !== null && agent.connected !== 'mcp' && agentReady(host)
   // 复盘的四段条（#2977）：指数分时由哪个连接提供（没有就由四段条自己写一句缺什么）。
-  const intraday = module === 'recap' ? datasetProvider('cn.intraday', connections, choices) : null
-  const auctionProvider = module === 'recap' ? datasetProvider('cn.auction', connections, choices) : null
+  const intraday = module === 'recap' ? gated('cn.intraday') : null
+  const auctionProvider = module === 'recap' ? gated('cn.auction') : null
   const ask = (note?: string) => {
     void (async () => {
       // 新闻一天可能不止一次给的行数：先问一共几条，多出来的写进请求（取不到也照实写）。

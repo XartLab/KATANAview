@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { FetchSummary } from '../../analysis/fetching'
-import { tileStatus } from './tile-status'
+import { tilePhase, tileStatus } from './tile-status'
 
 const summary = (patch: Partial<FetchSummary>): FetchSummary => ({
   fetching: false,
@@ -49,5 +49,20 @@ describe('tileStatus：看板一格整格没数时是哪一种空（#1801）', (
     expect(tileStatus(summary({ settled: 1 }), false)).toBe('empty')
     expect(tileStatus(summary({ settled: 1, error: { id: 'e' } }), false)).toBe('error')
     expect(tileStatus(summary({ fetching: true, since: 5, settled: 1 }), true)).toBe('empty')
+  })
+})
+
+describe('一格在哪一步', () => {
+  const summary = (fetching: boolean) => ({ fetching }) as Parameters<typeof tilePhase>[1]
+  it('取数状态归到五步，有数再取是「在换」，不退回骨架', () => {
+    expect(tilePhase('fetching', summary(true))).toBe('loading')
+    expect(tilePhase('preparing', summary(true))).toBe('loading')
+    expect(tilePhase('data', summary(false))).toBe('shown')
+    expect(tilePhase('data', summary(true))).toBe('refreshing')
+    expect(tilePhase('empty', summary(false))).toBe('none')
+    expect(tilePhase('timeout', summary(true))).toBe('error')
+    expect(tilePhase('error', summary(false))).toBe('error')
+    // 换了日期还没交上来取数状况：没有旧数可拿，也不先画空态。
+    expect(tilePhase('none', null)).toBe('shown')
   })
 })

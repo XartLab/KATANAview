@@ -64,7 +64,7 @@ export function decodeSavedScripts(value: unknown): SavedScript[] {
     const { id, name, script, language, autoName } = item as Record<string, unknown>
     if (language !== undefined && language !== 'pine') continue
     if (typeof id !== 'string' || id === '' || !isName(name)) continue
-    if (typeof script !== 'string' || script.length > MAX_SCRIPT_CHARS) continue
+    if (typeof script !== 'string' || (language !== 'pine' && script.length > MAX_SCRIPT_CHARS)) continue
     if (out.some((saved) => saved.id === id)) continue
     out.push({
       id,
@@ -76,6 +76,8 @@ export function decodeSavedScripts(value: unknown): SavedScript[] {
   }
   return out
 }
+
+const tooLongMessage = () => t`脚本超过 ${MAX_SCRIPT_CHARS} 字，请缩短后再保存`
 
 export function applyScriptLibraryAction(
   list: readonly SavedScript[],
@@ -97,11 +99,11 @@ export function applyScriptLibraryAction(
     next.splice(Math.max(0, Math.min(action.index, list.length)), 0, saved)
     return { ok: true, list: next, id: saved.id }
   }
-  if ('script' in action && action.script.length > MAX_SCRIPT_CHARS)
-    return { ok: false, message: t`脚本超过 ${MAX_SCRIPT_CHARS} 字，请缩短后再保存` }
   if (action.type === 'edit') {
     const file = list.find((item) => item.id === action.id)
     if (!file) return { ok: false, message: t`没有这个脚本` }
+    if (file.language !== 'pine' && action.script.length > MAX_SCRIPT_CHARS)
+      return { ok: false, message: tooLongMessage() }
     if (file.script !== action.previous && file.script !== action.script)
       return { ok: false, message: t`脚本已在别处修改，请先导出当前内容` }
     const title = file.autoName && file.language && !file.script.trim() ? pineInfo(action.script).title : null
@@ -118,6 +120,8 @@ export function applyScriptLibraryAction(
     }
   }
   if (action.type === 'create') {
+    if (action.language !== 'pine' && action.script.length > MAX_SCRIPT_CHARS)
+      return { ok: false, message: tooLongMessage() }
     if (!action.name.trim()) return { ok: false, message: t`名字要是 1 到 ${MAX_SCRIPT_NAME} 个字` }
     if (list.length >= MAX_SAVED_SCRIPTS)
       return { ok: false, message: t`我的脚本满了（最多 ${MAX_SAVED_SCRIPTS} 个），先删几个` }
@@ -139,6 +143,7 @@ export function applyScriptLibraryAction(
     })
     return { ok: true, list: renamed }
   }
+  if (action.script.length > MAX_SCRIPT_CHARS) return { ok: false, message: tooLongMessage() }
   const same = list.find((item) => !item.language && item.script === action.script)
   if (same) return { ok: true, list: [...list], id: same.id }
   const check = parseScript(action.script)

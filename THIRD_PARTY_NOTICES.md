@@ -55,10 +55,12 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 | --- | --- | --- | --- |
 | `grilling`, `codebase-design`, `diagnosing-bugs`, `to-spec`, `to-tickets` | https://github.com/mattpocock/skills | Copyright (c) 2026 Matt Pocock | MIT, [`LICENSE-mattpocock-skills.txt`](.claude/skills/LICENSE-mattpocock-skills.txt) |
 | `verification-before-completion`, `receiving-code-review` | https://github.com/obra/superpowers | Copyright (c) 2025 Jesse Vincent | MIT, [`LICENSE-superpowers.txt`](.claude/skills/LICENSE-superpowers.txt) |
+| `wording`, `controls` | https://github.com/thecuvii/skills | Copyright (c) 2026 cuvii | MIT, [`LICENSE-cuvii-skills.txt`](.claude/skills/LICENSE-cuvii-skills.txt) |
 | `arena`, `attack-the-premise`, `benchmark-checklist`, `blast-radius`, `build-the-lever`, `encode-lessons-in-structure`, `explain-the-number`, `fix-root-causes`, `how`, `interrogate`, `laziness-protocol`, `prove-it-works`, `redesign-from-first-principles`, `separate-before-serializing-shared-state`, `show-me-your-work`, `unslop`, `why` | https://github.com/cursor/plugins (`pstack/`, commit `ab69380`), adapted by [XartLab/Agentskills](https://github.com/XartLab/Agentskills) | Copyright (c) 2026 Lauren Tan | MIT, `LICENSE` in each skill directory (upstream path in its `SOURCE.json`) |
 
 - **`factory/`、`.claude/agents/`、`.claude/skills/factory/`** 包含来自 [XartLab/Agentskills](https://github.com/XartLab/Agentskills) 的软件工厂 `issue-factory`（`external/zazencodes/skills/issue-factory`），其改编自 [zazencodes/zazencodes-season-3](https://github.com/zazencodes/zazencodes-season-3/tree/11def63dff45dc13e2e161118d76cde0f316ed4f/src/software-factory-claude-code-v2)（commit `11def63`）。该代码采用 GNU GPL v3.0，完整文本见 [`factory/LICENSE`](factory/LICENSE)。它是代理开发工具（Python 脚本、Markdown 提示词、本地仪表板页面），不属于构建应用。带有文件头的源文件标注 `SPDX-License-Identifier: GPL-3.0-only`。GPL-3.0 可与 AGPL-3.0-only 组合使用（两项许可证第 13 节）。
 - **`packages/chart/src/studies/pine/vendor/`** 收录 [lightweight-charts-indicators](https://github.com/deepentropy/lightweight-charts-indicators) v0.30.0（commit `33efa6f`）中的 TradingView 内置指标与蜡烛形态，采用 MIT 许可证，Copyright (c) 2025 Odyssée。各文件保留 `SPDX-License-Identifier: MIT` 头部及上游路径；该目录中的 [`LICENSE`](packages/chart/src/studies/pine/vendor/LICENSE) 为许可证全文，[README](packages/chart/src/studies/pine/vendor/README.md) 记录改动。
+- **`packages/chart/src/studies/pine/vendor/community/`** 收录同一仓库、同一 commit 的 10 个社区指标（TradingView 公开 Pine 脚本的移植），各按原脚本的 Mozilla Public License 2.0：Pivot Trendlines with Breaks（© HoanGhetti），Support Resistance - Dynamic、Breakout Finder、Pivot Points High Low Multi Time Frame、Double Zig Zag with HHLL（© LonesomeTheBlue），Market Structure（© Leviathan / LeviathanCapital，摆动点生成参考 @BacktestRookies），Order Block Finder（© wugamlo），RSI Swing Indicator（© BalintDavid），Trendline Breakouts With Targets、Breakout Boxes（© ChartPrime）。原脚本署名与许可声明留在各文件头，全文见该目录的 [`LICENSE`](packages/chart/src/studies/pine/vendor/community/LICENSE)。MPL-2.0 第 3.3 条允许与 AGPL-3.0 合并分发。
 - **`packages/pine-wasm/`** 收录 [degenview/degenview](https://github.com/degenview/degenview)（commit `7e9e0de`，2026-11-19）的 Pine Script v6 引擎（`src/pine/`，不含它的社区脚本语料）、自带的 20 个 Pine 指标脚本、时段统计、编辑器的符号解析，与它们用到的几个数据模型文件，源码原样在 `packages/pine-wasm/upstream/src/`，编成的 `wasm/pine.wasm` 一并提交。许可证 `GPL-3.0-only`，全文见 [`packages/pine-wasm/LICENSE`](packages/pine-wasm/LICENSE)；这个包整个按 GPL-3.0-only 分发（GPL-3.0 第 13 条允许与本仓库的 AGPL-3.0 部分合并使用）。本地改动只有一处（`pine/debug/expression.rs` 的一个常量，32 位 wasm 上溢出），列在 [`packages/pine-wasm/README.md`](packages/pine-wasm/README.md)。
 - **`src/ui/koi-pond/vendor/`** 收录锦鲤池字符画（鱼群模拟、渲染器与引擎），来源是维护者分支 `feat/gate-moods`、commit `3d8c838` 的 [2233admin/portfolio](https://github.com/2233admin/portfolio) 仓库 `src/app/components/koi-pond/`；该仓库基于 Dao Ho 的 [Dao-Ho/Design-Portfolio](https://github.com/Dao-Ho/Design-Portfolio)（daoho.dev 上的锦鲤池；基准 commit `7fe372a`）。**上游仓库没有许可证文件。** 维护者于 2026-10-27 决定在注明出处的条件下使用；据维护者称作者已同意，但没有书面记录。这不构成许可证授权。文件标注 `SPDX-License-Identifier: LicenseRef-KoiPond-Attribution` 和上游路径；同目录 [`authorization.md`](src/ui/koi-pond/vendor/authorization.md) 记录事实与决定。必须保留作者署名和链接。作者新增许可证或书面授权前，这是本文唯一不受宽松许可证约束的项目；作者提出要求时应移除该目录。改动记录见其 [README](src/ui/koi-pond/vendor/README.md)。
 - **研究白板**（[`src/panels/whiteboard/`](src/panels/whiteboard)）使用 [Excalidraw](https://github.com/excalidraw/excalidraw)（`@excalidraw/excalidraw` 0.18.1，MIT，Copyright (c) 2020 Excalidraw）与 [`@excalidraw/mermaid-to-excalidraw`](https://github.com/excalidraw/mermaid-to-excalidraw) 2.2.2（MIT，Copyright (c) 2023 Excalidraw），均为 npm 依赖，不改源码；LICENSE 全文 2026-11-15 读自两个仓库 master 分支。接法照其官方 React 用法（文档 2026-11-15 读），文件头写明。`public/excalidraw/fonts/` 是随 `@excalidraw/excalidraw` 0.18.1 发布的字体文件（除 Xiaolai）的原样复制：Excalifont（SIL OFL 1.1）、Virgil、Cascadia Code（OFL 1.1）、Assistant（OFL 1.1）、Nunito（OFL 1.1）、Lilita One（OFL 1.1）、ComicShanns、Liberation Sans（OFL 1.1）；各字体的许可证与版权行待核对（包内没带字体许可证文件，没逐个读上游），Excalidraw 仓库自身对这些字体的说明见其 `packages/excalidraw/fonts/`。
@@ -180,6 +182,32 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 本仓库没有其他收录的第三方源代码。仓库不包含 TradingView Charting Library 或其授权供应商包。TradingView、ATAS 和 OpenMarket 仅作为行为与布局参考；仓库规则要求阅读并测量这些产品，不复制其代码或素材。符合 AGPL-3.0 兼容许可证的开源项目代码可以移植；新增时须在本节列明来源与许可证。
 
 浏览器测试写法检查 [`scripts/check-browser-practice.mjs`](scripts/check-browser-practice.mjs) 的规则与检测代码照搬自 [XartLab/design-pipeline](https://github.com/XartLab/design-pipeline) 的 `skill/tools/browser-practice/lint.cjs`（MIT，提交 `688ff010`，2026-11-14 读），改写成 ESM；上游的规则思路取自 [currents-dev/playwright-best-practices-skill](https://github.com/currents-dev/playwright-best-practices-skill)（MIT，Copyright © 2026 Currents Software Inc.），design-pipeline 注明检测代码为其原创、未搬运上游文字。
+
+- **面板巡检扩展检查**（[`e2e/sweep/`](e2e/sweep)，#3739）：[`e2e/sweep/keyboard-walk.ts`](e2e/sweep/keyboard-walk.ts)、[`e2e/sweep/a11y-tree.ts`](e2e/sweep/a11y-tree.ts) 、[`e2e/sweep/skeleton-layout-shift.ts`](e2e/sweep/skeleton-layout-shift.ts) 、[`e2e/sweep/interrupt-check.ts`](e2e/sweep/interrupt-check.ts) 与 [`e2e/sweep/style-cost.ts`](e2e/sweep/style-cost.ts) 改编自 [XartLab/design-pipeline](https://github.com/XartLab/design-pipeline)（MIT，Copyright (c) 2026，提交 `d5efbc2265e0feefa29c7a5385b5459f429a6fcd`，2026-12-31 读取）的 `skill/scripts/interaction/keyboard-walk.cjs`、`skill/scripts/interaction/a11y-tree.cjs`、`skill/scripts/interaction/audit-page.cjs`（`audit.skeleton-match`）、`skill/scripts/interaction/layout-shift.cjs`、`skill/scripts/interrupt-core.cjs`、`skill/scripts/capture-interrupt.cjs`、`skill/scripts/motion-perf-core.cjs`（`styleCost`）与 `skill/scripts/capture-motion.cjs`（`styles`），由 Puppeteer 改写为 Playwright TypeScript，并增加作用域缺失或 0 控件时报 `not-measured` 的规则。文件头标 `SPDX-License-Identifier: AGPL-3.0-only AND MIT`。完整 MIT 许可证文本如下：
+
+  ```text
+  MIT License
+
+  Copyright (c) 2026
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+  ```
 
 ## 参照的规范（不含其代码）
 

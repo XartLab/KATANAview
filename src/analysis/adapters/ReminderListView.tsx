@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Button, ChipGroup, Popover, PopoverContent, PopoverTrigger } from '@katana-ui/react'
+import { Button, ChipGroup, Popover, PopoverContent, PopoverTrigger, SearchField } from '@katana-ui/react'
 import { NewsFeed, type NewsFeedLabels, type NewsGroup, type NewsItem, type NewsTagTone } from '@katana-ui/react/blocks'
 import { isDateOnly, REMINDER_LEVELS, type ReminderLevel, type ReminderType } from '@katanaview/market/cn-announcements'
 import type { CnAnnouncementsCoverage } from '@katanaview/market/wire/cn/premarket'
@@ -18,14 +18,13 @@ import {
   UserRoundPlusIcon,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useState, type MouseEvent, useCallback, useRef } from 'react'
 import { renderProblem, type Problem } from '../../i18n/problem'
 import { formatDate, formatDateTime, formatHourMinute, formatMonthDayMinute, sameDay } from '../../time/format'
 import type { DisplayZone } from '../../time/zone-core'
 import { ReasonText } from '../../ui/ReasonText'
 import { Segmented } from '../../ui/Segmented'
 import { StaleNote } from '../../ui/StaleNote'
-import { TextInput } from '../../ui/TextInput'
 import { Toggle } from '../../ui/Toggle'
 import type { Stale } from '../format'
 import {
@@ -39,6 +38,7 @@ import {
   type ReminderParams,
 } from '../reminder-model'
 import { useRelated, useRelatedMarks } from './board-focus'
+import { useContentWidth } from './use-size'
 import '../../styles/reminders.css'
 
 // 今日重要提醒件（#2745，复盘吧 Z98）：头一行先答「几件要当心、有没有我的票」，下面是读取时刻与范围，再下面搜索与类别，最后是 KatanaUI 的
@@ -98,15 +98,13 @@ export function ReminderListView({
 }: ReminderListViewProps) {
   const { t, i18n } = useLingui()
   const root = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState<number | null>(null)
-  const [picked, setPicked] = useState<string | null>(null)
-  useEffect(() => {
-    const element = root.current
-    if (!element || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry?.contentRect.width ?? 0)))
-    observer.observe(element)
-    return () => observer.disconnect()
+  const [box, setBox] = useState<HTMLDivElement | null>(null)
+  const width = useContentWidth(box)
+  const attach = useCallback((node: HTMLDivElement | null) => {
+    root.current = node
+    setBox(node)
   }, [])
+  const [picked, setPicked] = useState<string | null>(null)
   const narrow = width !== null && width < NARROW_PX
 
   const labels: Readonly<Record<ReminderType, string>> = {
@@ -239,7 +237,7 @@ export function ReminderListView({
   }
 
   return (
-    <div ref={root} className="kc-rm" data-narrow={narrow ? '' : undefined}>
+    <div ref={attach} className="kc-rm" data-narrow={narrow ? '' : undefined}>
       <div className="kc-rm-head">
         <p className="kc-rm-answer" aria-live="polite">
           {items.length > 0 && (
@@ -297,14 +295,13 @@ export function ReminderListView({
       ) : (
         <>
           <div className="kc-rm-bar">
-            <TextInput
-              type="search"
+            <SearchField
               size="sm"
-              className="kc-rm-search"
+              className="kc-rm-search w-auto"
               value={params.q}
-              placeholder={texts.search}
-              aria-label={texts.search}
-              onChange={(event) => onParams({ q: event.currentTarget.value })}
+              label={texts.search}
+              labels={{ clear: t`清空搜索` }}
+              onValueChange={(q) => onParams({ q })}
             />
             <Segmented
               size="sm"

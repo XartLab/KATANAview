@@ -5578,6 +5578,11 @@ msgstr ""
 msgid "清空"
 msgstr "Clear"
 
+#: src/panels/run-center/AlertRouting.tsx
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "清空搜索"
+msgstr "Clear search"
+
 #: src/panels/run-center/PlanLevelsDialog.tsx
 msgid "清空止盈价再提交，就是撤掉止盈单。"
 msgstr ""

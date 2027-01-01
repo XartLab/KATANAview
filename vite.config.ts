@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { lingui } from '@lingui/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { accessSync, constants } from 'node:fs'
@@ -7,8 +6,10 @@ import { defineConfig, normalizePath } from 'vite-plus'
 import { appVersionDefine } from './scripts/app-version-define.ts'
 import { katanauiSourcePlugin } from './scripts/katanaui-source-plugin.ts'
 import { assetNamesPlugin } from './scripts/asset-names-plugin.ts'
+import { linguiPlugin } from './scripts/lingui-plugin.ts'
 import { messageClassesPlugin } from './scripts/message-classes-plugin.ts'
 import { serviceHandoffPlugin } from './scripts/service-handoff-plugin.ts'
+import { maxWorkers } from './scripts/test-workers.ts'
 
 const TEST_FILES = ['src/**/*.test.ts', 'src/**/*.test.tsx', 'packages/*/src/**/*.test.ts', 'scripts/**/*.test.ts']
 const ISOLATED = [
@@ -51,12 +52,27 @@ const ISOLATED = [
   // 两个确认框测试对 ConsoleDialog 的渲染方式不同，不能共享模块缓存。
   'src/panels/run-center/run-center-instances.test.tsx',
   'src/panels/run-center/attention.test.tsx',
+  // 替换了 ConfirmOrder：别的文件先加载过真的确认框时 mock 不生效。
+  'src/panels/order-book/BookTrade.test.tsx',
   // 订单报告（#3628）自己替换 ConsoleDialog：同一 worker 里别的文件先加载过换了样子的对话框时，标题渲染不出来。
   'src/agent/order-report.test.tsx',
   // Agent 的品种搜索与 K 线（#3105）vi.mock 了 service-sources 换成模拟行情的链路：gate.test 先在共用 worker 里加载了真模块时 mock 不生效（本机实测同跑两条红）。
   'src/agent/market.test.ts',
   // All Prices 的工作区验收也替换 service-sources，同样需要独立模块缓存。
   'src/agent/all-prices-acceptance.test.ts',
+  // 在测试里起 Vite 开发服务器的：关掉以后模块图仍留在内存里（共用 worker 里实测 react-dom 源码留了 9 份），
+  // 单独的 worker 跑完就整个回收。新写这类测试也列进来。
+  'src/shell/TrialBar.test.tsx',
+  'src/shell/agents/TodayProvider.test.tsx',
+  'src/shell/connections/ConnectionsDialog.test.tsx',
+  'src/shell/search-field-ime.test.tsx',
+  'src/panels/watchlist/watchlist-search-ime.test.tsx',
+  'src/panels/kit/toolbar/MenuEntries.test.tsx',
+  'src/panels/run-center/InstancesView.test.tsx',
+  'src/panels/run-center/PlanLevelsDialog.test.tsx',
+  'src/panels/inbox/inbox-body.test.ts',
+  'src/panels/alice-session/ToolCard.test.tsx',
+  'src/panels/chart/ashare-chart.test.ts',
 ]
 // 计时门限的性能测试：门限按安静机器上的热读定（见各文件开头），跟其余几百个文件并发跑时会被抢 CPU。
 // 2026-11-10 在 16 核机器上实测 read-perf 整段读中位数：单独跑 36 ms，全量并发跑 100.7 ms；CI 上 144.6 ms 超 135 ms 门限（run 42687166369）。
@@ -119,7 +135,7 @@ export default defineConfig({
     react(),
     // @katana-ui/react 的样式用 Tailwind（决策记录 0049）；只处理带 Tailwind 指令的那份 ui.css，别的 CSS 原样过。
     tailwindcss(),
-    lingui({ macroTransform: true }),
+    linguiPlugin(),
     messageClassesPlugin(),
     assetNamesPlugin(),
     serviceHandoffPlugin(),
@@ -139,9 +155,10 @@ export default defineConfig({
     ],
     exclude: ['assemblyscript', 'zod'],
   },
-  worker: { format: 'es', plugins: () => [lingui({ macroTransform: true }), messageClassesPlugin()] },
+  worker: { format: 'es', plugins: () => [linguiPlugin(), messageClassesPlugin()] },
   test: {
     environment: 'node',
+    maxWorkers,
     // KatanaUI 0.8.0 的 use-type-to-search 导入了不带扩展名的 ./ime，交给 Vite 和浏览器构建共用解析规则。
     server: { deps: { inline: ['@katana-ui/react'] } },
     // CI 上另写一份 JUnit（junit-reports/ 已在 .gitignore），自托管 runner 的 ci-pool 靠它认出每条单测的红绿与偶发失败。
@@ -260,7 +277,7 @@ export default defineConfig({
     // 有提示就算没过；用不上的豁免注释（oxlint-disable）也报，免得旧豁免留着。
     options: { typeAware: true, denyWarnings: true, reportUnusedDisableDirectives: 'deny' },
     // 国际化门禁（#382）：界面文案不许把中文直接写在代码里，见 scripts/lint/i18n-plugin.mjs。
-    jsPlugins: ['./scripts/lint/i18n-plugin.mjs'],
+    jsPlugins: ['./scripts/lint/i18n-plugin.mjs', './scripts/lint/ui-clock-plugin.mjs'],
     // design/ 是设计稿存档（组件卡预览、样机），不是产品代码，不进代码检查。
     // pine/vendor 是原样搬来的上游源码（见那里的 README）：不按本仓库的规则查，改它只为能编译。
     ignorePatterns: ['design/**', 'packages/chart/src/studies/pine/vendor/**'],
@@ -274,6 +291,7 @@ export default defineConfig({
       // 断言的说明里直接把数组写进字符串，看得懂就够。
       'typescript/restrict-template-expressions': ['warn', { allowArray: true }],
       'katana-i18n/no-cjk-literal': 'error',
+      'katana-clock/no-direct-system-time': 'error',
     },
     // 测试与测试夹具、e2e、脚本、配置不是界面文案。
     overrides: [
@@ -301,6 +319,21 @@ export default defineConfig({
           'packages/service/src/dev/fake-engine.ts',
         ],
         rules: { 'katana-i18n/no-cjk-literal': 'off' },
+      },
+      {
+        files: [
+          '**/*.test.*',
+          '**/test-*.ts',
+          '**/*-test-*.ts',
+          '**/*-test-env.ts*',
+          '**/scripts/**',
+          'e2e/**',
+          'packages/**',
+          '*.config.ts',
+          '*.cjs',
+          'src/time/ui-clock.ts',
+        ],
+        rules: { 'katana-clock/no-direct-system-time': 'off' },
       },
     ],
   },

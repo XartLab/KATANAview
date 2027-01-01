@@ -14,7 +14,8 @@
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
-  min-height: 0;
+  /* 不缩到比件的最小高还矮：放不下时整格滚动，件不许盖住下面的说明。 */
+  min-height: 420px;
 }
 .k-loading-content:has(> .kc-fs) {
   display: flex;
@@ -61,7 +62,7 @@
 .kc-fs-rail-title {
   margin: 0 0 2px;
   padding: 0 var(--space-2);
-  color: var(--k-content-tertiary-foreground);
+  color: var(--k-content-secondary-foreground);
   font: var(--text-caption) var(--font-sans);
 }
 .kc-fs-rail-item {
@@ -137,7 +138,7 @@
   color: var(--k-content-tertiary-foreground);
 }
 .kc-fs-rail-delta {
-  color: var(--k-content-tertiary-foreground);
+  color: var(--k-content-secondary-foreground);
   font: var(--text-caption-size) / 1 var(--font-num);
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -383,7 +384,7 @@
 }
 .kc-fs-name-code {
   flex: none;
-  color: var(--k-content-tertiary-foreground);
+  color: var(--k-content-secondary-foreground);
   font: var(--text-caption) var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
@@ -566,6 +567,7 @@
 
 .kc-fs-expand {
   display: grid;
+  flex: none;
   place-items: center;
   width: 18px;
   height: 18px;
@@ -615,7 +617,7 @@
   text-overflow: ellipsis;
 }
 .kc-fs-chip.is-more {
-  color: var(--k-content-tertiary-foreground);
+  color: var(--k-content-secondary-foreground);
 }
 .kc-fs-chip.is-fresh {
   color: var(--k-content-primary-foreground);

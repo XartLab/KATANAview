@@ -4,12 +4,19 @@ import {
   type Clock,
   type JournalRow,
   type Account,
+  type AccountSnapshot,
+  type Cashflow,
+  type DailyPnl,
+  type DayWindow,
+  type EquityReading,
   type InstrumentSpec,
   type Order,
   type Side,
   type Trade,
   type BookLeaf,
   type Prices,
+  computeDailyPnl,
+  dayWindow,
   exitLegOf,
   D,
   dec,
@@ -20,15 +27,11 @@ import {
 import type { Message } from '../types.ts'
 import {
   consecutiveLosses,
-  dailyPnl,
-  dayWindow,
   exposureOf,
   growsPosition,
   openingOrderIds,
   restingEntries,
   topShare,
-  type DailyPnl,
-  type DayWindow,
   type Exposure,
 } from './metrics.ts'
 import { LIMIT_INFO, NEAR_RATIO, type Level, type Limit } from './types.ts'
@@ -48,6 +51,12 @@ export type EvalContext = {
   specs: ReadonlyMap<string, InstrumentSpec>
   /** 日亏估浮动用的价（标记价、最新价里亏得多的）；敞口、集中度的价已经在 leaves 里。 */
   lossPrices: Prices
+  /** 账户快照（用于取今日起点权益与部分权益兜底）。 */
+  snapshots?: readonly AccountSnapshot[]
+  /** 账户资金流水（出入金扣除、资金费逐笔计入）。 */
+  cashflows?: readonly Cashflow[]
+  /** 当前账户总权益读数；拿不到是 null（退回分项兜底）。 */
+  currentEquity?: EquityReading | null
   clock: Clock
   /** 账户的「现在」（毫秒）：回放账户是回放时刻，别的是系统时间。 */
   now: number
@@ -89,19 +98,8 @@ function netOf(positions: readonly PositionRow[], accountId: string, instrument:
   return total
 }
 
-export function evaluateAccount(ctx: EvalContext): AccountEvaluation {
+function entryIds(ctx: EvalContext, window: DayWindow) {
   const { account } = ctx
-  const window = dayWindow(ctx.clock, ctx.now)
-  const pnl = dailyPnl({
-    account,
-    rows: ctx.rows,
-    positions: ctx.positions,
-    specs: ctx.specs,
-    prices: ctx.lossPrices,
-    window,
-  })
-  const exposure = exposureOf(ctx.leaves, account)
-  const top = topShare(exposure)
   const counted = openingOrderIds(ctx.trades, account, window)
   const resting = restingEntries(
     ctx.orders,
@@ -110,7 +108,29 @@ export function evaluateAccount(ctx: EvalContext): AccountEvaluation {
     (instrument) => netOf(ctx.positions, account.id, instrument),
     counted,
   )
-  const tradeCount = counted.size + resting.length
+  for (const order of resting) counted.add(order.id)
+  return counted
+}
+
+export function evaluateAccount(ctx: EvalContext): AccountEvaluation {
+  const { account } = ctx
+  const window = dayWindow(ctx.clock, ctx.now)
+  const pnl = computeDailyPnl({
+    account,
+    currentEquity: ctx.currentEquity ?? null,
+    snapshots: ctx.snapshots ?? [],
+    cashflows: ctx.cashflows ?? [],
+    rows: ctx.rows,
+    positions: ctx.positions,
+    trades: ctx.trades,
+    specs: ctx.specs,
+    prices: ctx.lossPrices,
+    window,
+    now: ctx.now,
+  })
+  const exposure = exposureOf(ctx.leaves, account)
+  const top = topShare(exposure)
+  const tradeCount = entryIds(ctx, window).size
   const lossStreakFor = (threshold: Dec) => consecutiveLosses(ctx.rows, account, window, threshold)
   const statuses = ctx.limits
     .filter((limit) => limit.accountId === account.id)
@@ -124,9 +144,9 @@ export function evaluateAccount(ctx: EvalContext): AccountEvaluation {
       }
       switch (limit.kind) {
         case 'dailyLoss':
-          return done(pnl.total.lt(0) ? pnl.total.negated() : ZERO)
+          return done(pnl.dailyLoss)
         case 'dailyProfit':
-          return done(pnl.total.gt(0) ? pnl.total : ZERO)
+          return done(pnl.dailyProfit)
         case 'consecutiveLosses':
           return done(lossStreakFor(dec(limit.lossThreshold ?? '0')))
         case 'maxTrades':
@@ -147,7 +167,7 @@ export function evaluateAccount(ctx: EvalContext): AccountEvaluation {
     exposure,
     top,
     statuses,
-    incomplete: pnl.missingPrices > 0 || exposure.unpriced > 0,
+    incomplete: pnl.basis === 'fallback' || pnl.missing.length > 0 || exposure.unpriced > 0,
   }
 }
 
@@ -160,6 +180,11 @@ export type OrderIntent = {
   /** 参照价：限价单是限价，止损单是触发价，市价单是最新价；没有是 null。 */
   price: string | null
   spec: InstrumentSpec
+  ownId?: string
+  /** 改单的余量和名义金额均未增加，只豁免事前限额，不豁免账户锁。 */
+  withinOriginal?: boolean
+  reducing?: boolean
+  withExits?: boolean
 }
 
 /**
@@ -190,6 +215,60 @@ export function restingSameSideQty(
   return total
 }
 
+export function increasesExposure(ctx: EvalContext, intent: OrderIntent): boolean {
+  if (intent.reducing) return false
+  if (ctx.account.positionMode === 'hedge') return true
+  return increasesPosition(
+    intent,
+    netOf(ctx.positions, ctx.account.id, intent.instrument),
+    restingSameSideQty(ctx.orders, ctx.account.id, intent.instrument, intent.side, intent.ownId),
+  )
+}
+
+// 不同品种可以同时成交，同品种的买卖却未必同时成交，净在途量会掩盖单边风险。
+function projectedExposure(ctx: EvalContext, intent: OrderIntent, price: string, exposure: Exposure) {
+  const { account } = ctx
+  const values = new Map(exposure.byInstrument)
+  const pending = new Map<string, Record<Side, Dec>>()
+  function add(ref: string, side: Side, qty: Dec, at: string, spec: InstrumentSpec) {
+    const amount = pending.get(ref) ?? { buy: ZERO, sell: ZERO }
+    amount[side] = amount[side].plus(qty.times(dec(at)).times(dec(spec.contractSize)))
+    pending.set(ref, amount)
+  }
+  let detailed = false
+  for (const order of ctx.orders) {
+    if (order.accountId !== account.id || (order.state !== 'working' && order.state !== 'partial')) continue
+    if (order.instrument === intent.instrument) detailed = true
+    if (order.id === intent.ownId || order.reduceOnly || exitLegOf(order) !== null) continue
+    const spec = order.instrument === intent.instrument ? intent.spec : ctx.specs.get(order.instrument)
+    if (!spec || pnlCurrency(spec) !== account.currency) continue
+    const at =
+      order.price ??
+      order.stopPrice ??
+      ctx.leaves.find((leaf) => leaf.account.id === account.id && leaf.instrument === order.instrument)?.last
+    if (at) add(order.instrument, order.side, dec(order.qty).minus(order.filledQty), at, spec)
+  }
+  if (!detailed) {
+    for (const leaf of ctx.leaves) {
+      if (leaf.account.id !== account.id || leaf.instrument !== intent.instrument) continue
+      const qty = dec(leaf.inflight)
+      if (!qty.isZero()) add(intent.instrument, qty.gt(0) ? 'buy' : 'sell', qty.abs(), price, intent.spec)
+    }
+  }
+  add(intent.instrument, intent.side, intent.qty, price, intent.spec)
+  for (const [ref, { buy, sell }] of pending) {
+    const held = values.get(ref) ?? ZERO
+    if (account.positionMode === 'hedge') {
+      values.set(ref, held.plus(buy).plus(sell))
+      continue
+    }
+    const net = netOf(ctx.positions, account.id, ref)
+    const signed = net.lt(0) ? held.negated() : held
+    values.set(ref, D.max(signed.plus(buy), sell.minus(signed)))
+  }
+  return values
+}
+
 export type PretradeVerdict = { ok: true } | { ok: false; limit: Limit; message: Message }
 
 const valueText = (limit: Limit, account: Account): string => {
@@ -201,23 +280,15 @@ const round2 = (value: Dec) => value.decimalPlaces(2).toFixed()
 /** 事前型限额（最大笔数、总名义敞口、Top-1 集中度）：动作是「只许减仓」的才拦；不会加仓的单一律放行。 */
 export function checkPretrade(ctx: EvalContext, intent: OrderIntent, evaluation: AccountEvaluation): PretradeVerdict {
   const { account } = ctx
-  const net = netOf(ctx.positions, account.id, intent.instrument)
-  const increases = increasesPosition(
-    intent,
-    net,
-    restingSameSideQty(ctx.orders, account.id, intent.instrument, intent.side),
-  )
-  if (!increases) return { ok: true }
-  const inflight = ctx.leaves
-    .filter((leaf) => leaf.account.id === account.id && leaf.instrument === intent.instrument)
-    .reduce((sum, leaf) => sum.plus(dec(leaf.inflight)), ZERO)
-  const signed = intent.side === 'buy' ? intent.qty : intent.qty.negated()
+  if (intent.withinOriginal || !increasesExposure(ctx, intent)) return { ok: true }
+  let projected: Map<string, Dec> | undefined
   for (const limit of ctx.limits) {
     if (limit.accountId !== account.id || limit.action !== 'reduceOnly') continue
     const name = LIMIT_INFO[limit.kind].name
     const limitValue = dec(limit.value)
     if (limit.kind === 'maxTrades') {
-      const after = evaluation.tradeCount + 1
+      const counted = intent.ownId !== undefined && entryIds(ctx, evaluation.window).has(intent.ownId)
+      const after = evaluation.tradeCount + (counted ? 0 : 1)
       if (dec(String(after)).gt(limitValue))
         return {
           ok: false,
@@ -244,11 +315,10 @@ export function checkPretrade(ctx: EvalContext, intent: OrderIntent, evaluation:
           values: { name, value: valueText(limit, account), instrument: intent.instrument },
         },
       }
-    const worstNet = net.plus(inflight).plus(signed)
-    const after = worstNet.abs().times(dec(intent.spec.contractSize)).times(dec(price))
-    const before = evaluation.exposure.byInstrument.get(intent.instrument) ?? ZERO
-    const grossAfter = evaluation.exposure.gross.minus(before).plus(after)
+    projected ??= projectedExposure(ctx, intent, price, evaluation.exposure)
     if (limit.kind === 'grossExposure') {
+      let grossAfter = ZERO
+      for (const amount of projected.values()) grossAfter = grossAfter.plus(amount)
       if (grossAfter.gt(limitValue))
         return {
           ok: false,
@@ -261,6 +331,11 @@ export function checkPretrade(ctx: EvalContext, intent: OrderIntent, evaluation:
         }
       continue
     }
+    // 其他品种的挂单未必成交，不能用它们稀释集中度。
+    const after = projected.get(intent.instrument) ?? ZERO
+    const grossAfter = evaluation.exposure.gross
+      .minus(evaluation.exposure.byInstrument.get(intent.instrument) ?? ZERO)
+      .plus(after)
     const values = new Map(evaluation.exposure.byInstrument)
     values.set(intent.instrument, after)
     let best: { instrument: string; value: Dec } | null = null

@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Headlines and readouts say when a table is empty.** Figures read from a table that loaded with no rows now explain that there is no data, and the Market Stats bars do the same instead of showing two dashes."
+time: 2027-01-01T09:40:00Z

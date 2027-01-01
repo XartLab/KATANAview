@@ -17,7 +17,7 @@ import { formatValue, isStaleValue, plainText } from './format'
 import type { AnalysisEnv } from './functions'
 import { moodLack } from './mood-lack'
 import { poolBuckets } from './pulse-buckets'
-import { BADGE_TONES, tableData, type TableRow } from './table-rows'
+import { BADGE_TONES, lackOf, tableData, type TableRow } from './table-rows'
 import { useBoardFocus } from './adapters/board-focus'
 import type { HoverInfo } from './adapters/HoverLayer'
 import { EMOTION_DIMENSIONS, EmotionRadarView } from './adapters/EmotionRadarView'
@@ -410,6 +410,7 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
           readings={readings}
           buckets={buckets}
           reason={data?.reason}
+          lack={data && lackOf(distribution?.rows, data)}
           basis={props.basis === undefined ? undefined : plainText(props.basis)}
           asOf={asOfText}
           dense={'sealRate' in props}

@@ -41,10 +41,19 @@ Emil Kowalski 的界面技能（emilkowalski/skills，MIT，Copyright (c) 2026 E
 其中 `prototype`、`review-animations`、`learn-taste`、`pick-ui-library`、`ask-emil` 在上游标了不自动触发，要照 `AGENTS.md` 的表主动读文件。
 更新：先更新 KatanaUI 那份，再整目录覆盖过来，改这里的提交号。
 
+### 界面文案与交互控件（2026-12-31，用户定）
+
+cuvii 的 `wording`（按钮、报错、确认、状态怎么写）和 `controls`（点击范围、焦点、校验时机、提交中的状态），来自 thecuvii/skills
+（MIT，Copyright (c) 2026 cuvii，提交 `bfd1155`，说明页 cuvii.dev/skills），许可证全文 [LICENSE-cuvii-skills.txt](LICENSE-cuvii-skills.txt)。原样复制，没有改动。
+什么时候读、哪几条不照它，见 [界面技能](../../docs/agents/ui-skills.md)。
+没收：`typography`（字号归 KatanaUI 的 token 定，它的正文建议比看盘界面大）、`code-review`（跟本仓库的审查规则重复，又和 Claude Code 自带技能同名）。
+更新：整目录覆盖过来，改这里的提交号。
+
 ## 本仓库自己写的
 
 | 技能 | 什么时候用 |
 | --- | --- |
+| `design-system` | 新建或改任何看得见的东西之前：界面分几层、该用哪个现成件、哪些写法会被拦下 |
 | `verify-katanaview` | 在真实浏览器里起工作台、照功能地图从用户视角走一遍并留证据：验证看得见的改动、复现界面问题、盘点哪里该减该修。照 pstack 的 `create-verification-skill` 为本仓库生成（2026-11-19），功能地图在 [`verify-katanaview/features/`](verify-katanaview/features/README.md)，改了功能的入口或路径时同一个 PR 里改地图。 |
 
 ## 出处

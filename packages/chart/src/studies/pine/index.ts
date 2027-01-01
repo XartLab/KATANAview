@@ -2,6 +2,7 @@
 import type { StudyDef } from '../types'
 import { pineStudy } from './adapter'
 import { PATTERN_TITLES, PINE_STANDARD } from './catalog'
+import { communityStudy, PINE_COMMUNITY } from './community'
 import { candlestickPortAllPatterns, candlestickPortEntries } from './vendor/candlestick-port/adapter'
 
 // 从 lightweight-charts-indicators 搬来的 TradingView 内置指标与 K 线形态，接进指标注册表。
@@ -27,7 +28,7 @@ const OURS = new Set([
 const DRAWINGS_ONLY = new Set(['auto-key-levels'])
 
 /** 指标目录里给前端看的：英文原名（包自己的默认名；界面上的名字由宿主按语言给）、是指标还是 K 线形态。 */
-export type PineInfo = { id: string; title: string; kind: 'indicator' | 'pattern' }
+export type PineInfo = { id: string; title: string; kind: 'indicator' | 'pattern' | 'community' }
 
 const PATTERNS = [...candlestickPortEntries, candlestickPortAllPatterns].map(({ id, indicator }) => ({
   id: `pattern-${id}`,
@@ -41,8 +42,10 @@ const STANDARD = PINE_STANDARD.filter((entry) => !OURS.has(entry.id) && !DRAWING
 export const PINE_CATALOG: readonly PineInfo[] = [
   ...STANDARD.map(({ id, title }) => ({ id, title, kind: 'indicator' as const })),
   ...PATTERNS.map(({ id, title }) => ({ id, title, kind: 'pattern' as const })),
+  ...PINE_COMMUNITY.map(({ id, title }) => ({ id, title, kind: 'community' as const })),
 ]
 
-export const PINE_STUDIES: readonly StudyDef[] = [...STANDARD, ...PATTERNS].map(({ id, title, short, module }) =>
-  pineStudy(id, title, short, module),
-)
+export const PINE_STUDIES: readonly StudyDef[] = [
+  ...[...STANDARD, ...PATTERNS].map(({ id, title, short, module }) => pineStudy(id, title, short, module)),
+  ...PINE_COMMUNITY.map(communityStudy),
+]

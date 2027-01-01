@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { SearchField } from '@katana-ui/react'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Check, Pencil, Search, Trash2, X } from 'lucide-react'
+import { Check, Pencil, Trash2, X } from 'lucide-react'
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { ChatDirectory, ChatSession, ChatSessionSummary } from '../../connections/agent/chat-backend'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { IconButton } from '../../ui/IconButton'
 import { Led } from '../../ui/Led'
-import { LoadingSkeleton } from '../../ui/LoadingSkeleton'
+import { Skeleton } from '@katana-ui/react'
 import { useNow } from '../../ui/use-now'
 import { clockOf, groupSessions, type SessionGroup } from './session-groups'
 import { useSessionList } from './use-session-list'
@@ -64,7 +65,7 @@ export function SessionHistory({
     listRef.current?.querySelector(`[id="${CSS.escape(optionId(row))}"]`)?.scrollIntoView({ block: 'nearest' })
   }
   const onSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.nativeEvent.isComposing) return
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
       move(activeIndex + (event.key === 'ArrowDown' ? 1 : -1))
@@ -74,16 +75,12 @@ export function SessionHistory({
     } else if (event.key === 'End' && flat.length > 0 && !query) {
       event.preventDefault()
       move(flat.length - 1)
-    } else if (event.key === 'Enter' && active) {
-      event.preventDefault()
-      onOpen(active.session)
     } else if (event.key === 'F2' && active) {
       event.preventDefault()
       setEditing({ key: keyOf(active.session), title: active.title, error: null })
-    } else if (event.key === 'Escape') {
+    } else if (event.key === 'Escape' && !query) {
       event.preventDefault()
-      if (query) setQuery('')
-      else onBack()
+      onBack()
     }
   }
 
@@ -138,7 +135,7 @@ export function SessionHistory({
   } else if (list.rows === null) {
     body = (
       <div className="kc-history-state" aria-busy="true">
-        <LoadingSkeleton label={t`正在读会话列表`} lines={4} rows />
+        <Skeleton label={t`正在读会话列表`} lines={4} rows />
       </div>
     )
   } else if (flat.length === 0) {
@@ -276,26 +273,22 @@ export function SessionHistory({
   return (
     <div className="kc-history">
       <div className="kc-history-head">
-        <label className="kc-history-search">
-          <Search aria-hidden="true" />
-          <input
-            role="combobox"
-            aria-expanded="true"
-            aria-controls={listId}
-            aria-activedescendant={active ? optionId(active) : undefined}
-            aria-label={t`搜会话的标题和内容`}
-            placeholder={t`搜标题和内容`}
-            autoFocus
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={onSearchKey}
-          />
-          {query && (
-            <button type="button" className="kc-history-clear" aria-label={t`清空搜索`} onClick={() => setQuery('')}>
-              <X />
-            </button>
-          )}
-        </label>
+        <SearchField
+          role="combobox"
+          aria-expanded="true"
+          aria-controls={listId}
+          aria-activedescendant={active ? optionId(active) : undefined}
+          label={t`搜会话的标题和内容`}
+          placeholder={t`搜标题和内容`}
+          labels={{ clear: t`清空搜索` }}
+          autoFocus
+          value={query}
+          onValueChange={setQuery}
+          onSubmit={() => {
+            if (active) onOpen(active.session)
+          }}
+          onKeyDown={onSearchKey}
+        />
       </div>
       <div
         ref={listRef}

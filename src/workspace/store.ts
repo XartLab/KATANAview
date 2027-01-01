@@ -1446,7 +1446,9 @@ export function createConsoleController(
       return pane.widgets[index].id
     }
     const instance = newInstance(kind)
-    return update((current) => addPaneWidget(current, workspace.id, workspace.layout.focusedPaneId, instance))
+    return updateLayoutRecorded(workspace.id, (current) =>
+      addPaneWidget(current, workspace.id, workspace.layout.focusedPaneId, instance),
+    )
       ? instance.id
       : null
   }
@@ -3163,7 +3165,9 @@ export function createConsoleController(
         // 新开的图不加入任何联动组，所以不会碰含回放图的组
         const instance = { ...newInstance('chart'), group: null }
         const paneId = workspace.layout.focusedPaneId
-        const added = update((current) => addPaneWidget(reveal(current, paneId), workspace.id, paneId, instance))
+        const added = updateLayoutRecorded(workspace.id, (current) =>
+          addPaneWidget(reveal(current, paneId), workspace.id, paneId, instance),
+        )
         if (!added) return fail(t`放不下图表：这个窗格的标签满了`)
         id = instance.id
       }

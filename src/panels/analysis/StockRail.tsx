@@ -5,11 +5,11 @@ import type { Bar } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { X } from 'lucide-react'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode, useLayoutEffect, useRef } from 'react'
 import { loadCardBars } from '../../analysis/adapters/RpsHoverCard'
 import { cnLabelsFor } from '../../analysis/adapters/cn-labels'
 import { cnAmountText } from '../../analysis/format'
-import { barsUpTo, cardCandles } from '../../analysis/rps-card'
+import { beijingDate, barsUpTo, cardCandles } from '../../analysis/rps-card'
 import {
   barPoints,
   indexFor,
@@ -31,6 +31,7 @@ import { usePanelHost } from '../kit/host'
 import { gapTexts, moveOf, namedPools } from './theme-text'
 import { useBoardDataset } from './use-board-dataset'
 import type { BoardThemes } from './use-theme-focus'
+import { useLasting } from './tile-status'
 
 // 看板右边的股票栏（#3124）：点了哪只票，这里换成它的日 K、分时、封板、涨停原因和同题材。取不到的写缺什么，不画样本。
 
@@ -43,7 +44,7 @@ type Bars =
   | { status: 'failed'; why: 'source' | 'error' }
   | { status: 'ready'; daily: readonly Bar[]; minutes: readonly Bar[] }
 
-function useBars(symbol: string, date: string | null): Bars {
+function useBars(symbol: string, date: string | null, refresh: number | undefined): Bars {
   const connections = useSelector(usePanelHost().store, (state) => openSourceIds(state.prefs.connections))
   const service = useServiceSources()
   const source = useMemo(
@@ -64,12 +65,21 @@ function useBars(symbol: string, date: string | null): Bars {
     return () => {
       live = false
     }
-  }, [source, symbol, date, key])
+  }, [source, symbol, date, key, refresh])
   if (!source) return { status: 'failed', why: 'source' }
   return loaded?.key === key ? loaded.bars : { status: 'loading' }
 }
 
 const beijingClock = (time: number): string => new Date(time + 8 * 3_600_000).toISOString().slice(11, 19)
+
+type Shown = { symbol: string; date: string }
+
+/** 换股票时上一只最多留多久（毫秒）。 */
+const HOLD_MS = 600
+
+/** 换了股票、新的还没到：上一只留着不换。换了日期不留，别的日子的数不顶着新日期画。 */
+export const keepsOld = (held: Shown | null, now: Shown, arrived: boolean): boolean =>
+  !arrived && held !== null && held.date === now.date && held.symbol !== now.symbol
 
 export function StockRail({
   symbol,
@@ -98,7 +108,9 @@ export function StockRail({
   const own = useMemo(() => ({ symbol }), [symbol])
   const minutes = useBoardDataset('cn.intraday', own)
   const indices = useBoardDataset('cn.intraday', NO_PARAMS)
-  const bars = useBars(symbol, tradeDate || null)
+  const refresh =
+    minutes.status === 'ready' && (!tradeDate || tradeDate === beijingDate(minutes.asOf)) ? minutes.asOf : undefined
+  const bars = useBars(symbol, tradeDate || null, refresh)
   const peers = useMemo(() => peersOf(symbol, tables, [tencent, board], focus), [symbol, tables, tencent, board, focus])
   const reasons = useMemo(() => reasonsOf(symbol, tables), [symbol, tables])
   const facts = useMemo(() => sealFacts(symbol, tables.pools), [symbol, tables])
@@ -140,9 +152,9 @@ export function StockRail({
           : t`这只票的 K 线没取到`
         : null
 
-  return (
+  const aside = (
     <aside className={`kc-stock-rail${overlay ? ' is-overlay' : ''}`} aria-label={t`股票栏：${name}`}>
-      <header className="kc-stock-rail-head">
+      <header className="kc-stock-rail-head" key={`head ${symbol}`}>
         <b className="kc-stock-rail-name">{name}</b>
         <span className="kc-stock-rail-code">{symbol.slice(0, 6)}</span>
         {last !== null && <span className={`kc-stock-rail-move is-${move.tone}`}>{move.text}</span>}
@@ -164,7 +176,7 @@ export function StockRail({
           <Button size="sm" onClick={onClose}>{t`收起这一栏`}</Button>
         </p>
       )}
-      <div className="kc-stock-rail-body">
+      <div className="kc-stock-rail-body" key={`body ${symbol}`}>
         <Part title={candles.length > 0 ? t`日 K · 近 ${candles.length} 根` : t`日 K`}>
           {candles.length > 0 ? (
             <div className="kc-stock-rail-k">
@@ -272,7 +284,12 @@ export function StockRail({
                     <button type="button" onClick={() => onStock(peer.symbol)}>
                       <span className="kc-stock-rail-peer">{peer.name}</span>
                       <span className="kc-stock-rail-code">{peer.symbol.slice(0, 6)}</span>
-                      <span className={`kc-stock-rail-move is-${own.tone}`}>{own.text}</span>
+                      <span
+                        className={`kc-stock-rail-move is-${own.tone}`}
+                        title={peer.change === null ? t`没有当天的涨跌幅` : undefined}
+                      >
+                        {peer.change === null ? t`未知` : own.text}
+                      </span>
                     </button>
                   </li>
                 )
@@ -288,6 +305,23 @@ export function StockRail({
       </div>
     </aside>
   )
+  // 换股票时旧的留着，新的分时和 K 线到了整栏一次换上（淡入）；连点只认最后一只。
+  const arrived = minutes.status !== 'loading' && bars.status !== 'loading'
+  const [held, setHeld] = useState<(Shown & { aside: ReactNode }) | null>(null)
+  const latest = useRef(aside)
+  useLayoutEffect(() => {
+    latest.current = aside
+  })
+  // 到了以后数再刷新，留着的那份跟着换。
+  const drawnMinutes = minutes.status === 'ready' ? minutes.rows : null
+  const drawnBars = bars.status === 'ready' ? bars.minutes : null
+  useLayoutEffect(() => {
+    if (arrived) setHeld({ symbol, date: tradeDate, aside: latest.current })
+  }, [arrived, symbol, tradeDate, drawnMinutes, drawnBars])
+  // 取数慢时不能一直顶着上一只的价格：最多留 HOLD_MS，再久就换成新的（写着取数中）。
+  const holding = keepsOld(held, { symbol, date: tradeDate }, arrived)
+  const overdue = useLasting(holding ? symbol : null, HOLD_MS)
+  return holding && !overdue ? held?.aside : aside
 }
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
