@@ -698,6 +698,9 @@ describe('query：按数据集取表（#442）', () => {
     const stale = { at: NOW, reason: serverProblem('上游格式变了') }
     const rows = [{ last: 12.5 }]
     expect(run<unknown>(byName(fns, 'field'), { table: { rows }, column: 'last' })).toBe(12.5)
+    // 取到了、一行也没有：带上原因，读数不再只剩一个「—」。
+    const empty = run<unknown>(byName(fns, 'field'), { table: [], column: 'last' })
+    expect(asSource(empty)).toMatchObject({ unavailable: '没有数据' })
     expect(now(run<unknown>(byName(fns, 'field'), { table: { rows, stale }, column: 'last' }))).toEqual({
       stale,
       value: 12.5,
