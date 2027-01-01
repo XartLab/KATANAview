@@ -1872,7 +1872,6 @@ msgid "收藏：{0}"
 msgstr "收藏：{0}"
 
 #: src/panels/kit/fin-ai/FinAiPanel.tsx
-#: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "收起"
 msgstr "收起"
 
@@ -2075,10 +2074,6 @@ msgstr "显示"
 #: src/panels/kit/settings/SettingsDock.tsx
 msgid "显示中"
 msgstr "显示中"
-
-#: src/panels/kit/symbol/SymbolBlock.tsx
-msgid "更多"
-msgstr "更多"
 
 #: src/panels/kit/toolbar/PanelToolbar.tsx
 msgid "更多工具"
@@ -3272,10 +3267,6 @@ msgstr "这个面板没有可调的设置"
 msgid "这个面板的入口已经就位，界面骨架还没做。"
 msgstr "这个面板的入口已经就位，界面骨架还没做。"
 
-#: src/panels/kit/symbol/SymbolBlock.tsx
-msgid "这些词可以直接输入，顺序不限"
-msgstr "这些词可以直接输入，顺序不限"
-
 #. placeholder {0}: known.source
 #: src/panels/kit/analysis-body/AnalysisBody.tsx
 msgid "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗里打开它。"
@@ -3410,6 +3401,10 @@ msgstr "通达信"
 msgctxt "提示音事件"
 msgid "部分成交"
 msgstr "部分成交"
+
+#: src/panels/kit/symbol/SymbolBlock.tsx
+msgid "部分来源不可用 · 连接详情"
+msgstr "部分来源不可用 · 连接详情"
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "重置"
