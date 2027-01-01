@@ -1016,7 +1016,7 @@ describe('重连后的成交核对：核全到哪一刻、读多少台账、留�
     expect(
       adapter({
         type: 'account.update',
-        id: account.id,
+        account: account.id,
         patch: { venue: { ...legacyVenue, checkedTo: T + 5_000 } },
       }),
     ).toMatchObject({ ok: true })
