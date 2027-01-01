@@ -56,9 +56,12 @@ export function applyFile(host: PanelHost, workspaceId: string, chartId: string,
   const action = scriptAction(chart, file)
   const result = host.panelAction(chartId, action)
   if (!result.ok || result.message) return result
-  if (strategy && action.type === 'layer') {
-    const shown = host.showScriptPanel(chartId, 'backtest', action.id)
-    if (!shown.ok) return { ok: true, message: `${t`已更新图层`} · ${shown.message}` }
+  if (strategy) {
+    const shown = host.showScriptPanel(chartId, 'backtest', action.type === 'layer' ? action.id : result.id)
+    if (!shown.ok) {
+      const base = action.type === 'layer' ? t`已更新图层` : t`已添加 ${file.name}`
+      return { ok: true, message: `${base} · ${shown.message}` }
+    }
   }
   return {
     ok: true,

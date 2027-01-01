@@ -357,7 +357,9 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
             ))}
           </div>
         )}
-        {(strategies || source === 'scripts') && <ScriptImports open={openBuilder} onError={showError} />}
+        {(strategies || source === 'scripts') && (
+          <ScriptImports open={openBuilder} onError={showError} template={strategies ? 'strategy' : 'indicator'} />
+        )}
         {files.deleted && (
           <div role="status" className="kc-ib-status">
             {t`已删除 ${files.deleted.saved.name}`} <Button size="sm" onClick={files.undo}>{t`撤销`}</Button>

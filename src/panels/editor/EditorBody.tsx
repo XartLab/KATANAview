@@ -14,6 +14,7 @@ import { useSelector } from '@tanstack/react-store'
 import { Check, Copy, Download, Ellipsis, FolderOpen, Pencil, Save, Trash2, X } from 'lucide-react'
 import { useImperativeHandle, useCallback, useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react'
 import { pineSymbol } from '../../analysis/pine/client'
+import { explainPineDiagnostic, formatPineDiagnostic, localizePineError } from '../../analysis/pine/diagnostics'
 import { parseScript } from '../../analysis/script/definition'
 import { pineFile, searchSavedScripts, type SavedScript } from '../../analysis/script/library'
 import { Button } from '../../ui/Button'
@@ -110,7 +111,11 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
         >
           <FolderOpen />
         </IconButton>
-        <ScriptImports open={open} onError={setNote} />
+        <ScriptImports
+          open={open}
+          onError={setNote}
+          template={selected && scriptKind(selected) === 'strategy' ? 'strategy' : 'indicator'}
+        />
       </div>
       {note && <div role="alert">{note}</div>}
       {recovered.map((draft, i) => (
@@ -321,14 +326,14 @@ function Document({
       return {
         from,
         to,
-        message: d.message,
+        message: explainPineDiagnostic(d),
         severity: d.severity === 'error' ? ('error' as const) : ('warning' as const),
       }
     })
   }, [fresh, text])
   const error = file.language
     ? fresh && !fresh.ok
-      ? fresh.error
+      ? localizePineError(fresh.error)
       : null
     : (() => {
         const parsed = parseScript(text)
@@ -392,7 +397,8 @@ function Document({
       if (!view.current || latest.current !== text) return
       setCheck({ source: text, result })
       if (!result.ok) {
-        setNote(result.error ?? t`请先修正脚本`)
+        const first = result.diagnostics?.[0]
+        setNote(first ? formatPineDiagnostic(first, text) : (localizePineError(result.error) ?? t`请先修正脚本`))
         return
       }
       name = result.declaration.title.trim() || file.name
@@ -401,6 +407,8 @@ function Document({
     const result = applyFile(host, ctx.workspaceId, chart.id, { ...current, name })
     setNote(result.message ?? '')
   }
+  const hasSameProblem = problems.some((item) => t`第 ${lineColumn(text, item.from).line} 行：${item.message}` === note)
+  const showNote = Boolean(note && note !== error && !hasSameProblem)
   return (
     <>
       <div className="kc-editor-bar" role="toolbar" aria-label={t`脚本编辑器`}>
@@ -509,7 +517,7 @@ function Document({
       </div>
       <div className="kc-editor-side" role="status">
         {!chart && <span>{t`没有联动的图表`}</span>}
-        {note && note !== error && <div>{note}</div>}
+        {showNote && <div>{note}</div>}
         {error && <div className="kc-editor-bad">{error}</div>}
         {file.language && !fresh && <span>{t`检查中…`}</span>}
         {file.language && insights.results}

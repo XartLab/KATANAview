@@ -24,6 +24,28 @@ export function scriptDescription(file: SavedScript) {
 export const exportScript = (file: SavedScript) =>
   downloadText(file.script, `${file.name}.${file.language ?? 'json'}`, 'text/plain;charset=utf-8')
 
+export type NewScriptKind = 'indicator' | 'strategy'
+
+export function newScriptTemplate(kind: NewScriptKind = 'indicator'): string {
+  if (kind === 'indicator') return '//@version=6\nindicator("EMA", overlay=true)\nplot(ta.ema(close, 20))'
+  return [
+    '//@version=6',
+    `strategy("${t`均线交叉策略`}", overlay=true, initial_capital=10000, default_qty_type=strategy.percent_of_equity, default_qty_value=40)`,
+    `fastLen = input.int(6, "${t`快线周期`}", minval=1)`,
+    `slowLen = input.int(17, "${t`慢线周期`}", minval=2)`,
+    'fast = ta.ema(close, fastLen)',
+    'slow = ta.ema(close, slowLen)',
+    `plot(fast, "${t`快线`}", color=color.aqua)`,
+    `plot(slow, "${t`慢线`}", color=color.orange)`,
+    'if ta.crossover(fast, slow)',
+    `    strategy.entry("${t`做多`}", strategy.long)`,
+    'if strategy.position_size > 0',
+    `    strategy.exit("${t`止损`}", "${t`做多`}", stop=strategy.position_avg_price * 0.98)`,
+    'if ta.crossunder(fast, slow)',
+    `    strategy.close("${t`做多`}")`,
+  ].join('\n')
+}
+
 export async function importFiles(host: PanelHost, files: File[]) {
   const errors: string[] = []
   let first: string | undefined
@@ -43,7 +65,15 @@ export async function importFiles(host: PanelHost, files: File[]) {
   return { first, errors }
 }
 
-export function ScriptImports({ open, onError }: { open: (id: string) => void; onError: (message: string) => void }) {
+export function ScriptImports({
+  open,
+  onError,
+  template = 'indicator',
+}: {
+  open: (id: string) => void
+  onError: (message: string) => void
+  template?: NewScriptKind
+}) {
   const { t } = useLingui()
   const host = usePanelHost()
   const input = useRef<HTMLInputElement>(null)
@@ -80,10 +110,7 @@ export function ScriptImports({ open, onError }: { open: (id: string) => void; o
   })
   return (
     <div className="kc-script-actions">
-      <Button
-        size="sm"
-        onClick={() => create('//@version=6\nindicator("EMA", overlay=true)\nplot(ta.ema(close, 20))')}
-      >{t`新建`}</Button>
+      <Button size="sm" onClick={() => create(newScriptTemplate(template))}>{t`新建`}</Button>
       <input
         hidden
         ref={input}
