@@ -6265,7 +6265,7 @@ msgstr "上市满 365 日"
 msgid "上方、右侧：该列、该行的比例"
 msgstr "上方、右侧：该列、该行的比例"
 
-#: src/workspace/pane/WorkspaceCanvas.tsx
+#: src/workspace/pane/PaneLayout.tsx
 msgid "上方窗格占 {percent}%"
 msgstr "上方窗格占 {percent}%"
 
@@ -15154,7 +15154,7 @@ msgstr "左下"
 msgid "左侧切换自选与订单簿，中间主图可切换品种详情、深度曲线与逐笔成交，右侧下单，底部账户"
 msgstr "左侧切换自选与订单簿，中间主图可切换品种详情、深度曲线与逐笔成交，右侧下单，底部账户"
 
-#: src/workspace/pane/WorkspaceCanvas.tsx
+#: src/workspace/pane/PaneLayout.tsx
 msgid "左侧窗格占 {percent}%"
 msgstr "左侧窗格占 {percent}%"
 
@@ -30018,11 +30018,11 @@ msgstr "谁赚谁亏"
 msgid "调口径"
 msgstr "调口径"
 
-#: src/workspace/pane/WorkspaceCanvas.tsx
+#: src/workspace/pane/PaneLayout.tsx
 msgid "调整上下分割线"
 msgstr "调整上下分割线"
 
-#: src/workspace/pane/WorkspaceCanvas.tsx
+#: src/workspace/pane/PaneLayout.tsx
 msgid "调整左右分割线"
 msgstr "调整左右分割线"
 

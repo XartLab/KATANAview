@@ -6265,7 +6265,7 @@ msgstr "Listed 365+ days"
 msgid "上方、右侧：该列、该行的比例"
 msgstr "Top and right: share for each column and row"
 
-#: src/workspace/pane/WorkspaceCanvas.tsx
+#: src/workspace/pane/PaneLayout.tsx
 msgid "上方窗格占 {percent}%"
 msgstr "Top pane takes {percent}%"
 
@@ -15154,7 +15154,7 @@ msgstr "Bottom left"
 msgid "左侧切换自选与订单簿，中间主图可切换品种详情、深度曲线与逐笔成交，右侧下单，底部账户"
 msgstr "Switch between the watchlist and order book on the left. View charts, symbol details, depth and trades in the center, place orders on the right and manage your account below."
 
-#: src/workspace/pane/WorkspaceCanvas.tsx
+#: src/workspace/pane/PaneLayout.tsx
 msgid "左侧窗格占 {percent}%"
 msgstr "Left pane takes {percent}%"
 
@@ -30018,11 +30018,11 @@ msgstr ""
 msgid "调口径"
 msgstr "Adjust basis"
 
-#: src/workspace/pane/WorkspaceCanvas.tsx
+#: src/workspace/pane/PaneLayout.tsx
 msgid "调整上下分割线"
 msgstr "Resize top/bottom divider"
 
-#: src/workspace/pane/WorkspaceCanvas.tsx
+#: src/workspace/pane/PaneLayout.tsx
 msgid "调整左右分割线"
 msgstr "Resize left/right divider"
 
