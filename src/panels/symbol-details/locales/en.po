@@ -85,7 +85,7 @@ msgstr "1Y"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "24 小时成交额"
-msgstr ""
+msgstr "24h turnover"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
@@ -576,7 +576,7 @@ msgstr "Shares"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "行情"
-msgstr ""
+msgstr "Market data"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "装新闻包并起新闻服务"

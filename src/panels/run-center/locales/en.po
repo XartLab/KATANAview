@@ -6348,6 +6348,10 @@ msgstr "Market data"
 msgid "行情断了"
 msgstr "Data gap"
 
+#: src/panels/run-center/PaperInstances.tsx
+msgid "行情断了，重试中"
+msgstr ""
+
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "被停用或锁住"
 msgstr "Disabled or locked"

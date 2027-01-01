@@ -6265,7 +6265,7 @@ msgstr "上市满 365 日"
 msgid "上方、右侧：该列、该行的比例"
 msgstr "上方、右侧：该列、该行的比例"
 
-#: src/workspace/pane/WorkspaceCanvas.tsx
+#: src/workspace/pane/PaneLayout.tsx
 msgid "上方窗格占 {percent}%"
 msgstr "上方窗格占 {percent}%"
 
@@ -15169,7 +15169,7 @@ msgstr "左下"
 msgid "左侧切换自选与订单簿，中间主图可切换品种详情、深度曲线与逐笔成交，右侧下单，底部账户"
 msgstr "左侧切换自选与订单簿，中间主图可切换品种详情、深度曲线与逐笔成交，右侧下单，底部账户"
 
-#: src/workspace/pane/WorkspaceCanvas.tsx
+#: src/workspace/pane/PaneLayout.tsx
 msgid "左侧窗格占 {percent}%"
 msgstr "左侧窗格占 {percent}%"
 
@@ -19078,11 +19078,6 @@ msgid "hotkey.chart.trade.cancelLimits.name"
 msgstr "撤全部限价单"
 
 #. js-lingui-explicit-id
-#: packages/service/src/trading/paper-strategies.ts
-msgid "service.paper.cancel"
-msgstr "撤单 {order}"
-
-#. js-lingui-explicit-id
 #: packages/execution/src/venue-exits.ts
 msgid "execution.levels.cancelFailed"
 msgstr "撤单失败：{why}"
@@ -19834,6 +19829,11 @@ msgstr "数量 {qty} 超过单笔上限 {max} 股"
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.spotChanged"
 msgstr "数量或挂单刚变了，没有卖；照新的重新确认"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategy-orders.ts
+msgid "service.paper.dust"
+msgstr "数量按步长取整后为零，未下单"
 
 #. placeholder {0}: themeOf(item.row)
 #: src/analysis/adapters/DataTable.tsx
@@ -28550,11 +28550,6 @@ msgid "脚本没有交回回测结果"
 msgstr "脚本没有交回回测结果"
 
 #. js-lingui-explicit-id
-#: packages/service/src/trading/paper-strategies.ts
-msgid "service.paper.empty"
-msgstr "脚本没有返回策略"
-
-#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.editor.title"
 msgstr "脚本编辑器"
@@ -30098,11 +30093,11 @@ msgstr "谁赚谁亏"
 msgid "调口径"
 msgstr "调口径"
 
-#: src/workspace/pane/WorkspaceCanvas.tsx
+#: src/workspace/pane/PaneLayout.tsx
 msgid "调整上下分割线"
 msgstr "调整上下分割线"
 
-#: src/workspace/pane/WorkspaceCanvas.tsx
+#: src/workspace/pane/PaneLayout.tsx
 msgid "调整左右分割线"
 msgstr "调整左右分割线"
 
