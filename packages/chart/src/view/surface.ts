@@ -49,19 +49,20 @@ export function createSurface(
       reported !== undefined && Math.abs(reported - css * dpr) <= 2 ? reported : Math.round(css * dpr)
     const width = fit(device?.width, rect.width)
     const height = fit(device?.height, rect.height)
-    // 横向拖动时按真实可见宽度排版，复用较宽的底图。只在容量不足时翻倍，最多预留到窗口宽。
-    const capacity =
-      resizing && width && height && height === main.height
-        ? Math.max(
-            width,
-            width <= main.width ? main.width : Math.min(main.width * 2, Math.ceil(window.innerWidth * dpr)),
-          )
-        : width
-    const cssWidth = capacity === width ? '100%' : `${capacity / dpr}px`
+    // 分隔线拖动时按可见尺寸排版。两轴分别复用底图，扩容最多预留到窗口大小，松手后收回。
+    const capacity = (size: number, current: number, viewport: number) =>
+      resizing && width && height
+        ? Math.max(size, size <= current ? current : Math.min(current * 2, Math.ceil(viewport * dpr)))
+        : size
+    const bufferWidth = capacity(width, main.width, window.innerWidth)
+    const bufferHeight = capacity(height, main.height, window.innerHeight)
+    const cssWidth = bufferWidth === width ? '100%' : `${bufferWidth / dpr}px`
+    const cssHeight = bufferHeight === height ? '100%' : `${bufferHeight / dpr}px`
     for (const canvas of [main, overlay]) {
-      if (canvas.width !== capacity) canvas.width = capacity
+      if (canvas.width !== bufferWidth) canvas.width = bufferWidth
+      if (canvas.height !== bufferHeight) canvas.height = bufferHeight
       if (canvas.style.width !== cssWidth) canvas.style.width = cssWidth
-      if (canvas.height !== height) canvas.height = height
+      if (canvas.style.height !== cssHeight) canvas.style.height = cssHeight
     }
     return { width: Math.max(0, width / dpr), height: Math.max(0, height / dpr), dpr }
   }
@@ -82,7 +83,7 @@ export function createSurface(
     settle = requestAnimationFrame(() => {
       settle = requestAnimationFrame(() => {
         resizing = false
-        if (main.style.width !== '100%') onResize(device)
+        if (main.style.width !== '100%' || main.style.height !== '100%') onResize(device)
       })
     })
   }
