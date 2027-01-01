@@ -520,6 +520,8 @@ test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#272
     await expect(code).toHaveText(order[0])
     await expect(nav).toHaveCount(0)
     await expect(details.locator('[data-slot="symbol-info-price"]')).toHaveText(/\d/)
+    const extra = details.getByRole('button', { name: '市场数据与交易规格' })
+    if (await extra.count()) await extra.click()
     await expect(details.getByRole('region', { name: '交易规格' })).toContainText('最小变动价位')
     await expect(details.getByTestId('sd-stats')).toContainText('关键统计')
     await expect(details.locator('.kc-sd-summary')).not.toContainText('最小变动价位')
@@ -535,6 +537,25 @@ test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#272
     await expect(details.getByText('24 小时成交额', { exact: true })).toBeVisible()
     await expect(details.locator('[data-slot="performance-cell"]')).toHaveCount(6)
     await expect(details.getByRole('region', { name: '季节性' })).toBeVisible()
+    await details.getByRole('button', { name: '更多季节性' }).click()
+    await expect(details.getByText('按日线收盘价对比历年累计涨跌幅')).toBeVisible()
+    await details.getByRole('button', { name: '收起季节性' }).click()
+    const technical = details.getByRole('region', { name: '技术指标', exact: true })
+    await expect(technical.locator('[data-slot="card"] .k-rating-word')).toBeVisible()
+    const card = technical.locator('[data-slot="card"]')
+    const bounds = (await card.boundingBox())!
+    for (const part of ['.k-rating svg', '.k-rating-word']) {
+      const box = (await card.locator(part).boundingBox())!
+      expect(Math.abs(box.x + box.width / 2 - (bounds.x + bounds.width / 2))).toBeLessThan(1)
+    }
+    await expect(
+      details.getByRole('region', { name: '季节性' }).locator('[data-slot="card"] [data-slot="seasonal-chart"]'),
+    ).toBeVisible()
+    const more = technical.getByRole('button', { name: '技术指标明细' })
+    await more.click()
+    await expect(technical.locator('[data-slot="rating-detail"]')).toBeVisible()
+    await more.click()
+    await expect(technical.locator('[data-slot="rating-detail"]')).toBeHidden()
     const top = (await code.boundingBox())!.y
     await details.getByRole('heading', { name: '概览' }).scrollIntoViewIfNeeded()
     await expect(details.getByRole('heading', { name: '概览' })).toBeInViewport()

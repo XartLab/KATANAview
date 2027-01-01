@@ -7,6 +7,18 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#. placeholder {0}: formatDayMinute(dailyAt, zone)
+#. placeholder {1}: zoneOffsetLabel(zone, dailyAt)
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid " · 日线更新 {0} {1}"
+msgstr " · 日线更新 {0} {1}"
+
+#. placeholder {0}: formatDayMinute(stamp, zone)
+#. placeholder {1}: zoneOffsetLabel(zone, stamp)
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid " · 行情更新 {0} {1}"
+msgstr " · 行情更新 {0} {1}"
+
 #. placeholder {0}: symbols.length
 #: src/panels/symbol-details/StockPreview.tsx
 msgid "— / {0}"
@@ -41,6 +53,12 @@ msgstr "{0} / {1}"
 msgid "{0} 公告"
 msgstr "{0} 公告"
 
+#. placeholder {0}: instrument.base
+#. placeholder {1}: instrument.quote
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "{0}{1} 永续合约"
+msgstr "{0}{1} 永续合约"
+
 #. placeholder {0}: i + 1
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "{0}月"
@@ -63,6 +81,10 @@ msgstr "{period} · 高低相同 · {0}"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "{period}低 / 高 · {0}"
 msgstr "{period}低 / 高 · {0}"
+
+#: src/panels/symbol-details/SymbolNews.tsx
+msgid "{query} 相关新闻"
+msgstr "{query} 相关新闻"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "{value} 根"
@@ -126,6 +148,10 @@ msgstr "个股预览"
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "个股预览：{symbol}"
 msgstr "个股预览：{symbol}"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "中性"
+msgstr "中性"
 
 #. placeholder {0}: index + 1
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
@@ -210,6 +236,14 @@ msgstr "份"
 msgid "低"
 msgstr "低"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "偏多"
+msgstr "偏多"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "偏空"
+msgstr "偏空"
+
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "停牌"
 msgstr "停牌"
@@ -217,6 +251,10 @@ msgstr "停牌"
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "停牌：今天没有分时"
 msgstr "停牌：今天没有分时"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "全屏"
+msgstr "全屏"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
@@ -235,8 +273,8 @@ msgstr "关闭预览"
 msgid "最低"
 msgstr "最低"
 
-#. placeholder {0}: formatDayMinute(updated, zone)
-#. placeholder {1}: zoneOffsetLabel(zone, updated)
+#. placeholder {0}: formatDayMinute(stamp, zone)
+#. placeholder {1}: zoneOffsetLabel(zone, stamp)
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "最后更新于 {0} {1}"
 msgstr "最后更新于 {0} {1}"
@@ -355,6 +393,14 @@ msgstr "均价"
 msgid "季节性"
 msgstr "季节性"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "季节性操作"
+msgstr "季节性操作"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "导出 CSV"
+msgstr "导出 CSV"
+
 #: src/panels/symbol-details/SealLine.tsx
 msgid "封单量"
 msgstr "封单量"
@@ -372,6 +418,10 @@ msgid "已收盘"
 msgstr "已收盘"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "市场数据与交易规格"
+msgstr "市场数据与交易规格"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "年份"
 msgstr "年份"
 
@@ -382,6 +432,14 @@ msgstr "开"
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "开市以后这只一笔成交也没有，数据源不直接报停牌，按成交额为 0 认"
 msgstr "开市以后这只一笔成交也没有，数据源不直接报停牌，按成交额为 0 认"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "强偏多"
+msgstr "强偏多"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "强偏空"
+msgstr "强偏空"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
@@ -401,6 +459,18 @@ msgstr "成交额"
 msgid "截至 {0} 还没有已公布的财务报告"
 msgstr "截至 {0} 还没有已公布的财务报告"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "技术指标"
+msgstr "技术指标"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "技术指标 · 日线"
+msgstr "技术指标 · 日线"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "技术指标明细"
+msgstr "技术指标明细"
+
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "持仓"
 msgstr "持仓"
@@ -412,6 +482,10 @@ msgstr "持仓量"
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "挂着的卖单占用的已扣掉"
 msgstr "挂着的卖单占用的已扣掉"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "按日线收盘价对比历年累计涨跌幅"
+msgstr "按日线收盘价对比历年累计涨跌幅"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "振幅"
@@ -425,6 +499,10 @@ msgstr "换手率"
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "收"
 msgstr "收"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "收起季节性"
+msgstr "收起季节性"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "数据源标记停牌"
@@ -464,6 +542,10 @@ msgstr "日 K 根数"
 msgid "日内"
 msgstr "日内"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "日线技术评级"
+msgstr "日线技术评级"
+
 #: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "昨收"
@@ -472,6 +554,10 @@ msgstr "昨收"
 #: src/panels/symbol-details/SymbolNews.tsx
 msgid "更多"
 msgstr "更多"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "更多季节性"
+msgstr "更多季节性"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "更多统计"
@@ -604,6 +690,10 @@ msgid "股"
 msgstr "股"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "表格视图"
+msgstr "表格视图"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "表现"
 msgstr "表现"
 
@@ -631,6 +721,14 @@ msgstr "资金费率"
 #: src/panels/symbol-details/SealLine.tsx
 msgid "跌停"
 msgstr "跌停"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "较 UTC 前收"
+msgstr "较 UTC 前收"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "过去 24 小时"
+msgstr "过去 24 小时"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "还没有今天的日 K（盘前或休市日）"

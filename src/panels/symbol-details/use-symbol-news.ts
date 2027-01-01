@@ -29,15 +29,15 @@ const reasonOf = (error: unknown): string => {
 }
 
 /**
- * 场所不在新闻服务的市场里（模拟行情、OKX 这类，newsMarketOf 认不得）的品种不取：服务按标的筛不出它，问了也是空的；
- * 图表上的新闻标记同样不画（use-news-marks.ts）。
+ * 场所不在新闻服务的市场里（模拟行情这类，newsMarketOf 认不得）的品种不取：服务按标的筛不出它，问了也是空的；
+ * OKX 传基础币关键词查加密市场新闻，图表上的新闻标记仍不画（use-news-marks.ts）。
  */
-export function useSymbolNews(symbol: string): SymbolNews {
+export function useSymbolNews(symbol: string, query?: string): SymbolNews {
   const provider = useNewsProvider('news.feed')
   const auto = usePanelRefresh('details')
-  const covered = newsMarketOf(symbol) !== null
+  const covered = !!query || newsMarketOf(symbol) !== null
   const source = covered ? (provider?.source ?? null) : null
-  const key = `${source}|${symbol}`
+  const key = `${source}|${symbol}|${query ?? ''}`
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const currentProvider = useEffectEvent(() => provider)
   useEffect(() => {
@@ -48,7 +48,11 @@ export function useSymbolNews(symbol: string): SymbolNews {
       const current = currentProvider()
       if (!current) return
       const seconds = current.spec.refresh.kind === 'interval' ? current.spec.refresh.seconds : null
-      fetchNewsPage(current.query, { symbol, limit: SYMBOL_NEWS_LIMIT }, controller.signal)
+      fetchNewsPage(
+        current.query,
+        { ...(query ? { q: query, market: 'crypto' } : { symbol }), limit: SYMBOL_NEWS_LIMIT },
+        controller.signal,
+      )
         .then((page) => {
           if (controller.signal.aborted) return
           setLoaded({ key, result: { status: 'ready', rows: page.rows.slice(0, SYMBOL_NEWS_LIMIT) } })
@@ -66,7 +70,7 @@ export function useSymbolNews(symbol: string): SymbolNews {
     }
     // key 已含 source 与 symbol；auto 变了重排定时
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, auto])
+  }, [query, key, auto])
   if (!covered) return { status: 'no-market' }
   if (!source) return { status: 'no-provider' }
   return loaded?.key === key ? loaded.result : { status: 'loading' }
