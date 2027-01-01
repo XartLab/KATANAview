@@ -108,6 +108,7 @@ export function drawingEntries(ctx: PanelContext, env: DrawingMenuEnv): MenuEntr
   const all = drawingLayers.get(panel)?.drawings() ?? group
   const locked = env.clicked.locked === true
   const hidden = env.clicked.hidden === true
+  const removeLocked = ctx.settings?.lockDrawings === true || group.every((d) => d.locked === true)
   const anchored = group.every((d) => d.anchored !== undefined)
   const order = (dir: DrawingOrder, label: string): MenuEntry => ({
     type: 'item',
@@ -171,9 +172,11 @@ export function drawingEntries(ctx: PanelContext, env: DrawingMenuEnv): MenuEntr
       label: t`删除`,
       icon: <Trash2 />,
       keys: hotkeyKeys('chart.deleteDrawing'),
-      disabled: group.every((d) => d.locked === true),
-      hint: group.every((d) => d.locked === true) ? t`锁定的不能删` : undefined,
-      onSelect: () => removeDrawings(panel, ids),
+      disabled: removeLocked,
+      hint: removeLocked ? t`锁定的不能删` : undefined,
+      onSelect: () => {
+        if (!removeLocked) removeDrawings(panel, ids)
+      },
     },
     { type: 'separator' },
     ...positionAndGroupEntries(panel, group),

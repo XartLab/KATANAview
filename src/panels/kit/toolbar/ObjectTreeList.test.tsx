@@ -32,6 +32,7 @@ describe('对象树的绘图分组（#896）', () => {
     }
     const html = renderToStaticMarkup(
       <ObjectTreeList
+        selectedIds={['a']}
         rows={[drawing('a'), drawing('b', '突破'), drawing('c'), drawing('d', '突破')]}
         onHidden={() => {}}
         onLocked={() => {}}
@@ -44,5 +45,11 @@ describe('对象树的绘图分组（#896）', () => {
     expect(order).toEqual(['object:a', 'group:突破', 'object:b', 'object:d', 'object:c'])
     expect(html).toContain('aria-label="分组 突破"')
     expect(html).toContain('解散分组')
+    expect(html).toContain('aria-label="主图"')
+    expect(html).toContain('data-slot="collapsible-trigger"')
+    expect(html).toContain('aria-pressed="true"')
+    expect(html).toContain('搜索对象')
+    expect(html).not.toContain('图上没有指标')
+    expect(html).not.toContain('aria-label="指标"')
   })
 })

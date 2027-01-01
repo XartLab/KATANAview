@@ -486,6 +486,10 @@ msgstr "中音"
 msgid "为什么出现这一行"
 msgstr "为什么出现这一行"
 
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "主图"
+msgstr "主图"
+
 #: src/panels/kit/table/cn-columns.ts
 msgid "主板"
 msgstr "主板"
@@ -622,10 +626,6 @@ msgstr "使用中 · 有更改"
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "使用中，有未保存更改"
 msgstr "使用中，有未保存更改"
-
-#: src/panels/kit/symbol/InlineSymbolNote.tsx
-msgid "保存"
-msgstr "保存"
 
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "保存为新模板"
@@ -773,10 +773,6 @@ msgstr "最近成功"
 msgid "最近错误"
 msgstr "最近错误"
 
-#: src/panels/kit/symbol/InlineSymbolNote.tsx
-msgid "写笔记"
-msgstr "写笔记"
-
 #: src/panels/kit/toolbar/common-tools.tsx
 #: src/panels/kit/toolbar/FreezeTool.tsx
 msgid "冻结"
@@ -907,6 +903,10 @@ msgstr "到期提醒"
 msgid "刷新周期"
 msgstr "刷新周期"
 
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "副图 {index}"
+msgstr "副图 {index}"
+
 #: src/panels/kit/symbol/SymbolBlock.tsx
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "加载中"
@@ -1000,7 +1000,6 @@ msgstr "取数失败，服务没有说原因"
 
 #: src/panels/kit/order/ConfirmOrder.tsx
 #: src/panels/kit/settings/TemplatesDialog.tsx
-#: src/panels/kit/symbol/InlineSymbolNote.tsx
 #: src/panels/kit/symbol/SymbolNoteDialog.tsx
 msgid "取消"
 msgstr "取消"
@@ -1194,14 +1193,6 @@ msgstr "图上刚改过，换好前先不判"
 #: src/panels/kit/settings/indicator-templates.ts
 msgid "图上没有指标，没什么可存的"
 msgstr "图上没有指标，没什么可存的"
-
-#: src/panels/kit/toolbar/ObjectTreeList.tsx
-msgid "图上没有指标。"
-msgstr "图上没有指标。"
-
-#: src/panels/kit/toolbar/ObjectTreeList.tsx
-msgid "图上没有绘图。"
-msgstr "图上没有绘图。"
 
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgctxt "button"
@@ -1861,6 +1852,14 @@ msgstr "提示音"
 msgid "提醒"
 msgstr "提醒"
 
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "搜索名称、分组或类型"
+msgstr "搜索名称、分组或类型"
+
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "搜索对象"
+msgstr "搜索对象"
+
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "提示音事件"
 msgid "撤单"
@@ -2422,6 +2421,10 @@ msgstr "没有列 {id}"
 msgid "没有匹配的品种"
 msgstr "没有匹配的品种"
 
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "没有匹配的对象"
+msgstr "没有匹配的对象"
+
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "没有可用的品种"
 msgstr "没有可用的品种"
@@ -2574,10 +2577,6 @@ msgstr "清空"
 msgctxt "tooltip"
 msgid "清空{what}，设置不动（表有焦点时也可以按 {0}）"
 msgstr "清空{what}，设置不动（表有焦点时也可以按 {0}）"
-
-#: src/panels/kit/symbol/InlineSymbolNote.tsx
-msgid "清空再存就删掉。"
-msgstr "清空再存就删掉。"
 
 #: src/panels/kit/symbol/watchlists.ts
 msgid "源列表和目标列表是同一个"
@@ -2840,10 +2839,6 @@ msgstr "绿"
 msgctxt "newdata"
 msgid "绿旗"
 msgstr "绿旗"
-
-#: src/panels/kit/symbol/InlineSymbolNote.tsx
-msgid "编辑"
-msgstr "编辑"
 
 #: src/panels/kit/order/FillNotice.tsx
 msgid "编辑策略"
