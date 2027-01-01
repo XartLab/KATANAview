@@ -5,7 +5,8 @@ import { createRequire } from 'node:module'
 import type { AddressInfo } from 'node:net'
 import { chromium, type Browser, type Page } from '@playwright/test'
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
-import { contrast, runReconnect, runSlow, SLOW_MS, wire } from '../e2e/sweep/env'
+import { contrast, runReconnect, runSlow, runThemes, SLOW_MS, wire } from '../e2e/sweep/env'
+import { audit } from '../e2e/sweep/measure'
 import { installOwner } from '../e2e/sweep/owner'
 
 // ws 是服务包的依赖，从那边取，根目录不再加一份。
@@ -51,6 +52,28 @@ async function withPage<T>(body: string, use: (page: Page, open: () => Promise<v
     await page.close()
   }
 }
+
+describe('正在淡入的字', () => {
+  // 每 30 毫秒换一个新的、从三成透明淡入 5 秒：不管什么时候量，都赶在淡入中间。
+  const fading = (color: string) => `
+    <style>@keyframes in{from{opacity:.3}}#pane p{margin:0;color:${color};animation:in 5s}</style><div id="at"></div>
+    <script>setInterval(() => { document.querySelector('#at').innerHTML = '<p>失衡 39.3%</p>' }, 30)</script>`
+  const both = (color: string) =>
+    withPage(fading(color), async (page, open) => {
+      await open()
+      const axe = await audit(page, createRequire(import.meta.url).resolve('axe-core/axe.min.js'))
+      const themes = await runThemes(page, ['graphite'])
+      return [...axe.findings, ...themes.findings].map((f) => f.rule)
+    })
+
+  it('按停稳以后的颜色量，不报', async () => {
+    expect(await both('#949494')).toEqual([])
+  })
+
+  it('停稳以后也看不清的照样红', async () => {
+    expect(await both('#333')).toEqual(['axe:color-contrast', 'theme-contrast'])
+  })
+})
 
 describe('主题对比度', () => {
   const measure = (body: string) =>

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 换环境再看一遍：换主题后字看不看得清，数据来得慢时有没有在等的样子、来了收不收得住，断线再连后回不回得来。
 import type { Page, WebSocketRoute } from '@playwright/test'
-import { measure, type Finding } from './measure'
+import { measure, settled, type Finding } from './measure'
 import type { OwnerWindow } from './owner'
 
 export type EnvResult = { findings: Finding[]; checked: number }
@@ -129,13 +129,8 @@ export async function runThemes(page: Page, themes: readonly string[]): Promise<
   const before = await page.evaluate(() => document.documentElement.dataset.theme)
   for (const theme of themes) {
     await page.evaluate((name) => void (document.documentElement.dataset.theme = name), theme)
-    // 换色有过渡动画，走完再量。
-    await page.evaluate(async () => {
-      // 一直在转的动画没有走完的时候，不等它。
-      const ends = document.getAnimations().filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime))
-      await Promise.all(ends.map((a) => a.finished.catch(() => {})))
-    })
-    const { findings, checked } = await page.evaluate(contrast, MIN_CONTRAST)
+    // 换色有过渡动画，面板里也有在淡入的字：都按终点量。
+    const { findings, checked } = await settled(page, () => page.evaluate(contrast, MIN_CONTRAST))
     all.checked += checked
     all.findings.push(...findings.map((f) => ({ ...f, what: `${theme} 主题下${f.what}` })))
   }

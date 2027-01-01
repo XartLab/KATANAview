@@ -133,37 +133,58 @@ export function measure(): Finding[] {
   return found
 }
 
+/**
+ * 量颜色时让动画都停在终点。盘口「价差 / 失衡」每 3 秒淡入一次，恰好在淡入中间量，透明度只有几成，对比度就不够；
+ * 停稳以后是够的。等动画走完再量不行，量的途中还会换一次，所以量完之前新起的动画也直接到终点。
+ */
+export async function settled<T>(page: Page, run: () => Promise<T>): Promise<T> {
+  const still = await page.addStyleTag({
+    content:
+      '*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition-duration:0s!important;transition-delay:0s!important}',
+  })
+  await page.evaluate(() => {
+    for (const a of document.getAnimations()) if (Number.isFinite(a.effect?.getComputedTiming().endTime)) a.finish()
+  })
+  try {
+    return await run()
+  } finally {
+    await still.evaluate((el) => (el as HTMLElement).remove())
+  }
+}
+
 type AxeNode = { target: string[]; html: string }
 export async function audit(page: Page, axe: string | undefined): Promise<{ findings: Finding[]; checked: number }> {
   if (!axe) return { findings: [], checked: 0 }
   await page.addScriptTag({ path: axe })
-  return page.evaluate(async () => {
-    const run = (
-      window as unknown as {
-        axe: {
-          run: (
-            root: unknown,
-            options: unknown,
-          ) => Promise<{ passes: unknown[]; violations: { id: string; help: string; nodes: AxeNode[] }[] }>
+  return settled(page, () =>
+    page.evaluate(async () => {
+      const run = (
+        window as unknown as {
+          axe: {
+            run: (
+              root: unknown,
+              options: unknown,
+            ) => Promise<{ passes: unknown[]; violations: { id: string; help: string; nodes: AxeNode[] }[] }>
+          }
         }
-      }
-    ).axe
-    const report = await run.run(document.querySelector('#pane') ?? document.body, {
-      runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'],
-      resultTypes: ['violations'],
-    })
-    const { sweepOwner } = window as unknown as OwnerWindow
-    const findings = report.violations.flatMap((v) =>
-      v.nodes.map((n) => ({
-        owner: sweepOwner(document.querySelector(n.target[0])),
-        rule: `axe:${v.id}`,
-        what: v.help,
-        where: n.target.join(' ').slice(0, 160),
-        text: n.html.slice(0, 120),
-      })),
-    )
-    return { findings, checked: report.passes.length + report.violations.length }
-  })
+      ).axe
+      const report = await run.run(document.querySelector('#pane') ?? document.body, {
+        runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'],
+        resultTypes: ['violations'],
+      })
+      const { sweepOwner } = window as unknown as OwnerWindow
+      const findings = report.violations.flatMap((v) =>
+        v.nodes.map((n) => ({
+          owner: sweepOwner(document.querySelector(n.target[0])),
+          rule: `axe:${v.id}`,
+          what: v.help,
+          where: n.target.join(' ').slice(0, 160),
+          text: n.html.slice(0, 120),
+        })),
+      )
+      return { findings, checked: report.passes.length + report.violations.length }
+    }),
+  )
 }
 
 type SweepWindow = {
