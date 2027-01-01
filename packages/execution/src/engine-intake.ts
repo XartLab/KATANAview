@@ -43,6 +43,7 @@ export type EngineOrderFacts = {
   /** 这个实例在这个品种上已有的净持仓（有符号）和还挂着的同向委托剩余量。 */
   net: Dec
   resting: Dec
+  shrinking?: boolean
 }
 
 /**
@@ -53,7 +54,8 @@ export function checkEngineOrder(call: EngineCall, facts: EngineOrderFacts): Eng
   const increases = increasesPosition(facts, facts.net, facts.resting)
   if (!increases) return null
   if (call.reduceOnly === true) return { rule: 'reduce_only', value: null, limit: null }
-  if (!entriesAllowed(call.state)) return { rule: 'instance_state', value: call.state ?? null, limit: null }
+  if (!facts.shrinking && !entriesAllowed(call.state))
+    return { rule: 'instance_state', value: call.state ?? null, limit: null }
   const limits = call.limits
   if (!limits) return null
   const signed = facts.side === 'buy' ? facts.qty : facts.qty.negated()
