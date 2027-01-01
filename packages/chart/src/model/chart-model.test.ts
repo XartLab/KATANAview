@@ -781,7 +781,10 @@ describe('非叠加指标的 forceOverlay 拆分', () => {
               color: '#2962ff',
             },
           ],
-          levels: [{ value: 30, color: '#787b86' }, { value: 70, color: '#787b86' }],
+          levels: [
+            { value: 30, color: '#787b86' },
+            { value: 70, color: '#787b86' },
+          ],
         }),
       },
     }
