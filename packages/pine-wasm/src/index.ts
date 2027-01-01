@@ -297,6 +297,33 @@ export type PineResult =
   | PineVisual
   | { ok: false; diagnostics?: PineDiagnostic[]; error?: string; requests?: PineSeriesKey[] }
 
+export type PineExit = {
+  id: string
+  units: number
+  stop: number | null
+  limit: number | null
+  profit: number | null
+  loss: number | null
+}
+
+type PineEntry = { key: number; id: string; comment: string; fresh: boolean; exits: PineExit[] }
+export type PineTarget = {
+  /** 已成交脚本数量。target 和各批 units 用每次入场为一份，包含待执行市价单。 */
+  position: number
+  target: number
+  lots: (PineEntry & { units: number })[]
+  pending: (PineEntry & {
+    long: boolean
+    stop: number | null
+    limit: number | null
+    cancel: string | null
+    target: number
+  })[]
+}
+export type PineTargets =
+  | Extract<PineResult, { ok: false }>
+  | { ok: true; targets: PineTarget[]; requests: PineSeriesKey[] }
+
 export type PineBreakpoint = {
   line: number
   bar: number
@@ -450,6 +477,7 @@ export type PineEngine = {
   /** offset：光标的 UTF-16 偏移；newName：要改的新名字（不给就不算改名）。 */
   symbol: (source: string, offset: number, newName?: string) => PineSymbol
   run: (request: PineRun) => PineResult
+  targets: (request: PineRun, first: number) => PineTargets
   /** 在第 bar 根（从 0 数）第 line 行执行前停下看变量；走不到那里时 stop 是 null。每次都从头跑。 */
   inspect: (request: PineRun, breakpoint: PineBreakpoint) => PineInspectResult
   /** 自带的指标脚本。 */
@@ -492,6 +520,7 @@ type Exports = {
     profile: number,
     inspect: number,
     inspectLen: number,
+    targetsStart: number,
   ) => number
 }
 
@@ -529,6 +558,7 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
   const call = (
     { source, bars, intervalMs, ticker, tick, inputs = {}, series = [], profile = false }: PineRun,
     breakpoint?: PineBreakpoint,
+    targetsStart = 0,
   ): unknown => {
     const sourceBytes = encoder.encode(source)
     const tickerBytes = encoder.encode(ticker)
@@ -565,6 +595,7 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
         profile ? 1 : 0,
         inspectPointer,
         inspectBytes.length,
+        targetsStart,
       )
       return take(result)
     } finally {
@@ -658,6 +689,7 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
     bundled: () => take(api.pine_bundled()) as PineBundled[],
     memoryBytes: () => api.memory.buffer.byteLength,
     run: (request) => call(request) as PineResult,
+    targets: (request, first) => call(request, undefined, first + 1) as PineTargets,
     inspect: (request, breakpoint) => call(request, breakpoint) as PineInspectResult,
   }
 }

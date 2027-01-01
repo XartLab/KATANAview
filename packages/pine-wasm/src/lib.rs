@@ -32,7 +32,7 @@ use pine::syntax::token::Limits;
 /// series_json 是宿主取来的其他品种（series.rs）；脚本要了而没给的列在返回的 `requests` 里，这一遍它们按没有数据算。
 /// profile 为真时用上游的性能分析器记每行的次数与耗时，结果多一个 profile。
 /// inspect 是 `debug::Inspect` 的 JSON（空串是不调试）：停在那一行、走完步子后交回变量与监视值（{ok, stop}，走不到时 stop 是 null），不出画面。
-pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick: f64, inputs_json: &str, series_json: &str, profile: bool, inspect: &str) -> String {
+pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick: f64, inputs_json: &str, series_json: &str, profile: bool, inspect: &str, targets_from: Option<usize>) -> String {
     let klines: Vec<Kline> = bars
         .chunks_exact(6)
         .map(|b| Kline {
@@ -94,6 +94,9 @@ pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick
     if let Some(table) = table {
         session.attach_profiler(ProfileRuntime::new(table));
     }
+    if let Some(first) = targets_from {
+        session.targets = Some((first, Vec::with_capacity(klines.len().saturating_sub(first))));
+    }
     let outcome = session.load_history(&klines, false, None);
     // 停到断点后调试器让脚本就此结束，load_history 按取消报错；抄到了变量就不算错。
     if let Some(captured) = &captured {
@@ -113,6 +116,11 @@ pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick
                 serde_json::json!({ "ok": false, "error": "The bars repeat or are out of order." }).to_string()
             }
         };
+    }
+    if let Some((_, targets)) = session.targets {
+        #[derive(serde::Serialize)]
+        struct Response<T> { ok: bool, targets: T, requests: serde_json::Value }
+        return serde_json::to_string(&Response { ok: true, targets, requests: requests.json() }).unwrap();
     }
     let result = session.output();
     let last_close = klines.last().map(|bar| bar.close).unwrap_or(0.0);
@@ -158,12 +166,13 @@ pub unsafe extern "C" fn pine_run(
     profile: u32,
     inspect: *const u8,
     inspect_len: usize,
+    targets_start: usize,
 ) -> *const u8 {
     let text = |pointer: *const u8, len: usize| {
         String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(pointer, len) }).into_owned()
     };
     let data = unsafe { std::slice::from_raw_parts(bars, values) };
-    let json = run_json(&text(src, src_len), &text(ticker, ticker_len), data, interval_ms, tick, &text(inputs, inputs_len), &text(series, series_len), profile != 0, &text(inspect, inspect_len));
+    let json = run_json(&text(src, src_len), &text(ticker, ticker_len), data, interval_ms, tick, &text(inputs, inputs_len), &text(series, series_len), profile != 0, &text(inspect, inspect_len), targets_start.checked_sub(1));
     let mut out = Vec::with_capacity(json.len() + 4);
     out.extend_from_slice(&(json.len() as u32).to_le_bytes());
     out.extend_from_slice(json.as_bytes());
@@ -409,7 +418,7 @@ plot(s_custom)
 plot(ref_s)
 plot(h_custom)
 "#;
-        let raw = run_json(script, "BINANCE:BTCUSDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "");
+        let raw = run_json(script, "BINANCE:BTCUSDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "", None);
         let v: serde_json::Value = serde_json::from_str(&raw).unwrap();
         assert_eq!(v["ok"], true, "{raw}");
         let plots = v["plots"].as_array().unwrap();

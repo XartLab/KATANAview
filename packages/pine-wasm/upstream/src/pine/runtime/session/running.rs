@@ -298,6 +298,12 @@ impl Session {
                     .cloned().collect();
             }
             self.finish_strategy_bar(candle.clone());
+            if confirmed && let Some((first, targets)) = &mut self.targets {
+                let index = self.working.bar_index as usize;
+                if index >= *first {
+                    targets.push(self.working.broker.target(&candle, index, self.mintick, first_order));
+                }
+            }
         }
         if !confirmed {
             self.capture_intrabar_objects();
