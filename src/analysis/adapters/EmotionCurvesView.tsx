@@ -13,6 +13,7 @@ import {
 } from 'react'
 import type { Problem } from '../../i18n/problem'
 import type { MembersState } from './EmotionMembers'
+import { Tooltip } from '../../ui/Tooltip'
 import { MultiSelect } from '../../ui/MultiSelect'
 import { ReasonText } from '../../ui/ReasonText'
 import { Segmented } from '../../ui/Segmented'
@@ -159,6 +160,12 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
     promote1to2: t`一进二`,
     prevLimitUpRedRate: t`昨涨停翻红`,
     risingShare: t`上涨比例`,
+  }
+  const hints: Partial<Record<CurveKey, string>> = {
+    maxStreak: t`今天连着涨停最多的那只，连了几天`,
+    pressureHeight: t`今天亏得惨的票里，昨天连板最高的是几板`,
+    bigLoss: t`当天从最高点跌下来，跌幅够一个涨跌停的有几只`,
+    bigGain: t`当天从最低点拉上来，涨幅够一个涨跌停的有几只`,
   }
   const unitNames: Record<CurveUnit, string> = { tier: t`板数`, count: t`家数`, ratio: t`比例` }
   const kindNames: Record<MemberKind, string> = { bigLoss: t`大面`, bigGain: t`大肉`, pressure: t`压力高度` }
@@ -437,19 +444,29 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
       </div>
 
       <div className="kc-lr-tiers kc-ec-tiles" role="group" aria-label={t`曲线读数`}>
-        {curves.map((key) => (
-          <Button
-            key={key}
-            variant="ghost"
-            aria-pressed={picked === key}
-            onClick={() => setPicked(picked === key ? null : key)}
-          >
-            <span>
-              <i className="kc-ec-swatch" aria-hidden="true" style={{ color: colorOf(key) }} /> {names[key]}
-            </span>
-            <b>{fmtUnit(unitOf(key), hoverDay?.values[key] ?? null)}</b>
-          </Button>
-        ))}
+        {curves.map((key) => {
+          const tile = (
+            <Button
+              key={key}
+              variant="ghost"
+              aria-pressed={picked === key}
+              onClick={() => setPicked(picked === key ? null : key)}
+            >
+              <span>
+                <i className="kc-ec-swatch" aria-hidden="true" style={{ color: colorOf(key) }} /> {names[key]}
+              </span>
+              <b>{fmtUnit(unitOf(key), hoverDay?.values[key] ?? null)}</b>
+            </Button>
+          )
+          const hint = hints[key]
+          return hint ? (
+            <Tooltip key={key} label={hint}>
+              {tile}
+            </Tooltip>
+          ) : (
+            tile
+          )
+        })}
       </div>
 
       {props.reason ? (

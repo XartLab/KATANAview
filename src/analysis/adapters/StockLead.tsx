@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { DataSource } from '../../connections/sources/source-types'
 import { lightBars } from '../light-bars'
 import { loadDailyBars } from './RpsHoverCard'
+import { StockMark } from './ThemeIcon'
 import '../../styles/ladder-hero.css'
 
 // 看板一格的主角：选中的那只票，和它最近 60 天怎么走到今天的——一天一根光柱，连着的涨停亮。
@@ -58,7 +59,10 @@ export function StockLead({
   return (
     <section className="kc-lh" data-testid="stock-lead">
       <header>
-        <strong>{name}</strong>
+        <strong className="kc-marked">
+          <StockMark symbol={code} size={24} />
+          {name}
+        </strong>
         <em data-tone={tone}>{badge}</em>
         <p>{say}</p>
       </header>

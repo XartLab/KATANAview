@@ -7795,6 +7795,10 @@ msgstr "今天不再问，明天起照常问"
 msgid "今天与上一交易日并排：指数、成交额、涨跌家数、涨停跌停、炸板率、连板、赚钱效应、温度，每项差值、箭头与好坏"
 msgstr "今天与上一交易日并排：指数、成交额、涨跌家数、涨停跌停、炸板率、连板、赚钱效应、温度，每项差值、箭头与好坏"
 
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "今天亏得惨的票里，昨天连板最高的是几板"
+msgstr "今天亏得惨的票里，昨天连板最高的是几板"
+
 #: src/analysis/adapters/SealOutcomeView.tsx
 msgid "今天仍封住"
 msgstr "今天仍封住"
@@ -7946,6 +7950,10 @@ msgstr "今天还没有票离涨停到过 3% 以内"
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "今天进过这个范围 {0} 只"
 msgstr "今天进过这个范围 {0} 只"
+
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "今天连着涨停最多的那只，连了几天"
+msgstr "今天连着涨停最多的那只，连了几天"
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "今天高 {delta}"
@@ -16911,6 +16919,14 @@ msgstr "当天上榜的每个席位碰了几只票、买卖与净额，可只看
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-dragon-tiger-traders.reference"
 msgstr "当天上榜的每个席位碰过几只股票，还有买卖情况和净额"
+
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "当天从最低点拉上来，涨幅够一个涨跌停的有几只"
+msgstr "当天从最低点拉上来，涨幅够一个涨跌停的有几只"
+
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "当天从最高点跌下来，跌幅够一个涨跌停的有几只"
+msgstr "当天从最高点跌下来，跌幅够一个涨跌停的有几只"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts

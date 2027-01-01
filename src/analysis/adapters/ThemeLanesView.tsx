@@ -9,6 +9,7 @@ import { clockOfMinute, clockOfPull, DAY, useSlide } from './day-tape'
 import { labelWidth } from './label-width'
 import { PulledNumber } from './PulledNumber'
 import { ReplayButton } from './ReplayButton'
+import { StockMark, ThemeIcon } from './ThemeIcon'
 import { useReplay } from './use-replay'
 import { useSize } from './use-size'
 import '../../styles/board-rotation.css'
@@ -94,11 +95,12 @@ export function ThemeLanesView({ lanes, total, empty, stale, day, end, onStock, 
         ) : (
           <button
             type="button"
-            className="kc-tl-name"
+            className="kc-tl-name kc-marked"
             title={theme}
             aria-pressed={star === row}
             onClick={() => setFocus(focus === theme ? null : theme)}
           >
+            <ThemeIcon name={theme} size={13} />
             {theme}
           </button>
         )}
@@ -222,10 +224,14 @@ function ThemeLead({ row, m, clock }: { row: LaneRow; m: number; clock: string }
   return (
     <section className="kc-tl-lead kc-tl-cols" data-testid="theme-lead">
       <header>
-        <strong title={theme ?? undefined}>{theme}</strong>
+        <strong className="kc-marked" title={theme ?? undefined}>
+          {theme && <ThemeIcon name={theme} size={16} />}
+          {theme}
+        </strong>
         {leader && (
-          <p title={`${leader.name} ${clock}`}>
-            {t`龙头`} {leader.name} {leader.streak > 1 ? t`${leader.streak} 板` : t`首板`}
+          <p className="kc-marked" title={`${leader.name} ${clock}`}>
+            {t`龙头`} <StockMark symbol={leader.code} size={14} theme={theme} />
+            {leader.name} {leader.streak > 1 ? t`${leader.streak} 板` : t`首板`}
           </p>
         )}
       </header>

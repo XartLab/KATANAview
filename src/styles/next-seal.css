@@ -286,6 +286,11 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+/* 窄的名单两列排：名字前多了公司标，右边几列收紧，题材那列才读得出。 */
+.kc-ns-body:not([data-wide]) .kc-ns-item {
+  grid-template-columns: auto minmax(0, 1fr) 14px 32px 34px 40px;
+  gap: 4px;
+}
 .kc-ns-list p {
   position: sticky;
   top: 0;

@@ -7795,6 +7795,10 @@ msgstr "Not asking today; asks again from tomorrow"
 msgid "今天与上一交易日并排：指数、成交额、涨跌家数、涨停跌停、炸板率、连板、赚钱效应、温度，每项差值、箭头与好坏"
 msgstr "Today next to the previous trading day: indices, turnover, breadth, limit-ups and limit-downs, broken rate, tier, money effect and temperature, each with its difference, direction and whether it got better"
 
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "今天亏得惨的票里，昨天连板最高的是几板"
+msgstr ""
+
 #: src/analysis/adapters/SealOutcomeView.tsx
 msgid "今天仍封住"
 msgstr "Still sealed today"
@@ -7946,6 +7950,10 @@ msgstr "No stock has come within 3% of its limit today"
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "今天进过这个范围 {0} 只"
 msgstr "{0} came this close today"
+
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "今天连着涨停最多的那只，连了几天"
+msgstr ""
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "今天高 {delta}"
@@ -16911,6 +16919,14 @@ msgstr "Every seat on the day's board: how many stocks it touched, its buys, sel
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-dragon-tiger-traders.reference"
 msgstr "KATANA built-in analysis tool · Every seat on the day's dragon-tiger board: how many stocks it touched, its buys, sells and net (structure modelled on the trader view of Fupanba's dragon-tiger page)"
+
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "当天从最低点拉上来，涨幅够一个涨跌停的有几只"
+msgstr ""
+
+#: src/analysis/adapters/EmotionCurvesView.tsx
+msgid "当天从最高点跌下来，跌幅够一个涨跌停的有几只"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts

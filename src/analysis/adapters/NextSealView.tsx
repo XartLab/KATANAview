@@ -24,6 +24,7 @@ import {
 } from '../next-seal-model'
 import { useRelated } from './board-focus'
 import { PulledNumber } from './PulledNumber'
+import { StockMark } from './ThemeIcon'
 import { useSize } from './use-size'
 import { labelWidth } from './label-width'
 import '../../styles/board-rotation.css'
@@ -448,7 +449,10 @@ export function NextSealView(props: NextSealProps) {
               )}
               onClick={() => props.onStock?.(stock.code)}
             >
-              <b>{stock.name}</b>
+              <b className="kc-marked">
+                <StockMark symbol={stock.code} size={14} theme={stock.topics[0]} />
+                {stock.name}
+              </b>
               <u>{stock.topics[0]}</u>
               <span>{stock.tier}</span>
               <span>{clock(stock.minute)}</span>

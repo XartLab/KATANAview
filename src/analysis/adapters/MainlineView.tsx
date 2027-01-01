@@ -16,7 +16,7 @@ import { HEAD, OPEN, ROW, stageAt, stageLanes, trailOf } from '../mainline-model
 import { useBoardFocus, useBoardStock } from './board-focus'
 import { clockOfMinute, clockOfPull, DAY } from './day-tape'
 import { MainlineStock, type StockSource } from './MainlineStock'
-import { StockLogo } from './StockLogo'
+import { StockMark, ThemeIcon } from './ThemeIcon'
 import { useReplay } from './use-replay'
 import { useSize } from './use-size'
 import '../../styles/mainline.css'
@@ -187,6 +187,7 @@ export function MainlineView({ stocks, empty, day, end, source, onStock }: Mainl
                 style={{ height: HEAD, transform: `translateY(${head?.top ?? 0}px)` }}
                 onClick={() => pick(lane.name)}
               >
+                {lane.name !== '' && <ThemeIcon name={lane.name} size={16} />}
                 <b>{lane.name || t`没成线的`}</b>
                 <span>{head?.sealed}</span>
                 {theme !== '' && <em>{t`看全部`}</em>}
@@ -211,7 +212,7 @@ export function MainlineView({ stocks, empty, day, end, source, onStock }: Mainl
                   style={{ height: on ? OPEN : ROW, transform: `translateY(${top}px)` }}
                 >
                   <button type="button" className="kc-ml-who" aria-expanded={on} onClick={() => toggle(stock.code)}>
-                    <StockLogo symbol={stock.code} size={18} />
+                    <StockMark symbol={stock.code} size={18} />
                     <b>{stock.name}</b>
                     {stock.tier > 1 && <em>{t`${stock.tier} 板`}</em>}
                   </button>

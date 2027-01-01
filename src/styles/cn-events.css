@@ -81,10 +81,7 @@
 }
 .kc-ev-mark {
   flex-shrink: 0;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--ev-color, var(--ink-300));
+  color: var(--ev-color, var(--ink-300));
 }
 .is-unlock {
   --ev-color: var(--ev-unlock);
@@ -265,17 +262,6 @@
   text-align: left;
   cursor: pointer;
 }
-/* 类别用跟上面芯片同一种小圆点，不画竖条。 */
-.kc-ev-row > :first-child::before {
-  content: '';
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-inline-end: 6px;
-  border-radius: 50%;
-  background: var(--ev-color, transparent);
-  vertical-align: middle;
-}
 .kc-ev-row:hover {
   background: var(--k-selectable-background-hover);
 }
@@ -290,8 +276,8 @@
   color: var(--ink-200);
   white-space: nowrap;
 }
-.kc-ev-kind .kc-ev-mark {
-  display: none;
+.kc-ev-who > :is(svg, .kc-an-logo) {
+  align-self: center;
 }
 .kc-ev-who {
   display: flex;

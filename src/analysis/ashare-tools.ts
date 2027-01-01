@@ -1825,7 +1825,7 @@ const cnBoardRank = (): AnalysisDefinition => ({
       columns: [
         { key: 'name', label: t`板块`, format: 'text' },
         { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },
-        { key: 'leader', label: t`领涨股`, format: 'text' },
+        { key: 'leader', label: t`领涨股`, item: 'symbol', codeKey: 'leaderSymbol' },
         { key: 'leaderChangePercent', label: t`领涨涨幅`, format: 'percent' },
       ],
     },

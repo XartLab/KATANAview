@@ -8,6 +8,7 @@ import { X } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode, useLayoutEffect, useRef } from 'react'
 import { loadCardBars } from '../../analysis/adapters/RpsHoverCard'
 import { StockLogo } from '../../analysis/adapters/StockLogo'
+import { StockMark, ThemeIcon } from '../../analysis/adapters/ThemeIcon'
 import { useRailMotion } from '../../ui/board-motion'
 import { cnLabelsFor } from '../../analysis/adapters/cn-labels'
 import { cnAmountText } from '../../analysis/format'
@@ -250,7 +251,14 @@ export function StockRail({
               {reasons.themes.map((theme) => {
                 const on = sameTheme(theme, picked)
                 return (
-                  <button key={theme} type="button" aria-pressed={on} onClick={() => onTheme(on ? '' : theme)}>
+                  <button
+                    key={theme}
+                    type="button"
+                    className="kc-marked"
+                    aria-pressed={on}
+                    onClick={() => onTheme(on ? '' : theme)}
+                  >
+                    <ThemeIcon name={theme} size={13} />
                     {theme}
                   </button>
                 )
@@ -297,6 +305,7 @@ export function StockRail({
                 return (
                   <li key={peer.symbol}>
                     <button type="button" onClick={() => onStock(peer.symbol)}>
+                      <StockMark symbol={peer.symbol} theme={alike ? null : peers?.theme} />
                       <span className="kc-stock-rail-peer">{peer.name}</span>
                       <span className="kc-stock-rail-code">{peer.symbol.slice(0, 6)}</span>
                       <span
