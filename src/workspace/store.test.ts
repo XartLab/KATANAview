@@ -2274,22 +2274,117 @@ describe('控制台状态', () => {
     expect(reopened.activeWorkspace().layout.panes[0].widgets[0].config.layers[0]?.script).toBe(script)
   })
 
-  it('独立策略改参超过上限时拒绝并保留可恢复的存档', () => {
+  it('未入库的超大独立策略及改参对照按内容去重落盘，重载不丢不坏', () => {
     const { storage, controller, workspaceId } = setup()
     const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
-    const add = (name: string) =>
-      controller.panelAction(chart, {
-        type: 'addLayer',
-        ref: 'pine',
-        script: `strategy("${name}")\n//${name.repeat(28000)}`,
-      })
-    const first = add('A')
-    if (!first.ok) throw new Error(first.message)
-    expect(add('B').ok && add('C').ok).toBe(true)
+    const bigA = `strategy("A")\n//${'A'.repeat(120_000)}`
+    const bigB = `strategy("B")\n//${'B'.repeat(120_000)}`
+    const first = controller.panelAction(chart, { type: 'addLayer', ref: 'pine', script: bigA })
+    if (!first.ok || !first.id) throw new Error(first.message)
+    expect(controller.panelAction(chart, { type: 'addLayer', ref: 'pine', script: bigB }).ok).toBe(true)
+    expect(controller.panelAction(chart, { type: 'layer', id: first.id, params: { x: 2 } }).ok).toBe(true)
+    const raw = storage.getItem(WORKSPACE_STORAGE_KEY)!
+    expect(raw.split('A'.repeat(1000)).length - 1).toBe(120)
+    const restored = createConsoleController(storage)
+    expect(restored.store.state.archiveStatus).toBe('saved')
+    const layers = restored.activeWorkspace().layout.panes[0].widgets[0].config.layers
+    expect(layers.map((item) => item.script)).toEqual([bigA, bigB])
+    expect(layers[0].before?.script).toBe(bigA)
+  })
+
+  it('非脚本配置超过上限时拒绝并保留可恢复的存档', () => {
+    const { storage, controller, workspaceId } = setup()
+    const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const archive = JSON.parse(storage.getItem(WORKSPACE_STORAGE_KEY)!)
+    const config = archive.workspaces[0].layout.panes[0].widgets[0].config
+    config.settings.padding = ''
+    config.settings.padding = 'p'.repeat(99_990 - JSON.stringify(config).length)
+    storage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(archive))
+    const loaded = createConsoleController(storage)
     const raw = storage.getItem(WORKSPACE_STORAGE_KEY)
-    expect(controller.panelAction(chart, { type: 'layer', id: first.id!, params: { x: 2 } }).ok).toBe(false)
+    expect(loaded.panelAction(chart, { type: 'addLayer', ref: 'rsi' }).ok).toBe(false)
     expect(storage.getItem(WORKSPACE_STORAGE_KEY)).toBe(raw)
-    expect(createConsoleController(storage).activeWorkspace().layout.panes[0].widgets[0].config.layers).toHaveLength(3)
+    expect(createConsoleController(storage).store.state.archiveStatus).toBe('saved')
+  })
+
+  it('兼容读取旧存档内联超 100k 独立策略与旧版编辑器 source，不丢数据', () => {
+    const { storage, controller, workspaceId } = setup()
+    const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    controller.addWidget(workspaceId, 'p1', 'editor')
+    const legacyStrategy = `strategy("Legacy")\n//${'L'.repeat(120_000)}`
+    const legacyEditorSource = `indicator("OldEditor")\n//${'E'.repeat(120_000)}`
+    const oldArchive = JSON.parse(storage.getItem(WORKSPACE_STORAGE_KEY)!)
+    oldArchive.workspaces[0].layout.panes[0].widgets[0].config.layers = [
+      { id: 'legacy-layer', ref: 'pine', hidden: false, script: legacyStrategy },
+    ]
+    oldArchive.workspaces[0].layout.panes[0].widgets[1].config.settings.source = legacyEditorSource
+    storage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(oldArchive))
+
+    const reopened = createConsoleController(storage)
+    expect(reopened.store.state.archiveStatus).toBe('saved')
+    const widgets = reopened.activeWorkspace().layout.panes[0].widgets
+    expect(widgets[0].config.layers[0].script).toBe(legacyStrategy)
+    expect(widgets[1].config.settings.source).toBe(legacyEditorSource)
+    expect(reopened.panelAction(chart, { type: 'layer', id: 'legacy-layer', params: { n: 5 } }).ok).toBe(true)
+    const afterResave = createConsoleController(storage)
+    expect(afterResave.activeWorkspace().layout.panes[0].widgets[0].config.layers[0].script).toBe(legacyStrategy)
+    expect(afterResave.activeWorkspace().layout.panes[0].widgets[1].config.settings.source).toBe(legacyEditorSource)
+  })
+
+  it('超 100k 脚本指标模板去重落盘、套用成功且脚本修改后保留模板对应版本，兼容旧内联模板', async () => {
+    const { storage, controller, workspaceId } = setup()
+    const sourceChart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const targetChart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const v1 = `indicator("BigTpl")\n//${'T'.repeat(150_000)}\nplot(close)`
+    const v2 = `indicator("BigTplV2")\nplot(open)`
+    const created = await controller.scriptLibraryAction({
+      type: 'create',
+      name: 'BigTpl',
+      language: 'pine',
+      script: v1,
+    })
+    if (!created.ok || !created.id) throw new Error('create')
+    const added = controller.panelAction(sourceChart, {
+      type: 'addLayer',
+      ref: 'pine',
+      scriptId: created.id,
+      script: v1,
+    })
+    if (!added.ok || !added.id) throw new Error(added.message)
+    controller.panelAction(sourceChart, { type: 'layer', id: added.id, params: { len: 9 } })
+    expect(controller.panelAction(sourceChart, { type: 'indicatorTemplate', op: 'save', name: '大模板' }).ok).toBe(true)
+    expect(storage.getItem(PREFS_STORAGE_KEY)).not.toContain('T'.repeat(100))
+
+    // 修改库内脚本后，模板引用的旧版本通过 scriptPins 保活，重载与套用都不丢。
+    expect((await controller.scriptLibraryAction({ type: 'edit', id: created.id, previous: v1, script: v2 })).ok).toBe(
+      true,
+    )
+    const reopened = createConsoleController(storage)
+    expect(reopened.store.state.prefs.indicatorTemplates[0].layers[0]).toMatchObject({
+      ref: 'pine',
+      scriptId: created.id,
+      script: v1,
+    })
+    expect(reopened.panelAction(targetChart, { type: 'indicatorTemplate', op: 'apply', name: '大模板' }).ok).toBe(true)
+    expect(reopened.activeWorkspace().layout.panes[0].widgets[1].config.layers[0]).toMatchObject({
+      ref: 'pine',
+      scriptId: created.id,
+      script: v1,
+    })
+
+    // 兼容旧内联模板（升级前保存、无 scriptId / scriptVersion）。
+    const legacyScript = `indicator("LegacyTpl")\n//${'G'.repeat(110_000)}`
+    const prefs = JSON.parse(storage.getItem(PREFS_STORAGE_KEY)!)
+    prefs.indicatorTemplates.push({
+      name: '旧内联模板',
+      layers: [{ ref: 'pine', hidden: false, script: legacyScript }],
+    })
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs))
+    const legacyLoaded = createConsoleController(storage)
+    expect(legacyLoaded.panelAction(targetChart, { type: 'indicatorTemplate', op: 'apply', name: '旧内联模板' }).ok).toBe(
+      true,
+    )
+    expect(legacyLoaded.activeWorkspace().layout.panes[0].widgets[1].config.layers[0].script).toBe(legacyScript)
   })
 
   it('脚本标识损坏时只过滤对应图层，库损坏也不抹掉其他偏好', async () => {

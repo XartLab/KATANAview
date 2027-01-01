@@ -16,6 +16,7 @@ import { announceScript } from '../script/study'
 import { inspectPine, runPine } from './client'
 import { guessOverlay, guessTitle } from './declaration'
 import { pineStudyInputs, toPineInputs } from './inputs'
+import { pineDiagnosticMessage, pineSourceLimitError } from './limits'
 import { runWithSeries, type PineMarket, barCloseTime } from './security'
 import { toStudyOutput } from './translate'
 import { textHash } from '../text-hash'
@@ -104,8 +105,13 @@ const span = (bars: readonly Bar[]) => ({
   bars: bars.length,
 })
 
+const formatLineDiagnostic = (item: PineDiagnostic): string => t`第 ${item.range.start.line} 行：${item.message}`
+
 /** 一条诊断写成一行：第几行、原因。 */
-export const formatDiagnostic = (item: PineDiagnostic): string => t`第 ${item.range.start.line} 行：${item.message}`
+export const formatDiagnostic = (item: PineDiagnostic): string => {
+  const message = pineDiagnosticMessage(item)
+  return formatLineDiagnostic(message === item.message ? item : { ...item, message })
+}
 
 const resultError = ({ diagnostics, error }: { diagnostics?: PineDiagnostic[]; error?: string }): string =>
   diagnostics && diagnostics.length > 0 ? diagnostics.map(formatDiagnostic).join('\n') : (error ?? t`脚本运行出错`)
@@ -124,10 +130,19 @@ function start(
   tick: number,
   market: PineMarket | undefined,
 ) {
-  entry.running = true
-  entry.startedAt = performance.now()
   const key = barsKey(bars)
   const firstTime = bars[0]?.time ?? null
+  const overLimit = pineSourceLimitError(source)
+  if (overLimit) {
+    entry.key = key
+    entry.firstTime = firstTime
+    entry.output = null
+    failure(source, entry, overLimit)
+    queueMicrotask(() => announceScript(source))
+    return
+  }
+  entry.running = true
+  entry.startedAt = performance.now()
   void runWithSeries(
     (series) =>
       runPine({
@@ -216,6 +231,8 @@ export async function backtestPine(
   costs: Parameters<typeof withPineCosts>[1] = {},
   market?: PineMarket,
 ): Promise<PineBacktest> {
+  const overLimit = pineSourceLimitError(source)
+  if (overLimit) return { ok: false, error: overLimit }
   const costed = withPineCosts(source, costs)
   const run = async (inputs: Record<string, number | boolean | string>) => {
     const { outcome } = await runWithSeries(
@@ -318,6 +335,8 @@ export async function debugPine(
   bars: readonly Bar[],
   breakpoint: PineBreakpoint,
 ): Promise<{ ok: true; stop: PineStop | null } | { ok: false; error: string }> {
+  const overLimit = pineSourceLimitError(source)
+  if (overLimit) return { ok: false, error: overLimit }
   const outcome = await inspectPine({ ...scriptRequest(source, ticker, bars), breakpoint })
   if (!outcome.ok) return outcome
   const { inspected } = outcome
@@ -333,6 +352,8 @@ export async function profilePine(
   ticker: string,
   bars: readonly Bar[],
 ): Promise<{ ok: true; profile: PineProfile; unfed: boolean } | { ok: false; error: string }> {
+  const overLimit = pineSourceLimitError(source)
+  if (overLimit) return { ok: false, error: overLimit }
   const outcome = await runPine({ ...scriptRequest(source, ticker, bars), profile: true })
   if (!outcome.ok) return outcome
   const { result } = outcome

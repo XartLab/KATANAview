@@ -5363,6 +5363,22 @@ msgstr "Pine script"
 msgid "panel.scriptScreener.reference"
 msgstr "KATANA Research · TradingView Pine Screener"
 
+#: src/analysis/pine/limits.ts
+msgid "Pine 脚本语法结构超过 {PINE_MAX_AST_NODES} 节点上限，请精简或拆分后再运行"
+msgstr ""
+
+#: src/analysis/pine/limits.ts
+msgid "Pine 脚本超过 {PINE_MAX_SOURCE_CHARS} 字符上限，请精简或拆分后再运行"
+msgstr ""
+
+#: src/analysis/pine/limits.ts
+msgid "Pine 脚本超过 {PINE_MAX_SOURCE_CHARS} 字符上限（当前 {count} 字符），请精简或拆分后再继续"
+msgstr ""
+
+#: src/analysis/pine/limits.ts
+msgid "Pine 脚本超过 {PINE_MAX_TOKENS} 个词法单元上限，请精简或拆分后再运行"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.planBadPrices"
