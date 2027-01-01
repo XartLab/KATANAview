@@ -1,9 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { parseSymbolRef, QUOTES } from '@katanaview/market/catalog'
 import { useLayoutEffect, useRef } from 'react'
 import { symbolCode } from '../../panels/kit/symbol/symbol-identity'
 import type { ConsoleWorkspace } from '../../workspace/model'
 import type { ConsoleController } from '../../workspace/store'
 import { installTabDrag } from './workspace-tab-drag'
+
+/** 目录尚未返回时，已保存的现货和永续仍可按场所和计价货币识别币种。 */
+export function workspaceAsset(ref: string, listedBase?: string) {
+  if (listedBase) return listedBase
+  const { code, venue } = parseSymbolRef(ref)
+  if (!venue?.classes.includes('crypto')) return null
+  const pair = code.replace(/\.P$/, '')
+  const quote = QUOTES.find((unit) => pair.endsWith(unit))
+  return quote ? pair.slice(0, -quote.length).replace(/[-_/ ]$/, '') : null
+}
 
 // 限在标签上消歧，不改存档名和重命名时的草稿。
 export function tabLabels(workspaces: readonly ConsoleWorkspace[], nameOf: (item: ConsoleWorkspace) => string) {

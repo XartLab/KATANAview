@@ -10,6 +10,7 @@ import {
   ContextMenuSubTrigger,
   ContextMenuTrigger,
   MenuItemLabel,
+  Separator,
   Tabs,
   TabsList,
   TabsTrigger,
@@ -18,13 +19,14 @@ import { useLingui } from '@lingui/react/macro'
 import { useNavigate } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
 import { useDerivativesWatch } from './connections/derivatives-watch'
-import { X } from 'lucide-react'
+import { ChartCandlestick, LayoutDashboard, List, BookOpen, PanelsTopLeft, Wallet, X } from 'lucide-react'
+import { AssetIcon } from '../ui/AssetIcon'
 import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { useReplay } from '../connections/sources/data-sources'
+import { useReplay, useDirectoryView } from '../connections/sources/data-sources'
 import type { HotkeyId } from '../hotkeys/hotkey-table'
 import { IconButton } from '../ui/IconButton'
 import { Tooltip } from '../ui/Tooltip'
-import { tabLabels, useWorkspaceStrip } from './workspace/workspace-strip'
+import { tabLabels, useWorkspaceStrip, workspaceAsset } from './workspace/workspace-strip'
 import { isTextEntry, matchHotkey } from '../hotkeys/match'
 import {
   alertChartTarget,
@@ -99,6 +101,33 @@ import { TradeLockToggle } from './TradeLockToggle'
 
 const NO_TEMPLATES: readonly MyWorkspaceTemplate[] = []
 const NO_IDS: readonly string[] = []
+function WorkspaceMark({ workspace }: { workspace: ConsoleWorkspace }) {
+  const { panes, focusedPaneId } = workspace.layout
+  const focus = panes.find((pane) => pane.id === focusedPaneId)
+  const active = focus?.widgets[focus.activeWidgetIndex]
+  const symbol =
+    active?.symbol ?? panes.map((pane) => pane.widgets[pane.activeWidgetIndex]).find((widget) => widget?.symbol)?.symbol
+  const directory = useDirectoryView()
+  const base = symbol && workspaceAsset(symbol, directory.byRef.get(symbol)?.base)
+  const Icon =
+    active?.kind === 'chart'
+      ? ChartCandlestick
+      : active?.kind === 'watchlist'
+        ? List
+        : active?.kind === 'orderBook'
+          ? BookOpen
+          : active?.kind === 'accounts'
+            ? Wallet
+            : active
+              ? LayoutDashboard
+              : PanelsTopLeft
+  return (
+    <span aria-hidden="true" className="kc-workspace-mark">
+      {base ? <AssetIcon base={base} size={16} /> : <Icon size={16} />}
+    </span>
+  )
+}
+
 const NO_RECENTS: Readonly<Record<string, number>> = {}
 const workspaceUrl = (id: string) => `${window.location.origin}${window.location.pathname}#/w/${id}`
 const openWindow = (id: string) => window.open(workspaceUrl(id), '_blank', 'noopener,width=1280,height=800')
@@ -516,6 +545,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                           aria-current={item.id === workspaceId ? 'page' : undefined}
                           onDoubleClick={() => startRename(item)}
                         >
+                          <WorkspaceMark workspace={item} />
                           <span className="kc-tab-name">{labels[index]}</span>
                           {item.market !== 'all' && (
                             <small className="kc-tab-market">
@@ -591,6 +621,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
               </ContextMenu>
             ))}
           </TabsList>
+          <Separator className="kc-workspace-divider" orientation="vertical" />
           <AddMenu
             catalog={catalog}
             catalogHost={catalogHost}
@@ -606,7 +637,13 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           />
           <WorkspaceQuickMenu
             open={quickMenu}
-            onOpenChange={setQuickMenu}
+            onOpenChange={(open) => {
+              if (open) {
+                quickOpener.current = null
+                void controller.locks.refresh()
+              }
+              setQuickMenu(open)
+            }}
             workspaces={state.workspaces}
             workspaceId={workspaceId}
             canCreate={state.workspaces.length < MAX_WORKSPACES}

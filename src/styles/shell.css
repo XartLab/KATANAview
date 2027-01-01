@@ -27,8 +27,7 @@
 }
 .kc-topbar > button,
 .kc-topbar .kc-pinned-tool,
-.kc-topbar .kc-tab-add,
-.kc-topbar .kc-tab-shell {
+.kc-topbar .kc-tab-add {
   height: var(--workspace-control-height);
   font: var(--text-data) var(--font-sans);
 }
@@ -330,7 +329,7 @@
   white-space: pre-wrap;
 }
 .kc-topbar > .kc-workspaces {
-  margin-bottom: 4px;
+  margin-bottom: 0;
 }
 .kc-menu-trigger {
   position: relative;
@@ -387,6 +386,18 @@
   min-width: 0;
   height: 100%;
 }
+.kc-workspaces > .kc-tab-add {
+  margin-bottom: 4px;
+}
+.kc-workspaces > .kc-workspace-divider {
+  align-self: center;
+  max-height: 16px;
+  margin-inline: 4px;
+}
+.kc-workspace-mark {
+  display: inline-flex;
+  flex: none;
+}
 .kc-workspace-strip {
   display: flex;
   align-items: flex-end;
@@ -401,9 +412,13 @@
   align-items: center;
   flex: 0 0 auto;
   width: max-content;
-  max-width: 148px;
+  height: calc(var(--workspace-control-height) + 6px);
+  max-width: 180px;
+  gap: 4px;
   padding: 0 4px 0 8px;
-  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: var(--radius-overlay) var(--radius-overlay) 0 0;
   color: var(--ink-300);
   background: transparent;
   transition:
@@ -411,21 +426,23 @@
     background-color var(--dur-hover) var(--ease-hover);
 }
 
-.kc-tab-shell:not(.active, :hover, :focus-within) .kc-tab-close {
-  opacity: 0;
-}
-@media (hover: none) {
-  .kc-tab-shell:not(.active, :hover, :focus-within) .kc-tab-close {
-    opacity: 1;
-  }
-}
 .kc-tab-shell:hover {
   color: var(--ink-200);
   background: var(--alpha-white-2);
 }
 .kc-tab-shell.active {
   color: var(--seg-on-ink);
-  background: var(--seg-on-bg);
+  background: var(--kc-surface);
+  border-color: var(--line-100);
+}
+:root[data-theme='graphite'] .kc-topbar {
+  background: var(--bg-100);
+}
+:root[data-theme='graphite'] .kc-tab-shell.active {
+  background: var(--glass-bg);
+}
+.kc-tab-shell.active .kc-tab-name {
+  font-weight: 600;
 }
 .kc-tab-shell[data-workspace-tab],
 .kc-tab-shell[data-workspace-tab] .kc-tab {
@@ -513,13 +530,7 @@
   background: var(--alpha-white-4);
   color: var(--ink-100);
 }
-/* 「.」快捷菜单的定位锚（#726）：零宽，紧贴在「+」前面，只给弹层找位置，不聚焦、不读屏。 */
-.kc-quick-anchor {
-  flex: 0 0 0;
-  width: 0;
-  height: 28px;
-  outline: 0;
-}
+
 /* 「+ › 新面板」菜单头（#726）：本工作区的面板数。 */
 .kc-add-menu-head {
   color: var(--ink-300);
