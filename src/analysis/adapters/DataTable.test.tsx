@@ -110,11 +110,7 @@ describe('分析表的列优先级（#2274，KatanaUI#122）', () => {
       })),
     ]
     const manyRows = [
-      Object.fromEntries([
-        ['name', '模拟股'],
-        ['changePercent', 0.1],
-        ...many.slice(2).map((c) => [c.key, '示例']),
-      ]),
+      Object.fromEntries([['name', '模拟股'], ['changePercent', 0.1], ...many.slice(2).map((c) => [c.key, '示例'])]),
     ]
     const html = render(
       <DataTable
