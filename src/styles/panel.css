@@ -520,7 +520,7 @@
   border: 0;
 }
 .kc-settings-window .kc-dock-title {
-  font-size: 20px;
+  font-size: var(--text-title-size);
 }
 .kc-settings-window .k-rail {
   flex-basis: 206px;
@@ -534,7 +534,7 @@
   min-height: 40px;
   border-radius: 8px;
   color: var(--ink-100);
-  font-size: 14px;
+  font-size: var(--text-body-size);
 
   &[aria-selected='true'] {
     background: var(--alpha-white-5);
