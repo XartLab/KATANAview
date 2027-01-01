@@ -229,8 +229,9 @@ export function SealBoardView(props: SealBookProps) {
           label={t`池子`}
           value={side}
           options={[
-            ['up', t`涨停 ${upCount}`],
-            ['down', t`跌停 ${props.rows.length - upCount}`],
+            // 这张表连炸板、翘板的也列，比别处的「涨停 77」多：写「触及」，免得像两个数对不上。
+            ['up', t`触及涨停 ${upCount}`],
+            ['down', t`触及跌停 ${props.rows.length - upCount}`],
           ]}
           onValue={(value) => {
             setPulled(null)

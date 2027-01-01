@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Analysis panels open without jumping.** A panel now waits up to half a second for its data and shows everything together, and blocks that are still loading keep their space, so charts, notes and tables no longer slide down as numbers arrive."
+time: 2027-01-01T09:30:00Z

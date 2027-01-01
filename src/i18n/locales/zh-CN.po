@@ -24130,6 +24130,7 @@ msgstr "没有数"
 #: src/analysis/adapters/DistributionChart.tsx
 #: src/analysis/adapters/MarketHeat.tsx
 #: src/analysis/adapters/PulseView.tsx
+#: src/analysis/functions.ts
 #: src/ui/ReasonText.tsx
 msgid "没有数据"
 msgstr "没有数据"
@@ -24952,10 +24953,6 @@ msgstr "涨停 {0} 家、跌停 {1} 家、炸板 {2} 家，封板率 {3}，最�
 #: src/analysis/adapters/LimitDeskView.tsx
 msgid "涨停 {sealed} · 炸板 {broken}"
 msgstr "涨停 {sealed} · 炸板 {broken}"
-
-#: src/analysis/adapters/SealBoardView.tsx
-msgid "涨停 {upCount}"
-msgstr "涨停 {upCount}"
 
 #: src/analysis/cycle-tools.ts
 msgid "涨停 = 收盘在涨停价；炸板 = 摸到未封住；断板 = 昨天在梯队、今天两者皆非；跌停同理。组头「封住 k/n」= 本档封住数/候选数。停牌不打断连板。"
@@ -29382,6 +29379,15 @@ msgstr "解绑「{name}」？这台电脑上存的密钥会删掉。"
 msgid "解绑账户…"
 msgstr "解绑账户…"
 
+#: src/analysis/adapters/SealBoardView.tsx
+msgid "触及涨停 {upCount}"
+msgstr "触及涨停 {upCount}"
+
+#. placeholder {0}: props.rows.length - upCount
+#: src/analysis/adapters/SealBoardView.tsx
+msgid "触及跌停 {0}"
+msgstr "触及跌停 {0}"
+
 #: src/shell/alerts/AlertDialog.tsx
 msgid "触发"
 msgstr "触发"
@@ -30557,11 +30563,6 @@ msgstr "跌 5% 以上"
 #: src/analysis/review-tools.ts
 msgid "跌停"
 msgstr "跌停"
-
-#. placeholder {0}: props.rows.length - upCount
-#: src/analysis/adapters/SealBoardView.tsx
-msgid "跌停 {0}"
-msgstr "跌停 {0}"
 
 #: src/analysis/ashare-tools.ts
 #: src/connections/sources/dataset-names.ts

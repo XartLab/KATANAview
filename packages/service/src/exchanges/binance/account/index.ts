@@ -63,6 +63,10 @@ export function createBinanceAccounts(options: {
         reserve: () => Math.min(connected.size * CLEAR_WEIGHT[product], capacityOf(product) / 2),
       })
     const limiters = { spot: limiter('spot'), perp: limiter('perp') }
+    const sapiIp = createLimiter({
+      capacity: Math.floor(BINANCE_RULES[env].pools.sapiIp!.limit * WEIGHT_HEADROOM),
+      windowMs: 60_000,
+    })
     const rules = createRulesBook(
       async (product) => {
         const body = await createRestClient({
@@ -81,7 +85,7 @@ export function createBinanceAccounts(options: {
       },
       (message, error) => log(`${message} ${error instanceof Error ? error.message : ''}`),
     )
-    return { endpoints, limiters, rules, connected }
+    return { endpoints, limiters, sapiIp, rules, connected }
   }
   const made = new Map<ExchangeEnv, ReturnType<typeof environment>>()
   const environmentOf = (env: ExchangeEnv) => {

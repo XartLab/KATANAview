@@ -24130,6 +24130,7 @@ msgstr "No data"
 #: src/analysis/adapters/DistributionChart.tsx
 #: src/analysis/adapters/MarketHeat.tsx
 #: src/analysis/adapters/PulseView.tsx
+#: src/analysis/functions.ts
 #: src/ui/ReasonText.tsx
 msgid "没有数据"
 msgstr "No data"
@@ -24952,10 +24953,6 @@ msgstr "{0} limit-ups, {1} limit-downs, {2} broken limit-ups, {3} seal rate, hig
 #: src/analysis/adapters/LimitDeskView.tsx
 msgid "涨停 {sealed} · 炸板 {broken}"
 msgstr "Limit-up {sealed} · Broken {broken}"
-
-#: src/analysis/adapters/SealBoardView.tsx
-msgid "涨停 {upCount}"
-msgstr "Limit-up {upCount}"
 
 #: src/analysis/cycle-tools.ts
 msgid "涨停 = 收盘在涨停价；炸板 = 摸到未封住；断板 = 昨天在梯队、今天两者皆非；跌停同理。组头「封住 k/n」= 本档封住数/候选数。停牌不打断连板。"
@@ -29382,6 +29379,15 @@ msgstr ""
 msgid "解绑账户…"
 msgstr ""
 
+#: src/analysis/adapters/SealBoardView.tsx
+msgid "触及涨停 {upCount}"
+msgstr ""
+
+#. placeholder {0}: props.rows.length - upCount
+#: src/analysis/adapters/SealBoardView.tsx
+msgid "触及跌停 {0}"
+msgstr ""
+
 #: src/shell/alerts/AlertDialog.tsx
 msgid "触发"
 msgstr "Trigger"
@@ -30557,11 +30563,6 @@ msgstr "Down 5% or more"
 #: src/analysis/review-tools.ts
 msgid "跌停"
 msgstr "Limit down"
-
-#. placeholder {0}: props.rows.length - upCount
-#: src/analysis/adapters/SealBoardView.tsx
-msgid "跌停 {0}"
-msgstr ""
 
 #: src/analysis/ashare-tools.ts
 #: src/connections/sources/dataset-names.ts
