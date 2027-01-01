@@ -19831,7 +19831,7 @@ msgid "service.trading.spotChanged"
 msgstr "The amounts or resting orders just changed; nothing was sold. Confirm again with the new figures"
 
 #. js-lingui-explicit-id
-#: packages/service/src/trading/paper-strategy-orders.ts
+#: packages/service/src/trading/paper-strategies.ts
 msgid "service.paper.dust"
 msgstr ""
 
@@ -23037,6 +23037,11 @@ msgstr "The stop price rounds to 0; use a smaller stop loss %"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.stopLossSide"
 msgstr "The stop-loss price must be {direction} the entry price {reference}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.missingStop"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/orders.ts

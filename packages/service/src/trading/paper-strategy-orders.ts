@@ -22,7 +22,14 @@ import type { PineExit, PineTarget } from '@katanaview/pine-wasm'
 type Request = Parameters<ExecutionGateway['place']>[0]
 type Leg = 'takeProfit' | 'stopLoss'
 export type Entry = { key: number; id: string; comment: string; target: number; exits: PineExit[] }
-type Place = { client: string; request: Request; reduce: boolean; protection?: Leg; flip?: Entry }
+type Place = {
+  client: string
+  request: Request
+  reduce: boolean
+  protection?: Leg
+  flip?: Entry
+  replacements?: Cover[]
+}
 type Cover = { client: string; qty: string }
 type Cancel = { client: string; cancel: string; replacements?: Cover[] }
 export type Action = Place | Cancel | { allocation: StrategyAllocation; replacements: Cover[] }
@@ -326,8 +333,9 @@ export function desiredOrders(run: Run, held: Holding, mode: Mode, flip?: Entry)
 }
 
 /** 条件和活量没变就保留原单，含已触发的部分成交单。改保护用先挂后撤。 */
-export function diffOrders(run: Run, working: Order[], desired: Desired): Action[] {
+export function diffOrders(run: Run, working: Order[], desired: Desired, retryStops = false): Action[] {
   const keep = new Set(desired.retain)
+  const actions: Action[] = []
   const guards: Place[] = []
   const submit: Place[] = []
   const cancelEntries: Cancel[] = []
@@ -348,15 +356,26 @@ export function diffOrders(run: Run, working: Order[], desired: Desired): Action
         o.price === (request.price ?? null) &&
         o.stopPrice === (request.stopPrice ?? null),
     )
+    let client = current?.clientId ?? order.client
     if (current) keep.add(current.id)
-    else if (protection) guards.push(order)
-    else submit.push(order)
+    else if (!protection) submit.push(order)
+    else if (retryStops && protection === 'stopLoss') {
+      // 写命令按委托号缓存拒单。只给仍缺的止损换号，保留批次、OCO 和原入场意图。
+      client = family + digest(`${order.client}:${run.revision}`)
+      guards.push({ ...order, client })
+    } else guards.push(order)
     if (protection) {
       const required = protection === 'stopLoss' ? stops : limits
-      required.push({ client: current?.clientId ?? order.client, qty: request.qty })
+      required.push({ client, qty: request.qty })
     }
   }
   for (const old of working) {
+    // 同实例的只减仓单共享可平量。只有反向普通入场需要先让位，即使日亏停机前原本要保留它。
+    // 旧保护绝不让位，仍等新保护确认；脚本还要的反手由 submit 按最新目标恢复。
+    if (!old.exit && !old.reduceOnly && old.side === guards[0]?.request.side) {
+      actions.push(cancel(run, old))
+      continue
+    }
     if (keep.has(old.id)) continue
     const remove = cancel(run, old)
     if (!old.exit) cancelEntries.push(remove)
@@ -365,10 +384,17 @@ export function diffOrders(run: Run, working: Order[], desired: Desired): Action
       retire.push(remove)
     }
   }
-  const actions: Action[] = [...guards]
+  actions.push(...guards)
   if (desired.allocation) actions.push({ allocation: desired.allocation, replacements: stops })
-  return [...actions, ...retire, ...cancelEntries, ...submit]
+  actions.push(...retire, ...cancelEntries)
+  for (const order of submit) {
+    // 止损被拒时先不加仓或反手，纯平仓仍可执行。
+    actions.push(stops.length && (!order.reduce || order.flip) ? { ...order, replacements: stops } : order)
+  }
+  return actions
 }
+
+export class MissingStop extends Error {}
 
 /** 对账后只看真实在场余量。共享同批上限的止损不能累加成另一批的保护。 */
 export function verifyOrders(desired: Desired, held: Holding) {
@@ -376,6 +402,7 @@ export function verifyOrders(desired: Desired, held: Holding) {
   const side = net.gt(0) ? 'sell' : 'buy'
   const covered = new Map<number, Dec>()
   let reducing = ZERO
+  let invalid: Error | undefined
   for (const order of working) {
     if (!order.exit) {
       if (order.reduceOnly && order.type === 'market' && order.side === side) reducing = reducing.plus(live(order))
@@ -385,13 +412,15 @@ export function verifyOrders(desired: Desired, held: Holding) {
         (!desired.allowEntry ||
           !desired.orders.some((item) => !item.reduce && order.clientId?.startsWith(item.client.split('.')[0] + '.')))
       )
-        throw new Error(`unexpected entry ${order.id}`)
+        invalid ??= new Error(`unexpected entry ${order.id}`)
       continue
     }
     const leg = strategyLeg(order.clientId)
     const lot = leg && lots?.get(leg.key)
-    if (!leg || leg.kind !== 'guard' || !lot || !order.reduceOnly || order.side !== side || live(order).gt(lot.qty))
-      throw new Error(`invalid protection ${order.id}`)
+    if (!leg || leg.kind !== 'guard' || !lot || !order.reduceOnly || order.side !== side || live(order).gt(lot.qty)) {
+      invalid ??= new Error(`invalid protection ${order.id}`)
+      continue
+    }
     if (order.exit.leg === 'stopLoss') covered.set(leg.key, (covered.get(leg.key) ?? ZERO).plus(live(order)))
   }
   for (const item of desired.orders) {
@@ -403,20 +432,23 @@ export function verifyOrders(desired: Desired, held: Holding) {
         !working.some(
           (o) =>
             o.exit?.leg === 'stopLoss' &&
+            o.reduceOnly &&
+            o.side === side &&
             o.ocoGroupId === request.ocoGroupId &&
             o.stopPrice &&
             (side === 'sell' ? dec(o.stopPrice).gte(price) : dec(o.stopPrice).lte(price)) &&
             live(o).gte(request.qty),
         )
       )
-        throw new Error(`missing stop ${key} ${request.qty} @ ${request.stopPrice}`)
+        throw new MissingStop(`missing stop ${key} ${request.qty} @ ${request.stopPrice}`)
     }
   }
-  if (reducing.lt(desired.reduceBy)) throw new Error(`missing reduction ${desired.reduceBy.minus(reducing).toFixed()}`)
   for (const key of desired.protectedLots) {
     const lot = lots?.get(key)
-    if (!lot || (covered.get(key) ?? ZERO).lt(lot.qty)) throw new Error(`uncovered allocation ${key}`)
+    if (!lot || (covered.get(key) ?? ZERO).lt(lot.qty)) throw new MissingStop(`uncovered allocation ${key}`)
   }
+  if (invalid) throw invalid
+  if (reducing.lt(desired.reduceBy)) throw new Error(`missing reduction ${desired.reduceBy.minus(reducing).toFixed()}`)
   let total = ZERO
   for (const lot of lots?.values() ?? []) total = total.plus(lot.qty)
   if (!total.eq(net.abs())) throw new Error('strategy allocations differ from position')

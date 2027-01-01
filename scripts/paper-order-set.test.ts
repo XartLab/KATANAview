@@ -138,12 +138,12 @@ if bar_index == 3
     strategy.entry("B", strategy.long)
     strategy.exit("Y", "B", stop=59500)
 `
-it('换仓止损被拒时旧单仍可成交，重试时先确认新单在场才撤旧单', async () => {
-  let reject = false
+it.each([false, true])('换仓新止损确认后才撤旧单，持续拒单时旧单仍可成交，连续拒单=%s', async (persistent) => {
+  let attempts = 0
   const updates: string[] = []
   const bars = flat(8)
   const env = await rig(bars, ':memory:', bars[0]![0], {
-    reject: (type) => type === 'stop' && reject,
+    reject: (type) => type === 'stop' && ++attempts >= 2 && (persistent || attempts === 2),
     onOrder: (o) => {
       if (o.exit?.leg === 'stopLoss') updates.push(`${o.stopPrice}:${o.state}`)
     },
@@ -151,12 +151,17 @@ it('换仓止损被拒时旧单仍可成交，重试时先确认新单在场才�
   clean.push(env.close)
   await env.start(switched)
   for (let i = 0; i < 3; i++) await env.closeBar(i)
-  reject = true
   await env.closeBar(3)
   expect(updates).toContain('58000:working')
-  expect(updates).not.toContain('58000:canceled')
-  reject = false
-  await env.closeBar(4)
+  expect(attempts).toBe(3)
+  if (persistent) {
+    expect(updates).not.toContain('58000:canceled')
+    expect(env.row()).toMatchObject({ state: 'stopped', lastAction: { id: 'service.paper.missingStop' } })
+    await env.print(57900)
+    expect(env.net()).toBeCloseTo(0)
+    return
+  }
+  expect(env.row()?.state).toBe('running')
   expect(updates.indexOf('59500:working')).toBeGreaterThan(-1)
   expect(updates.indexOf('58000:canceled')).toBeGreaterThan(updates.indexOf('59500:working'))
   await env.print(59400)

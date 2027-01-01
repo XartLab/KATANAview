@@ -19831,7 +19831,7 @@ msgid "service.trading.spotChanged"
 msgstr "数量或挂单刚变了，没有卖；照新的重新确认"
 
 #. js-lingui-explicit-id
-#: packages/service/src/trading/paper-strategy-orders.ts
+#: packages/service/src/trading/paper-strategies.ts
 msgid "service.paper.dust"
 msgstr "数量按步长取整后为零，未下单"
 
@@ -23037,6 +23037,11 @@ msgstr "止损价取整后是 0，止损 % 设小一点"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.stopLossSide"
 msgstr "止损价要{direction}入场价 {reference}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.missingStop"
+msgstr "止损补挂失败，请立即检查持仓和止损单"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/orders.ts

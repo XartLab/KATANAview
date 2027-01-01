@@ -10,6 +10,7 @@ import {
   cancel,
   desiredOrders,
   diffOrders,
+  MissingStop,
   verifyOrders,
   type Desired,
   type Entry,
@@ -124,11 +125,8 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
     run.revision = (run.revision ?? 0) + 1
     if (!run.frame) return
     const desired = desiredOrders(run, held, 'protect')
-    run.queue = diffOrders(run, held.working, desired)
     const reason = run.lastAction
-    save()
-    drain(run, true)
-    audit(run, desired)
+    if (!reconcile(run, held, desired, true)) return
     run.lastAction = reason
     save()
   }
@@ -154,7 +152,7 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
       if (snapshot.today.lte(-run.input.dailyLoss)) {
         // 当笔成交可能正好触线。只同步实仓保护，绝不执行队列里的入场或反手开仓腿。
         protect(run, snapshot)
-        halt(run, /*i18n*/ { id: 'service.paper.loss', message: '已到单日亏损上限' })
+        if (run.state === 'running') halt(run, /*i18n*/ { id: 'service.paper.loss', message: '已到单日亏损上限' })
         return null
       }
     }
@@ -213,25 +211,47 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
       changed()
     }
   }
-  function audit(run: Run, desired: Desired) {
-    const actual = facts(run)
-    if (!actual || run.queue.length) return
-    try {
-      verifyOrders(desired, actual)
-    } catch (error) {
-      deps.log('paper strategy reconciliation', error)
-      run.lastAction = String(error)
+  function reconcile(run: Run, held: Holding, desired: Desired, protecting = false) {
+    // 同一笔行情只补一次。保留原目标，避免撤掉旧入场后丢失非本根新报的反手。
+    let retry = false
+    for (;;) {
+      run.queue = diffOrders(run, held.working, desired, retry)
       save()
+      drain(run, protecting)
+      if (!protecting && run.state !== 'running') return false
+      const actual = facts(run)
+      if (!actual || run.queue.length) return true
+      try {
+        verifyOrders(desired, actual)
+        return true
+      } catch (error) {
+        deps.log('paper strategy reconciliation', error)
+        if (!(error instanceof MissingStop)) {
+          run.lastAction = String(error)
+          save()
+          return true
+        }
+        if (retry) {
+          halt(
+            run,
+            /*i18n*/ {
+              id: 'service.paper.missingStop',
+              message: '止损补挂失败，请立即检查持仓和止损单',
+            },
+          )
+          return false
+        }
+        retry = true
+        held = actual
+        run.revision = (run.revision ?? 0) + 1
+      }
     }
   }
   function commit(run: Run, held: Holding, mode: 'close' | 'offline' | 'fill', flip?: Entry) {
     const desired = desiredOrders(run, held, mode, flip)
-    run.queue = diffOrders(run, held.working, desired)
     if (desired.dust) run.lastAction = /*i18n*/ { id: 'service.paper.dust', message: '数量按步长取整后为零，未下单' }
     if (mode !== 'fill') delete run.resume
-    save()
-    drain(run)
-    audit(run, desired)
+    if (!reconcile(run, held, desired)) return
     if (run.flips && !run.queue.length) {
       const working = facts(run)?.working ?? []
       for (const client of Object.keys(run.flips))
