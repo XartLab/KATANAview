@@ -79,7 +79,7 @@ const BLOOM_MS = 620
 const BLOOM_STAGGER = 0.55
 /** 走势还没到：再等这么久就不等了。 */
 const CHART_WAIT_MS = 1500
-/** 点一下或按键：剩下的写字和停顿按这个倍数走完。 */
+/** 点一下或按键：剩下的写字和停顿按这个倍数走完，后半段两倍。 */
 const HURRY = 6
 
 const distance = (a: Point, b: Point) => Math.hypot(b[0] - a[0], b[1] - a[1])
@@ -407,7 +407,7 @@ export function playHello(
         }
       }
     } else if (route) {
-      unwound += delta
+      unwound += rate > 1 ? delta * 2 : delta
       const t = clamp(unwound / UNWIND_MS)
       const grow = (unwound - UNWIND_MS * 0.9) / BLOOM_MS
       context.globalAlpha = 1 - clamp(grow * 1.3 - 0.1)
