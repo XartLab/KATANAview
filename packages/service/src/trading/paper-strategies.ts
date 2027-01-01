@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ExecutionGateway } from '@katanaview/execution'
-import { dec, ZERO, unrealizedPnl, type Account, type InstrumentInput } from '@katanaview/ledger'
+import { dec, strategyLeg, ZERO, unrealizedPnl, type Account, type InstrumentInput } from '@katanaview/ledger'
 import { parseFrame } from '@katanaview/market/frames'
 import { localClock } from '@katanaview/market/rules'
 import type { PaperInstance, PaperStrategy, TradingResult } from '@katanaview/market/wire/trading'
+import { parseJsonUnknown } from '../safe-json.ts'
 import { endOf, paperBars, type PaperBars } from './paper-bars.ts'
 import { cancel, reconcile, type Holding, type Run } from './paper-strategy-orders.ts'
 import { targets } from './paper-targets.ts'
@@ -13,7 +14,7 @@ export { preparePine } from './paper-targets.ts'
 
 const KEY = 'katana.paper.strategies'
 const locked = /*i18n*/ { id: 'service.paper.lock', message: '交易已锁定' }
-type Session = { stream: PaperBars; tick: () => void; busy: boolean }
+type Session = { stream: PaperBars; tick: () => void; busy: boolean; pending: boolean }
 type Dependencies = {
   scope: ReplayScope
   venues: readonly string[]
@@ -38,7 +39,7 @@ export interface PaperStrategies {
 export function createPaperStrategies(deps: Dependencies): PaperStrategies {
   const { scope, venues, gateway, store, write, changed } = deps
   const sessions = new Map<string, Session>()
-  const runs = JSON.parse(store.kv.getItem(KEY) ?? '[]') as Run[]
+  const runs = parseJsonUnknown(store.kv.getItem(KEY) ?? '[]') as Run[]
   const quotes = new Map<string, string>()
   const now = () => scope.clock.now()
   const day = () => localClock(now(), 'Asia/Shanghai').date
@@ -63,7 +64,6 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
     if (!spec || !active(account)) return null
     const { net, working, exposure } = gateway.paperPosition(account, instrument, run.id)
     const price = quotes.get(instrument) ?? run.closePrice ?? null
-    const average = exposure?.position.avgPrice ?? null
     let pnl = exposure?.realized ?? ZERO
     if (exposure) {
       const mark = unrealizedPnl(
@@ -80,11 +80,18 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
       for (const [currency, fee] of exposure.fees)
         pnl = pnl.minus(currency === spec.base && currency !== spec.quote && price ? fee.times(price) : fee)
     }
-    return { net, working, spec, average, today: !net.isZero() && !price ? null : pnl.minus(run.baseline) }
+    return {
+      net,
+      working,
+      spec,
+      lots: exposure?.lots,
+      last: exposure?.last,
+      today: !net.isZero() && !price ? null : pnl.minus(run.baseline),
+    }
   }
   function stopEntries(run: Run, outer = false) {
     for (const order of facts(run)?.working ?? []) {
-      if (order.reduceOnly || order.exit) continue
+      if (order.exit || (order.reduceOnly && strategyLeg(order.clientId)?.kind !== 'reverse')) continue
       const send = () => gateway.cancel(order.id, 'engine', { instance: run.id, state: 'stopped' })
       const reply = outer ? send() : write(cancel(run, order).client, send)
       if (!reply.ok) deps.log('paper strategy cancel', reply.message)
@@ -99,6 +106,16 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
     detach(run.id)
     if (!estop) stopEntries(run, outer)
     changed()
+  }
+  function protect(run: Run, held: Holding) {
+    if (held.last) run.lastFill = held.last.id
+    run.revision = (run.revision ?? 0) + 1
+    run.queue = reconcile(run, held, 'protect')
+    const reason = run.lastAction
+    save()
+    drain(run, true)
+    run.lastAction = reason
+    save()
   }
   function check(run: Run) {
     if (run.state !== 'running') return null
@@ -120,20 +137,28 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
         save()
       }
       if (snapshot.today.lte(-run.input.dailyLoss)) {
+        // 当笔成交可能正好触线。只同步实仓保护，绝不执行队列里的入场或反手开仓腿。
+        protect(run, snapshot)
         halt(run, /*i18n*/ { id: 'service.paper.loss', message: '已到单日亏损上限' })
         return null
       }
     }
     return snapshot
   }
-  function drain(run: Run) {
+  function drain(run: Run, protecting = false) {
     while (run.queue.length) {
-      const held = check(run)
+      const held = protecting ? facts(run) : check(run)
       if (!held) return
       const action = run.queue[0]!
       const call = { instance: run.id, state: run.state, clientOrderId: action.client, paperStrategy: true }
       const known = gateway.engineOrderId(run.input.account, run.id, action.client)
-      if ('cancel' in action && action.replacement && !held.working.some((o) => o.clientId === action.replacement)) {
+      if (
+        'cancel' in action &&
+        action.replacements?.some(
+          ({ client, qty }) =>
+            !held.working.some((o) => o.clientId === client && dec(o.qty).minus(o.filledQty).gte(qty)),
+        )
+      ) {
         // 换单被拒或新腿已不在场，原保护继续有效。
       } else if (known)
         run.lastAction = /*i18n*/ { id: 'service.paper.known', message: '已核对 {order}', values: { order: known } }
@@ -172,36 +197,27 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
   }
   function filled(run: Run, held: Holding) {
     if (!run.frame || run.queue.length) return
-    const { account, instrument } = run.input
-    const last = gateway.paperPosition(account, instrument, run.id).exposure?.last
+    const { last } = held
     if (!last || last.id === run.lastFill) return
     const flip = run.flips?.[last.client]
-    if (last.client.startsWith('e') && !held.net.isZero() && !flip) {
-      const key = Number(last.client.slice(1, last.client.indexOf('.')))
-      const hit = run.frame.pending.find((e) => e.key === key)
-      if (hit)
-        run.frame.pending = run.frame.pending.filter((e) => e.key === key || !hit.cancel || e.cancel !== hit.cancel)
-      run.entered = key
+    const leg = strategyLeg(last.client)
+    if (leg?.kind === 'entry' && held.lots?.has(leg.key)) {
+      const hit = run.frame.pending.find((e) => e.key === leg.key)
+      if (hit?.cancel) run.frame.pending = run.frame.pending.filter((e) => e.key === leg.key || e.cancel !== hit.cancel)
     }
     run.lastFill = last.id
     run.revision = (run.revision ?? 0) + 1
-    if (last.group && last.exit) {
-      const spent = (run.spent ??= {})
-      spent[last.group] = dec(spent[last.group] ?? '0')
-        .plus(last.qty)
-        .toFixed()
-    }
     const fresh = now() <= (run.expires ?? run.cursor) && !sessions.get(run.id)?.stream.down()
     run.queue = reconcile(run, held, 'fill', fresh ? flip : undefined)
-    if (held.net.isZero()) {
-      delete run.spent
-      delete run.flips
-      delete run.entered
-    }
+    if (held.net.isZero()) delete run.flips
     commit(run)
   }
   async function advance(run: Run, session: Session) {
-    if (session.stream.blocked() || session.busy) return
+    if (session.stream.blocked()) return
+    if (session.busy) {
+      session.pending = true
+      return
+    }
     session.busy = true
     try {
       const { input } = run
@@ -258,6 +274,10 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
       if (!session.stream.blocked()) run.lastAction = String(error)
     } finally {
       session.busy = false
+      if (session.pending) {
+        session.pending = false
+        void advance(run, session)
+      }
     }
   }
   function attach(run: Run) {
@@ -272,7 +292,7 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
       () => void advance(run, session),
       changed,
     )
-    const session: Session = { stream, busy: false, tick: () => {} }
+    const session: Session = { stream, busy: false, pending: false, tick: () => {} }
     sessions.set(run.id, session)
     session.tick = stream.start(deps.log)
   }
@@ -370,6 +390,12 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
       quotes.set(instrument, price)
       for (const run of runs)
         if (run.input.instrument === instrument) {
+          if (run.state === 'stopped') {
+            const held = facts(run)
+            if (held?.last && held.last.id !== run.lastFill && held.working.some((order) => order.exit))
+              protect(run, held)
+            continue
+          }
           const held = check(run)
           if (held) filled(run, held)
         }

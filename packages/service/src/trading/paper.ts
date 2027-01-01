@@ -134,12 +134,7 @@ export function createPaper(
           shownAt = print.time
           accepted.push(marked(print))
         }
-        if (afterPrint) {
-          for (const print of accepted) {
-            onPrints([print])
-            afterPrint(instrument, print.price)
-          }
-        } else if (accepted.length) onPrints(accepted)
+        if (accepted.length) onPrints(accepted)
       },
       (up) => {
         judge.link(instrument, 'last', up)
@@ -163,7 +158,14 @@ export function createPaper(
     bookQuote: (instrument, account) => books.get(instrument)?.(account),
     now: () => scope.clock.now(),
     judge,
-    tape: (instrument, onPrints, onState, resting) => {
+    tape: (instrument, match, onState, resting) => {
+      const onPrints = (prints: RawPrint[]) => {
+        if (!afterPrint) return match(prints)
+        for (const print of prints) {
+          match([print])
+          if (!print.reference) afterPrint(instrument, print.price)
+        }
+      }
       const sourceId = sourceOf(scope, allowed, instrument)
       const source = sourceId ? scope.resolve(sourceId, scope.clock) : null
       if (!source) return () => {}

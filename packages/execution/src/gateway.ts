@@ -3,6 +3,7 @@ import { createStore } from '@tanstack/store'
 import { validSlice, followPrice, newSlice } from './slice.ts'
 import {
   advanceStop,
+  strategyLeg,
   trailOrigin,
   dayWindow,
   localClock,
@@ -2142,7 +2143,7 @@ export function createGateway(deps: GatewayDeps) {
 
   /** 把请求校验成可以下的单；不写任何东西。 */
   /** clearing：平仓单，这个品种挂着的单检查通过以后都会先撤掉，不占额度。 */
-  function prepare(request: unknown, clearing = false): Prepared | GatewayResult {
+  function prepare(request: unknown, clearing = false, engine?: EngineCall): Prepared | GatewayResult {
     if (!isRecord(request))
       return reject('invalid', /*i18n*/ { id: 'execution.invalid.orderRequestNotObject', message: '下单请求不是对象' })
     const account = accountOf(request.account)
@@ -2337,7 +2338,13 @@ export function createGateway(deps: GatewayDeps) {
         )
     }
     const checked = rules.submit(
-      'place',
+      account.source === 'paper' &&
+        engine?.paperStrategy &&
+        engine.protection &&
+        engine.reduceOnly &&
+        request.reduceOnly === true
+        ? 'protection'
+        : 'place',
       { account, target, spec },
       { instrument: spec.ref, side: request.side, type, qty, price, stopPrice },
       {
@@ -3143,6 +3150,8 @@ export function createGateway(deps: GatewayDeps) {
     const ids = new Set(positionExits(accountId, instrument).map((order) => order.id))
     return ordersOf(accountId).filter((order) => {
       if (!isLiveOrder(order) || order.instrument !== instrument) return false
+      if (account?.source === 'paper' && order.by === 'strategy' && strategyLeg(order.clientId)?.kind === 'reverse')
+        return false
       const stop = order.type === 'stop' || order.type === 'stop_limit'
       return (
         ids.has(order.id) ||
@@ -3537,7 +3546,13 @@ export function createGateway(deps: GatewayDeps) {
         specOf: specOfVenue,
         reduceRoom,
         onAccepted,
-        paper: { rules: deps.paper.rules, lookup, judge: deps.paper.feed.judge, bookQuote: deps.paper.feed.bookQuote },
+        paper: {
+          rules: deps.paper.rules,
+          lookup,
+          judge: deps.paper.feed.judge,
+          bookQuote: deps.paper.feed.bookQuote,
+          reduction: (id) => ledger.strategies().reduction(id),
+        },
         paperCash: ({ accountId, orderIds }) => {
           const account = accountOf(accountId)
           return account?.paper ? paperAvailable(account, orderIds) : null
@@ -3863,7 +3878,7 @@ export function createGateway(deps: GatewayDeps) {
     )
 
   function screenOrder(request: OrderRequest, write = true, engine?: EngineCall) {
-    const prepared = prepare(request)
+    const prepared = prepare(request, false, engine)
     const locked = lockEngaged()
     if (!('account' in prepared)) return (locked ? lockGate(null) : null) ?? prepared
     const { account, spec, venue: target } = prepared
@@ -3888,7 +3903,7 @@ export function createGateway(deps: GatewayDeps) {
       if (invalid) return invalid
     }
     if (explicit) {
-      const grows = reduceOnlyBlock(prepared, side)
+      const grows = reduceOnlyBlock(prepared, side, undefined, engine)
       if (grows) return grows
     }
     const risk = guard.assess(
@@ -3939,6 +3954,7 @@ export function createGateway(deps: GatewayDeps) {
     prepared: Pick<Prepared, 'account' | 'spec' | 'price' | 'stopPrice' | 'qty' | 'takeProfit' | 'stopLoss'>,
     side: Side,
     omit?: string,
+    engine?: EngineCall,
   ): GatewayResult | null {
     if (prepared.takeProfit !== null || prepared.stopLoss !== null)
       return reject('invalid', /*i18n*/ { id: 'execution.reduceOnly.noExits', message: '只减仓的单不能带止盈止损' })
@@ -3959,7 +3975,9 @@ export function createGateway(deps: GatewayDeps) {
     // 市价平仓不跟只减仓的止损抢额度：止损没触发前不占可平量，触发时按剩下的仓位减量
     const guards =
       prepared.price === null && prepared.stopPrice === null ? guardsOf(account.id, spec.ref).map(({ id }) => id) : []
-    const others = reductionOrders(account).filter(({ id }) => !guards.includes(id))
+    const others = reductionOrders(account).filter(
+      (order) => !guards.includes(order.id) && !sharesExitRoom(account, order, engine),
+    )
     const resting = restingSameSideQty(others, account.id, spec.ref, side, omit)
     if (classifyPlace({ side, qty: dec(prepared.qty), withExits: false }, net, resting) === 'reduce') return null
     return reject(
@@ -4284,6 +4302,20 @@ export function createGateway(deps: GatewayDeps) {
     )
   }
 
+  // 只共用本机同一实例的只减仓额度。撮合在每次成交前再按批次扣减。
+  function sharesExitRoom(account: Account, order: Order, engine?: EngineCall) {
+    return (
+      account.source === 'paper' &&
+      engine?.paperStrategy &&
+      engine.reduceOnly &&
+      order.reduceOnly &&
+      ledger
+        .strategies()
+        .book(account.id, engine.instance ?? '')
+        ?.working.has(order.id)
+    )
+  }
+
   function instanceNet(account: Account, instrument: string, engine: EngineCall): Dec {
     const book = ledger.strategies().book(account.id, engine.instance ?? '')
     if (account.source !== 'paper' || !engine.paperStrategy) return book?.net.get(instrument) ?? ZERO
@@ -4405,7 +4437,12 @@ export function createGateway(deps: GatewayDeps) {
       price: prepared.price ?? prepared.stopPrice ?? prepared.venue.lastPrice(account, spec.ref),
       contractSize: dec(spec.contractSize),
       net: instanceNet(account, spec.ref, engine),
-      resting: restingSameSideQty(mine, account.id, spec.ref, request.side),
+      resting: restingSameSideQty(
+        mine.filter((order) => !sharesExitRoom(account, order, engine)),
+        account.id,
+        spec.ref,
+        request.side,
+      ),
     }
     const blocked = checkEngineOrder(engine, facts)
     if (blocked)

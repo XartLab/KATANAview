@@ -2,6 +2,7 @@
 import type { LedgerData } from './data.ts'
 import { dec, ZERO, type Dec } from './num.ts'
 import { pairFills, prepare, type PairResult, type FillIn } from './pairing.ts'
+import { StrategyLots, strategyLeg } from './strategy-lots.ts'
 import type { Changes, InstrumentSpec, Order, Trade } from './types.ts'
 
 type Position = PairResult['position']
@@ -9,7 +10,8 @@ type Exposure = {
   position: Position
   realized: Dec
   fees: Map<string, Dec>
-  last?: { id: string; client: string; qty: string; group: string | null; exit: boolean }
+  lots: StrategyLots
+  last?: { id: string; client: string }
 }
 type Book = {
   orders: Map<string, Order>
@@ -24,7 +26,7 @@ function emptyBook(): Book {
 }
 
 /** 只配对尚未平完的批次。历史损益已入账，不能把旧手续费再计一次。 */
-function applyFill(state: Exposure, fill: FillIn, spec: InstrumentSpec) {
+function applyFill(state: Exposure, fill: FillIn, spec: InstrumentSpec, order?: Order) {
   const open: FillIn[] = state.position.lots.map((lot) => ({
     id: lot.id,
     kind: 'opening',
@@ -37,6 +39,8 @@ function applyFill(state: Exposure, fill: FillIn, spec: InstrumentSpec) {
   }))
   open.push(fill)
   const paired = pairFills(open, spec)
+  state.lots.apply(dec(state.position.qty), dec(paired.position.qty), fill.price, order)
+  state.last = { id: fill.id, client: order?.clientId ?? '' }
   state.position = paired.position
   for (const money of paired.realizedPnl) state.realized = state.realized.plus(money.amount)
   for (const fee of paired.fees) state.fees.set(fee.currency, (state.fees.get(fee.currency) ?? ZERO).plus(fee.amount))
@@ -102,18 +106,15 @@ export class StrategyIndex {
     if (owner) {
       let state = owner.exposure.get(instrument)
       if (!state) {
-        state = { position: { qty: '0', avgPrice: null, lots: [] }, realized: ZERO, fees: new Map() }
+        state = {
+          position: { qty: '0', avgPrice: null, lots: [] },
+          realized: ZERO,
+          fees: new Map(),
+          lots: new StrategyLots(),
+        }
         owner.exposure.set(instrument, state)
       }
-      applyFill(state, trade, spec)
-      const order = orderId ? owner.orders.get(orderId) : undefined
-      state.last = {
-        id: trade.id,
-        client: order?.clientId ?? '',
-        qty: trade.qty,
-        group: order?.ocoGroupId ?? null,
-        exit: !!order?.exit,
-      }
+      applyFill(state, trade, spec, orderId ? owner.orders.get(orderId) : undefined)
     }
     // 每笔账户成交后收口，手平的旧仓不能在下一次同向开仓时复活。
     for (const book of this.accounts.get(accountId)?.values() ?? []) {
@@ -137,7 +138,6 @@ export class StrategyIndex {
         },
         spec,
       )
-      state.last = { id: trade.id, client: '', qty: qty.toFixed(), group: null, exit: true }
     }
   }
 
@@ -161,6 +161,19 @@ export class StrategyIndex {
 
   book(account: string, instance: string) {
     return this.accounts.get(account)?.get(instance)
+  }
+
+  /** 撮合逐张读取。同一批的保护和市价平仓共用实余量，反手最多平本实例。 */
+  reduction(id: string) {
+    const book = this.owners.get(id)
+    const order = book?.orders.get(id)
+    if (!order?.reduceOnly) return null
+    const leg = strategyLeg(order.clientId)
+    if (!leg || leg.kind === 'entry') return null
+    const state = book?.exposure.get(order.instrument)
+    const lot = leg.kind === 'reverse' ? undefined : state?.lots.get(leg.key)
+    const qty = leg.kind === 'reverse' ? dec(state?.position.qty ?? '0').abs() : (lot?.qty ?? ZERO)
+    return { lots: state?.lots, lot, qty }
   }
 
   history(instance?: string) {

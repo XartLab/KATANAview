@@ -51,7 +51,12 @@ export function paperBars(
     bars.set(bar.time, [bar.time, bar.open, bar.high, bar.low, bar.close, bar.volume])
   }
   function add(bar: Bar, received: number) {
-    if (bar.time < input.from || bars.has(bar.time)) return
+    if (bar.time < input.from) return
+    if (bars.has(bar.time)) {
+      const close = endOf(input, bar.time)
+      if (close > cursor()) next = Math.min(next, close)
+      return
+    }
     // 无定稿位的源以收盘后第一条更新为准。若没有更新，下一根出现时定稿上一根。
     if (bar.time > latest) {
       latest = bar.time
@@ -113,6 +118,7 @@ export function paperBars(
         if (abort.signal.aborted || disconnected === !live) return
         disconnected = !live
         generation++
+        if (disconnected) next = Math.min(next, now())
         if (live) refresh()
         changed()
       },

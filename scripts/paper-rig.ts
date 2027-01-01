@@ -35,7 +35,7 @@ export async function rig(
   bars: PineBar[],
   path = ':memory:',
   time = bars[0]![0],
-  opts: { onGetBars?: () => void; reject?: (type: string, reduce: boolean) => boolean } = {},
+  opts: { ashare?: boolean; onGetBars?: () => void; reject?: (type: string, reduce: boolean) => boolean } = {},
 ) {
   const clock = createManualClock(time)
   const set = clock.set
@@ -59,10 +59,28 @@ export async function rig(
       }),
     }),
   )
-  const feed = scope.resolve('sim', clock)!.feed!
+  const source = scope.resolve('sim', clock)!
+  const feed = source.feed!
+  const instrument = opts.ashare ? '600001.XSHG' : SIM1
   // SIM1 默认优先用订单簿。改用逐笔输入，仍由模拟场所撮合、网关记账。
   delete feed.paperBook
   const prints = new Set<(price: number) => void>()
+  if (opts.ashare) {
+    source.subscribeQuotes = (_, listener, status) => {
+      const send = (last: number) =>
+        listener(
+          new Map([
+            [
+              instrument,
+              { last, prevClose: 1000, quoteTime: clock.now(), quoteVolume: 100, changePercent: (last - 1000) / 10 },
+            ],
+          ]),
+        )
+      prints.add(send)
+      status?.(true)
+      return () => prints.delete(send)
+    }
+  }
   feed.subscribeTrades = (_, listener, onStatus) => {
     const send = (price: number) =>
       listener([{ id: String(clock.now()), time: clock.now(), price, amount: 100, side: 'buy' }])
@@ -144,17 +162,17 @@ export async function rig(
   async function start(source: string, loss = 1_000_000, extra: Partial<PaperStrategy> = {}) {
     if (!account) {
       const paper = await send('account.paper.open', {
-        input: { name: '测试', market: 'crypto', initialCash: '1000000' },
+        input: { name: '测试', market: opts.ashare ? 'ashare' : 'crypto', initialCash: '1000000' },
       })
       if (!paper.ok || !paper.id) throw new Error(JSON.stringify(paper))
       account = paper.id
     }
     const input: PaperStrategy = {
       account,
-      instrument: SIM1,
+      instrument,
       interval: 'M1',
       intervalMs: step,
-      tick: 0.1,
+      tick: opts.ashare ? 0.01 : 0.1,
       adjust: 'none',
       feed: 'sim',
       from: bars[0]![0],

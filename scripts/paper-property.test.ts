@@ -182,3 +182,68 @@ if bar_index==2
     env.close()
   }
 })
+
+it.each([3867, 71119])(
+  '随机分档、反手突破和成交触限 seed=%i',
+  async (seed) => {
+    let random = seed
+    const draw = (n: number) => {
+      random = (random * 16807) % 2147483647
+      return Math.floor((random * n) / 2147483647)
+    }
+    for (let i = 0; i < 9; i++) {
+      const event = (i + seed) % 3
+      const first = 1 + draw(3)
+      const second = 1 + draw(3)
+      const stop = 59200 + draw(500)
+      const gap = 60201 + draw(790)
+      const qty = (1 + draw(5)) / 10
+      const env = await rig(flat(5))
+      const note = `seed=${seed} case=${i} tiers=${first},${second} stop=${stop} gap=${gap} quantity=${qty}`
+      try {
+        await env.start(
+          `//@version=6
+strategy("随机分档")
+if bar_index == 1
+    strategy.entry("L",strategy.long,qty=10)
+    strategy.exit("A","L",qty=${first},limit=60100,stop=${stop})
+    strategy.exit("B","L",qty=${second},limit=60200,stop=${stop})
+    strategy.exit("C","L",qty=${10 - first - second},limit=61000,stop=${stop})
+    strategy.entry("S",strategy.short,stop=59000)
+`,
+          event === 2 ? qty * 30 : 1e6,
+          { quantity: qty },
+        )
+        await env.closeBar(0)
+        await env.closeBar(1)
+        const active = () => [...env.orders.values()].filter((o) => o.state === 'working')
+        const covered = () =>
+          active()
+            .filter((o) => o.exit?.leg === 'stopLoss')
+            .reduce((sum, o) => sum + Number(o.qty), 0)
+        expect(env.net(), note).toBeCloseTo(qty)
+        expect(covered(), note).toBeCloseTo(qty)
+        expect(env.row()?.state, note).toBe(event === 2 ? 'stopped' : 'running')
+        expect(
+          active().some((o) => o.stopPrice === '59000' && o.reduceOnly),
+          note,
+        ).toBe(event !== 2)
+        if (event === 0) {
+          await env.print(gap)
+          expect(env.trades.size, note).toBe(3)
+          await env.print(gap)
+          expect(env.net(), note).toBeCloseTo((qty * (10 - first - second)) / 10)
+          expect(covered(), note).toBeCloseTo(env.net())
+        }
+        await env.print(59000 - draw(100))
+        await env.print(58900)
+        expect(env.net(), note).toBeCloseTo(0)
+        expect(active(), note).toEqual([])
+      } finally {
+        env.close()
+      }
+    }
+    console.log(`paper protection seed=${seed}, tiers=3 reverse=3 loss=3`)
+  },
+  30000,
+)
