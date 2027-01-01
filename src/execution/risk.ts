@@ -51,7 +51,7 @@ export const LIMIT_INFO: Record<LimitKind, LimitInfo> = {
     get basis() {
       return i18n._({
         id: 'execution.risk.limit.dailyLoss.description',
-        message: '今日已平净盈亏（含手续费）加今日新开仓位的浮动盈亏；不含隔夜仓位的浮动',
+        message: '按账户权益算的今日亏损（现在权益 − 今日起点权益 − 今日净转入），收到的资金费不抵亏损，付出的计入亏损',
       })
     },
   },
@@ -65,7 +65,7 @@ export const LIMIT_INFO: Record<LimitKind, LimitInfo> = {
     get basis() {
       return i18n._({
         id: 'execution.risk.limit.dailyProfit.description',
-        message: '同日亏的口径，盈利方向；到了就不让再开新仓',
+        message: '按账户权益算的今日盈利（现在权益 − 今日起点权益 − 今日净转入，资金费收付相抵）；到了就不让再开新仓',
       })
     },
   },

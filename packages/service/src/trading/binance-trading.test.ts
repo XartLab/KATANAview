@@ -1281,4 +1281,22 @@ describe('止盈止损丢了一步，仓位照样有人管', () => {
       ['binance:income:910901', 'funding', 'LUNAUSDT-PERP.BINANCE', '-1.75'],
     ])
   })
+
+  it('币安实盘：已拒绝（status=2）的现货充值按终态处理，不钉住水位、不标 transferUnread 也不入账', async () => {
+    const threeDaysAgo = Math.floor((Date.now() - 3 * 86_400_000) / 1000) * 1000
+    const rig = await start({
+      env: 'live',
+      setup: (fake) => {
+        const book = fake.accounts[0]!
+        book.addDeposit({ id: 'dep-rej-3d', coin: 'USDT', amount: '500', status: 2, insertTime: threeDaysAgo })
+      },
+    })
+    await until(
+      () =>
+        (rig.accountOf(0)?.venue?.transferCheckedTo ?? 0) > threeDaysAgo &&
+        rig.accountOf(0)?.venue?.transferUnread === undefined,
+      '已拒绝充值按终态处理后水位越过提交时间且不标未读',
+    )
+    expect(rig.cashflows()).toHaveLength(0)
+  })
 })

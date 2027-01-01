@@ -3,7 +3,8 @@ import { I18nProvider } from '@lingui/react'
 import { beforeAll, expect, it, vi } from 'vite-plus/test'
 import { createStore } from '@tanstack/react-store'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { utcClock, type Trade, type JournalRow } from '@katanaview/ledger'
+import { utcClock, type Account, type Trade, type JournalRow } from '@katanaview/ledger'
+import type { AccountRiskView } from '../../execution/risk'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { engine } from '../../connections/service/engine'
 import { PanelHostContext, type PanelHost } from '../kit/host'
@@ -16,7 +17,13 @@ import { TodayBody } from './TodayBody'
 beforeAll(() => activateLocale('zh-CN'))
 import { TodayNews } from '../news/TodayNews'
 import { readNewsRow } from '../kit/news/news-data'
-function render(focus: string, connected: boolean, trades: Trade[] = []) {
+function render(
+  focus: string,
+  connected: boolean,
+  trades: Trade[] = [],
+  views: Map<string, AccountRiskView> = new Map(),
+  accounts: Account[] = [],
+) {
   const now = Date.UTC(2026, 11, 29, 12)
   const widget = {
     id: 'journal',
@@ -55,7 +62,7 @@ function render(focus: string, connected: boolean, trades: Trade[] = []) {
       }) as JournalRow,
   )
   const data = {
-    accounts: [],
+    accounts,
     orders: [],
     owners: new Map(),
     intentStrategy: new Map(),
@@ -88,7 +95,7 @@ function render(focus: string, connected: boolean, trades: Trade[] = []) {
               selectStory: vi.fn(),
               window: todayWindow(now, utcClock),
               now,
-              views: new Map(),
+              views,
               positions: [],
               leaves: [],
               news,
@@ -149,4 +156,71 @@ it('消息和时间轴随策略切换，同组只保留相关品种', () => {
   expect(selected).toContain('消息甲')
   expect(selected).not.toContain('消息乙')
   expect(selected.match(/<rect /g)).toHaveLength(1)
+})
+
+it('未筛策略且有风控读数时，显示与风控同源的今日盈亏、起点与差额', () => {
+  const acct = { id: 'a1', name: '实盘', currency: 'USDT', source: 'live', archivedAt: null } as Account
+  const riskView = {
+    accountId: 'a1',
+    enforced: true,
+    limits: [],
+    evaluation: {
+      statuses: [],
+      incomplete: false,
+      today: {
+        pnl: '-100',
+        currency: 'USDT',
+        basis: 'equity',
+        baselineTime: Date.UTC(2026, 11, 29, 8, 30),
+        baselineFromMidnight: false,
+        realized: '-60',
+        floating: '-30',
+        fees: '0',
+        funding: '0',
+        fundingReceived: '0',
+        fundingPaid: '0',
+        other: '-10',
+        missing: [],
+        tradeCount: 1,
+        missingPrices: 0,
+        otherCurrency: 0,
+      },
+    },
+    lock: null,
+    pending: [],
+    history: [],
+    status: 'ok',
+  } as AccountRiskView
+  const html = render('', true, [], new Map([['a1', riskView]]), [acct]).replace(/<[^>]+>/g, '')
+  expect(html).toContain('今日盈亏')
+  expect(html).toContain('-100.00')
+  expect(html).toContain('USDT')
+  expect(html).toContain('算起')
+  expect(html).toContain('其他')
+
+  const unsynced = render(
+    '',
+    true,
+    [],
+    new Map([
+      [
+        'a1',
+        {
+          ...riskView,
+          evaluation: {
+            ...riskView.evaluation,
+            incomplete: true,
+            today: {
+              ...riskView.evaluation.today,
+              basis: 'fallback',
+              missing: ['transfersUnsynced', 'staleEquity'],
+            },
+          },
+        } as AccountRiskView,
+      ],
+    ]),
+    [acct],
+  ).replace(/<[^>]+>/g, '')
+  expect(unsynced).toContain('转账未同步')
+  expect(unsynced).toContain('权益读数已过期')
 })

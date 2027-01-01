@@ -252,6 +252,7 @@ export function applyAccountOrTradeMutation(
           trades: ofAccount(data.trades).map((t) => ({ ...dead(t, ctx.now), dedupeKey: null })),
           orders: ofAccount(data.orders).map((o) => dead(o, ctx.now)),
           cashflows: ofAccount(data.cashflows).map((c) => dead(c, ctx.now)),
+          accountSnapshots: ofAccount(data.accountSnapshots).map((s) => dead(s, ctx.now)),
         },
         {
           id: account.id,
