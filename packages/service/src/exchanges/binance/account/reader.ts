@@ -532,7 +532,7 @@ export function createReader(options: {
       let start = chainFrom
       while (start <= until) {
         const end = Math.min(start + HISTORY_MS, until)
-        for (let offset = 0; ; ) {
+        for (let offset = 0; ;) {
           const rows = await spot.call<DepositHistoryRaw[]>('GET', '/sapi/v1/capital/deposit/hisrec', {
             startTime: start,
             endTime: end,
@@ -558,7 +558,7 @@ export function createReader(options: {
       let start = chainFrom
       while (start <= until) {
         const end = Math.min(start + HISTORY_MS, until)
-        for (let offset = 0; ; ) {
+        for (let offset = 0; ;) {
           const rows = await spot.call<WithdrawHistoryRaw[]>('GET', '/sapi/v1/capital/withdraw/history', {
             startTime: start,
             endTime: end,
