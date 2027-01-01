@@ -204,4 +204,46 @@ describe('执行客户端：命令经线路到服务，结果和台账镜像回�
     await env.settle()
     expect(env.ledger.queryAll({ kind: 'accounts' })).toHaveLength(0)
   })
+
+  it('连续到达的多批 ledger.watch synced 合成一次镜像通知，已同步后不再重复推 execution.store（#3570）', async () => {
+    const ledgerSink: { data: ((body: unknown) => void) | null } = { data: null }
+    env = await tradingEnv()
+    const account = await env.openReplay({ initialCash: '10000' })
+    const origOpen = env.wire.link.open.bind(env.wire.link)
+    env.wire.link.open = (op, params, handlers) => {
+      if (op === 'ledger.watch') ledgerSink.data = handlers.data
+      return origOpen(op, params, handlers)
+    }
+    env.wire.drop()
+    env.wire.connect()
+    await env.settle()
+    expect(env.client.store.state.ledgerSynced).toBe(true)
+    const sendLedger = ledgerSink.data
+    const existing = (env.ledger.queryAll({ kind: 'accounts' }) as Account[]).find((item) => item.id === account)
+    if (!sendLedger || !existing) throw new Error('missing ledger stream or account')
+    let ledgerBumps = 0
+    let execBumps = 0
+    const stopLedger = env.ledger.store.subscribe(() => {
+      ledgerBumps += 1
+    })
+    const stopExec = env.client.store.subscribe(() => {
+      execBumps += 1
+    })
+    try {
+      for (let i = 1; i <= 5; i += 1) {
+        sendLedger([
+          { type: 'record', kind: 'accounts', record: { ...existing, name: `批处理-${i}` } },
+          { type: 'synced', rev: 10_000 + i },
+        ])
+      }
+      await env.settle()
+    } finally {
+      stopLedger.unsubscribe()
+      stopExec.unsubscribe()
+    }
+    expect(ledgerBumps).toBe(1)
+    expect(execBumps).toBe(0)
+    const updated = (env.ledger.queryAll({ kind: 'accounts' }) as Account[]).find((item) => item.id === account)
+    expect(updated?.name).toBe('批处理-5')
+  })
 })

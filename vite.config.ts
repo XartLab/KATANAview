@@ -62,6 +62,7 @@ const ISOLATED = [
   'src/agent/all-prices-acceptance.test.ts',
   // 在测试里起 Vite 开发服务器的：关掉以后模块图仍留在内存里（共用 worker 里实测 react-dom 源码留了 9 份），
   // 单独的 worker 跑完就整个回收。新写这类测试也列进来。
+  'src/shell/TradeDesk.test.tsx',
   'src/shell/TrialBar.test.tsx',
   'src/shell/agents/TodayProvider.test.tsx',
   'src/shell/connections/ConnectionsDialog.test.tsx',
