@@ -29,3 +29,20 @@ export function createManualClock(start: number): ManualClock {
     active: () => ticks.size,
   }
 }
+
+/** 假交易所只在重试时推进时间，签名、行情时间戳和网络连接仍用原来的钟。 */
+export function createRetryClock() {
+  let ahead = 0
+  const now = () => performance.now() + ahead
+  return {
+    now,
+    after(ms: number, run: () => void) {
+      // 三轮 2 秒的限频退避和 6 秒的收单期都走满，按每轮实际等待三分之一推进假交易所。
+      const deadline = now() + ms
+      return setTimeout(() => {
+        ahead += Math.max(0, deadline - now())
+        run()
+      }, ms / 3)
+    },
+  }
+}

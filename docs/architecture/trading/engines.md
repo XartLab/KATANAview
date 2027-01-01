@@ -152,7 +152,11 @@
   （帧的 `type` 就是帧名，所以委托类型的字段叫 `order_type`）；服务回 `order.ack {client_order_id, venue_order_id}` 或 `order.reject {client_order_id, reason, check}`。
   帧的形状在 `packages/market/src/wire/engine-orders.ts`（`.strict()`，多余字段整帧拒）。服务只信自己的快照：实例的账户、状态取最近一帧，不取帧里自报的。
 - **网关里的调用方是 `engine`：** `place / amend / cancel` 多一个调用方，必须带 `instance`；台账的委托记着 `by: strategy`、`clientId`，意图记着实例号（`strategyId`），委托备注写「引擎 <实例号>」，订单表里看得见。
-  同一个 `client_order_id` 重发回同一张单，不重复下单。改单、撤单只许动这个实例自己的单。
+  账户先按编号精确匹配，失效编号不回退到名称。按名称匹配时排除已归档账户和非当前回放账户。
+  多个有效账户同名时，开仓拒绝。撤单、改单按实例号和委托号找原账户，只减仓下单按该实例的委托历史找账户。仍无法唯一确定就拒绝。
+  同一账户和实例下，同一个 `client_order_id` 重发回同一张单，不重复下单。改单、撤单只许动这个实例自己的单。
+  `order.amend` 可带 `request_id`（1–64 个字符），同一委托每次新动作换号，重试沿用原号。服务在去重记录保留期内返回原回执，同号改参数会被拒绝。
+  不带动作号的旧帧按委托版本和参数去重，其他改单后迟到的重试与主动改回原值无法区分。
 - **检查顺序（`packages/execution/src/gateway.ts` 的 `placeEngine`）：** 交易锁 → 0021 账户限额 → 实例额度 → 保证金。实例额度（`engine-intake.ts`，纯函数）：
   只管**会增加仓位**的单（减仓的单永远放行，除非账户被锁或限额拦）；先看实例状态（不是 `running` 的只许减仓：`paused / risk_paused / entries_stopped / stopped / error`），再看 `reduce_only` 声明，
   然后下单后的最坏仓位（净仓位加在途单）超过 `maxPosition` 就拒，最后单笔名义（数量 × 价格 × 合约乘数，市价单用最新价，拿不到价就拒）超过 `maxOrderNotional` 就拒。服务现在不再给网关带 `maxPosition`、`maxOrderNotional`（上限归引擎），这两道检查没有输入。
