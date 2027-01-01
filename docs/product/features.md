@@ -14,6 +14,7 @@
 
 | 功能 | 状态 | 界面上的字 | 代码 | 点过它的测试 | 参照 | 限制 |
 | --- | --- | --- | --- | --- | --- | --- |
+| 管理图表对象 | 有，没点过 | 管理所选绘图 | `src/panels/chart/ObjectTreeDialog.tsx` | — | — | 图表对象树里按 Ctrl 或 ⌘ 点选多条绘图，点「已选」管理层次、分组、显隐和锁定。 |
 | 自动生成个股量价报告 | 有，没点过 | 个股量价报告 | `src/panels/run-center/TaskForm.tsx` | — | — | 在运行中心新建任务，填入品种和交易日数，再设时间和预算。需要能读取 cn.dailyBars 的助手。 |
 | 管理交易账户和行情连接 | 部分 | 交易账户；行情数据 | `src/shell/connections/ConnectionList.tsx` | `e2e/connect-from-empty.spec.ts` | — | Bybit、MT5 还不能绑账户；币安、OKX 实盘账户只能看，下单只有模拟盘 |
 | 图表策略放到模拟户跑 | 部分 | 放到模拟户跑；每次数量；单日最多亏多少 | `src/panels/backtest/StartPaperStrategy.tsx` | `e2e/paper-strategy.spec.ts` | — | 本机模拟户按定稿收盘对账，实例保留启动时的脚本、参数和费用。OKX 以 confirm=1 定稿，无标记的行情等收盘后首条更新或下一根出现。重连后补减仓，错过的入场不追。停止时撤入场挂单，保留持仓和保护单。需要其他品种行情的脚本暂不能运行。 |

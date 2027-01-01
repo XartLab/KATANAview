@@ -10,17 +10,23 @@ import {
   ContextMenuSubTrigger,
   ContextMenuTrigger,
   MenuItemLabel,
+  Separator,
+  Tabs,
+  TabsList,
+  TabsTrigger,
 } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
 import { useDerivativesWatch } from './connections/derivatives-watch'
-import { X } from 'lucide-react'
+import { ChartCandlestick, LayoutDashboard, List, BookOpen, PanelsTopLeft, Wallet, X } from 'lucide-react'
+import { AssetIcon } from '../ui/AssetIcon'
 import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { useReplay } from '../connections/sources/data-sources'
+import { useReplay, useDirectoryView } from '../connections/sources/data-sources'
 import type { HotkeyId } from '../hotkeys/hotkey-table'
+import { IconButton } from '../ui/IconButton'
 import { Tooltip } from '../ui/Tooltip'
-import { tabLabels, useWorkspaceStrip } from './workspace/workspace-strip'
+import { tabLabels, useWorkspaceStrip, workspaceAsset } from './workspace/workspace-strip'
 import { isTextEntry, matchHotkey } from '../hotkeys/match'
 import {
   alertChartTarget,
@@ -59,9 +65,7 @@ import { ReplayOrderDialog } from './ReplayOrderDialog'
 import { replayZoneOf } from '../panels/replay-trading/replay-zone'
 import { SkipLink } from './SkipLink'
 import { InspectContextMenu } from './menus/InspectContextMenu'
-import { DayBoardButton } from './menus/DayBoardButton'
 import { PinnedTools } from './menus/PinnedTools'
-import { LocalServiceStatus } from './connections/LocalServiceStatus'
 import { PreferredVenues } from '../connections/connect/connection-capabilities'
 import { useConnectionSummary } from './connections/use-connection-summary'
 import { MainMenu } from './menus/MainMenu'
@@ -97,15 +101,36 @@ import { TradeLockToggle } from './TradeLockToggle'
 
 const NO_TEMPLATES: readonly MyWorkspaceTemplate[] = []
 const NO_IDS: readonly string[] = []
+function WorkspaceMark({ workspace }: { workspace: ConsoleWorkspace }) {
+  const { panes, focusedPaneId } = workspace.layout
+  const focus = panes.find((pane) => pane.id === focusedPaneId)
+  const active = focus?.widgets[focus.activeWidgetIndex]
+  const symbol =
+    active?.symbol ?? panes.map((pane) => pane.widgets[pane.activeWidgetIndex]).find((widget) => widget?.symbol)?.symbol
+  const directory = useDirectoryView()
+  const base = symbol && workspaceAsset(symbol, directory.byRef.get(symbol)?.base)
+  const Icon =
+    active?.kind === 'chart'
+      ? ChartCandlestick
+      : active?.kind === 'watchlist'
+        ? List
+        : active?.kind === 'orderBook'
+          ? BookOpen
+          : active?.kind === 'accounts'
+            ? Wallet
+            : active
+              ? LayoutDashboard
+              : PanelsTopLeft
+  return (
+    <span aria-hidden="true" className="kc-workspace-mark">
+      {base ? <AssetIcon base={base} size={16} /> : <Icon size={16} />}
+    </span>
+  )
+}
+
 const NO_RECENTS: Readonly<Record<string, number>> = {}
 const workspaceUrl = (id: string) => `${window.location.origin}${window.location.pathname}#/w/${id}`
-// 不给工作区就是「新窗口」：直接开应用（带 ?enter，不过开屏页，#1350），落到最近用过、没被别的窗口占着的工作区，都占着就新建一个（决策记录 0028：同一工作区只在一个窗口打开）。
-const openWindow = (id?: string) =>
-  window.open(
-    id ? workspaceUrl(id) : `${window.location.origin}${window.location.pathname}#/?enter=true`,
-    '_blank',
-    'noopener,width=1280,height=800',
-  )
+const openWindow = (id: string) => window.open(workspaceUrl(id), '_blank', 'noopener,width=1280,height=800')
 
 // 顶栏照 ATAS X：菜单 · 工作区标签（右键：重命名标签 / 关闭 / 克隆，另加我们的「市场」）· + · 固定的面板。
 // 申请窗口锁时顶栏和路由先后更新，工作区与回调没变时不重画旧画布。
@@ -394,7 +419,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       </div>
     )
   const createTab = () => {
-    const id = controller.createWorkspace(`ws-${crypto.randomUUID()}`)
+    const id = controller.createBlankWorkspace(`ws-${crypto.randomUUID()}`)
     if (id) go(id)
     return id
   }
@@ -466,8 +491,16 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           onOpenHelp={(address) => void controller.openHelp(address)}
           onResetLayout={() => setResetId(workspaceId)}
         />
-        <nav className="kc-workspaces" aria-label={t`工作区`}>
-          <div className="kc-workspace-strip" ref={strip}>
+        <Tabs
+          bare
+          role="navigation"
+          value={workspaceId}
+          onValueChange={go}
+          activationMode="manual"
+          className="kc-workspaces"
+          aria-label={t`工作区`}
+        >
+          <TabsList variant="bare" aria-label={t`工作区`} className="kc-workspace-strip" ref={strip}>
             {state.workspaces.map((item, index) => (
               <ContextMenu key={item.id}>
                 <ContextMenuTrigger
@@ -502,9 +535,9 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                   ) : (
                     <>
                       <Tooltip label={labels[index]} hotkey={`workspace.switch.${index + 1}` as HotkeyId}>
-                        <Link
-                          to="/w/$workspaceId"
-                          params={{ workspaceId: item.id }}
+                        <TabsTrigger
+                          bare
+                          value={item.id}
                           className="kc-tab"
                           onPointerEnter={() => preloadPanels(item)}
                           onFocus={() => preloadPanels(item)}
@@ -512,20 +545,20 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                           aria-current={item.id === workspaceId ? 'page' : undefined}
                           onDoubleClick={() => startRename(item)}
                         >
+                          <WorkspaceMark workspace={item} />
                           <span className="kc-tab-name">{labels[index]}</span>
                           {item.market !== 'all' && (
                             <small className="kc-tab-market">
                               {MARKET_SCOPES.find((scope) => scope.id === item.market)?.name}
                             </small>
                           )}
-                        </Link>
+                        </TabsTrigger>
                       </Tooltip>
-                      <button
-                        type="button"
+                      <IconButton
                         className="kc-tab-close"
                         onClick={() => closeTab(item.id)}
                         disabled={state.workspaces.length === 1}
-                        aria-label={t`关闭${labels[index]}`}
+                        label={t`关闭${labels[index]}`}
                         title={
                           state.workspaces.length === 1
                             ? t({ message: '至少保留一个标签', context: 'tooltip' })
@@ -533,7 +566,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                         }
                       >
                         <X />
-                      </button>
+                      </IconButton>
                     </>
                   )}
                 </ContextMenuTrigger>
@@ -587,7 +620,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                 </ContextMenuContent>
               </ContextMenu>
             ))}
-          </div>
+          </TabsList>
+          <Separator className="kc-workspace-divider" orientation="vertical" />
           <AddMenu
             catalog={catalog}
             catalogHost={catalogHost}
@@ -600,11 +634,16 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
               createTab()
             }}
             onBrowseTemplates={() => setLibraryOpen(true)}
-            onNewWindow={() => openWindow()}
           />
           <WorkspaceQuickMenu
             open={quickMenu}
-            onOpenChange={setQuickMenu}
+            onOpenChange={(open) => {
+              if (open) {
+                quickOpener.current = null
+                void controller.locks.refresh()
+              }
+              setQuickMenu(open)
+            }}
             workspaces={state.workspaces}
             workspaceId={workspaceId}
             canCreate={state.workspaces.length < MAX_WORKSPACES}
@@ -616,8 +655,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             elsewhere={elsewhere}
             opener={quickOpener}
           />
-        </nav>
-        <DayBoardButton controller={controller} workspaceId={workspaceId} onGo={go} />
+        </Tabs>
         <RunCenterButton controller={controller} workspaceId={workspaceId} onGo={go} />
         <PinnedTools
           pinned={workspace.pinned}
@@ -626,10 +664,10 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         />
         <DockBook controller={controller} ws={workspaceId} />
         <DockSync controller={controller} ws={workspaceId} />
-        <LayoutMenu onPick={(preset) => controller.applyLayoutPreset(workspaceId, preset)} />
-        <LocalServiceStatus
-          summary={connectionSummary}
-          onOpen={(connection) => showDialog({ type: 'connections', connection })}
+        <LayoutMenu
+          count={workspace.layout.panes.length}
+          onArrange={(preset) => controller.arrangeWorkspace(workspaceId, preset)}
+          onPick={(preset) => controller.applyLayoutPreset(workspaceId, preset)}
         />
         <SoundToggle controller={controller} onSettings={() => showDialog({ type: 'settings', page: 'sound' })} />
         <PendingQueue controller={controller} open={pendingOpen} setOpen={setPendingOpen} />

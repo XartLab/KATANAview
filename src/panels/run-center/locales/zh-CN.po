@@ -1931,6 +1931,10 @@ msgstr "历史回测结果。参数按样本内挑，样本外合计只用来检
 msgid "历史回测结果。没有跑滚动样本外，从这些组里挑最好的会高估。"
 msgstr "历史回测结果。没有跑滚动样本外，从这些组里挑最好的会高估。"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "历史快照"
+msgstr "历史快照"
+
 #: src/panels/run-center/EngineLocks.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -2544,6 +2548,7 @@ msgid "回撤闸没在起作用"
 msgstr "回撤闸没在起作用"
 
 #: src/panels/run-center/LaunchBacktest.tsx
+#: src/panels/run-center/RunCenterBody.tsx
 msgid "回测"
 msgstr "回测"
 
@@ -2965,6 +2970,14 @@ msgstr "导出 CSV"
 #: src/panels/run-center/WecomBotForm.tsx
 msgid "将发给 {0} 个会话"
 msgstr "将发给 {0} 个会话"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "尚无实例"
+msgstr "尚无实例"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "尚无实例，可启动策略"
+msgstr "尚无实例，可启动策略"
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "尚未平仓"
@@ -4621,6 +4634,7 @@ msgstr "方向不明"
 msgid "无"
 msgstr "无"
 
+#: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/TaskRuns.tsx
 msgid "无人值守任务"
 msgstr "无人值守任务"
@@ -5841,6 +5855,10 @@ msgstr "盈利到这个百分数，卖掉当时持仓的这个比例"
 msgid "监控"
 msgstr "监控"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "监控与通知"
+msgstr "监控与通知"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "监控告警"
 msgstr "监控告警"
@@ -6127,6 +6145,7 @@ msgid "策略最近的决定"
 msgstr "策略最近的决定"
 
 #: src/panels/run-center/MonitorView.tsx
+#: src/panels/run-center/RunCenterBody.tsx
 msgid "策略实例"
 msgstr "策略实例"
 
@@ -6818,6 +6837,10 @@ msgstr "运行中"
 #: src/panels/run-center/spec.tsx
 msgid "运行中心"
 msgstr "运行中心"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "运行中心视图"
+msgstr "运行中心视图"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "运行概况"

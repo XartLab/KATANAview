@@ -37,6 +37,26 @@ describe('对象树的行', () => {
     expect(rows.find((row) => row.id === 'l1')?.note).toBe('叠加')
   })
 
+  it('主图叠加和绘图留在主图，独立指标与比较品种各有副图', () => {
+    const rows = objectRows(
+      null,
+      '1m',
+      [
+        { id: 'ema1', ref: 'ema', hidden: false },
+        { id: 'rsi1', ref: 'rsi', hidden: false },
+        { id: 'ref1', ref: COMPARE_REF, params: { axis: 'pane' }, hidden: false },
+      ],
+      [line('line1')],
+    )
+    expect(rows.map((row) => [row.id, row.paneId])).toEqual([
+      ['source', undefined],
+      ['ref1', 'ref1'],
+      ['ema1', undefined],
+      ['rsi1', 'rsi1'],
+      ['line1', undefined],
+    ])
+  })
+
   it('没选品种时数据源写未选品种', () => {
     expect(objectRows(null, '1m', [], [])[0].name).toBe('未选品种')
   })

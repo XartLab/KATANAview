@@ -6,6 +6,7 @@ import type { PanelInstance } from '../panels/kit/types'
 import {
   activeWorkspace,
   applyLayoutPreset,
+  arrangeWorkspace,
   setWidgetGroup,
   setGroupSymbol,
   chartNeighbour,
@@ -248,4 +249,22 @@ it('双列往返保留 B 组图并继续联动，未改的副本可回收', () =
   const expanded = apply(reduced, '2-cols')
   const linked = setGroupSymbol(expanded, [expanded.activeWorkspaceId], 'B', 'sym:C')
   expect(layoutOf(linked).panes[1].widgets[0]).toMatchObject({ id, group: 'B', symbol: 'sym:C' })
+})
+
+describe('工作区重排', () => {
+  it.each([true, false])('保留同格标签、焦点和面板实例（含图表 %s）', (charts) => {
+    const layout = layoutOf(threeCharts())
+    const panes = layout.panes.map((pane, index) => ({
+      ...pane,
+      widgets: index === 0 && charts ? [chartOf('A'), widget('w0', 'watchlist')] : [widget('w' + index, 'watchlist')],
+      activeWidgetIndex: index === 0 && charts ? 1 : 0,
+    }))
+    const state = withLayout({ ...layout, panes, maximizedPaneId: 'pb' })
+    const result = layoutOf(arrangeWorkspace(state, state.activeWorkspaceId, '3-rows'))
+    expect(result.tree).toEqual(createPresetTree('3-rows', ['pa', 'pb', 'pc']))
+    expect(result.panes).toBe(panes)
+    expect(result.focusedPaneId).toBe('pb')
+    expect(result.maximizedPaneId).toBeNull()
+    expect(arrangeWorkspace(state, state.activeWorkspaceId, '2-cols')).toBe(state)
+  })
 })

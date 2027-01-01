@@ -500,13 +500,6 @@ export const valuesTooltipEntry = (ctx: PanelContext): MenuEntry => ({
   onSelect: () => set(ctx, 'valuesTooltip', ctx.settings.valuesTooltip === false),
 })
 
-/** 光标菜单：四种指针（十字线、圆点、箭头、橡皮擦），一条分隔线，再是浮动数据窗的开关。 */
-export const cursorEntries = (ctx: PanelContext): MenuEntry[] => [
-  ...choice(ctx, 'cursor', CURSORS),
-  { type: 'separator' },
-  valuesTooltipEntry(ctx),
-]
-
 /**
  * 换图型。换成 TPO 时周期换成 30 分钟（TradingView TPO 的默认块长；一根柱一个字母），之后可以再改。
  */

@@ -74,6 +74,31 @@ async function objectTree(page: Page) {
   return text
 }
 
+test('J03 再点同一张图的设置按钮关闭弹层（#3838）', async ({ page, lane: _lane }) => {
+  await page.setViewportSize({ width: 1746, height: 866 })
+  await openAndConnect(page)
+  const gear = chartBar(page).locator('[data-tool="settings"] button')
+  const close = page.getByRole('button', { name: '关闭设置', exact: true })
+  await gear.click()
+  await expect(close).toBeVisible()
+  const panel = page.locator('[data-slot="popover-content"]:has(.kc-dock)')
+  await panel.getByRole('tab', { name: '价格轴', exact: true }).click()
+  const exit = await panel.evaluateHandle((el) => {
+    const result = { tab: '' }
+    el.addEventListener('animationstart', (event) => {
+      if (event instanceof AnimationEvent && event.target === el && event.animationName === 'kc-pop-out') {
+        result.tab = el.querySelector('[role="tab"][aria-selected="true"]')?.textContent ?? ''
+      }
+    })
+    return result
+  })
+  await gear.click()
+  await expect(close).toBeHidden()
+  expect((await exit.jsonValue()).tab).toContain('价格轴')
+  await exit.dispose()
+  await expect(gear).toBeFocused()
+})
+
 test('J03 指标、绘图，下次还在', async ({ page, lane: _lane }) => {
   test.setTimeout(120_000)
   // 主图和每个副图各有一条图例：图例里出现这一行就算。

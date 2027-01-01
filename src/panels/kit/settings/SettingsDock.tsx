@@ -2,7 +2,7 @@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { ChevronDown, X } from 'lucide-react'
-import { useId, useRef, type KeyboardEvent, type PointerEvent } from 'react'
+import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { IconButton } from '../../../ui/IconButton'
 import { MenuEntries } from '../toolbar/MenuEntries'
 import { SettingsContent } from './SettingsContent'
@@ -32,7 +32,7 @@ export function SettingsDock({
 }: {
   ctx: PanelContext
   panelName: string
-  mode: 'docked' | 'drawer'
+  mode: 'docked' | 'drawer' | 'popover'
   width: number
   /** final 为 false 是拖动中（只改看到的宽度），true 是定下来了（存进面板）。 */
   onWidth: (width: number, final: boolean) => void
@@ -44,7 +44,11 @@ export function SettingsDock({
     (layer) => ctx.spec.layerName?.(layer) ?? layer.ref,
     ctx.spec.layerColor,
   )
-  const place = locateSettings(objects, ctx.settingsDock?.target)
+  // KatanaUI 退场期间仍显示关闭前的分类和撤销状态，避免闪回第一项。
+  const dock = ctx.settingsDock
+  const [lastDock, setLastDock] = useState(dock)
+  if (dock && (dock.target !== lastDock?.target || dock.changed !== lastDock.changed)) setLastDock(dock)
+  const place = locateSettings(objects, (dock ?? lastDock)?.target)
   const object = objects.find((item) => item.id === place.object) ?? objects[0]
   const tab = object.tabs.find((item) => item.id === place.tab) ?? null
   const uid = useId()
@@ -66,10 +70,10 @@ export function SettingsDock({
       className={`kc-dock is-${mode}`}
       aria-label={t`设置`}
       data-dock-mode={mode}
-      style={{ width: mode === 'drawer' ? `min(${width}px, 100%)` : width }}
+      style={{ width: mode !== 'docked' ? `min(${width}px, 100%)` : width }}
       onKeyDown={onKeyDown}
     >
-      <Grip width={width} onWidth={onWidth} />
+      {mode !== 'popover' && <Grip width={width} onWidth={onWidth} />}
       <header className="kc-dock-head">
         <div className="kc-dock-heading">
           <h2 className="kc-dock-title">{heading}</h2>
@@ -106,7 +110,7 @@ export function SettingsDock({
           <SettingsContent ctx={ctx} object={object} tab={tab} onTarget={go} />
         </div>
       </div>
-      <SettingsFooter ctx={ctx} object={object} tab={tab} />
+      <SettingsFooter ctx={dock ? ctx : { ...ctx, settingsDock: lastDock }} object={object} tab={tab} />
     </aside>
   )
 }

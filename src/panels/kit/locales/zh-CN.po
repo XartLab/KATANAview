@@ -387,6 +387,10 @@ msgstr "Smart Tape 提醒"
 msgid "一个目标组合只能放同一个币种的账户（权重不跨币种求和）"
 msgstr "一个目标组合只能放同一个币种的账户（权重不跨币种求和）"
 
+#: src/panels/kit/toolbar/GroupTool.tsx
+msgid "一起换品种"
+msgstr "一起换品种"
+
 #: src/panels/kit/alerts/alerts.ts
 msgid "上涨"
 msgstr "上涨"
@@ -481,6 +485,10 @@ msgstr "中音"
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "为什么出现这一行"
 msgstr "为什么出现这一行"
+
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "主图"
+msgstr "主图"
 
 #: src/panels/kit/table/cn-columns.ts
 msgid "主板"
@@ -618,10 +626,6 @@ msgstr "使用中 · 有更改"
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "使用中，有未保存更改"
 msgstr "使用中，有未保存更改"
-
-#: src/panels/kit/symbol/InlineSymbolNote.tsx
-msgid "保存"
-msgstr "保存"
 
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "保存为新模板"
@@ -769,10 +773,6 @@ msgstr "最近成功"
 msgid "最近错误"
 msgstr "最近错误"
 
-#: src/panels/kit/symbol/InlineSymbolNote.tsx
-msgid "写笔记"
-msgstr "写笔记"
-
 #: src/panels/kit/toolbar/common-tools.tsx
 #: src/panels/kit/toolbar/FreezeTool.tsx
 msgid "冻结"
@@ -826,6 +826,10 @@ msgstr "分组不存在"
 msgctxt "绘图分组"
 msgid "分组名"
 msgstr "分组名"
+
+#: src/panels/kit/toolbar/GroupTool.tsx
+msgid "切到 {lead}"
+msgstr "切到 {lead}"
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "列"
@@ -898,6 +902,10 @@ msgstr "到期提醒"
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "刷新周期"
 msgstr "刷新周期"
+
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "副图 {index}"
+msgstr "副图 {index}"
 
 #: src/panels/kit/symbol/SymbolBlock.tsx
 #: src/panels/kit/symbol/SymbolState.tsx
@@ -992,7 +1000,6 @@ msgstr "取数失败，服务没有说原因"
 
 #: src/panels/kit/order/ConfirmOrder.tsx
 #: src/panels/kit/settings/TemplatesDialog.tsx
-#: src/panels/kit/symbol/InlineSymbolNote.tsx
 #: src/panels/kit/symbol/SymbolNoteDialog.tsx
 msgid "取消"
 msgstr "取消"
@@ -1186,14 +1193,6 @@ msgstr "图上刚改过，换好前先不判"
 #: src/panels/kit/settings/indicator-templates.ts
 msgid "图上没有指标，没什么可存的"
 msgstr "图上没有指标，没什么可存的"
-
-#: src/panels/kit/toolbar/ObjectTreeList.tsx
-msgid "图上没有指标。"
-msgstr "图上没有指标。"
-
-#: src/panels/kit/toolbar/ObjectTreeList.tsx
-msgid "图上没有绘图。"
-msgstr "图上没有绘图。"
 
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgctxt "button"
@@ -1657,6 +1656,10 @@ msgstr "强平"
 msgid "当前更改没保存，丢弃并应用「{name}」？"
 msgstr "当前更改没保存，丢弃并应用「{name}」？"
 
+#: src/panels/kit/toolbar/GroupTool.tsx
+msgid "当前没有图表跟随"
+msgstr "当前没有图表跟随"
+
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgctxt "tooltip"
 msgid "当前面板正在用"
@@ -1849,6 +1852,14 @@ msgstr "提示音"
 msgid "提醒"
 msgstr "提醒"
 
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "搜索名称、分组或类型"
+msgstr "搜索名称、分组或类型"
+
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "搜索对象"
+msgstr "搜索对象"
+
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "提示音事件"
 msgid "撤单"
@@ -1872,7 +1883,6 @@ msgid "收藏：{0}"
 msgstr "收藏：{0}"
 
 #: src/panels/kit/fin-ai/FinAiPanel.tsx
-#: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "收起"
 msgstr "收起"
 
@@ -2075,10 +2085,6 @@ msgstr "显示"
 #: src/panels/kit/settings/SettingsDock.tsx
 msgid "显示中"
 msgstr "显示中"
-
-#: src/panels/kit/symbol/SymbolBlock.tsx
-msgid "更多"
-msgstr "更多"
 
 #: src/panels/kit/toolbar/PanelToolbar.tsx
 msgid "更多工具"
@@ -2402,6 +2408,10 @@ msgstr "没加载出来"
 msgid "没有：最近的报告期都在，引到的数都取到了"
 msgstr "没有：最近的报告期都在，引到的数都取到了"
 
+#: src/panels/kit/toolbar/GroupTool.tsx
+msgid "没有其他面板"
+msgstr "没有其他面板"
+
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
 msgid "config.noColumn"
@@ -2410,6 +2420,10 @@ msgstr "没有列 {id}"
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "没有匹配的品种"
 msgstr "没有匹配的品种"
+
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "没有匹配的对象"
+msgstr "没有匹配的对象"
 
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "没有可用的品种"
@@ -2563,10 +2577,6 @@ msgstr "清空"
 msgctxt "tooltip"
 msgid "清空{what}，设置不动（表有焦点时也可以按 {0}）"
 msgstr "清空{what}，设置不动（表有焦点时也可以按 {0}）"
-
-#: src/panels/kit/symbol/InlineSymbolNote.tsx
-msgid "清空再存就删掉。"
-msgstr "清空再存就删掉。"
 
 #: src/panels/kit/symbol/watchlists.ts
 msgid "源列表和目标列表是同一个"
@@ -2830,10 +2840,6 @@ msgctxt "newdata"
 msgid "绿旗"
 msgstr "绿旗"
 
-#: src/panels/kit/symbol/InlineSymbolNote.tsx
-msgid "编辑"
-msgstr "编辑"
-
 #: src/panels/kit/order/FillNotice.tsx
 msgid "编辑策略"
 msgstr "编辑策略"
@@ -2854,6 +2860,12 @@ msgstr "联动档距 {0}，手动选择后解除价格轴联动"
 #: src/panels/kit/toolbar/common-tools.tsx
 msgid "联动组"
 msgstr "联动组"
+
+#. placeholder {0}: LINK_GROUPS[index]
+#. placeholder {1}: summaries[index]
+#: src/panels/kit/toolbar/GroupTool.tsx
+msgid "联动组 {0} · {1}"
+msgstr "联动组 {0} · {1}"
 
 #: src/panels/kit/toolbar/common-tools.tsx
 #: src/panels/kit/toolbar/GroupTool.tsx
@@ -3272,10 +3284,6 @@ msgstr "这个面板没有可调的设置"
 msgid "这个面板的入口已经就位，界面骨架还没做。"
 msgstr "这个面板的入口已经就位，界面骨架还没做。"
 
-#: src/panels/kit/symbol/SymbolBlock.tsx
-msgid "这些词可以直接输入，顺序不限"
-msgstr "这些词可以直接输入，顺序不限"
-
 #. placeholder {0}: known.source
 #: src/panels/kit/analysis-body/AnalysisBody.tsx
 msgid "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗里打开它。"
@@ -3410,6 +3418,10 @@ msgstr "通达信"
 msgctxt "提示音事件"
 msgid "部分成交"
 msgstr "部分成交"
+
+#: src/panels/kit/symbol/SymbolBlock.tsx
+msgid "部分来源不可用 · 连接详情"
+msgstr "部分来源不可用 · 连接详情"
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "重置"
