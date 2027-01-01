@@ -67,6 +67,15 @@ export function priceRanges(
   }
 }
 
+/** OKX 日线使用 1Dutc。只接受相邻的上一交易日，避免断档时拿更早的价格冒充前收。 */
+export function utcDayChange(bars: readonly Bar[], now: number, last: number) {
+  const yesterday = Math.floor(now / DAY) * DAY - DAY
+  const close = bars.find((bar) => bar.time === yesterday)?.close
+  return close !== undefined && Number.isFinite(close) && close > 0 && Number.isFinite(last)
+    ? (last / close - 1) * 100
+    : null
+}
+
 const startOfDay = (time: number) => Math.floor(time / DAY) * DAY
 
 /** 一个绩效区间的起点（毫秒）：之前最后一根收盘价就是基准。日历按 UTC 算（交易所当地日历待核对，只在跨年、跨月的那一天可能差一根）。 */

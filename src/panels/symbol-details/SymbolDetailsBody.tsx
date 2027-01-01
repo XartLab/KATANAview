@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useMemo, useState, type KeyboardEvent } from 'react'
+import { useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import type { Datafeed } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
@@ -19,7 +19,16 @@ import { SeasonalChart, seasonalSeries } from '@katana-ui/react/quant'
 import { zoneOffsetLabel } from '../../time/zone'
 import { formatDayMinute } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
-import { RangeBar, KeyStats, PerformanceStrip, SymbolInfo, type KeyStatItem } from '@katana-ui/react/quotes'
+import { technicalRating, RATING_BARS, type RatingGroupKey } from '../../analysis/technical-rating'
+import { RatingBreakdown } from '../../analysis/adapters/RatingBreakdown'
+import {
+  RatingGauge,
+  RangeBar,
+  KeyStats,
+  PerformanceStrip,
+  SymbolInfo,
+  type KeyStatItem,
+} from '@katana-ui/react/quotes'
 import { usePanelHost } from '../kit/host'
 import { symbolCode, symbolTip } from '../kit/symbol/symbol-identity'
 import { marketStatusName, marketStatusTitle, quoteDelayText } from '../kit/market/market-status'
@@ -56,6 +65,7 @@ import {
   PERIODS,
   performanceOf,
   priceChange,
+  utcDayChange,
   priceRanges,
   volumeVersusAverage,
   type Period,
@@ -119,12 +129,16 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
   // A 股（#2168）：加五档与封单；股票另有读全市场快照的关键统计与财务块（ETF、指数不在快照里），别的市场这几块不出现。
   const ashare = ASHARE_VENUES.includes(instrument.venue)
   const stock = isAshareStock(instrument)
+  const crypto = instrument.category === 'crypto'
+  const okx = crypto && instrument.venue === 'OKX'
+  const newsQuery = okx ? instrument.base : undefined
   const cn = useCnColumns({ snapshot: stock, limitUp: false })
   const limitUp = useCnLimitUpInfo(symbol, stock)
   const depthSupported = feed.subscribeDepth !== undefined
   // 新闻一节（SymbolNews）只在有新闻源能取时画；不覆盖这个市场、没装新闻包都收进底部那行（#2357）。
   const newsProvider = useNewsProvider('news.feed')
-  const news: NewsCoverage = newsMarketOf(symbol) === null ? 'no-market' : newsProvider ? 'covered' : 'no-provider'
+  const news: NewsCoverage =
+    newsMarketOf(symbol) === null && !newsQuery ? 'no-market' : newsProvider ? 'covered' : 'no-provider'
   const unsourced = unsourcedBlocks({ ashare, depthSupported, news })
   const blockNames: Record<UnsourcedBlock, string> = {
     news: t`新闻`,
@@ -141,7 +155,11 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
   const precision = pricePrecision(instrument)
   const zone = useDisplayZone()
   const last = quote?.last ?? Number.NaN
+  const dayChange = okx && daily.state === 'ready' ? utcDayChange(daily.bars, daily.at, last) : null
+  const changePct = dayChange ?? quote?.changePercent
   const updated = quote?.quoteTime
+  const stamp = updated !== undefined && Number.isFinite(updated) && updated > 0 ? updated : undefined
+  const dailyAt = daily.state === 'ready' ? daily.at : undefined
   const name = instrument.name ?? assetName(instrument.base) ?? instrument.base
   const volume = useVolumeStats(daily, instrument, status)
   const tick = formatPrice(tickSizeOf(instrument, source.now()), precision)
@@ -149,28 +167,39 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
   const ranges = daily.state === 'ready' && Number.isFinite(last) ? priceRanges(daily.bars) : null
   const statusTitle = status === null ? undefined : marketStatusTitle(status, tradesRoundTheClock(instrument))
   return (
-    <div key={symbol} className="kc-sd" data-symbol={symbol}>
+    <div key={symbol} className="kc-sd" data-market={crypto ? 'crypto' : 'security'} data-symbol={symbol}>
       <div className="kc-sd-summary" data-market-status={status ?? undefined} title={statusTitle}>
         <SymbolInfo
           label={symbolTip(symbol, instrument)}
           symbol={symbolCode(symbol)}
           name={
-            instrument.category === 'crypto' && !instrument.name
-              ? [name, instrument.quote, translateText(productName(instrument.product))].join(' · ')
-              : name
+            okx && instrument.product === 'perp'
+              ? t`${instrument.base}${instrument.quote} 永续合约`
+              : crypto && !instrument.name
+                ? [name, instrument.quote, translateText(productName(instrument.product))].join(' · ')
+                : name
           }
           last={last}
-          change={quote ? (priceChange(last, quote.changePercent) ?? Number.NaN) : Number.NaN}
-          changePct={quote?.changePercent ?? Number.NaN}
+          change={changePct !== undefined ? (priceChange(last, changePct) ?? Number.NaN) : Number.NaN}
+          changePct={changePct ?? Number.NaN}
           live={false}
           footer={
-            updated !== undefined && Number.isFinite(updated) && updated > 0
-              ? t`最后更新于 ${formatDayMinute(updated, zone)} ${zoneOffsetLabel(zone, updated)}`
-              : undefined
+            okx ? (
+              <span>
+                {dayChange !== null ? t`较 UTC 前收` : t`过去 24 小时`}
+                {stamp !== undefined
+                  ? t` · 行情更新 ${formatDayMinute(stamp, zone)} ${zoneOffsetLabel(zone, stamp)}`
+                  : dailyAt !== undefined
+                    ? t` · 日线更新 ${formatDayMinute(dailyAt, zone)} ${zoneOffsetLabel(zone, dailyAt)}`
+                    : null}
+              </span>
+            ) : stamp !== undefined ? (
+              t`最后更新于 ${formatDayMinute(stamp, zone)} ${zoneOffsetLabel(zone, stamp)}`
+            ) : undefined
           }
           unit={instrument.quote}
           formatPrice={(value) => (Number.isFinite(value) ? formatPrice(value, precision) : '—')}
-          className={Number.isFinite(quote?.changePercent) ? undefined : 'is-missing-change'}
+          className={Number.isFinite(changePct) ? undefined : 'is-missing-change'}
         />
         <div className="kc-sd-meta" title={symbolTip(symbol, instrument)}>
           <Tag>{venue ? translateText(venue.name) : instrument.venue}</Tag>
@@ -187,7 +216,7 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
         </div>
       </div>
       <div className="kc-sd-body">
-        {news === 'covered' && <SymbolNews ctx={ctx} symbol={symbol} />}
+        {news === 'covered' && <SymbolNews ctx={ctx} symbol={symbol} query={newsQuery} />}
         {stock ? (
           <StockKeyStats
             volume={volume}
@@ -195,11 +224,13 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
             why={cn.why.snapshot}
             loading={cn.status === 'loading'}
           />
-        ) : (
+        ) : crypto ? null : (
           <QuoteStats volume={volume} instrument={instrument} quote={quote} now={source.now()} />
         )}
         <PerformanceSection daily={daily} last={quote?.last ?? null} />
         <Seasonality daily={daily} ashare={ashare} />
+        {(crypto || stock) && <DailyRating key={symbol} daily={daily} />}
+        {crypto && <QuoteStats volume={volume} instrument={instrument} quote={quote} now={source.now()} />}
         <section className="kc-sd-section" aria-label={t`价格区间`}>
           <h4>{t`价格区间`}</h4>
           {ranges ? (
@@ -438,6 +469,8 @@ function Seasonality({ daily, ashare }: { daily: DailyBars; ashare: boolean }) {
         <SeasonalChart
           years={years}
           height={160}
+          actionLabels={{ group: t`季节性操作`, table: t`表格视图`, exportCsv: t`导出 CSV`, fullscreen: t`全屏` }}
+          tableLabel={t`各年累计涨跌幅`}
           legendPosition="bottom"
           labels={{
             chart: t`各年累计涨跌幅`,
@@ -447,6 +480,34 @@ function Seasonality({ daily, ashare }: { daily: DailyBars; ashare: boolean }) {
           }}
         />
       </div>
+    </section>
+  )
+}
+
+function DailyRating({ daily }: { daily: DailyBars }) {
+  const { t } = useLingui()
+  const [open, setOpen] = useState<ReadonlySet<RatingGroupKey>>(() => new Set())
+  const rating = useMemo(
+    () => (daily.state === 'ready' ? technicalRating(daily.bars.slice(-RATING_BARS)) : null),
+    [daily],
+  )
+  if (!rating || rating.all.score === null) return null
+  return (
+    <section className="kc-sd-section" aria-label={t`技术指标`}>
+      <h4>
+        {t`技术指标`} <span className="kc-sd-period">{t`日线`}</span>
+      </h4>
+      <Collapsible className="kc-sd-card kc-sd-rating">
+        <RatingGauge
+          label={t`日线技术评级`}
+          score={rating.all.score}
+          zones={[t`强偏空`, t`偏空`, t`中性`, t`偏多`, t`强偏多`]}
+        />
+        <CollapsibleContent bare>
+          <RatingBreakdown items={rating.items} open={open} onOpenChange={setOpen} />
+        </CollapsibleContent>
+        <CollapsibleTrigger className="kc-sd-toggle">{t`技术指标明细`}</CollapsibleTrigger>
+      </Collapsible>
     </section>
   )
 }
@@ -462,8 +523,16 @@ function PerformanceSection({ daily, last }: { daily: DailyBars; last: number | 
     '1Y': t`1 年`,
   }
   const result = daily.state === 'ready' ? performanceOf(daily.bars, last, daily.at) : null
+  // OKX BTCUSDT.P 参考图（2027-01-02）中接近平盘的底色约 12%，跌幅最大的格子约 30%。
+  const maxChange = Math.max(...PERIODS.map((period) => Math.abs(result?.[period] ?? 0)))
+  const heat = Object.fromEntries(
+    PERIODS.map((period) => [
+      `--sd-${period}`,
+      `${12 + (maxChange ? 18 * Math.sqrt(Math.abs(result?.[period] ?? 0) / maxChange) : 0)}%`,
+    ]),
+  ) as CSSProperties
   return (
-    <section className="kc-sd-section" aria-label={t`品种区间涨跌`}>
+    <section className="kc-sd-section" aria-label={t`品种区间涨跌`} style={heat}>
       <h4 title={last === null ? t`区间涨跌 · 收盘价相对期初前收` : t`区间涨跌 · 最新价相对期初前收`}>{t`表现`}</h4>
       <PerformanceStrip
         label={t`品种区间涨跌`}
