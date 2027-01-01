@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: Symbol details now group the quote, latest available headline, key statistics and period returns in a compact sidebar.
+time: 2027-01-02T02:05:55.4661037+08:00

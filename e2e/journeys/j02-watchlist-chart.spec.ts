@@ -541,7 +541,12 @@ test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#272
     await expect(code).toHaveText(order[0])
     await expect(nav).toHaveCount(0)
     await expect(details.locator('[data-slot="symbol-info-price"]')).toHaveText(/\d/)
-    await expect(details.locator('.kc-sd-summary')).toContainText('最小变动价位')
+    await expect(details.getByRole('region', { name: '交易规格' })).toContainText('最小变动价位')
+    await expect(details.getByTestId('sd-stats')).toContainText('关键统计')
+    await expect(details.locator('.kc-sd-summary')).not.toContainText('最小变动价位')
+    const meta = (await details.locator('.kc-sd-meta').boundingBox())!
+    const price = (await details.locator('[data-slot="symbol-info-price"]').boundingBox())!
+    expect(meta.y + meta.height).toBeLessThanOrEqual(price.y + 1)
     await expect(details.getByTestId('sd-stats')).toContainText('24 小时成交额')
     await expect(details.locator('[data-slot="performance-cell"]')).toHaveCount(6)
   })
