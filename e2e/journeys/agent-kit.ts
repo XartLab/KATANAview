@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Client } from '@modelcontextprotocol/sdk/client/index.js'
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 import type { Locator, Page } from '@playwright/test'
 import { expect } from './app'
 
@@ -52,10 +51,15 @@ export const setLevel = (dialog: Locator, resource: string, level: '拒绝' | '�
 
 /** Agent 那头：不带 Origin，Bearer 是 MCP 令牌，连的是本机服务的 /mcp（#2301，决策记录 0060）。 */
 export async function connectAgent(url: string, token: string) {
-  const client = new Client({ name: 'e2e-agent', version: '1' })
+  const client = new Client(
+    { name: 'e2e-agent', version: '1' },
+    { versionNegotiation: { mode: { pin: '2026-07-28' } } },
+  )
   await client.connect(
     new StreamableHTTPClientTransport(new URL(url), { requestInit: { headers: { authorization: `Bearer ${token}` } } }),
   )
+  expect(client.getProtocolEra()).toBe('modern')
+  expect(client.getNegotiatedProtocolVersion()).toBe('2026-07-28')
   return client
 }
 

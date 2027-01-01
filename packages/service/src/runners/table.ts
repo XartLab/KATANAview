@@ -9,7 +9,7 @@
 // _meta 的键用 katana/ 前缀：MCP 规范要求 _meta 键带前缀，保留的是第二段为 mcp 或 modelcontextprotocol 的（2026-11-15 读 2025-06-18 版规范）。
 
 import { createHash } from 'node:crypto'
-import type { CallToolResult, Tool } from '@modelcontextprotocol/sdk/types.js'
+import type { CallToolResult, Tool } from '@modelcontextprotocol/client'
 import { CN_DATASETS } from '@katanaview/market/wire/cn/datasets'
 import { datasetSpecSchema, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { z } from 'zod'

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 本机服务的 MCP（#451，决策记录 0060）：
-//   POST /mcp                  Streamable HTTP。initialize 建会话；不带会话头的普通调用是一次性的。
-//   GET /mcp、DELETE /mcp      订阅通知走会话的 GET 事件流，DELETE 结束会话。
-//   resources                  每个令牌一只信箱。通知带对话地址，读地址看这段对话，读信箱看全部。
+//   POST /mcp                  2026-07-28 每次请求自带协议版本，subscriptions/listen 的响应流收通知。
+//   GET /mcp、DELETE /mcp      仅旧客户端：initialize 建会话，GET 收通知，DELETE 结束会话。
+//   resources                  每个令牌一只信箱。对话和信箱默认都只读最新一条，limit 可多取。
 //   tools/call chat_reply      服务核对收件人后直接把回复写进对话。
 //   POST   /mcp/tokens         {name} → {name, token, url}：发令牌，明文只在这一次回答里；同名再发就是换新；名字不合 400 {error: 'invalid_name'}，满了 409 {error: 'too_many'}
 //   GET    /mcp/tokens         {tokens: [{name, createdAt, lastUsedAt, perMinute, limitedCount, lastLimitedAt}]}
@@ -21,25 +21,21 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { Server } from '@modelcontextprotocol/sdk/server/index.js'
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
+import { NodeStreamableHTTPServerTransport } from '@modelcontextprotocol/node'
 import {
-  ErrorCode,
-  ListResourcesRequestSchema,
-  ListToolsRequestSchema,
-  CallToolRequestSchema,
-  McpError,
-  ReadResourceRequestSchema,
-  SubscribeRequestSchema,
-  UnsubscribeRequestSchema,
+  classifyInboundRequest,
+  INVALID_PARAMS,
+  ProtocolError,
+  Server,
   type CallToolResult,
-} from '@modelcontextprotocol/sdk/types.js'
+} from '@modelcontextprotocol/server'
 import type { Role } from '@katanaview/market/wire/trading'
 import type { Principal } from '../access.ts'
 import { BodyError, readJson } from '../credential-admin.ts'
 import { CITE_DATASETS, STATE_NOT_ORDERS } from '../chat/guardrails.ts'
 import { CHAT_REPLY_TOOL } from '@katanaview/market/wire/mcp-chat'
 import { handleMailbox, MCP_BODY_BYTES } from './mailbox.ts'
+import { serveModern, type ListenStream } from './modern.ts'
 import type { McpScope, McpService } from './service.ts'
 import { UNLIMITED } from './rate-limit.ts'
 import type { Admission } from './tokens.ts'
@@ -69,6 +65,10 @@ export const CHAT_REPLY_OK = 'reply recorded'
 export const CHAT_REPLY_REJECTED = 'chat_reply rejected: no such chat conversation for this agent'
 export const UNKNOWN_RESOURCE = (uri: string) => `unknown resource: ${uri}`
 const chatInboxUri = (name: string) => `katana-chat://inbox/${name}`
+const noticeMeta = (uri: string, sessionId: string) => ({
+  sessionId,
+  handle: `${uri}?sessionId=${encodeURIComponent(sessionId)}`,
+})
 
 // 同一 MCP 会话可以并发调工具。原始 POST 断开时，只取消这个请求里的调用。
 const requestSignal = new AsyncLocalStorage<AbortSignal>()
@@ -80,14 +80,11 @@ const requestSignal = new AsyncLocalStorage<AbortSignal>()
 export const MAX_SESSIONS_PER_IDENTITY = 32
 const MAX_SESSIONS_TOTAL = 512
 
-type McpSession = {
+type Identity = { principal: Principal; name: string; createdAt: number }
+type McpSession = Identity & {
   id: string
-  principal: Principal
-  name: string
-  /** 建会话时那个令牌的 createdAt：同名轮换后对不上 → 会话作废，不让新令牌的连接继承旧会话的订阅。 */
-  createdAt: number
   server: Server
-  transport: StreamableHTTPServerTransport
+  transport: NodeStreamableHTTPServerTransport
   unsubscribe: (() => void) | null
   getResponse: ServerResponse | null
   streamWriteFailures: number
@@ -95,28 +92,30 @@ type McpSession = {
   closed: boolean
 }
 
-/** 会话注册表按 McpService 对象分（WeakMap：服务没了表也没了）。detach 时经 service.detachHooks 关掉那个范围的全部会话。 */
-const registries = new WeakMap<McpService, Map<string, McpSession>>()
+// 新版只登记仍开着的订阅流，不生成或接受传输会话 ID。两种连接共用限额和令牌生命周期。
+type Connection = McpSession | (Identity & { id: symbol; stream: ListenStream; unsubscribe: () => void })
+type Registry = Map<string | symbol, Connection>
+const registries = new WeakMap<McpService, Registry>()
 
 function finishSession(session: McpSession) {
   // 先让在途调用把 cancelled 交回；提前 close 会让 SDK 丢掉该请求的响应。
   if (session.closed && !session.requests.size) void session.server.close()
 }
 
-function cleanupSession(sessions: Map<string, McpSession>, session: McpSession) {
-  if (session.closed) return
-  session.closed = true
-  sessions.delete(session.id)
+function cleanupSession(sessions: Registry, session: Connection) {
+  if (!sessions.delete(session.id)) return
   session.unsubscribe?.()
+  if ('stream' in session) return session.stream.close()
+  session.closed = true
   session.transport.closeStandaloneSSEStream()
   for (const controller of session.requests) controller.abort()
   finishSession(session)
 }
 
-function registryOf(service: McpService): Map<string, McpSession> {
+function registryOf(service: McpService): Registry {
   const existing = registries.get(service)
   if (existing) return existing
-  const sessions = new Map<string, McpSession>()
+  const sessions: Registry = new Map()
   registries.set(service, sessions)
   service.detachHooks.add((principal) => {
     for (const session of sessions.values()) if (session.principal === principal) cleanupSession(sessions, session)
@@ -131,11 +130,12 @@ function closeSessionsForIdentity(service: McpService, principal: Principal, nam
     if (session.principal === principal && session.name === name) cleanupSession(sessions, session)
 }
 
-function evictOverflowSessions(sessions: Map<string, McpSession>, fresh: McpSession) {
-  const closeOldest = (match: (session: McpSession) => boolean, cap: number) => {
+function registerConnection(sessions: Registry, fresh: Connection) {
+  sessions.set(fresh.id, fresh)
+  const closeOldest = (match: (session: Connection) => boolean, cap: number) => {
     for (;;) {
       let count = 0
-      let oldest: McpSession | null = null
+      let oldest: Connection | null = null
       for (const session of sessions.values()) {
         if (!match(session)) continue
         count += 1
@@ -225,21 +225,11 @@ async function deliverUpdated(session: McpSession, uri: string, sessionId: strin
   const stream = liveStream(session)
   if (!stream) return false
   const before = session.streamWriteFailures
-  await session.server.sendResourceUpdated({
-    uri,
-    _meta: { sessionId, handle: `${uri}?sessionId=${encodeURIComponent(sessionId)}` },
-  })
+  await session.server.sendResourceUpdated({ uri, _meta: noticeMeta(uri, sessionId) })
   return liveStream(session) === stream && session.streamWriteFailures === before
 }
 
-function buildMcpServer(args: {
-  service: McpService
-  scope: McpScope
-  who: { name: string; principal: Principal; createdAt: number }
-  version: string
-  stateful: boolean
-}) {
-  const { service, scope, who, version, stateful } = args
+function buildMcpServer(service: McpService, scope: McpScope, who: Identity, version: string) {
   const mailbox = scope.mailbox
   const queue = service.pageCalls.of(who.principal)
   const tools = scope.tools.get()
@@ -255,7 +245,7 @@ function buildMcpServer(args: {
           : `KATANA Console trading workbench. Each tool is a KATANA platform function and runs inside the open KATANA window under the permissions the person gave this agent (cli:${who.name}). Pass the function's positional arguments, in order, as args. Changes to the interface, watchlist, ledger and orders wait for the person to confirm. ${CITE_DATASETS} ${STATE_NOT_ORDERS}`,
     },
   )
-  server.setRequestHandler(ListToolsRequestSchema, () => {
+  server.setRequestHandler('tools/list', () => {
     // 每次现查工具表：页面在会话已建后才交表（或换表）也要看得到，不能用建会话时的快照。
     const fresh = scope.tools.get()
     return {
@@ -277,7 +267,7 @@ function buildMcpServer(args: {
       ],
     }
   })
-  server.setRequestHandler(CallToolRequestSchema, async (call, extra): Promise<CallToolResult> => {
+  server.setRequestHandler('tools/call', async (call, { mcpReq }): Promise<CallToolResult> => {
     const fail = (text: string): CallToolResult => ({ content: [{ type: 'text', text }], isError: true })
     const { name, arguments: toolArgs } = call.params
     // 唯一的服务侧回复路径：只把文本追加进对话流，不进页面队列、不执行页面工具。
@@ -303,7 +293,7 @@ function buildMcpServer(args: {
       { timeoutMs: service.replyMs, timeoutText: replyTimeout(Math.round(service.replyMs / 1000)) },
     )
     const socket = requestSignal.getStore()
-    const signal = socket ? AbortSignal.any([extra.signal, socket]) : extra.signal
+    const signal = socket ? AbortSignal.any([mcpReq.signal, socket]) : mcpReq.signal
     const onAbort = () => enqueued.cancel()
     if (signal.aborted) onAbort()
     else signal.addEventListener('abort', onAbort, { once: true })
@@ -312,7 +302,8 @@ function buildMcpServer(args: {
     if (!result) return fail('cancelled')
     return { content: [{ type: 'text', text: result.text }], isError: result.isError }
   })
-  server.setRequestHandler(ListResourcesRequestSchema, () => ({
+  server.setRequestHandler('resources/templates/list', () => ({ resourceTemplates: [] }))
+  server.setRequestHandler('resources/list', () => ({
     resources: [
       {
         uri,
@@ -323,57 +314,56 @@ function buildMcpServer(args: {
       },
     ],
   }))
-  server.setRequestHandler(ReadResourceRequestSchema, (read) => {
+  server.setRequestHandler('resources/read', (read) => {
     const query = parseInboxUri(read.params.uri, uri)
-    if (!query) throw new McpError(ErrorCode.InvalidParams, UNKNOWN_RESOURCE(read.params.uri))
+    if (!query) throw new ProtocolError(INVALID_PARAMS, UNKNOWN_RESOURCE(read.params.uri))
     const snapshot = mailbox.read(who.name, query.sessionId, query.limit)
     return {
       contents: [{ uri: read.params.uri, mimeType: 'application/json', text: JSON.stringify(snapshot) }],
     }
   })
-  server.setRequestHandler(SubscribeRequestSchema, (subscribe) => {
-    if (subscribe.params.uri !== uri)
-      throw new McpError(ErrorCode.InvalidParams, UNKNOWN_RESOURCE(subscribe.params.uri))
-    if (!session)
-      throw new McpError(
-        ErrorCode.InvalidParams,
-        'resources/subscribe needs a session (no subscription over a one-shot request)',
-      )
-    // 客户端重新 initialize 并订阅时，旧连接留下的断流订阅不再挡住新消息。
-    for (const old of registryOf(service).values()) {
-      if (
-        old !== session &&
-        old.principal === who.principal &&
-        old.name === who.name &&
-        old.unsubscribe &&
-        !old.getResponse
-      ) {
-        old.unsubscribe()
-        old.unsubscribe = null
-      }
+  return server
+}
+
+// 换连接（包括换协议）重订时，旧 GET 断流留下的订阅不再挡住新消息。
+function forgetDisconnected(service: McpService, who: Identity, current?: McpSession) {
+  for (const old of registryOf(service).values()) {
+    if ('stream' in old || old === current || old.principal !== who.principal || old.name !== who.name) continue
+    if (old.unsubscribe && !old.getResponse) {
+      old.unsubscribe()
+      old.unsubscribe = null
     }
+  }
+}
+
+function buildLegacySession(service: McpService, scope: McpScope, who: Identity, version: string, stateful: boolean) {
+  const server = buildMcpServer(service, scope, who, version)
+  const uri = chatInboxUri(who.name)
+  const mailbox = scope.mailbox
+  server.setRequestHandler('resources/subscribe', (subscribe) => {
+    if (subscribe.params.uri !== uri) throw new ProtocolError(INVALID_PARAMS, UNKNOWN_RESOURCE(subscribe.params.uri))
+    if (!session) throw new ProtocolError(INVALID_PARAMS, 'resources/subscribe needs a session')
+    forgetDisconnected(service, who, session)
     session.unsubscribe ??= mailbox.subscribe(who.name, ({ sessionId }) => deliverUpdated(session, uri, sessionId))
     return {}
   })
-  server.setRequestHandler(UnsubscribeRequestSchema, (unsubscribe) => {
+  server.setRequestHandler('resources/unsubscribe', (unsubscribe) => {
     if (unsubscribe.params.uri !== uri)
-      throw new McpError(ErrorCode.InvalidParams, UNKNOWN_RESOURCE(unsubscribe.params.uri))
+      throw new ProtocolError(INVALID_PARAMS, UNKNOWN_RESOURCE(unsubscribe.params.uri))
     if (session) {
       session.unsubscribe?.()
       session.unsubscribe = null
     }
     return {}
   })
-  const transport = new StreamableHTTPServerTransport({
+  const transport = new NodeStreamableHTTPServerTransport({
     sessionIdGenerator: stateful ? () => randomUUID() : undefined,
     enableJsonResponse: true,
     ...(stateful
       ? {
           onsessioninitialized: (sessionId: string) => {
             session!.id = sessionId
-            const sessions = registryOf(service)
-            sessions.set(sessionId, session!)
-            evictOverflowSessions(sessions, session!)
+            registerConnection(registryOf(service), session!)
           },
           onsessionclosed: (sessionId: string) => {
             const sessions = registryOf(service)
@@ -410,7 +400,7 @@ function mcpGate(
   request: IncomingMessage,
   response: ServerResponse,
   port: number,
-): { name: string; principal: Principal; createdAt: number } | null {
+): Identity | null {
   // 以下拒绝都不带 CORS 头：浏览器里的网页读不到响应；预检（OPTIONS）同样带 Origin，一律 403。
   if (request.headers.host !== `127.0.0.1:${port}`) {
     plain(response, 403, { error: 'forbidden' })
@@ -494,6 +484,46 @@ export async function handleMcp(
   }
   const scope = service.of(who.principal)
   const sessions = registryOf(service)
+  let body: unknown
+  if (method === 'POST') {
+    try {
+      body = await readJson(request, MAX_REQUEST)
+    } catch (error) {
+      if (error instanceof BodyError) return plain(response, error.reply.status, error.reply.body)
+      throw error
+    }
+    if (scope.tokens.version(who.name) !== who.createdAt)
+      return plain(response, 401, { error: 'unauthorized' }, { 'www-authenticate': 'Bearer' })
+
+    // 由 SDK 判代。新版的错误也交回新版处理，不能把缺字段的请求降级为旧版调用。
+    const protocol = request.headers['mcp-protocol-version']
+    const route = classifyInboundRequest({
+      httpMethod: method,
+      body,
+      protocolVersionHeader: typeof protocol === 'string' ? protocol : undefined,
+    })
+    if (route.kind !== 'legacy') {
+      if (overLimit(service, scope, who.name, body, response)) return
+      const uri = chatInboxUri(who.name)
+      return serveModern(
+        request,
+        response,
+        body,
+        () => buildMcpServer(service, scope, who, version),
+        uri,
+        (stream) => {
+          const id = Symbol()
+          forgetDisconnected(service, who)
+          const unsubscribe = scope.mailbox.subscribe(who.name, ({ sessionId }) =>
+            stream.send(noticeMeta(uri, sessionId)),
+          )
+          const connection = { id, ...who, stream, unsubscribe }
+          response.once('close', () => cleanupSession(sessions, connection))
+          registerConnection(sessions, connection)
+        },
+      )
+    }
+  }
   const headerSessionId = request.headers['mcp-session-id']
   const sessionId = typeof headerSessionId === 'string' && headerSessionId !== '' ? headerSessionId : null
 
@@ -501,7 +531,13 @@ export async function handleMcp(
   let bound: McpSession | null = null
   if (sessionId !== null) {
     const found = sessions.get(sessionId)
-    if (!found || found.principal !== who.principal || found.name !== who.name || found.createdAt !== who.createdAt) {
+    if (
+      !found ||
+      'stream' in found ||
+      found.principal !== who.principal ||
+      found.name !== who.name ||
+      found.createdAt !== who.createdAt
+    ) {
       return plain(response, 404, { error: 'unknown_session' })
     }
     bound = found
@@ -524,27 +560,10 @@ export async function handleMcp(
     return
   }
 
-  // POST：先读一次体（限流与 initialize 判定都要它；传输用预读好的体）。
-  let body: unknown
-  try {
-    body = await readJson(request, MAX_REQUEST)
-  } catch (error) {
-    if (error instanceof BodyError) return plain(response, error.reply.status, error.reply.body)
-    throw error
-  }
-  // 读体期间令牌可能被作废/轮换：重新认一次（名字 + createdAt），对不上收尾，不把旧令牌的请求放进新会话。
-  const currentVersion = scope.tokens.version(who.name)
-  if (currentVersion === null) return plain(response, 401, { error: 'unauthorized' }, { 'www-authenticate': 'Bearer' })
-  if (currentVersion !== who.createdAt) {
-    if (bound) cleanupSession(sessions, bound)
-    return plain(response, 401, { error: 'unauthorized' }, { 'www-authenticate': 'Bearer' })
-  }
   if (overLimit(service, scope, who.name, body, response)) return
-
-  if (bound?.closed) return plain(response, 404, { error: 'unknown_session' })
   const { server, transport, session } = bound
     ? { server: bound.server, transport: bound.transport, session: bound }
-    : buildMcpServer({ service, scope, who, version, stateful: isRecord(body) && body.method === 'initialize' })
+    : buildLegacySession(service, scope, who, version, isRecord(body) && body.method === 'initialize')
   const controller = new AbortController()
   session?.requests.add(controller)
   response.once('close', () => {
@@ -590,6 +609,7 @@ export async function routeMcpAdmin(
           error: issued.reason === 'name' ? 'invalid_name' : 'too_many',
         })
       closeSessionsForIdentity(service, principal, issued.info.name)
+      service.pageCalls.of(principal).cancelIdentity({ kind: 'cli', name: issued.info.name })
       return reply(200, { name: issued.info.name, token: issued.token, url: `http://127.0.0.1:${port}${MCP_PATH}` })
     }
     if (pathname.startsWith('/mcp/chat')) {

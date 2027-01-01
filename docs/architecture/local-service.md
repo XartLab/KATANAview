@@ -718,7 +718,7 @@ OpenAlice 的 Web 对话接口没有列会话的，`ChatBackend.directory` 是�
 
 ## 本机服务的 MCP（#451，决策记录 [0060](adr/0060-mcp-endpoint-relays-to-the-page.md)）
 
-Claude Code、Codex 等命令行 Agent 经 `http://127.0.0.1:<端口>/mcp` 用 KATANA 的工具和收取问题。使用官方 SDK 的 Streamable HTTP：POST 请求回 JSON；`initialize` 建立会话后，客户端带 `Mcp-Session-Id` 用 GET 打开 SSE 通知流、DELETE 结束会话。已有无会话的平台调用仍可用。代码在 `packages/service/src/mcp/`。
+Claude Code、Codex 等命令行 Agent 经 `http://127.0.0.1:<端口>/mcp` 用 KATANA 的工具和收取问题。端点优先 MCP 2026-07-28：请求带协议元数据，无传输会话；`subscriptions/listen` 在 POST 的 SSE 响应里收通知。同一地址继续服务旧版 2025-11-25 客户端的 `initialize`、`Mcp-Session-Id`、GET 通知流、DELETE 和 `resources/subscribe`。代码在 `packages/service/src/mcp/`。
 
 **平台工具只由页面执行、判权限。** `tools/call` 的平台调用放进**页面待执行队列**（`page-calls/queue.ts`，无人值守任务共用；无人值守运行里四个只读数据集工具不进队列、由服务直接执行，按页面经 `PUT /tasks/dataset-sources` 同步的来源选择取数，见[决策记录 0064](adr/0064-service-runs-readonly-dataset-tools-headless.md)，MCP 不变）：开着的页面每秒（`HOST_POLL_MS`）`GET /page-calls` 取走，用调用带的身份（MCP 来的是 `cli:<令牌名>`，不是无人值守）经 0018 的 guard 执行，执行前先 `POST /page-calls/<callId>/begin`（调用还在且没开始回 200，已超时、已取消、已开始回 404，页面跳过不执行），再 `POST /page-calls/<callId>/result` 交回，服务原样回给 Agent。三个接口只给 ui 角色；每个调用只交给取走它的那一个窗口。超时只对没 begin 的调用生效，begin 之后等页面交回或调用方断开（response close 时取消）。
 页面最近一次来过（取、begin、交回都算）在 3 秒（`WINDOW_MS`，三次轮询）之内，或有一个调用在 50 秒之内开始执行还没交回，才算窗口开着：没开就立刻回 isError「KATANA has no open window…」，不排队；开着但 50 秒（`REPLY_MS`，SDK 客户端默认 60 秒减 10 秒余量）没开始执行，回 isError「KATANA's window did not answer within 50 seconds」。
@@ -754,7 +754,7 @@ Claude Code、Codex 等命令行 Agent 经 `http://127.0.0.1:<端口>/mcp` 用 K
 
 对话按令牌名和发放时间存进本机服务的 `mcp-chat.sqlite`（明文，测试车道只在内存里）。客户端重连后能接着读；换发令牌后，新令牌看不到旧对话。
 
-用户点「发送」，页面把问题交给 `/mcp/chat`。服务把[对话地址](../user/agent-interface.md#mcp-信箱)写进这个令牌的订阅流，写成功才保存问题。没人订阅、断流或写入失败，服务回 503，页面把问题退回输入框。
+用户点「发送」，页面把问题交给 `/mcp/chat`。服务把[对话地址](../user/agent-interface.md#mcp-信箱)写进这个令牌的每条订阅流，全部写成功才保存问题。没人订阅、断流或写入失败，服务回 503，页面把问题退回输入框，不自动重发。新版订阅确认只列本令牌的信箱，不表示消息已送达或已读。
 
 `resources/read` 和 `chat_reply` 直接读写这份对话。只要本机服务还在，关了窗口也能回信。
 

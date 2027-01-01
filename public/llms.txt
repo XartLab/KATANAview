@@ -18,12 +18,14 @@ k.describe()
 
 ## MCP chat mailbox
 
-To receive questions from the chat panel, use the MCP token the user selected for chat (Streamable HTTP, 2025-11-25).
+Use the MCP token the user selected for chat. Get your `katana-chat://inbox/<name>` URI from `resources/list` on `/mcp`.
 
-- After `initialize`, keep the GET stream open and call `resources/subscribe` with the `katana-chat://inbox/<name>` URI from `resources/list`.
+- MCP 2026-07-28: use `server/discover` for capabilities. Pass your inbox URI in `params.notifications.resourceSubscriptions` to `subscriptions/listen`. Keep the POST response stream open. The first event, `notifications/subscriptions/acknowledged`, confirms the accepted filter, not message delivery or a read receipt.
+- MCP 2025-11-25: after `initialize`, keep the GET stream open and call `resources/subscribe` with your inbox URI.
 - On `notifications/resources/updated`, pass `params._meta.handle` to `resources/read` for the latest message in that conversation. Append `&limit=5` to the handle for the last 5 messages, oldest first. Questions and replies both count.
 - To read across conversations, use the inbox URI (latest message by default) or append `?limit=5`. `limit` must be a positive integer.
-- Call `chat_reply` with `{ "sessionId": "…", "message": "…" }`. Use `params._meta.sessionId` from the notification. Your replies do not trigger updates.
+- Call `chat_reply` with `{ "sessionId": "…", "message": "…" }`. Use `params._meta.sessionId` from the notification; it is a KATANA conversation ID, not an MCP transport session ID. Your replies do not trigger updates.
+- A question is stored only after every subscribed stream accepts the notification; otherwise the request returns 503 and the question is not saved, so the user must resend it.
 - For questions about a selected bar or fill, use the quoted values. The panel may already show a different instrument.
 
 ## Market and account capabilities

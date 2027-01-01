@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { request } from 'node:http'
-import { Client } from '@modelcontextprotocol/sdk/client/index.js'
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { ResourceUpdatedNotificationSchema, type ResourceUpdatedNotification } from '@modelcontextprotocol/sdk/types.js'
+import { Client, StreamableHTTPClientTransport, type ResourceUpdatedNotification } from '@modelcontextprotocol/client'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { generateToken } from '../access.ts'
 import { createPageCallsService } from '../page-calls/queue.ts'
@@ -68,9 +66,13 @@ async function boot() {
   const listChats = async (name: string) =>
     (await ui('GET', `/mcp/chat?name=${name}&createdAt=${versionOf(name)}`)).body.sessions as any[]
   /** 带 resources 通知收集的真 SDK 客户端（禁自动重连：断开就是断开，不许客户端自己续上掩盖门）。 */
-  const connect = async (mcpToken: string, updates: ResourceUpdatedNotification[] = []) => {
-    const client = new Client({ name: 'test-agent', version: '1' }, { capabilities: {} })
-    client.setNotificationHandler(ResourceUpdatedNotificationSchema, (notification) => {
+  const connect = async (mcpToken: string, era: 'modern' | 'legacy' = 'legacy') => {
+    const updates: ResourceUpdatedNotification[] = []
+    const client = new Client(
+      { name: 'test-agent', version: '1' },
+      { versionNegotiation: { mode: era === 'modern' ? { pin: '2026-07-28' } : 'legacy' } },
+    )
+    client.setNotificationHandler('notifications/resources/updated', (notification) => {
       updates.push(notification)
     })
     clients.push(client)
@@ -85,7 +87,7 @@ async function boot() {
         },
       }),
     )
-    return { client, updates, transport: client.transport as StreamableHTTPClientTransport }
+    return { client, updates }
   }
   /** Agent 那头的一次性原始请求：没有 Origin，Bearer 是 MCP 令牌。 */
   const raw = (method: string, headers: Record<string, string>, path = '/mcp', body?: unknown) =>
@@ -134,6 +136,61 @@ const readStream = async (client: Client, uri: string) => {
 }
 
 describe('MCP resources：chat 收件箱附加流（katana-chat://inbox/<令牌名>）', () => {
+  it('2026 订阅只确认本令牌的信箱，新旧客户端收到同一条通知，读写同一段对话', async () => {
+    const { connect, issue, startChat, ui } = await boot()
+    const token = await issue('alpha')
+    const uri = 'katana-chat://inbox/alpha'
+    const modern = await connect(token, 'modern')
+    const legacy = await connect(token)
+    expect(modern.client.getProtocolEra()).toBe('modern')
+    expect(legacy.client.getProtocolEra()).toBe('legacy')
+    expect((await modern.client.listResources()).resources.map((item) => item.uri)).toEqual([uri])
+    const refused = await modern.client.listen({ resourceSubscriptions: ['katana-chat://inbox/beta'] })
+    expect(refused.honoredFilter).toEqual({})
+    expect(await refused.closed).toBe('graceful')
+    expect((await startChat('alpha', '还没有订自己的信箱')).status).toBe(503)
+    const sub = await modern.client.listen({ resourceSubscriptions: [uri, 'katana-chat://inbox/beta'] })
+    expect(sub.honoredFilter).toEqual({ resourceSubscriptions: [uri] })
+    await legacy.client.subscribeResource({ uri })
+    const { sessionId } = (await startChat('alpha', '看这笔成交')).body.session
+    await until(() => modern.updates.length === 1 && legacy.updates.length === 1, '两种协议的信箱通知')
+    const handle = `${uri}?sessionId=${sessionId}`
+    expect(modern.updates[0]!.params).toMatchObject({ uri, _meta: { sessionId, handle } })
+    expect(legacy.updates[0]!.params).toMatchObject({ uri, _meta: { sessionId, handle } })
+    expect((await readStream(modern.client, handle)).messages).toMatchObject([{ message: '看这笔成交' }])
+    await expect(modern.client.readResource({ uri: 'katana-chat://inbox/beta' })).rejects.toMatchObject({
+      code: -32602,
+    })
+    const answer = await modern.client.callTool({ name: 'chat_reply', arguments: { sessionId, message: '已核对' } })
+    expect(answer.isError).toBe(false)
+    expect((await readStream(legacy.client, handle)).messages).toMatchObject([{ role: 'assistant', message: '已核对' }])
+    expect((await readStream(modern.client, `${handle}&limit=2`)).messages.map((m) => m.message)).toEqual([
+      '看这笔成交',
+      '已核对',
+    ])
+    await ui('POST', '/mcp/tokens', { name: 'alpha' })
+    expect(await sub.closed).toBe('graceful')
+    expect(modern.updates).toHaveLength(1)
+    expect((await startChat('alpha', '新令牌')).status).toBe(503)
+  })
+
+  it('2026 关闭订阅后发送失败，不存消息；重订后可手动重发', async () => {
+    const { connect, issue, startChat, promptChat, mailbox } = await boot()
+    const { client, updates } = await connect(await issue('alpha'), 'modern')
+    const filter = { resourceSubscriptions: ['katana-chat://inbox/alpha'] }
+    const first = await client.listen(filter)
+    const { sessionId } = (await startChat('alpha', '第一条')).body.session
+    await until(() => updates.length === 1, '首条通知')
+    await first.close()
+    expect((await promptChat(sessionId, '不能送达')).status).toBe(503)
+    expect(mailbox.read('alpha', sessionId, 2).messages.map((m) => m.message)).toEqual(['第一条'])
+    const next = await client.listen(filter)
+    expect((await promptChat(sessionId, '手动重发')).status).toBe(200)
+    await until(() => updates.length === 2, '重订后收到手动发送的通知')
+    await next.close()
+    expect(mailbox.read('alpha', sessionId, 3).messages.map((m) => m.message)).toEqual(['第一条', '手动重发'])
+  })
+
   it('resources/list 只列自己的收件箱；读会话或信箱都不消费消息', async () => {
     const { connect, issue, startChat } = await boot()
     const alpha = await issue('alpha')

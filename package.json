@@ -159,7 +159,7 @@
     "@lingui/format-po": "6.13.0",
     "@lingui/vite-plugin": "6.13.0",
     "@ls-lint/ls-lint": "2.3.2",
-    "@modelcontextprotocol/sdk": "1.32.3",
+    "@modelcontextprotocol/client": "2.6.0",
     "@playwright/test": "1.66.1",
     "@tailwindcss/vite": "4.3.5",
     "@types/d3-shape": "3.2.0",
