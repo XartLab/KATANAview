@@ -115,8 +115,7 @@ async function runScenario(scenario: Scenario) {
   const oldUnits = () => [...units.values()].filter((u) => u.side === 'old')
   const newUnits = () => [...units.values()].filter((u) => u.side === 'new')
   const exchangeOldComplete = () => oldUnits().length > 0 && oldUnits().every((u) => u.state === 'live')
-  const exchangeNewComplete = () =>
-    newUnits().length === totalNewUnits && newUnits().every((u) => u.state === 'live')
+  const exchangeNewComplete = () => newUnits().length === totalNewUnits && newUnits().every((u) => u.state === 'live')
   const liveExchangeStops = () => [...units.values()].filter((u) => u.stopPrice !== null && u.state === 'live')
   const userTouchedAny = () => userCanceledUnits.size > 0
 

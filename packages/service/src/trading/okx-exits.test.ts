@@ -1548,8 +1548,7 @@ describe('换止损途中重启（#3651）', () => {
       const t2 = await t1.restart()
       await until(
         () =>
-          orderOf(t2, oldStopId)?.state === 'canceled' &&
-          t2.orders().some((row) => row.lostStop?.includes('没有止损')),
+          orderOf(t2, oldStopId)?.state === 'canceled' && t2.orders().some((row) => row.lostStop?.includes('没有止损')),
         '核实两组止损均不在后标出仓位没有止损',
       )
       expect(t2.okx.account.resting().algos).toHaveLength(0)
