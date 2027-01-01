@@ -49,4 +49,40 @@ describe('导入记录', () => {
     expect(read[1].entries).toEqual([])
     expect(decodeBatches('not json')).toEqual([])
   })
+
+  it('偏好条目的 imported 快照往返保持原样，非法值忽略', () => {
+    const withImported: ImportBatch = {
+      ...batch,
+      entries: [
+        {
+          category: 'prefs',
+          op: 'created',
+          ref: 'library',
+          label: '脚本与收藏',
+          imported: { indicatorFavorites: ['EMA'] },
+        },
+        {
+          category: 'prefs',
+          op: 'replaced',
+          ref: 'library',
+          label: '脚本与收藏',
+          previous: { group: 'library', values: { indicatorFavorites: ['RSI'] } },
+          imported: { indicatorFavorites: ['EMA'] },
+        },
+      ],
+    }
+    const read = decodeBatches(JSON.stringify([withImported]))
+    expect(read[0].entries).toEqual(withImported.entries)
+    const bad = decodeBatches(
+      JSON.stringify([
+        {
+          ...batch,
+          entries: [
+            { category: 'prefs', op: 'created', ref: 'library', label: '脚本与收藏', imported: ['not-a-record'] },
+          ],
+        },
+      ]),
+    )
+    expect(bad[0].entries).toEqual([{ category: 'prefs', op: 'created', ref: 'library', label: '脚本与收藏' }])
+  })
 })
