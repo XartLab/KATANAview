@@ -180,6 +180,7 @@ export function venueMetaFrom(value: unknown): VenueMeta | Message {
       ? { transferCheckedTo: value.transferCheckedTo }
       : {}),
     ...(transferCursor ? { transferCursor } : {}),
+    ...(value.transferUnread === true ? { transferUnread: true } : {}),
   }
 }
 

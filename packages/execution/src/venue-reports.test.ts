@@ -1097,4 +1097,44 @@ describe('重连后的成交核对：核全到哪一刻、读多少台账、留�
       transferCursor: null,
     })
   })
+
+  it('已下架品种的资金费在本地缺少品种规格时仍正常入账，transferUnread 标记在快照更新后保留且恢复时清除', async () => {
+    const { gateway, ledger, accounts } = await setup()
+    gateway.reports.snapshot(IDENTITY, snapshot())
+
+    gateway.reports.update(IDENTITY, {
+      hedge: false,
+      orders: [],
+      fills: [],
+      balances: null,
+      cashflows: [
+        {
+          dedupeKey: 'okx:bill:delisted-1',
+          time: T - 1_000,
+          kind: 'funding',
+          currency: 'USDT',
+          amount: '-12.5',
+          instrument: 'LUNAUSDT-PERP.OKX',
+        },
+      ],
+      transfer: { unread: true },
+    })
+    const cashflows = ledger.queryAll({ kind: 'cashflows' }) as Cashflow[]
+    expect(cashflows.map((item) => [item.dedupeKey, item.kind, item.instrument, item.amount])).toEqual([
+      ['okx:bill:delisted-1', 'funding', 'LUNAUSDT-PERP.OKX', '-12.5'],
+    ])
+    expect(accounts()[0]?.venue?.transferUnread).toBe(true)
+
+    // 重连快照不得擦掉 transferUnread，只有转账同步成功传 unread: false 才清除
+    gateway.reports.snapshot(IDENTITY, snapshot())
+    expect(accounts()[0]?.venue?.transferUnread).toBe(true)
+    gateway.reports.update(IDENTITY, {
+      hedge: false,
+      orders: [],
+      fills: [],
+      balances: null,
+      transfer: { checkedTo: T, cursor: null, unread: false },
+    })
+    expect(accounts()[0]?.venue?.transferUnread).toBeUndefined()
+  })
 })

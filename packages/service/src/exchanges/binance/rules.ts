@@ -43,12 +43,15 @@ function rulesOf(env: ExchangeEnv): VenueRules {
       pools[name] = { limit, windowMs, per: 'user' }
       orderPools[product].push(name)
     }
+  // /sapi 独立于现货 / 合约 IP 权重池：IP 池 12000/分，UID 池 180000/分（币安 Wallet API 文档）
+  pools.sapiIp = { limit: 12_000, windowMs: 60_000, per: 'ip' }
+  pools.sapiUid = { limit: 180_000, windowMs: 60_000, per: 'user' }
   const routes: Record<string, Record<string, number>> = {
-    // /sapi 另算一份额度，不占现货 / 合约的 IP 权重池
-    'GET /sapi/v1/account/apiRestrictions': {},
-    'GET /sapi/v1/capital/deposit/hisrec': {},
-    'GET /sapi/v1/capital/withdraw/history': {},
-    'GET /sapi/v1/asset/transfer': {},
+    'GET /sapi/v1/account/apiRestrictions': { sapiIp: 1 },
+    'GET /sapi/v1/capital/deposit/hisrec': { sapiIp: 1 },
+    // 提现历史按 UID 计权（18000/次，上限 10 次/分）
+    'GET /sapi/v1/capital/withdraw/history': { sapiUid: 18_000 },
+    'GET /sapi/v1/asset/transfer': { sapiIp: 1 },
   }
   for (const [route, weight] of Object.entries(weights)) {
     const product = productOf(route)
@@ -67,7 +70,16 @@ function rulesOf(env: ExchangeEnv): VenueRules {
 
 export const BINANCE_RULES: RulesByEnv = { demo: rulesOf('demo'), live: rulesOf('live') }
 
-/** 一个接口占多少 IP 权重（两个环境一样）。 */
+/** 一个接口占多少现货 / 合约 IP 权重（两个环境一样）。 */
 export function weightOf(route: BinanceRoute): number {
   return BINANCE_RULES.live.routes[route]![productOf(route)] ?? 0
+}
+
+/** /sapi 接口使用的独立限频池与权重；非 /sapi 接口返回 null。 */
+export function sapiPoolOf(route: BinanceRoute): { pool: 'sapiIp' | 'sapiUid'; weight: number } | null {
+  const entry = BINANCE_RULES.live.routes[route]
+  if (!entry) return null
+  if (entry.sapiUid) return { pool: 'sapiUid', weight: entry.sapiUid }
+  if (entry.sapiIp) return { pool: 'sapiIp', weight: entry.sapiIp }
+  return null
 }

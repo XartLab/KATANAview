@@ -736,4 +736,70 @@ describe('离上次核全超过 3 天', () => {
       rmSync(dir, { recursive: true, force: true })
     }
   }, 60_000)
+
+  it('OKX 不断线收到 funding_fee 推送但 bills-archive 延迟可见时按退避重试直至入账', async () => {
+    const { okx, account, cashflows, accounts } = await start()
+    await until(() => (accounts()[0]?.venue?.fundingCheckedTo ?? 0) > 0, '初始资金费同步完成')
+    const loginsBefore = okx.logins()
+    okx.account.addFundingBill({
+      billId: '930001',
+      instId: 'BTC-USDT-SWAP',
+      balChg: '-1.5',
+      ts: Date.now() - 500,
+      push: true,
+      hideForCalls: 2,
+    })
+    await until(
+      () => cashflows().some((item) => item.dedupeKey === 'okx:bill:930001'),
+      '延迟可见的 OKX 资金费经退避重试入账',
+      10_000,
+    )
+    expect(cashflows().map((item) => [item.dedupeKey, item.kind, item.instrument, item.amount])).toEqual([
+      ['okx:bill:930001', 'funding', 'BTCUSDT-PERP.OKX', '-1.5'],
+    ])
+    expect(okx.logins()).toBe(loginsBefore)
+    expect(account.status().link).toBe('live')
+  })
+
+  it('OKX 不断线收到 transfer 推送但 bills-archive 延迟可见时按退避重试直至入账', async () => {
+    const { okx, account, cashflows, accounts } = await start()
+    await until(() => (accounts()[0]?.venue?.transferCheckedTo ?? 0) > 0, '初始转账同步完成')
+    const loginsBefore = okx.logins()
+    okx.account.addTransferBill({
+      billId: '930002',
+      balChg: '450',
+      ts: Date.now() - 500,
+      push: 'transfer',
+      hideForCalls: 2,
+    })
+    await until(
+      () => cashflows().some((item) => item.dedupeKey === 'okx:bill:930002'),
+      '延迟可见的 OKX 转账经退避重试入账',
+      10_000,
+    )
+    expect(cashflows().map((item) => [item.dedupeKey, item.kind, item.amount])).toEqual([
+      ['okx:bill:930002', 'deposit', '450'],
+    ])
+    expect(okx.logins()).toBe(loginsBefore)
+    expect(account.status().link).toBe('live')
+  })
+
+  it('OKX 已下架品种（本地目录无规格）的资金费账单照常写入台账', async () => {
+    const { cashflows } = await start((fake) => {
+      fake.account.addFundingBill({
+        billId: '930003',
+        instId: 'LUNA-USDT-SWAP',
+        balChg: '-0.85',
+        ts: Date.now() - 10_000,
+      })
+    })
+    await until(
+      () => cashflows().some((item) => item.dedupeKey === 'okx:bill:930003'),
+      '已下架品种资金费照常入账',
+      10_000,
+    )
+    expect(cashflows().map((item) => [item.dedupeKey, item.kind, item.instrument, item.currency, item.amount])).toEqual(
+      [['okx:bill:930003', 'funding', 'LUNAUSDT-PERP.OKX', 'USDT', '-0.85']],
+    )
+  })
 })

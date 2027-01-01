@@ -199,8 +199,8 @@ export type VenueIncrement = {
   cashflows?: readonly ReportedCashflow[]
   /** 资金费分页同步进度（#2030）：和 cashflows 在同一事务落盘。cursor 传 null 表示这一轮翻完、清掉断点；checkedTo 只往前推。 */
   funding?: { checkedTo?: number; cursor?: VenueFundingCursor | null }
-  /** 转入转出分页同步进度：和 cashflows 在同一事务落盘。cursor 传 null 表示这一轮翻完、清掉断点；checkedTo 只往前推。 */
-  transfer?: { checkedTo?: number; cursor?: VenueFundingCursor | null }
+  /** 转入转出分页同步进度：和 cashflows 在同一事务落盘。cursor 传 null 表示这一轮翻完、清掉断点；checkedTo 只往前推；unread 标转账接口权限不足或暂不可读。 */
+  transfer?: { checkedTo?: number; cursor?: VenueFundingCursor | null; unread?: boolean }
   hedge: boolean
   /** 余额推送：带上现在全部的余额（合并后的），不是只有变了的币种。 */
   balances?: ReportedBalances | null
@@ -1276,6 +1276,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
         ...(venue.fundingCursor === undefined ? {} : { fundingCursor: venue.fundingCursor }),
         ...(venue.transferCheckedTo === undefined ? {} : { transferCheckedTo: venue.transferCheckedTo }),
         ...(venue.transferCursor === undefined ? {} : { transferCursor: venue.transferCursor }),
+        ...(venue.transferUnread === true ? { transferUnread: true } : {}),
         // 双向持仓不写期初，等换回单向、真同步那一次再定
         ...(baseAt === undefined || data.hedge ? {} : { baseAt }),
         ...(managedFrom === undefined || data.hedge ? {} : { managedFrom }),
@@ -1397,14 +1398,16 @@ export function createVenueReports(deps: VenueReportsDeps) {
     let dropped = 0
     const ordered = [...reported].sort((a, b) => a.time - b.time)
     for (const item of ordered) {
-      if (!item.dedupeKey || (item.kind === 'funding' && (!item.instrument || !deps.ensureSpec(item.instrument)))) {
+      if (!item.dedupeKey || (item.kind === 'funding' && !item.instrument)) {
         log.warn(
           'execution',
-          `跳过资金流水回报（${item.dedupeKey || '无流水号'}，品种 ${item.instrument ?? '无'} 缺少本地合约规格或流水号无效）`,
+          `跳过资金流水回报（${item.dedupeKey || '无流水号'}，品种 ${item.instrument ?? '无'} 缺少品种标识或流水号无效）`,
         )
         dropped += 1
         continue
       }
+      // 在市品种仍顺带补齐规格；已下架品种本地查不到规格也照常记入台账。
+      if (item.kind === 'funding' && item.instrument) deps.ensureSpec(item.instrument)
       const result = write({
         type: 'cashflow.add',
         account: account.id,
@@ -1476,6 +1479,17 @@ export function createVenueReports(deps: VenueReportsDeps) {
     } else if (transfer.cursor !== undefined) {
       if (JSON.stringify(venue.transferCursor) !== JSON.stringify(transfer.cursor)) {
         next.transferCursor = transfer.cursor
+        changed = true
+      }
+    }
+    if (transfer.unread === true) {
+      if (venue.transferUnread !== true) {
+        next.transferUnread = true
+        changed = true
+      }
+    } else if (transfer.unread === false) {
+      if (venue.transferUnread !== undefined) {
+        delete next.transferUnread
         changed = true
       }
     }

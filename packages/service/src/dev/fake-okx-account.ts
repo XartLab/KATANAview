@@ -165,7 +165,7 @@ export type FakeAccount = {
   allFills(): readonly OkxFillRaw[]
   /** 让 /trade/fills 跟真接口一样只给近 3 天（按 ts）；默认全给，因为这里的钟停在 2026-10。 */
   limitFills(now: () => number): void
-  /** 记一条资金费账单（/api/v5/account/bills-archive，type=8）；push=true 时同时推一条 balance_and_position(funding_fee)。 */
+  /** 记一条资金费账单（/api/v5/account/bills-archive，type=8）；push=true 时同时推一条 balance_and_position(funding_fee)；hideForCalls 模拟落账延迟可见。 */
   addFundingBill(input: {
     billId?: string
     instId: string
@@ -177,6 +177,7 @@ export type FakeAccount = {
     type?: string
     subType?: string
     push?: boolean
+    hideForCalls?: number
   }): {
     billId: string
     instId: string
@@ -189,7 +190,7 @@ export type FakeAccount = {
     pnl: string
     ts: string
   }
-  /** 记一条划转 / 充提账单（/api/v5/account/bills-archive，type=1）；push 可传 true（默认 transfer）或具体 eventType。 */
+  /** 记一条划转 / 充提账单（/api/v5/account/bills-archive，type=1）；push 可传 true（默认 transfer）或具体 eventType；hideForCalls 模拟落账延迟可见。 */
   addTransferBill(input: {
     billId?: string
     instId?: string
@@ -199,6 +200,7 @@ export type FakeAccount = {
     subType?: string
     ts?: number | string
     push?: boolean | 'transfer' | 'deposit' | 'withdraw'
+    hideForCalls?: number
   }): {
     billId: string
     instId: string
@@ -264,6 +266,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     posBalChg: string
     pnl: string
     ts: string
+    hiddenCalls: number
   }[] = []
   let fillsNow: (() => number) | null = null
   let lastPrice = '60000'
@@ -547,15 +550,30 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
           const after = query.after === undefined ? Number.POSITIVE_INFINITY : Number(query.after)
           const begin = query.begin === undefined ? 0 : Number(query.begin)
           const type = query.type
-          return ok(
-            [...fundingBills]
-              .reverse()
-              .filter(
-                (item) =>
-                  (type === undefined || item.type === type) && Number(item.billId) < after && Number(item.ts) >= begin,
-              )
-              .slice(0, Math.min(Number(query.limit ?? 100), 100)),
-          )
+          const limit = Math.min(Number(query.limit ?? 100), 100)
+          const visible: Omit<(typeof fundingBills)[number], 'hiddenCalls'>[] = []
+          for (let index = fundingBills.length - 1; index >= 0 && visible.length < limit; index -= 1) {
+            const item = fundingBills[index]!
+            if ((type !== undefined && item.type !== type) || Number(item.billId) >= after || Number(item.ts) < begin)
+              continue
+            if (item.hiddenCalls > 0) {
+              item.hiddenCalls -= 1
+              continue
+            }
+            visible.push({
+              billId: item.billId,
+              instId: item.instId,
+              instType: item.instType,
+              type: item.type,
+              subType: item.subType,
+              ccy: item.ccy,
+              balChg: item.balChg,
+              posBalChg: item.posBalChg,
+              pnl: item.pnl,
+              ts: item.ts,
+            })
+          }
+          return ok(visible)
         }
         default:
           // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 假上游的回包，模拟交易所的原话
@@ -1189,7 +1207,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         pnl: input.pnl ?? '0',
         ts: String(input.ts ?? tick()),
       }
-      fundingBills.push(row)
+      fundingBills.push({ ...row, hiddenCalls: input.hideForCalls ?? 0 })
       if (input.push) api.pushBalanceAndPosition('funding_fee', row.ts)
       return row
     },
@@ -1206,7 +1224,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         pnl: '0',
         ts: String(input.ts ?? tick()),
       }
-      fundingBills.push(row)
+      fundingBills.push({ ...row, hiddenCalls: input.hideForCalls ?? 0 })
       if (input.push) api.pushBalanceAndPosition(input.push === true ? 'transfer' : input.push, row.ts)
       return row
     },

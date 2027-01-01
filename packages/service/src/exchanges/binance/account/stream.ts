@@ -5,7 +5,7 @@
 import type { Agent } from 'node:http'
 import type { ReportedAlgo } from '@katanaview/execution'
 import type { AccountFill, AccountOrder } from '@katanaview/market/wire/account'
-import type { AccountRead, AccountStream, ExchangeEnv, StreamPush } from '../../account-manager.ts'
+import type { AccountRead, AccountStream, ExchangeEnv, StreamPush, TransferChannel } from '../../account-manager.ts'
 import { backoffDelay } from '../../backoff.ts'
 import { asExchangeError } from '../../exchange-error.ts'
 import { createReconnectingSocket, type ReconnectingSocket } from '../../reconnecting-socket.ts'
@@ -124,7 +124,6 @@ export function createBinanceStream(options: {
   let perpSocket: ReconnectingSocket | null = null
   let perpTries = 0
   let fundingFails = 0
-  let transferFails = 0
   const timers = new Set<ReturnType<typeof setTimeout>>()
   const later = (ms: number, run: () => void) => {
     const timer = setTimeout(() => {
@@ -144,10 +143,6 @@ export function createBinanceStream(options: {
       fundingEmptyTries = 0
       fundingExpectedAt = null
       fundingFrom = null
-      transferFails = 0
-      transferEmptyTries = 0
-      transferExpectedAt = null
-      transferFrom = null
     }
     onLink(up ? 'up' : 'down')
   }
@@ -227,60 +222,6 @@ export function createBinanceStream(options: {
     }
     if (fundingFrom !== null && !closed && up)
       touchFunding(fundingFrom, failed ? backoffDelay(fundingFails++, tuning.backoff) : (emptyDelay ?? FUNDS_SOON_MS))
-  }
-
-  let transferBusy = false
-  let transferFrom: number | null = null
-  let transferExpectedAt: number | null = null
-  let transferEmptyTries = 0
-  const transferSeen = new Set<string>()
-  function touchTransfers(from: number, delay = FUNDS_SOON_MS) {
-    transferFrom = transferFrom === null ? from : Math.min(transferFrom, from)
-    if (transferBusy) return
-    transferBusy = true
-    later(delay, () => void loadTransfers())
-  }
-  async function loadTransfers() {
-    const from = transferFrom
-    transferFrom = null
-    if (from === null) {
-      transferBusy = false
-      return
-    }
-    let failed = false
-    let emptyDelay: number | null = null
-    try {
-      const cashflows = await reader.transfers(from, now())
-      transferFails = 0
-      const fresh = cashflows.filter((item) => !transferSeen.has(item.dedupeKey))
-      for (const item of fresh) transferSeen.add(item.dedupeKey)
-      if (!closed && up && fresh.length > 0) push({ kind: 'cashflows', cashflows: fresh })
-      const expectedAt = transferExpectedAt
-      const matched = expectedAt !== null && fresh.some((item) => item.time >= expectedAt - FUNDING_MATCH_SLACK_MS)
-      if (matched) {
-        transferExpectedAt = null
-        transferEmptyTries = 0
-      } else if (expectedAt !== null && !closed && up) {
-        if (transferEmptyTries < FUNDING_EMPTY_RETRIES) {
-          emptyDelay = backoffDelay(transferEmptyTries++, tuning.backoff)
-          transferFrom = transferFrom === null ? from : Math.min(transferFrom, from)
-        } else {
-          transferExpectedAt = null
-          transferEmptyTries = 0
-        }
-      }
-    } catch (error) {
-      failed = true
-      log(`transfers: ${asExchangeError(error).message}`)
-      transferFrom = transferFrom === null ? from : Math.min(transferFrom, from)
-    } finally {
-      transferBusy = false
-    }
-    if (transferFrom !== null && !closed && up)
-      touchTransfers(
-        transferFrom,
-        failed ? backoffDelay(transferFails++, tuning.backoff) : (emptyDelay ?? FUNDS_SOON_MS),
-      )
   }
 
   // ---- 委托、成交 ----
@@ -464,9 +405,14 @@ export function createBinanceStream(options: {
               (typeof event.T === 'number' ? event.T : undefined) ??
               (typeof event.E === 'number' ? event.E : undefined) ??
               now()
-            transferExpectedAt = transferExpectedAt === null ? at : Math.max(transferExpectedAt, at)
-            transferEmptyTries = 0
-            touchTransfers(Math.max(0, at - FUNDING_LOOKBACK_MS))
+            const delta = typeof event.d === 'string' || typeof event.d === 'number' ? Number(event.d) : Number.NaN
+            const channels: readonly TransferChannel[] =
+              delta > 0
+                ? ['deposit', 'transfer']
+                : delta < 0
+                  ? ['withdraw', 'transfer']
+                  : ['deposit', 'withdraw', 'transfer']
+            push({ kind: 'transferHint', at, channels })
           }
           touchFunds()
         } else if (event?.e === 'eventStreamTerminated') spotSocket.restart()
@@ -569,9 +515,8 @@ export function createBinanceStream(options: {
           touchFunding(Math.max(0, at - FUNDING_LOOKBACK_MS))
         } else if ((reason === 'DEPOSIT' || reason === 'WITHDRAW') && env === 'live') {
           const at = event.T ?? event.E ?? now()
-          transferExpectedAt = transferExpectedAt === null ? at : Math.max(transferExpectedAt, at)
-          transferEmptyTries = 0
-          touchTransfers(Math.max(0, at - FUNDING_LOOKBACK_MS))
+          // 合约钱包无链上充提，DEPOSIT / WITHDRAW 仅对应万向划转
+          push({ kind: 'transferHint', at, channels: ['transfer'] })
         }
         return touchFunds()
       }

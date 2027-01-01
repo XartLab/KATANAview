@@ -54,12 +54,24 @@ export type AccountRead = Pick<AccountState, 'equityUsd' | 'balances' | 'positio
 }
 export type KnownInstruments = FillsState['instruments']
 
+/** 转入转出子通道：按事件方向或未终态项按需查询，避免无关接口耗尽额度。 */
+export type TransferChannel = 'deposit' | 'withdraw' | 'transfer'
+
+/** 一轮转入转出同步结果：已终态流水 + 仍在途的最早提交时间与通道（用于钉住水位并跟踪至终态）。 */
+export type TransferSyncResult = {
+  cashflows: ReportedCashflow[]
+  earliestPendingAt: number | null
+  pendingChannels: readonly TransferChannel[]
+}
+
 export type StreamPush<Push> =
   | { kind: 'data'; data: Push }
   /** 条件单自己结束了。 */
   | { kind: 'algos'; algos: ReportedAlgo[] }
   /** 结算了新的资金费等资金流水（#2030）。 */
   | { kind: 'cashflows'; cashflows: ReportedCashflow[] }
+  /** 收到充提或划转相关的实时余额变动推送：触发对应子通道补读并在延迟可见时退避重试。 */
+  | { kind: 'transferHint'; at: number; channels: readonly TransferChannel[] }
   /** 推送说不清现在怎样了（换了杠杆、持仓模式，漏了一段……）：重新读一遍全量。 */
   | { kind: 'stale' }
   | { kind: 'failed'; error: ExchangeError }
@@ -92,7 +104,7 @@ export type AccountDriver<Push, Trade> = {
   /** 独立补读资金费等资金流水，与账户连接及成交对账解耦（#2030）。 */
   funding?(since: number | null): Promise<ReportedCashflow[]>
   /** 独立补读转入转出流水（如币安实盘充提与跨边界万向划转），与账户连接及成交对账解耦。 */
-  transfers?(since: number | null): Promise<ReportedCashflow[]>
+  transfers?(input: { since: number | null; channels: readonly TransferChannel[] }): Promise<TransferSyncResult>
   /** 一条推送换成事件；比现有的旧的不要。 */
   apply(state: AccountState, push: Push): AccountEvent[]
   stream: AccountStream<Push>
@@ -192,6 +204,11 @@ const REREAD_SLOW_MS = 600_000
  * 重叠区间内的记录由台账按交易所流水编号（dedupeKey）去重。
  */
 const FUNDING_SLACK_MS = 60_000
+const ALL_TRANSFER_CHANNELS: readonly TransferChannel[] = ['deposit', 'withdraw', 'transfer']
+/** 转账推送后 REST 延迟可见时的最大空拉退避重试次数（与资金费一致）。 */
+const TRANSFER_EMPTY_RETRIES = 6
+/** 判定新拉到的转账流水对应本次推送的容差（毫秒）。 */
+const TRANSFER_MATCH_SLACK_MS = 5_000
 
 /** 数量本来就是基础币，不用换算；借用共用换算函数时给它的规格。 */
 export const BASE_UNITS: MetaByRef = {
@@ -366,6 +383,14 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
     let wakeFunding: () => void = () => {}
     let transferSyncing = false
     let transferAgain = false
+    let transferFullNeeded = false
+    const transferHintChannels = new Set<TransferChannel>()
+    let transferExpectedAt: number | null = null
+    let transferEmptyTries = 0
+    let transferPendingChannels: TransferChannel[] = []
+    let transferPendingPolls = 0
+    let transferHeldFullTo: number | null = null
+    const transferSeen = new Set<string>()
     let wakeTransfer: () => void = () => {}
     let baselined = false
     /** 推送里见过、还没确认入账的成交。 */
@@ -532,7 +557,10 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
           notify()
           void readFills({ onlyIfUnread: round !== 'unread' })
           if (driver.funding) void syncFunding()
-          if (driver.transfers) void syncTransfers()
+          if (driver.transfers) {
+            transferFullNeeded = true
+            void syncTransfers()
+          }
         } while (again && alive())
       } catch (error) {
         fail(error)
@@ -628,7 +656,12 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
         }
       })
 
-    /** 独立同步转入转出流水（单向、双向持仓通用）：失败只退避重试自身，不阻塞账户连接、成交与资金费同步。 */
+    /**
+     * 独立同步转入转出流水（单向、双向持仓通用）：
+     * - 失败（含钱包接口权限不足如 -2015）绝不让整个账户断开，只标 transferUnread 并拉长间隔重试；
+     * - 仍在途（未到终态）的充提 / 划转钉住 transferCheckedTo 不越过最早未完成项提交时间，并按退避续查直至终态；
+     * - 实时余额变动推送按方向只查对应子通道，延迟可见时退避重试。
+     */
     async function syncTransfers() {
       const { config } = state
       const loadTransfers = driver.transfers
@@ -643,7 +676,17 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
       let failed = 0
       try {
         while (alive() && link === 'live') {
+          const full = transferFullNeeded
+          transferFullNeeded = false
           transferAgain = false
+          const channels: readonly TransferChannel[] = full
+            ? ALL_TRANSFER_CHANNELS
+            : transferHintChannels.size > 0
+              ? [...new Set([...transferHintChannels, ...transferPendingChannels])]
+              : transferPendingChannels.length > 0
+                ? [...transferPendingChannels]
+                : ALL_TRANSFER_CHANNELS
+          transferHintChannels.clear()
           const connection = connections
           try {
             const known = await sink.fillsState(identity)
@@ -652,17 +695,37 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
             if (!known) return
             // 不回退到 checkedTo：升级前从未同步过转账的账户必须执行首次回补，避免把旧水位误标为已同步。
             const watermark = known.transferCheckedTo
-            const targetTo = Math.max(1, now() - FUNDING_SLACK_MS)
-            const since = watermark && watermark > 0 ? Math.max(0, watermark - FUNDING_SLACK_MS) : null
-            const cashflows = await loadTransfers(since)
+            const readTo = Math.max(1, now() - FUNDING_SLACK_MS)
+            if (full) transferHeldFullTo = Math.max(transferHeldFullTo ?? 0, readTo)
+            let since = watermark && watermark > 0 ? Math.max(0, watermark - FUNDING_SLACK_MS) : null
+            if (transferExpectedAt !== null && since !== null)
+              since = Math.min(since, Math.max(0, transferExpectedAt - FUNDING_SLACK_MS))
+            const result = await loadTransfers({ since, channels })
             if (!alive() || link !== 'live') return
             if (connection !== connections) continue
             failed = 0
+            transferPendingChannels = [...result.pendingChannels]
+            const fresh = result.cashflows.filter((item) => !transferSeen.has(item.dedupeKey))
+            for (const item of fresh) transferSeen.add(item.dedupeKey)
+
+            let targetTo: number | undefined
+            if (transferHeldFullTo !== null) {
+              if (result.earliestPendingAt !== null) {
+                targetTo = Math.min(transferHeldFullTo, Math.max(0, result.earliestPendingAt - 1))
+              } else {
+                targetTo = transferHeldFullTo
+                transferHeldFullTo = null
+              }
+            }
+            const transfer: { checkedTo?: number; cursor?: null; unread: boolean } = {
+              ...(targetTo !== undefined && targetTo > 0 ? { checkedTo: targetTo, cursor: null } : {}),
+              unread: false,
+            }
             sink.update(identity, {
               orders: [],
               fills: [],
-              cashflows,
-              transfer: { checkedTo: targetTo, cursor: null },
+              cashflows: result.cashflows,
+              transfer,
               hedge,
               balances: null,
             })
@@ -670,16 +733,57 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
             if (!alive() || link !== 'live') return
             if (connection !== connections) continue
             if (!committed) return
-            if ((committed.transferCheckedTo ?? 0) < targetTo) {
+            if (targetTo !== undefined && targetTo > 0 && (committed.transferCheckedTo ?? 0) < targetTo) {
+              if (result.earliestPendingAt === null && transferHeldFullTo === null) transferHeldFullTo = targetTo
               await pauseTransfer(retryMs(failed++))
               continue
             }
-            if (transferAgain) continue
+
+            const expectedAt = transferExpectedAt
+            if (expectedAt !== null) {
+              const matched =
+                fresh.some((item) => !full || item.time >= expectedAt - TRANSFER_MATCH_SLACK_MS) ||
+                result.earliestPendingAt !== null
+              if (matched) {
+                transferExpectedAt = null
+                transferEmptyTries = 0
+              } else if (transferEmptyTries < TRANSFER_EMPTY_RETRIES) {
+                if (!full) for (const channel of channels) transferHintChannels.add(channel)
+                await pauseTransfer(retryMs(transferEmptyTries++))
+                continue
+              } else {
+                transferExpectedAt = null
+                transferEmptyTries = 0
+              }
+            }
+
+            if (transferAgain || transferFullNeeded || transferHintChannels.size > 0) continue
+            if (result.earliestPendingAt !== null) {
+              const pendingDelay = Math.min(60_000, Math.max(80, retryMs(transferPendingPolls++) * 5))
+              await pauseTransfer(pendingDelay)
+              continue
+            }
+            transferPendingPolls = 0
             return
           } catch (error) {
             if (!alive()) return
             const failure = asExchangeError(error)
-            if (failure.final) return fail(failure)
+            if (full) transferFullNeeded = true
+            else for (const channel of channels) transferHintChannels.add(channel)
+            sink.update(identity, {
+              orders: [],
+              fills: [],
+              transfer: { unread: true },
+              hedge,
+              balances: null,
+            })
+            if (failure.final) {
+              // 钱包接口权限不足（如币安 -2015）只标「转账没读到」并隔久再试，绝不让整个账户断开。
+              log(`读转账流水权限受限，已标未读并延后重试：${failure.code} ${failure.raw ?? failure.message}`)
+              const slowDelay = options.retryMs ? Math.max(100, retryMs(failed++) * 5) : REREAD_SLOW_MS
+              await pauseTransfer(slowDelay)
+              continue
+            }
             log(`读转账流水失败，稍后再读：${failure.raw ?? (error instanceof Error ? error.message : String(error))}`)
             await pauseTransfer(retryMs(failed++))
           }
@@ -764,6 +868,12 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
       }
       streamUp = false
       clearTimeout(retry)
+      transferExpectedAt = null
+      transferEmptyTries = 0
+      transferPendingPolls = 0
+      transferHeldFullTo = null
+      transferHintChannels.clear()
+      transferPendingChannels = []
       wakeFunding()
       wakeTransfer()
       setLink('down', texts.down)
@@ -774,6 +884,14 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
       if (push.kind === 'stale') return void reconcile()
       if (push.kind === 'algos') return reportAlgos(push.algos)
       if (push.kind === 'cashflows') return reportCashflows(push.cashflows)
+      if (push.kind === 'transferHint') {
+        for (const channel of push.channels) transferHintChannels.add(channel)
+        transferExpectedAt = transferExpectedAt === null ? push.at : Math.max(transferExpectedAt, push.at)
+        transferEmptyTries = 0
+        if (link === 'live' && !loading) void syncTransfers()
+        else transferAgain = true
+        return
+      }
       if (link !== 'live' || loading) {
         buffered.push(push.data)
         if (buffered.length > BUFFER_LIMIT) {

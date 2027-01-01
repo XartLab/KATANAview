@@ -280,7 +280,7 @@ export function reportedFundingIncome(raw: FundingIncomeRaw): ReportedCashflow |
   }
 }
 
-/** GET /sapi/v1/capital/deposit/hisrec 的一行（币安 Wallet REST API 文档）。 */
+/** 币安现货充值历史接口的一行（Wallet REST API 文档）。 */
 export type DepositHistoryRaw = {
   id?: string
   amount: string
@@ -293,20 +293,20 @@ export type DepositHistoryRaw = {
   walletType?: number
 }
 
-/** GET /sapi/v1/capital/withdraw/history 的一行（币安 Wallet REST API 文档）。 */
+/** 币安现货提现历史接口的一行（Wallet REST API 文档）。 */
 export type WithdrawHistoryRaw = {
   id: string
   amount: string
   transactionFee?: string
   coin: string
-  /** 6=Completed；其余（邮件待确认、已取消、审核中、失败、处理中）未扣完出账，不记入台账。 */
+  /** 0=Email Sent, 1=Cancelled, 2=Awaiting Approval, 3=Rejected, 4=Processing, 5=Failure, 6=Completed。 */
   status: number
   applyTime?: string
   completeTime?: string
   walletType?: number
 }
 
-/** GET /sapi/v1/asset/transfer 的一行（币安 Wallet REST API 文档）。 */
+/** 币安万向划转历史接口的一行（Wallet REST API 文档）。 */
 export type UniversalTransferRaw = {
   asset: string
   amount: string
@@ -314,6 +314,13 @@ export type UniversalTransferRaw = {
   status: string
   tranId: number | string
   timestamp: number
+}
+
+/** 仍在途（未到达终态）的币安充提或万向划转，用于钉住水位并跟踪至完成 / 取消 / 失败。 */
+export type PendingBinanceTransfer = {
+  key: string
+  kind: 'deposit' | 'withdraw' | 'transfer'
+  submittedAt: number
 }
 
 /** 解析币安提现记录里的 UTC 时间串（'YYYY-MM-DD HH:mm:ss'）或毫秒数。 */
@@ -360,9 +367,19 @@ export function reportedBinanceDeposit(raw: DepositHistoryRaw): ReportedCashflow
   }
 }
 
+/** 币安现货充值若尚未到达终态（0=pending、8=Waiting User Confirm 等），返回其提交时间以持续跟踪。 */
+export function pendingBinanceDeposit(raw: DepositHistoryRaw): PendingBinanceTransfer | null {
+  if (raw.walletType !== undefined && raw.walletType !== 0) return null
+  if (raw.status === 1 || raw.status === 6 || raw.status === 7) return null
+  const id = raw.id?.trim()
+  const submittedAt = raw.insertTime
+  if (!id || typeof submittedAt !== 'number' || !Number.isSafeInteger(submittedAt) || submittedAt <= 0) return null
+  return { key: `binance:deposit:${id}`, kind: 'deposit', submittedAt }
+}
+
 /**
  * 币安现货提现转台账转出流水（按 id 去重）。
- * 币安提现接口的 amount 是从现货钱包扣出的总额（手续费 transactionFee 从 amount 内扣，不再额外加收），
+ * 币安提现接口的 amount 暂按从现货钱包扣出的总额处理（手续费 transactionFee 从 amount 内扣，不再额外加收；待核对实盘回包），
  * 台账按出账记负号（-amount）。
  */
 export function reportedBinanceWithdraw(raw: WithdrawHistoryRaw): ReportedCashflow | null {
@@ -381,6 +398,16 @@ export function reportedBinanceWithdraw(raw: WithdrawHistoryRaw): ReportedCashfl
     amount: canon(amount.negated()),
     instrument: null,
   }
+}
+
+/** 币安现货提现若尚未到达终态（非 1=Cancelled / 3=Rejected / 5=Failure / 6=Completed），返回其申请时间以持续跟踪。 */
+export function pendingBinanceWithdraw(raw: WithdrawHistoryRaw): PendingBinanceTransfer | null {
+  if (raw.walletType !== undefined && raw.walletType !== 0) return null
+  if (raw.status === 1 || raw.status === 3 || raw.status === 5 || raw.status === 6) return null
+  const id = raw.id?.trim()
+  const submittedAt = parseBinanceUtcTime(raw.applyTime)
+  if (!id || submittedAt === null) return null
+  return { key: `binance:withdraw:${id}`, kind: 'withdraw', submittedAt }
 }
 
 /**
@@ -433,6 +460,14 @@ export function reportedBinanceTransfer(
     amount: canon(kind === 'deposit' ? amount : amount.negated()),
     instrument: null,
   }
+}
+
+/** 币安万向划转若处于 PENDING 状态，返回其提交时间以持续跟踪。 */
+export function pendingBinanceTransfer(raw: UniversalTransferRaw): PendingBinanceTransfer | null {
+  if (raw.status !== 'PENDING') return null
+  const tranId = raw.tranId === undefined || raw.tranId === null ? '' : String(raw.tranId).trim()
+  if (!tranId || !Number.isSafeInteger(raw.timestamp) || raw.timestamp <= 0) return null
+  return { key: `binance:transfer:${tranId}`, kind: 'transfer', submittedAt: raw.timestamp }
 }
 
 export type FillRaw = {

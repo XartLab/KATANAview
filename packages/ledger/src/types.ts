@@ -201,6 +201,8 @@ export type VenueMeta = {
   transferCheckedTo?: number
   /** 转入转出分页回补未完成时的断点游标：与本轮流水同一事务落盘，断开或重启后接着翻。可选字段、不升格式版本。 */
   transferCursor?: VenueFundingCursor
+  /** 转入转出接口权限不足或暂时不可读（如币安 -2015）：账户保持连接，不按缺漏流水误锁日亏，待接口恢复后清掉。可选字段、不升格式版本。 */
+  transferUnread?: boolean
 }
 
 /** 资金费 / 转账分页回补未完成时的断点游标（#2030）：与本轮流水同一事务落盘，断开或重启后接着翻。 */
