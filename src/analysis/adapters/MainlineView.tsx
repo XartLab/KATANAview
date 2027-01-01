@@ -38,8 +38,9 @@ export type MainlineProps = {
 }
 
 /** 左边放名字、右边放封单的宽（含两侧 20 的边）；中间全给时间。 */
-/** 名字一栏、封单一栏各多宽：格子窄了先收这两栏，时间留给中间。 */
-const sidesOf = (width: number): [number, number] => (width >= 720 ? [240, 216] : width >= 440 ? [160, 136] : [128, 64])
+/** 名字一栏、封单一栏各多宽：格子窄了先收这两栏，时间留给中间；还没量到宽（0）按正常宽画，不闪一下窄的。 */
+const sidesOf = (width: number): [number, number] =>
+  width === 0 || width >= 720 ? [240, 216] : width >= 440 ? [160, 136] : [128, 64]
 const RIVER = 72
 const HOURS = [0, 60, 120, 180, 240]
 
@@ -125,7 +126,7 @@ export function MainlineView({ stocks, empty, day, end, source, onStock }: Mainl
       className="kc-ml"
       data-testid="mainline"
       data-hand={(hand && !playing) || undefined}
-      data-size={width >= 720 ? undefined : width >= 440 ? 'mid' : 'small'}
+      data-size={width === 0 || width >= 720 ? undefined : width >= 440 ? 'mid' : 'small'}
       ref={stageRef}
       style={{ '--left': `${left}px`, '--right': `${right}px`, '--now': `${x(m)}px` } as CSSProperties}
     >
