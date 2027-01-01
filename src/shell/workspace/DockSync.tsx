@@ -70,7 +70,7 @@ export function DockSync({ controller, ws }: { controller: ConsoleController; ws
         <Link2 size={14} />
         <span className="kc-dock-caption">{t`联动`}</span>
         {groups.map(({ group }) => (
-          <b key={group} className="kc-link-mark" data-group={group} aria-label={t`联动组 ${group}`}>
+          <b key={group} role="img" className="kc-link-mark" data-group={group} aria-label={t`联动组 ${group}`}>
             {group}
           </b>
         ))}
