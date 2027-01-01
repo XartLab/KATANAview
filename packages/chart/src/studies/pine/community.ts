@@ -4,7 +4,6 @@ import { createLazyPineGroup } from './lazy'
 import { PINE_COMMUNITY, type CommunityId } from './meta'
 
 export { PINE_COMMUNITY, type CommunityId } from './meta'
-export { subscribeStudyModules } from './subscribe'
 
 const communityGroup = createLazyPineGroup<CommunityId>(
   () => import('./community-modules').then(({ COMMUNITY_MODULES }) => COMMUNITY_MODULES),

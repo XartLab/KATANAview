@@ -8,13 +8,7 @@ import * as vwma from './vendor/standard/vwma'
 import * as williamsR from './vendor/standard/williams-r'
 import type { PineModule } from './adapter'
 
-export {
-  PATTERN_META,
-  PINE_STANDARD_META,
-  type LazyStandardId,
-  type PatternId,
-  type PineCategory,
-} from './meta'
+export type { LazyStandardId, PatternId } from './meta'
 
 // 只有技术评级同步调用的 7 个指标随指标引擎常驻，其余标准指标与 45 个 K 线形态按需下载算法。
 export const EAGER_STANDARD_MODULES: Readonly<Record<string, PineModule>> = {

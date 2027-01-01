@@ -10,16 +10,6 @@ export type PineInfo = {
   overlay: boolean
 }
 
-export type PineCategory =
-  | 'moving-averages'
-  | 'oscillators'
-  | 'momentum'
-  | 'trend'
-  | 'volatility'
-  | 'channels'
-  | 'volume'
-  | 'other'
-
 export const PINE_STANDARD_META = [
   { id: 'adr', title: 'Average Day Range (ADR)', short: 'ADR', category: 'volatility', overlay: false },
   { id: 'adr-bars', title: 'Advance/Decline Ratio (Bars)', short: 'ADR_B', category: 'momentum', overlay: false },

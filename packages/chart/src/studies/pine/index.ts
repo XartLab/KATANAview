@@ -12,7 +12,7 @@ import {
   type PatternId,
 } from './meta'
 
-export { PINE_CATALOG, type PineInfo } from './meta'
+export { PINE_CATALOG } from './meta'
 
 // 从 lightweight-charts-indicators 搬来的 TradingView 内置指标与 K 线形态，接进指标注册表。
 // 我们自己已经有的（同 id，或同一个指标换了 id）与纯画图对象（auto-key-levels）不在目录中重复注册。

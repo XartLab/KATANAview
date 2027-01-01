@@ -9,22 +9,10 @@ import {
   helpDocLoaders,
   isHelpDoc,
   packHelpDocs,
-  packHelpName,
-  setPackHelpDocs,
   subscribePackHelp,
-  type PackHelpDoc,
 } from './help-registry'
 
-export {
-  allHelpDocs,
-  HELP_DOCS,
-  isHelpDoc,
-  packHelpDocs,
-  packHelpName,
-  setPackHelpDocs,
-  subscribePackHelp,
-  type PackHelpDoc,
-}
+export { allHelpDocs, HELP_DOCS, isHelpDoc, packHelpDocs, subscribePackHelp }
 
 // 英文版放在 docs/user/en/ 下同名文件里，是节选，只有运行中心链过去的几节。界面不是中文时，要看的地方在节选里（不带锚点，或节选里有这个标题）
 // 才用英文版，否则用中文全文：别处带中文锚点的链接不能落到节选顶上（#3327）。
