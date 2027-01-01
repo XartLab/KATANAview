@@ -30,7 +30,13 @@ class Boundary extends Component<{ fallback: (error: Error) => ReactNode; childr
 function Failed({ error, retry, dismiss }: { error: Error; retry: () => void; dismiss?: () => void }) {
   const { t } = useLingui()
   const body = (
-    <PanelErrorState tag={t`出错`} title={t`这一块没加载出来`} detail={error.message} retryLabel={t`重试`} onRetry={retry} />
+    <PanelErrorState
+      tag={t`出错`}
+      title={t`这一块没加载出来`}
+      detail={error.message}
+      retryLabel={t`重试`}
+      onRetry={retry}
+    />
   )
   if (!dismiss) return body
   return (
