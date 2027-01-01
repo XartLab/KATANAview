@@ -2713,11 +2713,6 @@ msgstr "{target} 不是交易日"
 msgid "execution.risk.increasesOnlyClose"
 msgstr "{text}。这张单会加仓，只能平仓或减仓"
 
-#. js-lingui-explicit-id
-#: packages/execution/src/risk-guard.ts
-msgid "execution.risk.amendIncreases"
-msgstr "{text}。这张订单会加仓，只能撤掉"
-
 #: src/shell/alerts/alert-notify.ts
 msgid "{time} 成交 {last}"
 msgstr "{time} 成交 {last}"
@@ -31918,6 +31913,11 @@ msgstr "这个品种有全仓、逐仓几份仓位，分不清减哪一份；到
 #: src/ui/AgentMark.tsx
 msgid "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
 msgstr "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.reduceOnly.unsupported"
+msgstr "这个场所不支持只减仓，不能挂单"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts

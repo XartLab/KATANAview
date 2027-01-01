@@ -37,6 +37,21 @@ export const dayEnd = (date: string): number => Date.parse(`${date}T23:59:59.999
 export const barsUpTo = <T extends { time: number }>(bars: readonly T[], date: string | null): T[] =>
   date === null ? [...bars] : bars.filter((bar) => beijingDate(bar.time) <= date)
 
+// M1 柱记的是开盘时刻，收盘点要落在这一分钟的终点。
+export function minuteCloses(minutes: readonly Bar[], daily: readonly Bar[], date: string) {
+  const today = minutes.flatMap((bar) => {
+    const time = bar.time + 60_000
+    const minute = sessionMinute(time)
+    return minute !== null && beijingDate(time) === date ? [{ time, minute, bar }] : []
+  })
+  const reference =
+    today.find(({ bar }) => bar.prevClose && bar.prevClose > 0)?.bar.prevClose ??
+    daily.find((bar) => beijingDate(bar.time) === date)?.prevClose
+  const price =
+    reference && reference > 0 ? reference : daily.filter((bar) => beijingDate(bar.time) < date).at(-1)?.close
+  return { today, prevClose: price && price > 0 && Number.isFinite(price) ? price : null }
+}
+
 export type IntradayShape = {
   /** SVG polyline 的 points；没有分时是空串。 */
   line: string
@@ -51,7 +66,7 @@ export type IntradayShape = {
 
 /**
  * 某一天的分时：day 给了就画那一天（复盘往日，表的终点日），没给取 1 分钟 K 线里最后一根所在的那一天（北京时间）；按收盘画折线，
- * 基准是那天之前最后一根日 K 的收盘（昨收）。那天一根分时都没有（数据源只留近几天的 1 分钟线）是空的，不拿别的日子顶。
+ * 基准优先用当日交易所昨收。那天一根分时都没有（数据源只留近几天的 1 分钟线）是空的，不拿别的日子顶。
  * 纵轴围绕基准对称（照多股分时的画法），上下各留一点；没有昨收时用那天第一根的开盘当基准，不算涨跌幅。
  */
 export function intradayShape(
@@ -65,19 +80,15 @@ export function intradayShape(
   const last = minutes.at(-1)
   if (!last && day === null) return empty
   const date = day ?? beijingDate(last!.time)
-  const today = minutes.filter((bar) => beijingDate(bar.time) === date && sessionMinute(bar.time) !== null)
+  const { today, prevClose } = minuteCloses(minutes, daily, date)
   if (today.length === 0) return empty
-  const before = daily.filter((bar) => beijingDate(bar.time) < date).at(-1)
-  const prevClose = before && Number.isFinite(before.close) && before.close > 0 ? before.close : null
-  const base = prevClose ?? today[0]!.open
-  const span = Math.max(...today.map((bar) => Math.abs(bar.close - base)), base * 0.002) * 1.1
+  const base = prevClose ?? today[0]!.bar.open
+  const span = Math.max(...today.map(({ bar }) => Math.abs(bar.close - base)), base * 0.002) * 1.1
   const y = (price: number) => height / 2 - ((price - base) / span) * (height / 2)
   const line = today
-    .map(
-      (bar) => `${(((sessionMinute(bar.time) ?? 0) / SESSION_MINUTES) * width).toFixed(1)},${y(bar.close).toFixed(1)}`,
-    )
+    .map(({ bar, minute }) => `${((minute / SESSION_MINUTES) * width).toFixed(1)},${y(bar.close).toFixed(1)}`)
     .join(' ')
-  const close = today.at(-1)?.close ?? null
+  const close = today.at(-1)?.bar.close ?? null
   const change = prevClose !== null && close !== null ? (close / prevClose - 1) * 100 : null
   return {
     line,

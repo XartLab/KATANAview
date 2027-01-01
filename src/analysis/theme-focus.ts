@@ -19,7 +19,7 @@ export type Source =
   /** absent：上游答了，说没有这一项（新浪没有这个名字的板块），不是没取到。 */
   | { status: 'failed'; reason: Problem | string; absent?: boolean }
   /** incomplete：上游写的哪里不全（英文，「466 of 469 constituents」）。 */
-  | { status: 'ready'; rows: readonly DatasetRow[]; incomplete?: string }
+  | { status: 'ready'; rows: readonly DatasetRow[]; incomplete?: string; asOf?: number }
 
 /** 上游说这张表缺几只票；没说、说的是别的，都是 0。 */
 export function missingIn(source: Source): number {
@@ -32,6 +32,7 @@ export function missingIn(source: Source): number {
 
 /** 看的那一天的几张表。涨跌幅是原样的百分数（没经过 query 的换算）。 */
 export type ThemeDay = {
+  day?: string | null
   /** 那天的涨停原因（cn.limitUpReasons）。 */
   today: Source
   /** 前一个交易日的涨停原因。 */

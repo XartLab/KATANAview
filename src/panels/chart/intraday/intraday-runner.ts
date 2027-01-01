@@ -6,6 +6,7 @@ import { rulesFor } from '@katanaview/market/rules'
 import {
   auctionSpans,
   breakIndices,
+  dayKey,
   dayMinutes,
   daySummaries,
   loadStart,
@@ -15,6 +16,7 @@ import {
   stepDate,
   tradingDays,
   windowRange,
+  type DaySummary,
   type IntradayDays,
   type TradingDay,
 } from './intraday-days'
@@ -123,6 +125,25 @@ export class IntradayRunner {
   /** 交易日按哪个时区切（挑日子时按品种的交易所规则定）。 */
   private zone: string | null = null
   private firstTime: number | null
+  private quote?: { time: number; price: number }
+
+  setQuote(time?: number, price?: number) {
+    const before = this.quote
+    this.quote = time !== undefined && price !== undefined && price > 0 ? { time, price } : undefined
+    if (
+      before &&
+      this.quote &&
+      before.price === price &&
+      dayKey(before.time, this.zone) === dayKey(this.quote.time, this.zone)
+    )
+      return
+    this.refresh()
+  }
+
+  private summaries(bars: readonly Bar[], days: TradingDay[]) {
+    const quote = this.quote
+    return daySummaries(bars, days, quote && { date: dayKey(quote.time, this.zone), price: quote.price })
+  }
 
   private readonly chart: RunnerChart
   private readonly env: RunnerEnv
@@ -187,20 +208,25 @@ export class IntradayRunner {
     const dates = new Set(this.picked.map((day) => day.date))
     this.picked = tradingDays(bars, this.zone).filter((day) => dates.has(day.date))
     if (this.picked.length === 0) return
-    const summaries = daySummaries(bars, this.picked)
+    const summaries = this.summaries(bars, this.picked)
     const before = this.env.current()?.days
     const same =
       before?.length === summaries.length &&
-      summaries.every((day, index) => day.close === before[index].close && day.prevClose === before[index].prevClose)
+      summaries.every(
+        (day, index) =>
+          day.official === before[index].official &&
+          day.close === before[index].close &&
+          day.prevClose === before[index].prevClose,
+      )
     if (same) return
-    this.env.layer()?.set(this.layerState(bars, this.picked))
+    this.env.layer()?.set(this.layerState(bars, summaries))
     const view = this.env.current()
     if (view) this.env.publish({ ...view, days: summaries, barsBase: summaries[0]?.prevClose ?? null })
   }
 
-  private layerState(bars: readonly Bar[], days: TradingDay[]): IntradayDaysState {
+  private layerState(bars: readonly Bar[], days: DaySummary[]): IntradayDaysState {
     return {
-      days: daySummaries(bars, days),
+      days,
       breaks: breakIndices(bars, days),
       auctions: auctionSpans(bars, days, this.config.instrument),
       weekdays: this.env.weekdays(),
@@ -288,7 +314,7 @@ export class IntradayRunner {
       return
     }
     this.picked = pick.days
-    const summaries = daySummaries(all, pick.days)
+    const summaries = this.summaries(all, pick.days)
     const last = pick.days[pick.days.length - 1]
     const perDay = Math.max(1, Math.round(dayMinutes(rules) / ((chart.options().intervalMs ?? 60_000) / 60_000)))
     chart.applyOptions({ timeScale: { minBarSpacing: fitSpacing(chart, wanted * perDay) } })
@@ -311,7 +337,7 @@ export class IntradayRunner {
     )
     // 看的不是最新的一天：图例不悬停时读这几天的最后一根。
     env.legendRest(last.date === newest ? null : last.last)
-    env.layer()?.set(this.layerState(all, pick.days))
+    env.layer()?.set(this.layerState(all, summaries))
     const shown = pick.days.length
     env.publish({
       wanted,

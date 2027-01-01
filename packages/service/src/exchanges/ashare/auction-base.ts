@@ -8,7 +8,7 @@ import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
 import { CN_AUCTION_BASE } from '@katanaview/market/wire/cn/auction-base'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { firstQuoteDay } from './auction.ts'
-import { STATE, type Matrix } from './day-bars-calc.ts'
+import { nameAt, STATE, type Matrix } from './day-bars-calc.ts'
 import { beijingDate } from './periods.ts'
 import { closeOf, PoolUnavailableError, tradeDate } from './pools.ts'
 
@@ -59,7 +59,7 @@ export function auctionBaseTable(
     // 存档开头之后才有行情的票是新上市的：第一天有收盘的交易日当上市日（同 day-bars-calc.ts limitStates 的判法）。
     const first = firstQuoteDay(matrix, series.close)
     const listedOn = first && !first.atHead && first.index <= end ? first.date : null
-    return { symbol: series.ref, name: series.name, ...auctionBaseOf(days, streak, listedOn) }
+    return { symbol: series.ref, name: nameAt(series, end), ...auctionBaseOf(days, streak, listedOn) }
   })
   return {
     dataset: CN_AUCTION_BASE.id,
