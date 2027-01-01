@@ -266,11 +266,13 @@ html[data-onb] .kc-app * {
 }
 
 .kc-onb .kc-onb-row:is(:hover, :focus-visible) .kc-onb-logos {
+  --onb-spread: 5px;
   transform: translateX(3px) scale(1.14);
+}
 
-  & > * + * {
-    transform: translateX(5px);
-  }
+/* 悬停只改上面那个距离，不在悬停后面挑子元素。 */
+.kc-onb .kc-onb-row .kc-onb-logos > * + * {
+  transform: translateX(var(--onb-spread, 0));
 }
 
 .kc-onb .kc-onb-row[aria-pressed='true'] .kc-onb-logos > * {
