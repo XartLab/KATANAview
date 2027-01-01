@@ -9,13 +9,7 @@ import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { useLocalServiceDisconnected } from '../kit/use-service-down'
 import { readAccounts } from './ledger-view'
-import {
-  rememberAccounts,
-  useAccountsSyncing,
-  useHasKnownAccounts,
-  useLedgerRead,
-  useLedgerState,
-} from './use-ledger'
+import { rememberAccounts, useAccountsSyncing, useHasKnownAccounts, useLedgerRead, useLedgerState } from './use-ledger'
 import { AccountStrip } from './AccountStrip'
 
 // 四张表共用的外框：台账还在加载、旧格式只读、存不下时的说明。台账本身的状态在 ledger-store.ts（决策记录 0014）。

@@ -19,7 +19,7 @@
 // 协议用官方 SDK 的低层 （工具表是页面交来的 JSON Schema，不是 zod；McpServer 的 registerTool 要 zod 形状），不自写。
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { classifyInboundRequest, Server } from '@modelcontextprotocol/server'
+import { classifyInboundRequest } from '@modelcontextprotocol/server'
 import type { Role } from '@katanaview/market/wire/trading'
 import type { Principal } from '../access.ts'
 import { BodyError, readJson } from '../credential-admin.ts'

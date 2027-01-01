@@ -217,7 +217,6 @@ async function runPacketDrop(seed: number): Promise<FaultScenarioResult> {
       const px = String(50_000 + i * 10)
       const res = await h.placeReady(px, '0.03')
       if (!res.id) continue
-      const clOrdId = clientOrderIdOf(res.id)
       // Wait briefly for exchange order registration if HTTP didn't return normally
       await sleep(dropHttp ? 120 : 30)
       const ledgerOrd = h.records.orders.get(res.id)
@@ -245,7 +244,6 @@ async function runPacketDrop(seed: number): Promise<FaultScenarioResult> {
       } else {
         expected.push({ ledgerId: res.id, ordId, state: 'working', filledQty: 0 })
       }
-      clOrdId
     }
     await sleep(250)
     const pre = h.compare(expected)

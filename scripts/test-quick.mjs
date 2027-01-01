@@ -178,7 +178,7 @@ else {
     if (process.env.QUICK_SHARD) {
       const [index, count] = process.env.QUICK_SHARD.split('/').map(Number)
       if (!(index >= 1 && index <= count)) throw new Error(`QUICK_SHARD 要写成 1/3 这样：${process.env.QUICK_SHARD}`)
-      plan.files = [...plan.files].sort().filter((_, i) => i % count === index - 1)
+      plan.files = [...plan.files].sort((a, b) => a.localeCompare(b)).filter((_, i) => i % count === index - 1)
     }
     if (plan.files.length === 0) {
       if (plan.partial)

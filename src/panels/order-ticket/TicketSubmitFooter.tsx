@@ -107,9 +107,7 @@ export function TicketSubmitFooter({
         </p>
       ))}
       {!connected && (
-        <p className="kc-ot-locked">
-          {serviceDown ? t`本机服务断了，暂时不能下单。` : t`未连接本机服务，不能下单。`}
-        </p>
+        <p className="kc-ot-locked">{serviceDown ? t`本机服务断了，暂时不能下单。` : t`未连接本机服务，不能下单。`}</p>
       )}
       {connected && locked && (
         <p className="kc-ot-locked">{t`交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。`}</p>

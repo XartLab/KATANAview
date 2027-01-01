@@ -498,9 +498,7 @@ export function PaperOrderTicket({
           pricePlaces={places}
           defaultQty={rememberedQty(instrument) ?? spec.minQty ?? step}
           busy={busy || !!pending}
-          locked={
-            blocked ?? (!trading.connected ? disconnectNote : sellAt === null ? noOpenTime : noPrice)
-          }
+          locked={blocked ?? (!trading.connected ? disconnectNote : sellAt === null ? noOpenTime : noPrice)}
           onSubmit={(request, notional) => void submitAuction(request, notional)}
         />
       )}
