@@ -15,6 +15,7 @@ import { lookOf, quadBoards } from './board-quadrant-model'
 import { plainText } from './format'
 import type { AnalysisEnv } from './functions'
 import { tableData, type TableRow } from './table-rows'
+import { Waiting } from './views/Waiting'
 
 // 「板块强弱图」件（BoardQuadrant，#3124）的目录登记：days 绑 cn.boardRankRotation，members 绑点中板块的成分。
 // params 绑数据模型的 /params，件里的切换整个写回去（渲染器给 setParams）；点板块、点票写进联动组。
@@ -90,7 +91,7 @@ export function createBoardQuadrantComponents(env: AnalysisEnv): ReactComponentI
           dates={dates}
           empty={
             props.days === undefined ? (
-              t`正在读取`
+              <Waiting>{t`正在读取`}</Waiting>
             ) : table.reason ? (
               <ReasonText reason={table.reason} />
             ) : (

@@ -11,6 +11,7 @@ import { holdStocks, recordedOf, showOf, sidesOf } from './auction-hold-model'
 import type { AnalysisEnv } from './functions'
 import { dayOf } from './ladder-replay-model'
 import { tableData } from './table-rows'
+import { Waiting } from './views/Waiting'
 
 // 「涨停留存」件（AuctionHold，#3124）的目录登记：queue 绑 cn.auctionQueue，prev 给昨天几板，ladder 给开盘后封住没有。
 // params 绑数据模型的 /params；点一只票写进联动组的品种。
@@ -54,7 +55,7 @@ export function createAuctionHoldComponents(env: AnalysisEnv): ReactComponentImp
           recorded={recorded}
           empty={
             props.queue === undefined ? (
-              t`正在读取`
+              <Waiting>{t`正在读取`}</Waiting>
             ) : queue.reason ? (
               <ReasonText reason={queue.reason} />
             ) : (

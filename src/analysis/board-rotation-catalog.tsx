@@ -15,6 +15,7 @@ import { plainText } from './format'
 import type { AnalysisEnv } from './functions'
 import { tableData } from './table-rows'
 import { ReasonText } from '../ui/ReasonText'
+import { Waiting } from './views/Waiting'
 
 // 板块盘中轮动件（BoardRotation，TSP L16、复盘吧 Z103）的目录登记：数据集 cn.boardIntraday、cn.boardRotation、cn.boardIntradayRank 与指数分时 cn.intraday。
 // params 绑数据模型的 /params（type 板块类型、metric 曲线、side 选侧、index 指数代码），件里的切换整个写回去（渲染器给 setParams）；
@@ -95,7 +96,7 @@ export function createBoardRotationComponents(env: AnalysisEnv): ReactComponentI
             lanes={lanes}
             empty={
               relayValue === undefined ? (
-                t`正在读取`
+                <Waiting>{t`正在读取`}</Waiting>
               ) : relay.reason ? (
                 <ReasonText reason={relay.reason} />
               ) : (

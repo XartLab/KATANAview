@@ -24130,6 +24130,7 @@ msgstr "没有数"
 #: src/analysis/adapters/DistributionChart.tsx
 #: src/analysis/adapters/MarketHeat.tsx
 #: src/analysis/adapters/PulseView.tsx
+#: src/analysis/functions.ts
 #: src/ui/ReasonText.tsx
 msgid "没有数据"
 msgstr "没有数据"

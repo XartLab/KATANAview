@@ -20,6 +20,7 @@ import { marketHead } from './market-head-model'
 import { downIndustries, outcomeStocks } from './seal-outcome-model'
 import { tableData } from './table-rows'
 import { laneStocks, themeLanes } from './theme-lanes-model'
+import { Waiting } from './views/Waiting'
 
 // 「盘前盘中盘后」看板的三个件（#3124）：报头 MarketHead、「题材龙头」ThemeLanes、「打板盈亏」SealOutcome。点一只票写进联动组的品种。
 // 属性不写说明：给 Agent 的说明有字数上限（agent-guide.test.ts），这几个件是内置工具用的。
@@ -92,7 +93,7 @@ export function createBoardDensityComponents(env: AnalysisEnv): ReactComponentIm
           total={stocks.length}
           empty={
             props.reasons === undefined ? (
-              t`正在读取`
+              <Waiting>{t`正在读取`}</Waiting>
             ) : reasons.reason ? (
               <ReasonText reason={reasons.reason} />
             ) : (
@@ -134,7 +135,15 @@ export function createBoardDensityComponents(env: AnalysisEnv): ReactComponentIm
           stocks={stocks}
           stale={staleNote([prev, limitUp, broken, limitDown])}
           down={{ count: tables.limitDown.rows.length, industries: downIndustries(tables.limitDown.rows) }}
-          empty={prev === undefined ? t`正在读取` : reason ? <ReasonText reason={reason} /> : t`昨天和今天都没有涨停`}
+          empty={
+            prev === undefined ? (
+              <Waiting>{t`正在读取`}</Waiting>
+            ) : reason ? (
+              <ReasonText reason={reason} />
+            ) : (
+              t`昨天和今天都没有涨停`
+            )
+          }
           onStock={(symbol) => env.link('symbol', symbol)}
         />
       )
