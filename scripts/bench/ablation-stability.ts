@@ -46,7 +46,7 @@ const CONTRACT_VAL = 0.01
 const HERE = dirname(fileURLToPath(import.meta.url))
 const STANDALONE_ENTRY = resolve(HERE, '../../packages/service/src/standalone.ts')
 
-function mulberry32(seed: number): () => number {
+export function mulberry32(seed: number): () => number {
   let state = seed >>> 0
   return () => {
     state = (state + 0x6d2b79f5) >>> 0
@@ -174,7 +174,7 @@ async function bootHarness(options: { now?: () => number; dbPath?: string } = {}
       const qtyMatch = Math.abs(actualFilled - exp.filledQty) <= 1e-6
       if (!stateMatch || !qtyMatch) {
         mismatches.push(
-          `${exp.ledgerId}: ledger=(${actual.state}, filled=${actualFilled}) vs truth=(${exp.state}, filled=${exp.filledQty})`,
+          `${exp.ledgerId}: ledger=(${actual.state},${actualFilled}) vs truth=(${exp.state},${exp.filledQty})`,
         )
       }
     }
@@ -264,7 +264,7 @@ async function runPacketDrop(seed: number): Promise<FaultScenarioResult> {
       duplicateTradesCount: 0,
       extraVenueSubmits: 0,
       reconcileRuns: h.reconcileRuns().length,
-      notes: 'Dropped WS fill/cancel pushes ({push:false}) and HTTP order responses (process:true); verified REST reconcile recovery on reconnect.',
+      notes: 'Dropped WS pushes ({push:false}) and HTTP order responses (process:true); REST reconcile recovered.',
       mismatchSamples: [...pre.slice(0, 3), ...post.slice(0, 3)],
     }
   } finally {
@@ -419,7 +419,7 @@ async function runDuplicate(seed: number): Promise<FaultScenarioResult> {
       duplicateTradesCount: dupTrades,
       extraVenueSubmits: writesAfterReplay - writesBeforeReplay,
       reconcileRuns: h.reconcileRuns().length,
-      notes: 'Redelivered WS fill frames 1-3x via redeliverFill() and replayed 5 duplicate order.place requests with identical cid.',
+      notes: 'Redelivered WS fills 1-3x via redeliverFill() and replayed 5 duplicate order.place cids.',
       mismatchSamples: [...pre.slice(0, 3), ...post.slice(0, 3)],
     }
   } finally {
@@ -450,7 +450,8 @@ async function runDisconnect(seed: number): Promise<FaultScenarioResult> {
       await sleep(80)
       for (const item of waveOrders) {
         if (rand() < 0.6) {
-          h.okx.account.fill(item.ordId, { tradeId: `TDC-${seed}-${item.ordId}`, px: item.px, sz: '2' }, { push: false })
+          const tradeId = `TDC-${seed}-${item.ordId}`
+          h.okx.account.fill(item.ordId, { tradeId, px: item.px, sz: '2' }, { push: false })
           expected.push({ ledgerId: item.ledgerId, ordId: item.ordId, state: 'filled', filledQty: 2 * CONTRACT_VAL })
         } else {
           h.okx.account.cancel(item.ordId, { push: false })
@@ -473,7 +474,7 @@ async function runDisconnect(seed: number): Promise<FaultScenarioResult> {
       duplicateTradesCount: 0,
       extraVenueSubmits: 0,
       reconcileRuns: h.reconcileRuns().length,
-      notes: '3 WS disconnect + HTTP 503 handshake refusal waves; all fills/cancels occurred during blackout and recovered on auto-reconnect.',
+      notes: '3 WS disconnect + HTTP 503 waves; blackout fills/cancels recovered on auto-reconnect.',
       mismatchSamples: post.slice(0, 5),
     }
   } finally {
@@ -555,45 +556,76 @@ async function runServiceKill(seed: number): Promise<FaultScenarioResult> {
   let ordersInjected = 0
   const samples: string[] = []
   const killCycles = 3
+  const replayTimers = new Set<ReturnType<typeof setInterval>>()
+
+  const stopReplayTimers = () => {
+    for (const timer of replayTimers) clearInterval(timer)
+    replayTimers.clear()
+  }
+
+  // Match packages/service/src/trading/trading-process.test.ts: advance replay clock via replay.seen
+  const startReplay = async (client: TradingClient, rev: number, time = Date.now() - 600_000) => {
+    const wall = Date.now()
+    const timer = setInterval(() => {
+      const played = Math.min(Date.now(), time + (Date.now() - wall) * 10)
+      client.request('replay.seen', { session: 1, time: played }).catch(() => clearInterval(timer))
+    }, 150)
+    replayTimers.add(timer)
+    await client.request('replay.set', {
+      session: 1,
+      rev,
+      step: 1000,
+      speed: 10,
+      playing: true,
+      wall,
+      time,
+    })
+  }
 
   try {
     let svc = await launch()
-    const wall = Date.now()
-    await svc.client.request('replay.set', {
-      session: 1,
-      rev: 1,
-      step: 1000,
-      speed: 1,
-      playing: false,
-      wall,
-      time: wall - 60_000,
-    })
+    await startReplay(svc.client, 1)
     const opened = (await svc.client.request('account.replay.open', {
       cid: `kill-open-${seed}`,
       input: { name: 'KillTest', currency: 'USDT', instrument: SIM1, initialCash: '100000' },
-    })) as { ok: true; id: string }
+    })) as { ok: boolean; id?: string; code?: string }
+    if (!opened.ok || !opened.id) {
+      throw new Error(`account.replay.open failed: ${JSON.stringify(opened)}`)
+    }
     const accountId = opened.id
 
     for (let cycle = 0; cycle < killCycles; cycle++) {
       const qty = String(1 + Math.floor(rand() * 3))
-      const price = String(50_000 + cycle * 100)
       const inflightCid = `kill-cid-${seed}-${cycle}`
       const submitsBefore = readSubmits().length
+      let earlyRejection: string | null = null
       await writeFile(hangFile, '')
       svc.client
         .request('order.place', {
           cid: inflightCid,
-          request: { account: accountId, instrument: SIM1, side: 'buy', type: 'limit', qty, price },
+          request: { account: accountId, instrument: SIM1, side: 'buy', type: 'market', qty },
+        })
+        .then((res) => {
+          const r = res as { ok?: boolean; code?: string }
+          if (r && r.ok === false) earlyRejection = JSON.stringify(r)
         })
         .catch(() => {})
       ordersInjected++
-      await until(() => readSubmits().length > submitsBefore, 'venue received submit before SIGKILL', 15_000)
+      await until(
+        () => {
+          if (earlyRejection) throw new Error(`order.place rejected before venue submit: ${earlyRejection}`)
+          return readSubmits().length > submitsBefore
+        },
+        'venue received submit before SIGKILL',
+        20_000,
+      )
       const killedOrderId = readSubmits().at(-1)!.id
+      stopReplayTimers()
       svc.child.kill('SIGKILL')
       await svc.exited
       await rm(hangFile, { force: true })
 
-      // Cold restart against the exact same on-disk SQLite DB
+      // Cold restart against the exact same on-disk SQLite DB and resume replay
       svc = await launch()
       const state = await tradingState(svc.client)
       const unverifiedIds = state.unverified.map((row) => row.orderId)
@@ -605,11 +637,17 @@ async function runServiceKill(seed: number): Promise<FaultScenarioResult> {
         mismatches++
         samples.push(`cycle ${cycle}: killed order ${killedOrderId} not marked unverified`)
       }
+      await startReplay(svc.client, cycle + 2, Date.now())
+      await svc.client.request('account.replay.resume', {
+        cid: `kill-resume-${seed}-${cycle}`,
+        account: accountId,
+      })
+
       // Replaying the exact same cid must NOT re-submit to venue
       const submitsBeforeRetry = readSubmits().length
       const retry = (await svc.client.request('order.place', {
         cid: inflightCid,
-        request: { account: accountId, instrument: SIM1, side: 'buy', type: 'limit', qty, price },
+        request: { account: accountId, instrument: SIM1, side: 'buy', type: 'market', qty },
       })) as { ok: boolean; code?: string }
       const submitsAfterRetry = readSubmits().length
       if (submitsAfterRetry > submitsBeforeRetry) {
@@ -633,10 +671,11 @@ async function runServiceKill(seed: number): Promise<FaultScenarioResult> {
       duplicateTradesCount: 0,
       extraVenueSubmits: extraSubmits,
       reconcileRuns: killCycles,
-      notes: 'Spawned real standalone.ts with on-disk SQLite WAL+synchronous=FULL; injected SIGKILL mid-flight across 3 cycles; verified unverified flagging and 0 duplicate venue submits on cid replay.',
+      notes: 'Real standalone.ts + SQLite WAL/FULL; 3 SIGKILL cycles verified unverified flag & 0 dup submits.',
       mismatchSamples: samples.slice(0, 5),
     }
   } finally {
+    stopReplayTimers()
     for (const c of clients) c.close()
     for (const p of children) {
       if (p.child.exitCode === null && p.child.signalCode === null) {
@@ -709,7 +748,7 @@ async function runClockJump(seed: number): Promise<FaultScenarioResult> {
       duplicateTradesCount: 0,
       extraVenueSubmits: 0,
       reconcileRuns: h.reconcileRuns().length,
-      notes: `Injected +/-45s and +/-300s clock jumps (clockSkewMs + local now offset); immediate rejects=${skewRejects}.`,
+      notes: `Injected +/-45s and +/-300s clock jumps (skew + local clock); immediate rejects=${skewRejects}.`,
       mismatchSamples: [...pre.slice(0, 3), ...post.slice(0, 3)],
     }
   } finally {
@@ -717,14 +756,23 @@ async function runClockJump(seed: number): Promise<FaultScenarioResult> {
   }
 }
 
+export const FAULT_SEEDS = {
+  packet_drop: 1001,
+  out_of_order: 2002,
+  duplicate: 3003,
+  disconnect: 4004,
+  service_kill: 5005,
+  clock_jump: 6006,
+} as const
+
 export async function runStabilityAblation(): Promise<StabilityAblationReport> {
   const scenarios: FaultScenarioResult[] = []
-  scenarios.push(await runPacketDrop(1001))
-  scenarios.push(await runOutOfOrder(2002))
-  scenarios.push(await runDuplicate(3003))
-  scenarios.push(await runDisconnect(4004))
-  scenarios.push(await runServiceKill(5005))
-  scenarios.push(await runClockJump(6006))
+  scenarios.push(await runPacketDrop(FAULT_SEEDS.packet_drop))
+  scenarios.push(await runOutOfOrder(FAULT_SEEDS.out_of_order))
+  scenarios.push(await runDuplicate(FAULT_SEEDS.duplicate))
+  scenarios.push(await runDisconnect(FAULT_SEEDS.disconnect))
+  scenarios.push(await runServiceKill(FAULT_SEEDS.service_kill))
+  scenarios.push(await runClockJump(FAULT_SEEDS.clock_jump))
   return {
     generatedAtUtc: new Date().toISOString(),
     scenarios,

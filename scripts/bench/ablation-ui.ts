@@ -1,12 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
-import { cpSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
+import { createServer, type Server } from 'node:http'
 import { connect } from 'node:net'
 import { loadavg, tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { chromium, type Browser, type CDPSession, type Page } from '@playwright/test'
+import { readHandoff } from '../../packages/service/src/handoff.ts'
+import { isSameOrigin, SERVICE_ENDPOINT_PATH } from '../service-handoff-plugin.ts'
 
 export type UiAblationArmId =
   | 'baseline'
@@ -75,7 +88,6 @@ export type UiAblationReport = {
   arms: UiArmResult[]
 }
 
-
 const ASSET_REF = /(?:src|href)="\.\/(assets\/[^"]+\.(?:js|css))"/g
 
 function firstScreenSizes(dist: string, html: string): { file: string; bytes: number }[] {
@@ -90,12 +102,12 @@ const ROOT = resolve(HERE, '../..')
 const SYMBOL = 'SIM1USDT-PERP.SIM'
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
-function round(value: number, digits = 2): number {
+export function round(value: number, digits = 2): number {
   const factor = 10 ** digits
   return Math.round(value * factor) / factor
 }
 
-function percentile(sorted: readonly number[], p: number): number {
+export function percentile(sorted: readonly number[], p: number): number {
   if (sorted.length === 0) return 0
   const idx = Math.min(sorted.length - 1, Math.max(0, Math.floor(sorted.length * p)))
   return sorted[idx]!
@@ -112,12 +124,80 @@ async function portBusy(port: number): Promise<boolean> {
   })
 }
 
-async function findFreePorts(startPort: number): Promise<{ servicePort: number; splitPort: number; unsplitPort: number }> {
+type UiPorts = { servicePort: number; splitPort: number; unsplitPort: number }
+
+async function findFreePorts(startPort: number): Promise<UiPorts> {
   for (let p = startPort; p < startPort + 100; p += 3) {
     const busy = await Promise.all([portBusy(p), portBusy(p + 1), portBusy(p + 2)])
     if (busy.every((b) => !b)) return { servicePort: p, splitPort: p + 1, unsplitPort: p + 2 }
   }
   throw new Error('Could not find 3 free TCP ports for UI ablation')
+}
+
+const MIME_TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.wasm': 'application/wasm',
+  '.woff2': 'font/woff2',
+  '.ico': 'image/x-icon',
+}
+
+export function buildUnsplitHtml(splitHtml: string, lazyCss: readonly string[], lazyJs: readonly string[]): string {
+  const cssTags = lazyCss.map((rel) => `<link rel="stylesheet" href="./${rel}">`).join('\n')
+  const preloadTags = lazyJs.map((rel) => `<link rel="modulepreload" href="./${rel}">`).join('\n')
+  const imports = lazyJs.map((rel) => `import('./${rel}')`).join(',')
+  const eagerBoot = `<script type="module">await Promise.allSettled([${imports}]);</script>`
+  return splitHtml.replace('</head>', `${cssTags}\n${preloadTags}\n${eagerBoot}\n</head>`)
+}
+
+function startBundleServer(distDir: string, port: number, handoffFile: string): Promise<Server> {
+  const rootDir = resolve(distDir)
+  const server = createServer((req, res) => {
+    const reqPath = (req.url ?? '/').split('?')[0] ?? '/'
+    if (reqPath === SERVICE_ENDPOINT_PATH) {
+      if (req.method !== 'GET') {
+        res.writeHead(405, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+        res.end(JSON.stringify({ error: 'method_not_allowed' }))
+        return
+      }
+      if (!isSameOrigin(req.headers)) {
+        res.writeHead(403, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+        res.end(JSON.stringify({ error: 'forbidden' }))
+        return
+      }
+      readHandoff(handoffFile)
+        .then((handoff) => {
+          const status = handoff ? 200 : 404
+          const body = handoff ? { url: handoff.url, token: handoff.token } : { error: 'no_service' }
+          res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+          res.end(JSON.stringify(body))
+        })
+        .catch((err: unknown) => {
+          res.writeHead(500, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+          res.end(JSON.stringify({ error: err instanceof Error ? err.message : 'handoff_failed' }))
+        })
+      return
+    }
+    const rel = reqPath === '/' ? 'index.html' : reqPath.replace(/^\/+/, '')
+    const candidate = resolve(rootDir, rel)
+    const isFile = candidate.startsWith(rootDir) && existsSync(candidate) && statSync(candidate).isFile()
+    const filePath = isFile ? candidate : join(rootDir, 'index.html')
+    const ext = extname(filePath)
+    res.writeHead(200, {
+      'content-type': MIME_TYPES[ext] ?? 'application/octet-stream',
+      'cache-control': 'no-store',
+    })
+    res.end(readFileSync(filePath))
+  })
+  return new Promise((resolveReady, rejectReady) => {
+    server.once('error', rejectReady)
+    server.listen(port, '127.0.0.1', () => resolveReady(server))
+  })
 }
 
 function buildSplitAndUnsplit(scratch: string) {
@@ -149,10 +229,7 @@ function buildSplitAndUnsplit(scratch: string) {
     else if (name.endsWith('.js') && !/worker/i.test(name)) lazyJs.push(rel)
   }
 
-  const cssTags = lazyCss.map((rel) => `<link rel="stylesheet" href="./${rel}">`).join('\n')
-  const preloadTags = lazyJs.map((rel) => `<link rel="modulepreload" href="./${rel}">`).join('\n')
-  const eagerBoot = `<script type="module">await Promise.allSettled([${lazyJs.map((rel) => `import('./${rel}')`).join(',')}]);</script>`
-  const unsplitHtml = splitHtml.replace('</head>', `${cssTags}\n${preloadTags}\n${eagerBoot}\n</head>`)
+  const unsplitHtml = buildUnsplitHtml(splitHtml, lazyCss, lazyJs)
   writeFileSync(join(unsplitDir, 'index.html'), unsplitHtml, 'utf8')
 
   const unsplitAssets = [...already, ...lazyCss, ...lazyJs]
@@ -206,7 +283,7 @@ const ARMS: ArmConfig[] = [
   { arm: 'baseline', description: 'All 5 optimizations active (split production bundle)', bundleMode: 'split' },
   {
     arm: 'no_composited_demote',
-    description: 'Demote composited translate/opacity animations to layout-triggering left/marginLeft & strip will-change/isolation',
+    description: 'Demote composited translate/opacity to layout left/marginLeft and strip will-change',
     bundleMode: 'split',
   },
   {
@@ -598,7 +675,8 @@ async function captureBoardConfig(page: Page): Promise<string> {
   await btn.click()
   await page.locator('.kc-board-page').first().waitFor({ timeout: 30_000 })
   const boardValue = await page.evaluate(() => {
-    const k = (window as unknown as { katana: { connect: (a: unknown) => { describe: () => unknown } } }).katana.connect({
+    const win = window as unknown as { katana: { connect: (a: unknown) => { describe: () => unknown } } }
+    const k = win.katana.connect({
       kind: 'script',
       name: 'bench',
     })
@@ -875,7 +953,15 @@ export async function runUiAblation(options?: {
 
   const scratch = mkdtempSync(join(tmpdir(), 'katana-ui-ablation-'))
   const children: ChildProcess[] = []
+  const servers: Server[] = []
   const stopAll = () => {
+    for (const server of servers) {
+      try {
+        server.close()
+      } catch {
+        // already closed
+      }
+    }
     for (const child of children) {
       try {
         if (child.pid) process.kill(-child.pid, 'SIGTERM')
@@ -918,36 +1004,21 @@ export async function runUiAblation(options?: {
       serviceLog,
     )
 
-    spawnDetached('pnpm', [
-      'exec',
-      'vp',
-      'preview',
-      '--outDir',
-      built.splitDir,
-      '--host',
-      '127.0.0.1',
-      '--port',
-      String(ports.splitPort),
-      '--strictPort',
-    ], { KATANA_SERVICE_HANDOFF: handoff })
-
-    spawnDetached('pnpm', [
-      'exec',
-      'vp',
-      'preview',
-      '--outDir',
-      built.unsplitDir,
-      '--host',
-      '127.0.0.1',
-      '--port',
-      String(ports.unsplitPort),
-      '--strictPort',
-    ], { KATANA_SERVICE_HANDOFF: handoff })
+    // Serve exact vp build artifacts directly via native node:http + /__katana/service handoff
+    // to eliminate concurrent `vp preview` startup races on CI and dev machines.
+    const splitServer = await startBundleServer(built.splitDir, ports.splitPort, handoff)
+    const unsplitServer = await startBundleServer(built.unsplitDir, ports.unsplitPort, handoff)
+    servers.push(splitServer, unsplitServer)
 
     const splitOrigin = `http://127.0.0.1:${ports.splitPort}`
     const unsplitOrigin = `http://127.0.0.1:${ports.unsplitPort}`
-    await waitEndpoint(`${splitOrigin}/__katana/service`, 'split preview + service')
-    await waitEndpoint(`${unsplitOrigin}/__katana/service`, 'unsplit preview + service')
+    try {
+      await waitEndpoint(`${splitOrigin}/__katana/service`, 'split bundle + service')
+      await waitEndpoint(`${unsplitOrigin}/__katana/service`, 'unsplit bundle + service')
+    } catch (err) {
+      const tail = existsSync(serviceLog) ? readFileSync(serviceLog, 'utf8').slice(-800) : '(no service log)'
+      throw new Error(`${err instanceof Error ? err.message : String(err)}\nservice.log tail:\n${tail}`)
+    }
 
     const browser = await chromium.launch()
     try {

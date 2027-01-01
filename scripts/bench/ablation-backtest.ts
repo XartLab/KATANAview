@@ -209,7 +209,7 @@ export function buildEmaIntents(bars: readonly StrategyBar[], fast: number, slow
   return intents
 }
 
-function depthImpactRate(
+export function depthImpactRate(
   side: 'buy' | 'sell',
   qtyBtc: number,
   barVolumeUsdt: number,
@@ -414,12 +414,28 @@ export function runBacktestAblation(): BacktestAblationReport {
   const baseline = evaluateArm(bars, funding, book, medianBarVolumeUsdt, baseIntents, fullOpts)
 
   const armSpecs: { arm: string; description: string; opts: ArmOptions }[] = [
-    { arm: 'full_realistic', description: 'Baseline: fees + slippage + L2 depth + funding + next-bar open', opts: fullOpts },
+    {
+      arm: 'full_realistic',
+      description: 'Baseline: fees + slippage + L2 depth + funding + next-bar open',
+      opts: fullOpts,
+    },
     { arm: 'no_fees', description: 'Remove commission (0%)', opts: { ...fullOpts, commissionPercent: 0 } },
     { arm: 'no_slippage', description: 'Remove fixed slippage (0 ticks)', opts: { ...fullOpts, slippageTicks: 0 } },
-    { arm: 'no_book_depth', description: 'Remove L2 order-book depth impact & volume cap', opts: { ...fullOpts, useBookDepth: false } },
-    { arm: 'no_funding', description: 'Remove perpetual funding rate settlement', opts: { ...fullOpts, useFunding: false } },
-    { arm: 'fill_on_close', description: 'Assume same-bar close fill instead of next-bar open', opts: { ...fullOpts, fillOnClose: true } },
+    {
+      arm: 'no_book_depth',
+      description: 'Remove L2 order-book depth impact & volume cap',
+      opts: { ...fullOpts, useBookDepth: false },
+    },
+    {
+      arm: 'no_funding',
+      description: 'Remove perpetual funding rate settlement',
+      opts: { ...fullOpts, useFunding: false },
+    },
+    {
+      arm: 'fill_on_close',
+      description: 'Assume same-bar close fill instead of next-bar open',
+      opts: { ...fullOpts, fillOnClose: true },
+    },
     {
       arm: 'all_naive',
       description: 'Idealized: 0 fees, 0 slippage, infinite depth, 0 funding, close fill',
@@ -428,7 +444,10 @@ export function runBacktestAblation(): BacktestAblationReport {
   ]
 
   const arms: AblationArmSummary[] = armSpecs.map((spec) => {
-    const res = spec.arm === 'full_realistic' ? baseline : evaluateArm(bars, funding, book, medianBarVolumeUsdt, baseIntents, spec.opts)
+    const res =
+      spec.arm === 'full_realistic'
+        ? baseline
+        : evaluateArm(bars, funding, book, medianBarVolumeUsdt, baseIntents, spec.opts)
     return {
       arm: spec.arm,
       description: spec.description,
@@ -508,7 +527,8 @@ export function runBacktestAblation(): BacktestAblationReport {
     let bestIsSharpe = 0
     for (const fast of fastGrid) {
       for (const slow of slowGrid) {
-        const res = evaluateArm(trainSlice, trainFunding, book, medianBarVolumeUsdt, buildEmaIntents(trainSlice, fast, slow), fullOpts)
+        const intents = buildEmaIntents(trainSlice, fast, slow)
+        const res = evaluateArm(trainSlice, trainFunding, book, medianBarVolumeUsdt, intents, fullOpts)
         if (res.sharpeAnnualized > bestScore) {
           bestScore = res.sharpeAnnualized
           bestFast = fast
@@ -540,7 +560,8 @@ export function runBacktestAblation(): BacktestAblationReport {
     const splitVerificationMatch =
       Math.abs((splitRes.inSample.equity.at(-1) ?? 0) - (splitRes.whole.equity[trainBars - 1] ?? 0)) < 1e-3
 
-    const oosRes = evaluateArm(testSlice, testFunding, book, medianBarVolumeUsdt, buildEmaIntents(testSlice, bestFast, bestSlow), fullOpts)
+    const oosIntents = buildEmaIntents(testSlice, bestFast, bestSlow)
+    const oosRes = evaluateArm(testSlice, testFunding, book, medianBarVolumeUsdt, oosIntents, fullOpts)
     for (let i = 1; i < oosRes.equity.length; i++) {
       const prev = oosRes.equity[i - 1]!
       const cur = oosRes.equity[i]!
