@@ -6,13 +6,15 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
+  Tabs,
+  TabsContent,
   TabsTrigger,
 } from '@katana-ui/react'
 import { PanelFrame, PanelFrameBody, PanelFrameHeader } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { FloatButton } from './FloatingPane'
 import { Minimize2, X } from 'lucide-react'
-import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { Activity, useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import type { CatalogEntry, PanelKind } from '../../panels/catalog'
 import { MenuEntries } from '../../panels/kit/toolbar/MenuEntries'
 import { PanelMenuContext } from '../../panels/kit/toolbar/panel-menu-context'
@@ -195,7 +197,7 @@ export function PaneFrame({
     target instanceof Element && !!target.closest('button,input,select,textarea,[role="button"]')
   const ids = useId()
   const tabId = (index: number) => `${ids}tab-${index}`
-  const panelId = `${ids}panel`
+  const panelId = (index: number) => `${ids}panel-${index}`
   const onTabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const move = matchHotkey(event, ['paneTabs'])
     if (move) {
@@ -283,7 +285,7 @@ export function PaneFrame({
         aria-posinset={index + 1}
         aria-setsize={widgets.length}
         id={tabId(index)}
-        aria-controls={panelId}
+        aria-controls={panelId(index)}
         aria-keyshortcuts="Delete Alt+ArrowLeft Alt+ArrowRight"
         aria-label={full}
         tabIndex={active ? 0 : -1}
@@ -394,13 +396,8 @@ export function PaneFrame({
     header
   )
 
-  return (
-    <PanelFrame
-      className={`kc-panel kc-pane${focused ? ' is-focused' : ''}${widget ? '' : ' is-empty'}${trial ? ' is-trial' : ''}`}
-      focused={focused}
-      aria-label={t`${title}（窗格 ${position}）`}
-      onPointerDown={actions.onFocus}
-    >
+  const content = (
+    <>
       <PanelMenuContext.Provider value={menu}>
         <ContextMenu>
           <ContextMenuTrigger asChild>{head}</ContextMenuTrigger>
@@ -411,11 +408,25 @@ export function PaneFrame({
       </PanelMenuContext.Provider>
 
       {widget ? (
-        <PanelFrameBody
-          className="kc-pane-content"
-          {...(tabbed ? { role: 'tabpanel', id: panelId, 'aria-labelledby': tabId(activeWidgetIndex) } : {})}
-        >
-          {children}
+        <PanelFrameBody className="kc-pane-content">
+          {tabbed
+            ? widgets.map((item, index) => {
+                const active = index === activeWidgetIndex
+                const retain = item.kind === 'watchlist' || item.kind === 'symbolDetails'
+                return (
+                  <TabsContent
+                    key={item.id}
+                    value={String(index)}
+                    id={panelId(index)}
+                    aria-labelledby={tabId(index)}
+                    className="kc-pane-tab-content"
+                    forceMount={retain || undefined}
+                  >
+                    {retain ? <QuoteTab>{active ? children : null}</QuoteTab> : active ? children : null}
+                  </TabsContent>
+                )
+              })
+            : children}
         </PanelFrameBody>
       ) : (
         <PanelFrameBody className="kc-pane-empty">
@@ -441,7 +452,28 @@ export function PaneFrame({
           </DropdownMenu>
         </PanelFrameBody>
       )}
-
+    </>
+  )
+  return (
+    <PanelFrame
+      className={`kc-panel kc-pane${focused ? ' is-focused' : ''}${widget ? '' : ' is-empty'}${trial ? ' is-trial' : ''}`}
+      focused={focused}
+      aria-label={t`${title}（窗格 ${position}）`}
+      onPointerDown={actions.onFocus}
+    >
+      {tabbed ? (
+        <Tabs
+          bare
+          className="contents"
+          value={String(activeWidgetIndex)}
+          activationMode="manual"
+          onValueChange={(value) => actions.onSelectTab(Number(value))}
+        >
+          {content}
+        </Tabs>
+      ) : (
+        content
+      )}
       <ConsoleDialog
         open={renaming}
         onOpenChange={setRenaming}
@@ -482,4 +514,11 @@ export function PaneFrame({
       </ConsoleDialog>
     </PanelFrame>
   )
+}
+
+// 只保留访问过的行情内容，切走后暂停行情订阅，删签即释放。交易表单不留在后台。
+function QuoteTab({ children }: { children: ReactNode }) {
+  const [last, setLast] = useState<ReactNode>(null)
+  if (children && children !== last) setLast(children)
+  return <Activity mode={children ? 'visible' : 'hidden'}>{children ?? last}</Activity>
 }
