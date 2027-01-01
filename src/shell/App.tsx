@@ -47,7 +47,6 @@ import { isTradingDesk } from '../workspace/templates/trading-desk'
 import { DockSync } from './workspace/DockSync'
 import { DockBook } from '../workspace/pane/DockBook'
 import { TradeDesk } from './TradeDesk'
-import { PanelRail } from './PanelRail'
 import { activeOpener, FocusReturnContext } from '../ui/focus-return'
 import { AddMenu } from './menus/AddMenu'
 import { WorkspaceQuickMenu } from './menus/WorkspaceQuickMenu'
@@ -656,7 +655,6 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         ) : (
           canvas()
         )}
-        <PanelRail controller={controller} workspace={workspace} />
       </div>
       <InspectContextMenu
         controller={controller}
