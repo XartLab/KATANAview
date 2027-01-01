@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openSourceIds } from '../../../connections/connect/connection'
+import { useSelector } from '@tanstack/react-store'
+import { useLiveQuotes } from '../../../connections/sources/data-sources'
+import { usePanelHost } from '../../kit/host'
 import type { Datafeed } from '@katanaview/chart'
 import { useEffect, useRef } from 'react'
 import { isCompareMember } from '../../kit/compare-link'
@@ -25,6 +29,11 @@ export function useIntradayWindow({ api, ctx, symbol, replay }: ChartFeatureEnv)
   const wanted = intradayDaysOf(ctx.settings.intradayDays)
   const target = tradeDateOf(ctx.settings.tradeDate)
   const resolved = useResolvedSymbol(symbol, id)
+  const connections = useSelector(usePanelHost().store, (state) => openSourceIds(state.prefs.connections))
+  const live = useLiveQuotes(on ? [symbol] : [], connections).get(symbol)
+  const quote = live ?? (resolved.state === 'ready' ? resolved.quote : null)
+  const quoteTime = quote?.quoteTime
+  const prevClose = quote?.prevClose
   const instrument = resolved.state === 'ready' ? resolved.instrument : null
   const exact = isCompareMember(ctx.instance) && target !== null
   const daily = useRef<{ feed: Datafeed; symbol: string } | null>(null)
@@ -83,6 +92,10 @@ export function useIntradayWindow({ api, ctx, symbol, replay }: ChartFeatureEnv)
       if (runner.current === created) runner.current = null
     }
   }, [api, id, on])
+
+  useEffect(() => {
+    if (on) runner.current?.setQuote(quoteTime, prevClose)
+  }, [api, id, on, quoteTime, prevClose])
 
   // 进分时、换天数、换交易日、换品种：重新挑日子（要的话往前补历史）。数据还没到时等第一批柱（rangeChanged）。
   useEffect(() => {

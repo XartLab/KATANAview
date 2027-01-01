@@ -119,7 +119,11 @@ it.skipIf(!hasNativeEngine())('看板用到的表不受 TDXCLI 影响：缺的�
     expect((await tdx.query!('cn.snapshot', {}, signal)).source.provider).toBe('tdxcli')
     const before = asked.length
     const same = async (dataset: string, params: Record<string, unknown> = {}) => {
-      const [expected, got] = [await plain.query!(dataset, params, signal), await tdx.query!(dataset, params, signal)]
+      // 两个独立数据源各自限频，串行等待会把相同的限频时间算两遍。
+      const [expected, got] = await Promise.all([
+        plain.query!(dataset, params, signal),
+        tdx.query!(dataset, params, signal),
+      ])
       // 假行情里没有快封板的票，那张表是空的。
       if (dataset !== 'cn.nearLimit') expect(expected.rows.length, dataset).toBeGreaterThan(0)
       expect(got, dataset).toEqual(expected)

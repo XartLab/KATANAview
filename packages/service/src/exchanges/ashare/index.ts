@@ -131,6 +131,7 @@ import {
   regimeDayAt,
   RPS_WINDOWS,
   rpsTable,
+  nameAt,
   type LimitsOf,
   type Matrix,
   type Series,
@@ -214,7 +215,7 @@ import {
   tradeDate,
 } from './pools.ts'
 import { createIntraday, intradaySpec, turnoverProjectionSpec } from './intraday.ts'
-import { createDailyBars, dailyBarsSpec } from './daily-bars.ts'
+import { createDailyBars, dailyBarsSpec, referencePrices } from './daily-bars.ts'
 import { createNews, newsSpec } from './news.ts'
 import { ASHARE_MINUTE_ORIGIN, ashareMinuteLoader, createMinuteSignals, minuteSignalSpecs } from './minute-signals.ts'
 import { CLS_NEWS_URL } from './cls.ts'
@@ -428,6 +429,7 @@ const SINA_GAP_MS = 5000
 
 /** 内置的 A 股公开数据：provider 声明它给哪些能力，数据集的取表另给（不跟能力路由走）。 */
 type AshareBuiltin = {
+  references: ReturnType<typeof referencePrices>
   provider: AshareProvider
   query: NonNullable<ServedSource['query']>
   /** 全市场日线存档给脚本扫描的读口（research-archive.ts）。 */
@@ -639,7 +641,6 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     now: options.now,
   })
   const intraday = createIntraday({ tencent, now: options.now })
-  const dailyBars = createDailyBars({ bars, now: options.now })
   // 一百来只的分时单开一条队（跟全市场报价不是一个域名）：排在同一条里，要跟一百多个报价请求轮着等，2026-12-25 实测两分半以上。
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
   const nearProvider = createProvider({ ...common, name: '腾讯分时', gapMs: TENCENT_GAP_MS })
@@ -821,6 +822,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   // 全市场日线存档（day-bars.ts）：开着定时的才在后台回补；算区间涨跌、RPS、百日新高、情绪走势里的新高只数。
   const dayStore =
     options.dayStore ?? createDayBarsStore({ dataDir: options.dataDir, now: options.now, log: options.log })
+  const references = referencePrices(dayStore, options.log)
+  const dailyBars = createDailyBars({ bars, references, now: options.now })
   const dayBars = createDayBars({
     store: dayStore,
     fetchDay: createDayPackageFetcher(tdxProvider, endpoints.tdxPackage),
@@ -876,11 +879,12 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (!rules) {
       const instruments = new Map<string, ReturnType<typeof toInstrument>>()
       const instrumentOf = (ref: string, name: string) => {
-        if (!instruments.has(ref)) {
+        const key = ref + name
+        if (!instruments.has(key)) {
           const symbol = parseRef(ref)
-          instruments.set(ref, symbol ? toInstrument(symbol, name) : null)
+          instruments.set(key, symbol ? toInstrument(symbol, name) : null)
         }
-        return instruments.get(ref) ?? null
+        return instruments.get(key) ?? null
       }
       // 规则按日期分层（如 ST 涨跌幅改的那天）：一只票在存档两头的涨跌幅一样，中间就都是它，不用每天查一遍规则表
       // （5200 只 × 260 天逐天查实测 5.4 秒，会卡住服务；这样是一只票查两次）。两头不一样的才逐天查。
@@ -888,7 +892,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const lastDay = matrix.calendar.at(-1)
       const steady = new Map<string, { priceLimitPercent: number | null } | 'varies'>()
       const steadyOf = (ref: string, name: string) => {
-        let known = steady.get(ref)
+        const key = ref + name
+        let known = steady.get(key)
         if (known === undefined) {
           const instrument = instrumentOf(ref, name)
           const head = instrument && firstDay ? rulesFor(instrument, closeOf(firstDay)) : null
@@ -897,21 +902,26 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
             head && tail && head.priceLimitPercent === tail.priceLimitPercent
               ? { priceLimitPercent: tail.priceLimitPercent }
               : 'varies'
-          steady.set(ref, known)
+          steady.set(key, known)
         }
         return known
       }
       rules = {
-        limitsOf: (series, date, prevClose) => {
-          const instrument = instrumentOf(series.ref, series.name)
+        limitsOf: (series, date, prevClose, at) => {
+          const name = nameAt(series, at)
+          const instrument = instrumentOf(series.ref, name)
           if (!instrument) return null
-          const known = steadyOf(series.ref, series.name)
+          const known = steadyOf(series.ref, name)
           const found = known === 'varies' ? rulesFor(instrument, closeOf(date)) : known
           return found ? limitPrices(found, prevClose, instrument.tickSize) : null
         },
         noLimitDays: (series) => {
-          const instrument = instrumentOf(series.ref, series.name)
-          return (instrument && lastDay ? rulesFor(instrument, closeOf(lastDay))?.noLimitListingDays : undefined) ?? 0
+          const first = series.names[0]
+          if (!first) return 0
+          const instrument = instrumentOf(series.ref, first.name)
+          return (
+            (instrument ? rulesFor(instrument, closeOf(matrix.calendar[first.at]))?.noLimitListingDays : undefined) ?? 0
+          )
         },
       }
       limitRuleCache.set(matrix, rules)
@@ -976,7 +986,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         const skipUntil = first > firstStored ? first + noLimitDays(series) : 0
         return {
           ref: series.ref,
-          name: series.name,
+          name: nameAt(series, end),
+          nameAt: (at) => nameAt(series, at),
           board: boardOfRef(series.ref),
           open: series.open,
           high: series.high,
@@ -985,7 +996,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
           prev: series.prev,
           volume: series.volume,
           amount: series.amount,
-          limitsOf: (at) => (at < skipUntil ? null : limitsOf(series, matrix.calendar[at], series.prev[at])),
+          limitsOf: (at) => (at < skipUntil ? null : limitsOf(series, matrix.calendar[at], series.prev[at], at)),
         }
       })
       const kept = tables
@@ -1742,7 +1753,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     datasets: [...new Set(datasets)],
     meter,
   }))
-  return { provider, query, dailyArchive: createDailyArchive(matrixOf), limiters, dayBars }
+  return { provider, query, dailyArchive: createDailyArchive(matrixOf), limiters, dayBars, references }
 }
 
 /**
@@ -1759,13 +1770,15 @@ function withLast(set: AshareProviderSet | undefined, last: AshareProvider): Ash
 
 export function ashareAdapter(options: AshareOptions = {}): AshareRouter & { history: Pick<DayBars, 'status'> } {
   // 全市场日线只开一份：后台回补往里写，「本机日线」这个备用来源从里面读。
-  const dayStore = createDayBarsStore({ dataDir: options.dataDir, now: options.now, log: options.log })
+  const dayStore =
+    options.dayStore ?? createDayBarsStore({ dataDir: options.dataDir, now: options.now, log: options.log })
   const localDays = createLocalDays({ store: dayStore, now: options.now, log: options.log })
-  const { provider, query, dailyArchive, limiters, dayBars } = ashareBuiltin({ ...options, dayStore })
+  const { provider, query, dailyArchive, limiters, dayBars, references } = ashareBuiltin({ ...options, dayStore })
   const url = options.tdxcliUrl?.trim()
   const live = url ? createTdxcli(url, options) : null
   const defaults = live ? { directory: live.id, quotes: live.id, depth5: live.id } : undefined
   const router = createAshareRouter({
+    references,
     limiters,
     base: ashareInfo(),
     builtin: provider,

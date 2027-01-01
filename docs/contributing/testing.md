@@ -27,6 +27,7 @@
   - 单测里起开发服务器加真浏览器的，起好以后先用 [warmUp](../../src/ui/browser-test-support.ts) 打开一次：第一次编译算准备工作，在 `beforeAll` 里做完。
   - 假 HTTP 服务器用 [listenFake](../../packages/service/src/dev/listen-fake.ts) 监听：不主动关空闲连接，测试卡住几秒也不会 `ECONNRESET`。
   - 产品是「几秒内最多试 N 次」的，端到端只断言先后顺序和上限；正好 N 次在单元测试里用假时钟断言（例：`direct.test.ts` 的「平仓前撤挂单」）。
+- **单测并发**：根目录、`packages/market` 和 `packages/service` 各自启动 Vitest 时，共用 [worker 上限](../../scripts/test-workers.ts)。每次启动最多用 4 个 worker，逻辑处理器少于 5 个时留一个给其他任务，至少启动 1 个。包内运行不会继承根目录配置。
 - **单测的隔离**：`vite.config.ts` 的 `test.projects` 分两个 project。`shared` 不隔离（同一 worker 里的文件共用已求值的模块，全量约省三分之一时间），
   `isolated` 每个文件一个全新环境。依赖全局单例、`vi.mock` 状态或端口的测试放进 `ISOLATED` 列表；新测试若在 `shared` 里被别的文件带红，把它加进去，别靠放宽断言。
 - **结构检查**（`pnpm lint:structure`，`pnpm test` 会先跑）：命名、组件文件与组件同名、依赖方向。规则改动要单独提交、写明理由。
