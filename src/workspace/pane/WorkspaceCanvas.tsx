@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { animate } from 'motion/react'
+import type { AnimationPlaybackControls } from 'motion/react'
 import {
   Suspense,
   useEffect,
@@ -67,7 +67,7 @@ import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
 import { PanelBoundary } from './PanelBoundary'
 import { CloseConfirmDialog } from '../close/CloseConfirmDialog'
 import { useCloseConfirm } from '../close/use-close-confirm'
-import { gentle } from '../../styles/motion'
+import { readSwitchMotion, runWorkspaceSwitch, type SwitchMotion } from './pane-motion'
 import { usePaneFlip } from './use-pane-flip'
 import { byDirection, clampSplitRatio, minimumSpan, paneNeighbour, splitLeaves, type SplitNode } from './split-tree'
 import type { ConsoleController } from '../store'
@@ -79,6 +79,8 @@ export const NARROW_WIDTH = 768
 const GAP = splitterTuning.gapPx
 const EMPTY_BOOK = emptyBook()
 const NO_MARKS: readonly string[] = []
+// 交易台与普通工作区切换会重建画布，记住打断瞬间的位移与透明度给新画布续滑（#2806）。
+const carriedSwitchMotion = new WeakMap<ConsoleController, SwitchMotion>()
 type SplitBranchNode = Extract<SplitNode, { kind: 'split' }>
 
 /** 读屏读的值：只念数字「50」不知道是哪一边，所以说明第一格占几成（WAI-ARIA 1.2 aria-valuetext，2026-10-22 读）。 */
@@ -385,14 +387,31 @@ export function WorkspaceCanvas({
     [layout.panes, visiblePaneId, hiddenKey, floatingKey, myTools, packTools],
   )
   // 切工作区（gamefeel §1「舞台：镜头」）：新工作区沿切换方向（页签排在右边就从右边进）滑进来，不是交叉淡化。
-  // 旧工作区的格子已卸载，只做进场这一半。中途再切会从起点重新滑（不是从当前位置续）；旧工作区被关掉的那次不滑。
+  // 旧工作区的格子已卸载，只做进场这一半。中途再切从此刻位置与透明度接着滑（#2806）；旧工作区被关掉的那次不滑。
   const workspaceIds = useSelector(controller.store, (state) =>
     state.workspace.workspaces.map((item) => item.id).join(),
   )
   const ownHistory = useRef({ id: workspace.id, ids: workspaceIds })
+  const switchAnim = useRef<AnimationPlaybackControls | null>(null)
+  useLayoutEffect(
+    () => () => {
+      const active = switchAnim.current
+      if (!active) return
+      const canvas = canvasRef.current
+      if (canvas) {
+        const live = readSwitchMotion(canvas)
+        if (live) carriedSwitchMotion.set(controller, live)
+      }
+      active.cancel()
+      switchAnim.current = null
+    },
+    [controller],
+  )
   useLayoutEffect(() => {
     const previous = rememberScene ? rememberScene(workspace.id, workspaceIds) : ownHistory.current
     ownHistory.current = { id: workspace.id, ids: workspaceIds }
+    const carried = carriedSwitchMotion.get(controller) ?? null
+    carriedSwitchMotion.delete(controller)
     if (!previous) return
     const previousId = previous.id
     const previousIds = previous.ids.split(',')
@@ -407,13 +426,8 @@ export function WorkspaceCanvas({
       !workspaceIds.split(',').includes(previousId)
     )
       return
-    const distance = Math.min(48, 16 + Math.abs(index - from) * 8) * Math.sign(index - from)
-    const controls = animate(canvas, { x: [distance, 0], opacity: [0.6, 1] }, gentle)
-    void controls.then(() => {
-      canvas.style.transform = ''
-      canvas.style.opacity = ''
-    })
-  }, [workspace.id, workspaceIds, rememberScene])
+    runWorkspaceSwitch(canvas, index - from, switchAnim, carried)
+  }, [controller, workspace.id, workspaceIds, rememberScene])
   const onDragStart = (event: PointerEvent<HTMLElement>) => {
     // 只剩一格看得见（最大化、窄屏）时没处可放。
     if (event.nativeEvent.view !== window || visiblePaneId !== null) return
