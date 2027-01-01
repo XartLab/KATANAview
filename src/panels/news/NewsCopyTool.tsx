@@ -4,7 +4,7 @@ import { Copy, Download } from 'lucide-react'
 import { useState } from 'react'
 import { downloadText } from '../kit/download'
 import { copyText } from '../kit/export-markdown'
-import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { PanelToolButton } from '../kit/toolbar/PanelToolbar'
 import type { PanelContext } from '../kit/types'
 import { formatFileStamp } from '../../time/format'
 import { loadedNews } from './news-loaded'
@@ -21,7 +21,7 @@ export function NewsCopyTool({ ctx, mode }: { ctx: PanelContext; mode: 'copy' | 
     void copyText(csv).then((ok) => setFailed(!ok))
   }
   return (
-    <ToolButton
+    <PanelToolButton
       label={mode === 'copy' ? t`复制` : t`导出`}
       title={
         failed
@@ -33,6 +33,6 @@ export function NewsCopyTool({ ctx, mode }: { ctx: PanelContext; mode: 'copy' | 
       onClick={run}
     >
       {mode === 'copy' ? <Copy /> : <Download />}
-    </ToolButton>
+    </PanelToolButton>
   )
 }

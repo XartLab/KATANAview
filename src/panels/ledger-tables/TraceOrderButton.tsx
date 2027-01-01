@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useOrderControls } from './order-controls'
 import type { OrderTableRow } from './ledger-view'
@@ -9,8 +10,8 @@ export function TraceOrderButton({ row }: { row: OrderTableRow }) {
   const { t } = useLingui()
   const controls = useOrderControls()
   return (
-    <button
-      type="button"
+    <Button
+      variant="link"
       className="kc-dt-link"
       title={t({ message: '看这笔单从发起到成交入账的全过程', context: 'tooltip' })}
       onClick={(event) => {
@@ -20,6 +21,6 @@ export function TraceOrderButton({ row }: { row: OrderTableRow }) {
       onDoubleClick={(event) => event.stopPropagation()}
     >
       {t`追踪`}
-    </button>
+    </Button>
   )
 }

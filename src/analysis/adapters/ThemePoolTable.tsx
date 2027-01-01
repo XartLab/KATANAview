@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import type { ThemeGroup } from '@katanaview/market/cn-theme-groups'
 import type { SortSpec } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
@@ -54,7 +55,7 @@ export function ThemePoolTable({
         const open = !collapsed.has(key)
         const head = (
           <div className="kc-an-group kc-an-group-head kc-an-pool-head" data-theme={key}>
-            <button type="button" aria-expanded={open} onClick={() => toggle(key)}>
+            <Button variant="ghost" aria-expanded={open} onClick={() => toggle(key)}>
               <span className="kc-an-group-chevron" aria-hidden="true" />
               <span className="kc-an-group-title">{name}</span>
               <span className="kc-an-group-count">{t`${group.count} 只`}</span>
@@ -67,7 +68,7 @@ export function ThemePoolTable({
                   <span className="kc-an-pool-num">{group.amount === null ? '—' : cnAmountText(group.amount)}</span>
                 </span>
               </span>
-            </button>
+            </Button>
           </div>
         )
         if (!open) return [{ key: `${key}:head`, title: head, rows: [] }]

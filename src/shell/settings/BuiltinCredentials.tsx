@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { RadioGroup, RadioGroupItem } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useState } from 'react'
 import {
@@ -137,66 +138,62 @@ export function BuiltinCredentials({
 
   return (
     <div className="kc-cred" role="group" aria-label={t`自带助手的模型凭据`}>
-      <ul className="kc-cred-list">
-        {list.env && (
-          <li className="kc-cred-row">
-            <label>
-              <input
-                type="radio"
-                name="builtin-credential"
-                checked={selected === null}
-                onChange={() => onSelect(null)}
-              />
-              <span className="kc-cred-name">
-                <b>{t`服务环境变量`}</b>
-                <small>
-                  {list.env.provider}/{list.env.model}
-                </small>
-              </span>
-            </label>
-          </li>
-        )}
-        {list.credentials.map((row) => (
-          <li key={row.slug} className="kc-cred-row">
-            {row.state === 'ok' ? (
-              <>
-                <label>
-                  <input
-                    type="radio"
-                    name="builtin-credential"
-                    checked={selected === row.slug}
-                    onChange={() => onSelect(row.slug)}
-                  />
-                  <span className="kc-cred-name">
-                    <b>{row.label}</b>
-                    <small>
-                      {row.preset} · {row.model}
-                      {row.endpointHost ? ` · ${row.endpointHost}` : ''}
-                      {row.last4 ? ` · ••••${row.last4}` : ''}
-                    </small>
-                  </span>
-                </label>
-                <Button size="sm" aria-label={t`编辑 ${row.label}`} onClick={() => startEdit(row)}>
-                  {t`编辑`}
-                </Button>
-                <Button size="sm" aria-label={t`删除 ${row.label}`} onClick={() => void remove(row.slug)}>
-                  {t`删除`}
-                </Button>
-              </>
-            ) : (
-              <>
+      <RadioGroup
+        value={selected ?? ''}
+        onValueChange={(next) => onSelect(next === '' ? null : next)}
+        aria-label={t`自带助手的模型凭据`}
+      >
+        <ul className="kc-cred-list">
+          {list.env && (
+            <li className="kc-cred-row">
+              <label>
+                <RadioGroupItem value="" />
                 <span className="kc-cred-name">
-                  <b>{row.slug}</b>
-                  <small>{t`读不出来（主密钥换了或格式不对）：删掉重填`}</small>
+                  <b>{t`服务环境变量`}</b>
+                  <small>
+                    {list.env.provider}/{list.env.model}
+                  </small>
                 </span>
-                <Button size="sm" aria-label={t`删除 ${row.slug}`} onClick={() => void remove(row.slug)}>
-                  {t`删除`}
-                </Button>
-              </>
-            )}
-          </li>
-        ))}
-      </ul>
+              </label>
+            </li>
+          )}
+          {list.credentials.map((row) => (
+            <li key={row.slug} className="kc-cred-row">
+              {row.state === 'ok' ? (
+                <>
+                  <label>
+                    <RadioGroupItem value={row.slug} />
+                    <span className="kc-cred-name">
+                      <b>{row.label}</b>
+                      <small>
+                        {row.preset} · {row.model}
+                        {row.endpointHost ? ` · ${row.endpointHost}` : ''}
+                        {row.last4 ? ` · ••••${row.last4}` : ''}
+                      </small>
+                    </span>
+                  </label>
+                  <Button size="sm" aria-label={t`编辑 ${row.label}`} onClick={() => startEdit(row)}>
+                    {t`编辑`}
+                  </Button>
+                  <Button size="sm" aria-label={t`删除 ${row.label}`} onClick={() => void remove(row.slug)}>
+                    {t`删除`}
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <span className="kc-cred-name">
+                    <b>{row.slug}</b>
+                    <small>{t`读不出来（主密钥换了或格式不对）：删掉重填`}</small>
+                  </span>
+                  <Button size="sm" aria-label={t`删除 ${row.slug}`} onClick={() => void remove(row.slug)}>
+                    {t`删除`}
+                  </Button>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      </RadioGroup>
       {list.vault === 'unavailable' && <p className="kc-cred-note">{t`保险箱现在用不了：存不了新的 key。`}</p>}
       {!draft && presets.length > 0 && (
         <Button size="sm" onClick={startAdd}>

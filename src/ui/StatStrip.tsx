@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import type { ReactNode } from 'react'
 
 // 一排统计格（#2787 数据体检的画像先用）：每格一个小标签、一个数，格与格之间是细线，不加框（不变量清单「版式」：块与块靠细线和留白分开）。
@@ -39,9 +40,9 @@ export function StatStrip({ items, label }: { items: readonly StatItem[]; label:
           return (
             <li key={item.id} className="k-stat" data-stat={item.id} data-wide={item.wide || undefined}>
               {item.onSelect ? (
-                <button type="button" className="k-stat-button" onClick={item.onSelect} aria-label={item.ariaLabel}>
+                <Button variant="ghost" className="k-stat-button" onClick={item.onSelect} aria-label={item.ariaLabel}>
                   {body}
-                </button>
+                </Button>
               ) : (
                 body
               )}

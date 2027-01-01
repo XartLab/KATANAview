@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import type { SymbolRowActions } from '../functions'
 import { useState } from 'react'
 import type { Problem } from '../../i18n/problem'
@@ -65,7 +66,7 @@ export function GroupedTable({
     const total = progress ? count(first, progress.total) : null
     const head = (
       <div className="kc-an-group kc-an-group-head">
-        <button type="button" aria-expanded={open} onClick={() => toggle(title)}>
+        <Button variant="ghost" aria-expanded={open} onClick={() => toggle(title)}>
           <span className="kc-an-group-chevron" aria-hidden="true" />
           <span className="kc-an-group-title" title={title}>
             {title}
@@ -81,7 +82,7 @@ export function GroupedTable({
               </span>
             </span>
           )}
-        </button>
+        </Button>
       </div>
     )
     if (!open) return [{ key: `${title}:head`, title: head, rows: [] }]

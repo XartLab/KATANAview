@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { RadioGroup, RadioGroupItem, Button as KatanaButton } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Fragment, useEffect, useId, useState, type ClipboardEvent, type FormEvent } from 'react'
@@ -34,7 +35,6 @@ import { callTdxLocal } from '../../connections/sources/tdx-local'
 import { Check, ClipboardPaste, Eye, EyeOff } from 'lucide-react'
 import { parseOkxApiPaste } from '../../connections/connect/okx-api-paste'
 import { Button } from '../../ui/Button'
-import { iconButtonClass } from '../../ui/IconButton'
 import { Checkbox } from '../../ui/Checkbox'
 import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
@@ -428,25 +428,26 @@ export function ConnectionForm({
       {bit && (
         <>
           <span id={`${formId}-api`}>{t`接口`}</span>
-          <div className="kc-bit-api" role="radiogroup" aria-labelledby={`${formId}-api`}>
+          <RadioGroup
+            orientation="horizontal"
+            className="kc-bit-api"
+            aria-labelledby={`${formId}-api`}
+            value={bitApi}
+            disabled={busy}
+            onValueChange={(next) => {
+              setSecrets(EMPTY_DRAFT)
+              setError(null)
+              setValidated(false)
+              setBitApi(next as 'securities' | 'uta')
+            }}
+          >
             {(['securities', 'uta'] as const).map((api) => (
               <label key={api}>
-                <input
-                  type="radio"
-                  name={`${formId}-api`}
-                  checked={bitApi === api}
-                  disabled={busy}
-                  onChange={() => {
-                    setSecrets(EMPTY_DRAFT)
-                    setError(null)
-                    setValidated(false)
-                    setBitApi(api)
-                  }}
-                />
+                <RadioGroupItem value={api} disabled={busy} />
                 {api === 'securities' ? t`证券 API` : t`UTA 股票 API`}
               </label>
             ))}
-          </div>
+          </RadioGroup>
           <p className="k-help">
             {bitApi === 'securities'
               ? t`美股实时行情；账户、持仓和订单只读，不可下单`
@@ -695,14 +696,15 @@ function KeyField({
           onPaste={onPaste}
         />
         {!plain && value !== '' && (
-          <button
-            type="button"
-            className={iconButtonClass()}
+          <KatanaButton
+            variant="icon"
+            size="icon"
+            className="k-icon-btn"
             aria-label={seen ? t`隐藏 ${label}` : t`显示 ${label}`}
             onClick={() => setSeen(!seen)}
           >
             {seen ? <EyeOff /> : <Eye />}
-          </button>
+          </KatanaButton>
         )}
       </span>
     </>

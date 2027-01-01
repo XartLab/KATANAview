@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
@@ -29,8 +30,9 @@ function Feed({ row, now, ctx }: { row: FeedRow; now: number; ctx: PanelContext 
         : t`最近数据 ${ageLabel(now - row.lastDataAt)}`
   return (
     <li>
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="sm"
         className={`kc-logs-feed${on ? ' is-on' : ''}`}
         data-state={row.state}
         data-stale={row.stale ? 'true' : undefined}
@@ -56,7 +58,7 @@ function Feed({ row, now, ctx }: { row: FeedRow; now: number; ctx: PanelContext 
             {freshnessLabel('delayed')}
           </span>
         ) : null}
-      </button>
+      </Button>
     </li>
   )
 }

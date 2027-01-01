@@ -34,7 +34,7 @@ import { symbolCode } from '../kit/symbol/symbol-identity'
 import { NEWS_IMPACT_NAMES } from '../kit/news/news-data'
 import { DropdownTool } from '../kit/toolbar/MenuEntries'
 import { templateEntries } from '../kit/settings/TemplatesDialog'
-import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { PanelToolButton } from '../kit/toolbar/PanelToolbar'
 import { groupTool, symbolTool } from '../kit/toolbar/common-tools'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { sameSymbol } from '../kit/attention'
@@ -1364,14 +1364,14 @@ const chartTypeButtons = (ctx: PanelContext) => {
     <>
       <span role="group" aria-label={t`收藏的图表类型`} className="kc-tool-favorites">
         {favorites.map((id) => (
-          <ToolButton
+          <PanelToolButton
             key={id}
             label={labelOf(CHART_TYPES, id)}
             pressed={current === id}
             onClick={() => chooseChartType(ctx, id)}
           >
             <ChartTypeIcon id={id} />
-          </ToolButton>
+          </PanelToolButton>
         ))}
       </span>
       <DropdownTool
@@ -1485,9 +1485,9 @@ const tools: ToolSpec[] = [
     cluster: 'chart',
     fold: 6,
     render: (ctx) => (
-      <ToolButton label={t`足迹图设置`} onClick={() => ctx.toggleSettings('footprint')}>
+      <PanelToolButton label={t`足迹图设置`} onClick={() => ctx.toggleSettings('footprint')}>
         <Grid3x3 />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx) => ({ type: 'item', label: t`足迹图设置`, onSelect: () => ctx.toggleSettings('footprint') }),
   },
@@ -1507,13 +1507,13 @@ const tools: ToolSpec[] = [
     cluster: 'analyze',
     fold: 3,
     render: (ctx) => (
-      <ToolButton
+      <PanelToolButton
         label={ctx.settings.railCollapsed === true ? t`展开绘图栏` : t`绘制对象`}
         pressed={drawingRailVisible(ctx)}
         onClick={() => toggleDrawingRail(ctx)}
       >
         <Pencil />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx) => ({
       type: 'item',
@@ -1551,14 +1551,14 @@ const tools: ToolSpec[] = [
     // 双图并排时不挤掉回放（J09）。热力随覆盖层收起，窄屏菜单保留同一个开关。
     fold: 4,
     render: (ctx) => (
-      <ToolButton
+      <PanelToolButton
         label={t`订单簿热力`}
         hotkey="chart.heatmapLayer"
         pressed={ctx.settings.heatmapLayer === true}
         onClick={() => toggle(ctx, 'heatmapLayer')}
       >
         <Flame />
-      </ToolButton>
+      </PanelToolButton>
     ),
   },
   {
@@ -1591,9 +1591,9 @@ const tools: ToolSpec[] = [
     cluster: 'analyze',
     fold: 6,
     render: (ctx) => (
-      <ToolButton label={t`指标模板`} onClick={() => ctx.openPanelDialog('indicatorTemplates')}>
+      <PanelToolButton label={t`指标模板`} onClick={() => ctx.openPanelDialog('indicatorTemplates')}>
         <LayoutTemplate />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx) => ({ type: 'item', label: t`指标模板…`, onSelect: () => ctx.openPanelDialog('indicatorTemplates') }),
   },
@@ -1626,7 +1626,7 @@ const tools: ToolSpec[] = [
     cluster: 'analyze',
     fold: 3,
     render: (ctx) => (
-      <ToolButton
+      <PanelToolButton
         label={t`提醒`}
         title={
           ctx.instance.symbol === null
@@ -1637,7 +1637,7 @@ const tools: ToolSpec[] = [
         onClick={() => openNewAlert(ctx)}
       >
         <Bell />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx) => ({
       type: 'item',
@@ -1683,22 +1683,22 @@ const tools: ToolSpec[] = [
     fold: 4,
     render: (ctx) => (
       <>
-        <ToolButton
+        <PanelToolButton
           label={t`撤销`}
           hotkey="chart.undo"
           disabled={!ctx.history.undo}
           onClick={() => ctx.dispatch({ type: 'undo' })}
         >
           <Undo2 />
-        </ToolButton>
-        <ToolButton
+        </PanelToolButton>
+        <PanelToolButton
           label={t`重做`}
           hotkey="chart.redo"
           disabled={!ctx.history.redo}
           onClick={() => ctx.dispatch({ type: 'redo' })}
         >
           <Redo2 />
-        </ToolButton>
+        </PanelToolButton>
       </>
     ),
     menuItems: (ctx) => [
@@ -1755,9 +1755,9 @@ const tools: ToolSpec[] = [
     cluster: 'view',
     fold: 5,
     render: (ctx) => (
-      <ToolButton label={t`对象树`} hotkey="chart.objects" onClick={() => ctx.openPanelDialog('objects')}>
+      <PanelToolButton label={t`对象树`} hotkey="chart.objects" onClick={() => ctx.openPanelDialog('objects')}>
         <ListTree />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx) => ({
       type: 'item',
@@ -1773,14 +1773,14 @@ const tools: ToolSpec[] = [
     cluster: 'view',
     fold: 5,
     render: (ctx) => (
-      <ToolButton
+      <PanelToolButton
         label={t`数据窗口`}
         title={t({ message: '数据窗口：十字线那一根的读数，停靠在图的右侧', context: 'tooltip' })}
         pressed={ctx.settings.showDataWindow === true}
         onClick={() => toggle(ctx, 'showDataWindow')}
       >
         <TableProperties />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx) => ({
       type: 'item',
@@ -1818,13 +1818,13 @@ const tools: ToolSpec[] = [
     cluster: 'trade',
     fold: 6,
     render: (ctx) => (
-      <ToolButton
+      <PanelToolButton
         label={t`交易面板`}
         pressed={ctx.settings.showTradingPanel === true}
         onClick={() => toggle(ctx, 'showTradingPanel')}
       >
         <PanelRight />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx) => ({
       type: 'item',
@@ -1855,13 +1855,13 @@ const tools: ToolSpec[] = [
     cluster: 'axis',
     fold: 6,
     render: (ctx) => (
-      <ToolButton
+      <PanelToolButton
         label={t`链接价格轴`}
         pressed={ctx.settings.linkPriceAxis === true}
         onClick={() => toggle(ctx, 'linkPriceAxis')}
       >
         <Link2 />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx) => ({
       type: 'item',
@@ -1878,14 +1878,14 @@ const tools: ToolSpec[] = [
     fold: 5,
     render: (ctx) =>
       ctx.instance.symbol === null ? (
-        <ToolButton
+        <PanelToolButton
           label={t`截图`}
           title={t({ message: `截图（${noData()}）`, context: 'tooltip' })}
           disabled
           onClick={() => {}}
         >
           <Camera />
-        </ToolButton>
+        </PanelToolButton>
       ) : (
         <DropdownTool
           title={t({ message: '截图', context: 'tooltip' })}
@@ -1907,13 +1907,13 @@ const tools: ToolSpec[] = [
     cluster: 'capture',
     fold: 2,
     render: (ctx) => (
-      <ToolButton
+      <PanelToolButton
         label={ctx.pane.fullscreen ? t`退出全屏` : t`全屏`}
         pressed={ctx.pane.fullscreen}
         onClick={ctx.pane.toggleFullscreen}
       >
         {ctx.pane.fullscreen ? <Minimize /> : <Maximize />}
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx) => ({
       type: 'item',
@@ -1928,7 +1928,7 @@ const tools: ToolSpec[] = [
     cluster: 'capture',
     fold: 4,
     render: (ctx) => (
-      <ToolButton
+      <PanelToolButton
         label={t`转到日期`}
         title={ctx.instance.symbol ? undefined : t({ message: `转到日期（${noData()}）`, context: 'tooltip' })}
         hotkey="chart.goToDate"
@@ -1936,7 +1936,7 @@ const tools: ToolSpec[] = [
         onClick={() => ctx.openPanelDialog('goToDate')}
       >
         <CalendarDays />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx) => goToDateEntry(ctx),
   },
@@ -1947,9 +1947,9 @@ const tools: ToolSpec[] = [
     cluster: 'settings',
     fold: 2,
     render: (ctx) => (
-      <ToolButton label={t`设置`} hotkey="chart.settings" onClick={() => ctx.toggleSettings()}>
+      <PanelToolButton label={t`设置`} hotkey="chart.settings" onClick={() => ctx.toggleSettings()}>
         <Settings />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx) => ({
       type: 'item',

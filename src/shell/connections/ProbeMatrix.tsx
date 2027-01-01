@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { StatusIcon, type StatusIconTone } from '@katana-ui/react'
+import { StatusIcon, type StatusIconTone, Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { ChevronRight } from 'lucide-react'
 import { Fragment, useState } from 'react'
@@ -97,8 +97,8 @@ export function ProbeMatrix({ rows, running, now }: { rows: readonly ProbeRow[];
                 </th>
                 <td>
                   {failed ? (
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
                       className="kc-probe-cell"
                       aria-expanded={expanded}
                       aria-controls={detailId}
@@ -107,7 +107,7 @@ export function ProbeMatrix({ rows, running, now }: { rows: readonly ProbeRow[];
                       <StatusIcon tone="danger" label="" />
                       <span>{cell.text}</span>
                       <ChevronRight aria-hidden="true" className="kc-probe-chevron" />
-                    </button>
+                    </Button>
                   ) : (
                     <span
                       className="kc-probe-cell"

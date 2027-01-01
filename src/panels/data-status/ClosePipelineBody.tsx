@@ -157,8 +157,8 @@ function RunItem({
   const panelId = `kc-close-run-${run.id}`
   return (
     <li className="kc-close-run" data-status={run.status}>
-      <button
-        type="button"
+      <Button
+        variant="ghost"
         className="kc-close-run-head"
         aria-expanded={open}
         aria-controls={panelId}
@@ -169,7 +169,7 @@ function RunItem({
         <span className="kc-data-muted">{text.via(run.via)}</span>
         <span className="kc-close-when">{formatDateTime(run.startedAt)}</span>
         <span className="kc-close-took">{run.tookMs === null ? '' : text.duration(run.tookMs)}</span>
-      </button>
+      </Button>
       {open && (
         <div id={panelId} className="kc-close-detail">
           <ol className="kc-close-stages" aria-label={t`${run.date} 的各阶段`}>

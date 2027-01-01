@@ -143,21 +143,21 @@ msgstr "Keltner 短期"
 msgid "Keltner 长期"
 msgstr "Keltner 长期"
 
-#: src/panels/symbol-details/SequenceNav.tsx
+#: src/panels/symbol-details/DetailSequenceNav.tsx
 #: src/panels/symbol-details/StockPreview.tsx
 msgid "上一只"
 msgstr "上一只"
 
-#: src/panels/symbol-details/SequenceNav.tsx
+#: src/panels/symbol-details/DetailSequenceNav.tsx
 msgid "上一只（[）"
 msgstr "上一只（[）"
 
-#: src/panels/symbol-details/SequenceNav.tsx
+#: src/panels/symbol-details/DetailSequenceNav.tsx
 #: src/panels/symbol-details/StockPreview.tsx
 msgid "下一只"
 msgstr "下一只"
 
-#: src/panels/symbol-details/SequenceNav.tsx
+#: src/panels/symbol-details/DetailSequenceNav.tsx
 msgid "下一只（]）"
 msgstr "下一只（]）"
 
@@ -367,7 +367,7 @@ msgstr "在「{0}」里切换品种"
 msgid "在「{0}」里按左右键或 J、K 翻，回车在联动图表里打开，Esc 关闭"
 msgstr "在「{0}」里按左右键或 J、K 翻，回车在联动图表里打开，Esc 关闭"
 
-#: src/panels/symbol-details/SequenceNav.tsx
+#: src/panels/symbol-details/DetailSequenceNav.tsx
 msgid "在「{name}」里切换品种"
 msgstr "在「{name}」里切换品种"
 
@@ -667,7 +667,7 @@ msgstr "盘口没在实时推送，这是用断开前最后收到的盘口算的
 msgid "笔记"
 msgstr "笔记"
 
-#: src/panels/symbol-details/SequenceNav.tsx
+#: src/panels/symbol-details/DetailSequenceNav.tsx
 msgid "第 {at} / {total} 只"
 msgstr "第 {at} / {total} 只"
 

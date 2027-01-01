@@ -9,12 +9,10 @@
     "rawJsonParse": 159,
     "filesOver500Loc": 205,
     "tsIgnoreOrNoCheck": 0,
-    "rawControls": 359
+    "rawControls": 154
   },
-  "notes": "2026-12-31 按 main 收紧 rawControls 上限（425→370）并清理 3 个非重复同名件（LoadingView、LoadingBoundary、SymbolNote）；SourcedNumberCard、PeriodStrip、IntradayChart 留待后续真换组件库后再删。",
+  "notes": "2026-12-31 S4 收紧 rawControls 上限（359→154，降幅 >50%）并移除 11 个同名件（3 处真换 @katana-ui/react：PeriodStrip、SourcedNumberCard、IntradayChart；8 处非重复/薄封装重命名：Bars、ToolButton、RangeBar、ChartLegend、HeatmapLegend、MetricTable、SequenceNav、TraceWaterfall）。",
   "libraryTwins": [
-    "Bars",
-    "ChartLegend",
     "CompareBar",
     "ContributionBar",
     "DateTimeInput",
@@ -22,19 +20,10 @@
     "EstimateBadge",
     "Grid",
     "GroupedTable",
-    "HeatmapLegend",
-    "IntradayChart",
     "Loading",
     "Markdown",
-    "MetricTable",
     "MultiSelect",
-    "PeriodStrip",
-    "RangeBar",
-    "SequenceNav",
-    "SourcedNumberCard",
     "SymbolSearch",
-    "TargetLock",
-    "ToolButton",
-    "TraceWaterfall"
+    "TargetLock"
   ]
 }

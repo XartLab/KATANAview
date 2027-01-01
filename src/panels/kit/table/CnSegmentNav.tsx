@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { CN_SEGMENTS, type CnSegment } from '@katanaview/market/catalog'
 import { translateText } from '../../../i18n/translate-message'
@@ -21,17 +22,17 @@ export function CnSegmentNav({
   const { t } = useLingui()
   return (
     <nav className={className} aria-label={t`A 股分类`}>
-      <button type="button" aria-pressed={value === null} onClick={() => onValue(null)}>
+      <Button variant="ghost" size="sm" aria-pressed={value === null} onClick={() => onValue(null)}>
         {t`全部`}
-      </button>
+      </Button>
       {CN_SEGMENTS.map(([id, label]) => (
-        <button type="button" key={id} aria-pressed={value === id} onClick={() => onValue(id)}>
+        <Button variant="ghost" size="sm" key={id} aria-pressed={value === id} onClick={() => onValue(id)}>
           {translateText(label)}
-        </button>
+        </Button>
       ))}
-      <button type="button" onClick={onOther}>
+      <Button variant="ghost" size="sm" onClick={onOther}>
         {t`其他市场`}
-      </button>
+      </Button>
     </nav>
   )
 }

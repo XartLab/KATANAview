@@ -9,6 +9,7 @@ import {
   MenuItemHint,
   MenuItemLabel,
   useHoverOpen,
+  Button,
 } from '@katana-ui/react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ChevronRight, Star } from 'lucide-react'
@@ -152,8 +153,9 @@ export function GroupButton({
       </DropdownMenu>
       {group.tools.length > 1 && (
         <Tooltip side="right" label={t`展开${group.title()}`} disabled={open}>
-          <button
-            type="button"
+          <Button
+            variant="icon"
+            size="icon"
             className="kc-rail-expand"
             aria-label={t`展开${group.title()}`}
             aria-haspopup="menu"
@@ -161,7 +163,7 @@ export function GroupButton({
             onClick={() => onOpenChange(true)}
           >
             <ChevronRight />
-          </button>
+          </Button>
         </Tooltip>
       )}
     </div>

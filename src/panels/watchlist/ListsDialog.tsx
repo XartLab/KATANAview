@@ -219,8 +219,8 @@ function ListManager({ ctx }: { ctx: PanelContext }) {
             )
           return (
             <div role="listitem" key={list.id} className={`kc-tm-row${showing ? ' is-current' : ''}`}>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 className="kc-tm-main"
                 title={
                   showing
@@ -235,7 +235,7 @@ function ListManager({ ctx }: { ctx: PanelContext }) {
                 {list.color && <i className={`kc-list-dot is-flag-${list.color}`} aria-hidden="true" />}
                 {list.favorite && <Star className="kc-flag-icon kc-wl-fav" aria-label={t`已收藏`} />}
                 <small>{t`${plural(count, { other: '# 个品种' })}`}</small>
-              </button>
+              </Button>
               <span className="kc-tm-actions">
                 {!list.flag && (
                   <DropdownTool

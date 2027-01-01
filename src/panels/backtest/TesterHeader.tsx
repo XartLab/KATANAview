@@ -206,7 +206,7 @@ export function TesterStrip({ run, expand }: { run: StrategyRun; expand: () => v
   const r = run.status.kind === 'done' ? run.status.result : null
   const s = r ? reportStats(r.trades, r.equity, run.initialCapital) : null
   return (
-    <button type="button" className="kc-tester-strip" onClick={expand}>
+    <Button variant="ghost" className="kc-tester-strip" onClick={expand}>
       <strong>{run.titleMessage ? i18n._(run.titleMessage) : run.title}</strong>
       {r && <Spark values={r.equity} />}
       <span>
@@ -221,6 +221,6 @@ export function TesterStrip({ run, expand }: { run: StrategyRun; expand: () => v
       <span>
         {t`笔数`} {s?.count ?? '—'}
       </span>
-    </button>
+    </Button>
   )
 }

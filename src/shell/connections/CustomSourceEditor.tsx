@@ -23,7 +23,8 @@ import { ImportPreview } from './ImportPreview'
 import { identifyFile } from '../../workspace/backup/import-identify'
 import { identifyFailureText } from '../settings/backup-texts'
 import { Select } from '../../ui/Select'
-import { inputClass } from '../../ui/TextInput'
+import { Textarea } from '@katana-ui/react'
+import { SortableTable } from '@katana-ui/react/blocks'
 import { TextInput } from '../../ui/TextInput'
 
 // 按配置接的数据源（#450）的编辑器：粘贴或导入一份 YAML 配置，挑一个标准数据集「试取一次」看映射出来的前几行，再保存。
@@ -211,9 +212,9 @@ export function CustomSourceEditor({
           onChange={(event) => void importFile(event)}
         />
       </div>
-      <textarea
+      <Textarea
         id="custom-source-config"
-        className={inputClass({ multiline: true, className: 'kc-custom-config' })}
+        className="k-in kc-custom-config"
         spellCheck={false}
         value={text}
         placeholder={t`粘贴数据源配置`}
@@ -373,26 +374,18 @@ function PreviewTable({ preview }: { preview: CustomPreview }) {
         {t`取到 ${preview.total} 行，下面是前 ${preview.rows.length} 行（已换成标准列）`}
       </p>
       <div className="kc-custom-preview-scroll">
-        <table aria-label={t`试取结果`}>
-          <thead>
-            <tr>
-              {preview.columns.map((column) => (
-                <th key={column.name} scope="col">
-                  {columnLabel(column)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {preview.rows.map((row, index) => (
-              <tr key={index}>
-                {preview.columns.map((column) => (
-                  <td key={column.name}>{formatCell(column, row[column.name])}</td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <SortableTable
+          caption={t`试取结果`}
+          rows={preview.rows.map((row, index) => ({ id: String(index), row }))}
+          rowKey="id"
+          presentation={{ variant: 'compact' }}
+          columns={preview.columns.map((column) => ({
+            key: column.name,
+            label: columnLabel(column),
+            sortable: false,
+            render: ({ row }) => formatCell(column, row[column.name]),
+          }))}
+        />
       </div>
     </div>
   )

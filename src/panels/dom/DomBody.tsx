@@ -15,7 +15,7 @@ import { domColumns, domDensity, domTracks } from './dom-layout'
 import { columnLabel } from '../kit/table/label-text'
 import { resolveColumns } from '../kit/config'
 import { MenuEntries } from '../kit/toolbar/MenuEntries'
-import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { PanelToolButton } from '../kit/toolbar/PanelToolbar'
 import { GroupingTool } from '../kit/toolbar/GroupingTool'
 import { priceDecimals, resolveGrouping } from '../kit/toolbar/grouping'
 import { BookVenues } from '../kit/market/book-venues'
@@ -401,13 +401,13 @@ function DomLadder({
           )}
           {compact && trading.account && (
             <div className="kc-dom-my-orders">
-              <ToolButton
+              <PanelToolButton
                 label={t`点击下单`}
                 pressed={showTrade}
                 onClick={() => ctx.dispatch({ type: 'set', key: 'tradeBar', value: !showTrade })}
               >
                 {showTrade ? t`关闭点价` : t`开启点价`}
-              </ToolButton>
+              </PanelToolButton>
               {trading.marks.length === 0 && <span>{t`暂无挂单`}</span>}
               {trading.marks.map((mark) => {
                 const front = sim1 && !mark.stop ? status.ahead?.[mark.id] : undefined
@@ -415,7 +415,7 @@ function DomLadder({
                 const count = front?.count ?? 0
                 const qty = front ? Number(front.qty.toPrecision(12)) : 0
                 return (
-                  <ToolButton
+                  <PanelToolButton
                     key={mark.id}
                     label={label}
                     title={showTrade ? t`定位挂单 · 拖动改价，× 撤该档` : label}
@@ -423,11 +423,11 @@ function DomLadder({
                   >
                     {mark.side === 'buy' ? t`买` : t`卖`} {mark.qty} @ {(mark.ticks * tick).toFixed(precision)}
                     {mark.stop ? t` · 条件单` : front ? t` · 前方 ${count} 笔 / ${qty}` : sim1 ? t` · 等待入簿` : null}
-                  </ToolButton>
+                  </PanelToolButton>
                 )
               })}
               {trading.marks.length > 0 && (
-                <ToolButton label={t`回到盘口`} onClick={() => commands.current?.center()}>{t`回中`}</ToolButton>
+                <PanelToolButton label={t`回到盘口`} onClick={() => commands.current?.center()}>{t`回中`}</PanelToolButton>
               )}
             </div>
           )}

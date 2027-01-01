@@ -5,7 +5,7 @@ import { useSelector } from '@tanstack/react-store'
 import { Rewind } from 'lucide-react'
 import { useServiceSources } from '../../../connections/sources/data-sources'
 import { usePanelHost } from '../../kit/host'
-import { ToolButton } from '../../kit/toolbar/PanelToolbar'
+import { PanelToolButton } from '../../kit/toolbar/PanelToolbar'
 import type { PanelContext } from '../../kit/types'
 import { useReplayMode } from '../../kit/replay/replay-mode'
 import { enterReplay, exitReplay, replayProblem } from './replay-session'
@@ -30,7 +30,7 @@ export function ReplayTool({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const { on, problem, toggle } = useReplayButton(ctx)
   return (
-    <ToolButton
+    <PanelToolButton
       label={t`回放`}
       title={problem ? t`回放（${problem}）` : on ? t`退出回放` : t`回放：从过去的某一刻重放行情`}
       pressed={on}
@@ -38,6 +38,6 @@ export function ReplayTool({ ctx }: { ctx: PanelContext }) {
       onClick={toggle}
     >
       <Rewind />
-    </ToolButton>
+    </PanelToolButton>
   )
 }

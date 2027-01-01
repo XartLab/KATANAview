@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 
 import type { ChatRequest } from '../../connections/agent/chat-backend'
 import { hotkeyText } from '../../hotkeys/match'
 import { Button } from '../../ui/Button'
-import { inputClass } from '../../ui/TextInput'
+import { TextInput } from '../../ui/TextInput'
 import {
   canSkip,
   cardKey,
@@ -194,9 +194,8 @@ function RequestStep({
             if (answer.trim()) onSend('', answer)
           }}
         >
-          <input
+          <TextInput
             ref={inputRef}
-            className={inputClass()}
             type={request.secret ? 'password' : 'text'}
             autoComplete="off"
             aria-label={request.options.length ? t`其他回答` : t`你的回答`}

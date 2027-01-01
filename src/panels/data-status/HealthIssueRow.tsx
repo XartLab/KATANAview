@@ -78,8 +78,8 @@ export function HealthIssueRow({
             />
           )}
         </span>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
           className="kc-health-toggle"
           aria-expanded={expanded}
           aria-controls={detailId}
@@ -97,7 +97,7 @@ export function HealthIssueRow({
           <span className="kc-health-date">{issue.date}</span>
           <span className="kc-health-schema">{schema}</span>
           <span className="kc-health-summary">{text.summary(issue)}</span>
-        </button>
+        </Button>
         {batch && (
           <span className="kc-health-result" data-outcome={outcome ?? batch.state} role="status">
             {batch.state === 'queued' ? t`排队` : batch.state === 'running' ? t`正在取…` : text.result(batch.reply)}

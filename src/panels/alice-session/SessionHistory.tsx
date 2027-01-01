@@ -5,6 +5,7 @@ import { Check, Pencil, Trash2, X } from 'lucide-react'
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { ChatDirectory, ChatSession, ChatSessionSummary } from '../../connections/agent/chat-backend'
 import { Button } from '../../ui/Button'
+import { TextInput } from '../../ui/TextInput'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { IconButton } from '../../ui/IconButton'
 import { Led } from '../../ui/Led'
@@ -191,7 +192,8 @@ export function SessionHistory({
               </span>
               <span className="kc-history-main">
                 {renaming ? (
-                  <input
+                  <TextInput
+                    size="sm"
                     className="kc-history-rename"
                     aria-label={t`新标题`}
                     autoFocus

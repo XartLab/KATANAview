@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { Segmented } from '../../ui/Segmented'
@@ -131,8 +132,8 @@ export function NearLimitView(props: NearLimitProps) {
     ]
     return (
       <li key={stock.code} data-key={stock.code} {...related.mark(stock.code)}>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
           className="kc-nl-row kc-nl-cols"
           data-on={on || undefined}
           title={title.filter(Boolean).join(' · ')}
@@ -159,7 +160,7 @@ export function NearLimitView(props: NearLimitProps) {
           ) : (
             <span data-hot={(burst !== null && burst >= 2) || undefined}>{burstText}</span>
           )}
-        </button>
+        </Button>
       </li>
     )
   }
@@ -186,24 +187,26 @@ export function NearLimitView(props: NearLimitProps) {
           ]}
           onValue={(value) => props.onPick?.({ ...props.pick, tier: Number(value) as NearTier })}
         />
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
           className="kc-nl-chip"
           aria-pressed={props.pick.wide}
           title={t`包含创业板、科创板、北交所（涨停幅度 20% 或 30%）`}
           onClick={() => props.onPick?.({ ...props.pick, wide: !props.pick.wide })}
         >
           20%
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
           className="kc-nl-chip"
           aria-pressed={props.pick.st}
           title={t`包含 ST 股`}
           onClick={() => props.onPick?.({ ...props.pick, st: !props.pick.st })}
         >
           ST
-        </button>
+        </Button>
         <span className="kc-br-spacer" />
         <ReplayButton
           playing={playing}
@@ -311,14 +314,14 @@ export function NearLimitView(props: NearLimitProps) {
         <span>{just.length > 1 ? t`刚封板 ${just.length} 只` : t`刚封板`}</span>
         {just.length === 0 && <span>—</span>}
         {just.map(({ stock, minute }) => (
-          <button
+          <Button
+            variant="ghost"
             key={stock.code}
             {...related.mark(stock.code)}
-            type="button"
             onClick={() => props.onStock?.(stock.code)}
           >
             {stock.name} <i>{clockOfMinute(minute)}</i>
-          </button>
+          </Button>
         ))}
       </p>
 

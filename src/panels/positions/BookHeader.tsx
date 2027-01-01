@@ -157,13 +157,13 @@ export function BookHeader({
       {!short && notes}
       {!short && totals}
       {!short && overview.segments.length > 0 && (
-        <Bars overview={overview} privacy={privacy} onPick={onPick} nameOf={nameOf} />
+        <ExposureBars overview={overview} privacy={privacy} onPick={onPick} nameOf={nameOf} />
       )}
     </section>
   )
 }
 
-function Bars({
+function ExposureBars({
   overview,
   privacy,
   onPick,

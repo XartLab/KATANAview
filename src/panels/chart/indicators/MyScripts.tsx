@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Check, Copy, Download, FilePenLine, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
@@ -6,6 +7,7 @@ import { scriptDescription, exportScript } from '../../kit/ScriptImports'
 import type { SavedScript } from '../../../analysis/script/library'
 import { IconButton } from '../../../ui/IconButton'
 import { Led } from '../../../ui/Led'
+import { TextInput } from '../../../ui/TextInput'
 import { pointerPick } from '../../../ui/hover-props'
 
 // 指标库的「我的脚本」（#182，照 TradingView 指标窗口的 My scripts）：存下来的指标脚本一行一个，点一下加到图上；
@@ -68,7 +70,8 @@ export function MyScripts({
             >
               <span className="kc-ib-main">
                 {renaming ? (
-                  <input
+                  <TextInput
+                    size="sm"
                     className="kc-ib-rename"
                     aria-label={t`新名字`}
                     autoFocus
@@ -109,8 +112,9 @@ export function MyScripts({
                     </IconButton>
                   </>
                 ) : removing === saved.id ? (
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     className="kc-ib-confirm"
                     onClick={() => {
                       setRemoving(null)
@@ -118,7 +122,7 @@ export function MyScripts({
                     }}
                   >
                     {count > 0 ? t`只删文件，保留图层` : t`确认删除`}
-                  </button>
+                  </Button>
                 ) : (
                   <>
                     <IconButton label={t`添加：${saved.name}`} onClick={() => onAdd(saved)}>

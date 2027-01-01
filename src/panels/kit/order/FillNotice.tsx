@@ -91,14 +91,15 @@ export function FillNotice({ chart, run, onChart }: { chart: PanelInstance; run:
   }
   if (onChart)
     return (
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="sm"
         className="kc-fill-notice"
         title={reason()}
         onClick={() => host.showScriptPanel(chart.id, 'backtest', run.layerId)}
       >
         {issue.kind === 'cash' ? t`本金不足 · ${issue.count}` : reason()}
-      </button>
+      </Button>
     )
   return (
     <div className="kc-fill-notice" role="status">

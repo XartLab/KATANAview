@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { textOf } from '../../i18n/text'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@katana-ui/react'
+import { Dialog, DialogContent, DialogDescription, DialogTitle, Input, Button } from '@katana-ui/react'
 import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
@@ -342,7 +342,8 @@ export function QuickSearch({
         </DialogDescription>
         <label className="kc-ib-search">
           <Search />
-          <input
+          <Input
+            className="h-auto flex-1 border-0 bg-transparent px-0 shadow-none focus-visible:outline-none"
             autoFocus
             role="combobox"
             aria-label={t`命令搜索`}
@@ -360,9 +361,9 @@ export function QuickSearch({
             onKeyDown={onKeyDown}
           />
           {query && (
-            <button type="button" className="kc-ib-clear" aria-label={t`清空搜索`} onClick={reset}>
+            <Button variant="icon" size="icon" className="kc-ib-clear" aria-label={t`清空搜索`} onClick={reset}>
               <X />
-            </button>
+            </Button>
           )}
         </label>
         <section className="kc-ib-card" aria-label={t`搜索结果`}>

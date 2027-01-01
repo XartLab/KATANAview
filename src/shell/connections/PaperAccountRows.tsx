@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button as KatanaButton } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { MoreHorizontal } from 'lucide-react'
 import { useState } from 'react'
 import { formatMoneyAmount, type Account } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
-import { iconButtonClass } from '../../ui/IconButton'
 import type { ConsoleController } from '../../workspace/store'
 import { PAPER, ProviderMark } from './ProviderMark'
 import { rateForm, ratesFrom, type FormField, type RateForm } from './paper-rates-form'
@@ -55,9 +55,10 @@ export function PaperAccountRows({
             {connected ? t`已连接` : t`本机服务没连上`}
           </span>
           <span className="kc-conn-act" />
-          <button
-            type="button"
-            className={iconButtonClass()}
+          <KatanaButton
+            variant="icon"
+            size="icon"
+            className="k-icon-btn"
             aria-label={t`设置 ${account.name}`}
             title={t`费率与重置`}
             aria-expanded={expanded}
@@ -70,7 +71,7 @@ export function PaperAccountRows({
             }}
           >
             <MoreHorizontal />
-          </button>
+          </KatanaButton>
         </div>
         {expanded && editing && (
           <form

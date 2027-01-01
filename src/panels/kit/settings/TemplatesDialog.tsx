@@ -222,8 +222,8 @@ function TemplateManager({ ctx }: { ctx: PanelContext }) {
             )
           return (
             <div role="listitem" key={name} className={`kc-tm-row${using ? ' is-current' : ''}`}>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 className="kc-tm-main"
                 title={
                   using
@@ -240,15 +240,16 @@ function TemplateManager({ ctx }: { ctx: PanelContext }) {
                 <b>{name}</b>
                 {using && <small>{dirty ? t`使用中 · 有更改` : t`使用中`}</small>}
                 {isDefault && <small className="kc-tm-default">{t`新建默认`}</small>}
-              </button>
+              </Button>
               <span className="kc-tm-actions">
                 {using && dirty && (
                   <Button size="sm" onClick={() => run({ type: 'template', op: 'save', name })}>
                     {t`保存更改`}
                   </Button>
                 )}
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   className={`kc-ib-star${isDefault ? ' is-on' : ''}`}
                   aria-pressed={isDefault}
                   aria-label={isDefault ? t`取消新建默认：${name}` : t`设为新建面板默认：${name}`}
@@ -260,7 +261,7 @@ function TemplateManager({ ctx }: { ctx: PanelContext }) {
                   onClick={() => run({ type: 'template', op: 'default', name: isDefault ? '' : name })}
                 >
                   <Star />
-                </button>
+                </Button>
                 <IconButton
                   label={t`改名：${name}`}
                   title={t({ message: `改名`, context: 'tooltip' })}

@@ -80,8 +80,8 @@ export function SymbolBlock({ ctx }: { ctx: PanelContext }) {
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverAnchor asChild>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
           className="kc-symbol-block"
           title={symbol ? symbolTip(symbol, instrument) : undefined}
           aria-label={symbol ? (badgeNames ? t`品种：${symbol}（${badgeNames}）` : t`品种：${symbol}`) : t`选择品种`}
@@ -96,7 +96,7 @@ export function SymbolBlock({ ctx }: { ctx: PanelContext }) {
             {symbol ? symbolCode(symbol) : t`选择品种`}
             <Badges instrument={instrument} />
           </span>
-        </button>
+        </Button>
       </PopoverAnchor>
       <PopoverContent
         appearance={{ variant: 'bare' }}
@@ -416,8 +416,8 @@ function QuickRows({
                       {row.instruments.slice(0, 5).map((item) => {
                         const venue = venueById(item.instrument.venue)
                         return (
-                          <button
-                            type="button"
+                          <Button
+                            variant="ghost"
                             key={item.instrument.ref}
                             className="kc-qs-venue"
                             onClick={() => onPick(item.instrument.ref)}
@@ -429,14 +429,14 @@ function QuickRows({
                               <small>{item.instrument.code}</small>
                             </span>
                             {item.quote && <ChangeText value={item.quote.changePercent} />}
-                          </button>
+                          </Button>
                         )
                       })}
                       {row.instruments.length > 5 && (
-                        <button type="button" className="kc-qs-all" onClick={() => onMore(row.base)}>
+                        <Button variant="link" className="kc-qs-all" onClick={() => onMore(row.base)}>
                           {t`查看全部 ${plural(row.instruments.length, { other: '# 个合约' })}`}
                           <ChevronRight />
-                        </button>
+                        </Button>
                       )}
                     </div>
                   )}

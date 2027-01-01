@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { coreMetrics, type FinancialReport, type Metric } from '@katanaview/market/cn-financials'
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import { useLingui } from '@lingui/react/macro'
@@ -383,9 +384,10 @@ function Compare({ reports, basis }: { reports: readonly FinancialReport[]; basi
           const on = picked.includes(report.periodEnd)
           const locked = on ? picked.length <= COMPARE_MIN : picked.length >= COMPARE_MAX
           return (
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               key={report.periodEnd}
-              type="button"
               className="kc-fin-pick"
               aria-pressed={on}
               aria-disabled={locked || undefined}
@@ -394,7 +396,7 @@ function Compare({ reports, basis }: { reports: readonly FinancialReport[]; basi
               onClick={() => toggle(report.periodEnd)}
             >
               {periodName(report)}
-            </button>
+            </Button>
           )
         })}
       </div>

@@ -4,6 +4,7 @@
 // 装订线 −/+、删除行淡红底加左侧条纹、新增行淡绿底加左侧实心条、mono 13px、只有统一视图）；只照实测的量，没有取它的代码或样式。
 // 皮肤用我们的 token：删除行左边是点阵条（4 实 2 空，同 DotMatrix），不用斜纹——斜纹是 L4 告警的警示条纹，不能混。
 // 行级差异用 jsdiff（BSD-3-Clause），见 definition-diff-model.ts。不做语法高亮（v1）。
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { ChevronsUpDown } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -62,8 +63,8 @@ export function DefinitionDiff({
               item.type === 'fold' ? (
                 <tr key={`fold-${item.from}`} className="k-ddiff-fold">
                   <td colSpan={5}>
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
                       className="k-ddiff-expand"
                       onClick={() => setOpen({ rows, folds: new Set(open.folds).add(item.from) })}
                     >
@@ -71,7 +72,7 @@ export function DefinitionDiff({
                         <ChevronsUpDown size={12} aria-hidden="true" />
                         {expandLabel(item.count)}
                       </span>
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               ) : (

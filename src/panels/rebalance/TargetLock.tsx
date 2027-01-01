@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { Lock, LockOpen } from 'lucide-react'
 import type { ActionResult } from '../kit/types'
@@ -16,8 +17,9 @@ export function TargetLock({
 }) {
   const { t } = useLingui()
   return (
-    <button
-      type="button"
+    <Button
+      variant="icon"
+      size="icon"
       className={`kc-rb-lock${locked ? ' is-locked' : ''}`}
       aria-label={label}
       aria-pressed={locked}
@@ -35,6 +37,6 @@ export function TargetLock({
       onKeyDown={(event) => event.stopPropagation()}
     >
       {locked ? <Lock aria-hidden="true" /> : <LockOpen aria-hidden="true" />}
-    </button>
+    </Button>
   )
 }

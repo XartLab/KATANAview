@@ -1,20 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { cnDay, cnClock, cnLatestSession, nearestIndex, type AxisMode } from '@katanaview/market/cn-minichart'
+import { IntradayChart, type IntradayMinute } from '@katana-ui/react/cn'
+import {
+  cnAverage,
+  cnClock,
+  cnDay,
+  cnLatestSession,
+  nearestIndex,
+  type AxisMode,
+} from '@katanaview/market/cn-minichart'
 import { isTradingDay } from '@katanaview/market/rules'
 import { t } from '@lingui/core/macro'
 import { memo, useMemo, useRef, useState, type PointerEvent } from 'react'
 import type { DataSource } from '../../connections/sources/source-types'
 import { formatChange, formatPrice } from '../kit/symbol/watchlist-model'
 import { fractionAt, staleNote, useMiniEntry, type MiniGate } from './mini-entry'
-import { AUCTION_DOT, freshness, intradayShape, sessionDayState } from './minichart-shape'
+import { freshness, intradayShape, sessionDayState } from './minichart-shape'
 import { MiniDash } from './MiniDash'
 import { changePart, hoverAt, MiniReadout, type Hover, type Part } from './MiniReadout'
 import { useBoxSize, useInWindow, useSettled } from './view-window'
 
-// 自选「图」一组的分时小图（#2978，TSP W06）：昨收实线、价格线按末点相对昨收着色（过昨收涨色、不到跌色、压线平色）、均价线、
-// 午休不画空段、涨跌停对称轴可切、竞价窄栏默认关。停牌、没有分钟线、没连数据源写「—」，悬停说为什么；悬停小图出时刻、价、涨跌。
-// 只在行进了看得见的窗口时挂图、取数（view-window.ts）。格子跟着行情每秒重渲染，memo 只认原始值（品种、昨收、涨跌停价、精度），
-// 坐标只在柱或尺寸变了时重算；高频面不加装饰动效。
+// 自选「图」一组的分时小图（#2978，TSP W06）：图形走 @katana-ui/react/cn 的 IntradayChart（compact 档：昨收基准线、
+// 末点相对昨收着色、均价线、午休拼接、涨跌停对称轴、竞价段），外层保留悬停读数（MiniReadout）与可见窗口门控（view-window.ts）。
+// 格子跟着行情每秒重渲染，memo 只认原始值（品种、昨收、涨跌停价、精度），坐标只在柱或尺寸变了时重算；高频面不加装饰动效。
 
 /** 分时小图只画 A 股：横轴按 A 股的交易时段排（09:30–11:30、13:00–15:00）。 */
 const ASHARE_VENUES: readonly string[] = ['XSHG', 'XSHE', 'BJSE']
@@ -33,10 +40,10 @@ export type IntradayProps = {
 }
 
 export const MiniIntraday = memo(function MiniIntraday({ view, index, ...props }: IntradayProps & MiniGate) {
-  return useInWindow(view, index) ? <IntradayChart {...props} /> : <div className="kc-mini" data-mini="intraday" />
+  return useInWindow(view, index) ? <MiniIntradayBody {...props} /> : <div className="kc-mini" data-mini="intraday" />
 })
 
-function IntradayChart(props: IntradayProps) {
+function MiniIntradayBody(props: IntradayProps) {
   const { symbol, venue, source, prevClose, limitUp, limitDown, precision, axis, auction } = props
   const ref = useRef<HTMLDivElement>(null)
   const box = useBoxSize(ref)
@@ -67,6 +74,17 @@ function IntradayChart(props: IntradayProps) {
         : null,
     [session, base, band, axis, auction, box.width, box.height],
   )
+  const chartMinutes = useMemo<IntradayMinute[]>(() => {
+    if (!shape) return []
+    const average = cnAverage(shape.minutes)
+    const items: IntradayMinute[] = shape.minutes.map((bar, index) => ({
+      time: cnClock(bar.time),
+      close: bar.close,
+      avg: average[index],
+    }))
+    if (auction && shape.auction) items.unshift({ time: '09:25', close: shape.auction.price })
+    return items
+  }, [shape, auction])
 
   const fresh = freshness(entry.error, dayState)
   const lastBar = entry.bars?.[entry.bars.length - 1]
@@ -119,10 +137,10 @@ function IntradayChart(props: IntradayProps) {
       : isToday
         ? t`今天的分时：${lastChange}`
         : t`${day} 的分时：${lastChange}`
-  const onMove = (event: PointerEvent<SVGSVGElement>) => {
+  const onMove = (event: PointerEvent<HTMLDivElement>) => {
     if (!shape || event.pointerType === 'touch') return
-    const box = event.currentTarget.getBoundingClientRect()
-    const local = event.clientX - box.left
+    const rect = event.currentTarget.getBoundingClientRect()
+    const local = event.clientX - rect.left
     const index =
       shape.auction && local < shape.plotX0 ? -1 : nearestIndex(shape.xs, fractionAt(event, shape.plotX0, shape.width))
     setHover(hoverAt(event, index))
@@ -146,53 +164,23 @@ function IntradayChart(props: IntradayProps) {
       {why ? (
         <MiniDash why={why} />
       ) : shape ? (
-        <svg
-          width={shape.width}
-          height={shape.height}
-          className={`kc-mini-svg is-${shape.tone}`}
-          role="img"
-          aria-label={[name, baseNote, stale].filter((part) => part !== null).join(' · ')}
-          onPointerMove={onMove}
-          onPointerLeave={() => setHover(null)}
-        >
-          {notes.length > 0 && <title>{notes.join('\n')}</title>}
-          {shape.auction && (
-            <>
-              <rect className="kc-mini-auction-bg" x={0} y={0} width={shape.auction.x1} height={shape.height} />
-              <circle
-                className={`kc-mini-auction is-${shape.auction.tone}`}
-                cx={shape.auction.x}
-                cy={shape.auction.y}
-                r={AUCTION_DOT}
-              />
-            </>
-          )}
-          {shape.band && (
-            <>
-              <line
-                className="kc-mini-band is-up"
-                x1={shape.plotX0}
-                x2={shape.width}
-                y1={shape.band.upY}
-                y2={shape.band.upY}
-              />
-              <line
-                className="kc-mini-band is-down"
-                x1={shape.plotX0}
-                x2={shape.width}
-                y1={shape.band.downY}
-                y2={shape.band.downY}
-              />
-            </>
-          )}
-          {shape.baseY !== null && (
-            <line className="kc-mini-base" x1={0} x2={shape.width} y1={shape.baseY} y2={shape.baseY} />
-          )}
-          {shape.average && <path className="kc-mini-avg" d={shape.average} />}
-          <path className="kc-mini-line" data-testid="wl-mini-line" d={shape.price} />
-          <circle className="kc-mini-dot" cx={shape.last.x} cy={shape.last.y} r={1.5} />
-          {hoverX !== null && <line className="kc-mini-cross" x1={hoverX} x2={hoverX} y1={0} y2={shape.height} />}
-        </svg>
+        <div className="kc-mini-plot" onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
+          <IntradayChart
+            variant="compact"
+            minutes={chartMinutes}
+            base={base}
+            limits={axis === 'limit' ? band : null}
+            height={shape.height}
+            labels={{
+              chart: [name, baseNote, stale].filter((part) => part !== null).join(' · '),
+              price: '',
+              average: '',
+              volume: '',
+              tooltip: notes.length > 0 ? notes.join('\n') : undefined,
+            }}
+          />
+          {hoverX !== null && <span className="kc-mini-cross-bar" style={{ left: hoverX }} aria-hidden="true" />}
+        </div>
       ) : null}
       {hover && shape && <MiniReadout at={hover} parts={readout()} />}
     </div>

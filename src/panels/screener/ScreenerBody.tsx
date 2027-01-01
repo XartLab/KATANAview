@@ -133,22 +133,23 @@ export function ScreenerBody({ ctx }: { ctx: PanelContext }) {
       <div className="kc-scr-bar" role="toolbar" aria-label={t`筛选条`}>
         {conditions.map((condition, index) => (
           <span key={`${index}-${condition.field}`} className="kc-scr-chip">
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               className="kc-scr-chip-text"
               title={t`改这个条件`}
               onClick={() => ctx.openPanelDialog('condition', { index })}
             >
               {conditionText(condition)}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               className="kc-scr-chip-x"
               aria-label={t`删掉条件 ${conditionText(condition)}`}
               onClick={() => setConditions(conditions.filter((_, at) => at !== index))}
             >
               <X size={12} aria-hidden="true" />
-            </button>
+            </Button>
           </span>
         ))}
         <Button size="sm" onClick={() => ctx.openPanelDialog('condition')}>

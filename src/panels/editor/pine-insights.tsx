@@ -221,10 +221,10 @@ export function usePineInsights({
             {[...measured.lines]
               .sort((a, b) => b.share - a.share)
               .map((row) => (
-                <button key={row.line} type="button" onClick={() => selectLine(row.line)}>
+                <Button variant="ghost" key={row.line} onClick={() => selectLine(row.line)}>
                   {t`第 ${row.line} 行 · ${(row.share * 100).toFixed(1)}% · ${row.executions} 次`}
                   <code> {text.split('\n')[row.line - 1]?.trim()}</code>
-                </button>
+                </Button>
               ))}
           </section>
         )}

@@ -12,7 +12,7 @@ import {
   type ThemeSort,
   type WaterfallBar,
 } from '../limit-desk-data'
-import { SearchField } from '@katana-ui/react'
+import { SearchField, Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { use, useCallback, useMemo, useState, type ButtonHTMLAttributes, type CSSProperties } from 'react'
 import { UpDownContext } from './board-cell'
@@ -187,9 +187,9 @@ export function LimitDeskView(props: LimitDeskProps) {
         <header className="kc-ld-fall-head">
           <b>{t`涨停瀑布`}</b>
           {theme !== null && (
-            <button type="button" className="kc-ld-chip" onClick={() => setPicked(null)}>
+            <Button variant="ghost" size="sm" className="kc-ld-chip" onClick={() => setPicked(null)}>
               {themeName(theme)} ×
-            </button>
+            </Button>
           )}
           <span className="kc-ld-legend">
             <i className="kc-ld-key is-sealed" />
@@ -285,14 +285,14 @@ function ThemeCardItem({
       data-selected={selected ? '' : undefined}
       style={{ '--ld-color': color } as CSSProperties}
     >
-      <button type="button" className="kc-ld-card-head" aria-pressed={selected} onClick={onSelect}>
+      <Button variant="ghost" className="kc-ld-card-head" aria-pressed={selected} onClick={onSelect}>
         <span className="kc-ld-rank">{String(index + 1).padStart(2, '0')}</span>
         <i className="kc-ld-swatch" aria-hidden="true" />
         <span className="kc-ld-theme" title={name}>
           {name}
         </span>
         <b className="kc-ld-big">{t`${card.count} 家`}</b>
-      </button>
+      </Button>
       <p className="kc-ld-stats">
         <span data-strong={card.highest >= 2 ? '' : undefined}>{t`最高 ${card.highest} 板`}</span>
         <span>{t`首板 ${card.firstBoards}`}</span>
@@ -309,8 +309,8 @@ function ThemeCardItem({
       <ol className="kc-ld-members">
         {card.members.map((member) => (
           <li key={member.symbol}>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               className="kc-ld-member"
               data-code={member.symbol}
               onClick={() => onPick?.(member.symbol)}
@@ -323,7 +323,7 @@ function ThemeCardItem({
               <span className="kc-ld-boards" data-strong={member.streak >= 2 ? '' : undefined}>
                 {t`${member.streak}板`}
               </span>
-            </button>
+            </Button>
           </li>
         ))}
       </ol>
@@ -356,8 +356,8 @@ function WaterfallRow({
   const head = nameChars > 0 ? `${clipText(stock.name, nameChars + 1)} ${tag}` : tag
   const alignEnd = trackWidth > 0 ? start * trackWidth + headWidth(head) + 4 > trackWidth : start > 0.85
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
       role="listitem"
       className="kc-ld-row"
       data-slot="limit-fall-row"
@@ -392,7 +392,7 @@ function WaterfallRow({
           {head}
         </span>
       </span>
-    </button>
+    </Button>
   )
 }
 

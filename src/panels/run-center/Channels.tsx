@@ -353,16 +353,16 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
             <div className="kc-chan-how">
               <div className="kc-chan-picks" role="group" aria-label={t`地址去哪拿`}>
                 {(['feishu', 'wecom', 'dingtalk', 'slack', 'discord', 'telegram'] as const).map((id) => (
-                  <button
+                  <Button
+                    variant="ghost"
                     key={id}
-                    type="button"
                     className="kc-chan-pick"
                     aria-pressed={help === id}
                     onClick={() => setHelp(help === id ? null : id)}
                   >
                     <ChannelMark preset={id} size={20} />
                     {names[id]}
-                  </button>
+                  </Button>
                 ))}
               </div>
               {help && <small>{how[help]}</small>}

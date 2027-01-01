@@ -144,9 +144,9 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
                 <section key={kind}>
                   <h3>{kind === 'strategy' ? t`策略` : kind === 'indicator' ? t`指标` : t`草稿`}</h3>
                   {groups[kind].map((f) => (
-                    <button key={f.id} type="button" aria-pressed={f === selected} onClick={() => open(f.id)}>
+                    <Button variant="ghost" key={f.id} aria-pressed={f === selected} onClick={() => open(f.id)}>
                       {f.name}
-                    </button>
+                    </Button>
                   ))}
                 </section>
               ),
@@ -157,9 +157,9 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
           <div className="kc-editor-tabs">
             {opened.map((f) => (
               <div key={f.id}>
-                <button type="button" aria-pressed={selected === f} onClick={() => open(f.id)}>
+                <Button variant="ghost" aria-pressed={selected === f} onClick={() => open(f.id)}>
                   {f.name}
-                </button>
+                </Button>
                 <IconButton label={t`关闭：${f.name}`} onClick={() => close(f.id)}>
                   <X />
                 </IconButton>
@@ -514,12 +514,12 @@ function Document({
         {file.language && !fresh && <span>{t`检查中…`}</span>}
         {file.language && insights.results}
         {problems.map((item, i) => (
-          <button
+          <Button
+            variant="ghost"
             key={i}
-            type="button"
             className={item.severity === 'error' ? 'kc-editor-bad' : ''}
             onClick={() => select(item.from, item.to)}
-          >{t`第 ${lineColumn(text, item.from).line} 行：${item.message}`}</button>
+          >{t`第 ${lineColumn(text, item.from).line} 行：${item.message}`}</Button>
         ))}
         {fresh?.ok &&
           fresh.inputs.map((input) => (

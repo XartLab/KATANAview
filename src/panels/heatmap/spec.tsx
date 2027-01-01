@@ -7,7 +7,7 @@ import { LayoutGrid, Settings } from 'lucide-react'
 import { groupTool, segmentTool, symbolTool } from '../kit/toolbar/common-tools'
 import { HeatmapGroupingTool } from './HeatmapGroupingTool'
 import { DropdownTool } from '../kit/toolbar/MenuEntries'
-import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { PanelToolButton } from '../kit/toolbar/PanelToolbar'
 import { templateEntries } from '../kit/settings/TemplatesDialog'
 import type { FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
 import { LiveTool, goLive } from './LiveTool'
@@ -323,12 +323,12 @@ const tools: ToolSpec[] = [
     label: msg`点击下单`,
     side: 'left',
     render: (ctx) => (
-      <ToolButton
+      <PanelToolButton
         label={t`点击下单`}
         disabled={unavailable(ctx.settings)}
         pressed={!unavailable(ctx.settings) && ctx.settings.heatmapTrading === true}
         onClick={() => toggle(ctx)}
-      >{t`点击下单`}</ToolButton>
+      >{t`点击下单`}</PanelToolButton>
     ),
     menu: (ctx) => ({
       type: 'item',
@@ -372,9 +372,9 @@ const tools: ToolSpec[] = [
     label: msg`设置`,
     side: 'right',
     render: (ctx) => (
-      <ToolButton label={t`设置`} onClick={() => ctx.toggleSettings()}>
+      <PanelToolButton label={t`设置`} onClick={() => ctx.toggleSettings()}>
         <Settings />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx) => ({ type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() }),
   },

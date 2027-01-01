@@ -36,7 +36,7 @@ function timedSteps(spans: readonly TraceSpan[], origin: number, kinds: Record<s
   return roots
 }
 
-export function TraceWaterfall({ spans, now, title }: { spans: readonly TraceSpan[]; now: number; title?: string }) {
+export function TurnTraceWaterfall({ spans, now, title }: { spans: readonly TraceSpan[]; now: number; title?: string }) {
   const { t } = useLingui()
   const [openId, setOpenId] = useState<string | null>(null)
   const selected = spans.find((span) => span.id === openId && span.startedAt !== null)

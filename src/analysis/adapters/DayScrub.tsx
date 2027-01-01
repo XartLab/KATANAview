@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { clockOfPull, DAY } from './day-tape'
@@ -53,9 +54,9 @@ export function DayScrub({ label, end, at, onAt }: DayScrubProps) {
         {at === null ? (
           <span className="kc-dt-hint">{t`拖动回看`}</span>
         ) : (
-          <button type="button" className="kc-dt-now" onClick={() => onAt(null)}>
+          <Button variant="ghost" size="sm" className="kc-dt-now" onClick={() => onAt(null)}>
             {t`回到现在`}
-          </button>
+          </Button>
         )}
       </span>
       <div

@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro'
 import { Settings } from 'lucide-react'
 import { groupTool } from '../kit/toolbar/common-tools'
-import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { PanelToolButton } from '../kit/toolbar/PanelToolbar'
 import type { FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
 import { WatchlistPicker } from '../kit/symbol/WatchlistPicker'
 import { COLUMN_CHOICES } from './multi-minute-model'
@@ -38,9 +38,9 @@ const tools = (): ToolSpec[] => [
     label: t`设置`,
     side: 'right',
     render: (ctx) => (
-      <ToolButton label={t`设置`} onClick={() => ctx.toggleSettings()}>
+      <PanelToolButton label={t`设置`} onClick={() => ctx.toggleSettings()}>
         <Settings />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx) => ({ type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() }),
   },

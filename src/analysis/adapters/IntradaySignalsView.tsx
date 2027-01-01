@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { MoveFeed } from '@katana-ui/react/cn'
 import type { CnSignal } from '@katanaview/market/cn-intraday-signals'
 import { useLingui } from '@lingui/react/macro'
@@ -137,14 +138,18 @@ export function IntradaySignalsView({
             )
           ) : only !== null ? (
             // 这句话本身可点取消：长得像文字的按钮。
-            <button /* motion-ok: 长得像文字的取消钮，不给按下态 */
-              type="button"
+            <Button
+              variant="ghost"
+              /*
+              motion-ok:
+              长得像文字的取消钮，不给按下态
+              */
               style={TEXT_BUTTON}
               title={t`看全部`}
               onClick={() => setOnly(null)}
             >
               {t`只看${badges[only]} ${countText(shown.length)} 只`}
-            </button>
+            </Button>
           ) : (
             t`${countText(data.rows.length)} 只`
           )}

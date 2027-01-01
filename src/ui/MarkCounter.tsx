@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { ScanSearch } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
@@ -62,11 +63,16 @@ export function MarkCounter({
   return (
     <span ref={anchor} className={`k-mark-counter${className ? ` ${className}` : ''}`}>
       <Tooltip label={t`点一下到下一处，按住 Shift 点到上一处`} side="top">
-        <button type="button" className="k-mark-counter-button" onClick={(event) => go(event.shiftKey ? -1 : 1)}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="k-mark-counter-button"
+          onClick={(event) => go(event.shiftKey ? -1 : 1)}
+        >
           <ScanSearch aria-hidden="true" />
           <span>{summary(count)}</span>
           {shown && <span className="k-mark-counter-at">{t`第 ${nth} / ${count} 处`}</span>}
-        </button>
+        </Button>
       </Tooltip>
       {shown && (
         <span className="k-mark-counter-reason" role="status">

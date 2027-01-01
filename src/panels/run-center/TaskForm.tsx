@@ -16,7 +16,8 @@ import { Checkbox } from '../../ui/Checkbox'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Segmented } from '../../ui/Segmented'
 import { Select } from '../../ui/Select'
-import { TextInput, inputClass } from '../../ui/TextInput'
+import { Textarea } from '@katana-ui/react'
+import { TextInput } from '../../ui/TextInput'
 import { PushChannelPicker } from './PushChannelPicker'
 import { PushPreviewList } from './PushPreviewList'
 import {
@@ -201,8 +202,8 @@ export function TaskForm({
         </label>
         <label className="kc-task-field">
           <span>{t`提示词`}</span>
-          <textarea
-            className={inputClass({ multiline: true })}
+          <Textarea
+            className="k-in"
             aria-label={t`任务提示词`}
             rows={4}
             value={draft.prompt}

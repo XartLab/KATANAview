@@ -10,7 +10,7 @@ import { confirmAboveField } from '../kit/order/confirm-rule'
 import { sameSymbol } from '../kit/attention'
 import { GroupingTool } from '../kit/toolbar/GroupingTool'
 import { DropdownTool } from '../kit/toolbar/MenuEntries'
-import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { PanelToolButton } from '../kit/toolbar/PanelToolbar'
 import { templateEntries } from '../kit/settings/TemplatesDialog'
 import type { Text } from '../../i18n/text'
 import type { ColumnSpec, FieldSpec, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
@@ -379,11 +379,11 @@ function DomTrading({ ctx }: { ctx: PanelContext }) {
   // 多所聚合的盘口只读，不给下单开关
   if (useContext(BookVenues) !== null) return null
   return (
-    <ToolButton
+    <PanelToolButton
       label={t`点击下单`}
       pressed={ctx.settings.tradeBar === true}
       onClick={() => toggleTrade(ctx)}
-    >{t`点击下单`}</ToolButton>
+    >{t`点击下单`}</PanelToolButton>
   )
 }
 
@@ -409,14 +409,14 @@ const tools: ToolSpec[] = [
     label: msg`回到中间`,
     side: 'left',
     render: (ctx) => (
-      <ToolButton
+      <PanelToolButton
         label={t`回到中间`}
         title={t({ message: '回到中间：买一回到中间那一行', context: 'tooltip' })}
         disabled={ctx.instance.symbol === null}
         onClick={() => center(ctx.instance.id)}
       >
         <AlignCenter />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx) => ({
       type: 'item',
@@ -430,7 +430,7 @@ const tools: ToolSpec[] = [
     label: msg`清空成交`,
     side: 'left',
     render: (ctx) => (
-      <ToolButton
+      <PanelToolButton
         label={t`清空成交`}
         title={t({
           message: `清空主动买卖与最新成交，设置不动（表有焦点时也可以按 ${hotkeyText('dom.clearTrades')}）`,
@@ -440,7 +440,7 @@ const tools: ToolSpec[] = [
         onClick={() => clearTrades(ctx.instance.id)}
       >
         <Eraser />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx) => ({
       type: 'item',
@@ -486,9 +486,9 @@ const tools: ToolSpec[] = [
     label: msg`设置`,
     side: 'right',
     render: (ctx) => (
-      <ToolButton label={t`设置`} onClick={() => ctx.toggleSettings()}>
+      <PanelToolButton label={t`设置`} onClick={() => ctx.toggleSettings()}>
         <Settings />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx) => ({ type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() }),
   },

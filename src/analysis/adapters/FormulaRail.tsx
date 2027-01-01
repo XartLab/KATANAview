@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { SearchField, Sparkline } from '@katana-ui/react'
+import { SearchField, Sparkline, Button } from '@katana-ui/react'
 import type { CnFormulaGroup } from '@katanaview/market/cn-formulas'
 import { useLingui } from '@lingui/react/macro'
 import { Eye } from 'lucide-react'
@@ -49,15 +49,15 @@ export function FormulaRail({
         value={search}
         onValueChange={setSearch}
       />
-      <button
-        type="button"
+      <Button
+        variant="ghost"
         className="kc-fs-rail-item is-all"
         aria-pressed={focus === null}
         onClick={() => onFocus('')}
       >
         <span className="kc-fs-rail-name">{t`全部公式`}</span>
         <span className="kc-fs-rail-count">{total}</span>
-      </button>
+      </Button>
       <div id={listId} className="kc-fs-rail-list">
         {GROUPS.map((group) => {
           const items = shown.filter((card) => card.group === group)
@@ -70,9 +70,9 @@ export function FormulaRail({
               {items.map((card) => {
                 const texts = formulaTexts(card.id)
                 return (
-                  <button
+                  <Button
+                    variant="ghost"
                     key={card.id}
-                    type="button"
                     className="kc-fs-rail-item"
                     data-formula={card.id}
                     aria-pressed={focus === card.id}
@@ -104,7 +104,7 @@ export function FormulaRail({
                     <span className="kc-fs-rail-delta" data-slot="formula-delta">
                       {deltaText(card.delta)}
                     </span>
-                  </button>
+                  </Button>
                 )
               })}
             </section>

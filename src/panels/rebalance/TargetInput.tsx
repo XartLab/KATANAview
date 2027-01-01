@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Input } from '@katana-ui/react'
 import { useState, type KeyboardEvent } from 'react'
 import type { ActionResult } from '../kit/types'
 
@@ -43,7 +44,9 @@ export function TargetInput({
   }
   return (
     <span className={`kc-rb-in${error ? ' is-bad' : ''}`} title={error ?? undefined}>
-      <input
+      <Input
+        size="sm"
+        className="h-auto border-0 bg-transparent px-0 shadow-none"
         inputMode="decimal"
         aria-label={label}
         aria-invalid={error ? true : undefined}

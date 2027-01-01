@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { formatDateTime } from '../../time/format'
@@ -123,9 +124,9 @@ export function CostBreakdown({
             // 每笔付的成本不一样，一格里不够付的占多少就红多少，不按竖线切。
             const cut = item.count > 0 ? (item.lost / item.count) * 100 : 0
             return (
-              <button
+              <Button
+                variant="ghost"
                 key={item.from}
-                type="button"
                 className="kc-cost-bin"
                 aria-pressed={picked}
                 aria-label={t`${from} 到 ${to} bp，${item.count} 笔`}
@@ -139,7 +140,7 @@ export function CostBreakdown({
                     background: `linear-gradient(to right, var(--pnl-down) ${cut}%, var(--pnl-up) ${cut}%)`,
                   }}
                 />
-              </button>
+              </Button>
             )
           })}
           <div

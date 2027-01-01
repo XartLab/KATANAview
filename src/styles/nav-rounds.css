@@ -164,9 +164,11 @@
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
-.kc-nav-holdings td.is-up {
+.kc-nav-holdings td.is-up,
+.kc-nav-holdings td .is-up {
   color: var(--pnl-up);
 }
-.kc-nav-holdings td.is-down {
+.kc-nav-holdings td.is-down,
+.kc-nav-holdings td .is-down {
   color: var(--pnl-down);
 }

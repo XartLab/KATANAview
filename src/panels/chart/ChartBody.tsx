@@ -58,13 +58,13 @@ import {
 import { NewsRail } from './news/NewsRail'
 import { alertEntriesAt, useChartConnect, useCompares } from './parts/chart-connect-hooks'
 import { handleChartKeyDown } from './parts/chart-keydown'
-import { ChartDrawingRail, ChartLegend, compareNotes, PaneLegends } from './parts/ChartLegend'
+import { ChartDrawingRail, ChartHeaderLegend, compareNotes, PaneLegends } from './parts/ChartHeaderLegend'
 import { ChartContextMenuBody, ChartOverlays } from './parts/ChartOverlays'
 import { ReplayBar } from './replay/ReplayBar'
 import { timeframeLabel } from './shared'
 import { createChartUiController } from './state/chart-ui-store'
 import { IntervalInputDialog } from './timeframe/IntervalInputDialog'
-import { RangeBar } from './timeframe/RangeBar'
+import { TimeframeRangeBar } from './timeframe/TimeframeRangeBar'
 import { useIntervalInput } from './timeframe/use-interval-input'
 import { clearFocusedTrip, useFocusedTrip } from './trade/focused-trip'
 import type { ChartStatus } from './trade/trade-feed'
@@ -366,7 +366,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   {(values) => (
                     <>
                       <div style={canvasInk ?? { display: 'contents' }}>
-                        <ChartLegend
+                        <ChartHeaderLegend
                           ctx={ctx}
                           instrument={grid}
                           values={values}
@@ -425,7 +425,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
           </ContextMenu>
           {live && grid && <ReplayBar ctx={ctx} />}
           {live && grid && (
-            <RangeBar ctx={ctx} adjustable={ready?.source.adjust === true} source={ready?.source.id ?? null} />
+            <TimeframeRangeBar ctx={ctx} adjustable={ready?.source.adjust === true} source={ready?.source.id ?? null} />
           )}
           {!live && (
             <>

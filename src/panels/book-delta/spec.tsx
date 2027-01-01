@@ -4,7 +4,7 @@ import { AlignCenter, LayoutGrid, Settings } from 'lucide-react'
 import { groupTool, segmentTool, symbolTool } from '../kit/toolbar/common-tools'
 import { GroupingTool } from '../kit/toolbar/GroupingTool'
 import { DropdownTool } from '../kit/toolbar/MenuEntries'
-import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { PanelToolButton } from '../kit/toolbar/PanelToolbar'
 import { templateEntries } from '../kit/settings/TemplatesDialog'
 import { textOf } from '../../i18n/text'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
@@ -98,14 +98,14 @@ const tools: ToolSpec[] = [
     label: msg`回到中间`,
     side: 'left',
     render: (ctx) => (
-      <ToolButton
+      <PanelToolButton
         label={t`回到中间`}
         title={t({ message: '回到中间：买一回到中间那一行', context: 'tooltip' })}
         disabled={ctx.instance.symbol === null}
         onClick={() => center(ctx.instance.id)}
       >
         <AlignCenter />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx) => ({
       type: 'item',
@@ -171,9 +171,9 @@ const tools: ToolSpec[] = [
     label: msg`设置`,
     side: 'right',
     render: (ctx) => (
-      <ToolButton label={t`设置`} onClick={() => ctx.toggleSettings()}>
+      <PanelToolButton label={t`设置`} onClick={() => ctx.toggleSettings()}>
         <Settings />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx) => ({ type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() }),
   },

@@ -131,13 +131,13 @@ export function PnlFillsDialog({ ctx, open, onClose, params }: PanelDialogProps)
         f.orderId === null ? (
           <span title={t({ message: '补录的成交没有委托，没有链路可追', context: 'tooltip' })}>—</span>
         ) : (
-          <button
-            type="button"
+          <Button
+            variant="link"
             className="kc-dt-link"
             onClick={() => ctx.openPanelDialog('trace', { orderId: f.orderId })}
           >
             {t`追踪这笔单`}
-          </button>
+          </Button>
         ),
     },
   ]

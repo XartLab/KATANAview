@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { AUCTION_FIRST, AUCTION_NO_CANCEL, AUCTION_SLOTS } from '@katanaview/market/cn-auction'
 import { useLingui } from '@lingui/react/macro'
 import { useState, type PointerEvent } from 'react'
@@ -70,8 +71,8 @@ export function AuctionSpark({
   const cutoff = slotX(AUCTION_NO_CANCEL - AUCTION_FIRST, SPARK_W)
   const missing = values.filter((value) => value === null).length
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
       className="kc-auc-spark"
       aria-expanded={expanded}
       aria-label={missing > 0 ? t`${label}（缺 ${missing} 分钟），展开看大图` : t`${label}，展开看大图`}
@@ -88,7 +89,7 @@ export function AuctionSpark({
           <path key={d} d={d} className={`kc-auc-step is-${toneOf(lastKnown(values))}`} />
         ))}
       </svg>
-    </button>
+    </Button>
   )
 }
 

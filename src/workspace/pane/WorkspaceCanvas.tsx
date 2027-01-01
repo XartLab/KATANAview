@@ -16,7 +16,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react'
-import { Splitter } from '@katana-ui/react'
+import { Splitter, Button } from '@katana-ui/react'
 import { openMenuPanel } from '../open-menu-panel'
 import { currentSymbol } from '../current-symbol'
 import { isHotkey } from '../../hotkeys/match'
@@ -671,15 +671,15 @@ export function WorkspaceCanvas({
       {narrow && layout.panes.length > 1 && (
         <nav className="kc-mobile-pane-tabs" aria-label={t`工作区区域`}>
           {layout.panes.map((pane) => (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               key={pane.id}
               hidden={hiddenPanes.includes(pane.id)}
               aria-current={layout.focusedPaneId === pane.id ? 'page' : undefined}
               onClick={() => controller.focusPane(workspace.id, pane.id)}
             >
               {paneLabel(pane)}
-            </button>
+            </Button>
           ))}
         </nav>
       )}

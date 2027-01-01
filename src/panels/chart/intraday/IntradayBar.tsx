@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { intlLocale } from '../../../i18n/intl-locale'
@@ -43,8 +44,9 @@ export function IntradayBar({ ctx }: { ctx: PanelContext }) {
         onValue={(value) => ctx.dispatch({ type: 'set', key: 'intradayDays', value })}
       />
       <span className="kc-range-sep" aria-hidden="true" />
-      <button
-        type="button"
+      <Button
+        variant="icon"
+        size="icon"
         className="kc-range-btn kc-intraday-step"
         aria-label={t`前一个交易日`}
         title={t({ message: '前一个交易日', context: 'tooltip' })}
@@ -52,12 +54,13 @@ export function IntradayBar({ ctx }: { ctx: PanelContext }) {
         onClick={() => view?.prev && setDate(view.prev)}
       >
         <ChevronLeft />
-      </button>
+      </Button>
       <span className="kc-intraday-date" aria-live="polite">
         {span ?? '—'}
       </span>
-      <button
-        type="button"
+      <Button
+        variant="icon"
+        size="icon"
         className="kc-range-btn kc-intraday-step"
         aria-label={t`后一个交易日`}
         title={t({ message: '后一个交易日', context: 'tooltip' })}
@@ -65,11 +68,11 @@ export function IntradayBar({ ctx }: { ctx: PanelContext }) {
         onClick={() => view?.next !== undefined && setDate(view.next)}
       >
         <ChevronRight />
-      </button>
+      </Button>
       {view?.target && (
-        <button type="button" className="kc-range-btn kc-intraday-today" onClick={() => setDate(null)}>
+        <Button variant="ghost" size="sm" className="kc-range-btn kc-intraday-today" onClick={() => setDate(null)}>
           <Trans>回到今天</Trans>
-        </button>
+        </Button>
       )}
     </div>
   )

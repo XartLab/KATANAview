@@ -537,7 +537,7 @@ msgstr "Working orders"
 msgid "指标"
 msgstr "Indicators"
 
-#: src/panels/replay-trading/MetricTable.tsx
+#: src/panels/replay-trading/ReplayMetricTable.tsx
 msgid "指标（{currency}）"
 msgstr "Metric ({currency})"
 

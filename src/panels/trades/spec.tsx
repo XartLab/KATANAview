@@ -4,7 +4,7 @@ import { Download } from 'lucide-react'
 import { todayField, regularTools } from '../kit/today-view'
 import { groupTool } from '../kit/toolbar/common-tools'
 import { anyOf } from '../kit/attention'
-import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { PanelToolButton } from '../kit/toolbar/PanelToolbar'
 import type { PanelSpec, ToolSpec } from '../kit/types'
 import { LEDGER_DIALOGS } from '../ledger-tables/ledger-dialogs'
 import {
@@ -29,13 +29,13 @@ const exportCsvTool: ToolSpec = {
   label: msg`导出 CSV`,
   side: 'right',
   render: (ctx) => (
-    <ToolButton
+    <PanelToolButton
       label={t`导出 CSV`}
       title={t({ message: '导出 CSV：按账户导出台账里的全部成交', context: 'tooltip' })}
       onClick={() => ctx.openPanelDialog('exportCsv')}
     >
       <Download />
-    </ToolButton>
+    </PanelToolButton>
   ),
   menu: (ctx) => ({ type: 'item', label: t`导出 CSV…`, onSelect: () => ctx.openPanelDialog('exportCsv') }),
 }

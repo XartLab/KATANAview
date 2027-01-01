@@ -20,7 +20,7 @@ msgctxt "tooltip"
 msgid "2D 看时间 × 价格；3D 把挂单量立成地形，大挂单成墙"
 msgstr "2D 看时间 × 价格；3D 把挂单量立成地形，大挂单成墙"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgctxt "tooltip"
 msgid "3D 高度是同一个量，跟色条同刻度，按平方抬起，低于左端就贴地"
 msgstr "3D 高度是同一个量，跟色条同刻度，按平方抬起，低于左端就贴地"
@@ -29,7 +29,7 @@ msgstr "3D 高度是同一个量，跟色条同刻度，按平方抬起，低于
 msgid "K 线周期"
 msgstr "K 线周期"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgctxt "tooltip"
 msgid "K 线的量按实体和影线摊到各价位估算，不分主动买卖，按 {lower} 到 {upper} 百分位定色，低的不画"
 msgstr "K 线的量按实体和影线摊到各价位估算，不分主动买卖，按 {lower} 到 {upper} 百分位定色，低的不画"
@@ -48,7 +48,7 @@ msgid "K 线重取失败：画的是之前取到的，实时照常更新"
 msgstr "K 线重取失败：画的是之前取到的，实时照常更新"
 
 #: src/panels/heatmap/HeatmapBody.tsx
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgid "POC"
 msgstr "POC"
 
@@ -81,15 +81,15 @@ msgstr "不支持"
 msgid "不知道这个品种的交易日从几点开始，没法从开盘重建盘口"
 msgstr "不知道这个品种的交易日从几点开始，没法从开盘重建盘口"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgid "主动买"
 msgstr "主动买"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgid "主动卖"
 msgstr "主动卖"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgid "主动成交气泡"
 msgstr "主动成交气泡"
 
@@ -113,7 +113,7 @@ msgstr "买卖分开（Asks / Bids）"
 msgid "买卖差（Delta）"
 msgstr "买卖差（Delta）"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgid "买挂单"
 msgstr "买挂单"
 
@@ -125,7 +125,7 @@ msgstr "价位合并"
 msgid "价位合并…"
 msgstr "价位合并…"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgid "价值区"
 msgstr "价值区"
 
@@ -159,7 +159,7 @@ msgstr "最新"
 msgid "最新成交价线（Current price）"
 msgstr "最新成交价线（Current price）"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgctxt "tooltip"
 msgid "最近几根 K 线逐格相加，POC 是量最大的格子，价值区从它往上下并入量大的格子凑足比例"
 msgstr "最近几根 K 线逐格相加，POC 是量最大的格子，价值区从它往上下并入量大的格子凑足比例"
@@ -228,7 +228,7 @@ msgstr "分叉 · 红 → 白 → 绿"
 msgid "分叉 · 红 → 黑 → 绿"
 msgstr "分叉 · 红 → 黑 → 绿"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgid "剖面"
 msgstr "剖面"
 
@@ -240,12 +240,12 @@ msgstr "剖面根数"
 msgid "加载中"
 msgstr "加载中"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgctxt "tooltip"
 msgid "半径不到 {radius} 像素（约小于 {minimum}）的不画。"
 msgstr "半径不到 {radius} 像素（约小于 {minimum}）的不画。"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgctxt "tooltip"
 msgid "半径不到 {radius} 像素的不画。"
 msgstr "半径不到 {radius} 像素的不画。"
@@ -282,7 +282,7 @@ msgstr "卖一"
 msgid "卖出"
 msgstr "卖出"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgid "卖挂单"
 msgstr "卖挂单"
 
@@ -308,7 +308,7 @@ msgstr "只看主动买（Asks）"
 msgid "只看主动卖（Bids）"
 msgstr "只看主动卖（Bids）"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgid "可见区没有气泡"
 msgstr "可见区没有气泡"
 
@@ -322,7 +322,7 @@ msgctxt "tooltip"
 msgid "可见格子里挂单量在这个百分位以下的不画，小单因此不显示"
 msgstr "可见格子里挂单量在这个百分位以下的不画，小单因此不显示"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgctxt "tooltip"
 msgid "右边两个圆：小圈是气泡的中位数，大圈是最大值，按同一个比例缩小"
 msgstr "右边两个圆：小圈是气泡的中位数，大圈是最大值，按同一个比例缩小"
@@ -346,7 +346,7 @@ msgctxt "tooltip"
 msgid "回到实时（也可以双击热力区）"
 msgstr "回到实时（也可以双击热力区）"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgid "图例"
 msgstr "图例"
 
@@ -385,7 +385,7 @@ msgstr "实时订单簿未连上"
 msgid "实时订单簿未连接"
 msgstr "实时订单簿未连接"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgctxt "tooltip"
 msgid "展开图例"
 msgstr "展开图例"
@@ -403,7 +403,7 @@ msgstr "左键买入"
 msgid "市场深度条（Depth of Market）"
 msgstr "市场深度条（Depth of Market）"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgid "当前盘口深度"
 msgstr "当前盘口深度"
 
@@ -420,17 +420,17 @@ msgctxt "tooltip"
 msgid "总量和笔数柱，买多时用买色，卖多时用卖色，其他模式都不受影响"
 msgstr "总量和笔数柱，买多时用买色，卖多时用卖色，其他模式都不受影响"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgctxt "tooltip"
 msgid "成交气泡：大小是聚合窗内的成交量，面积跟量成正比。"
 msgstr "成交气泡：大小是聚合窗内的成交量，面积跟量成正比。"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgctxt "tooltip"
 msgid "成交气泡大小是窗口内的买卖差（Delta），面积跟成交量成正比"
 msgstr "成交气泡大小是窗口内的买卖差（Delta），面积跟成交量成正比"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgid "成交量"
 msgstr "成交量"
 
@@ -442,7 +442,7 @@ msgstr "成交量（Volume）"
 msgid "成交量场"
 msgstr "成交量场"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgid "成交量场（估算）"
 msgstr "成交量场（估算）"
 
@@ -467,7 +467,7 @@ msgstr "成交量显示（Volume mode）"
 msgid "持仓均价"
 msgstr "持仓均价"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgid "挂单"
 msgstr "挂单"
 
@@ -481,7 +481,7 @@ msgctxt "tooltip"
 msgid "挂单：盘口各价位挂单量随时间的热度。成交量场：由 K 线估算的各价位成交量，每根 K 线一列，不是逐笔、不分主动买卖。逐笔委托：由每笔加单、撤单、成交重建（A 股 L2）"
 msgstr "挂单：盘口各价位挂单量随时间的热度。成交量场：由 K 线估算的各价位成交量，每根 K 线一列，不是逐笔、不分主动买卖。逐笔委托：由每笔加单、撤单、成交重建（A 股 L2）"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgid "挂单流动性（历史）"
 msgstr "挂单流动性（历史）"
 
@@ -489,7 +489,7 @@ msgstr "挂单流动性（历史）"
 msgid "按买卖占比分扇形（Pie）"
 msgstr "按买卖占比分扇形（Pie）"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgctxt "tooltip"
 msgid "收起图例"
 msgstr "收起图例"
@@ -567,7 +567,7 @@ msgstr "正在取 K 线"
 msgid "正在等订单簿"
 msgstr "正在等订单簿"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgctxt "tooltip"
 msgid "每一格是该价位那一刻的挂单量，按 {lower} 到 {upper} 百分位定色，低的不画，高的用最热色"
 msgstr "每一格是该价位那一刻的挂单量，按 {lower} 到 {upper} 百分位定色，低的不画，高的用最热色"
@@ -597,7 +597,7 @@ msgstr "热力"
 msgid "热力图不显示任何挂单"
 msgstr "热力图不显示任何挂单"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgid "热力图图例"
 msgstr "热力图图例"
 
@@ -613,12 +613,12 @@ msgstr "热力图要实时订单簿。"
 msgid "现价 {now}"
 msgstr "现价 {now}"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgctxt "tooltip"
 msgid "现在的盘口深度里，右边的横条是每个价位此刻的挂单量，条长按最大的一档来算"
 msgstr "现在的盘口深度里，右边的横条是每个价位此刻的挂单量，条长按最大的一档来算"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgid "由 K 线估算，不是逐笔，不分主动买卖"
 msgstr "由 K 线估算，不是逐笔，不分主动买卖"
 
@@ -718,7 +718,7 @@ msgstr "逐笔委托续传有缺口，正在从交易日开盘重建盘口"
 msgid "限价"
 msgstr "限价"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
+#: src/panels/heatmap/HeatmapKeyLegend.tsx
 msgid "隐藏图例"
 msgstr "隐藏图例"
 

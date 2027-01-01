@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { ChevronDown, Plus, Star, Trash2 } from 'lucide-react'
@@ -97,10 +98,10 @@ export function TimeframePanel({
 
   return (
     <div ref={rootRef} className="kc-tf-panel" onKeyDown={onKeyDown}>
-      <button type="button" className="kc-tf-add" data-nav onClick={onAdd}>
+      <Button variant="ghost" size="sm" className="kc-tf-add" data-nav onClick={onAdd}>
         <Plus aria-hidden="true" />
         <Trans>添加自定义…</Trans>
-      </button>
+      </Button>
       <div ref={scrollRef} className="kc-tf-scroll">
         {SECTIONS.map((section) => {
           const rows = sectionRows(section, { settings, customs })
@@ -108,8 +109,8 @@ export function TimeframePanel({
           const listId = `${ids}-${section.id}`
           return (
             <div key={section.id} className="kc-tf-section" role="group" aria-label={section.name}>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 className="kc-tf-head"
                 data-nav
                 aria-expanded={!folded}
@@ -118,12 +119,12 @@ export function TimeframePanel({
               >
                 <span>{section.name}</span>
                 <ChevronDown className="kc-tf-fold" aria-hidden="true" />
-              </button>
+              </Button>
               <ul id={listId} className="kc-tf-list" hidden={folded}>
                 {rows.map((row) => (
                   <li key={row.key} className="kc-tf-row">
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
                       className="kc-tf-pick"
                       data-nav
                       aria-current={row.current ? 'true' : undefined}
@@ -133,21 +134,23 @@ export function TimeframePanel({
                         {row.current ? '✓' : ''}
                       </span>
                       {row.label}
-                    </button>
+                    </Button>
                     {shortcuts.get(row.key)}
                     {row.custom && (
-                      <button
-                        type="button"
+                      <Button
+                        variant="icon"
+                        size="icon"
                         className="kc-tf-del"
                         aria-label={t`删除 ${row.label}`}
                         title={t({ message: '删除这个自定义周期', context: 'tooltip' })}
                         onClick={() => remove(row)}
                       >
                         <Trash2 aria-hidden="true" />
-                      </button>
+                      </Button>
                     )}
-                    <button
-                      type="button"
+                    <Button
+                      variant="icon"
+                      size="icon"
                       className="kc-tf-star"
                       aria-pressed={row.favorite}
                       aria-label={t`收藏 ${row.label}`}
@@ -155,7 +158,7 @@ export function TimeframePanel({
                       onClick={() => star(row)}
                     >
                       <Star aria-hidden="true" />
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>

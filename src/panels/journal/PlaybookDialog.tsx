@@ -4,7 +4,7 @@ import { useState } from 'react'
 import type { LedgerAction, Playbook } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { inputClass } from '../../ui/TextInput'
+import { Textarea } from '@katana-ui/react'
 import { TextInput } from '../../ui/TextInput'
 import type { LedgerOutcome } from '../../ledger/outcome'
 
@@ -86,9 +86,9 @@ export function PlaybookDialog({
         </label>
         <label>
           <span>{t`说明`}</span>
-          <textarea
+          <Textarea
             aria-label={t`说明`}
-            className={inputClass({ multiline: true, className: 'kc-jr-textarea' })}
+            className="k-in kc-jr-textarea"
             maxLength={500}
             rows={3}
             value={description}

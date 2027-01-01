@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { DataGrid } from '@katana-ui/react/blocks'
+import { DataGrid, SortableTable } from '@katana-ui/react/blocks'
 import { MatrixHeat } from '@katana-ui/react/quant'
 import { useLingui } from '@lingui/react/macro'
 import {
@@ -212,48 +212,48 @@ export function ExitTrialView({
         {t`用持仓期间 K 线高低估算，未平仓 ${trial.untested} 笔不测。`}
       </p>
       <div className="kc-trial-tables">
-        <table className="kc-trial-table" data-trial="changed">
-          <caption className="kc-trial-title">{t`变了什么`}</caption>
-          <thead>
-            <tr>
-              <th />
-              <th>{t`笔数`}</th>
-              <th>{t`帮了`}</th>
-              <th>{t`害了`}</th>
-              <th>{t`金额`}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {changed.map(([name, trades, helped, hurt, change]) => (
-              <tr key={name}>
-                <td>{name}</td>
-                <td>{trades}</td>
-                <td>{helped ?? '—'}</td>
-                <td>{hurt ?? '—'}</td>
-                <td>{change === null ? '—' : signed(change)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <table className="kc-trial-table" data-trial="compare">
-          <caption className="kc-trial-title">{t`实际离场 与 试算`}</caption>
-          <thead>
-            <tr>
-              <th />
-              <th>{t`实际`}</th>
-              <th>{t`试算`}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {compare.map(([name, actual, test]) => (
-              <tr key={name}>
-                <td>{name}</td>
-                <td>{actual}</td>
-                <td>{test}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="kc-trial-block" data-trial="changed">
+          <p className="kc-trial-title">{t`变了什么`}</p>
+          <SortableTable
+            caption={t`变了什么`}
+            rows={changed.map(([name, trades, helped, hurt, change]) => ({ name, trades, helped, hurt, change }))}
+            rowKey="name"
+            presentation={{ variant: 'compact', className: 'kc-trial-table' }}
+            columns={[
+              { key: 'name', label: '', sortable: false },
+              { key: 'trades', label: t`笔数`, numeric: true, sortable: false },
+              {
+                key: 'helped',
+                label: t`帮了`,
+                numeric: true,
+                sortable: false,
+                render: (row) => row.helped ?? '—',
+              },
+              { key: 'hurt', label: t`害了`, numeric: true, sortable: false, render: (row) => row.hurt ?? '—' },
+              {
+                key: 'change',
+                label: t`金额`,
+                numeric: true,
+                sortable: false,
+                render: (row) => (row.change === null ? '—' : signed(row.change)),
+              },
+            ]}
+          />
+        </div>
+        <div className="kc-trial-block" data-trial="compare">
+          <p className="kc-trial-title">{t`实际离场 与 试算`}</p>
+          <SortableTable
+            caption={t`实际离场 与 试算`}
+            rows={compare.map(([name, actual, test]) => ({ name, actual, test }))}
+            rowKey="name"
+            presentation={{ variant: 'compact', className: 'kc-trial-table' }}
+            columns={[
+              { key: 'name', label: '', sortable: false },
+              { key: 'actual', label: t`实际`, numeric: true, sortable: false },
+              { key: 'test', label: t`试算`, numeric: true, sortable: false },
+            ]}
+          />
+        </div>
       </div>
       <p className="kc-trial-title">{t`累计盈亏（按进场顺序）`}</p>
       <TrialPlot

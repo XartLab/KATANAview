@@ -3,7 +3,7 @@ import { msg, plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { Eye, EyeOff, Plus, Settings, Upload } from 'lucide-react'
 import { DropdownTool } from '../kit/toolbar/MenuEntries'
-import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { PanelToolButton } from '../kit/toolbar/PanelToolbar'
 import type { MenuEntry, PanelContext, ToolSpec } from '../kit/types'
 import { readPending } from './ledger-view'
 import { useLedgerRead } from './use-ledger'
@@ -16,13 +16,13 @@ export const addExecutionTool: ToolSpec = {
   label: msg`补录成交`,
   side: 'right',
   render: (ctx) => (
-    <ToolButton
+    <PanelToolButton
       label={t`补录成交`}
       title={t({ message: '补录成交：把一笔已经发生的成交记进台账', context: 'tooltip' })}
       onClick={() => ctx.openPanelDialog('execution')}
     >
       <Plus />
-    </ToolButton>
+    </PanelToolButton>
   ),
   menu: (ctx) => ({ type: 'item', label: t`补录成交…`, onSelect: () => ctx.openPanelDialog('execution') }),
 }
@@ -32,13 +32,13 @@ export const importCsvTool: ToolSpec = {
   label: msg`导入 CSV`,
   side: 'right',
   render: (ctx) => (
-    <ToolButton
+    <PanelToolButton
       label={t`导入 CSV`}
       title={t({ message: '导入 CSV：从文件导入成交', context: 'tooltip' })}
       onClick={() => ctx.openPanelDialog('import')}
     >
       <Upload />
-    </ToolButton>
+    </PanelToolButton>
   ),
   menu: (ctx) => ({ type: 'item', label: t`导入 CSV…`, onSelect: () => ctx.openPanelDialog('import') }),
 }
@@ -52,7 +52,7 @@ export const privacyTool: ToolSpec = {
   label: msg`隐私模式`,
   side: 'left',
   render: (ctx) => (
-    <ToolButton
+    <PanelToolButton
       label={t`隐私模式`}
       title={
         ctx.settings.privacy === true
@@ -63,7 +63,7 @@ export const privacyTool: ToolSpec = {
       onClick={() => togglePrivacy(ctx)}
     >
       {ctx.settings.privacy === true ? <EyeOff /> : <Eye />}
-    </ToolButton>
+    </PanelToolButton>
   ),
   menu: (ctx) => ({
     type: 'item',
@@ -79,14 +79,14 @@ function PendingButton({ ctx }: { ctx: PanelContext }) {
   const count = pending.reduce((sum, entry) => sum + entry.trades.length + entry.orders.length, 0)
   if (count === 0) return null
   return (
-    <ToolButton
+    <PanelToolButton
       label={t`${plural(count, { other: '待确认的补录：# 笔' })}`}
       title={t({ message: 'Agent 补录了成交，等你确认', context: 'tooltip' })}
       onClick={() => ctx.openPanelDialog('pending')}
     >
       {t`待确认`}
       <span className="kc-tool-count">{count}</span>
-    </ToolButton>
+    </PanelToolButton>
   )
 }
 
@@ -143,13 +143,13 @@ export const tableSettingsTool: ToolSpec = {
   label: msg`设置`,
   side: 'right',
   render: (ctx) => (
-    <ToolButton
+    <PanelToolButton
       label={t`设置`}
       title={t({ message: '表格设置：列', context: 'tooltip' })}
       onClick={() => ctx.toggleSettings()}
     >
       <Settings />
-    </ToolButton>
+    </PanelToolButton>
   ),
   menu: (ctx) => ({ type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() }),
 }

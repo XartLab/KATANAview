@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, t } from '@lingui/core/macro'
 import { History, SquarePen } from 'lucide-react'
-import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { PanelToolButton } from '../kit/toolbar/PanelToolbar'
 import type { PanelSpec } from '../kit/types'
 import { lazyBody } from '../kit/lazy-body'
 
@@ -35,14 +35,14 @@ export const aliceSessionSpec: PanelSpec = {
       side: 'left',
       keep: true,
       render: (ctx) => (
-        <ToolButton
+        <PanelToolButton
           label={t`历史`}
           title={t({ message: '会话历史：本机服务里的全部会话，换设备也在', context: 'tooltip' })}
           pressed={ctx.settings.view === 'history'}
           onClick={() => toggleHistory(ctx.settings.view, ctx.dispatch)}
         >
           <History />
-        </ToolButton>
+        </PanelToolButton>
       ),
       menu: (ctx) => ({
         type: 'item',
@@ -56,14 +56,14 @@ export const aliceSessionSpec: PanelSpec = {
       side: 'left',
       keep: true,
       render: (ctx) => (
-        <ToolButton
+        <PanelToolButton
           label={t`新对话`}
           title={t({ message: '新对话：这个面板换一个新的会话（旧的还在，「历史」里能再打开）', context: 'tooltip' })}
           disabled={!ctx.settings.session && ctx.settings.view !== 'history'}
           onClick={() => newChat(ctx.dispatch)}
         >
           <SquarePen />
-        </ToolButton>
+        </PanelToolButton>
       ),
       menu: (ctx) => ({
         type: 'item',

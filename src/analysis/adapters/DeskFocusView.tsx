@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { MiniKline } from '@katana-ui/react/cn'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -70,8 +71,8 @@ export function DeskFocusView({
           data-picked={picked === theme.name || undefined}
           data-faded={(picked !== '' && picked !== theme.name) || undefined}
         >
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             className="kc-df-head"
             aria-pressed={picked === theme.name}
             disabled={!onTheme}
@@ -80,7 +81,7 @@ export function DeskFocusView({
             <ThemeIcon name={theme.name} size={22} />
             <b>{theme.name}</b>
             <em>{t`涨停 ${theme.count} 只`}</em>
-          </button>
+          </Button>
           <p className="kc-df-why" title={theme.why}>
             {theme.why || t`没有涨停原因`}
           </p>
@@ -116,7 +117,7 @@ function Stock({
   const related = useRelated()
   const candles = useCandles(source, stock.code, day)
   return (
-    <button type="button" className="kc-df-stock" {...related.mark(stock.code)} onClick={() => onStock?.(stock.code)}>
+    <Button variant="ghost" className="kc-df-stock" {...related.mark(stock.code)} onClick={() => onStock?.(stock.code)}>
       <span className="kc-df-name">
         <b>{stock.name}</b>
         <small>{stock.streak}</small>
@@ -128,6 +129,6 @@ function Stock({
           {candles === undefined ? t`正在读取` : source ? t`日 K 没取到` : t`没有连接提供日 K`}
         </span>
       )}
-    </button>
+    </Button>
   )
 }

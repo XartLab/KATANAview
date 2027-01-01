@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../i18n/i18n'
-import { HeatmapLegend } from './HeatmapLegend'
+import { HeatmapKeyLegend } from './HeatmapKeyLegend'
 import {
   amountUnitOf,
   heatGradient,
@@ -50,7 +50,7 @@ const titles = (html: string) => [...html.matchAll(/ title="([^"]*)"/g)].map((ma
 
 describe('热力图图例', () => {
   it('2D：每段一行，屏幕上只有标签与读数，数字就是画家回报的读数，单位跟着品种', () => {
-    const html = render(<HeatmapLegend {...props} />)
+    const html = render(<HeatmapKeyLegend {...props} />)
     const shown = text(html)
     expect(shown).toContain('挂单')
     expect(shown).toContain('买挂单')
@@ -66,7 +66,7 @@ describe('热力图图例', () => {
   })
 
   it('解释性的话不常驻：都在各行的悬停提示里（归一口径、百分位、面积与量、最小可画、圆样是谁）', () => {
-    const html = render(<HeatmapLegend {...props} />)
+    const html = render(<HeatmapKeyLegend {...props} />)
     const shown = text(html)
     for (const note of ['百分位', '归一', '面积', '像素', '中位', '3D 的高度']) expect(shown).not.toContain(note)
     const tips = titles(html).join('\n')
@@ -81,9 +81,9 @@ describe('热力图图例', () => {
   })
 
   it('读数一变，图例上的数就变；色板与截断百分位一变，色条与提示就变', () => {
-    const base = render(<HeatmapLegend {...props} />)
+    const base = render(<HeatmapKeyLegend {...props} />)
     const moved = render(
-      <HeatmapLegend
+      <HeatmapKeyLegend
         {...props}
         palette="inferno"
         lowerCutoff={35}
@@ -101,7 +101,7 @@ describe('热力图图例', () => {
   })
 
   it('大小按成交量时，提示里写成交量；没有单位的品种只写数', () => {
-    const html = render(<HeatmapLegend {...props} bubbleCalc="volume" unit={null} />)
+    const html = render(<HeatmapKeyLegend {...props} bubbleCalc="volume" unit={null} />)
     expect(titles(html).join('\n')).toContain('聚合窗内的成交量')
     expect(html).not.toContain('Delta')
     expect(text(html)).toContain(legendAmount(36, null))
@@ -109,7 +109,7 @@ describe('热力图图例', () => {
   })
 
   it('3D：没有深度条一行，色条同一份，高度说明在提示里；贴底（不让开底条）', () => {
-    const html = render(<HeatmapLegend {...props} mode="3d" />)
+    const html = render(<HeatmapKeyLegend {...props} mode="3d" />)
     expect(text(html)).not.toContain('买挂单')
     expect(html.match(/kc-heatmap-legend-row/g)).toHaveLength(2)
     expect(titles(html).join('\n')).toContain('3D 高度是同一个量')
@@ -119,27 +119,27 @@ describe('热力图图例', () => {
   })
 
   it('2D：放在成交量条与 CVD 条上面，画着哪条就让开哪条', () => {
-    const both = render(<HeatmapLegend {...props} volume cvd />)
+    const both = render(<HeatmapKeyLegend {...props} volume cvd />)
     expect(both).toContain(legendBottom(true, true))
-    expect(render(<HeatmapLegend {...props} volume cvd={false} />)).toContain(legendBottom(true, false))
-    expect(render(<HeatmapLegend {...props} volume={false} cvd={false} />)).toContain(legendBottom(false, false))
+    expect(render(<HeatmapKeyLegend {...props} volume cvd={false} />)).toContain(legendBottom(true, false))
+    expect(render(<HeatmapKeyLegend {...props} volume={false} cvd={false} />)).toContain(legendBottom(false, false))
   })
 
   it('还没有读数：色条两端写「—」，圆样处写「可见区没有气泡」，不编数', () => {
-    const html = render(<HeatmapLegend {...props} legend={null} />)
+    const html = render(<HeatmapKeyLegend {...props} legend={null} />)
     expect(text(html)).toContain('可见区没有气泡')
     expect(text(html)).toContain('— —')
     expect(text(html)).not.toContain(legendAmount(480, 'BTC'))
   })
 
   it('收起时只剩标题行；各层都关了就整块不画', () => {
-    const folded = render(<HeatmapLegend {...props} folded />)
+    const folded = render(<HeatmapKeyLegend {...props} folded />)
     expect(folded).toContain('data-folded="true"')
     expect(folded).toContain('aria-expanded="false"')
     expect(folded).not.toContain('kc-heatmap-legend-row')
-    expect(render(<HeatmapLegend {...props} heatmap={false} depth={false} bubbles={false} />)).toBe('')
+    expect(render(<HeatmapKeyLegend {...props} heatmap={false} depth={false} bubbles={false} />)).toBe('')
     // 只开一层，只写那一层。
-    const only = render(<HeatmapLegend {...props} heatmap={false} depth={false} />)
+    const only = render(<HeatmapKeyLegend {...props} heatmap={false} depth={false} />)
     expect(only).toContain('主动买')
     expect(only).not.toContain('kc-heatmap-legend-bar')
   })

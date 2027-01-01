@@ -51,13 +51,13 @@ test('自选的分时与日 K 小图：画出线与蜡烛、颜色跟涨跌色�
 
   // 七只 A 股的分时都画出来了：价格线 181 个点（09:30–11:29 的 120 根 + 13:00–14:00 的 61 根，午休不占点）。
   for (const ref of STOCKS) await expect(intraday(ref)).toHaveAttribute('data-state', 'drawn', { timeout: 20_000 })
-  const line = intraday('605990.XSHG').locator('path.kc-mini-line')
+  const line = intraday('605990.XSHG').locator('path.k-intra-line')
   const pointsOf = async () => ((await line.getAttribute('d')) ?? '').match(/[ML]/g)?.length ?? 0
   await expect.poll(pointsOf).toBe(181)
 
-  // 线的颜色：svg 上的 is-up / is-down 对应解析后的 --pnl-up / --pnl-down；换成红涨绿跌，同一条线换成另一个色。
+  // 线的颜色：线上的 data-tone（up / down）对应解析后的 --pnl-up / --pnl-down；换成红涨绿跌，同一条线换成另一个色。
   const svg = intraday('605990.XSHG').locator('svg')
-  const tone = (await svg.getAttribute('class'))?.includes('is-up') ? 'up' : 'down'
+  const tone = (await line.getAttribute('data-tone')) === 'up' ? 'up' : 'down'
   const up = await resolved(page, '--pnl-up')
   const down = await resolved(page, '--pnl-down')
   expect(up).not.toBe(down)
@@ -77,9 +77,9 @@ test('自选的分时与日 K 小图：画出线与蜡烛、颜色跟涨跌色�
   await expect(daily('605990.XSHG').locator('rect')).toHaveCount(60)
 
   // 分时纵轴：点列头换涨跌停对称，画出上下两条带。
-  await expect(intraday('605990.XSHG').locator('.kc-mini-band')).toHaveCount(0)
+  await expect(intraday('605990.XSHG').locator('.k-intra-limit')).toHaveCount(0)
   await page.getByTestId('wl-chart-head-intraday').click()
-  await expect(intraday('605990.XSHG').locator('.kc-mini-band')).toHaveCount(2)
+  await expect(intraday('605990.XSHG').locator('.k-intra-limit')).toHaveCount(2)
   await expect(page.getByTestId('wl-chart-head-intraday')).toContainText('涨跌停')
 
   // 悬停：读数写时刻、价、相对昨收的涨跌。
@@ -111,8 +111,8 @@ test('周末打开 50 行的自选：分时只画线（没有官方昨收），�
   for (const ref of STOCKS) {
     const cell = page.locator(`.kc-wl-row[data-ref="${ref}"] [data-mini="intraday"]`)
     await expect(cell).toHaveAttribute('data-state', 'drawn', { timeout: 30_000 })
-    await expect(cell.locator('path.kc-mini-line')).toHaveCount(1)
-    await expect(cell.locator('.kc-mini-base')).toHaveCount(0)
+    await expect(cell.locator('path.k-intra-line')).toHaveCount(1)
+    await expect(cell.locator('.k-intra-base')).toHaveCount(0)
     await expect(cell.locator('svg title')).toContainText('没有官方昨收，不画基准线')
   }
   // 最后一行也挂上了图（50 行都在窗口里）。

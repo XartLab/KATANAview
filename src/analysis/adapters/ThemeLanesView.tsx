@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState, type ReactNode } from 'react'
 import { sameTheme } from '@katanaview/market/cn-themes'
@@ -101,9 +102,9 @@ export function ThemeLanesView({ lanes, total, empty, stale, day, end, onStock, 
         </span>
         <span className="kc-tl-lane" style={{ height: placed.lines * LINE_H }}>
           {placed.tags.map(({ stock, x, line }) => (
-            <button
+            <Button
+              variant="ghost"
               key={stock.code}
-              type="button"
               {...related.mark(stock.code)}
               className="kc-tl-tag"
               data-lead={(row.leader === stock && theme !== null) || undefined}
@@ -122,7 +123,7 @@ export function ThemeLanesView({ lanes, total, empty, stale, day, end, onStock, 
             >
               {stock.name}
               {stock.streak > 1 && <b>{tierText(stock)}</b>}
-            </button>
+            </Button>
           ))}
           {placed.rest > 0 && <span className="kc-tl-rest">+{placed.rest}</span>}
         </span>

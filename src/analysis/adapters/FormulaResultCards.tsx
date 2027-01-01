@@ -46,8 +46,8 @@ export function FormulaResultCards({
             data-symbol={row.symbol}
             data-selected={selected === row.symbol || undefined}
           >
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               className="kc-fs-rcard-main"
               aria-label={t`联动到 ${row.name}`}
               onClick={() => onPick(row)}
@@ -109,17 +109,17 @@ export function FormulaResultCards({
                   </span>
                 ))}
               </span>
-            </button>
+            </Button>
             <span className="kc-fs-rcard-foot">
               <span>{row.barsFrom && t`${row.barsFrom} 至 ${row.endDate}`}</span>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 className="kc-fs-rcard-why"
                 aria-expanded={open === row.symbol}
                 onClick={() => setOpen(open === row.symbol ? null : row.symbol)}
               >
                 {t`为什么命中`}
-              </button>
+              </Button>
             </span>
             {open === row.symbol && <FormulaWhy row={row} watched={watch} />}
           </li>

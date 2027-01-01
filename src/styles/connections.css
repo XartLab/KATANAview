@@ -427,7 +427,8 @@
   grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
   gap: var(--space-2);
 }
-.kc-conn-tile {
+.kc-conn-tile,
+button[data-slot='button'].kc-conn-tile {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -447,11 +448,13 @@
     background 0.14s,
     border-color 0.14s;
 }
-.kc-conn-tile:hover {
+.kc-conn-tile:hover,
+button[data-slot='button'].kc-conn-tile:hover {
   border-color: var(--line-200);
   background: var(--alpha-white-7);
 }
-.kc-conn-tile:focus-visible {
+.kc-conn-tile:focus-visible,
+button[data-slot='button'].kc-conn-tile:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
@@ -461,7 +464,7 @@
   flex-direction: column;
   gap: var(--space-2);
 }
-.kc-conn-found-item {
+button[data-slot='button'].kc-conn-found-item {
   display: flex;
   gap: var(--space-3);
   align-items: center;
@@ -474,19 +477,19 @@
   text-align: left;
   cursor: pointer;
 }
-.kc-conn-found-item:hover {
+button[data-slot='button'].kc-conn-found-item:hover {
   background: color-mix(in srgb, var(--signal-green) 14%, transparent);
 }
-.kc-conn-found-item:focus-visible {
+button[data-slot='button'].kc-conn-found-item:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
-.kc-conn-found-item > span:nth-child(2) {
+button[data-slot='button'].kc-conn-found-item > span:nth-child(2) {
   display: grid;
   flex: 1;
   min-width: 0;
 }
-.kc-conn-found-item small {
+button[data-slot='button'].kc-conn-found-item small {
   overflow: hidden;
   color: var(--ink-300);
   font: var(--text-data) var(--font-sans);
@@ -1374,7 +1377,8 @@
 .kc-probe-matrix th:nth-child(5) {
   width: 23%;
 }
-.kc-probe-cell {
+.kc-probe-cell,
+button[data-slot='button'].kc-probe-cell {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -1383,10 +1387,12 @@
   color: var(--k-content-primary-foreground);
   font: inherit;
 }
-.kc-probe-cell[data-tone='none'] {
+.kc-probe-cell[data-tone='none'],
+button[data-slot='button'].kc-probe-cell[data-tone='none'] {
   color: var(--k-content-tertiary-foreground);
 }
-.kc-probe-cell[data-tone='warn'] > span {
+.kc-probe-cell[data-tone='warn'] > span,
+button[data-slot='button'].kc-probe-cell[data-tone='warn'] > span {
   color: var(--k-status-warn-foreground);
 }
 button.kc-probe-cell {

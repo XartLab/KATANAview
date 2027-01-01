@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { signedBars } from '@katana-ui/react/blocks'
 import { snappy } from '@katana-ui/react/motion'
 import { motion } from 'motion/react'
@@ -26,12 +27,12 @@ export function TodayAttribution({ ctx }: { ctx: PanelContext }) {
             ['venue', t`交易所`],
           ] as const
         ).map(([id, label]) => (
-          <button key={id} aria-pressed={id === dim} onClick={() => change(id)}>
+          <Button variant="ghost" size="sm" key={id} aria-pressed={id === dim} onClick={() => change(id)}>
             {label}
-          </button>
+          </Button>
         ))}
-        {selected && <button onClick={() => change(dim)}>{t`取消筛选`}</button>}
-        <button onClick={closes}>{t`查看平仓单`}</button>
+        {selected && <Button variant="ghost" size="sm" onClick={() => change(dim)}>{t`取消筛选`}</Button>}
+        <Button variant="ghost" size="sm" onClick={closes}>{t`查看平仓单`}</Button>
       </div>
       {issue || !groups.length ? (
         <TodayEmpty

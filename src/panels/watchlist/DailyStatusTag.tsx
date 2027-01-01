@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import type { DailyEntry } from '../../connections/sources/daily-prepare'
 
@@ -67,8 +68,9 @@ export function DailyStatusTag({ entry, onRetry }: { entry: DailyEntry; onRetry:
   const busy = tone === 'busy'
   const hint = busy ? why : t({ message: `${why}。点一下重试`, context: 'tooltip' })
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="sm"
       className={`kc-wl-daily is-${tone}`}
       title={hint}
       aria-label={t`日 K：${label}。${hint}`}
@@ -80,6 +82,6 @@ export function DailyStatusTag({ entry, onRetry }: { entry: DailyEntry; onRetry:
       }}
     >
       {label}
-    </button>
+    </Button>
   )
 }

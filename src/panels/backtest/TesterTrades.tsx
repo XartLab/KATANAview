@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useMemo, useState } from 'react'
 import type { BacktestResult, BacktestTrade } from '../../connections/sources/research'
@@ -66,13 +67,13 @@ function SortedTable({
                 scope="col"
                 aria-sort={sort.index === i ? (sort.direction === 1 ? 'ascending' : 'descending') : undefined}
               >
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
                   onClick={() => setSort({ index: i, direction: sort.index === i ? -sort.direction : 1 })}
                 >
                   {h}
                   {sort.index === i && (sort.direction === 1 ? ' ↑' : ' ↓')}
-                </button>
+                </Button>
               </th>
             ))}
           </tr>

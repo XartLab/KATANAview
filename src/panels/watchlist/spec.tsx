@@ -6,7 +6,7 @@ import { translateText } from '../../i18n/translate-message'
 import { CATEGORIES, PRODUCTS, VENUES } from '@katanaview/market/catalog'
 import { ChartCandlestick, Flame, Settings, SlidersHorizontal } from 'lucide-react'
 import { groupTool } from '../kit/toolbar/common-tools'
-import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { PanelToolButton } from '../kit/toolbar/PanelToolbar'
 import type { ColumnSpec, FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { lazyBody, lazyDialog } from '../kit/lazy-body'
 import { parseRanges } from '../kit/symbol/watchlist-model'
@@ -208,14 +208,14 @@ const tools: ToolSpec[] = [
     side: 'left',
     available: (ctx) => !showingHot(ctx),
     render: (ctx) => (
-      <ToolButton
+      <PanelToolButton
         label={t`迷你 K 线`}
         title={t`迷你 K 线`}
         pressed={ctx.settings.miniK === true}
         onClick={() => toggleMiniK(ctx)}
       >
         <ChartCandlestick />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx) => ({
       type: 'item',
@@ -229,7 +229,7 @@ const tools: ToolSpec[] = [
     label: msg`热门榜`,
     side: 'left',
     render: (ctx) => (
-      <ToolButton
+      <PanelToolButton
         label={t`热门榜`}
         title={t({
           message: '热门榜：涨幅、跌幅、成交量、换手、涨停……选一个榜单，在这里显示成只读的列表',
@@ -238,7 +238,7 @@ const tools: ToolSpec[] = [
         onClick={() => ctx.openPanelDialog('hot')}
       >
         <Flame />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx): MenuEntry => ({ type: 'item', label: t`热门榜…`, onSelect: () => ctx.openPanelDialog('hot') }),
   },
@@ -253,14 +253,14 @@ const tools: ToolSpec[] = [
     fold: BOARD_TOOLS_FOLD,
     available: (ctx) => !showingHot(ctx),
     render: (ctx) => (
-      <ToolButton
+      <PanelToolButton
         label={t`数值筛选`}
         pressed={Object.keys(parseRanges(ctx.settings.ranges)).length > 0}
         title={t({ message: '数值筛选：按涨幅、换手、量比的范围留下品种', context: 'tooltip' })}
         onClick={() => ctx.openPanelDialog('ranges')}
       >
         <SlidersHorizontal />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx): MenuEntry => ({ type: 'item', label: t`数值筛选…`, onSelect: () => ctx.openPanelDialog('ranges') }),
   },
@@ -269,13 +269,13 @@ const tools: ToolSpec[] = [
     label: msg`设置`,
     side: 'right',
     render: (ctx) => (
-      <ToolButton
+      <PanelToolButton
         label={t`设置`}
         title={t({ message: '表格设置：列、行距', context: 'tooltip' })}
         onClick={() => ctx.toggleSettings()}
       >
         <Settings />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx) => ({ type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() }),
   },

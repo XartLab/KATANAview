@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import type { ReconcileRun } from '@katanaview/ledger'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -15,13 +16,13 @@ export function FillCheckLine({ ctx, run }: { ctx: PanelContext; run: ReconcileR
         {t`重连核对`} {checkRange(run)} · {checkVerdict(run)}
       </span>
       {run.diffs.length > 0 && (
-        <button
-          type="button"
+        <Button
+          variant="link"
           className="kc-dt-link"
           onClick={() => ctx.openPanelDialog('fillCheck', { account: run.accountId })}
         >
           {t`看差异`}
-        </button>
+        </Button>
       )}
     </p>
   )

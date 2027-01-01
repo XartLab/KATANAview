@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
@@ -10,7 +11,6 @@ import { tradesRoundTheClock, type Instrument } from '@katanaview/market/instrum
 import type { MarketStatus } from '@katanaview/market/market-status'
 import { translateText } from '../../../i18n/translate-message'
 import { Badges } from '../../../ui/Badges'
-import { iconButtonClass } from '../../../ui/IconButton'
 import { Led } from '../../../ui/Led'
 import { RollingText } from '../../../ui/RollingText'
 import { VenueLogo } from '../../../ui/VenueLogo'
@@ -72,25 +72,27 @@ function LegendSymbol({ ctx, instrument }: { ctx: PanelContext; instrument: Inst
       <b title={symbolTip(symbol, instrument)}>{legendTitle(items.title, symbolCode(symbol), instrument)}</b>
       <Badges instrument={instrument} />
       {ref.venue && items.logo && (
-        <button
-          type="button"
+        <Button
+          variant="icon"
+          size="icon"
           className="kc-legend-venue"
           title={translateText(ref.venue.name)}
           aria-label={t`交易所：${translateText(ref.venue.name)}，换品种`}
           onClick={() => ctx.openDialog({ type: 'instruments' })}
         >
           <VenueLogo venue={ref.venue} size={14} />
-        </button>
+        </Button>
       )}
-      <button
-        type="button"
+      <Button
+        variant="icon"
+        size="icon"
         className={`kc-legend-notebtn${note === undefined ? '' : ' has-note'}`}
         title={note ?? t({ message: '写笔记', context: 'tooltip' })}
         aria-label={note === undefined ? t`写笔记` : t`笔记`}
         onClick={() => ctx.openPanelDialog('symbolNote', { symbol })}
       >
         <StickyNote />
-      </button>
+      </Button>
     </>
   )
 }
@@ -167,7 +169,7 @@ const legendStyle = (left: number, right: number): CSSProperties => ({
  * 主图例照 OpenMarket：品种行（代码 · 周期 · OHLC · 涨跌 · 量）+ 比较的品种各一行 + 主图上的每个指标一行。没有数据一律「—」。
  * left、right：左右价格轴各占多宽（有左价格轴时图例跟着往右挪，右边不伸进价格轴，写不下的值在行尾截掉）。folded：主图被别的窗格最大化收成了细条，只留品种行。
  */
-export function ChartLegend({
+export function ChartHeaderLegend({
   ctx,
   instrument,
   values,
@@ -261,25 +263,27 @@ export function ChartLegend({
         <span className="kc-legend-actions">
           {/* 品种信息（#700）：照 TradingView 图例上品种行的「Symbol info」（悬停出的更多菜单里，位置待核对），这里跟齿轮并排放一个 i。 */}
           {instance.symbol !== null && (
-            <button
-              type="button"
-              className={iconButtonClass()}
+            <Button
+              variant="icon"
+              size="icon"
+              className="k-icon-btn"
               aria-label={t`品种信息`}
               title={t({ message: '品种信息', context: 'tooltip' })}
               onClick={() => ctx.openPanelDialog('symbolInfo')}
             >
               <Info />
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
-            className={iconButtonClass()}
+          <Button
+            variant="icon"
+            size="icon"
+            className="k-icon-btn"
             aria-label={t`图表设置`}
             title={t({ message: '图表设置', context: 'tooltip' })}
             onClick={() => ctx.openSettings()}
           >
             <Settings2 />
-          </button>
+          </Button>
         </span>
       </div>
       {!folded && items.tradeButtons ? <ChartTradeBar ctx={ctx} /> : <ChartTradeNote ctx={ctx} />}

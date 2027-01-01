@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { ChangeText } from '@katana-ui/react/quant'
 import { StreakBadge } from '@katana-ui/react/cn'
 import { DataGrid, DataGridHostProvider, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
@@ -331,7 +332,7 @@ function PulseList({
                 className={`kc-bs-item${item.name === selected ? ' is-picked' : ''}`}
                 data-board={item.name}
               >
-                <button type="button" className="kc-bs-item-main" onClick={() => onPick(item.name)}>
+                <Button variant="ghost" className="kc-bs-item-main" onClick={() => onPick(item.name)}>
                   <span className="kc-bs-rank">{index + 1}</span>
                   <span className="kc-bs-name">{item.name}</span>
                   <span className="kc-bs-num" data-slot="strength" aria-label={t`强度`}>
@@ -353,12 +354,12 @@ function PulseList({
                       {pct(item.coverage)}
                     </span>
                   )}
-                </button>
+                </Button>
                 <span className="kc-bs-leaders">
                   {leaders.map((member, at) => (
-                    <button
+                    <Button
+                      variant="ghost"
                       key={member.symbol}
-                      type="button"
                       className={`kc-bs-chip${at === 0 ? ' is-first' : ''}`}
                       data-symbol={member.symbol}
                       onClick={() => onPickSymbol?.(member.symbol)}
@@ -367,7 +368,7 @@ function PulseList({
                         {member.name}
                       </span>
                       {member.changePercent !== null && <ChangeText value={member.changePercent} />}
-                    </button>
+                    </Button>
                   ))}
                 </span>
               </li>

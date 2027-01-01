@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { Fragment, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
 import type { Problem } from '../../i18n/problem'
@@ -547,15 +548,15 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
                         return (
                           <td key={key} data-key={key}>
                             {canOpen ? (
-                              <button
-                                type="button"
+                              <Button
+                                variant="ghost"
                                 className="kc-ec-count"
                                 aria-expanded={open === kind}
                                 aria-label={t`${day.date} ${kindNames[kind]} ${text}：看是哪几只票`}
                                 onClick={() => props.onExpand?.(open === kind ? null : { date: day.date, kind: kind })}
                               >
                                 {text}
-                              </button>
+                              </Button>
                             ) : (
                               text
                             )}

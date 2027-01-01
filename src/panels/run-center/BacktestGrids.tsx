@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 参数扫描记录：`katana backtest grid list / get`（k-atana#4060/#4061，契约 contracts/backtest/grid.v1.schema.json）。
 // 只看不起扫描；这里只排版，数字全是引擎给的。
+import { SortableTable } from '@katana-ui/react/blocks'
 import { FundingGaps } from './Backtest'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Button } from '../../ui/Button'
@@ -43,36 +44,41 @@ export function GridList({ rows, onPick }: { rows: Obj[]; onPick: (grid: string)
       </p>
     )
   return (
-    <table className="kc-run-runs" aria-label={t`参数扫描`}>
-      <thead>
-        <tr>
-          <th>{t`编号`}</th>
-          <th>{t`策略`}</th>
-          <th>{t`品种`}</th>
-          <th>{t`区间`}</th>
-          <th>{t`组数`}</th>
-          <th>{t`失败`}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={text(row.grid_id)}>
-            <td>
-              <Button size="sm" variant="ghost" onClick={() => onPick(text(row.grid_id))}>
-                {text(row.grid_id)}
-              </Button>
-            </td>
-            <td>{text(row.strategy)}</td>
-            <td>{text(row.symbol)}</td>
-            <td>
-              {typeof row.from === 'string' ? row.from : t`数据第一天`} – {text(row.to)}
-            </td>
-            <td>{text(row.trials)}</td>
-            <td className={Number(row.failed) > 0 ? 'kc-run-runs-bad' : undefined}>{text(row.failed)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <SortableTable
+      caption={t`参数扫描`}
+      rows={rows}
+      rowKey={(row) => text(row.grid_id)}
+      presentation={{ variant: 'compact', className: 'kc-run-runs' }}
+      columns={[
+        {
+          key: 'grid_id',
+          label: t`编号`,
+          sortable: false,
+          render: (row) => (
+            <Button size="sm" variant="ghost" onClick={() => onPick(text(row.grid_id))}>
+              {text(row.grid_id)}
+            </Button>
+          ),
+        },
+        { key: 'strategy', label: t`策略`, sortable: false, render: (row) => text(row.strategy) },
+        { key: 'symbol', label: t`品种`, sortable: false, render: (row) => text(row.symbol) },
+        {
+          key: 'range',
+          label: t`区间`,
+          sortable: false,
+          render: (row) => `${typeof row.from === 'string' ? row.from : t`数据第一天`} – ${text(row.to)}`,
+        },
+        { key: 'trials', label: t`组数`, sortable: false, render: (row) => text(row.trials) },
+        {
+          key: 'failed',
+          label: t`失败`,
+          sortable: false,
+          render: (row) => (
+            <span className={Number(row.failed) > 0 ? 'kc-run-runs-bad' : undefined}>{text(row.failed)}</span>
+          ),
+        },
+      ]}
+    />
   )
 }
 
@@ -207,35 +213,40 @@ function WalkForward({ report, times }: { report: Obj; times: (value: unknown) =
           {sharpe}
         </Trans>
       </p>
-      <table className="kc-run-runs" aria-label={t`滚动样本外各段`}>
-        <thead>
-          <tr>
-            <th>{t`测试区间`}</th>
-            <th>{t`选中的参数`}</th>
-            <th>{t`训练夏普`}</th>
-            <th>{t`测试收益`}</th>
-            <th>{t`测试最大回撤`}</th>
-            <th>{t`测试夏普`}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {list(report.folds)
-            .map(obj)
-            .map((fold, at) => {
-              const tested = obj(fold.test)
-              return (
-                <tr key={at}>
-                  <td>{list(fold.test_window).map(text).join(' – ')}</td>
-                  <td>{paramsText(fold.params)}</td>
-                  <td>{ratio(fold.train_sharpe)}</td>
-                  <td>{percent(tested.total_return)}</td>
-                  <td>{percent(tested.max_drawdown)}</td>
-                  <td>{ratio(tested.sharpe)}</td>
-                </tr>
-              )
-            })}
-        </tbody>
-      </table>
+      <SortableTable
+        caption={t`滚动样本外各段`}
+        rows={list(report.folds).map((item, at) => ({ id: String(at), fold: obj(item) }))}
+        rowKey="id"
+        presentation={{ variant: 'compact', className: 'kc-run-runs' }}
+        columns={[
+          {
+            key: 'window',
+            label: t`测试区间`,
+            sortable: false,
+            render: ({ fold }) => list(fold.test_window).map(text).join(' – '),
+          },
+          { key: 'params', label: t`选中的参数`, sortable: false, render: ({ fold }) => paramsText(fold.params) },
+          {
+            key: 'train_sharpe',
+            label: t`训练夏普`,
+            sortable: false,
+            render: ({ fold }) => ratio(fold.train_sharpe),
+          },
+          {
+            key: 'return',
+            label: t`测试收益`,
+            sortable: false,
+            render: ({ fold }) => percent(obj(fold.test).total_return),
+          },
+          {
+            key: 'drawdown',
+            label: t`测试最大回撤`,
+            sortable: false,
+            render: ({ fold }) => percent(obj(fold.test).max_drawdown),
+          },
+          { key: 'sharpe', label: t`测试夏普`, sortable: false, render: ({ fold }) => ratio(obj(fold.test).sharpe) },
+        ]}
+      />
       <FundingGaps gaps={report.funding_gaps} />
     </>
   )

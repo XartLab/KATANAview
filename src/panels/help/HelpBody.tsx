@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import '../../styles/help.css'
@@ -47,9 +48,9 @@ function Directory({ navigate }: { navigate: Navigate }) {
         <ul>
           {names.map((name) => (
             <li key={name}>
-              <button type="button" onClick={() => navigate({ doc: name, anchor: '' })}>
+              <Button variant="ghost" onClick={() => navigate({ doc: name, anchor: '' })}>
                 {titles[name] ?? name}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -102,9 +103,9 @@ function FailedDoc({ navigate }: { navigate: Navigate }) {
     <PanelState
       title={t`没有这篇文档`}
       actions={
-        <button type="button" className="kc-help-link" onClick={() => navigate({ doc: '', anchor: '' })}>
+        <Button variant="link" className="kc-help-link" onClick={() => navigate({ doc: '', anchor: '' })}>
           {t`回到目录`}
-        </button>
+        </Button>
       }
     >
       <p>{t`这个地址指的文档没有随应用打包。`}</p>

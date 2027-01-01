@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import {
   createHashHistory,
   createRootRoute,
@@ -123,9 +124,9 @@ export function createConsoleRouter(controller: ConsoleController, history: Rout
       return (
         <PanelHostContext value={host}>
           {dropError && (
-            <button type="button" className="kc-script-drop-error" onClick={() => setDropError('')}>
+            <Button variant="ghost" size="sm" className="kc-script-drop-error" onClick={() => setDropError('')}>
               {dropError} ×
-            </button>
+            </Button>
           )}
           <App controller={controller} workspaceId={workspaceId} />
         </PanelHostContext>

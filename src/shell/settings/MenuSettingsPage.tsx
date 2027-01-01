@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Eye, EyeOff } from 'lucide-react'
@@ -96,8 +97,9 @@ export function MenuSettingsPage({ controller, show }: SettingsPageProps) {
                       {row.hidden && <small>{t`已隐藏`}</small>}
                     </span>
                     {show('badges') ? badgeControl(kind, name, row.badge) : <span />}
-                    <button
-                      type="button"
+                    <Button
+                      variant="icon"
+                      size="icon"
                       className="kc-menu-eye"
                       aria-pressed={!row.hidden}
                       aria-label={row.hidden ? t`显示${name}` : t`隐藏${name}`}
@@ -109,7 +111,7 @@ export function MenuSettingsPage({ controller, show }: SettingsPageProps) {
                       onClick={() => topMenuStore.set(setTopMenuHidden(topMenuStore.get(), kind, !row.hidden))}
                     >
                       {row.hidden ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-                    </button>
+                    </Button>
                   </div>
                 )
               }}

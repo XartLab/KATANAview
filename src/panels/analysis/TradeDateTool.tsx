@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { X } from 'lucide-react'
 import { useRef } from 'react'
@@ -30,8 +31,9 @@ export function TradeDateTool({ ctx }: { ctx: PanelContext }) {
         }}
       />
       {value ? (
-        <button
-          type="button"
+        <Button
+          variant="icon"
+          size="icon"
           className="kc-tool-channel-clear"
           aria-label={t`交易日回到最近一个`}
           onClick={() => {
@@ -41,7 +43,7 @@ export function TradeDateTool({ ctx }: { ctx: PanelContext }) {
           }}
         >
           <X size={12} aria-hidden />
-        </button>
+        </Button>
       ) : (
         <span className="kc-tool-channel-hint kc-tool-hint">{t`最近交易日`}</span>
       )}

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, t } from '@lingui/core/macro'
 import { Download } from 'lucide-react'
-import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { PanelToolButton } from '../kit/toolbar/PanelToolbar'
 import { OrderReportDialog } from './OrderReportDialog'
 import { lazyBody } from '../kit/lazy-body'
 import { todayField, regularTools } from '../kit/today-view'
@@ -29,13 +29,13 @@ export const ordersSpec: PanelSpec = {
       label: msg`导出订单报告`,
       side: 'right',
       render: (ctx) => (
-        <ToolButton
+        <PanelToolButton
           label={t`导出订单报告`}
           title={t`导出所选账户的全部订单记录`}
           onClick={() => ctx.openPanelDialog('orderReport')}
         >
           <Download />
-        </ToolButton>
+        </PanelToolButton>
       ),
       menu: (ctx) => ({ type: 'item', label: t`导出订单报告…`, onSelect: () => ctx.openPanelDialog('orderReport') }),
     },

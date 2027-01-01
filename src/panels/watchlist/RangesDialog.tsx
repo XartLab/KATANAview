@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { inputClass } from '../../ui/TextInput'
+import { TextInput } from '../../ui/TextInput'
 import type { PanelDialogProps } from '../kit/types'
 import { RANGE_KEYS, encodeRanges, parseRanges, type RangeKey, type Ranges } from '../kit/symbol/watchlist-model'
 
@@ -78,10 +78,10 @@ function RangesForm({ saved, onClose, ctx }: { saved: Ranges; onClose: () => voi
           <div key={key} className="kc-wl-range" role="group" aria-label={names[key].name}>
             <span>{names[key].name}</span>
             {(['min', 'max'] as const).map((end) => (
-              <input
+              <TextInput
                 key={end}
+                size="sm"
                 inputMode="decimal"
-                className={inputClass({ size: 'sm' })}
                 aria-label={end === 'min' ? t`${names[key].name}下限` : t`${names[key].name}上限`}
                 placeholder={end === 'min' ? t`不限` : t`不限`}
                 value={draft[key][end]}

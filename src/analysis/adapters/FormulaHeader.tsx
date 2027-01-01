@@ -133,11 +133,11 @@ export function FormulaHeader({
         )}
       </div>
       <p className="kc-fs-head-basis">{texts.basis}</p>
-      <button type="button" className="kc-fs-head-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <Button variant="ghost" className="kc-fs-head-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
         <ChevronRight aria-hidden="true" />
         {t`条件与阈值`}
         <span>{t`${lines.length} 个条件，${formula?.params.length ?? 0} 个阈值可改`}</span>
-      </button>
+      </Button>
       {open && formula && (
         <div className="kc-fs-head-detail">
           <ol className="kc-fs-head-conditions" aria-label={t`要同时满足的条件`}>

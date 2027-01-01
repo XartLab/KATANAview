@@ -103,15 +103,16 @@ function HotListsPicker({ ctx, onClose }: { ctx: PanelContext; onClose: () => vo
             <div className="kc-hot-pills" role="group" aria-label={t`交易所`}>
               {pills.length === 0 && <small>{t`数据源还没给出交易所`}</small>}
               {pills.map(([id, name]) => (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   key={id}
                   className="kc-hot-pill"
                   aria-pressed={draft.venues.includes(id)}
                   onClick={() => togglePill(id)}
                 >
                   {name}
-                </button>
+                </Button>
               ))}
             </div>
             <small className="kc-hot-hint">{t`一个都不选是全部`}</small>
@@ -123,15 +124,15 @@ function HotListsPicker({ ctx, onClose }: { ctx: PanelContext; onClose: () => vo
             const on = item.id === draft.list
             return (
               <div key={item.id} className={`kc-tm-row${on ? ' is-current' : ''}`}>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
                   role="radio"
                   aria-checked={on}
                   className="kc-tm-main"
                   onClick={() => set({ list: item.id })}
                 >
                   <b>{i18n._(item.name)}</b>
-                </button>
+                </Button>
               </div>
             )
           })}

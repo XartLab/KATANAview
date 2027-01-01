@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { Moon, Sun, Sunrise, type LucideIcon } from 'lucide-react'
 import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -60,10 +61,10 @@ export function PagesTool({ ctx }: { ctx: PanelContext }) {
   return (
     <div className="kc-board-pages" role="tablist" aria-label={t`看板的页`}>
       {board.pages.map((page, index) => (
-        <button key={page.id} type="button" role="tab" aria-selected={index === current} onClick={() => go(index)}>
+        <Button variant="ghost" key={page.id} role="tab" aria-selected={index === current} onClick={() => go(index)}>
           {ICONS[page.id] ? createElement(ICONS[page.id], { size: 14, strokeWidth: 1.7, 'aria-hidden': true }) : null}
           {pageName(board, index)}
-        </button>
+        </Button>
       ))}
     </div>
   )

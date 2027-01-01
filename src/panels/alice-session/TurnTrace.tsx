@@ -3,7 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { formatDuration, summarize } from '../kit/order/trace/trace-layout'
 import { latestStamp, spansFromMessages } from '../kit/order/trace/trace-spans'
-import { TraceWaterfall } from '../kit/order/trace/TraceWaterfall'
+import { TurnTraceWaterfall } from '../kit/order/trace/TurnTraceWaterfall'
 import { useTraceNow } from '../kit/order/trace/use-trace-now'
 import type { ChatTrace } from './chat-items'
 
@@ -41,7 +41,7 @@ export function TurnTrace({ trace }: { trace: ChatTrace }) {
           {errors > 0 && <span className="kc-chat-trace-errors">{` · ${t`${errors} 个错误`}`}</span>}
         </span>
       </summary>
-      {open && <TraceWaterfall spans={spans} now={now} title={t`这一轮的时间线`} />}
+      {open && <TurnTraceWaterfall spans={spans} now={now} title={t`这一轮的时间线`} />}
     </details>
   )
 }
