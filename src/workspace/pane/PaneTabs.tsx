@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@katana-ui/react'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, TabsList } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { markTone, mergeMarks, type TabMark } from '../../panels/kit/attention'
 import { Led } from '../../ui/Led'
 import { Tooltip } from '../../ui/Tooltip'
 import { fitPaneTabs } from './pane-tabs'
+import './pane-tabs.css'
 
 // 格子里叠了几个面板时标题栏第一行的页签条（#2357，父规格 #2351 M-E）：页签独占一行，名字写全不截；放不下的收进「…」，当前页签始终可见。
 // 规则同 KatanaUI 的 PanelTabs / WorkspaceTabs（pane-tabs.ts 的 fitPaneTabs）。页签自己的样子与键盘由 PaneFrame 画（renderTab），这里只管排：
@@ -88,9 +89,13 @@ export function PaneTabs({
   const moreLabel = news ? t`更多页签（${count}）：${news}` : t`更多页签（${count}）`
   return (
     <div ref={row} className={`kc-pane-tabrow${inline && !toolsInRow ? ' is-toolless' : ''}`}>
-      <div role="tablist" className="kc-widget-tabs" aria-label={label}>
+      <TabsList
+        variant="bare"
+        className="kc-widget-tabs h-auto items-stretch justify-start gap-0 border-b-0"
+        aria-label={label}
+      >
         {visible.map((index) => renderTab(index))}
-      </div>
+      </TabsList>
       {folded.length > 0 && (
         <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
           <Tooltip label={moreLabel} disabled={open}>
