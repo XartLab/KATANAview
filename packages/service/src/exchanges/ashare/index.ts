@@ -821,7 +821,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   if (options.schedule) events.warm()
   // 全市场日线存档（day-bars.ts）：开着定时的才在后台回补；算区间涨跌、RPS、百日新高、情绪走势里的新高只数。
   const dayStore =
-    options.dayStore ?? createDayBarsStore({ dataDir: options.dataDir, now: options.now, log: options.log })
+    options.dayStore ??
+    createDayBarsStore({ dataDir: options.dataDir, writer: options.writer, now: options.now, log: options.log })
   const references = referencePrices(dayStore, options.log)
   const dailyBars = createDailyBars({ bars, references, now: options.now })
   const dayBars = createDayBars({
@@ -1771,7 +1772,8 @@ function withLast(set: AshareProviderSet | undefined, last: AshareProvider): Ash
 export function ashareAdapter(options: AshareOptions = {}): AshareRouter & { history: Pick<DayBars, 'status'> } {
   // 全市场日线只开一份：后台回补往里写，「本机日线」这个备用来源从里面读。
   const dayStore =
-    options.dayStore ?? createDayBarsStore({ dataDir: options.dataDir, now: options.now, log: options.log })
+    options.dayStore ??
+    createDayBarsStore({ dataDir: options.dataDir, writer: options.writer, now: options.now, log: options.log })
   const localDays = createLocalDays({ store: dayStore, now: options.now, log: options.log })
   const { provider, query, dailyArchive, limiters, dayBars, references } = ashareBuiltin({ ...options, dayStore })
   const url = options.tdxcliUrl?.trim()

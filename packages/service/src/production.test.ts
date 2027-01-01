@@ -13,6 +13,8 @@ import type { WriteLock } from './warehouse/write-lock.ts'
 const given = vi.hoisted(() => ({
   series: [] as (WriteLock | undefined)[],
   archive: [] as (WriteLock | undefined)[],
+  boardIntraday: [] as (WriteLock | undefined)[],
+  derivatives: [] as (WriteLock | undefined)[],
   minutes: [] as IntradayStore[],
 }))
 /** before：替换存档文件之前先等它；entered：有写停在那里。 */
@@ -24,6 +26,7 @@ vi.mock('./exchanges/derivatives-store.ts', async (original) => {
   return {
     ...real,
     createDerivativesStore: (...args: Parameters<typeof real.createDerivativesStore>) => {
+      given.derivatives.push(args[3])
       const store = real.createDerivativesStore(...args)
       return { ...store, close: async () => (await stuck.derivatives, await store.close()) }
     },
@@ -51,6 +54,16 @@ vi.mock('./exchanges/ashare/intraday-series.ts', async (original) => {
     },
   }
 })
+vi.mock('./exchanges/ashare/board-intraday.ts', async (original) => {
+  const real = await original<typeof import('./exchanges/ashare/board-intraday.ts')>()
+  return {
+    ...real,
+    createBoardIntradayStore: (options: Parameters<typeof real.createBoardIntradayStore>[0]) => {
+      given.boardIntraday.push(options.writer)
+      return real.createBoardIntradayStore(options)
+    },
+  }
+})
 vi.mock('./exchanges/ashare/day-series.ts', async (original) => {
   const real = await original<typeof import('./exchanges/ashare/day-series.ts')>()
   return {
@@ -75,7 +88,7 @@ vi.mock('./exchanges/ashare/index.ts', async (original) => {
 let folder: string | undefined
 afterEach(async () => {
   vi.useRealTimers()
-  Object.assign(given, { series: [], archive: [], minutes: [] })
+  Object.assign(given, { series: [], archive: [], boardIntraday: [], derivatives: [], minutes: [] })
   Object.assign(disk, { before: undefined, entered: false })
   if (folder) await rm(folder, { recursive: true, force: true })
   folder = undefined
@@ -132,9 +145,12 @@ describe('正式入口', () => {
       cnWatch: false,
     })
     try {
-      expect([given.series.length, given.archive.length]).toEqual([1, 1])
+      expect(given.series).toHaveLength(1)
+      expect(given.archive).toHaveLength(1)
+      expect(given.boardIntraday).toHaveLength(1)
+      expect(given.derivatives).toHaveLength(1)
       // 写的那一步等头一次抢锁有结果再说，所以这里不用先等仓库开好
-      for (const writer of [...given.series, ...given.archive])
+      for (const writer of [...given.series, ...given.archive, ...given.boardIntraday, ...given.derivatives])
         expect(await writer!.write(async () => '写了')).toBeUndefined()
     } finally {
       await production.closePipeline.close()

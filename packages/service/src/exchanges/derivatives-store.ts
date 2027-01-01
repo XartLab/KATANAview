@@ -3,6 +3,7 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { Liquidation } from '@katanaview/market/datafeed'
 import { safeSegment } from '../warehouse/layout.ts'
+import { ALWAYS_WRITABLE, type WriteLock } from '../warehouse/write-lock.ts'
 
 // 永续衍生品序列的本机存档（#1995 M5）：资金费率、持仓量、强平。交易所的历史接口只给一段（币安持仓量 1 个月、OKX 最近 1440 条，
 // 强平两家都没有历史），所以每次取到的都并进存档，存档里的会越攒越长：取到的优先，没取到的（交易所已经不给的更早的）留着。
@@ -81,15 +82,18 @@ export const fromRow = (row: DerivRow): Liquidation => {
   }
 }
 
-/** dir 不给就只在内存里（没有数据目录的服务）。 */
+/** dir 不给就只在内存里（没有数据目录的服务）；writer 是数据目录写权限（history.writeLock），不给就是能写。 */
 export function createDerivativesStore(
   dir: string | undefined,
   log?: (message: string, error?: unknown) => void,
   now: () => number = Date.now,
+  writer: WriteLock = ALWAYS_WRITABLE,
 ): DerivativesStore {
   const memory = new Map<string, DerivRow[]>()
   const loading = new Map<string, Promise<DerivRow[]>>()
   const dirty = new Set<string>()
+  /** 已经持锁落过盘的序列：刚接过写锁的进程头一次写盘前先读盘合并，免得盖掉前一个进程写下的强平与费率。 */
+  const synced = new Set<string>()
   /** 每个序列的并入排一条队：并入是「读、合、存」三步，并发的两次不排队后一次会盖掉前一次（强平丢了补不回来）。 */
   const queues = new Map<string, Promise<unknown>>()
   /** clear 一次加一：清空前就在读盘的 load 读完不许把旧数据写回内存。 */
@@ -116,8 +120,10 @@ export function createDerivativesStore(
             // 文件不存在是正常的；读不懂的当没有（下次并入时整个换掉），记一笔。
             if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
               log?.(`衍生品存档读不懂，改名留着、当作没有：${kind}/${key}`, error)
-              // 强平补不回来：读不懂的文件改名留着，不让下次并入静默覆盖。
-              await rename(pathOf(kind, key), `${pathOf(kind, key)}.corrupt-${now()}`).catch(() => {})
+              // 强平补不回来：读不懂的文件改名留着，不让下次并入静默覆盖；没持写锁不动盘上文件。
+              await writer.write(() =>
+                rename(pathOf(kind, key), `${pathOf(kind, key)}.corrupt-${now()}`).catch(() => {}),
+              )
             }
           }
         }
@@ -135,23 +141,38 @@ export function createDerivativesStore(
 
   const flush = (): Promise<void> => {
     timer = null
-    if (!dir) return Promise.resolve()
+    if (!dir || dirty.size === 0) return flushing
     const batch = [...dirty]
     dirty.clear()
-    flushing = flushing.then(async () => {
-      for (const at of batch) {
-        const [kind, key] = at.split('\0') as [string, string]
-        const target = pathOf(kind, key)
-        const temp = `${target}.${now()}.tmp`
-        try {
-          await mkdir(dirname(target), { recursive: true })
-          await writeFile(temp, JSON.stringify(memory.get(at) ?? []))
-          await rename(temp, target)
-        } catch (error) {
-          log?.(`衍生品存档写不进去：${kind}/${key}`, error)
+    const previous = flushing
+    const next = writer
+      .write(async () => {
+        await previous
+        for (const at of batch) {
+          const [kind, key] = at.split('\0') as [string, string]
+          const target = pathOf(kind, key)
+          const temp = `${target}.${now()}.tmp`
+          try {
+            let rows = memory.get(at) ?? []
+            if (!synced.has(at)) {
+              try {
+                rows = mergeRows(parse(await readFile(target, 'utf8')), rows, kind)
+                memory.set(at, rows)
+              } catch {
+                // 没有旧文件或读不懂：按内存里的写
+              }
+            }
+            await mkdir(dirname(target), { recursive: true })
+            await writeFile(temp, JSON.stringify(rows))
+            await rename(temp, target)
+            synced.add(at)
+          } catch (error) {
+            log?.(`衍生品存档写不进去：${kind}/${key}`, error)
+          }
         }
-      }
-    })
+      })
+      .then(() => {})
+    flushing = next
     return flushing
   }
 
@@ -181,7 +202,8 @@ export function createDerivativesStore(
       memory.clear()
       loading.clear()
       queues.clear()
-      if (dir) await rm(dir, { recursive: true, force: true })
+      synced.clear()
+      if (dir) await writer.write(() => rm(dir, { recursive: true, force: true }))
       for (const listener of clearListeners) listener()
     },
     onClear(listener) {

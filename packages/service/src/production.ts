@@ -48,7 +48,7 @@ import { createPublicQuotes, type PublicQuotes } from './exchanges/qmt/public-qu
 import { qmtVenueFactories } from './exchanges/qmt/venue.ts'
 import { composeConnectionAdmin } from './connections-compose.ts'
 import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
-import { createDerivativesStore } from './exchanges/derivatives-store.ts'
+import { createDerivativesStore, type DerivativesStore } from './exchanges/derivatives-store.ts'
 import { createServiceHistoryCache } from './warehouse/service-cache.ts'
 import { createClosePipelineService, type ClosePipelineService } from './close-pipeline/service.ts'
 import { chatModelFromEnv } from './chat/config.ts'
@@ -177,8 +177,8 @@ export function createProductionSources({
   const inbox = createInboxService(dataDir ? { dataDir } : {})
   // 回补跑完（下面的回调）要触发事件任务；任务服务要等对话服务造好，所以先占个位。
   let tasks: TasksService | null = null
-  // 永续的资金费率、持仓量历史与强平的本机存档（#1995）：<数据目录>/derivatives/，不在仓库里（原因见 derivatives-store.ts）。
-  const derivatives = createDerivativesStore(dataDir ? join(dataDir, 'derivatives') : undefined, log)
+  // 永续的资金费率、持仓量历史与强平的本机存档（#1995）：<数据目录>/derivatives/，不在仓库里（原因见 derivatives-store.ts）；共用 history.writeLock。
+  let derivatives!: DerivativesStore
   const history = createServiceHistoryCache(dataDir, log, {
     // 设置里的「清空本地历史」连衍生品存档一起清（#1995）。
     onClear: () => derivatives.clear(),
@@ -191,6 +191,12 @@ export function createProductionSources({
       }
     },
   })
+  derivatives = createDerivativesStore(
+    dataDir ? join(dataDir, 'derivatives') : undefined,
+    log,
+    undefined,
+    history.writeLock,
+  )
   const { cache: historyCache, control: historyControl } = history
   // 按配置接的数据源（#450）：配置在数据目录的 data-sources/ 下，读完再进清单（sources.watch 推一次新的）。
   // token 存在保险箱里（名字 source-<id>）。
@@ -227,7 +233,7 @@ export function createProductionSources({
   // 日序列存档只开一份：A 股连接器读它（情绪走势里的涨跌分布），外面的 withDaySeries 写它。
   const daySeries = createSeriesStore({ dataDir, writer: history.writeLock, log })
   // 板块盘中快照也只开一份：外面的 withBoardIntraday 每分钟写，A 股连接器的板块异动读它排每分钟的涨跌榜（board-ranks.ts）。
-  const boardIntraday = createBoardIntradayStore({ dataDir, log })
+  const boardIntraday = createBoardIntradayStore({ dataDir, writer: history.writeLock, log })
   const ashare = ashareAdapter({
     dataDir,
     writer: history.writeLock,

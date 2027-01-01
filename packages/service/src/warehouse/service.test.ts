@@ -58,7 +58,7 @@ const direct = async (request: BarsRequest, plain: boolean) =>
     return { ...rest, volume: Math.round(bar.volume) }
   })
 
-function open(options: { now?: () => number; backfill?: boolean } = {}) {
+function open(options: { now?: () => number; backfill?: boolean; takeOverMs?: number } = {}) {
   const service = createServiceHistoryCache(root, undefined, { now: () => NOW, backfill: false, ...options })
   live.push(service)
   return service
@@ -255,6 +255,36 @@ describe('回补由事件触发', () => {
     await (await second.backfill)!.idle()
     expect(state.calls).toBeGreaterThan(0)
     expect((await (await second.warehouse)!.coverage(seriesOf())).length).toBe(1) // 洞补上了
+  })
+
+  it('启动时没拿到写入锁、后来接过锁后自动补跑历史回补（#3478）', async () => {
+    const { state, served } = sourceOf()
+    await seedWithHole(served)
+    state.calls = 0
+    const holder = open({ backfill: false })
+    expect((await holder.warehouse)!.readOnly).toBe(false)
+
+    const reports: number[] = []
+    const follower = createServiceHistoryCache(root, undefined, {
+      now: () => NOW,
+      backfill: true,
+      takeOverMs: 10,
+      onBackfill: (report) => reports.push(report.filled.length),
+    })
+    live.push(follower)
+    follower.cache.wrap(served, 'sim')
+    const warehouse = (await follower.warehouse)!
+    expect(warehouse.readOnly).toBe(true)
+    expect(await follower.backfill).toBeUndefined()
+    expect(state.calls).toBe(0)
+
+    await holder.close()
+    await expect.poll(() => warehouse.readOnly).toBe(false)
+    await expect.poll(async () => (await follower.backfill) !== undefined).toBe(true)
+    await (await follower.backfill)!.idle()
+    expect(state.calls).toBeGreaterThan(0)
+    expect((await warehouse.coverage(seriesOf())).length).toBe(1)
+    expect(reports.length).toBeGreaterThan(0)
   })
 
   it('数据源重连上之后补它那些序列的缺口；别的来源重连不碰；没有重连就不补', async () => {
