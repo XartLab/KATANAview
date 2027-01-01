@@ -363,7 +363,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
           ]
         }
         if (pane.series) return []
-        const list: PaneView['studies'] = model.studies
+        const list: PaneView['studies'][number][] = model.studies
           .filter((state) => !model.studyOwnsPane(state))
           .map((state) => ({
             id: state.spec.id,
