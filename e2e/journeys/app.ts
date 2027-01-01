@@ -40,8 +40,7 @@ export { expect }
 /** 默认工作区里的第一张图表。 */
 export const chart = (page: Page) => page.locator('.kc-panel', { has: page.locator('.kc-chart-plot') }).first()
 /** 图表的工具条：单图时在顶栏里，多图时在格子头上。 */
-export const chartBar = (page: Page) =>
-  page.locator('.kc-lifted-tools, .kc-panel:has(.kc-chart-plot) .kc-panel-header').first()
+export const chartBar = (page: Page) => page.locator('.kc-panel:has(.kc-chart-plot) .kc-panel-header').first()
 
 /**
  * 点图表工具条上的按钮；工具条窄了把它收进「更多工具」时，走真实路径：打开「更多工具」菜单，点里面同名的一项。
