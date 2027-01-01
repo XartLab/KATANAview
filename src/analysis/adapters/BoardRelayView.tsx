@@ -117,7 +117,7 @@ export function BoardRelayView(props: BoardRelayProps) {
     <p className="kc-dt-rate" data-testid={`relay-${tone}`}>
       <span>{what}</span>
       <span className="kc-dt-rate-bar" aria-hidden="true">
-        <i style={{ width: `${stat.total > 0 ? (stat.up / stat.total) * 100 : 0}%` }} />
+        <i style={{ transform: `scaleX(${stat.total > 0 ? stat.up / stat.total : 0})` }} />
       </span>
       <span>
         {stat.total > 0 ? t`${stat.total} 回 ${stat.up} 回涨` : dark && tone === 'end' ? t`没取到` : t`还没有`}
