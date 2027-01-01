@@ -17,10 +17,11 @@ const THU = '2026-10-22'
 
 /** 手动时钟：tick 到点一次，等到点的那一轮跑完（存档的定时任务交回它这一轮的 Promise；正跑着的话交回正跑的那一轮）。
  * 不用固定等待：取数、写盘在机器忙时 20 ms 内跑不完（#2215）。 */
-function manualClock(start: number) {
+function manualClock(start: number, replay?: true) {
   let now = start
   const ticks: (() => unknown)[] = []
   const clock: ServiceClock = {
+    replay,
     now: () => now,
     every: (_ms, tick: () => unknown) => {
       ticks.push(tick)
@@ -68,8 +69,8 @@ afterEach(async () => {
   folder = undefined
 })
 
-function setup(start: string, dataDir?: string) {
-  const time = manualClock(at(start))
+function setup(start: string, dataDir?: string, replay?: true) {
+  const time = manualClock(at(start), replay)
   const upstream = fakeUpstream(time.clock)
   const store = createSeriesStore({ dataDir })
   const source = withDaySeries(upstream.adapter, { store }).open(time.clock)
@@ -77,6 +78,15 @@ function setup(start: string, dataDir?: string) {
 }
 
 describe('日序列存档', () => {
+  it('回放的时钟打开：到点也不取、看表也不存，存档不被回放的日子写脏', async () => {
+    const run = setup(`${THU}T15:06:00`, undefined, true)
+    await run.tick()
+    expect(run.calls).toEqual([])
+    await run.source.query!('cn.boards', { type: 'concept' }, new AbortController().signal)
+    expect(await run.store.days()).toEqual([])
+    expect(await run.store.failures()).toEqual([])
+  })
+
   it('交易日 15:05 之前不取，到点取十张并存下；周末与休市日不取', async () => {
     const run = setup(`${THU}T15:04:00`)
     await run.tick()

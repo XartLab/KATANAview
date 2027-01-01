@@ -168,9 +168,7 @@ export function parseQuotes(text: string): Map<string, TencentQuote> {
       limitDown: priceOf(fields[48]),
       stamp: fields[30],
       // 停牌的认法同五档（见文件头，待核对）；9:30 前（含竞价）没成交是常态，按报价时刻不认。
-      ...(fields[30].slice(8, 12) >= '0930' && optional(fields[5]) === 0 && optional(fields[6]) === 0
-        ? { halted: true }
-        : {}),
+      ...(isHalted(fields) ? { halted: true } : {}),
       auction: {
         volume: scaled(optional(fields[6]), lots) ?? 0,
         bid1: scaled(optional(fields[10]), DEPTH_LOT),
@@ -205,6 +203,10 @@ export type TencentDepth = {
   asks: { price: number; qty: number }[]
 }
 
+/** 停牌的认法，快照和五档共用：开盘价、成交量都是 0。9:30 前（含竞价）没成交是常态，按报价时刻不认。 */
+const isHalted = (fields: readonly string[]) =>
+  (fields[30] ?? '').slice(8, 12) >= '0930' && optional(fields[5]) === 0 && optional(fields[6]) === 0
+
 /** 行情快照的原文 → 每个品种的五档（键是腾讯写法）；同 parseQuotes 的格式检查。 */
 export function parseDepth(text: string): Map<string, TencentDepth> {
   const out = new Map<string, TencentDepth>()
@@ -233,7 +235,7 @@ export function parseDepth(text: string): Map<string, TencentDepth> {
       last,
       prevClose,
       stamp: fields[30],
-      halted: optional(fields[5]) === 0 && optional(fields[6]) === 0,
+      halted: isHalted(fields),
       bids: side(9),
       asks: side(19),
     })

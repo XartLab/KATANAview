@@ -56,6 +56,7 @@ type WalkLook = {
   border: string
   background: string
   text: string
+  shape: string
 }
 
 type WalkState = {
@@ -107,6 +108,14 @@ function prepareWalk({ within, interactive }: { within: string; interactive: str
       ].join('|'),
       background: `${style.backgroundColor} ${style.backgroundImage}`,
       text: `${style.color} ${style.textDecorationLine} ${style.textDecorationColor}`,
+      // 图形控件常由里面的线条亮起来。
+      shape:
+        el instanceof SVGElement
+          ? [el, ...el.querySelectorAll('*')]
+              .map((e) => getComputedStyle(e))
+              .map((s) => `${s.stroke} ${s.strokeWidth} ${s.strokeOpacity} ${s.fill} ${s.opacity}`)
+              .join('|')
+          : '',
     }
   }
   const state: WalkState = {
@@ -173,6 +182,8 @@ function prepareWalk({ within, interactive }: { within: string; interactive: str
   const targets: WalkTarget[] = state.targets.map((el, index) => {
     const box = el.getBoundingClientRect()
     state.rest.set(el, look(el))
+    for (const box of [el.parentElement, el.parentElement?.parentElement])
+      if (box && box.id !== 'pane' && !state.rest.has(box)) state.rest.set(box, look(box))
     return {
       index,
       selector: selectorOf(el),
@@ -221,6 +232,15 @@ function readStop(): WalkStop {
     if (now.border !== rest.border) found.push('border')
     if (now.background !== rest.background) found.push('background')
     if (now.text !== rest.text) found.push('text')
+    if (now.shape !== rest.shape) found.push('shape')
+    // 输入框常由外面的框亮起来（:focus-within），往上看两层。
+    for (const box of [active.parentElement, active.parentElement?.parentElement]) {
+      const before = box && box !== document.body && state.rest.get(box)
+      if (!before) continue
+      const after = state.look(box)
+      if (after.border !== before.border || after.boxShadow !== before.boxShadow || after.outline !== before.outline)
+        found.push('wrapper')
+    }
     stop.indicator = found.join(', ') || null
   }
   return stop
@@ -253,7 +273,9 @@ function sameRow(first: WalkTarget, second: WalkTarget): boolean {
 }
 
 export function readsBefore(prev: WalkTarget, next: WalkTarget): boolean {
-  if (!sameRow(prev, next)) return next.box.top + next.box.bottom < prev.box.top + prev.box.bottom
+  // 往上走、同时整个到了另一侧：是读完一列（一张卡片）换到下一列，不算乱。
+  const nextColumn = next.rtl ? next.box.right <= prev.box.left : next.box.left >= prev.box.right
+  if (!sameRow(prev, next)) return !nextColumn && next.box.top + next.box.bottom < prev.box.top + prev.box.bottom
   return next.rtl ? next.box.right > prev.box.right + ORDER_SLACK_PX : next.box.left < prev.box.left - ORDER_SLACK_PX
 }
 

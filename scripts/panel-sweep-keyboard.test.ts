@@ -57,6 +57,24 @@ describe('panel-sweep keyboard-walk（真浏览器坏/好夹具）', () => {
     expect(fixed.findings).toEqual([])
   })
 
+  it('外面的框在 :focus-within 时变亮算有指示；外框不变仍然红', async () => {
+    const page = (rule: string) => `
+      <style>input { outline: none; border: 0; } .box { border: 1px solid #333; padding: 4px; } ${rule}</style>
+      <div id="pane"><div class="box"><input aria-label="搜索" /></div></div>`
+    const rules = async (rule: string) => (await runOnHtml(page(rule))).findings.map((f) => f.rule)
+    expect(await rules('.box:focus-within { border-color: #999; }')).toEqual([])
+    expect(await rules('')).toContain('keyboard-no-focus-indicator')
+  })
+
+  it('图形控件里面的线条在聚焦时变亮算有指示；线条不变仍然红', async () => {
+    const page = (rule: string) => `
+      <style>g:focus { outline: none; } .hit { stroke: #333; } ${rule}</style>
+      <div id="pane"><svg width="80" height="40"><g tabindex="0" role="button" aria-label="轴"><rect class="hit" width="60" height="30" /></g></svg></div>`
+    const rules = async (rule: string) => (await runOnHtml(page(rule))).findings.map((f) => f.rule)
+    expect(await rules('g:focus-visible .hit { stroke: #fff; }')).toEqual([])
+    expect(await rules('')).toContain('keyboard-no-focus-indicator')
+  })
+
   it('焦点顺序逆着阅读方向：CSS order 倒排会红，按阅读顺序排列后转绿', async () => {
     const baseStyle = `
       <style>
@@ -75,6 +93,15 @@ describe('panel-sweep keyboard-walk（真浏览器坏/好夹具）', () => {
     expect(broken.status).toBe('failed')
     expect(broken.checked).toBe(2)
     expect(broken.findings.some((f) => f.rule === 'keyboard-order')).toBe(true)
+
+    const columns = (order: string) =>
+      runOnHtml(`
+        ${baseStyle.replace('</style>', '.col{display:flex;flex-direction:column;width:90px}</style>')}
+        <div id="pane"><div class="col" style="order:${order}"><button>甲一</button><button>甲二</button></div>
+        <div class="col" style="order:1"><button>乙一</button><button>乙二</button></div></div>
+      `)
+    expect((await columns('0')).findings).toEqual([])
+    expect((await columns('2')).findings.some((f) => f.rule === 'keyboard-order')).toBe(true)
 
     const fixed = await runOnHtml(`
       ${baseStyle}

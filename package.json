@@ -172,6 +172,7 @@
     "@vitejs/plugin-react": "6.4.0",
     "@xartlab/company-marks": "github:XartLab/company-marks#v0.1.0",
     "agent-browser": "0.45.1",
+    "axe-core": "4.14.1",
     "changie": "1.27.0",
     "dependency-cruiser": "18.9.1",
     "fake-indexeddb": "6.2.9",
