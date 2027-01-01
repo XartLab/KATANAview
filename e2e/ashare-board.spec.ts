@@ -1271,7 +1271,8 @@ test('A 股复盘的涨跌分布：家数与档名不重叠，图用满格子宽
 
 // 「今天盯的」：股票栏里点「盯住」，票就上了最上面一排，换页、刷新都在；再点一下撤掉。
 test('盯住一只票：看板最上面一排四页都在，刷新后还在，再点一下撤掉', async ({ page }) => {
-  test.setTimeout(120_000)
+  test.setTimeout(90_000)
+  await page.setViewportSize({ width: 1920, height: 1080 })
   await openBoard(page, '盘前盘中盘后')
   const picks = page.getByTestId('desk-picks')
   await expect(picks).toHaveCount(0)
@@ -1281,13 +1282,14 @@ test('盯住一只票：看板最上面一排四页都在，刷新后还在，�
   await expect(one).toHaveCount(1)
   await expect(one).toContainText(/封住|离板|炸开|跌停/)
   const name = await one.locator('.kc-pick-name').innerText()
-  for (const label of ['盘前', '主线', '盘中']) {
+  for (const label of ['盘前', '盘中', '主线']) {
     await pagesOf(page).getByRole('tab', { name: label, exact: true }).click()
     await expect(one).toContainText(name)
   }
   await page.reload()
   await expect(one).toContainText(name, { timeout: 40_000 })
+  // 主线页平时没有股票栏，从这一排点照样打开。
   await one.click()
-  await rail.getByRole('button', { name: '盯着' }).click()
+  await rail.getByRole('button', { name: '盯着' }).click({ timeout: 20_000 })
   await expect(picks).toHaveCount(0)
 })

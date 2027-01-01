@@ -212,6 +212,8 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
     [id],
   )
   const picks = useDeskPicks()
+  /** 从「今天盯的」那一排点开的：「主线」页也给它开股票栏。 */
+  const [railFor, setRailFor] = useState<string | null>(null)
   const seeStock = (symbol: string) => {
     openStock(symbol)
     ctx.dispatch({ type: 'symbol', symbol })
@@ -235,7 +237,8 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   const stock = !themed || ui.railClosed ? null : (ui.stock ?? (roomy ? (suggested?.symbol ?? null) : null))
   // 「主线」点开一只票就在它那一行里看，这时不再开右边那一栏。
   const inline = board?.tiles.some((tile) => tile.tools[tile.active] === 'cn-day-trails') ?? false
-  const pushed = stock !== null && roomy && !inline
+  const railed = stock !== null && (!inline || railFor === stock)
+  const pushed = railed && roomy
   // 点题材、换股票：题材条和点中的记号先变，各格随后在过渡里分片重画，不把一帧卡住。
   const latestTiles = useMemo(
     () => ({ ctx, themes: tileThemes, stock: themed ? (stock ?? '') : null }),
@@ -346,7 +349,10 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                 themes={themes}
                 tradeDate={tradeDate}
                 stock={stock}
-                onStock={seeStock}
+                onStock={(symbol) => {
+                  setRailFor(symbol)
+                  seeStock(symbol)
+                }}
               />
             ) : null}
             {/* 「主线」自己就按题材排：那一页不再叠一条题材。 */}
@@ -400,7 +406,7 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                   ))
                 ) : null}
               </div>
-              {stock !== null && !inline ? (
+              {stock !== null && railed ? (
                 <StockRail
                   symbol={stock}
                   suggested={ui.stock === null ? suggested : null}
@@ -410,7 +416,10 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                   onStock={seeStock}
                   onAlert={(symbol) => ctx.openDialog({ type: 'alert', symbol })}
                   onTheme={pickTheme}
-                  onClose={() => closeStock(true)}
+                  onClose={() => {
+                    setRailFor(null)
+                    closeStock(true)
+                  }}
                 />
               ) : null}
             </div>

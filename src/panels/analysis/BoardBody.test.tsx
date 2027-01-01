@@ -12,7 +12,7 @@ import { BoardBody } from './BoardBody'
 import { BoardLibrary } from './BoardLibrary'
 
 it('盘前、盘中、盘后都保留断线横幅，不显示「未接入」', () => {
-  const prefs = { connections: [], datasetSources: {}, myTools: [], appearance: {} }
+  const prefs = { connections: [], datasetSources: {}, myTools: [], appearance: {}, watchlists: [] }
   const host = { store: createStore({ prefs }) } as unknown as PanelHost
   const review = BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')!.board
   for (const [page, { id, tiles }] of review.pages!.entries()) {
