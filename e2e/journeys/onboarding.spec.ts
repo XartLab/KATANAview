@@ -29,8 +29,6 @@ async function open(page: Page) {
 }
 
 test('键盘走完三步，放大后的布局尺寸与平时一致', async ({ page, lane: _lane }) => {
-  // 三步加进工作台、开账户，整条路不短。
-  test.setTimeout(90_000)
   await open(page)
   const setup = page.getByRole('dialog')
   await expect(page.locator('html')).toHaveAttribute('data-onb', 'stage')
@@ -54,9 +52,9 @@ test('键盘走完三步，放大后的布局尺寸与平时一致', async ({ pa
   await expect(page.locator('.kc-pane').first()).toBeVisible()
   // 选的是模拟账户：进来就已经开好、选上，下单面板不再是「没有能下单的账户」。
   await expect(page.getByText('没有能下单的账户')).toHaveCount(0, { timeout: 15_000 })
-  const guide = page.locator('.kc-first-trade')
-  await guide.getByRole('button', { name: '以后再说' }).click()
-  await expect(guide).toHaveCount(0)
+  await expect(page.getByText('没有持仓')).toBeVisible()
+  // 这里没接行情，下单面板还没有买入按钮：提示不露面，也不挡点击。
+  await expect(page.locator('.kc-first-trade[data-placed]')).toHaveCount(0)
   const after = await paneBoxes(page)
   await page.reload()
   await expect(page.locator('.kc-pane').first()).toBeVisible()
