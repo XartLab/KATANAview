@@ -26,7 +26,7 @@ import { cnMarketRegime, cnRegimeLadder, cnRegimePhases, cnRegimeTrend } from '.
 import { cnAnnouncements, cnAuction, cnFutures, cnFuturesOI, cnGlobalIndices, cnOverseas } from './premarket-tools'
 import { cnTechnicalRating } from './rating-tool'
 import { cnCloseCompare, cnDailyDigest } from './digest-tools'
-import type { BuiltInTool } from './tools'
+import type { BriefModule } from './brief/doc'
 import { cnBoardRotation } from './board-rotation-tool'
 import { cnAuctionHold } from './auction-hold-tool'
 import { cnNearLimit } from './near-limit-tool'
@@ -62,6 +62,21 @@ import { cnAuctionScore } from './auction-score-tool'
  * 待定（测量票 #1969）：看板里各表显示几行没有实测，是按 1600×900 一屏放得下的行数估的；定了以后只改这里。
  * 没有照复盘吧的条数：它的页面读不到逐表的条数（待核对）。
  */
+export type BuiltInTool = {
+  id: string
+  name: string
+  description: string
+  definition: AnalysisDefinition
+  /** 还没接数据源的模块（cn-pending.ts）：组件库里只供查看，不进工具下拉。 */
+  pending?: true
+  /** A 股看板的稿件格（#1802）：看板里画专门的格子体，不进工具下拉。 */
+  brief?: BriefModule
+  /** 看板的「网页」格（#2746，决策记录 0040 的修订）：看板里画专门的格子体，不取数，不进工具下拉。 */
+  web?: true
+  /** 看板的「监控通知」格：画专门的格子体，读告警镜像与收件箱、不走数据集，不进工具下拉。 */
+  monitor?: true
+}
+
 const BOARD_ROWS = { rank: 50, boards: 80, feed: 80, intraday: 120, themes: 40, live: 50, themeCards: 12 } as const
 
 /**

@@ -5,7 +5,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import type { LimitUpRule } from '@katanaview/market/wire/limit-up'
 import { useEffect, useEffectEvent, useState } from 'react'
-import type { ExecutionResult, LimitUpState } from '../../execution/client'
+import type { LimitUpState } from '../../execution/client'
 import { Button } from '../../ui/Button'
 import { Toggle } from '../../ui/Toggle'
 import { usePanelHost } from '../kit/host'
@@ -21,6 +21,7 @@ import {
   ruleText,
   skipText,
   stampOf,
+  type Act,
   type RuleForm,
 } from './limit-up-model'
 import { PlacedTable } from './PlacedTable'
@@ -37,9 +38,6 @@ export function LimitUpBody({ ctx }: { ctx: PanelContext }) {
     </LedgerFrame>
   )
 }
-
-/** 发一个命令；被拒的原因写在面板顶上。 */
-export type Act = (run: Promise<ExecutionResult>) => Promise<void>
 
 function LimitUpContent({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()

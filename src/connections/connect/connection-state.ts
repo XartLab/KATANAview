@@ -11,6 +11,8 @@ import {
   isLocalPathConnection,
   isProcessConnection,
   needsSecretsFor,
+  CHANNELS,
+  type ChannelId,
   type Connection,
 } from './connection'
 import type { CustomProbe } from '../sources/custom-source-state'
@@ -36,8 +38,7 @@ import { classifyFailure, type FailureCategory, type SourceFailure } from '../so
 //   unavailable   不可用：这个源本来就没有这条通道，或服务现在给不了
 // ATAS X 的 Status Monitor 状态值没读到（待核对），这里的状态集是我们自己的，不冒充它的。
 
-export const CHANNELS = ['market', 'account', 'trading'] as const
-export type ChannelId = (typeof CHANNELS)[number]
+export { CHANNELS, type ChannelId }
 
 export type ChannelStatus =
   | { kind: 'idle' }
