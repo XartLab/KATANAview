@@ -83,7 +83,9 @@ export function FinancialsView({
   if (!data)
     return (
       <div className="kc-fin" data-state="loading">
-        <p className="kc-fin-empty"><Skeleton shape="inline" label={t`正在取财务报表…`} /></p>
+        <p className="kc-fin-empty">
+          <Skeleton shape="inline" label={t`正在取财务报表…`} />
+        </p>
       </div>
     )
   const view = (

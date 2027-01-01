@@ -4,7 +4,10 @@ import type { AnalysisDefinition } from './definition'
 import { loadingShape } from './loading-shape'
 
 const made = (...names: string[]) =>
-  ({ title: '', components: names.map((component, id) => ({ id: String(id), component })) }) as unknown as AnalysisDefinition
+  ({
+    title: '',
+    components: names.map((component, id) => ({ id: String(id), component })),
+  }) as unknown as AnalysisDefinition
 
 describe('取数时画的影子', () => {
   it('跟着格子里装的件走', () => {

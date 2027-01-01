@@ -59,7 +59,9 @@ export function EmotionMembers({
           <ReasonText reason={members.reason} />
         </p>
       ) : !fresh ? (
-        <p className="kc-ec-empty"><Skeleton shape="inline" label={t`正在取这一天的票…`} /></p>
+        <p className="kc-ec-empty">
+          <Skeleton shape="inline" label={t`正在取这一天的票…`} />
+        </p>
       ) : rows.length === 0 ? (
         <p className="kc-ec-empty">{t`这一天没有这类票`}</p>
       ) : (

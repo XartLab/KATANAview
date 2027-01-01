@@ -516,7 +516,9 @@ function DepthSection({
     return (
       <section className="kc-sd-section" aria-label={t`五档与封单`} data-testid="sd-depth" data-state="loading">
         {heading}
-        <p className="kc-sd-empty"><Skeleton shape="inline" label={t`正在取五档…`} /></p>
+        <p className="kc-sd-empty">
+          <Skeleton shape="inline" label={t`正在取五档…`} />
+        </p>
       </section>
     )
   const { book } = depth

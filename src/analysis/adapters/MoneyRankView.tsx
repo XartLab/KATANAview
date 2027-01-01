@@ -186,7 +186,9 @@ export function MoneyRankView(props: MoneyShiftProps) {
                 {props.stocksReason ? (
                   <span style={CUT}>{props.stocksReason}</span>
                 ) : props.stocks === undefined ? (
-                  <span style={CUT}><Skeleton shape="inline" label={t`正在读取个股`} /></span>
+                  <span style={CUT}>
+                    <Skeleton shape="inline" label={t`正在读取个股`} />
+                  </span>
                 ) : props.stocks.length === 0 ? (
                   <span style={CUT}>{t`没有上榜个股`}</span>
                 ) : (

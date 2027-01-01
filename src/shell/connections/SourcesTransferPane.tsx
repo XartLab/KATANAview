@@ -70,7 +70,13 @@ export function SourcesTransferPane({ controller }: { controller: ConsoleControl
           {notice}
         </p>
       )}
-      <Suspense fallback={<p className="k-help"><Skeleton shape="inline" label={t`正在载入…`} /></p>}>
+      <Suspense
+        fallback={
+          <p className="k-help">
+            <Skeleton shape="inline" label={t`正在载入…`} />
+          </p>
+        }
+      >
         {mode === 'export' && (
           <SourcesExport
             sources={sources}

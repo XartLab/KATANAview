@@ -1346,9 +1346,8 @@
   padding: 0;
 }
 /* 好几格一起在等时，只有排在最前的那格在动，其余停着：眼睛只跟一处。 */
-.react-grid-item:has(.kc-board-loading) ~ .react-grid-item .kc-board-loading :is(span, rect, path) {
-  animation: none;
-  opacity: 0.45;
+.react-grid-item:has(.kc-board-loading) ~ .react-grid-item .kc-board-loading {
+  --k-loading-play: paused;
 }
 /* 名称放不下时收成省略号，不从字中间切断：单元格是 flex，里面直接是字时省略号不出，这种改成块（行高就是整行，照样居中）。 */
 .kc-board .k-grid-cell[data-type='text']:not(.is-end, :has(*)) {

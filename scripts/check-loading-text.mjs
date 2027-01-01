@@ -15,7 +15,7 @@ function files(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name)
     if (entry.isDirectory()) return files(path)
-    return /\.tsx$/.test(entry.name) && !/\.(?:test|stories)\.tsx$/.test(entry.name) ? [path] : []
+    return entry.name.endsWith('.tsx') && !/\.(?:test|stories)\.tsx$/.test(entry.name) ? [path] : []
   })
 }
 

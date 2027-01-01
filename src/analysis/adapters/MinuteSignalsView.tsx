@@ -198,7 +198,11 @@ function TodayPage(props: MinuteSignalsProps & { labels: MinuteLabels }) {
       </p>
     )
   if (props.status === 'loading' || !day)
-    return <p className="kc-ms-empty"><Skeleton shape="inline" label={t`正在取分钟 K…`} /></p>
+    return (
+      <p className="kc-ms-empty">
+        <Skeleton shape="inline" label={t`正在取分钟 K…`} />
+      </p>
+    )
   const newest = [...day.rows].reverse()
   const latest = day.rows.at(-1)!
   const pick = (row: MinuteRowView) => {

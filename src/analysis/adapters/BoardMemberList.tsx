@@ -22,7 +22,12 @@ export function BoardMemberList({
 }) {
   const { t } = useLingui()
   if (reason) return <span>{reason}</span>
-  if (members === undefined) return <span><Skeleton shape="inline" label={t`正在读取`} /></span>
+  if (members === undefined)
+    return (
+      <span>
+        <Skeleton shape="inline" label={t`正在读取`} />
+      </span>
+    )
   if (members.length === 0) return <span>{t`没有取到成分`}</span>
   return (
     <>
