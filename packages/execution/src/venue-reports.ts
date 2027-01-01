@@ -489,9 +489,11 @@ export function createVenueReports(deps: VenueReportsDeps) {
   }
 
   function ensureDaySnapshot(account: Account, at: number) {
+    if (account.venue?.link === 'disconnected') return
     const reading = venueReportedEquity(account)
     if (!reading) return
     const win = dayWindow(clock, at)
+    if (reading.at < win.start || reading.at >= win.end) return
     const existing = ledger.queryAll({ kind: 'accountSnapshots', account: account.id }) as AccountSnapshot[]
     if (
       existing.some(
@@ -508,7 +510,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
       account: account.id,
       snapshots: [
         {
-          time: at,
+          time: reading.at,
           equity: reading.equity,
           wallet: reading.wallet,
           unrealized: reading.unrealized,
@@ -1265,6 +1267,10 @@ export function createVenueReports(deps: VenueReportsDeps) {
         ...(data.books ? { positions: [...data.books] } : venue.positions ? { positions: venue.positions } : {}),
         ...(data.level ? { level: data.level } : venue.level ? { level: venue.level } : {}),
         ...(venue.checkedTo === undefined ? {} : { checkedTo: venue.checkedTo }),
+        ...(venue.fundingCheckedTo === undefined ? {} : { fundingCheckedTo: venue.fundingCheckedTo }),
+        ...(venue.fundingCursor === undefined ? {} : { fundingCursor: venue.fundingCursor }),
+        ...(venue.transferCheckedTo === undefined ? {} : { transferCheckedTo: venue.transferCheckedTo }),
+        ...(venue.transferCursor === undefined ? {} : { transferCursor: venue.transferCursor }),
         // 双向持仓不写期初，等换回单向、真同步那一次再定
         ...(baseAt === undefined || data.hedge ? {} : { baseAt }),
         ...(managedFrom === undefined || data.hedge ? {} : { managedFrom }),

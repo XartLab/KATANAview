@@ -1329,8 +1329,11 @@ export function createGateway(deps: GatewayDeps) {
     }
   }
 
-  function ensureDaySnapshot(account: Account, window: DayWindow, now: number, equity: EquityReading | null) {
+  function ensureDaySnapshot(account: Account, window: DayWindow, _now: number, equity: EquityReading | null) {
     if (!equity) return
+    // 断线的交易所账户不存日切起点；不是今天窗口内的旧读数也不能冒充今日起点（#3755）
+    if (account.venue?.link === 'disconnected') return
+    if (equity.at < window.start || equity.at >= window.end) return
     const existing = ledger.queryAll({ kind: 'accountSnapshots', account: account.id }) as AccountSnapshot[]
     if (
       existing.some(
@@ -1356,7 +1359,7 @@ export function createGateway(deps: GatewayDeps) {
       account: account.id,
       snapshots: [
         {
-          time: now,
+          time: equity.at,
           equity: equity.equity,
           wallet: equity.wallet,
           unrealized: equity.unrealized,

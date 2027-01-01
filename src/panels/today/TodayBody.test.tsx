@@ -197,4 +197,30 @@ it('未筛策略且有风控读数时，显示与风控同源的今日盈亏、�
   expect(html).toContain('USDT')
   expect(html).toContain('算起')
   expect(html).toContain('其他')
+
+  const unsynced = render(
+    '',
+    true,
+    [],
+    new Map([
+      [
+        'a1',
+        {
+          ...riskView,
+          evaluation: {
+            ...riskView.evaluation,
+            incomplete: true,
+            today: {
+              ...riskView.evaluation.today,
+              basis: 'fallback',
+              missing: ['transfersUnsynced', 'staleEquity'],
+            },
+          },
+        } as AccountRiskView,
+      ],
+    ]),
+    [acct],
+  ).replace(/<[^>]+>/g, '')
+  expect(unsynced).toContain('转账未同步')
+  expect(unsynced).toContain('权益读数已过期')
 })

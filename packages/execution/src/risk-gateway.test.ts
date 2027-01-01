@@ -747,12 +747,29 @@ describe('限额永远不能比分项算法松：五种缺数场景与过夜断�
       hedge: false,
       at: T0 + 9 * HOUR,
     })
-    // 把转账水位模拟为已同步后再亏 800 到 10000：起点 10800 → 10000，亏 800 必须越限
     const todaySnaps = (
       env.ledger.queryAll({ kind: 'accountSnapshots', account: env.accountId() }) as AccountSnapshot[]
     ).filter((snap) => snap.time >= T0 && snap.time < T0 + 24 * HOUR)
     expect(todaySnaps).toHaveLength(1)
     expect(todaySnaps[0]).toMatchObject({ time: T0 + 9 * HOUR, equity: '10800' })
+
+    // 随后平仓亏 800、权益从 10800 跌到 10000：按今日起点 10800 算亏 800，必须越限并拦单
+    env.wall.now = T0 + 10 * HOUR
+    env.gateway.reports.update(OKX_LIVE, {
+      orders: [],
+      fills: [
+        env.fill('r1', 'buy', '10', '100', T0 + 9 * HOUR + 10 * 60_000),
+        env.fill('r2', 'sell', '10', '20', T0 + 10 * HOUR),
+      ],
+      positions: [],
+      balances: env.balances('10000'),
+      hedge: false,
+    })
+    const view = env.gateway.risk.view(env.accountId())!
+    expect(view.evaluation.pnl.total.toFixed()).toBe('-800')
+    expect(Number(view.evaluation.pnl.dailyLoss.toFixed())).toBeGreaterThanOrEqual(800)
+    expect(view.evaluation.statuses[0]).toMatchObject({ level: 'breached' })
+    expect(env.gateway.place(env.buyOne(), 'ui')).toMatchObject({ ok: false, code: 'risk' })
   })
 
   it('交易所余额推送静默时，新开仓位浮动盈亏须跟随实时价触发日亏限额', async () => {

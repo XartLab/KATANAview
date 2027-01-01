@@ -765,7 +765,17 @@ export type RiskHistoryEntry = {
   releasedAt: number | null
 }
 
-export type DailyPnlMissingName = 'noEquity' | 'noBaseline' | 'unconvertedTransfer' | 'missingPrices' | 'otherCurrency'
+export type DailyPnlMissingName =
+  | 'noEquity'
+  | 'noBaseline'
+  | 'lateBaseline'
+  | 'staleEquity'
+  | 'transfersUnsynced'
+  | 'fundingUnsynced'
+  | 'equityCurrencyMismatch'
+  | 'unconvertedTransfer'
+  | 'missingPrices'
+  | 'otherCurrency'
 
 export type RiskTodayView = {
   pnl: string

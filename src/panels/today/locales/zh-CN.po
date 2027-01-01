@@ -8,6 +8,26 @@ msgstr ""
 "Language: zh-CN\n"
 
 #: src/panels/today/TodayBody.tsx
+msgid "今日起点晚于 0 点"
+msgstr "今日起点晚于 0 点"
+
+#: src/panels/today/TodayBody.tsx
+msgid "权益币种无法换算"
+msgstr "权益币种无法换算"
+
+#: src/panels/today/TodayBody.tsx
+msgid "权益读数已过期"
+msgstr "权益读数已过期"
+
+#: src/panels/today/TodayBody.tsx
+msgid "资金费未同步"
+msgstr "资金费未同步"
+
+#: src/panels/today/TodayBody.tsx
+msgid "转账未同步"
+msgstr "转账未同步"
+
+#: src/panels/today/TodayBody.tsx
 msgid "；"
 msgstr "；"
 

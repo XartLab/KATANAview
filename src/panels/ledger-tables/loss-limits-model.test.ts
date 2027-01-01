@@ -91,9 +91,26 @@ describe('亏损限额的字', () => {
     expect(late).toContain('其他')
 
     const fallback = todayText(
-      view({ basis: 'fallback', baselineTime: null, other: '0', missing: ['noEquity'] }),
+      view({
+        basis: 'fallback',
+        baselineTime: null,
+        other: '0',
+        missing: [
+          'noEquity',
+          'lateBaseline',
+          'staleEquity',
+          'transfersUnsynced',
+          'fundingUnsynced',
+          'equityCurrencyMismatch',
+        ],
+      }),
       account,
     )
     expect(fallback).toContain('缺实时权益')
+    expect(fallback).toContain('今日起点晚于 0 点')
+    expect(fallback).toContain('权益读数已过期')
+    expect(fallback).toContain('转账未同步')
+    expect(fallback).toContain('资金费未同步')
+    expect(fallback).toContain('权益币种无法换算')
   })
 })

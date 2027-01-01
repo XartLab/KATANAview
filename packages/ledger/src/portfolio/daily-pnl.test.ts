@@ -239,6 +239,8 @@ describe('computeDailyPnl：以账户权益为准的唯一今日盈亏与日亏�
         baselined: true,
         hedge: false,
         mismatch: [],
+        fundingCheckedTo: DAY + 2 * H,
+        transferCheckedTo: DAY + 2 * H,
         balances: {
           at: DAY + 2 * H,
           equityUsd: '9850',
@@ -269,7 +271,7 @@ describe('computeDailyPnl：以账户权益为准的唯一今日盈亏与日亏�
       window,
     })
     expect(result.basis).toBe('equity')
-    expect(result.currency).toBe('USD')
+    expect(result.currency).toBe('USDT')
     expect(result.total.toFixed()).toBe('-150')
     expect(result.dailyLoss.toFixed()).toBe('150')
   })
@@ -287,7 +289,8 @@ describe('computeDailyPnl：以账户权益为准的唯一今日盈亏与日亏�
       prices: new Map(),
       window,
     })
-    expect(result.basis).toBe('equity')
+    expect(result.basis).toBe('fallback')
+    expect(result.missing).toContain('lateBaseline')
     expect(result.baselineTime).toBe(start)
     expect(result.baselineFromMidnight).toBe(false)
     expect(result.total.toFixed()).toBe('-80')
@@ -443,6 +446,7 @@ describe('computeDailyPnl：以账户权益为准的唯一今日盈亏与日亏�
       const cashflows: Cashflow[] = []
       let netTransfer = ZERO
       let fundingReceived = ZERO
+      let fundingPaid = ZERO
 
       const steps = randInt(15, 30)
       for (let step = 1; step <= steps; step += 1) {
@@ -483,6 +487,7 @@ describe('computeDailyPnl：以账户权益为准的唯一今日盈亏与日亏�
           if (!amt.isZero()) {
             wallet = wallet.plus(amt)
             if (amt.gt(0)) fundingReceived = fundingReceived.plus(amt)
+            else fundingPaid = fundingPaid.plus(amt.abs())
             cashflows.push(flow(at, 'funding', amt.toFixed()))
           }
         } else {
@@ -508,7 +513,9 @@ describe('computeDailyPnl：以账户权益为准的唯一今日盈亏与日亏�
           window,
         })
         const expectedTotal = currentEquity.minus(day0Equity).minus(netTransfer)
-        const expectedLoss = D.max(ZERO, expectedTotal.minus(fundingReceived).negated())
+        const expectedEquityLoss = D.max(ZERO, expectedTotal.minus(fundingReceived).negated())
+        // 统一总规则：限额日亏取 max(权益算法日亏, 分项算法日亏)；本用例 rows 为空，分项日亏即 fundingPaid
+        const expectedLoss = D.max(expectedEquityLoss, fundingPaid)
         expect(result.basis).toBe('equity')
         expect(result.total.eq(expectedTotal)).toBe(true)
         expect(result.dailyLoss.eq(expectedLoss)).toBe(true)
@@ -608,6 +615,127 @@ describe('computeDailyPnl：限额不松于分项、缺数保护、币种换算�
     })
     expect(byTradeRebate.total.toFixed()).toBe('-400')
     expect(byTradeRebate.dailyLoss.toFixed()).toBe('500')
+  })
+
+  it('交易所转账未同步例外：限额按分项算免误锁，权益仅展示并标 transfersUnsynced', () => {
+    const unsynced = account({
+      source: 'live',
+      venue: {
+        link: 'connected',
+        linkAt: DAY,
+        baselined: true,
+        hedge: false,
+        mismatch: [],
+      },
+    })
+    const result = computeDailyPnl({
+      account: unsynced,
+      currentEquity: reading('9000', 'USD', DAY + 2 * H),
+      snapshots: [snap(DAY, '10000', 'day_roll', 'USD', { source: 'exchange' })],
+      cashflows: [],
+      rows: [],
+      positions: [],
+      specs,
+      prices: new Map(),
+      window,
+      now: DAY + 2 * H,
+    })
+    expect(result.basis).toBe('fallback')
+    expect(result.missing).toContain('transfersUnsynced')
+    expect(result.total.toFixed()).toBe('-1000')
+    expect(result.dailyLoss.toFixed()).toBe('0')
+  })
+
+  it('交易所转账已同步但资金费未同步时，日亏取 max(权益, 分项) 并标 fundingUnsynced；已同步晚起点权益跌 800 计 800', () => {
+    const partialSync = account({
+      source: 'live',
+      venue: {
+        link: 'connected',
+        linkAt: DAY,
+        baselined: true,
+        hedge: false,
+        mismatch: [],
+        transferCheckedTo: DAY + 2 * H,
+      },
+    })
+    const fundingGap = computeDailyPnl({
+      account: partialSync,
+      currentEquity: reading('9980', 'USD', DAY + 2 * H),
+      snapshots: [snap(DAY, '10000', 'day_roll', 'USD', { source: 'exchange' })],
+      cashflows: [],
+      rows: [row('c1', '-60', 1)],
+      positions: [],
+      specs,
+      prices: new Map(),
+      window,
+      now: DAY + 2 * H,
+    })
+    expect(fundingGap.basis).toBe('fallback')
+    expect(fundingGap.missing).toContain('fundingUnsynced')
+    expect(fundingGap.missing).not.toContain('transfersUnsynced')
+    expect(fundingGap.dailyLoss.toFixed()).toBe('60')
+
+    const fullSync = account({
+      source: 'live',
+      venue: {
+        link: 'connected',
+        linkAt: DAY + 9 * H,
+        baselined: true,
+        hedge: false,
+        mismatch: [],
+        transferCheckedTo: DAY + 10 * H,
+        fundingCheckedTo: DAY + 10 * H,
+      },
+    })
+    const afterReconnect = computeDailyPnl({
+      account: fullSync,
+      currentEquity: reading('10000', 'USD', DAY + 10 * H),
+      snapshots: [snap(DAY + 9 * H, '10800', 'day_roll', 'USD', { source: 'exchange' })],
+      cashflows: [],
+      rows: [],
+      positions: [],
+      specs,
+      prices: new Map(),
+      window,
+      now: DAY + 10 * H,
+    })
+    expect(afterReconnect.basis).toBe('fallback')
+    expect(afterReconnect.missing).toEqual(['lateBaseline'])
+    expect(afterReconnect.dailyLoss.toFixed()).toBe('800')
+  })
+
+  it('权益读数过期（超过 60 秒或早于最新成交）标 staleEquity，不能掩盖分项亏损', () => {
+    const staleByAge = computeDailyPnl({
+      account: account(),
+      currentEquity: reading('10000', 'USDT', DAY + H),
+      snapshots: [snap(DAY, '10000', 'day_roll')],
+      cashflows: [],
+      rows: [row('c1', '-400', 1)],
+      positions: [],
+      specs,
+      prices: new Map(),
+      window,
+      now: DAY + H + 61_000,
+    })
+    expect(staleByAge.basis).toBe('fallback')
+    expect(staleByAge.missing).toContain('staleEquity')
+    expect(staleByAge.dailyLoss.toFixed()).toBe('400')
+
+    const staleByTrade = computeDailyPnl({
+      account: account(),
+      currentEquity: reading('10000', 'USDT', DAY + H),
+      snapshots: [snap(DAY, '10000', 'day_roll')],
+      cashflows: [],
+      rows: [row('c2', '-350', 2)],
+      positions: [],
+      specs,
+      prices: new Map(),
+      window,
+      now: DAY + H + 5_000,
+    })
+    expect(staleByTrade.basis).toBe('fallback')
+    expect(staleByTrade.missing).toContain('staleEquity')
+    expect(staleByTrade.dailyLoss.toFixed()).toBe('350')
   })
 
   it('随机属性测试（固定种子）：随机漏流水、起点晚、读数旧、断线过夜，限额日亏始终不小于分项日亏', () => {

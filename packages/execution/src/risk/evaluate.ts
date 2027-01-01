@@ -108,9 +108,11 @@ export function evaluateAccount(ctx: EvalContext): AccountEvaluation {
     cashflows: ctx.cashflows ?? [],
     rows: ctx.rows,
     positions: ctx.positions,
+    trades: ctx.trades,
     specs: ctx.specs,
     prices: ctx.lossPrices,
     window,
+    now: ctx.now,
   })
   const exposure = exposureOf(ctx.leaves, account)
   const top = topShare(exposure)

@@ -8,6 +8,26 @@ msgstr ""
 "Language: en\n"
 
 #: src/panels/today/TodayBody.tsx
+msgid "今日起点晚于 0 点"
+msgstr "Start-of-day baseline is after midnight"
+
+#: src/panels/today/TodayBody.tsx
+msgid "权益币种无法换算"
+msgstr "Equity currency unconverted"
+
+#: src/panels/today/TodayBody.tsx
+msgid "权益读数已过期"
+msgstr "Equity reading is stale"
+
+#: src/panels/today/TodayBody.tsx
+msgid "资金费未同步"
+msgstr "Funding fees not synced"
+
+#: src/panels/today/TodayBody.tsx
+msgid "转账未同步"
+msgstr "Transfers not synced"
+
+#: src/panels/today/TodayBody.tsx
 msgid "；"
 msgstr "; "
 

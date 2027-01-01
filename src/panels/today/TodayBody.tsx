@@ -7,6 +7,7 @@ import { engineFresh } from '@katanaview/market/wire/engine'
 import { motion } from 'motion/react'
 import { snappy } from '@katana-ui/react/motion'
 import { engine, describeEngine } from '../../connections/service/engine'
+import type { AccountRiskView } from '../../execution/risk'
 import { formatTime, formatHourMinute } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { RollingText } from '../../ui/RollingText'
@@ -141,14 +142,22 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
   })
   const message = stories.find((r) => r.time === time)
   const accountNames = new Map(data.accounts.map((a) => [a.id, a.name]))
-  const missingLabel = (
-    code: 'noEquity' | 'noBaseline' | 'unconvertedTransfer' | 'missingPrices' | 'otherCurrency',
-  ) => {
+  const missingLabel = (code: AccountRiskView['evaluation']['today']['missing'][number]) => {
     switch (code) {
       case 'noEquity':
         return t`缺实时权益`
       case 'noBaseline':
         return t`缺今日起点权益`
+      case 'lateBaseline':
+        return t`今日起点晚于 0 点`
+      case 'staleEquity':
+        return t`权益读数已过期`
+      case 'transfersUnsynced':
+        return t`转账未同步`
+      case 'fundingUnsynced':
+        return t`资金费未同步`
+      case 'equityCurrencyMismatch':
+        return t`权益币种无法换算`
       case 'unconvertedTransfer':
         return t`有未换算的出入金`
       case 'missingPrices':

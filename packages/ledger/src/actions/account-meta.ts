@@ -9,6 +9,7 @@ import {
   type MarginSetting,
   type VenueBalance,
   type VenueBalances,
+  type VenueFundingCursor,
   type VenueMeta,
   type VenuePosition,
   type VenuePositionRisk,
@@ -152,6 +153,10 @@ export function venueMetaFrom(value: unknown): VenueMeta | Message {
   if (value.positions !== undefined && !positions) return bad
   const bit = value.bit === undefined ? null : bitSnapshotFrom(value.bit)
   if (value.bit !== undefined && !bit) return bad
+  const fundingCursor = value.fundingCursor === undefined ? null : venueFundingCursorFrom(value.fundingCursor)
+  if (value.fundingCursor !== undefined && !fundingCursor) return bad
+  const transferCursor = value.transferCursor === undefined ? null : venueFundingCursorFrom(value.transferCursor)
+  if (value.transferCursor !== undefined && !transferCursor) return bad
   return {
     link: value.link,
     linkAt: value.linkAt,
@@ -167,7 +172,24 @@ export function venueMetaFrom(value: unknown): VenueMeta | Message {
     ...(isTime(value.checkedTo) ? { checkedTo: value.checkedTo } : {}),
     ...(value.baseAt === 0 || isTime(value.baseAt) ? { baseAt: value.baseAt } : {}),
     ...(isTime(value.managedFrom) ? { managedFrom: value.managedFrom } : {}),
+    ...(value.fundingCheckedTo === 0 || isTime(value.fundingCheckedTo)
+      ? { fundingCheckedTo: value.fundingCheckedTo }
+      : {}),
+    ...(fundingCursor ? { fundingCursor } : {}),
+    ...(value.transferCheckedTo === 0 || isTime(value.transferCheckedTo)
+      ? { transferCheckedTo: value.transferCheckedTo }
+      : {}),
+    ...(transferCursor ? { transferCursor } : {}),
   }
+}
+
+/** 资金费分页断点游标；形状不对是 null。 */
+function venueFundingCursorFrom(value: unknown): VenueFundingCursor | null {
+  if (!isRecord(value)) return null
+  const after = text(value.after, MAX_ID)
+  if (!after || !isTime(value.targetTo)) return null
+  if (value.begin !== undefined && value.begin !== 0 && !isTime(value.begin)) return null
+  return { after, ...(value.begin === undefined ? {} : { begin: value.begin }), targetTo: value.targetTo }
 }
 
 /** 交易所给的强平与保证金读数；形状不对是 null。 */

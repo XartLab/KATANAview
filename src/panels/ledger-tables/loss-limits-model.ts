@@ -167,6 +167,16 @@ function missingReasonText(code: AccountRiskView['evaluation']['today']['missing
       return t`缺实时权益`
     case 'noBaseline':
       return t`缺今日起点权益`
+    case 'lateBaseline':
+      return t`今日起点晚于 0 点`
+    case 'staleEquity':
+      return t`权益读数已过期`
+    case 'transfersUnsynced':
+      return t`转账未同步`
+    case 'fundingUnsynced':
+      return t`资金费未同步`
+    case 'equityCurrencyMismatch':
+      return t`权益币种无法换算`
     case 'unconvertedTransfer':
       return t`有未换算的出入金`
     case 'missingPrices':

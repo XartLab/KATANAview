@@ -274,14 +274,16 @@ export function handoverAccounts(
       prices: new Map(),
       window,
     })
+    const showDayPnl =
+      pnl.basis === 'equity' || (pnl.baselineTime !== null && pnl.missing.every((code) => code === 'lateBaseline'))
     rows.push({
       id: account.id,
       name: account.name,
       currency: latest.currency,
       equity: latest.equity,
-      dayPnl: pnl.basis === 'equity' ? canon(pnl.total) : null,
-      dayBaselineTime: pnl.basis === 'equity' ? pnl.baselineTime : null,
-      dayBaselineFromMidnight: pnl.basis === 'equity' ? pnl.baselineFromMidnight : false,
+      dayPnl: showDayPnl ? canon(pnl.total) : null,
+      dayBaselineTime: showDayPnl ? pnl.baselineTime : null,
+      dayBaselineFromMidnight: showDayPnl ? pnl.baselineFromMidnight : false,
       time: latest.time,
     })
   }
