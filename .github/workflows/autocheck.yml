@@ -140,8 +140,9 @@ jobs:
         id: report
         continue-on-error: true
         run: |
-          git fetch -q --depth=1 origin autocheck-baseline && mkdir known &&
-            for f in baseline latest inventory; do git show "FETCH_HEAD:$f.json" > "known/$f.json"; done || rm -rf known
+          git fetch -q --depth=1 origin autocheck-baseline
+          mkdir known
+          for f in baseline latest inventory; do git show "FETCH_HEAD:$f.json" > "known/$f.json"; done
           node scripts/sweep/report.mjs shards/sweep-1 shards/sweep-2 shards/sweep-3 shards/sweep-4 --mode daily --out merged --known known
       - run: cat merged/report.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7

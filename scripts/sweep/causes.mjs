@@ -162,15 +162,38 @@ export function checkOf(rule) {
   return prefix.find((name) => rule.startsWith(name)) ?? 'measure'
 }
 
+/** 一组规则要靠哪几项检查才算查过；没写的就是同名那一项。 */
+const COVERED_BY = {
+  a11y: ['a11y-accessible-name', 'a11y-role-match'],
+  console: ['measure'],
+  keyboard: ['keyboard-walk'],
+  measure: ['measure', 'worst-long', 'worst-one', 'worst-empty'],
+  skeleton: ['skeleton-match'],
+  theme: ['themes'],
+}
+
+/** 这次这个面板上，报这条规则的检查真查过没有：打不开、白屏，或那项检查一个对象都没查到，都不算查过。 */
+export function coverageCheck({ inventory, findings, metrics }) {
+  const failed = new Set(findings.filter((f) => UNMEASURED.has(f.rule)).map((f) => f.panel))
+  const shown = new Set(
+    inventory.filter((row) => row.opened && !row.blank.length && !failed.has(row.panel)).map((row) => row.panel),
+  )
+  const now = coverageOf(metrics)
+  return (rule, panel) => {
+    const group = checkOf(rule)
+    return shown.has(panel) && (COVERED_BY[group] ?? [group]).every((check) => now[check]?.includes(panel))
+  }
+}
+
 /**
- * 基线只减不增：旧基线里这次还在的留下，其余去掉；这次没查到的面板原样留着（没测到不等于修好了）。
+ * 基线只减不增：旧基线里这次还在的留下，其余去掉；covered 说没查过的原样留着（没测到不等于修好了）。
  * 只有新接上的检查（old.checks 里没有的）才把现有问题记进来，记过一次以后同样只减。
  */
-export function shrinkBaseline(old, causes, measuredPanels) {
+export function shrinkBaseline(old, causes, covered) {
   const now = toPairs(causes)
   const left = {}
   for (const [key, panels] of Object.entries(old?.causes ?? {})) {
-    const still = panels.filter((panel) => !measuredPanels.has(panel) || knows(now, key, panel))
+    const still = panels.filter((panel) => !covered(key.split('|')[0], panel) || knows(now, key, panel))
     if (still.length) left[key] = still
   }
   const known = new Set(old?.checks ?? [])

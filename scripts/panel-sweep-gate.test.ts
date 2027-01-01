@@ -9,6 +9,7 @@ import { pickPanels, touched } from './sweep/affected.mjs'
 import {
   CHECK_GROUPS,
   checkOf,
+  coverageCheck,
   dropFalsePositives,
   newProblems,
   shrinkBaseline,
@@ -16,7 +17,7 @@ import {
   toPairs,
   unmeasured,
 } from './sweep/causes.mjs'
-import { report } from './sweep/report.mjs'
+import { report, writeReport } from './sweep/report.mjs'
 import { buildSourceIndex } from './sweep/source-index.mjs'
 
 const index = {
@@ -90,11 +91,12 @@ describe('只减不增', () => {
     expect(newProblems(causes, { [key]: ['a'] })[0].panels).toEqual(['b'])
     expect(newProblems(causes, { [key]: ['a'] }, { [key]: ['b'] })).toEqual([])
   })
+  const seen = (panels: string[]) => (_rule: string, panel: string) => panels.includes(panel)
   it('修掉的从基线去掉，再冒出来也加不回去', () => {
     const old = { checks: CHECK_GROUPS, causes: { [key]: ['a', 'b'] } }
-    const fixed = shrinkBaseline(old, [], new Set(['a', 'b']))
+    const fixed = shrinkBaseline(old, [], seen(['a', 'b']))
     expect(fixed.causes).toEqual({})
-    expect(shrinkBaseline(fixed, causes, new Set(['a', 'b'])).causes).toEqual({})
+    expect(shrinkBaseline(fixed, causes, seen(['a', 'b'])).causes).toEqual({})
   })
   it('跳动：两个尺寸以上才算新问题，只在一个尺寸的不拦；换个组件背锅不算新的', () => {
     const jump = (panel: string, comp: string, sizes: string[]) => ({
@@ -105,16 +107,33 @@ describe('只减不增', () => {
     expect(newProblems(now, {}).map((c) => c.panels)).toEqual([['a']])
     expect(newProblems(now, { 'layout-shift|Quote.': ['a'] })).toEqual([])
     const old = { checks: CHECK_GROUPS, causes: { 'layout-shift|Quote.': ['a', 'c'] } }
-    expect(shrinkBaseline(old, now, new Set(['a', 'c'])).causes).toEqual({ 'layout-shift|Quote.': ['a'] })
+    expect(shrinkBaseline(old, now, seen(['a', 'c'])).causes).toEqual({ 'layout-shift|Quote.': ['a'] })
   })
   it('这次没查到的面板不当成修好了', () => {
     const old = { checks: CHECK_GROUPS, causes: { [key]: ['a', 'b'] } }
-    expect(shrinkBaseline(old, [], new Set(['a'])).causes).toEqual({ [key]: ['b'] })
+    expect(shrinkBaseline(old, [], seen(['a'])).causes).toEqual({ [key]: ['b'] })
+  })
+  it('面板开了，但那项检查一个对象都没查到：它的旧问题留着，别的照收', () => {
+    const old = { checks: CHECK_GROUPS, causes: { 'keyboard-trap|Table.': ['a'], 'axe:button-name|Table.': ['a'] } }
+    const run = (walked: number) =>
+      coverageCheck({
+        inventory: [{ panel: 'a', opened: 1, blank: [], comps: [], classes: [] }],
+        findings: [],
+        metrics: [
+          { panel: 'a', check: 'axe', checked: 5 },
+          { panel: 'a', check: 'keyboard-walk', checked: walked },
+        ],
+      })
+    expect(shrinkBaseline(old, [], run(0)).causes).toEqual({ 'keyboard-trap|Table.': ['a'] })
+    expect(shrinkBaseline(old, [], run(3)).causes).toEqual({})
+  })
+  it('每天那次读不到旧基线就停，不把现有问题重新认可', () => {
+    expect(() => writeReport({ dirs: [], out: 'unused', mode: 'daily', knownDir: 'no-such-dir' })).toThrow('读不到')
   })
   it('新接上的检查第一次把现有问题记进来，别的检查不受影响', () => {
     const old = { checks: CHECK_GROUPS.filter((name) => name !== 'keyboard'), causes: {} }
     const now = [...causes, ...toCauses([finding('a', 'keyboard-trap', ['Table'])], index)]
-    expect(Object.keys(shrinkBaseline(old, now, new Set(['a', 'b'])).causes)).toEqual(['keyboard-trap|Table.kc-cell'])
+    expect(Object.keys(shrinkBaseline(old, now, seen(['a', 'b'])).causes)).toEqual(['keyboard-trap|Table.kc-cell'])
   })
   it('每条规则都归到登记过的检查', () => {
     for (const rule of [
@@ -168,6 +187,12 @@ describe('改动影响到哪些面板', () => {
   const pick = (changed: string[], budget = 9) => pickPanels(touched(changed, graph, inventory), inventory, budget)
   it('改数据模型，找到画它的组件就停，不牵连外壳', () => expect(pick(['src/panels/model.ts']).picked).toEqual(['a']))
   it('改样式，查用到那个类的面板', () => expect(pick(['src/styles/a.css']).picked).toEqual(['b']))
+  it('样式规则整条删掉，也查用过那个类的面板', () => {
+    const emptied = { ...graph, files: new Map(graph.files).set('src/styles/a.css', '') }
+    const hit = touched(['src/styles/a.css'], emptied, inventory, () => '.kc-cell { color: red }')
+    expect(pickPanels(hit, inventory, 9).picked).toEqual(['b'])
+    expect(pickPanels(touched(['src/styles/a.css'], emptied, inventory), inventory, 9).picked).toEqual([])
+  })
   it('只改文档不查；改了检查本身，全都算受影响', () => {
     expect(pick(['docs/a.md']).affected).toEqual([])
     expect(pick(['scripts/sweep/causes.mjs']).affected).toEqual(['a', 'b'])

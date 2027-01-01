@@ -7,8 +7,8 @@ const EVERYTHING =
   /^(package\.json|pnpm-lock\.yaml|e2e\/(sweep|harness|support\.ts|vite\.config\.ts)|scripts\/(panel-sweep\.mjs|sweep\/))/
 const IRRELEVANT = /\.(md|test\.tsx?|spec\.ts|po)$|^(docs|design|contracts|factory|\.github|\.claude)\//
 
-/** 改动文件 → 要看的组件名和样式类名。碰到画界面的文件就停，不再往上走：再往上是装它的壳。 */
-export function touched(changed, index, inventory) {
+/** 改动文件 → 要看的组件名和样式类名。before 给出文件改之前的内容：删掉的样式规则只在那里有。碰到画界面的文件就停，不再往上走：再往上是装它的壳。 */
+export function touched(changed, index, inventory, before = () => '') {
   const drawn = new Set(inventory.flatMap((row) => row.comps))
   const importers = buildImporters(index)
   const comps = new Set()
@@ -20,7 +20,8 @@ export function touched(changed, index, inventory) {
     if (IRRELEVANT.test(file)) continue
     if (EVERYTHING.test(file)) everything = true
     else if (file.endsWith('.css'))
-      for (const [, name] of (index.files.get(file) ?? '').matchAll(/\.(kc-[a-z0-9-]+)/g)) classes.add(name)
+      for (const [, name] of `${index.files.get(file) ?? ''}\n${before(file)}`.matchAll(/\.(kc-[a-z0-9-]+)/g))
+        classes.add(name)
     else if (index.files.has(file)) queue.push(file)
   }
   const seen = new Set(queue)

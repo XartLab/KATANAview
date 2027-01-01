@@ -78,13 +78,15 @@ function fetchKnown(dir) {
   return dir
 }
 
-function changedFiles(base) {
+/** 改动了哪些文件，以及文件改之前的内容。 */
+function changesSince(base) {
   const from = base ?? `${upstream()}/main`
   // 反复合入主线的分支有几个共同起点，git diff --merge-base 会直接报错；取 merge-base 给的第一个。
   const start = git('merge-base', from, 'HEAD')
   const { status, stdout, stderr } = start.status === 0 ? git('diff', '--name-only', start.stdout.trim()) : start
   if (status !== 0) throw new Error(`跟 ${from} 比不出改动：${stderr.trim()}`)
-  return stdout.split('\n').filter(Boolean)
+  const at = start.stdout.trim()
+  return { files: stdout.split('\n').filter(Boolean), before: (file) => git('show', `${at}:${file}`).stdout }
 }
 
 export function parseArgs(args) {
@@ -155,7 +157,8 @@ function main(args) {
     if (!known) throw new Error(`取不到 ${BASELINE_BRANCH} 分支上的基线，算不出改动影响哪些面板`)
     const ids = new Set(all.map(panelId))
     const old = known.inventory.filter((row) => ids.has(row.panel))
-    plan = pickPanels(touched(changedFiles(options.base), buildSourceIndex(root), old), old, CHANGED_BUDGET)
+    const { files, before } = changesSince(options.base)
+    plan = pickPanels(touched(files, buildSourceIndex(root), old, before), old, CHANGED_BUDGET)
     // 主线上还没有的新面板一定查。
     const added = [...ids].filter((id) => !old.some((row) => row.panel === id))
     plan.affected.push(...added)

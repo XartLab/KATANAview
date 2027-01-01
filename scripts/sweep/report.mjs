@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
+  coverageCheck,
   coverageOf,
   dropFalsePositives,
   newProblems,
@@ -48,8 +49,7 @@ export function report({ dirs, mode, known, falsePositives, index, plan }) {
   const { kept, stale } = dropFalsePositives(toCauses(findings, index), falsePositives)
   const missing = unmeasured({ expected, inventory, findings, metrics, checks, before: known?.latest?.coverage })
   const fresh = known ? newProblems(kept, known.baseline?.causes, mode === 'pr' ? known.latest?.causes : null) : []
-  const measured = new Set(inventory.filter((row) => !row.blank.length && row.opened).map((row) => row.panel))
-  const baseline = shrinkBaseline(known?.baseline, kept, measured)
+  const baseline = shrinkBaseline(known?.baseline, kept, coverageCheck({ inventory, findings, metrics }))
   const size = (causes) => Object.values(causes ?? {}).flat().length
   const wobbly = kept.flatMap((c) => c.unsteady ?? [])
   const text = [
@@ -85,11 +85,15 @@ export function readKnown(dir) {
 }
 
 export function writeReport({ dirs, out, mode, knownDir, plan }) {
+  const known = readKnown(knownDir)
+  // 每天那次会写回基线。没有旧基线就会把现有问题全当成认可的，修好又坏掉的也混进去，所以宁可不写。
+  if (mode === 'daily' && !(known?.baseline && known.latest))
+    throw new Error('读不到 autocheck-baseline 上的基线，不收紧也不写回')
   const result = report({
     dirs,
     mode,
     plan,
-    known: readKnown(knownDir),
+    known,
     falsePositives: json(join(root, 'scripts/sweep/false-positives.json'), []),
     index: buildSourceIndex(root),
   })
