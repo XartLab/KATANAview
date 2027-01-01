@@ -146,7 +146,7 @@ export function loadDirectory(connections: readonly string[], force = false, onl
   const ids = sources.map((source) => source.id)
   const same = ids.join(',') === requested.join(',')
   const fresh = Date.now() - directory.loadedAt < 60_000
-  if (!force && same && (requests.size || (directory.status === 'ready' && fresh))) return
+  if (!force && same && (requests.size || (directory.status === 'ready' && failed.size === 0 && fresh))) return
   for (const id of requested) {
     if (ids.includes(id)) continue
     parts.delete(id)
