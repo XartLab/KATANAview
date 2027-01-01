@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { IndicatorResult } from 'oakscriptjs'
-import { describe, expect, it } from 'vite-plus/test'
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import type { Bar } from '../../model/types'
 import { computeStudy, studyDef } from '../registry'
 import { pineInputs, pineOutput, type PineModule } from './adapter'
-import { PINE_CATALOG, PINE_STUDIES } from './index'
+import { loadPineStudies, PINE_CATALOG, PINE_STUDIES } from './index'
+import { createLazyPineGroup } from './lazy'
 
 const HOUR = 3_600_000
 const wave = (count: number): Bar[] =>
@@ -22,6 +23,8 @@ const wave = (count: number): Bar[] =>
   })
 
 describe('搬来的 TradingView 指标', () => {
+  beforeAll(loadPineStudies)
+
   it('目录跟注册表对得上，id 不跟我们自己的撞', () => {
     expect(PINE_CATALOG.map((item) => item.id)).toEqual(PINE_STUDIES.map((study) => study.id))
     for (const item of PINE_CATALOG) expect(studyDef(item.id), item.id).toBe(PINE_STUDIES.find((s) => s.id === item.id))
@@ -137,5 +140,28 @@ describe('适配层', () => {
       },
     }
     expect(pineOutput(module, wave(3), {}).plots).toEqual([])
+  })
+})
+
+describe('按需加载指标组', () => {
+  it('加载前 ready 为 false 并返回空输出，加载后就绪并算出结果', async () => {
+    const mock: PineModule = {
+      metadata: { title: 'Mock', overlay: false },
+      inputConfig: [{ id: 'len', type: 'int', title: 'Len', defval: 5, min: 1 }],
+      plotConfig: [{ id: 'a', title: 'A', color: '#111111' }],
+      calculate: (bars) => ({
+        metadata: { title: 'Mock', overlay: false },
+        plots: { a: bars.map((bar) => ({ time: bar.time, value: bar.close })) },
+      }),
+    }
+    const group = createLazyPineGroup<'mock'>(async () => ({ mock }), 'mock')
+    const def = group.study({ id: 'mock', title: 'Mock', short: 'MK', overlay: false })
+    expect(def.ready?.()).toBe(false)
+    expect(def.inputs).toEqual([])
+    expect(computeStudy(def, wave(4)).plots).toEqual([])
+    await def.load?.()
+    expect(def.ready?.()).toBe(true)
+    expect(def.inputs).toHaveLength(1)
+    expect(computeStudy(def, wave(4)).plots[0]?.values).toHaveLength(4)
   })
 })

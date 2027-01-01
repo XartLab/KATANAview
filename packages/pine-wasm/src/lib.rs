@@ -420,4 +420,168 @@ plot(h_custom)
         assert!((h_custom - (m_custom - s_custom)).abs() < 1e-9, "hist mismatch");
         assert!((m_def - m_custom).abs() > 1e-3, "custom lengths ignored: {m_def} vs {m_custom}");
     }
+
+    fn sample_bars(count: usize) -> Vec<f64> {
+        let mut bars = Vec::with_capacity(count * 6);
+        for i in 0..count {
+            let base = 100.0 + i as f64;
+            bars.extend_from_slice(&[
+                (1_700_000_000_000i64 + i as i64 * 60_000) as f64,
+                base,
+                base + 2.0,
+                base - 1.0,
+                base + 1.0,
+                100.0,
+            ]);
+        }
+        bars
+    }
+
+    #[test]
+    fn issue_3731_repro_emits_force_overlay_plots_table_and_label() {
+        let bars = sample_bars(40);
+        let script = r#"//@version=6
+indicator("Drawing parity")
+plot(ta.rsi(close, 14))
+plot(ta.ema(close, 20), force_overlay=true)
+var t = table.new(position.top_right, 1, 1, force_overlay=true)
+if barstate.islast
+    table.cell(t, 0, 0, "Last", bgcolor=color.blue)
+    label.new(bar_index, high, "High", force_overlay=true)
+"#;
+        let raw = run_json(script, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "");
+        let v: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        assert_eq!(v["ok"], true, "{raw}");
+        assert_eq!(v["overlay"], false);
+        let plots = v["plots"].as_array().unwrap();
+        assert_eq!(plots.len(), 2);
+        assert_eq!(plots[0]["force_overlay"], false);
+        assert_eq!(plots[1]["force_overlay"], true);
+        let tables = v["tables"].as_array().unwrap();
+        assert_eq!(tables.len(), 1);
+        assert_eq!(tables[0]["position"], "top_right");
+        assert_eq!(tables[0]["force_overlay"], true);
+        assert_eq!(tables[0]["cells"][0]["text"], "Last");
+        assert_eq!(tables[0]["cells"][0]["bgcolor"], "#2196f3ff");
+        let labels = v["labels"].as_array().unwrap();
+        assert_eq!(labels.len(), 1);
+        assert_eq!(labels[0]["x"], 39);
+        assert_eq!(labels[0]["text"], "High");
+        assert_eq!(labels[0]["force_overlay"], true);
+        assert_eq!(v["unrendered"]["tables"], 0);
+        assert_eq!(v["unrendered"]["polylines"], 0);
+        assert_eq!(v["unrendered"]["linefills"], 0);
+    }
+
+    #[test]
+    fn table_update_merge_and_delete_leave_no_stale_output() {
+        let bars = sample_bars(10);
+        let updated = r#"//@version=6
+indicator("Table update", overlay=true)
+var t = table.new(position.bottom_left, 2, 2, bgcolor=color.black, border_color=color.gray, border_width=1)
+if bar_index == 0
+    table.cell(t, 0, 0, "Old")
+if barstate.islast
+    table.cell(t, 0, 0, "New", bgcolor=color.green, tooltip="Tip")
+    table.merge_cells(t, 0, 0, 1, 0)
+"#;
+        let v: serde_json::Value =
+            serde_json::from_str(&run_json(updated, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "")).unwrap();
+        assert_eq!(v["ok"], true);
+        let tables = v["tables"].as_array().unwrap();
+        assert_eq!(tables.len(), 1);
+        assert_eq!(tables[0]["position"], "bottom_left");
+        assert_eq!(tables[0]["cells"][0]["text"], "New");
+        assert_eq!(tables[0]["cells"][0]["colspan"], 2);
+        assert_eq!(tables[0]["cells"][0]["tooltip"], "Tip");
+
+        let deleted = r#"//@version=6
+indicator("Table delete", overlay=true)
+var t = table.new(position.top_right, 1, 1)
+if bar_index == 0
+    table.cell(t, 0, 0, "Temp")
+if barstate.islast
+    table.delete(t)
+"#;
+        let vd: serde_json::Value =
+            serde_json::from_str(&run_json(deleted, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "")).unwrap();
+        assert_eq!(vd["ok"], true);
+        assert_eq!(vd["tables"].as_array().unwrap().len(), 0);
+        assert_eq!(vd["unrendered"]["tables"], 0);
+    }
+
+    #[test]
+    fn polyline_create_and_delete_roundtrip() {
+        let bars = sample_bars(10);
+        let created = r#"//@version=6
+indicator("Polyline", overlay=false)
+if barstate.islast
+    pts = array.from(chart.point.from_index(2, 102.0), chart.point.from_index(5, 108.0), chart.point.from_index(8, 104.0))
+    polyline.new(pts, curved=true, closed=true, line_color=color.red, fill_color=color.new(color.blue, 80), line_width=2, force_overlay=true)
+"#;
+        let v: serde_json::Value =
+            serde_json::from_str(&run_json(created, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "")).unwrap();
+        assert_eq!(v["ok"], true, "{v}");
+        let polys = v["polylines"].as_array().unwrap();
+        assert_eq!(polys.len(), 1);
+        assert_eq!(polys[0]["curved"], true);
+        assert_eq!(polys[0]["closed"], true);
+        assert_eq!(polys[0]["width"], 2);
+        assert_eq!(polys[0]["force_overlay"], true);
+        assert_eq!(polys[0]["points"].as_array().unwrap().len(), 3);
+        assert_eq!(polys[0]["points"][0]["x"], 2);
+        assert_eq!(polys[0]["points"][1]["y"], 108.0);
+        assert_eq!(v["unrendered"]["polylines"], 0);
+
+        let deleted = r#"//@version=6
+indicator("Polyline delete", overlay=true)
+if barstate.islast
+    pts = array.from(chart.point.from_index(1, 100.0), chart.point.from_index(4, 105.0))
+    p = polyline.new(pts, line_color=color.red)
+    polyline.delete(p)
+"#;
+        let vd: serde_json::Value =
+            serde_json::from_str(&run_json(deleted, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "")).unwrap();
+        assert_eq!(vd["ok"], true, "{vd}");
+        assert_eq!(vd["polylines"].as_array().unwrap().len(), 0);
+        assert_eq!(vd["unrendered"]["polylines"], 0);
+    }
+
+    #[test]
+    fn linefill_create_update_delete_and_force_overlay() {
+        let bars = sample_bars(10);
+        let script = r#"//@version=6
+indicator("Linefill", overlay=false)
+if barstate.islast
+    l1 = line.new(2, 102.0, 8, 110.0, extend=extend.right, force_overlay=true)
+    l2 = line.new(2, 98.0, 8, 104.0, extend=extend.right, force_overlay=true)
+    lf = linefill.new(l1, l2, color.new(color.green, 80))
+    linefill.set_color(lf, color.new(color.blue, 70))
+"#;
+        let v: serde_json::Value =
+            serde_json::from_str(&run_json(script, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "")).unwrap();
+        assert_eq!(v["ok"], true, "{v}");
+        let fills = v["linefills"].as_array().unwrap();
+        assert_eq!(fills.len(), 1);
+        assert_eq!(fills[0]["force_overlay"], true);
+        assert_eq!(fills[0]["line1"]["x1"], 2);
+        assert_eq!(fills[0]["line1"]["extend"], "right");
+        assert_eq!(fills[0]["line2"]["y2"], 104.0);
+        assert_eq!(fills[0]["color"], "#2196f34d");
+        assert_eq!(v["unrendered"]["linefills"], 0);
+
+        let deleted = r#"//@version=6
+indicator("Linefill delete", overlay=true)
+if barstate.islast
+    l1 = line.new(1, 100.0, 5, 105.0)
+    l2 = line.new(1, 95.0, 5, 100.0)
+    lf = linefill.new(l1, l2, color.new(color.red, 80))
+    linefill.delete(lf)
+"#;
+        let vd: serde_json::Value =
+            serde_json::from_str(&run_json(deleted, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "")).unwrap();
+        assert_eq!(vd["ok"], true, "{vd}");
+        assert_eq!(vd["linefills"].as_array().unwrap().len(), 0);
+        assert_eq!(vd["unrendered"]["linefills"], 0);
+    }
 }

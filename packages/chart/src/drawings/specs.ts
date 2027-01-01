@@ -20,6 +20,7 @@ import {
   type GannRatioLine,
   type VolumeProfileStyle,
 } from './types'
+import { PARALLEL_CHANNEL_LEVEL_DEFAULTS } from './parallel-channel-defaults'
 
 // ── Factory level sets (decompiled from TV's line-tool bundles, 10/07/2026;
 //    colours re-checked live on TV 3.4.1 with properties().factoryDefaults(),
@@ -396,16 +397,7 @@ export function volumeProfileStyle(kind: DrawingKind, s: DrawingStyle): VolumePr
   return { ...volumeProfileDefaults(kind), ...s.vp }
 }
 
-/** Parallel channel (TV line-tool-parallel-channel v2): 7 levels, coeff =
- *  share of the p0 -> p2 offset; 0 / 0.5 / 1 visible, 0 and 1 solid 2px,
- *  0.5 dashed 1px, all tv-blue-500. */
-export const PARALLEL_CHANNEL_LEVEL_DEFAULTS: LevelDef[] = [-0.25, 0, 0.25, 0.5, 0.75, 1, 1.25].map((coeff, i) => ({
-  coeff,
-  color: BLUE,
-  visible: i === 1 || i === 3 || i === 5,
-  width: i === 1 || i === 5 ? 2 : 1,
-  style: i === 3 ? 'dashed' : 'solid',
-}))
+export { PARALLEL_CHANNEL_LEVEL_DEFAULTS }
 
 /** Pitchfan: the pitchfork ladder, except the visible 0.5 ray is cyan. */
 // TV 帮助页 https://www.tradingview.com/support/solutions/43000518143-pitchfan-drawing-tool/（2026-10-26 读）：前两点在趋势的两个极值、

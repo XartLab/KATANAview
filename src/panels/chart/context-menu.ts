@@ -9,6 +9,7 @@ import { drawingEntries, type DrawingMenuEnv } from './drawings/drawing-context-
 import { isCompare } from './appearance/compare'
 import { rescaledHint } from './appearance/adjust-mode'
 import { priceCopyText, priceLabel } from './copy-price'
+import { goToDateEntry, noData } from './menu-common'
 import { toggle } from './shared'
 
 // 图上右键菜单的项（#224，#1832 收拢）。结构照 TradingView 的图表菜单（2026-10-10 在实物上读过，菜单原文记在 #221）。
@@ -19,7 +20,7 @@ import { toggle } from './shared'
 // 重置视图 ｜ 复制价格 ｜ 告警与交易 ｜ 问 Agent（#786） ｜ 锁定纵向光标 ｜ 对象树 · 模板 · 导出图表数据 ｜ 删除 ｜ 设置。
 // 要碰图表实例、剪贴板的动作由 ChartBody 经 env 传进来，这里只排菜单（单测不用起图表）。
 
-export const noData = () => t`没有图表数据`
+export { goToDateEntry, noData }
 
 /** 菜单打开那一刻的现场：指针价、图上有没有载入的柱，和要碰图表实例、剪贴板的动作。 */
 export type ContextEnv = {
@@ -47,16 +48,6 @@ export type ContextEnv = {
   /** 右键落在指标、画线、策略信号上：给它加提醒（alerts/alert-menu.ts），排在最前面。 */
   alerts?: MenuEntry[]
 }
-
-/** 「转到日期」菜单项：工具条放不下时的 ⋮ 菜单用（右键菜单里没有，#1832）。 */
-export const goToDateEntry = (ctx: PanelContext, label = t`转到日期`): MenuEntry => ({
-  type: 'item',
-  label,
-  keys: hotkeyKeys('chart.goToDate'),
-  hint: ctx.instance.symbol ? undefined : noData(),
-  disabled: ctx.instance.symbol === null,
-  onSelect: () => ctx.openPanelDialog('goToDate'),
-})
 
 /**
  * 「删除 N 个指标」（照 TradingView 的 Remove N indicators）：N 是图上指标的个数，比较的品种不算（它们在图例里自己移除）；没有指标不出这一项。

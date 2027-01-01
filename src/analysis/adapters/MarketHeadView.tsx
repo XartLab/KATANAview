@@ -6,7 +6,7 @@ import type { Compared, MarketHead } from '../market-head-model'
 import '../../styles/market-head.css'
 
 // 看板报头（#3124）：一排格子，每格一个大数、一个能比的数，指数和成交额再画当天走势。
-// 昨天的数写在今天旁边；取不到的写「—」，原因在格头的 ⓘ 里。
+// 昨天的数写在今天旁边；取不到的写「—」；整排都没有数、或有表取不到时，下面写一行原因。
 
 const W = 100
 const H = 28
@@ -24,7 +24,16 @@ const percent = (value: number | null, digits = 2, sign = true) =>
   value === null ? '—' : `${sign && value > 0 ? '+' : ''}${value.toFixed(digits)}%`.replace('-', '−')
 const count = (value: number | null) => (value === null ? '—' : value.toLocaleString('en-US'))
 
-export function MarketHeadView({ head, stale }: { head: MarketHead; stale?: ReactNode }) {
+export function MarketHeadView({
+  head,
+  stale,
+  lack,
+}: {
+  head: MarketHead
+  stale?: ReactNode
+  /** 格里的「—」为什么空着，整排说一次；数还在路上、或都取到了不给。 */
+  lack?: ReactNode
+}) {
   const { t } = useLingui()
   const names = [t`上证指数`, t`深证成指`, t`创业板指`]
   const cell = (id: string, label: string, value: ReactNode, below: ReactNode, chart?: ReactNode) => (
@@ -144,6 +153,7 @@ export function MarketHeadView({ head, stale }: { head: MarketHead; stale?: Reac
       )}
       {head.mood !== null && cell('mood', t`情绪`, <b data-tone="warn">{Math.round(head.mood)}</b>, null)}
       {stale}
+      {lack && <p className="kc-mh-note">{lack}</p>}
     </div>
   )
 }

@@ -13,6 +13,9 @@ import { maxWorkers } from './scripts/test-workers.ts'
 
 const TEST_FILES = ['src/**/*.test.ts', 'src/**/*.test.tsx', 'packages/*/src/**/*.test.ts', 'scripts/**/*.test.ts']
 const ISOLATED = [
+  'src/panels/chart/small-chart-first-frame.test.ts',
+  'src/panels/editor/code-editor.test.ts',
+  'src/workspace/pane/PaneLayout.test.tsx',
   'packages/chart/src/render/footprint-gpu.test.ts',
   'src/workspace/compare/compare-store.test.ts',
   'src/ui/board-motion.test.ts',
@@ -40,6 +43,8 @@ const ISOLATED = [
   'src/analysis/script/study-rerun.test.ts',
   'src/analysis/board-density-catalog.test.tsx',
   'src/analysis/ladder-replay-catalog.test.tsx',
+  // vi.mock('./use-size')：共用 worker 里别的文件先导过视图或 use-size 时 mock 不生效，导致 SSR 尺寸恒为 0。
+  'src/analysis/adapters/keyboard-order.test.tsx',
   'src/workspace/log-writes.test.ts',
   'src/workspace/store.test.ts',
   // 换掉全局 window、document 测拖动的指针跟踪（#2280）；共用 worker 里别的文件留下的全局状态让它在 CI 上红（run 45082693842）。
@@ -65,6 +70,7 @@ const ISOLATED = [
   'src/agent/all-prices-acceptance.test.ts',
   // 在测试里起 Vite 开发服务器的：关掉以后模块图仍留在内存里（共用 worker 里实测 react-dom 源码留了 9 份），
   // 单独的 worker 跑完就整个回收。新写这类测试也列进来。
+  'src/shell/TradeDesk.test.tsx',
   'src/shell/TrialBar.test.tsx',
   'src/shell/agents/TodayProvider.test.tsx',
   'src/shell/connections/ConnectionsDialog.test.tsx',
@@ -75,6 +81,8 @@ const ISOLATED = [
   'src/panels/run-center/PlanLevelsDialog.test.tsx',
   'src/panels/inbox/inbox-body.test.ts',
   'src/panels/alice-session/ToolCard.test.tsx',
+  'src/panels/alice-session/AliceSessionBody.test.tsx',
+  'src/panels/alice-session/ChatThread.test.tsx',
   'src/panels/chart/ashare-chart.test.ts',
 ]
 // 计时门限的性能测试：门限按安静机器上的热读定（见各文件开头），跟其余几百个文件并发跑时会被抢 CPU。
@@ -167,7 +175,7 @@ export default defineConfig({
     // CI 上另写一份 JUnit（junit-reports/ 已在 .gitignore），自托管 runner 的 ci-pool 靠它认出每条单测的红绿与偶发失败。
     reporters: process.env.CI ? ['default', ['junit', { outputFile: 'junit-reports/junit-unit.xml' }]] : ['default'],
     // 每个测试文件开始前切回中文（src/i18n/test-locale.ts 写了为什么）。
-    setupFiles: ['scripts/test-html-element.ts', 'src/i18n/test-locale.ts'],
+    setupFiles: ['scripts/test-real-timers.ts', 'scripts/test-html-element.ts', 'src/i18n/test-locale.ts'],
     // 断言里的时刻按 UTC 写（CI 的 Linux 机器就是 UTC）；本机在别的时区会红，固定下来。
     // 外面环境里设的引擎地址不带进测试：要连引擎的用例自己给地址。
     env: { TZ: 'UTC', KATANA_ENGINE_URL: 'off', KATANA_TDX_ROOTS: '', ...(TEST_TMPDIR && { TMPDIR: TEST_TMPDIR }) },
@@ -272,6 +280,8 @@ export default defineConfig({
       'agentskills.patches/**',
       // 录下的新闻服务响应，原样存（scripts/record-news-fixtures.mjs 写出，重录要得到同样的字节）
       'e2e/fixtures/news/*.json',
+      // 从平台函数表生成（UPDATE_MCP_CONTRACT=1 跑 src/agent/mcp-contract.test.ts），按字节比对
+      'docs/architecture/mcp-tools.contract.json',
     ],
   },
   // 代码检查（Oxlint，带类型信息，#188）。默认规则加 React 插件；关掉的写明为什么。

@@ -142,6 +142,10 @@ msgstr "AI-generated, for reference only. Not investment advice."
 msgid "AI 财务分析 · {where}"
 msgstr ""
 
+#: src/panels/alice-session/agent-name.ts
+msgid "MCP 对话"
+msgstr ""
+
 #: src/panels/alice-session/SessionHistory.tsx
 msgid "上一轮出错了"
 msgstr "The last turn failed"
@@ -291,6 +295,10 @@ msgid "参数（加到图上后在图层设置里调）："
 msgstr "Inputs (adjust them in the layer settings once it's on the chart):"
 
 #: src/panels/alice-session/ChatComposer.tsx
+msgid "发给 {recipient} · MCP"
+msgstr ""
+
+#: src/panels/alice-session/ChatComposer.tsx
 msgid "发送"
 msgstr "Send"
 
@@ -360,8 +368,12 @@ msgid "图表（未选品种）"
 msgstr "Chart (no instrument)"
 
 #: src/panels/alice-session/AliceSessionBody.tsx
-msgid "在「连接」里打开 OpenAlice，这里就能跟它对话。它说的只是建议，不能下单。"
-msgstr "Open OpenAlice in Connections to chat with it here. What it says is only a suggestion; it cannot place orders."
+msgid "在「连接 › Agent」里选择对话助手，或指定一个 MCP 收件人。"
+msgstr ""
+
+#: src/panels/alice-session/AliceSessionBody.tsx
+msgid "在面板里选「问 Agent」，补充问题后发送。"
+msgstr ""
 
 #: src/panels/alice-session/ToolStep.tsx
 msgid "失败"

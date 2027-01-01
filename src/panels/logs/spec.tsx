@@ -7,10 +7,11 @@ import { DropdownTool } from '../kit/toolbar/MenuEntries'
 import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { LevelToggle } from './LevelToggle'
-import { LogsSettingsDialog } from './LogsSettingsDialog'
 import { LogSearch } from './LogSearch'
 import { levelOptions, sourceOptions, activeLevels, exportFile, toggleLevel } from './logs-view'
-import { lazyBody } from '../kit/lazy-body'
+import { lazyBody, lazyDialog } from '../kit/lazy-body'
+
+const LogsSettingsDialog = lazyDialog(() => import('./LogsSettingsDialog'), 'LogsSettingsDialog')
 
 const LogsBody = lazyBody(() => import('./LogsBody'), 'LogsBody')
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openConnectionWindow } from './journeys/app'
 import { test as base, expect, type Page, type WebSocketRoute } from '@playwright/test'
 import { laneClient, type Lane } from './lanes'
 import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
@@ -58,8 +59,7 @@ async function walk(page: Page, lane: Lane, from: number, step: number, done: ()
 async function openLimitUp(page: Page) {
   await openApp(page)
   await page.getByRole('button', { name: '连接模拟行情' }).click()
-  await page.getByRole('button', { name: /个连接/ }).click()
-  await page.getByRole('button', { name: '管理连接…' }).click()
+  await openConnectionWindow(page)
   const dialog = connectionDialog(page)
   const paper = await openPaperForm(dialog)
   await paper.getByRole('textbox', { name: '模拟账户名' }).fill('打板练习')

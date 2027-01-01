@@ -154,4 +154,23 @@ describe('品种目录逐源取（#717）', () => {
     await load('service:binance')
     expect(sourceHealth.get('binance')).toBeUndefined()
   })
+
+  it('部分源拉取失败后，60 秒内再次请求目录只重拉失败的源、不重拉已成功的源（#2798）', async () => {
+    const simCalls = vi.fn(() => Promise.resolve(sim))
+    answers.set('service:binance', () => Promise.reject(new Error('暂时断开')))
+    answers.set('service:sim', simCalls)
+    const first = await module.awaitDirectory(CONNECTIONS)
+    expect(first.status).toBe('ready')
+    expect(first.failures.map((item) => item.source)).toEqual(['service:binance'])
+    expect(simCalls).toHaveBeenCalledTimes(1)
+
+    const binanceCalls = vi.fn(() => Promise.resolve(binance))
+    answers.set('service:binance', binanceCalls)
+    const next = await module.awaitDirectory(CONNECTIONS)
+    expect(binanceCalls).toHaveBeenCalledTimes(1)
+    expect(simCalls).toHaveBeenCalledTimes(1)
+    expect(next.failures).toEqual([])
+    expect(next.byRef.has('BTCUSDT.BINANCE')).toBe(true)
+    expect(next.byRef.has(sim.instruments[0].ref)).toBe(true)
+  })
 })

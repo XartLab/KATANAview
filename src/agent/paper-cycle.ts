@@ -3,7 +3,13 @@ import { t } from '@lingui/core/macro'
 import { normalize, parseDec, type Account, type Order } from '@katanaview/ledger'
 import { readCapabilities, subscribeCapabilities } from '../connections/connect/connection-capabilities'
 import type { ConsoleController } from '../workspace/store'
-import type { OpContext } from './ops'
+
+type PaperCycleContext = {
+  controller: ConsoleController
+  agent: string
+  proposalId?: string
+  invalidated?: boolean
+}
 
 const active = new WeakSet<ConsoleController>()
 const once = { resendOnDisconnect: false }
@@ -43,7 +49,7 @@ function watchCycle(controller: ConsoleController, agent: string, interrupt: () 
   }
 }
 
-export function watchPendingPaperCycle(ctx: OpContext, id: string) {
+export function watchPendingPaperCycle(ctx: PaperCycleContext, id: string) {
   const unwatch = watchCycle(ctx.controller, ctx.agent, () => {
     ctx.invalidated = true
   })
@@ -75,7 +81,7 @@ export function paperCycleSummary(
 }
 
 export async function runPaperCycle(
-  { controller, agent, proposalId, invalidated }: OpContext,
+  { controller, agent, proposalId, invalidated }: PaperCycleContext,
   account: string,
   instrument: string,
   qty: string,

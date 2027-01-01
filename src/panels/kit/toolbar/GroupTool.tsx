@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { LINK_GROUPS } from '@katana-ui/react'
-import { Led } from '../../../ui/Led'
+import { LinkMark } from '../../../ui/LinkMark'
 import { DropdownTool } from './MenuEntries'
 import { useContext } from 'react'
 import { LinkMembersContext, LinkMainContext, SymbolYieldedContext } from '../link-main'
@@ -78,7 +78,7 @@ export function GroupTool({
       label={
         <>
           <SymbolFlash count={yielded ? flash : 0} group={group} />
-          <Led bare group={group} label={group ? t`联动组 ${group}` : t`不联动`} />
+          <LinkMark group={group} label={group ? t`联动组 ${group}` : t`不联动`} />
           {/* 组字母跟颜色一起写出来：只靠颜色分组，色弱的人分不出 A 与 C，看别的面板时也不知道是哪一组（#1647）。 */}
           <span className="kc-group-letter" aria-hidden="true">
             {group ?? '–'}

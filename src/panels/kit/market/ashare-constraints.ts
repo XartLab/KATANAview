@@ -2,10 +2,27 @@
 import type { Instrument } from '@katanaview/market/instruments'
 import { rulesFor } from '@katanaview/market/rules'
 import type { AshareConstraints } from '../../../connections/sources/research'
-import type { RunConstraints } from '../order/strategy-runs'
 
 // 图上策略的 A 股约束（#2170）：规则从规则表（market/rules.ts 的 rulesFor：T+1、涨跌幅、申报单位）取，
 // 费率从模拟盘默认值（execution/paper-defaults.ts 的 PAPER_DEFAULTS.ashare）取，不在这里另抄一份数。服务只照着算（research/route.ts）。
+
+/**
+ * A 股约束这一次有没有用上（#2170）：applied 是用上了（规则的数值与来源写在报告里）；off 写原因：
+ * not-ashare 品种不是 A 股（没有交易所规则）、user 用户在回测面板里关了、engine 这个引擎（Pine，外部 WASM）不支持。
+ */
+export type RunConstraints =
+  | {
+      kind: 'applied'
+      settlement: 'T+0' | 'T+1'
+      /** 最后一根适用的涨跌幅。 */
+      priceLimitPercent: number | null
+      /** 涨跌幅随日期变化的分段（按规则表的日期分层，如 ST 主板 2026-07-06 起由 5% 改 10%）；一段都没有是整段同一个幅度。 */
+      limitSchedule: { from: number; percent: number | null }[]
+      lot: { min: number; step: number }
+      /** 图上的价格是复权价：涨跌停价按复权价算，会偏（报告里写明）。 */
+      adjusted: boolean
+    }
+  | { kind: 'off'; reason: 'not-ashare' | 'user' | 'engine' }
 
 /** 沪深北三个场所：只有这些品种有 A 股的成交约束与沪深 300 基准。 */
 export const ASHARE_VENUES: readonly string[] = ['XSHG', 'XSHE', 'BJSE']

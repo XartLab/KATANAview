@@ -56,7 +56,7 @@ export type ServiceHistoryCache = {
   /** 仓库对象（打不开或没有数据目录是 null）；等它开好。 */
   warehouse: Promise<Warehouse | null>
   /**
-   * 数据目录的写权限（write-lock.ts）：数据目录里别的存档（A 股每日存档、日序列、盘中分钟序列）都照它决定写不写，每次写的时候现问。
+   * 数据目录的写权限（write-lock.ts）：数据目录里别的存档（A 股每日存档、日序列、盘中分钟序列、板块盘中快照、日线存档与缺失表、衍生品存档）都照它决定写不写，每次写的时候现问。
    * 只看这个进程拿着锁没有，仓库打不开（VERSION 不认识）不影响；没有数据目录、还没拿到、已经关掉时不可写。
    */
   writeLock: WriteLock
@@ -95,6 +95,30 @@ export function createServiceHistoryCache(
   const now = options.now ?? (() => Date.now())
   let stopAshare: { stop(): void } | undefined
   let backfill: Backfill | undefined
+  let closed = false
+  let activating: Promise<void> | undefined
+
+  /** 拿到写锁（启动即拿到，或之后接过锁）后清旧块缓存并起回补（#3478）。 */
+  const startWriting = async (warehouse: Warehouse) => {
+    if (closed || backfill || !dataDir) return
+    await removeLegacyHistory(dataDir, (message) => log?.(message))
+    if (closed || backfill || warehouse.readOnly) return
+    if (options.backfill !== false) {
+      backfill = createBackfill({
+        warehouse,
+        sourceOf: (series) =>
+          series.source ? createFeedBackfillSource(feeds, series.source, accepts.get(series.source)) : undefined,
+        now,
+        log,
+        onReport: (report) => {
+          log?.(`仓库回补：补了 ${report.filled.length} 段，跳过 ${report.skipped.length} 个序列`)
+          options.onBackfill?.(report)
+        },
+      })
+      stopAshare = scheduleAshareSettle(backfill, ASHARE_SOURCE_ID, now)
+      backfill.trigger('startup')
+    }
+  }
 
   // 先拿锁再开仓库：仓库打不开，拿着锁的话数据目录里别的存档照样能写。
   const locking = dataDir
@@ -112,29 +136,15 @@ export function createServiceHistoryCache(
         dir: join(dataDir, 'warehouse'),
         now: options.now,
         lock,
+        onTakeOver: (taken) => {
+          if (!closed) activating = startWriting(taken)
+        },
         log,
       })
     } catch (error) {
       log?.('本地仓库打不开，这次历史只放在内存里', error)
     }
-    if (warehouse && !warehouse.readOnly) {
-      await removeLegacyHistory(dataDir, (message) => log?.(message))
-      if (options.backfill !== false) {
-        backfill = createBackfill({
-          warehouse,
-          sourceOf: (series) =>
-            series.source ? createFeedBackfillSource(feeds, series.source, accepts.get(series.source)) : undefined,
-          now,
-          log,
-          onReport: (report) => {
-            log?.(`仓库回补：补了 ${report.filled.length} 段，跳过 ${report.skipped.length} 个序列`)
-            options.onBackfill?.(report)
-          },
-        })
-        stopAshare = scheduleAshareSettle(backfill, ASHARE_SOURCE_ID, now)
-        backfill.trigger('startup')
-      }
-    }
+    if (warehouse && !warehouse.readOnly) await startWriting(warehouse)
     return warehouse
   })()
 
@@ -225,11 +235,13 @@ export function createServiceHistoryCache(
     cache,
     writeLock: {
       held: () => lock?.held() ?? false,
-      // 刚启动、头一次还没试完的，等它有结果再说。
-      write: async (task) => (await locking)?.write(task),
+      // 刚启动、头一次还没试完的，等它有结果再说；已拿到锁时同步登记，关闭不会漏等。
+      write: (task) => (lock ? lock.write(task) : locking.then((found) => found?.write(task))),
     },
     warehouse: ready,
-    backfill: ready.then(() => backfill),
+    get backfill() {
+      return ready.then(() => activating).then(() => backfill)
+    },
     sourceOf: (source) => createFeedBackfillSource(feeds, source, accepts.get(source)),
     reconnected(source) {
       backfill?.trigger('reconnected', source)
@@ -247,8 +259,10 @@ export function createServiceHistoryCache(
     },
     trades,
     async close() {
+      closed = true
       const warehouse = await ready
       const settle = async () => {
+        await activating
         stopAshare?.stop()
         backfill?.stop()
         await backfill?.idle()

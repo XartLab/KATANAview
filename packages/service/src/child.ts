@@ -83,6 +83,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
         widgets: production.widgets,
         packs: production.packs,
         backup: production.backup,
+        dataDir,
         ashareRouting: production.ashareRouting,
         historyCache: production.historyControl,
       })

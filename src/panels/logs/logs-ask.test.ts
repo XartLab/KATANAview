@@ -21,7 +21,7 @@ afterAll(() => activateLocale('zh-CN'))
 describe('日志摘要', () => {
   it('级别、来源、毫秒时间带时区，正文另起一行', () => {
     expect(logAskText(entry(), 'Asia/Shanghai')).toBe(
-      ['[日志] 警告 · Agent 连接 · 2026-10-24 09:47:12.123（UTC+8）', '连不上 OpenAlice：connection refused'].join(
+      ['[日志 #1] 警告 · Agent 连接 · 2026-10-24 09:47:12.123（UTC+8）', '连不上 OpenAlice：connection refused'].join(
         '\n',
       ),
     )

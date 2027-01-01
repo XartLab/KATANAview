@@ -8,12 +8,15 @@ import { iconButtonClass } from '../../ui/IconButton'
 // 盖在连接列表上的窄窗：填 Key、改设置都用它。长相照 OKX 给 TradingView 的授权页
 // （大标志居中、标题、内容、一个整宽按钮，2026-12-30 看）。
 export function ConnectWindow({
+  open = true,
   title,
   logo,
   wide = false,
   onClose,
   children,
 }: {
+  /** 单独开的窗（开模拟账户）传进来，关窗时照常收起；盖在列表上的窄窗挂着就是开的。 */
+  open?: boolean
   title: string
   logo?: ReactNode
   /** 放代码和表格的（自定义 API）要宽一些。 */
@@ -23,7 +26,7 @@ export function ConnectWindow({
 }) {
   const { t } = useLingui()
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent
         className="kc-conn-window"
         overlayClassName="kc-conn-veil"

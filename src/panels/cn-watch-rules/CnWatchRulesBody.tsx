@@ -35,6 +35,7 @@ import {
   EVENT_NAMES,
   goneWatchlist,
   grouped,
+  hitChartTarget,
   KIND_NAMES,
   rememberCreatedRule,
   SCOPE_NAMES,
@@ -332,10 +333,12 @@ export function CnWatchRulesBody({ ctx: _ctx }: { ctx: PanelContext }) {
   const ruleName = (rule: CnWatchRule) =>
     rule.builtin ? (rule.builtin === 'board' ? i18n(BOARD_RULE_NAME) : i18n(EVENT_NAMES[rule.builtin])) : rule.name
 
-  /** 最近判定那一格：结论的小标签（与判的时刻），下面一句原因。窄面板里它是规则那一格的第三行。 */
+  /** 最近判定那一格：结论的小标签（与判的时刻），下面一句原因；命中了具体股票时点一下直接看图。窄面板里它是规则那一格的第三行。 */
   const checkCell = (rule: CnWatchRule) => {
-    const { check } = statusOf(rule)
+    const { check, last } = statusOf(rule)
     const state = check?.state ?? 'waiting'
+    const hit = hitChartTarget(rule, last)
+    const reason = reasonOf(rule)
     return (
       <span className="kc-cnw-check" data-state={state}>
         <span className="kc-cnw-check-head">
@@ -343,10 +346,33 @@ export function CnWatchRulesBody({ ctx: _ctx }: { ctx: PanelContext }) {
             {check ? i18n(STATE_NAMES[state]) : t`未判`}
           </Tag>
           {check && state !== 'fired' && <span className="kc-cnw-time">{formatTime(check.at)}</span>}
+          {hit && state !== 'fired' && (
+            <Button
+              variant="link"
+              size="sm"
+              className="kc-cnw-hit"
+              title={`${formatTime(hit.at)} ${hit.name} (${hit.symbol})`}
+              onClick={() => host.showAlertOnChart(hit.symbol, hit.at)}
+            >
+              {hit.name}
+            </Button>
+          )}
         </span>
-        <span className="kc-cnw-sub" title={reasonOf(rule)}>
-          {reasonOf(rule)}
-        </span>
+        {hit && state === 'fired' ? (
+          <Button
+            variant="link"
+            size="sm"
+            className="kc-cnw-sub kc-cnw-hit"
+            title={reason}
+            onClick={() => host.showAlertOnChart(hit.symbol, hit.at)}
+          >
+            {reason}
+          </Button>
+        ) : (
+          <span className="kc-cnw-sub" title={reason}>
+            {reason}
+          </span>
+        )}
       </span>
     )
   }

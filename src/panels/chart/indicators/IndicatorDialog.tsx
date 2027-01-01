@@ -41,14 +41,13 @@ import {
   placementName,
   indicatorDef,
   needName,
-  needOf,
   presetsFor,
-  requirementOf,
   searchIndicators,
   type IndicatorCategory,
   type IndicatorDef,
   type IndicatorPreset,
 } from './indicators'
+import { needOf, requirementOf } from './indicator-needs'
 import { pointerPick } from '../../../ui/hover-props'
 
 // 指标库照 OpenMarket 的浮层搜索：顶部收藏 / 构建、大搜索框、来源（内置 / 我的脚本）、分类小标签、发现 / 全部。
@@ -357,7 +356,9 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
             ))}
           </div>
         )}
-        {(strategies || source === 'scripts') && <ScriptImports open={openBuilder} onError={showError} />}
+        {(strategies || source === 'scripts') && (
+          <ScriptImports open={openBuilder} onError={showError} template={strategies ? 'strategy' : 'indicator'} />
+        )}
         {files.deleted && (
           <div role="status" className="kc-ib-status">
             {t`已删除 ${files.deleted.saved.name}`} <Button size="sm" onClick={files.undo}>{t`撤销`}</Button>

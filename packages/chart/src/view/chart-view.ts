@@ -40,6 +40,7 @@ import {
 import { drawMain } from '../render/main-layer'
 import { drawOverlay } from '../render/overlay-layer'
 import { axisWidthFor, pillFont, studyLabelName } from '../render/price-labels'
+import { forcedStudyOutput, paneStudyOutput } from '../studies/overlay-split'
 import { localizeOutput } from '../studies/study-labels'
 import { emptyOutput, type StudyInputsEvent } from '../studies/types'
 import { paneCursor } from './cursors'
@@ -348,18 +349,41 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       format: model.paneFormat(pane),
       main: pane === model.mainPane,
       collapsed: pane.collapsed,
-      // 主图这一格：叠加的指标，加上不占副图的（#1123，只在主图打标记的），它们的标记与图例都在主图。
-      studies: (pane.study
-        ? [pane.study]
-        : pane.series
-          ? []
-          : model.studies.filter((state) => !model.studyOwnsPane(state))
-      ).map((state) => ({
-        id: state.spec.id,
-        name: state.def.short,
-        output: localizeOutput(model.options.localization.labels, state.output ?? emptyOutput()),
-        visible: state.spec.visible !== false,
-      })),
+      // 主图这一格：叠加的指标、不占副图的指标（#1123），以及副图指标里强制叠到主图的部分（force_overlay）。
+      studies: (() => {
+        if (pane.study) {
+          const output = paneStudyOutput(pane.study.output ?? emptyOutput())
+          return [
+            {
+              id: pane.study.spec.id,
+              name: pane.study.def.short,
+              output: localizeOutput(model.options.localization.labels, output),
+              visible: pane.study.spec.visible !== false,
+            },
+          ]
+        }
+        if (pane.series) return []
+        const list: PaneView['studies'][number][] = model.studies
+          .filter((state) => !model.studyOwnsPane(state))
+          .map((state) => ({
+            id: state.spec.id,
+            name: state.def.short,
+            output: localizeOutput(model.options.localization.labels, state.output ?? emptyOutput()),
+            visible: state.spec.visible !== false,
+          }))
+        for (const state of model.studies) {
+          if (!model.studyOwnsPane(state) || !state.output) continue
+          const forced = forcedStudyOutput(state.output)
+          if (!forced) continue
+          list.push({
+            id: state.spec.id,
+            name: state.def.short,
+            output: localizeOutput(model.options.localization.labels, forced),
+            visible: state.spec.visible !== false,
+          })
+        }
+        return list
+      })(),
     }))
   }
 

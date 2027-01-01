@@ -16,6 +16,7 @@ import { Badges } from '../../ui/Badges'
 import { CompareBar, KeyStats, PerformanceStrip, SymbolInfo } from '@katana-ui/react/quotes'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { usePanelHost } from '../kit/host'
+import { openSymbolOnChart } from '../kit/symbol/open-symbol-on-chart'
 import { symbolCode, symbolTip } from '../kit/symbol/symbol-identity'
 import { MARKET_STATUS_LED, marketStatusName, marketStatusTitle, quoteDelayText } from '../kit/market/market-status'
 import { formatCompact } from '@katana-ui/react/quant'
@@ -68,12 +69,13 @@ import { FinAiProvider } from '../kit/fin-ai/FinAiProvider'
 
 export function SymbolDetailsBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
+  const host = usePanelHost()
   const resolved = useResolvedSymbol(ctx.instance.symbol)
   // 上一只 / 下一只（#2720）：在同一联动组的来源列表（自选）里按它此刻显示的顺序切；换品种走面板动作，同组的面板跟着换。
   // 放在就绪判断外面：切到没连接、已下架的品种（空态）时导航与 [ ] 还在，能接着往下切或退回去（#2722 审查）。
   const position = useSequencePosition(ctx.instance.group, ctx.instance.symbol)
   const go = (next: string | null) => {
-    if (next !== null) ctx.dispatch({ type: 'symbol', symbol: next })
+    if (next !== null) openSymbolOnChart(ctx, host, next)
   }
   // [ 与 ] 只在焦点在这一格里时接（tabIndex=-1 让点到详情里也能拿到焦点）；在输入框里、带修饰键时不接。
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {

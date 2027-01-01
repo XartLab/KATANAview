@@ -6,6 +6,7 @@
 import { join } from 'node:path'
 import { MAIN_PRINCIPAL, type Principal } from '../access.ts'
 import type { PageCallsService } from '../page-calls/queue.ts'
+import { createMailbox, type Mailbox } from './mailbox.ts'
 import { createTokenStore, type TokenStore } from './tokens.ts'
 import { createToolsStore, type ToolsStore } from './tools.ts'
 
@@ -15,22 +16,29 @@ export const WINDOW_MS = 3000
  * 减 10 秒余量，让 Agent 先收到我们的原因而不是它自己的超时（0060 第 1 节，2026-11-24 读 SDK 1.32.2）。 */
 export const REPLY_MS = 50_000
 
-export type McpScope = { tokens: TokenStore; tools: ToolsStore }
+export type McpScope = { tokens: TokenStore; tools: ToolsStore; mailbox: Mailbox }
 
 /** 可调项（测试里压小）。 */
-export type McpTuning = { windowMs?: number; replyMs?: number; now?: () => number }
+export type McpTuning = { windowMs?: number; replyMs?: number; keepAliveMs?: number; now?: () => number }
 
 export type McpService = {
   readonly pageCalls: PageCallsService
   readonly windowMs: number
   readonly replyMs: number
+  /** 通知流的心跳间隔；不给用 SDK 的默认 15 秒（Node 的 fetch 5 分钟收不到数据就断流）。 */
+  readonly keepAliveMs?: number
   /** 服务的时钟（测试里可换）：限流的响应头按它算「多少秒后回满」。 */
   readonly now: () => number
   of(principal: Principal): McpScope
   /** 认一个出示的令牌：对上了回令牌名与发它的范围。 */
   resolve(presented: string): { name: string; principal: Principal } | null
+  close(): void
   /** 范围没了（测试车道清理）；main 的不动。 */
   detach(principal: Principal): void
+  /**
+   * 在关闭服务或清理测试车道之前，通知路由关掉对应的 MCP 会话。
+   */
+  readonly detachHooks: Set<(principal: Principal) => void>
 }
 
 export function createMcpService(options: {
@@ -42,19 +50,24 @@ export function createMcpService(options: {
   const scopes = new Map<Principal, McpScope>()
   const open = (principal: Principal): McpScope => {
     const dir = principal === MAIN_PRINCIPAL ? options.dataDir : undefined
+    const tokens = createTokenStore({ ...(dir ? { path: join(dir, 'mcp-tokens.json') } : {}), now })
     const scope: McpScope = {
-      tokens: createTokenStore({ ...(dir ? { path: join(dir, 'mcp-tokens.json') } : {}), now }),
+      tokens,
       tools: createToolsStore(dir ? { path: join(dir, 'mcp-tools.json') } : {}),
+      mailbox: createMailbox({ now, tokens, ...(dir ? { path: join(dir, 'mcp-chat.sqlite') } : {}) }),
     }
     scopes.set(principal, scope)
     return scope
   }
   // main 的令牌要在第一个请求之前就读进来：/mcp 是靠令牌认出范围的。
   open(MAIN_PRINCIPAL)
+  const detachHooks = new Set<(principal: Principal) => void>()
   return {
+    detachHooks,
     pageCalls: options.pageCalls,
     windowMs: options.tuning?.windowMs ?? WINDOW_MS,
     replyMs: options.tuning?.replyMs ?? REPLY_MS,
+    keepAliveMs: options.tuning?.keepAliveMs,
     now,
     of: (principal) => scopes.get(principal) ?? open(principal),
     resolve(presented) {
@@ -64,8 +77,18 @@ export function createMcpService(options: {
       }
       return null
     },
+    close() {
+      for (const [principal, scope] of scopes) {
+        for (const hook of detachHooks) hook(principal)
+        scope.mailbox.dispose()
+      }
+      scopes.clear()
+    },
     detach(principal) {
-      if (principal !== MAIN_PRINCIPAL) scopes.delete(principal)
+      if (principal === MAIN_PRINCIPAL) return
+      for (const hook of detachHooks) hook(principal)
+      scopes.get(principal)?.mailbox.dispose()
+      scopes.delete(principal)
     },
   }
 }

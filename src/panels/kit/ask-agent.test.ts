@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import type { PanelHost } from './host'
 import {
@@ -10,11 +10,12 @@ import {
   draftInput,
   focusAgentInput,
   isAskAgentKey,
+  panelQuestion,
   postDraft,
   takeDraft,
 } from './ask-agent'
 import { isTextEntry } from '../../hotkeys/match'
-import type { ShellDialog } from './types'
+import type { PanelContext, ShellDialog } from './types'
 
 // 「问 Agent」（#786）：快捷键只在不打字时触发；没连 Agent 时打开连接里的 Agent 一栏，不报错；摘要文字的短暂通道。
 
@@ -35,6 +36,11 @@ beforeAll(() => activateLocale('zh-CN'))
 afterAll(() => activateLocale('zh-CN'))
 
 describe('Ctrl+I 在文字输入框里不触发', () => {
+  beforeEach(() => {
+    vi.stubGlobal('navigator', { platform: 'Linux' })
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
   it('图表、表格、页面本身上按 Ctrl+I 是「问 Agent」', () => {
     expect(isAskAgentKey(key(node('DIV')))).toBe(true)
     expect(isAskAgentKey(key(node('CANVAS')))).toBe(true)
@@ -54,6 +60,10 @@ describe('Ctrl+I 在文字输入框里不触发', () => {
     expect(isAskAgentKey(key(node('DIV'), { ctrlKey: false }))).toBe(false)
     expect(isAskAgentKey(key(node('DIV'), { key: 'k', code: 'KeyK' }))).toBe(false)
     expect(isAskAgentKey(key(node('DIV'), { ctrlKey: true, shiftKey: true }))).toBe(false)
+    vi.stubGlobal('navigator', { platform: 'MacIntel' })
+    expect(isAskAgentKey(key(node('CANVAS')))).toBe(false)
+    expect(isAskAgentKey(key(node('CANVAS'), { ctrlKey: false, metaKey: true }))).toBe(true)
+    expect(isAskAgentKey(key(node('TEXTAREA'), { ctrlKey: false, metaKey: true }))).toBe(false)
   })
 })
 
@@ -103,6 +113,39 @@ describe('askAgent', () => {
   })
 })
 
+describe('指着面板问 Agent', () => {
+  const ctx = (kind: string) =>
+    ({
+      workspaceId: 'ws-2',
+      instance: { id: 'w7', kind, symbol: 'BTCUSDT-PERP.OKX', group: 'A', title: '不传用户自定义标题' },
+      settings: { timeframe: 'H1', account: '不传账户设置' },
+    }) as unknown as PanelContext
+
+  it('同组换品种后，草稿仍然指向原工作区和选中时的合约；不复制整个面板设置', () => {
+    const chart = ctx('chart')
+    const picked = panelQuestion(chart, '09:00 开 123.45')
+    chart.instance.symbol = 'BTCUSDT.BINANCE'
+    postDraft('chat', picked)
+    const draft = draftFor('chat')!
+    expect(draft.text).toContain('ws-2')
+    expect(draft.text).toContain('w7')
+    expect(draft.text).toContain('BTCUSDT-PERP.OKX')
+    expect(draft.text).toContain('09:00 开 123.45')
+    expect(draft.text).not.toMatch(/BINANCE|不传/)
+    takeDraft('chat', draft.id)
+  })
+
+  it('账户级表不把联动品种当成交品种；选区文字只带定位引用，不另带权限目标', () => {
+    const trade = panelQuestion(ctx('trades'), '卖出 ETHUSDT.P')
+    expect(trade).not.toContain('BTCUSDT')
+    expect(trade).toContain('卖出 ETHUSDT.P')
+    expect(trade).toContain('ws-2')
+    const book = panelQuestion(ctx('orderBook'), '订单簿')
+    expect(book).toContain('订单簿')
+    expect(book).toContain('ws-2')
+  })
+})
+
 describe('摘要文字的短暂通道', () => {
   it('留给哪个面板就只有它读得到；取走后没有了', () => {
     postDraft('w1', 'a')
@@ -112,6 +155,13 @@ describe('摘要文字的短暂通道', () => {
     expect(draftFor('w1')).toBeNull()
   })
 
+  it('同一面板先后问两次：两段文字都留着', () => {
+    postDraft('compare', '成交')
+    postDraft('compare', 'K 线')
+    const draft = draftFor('compare')!
+    expect(draft.text).toBe('成交\nK 线')
+    takeDraft('compare', draft.id)
+  })
   it('同一段文字再问一次是新的一份；拿着旧 id 来取不会取走新的', () => {
     postDraft('w1', 'a')
     const first = draftFor('w1')!
@@ -126,12 +176,12 @@ describe('摘要文字的短暂通道', () => {
 })
 
 describe('扩展部件来的话', () => {
-  it('输入框里标明来源，接在用户已经写的内容后面；自己人的话整段替换', () => {
+  it('扩展标明来源，选区和扩展都不覆盖用户已经写的内容', () => {
     expect(draftInput('我先写了一句', { text: '看看这个', source: 'Movers' })).toBe(
       '我先写了一句\n[来自扩展 Movers] 看看这个',
     )
     expect(draftInput('', { text: '看看这个', source: 'Movers' })).toBe('[来自扩展 Movers] 看看这个')
-    expect(draftInput('旧的', { text: '[图表] x', source: null })).toBe('[图表] x')
+    expect(draftInput('旧的', { text: '[图表] x', source: null })).toBe('旧的\n[图表] x')
   })
   it('草稿带着来源', () => {
     postDraft('w9', '文字', 'Movers')

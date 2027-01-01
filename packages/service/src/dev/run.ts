@@ -458,7 +458,7 @@ async function main() {
     log: (message, error) => console.error(`[refresh] ${message}`, error ?? ''),
   })
   // 板块盘中快照只开一份：外面的 withBoardIntraday 写，A 股连接器的板块异动读（board-ranks.ts）。
-  const boardIntraday = createBoardIntradayStore(dataDir ? { dataDir } : {})
+  const boardIntraday = createBoardIntradayStore({ dataDir, writer: history.writeLock })
   const ashare = ashareFromEnv(
     process.env,
     dataDir,
@@ -644,6 +644,7 @@ async function main() {
     ...(monitorService ? { monitor: mainOnly(monitorService) } : {}),
     packs: mainOnlyPacks(packAdmin),
     backup: mainOnlyBackup(createSecretsBackup({ vault: devVault })),
+    dataDir,
     ...createSourceManagement(custom, tokens, venues, systemClock, dataDir),
     connections: composeConnectionAdmin({ ...admins, engine: engineProcess.admin }),
     connectionList: createConnectionList({

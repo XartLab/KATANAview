@@ -14,7 +14,14 @@ import { monitorClient, type HealthRule } from '../../connections/service/monito
 import { tasksClient, type Task, type TaskInput } from '../../connections/sources/tasks'
 import type { Watchlist } from '../../panels/kit/symbol/watchlists'
 import { workspaceName } from '../../panels/kit/workspace-name'
-import { MAX_WORKSPACES, serializeWorkspaceState, type ConsoleWorkspace, type StoragePort } from '../model'
+import { decodeIndicatorTemplates } from '../../panels/kit/settings/indicator-templates'
+import {
+  MAX_WORKSPACES,
+  serializeWorkspaceState,
+  WORKSPACE_STORAGE_KEY,
+  type ConsoleWorkspace,
+  type StoragePort,
+} from '../model'
 import { PREFS_STORAGE_KEY, TEMPLATE_STORAGE_KEY, type ConsoleController } from '../store'
 import { readLibrary, SCRIPT_STORAGE_KEY, writeLibrary, editLibrary } from '../script-storage'
 import { decodeSavedScripts, MAX_SAVED_SCRIPTS, type SavedScript } from '../../analysis/script/library'
@@ -29,6 +36,7 @@ import {
   prefEntry,
   ruleEntry,
   sourceEntry,
+  stableJson,
   taskEntry,
   taskInput,
   watchlistEntry,
@@ -65,7 +73,7 @@ export type BackupServices = {
    */
   alerts: {
     book: () => Promise<AlertBook | null>
-    act: (controller: ConsoleController, action: AlertAction) => Promise<ActionResult>
+    act: (controller: ConsoleController, action: AlertAction, idempotencyKey?: string) => Promise<ActionResult>
   }
 }
 
@@ -85,7 +93,8 @@ export const liveServices: BackupServices = {
       const state = alertMirror.get()
       return state.link === 'online' ? state.book : null
     },
-    act: (controller, action) => controller.alertAction(action),
+    act: (controller, action, idempotencyKey) =>
+      controller.alertAction(action, idempotencyKey ? { idempotencyKey } : undefined),
   },
 }
 
@@ -116,7 +125,16 @@ const readJsonKey = (storage: StoragePort, key: string): Record<string, unknown>
 /** 本机现在的偏好，按组；一组里一个键都没存过的不算（新装、清空过的本机）。 */
 function localPrefs(storage: StoragePort): PrefItem[] {
   const prefs = readJsonKey(storage, PREFS_STORAGE_KEY)
-  if (storage.getItem(SCRIPT_STORAGE_KEY) !== null) prefs.scripts = readLibrary(storage, PREFS_STORAGE_KEY).scripts
+  const hasScriptStore = storage.getItem(SCRIPT_STORAGE_KEY) !== null
+  const hasCompactTemplates =
+    Array.isArray(prefs.indicatorTemplates) && JSON.stringify(prefs.indicatorTemplates).includes('"scriptVersion":')
+  if (hasScriptStore || hasCompactTemplates) {
+    const library = readLibrary(storage, PREFS_STORAGE_KEY)
+    if (hasScriptStore) prefs.scripts = library.scripts
+    if (hasCompactTemplates) {
+      prefs.indicatorTemplates = decodeIndicatorTemplates(prefs.indicatorTemplates, library.sources)
+    }
+  }
   const templates = readJsonKey(storage, TEMPLATE_STORAGE_KEY)
   return PREF_GROUP_IDS.flatMap((group): PrefItem[] => {
     if (group === 'panelTemplates') return Object.keys(templates).length > 0 ? [{ group, values: templates }] : []
@@ -168,16 +186,285 @@ function importPrefs(context: Context, item: PrefItem) {
   })
 }
 
-/** 撤回：把本批之前的原稿原样写回（空的就是删掉），不并任何现有内容。脚本另由 merge 保住之后改过的。 */
-function restorePrefs(context: Context, item: PrefItem, merge: (current: SavedScript[]) => SavedScript[]) {
-  return writePrefs(context, item, { merge })
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const RECORD_PREF_KEYS = new Set([
+  'hotkeys',
+  'symbolNotes',
+  'datasetSources',
+  'translations',
+  'translate',
+  'soundEvents',
+])
+
+const DEFAULT_DRAWING_TOOLS: Record<string, unknown> = {
+  customColors: [],
+  barPos: null,
+  favoritesPos: null,
+  favoritesVertical: false,
+  templates: {},
+  kindDefaults: {},
+}
+
+function itemIdentity(item: unknown): string | null {
+  if (!isRecord(item)) return null
+  if (typeof item.id === 'string' && item.id !== '') return `id:${item.id}`
+  if (typeof item.name === 'string' && item.name !== '') return `name:${item.name}`
+  if (typeof item.ref === 'string' && item.ref !== '') return `ref:${item.ref}`
+  return null
+}
+
+/** 撤回数组型偏好：收回导入带来且未改动的项，留住导入后新增或改过的项，并恢复原稿里的项。 */
+function revertList(current: unknown[], imported: unknown[], previous: unknown[] | undefined): unknown[] | undefined {
+  const remaining = new Map<string, number>()
+  for (const item of imported) {
+    const key = stableJson(item)
+    remaining.set(key, (remaining.get(key) ?? 0) + 1)
+  }
+  const extra: unknown[] = []
+  for (const item of current) {
+    const key = stableJson(item)
+    const count = remaining.get(key) ?? 0
+    if (count > 0) remaining.set(key, count - 1)
+    else extra.push(item)
+  }
+  if (previous === undefined) return extra.length > 0 ? extra : undefined
+  if (extra.length === 0) return previous
+  const extraIds = new Set<string>()
+  for (const item of extra) {
+    const id = itemIdentity(item)
+    if (id) extraIds.add(id)
+  }
+  const prevKeys = new Set<string>()
+  const keptPrev: unknown[] = []
+  for (const item of previous) {
+    const id = itemIdentity(item)
+    if (id && extraIds.has(id)) continue
+    prevKeys.add(stableJson(item))
+    keptPrev.push(item)
+  }
+  const keptExtra = extra.filter((item) => !prevKeys.has(stableJson(item)))
+  return [...keptPrev, ...keptExtra]
+}
+
+/** 撤回字典型偏好：逐键收回未改动的导入值，留住导入后新增或改过的键，并恢复原稿的键序与旧值。 */
+function revertRecord(
+  current: Record<string, unknown>,
+  imported: Record<string, unknown>,
+  previous: Record<string, unknown> | undefined,
+  mergeValue?: (current: unknown, imported: unknown, previous: unknown) => unknown,
+): Record<string, unknown> | undefined {
+  const keys = [...new Set([...Object.keys(previous ?? {}), ...Object.keys(current)])]
+  const out: Record<string, unknown> = {}
+  for (const key of keys) {
+    const hasCur = key in current
+    const hasImp = key in imported
+    const hasPrev = previous !== undefined && key in previous
+    if (hasCur && hasImp && stableJson(current[key]) === stableJson(imported[key])) {
+      if (hasPrev) out[key] = previous[key]
+      continue
+    }
+    if (!hasCur) {
+      if (!hasImp && hasPrev) out[key] = previous[key]
+      continue
+    }
+    if (mergeValue) {
+      const merged = mergeValue(current[key], hasImp ? imported[key] : undefined, hasPrev ? previous[key] : undefined)
+      if (merged !== undefined) out[key] = merged
+      continue
+    }
+    out[key] = current[key]
+  }
+  return previous === undefined && Object.keys(out).length === 0 ? undefined : out
+}
+
+function revertDrawingTools(
+  current: unknown,
+  imported: unknown,
+  previous: unknown,
+): { keep: true; value: unknown } | { keep: false } {
+  const cur = isRecord(current) ? current : null
+  const imp = isRecord(imported) ? imported : DEFAULT_DRAWING_TOOLS
+  if (!cur) return { keep: true, value: current }
+  if (stableJson(cur) === stableJson(imp)) {
+    return previous !== undefined ? { keep: true, value: previous } : { keep: false }
+  }
+  const prev = isRecord(previous) ? previous : undefined
+  const curColors = Array.isArray(cur.customColors) ? cur.customColors : []
+  const impColors = Array.isArray(imp.customColors) ? imp.customColors : []
+  const prevColors = prev && Array.isArray(prev.customColors) ? prev.customColors : undefined
+  const customColors = revertList(curColors, impColors, prevColors) ?? []
+
+  const curTemplates = isRecord(cur.templates) ? cur.templates : {}
+  const impTemplates = isRecord(imp.templates) ? imp.templates : {}
+  const prevTemplates = prev && isRecord(prev.templates) ? prev.templates : undefined
+  const templates =
+    revertRecord(curTemplates, impTemplates, prevTemplates, (c, i, p) =>
+      Array.isArray(c) ? revertList(c, Array.isArray(i) ? i : [], Array.isArray(p) ? p : undefined) : c,
+    ) ?? {}
+
+  const curDefaults = isRecord(cur.kindDefaults) ? cur.kindDefaults : {}
+  const impDefaults = isRecord(imp.kindDefaults) ? imp.kindDefaults : {}
+  const prevDefaults = prev && isRecord(prev.kindDefaults) ? prev.kindDefaults : undefined
+  const kindDefaults = revertRecord(curDefaults, impDefaults, prevDefaults) ?? {}
+
+  const atomic = (field: 'barPos' | 'favoritesPos' | 'favoritesVertical', fallback: unknown) => {
+    const curVal = field in cur ? cur[field] : fallback
+    const impVal = field in imp ? imp[field] : fallback
+    if (stableJson(curVal) === stableJson(impVal)) return prev && field in prev ? prev[field] : fallback
+    return curVal
+  }
+  const next: Record<string, unknown> = {
+    customColors,
+    barPos: atomic('barPos', null),
+    favoritesPos: atomic('favoritesPos', null),
+    favoritesVertical: atomic('favoritesVertical', false),
+    templates,
+    kindDefaults,
+  }
+  if (prev === undefined && stableJson(next) === stableJson(DEFAULT_DRAWING_TOOLS)) return { keep: false }
+  return { keep: true, value: next }
+}
+
+function revertPanelTemplates(
+  current: Record<string, unknown>,
+  imported: Record<string, unknown>,
+  previous: Record<string, unknown> | undefined,
+): Record<string, unknown> {
+  const keys = [...new Set([...Object.keys(previous ?? {}), ...Object.keys(current)])]
+  const out: Record<string, unknown> = {}
+  for (const kind of keys) {
+    const hasCur = kind in current
+    const hasImp = kind in imported
+    const hasPrev = previous !== undefined && kind in previous
+    if (hasCur && hasImp && stableJson(current[kind]) === stableJson(imported[kind])) {
+      if (hasPrev) out[kind] = previous[kind]
+      continue
+    }
+    if (!hasCur) {
+      if (!hasImp && hasPrev) out[kind] = previous[kind]
+      continue
+    }
+    const cur = current[kind]
+    const imp = hasImp ? imported[kind] : undefined
+    const prev = hasPrev ? previous[kind] : undefined
+    if (isRecord(cur) && isRecord(cur.items)) {
+      const impItems = isRecord(imp) && isRecord(imp.items) ? imp.items : {}
+      const prevItems = isRecord(prev) && isRecord(prev.items) ? prev.items : undefined
+      const items = revertRecord(cur.items, impItems, prevItems)
+      if (items !== undefined) {
+        const curDef = cur.defaultName
+        const impDef = isRecord(imp) ? imp.defaultName : null
+        const prevDef = isRecord(prev) ? prev.defaultName : null
+        const chosen = curDef === impDef ? prevDef : curDef
+        out[kind] = { items, defaultName: typeof chosen === 'string' && chosen in items ? chosen : null }
+      }
+      continue
+    }
+    out[kind] = cur
+  }
+  return out
+}
+
+/** 指标模板存盘时脚本正文压成了版本引用；要跟导入时的内容比，先还原成带正文的。 */
+function withInlineTemplates(
+  values: Record<string, unknown>,
+  sources?: ReadonlyMap<string, string>,
+): Record<string, unknown> {
+  const list = values.indicatorTemplates
+  if (!Array.isArray(list)) return values
+  // 认不出的那条原样留着，不能因为撤回把它丢了
+  return { ...values, indicatorTemplates: list.map((item) => decodeIndicatorTemplates([item], sources)[0] ?? item) }
+}
+
+/** 撤回一组偏好：导入带来且没动过的收回（有原稿则换回原稿），导入后新增或改过的保留。 */
+function revertPrefValues(
+  group: PrefItem['group'],
+  prefs: Record<string, unknown>,
+  written: Record<string, unknown>,
+  previous: Record<string, unknown> | undefined,
+): Record<string, unknown> {
+  const imported = withInlineTemplates(written)
+  const allowed = new Set<string>(PREF_GROUPS[group].filter((key) => key !== 'scripts'))
+  const keys = [
+    ...new Set([
+      ...Object.keys(previous ?? {}).filter((key) => allowed.has(key)),
+      ...Object.keys(prefs).filter((key) => allowed.has(key)),
+    ]),
+  ]
+  const out: Record<string, unknown> = {}
+  for (const key of keys) {
+    const hasCur = key in prefs
+    const hasImp = key in imported
+    const hasPrev = previous !== undefined && key in previous
+    if (hasCur && hasImp && stableJson(prefs[key]) === stableJson(imported[key])) {
+      if (hasPrev) out[key] = previous[key]
+      continue
+    }
+    if (!hasCur) {
+      if (!hasImp && hasPrev) out[key] = previous[key]
+      continue
+    }
+    if (key === 'drawingTools') {
+      const merged = revertDrawingTools(
+        prefs[key],
+        hasImp ? imported[key] : DEFAULT_DRAWING_TOOLS,
+        hasPrev ? previous[key] : undefined,
+      )
+      if (merged.keep) out[key] = merged.value
+      continue
+    }
+    if (Array.isArray(prefs[key])) {
+      const merged = revertList(
+        prefs[key],
+        hasImp && Array.isArray(imported[key]) ? imported[key] : [],
+        hasPrev && Array.isArray(previous[key]) ? previous[key] : undefined,
+      )
+      if (merged !== undefined) out[key] = merged
+      continue
+    }
+    if (RECORD_PREF_KEYS.has(key) && isRecord(prefs[key])) {
+      const merged = revertRecord(
+        prefs[key],
+        hasImp && isRecord(imported[key]) ? imported[key] : {},
+        hasPrev && isRecord(previous[key]) ? previous[key] : undefined,
+      )
+      if (merged !== undefined) out[key] = merged
+      continue
+    }
+    out[key] = prefs[key]
+  }
+  return out
+}
+
+/** 撤回：有 imported 快照时只收回未改动的导入值、保住之后新增与改过的；早先没记快照的沿用原稿写回。脚本另由 merge 保住之后改过的。 */
+function restorePrefs(
+  context: Context,
+  item: PrefItem,
+  options: {
+    imported?: Record<string, unknown>
+    previous?: Record<string, unknown>
+    merge: (current: SavedScript[]) => SavedScript[]
+  },
+) {
+  return writePrefs(context, item, {
+    merge: options.merge,
+    prepare:
+      options.imported === undefined
+        ? undefined
+        : (_values, prefs) =>
+            item.group === 'panelTemplates'
+              ? revertPanelTemplates(prefs, options.imported!, options.previous)
+              : revertPrefValues(item.group, prefs, options.imported!, options.previous),
+  })
 }
 
 /** 写一组偏好（values 里没有的键删掉）；写完让控制器重读。只给上面两个入口用。 */
 const localPref = (storage: StoragePort, group: PrefItem['group']) =>
   localPrefs(storage).find((item) => item.group === group) ?? null
 
-/** 回写之前那一刻的内容；没写成回 error。`merge` 在脚本库的锁里算最终要写的脚本。 */
+/** 回写之前那一刻的内容与实际写入的非脚本键值；没写成回 error。`merge` 在脚本库的锁里算最终要写的脚本。 */
 async function writePrefs(
   { controller, storage }: Context,
   item: PrefItem,
@@ -185,22 +472,27 @@ async function writePrefs(
     prepare?: (values: PrefItem['values'], prefs: Record<string, unknown>) => PrefItem['values'] | { error: string }
     merge?: (current: SavedScript[]) => SavedScript[]
   },
-): Promise<{ previous: PrefItem | null } | { error: string }> {
+): Promise<{ previous: PrefItem | null; written: Record<string, unknown> } | { error: string }> {
   const { merge, prepare = (values: PrefItem['values']) => values } = options
   const unwritable = { error: t`本机存储写不进去` }
   let previous = localPref(storage, item.group)
   try {
     if (item.group === 'panelTemplates') {
-      storage.setItem(TEMPLATE_STORAGE_KEY, JSON.stringify(item.values))
+      const current = readJsonKey(storage, TEMPLATE_STORAGE_KEY)
+      const next = prepare(item.values, current)
+      if ('error' in next && typeof next.error === 'string') return { error: next.error }
+      storage.setItem(TEMPLATE_STORAGE_KEY, JSON.stringify(next))
       controller.receiveTemplates()
-      return { previous }
+      return { previous, written: next }
     }
     const { scripts, ...values } = item.values
+    let written: Record<string, unknown> = values
     // 落盘前算好要写的内容：算不出来（超上限）就什么都不动。
     const plan = () => {
       const prefs = readJsonKey(storage, PREFS_STORAGE_KEY)
-      const next = prepare(values, prefs)
+      const next = prepare(values, withInlineTemplates(prefs, readLibrary(storage, PREFS_STORAGE_KEY).sources))
       if ('error' in next && typeof next.error === 'string') return { error: next.error }
+      written = next
       return () => {
         // 留着原来就有的键的位置，撤回后跟原稿一字不差。
         for (const key of Object.keys(previous?.values ?? {})) if (!(key in next)) delete prefs[key]
@@ -217,7 +509,12 @@ async function writePrefs(
         const savePrefs = plan()
         if (typeof savePrefs !== 'function') return { ok: false, message: savePrefs.error }
         const old = storage.getItem(SCRIPT_STORAGE_KEY) ?? JSON.stringify({ scripts: library.scripts })
-        writeLibrary(storage, library, next)
+        writeLibrary(
+          storage,
+          library,
+          next,
+          (storage.getItem(WORKSPACE_STORAGE_KEY) ?? '') + (storage.getItem(PREFS_STORAGE_KEY) ?? ''),
+        )
         try {
           savePrefs()
         } catch (error) {
@@ -233,7 +530,7 @@ async function writePrefs(
       savePrefs()
     }
     controller.receivePrefs()
-    return { previous }
+    return { previous, written }
   } catch {
     return unwritable
   }
@@ -602,7 +899,13 @@ async function applyPrefs(context: Context, step: ImportStep): Promise<Applied> 
   if ('error' in written) return failed(written.error)
   const { previous } = written
   const scripts = item.group === 'library' ? { scripts: decodeSavedScripts(item.values.scripts).map(importedKey) } : {}
-  const entry = { category: 'prefs', ref: item.group, label: step.row.label, ...scripts } as const
+  const entry = {
+    category: 'prefs',
+    ref: item.group,
+    label: step.row.label,
+    imported: written.written,
+    ...scripts,
+  } as const
   return { ok: true, entry: previous ? { ...entry, op: 'replaced', previous } : { ...entry, op: 'created' } }
 }
 
@@ -641,7 +944,16 @@ const notOk = (message: string): Reverted => ({ ok: false, message })
 /** 早先的导入记录没有脚本指纹，分不出哪些是带来的，宁可留着也不误删。 */
 const UNLISTED_SCRIPTS = () => t`这次导入较早，没记下带来了哪些脚本。脚本都留着，多余的请自己删`
 
-async function removeCreated(context: Context, entry: Extract<BatchEntry, { op: 'created' }>): Promise<Reverted> {
+type UndoRef = { batchId: string; entryIndex: number }
+
+const undoKey = (undo: UndoRef | undefined, part?: string) =>
+  undo ? `backup-undo:${undo.batchId}:${undo.entryIndex}${part ? `:${part}` : ''}` : undefined
+
+async function removeCreated(
+  context: Context,
+  entry: Extract<BatchEntry, { op: 'created' }>,
+  undo?: UndoRef,
+): Promise<Reverted> {
   const { controller, services } = context
   switch (entry.category) {
     case 'prefs': {
@@ -649,36 +961,38 @@ async function removeCreated(context: Context, entry: Extract<BatchEntry, { op: 
       if (!localPref(context.storage, group)) return done
       const cleared: PrefItem = { group, values: {} }
       const merge = (current: SavedScript[]) => withoutImport(current, entry.scripts ?? [], [])
-      const written = await restorePrefs(context, cleared, merge)
+      const written = await restorePrefs(context, cleared, { imported: entry.imported, merge })
       if ('error' in written) return notOk(written.error)
       return group === 'library' && !entry.scripts ? notOk(UNLISTED_SCRIPTS()) : done
     }
     case 'extensions':
       return done
     case 'workspaces':
+      // 导入后用户自己删掉了：要撤的已经没了，算撤成
+      if (!controller.store.state.workspace.workspaces.some((item) => item.id === entry.ref)) return done
       return controller.removeWorkspace(entry.ref) === null
-        ? notOk(t`删不掉：它是最后一个工作区、已经不在了，或在另一个窗口里开着`)
+        ? notOk(t`删不掉：它是最后一个工作区，或在另一个窗口里开着`)
         : done
     case 'watchlists': {
       const result = controller.watchlistAction({ type: 'delete', list: entry.ref })
       return result.ok ? done : notOk(result.message ?? '')
     }
     case 'alerts': {
-      const result = await services.alerts.act(controller, { type: 'delete', id: entry.ref })
+      const result = await services.alerts.act(controller, { type: 'delete', id: entry.ref }, undoKey(undo))
       return result.ok ? done : notOk(result.message ?? '')
     }
     case 'monitorRules': {
-      const result = await services.monitor.removeRule(entry.ref)
+      const result = await services.monitor.removeRule(entry.ref, undoKey(undo))
       return result.ok ? done : notOk(result.error)
     }
     case 'tasks': {
-      const result = await services.tasks.remove(entry.ref)
+      const result = await services.tasks.remove(entry.ref, undoKey(undo))
       return result.ok ? done : notOk(taskFailure(result))
     }
     case 'sources': {
       const client = services.sources()
       if (!client) return notOk(OFFLINE())
-      const result = await client.remove(entry.ref)
+      const result = await client.remove(entry.ref, undoKey(undo))
       services.sourcesChanged()
       return result.ok ? done : notOk('message' in result ? result.message : '')
     }
@@ -688,14 +1002,23 @@ async function removeCreated(context: Context, entry: Extract<BatchEntry, { op: 
   }
 }
 
-async function restoreReplaced(context: Context, entry: Extract<BatchEntry, { op: 'replaced' }>): Promise<Reverted> {
+async function restoreReplaced(
+  context: Context,
+  entry: Extract<BatchEntry, { op: 'replaced' }>,
+  undo?: UndoRef,
+): Promise<Reverted> {
   const { controller, services } = context
   switch (entry.category) {
     case 'prefs': {
       const previous = entry.previous as PrefItem
+      const { scripts: _scripts, ...previousValues } = previous.values
       const merge = (current: SavedScript[]) =>
         withoutImport(current, entry.scripts ?? [], decodeSavedScripts(previous.values.scripts))
-      const written = await restorePrefs(context, previous, merge)
+      const written = await restorePrefs(context, previous, {
+        imported: entry.imported,
+        previous: previous.group === 'panelTemplates' ? previous.values : previousValues,
+        merge,
+      })
       if ('error' in written) return notOk(written.error)
       return previous.group === 'library' && !entry.scripts ? notOk(UNLISTED_SCRIPTS()) : done
     }
@@ -712,26 +1035,31 @@ async function restoreReplaced(context: Context, entry: Extract<BatchEntry, { op
       return result.ok ? done : notOk(result.message ?? '')
     }
     case 'alerts': {
-      const result = await services.alerts.act(controller, {
-        type: 'edit',
-        id: entry.ref,
-        patch: entry.previous as AlertDraft,
-      })
+      const result = await services.alerts.act(
+        controller,
+        {
+          type: 'edit',
+          id: entry.ref,
+          patch: entry.previous as AlertDraft,
+        },
+        undoKey(undo),
+      )
       return result.ok ? done : notOk(result.message ?? '')
     }
     case 'monitorRules': {
-      await services.monitor.removeRule(entry.ref)
-      const result = await services.monitor.addRule(entry.previous as RuleInput)
+      const removed = await services.monitor.removeRule(entry.ref, undoKey(undo, 'remove'))
+      if (!removed.ok && removed.error !== 'not_found') return notOk(removed.error)
+      const result = await services.monitor.addRule(entry.previous as RuleInput, undoKey(undo, 'add'))
       return result.ok ? done : notOk(result.error)
     }
     case 'tasks': {
-      const result = await services.tasks.update(entry.ref, entry.previous as TaskInput)
+      const result = await services.tasks.update(entry.ref, entry.previous as TaskInput, undoKey(undo))
       return result.ok ? done : notOk(taskFailure(result))
     }
     case 'sources': {
       const client = services.sources()
       if (!client) return notOk(OFFLINE())
-      const result = await client.update(entry.ref, entry.previous as string)
+      const result = await client.update(entry.ref, entry.previous as string, undefined, undoKey(undo))
       services.sourcesChanged()
       return result.ok ? done : notOk('message' in result ? result.message : '')
     }
@@ -758,11 +1086,11 @@ function revertLedger(controller: ConsoleController, entry: Extract<BatchEntry, 
   return done
 }
 
-export async function revertStep(context: Context, step: RevertStep): Promise<Reverted> {
-  if (step.do === 'remove') return removeCreated(context, step.entry)
-  if (step.do === 'restore') return restoreReplaced(context, step.entry)
+export async function revertStep(context: Context, step: RevertStep, undo?: UndoRef): Promise<Reverted> {
+  if (step.do === 'remove') return removeCreated(context, step.entry, undo)
+  if (step.do === 'restore') return restoreReplaced(context, step.entry, undo)
   if (step.do === 'secrets') {
-    const undone = await context.services.secrets.undo(step.entry.ref)
+    const undone = await context.services.secrets.undo(step.entry.ref, undoKey(undo))
     return undone.ok && undone.value.failed.length === 0
       ? done
       : notOk(undone.ok ? undone.value.failed.join(', ') : undone.error)

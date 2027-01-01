@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Small interface fixes.** Opening a local paper account shows only that form. Analysis panels, the regime-phase tables and small charts no longer jump while loading. The market status strip says why it has no numbers, and the script editor tells screen readers how to leave it with the keyboard (Esc, then Tab)."
+time: 2027-01-01T23:00:00Z

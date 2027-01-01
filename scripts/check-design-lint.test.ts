@@ -47,6 +47,13 @@ describe('设计系统静态检查（design-pipeline）', () => {
     expect(checkCss('.a { overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: 2; }', defined)).toEqual([])
   })
 
+  it('禁止对布局几何属性做 transition，放行 transform/opacity 与 border-top-color', () => {
+    const rules = (css: string) => checkCss(css, defined).map((p: { rule: string }) => p.rule)
+    expect(rules('.a { transition: width 150ms ease; }')).toEqual(['transition-layout'])
+    expect(rules('.a { transition-property: height, opacity; }')).toEqual(['transition-layout'])
+    expect(rules('.a { transition: transform 150ms ease, opacity 120ms, border-top-color 120ms; }')).toEqual([])
+  })
+
   it('禁止 --radius-* 变量携带写死像素兜底', () => {
     const withRadius = new Set([...defined, '--radius-sm', '--radius-md'])
     expect(

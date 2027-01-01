@@ -38,6 +38,7 @@ import type { ServedSource } from '@katanaview/market/wire/source'
 import type { ServiceClock } from '@katanaview/market/wire/clock'
 import { runInBackground } from '../../priority.ts'
 import type { SourceAdapter } from '../../sources.ts'
+import { ALWAYS_WRITABLE, type WriteLock } from '../../warehouse/write-lock.ts'
 import { beijingDate } from './periods.ts'
 import { withFreshTable } from './table-cache.ts'
 
@@ -87,8 +88,11 @@ const fromLine = (line: Line): BoardSnapshot => ({
 
 export function createBoardIntradayStore(options: {
   dataDir?: string
+  /** 数据目录的写权限（history.writeLock），每次写的时候现问；不给就是能写。 */
+  writer?: WriteLock
   log?: (message: string, error?: unknown) => void
 }): BoardIntradayStore {
+  const writer = options.writer ?? ALWAYS_WRITABLE
   const folder = options.dataDir ? join(options.dataDir, 'ashare', 'board-intraday') : null
   /** 读过、写过的日子留在内存里（今天的每分钟都要读），键是「日期/类」。 */
   const cache = new Map<string, BoardSnapshot[]>()
@@ -133,8 +137,10 @@ export function createBoardIntradayStore(options: {
       const list = await this.load(date, type)
       list.push(snapshot)
       if (!folder) return
-      await mkdir(join(folder, date), { recursive: true })
-      await appendFile(fileOf(date, type), `${JSON.stringify(toLine(snapshot))}\n`)
+      await writer.write(async () => {
+        await mkdir(join(folder, date), { recursive: true })
+        await appendFile(fileOf(date, type), `${JSON.stringify(toLine(snapshot))}\n`)
+      })
     },
     async days() {
       const memory = [...cache.entries()].filter(([, list]) => list.length > 0).map(([key]) => key.split('/')[0]!)
@@ -149,13 +155,22 @@ export function createBoardIntradayStore(options: {
       return [...new Set([...memory, ...disk])].toSorted()
     },
     async prune(keep) {
+      if (folder && !writer.held()) return []
       const all = await this.days()
       const removed = all.slice(0, Math.max(0, all.length - keep))
+      const done: string[] = []
       for (const date of removed) {
+        if (folder) {
+          const deleted = await writer.write(async () => {
+            await rm(join(folder, date), { recursive: true, force: true })
+            return true
+          })
+          if (!deleted) continue
+        }
         for (const type of CN_BOARD_TYPES) cache.delete(keyOf(date, type))
-        if (folder) await rm(join(folder, date), { recursive: true, force: true })
+        done.push(date)
       }
-      return removed
+      return done
     },
   }
 }

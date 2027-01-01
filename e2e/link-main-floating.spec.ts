@@ -10,19 +10,26 @@ const slot = (page: Page, kind: string) => page.locator(`.kc-pane-slot[data-pane
 
 test('图表与市场深度都移到浮窗、主窗口最大化品种详情：只有图表画品种框；停靠回来照旧', async ({ page }) => {
   await openApp(page)
-  const float = async (kind: string) => {
-    const opened = page.waitForEvent('popup')
+  // 浮窗是页内的一扇小窗。
+  const float = async (kind: string, title: string) => {
     const head = slot(page, kind)
     await head.getByRole('button', { name: '移到浮窗', exact: true }).click()
-    return opened
+    const pane = page.getByRole('dialog', { name: title, exact: true })
+    await expect(pane).toBeVisible()
+    return pane
   }
-  const chart = await float('chart')
-  // 浮窗跟主窗口同一种排版模式：没有 doctype 时图例的数字和标签错位
-  await expect.poll(() => chart.evaluate(() => document.compatMode)).toBe('CSS1Compat')
+  const dock = (pane: Locator) => pane.getByRole('button', { name: '停靠回工作区', exact: true }).first().click()
+  const chart = await float('chart', '图表')
   // 浮出去的格子不留空位，关掉浮窗再回来（下面）
   await expect(slot(page, 'chart')).toBeHidden()
-  const dom = await float('dom')
-  const boxes = (target: Page | Locator) => target.locator('[data-tool="symbol"]')
+  // 页内小窗都停在右下角，会盖住市场深度的按钮：先拖到左边。
+  const grip = (await chart.getByRole('button', { name: '移动浮窗' }).boundingBox())!
+  await page.mouse.move(grip.x + 40, grip.y + grip.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(60, grip.y + grip.height / 2, { steps: 8 })
+  await page.mouse.up()
+  const dom = await float('dom', '市场深度')
+  const boxes = (target: Locator) => target.locator('[data-tool="symbol"]')
   await expect(boxes(chart)).toHaveCount(1)
   await expect(boxes(dom)).toHaveCount(0)
 
@@ -32,9 +39,9 @@ test('图表与市场深度都移到浮窗、主窗口最大化品种详情：�
   await expect(boxes(dom)).toHaveCount(0)
 
   // 图表的浮窗关掉（停靠回被最大化挡住的主窗口）：看得见的浮窗里只剩市场深度，品种框交给它。
-  await chart.close()
+  await dock(chart)
   await expect(boxes(dom)).toHaveCount(1)
-  await dom.close()
+  await dock(dom)
   await slot(page, 'symbolDetails').getByRole('button', { name: '还原', exact: true }).click()
   await expect(boxes(slot(page, 'chart'))).toHaveCount(1)
   await expect(boxes(slot(page, 'dom'))).toHaveCount(0)

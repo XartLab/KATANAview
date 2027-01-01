@@ -3,13 +3,14 @@ import { t } from '@lingui/core/macro'
 import { groupTool } from '../kit/toolbar/common-tools'
 import type { ColumnSpec, FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
 import { ColumnsTool } from './ColumnsTool'
-import { ConditionDialog } from './ConditionDialog'
 import { RefreshTool } from './RefreshTool'
 import { columnEntries, REFRESH_OPTIONS, refreshEntries, refreshLabel } from './screener-menus'
 import { DEFAULT_COLUMNS, fieldLabel, SCREENER_FIELDS } from './screener-model'
-import { ScreenNameDialog } from './ScreenNameDialog'
 import { ScreensTool } from './ScreensTool'
-import { lazyBody } from '../kit/lazy-body'
+import { lazyBody, lazyDialog } from '../kit/lazy-body'
+
+const ConditionDialog = lazyDialog(() => import('./ConditionDialog'), 'ConditionDialog')
+const ScreenNameDialog = lazyDialog(() => import('./ScreenNameDialog'), 'ScreenNameDialog')
 
 const ScreenerBody = lazyBody(() => import('./ScreenerBody'), 'ScreenerBody')
 

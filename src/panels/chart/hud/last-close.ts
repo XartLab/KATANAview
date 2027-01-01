@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSyncExternalStore } from 'react'
-import type { LegendValues } from '../LiveChart'
+import type { LegendValues } from '../live/live-chart-options'
 import type { Volume24h } from './volume-24h'
 
 // 每张图最后一根 K 线的收盘价（ChartBody 在图例读数更新时记一笔），给工具条上的最新价用：

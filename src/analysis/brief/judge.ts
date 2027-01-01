@@ -4,7 +4,7 @@ import { judgeValue, pickRow } from '@katanaview/market/cn-next-day'
 import { isTradingDay } from '@katanaview/market/rules'
 import type { DatasetCell, DatasetSpec, DatasetTable } from '@katanaview/market/wire/dataset'
 import type { Problem } from '../../i18n/problem'
-import type { FrozenCite, StoredCheck } from './resolve'
+import type { FrozenCite, StoredCheck } from './doc'
 
 // 明日验证怎么判（规格 #1802）：目标交易日收盘定稿以后，取那天的表，逐条判对、错或无法核对；接受得晚的标「事后」，照判不计战绩。纯函数。
 

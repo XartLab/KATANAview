@@ -797,4 +797,63 @@ describe('query：按数据集取表（#442）', () => {
       '没有连接提供数据集 cn.limitUp',
     ])
   })
+
+  it('相同数据集与参数的多个 query 复用一次上游请求，并共享 rows 引用；全部中止时才中止上游（#3739 RC-12）', async () => {
+    const { calls, fns } = provider((params) => querySimDataset(clock, spec.id, params))
+    const a = new AbortController()
+    const b = new AbortController()
+    const outA = run<QueryResult>(
+      byName(fns, 'query'),
+      { dataset: spec.id, params: { count: 2 } },
+      a.signal,
+    ) as Signal<QueryResult>
+    const outB = run<QueryResult>(
+      byName(fns, 'query'),
+      { dataset: spec.id, params: { count: 2 } },
+      b.signal,
+    ) as Signal<QueryResult>
+    await settle()
+    expect(calls).toHaveLength(1)
+    expect(peekValue(outA).rows).toBe(peekValue(outB).rows)
+    a.abort()
+    expect(calls[0].signal.aborted).toBe(false)
+    b.abort()
+    expect(calls[0].signal.aborted).toBe(true)
+  })
+
+  it('sessionStats 收到空 K 线数组时立刻结算结果，不一直停在 undefined 加载态（#3739 RC-12）', async () => {
+    const baseFeed = createSimFeed(manualClock().clock)
+    const emptySource: DataSource = {
+      id: 'empty',
+      venues: ['SIM'],
+      name: 'empty',
+      scope: '测试',
+      note: '',
+      state: 'ready',
+      replay: false,
+      now: () => NOW,
+      firstTime: NOW - 86_400_000,
+      feed: () => ({
+        ...baseFeed,
+        getBars: async () => [],
+      }),
+      directory: async () => ({ instruments: [], quotes: new Map() }),
+      subscribeQuotes: () => () => {},
+    }
+    const fns = createFunctions({
+      source: () => emptySource,
+      link: () => {},
+      dataset: () => null,
+    })
+    const abort = new AbortController()
+    const out = run<unknown>(
+      byName(fns, 'sessionStats'),
+      { symbol: SIM1.ref, interval: 'H1', count: 50 },
+      abort.signal,
+    ) as Signal<unknown>
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    const val = peekValue(out)
+    expect(isUnavailable(val)).toBe(true)
+    abort.abort()
+  })
 })

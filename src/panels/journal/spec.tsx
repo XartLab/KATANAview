@@ -13,7 +13,6 @@ import {
   pendingTool,
   tableSettingsTool,
 } from '../ledger-tables/ledger-tools'
-import { ExportDialog } from './ExportDialog'
 import {
   EXECUTIONS_SORT,
   executionsColumnSpecs,
@@ -29,7 +28,9 @@ import { FILLS_OPTIONS, PAGES } from '../ledger-tables/journal-view'
 import { BENCHMARKS, ROUND_SORT } from '../ledger-tables/nav-view'
 import { roundColumnSpecs } from '../ledger-tables/round-columns'
 import { messageText, PERIODS } from '@katanaview/ledger'
-import { lazyBody } from '../kit/lazy-body'
+import { lazyBody, lazyDialog } from '../kit/lazy-body'
+
+const ExportDialog = lazyDialog(() => import('./ExportDialog'), 'ExportDialog')
 import { todayField, regularTools } from '../kit/today-view'
 const Attribution = lazyBody(() => import('./TodayAttribution'), 'TodayAttribution')
 

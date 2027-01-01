@@ -2,9 +2,10 @@
 import { t } from '@lingui/core/macro'
 import { useSyncExternalStore } from 'react'
 import { agentClient } from '../../connections/agent/agents'
+import { currentInterval, intervalKey } from './chart-interval'
 import { hotkeyKeys, matchHotkey, type KeyEventLike, isTextEntry } from '../../hotkeys/match'
 import type { PanelHost } from './host'
-import type { ActionResult, MenuEntry, ShellDialog } from './types'
+import type { ActionResult, MenuEntry, PanelContext, ShellDialog } from './types'
 
 // 「问 Agent」（#786，决策记录 0038 的「指着问」）：图表、交易表、日志把选中的东西写成一段话，带进 Agent 对话的输入框，不自动发送。
 // 照 Cursor 的 Add to chat、VS Code Copilot 的 Ask（只参考行为）。这里放三处入口共用的：菜单项、快捷键判断、没连 Agent 时的去处，
@@ -22,6 +23,25 @@ export const askAgentEntry = (onSelect: () => void): MenuEntry => ({
 export const isAskAgentKey = (event: KeyEventLike & { target: EventTarget | null }): boolean =>
   matchHotkey(event, ['panel']) === 'agent.ask' && !isTextEntry(event.target)
 
+/** 这些面板的联动目标不代表正在讨论的品种。标题与 Agent 上下文共用这条规则。 */
+export const ACCOUNT_TABLES: readonly string[] = ['accounts', 'positions', 'orders', 'trades', 'journal', 'watchlist']
+
+/** 只引用 describe() 可定位的面板，不捎带隐藏列、账户、脚本或扩展自定义文案。用户亲手把这段文字发送给所选 Agent 就是授权，不再另查工具读取权限；工具操作本身的授权不变。 */
+export function panelQuestion(ctx: PanelContext, summary: string): string {
+  const { workspaceId, instance, settings } = ctx
+  const { id: widgetId, kind, symbol } = instance
+  // 账户表的 symbol 是联动目标，不是选中行的品种。成交身份由每行自己的 kref 给出。
+  const bySymbol = kind !== 'logs' && !ACCOUNT_TABLES.includes(kind)
+  const ref = {
+    workspaceId,
+    widgetId,
+    kind,
+    ...(bySymbol && symbol ? { symbol } : {}),
+    ...(kind === 'chart' ? { timeframe: intervalKey(currentInterval(settings)) } : {}),
+  }
+  return `${summary}\n@${JSON.stringify(ref)}\n`
+}
+
 /** 现在有没有连着的 Agent：没有的话「问 Agent」只会打开连接窗，文字哪儿也没去。 */
 export const agentReady = (host: Pick<PanelHost, 'store'>): boolean => {
   const agent = host.store.get().prefs.agent
@@ -29,7 +49,7 @@ export const agentReady = (host: Pick<PanelHost, 'store'>): boolean => {
 }
 
 /**
- * 「问 Agent」做的事：连着 Agent 就交给宿主（打开或聚焦对话面板，text 不是 null 时新开会话、放进输入框；null 只打开面板）；
+ * 连着 Agent 就交给宿主，text 不是 null 时追加到当前对话的输入框；null 只打开面板。
  * 没连 Agent 菜单项照样在，点了打开「连接」里的 Agent 一栏，不报错。
  */
 export function askAgent(
@@ -71,8 +91,13 @@ const emit = () => {
 }
 
 /** 给 widgetId 这个对话面板留一段文字，等它的输入框取走。 */
-export function postDraft(widgetId: string, text: string, source: string | null = null): void {
-  drafts.set(widgetId, { id: ++counter, text, source })
+export function postDraft(widgetId: string, question: string, source: string | null = null): void {
+  const previous = drafts.get(widgetId)
+  const next: Draft = { id: ++counter, text: question, source }
+  drafts.set(
+    widgetId,
+    previous ? { id: next.id, text: draftInput(draftInput('', previous), next), source: null } : next,
+  )
   emit()
 }
 
@@ -100,12 +125,8 @@ export function useDraft(widgetId: string): Draft | null {
   )
 }
 
-/**
- * 输入框里该出现的文字：扩展部件来的话前面带「来自扩展 <名字>」，接在用户已经写的内容后面（不覆盖）；
- * 自己人（图表、交易表）的话照旧整段替换。部件的话只是草稿，用户自己发。
- */
+/** 引用接在未发的评论之后，扩展的文字另标来源。 */
 export function draftInput(existing: string, draft: Pick<Draft, 'text' | 'source'>): string {
-  if (draft.source === null) return draft.text
-  const marked = `[${t`来自扩展 ${draft.source}`}] ${draft.text}`
-  return existing === '' ? marked : `${existing}\n${marked}`
+  const marked = draft.source === null ? draft.text : `[${t`来自扩展 ${draft.source}`}] ${draft.text}`
+  return existing === '' || existing.endsWith('\n') ? existing + marked : `${existing}\n${marked}`
 }

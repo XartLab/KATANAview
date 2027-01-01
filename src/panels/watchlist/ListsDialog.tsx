@@ -18,7 +18,7 @@ import {
   FLAG_COLORS,
   MAX_WATCHLISTS,
   MAX_WATCHLIST_NAME,
-  resolveWatchlist,
+  resolveView,
   watchlistSymbols,
   type WatchlistAction,
 } from '../kit/symbol/watchlists'
@@ -52,11 +52,11 @@ export function ListsDialog({ ctx, open, onClose }: { ctx: PanelContext; open: b
   )
 }
 
-function ListManager({ ctx }: { ctx: PanelContext }) {
+export function ListManager({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const host = usePanelHost()
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
-  const current = resolveWatchlist(lists, ctx.settings.list)
+  const current = resolveView(lists, ctx.settings.list)
   const [draft, setDraft] = useState('')
   const [editing, setEditing] = useState<{ id: string; value: string } | null>(null)
   const [pending, setPending] = useState<Pending>(null)

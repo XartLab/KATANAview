@@ -4,15 +4,25 @@
 // - 整体照官方 MCP SDK 1.32.2 的 client/stdio.js 的 StdioClientTransport（modelcontextprotocol/typescript-sdk，Copyright (c) 2024 Anthropic, PBC）：
 //   消息收发、ReadBuffer 与 serializeMessage 直接用 SDK 导出的，环境变量白名单用它的 getDefaultEnvironment。SDK 的传输没有 detached、
 //   只能对直接子进程发信号，所以不能直接用；改动：detached 起进程、按进程组发信号、读不到整条消息时把原因留下来（reply larger than…）、自己收 stderr。
+//   2026 的 SDK v2（@modelcontextprotocol/client 2.6.0）把这三样从客户端根与 client/stdio 子路径导出，用法不变。
 // - 进程组与进程树的做法搬自 DeepSeek Harness 的 packages/subprocess/subprocess-local/src/spawn.ts（deepseek-ai/deepseek-harness，MIT，Copyright (c) 2026 DeepSeek，
 //   提交 39163dd3）：POSIX 对 -pgid 发信号，Windows 用 taskkill /PID /T /F；killGroup、taskkillProcessTree 两个函数改写，吞掉发信号时的竞争错误。
 // 不做的：服务本身被 SIGKILL 时运行器靠 stdin 关闭自己退出（守规矩的 MCP 服务端会），进程组里的孙进程此时不保证收到。
+// 与 SDK v2 的版本协商（versionNegotiation.mode='auto'）：协商的 server/discover 探针在本传输上原地发（SDK 只对它自带的 StdioClientTransport 用一次性兄弟进程探针，
+// 子类与自备传输都原地探）。探针超时（老服务端不认这个方法、不回）时 SDK 回落到 initialize，由同一进程接着握手——前提是本传输被认成 stdio 形状：
+// 有 pid getter（已有）与 stderr getter（下面），缺了会被当成 HTTP 探针、超时就是连接错误而不是回落。探针期间服务端若直接退出，SDK 报 EraNegotiationFailed，
+// 原地探针治不了——那要兄弟进程，本传输做不到，见 process.ts。
 
 import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process'
-import { getDefaultEnvironment } from '@modelcontextprotocol/sdk/client/stdio.js'
-import { ReadBuffer, serializeMessage } from '@modelcontextprotocol/sdk/shared/stdio.js'
-import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
-import type { JSONRPCMessage } from '@modelcontextprotocol/sdk/types.js'
+import type { Stream } from 'node:stream'
+import { getDefaultEnvironment } from '@modelcontextprotocol/client/stdio'
+import {
+  ReadBuffer,
+  serializeMessage,
+  type JSONRPCMessage,
+  type Transport,
+  type TransportSendOptions,
+} from '@modelcontextprotocol/client'
 import { signalTree } from './process-tree.ts'
 
 /** 一条消息最多多大：SDK 的 STDIO_DEFAULT_MAX_BUFFER_SIZE（10 MiB，2026-11-15 读 shared/stdio.js）。超了整个调用失败，原因写明。 */
@@ -87,6 +97,14 @@ export class ProcessGroupTransport implements Transport {
     return this.#pid
   }
 
+  /**
+   * SDK v2 只凭形状认 stdio 传输（有 stderr 与 pid 两个成员就当 stdio）：缺了 stderr 探针会被当 HTTP、老服务端探针超时就报连接错误而不是回落 initialize。
+   * 这里给的只是子进程的 stderr 流（内容自己在 start 里收进 stderrTail，这条通道不往外抄）；进程没起来时是 null，跟 SDK 自带传输一样。
+   */
+  get stderr(): Stream | null {
+    return this.#child?.stderr ?? null
+  }
+
   stderrTail(): string {
     return this.#stderr.trim()
   }
@@ -152,7 +170,7 @@ export class ProcessGroupTransport implements Transport {
     })
   }
 
-  send(message: JSONRPCMessage): Promise<void> {
+  send(message: JSONRPCMessage, _options?: TransportSendOptions): Promise<void> {
     return new Promise((resolve) => {
       const child = this.#child
       if (!child) throw new Error('Not connected')

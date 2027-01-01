@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**MCP 支持 2026-07-28。** 新客户端用 `server/discover` 查能力，用 `subscriptions/listen` 收信箱通知。原来的 MCP 地址和令牌不变，旧客户端仍能调用工具、收发消息。'
+time: 2027-01-01T11:33:58.850976+08:00

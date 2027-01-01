@@ -3,10 +3,10 @@ import {
   agentKey,
   checkIdentity,
   decide,
-  deniedMessage,
   type AgentIdentity,
   type Resource,
 } from '../connections/agent/agent-permissions'
+import { deniedMessage } from '../connections/agent/agent-protocol'
 import { log } from '../logging/log'
 import type { ActionResult } from '../panels/kit/types'
 import type { ConsoleController } from '../workspace/store'

@@ -44,6 +44,7 @@ export function useAliceSession(client: ChatBackend, session: ChatSession | null
   const live = state.key === key ? state : fresh(key)
   /** 这个会话收到的最新快照：只收 revision 更新的，换会话时清掉。 */
   const latest = useRef<ChatSnapshot | null>(null)
+  const currentKey = useRef(key)
 
   const accept = useCallback((at: string, next: ChatSnapshot) => {
     if (latest.current && next.revision < latest.current.revision) return
@@ -55,6 +56,7 @@ export function useAliceSession(client: ChatBackend, session: ChatSession | null
   }, [])
 
   useEffect(() => {
+    currentKey.current = key
     if (!wsId && !sessionId) return
     // 每个会话自己的开关：换了会话，上一个会话还在路上的请求回来也不写。
     let active = true
@@ -97,13 +99,15 @@ export function useAliceSession(client: ChatBackend, session: ChatSession | null
       active = false
       clearTimeout(timer)
     }
-  }, [client, wsId, sessionId, accept, fail])
+  }, [client, key, wsId, sessionId, accept, fail])
 
-  const run = async (action: () => Promise<ChatSnapshot>) => {
+  const run = async (action: () => Promise<ChatSnapshot>, report = true) => {
     try {
-      accept(key, await action())
+      const next = await action()
+      if (currentKey.current === key) accept(key, next)
     } catch (cause) {
-      fail(key, { error: cause instanceof Error ? cause.message : String(cause) })
+      if (report && currentKey.current === key)
+        fail(key, { error: cause instanceof Error ? cause.message : String(cause) })
       throw cause
     }
   }
@@ -114,7 +118,8 @@ export function useAliceSession(client: ChatBackend, session: ChatSession | null
     missing: live.missing,
     error: live.error,
     busy: chatBusy(live.snapshot?.phase),
-    send: (message) => (session ? run(() => client.prompt(target, message)) : Promise.reject(new Error('没有会话'))),
+    send: (message) =>
+      session ? run(() => client.prompt(target, message), false) : Promise.reject(new Error('没有会话')),
     stop: () => (session ? run(() => client.abort(target)) : Promise.resolve()),
     respond: (requestId, optionId, text) =>
       session ? run(() => client.respond(target, requestId, optionId, text)) : Promise.reject(new Error('没有会话')),

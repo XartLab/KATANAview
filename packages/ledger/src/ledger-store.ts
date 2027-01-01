@@ -341,7 +341,7 @@ export function createLedger(deps: LedgerDeps) {
         ok: false,
         message: /*i18n*/ {
           id: 'ledger.store.adapterWriteOnly',
-          message: '适配器的记录只能经 claimAdapter 拿到的写入口写（决策记录 0016）',
+          message: '适配器的记录只能经 claimAdapter 拿到的写入口写',
         },
       }
     return commit(request, origin, agent)

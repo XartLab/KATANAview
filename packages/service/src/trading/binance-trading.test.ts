@@ -336,6 +336,8 @@ describe('止损、止盈止损', () => {
       rig.send('protection.set', { account: rig.accountOf(0)!.id, instrument: PERP, ...change })
     expect(JSON.stringify(await set({ stopLoss: '54000' }))).toContain('"ok":true')
     await until(() => stops().join() === '54000', '只剩改过价的那张止损')
+    // 交易所改好了不等于本地收到了回报；没收到就再改会被拒（上一次修改还没确认），等本地也是新价
+    await until(() => JSON.stringify(rig.orders()).includes('54000'), '本地收到改价回报')
     // 两边一起改：第一张的回报没到，第二张也照发
     expect(JSON.stringify(await set({ takeProfit: '66000', stopLoss: '53000' }))).toContain('"ok":true')
     await until(() => stops().join() === '53000' && takes().join() === '66000', '两边都改了，各只有一张')

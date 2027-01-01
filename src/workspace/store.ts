@@ -57,6 +57,7 @@ import {
 } from '../connections/sources/replay'
 import {
   applyIndicatorTemplate,
+  compactIndicatorTemplates,
   decodeIndicatorTemplates,
   saveIndicatorTemplate,
   templateLayers,
@@ -95,7 +96,7 @@ import { createTicketPriceInbox, type TicketPrice } from '../panels/kit/order/ti
 import { pickTradeAccount, tradableAccounts } from '../panels/kit/order/trade-accounts'
 import { ledgerOutcome, type LedgerOutcome } from '../ledger/outcome'
 import { parseHelpAddress } from '../panels/help/help-address'
-import { isHelpDoc } from '../panels/help/help-docs'
+import { isHelpDoc } from '../panels/help/help-registry'
 import { postReveal } from '../panels/help/help-reveal'
 import { createLinkBridge, type BridgeMessage, type LinkBridge } from '../panels/kit/link-bridge'
 import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'
@@ -160,7 +161,7 @@ import { panelName, specFor } from '../panels/registry'
 import { currentSymbol } from './current-symbol'
 import { createOpeningSymbols } from './templates/opening-symbol'
 import type { OpeningSymbols } from '../panels/kit/host'
-import { compactConfig, scriptSources } from './script-archive'
+import { compactConfig, scriptSources, type Sources } from './script-archive'
 import { editLibrary, readLibrary, SCRIPT_STORAGE_KEY, stageScript, writeLibrary, type Library } from './script-storage'
 import { placeNewPanel } from './templates/catalog-drop'
 import {
@@ -277,7 +278,12 @@ import {
   type UndoEntry,
 } from './templates/undo'
 import { EMPTY_LAYOUT_HISTORY, recordLayout, stepLayout, type LayoutHistory } from './templates/layout-history'
-import { applyScriptLibraryAction, MAX_SCRIPT_NAME, type ScriptLibraryAction } from '../analysis/script/library'
+import {
+  applyScriptLibraryAction,
+  matchesPreviousScript,
+  MAX_SCRIPT_NAME,
+  type ScriptLibraryAction,
+} from '../analysis/script/library'
 import { applyMyToolAction, decodeMyTools, type MyToolAction } from '../analysis/tools'
 import { applyUserPageAction, decodeUserPages, type UserPageAction, type UserPageResult } from '../analysis/user-page'
 import { applyScreenAction, decodeScreens, type ScreenAction } from '../panels/kit/screens'
@@ -373,8 +379,11 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     templateFavorites: [],
     templateRecents: {},
   }
+  let librarySources: Sources | undefined
   try {
-    empty.scripts = readLibrary(storage, PREFS_STORAGE_KEY).scripts
+    const library = readLibrary(storage, PREFS_STORAGE_KEY)
+    empty.scripts = library.scripts
+    librarySources = library.sources
   } catch {
     // 独立脚本库损坏不应重置其他偏好。写库时仍严格读取，避免覆盖损坏的原件。
   }
@@ -422,7 +431,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       agentReplyLanguage: decodeAgentReplyLanguage(value.agentReplyLanguage),
       inspect: value.inspect === true,
       replayTemplates: decodeReplayTemplates(value.replayTemplates),
-      indicatorTemplates: decodeIndicatorTemplates(value.indicatorTemplates),
+      indicatorTemplates: decodeIndicatorTemplates(value.indicatorTemplates, librarySources),
       scripts: empty.scripts,
       myTools: decodeMyTools(value.myTools),
       userPages: decodeUserPages(value.userPages),
@@ -724,7 +733,8 @@ export function createConsoleController(
       const file = change?.file
       const commitId = file ? crypto.randomUUID() : library.commitId
       let raw = localArchive(written, change?.available ?? library.sources, commitId)
-      if (file && commitId) stageScript(storage, library, file, commitId, raw)
+      const refArchive = raw + (storage.getItem(PREFS_STORAGE_KEY) ?? '')
+      if (file && commitId) stageScript(storage, library, file, commitId, refArchive)
       storage.setItem(WORKSPACE_STORAGE_KEY, raw)
       if (!change && raw.includes('"scriptVersion":') && storage.getItem(SCRIPT_STORAGE_KEY) !== library.raw) {
         // 另一窗先保存了脚本。只在本次工作区写入仍是最新时改用实际可恢复的版本。
@@ -743,7 +753,7 @@ export function createConsoleController(
             storage,
             library,
             library.scripts.map((item) => (item.id === file.id ? file : item)),
-            raw,
+            refArchive,
           )
         } catch {
           // 提交号和候选已持久化，下次库写入会合并它们。
@@ -1220,9 +1230,19 @@ export function createConsoleController(
     try {
       // 连接列表在本机服务里，不进浏览器存档（#1688）
       const { connections: _service, scripts, ...persisted } = prefs
+      let librarySources: Sources | undefined
+      try {
+        librarySources = readLibrary(storage, PREFS_STORAGE_KEY).sources
+      } catch {
+        // 独立脚本库损坏时保持指标模板内联，避免写入无法解开的引用。
+      }
+      const indicatorTemplates =
+        librarySources && persisted.indicatorTemplates.length > 0
+          ? compactIndicatorTemplates(persisted.indicatorTemplates, librarySources)
+          : persisted.indicatorTemplates
       // 首次写入独立库前保留旧稿，之后普通偏好写入不再携带脚本。
       const legacy = storage.getItem(SCRIPT_STORAGE_KEY) === null && scripts.length ? { scripts } : {}
-      storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ ...persisted, ...legacy }))
+      storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ ...persisted, indicatorTemplates, ...legacy }))
     } catch {
       /* 本次会话仍可使用偏好 */
     }
@@ -2625,7 +2645,7 @@ export function createConsoleController(
         const library = readLibrary(storage, PREFS_STORAGE_KEY)
         const file = action.type === 'edit' && library.scripts.find((item) => item.id === action.id)
         const conflict =
-          file && action.type === 'edit' && file.script !== action.previous && file.script !== action.script
+          file && action.type === 'edit' && !matchesPreviousScript(file.script, action) && file.script !== action.script
         const suffix = t`（冲突副本）`
         const change: ScriptLibraryAction =
           conflict && action.type === 'edit'
@@ -2638,7 +2658,12 @@ export function createConsoleController(
             : action
         const result = applyScriptLibraryAction(library.scripts, change, () => `s-${crypto.randomUUID().slice(0, 8)}`)
         if (!result.ok) return fail(result.message)
-        writeLibrary(storage, library, result.list)
+        writeLibrary(
+          storage,
+          library,
+          result.list,
+          (storage.getItem(WORKSPACE_STORAGE_KEY) ?? '') + (storage.getItem(PREFS_STORAGE_KEY) ?? ''),
+        )
         applyPrefs({ ...store.state.prefs, scripts: result.list })
         if (result.removed) return { ok: true, removed: result.removed }
         return result.id ? { ok: true, id: result.id } : ok()
@@ -2742,8 +2767,11 @@ export function createConsoleController(
      * UI 与 Agent 共用：价格告警的任何修改都只走这里。告警簿与判定都在本机服务里（决策记录 0041），这里只把修改发过去；
      * 连不上本机服务就回失败，不在页面里存一份。
      */
-    alertAction: async (action: AlertAction): Promise<ActionResult> => {
-      const outcome = await runAlertAction(action)
+    alertAction: async (action: AlertAction, options?: { idempotencyKey?: string }): Promise<ActionResult> => {
+      const outcome = await runAlertAction(
+        action,
+        options?.idempotencyKey ? { idempotencyKey: options.idempotencyKey } : undefined,
+      )
       if (outcome.ok) return alertActionResult(outcome.result)
       return {
         ok: false,
@@ -2879,18 +2907,25 @@ export function createConsoleController(
       const appearance = decodeAppearance({ ...prefs.appearance, ...patch })
       if (!sameAppearance(appearance, prefs.appearance)) commitPrefs({ ...prefs, appearance })
     },
-    /** Agent 连接：连哪一个（同一时间只连一个）、OpenAlice 的地址。地址写错了不改。 */
+    /** Agent 连接：连哪一个（同一时间只连一个）、OpenAlice 的地址。地址写错了不改；MCP 收件人不齐整个不生效（不把别的后端冲掉）。 */
     setAgent: (next: AgentPref) => {
       const prefs = freshPrefs()
       const agent = decodeAgentPref({
         connected: next.connected,
         url: normalizeAliceUrl(next.url) ?? prefs.agent.url,
         credential: next.credential,
+        ...(next.mcp ? { mcp: next.mcp } : {}),
       })
+      // decodeAgentPref 对「连着 mcp 却没有齐全的收件人」落回「没连」：那是要存的就还不是 MCP——
+      // 若这与当前不同（比如当前连着别的后端、刚被不齐的收件人顶掉），原样不动，避免误冲。
+      const invalidMcp = next.connected === 'mcp' && agent.connected !== 'mcp'
+      if (invalidMcp) return
       if (
         agent.connected === prefs.agent.connected &&
         agent.url === prefs.agent.url &&
-        agent.credential === prefs.agent.credential
+        agent.credential === prefs.agent.credential &&
+        agent.mcp?.name === prefs.agent.mcp?.name &&
+        agent.mcp?.createdAt === prefs.agent.mcp?.createdAt
       )
         return
       commitPrefs({ ...prefs, agent })
@@ -2898,8 +2933,8 @@ export function createConsoleController(
         log.info(
           'connections.agent',
           agent.connected
-            ? `连接 Agent：${agent.connected === 'sim' ? '模拟 Agent' : `OpenAlice（${agent.url}）`}`
-            : `断开 Agent：${prefs.agent.connected === 'sim' ? '模拟 Agent' : 'OpenAlice'}`,
+            ? `连接 Agent：${agent.connected === 'sim' ? '模拟 Agent' : agent.connected === 'mcp' ? `MCP 对话（${agent.mcp?.name}）` : `OpenAlice（${agent.url}）`}`
+            : `断开 Agent：${prefs.agent.connected === 'sim' ? '模拟 Agent' : prefs.agent.connected === 'mcp' ? 'MCP 对话' : 'OpenAlice'}`,
         )
     },
     /** 待确认的动作（权限为「先问」的 Agent 调用，决策记录 0018）。接受与拒绝只在界面里点。 */
@@ -3134,7 +3169,7 @@ export function createConsoleController(
      * 提醒响了点「看图」、提醒面板点一行：让一张图看着这个品种、摆到 at 那一刻。
      * 先找建提醒的那张图（panel，还看着这个品种才算），再找看着这个品种的图，其次第一张图（换品种），都没有就开一张；用到的那张切到前面。结果的 id 是那张图。
      */
-    showAlertOnChart: (symbol: string, at: number, panel?: string): ActionResult => {
+    showAlertOnChart: (symbol: string, at?: number, panel?: string): ActionResult => {
       const workspace = activeWorkspace(store.state.workspace)
       const replay = currentReplay()
       // 回放中的图（单图回放的那张、全部图表回放时的每一张）显示的是历史行情，提醒是实时的：不拿来看，也不改它的品种。
@@ -3177,15 +3212,17 @@ export function createConsoleController(
         const prefs = freshPrefs()
         commitPrefs({ ...prefs, recentSymbols: recordSymbolChange(prefs.recentSymbols, symbol) })
       }
-      const widget = findWidget(store.state.workspace, id)?.widget
-      requestLook(id, {
-        symbol,
-        at,
-        view: () => {
-          const now = findWidget(store.state.workspace, id)?.widget
-          return viewOf(now?.config.settings ?? widget?.config.settings ?? {}, symbol)
-        },
-      })
+      if (at !== undefined) {
+        const widget = findWidget(store.state.workspace, id)?.widget
+        requestLook(id, {
+          symbol,
+          at,
+          view: () => {
+            const now = findWidget(store.state.workspace, id)?.widget
+            return viewOf(now?.config.settings ?? widget?.config.settings ?? {}, symbol)
+          },
+        })
+      }
       return { ok: true, id }
     },
     // TradingView 图表右键选价（2026-12-22 核对）。价格只导入草稿，买卖方向和提交始终由用户决定。
@@ -3272,18 +3309,16 @@ export function createConsoleController(
       return { ok: true, id }
     },
     /**
-     * 问 Agent（#786）：打开或聚焦对话面板（没有就加到焦点窗格）；有摘要文字时新开一个会话（面板的 session 设置清空，走 panelAction），
-     * 文字留在短暂通道里，等对话面板的输入框取走；没有文字只打开面板，不动它的会话。
+     * 问 Agent（#786）：把选区追加到当前会话的输入框；只有用户点「新对话」或从历史里打开另一条才换会话。
      */
     askAgent: (text: string | null, source?: string): ActionResult => {
       const target = focusOrAddWidget('aliceSession')
       if (target === null) return fail(t`放不下：这个窗格的标签满了`)
-      if (text === null) return ok()
-      // 扩展部件来的话（source 是它的名字）只是草稿：不换掉用户当前的会话，输入框里标明来源，用户自己发。
-      if (source === undefined) {
-        const reset = panelAction(target, { type: 'set', key: 'session', value: '' })
-        if (!reset.ok) return reset
+      if (findWidget(store.state.workspace, target)?.widget.config.settings.view === 'history') {
+        const back = panelAction(target, { type: 'set', key: 'view', value: '' })
+        if (!back.ok) return back
       }
+      if (text === null) return ok()
       postDraft(target, text, source ?? null)
       return ok()
     },

@@ -53,6 +53,6 @@ test('模板库：搜工具名、收藏后刷新还在「已收藏」、键盘 E
   await expect(cards.first().getByRole('button', { name: '盘前盘中盘后', exact: true })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(dialog).toBeHidden()
-  await expect(tabs(page).getByRole('link', { name: /^盘前盘中盘后/ })).toHaveAttribute('aria-current', 'page')
+  await expect(tabs(page).getByRole('tab', { name: /^盘前盘中盘后/ })).toHaveAttribute('aria-current', 'page')
   await expect(page.locator('.kc-board')).toBeVisible()
 })

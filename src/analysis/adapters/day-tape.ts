@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef } from 'react'
 
 /** 一天的交易分钟：09:30 是 0，15:00 是 240，午休不占。 */
 export const DAY = 240
-/** 一行的高（px），跟 day-tape.css 的 .kc-dt-row 一致；格子高时「轮到谁」的行会长高（board-relay.css），滑动按量到的算。 */
+/** 一行的高（px），跟 day-tape.css 的 .kc-daytape-row 一致；格子高时「轮到谁」的行会长高（board-relay.css），滑动按量到的算。 */
 export const ROW_H = 24
 
 /** 交易分钟（可以带秒）→ 时刻。正好 120 是上午收盘那一刻，过了一点就是下午的。 */
@@ -39,7 +39,7 @@ export function useSlide(order: readonly string[], cause: string) {
     for (const element of host?.children ?? [])
       tops.set((element as HTMLElement).dataset.key ?? '', (element as HTMLElement).offsetTop)
     last.current = { tops, cause }
-    const scroller = host?.closest('.kc-dt-scroll')
+    const scroller = host?.closest('.kc-daytape-scroll')
     if (!before || before.cause === cause || !host || !scroller || typeof host.animate !== 'function') return
     const style = getComputedStyle(host)
     const duration = Number.parseFloat(style.getPropertyValue('--dur-reorder'))

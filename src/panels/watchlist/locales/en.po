@@ -392,10 +392,6 @@ msgstr "Switch to a list first"
 msgid "先多选几只"
 msgstr "Select several first"
 
-#: src/panels/watchlist/WatchlistTable.tsx
-msgid "先联动"
-msgstr "Link first"
-
 #: src/panels/watchlist/watchlist-filters.ts
 msgid "全部交易所"
 msgstr "All exchanges"
@@ -1422,11 +1418,6 @@ msgstr "No connection provides \"{name}\""
 #: src/panels/watchlist/DailyStatusTag.tsx
 msgid "没给原因"
 msgstr "no reason given"
-
-#: src/panels/watchlist/HotListBody.tsx
-#: src/panels/watchlist/WatchlistBody.tsx
-msgid "没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开"
-msgstr "Not linked: give the watchlist and the chart the same link group (the dot at the top left) and clicking a row opens it on that chart."
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "没连数据源"

@@ -60,7 +60,7 @@
   border-bottom: 1px solid var(--line-100);
   background: var(--k-container-primary-background);
 }
-.kc-tl-axis > .kc-dt-axis-side {
+.kc-tl-axis > .kc-daytape-axis-side {
   grid-column: 1 / 3;
 }
 .kc-tl-th {

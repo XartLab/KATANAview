@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
   LINK_GROUPS,
-  Led,
   Popover,
   PopoverClose,
   PopoverContent,
@@ -10,6 +9,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from '@katana-ui/react'
+import { LinkMark } from '../../ui/LinkMark'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Link2 } from 'lucide-react'
@@ -70,7 +70,9 @@ export function DockSync({ controller, ws }: { controller: ConsoleController; ws
         <Link2 size={14} />
         <span className="kc-dock-caption">{t`联动`}</span>
         {groups.map(({ group }) => (
-          <Led key={group} bare group={group} label={t`联动组 ${group}`} />
+          <b key={group} className="kc-link-mark" data-group={group} aria-label={t`联动组 ${group}`}>
+            {group}
+          </b>
         ))}
       </PopoverTrigger>
       {/* 触发器本身就在固定顶栏内，不能按被顶栏挡住的滚动内容处理。 */}
@@ -87,7 +89,7 @@ export function DockSync({ controller, ws }: { controller: ConsoleController; ws
           <div className="dock-sync-groups">
             {groups.map(({ group, symbol }) => (
               <span key={group}>
-                <Led bare group={group} label={group} />
+                <LinkMark group={group} label={group} />
                 {group} {symbol} ·{' '}
                 {tabs
                   .filter((m) => m.widget.group === group)
@@ -129,7 +131,7 @@ export function DockSync({ controller, ws }: { controller: ConsoleController; ws
                   value={group}
                   title={groups.find((target) => target.group === group)?.symbol}
                 >
-                  <Led bare group={group} label={group} />
+                  <LinkMark group={group} label={group} />
                   {group}
                 </ToggleGroupItem>
               ))}

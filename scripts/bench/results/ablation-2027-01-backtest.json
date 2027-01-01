@@ -1,0 +1,497 @@
+{
+  "executionMeta": {
+    "executedAtUtc": "2027-01-01T16:18:04Z",
+    "engine": "Python exact port of packages/execution/src/strategy-sim.ts + funding.ts + backtest-run.ts",
+    "pythonVersion": "3.12.16",
+    "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.36",
+    "machine": "x86_64",
+    "cpuCount": 4
+  },
+  "dataset": {
+    "source": "OKX Public API v5 (history-candles, funding-rate-history, books)",
+    "instId": "BTC-USDT-SWAP",
+    "interval": "1H",
+    "barCount": 2417,
+    "fundingCount": 303,
+    "bookLevelsPerSide": 25,
+    "startUtc": "2026-09-22T16:00:00.000Z",
+    "endUtc": "2027-01-01T08:00:00.000Z",
+    "buyAndHoldReturnPct": -42.847,
+    "medianBarVolumeUsdt": 201118282.93
+  },
+  "strategy": {
+    "name": "Dual-EMA Crossover Long/Short",
+    "fastPeriod": 10,
+    "slowPeriod": 30,
+    "initialCapitalUsdt": 500000,
+    "qtyType": "percent_of_equity",
+    "qtyValue": 95,
+    "commissionPercent": 0.05,
+    "slippageTicks": 20,
+    "tickSize": "0.1",
+    "qtyStep": "0.01"
+  },
+  "breakEven": {
+    "zeroCostNetUsdt": -55477.5,
+    "fundingUsdt": 1075.65,
+    "breakEvenCommissionPct": null,
+    "exact": true
+  },
+  "arms": [
+    {
+      "arm": "full_realistic",
+      "description": "Baseline: fees + slippage + L2 depth + funding + next-bar open",
+      "finalEquity": 396611.03,
+      "totalReturnPct": -20.678,
+      "equityDeltaUsdt": 0,
+      "returnDeltaPctPts": 0,
+      "maxDrawdownPct": 28.615,
+      "sharpeAnnualized": -1.459,
+      "tradesCount": 89,
+      "closedTradesCount": 88,
+      "winRatePct": 23.86,
+      "totalFeesUsdt": 36291.07,
+      "totalSlippageUsdt": 2229.04,
+      "totalDepthCostUsdt": 10076.33,
+      "totalFundingUsdt": 1041.93,
+      "fundingStatus": "ok",
+      "ruinedBar": null
+    },
+    {
+      "arm": "no_fees",
+      "description": "Remove commission (0%)",
+      "finalEquity": 430848.27,
+      "totalReturnPct": -13.83,
+      "equityDeltaUsdt": 34237.24,
+      "returnDeltaPctPts": 6.847,
+      "maxDrawdownPct": 24.175,
+      "sharpeAnnualized": -0.851,
+      "tradesCount": 89,
+      "closedTradesCount": 88,
+      "winRatePct": 23.86,
+      "totalFeesUsdt": 0,
+      "totalSlippageUsdt": 2335.72,
+      "totalDepthCostUsdt": 11398.53,
+      "totalFundingUsdt": 1074.59,
+      "fundingStatus": "ok",
+      "ruinedBar": null
+    },
+    {
+      "arm": "no_slippage",
+      "description": "Remove fixed slippage (0 ticks)",
+      "finalEquity": 398717.36,
+      "totalReturnPct": -20.257,
+      "equityDeltaUsdt": 2106.33,
+      "returnDeltaPctPts": 0.421,
+      "maxDrawdownPct": 28.374,
+      "sharpeAnnualized": -1.42,
+      "tradesCount": 89,
+      "closedTradesCount": 88,
+      "winRatePct": 23.86,
+      "totalFeesUsdt": 36371.26,
+      "totalSlippageUsdt": 0,
+      "totalDepthCostUsdt": 10143.92,
+      "totalFundingUsdt": 1043.39,
+      "fundingStatus": "ok",
+      "ruinedBar": null
+    },
+    {
+      "arm": "no_book_depth",
+      "description": "Remove L2 order-book depth impact & volume cap",
+      "finalEquity": 406687.36,
+      "totalReturnPct": -18.663,
+      "equityDeltaUsdt": 10076.33,
+      "returnDeltaPctPts": 2.015,
+      "maxDrawdownPct": 27.392,
+      "sharpeAnnualized": -1.3,
+      "tradesCount": 89,
+      "closedTradesCount": 88,
+      "winRatePct": 23.86,
+      "totalFeesUsdt": 36291.07,
+      "totalSlippageUsdt": 2229.04,
+      "totalDepthCostUsdt": 0,
+      "totalFundingUsdt": 1041.93,
+      "fundingStatus": "ok",
+      "ruinedBar": null
+    },
+    {
+      "arm": "no_funding",
+      "description": "Remove perpetual funding rate settlement",
+      "finalEquity": 395776.91,
+      "totalReturnPct": -20.845,
+      "equityDeltaUsdt": -834.12,
+      "returnDeltaPctPts": -0.167,
+      "maxDrawdownPct": 28.755,
+      "sharpeAnnualized": -1.475,
+      "tradesCount": 89,
+      "closedTradesCount": 88,
+      "winRatePct": 23.86,
+      "totalFeesUsdt": 36240.39,
+      "totalSlippageUsdt": 2225.48,
+      "totalDepthCostUsdt": 10034.89,
+      "totalFundingUsdt": 0,
+      "fundingStatus": "off",
+      "ruinedBar": null
+    },
+    {
+      "arm": "fill_on_close",
+      "description": "Assume same-bar close fill instead of next-bar open",
+      "finalEquity": 396630.52,
+      "totalReturnPct": -20.674,
+      "equityDeltaUsdt": 19.49,
+      "returnDeltaPctPts": 0.004,
+      "maxDrawdownPct": 28.613,
+      "sharpeAnnualized": -1.459,
+      "tradesCount": 89,
+      "closedTradesCount": 88,
+      "winRatePct": 23.86,
+      "totalFeesUsdt": 36291.07,
+      "totalSlippageUsdt": 2229.04,
+      "totalDepthCostUsdt": 10076.32,
+      "totalFundingUsdt": 1041.93,
+      "fundingStatus": "ok",
+      "ruinedBar": null
+    },
+    {
+      "arm": "all_naive",
+      "description": "Idealized: 0 fees, 0 slippage, infinite depth, 0 funding, close fill",
+      "finalEquity": 443527.59,
+      "totalReturnPct": -11.294,
+      "equityDeltaUsdt": 46916.56,
+      "returnDeltaPctPts": 9.383,
+      "maxDrawdownPct": 22.762,
+      "sharpeAnnualized": -0.654,
+      "tradesCount": 89,
+      "closedTradesCount": 88,
+      "winRatePct": 23.86,
+      "totalFeesUsdt": 0,
+      "totalSlippageUsdt": 0,
+      "totalDepthCostUsdt": 0,
+      "totalFundingUsdt": 0,
+      "fundingStatus": "off",
+      "ruinedBar": null
+    }
+  ],
+  "robustness": {
+    "parameterPerturbation": {
+      "fastGrid": [6, 8, 10, 12, 14],
+      "slowGrid": [20, 25, 30, 35, 40],
+      "totalCells": 25,
+      "positiveCells": 1,
+      "positiveRatioPct": 4,
+      "meanReturnPct": -12.954,
+      "medianReturnPct": -15.922,
+      "minReturnPct": -22.296,
+      "maxReturnPct": 4.656,
+      "stdReturnPct": 7.324,
+      "baselineReturnPct": -20.678,
+      "baselineRank": 21,
+      "cells": [
+        {
+          "fast": 6,
+          "slow": 20,
+          "totalReturnPct": -8.913,
+          "sharpeAnnualized": -0.422,
+          "maxDrawdownPct": 30.247,
+          "tradesCount": 145
+        },
+        {
+          "fast": 6,
+          "slow": 25,
+          "totalReturnPct": -11.263,
+          "sharpeAnnualized": -0.618,
+          "maxDrawdownPct": 28.248,
+          "tradesCount": 123
+        },
+        {
+          "fast": 6,
+          "slow": 30,
+          "totalReturnPct": -16.218,
+          "sharpeAnnualized": -1.046,
+          "maxDrawdownPct": 25.895,
+          "tradesCount": 113
+        },
+        {
+          "fast": 6,
+          "slow": 35,
+          "totalReturnPct": -9.887,
+          "sharpeAnnualized": -0.52,
+          "maxDrawdownPct": 22.585,
+          "tradesCount": 95
+        },
+        {
+          "fast": 6,
+          "slow": 40,
+          "totalReturnPct": -15.922,
+          "sharpeAnnualized": -1.038,
+          "maxDrawdownPct": 24.635,
+          "tradesCount": 89
+        },
+        {
+          "fast": 8,
+          "slow": 20,
+          "totalReturnPct": -12.983,
+          "sharpeAnnualized": -0.747,
+          "maxDrawdownPct": 32.034,
+          "tradesCount": 123
+        },
+        {
+          "fast": 8,
+          "slow": 25,
+          "totalReturnPct": -6.919,
+          "sharpeAnnualized": -0.27,
+          "maxDrawdownPct": 28.878,
+          "tradesCount": 111
+        },
+        {
+          "fast": 8,
+          "slow": 30,
+          "totalReturnPct": -16.467,
+          "sharpeAnnualized": -1.08,
+          "maxDrawdownPct": 26.689,
+          "tradesCount": 97
+        },
+        {
+          "fast": 8,
+          "slow": 35,
+          "totalReturnPct": -18.554,
+          "sharpeAnnualized": -1.264,
+          "maxDrawdownPct": 25.874,
+          "tradesCount": 89
+        },
+        {
+          "fast": 8,
+          "slow": 40,
+          "totalReturnPct": -16.586,
+          "sharpeAnnualized": -1.096,
+          "maxDrawdownPct": 24.272,
+          "tradesCount": 81
+        },
+        {
+          "fast": 10,
+          "slow": 20,
+          "totalReturnPct": -7.582,
+          "sharpeAnnualized": -0.319,
+          "maxDrawdownPct": 29.064,
+          "tradesCount": 111
+        },
+        {
+          "fast": 10,
+          "slow": 25,
+          "totalReturnPct": -8.142,
+          "sharpeAnnualized": -0.375,
+          "maxDrawdownPct": 29.362,
+          "tradesCount": 103
+        },
+        {
+          "fast": 10,
+          "slow": 30,
+          "totalReturnPct": -20.678,
+          "sharpeAnnualized": -1.459,
+          "maxDrawdownPct": 28.615,
+          "tradesCount": 89
+        },
+        {
+          "fast": 10,
+          "slow": 35,
+          "totalReturnPct": -22.148,
+          "sharpeAnnualized": -1.595,
+          "maxDrawdownPct": 28.776,
+          "tradesCount": 87
+        },
+        {
+          "fast": 10,
+          "slow": 40,
+          "totalReturnPct": -19.298,
+          "sharpeAnnualized": -1.375,
+          "maxDrawdownPct": 28.953,
+          "tradesCount": 77
+        },
+        {
+          "fast": 12,
+          "slow": 20,
+          "totalReturnPct": 4.656,
+          "sharpeAnnualized": 0.58,
+          "maxDrawdownPct": 24.992,
+          "tradesCount": 101
+        },
+        {
+          "fast": 12,
+          "slow": 25,
+          "totalReturnPct": -22.296,
+          "sharpeAnnualized": -1.597,
+          "maxDrawdownPct": 31.294,
+          "tradesCount": 95
+        },
+        {
+          "fast": 12,
+          "slow": 30,
+          "totalReturnPct": -18.199,
+          "sharpeAnnualized": -1.236,
+          "maxDrawdownPct": 28.616,
+          "tradesCount": 81
+        },
+        {
+          "fast": 12,
+          "slow": 35,
+          "totalReturnPct": -16.306,
+          "sharpeAnnualized": -1.1,
+          "maxDrawdownPct": 28.305,
+          "tradesCount": 71
+        },
+        {
+          "fast": 12,
+          "slow": 40,
+          "totalReturnPct": -10.037,
+          "sharpeAnnualized": -0.56,
+          "maxDrawdownPct": 28.998,
+          "tradesCount": 69
+        },
+        {
+          "fast": 14,
+          "slow": 20,
+          "totalReturnPct": -1.843,
+          "sharpeAnnualized": 0.112,
+          "maxDrawdownPct": 26.951,
+          "tradesCount": 91
+        },
+        {
+          "fast": 14,
+          "slow": 25,
+          "totalReturnPct": -20.704,
+          "sharpeAnnualized": -1.465,
+          "maxDrawdownPct": 30.594,
+          "tradesCount": 83
+        },
+        {
+          "fast": 14,
+          "slow": 30,
+          "totalReturnPct": -21.315,
+          "sharpeAnnualized": -1.525,
+          "maxDrawdownPct": 27.639,
+          "tradesCount": 79
+        },
+        {
+          "fast": 14,
+          "slow": 35,
+          "totalReturnPct": -6.142,
+          "sharpeAnnualized": -0.238,
+          "maxDrawdownPct": 28.386,
+          "tradesCount": 65
+        },
+        {
+          "fast": 14,
+          "slow": 40,
+          "totalReturnPct": -0.108,
+          "sharpeAnnualized": 0.23,
+          "maxDrawdownPct": 28.059,
+          "tradesCount": 59
+        }
+      ]
+    },
+    "rollingWalkForward": {
+      "trainBars": 720,
+      "testBars": 336,
+      "stepBars": 336,
+      "foldCount": 5,
+      "positiveOosFolds": 1,
+      "meanIsReturnPct": 5.632,
+      "meanOosReturnPct": -6.542,
+      "stitchedOosReturnPct": -29.451,
+      "stitchedOosMaxDrawdownPct": 32.713,
+      "stitchedOosSharpe": -3.114,
+      "isToOosRetentionRatio": -1.162,
+      "folds": [
+        {
+          "fold": 1,
+          "trainStartUtc": "2026-09-22T16:00:00.000Z",
+          "testStartUtc": "2026-10-22T16:00:00.000Z",
+          "testEndUtc": "2026-11-05T15:00:00.000Z",
+          "selectedFast": 6,
+          "selectedSlow": 20,
+          "isReturnPct": -11.107,
+          "oosReturnPct": -6.99,
+          "isSharpe": -4.688,
+          "oosSharpe": -5.209,
+          "oosTrades": 24,
+          "splitVerificationMatch": true
+        },
+        {
+          "fold": 2,
+          "trainStartUtc": "2026-10-06T16:00:00.000Z",
+          "testStartUtc": "2026-11-05T16:00:00.000Z",
+          "testEndUtc": "2026-11-19T15:00:00.000Z",
+          "selectedFast": 6,
+          "selectedSlow": 20,
+          "isReturnPct": -9.895,
+          "oosReturnPct": -10.049,
+          "isSharpe": -3.762,
+          "oosSharpe": -6.246,
+          "oosTrades": 32,
+          "splitVerificationMatch": true
+        },
+        {
+          "fold": 3,
+          "trainStartUtc": "2026-10-20T16:00:00.000Z",
+          "testStartUtc": "2026-11-19T16:00:00.000Z",
+          "testEndUtc": "2026-12-03T15:00:00.000Z",
+          "selectedFast": 14,
+          "selectedSlow": 35,
+          "isReturnPct": 3.007,
+          "oosReturnPct": -11.214,
+          "isSharpe": 1.171,
+          "oosSharpe": -4.535,
+          "oosTrades": 11,
+          "splitVerificationMatch": true
+        },
+        {
+          "fold": 4,
+          "trainStartUtc": "2026-11-03T16:00:00.000Z",
+          "testStartUtc": "2026-12-03T16:00:00.000Z",
+          "testEndUtc": "2026-12-17T15:00:00.000Z",
+          "selectedFast": 14,
+          "selectedSlow": 40,
+          "isReturnPct": 9.117,
+          "oosReturnPct": 5.632,
+          "isSharpe": 2.286,
+          "oosSharpe": 2.425,
+          "oosTrades": 6,
+          "splitVerificationMatch": true
+        },
+        {
+          "fold": 5,
+          "trainStartUtc": "2026-11-17T16:00:00.000Z",
+          "testStartUtc": "2026-12-17T16:00:00.000Z",
+          "testEndUtc": "2026-12-31T15:00:00.000Z",
+          "selectedFast": 6,
+          "selectedSlow": 20,
+          "isReturnPct": 37.036,
+          "oosReturnPct": -10.089,
+          "isSharpe": 6.058,
+          "oosSharpe": -5.152,
+          "oosTrades": 26,
+          "splitVerificationMatch": true
+        }
+      ]
+    },
+    "monteCarloShuffle": {
+      "seed": 20270101,
+      "trials": 10000,
+      "closedTradesCount": 88,
+      "observedReturnPct": -20.463,
+      "observedMaxDrawdownPct": 27.039,
+      "shuffleMaxDdP5Pct": 22.681,
+      "shuffleMaxDdP50Pct": 30.901,
+      "shuffleMaxDdP95Pct": 39.708,
+      "shuffleMaxDdP99Pct": 42.443,
+      "shuffleMaxDdMaxPct": 47.885,
+      "probDdOver15Pct": 100,
+      "probDdOver25Pct": 85.07,
+      "probDdOver35Pct": 23.27,
+      "bootstrapFinalReturnP5Pct": -45.932,
+      "bootstrapFinalReturnP50Pct": -22.337,
+      "bootstrapFinalReturnP95Pct": 25.406,
+      "bootstrapProbLossPct": 81.84
+    }
+  }
+}
