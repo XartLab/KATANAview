@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: '**Analysis panels no longer rebuild while data sources come online.** For about half a minute after opening the app, every change to the source list used to rebuild and refetch every analysis panel. A panel now rebuilds only when a dataset or symbol it uses gets a different source, or gets one for the first time.'
+time: 2027-01-01T04:00:00+08:00

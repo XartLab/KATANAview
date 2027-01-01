@@ -15,13 +15,7 @@ import { activeTool } from '../../../analysis/tools'
 import { callInputKeys, needsSymbol } from '../../../analysis/definition'
 import { applyView, parseSaved, parseViews } from '../../../analysis/view-switch'
 import { anyConnected, useReplay, useServiceSources } from '../../../connections/sources/data-sources'
-import {
-  datasetCandidates,
-  datasetProvider,
-  knownDataset,
-  sourceFor,
-  type DatasetChoices,
-} from '../../../connections/sources/sources'
+import { datasetCandidates, knownDataset, type DatasetChoices } from '../../../connections/sources/sources'
 import { Button } from '../../../ui/Button'
 import { OrbitLoadingBoundary } from '../../../ui/OrbitLoadingBoundary'
 import { usePanelHost } from '../host'
@@ -30,7 +24,7 @@ import { searchMarket } from '../symbol/search-market'
 import type { PanelContext } from '../types'
 import { resolveWatchlist, watchlistSymbols } from '../symbol/watchlists'
 import { TileLack } from './TileLack'
-import { useViewSource } from './view-source'
+import { usePanelWiring } from './panel-wiring'
 import { PageGateContext } from './page-gate'
 import { TRADE_DATE } from './trade-date'
 import { renderProblem } from '../../../i18n/problem'
@@ -81,7 +75,11 @@ export function AnalysisBody({
   const [attempt, setAttempt] = useState(0)
   const gate = useContext(PageGateContext)
   const replay = useReplay()
-  const service = useServiceSources()
+  const session = replayFollows(replay) ? replay.session : ''
+  // 空态要跟着清单重画（「没有行情」、来源的名字）；要不要重建只看下面的接线。
+  useServiceSources()
+  // 这个面板问过的数据集与品种换了来源，version 才变（#3728）。
+  const { wiring, version } = usePanelWiring(connections, choices, session)
   // 界面语言切了：工具名、描述（内置的与我的工具的副本名）按新语言重算，定义也跟着按新语言取（见下面的 memo 依赖）。
   const { i18n: lingui, t } = useLingui()
   // 扩展登记的工具变了（装、卸载、热重载）：重算当前工具，卸载了的格子改写「扩展已卸载」。
@@ -97,7 +95,11 @@ export function AnalysisBody({
   const saved = useMemo(() => parseSaved(ctx.settings.params), [ctx.settings.params])
   // 换了画法（issue #2225，analysis/view-switch.ts）：按设置里存的 views 把工具里那个数据组件换掉；Agent 给的定义没有工具编号，不换。
   // 选的画法不在候选里（换了工具、数据集没了）applyView 原样返回同一个定义对象，面板不重建。
-  const viewSource = useViewSource()
+  const viewSource = useMemo(
+    () => (dataset: string) => wiring.dataset(dataset)?.spec ?? null,
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- version 不在函数里读，只用来在数据集换了来源时重算
+    [wiring, version],
+  )
   const view = tool.custom ? undefined : parseViews(ctx.settings.views)[String(ctx.settings.tool)]
   const shown = useMemo(
     () =>
@@ -150,11 +152,10 @@ export function AnalysisBody({
   })
   const listId = list.id
   const listName = watchlistName(list)
-  // env 只跟着连接变：变了 surface 才重建、函数重新订阅。回放换了、本机服务的数据源列表到了也要重建
-  // （sourceFor 按当前回放与服务的数据源取数），用 env 的依赖与下面 AnalysisSurface 的 key 表达。
+  // env 变了 surface 才重建、函数重新订阅：换了连接，或面板用到的数据集、品种换了来源（panel-wiring.ts）。回放换了用下面 AnalysisSurface 的 key 表达。
   const env = useMemo<AnalysisEnv>(
     () => ({
-      source: (symbol) => sourceFor(symbol, connections),
+      source: wiring.symbol,
       // 品种是面板实例上的；板块、交易日是带同步的设置（spec.tsx），都走 dispatch：照常存档、进 Agent 日志；跟周期一样不进撤销（同组会分叉）。
       link: (channel, value) => {
         // 交易日只认 YYYY-MM-DD：别的写法（2026/10/29、带时刻的）写进去，工具条认不出、取数也会失败，不写。
@@ -165,7 +166,7 @@ export function AnalysisBody({
         )
       },
       dataset: (id) => {
-        const provider = datasetProvider(id, connections, choices)
+        const provider = wiring.dataset(id)
         return provider && gate ? gate.pass(provider) : provider
       },
       watchRows,
@@ -196,8 +197,8 @@ export function AnalysisBody({
           ),
         }),
     }),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- service 不在 env 里读，只用来在服务的数据源列表到达时重建 env
-    [connections, choices, service, host, ctx.instance.id, listId, listName, watchRows, pastDay, gate],
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- version 不在 env 里读，只用来在用到的来源换了时重建 env
+    [wiring, version, host, ctx.instance.id, listId, listName, watchRows, pastDay, gate],
   )
   const saveParams = (params: Record<string, unknown>) => {
     dispatch.current({ type: 'set', key: 'params', value: JSON.stringify(params) })
@@ -236,7 +237,7 @@ export function AnalysisBody({
       </PanelState>
     )
   }
-  const missing = [...tool.datasets].find((id) => !datasetProvider(id, connections, choices))
+  const missing = [...tool.datasets].find((id) => !wiring.dataset(id))
   const chosen = missing ? choices[missing] : undefined
   if (missing && chosen) {
     // 选定了来源、它现在取不到：照实说，不换成别的来源（#450）。
@@ -280,7 +281,7 @@ export function AnalysisBody({
     )
   }
   // 全部图表的回放开着、这张表的来源不能回放：它只有实时的数，拿来当回放时刻的数就是看到了未来，所以回放期间不显示（产品盘点「时间光标」）。
-  const live = [...tool.datasets].find((id) => datasetProvider(id, connections, choices)?.clock === 'liveDuringReplay')
+  const live = [...tool.datasets].find((id) => wiring.dataset(id)?.clock === 'liveDuringReplay')
   if (live) {
     const name = datasetName(i18n, live, knownDataset(live)?.spec.name)
     if (compact) return <TileLack tag={t`回放中`} text={t`「${name}」的来源不能回放`} />
@@ -336,7 +337,7 @@ export function AnalysisBody({
       <RowSequenceContext value={sequence}>
         <AnalysisSurface
           // 全部图表的回放换了一段（开始、换起点、退出）：整块重建，表按新的时刻重取。单图回放只管那张图，看板不跟。
-          key={replayFollows(replay) ? replay.session : ''}
+          key={session}
           definition={worded ?? tool.definition}
           env={env}
           data={data}
