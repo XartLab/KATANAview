@@ -62,14 +62,19 @@ function barOf(row: unknown, time: number, scale: number): Bar {
 }
 
 /** 取出 data[sym][key] 那一列；没有这个品种的节点或这一列（不是空列表）就是格式变了 / 被限流的空响应。 */
-function rowsOf(payload: unknown, symbol: string, key: string): unknown[] {
+function rowsOf(payload: unknown, symbol: string, key: string) {
   const data = (payload as { data?: unknown } | null)?.data
   if (!data || typeof data !== 'object') throw new UpstreamError('腾讯 K 线回了空响应（可能被限流）')
   const node = (data as Record<string, unknown>)[symbol]
   const rows = node && typeof node === 'object' ? (node as Record<string, unknown>)[key] : undefined
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
   if (!Array.isArray(rows)) throw malformed('腾讯 K 线')
-  return rows
+  const quote = (node as { qt?: Record<string, unknown> }).qt?.[symbol]
+  const stamp = Array.isArray(quote) ? String(quote[30]) : ''
+  const price = Array.isArray(quote) ? Number(quote[4]) : NaN
+  const reference = (date: string) =>
+    Number.isFinite(price) && price > 0 && stamp.slice(0, 8) === date ? { prevClose: price } : {}
+  return { rows: rows as unknown[], reference }
 }
 
 /** 日、周、月线的一段（不复权）。 */
@@ -77,23 +82,28 @@ export function parseDaily(payload: unknown, symbol: AshareSymbol, unit: 'day' |
   if ((payload as { msg?: unknown } | null)?.msg === 'param error')
     throw new UpstreamError('腾讯 K 线说参数不对（区间过长或代码不存在）')
   const scale = volumeScale(symbol)
-  return rowsOf(payload, tencentSymbol(symbol), unit).map((row) => {
+  const { rows, reference } = rowsOf(payload, tencentSymbol(symbol), unit)
+  return rows.map((row) => {
     const date = Array.isArray(row) ? row[0] : null
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
     if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw malformed('腾讯 K 线')
-    return barOf(row, dailyBarTime(unit, date), scale)
+    return {
+      ...barOf(row, dailyBarTime(unit, date), scale),
+      ...(unit === 'day' ? reference(date.replaceAll('-', '')) : {}),
+    }
   })
 }
 
 /** 分钟线（最近最多 320 根）。时间标签是北京时间 YYYYMMDDHHMM、柱的结束时刻。 */
 export function parseMinutes(payload: unknown, symbol: AshareSymbol, minutes: number): Bar[] {
   const scale = volumeScale(symbol)
-  return rowsOf(payload, tencentSymbol(symbol), `m${minutes}`).map((row) => {
+  const { rows, reference } = rowsOf(payload, tencentSymbol(symbol), `m${minutes}`)
+  return rows.map((row) => {
     const stamp = Array.isArray(row) ? row[0] : null
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
     if (typeof stamp !== 'string' || !/^\d{12}$/.test(stamp)) throw malformed('腾讯分钟线')
     const local = `${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)} ${stamp.slice(8, 10)}:${stamp.slice(10, 12)}`
-    return barOf(row, minuteBarTime(minutes, local), scale)
+    return { ...barOf(row, minuteBarTime(minutes, local), scale), ...reference(stamp.slice(0, 8)) }
   })
 }
 
@@ -168,9 +178,7 @@ export function parseQuotes(text: string): Map<string, TencentQuote> {
       limitDown: priceOf(fields[48]),
       stamp: fields[30],
       // 停牌的认法同五档（见文件头，待核对）；9:30 前（含竞价）没成交是常态，按报价时刻不认。
-      ...(fields[30].slice(8, 12) >= '0930' && optional(fields[5]) === 0 && optional(fields[6]) === 0
-        ? { halted: true }
-        : {}),
+      ...(isHalted(fields) ? { halted: true } : {}),
       auction: {
         volume: scaled(optional(fields[6]), lots) ?? 0,
         bid1: scaled(optional(fields[10]), DEPTH_LOT),
@@ -205,6 +213,10 @@ export type TencentDepth = {
   asks: { price: number; qty: number }[]
 }
 
+/** 停牌的认法，快照和五档共用：开盘价、成交量都是 0。9:30 前（含竞价）没成交是常态，按报价时刻不认。 */
+const isHalted = (fields: readonly string[]) =>
+  (fields[30] ?? '').slice(8, 12) >= '0930' && optional(fields[5]) === 0 && optional(fields[6]) === 0
+
 /** 行情快照的原文 → 每个品种的五档（键是腾讯写法）；同 parseQuotes 的格式检查。 */
 export function parseDepth(text: string): Map<string, TencentDepth> {
   const out = new Map<string, TencentDepth>()
@@ -233,7 +245,7 @@ export function parseDepth(text: string): Map<string, TencentDepth> {
       last,
       prevClose,
       stamp: fields[30],
-      halted: optional(fields[5]) === 0 && optional(fields[6]) === 0,
+      halted: isHalted(fields),
       bids: side(9),
       asks: side(19),
     })

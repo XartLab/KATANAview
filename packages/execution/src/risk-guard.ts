@@ -4,9 +4,6 @@ import {
   dayWindow,
   type Clock,
   type DayWindow,
-  dec,
-  ZERO,
-  type Dec,
   bookLeaves,
   type Ledger,
   type Account,
@@ -25,8 +22,7 @@ import { applyRiskAction, type RiskAction, type RiskActionResult } from './risk/
 import {
   checkPretrade,
   evaluateAccount,
-  increasesPosition,
-  restingSameSideQty,
+  increasesExposure,
   type AccountEvaluation,
   type EvalContext,
   type LimitStatus,
@@ -139,6 +135,8 @@ export function createRiskGuard(deps: GuardDeps) {
     const orders = ledger.queryAll({ kind: 'orders', account: account.id }) as Order[]
     const prices = new Map<string, string>()
     const instruments = new Set(positions.map((row) => row.instrument))
+    const live = orders.filter((order) => order.state === 'working' || order.state === 'partial')
+    for (const order of live) instruments.add(order.instrument)
     if (extra.instrument) instruments.add(extra.instrument)
     for (const instrument of instruments) {
       const price = extra.prices?.get(instrument) ?? deps.notionalPriceOf(account, instrument)
@@ -152,7 +150,6 @@ export function createRiskGuard(deps: GuardDeps) {
     }
     const snapshots = ledger.queryAll({ kind: 'accountSnapshots', account: account.id }) as AccountSnapshot[]
     const cashflows = ledger.queryAll({ kind: 'cashflows', account: account.id }) as Cashflow[]
-    const live = orders.filter((order) => order.state === 'working' || order.state === 'partial')
     return {
       account,
       limits: data.limits.filter((limit) => limit.accountId === account.id),
@@ -288,25 +285,19 @@ export function createRiskGuard(deps: GuardDeps) {
       )
     }
     if (candidate || stale || notify.length > 0) deps.onChange()
+    if (candidate) {
+      const refreshed = contextOf(account, data, extra)
+      return { evaluation: evaluateAccount(refreshed), context: refreshed, lock }
+    }
     return { evaluation, context, lock }
   }
 
-  /** 校验一张会成交的单（下单、接受待确认、反手、改大量）：null 是放行。 */
-  /** ownId：这张单已经先记进台账了，不把它自己算成挂着的单。 */
-  function check(account: Account, intent: OrderIntent, write = true, ownId?: string): GatewayResult | null {
+  function assess(account: Account, intent: OrderIntent, write = true) {
     const { evaluation, context, lock } = sync(account, { instrument: intent.instrument }, write)
-    const net = context.positions
-      .filter((row) => row.instrument === intent.instrument)
-      .reduce((sum, row) => sum.plus(dec(row.qty)), ZERO)
-    const increases = increasesPosition(
-      intent,
-      net,
-      restingSameSideQty(context.orders, account.id, intent.instrument, intent.side, ownId),
-    )
     if (lock) {
       const text = lockMessage(lock, evaluation.window)
       if (lock.mode === 'lock') return reject('risk', text)
-      if (increases)
+      if (intent.withExits || increasesExposure(context, intent))
         return reject(
           'risk',
           /*i18n*/ {
@@ -315,6 +306,7 @@ export function createRiskGuard(deps: GuardDeps) {
             values: { text },
           },
         )
+      return { reduceOnly: true }
     }
     const verdict = checkPretrade(context, intent, evaluation)
     if (!verdict.ok) {
@@ -324,45 +316,12 @@ export function createRiskGuard(deps: GuardDeps) {
         /*i18n*/ { id: 'execution.risk.blocked', message: '风控拦下：{message}', values: { message: verdict.message } },
       )
     }
-    return null
+    return { reduceOnly: false }
   }
 
-  /** 改单：锁定时拒；只许减仓时，会加仓的委托不许改；改大数量按多出来的量过事前型限额。 */
-  function checkAmend(account: Account, order: Order, qtyDelta: Dec | null, intent: OrderIntent): GatewayResult | null {
-    const { evaluation, context, lock } = sync(account, { instrument: order.instrument })
-    const net = context.positions
-      .filter((row) => row.instrument === order.instrument)
-      .reduce((sum, row) => sum.plus(dec(row.qty)), ZERO)
-    const increases = increasesPosition(
-      { side: order.side, qty: dec(order.qty).minus(dec(order.filledQty)) },
-      net,
-      restingSameSideQty(context.orders, account.id, order.instrument, order.side, order.id),
-    )
-    if (lock) {
-      const text = lockMessage(lock, evaluation.window)
-      if (lock.mode === 'lock') return reject('risk', text)
-      if (increases)
-        return reject(
-          'risk',
-          /*i18n*/ {
-            id: 'execution.risk.amendIncreases',
-            message: '{text}。这张订单会加仓，只能撤掉',
-            values: { text },
-          },
-        )
-    }
-    if (qtyDelta === null || !qtyDelta.gt(0) || !increases) return null
-    const verdict = checkPretrade(context, intent, evaluation)
-    return verdict.ok
-      ? null
-      : reject(
-          'risk',
-          /*i18n*/ {
-            id: 'execution.risk.blocked',
-            message: '风控拦下：{message}',
-            values: { message: verdict.message },
-          },
-        )
+  function check(account: Account, intent: OrderIntent): GatewayResult | null {
+    const result = assess(account, intent)
+    return 'reduceOnly' in result ? null : result
   }
 
   function view(account: Account, prices?: Prices): AccountRiskView {
@@ -450,7 +409,7 @@ export function createRiskGuard(deps: GuardDeps) {
 
   return {
     check,
-    checkAmend,
+    assess,
     sync,
     syncAll,
     view,

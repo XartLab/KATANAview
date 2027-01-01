@@ -15,7 +15,7 @@ import { use, useMemo, useState } from 'react'
 import { UpDownContext } from './board-cell'
 import { createPortal } from 'react-dom'
 import type { Problem } from '../../i18n/problem'
-import { Loading } from '../../ui/Loading'
+import { LoadingState } from '../../ui/LoadingState'
 import { ReasonText } from '../../ui/ReasonText'
 import { useGridCountTexts } from '../../ui/grid-texts'
 import { Segmented } from '../../ui/Segmented'
@@ -143,9 +143,9 @@ export function BoardStrengthView(props: BoardStrengthViewProps) {
           <p className="kc-bs-empty is-error">{props.reason ? <ReasonText reason={props.reason} /> : '—'}</p>
         ) : (
           <div data-testid="bs-loading">
-            <Loading pending label={t`正在取板块名单`}>
+            <LoadingState pending label={t`正在取板块名单`}>
               {null}
-            </Loading>
+            </LoadingState>
           </div>
         )}
       </div>
@@ -195,9 +195,9 @@ export function BoardStrengthView(props: BoardStrengthViewProps) {
         )}
         {loadingBoards ? (
           <div data-testid="bs-loading">
-            <Loading pending label={t`正在取板块成分`}>
+            <LoadingState pending label={t`正在取板块成分`}>
               {null}
-            </Loading>
+            </LoadingState>
           </div>
         ) : (
           <>

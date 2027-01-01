@@ -2,6 +2,7 @@
 // 发出去没回话的单：什么时候能说它没送达（#3585）。直连的交易所都用这一份，不各写各的。
 // 「没回话」和「现在查不到」都不等于没下成：请求可能还在路上。只有过了交易所还会收它的时限、
 // 而且是过了以后才去问的，回答没有，才算没送达；在那之前一律待核实，也不自动补发。
+import { retryClock, type RetryClock } from './retry-clock.ts'
 import type { Order } from '@katanaview/ledger'
 
 /**
@@ -29,6 +30,7 @@ export type UnansweredOptions = {
    * 把我们的钟跟它的钟允许差多少也算进去；写在各家的模块里，注释写明出处。
    */
   landsMs: number
+  clock?: RetryClock
   pending: () => readonly Order[]
   /** 按我们给的客户端号去问；查到了自己把结果写好再回 settled。 */
   ask: (order: Order) => Promise<Answer>
@@ -38,7 +40,7 @@ export type UnansweredOptions = {
 
 export function createUnanswered(options: UnansweredOptions) {
   // 用不会往回跳的钟：校时把系统时间往前拨，不能让时限提前到
-  const now = () => performance.now()
+  const { now, after } = options.clock ?? retryClock
   /** 正在发、还没有结果的。 */
   const sending = new Set<string>()
   /** 从什么时候起算：知道没有回话的那一刻（请求最晚这时已经发出去了）；上次运行留下的从第一次看见起。 */
@@ -80,10 +82,10 @@ export function createUnanswered(options: UnansweredOptions) {
   }
   function later() {
     if (timer || closed) return
-    timer = setTimeout(() => {
+    timer = after(ASK_MS, () => {
       timer = null
       void verify()
-    }, ASK_MS)
+    })
     timer.unref?.()
   }
 

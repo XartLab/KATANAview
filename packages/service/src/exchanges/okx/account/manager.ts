@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { RetryClock } from '../../retry-clock.ts'
 import { rateMismatch } from '../../rate-rules.ts'
 import {
   applyAccountEvent,
@@ -304,6 +305,7 @@ export type OkxAccountManagerOptions = {
   /** 下单用的写接口（#407）；不给就是只读账户，trading 能力说明原因。 */
   makeTrade?(credentials: OkxCredentials, env: ConnectionEnv, onRateMismatch?: (route: string) => void): OkxTradeRest
   now?: () => number
+  retryClock?: RetryClock
   /** 读全量失败后第几次重试等多久，毫秒。 */
   retryMs?: (failures: number) => number
   log?: (message: string) => void
@@ -417,6 +419,8 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   // 换了会话的作废，通道断了的留着，接上以后先写它们再写新的快照。
   type Report = {
     session: number
+    /** 快照交给台账或作废后，唤醒等这份快照的成交核对。 */
+    finished?: () => void
     /** 队尾这批推送增量还能往里并；开始写了、后面排了别的就不能。 */
     open?: true
     /** 推送增量还没交出去的。 */
@@ -427,6 +431,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     now(sink: ExchangeLedgerSink, metas: MetaByRef): boolean
   }
   const reports: Report[] = []
+  const finishHead = () => reports.shift()?.finished?.()
   let reporting = false
   /** 现在这个环境的品种目录：读到一次就一直用；换到另一个环境的连接就重读（两边规格不同，#3546）。 */
   let directory: MetaByRef | null = null
@@ -450,7 +455,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   }
   /** 现在能写的队头；通道断着时先不写。 */
   const headReport = (): Report | undefined => {
-    while (reports[0] && reports[0].session !== generation) reports.shift()
+    while (reports[0] && reports[0].session !== generation) finishHead()
     return link === 'live' ? reports[0] : undefined
   }
   const reportError = (error: unknown) =>
@@ -482,12 +487,12 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       } catch (error) {
         reportError(error)
       }
-      if (done && reports[0] === report) reports.shift()
+      if (done && reports[0] === report) finishHead()
     }
     reporting = false
   }
   function reportLater(report: Omit<Report, 'session'>) {
-    if (!ledgerSink || !options.metas || crowded()) return
+    if (!ledgerSink || !options.metas || crowded()) return report.finished?.()
     delete reports.at(-1)?.open
     reports.push({ ...report, session: generation })
     if (reporting) return
@@ -507,7 +512,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         reportError(error)
       }
       handed = true
-      if (reports[0] === report) reports.shift()
+      if (reports[0] === report) finishHead()
     }
     return handed
   }
@@ -533,6 +538,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   }
   /** 排着的回报作废。成交不用另外记：连上时已经写着没核全。 */
   function dropReports() {
+    for (const report of reports) report.finished?.()
     reports.length = 0
   }
   // 括号单的止盈止损共用一个算法单客户端号，触发的是哪一边：推送的 actualSide 没到时查 GET /trade/order-algo（#2341）。
@@ -557,7 +563,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     const identity = identityOf(config.uid, activeEnv)
     const at = now()
     const waiting = [...heard]
-    reportLater({
+    const report: Omit<Report, 'session'> = {
       async write(sink, metas, current) {
         const data = snapshotOf(snapshotState, metas, at, round, waiting)
         // 前面扣着的触发单回报先写完，快照不越过它们。
@@ -580,7 +586,8 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         sink.snapshot(identity, data)
         return true
       },
-    })
+    }
+    return new Promise<void>((finished) => reportLater({ ...report, finished }))
   }
 
   let stopSession: (() => void) | null = null
@@ -1069,7 +1076,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         }
       })
     /** 成交在后面接着读：一直读到上次核全的那一刻，丢掉过的、读不出来的也读回来为止。读的时候照常交易。 */
-    async function readFills({ wait = 0, onlyIfUnread = false } = {}) {
+    async function readFills({ wait = 0, afterSnapshot }: { wait?: number; afterSnapshot?: Promise<void> } = {}) {
       const config = state.config
       if (!ledgerSink || !config) return
       if (filling) {
@@ -1083,7 +1090,12 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       const again = () => (tries < REREADS ? retryMs(tries++) : REREAD_SLOW_MS)
       try {
         if (wait > 0) await pause(wait)
-        if (onlyIfUnread && !refill && !(await ledgerSink.fillsState(identity))?.unread) return
+        if (afterSnapshot) {
+          await afterSnapshot
+          if (!alive() || link !== 'live') return
+          const known = await ledgerSink.fillsState(identity)
+          if (!refill && !known?.unread) return
+        }
         while (alive() && link === 'live') {
           refill = false
           const connection = connections
@@ -1109,10 +1121,14 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
               state = applyAccountEvent(state, event)
               emit(event)
             }
-            reportSnapshot(round)
+            const submitted = reportSnapshot(round)
             // 双向持仓的成交不进台账，读一轮给界面看就够
             if (isHedge(config)) return
             if (round.stop === 'capped') continue
+            // fillsState 只排在已交给台账的回报后面。快照还在等品种或触发边时，查到的是 begin 写的「没核全」。
+            await submitted
+            if (!alive() || link !== 'live') return
+            if (connection !== connections) continue
             const after = await forget(identity, round.fills)
             if (refill) continue
             if (!after?.unread) return
@@ -1413,10 +1429,15 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
           failures = 0
           setLink('live')
           emit({ type: 'snapshot', state })
-          reportSnapshot(round)
+          const submitted = reportSnapshot(round)
           broadcastStatus()
           notify()
-          void readFills({ onlyIfUnread: round !== 'unread' })
+          // 首轮已经读到底仍有坏记录，和后台核对一样退避后再试。分页和重连补读不用等。
+          const unreadable = round !== 'unread' && round.stop !== 'capped' && round.unreadable > 0
+          void readFills({
+            afterSnapshot: round === 'unread' ? undefined : submitted,
+            wait: unreadable ? retryMs(0) : 0,
+          })
           void syncFunding()
           void syncTransfers()
         } while (again && alive())
@@ -1979,6 +2000,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
           const [, wanted = '', env] = ref.split(':')
           if (!reads || !trade || !options.metas || env !== activeEnv || (uid ?? wanted) !== wanted) return null
           return createOkxDirect({
+            retryClock: options.retryClock,
             uid: wanted,
             known: uid !== undefined,
             rest: reads.urgent,

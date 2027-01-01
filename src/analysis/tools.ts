@@ -31,7 +31,7 @@ export type BuiltInTool = {
   name: string
   description: string
   definition: AnalysisDefinition
-  /** 还没接数据源的模块（cn-pending.ts）：内置看板里占位，组件库与工具下拉里不列。 */
+  /** 还没接数据源的模块（cn-pending.ts）：组件库里只供查看，不进工具下拉。 */
   pending?: true
   /** A 股看板的稿件格（#1802）：看板里画专门的格子体，不进工具下拉。 */
   brief?: BriefModule
@@ -975,7 +975,7 @@ export const BUILT_IN_TOOLS: readonly BuiltInTool[] = [
   ...BRIEF_BUILT_INS,
   WEB_PAGE_BUILT_IN,
   MONITOR_BUILT_IN,
-  // 还没接数据源的 A 股模块（cn-pending.ts）：只在内置看板里出现，不进组件库与工具下拉。
+  // 还没接数据源的 A 股模块（cn-pending.ts）：组件库里只供查看，不进工具下拉。
   ...ashareWaitingTools,
 ]
 

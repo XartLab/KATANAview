@@ -8,7 +8,7 @@ import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { IconButton } from '../../ui/IconButton'
 import { Led } from '../../ui/Led'
-import { LoadingSkeleton } from '../../ui/LoadingSkeleton'
+import { Skeleton } from '@katana-ui/react'
 import { useNow } from '../../ui/use-now'
 import { clockOf, groupSessions, type SessionGroup } from './session-groups'
 import { useSessionList } from './use-session-list'
@@ -135,7 +135,7 @@ export function SessionHistory({
   } else if (list.rows === null) {
     body = (
       <div className="kc-history-state" aria-busy="true">
-        <LoadingSkeleton label={t`正在读会话列表`} lines={4} rows />
+        <Skeleton label={t`正在读会话列表`} lines={4} rows />
       </div>
     )
   } else if (flat.length === 0) {

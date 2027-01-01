@@ -17,7 +17,12 @@ export function SparklineView({ values, label }: { values: readonly number[]; la
   return (
     <figure className="kc-an-chart">
       {label && <figcaption className="kc-an-chart-label">{label}</figcaption>}
-      <Sparkline values={values} label={summary} className="kc-an-spark" emptyClassName="kc-an-chart-empty" />
+      <Sparkline
+        values={values}
+        label={summary}
+        className="kc-an-spark"
+        emptyClassName="kc-an-chart-empty kc-an-spark-empty"
+      />
     </figure>
   )
 }

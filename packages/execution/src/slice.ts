@@ -12,6 +12,7 @@ import {
   type SliceMethod,
   type SlicePiece,
   type SliceRun,
+  type SliceRsi,
   type IcebergTrigger,
 } from '@katanaview/ledger'
 import type { EngineOrder } from './matching.ts'
@@ -85,45 +86,24 @@ export function followPrice(m: Extract<SliceMethod, { offset: string }>, side: S
 }
 
 // 模拟场所只在已到达的行情上推进。按周期收盘更新 Wilder RSI，固定 14 期（OKX triggerParams）。
-type Rsi = {
-  previous?: number
-  bucket: number
-  close: number
-  gain: number
-  loss: number
-  count: number
-  last?: number
-}
-function triggered(t: IcebergTrigger, price: Dec, time: number, run: SliceRun, series: Map<IcebergTrigger, Rsi>) {
-  if (t.triggerStrategy === 'instant') return true
-  if (t.triggerStrategy === 'price')
-    return run.initialBest && dec(run.initialBest).gt(t.triggerPx!) ? price.lte(t.triggerPx!) : price.gte(t.triggerPx!)
+function nextRsi(t: IcebergTrigger, price: Dec, time: number, prev?: SliceRsi): SliceRsi {
   const bucket = Math.floor(
     time / ({ '3m': 3, '5m': 5, '15m': 15, '30m': 30, '1H': 60, '4H': 240, '1D': 1440 }[t.timeframe!] * 60000),
   )
-  const s = series.get(t)
-  if (!s) {
-    series.set(t, { bucket, close: price.toNumber(), gain: 0, loss: 0, count: 0 })
-    return false
-  }
-  if (bucket === s.bucket) {
-    s.close = price.toNumber()
-    return false
-  }
-  const change = s.close - (s.previous ?? s.close)
-  const first = s.previous === undefined
-  s.previous = s.close
-  s.close = price.toNumber()
-  s.bucket = bucket
-  if (first) return false
-  const n = Math.min(++s.count, 14)
-  s.gain = (s.gain * (n - 1) + Math.max(change, 0)) / n
-  s.loss = (s.loss * (n - 1) + Math.max(-change, 0)) / n
-  if (n < 14 || s.gain + s.loss === 0) return false
-  const prev = s.last,
-    value = (100 * s.gain) / (s.gain + s.loss),
-    limit = Number(t.thold)
-  s.last = value
+  const close = price.toNumber()
+  if (!prev) return { bucket, close, gain: 0, loss: 0, count: 0 }
+  if (bucket === prev.bucket) return close === prev.close ? prev : { ...prev, close }
+  const next = { ...prev, bucket, close, previous: prev.close }
+  if (prev.previous === undefined) return next
+  const change = prev.close - prev.previous
+  const n = Math.min(++next.count, 14)
+  next.gain = (prev.gain * (n - 1) + Math.max(change, 0)) / n
+  next.loss = (prev.loss * (n - 1) + Math.max(-change, 0)) / n
+  if (n === 14 && next.gain + next.loss > 0) next.last = (100 * next.gain) / (next.gain + next.loss)
+  return next
+}
+function meetsRsi(t: IcebergTrigger, value: number, prev?: number) {
+  const limit = Number(t.thold)
   if (t.triggerCond === 'above') return value > limit
   if (t.triggerCond === 'below') return value < limit
   return (
@@ -134,9 +114,20 @@ function triggered(t: IcebergTrigger, price: Dec, time: number, run: SliceRun, s
 }
 export function simulation(run: SliceRun, order: EngineOrder, reduceOnly: boolean, step: Dec, tick: Dec) {
   let state = run
+  let saved = run
   const m = run.method,
-    buy = order.side === 'buy',
-    series = new Map<IcebergTrigger, Rsi>()
+    buy = order.side === 'buy'
+  function triggered(t: IcebergTrigger, index: number, price: Dec, time: number) {
+    if (t.triggerStrategy === 'instant') return true
+    if (t.triggerStrategy === 'price')
+      return state.initialBest && dec(state.initialBest).gt(t.triggerPx!)
+        ? price.lte(t.triggerPx!)
+        : price.gte(t.triggerPx!)
+    const prev = state.rsi?.[index]
+    const next = nextRsi(t, price, time, prev)
+    if (next !== prev) state = { ...state, rsi: { ...state.rsi, [index]: next } }
+    return next.bucket !== prev?.bucket && next.last !== undefined && meetsRsi(t, next.last, prev?.last)
+  }
   const active = () => state.piece
   const update = (change: Partial<SlicePiece>) => {
     state = { ...state, piece: { ...active()!, ...change } }
@@ -145,8 +136,18 @@ export function simulation(run: SliceRun, order: EngineOrder, reduceOnly: boolea
   const offset = (v: Dec, d: Dec) => (buy ? v.plus(d) : v.minus(d))
   let initial: Dec | undefined
   return {
+    needsSave(flush = false) {
+      if (state === saved) return false
+      // 等 RSI 时只缓存在本周期内变动的收盘价。任一条件换周期或退出时一起写。
+      if (flush || !state.rsi || state.triggered || state.initialBest !== saved.initialBest) return true
+      for (const index in state.rsi) {
+        if (state.rsi[index]?.bucket !== saved.rsi?.[index]?.bucket) return true
+      }
+      return false
+    },
     snapshot(live: boolean) {
       if (!live && active()?.open) update({ open: false })
+      saved = state
       return state
     },
     advance(time: number, last: Dec, bid: Dec | null, ask: Dec | null) {
@@ -180,7 +181,7 @@ export function simulation(run: SliceRun, order: EngineOrder, reduceOnly: boolea
         taking = late
       } else if (m.kind === 'smart_iceberg') {
         if (!state.triggered) {
-          if (m.triggerParams?.length && !m.triggerParams.some((t) => triggered(t, last, time, state, series)))
+          if (m.triggerParams?.length && !m.triggerParams.some((t, index) => triggered(t, index, last, time)))
             return 'wait'
           state = { ...state, triggered: true }
         }

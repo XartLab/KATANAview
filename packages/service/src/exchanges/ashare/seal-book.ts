@@ -162,8 +162,10 @@ export function withSealBook(adapter: SourceAdapter, options: SealBookOptions): 
           })
         return round
       }
-      void run()
-      clock.every(TICK_MS, run)
+      if (!clock.replay) {
+        void run()
+        clock.every(TICK_MS, run)
+      }
 
       return {
         ...source,

@@ -361,7 +361,7 @@ export function AuctionScoreView({
           )}
           {model.idle.length > 0 && (
             <Tooltip label={model.idle.map((item) => item.name).join(' / ')}>
-              <span className="kc-as-idle" tabIndex={0}>
+              <span className="kc-as-idle" tabIndex={0} role="note">
                 {t`无竞价成交 ${model.idle.length}`}
               </span>
             </Tooltip>
@@ -583,6 +583,7 @@ export function AuctionScoreView({
                             <Tag
                               tone={flag === 'highOpen' ? 'warn' : 'neutral'}
                               outlined
+                              role="note"
                               className="kc-as-chip"
                               data-flag={flag}
                             >

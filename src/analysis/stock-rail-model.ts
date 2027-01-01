@@ -3,7 +3,7 @@ import type { Bar } from '@katanaview/chart'
 import type { DatasetCell, DatasetRow } from '@katanaview/market/wire/dataset'
 import { themesBySymbol } from '@katanaview/market/cn-themes'
 import { changesOf, resolveTheme, type Source, type ThemeDay, type ThemeFocus } from './theme-focus'
-import { beijingDate, sessionMinute } from './rps-card'
+import { beijingDate, minuteCloses } from './rps-card'
 
 // 股票栏（#3124）的纯函数：一只票那天封板怎么样、因为什么涨停、同题材有谁、分时的点。取数在 panels/analysis/StockRail.tsx。
 
@@ -127,7 +127,10 @@ export function peersOf(symbol: string, day: ThemeDay, lists: readonly Source[],
         if (name && !names.has(textOf(row.symbol))) names.set(textOf(row.symbol), name)
       }
   const today = day.today.status === 'ready' ? day.today.rows : []
-  const changes = changesOf([...day.pools, ...extra], today)
+  const matching = extra.filter(
+    (source) => source.status === 'ready' && source.asOf !== undefined && beijingDate(source.asOf) === day.day,
+  )
+  const changes = changesOf([...day.pools, ...matching], today)
   const list = [...best.members]
     .filter((member) => member !== symbol)
     .map((member): Peer => ({
@@ -184,16 +187,14 @@ export function intradayPoints(rows: readonly DatasetRow[], symbol: string, day:
     .map((row) => ({ time: textOf(row.clock), value: numberOf(row.changePercent) }))
 }
 
-/** 往日的分时：1 分钟 K 线里那一天的，按前一个交易日的收盘算涨跌；没有昨收回空，不拿开盘价顶。 */
+/** 往日的分时：1 分钟 K 线里那一天的，优先按交易所昨收算涨跌；没有昨收回空，不拿开盘价顶。 */
 export function barPoints(minutes: readonly Bar[], daily: readonly Bar[], day: string): MinutePoint[] {
-  const base = daily.filter((bar) => beijingDate(bar.time) < day).at(-1)?.close
+  const { today, prevClose: base } = minuteCloses(minutes, daily, day)
   if (!base) return []
-  return minutes
-    .filter((bar) => beijingDate(bar.time) === day && sessionMinute(bar.time) !== null)
-    .map((bar) => ({
-      time: new Date(bar.time + 8 * 3_600_000).toISOString().slice(11, 16),
-      value: (bar.close / base - 1) * 100,
-    }))
+  return today.map(({ bar, time }) => ({
+    time: new Date(time + 8 * 3_600_000).toISOString().slice(11, 16),
+    value: (bar.close / base - 1) * 100,
+  }))
 }
 
 /** 叠哪个指数：创业板、科创板跟各自的指数比，其余沪市跟上证、深市跟深证成指；北交所没有取它的指数，跟上证比。 */

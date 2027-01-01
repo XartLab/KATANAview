@@ -2000,7 +2000,7 @@
   max-width: 80%;
   background: var(--bg-300);
   color: var(--ink-100);
-  z-index: 100;
+  z-index: var(--kc-z-banner);
   overflow-wrap: anywhere;
 }
 .kc-script-actions {
@@ -4471,7 +4471,7 @@ button.kc-object-name:hover {
 /* 悬停读数：跟着指针，在格子上方；不挡指针。 */
 .kc-mini-tip {
   position: fixed;
-  z-index: 50;
+  z-index: var(--kc-z-overlay);
   display: flex;
   gap: var(--space-2);
   padding: 2px 6px;

@@ -303,8 +303,10 @@ export function withBoardIntraday(adapter: SourceAdapter, options: BoardIntraday
           })
         return round
       }
-      void run()
-      clock.every(MINUTE, run)
+      if (!clock.replay) {
+        void run()
+        clock.every(MINUTE, run)
+      }
 
       return {
         ...source,

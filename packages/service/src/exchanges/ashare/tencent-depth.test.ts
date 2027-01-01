@@ -12,6 +12,17 @@ const raw = new TextDecoder('gbk').decode(readFileSync(new URL('./fixtures/tence
 describe('腾讯五档', () => {
   const depth = parseDepth(raw)
 
+  it('开盘价、成交量都是 0：竞价时段不算停牌，09:30 起才算', () => {
+    const at = (time: string) => {
+      const fields = raw.slice(raw.indexOf('"') + 1, raw.indexOf('";')).split('~')
+      fields[5] = '0'
+      fields[6] = '0'
+      fields[30] = `20261204${time}`
+      return parseDepth(`v_sh600000="${fields.join('~')}";`).get('sh600000')!.halted
+    }
+    expect([at('092001'), at('092959'), at('093000'), at('103000')]).toEqual([false, false, true, true])
+  })
+
   it('五个品种都解出来，量换成股（腾讯是手，科创板也是）', () => {
     expect([...depth.keys()]).toEqual(['sh600000', 'sh688981', 'sh688709', 'sz300366', 'sh600691'])
     const pufa = depth.get('sh600000')!

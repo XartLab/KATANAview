@@ -6,6 +6,7 @@
 // 改动：1. 打开方式是 ctx.openPanelDialog('drawingSettings', { id, tab? })，编辑条的齿轮、对象树和双击都走它；2. 改名的铅笔放在标题栏右边（对话框用 ConsoleDialog，标题不能换成输入框）；
 // 3. 外观是我们的（styles/drawing-settings.css）；4. 仓位的货币单位 OpenTrader 查品种信息，这里没有对应的查询，写「现金」。
 
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@katana-ui/react'
 import { factoryStyleFor, type Drawing, type DrawingStyle } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
@@ -179,37 +180,22 @@ function Settings({ panel, request, onClose }: { panel: string; request: Drawing
           </>
         }
       >
-        <div role="tablist" aria-label={t`设置页`} className="kc-ds-tabs">
-          {tabs.map((item, index) => (
-            <button
-              key={item}
-              type="button"
-              role="tab"
-              id={`kc-ds-tab-${item}`}
-              aria-selected={item === active}
-              aria-controls="kc-ds-panel"
-              tabIndex={item === active ? 0 : -1}
-              className="kc-dock-tab"
-              onClick={() => setTab(item)}
-              onKeyDown={(event) => {
-                const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
-                if (!step) return
-                const next = tabs[(index + step + tabs.length) % tabs.length]
-                setTab(next)
-                document.getElementById(`kc-ds-tab-${next}`)?.focus()
-              }}
-            >
-              {tabNames[item]}
-            </button>
-          ))}
-        </div>
-        <div id="kc-ds-panel" role="tabpanel" aria-labelledby={`kc-ds-tab-${active}`} className="k-dlg-body kc-ds-body">
-          {active === 'Inputs' && <InputsTab />}
-          {active === 'Style' && <StyleTab />}
-          {active === 'Text' && <TextTab />}
-          {active === 'Coordinates' && <CoordinatesTab />}
-          {active === 'Visibility' && <VisibilityTab />}
-        </div>
+        <Tabs bare value={active} onValueChange={(next) => setTab(next as Tab)} className="kc-ds-tabs-root">
+          <TabsList variant="bare" aria-label={t`设置页`} className="kc-ds-tabs">
+            {tabs.map((item) => (
+              <TabsTrigger bare key={item} value={item} id={`kc-ds-tab-${item}`} className="kc-dock-tab">
+                {tabNames[item]}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          <TabsContent value={active} id="kc-ds-panel" className="k-dlg-body kc-ds-body">
+            {active === 'Inputs' && <InputsTab />}
+            {active === 'Style' && <StyleTab />}
+            {active === 'Text' && <TextTab />}
+            {active === 'Coordinates' && <CoordinatesTab />}
+            {active === 'Visibility' && <VisibilityTab />}
+          </TabsContent>
+        </Tabs>
       </ConsoleDialog>
       {naming && (
         <TemplateNameDialog

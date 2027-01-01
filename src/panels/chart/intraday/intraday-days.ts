@@ -128,9 +128,21 @@ export function missingDayReason(
   return traded ? 'gap' : 'suspended'
 }
 
-/** 某一天的昨收：它前一根柱（前一个交易日的最后一根，A 股是收盘集合竞价那一分钟）的收盘价；图上没有更早的柱是 null。 */
-export function dayPrevClose(bars: readonly Pick<Bar, 'close'>[], day: TradingDay): number | null {
-  return day.first > 0 ? (bars[day.first - 1]?.close ?? null) : null
+type PriceBar = Pick<Bar, 'close' | 'prevClose'>
+export type DailyReference = { date: string; price: number }
+
+// 先认柱上自带的昨收：它和柱同一个复权口径；报价里的是没复权的价，只在柱上没有时用。
+function referenceOf(bars: readonly PriceBar[], day: TradingDay, quote?: DailyReference) {
+  for (let i = day.first; i <= day.last; i++) {
+    const price = bars[i]?.prevClose
+    if (price && price > 0) return { prevClose: price, official: true }
+  }
+  if (quote?.date === day.date && quote.price > 0) return { prevClose: quote.price, official: true }
+  return { prevClose: day.first > 0 ? (bars[day.first - 1]?.close ?? null) : null }
+}
+
+export function dayPrevClose(bars: readonly PriceBar[], day: TradingDay, quote?: DailyReference): number | null {
+  return referenceOf(bars, day, quote).prevClose
 }
 
 /**
@@ -194,15 +206,26 @@ export type DaySummary = {
   first: number
   last: number
   prevClose: number | null
+  official?: boolean
   close: number
   change: number | null
 }
 
-export function daySummaries(bars: readonly Pick<Bar, 'close'>[], days: readonly TradingDay[]): DaySummary[] {
+export function daySummaries(
+  bars: readonly PriceBar[],
+  days: readonly TradingDay[],
+  quote?: DailyReference,
+): DaySummary[] {
   return days.map((day) => {
-    const prevClose = dayPrevClose(bars, day)
+    const reference = referenceOf(bars, day, quote)
+    const { prevClose } = reference
     const close = bars[day.last].close
-    return { ...day, prevClose, close, change: prevClose && prevClose > 0 ? close / prevClose - 1 : null }
+    return {
+      ...day,
+      ...reference,
+      close,
+      change: prevClose && prevClose > 0 ? close / prevClose - 1 : null,
+    }
   })
 }
 

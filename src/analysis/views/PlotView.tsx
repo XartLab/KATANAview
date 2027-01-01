@@ -50,11 +50,20 @@ export function PlotView({
   if (state.kind === 'ready' && !sameTables(kept, state)) setKept(state)
   const shown = state.kind === 'pending' && kept ? kept : state
 
-  if (shown.kind !== 'ready')
+  if (shown.kind === 'pending') {
+    // 数据还在路上：沿用与画好后一致的图区高度（spec.height 或 .kc-an-plot 默认 240px），避免先塌成 18px 再把下面顶开。
+    const reserved = typeof spec.height === 'number' && spec.height > 0 ? { minHeight: spec.height } : undefined
+    return (
+      <figure className="kc-an-chart">
+        <div className="kc-an-plot" style={reserved} role="img" aria-label={label} />
+      </figure>
+    )
+  }
+  if (shown.kind === 'unavailable')
     return (
       <figure className="kc-an-chart">
         <span className="kc-an-chart-empty kc-an-plot-empty" role="img" aria-label={label}>
-          {shown.kind === 'unavailable' ? <ReasonText reason={shown.reason} /> : '—'}
+          <ReasonText reason={shown.reason} />
         </span>
       </figure>
     )

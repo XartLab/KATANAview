@@ -7,6 +7,7 @@
 //   - 撤单以后再查一次，以查回来的为准，不拿「撤单收下了」当撤掉了；
 //   - 成交走账户推送和场所回报写入口，这里不重复写。
 // 止盈止损声明 emulate：入场单成交了，网关才按成交量把它们作为只减仓单发出来，这里就是普通的限价单和条件单，真挂在交易所。
+import type { RetryClock } from './retry-clock.ts'
 import type {
   Venue,
   VenueLookup,
@@ -97,6 +98,7 @@ export type AsyncVenueOptions = {
   noteName: string
   /** 发出去没回话的单，这家最晚多久还可能收下，毫秒（unanswered.ts）。 */
   landsMs: number
+  retryClock?: RetryClock
   lookup: VenueLookup
   session: (identity?: { uid: string; env: string }) => TradeSession<TradePort> | null
   watch: (listener: () => void) => () => void
@@ -292,6 +294,7 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
 
   const unanswered = createUnanswered({
     landsMs: options.landsMs,
+    clock: options.retryClock,
     pending: () =>
       lookup.unverified().filter((order) => lookup.account(order.accountId)?.external?.provider === provider),
     async ask(order) {
