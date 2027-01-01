@@ -316,6 +316,11 @@ msgstr "无行情"
 msgid "无规格"
 msgstr "无规格"
 
+#: src/panels/rebalance/RebalanceBody.tsx
+msgctxt "tooltip"
+msgid "暂不支持篓子单：这里只出交易清单，不下单"
+msgstr "暂不支持篓子单：这里只出交易清单，不下单"
+
 #: src/panels/rebalance/rebalance-rows.ts
 msgctxt "tooltip"
 msgid "期货、永续的市值是名义值，这一版不按权重再平衡"
@@ -471,11 +476,6 @@ msgstr "目标项"
 #: src/panels/rebalance/rebalance-rows.ts
 msgid "空头 · 不参与"
 msgstr "空头 · 不参与"
-
-#: src/panels/rebalance/RebalanceBody.tsx
-msgctxt "tooltip"
-msgid "篓子单（OrderBasket）是下一张票，还没做。这里只出交易清单，没有执行按钮：下单只经 Execution Gateway（决策记录 0006）"
-msgstr "篓子单（OrderBasket）是下一张票，还没做。这里只出交易清单，没有执行按钮：下单只经 Execution Gateway（决策记录 0006）"
 
 #: src/panels/rebalance/RebalanceBody.tsx
 msgid "编辑…"

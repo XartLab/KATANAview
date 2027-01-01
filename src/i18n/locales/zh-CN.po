@@ -4970,7 +4970,7 @@ msgstr "KATANA 研究"
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis.reference"
-msgstr "KATANA 研究 · A2UI（决策记录 0011）"
+msgstr "KATANA 研究 · A2UI"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -6508,8 +6508,8 @@ msgid "下单、账户、密钥：永远没有"
 msgstr "下单、账户、密钥：永远没有"
 
 #: src/connections/agent/agent-permissions.ts
-msgid "下单必须经人确认（决策记录 0006），不提供「允许」"
-msgstr "下单必须经人确认（决策记录 0006），不提供「允许」"
+msgid "下单必须经人确认，不提供「允许」"
+msgstr "下单必须经人确认，不提供「允许」"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -12408,8 +12408,8 @@ msgid "台账补录"
 msgstr "台账补录"
 
 #: src/connections/agent/agent-permissions.ts
-msgid "台账补录必须经人确认（决策记录 0014），不提供「允许」"
-msgstr "台账补录必须经人确认（决策记录 0014），不提供「允许」"
+msgid "台账补录必须经人确认，不提供「允许」"
+msgstr "台账补录必须经人确认，不提供「允许」"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -33034,7 +33034,7 @@ msgstr "适配器不创建手工、导入账户"
 #. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts
 msgid "ledger.store.adapterWriteOnly"
-msgstr "适配器的记录只能经 claimAdapter 拿到的写入口写（决策记录 0016）"
+msgstr "适配器的记录只能经 claimAdapter 拿到的写入口写"
 
 #: src/ui/DateTimeInput.tsx
 msgid "选{label}的日期"

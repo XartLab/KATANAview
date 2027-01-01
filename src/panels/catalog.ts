@@ -389,7 +389,7 @@ export const CATALOG: readonly CatalogEntry[] = [
       ours(
         'analysis',
         () => i18n._({ id: 'panel.analysis.title', message: '分析组件' }),
-        () => i18n._({ id: 'panel.analysis.reference', message: 'KATANA 研究 · A2UI（决策记录 0011）' }),
+        () => i18n._({ id: 'panel.analysis.reference', message: 'KATANA 研究 · A2UI' }),
       ),
       ours(
         'screener',

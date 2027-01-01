@@ -4970,7 +4970,7 @@ msgstr "KATANA Research"
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis.reference"
-msgstr "KATANA Research · A2UI (decision record 0011)"
+msgstr "KATANA Research · A2UI"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -6508,8 +6508,8 @@ msgid "下单、账户、密钥：永远没有"
 msgstr "Orders, accounts, keys: never"
 
 #: src/connections/agent/agent-permissions.ts
-msgid "下单必须经人确认（决策记录 0006），不提供「允许」"
-msgstr "Placing orders needs human confirmation (decision record 0006); \"Allow\" is not offered"
+msgid "下单必须经人确认，不提供「允许」"
+msgstr "Placing orders needs human confirmation; \"Allow\" is not offered"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -12408,8 +12408,8 @@ msgid "台账补录"
 msgstr "Ledger backfill"
 
 #: src/connections/agent/agent-permissions.ts
-msgid "台账补录必须经人确认（决策记录 0014），不提供「允许」"
-msgstr "Ledger backfill needs human confirmation (decision record 0014); \"Allow\" is not offered"
+msgid "台账补录必须经人确认，不提供「允许」"
+msgstr "Ledger backfill needs human confirmation; \"Allow\" is not offered"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -33034,7 +33034,7 @@ msgstr "The adapter does not create manual or import accounts"
 #. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts
 msgid "ledger.store.adapterWriteOnly"
-msgstr "Adapter records can only be written through the entry returned by claimAdapter (ADR 0016)"
+msgstr "Adapter records can only be written through the entry returned by claimAdapter"
 
 #: src/ui/DateTimeInput.tsx
 msgid "选{label}的日期"

@@ -180,11 +180,6 @@ msgstr "最大回撤 ÷ 初始资金；没设初始资金时没有"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
-msgid "最大回撤 ÷ 初始资金（分母怎么取：待核对）；没设初始资金时没有"
-msgstr "最大回撤 ÷ 初始资金（分母怎么取：待核对）；没设初始资金时没有"
-
-#: src/panels/replay-trading/replay-trading-view.ts
-msgctxt "tooltip"
 msgid "最大回撤：已平盈亏累计曲线上高点到后面低点的最大跌幅（金额，不含浮动）；小字是占初始资金的比例"
 msgstr "最大回撤：已平盈亏累计曲线上高点到后面低点的最大跌幅（金额，不含浮动）；小字是占初始资金的比例"
 

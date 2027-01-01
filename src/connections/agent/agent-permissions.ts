@@ -231,8 +231,8 @@ export const presetOf = (levels: Levels): string | null =>
 export function levelBlockedReason(resource: Resource, level: Level): string | null {
   if (RESOURCE_INFO[resource].levels.includes(level)) return null
   if (level === 'ask') return t`读是立刻返回数据的，没法停下来等人确认；只能允许或拒绝`
-  if (resource === 'orders') return t`下单必须经人确认（决策记录 0006），不提供「允许」`
-  return t`台账补录必须经人确认（决策记录 0014），不提供「允许」`
+  if (resource === 'orders') return t`下单必须经人确认，不提供「允许」`
+  return t`台账补录必须经人确认，不提供「允许」`
 }
 
 /** 「开启」缺的那项时设成哪一档：能先问的先问（人在回路里），否则允许。 */
