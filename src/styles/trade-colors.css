@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
 /* 配色的单一来源（trade-colors.ts 往根节点写 --kc-*，data-colors 是选了哪套）。没选过时涨跌色跟主题走。 */
 
 /* 买卖色默认就是涨跌色；自定义时单独给。 */

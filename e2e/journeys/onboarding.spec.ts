@@ -68,6 +68,7 @@ test('取不到行情不换图；悬停不落盘，跳过后全部还原', async
   const before = await saved(page)
   await setup.getByRole('button', { name: 'A 股' }).hover()
   // 这条测试线没有 A 股行情：取不到 K 线就保持原图，右边不换成空图。
+  // browser-practice-allow fixed-wait: 断言的是一段时间内什么都不变，没有可等的条件
   await page.waitForTimeout(1000)
   await expect(page.locator('.kc-app')).not.toContainText(/600519|贵州茅台/)
   expect(await saved(page)).toEqual(before)

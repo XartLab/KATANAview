@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
 /* 初始化界面：左栏一问，右边是缩小的真工作台。动画只用 transform 和 opacity（放大收尾的圆角、标题逐字对焦除外）。 */
 :root {
   --ease-onb: cubic-bezier(0.23, 1, 0.32, 1);
