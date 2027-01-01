@@ -53,6 +53,7 @@ import { LOADING_TIMEOUT_MS, SKELETON_DELAY_MS, tilePhase, useLasting, useTileSt
 import { useTileTheme, type TileThemes } from './use-tile-theme'
 import { useWholeRows } from './whole-rows'
 import { Skeleton } from '@katana-ui/react'
+import { useSwapMotion, useTabMark } from '../../ui/board-motion'
 
 // 看板的一格：一行细的头（一个工具时是名字，叠了几个时是页签），下面是那份分析工具本身（跟单放一个分析面板是同一个正文）。
 // 头上的控件平时不显示，指到这一格或焦点进来才出（照 OpenBB Workspace 的组件头，docs.openbb.co/workspace，2026-11-11 读）：
@@ -197,6 +198,8 @@ export const BoardTile = memo(function BoardTile({
   const root = useRef<HTMLElement>(null)
   const body = useRef<HTMLDivElement>(null)
   useWholeRows(body)
+  useSwapMotion(body, shown)
+  const mark = useTabMark(shown, tile.tools.length)
   const { linked, watchRows, shared, related, note: themeNote } = useTileTheme(tool, themes, root)
   // 右上角的一句结论（tile-answer.ts）：只有整屏联动的看板写。
   // 换了日期重新算，不留上一个日期的表。
@@ -249,6 +252,7 @@ export const BoardTile = memo(function BoardTile({
     >
       {/* 双击格头空白处放大、再双击还原；页签和钮自己的双击不算。键盘走「放大」钮。 */}
       <header
+        ref={mark}
         className="kc-board-tile-head"
         onMouseDown={(event) => {
           if (!edit && event.detail > 1) event.preventDefault()
@@ -278,7 +282,7 @@ export const BoardTile = memo(function BoardTile({
               onAct({ type: 'activate', tile: tile.id, index })
             }}
           >
-            <TabsList variant="bare" className="kc-board-tabs" aria-label={t`这一格的组件`}>
+            <TabsList variant="bare" className="kc-board-tabs" data-mark="" aria-label={t`这一格的组件`}>
               {tile.tools.map((id, index) => (
                 <TabsTrigger
                   bare

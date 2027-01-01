@@ -8,13 +8,14 @@ import { isBoardPanel } from '../../analysis/board'
 import type { PanelContext } from '../kit/types'
 import { useClockBoard } from './use-clock-board'
 import { MASTHEAD_INDICES, useIndexLines } from './use-index-lines'
+import { useTabMark } from '../../ui/board-motion'
 
 // 看板自己的那几样放进面板工具条（#3124）：换页、三个指数。原来日期、换页、题材、指标各占一行，叠了四层；
 // 工具条右边一直空着，放得下。换页跟别的布局改动一样经 ctx.dispatch 存进设置，页名按模板取（pageName），随界面语言变。
 
 const ICONS: Readonly<Record<string, LucideIcon>> = { pre: Sunrise, main: AudioLines, live: Sun, after: Moon }
 
-export const pagedBoard = (ctx: PanelContext) => {
+export const pagedBoard = (ctx: Pick<PanelContext, 'settings'>) => {
   const board = isBoardPanel(ctx.settings) ? parseBoard(ctx.settings.board) : null
   return board?.pages && board.pages.length > 1 ? board : null
 }
@@ -45,8 +46,9 @@ export function PagesTool({ ctx }: { ctx: PanelContext }) {
     if (next !== now) dispatch({ type: 'set', key: 'board', value: boardText(next) })
   })
   useEffect(() => write.current, [])
+  const current = going ?? board?.page ?? 0
+  const mark = useTabMark(current, board?.pages?.length ?? 0)
   if (!board?.pages) return null
-  const current = going ?? board.page ?? 0
   const go = (index: number) => {
     setGoing(index)
     pending.current = index
@@ -59,24 +61,28 @@ export function PagesTool({ ctx }: { ctx: PanelContext }) {
     })
   }
   return (
-    <Tabs
-      bare
-      className="contents"
-      value={String(current)}
-      onValueChange={(next) => {
-        const index = Number(next)
-        if (!Number.isNaN(index)) go(index)
-      }}
-    >
-      <TabsList variant="bare" className="kc-board-pages" aria-label={t`看板的页`}>
-        {board.pages.map((page, index) => (
-          <TabsTrigger bare key={page.id} value={String(index)}>
-            {ICONS[page.id] ? createElement(ICONS[page.id], { size: 14, strokeWidth: 1.7, 'aria-hidden': true }) : null}
-            {pageName(board, index)}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-    </Tabs>
+    <div className="kc-board-pages-host" ref={mark}>
+      <Tabs
+        bare
+        className="contents"
+        value={String(current)}
+        onValueChange={(next) => {
+          const index = Number(next)
+          if (!Number.isNaN(index)) go(index)
+        }}
+      >
+        <TabsList variant="bare" className="kc-board-pages" data-mark="" aria-label={t`看板的页`}>
+          {board.pages.map((page, index) => (
+            <TabsTrigger bare key={page.id} value={String(index)}>
+              {ICONS[page.id]
+                ? createElement(ICONS[page.id], { size: 14, strokeWidth: 1.7, 'aria-hidden': true })
+                : null}
+              {pageName(board, index)}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+    </div>
   )
 }
 

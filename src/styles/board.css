@@ -214,6 +214,11 @@
   font-weight: 600;
 }
 /* 看板的页（#2194 盘前 / 盘中 / 盘后）：放在面板工具条里的一组按钮，选中的反白。 */
+.kc-board-pages-host {
+  display: flex;
+  flex: none;
+  align-self: stretch;
+}
 .kc-board-pages {
   display: flex;
   flex: none;
@@ -222,7 +227,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 24px;
+  height: 100%;
   padding: 0 12px;
   border: 0;
   background: none;

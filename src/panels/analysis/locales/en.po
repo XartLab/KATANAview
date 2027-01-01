@@ -107,11 +107,6 @@ msgstr "{0}"
 msgid "{0} 只没封回去"
 msgstr "{0} not resealed"
 
-#. placeholder {0}: chip.priced
-#: src/panels/analysis/ThemeStrip.tsx
-msgid "{0} 只涨停票平均"
-msgstr "avg of {0}"
-
 #. placeholder {0}: count.total
 #. placeholder {1}: count.kept
 #: src/panels/analysis/theme-text.ts
@@ -1026,6 +1021,10 @@ msgstr "Viewing history"
 #: src/panels/analysis/PageBody.tsx
 msgid "在设置里改…"
 msgstr "Edit in Settings…"
+
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "均"
+msgstr "Avg"
 
 #: src/panels/analysis/TileInfo.tsx
 msgid "备用来源"

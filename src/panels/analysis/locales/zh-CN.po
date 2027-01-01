@@ -107,11 +107,6 @@ msgstr "{0} 只"
 msgid "{0} 只没封回去"
 msgstr "{0} 只没封回去"
 
-#. placeholder {0}: chip.priced
-#: src/panels/analysis/ThemeStrip.tsx
-msgid "{0} 只涨停票平均"
-msgstr "{0} 只涨停票平均"
-
 #. placeholder {0}: count.total
 #. placeholder {1}: count.kept
 #: src/panels/analysis/theme-text.ts
@@ -1026,6 +1021,10 @@ msgstr "在看历史"
 #: src/panels/analysis/PageBody.tsx
 msgid "在设置里改…"
 msgstr "在设置里改…"
+
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "均"
+msgstr "均"
 
 #: src/panels/analysis/TileInfo.tsx
 msgid "备用来源"

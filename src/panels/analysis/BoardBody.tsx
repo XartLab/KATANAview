@@ -49,6 +49,7 @@ import { boardToolName } from './board-tool-name'
 import { BoardPage } from './BoardPage'
 import { keepPages, type KeptPage } from './board-keep'
 import { defaultStock } from '../../analysis/stock-rail-model'
+import { usePageMotion, useZoomMotion } from '../../ui/board-motion'
 import { StockRail } from './StockRail'
 import { ThemeStrip } from './ThemeStrip'
 import { useClockBoard } from './use-clock-board'
@@ -247,13 +248,16 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
     now,
   })
   if (pages !== kept) setKept(pages)
+  usePageMotion(containerRef, board?.page ?? 0)
+  const rememberPlace = useZoomMotion(containerRef, maximized)
   const maximize = useCallback(
     (tileId: string) => {
       // 放大的一格从网格顶上盖下来：先滚回顶上，放大期间网格不滚。
+      rememberPlace(tileId)
       containerRef.current?.scrollTo({ top: 0 })
       setMaximized((current) => (current === tileId ? null : tileId))
     },
-    [containerRef],
+    [containerRef, rememberPlace],
   )
   const addTab = useCallback((tileId: string) => setBoardUi(id, { library: { into: tileId } }), [id])
 

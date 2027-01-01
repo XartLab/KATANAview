@@ -406,10 +406,6 @@
     opacity var(--dur-hover) var(--ease-hover),
     transform var(--dur-snappy) var(--ease-snappy);
 }
-.kc-tab-shell.active::after {
-  opacity: 1;
-  transform: scaleX(1);
-}
 .kc-tab-shell:hover {
   color: var(--ink-200);
   background: var(--alpha-white-2);

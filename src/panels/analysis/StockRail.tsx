@@ -6,6 +6,8 @@ import { useSelector } from '@tanstack/react-store'
 import { X } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode, useLayoutEffect, useRef } from 'react'
 import { loadCardBars } from '../../analysis/adapters/RpsHoverCard'
+import { StockLogo } from '../../analysis/adapters/StockLogo'
+import { useRailMotion } from '../../ui/board-motion'
 import { cnLabelsFor } from '../../analysis/adapters/cn-labels'
 import { cnAmountText } from '../../analysis/format'
 import { beijingDate, barsUpTo, cardCandles } from '../../analysis/rps-card'
@@ -151,9 +153,14 @@ export function StockRail({
           : t`这只票的 K 线没取到`
         : null
 
+  const rail = useRef<HTMLElement>(null)
+  useRailMotion(rail, symbol)
   const aside = (
-    <aside className={`kc-stock-rail${overlay ? ' is-overlay' : ''}`} aria-label={t`股票栏：${name}`}>
+    <aside ref={rail} className={`kc-stock-rail${overlay ? ' is-overlay' : ''}`} aria-label={t`股票栏：${name}`}>
       <header className="kc-stock-rail-head" key={`head ${symbol}`}>
+        <span className="kc-stock-rail-logo">
+          <StockLogo symbol={symbol} size={20} />
+        </span>
         <b className="kc-stock-rail-name">{name}</b>
         <span className="kc-stock-rail-code">{symbol.slice(0, 6)}</span>
         {last !== null && <span className={`kc-stock-rail-move is-${move.tone}`}>{move.text}</span>}

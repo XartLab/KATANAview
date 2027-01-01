@@ -149,6 +149,7 @@
   min-height: 0;
   scrollbar-width: none;
   /* 上下两头淡出，不用线切断。 */
+  /* 遮罩：只看透明度，不随主题换。 */
   mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 56px), transparent);
 }
 .kc-ml-sheet {
