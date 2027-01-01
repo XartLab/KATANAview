@@ -5,6 +5,7 @@ import {
   dayWindow,
   venueReportedEquity,
   D,
+  type Dec,
   ZERO,
   pairFills,
   utcClock,
@@ -514,6 +515,201 @@ describe('computeDailyPnl：以账户权益为准的唯一今日盈亏与日亏�
         expect(result.netTransfer.eq(netTransfer)).toBe(true)
         const componentTotal = result.realized.plus(result.floating).minus(result.openFees).plus(result.funding)
         expect(result.other.eq(result.total.minus(componentTotal))).toBe(true)
+      }
+    }
+  })
+})
+
+describe('computeDailyPnl：限额不松于分项、缺数保护、币种换算与手续费返还（#3755）', () => {
+  it('起点晚于 0 点时，起点之前已平亏损与起点之后权益跌幅合并计入日亏，并标 lateBaseline', () => {
+    const start = DAY + 9 * H
+    const result = computeDailyPnl({
+      account: account(),
+      currentEquity: reading('9300', 'USDT', DAY + 11 * H),
+      snapshots: [snap(start, '9500', 'day_roll')],
+      cashflows: [],
+      rows: [row('pre1', '-500', 3)],
+      positions: [],
+      specs,
+      prices: new Map(),
+      window,
+    })
+    expect(result.basis).toBe('fallback')
+    expect(result.missing).toContain('lateBaseline')
+    // 起点前已平亏 500 + 起点后权益再跌 200 = 700
+    expect(result.dailyLoss.toFixed()).toBe('700')
+    expect(result.total.toFixed()).toBe('-700')
+  })
+
+  it('净转入只算到当前权益读数那一刻（读数之后的转入不扣减）', () => {
+    const result = computeDailyPnl({
+      account: account(),
+      currentEquity: reading('10000', 'USDT', DAY + 4 * H),
+      snapshots: [snap(DAY, '10000', 'day_roll')],
+      cashflows: [flow(DAY + 5 * H, 'deposit', '1000')],
+      rows: [],
+      positions: [],
+      specs,
+      prices: new Map(),
+      window,
+    })
+    expect(result.netTransfer.toFixed()).toBe('0')
+    expect(result.total.toFixed()).toBe('0')
+    expect(result.dailyLoss.toFixed()).toBe('0')
+  })
+
+  it('权益币种无法换算为账户币种时退回分项（按账户币种算）并标 equityCurrencyMismatch', () => {
+    const cnyAcct = account({ currency: 'CNY' })
+    const result = computeDailyPnl({
+      account: cnyAcct,
+      currentEquity: reading('9000', 'USD', DAY + 5 * H),
+      snapshots: [snap(DAY, '10000', 'day_roll', 'USD')],
+      cashflows: [],
+      rows: [row('cny1', '-200', 2, { pnlCurrency: 'CNY' })],
+      positions: [],
+      specs,
+      prices: new Map(),
+      window,
+    })
+    expect(result.basis).toBe('fallback')
+    expect(result.currency).toBe('CNY')
+    expect(result.missing).toContain('equityCurrencyMismatch')
+    expect(result.dailyLoss.toFixed()).toBe('200')
+  })
+
+  it('手续费返还不抵亏损（代定）：fee_adjust 返还与负手续费返佣均不减少日亏限额', () => {
+    const base = [snap(DAY, '10000', 'day_roll')]
+    // 1. 平仓亏 500 + fee_adjust 返还 100 → 权益 9600，展示今日盈亏 -400，限额日亏 500
+    const byCashflow = computeDailyPnl({
+      account: account(),
+      currentEquity: reading('9600'),
+      snapshots: base,
+      cashflows: [flow(DAY + 3 * H, 'fee_adjust', '100')],
+      rows: [row('r1', '-500', 2)],
+      positions: [],
+      specs,
+      prices: new Map(),
+      window,
+    })
+    expect(byCashflow.total.toFixed()).toBe('-400')
+    expect(byCashflow.dailyLoss.toFixed()).toBe('500')
+
+    // 2. 毛亏 500 + 成交负手续费（返佣）-100 → 净盈亏 -400，权益 9600，限额日亏仍按 500 算
+    const byTradeRebate = computeDailyPnl({
+      account: account(),
+      currentEquity: reading('9600'),
+      snapshots: base,
+      cashflows: [],
+      rows: [row('r2', '-500', 2, { fees: [{ amount: '-100', currency: 'USDT' }] })],
+      positions: [],
+      specs,
+      prices: new Map(),
+      window,
+    })
+    expect(byTradeRebate.total.toFixed()).toBe('-400')
+    expect(byTradeRebate.dailyLoss.toFixed()).toBe('500')
+  })
+
+  it('随机属性测试（固定种子）：随机漏流水、起点晚、读数旧、断线过夜，限额日亏始终不小于分项日亏', () => {
+    let seed = 20270101
+    const next = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0
+      return seed / 0x100000000
+    }
+    const randInt = (lo: number, hi: number) => lo + Math.floor(next() * (hi - lo + 1))
+
+    for (let trial = 0; trial < 60; trial += 1) {
+      const startCash = new D(randInt(5000, 30000))
+      let wallet = startCash
+      const lateStart = next() < 0.45
+      const baseTime = lateStart ? DAY + randInt(1, 8) * H : DAY
+      const overnightDisconnect = next() < 0.25
+      let baseEquity: Dec | null = lateStart ? null : startCash
+
+      const cashflows: Cashflow[] = []
+      const rows: JournalRow[] = []
+      let compRealizedNoRebate = ZERO
+      let compFundingPaid = ZERO
+      let compFeeAdjustPaid = ZERO
+
+      const steps = randInt(8, 18)
+      let lastReadingEquity = startCash
+      let lastReadingAt = overnightDisconnect ? DAY - 4 * H : DAY
+
+      for (let step = 1; step <= steps; step += 1) {
+        const at = DAY + step * 30 * M
+        if (baseEquity === null && at >= baseTime) {
+          baseEquity = wallet
+        }
+        const roll = randInt(0, 3)
+        if (roll === 0) {
+          // 已平盈亏（含随机手续费或返佣）
+          const gross = new D(randInt(-400, 400))
+          const fee = new D(randInt(-20, 30))
+          const net = gross.minus(fee)
+          wallet = wallet.plus(net)
+          const rebate = fee.lt(0) ? fee.abs() : ZERO
+          compRealizedNoRebate = compRealizedNoRebate.plus(net.minus(rebate))
+          rows.push(
+            row(`t-${trial}-${step}`, gross.toFixed(), (at - DAY) / H, {
+              closeTime: at,
+              fees: fee.isZero() ? [] : [{ amount: fee.toFixed(), currency: 'USDT' }],
+            }),
+          )
+        } else if (roll === 1) {
+          // 资金费（50% 概率漏写进台账）
+          const amt = new D(randInt(-80, 80))
+          if (!amt.isZero()) {
+            wallet = wallet.plus(amt)
+            const recorded = next() < 0.5
+            if (recorded) {
+              cashflows.push(flow(at, 'funding', amt.toFixed()))
+              if (amt.lt(0)) compFundingPaid = compFundingPaid.plus(amt.abs())
+            }
+          }
+        } else if (roll === 2) {
+          // 转入 / 转出（50% 概率漏写进台账）
+          const mag = new D(randInt(100, 1500))
+          const deposit = next() < 0.5
+          const amt = deposit ? mag : mag.negated()
+          wallet = wallet.plus(amt)
+          if (next() < 0.5) {
+            cashflows.push(flow(at, deposit ? 'deposit' : 'withdraw', amt.toFixed()))
+          }
+        } else {
+          // 手续费返还或补扣
+          const amt = new D(randInt(-30, 50))
+          if (!amt.isZero()) {
+            wallet = wallet.plus(amt)
+            cashflows.push(flow(at, 'fee_adjust', amt.toFixed()))
+            if (amt.lt(0)) compFeeAdjustPaid = compFeeAdjustPaid.plus(amt.abs())
+          }
+        }
+
+        // 60% 概率刷新权益读数，40% 保留旧读数
+        if (!overnightDisconnect && next() < 0.6) {
+          lastReadingEquity = wallet
+          lastReadingAt = at
+        }
+
+        const snapshots =
+          baseEquity !== null ? [snap(baseTime, baseEquity.toFixed(), lateStart ? 'timer' : 'day_roll')] : []
+        const result = computeDailyPnl({
+          account: account(),
+          currentEquity: reading(lastReadingEquity.toFixed(), 'USDT', lastReadingAt),
+          snapshots,
+          cashflows,
+          rows,
+          positions: [],
+          specs,
+          prices: new Map(),
+          window,
+        })
+        const expectedComponentLoss = D.max(
+          ZERO,
+          compRealizedNoRebate.minus(compFundingPaid).minus(compFeeAdjustPaid).negated(),
+        )
+        expect(result.dailyLoss.gte(expectedComponentLoss)).toBe(true)
       }
     }
   })

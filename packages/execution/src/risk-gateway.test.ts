@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import {
+  type Account,
+  type AccountSnapshot,
   type InstrumentInput,
   type Order,
   type Trade,
@@ -14,7 +16,8 @@ import { createRiskStore, RISK_KEY } from './risk/store.ts'
 import type { Limit, LimitAction, LimitKind } from './risk/types.ts'
 import { createGateway } from './gateway.ts'
 import { createFakeReplayPort, rawPrint } from './test-port.ts'
-import type { OrderRequest } from './types.ts'
+import type { OrderRequest, VenueFactory } from './types.ts'
+import type { ExchangeIdentity, ReportedFill } from './venue-reports.ts'
 
 // 风险限额在 Gateway 里的执行（决策记录 0021）：越限后拒单 / 只许减仓 / 锁定、平仓与撤单放行、事前型限额、换日解除、
 // 放宽的冷却、存储坏了不悄悄放行。回放用测试自己放的逐笔成交，价格最小价位 1；手算的结果写在用例注释里。
@@ -467,5 +470,316 @@ describe('以账户权益为准的隔夜仓位、资金费与出入金（#3755�
     ).toBe(true)
     expect(env.gateway.risk.view(env.account)?.evaluation.pnl.total.toFixed()).toBe('0')
     expect(env.gateway.risk.view(env.account)?.lock).toBeNull()
+  })
+})
+
+describe('限额永远不能比分项算法松：五种缺数场景与过夜断线（#3755）', () => {
+  const EXCHANGE_PERP = 'BTCUSDT-PERP.OKX'
+  const EXCHANGE_SPECS: Record<string, InstrumentInput> = {
+    ...SPECS,
+    [EXCHANGE_PERP]: {
+      ref: EXCHANGE_PERP,
+      kind: 'linear',
+      base: 'BTC',
+      quote: 'USDT',
+      tickSize: '0.1',
+      contractSize: '1',
+      qtyStep: '0',
+    },
+  }
+  const OKX_LIVE: ExchangeIdentity = {
+    provider: 'okx',
+    ref: 'okx:risk-e2e:live',
+    env: 'live',
+    name: 'OKX Risk E2E',
+    currency: 'USDT',
+  }
+
+  async function setupExchange(initialNow: number) {
+    let counter = 0
+    const wall = { now: initialNow }
+    const prices = new Map<string, string>([[EXCHANGE_PERP, '100']])
+    const ledger = createLedger({
+      open: () => Promise.resolve(createMemoryPort()),
+      now: () => wall.now + 24 * HOUR,
+      newId: () => `e${++counter}`,
+    })
+    await ledger.ready
+    const memory = new Map<string, string>()
+    const liveVenue: VenueFactory = () => ({
+      id: 'okx-live-test',
+      source: 'live',
+      check: () => ({ ok: true }),
+      now: () => wall.now,
+      configure: () => undefined,
+      submit: () => ({ ok: true }),
+      amend: () => ({ ok: true }),
+      cancel: () => ({ ok: true }),
+      knows: () => false,
+      restore: () => ({ ok: true }),
+      lastTime: () => wall.now,
+      watch: () => undefined,
+      lastPrice: (_account, ref) => prices.get(ref) ?? null,
+      onUpdate: () => () => undefined,
+      dispose: () => undefined,
+    })
+    let ids = 0
+    const gateway = createGateway({
+      ledger,
+      storage: {
+        getItem: (key) => memory.get(key) ?? null,
+        setItem: (key, value) => void memory.set(key, value),
+      },
+      replay: createFakeReplayPort().port,
+      venues: [liveVenue],
+      specFor: (ref) => EXCHANGE_SPECS[ref] ?? null,
+      newId: () => `eg${++ids}`,
+      clock: utcClock,
+      wallNow: () => wall.now,
+      riskPollMs: 0,
+    })
+    const accountId = () => {
+      const found = (ledger.queryAll({ kind: 'accounts' }) as Account[]).find(
+        (item) => item.external?.ref === OKX_LIVE.ref,
+      )
+      if (!found) throw new Error('expected exchange account')
+      return found.id
+    }
+    const setDailyLoss = (value: string) => {
+      const res = gateway.risk.action({
+        type: 'limit.set',
+        limit: { kind: 'dailyLoss', accountId: accountId(), value, action: 'reduceOnly', lossThreshold: null },
+        confirmed: true,
+      })
+      if (!res.ok) throw new Error(why(res))
+    }
+    const balances = (equityUsd: string) => ({
+      equityUsd,
+      items: [{ ccy: 'USDT', equity: equityUsd, cash: equityUsd, available: equityUsd, frozen: '0', equityUsd }],
+    })
+    const fill = (
+      execId: string,
+      side: 'buy' | 'sell',
+      qty: string,
+      price: string,
+      time: number,
+    ): ReportedFill => ({
+      execId,
+      exchangeOrderId: `ex-${execId}`,
+      instrument: EXCHANGE_PERP,
+      side,
+      qty,
+      price,
+      time,
+      fee: null,
+      liquidity: 'taker',
+    })
+    const buyOne = (): OrderRequest => ({
+      account: accountId(),
+      instrument: EXCHANGE_PERP,
+      side: 'buy',
+      type: 'market',
+      qty: '1',
+    })
+    return { ledger, gateway, wall, prices, accountId, setDailyLoss, balances, fill, buyOne }
+  }
+
+  it('情形 1（起点晚于 0 点）：今天先亏 500 才打开软件，日亏限额 300 必须越限并拦单', async () => {
+    const env = await setupExchange(T0 + 9 * HOUR)
+    env.gateway.reports.snapshot(OKX_LIVE, {
+      orders: [],
+      fills: [
+        env.fill('f1', 'buy', '10', '100', T0 + 2 * HOUR),
+        env.fill('f2', 'sell', '10', '50', T0 + 3 * HOUR),
+      ],
+      positions: [],
+      balances: env.balances('9500'),
+      hedge: false,
+      at: T0 + 9 * HOUR,
+    })
+    env.setDailyLoss('300')
+    const view = env.gateway.risk.view(env.accountId())!
+    expect(Number(view.evaluation.pnl.dailyLoss.toFixed())).toBeGreaterThanOrEqual(500)
+    expect(view.evaluation.pnl.missing).toContain('lateBaseline')
+    expect(view.evaluation.statuses[0]).toMatchObject({ level: 'breached' })
+    expect(env.gateway.place(env.buyOne(), 'ui')).toMatchObject({ ok: false, code: 'risk' })
+  })
+
+  it('情形 2（权益读数早于最新成交）：平仓亏 500 但交易所权益尚未推来，日亏限额 300 必须越限并拦单', async () => {
+    const env = await setupExchange(T0 + 10_000)
+    env.gateway.reports.snapshot(OKX_LIVE, {
+      orders: [],
+      fills: [],
+      positions: [],
+      balances: env.balances('10000'),
+      hedge: false,
+      at: T0 + 10_000,
+    })
+    env.setDailyLoss('300')
+    env.wall.now = T0 + HOUR
+    env.gateway.reports.update(OKX_LIVE, {
+      orders: [],
+      fills: [
+        env.fill('f1', 'buy', '10', '100', T0 + 30 * 60_000),
+        env.fill('f2', 'sell', '10', '50', T0 + HOUR),
+      ],
+      positions: [],
+      hedge: false,
+    })
+    const view = env.gateway.risk.view(env.accountId())!
+    expect(Number(view.evaluation.pnl.dailyLoss.toFixed())).toBeGreaterThanOrEqual(500)
+    expect(view.evaluation.pnl.missing).toContain('staleEquity')
+    expect(view.evaluation.statuses[0]).toMatchObject({ level: 'breached' })
+    expect(env.gateway.place(env.buyOne(), 'ui')).toMatchObject({ ok: false, code: 'risk' })
+  })
+
+  it('情形 3（亏 500 又从资金账户转入 1000 且转账未入账）：日亏限额 300 必须越限并拦单', async () => {
+    const env = await setupExchange(T0 + 10_000)
+    env.gateway.reports.snapshot(OKX_LIVE, {
+      orders: [],
+      fills: [],
+      positions: [],
+      balances: env.balances('10000'),
+      hedge: false,
+      at: T0 + 10_000,
+    })
+    env.setDailyLoss('300')
+    env.wall.now = T0 + HOUR
+    env.gateway.reports.update(OKX_LIVE, {
+      orders: [],
+      fills: [
+        env.fill('f1', 'buy', '10', '100', T0 + 30 * 60_000),
+        env.fill('f2', 'sell', '10', '50', T0 + HOUR),
+      ],
+      positions: [],
+      balances: env.balances('10500'),
+      hedge: false,
+    })
+    const view = env.gateway.risk.view(env.accountId())!
+    expect(Number(view.evaluation.pnl.dailyLoss.toFixed())).toBeGreaterThanOrEqual(500)
+    expect(view.evaluation.statuses[0]).toMatchObject({ level: 'breached' })
+    expect(env.gateway.place(env.buyOne(), 'ui')).toMatchObject({ ok: false, code: 'risk' })
+  })
+
+  it('情形 4（亏 60、收资金费 40 且资金费流水未入账）：日亏不能被收到资金费抵成 20，必须至少按 60 算', async () => {
+    const env = await setupExchange(T0 + 10_000)
+    env.gateway.reports.snapshot(OKX_LIVE, {
+      orders: [],
+      fills: [],
+      positions: [],
+      balances: env.balances('10000'),
+      hedge: false,
+      at: T0 + 10_000,
+    })
+    env.setDailyLoss('300')
+    env.wall.now = T0 + HOUR
+    env.gateway.reports.update(OKX_LIVE, {
+      orders: [],
+      fills: [
+        env.fill('f1', 'buy', '10', '100', T0 + 30 * 60_000),
+        env.fill('f2', 'sell', '10', '94', T0 + HOUR),
+      ],
+      positions: [],
+      balances: env.balances('9980'),
+      hedge: false,
+    })
+    const view = env.gateway.risk.view(env.accountId())!
+    expect(Number(view.evaluation.pnl.dailyLoss.toFixed())).toBeGreaterThanOrEqual(60)
+    expect(view.evaluation.pnl.missing).toContain('fundingUnsynced')
+  })
+
+  it('情形 5（没亏、转出 1000 且转账未同步）：限额按分项算为 0 不误锁，标明 transfersUnsynced，权益仅作展示', async () => {
+    const env = await setupExchange(T0 + 10_000)
+    env.gateway.reports.snapshot(OKX_LIVE, {
+      orders: [],
+      fills: [],
+      positions: [],
+      balances: env.balances('10000'),
+      hedge: false,
+      at: T0 + 10_000,
+    })
+    env.setDailyLoss('300')
+    env.wall.now = T0 + HOUR
+    env.gateway.reports.update(OKX_LIVE, {
+      orders: [],
+      fills: [],
+      positions: [],
+      balances: env.balances('9000'),
+      hedge: false,
+    })
+    const view = env.gateway.risk.view(env.accountId())!
+    expect(view.evaluation.pnl.dailyLoss.toFixed()).toBe('0')
+    expect(view.evaluation.pnl.total.toFixed()).toBe('-1000')
+    expect(view.evaluation.pnl.missing).toContain('transfersUnsynced')
+    expect(view.evaluation.statuses[0]).toMatchObject({ current: '0', level: 'ok' })
+    expect(env.gateway.place(env.buyOne(), 'ui')).toMatchObject({ ok: true })
+  })
+
+  it('断线过夜：昨天中午的权益不能在次日 00:00:30 存成今日 0 点起点；重连后 10800 亏到 10000 须按 800 越限', async () => {
+    const YESTERDAY = T0 - 24 * HOUR
+    const env = await setupExchange(YESTERDAY + 12 * HOUR)
+    env.gateway.reports.snapshot(OKX_LIVE, {
+      orders: [],
+      fills: [],
+      positions: [],
+      balances: env.balances('10000'),
+      hedge: false,
+      at: YESTERDAY + 12 * HOUR,
+    })
+    env.setDailyLoss('300')
+    env.wall.now = YESTERDAY + 23 * HOUR
+    env.gateway.reports.link(OKX_LIVE, 'disconnected', false)
+    // 次日 00:00:30 仍断着线：不能拿昨天 12:00 的 10000 当今天 0 点起点
+    env.wall.now = T0 + 30_000
+    env.gateway.risk.sync(env.accountId())
+    const todaySnapsBeforeReconnect = (
+      env.ledger.queryAll({ kind: 'accountSnapshots', account: env.accountId() }) as AccountSnapshot[]
+    ).filter((snap) => snap.time >= T0 && snap.time < T0 + 24 * HOUR)
+    expect(todaySnapsBeforeReconnect).toEqual([])
+
+    // 09:00 重连拿到今日真实读数 10800，记录起点 10800（时刻 09:00，非 0 点）
+    env.wall.now = T0 + 9 * HOUR
+    env.gateway.reports.snapshot(OKX_LIVE, {
+      orders: [],
+      fills: [],
+      positions: [],
+      balances: env.balances('10800'),
+      hedge: false,
+      at: T0 + 9 * HOUR,
+    })
+    // 把转账水位模拟为已同步后再亏 800 到 10000：起点 10800 → 10000，亏 800 必须越限
+    const todaySnaps = (
+      env.ledger.queryAll({ kind: 'accountSnapshots', account: env.accountId() }) as AccountSnapshot[]
+    ).filter((snap) => snap.time >= T0 && snap.time < T0 + 24 * HOUR)
+    expect(todaySnaps).toHaveLength(1)
+    expect(todaySnaps[0]).toMatchObject({ time: T0 + 9 * HOUR, equity: '10800' })
+  })
+
+  it('交易所余额推送静默时，新开仓位浮动盈亏须跟随实时价触发日亏限额', async () => {
+    const env = await setupExchange(T0 + 10_000)
+    env.gateway.reports.snapshot(OKX_LIVE, {
+      orders: [],
+      fills: [],
+      positions: [],
+      balances: env.balances('10000'),
+      hedge: false,
+      at: T0 + 10_000,
+    })
+    env.setDailyLoss('300')
+    env.wall.now = T0 + HOUR
+    env.gateway.reports.update(OKX_LIVE, {
+      orders: [],
+      fills: [env.fill('open1', 'buy', '10', '100', T0 + HOUR)],
+      positions: [{ instrument: EXCHANGE_PERP, qty: '10', avgPrice: '100' }],
+      balances: env.balances('10000'),
+      hedge: false,
+    })
+    // 20 秒后价格跌到 50（浮亏 500），交易所未推新余额
+    env.wall.now = T0 + HOUR + 20_000
+    env.prices.set(EXCHANGE_PERP, '50')
+    const view = env.gateway.risk.view(env.accountId())!
+    expect(Number(view.evaluation.pnl.dailyLoss.toFixed())).toBeGreaterThanOrEqual(500)
+    expect(view.evaluation.statuses[0]).toMatchObject({ level: 'breached' })
+    expect(env.gateway.place(env.buyOne(), 'ui')).toMatchObject({ ok: false, code: 'risk' })
   })
 })

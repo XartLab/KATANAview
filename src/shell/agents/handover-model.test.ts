@@ -297,6 +297,26 @@ describe('账户快照 → 交班里的账户行（走统一 computeDailyPnl）'
     expect(self[0].dayPnl).toBeNull()
   })
 
+  it('最新快照之后发生的转入不扣减当日盈亏', () => {
+    const rows = handoverAccounts(
+      accounts,
+      [snap('a1', DAY, '1000', 'day_roll'), snap('a1', NOW - HOUR, '1000')],
+      NOW,
+      [
+        {
+          accountId: 'a1',
+          time: NOW - 30 * 60_000,
+          kind: 'deposit',
+          currency: 'USDT',
+          amount: '500',
+          deletedAt: null,
+        },
+      ],
+      utcClock,
+    )
+    expect(rows[0].dayPnl).toBe('0')
+  })
+
   it('账户按最新快照排，新的在前', () => {
     const rows = handoverAccounts(
       accounts,
