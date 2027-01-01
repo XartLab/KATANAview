@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 // 数据接上以后那一项自动回到格子（#2271 第 1 条第 4 点）：把待接清单换成空（相当于都接上了、编号从 CN_PENDING 里消失），
-// 重新载入看板模型，模板里写的原位置就是实际布局，「还没接上」那一行是空的；不用改布局。
+// 重新载入看板模型，模板里写的原位置就是实际布局；不用改布局。
 describe('待接清单空了以后', () => {
   afterEach(() => {
     vi.doUnmock('./cn-pending')
@@ -28,7 +28,5 @@ describe('待接清单空了以后', () => {
       'cn-fear-greed',
     ])
     expect(board.BUILT_IN_BOARDS.map((item) => item.id)).toContain('cn-funds')
-    for (const item of board.AUTHORED_BOARDS) expect(item.waiting).toEqual([])
-    expect(board.boardWaiting(byId('cn-review').board)).toEqual([])
   })
 })

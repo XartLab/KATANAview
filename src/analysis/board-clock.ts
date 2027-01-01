@@ -16,10 +16,10 @@ export function latestDataDay(now: number): string {
 }
 
 /** 这一刻该看哪一页：开盘前盘前，到收盘是盘中（含午休），之后盘后；休市日、看往日是盘后。 */
-export function clockPageId(now: number, tradeDate: string): 'pre' | 'live' | 'after' {
+export function clockPageId(now: number, tradeDate: string): 'pre' | 'main' | 'after' {
   const { date, clock } = localClock(now, 'Asia/Shanghai')
   if (!isTradingDay(date, 'cn') || (tradeDate !== '' && tradeDate < date)) return 'after'
-  return clock < OPEN ? 'pre' : clock < CLOSE ? 'live' : 'after'
+  return clock < OPEN ? 'pre' : clock < CLOSE ? 'main' : 'after'
 }
 
 /** 没手动换过页的看板翻到这一刻该看的一页；手动换过的、没有这几页的原样返回。 */

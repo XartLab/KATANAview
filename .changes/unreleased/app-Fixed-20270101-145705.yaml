@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: Keep analysis panels open when an extension reports a data query status change.
+time: 2027-01-01T14:57:05.7583437+08:00

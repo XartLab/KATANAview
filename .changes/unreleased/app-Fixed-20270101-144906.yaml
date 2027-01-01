@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: Make installed extension data sources available in the development workbench.
+time: 2027-01-01T14:49:06.679901+08:00
