@@ -2,5 +2,21 @@
   {
     "key": "keyboard-trap|CodeEditor.kc-editor-area",
     "reason": "代码编辑器里 Tab 是缩进（CodeMirror 的 indentWithTab），按 Esc 后再按 Tab 就能离开"
+  },
+  {
+    "key": "console-error|Permissions policy violation: unload is not allowed in this document# #",
+    "reason": "白板用的第三方库 Excalidraw 自己监听 unload，浏览器按页面策略拦下时打的一行，不影响使用"
+  },
+  {
+    "key": "slow-console-error|Permissions policy violation: unload is not allowed in this document# #",
+    "reason": "白板用的第三方库 Excalidraw 自己监听 unload，浏览器按页面策略拦下时打的一行，不影响使用"
+  },
+  {
+    "key": "reconnect-console-error|Permissions policy violation: unload is not allowed in this document# #",
+    "reason": "白板用的第三方库 Excalidraw 自己监听 unload，浏览器按页面策略拦下时打的一行，不影响使用"
+  },
+  {
+    "key": "unbuilt|还没实装 div > div#kc#pane#content",
+    "reason": "「真实热度」没有可核对的数据源，产品决定直接写未实装、不编数，默认不进目录（src/analysis/review-tools.ts）"
   }
 ]

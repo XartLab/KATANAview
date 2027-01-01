@@ -56,6 +56,7 @@ type WalkLook = {
   border: string
   background: string
   text: string
+  shape: string
 }
 
 type WalkState = {
@@ -107,6 +108,14 @@ function prepareWalk({ within, interactive }: { within: string; interactive: str
       ].join('|'),
       background: `${style.backgroundColor} ${style.backgroundImage}`,
       text: `${style.color} ${style.textDecorationLine} ${style.textDecorationColor}`,
+      // 图形控件常由里面的线条亮起来。
+      shape:
+        el instanceof SVGElement
+          ? [el, ...el.querySelectorAll('*')]
+              .map((e) => getComputedStyle(e))
+              .map((s) => `${s.stroke} ${s.strokeWidth} ${s.strokeOpacity} ${s.fill} ${s.opacity}`)
+              .join('|')
+          : '',
     }
   }
   const state: WalkState = {
@@ -223,6 +232,7 @@ function readStop(): WalkStop {
     if (now.border !== rest.border) found.push('border')
     if (now.background !== rest.background) found.push('background')
     if (now.text !== rest.text) found.push('text')
+    if (now.shape !== rest.shape) found.push('shape')
     // 输入框常由外面的框亮起来（:focus-within），往上看两层。
     for (const box of [active.parentElement, active.parentElement?.parentElement]) {
       const before = box && box !== document.body && state.rest.get(box)

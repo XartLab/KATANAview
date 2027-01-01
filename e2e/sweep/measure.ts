@@ -124,10 +124,11 @@ export function measure(): Finding[] {
     if (el.tagName !== 'INPUT' && (r.width < TARGET || r.height < TARGET))
       add('small-target', `只有 ${Math.round(r.width)}×${Math.round(r.height)}`, el)
   }
-  for (const el of root.querySelectorAll('[aria-busy=true], [role=progressbar], .kui-loading, .kc-loading'))
+  for (const el of root.querySelectorAll('[aria-busy=true], [role=progressbar], .k-loading-wait'))
     if (shown(el)) add('stuck-loading', '等了 6 秒还在加载', el)
   if ((root as HTMLElement).innerText.trim() === '' && !root.querySelector('canvas, svg'))
     add('blank', '整个面板是空的', root)
+  // 故意显示「未实装」而不编数据的，是产品的决定，登记在 scripts/sweep/false-positives.json。
   if (/未实装/.test((root as HTMLElement).innerText)) add('unbuilt', '还没实装', root, '未实装')
   return found
 }

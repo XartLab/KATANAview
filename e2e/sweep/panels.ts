@@ -5,6 +5,7 @@ import { appendFileSync, readFileSync } from 'node:fs'
 import { test, type Page } from '@playwright/test'
 import { openPanel, SIM1 } from '../support'
 import { runA11yTree } from './a11y-tree'
+import { runReconnect, runSlow, runThemes } from './env'
 import { runInterruptCheck } from './interrupt-check'
 import { runKeyboardWalk } from './keyboard-walk'
 import { audit, bareEmpty, deadButtons, locate, measure, watchShift, type Finding, type Moved } from './measure'
@@ -70,15 +71,15 @@ for (const item of items) {
     const all: (Finding & { size: string })[] = []
     const metrics: CheckMetric[] = []
     let size = ''
-    const listen = (target: Page) => {
+    const listen = (target: Page, prefix = '') => {
       target.on('pageerror', (error) =>
-        all.push({ rule: 'page-error', what: error.message.slice(0, 200), where: '', text: '', size }),
+        all.push({ rule: `${prefix}page-error`, what: error.message.slice(0, 200), where: '', text: '', size }),
       )
       target.on('console', (m) => {
         // 测试台没有应用外壳的那几个地址，404 不是产品的毛病。
         if (m.type() === 'error' && !m.location().url.includes('/__katana/'))
           all.push({
-            rule: 'console-error',
+            rule: `${prefix}console-error`,
             what: m.text().slice(0, 200),
             where: m.location().url.slice(-60),
             text: '',
@@ -91,6 +92,14 @@ for (const item of items) {
       all.push(...found.filter((f) => !f.rule.endsWith('not-measured')).map((f) => ({ ...f, size })))
     const seen = { comps: new Set<string>(), classes: new Set<string>(), blank: [] as string[], opened: 0 }
     const recordMetric = (metric: Omit<CheckMetric, 'panel' | 'size'>) => metrics.push({ panel: id, size, ...metric })
+    const recordEnv = (check: string, findings: Finding[], checked: number) =>
+      recordMetric({
+        check,
+        status: checked === 0 ? 'not-measured' : findings.length ? 'failed' : 'ok',
+        checked,
+        failedCount: findings.length,
+        notMeasuredCount: checked === 0 ? 1 : 0,
+      })
     const noOpen = (error: unknown) =>
       note([{ rule: 'no-open', what: String(error).split('\n')[0].slice(0, 200), where: '', text: '' }])
     listen(page)
@@ -161,6 +170,12 @@ for (const item of items) {
       // 截图要在点按钮之前：点过以后面板可能已经切到别的视图。520 点完重开，下一种大小从头来。
       await shot(page, size)
       if (at.width === runInteractiveSize) {
+        if (isCheckEnabled(enabledChecks, 'themes')) {
+          // 默认主题由 axe 查；另外两个主题（src/styles/appearance.ts 的 THEMES）在这里查。
+          const { findings, checked } = await runThemes(page, ['graphite', 'paper'])
+          note(findings)
+          recordEnv('themes', findings, checked)
+        }
         if (isCheckEnabled(enabledChecks, 'keyboard-walk')) {
           const kb = await runKeyboardWalk(page, { within: '#pane' })
           note(await locate(page, kb.findings))
@@ -223,6 +238,29 @@ for (const item of items) {
             note: db.skippedUnsafe > 0 ? `skipped ${db.skippedUnsafe} unsafe trade controls` : undefined,
           })
         }
+      }
+    }
+    // 慢网和断线各开一页，不带前面的状态。
+    for (const [check, run] of [
+      ['slow', runSlow],
+      ['reconnect', runReconnect],
+    ] as const) {
+      if (!isCheckEnabled(enabledChecks, check)) continue
+      const fresh = await context.newPage()
+      listen(fresh, `${check}-`)
+      const at = SIZES.find((s) => s.width === runInteractiveSize) ?? SIZES[0]
+      size = `${check}-${at.width}x${at.height}`
+      try {
+        const { findings: raw, checked } = await run(fresh, () => open(fresh, at))
+        // 规则名带上是在什么环境下量到的，跟正常打开时的分开记。
+        const findings = raw.map((f) => ({ ...f, rule: `${check}-${f.rule}` }))
+        note(findings)
+        recordEnv(check, findings, checked)
+        if (findings.length) await shot(fresh, size)
+      } catch (error) {
+        noOpen(error)
+      } finally {
+        await fresh.close()
       }
     }
     // 冷加载延迟数据检查（骨架对齐 + 延迟数据布局跳动）：另开一页保证无缓存与干净观察器。

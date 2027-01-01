@@ -35,8 +35,11 @@ export const CHECK_GROUPS = [
   'keyboard',
   'layout-shift',
   'measure',
+  'reconnect',
   'skeleton',
+  'slow',
   'style-cost',
+  'theme',
   'worst-empty',
 ]
 
@@ -152,6 +155,9 @@ export function checkOf(rule) {
     'style-cost',
     'delayed-layout-shift',
     'layout-shift',
+    'theme',
+    'slow',
+    'reconnect',
   ]
   return prefix.find((name) => rule.startsWith(name)) ?? 'measure'
 }

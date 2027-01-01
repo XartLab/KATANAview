@@ -66,6 +66,15 @@ describe('panel-sweep keyboard-walk（真浏览器坏/好夹具）', () => {
     expect(await rules('')).toContain('keyboard-no-focus-indicator')
   })
 
+  it('图形控件里面的线条在聚焦时变亮算有指示；线条不变仍然红', async () => {
+    const page = (rule: string) => `
+      <style>g:focus { outline: none; } .hit { stroke: #333; } ${rule}</style>
+      <div id="pane"><svg width="80" height="40"><g tabindex="0" role="button" aria-label="轴"><rect class="hit" width="60" height="30" /></g></svg></div>`
+    const rules = async (rule: string) => (await runOnHtml(page(rule))).findings.map((f) => f.rule)
+    expect(await rules('g:focus-visible .hit { stroke: #fff; }')).toEqual([])
+    expect(await rules('')).toContain('keyboard-no-focus-indicator')
+  })
+
   it('焦点顺序逆着阅读方向：CSS order 倒排会红，按阅读顺序排列后转绿', async () => {
     const baseStyle = `
       <style>
