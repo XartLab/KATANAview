@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: Use a two-line watchlist with instrument names and stacked price and changes, plus a sorting menu.
+time: 2027-01-02T03:29:46.7453426+08:00
