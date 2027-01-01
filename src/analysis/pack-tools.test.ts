@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
-import type { PacksState, PacksView } from '../connections/service/packs'
+import { describe, expect, it, vi } from 'vite-plus/test'
+import { packsStore, type PacksState, type PacksView } from '../connections/service/packs'
 import {
   buildPackTools,
   isPackToolKey,
   localizePackStrings,
   missingToolProblem,
   packToolKey,
+  packTools,
   parsePackToolKey,
 } from './pack-tools'
 
@@ -115,4 +116,24 @@ describe('missingToolProblem：格子上写的原因', () => {
     expect(missingToolProblem(key, { status: 'unavailable', view: null })?.message).toContain('本机服务')
     expect(missingToolProblem(key, { status: 'loading', view: null })).toBeNull()
   })
+})
+
+it('仅运行器进度变动保留工具引用，改定义或卸载时刷新', () => {
+  const get = vi.spyOn(packsStore, 'get')
+  const show = (revision: number, title: string) => {
+    const state = ready([entry('demo')], [{ id: 'one', pack: 'demo', data: { definition: { ...good, title } } }])
+    if (state.status !== 'ready') throw Error()
+    get.mockReturnValue({ ...state, view: { ...state.view, revision } })
+    return packTools()
+  }
+  try {
+    const first = show(101, '行情')
+    expect(first[0]?.definition).toBeTruthy()
+    expect(show(102, '行情')).toBe(first)
+    expect(show(103, '成交')[0]?.name).toBe('成交')
+    get.mockReturnValue(ready([], []))
+    expect(packTools()).toHaveLength(0)
+  } finally {
+    get.mockRestore()
+  }
 })
