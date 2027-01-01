@@ -87,13 +87,13 @@ export function createMailbox({
   // 通知早于写库发出：这段时间里来读这条消息的人在 settled 上等结果。
   const sending = async <T>(run: (messageId: string) => Promise<T>): Promise<T> => {
     const messageId = randomUUID()
-    const done = Promise.withResolvers<void>()
-    inFlight.set(messageId, done.promise)
+    let done!: () => void
+    inFlight.set(messageId, new Promise<void>((resolve) => (done = resolve)))
     try {
       return await run(messageId)
     } finally {
       inFlight.delete(messageId)
-      done.resolve()
+      done()
     }
   }
   // 通知只含对话与消息地址。先写通知流，再同步写库，失败的消息从未对读者可见；它的 id 也不会再给别的消息。
@@ -101,13 +101,11 @@ export function createMailbox({
     const listeners = subscribers.get(name)
     if (!listeners?.size) return { ok: false, error: 'not_subscribed' }
     const change = { sessionId, messageId }
-    try {
-      const results = await Promise.all(Array.from(listeners, (listener) => Promise.resolve(listener(change))))
-      if (results.some((sent) => !sent)) return { ok: false, error: 'stream_disconnected' }
-      return { ok: true }
-    } catch {
-      return { ok: false, error: 'notification_failed' }
-    }
+    const results = await Promise.allSettled(Array.from(listeners, async (listener) => listener(change)))
+    // 有一个在线客户端收到就算送达：同一令牌留下的断开连接不挡别的客户端。
+    if (results.some((result) => result.status === 'fulfilled' && result.value)) return { ok: true }
+    const thrown = results.some((result) => result.status === 'rejected')
+    return { ok: false, error: thrown ? 'notification_failed' : 'stream_disconnected' }
   }
   const owner = (sessionId: string) => {
     const row = find.get(sessionId) as Owner | undefined

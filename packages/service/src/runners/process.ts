@@ -15,7 +15,11 @@ import { ProcessGroupTransport } from './transport.ts'
 
 /** 分页列 tool 最多翻几页：照 DSH probe.ts 的 PROBE_MAX_PAGES（防游标死循环），那边写「cursor loop or firehose server ends as truncation」。v2 的 listTools 无游标调用自己翻页聚合，这个数传给它的 listMaxPages，超限抛 ListPaginationExceeded，按 bad_result 报。 */
 const LIST_MAX_PAGES = 16
-/** server/discover 探针最多等多久（毫秒）：回落老服务端要靠它超时；探针等太久每次取数（每个进程一次）都要白等。本地进程起来后回话远快于此，超了就按老服务端走 initialize——2026 服务端走老握手也能用，只是没用上新协议。 */
+/**
+ * server/discover 探针最多等多久（毫秒）。只有完全不回话的老服务端才等满它（每次取数一个进程，就白等一次）；超了按老服务端走 initialize，2026 服务端走老握手也能用。
+ * 2027-01-01 本机实测「起进程到回出探针」各 20 次（中位 / 最大，毫秒）：2026 服务端 112/114（fixtures/runner-fixture.mjs）、113/115（新闻样板包）；
+ * 老服务端回错即回落，23/25（misbehaving-runner.mjs）、1135/1186（Python mcp 1.30 的 FastMCP）。取 2000：约为量到的最慢值的 1.7 倍，给机器忙时留余量。
+ */
 const PROBE_TIMEOUT_MS = 2_000
 
 export type Progress = { progress: number; total?: number; message?: string }

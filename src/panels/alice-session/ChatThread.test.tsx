@@ -68,6 +68,7 @@ beforeAll(async () => {
   const root = fileURLToPath(new URL('../../../', import.meta.url))
   server = await createServer({
     root,
+    cacheDir: 'node_modules/.vite-chat-thread-test',
     server: { host: '127.0.0.1', port: 0 },
     plugins: [
       {

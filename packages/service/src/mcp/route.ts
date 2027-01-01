@@ -331,17 +331,6 @@ function buildMcpServer(service: McpService, scope: McpScope, who: Identity, ver
   return server
 }
 
-// 换连接（包括换协议）重订时，旧 GET 断流留下的订阅不再挡住新消息。
-function forgetDisconnected(service: McpService, who: Identity, current?: McpSession) {
-  for (const old of registryOf(service).values()) {
-    if ('stream' in old || old === current || old.principal !== who.principal || old.name !== who.name) continue
-    if (old.unsubscribe && !old.getResponse) {
-      old.unsubscribe()
-      old.unsubscribe = null
-    }
-  }
-}
-
 function buildLegacySession(service: McpService, scope: McpScope, who: Identity, version: string, stateful: boolean) {
   const server = buildMcpServer(service, scope, who, version)
   const uri = chatInboxUri(who.name)
@@ -349,8 +338,15 @@ function buildLegacySession(service: McpService, scope: McpScope, who: Identity,
   server.setRequestHandler('resources/subscribe', (subscribe) => {
     if (subscribe.params.uri !== uri) throw new ProtocolError(INVALID_PARAMS, UNKNOWN_RESOURCE(subscribe.params.uri))
     if (!session) throw new ProtocolError(INVALID_PARAMS, 'resources/subscribe needs a session')
-    forgetDisconnected(service, who, session)
-    session.unsubscribe ??= mailbox.subscribe(who.name, (notice) => deliverUpdated(session, uri, notice))
+    session.unsubscribe ??= mailbox.subscribe(who.name, async (notice) => {
+      const sent = await deliverUpdated(session, uri, notice)
+      // 通知流已经断了：订阅一并清掉，客户端重连后重订。
+      if (!sent) {
+        session.unsubscribe?.()
+        session.unsubscribe = null
+      }
+      return sent
+    })
     return {}
   })
   server.setRequestHandler('resources/unsubscribe', (unsubscribe) => {
@@ -519,7 +515,6 @@ export async function handleMcp(
         uri,
         (stream) => {
           const id = Symbol()
-          forgetDisconnected(service, who)
           const unsubscribe = scope.mailbox.subscribe(who.name, (notice) => stream.send(noticeMeta(uri, notice)))
           const connection = { id, ...who, stream, unsubscribe }
           response.once('close', () => cleanupSession(sessions, connection))

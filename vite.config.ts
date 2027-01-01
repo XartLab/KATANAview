@@ -72,6 +72,8 @@ const ISOLATED = [
   'src/panels/run-center/PlanLevelsDialog.test.tsx',
   'src/panels/inbox/inbox-body.test.ts',
   'src/panels/alice-session/ToolCard.test.tsx',
+  'src/panels/alice-session/AliceSessionBody.test.tsx',
+  'src/panels/alice-session/ChatThread.test.tsx',
   'src/panels/chart/ashare-chart.test.ts',
 ]
 // 计时门限的性能测试：门限按安静机器上的热读定（见各文件开头），跟其余几百个文件并发跑时会被抢 CPU。

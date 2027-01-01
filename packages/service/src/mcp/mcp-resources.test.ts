@@ -436,7 +436,23 @@ describe('通知指向它说的那一条消息', () => {
     expect(await messages(`${handleOf(updates[1]!)}&limit=5`)).toEqual(['分析这笔成交', '补充，这是回放账户'])
   })
 
-  it('发送失败时，在线客户端按收到的通知读不到任何消息，读不成上一条', async () => {
+  it('通知发出后对话被删，发送失败：按收到的通知读不到任何消息', async () => {
+    const { connect, issue, startChat, promptChat, mailbox } = await boot()
+    const { client, updates } = await connect(await issue('alpha'), 'modern')
+    await client.listen({ resourceSubscriptions: [uri] })
+    const { sessionId } = (await startChat('alpha', 'first')).body.session as { sessionId: string }
+    await until(() => updates.length === 1, '第一条通知')
+    let release = (_sent: boolean) => {}
+    mailbox.subscribe('alpha', () => new Promise<boolean>((resolve) => (release = resolve)))
+    const sent = promptChat(sessionId, 'second')
+    await until(() => updates.length === 2, '第二条通知')
+    mailbox.remove(sessionId)
+    release(true)
+    expect(await sent).toMatchObject({ status: 503, body: { error: 'notification_failed' } })
+    expect((await readStream(client, handleOf(updates[1]!))).messages).toEqual([])
+  })
+
+  it('同一令牌的旧客户端退出后，在线的新客户端照常收到：发送成功，通知只有一次', async () => {
     const { connect, issue, startChat, promptChat } = await boot()
     const alpha = await issue('alpha')
     const online = await connect(alpha, 'modern')
@@ -446,9 +462,14 @@ describe('通知指向它说的那一条消息', () => {
     const { sessionId } = (await startChat('alpha', 'first')).body.session as { sessionId: string }
     await until(() => online.updates.length === 1, '第一条通知')
     await leaving.client.close().catch(() => undefined)
-    expect(await promptChat(sessionId, 'second')).toMatchObject({ status: 503 })
-    await until(() => online.updates.length === 2, '失败那次发给在线客户端的通知')
-    expect((await readStream(online.client, handleOf(online.updates[1]!))).messages).toEqual([])
+    expect((await promptChat(sessionId, 'second')).status).toBe(200)
+    expect((await promptChat(sessionId, 'third')).status).toBe(200)
+    await until(() => online.updates.length === 3, '后两条通知')
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(online.updates).toHaveLength(3)
+    expect((await readStream(online.client, handleOf(online.updates[1]!))).messages.map((m) => m.message)).toEqual([
+      'second',
+    ])
   })
 
   it('另一个订阅者还没收完时就来读：等投递有结果再回，不回空', async () => {
@@ -469,7 +490,7 @@ describe('通知指向它说的那一条消息', () => {
   })
 })
 
-describe('发送门：没订/流断/多订阅者部分失败都不留消息（不重试、只官方 SDK 传输）', () => {
+describe('发送门：没订或全部订阅都断了不留消息（不重试、只官方 SDK 传输）', () => {
   it('start 时没人订阅 → 503 not_subscribed 且没有消息、没有空会话；订阅后同一发送 200 且通知可读', async () => {
     const { connect, issue, startChat, listChats, mailbox } = await boot()
     const alpha = await issue('alpha')
@@ -490,7 +511,7 @@ describe('发送门：没订/流断/多订阅者部分失败都不留消息（�
     expect((await readStream(a.client, handle)).messages.map((m) => m.message)).toEqual(['now listening'])
   })
 
-  it('prompt 在流断开后 → 503 stream_disconnected 且库不变；两个订阅者一个断开也不能假成功（整条回滚）', async () => {
+  it('prompt 在流断开后 → 503 stream_disconnected 且库不变；还有一个订阅者在线就算成功，全断了才失败且清掉订阅', async () => {
     const { connect, issue, startChat, promptChat, mailbox } = await boot()
     const alpha = await issue('alpha')
     const a1 = await connect(alpha)
@@ -501,17 +522,20 @@ describe('发送门：没订/流断/多订阅者部分失败都不留消息（�
     await until(() => a1.updates.length >= 1 && a2.updates.length >= 1, '两个订阅者都收到第一条')
     // a2 的独立 SSE 流断开（客户端关闭，不再重连）：订阅登记还在，但流没了
     await a2.client.close().catch(() => undefined)
+    expect((await promptChat(started.sessionId, 'second')).status).toBe(200)
+    await a1.client.close().catch(() => undefined)
     const before = mailbox.read('alpha')
-    expect(await promptChat(started.sessionId, 'second')).toMatchObject({
+    expect(await promptChat(started.sessionId, 'third')).toMatchObject({
       status: 503,
       body: { error: 'stream_disconnected' },
     })
     expect(mailbox.read('alpha')).toEqual(before)
+    expect(await promptChat(started.sessionId, 'third')).toMatchObject({ body: { error: 'not_subscribed' } })
     const fresh = await connect(alpha)
     await fresh.client.subscribeResource({ uri: 'katana-chat://inbox/alpha' })
     expect((await promptChat(started.sessionId, 'manual resend')).status).toBe(200)
     expect(mailbox.read('alpha', started.sessionId, 2).messages.map((m) => m.message)).toEqual([
-      'first',
+      'second',
       'manual resend',
     ])
   })
