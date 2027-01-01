@@ -811,7 +811,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     if (layout.width === 0 || shown.length === 0) return
     const canvas = ghost?.canvas ?? document.createElement('canvas')
     canvas.width = Math.round(layout.width * layout.dpr)
-    canvas.height = surface.main.height
+    canvas.height = Math.round(layout.height * layout.dpr)
     canvas.getContext('2d')!.drawImage(surface.main, 0, 0)
     ghost = { canvas, start: performance.now() }
   }
@@ -1126,7 +1126,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       render()
       const canvas = document.createElement('canvas')
       canvas.width = Math.round(layout.width * layout.dpr)
-      canvas.height = surface.main.height
+      canvas.height = Math.round(layout.height * layout.dpr)
       const ctx = canvas.getContext('2d')!
       ctx.drawImage(surface.main, 0, 0)
       ctx.drawImage(surface.overlay, 0, 0)

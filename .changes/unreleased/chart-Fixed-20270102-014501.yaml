@@ -1,0 +1,4 @@
+project: chart
+kind: Fixed
+body: Charts reuse drawing buffers during vertical divider drags and crop screenshots to the visible area.
+time: 2027-01-02T01:45:01.6147232+08:00
