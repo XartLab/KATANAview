@@ -40,10 +40,14 @@ export function FontIconPicker({
   const root = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    root.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
+      event.preventDefault()
       event.stopPropagation()
       onClose()
+      if (opener?.isConnected) opener.focus()
     }
     const onDown = (event: MouseEvent) => {
       if (!root.current?.contains(event.target as Node)) onClose()

@@ -13,10 +13,7 @@ export function DialogLoading({ what }: { what: string }) {
   }, [])
   if (!shown) return null
   return (
-    <div
-      role="status"
-      style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'grid', placeItems: 'center', pointerEvents: 'none' }}
-    >
+    <div role="status" className="kc-dialog-loading">
       <div style={{ width: 280, padding: 16, borderRadius: 8, background: 'var(--kc-surface-raised, #1a1a1a)' }}>
         <LoadingState phase="loading" what={what} rows={3} measured={false} fill={false} />
       </div>
