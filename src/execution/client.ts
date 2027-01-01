@@ -370,6 +370,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     readySynced = false
     mirror.apply(batch)
     if (!store.state.ledgerSynced) patch({ ledgerSynced: true })
+    syncQuotes()
   }
 
   const scheduleLedgerFlush = () => {
@@ -407,7 +408,8 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
         ready ??= {}
         mergeChanges(ready, batch)
         readySynced = true
-        scheduleLedgerFlush()
+        if (!store.state.ledgerSynced) flushLedger()
+        else scheduleLedgerFlush()
       }
     }
   }
