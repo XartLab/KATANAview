@@ -1167,21 +1167,17 @@ test('「盘前盘中盘后」选了往日：别的日子的数不画，没有�
 
   const pick = (date: string) => fillDateTime(page.locator('.kc-pane'), '交易日的日期', date)
   await pick('2026-09-29')
-  await expect(tab('封板盘口')).toHaveAttribute('aria-selected', 'false', { timeout: 40_000 })
-  await expect(tab('封板盘口')).toHaveClass(/is-none/)
+  // 这天没有数的页签不摆出来。
+  await expect(tab('封板盘口')).toHaveCount(0, { timeout: 40_000 })
   await withTab(page, '盘中异动').getByRole('tab', { name: '盘中异动' }).click()
   await expect(tile(page, '盘中异动')).toContainText('只有 2026-09-30 的，没有 2026-09-29 的', { timeout: 40_000 })
   await expect(tile(page, '盘中异动')).toContainText('这天没有')
   await expect(tile(page, '盘中异动')).not.toContainText(/报错|秒后重试/)
   await expect(tile(page, '盘中异动').getByText('模拟科创板')).toHaveCount(0)
 
-  // 人点了就停在他点的那个，写着没有也不跳走。
-  await tab('封板盘口').click()
-  await expect(tab('封板盘口')).toHaveAttribute('aria-selected', 'true')
-  await expect(tab('封板盘口')).not.toHaveClass(/is-none/)
-  // 换一天重来：又先看有数的。
+  // 换一天还是没有：照样不摆。
   await pick('2026-09-28')
-  await expect(tab('封板盘口')).toHaveAttribute('aria-selected', 'false', { timeout: 40_000 })
+  await expect(tab('封板盘口')).toHaveCount(0, { timeout: 40_000 })
 
   // 清掉日期：回到最近一天，焦点还在日期框里，封板盘口又有数了。
   await page.getByRole('button', { name: '交易日回到最近一个' }).click()
@@ -1194,7 +1190,6 @@ test('「盘前盘中盘后」选了往日：别的日子的数不画，没有�
   await pick('2026-09-24')
   await expect(seal).toContainText('只有涨停池的封单额', { timeout: 40_000 })
   await expect(tab('封板盘口')).toHaveAttribute('aria-selected', 'true')
-  await expect(tab('封板盘口')).not.toHaveClass(/is-none/)
 })
 
 // 盘中页报头的涨跌分布柱（1600×900，三行高的报头约 90px）：最高那根柱顶的家数、柱下区间档名的第二行都在格子里，不被格子裁掉。
@@ -1272,4 +1267,27 @@ test('A 股复盘的涨跌分布：家数与档名不重叠，图用满格子宽
     await expect.poll(problems, { message: `${width}×${height}` }).toEqual([])
     await page.screenshot({ path: test.info().outputPath(`dist-${width}.png`) })
   }
+})
+
+// 「今天盯的」：股票栏里点「盯住」，票就上了最上面一排，换页、刷新都在；再点一下撤掉。
+test('盯住一只票：看板最上面一排四页都在，刷新后还在，再点一下撤掉', async ({ page }) => {
+  test.setTimeout(120_000)
+  await openBoard(page, '盘前盘中盘后')
+  const picks = page.getByTestId('desk-picks')
+  await expect(picks).toHaveCount(0)
+  const rail = page.locator('.kc-stock-rail')
+  await rail.getByRole('button', { name: '盯住' }).click({ timeout: 40_000 })
+  const one = picks.getByRole('button')
+  await expect(one).toHaveCount(1)
+  await expect(one).toContainText(/封住|离板|炸开|跌停/)
+  const name = await one.locator('.kc-pick-name').innerText()
+  for (const label of ['盘前', '主线', '盘中']) {
+    await pagesOf(page).getByRole('tab', { name: label, exact: true }).click()
+    await expect(one).toContainText(name)
+  }
+  await page.reload()
+  await expect(one).toContainText(name, { timeout: 40_000 })
+  await one.click()
+  await rail.getByRole('button', { name: '盯着' }).click()
+  await expect(picks).toHaveCount(0)
 })

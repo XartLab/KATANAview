@@ -48,9 +48,11 @@ import { BoardPage } from './BoardPage'
 import { keepPages, type KeptPage } from './board-keep'
 import { defaultStock } from '../../analysis/stock-rail-model'
 import { usePageMotion, useZoomMotion } from '../../ui/board-motion'
+import { PicksStrip } from './PicksStrip'
 import { StockRail } from './StockRail'
 import { ThemeStrip } from './ThemeStrip'
 import { useClockBoard } from './use-clock-board'
+import { useDeskPicks } from './use-desk-picks'
 import { useThemeFocus } from './use-theme-focus'
 import type { TileThemes } from './use-tile-theme'
 import 'react-grid-layout/css/styles.css'
@@ -209,6 +211,11 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
     },
     [id],
   )
+  const picks = useDeskPicks()
+  const seeStock = (symbol: string) => {
+    openStock(symbol)
+    ctx.dispatch({ type: 'symbol', symbol })
+  }
   const { focus, tables } = themes
   const tileThemes = useMemo<TileThemes | undefined>(
     () => (themed ? { focus, pick: pickTheme, onStock: openStock } : undefined),
@@ -333,6 +340,15 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                 if (next !== undefined) ctx.dispatch({ type: 'set', key: 'board', value: next })
               }}
             />
+            {themed && picks.symbols.length > 0 ? (
+              <PicksStrip
+                symbols={picks.symbols}
+                themes={themes}
+                tradeDate={tradeDate}
+                stock={stock}
+                onStock={seeStock}
+              />
+            ) : null}
             {/* 「主线」自己就按题材排：那一页不再叠一条题材。 */}
             {themed && !board.tiles.some((tile) => tile.tools.includes('cn-day-trails')) ? (
               <ThemeStrip themes={themes} onPick={pickTheme} />
@@ -391,10 +407,8 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                   themes={themes}
                   tradeDate={tradeDate}
                   overlay={!pushed}
-                  onStock={(symbol) => {
-                    openStock(symbol)
-                    ctx.dispatch({ type: 'symbol', symbol })
-                  }}
+                  onStock={seeStock}
+                  onAlert={(symbol) => ctx.openDialog({ type: 'alert', symbol })}
                   onTheme={pickTheme}
                   onClose={() => closeStock(true)}
                 />

@@ -285,25 +285,20 @@ export const BoardTile = memo(function BoardTile({
             }}
           >
             <TabsList variant="bare" className="kc-board-tabs" data-mark="" aria-label={t`这一格的组件`}>
-              {tile.tools.map((id, index) => (
-                <TabsTrigger
-                  bare
-                  key={id}
-                  value={String(index)}
-                  title={
-                    passed && skips.none.has(id) ? t`${boardToolName(id)}：这天没有数，先看后面的` : boardToolName(id)
-                  }
-                  className={[
-                    'kc-board-tab',
-                    index === shown ? 'is-on' : '',
-                    passed && skips.none.has(id) ? 'is-none' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                >
-                  {boardToolName(id)}
-                </TabsTrigger>
-              ))}
+              {/* 这天没有数的页签不摆出来：数到了（recheck）自己回来，编辑布局时都在。 */}
+              {tile.tools.map((id, index) =>
+                passed && skips.none.has(id) && index !== shown ? null : (
+                  <TabsTrigger
+                    bare
+                    key={id}
+                    value={String(index)}
+                    title={boardToolName(id)}
+                    className={['kc-board-tab', index === shown ? 'is-on' : ''].filter(Boolean).join(' ')}
+                  >
+                    {boardToolName(id)}
+                  </TabsTrigger>
+                ),
+              )}
             </TabsList>
           </Tabs>
         ) : (

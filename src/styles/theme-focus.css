@@ -460,10 +460,6 @@
   width: 1px;
   height: 20px;
 }
-.is-desk .kc-board-tab.is-none {
-  color: var(--ink-300);
-  text-decoration: line-through;
-}
 .is-desk .kc-board-answer + .kc-board-ctls {
   margin-left: 0;
 }

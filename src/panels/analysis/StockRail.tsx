@@ -1,12 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Skeleton } from '@katana-ui/react'
 import { IntradaySeries, MiniKline } from '@katana-ui/react/cn'
-import type { Bar } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
-import { useSelector } from '@tanstack/react-store'
-import { X } from 'lucide-react'
-import { useEffect, useMemo, useState, type ReactNode, useLayoutEffect, useRef } from 'react'
-import { loadCardBars } from '../../analysis/adapters/RpsHoverCard'
+import { Bell, Crosshair, X } from 'lucide-react'
+import { useMemo, useState, type ReactNode, useLayoutEffect, useRef } from 'react'
 import { StockLogo } from '../../analysis/adapters/StockLogo'
 import { useRailMotion } from '../../ui/board-motion'
 import { cnLabelsFor } from '../../analysis/adapters/cn-labels'
@@ -25,12 +22,10 @@ import {
   type SealFacts,
 } from '../../analysis/stock-rail-model'
 import { sameTheme } from '@katanaview/market/cn-themes'
-import { openSourceIds } from '../../connections/connect/connection'
-import { useServiceSources } from '../../connections/sources/data-sources'
-import { sourceFor } from '../../connections/sources/sources'
 import { Button } from '../../ui/Button'
-import { usePanelHost } from '../kit/host'
 import { gapTexts, moveOf, namedPools } from './theme-text'
+import { useBars } from './use-stock-bars'
+import { useDeskPicks } from './use-desk-picks'
 import { useBoardDataset } from './use-board-dataset'
 import type { BoardThemes } from './use-theme-focus'
 import { useLasting } from './tile-status'
@@ -40,37 +35,6 @@ import { useLasting } from './tile-status'
 /** 分时图的高（像素）：两条线叠着看得开，又能让下面的封板不用滚就看见；起步值，照 1366×768 下看的图定。 */
 const MINUTE_HEIGHT = 96
 const NO_PARAMS = {}
-
-type Bars =
-  | { status: 'loading' }
-  | { status: 'failed'; why: 'source' | 'error' }
-  | { status: 'ready'; daily: readonly Bar[]; minutes: readonly Bar[] }
-
-function useBars(symbol: string, date: string | null, refresh: number | undefined): Bars {
-  const connections = useSelector(usePanelHost().store, (state) => openSourceIds(state.prefs.connections))
-  const service = useServiceSources()
-  const source = useMemo(
-    () => sourceFor(symbol, connections),
-    // service：本机服务的数据源清单到了要重找。
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-    [symbol, connections, service],
-  )
-  const key = `${source?.id ?? ''} ${symbol} ${date ?? ''}`
-  const [loaded, setLoaded] = useState<{ key: string; bars: Bars } | null>(null)
-  useEffect(() => {
-    if (!source) return
-    let live = true
-    loadCardBars(source, symbol, date).then(
-      (bars) => live && setLoaded({ key, bars: { status: 'ready', ...bars } }),
-      () => live && setLoaded({ key, bars: { status: 'failed', why: 'error' } }),
-    )
-    return () => {
-      live = false
-    }
-  }, [source, symbol, date, key, refresh])
-  if (!source) return { status: 'failed', why: 'source' }
-  return loaded?.key === key ? loaded.bars : { status: 'loading' }
-}
 
 const beijingClock = (time: number): string => new Date(time + 8 * 3_600_000).toISOString().slice(11, 19)
 
@@ -91,6 +55,7 @@ export function StockRail({
   overlay,
   onStock,
   onTheme,
+  onAlert,
   onClose,
 }: {
   symbol: string
@@ -103,10 +68,12 @@ export function StockRail({
   overlay: boolean
   onStock: (symbol: string) => void
   onTheme: (name: string) => void
+  onAlert: (symbol: string) => void
   onClose: () => void
 }) {
   const { t, i18n } = useLingui()
   const { day, tables, tencent, board, focus } = themes
+  const picks = useDeskPicks()
   const own = useMemo(() => ({ symbol }), [symbol])
   const minutes = useBoardDataset('cn.intraday', own)
   const indices = useBoardDataset('cn.intraday', NO_PARAMS)
@@ -169,6 +136,16 @@ export function StockRail({
           <X aria-hidden="true" />
         </button>
       </header>
+      <div className="kc-stock-rail-acts">
+        <Button size="sm" aria-pressed={picks.has(symbol)} onClick={() => picks.toggle(symbol)}>
+          <Crosshair size={14} aria-hidden="true" />
+          {picks.has(symbol) ? t`盯着` : t`盯住`}
+        </Button>
+        <Button size="sm" onClick={() => onAlert(symbol)}>
+          <Bell size={14} aria-hidden="true" />
+          {t`提醒`}
+        </Button>
+      </div>
       {suggested && (
         <p className="kc-stock-rail-why">
           <b>{suggested.theme ? t`「${suggested.theme}」里最高板` : t`当天最高板`}</b>

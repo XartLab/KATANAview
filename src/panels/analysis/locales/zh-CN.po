@@ -223,11 +223,6 @@ msgstr "{0}：涨跌还没取到"
 msgid "{0}：腾讯同名板块 {1}"
 msgstr "{0}：腾讯同名板块 {1}"
 
-#. placeholder {0}: boardToolName(id)
-#: src/panels/analysis/BoardTile.tsx
-msgid "{0}：这天没有数，先看后面的"
-msgstr "{0}：这天没有数，先看后面的"
-
 #. placeholder {0}: board.name
 #. placeholder {0}: item.name
 #. placeholder {1}: typeName(board.type)
@@ -555,6 +550,11 @@ msgstr "今天的验证"
 #: src/panels/analysis/NextDayBody.tsx
 msgid "今天的验证（前一交易日写）"
 msgstr "今天的验证（前一交易日写）"
+
+#: src/panels/analysis/PicksStrip.tsx
+#: src/panels/analysis/use-desk-picks.ts
+msgid "今天盯的"
+msgstr "今天盯的"
 
 #: src/panels/analysis/MonitorTile.tsx
 msgid "今天还没有触发"
@@ -1058,6 +1058,19 @@ msgstr "家"
 msgid "对"
 msgstr "对"
 
+#: src/panels/analysis/PicksStrip.tsx
+msgid "封住"
+msgstr "封住"
+
+#. placeholder {0}: cnAmountText(facts.sealAmount)
+#: src/panels/analysis/PicksStrip.tsx
+msgid "封住 {0}"
+msgstr "封住 {0}"
+
+#: src/panels/analysis/PicksStrip.tsx
+msgid "封住 {sealed}"
+msgstr "封住 {sealed}"
+
 #. placeholder {0}: tables.get('cn.broken')?.length ?? 0
 #: src/panels/analysis/tile-answer.ts
 msgid "封住 {sealed} 只，炸板 {0} 只"
@@ -1336,6 +1349,10 @@ msgstr "接受"
 #: src/panels/analysis/NextDayBody.tsx
 msgid "接受所选"
 msgstr "接受所选"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "提醒"
+msgstr "提醒"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "搜板块名或代码"
@@ -1826,6 +1843,18 @@ msgstr "清除关注方向"
 msgid "清除板块"
 msgstr "清除板块"
 
+#: src/panels/analysis/PicksStrip.tsx
+msgid "炸开"
+msgstr "炸开"
+
+#: src/panels/analysis/PicksStrip.tsx
+msgid "炸开 {broken}"
+msgstr "炸开 {broken}"
+
+#: src/panels/analysis/PicksStrip.tsx
+msgid "炸开 {gap}"
+msgstr "炸开 {gap}"
+
 #: src/panels/analysis/MonitorTile.tsx
 msgid "炸板"
 msgstr "炸板"
@@ -1906,6 +1935,19 @@ msgstr "盘中，到 {0}"
 msgid "目标交易日"
 msgstr "目标交易日"
 
+#. placeholder {0}: symbols.length
+#: src/panels/analysis/PicksStrip.tsx
+msgid "盯 {0} 只"
+msgstr "盯 {0} 只"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "盯住"
+msgstr "盯住"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "盯着"
+msgstr "盯着"
+
 #: src/panels/analysis/MonitorTile.tsx
 msgid "看全部类型"
 msgstr "看全部类型"
@@ -1947,6 +1989,11 @@ msgstr "看板里还没有组件"
 #: src/panels/analysis/BoardUpdate.tsx
 msgid "知道了"
 msgstr "知道了"
+
+#. placeholder {0}: room.toFixed(1)
+#: src/panels/analysis/PicksStrip.tsx
+msgid "离板 {0}%"
+msgstr "离板 {0}%"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "科创 50"
@@ -2227,6 +2274,7 @@ msgid "超时：{0} 秒没有回应"
 msgstr "超时：{0} 秒没有回应"
 
 #: src/panels/analysis/MonitorTile.tsx
+#: src/panels/analysis/PicksStrip.tsx
 msgid "跌停"
 msgstr "跌停"
 
