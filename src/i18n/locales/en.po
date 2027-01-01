@@ -22930,10 +22930,6 @@ msgstr "Ranking as of {0}; use the crosshair for any minute"
 msgid "market.venue.sim.mark"
 msgstr "SIM"
 
-#: src/shell/onboarding/Onboarding.tsx
-msgid "模"
-msgstr ""
-
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "模型"
 msgstr "Model"

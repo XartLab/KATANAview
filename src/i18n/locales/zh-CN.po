@@ -22930,10 +22930,6 @@ msgstr "榜单是 {0} 的读数；看某一分钟的排序用十字线"
 msgid "market.venue.sim.mark"
 msgstr "模"
 
-#: src/shell/onboarding/Onboarding.tsx
-msgid "模"
-msgstr "模"
-
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "模型"
 msgstr "模型"

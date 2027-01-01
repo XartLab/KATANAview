@@ -90,7 +90,7 @@ export function useTradeScope(ctx: PanelContext): {
   const replay = useReplay()
   const accounts = useLedgerRead(readAccounts)
   const tradeAccount = useSelector(host.store, (state) => state.prefs.tradeAccount)
-  const close = useLastClose(ctx.instance.id)
+  const close = useLastClose(ctx.instance.id, ctx.instance.symbol)
   const choices = tradableAccounts(host, accounts)
   const picked = pickClickAccount(choices, accounts, tradeAccount)
   const symbol = ctx.instance.symbol

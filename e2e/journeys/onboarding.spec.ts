@@ -32,7 +32,7 @@ test('键盘走完三步，放大后的布局尺寸与平时一致', async ({ pa
   await open(page)
   const setup = page.getByRole('dialog')
   await expect(page.locator('html')).toHaveAttribute('data-onb', 'stage')
-  await page.keyboard.press('Space')
+  await expect(setup.getByRole('button', { name: '数字货币' })).toHaveAttribute('aria-pressed', 'true')
   await page.keyboard.press('Enter')
   await heading(page, '用哪个账户？')
   await expect(setup.getByRole('button', { name: /先用模拟账户/ })).toHaveAttribute('aria-pressed', 'true')
@@ -57,12 +57,14 @@ test('键盘走完三步，放大后的布局尺寸与平时一致', async ({ pa
   await expect.poll(() => paneBoxes(page)).toEqual(after)
 })
 
-test('悬停预览不落盘，跳过后全部还原', async ({ page, lane: _lane }) => {
+test('取不到行情不换图；悬停不落盘，跳过后全部还原', async ({ page, lane: _lane }) => {
   await open(page)
   const setup = page.getByRole('dialog')
   const before = await saved(page)
   await setup.getByRole('button', { name: 'A 股' }).hover()
-  await expect(page.locator('.kc-app')).toContainText(/600519|贵州茅台/)
+  // 这条测试线没有 A 股行情：取不到 K 线就保持原图，右边不换成空图。
+  await page.waitForTimeout(1000)
+  await expect(page.locator('.kc-app')).not.toContainText(/600519|贵州茅台/)
   expect(await saved(page)).toEqual(before)
   await setup.getByRole('button', { name: '下一步' }).click()
   await setup.getByRole('button', { name: '下一步' }).click()

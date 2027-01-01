@@ -6,7 +6,13 @@ import type { Volume24h } from './volume-24h'
 // 每张图最后一根 K 线的收盘价（ChartBody 在图例读数更新时记一笔），给工具条上的最新价用：
 // 头上的价跟价格轴、图例的收盘是同一个数，不再另取 24 小时行情里的 last（两个来源推送时刻不同，会差几个 tick，#352 评审）。
 
-export type LastClose = { close: number; precision: number; volume24h?: Volume24h }
+export type LastClose = {
+  close: number
+  precision: number
+  volume24h?: Volume24h
+  /** 这个价是哪个品种的：图换了品种、新品种还没有数据时，旧价不能接着用。 */
+  symbol?: string | null
+}
 
 const closes = new Map<string, LastClose>()
 const listeners = new Set<() => void>()
@@ -21,15 +27,22 @@ const emit = () => {
 export function noteLastClose(
   id: string,
   values: Pick<LegendValues, 'latest' | 'bar' | 'precision' | 'volume24h'> | null,
+  symbol?: string | null,
 ): void {
   if (values === null) {
     if (closes.delete(id)) emit()
     return
   }
   if (!values.latest) return
-  const next = { close: values.bar.close, precision: values.precision, volume24h: values.volume24h ?? undefined }
+  const next = {
+    close: values.bar.close,
+    precision: values.precision,
+    volume24h: values.volume24h ?? undefined,
+    symbol,
+  }
   const previous = closes.get(id)
   if (
+    previous?.symbol === next.symbol &&
     previous?.close === next.close &&
     previous.precision === next.precision &&
     previous.volume24h?.total === next.volume24h?.total &&
@@ -40,7 +53,12 @@ export function noteLastClose(
   emit()
 }
 
-export const lastCloseOf = (id: string): LastClose | null => closes.get(id) ?? null
+/** symbol 给了就只认这个品种的价。 */
+export const lastCloseOf = (id: string, symbol?: string | null): LastClose | null => {
+  const last = closes.get(id)
+  if (!last) return null
+  return symbol !== undefined && last.symbol !== undefined && last.symbol !== symbol ? null : last
+}
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener)
@@ -49,9 +67,9 @@ const subscribe = (listener: () => void) => {
   }
 }
 
-export const useLastClose = (id: string): LastClose | null =>
+export const useLastClose = (id: string, symbol?: string | null): LastClose | null =>
   useSyncExternalStore(
     subscribe,
-    () => lastCloseOf(id),
-    () => lastCloseOf(id),
+    () => lastCloseOf(id, symbol),
+    () => lastCloseOf(id, symbol),
   )

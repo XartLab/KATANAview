@@ -14,7 +14,9 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
-import { providerName } from '../../connections/connect/connection'
+import { openSourceIds, providerName } from '../../connections/connect/connection'
+import { useServiceSources } from '../../connections/sources/data-sources'
+import { sourceFor } from '../../connections/sources/sources'
 import { readCapabilities } from '../../connections/connect/connection-capabilities'
 import { providerChoices } from '../../connections/connect/connection-list'
 import type { ConnectionSummary } from '../../connections/connect/connection-summary'
@@ -29,7 +31,7 @@ import { setPreviewSymbol } from '../../workspace/preview-symbol'
 import type { ConsoleController } from '../../workspace/store'
 import { ConnectionForm } from '../connections/ConnectionForm'
 import { useLocalService } from '../connections/LocalServiceStatus'
-import { ProviderMark } from '../connections/ProviderMark'
+import { PAPER as PAPER_PROVIDER, ProviderMark } from '../connections/ProviderMark'
 import { useConnectionRows } from '../connections/use-connection-rows'
 import { usePaperAccounts } from '../connections/use-paper-accounts'
 import { CustomColorRow } from '../settings/CustomColorRow'
@@ -60,7 +62,7 @@ const MARKETS: readonly { id: Market; name: ReturnType<typeof msg>; logos: React
       </>
     ),
   },
-  { id: 'forex', name: msg`外汇黄金`, logos: <AssetIcon base="XAU" size={24} /> },
+  { id: 'forex', name: msg`外汇黄金`, logos: <span className="kc-asset-mark kc-onb-gold">XAU</span> },
   {
     id: 'cn',
     name: msg`A 股`,
@@ -104,7 +106,7 @@ export function Onboarding({
   const [intro, setIntro] = useState(true)
   const [step, setStep] = useState(0)
   const [leaving, setLeaving] = useState(false)
-  const [markets, setMarkets] = useState<ReadonlySet<Market>>(new Set())
+  const [markets, setMarkets] = useState<ReadonlySet<Market>>(() => new Set<Market>(['crypto']))
   const [peek, setPeek] = useState<Market | null>(null)
   const [account, setAccount] = useState(PAPER)
   const [late, setLate] = useState(false)
@@ -119,7 +121,27 @@ export function Onboarding({
 
   // 右边图表跟着看一眼：悬停的市场优先，其次最后选定的那个。
   const shown = peek ?? [...markets].at(-1) ?? null
-  useEffect(() => setPreviewSymbol(shown && MARKET_SYMBOL[shown]), [shown])
+  // 先在后台取到这个品种的 K 线才切过去；取不到就留着原图，右边从不变成「没有行情」。
+  const connections = useSelector(controller.store, (state) => openSourceIds(state.prefs.connections).join())
+  const sources = useServiceSources()
+  useEffect(() => {
+    if (!shown) {
+      setPreviewSymbol(null)
+      return
+    }
+    const symbol = MARKET_SYMBOL[shown]
+    const source = sourceFor(symbol, connections ? connections.split(',') : [])
+    if (!source) return
+    const abort = new AbortController()
+    source
+      .feed()
+      .getBars({ symbol, interval: 'H1', limit: 2, signal: abort.signal })
+      .then((bars) => {
+        if (!abort.signal.aborted && bars.length > 0) setPreviewSymbol(symbol)
+      })
+      .catch(() => {})
+    return () => abort.abort()
+  }, [shown, connections, sources])
   // 收尾、跳过、Esc 都从这里还原：预览的品种与悬停的颜色都不落盘。
   const restore = useEffectEvent(() => {
     setPreviewSymbol(null)
@@ -268,7 +290,7 @@ export function Onboarding({
                         <>
                           <span className="kc-onb-logos">
                             {provider === PAPER ? (
-                              <span className="kc-onb-paper">{t`模`}</span>
+                              <ProviderMark provider={PAPER_PROVIDER} size={24} />
                             ) : (
                               <ProviderMark provider={provider} size={24} />
                             )}

@@ -1,14 +1,17 @@
 /* 初始化界面：左栏一问，右边是缩小的真工作台。动画只用 transform 和 opacity（放大收尾的圆角除外）。 */
 :root {
   --ease-onb: cubic-bezier(0.23, 1, 0.32, 1);
+  /* 开场到最后一步同一个底：近黑。 */
+  --onb-canvas: color-mix(in srgb, black 95.6%, white);
+}
+
+/* body.console-mode 自带底色，这里要压得过它。 */
+:root:root[data-onb] body {
+  background: var(--onb-canvas);
 }
 
 html[data-onb] {
   overflow: hidden;
-
-  & body {
-    background: var(--bg-100);
-  }
 
   & .kc-app {
     transform-origin: 0 0;
@@ -20,6 +23,8 @@ html[data-onb='stage'] .kc-app {
   transform: translate(var(--onb-x), var(--onb-y)) scale(var(--onb-scale));
   border-radius: var(--radius-dialog);
   box-shadow: var(--shadow-dialog);
+  outline: 1px solid var(--alpha-white-8);
+  outline-offset: -1px;
 }
 
 html[data-onb='enter'] .kc-app {
@@ -182,11 +187,16 @@ html[data-onb='enter'] .kc-app {
   /* 键盘焦点画在字下面：整行描边会变成一张卡。 */
   &:focus-visible {
     outline: none;
-    text-decoration: underline 2px var(--focus-ring);
-    text-underline-offset: 8px;
+    text-decoration: none;
   }
 
   &[aria-pressed='true']::before {
+    background: var(--ink-100);
+    transform: scaleY(1);
+  }
+
+  &:focus-visible::before {
+    background: var(--accent);
     transform: scaleY(1);
   }
 
@@ -222,14 +232,6 @@ html[data-onb='enter'] .kc-app {
 .kc-onb .k-btn.kc-onb-row .kc-onb-logos .kc-venue-logo.is-okx svg {
   width: 62%;
   height: 62%;
-}
-
-.kc-onb-paper {
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--bg-300);
-  font-size: var(--text-body-size);
 }
 
 .kc-onb .k-btn.kc-onb-row svg.kc-onb-candles {
@@ -297,7 +299,7 @@ html[data-onb='enter'] .kc-app {
 
 .kc-onb-intro {
   z-index: 2;
-  background: var(--bg-100);
+  background: var(--onb-canvas);
   pointer-events: auto;
   transition: opacity 200ms var(--ease-onb);
 
@@ -334,4 +336,12 @@ html[data-onb='enter'] .kc-app {
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+
+.kc-onb .kc-asset-mark.kc-onb-gold {
+  width: 24px;
+  height: 24px;
+  font-size: var(--text-micro-size);
+  background: var(--signal-amber);
+  color: var(--onb-canvas);
 }

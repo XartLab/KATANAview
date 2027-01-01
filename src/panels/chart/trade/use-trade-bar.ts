@@ -34,7 +34,7 @@ export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
   const managed = useInstanceFocus(host, ctx) !== undefined
   const note = useTradeNote(ctx.instance.id)
   const sellable = useSpotSellable(scope?.accountId, scope?.instrument)
-  const close = useLastClose(ctx.instance.id)
+  const close = useLastClose(ctx.instance.id, ctx.instance.symbol)
   const resolved = useResolvedSymbol(ctx.instance.symbol)
   const serviceDown = useLocalServiceDisconnected()
   const feedDisconnect = useChartFeedState(ctx.instance.id)

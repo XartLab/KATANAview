@@ -150,12 +150,12 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const onLegend = legendStore.push
   // 工具条上的最新价读最后收盘价：跟着屏幕上显示的读数走，图卸掉时清掉。
   useEffect(() => {
-    const unbind = legendStore.bind((values) => noteLastClose(instance.id, values))
+    const unbind = legendStore.bind((values) => noteLastClose(instance.id, values, instance.symbol))
     return () => {
       unbind()
       noteLastClose(instance.id, null)
     }
-  }, [legendStore, instance.id])
+  }, [legendStore, instance.id, instance.symbol])
   const onStatus = useCallback((next: ChartStatus) => ui.setStatus(next), [ui])
   const onPanes = useCallback((next: readonly PaneInfo[]) => ui.setPanes(next), [ui])
   const [legendRoot, setLegendRoot] = useState<HTMLDivElement | null>(null)
