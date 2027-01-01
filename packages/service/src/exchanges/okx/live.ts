@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { RetryClock } from '../retry-clock.ts'
 import { pacedAgent } from '../paced-agent.ts'
 import { OKX_RULES } from './rules.ts'
 import type { HistoryCache } from '@katanaview/market/history-cache'
@@ -67,7 +68,13 @@ export type LiveSourcesOptions = {
   /** 保险箱（桌面外壳经 init 交来的主密钥造的；开发入口是内存保险箱）。给了才有账户这一路，造出来就按已存的密钥连。 */
   vault?: SecretVault
   /** 账户的私有 REST / WebSocket 连哪里：开发入口连假 OKX；不给就是 OKX 官方的模拟盘。sideLookupTimeoutMs 只管括号单认腿前查 order-algo 的那一次请求（见 account/manager.ts），测试里缩短用。 */
-  account?: { baseUrl?: string; wsUrl?: string; sideLookupTimeoutMs?: number; now?: () => number }
+  account?: {
+    baseUrl?: string
+    wsUrl?: string
+    sideLookupTimeoutMs?: number
+    now?: () => number
+    retryClock?: RetryClock
+  }
   /** 历史行情的块缓存（#394 PR 5），回放用。 */
   historyCache?: HistoryCache
   /** 行情连接断了又重连上：断开期间的历史要回补（仓库的回补，决策记录 0045）。 */
@@ -91,6 +98,7 @@ export type LiveSourcesOptions = {
 }
 
 export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources {
+  const retryClock = options.account?.baseUrl ? options.account.retryClock : undefined
   const rest = createOkxRest({ network: options.network, ...options.rest })
   // 建连按 IP 限：行情（实盘、模拟盘）、各账户的私有流，第一次连和断线重连都从这一个口过
   const { limit, windowMs } = OKX_RULES.live.pools.connects!
@@ -151,6 +159,7 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
       metas: (env) => directories[env].load(),
       sideLookupTimeoutMs: options.account?.sideLookupTimeoutMs,
       now: options.account?.now,
+      retryClock,
       makeRest: (credentials, env, onRateMismatch) =>
         createOkxPrivateRest({
           onRateMismatch,
@@ -224,6 +233,7 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
           return found
         }
         return createOkxVenue({
+          retryClock,
           lookup,
           session: (identity) => account.tradeSession(identity),
           watch: (listener) => {

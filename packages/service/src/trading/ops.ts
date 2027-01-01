@@ -973,7 +973,7 @@ export function createTrading(options: TradingOptions): Trading {
 
   const estopListeners = new Set<(result: Extract<EstopResult, { ok: true }>) => void>()
 
-  const ordersOf = (account: string) => ledger.queryAll({ kind: 'orders', account }) as Order[]
+  const ordersOf = (account: string) => ledger.ordersView(account)
   const heldOf = (account: string) =>
     (ledger.queryAll({ kind: 'positions', account }) as (EstopPosition & { accountId: string })[]).filter((row) =>
       /[1-9]/.test(row.qty),
@@ -1015,23 +1015,23 @@ export function createTrading(options: TradingOptions): Trading {
     return owners.length > 0 && owners.every((source) => source.ready(ref))
   }
   /** 发给交易所、还没回话的单，等它们有结果：一次急停总共最多等 IN_FLIGHT_MS。返回这一次等没等过。 */
-  function inFlight(account: string): () => Promise<boolean> {
+  function inFlight(account: string) {
     let left = IN_FLIGHT_MS
-    const sending = () =>
+    const sending = (seen?: ReadonlySet<string>) =>
       attempt('cannot read in-flight orders', () => {
         const rows = store.inflight.list().filter((row) => row.accountId === account && row.status === 'sending')
         if (rows.length === 0) return false
         // 交易所已经报过的有委托号了（带冒号的是我们自己记的占位），读挂单就看得到
-        const known = new Map(ordersOf(account).map((order) => [order.id, order]))
         return rows.some(({ orderId }) => {
-          const order = known.get(orderId)
+          if (seen?.has(clientOrderIdOf(orderId))) return false
+          const order = ledger.orderById(orderId)
           const reported = order?.exchangeOrderId && !order.exchangeOrderId.includes(':')
           return !(order && (reported || !isLive(order))) && !gate().isStaged(orderId)
         })
       }) === true
-    return async () => {
+    return async (seen?: ReadonlySet<string>) => {
       let waited = false
-      while (!closed && left > 0 && sending()) {
+      while (!closed && left > 0 && sending(seen)) {
         waited = true
         const from = performance.now()
         await new Promise((resolve) => setTimeout(resolve, 20))
@@ -2535,11 +2535,29 @@ export function createTrading(options: TradingOptions): Trading {
 
   // ---- 引擎的下单意图（#1490，ADR 0042 第 1 条） ----
 
-  /** 引擎说的账户名对应台账里的账户（按编号或名字找）；找不到是 undefined。 */
-  const accountFor = (label: string) =>
-    (
-      ledger.queryAll({ kind: 'accounts' }) as { id: string; name: string; source: string; archivedAt: number | null }[]
-    ).find((item) => item.id === label || item.name === label)
+  function accountFor(label: string, action?: { instance: string; intent: EngineOrderIntent }) {
+    const accounts = ledger.queryAll({ kind: 'accounts' }) as Account[]
+    const active = (account: Account) =>
+      account.archivedAt === null && (account.source !== 'replay' || gateway?.replayAccount()?.id === account.id)
+    // 失效的编号也不能回落到同名账户。
+    const exact = accounts.find((item) => item.id === label)
+    if (exact) return active(exact) ? exact : null
+    const matches = accounts.filter((item) => item.name === label && active(item))
+    if (matches.length <= 1) return matches[0]
+    if (!action) return null
+    const { instance, intent } = action
+    // 只在同名时查归属。开仓不能从历史委托推断目标账户。
+    let owned: Account[]
+    if (intent.type === 'order.submit') {
+      if (!intent.reduce_only) return null
+      const owners = new Set<string>()
+      for (const row of gate().engineBook()) if (row.instance === instance) owners.add(row.order.accountId)
+      owned = matches.filter((account) => owners.has(account.id))
+    } else {
+      owned = matches.filter((account) => gate().engineOrderId(account.id, instance, intent.client_order_id) !== null)
+    }
+    return owned.length === 1 ? owned[0] : null
+  }
 
   const CODE_CHECK: Record<string, EngineOrderCheck> = {
     locked: 'lock',
@@ -2560,9 +2578,7 @@ export function createTrading(options: TradingOptions): Trading {
     locked: () => gateway === null || gateway.isLocked(),
     gated: (label) => {
       const account = accountFor(label)
-      return (
-        gateway !== null && account !== undefined && gateway.venues().some((item) => item.source === account.source)
-      )
+      return gateway !== null && account != null && gateway.venues().some((item) => item.source === account.source)
     },
     watch: (listener) => feed.watch(listener),
     backlog: (since) => feed.backlog(since),
@@ -2580,7 +2596,10 @@ export function createTrading(options: TradingOptions): Trading {
       if (!instance) return refuse('instance', '服务的最近一帧里没有这个实例')
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 回给外部引擎或存进台账备注的文字，不进界面
       if (gateway === null || unavailable()) return refuse('unknown', '服务的下单网关还没准备好')
-      const account = accountFor(instance.account)
+      const account = accountFor(instance.account, { instance: instance.id, intent })
+      if (account === null)
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 回给外部引擎的原因，不进界面
+        return refuse('venue', '账户已失效或有多个同名账户，请指定有效的账户编号')
       // 账户在台账里没有，或它的来源没有场所（OKX 实盘等，场所归 #407）：一律拒，不假装能下
       if (!account || !gateway.venues().some((item) => item.source === account.source))
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 回给外部引擎或存进台账备注的文字，不进界面
@@ -2598,7 +2617,7 @@ export function createTrading(options: TradingOptions): Trading {
         clientOrderId: intent.client_order_id,
         ...(intent.type === 'order.submit' ? { reduceOnly: intent.reduce_only } : {}),
       }
-      const cid = `engine|${intent.type}|${instance.id}|${intent.client_order_id}|${stable(intent)}`
+      const cid = `engine|${intent.type}|${stable([account.id, instance.id, intent])}`
       let outcome: unknown
       if (intent.type === 'order.submit') {
         const request = {
@@ -2617,21 +2636,31 @@ export function createTrading(options: TradingOptions): Trading {
         const orderId = gate().engineOrderId(account.id, instance.id, intent.client_order_id)
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 回给外部引擎或存进台账备注的文字，不进界面
         if (orderId === null) return refuse('unknown', '这个实例名下没有这个委托号的单')
-        outcome =
-          intent.type === 'order.amend'
-            ? runWrite('engine.order', { cid }, () =>
-                gate().amend(
-                  orderId,
-                  {
-                    ...(intent.qty === undefined ? {} : { qty: intent.qty }),
-                    ...(intent.price === undefined ? {} : { price: intent.price }),
-                    ...(intent.stop_price === undefined ? {} : { stopPrice: intent.stop_price }),
-                  },
-                  'engine',
-                  call,
-                ),
-              )
-            : runWrite('engine.order', { cid }, () => gate().cancel(orderId, 'engine', call))
+        if (intent.type === 'order.amend') {
+          const patch = {
+            ...(intent.qty === undefined ? {} : { qty: intent.qty }),
+            ...(intent.price === undefined ? {} : { price: intent.price }),
+            ...(intent.stop_price === undefined ? {} : { stopPrice: intent.stop_price }),
+          }
+          const amend = () => gate().amend(orderId, patch, 'engine', call)
+          if (intent.request_id !== undefined) {
+            const action = stable([orderId, intent.request_id])
+            outcome = runWrite('engine.order', { cid: `engine|amend|${action}`, patch }, amend)
+          } else {
+            // 旧帧没有动作号，只有委托仍停在这次改单后的版本时，重发才算同一次。
+            const key = () => `${cid}|${orderId}|${ledger.orderById(orderId)?.rev}`
+            const before = key()
+            outcome = runWrite('engine.order', { cid: before }, () => {
+              const result = amend()
+              const after = key()
+              if (result.ok && after !== before) {
+                store.intents.start(after, 'engine.order', '{}', now())
+                store.intents.finish(after, JSON.stringify(result))
+              }
+              return result
+            })
+          }
+        } else outcome = runWrite('engine.order', { cid }, () => gate().cancel(orderId, 'engine', call))
         if ((outcome as { ok?: boolean }).ok === true)
           return { v: intent.v, type: 'order.ack', client_order_id: intent.client_order_id, venue_order_id: orderId }
       }

@@ -525,3 +525,10 @@ describe('五个账户，模拟和实盘混着', () => {
     expect(places(accounts[2]!.book)).toHaveLength(1)
   }, 90_000)
 })
+
+it('首次保存连接只验证一次，不重复占用账户配置接口的额度', async () => {
+  const { a } = await exchange()
+  const world = await serve(createMemoryVault())
+  await world.manager.configure('c1', first)
+  expect(a.counts.restOk).toBe(1)
+})
