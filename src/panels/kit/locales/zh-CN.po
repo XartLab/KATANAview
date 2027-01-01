@@ -619,10 +619,6 @@ msgstr "使用中 · 有更改"
 msgid "使用中，有未保存更改"
 msgstr "使用中，有未保存更改"
 
-#: src/panels/kit/symbol/InlineSymbolNote.tsx
-msgid "保存"
-msgstr "保存"
-
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "保存为新模板"
 msgstr "保存为新模板"
@@ -768,10 +764,6 @@ msgstr "最近成功"
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "最近错误"
 msgstr "最近错误"
-
-#: src/panels/kit/symbol/InlineSymbolNote.tsx
-msgid "写笔记"
-msgstr "写笔记"
 
 #: src/panels/kit/toolbar/common-tools.tsx
 #: src/panels/kit/toolbar/FreezeTool.tsx
@@ -992,7 +984,6 @@ msgstr "取数失败，服务没有说原因"
 
 #: src/panels/kit/order/ConfirmOrder.tsx
 #: src/panels/kit/settings/TemplatesDialog.tsx
-#: src/panels/kit/symbol/InlineSymbolNote.tsx
 #: src/panels/kit/symbol/SymbolNoteDialog.tsx
 msgid "取消"
 msgstr "取消"
@@ -2564,10 +2555,6 @@ msgctxt "tooltip"
 msgid "清空{what}，设置不动（表有焦点时也可以按 {0}）"
 msgstr "清空{what}，设置不动（表有焦点时也可以按 {0}）"
 
-#: src/panels/kit/symbol/InlineSymbolNote.tsx
-msgid "清空再存就删掉。"
-msgstr "清空再存就删掉。"
-
 #: src/panels/kit/symbol/watchlists.ts
 msgid "源列表和目标列表是同一个"
 msgstr "源列表和目标列表是同一个"
@@ -2829,10 +2816,6 @@ msgstr "绿"
 msgctxt "newdata"
 msgid "绿旗"
 msgstr "绿旗"
-
-#: src/panels/kit/symbol/InlineSymbolNote.tsx
-msgid "编辑"
-msgstr "编辑"
 
 #: src/panels/kit/order/FillNotice.tsx
 msgid "编辑策略"

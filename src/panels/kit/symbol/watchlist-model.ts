@@ -410,13 +410,13 @@ export const formatFunding = (value: number | undefined) =>
   value === undefined ? DASH : `${value > 0 ? '+' : ''}${(value * 100).toFixed(4)}%`
 
 /**
- * 行模式 Aggregated（照 OpenMarket）：同一个基础币在多个市场的行合成一行，位置在第一次出现处。
+ * 行模式 Aggregated（照 OpenMarket）：基础币与计价币均相同的市场合成一行，位置在第一次出现处。
  * 行情取成交额最大的那个市场的（价格、涨跌），成交额、持仓量是各市场相加；没有基础币的品种单独一行。
  */
 export function aggregateRows(rows: readonly WatchRow[]): WatchRow[] {
   const groups = new Map<string, WatchRow[]>()
   for (const row of rows) {
-    const key = row.base ?? row.ref
+    const key = row.base && row.quote ? JSON.stringify([row.base, row.quote]) : row.ref
     groups.set(key, [...(groups.get(key) ?? []), row])
   }
   return [...groups.values()].map((group) => {
@@ -446,6 +446,7 @@ export const nextStat = (stat: string): SummaryStat =>
 export const SUMMARY_COLUMNS: readonly ColumnId[] = ['change', 'volume', 'oi', 'funding']
 
 export function summarize(rows: readonly WatchRow[], column: ColumnId, stat: SummaryStat): number | null {
+  const currencies = new Set<string | null>()
   const values = rows
     .flatMap((row) => {
       const data = row.data
@@ -460,10 +461,12 @@ export function summarize(rows: readonly WatchRow[], column: ColumnId, stat: Sum
               : row.product === 'perp' || row.product === null
                 ? data.fundingRate
                 : undefined
-      return value === undefined ? [] : [value]
+      if (value === undefined || !Number.isFinite(value)) return []
+      if (column === 'volume' || column === 'oi') currencies.add(row.quote)
+      return [value]
     })
     .sort((a, b) => a - b)
-  if (values.length === 0) return null
+  if (values.length === 0 || currencies.size > 1 || currencies.has(null)) return null
   switch (stat) {
     case 'min':
       return values[0]
