@@ -27,6 +27,10 @@
 .kc-an-stack.is-column > .kc-an-slot:has(> * > .kc-an-pending) ~ .kc-an-slot:has(> * > .kc-an-text) {
   visibility: hidden;
 }
+/* 刚打开、数据还在路上的头半秒先不露面，到齐一起亮相（opening.ts）。 */
+.kc-an-view[data-opening] {
+  visibility: hidden;
+}
 .kc-an [style^='color: red'] {
   color: var(--signal-red) !important;
   font: var(--text-caption) var(--font-sans);
@@ -1379,6 +1383,10 @@
 /* 比例条取不到时画成 <figure>（SegmentGauge）：去掉浏览器给 figure 的默认外边距，跟画出条时左边对齐（#2654）。 */
 figure.kc-an-segbar {
   margin: 0;
+}
+/* 数还没到时按画好后的高占位（一行标题、轨道、一行图例，实测 50px），数到了下面的不被顶开。 */
+figure.kc-an-segbar.is-waiting {
+  min-height: 50px;
 }
 /* ChartGPU 的散点（#1900）：它的坐标轴文字是 DOM 叠层，不继承上面给 canvas 用的 line-height: 0。 */
 .kc-an-plot-gpu {
