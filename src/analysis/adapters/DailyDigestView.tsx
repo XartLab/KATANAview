@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { DataGrid, DataGridHostProvider, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Button } from '../../ui/Button'
 import { ReasonText } from '../../ui/ReasonText'
 import { useGridCountTexts } from '../../ui/grid-texts'
@@ -11,6 +11,7 @@ import { rpsSheet, sheetCsv, sheetTsv, type RpsSheetColumn } from '../rps-model'
 import type { TableData } from '../table-rows'
 import { TABLE_ROW_PX, useTableDensity } from './density'
 import { download, writeClipboard } from './sheet-io'
+import { useContentWidth } from './use-size'
 
 // 每日数据汇总的一格（#2681，复盘吧 Z104「每日股票数据汇总」）：一个交易日一行，最新的在上；列头点了排序；数等宽右对齐，涨跌按 A 股涨红跌绿；
 // 涨停、温度两列有同列强弱的淡底（KatanaUI DataGrid 的 heat，底色在 analysis.css 压淡到一半，不花）；带正负的列已经按涨跌着字色，不再铺底（2026-12-05 截图：赚钱效应整列都是负数时整列铺满跌色，太花）。
@@ -110,17 +111,8 @@ export function DailyDigestView({
   const rows = useMemo(() => digestRows(data.rows, through), [data.rows, through])
   // 选中的题材只在那天还在表里时算数：把交易日切到更早，选过的那天已在终点之后（不在行里），抽屉不能再画那天的个股（PIT，#2685 评审）。
   const pick = chosen && rows.some((row) => row.date === chosen.date) ? chosen : null
-  const root = useRef<HTMLDivElement>(null)
-  // 空态时没有这个根节点：有行之后再量（依赖它）。
-  const hasRows = rows.length > 0
-  const [width, setWidth] = useState<number | null>(null)
-  useEffect(() => {
-    const element = root.current
-    if (!element || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry?.contentRect.width ?? 0)))
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [hasRows])
+  const [root, setRoot] = useState<HTMLDivElement | null>(null)
+  const width = useContentWidth(root)
   const narrow = width !== null && width < NARROW_PX
   // 星期几的单字带上下文：「日」「一」单独一个字在别处另有意思（日线、一手），译文分开。
   const weekdays = [
@@ -360,7 +352,7 @@ export function DailyDigestView({
       </p>
     )
   return (
-    <div className="kc-an-digest" ref={root}>
+    <div className="kc-an-digest" ref={setRoot}>
       <div className="kc-an-rps-bar">
         <span className="kc-an-rps-sum">
           {t`近 ${rows.length} 个交易日，到 ${end}`}

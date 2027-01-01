@@ -4,7 +4,7 @@ import { DataGrid, DataGridHostProvider, type GridColumn, type GridColumnLayout 
 import { useLingui } from '@lingui/react/macro'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Problem } from '../../i18n/problem'
-import { Loading } from '../../ui/Loading'
+import { LoadingState } from '../../ui/LoadingState'
 import { ReasonText } from '../../ui/ReasonText'
 import { Segmented } from '../../ui/Segmented'
 import { Select } from '../../ui/Select'
@@ -307,9 +307,9 @@ export function BullHistoryView(props: BullHistoryViewProps) {
   if (rows.length === 0 && props.pending)
     return frame(
       <div className="kc-bull-empty">
-        <Loading pending label={t`正在算历史牛股`}>
+        <LoadingState pending label={t`正在算历史牛股`}>
           {null}
-        </Loading>
+        </LoadingState>
       </div>,
     )
 
@@ -500,9 +500,9 @@ function Detail({
             <ReasonText reason={path.reason} />
           </p>
         ) : (
-          <Loading pending={path.pending} label={t`正在取走势`}>
+          <LoadingState pending={path.pending} label={t`正在取走势`}>
             {null}
-          </Loading>
+          </LoadingState>
         )}
       </div>
       <dl className="kc-bull-facts">

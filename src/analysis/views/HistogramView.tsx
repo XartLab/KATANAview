@@ -70,7 +70,7 @@ export function HistogramView({
           </div>
         </>
       ) : (
-        <span className="kc-an-chart-empty" role="img" aria-label={summary}>
+        <span className="kc-an-chart-empty kc-an-hist-empty" role="img" aria-label={summary}>
           —
         </span>
       )}

@@ -23208,7 +23208,6 @@ msgid "正在读通知渠道"
 msgstr "正在读通知渠道"
 
 #: src/ui/loading-texts.ts
-#: src/ui/LoadingSkeleton.tsx
 msgid "正在载入"
 msgstr "正在载入"
 

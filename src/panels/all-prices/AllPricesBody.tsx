@@ -18,6 +18,7 @@ import { MenuEntries } from '../kit/toolbar/MenuEntries'
 import type { PaintHandle } from '../kit/paint/paint-client'
 import { PaintSurface } from '../kit/paint/PaintSurface'
 import { missingReason } from '../kit/market/missing-reason'
+import { PanelErrorState } from '../kit/PanelErrorState'
 import { PanelState } from '../kit/PanelState'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import { SymbolState } from '../kit/symbol/SymbolState'
@@ -313,9 +314,13 @@ function AllPricesTable({
               </PanelState>
             )}
             {status.state === 'error' && (
-              <PanelState tag={t`出错`} title={t`没取到汇总`} actions={<Button onClick={retry}>{t`重试`}</Button>}>
-                <p>{status.message}</p>
-              </PanelState>
+              <PanelErrorState
+                tag={t`出错`}
+                title={t`没取到汇总`}
+                detail={status.message}
+                retryLabel={t`重试`}
+                onRetry={retry}
+              />
             )}
           </PaintSurface>
         </div>

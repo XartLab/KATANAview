@@ -17,7 +17,7 @@ import { applyView, parseSaved, parseViews } from '../../../analysis/view-switch
 import { anyConnected, useReplay, useServiceSources } from '../../../connections/sources/data-sources'
 import { datasetCandidates, knownDataset, type DatasetChoices } from '../../../connections/sources/sources'
 import { Button } from '../../../ui/Button'
-import { OrbitLoadingBoundary } from '../../../ui/OrbitLoadingBoundary'
+import { LoadingState } from '../../../ui/LoadingState'
 import { usePanelHost } from '../host'
 import { PanelState } from '../PanelState'
 import { searchMarket } from '../symbol/search-market'
@@ -327,7 +327,7 @@ export function AnalysisBody({
     )
   }
   return (
-    <OrbitLoadingBoundary
+    <LoadingState
       key={attempt}
       label={t`正在载入分析组件`}
       what={t`分析组件`}
@@ -347,6 +347,6 @@ export function AnalysisBody({
           onFetch={onFetch ? (summary) => onFetch(summary, () => setAttempt((value) => value + 1)) : undefined}
         />
       </RowSequenceContext>
-    </OrbitLoadingBoundary>
+    </LoadingState>
   )
 }

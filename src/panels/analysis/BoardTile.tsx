@@ -53,7 +53,7 @@ import { preparingText } from '../../analysis/fetching'
 import { LOADING_TIMEOUT_MS, SKELETON_DELAY_MS, tilePhase, useLasting, useTileStatus } from './tile-status'
 import { useTileTheme, type TileThemes } from './use-tile-theme'
 import { useWholeRows } from './whole-rows'
-import { LoadingSkeleton } from '../../ui/LoadingSkeleton'
+import { Skeleton } from '@katana-ui/react'
 
 // 看板的一格：一行细的头（一个工具时是名字，叠了几个时是页签），下面是那份分析工具本身（跟单放一个分析面板是同一个正文）。
 // 头上的控件平时不显示，指到这一格或焦点进来才出（照 OpenBB Workspace 的组件头，docs.openbb.co/workspace，2026-11-11 读）：
@@ -407,7 +407,7 @@ export const BoardTile = memo(function BoardTile({
         !slow ? null : (
           // 头一次在取：照要来的内容画几行灰条，数到了原地换上；取什么写给读屏。
           <div className="kc-board-loading">
-            <LoadingSkeleton label={t`取数中`} lines={LOADING_LINES} rows />
+            <Skeleton label={t`取数中`} lines={LOADING_LINES} rows />
           </div>
         )
       ) : empty ? (

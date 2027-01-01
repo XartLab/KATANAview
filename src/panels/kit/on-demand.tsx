@@ -11,9 +11,8 @@ import {
   type ComponentType,
   type ReactNode,
 } from 'react'
-import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { PanelState } from './PanelState'
+import { PanelErrorState } from './PanelErrorState'
 
 type Gate = { when: boolean; onDismiss?: () => void }
 
@@ -31,9 +30,7 @@ class Boundary extends Component<{ fallback: (error: Error) => ReactNode; childr
 function Failed({ error, retry, dismiss }: { error: Error; retry: () => void; dismiss?: () => void }) {
   const { t } = useLingui()
   const body = (
-    <PanelState tag={t`出错`} title={t`这一块没加载出来`} actions={<Button onClick={retry}>{t`重试`}</Button>}>
-      <p>{error.message}</p>
-    </PanelState>
+    <PanelErrorState tag={t`出错`} title={t`这一块没加载出来`} detail={error.message} retryLabel={t`重试`} onRetry={retry} />
   )
   if (!dismiss) return body
   return (
