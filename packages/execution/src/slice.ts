@@ -114,6 +114,7 @@ function meetsRsi(t: IcebergTrigger, value: number, prev?: number) {
 }
 export function simulation(run: SliceRun, order: EngineOrder, reduceOnly: boolean, step: Dec, tick: Dec) {
   let state = run
+  let saved = run
   const m = run.method,
     buy = order.side === 'buy'
   function triggered(t: IcebergTrigger, index: number, price: Dec, time: number) {
@@ -135,8 +136,18 @@ export function simulation(run: SliceRun, order: EngineOrder, reduceOnly: boolea
   const offset = (v: Dec, d: Dec) => (buy ? v.plus(d) : v.minus(d))
   let initial: Dec | undefined
   return {
+    needsSave(flush = false) {
+      if (state === saved) return false
+      // 等 RSI 时只缓存在本周期内变动的收盘价。任一条件换周期或退出时一起写。
+      if (flush || !state.rsi || state.triggered || state.initialBest !== saved.initialBest) return true
+      for (const index in state.rsi) {
+        if (state.rsi[index]?.bucket !== saved.rsi?.[index]?.bucket) return true
+      }
+      return false
+    },
     snapshot(live: boolean) {
       if (!live && active()?.open) update({ open: false })
+      saved = state
       return state
     },
     advance(time: number, last: Dec, bid: Dec | null, ask: Dec | null) {

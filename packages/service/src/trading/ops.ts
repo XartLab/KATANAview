@@ -2535,7 +2535,7 @@ export function createTrading(options: TradingOptions): Trading {
 
   // ---- 引擎的下单意图（#1490，ADR 0042 第 1 条） ----
 
-  function accountFor(label: string) {
+  function accountFor(label: string, action?: { instance: string; intent: EngineOrderIntent }) {
     const accounts = ledger.queryAll({ kind: 'accounts' }) as Account[]
     const active = (account: Account) =>
       account.archivedAt === null && (account.source !== 'replay' || gateway?.replayAccount()?.id === account.id)
@@ -2543,7 +2543,20 @@ export function createTrading(options: TradingOptions): Trading {
     const exact = accounts.find((item) => item.id === label)
     if (exact) return active(exact) ? exact : null
     const matches = accounts.filter((item) => item.name === label && active(item))
-    return matches.length > 1 ? null : matches[0]
+    if (matches.length <= 1) return matches[0]
+    if (!action) return null
+    const { instance, intent } = action
+    // 只在同名时查归属。开仓不能从历史委托推断目标账户。
+    let owned: Account[]
+    if (intent.type === 'order.submit') {
+      if (!intent.reduce_only) return null
+      const owners = new Set<string>()
+      for (const row of gate().engineBook()) if (row.instance === instance) owners.add(row.order.accountId)
+      owned = matches.filter((account) => owners.has(account.id))
+    } else {
+      owned = matches.filter((account) => gate().engineOrderId(account.id, instance, intent.client_order_id) !== null)
+    }
+    return owned.length === 1 ? owned[0] : null
   }
 
   const CODE_CHECK: Record<string, EngineOrderCheck> = {
@@ -2583,7 +2596,7 @@ export function createTrading(options: TradingOptions): Trading {
       if (!instance) return refuse('instance', '服务的最近一帧里没有这个实例')
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 回给外部引擎或存进台账备注的文字，不进界面
       if (gateway === null || unavailable()) return refuse('unknown', '服务的下单网关还没准备好')
-      const account = accountFor(instance.account)
+      const account = accountFor(instance.account, { instance: instance.id, intent })
       if (account === null)
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 回给外部引擎的原因，不进界面
         return refuse('venue', '账户已失效或有多个同名账户，请指定有效的账户编号')

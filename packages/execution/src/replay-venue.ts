@@ -837,11 +837,10 @@ export function createReplayVenue({
     if (!mine.some((s) => s.algo)) return mine
     return mine.filter((slot) => {
       if (!slot.algo) return true
-      const before = slot.algo.snapshot(true)
       const status = slot.algo.advance(time, last, bid, ask)
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同 DAY 过期原因，委托存档备注不随界面语言变
       if (status === 'cancel') end(slot, 'canceled', time, '达到最大追价距离')
-      if (status === 'cancel' || slot.algo.snapshot(true) !== before) touched.add(slot)
+      if (status === 'cancel' || slot.algo.needsSave()) touched.add(slot)
       return status === 'live'
     })
   }
@@ -1226,6 +1225,14 @@ export function createReplayVenue({
     for (const listener of listeners) listener(update)
   }
 
+  function flushSlices() {
+    const orders: VenueOrderChange[] = []
+    for (const slot of slots.values()) {
+      if (isLive(slot) && slot.algo?.needsSave(true)) orders.push(changeOf(slot))
+    }
+    if (orders.length) emit({ orders, fills: [] })
+  }
+
   /** 回放账户的这个品种上次撮合到哪一刻。 */
   const startOf = (account: Account, instrument: string): number | null =>
     matched.get(account.id)?.[instrument] ?? account.replay?.matchedTo?.[instrument] ?? account.replay?.lastTime ?? null
@@ -1317,11 +1324,12 @@ export function createReplayVenue({
 
   let activeSession = port.current()?.session
   /**
-   * 回放变了：绑着已经不在的那一段的委托撤出场所（不在这里改台账：暂停的会话里挂单留着，接着继续时 restore 接回；
+   * 回放变了：先补存冰山单的周期内收盘价，再把旧会话的委托撤出场所（暂停的会话里挂单留着，接着继续时 restore 接回；
    * 要不要过期由 Gateway 在结束回放交易时定），那一段的逐笔订阅撤掉。
    */
   function onReplayChanged() {
     const current = port.current()
+    if (current?.session !== activeSession) flushSlices()
     if (!paper && current?.session !== activeSession) stopped = null
     activeSession = current?.session
     for (const [id, slot] of slots) if (slot.session !== current?.session) slots.delete(id)
@@ -1792,7 +1800,11 @@ export function createReplayVenue({
     },
     onUpdate(listener) {
       listeners.add(listener)
-      return () => void listeners.delete(listener)
+      return () => {
+        // 网关先退订回报再销毁场所，最后一笔收盘价要在写台账的监听器离开前送出。
+        if (listeners.size === 1 && listeners.has(listener)) flushSlices()
+        listeners.delete(listener)
+      }
     },
     dispose() {
       stopWatching()

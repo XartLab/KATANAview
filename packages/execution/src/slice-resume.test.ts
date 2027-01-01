@@ -21,8 +21,22 @@ const rsi = {
 
 const seconds = 3 * 60
 
-async function run(restart: (period: number) => boolean) {
+async function run(
+  restart: (period: number) => boolean,
+  price: (period: number, second: number) => number = (period) => 100 + period,
+  saved?: number[],
+) {
   let env = await setupPaper()
+  if (saved) {
+    const commit = env.port.commit
+    env.port.commit = (changes) => {
+      for (const { slice } of changes.orders ?? []) {
+        const rsi = slice?.rsi?.[0]
+        if (rsi && !slice?.triggered) saved.push(rsi.bucket)
+      }
+      return commit(changes)
+    }
+  }
   const placed = env.gateway.place(
     {
       ...env.request(BTC, 'buy', '3', '150'),
@@ -46,7 +60,7 @@ async function run(restart: (period: number) => boolean) {
         await close()
         env = await setupPaper(undefined, {}, undefined, { kept: env.port, at: env.now() })
       }
-      env.print(BTC, 100 + period)
+      env.print(BTC, price(period, i % seconds))
       const { slice, filledQty } = env.ledger.orderById(placed.id!)!
       if (slice?.piece) first ??= env.now()
       trace.push({ triggered: slice?.triggered ?? false, first, no: slice?.piece?.no ?? 0, filledQty })
@@ -56,6 +70,19 @@ async function run(restart: (period: number) => boolean) {
     await close()
   }
 }
+
+it('等 RSI 时同周期每秒变价不写委托，换周期才存，重启保留最后一跳', async () => {
+  // 周期开头逐期走低，收盘逐期走高。若重启只恢复开头价，就不会触发。
+  const price = (period: number, second: number) => (second === seconds - 1 ? 100 + period : 130 - period - second / 10)
+  const saved: number[] = []
+  const continuous = await run(() => false, price, saved)
+  const resumed = await run(() => true, price)
+  expect(continuous[15 * seconds - 1]).toMatchObject({ triggered: true, no: 1 })
+  expect(continuous.at(-1)).toMatchObject({ no: 3, filledQty: '3' })
+  expect(saved).toHaveLength(15)
+  expect(new Set(saved).size).toBe(15)
+  expect(resumed).toEqual(continuous)
+})
 
 it('模拟盘冰山单在第 15 个周期结束前重启，下一周期 RSI 达标立即出首片', async () => {
   const trace = await run((period) => period === 15)

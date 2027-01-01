@@ -1154,6 +1154,11 @@ export function createGateway(deps: GatewayDeps) {
       followUp: (fills, first) => reportFollowUp(fills, first),
       updated: () => attempt('replace entry', settleReplacements),
       changed: () => {
+        // 撤单回报提交后才清标记，避免回滚漏撤，也别让已结束的单把后续回报一直拆成单条事务。
+        for (const id of sweeping) {
+          const order = ledger.orderById(id)
+          if (order && !isLiveOrder(order)) sweeping.delete(id)
+        }
         reconcileAmendments()
         if (reportFollowUp()) followUps()
         else {
