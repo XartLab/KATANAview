@@ -249,20 +249,36 @@ export function createWatchAlerts(options: WatchAlertsOptions): WatchAlerts {
 
   // ---- 判 ----
 
-  const hitOf = (alert: WatchedAlert, data: WatchData, bars: readonly Bar[], i: number): AlertHit => ({
-    id: alert.id,
-    at: now(),
-    last: bars[i]!.close,
-    watch: {
-      label: alert.watch.label,
-      ...(alert.watch.against ? { against: alert.watch.against } : {}),
-      interval: alert.watch.interval,
-      timing: alert.watch.timing,
-      bar: data.times[i]!,
-      value: alert.condition === 'signal' ? null : (data.left[i] ?? null),
-      bound: alert.condition === 'signal' ? null : (data.lower[i] ?? null),
-    },
-  })
+  const hitOf = (alert: WatchedAlert, data: WatchData, bars: readonly Bar[], i: number): AlertHit => {
+    const bar = bars[i]!
+    const hasOhlcv =
+      Number.isFinite(bar.open) && Number.isFinite(bar.high) && Number.isFinite(bar.low) && Number.isFinite(bar.close)
+    return {
+      id: alert.id,
+      at: now(),
+      last: bar.close,
+      watch: {
+        label: alert.watch.label,
+        ...(alert.watch.against ? { against: alert.watch.against } : {}),
+        interval: alert.watch.interval,
+        timing: alert.watch.timing,
+        bar: data.times[i]!,
+        value: alert.condition === 'signal' ? null : (data.left[i] ?? null),
+        bound: alert.condition === 'signal' ? null : (data.lower[i] ?? null),
+        ...(hasOhlcv
+          ? {
+              ohlcv: {
+                open: bar.open,
+                high: bar.high,
+                low: bar.low,
+                close: bar.close,
+                ...(Number.isFinite(bar.volume) ? { volume: bar.volume } : {}),
+              },
+            }
+          : {}),
+      },
+    }
+  }
 
   const setOwn = (alert: WatchedAlert, fault: WatchFault | null) => {
     if (fault) own.set(alert.id, fault)
@@ -361,7 +377,7 @@ export function createWatchAlerts(options: WatchAlertsOptions): WatchAlerts {
     if (fault) observed.delete(mark)
     if (fault || job.kind === 'look' || (alert.expiresAt !== null && job.at > alert.expiresAt)) return
     const before = observed.get(mark)
-    const { fire, now: seen } = judgeLive(alert, data, before?.epoch === job.epoch ? before : null)
+    const { fire, now: seen } = judgeLive(alert, data, before?.epoch === job.epoch ? before : null, job.at)
     if (seen) observed.set(mark, { ...seen, epoch: job.epoch })
     if (fire)
       options.commit([{ id: alert.id, armedAt: alert.armedAt, bar: null, hits: [hitOf(alert, data, bars, last)] }])

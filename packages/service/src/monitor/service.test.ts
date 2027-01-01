@@ -750,6 +750,23 @@ describe('按 K 线判定的提醒（指标、画线、策略信号）', () => {
     expect(service.ack(id)).toBe(true)
   })
 
+  it('备注含占位符（CAP-05）：服务推送按触发 K 线 OHLCV 展开模板并保留 ohlcv 快照', async () => {
+    const { service, setBars, advance } = await build()
+    const hook = await receiver()
+    service.destinations.addDestination({ name: 'hook', url: hook.url, preset: 'json' })
+    setBars(bars(Array.from({ length: 17 }, () => 90)))
+    expect(
+      service.act(alert({ note: 'BUY {{ticker}}@{{exchange}} {{interval}} C={{close}} O={{open}}' })),
+    ).toMatchObject({ ok: true })
+    await service.settled()
+    setBars(bars([...Array.from({ length: 16 }, () => 90), 110]))
+    advance(MIN)
+    await flush(service)
+    expect(hook.received).toHaveLength(1)
+    expect(String(hook.received[0]?.body.text)).toContain('BUY BTCUSDT@OKX M1 C=110 O=110')
+    expect(service.alertsView().log[0]?.watch?.ohlcv).toMatchObject({ open: 110, close: 110 })
+  })
+
   it('停机期间三条提醒都错过：重启后只推一条说明，再重启不再说', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'kv-watch-'))
     try {

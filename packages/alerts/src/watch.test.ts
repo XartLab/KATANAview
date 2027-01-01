@@ -257,3 +257,50 @@ describe('记下来', () => {
     expect(markSeen(one, [{ id, armedAt: 7, bar: 9 * STEP }])).toBe(one)
   })
 })
+
+describe('每分钟冷却与 OHLCV 快照（CAP-05）', () => {
+  it('收盘判定：repeat=minute 在 60 秒内压制连续子分钟触发，满 60 秒后放行，重设 armedAt 后旧 triggeredAt 不拦截', () => {
+    const SUB = 15_000
+    const subEnd = (time: number) => time + SUB
+    const subData: WatchData = {
+      times: [0, SUB, 2 * SUB, 3 * SUB, 4 * SUB, 5 * SUB, 6 * SUB],
+      left: [60, 75, 60, 75, 60, 75, 75],
+      lower: [70, 70, 70, 70, 70, 70, 70],
+    }
+    // 第 1 根在 30s 收盘触发，第 3 根在 60s 收盘（距 30s 仅 30s < 60s 被压制），第 5 根在 90s 收盘（距 30s 满 60s 放行）
+    const alert = made({ repeat: 'minute', watch: { ...rsi, interval: 'S15' } })
+    expect(judgeClosed(alert, subData, { end: subEnd }).hits).toEqual([1, 5])
+    // 已有 10s 时触发过的记录，第 1 根 30s 收盘被压制（仅隔 20s），第 3 根 60s 仍被压制（50s），第 5 根 90s 放行（80s）
+    const cooled = { ...alert, triggeredAt: 10_000 }
+    expect(judgeClosed(cooled, subData, { end: subEnd }).hits).toEqual([5])
+    // 编辑/恢复后 armedAt 晚于旧 triggeredAt：旧记录不拦截
+    const rearmed = { ...alert, armedAt: 20_000, triggeredAt: 10_000 }
+    expect(judgeClosed(rearmed, subData, { end: subEnd }).hits).toEqual([1, 5])
+  })
+
+  it('实时判定：repeat=minute 跨根但未满 60 秒时压制，满 60 秒后放行，且仍更新 observed', () => {
+    const SUB = 30_000
+    const subData: WatchData = { times: [0, SUB], left: [60, 75], lower: [70, 70] }
+    const before: Observed = { bar: SUB, left: 60, lower: 70, upper: null }
+    const base = made({ repeat: 'minute', watch: { ...rsi, interval: 'S30', timing: 'live' } }, 0, { firedBar: 0 })
+    const blocked = judgeLive({ ...base, triggeredAt: 20_000 }, subData, before, 55_000)
+    expect(blocked.fire).toBe(false)
+    expect(blocked.now).toEqual({ bar: SUB, left: 75, lower: 70, upper: null })
+    const allowed = judgeLive({ ...base, triggeredAt: 20_000 }, subData, before, 80_000)
+    expect(allowed.fire).toBe(true)
+    const rearmed = judgeLive({ ...base, armedAt: 25_000, triggeredAt: 20_000 }, subData, before, 55_000)
+    expect(rearmed.fire).toBe(true)
+  })
+
+  it('TriggerWatch.ohlcv 编解码往返保留，缺字段或非有限数时忽略', () => {
+    const { book } = create()
+    const id = book.alerts[0]!.id
+    const ohlcv = { open: 99, high: 105, low: 98, close: 102.5, volume: 450 }
+    const watch = { label: 'RSI 14', interval: 'M1', timing: 'close' as const, bar: STEP, value: 71, bound: 70, ohlcv }
+    const after = recordAlerts(book, [{ id, at: 2 * STEP, last: 102.5, watch }], [], newId)
+    expect(decodeAlerts(JSON.parse(JSON.stringify(after))).log[0]?.watch?.ohlcv).toEqual(ohlcv)
+    const bad = JSON.parse(JSON.stringify(after))
+    bad.log[0].watch.ohlcv = { open: 'bad', high: 1, low: 1, close: 1 }
+    expect(decodeAlerts(bad).log[0]?.watch?.ohlcv).toBeUndefined()
+  })
+})

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import type { AlertTrigger } from '@katanaview/alerts'
+import { alertContextFromTrigger, renderAlertMessage, type AlertTrigger } from '@katanaview/alerts'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { missedText } from '../../panels/alerts/alerts-view'
 import { basisText, describeRule, LOT_ROLES } from '../../panels/kit/alerts/alerts'
@@ -27,10 +27,11 @@ const alertText = (item: AlertTrigger, note?: string) => {
     return item.notice === 'exRight' ? t`除权除息，止盈止损已停下，请重新设` : t`行情超过 90 秒没来，现在没在盯`
   const missed = missedText(item)
   const basis = item.watch && basisText(item.watch)
-  if (missed) return [missed, basis, note].filter(Boolean).join(' · ')
+  const renderedNote = note ? renderAlertMessage(note, alertContextFromTrigger(item)) : undefined
+  if (missed) return [missed, basis, renderedNote].filter(Boolean).join(' · ')
   const time = formatTime(item.at)
   const last = price(item.last)
-  return [t`${time} 成交 ${last}`, basis, note].filter(Boolean).join(' · ')
+  return [t`${time} 成交 ${last}`, basis, renderedNote].filter(Boolean).join(' · ')
 }
 
 /** 一起错过的几条里最多写出几条，再多写「等 N 条」。 */

@@ -326,3 +326,47 @@ describe('真实本地接收端', () => {
     expect(JSON.stringify(result)).not.toContain('SECRET')
   })
 })
+
+describe('占位符消息模板（CAP-05）', () => {
+  it('note 含占位符时按上下文直接渲染，支持 OHLCV 与自定义 JSON 载荷', () => {
+    const watched: AlertNotice = {
+      ...notice,
+      note: 'BUY {{ticker}}@{{exchange}} {{interval}} C={{close}} O={{open}} RSI={{plot_0}}',
+      watch: {
+        label: 'RSI 14',
+        interval: 'M15',
+        timing: 'close',
+        bar: AT,
+        value: 71.5,
+        bound: 70,
+        ohlcv: { open: 99900, high: 100100, low: 99850, close: 100012.5, volume: 320 },
+      },
+    }
+    expect(noticeText(watched)).toBe('BUY BTCUSDT-PERP@BINANCE M15 C=100012.5 O=99900 RSI=71.5')
+    expect(buildBody(dest('slack'), watched)).toEqual({
+      text: 'BUY BTCUSDT-PERP@BINANCE M15 C=100012.5 O=99900 RSI=71.5',
+    })
+  })
+
+  it('普通无占位符备注附加在默认句子后；空白或未填备注保持原默认句子不变', () => {
+    expect(noticeText({ ...notice, note: '突破颈线' })).toBe(`${TEXT} · 突破颈线`)
+    expect(noticeText({ ...notice, note: '   ' })).toBe(TEXT)
+  })
+
+  it('错过汇总（watch.missed）保留默认错过说明，不被模板覆盖', () => {
+    const missed: AlertNotice = {
+      ...notice,
+      note: 'BUY {{ticker}}',
+      watch: {
+        label: 'RSI 14',
+        interval: 'M15',
+        timing: 'close',
+        bar: AT,
+        value: 72,
+        bound: 70,
+        missed: { count: 2, from: AT - 900_000, to: AT, partial: false },
+      },
+    }
+    expect(noticeText(missed)).toContain('在服务没看着的时候发生过 2 次')
+  })
+})

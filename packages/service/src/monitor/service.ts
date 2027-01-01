@@ -557,8 +557,9 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     resolve: (key) => events.resolve(key),
   })
 
-  const announce = (trigger: AlertTrigger) =>
-    events.append({
+  const announce = (trigger: AlertTrigger) => {
+    const alert = store.prices().alerts.find((item) => item.id === trigger.alert)
+    return events.append({
       tier: 'action',
       code: 'alert.price',
       subject: trigger.symbol,
@@ -568,19 +569,24 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       detail: trigger.notice
         ? lotText(trigger) + LOT_NOTICE_TEXT[trigger.notice]
         : lotText(trigger) +
-          noticeText({
-            id: trigger.id,
-            alert: trigger.alert,
-            symbol: trigger.symbol,
-            condition: trigger.condition,
-            price: trigger.price,
-            upper: trigger.upper,
-            last: trigger.last,
-            at: trigger.at,
-            ...(trigger.watch ? { watch: trigger.watch } : {}),
-          }),
+          noticeText(
+            {
+              id: trigger.id,
+              alert: trigger.alert,
+              symbol: trigger.symbol,
+              condition: trigger.condition,
+              price: trigger.price,
+              upper: trigger.upper,
+              last: trigger.last,
+              at: trigger.at,
+              ...(trigger.watch ? { watch: trigger.watch } : {}),
+              ...(alert?.note ? { note: alert.note } : {}),
+            },
+            clock.now(),
+          ),
       at: trigger.at,
     })
+  }
 
   // 持仓提醒（#3067）的推送前面写明是哪个批次的哪一条：手机上一眼认得出（推送文字这一版只有中文，同 alerts/webhook.ts 的说明）。
   const LOT_ROLE_TEXT = { target: '止盈', stop: '止损', due: '到期' } as const

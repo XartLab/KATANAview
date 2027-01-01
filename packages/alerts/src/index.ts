@@ -19,6 +19,7 @@ export { applyAlertAction, decodeAlerts, dueAlerts, markSeen, recordAlerts, reco
 export {
   MAX_SKIPPED,
   MAX_WATCH_LABEL,
+  WATCH_MINUTE_COOLDOWN_MS,
   checkWatch,
   holdsAt,
   isBand,
@@ -59,3 +60,15 @@ export {
   type LotPlan,
   type LotPlanInput,
 } from './lots.ts'
+export {
+  ALERT_PLACEHOLDERS,
+  alertContextFromTrigger,
+  extractAlertPlaceholders,
+  hasAlertPlaceholders,
+  renderAlertMessage,
+  type AlertBarSnapshot,
+  type AlertPlaceholder,
+  type AlertTemplateContext,
+  type AlertTemplateOptions,
+  type AlertTriggerLike,
+} from './template.ts'

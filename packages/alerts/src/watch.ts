@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { AlertRule, Message, PriceAlert } from './types.ts'
-import { ALERT_CONDITIONS, conditionKind, isText, oneOf } from './rules.ts'
+import { ALERT_CONDITIONS, MINUTE, conditionKind, isText, oneOf } from './rules.ts'
+import type { AlertBarSnapshot } from './template.ts'
 
 // 按 K 线判定的提醒（#1991）：看的是图上的一条线（指标、价格、策略信号），拿它跟一个数、另一条线或一条画线比。
 // 照 TradingView 的技术提醒（2026-12-27 读自其帮助中心）：
@@ -103,6 +104,8 @@ export type TriggerWatch = {
   bar: number
   value: number | null
   bound: number | null
+  /** 触发所在 K 线的 OHLCV 快照（供消息模板占位符渲染）。 */
+  ohlcv?: AlertBarSnapshot
   missed?: Missed
   /** 只记一笔，不是触发：不出声、不推送。 */
   late?: Late
@@ -140,6 +143,8 @@ export type WatchFaultCode =
   | 'noexright'
 export type WatchFault = { code: WatchFaultCode; detail?: string; since?: number }
 
+/** 频率为「每分钟最多一次」时的冷却间隔（毫秒），与逐笔判定（judge.ts）保持一致。 */
+export const WATCH_MINUTE_COOLDOWN_MS = MINUTE
 export const MAX_WATCH_LABEL = 120
 /** 脚本文本的上限同图上的指标脚本（src/analysis/script/definition.ts 的 MAX_SCRIPT_CHARS），输出与参数各 16 个也照它。 */
 export const MAX_WATCH_SOURCE = 32_000
@@ -314,10 +319,18 @@ export function decodeWatch(value: AlertWatch): AlertWatch {
   }
 }
 
+const ohlcvOk = (value: unknown): value is AlertBarSnapshot =>
+  record(value) &&
+  finite(value.open) &&
+  finite(value.high) &&
+  finite(value.low) &&
+  finite(value.close) &&
+  (value.volume === undefined || finite(value.volume))
+
 export function decodeTriggerWatch(value: unknown): TriggerWatch | null {
   if (!record(value) || !isText(value.label, MAX_WATCH_LABEL) || !isText(value.interval, 8) || !finite(value.bar))
     return null
-  const { missed, late } = value
+  const { missed, late, ohlcv } = value
   return {
     label: value.label,
     ...(isText(value.against, MAX_WATCH_LABEL) ? { against: value.against } : {}),
@@ -326,6 +339,17 @@ export function decodeTriggerWatch(value: unknown): TriggerWatch | null {
     bar: value.bar,
     value: timeOrNull(value.value),
     bound: timeOrNull(value.bound),
+    ...(ohlcvOk(ohlcv)
+      ? {
+          ohlcv: {
+            open: ohlcv.open,
+            high: ohlcv.high,
+            low: ohlcv.low,
+            close: ohlcv.close,
+            ...(ohlcv.volume !== undefined ? { volume: ohlcv.volume } : {}),
+          },
+        }
+      : {}),
     ...(record(missed) && finite(missed.count) && finite(missed.from) && finite(missed.to)
       ? { missed: { count: missed.count, from: missed.from, to: missed.to, partial: missed.partial === true } }
       : {}),
@@ -425,6 +449,7 @@ export function judgeClosed(
   const { seen, firedBar } = alert.watch
   const out: ClosedJudged = { hits: [], upTo: null, stuck: null }
   const first = STATES.has(alert.condition) || conditionKind(alert.condition) === 'signal' ? lead : lead + 1
+  let lastFiredAt = alert.triggeredAt !== null && alert.triggeredAt >= alert.armedAt ? alert.triggeredAt : null
   for (let i = 0; i < data.times.length - ahead; i++) {
     const time = data.times[i]!
     const over = end(time)
@@ -435,7 +460,9 @@ export function judgeClosed(
     out.upTo = i
     if (firedBar !== null && time <= firedBar) continue
     if (!starts(alert, data, i, end)) continue
+    if (alert.repeat === 'minute' && lastFiredAt !== null && over - lastFiredAt < WATCH_MINUTE_COOLDOWN_MS) continue
     out.hits.push(i)
+    lastFiredAt = over
     if (alert.repeat === 'once') break
   }
   return out
@@ -457,6 +484,7 @@ export function judgeLive(
   alert: Watched,
   data: WatchData,
   before: Observed | null,
+  nowMs?: number,
 ): { fire: boolean; now: Observed | null } {
   const i = data.times.length - 1
   const bar = data.times[i]
@@ -469,6 +497,14 @@ export function judgeLive(
   }
   const { firedBar } = alert.watch
   if (before === null || (firedBar !== null && bar <= firedBar)) return { fire: false, now }
+  const at = nowMs ?? bar
+  if (
+    alert.repeat === 'minute' &&
+    alert.triggeredAt !== null &&
+    alert.triggeredAt >= alert.armedAt &&
+    at - alert.triggeredAt < WATCH_MINUTE_COOLDOWN_MS
+  )
+    return { fire: false, now }
   const pair: WatchData = {
     times: [before.bar, bar],
     left: [before.left, now.left],
