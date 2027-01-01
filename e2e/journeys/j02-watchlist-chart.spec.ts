@@ -548,7 +548,19 @@ test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#272
     const price = (await details.locator('[data-slot="symbol-info-price"]').boundingBox())!
     expect(meta.y + meta.height).toBeLessThanOrEqual(price.y + 1)
     await expect(details.getByTestId('sd-stats')).toContainText('24 小时成交额')
+    const toggle = details.getByRole('button', { name: '展开或收起关键统计' })
+    await toggle.click()
+    await expect(details.getByText('24 小时成交额', { exact: true })).toBeHidden()
+    await expect(details.locator('[data-key="daily-volume"]')).toBeVisible()
+    await toggle.click()
+    await expect(details.getByText('24 小时成交额', { exact: true })).toBeVisible()
     await expect(details.locator('[data-slot="performance-cell"]')).toHaveCount(6)
+    await expect(details.getByRole('region', { name: '季节性' })).toBeVisible()
+    const top = (await code.boundingBox())!.y
+    await details.getByRole('heading', { name: '概览' }).scrollIntoViewIfNeeded()
+    await expect(details.getByRole('heading', { name: '概览' })).toBeInViewport()
+    await expect.poll(async () => (await code.boundingBox())!.y).toBeCloseTo(top, 0)
+    await details.locator('.kc-sd-meta').scrollIntoViewIfNeeded()
   })
 
   await test.step('2. 焦点在详情里按 ]：换到自选的下一行；按 [ 回来；同组的自选也跟着选中', async () => {

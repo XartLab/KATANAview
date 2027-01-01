@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useState, type KeyboardEvent } from 'react'
+import { useMemo, useState, type KeyboardEvent } from 'react'
 import type { Datafeed } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
@@ -14,7 +14,10 @@ import '../../styles/symbol-details.css'
 import { assetName } from '../../ui/AssetIcon'
 import { Badges } from '../../ui/Badges'
 import { Tag } from '@katana-ui/react'
-import { formatMonthDayMinute } from '../../time/format'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@katana-ui/react'
+import { SeasonalChart, seasonalSeries } from '@katana-ui/react/quant'
+import { zoneOffsetLabel } from '../../time/zone'
+import { formatDayMinute } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { RangeBar, KeyStats, PerformanceStrip, SymbolInfo, type KeyStatItem } from '@katana-ui/react/quotes'
 import { usePanelHost } from '../kit/host'
@@ -136,7 +139,7 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
 
   const venue = parseSymbolRef(symbol).venue
   const precision = pricePrecision(instrument)
-  useDisplayZone()
+  const zone = useDisplayZone()
   const last = quote?.last ?? Number.NaN
   const updated = quote?.quoteTime
   const name = instrument.name ?? assetName(instrument.base) ?? instrument.base
@@ -162,7 +165,7 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
           live={false}
           footer={
             updated !== undefined && Number.isFinite(updated) && updated > 0
-              ? t`最后更新于 ${formatMonthDayMinute(updated)}`
+              ? t`最后更新于 ${formatDayMinute(updated, zone)} ${zoneOffsetLabel(zone, updated)}`
               : undefined
           }
           unit={instrument.quote}
@@ -196,6 +199,7 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
           <QuoteStats volume={volume} instrument={instrument} quote={quote} now={source.now()} />
         )}
         <PerformanceSection daily={daily} last={quote?.last ?? null} />
+        <Seasonality daily={daily} ashare={ashare} />
         <section className="kc-sd-section" aria-label={t`价格区间`}>
           <h4>{t`价格区间`}</h4>
           {ranges ? (
@@ -228,22 +232,6 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
             </p>
           )}
         </section>
-        <KeyStats
-          layout="inline"
-          title={t`交易规格`}
-          items={[
-            {
-              id: 'product',
-              label: t`类型`,
-              value: (
-                <span>
-                  {translateText(productName(instrument.product))} <Badges instrument={instrument} />
-                </span>
-              ),
-            },
-            specs,
-          ]}
-        />
         {stock && <LimitUpSection info={limitUp} />}
         {ashare && depthSupported && (
           <DepthSection
@@ -256,6 +244,29 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
           />
         )}
         {stock && <FinancialsSection ctx={ctx} symbol={symbol} source={source} />}
+        <section className="kc-sd-section">
+          <h4>{t`概览`}</h4>
+          <div className="kc-sd-card">
+            <KeyStats
+              layout="inline"
+              title={t`交易规格`}
+              items={[
+                {
+                  id: 'product',
+                  label: t`类型`,
+                  value: (
+                    <span>
+                      {translateText(productName(instrument.product))} <Badges instrument={instrument} />
+                    </span>
+                  ),
+                },
+                { id: 'venue', label: t`交易所`, value: venue ? translateText(venue.name) : instrument.venue },
+                { id: 'quote', label: t`计价货币`, value: instrument.quote },
+                specs,
+              ]}
+            />
+          </div>
+        </section>
         <NoSourceLine
           ctx={ctx}
           unsupported={unsourced.unsupported.map((block) => blockNames[block])}
@@ -306,10 +317,28 @@ function QuoteStats({
     })
   if (quote?.fundingRate !== undefined)
     fields.push({ id: 'fundingRate', label: t`资金费率`, value: formatFunding(quote.fundingRate), unit: undefined })
+  return <StatsCard items={fields} />
+}
+
+function StatsCard({ items, reason }: { items: KeyStatItem[]; reason?: string | null }) {
+  const { t } = useLingui()
+  const title = t`关键统计`
   return (
-    <div className="kc-sd-section" data-testid="sd-stats">
-      <KeyStats columns={1} title={t`关键统计`} items={fields} />
-    </div>
+    <Collapsible defaultOpen className="kc-sd-section" data-testid="sd-stats">
+      <h4>{title}</h4>
+      <div className="kc-sd-card">
+        <KeyStats layout="inline" title={title} items={items.slice(0, 2)} />
+        {items.length > 2 && (
+          <>
+            <CollapsibleContent bare>
+              <KeyStats layout="inline" title={t`更多统计`} items={items.slice(2)} />
+            </CollapsibleContent>
+            <CollapsibleTrigger className="kc-sd-toggle" aria-label={t`展开或收起关键统计`} />
+          </>
+        )}
+      </div>
+      {reason && <p className="kc-sd-empty">{reason}</p>}
+    </Collapsible>
   )
 }
 
@@ -331,7 +360,12 @@ function useVolumeStats(daily: DailyBars, instrument: Instrument, status: Market
   if (!bar || !unit || !Number.isFinite(bar.volume) || bar.volume < 0) return []
   const date = new Date(bar.time).toISOString().slice(5, 10)
   return [
-    { id: 'daily-volume', label: t`成交量 · ${date} ${state}`, value: text(bar.volume) },
+    {
+      id: 'daily-volume',
+      label: t`成交量 · ${date} ${state}`,
+      value: text(bar.volume),
+      unit: volume ? t`(${(bar.volume / volume.average).toFixed(2)}× 均量)` : undefined,
+    },
     { id: 'average-volume', label: t`前 30 日全天均量`, value: volume ? text(volume.average) : '—' },
   ]
 }
@@ -381,6 +415,42 @@ function LimitUpSection({ info }: { info: CnLimitUpInfo }) {
   )
 }
 
+// 用户提供的 TradingView 详情（2027-01-01）叠加最近三个自然年。首年缺年初基准时不画残年。
+function Seasonality({ daily, ashare }: { daily: DailyBars; ashare: boolean }) {
+  const { t } = useLingui()
+  const years = useMemo(() => {
+    if (daily.state !== 'ready') return []
+    const offset = ashare ? 8 * 60 * 60 * 1000 : 0
+    const series = seasonalSeries(
+      daily.bars.map((bar) => ({ time: bar.time, value: bar.close })),
+      offset,
+    )
+    return series
+      .filter((year, index) => index > 0 || year.points[0]?.day === 0)
+      .slice(-3)
+      .reverse()
+  }, [daily, ashare])
+  if (years.length < 2) return null
+  return (
+    <section className="kc-sd-section" aria-label={t`季节性`}>
+      <h4>{t`季节性`}</h4>
+      <div className="kc-sd-card">
+        <SeasonalChart
+          years={years}
+          height={160}
+          legendPosition="bottom"
+          labels={{
+            chart: t`各年累计涨跌幅`,
+            legend: t`年份`,
+            months: Array.from({ length: 12 }, (_, i) => t`${i + 1}月`),
+            empty: t`无数据`,
+          }}
+        />
+      </div>
+    </section>
+  )
+}
+
 function PerformanceSection({ daily, last }: { daily: DailyBars; last: number | null }) {
   const { t } = useLingui()
   const names: Record<Period, string> = {
@@ -424,14 +494,10 @@ function StockKeyStats({
   ]
   const reason = fields ? undefined : (why ?? (loading ? t`正在取 A 股快照…` : t`A 股快照里没有这只品种`))
   return (
-    <div className="kc-sd-section" data-testid="sd-stats" title={reason}>
-      <KeyStats
-        columns={1}
-        title={t`关键统计`}
-        items={[...volume, ...cells.map(([label, value]) => ({ id: label, label, value: value ?? '—' }))]}
-      />
-      {reason && <p className="kc-sd-empty">{reason}</p>}
-    </div>
+    <StatsCard
+      reason={reason}
+      items={[...volume, ...cells.map(([label, value]) => ({ id: label, label, value: value ?? '—' }))]}
+    />
   )
 }
 
