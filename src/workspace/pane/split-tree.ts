@@ -190,10 +190,17 @@ export function splitCells(node: SplitNode, rect: CellRect = { x: 0, y: 0, width
 }
 
 /** 一棵子树沿 axis 方向至少要多宽 / 高（像素）：窗格取分隔线拖动用的最小宽高，同方向的分割相加再加缝。WorkspaceCanvas 的夹取与拖放预览共用。 */
-export function minimumSpan(node: SplitNode, axis: 'row' | 'column', gap: number = splitterTuning.gapPx): number {
-  if (node.kind === 'pane') return axis === 'row' ? splitterTuning.minWidthPx : splitterTuning.minHeightPx
-  const first = minimumSpan(node.children[0], axis, gap)
-  const second = minimumSpan(node.children[1], axis, gap)
+export function minimumSpan(
+  node: SplitNode,
+  axis: 'row' | 'column',
+  gap: number = splitterTuning.gapPx,
+  headerHeights?: ReadonlyMap<string, number>,
+): number {
+  // KatanaUI PanelFrame 单行表头为 32px。多行表头用实际高度，新建窗格仍按完整内容的最小尺寸判断。
+  if (node.kind === 'pane')
+    return axis === 'row' ? splitterTuning.minWidthPx : (headerHeights?.get(node.instanceId) ?? 32)
+  const first = minimumSpan(node.children[0], axis, gap, headerHeights)
+  const second = minimumSpan(node.children[1], axis, gap, headerHeights)
   return node.axis === axis ? first + second + gap : Math.max(first, second)
 }
 
@@ -440,8 +447,10 @@ export { clampSplitRatio }
 export function replaceSplitRatio(node: SplitNode, path: number[], ratio: number): SplitNode {
   if (node.kind !== 'split') return node
   if (path.length === 0) {
-    if (!Number.isFinite(ratio) || ratio <= 0 || ratio >= 1 || ratio === node.ratio) return node
-    return { ...node, ratio }
+    if (!Number.isFinite(ratio) || ratio <= 0 || ratio >= 1) return node
+    // 上下拖动由 Splitter 按表头像素夹取，不能再截成 10% 或舍入到千分位。
+    const next = node.axis === 'row' ? Math.max(0.1, Math.min(0.9, Math.round(ratio * 1000) / 1000)) : ratio
+    return next === node.ratio ? node : { ...node, ratio: next }
   }
   const branch = path[0]
   if (branch !== 0 && branch !== 1) return node

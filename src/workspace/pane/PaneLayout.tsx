@@ -19,11 +19,13 @@ const splitText = (row: boolean, value: number) => {
 
 function SplitBranch({
   node,
+  headerHeights,
   hiddenPanes,
   path,
   onResize,
   renderPane,
 }: {
+  headerHeights: ReadonlyMap<PaneId, number>
   node: SplitBranchNode
   hiddenPanes: readonly PaneId[]
   path: number[]
@@ -34,8 +36,8 @@ function SplitBranch({
   const ref = useRef<HTMLDivElement>(null)
   const [span, setSpan] = useState(0)
   const row = node.axis === 'row'
-  const firstMinimum = minimumSpan(node.children[0], node.axis)
-  const secondMinimum = minimumSpan(node.children[1], node.axis)
+  const firstMinimum = minimumSpan(node.children[0], node.axis, GAP, headerHeights)
+  const secondMinimum = minimumSpan(node.children[1], node.axis, GAP, headerHeights)
   const bound = (value: number) => (span > 0 ? clampSplitRatio(value, span, firstMinimum, secondMinimum) : value)
   const ratio = bound(node.ratio)
   const tracks = (value: number) => `minmax(0, ${value}fr) ${GAP}px minmax(0, ${1 - value}fr)`
@@ -64,6 +66,7 @@ function SplitBranch({
     ) : (
       <SplitBranch
         node={child}
+        headerHeights={headerHeights}
         hiddenPanes={hiddenPanes}
         path={[...path, index]}
         onResize={onResize}
@@ -138,6 +141,31 @@ export function PaneLayout({
   renderPane: (id: string) => ReactNode
 }) {
   const [targets] = useState(() => new Map<PaneId, HTMLElement>())
+  const [headerHeights, setHeaderHeights] = useState<ReadonlyMap<PaneId, number>>(() => new Map())
+  useEffect(() => {
+    if (tree.kind === 'pane') return
+    const heads = new Map<Element, PaneId>()
+    const observer = new ResizeObserver((entries) => {
+      setHeaderHeights((previous) => {
+        let next: Map<PaneId, number> | undefined
+        for (const entry of entries) {
+          const id = heads.get(entry.target)
+          const height = entry.borderBoxSize[0]?.blockSize
+          if (!id || !height || previous.get(id) === height) continue
+          next ??= new Map(previous)
+          next.set(id, height)
+        }
+        return next ?? previous
+      })
+    })
+    for (const [id, target] of targets) {
+      const head = target.querySelector('.kc-pane-head, .kc-panel-header')
+      if (!head) continue
+      heads.set(head, id)
+      observer.observe(head, { box: 'border-box' })
+    }
+    return () => observer.disconnect()
+  }, [tree, targets])
   const slot = (id: PaneId) => (
     <div
       className="kc-pane-target"
@@ -153,7 +181,14 @@ export function PaneLayout({
       {tree.kind === 'pane' ? (
         slot(tree.instanceId)
       ) : (
-        <SplitBranch node={tree} hiddenPanes={hiddenPanes} path={[]} onResize={onResize} renderPane={slot} />
+        <SplitBranch
+          headerHeights={headerHeights}
+          node={tree}
+          hiddenPanes={hiddenPanes}
+          path={[]}
+          onResize={onResize}
+          renderPane={slot}
+        />
       )}
       {splitLeaves(tree).map((id) => (
         <PanePortal key={id} id={id} targets={targets}>
