@@ -82,4 +82,10 @@ describe('A 股事件日历件', () => {
     expect(html).toContain('模拟新股')
     expect(await render([])).not.toContain('kc-stale-note')
   })
+
+  it('窄格日历头裁剪并收起星期标记，避免「下个交易日 / 周五」与日期、计数叠字', () => {
+    expect(css).toMatch(/\.kc-ev-cell-head \{[^}]*overflow: hidden/)
+    expect(css).toMatch(/\.kc-ev-cell-day \{[^}]*min-width: 0[^}]*overflow: hidden[^}]*text-overflow: ellipsis/)
+    expect(css).toMatch(/@container \(max-width: 420px\) \{[\s\S]*\.kc-ev-cell-day \{[^}]*display: none/)
+  })
 })

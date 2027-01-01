@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useSyncExternalStore, type ReactNode } from 'react'
-import { Loading } from '../../ui/Loading'
+import { LoadingState } from '../../ui/LoadingState'
 import type { FetchRegistry } from '../fetching'
 import type { TableColumn } from '../table-rows'
 import { DataTable } from '../adapters/DataTable'
@@ -36,7 +36,7 @@ export function TableLoading({
     <>
       {/* 表还在等：样式据此把它下面的注脚先藏着，跟表一起出现，不然表一到就把注脚顶走（analysis.css）。 */}
       {pending && <span hidden className="kc-an-pending" />}
-      <Loading
+      <LoadingState
         pending={pending}
         label={t`正在载入表格`}
         what={current?.name}
@@ -46,7 +46,7 @@ export function TableLoading({
         fill={fill}
       >
         {children}
-      </Loading>
+      </LoadingState>
     </>
   )
 }

@@ -1,6 +1,12 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /* 画图设置窗（DrawingSettingsDialog）：页签沿用设置栏的 .kc-dock-tab，控件用 src/ui 的件；这里只管页里的排法。
    排法照 OpenTrader 设置窗的结构（左边名字、右边控件，档位表两列排），尺寸与白色透明度层级用我们对话框的（ui.css 的 .k-dlg）。 */
+.kc-ds-tabs-root {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
 .kc-ds-tabs {
   display: flex;
   flex: none;

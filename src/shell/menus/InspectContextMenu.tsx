@@ -46,6 +46,7 @@ export function InspectContextMenu({
   )
   const [menu, setMenu] = useState<{ id: string; x: number; y: number; host: Element | null } | null>(null)
   const item = useRef<HTMLButtonElement>(null)
+  const previousFocus = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     if (!active) return
@@ -58,6 +59,7 @@ export function InspectContextMenu({
       // 开着模态对话框时页面其余部分是惰性的（点不到、读屏读不到），菜单要放进最上面那个对话框里。
       const dialogs = document.querySelectorAll('[role="dialog"]')
       const host = dialogs.length > 0 ? dialogs[dialogs.length - 1] : null
+      previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
       setMenu({ id, x: event.clientX, y: event.clientY, host })
     }
     // 捕获阶段：先于各处自己的右键菜单
@@ -69,7 +71,12 @@ export function InspectContextMenu({
     if (!menu) return
     item.current?.focus()
     const close = (event: Event) => {
-      if (event instanceof KeyboardEvent && event.key !== 'Escape') return
+      const isEscape = event instanceof KeyboardEvent
+      if (isEscape) {
+        if (event.key !== 'Escape') return
+        event.preventDefault()
+        event.stopPropagation()
+      }
       if (
         event.target instanceof Node &&
         event.type === 'pointerdown' &&
@@ -77,6 +84,7 @@ export function InspectContextMenu({
       )
         return
       setMenu(null)
+      if (isEscape && previousFocus.current?.isConnected) previousFocus.current.focus()
     }
     window.addEventListener('pointerdown', close, true)
     window.addEventListener('keydown', close, true)
