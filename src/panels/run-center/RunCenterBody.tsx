@@ -31,9 +31,6 @@ import { EngineProcessControl } from './EngineProcessControl'
 import { engineConfigHelp, engineStartHelp } from './engine-guide'
 import { heldSize, heldUnits } from './held-size'
 import { InstancesView } from './InstancesView'
-import { estop as estopStore } from '../../execution/estop'
-import { EstopButton } from './EstopButton'
-import { EstopReport } from './EstopReport'
 import { MonitorView } from './MonitorView'
 import { TaskRuns } from './TaskRuns'
 import {
@@ -348,18 +345,8 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
               )}
             </span>
           )}
-          {/* 急停在哪一页都摆着，引擎没起也在；「监控与通知」自带一枚，那一页不再摆。 */}
-          {host && section !== 'monitor' && (
-            <span className="kc-run-estop">
-              <EstopButton
-                instances={snapshot?.instances ?? null}
-                onConfirm={() => void estopStore.run(host.execution.risk.estop)}
-              />
-            </span>
-          )}
         </div>
       )}
-      {host && section !== 'monitor' && <EstopReport execution={host.execution} ledger={host.ledger} />}
       {snapshot && (
         <AttentionList
           snapshot={snapshot}

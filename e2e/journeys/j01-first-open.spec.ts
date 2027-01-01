@@ -161,7 +161,7 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
     await expect(plot).toBeVisible()
   })
 
-  await test.step('5. 从模板新建监控，检查收件箱空态、引擎说明和急停入口。', async () => {
+  await test.step('5. 从模板新建监控，检查收件箱空态、引擎说明。', async () => {
     await newFromTemplate(page, '监控')
     await expect(main.getByRole('region', { name: /^收件箱/ })).toContainText('还没有新消息')
     await expect(accounts).toBeVisible()
@@ -173,8 +173,8 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
     // 同一件事不在底部再摆一块大卡：没有 ENGINE 卡，也没有 python 命令（命令只在链到的文档里）。
     await expect(run.getByText('katana.py')).toHaveCount(0)
     await expect(run.getByText('引擎没在运行')).toHaveCount(1)
-    // 急停常驻（它调全局 risk.estop()，不只停实例），监控读不到时也在；通知渠道的表单不在正文里（在「设置」的对话框里）。
-    await expect(run.getByRole('button', { name: '急停' })).toBeVisible()
+    // 运行中心默认页不摆急停（用户 2027-01-02 定：有意删的）；通知渠道的表单也不在正文里。
+    await expect(run.getByRole('button', { name: '急停' })).toHaveCount(0)
     await expect(run.getByRole('button', { name: '保存渠道' })).toHaveCount(0)
     await expect(run.getByRole('textbox', { name: '渠道地址' })).toHaveCount(0)
   })
