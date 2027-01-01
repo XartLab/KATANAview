@@ -7,8 +7,8 @@ import { newFromTemplate } from './new-from-template'
 
 // 看板里的 A 股表接上品种详情的上一只 / 下一只（#2843，对齐表 TSP W16）：整个应用连测试车道的模拟 A 股数据（2026-09-30 周三收盘后）。
 // 走用户的路：新建 › 从模板新建 › 寻龙看盘（左边看板，右边图表与品种详情，同在联动组 A）；点连板梯队（按板数分组的涨停表）的一行，
-// 焦点放到详情里按 ]：换到梯队屏幕上的下一行，详情写「连板梯队」与「第 2 / N 只」，梯队里那一行标成打开着的；再点另一张表（最强题材的池子明细）里
-// 同一只票，详情改写那张表的名字（最近点过的那张优先）。
+// 焦点放到详情里按 ]：换到梯队屏幕上的下一行，梯队里那一行标成打开着的；再点另一张表（最强题材的池子明细）里
+// 同一只票，键盘跟随最近选择的表（最近点过的那张优先）。
 test.use({ baseURL: APP_ORIGIN, viewport: { width: 1600, height: 900 } })
 
 const EVENING = Date.parse('2026-09-30T20:00:00+08:00')
@@ -66,14 +66,12 @@ test('看板里的涨停表：点一行，详情按 ] 换到表里的下一只�
   const nav = details.getByRole('navigation', { name: /里切换品种$/ })
   const head = details.locator('.k-syminfo-symbol')
 
-  await test.step('1. 点连板梯队的第一行：详情是它，写「连板梯队 第 1 / N 只」，上一只禁用', async () => {
+  await test.step('1. 点连板梯队的第一行：详情是它，没有翻页栏', async () => {
     await expect(ladder.locator('.k-grid-row[aria-label]').nth(2)).toBeVisible({ timeout: 30_000 })
     const order = await shown(ladder)
     expect(order.length).toBeGreaterThan(2)
     await row(ladder, order[0]).click()
-    await expect(nav).toContainText('连板梯队')
-    await expect(nav).toContainText(`第 1 / ${order.length} 只`)
-    await expect(nav.getByRole('button', { name: '上一只' })).toBeDisabled()
+    await expect(nav).toHaveCount(0)
     await expect(opened(ladder)).toHaveAttribute('aria-label', `在联动组里换到 ${order[0]}`)
   })
 
@@ -82,23 +80,28 @@ test('看板里的涨停表：点一行，详情按 ] 换到表里的下一只�
     const before = await head.textContent()
     await details.locator('.kc-sd-frame').focus()
     await page.keyboard.press(']')
-    await expect(nav).toContainText(`第 2 / ${order.length} 只`)
+    await expect(nav).toHaveCount(0)
     await expect(head).not.toHaveText(before ?? '')
     await expect(opened(ladder)).toHaveAttribute('aria-label', `在联动组里换到 ${order[1]}`)
     await page.keyboard.press('[')
-    await expect(nav).toContainText(`第 1 / ${order.length} 只`)
+    await expect(nav).toHaveCount(0)
     await expect(head).toHaveText(before ?? '')
   })
 
-  await test.step('3. 另一张表（最强题材的池子明细）里点同一只：详情改写那张表的名字', async () => {
+  await test.step('3. 另一张表（最强题材的池子明细）里点同一只：键盘跟随最近选择的表', async () => {
     const pool = tile(page, '最强题材')
     const order = await shown(ladder)
-    const both = (await shown(pool)).find((symbol) => order.includes(symbol))
+    const poolOrder = await shown(pool)
+    expect(poolOrder.length).toBeGreaterThan(1)
+    const both = poolOrder.find((symbol) => order.includes(symbol))
     expect(both).toBeDefined()
     await row(pool, both!).click()
-    await expect(nav).toContainText('最强题材')
-    const poolOrder = await shown(pool)
-    await expect(nav).toContainText(`第 ${poolOrder.indexOf(both!) + 1} / ${poolOrder.length} 只`)
+    await expect(nav).toHaveCount(0)
+    const at = poolOrder.indexOf(both!)
+    const forward = at < poolOrder.length - 1
+    await details.locator('.kc-sd-frame').focus()
+    await page.keyboard.press(forward ? ']' : '[')
+    await expect(opened(pool)).toHaveAttribute('aria-label', `在联动组里换到 ${poolOrder[at + (forward ? 1 : -1)]}`)
   })
   expect(errors).toEqual([])
 })
