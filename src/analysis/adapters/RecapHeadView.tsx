@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { ArrowDownToLine, ArrowUpToLine } from 'lucide-react'
 import { useLingui } from '@lingui/react/macro'
 import type { ReactNode } from 'react'
 import type { RecapSpan } from '../desk-model'
@@ -139,7 +140,11 @@ function Metric({ card }: { card: Card }) {
   const tone = more === null ? undefined : more === (card.good === 'more') ? 'up' : 'down'
   return (
     <div className="kc-rh-card" title={t`${card.label}：小柱是近 ${series.length} 个交易日`}>
-      <span>{card.label}</span>
+      <span className="kc-marked">
+        {card.key === 'limitUp' && <ArrowUpToLine size={13} aria-hidden="true" />}
+        {card.key === 'limitDown' && <ArrowDownToLine size={13} aria-hidden="true" />}
+        {card.label}
+      </span>
       <b>{now === null ? '—' : card.show(now)}</b>
       <small data-tone={tone}>
         {more === null ? '' : more ? '▲' : '▼'} {before === null ? t`昨天没有` : t`昨 ${card.show(before)}`}

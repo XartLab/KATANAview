@@ -349,6 +349,13 @@
   border-radius: 50%;
   vertical-align: middle;
 }
+/* 名字或数前面的公司标、图标：跟字排在一行，省略号照旧。 */
+.kc-marked > :is(svg, .kc-an-logo) {
+  display: inline-block;
+  margin-block: -0.25em;
+  margin-inline-end: var(--space-1);
+  vertical-align: -0.15em;
+}
 
 .kc-an-symbol-mark {
   display: inline-flex;
