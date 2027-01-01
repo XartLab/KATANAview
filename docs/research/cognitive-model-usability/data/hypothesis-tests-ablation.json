@@ -1,0 +1,41 @@
+{
+  "baseline_1920x1080": {
+    "weighted_time_s": 4.6586,
+    "weighted_err_cost": 0.18116,
+    "t05_delay_s": 61.5
+  },
+  "parametric_mc_draws": 2000,
+  "parametric_mc_sensitivity_scope": "Tier-1 empirical + Tier-3 calibration parameters (incl. wm_overload_odds_mult, device_step_err_coeff, unconfirmed_destructive_mult, confirm_mitigation, hold_confirm_mitigation) + +/-20% paired task-frequency jitter",
+  "H4_ablation_pure_burden_vs_safety_gates": {
+    "pure_burden_material_ge2pct": [
+      "A03",
+      "A04"
+    ],
+    "pure_burden_ci_only_any_magnitude": [
+      "A03",
+      "A04",
+      "A05",
+      "A09",
+      "A10"
+    ],
+    "necessary_safety_gates_gt20pct_err": [
+      "A08"
+    ],
+    "harmful_removal": [
+      "A06"
+    ],
+    "null_or_negligible": [
+      "A05",
+      "A09",
+      "A10",
+      "A11",
+      "A12"
+    ],
+    "tradeoff_mixed": [
+      "A01",
+      "A02",
+      "A07"
+    ],
+    "verdict": "FALSIFIED"
+  }
+}

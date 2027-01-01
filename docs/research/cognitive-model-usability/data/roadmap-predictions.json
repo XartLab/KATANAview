@@ -1,0 +1,634 @@
+{
+  "baseline": {
+    "description_zh": "当前 defaultLayout() + 现状顶栏",
+    "neurotypical": {
+      "J1_time_s": 4.6586,
+      "J2_err_cost": 0.18116,
+      "J3_seev_delay_s": 61.5,
+      "t05_miss_60s": 0.3709,
+      "delta_J1_pct": 0.0,
+      "delta_J2_pct": 0.0,
+      "delta_J3_pct": 0.0
+    },
+    "adhd_high": {
+      "J1_time_s": 5.8831,
+      "J2_err_cost": 0.21373,
+      "J3_seev_delay_s": 232.68,
+      "t05_miss_60s": 0.7718,
+      "delta_J1_pct": 0.0,
+      "delta_J2_pct": 0.0,
+      "delta_J3_pct": 0.0,
+      "complex_tasks_count": 12,
+      "complex_mean_abs_p95_delta_s": 3.97
+    },
+    "key_tasks": {
+      "T03": {
+        "time_s": 11.743,
+        "p_exec_err": 0.0516,
+        "expected_error_cost": 0.5163,
+        "adhd_high_p95_s": 21.84
+      },
+      "T04": {
+        "time_s": 12.854,
+        "p_exec_err": 0.2998,
+        "expected_error_cost": 0.8993,
+        "adhd_high_p95_s": 23.91
+      },
+      "T05": {
+        "time_s": 6.695,
+        "p_exec_err": 0.1374,
+        "expected_error_cost": 1.3744,
+        "adhd_high_p95_s": 13.32
+      },
+      "T06": {
+        "time_s": 5.446,
+        "p_exec_err": 0.1692,
+        "expected_error_cost": 1.0153,
+        "adhd_high_p95_s": 10.37
+      },
+      "T10": {
+        "time_s": 18.743,
+        "p_exec_err": 0.0723,
+        "expected_error_cost": 0.5786,
+        "adhd_high_p95_s": 31.46
+      },
+      "T12": {
+        "time_s": 4.087,
+        "p_exec_err": 0.0274,
+        "expected_error_cost": 0.2744,
+        "adhd_high_p95_s": 8.2
+      },
+      "T17": {
+        "time_s": 8.187,
+        "p_exec_err": 0.0104,
+        "expected_error_cost": 0.1036,
+        "adhd_high_p95_s": 14.61
+      },
+      "T18": {
+        "time_s": 7.271,
+        "p_exec_err": 0.1508,
+        "expected_error_cost": 0.1508,
+        "adhd_high_p95_s": 14.18
+      },
+      "T20": {
+        "time_s": 9.536,
+        "p_exec_err": 0.2188,
+        "expected_error_cost": 0.4375,
+        "adhd_high_p95_s": 18.58
+      }
+    }
+  },
+  "P0_only": {
+    "description_zh": "仅 P0（RunCenter 实时徽标 + 策略停止持久 Toast + GlobalEstop 常驻 + 消除 R 键冲突）",
+    "neurotypical": {
+      "J1_time_s": 4.6333,
+      "J2_err_cost": 0.17503,
+      "J3_seev_delay_s": 5.96,
+      "t05_miss_60s": 0.0,
+      "delta_J1_pct": -0.54,
+      "delta_J2_pct": -3.38,
+      "delta_J3_pct": -90.3
+    },
+    "adhd_high": {
+      "J1_time_s": 5.8342,
+      "J2_err_cost": 0.20282,
+      "J3_seev_delay_s": 11.01,
+      "t05_miss_60s": 0.0024,
+      "delta_J1_pct": -0.83,
+      "delta_J2_pct": -5.1,
+      "delta_J3_pct": -95.27,
+      "complex_tasks_count": 11,
+      "complex_mean_abs_p95_delta_s": 3.75
+    },
+    "key_tasks": {
+      "T03": {
+        "time_s": 11.743,
+        "p_exec_err": 0.0516,
+        "expected_error_cost": 0.5163,
+        "adhd_high_p95_s": 21.85
+      },
+      "T04": {
+        "time_s": 12.854,
+        "p_exec_err": 0.2998,
+        "expected_error_cost": 0.8993,
+        "adhd_high_p95_s": 23.8
+      },
+      "T05": {
+        "time_s": 4.505,
+        "p_exec_err": 0.0898,
+        "expected_error_cost": 0.8983,
+        "adhd_high_p95_s": 8.47
+      },
+      "T06": {
+        "time_s": 5.446,
+        "p_exec_err": 0.1692,
+        "expected_error_cost": 1.0153,
+        "adhd_high_p95_s": 10.28
+      },
+      "T10": {
+        "time_s": 18.743,
+        "p_exec_err": 0.0723,
+        "expected_error_cost": 0.5786,
+        "adhd_high_p95_s": 31.41
+      },
+      "T12": {
+        "time_s": 4.087,
+        "p_exec_err": 0.0077,
+        "expected_error_cost": 0.0772,
+        "adhd_high_p95_s": 6.75
+      },
+      "T17": {
+        "time_s": 5.204,
+        "p_exec_err": 0.0034,
+        "expected_error_cost": 0.0341,
+        "adhd_high_p95_s": 7.76
+      },
+      "T18": {
+        "time_s": 7.271,
+        "p_exec_err": 0.1508,
+        "expected_error_cost": 0.1508,
+        "adhd_high_p95_s": 14.44
+      },
+      "T20": {
+        "time_s": 9.536,
+        "p_exec_err": 0.2188,
+        "expected_error_cost": 0.4375,
+        "adhd_high_p95_s": 18.84
+      }
+    }
+  },
+  "P1_balanced_pure": {
+    "description_zh": "仅 P1 布局（L5281 平衡布局，现状顶栏不改）",
+    "neurotypical": {
+      "J1_time_s": 3.8752,
+      "J2_err_cost": 0.12131,
+      "J3_seev_delay_s": 7.51,
+      "t05_miss_60s": 0.0001,
+      "delta_J1_pct": -16.81,
+      "delta_J2_pct": -33.04,
+      "delta_J3_pct": -87.79
+    },
+    "adhd_high": {
+      "J1_time_s": 4.6178,
+      "J2_err_cost": 0.12644,
+      "J3_seev_delay_s": 16.07,
+      "t05_miss_60s": 0.0185,
+      "delta_J1_pct": -21.51,
+      "delta_J2_pct": -40.84,
+      "delta_J3_pct": -93.09,
+      "complex_tasks_count": 8,
+      "complex_mean_abs_p95_delta_s": 1.81
+    },
+    "key_tasks": {
+      "T03": {
+        "time_s": 4.913,
+        "p_exec_err": 0.0167,
+        "expected_error_cost": 0.1673,
+        "adhd_high_p95_s": 8.0
+      },
+      "T04": {
+        "time_s": 5.675,
+        "p_exec_err": 0.1692,
+        "expected_error_cost": 0.5077,
+        "adhd_high_p95_s": 10.58
+      },
+      "T05": {
+        "time_s": 2.955,
+        "p_exec_err": 0.024,
+        "expected_error_cost": 0.2395,
+        "adhd_high_p95_s": 4.71
+      },
+      "T06": {
+        "time_s": 3.448,
+        "p_exec_err": 0.0969,
+        "expected_error_cost": 0.5812,
+        "adhd_high_p95_s": 6.07
+      },
+      "T10": {
+        "time_s": 13.059,
+        "p_exec_err": 0.0362,
+        "expected_error_cost": 0.2895,
+        "adhd_high_p95_s": 19.15
+      },
+      "T12": {
+        "time_s": 4.087,
+        "p_exec_err": 0.0274,
+        "expected_error_cost": 0.2744,
+        "adhd_high_p95_s": 8.27
+      },
+      "T17": {
+        "time_s": 5.029,
+        "p_exec_err": 0.0034,
+        "expected_error_cost": 0.0341,
+        "adhd_high_p95_s": 7.52
+      },
+      "T18": {
+        "time_s": 7.314,
+        "p_exec_err": 0.1508,
+        "expected_error_cost": 0.1508,
+        "adhd_high_p95_s": 14.25
+      },
+      "T20": {
+        "time_s": 4.896,
+        "p_exec_err": 0.1285,
+        "expected_error_cost": 0.257,
+        "adhd_high_p95_s": 8.99
+      }
+    }
+  },
+  "P0_plus_P1_balanced": {
+    "description_zh": "P0 + P1（L5281 6 面板平衡布局）",
+    "neurotypical": {
+      "J1_time_s": 3.876,
+      "J2_err_cost": 0.1192,
+      "J3_seev_delay_s": 6.37,
+      "t05_miss_60s": 0.0,
+      "delta_J1_pct": -16.8,
+      "delta_J2_pct": -34.2,
+      "delta_J3_pct": -89.64
+    },
+    "adhd_high": {
+      "J1_time_s": 4.6141,
+      "J2_err_cost": 0.12255,
+      "J3_seev_delay_s": 11.94,
+      "t05_miss_60s": 0.0041,
+      "delta_J1_pct": -21.57,
+      "delta_J2_pct": -42.66,
+      "delta_J3_pct": -94.87,
+      "complex_tasks_count": 7,
+      "complex_mean_abs_p95_delta_s": 1.92
+    },
+    "key_tasks": {
+      "T03": {
+        "time_s": 4.913,
+        "p_exec_err": 0.0167,
+        "expected_error_cost": 0.1673,
+        "adhd_high_p95_s": 8.06
+      },
+      "T04": {
+        "time_s": 5.675,
+        "p_exec_err": 0.1692,
+        "expected_error_cost": 0.5077,
+        "adhd_high_p95_s": 10.75
+      },
+      "T05": {
+        "time_s": 2.974,
+        "p_exec_err": 0.024,
+        "expected_error_cost": 0.2395,
+        "adhd_high_p95_s": 4.74
+      },
+      "T06": {
+        "time_s": 3.448,
+        "p_exec_err": 0.0969,
+        "expected_error_cost": 0.5812,
+        "adhd_high_p95_s": 6.06
+      },
+      "T10": {
+        "time_s": 13.059,
+        "p_exec_err": 0.0362,
+        "expected_error_cost": 0.2895,
+        "adhd_high_p95_s": 19.23
+      },
+      "T12": {
+        "time_s": 4.087,
+        "p_exec_err": 0.0077,
+        "expected_error_cost": 0.0772,
+        "adhd_high_p95_s": 6.8
+      },
+      "T17": {
+        "time_s": 5.128,
+        "p_exec_err": 0.0034,
+        "expected_error_cost": 0.0341,
+        "adhd_high_p95_s": 7.7
+      },
+      "T18": {
+        "time_s": 7.314,
+        "p_exec_err": 0.1508,
+        "expected_error_cost": 0.1508,
+        "adhd_high_p95_s": 14.39
+      },
+      "T20": {
+        "time_s": 4.896,
+        "p_exec_err": 0.1285,
+        "expected_error_cost": 0.257,
+        "adhd_high_p95_s": 9.06
+      }
+    }
+  },
+  "P0_plus_P1_compact5p": {
+    "description_zh": "P0 + P1（L3975 5 面板紧凑布局）",
+    "neurotypical": {
+      "J1_time_s": 4.0393,
+      "J2_err_cost": 0.13027,
+      "J3_seev_delay_s": 5.41,
+      "t05_miss_60s": 0.0,
+      "delta_J1_pct": -13.29,
+      "delta_J2_pct": -28.09,
+      "delta_J3_pct": -91.21
+    },
+    "adhd_high": {
+      "J1_time_s": 4.8661,
+      "J2_err_cost": 0.13769,
+      "J3_seev_delay_s": 10.07,
+      "t05_miss_60s": 0.0013,
+      "delta_J1_pct": -17.29,
+      "delta_J2_pct": -35.58,
+      "delta_J3_pct": -95.67,
+      "complex_tasks_count": 9,
+      "complex_mean_abs_p95_delta_s": 2.07
+    },
+    "key_tasks": {
+      "T03": {
+        "time_s": 7.168,
+        "p_exec_err": 0.033,
+        "expected_error_cost": 0.3302,
+        "adhd_high_p95_s": 12.68
+      },
+      "T04": {
+        "time_s": 5.675,
+        "p_exec_err": 0.1692,
+        "expected_error_cost": 0.5077,
+        "adhd_high_p95_s": 10.62
+      },
+      "T05": {
+        "time_s": 2.942,
+        "p_exec_err": 0.024,
+        "expected_error_cost": 0.2395,
+        "adhd_high_p95_s": 4.85
+      },
+      "T06": {
+        "time_s": 3.456,
+        "p_exec_err": 0.0969,
+        "expected_error_cost": 0.5812,
+        "adhd_high_p95_s": 6.02
+      },
+      "T10": {
+        "time_s": 13.066,
+        "p_exec_err": 0.0362,
+        "expected_error_cost": 0.2895,
+        "adhd_high_p95_s": 19.09
+      },
+      "T12": {
+        "time_s": 4.087,
+        "p_exec_err": 0.0077,
+        "expected_error_cost": 0.0772,
+        "adhd_high_p95_s": 6.76
+      },
+      "T17": {
+        "time_s": 5.123,
+        "p_exec_err": 0.0034,
+        "expected_error_cost": 0.0341,
+        "adhd_high_p95_s": 7.54
+      },
+      "T18": {
+        "time_s": 7.321,
+        "p_exec_err": 0.1508,
+        "expected_error_cost": 0.1508,
+        "adhd_high_p95_s": 14.24
+      },
+      "T20": {
+        "time_s": 4.896,
+        "p_exec_err": 0.1285,
+        "expected_error_cost": 0.257,
+        "adhd_high_p95_s": 9.01
+      }
+    }
+  },
+  "P0_plus_P1_watchlist": {
+    "description_zh": "P0 + P1（L5829 保留 Watchlist 6 面板布局）",
+    "neurotypical": {
+      "J1_time_s": 3.887,
+      "J2_err_cost": 0.1245,
+      "J3_seev_delay_s": 7.19,
+      "t05_miss_60s": 0.0001,
+      "delta_J1_pct": -16.56,
+      "delta_J2_pct": -31.28,
+      "delta_J3_pct": -88.31
+    },
+    "adhd_high": {
+      "J1_time_s": 4.6319,
+      "J2_err_cost": 0.13033,
+      "J3_seev_delay_s": 13.19,
+      "t05_miss_60s": 0.0072,
+      "delta_J1_pct": -21.27,
+      "delta_J2_pct": -39.02,
+      "delta_J3_pct": -94.33,
+      "complex_tasks_count": 7,
+      "complex_mean_abs_p95_delta_s": 1.96
+    },
+    "key_tasks": {
+      "T03": {
+        "time_s": 4.942,
+        "p_exec_err": 0.0167,
+        "expected_error_cost": 0.1673,
+        "adhd_high_p95_s": 8.15
+      },
+      "T04": {
+        "time_s": 5.703,
+        "p_exec_err": 0.1692,
+        "expected_error_cost": 0.5077,
+        "adhd_high_p95_s": 10.76
+      },
+      "T05": {
+        "time_s": 4.408,
+        "p_exec_err": 0.0898,
+        "expected_error_cost": 0.8983,
+        "adhd_high_p95_s": 8.32
+      },
+      "T06": {
+        "time_s": 3.449,
+        "p_exec_err": 0.0969,
+        "expected_error_cost": 0.5812,
+        "adhd_high_p95_s": 6.16
+      },
+      "T10": {
+        "time_s": 13.059,
+        "p_exec_err": 0.0362,
+        "expected_error_cost": 0.2895,
+        "adhd_high_p95_s": 19.03
+      },
+      "T12": {
+        "time_s": 4.087,
+        "p_exec_err": 0.0077,
+        "expected_error_cost": 0.0772,
+        "adhd_high_p95_s": 6.73
+      },
+      "T17": {
+        "time_s": 5.123,
+        "p_exec_err": 0.0034,
+        "expected_error_cost": 0.0341,
+        "adhd_high_p95_s": 7.58
+      },
+      "T18": {
+        "time_s": 7.321,
+        "p_exec_err": 0.1508,
+        "expected_error_cost": 0.1508,
+        "adhd_high_p95_s": 14.3
+      },
+      "T20": {
+        "time_s": 4.925,
+        "p_exec_err": 0.1285,
+        "expected_error_cost": 0.257,
+        "adhd_high_p95_s": 9.05
+      }
+    }
+  },
+  "P0_P1_P2": {
+    "description_zh": "P0 + P1（L5281）+ P2（分离 115 项 A 股分析快捷入口，+ 菜单 10 行结构化）",
+    "neurotypical": {
+      "J1_time_s": 3.8529,
+      "J2_err_cost": 0.1192,
+      "J3_seev_delay_s": 6.37,
+      "t05_miss_60s": 0.0,
+      "delta_J1_pct": -17.29,
+      "delta_J2_pct": -34.2,
+      "delta_J3_pct": -89.64
+    },
+    "adhd_high": {
+      "J1_time_s": 4.572,
+      "J2_err_cost": 0.12255,
+      "J3_seev_delay_s": 11.94,
+      "t05_miss_60s": 0.0041,
+      "delta_J1_pct": -22.29,
+      "delta_J2_pct": -42.66,
+      "delta_J3_pct": -94.87,
+      "complex_tasks_count": 7,
+      "complex_mean_abs_p95_delta_s": 1.65
+    },
+    "key_tasks": {
+      "T03": {
+        "time_s": 4.913,
+        "p_exec_err": 0.0167,
+        "expected_error_cost": 0.1673,
+        "adhd_high_p95_s": 8.13
+      },
+      "T04": {
+        "time_s": 5.675,
+        "p_exec_err": 0.1692,
+        "expected_error_cost": 0.5077,
+        "adhd_high_p95_s": 10.76
+      },
+      "T05": {
+        "time_s": 2.974,
+        "p_exec_err": 0.024,
+        "expected_error_cost": 0.2395,
+        "adhd_high_p95_s": 4.79
+      },
+      "T06": {
+        "time_s": 3.448,
+        "p_exec_err": 0.0969,
+        "expected_error_cost": 0.5812,
+        "adhd_high_p95_s": 6.14
+      },
+      "T10": {
+        "time_s": 13.059,
+        "p_exec_err": 0.0362,
+        "expected_error_cost": 0.2895,
+        "adhd_high_p95_s": 19.17
+      },
+      "T12": {
+        "time_s": 4.087,
+        "p_exec_err": 0.0077,
+        "expected_error_cost": 0.0772,
+        "adhd_high_p95_s": 6.76
+      },
+      "T17": {
+        "time_s": 5.128,
+        "p_exec_err": 0.0034,
+        "expected_error_cost": 0.0341,
+        "adhd_high_p95_s": 7.63
+      },
+      "T18": {
+        "time_s": 5.879,
+        "p_exec_err": 0.1508,
+        "expected_error_cost": 0.1508,
+        "adhd_high_p95_s": 11.4
+      },
+      "T20": {
+        "time_s": 4.896,
+        "p_exec_err": 0.1285,
+        "expected_error_cost": 0.257,
+        "adhd_high_p95_s": 8.93
+      }
+    }
+  },
+  "P0_P1_P2_P3": {
+    "description_zh": "P0 + P1（L5281）+ P2 + P3（合并 DockBook/WorkspaceQuickMenu 冗余顶栏控件）",
+    "neurotypical": {
+      "J1_time_s": 3.8518,
+      "J2_err_cost": 0.1192,
+      "J3_seev_delay_s": 6.37,
+      "t05_miss_60s": 0.0,
+      "delta_J1_pct": -17.32,
+      "delta_J2_pct": -34.2,
+      "delta_J3_pct": -89.64
+    },
+    "adhd_high": {
+      "J1_time_s": 4.5707,
+      "J2_err_cost": 0.12255,
+      "J3_seev_delay_s": 11.94,
+      "t05_miss_60s": 0.0041,
+      "delta_J1_pct": -22.31,
+      "delta_J2_pct": -42.66,
+      "delta_J3_pct": -94.87,
+      "complex_tasks_count": 4,
+      "complex_mean_abs_p95_delta_s": 1.92
+    },
+    "key_tasks": {
+      "T03": {
+        "time_s": 4.913,
+        "p_exec_err": 0.0167,
+        "expected_error_cost": 0.1673,
+        "adhd_high_p95_s": 8.1
+      },
+      "T04": {
+        "time_s": 5.675,
+        "p_exec_err": 0.1692,
+        "expected_error_cost": 0.5077,
+        "adhd_high_p95_s": 10.5
+      },
+      "T05": {
+        "time_s": 2.935,
+        "p_exec_err": 0.024,
+        "expected_error_cost": 0.2395,
+        "adhd_high_p95_s": 4.76
+      },
+      "T06": {
+        "time_s": 3.448,
+        "p_exec_err": 0.0969,
+        "expected_error_cost": 0.5812,
+        "adhd_high_p95_s": 6.04
+      },
+      "T10": {
+        "time_s": 13.059,
+        "p_exec_err": 0.0362,
+        "expected_error_cost": 0.2895,
+        "adhd_high_p95_s": 19.13
+      },
+      "T12": {
+        "time_s": 4.087,
+        "p_exec_err": 0.0077,
+        "expected_error_cost": 0.0772,
+        "adhd_high_p95_s": 6.78
+      },
+      "T17": {
+        "time_s": 5.09,
+        "p_exec_err": 0.0034,
+        "expected_error_cost": 0.0341,
+        "adhd_high_p95_s": 7.53
+      },
+      "T18": {
+        "time_s": 5.879,
+        "p_exec_err": 0.1508,
+        "expected_error_cost": 0.1508,
+        "adhd_high_p95_s": 11.27
+      },
+      "T20": {
+        "time_s": 4.896,
+        "p_exec_err": 0.1285,
+        "expected_error_cost": 0.257,
+        "adhd_high_p95_s": 9.08
+      }
+    }
+  }
+}
