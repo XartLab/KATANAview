@@ -65,10 +65,11 @@ export const CHAT_REPLY_OK = 'reply recorded'
 export const CHAT_REPLY_REJECTED = 'chat_reply rejected: no such chat conversation for this agent'
 export const UNKNOWN_RESOURCE = (uri: string) => `unknown resource: ${uri}`
 const chatInboxUri = (name: string) => `katana-chat://inbox/${name}`
-const noticeMeta = (uri: string, sessionId: string) => ({
+const noticeMeta = (uri: string, { sessionId, messageId }: Notice) => ({
   sessionId,
-  handle: `${uri}?sessionId=${encodeURIComponent(sessionId)}`,
+  handle: `${uri}?${new URLSearchParams({ sessionId, messageId }).toString()}`,
 })
+type Notice = { sessionId: string; messageId: string }
 
 // 同一 MCP 会话可以并发调工具。原始 POST 断开时，只取消这个请求里的调用。
 const requestSignal = new AsyncLocalStorage<AbortSignal>()
@@ -193,7 +194,7 @@ function plain(response: ServerResponse, status: number, body: unknown, headers:
 }
 
 function parseInboxUri(rawUri: string, baseUri: string) {
-  const query: { sessionId?: string; limit?: number } = {}
+  const query: { sessionId?: string; messageId?: string; limit?: number } = {}
   if (rawUri === baseUri) return query
   if (!rawUri.startsWith(`${baseUri}?`) || rawUri.includes('#')) return null
   const params = new URLSearchParams(rawUri.slice(baseUri.length + 1))
@@ -201,11 +202,15 @@ function parseInboxUri(rawUri: string, baseUri: string) {
   for (const [key, value] of params) {
     if (key === 'sessionId' && query.sessionId === undefined && value) {
       query.sessionId = value
+    } else if (key === 'messageId' && query.messageId === undefined && value) {
+      query.messageId = value
     } else if (key === 'limit' && query.limit === undefined && /^[1-9]\d*$/.test(value)) {
       query.limit = Number(value)
       if (!Number.isSafeInteger(query.limit)) return null
     } else return null
   }
+  // 消息 id 只在它那段对话里找。
+  if (query.messageId !== undefined && query.sessionId === undefined) return null
   return query
 }
 
@@ -221,11 +226,11 @@ function liveStream(session: McpSession) {
     : null
 }
 
-async function deliverUpdated(session: McpSession, uri: string, sessionId: string) {
+async function deliverUpdated(session: McpSession, uri: string, notice: Notice) {
   const stream = liveStream(session)
   if (!stream) return false
   const before = session.streamWriteFailures
-  await session.server.sendResourceUpdated({ uri, _meta: noticeMeta(uri, sessionId) })
+  await session.server.sendResourceUpdated({ uri, _meta: noticeMeta(uri, notice) })
   return liveStream(session) === stream && session.streamWriteFailures === before
 }
 
@@ -310,14 +315,15 @@ function buildMcpServer(service: McpService, scope: McpScope, who: Identity, ver
         name: `katana chat inbox for ${who.name}`,
         mimeType: 'application/json',
         description:
-          'Read the latest message. For the last 5 in chronological order, append ?limit=5 to the inbox URI or &limit=5 to a conversation handle.',
+          'Read the latest message. A notification handle reads exactly the message it announces (add &limit=5 for it and the 4 before it). For the latest 5 in chronological order, append ?limit=5 to the inbox URI.',
       },
     ],
   }))
-  server.setRequestHandler('resources/read', (read) => {
+  server.setRequestHandler('resources/read', async (read) => {
     const query = parseInboxUri(read.params.uri, uri)
     if (!query) throw new ProtocolError(INVALID_PARAMS, UNKNOWN_RESOURCE(read.params.uri))
-    const snapshot = mailbox.read(who.name, query.sessionId, query.limit)
+    if (query.messageId !== undefined) await mailbox.settled(query.messageId)
+    const snapshot = mailbox.read(who.name, query.sessionId, query.limit, query.messageId)
     return {
       contents: [{ uri: read.params.uri, mimeType: 'application/json', text: JSON.stringify(snapshot) }],
     }
@@ -344,7 +350,7 @@ function buildLegacySession(service: McpService, scope: McpScope, who: Identity,
     if (subscribe.params.uri !== uri) throw new ProtocolError(INVALID_PARAMS, UNKNOWN_RESOURCE(subscribe.params.uri))
     if (!session) throw new ProtocolError(INVALID_PARAMS, 'resources/subscribe needs a session')
     forgetDisconnected(service, who, session)
-    session.unsubscribe ??= mailbox.subscribe(who.name, ({ sessionId }) => deliverUpdated(session, uri, sessionId))
+    session.unsubscribe ??= mailbox.subscribe(who.name, (notice) => deliverUpdated(session, uri, notice))
     return {}
   })
   server.setRequestHandler('resources/unsubscribe', (unsubscribe) => {
@@ -514,9 +520,7 @@ export async function handleMcp(
         (stream) => {
           const id = Symbol()
           forgetDisconnected(service, who)
-          const unsubscribe = scope.mailbox.subscribe(who.name, ({ sessionId }) =>
-            stream.send(noticeMeta(uri, sessionId)),
-          )
+          const unsubscribe = scope.mailbox.subscribe(who.name, (notice) => stream.send(noticeMeta(uri, notice)))
           const connection = { id, ...who, stream, unsubscribe }
           response.once('close', () => cleanupSession(sessions, connection))
           registerConnection(sessions, connection)

@@ -63,7 +63,10 @@ describe('MCP 对话流', () => {
     expect((await call('POST', `${path}/prompt`, { message: '补充：这是回放，不是实盘' })).status).toBe(200)
     expect(mailbox.reply('desk', { sessionId, message: '先看成交量。' })).toBe(true)
     expect(mailbox.reply('desk', { sessionId, message: '再核对回放时钟。' })).toBe(true)
-    expect(notices).toEqual([{ sessionId }, { sessionId }])
+    expect(notices).toEqual([
+      { sessionId, messageId: expect.any(String) },
+      { sessionId, messageId: expect.any(String) },
+    ])
     expect(mailbox.read('desk', sessionId, 4).messages).toEqual([
       { sessionId, role: 'user', message: '解释这根放量柱', sentAt: 5000 },
       { sessionId, role: 'user', message: '补充：这是回放，不是实盘', sentAt: 5000 },

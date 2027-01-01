@@ -5,7 +5,7 @@
 
 **修订（2026-12-23）** [0064](./0064-service-runs-readonly-dataset-tools-headless.md) 只改无人值守运行的四个只读数据集工具，MCP 与写操作的执行边界照旧。
 
-**修订（对话）** 人在工作台里提问，服务通过 [MCP 资源订阅](../../user/agent-interface.md#mcp-信箱)通知 Agent 来读。对话存在服务里，`chat_reply` 直接往里添一条回复。
+**修订（对话）** 人在工作台里提问，服务通过 [MCP 资源订阅](../../user/agent-interface.md#mcp-信箱)通知 Agent 来读。对话存在服务里，`chat_reply` 直接往里添一条回复。每条通知指向它说的那一条消息（对话 ID 加消息 ID），积压的通知逐条读不漏、不重。信箱用自己的 SQLite 文件（`mcp/mailbox.ts` 打开），只存聊天文字，与交易库分开。
 
 **修订（2027-01-01）** MCP SDK 升级至分拆后的 v2 包，端点以 2026-07-28 无状态 POST / `subscriptions/listen` 为主；同一 `/mcp` 保留 2025-11-25 会话式传输。以下协议传输段落记录原设计，已被此修订覆盖；令牌、页面执行边界、队列与权限决定不变。
 

@@ -154,7 +154,8 @@ describe('MCP resources：chat 收件箱附加流（katana-chat://inbox/<令牌�
     await legacy.client.subscribeResource({ uri })
     const { sessionId } = (await startChat('alpha', '看这笔成交')).body.session
     await until(() => modern.updates.length === 1 && legacy.updates.length === 1, '两种协议的信箱通知')
-    const handle = `${uri}?sessionId=${sessionId}`
+    const handle = modern.updates[0]!.params._meta!.handle as string
+    expect(new URL(handle).searchParams.get('sessionId')).toBe(sessionId)
     expect(modern.updates[0]!.params).toMatchObject({ uri, _meta: { sessionId, handle } })
     expect(legacy.updates[0]!.params).toMatchObject({ uri, _meta: { sessionId, handle } })
     expect((await readStream(modern.client, handle)).messages).toMatchObject([{ message: '看这笔成交' }])
@@ -163,11 +164,12 @@ describe('MCP resources：chat 收件箱附加流（katana-chat://inbox/<令牌�
     })
     const answer = await modern.client.callTool({ name: 'chat_reply', arguments: { sessionId, message: '已核对' } })
     expect(answer.isError).toBe(false)
-    expect((await readStream(legacy.client, handle)).messages).toMatchObject([{ role: 'assistant', message: '已核对' }])
-    expect((await readStream(modern.client, `${handle}&limit=2`)).messages.map((m) => m.message)).toEqual([
-      '看这笔成交',
-      '已核对',
+    expect((await readStream(legacy.client, `${uri}?sessionId=${sessionId}`)).messages).toMatchObject([
+      { role: 'assistant', message: '已核对' },
     ])
+    expect(
+      (await readStream(modern.client, `${uri}?sessionId=${sessionId}&limit=2`)).messages.map((m) => m.message),
+    ).toEqual(['看这笔成交', '已核对'])
     await ui('POST', '/mcp/tokens', { name: 'alpha' })
     expect(await sub.closed).toBe('graceful')
     expect(modern.updates).toHaveLength(1)
@@ -235,10 +237,13 @@ describe('MCP resources：chat 收件箱附加流（katana-chat://inbox/<令牌�
     await client.callTool({ name: 'chat_reply', arguments: { sessionId, message: '第一答' } })
     await promptChat(sessionId, '追问')
     await startChat('alpha', '另一段对话')
+    await until(() => updates.length === 3, '追问与另一段对话的通知')
+    const asked = updates[1]!.params._meta!.handle as string
     const messages = async (target: string) => (await readStream(client, target)).messages.map((m) => m.message)
-    expect(await messages(handle)).toEqual(['追问'])
+    expect(await messages(handle)).toEqual(['第一问'])
+    expect(await messages(asked)).toEqual(['追问'])
     expect(await messages(uri)).toEqual(['另一段对话'])
-    expect(await messages(`${handle}&limit=2`)).toEqual(['第一答', '追问'])
+    expect(await messages(`${asked}&limit=2`)).toEqual(['第一答', '追问'])
     expect(await messages(`${uri}?limit=2`)).toEqual(['追问', '另一段对话'])
     expect(await messages(`${uri}?limit=10&sessionId=${sessionId}`)).toEqual(['第一问', '第一答', '追问'])
   })
@@ -257,6 +262,8 @@ describe('MCP resources：chat 收件箱附加流（katana-chat://inbox/<令牌�
       'sessionId=&limit=2',
       'sessionId=a&sessionId=b',
       'sessionId=a&other=2',
+      'messageId=a',
+      'sessionId=a&messageId=',
     ]) {
       await expect(client.readResource({ uri: `katana-chat://inbox/alpha?${query}` })).rejects.toMatchObject({
         code: -32602,
@@ -285,7 +292,7 @@ describe('MCP resources：chat 收件箱附加流（katana-chat://inbox/<令牌�
     const meta = first._meta as Record<string, unknown> | undefined
     expect(meta).toEqual({
       sessionId: started.sessionId,
-      handle: `katana-chat://inbox/alpha?sessionId=${started.sessionId}`,
+      handle: expect.stringContaining(`katana-chat://inbox/alpha?sessionId=${started.sessionId}&messageId=`),
     })
     const viaHandle = await readStream(a.client, meta!.handle as string)
     expect(viaHandle.messages.map((m) => [m.role, m.message])).toEqual([['user', 'for alpha']])
@@ -295,13 +302,15 @@ describe('MCP resources：chat 收件箱附加流（katana-chat://inbox/<令牌�
     expect((await readStream(a.client, 'katana-chat://inbox/alpha?limit=2')).messages).toHaveLength(2)
     expect(otherConversation.sessionId).not.toBe(started.sessionId)
     expect(b.updates).toHaveLength(1)
-    // 追问沿用同一个句柄。
+    // 追问给自己的句柄，旧句柄还指着第一条。
     const prompted = await promptChat(started.sessionId, 'and another')
     expect(prompted.status).toBe(200)
     await until(() => a.updates.length >= 3, '同一会话第二次 resources/updated')
     const meta2 = a.updates[2]!.params._meta as Record<string, unknown>
-    expect(meta2).toEqual({ sessionId: started.sessionId, handle: meta!.handle })
-    expect((await readStream(a.client, meta!.handle as string)).messages.map((m) => m.message)).toEqual(['and another'])
+    expect(meta2.sessionId).toBe(started.sessionId)
+    expect(meta2.handle).not.toBe(meta!.handle)
+    expect((await readStream(a.client, meta2.handle as string)).messages.map((m) => m.message)).toEqual(['and another'])
+    expect((await readStream(a.client, meta!.handle as string)).messages).toEqual(viaHandle.messages)
     await a.client.unsubscribeResource({ uri: 'katana-chat://inbox/alpha' })
     const before = mailbox.read('alpha')
     const rejected = await promptChat(started.sessionId, 'after unsubscribe')
@@ -408,6 +417,58 @@ describe('MCP resources：chat 收件箱附加流（katana-chat://inbox/<令牌�
   })
 })
 
+describe('通知指向它说的那一条消息', () => {
+  const uri = 'katana-chat://inbox/alpha'
+  const handleOf = (update: ResourceUpdatedNotification) => update.params._meta!.handle as string
+
+  it.each(['modern', 'legacy'] as const)('积压的两条通知依次读到两条问题，重读第一条还是第一条（%s）', async (era) => {
+    const { connect, issue, startChat, promptChat } = await boot()
+    const { client, updates } = await connect(await issue('alpha'), era)
+    if (era === 'modern') await client.listen({ resourceSubscriptions: [uri] })
+    else await client.subscribeResource({ uri })
+    const { sessionId } = (await startChat('alpha', '分析这笔成交')).body.session as { sessionId: string }
+    expect((await promptChat(sessionId, '补充，这是回放账户')).status).toBe(200)
+    await until(() => updates.length === 2, '两条通知')
+    const messages = async (target: string) => (await readStream(client, target)).messages.map((m) => m.message)
+    expect(await messages(handleOf(updates[0]!))).toEqual(['分析这笔成交'])
+    expect(await messages(handleOf(updates[1]!))).toEqual(['补充，这是回放账户'])
+    expect(await messages(handleOf(updates[0]!))).toEqual(['分析这笔成交'])
+    expect(await messages(`${handleOf(updates[1]!)}&limit=5`)).toEqual(['分析这笔成交', '补充，这是回放账户'])
+  })
+
+  it('发送失败时，在线客户端按收到的通知读不到任何消息，读不成上一条', async () => {
+    const { connect, issue, startChat, promptChat } = await boot()
+    const alpha = await issue('alpha')
+    const online = await connect(alpha, 'modern')
+    const leaving = await connect(alpha)
+    await online.client.listen({ resourceSubscriptions: [uri] })
+    await leaving.client.subscribeResource({ uri })
+    const { sessionId } = (await startChat('alpha', 'first')).body.session as { sessionId: string }
+    await until(() => online.updates.length === 1, '第一条通知')
+    await leaving.client.close().catch(() => undefined)
+    expect(await promptChat(sessionId, 'second')).toMatchObject({ status: 503 })
+    await until(() => online.updates.length === 2, '失败那次发给在线客户端的通知')
+    expect((await readStream(online.client, handleOf(online.updates[1]!))).messages).toEqual([])
+  })
+
+  it('另一个订阅者还没收完时就来读：等投递有结果再回，不回空', async () => {
+    const { connect, issue, startChat, promptChat, mailbox } = await boot()
+    const { client, updates } = await connect(await issue('alpha'), 'modern')
+    await client.listen({ resourceSubscriptions: [uri] })
+    const { sessionId } = (await startChat('alpha', 'first')).body.session as { sessionId: string }
+    await until(() => updates.length === 1, '第一条通知')
+    let release = (_sent: boolean) => {}
+    mailbox.subscribe('alpha', () => new Promise<boolean>((resolve) => (release = resolve)))
+    const sent = promptChat(sessionId, 'second')
+    await until(() => updates.length === 2, '第二条通知')
+    const read = readStream(client, handleOf(updates[1]!))
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    release(true)
+    expect((await read).messages.map((m) => m.message)).toEqual(['second'])
+    expect((await sent).status).toBe(200)
+  })
+})
+
 describe('发送门：没订/流断/多订阅者部分失败都不留消息（不重试、只官方 SDK 传输）', () => {
   it('start 时没人订阅 → 503 not_subscribed 且没有消息、没有空会话；订阅后同一发送 200 且通知可读', async () => {
     const { connect, issue, startChat, listChats, mailbox } = await boot()
@@ -425,7 +486,7 @@ describe('发送门：没订/流断/多订阅者部分失败都不留消息（�
     expect(await listChats('alpha')).toHaveLength(1)
     await until(() => a.updates.length >= 1, '订阅者收到通知')
     const handle = (a.updates[0]!.params._meta as Record<string, unknown>).handle as string
-    expect(handle).toBe(`katana-chat://inbox/alpha?sessionId=${sessionId}`)
+    expect(handle).toContain(`katana-chat://inbox/alpha?sessionId=${sessionId}&messageId=`)
     expect((await readStream(a.client, handle)).messages.map((m) => m.message)).toEqual(['now listening'])
   })
 

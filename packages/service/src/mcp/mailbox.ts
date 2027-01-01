@@ -16,8 +16,8 @@ const renameBody = z.strictObject({ title: z.string() })
 /** 与 /mcp 相同的 HTTP 请求体预算，包含 JSON 外壳。不限制会话条数、字符数或会话数。 */
 export const MCP_BODY_BYTES = 1024 * 1024
 
-type ChatNotice = { sessionId: string }
-type Entry = ChatNotice & { role: 'user' | 'assistant'; message: string; sentAt: number }
+type ChatNotice = { sessionId: string; messageId: string }
+type Entry = { sessionId: string; role: 'user' | 'assistant'; message: string; sentAt: number }
 type Owner = { name: string; createdAt: number }
 type Subscriber = (change: ChatNotice) => boolean | Promise<boolean>
 type DeliveryFailure = { ok: false; error: 'not_subscribed' | 'stream_disconnected' | 'notification_failed' }
@@ -27,7 +27,10 @@ export type Mailbox = {
   subscribe(name: string, listener: Subscriber): () => void
 
   dispose(): void
-  read(name: string, sessionId?: string, limit?: number): { messages: Entry[] }
+  /** 带 messageId：那一条和它之前的，共 limit 条；那条没写成就是空。 */
+  read(name: string, sessionId?: string, limit?: number, messageId?: string): { messages: Entry[] }
+  /** 那条消息的投递有了结果（写进了库或放弃了）才 resolve。 */
+  settled(messageId: string): Promise<void>
   reply(name: string, input: unknown): boolean
   start(name: string, createdAt: number, text: string): Promise<StartResult>
   owner(sessionId: string): Owner | null
@@ -61,13 +64,14 @@ export function createMailbox({
     CREATE INDEX IF NOT EXISTS by_recipient ON threads(name, issued);
     CREATE TABLE IF NOT EXISTS messages (
       rowid INTEGER PRIMARY KEY AUTOINCREMENT,
+      id TEXT NOT NULL UNIQUE,
       sessionId TEXT NOT NULL REFERENCES threads(sessionId) ON DELETE CASCADE,
       role TEXT NOT NULL, message TEXT NOT NULL, sentAt INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS by_thread ON messages(sessionId, rowid);
   `)
   const find = db.prepare('SELECT name, issued AS createdAt FROM threads WHERE sessionId = ?')
-  const insert = db.prepare('INSERT INTO messages(sessionId, role, message, sentAt) VALUES (?, ?, ?, ?)')
+  const insert = db.prepare('INSERT INTO messages(id, sessionId, role, message, sentAt) VALUES (?, ?, ?, ?, ?)')
   const latest = db.prepare('SELECT MAX(rowid) AS revision FROM messages WHERE sessionId = ?')
   const history = db.prepare('SELECT role, message, sentAt FROM messages WHERE sessionId = ? ORDER BY rowid')
   const recentForRecipient =
@@ -75,12 +79,28 @@ export function createMailbox({
     WHERE name = ? AND issued = ? ORDER BY messages.rowid DESC LIMIT ?`)
   const recentForThread = db.prepare(`SELECT sessionId, role, message, sentAt FROM messages
     WHERE sessionId = ? ORDER BY rowid DESC LIMIT ?`)
+  const upTo = db.prepare(`SELECT sessionId, role, message, sentAt FROM messages
+    WHERE sessionId = ? AND rowid <= (SELECT rowid FROM messages WHERE sessionId = ? AND id = ?)
+    ORDER BY rowid DESC LIMIT ?`)
   const subscribers = new Map<string, Set<Subscriber>>()
-  // 通知只含对话地址。先写通知流，再同步写库，失败的消息从未对读者可见。
-  const deliver = async (name: string, sessionId: string): Promise<DeliveryResult> => {
+  const inFlight = new Map<string, Promise<void>>()
+  // 通知早于写库发出：这段时间里来读这条消息的人在 settled 上等结果。
+  const sending = async <T>(run: (messageId: string) => Promise<T>): Promise<T> => {
+    const messageId = randomUUID()
+    const done = Promise.withResolvers<void>()
+    inFlight.set(messageId, done.promise)
+    try {
+      return await run(messageId)
+    } finally {
+      inFlight.delete(messageId)
+      done.resolve()
+    }
+  }
+  // 通知只含对话与消息地址。先写通知流，再同步写库，失败的消息从未对读者可见；它的 id 也不会再给别的消息。
+  const deliver = async (name: string, sessionId: string, messageId: string): Promise<DeliveryResult> => {
     const listeners = subscribers.get(name)
     if (!listeners?.size) return { ok: false, error: 'not_subscribed' }
-    const change = { sessionId }
+    const change = { sessionId, messageId }
     try {
       const results = await Promise.all(Array.from(listeners, (listener) => Promise.resolve(listener(change))))
       if (results.some((sent) => !sent)) return { ok: false, error: 'stream_disconnected' }
@@ -93,7 +113,8 @@ export function createMailbox({
     const row = find.get(sessionId) as Owner | undefined
     return row && tokens.version(row.name) === row.createdAt ? row : null
   }
-  const append = (sessionId: string, role: Entry['role'], text: string) => insert.run(sessionId, role, text, now())
+  const append = (sessionId: string, role: Entry['role'], text: string, id: string = randomUUID()) =>
+    insert.run(id, sessionId, role, text, now())
   return {
     subscribe(name: string, listener: Subscriber) {
       let set = subscribers.get(name)
@@ -112,10 +133,15 @@ export function createMailbox({
       subscribers.clear()
       db.close()
     },
-    read(name, sessionId, limit = 1) {
+    settled: (messageId) => inFlight.get(messageId) ?? Promise.resolve(),
+    read(name, sessionId, limit = 1, messageId) {
       if (sessionId !== undefined) {
         if (owner(sessionId)?.name !== name) return { messages: [] }
-        return { messages: recentForThread.all(sessionId, limit).reverse() as Entry[] }
+        const rows =
+          messageId === undefined
+            ? recentForThread.all(sessionId, limit)
+            : upTo.all(sessionId, sessionId, messageId, limit)
+        return { messages: rows.reverse() as Entry[] }
       }
       const version = tokens.version(name)
       if (version === null) return { messages: [] }
@@ -127,29 +153,33 @@ export function createMailbox({
       append(parsed.data.sessionId, 'assistant', parsed.data.message)
       return true
     },
-    async start(name: string, createdAt: number, text: string) {
-      const sessionId = randomUUID()
-      const outcome = await deliver(name, sessionId)
-      if (!outcome.ok) return outcome
-      if (!db.isOpen || tokens.version(name) !== createdAt) return { ok: false, error: 'notification_failed' }
-      db.exec('BEGIN IMMEDIATE')
-      try {
-        db.prepare('INSERT INTO threads(sessionId, name, issued) VALUES (?, ?, ?)').run(sessionId, name, createdAt)
-        append(sessionId, 'user', text)
-        db.exec('COMMIT')
-      } catch (error) {
-        db.exec('ROLLBACK')
-        throw error
-      }
-      return { ok: true, wsId: name, sessionId }
+    start(name: string, createdAt: number, text: string) {
+      return sending<StartResult>(async (messageId) => {
+        const sessionId = randomUUID()
+        const outcome = await deliver(name, sessionId, messageId)
+        if (!outcome.ok) return outcome
+        if (!db.isOpen || tokens.version(name) !== createdAt) return { ok: false, error: 'notification_failed' }
+        db.exec('BEGIN IMMEDIATE')
+        try {
+          db.prepare('INSERT INTO threads(sessionId, name, issued) VALUES (?, ?, ?)').run(sessionId, name, createdAt)
+          append(sessionId, 'user', text, messageId)
+          db.exec('COMMIT')
+        } catch (error) {
+          db.exec('ROLLBACK')
+          throw error
+        }
+        return { ok: true, wsId: name, sessionId }
+      })
     },
     owner,
-    async prompt(name: string, sessionId: string, text: string) {
-      const outcome = await deliver(name, sessionId)
-      if (!outcome.ok) return outcome
-      if (!db.isOpen || owner(sessionId)?.name !== name) return { ok: false, error: 'notification_failed' }
-      append(sessionId, 'user', text)
-      return outcome
+    prompt(name: string, sessionId: string, text: string) {
+      return sending<DeliveryResult>(async (messageId) => {
+        const outcome = await deliver(name, sessionId, messageId)
+        if (!outcome.ok) return outcome
+        if (!db.isOpen || owner(sessionId)?.name !== name) return { ok: false, error: 'notification_failed' }
+        append(sessionId, 'user', text, messageId)
+        return outcome
+      })
     },
     snapshot(name: string, sessionId: string, previous?: number) {
       const { revision } = latest.get(sessionId) as { revision: number }

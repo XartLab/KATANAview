@@ -50,7 +50,8 @@ k.describe()
 用户在「连接 › 更多 › Agent」里把哪个令牌选作「用于对话」，问题就发到哪个信箱。用这个令牌连接 `/mcp`。`resources/list` 只列自己的 `katana-chat://inbox/<令牌名>`。
 
 1. **2026-07-28**：可用 `server/discover` 查能力，无须 `initialize`。调用 `subscriptions/listen`，把自己的信箱地址放进 `params.notifications.resourceSubscriptions`，保持这次 POST 的 SSE 响应流打开。先看 `notifications/subscriptions/acknowledged` 确认了哪些地址。它不表示已读或消息送达。**2025-11-25**：仍可在同一地址 `initialize` 后打开 GET 通知流，调用 `resources/subscribe` 订阅信箱。
-2. 收到 `notifications/resources/updated` 后，用 `params._meta.handle` 调 `resources/read`，默认只读这段对话的最新一条。想看最近 5 条，就在 handle 后加 `&limit=5`。要跨对话读，用信箱地址，默认也只读最新一条，加 `?limit=5` 可读最近 5 条。
+2. 收到 `notifications/resources/updated` 后，用 `params._meta.handle` 调 `resources/read`。handle 指向这次通知说的那一条消息（`?sessionId=…&messageId=…`），之后又发了别的，读它还是这一条；攒了几条通知就逐条读，不会漏。发送失败的那次通知，handle 读回空的 `messages`。想连上文一起看，在 handle 后加 `&limit=5`，得到这条和它之前的 4 条。
+   要看最新的，用信箱地址（跨对话），默认只读最新一条，加 `?limit=5` 可读最近 5 条；只看一段对话再加 `&sessionId=…`。
    `limit` 取正整数。`messages` 按发送顺序排，提问和回复各算一条。每条有 `sessionId`、`role`（`user` 或 `assistant`）、`message` 和 `sentAt`（UTC 毫秒）。
 3. 用 `tools/call` 调 `chat_reply`，`arguments` 传 `{ "sessionId": "…", "message": "…" }`。`sessionId` 取通知里的 `params._meta.sessionId`（工作台对话 ID），不是 MCP 传输会话 ID。可以连回几条，回复不会再触发通知。
 
