@@ -8,6 +8,7 @@
 
 /* Topbar：照 OpenMarket 顶栏。比工作区暗一级；工作区标签 32 高 · 上圆角 8 · 当前标签亮底 + 顶部 1px 高光，贴底；其余按钮是透明的 28 高小键 */
 .kc-topbar {
+  --workspace-control-height: var(--k-size-row, 28px);
   display: flex;
   align-items: flex-end;
   gap: 4px;
@@ -23,6 +24,16 @@
 }
 .kc-topbar > * {
   margin-bottom: 4px;
+}
+.kc-topbar > button,
+.kc-topbar .kc-pinned-tool,
+.kc-topbar .kc-tab-add,
+.kc-topbar .kc-tab-shell {
+  height: var(--workspace-control-height);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-topbar .kc-dock-caption {
+  font: inherit;
 }
 /* 主菜单（#397）：版本信息块是灰字、不可点；工作区行右端的「在新窗口打开」只在悬停或键盘走到这一行时出现（外链行的颜色在包的 theme/menu.css）。 */
 .kc-menu-info {
@@ -319,7 +330,7 @@
   white-space: pre-wrap;
 }
 .kc-topbar > .kc-workspaces {
-  margin-bottom: 0;
+  margin-bottom: 4px;
 }
 .kc-menu-trigger {
   position: relative;
@@ -389,29 +400,29 @@
   display: flex;
   align-items: center;
   flex: 0 0 auto;
-  height: 32px;
   min-width: 112px;
   max-width: 148px;
   padding: 0 4px 0 8px;
-  border-radius: 8px 8px 0 0;
+  border-radius: var(--radius-control);
   color: var(--ink-300);
   background: transparent;
   transition:
     color var(--dur-hover) var(--ease-hover),
     background-color var(--dur-hover) var(--ease-hover);
 }
-.kc-tab-shell::after {
+.kc-tab-shell:not(.active):not(:hover) + .kc-tab-shell:not(.active):not(:hover)::before {
   content: '';
   position: absolute;
-  inset: auto 8px 0;
-  height: 2px;
-  pointer-events: none;
-  background: var(--accent);
+  inset: 25% auto 25% 0;
+  border-inline-start: 1px solid var(--alpha-white-10);
+}
+.kc-tab-shell:not(.active, :hover, :focus-within) .kc-tab-close {
   opacity: 0;
-  transform: scaleX(0.8);
-  transition:
-    opacity var(--dur-hover) var(--ease-hover),
-    transform var(--dur-snappy) var(--ease-snappy);
+}
+@media (hover: none) {
+  .kc-tab-shell:not(.active, :hover, :focus-within) .kc-tab-close {
+    opacity: 1;
+  }
 }
 .kc-tab-shell:hover {
   color: var(--ink-200);
@@ -454,7 +465,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font: var(--text-data) var(--font-sans);
-  line-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 .kc-tab-market {
   color: var(--ink-300);
@@ -467,25 +480,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.kc-tab-close {
-  display: grid;
-  place-items: center;
-  flex: 0 0 20px;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-inner);
-  background: transparent;
-  color: var(--ink-300);
-}
-.kc-tab-close svg.lucide {
-  width: 12px;
-  height: 12px;
-}
-.kc-tab-close:hover:not(:disabled) {
-  color: var(--ink-100);
-  background: var(--alpha-white-5);
+.kc-tab-close.k-icon-btn {
+  flex: none;
 }
 .kc-tab-rename {
   display: flex;
@@ -924,6 +920,10 @@
   min-width: 0;
   min-height: 0;
 }
+.kc-pane-slot > .k-float-root,
+.kc-pane-slot > .k-float-root > .k-float-slot {
+  display: contents;
+}
 .kc-workspace-canvas.is-single-pane .kc-split-branch {
   display: block;
 }
@@ -956,15 +956,23 @@
   overflow: hidden;
 }
 /* 收起或移到浮窗的一边不占地方，另一边填满 */
-.kc-split-branch:has(> .kc-split-child[hidden]) {
+.kc-split-branch:has(> .kc-split-child[data-collapsed]) {
   display: block;
-  & > .kc-split-child[hidden],
+  & > .kc-split-child[data-collapsed],
   & > .kc-splitter {
     display: none;
   }
   & > .kc-split-child {
     height: 100%;
   }
+}
+/* 页内浮窗在顶层绘制，但任何祖先 display:none 仍会隐藏它。收起原格时只让它退出排版。 */
+.kc-workspace-canvas .kc-split-branch > .kc-split-child[data-collapsed]:has(.k-float-layer),
+.kc-workspace-canvas.is-single-pane .kc-split-child:not(:has(.kc-pane-slot.is-expanded)):has(.k-float-layer) {
+  display: block;
+  position: absolute;
+  width: 0;
+  height: 0;
 }
 .kc-split-row > .kc-split-child:first-child {
   grid-column: 1;

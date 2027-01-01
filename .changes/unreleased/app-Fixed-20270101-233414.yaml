@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Workspaces.** Open blank tabs in the current window, rearrange mixed panels together and keep floating panes in view.'
+time: 2027-01-01T23:34:14.933736+08:00

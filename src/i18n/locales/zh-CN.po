@@ -7709,6 +7709,10 @@ msgstr "仅 https，{PLACEHOLDER_LIST} 换为联动品种"
 msgid "仅 QMT 登模拟账户才勾：登真账户误勾会下真单"
 msgstr "仅 QMT 登模拟账户才勾：登真账户误勾会下真单"
 
+#: src/shell/menus/LayoutMenu.tsx
+msgid "仅排列图表"
+msgstr "仅排列图表"
+
 #: src/connections/connect/connection-summary.ts
 msgid "仅行情 · 账户未配置"
 msgstr "仅行情 · 账户未配置"
@@ -14421,10 +14425,6 @@ msgstr "定义里有网址：分析组件不取外部地址，数据只走平台
 msgid "定位到 {label} {symbol}"
 msgstr "定位到 {label} {symbol}"
 
-#: src/workspace/pane/FloatingPane.tsx
-msgid "定位浮窗"
-msgstr "定位浮窗"
-
 #: src/analysis/script/strategy-labels.ts
 msgid "定向布林带策略"
 msgstr "定向布林带策略"
@@ -15000,6 +15000,10 @@ msgstr "嵌一个 https 网页，只做参考：网址可带联动品种的代�
 msgid "工作区"
 msgstr "工作区"
 
+#: src/shell/menus/LayoutMenu.tsx
+msgid "工作区 · {paneCount} 个窗格"
+msgstr "工作区 · {paneCount} 个窗格"
+
 #: src/connections/agent/agent-permissions.ts
 msgid "工作区、面板、新面板目录、自选、收藏、提醒、数据集"
 msgstr "工作区、面板、新面板目录、自选、收藏、提醒、数据集"
@@ -15026,6 +15030,11 @@ msgstr "工作区已满，请关闭一个标签后重试"
 #: src/shell/App.tsx
 msgid "工作区市场"
 msgstr "工作区市场"
+
+#: src/shell/menus/LayoutMenu.tsx
+msgctxt "tooltip"
+msgid "工作区布局与多图排列"
+msgstr "工作区布局与多图排列"
 
 #: src/shell/workspace/pane-full-notice.ts
 msgid "工作区开满了，新建不了"
@@ -16147,11 +16156,6 @@ msgstr "市场高度、首板与 2 板以上家数、晋级率、梯队完整度
 #: src/shell/menus/QuickSearch.tsx
 msgid "布局"
 msgstr "布局"
-
-#: src/shell/menus/LayoutMenu.tsx
-msgctxt "tooltip"
-msgid "布局：多图排列"
-msgstr "布局：多图排列"
 
 #: src/workspace/templates/pack-boards.ts
 msgid "布局不合规：要跟导出格式一样（panes、tree 等），面板 id、种类和设置也要合规"
@@ -17672,10 +17676,6 @@ msgstr "打开：{0}"
 #: src/shell/workspace/WorkspaceInUse.tsx
 msgid "打开「{0}」"
 msgstr "打开「{0}」"
-
-#: src/shell/menus/DayBoardButton.tsx
-msgid "打开「盘前盘中盘后」，按北京时间落在对应的一页"
-msgstr "打开「盘前盘中盘后」，按北京时间落在对应的一页"
 
 #: src/router.tsx
 msgid "打开最近的工作区"
@@ -20040,6 +20040,10 @@ msgstr "新建提醒…"
 msgid "新建的"
 msgstr "新建的"
 
+#: src/shell/menus/AddMenu.tsx
+msgid "新建空白标签"
+msgstr "新建空白标签"
+
 #: src/shell/settings/PageEditor.tsx
 msgid "新建自建页面"
 msgstr "新建自建页面"
@@ -20065,10 +20069,6 @@ msgstr "新数量不能小于已成交的量"
 #: src/analysis/cycle-tools.ts
 msgid "新晋"
 msgstr "新晋"
-
-#: src/shell/menus/AddMenu.tsx
-msgid "新标签"
-msgstr "新标签"
 
 #: src/shell/connections/SourcesImport.tsx
 msgid "新标识"
@@ -20109,10 +20109,6 @@ msgstr "新画的线没处放：打开这个工作区的全局画图同步，或
 #: src/ui/DiffMark.tsx
 msgid "新的那份里没有这一条"
 msgstr "新的那份里没有这一条"
-
-#: src/shell/menus/AddMenu.tsx
-msgid "新窗口"
-msgstr "新窗口"
 
 #: src/analysis/adapters/CnEventsView.tsx
 #: src/analysis/adapters/EventCalendarView.tsx
@@ -20876,6 +20872,10 @@ msgstr "暂停"
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "暂停"
 msgstr "暂停"
+
+#: src/shell/menus/LayoutMenu.tsx
+msgid "暂无对应格数的预设"
+msgstr "暂无对应格数的预设"
 
 #: src/analysis/adapters/BoardRelayView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
@@ -22296,10 +22296,6 @@ msgstr "标签（错误类型）只能在界面上建、改、删"
 #: src/shell/App.tsx
 msgid "标签名称"
 msgstr "标签名称"
-
-#: src/shell/menus/DayBoardButton.tsx
-msgid "标签已满，关掉一个再打开"
-msgstr "标签已满，关掉一个再打开"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/journal-and-batches.ts
@@ -24884,10 +24880,6 @@ msgstr "浏览器拒绝了通知：在浏览器的网站设置里允许以后再
 msgid "浏览器要先在页面任意处点一下或按一个键才肯出声，刚才 {0} 条没有念"
 msgstr "浏览器要先在页面任意处点一下或按一个键才肯出声，刚才 {0} 条没有念"
 
-#: src/workspace/pane/FloatingPane.tsx
-msgid "浮窗被拦截，请允许此站点打开弹窗"
-msgstr "浮窗被拦截，请允许此站点打开弹窗"
-
 #: src/analysis/tool-groups.ts
 msgid "海外"
 msgstr "海外"
@@ -26650,14 +26642,6 @@ msgstr "看涨吞没标在低点下方，看跌吞没标在高点上方；不看
 msgid "看的是联动组当前的板块（概念名，或行业的前一两级）。连板是当天的连续涨停天数，没涨停写 0；停牌的涨跌幅写「—」。"
 msgstr "看的是联动组当前的板块（概念名，或行业的前一两级）。连板是当天的连续涨停天数，没涨停写 0；停牌的涨跌幅写「—」。"
 
-#: src/shell/menus/DayBoardButton.tsx
-msgid "看盘"
-msgstr "看盘"
-
-#: src/shell/menus/DayBoardButton.tsx
-msgid "看盘：打开「盘前盘中盘后」"
-msgstr "看盘：打开「盘前盘中盘后」"
-
 #: src/analysis/ashare-tools.ts
 msgid "看联动组当前品种（在「龙虎榜」点一行或在工具条上选）。同一天几条上榜原因（如日涨幅偏离、连续三日累计偏离）各有一份买入前五、卖出前五，按原因分组，组头写那份榜买入前五与卖出前五的合计；按「累计偏离」上榜的是多日合计。机构专用席位上游不给具体机构。「近三月上榜」= 该营业部近三月买入个股的上榜次数，「3 日上涨率」= 所买个股上榜后 3 天上涨概率（东方财富给的）；机构、北向这两个数是全部合计，只看营业部的有意义。数据：东方财富公开网页接口（非官方）。"
 msgstr "看联动组当前品种（在「龙虎榜」点一行或在工具条上选）。同一天几条上榜原因（如日涨幅偏离、连续三日累计偏离）各有一份买入前五、卖出前五，按原因分组，组头写那份榜买入前五与卖出前五的合计；按「累计偏离」上榜的是多日合计。机构专用席位上游不给具体机构。「近三月上榜」= 该营业部近三月买入个股的上榜次数，「3 日上涨率」= 所买个股上榜后 3 天上涨概率（东方财富给的）；机构、北向这两个数是全部合计，只看营业部的有意义。数据：东方财富公开网页接口（非官方）。"
@@ -26697,10 +26681,6 @@ msgstr "真实成交"
 #: src/connections/agent/alice-sim.ts
 msgid "真正的分析要连上本机的 OpenAlice。"
 msgstr "真正的分析要连上本机的 OpenAlice。"
-
-#: src/workspace/pane/FloatingPane.tsx
-msgid "知道了"
-msgstr "知道了"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -26951,6 +26931,10 @@ msgstr "移到浮窗"
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "移动"
 msgstr "移动"
+
+#: src/workspace/pane/FloatingPane.tsx
+msgid "移动浮窗"
+msgstr "移动浮窗"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "税收"

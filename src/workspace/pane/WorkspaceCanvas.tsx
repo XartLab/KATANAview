@@ -148,7 +148,7 @@ function SplitBranch({
       data-default-split={node.ratio === node.defaultRatio || undefined}
       style={style}
     >
-      <div className="kc-split-child" hidden={hidden(node.children[0])}>
+      <div className="kc-split-child" data-collapsed={hidden(node.children[0]) || undefined}>
         {render(node.children[0], 0)}
       </div>
       <Splitter
@@ -168,7 +168,7 @@ function SplitBranch({
         className="kc-splitter"
         gripClassName="kc-splitter-grip"
       />
-      <div className="kc-split-child" hidden={hidden(node.children[1])}>
+      <div className="kc-split-child" data-collapsed={hidden(node.children[1]) || undefined}>
         {render(node.children[1], 1)}
       </div>
     </div>

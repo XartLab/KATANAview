@@ -1354,6 +1354,14 @@ function isSpareChart(chart: PanelInstance, staying: readonly PanelInstance[]): 
   return staying.some((other) => other.symbol === chart.symbol && JSON.stringify(other.config) === config)
 }
 
+/** 整个工作区只改分格树。格数不匹配（例如菜单打开后窗格被关闭）时不动。 */
+export function arrangeWorkspace(state: WorkspaceState, workspaceId: string, preset: LayoutPresetId) {
+  return updateLayout(state, workspaceId, (layout) => {
+    const tree = createPresetTree(preset, splitLeaves(layout.tree))
+    return tree ? { ...layout, tree, maximizedPaneId: null } : layout
+  })
+}
+
 /**
  * 套用多图排列预设（#706，预设见 split-tree.ts 的 LAYOUT_PRESETS）：图表所在的那块按预设重新分格，别的面板不动。
  * - 图表的那块：阅读顺序第一张图所在的窗格（工作区里没有图就用焦点窗格），整块换成预设的格子；
