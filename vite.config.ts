@@ -15,6 +15,7 @@ const TEST_FILES = ['src/**/*.test.ts', 'src/**/*.test.tsx', 'packages/*/src/**/
 const ISOLATED = [
   'packages/chart/src/render/footprint-gpu.test.ts',
   'src/workspace/compare/compare-store.test.ts',
+  'src/ui/board-motion.test.ts',
   ...[
     'packages/service',
     'src/connections',
