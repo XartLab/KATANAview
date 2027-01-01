@@ -118,7 +118,7 @@ export function ThemeStrip({ themes, onPick }: { themes: BoardThemes; onPick: (n
           {tables.today.status === 'failed' ? (
             t`题材没取到：${tables.today.reason}`
           ) : tables.today.status === 'loading' || tables.previous.status === 'loading' ? (
-            <Skeleton label={t`正在读取`} shape="strip" lines={10} still />
+            <Skeleton label={t`正在读取`} shape="strip" lines={10} motion="still" />
           ) : (
             t`这一天没有涨停原因`
           )}
