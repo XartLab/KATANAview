@@ -8,18 +8,20 @@ import type {
   FillAudit,
   ReportedAlgo,
   ReportedBalances,
+  ReportedCashflow,
   ReportedFill,
   ReportedOrder,
   ReportedPosition,
   VenueIncrement,
   VenueSnapshot,
 } from '@katanaview/execution'
-import { canon, dec, liquidationDistance, type ReconcileGap, type VenuePosition } from '@katanaview/ledger'
+import { canon, dec, liquidationDistance, parseDec, type ReconcileGap, type VenuePosition } from '@katanaview/ledger'
 import type { AccountFill, AccountOrder, AccountState } from '@katanaview/market/wire/account'
 import { baseAmount, type OkxMeta } from '../mapping.ts'
 import type { ConnectionEnv } from './credentials.ts'
 import { decimalOf } from '../../account-sink.ts'
-import type { OkxAlgoPushRaw } from './types.ts'
+import { refFromInstId } from './mapping.ts'
+import type { OkxAlgoPushRaw, OkxBillRaw } from './types.ts'
 
 /** OKX v5 WS Advance algo orders channel（2026-12-29）：actualSz 是下单量，成交只认 orders。 */
 export function reportedAlgo(row: OkxAlgoPushRaw): ReportedAlgo | null {
@@ -118,6 +120,28 @@ export function reportedFill(fill: AccountFill, metas: MetaByRef): ReportedFill 
     time: fill.time,
     fee: fill.fee !== 0 && fill.feeCcy ? { amount: decimalOf(fill.fee), currency: fill.feeCcy } : null,
     liquidity: fill.liquidity === 'unknown' ? null : fill.liquidity,
+  }
+}
+
+/** OKX 资金费账单（type=8）转台账资金流水：金额优先取 balChg，逐仓场景回退 posBalChg / pnl（实机待核对）。 */
+export function reportedFundingBill(raw: OkxBillRaw): ReportedCashflow | null {
+  if (raw.type !== '8') return null
+  const billId = raw.billId?.trim()
+  const currency = raw.ccy?.trim()
+  const instrument = refFromInstId(raw.instId ?? '')
+  const time = Number(raw.ts)
+  if (!billId || !currency || !instrument || !Number.isSafeInteger(time) || time <= 0) return null
+  const amount = [raw.balChg, raw.posBalChg, raw.pnl]
+    .map((value) => parseDec(value))
+    .find((parsed) => parsed !== null && !parsed.isZero())
+  if (!amount) return null
+  return {
+    dedupeKey: `okx:bill:${billId}`,
+    time,
+    kind: 'funding',
+    currency,
+    amount: canon(amount),
+    instrument,
   }
 }
 
@@ -221,7 +245,7 @@ export type FillRound = {
 const FILLS_WINDOW_MS = 3 * 24 * 60 * 60 * 1000
 
 /** 本机和交易所的钟最多差多少：差过 30 秒 OKX 就拒收请求（50102），读得到就在这以内。「已核全到」往前留这么多，重叠的再比一遍。 */
-const CLOCK_SLACK_MS = 30_000
+export const CLOCK_SLACK_MS = 30_000
 
 /** 两次读之间隔得比近 3 天还久：中间有一段两次都没读到，上次的不能接着用。 */
 export const fillsOverlap = (before: number, readAt: number): boolean =>

@@ -323,6 +323,7 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string, { 
         if (!hiddenFills.has(fills[index]!.tradeId)) page.push({ ...fills[index]! })
       return page
     },
+    bills: async () => [],
   }
   const outcome = (ordId: string, done: boolean) =>
     done

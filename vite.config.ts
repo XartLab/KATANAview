@@ -65,6 +65,8 @@ const ISOLATED = [
   'src/shell/TrialBar.test.tsx',
   'src/shell/agents/TodayProvider.test.tsx',
   'src/shell/connections/ConnectionsDialog.test.tsx',
+  'src/shell/search-field-ime.test.tsx',
+  'src/panels/watchlist/watchlist-search-ime.test.tsx',
   'src/panels/kit/toolbar/MenuEntries.test.tsx',
   'src/panels/run-center/InstancesView.test.tsx',
   'src/panels/run-center/PlanLevelsDialog.test.tsx',

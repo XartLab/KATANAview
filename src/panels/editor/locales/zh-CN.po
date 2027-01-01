@@ -186,6 +186,10 @@ msgstr "没有取到 K 线"
 msgid "没有联动的图表"
 msgstr "没有联动的图表"
 
+#: src/panels/editor/EditorBody.tsx
+msgid "清空搜索"
+msgstr "清空搜索"
+
 #: src/panels/editor/pine-insights.tsx
 msgid "监视表达式"
 msgstr "监视表达式"

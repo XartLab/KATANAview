@@ -278,10 +278,11 @@ export function parseBackup(text: string): ParsedBackup {
         },
       )
   }
+  const cashflowKeys = new Set<string>()
   for (const c of records.cashflows as unknown as Record<string, unknown>[]) {
     const bad = common(c, 'cashflows')
     if (bad) return fail(bad)
-    if (!str(c.currency) || !dec(c.amount) || !num(c.time))
+    if (!str(c.currency) || !dec(c.amount) || !num(c.time) || (c.dedupeKey != null && !str(c.dedupeKey)))
       return fail(
         /*i18n*/ {
           id: 'ledger.backup.badCashflow',
@@ -289,6 +290,18 @@ export function parseBackup(text: string): ParsedBackup {
           values: { id: String(c.id) },
         },
       )
+    if (typeof c.dedupeKey === 'string') {
+      const key = `${String(c.accountId)}\u0000${c.dedupeKey}`
+      if (cashflowKeys.has(key))
+        return fail(
+          /*i18n*/ {
+            id: 'ledger.backup.badCashflow',
+            message: 'cashflows 里有不合法的流水：{id}',
+            values: { id: String(c.id) },
+          },
+        )
+      cashflowKeys.add(key)
+    }
   }
   for (const i of records.intents as unknown as Record<string, unknown>[]) {
     const bad = common(i, 'intents')

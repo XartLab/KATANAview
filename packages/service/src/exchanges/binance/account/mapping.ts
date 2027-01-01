@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 币安账户的原始数据换成共用的样子（wire/account.ts）：委托、成交、持仓、余额。数量本来就是基础币，不用换算。
+import type { ReportedCashflow } from '@katanaview/execution'
+import { canon, parseDec } from '@katanaview/ledger'
 import type { AccountBalance, AccountFill, AccountOrder, AccountPosition } from '@katanaview/market/wire/account'
 import { parseRef, refOf, type BinanceProduct } from '../symbols.ts'
 
@@ -241,6 +243,42 @@ export const perpOrder = (raw: PerpOrderRaw, clientId: string): AccountOrder =>
     createdAt: raw.time,
     updatedAt: raw.updateTime,
   })
+
+/** GET /fapi/v1/income（incomeType=FUNDING_FEE）的一行（币安 U 本位合约文档）。 */
+export type FundingIncomeRaw = {
+  symbol: string
+  incomeType: string
+  income: string
+  asset: string
+  time: number
+  tranId: number | string
+}
+
+export function reportedFundingIncome(raw: FundingIncomeRaw): ReportedCashflow | null {
+  if (raw.incomeType !== 'FUNDING_FEE') return null
+  const instrument = refFrom('perp', raw.symbol)
+  const currency = raw.asset?.trim()
+  const tranId = raw.tranId === undefined || raw.tranId === null ? '' : String(raw.tranId).trim()
+  const amount = parseDec(raw.income)
+  if (
+    !instrument ||
+    !currency ||
+    !tranId ||
+    !amount ||
+    amount.isZero() ||
+    !Number.isSafeInteger(raw.time) ||
+    raw.time <= 0
+  )
+    return null
+  return {
+    dedupeKey: `binance:income:${tranId}`,
+    time: raw.time,
+    kind: 'funding',
+    currency,
+    amount: canon(amount),
+    instrument,
+  }
+}
 
 export type FillRaw = {
   product: BinanceProduct

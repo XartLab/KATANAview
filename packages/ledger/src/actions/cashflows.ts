@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { type LedgerData } from '../data.ts'
+import { at } from '../at.ts'
+import { dedupeIndexKey, type LedgerData } from '../data.ts'
+import { isMessage } from '../message.ts'
 import { normalize, parseDec } from '../num.ts'
-import { type CashflowKind, type Cashflow, type Message } from '../types.ts'
-import { MAX_NOTE, MAX_ID, FUTURE_SKEW } from './types.ts'
-import { isRecord, text, optText } from './helpers.ts'
+import { type CashflowKind, type Cashflow, type Changes, type Message } from '../types.ts'
+import { MAX_ROWS, MAX_NOTE, MAX_ID, FUTURE_SKEW, type ActionContext, type LedgerResult } from './types.ts'
+import { done, emptyBatchIds, fail, isRecord, newBatch, optText, pendingPrefix, text, writeDenied } from './helpers.ts'
 
 export const CASHFLOW_KINDS: readonly CashflowKind[] = [
   'deposit',
@@ -53,5 +55,81 @@ export function parseCashflow(
   const note = optText(input.note, MAX_NOTE)
   if (note === undefined)
     return /*i18n*/ { id: 'ledger.cashflow.badNote', message: '{where}：note 要是字符串', values: { where } }
-  return { time: input.time, kind, currency, amount, instrument, note: note ?? '' }
+  const rawDedupe = optText(input.dedupeKey, MAX_ID)
+  if (rawDedupe === undefined)
+    return /*i18n*/ { id: 'ledger.cashflow.badNote', message: '{where}：note 要是字符串', values: { where } }
+  const dedupeKey = rawDedupe?.trim() || undefined
+  return { time: input.time, kind, currency, amount, instrument, note: note ?? '', ...(dedupeKey ? { dedupeKey } : {}) }
+}
+
+export function addCashflows(
+  data: LedgerData,
+  accountId: string,
+  list: unknown,
+  ctx: ActionContext,
+  actionType: string,
+): { changes: Changes; result: LedgerResult } {
+  const account = data.accounts.get(accountId)
+  if (!account) return fail(/*i18n*/ { id: 'ledger.fail.noAccount', message: '没有这个账户' })
+  const denied = writeDenied(account, ctx.origin)
+  if (denied) return fail(denied)
+  if (!Array.isArray(list) || list.length === 0)
+    return fail(/*i18n*/ { id: 'ledger.fail.noRecords', message: '没有记录' })
+  if (list.length > MAX_ROWS)
+    return fail(/*i18n*/ { id: 'ledger.cashflow.tooMany', message: '一次最多 {MAX_ROWS} 条', values: { MAX_ROWS } })
+  const batch = `b-${ctx.newId()}`
+  const records: Cashflow[] = []
+  const claimed = new Set<string>()
+  let skipped = 0
+  for (let index = 0; index < list.length; index += 1) {
+    const where = /*i18n*/ { id: 'ledger.where.recordNo', message: '第 {n} 条', values: { n: index + 1 } }
+    const parsed = parseCashflow(list[index], where, data, ctx.now)
+    if (isMessage(parsed)) return fail(parsed)
+    if (parsed.dedupeKey) {
+      const idx = dedupeIndexKey(accountId, parsed.dedupeKey)
+      if (data.cashflowDedupe.has(idx) || claimed.has(parsed.dedupeKey)) {
+        skipped += 1
+        continue
+      }
+      claimed.add(parsed.dedupeKey)
+    }
+    records.push({
+      ...parsed,
+      accountId,
+      batchId: batch,
+      origin: ctx.origin,
+      rev: 0,
+      deletedAt: null,
+      id: `c-${ctx.newId()}`,
+    })
+  }
+  if (records.length === 0) {
+    return done(
+      {},
+      {
+        added: 0,
+        skipped,
+        message: /*i18n*/ { id: 'ledger.import.allDuplicate', message: '全部是重复的，没有新增' },
+      },
+    )
+  }
+  const ids = emptyBatchIds()
+  ids.cashflows.push(...records.map((record) => record.id))
+  const batchRecord = newBatch(ctx, actionType, accountId, ids, records.length, skipped, null)
+  batchRecord.id = batch
+  return done(
+    { cashflows: records, batches: [batchRecord] },
+    {
+      batchId: batch,
+      ids: ids.cashflows,
+      ...(records.length === 1 ? { id: at(records, 0).id } : {}),
+      added: records.length,
+      ...(skipped > 0 ? { skipped } : {}),
+      message: /*i18n*/ {
+        id: 'ledger.cashflow.added',
+        message: '{pending}新增 {length} 条',
+        values: { pending: pendingPrefix(batchRecord.state === 'pending'), length: records.length },
+      },
+    },
+  )
 }

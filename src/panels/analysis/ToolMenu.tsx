@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { MenuItemLabel, useMenuParts } from '@katana-ui/react'
+import { MenuItemLabel, SearchField, useMenuParts } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { toolSections, type ToolMarket } from '../../analysis/tool-groups'
-import { inputClass } from '../../ui/TextInput'
 import { MenuEntries } from '../kit/toolbar/MenuEntries'
 import type { MenuEntry } from '../kit/types'
 
@@ -59,20 +58,22 @@ export function ToolMenu({
   return (
     <div className="kc-catalog" onKeyDownCapture={onKey}>
       <div className="kc-catalog-search">
-        <input
+        <SearchField
           ref={input}
-          className={inputClass({ size: 'sm' })}
-          placeholder={t`搜索工具`}
-          aria-label={t`搜索工具`}
+          size="sm"
+          label={t`搜索工具`}
+          labels={{ clear: t`清空搜索` }}
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onValueChange={setQuery}
+          onSubmit={() => items()[0]?.click()}
           onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing || event.keyCode === 229) {
+              event.stopPropagation()
+              return
+            }
             if (event.key === 'ArrowDown') {
               event.preventDefault()
               items()[0]?.focus()
-            } else if (event.key === 'Enter') {
-              event.preventDefault()
-              items()[0]?.click()
             }
             // 其余按键留在输入框里：不让它冒到菜单，Radix 的按字母跳项会把焦点抢走。
             if (event.key !== 'Escape') event.stopPropagation()

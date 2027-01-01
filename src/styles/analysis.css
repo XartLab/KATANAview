@@ -705,6 +705,11 @@
   --dt-tint: transparent;
   background: transparent;
 }
+/* 看板里各表跟着右栏那只票：这张表自己最后点过的那行不再像「当前」。用键盘在表里走时照旧标出走到哪一行。 */
+.kc-an-table-wrap[data-follow]:not(:has(:focus-visible)) .k-grid-row.is-selected:not(.is-opened, :hover) {
+  --dt-tint: transparent;
+  background: transparent;
+}
 .kc-an-subgroup {
   margin: 0;
   padding: 0 8px;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { SearchField } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import type { EngineVolumesResult } from '@katanaview/market/wire/engine'
 import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
@@ -33,6 +34,7 @@ export function VolumePickInput({
   const [result, setResult] = useState<EngineVolumesResult | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [search, setSearch] = useState('')
+  const listId = useId()
 
   useEffect(() => {
     if (!value.on) return
@@ -92,15 +94,14 @@ export function VolumePickInput({
             </p>
           )}
           <p className="kc-run-field-help">{t`候选 ${total} 个`}</p>
-          <TextInput
-            aria-label={t`搜索候选品种`}
-            placeholder={t`搜索候选品种`}
-            autoComplete="off"
-            spellCheck={false}
+          <SearchField
+            label={t`搜索候选品种`}
+            labels={{ clear: t`清空搜索` }}
+            aria-controls={listId}
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onValueChange={setSearch}
           />
-          <ul className="kc-run-volume-list" aria-label={t`候选品种`}>
+          <ul id={listId} className="kc-run-volume-list" aria-label={t`候选品种`}>
             {[...candidates, ...others].map((id) => {
               const own = instruments.includes(id)
               return (

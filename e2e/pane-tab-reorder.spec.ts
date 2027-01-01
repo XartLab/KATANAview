@@ -328,7 +328,7 @@ test('merge-to-tabs: 面板菜单里让自选那格跟下边的品种详情合�
 test('maximize-key: 焦点在自选的搜索框里按 Alt+Enter 不最大化；点一下格子再按就最大化，再按还原', async ({ page }) => {
   const { spare } = await defaultTabs(page)
   const before = await panes(page).count()
-  const search = spare.getByRole('textbox', { name: /里搜索/ })
+  const search = spare.getByRole('searchbox', { name: /里搜索/ })
   await search.click()
   await page.keyboard.press('Alt+Enter')
   // 按完接着打一个字：字出现时前一个键要是改了布局，那一次渲染也早画完了，下面「格子一个不少」才算数。

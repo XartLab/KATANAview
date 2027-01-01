@@ -11,6 +11,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  SearchField,
 } from '@katana-ui/react'
 import { DialogOverlay, raiseInDialog, useDialogOverlay } from '../../ui/DialogOverlay'
 import { Select } from '../../ui/Select'
@@ -19,7 +20,7 @@ import { msg, plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { translateText } from '../../i18n/translate-message'
 import { Check, ChevronDown, Coins, Globe, Plus, Search, SquareFunction, Star, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   CATEGORIES,
   CN_VENUES,
@@ -636,6 +637,7 @@ function VenueFilter({
   const { t } = useLingui()
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
+  const gridId = useId()
   const all = venuesFor(category)
   const available = useMemo(
     () => new Set(directory?.status === 'ready' ? directory.instruments.map((instrument) => instrument.venue) : []),
@@ -676,17 +678,16 @@ function VenueFilter({
         className="kc-venue-pop"
         aria-label={t`交易所`}
       >
-        <label className="kc-venue-search">
-          <Search />
-          <TextInput
-            autoFocus
-            aria-label={t`筛选交易所`}
-            placeholder={t`筛选交易所`}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </label>
-        <div className="kc-venue-grid" role="group" aria-label={t`交易所列表`}>
+        <SearchField
+          className="kc-venue-search w-auto"
+          autoFocus
+          label={t`筛选交易所`}
+          labels={{ clear: t`清空搜索` }}
+          aria-controls={gridId}
+          value={search}
+          onValueChange={setSearch}
+        />
+        <div id={gridId} className="kc-venue-grid" role="group" aria-label={t`交易所列表`}>
           {shown.length === 0 && <p className="kc-venue-empty">{t`没有匹配的交易所`}</p>}
           {shown.map((venue) => {
             const checked = value.includes(venue.id)

@@ -5578,6 +5578,11 @@ msgstr "清单来自本机台账。引擎自己挂的单、在别处下的单，
 msgid "清空"
 msgstr "清空"
 
+#: src/panels/run-center/AlertRouting.tsx
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "清空搜索"
+msgstr "清空搜索"
+
 #: src/panels/run-center/PlanLevelsDialog.tsx
 msgid "清空止盈价再提交，就是撤掉止盈单。"
 msgstr "清空止盈价再提交，就是撤掉止盈单。"
