@@ -326,17 +326,16 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
   let ready: Changes | null = null
   let readySynced = false
   let flushTimer: ReturnType<typeof setTimeout> | undefined
-  let flushFrame: number | undefined
+  let flushScheduled = false
+  let flushToken = 0
   let ledgerStream: Stream | null = null
 
   const cancelLedgerFlush = () => {
+    flushToken += 1
+    flushScheduled = false
     if (flushTimer !== undefined) {
       clearTimeout(flushTimer)
       flushTimer = undefined
-    }
-    if (flushFrame !== undefined && typeof cancelAnimationFrame === 'function') {
-      cancelAnimationFrame(flushFrame)
-      flushFrame = undefined
     }
   }
 
@@ -347,6 +346,20 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       const bucket = ((target as Record<string, unknown[]>)[kind] ??= [])
       bucket.push(...incoming)
     }
+  }
+
+  const hasLiveToTerminalOrder = (queued: Changes, incoming: Changes): boolean => {
+    const prevOrders = queued.orders
+    const nextOrders = incoming.orders
+    if (!prevOrders?.length || !nextOrders?.length) return false
+    const liveIds = new Set<string>()
+    for (const order of prevOrders) {
+      if (order.state === 'working' || order.state === 'partial') liveIds.add(order.id)
+    }
+    if (liveIds.size === 0) return false
+    return nextOrders.some(
+      (order) => liveIds.has(order.id) && (order.state === 'rejected' || order.state === 'canceled'),
+    )
   }
 
   const flushLedger = () => {
@@ -360,12 +373,15 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
   }
 
   const scheduleLedgerFlush = () => {
-    if (flushTimer !== undefined || flushFrame !== undefined) return
-    if (typeof requestAnimationFrame === 'function') {
-      flushFrame = requestAnimationFrame(flushLedger)
-      flushTimer = setTimeout(flushLedger, 50)
+    if (flushScheduled) return
+    flushScheduled = true
+    const token = flushToken
+    if (typeof globalThis.requestAnimationFrame === 'function') {
+      flushTimer = setTimeout(flushLedger, 16)
     } else {
-      flushTimer = setTimeout(flushLedger, 0)
+      queueMicrotask(() => {
+        if (token === flushToken) flushLedger()
+      })
     }
   }
 
@@ -387,6 +403,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
         mirrorRev = item.rev
         const batch = held
         held = {}
+        if (ready && hasLiveToTerminalOrder(ready, batch)) flushLedger()
         ready ??= {}
         mergeChanges(ready, batch)
         readySynced = true

@@ -4,6 +4,7 @@ import { rawPrint } from '@katanaview/execution/testing'
 import type { Account, Order, Trade } from '@katanaview/ledger'
 import { WireError } from '@katanaview/market/wire/protocol'
 import { playReplay, setReplay, startReplay } from '../connections/sources/replay'
+import { watchOrderFailures } from './order-failures'
 import { PERP, START, tradingEnv, type TradingEnv } from './test-env'
 
 let env: TradingEnv
@@ -245,5 +246,43 @@ describe('执行客户端：命令经线路到服务，结果和台账镜像回�
     expect(execBumps).toBe(0)
     const updated = (env.ledger.queryAll({ kind: 'accounts' }) as Account[]).find((item) => item.id === account)
     expect(updated?.name).toBe('批处理-5')
+  })
+
+  it('同批次连续到达的 working 与 canceled 不会吞掉失败撤单提示（#3570）', async () => {
+    const ledgerSink: { data: ((body: unknown) => void) | null } = { data: null }
+    env = await tradingEnv()
+    const account = await env.openReplay({ initialCash: '10000' })
+    const placed = await env.client.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '1' })
+    if (!placed.ok) throw new Error(placed.message)
+    await env.settle()
+    const sample = (env.ledger.queryAll({ kind: 'orders' }) as Order[])[0]
+    if (!sample) throw new Error('missing sample order')
+    const origOpen = env.wire.link.open.bind(env.wire.link)
+    env.wire.link.open = (op, params, handlers) => {
+      if (op === 'ledger.watch') ledgerSink.data = handlers.data
+      return origOpen(op, params, handlers)
+    }
+    env.wire.drop()
+    env.wire.connect()
+    await env.settle()
+    const sendLedger = ledgerSink.data
+    if (!sendLedger) throw new Error('missing ledger stream')
+    const failed: string[] = []
+    const stop = watchOrderFailures(env.ledger, (order) => failed.push(order.comment))
+    const burstOrder: Order = { ...sample, id: 'ord-burst-cancel', state: 'working', comment: '' }
+    try {
+      sendLedger([
+        { type: 'record', kind: 'orders', record: burstOrder },
+        { type: 'synced', rev: 20_001 },
+      ])
+      sendLedger([
+        { type: 'record', kind: 'orders', record: { ...burstOrder, state: 'canceled', comment: '仓位已经没了' } },
+        { type: 'synced', rev: 20_002 },
+      ])
+      await env.settle()
+    } finally {
+      stop()
+    }
+    expect(failed).toEqual(['仓位已经没了'])
   })
 })
