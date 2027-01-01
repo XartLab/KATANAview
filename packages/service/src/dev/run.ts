@@ -68,6 +68,7 @@ import type { SecretVault } from '../secrets/vault.ts'
 import { OKX_SOURCE_ID } from '../exchanges/okx/mapping.ts'
 import {
   adapterSet,
+  mergeAdapterSets,
   createMainHub,
   createScope,
   systemClock,
@@ -497,7 +498,8 @@ async function main() {
     adapters.push(alpaca.adapter)
     admins.alpaca = alpaca.admin
   }
-  const mainAdapters = adapterSet(adapters, custom)
+  const mainRunners = createRunnerHost()
+  const mainAdapters = adapterSet(adapters, mergeAdapterSets(custom, mainRunners.adapters))
   const adminToken = process.env.KATANA_TEST_ADMIN_TOKEN
   // 交易模块（决策记录 0029）：开发入口允许回放交易的数据源是模拟行情、币安、OKX（#394，装配了才有）；KATANA_DATA_DIR 给了才给运行的 token 开一份落盘的库
   // （trading.sqlite），不给就没有；测试车道各有自己的内存库。KATANA_TEST_VENUE_LOG / _HANG 装场所间谍（dev/venue-spy.ts）。
@@ -626,6 +628,7 @@ async function main() {
   const packAdmin = createPackAdmin({
     ...(dataDir ? { root: join(dataDir, 'packs') } : {}),
     builtinDir: builtinPacksDir(),
+    runners: mainRunners,
     watch: true,
     log: (message, error) => console.error(`[packs] ${message}`, error ?? ''),
   })
@@ -725,6 +728,7 @@ async function main() {
     await packRunners.close()
     monitorService?.close()
     await packAdmin.close()
+    await mainRunners.close()
     tasksService.close()
     await binanceAccount.close()
     await fakeOkx?.close()

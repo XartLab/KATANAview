@@ -21,7 +21,7 @@ export function LevelToggle({ ctx, level }: { ctx: PanelContext; level: LogLevel
   return (
     <button
       type="button"
-      className={`kc-tool kc-tool-text kc-logs-level is-${level}${on ? ' is-on' : ''}`}
+      className={`k-tool kc-tool-text kc-logs-level is-${level}${on ? ' is-on' : ''}`}
       aria-pressed={on}
       aria-label={t`${LEVEL_NAMES[level]}：${plural(count, { other: '# 条' })}`}
       title={

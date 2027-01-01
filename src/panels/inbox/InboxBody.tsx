@@ -14,6 +14,8 @@ import { aliceInboxSource } from '../../connections/agent/inbox-alice'
 import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
+import { downloadText } from '../kit/download'
+import { reportHtml } from './report-html'
 import { MarkCounter } from '../../ui/MarkCounter'
 import { Segmented } from '../../ui/Segmented'
 import { usePanelHost } from '../kit/host'
@@ -177,6 +179,17 @@ export function InboxBody() {
                       onSelect={() => downloadMarkdown(current.body, `${entryTitle(current) || 'report'}.md`)}
                     >
                       {t`下载 .md`}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() =>
+                        downloadText(
+                          reportHtml(current),
+                          `${entryTitle(current) || 'report'}-${current.ts}.html`,
+                          'text/html;charset=utf-8',
+                        )
+                      }
+                    >
+                      {t`下载 .html`}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
