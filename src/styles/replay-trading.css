@@ -757,6 +757,12 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--space-2);
 }
+/* 展开止盈止损时吸底按钮退回正常流，防止盖住止损输入框（#3879）。 */
+.kc-ot:has(.kc-ot-exit) .kc-ot-gos {
+  position: static;
+  bottom: auto;
+  margin-bottom: 0;
+}
 /* 下单结果跟着按钮贴底，面板再矮也看得见 */
 .kc-ot-gos > .kc-ot-feedback {
   grid-column: 1 / -1;

@@ -69,7 +69,15 @@ import { CloseConfirmDialog } from '../close/CloseConfirmDialog'
 import { useCloseConfirm } from '../close/use-close-confirm'
 import { gentle } from '../../styles/motion'
 import { usePaneFlip } from './use-pane-flip'
-import { byDirection, clampSplitRatio, minimumSpan, paneNeighbour, splitLeaves, type SplitNode } from './split-tree'
+import {
+  byDirection,
+  clampSplitRatio,
+  minimumSpan,
+  ORDER_TICKET_MIN_HEIGHT_PX,
+  paneNeighbour,
+  splitLeaves,
+  type SplitNode,
+} from './split-tree'
 import type { ConsoleController } from '../store'
 
 /** 主区域的 id：「跳到主内容」链接的落点（shell/SkipLink）。 */
@@ -91,12 +99,14 @@ function SplitBranch({
   node,
   hiddenPanes,
   path,
+  paneMinimum,
   onResize,
   renderPane,
 }: {
   node: SplitBranchNode
   hiddenPanes: readonly PaneId[]
   path: number[]
+  paneMinimum: (instanceId: string, axis: 'row' | 'column') => number
   onResize: (ratio: number, path: number[]) => void
   renderPane: (id: string) => ReactNode
 }) {
@@ -104,8 +114,8 @@ function SplitBranch({
   const ref = useRef<HTMLDivElement>(null)
   const [span, setSpan] = useState(0)
   const row = node.axis === 'row'
-  const firstMinimum = minimumSpan(node.children[0], node.axis)
-  const secondMinimum = minimumSpan(node.children[1], node.axis)
+  const firstMinimum = minimumSpan(node.children[0], node.axis, GAP, paneMinimum)
+  const secondMinimum = minimumSpan(node.children[1], node.axis, GAP, paneMinimum)
   const bound = (value: number) => (span > 0 ? clampSplitRatio(value, span, firstMinimum, secondMinimum) : value)
   const ratio = bound(node.ratio)
   const tracks = (value: number) => `minmax(0, ${value}fr) ${GAP}px minmax(0, ${1 - value}fr)`
@@ -136,6 +146,7 @@ function SplitBranch({
         node={child}
         hiddenPanes={hiddenPanes}
         path={[...path, index]}
+        paneMinimum={paneMinimum}
         onResize={onResize}
         renderPane={renderPane}
       />
@@ -634,6 +645,16 @@ export function WorkspaceCanvas({
     mainRef.current?.querySelector<HTMLElement>(`[data-pane-id="${target}"] .kc-chart-plot`)?.focus()
   }
 
+  const paneMinimum = useCallback(
+    (id: string, axis: 'row' | 'column') => {
+      if (axis === 'column') {
+        const pane = layout.panes.find((item) => item.id === id)
+        if (pane?.widgets[pane.activeWidgetIndex]?.kind === 'orderTicket') return ORDER_TICKET_MIN_HEIGHT_PX
+      }
+      return axis === 'row' ? splitterTuning.minWidthPx : splitterTuning.minHeightPx
+    },
+    [layout.panes],
+  )
   const paneLabel = (pane: WorkspacePane) =>
     pane.widgets[pane.activeWidgetIndex] ? panelName(pane.widgets[pane.activeWidgetIndex].kind) : t`空白区域`
   const Container = embedded ? 'section' : 'main'
@@ -673,6 +694,7 @@ export function WorkspaceCanvas({
             node={layout.tree}
             hiddenPanes={visiblePaneId ? [] : emptied}
             path={[]}
+            paneMinimum={paneMinimum}
             onResize={(ratio, path) => controller.resizeWorkspace(workspace.id, ratio, path)}
             renderPane={renderPane}
           />

@@ -62,7 +62,7 @@
   }
 
   & [data-slot='order-ticket'] {
-    padding: 6px 12px;
+    padding: 4px 10px;
     /* 开仓/平仓与模式、杠杆并成一行，矮窗口里数量框才能和下单钮同屏。 */
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -93,16 +93,16 @@
     }
     & [data-slot='ticket-type'],
     & [data-slot='ticket-type'] button {
-      height: 28px;
+      height: 26px;
     }
 
     & [data-slot='ticket-action'] {
-      height: 30px;
-      margin-bottom: 4px;
+      height: 28px;
+      margin-bottom: 2px;
     }
 
     & [role='tabpanel'] > div:has([data-slot='ticket-available']) {
-      margin-bottom: 6px;
+      margin-bottom: 4px;
       gap: 2px;
     }
 
@@ -123,6 +123,11 @@
       background: var(--bg-100);
     }
 
+    /* 展开止盈止损时提交钮走正常文档流，绝不吸底盖住止损价或自动止损输入框（#3879）。 */
+    &:has([data-slot='ticket-stop-loss']) div:has(> [data-slot='ticket-submit']) {
+      position: static;
+    }
+
     & [data-slot='ticket-submit'][data-side='buy'] {
       background: var(--bid);
     }
@@ -138,6 +143,10 @@
     bottom: 0;
     z-index: 2;
     background: var(--bg-100);
+  }
+
+  & .kc-ot:has(.kc-ot-exit) .kc-ot-gos {
+    position: static;
   }
 
   & .kc-ot-submit.is-buy {
