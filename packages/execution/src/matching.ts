@@ -290,7 +290,7 @@ export type BarPrint = { time: number; end: number; open: Dec; high: Dec; low: D
 export type PathLeg = { leg: 'O' | 'H' | 'L' | 'C'; time: number; price: Dec; amount: Dec; volume: MarketVolume }
 
 /** 一根 K 线的估算路径：四个点，时刻都在这一根里、严格递增，量平分（余数给收盘点）。 */
-export function barPath(bar: BarPrint): PathLeg[] {
+export function barPoints(bar: BarPrint): Omit<PathLeg, 'volume'>[] {
   const highFirst = bar.high.minus(bar.open).lt(bar.open.minus(bar.low))
   const span = bar.end - bar.time
   const share = bar.volume.div(4).decimalPlaces(18, D.ROUND_DOWN)
@@ -298,12 +298,11 @@ export function barPath(bar: BarPrint): PathLeg[] {
   const first = highFirst ? ('H' as const) : ('L' as const)
   const second = highFirst ? ('L' as const) : ('H' as const)
   const priceOf = (leg: 'H' | 'L') => (leg === 'H' ? bar.high : bar.low)
-  const point = (leg: PathLeg['leg'], time: number, price: Dec, amount: Dec): PathLeg => ({
+  const point = (leg: PathLeg['leg'], time: number, price: Dec, amount: Dec) => ({
     leg,
     time,
     price,
     amount,
-    volume: new MarketVolume(amount),
   })
   return [
     point('O', bar.time, bar.open, share),
@@ -311,6 +310,14 @@ export function barPath(bar: BarPrint): PathLeg[] {
     point(second, bar.time + Math.floor((2 * span) / 3), priceOf(second), share),
     point('C', bar.end - 1, bar.close, last),
   ]
+}
+
+export function freshLegs(points: readonly Omit<PathLeg, 'volume'>[]): PathLeg[] {
+  return points.map((point) => ({ ...point, volume: new MarketVolume(point.amount) }))
+}
+
+export function barPath(bar: BarPrint): PathLeg[] {
+  return freshLegs(barPoints(bar))
 }
 
 const isStop = (order: EngineOrder) => order.type === 'stop' || order.type === 'stop_limit'
@@ -348,7 +355,8 @@ export function barMatcher(bar: BarPrint, rules: MatchRules, legs = barPath(bar)
     orders: readonly EngineOrder[],
     rivals: (order: EngineOrder) => readonly EngineOrder[] = () => [],
   ): EngineOrder[] => {
-    const active = orders.filter((order) => bar.time >= order.activeFrom && remaining(order).gt(0))
+    const active = orders.filter((order) => bar.time >= order.activeFrom && order.qty.gt(order.filled))
+    if (active.length === 0 || (active.length === 1 && active[0]!.type !== 'limit')) return active
     // B6：互斥的止损这一根会到价，而止盈这一根也会到价：止盈这一根不参与。
     const deferred = new Set(
       active
@@ -375,13 +383,15 @@ export function barMatcher(bar: BarPrint, rules: MatchRules, legs = barPath(bar)
     const leg = at(legs, k)
     const from = k === 0 ? leg.price : at(legs, k - 1).price
     const to = leg.price
-    // B8：额度在这个路径点开始时取一次。
-    const caps = new Map(queue.map((order) => [order.id, room(order)]))
-    for (const order of queue) {
-      const left = remaining(order)
-      if (left.lte(0)) continue
-      const cap = D.min(caps.get(order.id)!, room(order))
+    // B8：多张单先一起取额度，轮到各自成交时只能缩小。单张单没有别的成交影响额度。
+    const caps = queue.length > 1 ? queue.map((order) => room(order)) : null
+    for (let i = 0; i < queue.length; i++) {
+      const order = at(queue, i)
+      if (order.filled.gte(order.qty)) continue
+      const now = room(order)
+      const cap = caps && at(caps, i).lt(now) ? at(caps, i) : now
       if (cap.lte(0)) continue
+      const left = order.filled.isZero() ? order.qty : remaining(order)
       const buy = order.side === 'buy'
 
       // 这一段里从哪个价起算：止损在这一段触发时从触发的价起，否则从这一段起点。
