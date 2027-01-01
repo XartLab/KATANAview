@@ -32,6 +32,7 @@ export function createPaper(
   onFeedChange: () => void = () => {},
   /** 行情按交易所时间过滤，强平等待期用单调时钟计时（#3260）。 */
   judge = createJudgePrices(() => performance.now()),
+  afterPrint?: (instrument: string, price: number) => void,
 ): { feed: PaperFeed; rules: PaperRules; feedDown: (instrument: string) => boolean } {
   /** 订阅过的 A 股品种最近一次实时行情（带昨收，涨跌停价由它算）。 */
   const quotes = new Map<string, Quote24h>()
@@ -133,7 +134,12 @@ export function createPaper(
           shownAt = print.time
           accepted.push(marked(print))
         }
-        if (accepted.length) onPrints(accepted)
+        if (afterPrint) {
+          for (const print of accepted) {
+            onPrints([print])
+            afterPrint(instrument, print.price)
+          }
+        } else if (accepted.length) onPrints(accepted)
       },
       (up) => {
         judge.link(instrument, 'last', up)

@@ -96,6 +96,7 @@ impl Broker {
             units: units(trade),
             exits: book.exits(trade),
         }).collect();
+        let target_units = book.open_trades.iter().map(units).sum::<f64>();
         let mut pending = Vec::new();
         for order in book.orders.iter().filter(|o| o.kind.is_entry_like()) {
             let mut hit = book.projection();
@@ -103,9 +104,18 @@ impl Broker {
             hit.orders.retain(|o| o.sequence != order.sequence);
             hit.mark = price;
             hit.execute_entry(order.clone(), price, order.limit.is_none(), &context);
+            // 另一方向的突破先成交后，本来受 pyramiding 限制的同向挂单可以反手。
+            // 保留这张挂单，并用同一个撮合器试算旧仓已平时它能开的份额。
+            if order.kind == OrderKind::Entry && !hit.open_trades.is_empty()
+                && hit.open_trades.iter().all(|t| t.is_long == order.is_long && t.entry_key != order.entry_key)
+                && book.orders.iter().any(|o| o.kind.is_entry_like() && o.is_long != order.is_long)
+            {
+                hit.open_trades.clear();
+                hit.execute_entry(order.clone(), price, order.limit.is_none(), &context);
+            }
             let target = hit.open_trades.iter().map(units).sum::<f64>();
             let lot = hit.open_trades.iter().find(|t| t.entry_key == order.entry_key);
-            if lot.is_none() && (target - book.open_trades.iter().map(units).sum::<f64>()).abs() < EPSILON {
+            if lot.is_none() && (target - target_units).abs() < EPSILON {
                 continue;
             }
             pending.push(Entry {
@@ -121,7 +131,7 @@ impl Broker {
                 exits: lot.map_or_else(Vec::new, |t| hit.exits(t)),
             });
         }
-        Target { position: self.position_size(), target: book.open_trades.iter().map(units).sum(), lots, pending }
+        Target { position: self.position_size(), target: target_units, lots, pending }
     }
 }
 

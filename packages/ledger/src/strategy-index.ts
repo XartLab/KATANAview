@@ -5,7 +5,12 @@ import { pairFills, prepare, type PairResult, type FillIn } from './pairing.ts'
 import type { Changes, InstrumentSpec, Order, Trade } from './types.ts'
 
 type Position = PairResult['position']
-type Exposure = { position: Position; realized: Dec; fees: Map<string, Dec> }
+type Exposure = {
+  position: Position
+  realized: Dec
+  fees: Map<string, Dec>
+  last?: { id: string; client: string; qty: string; group: string | null; exit: boolean }
+}
 type Book = {
   orders: Map<string, Order>
   working: Map<string, Order>
@@ -101,6 +106,14 @@ export class StrategyIndex {
         owner.exposure.set(instrument, state)
       }
       applyFill(state, trade, spec)
+      const order = orderId ? owner.orders.get(orderId) : undefined
+      state.last = {
+        id: trade.id,
+        client: order?.clientId ?? '',
+        qty: trade.qty,
+        group: order?.ocoGroupId ?? null,
+        exit: !!order?.exit,
+      }
     }
     // 每笔账户成交后收口，手平的旧仓不能在下一次同向开仓时复活。
     for (const book of this.accounts.get(accountId)?.values() ?? []) {
@@ -124,6 +137,7 @@ export class StrategyIndex {
         },
         spec,
       )
+      state.last = { id: trade.id, client: '', qty: qty.toFixed(), group: null, exit: true }
     }
   }
 

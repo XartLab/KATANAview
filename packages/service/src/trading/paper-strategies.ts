@@ -1,34 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { readFile } from 'node:fs/promises'
 import type { ExecutionGateway } from '@katanaview/execution'
-import { dec, type Account, type InstrumentInput } from '@katanaview/ledger'
+import { dec, ZERO, unrealizedPnl, type Account, type InstrumentInput } from '@katanaview/ledger'
 import { parseFrame } from '@katanaview/market/frames'
 import { localClock } from '@katanaview/market/rules'
 import type { PaperInstance, PaperStrategy, TradingResult } from '@katanaview/market/wire/trading'
-import { loadPine, type PineEngine } from '@katanaview/pine-wasm'
 import { endOf, paperBars, type PaperBars } from './paper-bars.ts'
-import { actions, exposure, type Action } from './paper-strategy-orders.ts'
+import { cancel, reconcile, type Holding, type Run } from './paper-strategy-orders.ts'
+import { targets } from './paper-targets.ts'
 import type { TradingStore } from './store.ts'
 import { sourceOf, type ReplayScope } from './venues.ts'
+export { preparePine } from './paper-targets.ts'
 
 const KEY = 'katana.paper.strategies'
 const locked = /*i18n*/ { id: 'service.paper.lock', message: '交易已锁定' }
-type Run = {
-  id: string
-  input: PaperStrategy
-  state: 'running' | 'stopped'
-  lastAction: PaperInstance['lastAction']
-  missed: number
-  cursor: number
-  day: string
-  baseline: string
-  queue: Action[]
-}
-type Session = {
-  stream: PaperBars
-  tick: () => void
-  busy: boolean
-}
+type Session = { stream: PaperBars; tick: () => void; busy: boolean }
 type Dependencies = {
   scope: ReplayScope
   venues: readonly string[]
@@ -44,21 +29,17 @@ export interface PaperStrategies {
   list(): PaperInstance[]
   start(input: PaperStrategy): TradingResult
   stop(id: string): TradingResult
-  lock(): void
+  lock(estop: boolean): void
+  print(instrument: string, price: string): void
   tick(): void
   close(): void
-}
-
-let engine: Promise<PineEngine> | undefined
-export function preparePine() {
-  engine ??= readFile(new URL(import.meta.resolve('@katanaview/pine-wasm/pine.wasm'))).then((bytes) => loadPine(bytes))
-  return engine
 }
 
 export function createPaperStrategies(deps: Dependencies): PaperStrategies {
   const { scope, venues, gateway, store, write, changed } = deps
   const sessions = new Map<string, Session>()
   const runs = JSON.parse(store.kv.getItem(KEY) ?? '[]') as Run[]
+  const quotes = new Map<string, string>()
   const now = () => scope.clock.now()
   const day = () => localClock(now(), 'Asia/Shanghai').date
   const save = () => store.kv.setItem(KEY, JSON.stringify(runs))
@@ -76,22 +57,48 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
     sessions.delete(id)
     session?.stream.close()
   }
-  function halt(run: Run, reason: PaperInstance['lastAction']) {
+  function facts(run: Run): Holding | null {
+    const { account, instrument } = run.input
+    const spec = deps.spec(instrument)
+    if (!spec || !active(account)) return null
+    const { net, working, exposure } = gateway.paperPosition(account, instrument, run.id)
+    const price = quotes.get(instrument) ?? run.closePrice ?? null
+    const average = exposure?.position.avgPrice ?? null
+    let pnl = exposure?.realized ?? ZERO
+    if (exposure) {
+      const mark = unrealizedPnl(
+        exposure.position,
+        {
+          ...spec,
+          tickSize: spec.tickSize ?? '0',
+          contractSize: spec.contractSize ?? '1',
+          allowShort: spec.allowShort ?? spec.kind !== 'spot',
+        },
+        price,
+      )
+      pnl = pnl.plus(mark?.amount ?? '0')
+      for (const [currency, fee] of exposure.fees)
+        pnl = pnl.minus(currency === spec.base && currency !== spec.quote && price ? fee.times(price) : fee)
+    }
+    return { net, working, spec, average, today: !net.isZero() && !price ? null : pnl.minus(run.baseline) }
+  }
+  function stopEntries(run: Run, outer = false) {
+    for (const order of facts(run)?.working ?? []) {
+      if (order.reduceOnly || order.exit) continue
+      const send = () => gateway.cancel(order.id, 'engine', { instance: run.id, state: 'stopped' })
+      const reply = outer ? send() : write(cancel(run, order).client, send)
+      if (!reply.ok) deps.log('paper strategy cancel', reply.message)
+    }
+  }
+  function halt(run: Run, reason: PaperInstance['lastAction'], outer = false, estop = false) {
     run.state = 'stopped'
     run.lastAction = reason
     run.queue = []
+    delete run.flips
     save()
     detach(run.id)
+    if (!estop) stopEntries(run, outer)
     changed()
-  }
-  function facts(run: Run) {
-    const { account, instrument } = run.input
-    const spec = deps.spec(instrument)
-    if (!spec) return null
-    const book = gateway.engineBook().filter((row) => row.instance === run.id && row.order.accountId === account)
-    const price = gateway.quote(account, instrument)
-    const { position, pnl } = exposure(book, spec, price)
-    return { book, position, pnl, today: pnl.minus(run.baseline) }
   }
   function check(run: Run) {
     if (run.state !== 'running') return null
@@ -104,57 +111,47 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
     }
     const snapshot = facts(run)
     if (!snapshot) return null
-    if (run.day !== day()) {
-      run.day = day()
-      run.baseline = snapshot.pnl.toFixed()
-      snapshot.today = dec('0')
-      save()
-    }
-    if (snapshot.today.lte(-run.input.dailyLoss)) {
-      halt(run, /*i18n*/ { id: 'service.paper.loss', message: '已到单日亏损上限' })
-      // 停机后仍可能成交的入场挂单也要撤掉。保护腿和只减仓委托留在模拟场所。
-      for (const { order } of snapshot.book) {
-        if (order.reduceOnly || order.exit || (order.state !== 'working' && order.state !== 'partial')) continue
-        const result = write(`paper-loss|${run.id}|${order.id}`, () =>
-          gateway.cancel(order.id, 'engine', { instance: run.id, state: 'stopped' }),
-        )
-        if (!result.ok) deps.log('paper loss cancel', result.message)
+    // 重启后允许用最近定稿收盘估值，但持仓在第一笔报价到达以前不触发停机。
+    if (snapshot.today && (snapshot.net.isZero() || quotes.has(run.input.instrument))) {
+      if (run.day !== day()) {
+        run.day = day()
+        run.baseline = snapshot.today.plus(run.baseline).toFixed()
+        snapshot.today = ZERO
+        save()
       }
-      return null
+      if (snapshot.today.lte(-run.input.dailyLoss)) {
+        halt(run, /*i18n*/ { id: 'service.paper.loss', message: '已到单日亏损上限' })
+        return null
+      }
     }
     return snapshot
   }
   function drain(run: Run) {
     while (run.queue.length) {
-      if (!check(run)) return
+      const held = check(run)
+      if (!held) return
       const action = run.queue[0]!
-      const { account } = run.input
-      const call = { instance: run.id, state: run.state, clientOrderId: action.client }
-      const known = gateway.engineOrderId(account, run.id, action.client)
-      if (known)
+      const call = { instance: run.id, state: run.state, clientOrderId: action.client, paperStrategy: true }
+      const known = gateway.engineOrderId(run.input.account, run.id, action.client)
+      if ('cancel' in action && action.replacement && !held.working.some((o) => o.clientId === action.replacement)) {
+        // 换单被拒或新腿已不在场，原保护继续有效。
+      } else if (known)
         run.lastAction = /*i18n*/ { id: 'service.paper.known', message: '已核对 {order}', values: { order: known } }
-      else if (now() > endOf(run.input, run.cursor)) {
+      else if ('request' in action && !action.reduce && now() > (run.expires ?? endOf(run.input, run.cursor))) {
         run.missed++
-        run.lastAction = /*i18n*/ {
-          id: 'service.paper.missed',
-          message: '错过 {time}',
-          values: { time: new Date(run.cursor).toISOString() },
-        }
       } else {
         const reply = write(action.client, () =>
           'cancel' in action
             ? gateway.cancel(action.cancel, 'engine', call)
-            : gateway.place(action.request, 'engine', { ...call, reduceOnly: action.reduce }),
+            : gateway.place(action.request, 'engine', {
+                ...call,
+                reduceOnly: action.reduce,
+                ...(action.protection ? { protection: action.protection } : {}),
+              }),
         )
         if (!reply.ok && (reply.code === 'ledger' || reply.code === 'unknown')) return
         if (!reply.ok) run.lastAction = reply.message
-        else if ('cancel' in action)
-          run.lastAction = /*i18n*/ {
-            id: 'service.paper.cancel',
-            message: '撤单 {order}',
-            values: { order: action.cancel },
-          }
-        else {
+        else if ('request' in action) {
           const values = { qty: action.request.qty, reason: action.request.comment ?? '' }
           run.lastAction =
             action.request.side === 'buy'
@@ -166,7 +163,42 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
       save()
       changed()
     }
-    check(run)
+  }
+  function commit(run: Run) {
+    for (const action of run.queue) if ('flip' in action && action.flip) (run.flips ??= {})[action.client] = action.flip
+    save()
+    drain(run)
+    changed()
+  }
+  function filled(run: Run, held: Holding) {
+    if (!run.frame || run.queue.length) return
+    const { account, instrument } = run.input
+    const last = gateway.paperPosition(account, instrument, run.id).exposure?.last
+    if (!last || last.id === run.lastFill) return
+    const flip = run.flips?.[last.client]
+    if (last.client.startsWith('e') && !held.net.isZero() && !flip) {
+      const key = Number(last.client.slice(1, last.client.indexOf('.')))
+      const hit = run.frame.pending.find((e) => e.key === key)
+      if (hit)
+        run.frame.pending = run.frame.pending.filter((e) => e.key === key || !hit.cancel || e.cancel !== hit.cancel)
+      run.entered = key
+    }
+    run.lastFill = last.id
+    run.revision = (run.revision ?? 0) + 1
+    if (last.group && last.exit) {
+      const spent = (run.spent ??= {})
+      spent[last.group] = dec(spent[last.group] ?? '0')
+        .plus(last.qty)
+        .toFixed()
+    }
+    const fresh = now() <= (run.expires ?? run.cursor) && !sessions.get(run.id)?.stream.down()
+    run.queue = reconcile(run, held, 'fill', fresh ? flip : undefined)
+    if (held.net.isZero()) {
+      delete run.spent
+      delete run.flips
+      delete run.entered
+    }
+    commit(run)
   }
   async function advance(run: Run, session: Session) {
     if (session.stream.blocked() || session.busy) return
@@ -176,41 +208,51 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
       drain(run)
       if (run.queue.length || !check(run)) return
       const bars = session.stream.take()
-      const first = bars.findIndex((bar) => endOf(input, bar[0]) > run.cursor)
+      const first = bars.findIndex((b) => endOf(input, b[0]) > run.cursor)
       if (first < 0) return
-      const pine = await preparePine()
-      for (let i = first; i < bars.length; i++) {
-        if (session.stream.blocked()) return
-        const snapshot = check(run)
-        if (!snapshot) return
-        const close = endOf(input, bars[i]![0])
-        const result = pine.run({
+      const result = await targets(
+        {
           source: input.source,
           inputs: input.inputs,
           ticker: '',
           tick: input.tick,
           intervalMs: input.intervalMs,
-          bars: i === bars.length - 1 ? bars : bars.slice(0, i + 1),
-        })
-        if (!result.ok || !result.strategy || result.requests.length) {
-          halt(
-            run,
-            !result.ok
-              ? (result.error ??
-                  result.diagnostics?.[0]?.message ?? /*i18n*/ { id: 'service.paper.script', message: '脚本运行出错' })
-              : result.requests.length
-                ? /*i18n*/ { id: 'service.paper.series', message: '缺少关联品种行情' }
-                : /*i18n*/ { id: 'service.paper.empty', message: '脚本没有返回策略' },
-          )
-          return
-        }
-        run.cursor = close
-        run.queue = actions(run.id, input, close, result.strategy, snapshot.book, snapshot.position)
-        // 先提交整根意图和游标。网关的订单事务独立提交，回执丢失时从台账核对。
-        save()
-        drain(run)
-        if (run.queue.length) return
+          bars,
+        },
+        first,
+      )
+      if (session.stream.blocked()) return
+      if (!result.ok) {
+        halt(
+          run,
+          result.error ??
+            (result.series
+              ? /*i18n*/ { id: 'service.paper.series', message: '缺少关联品种行情' }
+              : /*i18n*/ { id: 'service.paper.script', message: '脚本运行出错' }),
+        )
+        return
       }
+      const held = check(run)
+      if (!held) return
+      const last = bars.at(-1)!
+      const close = endOf(input, last[0])
+      const offline = session.stream.offline(close) || now() > endOf(input, close)
+      const frame = result.frame
+      const missed = result.missed + (offline ? [...frame.lots, ...frame.pending].filter((e) => e.fresh).length : 0)
+      run.cursor = close
+      run.expires = offline ? close : endOf(input, now())
+      run.closePrice = String(last[4])
+      run.missed += missed
+      if (missed)
+        run.lastAction = /*i18n*/ {
+          id: 'service.paper.missed',
+          message: '错过 {time}',
+          values: { time: new Date(close).toISOString() },
+        }
+      if (offline) frame.target = Math.sign(frame.target) * result.floor
+      run.frame = frame
+      run.queue = reconcile(run, held, offline ? 'offline' : 'close')
+      commit(run)
     } catch (error) {
       deps.log('paper strategy', error)
       if (!session.stream.blocked()) run.lastAction = String(error)
@@ -242,8 +284,7 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
           code: 'account',
           message: /*i18n*/ { id: 'service.paper.only', message: '请选择本机模拟账户' },
         }
-      if (gateway.isLocked())
-        return { ok: false, code: 'locked', message: /*i18n*/ { id: 'service.paper.lock', message: '交易已锁定' } }
+      if (gateway.isLocked()) return { ok: false, code: 'locked', message: locked }
       if (!deps.spec(input.instrument))
         return {
           ok: false,
@@ -276,7 +317,7 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
           message: /*i18n*/ { id: 'service.paper.conflict', message: '这个模拟户已有策略在交易该品种' },
         }
       const id = crypto.randomUUID()
-      const run: Run = {
+      runs.push({
         id,
         input: structuredClone(input),
         state: 'running',
@@ -286,8 +327,7 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
         day: day(),
         baseline: '0',
         queue: [],
-      }
-      runs.push(run)
+      })
       save()
       return { ok: true, id }
     },
@@ -299,7 +339,7 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
           code: 'invalid',
           message: /*i18n*/ { id: 'service.paper.missing', message: '找不到这条策略实例' },
         }
-      if (run.state === 'running') halt(run, /*i18n*/ { id: 'service.paper.stopped', message: '已手动停止' })
+      if (run.state === 'running') halt(run, /*i18n*/ { id: 'service.paper.stopped', message: '已手动停止' }, true)
       return { ok: true, id }
     },
     list: () =>
@@ -320,19 +360,29 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
           instrument,
           name,
           interval,
-          today: facts(run)?.today.toFixed() ?? null,
+          today: facts(run)?.today?.toFixed() ?? null,
         }
       }),
-    lock() {
-      for (const run of runs) if (run.state === 'running') halt(run, locked)
+    lock(estop) {
+      for (const run of runs) if (run.state === 'running') halt(run, locked, true, estop)
+    },
+    print(instrument, price) {
+      quotes.set(instrument, price)
+      for (const run of runs)
+        if (run.input.instrument === instrument) {
+          const held = check(run)
+          if (held) filled(run, held)
+        }
     },
     tick() {
       for (const run of runs) {
-        if (!check(run)) continue
+        const snapshot = check(run)
+        if (!snapshot) continue
         const session = sessions.get(run.id)
         if (session) {
           session.tick()
           if (run.queue.length) void advance(run, session)
+          else filled(run, snapshot)
         } else attach(run)
       }
     },

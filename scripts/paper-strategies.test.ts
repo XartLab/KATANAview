@@ -140,6 +140,7 @@ async function rig(path = ':memory:', time = T0) {
     clock.set(at + 100)
     for (const print of prints) print(price)
     clock.set(at + 200)
+    for (const print of prints) print(price)
     await setImmediate()
   }
   return {
@@ -167,14 +168,13 @@ it.each(['tv-consecutive', 'tv-outside-bar', 'tv-inside-bar'])('%s 模拟成交�
   await env.start(source)
   for (let i = 0; i < bars.length - 1; i++) await env.closeBar(i)
   // 一次反手可分多笔成交。每笔都要落在同一根上，合计数量应为平旧仓加开新仓。
-  const actual = [...env.orders.values()].map((order, index) => {
-    const fills = [...env.trades.values()].filter((t) => t.orderId === order.id)
-    expect(fills.reduce((sum, t) => sum + Number(t.qty), 0)).toBeCloseTo(index === 0 ? 0.1 : 0.2)
-    expect(fills.every((t) => t.side === order.side && Math.floor((t.time - T0) / step) === expected[index]?.[1])).toBe(
-      true,
-    )
-    return [order.side, Math.floor((fills[0]!.time - T0) / step)]
+  const actual = expected.map(([side, index], i) => {
+    const fills = [...env.trades.values()].filter((t) => Math.floor((t.time - T0) / step) === index)
+    expect(fills.reduce((sum, t) => sum + Number(t.qty), 0)).toBeCloseTo(i === 0 ? 0.1 : 0.2)
+    expect(fills.every((t) => t.side === side)).toBe(true)
+    return [fills[0]!.side, Math.floor((fills[0]!.time - T0) / step)]
   })
+  expect(env.trades.size).toBe(2 * expected.length - 1)
   expect(actual, JSON.stringify(env.row())).toEqual(expected)
 })
 
@@ -192,8 +192,8 @@ it('启动前不补，乱序和重复不重发，断线时旧信号记错过', a
   env.push(5, true)
   env.push(4, true)
   env.status(true)
-  await vi.waitFor(() => expect(env.row()?.missed).toBe(3))
-  expect(env.orders.size).toBe(2)
+  await vi.waitFor(() => expect(env.row()?.missed).toBe(4))
+  expect(env.orders.size).toBe(1)
 })
 
 it('日亏触线后撤掉入场挂单，保留持仓，重启后不再下单', async () => {

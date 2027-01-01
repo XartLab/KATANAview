@@ -252,6 +252,8 @@ export function createTrading(options: TradingOptions): Trading {
     options.paperVenues ?? options.replayVenues,
     (instrument) => specs.has(instrument),
     notify,
+    undefined,
+    (instrument, price) => strategies?.print(instrument, String(price)),
   )
   // 引擎下的单有变化就推给引擎（#1493）：网关准备好之前、库不可用时不读台账
   const feed = createEngineFeed({ book: () => (gateway ? gateway.engineBook() : []), now })
@@ -974,7 +976,7 @@ export function createTrading(options: TradingOptions): Trading {
     const built = gate()
     const wasLocked = built.isLocked()
     built.setLocked(locked)
-    if (locked) strategies?.lock()
+    if (locked) strategies?.lock(estopId !== undefined)
     // 外部引擎不经我们的网关：锁上时它的实例也要暂停、整台也停（#1479，ADR 0042 第 4 条）。解锁不恢复。
     // 只在从没锁到锁上这一下发：已经锁着时重复点锁不再发（每次锁恰好一次 stop）。
     if (locked && !wasLocked)
