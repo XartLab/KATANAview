@@ -1,0 +1,4 @@
+project: chart
+kind: Fixed
+body: Charts stay visible while you drag a divider to resize adjacent panes.
+time: 2027-01-02T00:54:50.8955619+08:00
