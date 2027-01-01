@@ -157,13 +157,18 @@
   align-items: baseline;
   gap: var(--space-1);
   min-width: 0;
+  overflow: hidden;
   margin-bottom: 2px;
 }
 .kc-ev-cell-date {
+  flex-shrink: 0;
   font: var(--text-caption) var(--font-num);
   font-variant-numeric: tabular-nums;
 }
 .kc-ev-cell-day {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--ink-300);
   white-space: nowrap;
 }
@@ -171,6 +176,7 @@
   color: var(--ink-100);
 }
 .kc-ev-cell-total {
+  flex-shrink: 0;
   margin-left: auto;
   font: var(--text-data) var(--font-num);
   font-variant-numeric: tabular-nums;
@@ -398,5 +404,10 @@
   }
   .kc-ev-value {
     grid-area: value;
+  }
+}
+@container (max-width: 420px) {
+  .kc-ev-cell-day {
+    display: none;
   }
 }

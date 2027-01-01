@@ -204,7 +204,7 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
     '--ob-last': Math.round(Number(s.lastSize) * textScale) + 'px',
     '--ob-bid': colors.bidColor || 'var(--bid)',
     '--ob-ask': colors.askColor || 'var(--ask)',
-    '--ob-text': s.graduated ? '#dbdbdb' : 'var(--ink-100)',
+    '--ob-text': 'var(--ink-100)',
     '--ob-bg': colors.background || 'var(--kc-book-ground)',
     '--ob-opacity': Number(s.barOpacity) / 100,
     '--ob-big': s.highlight || 'var(--signal-orange)',

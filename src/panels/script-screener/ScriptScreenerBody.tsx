@@ -959,7 +959,7 @@ function RangeBox({
       aria-label={t`${label} 的范围`}
     >
       <Tooltip label={basis} side="top">
-        <span className="kc-sscan-chip-name" tabIndex={0}>
+        <span className="kc-sscan-chip-name" tabIndex={0} role="note">
           {label}
           {unit && <span className="kc-sscan-chip-unit">{unit}</span>}
         </span>
