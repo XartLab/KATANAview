@@ -84,7 +84,7 @@ export function DockLayout({
   )
 }
 
-const WINDOW_HEIGHT = 560
+const WINDOW_HEIGHT = 612
 const WINDOW_GAP = 16
 
 const viewportHeight = (notify: () => void) => {
@@ -154,10 +154,10 @@ function SettingsWindow({ ctx, children }: { ctx: PanelContext; children: ReactN
         align="center"
         sideOffset={-height / 2}
         aria-label={ctx.spec.settingsHeading?.(ctx) ?? ctx.instance.id}
-        appearance={{ material: 'solid' }}
+        appearance={{ material: 'window' }}
         className="p-0 overflow-hidden kc-settings-window"
         style={{
-          width: `min(${wide ? 640 : 440}px, calc(100vw - ${WINDOW_GAP * 2}px))`,
+          width: `min(${wide ? 750 : 480}px, calc(100vw - ${WINDOW_GAP * 2}px))`,
           maxWidth: 'none',
           height,
           maxHeight: 'none',
@@ -166,6 +166,7 @@ function SettingsWindow({ ctx, children }: { ctx: PanelContext; children: ReactN
         onPointerMove={move}
         onPointerUp={drop}
         onPointerCancel={drop}
+        onLostPointerCapture={drop}
         onInteractOutside={(event) => {
           // 同一面板的设置按钮由 click 切换，避免按下时关闭、松开又重开。
           const toggle = event.target instanceof Element && event.target.closest('[data-tool="settings"] button')

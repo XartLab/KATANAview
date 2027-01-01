@@ -508,8 +508,45 @@
   cursor: move;
   touch-action: none;
 }
+/* 照 TradingView 2027-01 的设置窗：磨砂半透明底一块到底，里面不再分色块、不画隔线；左栏 206 宽、每行 40 高，选中是一块圆角底。 */
+.kc-settings-window .kc-dock {
+  background: transparent;
+}
+.kc-settings-window .kc-dock-head {
+  padding: 16px 16px 12px 20px;
+  border: 0;
+}
+.kc-settings-window .kc-dock :is(.kc-dock-body, .kc-dock-foot, .kc-field) {
+  border: 0;
+}
+.kc-settings-window .kc-dock-title {
+  font-size: 20px;
+}
 .kc-settings-window .k-rail {
-  flex-basis: 144px;
+  flex-basis: 206px;
+  gap: 2px;
+  padding: 0 0 12px 12px;
+  border: 0;
+  background: transparent;
+}
+.kc-settings-window .k-rail-item {
+  gap: 12px;
+  min-height: 40px;
+  border-radius: 8px;
+  color: var(--ink-100);
+  font-size: 14px;
+
+  &[aria-selected='true'] {
+    background: var(--alpha-white-5);
+    box-shadow: none;
+  }
+  & > svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+.kc-settings-window .kc-dock-content {
+  padding: 0 20px 12px;
 }
 /* 对象下拉：「主图 ⌄」，有 ⌄ 和悬停底色，一眼看得出能点（照 OpenMarket 设置栏标题下的对象选择） */
 .kc-dock-object.is-menu {
