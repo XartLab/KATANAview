@@ -609,7 +609,10 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       stream: keepOpen(
         'margin.watch',
         () => ({ account: accountId }),
-        (items) => setMargin(accountId, (items as MarginWatchItem[]).at(-1)!.view),
+        (items) => {
+          const latest = (items as MarginWatchItem[]).at(-1)
+          if (latest) setMargin(accountId, latest.view)
+        },
         // 断了：最后的数留着，写明停在哪一刻
         () => {
           keepLast(accountId)
@@ -653,7 +656,10 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       const stream = keepOpen(
         'limitup.watch',
         () => ({}),
-        (items) => onState(translateDeep((items as WireLimitUpState[]).at(-1)!)),
+        (items) => {
+          const latest = (items as WireLimitUpState[]).at(-1)
+          onState(latest ? translateDeep(latest) : null)
+        },
         () => onState(null),
       )
       return () => stream.stop()

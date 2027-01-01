@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { rawPrint } from '@katanaview/execution/testing'
-import type { Account, Order, Trade } from '@katanaview/ledger'
+import { createLedger, createMemoryPort, type Account, type Order, type Trade } from '@katanaview/ledger'
 import { WireError } from '@katanaview/market/wire/protocol'
 import { playReplay, setReplay, startReplay } from '../connections/sources/replay'
+import { createExecutionClient } from './client'
 import { PERP, START, tradingEnv, type TradingEnv } from './test-env'
 
 let env: TradingEnv
@@ -203,5 +204,37 @@ describe('执行客户端：命令经线路到服务，结果和台账镜像回�
     expect(await env.client.deleteReplayRecord(account)).toMatchObject({ ok: true })
     await env.settle()
     expect(env.ledger.queryAll({ kind: 'accounts' })).toHaveLength(0)
+  })
+
+  it('limitup.watch / margin.watch 收到空数组帧时不传 undefined、不崩溃（#3739 RC-17）', async () => {
+    type Link = Parameters<typeof createExecutionClient>[0]['link']
+    type ChannelHandlers = Parameters<Link['open']>[2]
+    const channels = new Map<string, ChannelHandlers>()
+    const link: Link = {
+      state: () => 'up',
+      onState: () => () => {},
+      open(op, _params, handlers) {
+        channels.set(op, handlers)
+        return { close() {} }
+      },
+    }
+    const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()), now: () => 0 })
+    await ledger.ready
+    const client = createExecutionClient({ link, ledger })
+    try {
+      const seen: unknown[] = []
+      const stopLimitUp = client.limitUp.watch((state) => seen.push(state))
+      channels.get('limitup.watch')!.data([])
+      expect(seen).toEqual([null])
+      stopLimitUp()
+
+      const stopMargin = client.margin.watch('acc-1')
+      expect(() => channels.get('margin.watch')!.data([])).not.toThrow()
+      expect(client.store.state.margins['acc-1']).toBeUndefined()
+      stopMargin()
+    } finally {
+      client.dispose()
+      ledger.close()
+    }
   })
 })

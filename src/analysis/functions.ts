@@ -25,7 +25,7 @@ import { preparingText, type FetchOutcome, type FetchRegistry, type Preparing } 
 import { correlation, logReturns, maxDrawdown, simpleReturns, volatility } from './calc'
 import { isStaleValue, isUnavailable, staleOf, unavailable, type Stale, type Unavailable } from './format'
 import type { RawEntry, RawRecorder } from './raw-log'
-import { rowsOf, type Table } from './tables'
+import { rowsOf, type Row, type Table } from './tables'
 import { sub, type Problem } from '../i18n/problem'
 import { offDay, OffDayError } from './off-day'
 import type { OpenRowWatch } from './theme-link'
@@ -234,7 +234,27 @@ export function createFunctions(env: AnalysisEnv): FunctionImplementation[] {
   }))
 }
 
+function stableKey(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'undefined'
+  if (Array.isArray(value)) return `[${value.map(stableKey).join(',')}]`
+  const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b))
+  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${stableKey(v)}`).join(',')}}`
+}
+
+type SharedQuerySubscriber = {
+  deliver: (value: QueryResult | Unavailable, rawValue: unknown) => void
+  close: () => void
+}
+
+type SharedQueryEntry = {
+  subscribers: Set<SharedQuerySubscriber>
+  latest: { value: QueryResult | Unavailable; rawValue: unknown } | null
+  dispose: () => void
+}
+
 function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
+  const sharedQueries = new Map<string, SharedQueryEntry>()
+  const transformCache = new WeakMap<readonly Row[], Map<string, Promise<Table>>>()
   /** 开一条原数记录（raw-log.ts），函数中止时删掉；返回往里写值的函数。 */
   const trace = (
     call: string,
@@ -394,10 +414,17 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       const raw = trace('sessionStats', { symbol, interval, count }, abort)
       if (source) {
         // 只在 K 线整段变了（新开一根、历史到了）时重算；实时那一根在跳不重算，免得按行情频率反复发 Worker。
-        let key = ''
+        // 初始为 null：首次拿到空数组 [] 时 next 为 ''，仍须算一遍以结束加载态（#3739 RC-12）。
+        let key: string | null = null
         let running = false
         let queued: readonly Bar[] | null = null
         const compute = (bars: readonly Bar[]) => {
+          if (bars.length === 0) {
+            const empty = unavailable(msg`还没有 K 线`, undefined, true)
+            setValue(out, empty as unknown as SessionRow[])
+            raw(empty)
+            return
+          }
           running = true
           void sessionStatsRows(bars)
             .then((rows) => {
@@ -607,121 +634,151 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       const { spec } = provider
       // 原数记数据集原样返回的表与原单位（百分数不换成小数）。
       const raw = trace('query', { dataset, params }, abort, { name: spec.name, fields: spec.fields })
-      const fields = ratioFields(spec.fields)
-      const seconds = spec.refresh.kind === 'interval' ? spec.refresh.seconds : null
-      const controller = new AbortController()
-      let timer: ReturnType<typeof setTimeout> | undefined
-      /** 最后一次取到的结果和取到的时刻：之后重取失败时留着它，不换成空白（决策记录 0037）。 */
-      let last: { result: QueryResult; at: number } | null = null
-      /** 这个查询在取数登记表里的身份：定时重取沿用它，销毁时撤掉它的结果（fetching.ts）。 */
-      const key = {}
       const watch = env.watchRows?.(dataset)
-      const show = (result: QueryResult) => {
-        watch?.rows(result.rows)
-        setValue(out, result)
+      const subscriber: SharedQuerySubscriber = {
+        deliver(value, rawValue) {
+          if (abort?.aborted) return
+          if (!isUnavailable(value)) watch?.rows(value.rows)
+          setValue(out, value)
+          raw(rawValue)
+        },
+        close() {
+          watch?.close()
+        },
       }
-      const again = (wait?: number) => {
-        if (seconds !== null && !controller.signal.aborted) timer = setTimeout(load, wait ?? seconds * 1000)
-      }
-      function load() {
-        const registered = env.fetching?.begin(
-          { name: spec.name, source: provider!.name ?? null },
-          {
-            key,
-            dataset,
-            periodMs: seconds === null ? null : seconds * 1000,
-            ask: () => provider!.query(dataset, params, new AbortController().signal),
-          },
-        )
-        // 查询销毁之后才回来的结果不报：它已经从登记表撤掉了，不能再算进去。
-        const done = (outcome: FetchOutcome) => registered?.(controller.signal.aborted ? undefined : outcome)
-        provider!
-          .query(dataset, params, controller.signal)
-          .then((table) => {
-            const off = offDay(dataset, params, table, env.pastDay ?? null)
-            if (off) throw new OffDayError(off)
-            // 结果报给登记表（取到几行）：看板的格子据此分「返回为空」与有数（fetching.ts）。
-            done({
-              rows: table.rows.length,
-              asOf: table.asOf,
-              origin: {
-                provider: table.source.provider,
-                fallback: table.source.fallback ? table.source.difference : null,
-                incomplete: table.source.incomplete ?? null,
-              },
-            })
-            if (controller.signal.aborted) return
-            // 来源登记在这一次的 rows 上，field 取数时读它：角标写的就是产出这个数的这一次（cite-source.ts）。
-            const rows = registerSources(
-              table.rows.map((row) => ratioRow(row, spec.fields)),
-              [datasetSource(spec, table, params)],
-            )
-            const result: QueryResult = { ...table, name: spec.name, fields, rows }
-            last = { result, at: Date.now() }
-            show(result)
-            raw(table)
-            // 服务刚起来，全市场行情还在取，总分先空着：跟「准备中」一样隔几秒再问，不等满一个周期。
-            again(table.source.incomplete?.includes(MOOD_LACK.loading) ? PREPARING_MS : undefined)
-          })
-          .catch((error: unknown) => {
-            const preparing = preparingOf(error)
-            if (preparing) {
-              done({ rows: last?.result.rows.length ?? 0, preparing })
+      // 同一面板内多个组件共用同一张 query 时合用一次上游请求与同一份 rows 引用，避免重复取数和下游重复 transform（#3739 RC-12）。
+      const cacheKey = `${dataset}\0${found!.source}\0${provider.name ?? ''}\0${env.pastDay ?? ''}\0${stableKey(params)}`
+      let shared = sharedQueries.get(cacheKey)
+      if (!shared) {
+        const fields = ratioFields(spec.fields)
+        const seconds = spec.refresh.kind === 'interval' ? spec.refresh.seconds : null
+        const controller = new AbortController()
+        let timer: ReturnType<typeof setTimeout> | undefined
+        /** 最后一次取到的结果和取到的时刻：之后重取失败时留着它，不换成空白（决策记录 0037）。 */
+        let last: { result: QueryResult; at: number } | null = null
+        /** 这个查询在取数登记表里的身份：定时重取沿用它，销毁时撤掉它的结果（fetching.ts）。 */
+        const key = {}
+        const subscribers = new Set<SharedQuerySubscriber>()
+        const publish = (value: QueryResult | Unavailable, rawValue: unknown) => {
+          entry.latest = { value, rawValue }
+          for (const item of subscribers) item.deliver(value, rawValue)
+        }
+        const again = (wait?: number) => {
+          if (seconds !== null && !controller.signal.aborted) timer = setTimeout(load, wait ?? seconds * 1000)
+        }
+        function load() {
+          if (controller.signal.aborted || subscribers.size === 0) return
+          const registered = env.fetching?.begin(
+            { name: spec.name, source: provider!.name ?? null },
+            {
+              key,
+              dataset,
+              periodMs: seconds === null ? null : seconds * 1000,
+              ask: () => provider!.query(dataset, params, new AbortController().signal),
+            },
+          )
+          // 查询销毁之后才回来的结果不报：它已经从登记表撤掉了，不能再算进去。
+          const done = (outcome: FetchOutcome) => registered?.(controller.signal.aborted ? undefined : outcome)
+          provider!
+            .query(dataset, params, controller.signal)
+            .then((table) => {
+              const off = offDay(dataset, params, table, env.pastDay ?? null)
+              if (off) throw new OffDayError(off)
+              // 结果报给登记表（取到几行）：看板的格子据此分「返回为空」与有数（fetching.ts）。
+              done({
+                rows: table.rows.length,
+                asOf: table.asOf,
+                origin: {
+                  provider: table.source.provider,
+                  fallback: table.source.fallback ? table.source.difference : null,
+                  incomplete: table.source.incomplete ?? null,
+                },
+              })
               if (controller.signal.aborted) return
-              if (!last) {
-                const value = unavailable(preparingText(preparing), fields)
-                setValue(out, value)
-                raw(value)
+              // 来源登记在这一次的 rows 上，field 取数时读它：角标写的就是产出这个数的这一次（cite-source.ts）。
+              const rows = registerSources(
+                table.rows.map((row) => ratioRow(row, spec.fields)),
+                [datasetSource(spec, table, params)],
+              )
+              const result: QueryResult = { ...table, name: spec.name, fields, rows }
+              last = { result, at: Date.now() }
+              publish(result, table)
+              // 服务刚起来，全市场行情还在取，总分先空着：跟「准备中」一样隔几秒再问，不等满一个周期。
+              again(table.source.incomplete?.includes(MOOD_LACK.loading) ? PREPARING_MS : undefined)
+            })
+            .catch((error: unknown) => {
+              const preparing = preparingOf(error)
+              if (preparing) {
+                done({ rows: last?.result.rows.length ?? 0, preparing })
+                if (controller.signal.aborted) return
+                if (!last) {
+                  const value = unavailable(preparingText(preparing), fields)
+                  publish(value, value)
+                }
+                timer = setTimeout(load, PREPARING_MS)
+                return
               }
-              timer = setTimeout(load, PREPARING_MS)
-              return
-            }
-            const reason = reasonText(error)
-            // 涨速说还没开盘：手里那份是上一个交易日的，撤掉，不能标着「停了」摆在今天。
-            if (dataset === CN_SPEED.id && (error as { reason?: Reason }).reason?.code === 'not_ready') last = null
-            // 出错也报给登记表：留着的旧数算取到过（停住的表照常有数），没有旧数就是「报错」；预期的限制（没有这一天）另记，看板画中性空态。
-            done(
-              last
-                ? { rows: last.result.rows.length, error: reason, absent: isAbsent(error), asOf: last.result.asOf }
-                : { rows: 0, error: reason, absent: isAbsent(error) },
-            )
-            if (controller.signal.aborted) return
-            // 原因前带数据集名：一组读数取自几张表时，各条原因分得清是哪张表的（#2869）。
-            const named = msg`${sub(datasetNameMessage(dataset, spec.name))}：${sub(reason)}`
-            const text: Problem = seconds === null || isAbsent(error) ? named : msg`${sub(named)}，${seconds} 秒后重试`
-            const value = last
-              ? { ...last.result, stale: { at: last.at, reason: text } }
-              : unavailable(text, fields, isAbsent(error))
-            if (last) show(value as QueryResult)
-            else setValue(out, value)
-            raw(value)
-            again()
-          })
-      }
-      // 经济日历按显示时区裁范围（calendar-window.ts）：时区换了就按新的重取。
-      const unfollow =
-        provider !== found
-          ? subscribeDisplayZone(() => {
+              const reason = reasonText(error)
+              // 涨速说还没开盘：手里那份是上一个交易日的，撤掉，不能标着「停了」摆在今天。
+              if (dataset === CN_SPEED.id && (error as { reason?: Reason }).reason?.code === 'not_ready') last = null
+              // 出错也报给登记表：留着的旧数算取到过（停住的表照常有数），没有旧数就是「报错」；预期的限制（没有这一天）另记，看板画中性空态。
+              done(
+                last
+                  ? { rows: last.result.rows.length, error: reason, absent: isAbsent(error), asOf: last.result.asOf }
+                  : { rows: 0, error: reason, absent: isAbsent(error) },
+              )
               if (controller.signal.aborted) return
-              clearTimeout(timer)
-              load()
+              // 原因前带数据集名：一组读数取自几张表时，各条原因分得清是哪张表的（#2869）。
+              const named = msg`${sub(datasetNameMessage(dataset, spec.name))}：${sub(reason)}`
+              const text: Problem =
+                seconds === null || isAbsent(error) ? named : msg`${sub(named)}，${seconds} 秒后重试`
+              const value = last
+                ? { ...last.result, stale: { at: last.at, reason: text } }
+                : unavailable(text, fields, isAbsent(error))
+              publish(value, value)
+              again()
             })
-          : undefined
+        }
+        // 经济日历按显示时区裁范围（calendar-window.ts）：时区换了就按新的重取。
+        const unfollow =
+          provider !== found
+            ? subscribeDisplayZone(() => {
+                if (controller.signal.aborted) return
+                clearTimeout(timer)
+                load()
+              })
+            : undefined
+        const entry: SharedQueryEntry = {
+          subscribers,
+          latest: null,
+          dispose() {
+            if (sharedQueries.get(cacheKey) === entry) sharedQueries.delete(cacheKey)
+            unfollow?.()
+            clearTimeout(timer)
+            controller.abort()
+            env.fetching?.forget(key)
+          },
+        }
+        sharedQueries.set(cacheKey, entry)
+        shared = entry
+        // 建组件时 A2UI 先求值一遍再中止（见文件头）：等到下一个微任务还没中止才发请求，免得白占上游的限频。
+        queueMicrotask(() => {
+          if (!controller.signal.aborted && entry.subscribers.size > 0) load()
+        })
+      }
+      if (!abort?.aborted) {
+        shared.subscribers.add(subscriber)
+        if (shared.latest) subscriber.deliver(shared.latest.value, shared.latest.rawValue)
+      }
       abort?.addEventListener(
         'abort',
         () => {
-          unfollow?.()
-          watch?.close()
-          clearTimeout(timer)
-          controller.abort()
-          env.fetching?.forget(key)
+          subscriber.close()
+          shared!.subscribers.delete(subscriber)
+          if (shared!.subscribers.size === 0) shared!.dispose()
         },
         { once: true },
       )
-      // 建组件时 A2UI 先求值一遍再中止（见文件头）：等到下一个微任务还没中止才发请求，免得白占上游的限频。
-      queueMicrotask(() => {
-        if (!abort?.aborted) load()
-      })
       return out
     },
   )
@@ -754,8 +811,23 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       // 建组件时 A2UI 先求值一遍再中止（见文件头）：等一个微任务，没中止才跑。
       queueMicrotask(() => {
         if (abort?.aborted) return
-        import('./vega/run-transform')
-          .then(({ runTransform }) => runTransform(rows, args.steps as unknown[], args.params))
+        const transformKey = `${stableKey(args.steps)}\0${stableKey(args.params)}`
+        let byRows = transformCache.get(rows)
+        if (!byRows) {
+          byRows = new Map()
+          transformCache.set(rows, byRows)
+        }
+        let pendingTable = byRows.get(transformKey)
+        if (!pendingTable) {
+          pendingTable = import('./vega/run-transform').then(({ runTransform }) =>
+            runTransform(rows, args.steps as unknown[], args.params),
+          )
+          byRows.set(transformKey, pendingTable)
+          pendingTable.catch(() => {
+            if (byRows!.get(transformKey) === pendingTable) byRows!.delete(transformKey)
+          })
+        }
+        pendingTable
           .then((table) => {
             if (abort?.aborted) return
             const sources = sourcesOf(args.input)
