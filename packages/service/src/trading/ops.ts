@@ -337,16 +337,19 @@ export function createTrading(options: TradingOptions): Trading {
     let initialPending: PendingExecution[] = []
     if (store.status().state === 'ok') {
       try {
-        // 已经确认受理的算法单和换止损途中的新保护单也要重新查，断电期间可能已经结束或被撤。
+        // 已经确认受理的算法单和换止损途中的新旧保护单都要重新查，断电期间可能已经结束或被手动撤掉。
         const pendingReplace = new Set(pendingReplacementOrderIds(store.kv))
         for (const account of ledger.queryAll({ kind: 'accounts' }) as Account[]) {
-          if (account.external?.provider !== 'okx') continue
+          const provider = account.external?.provider
+          if (!provider) continue
           const verify = (ledger.queryAll({ kind: 'orders', account: account.id }) as Order[]).filter(
-            (o) => (o.slice || pendingReplace.has(o.id)) && (o.state === 'working' || o.state === 'partial'),
+            (o) =>
+              ((provider === 'okx' && o.slice) || pendingReplace.has(o.id)) &&
+              (o.state === 'working' || o.state === 'partial'),
           )
           if (verify.length)
             store.inflight.begin(
-              verify.map((o) => ({ orderId: o.id, accountId: account.id, venue: 'okx' })),
+              verify.map((o) => ({ orderId: o.id, accountId: account.id, venue: provider })),
               now(),
             )
         }
@@ -420,9 +423,12 @@ export function createTrading(options: TradingOptions): Trading {
         },
         // 异步场所发出后没回话：标待核实（界面「待核实」），不自动重发
         unverified: (ids) => {
+          const accounts = new Map((ledger.queryAll({ kind: 'accounts' }) as Account[]).map((a) => [a.id, a]))
           const missing = ids.flatMap((id) => {
             const order = ledger.orderById(id)
-            return order?.slice ? [{ orderId: id, accountId: order.accountId, venue: 'okx' }] : []
+            if (!order) return []
+            const venue = order.slice ? 'okx' : accounts.get(order.accountId)?.external?.provider
+            return venue ? [{ orderId: id, accountId: order.accountId, venue }] : []
           })
           if (missing.length) store.inflight.begin(missing, now())
           store.inflight.markUnverifiedIds(ids)

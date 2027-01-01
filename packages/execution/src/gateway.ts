@@ -1135,7 +1135,10 @@ export function createGateway(deps: GatewayDeps) {
     changed: () => {
       reconcileAmendments()
       if (reportFollowUp()) followUps()
-      else if (adapter === 'okx') sweepVenueExits()
+      else {
+        if (adapter === 'okx') sweepVenueExits()
+        if (exits.active()) attempt('close or reverse', exits.step)
+      }
       attempt('notify', bump)
     },
     // OKX 把括号单的止盈止损挂成同一项算法单（共用一个客户端号，#2332）；QMT 的子单各是各的单
@@ -1227,7 +1230,15 @@ export function createGateway(deps: GatewayDeps) {
     return identity.provider === 'engine' ? engineReports : okxReports
   }
   const reports: typeof okxReports = {
-    link: (identity, state, hedge) => reportsOf(identity).link(identity, state, hedge),
+    link: (identity, state, hedge) => {
+      reportsOf(identity).link(identity, state, hedge)
+      if (state === 'disconnected') {
+        const account = (ledger.queryAll({ kind: 'accounts' }) as Account[]).find(
+          (item) => item.external?.provider === identity.provider && item.external.ref === identity.ref,
+        )
+        if (account) exits.onDisconnect(account.id)
+      }
+    },
     startup: () => {
       okxReports.startup('okx')
       binanceReports.startup('binance')
