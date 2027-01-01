@@ -53,7 +53,8 @@ export type ObjectTreeHandlers = {
   onHidden: (row: ChartObjectRow) => void
   onLocked: (row: ChartObjectRow) => void
   onRemove: (row: ChartObjectRow) => void
-  onSelect: (row: ChartObjectRow) => void
+  onSelect: (row: ChartObjectRow, additive?: boolean) => void
+  selectedIds?: readonly string[]
   /** 打开这个绘图的设置窗；不给就不画「设置」按钮（设置窗是图表自己的对话框，对象树面板里的行打不开它）。 */
   onSettings?: (row: ChartObjectRow) => void
   /** 绘图分组标题行上的动作。 */

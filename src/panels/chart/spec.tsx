@@ -19,12 +19,10 @@ import {
   ListTree,
   Maximize,
   Minimize,
-  MousePointer2,
   PanelRight,
   Pencil,
   Scaling,
   Settings,
-  TableProperties,
   Redo2,
   Undo2,
 } from 'lucide-react'
@@ -63,7 +61,6 @@ import {
   chooseChartType,
   COLOR_HINT,
   CURSORS,
-  cursorEntries,
   hideEntries,
   labelOf,
   SCALES,
@@ -385,18 +382,6 @@ const fields: FieldSpec[] = [
   { key: 'marginTop', label: msg`上边距`, tab: 'pane', type: 'number', default: 5, min: 0, max: 50, unit: '%' },
   { key: 'marginBottom', label: msg`下边距`, tab: 'pane', type: 'number', default: 5, min: 0, max: 50, unit: '%' },
   { key: 'lockCursor', label: msg`锁定纵向光标`, tab: 'pane', type: 'bool', default: false },
-  {
-    key: 'showDataWindow',
-    label: msg`数据窗口`,
-    hint: msg({ message: '图右侧停靠一栏读数：十字线那一根的开高低收与各指标的值', context: 'tooltip' }),
-    tab: 'pane',
-    type: 'bool',
-    default: false,
-    tip: msg({
-      message: '右侧读数栏显示十字线所在那根的开高低收、涨跌、量、比较品种和指标值；没有十字线时读最新一根',
-      context: 'tooltip',
-    }),
-  },
   // 图上策略的回测设置（kit/order/backtest-setup.ts，JSON）：回测面板改它，不进设置窗，也不进撤销。
   {
     key: BACKTEST_SETTING,
@@ -1719,21 +1704,6 @@ const tools: ToolSpec[] = [
     ],
   },
   {
-    id: 'mouse',
-    label: msg`鼠标`,
-    side: 'left',
-    cluster: 'view',
-    fold: 4,
-    render: (ctx) => (
-      <DropdownTool
-        title={t({ message: '鼠标', context: 'tooltip' })}
-        label={<MousePointer2 />}
-        entries={cursorEntries(ctx)}
-      />
-    ),
-    menu: (ctx) => ({ type: 'submenu', label: t`鼠标`, entries: cursorEntries(ctx) }),
-  },
-  {
     id: 'hide',
     label: msg`隐藏`,
     side: 'left',
@@ -1764,29 +1734,6 @@ const tools: ToolSpec[] = [
       label: t`对象树`,
       keys: hotkeyKeys('chart.objects'),
       onSelect: () => ctx.openPanelDialog('objects'),
-    }),
-  },
-  {
-    id: 'dataWindow',
-    label: msg`数据窗口`,
-    side: 'left',
-    cluster: 'view',
-    fold: 5,
-    render: (ctx) => (
-      <ToolButton
-        label={t`数据窗口`}
-        title={t({ message: '数据窗口：十字线那一根的读数，停靠在图的右侧', context: 'tooltip' })}
-        pressed={ctx.settings.showDataWindow === true}
-        onClick={() => toggle(ctx, 'showDataWindow')}
-      >
-        <TableProperties />
-      </ToolButton>
-    ),
-    menu: (ctx) => ({
-      type: 'item',
-      label: t`数据窗口`,
-      checked: ctx.settings.showDataWindow === true,
-      onSelect: () => toggle(ctx, 'showDataWindow'),
     }),
   },
   {

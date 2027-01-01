@@ -2869,10 +2869,6 @@ msgstr "Close"
 msgid "关闭事件栏"
 msgstr "Close event panel"
 
-#: src/panels/chart/hud/DataWindow.tsx
-msgid "关闭数据窗口"
-msgstr "Close data window"
-
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "关闭热力层与装饰动画，给没有独显的机器"
@@ -3209,10 +3205,6 @@ msgstr "Min volume (0 = auto, 5 × window average)"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.rsi-divergence.input.rangeLower"
 msgstr "Min bars apart"
-
-#: src/panels/chart/hud/DataWindow.tsx
-msgid "最新"
-msgstr "Latest"
 
 #: src/panels/chart/appearance/price-scale.ts
 msgid "最新价"
@@ -3871,8 +3863,8 @@ msgid "十字线在价格轴和时间轴上的标签的字色；留空用主题�
 msgstr "Text color of the crosshair labels on the price scale and the time scale; leave empty to use the theme text color"
 
 #: src/panels/chart/appearance/time-axis.ts
-msgid "十字线在时间轴上的时间标签和数据窗口里的日期前面写周几，时间轴上的日期刻度不带"
-msgstr "Show the weekday before the date in the crosshair time label on the time scale and in the data window; date ticks on the time scale do not show it"
+msgid "十字线在时间轴上的时间标签和长按浮窗里的日期前面写周几，时间轴上的日期刻度不带"
+msgstr ""
 
 #: src/panels/chart/appearance/time-axis.ts
 msgid "十字线时间标签、数据窗和时间轴时分：24 小时写 14:30，12 小时写 2:30 PM"
@@ -3892,8 +3884,8 @@ msgid "十字线模式画十字线；圆点和箭头换成指针，不画十字�
 msgstr "Cross: draws the crosshair. Dot and Arrow: use that pointer with no crosshair. Eraser: click a drawing to delete it, with no crosshair"
 
 #: src/panels/chart/appearance/time-axis.ts
-msgid "十字线的时间标签和数据窗口里日期的写法；季度和只有月份的格式不写几号"
-msgstr "How dates are written in the crosshair time label and the data window; quarter and month-only formats leave out the day"
+msgid "十字线的时间标签和长按浮窗里日期的写法；季度和只有月份的格式不写几号"
+msgstr ""
 
 #: src/panels/chart/appearance/canvas-appearance.ts
 msgid "十字线粗细"
@@ -4401,11 +4393,6 @@ msgstr "Right margin"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.supply-demand-zones.input.right"
 msgstr "Bars to confirm"
-
-#: src/panels/chart/spec.tsx
-msgctxt "tooltip"
-msgid "右侧读数栏显示十字线所在那根的开高低收、涨跌、量、比较品种和指标值；没有十字线时读最新一根"
-msgstr "Dock a readout column on the right: OHLC, change and volume of the bar under the crosshair, plus compared symbols and indicators; shows the latest bar when the crosshair is off the chart"
 
 #: src/panels/chart/drawings/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawings/drawing-settings/SpeedFanStyleRows.tsx
@@ -5066,11 +5053,6 @@ msgstr "The chart is missing the entry or exit bar."
 msgctxt "tooltip"
 msgid "图例里「开 高 低 收」四个读数的字色；留空用主题的正文色"
 msgstr "Text color of the four O H L C readouts in the legend; leave empty to use the theme text color"
-
-#: src/panels/chart/spec.tsx
-msgctxt "tooltip"
-msgid "图右侧停靠一栏读数：十字线那一根的开高低收与各指标的值"
-msgstr "Docks a readout column on the right of the chart: the open, high, low and close of the crosshair bar and the indicator values"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
@@ -6146,6 +6128,11 @@ msgstr "Caught up to now"
 #: src/panels/chart/hud/chart-summary.ts
 msgid "已退出读数模式"
 msgstr "Left readout mode"
+
+#. placeholder {0}: picked.length
+#: src/panels/chart/ObjectTreeDialog.tsx
+msgid "已选 {0} 项"
+msgstr ""
 
 #: src/panels/chart/drawings/DrawingImageDialog.tsx
 msgid "已选的图片"
@@ -7917,16 +7904,6 @@ msgstr "The data source is not connected"
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "数据源里没有这个品种。"
 msgstr "The data source has no such instrument."
-
-#: src/panels/chart/hud/DataWindow.tsx
-#: src/panels/chart/spec.tsx
-msgid "数据窗口"
-msgstr "Data window"
-
-#: src/panels/chart/spec.tsx
-msgctxt "tooltip"
-msgid "数据窗口：十字线那一根的读数，停靠在图的右侧"
-msgstr "Data window: the readout of the crosshair bar, docked on the right of the chart"
 
 #: src/panels/chart/drawings/drawing-settings/settings-labels.ts
 #: src/panels/chart/spec.tsx
@@ -10949,6 +10926,10 @@ msgstr "Type"
 msgid "study.pivots.input.type"
 msgstr "Type"
 
+#: src/panels/chart/ObjectTreeDialog.tsx
+msgid "管理所选绘图"
+msgstr ""
+
 #: src/panels/chart/drawings/drawing-settings/settings-labels.ts
 #: src/panels/chart/drawings/FontIconPicker.tsx
 #: src/panels/chart/drawings/LineEndSelect.tsx
@@ -13801,11 +13782,6 @@ msgid "默认合并成轮廓，从时段开始往右排"
 msgstr "By default blocks are merged into a profile laid out to the right from the session start"
 
 #: src/panels/chart/spec.tsx
-msgid "鼠标"
-msgstr "Mouse"
-
-#: src/panels/chart/spec.tsx
-msgctxt "tooltip"
 msgid "鼠标"
 msgstr "Mouse"
 

@@ -21,21 +21,35 @@ export function ObjectTreeList({ rows, ...handlers }: { rows: readonly ChartObje
     indicator: t`指标`,
     drawing: t`绘图`,
   }
-  const empty: Partial<Record<ChartObjectSection, string>> = {
-    indicator: t`图上没有指标。`,
-    drawing: t`图上没有绘图。`,
-  }
+  const [query, setQuery] = useState('')
+  const term = query.trim().toLowerCase()
+  const matches = rows.filter((row) =>
+    [row.name, row.note, row.group, title[row.section]].some((text) => text?.toLowerCase().includes(term)),
+  )
+  // 组操作作用于整组；搜索命中组员时也展示其余成员，避免误删看不见的对象。
+  const groups = new Set(matches.flatMap((row) => (row.group ? [row.group] : [])))
+  const filtered = term ? rows.filter((row) => matches.includes(row) || (row.group && groups.has(row.group))) : rows
   return (
     <div className="kc-objects">
+      {(rows.some((row) => row.section !== 'source') || query) && (
+        <TextInput
+          type="search"
+          size="sm"
+          aria-label={t`搜索对象`}
+          placeholder={t`搜索名称、分组或类型`}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      )}
+      {term && !filtered.length && <p className="kc-muted">{t`没有匹配的对象`}</p>}
       {SECTIONS.map((section) => {
-        const items = rows.filter((row) => row.section === section)
-        if (items.length === 0 && !empty[section]) return null
+        const items = filtered.filter((row) => row.section === section)
+        if (items.length === 0) return null
         return (
           <section key={section} aria-label={title[section]}>
             <div className="k-label">
               {section === 'source' ? title[section] : `${title[section]} · ${items.length}`}
             </div>
-            {items.length === 0 && <p className="kc-muted">{empty[section]}</p>}
             {section === 'drawing'
               ? drawingBlocks(items).map((block) =>
                   typeof block === 'string' ? (
@@ -169,6 +183,8 @@ function ObjectRow({
   onRemove,
   onSelect,
   onSettings,
+  selectedIds,
+  groups,
 }: { row: ChartObjectRow } & ObjectTreeHandlers) {
   const { t } = useLingui()
   const source = row.section === 'source'
@@ -176,7 +192,12 @@ function ObjectRow({
   return (
     <div className={`kc-object-row${row.hidden ? ' is-hidden' : ''}`} data-object={row.id}>
       {drawing ? (
-        <button type="button" className="kc-object-name" onClick={() => onSelect(row)}>
+        <button
+          type="button"
+          className="kc-object-name"
+          aria-pressed={selectedIds?.includes(row.id)}
+          onClick={(event) => onSelect(row, event.ctrlKey || event.metaKey)}
+        >
           {row.name}
         </button>
       ) : (
@@ -199,7 +220,11 @@ function ObjectRow({
         </IconButton>
       )}
       {!source && (
-        <IconButton label={t`移除`} disabled={row.locked} onClick={() => onRemove(row)}>
+        <IconButton
+          label={t`移除`}
+          disabled={row.locked || (drawing && !groups.canRemove())}
+          onClick={() => onRemove(row)}
+        >
           <X />
         </IconButton>
       )}

@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { useMemo } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { objectTreeHandlers } from '../kit/drawing/chart-objects'
+import { DropdownTool } from '../kit/toolbar/MenuEntries'
 import { ObjectTreeList } from '../kit/toolbar/ObjectTreeList'
 import type { PanelContext } from '../kit/types'
+import { selectedDrawingKey, selectDrawing, subscribeDrawings } from './drawings/chart-drawings'
+import { drawingEntries } from './drawings/drawing-context-menu'
 import { objectRows } from './object-rows'
 import { timeframeLabel } from './shared'
 import { drawingOps, useLiveDrawings } from './use-publish-objects'
@@ -17,14 +20,26 @@ export function ObjectTreeDialog({ ctx, open, onClose }: { ctx: PanelContext; op
   const { t } = useLingui()
   const { instance } = ctx
   const drawings = useLiveDrawings(instance.id)
+  const selection = useSyncExternalStore(
+    (listener) => subscribeDrawings(instance.id, listener),
+    () => selectedDrawingKey(instance.id),
+    () => '',
+  )
+  const selectedIds = selection ? selection.split(',') : []
+  const picked = drawings.filter((item) => selectedIds.includes(item.id))
   const rows = objectRows(instance.symbol, timeframeLabel(ctx), instance.config.layers, drawings)
   const handlers = useMemo(
     () => ({
       ...objectTreeHandlers(ctx.dispatch, drawingOps(instance.id, ctx.settings.lockDrawings === true)),
+      onSelect: (row: { id: string }, additive?: boolean) => {
+        const ids = selection ? selection.split(',') : []
+        if (!additive) selectDrawing(instance.id, row.id)
+        else selectDrawing(instance.id, ids.includes(row.id) ? ids.filter((id) => id !== row.id) : [...ids, row.id])
+      },
       // 设置窗是图表自己的对话框：这一个关掉，换那一个。
       onSettings: (row: { id: string }) => ctx.openPanelDialog('drawingSettings', { id: row.id }),
     }),
-    [ctx, instance.id],
+    [ctx, instance.id, selection],
   )
   return (
     <ConsoleDialog
@@ -36,11 +51,18 @@ export function ObjectTreeDialog({ ctx, open, onClose }: { ctx: PanelContext; op
       meta={t`${rows.length} 项`}
       description={t`这张图上的数据源、指标和绘图。`}
       width={440}
-      height={520}
+      height={rows.length > 1 ? 520 : undefined}
       footer={<Button onClick={onClose}>{t`完成`}</Button>}
     >
       <div className="k-dlg-body">
-        <ObjectTreeList rows={rows} {...handlers} />
+        {picked.length > 0 && (
+          <DropdownTool
+            title={t`管理所选绘图`}
+            label={t`已选 ${picked.length} 项`}
+            entries={drawingEntries(ctx, { clicked: picked[0], selected: picked })}
+          />
+        )}
+        <ObjectTreeList key={instance.id} rows={rows} selectedIds={selectedIds} {...handlers} />
       </div>
     </ConsoleDialog>
   )

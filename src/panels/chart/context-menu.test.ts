@@ -7,7 +7,7 @@ import type { Layer, MenuEntry, PanelAction, PanelContext } from '../kit/types'
 import { COMPARE_REF } from './appearance/compare'
 import { contextEntries, goToDateEntry, removeDrawingsAndIndicators, type ContextEnv } from './context-menu'
 import { foldTools, overflowEntries } from '../kit/toolbar/toolbar-fit'
-import { cursorEntries } from './shared'
+import { valuesTooltipEntry } from './shared'
 import { chartSpec } from './spec'
 
 // 图上右键菜单（#224）：菜单项的顺序与分组、各项的动作、没有的项不出现。
@@ -223,7 +223,7 @@ describe('提醒与交易', () => {
   })
 })
 
-describe('转到日期与光标菜单（右键里没有了，工具条与 ⋮ 仍用）', () => {
+describe('转到日期与光标菜单（右键里没有了，绘图栏仍用）', () => {
   it('转到日期打开转到日期窗；没选品种灰着', () => {
     const { ctx, dialogs } = setup()
     const entry = find([goToDateEntry(ctx, '转到日期…')], '转到日期…')
@@ -235,12 +235,12 @@ describe('转到日期与光标菜单（右键里没有了，工具条与 ⋮ �
 
   it('长按显示数值浮窗：没设过算开着，选了关掉；关着时选了打开', () => {
     const on = setup()
-    expect(find(cursorEntries(on.ctx), '长按显示数值浮窗').checked).toBe(true)
-    find(cursorEntries(on.ctx), '长按显示数值浮窗').onSelect()
+    expect(find([valuesTooltipEntry(on.ctx)], '长按显示数值浮窗').checked).toBe(true)
+    find([valuesTooltipEntry(on.ctx)], '长按显示数值浮窗').onSelect()
     expect(on.actions).toEqual([{ type: 'set', key: 'valuesTooltip', value: false }])
     const off = setup({ settings: { valuesTooltip: false } })
-    expect(find(cursorEntries(off.ctx), '长按显示数值浮窗').checked).toBe(false)
-    find(cursorEntries(off.ctx), '长按显示数值浮窗').onSelect()
+    expect(find([valuesTooltipEntry(off.ctx)], '长按显示数值浮窗').checked).toBe(false)
+    find([valuesTooltipEntry(off.ctx)], '长按显示数值浮窗').onSelect()
     expect(off.actions).toEqual([{ type: 'set', key: 'valuesTooltip', value: true }])
   })
 })

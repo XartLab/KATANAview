@@ -409,6 +409,12 @@
   z-index: 5;
   box-shadow: var(--lift);
 }
+/* 与对象树弹窗同高；贴边时由 KatanaUI 让出空间，只有参数列表滚动。 */
+.kc-dock.is-popover {
+  height: 100%;
+  border: 0;
+  animation: none;
+}
 @keyframes kc-dock-in {
   from {
     opacity: 0;
@@ -1420,50 +1426,6 @@
     white-space: normal;
   }
 }
-/* 数据窗口开着时，图例一行写不下就在绘图区的边上截断，不盖到旁边的数据窗口上；关着时不动绘图区，默认外观跟没有这一栏之前一样。 */
-.kc-chart.has-data-window .kc-chart-plot {
-  overflow: hidden;
-}
-/* 数据窗口：停靠在图的右侧，照 TradingView 右侧栏里的 Data Window（2026-10-10 读自其帮助中心与 Charting Library 文档，只取行为与排版）。
-   底色、分隔线跟价格轴一致；宽度随面板，窄面板里最窄 176px，宽的不超过 240px。字体、数字宽度跟图例一致，读数才对得上。 */
-.kc-data-window {
-  display: flex;
-  flex: 0 0 clamp(176px, 30%, 240px);
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  border-left: var(--hairline);
-  background: var(--bg-300);
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-  line-height: 18px;
-  font-variant-numeric: tabular-nums;
-}
-.kc-dw-head {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-2);
-  height: 28px;
-  padding: 0 var(--space-1) 0 var(--space-2);
-  border-bottom: var(--hairline);
-}
-.kc-dw-title {
-  color: var(--ink-200);
-  font-weight: 500;
-}
-.kc-dw-tag {
-  color: var(--ink-300);
-}
-.kc-dw-head .k-icon-btn {
-  margin-left: auto;
-  width: 22px;
-  height: 22px;
-}
-.kc-dw-head svg.lucide {
-  width: 12px;
-  height: 12px;
-}
 .kc-dw-body {
   flex: 1;
   min-height: 0;
@@ -2398,6 +2360,9 @@
 }
 button.kc-object-name {
   cursor: pointer;
+}
+.kc-object-row:has(.kc-object-name[aria-pressed='true']) {
+  background: var(--alpha-white-10);
 }
 button.kc-object-name:hover {
   color: var(--ink-100);

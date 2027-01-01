@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Popover, PopoverAnchor, PopoverContent } from '@katana-ui/react'
+import { useLayoutEffect, useEffect, useRef, useState, type ReactNode } from 'react'
 import { SettingsDock } from './settings/SettingsDock'
 import { DOCK_WIDTH_DEFAULT, clampDockWidth, dockMode } from './settings/settings-model'
-import { restoreOpener } from './settings/settings-opener'
+import { restoreOpener, settingsOpener } from './settings/settings-opener'
 import type { PanelContext } from './types'
 
 // 面板的主体加设置栏的布局（#352）。主体始终是同一个节点（开关设置栏不重建它，图表不会重新初始化），栏开着时在右边另占一列、
@@ -56,26 +57,71 @@ export function DockLayout({
     wasOpen.current = open
   }, [open])
 
+  const floating = ctx.spec.kind === 'chart'
+  const settings = open && (
+    <SettingsDock
+      ctx={ctx}
+      panelName={panelName}
+      mode={floating ? 'popover' : dockMode(contentWidth, width)}
+      width={width}
+      onWidth={(next, final) => {
+        if (!final) setLive(next)
+        else {
+          setLive(null)
+          ctx.dispatch({ type: 'settingsWidth', width: clampDockWidth(next) })
+        }
+      }}
+    />
+  )
   return (
     <div ref={host} className="kc-dockhost">
       <div ref={main} className="kc-dockhost-main" tabIndex={-1}>
         {children}
       </div>
-      {open && (
-        <SettingsDock
-          ctx={ctx}
-          panelName={panelName}
-          mode={dockMode(contentWidth, width)}
-          width={width}
-          onWidth={(next, final) => {
-            if (!final) setLive(next)
-            else {
-              setLive(null)
-              ctx.dispatch({ type: 'settingsWidth', width: clampDockWidth(next) })
-            }
-          }}
-        />
+      {floating && open ? (
+        <ChartSettingsPopover ctx={ctx} width={width}>
+          {settings}
+        </ChartSettingsPopover>
+      ) : (
+        settings
       )}
     </div>
+  )
+}
+
+// 与图表周期选择器共用 KatanaUI 弹层。设置还可从右键、快捷键、脚本打开，
+// 用入口相对面板的位置作锚点，让组件库负责边缘翻转、可用高度与焦点。
+function ChartSettingsPopover({ ctx, width, children }: { ctx: PanelContext; width: number; children: ReactNode }) {
+  const anchor = useRef<HTMLDivElement>(null)
+  const [point, setPoint] = useState<{ left: number; top: number } | null>(null)
+  useLayoutEffect(() => {
+    const host = anchor.current?.parentElement
+    const opener = settingsOpener()
+    if (!host || !opener || !host.closest('.k-panel')?.contains(opener)) return
+    const area = host.getBoundingClientRect()
+    const button = opener.getBoundingClientRect()
+    setPoint({ left: button.right - area.left, top: button.bottom - area.top })
+  }, [])
+  return (
+    <Popover
+      open
+      closeOnScroll={false}
+      onOpenChange={(open) => {
+        if (!open) ctx.dispatch({ type: 'settings', target: null })
+      }}
+    >
+      <PopoverAnchor ref={anchor} aria-hidden style={{ position: 'absolute', ...(point ?? { right: 0, top: 0 }) }} />
+      <PopoverContent
+        side="bottom"
+        align="end"
+        aria-label={ctx.spec.settingsHeading?.(ctx) ?? ctx.instance.id}
+        appearance={{ material: 'solid' }}
+        className="p-0 overflow-hidden"
+        style={{ width, maxWidth: 'var(--available-width)', height: 'min(520px, var(--available-height))' }}
+        onCloseAutoFocus={(event) => event.preventDefault()}
+      >
+        {children}
+      </PopoverContent>
+    </Popover>
   )
 }

@@ -1187,14 +1187,6 @@ msgstr "图上刚改过，换好前先不判"
 msgid "图上没有指标，没什么可存的"
 msgstr "图上没有指标，没什么可存的"
 
-#: src/panels/kit/toolbar/ObjectTreeList.tsx
-msgid "图上没有指标。"
-msgstr "图上没有指标。"
-
-#: src/panels/kit/toolbar/ObjectTreeList.tsx
-msgid "图上没有绘图。"
-msgstr "图上没有绘图。"
-
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgctxt "button"
 msgid "在其他市场里找"
@@ -1849,6 +1841,14 @@ msgstr "提示音"
 msgid "提醒"
 msgstr "提醒"
 
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "搜索名称、分组或类型"
+msgstr "搜索名称、分组或类型"
+
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "搜索对象"
+msgstr "搜索对象"
+
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "提示音事件"
 msgid "撤单"
@@ -2410,6 +2410,10 @@ msgstr "没有列 {id}"
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "没有匹配的品种"
 msgstr "没有匹配的品种"
+
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "没有匹配的对象"
+msgstr "没有匹配的对象"
 
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "没有可用的品种"

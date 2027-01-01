@@ -2869,10 +2869,6 @@ msgstr "关闭"
 msgid "关闭事件栏"
 msgstr "关闭事件栏"
 
-#: src/panels/chart/hud/DataWindow.tsx
-msgid "关闭数据窗口"
-msgstr "关闭数据窗口"
-
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "关闭热力层与装饰动画，给没有独显的机器"
@@ -3209,10 +3205,6 @@ msgstr "最小量（0 = 自动，窗口里平均量的 5 倍）"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.rsi-divergence.input.rangeLower"
 msgstr "最少隔几根"
-
-#: src/panels/chart/hud/DataWindow.tsx
-msgid "最新"
-msgstr "最新"
 
 #: src/panels/chart/appearance/price-scale.ts
 msgid "最新价"
@@ -3871,8 +3863,8 @@ msgid "十字线在价格轴和时间轴上的标签的字色；留空用主题�
 msgstr "十字线在价格轴和时间轴上的标签的字色；留空用主题的正文色"
 
 #: src/panels/chart/appearance/time-axis.ts
-msgid "十字线在时间轴上的时间标签和数据窗口里的日期前面写周几，时间轴上的日期刻度不带"
-msgstr "十字线在时间轴上的时间标签和数据窗口里的日期前面写周几，时间轴上的日期刻度不带"
+msgid "十字线在时间轴上的时间标签和长按浮窗里的日期前面写周几，时间轴上的日期刻度不带"
+msgstr "十字线在时间轴上的时间标签和长按浮窗里的日期前面写周几，时间轴上的日期刻度不带"
 
 #: src/panels/chart/appearance/time-axis.ts
 msgid "十字线时间标签、数据窗和时间轴时分：24 小时写 14:30，12 小时写 2:30 PM"
@@ -3892,8 +3884,8 @@ msgid "十字线模式画十字线；圆点和箭头换成指针，不画十字�
 msgstr "十字线模式画十字线；圆点和箭头换成指针，不画十字线；橡皮擦点哪个绘图删哪个，也不画十字线"
 
 #: src/panels/chart/appearance/time-axis.ts
-msgid "十字线的时间标签和数据窗口里日期的写法；季度和只有月份的格式不写几号"
-msgstr "十字线的时间标签和数据窗口里日期的写法；季度和只有月份的格式不写几号"
+msgid "十字线的时间标签和长按浮窗里日期的写法；季度和只有月份的格式不写几号"
+msgstr "十字线的时间标签和长按浮窗里日期的写法；季度和只有月份的格式不写几号"
 
 #: src/panels/chart/appearance/canvas-appearance.ts
 msgid "十字线粗细"
@@ -4401,11 +4393,6 @@ msgstr "右侧留白"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.supply-demand-zones.input.right"
 msgstr "右侧确认根数"
-
-#: src/panels/chart/spec.tsx
-msgctxt "tooltip"
-msgid "右侧读数栏显示十字线所在那根的开高低收、涨跌、量、比较品种和指标值；没有十字线时读最新一根"
-msgstr "右侧读数栏显示十字线所在那根的开高低收、涨跌、量、比较品种和指标值；没有十字线时读最新一根"
 
 #: src/panels/chart/drawings/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawings/drawing-settings/SpeedFanStyleRows.tsx
@@ -5066,11 +5053,6 @@ msgstr "图中缺少开仓或平仓时的 K 线。"
 msgctxt "tooltip"
 msgid "图例里「开 高 低 收」四个读数的字色；留空用主题的正文色"
 msgstr "图例里「开 高 低 收」四个读数的字色；留空用主题的正文色"
-
-#: src/panels/chart/spec.tsx
-msgctxt "tooltip"
-msgid "图右侧停靠一栏读数：十字线那一根的开高低收与各指标的值"
-msgstr "图右侧停靠一栏读数：十字线那一根的开高低收与各指标的值"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
@@ -6146,6 +6128,11 @@ msgstr "已追上现在"
 #: src/panels/chart/hud/chart-summary.ts
 msgid "已退出读数模式"
 msgstr "已退出读数模式"
+
+#. placeholder {0}: picked.length
+#: src/panels/chart/ObjectTreeDialog.tsx
+msgid "已选 {0} 项"
+msgstr "已选 {0} 项"
 
 #: src/panels/chart/drawings/DrawingImageDialog.tsx
 msgid "已选的图片"
@@ -7917,16 +7904,6 @@ msgstr "数据源没连接"
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "数据源里没有这个品种。"
 msgstr "数据源里没有这个品种。"
-
-#: src/panels/chart/hud/DataWindow.tsx
-#: src/panels/chart/spec.tsx
-msgid "数据窗口"
-msgstr "数据窗口"
-
-#: src/panels/chart/spec.tsx
-msgctxt "tooltip"
-msgid "数据窗口：十字线那一根的读数，停靠在图的右侧"
-msgstr "数据窗口：十字线那一根的读数，停靠在图的右侧"
 
 #: src/panels/chart/drawings/drawing-settings/settings-labels.ts
 #: src/panels/chart/spec.tsx
@@ -10949,6 +10926,10 @@ msgstr "算法"
 msgid "study.pivots.input.type"
 msgstr "算法"
 
+#: src/panels/chart/ObjectTreeDialog.tsx
+msgid "管理所选绘图"
+msgstr "管理所选绘图"
+
 #: src/panels/chart/drawings/drawing-settings/settings-labels.ts
 #: src/panels/chart/drawings/FontIconPicker.tsx
 #: src/panels/chart/drawings/LineEndSelect.tsx
@@ -13801,11 +13782,6 @@ msgid "默认合并成轮廓，从时段开始往右排"
 msgstr "默认合并成轮廓，从时段开始往右排"
 
 #: src/panels/chart/spec.tsx
-msgid "鼠标"
-msgstr "鼠标"
-
-#: src/panels/chart/spec.tsx
-msgctxt "tooltip"
 msgid "鼠标"
 msgstr "鼠标"
 
