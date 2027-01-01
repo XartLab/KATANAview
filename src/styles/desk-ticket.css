@@ -115,7 +115,7 @@
     }
 
     & div:has(> [data-slot='ticket-submit']) {
-      position: sticky;
+      position: var(--ot-submit-position, sticky);
       bottom: 0;
       z-index: 2;
       margin-top: 6px;
@@ -124,8 +124,8 @@
     }
 
     /* 展开止盈止损时提交钮走正常文档流，绝不吸底盖住止损价或自动止损输入框（#3879）。 */
-    &:has([data-slot='ticket-stop-loss']) div:has(> [data-slot='ticket-submit']) {
-      position: static;
+    &:has([data-slot='ticket-stop-loss']) {
+      --ot-submit-position: static;
     }
 
     & [data-slot='ticket-submit'][data-side='buy'] {

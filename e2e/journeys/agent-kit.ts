@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 import type { Locator, Page } from '@playwright/test'
-import { expect } from './app'
+import { expect, openConnectionWindow } from './app'
 
 // 外部 Agent（MCP 客户端）经本机服务接上、人在连接窗里放权限、Agent 提一笔单进「待确认」：J11 与开屏页交班（e2e/gate.spec.ts）共用的步骤。
 
@@ -16,8 +16,7 @@ export const orderRows = (page: Page) =>
 
 /** 打开「连接」窗并停在某一页（连接 / Agent）。 */
 export async function openConnections(page: Page, section: '连接' | 'Agent') {
-  await page.getByRole('button', { name: /个连接/ }).click()
-  await page.getByRole('button', { name: '管理连接…' }).click()
+  await openConnectionWindow(page)
   const dialog = connectionDialog(page)
   await expect(dialog.getByRole('region', { name: '交易账户' })).toBeVisible()
   if (section === 'Agent') await showAgents(dialog)

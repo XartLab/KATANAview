@@ -12,6 +12,9 @@
   font: var(--text-data) var(--font-sans);
   line-height: 18px;
 }
+.kc-run-estop {
+  margin-left: auto;
+}
 .kc-run-head {
   position: sticky;
   top: 0;

@@ -3848,6 +3848,7 @@ msgstr "How this is worked out"
 msgid "怎么配"
 msgstr "How to set it up"
 
+#: src/panels/run-center/EstopButton.tsx
 #: src/panels/run-center/MonitorView.tsx
 msgid "急停"
 msgstr "E-stop"
@@ -4199,7 +4200,7 @@ msgid "按 {time} 的价算的"
 msgstr "at the {time} price"
 
 #. placeholder {0}: ESTOP_HOLD_MS / 1000
-#: src/panels/run-center/MonitorView.tsx
+#: src/panels/run-center/EstopButton.tsx
 msgid "按住 {0} 秒确认：锁交易、停引擎、撤挂单（止损留着，不平仓）"
 msgstr "Hold {0} s to confirm: lock trading, stop engines, cancel open orders (stops stay, positions are not closed)"
 

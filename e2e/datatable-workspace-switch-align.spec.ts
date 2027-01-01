@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Locator, Page } from '@playwright/test'
-import { openApp } from './enter-app'
-import { addSimFeed, closeConnections, openConnections, openCryptoPaper } from './journeys/agent-kit'
-import { chart, chartBar, expect, test } from './journeys/app'
+import { closeConnections, openConnections, openCryptoPaper } from './journeys/agent-kit'
+import { chart, chartBar } from './journeys/app'
+import { connectSim, expect, openApp, test } from './journeys/okx'
 import { newFromTemplate } from './new-from-template'
 
 // 切走工作区再切回、切标签、改窗口大小后，交易日志和全部委托的表头与首行格子左右边界对齐（#3880）。
@@ -99,8 +99,8 @@ async function openAccountTab(page: Page, account: Locator, name: string) {
 
 async function setupPaperDesk(page: Page) {
   await openApp(page, '/', { firstScreen: true })
+  await connectSim(page)
   const connections = await openConnections(page, '连接')
-  await addSimFeed(connections)
   await openCryptoPaper(connections)
   await closeConnections(page)
   await chartBar(page)
@@ -129,7 +129,7 @@ async function setupPaperDesk(page: Page) {
   return account
 }
 
-test('切走工作区再切回、切标签、改窗口大小后，交易日志和全部委托表头与数据列对齐', async ({ page }) => {
+test('切走工作区再切回、切标签、改窗口大小后，交易日志和全部委托表头与数据列对齐', async ({ page, rig: _rig }) => {
   test.setTimeout(180_000)
   const account = await setupPaperDesk(page)
   const tripsGrid = account.getByRole('treegrid', { name: /^交易表/ })
@@ -147,7 +147,7 @@ test('切走工作区再切回、切标签、改窗口大小后，交易日志�
     await newFromTemplate(page, 'A 股复盘')
     await expect(page.locator('.kc-board-tile').first()).toBeVisible({ timeout: 30_000 })
     const workspaceTabs = page.getByRole('navigation', { name: '工作区' })
-    await workspaceTabs.getByRole('link').first().click()
+    await workspaceTabs.getByRole('tab').first().click()
     await expect(account).toBeVisible({ timeout: 20_000 })
     await expectAligned(tripsGrid, '切回后 · 交易日志 › 交易')
   })

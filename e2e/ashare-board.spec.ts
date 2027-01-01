@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openConnectionWindow } from './journeys/app'
 import { expect as baseExpect, test, type Locator, type Page } from '@playwright/test'
 import { fillDateTime } from './date-time-input'
 import { openApp } from './enter-app'
@@ -120,9 +121,10 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   page.on('pageerror', (error) => errors.push(error.message))
   await openBoard(page)
 
-  await expect(
-    page.getByRole('navigation', { name: '工作区' }).getByRole('link', { name: /A 股复盘/ }),
-  ).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('navigation', { name: '工作区' }).getByRole('tab', { name: /A 股复盘/ })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
   await expect(page.locator('.kc-pane')).toHaveCount(1)
   const tiles = board(page).locator('.kc-board-tile')
   await expect(tiles).toHaveCount(7)
@@ -286,8 +288,7 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await lanes.setDatasetFault(lane!, null)
 
   // 断开数据源：每一格写原因，不留旧数、不放样本。
-  await page.getByRole('button', { name: /个连接/ }).click()
-  await page.getByRole('button', { name: '管理连接…' }).click()
+  await openConnectionWindow(page)
   const feeds = page.getByRole('region', { name: '行情数据', exact: true })
   const sim = feeds.getByRole('listitem', { name: /^(sim|模拟行情)/ })
   await sim.getByRole('button', { name: /的更多操作$/ }).click()
@@ -447,22 +448,19 @@ test('从模板新建「盘前盘中盘后」：盘前、盘中、盘后三个�
   expect(errors).toEqual([])
 })
 
-// 顶栏「看盘」（#3124）：一直都在，点一下就到；开着就切过去、不再新建；手动换过的页留着。
-test('顶栏「看盘」一点就到「盘前盘中盘后」，再点切回同一张，手动换过的页不跳', async ({ page }) => {
+// 看板开着就留在自己的标签里：切走再切回来，手动换过的页留着。入口是「+」› 从模板（顶栏「看盘」按钮已拿掉）。
+test('「盘前盘中盘后」切走再切回同一张，手动换过的页不跳', async ({ page }) => {
   test.setTimeout(120_000)
-  await connect(page)
-  const tabs = page.getByRole('navigation', { name: '工作区' }).getByRole('link')
-  const before = await tabs.count()
-  const enter = page.getByRole('button', { name: '看盘：打开「盘前盘中盘后」' })
-  await enter.click()
-  await expect(tabs).toHaveCount(before + 1)
+  const tabs = page.getByRole('navigation', { name: '工作区' }).getByRole('tab')
+  await openBoard(page, '盘前盘中盘后')
+  const opened = await tabs.count()
   await expect(pagesOf(page).getByRole('tab', { name: '盘后' })).toHaveAttribute('aria-selected', 'true')
   await pagesOf(page).getByRole('tab', { name: '盘中' }).click()
 
   await tabs.first().click()
   await expect(board(page)).toHaveCount(0)
-  await enter.click()
-  await expect(tabs).toHaveCount(before + 1)
+  await tabs.last().click()
+  await expect(tabs).toHaveCount(opened)
   await expect(pagesOf(page).getByRole('tab', { name: '盘中' })).toHaveAttribute('aria-selected', 'true')
   await page.reload()
   await expect(pagesOf(page).getByRole('tab', { name: '盘中' })).toHaveAttribute('aria-selected', 'true', {
@@ -476,7 +474,7 @@ test('顶栏「看盘」一点就到「盘前盘中盘后」，再点切回同�
     ;(away as HTMLElement).click()
   }, pre)
   await expect(board(page)).toHaveCount(0)
-  await enter.click()
+  await tabs.last().click()
   await expect(pagesOf(page).getByRole('tab', { name: '盘前' })).toHaveAttribute('aria-selected', 'true')
 })
 

@@ -18,7 +18,7 @@ test.afterEach(async () => {
   lane = null
 })
 
-test('A 股市场里新建标签：首屏是全市场看板，没有盘口梯与下单类面板；交易在模板里', async ({ page }, testInfo) => {
+test('A 股从模板新建：首屏是全市场看板，没有盘口梯与下单类面板；交易在模板里', async ({ page }, testInfo) => {
   test.setTimeout(120_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
@@ -38,14 +38,13 @@ test('A 股市场里新建标签：首屏是全市场看板，没有盘口梯与
 
   // 把当前标签的市场设成 A 股（右键标签 › 市场 › A 股）。
   const tabs = page.getByRole('navigation', { name: '工作区' })
-  await tabs.getByRole('link').first().click({ button: 'right' })
+  await tabs.getByRole('tab').first().click({ button: 'right' })
   await page.getByRole('menuitem', { name: '市场' }).click()
   await page.getByRole('menuitemcheckbox', { name: 'A 股' }).click()
 
-  // 新建 › 新标签：落在 A 股首屏。
-  await page.getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: '新标签', exact: true }).click()
-  await expect(tabs.getByRole('link')).toHaveCount(2)
+  // 新建空白标签就是空白的；A 股首屏从模板打开。
+  await newFromTemplate(page, 'A 股复盘')
+  await expect(tabs.getByRole('tab')).toHaveCount(2)
   await expect(page.locator('.kc-board')).toBeVisible({ timeout: 30_000 })
   await expect(page.locator('.kc-board-tile').first()).toBeVisible()
   for (const absent of ['市场深度', '仓位', '订单', '账户', '下单'])

@@ -3848,6 +3848,7 @@ msgstr "怎么算的"
 msgid "怎么配"
 msgstr "怎么配"
 
+#: src/panels/run-center/EstopButton.tsx
 #: src/panels/run-center/MonitorView.tsx
 msgid "急停"
 msgstr "急停"
@@ -4199,7 +4200,7 @@ msgid "按 {time} 的价算的"
 msgstr "按 {time} 的价算的"
 
 #. placeholder {0}: ESTOP_HOLD_MS / 1000
-#: src/panels/run-center/MonitorView.tsx
+#: src/panels/run-center/EstopButton.tsx
 msgid "按住 {0} 秒确认：锁交易、停引擎、撤挂单（止损留着，不平仓）"
 msgstr "按住 {0} 秒确认：锁交易、停引擎、撤挂单（止损留着，不平仓）"
 

@@ -124,7 +124,7 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     await expect(chartBar(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
     // 新建 › 从模板新建 › A 股复盘（#2355 前叫「A 股盘面」）：多出一个工作区，成了当前的；再在标签的右键菜单里把它的市场定成 A 股，标签上写着。
     await newFromTemplate(page, 'A 股复盘')
-    const link = tabs(page).getByRole('link', { name: /^A 股复盘/ })
+    const link = tabs(page).getByRole('tab', { name: /^A 股复盘/ })
     await expect(link).toHaveAttribute('aria-current', 'page')
     await link.click({ button: 'right' })
     await page.getByRole('menuitem', { name: '市场', exact: true }).hover()

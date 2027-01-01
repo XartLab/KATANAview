@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openConnectionWindow } from './journeys/app'
 import { connectionDialog, showAgents } from './journeys/agent-kit.ts'
 import { expect, test, type Page } from '@playwright/test'
 import { enterApp, openApp } from './enter-app'
@@ -66,8 +67,7 @@ test('AI 财务分析：覆盖说明、Agent 写稿、平台取数带报告期�
 
   await test.step('1. 连模拟行情与模拟 Agent，图上敲拼音首字母换到 605990，品种详情的财务工具条上有「AI 财务分析」', async () => {
     await page.getByRole('button', { name: '连接模拟行情' }).click()
-    await page.getByRole('button', { name: /个连接/ }).click()
-    await page.getByRole('button', { name: '管理连接…' }).click()
+    await openConnectionWindow(page)
     const dialog = connectionDialog(page)
     await showAgents(dialog)
     await dialog

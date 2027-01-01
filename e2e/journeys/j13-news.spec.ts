@@ -7,7 +7,7 @@ import type { Page, TestInfo } from '@playwright/test'
 import { startFakeNewsnow, type FakeNewsnow } from '../../packages/service/src/dev/fake-newsnow.ts'
 import { laneClient } from '../lanes'
 import { SERVICE_URL } from '../local-service-support'
-import { chartBar, expect, openAndConnect, setTime, test } from './app'
+import { chartBar, expect, openAndConnect, setTime, test, openConnectionWindow } from './app'
 
 // J13 新闻（#2189 A 块）：新闻包的运行器（真的进程，指向假新闻服务，回放在 newsnow eba18ff 上录下的响应，e2e/fixtures/news/）装进本机服务，
 // 新闻面板、K 线上的新闻标记与事件栏、日期范围的区间事件、让 Agent 总结。断言的都是用户看到的：行里的字、标签、栏头的条数、画布上点出来的栏。
@@ -369,8 +369,7 @@ test('J13 新闻', async ({ page, lane }, testInfo) => {
       const outside = String(recordedItems(fake, { market: 'cn', tradeDate: '2026-11-27', limit: '200' })[0]!.groupId)
       expect(keys).not.toContain(outside)
       // 模拟 Agent（连接窗里「对话面板的 Agent」）：话里 reply: 后面的全文原样当它的回复。
-      await page.getByRole('button', { name: /个连接/ }).click()
-      await page.getByRole('button', { name: '管理连接…' }).click()
+      await openConnectionWindow(page)
       const dialog = connectionDialog(page)
       await showAgents(dialog)
       await dialog

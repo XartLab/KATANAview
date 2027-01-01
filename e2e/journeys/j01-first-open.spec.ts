@@ -27,7 +27,7 @@ test('J01 已开启模拟行情时首次进入和从模板新建直接看到行�
   const instrument = await plot.getAttribute('aria-label')
   for (const name of ['策略运行', '专业（盘口在右）']) {
     await newFromTemplate(page, name)
-    await expect(page.getByRole('navigation', { name: '工作区' }).getByRole('link', { name })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: '工作区' }).getByRole('tab', { name })).toBeVisible()
     await expect(plot).toHaveAttribute('aria-label', instrument!)
     await expect(plot).toContainText(/最新一根.*现价 \d/, { timeout: 20_000 })
     await expect(skip).toHaveCount(0)
@@ -100,7 +100,7 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
   await test.step('4. 关掉下单窗格，恢复默认布局后回到交易三格。', async () => {
     await ticket.getByRole('button', { name: '关闭', exact: true }).click()
     await expect(ticket).toHaveCount(0)
-    await page.getByRole('navigation', { name: '工作区' }).getByRole('link').first().click({ button: 'right' })
+    await page.getByRole('navigation', { name: '工作区' }).getByRole('tab').first().click({ button: 'right' })
     await page.getByRole('menuitem', { name: '恢复默认布局…' }).click()
     await page
       .getByRole('dialog', { name: '恢复默认布局' })
