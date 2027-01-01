@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Panel tabs.** Keep the active indicator moving smoothly between panels, including Watchlist and Symbol Details.'
+time: 2027-01-02T00:30:06.5479932+08:00

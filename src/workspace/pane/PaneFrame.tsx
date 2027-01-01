@@ -6,10 +6,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
+  TabsTrigger,
 } from '@katana-ui/react'
 import { PanelFrame, PanelFrameBody, PanelFrameHeader } from '@katana-ui/react/blocks'
-import { snappy } from '@katana-ui/react/motion'
-import { motion } from 'motion/react'
 import { useLingui } from '@lingui/react/macro'
 import { FloatButton } from './FloatingPane'
 import { Minimize2, X } from 'lucide-react'
@@ -45,7 +44,7 @@ import type { CloseFocus } from '../close/use-close-confirm'
 // 格子内多于一个面板时标签排在头部最左、跟工具条同一行（#2138，用户 2026-11-19：不为标签多占一行，做减法）：
 // 底部不再有标签条；工具条按宽度把工具收进「»」，标签占的宽度由它让。头部不放常驻的「最大化」（双击头部、面板菜单里有），最大化以后才出「还原」。
 // Tab 条照 WAI-ARIA APG 的 Tabs 模式：tablist 里只有 tab，焦点只停在当前标签上（其余 tabindex -1），箭头切换、Delete 关闭；
-// 面板内容是对应的 tabpanel。鼠标点标签切换与拖动标签在 WorkspaceCanvas 里处理。
+// 面板内容是对应的 tabpanel。点击由 KatanaUI Tabs 处理，拖动由 WorkspaceCanvas 处理。
 
 /** 数据不按品种分的面板（账户级的表、自选）：联动组给它的品种只是「点一行在图上打开」用的，标签上不写。 */
 const ACCOUNT_TABLES: readonly PanelKind[] = ['accounts', 'positions', 'orders', 'trades', 'journal', 'watchlist']
@@ -134,7 +133,6 @@ export type PaneFrameActions = {
 }
 
 export function PaneFrame({
-  tradePaneId,
   widgets,
   activeWidgetIndex,
   position,
@@ -157,7 +155,6 @@ export function PaneFrame({
   children,
 }: {
   widgets: readonly PanelInstance[]
-  tradePaneId?: string
   activeWidgetIndex: number
   /** 格子在工作区里的序号（从 1 起），让同名格子（两个空白区域、两张同品种图表）在读屏里分得开。 */
   position: number
@@ -189,14 +186,17 @@ export function PaneFrame({
   const directory = useDirectoryView()
   const widget = widgets[activeWidgetIndex] ?? null
   const title = widget ? widgetLabel(widget) : t`空白区域`
-  const [renaming, setRenaming] = useState(false)
+  const [renamingId, setRenamingId] = useState<string>()
+  const renaming = !!widget && widget.id === renamingId
+  if (renamingId && !renaming) setRenamingId(undefined)
+  const setRenaming = (open: boolean) => setRenamingId(open ? widget?.id : undefined)
   const [draftName, setDraftName] = useState('')
   const isControl = (target: EventTarget) =>
     target instanceof Element && !!target.closest('button,input,select,textarea,[role="button"]')
   const ids = useId()
   const tabId = (index: number) => `${ids}tab-${index}`
   const panelId = `${ids}panel`
-  const onTabKey = (event: KeyboardEvent<HTMLDivElement>, index: number) => {
+  const onTabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const move = matchHotkey(event, ['paneTabs'])
     if (move) {
       // 浏览器里 Alt+← 是「后退」：标签上按它是挪标签，不往外走。挪到头了也吞掉，免得整页后退。
@@ -274,15 +274,15 @@ export function PaneFrame({
     const news = mark && tone ? markText(mark) : null
     const full = tabItems[index].full
     return (
-      <div
+      <TabsTrigger
+        bare
+        value={String(index)}
         key={item.id}
-        role="tab"
         data-index={index}
         // 条上可能只画了一部分页签：位置与总数按格子里全部页签计（#2357）。
         aria-posinset={index + 1}
         aria-setsize={widgets.length}
         id={tabId(index)}
-        aria-selected={active}
         aria-controls={panelId}
         aria-keyshortcuts="Delete Alt+ArrowLeft Alt+ArrowRight"
         aria-label={full}
@@ -296,7 +296,7 @@ export function PaneFrame({
           event.preventDefault()
           actions.onCloseTab(index)
         }}
-        // 头部右键是当前面板的菜单：在别的标签上右键先切过去（切换会重建格子，这一下不出菜单），免得菜单对着的不是点的那个。
+        // 头部右键是当前面板的菜单：在别的标签上右键先切过去（这一下不出菜单），免得菜单对着的不是点的那个。
         onContextMenu={(event) => {
           if (active) return
           event.preventDefault()
@@ -308,14 +308,6 @@ export function PaneFrame({
           <span className="kc-widget-tab-mark">
             <Led small state={tone} label={news} />
           </span>
-        )}
-        {active && tradePaneId && (
-          <motion.span
-            aria-hidden="true"
-            className="kc-trade-tab-marker"
-            layoutId={`trade-tab-${tradePaneId}`}
-            transition={snappy}
-          />
         )}
         <span className="kc-widget-tab-label">{tabItems[index].name}</span>
         {/* 关闭的 × 只给鼠标，悬停才出（当前标签常出）：tab 里再放按钮是嵌套的可交互元素（axe nested-interactive）。键盘用 Delete，或格子头的「关闭」。 */}
@@ -329,7 +321,7 @@ export function PaneFrame({
         >
           ×
         </span>
-      </div>
+      </TabsTrigger>
     )
   }
   const tabs = tabbed && (

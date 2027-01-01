@@ -1,0 +1,14 @@
+/* 位置与过渡交给 KatanaUI 的 tabs-line，取消旧的逐标签选中线。 */
+.kc-panel .kc-widget-tabs .kc-widget-tab.active {
+  box-shadow: none;
+}
+.kc-widget-tabs .kc-widget-tab {
+  padding: 0;
+}
+.kc-widget-tabs [data-slot='tabs-line'] {
+  z-index: 1;
+  background: var(--line-200);
+}
+.kc-panel.is-focused .kc-widget-tabs [data-slot='tabs-line'] {
+  background: var(--accent);
+}
