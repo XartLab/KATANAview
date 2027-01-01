@@ -240,7 +240,8 @@ export const BoardTile = memo(function BoardTile({
     [ctx, tool, tile.id, tile.params, tile.views, raw, onAct, linked, themes],
   )
   // 选了题材，格头右边那句结论换成这一格跟它的关系（整句在悬停里），取消后换回来：不另占一行，正文不动。
-  const theme = empty || pending ? null : themeNote
+  // 「主线」把题材全列着、不变暗：不写「亮着的是哪个」那句。
+  const theme = empty || pending || tool === 'cn-day-trails' ? null : themeNote
   const said = theme ?? answerText
   const spoken = theme !== null && region === 'masthead'
   return (
