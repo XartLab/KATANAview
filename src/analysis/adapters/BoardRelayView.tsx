@@ -114,9 +114,9 @@ export function BoardRelayView(props: BoardRelayProps) {
   const dark = at !== null && lanes.every((lane) => changeAt(lane, until) === null)
 
   const ride = (tone: 'next' | 'end', what: string, stat: RideStat) => (
-    <p className="kc-dt-rate" data-testid={`relay-${tone}`}>
+    <p className="kc-daytape-rate" data-testid={`relay-${tone}`}>
       <span>{what}</span>
-      <span className="kc-dt-rate-bar" aria-hidden="true">
+      <span className="kc-daytape-rate-bar" aria-hidden="true">
         <i style={{ width: `${stat.total > 0 ? (stat.up / stat.total) * 100 : 0}%` }} />
       </span>
       <span>
@@ -165,7 +165,7 @@ export function BoardRelayView(props: BoardRelayProps) {
     return (
       <div className="kc-rl-host">
         {bar}
-        <p className="kc-dt-none">{props.empty}</p>
+        <p className="kc-daytape-none">{props.empty}</p>
       </div>
     )
 
@@ -173,14 +173,14 @@ export function BoardRelayView(props: BoardRelayProps) {
     <div className="kc-rl-host">
       {bar}
       <div
-        className="kc-dt kc-rl"
+        className="kc-daytape kc-rl"
         data-testid="board-relay"
         style={{ '--dt-at': (at ?? DAY) / DAY, '--rl-rows': shown.length } as CSSProperties}
       >
-        <div className="kc-dt-head">
-          <div className="kc-dt-ask">
+        <div className="kc-daytape-head">
+          <div className="kc-daytape-ask">
             <span>{t`近 ${drawn} 分涨得最多，连着`}</span>
-            <span className="kc-dt-slider">
+            <span className="kc-daytape-slider">
               <Slider
                 label={t`连着领够几分钟算接棒`}
                 value={hold}
@@ -197,7 +197,7 @@ export function BoardRelayView(props: BoardRelayProps) {
             <b className="kc-rl-hold">{t`${hold} 分`}</b>
             <span>{t`算接棒`}</span>
           </div>
-          <div className="kc-dt-say">
+          <div className="kc-daytape-say">
             <div className="kc-rl-now" data-testid="relay-now">
               {answer.now ? (
                 <p>
@@ -216,7 +216,7 @@ export function BoardRelayView(props: BoardRelayProps) {
                 {answer.usual !== null && <span>{t`一棒一般 ${answer.usual} 分`}</span>}
               </p>
             </div>
-            <div className="kc-dt-rates">
+            <div className="kc-daytape-rates">
               {ride('next', t`接棒时跟，下一棒来就走`, answer.toNext)}
               {ride(
                 'end',
@@ -230,18 +230,18 @@ export function BoardRelayView(props: BoardRelayProps) {
             </div>
           </div>
         </div>
-        <div className="kc-dt-scroll">
-          <div className="kc-dt-axis kc-dt-cols">
+        <div className="kc-daytape-scroll">
+          <div className="kc-daytape-axis kc-daytape-cols">
             <DayScrub label={t`看哪一刻领到谁`} end={end} at={at} onAt={setPulled} />
-            <span className="kc-dt-th kc-rl-led">{t`领了`}</span>
-            <span className="kc-dt-th" title={t`最后一次接棒到这一刻`}>
+            <span className="kc-daytape-th kc-rl-led">{t`领了`}</span>
+            <span className="kc-daytape-th" title={t`最后一次接棒到这一刻`}>
               {t`接棒后`}
             </span>
-            <span className="kc-dt-th">{t`涨跌`}</span>
-            <span className="kc-dt-th kc-rl-flow">{t`净流入`}</span>
+            <span className="kc-daytape-th">{t`涨跌`}</span>
+            <span className="kc-daytape-th kc-rl-flow">{t`净流入`}</span>
           </div>
-          <div className="kc-dt-body">
-            <ul className="kc-dt-list" ref={list}>
+          <div className="kc-daytape-body">
+            <ul className="kc-daytape-list" ref={list}>
               {shown.map((lane) => {
                 const own = legs.filter((leg) => leg.code === lane.code)
                 const led = own.reduce((sum, leg) => sum + leg.to - leg.from + 1, 0)
@@ -262,12 +262,12 @@ export function BoardRelayView(props: BoardRelayProps) {
                   >
                     <button
                       type="button"
-                      className="kc-dt-row kc-dt-cols"
+                      className="kc-daytape-row kc-daytape-cols"
                       title={lane.name}
                       aria-pressed={on}
                       onClick={() => props.onPick?.(on ? '' : lane.name)}
                     >
-                      <span className="kc-dt-name">
+                      <span className="kc-daytape-name">
                         <span>{lane.name}</span>
                         {/* 右边「接棒后」只写最后一次的，接过几次棒写在名字旁，跟上面的回数对得上。 */}
                         {turns > 1 && (
@@ -304,7 +304,7 @@ export function BoardRelayView(props: BoardRelayProps) {
                 )
               })}
             </ul>
-            <div className="kc-dt-cursor kc-dt-cols" aria-hidden="true">
+            <div className="kc-daytape-cursor kc-daytape-cols" aria-hidden="true">
               <span />
               <span>
                 <svg

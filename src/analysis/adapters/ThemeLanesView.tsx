@@ -177,7 +177,7 @@ export function ThemeLanesView({ lanes, total, empty, stale, day, end, onStock, 
         />
         <span className="kc-br-clock">{`${day.slice(5)} ${clockOfPull(end)}`}</span>
       </div>
-      <div className="kc-dt-scroll kc-tl-scroll">
+      <div className="kc-daytape-scroll kc-tl-scroll">
         <div className="kc-tl-axis kc-tl-cols">
           <DayScrub
             label={t`选择时刻`}
