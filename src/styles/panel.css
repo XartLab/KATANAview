@@ -5598,6 +5598,11 @@ button.kc-object-name:hover {
   font: var(--text-data) var(--font-sans);
 }
 .kc-ot-liq dt,
+/* 只用来接住下单钮的点击，不占版面。 */
+.kc-ot-form {
+  display: contents;
+}
+
 .kc-ot-fees {
   color: var(--ink-300);
 }
