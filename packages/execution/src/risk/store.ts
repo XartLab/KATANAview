@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { parseDec } from '@katanaview/ledger'
-import { parseJsonUnknown } from '../safe-json.ts'
 import {
   emptyRiskData,
   HISTORY_MAX,
@@ -87,7 +86,7 @@ const list = <T>(raw: unknown, parse: (item: unknown) => T | null): T[] | null =
 export function parseRiskData(text: string): RiskData | null {
   let raw: unknown
   try {
-    raw = parseJsonUnknown(text)
+    raw = JSON.parse(text)
   } catch {
     return null
   }

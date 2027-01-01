@@ -79,7 +79,7 @@ export function AnalysisBody({
   // 空态要跟着清单重画（「没有行情」、来源的名字）；要不要重建只看下面的接线。
   useServiceSources()
   // 这个面板问过的数据集与品种换了来源，version 才变（#3728）。
-  const { wiring } = usePanelWiring(connections, choices, session)
+  const { wiring, version } = usePanelWiring(connections, choices, session)
   // 界面语言切了：工具名、描述（内置的与我的工具的副本名）按新语言重算，定义也跟着按新语言取（见下面的 memo 依赖）。
   const { i18n: lingui, t } = useLingui()
   // 扩展登记的工具变了（装、卸载、热重载）：重算当前工具，卸载了的格子改写「扩展已卸载」。
@@ -95,7 +95,11 @@ export function AnalysisBody({
   const saved = useMemo(() => parseSaved(ctx.settings.params), [ctx.settings.params])
   // 换了画法（issue #2225，analysis/view-switch.ts）：按设置里存的 views 把工具里那个数据组件换掉；Agent 给的定义没有工具编号，不换。
   // 选的画法不在候选里（换了工具、数据集没了）applyView 原样返回同一个定义对象，面板不重建。
-  const viewSource = useMemo(() => (dataset: string) => wiring.dataset(dataset)?.spec ?? null, [wiring])
+  const viewSource = useMemo(
+    () => (dataset: string) => wiring.dataset(dataset)?.spec ?? null,
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- version 不在函数里读，只用来在数据集换了来源时重算
+    [wiring, version],
+  )
   const view = tool.custom ? undefined : parseViews(ctx.settings.views)[String(ctx.settings.tool)]
   const shown = useMemo(
     () =>
@@ -193,7 +197,8 @@ export function AnalysisBody({
           ),
         }),
     }),
-    [wiring, host, ctx.instance.id, listId, listName, watchRows, pastDay, gate],
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- version 不在 env 里读，只用来在用到的来源换了时重建 env
+    [wiring, version, host, ctx.instance.id, listId, listName, watchRows, pastDay, gate],
   )
   const saveParams = (params: Record<string, unknown>) => {
     dispatch.current({ type: 'set', key: 'params', value: JSON.stringify(params) })
