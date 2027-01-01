@@ -539,22 +539,14 @@ test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#272
     await expect(code).toHaveText(order[0])
   })
 
-  await test.step('笔记和当前品种绑定，换行后不串到下一只', async () => {
-    const order = await shown()
-    const note = details.locator('[data-slot="symbol-note-trigger"]')
-    await note.click()
-    await details.getByRole('textbox', { name: '笔记' }).fill('盘后复核')
-    await details.getByRole('button', { name: '保存', exact: true }).click()
-    await expect(details.locator('[data-slot="symbol-note-text"]')).toHaveText('盘后复核')
-    await page.keyboard.press('Escape')
-    await nav.getByRole('button', { name: '下一只' }).click()
-    await expect(code).toHaveText(order[1])
-    await expect(note).toHaveAccessibleName('写笔记')
-    await nav.getByRole('button', { name: '上一只' }).click()
-    await expect(code).toHaveText(order[0])
-    await note.click()
-    await expect(details.locator('[data-slot="symbol-note-text"]')).toHaveText('盘后复核')
-    await page.keyboard.press('Escape')
+  await test.step('详情不装配笔记，仍可在自选行编辑对应品种的笔记', async () => {
+    await expect(details.locator('[data-slot="symbol-note-trigger"]')).toHaveCount(0)
+    const first = watchlist
+      .getByRole('row')
+      .filter({ hasText: (await shown())[0] })
+      .first()
+    await first.hover()
+    await expect(first.locator('[data-slot="symbol-note-trigger"]')).toBeVisible()
   })
 
   await test.step('3. 自选按「品种」列排序：顺序跟着变，] 走的是排序后的下一只', async () => {
