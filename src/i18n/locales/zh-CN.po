@@ -17815,10 +17815,9 @@ msgctxt "tooltip"
 msgid "扩展配色，选无恢复主题色"
 msgstr "扩展配色，选无恢复主题色"
 
-#. placeholder {0}: scanned ?? '—'
 #: src/analysis/adapters/FormulaScreenView.tsx
-msgid "扫描 <0>{0}</0> 只"
-msgstr "扫描 <0>{0}</0> 只"
+msgid "扫描 <0>{scanned}</0> 只"
+msgstr "扫描 <0>{scanned}</0> 只"
 
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "扫描的只数"
@@ -31433,6 +31432,7 @@ msgstr "还没收盘"
 msgid "还没有"
 msgstr "还没有"
 
+#: src/analysis/functions.ts
 #: src/analysis/pine/session-stats.ts
 msgid "还没有 K 线"
 msgstr "还没有 K 线"

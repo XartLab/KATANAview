@@ -118,7 +118,7 @@ export const cnMarketRegime = (): AnalysisDefinition => {
     { filter: 'datum.date === datum.today' },
     ...SUBSCORES.map((column) => ({ calculate: delta(column, `${column}Prev`), as: `${column}Delta` })),
     {
-      calculate: `datum.stateLabel + ' · ' + ${quote(t`近 250 日第`)} + ' ' + round(datum.scoreRank * 100) + ' ' + ${quote(t`百分位`)} + ' · ' + datum.phaseLabel + ' ' + ${quote(t`第`)} + ' ' + datum.phaseDays + ' ' + ${quote(t`天`)}`,
+      calculate: `datum.stateLabel + (isFinite(datum.scoreRank) ? ' · ' + ${quote(t`近 250 日第`)} + ' ' + round(datum.scoreRank * 100) + ' ' + ${quote(t`百分位`)} : '') + ' · ' + datum.phaseLabel + ' ' + ${quote(t`第`)} + ' ' + datum.phaseDays + ' ' + ${quote(t`天`)}`,
       as: 'headline',
     },
   ])
@@ -280,7 +280,7 @@ export const cnRegimeLadder = (): AnalysisDefinition => {
     { filter: 'datum.date === datum.today' },
     // 档位词短写（「87 分位」）：窄格子里「这段时间的第 87 百分位」折成两行、把名字也挤折（#2644 走查，820×640）；口径写在说明里。
     ...LADDER.map((column) => ({
-      calculate: `isValid(datum.${column}) ? round(datum.${column}Rank * 100) + ' ' + ${quote(t`分位`)} : ''`,
+      calculate: `isValid(datum.${column}) && isFinite(datum.${column}Rank) ? round(datum.${column}Rank * 100) + ' ' + ${quote(t`分位`)} : ''`,
       as: `${column}Level`,
     })),
   ])

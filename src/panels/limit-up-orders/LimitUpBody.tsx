@@ -53,11 +53,11 @@ function LimitUpContent({ ctx }: { ctx: PanelContext }) {
   const [message, setMessage] = useState<string | null>(null)
   const watch = useEffectEvent(() =>
     host.execution.limitUp.watch((next) =>
-      setView((last) => (next === null ? { ...last, live: false } : { state: next, live: true })),
+      setView((last) => (next == null ? { ...last, live: false } : { state: next, live: true })),
     ),
   )
   useEffect(() => watch(), [])
-  if (state === null)
+  if (!state)
     return (
       <PanelState title={t`等本机服务`}>
         <p>{t`规则和草稿都在本机服务里，连上了才看得到。`}</p>
