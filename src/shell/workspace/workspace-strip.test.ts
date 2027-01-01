@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, it } from 'vite-plus/test'
 import { initialWorkspaceState } from '../../workspace/model'
-import { tabLabels } from './workspace-strip'
+import { tabLabels, workspaceAsset } from './workspace-strip'
 
 function desk(name: string, symbol: string | null) {
   const item = initialWorkspaceState().workspaces[0]
@@ -32,4 +32,11 @@ it('相同品种和用途只加序号，让窄标签露出工作区名', () => {
 
 it('空工作区重名也能分清', () => {
   expect(tabLabels([desk('空白', null), desk('空白', null)], (item) => item.name)).toEqual(['1 · 空白', '2 · 空白'])
+})
+
+it('标签图标以目录为准，目录未就绪时也能认出现货和永续，不猜股票', () => {
+  expect(workspaceAsset('ETHUSDT.OKX')).toBe('ETH')
+  expect(workspaceAsset('BTCUSDT-PERP.OKX')).toBe('BTC')
+  expect(workspaceAsset('BTCUSDT-PERP.OKX', 'XBT')).toBe('XBT')
+  expect(workspaceAsset('600519.XSHG')).toBeNull()
 })

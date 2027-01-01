@@ -91,6 +91,14 @@ describe('timeframe 设置', () => {
 describe('图表工具条（#352）', () => {
   const tools = chartSpec.tools!
 
+  it('移除停靠读数与顶部鼠标菜单，保留绘图栏的光标设置（#3833 #3844）', () => {
+    const ids = tools.map((tool) => tool.id)
+    expect(ids).not.toContain('mouse')
+    expect(ids).not.toContain('dataWindow')
+    expect(chartSpec.fields.map((field) => field.key)).not.toContain('showDataWindow')
+    expect(chartSpec.fields.map((field) => field.key)).toContain('cursor')
+  })
+
   it('数量框不在工具条上了（挪到买卖条中间），设置里的数量还在', () => {
     expect(tools.map((tool) => tool.id)).not.toContain('qty')
     expect(chartSpec.fields.some((field) => field.key === 'orderQty')).toBe(true)
