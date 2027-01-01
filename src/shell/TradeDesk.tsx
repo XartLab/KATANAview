@@ -80,6 +80,8 @@ function DeskClock({ controller }: { controller: ConsoleController }) {
   )
 }
 
+const NO_FLAGS: readonly string[] = []
+
 type Props = {
   workspace: ConsoleWorkspace
   controller: ConsoleController
@@ -143,6 +145,63 @@ function useReviewAccount(controller: ConsoleController, workspace: ConsoleWorks
   )
 }
 
+type DeskLedgerProps = {
+  controller: ConsoleController
+  workspace: ConsoleWorkspace
+}
+
+function TradeReviewCount({ controller, workspace }: DeskLedgerProps) {
+  const account = useReviewAccount(controller, workspace)
+  const rows = useTradeRows(controller.ledger, account?.id ?? null)
+  return rows.length > 0 ? <span className="kc-trade-count">{rows.length}</span> : null
+}
+
+function TradeDeskLastExit({
+  controller,
+  workspace,
+  onOpen,
+}: DeskLedgerProps & { onOpen: (review: { trip?: string; account?: string }) => void }) {
+  const account = useReviewAccount(controller, workspace)
+  const rows = useTradeRows(controller.ledger, account?.id ?? null)
+  const latest = rows[0]
+  if (!latest) return null
+  return <LastExit row={latest} onOpen={(trip) => onOpen({ trip, account: account?.id })} />
+}
+
+function TradeDeskAccount({ controller, workspace }: DeskLedgerProps) {
+  const account = useReviewAccount(controller, workspace)
+  if (!account) return null
+  return (
+    <span className="kc-trade-account">
+      <span>{account.name}</span>
+      <AccountBadge source={account.source} stale={account.venue?.link === 'disconnected'} always />
+    </span>
+  )
+}
+
+function TradeReviewScene({
+  controller,
+  workspace,
+  review,
+  onReturn,
+}: DeskLedgerProps & { review: { trip?: string; account?: string }; onReturn: () => void }) {
+  const account = useReviewAccount(controller, workspace)
+  const rows = useTradeRows(controller.ledger, account?.id ?? null)
+  const connected = useSelector(controller.store, (s) => s.prefs.connections)
+  const connections = useMemo(() => openSourceIds(connected), [connected])
+  return (
+    <TradeReview
+      key={account?.id}
+      ledger={controller.ledger}
+      rows={rows}
+      accountName={account?.name ?? null}
+      connections={connections}
+      trip={review.account === account?.id ? review.trip : undefined}
+      onReturn={onReturn}
+    />
+  )
+}
+
 /** #3033 沿用交易白板 Journey 的场景切换。画布常驻，保持图表缩放、草稿和实时订阅。 */
 export function TradeDesk({ workspace, controller, children }: Props) {
   const { t } = useLingui()
@@ -172,11 +231,7 @@ export function TradeDesk({ workspace, controller, children }: Props) {
   }, [workspace.layout.panes])
   const [review, setReview] = useState<{ trip?: string; account?: string } | null>(null)
   const [collapsed, setCollapsed] = useState<TradeFolds>({ left: null, right: null })
-  const account = useReviewAccount(controller, workspace)
-  const flags = useSelector(controller.store, (state) => state.prefs.tradeBars?.[workspace.id]) ?? []
-  const connected = useSelector(controller.store, (s) => s.prefs.connections)
-  const connections = useMemo(() => openSourceIds(connected), [connected])
-  const rows = useTradeRows(controller.ledger, account?.id ?? null)
+  const flags = useSelector(controller.store, (state) => state.prefs.tradeBars?.[workspace.id]) ?? NO_FLAGS
   const pair = marketPair(workspace.layout)
   const [rangeSlot, setRangeSlot] = useState<HTMLDivElement | null>(null)
   const singleChart =
@@ -273,7 +328,7 @@ export function TradeDesk({ workspace, controller, children }: Props) {
                 <span className="kc-trade-switch">
                   <BookOpen size={15} />
                   {t`交易复盘`}
-                  {rows.length > 0 && <span className="kc-trade-count">{rows.length}</span>}
+                  <TradeReviewCount controller={controller} workspace={workspace} />
                 </span>
               </ToggleGroupItem>
             </ToggleGroup>
@@ -290,15 +345,10 @@ export function TradeDesk({ workspace, controller, children }: Props) {
               {panelName(missing)}
             </Button>
           )}
-          {!review && !flags.includes('hideLast') && rows[0] && (
-            <LastExit row={rows[0]} onOpen={(trip) => setReview({ trip, account: account?.id })} />
+          {!review && !flags.includes('hideLast') && (
+            <TradeDeskLastExit controller={controller} workspace={workspace} onOpen={setReview} />
           )}
-          {account && !flags.includes('hideAccount') && (
-            <span className="kc-trade-account">
-              <span>{account.name}</span>
-              <AccountBadge source={account.source} stale={account.venue?.link === 'disconnected'} always />
-            </span>
-          )}
+          {!flags.includes('hideAccount') && <TradeDeskAccount controller={controller} workspace={workspace} />}
           <div className="kc-desk-range" ref={setRangeSlot} hidden={!!review} />
           {!flags.includes('hideClock') && <DeskClock controller={controller} />}
           <TradeBarSettings flags={flags} save={(next) => controller.setTradeBar(workspace.id, next)} />
@@ -326,15 +376,7 @@ export function TradeDesk({ workspace, controller, children }: Props) {
                   exit={{ opacity: 0, x: '8%' }}
                   transition={gentle}
                 >
-                  <TradeReview
-                    key={account?.id}
-                    ledger={controller.ledger}
-                    rows={rows}
-                    accountName={account?.name ?? null}
-                    connections={connections}
-                    trip={review.account === account?.id ? review.trip : undefined}
-                    onReturn={back}
-                  />
+                  <TradeReviewScene controller={controller} workspace={workspace} review={review} onReturn={back} />
                 </motion.div>
               )}
             </AnimatePresence>

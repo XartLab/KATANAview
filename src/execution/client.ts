@@ -319,17 +319,82 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
   }
 
   // 台账镜像：reset 清空，record 攒着，synced 到了一起并进去（首推是分块的，攒到 synced 才让面板看到，免得看到半本账）。
+  // 成交和平仓时会连着推来多批增量：把同一帧内的多个 synced 合成一次 mirror.apply，避免逐批触发重绘（#3570）。
   let epoch: string | null = null
   let mirrorRev: number | null = null
   let held: Changes = {}
+  let ready: Changes | null = null
+  let readySynced = false
+  let flushTimer: ReturnType<typeof setTimeout> | undefined
+  let flushScheduled = false
+  let flushToken = 0
   let ledgerStream: Stream | null = null
+
+  const cancelLedgerFlush = () => {
+    flushToken += 1
+    flushScheduled = false
+    if (flushTimer !== undefined) {
+      clearTimeout(flushTimer)
+      flushTimer = undefined
+    }
+  }
+
+  const mergeChanges = (target: Changes, source: Changes) => {
+    for (const kind of MIRROR_KINDS) {
+      const incoming = source[kind]
+      if (!incoming?.length) continue
+      const bucket = ((target as Record<string, unknown[]>)[kind] ??= [])
+      bucket.push(...incoming)
+    }
+  }
+
+  const hasLiveToTerminalOrder = (queued: Changes, incoming: Changes): boolean => {
+    const prevOrders = queued.orders
+    const nextOrders = incoming.orders
+    if (!prevOrders?.length || !nextOrders?.length) return false
+    const liveIds = new Set<string>()
+    for (const order of prevOrders) {
+      if (order.state === 'working' || order.state === 'partial') liveIds.add(order.id)
+    }
+    if (liveIds.size === 0) return false
+    return nextOrders.some(
+      (order) => liveIds.has(order.id) && (order.state === 'rejected' || order.state === 'canceled'),
+    )
+  }
+
+  const flushLedger = () => {
+    cancelLedgerFlush()
+    if (disposed || !readySynced) return
+    const batch = ready ?? {}
+    ready = null
+    readySynced = false
+    mirror.apply(batch)
+    if (!store.state.ledgerSynced) patch({ ledgerSynced: true })
+    syncQuotes()
+  }
+
+  const scheduleLedgerFlush = () => {
+    if (flushScheduled) return
+    flushScheduled = true
+    const token = flushToken
+    if (typeof globalThis.requestAnimationFrame === 'function') {
+      flushTimer = setTimeout(flushLedger, 16)
+    } else {
+      queueMicrotask(() => {
+        if (token === flushToken) flushLedger()
+      })
+    }
+  }
 
   const onLedger = (items: unknown[]) => {
     for (const item of items as LedgerWatchItem[]) {
       if (item.type === 'reset') {
+        cancelLedgerFlush()
         held = {}
+        ready = null
+        readySynced = false
         // 先说「还没同步完」再清空：读台账的人（持仓提醒跟着台账停，#3078）看到空的镜像时，已经知道这不是账户真没了。
-        patch({ ledgerSynced: false })
+        if (store.state.ledgerSynced) patch({ ledgerSynced: false })
         mirror.reset()
       } else if (item.type === 'record') {
         if (!(MIRROR_KINDS as readonly string[]).includes(item.kind)) continue
@@ -339,9 +404,12 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
         mirrorRev = item.rev
         const batch = held
         held = {}
-        mirror.apply(batch)
-        patch({ ledgerSynced: true })
-        syncQuotes()
+        if (ready && hasLiveToTerminalOrder(ready, batch)) flushLedger()
+        ready ??= {}
+        mergeChanges(ready, batch)
+        readySynced = true
+        if (!store.state.ledgerSynced) flushLedger()
+        else scheduleLedgerFlush()
       }
     }
   }
@@ -363,10 +431,13 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     const state = translateDeep(wire)
     if (epoch !== null && state.epoch !== epoch) {
       // 同上：先把 ledgerSynced 置 false，再清空镜像。
+      cancelLedgerFlush()
       patch({ risks: {}, ledgerSynced: false })
       mirror.reset()
       mirrorRev = null
       held = {}
+      ready = null
+      readySynced = false
       epoch = state.epoch
       openLedger()
     } else if (epoch === null) {
@@ -960,6 +1031,10 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     dispose() {
       if (disposed) return
       disposed = true
+      cancelLedgerFlush()
+      held = {}
+      ready = null
+      readySynced = false
       tradingStream.stop()
       riskStream.stop()
       ledgerStream?.stop()
