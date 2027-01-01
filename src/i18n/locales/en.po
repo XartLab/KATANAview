@@ -1047,7 +1047,7 @@ msgstr "{0}: {1}"
 #. placeholder {1}: row.text
 #: src/shell/connections/LocalServiceStatus.tsx
 msgid "{0}：{1}，打开设置"
-msgstr "{0}: {1}. Open settings"
+msgstr ""
 
 #. placeholder {0}: nameOf(id)
 #: src/analysis/adapters/FormulaScreenView.tsx
@@ -7707,6 +7707,10 @@ msgstr ""
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "仅 QMT 登模拟账户才勾：登真账户误勾会下真单"
+msgstr ""
+
+#: src/shell/menus/LayoutMenu.tsx
+msgid "仅排列图表"
 msgstr ""
 
 #: src/connections/connect/connection-summary.ts
@@ -14421,10 +14425,6 @@ msgstr "The definition contains a URL: analysis components do not fetch external
 msgid "定位到 {label} {symbol}"
 msgstr "Go to {label} {symbol}"
 
-#: src/workspace/pane/FloatingPane.tsx
-msgid "定位浮窗"
-msgstr "Focus window"
-
 #: src/analysis/script/strategy-labels.ts
 msgid "定向布林带策略"
 msgstr "Bollinger Bands Strategy Directed"
@@ -15000,6 +15000,10 @@ msgstr "Embed an https webpage for reference only: the URL can include the linke
 msgid "工作区"
 msgstr "Workspaces"
 
+#: src/shell/menus/LayoutMenu.tsx
+msgid "工作区 · {paneCount} 个窗格"
+msgstr ""
+
 #: src/connections/agent/agent-permissions.ts
 msgid "工作区、面板、新面板目录、自选、收藏、提醒、数据集"
 msgstr "Workspace, panels, new-panel catalog, watchlist, favorites, alerts, datasets"
@@ -15026,6 +15030,11 @@ msgstr "Workspace limit reached; close a tab and try again"
 #: src/shell/App.tsx
 msgid "工作区市场"
 msgstr "Workspace market"
+
+#: src/shell/menus/LayoutMenu.tsx
+msgctxt "tooltip"
+msgid "工作区布局与多图排列"
+msgstr ""
 
 #: src/shell/workspace/pane-full-notice.ts
 msgid "工作区开满了，新建不了"
@@ -16148,11 +16157,6 @@ msgstr "Today's market height, first boards, 2+ board count, promotion rate and 
 #: src/shell/menus/QuickSearch.tsx
 msgid "布局"
 msgstr "Layout"
-
-#: src/shell/menus/LayoutMenu.tsx
-msgctxt "tooltip"
-msgid "布局：多图排列"
-msgstr "Layout: multi-chart arrangements"
 
 #: src/workspace/templates/pack-boards.ts
 msgid "布局不合规：要跟导出格式一样（panes、tree 等），面板 id、种类和设置也要合规"
@@ -17674,10 +17678,6 @@ msgstr "Open: {0}"
 #: src/shell/workspace/WorkspaceInUse.tsx
 msgid "打开「{0}」"
 msgstr "Open \"{0}\""
-
-#: src/shell/menus/DayBoardButton.tsx
-msgid "打开「盘前盘中盘后」，按北京时间落在对应的一页"
-msgstr "Open \"Pre, intraday and post-market\" on the page for the current Beijing time"
 
 #: src/router.tsx
 msgid "打开最近的工作区"
@@ -20042,6 +20042,10 @@ msgstr "New alert…"
 msgid "新建的"
 msgstr "Created"
 
+#: src/shell/menus/AddMenu.tsx
+msgid "新建空白标签"
+msgstr ""
+
 #: src/shell/settings/PageEditor.tsx
 msgid "新建自建页面"
 msgstr "New custom page"
@@ -20067,10 +20071,6 @@ msgstr "The new quantity cannot be less than the filled quantity"
 #: src/analysis/cycle-tools.ts
 msgid "新晋"
 msgstr "Emerging"
-
-#: src/shell/menus/AddMenu.tsx
-msgid "新标签"
-msgstr "New tab"
 
 #: src/shell/connections/SourcesImport.tsx
 msgid "新标识"
@@ -20111,10 +20111,6 @@ msgstr ""
 #: src/ui/DiffMark.tsx
 msgid "新的那份里没有这一条"
 msgstr ""
-
-#: src/shell/menus/AddMenu.tsx
-msgid "新窗口"
-msgstr "New window"
 
 #: src/analysis/adapters/CnEventsView.tsx
 #: src/analysis/adapters/EventCalendarView.tsx
@@ -20878,6 +20874,10 @@ msgstr "paused"
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "暂停"
 msgstr "Pause"
+
+#: src/shell/menus/LayoutMenu.tsx
+msgid "暂无对应格数的预设"
+msgstr ""
 
 #: src/analysis/adapters/BoardRelayView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
@@ -22298,10 +22298,6 @@ msgstr "Tags (mistake types) can only be created, edited and deleted in the inte
 #: src/shell/App.tsx
 msgid "标签名称"
 msgstr "Tab name"
-
-#: src/shell/menus/DayBoardButton.tsx
-msgid "标签已满，关掉一个再打开"
-msgstr "Too many tabs. Close one first"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/journal-and-batches.ts
@@ -24886,10 +24882,6 @@ msgstr "The browser blocked notifications: allow them in the site settings, then
 msgid "浏览器要先在页面任意处点一下或按一个键才肯出声，刚才 {0} 条没有念"
 msgstr "The browser only allows sound after the page has been clicked: click anywhere or press any key. The last {0} were not read."
 
-#: src/workspace/pane/FloatingPane.tsx
-msgid "浮窗被拦截，请允许此站点打开弹窗"
-msgstr "Popup blocked. Allow popups for this site."
-
 #: src/analysis/tool-groups.ts
 msgid "海外"
 msgstr "Overseas"
@@ -26648,14 +26640,6 @@ msgstr "Bullish engulfing is marked below the low, bearish above the high; the p
 msgid "看的是联动组当前的板块（概念名，或行业的前一两级）。连板是当天的连续涨停天数，没涨停写 0；停牌的涨跌幅写「—」。"
 msgstr ""
 
-#: src/shell/menus/DayBoardButton.tsx
-msgid "看盘"
-msgstr "Day board"
-
-#: src/shell/menus/DayBoardButton.tsx
-msgid "看盘：打开「盘前盘中盘后」"
-msgstr "Day board: open \"Pre, intraday and post-market\""
-
 #: src/analysis/ashare-tools.ts
 msgid "看联动组当前品种（在「龙虎榜」点一行或在工具条上选）。同一天几条上榜原因（如日涨幅偏离、连续三日累计偏离）各有一份买入前五、卖出前五，按原因分组，组头写那份榜买入前五与卖出前五的合计；按「累计偏离」上榜的是多日合计。机构专用席位上游不给具体机构。「近三月上榜」= 该营业部近三月买入个股的上榜次数，「3 日上涨率」= 所买个股上榜后 3 天上涨概率（东方财富给的）；机构、北向这两个数是全部合计，只看营业部的有意义。数据：东方财富公开网页接口（非官方）。"
 msgstr ""
@@ -26695,10 +26679,6 @@ msgstr "Real fills"
 #: src/connections/agent/alice-sim.ts
 msgid "真正的分析要连上本机的 OpenAlice。"
 msgstr "Real analysis needs a connection to the local OpenAlice."
-
-#: src/workspace/pane/FloatingPane.tsx
-msgid "知道了"
-msgstr "Got it"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -26949,6 +26929,10 @@ msgstr "Move to window"
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "移动"
 msgstr "Move"
+
+#: src/workspace/pane/FloatingPane.tsx
+msgid "移动浮窗"
+msgstr ""
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "税收"
@@ -27493,7 +27477,7 @@ msgstr "Administrative expenses"
 
 #: src/shell/connections/LocalServiceStatus.tsx
 msgid "管理连接…"
-msgstr "Manage connections…"
+msgstr ""
 
 #: src/analysis/formula-texts.ts
 msgid "箱体突破预备"
@@ -33680,7 +33664,7 @@ msgstr ""
 
 #: src/shell/connections/LocalServiceStatus.tsx
 msgid "重新检查"
-msgstr "Recheck"
+msgstr ""
 
 #: src/shell/connections/SourceProbePane.tsx
 msgid "重新检测"

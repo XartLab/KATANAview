@@ -473,7 +473,7 @@ test('J02 F10 看当前品种的资料；「.」快捷菜单、工作区管理�
   })
 })
 
-test('J02 笔记存满后保留失败草稿，右键成功保存后显示新值', async ({ page, lane: _lane }) => {
+test('J02 自选不显示行内笔记，右键仍可读写', async ({ page, lane: _lane }) => {
   // symbol-notes.ts 的 MAX_NOTES 是 500，给界面留最后一个位置。
   await page.addInitScript(() => {
     const symbolNotes = Object.fromEntries(Array.from({ length: 499 }, (_, i) => [`old${i}`, '旧笔记']))
@@ -491,19 +491,16 @@ test('J02 笔记存满后保留失败草稿，右键成功保存后显示新值'
     await expect(dialog).toBeHidden()
   }
   await saveFromMenu('SIM1USDT', '占位')
-  const target = row('SIM2USDT')
-  const note = target.locator('[data-slot="symbol-note-trigger"]')
-  await note.click()
-  await target.getByRole('textbox', { name: '笔记' }).fill('暂存草稿')
-  await target.getByRole('button', { name: '保存', exact: true }).click()
-  await expect(target.getByRole('alert')).toContainText('笔记满了')
-  await expect(target.locator('[data-slot="symbol-note-text"]')).toHaveText('暂存草稿')
+  const saved = row('SIM1USDT')
+  await saved.hover()
+  await expect(watchlist.locator('[data-slot="symbol-note-trigger"]')).toHaveCount(0)
+  await saved.click({ button: 'right' })
+  await page.getByRole('menuitem', { name: '笔记…' }).click()
+  await expect(page.getByRole('textbox', { name: '笔记内容' })).toHaveValue('占位')
   await page.keyboard.press('Escape')
   await saveFromMenu('SIM1USDT', '')
   await saveFromMenu('SIM2USDT', '右键更新')
-  await note.click()
-  await expect(target.locator('[data-slot="symbol-note-text"]')).toHaveText('右键更新')
-  await expect(target.getByRole('alert')).toHaveCount(0)
+  await expect(watchlist.locator('[data-slot="symbol-note-trigger"]')).toHaveCount(0)
 })
 
 test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#2720，TSP W16）', async ({ page, lane: _lane }) => {
@@ -523,7 +520,8 @@ test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#272
     await expect(code).toHaveText(order[0])
     await expect(nav).toHaveCount(0)
     await expect(details.locator('[data-slot="symbol-info-price"]')).toHaveText(/\d/)
-    await expect(details.locator('[data-slot="key-stats"]')).toContainText('最小变动价位')
+    await expect(details.locator('.kc-sd-summary')).toContainText('最小变动价位')
+    await expect(details.getByTestId('sd-stats')).toContainText('24 小时成交额')
     await expect(details.locator('[data-slot="performance-cell"]')).toHaveCount(6)
   })
 
@@ -538,14 +536,14 @@ test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#272
     await expect(code).toHaveText(order[0])
   })
 
-  await test.step('详情不装配笔记，仍可在自选行编辑对应品种的笔记', async () => {
+  await test.step('详情和自选都没有行内笔记', async () => {
     await expect(details.locator('[data-slot="symbol-note-trigger"]')).toHaveCount(0)
     const first = watchlist
       .getByRole('row')
       .filter({ hasText: (await shown())[0] })
       .first()
     await first.hover()
-    await expect(first.locator('[data-slot="symbol-note-trigger"]')).toBeVisible()
+    await expect(first.locator('[data-slot="symbol-note-trigger"]')).toHaveCount(0)
   })
 
   await test.step('3. 自选按「品种」列排序：顺序跟着变，] 走的是排序后的下一只', async () => {

@@ -4,7 +4,7 @@ import { textOf } from '../../i18n/text'
 import type { Text } from '../../i18n/text'
 import { translateText } from '../../i18n/translate-message'
 import { CATEGORIES, PRODUCTS, VENUES } from '@katanaview/market/catalog'
-import { ChartCandlestick, Flame, Settings, SlidersHorizontal } from 'lucide-react'
+import { ChartCandlestick, Columns3, Flame, SlidersHorizontal } from 'lucide-react'
 import { groupTool } from '../kit/toolbar/common-tools'
 import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import type { ColumnSpec, FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
@@ -60,7 +60,7 @@ const fields: FieldSpec[] = [
       ['normal', msg`普通`],
       ['aggregated', msg`合并`],
     ],
-    tip: msg({ message: '合并：同一个币在多个市场的行合成一行，成交额与持仓量相加', context: 'tooltip' }),
+    tip: msg({ message: '合并：基础币和计价币相同的市场合成一行，成交额与持仓量相加', context: 'tooltip' }),
   },
   {
     key: 'groupStat',
@@ -266,6 +266,8 @@ const tools: ToolSpec[] = [
   },
   {
     id: 'settings',
+    // 列选择比默认工具（5）晚折叠，用户仍可主动隐藏。
+    fold: 4,
     label: msg`设置`,
     side: 'right',
     render: (ctx) => (
@@ -274,7 +276,7 @@ const tools: ToolSpec[] = [
         title={t({ message: '表格设置：列、行距', context: 'tooltip' })}
         onClick={() => ctx.toggleSettings()}
       >
-        <Settings />
+        <Columns3 />
       </ToolButton>
     ),
     menu: (ctx) => ({ type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() }),

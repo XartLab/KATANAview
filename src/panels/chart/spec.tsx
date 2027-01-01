@@ -19,12 +19,10 @@ import {
   ListTree,
   Maximize,
   Minimize,
-  MousePointer2,
   PanelRight,
   Pencil,
   Scaling,
   Settings,
-  TableProperties,
   Redo2,
   Undo2,
 } from 'lucide-react'
@@ -34,6 +32,8 @@ import { symbolCode } from '../kit/symbol/symbol-identity'
 import { NEWS_IMPACT_NAMES } from '../kit/news/news-data'
 import { DropdownTool } from '../kit/toolbar/MenuEntries'
 import { templateEntries } from '../kit/settings/TemplatesDialog'
+import { useContext } from 'react'
+import { LinkMembersContext } from '../kit/link-main'
 import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import { groupTool, symbolTool } from '../kit/toolbar/common-tools'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
@@ -63,7 +63,6 @@ import {
   chooseChartType,
   COLOR_HINT,
   CURSORS,
-  cursorEntries,
   hideEntries,
   labelOf,
   SCALES,
@@ -385,18 +384,6 @@ const fields: FieldSpec[] = [
   { key: 'marginTop', label: msg`上边距`, tab: 'pane', type: 'number', default: 5, min: 0, max: 50, unit: '%' },
   { key: 'marginBottom', label: msg`下边距`, tab: 'pane', type: 'number', default: 5, min: 0, max: 50, unit: '%' },
   { key: 'lockCursor', label: msg`锁定纵向光标`, tab: 'pane', type: 'bool', default: false },
-  {
-    key: 'showDataWindow',
-    label: msg`数据窗口`,
-    hint: msg({ message: '图右侧停靠一栏读数：十字线那一根的开高低收与各指标的值', context: 'tooltip' }),
-    tab: 'pane',
-    type: 'bool',
-    default: false,
-    tip: msg({
-      message: '右侧读数栏显示十字线所在那根的开高低收、涨跌、量、比较品种和指标值；没有十字线时读最新一根',
-      context: 'tooltip',
-    }),
-  },
   // 图上策略的回测设置（kit/order/backtest-setup.ts，JSON）：回测面板改它，不进设置窗，也不进撤销。
   {
     key: BACKTEST_SETTING,
@@ -1719,21 +1706,6 @@ const tools: ToolSpec[] = [
     ],
   },
   {
-    id: 'mouse',
-    label: msg`鼠标`,
-    side: 'left',
-    cluster: 'view',
-    fold: 4,
-    render: (ctx) => (
-      <DropdownTool
-        title={t({ message: '鼠标', context: 'tooltip' })}
-        label={<MousePointer2 />}
-        entries={cursorEntries(ctx)}
-      />
-    ),
-    menu: (ctx) => ({ type: 'submenu', label: t`鼠标`, entries: cursorEntries(ctx) }),
-  },
-  {
     id: 'hide',
     label: msg`隐藏`,
     side: 'left',
@@ -1764,29 +1736,6 @@ const tools: ToolSpec[] = [
       label: t`对象树`,
       keys: hotkeyKeys('chart.objects'),
       onSelect: () => ctx.openPanelDialog('objects'),
-    }),
-  },
-  {
-    id: 'dataWindow',
-    label: msg`数据窗口`,
-    side: 'left',
-    cluster: 'view',
-    fold: 5,
-    render: (ctx) => (
-      <ToolButton
-        label={t`数据窗口`}
-        title={t({ message: '数据窗口：十字线那一根的读数，停靠在图的右侧', context: 'tooltip' })}
-        pressed={ctx.settings.showDataWindow === true}
-        onClick={() => toggle(ctx, 'showDataWindow')}
-      >
-        <TableProperties />
-      </ToolButton>
-    ),
-    menu: (ctx) => ({
-      type: 'item',
-      label: t`数据窗口`,
-      checked: ctx.settings.showDataWindow === true,
-      onSelect: () => toggle(ctx, 'showDataWindow'),
     }),
   },
   {
@@ -1854,15 +1803,7 @@ const tools: ToolSpec[] = [
     side: 'right',
     cluster: 'axis',
     fold: 6,
-    render: (ctx) => (
-      <ToolButton
-        label={t`链接价格轴`}
-        pressed={ctx.settings.linkPriceAxis === true}
-        onClick={() => toggle(ctx, 'linkPriceAxis')}
-      >
-        <Link2 />
-      </ToolButton>
-    ),
+    render: (ctx) => <PriceLink ctx={ctx} />,
     menu: (ctx) => ({
       type: 'item',
       label: t`链接价格轴`,
@@ -2025,4 +1966,37 @@ export const chartSpec: PanelSpec = {
   status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),
   // 图表：这个品种的数据源断了、这个品种的告警触发了（#2291）。
   attention: sameSymbol('feed', 'alert'),
+}
+
+function PriceLink({ ctx }: { ctx: PanelContext }) {
+  const members = useContext(LinkMembersContext)
+  const { group, id, symbol } = ctx.instance
+  const peers = members.filter(
+    (m) => m.widget.id !== id && m.widget.group === group && ['chart', 'orderBook', 'dom'].includes(m.widget.kind),
+  )
+  const same = peers.filter((m) => symbol && m.widget.symbol === symbol)
+  const linked = same
+    .filter((m) => m.widget.config.settings.linkPriceAxis === true)
+    .map((m) => m.label)
+    .join(' / ')
+  const title =
+    !group || !peers.length
+      ? t`请在联动中加入另一张图表或盘口所在组`
+      : !same.length
+        ? t`请先切到相同品种`
+        : !linked
+          ? t`请在同组的另一面板开启链接价格轴`
+          : ctx.settings.linkPriceAxis === true
+            ? t`同步价格范围 · ${linked}`
+            : t`开启后同步价格范围 · ${linked}`
+  return (
+    <ToolButton
+      label={t`链接价格轴`}
+      title={title}
+      pressed={ctx.settings.linkPriceAxis === true}
+      onClick={() => toggle(ctx, 'linkPriceAxis')}
+    >
+      <Link2 />
+    </ToolButton>
+  )
 }

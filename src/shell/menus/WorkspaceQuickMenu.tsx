@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger,
   MenuItemLabel,
 } from '@katana-ui/react'
+import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { useWorkspaceName } from '../../panels/kit/use-workspace-name'
@@ -28,7 +29,7 @@ export function recentWorkspaces(workspaces: readonly ConsoleWorkspace[], active
  * 「.」快捷菜单（#726）：开在标签栏「+」的位置，新工作区 · 最近 · 收藏 · 工作区管理…。
  * 照 OpenMarket 的工作区快捷菜单（openmarket.xyz/learn/charting/workspaces-and-widgets，2026-11-14 读），键换成 `.`：
  * 它的 Shift+T 在我们这里是「图型：空心蜡烛」，跟 TradingView 一致，不让。
- * 菜单由键盘打开，没有自己的按钮：下面这个零宽的锚只给弹层定位。
+ * 标签栏的下拉和键盘共用这个菜单。
  */
 export function WorkspaceQuickMenu({
   open,
@@ -52,7 +53,7 @@ export function WorkspaceQuickMenu({
   onManage: () => void
   /** 别的窗口占着的工作区 id（窗口锁，决策记录 0028）。 */
   elsewhere: ReadonlySet<string>
-  /** 打开菜单时拿着焦点的控件；菜单收起时焦点还给它（菜单没有自己的按钮，Radix 默认还的零宽锚不能聚焦）。 */
+  /** 打开菜单时拿着焦点的控件；菜单收起时焦点还给它。 */
   opener: { readonly current: HTMLElement | null }
 }) {
   const { t } = useLingui()
@@ -86,20 +87,20 @@ export function WorkspaceQuickMenu({
         onOpenChange(next)
       }}
     >
-      <DropdownMenuTrigger asChild>
-        <span className="kc-quick-anchor" tabIndex={-1} aria-hidden="true" />
+      <DropdownMenuTrigger className="kc-tab-add" aria-label={t`工作区快捷菜单`}>
+        <ChevronDown />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         side="bottom"
         align="start"
         sideOffset={2}
-        // 顶栏定位点宽度为零，组件库默认会把它当作已滚出视口而隐藏菜单。
-        hideWhenDetached={false}
         className="kc-workspace-quick"
         aria-label={t`工作区快捷菜单`}
         onCloseAutoFocus={(event) => {
-          event.preventDefault()
-          if (opener.current?.isConnected) opener.current.focus({ preventScroll: true })
+          if (opener.current?.isConnected) {
+            event.preventDefault()
+            opener.current.focus({ preventScroll: true })
+          }
         }}
       >
         <DropdownMenuItem onSelect={onCreate} disabled={!canCreate}>

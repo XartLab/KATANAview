@@ -1,12 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import {
-  computeKeyLevels,
-  nearbyLevels,
-  type Bar,
-  type KeyLevel,
-  type KeyLevelGroup,
-  type NearbyLevel,
-} from '@katanaview/chart'
+import type { Bar } from '@katanaview/chart'
 import type { Instrument } from '@katanaview/market/instruments'
 
 // 品种详情（#1730）的纯逻辑：由日 K 算成交量对均量、各段绩效，由 24 小时行情算涨跌额。
@@ -36,8 +29,6 @@ export type VolumeBar = {
   volume: number
   /** 它之前 30 根的平均成交量。 */
   average: number
-  /** 最新一根收盘不低于开盘：横条着涨色，否则跌色。 */
-  up: boolean
 }
 
 /**
@@ -49,8 +40,8 @@ export function volumeVersusAverage(bars: readonly Bar[]): VolumeBar | null {
   if (!last || bars.length <= AVERAGE_DAYS) return null
   const window = bars.slice(-AVERAGE_DAYS - 1, -1)
   const average = window.reduce((sum, bar) => sum + bar.volume, 0) / AVERAGE_DAYS
-  if (!Number.isFinite(average) || average <= 0 || !Number.isFinite(last.volume)) return null
-  return { volume: last.volume, average, up: last.close >= last.open }
+  if (!Number.isFinite(average) || average <= 0 || !Number.isFinite(last.volume) || last.volume < 0) return null
+  return { volume: last.volume, average }
 }
 
 export type PriceRange = { low: number; high: number }
@@ -61,12 +52,16 @@ const YEAR_DAYS = 364
  * 价格区间（#2468，照 TradingView 品种详情的「当日价格范围」「52 周范围」，2026-11-30 读）：当日 = 最新一根日 K 的高低；
  * 52 周 = 最新一根往前 364 天之内各根的最高与最低。没有日 K 是 null；高低不是数、或高低于低的那一根不算。
  */
-export function priceRanges(bars: readonly Bar[]): { day: PriceRange; year: PriceRange } | null {
+export function priceRanges(
+  bars: readonly Bar[],
+): { day: PriceRange; year: PriceRange; fullYear: boolean; time: number } | null {
   const sane = bars.filter((bar) => Number.isFinite(bar.high) && Number.isFinite(bar.low) && bar.high >= bar.low)
   const last = sane.at(-1)
   if (!last) return null
   const window = sane.filter((bar) => bar.time >= last.time - YEAR_DAYS * DAY)
   return {
+    fullYear: sane[0].time <= last.time - YEAR_DAYS * DAY,
+    time: last.time,
     day: { low: last.low, high: last.high },
     year: { low: Math.min(...window.map((bar) => bar.low)), high: Math.max(...window.map((bar) => bar.high)) },
   }
@@ -236,48 +231,4 @@ export function unsourcedBlocks({
       ...(ashare && !depthSupported ? ['depth' as const] : []),
     ],
   }
-}
-
-// ---- 关键价位（#2572，TSP 对齐表 K01、K03、K05、K07、K08、K11、K13）----
-// 算法在图表包的 computeKeyLevels（改写自 TSP 的 levels.py）；这里加 A 股特有的一组「涨跌停价」（图表包不知道品种的涨跌幅规则），
-// 然后取现价两侧最近的各 3 条（TSP 价位提醒窗里「推荐价位」的取法）。点一条就用它的价建告警（走现有告警，不另开一套）。
-
-export type DetailLevelGroup = KeyLevelGroup | 'limit'
-export type DetailLevel = Omit<KeyLevel, 'group'> & { group: DetailLevelGroup }
-export type NearbyDetailLevel = NearbyLevel<DetailLevel>
-
-/** 每一侧列几条：对齐卡定的 3。 */
-export const LEVELS_PER_SIDE = 3
-
-/**
- * 现价两侧最近的关键价位。last 是现价（没有现价用最后一根日 K 的收盘）；limit 是今天的涨停价与跌停价（A 股，有昨收与规则才有）；
- * precision 是品种的价格小数位（最少取两位，同 TSP 取到分）。没有日 K、也没有现价是 null。
- * 涨跌停价排在最前，同价时它的名字留下（比如涨停价正好是整数关口）。
- */
-export function keyLevelsAround(
-  bars: readonly Bar[],
-  last: number | null | undefined,
-  limit: { up: number; down: number } | undefined,
-  precision: number,
-): { price: number; above: NearbyDetailLevel[]; below: NearbyDetailLevel[] } | null {
-  const price = last !== undefined && last !== null && Number.isFinite(last) ? last : bars.at(-1)?.close
-  if (price === undefined || !Number.isFinite(price) || price <= 0 || bars.length === 0) return null
-  const digits = Math.max(2, precision)
-  const levels: DetailLevel[] = []
-  if (limit)
-    for (const [id, label, value] of [
-      ['limit-up', 'Limit up', limit.up],
-      ['limit-down', 'Limit down', limit.down],
-    ] as const)
-      if (Number.isFinite(value) && value > 0)
-        levels.push({
-          group: 'limit',
-          id,
-          label,
-          value,
-          side: value > price ? 'resistance' : value < price ? 'support' : 'neutral',
-          strength: 'strong',
-        })
-  levels.push(...Object.values(computeKeyLevels(bars, { precision: digits })).flat())
-  return { price, ...nearbyLevels(levels, price, LEVELS_PER_SIDE, digits) }
 }

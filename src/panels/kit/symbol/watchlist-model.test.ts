@@ -163,7 +163,13 @@ describe('自选的 Σ 汇总与合并行', () => {
     rowOf('B', { changePercent: -3, quoteVolume: 30 }),
     rowOf('C', { changePercent: 5, quoteVolume: 20 }),
     rowOf('D', null),
-  ]
+  ].map((row) => ({ ...row, quote: 'USDT' }))
+  it('不同计价币或币种未知时不比较金额，涨跌幅仍可比较', () => {
+    const mixed = [rows[0], { ...rows[1], quote: 'CNY' }]
+    expect(summarize(mixed, 'volume', 'avg')).toBeNull()
+    expect(summarize([{ ...rows[0], quote: null }], 'volume', 'median')).toBeNull()
+    expect(summarize(mixed, 'change', 'avg')).toBe(-1)
+  })
   it('Min / Max / Avg / Median 只算有行情的行，没有值是 null', () => {
     expect(summarize(rows, 'change', 'min')).toBe(-3)
     expect(summarize(rows, 'change', 'max')).toBe(5)
@@ -177,9 +183,11 @@ describe('自选的 Σ 汇总与合并行', () => {
     expect(['min', 'max', 'avg', 'median'].map(nextStat)).toEqual(['max', 'avg', 'median', 'min'])
   })
   it('合并：同币多市场一行，行情取成交额最大的，成交额相加，members 记着全部', () => {
-    const a = { ...rowOf('X-spot', { last: 10, quoteVolume: 5 }), base: 'X' }
-    const b = { ...rowOf('X-perp', { last: 11, quoteVolume: 50, openInterest: 7 }), base: 'X' }
+    const a = { ...rowOf('X-spot', { last: 10, quoteVolume: 5 }), base: 'X', quote: 'USDT' }
+    const b = { ...rowOf('X-perp', { last: 11, quoteVolume: 50, openInterest: 7 }), base: 'X', quote: 'USDT' }
     const c = { ...rowOf('Y', { last: 2, quoteVolume: 1 }), base: 'Y' }
+    expect(aggregateRows([a, { ...b, quote: 'CNY' }])).toHaveLength(2)
+    expect(aggregateRows([a, { ...b, quote: null }])).toHaveLength(2)
     const merged = aggregateRows([a, c, b])
     expect(merged.map((row) => row.ref)).toEqual(['X-perp', 'Y'])
     expect(merged[0].data).toMatchObject({ last: 11, quoteVolume: 55, openInterest: 7 })

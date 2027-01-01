@@ -200,7 +200,7 @@ export const BoardTile = memo(function BoardTile({
   useWholeRows(body)
   useSwapMotion(body, shown)
   const mark = useTabMark(shown, tile.tools.length)
-  const { linked, watchRows, shared, related, note: themeNote } = useTileTheme(tool, themes, root)
+  const { linked, watchRows, shared, related } = useTileTheme(tool, themes, root)
   // 右上角的一句结论（tile-answer.ts）：只有整屏联动的看板写。
   // 换了日期重新算，不留上一个日期的表。
   // oxlint-disable-next-line react-hooks/exhaustive-deps
@@ -239,11 +239,6 @@ export const BoardTile = memo(function BoardTile({
     }),
     [ctx, tool, tile.id, tile.params, tile.views, raw, onAct, linked, themes],
   )
-  // 选了题材，格头右边那句结论换成这一格跟它的关系（整句在悬停里），取消后换回来：不另占一行，正文不动。
-  // 「主线」把题材全列着、不变暗：不写「亮着的是哪个」那句。
-  const theme = empty || pending || tool === 'cn-day-trails' ? null : themeNote
-  const said = theme ?? answerText
-  const spoken = theme !== null && region === 'masthead'
   return (
     <section
       ref={root}
@@ -312,10 +307,9 @@ export const BoardTile = memo(function BoardTile({
           </>
         )}
         <TileInfo name={name} note={note} queries={fetch.summary?.queries ?? []} />
-        {said && !spoken ? (
-          <span className="kc-board-answer" title={said}>
-            {/* 结论放不下整句不写；题材这句放不下就省略，宽度只吃页签剩下的。 */}
-            <span className={theme === null ? undefined : 'min-w-0 flex-1 basis-0 truncate text-right'}>{said}</span>
+        {answerText ? (
+          <span className="kc-board-answer" title={answerText}>
+            <span>{answerText}</span>
           </span>
         ) : null}
         {pinned && !edit ? historyButton : null}
@@ -382,7 +376,6 @@ export const BoardTile = memo(function BoardTile({
         ) : null}
       </header>
       {/* 报头只有一行数、没有格头：短句只给读屏。 */}
-      {spoken ? <p className="sr-only">{t`全市场的数`}</p> : null}
       <div className="kc-board-tile-body" ref={body}>
         {/* 区域定这一格里工具的默认分量（决策记录 0059）：认分量的 KatanaUI 件自己读，不认的照 standard 画。 */}
         <BoardCellContext value>

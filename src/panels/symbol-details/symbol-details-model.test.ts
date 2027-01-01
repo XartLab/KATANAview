@@ -6,7 +6,6 @@ import {
   applyDepth,
   emptyBook,
   isAshareStock,
-  keyLevelsAround,
   performanceOf,
   priceChange,
   priceRanges,
@@ -35,6 +34,7 @@ describe('priceRanges', () => {
     // 500 天，收盘价逐日加 1：最早的 100 → 599。364 天窗口的最低是倒数第 365 根。
     const bars = series('2025-01-01', 500, (index) => 100 + index)
     const ranges = priceRanges(bars)!
+    expect(ranges.fullYear).toBe(true)
     expect(ranges.day).toEqual({ low: 599, high: 599 })
     expect(ranges.year).toEqual({ low: 599 - 364, high: 599 })
   })
@@ -45,6 +45,8 @@ describe('priceRanges', () => {
     const broken = { ...bar(day('2026-01-02'), 20), high: Number.NaN }
     const upsideDown = { ...bar(day('2026-01-03'), 30), high: 1, low: 2 }
     expect(priceRanges([good, broken, upsideDown])).toEqual({
+      fullYear: false,
+      time: good.time,
       day: { low: 10, high: 10 },
       year: { low: 10, high: 10 },
     })
@@ -69,11 +71,11 @@ describe('volumeVersusAverage', () => {
     const bars = Array.from({ length: AVERAGE_DAYS + 1 }, (_, index) =>
       bar(index * DAY, 10, index === AVERAGE_DAYS ? 500 : 100),
     )
-    expect(volumeVersusAverage(bars)).toEqual({ volume: 500, average: 100, up: true })
+    expect(volumeVersusAverage(bars)).toEqual({ volume: 500, average: 100 })
   })
-  it('最新一根收跌时 up 为 false', () => {
+  it('收跌与放量无关', () => {
     const bars = Array.from({ length: AVERAGE_DAYS + 1 }, (_, index) => bar(index * DAY, 9, 100, 10))
-    expect(volumeVersusAverage(bars)?.up).toBe(false)
+    expect(volumeVersusAverage(bars)).toEqual({ volume: 100, average: 100 })
   })
   it('不足 30 根之前的日 K、均量为 0 都是 null', () => {
     expect(volumeVersusAverage([])).toBeNull()
@@ -213,47 +215,6 @@ describe('A 股股票', () => {
     expect(isAshareStock({ venue: 'XSHE', board: undefined })).toBe(false)
     expect(isAshareStock({ venue: 'XSHG', board: undefined })).toBe(false)
     expect(isAshareStock({ venue: 'SIM', board: 'main' })).toBe(false)
-  })
-})
-
-describe('keyLevelsAround', () => {
-  // 手算：60 根收盘价 10、11、…、69（逐日加 1），每根开 = 收、高 = 收 + 0.5、低 = 收 − 0.5，量 100。最后一根收 69、高 69.5、低 68.5。
-  // 经典枢轴点 P = (69.5 + 68.5 + 69) / 3 = 69，R1 = 2 × 69 − 68.5 = 69.5，S1 = 2 × 69 − 69.5 = 68.5；60 日新高 69.5、新低 9.5。
-  const bars = series('2025-01-01', 60, (index) => 10 + index).map((b) => ({
-    ...b,
-    high: b.close + 0.5,
-    low: b.close - 0.5,
-  }))
-
-  it('现价两侧各取最近 3 条，带离现价的百分比与来源组', () => {
-    const around = keyLevelsAround(bars, 69, undefined, 2)!
-    expect(around.price).toBe(69)
-    expect(around.above).toHaveLength(3)
-    expect(around.below).toHaveLength(3)
-    expect(around.above.every((level) => level.value > 69)).toBe(true)
-    expect(around.below.every((level) => level.value < 69)).toBe(true)
-    // 离现价从近到远：上侧价升、下侧价降。
-    expect(around.above.map((l) => l.value)).toEqual(around.above.map((l) => l.value).sort((a, b) => a - b))
-    expect(around.below.map((l) => l.value)).toEqual(around.below.map((l) => l.value).sort((a, b) => b - a))
-    const r1 = [...around.above, ...around.below].find((level) => level.id === 'R1')
-    expect(r1).toMatchObject({ group: 'pivot', value: 69.5 })
-    expect(r1!.distance).toBeCloseTo((69.5 / 69 - 1) * 100, 9)
-  })
-
-  it('A 股的涨停价、跌停价是一组，同价时它的名字留下', () => {
-    // 涨停价 69.5 与 R1、60 日新高同价：留涨停价；跌停价 68.9 离现价 0.1，排在下侧第一。
-    const around = keyLevelsAround(bars, 69, { up: 69.5, down: 68.9 }, 2)!
-    const at = around.above.find((level) => level.value === 69.5)!
-    expect(at.group).toBe('limit')
-    expect(at.id).toBe('limit-up')
-    expect(around.below.some((level) => level.id === 'limit-down' && level.value === 68.9)).toBe(true)
-  })
-
-  it('现价缺时用最后一根的收盘；没有日 K 或没有价是 null', () => {
-    expect(keyLevelsAround(bars, undefined, undefined, 2)!.price).toBe(69)
-    expect(keyLevelsAround([], 10, undefined, 2)).toBeNull()
-    expect(keyLevelsAround([], undefined, undefined, 2)).toBeNull()
-    expect(keyLevelsAround(bars, Number.NaN, undefined, 2)!.price).toBe(69)
   })
 })
 

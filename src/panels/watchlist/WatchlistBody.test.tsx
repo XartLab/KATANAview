@@ -56,17 +56,17 @@ function render(
   )
 }
 
-it('同代码不同场所各自显示笔记与添加入口', () => {
+it('自选行不显示笔记控件，保留已有笔记', () => {
+  const notes = { 'BTCUSDT-PERP.BYBIT': '等下一次结算' }
   const html = render(
     ['BTCUSDT-PERP.BINANCE', 'BTCUSDT-PERP.BYBIT'].map((ref) => ({ type: 'symbol', ref })),
     {},
     null,
-    { 'BTCUSDT-PERP.BYBIT': '等下一次结算' },
+    notes,
   )
-  expect(html.match(/data-slot="symbol-note-trigger"/g)).toHaveLength(2)
-  expect(html).toContain('aria-label="写笔记"')
-  expect(html).toContain('aria-label="有笔记"')
-  expect(html.match(/等下一次结算/g)).toHaveLength(1)
+  expect(html).not.toContain('data-slot="symbol-note-trigger"')
+  expect(html).not.toMatch(/写笔记|有笔记|等下一次结算/)
+  expect(notes['BTCUSDT-PERP.BYBIT']).toBe('等下一次结算')
 })
 
 it.each([

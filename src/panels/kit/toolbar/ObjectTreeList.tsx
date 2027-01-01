@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { Eye, EyeOff, Folder, Lock, LockOpen, Pencil, Settings, Ungroup, X } from 'lucide-react'
 import { useState } from 'react'
+import { Button } from '../../../ui/Button'
 import { IconButton } from '../../../ui/IconButton'
 import { TextInput } from '../../../ui/TextInput'
 import type { ChartObjectRow, ChartObjectSection, ObjectTreeHandlers } from '../drawing/chart-objects'
@@ -11,7 +13,7 @@ import type { ChartObjectRow, ChartObjectSection, ObjectTreeHandlers } from '../
 // 绘图分组（照 TradingView 对象树的 Group，#896）：组在它第一个组员的位置画一行组名，组员缩进排在下面；组名一行能整组选中、
 // 改名、显隐、锁定、解散、删除。
 
-const SECTIONS: readonly ChartObjectSection[] = ['source', 'compare', 'indicator', 'drawing']
+// TradingView Object Tree（2027-01-01 查阅）：https://www.tradingview.com/charting-library-docs/latest/ui_elements/object-tree/
 
 export function ObjectTreeList({ rows, ...handlers }: { rows: readonly ChartObjectRow[] } & ObjectTreeHandlers) {
   const { t } = useLingui()
@@ -21,36 +23,58 @@ export function ObjectTreeList({ rows, ...handlers }: { rows: readonly ChartObje
     indicator: t`指标`,
     drawing: t`绘图`,
   }
-  const empty: Partial<Record<ChartObjectSection, string>> = {
-    indicator: t`图上没有指标。`,
-    drawing: t`图上没有绘图。`,
-  }
+  const panes = [undefined, ...new Set(rows.flatMap((row) => (row.paneId ? [row.paneId] : [])))]
+  const [query, setQuery] = useState('')
+  const term = query.trim().toLowerCase()
+  const matches = rows.filter((row) =>
+    [row.name, row.note, row.group, title[row.section]].some((text) => text?.toLowerCase().includes(term)),
+  )
+  // 组操作作用于整组；搜索命中组员时也展示其余成员，避免误删看不见的对象。
+  const groups = new Set(matches.flatMap((row) => (row.group ? [row.group] : [])))
+  const filtered = term ? rows.filter((row) => matches.includes(row) || (row.group && groups.has(row.group))) : rows
   return (
     <div className="kc-objects">
-      {SECTIONS.map((section) => {
-        const items = rows.filter((row) => row.section === section)
-        if (items.length === 0 && !empty[section]) return null
+      {(rows.some((row) => row.section !== 'source') || query) && (
+        <TextInput
+          type="search"
+          size="sm"
+          aria-label={t`搜索对象`}
+          placeholder={t`搜索名称、分组或类型`}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      )}
+      {term && !filtered.length && <p className="kc-muted">{t`没有匹配的对象`}</p>}
+      {panes.map((paneId, index) => {
+        const items = filtered.filter((row) => row.paneId === paneId)
+        if (!items.length) return null
+        const drawings = items.filter((row) => row.section === 'drawing')
+        const heading = paneId === undefined ? t`主图` : t`副图 ${index}`
         return (
-          <section key={section} aria-label={title[section]}>
-            <div className="k-label">
-              {section === 'source' ? title[section] : `${title[section]} · ${items.length}`}
-            </div>
-            {items.length === 0 && <p className="kc-muted">{empty[section]}</p>}
-            {section === 'drawing'
-              ? drawingBlocks(items).map((block) =>
-                  typeof block === 'string' ? (
-                    <GroupBlock
-                      key={`group:${block}`}
-                      name={block}
-                      rows={items.filter((row) => row.group === block)}
-                      {...handlers}
-                    />
-                  ) : (
-                    <ObjectRow key={block.id} row={block} {...handlers} />
-                  ),
-                )
-              : items.map((row) => <ObjectRow key={row.id} row={row} {...handlers} />)}
-          </section>
+          <Collapsible key={JSON.stringify([paneId, Boolean(term)])} defaultOpen>
+            <CollapsibleTrigger aria-label={heading}>
+              {heading} · {items.length}
+            </CollapsibleTrigger>
+            <CollapsibleContent bare>
+              {items
+                .filter((row) => row.section !== 'drawing')
+                .map((row) => (
+                  <ObjectRow key={row.section + row.id} row={row} {...handlers} />
+                ))}
+              {drawingBlocks(drawings).map((block) =>
+                typeof block === 'string' ? (
+                  <GroupBlock
+                    key={'group:' + block}
+                    name={block}
+                    rows={drawings.filter((row) => row.group === block)}
+                    {...handlers}
+                  />
+                ) : (
+                  <ObjectRow key={'drawing:' + block.id} row={block} {...handlers} />
+                ),
+              )}
+            </CollapsibleContent>
+          </Collapsible>
         )
       })}
     </div>
@@ -121,10 +145,16 @@ function GroupBlock({
             }}
           />
         ) : (
-          <button type="button" className="kc-object-name" onClick={() => groups.select(name)}>
+          <Button
+            size="sm"
+            variant="ghost"
+            type="button"
+            className="kc-object-name"
+            onClick={() => groups.select(name)}
+          >
             <Folder aria-hidden className="kc-object-group-icon" />
             {name}
-          </button>
+          </Button>
         )}
         <small>{rows.length}</small>
         <IconButton
@@ -169,6 +199,8 @@ function ObjectRow({
   onRemove,
   onSelect,
   onSettings,
+  selectedIds,
+  groups,
 }: { row: ChartObjectRow } & ObjectTreeHandlers) {
   const { t } = useLingui()
   const source = row.section === 'source'
@@ -176,14 +208,21 @@ function ObjectRow({
   return (
     <div className={`kc-object-row${row.hidden ? ' is-hidden' : ''}`} data-object={row.id}>
       {drawing ? (
-        <button type="button" className="kc-object-name" onClick={() => onSelect(row)}>
+        <Button
+          size="sm"
+          variant="ghost"
+          type="button"
+          className="kc-object-name"
+          aria-pressed={selectedIds?.includes(row.id)}
+          onClick={(event) => onSelect(row, event.ctrlKey || event.metaKey)}
+        >
           {row.name}
-        </button>
+        </Button>
       ) : (
         <span className="kc-object-name">{row.name}</span>
       )}
       <small>{row.note}</small>
-      {drawing && onSettings && (
+      {onSettings && (
         <IconButton label={t`设置`} onClick={() => onSettings(row)}>
           <Settings />
         </IconButton>
@@ -199,7 +238,11 @@ function ObjectRow({
         </IconButton>
       )}
       {!source && (
-        <IconButton label={t`移除`} disabled={row.locked} onClick={() => onRemove(row)}>
+        <IconButton
+          label={t`移除`}
+          disabled={row.locked || (drawing && !groups.canRemove())}
+          onClick={() => onRemove(row)}
+        >
           <X />
         </IconButton>
       )}

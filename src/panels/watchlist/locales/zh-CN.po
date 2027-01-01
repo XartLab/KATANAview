@@ -704,8 +704,8 @@ msgstr "合并"
 
 #: src/panels/watchlist/spec.tsx
 msgctxt "tooltip"
-msgid "合并：同一个币在多个市场的行合成一行，成交额与持仓量相加"
-msgstr "合并：同一个币在多个市场的行合成一行，成交额与持仓量相加"
+msgid "合并：基础币和计价币相同的市场合成一行，成交额与持仓量相加"
+msgstr "合并：基础币和计价币相同的市场合成一行，成交额与持仓量相加"
 
 #: src/panels/watchlist/watchlist-order.ts
 msgid "合并行时不能手动排顺序：先在设置里把行模式换回普通"
@@ -1276,10 +1276,6 @@ msgstr "普通"
 #: src/panels/watchlist/WatchlistMiniK.tsx
 msgid "暂无日 K"
 msgstr "暂无日 K"
-
-#: src/panels/watchlist/WatchlistTable.tsx
-msgid "有笔记"
-msgstr "有笔记"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "未接行情"
