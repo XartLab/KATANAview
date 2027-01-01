@@ -105,48 +105,91 @@ function ActivePanel({
     maximizedNow.current = frame.maximized
   })
   const spec = specFor(widget.kind)
-  const dispatch: PanelContext['dispatch'] = (action) => controller.panelAction(widget.id, action)
-  const ctx: PanelContext = {
-    instance: widget,
-    workspaceId: workspace.id,
+  const current = useRef({ workspace, frame })
+  useLayoutEffect(() => {
+    current.current = { workspace, frame }
+  })
+  const { id: workspaceId, market, sync } = workspace
+  const drawingSync = drawingSyncOf(workspace)
+  const canMaximize = frame.canMaximize
+  const ctx = useMemo<PanelContext>(() => {
+    const dispatch: PanelContext['dispatch'] = (action) => controller.panelAction(widget.id, action)
+    return {
+      instance: widget,
+      workspaceId,
+      spec,
+      settings: resolveSettings(spec, widget.config.settings),
+      market,
+      sync,
+      drawingSync,
+      history: { undo: (history?.undo ?? 0) > 0, redo: (history?.redo ?? 0) > 0 },
+      dispatch,
+      ...settingsOpeners(dispatch),
+      settingsDock: dock === null ? null : { target: dock.target, changed: !sameConfig(dock.snapshot, widget.config) },
+      templates: book,
+      openTemplates: () => setTemplatesOpen(true),
+      openDialog: (dialog) => {
+        if (dialog.type === 'help') return void controller.openHelp(dialog.address)
+        if (dialog.type === 'instruments') return openDialog({ ...dialog, widgetId: widget.id, symbol: widget.symbol })
+        // 建提醒没带品种（运行中心这类自己没有品种的面板）：用工作区里在看的品种；一个都没有就先开品种搜索。
+        if (dialog.type === 'alert' && !dialog.id && !dialog.symbol) {
+          const symbol = currentSymbol(current.current.workspace, widget)
+          return openDialog(symbol ? { ...dialog, symbol } : { type: 'instruments' })
+        }
+        openDialog(dialog)
+      },
+      openPanelDialog: (name, params) => {
+        if (!spec.dialogs?.[name]) return
+        // 从一个面板对话框里再开另一个（平仓确认里点别的）不改记录。
+        if (panelDialog === null) dialogOpener.current = activeOpener()
+        setPanelDialog({ name, params })
+      },
+      pane: {
+        fullscreen,
+        toggleFullscreen: () =>
+          togglePaneFullscreen({
+            maximized: () => maximizedNow.current,
+            canMaximize,
+            toggleMaximize: current.current.frame.actions.onMaximize,
+          }),
+      },
+    }
+  }, [
+    controller,
+    widget,
+    workspaceId,
     spec,
-    settings: resolveSettings(spec, widget.config.settings),
-    market: workspace.market,
-    sync: workspace.sync,
-    drawingSync: drawingSyncOf(workspace),
-    history: { undo: (history?.undo ?? 0) > 0, redo: (history?.redo ?? 0) > 0 },
-    dispatch,
-    ...settingsOpeners(dispatch),
-    settingsDock: dock === null ? null : { target: dock.target, changed: !sameConfig(dock.snapshot, widget.config) },
-    templates: book,
-    openTemplates: () => setTemplatesOpen(true),
-    openDialog: (dialog) => {
-      if (dialog.type === 'help') return void controller.openHelp(dialog.address)
-      if (dialog.type === 'instruments') return openDialog({ ...dialog, widgetId: widget.id, symbol: widget.symbol })
-      // 建提醒没带品种（运行中心这类自己没有品种的面板）：用工作区里在看的品种；一个都没有就先开品种搜索。
-      if (dialog.type === 'alert' && !dialog.id && !dialog.symbol) {
-        const symbol = currentSymbol(workspace, widget)
-        return openDialog(symbol ? { ...dialog, symbol } : { type: 'instruments' })
-      }
-      openDialog(dialog)
-    },
-    openPanelDialog: (name, params) => {
-      if (!spec.dialogs?.[name]) return
-      // 从一个面板对话框里再开另一个（平仓确认里点别的）不改记录。
-      if (panelDialog === null) dialogOpener.current = activeOpener()
-      setPanelDialog({ name, params })
-    },
-    pane: {
-      fullscreen,
-      toggleFullscreen: () =>
-        togglePaneFullscreen({
-          maximized: () => maximizedNow.current,
-          canMaximize: frame.canMaximize,
-          toggleMaximize: frame.actions.onMaximize,
-        }),
-    },
-  }
+    market,
+    sync,
+    drawingSync,
+    history,
+    dock,
+    book,
+    openDialog,
+    panelDialog,
+    fullscreen,
+    canMaximize,
+  ])
   const Body = spec.Body
+  // 切换相邻窗格时复用本格的内容，内部的行情订阅仍会独立更新。
+  const body = useMemo(
+    () => (
+      <DockLayout key={widget.id} ctx={ctx} panelName={panelName(widget.kind)}>
+        <PanelBoundary resetKey={widget}>
+          <LoadingState what={widgetLabel(widget)} fill>
+            {widget.kind === 'orderBook' ? (
+              <BookDockSlot.Provider value={<DockBook controller={controller} ws={workspaceId} bookId={widget.id} />}>
+                <Body ctx={ctx} />
+              </BookDockSlot.Provider>
+            ) : (
+              <Body ctx={ctx} />
+            )}
+          </LoadingState>
+        </PanelBoundary>
+      </DockLayout>
+    ),
+    [Body, ctx, widget, controller, workspaceId],
+  )
   // 按需加载的对话框第一次打开以后一直挂着（关闭动画、再次打开都要它在）。
   const [openedDialogs, setOpenedDialogs] = useState<ReadonlySet<string>>(new Set())
   // 标签条跨面板保留，工具、主体和弹窗状态仍按面板隔离。
@@ -166,21 +209,7 @@ function ActivePanel({
         toolbar={spec.tools?.length ? <PanelToolbar key={widget.id} ctx={ctx} /> : undefined}
         showsOwnTitle={spec.showsOwnTitle}
       >
-        <DockLayout key={widget.id} ctx={ctx} panelName={panelName(widget.kind)}>
-          <PanelBoundary resetKey={widget}>
-            <LoadingState what={widgetLabel(widget)} fill>
-              {widget.kind === 'orderBook' ? (
-                <BookDockSlot.Provider
-                  value={<DockBook controller={controller} ws={workspace.id} bookId={widget.id} />}
-                >
-                  <Body ctx={ctx} />
-                </BookDockSlot.Provider>
-              ) : (
-                <Body ctx={ctx} />
-              )}
-            </LoadingState>
-          </PanelBoundary>
-        </DockLayout>
+        {body}
       </PaneFrame>
       {isBuilt(widget.kind) && (
         <TemplatesDialog
