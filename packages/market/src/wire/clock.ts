@@ -8,6 +8,8 @@ export type ServiceClock = {
   now(): number
   /** 每 ms 毫秒调一次 tick，返回停止函数。 */
   every(ms: number, tick: () => void): () => void
+  /** 回放的时钟（createReplayRegistry 造的）：按它打开的数据源只读存档，不定时采、不写盘，否则回放的日子会写进实盘那份。 */
+  readonly replay?: true
 }
 
 /** 回放时钟的参数里算回放时刻用到的那几项（前端的 Replay 比它多几项，也满足它）。 */
@@ -71,6 +73,7 @@ export function createReplayRegistry(base: ServiceClock, keep = 8): ReplayRegist
         params,
         ticks: new Set(),
         clock: {
+          replay: true,
           now: () => replayTime(entry.params, base.now()),
           every: (ms, tick) => {
             // 各登记各的：同一个函数登记两次，取消一个不影响另一个。
