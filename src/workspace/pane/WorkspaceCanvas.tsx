@@ -19,7 +19,10 @@ import {
 import { Splitter } from '@katana-ui/react'
 import { openMenuPanel } from '../open-menu-panel'
 import { currentSymbol } from '../current-symbol'
-import { isHotkey } from '../../hotkeys/match'
+import { currentPlatform, isHotkey } from '../../hotkeys/match'
+import { dragSnapshot } from '../../panels/kit/agent-drag-source'
+import { panelReference } from '../../panels/kit/ask-agent'
+import { trackChatRefDrag } from './chat-ref-drag'
 import { usePackCatalog } from '../../panels/pack-catalog'
 import type { CatalogItem } from '../../panels/catalog'
 import {
@@ -422,6 +425,52 @@ export function WorkspaceCanvas({
     })
   }, [workspace.id, workspaceIds, rememberScene])
   const onDragStart = (event: PointerEvent<HTMLElement>) => {
+    const native = event.nativeEvent
+    const mod = currentPlatform() === 'mac' ? native.metaKey : native.ctrlKey
+    if (
+      mod &&
+      native.view === window &&
+      native.button === 0 &&
+      native.isPrimary &&
+      !native.shiftKey &&
+      !native.altKey &&
+      native.target instanceof Element
+    ) {
+      const el = native.target
+      if (
+        el.closest(
+          'input,textarea,select,button,a,[role="button"],[contenteditable],.kc-tool-slot,.kc-widget-tab-close,[role="menu"],[role="dialog"]',
+        )
+      )
+        return
+      const origin = dragOrigin(native)
+      const slot = el.closest<HTMLElement>('[data-pane-id]')
+      if (!origin && !el.closest('.kc-pane-content')) return
+      const pane = layout.panes.find((item) => item.id === (origin?.paneId ?? slot?.dataset.paneId))
+      const widget = pane?.widgets[origin?.index ?? pane.activeWidgetIndex]
+      if (!widget || widget.kind === 'aliceSession') return
+      event.preventDefault()
+      event.stopPropagation()
+      stopDrag.current?.()
+      const payload = panelReference(
+        {
+          workspaceId: workspace.id,
+          instance: widget,
+          settings: resolveSettings(specFor(widget.kind), widget.config.settings),
+        },
+        dragSnapshot(native),
+      )
+      stopDrag.current = trackChatRefDrag(
+        native,
+        event.currentTarget,
+        controller,
+        dragStore,
+        widgetLabel(widget),
+        payload,
+        () => openDialog({ type: 'connections', page: 'agent' }),
+      )
+      return
+    }
     // 只剩一格看得见（最大化、窄屏）时没处可放。
     if (event.nativeEvent.view !== window || visiblePaneId !== null) return
     const origin = dragOrigin(event.nativeEvent)

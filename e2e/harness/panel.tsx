@@ -610,6 +610,7 @@ const host: PanelHost = {
     shownPanels.push(kind)
     return panels[1]?.kind === kind ? { ok: true, id: panels[1].id } : { ok: true }
   },
+  revealWidget: async () => ({ ok: false, message: 'harness: no workspaces' }),
   showAlertOnChart: () => ({ ok: true }),
   askAgent: (text) => {
     askedAgent.push(text)

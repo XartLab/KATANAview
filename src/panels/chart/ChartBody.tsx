@@ -28,6 +28,7 @@ import { chartUpDown } from './appearance/css-token'
 import { priceScaleSide } from './appearance/price-scale'
 import { chartAskText, volumeUnitOf } from './chart-ask'
 import { panelQuestion } from '../kit/ask-agent'
+import { registerDragSource } from '../kit/agent-drag-source'
 import { useDerivativesFeed } from './derivatives-feed'
 import { drawingLayers, selectionChanged } from './drawings/chart-drawings'
 import { ALL_DRAWING_TOOLS, GLYPH_TOOLS } from './drawings/drawings'
@@ -213,7 +214,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
    * 「问 Agent」的摘要：十字光标下那根 K 线（读数模式里是读数指着的那根）和可见范围。十字光标不在柱上（图例跟着最新一根）是 null：什么都没指，
    * 菜单项仍写一段全是「无」的摘要，快捷键只打开对话面板。
    */
-  const askSummary = (pointed: boolean): string | null => {
+  const barSnapshot = (pointed: boolean): string | null => {
     const values = legendStore.seen()
     if (pointed && (values === null || values.latest)) return null
     const api = chart()
@@ -237,9 +238,17 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       },
       ref,
     )
-    return panelQuestion(ctx, ready?.source.replay ? t`[回放] ${summary}` : summary)
+    return ready?.source.replay ? t`[回放] ${summary}` : summary
+  }
+  const askSummary = (pointed: boolean) => {
+    const text = barSnapshot(pointed)
+    return text === null ? null : panelQuestion(ctx, text)
   }
   const readout = useReadoutMode(instance.id, instance.symbol, live, legendStore.seen)
+  const pickedBar = useEffectEvent(() => barSnapshot(true))
+  useEffect(() => {
+    if (plotRoot && live && !reviewing) return registerDragSource(plotRoot, () => pickedBar())
+  }, [plotRoot, live, reviewing])
   // 图例和数据窗口读同一份：比较品种的线色，和它们接不上、没数据的原因。
   const paneIds = useMemo(() => new Set(panes.map((pane) => pane.id)), [panes])
   const compareInfo = {

@@ -36,7 +36,11 @@ const PHASE_NOTES: Partial<Record<string, Text>> = {
   failed: msg`会话出错了`,
 }
 
-export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
+type ChatContext = Pick<PanelContext, 'instance' | 'workspaceId' | 'settings' | 'dispatch' | 'openDialog'> & {
+  currentSession?: () => unknown
+}
+
+export function AliceSessionBody({ ctx }: { ctx: ChatContext }) {
   const { t } = useLingui()
   const host = usePanelHost()
   const agent = useSelector(host.store, (state) => state.prefs.agent)
@@ -106,12 +110,16 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
     const created = await client.start(prompt)
     if (agentClient(host.store.get().prefs.agent) !== client) return
     // 请求期间可能从历史打开了别的对话，不能用发起请求时的旧 ctx 判断。
-    const panel = host.store
-      .get()
-      .workspace.workspaces.find((workspace) => workspace.id === ctx.workspaceId)
-      ?.layout.panes.flatMap((pane) => pane.widgets)
-      .find((widget) => widget.id === ctx.instance.id)
-    if (!panel || panel.config.settings.session !== ctx.instance.config.settings.session) return
+    if (ctx.currentSession) {
+      if (ctx.currentSession() !== ctx.instance.config.settings.session) return
+    } else {
+      const panel = host.store
+        .get()
+        .workspace.workspaces.find((workspace) => workspace.id === ctx.workspaceId)
+        ?.layout.panes.flatMap((pane) => pane.widgets)
+        .find((widget) => widget.id === ctx.instance.id)
+      if (!panel || panel.config.settings.session !== ctx.instance.config.settings.session) return
+    }
     const stored = writeSession(created, connected)
     setOpening({ key: stored, text })
     ctx.dispatch({ type: 'set', key: 'session', value: stored })
@@ -245,7 +253,7 @@ function LiveChat({
 }
 
 /** 工作区里第一个研究白板；没有就在对话旁边开一个。白板上追加卡片节点（人点的，走 append）。 */
-function pinToBoard(host: PanelHost, ctx: PanelContext, definition: string, title?: string): ActionResult {
+function pinToBoard(host: PanelHost, ctx: ChatContext, definition: string, title?: string): ActionResult {
   const boardOf = () =>
     host.store
       .get()

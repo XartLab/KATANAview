@@ -8,6 +8,7 @@ import { LEVEL_NAMES, log, sourceLabel, type LogEntry, type LogLevel } from '../
 import { Button } from '../../ui/Button'
 import { formatTime } from '../../time/format'
 import { askAgent, askAgentEntry, isAskAgentKey, panelQuestion } from '../kit/ask-agent'
+import { registerDragSource } from '../kit/agent-drag-source'
 import { usePanelHost } from '../kit/host'
 import { MenuEntries } from '../kit/toolbar/MenuEntries'
 import { PanelState } from '../kit/PanelState'
@@ -84,6 +85,14 @@ function LogList({ ctx, rows, autoScroll }: { ctx: PanelContext; rows: readonly 
     return key === undefined ? null : Number(key)
   }
   const scroller = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (!scroller.current) return
+    return registerDragSource(scroller.current, (event) => {
+      if (!(event.target instanceof Element)) return null
+      const id = rowAt({ target: event.target })
+      return logAskText(rows.find((row) => row.id === id) ?? null)
+    })
+  }, [rows])
   const newest = useRef<number | null>(null)
   // initialRect：没量到滚动区之前（第一帧、服务端渲染）按 20 行高估，量到以后以真实高度为准。
   // 返回的函数不能被 React Compiler 记忆化，只在这个组件里用，不传给别的记忆化组件。

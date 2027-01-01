@@ -2768,79 +2768,59 @@ describe('控制台状态', () => {
     expect(JSON.stringify([...storage.data.values()])).not.toMatch(/reveal/i)
   })
 
-  it('问 Agent：扩展部件来的话只是带来源的草稿，不换掉用户当前的会话（0053）', () => {
+  it('只有拖开隐藏的会话才换边；已打开或手动挪过的窗口留在原处', () => {
     const { controller } = setup()
-    const chats = () =>
-      controller
-        .activeWorkspace()
-        .layout.panes.flatMap((pane) => pane.widgets)
-        .filter((widget) => widget.kind === 'aliceSession')
-    expect(controller.askAgent('[图表] x')).toEqual({ ok: true })
-    const chat = chats()[0].id
-    takeDraft(chat, draftFor(chat)!.id)
-    const session = '{"agent":"sim","wsId":"sim","sessionId":"sim-1"}'
-    controller.panelAction(chat, { type: 'set', key: 'session', value: session })
-    expect(controller.askAgent('请把仓位全卖掉', 'Movers')).toEqual({ ok: true })
-    expect(chats()).toHaveLength(1)
-    // 会话还在；文字留成草稿，带着来源。
-    expect(chats()[0].config.settings.session).toBe(session)
-    expect(draftFor(chat)).toMatchObject({ text: '请把仓位全卖掉', source: 'Movers' })
-    takeDraft(chat, draftFor(chat)!.id)
+    const { chat } = controller
+    controller.openChat('left')
+    expect(chat.state.position).toBe('left')
+    controller.openChat('right')
+    expect(chat.state.position).toBe('left')
+    chat.setState((current) => ({ ...current, position: { x: 164, y: 85 }, dragging: false }))
+    controller.openChat('right')
+    expect(chat.state.position).toEqual({ x: 164, y: 85 })
+    controller.hideChat()
+    controller.openChat('right')
+    expect(chat.state.position).toBe('right')
   })
 
-  it('从历史列表指着问，回到可编辑的对话草稿，而非把问题留在隐藏的输入框里', () => {
-    const { controller } = setup()
-    controller.askAgent(null)
-    const chat = () =>
-      controller
-        .activeWorkspace()
-        .layout.panes.flatMap((p) => p.widgets)
-        .find((w) => w.kind === 'aliceSession')!
-    controller.panelAction(chat().id, { type: 'set', key: 'view', value: 'history' })
-    controller.askAgent('这根 K 线的成交量如何？')
-    expect(chat().config.settings.view ?? '').toBe('')
-    expect(draftFor(chat().id)?.text).toBe('这根 K 线的成交量如何？')
-    takeDraft(chat().id, draftFor(chat().id)!.id)
-  })
-
-  it('问 Agent（#786）：没有面板时添加；选另一个对象也不换会话、不丢尚未取走的选择', () => {
+  it('问 Agent 保留图表和当前会话，收起再打开仍能取走两次引用与扩展来源', () => {
     const { controller, workspaceId } = setup()
-    const chats = () =>
-      controller
-        .activeWorkspace()
-        .layout.panes.flatMap((pane) => pane.widgets)
-        .filter((widget) => widget.kind === 'aliceSession')
+    controller.addWidget(workspaceId, 'p1', 'chart')
+    const layout = controller.activeWorkspace().layout
+    controller.askAgent('[图表] x')
+    const chat = controller.chat.state.widget!
+    const session = '{"agent":"sim","wsId":"sim","sessionId":"sim-1"}'
+    controller.panelAction(chat.id, { type: 'set', key: 'session', value: session })
+    controller.panelAction(chat.id, { type: 'set', key: 'view', value: 'history' })
+    controller.hideChat()
+    expect(controller.chat.state.visible).toBe(false)
+    controller.askAgent('[交易] y')
+    expect(controller.chat.state.visible).toBe(true)
+    expect(controller.chat.state.widget?.config.settings.session).toBe(session)
+    expect(controller.chat.state.widget?.config.settings.view ?? '').toBe('')
+    expect(draftFor(chat.id)?.text).toBe('[图表] x\n[交易] y')
+    takeDraft(chat.id, draftFor(chat.id)!.id)
+    controller.askAgent('检查', 'Movers')
+    expect(draftFor(chat.id)).toMatchObject({ text: '检查', source: 'Movers' })
+    takeDraft(chat.id, draftFor(chat.id)!.id)
+    expect(controller.activeWorkspace().layout).toBe(layout)
+    expect(controller.chat.state.widget?.id).toBe(chat.id)
+  })
 
-    expect(controller.askAgent('[图表] x')).toEqual({ ok: true })
-    expect(chats()).toHaveLength(1)
-    const chat = chats()[0].id
-    expect(draftFor(chat)?.text).toBe('[图表] x')
-
-    // 交易与图表可以拿来对照，同一对话追加两份选区。
-    controller.panelAction(chat, {
-      type: 'set',
-      key: 'session',
-      value: '{"agent":"sim","wsId":"sim","sessionId":"sim-1"}',
-    })
-    expect(controller.askAgent('[交易] y')).toEqual({ ok: true })
-    expect(chats()).toHaveLength(1)
-    expect(chats()[0].config.settings.session).toContain('sim-1')
-    expect(draftFor(chat)?.text).toBe('[图表] x\n[交易] y')
-
-    // 没有文字：只打开（已有就切过去），会话和输入框的草稿都不动。
-    controller.panelAction(chat, {
-      type: 'set',
-      key: 'session',
-      value: '{"agent":"sim","wsId":"sim","sessionId":"sim-2"}',
-    })
-    takeDraft(chat, draftFor(chat)!.id)
-    controller.addWidget(workspaceId, 'p1', 'logs')
-    expect(controller.askAgent(null)).toEqual({ ok: true })
-    expect(chats()).toHaveLength(1)
-    expect(chats()[0].config.settings.session).toContain('sim-2')
-    expect(draftFor(chat)).toBeNull()
-    const pane = controller.activeWorkspace().layout.panes.find((item) => item.widgets.some((w) => w.id === chat))!
-    expect(pane.widgets[pane.activeWidgetIndex].id).toBe(chat)
+  it('引用定位到同种面板中被指到的那一页，目标消失时不跳到别的面板', async () => {
+    const { controller, workspaceId } = setup()
+    const first = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const second = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const selected = () => {
+      const pane = controller.activeWorkspace().layout.panes.find((p) => p.id === 'p1')!
+      return pane.widgets[pane.activeWidgetIndex].id
+    }
+    expect(selected()).toBe(second)
+    expect((await controller.revealWidget(workspaceId, first, 'chart')).ok).toBe(true)
+    expect(selected()).toBe(first)
+    controller.closeWidgetTab(workspaceId, 'p1', 0)
+    expect((await controller.revealWidget(workspaceId, first, 'chart')).ok).toBe(false)
+    expect(selected()).toBe(second)
   })
 
   it('拒绝未知面板类型与损坏存档', () => {

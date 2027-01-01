@@ -29,7 +29,8 @@ import {
   wizardKey,
   wizardTarget,
 } from './settings/keyboard-wizard'
-import { agentReady, askAgent, focusAgentInput, isAskAgentKey } from '../panels/kit/ask-agent'
+import { askAgent, isAskAgentKey } from '../panels/kit/ask-agent'
+import { ChatWindow } from './ChatWindow'
 import { MARKET_SCOPES } from '../panels/catalog'
 import { usePackCatalog } from '../panels/pack-catalog'
 import { createCatalogHostStore } from '../panels/catalog-host'
@@ -314,8 +315,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         return
       }
       if (action === 'agent.open') {
-        // 呼出 Agent 会话（#2378，TSP H01）：带修饰键的组合，文字输入框里也算（不是打字）；模态窗口、命令搜索、菜单开着时不办。
-        // 做的事同「问 Agent」只开面板那一半：开着就聚焦，没有就加到焦点格；没连 Agent 就打开「连接」里的 Agent 一栏。
+        // 模态窗口和输入法选字期间不切换。按住不连跳。
         if (
           event.defaultPrevented ||
           event.isComposing ||
@@ -326,7 +326,9 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         )
           return
         event.preventDefault()
-        if (askAgent(controller, showDialog, null).ok && agentReady(controller)) focusAgentInput()
+        if (event.repeat) return
+        if (controller.chat.state.visible) controller.hideChat()
+        else askAgent(controller, showDialog, null)
         return
       }
       if (action === 'app.shortcuts') {
@@ -662,6 +664,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         )}
         <PanelRail controller={controller} workspace={workspace} />
       </div>
+      <ChatWindow controller={controller} workspaceId={workspaceId} openDialog={showDialog} />
       <InspectContextMenu
         controller={controller}
         onEdit={(id) => showDialog({ type: 'settings', page: 'translations', entry: id })}

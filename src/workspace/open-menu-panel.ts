@@ -13,6 +13,7 @@ export function openMenuPanel(
   kind: PanelKind,
   settings?: Settings,
 ): string | null {
+  if (kind === 'aliceSession' && (!settings || !Object.keys(settings).length)) return controller.openChat()
   if (kind === 'backtest' && (!settings || !Object.keys(settings).length))
     return controller.openBacktest(workspaceId, paneId)
   const tab = accountTabs[kind]

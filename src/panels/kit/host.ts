@@ -230,6 +230,7 @@ export type PanelHost = {
   alertAction: (action: AlertAction) => Promise<ActionResult>
   /** 打开或聚焦某种面板（kind 是面板种类）：已有的切过去，没有就加到当前窗格；结果的 id 是那个面板。面板里「去某某面板」的链接用。 */
   showPanel: (kind: string) => ActionResult
+  revealWidget: (workspaceId: string, widgetId: string, kind: string) => Promise<ActionResult>
   showScriptPanel: (chartId: string, kind: 'editor' | 'backtest', fileOrLayerId?: string) => ActionResult
   /** 提醒响了点「看图」、提醒面板点一行：让一张图看着这个品种并停在 at 那一刻（没有图就开一张）；结果的 id 是那张图。 */
   showAlertOnChart: (symbol: string, at: number, panel?: string) => ActionResult
@@ -239,7 +240,7 @@ export type PanelHost = {
   openOrderTicket: (chartId: string, quote: TicketPrice) => ActionResult
   ticketPrices: Pick<ReturnType<typeof createTicketPriceInbox>, 'subscribe'>
   /**
-   * 问 Agent（#786）：打开或聚焦对话面板；text 不是 null 时追加到当前会话的输入框（不发送）。
+   * 问 Agent（#786）：打开会话浮窗；text 不是 null 时插入当前会话的输入框（不发送）。
    * 没连 Agent 的情形由调用方（kit/ask-agent.ts 的 askAgent）先处理，到这里一定连着。
    */
   askAgent: (text: string | null, source?: string) => ActionResult

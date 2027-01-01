@@ -27,7 +27,10 @@ export const isAskAgentKey = (event: KeyEventLike & { target: EventTarget | null
 export const ACCOUNT_TABLES: readonly string[] = ['accounts', 'positions', 'orders', 'trades', 'journal', 'watchlist']
 
 /** 只引用 describe() 可定位的面板，不捎带隐藏列、账户、脚本或扩展自定义文案。用户亲手把这段文字发送给所选 Agent 就是授权，不再另查工具读取权限；工具操作本身的授权不变。 */
-export function panelQuestion(ctx: PanelContext, summary: string): string {
+export function panelReference(
+  ctx: Pick<PanelContext, 'workspaceId' | 'instance' | 'settings'>,
+  snapshot?: string | null,
+): string {
   const { workspaceId, instance, settings } = ctx
   const { id: widgetId, kind, symbol } = instance
   // 账户表的 symbol 是联动目标，不是选中行的品种。成交身份由每行自己的 kref 给出。
@@ -38,8 +41,14 @@ export function panelQuestion(ctx: PanelContext, summary: string): string {
     kind,
     ...(bySymbol && symbol ? { symbol } : {}),
     ...(kind === 'chart' ? { timeframe: intervalKey(currentInterval(settings)) } : {}),
+    // 拖入时把快照和出处放在同一个引用里。换行和引号由 JSON 转义，不会切开用户的句子。
+    ...(snapshot ? { snapshot } : {}),
   }
-  return `${summary}\n@${JSON.stringify(ref)}\n`
+  return '@' + JSON.stringify(ref)
+}
+
+export function panelQuestion(ctx: PanelContext, summary: string): string {
+  return summary + '\n' + panelReference(ctx) + '\n'
 }
 
 /** 现在有没有连着的 Agent：没有的话「问 Agent」只会打开连接窗，文字哪儿也没去。 */
@@ -49,7 +58,7 @@ export const agentReady = (host: Pick<PanelHost, 'store'>): boolean => {
 }
 
 /**
- * 连着 Agent 就交给宿主，text 不是 null 时追加到当前对话的输入框；null 只打开面板。
+ * 连着 Agent 就交给宿主，text 不是 null 时插入当前对话的光标处；null 只打开浮窗。
  * 没连 Agent 菜单项照样在，点了打开「连接」里的 Agent 一栏，不报错。
  */
 export function askAgent(
@@ -70,18 +79,18 @@ export function askAgent(
  * 没有实测：渲染一般一两帧内完成，20 帧约 330ms 只是兜底；测量票 #2385）；
  * 开着好几个对话面板时取第一个看得见的（输入框上的 data-agent-input 是 alice-session/ChatComposer.tsx 打的）。
  */
-export function focusAgentInput(frames = 20): void {
-  const input = [...document.querySelectorAll<HTMLTextAreaElement>('textarea[data-agent-input]')].find(
+export function focusAgentInput(frames = 20, root: ParentNode = document): void {
+  const input = [...root.querySelectorAll<HTMLElement>('[data-agent-input]')].find(
     (element) => element.offsetParent !== null,
   )
   if (input) input.focus()
-  else if (frames > 0) requestAnimationFrame(() => focusAgentInput(frames - 1))
+  else if (frames > 0) requestAnimationFrame(() => focusAgentInput(frames - 1, root))
 }
 
 // ---- 摘要文字交给对话面板的短暂通道 ----
 
 /** id 递增：同一段文字再问一次也是新的一份。source 是写这段话的扩展部件（有就是第三方写的，输入框里要标明，也不重置用户当前的会话）。 */
-type Draft = { id: number; text: string; source: string | null }
+type Draft = { id: number; text: string; source: string | null; point?: { x: number; y: number } }
 
 const drafts = new Map<string, Draft>()
 const listeners = new Set<() => void>()
@@ -91,9 +100,14 @@ const emit = () => {
 }
 
 /** 给 widgetId 这个对话面板留一段文字，等它的输入框取走。 */
-export function postDraft(widgetId: string, question: string, source: string | null = null): void {
+export function postDraft(
+  widgetId: string,
+  question: string,
+  source: string | null = null,
+  point?: Draft['point'],
+): void {
   const previous = drafts.get(widgetId)
-  const next: Draft = { id: ++counter, text: question, source }
+  const next: Draft = { id: ++counter, text: question, source, ...(point ? { point } : {}) }
   drafts.set(
     widgetId,
     previous ? { id: next.id, text: draftInput(draftInput('', previous), next), source: null } : next,
