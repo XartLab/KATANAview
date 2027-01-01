@@ -8,7 +8,7 @@ import { focusText, gapTexts, moveOf, namedPools } from './theme-text'
 import type { BoardThemes } from './use-theme-focus'
 
 // 看板顶上的一排题材（#3124）：等宽的小格，图标、名字、涨跌、涨停几只，底下一道线是强弱；涨跌是腾讯同名板块的，没有同名的写明是几只涨停票的平均；点一下整屏亮出它的票、别的变暗，再点一下取消。
-// 放不下横着滚。选了以后右边多一块，写它的票是按什么认出来的。
+// 放不下横着滚。悬停选中名称查看匹配来源。
 
 /** 底线走满一格对应的涨跌（百分数）：涨停原因里的题材多数在 10 上下，取 10，封板的走满。 */
 const FULL_MOVE = 10
@@ -113,7 +113,7 @@ export function ThemeStrip({ themes, onPick }: { themes: BoardThemes; onPick: (n
       {name !== '' && (
         <span className="kc-theme-strip-focus" role="status">
           <span className="kc-theme-strip-text" title={text}>
-            <b>{t`选了「${name}」`}</b> {text}
+            <b>{name}</b>
           </span>
           <button
             type="button"
