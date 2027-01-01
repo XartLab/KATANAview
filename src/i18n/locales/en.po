@@ -3448,6 +3448,10 @@ msgstr "What to do with \"{label}\""
 msgid "「{name}」（{scope}）"
 msgstr "\"{name}\" ({scope})"
 
+#: src/connections/agent/mcp-chat.ts
+msgid "「{name}」已作废或重新发放，请重新选择收件人。"
+msgstr ""
+
 #: src/shell/workspace/WorkspaceInUse.tsx
 msgid "「{name}」正在另一个窗口里看。同一个工作区只在一个窗口里打开，这样两边的改动不会互相覆盖；要看它，请回到那个窗口，或者先把那个窗口关掉。"
 msgstr "\"{name}\" is open in another window. A workspace opens in one window only, so the two sides never overwrite each other. To view it, go back to that window or close it first."
@@ -5118,6 +5122,14 @@ msgstr "matched cannot exceed the count on either side"
 #: src/shell/settings/McpTokens.tsx
 msgid "MCP 令牌"
 msgstr "MCP tokens"
+
+#: src/connections/agent/mcp-chat.ts
+msgid "MCP 对话没有可以停止的生成任务"
+msgstr ""
+
+#: src/connections/agent/mcp-chat.ts
+msgid "MCP 对话没有要人回答的请求：对方的回复会直接出现在对话里"
+msgstr ""
 
 #: src/workspace/workspace-spec.ts
 msgid "name 要是 1 到 {MAX_NAME} 个字"
@@ -11725,6 +11737,18 @@ msgstr "Issued {0}"
 msgid "发行价区间"
 msgstr "Price range"
 
+#: src/connections/agent/mcp-chat.ts
+msgid "发送失败：「{name}」尚未订阅信箱。请在客户端订阅后重新发送。"
+msgstr ""
+
+#: src/connections/agent/mcp-chat.ts
+msgid "发送失败：「{name}」的通知流已断开。请在客户端重连后重新发送。"
+msgstr ""
+
+#: src/connections/agent/mcp-chat.ts
+msgid "发送失败：未能向「{name}」发出通知。请检查客户端连接后重新发送。"
+msgstr ""
+
 #. placeholder {0}: cite.dataset
 #: src/analysis/brief/resolve.ts
 msgid "取 {0} 失败：{reason}"
@@ -15329,6 +15353,10 @@ msgstr "Copied {lines} rows"
 msgid "已复制为「{name}」"
 msgstr "Copied as \"{name}\""
 
+#: src/shell/settings/McpTokens.tsx
+msgid "已失效（令牌重发过）"
+msgstr ""
+
 #: src/workspace/store.ts
 msgid "已套用指标模板「{templateName}」"
 msgstr "Applied indicator template \"{templateName}\""
@@ -17900,6 +17928,11 @@ msgstr "Drop a .zip or .yaml here"
 #: src/agent/ops.ts
 msgid "把{where}挪到另一格的 {zone}"
 msgstr "Move {where} to another cell: {zone}"
+
+#. placeholder {0}: row.name
+#: src/shell/settings/McpTokens.tsx
+msgid "把「{0}」用于对话"
+msgstr ""
 
 #: src/agent/ops.ts
 msgid "把图表摆到 {symbol} 的一段时间"
@@ -24057,6 +24090,10 @@ msgstr "Position not closed: {why}"
 msgid "execution.position.closeFailed"
 msgstr "Not closed: {message}"
 
+#: src/connections/agent/mcp-chat.ts
+msgid "没有开成对话：服务没有返回会话"
+msgstr ""
+
 #: src/shell/agents/handover-model.ts
 msgid "没有异常"
 msgstr "none abnormal"
@@ -24083,6 +24120,11 @@ msgstr "No executions"
 msgid "没有成交额"
 msgstr "No turnover"
 
+#. placeholder {0}: res.status
+#: src/connections/agent/mcp-chat.ts
+msgid "没有成功：HTTP {0}"
+msgstr ""
+
 #. placeholder {0}: item.outcome
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "没有执行：{0}"
@@ -24092,6 +24134,10 @@ msgstr "Not executed: {0}"
 #: src/shell/connections/ProviderPicker.tsx
 msgid "没有找到"
 msgstr "Not found"
+
+#: src/connections/agent/mcp-chat.ts
+msgid "没有找到「{name}」的会话或收件令牌，请检查是否已作废或换发。"
+msgstr ""
 
 #: src/connections/connect/connection-state.ts
 #: src/connections/connect/connection-view.ts
@@ -24498,6 +24544,10 @@ msgstr "Could not connect"
 
 #: src/shell/connections/PaperAccountForm.tsx
 msgid "没有连上本机服务，开不了账户：请用桌面版打开 KATANA。"
+msgstr ""
+
+#: src/connections/agent/mcp-chat.ts
+msgid "没有连上本机服务：MCP 对话经本机服务中转"
 msgstr ""
 
 #: src/shell/settings/PacksSettingsPage.tsx
@@ -26078,6 +26128,14 @@ msgstr ""
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "用上面填的设置连一次 OKX 的公开时间接口，不用先保存"
 msgstr "Connects to the public OKX time endpoint once with the settings above; no need to save first"
+
+#: src/shell/settings/McpTokens.tsx
+msgid "用于对话"
+msgstr ""
+
+#: src/shell/settings/McpTokens.tsx
+msgid "用于对话中"
+msgstr ""
 
 #: src/shell/ReplayOrderDialog.tsx
 msgid "用回放账户下"
@@ -27796,11 +27854,6 @@ msgstr "Drawing"
 #: src/workspace/store.ts
 msgid "绘图太多，存不下了"
 msgstr "Too many drawings to store"
-
-#: src/shell/settings/McpTokens.tsx
-msgctxt "tooltip"
-msgid "给命令行 Agent 发令牌，用 KATANA 的工具；要开着 KATANA 窗口"
-msgstr ""
 
 #: src/agent/ops.ts
 msgid "给成交 {id} 写备注"
@@ -29923,6 +29976,14 @@ msgstr "Cannot read the local service model credentials (not connected, or an ol
 #: src/connections/agent/agent-permissions.ts
 msgid "读交易数据"
 msgstr "Read trading data"
+
+#: src/connections/agent/mcp-chat.ts
+msgid "读会话回来的数据里没有快照"
+msgstr ""
+
+#: src/connections/agent/mcp-chat.ts
+msgid "读会话目录回来的数据不对"
+msgstr ""
 
 #: src/shell/connections/SourceProbePane.tsx
 #: src/shell/settings/BackupSection.tsx
@@ -32272,6 +32333,10 @@ msgstr "No data for these minutes"
 msgid "这单会按现在的价成交，不是图上回放到的价。"
 msgstr "This order would fill at the current market price, not the price shown in the replay."
 
+#: src/connections/agent/mcp-chat.ts
+msgid "这句话没有发出去：内容不对。"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/service/src/trading/limit-up.ts
 msgid "service.limitUp.unpicked"
@@ -32575,6 +32640,10 @@ msgstr "This alert has been removed"
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.relaxVoided"
 msgstr "This relaxation has been voided; set it again"
+
+#: src/connections/agent/mcp-chat.ts
+msgid "这条消息太大了：单次请求最多 1 MiB。请分开发送。"
+msgstr ""
 
 #: src/shell/alerts/WatchFields.tsx
 msgid "这条线往左平移过，走着的这根还没有值"
@@ -33053,6 +33122,11 @@ msgstr "Adapter records can only be written through the entry returned by claimA
 #: src/ui/DateTimeInput.tsx
 msgid "选{label}的日期"
 msgstr "Pick {label} date"
+
+#: src/shell/settings/McpTokens.tsx
+msgctxt "tooltip"
+msgid "选「用于对话」指定收件人。客户端须订阅信箱并保持通知流连接；使用工作台工具时要开着 KATANA 窗口。"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -33840,6 +33914,10 @@ msgstr "Ask Agent"
 #: src/connections/connect/connection-state.ts
 msgid "问不到本机服务里的路径现状"
 msgstr "Could not ask the local service about the path"
+
+#: src/panels/panel-menu.tsx
+msgid "问此面板"
+msgstr ""
 
 #: src/analysis/tools.ts
 msgid "问题"

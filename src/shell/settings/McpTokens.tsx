@@ -20,10 +20,13 @@ import { NumberInput } from '../../ui/NumberInput'
 import { useNow } from '../../ui/use-now'
 import { nextDraft } from './mcp-limit-draft'
 import { TextInput } from '../../ui/TextInput'
+import type { AgentPref } from '../../connections/agent/agents'
 
 // 「MCP 令牌」（#451，决策记录 0060）：Claude Code、Codex 等命令行 Agent 经本机服务的 MCP 用 KATANA 的工具。每个 Agent 一个名字、一个令牌；
 // 令牌明文只在发放后显示这一次（服务只存摘要，之后谁也读不回来），同时给出地址与可复制的登记命令。连上后它在上面「已连上的 Agent」里出现（身份 cli:<名字>），权限在那里设。
 // 作废是二次确认；作废后它再调就是 401，已登记的权限不动（删登记要在上面的 Agent 行里点）。
+// 对话收件人：「用于对话」把这个令牌选成对话面板的收件人（存名字 + 发放时刻，agents.ts 的 AgentPref.mcp，同一时刻只一个）；
+// 再点一次是断开。作废/重发把现在选的那个冲掉时顺手清掉选择（只当还是它时，不动别人后来选的）；令牌登记着不等于对方在线，在线与否看对话面板的探活。
 // 限流（#3049）：每行一个每分钟上限（数字框，0 = 不限，默认 120），停手 SAVE_DELAY_MS 后交给服务、立即生效；旁边是被限的次数与最近一次的时刻。
 
 /** 数字框每改一下（打字、方向键、拖）都会回调：停手这么久再交给服务，拖一下不发几十个请求。400 毫秒约是两次按键之间的停顿（待定，没有实测）。 */
@@ -32,7 +35,15 @@ const count = new Intl.NumberFormat('en-US')
 
 type Copied = 'idle' | 'token' | 'command' | 'failed'
 
-export function McpTokens({ open }: { open: boolean }) {
+export function McpTokens({
+  open,
+  agent,
+  onAgent,
+}: {
+  open: boolean
+  agent: AgentPref
+  onAgent: (next: AgentPref) => void
+}) {
   const { t } = useLingui()
   useDisplayZone()
   const [tokens, setTokens] = useState<McpToken[] | null>(null)
@@ -86,7 +97,16 @@ export function McpTokens({ open }: { open: boolean }) {
     if (next) {
       setTokens(next)
       if (issued?.name === target) setIssued(null)
+      // 作废把现在选的对话收件人冲掉了：顺手清掉选择。只当当前偏好还是那个收件人时动——之后选的别的收件人/别的后端不跟着清。
+      if (agent.connected === 'mcp' && agent.mcp?.name === target)
+        onAgent({ ...agent, connected: null, mcp: undefined })
     } else setProblem(t`没有作废成功：本机服务没有答复。`)
+  }
+  /** 选这个令牌当对话收件人 / 断开（再点一次）。存的是名字 + 发放时刻，服务认收件人靠它；同名重发后时刻变了，原选择在列表重读时自然对不上。 */
+  const useForChat = (row: McpToken) => {
+    if (agent.connected === 'mcp' && agent.mcp?.name === row.name && agent.mcp.createdAt === row.createdAt)
+      onAgent({ ...agent, connected: null, mcp: undefined })
+    else onAgent({ ...agent, connected: 'mcp', mcp: { name: row.name, createdAt: row.createdAt } })
   }
   const saved = (next: McpToken | null) => {
     if (!next) return setProblem(t`没有改成上限：本机服务没有答复。`)
@@ -107,7 +127,7 @@ export function McpTokens({ open }: { open: boolean }) {
       <h3 className="k-label">{t`MCP 令牌`}</h3>
       <p className="k-help">
         {t({
-          message: '给命令行 Agent 发令牌，用 KATANA 的工具；要开着 KATANA 窗口',
+          message: '选「用于对话」指定收件人。客户端须订阅信箱并保持通知流连接；使用工作台工具时要开着 KATANA 窗口。',
           context: 'tooltip',
         })}
       </p>
@@ -182,7 +202,19 @@ export function McpTokens({ open }: { open: boolean }) {
             <>
               <ul className="kc-mcp-rows">
                 {tokens.map((row) => (
-                  <TokenRow key={row.name} row={row} onRevoke={() => void revoke(row.name)} onSaved={saved} />
+                  <TokenRow
+                    key={row.name}
+                    row={row}
+                    selected={
+                      agent.connected === 'mcp' && agent.mcp?.name === row.name && agent.mcp.createdAt === row.createdAt
+                    }
+                    stale={
+                      agent.connected === 'mcp' && agent.mcp?.name === row.name && agent.mcp.createdAt !== row.createdAt
+                    }
+                    onRevoke={() => void revoke(row.name)}
+                    onSaved={saved}
+                    onUseForChat={() => useForChat(row)}
+                  />
                 ))}
               </ul>
               <p className="k-help">{t`每个令牌每分钟上限，0 为不限`}</p>
@@ -194,15 +226,23 @@ export function McpTokens({ open }: { open: boolean }) {
   )
 }
 
-/** 令牌列表的一行：名字与发放、使用时间 · 每分钟上限 · 被限记录 · 作废。 */
+/** 令牌列表的一行：名字与发放、使用时间 · 每分钟上限 · 被限记录 · 作废 / 用于对话。 */
 function TokenRow({
   row,
+  selected,
+  stale,
   onRevoke,
   onSaved,
+  onUseForChat,
 }: {
   row: McpToken
+  /** 现在选的就是这个令牌（名字 + 发放时刻都对上）。 */
+  selected: boolean
+  /** 名字对上、发放时刻对不上：同名令牌重发过，现在选的收件人已失效。 */
+  stale: boolean
   onRevoke: () => void
   onSaved: (next: McpToken | null) => void
+  onUseForChat: () => void
 }) {
   const { t } = useLingui()
   // 时刻：今天的只写「今天 时:分:秒」，别的天写全日期；一行里三个时刻都照这个写，窄的时候少占一半宽。
@@ -227,6 +267,7 @@ function TokenRow({
     <li className="kc-mcp-row">
       <span className="kc-cred-name">
         <b title={row.name}>{row.name}</b>
+        {stale && <small className="kc-mcp-stale">{t`已失效（令牌重发过）`}</small>}
         <small>
           {t`发放于 ${when(row.createdAt)}`} ·{' '}
           {row.lastUsedAt === null ? t`还没用过` : t`最近使用 ${when(row.lastUsedAt)}`}
@@ -258,6 +299,16 @@ function TokenRow({
           </>
         )}
       </span>
+      <Button
+        size="sm"
+        className="kc-mcp-chat"
+        variant={selected ? 'primary' : undefined}
+        aria-label={t`把「${row.name}」用于对话`}
+        aria-pressed={selected}
+        onClick={onUseForChat}
+      >
+        {selected ? t`用于对话中` : t`用于对话`}
+      </Button>
       <ConfirmButton label={t`作废 ${row.name}`} confirmLabel={t`确认作废 ${row.name}？`} onConfirm={onRevoke}>
         {t`作废`}
       </ConfirmButton>

@@ -374,6 +374,10 @@ msgstr "Not enough bars to calculate this line. Checking resumes once there are"
 msgid "k-atana 引擎"
 msgstr "k-atana engine"
 
+#: src/panels/kit/fin-ai/FinAiPanel.tsx
+msgid "MCP 只收发对话，写稿请切换对话助手"
+msgstr ""
+
 #. placeholder {0}: suggestion.summary
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "QMT 账户 {0}"

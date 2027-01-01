@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Client } from '@modelcontextprotocol/sdk/client/index.js'
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 import type { Locator, Page } from '@playwright/test'
 import { expect } from './app'
 
@@ -52,10 +51,15 @@ export const setLevel = (dialog: Locator, resource: string, level: '拒绝' | '�
 
 /** Agent 那头：不带 Origin，Bearer 是 MCP 令牌，连的是本机服务的 /mcp（#2301，决策记录 0060）。 */
 export async function connectAgent(url: string, token: string) {
-  const client = new Client({ name: 'e2e-agent', version: '1' })
+  const client = new Client(
+    { name: 'e2e-agent', version: '1' },
+    { versionNegotiation: { mode: { pin: '2026-07-28' } } },
+  )
   await client.connect(
     new StreamableHTTPClientTransport(new URL(url), { requestInit: { headers: { authorization: `Bearer ${token}` } } }),
   )
+  expect(client.getProtocolEra()).toBe('modern')
+  expect(client.getNegotiatedProtocolVersion()).toBe('2026-07-28')
   return client
 }
 
@@ -76,8 +80,10 @@ export async function issueAndConnect(page: Page) {
   const token = (await issued.getByTestId('mcp-token').innerText()).trim()
   const url = (await issued.getByTestId('mcp-url').innerText()).trim()
   const agent = await connectAgent(url, token)
-  // 页面每秒把工具说明交给服务：等 tools/list 有东西，Agent 才算接上。
-  await expect.poll(async () => (await agent.listTools()).tools.length, { timeout: 30_000 }).toBeGreaterThan(0)
+  // 信箱工具不依赖工作台；等页面交来 describe 才能读取工作区。
+  await expect
+    .poll(async () => (await agent.listTools()).tools.some((tool) => tool.name === 'describe'), { timeout: 30_000 })
+    .toBe(true)
   // 第一次调用（读界面）以后，连接窗的「已连上的 Agent」里才有它这一行。
   expect((await call(agent, 'describe')).isError).toBe(false)
   return { agent, dialog, token, url }
