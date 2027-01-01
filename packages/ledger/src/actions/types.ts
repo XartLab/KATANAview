@@ -164,6 +164,7 @@ export type CashflowInput = {
   amount: string
   instrument?: string | null
   note?: string
+  dedupeKey?: string | null
 }
 
 export type InstrumentInput = {

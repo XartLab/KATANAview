@@ -58,6 +58,7 @@ export function createBinanceDriver(options: {
     perp,
     ids,
     now,
+    log,
     onExtra: (order) => onExtra(order),
     spotSymbols: async () =>
       new Set(
@@ -85,6 +86,7 @@ export function createBinanceDriver(options: {
     config: reader.config,
     read: (_config, known) => reader.read(known),
     fills: reader.fills,
+    funding: reader.fundingHistory,
     stream,
     trade,
     direct: (uid) =>

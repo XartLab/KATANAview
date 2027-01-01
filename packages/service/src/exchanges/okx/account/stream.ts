@@ -6,7 +6,7 @@ import type { OkxLinkState } from '../types.ts'
 import { reconnectAll } from '../stream.ts'
 import { redact, type OkxCredentials } from './credentials.ts'
 import { classifyFailure } from './rest.ts'
-import type { OkxPrivatePush } from './types.ts'
+import type { OkxBalanceAndPositionRaw, OkxPrivatePush } from './types.ts'
 
 // OKX 账户的私有 WebSocket 只经这里：okx-api 的 WebsocketClient 管连接、登录（连上就登录）、心跳、断线重连与重订
 // （okx-api@3.2.6 的 websocket-client.js、util/BaseWSClient.js，2026-10-20 读）。这里订三个私有频道：account（余额）、
@@ -40,7 +40,7 @@ export type OkxPrivateStreamOptions = {
   agent?: Agent
 }
 
-const CHANNELS = ['account', 'positions', 'orders', 'orders-algo', 'algo-advance'] as const
+const CHANNELS = ['account', 'balance_and_position', 'positions', 'orders', 'orders-algo', 'algo-advance'] as const
 type Channel = (typeof CHANNELS)[number]
 
 type PrivateEvent = {
@@ -109,7 +109,10 @@ export function createOkxPrivateStream(options: OkxPrivateStreamOptions): OkxPri
     const channel = event.arg?.channel
     if (!Array.isArray(event.data)) return
     if (channel === 'account') on?.({ kind: 'balance', data: event.data as never })
-    else if (channel === 'positions') on?.({ kind: 'positions', data: event.data as never })
+    else if (channel === 'balance_and_position') {
+      const funding = (event.data as OkxBalanceAndPositionRaw[]).filter((row) => row?.eventType === 'funding_fee')
+      if (funding.length > 0) on?.({ kind: 'funding', data: funding })
+    } else if (channel === 'positions') on?.({ kind: 'positions', data: event.data as never })
     else if (channel === 'orders') on?.({ kind: 'orders', data: event.data as never })
     else if (channel === 'orders-algo' || channel === 'algo-advance') on?.({ kind: 'algo', data: event.data as never })
   })
@@ -136,10 +139,10 @@ export function createOkxPrivateStream(options: OkxPrivateStreamOptions): OkxPri
       if (on || closed) return
       on = handler
       for (const channel of CHANNELS) {
-        // okx-api 的类型按通道名收窄（几百种），这里收一道类型。positions、orders 要 instType：ANY = 所有产品类型。
-        const arg = (channel === 'account' ? { channel } : { channel, instType: 'ANY' }) as Parameters<
-          WebsocketClient['subscribe']
-        >[0]
+        // okx-api 的类型按通道名收窄（几百种），这里收一道类型。account 与 balance_and_position 不带 instType；positions、orders 要 instType：ANY。
+        const arg = (
+          channel === 'account' || channel === 'balance_and_position' ? { channel } : { channel, instType: 'ANY' }
+        ) as Parameters<WebsocketClient['subscribe']>[0]
         for (const pending of client.subscribe(arg))
           Promise.resolve(pending).catch((error: unknown) => refuse(error as PrivateEvent))
       }

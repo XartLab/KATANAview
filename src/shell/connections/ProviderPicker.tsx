@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { SearchField } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import { Check, Search } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useState } from 'react'
 import { isTradingProvider, providerName, PUBLIC_PICKS } from '../../connections/connect/connection'
 import { CUSTOM_PROVIDER, type ProviderChoice } from '../../connections/connect/connection-list'
 import type { Detected } from '../../connections/sources/detected'
-import { TextInput } from '../../ui/TextInput'
 import { PAPER, ProviderMark } from './ProviderMark'
 
 // 「添加」这一页：交易账户和行情数据各有一页，只列这一块能用的（2026-12-30 用户定）。一格一家，大图标在上、名字在下，不写副标题。
@@ -107,15 +107,13 @@ export function ProviderPicker({
     <div className="kc-conn-pick" role="group" aria-label={t`选一个提供方`}>
       {foundList(ahead)}
       {!account && (
-        <span className="kc-conn-search">
-          <Search aria-hidden="true" />
-          <TextInput
-            value={query}
-            placeholder={t`搜索`}
-            aria-label={t`搜索交易所或数据源`}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </span>
+        <SearchField
+          label={t`搜索交易所或数据源`}
+          placeholder={t`搜索`}
+          labels={{ clear: t`清空搜索` }}
+          value={query}
+          onValueChange={setQuery}
+        />
       )}
       {groups.map((group) => (
         <section key={group.title ?? 'all'}>

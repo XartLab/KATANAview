@@ -40,7 +40,10 @@ describe('看板的三个新件（#3124）', () => {
         reasons: '机器人',
         opens: 0,
       })),
-      [{ symbol: 'b', streak: 2 }],
+      [
+        { symbol: 'a', streak: 1 },
+        { symbol: 'b', streak: 2 },
+      ],
     )
     const shared = { empty: '没有涨停', day: '2026-12-25', end: 240, onStock: () => {} }
     const html = render(<ThemeLanesView {...shared} lanes={themeLanes(stocks, [])} total={2} stale={stale} />)

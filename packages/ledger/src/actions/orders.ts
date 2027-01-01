@@ -32,7 +32,6 @@ import {
   dead,
 } from './helpers.ts'
 import { exitOf, freedOf, parseOrder } from './order-parse.ts'
-import { parseCashflow } from './cashflows.ts'
 
 /** 新挂、改条件和终态都不沿用旧触发。场所重复回报相同数量时保留触发。 */
 function resetTrigger(
@@ -55,9 +54,9 @@ function resetTrigger(
   if (!next.triggered) delete next.triggeredDay
 }
 
-export function addSimple<K extends 'orders' | 'cashflows'>(
+export function addSimple(
   data: LedgerData,
-  kind: K,
+  kind: 'orders',
   accountId: string,
   list: unknown,
   ctx: ActionContext,
@@ -72,24 +71,18 @@ export function addSimple<K extends 'orders' | 'cashflows'>(
   if (list.length > MAX_ROWS)
     return fail(/*i18n*/ { id: 'ledger.cashflow.tooMany', message: '一次最多 {MAX_ROWS} 条', values: { MAX_ROWS } })
   const batch = `b-${ctx.newId()}`
-  const records: (Order | Cashflow)[] = []
+  const records: Order[] = []
   for (let index = 0; index < list.length; index += 1) {
     const where = /*i18n*/ { id: 'ledger.where.recordNo', message: '第 {n} 条', values: { n: index + 1 } }
     const base = { accountId, batchId: batch, origin: ctx.origin, rev: 0, deletedAt: null }
-    if (kind === 'orders') {
-      const parsed = parseOrder(list[index], where, data, ctx)
-      if (isMessage(parsed)) return fail(parsed)
-      resetTrigger(parsed)
-      // 适配器写的挂单从「发出」记起（#1992）；补录与导入的已结束的单没有过程可记。
-      const events: OrderEvent[] = TERMINAL_ORDER_STATES.includes(parsed.state)
-        ? []
-        : [{ time: parsed.createdAt, kind: 'sent', note: '' }]
-      records.push({ ...parsed, ...(events.length > 0 ? { events } : {}), ...base, id: `o-${ctx.newId()}` })
-    } else {
-      const parsed = parseCashflow(list[index], where, data, ctx.now)
-      if (isMessage(parsed)) return fail(parsed)
-      records.push({ ...parsed, ...base, id: `c-${ctx.newId()}` })
-    }
+    const parsed = parseOrder(list[index], where, data, ctx)
+    if (isMessage(parsed)) return fail(parsed)
+    resetTrigger(parsed)
+    // 适配器写的挂单从「发出」记起（#1992）；补录与导入的已结束的单没有过程可记。
+    const events: OrderEvent[] = TERMINAL_ORDER_STATES.includes(parsed.state)
+      ? []
+      : [{ time: parsed.createdAt, kind: 'sent', note: '' }]
+    records.push({ ...parsed, ...(events.length > 0 ? { events } : {}), ...base, id: `o-${ctx.newId()}` })
   }
   const ids = emptyBatchIds()
   ids[kind].push(...records.map((record) => record.id))

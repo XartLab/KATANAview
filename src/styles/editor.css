@@ -45,17 +45,13 @@
   border-right: 1px solid var(--line-100);
   padding-right: 6px;
 }
-.kc-editor aside input {
-  min-width: 0;
-  width: 100%;
-}
 .kc-editor h3,
 .kc-editor-status {
   font: var(--text-caption) var(--font-sans);
   color: var(--ink-300);
   margin: 6px 0 2px;
 }
-.kc-editor aside button,
+.kc-editor aside section button,
 .kc-editor-tabs button,
 .kc-editor-side button {
   border: none;
@@ -67,11 +63,11 @@
   cursor: pointer;
   overflow-wrap: anywhere;
 }
-.kc-editor aside button {
+.kc-editor aside section button {
   display: block;
   width: 100%;
 }
-.kc-editor aside button:hover,
+.kc-editor aside section button:hover,
 .kc-editor-tabs button:hover,
 .kc-editor button[aria-pressed='true'] {
   background: var(--bg-400);

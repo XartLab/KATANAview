@@ -182,7 +182,7 @@ describe('真实 OKX 客户端经本地 CONNECT 代理（设置里选自定义�
     }
   })
 
-  it('模拟盘私有连接经代理登录并订阅四个频道', async () => {
+  it('模拟盘私有连接经代理登录并订阅六个频道', async () => {
     const { fake, connects, paths, network } = await rig('wspap.okx.com')
     const pushes: OkxPrivatePush[] = []
     const links: string[] = []
@@ -198,6 +198,7 @@ describe('真实 OKX 客户端经本地 CONNECT 代理（设置里选自定义�
       expect(fake.subscriptions.map((item) => item.channel).sort()).toEqual([
         'account',
         'algo-advance',
+        'balance_and_position',
         'orders',
         'orders-algo',
         'positions',

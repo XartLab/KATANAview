@@ -12,6 +12,7 @@ import {
   type ThemeSort,
   type WaterfallBar,
 } from '../limit-desk-data'
+import { SearchField } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { use, useCallback, useMemo, useState, type ButtonHTMLAttributes, type CSSProperties } from 'react'
 import { UpDownContext } from './board-cell'
@@ -20,7 +21,6 @@ import type { Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
 import { StaleNote } from '../../ui/StaleNote'
 import { Segmented } from '../../ui/Segmented'
-import { TextInput } from '../../ui/TextInput'
 import { cnAmountText, type Stale } from '../format'
 import { axisTicks, DENSITY, densityOf, headWidth, themeColor, type Density } from '../limit-desk-model'
 import '../../styles/limit-desk.css'
@@ -139,14 +139,14 @@ export function LimitDeskView(props: LimitDeskProps) {
   return (
     <div className="kc-ld" data-slot="limit-desk" data-density={density}>
       <div className="kc-ld-bar">
-        <TextInput
+        <SearchField
           size="sm"
-          type="search"
-          className="kc-ld-search"
+          className="kc-ld-search w-auto"
           value={props.query}
+          label={t`搜涨停`}
           placeholder={t`搜股票、代码、题材、原因`}
-          aria-label={t`搜涨停`}
-          onChange={(event) => props.onQuery?.(event.currentTarget.value)}
+          labels={{ clear: t`清空搜索` }}
+          onValueChange={(value) => props.onQuery?.(value)}
         />
         <Segmented
           size="sm"

@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Sparkline } from '@katana-ui/react'
+import { SearchField, Sparkline } from '@katana-ui/react'
 import type { CnFormulaGroup } from '@katanaview/market/cn-formulas'
 import { useLingui } from '@lingui/react/macro'
 import { Eye } from 'lucide-react'
-import { useState } from 'react'
-import { TextInput } from '../../ui/TextInput'
+import { useId, useState } from 'react'
 import type { FormulaCard } from '../formula-model'
 import { formulaTexts, groupName } from '../formula-texts'
 
@@ -31,6 +30,7 @@ export function FormulaRail({
 }) {
   const { t } = useLingui()
   const [search, setSearch] = useState('')
+  const listId = useId()
   const needle = search.trim().toLowerCase()
   const shown = needle
     ? cards.filter((card) => {
@@ -40,13 +40,14 @@ export function FormulaRail({
     : cards
   return (
     <nav className="kc-fs-rail" aria-label={t`选股公式`}>
-      <TextInput
+      <SearchField
         size="sm"
         className="kc-fs-rail-search"
-        placeholder={t`搜公式名 / 口径`}
-        aria-label={t`搜公式名 / 口径`}
+        label={t`搜公式名 / 口径`}
+        labels={{ clear: t`清空搜索` }}
+        aria-controls={listId}
         value={search}
-        onChange={(event) => setSearch(event.target.value)}
+        onValueChange={setSearch}
       />
       <button
         type="button"
@@ -57,7 +58,7 @@ export function FormulaRail({
         <span className="kc-fs-rail-name">{t`全部公式`}</span>
         <span className="kc-fs-rail-count">{total}</span>
       </button>
-      <div className="kc-fs-rail-list">
+      <div id={listId} className="kc-fs-rail-list">
         {GROUPS.map((group) => {
           const items = shown.filter((card) => card.group === group)
           if (items.length === 0) return null

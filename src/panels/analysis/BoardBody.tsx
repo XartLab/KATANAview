@@ -229,7 +229,10 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   const stock = !themed || ui.railClosed ? null : (ui.stock ?? (roomy ? (suggested?.symbol ?? null) : null))
   const pushed = stock !== null && roomy
   // 点题材、换股票：题材条和点中的记号先变，各格随后在过渡里分片重画，不把一帧卡住。
-  const latestTiles = useMemo(() => ({ ctx, themes: tileThemes, stock }), [ctx, tileThemes, stock])
+  const latestTiles = useMemo(
+    () => ({ ctx, themes: tileThemes, stock: themed ? (stock ?? '') : null }),
+    [ctx, tileThemes, themed, stock],
+  )
   const lazy = useDeferredValue(latestTiles)
   // 看过的页留着（board-keep.ts）；渲染时对上，不靠 effect 晚一拍。
   const now = useNow(KEEP_TICK_MS, clockNow)
