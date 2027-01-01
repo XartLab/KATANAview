@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useMemo, useSyncExternalStore } from 'react'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { objectTreeHandlers } from '../kit/drawing/chart-objects'
+import { objectTreeHandlers, type ChartObjectRow } from '../kit/drawing/chart-objects'
 import { DropdownTool } from '../kit/toolbar/MenuEntries'
 import { ObjectTreeList } from '../kit/toolbar/ObjectTreeList'
 import type { PanelContext } from '../kit/types'
@@ -37,9 +37,13 @@ export function ObjectTreeDialog({ ctx, open, onClose }: { ctx: PanelContext; op
         else selectDrawing(instance.id, ids.includes(row.id) ? ids.filter((id) => id !== row.id) : [...ids, row.id])
       },
       // 设置窗是图表自己的对话框：这一个关掉，换那一个。
-      onSettings: (row: { id: string }) => ctx.openPanelDialog('drawingSettings', { id: row.id }),
+      onSettings: (row: ChartObjectRow) => {
+        if (row.section === 'drawing') return ctx.openPanelDialog('drawingSettings', { id: row.id })
+        onClose()
+        ctx.openSettings(row.section === 'source' ? undefined : row.id)
+      },
     }),
-    [ctx, instance.id, selection],
+    [ctx, instance.id, selection, onClose],
   )
   return (
     <ConsoleDialog

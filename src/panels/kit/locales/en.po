@@ -482,6 +482,10 @@ msgstr "Mid pitch"
 msgid "为什么出现这一行"
 msgstr "Why this row appears"
 
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "主图"
+msgstr "Main chart"
+
 #: src/panels/kit/table/cn-columns.ts
 msgid "主板"
 msgstr "Main board"
@@ -898,6 +902,10 @@ msgstr "Due reminder"
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "刷新周期"
 msgstr "Refresh period"
+
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "副图 {index}"
+msgstr ""
 
 #: src/panels/kit/symbol/SymbolBlock.tsx
 #: src/panels/kit/symbol/SymbolState.tsx

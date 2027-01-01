@@ -13,6 +13,8 @@ export type ChartObjectRow = {
   /** 图层 id（比较品种、指标）、绘图 id；数据源是 'source'。 */
   id: string
   section: ChartObjectSection
+  /** 独立副图的图层编号；省略时属于主图。 */
+  paneId?: string
   name: string
   note?: string
   hidden: boolean
@@ -55,7 +57,7 @@ export type ObjectTreeHandlers = {
   onRemove: (row: ChartObjectRow) => void
   onSelect: (row: ChartObjectRow, additive?: boolean) => void
   selectedIds?: readonly string[]
-  /** 打开这个绘图的设置窗；不给就不画「设置」按钮（设置窗是图表自己的对话框，对象树面板里的行打不开它）。 */
+  /** 打开图表、图层或绘图的设置；未注册时不显示入口。 */
   onSettings?: (row: ChartObjectRow) => void
   /** 绘图分组标题行上的动作。 */
   groups: ChartGroupOps

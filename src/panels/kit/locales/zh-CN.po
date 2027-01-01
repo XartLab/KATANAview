@@ -482,6 +482,10 @@ msgstr "中音"
 msgid "为什么出现这一行"
 msgstr "为什么出现这一行"
 
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "主图"
+msgstr "主图"
+
 #: src/panels/kit/table/cn-columns.ts
 msgid "主板"
 msgstr "主板"
@@ -898,6 +902,10 @@ msgstr "到期提醒"
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "刷新周期"
 msgstr "刷新周期"
+
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "副图 {index}"
+msgstr "副图 {index}"
 
 #: src/panels/kit/symbol/SymbolBlock.tsx
 #: src/panels/kit/symbol/SymbolState.tsx
