@@ -1417,11 +1417,18 @@ export function createGateway(deps: GatewayDeps) {
         const account = accountOf(accountId)
         const local = localVenue(account)
         const reserved = new Map<string, Dec>()
-        for (const order of ordersOf(accountId)) {
-          if (!isLiveOrder(order) || exitLegOf(order) !== null || isBracketLeg(order)) continue
+        const live = ordersOf(accountId).filter(
+          (order) => isLiveOrder(order) && exitLegOf(order) === null && !isBracketLeg(order),
+        )
+        // 跟锁内全撤一样，先判完再撤，避免先撤的反向单改变其他条件单的判断（#1991）。
+        const kept = new Set(live.filter((o) => (o.type === 'stop' || o.type === 'stop_limit') && mayProtect(o)))
+        for (const order of live) {
           const { instrument, side } = order
           const safe = reduceOnlyOf(order) === true
-          if (safe && (order.type === 'stop' || order.type === 'stop_limit')) continue
+          if (kept.has(order)) {
+            if (!safe) local?.restrictOrder(order.id)
+            continue
+          }
           const qty = dec(order.qty).minus(order.filledQty)
           const key = side + instrument
           const used = reserved.get(key) ?? ZERO
@@ -4654,23 +4661,27 @@ export function createGateway(deps: GatewayDeps) {
       )
       if (gated) return gated
     }
-    const qty = dec(clean.qty ?? order.qty).minus(order.filledQty)
+    const left = dec(order.qty).minus(order.filledQty)
+    const qty = clean.qty === undefined ? left : dec(clean.qty).minus(order.filledQty)
+    const oldPrice = order.price ?? order.stopPrice
     const price = clean.price ?? order.price ?? clean.stopPrice ?? order.stopPrice
-    const reference = price ?? target.lastPrice(account, order.instrument)
+    // 改单不换方向，同一可平量下余量不增就不会由减仓变反手。合约乘数相同，只需比较余量乘参照价。
+    const amended = {
+      side: order.side,
+      qty,
+      price: price ?? target.lastPrice(account, order.instrument),
+      withinOriginal:
+        qty.lte(left) &&
+        (price === oldPrice || (price !== null && oldPrice !== null && qty.times(price).lte(left.times(oldPrice)))),
+    }
     if (by === 'engine' && engine && !protection) {
       const mine = instanceOrders(account.id, engine.instance ?? '')
       const grown = checkEngineOrder(engine, {
-        side: order.side,
-        qty,
-        price: reference,
+        ...amended,
         contractSize: dec(spec.contractSize),
         net: instanceNet(account.id, order.instrument, mine),
         resting: restingSameSideQty(mine, account.id, order.instrument, order.side, order.id),
-        shrinking:
-          clean.qty !== undefined &&
-          dec(clean.qty).lt(order.qty) &&
-          clean.price === undefined &&
-          clean.stopPrice === undefined,
+        shrinking: qty.lt(left) && clean.price === undefined && clean.stopPrice === undefined,
       })
       if (grown)
         return reject(
@@ -4680,10 +4691,8 @@ export function createGateway(deps: GatewayDeps) {
         )
     }
     const blocked = guard.check(account, {
+      ...amended,
       instrument: order.instrument,
-      side: order.side,
-      qty,
-      price: reference,
       spec,
       ownId: order.id,
       reducing: protection || clearing || reduced,

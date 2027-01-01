@@ -1535,7 +1535,7 @@ msgstr "No data"
 
 #: src/panels/analysis/StockRail.tsx
 msgid "未知"
-msgstr ""
+msgstr "Unknown"
 
 #: src/panels/analysis/MonitorTile.tsx
 msgid "未读"
