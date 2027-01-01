@@ -196,6 +196,8 @@ export function PaperOrderTicket({
     }
   }, [])
   const fail = (text: string) => setMessage({ text, bad: true })
+  /** 这一下按钮有没有真的交出委托。 */
+  const sent = useRef(false)
   const noOpenTime = t`查不到下一次开盘的时间，次日开盘单先不能下`
   // KatanaUI 0.8.0 只受控价格。沿用票据自身的开仓 / 限价切换，保留数量、杠杆和保护草稿。
   // 收到过图上点的价：这张票据就是限价单，不恢复上次的市价
@@ -514,71 +516,86 @@ export function PaperOrderTicket({
             {locked}
           </p>
         ) : (
-          <OrderTicket
-            instrument={{
-              symbol: instrument,
-              base: spec.base,
-              quote: account.currency,
-              contractValue: 1,
-              lotSize: odd ? 1 : Number(step),
-              minSize: odd ? 1 : Number(spec.minQty ?? step),
-              tickSize: Number(spec.tickSize),
-              sizeUnit: spec.base,
+          // 数量空着按下单钮，组件只把光标带过去、不回调：这里收掉上一笔的回执，写明没下单。
+          <div
+            className="kc-ot-form"
+            onClickCapture={() => {
+              sent.current = false
             }}
-            account={{
-              available: Number(available ?? 0),
-              fees,
-              ...(held?.avgPrice
-                ? {
-                    position: {
-                      side: dec(held.qty).gt(0) ? 'buy' : 'sell',
-                      size: Math.abs(Number(held.qty)),
-                      entryPrice: Number(held.avgPrice),
-                    },
-                  }
-                : {}),
+            onClick={(event) => {
+              const pressed = (event.target as Element).closest('[data-slot="ticket-submit"]')
+              if (pressed && !pressed.ariaBusy && !sent.current) fail(t`没有下单：先填数量`)
             }}
-            market={{
-              last: Number(price),
-              // 断开以后盘口也是旧的，跟着停住的价走
-              ...(last && book?.bid ? { bid: book.bid } : {}),
-              ...(last && book?.ask ? { ask: book.ask } : {}),
-            }}
-            hedged={!!margin}
-            onLeverageChange={(leverage) => setPicked((old) => ({ ...old, leverage }))}
-            onMarginModeChange={(mode) => setPicked((old) => ({ ...old, mode }))}
-            maxLeverage={setting?.maxLeverage}
-            defaultLeverage={setting?.leverage}
-            marginModes={
-              setting ? (setting.mode === 'cross' ? ['cross', 'isolated'] : ['isolated', 'cross']) : undefined
-            }
-            defaultSizingMode="quantity"
-            defaultAmount={
-              rememberedQty(instrument) ?? spec.minQty ?? (Number(step) > 0 ? step : appDefaultQty(instrument))
-            }
-            price={{ buy: chart.price }}
-            onPriceChange={chart.onPriceChange}
-            stopCustody="local"
-            triggerPriceTypes={triggers.length > 1 ? triggers : undefined}
-            labels={
-              closeLater
-                ? {
-                    ...ticketLabels,
-                    submitClose: {
-                      buy: t`${labels.submitClose.buy} · 恢复后成交`,
-                      sell: t`${labels.submitClose.sell} · 恢复后成交`,
-                    },
-                  }
-                : margin
-                  ? labels
-                  : { ...ticketLabels, submit: { buy: labels.buy, sell: labels.sell } }
-            }
-            locale={i18n.locale}
-            locked={!!locked || !!chart.conflict}
-            lockedReason={locked ?? chart.conflict ?? undefined}
-            submitting={busy}
-            onSubmit={(draft) => void submit(draft)}
-          />
+          >
+            <OrderTicket
+              instrument={{
+                symbol: instrument,
+                base: spec.base,
+                quote: account.currency,
+                contractValue: 1,
+                lotSize: odd ? 1 : Number(step),
+                minSize: odd ? 1 : Number(spec.minQty ?? step),
+                tickSize: Number(spec.tickSize),
+                sizeUnit: spec.base,
+              }}
+              account={{
+                available: Number(available ?? 0),
+                fees,
+                ...(held?.avgPrice
+                  ? {
+                      position: {
+                        side: dec(held.qty).gt(0) ? 'buy' : 'sell',
+                        size: Math.abs(Number(held.qty)),
+                        entryPrice: Number(held.avgPrice),
+                      },
+                    }
+                  : {}),
+              }}
+              market={{
+                last: Number(price),
+                // 断开以后盘口也是旧的，跟着停住的价走
+                ...(last && book?.bid ? { bid: book.bid } : {}),
+                ...(last && book?.ask ? { ask: book.ask } : {}),
+              }}
+              hedged={!!margin}
+              onLeverageChange={(leverage) => setPicked((old) => ({ ...old, leverage }))}
+              onMarginModeChange={(mode) => setPicked((old) => ({ ...old, mode }))}
+              maxLeverage={setting?.maxLeverage}
+              defaultLeverage={setting?.leverage}
+              marginModes={
+                setting ? (setting.mode === 'cross' ? ['cross', 'isolated'] : ['isolated', 'cross']) : undefined
+              }
+              defaultSizingMode="quantity"
+              defaultAmount={
+                rememberedQty(instrument) ?? spec.minQty ?? (Number(step) > 0 ? step : appDefaultQty(instrument))
+              }
+              price={{ buy: chart.price }}
+              onPriceChange={chart.onPriceChange}
+              stopCustody="local"
+              triggerPriceTypes={triggers.length > 1 ? triggers : undefined}
+              labels={
+                closeLater
+                  ? {
+                      ...ticketLabels,
+                      submitClose: {
+                        buy: t`${labels.submitClose.buy} · 恢复后成交`,
+                        sell: t`${labels.submitClose.sell} · 恢复后成交`,
+                      },
+                    }
+                  : margin
+                    ? labels
+                    : { ...ticketLabels, submit: { buy: labels.buy, sell: labels.sell } }
+              }
+              locale={i18n.locale}
+              locked={!!locked || !!chart.conflict}
+              lockedReason={locked ?? chart.conflict ?? undefined}
+              submitting={busy}
+              onSubmit={(draft) => {
+                sent.current = true
+                void submit(draft)
+              }}
+            />
+          </div>
         )}
         {chart.stopRow &&
           createPortal(

@@ -12,7 +12,7 @@ export function RawToggle({ ctx }: { ctx: PanelContext }) {
   return (
     <button
       type="button"
-      className={`kc-tool${raw ? ' is-on' : ''}`}
+      className={`k-tool${raw ? ' is-on' : ''}`}
       aria-label={t`原数`}
       aria-pressed={raw}
       title={

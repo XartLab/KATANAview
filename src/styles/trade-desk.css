@@ -57,7 +57,7 @@
   border-top: none;
   border-bottom: var(--hairline);
 }
-.kc-trade-scenes > button:last-child {
+.kc-trade-scenes > .kc-desk-settings {
   position: sticky;
   right: 0;
   margin-inline-start: auto;
@@ -155,7 +155,7 @@
 }
 
 @media (width < 768px) {
-  .kc-trade-scenes > button:not(:last-child),
+  .kc-trade-scenes > button:not(.kc-desk-settings),
   .kc-trade-scenes .kc-trade-account {
     display: none;
   }

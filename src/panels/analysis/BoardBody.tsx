@@ -47,6 +47,7 @@ import { boardToolName } from './board-tool-name'
 import { BoardPage } from './BoardPage'
 import { keepPages, type KeptPage } from './board-keep'
 import { defaultStock } from '../../analysis/stock-rail-model'
+import { usePageMotion, useZoomMotion } from '../../ui/board-motion'
 import { StockRail } from './StockRail'
 import { ThemeStrip } from './ThemeStrip'
 import { useClockBoard } from './use-clock-board'
@@ -225,7 +226,9 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   const roomy = stage - RAIL_PX >= MIN_PUSHED_PX
   const suggested = useMemo(() => defaultStock(tables.pools[0], focus), [tables, focus])
   const stock = !themed || ui.railClosed ? null : (ui.stock ?? (roomy ? (suggested?.symbol ?? null) : null))
-  const pushed = stock !== null && roomy
+  // 「主线」点开一只票就在它那一行里看，这时不再开右边那一栏。
+  const inline = board?.tiles.some((tile) => tile.tools[tile.active] === 'cn-day-trails') ?? false
+  const pushed = stock !== null && roomy && !inline
   // 点题材、换股票：题材条和点中的记号先变，各格随后在过渡里分片重画，不把一帧卡住。
   const latestTiles = useMemo(
     () => ({ ctx, themes: tileThemes, stock: themed ? (stock ?? '') : null }),
@@ -243,13 +246,16 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
     now,
   })
   if (pages !== kept) setKept(pages)
+  usePageMotion(containerRef, board?.page ?? 0)
+  const rememberPlace = useZoomMotion(containerRef, maximized)
   const maximize = useCallback(
     (tileId: string) => {
       // 放大的一格从网格顶上盖下来：先滚回顶上，放大期间网格不滚。
+      rememberPlace(tileId)
       containerRef.current?.scrollTo({ top: 0 })
       setMaximized((current) => (current === tileId ? null : tileId))
     },
-    [containerRef],
+    [containerRef, rememberPlace],
   )
   const addTab = useCallback((tileId: string) => setBoardUi(id, { library: { into: tileId } }), [id])
 
@@ -327,7 +333,10 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                 if (next !== undefined) ctx.dispatch({ type: 'set', key: 'board', value: next })
               }}
             />
-            {themed ? <ThemeStrip themes={themes} onPick={pickTheme} /> : null}
+            {/* 「主线」自己就按题材排：那一页不再叠一条题材。 */}
+            {themed && !board.tiles.some((tile) => tile.tools.includes('cn-day-trails')) ? (
+              <ThemeStrip themes={themes} onPick={pickTheme} />
+            ) : null}
             <div className={`kc-board-stage${pushed ? ' is-pushed' : ''}`}>
               <div
                 className={`kc-board-grid is-${fit?.mode ?? 'full'}${fit?.scroll ? ' is-scroll' : ''}${maximized ? ' has-max' : ''}`}
@@ -375,7 +384,7 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                   ))
                 ) : null}
               </div>
-              {stock !== null ? (
+              {stock !== null && !inline ? (
                 <StockRail
                   symbol={stock}
                   suggested={ui.stock === null ? suggested : null}

@@ -2,96 +2,72 @@
 /* 整屏联动（#3124）：题材条、格子上的那句话、变暗的题材卡、右边的股票栏。由 BoardBody 直接引入，理由同 board.css。 */
 
 /* 题材条：一排等宽的小格（图标、名字、平均涨跌、涨停几只，底下一道线是强弱），右边是选中的那个和它按什么认的。 */
+/* 看板自己的一条（像触控条）：跟顶上管软件的那排分开，单独一块底。平时列题材，点中一个就地展开。 */
 .kc-theme-strip {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 8px;
-  height: 46px;
-  padding: 0 4px;
+  gap: 12px;
+  height: 40px;
+  margin: 4px 8px 8px;
+  padding: 0 12px;
   overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg-200);
   color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
+  font: var(--text-data) var(--font-sans);
   white-space: nowrap;
 }
 .kc-theme-strip-label {
   flex: none;
-  padding-left: 4px;
   color: var(--ink-200);
   font-weight: 600;
 }
 .kc-theme-strip-list {
+  position: relative;
   display: flex;
   flex: 1 1 0;
-  gap: 4px;
+  align-self: stretch;
+  align-items: center;
+  gap: 24px;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
 .kc-theme-strip-list > button {
-  position: relative;
-  display: grid;
-  flex: 1 0 116px;
-  max-width: 180px;
-  grid-template-columns: 18px minmax(0, 1fr) auto;
-  grid-template-rows: 16px 16px;
-  column-gap: 6px;
+  display: inline-flex;
+  flex: none;
   align-items: center;
-  height: 40px;
-  padding: 2px 8px 4px 6px;
+  gap: 6px;
+  align-self: stretch;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--ink-200);
-  font: var(--text-caption) var(--font-sans);
-  text-align: left;
+  font: inherit;
   cursor: pointer;
 }
-.kc-theme-strip-list > button::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: var(--strength);
-  height: 2px;
-  background: var(--ink-300);
-}
-.kc-theme-strip-list > button[data-tone='up']::after {
-  background: var(--pnl-up);
-}
-.kc-theme-strip-list > button[data-tone='down']::after {
-  background: var(--pnl-down);
-}
-.kc-theme-strip-list > button:hover {
-  background: var(--bg-200);
-}
+.kc-theme-strip-list > button:hover,
 .kc-theme-strip-list > button[aria-pressed='true'] {
-  background: var(--bg-300);
-  box-shadow: inset 0 0 0 1px var(--accent);
   color: var(--ink-100);
 }
-.kc-theme-strip-list > button > svg {
-  grid-row: 1 / 3;
+/* 点中一个，别的退后：不用边框说「选中」。 */
+.kc-theme-strip-list[data-picked] > button:not([aria-pressed='true'], :hover) {
+  color: var(--ink-300);
 }
-.kc-theme-strip-list > button > span {
-  overflow: hidden;
-  color: var(--ink-100);
+.kc-theme-strip-list[data-picked] > button:not([aria-pressed='true'], :hover) > :is(b, em) {
+  color: inherit;
+}
+.kc-theme-strip-list > button[aria-pressed='true'] > span {
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .kc-theme-strip-list > button > b {
-  grid-column: 2;
   font: var(--text-num-sm) var(--font-mono);
 }
 .kc-theme-strip-list > button > b > i {
-  margin-left: 4px;
+  margin-left: 2px;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
-}
-/* 写「几只涨停票平均」的那几个多要一点宽，字不切。 */
-.kc-theme-strip-list > button:has(> b > i) {
-  flex-basis: 184px;
-  max-width: 200px;
 }
 .kc-theme-strip-list > button[data-tone='up'] > b {
   color: var(--pnl-up);
@@ -100,24 +76,9 @@
   color: var(--pnl-down);
 }
 .kc-theme-strip-list > button > em {
-  grid-row: 2;
-  grid-column: 3;
-  min-width: 18px;
-  padding: 0 4px;
-  background: var(--bg-300);
-  color: var(--ink-100);
+  color: var(--ink-300);
   font: var(--text-num-sm) var(--font-mono);
-  line-height: 15px;
-  text-align: center;
-}
-.kc-theme-strip-list > .kc-theme-strip-rest {
-  display: block;
-  flex: none;
-  padding: 0 12px;
-  color: var(--ink-200);
-}
-.kc-theme-strip-list > .kc-theme-strip-rest::after {
-  display: none;
+  font-style: normal;
 }
 .kc-theme-strip-empty {
   flex: 1 1 0;
@@ -127,11 +88,11 @@
 }
 .kc-theme-strip-focus {
   display: flex;
-  flex: 0 1 auto;
+  flex: none;
   align-items: center;
   gap: 4px;
   min-width: 0;
-  max-width: 40%;
+  color: var(--ink-200);
 }
 .kc-theme-strip-focus b {
   color: var(--ink-100);
@@ -145,14 +106,11 @@
   flex: none;
   color: var(--ink-300);
 }
-/* 两行写得下就不用省略号。 */
 .kc-theme-strip-text {
-  display: -webkit-box;
   overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-height: 16px;
-  white-space: normal;
+  max-width: 560px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-stock-rail-move.is-up {
   color: var(--pnl-up);
@@ -192,8 +150,50 @@
 }
 
 /* 网格和股票栏放在一起的那一块。推窄时网格让出股票栏的宽；窗口窄时股票栏盖在右边的格子上。 */
+.is-desk {
+  /* 现代化的皮肤只在这里改：三页看板和股票栏一起变。平时的字不加粗，没有胶囊，不画框线。 */
+  --text-data: 400 12px/16px;
+}
+.is-desk :is(.k-pill, .k-cn-chip, .k-ladder-status, .k-news-symbol, .kc-an-badge, .kc-ns-chip, .kc-ev-tier) {
+  padding-inline: 0;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+/* 分段按钮和小按钮也不画盒子：选中靠字。 */
+.is-desk .k-seg {
+  gap: 16px;
+  padding: 0;
+  background: none;
+}
+.is-desk .k-seg > button {
+  padding-inline: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-300);
+}
+.is-desk .k-seg > button :is(span, div) {
+  background: none;
+  box-shadow: none;
+}
+.is-desk .k-seg > button:is([data-state='on'], [aria-checked='true'], [aria-pressed='true']) {
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.is-desk :is(.k-pulse, .k-sentiment, .k-theme-card) {
+  background: none;
+}
+.is-desk :is(.k-theme-cell, .kc-an-slot, .kc-rh-span, .kc-tl-row) {
+  border-color: transparent;
+}
+.is-desk :is(.k-pill, .kc-ns-chip)[aria-pressed='true'] {
+  color: var(--ink-100);
+  font-weight: 600;
+}
 .kc-board-stage {
-  --kc-stock-rail: 300px;
+  /* 分区靠明暗：台面最暗，旁边那一栏亮一点，不画线。 */
+  --kc-desk-raised: color-mix(in srgb, var(--ink-100) 5%, var(--bg-100));
+  --kc-stock-rail: 340px;
   position: relative;
   display: flex;
   flex: 1 1 auto;
@@ -213,31 +213,26 @@
   display: flex;
   flex-direction: column;
   width: min(var(--kc-stock-rail), 100%);
-  background: var(--bg-100);
-  box-shadow: -1px 0 0 var(--line-200);
+  background: var(--kc-desk-raised);
 }
 /* 盖着的时候跟网格的一列一样宽（四列各占四分之一），正好盖住整列，不露出一条切断的字。 */
 .kc-stock-rail.is-overlay {
   width: min(max(var(--kc-stock-rail), 25%), 100%);
-  box-shadow:
-    -1px 0 0 var(--line-200),
-    var(--shadow-overlay);
+  box-shadow: var(--shadow-overlay);
 }
 .kc-stock-rail-head {
   display: flex;
   flex: none;
   align-items: center;
   gap: 8px;
-  height: 32px;
-  padding: 0 6px 0 12px;
-  box-shadow: inset 0 -1px 0 var(--line-100);
-  font: var(--text-data) var(--font-sans);
+  height: 56px;
+  padding: 0 12px 0 20px;
+  font: var(--text-body) var(--font-sans);
 }
 .kc-stock-rail-why {
   flex: none;
   margin: 0;
-  padding: 4px 12px;
-  box-shadow: inset 0 -1px 0 var(--line-100);
+  padding: 0 20px 4px;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
@@ -253,8 +248,7 @@
   justify-content: space-between;
   gap: 8px;
   margin: 0;
-  padding: 4px 12px;
-  box-shadow: inset 0 -1px 0 var(--line-100);
+  padding: 0 20px 4px;
   color: var(--ink-200);
   font: var(--text-caption) var(--font-sans);
 }
@@ -287,9 +281,8 @@
   scrollbar-gutter: stable;
 }
 .kc-stock-rail-part {
-  padding: 8px 12px;
-  box-shadow: inset 0 -1px 0 var(--line-100);
-  font: var(--text-data) var(--font-sans);
+  padding: 12px 20px;
+  font: var(--text-body) var(--font-sans);
 }
 .kc-stock-rail-part > h3 {
   margin: 0 0 6px;
@@ -332,10 +325,25 @@
 .kc-stock-rail-themes {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 4px 16px;
+}
+.kc-stock-rail-themes button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-200);
+  font: inherit;
+  cursor: pointer;
+}
+.kc-stock-rail-themes button:hover,
+.kc-stock-rail-themes button[aria-pressed='true'] {
+  color: var(--ink-100);
+}
+.kc-stock-rail-themes button[aria-pressed='true'] {
+  font-weight: 600;
 }
 .kc-stock-rail-peers {
-  margin: 0 -12px;
+  margin: 0 -20px;
   padding: 0;
   list-style: none;
 }
@@ -344,8 +352,8 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  height: 26px;
-  padding: 0 12px;
+  height: 30px;
+  padding: 0 20px;
   border: 0;
   background: none;
   color: var(--ink-100);
@@ -362,20 +370,20 @@
 /* 「盘前盘中盘后」的格子（#3124，用户拿样例定的样子）：一格一框，中间留 4px 的缝（BoardBody 的 DESK_GAP）；
    格头 28px 带下边线，前面是图标，选中的页签是 2px 的强调色下划线，右边一句结论和放大。没有编号和橙条。 */
 .is-desk .kc-board-grid {
-  background: var(--bg-000);
+  background: var(--bg-100);
 }
 .is-desk .kc-board-tile {
-  border: 1px solid var(--line-200);
+  border: 0;
   background: var(--bg-100);
   box-shadow: none;
 }
 .is-desk .kc-board-tile > .kc-board-tile-head,
 .is-desk .kc-board-tile.is-lead > .kc-board-tile-head {
   gap: 8px;
-  height: 28px;
-  padding: 0 4px 0 8px;
-  border-bottom: 1px solid var(--line-200);
-  font: var(--text-caption) var(--font-sans);
+  height: 36px;
+  padding: 0 8px 0 20px;
+  border-bottom: 0;
+  font: var(--text-body) var(--font-sans);
 }
 .is-desk .kc-board-tile-title::before,
 .is-desk .kc-board-tab.is-on::before {
@@ -386,45 +394,64 @@
   font-weight: 600;
 }
 .is-desk .kc-board-tile-icon {
-  width: 14px;
-  height: 14px;
+  display: none;
 }
 .is-desk .kc-board-tabs {
   align-self: stretch;
-  gap: 0;
+  gap: 20px;
   margin-left: 0;
 }
 .is-desk .kc-board-tab {
   height: 100%;
-  padding: 0 6px;
+  padding: 0;
   border-radius: 0;
 }
 .is-desk .kc-board-tabs {
   position: relative;
 }
-/* 选中页签的下划线是一条，滑到新页签（位置与宽由 BoardTile 量）；键盘切换直接到位。 */
-.is-desk .kc-board-tabs::after {
+/* 选中只有一种样子：字变亮变粗，下面一条细线滑过来（位置由 ui/board-motion.ts 量；键盘切换直接到位）。 */
+[role='tablist'][data-mark] {
+  position: relative;
+}
+[role='tablist'][data-mark]::after {
   content: '';
   position: absolute;
   bottom: 0;
   left: 0;
   width: 1px;
-  height: 2px;
-  background: var(--accent);
+  height: 1px;
+  background: var(--ink-100);
+  pointer-events: none;
   transform-origin: left;
   translate: var(--tab-x, 0) 0;
   scale: var(--tab-width, 0) 1;
   transition:
-    translate var(--dur-exit) var(--ease-hover),
-    scale var(--dur-exit) var(--ease-hover);
+    translate var(--dur-snappy) var(--ease-snappy),
+    scale var(--dur-snappy) var(--ease-snappy);
 }
-.is-desk .kc-board-tabs:has(:focus-visible)::after {
+[role='tablist'][data-mark]:has(:focus-visible)::after {
   transition: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .is-desk .kc-board-tabs::after {
-    transition: none;
-  }
+/* 按下去有回应，松手弹回。 */
+.is-desk :is(button, [role='tab']):not(:disabled) {
+  transition:
+    color var(--dur-hover) var(--ease-hover),
+    scale var(--dur-snappy) var(--ease-snappy);
+}
+.is-desk :is(button, [role='tab']):not(:disabled):active {
+  scale: 0.97;
+}
+.kc-stock-rail-logo {
+  display: inline-flex;
+  flex: none;
+  align-self: center;
+}
+.kc-stock-rail-logo:empty {
+  display: none;
+}
+.is-desk .kc-board-tab.is-on {
+  color: var(--ink-100);
+  font-weight: 600;
 }
 /* 结论放不下时整句不写，不切半句、也不挤页签：第一行留一个空的占位，句子折到第二行就被高度裁掉。 */
 .is-desk .kc-board-answer {
@@ -514,14 +541,6 @@
   > [data-slot='freshness-badge']:not([data-freshness='delayed'], [data-freshness='stalled'])
   .k-fresh-text {
   display: none;
-}
-.is-desk .kc-stock-rail:not(.is-overlay) {
-  top: 4px;
-  right: 4px;
-  bottom: 4px;
-  width: calc(var(--kc-stock-rail) - 4px);
-  border: 1px solid var(--line-200);
-  box-shadow: none;
 }
 /* 涨跌幅的格子整格上底色，越涨越深；原来那条正负条不画（净买入那种不是涨跌幅的照旧画条）。 */
 .is-desk :is([role='gridcell'], [role='cell']):has(.is-heat) {
