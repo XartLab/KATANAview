@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: The Data panel’s Health Check now lists board components that still need a data source and explains what each one needs. Boards no longer show this notice at the bottom.
+time: 2027-01-01T16:04:22.1341832+08:00
