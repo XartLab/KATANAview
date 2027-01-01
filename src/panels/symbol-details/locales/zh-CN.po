@@ -464,6 +464,10 @@ msgid "技术指标"
 msgstr "技术指标"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "技术指标 · 日线"
+msgstr "技术指标 · 日线"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "技术指标明细"
 msgstr "技术指标明细"
 
@@ -537,10 +541,6 @@ msgstr "日 K 根数"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "日内"
 msgstr "日内"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "日线"
-msgstr "日线"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "日线技术评级"
