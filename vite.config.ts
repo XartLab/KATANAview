@@ -13,6 +13,9 @@ import { maxWorkers } from './scripts/test-workers.ts'
 
 const TEST_FILES = ['src/**/*.test.ts', 'src/**/*.test.tsx', 'packages/*/src/**/*.test.ts', 'scripts/**/*.test.ts']
 const ISOLATED = [
+  'src/panels/chart/small-chart-first-frame.test.ts',
+  'src/panels/editor/code-editor.test.ts',
+  'src/workspace/pane/PaneLayout.test.tsx',
   'packages/chart/src/render/footprint-gpu.test.ts',
   'src/workspace/compare/compare-store.test.ts',
   'src/ui/board-motion.test.ts',
