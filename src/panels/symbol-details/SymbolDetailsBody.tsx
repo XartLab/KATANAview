@@ -523,7 +523,7 @@ function DailyRating({ daily }: { daily: DailyBars }) {
       <CardTitle role="heading" aria-level={4}>{t`技术指标 · 日线`}</CardTitle>
       <Collapsible as={Card} slot="card">
         <RatingGauge
-          className="mx-auto"
+          className="self-center"
           label={t`日线技术评级`}
           score={rating.all.score}
           zones={[t`强偏空`, t`偏空`, t`中性`, t`偏多`, t`强偏多`]}
