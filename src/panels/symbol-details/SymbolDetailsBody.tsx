@@ -13,7 +13,7 @@ import { translateText } from '../../i18n/translate-message'
 import '../../styles/symbol-details.css'
 import { assetName } from '../../ui/AssetIcon'
 import { Badges } from '../../ui/Badges'
-import { Tag } from '@katana-ui/react'
+import { Grid, Stack, Tag } from '@katana-ui/react'
 import { Card, CardTitle, CardDescription, Collapsible, CollapsibleContent, CollapsibleTrigger } from '@katana-ui/react'
 import { SeasonalChart, seasonalSeries } from '@katana-ui/react/quant'
 import { zoneOffsetLabel } from '../../time/zone'
@@ -21,14 +21,7 @@ import { formatDayMinute } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { technicalRating, RATING_BARS, type RatingGroupKey } from '../../analysis/technical-rating'
 import { RatingBreakdown } from '../../analysis/adapters/RatingBreakdown'
-import {
-  RatingGauge,
-  RangeBar,
-  KeyStats,
-  PerformanceStrip,
-  SymbolInfo,
-  type KeyStatItem,
-} from '@katana-ui/react/quotes'
+import { RatingGauge, RangeBar, KeyStats, ChangeText, SymbolInfo, type KeyStatItem } from '@katana-ui/react/quotes'
 import { usePanelHost } from '../kit/host'
 import { symbolCode, symbolTip } from '../kit/symbol/symbol-identity'
 import { marketStatusName, marketStatusTitle, quoteDelayText } from '../kit/market/market-status'
@@ -555,14 +548,17 @@ function PerformanceSection({ daily, last, crypto }: { crypto: boolean; daily: D
         aria-level={4}
         title={last === null ? t`区间涨跌 · 收盘价相对期初前收` : t`区间涨跌 · 最新价相对期初前收`}
       >{t`表现`}</CardTitle>
-      <PerformanceStrip
-        label={t`品种区间涨跌`}
-        items={PERIODS.map((period) => ({
-          id: period,
-          label: crypto ? period : names[period],
-          change: result?.[period],
-        }))}
-      />
+      <Grid role="list" gap="space-2" className="kc-sd-performance">
+        {PERIODS.map((period) => {
+          const change = result?.[period]
+          return (
+            <Stack key={period} role="listitem" gap="space-1" className="items-center py-2">
+              <CardDescription>{crypto ? period : names[period]}</CardDescription>
+              {change == null ? '—' : <ChangeText value={change} className="font-semibold" />}
+            </Stack>
+          )
+        })}
+      </Grid>
     </section>
   )
 }
