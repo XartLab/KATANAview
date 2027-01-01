@@ -409,7 +409,7 @@ test('J01 工作区教程在交易首屏上：三步的高亮框各套着它讲�
     await expect(page.getByRole('main').getByRole('region', { name: /^图表/ })).toBeVisible()
     await expect(tour).toContainText('第 1 步，共 3 步')
     await expect(tour.getByRole('heading', { name: '格子与页签' })).toBeVisible()
-    await expect.poll(() => ringFits('.kc-pane .kc-panel-header.is-tabbed')).toBe(true)
+    await expect.poll(() => ringFits('.kc-pane:has(.kc-chart-plot) .kc-panel-header')).toBe(true)
     await expect.poll(() => cardHugsRing(page)).toBe(true)
     await expect(page.locator('.kc-pane').first().locator('.kc-chart-plot')).toBeVisible()
   })
