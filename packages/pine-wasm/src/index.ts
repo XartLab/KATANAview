@@ -187,6 +187,10 @@ export type PineStrategyTrade = {
 export type PineStrategy = {
   initial_capital: number
   trades: PineStrategyTrade[]
+  /** 最后一根收盘时脚本新提交且未撤销的订单，含收盘即成交的单。 */
+  intents?: NonNullable<PineStrategy['pending']>
+  pyramiding?: number
+  allowed_long?: boolean | null
   /** 最后一根结束时仍在挂的订单。kind 是 Pine 的函数名，long 只用于 entry 和 order。 */
   pending?: {
     id: string
@@ -325,11 +329,13 @@ export type PineRun = {
 }
 
 /** 自带指标的源码（同步取，不用等 wasm）：id 就是文件名，跟 `bundled()` 的 id 一一对应（单测对过）。上游注释里的产品名换成了中性说法。 */
-const BUNDLED_FILES = import.meta.glob('../upstream/src/model/pine/bundled/*.pine', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>
+const BUNDLED_FILES = import.meta.env
+  ? (import.meta.glob('../upstream/src/model/pine/bundled/*.pine', {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    }) as Record<string, string>)
+  : {}
 
 export const BUNDLED_SOURCES: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(BUNDLED_FILES).map(([path, source]) => [

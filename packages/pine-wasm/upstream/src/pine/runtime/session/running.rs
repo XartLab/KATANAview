@@ -272,6 +272,7 @@ impl Session {
                 self.mintick,
             );
         }
+        let first_order = self.working.broker.next_sequence;
         let statements = std::mem::take(&mut self.program.statements);
         let outcome = self.run(&statements, &mut context);
         self.program.statements = statements;
@@ -290,6 +291,12 @@ impl Session {
             return Err(RunError::Script(error));
         }
         if self.is_strategy() {
+            if is_last && confirmed {
+                let broker = &mut self.working.broker;
+                broker.close_intents = broker.orders.iter()
+                    .filter(|order| order.sequence >= first_order)
+                    .cloned().collect();
+            }
             self.finish_strategy_bar(candle.clone());
         }
         if !confirmed {

@@ -117,7 +117,7 @@ pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick
     let result = session.output();
     let last_close = klines.last().map(|bar| bar.close).unwrap_or(0.0);
     let strategy = result.strategy.as_ref().map(|report| {
-        output::strategy(report, last_close, &session.working.broker.orders)
+        output::strategy(report, last_close, &session.working.broker)
     });
     let mut visual = output::visual(&session, &result);
     visual["ok"] = serde_json::json!(true);

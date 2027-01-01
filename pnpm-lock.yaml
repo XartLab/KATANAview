@@ -632,6 +632,9 @@ importers:
       '@katanaview/market':
         specifier: workspace:*
         version: link:../market
+      '@katanaview/pine-wasm':
+        specifier: workspace:*
+        version: link:../pine-wasm
       '@katanaview/script':
         specifier: workspace:*
         version: link:../script

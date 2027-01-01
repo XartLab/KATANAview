@@ -391,7 +391,8 @@ fn pending_order(order: &Order) -> Value {
 
 /// 策略的回测结果：已平的交易、没平的交易（按最后一根收盘估盈亏）、期末挂单、每根的权益、脚本声明里的设置。
 /// 成交（fills）不在这里给，宿主按交易的进出场拆。`last_close` 是最后一根的收盘价（没平的交易用它估盈亏）。
-pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64, orders: &[Order]) -> Value {
+pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64, broker: &crate::pine::strategy::broker::Broker) -> Value {
+    let orders = &broker.orders;
     let closed = report.trades.iter().map(|trade| {
         let mut out = json!({
             "id": trade.id,
@@ -452,6 +453,9 @@ pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64,
     });
     let mut out = json!({
         "initial_capital": number(report.settings.initial_capital),
+        "intents": broker.close_intents.iter().map(pending_order).collect::<Vec<_>>(),
+        "pyramiding": report.settings.pyramiding.max(1),
+        "allowed_long": broker.risk.allowed_direction,
         "trades": closed.chain(open).collect::<Vec<_>>(),
         "closed": report.trades.len(),
         "equity": report.equity.iter().map(|value| number(*value)).collect::<Vec<_>>(),

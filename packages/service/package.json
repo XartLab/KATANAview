@@ -30,6 +30,7 @@
     "@katanaview/execution": "workspace:*",
     "@katanaview/ledger": "workspace:*",
     "@katanaview/market": "workspace:*",
+    "@katanaview/pine-wasm": "workspace:*",
     "@katanaview/script": "workspace:*",
     "@modelcontextprotocol/sdk": "1.32.3",
     "@tanstack/ai": "1.16.0",
