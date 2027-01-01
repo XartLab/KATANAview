@@ -84,3 +84,19 @@ test('横向拖动时复用两层画布，松手后恢复精确的设备像素�
   expect(result.errors).toHaveLength(2)
   for (const error of result.errors) expect(error).toBeLessThanOrEqual(1)
 })
+
+test('拖动分隔线中途停顿不回收底图，松开才恢复可见宽度', async ({ page }) => {
+  await open(page)
+  const canvas = page.locator('#chart canvas').first()
+  const width = () => canvas.evaluate((node) => (node as HTMLCanvasElement).width)
+  const before = await width()
+  await page.mouse.move(0, 0)
+  await page.mouse.down()
+  await page.evaluate(async () => {
+    document.getElementById('chart')!.style.right = '120px'
+    await window.harness.frames(6)
+  })
+  expect(await width()).toBe(before)
+  await page.mouse.up()
+  await expect.poll(width).toBeLessThan(before)
+})
