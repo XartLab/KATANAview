@@ -112,18 +112,6 @@ msgstr "{0} not resealed"
 msgid "{0} 只涨停票平均"
 msgstr "avg of {0}"
 
-#. placeholder {0}: count.total
-#. placeholder {1}: count.kept
-#: src/panels/analysis/theme-text.ts
-msgid "{0} 只里 {1} 只是「{name}」的，亮着；其余变暗"
-msgstr "{1} of {0} are \"{name}\" stocks and stay lit; the rest are dimmed"
-
-#. placeholder {0}: count.total
-#. placeholder {1}: count.kept
-#: src/panels/analysis/theme-text.ts
-msgid "{0} 只里 {1} 只是「{name}」的，现在列出来的里没有，都变暗了"
-msgstr "{1} of {0} are \"{name}\" stocks, but none is listed right now; all are dimmed"
-
 #. placeholder {0}: names[item.symbol]
 #. placeholder {0}: names[single.symbol]
 #: src/panels/analysis/RecapPeriodsStrip.tsx
@@ -161,17 +149,6 @@ msgstr "{0} not accepted"
 #: src/panels/analysis/NextDayBody.tsx
 msgid "{0} 条草稿 · {1} · 未生效"
 msgstr "{0} drafts · {1} · Inactive"
-
-#. placeholder {0}: count.total
-#. placeholder {1}: count.kept
-#: src/panels/analysis/theme-text.ts
-msgid "{0} 条里 {1} 条跟「{name}」有关，排在前面，其余变暗"
-msgstr "{1} of {0} items are about \"{name}\" and come first; the rest are dimmed"
-
-#. placeholder {0}: count.total
-#: src/panels/analysis/theme-text.ts
-msgid "{0} 条里没有提到「{name}」的，都变暗了"
-msgstr "None of the {0} items mentions \"{name}\"; all are dimmed"
 
 #. placeholder {0}: suggested.streak
 #: src/panels/analysis/StockRail.tsx
@@ -541,10 +518,6 @@ msgstr "Trade date"
 msgid "交易日回到最近一个"
 msgstr "Back to the latest trade date"
 
-#: src/panels/analysis/theme-text.ts
-msgid "亮着的是「{name}」，别的变暗"
-msgstr "\"{name}\" is highlighted, the rest are dimmed"
-
 #: src/panels/analysis/CheckForm.tsx
 msgid "亿"
 msgstr "×100M"
@@ -626,10 +599,6 @@ msgstr "The day total turnover is missing (no 15:00 point), so no share"
 #: src/panels/analysis/CheckForm.tsx
 msgid "全市场"
 msgstr "Whole market "
-
-#: src/panels/analysis/BoardTile.tsx
-msgid "全市场的数"
-msgstr "Whole market"
 
 #: src/panels/analysis/SectorTool.tsx
 msgid "全部"
@@ -1040,8 +1009,8 @@ msgstr "The saved layout is not a valid board. Switch to a built-in tool from To
 
 #: src/panels/analysis/BoardTools.tsx
 msgctxt "tooltip"
-msgid "完成布局"
-msgstr "Finish editing"
+msgid "完成看板布局"
+msgstr ""
 
 #: src/panels/analysis/TileInfo.tsx
 msgid "官方接口"
@@ -1308,11 +1277,6 @@ msgstr "Amplitude"
 #: src/panels/analysis/RecapPeriodsStrip.tsx
 msgid "振幅 {0}"
 msgstr "Amplitude {0}"
-
-#: src/panels/analysis/BoardTools.tsx
-msgctxt "tooltip"
-msgid "换位置、加页签、移除格子"
-msgstr "Move, add tabs, remove tiles"
 
 #: src/panels/analysis/BoardUpdate.tsx
 msgid "换成新版面"
@@ -1625,10 +1589,6 @@ msgstr "no next-day data"
 #: src/panels/analysis/auction-context.ts
 msgid "次日还没有数"
 msgstr "next day not available yet"
-
-#: src/panels/analysis/theme-text.ts
-msgid "正在认「{name}」的票"
-msgstr "Finding \"{name}\" stocks"
 
 #: src/panels/analysis/theme-text.ts
 msgid "正在认哪些票属于它"
@@ -2030,8 +1990,13 @@ msgid "给「{name}」这一格加页签"
 msgstr "Add a tab to the \"{name}\" tile"
 
 #: src/panels/analysis/BoardTools.tsx
-msgid "编辑布局"
-msgstr "Edit layout"
+msgid "编辑看板布局"
+msgstr ""
+
+#: src/panels/analysis/BoardTools.tsx
+msgctxt "tooltip"
+msgid "编辑看板布局：换位置、加页签、移除格子"
+msgstr ""
 
 #: src/panels/analysis/WebPageBar.tsx
 msgid "缩小"
@@ -2158,10 +2123,6 @@ msgstr "Industry boards"
 #: src/panels/analysis/PageBody.tsx
 msgid "装载失败，已停用"
 msgstr "Failed to load, switched off"
-
-#: src/panels/analysis/theme-text.ts
-msgid "认不出「{name}」的票，没有变暗"
-msgstr "Cannot tell which stocks are \"{name}\"; nothing dimmed"
 
 #: src/panels/analysis/theme-text.ts
 msgid "认出 {count} 只，只按前一个交易日的涨停原因"
@@ -2323,37 +2284,6 @@ msgstr "None for this day"
 msgid "这张自建页面已经删了"
 msgstr "This custom page has been deleted"
 
-#. placeholder {0}: count.total
-#: src/panels/analysis/theme-text.ts
-msgid "这格 {0} 只都是「{name}」的"
-msgstr "All {0} stocks here are \"{name}\""
-
-#. placeholder {0}: count.total
-#: src/panels/analysis/theme-text.ts
-msgid "这格 {0} 只里没有「{name}」的票，都变暗了"
-msgstr "None of the {0} stocks here is \"{name}\"; all are dimmed"
-
-#: src/panels/analysis/theme-text.ts
-msgid "这格不分题材"
-msgstr "Not split by theme"
-
-#: src/panels/analysis/theme-text.ts
-msgid "这格是全市场的数，不分题材"
-msgstr "Whole-market numbers, not split by theme"
-
-#. placeholder {0}: count.total
-#: src/panels/analysis/theme-text.ts
-msgid "这格的 {0} 个名字里没有「{name}」，没有变暗"
-msgstr "\"{name}\" is not among the {0} names here, nothing is dimmed"
-
-#: src/panels/analysis/theme-text.ts
-msgid "这格还没有名字可比，不分「{name}」"
-msgstr "No names here to match \"{name}\" against"
-
-#: src/panels/analysis/theme-text.ts
-msgid "这格还没有票，不分「{name}」"
-msgstr "No stocks here yet to match with \"{name}\""
-
 #. placeholder {0}: period.end?.clock ?? ''
 #: src/panels/analysis/RecapPeriodDetail.tsx
 msgid "进行中，到 {0}"
@@ -2392,10 +2322,6 @@ msgstr "Return selected"
 #: src/panels/analysis/BriefBody.tsx
 msgid "退回的理由"
 msgstr "Reason for returning"
-
-#: src/panels/analysis/ThemeStrip.tsx
-msgid "选了「{name}」"
-msgstr "Picked \"{name}\""
 
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "通用"

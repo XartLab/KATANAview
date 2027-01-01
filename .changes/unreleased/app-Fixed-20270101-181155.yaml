@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Market dashboard.** Fixed toolbar button states and removed repetitive messages when selecting a theme.'
+time: 2027-01-01T18:11:55.0145186+08:00
