@@ -10,6 +10,7 @@ import type {
   PineVisual,
 } from '@katanaview/pine-wasm'
 import { withPineCosts } from './costs'
+import { formatPineDiagnostic, localizePineError } from './diagnostics'
 import { resolveInputs, type Bar, type StudyDef, type StudyInputs, type StudyOutput } from '@katanaview/chart'
 import { t } from '@lingui/core/macro'
 import { announceScript } from '../script/study'
@@ -105,10 +106,12 @@ const span = (bars: readonly Bar[]) => ({
 })
 
 /** 一条诊断写成一行：第几行、原因。 */
-export const formatDiagnostic = (item: PineDiagnostic): string => t`第 ${item.range.start.line} 行：${item.message}`
+export const formatDiagnostic = (item: PineDiagnostic): string => formatPineDiagnostic(item)
 
 const resultError = ({ diagnostics, error }: { diagnostics?: PineDiagnostic[]; error?: string }): string =>
-  diagnostics && diagnostics.length > 0 ? diagnostics.map(formatDiagnostic).join('\n') : (error ?? t`脚本运行出错`)
+  diagnostics && diagnostics.length > 0
+    ? diagnostics.map(formatDiagnostic).join('\n')
+    : (localizePineError(error) ?? t`脚本运行出错`)
 
 function failure(source: string, entry: Entry, message: string) {
   entry.result = null
