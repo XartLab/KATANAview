@@ -12,12 +12,12 @@ import { createRoot } from 'react-dom/client'
 import { I18nProvider } from '@lingui/react'
 import { i18n } from '/src/i18n/i18n.ts'
 import { ChatThread } from '/src/panels/alice-session/ChatThread.tsx'
+import { adoptNewDraft } from '/src/panels/alice-session/chat-drafts.ts'
 import { PanelHostContext } from '/src/panels/kit/host.ts'
 
 // host 故意没有 agentGrant：选区文字的发送不再查单独的读授权（用户点选发送即授权）。
 const host = { store: {} }
 let conversation = 'ws1/s1'
-let opening = false
 let held = null
 const calls = []
 function send(text) {
@@ -29,7 +29,7 @@ function view() {
   return h(I18nProvider, { i18n },
     h(PanelHostContext.Provider, { value: host },
       h(ChatThread, {
-        items: [], busy: false, conversation, opening, panelId: 'chat1', backendId: 'sim',
+        items: [], busy: false, conversation, panelId: 'chat1', backendId: 'sim',
         recipient: 'claude-code', placeholder: '写点什么', onSend: send, onStop: async () => {},
       })))
 }
@@ -42,7 +42,11 @@ function mount() {
 }
 window.chatTest = {
   calls,
-  switchTo: (next, opensFromFirstMessage = false) => { conversation = next; opening = opensFromFirstMessage; root.render(view()) },
+  switchTo: (next, opensFromFirstMessage = false) => {
+    if (opensFromFirstMessage) adoptNewDraft(host.store, 'chat1', 'sim', next)
+    conversation = next
+    root.render(view())
+  },
   remount: () => { root.unmount(); mount() },
   hold: () => { window.__holdSend = true },
   settleHeld: (message) => {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../../i18n/test-locale'
 import { describe, expect, it } from 'vite-plus/test'
+import type { AgentId } from '../../connections/agent/agents'
 import type { InboxEntry } from '../../connections/agent/inbox'
 import { entryTitle, jumpSession, mergePages, sourceLabel } from './inbox-view'
 
@@ -37,6 +38,20 @@ describe('收件箱的纯逻辑', () => {
     expect(jumpSession(own, 'builtin')).toEqual({ wsId: 'builtin', sessionId: 's' })
     expect(jumpSession(entry({ origin: { kind: 'headless', runId: 'r' } }), 'openalice')).toBeNull()
     expect(jumpSession(entry({ origin: { kind: 'interactive', sessionId: 's' } }), 'openalice')).toBeNull()
+  })
+
+  it('回到会话：每种来源配每个后端，回不去的是 null（报告里没有 MCP 对话；OpenAlice 的只有它和模拟认得）', () => {
+    // Record 让新增后端时这里编译不过，逼着补上它回不回得去。
+    const expected: Record<AgentId, { alice: boolean; other: boolean }> = {
+      openalice: { alice: true, other: true },
+      sim: { alice: true, other: true },
+      builtin: { alice: false, other: true },
+      mcp: { alice: false, other: false },
+    }
+    for (const [agent, want] of Object.entries(expected) as [AgentId, (typeof expected)[AgentId]][]) {
+      expect([agent, jumpSession(entry(), agent) !== null]).toEqual([agent, want.alice])
+      expect([agent, jumpSession(entry({ source: 'agent' }), agent) !== null]).toEqual([agent, want.other])
+    }
   })
 
   it('翻页合并：同一条只留第一页那份', () => {

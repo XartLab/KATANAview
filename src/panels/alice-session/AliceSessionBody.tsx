@@ -14,6 +14,7 @@ import type { ActionResult, PanelContext } from '../kit/types'
 import { nextSlot, nodeElement } from '../kit/whiteboard-model'
 import { i18n } from '../../i18n/i18n'
 import { chatItems, type ChatItem } from './chat-items'
+import { adoptNewDraft, conversationOf } from './chat-drafts'
 import { ChatThread } from './ChatThread'
 import { PlaceToolContext } from './place-tool'
 import { RequestCard } from './RequestCard'
@@ -41,9 +42,8 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
   const agent = useSelector(host.store, (state) => state.prefs.agent)
   const client = agentClient(agent)
-  const storedSession = readSession(ctx.settings.session, agent.connected)
+  const session = readSession(ctx.settings.session, agent)
   const recipient = agent.connected === 'mcp' ? agent.mcp?.name : undefined
-  const session = recipient && storedSession?.wsId !== recipient ? null : storedSession
   /** 刚发出去的第一句：快照到之前先显示出来（照 OpenAlice 的 launch preview）。 */
   const [opening, setOpening] = useState<{ key: string; text: string } | null>(null)
 
@@ -58,7 +58,6 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
     )
   }
   const name = recipient ? `MCP · ${recipient}` : textOf(AGENT_NAMES[agent.connected])
-  const connected = agent.connected
   if (ctx.settings.view === 'history') {
     const back = () => ctx.dispatch({ type: 'set', key: 'view', value: '' })
     if (!client.directory)
@@ -77,7 +76,7 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
         current={session}
         onBack={back}
         onOpen={(picked) => {
-          ctx.dispatch({ type: 'set', key: 'session', value: writeSession(picked, connected) })
+          ctx.dispatch({ type: 'set', key: 'session', value: writeSession(picked, agent) })
           back()
         }}
         onRemoved={(removed) => {
@@ -112,7 +111,9 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
       ?.layout.panes.flatMap((pane) => pane.widgets)
       .find((widget) => widget.id === ctx.instance.id)
     if (!panel || panel.config.settings.session !== ctx.instance.config.settings.session) return
-    const stored = writeSession(created, connected)
+    const stored = writeSession(created, agent)
+    // 等第一句回来期间接着打的字归刚开好的会话；只在这里搬一次，以后重开它只看它自己的草稿。
+    adoptNewDraft(host.store, ctx.instance.id, client.id, conversationOf(created))
     setOpening({ key: stored, text })
     ctx.dispatch({ type: 'set', key: 'session', value: stored })
   }
@@ -209,8 +210,7 @@ function LiveChat({
     <ChatThread
       items={items}
       busy={live.busy}
-      conversation={`${session.wsId}/${session.sessionId}`}
-      opening={opening !== null}
+      conversation={conversationOf(session)}
       backendId={client.id}
       panelId={panelId}
       recipient={recipient}

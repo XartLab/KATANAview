@@ -9,7 +9,8 @@ import {
 } from '@assistant-ui/react'
 import { Trans } from '@lingui/react/macro'
 import { useLayoutEffect, useReducer, useState, type ReactNode } from 'react'
-import { usePanelHost, type PanelHost } from '../kit/host'
+import { usePanelHost } from '../kit/host'
+import { draftKey, draftsFor, type Draft } from './chat-drafts'
 import type { ChatItem } from './chat-items'
 import { toThreadMessage, type SystemKind } from './chat-messages'
 import { ChatComposer } from './ChatComposer'
@@ -20,19 +21,6 @@ import { ConversationContext } from './conversation'
 // 用户的话原样写、保留换行（不当 Markdown，照 OpenAlice）。滚动交给 assistant-ui 的视口：人在底部才跟着滚，往上翻着看的不打断。
 // 底部从上到下：状态、错误、回答卡（由 dock 传进来）、输入框。还没有话、给了 welcome 的，先画欢迎页。
 
-// 草稿只留在内存里。历史列表会卸载输入框，发送结果可能在另一个实例挂载后才回来。
-type Draft = { text: string; alert: string | null; restore?: (text: string) => void }
-const savedInputs = new WeakMap<PanelHost['store'], Map<string, Draft>>()
-
-function draftsFor(store: PanelHost['store']) {
-  let drafts = savedInputs.get(store)
-  if (!drafts) {
-    drafts = new Map()
-    savedInputs.set(store, drafts)
-  }
-  return drafts
-}
-
 const prepend = (message: string, draft: string) => (draft ? message + '\n' + draft : message)
 
 export function ChatThread({
@@ -40,7 +28,6 @@ export function ChatThread({
   busy,
   waiting = false,
   conversation,
-  opening = false,
   panelId,
   backendId,
   recipient,
@@ -54,8 +41,6 @@ export function ChatThread({
   busy: boolean
   /** 会话还在打开：输入框照常聚焦、能打字，只是发不出去。 */
   waiting?: boolean
-  /** 第一条消息刚创建了当前会话。 */
-  opening?: boolean
   /** 当前会话的键，没有会话是空串。 */
   conversation: string
   /** 这个对话面板的 id（「问 Agent」把摘要文字交给它的输入框）。 */
@@ -71,8 +56,8 @@ export function ChatThread({
   const host = usePanelHost()
   const [, refreshAlert] = useReducer((n: number) => n + 1, 0)
   const [sending, setSending] = useState(false)
-  const key = JSON.stringify([panelId, backendId, conversation])
-  const sendError = savedInputs.get(host.store)?.get(key)?.alert
+  const key = draftKey(panelId, backendId, conversation)
+  const sendError = draftsFor(host.store).get(key)?.alert
   const runtime = useExternalStoreRuntime({
     messages: items,
     convertMessage: toThreadMessage,
@@ -108,16 +93,6 @@ export function ChatThread({
     const drafts = draftsFor(host.store)
     const draft: Draft = drafts.get(key) ?? { text: '', alert: null }
     drafts.set(key, draft)
-    if (opening && conversation) {
-      // 第一句话开好会话后，把等待期间输入的新字接到新会话；提交的第一句已在 history 预览里。
-      const initialKey = JSON.stringify([panelId, backendId, ''])
-      const initial = drafts.get(initialKey)
-      if (initial) {
-        draft.text = initial.text
-        draft.alert = initial.alert
-        drafts.delete(initialKey)
-      }
-    }
     composer.setText(draft.text)
     draft.restore = (text) => {
       composer.setText(prepend(text, composer.getState().text))
@@ -128,7 +103,7 @@ export function ChatThread({
       draft.text = composer.getState().text
       if (!draft.text && !draft.alert) drafts.delete(key)
     }
-  }, [backendId, composer, conversation, host.store, key, panelId, opening])
+  }, [composer, host.store, key])
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <ConversationContext value={conversation}>

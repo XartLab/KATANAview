@@ -38,14 +38,21 @@ export function sourceLabel(source: string): string {
 export const entryTitle = (entry: InboxEntry): string => entry.title ?? reportTitle(entry.body)
 
 /**
- * 「回到会话」回哪个会话：有人看着的会话（interactive）带会话 id 与它所在的工作区；OpenAlice 的会话只在连着 OpenAlice（或模拟）时回得去。
- * 无人值守的运行（headless）与手动放的（manual）没有会话可回，是 null。
+ * 各后端认得哪些来源的会话：OpenAlice 的会话只在连着 OpenAlice（或模拟）时回得去；MCP 对话不经收件箱出报告，哪份报告都回不去。
+ * Record 让新增后端时编译不过，逼着在这里答一次。
  */
+const RETURNS_TO: Record<AgentId, (source: string) => boolean> = {
+  openalice: () => true,
+  sim: () => true,
+  builtin: (source) => source !== SOURCE_OPENALICE,
+  mcp: () => false,
+}
+
+/** 「回到会话」回哪个会话：有人看着的会话（interactive）带会话 id 与它所在的工作区。无人值守的运行（headless）与手动放的（manual）没有会话可回，是 null。 */
 export function jumpSession(entry: InboxEntry, connected: AgentId | null): ChatSession | null {
   const { kind, sessionId, workspaceId } = entry.origin
   if (kind !== 'interactive' || !sessionId || !workspaceId || connected === null) return null
-  if (entry.source === SOURCE_OPENALICE && connected === 'builtin') return null
-  return { wsId: workspaceId, sessionId }
+  return RETURNS_TO[connected](entry.source) ? { wsId: workspaceId, sessionId } : null
 }
 
 /** 断线的是谁：engine 是交易引擎，source:okx 这类是数据源，instance:* 是策略实例。 */
