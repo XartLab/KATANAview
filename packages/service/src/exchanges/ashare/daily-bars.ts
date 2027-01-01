@@ -5,7 +5,7 @@
 // 区间第一根的涨跌幅要它前一天的收盘：多往前取一段（20 个自然日，长假也够一个交易日），算完再截掉。
 // 表按参数缓存（盘中 60 秒、盘后 10 分钟，同分时）。
 
-import type { BarsRequest } from '@katanaview/market/datafeed'
+import type { Bar, BarsRequest } from '@katanaview/market/datafeed'
 import {
   CN_DAILY_BARS,
   CN_DAILY_DEFAULT_BARS,
@@ -18,6 +18,26 @@ import { UpstreamError } from '../http.ts'
 import { beijingDate, dayTime, isoDate, marketHours } from './periods.ts'
 import { createTableCache } from './table-cache.ts'
 import type { AshareBars } from './bars.ts'
+import type { DayBarsStore } from './day-bars.ts'
+
+export function referencePrices(store: DayBarsStore, log?: (message: string, error?: unknown) => void) {
+  return async (request: BarsRequest, bars: Bar[]) => {
+    if (!bars.length || request.interval === 'W' || request.interval === 'MN') return bars
+    const from = beijingDate(bars[0]!.time)
+    const to = beijingDate(bars.at(-1)!.time)
+    try {
+      const prices = await store.previousCloses(request.symbol, from, to)
+      if (!prices.size) return bars
+      return bars.map((bar) => {
+        const prevClose = prices.get(beijingDate(bar.time))
+        return prevClose && prevClose > 0 ? { ...bar, prevClose } : bar
+      })
+    } catch (error) {
+      log?.('本机日线昨收读取失败', error)
+      return bars
+    }
+  }
+}
 
 const DAY = 86_400_000
 /** 日线的收盘：北京时间 15:00 = 那天 UTC 0 点之后 7 小时。 */
@@ -39,16 +59,11 @@ export const dailyBarsSpec = (): DatasetSpec =>
 
 const round = (value: number, digits: number) => Math.round(value * 10 ** digits) / 10 ** digits
 
-/** K 线 → 标准行：从早到晚，每根的涨跌幅对前一根的收盘；from 之前的那几根只用来算，不出表。 */
-export function dailyRows(
-  symbol: string,
-  bars: readonly { time: number; open: number; high: number; low: number; close: number; volume: number }[],
-  from: string | undefined,
-  limit: number,
-): DatasetRow[] {
+/** K 线 → 标准行：从早到晚，除息日优先用交易所昨收；from 之前的那几根只用来算，不出表。 */
+export function dailyRows(symbol: string, bars: readonly Bar[], from: string | undefined, limit: number): DatasetRow[] {
   const sorted = bars.toSorted((a, b) => a.time - b.time)
   const rows = sorted.map((bar, index) => {
-    const before = sorted[index - 1]
+    const base = bar.prevClose && bar.prevClose > 0 ? bar.prevClose : sorted[index - 1]?.close
     return {
       symbol,
       date: isoDate(bar.time),
@@ -57,7 +72,7 @@ export function dailyRows(
       high: bar.high,
       low: bar.low,
       close: bar.close,
-      changePercent: before && before.close > 0 ? round((bar.close / before.close - 1) * 100, 4) : null,
+      changePercent: base && base > 0 ? round((bar.close / base - 1) * 100, 4) : null,
       volume: bar.volume,
     }
   })
@@ -65,7 +80,11 @@ export function dailyRows(
   return kept.slice(-limit)
 }
 
-export function createDailyBars(options: { bars: Pick<AshareBars, 'getBarsSourced'>; now?: () => number }) {
+export function createDailyBars(options: {
+  bars: Pick<AshareBars, 'getBarsSourced'>
+  references?: ReturnType<typeof referencePrices>
+  now?: () => number
+}) {
   const now = options.now ?? Date.now
   const cache = createTableCache(now)
 
@@ -84,7 +103,8 @@ export function createDailyBars(options: { bars: Pick<AshareBars, 'getBarsSource
     }
     // 实际用了哪家照实写进 source（北交所是东方财富；沪深腾讯失败时东方财富补，写成备源）。
     const { bars, provider, fallback } = await options.bars.getBarsSourced(request)
-    const rows = dailyRows(symbol, bars, start, start === undefined ? CN_DAILY_DEFAULT_BARS : CN_DAILY_MAX_BARS)
+    const priced = options.references ? await options.references(request, bars) : bars
+    const rows = dailyRows(symbol, priced, start, start === undefined ? CN_DAILY_DEFAULT_BARS : CN_DAILY_MAX_BARS)
     if (rows.length === 0) {
       // 区间里没有日 K（上市之前、全是休市日）是预期的限制，不是出错（#2661）。
       const text =
