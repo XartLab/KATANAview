@@ -928,7 +928,10 @@ describe('UTC 换日后逐笔存档加载（#3769）', () => {
     })
     const events = await runAt(feed, clientNow, 2, true)
     const secondBars = lastBarsIndex(events)
-    const firstOlder = events.slice(0, secondBars).filter((e) => e.type === 'older').flatMap((e) => e.bars)
+    const firstOlder = events
+      .slice(0, secondBars)
+      .filter((e) => e.type === 'older')
+      .flatMap((e) => e.bars)
     expect(firstOlder.some((b) => b.time === today)).toBe(true)
     expect(firstOlder.some((b) => b.time < today)).toBe(true)
   })
