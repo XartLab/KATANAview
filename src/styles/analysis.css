@@ -354,7 +354,14 @@
   display: inline-block;
   margin-block: -0.25em;
   margin-inline-end: var(--space-1);
-  vertical-align: -0.15em;
+  vertical-align: -0.05em;
+}
+/* 有标的、没标垫图标的占同样大的一格，名字才对得齐。 */
+.kc-mark-slot {
+  margin-inline-end: var(--space-1);
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
 }
 
 .kc-an-symbol-mark {

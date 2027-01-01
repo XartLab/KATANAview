@@ -25,24 +25,35 @@
 .kc-lh {
   display: grid;
   flex: none;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: fit-content(60%) minmax(0, 1fr);
   gap: 12px;
   height: 116px;
   padding: 12px;
 }
 .kc-lh header {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto 1fr;
   align-content: space-between;
   align-items: baseline;
   column-gap: 8px;
+  min-width: 152px;
 }
 .kc-lh strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
   color: var(--ink-100);
   font: var(--text-display) var(--font-sans);
   font-weight: 600;
 }
+.kc-lh strong > * {
+  flex: none;
+  margin: 0;
+}
 .kc-lh em {
+  white-space: nowrap;
   color: var(--ink-300);
   font: var(--text-title) var(--font-sans);
   font-style: normal;
@@ -53,8 +64,15 @@
 .kc-lh em[data-tone='down'] {
   color: var(--pnl-down);
 }
+/* 宽只听名字那一行的，这句话自己折行。 */
 .kc-lh p {
-  flex-basis: 100%;
+  display: -webkit-box;
+  grid-column: 1 / -1;
+  width: 0;
+  min-width: 100%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   color: var(--ink-300);
 }
 .kc-lh p span {

@@ -82,7 +82,11 @@ export function ThemeCardsView({
                   highestBoard: text === null ? null : Math.max(2, maxStreak ?? 0),
                   members: theme.members.map((member) => ({
                     ...member,
-                    mark: <StockMark symbol={member.code} theme={theme.name} />,
+                    mark: (
+                      <span className="kc-mark-slot">
+                        <StockMark symbol={member.code} theme={theme.name} />
+                      </span>
+                    ),
                   })),
                 }}
                 index={position + 1}

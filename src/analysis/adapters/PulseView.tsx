@@ -3,7 +3,7 @@ import { useEmphasis } from '@katana-ui/react'
 import { MarketPulse, readCnValue, type MarketPulseProps } from '@katana-ui/react/cn'
 import type { DistributionTone } from '@katana-ui/react/quant'
 import { useLingui } from '@lingui/react/macro'
-import { ArrowDownToLine, ArrowUpToLine, type LucideIcon, Unlink } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpToLine, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Problem } from '../../i18n/problem'
 import { StaleNote } from '../../ui/StaleNote'
@@ -80,7 +80,6 @@ export function PulseView({
       limitUp: marked(ArrowUpToLine, plainLabels.counts.limitUp),
       limitDown: marked(ArrowDownToLine, plainLabels.counts.limitDown),
     },
-    readings: { ...plainLabels.readings, broken: marked(Unlink, plainLabels.readings.broken) },
   }
   const counted = buckets?.some((bucket) => bucket.count !== null && bucket.count > 0) ?? false
   const pulse = (
