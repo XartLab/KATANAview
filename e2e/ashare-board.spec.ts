@@ -386,7 +386,7 @@ test('从模板新建「盘前盘中盘后」：盘前、盘中、盘后三个�
   page.on('pageerror', (error) => errors.push(error.message))
   await openBoard(page, '盘前盘中盘后')
   const pages = pagesOf(page)
-  await expect(pages.getByRole('tab')).toHaveText(['盘前', '盘中', '盘后'])
+  await expect(pages.getByRole('tab')).toHaveText(['盘前', '主线', '盘中', '盘后'])
   // 晚上八点打开，没手动换过页：落在盘后。
   await expect(pages.getByRole('tab', { name: '盘后' })).toHaveAttribute('aria-selected', 'true')
   await expect(tile(page, '收盘一览')).toContainText('昨涨停今天')
@@ -897,13 +897,13 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   await pages.getByRole('tab', { name: '盘中' }).click()
 
   const strip = board(page).getByRole('group', { name: '题材' })
-  const chips = strip.locator('.kc-theme-strip-list button')
+  const chips = strip.locator('.kc-theme-strip-list > button')
   await expect(chips).toHaveCount(2, { timeout: 40_000 })
   // 按涨停只数排：A 两只在前，B 一只在后。
   await expect(chips.nth(0)).toContainText(/模拟题材 A.*2/)
   await expect(chips.nth(1)).toContainText(/模拟题材 B.*1/)
-  // 模拟的板块里没有这两个名字：数字旁边写明是几只涨停票的平均。
-  await expect(chips.nth(0)).toContainText(/\d 只涨停票平均/)
+  // 模拟的板块里没有这两个名字：悬停写明是几只涨停票的平均。
+  await expect(chips.nth(0)).toHaveAttribute('title', /\d 只涨停票的平均/)
 
   await withTab(page, '涨停明细').getByRole('tab', { name: '涨停明细' }).click()
   const replay = tile(page, '连板回放')

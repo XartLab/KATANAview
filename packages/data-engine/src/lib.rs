@@ -10,6 +10,8 @@
 //!
 //! 目录的读写用 `ducklake-storage`（MIT），不自己拼 DuckLake 的 SQL；Parquet 的读写用 Polars 自带的。
 
+#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used))]
+
 pub mod ashare;
 pub mod error;
 pub mod lake;

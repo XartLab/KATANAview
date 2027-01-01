@@ -214,33 +214,33 @@
   font-weight: 600;
 }
 /* 看板的页（#2194 盘前 / 盘中 / 盘后）：放在面板工具条里的一组按钮，选中的反白。 */
+.kc-board-pages-host {
+  display: flex;
+  flex: none;
+  align-self: stretch;
+}
 .kc-board-pages {
   display: flex;
   flex: none;
-  border: 1px solid var(--line-200);
 }
 .kc-board-pages > button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 24px;
+  height: 100%;
   padding: 0 12px;
   border: 0;
   background: none;
-  color: var(--ink-200);
-  font: var(--text-data) var(--font-sans);
+  color: var(--ink-300);
+  font: var(--text-body) var(--font-sans);
   white-space: nowrap;
   cursor: pointer;
-}
-.kc-board-pages > button + button {
-  border-left: 1px solid var(--line-200);
 }
 .kc-board-pages > button:hover {
   color: var(--ink-100);
 }
 .kc-board-pages > button[aria-selected='true'] {
-  background: var(--ink-100);
-  color: var(--bg-000);
+  color: var(--ink-100);
   font-weight: 600;
 }
 /* 工具条上的三个指数。 */

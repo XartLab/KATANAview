@@ -1243,6 +1243,15 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-day-trails.title', message: '主线' }),
+        'cn-day-trails',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-day-trails.reference',
+            message: '哪个题材在领涨、里面哪只最硬，一张图看完，可以拖回任意一刻（时刻来自东方财富盘口异动和涨停池）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-ladder-replay.title', message: '连板回放' }),
         'cn-ladder-replay',
         () =>

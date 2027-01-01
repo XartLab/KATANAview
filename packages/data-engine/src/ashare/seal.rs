@@ -199,7 +199,7 @@ pub fn change(track: Track, next: Point, drop_ratio: f64) -> (Track, Option<Even
         last: Some(next),
         sealed: track.sealed || next.status == Status::Real,
     };
-    let was_real = prev.is_some_and(|p| p.status == Status::Real);
+    let prev_real = prev.filter(|p| p.status == Status::Real);
     let event = |kind, side, amount, before| {
         Some(Event {
             time: next.time,
@@ -213,10 +213,9 @@ pub fn change(track: Track, next: Point, drop_ratio: f64) -> (Track, Option<Even
         if !track.sealed {
             return (next_track, event(EventKind::Seal, side, next.amount, None));
         }
-        if !was_real {
+        let Some(prev) = prev_real else {
             return (next_track, event(EventKind::Reseal, side, next.amount, None));
-        }
-        let prev = prev.expect("was_real");
+        };
         if let (Some(before), Some(now)) = (prev.amount, next.amount)
             && prev.side == Some(side)
             && now < before * drop_ratio
@@ -225,8 +224,7 @@ pub fn change(track: Track, next: Point, drop_ratio: f64) -> (Track, Option<Even
         }
         return (next_track, None);
     }
-    if was_real
-        && let Some(p) = prev
+    if let Some(p) = prev_real
         && let Some(side) = p.side
     {
         return (next_track, event(EventKind::Open, side, None, p.amount));

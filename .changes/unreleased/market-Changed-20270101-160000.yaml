@@ -1,0 +1,4 @@
+project: market
+kind: Changed
+body: '**New Leading Themes page, and a calmer look for the day boards.** Each limit-up stock is one line that lights up from the minute it sealed, grouped by theme with the strongest on top. Drag the time line to take the page back to any minute; open a stock and its price line appears on the same time axis. The full intraday board keeps every tool and sits one tab away. Frames, pills and bold table text are gone from all four pages. Pages, tabs, zoomed tiles and the stock panel now move from where you clicked, and can be interrupted at any time. The theme row opens the theme you pick in place.'
+time: 2027-01-01T16:00:00+08:00
