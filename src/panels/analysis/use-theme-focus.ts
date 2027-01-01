@@ -16,6 +16,7 @@ export type BoardThemes = {
   /** 看的是哪一天（YYYY-MM-DD，北京日期）；还不知道是 null。 */
   day: string | null
   tables: {
+    day?: string | null
     today: BoardTable
     previous: BoardTable
     pools: readonly BoardTable[]
@@ -61,6 +62,7 @@ export function useThemeFocus(name: string, tradeDate: string, enabled: boolean)
   )
   const tables = useMemo(
     () => ({
+      day,
       today,
       previous,
       pools: [up, broken, down, last],

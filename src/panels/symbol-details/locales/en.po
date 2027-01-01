@@ -143,23 +143,13 @@ msgstr "Keltner short"
 msgid "Keltner 长期"
 msgstr "Keltner long"
 
-#: src/panels/symbol-details/SequenceNav.tsx
 #: src/panels/symbol-details/StockPreview.tsx
 msgid "上一只"
 msgstr "Previous symbol"
 
-#: src/panels/symbol-details/SequenceNav.tsx
-msgid "上一只（[）"
-msgstr "Previous symbol ([)"
-
-#: src/panels/symbol-details/SequenceNav.tsx
 #: src/panels/symbol-details/StockPreview.tsx
 msgid "下一只"
 msgstr "Next symbol"
-
-#: src/panels/symbol-details/SequenceNav.tsx
-msgid "下一只（]）"
-msgstr "Next symbol (])"
 
 #: src/panels/symbol-details/StockPreview.tsx
 msgid "个股预览"
@@ -366,10 +356,6 @@ msgstr "Switch symbols in \"{0}\""
 #: src/panels/symbol-details/StockPreview.tsx
 msgid "在「{0}」里按左右键或 J、K 翻，回车在联动图表里打开，Esc 关闭"
 msgstr "Use the arrow keys or J and K to move through \"{0}\", Enter to open in the linked chart, Esc to close"
-
-#: src/panels/symbol-details/SequenceNav.tsx
-msgid "在「{name}」里切换品种"
-msgstr "Switch symbols in \"{name}\""
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "在「连接 › A 股数据源」指一个有盘口的源"
@@ -662,14 +648,6 @@ msgstr "The order book is not live; the numbers are the last received"
 #: src/panels/symbol-details/SealLine.tsx
 msgid "盘口没在实时推送，这是用断开前最后收到的盘口算的，现在可能已经变了"
 msgstr "The order book is not live: this comes from the last book received before it disconnected and may have changed since"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "笔记"
-msgstr "Note"
-
-#: src/panels/symbol-details/SequenceNav.tsx
-msgid "第 {at} / {total} 只"
-msgstr "{at} of {total}"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx

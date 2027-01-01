@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: Move emergency stop access out of the permanent header. It remains available in Run Center and modal dialogs.
+time: 2027-01-01T15:41:59.7741465+08:00

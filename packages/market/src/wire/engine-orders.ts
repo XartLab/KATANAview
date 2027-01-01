@@ -37,6 +37,7 @@ export const engineOrderAmendSchema = z
     type: z.literal('order.amend'),
     instance_id: instanceId,
     client_order_id: clientOrderId,
+    request_id: clientOrderId.optional(),
     qty: decimal.optional(),
     price: decimal.optional(),
     stop_price: decimal.optional(),

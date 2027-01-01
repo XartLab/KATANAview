@@ -135,6 +135,7 @@ const ok = (data: unknown[]) => JSON.stringify({ code: '0', msg: '', data })
 const failure = () => JSON.stringify({ code: '50011', msg: 'Too Many Requests', data: [] })
 
 export type FakeOkxOptions = {
+  restNow?: () => number
   /** 24 小时行情；不给用 FAKE_TICKERS（别的测试用的那份）。体检的跨口径检查要行情与 K 线口径一致，自己给一份。 */
   tickers?: Readonly<Record<'SPOT' | 'SWAP', readonly OkxTicker[]>>
   /** 模拟盘（请求带 x-simulated-trading: 1）的品种目录；不给与实盘同一份，null 是读不到（#3546）。 */
@@ -157,7 +158,8 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
   const server: Server = createServer((req, res) => handle(req, res))
   let refusals = 0
   // 真规则：超了照真的 OKX 一样拒绝（表里没有的接口直接报错，逼着先去查官方文档）
-  const meter = createRateMeter(OKX_RULES.demo)
+  const meter = createRateMeter(OKX_RULES.demo, { now: options.restNow })
+  const connects = createRateMeter(OKX_RULES.demo)
   const limited: string[] = []
   function overLimit(req: IncomingMessage, path: string, query: Record<string, string>, sent: string): boolean {
     let body: unknown
@@ -182,7 +184,7 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
         refusals -= 1
         return done(false, 503)
       }
-      if (meter.spend('WS connect', { user: '' }).ok) return done(true)
+      if (connects.spend('WS connect', { user: '' }).ok) return done(true)
       limited.push('connects')
       done(false, 429)
     },

@@ -335,7 +335,7 @@ test('J06 窄账户栏用滚轮横移，能看全风险管理再返回仓位', a
     .getByRole('region', { name: '模拟盘', exact: true })
     .getByRole('button', { name: '开户', exact: true })
     .click()
-  await page.setViewportSize({ width: 920, height: 790 })
+  await page.setViewportSize({ width: 874, height: 790 })
   const tabs = page.getByRole('tablist', { name: '账户明细' })
   await expect(tabs).toHaveAttribute('data-more-right', '')
   await tabs.hover()

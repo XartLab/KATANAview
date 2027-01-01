@@ -1341,9 +1341,14 @@ function sourceChart(layout: WorkspaceLayout, first: PanelInstance | undefined):
 const chartLike = (chart: PanelInstance, source: PanelInstance | undefined): PanelInstance =>
   source?.symbol ? { ...chart, symbol: source.symbol, config: source.config } : chart
 
-/** 这张图有没有自己的东西：改过名、画过线的一律算有。 */
+/** 这张图有没有自己的东西：设置过联动组、改过名、画过线的一律算有。 */
 function isSpareChart(chart: PanelInstance, staying: readonly PanelInstance[]): boolean {
-  if (chart.title || Object.values(chart.drawings ?? {}).some((drawings) => drawings.length > 0)) return false
+  if (
+    chart.group !== null ||
+    chart.title ||
+    Object.values(chart.drawings ?? {}).some((drawings) => drawings.length > 0)
+  )
+    return false
   if (chart.symbol === null) return true
   const config = JSON.stringify(chart.config)
   return staying.some((other) => other.symbol === chart.symbol && JSON.stringify(other.config) === config)
