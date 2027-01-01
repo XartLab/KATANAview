@@ -40,6 +40,8 @@ const ISOLATED = [
   'src/analysis/script/study-rerun.test.ts',
   'src/analysis/board-density-catalog.test.tsx',
   'src/analysis/ladder-replay-catalog.test.tsx',
+  // vi.mock('./use-size')：共用 worker 里别的文件先导过视图或 use-size 时 mock 不生效，导致 SSR 尺寸恒为 0。
+  'src/analysis/adapters/keyboard-order.test.tsx',
   'src/workspace/log-writes.test.ts',
   'src/workspace/store.test.ts',
   // 换掉全局 window、document 测拖动的指针跟踪（#2280）；共用 worker 里别的文件留下的全局状态让它在 CI 上红（run 45082693842）。

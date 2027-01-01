@@ -66,10 +66,13 @@ describe('键盘焦点阅读顺序（RC-08）', () => {
         />
       </I18nProvider>,
     )
+    expect(html).toContain('<svg width="480" height="280">')
     const chartMatch = html.match(/<div class="kc-bq-chart"[\s\S]*?<\/svg>([\s\S]*?)<\/div>/)
     expect(chartMatch).not.toBeNull()
     const inner = chartMatch![1]!
     const buttons = [...inner.matchAll(/<button[^>]*class="(kc-bq-name|kc-bq-corner)"[^>]*>/g)]
+    expect(buttons.filter((m) => m[1] === 'kc-bq-corner')).toHaveLength(4)
+    expect(buttons.filter((m) => m[1] === 'kc-bq-name').length).toBeGreaterThanOrEqual(4)
     expect(buttons.length).toBeGreaterThanOrEqual(6)
 
     const boxes: Box[] = buttons.map((m) => {
@@ -134,6 +137,8 @@ describe('键盘焦点阅读顺序（RC-08）', () => {
         />
       </I18nProvider>,
     )
+    expect(html).toContain('<svg width="480" height="280">')
+    expect(html).toContain('class="kc-ns-plot"')
     const sliders = [...html.matchAll(/class="kc-ns-grip" data-axis="(x|y)" role="slider"/g)].map((m) => m[1])
     expect(sliders).toEqual(['y', 'x'])
   })
