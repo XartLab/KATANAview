@@ -28421,6 +28421,10 @@ msgstr "Script worker"
 msgid "脚本已在别处修改，请先导出当前内容"
 msgstr "Script changed elsewhere. Export your edits first."
 
+#: src/analysis/script/client.ts
+msgid "脚本引擎加载失败"
+msgstr "Failed to load script engine"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.scriptScreener.title"

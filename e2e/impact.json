@@ -38,6 +38,7 @@
     "e2e/backup-import.spec.ts",
     "e2e/book-trade-confirm.spec.ts",
     "e2e/brief-focus.spec.ts",
+    "e2e/chart-script-engine-recovery.spec.ts",
     "e2e/close-pipeline.spec.ts",
     "e2e/compact-account-panel.spec.ts",
     "e2e/connect-from-empty.spec.ts",

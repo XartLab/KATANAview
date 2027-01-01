@@ -28421,6 +28421,10 @@ msgstr "脚本 Worker"
 msgid "脚本已在别处修改，请先导出当前内容"
 msgstr "脚本已在别处修改，请先导出当前内容"
 
+#: src/analysis/script/client.ts
+msgid "脚本引擎加载失败"
+msgstr "脚本引擎加载失败"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.scriptScreener.title"
