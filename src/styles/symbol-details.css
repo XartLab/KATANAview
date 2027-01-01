@@ -31,14 +31,6 @@
   padding-block: var(--space-3);
   background: var(--kc-surface);
 }
-.kc-sd-summary .k-syminfo-symbol,
-.kc-sd-summary .k-syminfo-price {
-  color: var(--k-content-primary-foreground);
-  font-weight: 600;
-}
-.kc-sd-summary .k-syminfo-symbol {
-  font-size: 16px;
-}
 .kc-sd-meta {
   order: 1;
   display: flex;
@@ -49,23 +41,10 @@
 .kc-sd-meta:empty {
   display: none;
 }
-.kc-sd-meta .k-tag {
-  border-radius: var(--radius-pill);
-}
 .kc-sd-summary .k-syminfo-quote {
   order: 2;
   flex: none;
   column-gap: var(--space-2);
-}
-.kc-sd-summary .k-syminfo-price {
-  font-size: 24px;
-  line-height: 1.25;
-  letter-spacing: normal;
-}
-.kc-sd-summary .k-syminfo-change,
-.kc-sd-summary .k-syminfo-pct {
-  font-size: 15px;
-  font-weight: 600;
 }
 .kc-sd-summary .k-syminfo-footer {
   order: 3;
@@ -75,20 +54,11 @@
 .kc-sd-summary .is-missing-change [data-slot='change-text'] {
   display: none;
 }
-.kc-sd-summary [data-tone] > span:first-child {
-  font-size: var(--text-caption-size);
-}
 .kc-sd-section {
   display: flex;
   flex: none;
   flex-direction: column;
   gap: var(--space-2);
-}
-.kc-sd .k-keystats-title,
-.kc-sd-section h4 {
-  margin: 0;
-  color: var(--ink-100);
-  font: 600 14px/20px var(--font-sans);
 }
 .kc-sd-empty {
   display: flex;
@@ -113,70 +83,17 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-2);
 }
-.kc-sd .k-perf-cell {
-  flex-direction: column-reverse;
-  min-height: 40px;
-  padding-block: var(--space-1);
-  background: var(--k-container-secondary-background);
-}
-.kc-sd .k-perf-cell[data-tone='up'] {
-  background: color-mix(in srgb, var(--pnl-up) var(--sd-heat, 12%), transparent);
-}
-.kc-sd .k-perf-cell[data-tone='down'] {
-  background: color-mix(in srgb, var(--pnl-down) var(--sd-heat, 12%), transparent);
-}
-.kc-sd .k-keystats-title {
-  margin-bottom: var(--space-2);
-}
-.kc-sd .kc-sd-card .k-keystats-row {
-  grid-template-columns: minmax(0, 1fr);
+.kc-sd .k-keystats-row {
   display: grid;
-  gap: var(--space-1);
-}
-.kc-sd .kc-sd-card .kc-sd-toggle {
-  position: absolute;
-  inset-inline: 0;
-  margin-inline: auto;
-  bottom: -11px;
-  height: 22px;
-  min-height: 0;
-  width: 44px;
-  justify-content: center;
-  padding: 0;
-  border: 1px solid var(--k-separable-tertiary-borderColor);
-  border-radius: var(--radius-pill);
-  background: var(--kc-surface);
-}
-.kc-sd-card:has(.kc-sd-toggle) {
-  margin-bottom: var(--space-3);
-  padding-bottom: var(--space-4);
-}
-.kc-sd-card,
-.kc-sd .k-keystats-grid {
-  position: relative;
-  display: grid;
-  min-width: 0;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
-  border: 1px solid var(--k-separable-tertiary-borderColor);
-  border-radius: var(--radius-overlay);
-  padding: var(--space-2) var(--space-3);
 }
-.kc-sd .k-keystats .k-keystats-item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+.kc-sd .k-keystats-item {
   justify-content: space-between;
-  column-gap: var(--space-2);
+  flex-wrap: wrap;
 }
-.kc-sd .k-keystats dd {
-  text-align: right;
-  margin: 0 0 0 auto;
-}
-.kc-sd .k-keystats dt,
-.kc-sd .k-keystats-value {
-  font-size: var(--text-body);
-  line-height: 20px;
+.kc-sd [data-slot='rating-detail'] {
+  overflow: auto;
 }
 .kc-sd .k-syminfo-ranges {
   grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
@@ -292,108 +209,4 @@
 }
 .kc-sd-frame > .kc-sd {
   height: auto;
-}
-
-.kc-sd .kc-sd-headline {
-  border: none;
-  border-radius: var(--radius-overlay);
-  background: color-mix(in srgb, var(--series-4) 22%, var(--kc-surface));
-}
-.kc-sd-headline [data-slot='alert-title'] {
-  color: var(--series-4);
-}
-.kc-sd-headline [data-slot='alert-description'] {
-  color: var(--ink-100);
-  overflow-wrap: anywhere;
-}
-.kc-sd-headline a:hover {
-  text-decoration: underline;
-}
-.kc-sd-headline .k-btn {
-  justify-self: start;
-  padding: 0;
-}
-
-/* TradingView OKX:BTCUSDT.P，2027-01-02。品种头下方是表现、季节性和技术指标。 */
-.kc-sd .kc-sd-period {
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-}
-.kc-sd-rating .k-rating {
-  margin-inline: auto;
-  max-width: 160px;
-}
-.kc-sd .kc-sd-rating .kc-sd-toggle {
-  width: max-content;
-  padding-inline: var(--space-2);
-  font-size: var(--text-caption-size);
-}
-.kc-sd-rating [data-slot='rating-detail'] {
-  overflow: auto;
-}
-.kc-sd[data-market='crypto'] .k-perf-cell {
-  height: 40px;
-  gap: 0;
-}
-.kc-sd[data-market='crypto'] .k-perf-label {
-  line-height: 16px;
-  font-size: var(--text-caption-size);
-}
-.kc-sd[data-market='crypto'] .k-syminfo-head {
-  padding-block: var(--space-3);
-}
-.kc-sd[data-market='crypto'] .k-syminfo-footer {
-  color: var(--ink-300);
-  font-size: var(--text-body);
-}
-
-.kc-sd .k-perf-cell[data-key='1W'] {
-  --sd-heat: var(--sd-1W);
-}
-
-.kc-sd .k-perf-cell[data-key='1M'] {
-  --sd-heat: var(--sd-1M);
-}
-
-.kc-sd .k-perf-cell[data-key='3M'] {
-  --sd-heat: var(--sd-3M);
-}
-
-.kc-sd .k-perf-cell[data-key='6M'] {
-  --sd-heat: var(--sd-6M);
-}
-
-.kc-sd .k-perf-cell[data-key='YTD'] {
-  --sd-heat: var(--sd-YTD);
-}
-
-.kc-sd .k-perf-cell[data-key='1Y'] {
-  --sd-heat: var(--sd-1Y);
-}
-
-.kc-sd-extra > button {
-  width: 100%;
-  background: var(--k-container-secondary-background);
-  border-radius: var(--radius-control);
-  padding-inline: var(--space-3);
-}
-.kc-sd-rating .k-rating-zone {
-  stroke-width: 7;
-  stroke-linecap: round;
-  opacity: 1;
-}
-.kc-sd-rating .k-rating-zone.is-z3,
-.kc-sd-rating .k-rating-zone.is-z4 {
-  stroke: var(--series-2);
-}
-.kc-sd-rating .k-rating-word {
-  font-size: 20px;
-}
-.kc-sd[data-market='crypto'] .k-seasonal {
-  --series-1: var(--pnl-up);
-  --series-2: var(--series-5);
-}
-.kc-sd[data-market='crypto'] .k-seasonal-line {
-  stroke-width: 1.25;
-  opacity: 1;
 }

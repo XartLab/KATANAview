@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useMemo, useState, type ReactNode, type CSSProperties, type KeyboardEvent } from 'react'
+import { useMemo, useState, type ReactNode, type KeyboardEvent } from 'react'
 import type { Datafeed } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
@@ -14,7 +14,7 @@ import '../../styles/symbol-details.css'
 import { assetName } from '../../ui/AssetIcon'
 import { Badges } from '../../ui/Badges'
 import { Tag } from '@katana-ui/react'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@katana-ui/react'
+import { Card, CardTitle, CardDescription, Collapsible, CollapsibleContent, CollapsibleTrigger } from '@katana-ui/react'
 import { SeasonalChart, seasonalSeries } from '@katana-ui/react/quant'
 import { zoneOffsetLabel } from '../../time/zone'
 import { formatDayMinute } from '../../time/format'
@@ -233,7 +233,7 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
         <MarketDetails crypto={crypto}>
           {crypto && <QuoteStats volume={volume} instrument={instrument} quote={quote} now={source.now()} />}
           <section className="kc-sd-section" aria-label={t`价格区间`}>
-            <h4>{t`价格区间`}</h4>
+            <CardTitle role="heading" aria-level={4}>{t`价格区间`}</CardTitle>
             {ranges ? (
               <div className="k-syminfo-ranges">
                 {[
@@ -277,8 +277,8 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
           )}
           {stock && <FinancialsSection ctx={ctx} symbol={symbol} source={source} />}
           <section className="kc-sd-section">
-            <h4>{t`概览`}</h4>
-            <div className="kc-sd-card">
+            <CardTitle role="heading" aria-level={4}>{t`概览`}</CardTitle>
+            <Card>
               <KeyStats
                 layout="inline"
                 title={t`交易规格`}
@@ -297,7 +297,7 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
                   specs,
                 ]}
               />
-            </div>
+            </Card>
           </section>
           <NoSourceLine
             ctx={ctx}
@@ -318,7 +318,7 @@ function MarketDetails({ crypto, children }: { crypto: boolean; children: ReactN
   const { t } = useLingui()
   if (!crypto) return <>{children}</>
   return (
-    <Collapsible className="kc-sd-extra">
+    <Collapsible as={Card} slot="card">
       <CollapsibleTrigger>{t`市场数据与交易规格`}</CollapsibleTrigger>
       <CollapsibleContent bare>
         <div className="kc-sd-body">{children}</div>
@@ -371,18 +371,20 @@ function StatsCard({ items, reason }: { items: KeyStatItem[]; reason?: string | 
   const title = t`关键统计`
   return (
     <Collapsible defaultOpen className="kc-sd-section" data-testid="sd-stats">
-      <h4>{title}</h4>
-      <div className="kc-sd-card">
+      <CardTitle role="heading" aria-level={4}>
+        {title}
+      </CardTitle>
+      <Card>
         <KeyStats layout="inline" title={title} items={items.slice(0, 2)} />
         {items.length > 2 && (
           <>
             <CollapsibleContent bare>
               <KeyStats layout="inline" title={t`更多统计`} items={items.slice(2)} />
             </CollapsibleContent>
-            <CollapsibleTrigger className="kc-sd-toggle" aria-label={t`展开或收起关键统计`} />
+            <CollapsibleTrigger aria-label={t`展开或收起关键统计`}>{t`更多统计`}</CollapsibleTrigger>
           </>
         )}
-      </div>
+      </Card>
       {reason && <p className="kc-sd-empty">{reason}</p>}
     </Collapsible>
   )
@@ -434,7 +436,7 @@ function LimitUpSection({ info }: { info: CnLimitUpInfo }) {
     }).format(at)
   return (
     <section className="kc-sd-section" aria-label={t`涨停与题材`} data-testid="sd-limit-up">
-      <h4>{t`涨停与题材`}</h4>
+      <CardTitle role="heading" aria-level={4}>{t`涨停与题材`}</CardTitle>
       {info.status === 'ready' && info.row ? (
         <div className="kc-sd-limit">
           <p className="kc-sd-limit-head">
@@ -480,8 +482,8 @@ function Seasonality({ daily, ashare }: { daily: DailyBars; ashare: boolean }) {
   if (years.length < 2) return null
   return (
     <section className="kc-sd-section" aria-label={t`季节性`}>
-      <h4>{t`季节性`}</h4>
-      <Collapsible open={expanded} onOpenChange={setExpanded} className="kc-sd-card kc-sd-rating">
+      <CardTitle role="heading" aria-level={4}>{t`季节性`}</CardTitle>
+      <Collapsible open={expanded} onOpenChange={setExpanded} as={Card} slot="card">
         <SeasonalChart
           years={years}
           height={expanded ? 300 : 160}
@@ -500,9 +502,9 @@ function Seasonality({ daily, ashare }: { daily: DailyBars; ashare: boolean }) {
           }}
         />
         <CollapsibleContent bare>
-          <span className="kc-sd-period">{t`按日线收盘价对比历年累计涨跌幅`}</span>
+          <CardDescription>{t`按日线收盘价对比历年累计涨跌幅`}</CardDescription>
         </CollapsibleContent>
-        <CollapsibleTrigger className="kc-sd-toggle">{expanded ? t`收起季节性` : t`更多季节性`}</CollapsibleTrigger>
+        <CollapsibleTrigger>{expanded ? t`收起季节性` : t`更多季节性`}</CollapsibleTrigger>
       </Collapsible>
     </section>
   )
@@ -518,11 +520,10 @@ function DailyRating({ daily }: { daily: DailyBars }) {
   if (!rating || rating.all.score === null) return null
   return (
     <section className="kc-sd-section" aria-label={t`技术指标`}>
-      <h4>
-        {t`技术指标`} <span className="kc-sd-period">{t`日线`}</span>
-      </h4>
-      <Collapsible className="kc-sd-card kc-sd-rating">
+      <CardTitle role="heading" aria-level={4}>{t`技术指标 · 日线`}</CardTitle>
+      <Collapsible as={Card} slot="card">
         <RatingGauge
+          className="mx-auto"
           label={t`日线技术评级`}
           score={rating.all.score}
           zones={[t`强偏空`, t`偏空`, t`中性`, t`偏多`, t`强偏多`]}
@@ -530,7 +531,7 @@ function DailyRating({ daily }: { daily: DailyBars }) {
         <CollapsibleContent bare>
           <RatingBreakdown items={rating.items} open={open} onOpenChange={setOpen} />
         </CollapsibleContent>
-        <CollapsibleTrigger className="kc-sd-toggle">{t`技术指标明细`}</CollapsibleTrigger>
+        <CollapsibleTrigger>{t`技术指标明细`}</CollapsibleTrigger>
       </Collapsible>
     </section>
   )
@@ -547,17 +548,13 @@ function PerformanceSection({ daily, last, crypto }: { crypto: boolean; daily: D
     '1Y': t`1 年`,
   }
   const result = daily.state === 'ready' ? performanceOf(daily.bars, last, daily.at) : null
-  // OKX BTCUSDT.P 参考图（2027-01-02）中接近平盘的底色约 12%，跌幅最大的格子约 30%。
-  const maxChange = Math.max(...PERIODS.map((period) => Math.abs(result?.[period] ?? 0)))
-  const heat = Object.fromEntries(
-    PERIODS.map((period) => [
-      `--sd-${period}`,
-      `${12 + (maxChange ? 18 * Math.sqrt(Math.abs(result?.[period] ?? 0) / maxChange) : 0)}%`,
-    ]),
-  ) as CSSProperties
   return (
-    <section className="kc-sd-section" aria-label={t`品种区间涨跌`} style={heat}>
-      <h4 title={last === null ? t`区间涨跌 · 收盘价相对期初前收` : t`区间涨跌 · 最新价相对期初前收`}>{t`表现`}</h4>
+    <section className="kc-sd-section" aria-label={t`品种区间涨跌`}>
+      <CardTitle
+        role="heading"
+        aria-level={4}
+        title={last === null ? t`区间涨跌 · 收盘价相对期初前收` : t`区间涨跌 · 最新价相对期初前收`}
+      >{t`表现`}</CardTitle>
       <PerformanceStrip
         label={t`品种区间涨跌`}
         items={PERIODS.map((period) => ({
@@ -620,7 +617,7 @@ function DepthSection({
   const { t } = useLingui()
   const depth = useDepthBook(feed, symbol, true)
   const [by, setBy] = useState<'qty' | 'amount'>('qty')
-  const heading = <h4>{t`五档与封单`}</h4>
+  const heading = <CardTitle role="heading" aria-level={4}>{t`五档与封单`}</CardTitle>
   if (depth.state !== 'ready')
     return (
       <section className="kc-sd-section" aria-label={t`五档与封单`} data-testid="sd-depth" data-state="loading">
@@ -689,7 +686,7 @@ function FinancialsSection({ ctx, symbol, source }: { ctx: PanelContext; symbol:
   const data = useFinancials(symbol, source.now)
   return (
     <section className="kc-sd-section is-financials" aria-label={t`财务`} data-testid="sd-financials">
-      <h4>{t`财务`}</h4>
+      <CardTitle role="heading" aria-level={4}>{t`财务`}</CardTitle>
       <FinAiProvider openDialog={ctx.openDialog}>
         <FinancialsView
           rows={data.rows}

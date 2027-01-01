@@ -541,7 +541,10 @@ test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#272
     await expect(details.getByText('按日线收盘价对比历年累计涨跌幅')).toBeVisible()
     await details.getByRole('button', { name: '收起季节性' }).click()
     const technical = details.getByRole('region', { name: '技术指标', exact: true })
-    await expect(technical.locator('.k-rating-word')).toBeVisible()
+    await expect(technical.locator('[data-slot="card"] .k-rating-word')).toBeVisible()
+    await expect(
+      details.getByRole('region', { name: '季节性' }).locator('[data-slot="card"] [data-slot="seasonal-chart"]'),
+    ).toBeVisible()
     const more = technical.getByRole('button', { name: '技术指标明细' })
     await more.click()
     await expect(technical.locator('[data-slot="rating-detail"]')).toBeVisible()

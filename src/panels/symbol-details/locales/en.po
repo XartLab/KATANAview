@@ -464,6 +464,10 @@ msgid "技术指标"
 msgstr ""
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "技术指标 · 日线"
+msgstr ""
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "技术指标明细"
 msgstr ""
 
@@ -536,10 +540,6 @@ msgstr "Daily bars"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "日内"
-msgstr ""
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "日线"
 msgstr ""
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
