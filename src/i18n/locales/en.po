@@ -25755,6 +25755,10 @@ msgstr "Broken limit-ups from the weakest change up, to see where money is lost"
 msgid "炸过"
 msgstr "Opened"
 
+#: src/analysis/adapters/MainlineView.tsx
+msgid "炸过 {opens} 次"
+msgstr ""
+
 #: src/analysis/adapters/LadderHero.tsx
 msgid "炸过板，当时是否封住不明"
 msgstr ""
