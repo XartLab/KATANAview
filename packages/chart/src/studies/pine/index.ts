@@ -4,13 +4,7 @@ import { pineStudy } from './adapter'
 import { EAGER_STANDARD_MODULES } from './catalog'
 import { communityStudy, loadCommunityStudies } from './community'
 import { createLazyPineGroup } from './lazy'
-import {
-  PATTERN_META,
-  PINE_COMMUNITY,
-  PINE_STANDARD_META,
-  type LazyStandardId,
-  type PatternId,
-} from './meta'
+import { PATTERN_META, PINE_COMMUNITY, PINE_STANDARD_META, type LazyStandardId, type PatternId } from './meta'
 
 export { PINE_CATALOG } from './meta'
 

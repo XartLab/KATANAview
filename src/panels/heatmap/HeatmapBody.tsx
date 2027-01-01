@@ -42,7 +42,6 @@ import { canvasFont } from '../kit/paint/canvas-font'
 // 热力图主体（主线程这一半）：热力、线、气泡与坐标轴都画在自己的画布上，在画图 Worker 里（heatmap-painter.ts）。
 // 这里算画法参数、显示状态，把滚轮、指针、双击转过去。
 
-
 const INITIAL: HeatmapStatus = {
   ready: false,
   live: false,

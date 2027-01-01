@@ -2,14 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { studyDef } from '@katanaview/chart'
 import { catalogs } from '../../../i18n/i18n'
-import {
-  INDICATOR_CATEGORIES,
-  INDICATORS,
-  PRESETS,
-  indicatorDef,
-  presetsFor,
-  searchIndicators,
-} from './indicators'
+import { INDICATOR_CATEGORIES, INDICATORS, PRESETS, indicatorDef, presetsFor, searchIndicators } from './indicators'
 import { requirementOf } from './indicator-needs'
 import { layerDef, layerInputs, studyLabel, studySpecs } from './studies'
 

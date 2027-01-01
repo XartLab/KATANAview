@@ -44,7 +44,11 @@ type Deps = {
 
 const changeOf = (alert: PriceAlert, widget: PanelInstance) =>
   cachedFollowWatch
-    ? cachedFollowWatch(alert as PriceAlert & { watch: AlertWatch }, widget, widget.config.settings.priceScale === 'log')
+    ? cachedFollowWatch(
+        alert as PriceAlert & { watch: AlertWatch },
+        widget,
+        widget.config.settings.priceScale === 'log',
+      )
     : null
 
 export function followAlerts({
@@ -97,7 +101,9 @@ export function followAlerts({
   let looked: readonly unknown[] = []
   const later = () => {
     const { book, link } = mirror.get()
-    const watched = book.alerts.flatMap((alert) => (alert.watch ? [alert, controller.ownWidget(alert.watch.panel)] : []))
+    const watched = book.alerts.flatMap((alert) =>
+      alert.watch ? [alert, controller.ownWidget(alert.watch.panel)] : [],
+    )
     if (watched.length > 0 && !cachedFollowWatch) {
       void loadFollowWatch().then(
         () => {
