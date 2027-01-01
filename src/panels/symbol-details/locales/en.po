@@ -7,11 +7,6 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
-#. placeholder {0}: new Date(daily.at).toISOString().slice(0, 16).replace('T', ' ')
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid " · 截至 {0} UTC"
-msgstr ""
-
 #. placeholder {0}: symbols.length
 #: src/panels/symbol-details/StockPreview.tsx
 msgid "— / {0}"
@@ -139,6 +134,10 @@ msgstr "Five-level order book"
 msgid "交易状态"
 msgstr "Trading status"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "交易规格"
+msgstr ""
+
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "今天（{day}）没有 1 分钟 K 线（盘前、休市日，或数据源不提供分钟线）"
 msgstr "No 1-minute bars for today ({day}): pre-market, market holiday, or the source has none."
@@ -222,10 +221,13 @@ msgstr "Close preview"
 msgid "最低"
 msgstr "Low"
 
-#. placeholder {0}: formatPrice(tickSizeOf(instrument, source.now()), precision)
-#. placeholder {1}: instrument.quote
+#. placeholder {0}: formatMonthDayMinute(updated)
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "最小变动价位 {0} {1}"
+msgid "最后更新于 {0}"
+msgstr ""
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "最小变动价位"
 msgstr ""
 
 #. placeholder {0}: candles.length
@@ -356,15 +358,7 @@ msgid "总市值"
 msgstr "Market cap"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "成交量"
-msgstr "Volume"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "成交量单位未知"
-msgstr ""
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "成交量对比"
+msgid "成交量 · {date} {state}"
 msgstr ""
 
 #: src/panels/symbol-details/PreviewPane.tsx
@@ -439,10 +433,6 @@ msgstr "Daily bars"
 msgid "日内"
 msgstr ""
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "日成交量"
-msgstr ""
-
 #: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "昨收"
@@ -493,10 +483,6 @@ msgstr "Loading limit-up reasons…"
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "正在取财务报表…"
 msgstr "Loading financial statements…"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "此前 30 个交易日均量"
-msgstr ""
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "没在涨停或跌停价上"
@@ -562,6 +548,10 @@ msgstr "The order book is not live; the numbers are the last received"
 msgid "盘口没在实时推送，这是用断开前最后收到的盘口算的，现在可能已经变了"
 msgstr "The order book is not live: this comes from the last book received before it disconnected and may have changed since"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "类型"
+msgstr ""
+
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "绩效"
 msgstr "Performance"
@@ -575,7 +565,7 @@ msgid "股"
 msgstr "Shares"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "行情"
+msgid "表现"
 msgstr ""
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx

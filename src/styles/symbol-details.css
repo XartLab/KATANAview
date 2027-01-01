@@ -4,10 +4,10 @@
 .kc-sd {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-5);
   height: 100%;
   overflow-y: auto;
-  padding: 8px var(--inset-x) 12px;
+  padding: var(--space-4);
   background: var(--kc-surface);
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
@@ -15,46 +15,77 @@
 .kc-sd-body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-5);
   flex: none;
 }
 .kc-sd-summary {
   flex: none;
+  display: grid;
+  grid-template-areas: 'identity' 'market' 'quote' 'stamp';
+  grid-template-columns: minmax(0, 1fr);
+}
+.kc-sd-summary .k-syminfo {
+  display: contents;
+}
+.kc-sd-summary .k-syminfo-head {
+  grid-area: identity;
+}
+.kc-sd-summary .k-syminfo-symbol,
+.kc-sd-summary .k-syminfo-price {
+  color: var(--k-content-primary-foreground);
+  font-weight: 600;
+}
+.kc-sd-summary .k-syminfo-symbol {
+  font-size: 16px;
+}
+.kc-sd-meta {
+  grid-area: market;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+}
+.kc-sd-meta:empty {
+  display: none;
+}
+.kc-sd-meta .k-tag {
+  border-radius: var(--radius-pill);
+}
+.kc-sd-summary .k-syminfo-quote {
+  grid-area: quote;
+  column-gap: var(--space-2);
+}
+.kc-sd-summary .k-syminfo-price {
+  font-size: 24px;
+  line-height: 1.25;
+  letter-spacing: normal;
+}
+.kc-sd-summary .k-syminfo-change,
+.kc-sd-summary .k-syminfo-pct {
+  font-size: 15px;
+  font-weight: 600;
+}
+.kc-sd-summary .k-syminfo-footer {
+  grid-area: stamp;
+  margin-top: var(--space-1);
 }
 .kc-sd-summary .is-missing-change [data-slot='change-text'] {
   display: none;
 }
-/* 组件库的涨跌箭头是 0.8em，小字号下掉到 10px 以下。 */
 .kc-sd-summary [data-tone] > span:first-child {
   font-size: var(--text-caption-size);
 }
-.kc-sd-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  font: var(--text-caption) var(--font-sans);
-  color: var(--ink-300);
-}
-.kc-sd-meta [data-slot='symbol-note'] {
-  margin-inline-start: auto;
-}
-.kc-sd-delay {
-  color: var(--signal-amber);
-  white-space: nowrap;
-}
-
 .kc-sd-section {
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-2);
 }
+.kc-sd .k-keystats-title,
 .kc-sd-section h4 {
   margin: 0;
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-  font-weight: 600;
+  color: var(--ink-100);
+  font: 600 14px/20px var(--font-sans);
 }
 .kc-sd-empty {
   display: flex;
@@ -75,14 +106,47 @@
 }
 
 .kc-sd [data-slot='performance-strip'] {
-  display: grid;
   grid-auto-flow: row;
-  grid-template-columns: repeat(auto-fit, minmax(min(84px, 100%), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.kc-sd .k-perf-cell {
+  flex-direction: column-reverse;
+  background: var(--k-container-secondary-background);
+}
+.kc-sd .k-perf-cell[data-tone='up'] {
+  background: color-mix(in srgb, var(--pnl-up) 12%, transparent);
+}
+.kc-sd .k-perf-cell[data-tone='down'] {
+  background: color-mix(in srgb, var(--pnl-down) 12%, transparent);
+}
+.kc-sd .k-keystats-title {
+  margin-bottom: var(--space-2);
 }
 .kc-sd .k-keystats-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr));
+  gap: var(--space-1);
+  border: 1px solid var(--k-separable-tertiary-borderColor);
+  border-radius: var(--radius-overlay);
+  padding: var(--space-2) var(--space-3);
 }
-
+.kc-sd .k-keystats-grid .k-keystats-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: var(--space-2);
+}
+.kc-sd .k-keystats-grid dd {
+  margin: 0 0 0 auto;
+}
+.kc-sd .k-keystats-grid dt,
+.kc-sd .k-keystats-value {
+  font-size: var(--text-body);
+  line-height: 20px;
+}
+.kc-sd .k-syminfo-ranges {
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+}
 /* 五档与封单（#2168）：卖盘在上、买盘在下，一行「档名 价 量」；涨跌色走 --pnl-up / --pnl-down（A 股红涨绿跌由 token 定）。 */
 .kc-sd-book {
   display: grid;
@@ -181,17 +245,6 @@
   height: 100%;
   background: var(--kc-surface);
 }
-/* 两行区间的报价卡加一组统计约 20rem。更矮的面板仍可整页滚动。 */
-@container symbol-details (min-height: 20rem) {
-  .kc-sd {
-    overflow: hidden;
-  }
-  .kc-sd-body {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-  }
-}
 .kc-sd-frame:focus {
   outline: 0;
 }
@@ -207,30 +260,22 @@
   height: auto;
 }
 
-/* 新闻一节（#2189）：每条两行，上面时间与来源（灰），下面标题；不画涨跌色。 */
-.kc-sd-news {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0 0 6px;
-  padding: 0;
-  list-style: none;
-  font: var(--text-caption) var(--font-sans);
+.kc-sd .kc-sd-headline {
+  border: none;
+  border-radius: var(--radius-overlay);
+  background: color-mix(in srgb, var(--k-status-info-foreground) 14%, var(--kc-surface));
 }
-.kc-sd-news li {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
+.kc-sd-headline [data-slot='alert-title'] {
+  color: var(--k-status-info-foreground);
+}
+.kc-sd-headline [data-slot='alert-description'] {
+  color: var(--ink-100);
   overflow-wrap: anywhere;
 }
-.kc-sd-news a {
-  color: var(--ink-100);
-  text-decoration: none;
-}
-.kc-sd-news a:hover {
+.kc-sd-headline a:hover {
   text-decoration: underline;
 }
-.kc-sd-news-meta {
-  color: var(--ink-300);
-  font-variant-numeric: tabular-nums;
+.kc-sd-headline .k-btn {
+  justify-self: start;
+  padding: 0;
 }
