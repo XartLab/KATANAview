@@ -284,8 +284,12 @@
 .kc-ml[data-size='small'] :is(.kc-ml-seal i, .kc-ml-seal b, .kc-ml-head .is-more) {
   display: none;
 }
+/* 左栏放不下日 K：不画，不跟分时叠。 */
+.kc-ml[data-size] .kc-ml-daily svg {
+  display: none;
+}
 .kc-ml[data-size='small'] .kc-ml-head p {
-  gap: 10px;
+  gap: 8px;
 }
 
 .kc-ml-open {
