@@ -49,13 +49,22 @@ test.describe('脚本 Worker 引擎加载失败后可恢复（#2605）', () => {
     await page.addInitScript(() => {
       const original = Worker.prototype.postMessage
       let runs = 0
-      Worker.prototype.postMessage = function (this: Worker, message: unknown, transferOrOptions?: unknown) {
+      Worker.prototype.postMessage = function (
+        this: Worker,
+        message: unknown,
+        transferOrOptions?: Transferable[] | StructuredSerializeOptions,
+      ) {
         if (typeof message === 'object' && message !== null && (message as { type?: unknown }).type === 'run') {
           runs += 1
           ;(window as unknown as { __scriptRuns?: number }).__scriptRuns = runs
         }
-        if (transferOrOptions === undefined) original.call(this, message)
-        else original.call(this, message, transferOrOptions as Transferable[])
+        if (transferOrOptions === undefined) {
+          original.call(this, message)
+        } else if (Array.isArray(transferOrOptions)) {
+          original.call(this, message, { transfer: transferOrOptions })
+        } else {
+          original.call(this, message, transferOrOptions)
+        }
       }
     })
 

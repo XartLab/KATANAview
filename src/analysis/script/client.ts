@@ -33,7 +33,7 @@ function kill(target: Worker, error: string) {
   if (worker !== target) return
   worker = null
   target.terminate()
-  for (const [id, item] of [...pending]) {
+  for (const [id, item] of pending) {
     if (item.owner === target) settle(id, { ok: false, error })
   }
 }
