@@ -84,6 +84,57 @@ describe('分析表的列优先级（#2274，KatanaUI#122）', () => {
     expect(render(<DataTable columns={columns} sections={sections} containerWidth={4000} />)).not.toContain('列没显示')
   })
 
+  it('分组的表收起很多列时，可见提示控制在 60 字以内，完整列名保留在 title（RC-19）', () => {
+    const many: TableColumn[] = [
+      { key: 'name', label: '名称', format: 'text' },
+      { key: 'changePercent', label: '涨跌幅', format: 'percent' },
+      ...Array.from({ length: 14 }, (_, i) => ({
+        key: `col_${i}`,
+        label: [
+          '板块',
+          '分时',
+          '连板',
+          '几天几板',
+          '状态',
+          '首封',
+          '末封',
+          '封单额',
+          '成交额',
+          '封成比',
+          '换手',
+          '炸板',
+          '流通市值',
+          '涨停原因',
+        ][i]!,
+        format: 'text' as const,
+      })),
+    ]
+    const manyRows = [
+      Object.fromEntries([
+        ['name', '模拟股'],
+        ['changePercent', 0.1],
+        ...many.slice(2).map((c) => [c.key, '示例']),
+      ]),
+    ]
+    const html = render(
+      <DataTable
+        columns={many}
+        sections={[
+          { key: 'a', rows: manyRows },
+          { key: 'b', rows: manyRows },
+        ]}
+        containerWidth={240}
+      />,
+    )
+    const match = html.match(/<p class="kc-an-table-reason kc-an-table-hidden" title="([^"]+)">([^<]+)<\/p>/)
+    expect(match).not.toBeNull()
+    const [, title, visible] = match!
+    expect(visible!.length).toBeLessThan(60)
+    expect(visible).toContain('…')
+    expect(title).toContain('涨停原因')
+    expect(title!.length).toBeGreaterThan(visible!.length)
+  })
+
   it('放得下就不收，也没有胶囊', () => {
     const html = render(<DataTable columns={columns} sections={[{ key: 's', rows }]} containerWidth={4000} />)
     expect(html).not.toMatch(/\+\d+ 列/)
