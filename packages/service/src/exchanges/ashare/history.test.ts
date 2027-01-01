@@ -1060,6 +1060,50 @@ describe('情绪走势 cn.sentimentHistory', () => {
     expect(await dated('2026-11-20')).toEqual(['2026-11-18', '2026-11-19'])
     await expect(source.query!('cn.sentimentHistory', { date: '11-17' }, signal)).rejects.toThrow(/参数不对/)
   })
+
+  it('同日覆盖写盘后，热实例重算百日新高，与冷实例一致（#3472）', async () => {
+    folder = await mkdtemp(join(tmpdir(), 'hist-'))
+    const store = createDayBarsStore({ dataDir: folder })
+    const dates = wantedDays(latestPackageDay(NOW), 100).reverse()
+    const ref = '600001.XSHG'
+    for (let i = 0; i < dates.length; i++) {
+      const close = i === dates.length - 1 ? 12 : 10
+      await store.write({ date: dates[i]!, rows: [row(ref, close, 10)] })
+    }
+    fake = await startFakeAshare({ now: () => NOW })
+    const hot = ashareAdapter({ endpoints: fake.endpoints, now: () => NOW, dataDir: folder }).open(clock)
+    expect((await hot.query!('cn.newHigh', {}, signal)).rows.map((r) => r.symbol)).toEqual([ref])
+
+    // 绕过 sync() 直接覆盖最后一天收盘（12 → 8）：热实例不能沿用旧矩阵。
+    await store.write({ date: dates.at(-1)!, rows: [row(ref, 8, 10)] })
+    const cold = ashareAdapter({ endpoints: fake.endpoints, now: () => NOW, dataDir: folder }).open(clock)
+    expect((await cold.query!('cn.newHigh', {}, signal)).rows).toEqual([])
+    expect((await hot.query!('cn.newHigh', {}, signal)).rows).toEqual([])
+  })
+
+  it('跨交易日但没补入新包时，窗口首日向前滑动，不复用旧窗口（#3472）', async () => {
+    const store = createDayBarsStore({})
+    const day1 = beijing('2026-11-19T20:00:00')
+    const day2 = beijing('2026-11-20T20:00:00')
+    const from1 = wantedDays(latestPackageDay(day1)).at(-1)!
+    const from2 = wantedDays(latestPackageDay(day2)).at(-1)!
+    expect(from2 > from1).toBe(true)
+
+    const ref = '600001.XSHG'
+    await store.write({ date: from1, rows: [row(ref, 10, 10)] })
+    await store.write({ date: from2, rows: [row(ref, 10.5, 10)] })
+    await store.write({ date: latestPackageDay(day1), rows: [row(ref, 11, 10.5)] })
+
+    let current = day1
+    const bars = createDayBars({ store, fetchDay: async () => null, now: () => current })
+    expect((await bars.load()).map((file) => file.date)[0]).toBe(from1)
+
+    // 跨到下一交易日但存档未新增任何一天：窗口首日应滑到 from2，不再包含 from1。
+    current = day2
+    const slid = await bars.load()
+    expect(slid.map((file) => file.date)[0]).toBe(from2)
+    expect(slid.some((file) => file.date === from1)).toBe(false)
+  })
 })
 
 describe('上证指数涨幅按交易日对前收（#2643 审查）', () => {
