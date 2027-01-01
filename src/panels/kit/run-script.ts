@@ -3,6 +3,7 @@ import type { PineResult } from '@katanaview/pine-wasm'
 import { t } from '@lingui/core/macro'
 import { runPine } from '../../analysis/pine/client'
 import { declaresStrategy } from '../../analysis/pine/declaration'
+import { pineSourceLimitError } from '../../analysis/pine/limits'
 import { parseScript, SCRIPT_REF } from '../../analysis/script/definition'
 import type { SavedScript } from '../../analysis/script/library'
 import type { PanelHost } from './host'
@@ -26,6 +27,8 @@ export async function checkPine(source: string): Promise<PineResult> {
   if (!source.trim()) return { ok: false, error: t`脚本为空，请粘贴代码` } as const
   if (!source.split('\n').some((line) => line.trim() && !line.trimStart().startsWith('//')))
     return { ok: false, error: t`只有注释，缺少可运行的 Pine 代码` } as const
+  const overLimit = pineSourceLimitError(source)
+  if (overLimit) return { ok: false, error: overLimit } as const
   const checked = await runPine({
     source,
     bars: new Float64Array(),

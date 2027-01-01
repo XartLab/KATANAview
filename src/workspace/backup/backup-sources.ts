@@ -14,7 +14,14 @@ import { monitorClient, type HealthRule } from '../../connections/service/monito
 import { tasksClient, type Task, type TaskInput } from '../../connections/sources/tasks'
 import type { Watchlist } from '../../panels/kit/symbol/watchlists'
 import { workspaceName } from '../../panels/kit/workspace-name'
-import { MAX_WORKSPACES, serializeWorkspaceState, type ConsoleWorkspace, type StoragePort } from '../model'
+import { decodeIndicatorTemplates } from '../../panels/kit/settings/indicator-templates'
+import {
+  MAX_WORKSPACES,
+  serializeWorkspaceState,
+  WORKSPACE_STORAGE_KEY,
+  type ConsoleWorkspace,
+  type StoragePort,
+} from '../model'
 import { PREFS_STORAGE_KEY, TEMPLATE_STORAGE_KEY, type ConsoleController } from '../store'
 import { readLibrary, SCRIPT_STORAGE_KEY, writeLibrary, editLibrary } from '../script-storage'
 import { decodeSavedScripts, MAX_SAVED_SCRIPTS, type SavedScript } from '../../analysis/script/library'
@@ -116,7 +123,16 @@ const readJsonKey = (storage: StoragePort, key: string): Record<string, unknown>
 /** 本机现在的偏好，按组；一组里一个键都没存过的不算（新装、清空过的本机）。 */
 function localPrefs(storage: StoragePort): PrefItem[] {
   const prefs = readJsonKey(storage, PREFS_STORAGE_KEY)
-  if (storage.getItem(SCRIPT_STORAGE_KEY) !== null) prefs.scripts = readLibrary(storage, PREFS_STORAGE_KEY).scripts
+  const hasScriptStore = storage.getItem(SCRIPT_STORAGE_KEY) !== null
+  const hasCompactTemplates =
+    Array.isArray(prefs.indicatorTemplates) && JSON.stringify(prefs.indicatorTemplates).includes('"scriptVersion":')
+  if (hasScriptStore || hasCompactTemplates) {
+    const library = readLibrary(storage, PREFS_STORAGE_KEY)
+    if (hasScriptStore) prefs.scripts = library.scripts
+    if (hasCompactTemplates) {
+      prefs.indicatorTemplates = decodeIndicatorTemplates(prefs.indicatorTemplates, library.sources)
+    }
+  }
   const templates = readJsonKey(storage, TEMPLATE_STORAGE_KEY)
   return PREF_GROUP_IDS.flatMap((group): PrefItem[] => {
     if (group === 'panelTemplates') return Object.keys(templates).length > 0 ? [{ group, values: templates }] : []
@@ -217,7 +233,12 @@ async function writePrefs(
         const savePrefs = plan()
         if (typeof savePrefs !== 'function') return { ok: false, message: savePrefs.error }
         const old = storage.getItem(SCRIPT_STORAGE_KEY) ?? JSON.stringify({ scripts: library.scripts })
-        writeLibrary(storage, library, next)
+        writeLibrary(
+          storage,
+          library,
+          next,
+          (storage.getItem(WORKSPACE_STORAGE_KEY) ?? '') + (storage.getItem(PREFS_STORAGE_KEY) ?? ''),
+        )
         try {
           savePrefs()
         } catch (error) {

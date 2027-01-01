@@ -57,6 +57,7 @@ import {
 } from '../connections/sources/replay'
 import {
   applyIndicatorTemplate,
+  compactIndicatorTemplates,
   decodeIndicatorTemplates,
   saveIndicatorTemplate,
   templateLayers,
@@ -160,7 +161,7 @@ import { panelName, specFor } from '../panels/registry'
 import { currentSymbol } from './current-symbol'
 import { createOpeningSymbols } from './templates/opening-symbol'
 import type { OpeningSymbols } from '../panels/kit/host'
-import { compactConfig, scriptSources } from './script-archive'
+import { compactConfig, scriptSources, type Sources } from './script-archive'
 import { editLibrary, readLibrary, SCRIPT_STORAGE_KEY, stageScript, writeLibrary, type Library } from './script-storage'
 import { placeNewPanel } from './templates/catalog-drop'
 import {
@@ -276,7 +277,12 @@ import {
   type UndoEntry,
 } from './templates/undo'
 import { EMPTY_LAYOUT_HISTORY, recordLayout, stepLayout, type LayoutHistory } from './templates/layout-history'
-import { applyScriptLibraryAction, MAX_SCRIPT_NAME, type ScriptLibraryAction } from '../analysis/script/library'
+import {
+  applyScriptLibraryAction,
+  matchesPreviousScript,
+  MAX_SCRIPT_NAME,
+  type ScriptLibraryAction,
+} from '../analysis/script/library'
 import { applyMyToolAction, decodeMyTools, type MyToolAction } from '../analysis/tools'
 import { applyUserPageAction, decodeUserPages, type UserPageAction, type UserPageResult } from '../analysis/user-page'
 import { applyScreenAction, decodeScreens, type ScreenAction } from '../panels/kit/screens'
@@ -372,8 +378,11 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     templateFavorites: [],
     templateRecents: {},
   }
+  let librarySources: Sources | undefined
   try {
-    empty.scripts = readLibrary(storage, PREFS_STORAGE_KEY).scripts
+    const library = readLibrary(storage, PREFS_STORAGE_KEY)
+    empty.scripts = library.scripts
+    librarySources = library.sources
   } catch {
     // 独立脚本库损坏不应重置其他偏好。写库时仍严格读取，避免覆盖损坏的原件。
   }
@@ -421,7 +430,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       agentReplyLanguage: decodeAgentReplyLanguage(value.agentReplyLanguage),
       inspect: value.inspect === true,
       replayTemplates: decodeReplayTemplates(value.replayTemplates),
-      indicatorTemplates: decodeIndicatorTemplates(value.indicatorTemplates),
+      indicatorTemplates: decodeIndicatorTemplates(value.indicatorTemplates, librarySources),
       scripts: empty.scripts,
       myTools: decodeMyTools(value.myTools),
       userPages: decodeUserPages(value.userPages),
@@ -723,7 +732,8 @@ export function createConsoleController(
       const file = change?.file
       const commitId = file ? crypto.randomUUID() : library.commitId
       let raw = localArchive(written, change?.available ?? library.sources, commitId)
-      if (file && commitId) stageScript(storage, library, file, commitId, raw)
+      const refArchive = raw + (storage.getItem(PREFS_STORAGE_KEY) ?? '')
+      if (file && commitId) stageScript(storage, library, file, commitId, refArchive)
       storage.setItem(WORKSPACE_STORAGE_KEY, raw)
       if (!change && raw.includes('"scriptVersion":') && storage.getItem(SCRIPT_STORAGE_KEY) !== library.raw) {
         // 另一窗先保存了脚本。只在本次工作区写入仍是最新时改用实际可恢复的版本。
@@ -742,7 +752,7 @@ export function createConsoleController(
             storage,
             library,
             library.scripts.map((item) => (item.id === file.id ? file : item)),
-            raw,
+            refArchive,
           )
         } catch {
           // 提交号和候选已持久化，下次库写入会合并它们。
@@ -1219,9 +1229,19 @@ export function createConsoleController(
     try {
       // 连接列表在本机服务里，不进浏览器存档（#1688）
       const { connections: _service, scripts, ...persisted } = prefs
+      let librarySources: Sources | undefined
+      try {
+        librarySources = readLibrary(storage, PREFS_STORAGE_KEY).sources
+      } catch {
+        // 独立脚本库损坏时保持指标模板内联，避免写入无法解开的引用。
+      }
+      const indicatorTemplates =
+        librarySources && persisted.indicatorTemplates.length > 0
+          ? compactIndicatorTemplates(persisted.indicatorTemplates, librarySources)
+          : persisted.indicatorTemplates
       // 首次写入独立库前保留旧稿，之后普通偏好写入不再携带脚本。
       const legacy = storage.getItem(SCRIPT_STORAGE_KEY) === null && scripts.length ? { scripts } : {}
-      storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ ...persisted, ...legacy }))
+      storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ ...persisted, indicatorTemplates, ...legacy }))
     } catch {
       /* 本次会话仍可使用偏好 */
     }
@@ -2621,7 +2641,7 @@ export function createConsoleController(
         const library = readLibrary(storage, PREFS_STORAGE_KEY)
         const file = action.type === 'edit' && library.scripts.find((item) => item.id === action.id)
         const conflict =
-          file && action.type === 'edit' && file.script !== action.previous && file.script !== action.script
+          file && action.type === 'edit' && !matchesPreviousScript(file.script, action) && file.script !== action.script
         const suffix = t`（冲突副本）`
         const change: ScriptLibraryAction =
           conflict && action.type === 'edit'
@@ -2634,7 +2654,12 @@ export function createConsoleController(
             : action
         const result = applyScriptLibraryAction(library.scripts, change, () => `s-${crypto.randomUUID().slice(0, 8)}`)
         if (!result.ok) return fail(result.message)
-        writeLibrary(storage, library, result.list)
+        writeLibrary(
+          storage,
+          library,
+          result.list,
+          (storage.getItem(WORKSPACE_STORAGE_KEY) ?? '') + (storage.getItem(PREFS_STORAGE_KEY) ?? ''),
+        )
         applyPrefs({ ...store.state.prefs, scripts: result.list })
         if (result.removed) return { ok: true, removed: result.removed }
         return result.id ? { ok: true, id: result.id } : ok()
