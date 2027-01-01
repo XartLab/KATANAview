@@ -450,8 +450,10 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
           })
         return round
       }
-      void run()
-      clock.every(MINUTE, run)
+      if (!clock.replay) {
+        void run()
+        clock.every(MINUTE, run)
+      }
 
       async function missing(date: string, key: string, upstream?: string): Promise<never> {
         const failure = (await store.failures()).find((item) => item.date === date && item.key === key)
@@ -486,7 +488,7 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
                 return missing(requested, key, messageOf(error))
               }
               // 往日的整天，上游给到了：顺手存下，过了上游留的那几天也还能看。
-              if (describesDay(table, requested))
+              if (!clock.replay && describesDay(table, requested))
                 await store
                   .put(requested, key, { fetchedAt: clock.now(), table })
                   .then(() => store.clearFailure(requested, key))
@@ -510,6 +512,7 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
           const now = clock.now()
           if (
             isTradingDay(today, 'cn') &&
+            !clock.replay &&
             now >= settledAt(today) &&
             describesDay(table, today) &&
             !SERIES.find((spec) => spec.key === key)?.incomplete?.(table) &&
