@@ -48,8 +48,8 @@ describe('LoadingState', () => {
   it('fill 给撑满父级的类（Suspense 边界模式）', () => {
     expect(renderToStaticMarkup(<LoadingState fill>内容</LoadingState>)).toContain('is-fill')
   })
-  it('等待时用组件库的圆形加载，数据到达后卸载', () => {
-    expect(renderToStaticMarkup(<LoadingState phase="slow" />)).toContain('data-slot="motion-loader"')
+  it('等待时用组件库的影子，数据到达后卸载', () => {
+    expect(renderToStaticMarkup(<LoadingState phase="slow" />)).toContain('k-loading-line')
     expect(renderToStaticMarkup(<LoadingState pending={false}>内容</LoadingState>)).not.toContain('motion-loader')
   })
 })

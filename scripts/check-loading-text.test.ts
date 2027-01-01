@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { findLoadingText, fixLoadingText } from './check-loading-text.mjs'
+import { findLoadingText, findRestyled, fixLoadingText } from './check-loading-text.mjs'
 
 const at = (body: string) => `import { Tabs } from '@katana-ui/react'\nexport const A = () => ${body}\n`
 const count = (body: string) => findLoadingText(at(body)).found.length
@@ -27,5 +27,9 @@ describe('写死的等数据文字', () => {
   it('没有引过组件库的文件也补上引入', () => {
     const fixed = fixLoadingText("import { t } from 'x'\nexport const A = () => <p>{t`正在读取`}</p>\n")
     expect(fixed.startsWith("import { Skeleton } from '@katana-ui/react'\nimport { t }")).toBe(true)
+  })
+  it('产品里改加载影子的零件要检出，摆外框不算', () => {
+    expect(findRestyled('.a {\n}\n.a .k-loading-line { display: none; }')).toEqual([3])
+    expect(findRestyled('/* .k-loading-line */ .a > .k-loading { padding: 0; }')).toEqual([])
   })
 })

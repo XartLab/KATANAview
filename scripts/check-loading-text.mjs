@@ -11,10 +11,19 @@ import { parseSync } from 'vite-plus'
 const WAITING = /^(?:正在(?:加载|读取|取|载入)|加载中|读取中|取数中|载入中)[^，。；：]*…?$/
 const IN_CONTROL = /^(?:button|option|title|Button|IconButton|Trans)$/
 
-function files(dir) {
+// 影子长什么样只在组件库里改；这里改它的零件，就会又变成「每页一个样」。外框的位置和留白可以改。
+const RESTYLED = /\.k-loading-(?:line|area|caption|figure|card|inline|draw|dot)\b/
+
+export const findRestyled = (css) =>
+  css
+    .replace(/\/\*[\s\S]*?\*\//g, (text) => text.replace(/[^\n]/g, ' '))
+    .split('\n')
+    .flatMap((text, i) => (RESTYLED.test(text) ? [i + 1] : []))
+
+function files(dir, kind = /(?<!\.test|\.stories)\.tsx$/) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name)
-    if (entry.isDirectory()) return files(path)
+    if (entry.isDirectory()) return files(path, kind)
     return entry.name.endsWith('.tsx') && !/\.(?:test|stories)\.tsx$/.test(entry.name) ? [path] : []
   })
 }
@@ -101,6 +110,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     count += found.length
     if (fix && found.length > 0) writeFileSync(file, fixLoadingText(source, file))
     else for (const item of found) console.error(`${relative(root, file)}:${item.line} 「${item.text}」写死在界面上`)
+  }
+  const restyled = files(join(root, 'src'), /\.css$/).flatMap((file) =>
+    findRestyled(readFileSync(file, 'utf8')).map((line) => `${relative(root, file)}:${line}`),
+  )
+  if (restyled.length > 0) {
+    console.error(`${restyled.join('\n')}\n这里改了组件库加载影子的零件。删掉，到 KatanaUI 的 theme/loading.css 里改。`)
+    process.exitCode = 1
   }
   if (fix) console.log(`改了 ${count} 处`)
   else if (count > 0) {
