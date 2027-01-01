@@ -11,6 +11,9 @@ import { setConnectionGatedSources } from './connection-gate'
 // 密钥不在这里：Key / Secret / Passphrase 只经一次 PUT 交给本机服务的保险箱（每个连接一个保险箱，见 connection-vault.ts），
 // fields 只放不保密的设置，parseConnections 会丢掉叫密钥名字的项，免得哪天有人把密钥写进来。读不懂的项丢掉，不迁移（AGENTS.md）。
 
+export const CHANNELS = ['market', 'account', 'trading'] as const
+export type ChannelId = (typeof CHANNELS)[number]
+
 export type ConnectionEnv = 'demo' | 'live'
 
 export type Connection = {

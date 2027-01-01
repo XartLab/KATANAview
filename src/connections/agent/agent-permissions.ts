@@ -328,6 +328,3 @@ export function decide(grant: AgentGrant | undefined, call: CallTarget): Decisio
   }
   return { level, resource: blocking, reason: '' }
 }
-
-/** 给 Agent 看的拒绝说明：缺哪一项、去哪里开。 */
-export { deniedMessage } from './agent-protocol'

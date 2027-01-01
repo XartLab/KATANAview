@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { agentKey, clampLevel, type AgentGrant, type Resource } from '../connections/agent/agent-permissions'
-import type { BuiltinToolHost, BuiltinToolSpec } from '../connections/agent/builtin-chat'
+import type { BuiltinToolHost, BuiltinToolSpec, ToolCaller } from '../connections/agent/builtin-chat'
 import { OPS, type Spec, type SpecTree } from './ops'
-import type { KatanaAgentApi } from './bridge'
 import { toolResultText } from '@katanaview/market/agent-datasets'
 
 // 自带助手的工具（#1915 第二、三刀）：从 ops.ts 那张平台函数表生成。读（state、tradeRead）一直列给模型；
@@ -70,8 +69,12 @@ export function mcpToolContract() {
 const failed = (result: unknown) =>
   typeof result === 'object' && result !== null && 'ok' in result && (result as { ok: unknown }).ok === false
 
+type AgentConnector = {
+  connect: (identity: ToolCaller, options?: { unattended?: boolean }) => unknown
+}
+
 export function builtinToolHost(
-  api: KatanaAgentApi,
+  api: AgentConnector,
   grantOf: (key: string) => AgentGrant | undefined = () => undefined,
 ): BuiltinToolHost {
   const tools = new Map(collect(OPS).map((tool) => [toolName(tool.path), tool]))

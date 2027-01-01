@@ -5,6 +5,7 @@ import { mergeLayers, type CatalogProblem, type LayerName, type MergedCatalog } 
 import { hasText } from './compile'
 import { pseudoMessages, renderMessage } from './inspect'
 import { buildRows, type TranslationRow } from './translation-rows'
+import type { Overrides } from './overrides'
 import { INSPECT_LOCALE, isLocaleTag, SOURCE_LOCALE, type Locale } from './locale'
 import { messageId } from './message-id'
 import { ALL_TRANSLATED, classOf, EMPTY_CLASS_INDEX, type ClassIndex, type TranslateFlags } from './message-class'
@@ -43,7 +44,7 @@ export interface RejectedEntry {
 const PACK_NAME = /^[a-z][a-z0-9-]*$/
 export const packPrefix = (name: string): string => `pack.${name}.`
 
-export type Overrides = Readonly<Record<string, string>>
+export type { Overrides }
 
 export interface Catalogs {
   /** 现有的语言：内置在前，再是用户加的；检查模式开着（inspect）再加伪语言「文案 id」。 */
