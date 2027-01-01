@@ -35,7 +35,7 @@
 .kc-so b,
 .kc-so strong {
   color: var(--ink-100);
-  font-weight: 700;
+  font-weight: 600;
 }
 .kc-so span {
   white-space: nowrap;

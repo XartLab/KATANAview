@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '@katana-ui/react'
 import { coreMetrics, type FinancialReport, type Metric } from '@katanaview/market/cn-financials'
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import { useLingui } from '@lingui/react/macro'
@@ -82,7 +83,7 @@ export function FinancialsView({
   if (!data)
     return (
       <div className="kc-fin" data-state="loading">
-        <p className="kc-fin-empty">{t`正在取财务报表…`}</p>
+        <p className="kc-fin-empty"><Skeleton shape="inline" label={t`正在取财务报表…`} /></p>
       </div>
     )
   const view = (

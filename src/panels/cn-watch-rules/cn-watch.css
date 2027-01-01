@@ -63,7 +63,7 @@
 .kc-cnw-rule-name strong {
   overflow: hidden;
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -147,7 +147,7 @@
   padding: 0 12px;
   color: var(--ink-300);
   font: var(--text-caption);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-cnw-card {
   display: flex;

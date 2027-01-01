@@ -85,7 +85,7 @@
   font: var(--text-title) var(--font-num);
 }
 .kc-mh-value b {
-  font-weight: 700;
+  font-weight: 600;
 }
 .kc-mh-value i {
   margin: 0 2px;
@@ -101,7 +101,7 @@
 }
 .kc-mh-below b {
   color: var(--ink-100);
-  font-weight: 700;
+  font-weight: 600;
 }
 .kc-mh-below em {
   font-style: normal;

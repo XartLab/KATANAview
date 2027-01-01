@@ -3,6 +3,7 @@
 // 改写成 React：图片工具拿起时开的对话框，一块能点能拖进文件的区域（JPG、PNG、WEBP，2MB 以内）、透明度滑块、取消 / 确定；
 // 没选图就确定显示「请先选一张图片」。OpenTrader 点对话框外面是确认并关闭，这里照我们的对话框走（点外面、Esc 都是取消）。
 // 外观用 src/ui 的件与 token。
+import { Skeleton } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useRef, useState, type DragEvent } from 'react'
 import { Button } from '../../../ui/Button'
@@ -87,7 +88,7 @@ export function DrawingImageDialog({
             <img className="kc-image-preview" src={picked.url} alt={t`已选的图片`} />
           ) : (
             <span className="kc-image-hint">
-              <strong>{busy ? t`正在读取…` : t`选择图片`}</strong>
+              <strong>{busy ? <Skeleton shape="inline" label={t`正在读取…`} /> : t`选择图片`}</strong>
               <span>{t`JPG、PNG 或 WEBP，2MB 以内`}</span>
               <span>{t`也可以把文件拖到这里`}</span>
             </span>

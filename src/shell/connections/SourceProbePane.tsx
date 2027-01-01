@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -108,15 +109,19 @@ export function SourceProbePane({
       <div className="kc-probe-bar">
         <span className="kc-probe-meta">
           {/* 按配置接的数据源只在要品种的数据集上用样本，不写在这里，免得以为每项都拿它试。 */}
-          {!shown
-            ? t`读取中…`
-            : source !== undefined
-              ? shown.checkedAt === null
-                ? t`还没检测过`
-                : t`上次检测 ${formatDateTime(shown.checkedAt)}`
-              : shown.checkedAt === null
-                ? t`样本 ${shown.sample} · 还没检测过`
-                : t`样本 ${shown.sample} · 上次检测 ${formatDateTime(shown.checkedAt)}`}
+          {!shown ? (
+            <Skeleton shape="inline" label={t`读取中…`} />
+          ) : source !== undefined ? (
+            shown.checkedAt === null ? (
+              t`还没检测过`
+            ) : (
+              t`上次检测 ${formatDateTime(shown.checkedAt)}`
+            )
+          ) : shown.checkedAt === null ? (
+            t`样本 ${shown.sample} · 还没检测过`
+          ) : (
+            t`样本 ${shown.sample} · 上次检测 ${formatDateTime(shown.checkedAt)}`
+          )}
         </span>
         <Button size="sm" onClick={() => void run()} disabled={running} aria-busy={running}>
           <RefreshCw aria-hidden="true" className={running ? 'kc-probe-spin' : undefined} />

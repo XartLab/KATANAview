@@ -47,6 +47,13 @@ describe('设计系统静态检查（design-pipeline）', () => {
     expect(checkCss('.a { overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: 2; }', defined)).toEqual([])
   })
 
+  it('字重只有 400 和 600 两档', () => {
+    const rules = (css: string) => checkCss(css, defined).map((p: { rule: string }) => p.rule)
+    expect(rules('.a { font-weight: 500; }')).toEqual(['font-weight'])
+    expect(rules('.a { font: 700 14px/18px var(--a); }')).toContain('font-weight')
+    expect(rules('.a { font-weight: 600; } .b { font-weight: 400; }')).toEqual([])
+  })
+
   it('禁止 --radius-* 变量携带写死像素兜底', () => {
     const withRadius = new Set([...defined, '--radius-sm', '--radius-md'])
     expect(

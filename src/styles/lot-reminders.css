@@ -250,7 +250,7 @@ td.kc-lot-bar {
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--signal-amber) 16%, transparent);
   color: var(--signal-amber);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-alerts-lot.is-ended b {
   background: var(--bg-300);

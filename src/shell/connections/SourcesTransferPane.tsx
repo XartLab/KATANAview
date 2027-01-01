@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { Download, Upload } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
@@ -69,7 +70,7 @@ export function SourcesTransferPane({ controller }: { controller: ConsoleControl
           {notice}
         </p>
       )}
-      <Suspense fallback={<p className="k-help">{t`正在载入…`}</p>}>
+      <Suspense fallback={<p className="k-help"><Skeleton shape="inline" label={t`正在载入…`} /></p>}>
         {mode === 'export' && (
           <SourcesExport
             sources={sources}

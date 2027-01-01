@@ -89,7 +89,7 @@
 .kc-dt-rate b {
   color: var(--ink-100);
   font: var(--text-data) var(--font-num);
-  font-weight: 700;
+  font-weight: 600;
   text-align: right;
 }
 .kc-dt-rate-bar {
@@ -215,7 +215,7 @@
   background: var(--signal-amber);
   color: var(--seg-on-ink);
   font: var(--text-caption) var(--font-num);
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   transform: translateX(-50%);
 }

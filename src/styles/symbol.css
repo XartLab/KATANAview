@@ -333,7 +333,7 @@
   background: var(--alpha-white-5);
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1;
   cursor: pointer;
   transition:
@@ -374,7 +374,7 @@
 .kc-ss-col-head b {
   margin-right: 4px;
   font: var(--text-data) var(--font-sans);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
 }
 .kc-ss-chip {
@@ -567,7 +567,7 @@
   padding: 0 12px;
   background: var(--alpha-white-8);
   color: var(--ink-100);
-  font-weight: 700;
+  font-weight: 600;
 }
 .k-pop.kc-quote-pop {
   min-width: 196px;
@@ -896,7 +896,7 @@
   background: transparent;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1;
   cursor: pointer;
 }
@@ -968,7 +968,7 @@
   border-radius: 50%;
   background: var(--alpha-white-8);
   color: var(--ink-200);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 .kc-ss-list > .kc-ss-assets-list {
@@ -1039,7 +1039,7 @@
 .kc-ss-asset-main b {
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.2;
 }
 .kc-ss-asset-main .kc-ss-asset-title,
@@ -1070,7 +1070,7 @@
 }
 .kc-ss-asset-price span {
   font: var(--text-micro) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.2;
 }
 .is-up {
@@ -1186,7 +1186,7 @@
   gap: 6px;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.2;
 }
 .kc-ss-venue-main em {
@@ -1251,7 +1251,7 @@
 .kc-qs-row-main b {
   color: var(--ink-100);
   font: var(--text-data) var(--font-sans);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.2;
 }
 .kc-qs-row-main span {
@@ -1510,7 +1510,7 @@
 }
 .kc-image-hint strong {
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-image-preview {
   max-width: 100%;
@@ -1610,7 +1610,7 @@
   background: transparent;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1;
   transition:
     background-color 0.12s,
@@ -1659,7 +1659,7 @@
   background: transparent;
   color: var(--ink-200);
   font: var(--text-body) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1;
   cursor: pointer;
   transition:
@@ -2037,6 +2037,6 @@
 .kc-intraday-bar .kc-range-btn {
   height: 20px;
   font: var(--text-caption) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1;
 }

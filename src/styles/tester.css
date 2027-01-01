@@ -258,7 +258,7 @@
 }
 .kc-tester-performance h4,
 .kc-tester-grid caption {
-  font-weight: 500;
+  font-weight: 400;
   text-align: center;
   color: var(--ink-300);
   margin: 0;
@@ -275,7 +275,7 @@
 .kc-tester-performance b {
   margin-left: auto;
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-tester-performance .kc-tester-bins {
   align-items: end;

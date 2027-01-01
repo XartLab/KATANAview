@@ -182,7 +182,7 @@
 }
 .kc-board-tile-title {
   overflow: hidden;
-  font-weight: 500;
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -272,7 +272,7 @@
   stroke-dasharray: 2 2;
 }
 .kc-board-indices b {
-  font: var(--text-num-sm) var(--font-mono);
+  font: var(--text-caption) var(--font-sans);
 }
 .kc-board-indices [data-tone='up'] :is(b, svg) {
   color: var(--pnl-up);
@@ -418,7 +418,7 @@
 .kc-board-library-count {
   margin-right: auto;
   color: var(--ink-300);
-  font: var(--text-num-sm) var(--font-mono);
+  font: var(--text-caption) var(--font-sans);
 }
 .kc-board-library-search {
   flex: none;
@@ -463,7 +463,7 @@
   background: var(--bg-300);
 }
 .kc-board-library-item b {
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-board-library-item em {
   color: var(--ink-300);
@@ -934,14 +934,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.kc-board-tile.is-empty > .kc-board-idle,
-.kc-board-tile.is-timeout > .kc-board-idle {
-  box-shadow: inset 2px 0 0 var(--signal-amber);
-}
-.kc-board-tile.is-error > .kc-board-idle {
-  box-shadow: inset 2px 0 0 var(--signal-red);
-}
-/* 预期的限制（没有这一天、不是交易日、还没出，#2661）：不是出错，没有左边的状态条；名、原因、按钮上下排，原因可以长（写清能看哪些天）。 */
+/* 预期的限制（没有这一天、不是交易日、还没出，#2661）：不是出错；名、原因、按钮上下排，原因可以长（写清能看哪些天）。 */
 .kc-board-idle.is-limit {
   flex-direction: column;
   flex-wrap: nowrap;
@@ -1175,7 +1168,7 @@
   background: var(--k-actionable-background-hover);
 }
 .kc-brief-day-date {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
 .kc-brief-day-state {
@@ -1339,8 +1332,23 @@
   inset: 28px 0 0;
   z-index: 1;
   overflow: hidden;
-  padding: 8px 12px;
+  padding: 8px;
   background: var(--kc-surface);
+}
+.kc-board-loading > .k-loading {
+  height: 100%;
+  padding: 0;
+}
+.is-masthead > .kc-board-loading {
+  inset: 0;
+}
+.kc-theme-strip .k-loading {
+  padding: 0;
+}
+/* 好几格一起在等时，只有排在最前的那格在动，其余停着：眼睛只跟一处。 */
+.react-grid-item:has(.kc-board-loading) ~ .react-grid-item .kc-board-loading :is(span, rect, path) {
+  animation: none;
+  opacity: 0.45;
 }
 /* 名称放不下时收成省略号，不从字中间切断：单元格是 flex，里面直接是字时省略号不出，这种改成块（行高就是整行，照样居中）。 */
 .kc-board .k-grid-cell[data-type='text']:not(.is-end, :has(*)) {

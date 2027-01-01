@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import {
   Fragment,
@@ -420,7 +421,9 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
           <ReasonText reason={props.reason} />
         </p>
       ) : count === 0 ? (
-        <p className="kc-ec-empty">{props.pending ? t`正在取情绪走势…` : t`还没有存下来的交易日`}</p>
+        <p className="kc-ec-empty">
+          {props.pending ? <Skeleton shape="inline" label={t`正在取情绪走势…`} /> : t`还没有存下来的交易日`}
+        </p>
       ) : (
         <div className="kc-ec-chart">
           <svg
@@ -501,7 +504,7 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
                   {series.reason ? (
                     <ReasonText reason={series.reason} />
                   ) : series.candles === undefined ? (
-                    t`正在取日 K…`
+                    <Skeleton shape="inline" label={t`正在取日 K…`} />
                   ) : (
                     t`这段时间没有日 K`
                   )}

@@ -8,6 +8,7 @@ import type { AlertAction, AlertRule } from '@katanaview/alerts'
 import { formatDate, formatDateTime, formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import {
+  Skeleton,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -188,7 +189,7 @@ function PriceAlerts({ view, run, onNewAlert }: { view: MonitorView; run: Run; o
       />
       {!online ? (
         <p className="kc-mon-empty" role="status">
-          {mirror.link === 'offline' ? alertsOffline() : t`正在读取提醒…`}
+          {mirror.link === 'offline' ? alertsOffline() : <Skeleton shape="inline" label={t`正在读取提醒…`} />}
         </p>
       ) : tab === 'alerts' ? (
         <>

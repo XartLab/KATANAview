@@ -27,7 +27,7 @@
 }
 .kc-ml b {
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-ml em {
   color: var(--lit);
@@ -82,7 +82,7 @@
   gap: 12px;
 }
 .kc-ml-time output {
-  font-weight: 300;
+  font-weight: 400;
   text-align: right;
 }
 .kc-ml .kc-ml-time button {

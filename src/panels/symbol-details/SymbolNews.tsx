@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { formatMonthDayMinute } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -27,7 +28,7 @@ export function SymbolNews({ ctx, symbol }: { ctx: PanelContext; symbol: string 
       ) : news.status === 'no-provider' ? (
         <p className="kc-sd-empty">{t`没有新闻数据源：装新闻包并起新闻服务`}</p>
       ) : news.status === 'loading' ? (
-        <p className="kc-sd-empty">{t`正在取新闻…`}</p>
+        <p className="kc-sd-empty"><Skeleton shape="inline" label={t`正在取新闻…`} /></p>
       ) : news.status === 'error' ? (
         <p className="kc-sd-empty is-warn" role="alert">
           {news.reason}

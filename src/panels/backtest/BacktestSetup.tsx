@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { frameLabel } from '@katanaview/market/frames'
 import { useState } from 'react'
@@ -161,11 +162,13 @@ export function BacktestSetup({
             )}
           </div>
           <p className="kc-backtest-note">
-            {ready
-              ? t`${textOf(resolved.source.name)} · ${code} · ${frame} · 只做多 · 回看 1 根 · 窗口 2 根 · 目标波 20% · 杠杆 1 倍`
-              : resolved.state === 'loading'
-                ? t`正在读取 OKX 品种目录…`
-                : t`请连接 OKX 行情并确认目录里有 ${symbol}。`}
+            {ready ? (
+              t`${textOf(resolved.source.name)} · ${code} · ${frame} · 只做多 · 回看 1 根 · 窗口 2 根 · 目标波 20% · 杠杆 1 倍`
+            ) : resolved.state === 'loading' ? (
+              <Skeleton shape="inline" label={t`正在读取 OKX 品种目录…`} />
+            ) : (
+              t`请连接 OKX 行情并确认目录里有 ${symbol}。`
+            )}
           </p>
           {resolved.state === 'failed' && <p role="alert">{resolved.message}</p>}
           {chart.symbol && (

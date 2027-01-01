@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import type { SavedView } from '@katanaview/market/catalog'
 import { Activity, Building2, Check, Landmark, Layers, LayoutGrid, type LucideIcon } from 'lucide-react'
@@ -59,13 +60,15 @@ export function SavedViewOption({
       {radio}
       <div className="kc-ss-need" role="none">
         <span id={needId}>
-          {directoryState === 'loading'
-            ? t`正在取品种目录`
-            : directoryState === 'error'
-              ? t`品种目录没取到`
-              : directoryState === 'empty'
-                ? t`没有可用的品种`
-                : t`缺 ${name} 连接`}
+          {directoryState === 'loading' ? (
+            <Skeleton shape="inline" label={t`正在取品种目录`} />
+          ) : directoryState === 'error' ? (
+            t`品种目录没取到`
+          ) : directoryState === 'empty' ? (
+            t`没有可用的品种`
+          ) : (
+            t`缺 ${name} 连接`
+          )}
         </span>
         {(!directoryState || directoryState === 'empty') && (
           <button type="button" className="kc-ss-hint" aria-label={t`去连接：${name}`} onClick={onConnect}>

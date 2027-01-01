@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import {
@@ -49,7 +50,11 @@ export function PacksSettingsPage({ controller, show }: SettingsPageProps) {
     return (
       <div className="kc-settings-rows">
         <p className="kc-packs-note" role="status">
-          {state.status === 'loading' ? t`正在取扩展清单…` : t`没有连上本机服务：扩展包装在服务里，要先连上它。`}
+          {state.status === 'loading' ? (
+            <Skeleton shape="inline" label={t`正在取扩展清单…`} />
+          ) : (
+            t`没有连上本机服务：扩展包装在服务里，要先连上它。`
+          )}
         </p>
       </div>
     )

@@ -60,7 +60,7 @@
   background: var(--alpha-white-5);
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
 }
 /* 行情块（统计）：照 OpenMarket 图表头，「小标签在上、读数在下」；没有数据时组件什么都不画。最新价不放标题栏（2026-12-02 用户定）。 */
 .kc-stat-value.is-up {
@@ -84,7 +84,7 @@
 .kc-stat-label {
   color: var(--ink-300);
   font: var(--text-micro) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1;
 }
 .kc-stat-value {
@@ -238,7 +238,7 @@
   color: var(--ink-100);
 }
 .kc-tf-pick[aria-current='true'] {
-  font-weight: 500;
+  font-weight: 600;
 }
 .kc-tf-check {
   width: 10px;
@@ -672,7 +672,7 @@
   background: transparent;
   color: var(--ink-300);
   font: var(--text-micro) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.4;
   cursor: pointer;
   transition: color 0.12s;
@@ -927,7 +927,7 @@
 }
 .kc-tm-main b {
   overflow: hidden;
-  font-weight: 500;
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1327,7 +1327,7 @@
 }
 .kc-legend-row.is-symbol b {
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
 }
 /* 图例上的周期：是按钮，点开周期面板。悬停淡底色加正文色（同 .k-icon-btn；TradingView 的悬停样式待核对）；负外边距让字还停在原处。 */
 .kc-legend-interval {
@@ -1351,7 +1351,7 @@
   outline-offset: -2px;
 }
 .kc-legend-row.is-compare b {
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-legend-row.is-hidden {
   opacity: 0.45;
@@ -1450,7 +1450,7 @@
 }
 .kc-dw-title {
   color: var(--ink-200);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-dw-tag {
   color: var(--ink-300);
@@ -1513,7 +1513,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--ink-200);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-dw-note {
   margin: 0;
@@ -1553,7 +1553,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
 }
 /* 悬停卡照 OpenMarket：卡边（左侧竖条）是指着的那条线在这一根的颜色。 */
 .kc-hover-card {
@@ -1569,7 +1569,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-hover-card-note {
   margin: 0;
@@ -2170,7 +2170,7 @@
   gap: 6px;
   color: var(--ink-200);
   font: var(--text-caption) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-ib-meta {
   color: var(--ink-300);
@@ -2986,7 +2986,7 @@ button.kc-object-name:hover {
 }
 .kc-ob-row[data-big] [data-col='size'] {
   color: var(--ob-big);
-  font-weight: 700;
+  font-weight: 600;
 }
 .kc-ob-row[data-marked] {
   box-shadow: inset 0 0 0 1px var(--ob-big);
@@ -3099,7 +3099,7 @@ button.kc-object-name:hover {
 .kc-ob-mid strong {
   color: var(--ob-mid-price, var(--ink-100));
   font-size: var(--ob-last);
-  font-weight: 700;
+  font-weight: 600;
 }
 .kc-ob-mid button {
   color: var(--accent);
@@ -3263,12 +3263,12 @@ button.kc-object-name:hover {
 .kc-stats-side dt {
   color: var(--ink-300);
   font: var(--text-micro) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-stats-side dd {
   margin: 0;
   font: var(--text-body) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 .kc-stats-side dd.is-up {
@@ -3440,13 +3440,13 @@ button.kc-object-name:hover {
 .kc-market-tps-label {
   color: var(--ink-300);
   font: var(--text-micro) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
   white-space: nowrap;
 }
 .kc-market-tps-value {
   color: var(--pnl-up);
   font: var(--text-body) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 .kc-market-plot {
@@ -3486,7 +3486,7 @@ button.kc-object-name:hover {
 .kc-market-section {
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 14px;
   white-space: nowrap;
   overflow: hidden;
@@ -3897,7 +3897,7 @@ button.kc-object-name:hover {
 }
 .kc-flow-caption span {
   color: var(--ink-300);
-  font-weight: 500;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 .kc-flow-pane > .kc-panel-state {
@@ -4324,7 +4324,7 @@ button.kc-object-name:hover {
   background: var(--alpha-white-7);
   color: var(--ink-300);
   font: var(--text-micro) var(--font-mono);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 14px;
   font-style: normal;
 }
@@ -4350,11 +4350,11 @@ button.kc-object-name:hover {
 }
 .kc-wl-num.is-up {
   color: var(--pnl-up);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-wl-num.is-down {
   color: var(--pnl-down);
-  font-weight: 500;
+  font-weight: 400;
 }
 /* 自选「图」一组的小图（#2978）：分时与日 K 画在格子里。高度固定（宽松 30、紧凑 18），不把行撑高；颜色全走 token，涨跌色跟「涨跌颜色」设置互换。
    行情每秒刷新的面，不加过渡与动画。 */
@@ -4674,7 +4674,7 @@ button.kc-object-name:hover {
   margin-left: 6px;
   color: var(--signal-amber);
   font: var(--text-caption) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 14px;
   font-variant-numeric: tabular-nums;
 }
@@ -5578,7 +5578,7 @@ button.kc-object-name:hover {
   font-variant-numeric: tabular-nums;
 }
 .kc-liq-word {
-  font-weight: 700;
+  font-weight: 600;
 }
 .kc-liq[data-risk='warn'] {
   color: var(--k-status-warn-foreground);
@@ -5586,7 +5586,7 @@ button.kc-object-name:hover {
 .kc-liq[data-risk='danger'],
 .kc-liq[data-risk='reached'] {
   color: var(--k-status-danger-foreground);
-  font-weight: 700;
+  font-weight: 600;
 }
 /* 下单面板：成交后强平价（多、空各一格）与这个品种的两档费率 */
 .kc-ot-liq {
@@ -5621,7 +5621,7 @@ button.kc-object-name:hover {
 }
 .kc-ot-liq dd[data-risk='reached'] {
   color: var(--k-status-danger-foreground);
-  font-weight: 700;
+  font-weight: 600;
 }
 .kc-ot-fees {
   margin: var(--space-1) 0 0;
@@ -5735,7 +5735,7 @@ button.kc-object-name:hover {
 }
 .kc-pb-sum b {
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-pb-sum b.is-up {
   color: var(--pnl-up);
@@ -5866,7 +5866,7 @@ button.kc-object-name:hover {
 .kc-pb-plan-main {
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 20px;
 }
 .kc-pb-sentence {
@@ -5972,7 +5972,7 @@ button.kc-object-name:hover {
   border-radius: 3px;
   background: var(--bg-300);
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
   pointer-events: none;
 }
 .kc-rb-lock {
@@ -6580,7 +6580,7 @@ button.kc-object-name:hover {
   min-width: 0;
   overflow: hidden;
   color: var(--ink-200);
-  font-weight: 500;
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -6695,7 +6695,7 @@ button.kc-object-name:hover {
   border-bottom: var(--hairline);
   color: var(--ink-200);
   font: inherit;
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-news-group-count {
   color: var(--ink-300);
@@ -6728,7 +6728,7 @@ button.kc-object-name:hover {
   margin: 0;
   color: var(--ink-200);
   font: inherit;
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-news-summary-list {
   margin: 0;
@@ -6952,7 +6952,7 @@ button.kc-object-name:hover {
   white-space: nowrap;
   color: var(--ink-300);
   font-size: var(--text-caption-size);
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: 0.04em;
 }
 .kc-ob-track span + span::before {

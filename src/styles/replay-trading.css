@@ -21,7 +21,7 @@
 }
 .kc-rt-head strong {
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-rt-fact {
   color: var(--ink-300);
@@ -29,7 +29,7 @@
 }
 .kc-rt-fact b {
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-rt-note {
   margin: 0;
@@ -98,7 +98,7 @@
   margin: 0;
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 20px;
 }
 .kc-rt-setup .kc-lt-form {
@@ -136,7 +136,7 @@
   margin: 8px 0 0;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-rt-paused li {
   display: flex;
@@ -872,7 +872,7 @@
   --tile: var(--ask);
 }
 .kc-trade-tile-price {
-  font-weight: 700;
+  font-weight: 600;
 }
 .kc-trade-tile-side {
   font-size: var(--text-micro-size);
@@ -952,7 +952,7 @@
   background: var(--bg-400);
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1;
   cursor: pointer;
 }

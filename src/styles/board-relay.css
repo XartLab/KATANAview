@@ -30,7 +30,7 @@
   min-width: 6ch;
   color: var(--ink-100);
   font: var(--text-data) var(--font-num);
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -53,7 +53,7 @@
   max-width: 12em;
   color: var(--dt-tone);
   font: var(--text-title) var(--font-sans);
-  font-weight: 700;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -153,7 +153,7 @@
 }
 .kc-rl li[data-now] > .kc-dt-row .kc-dt-name {
   color: var(--dt-tone);
-  font-weight: 700;
+  font-weight: 600;
 }
 .kc-rl-turns {
   flex: none;

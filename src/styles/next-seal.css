@@ -54,7 +54,7 @@
 .kc-ns-say strong {
   color: var(--ink-100);
   font: var(--text-title) var(--font-num);
-  font-weight: 700;
+  font-weight: 600;
 }
 .kc-ns-say strong[data-hot] {
   color: var(--pnl-up);
@@ -81,7 +81,7 @@
 }
 .kc-ns-gain strong {
   font: var(--text-title) var(--font-num);
-  font-weight: 700;
+  font-weight: 600;
 }
 .kc-ns-gain strong[data-hot] {
   color: var(--pnl-up);
@@ -319,7 +319,7 @@
 }
 .kc-ns-item strong {
   color: var(--pnl-up);
-  font-weight: 700;
+  font-weight: 600;
 }
 .kc-ns-item i {
   display: inline-block;

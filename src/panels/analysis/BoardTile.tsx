@@ -18,6 +18,7 @@ import {
 } from 'react'
 import { REGION_EMPHASIS, regionOf, type BoardAction, type BoardTile as Tile } from '../../analysis/board'
 import type { AnalysisDefinition } from '../../analysis/definition'
+import { loadingShape } from '../../analysis/loading-shape'
 import type { FetchSummary } from '../../analysis/fetching'
 import { pastDay } from '../../analysis/off-day'
 import { activeTool, BUILT_IN_TOOLS } from '../../analysis/tools'
@@ -419,23 +420,29 @@ export const BoardTile = memo(function BoardTile({
           </EmphasisProvider>
         </BoardCellContext>
       </div>
-      {empty && status === 'fetching' && region !== 'masthead' ? (
+      {empty && status === 'fetching' && !preparing ? (
         !slow ? null : (
           // 头一次在取：照要来的内容画几行灰条，数到了原地换上；取什么写给读屏。
           <div className="kc-board-loading">
-            <Skeleton label={t`取数中`} lines={LOADING_LINES} rows />
+            {region === 'masthead' ? (
+              <Skeleton label={t`取数中`} lines={MASTHEAD_CARDS} shape="cards" />
+            ) : (
+              <Skeleton label={t`取数中`} lines={LOADING_LINES} rows shape={loadingShape(active.definition)} />
+            )}
           </div>
         )
       ) : empty ? (
         <div className="kc-board-idle" role="status">
           <b>
-            {preparing
-              ? renderProblem(preparingText(preparing), i18n)
-              : status === 'fetching'
-                ? t`取数中`
-                : absent
-                  ? t`这天没有`
-                  : t`未接到数据`}
+            {preparing ? (
+              renderProblem(preparingText(preparing), i18n)
+            ) : status === 'fetching' ? (
+              <Skeleton shape="inline" label={t`取数中`} />
+            ) : absent ? (
+              t`这天没有`
+            ) : (
+              t`未接到数据`
+            )}
           </b>
           {preparing?.total ? (
             <progress value={preparing.done ?? 0} max={preparing.total} aria-label={t`首次准备的进度`} />
@@ -469,7 +476,9 @@ export const BoardTile = memo(function BoardTile({
 /** 没有数的页签隔多久再问一次（毫秒）：竞价、封板盘口都是整分钟才变得有数的，问的是本机服务。 */
 const RECHECK_MS = 60_000
 /** 取数时画几行灰条：高格子也只占上面一截，不铺满。 */
-const LOADING_LINES = 5
+const LOADING_LINES = 7
+// 报头一排数，影子也画一排。
+const MASTHEAD_CARDS = 9
 /** 看的是哪个往日；过了 09:25、换了天跟着变。 */
 const usePastDay = (day: string): string | null => pastDay(day, useNow(60_000, clockNow))
 const NOT_BLANK = () => false

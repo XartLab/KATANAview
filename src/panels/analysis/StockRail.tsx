@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '@katana-ui/react'
 import { IntradaySeries, MiniKline } from '@katana-ui/react/cn'
 import type { Bar } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
@@ -206,21 +207,25 @@ export function StockRail({
               />
               {against.length === 0 && (
                 <Lack>
-                  {indices.status === 'loading'
-                    ? t`正在读取指数`
-                    : indices.status === 'failed'
-                      ? t`指数没取到：${indices.reason}`
-                      : t`这一天的指数分时没有（只有最近一个交易日的）`}
+                  {indices.status === 'loading' ? (
+                    <Skeleton shape="inline" label={t`正在读取指数`} />
+                  ) : indices.status === 'failed' ? (
+                    t`指数没取到：${indices.reason}`
+                  ) : (
+                    t`这一天的指数分时没有（只有最近一个交易日的）`
+                  )}
                 </Lack>
               )}
             </>
           ) : (
             <Lack>
-              {minutes.status === 'loading' || bars.status === 'loading'
-                ? t`正在读取`
-                : minutes.status === 'failed'
-                  ? t`分时没取到：${minutes.reason}`
-                  : t`这一天的分时没有（1 分钟线只留最近几天的）`}
+              {minutes.status === 'loading' || bars.status === 'loading' ? (
+                <Skeleton shape="inline" label={t`正在读取`} />
+              ) : minutes.status === 'failed' ? (
+                t`分时没取到：${minutes.reason}`
+              ) : (
+                t`这一天的分时没有（1 分钟线只留最近几天的）`
+              )}
             </Lack>
           )}
           {gaps([t`分时`, minutes], [t`指数分时`, indices])}
@@ -228,9 +233,11 @@ export function StockRail({
         <Part title={t`封板`}>
           {'pending' in facts ? (
             <Lack>
-              {facts.pending.status === 'failed'
-                ? t`股票池没取到：${typeof facts.pending.reason === 'string' ? facts.pending.reason : ''}`
-                : t`正在读取`}
+              {facts.pending.status === 'failed' ? (
+                t`股票池没取到：${typeof facts.pending.reason === 'string' ? facts.pending.reason : ''}`
+              ) : (
+                <Skeleton shape="inline" label={t`正在读取`} />
+              )}
             </Lack>
           ) : (
             <Seal facts={facts} />
@@ -251,13 +258,15 @@ export function StockRail({
             </div>
           ) : (
             <Lack>
-              {tables.today.status === 'failed'
-                ? t`涨停原因没取到：${tables.today.reason}`
-                : tables.today.status === 'loading' || tables.previous.status === 'loading'
-                  ? t`正在读取`
-                  : tables.previous.status === 'failed'
-                    ? t`当天没有涨停；前一个交易日的没取到`
-                    : t`当天和前一个交易日都没有涨停，没有原因可写`}
+              {tables.today.status === 'failed' ? (
+                t`涨停原因没取到：${tables.today.reason}`
+              ) : tables.today.status === 'loading' || tables.previous.status === 'loading' ? (
+                <Skeleton shape="inline" label={t`正在读取`} />
+              ) : tables.previous.status === 'failed' ? (
+                t`当天没有涨停；前一个交易日的没取到`
+              ) : (
+                t`当天和前一个交易日都没有涨停，没有原因可写`
+              )}
             </Lack>
           )}
           {gaps([t`涨停原因`, tables.today], [t`前一个交易日的涨停原因`, tables.previous])}

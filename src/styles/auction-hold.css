@@ -42,7 +42,7 @@
 .kc-ah-say strong {
   color: var(--ink-100);
   font: var(--text-title) var(--font-num);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* 一分钟一根。 */

@@ -29,7 +29,7 @@
   overflow-wrap: anywhere;
   color: var(--ink-100);
   font: var(--text-data) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-src-name small {
   overflow: hidden;
@@ -121,7 +121,7 @@
   margin: 0;
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-src-head .k-btn {
   flex: none;

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '@katana-ui/react'
 import { useState, type KeyboardEvent } from 'react'
 import type { Datafeed } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
@@ -197,7 +198,7 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
         <section className="kc-sd-section" aria-label={t`价格区间`}>
           <h4>{t`价格区间`}</h4>
           <p className="kc-sd-empty" data-state={daily.state}>
-            {daily.state === 'loading' ? t`正在取日 K…` : t`无数据`}
+            {daily.state === 'loading' ? <Skeleton shape="inline" label={t`正在取日 K…`} /> : t`无数据`}
           </p>
         </section>
       )}
@@ -279,7 +280,7 @@ function VolumeSection({ daily }: { daily: DailyBars }) {
         <VolumeBarView volume={volume} />
       ) : (
         <p className="kc-sd-empty" data-state={daily.state}>
-          {daily.state === 'loading' ? t`正在取日 K…` : t`无数据`}
+          {daily.state === 'loading' ? <Skeleton shape="inline" label={t`正在取日 K…`} /> : t`无数据`}
         </p>
       )}
     </section>
@@ -313,7 +314,9 @@ function KeyLevelsSection({
     return (
       <section className="kc-sd-section" aria-label={t`关键价位`} data-testid="sd-levels" data-state={daily.state}>
         {heading}
-        <p className="kc-sd-empty">{daily.state === 'loading' ? t`正在取日 K…` : t`无数据`}</p>
+        <p className="kc-sd-empty">
+          {daily.state === 'loading' ? <Skeleton shape="inline" label={t`正在取日 K…`} /> : t`无数据`}
+        </p>
       </section>
     )
   const row = (level: NearbyDetailLevel) => {
@@ -398,7 +401,13 @@ function LimitUpSection({ info }: { info: CnLimitUpInfo }) {
         </div>
       ) : (
         <p className="kc-sd-empty" data-state={info.status}>
-          {info.status === 'unavailable' ? info.reason : info.status === 'ready' ? t`今天没有涨停` : t`正在取涨停原因…`}
+          {info.status === 'unavailable' ? (
+            info.reason
+          ) : info.status === 'ready' ? (
+            t`今天没有涨停`
+          ) : (
+            <Skeleton shape="inline" label={t`正在取涨停原因…`} />
+          )}
         </p>
       )}
     </section>
@@ -512,7 +521,7 @@ function DepthSection({
     return (
       <section className="kc-sd-section" aria-label={t`五档与封单`} data-testid="sd-depth" data-state="loading">
         {heading}
-        <p className="kc-sd-empty">{t`正在取五档…`}</p>
+        <p className="kc-sd-empty"><Skeleton shape="inline" label={t`正在取五档…`} /></p>
       </section>
     )
   const { book } = depth

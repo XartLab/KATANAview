@@ -41,7 +41,7 @@
 .kc-tl-say b,
 .kc-tl-say strong {
   color: var(--ink-100);
-  font-weight: 700;
+  font-weight: 600;
 }
 .kc-tl-say [data-more] {
   color: var(--pnl-up);
@@ -125,7 +125,7 @@
 .kc-tl-tag b {
   margin-left: 4px;
   color: var(--pnl-up);
-  font-weight: 700;
+  font-weight: 600;
 }
 /* 开过板的：不铺底，只留左边那条。 */
 .kc-tl-tag[data-open] {

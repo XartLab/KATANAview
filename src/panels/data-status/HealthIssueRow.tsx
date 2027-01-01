@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useId } from 'react'
 import type { HealthIssue } from '../../connections/sources/data-health'
@@ -100,7 +101,13 @@ export function HealthIssueRow({
         </button>
         {batch && (
           <span className="kc-health-result" data-outcome={outcome ?? batch.state} role="status">
-            {batch.state === 'queued' ? t`排队` : batch.state === 'running' ? t`正在取…` : text.result(batch.reply)}
+            {batch.state === 'queued' ? (
+              t`排队`
+            ) : batch.state === 'running' ? (
+              <Skeleton shape="inline" label={t`正在取…`} />
+            ) : (
+              text.result(batch.reply)
+            )}
           </span>
         )}
         <Button size="sm" variant="link" onClick={onShow}>

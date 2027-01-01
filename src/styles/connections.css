@@ -762,7 +762,7 @@
 }
 .kc-cred-name b {
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-cred-name small {
   overflow: hidden;
@@ -991,7 +991,7 @@
   margin: 0;
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-custom-head .k-btn svg {
   width: 12px;
@@ -1005,7 +1005,7 @@
 .kc-custom-name b {
   color: var(--ink-100);
   font: var(--text-data) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-custom-name small,
 .kc-custom-token {
@@ -1189,7 +1189,7 @@
   cursor: pointer;
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-dataset-fold[open] > summary {
   margin-bottom: var(--space-2);
@@ -1262,7 +1262,7 @@
 }
 .kc-mcp-limited b {
   color: var(--signal-amber);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-mcp-limited small {
   color: var(--ink-300);
@@ -1454,7 +1454,7 @@ button.kc-probe-cell[aria-expanded='true'] .kc-probe-chevron {
   margin: var(--space-2) 0 0;
   color: var(--k-content-secondary-foreground);
   font: var(--text-data) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-probe-log-scroll {
   overflow: auto;
@@ -1581,7 +1581,7 @@ button.kc-probe-cell[aria-expanded='true'] .kc-probe-chevron {
 .kc-src-card-title b {
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
   overflow-wrap: anywhere;
 }
 .kc-src-item-head code,
@@ -1650,7 +1650,7 @@ button.kc-probe-cell[aria-expanded='true'] .kc-probe-chevron {
 .kc-src-drop-text b {
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-src-drop-text small,
 .kc-src-file small {
@@ -1670,7 +1670,7 @@ button.kc-probe-cell[aria-expanded='true'] .kc-probe-chevron {
   max-width: 100%;
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

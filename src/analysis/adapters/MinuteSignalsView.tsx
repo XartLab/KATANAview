@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '@katana-ui/react'
 import { DataGrid, DataGridHostProvider, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
 import { NEEDS_HIGH_LOW, type MinuteFeature } from '@katanaview/market/cn-minute-features'
 import { useLingui } from '@lingui/react/macro'
@@ -196,7 +197,8 @@ function TodayPage(props: MinuteSignalsProps & { labels: MinuteLabels }) {
         )}
       </p>
     )
-  if (props.status === 'loading' || !day) return <p className="kc-ms-empty">{t`正在取分钟 K…`}</p>
+  if (props.status === 'loading' || !day)
+    return <p className="kc-ms-empty"><Skeleton shape="inline" label={t`正在取分钟 K…`} /></p>
   const newest = [...day.rows].reverse()
   const latest = day.rows.at(-1)!
   const pick = (row: MinuteRowView) => {

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import '../../styles/data-health.css'
@@ -348,11 +349,13 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
                             <span className="kc-health-date">{item.issue.date}</span>
                             <span className="kc-data-muted">{text.kindName(item.issue.kind)}</span>
                             <span className="kc-health-log-result">
-                              {item.status.state === 'queued'
-                                ? t`排队`
-                                : item.status.state === 'running'
-                                  ? t`正在取…`
-                                  : text.result(item.status.reply)}
+                              {item.status.state === 'queued' ? (
+                                t`排队`
+                              ) : item.status.state === 'running' ? (
+                                <Skeleton shape="inline" label={t`正在取…`} />
+                              ) : (
+                                text.result(item.status.reply)
+                              )}
                             </span>
                           </li>
                         ))}

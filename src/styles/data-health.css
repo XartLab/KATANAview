@@ -282,7 +282,7 @@
   padding: 2px 0 2px 16px;
   color: var(--k-content-tertiary-foreground);
   font-size: var(--text-caption-size);
-  font-weight: 500;
+  font-weight: 400;
   text-align: right;
 }
 .kc-health-row td {
@@ -298,7 +298,7 @@
   margin: 0 0 4px;
   color: var(--k-content-secondary-foreground);
   font-size: var(--text-caption-size);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-health-why ul {
   display: grid;
@@ -370,7 +370,7 @@
   margin: 0 0 4px;
   color: var(--k-content-secondary-foreground);
   font-size: var(--text-caption-size);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-coverage-raw dl {
   display: flex;
@@ -392,7 +392,7 @@
   padding: 2px 0;
   color: var(--k-content-tertiary-foreground);
   font-size: var(--text-caption-size);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-coverage-raw dd {
   margin: 0;
@@ -412,7 +412,7 @@
   margin: 0 0 4px;
   color: var(--k-content-secondary-foreground);
   font-size: var(--text-caption-size);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-coverage-days p {
   display: flex;

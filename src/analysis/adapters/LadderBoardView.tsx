@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Cluster, EmphasisProvider, Scrubber, Sparkline, Stack, Toggle } from '@katana-ui/react'
+import { Skeleton, Cluster, EmphasisProvider, Scrubber, Sparkline, Stack, Toggle } from '@katana-ui/react'
 import { LimitLadder, type LadderItem } from '@katana-ui/react/quant'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
@@ -130,7 +130,7 @@ export function LadderBoardView(props: LadderReplayProps) {
         </EmphasisProvider>
         <Sparkline label={t`封住只数的走势`} values={curve.sealed} tone="up" height={20} />
         {props.loading ? (
-          <div>{t`正在读取逐笔的封、开时刻`}</div>
+          <div><Skeleton shape="inline" label={t`正在读取逐笔的封、开时刻`} /></div>
         ) : (
           !props.exact && <div>{props.reason ?? t`没有逐笔的封、开时刻，炸过板的标「炸过」`}</div>
         )}

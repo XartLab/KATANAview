@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { X } from 'lucide-react'
 import { sameTheme } from '@katanaview/market/cn-themes'
@@ -114,11 +115,13 @@ export function ThemeStrip({ themes, onPick }: { themes: BoardThemes; onPick: (n
         </div>
       ) : (
         <span className="kc-theme-strip-empty">
-          {tables.today.status === 'failed'
-            ? t`题材没取到：${tables.today.reason}`
-            : tables.today.status === 'loading' || tables.previous.status === 'loading'
-              ? t`正在读取`
-              : t`这一天没有涨停原因`}
+          {tables.today.status === 'failed' ? (
+            t`题材没取到：${tables.today.reason}`
+          ) : tables.today.status === 'loading' || tables.previous.status === 'loading' ? (
+            <Skeleton label={t`正在读取`} shape="strip" lines={10} still />
+          ) : (
+            t`这一天没有涨停原因`
+          )}
         </span>
       )}
       {gaps !== '' && (
