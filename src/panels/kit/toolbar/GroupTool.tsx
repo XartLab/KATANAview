@@ -30,7 +30,7 @@ export function GroupTool({
   const summaries = LINK_GROUPS.map((target) => {
     const groupMembers = members.filter((m) => m.widget.group === target)
     const others = groupMembers.filter((m) => m.widget.id !== ctx.instance.id)
-    const names = others.map((m) => m.label).join('、')
+    const names = others.map((m) => m.label).join(' / ')
     const lead = groupMembers[0]?.widget.symbol
     const action = target !== group && lead ? t`切到 ${lead}` : t`一起换品种`
     const noChart = ctx.instance.kind !== 'chart' && !others.some((m) => m.widget.kind === 'chart')

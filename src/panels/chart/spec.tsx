@@ -2031,7 +2031,7 @@ function PriceLink({ ctx }: { ctx: PanelContext }) {
   const linked = same
     .filter((m) => m.widget.config.settings.linkPriceAxis === true)
     .map((m) => m.label)
-    .join('、')
+    .join(' / ')
   const title =
     !group || !peers.length
       ? t`请在联动中加入另一张图表或盘口所在组`

@@ -92,7 +92,7 @@ export function DockSync({ controller, ws }: { controller: ConsoleController; ws
                 {tabs
                   .filter((m) => m.widget.group === group)
                   .map((m) => m.label)
-                  .join('、')}
+                  .join(' / ')}
               </span>
             ))}
           </div>
