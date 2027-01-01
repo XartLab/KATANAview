@@ -704,6 +704,66 @@ describe('computeDailyPnl：限额不松于分项、缺数保护、币种换算�
     expect(afterReconnect.dailyLoss.toFixed()).toBe('800')
   })
 
+  it('transferUnread 为真时即使水位较新也走转账未同步兜底；持续在线已追平 linkAt 时数小时后仍按权益算', () => {
+    const unreadAcct = account({
+      source: 'live',
+      venue: {
+        link: 'connected',
+        linkAt: DAY,
+        baselined: true,
+        hedge: false,
+        mismatch: [],
+        transferCheckedTo: DAY + 2 * H,
+        fundingCheckedTo: DAY + 2 * H,
+        transferUnread: true,
+      },
+    })
+    const unreadRes = computeDailyPnl({
+      account: unreadAcct,
+      currentEquity: reading('9000', 'USD', DAY + 2 * H),
+      snapshots: [snap(DAY, '10000', 'day_roll', 'USD', { source: 'exchange' })],
+      cashflows: [],
+      rows: [],
+      positions: [],
+      specs,
+      prices: new Map(),
+      window,
+      now: DAY + 2 * H,
+    })
+    expect(unreadRes.basis).toBe('fallback')
+    expect(unreadRes.missing).toContain('transfersUnsynced')
+    expect(unreadRes.dailyLoss.toFixed()).toBe('0')
+
+    // 持续在线：00:00 连上后首次同步把水位推进到 linkAt - 60s，3 小时后无转账、隔夜仓亏 500 仍应按权益触发
+    const steadyLive = account({
+      source: 'live',
+      venue: {
+        link: 'connected',
+        linkAt: DAY + 10_000,
+        baselined: true,
+        hedge: false,
+        mismatch: [],
+        transferCheckedTo: DAY + 10_000 - 60_000,
+        fundingCheckedTo: DAY + 10_000 - 60_000,
+      },
+    })
+    const steadyRes = computeDailyPnl({
+      account: steadyLive,
+      currentEquity: reading('9500', 'USD', DAY + 3 * H),
+      snapshots: [snap(DAY + 10_000, '10000', 'day_roll', 'USD', { source: 'exchange' })],
+      cashflows: [],
+      rows: [],
+      positions: [],
+      specs,
+      prices: new Map(),
+      window,
+      now: DAY + 3 * H,
+    })
+    expect(steadyRes.basis).toBe('equity')
+    expect(steadyRes.missing).toEqual([])
+    expect(steadyRes.dailyLoss.toFixed()).toBe('500')
+  })
+
   it('权益读数过期（超过 60 秒或早于最新成交）标 staleEquity，不能掩盖分项亏损', () => {
     const staleByAge = computeDailyPnl({
       account: account(),

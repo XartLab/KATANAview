@@ -36,8 +36,8 @@ export type OkxReads = {
   recentOrders(type: 'SPOT' | 'SWAP', after?: string): Promise<OkxOrderRaw[]>
   /** 近期成交，最新的在前；after 是 billId，只要比它更早的。 */
   fills(query: { after?: string; limit: number }): Promise<OkxFillRaw[]>
-  /** 账单流水（近 3 个月，type=8 是资金费），最新的在前；after 是 billId，begin 是起始毫秒。 */
-  bills(query: { type?: '8'; after?: string; begin?: string; limit: number }): Promise<OkxBillRaw[]>
+  /** 账单流水（近 3 个月，type=1 是划转、type=8 是资金费），最新的在前；after 是 billId，begin 是起始毫秒。 */
+  bills(query: { type?: '1' | '8'; after?: string; begin?: string; limit: number }): Promise<OkxBillRaw[]>
 }
 
 export type OkxPrivateRest = OkxReads & {

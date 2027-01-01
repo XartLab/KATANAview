@@ -21,7 +21,7 @@ export const CASHFLOW_KINDS: readonly CashflowKind[] = [
 export function parseCashflow(
   input: unknown,
   where: Message,
-  data: LedgerData,
+  _data: LedgerData,
   now: number,
 ): Omit<Cashflow, 'id' | 'accountId' | 'batchId' | 'origin' | 'rev' | 'deletedAt'> | Message {
   if (!isRecord(input))
@@ -46,7 +46,8 @@ export function parseCashflow(
   if (input.time > now + FUTURE_SKEW)
     return /*i18n*/ { id: 'ledger.cashflow.futureTime', message: '{where}：时间在未来', values: { where } }
   const instrument = input.instrument === undefined || input.instrument === null ? null : text(input.instrument, MAX_ID)
-  if (kind === 'funding' && (!instrument || !data.instruments.has(instrument)))
+  // 已下架品种的资金费在本地可能没有品种规格，但仍属于真实资金收支，只需有非空品种标识即可入账。
+  if (kind === 'funding' && !instrument)
     return /*i18n*/ {
       id: 'ledger.cashflow.fundingNeedsInstrument',
       message: '{where}：资金费要写 instrument（台账里有的品种）',

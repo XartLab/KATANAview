@@ -2769,7 +2769,7 @@
 - 定了（代定，按「已有决定 → 交易所口径 → ATAS X / TradingView 的做法 → 取更严的那个」推演）：
   - **手续费返还不抵亏损（代定）**：成交负手续费返佣（`Fee.amount < 0`）与 `fee_adjust > 0` 资金流水返还均不减少日亏限额（与「收到的资金费不抵亏损」保持同一口径），展示用「今日盈亏」仍照实反映。
   - **权益读数过期阈值（代定）**：`STALE_EQUITY_MS = 60_000`（与 `packages/execution/src/judge-price.ts` 的 `MAX_AGE_MS = 60_000` 对齐）；交易所余额推送静默超过 60 秒、账户处于断线状态、读数早于今日 0 点或早于今日最新成交 / 活动时刻时标 `staleEquity`，不能单独依赖权益读数；同时因限额始终取 `max(权益日亏, 分项日亏)`，今日新开仓位浮动盈亏在余额静默期间持续跟随实时行情触发限额。
-  - **同步水位容差（代定）**：交易所账户以 `VenueMeta.transferCheckedTo` / `fundingCheckedTo`（无未完成分页游标且水位不落后于 `equity.at − 60_000`，覆盖 OKX 30 秒与 Binance 60 秒落账宽限）判定转入转出与资金费流水是否已同步；未同步分别标 `transfersUnsynced` / `fundingUnsynced`。
+  - **同步水位容差（代定）**：交易所账户以 `VenueMeta.transferCheckedTo` / `fundingCheckedTo` 判定转入转出与资金费流水是否已同步：需完成首次回补（`> 0`）、无未完成分页游标（`transferCursor` / `fundingCursor`）、转账无未读标记（`transferUnread !== true`，涵盖钱包接口无权限 `-2015`、在途未终态充提、推送后补读退避重试与账单接口暂不可用），且水位不落后于 `equity.at − 60_000` 或在保持连接（`link === 'connected'`）期间已追平当前连接时刻 `linkAt − 60_000`（覆盖 OKX 30 秒与 Binance 60 秒落账宽限）；未满足分别标 `transfersUnsynced` / `fundingUnsynced`。
   - **0 点离线与日初快照（代定）**：台账 `AccountSnapshot` 存当日起点（`reason: 'day_roll'`，`source: 'exchange' | 'derived'`），时刻取读数自身 `equity.at`；0 点宽限窗口 60 秒（`MIDNIGHT_GRACE_MS = 60_000`），晚于宽限窗口的界面标注「从 HH:MM 算起」与 `今日起点晚于 0 点`。账户重置（`account.reset`）同步清掉旧快照，不拿重置前净值当今日起点。
   - **与起点同时刻的出入金（代定）**：开户初始入金或重置入金往往与起点快照同一时间戳，只扣减 `time > baselineTime` 且 `time <= equity.at` 的当日出入金，避免重复扣减或误扣读数后转账。
   - **多币种出入金与资金费折算（代定）**：优先同币种 → 显式汇率表 → 美元稳定币（USD / USDT / USDC）1:1 折算 → 交易所账户余额回报中隐含的 `equityUsd / equity` 折算率；仍无法换算则标 `equityCurrencyMismatch` / `unconvertedTransfer` / `otherCurrency` 并退回兜底，不静默按 1:1 或当 0。

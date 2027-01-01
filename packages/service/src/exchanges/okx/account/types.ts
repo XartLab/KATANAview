@@ -124,12 +124,12 @@ export type OkxFillRaw = {
   ts: string
 }
 
-/** GET /api/v5/account/bills-archive 的一行（只写资金费入账用到的字段，OKX v5 文档 2026-12-31 核对）。 */
+/** GET /api/v5/account/bills-archive 的一行（资金费与划转入账用到的字段，OKX v5 文档 2026-12-31 核对）。 */
 export type OkxBillRaw = {
   billId: string
   instId: string
   instType?: string
-  /** 8 是资金费（subType 173 支出、174 收入）。 */
+  /** 1 是划转 / 充提进出交易账户，8 是资金费（subType 173 支出、174 收入）。 */
   type: string
   subType?: string
   ccy: string
@@ -187,16 +187,17 @@ export type OkxAlgoPushRaw = {
   actualPx?: string
 }
 
-/** balance_and_position 频道推送（只取触发资金费补读所需的字段，OKX v5 文档 2026-12-31 核对）。 */
+/** balance_and_position 频道推送（只取触发资金费与转账补读所需的字段，OKX v5 文档 2026-12-31 核对）。 */
 export type OkxBalanceAndPositionRaw = {
   pTime?: string
   eventType?: string
 }
 
-/** 私有 WebSocket 推来的东西：账户、资金费事件、持仓、委托、算法单推送；密钥被拒（rejected）；别的订阅错误（failed）。 */
+/** 私有 WebSocket 推来的东西：账户、资金费事件、转账事件、持仓、委托、算法单推送；密钥被拒（rejected）；别的订阅错误（failed）。 */
 export type OkxPrivatePush =
   | { kind: 'balance'; data: OkxBalanceRaw[] }
   | { kind: 'funding'; data: OkxBalanceAndPositionRaw[] }
+  | { kind: 'transfer'; data: OkxBalanceAndPositionRaw[] }
   | { kind: 'positions'; data: OkxPositionRaw[] }
   | { kind: 'orders'; data: OkxOrderRaw[] }
   | { kind: 'algo'; data: OkxAlgoPushRaw[] }

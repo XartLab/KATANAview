@@ -781,4 +781,95 @@ describe('限额永远不能比分项算法松：五种缺数场景与过夜断�
     expect(view.evaluation.statuses[0]).toMatchObject({ level: 'breached' })
     expect(env.gateway.place(env.buyOne(), 'ui')).toMatchObject({ ok: false, code: 'risk' })
   })
+
+  it('接入转账流水后：同步完成且出金入账不误锁，隔夜亏 500 照常越限，transferUnread 置位立即回退分项', async () => {
+    const env = await setupExchange(T0 + 10_000)
+    env.gateway.reports.snapshot(OKX_LIVE, {
+      orders: [],
+      fills: [],
+      positions: [],
+      balances: env.balances('10000'),
+      hedge: false,
+      at: T0 + 10_000,
+    })
+    env.setDailyLoss('300')
+
+    // 首次资金费与转账同步完成（水位落在 linkAt - 60_000 容差内）
+    env.wall.now = T0 + 20_000
+    env.gateway.reports.update(OKX_LIVE, {
+      orders: [],
+      fills: [],
+      funding: { checkedTo: T0 + 20_000 - 60_000, cursor: null },
+      transfer: { checkedTo: T0 + 20_000 - 60_000, cursor: null, unread: false },
+      hedge: false,
+    })
+
+    // 2 小时后持续在线转出 1000 且转账流水已入账：净权益 -1000 扣净转入 -1000 得今日盈亏 0，不误锁
+    env.wall.now = T0 + 2 * HOUR
+    env.gateway.reports.update(OKX_LIVE, {
+      orders: [],
+      fills: [],
+      cashflows: [
+        {
+          dedupeKey: 'okx:bill:wd-1',
+          time: T0 + 2 * HOUR - 5_000,
+          kind: 'withdraw',
+          currency: 'USDT',
+          amount: '-1000',
+          instrument: null,
+        },
+      ],
+      transfer: { checkedTo: T0 + 2 * HOUR - 30_000, cursor: null, unread: false },
+      balances: env.balances('9000'),
+      hedge: false,
+    })
+    const afterWithdraw = env.gateway.risk.view(env.accountId())!
+    expect(afterWithdraw.evaluation.pnl.basis).toBe('equity')
+    expect(afterWithdraw.evaluation.pnl.missing).toEqual([])
+    expect(afterWithdraw.evaluation.pnl.netTransfer.toFixed()).toBe('-1000')
+    expect(afterWithdraw.evaluation.pnl.dailyLoss.toFixed()).toBe('0')
+    expect(env.gateway.place(env.buyOne(), 'ui')).toMatchObject({ ok: true })
+
+    // 4 小时后持续在线且钱包接口无权限（transferUnread: true）期间再转出 800：按分项兜底不误锁
+    env.wall.now = T0 + 4 * HOUR
+    env.gateway.reports.update(OKX_LIVE, {
+      orders: [],
+      fills: [],
+      transfer: { unread: true },
+      balances: env.balances('8200'),
+      hedge: false,
+    })
+    const whileUnread = env.gateway.risk.view(env.accountId())!
+    expect(whileUnread.evaluation.pnl.basis).toBe('fallback')
+    expect(whileUnread.evaluation.pnl.missing).toContain('transfersUnsynced')
+    expect(whileUnread.evaluation.pnl.dailyLoss.toFixed()).toBe('0')
+    expect(env.gateway.place(env.buyOne(), 'ui')).toMatchObject({ ok: true })
+
+    // 权限恢复、补齐转出 800 并清除 transferUnread 后，随后隔夜仓亏 500（权益跌至 7700）：按权益越限并拦单
+    env.wall.now = T0 + 5 * HOUR
+    env.gateway.reports.update(OKX_LIVE, {
+      orders: [],
+      fills: [],
+      cashflows: [
+        {
+          dedupeKey: 'okx:bill:wd-2',
+          time: T0 + 4 * HOUR - 1_000,
+          kind: 'withdraw',
+          currency: 'USDT',
+          amount: '-800',
+          instrument: null,
+        },
+      ],
+      transfer: { checkedTo: T0 + 5 * HOUR - 30_000, cursor: null, unread: false },
+      balances: env.balances('7700'),
+      hedge: false,
+    })
+    const afterLoss = env.gateway.risk.view(env.accountId())!
+    expect(afterLoss.evaluation.pnl.basis).toBe('equity')
+    expect(afterLoss.evaluation.pnl.missing).toEqual([])
+    expect(afterLoss.evaluation.pnl.netTransfer.toFixed()).toBe('-1800')
+    expect(afterLoss.evaluation.pnl.dailyLoss.toFixed()).toBe('500')
+    expect(afterLoss.evaluation.statuses[0]).toMatchObject({ level: 'breached' })
+    expect(env.gateway.place(env.buyOne(), 'ui')).toMatchObject({ ok: false, code: 'risk' })
+  })
 })

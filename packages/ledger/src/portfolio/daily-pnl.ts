@@ -256,15 +256,35 @@ export function computeDailyPnl(input: DailyPnlInput): DailyPnl {
   const venue = account.venue ?? null
   const isExchangeAccount = venue !== null || account.source === 'live' || account.source === 'sim'
   const syncRefTime = equityAt ?? input.now ?? window.start
+  // 在线连接在首次 / 重连回补追平 linkAt 后靠私有推送实时补读，无新事件时水位不随余额推送前进；
+  // 若有在途充提、延迟可见重试、分页未完或钱包无权限（-2015），同步器会置 transferUnread / transferCursor 标回未同步。
+  const transferLiveSynced =
+    venue !== null &&
+    venue.link === 'connected' &&
+    venue.linkAt > 0 &&
+    venue.transferUnread !== true &&
+    venue.transferCheckedTo !== undefined &&
+    venue.transferCheckedTo > 0 &&
+    venue.transferCursor === undefined &&
+    venue.transferCheckedTo >= venue.linkAt - SYNC_WATERMARK_SLACK_MS
   const transfersUnsynced =
     isExchangeAccount &&
     !(
       venue !== null &&
+      venue.transferUnread !== true &&
       venue.transferCheckedTo !== undefined &&
       venue.transferCheckedTo > 0 &&
       venue.transferCursor === undefined &&
-      venue.transferCheckedTo >= syncRefTime - SYNC_WATERMARK_SLACK_MS
+      (venue.transferCheckedTo >= syncRefTime - SYNC_WATERMARK_SLACK_MS || transferLiveSynced)
     )
+  const fundingLiveSynced =
+    venue !== null &&
+    venue.link === 'connected' &&
+    venue.linkAt > 0 &&
+    venue.fundingCheckedTo !== undefined &&
+    venue.fundingCheckedTo > 0 &&
+    venue.fundingCursor === undefined &&
+    venue.fundingCheckedTo >= venue.linkAt - SYNC_WATERMARK_SLACK_MS
   const fundingUnsynced =
     isExchangeAccount &&
     !(
@@ -272,7 +292,7 @@ export function computeDailyPnl(input: DailyPnlInput): DailyPnl {
       venue.fundingCheckedTo !== undefined &&
       venue.fundingCheckedTo > 0 &&
       venue.fundingCursor === undefined &&
-      venue.fundingCheckedTo >= syncRefTime - SYNC_WATERMARK_SLACK_MS
+      (venue.fundingCheckedTo >= syncRefTime - SYNC_WATERMARK_SLACK_MS || fundingLiveSynced)
     )
 
   // 今日现金流：

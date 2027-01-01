@@ -145,6 +145,32 @@ export function reportedFundingBill(raw: OkxBillRaw): ReportedCashflow | null {
   }
 }
 
+/**
+ * OKX 划转 / 充提账单（type=1）转台账转入转出流水：
+ * 取账户余额变动与逐仓保证金变动之和（balChg + posBalChg），
+ * 交易账户内部全仓 <-> 逐仓互转时净变动为 0 自动跳过，只保留跨出交易账户边界的净转入 / 净转出。
+ */
+export function reportedTransferBill(raw: OkxBillRaw): ReportedCashflow | null {
+  if (raw.type !== '1') return null
+  const billId = raw.billId?.trim()
+  const currency = raw.ccy?.trim()
+  const time = Number(raw.ts)
+  if (!billId || !currency || !Number.isSafeInteger(time) || time <= 0) return null
+  const bal = parseDec(raw.balChg)
+  const posBal = parseDec(raw.posBalChg)
+  if (bal === null && posBal === null) return null
+  const net = (bal ?? dec('0')).plus(posBal ?? dec('0'))
+  if (net.isZero()) return null
+  return {
+    dedupeKey: `okx:bill:${billId}`,
+    time,
+    kind: net.gt(0) ? 'deposit' : 'withdraw',
+    currency,
+    amount: canon(net),
+    instrument: null,
+  }
+}
+
 const present = <T>(item: T | null): item is T => item !== null
 
 /** 现在全部的持仓。算不出数量的（缺合约规格）只报品种，认不出品种的只报「有」：漏了它们，台账会当成已经平掉。 */
