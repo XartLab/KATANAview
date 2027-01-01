@@ -100,9 +100,11 @@
 }
 .kc-dt-rate-bar i {
   display: block;
+  width: 100%;
   height: 100%;
   background: color-mix(in srgb, var(--dt-tone) 62%, transparent);
-  transition: width var(--dur-reorder) var(--ease-snappy);
+  transform-origin: left center;
+  transition: transform var(--dur-reorder) var(--ease-snappy);
 }
 .kc-dt-rate[data-tone='weak'] .kc-dt-rate-bar i {
   background: var(--signal-amber);
