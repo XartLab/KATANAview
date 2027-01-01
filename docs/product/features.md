@@ -16,7 +16,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | 自动生成个股量价报告 | 有，没点过 | 个股量价报告 | `src/panels/run-center/TaskForm.tsx` | — | — | 在运行中心新建任务，填入品种和交易日数，再设时间和预算。需要能读取 cn.dailyBars 的助手。 |
 | 管理交易账户和行情连接 | 部分 | 交易账户；行情数据 | `src/shell/connections/ConnectionList.tsx` | `e2e/connect-from-empty.spec.ts` | — | Bybit、MT5 还不能绑账户；币安、OKX 实盘账户只能看，下单只有模拟盘 |
-| 图表策略放到模拟户跑 | 部分 | 放到模拟户跑；每次数量；单日最多亏多少 | `src/panels/backtest/StartPaperStrategy.tsx` | `e2e/paper-strategy.spec.ts` | — | 本机模拟户按收盘运行，实例保留启动时的脚本、参数和费用。需要其他品种行情的脚本暂不能运行。 |
+| 图表策略放到模拟户跑 | 部分 | 放到模拟户跑；每次数量；单日最多亏多少 | `src/panels/backtest/StartPaperStrategy.tsx` | `e2e/paper-strategy.spec.ts` | — | 本机模拟户按定稿收盘对账，实例保留启动时的脚本、参数和费用。OKX 以 confirm=1 定稿，无标记的行情等收盘后首条更新或下一根出现。重连后补减仓，错过的入场不追。停止时撤入场挂单，保留持仓和保护单。需要其他品种行情的脚本暂不能运行。 |
 | 导出收件箱离线报告 | 有，没点过 | 下载 .html | `src/panels/inbox/InboxBody.tsx` | — | — | 在收件箱的导出菜单下载当前正文，不带实时行情与交互。 |
 | 下单时带止盈止损 | 部分 | 止盈止损 | `src/panels/order-ticket/ExitFields.tsx` | `e2e/journeys/j06-plan-and-order.spec.ts`；`e2e/journeys/j07-manage-and-reconcile.spec.ts` | tradingview 8.5#4；atas-x 7#45 | 各一档。入口：下单面板。A 股：模拟账户可用，按整手、涨跌停和 T+1；QMT 实盘不能随单带。永续：OKX 随单附带。验证：`pnpm test:exits` |
 | 按百分比设止盈止损 | 有，没点过 | 按 % 设止盈止损 | `src/panels/order-ticket/ExitFields.tsx` | — | — | — |

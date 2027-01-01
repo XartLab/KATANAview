@@ -405,3 +405,27 @@ it('跨上海零点重启，隔夜浮盈不变时不误停，真实日亏达到�
   expect(restored.row()?.state).toBe('stopped')
   expect(restored.net()).toBeCloseTo(0.1)
 })
+
+it.each(['qty=1', 'qty_percent=50'])('分档止盈 %s 成交后保留剩余仓位的止损', async (portion) => {
+  const env = await open(flat(6))
+  await env.start(`${header}if bar_index == 0
+    strategy.entry("L",strategy.long,qty=2)
+    strategy.exit("first","L",limit=60100.04,${portion})
+    strategy.exit("final","L",stop=59899.93,limit=60200)
+`)
+  await env.closeBar(0)
+  expect(working(env)).toContainEqual(expect.objectContaining({ price: '60100', qty: '0.05', reduceOnly: true }))
+  await env.print(60110)
+  expect(env.net()).toBeCloseTo(0.05)
+  expect(working(env)).toContainEqual(expect.objectContaining({ stopPrice: '59900', qty: '0.05', reduceOnly: true }))
+  await env.print(59890)
+  expect(env.net()).toBeCloseTo(0)
+})
+
+it('入场量不足一步不发单，实例记下原因', async () => {
+  const env = await open(flat(6))
+  await env.start(long, 1000, { quantity: 1e-10 })
+  await closeBars(env, 0, 2)
+  expect(env.orders.size).toBe(0)
+  expect(env.row()?.lastAction).toMatchObject({ id: 'service.paper.dust' })
+})
