@@ -72,6 +72,12 @@
       "file": "src/styles/money-shift.css",
       "match": "x var(--dur-reorder) var(--ease-snappy)",
       "reason": "SVG <rect> 几何属性 x/y/width/height 过渡，非 HTML 盒模型布局回流"
+    },
+    {
+      "rule": "transition-layout",
+      "file": "src/styles/mainline.css",
+      "match": "height 460ms var(--spring)",
+      "reason": "主线页的行是绝对定位，一次只有选中那一行变高，不挤动别的行"
     }
   ]
 }
