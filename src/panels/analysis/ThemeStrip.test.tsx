@@ -49,9 +49,7 @@ const plain = (text: string) =>
 
 describe('题材条', () => {
   it('每个题材写名字、涨幅、涨停几只，按只数再按涨幅排；没选时右边不占地方', () => {
-    expect(plain(html(themesOf('', today)))).toBe(
-      '芯片 +15.00% 2 只涨停票平均 2 算力 +20.00% 1 只涨停票平均 1 白酒 +10.00% 1 只涨停票平均 1',
-    )
+    expect(plain(html(themesOf('', today)))).toBe('芯片 +15.00% 均 2 算力 +20.00% 均 1 白酒 +10.00% 均 1')
   })
 
   it('只有 1 只涨停的多了收成「其余 N 个」；选中的那个照样露着', () => {
@@ -60,16 +58,16 @@ describe('题材条', () => {
       { symbol: 'D', reasons: '芯片+算力', changePercent: 20 },
       ...['白酒', '黄金', '港口', '猪肉'].map((reasons, at) => ({ symbol: `S${at}`, reasons, changePercent: 10 })),
     ])
-    expect(plain(html(themesOf('', many)))).toBe('芯片 +15.00% 2 只涨停票平均 2 其余 5 个')
+    expect(plain(html(themesOf('', many)))).toBe('芯片 +15.00% 均 2 其余 5 个')
     const out = plain(html(themesOf('黄金', many)))
-    expect(out).toContain('黄金 +10.00% 1 只涨停票平均 1 其余 4 个')
+    expect(out).toMatch(/黄金 \+10\.00% 均 1 认出 1 只.*其余 4 个$/)
     expect(out).not.toContain('猪肉')
   })
 
   it('腾讯有同名板块的显示板块涨跌，不拿涨停票的平均冒充；还在取时先不给数', () => {
     const boards = [ready([{ name: '芯片', changePercent: -2.2 }]), ready([{ name: '白酒Ⅱ', changePercent: 0.5 }])]
     const strip = (list: BoardTable[]) => plain(html(themesOf('', today, ready([]), none, { boards: list })))
-    expect(strip(boards)).toBe('芯片 −2.20% 2 白酒 +0.50% 1 算力 +20.00% 1 只涨停票平均 1')
+    expect(strip(boards)).toBe('芯片 −2.20% 2 白酒 +0.50% 1 算力 +20.00% 均 1')
     expect(strip([boards[0], { status: 'loading' }])).toContain('算力 — 1')
   })
 
@@ -90,7 +88,7 @@ describe('题材条', () => {
     const strip = (provider: string) =>
       plain(html(themesOf('', today, ready([]), none, { boards: [onDay(stored(provider), day)] })))
     expect(strip('tencent')).toContain('芯片 −2.20%')
-    expect(strip('eastmoney')).toContain('芯片 +15.00% 2 只涨停票平均')
+    expect(strip('eastmoney')).toContain('芯片 +15.00% 均')
     expect(strip('eastmoney')).toMatch(/数据不全$/)
     expect(html(themesOf('', today, ready([]), none, { boards: [onDay(stored('eastmoney'), day)] }))).toContain(
       'title="概念板块行情没取到：那天存的是东方财富的板块',
@@ -122,7 +120,7 @@ describe('题材条', () => {
   it('选中的按下去了，写明按什么认出几只，有取消的按钮', () => {
     const out = html(themesOf('芯片', today))
     expect(out.match(/aria-pressed="true"/g)).toHaveLength(1)
-    expect(plain(out)).toContain('选了「芯片」 认出 2 只，只按当天和前一个交易日的涨停原因；腾讯板块里没有同名的')
+    expect(plain(out)).toContain('认出 2 只，只按当天和前一个交易日的涨停原因；腾讯板块里没有同名的')
     expect(out).toContain('aria-label="取消选中「芯片」"')
   })
 

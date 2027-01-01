@@ -1300,6 +1300,10 @@ msgstr "比例（0.1 表示 10%）"
 msgid "永续费率：挂单 {makerText} · 吃单 {takerText}"
 msgstr "永续费率：挂单 {makerText} · 吃单 {takerText}"
 
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "没有下单：先填数量"
+msgstr "没有下单：先填数量"
+
 #: src/panels/order-ticket/ticket-leg.ts
 msgid "没有多仓可减"
 msgstr "没有多仓可减"

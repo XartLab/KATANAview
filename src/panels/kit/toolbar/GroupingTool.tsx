@@ -28,7 +28,7 @@ export function GroupingTool({
     return (
       <button
         type="button"
-        className="kc-tool kc-tool-text"
+        className="k-tool kc-tool-text"
         disabled
         title={t({ message: `价位合并（选好品种后可用）`, context: 'tooltip' })}
       >

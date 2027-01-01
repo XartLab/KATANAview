@@ -14,7 +14,7 @@ export function BoardTools({ ctx }: { ctx: PanelContext }) {
     <>
       <button
         type="button"
-        className={`kc-tool${ui.library ? ' is-on' : ''}`}
+        className={`k-tool${ui.library ? ' is-on' : ''}`}
         aria-label={t`添加组件`}
         aria-pressed={ui.library !== null}
         title={t({ message: '从组件库往看板里加一格', context: 'tooltip' })}
@@ -24,7 +24,7 @@ export function BoardTools({ ctx }: { ctx: PanelContext }) {
       </button>
       <button
         type="button"
-        className={`kc-tool${ui.edit ? ' is-on' : ''}`}
+        className={`k-tool${ui.edit ? ' is-on' : ''}`}
         aria-label={t`编辑布局`}
         aria-pressed={ui.edit}
         title={

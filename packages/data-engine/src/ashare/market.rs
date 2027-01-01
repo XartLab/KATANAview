@@ -415,17 +415,23 @@ pub struct Market {
     /// 每天的（涨停，炸板）只数。
     pub sealed: Vec<(u32, u32)>,
     pub bars: Vec<Vec<Bar>>,
+    last_bars: Vec<Bar>,
+    last_day_num: i64,
 }
 
 impl Market {
     pub fn run(dates: &[String], keep: usize) -> Result<Market> {
         let days: Vec<i64> = dates.iter().map(|d| day_number(d)).collect::<Result<_>>()?;
+        let Some(&last_day_num) = days.last() else {
+            return invalid("至少需要一个交易日");
+        };
         let stocks = universe();
         let mut up = vec![vec![0u8; stocks.len()]; days.len()];
         let mut down = vec![vec![0u8; stocks.len()]; days.len()];
         let mut sealed = vec![(0u32, 0u32); days.len()];
         let skip = days.len().saturating_sub(keep);
         let mut bars = Vec::with_capacity(stocks.len());
+        let mut last_bars = Vec::with_capacity(stocks.len());
         for (s, stock) in stocks.iter().enumerate() {
             let mut prev: Option<Bar> = None;
             let mut kept = Vec::with_capacity(keep.min(days.len()));
@@ -443,6 +449,9 @@ impl Market {
                 }
                 prev = Some(bar);
             }
+            if let Some(last_bar) = prev {
+                last_bars.push(last_bar);
+            }
             bars.push(kept);
         }
         Ok(Market {
@@ -452,17 +461,24 @@ impl Market {
             down,
             sealed,
             bars,
+            last_bars,
+            last_day_num,
         })
     }
 
     /// 同一串交易日跑过一次就记下（留最后 SHARED_KEEP 天的日 K）：看板几格、几张表都要这个市场，服务里不重跑。
     pub fn shared(dates: &[String]) -> Result<Arc<Market>> {
         static CACHE: Mutex<Option<Arc<Market>>> = Mutex::new(None);
-        if let Some(market) = CACHE.lock().expect("缓存锁").as_ref().filter(|m| m.dates == dates) {
+        if let Some(market) = CACHE
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .as_ref()
+            .filter(|m| m.dates == dates)
+        {
             return Ok(Arc::clone(market));
         }
         let market = Arc::new(Market::run(dates, SHARED_KEEP)?);
-        *CACHE.lock().expect("缓存锁") = Some(Arc::clone(&market));
+        *CACHE.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(Arc::clone(&market));
         Ok(market)
     }
 
@@ -473,11 +489,11 @@ impl Market {
 
     /// 最后一天的日 K。
     pub fn last(&self, s: usize) -> &Bar {
-        self.bars[s].last().expect("至少一天")
+        &self.last_bars[s]
     }
 
     pub fn last_day(&self) -> i64 {
-        *self.days.last().expect("至少一天")
+        self.last_day_num
     }
 }
 
@@ -516,10 +532,10 @@ fn bridge(out: &mut [f64], from: usize, to: usize, a: f64, b: f64, scale: f64, s
 /// 封住涨停（跌停）的从第一次摸到那一分钟起停在涨停（跌停）价，开过板的中间有几段离开；炸板、翘板是摸到以后再走到收盘价。
 pub fn minutes(s: usize, dates: &[String]) -> Result<Vec<[f64; 5]>> {
     let all = history(s, dates)?;
-    let Some(bar) = all.last().copied() else {
+    let (Some(bar), Some(last_date)) = (all.last().copied(), dates.last()) else {
         return Ok(Vec::new());
     };
-    let n = day_number(dates.last().expect("有一天"))?;
+    let n = day_number(last_date)?;
     Ok(minutes_from_bar(s, n, bar))
 }
 

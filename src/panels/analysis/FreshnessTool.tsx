@@ -16,7 +16,7 @@ export function FreshnessTool({ ctx }: { ctx: PanelContext }) {
   const { queries } = fetch
   if (queries.some((query) => !query.absent)) return <FreshnessIndicator sources={queries} onReload={fetch.retry} />
   return (
-    <button type="button" className="kc-tool" aria-label={t`重新取数`} title={t`重新取数`} onClick={fetch.retry}>
+    <button type="button" className="k-tool" aria-label={t`重新取数`} title={t`重新取数`} onClick={fetch.retry}>
       <RotateCw aria-hidden="true" />
     </button>
   )
