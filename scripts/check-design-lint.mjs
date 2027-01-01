@@ -22,6 +22,8 @@ const RAW_WHITE_ALPHA = /\brgba?\(\s*255\s*[,\s]\s*255\s*[,\s]\s*255\s*[,/]/
 const RAW_HEX = /#[0-9a-fA-F]{3,8}\b/
 const RAW_RGBA = /\brgba?\(\s*\d/
 const MASK_PROP = /^(?:-webkit-)?mask(?:-image)?$/
+const ODD_WEIGHT = /^(?:[1235789]00|bold|bolder|lighter)$/
+const ODD_WEIGHT_FONT = /^(?:[1235789]00|bold)\s/
 const TRANSITION_ALL = /\ball\b/
 const RADIUS_PX_FALLBACK = /var\(\s*--radius-[a-zA-Z0-9_-]+\s*,\s*[^)]*\d+(?:\.\d+)?px/
 
@@ -166,6 +168,16 @@ export function checkCss(css, definedTokens = null) {
         line,
         text,
         hint: 'CJK/混排文本禁用 word-break: break-all；改用 overflow-wrap: anywhere; word-break: normal;',
+      })
+    }
+
+    // 字重只有两档：常规 400、强调 600。多一档，同一屏就会显得哪里都差一点。
+    if ((prop === 'font-weight' && ODD_WEIGHT.test(value)) || (prop === 'font' && ODD_WEIGHT_FONT.test(value))) {
+      problems.push({
+        rule: 'font-weight',
+        line,
+        text,
+        hint: '字重只用 400 和 600：500 改 400（选中态改 600），700 以上改 600',
       })
     }
 

@@ -2,6 +2,7 @@
 import { ChipGroup } from '@katana-ui/react'
 import { CN_EVENT_CATEGORIES, type CnEventCategory, type CnEventKind } from '@katanaview/market/wire/cn/events'
 import { useLingui } from '@lingui/react/macro'
+import { CirclePause, FileClock, HandCoins, LockOpen, type LucideIcon, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import type { Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
@@ -21,12 +22,26 @@ import {
 import { cnAmountText, type Stale } from '../format'
 import { useRelated } from './board-focus'
 import { ReadoutCard } from './ReadoutCard'
+import { StockMark } from './ThemeIcon'
 import '../../styles/cn-events.css'
 
 // A 股事件日历件（#2699）的画法：上面三个读数与视图切换，下面类别药丸，再下面周视图（两周 × 交易日，格里按类别计数，点格看当天明细）
 // 或列表视图（按日分组、自选置顶、点一行联动品种）。看板一格只看一天时（focus）不出读数与切换，只出那一天的列表。
 // 照复盘吧 Z44 / Z68 的信息（解禁、新股、分红、业绩预约、停复牌），比它多的：按交易日对齐、顺延写明、解禁分档与市值、自选置顶。
 // 行情类的面不加装饰动效（AGENTS.md 界面技能表的取舍）：切视图、选格、筛药丸都是即时的。
+
+const CATEGORY_ICONS: Record<CnEventCategory, LucideIcon> = {
+  unlock: LockOpen,
+  ipo: Sparkles,
+  dividend: HandCoins,
+  earnings: FileClock,
+  suspension: CirclePause,
+}
+
+function CategoryMark({ category }: { category: CnEventCategory }) {
+  const Icon = CATEGORY_ICONS[category]
+  return <Icon className="kc-ev-mark" size={13} strokeWidth={1.6} aria-hidden="true" />
+}
 
 export type CnEventsViewProps = {
   rows: readonly CnEvent[]
@@ -251,7 +266,7 @@ function WeekRow({
             </span>
             {shown.map((category) => (
               <span key={category} className={`kc-ev-cell-line is-${category}`}>
-                <span className="kc-ev-mark" aria-hidden />
+                <CategoryMark category={category} />
                 <span className="kc-ev-cell-name">{labels[category]}</span>
                 <span className="kc-ev-num">{cell.counts[category]}</span>
               </span>
@@ -375,7 +390,7 @@ function EventRow({ event, onLink }: { event: CnEvent & { watched: boolean }; on
         title={t`联动到 ${event.name}`}
       >
         <span className="kc-ev-kind">
-          <span className="kc-ev-mark" aria-hidden />
+          <CategoryMark category={event.category} />
           {kindLabel(event.kind)}
         </span>
         <span className="kc-ev-who">
@@ -384,6 +399,7 @@ function EventRow({ event, onLink }: { event: CnEvent & { watched: boolean }; on
               ★
             </span>
           )}
+          <StockMark symbol={event.symbol} size={15} />
           <span className="kc-ev-name">{event.name}</span>
           <span className="kc-ev-code">{code}</span>
         </span>

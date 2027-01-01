@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { SearchField } from '@katana-ui/react'
+import { Skeleton, SearchField } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { plural } from '@lingui/core/macro'
 import { useSelector } from '@tanstack/react-store'
@@ -249,7 +249,11 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
           onValue={(value) => setFilter(value as RowFilter)}
         />
         <span className="kc-tr-count" role="status">
-          {loaded ? t`${plural(shown.length, { other: '#' })} / ${plural(rows.length, { other: '# 条' })}` : t`读取中…`}
+          {loaded ? (
+            t`${plural(shown.length, { other: '#' })} / ${plural(rows.length, { other: '# 条' })}`
+          ) : (
+            <Skeleton shape="inline" label={t`读取中…`} />
+          )}
         </span>
         {kind === 'user' && (
           <Button size="sm" variant="danger" onClick={() => setPanel({ kind: 'delete' })}>

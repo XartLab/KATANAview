@@ -107,11 +107,6 @@ msgstr "{0} 只"
 msgid "{0} 只没封回去"
 msgstr "{0} 只没封回去"
 
-#. placeholder {0}: chip.priced
-#: src/panels/analysis/ThemeStrip.tsx
-msgid "{0} 只涨停票平均"
-msgstr "{0} 只涨停票平均"
-
 #. placeholder {0}: count.total
 #. placeholder {1}: count.kept
 #: src/panels/analysis/theme-text.ts
@@ -135,6 +130,12 @@ msgstr "{0} 四个时段"
 #: src/panels/analysis/StockRail.tsx
 msgid "{0} 天 {1} 板"
 msgstr "{0} 天 {1} 板"
+
+#. placeholder {0}: Math.floor(left / 60)
+#. placeholder {1}: left % 60
+#: src/panels/analysis/PhaseNote.tsx
+msgid "{0} 小时 {1} 分"
+msgstr "{0} 小时 {1} 分"
 
 #. placeholder {0}: age.value
 #: src/panels/analysis/MonitorTile.tsx
@@ -228,11 +229,6 @@ msgstr "{0}：涨跌还没取到"
 msgid "{0}：腾讯同名板块 {1}"
 msgstr "{0}：腾讯同名板块 {1}"
 
-#. placeholder {0}: boardToolName(id)
-#: src/panels/analysis/BoardTile.tsx
-msgid "{0}：这天没有数，先看后面的"
-msgstr "{0}：这天没有数，先看后面的"
-
 #. placeholder {0}: board.name
 #. placeholder {0}: item.name
 #. placeholder {1}: typeName(board.type)
@@ -307,9 +303,17 @@ msgstr "{date} 还没有验证条件"
 msgid "{day} · 历史稿，只读"
 msgstr "{day} · 历史稿，只读"
 
+#: src/panels/analysis/PhaseNote.tsx
+msgid "{day} 开盘"
+msgstr "{day} 开盘"
+
 #: src/panels/analysis/StockRail.tsx
 msgid "{label}。{latest}"
 msgstr "{label}。{latest}"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "{left} 分"
+msgstr "{left} 分"
 
 #. placeholder {0}: focus.missing
 #: src/panels/analysis/theme-text.ts
@@ -362,6 +366,22 @@ msgstr "{title} 的分钟明细"
 msgid "{up} 涨 {down} 跌"
 msgstr "{up} 涨 {down} 跌"
 
+#: src/panels/analysis/PhaseNote.tsx
+msgid "{wait}后午休"
+msgstr "{wait}后午休"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "{wait}后尾盘竞价"
+msgstr "{wait}后尾盘竞价"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "{wait}后开盘"
+msgstr "{wait}后开盘"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "{wait}后竞价"
+msgstr "{wait}后竞价"
+
 #. placeholder {0}: off.reason
 #: src/panels/analysis/PageBody.tsx
 msgid "{when} 装载失败，自动停用：{0}"
@@ -385,11 +405,6 @@ msgstr "{why}；腾讯板块里没有同名的"
 #: src/panels/analysis/NextDayBody.tsx
 msgid "「{0}」：{1}"
 msgstr "「{0}」：{1}"
-
-#. placeholder {0}: item.name
-#: src/panels/analysis/BoardWaiting.tsx
-msgid "「{0}」未接入"
-msgstr "「{0}」未接入"
 
 #. placeholder {0}: suggested.theme
 #: src/panels/analysis/StockRail.tsx
@@ -469,6 +484,10 @@ msgstr "上一份稿退回了，理由：{text}。请照这个改了重写。"
 msgid "上午"
 msgstr "上午"
 
+#: src/panels/analysis/PhaseNote.tsx
+msgid "上午盘"
+msgstr "上午盘"
+
 #. placeholder {0}: rows.length
 #: src/panels/analysis/tile-answer.ts
 msgid "上榜 {0} 只"
@@ -496,6 +515,10 @@ msgstr "上证指数"
 msgid "下午"
 msgstr "下午"
 
+#: src/panels/analysis/PhaseNote.tsx
+msgid "下午盘"
+msgstr "下午盘"
+
 #: src/panels/analysis/MonitorTile.tsx
 msgid "下跌"
 msgstr "下跌"
@@ -519,6 +542,10 @@ msgstr "不在"
 #: src/panels/analysis/CheckForm.tsx
 msgid "不等于"
 msgstr "不等于"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "不能撤单了"
+msgstr "不能撤单了"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "不高于"
@@ -566,6 +593,11 @@ msgstr "今天的验证"
 msgid "今天的验证（前一交易日写）"
 msgstr "今天的验证（前一交易日写）"
 
+#: src/panels/analysis/PicksStrip.tsx
+#: src/panels/analysis/use-desk-picks.ts
+msgid "今天盯的"
+msgstr "今天盯的"
+
 #: src/panels/analysis/MonitorTile.tsx
 msgid "今天还没有触发"
 msgstr "今天还没有触发"
@@ -591,6 +623,10 @@ msgstr "价格告警"
 #: src/panels/analysis/MonitorTile.tsx
 msgid "价格告警与 A 股异动会列在这里。"
 msgstr "价格告警与 A 股异动会列在这里。"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "休市"
+msgstr "休市"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "低于"
@@ -688,10 +724,6 @@ msgstr "最低"
 #: src/panels/analysis/FocusField.tsx
 msgid "最近"
 msgstr "最近"
-
-#: src/panels/analysis/TradeDateTool.tsx
-msgid "最近交易日"
-msgstr "最近交易日"
 
 #: src/panels/analysis/RecapPeriodDetail.tsx
 msgid "最高"
@@ -814,6 +846,10 @@ msgstr "加页签到「{into}」"
 #: src/panels/analysis/CheckForm.tsx
 msgid "北证 50"
 msgstr "北证 50"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "午休"
+msgstr "午休"
 
 #: src/panels/analysis/recap-periods-text.ts
 msgid "单边上行"
@@ -950,10 +986,6 @@ msgstr "命中"
 msgid "响应头只许自己域名嵌（frame-ancestors），格子里只有错误页，到浏览器看："
 msgstr "响应头只许自己域名嵌（frame-ancestors），格子里只有错误页，到浏览器看："
 
-#: src/panels/analysis/BoardWaiting.tsx
-msgid "哪个连接给：还没有能给的连接"
-msgstr "哪个连接给：还没有能给的连接"
-
 #: src/panels/analysis/RecapPeriodsStrip.tsx
 msgid "四个时段"
 msgstr "四个时段"
@@ -1027,6 +1059,10 @@ msgstr "在看历史"
 msgid "在设置里改…"
 msgstr "在设置里改…"
 
+#: src/panels/analysis/ThemeStrip.tsx
+msgid "均"
+msgstr "均"
+
 #: src/panels/analysis/TileInfo.tsx
 msgid "备用来源"
 msgstr "备用来源"
@@ -1068,6 +1104,19 @@ msgstr "家"
 msgid "对"
 msgstr "对"
 
+#: src/panels/analysis/PicksStrip.tsx
+msgid "封住"
+msgstr "封住"
+
+#. placeholder {0}: cnAmountText(facts.sealAmount)
+#: src/panels/analysis/PicksStrip.tsx
+msgid "封住 {0}"
+msgstr "封住 {0}"
+
+#: src/panels/analysis/PicksStrip.tsx
+msgid "封住 {sealed}"
+msgstr "封住 {sealed}"
+
 #. placeholder {0}: tables.get('cn.broken')?.length ?? 0
 #: src/panels/analysis/tile-answer.ts
 msgid "封住 {sealed} 只，炸板 {0} 只"
@@ -1092,6 +1141,10 @@ msgstr "将打开"
 #: src/panels/analysis/recap-periods-text.ts
 msgid "尾盘"
 msgstr "尾盘"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "尾盘竞价"
+msgstr "尾盘竞价"
 
 #: src/panels/analysis/WebPageForm.tsx
 msgid "嵌一个 https 网页，只做参考，告警、纪律规则和 Agent 都不读它"
@@ -1141,6 +1194,10 @@ msgstr "已接受"
 #: src/panels/analysis/BriefBody.tsx
 msgid "已接受 · {0} · 第 {1} 版 · {2}"
 msgstr "已接受 · {0} · 第 {1} 版 · {2}"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "已收盘"
+msgstr "已收盘"
 
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/BriefHistory.tsx
@@ -1347,6 +1404,10 @@ msgstr "接受"
 msgid "接受所选"
 msgstr "接受所选"
 
+#: src/panels/analysis/StockRail.tsx
+msgid "提醒"
+msgstr "提醒"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "搜板块名或代码"
 msgstr "搜板块名或代码"
@@ -1520,14 +1581,6 @@ msgstr "未到"
 #: src/panels/analysis/BriefHistory.tsx
 msgid "未填关注方向"
 msgstr "未填关注方向"
-
-#: src/panels/analysis/BoardWaiting.tsx
-msgid "未接入"
-msgstr "未接入"
-
-#: src/panels/analysis/BoardWaiting.tsx
-msgid "未接入的组件"
-msgstr "未接入的组件"
 
 #: src/panels/analysis/BoardTile.tsx
 msgid "未接到数据"
@@ -1844,6 +1897,18 @@ msgstr "清除关注方向"
 msgid "清除板块"
 msgstr "清除板块"
 
+#: src/panels/analysis/PicksStrip.tsx
+msgid "炸开"
+msgstr "炸开"
+
+#: src/panels/analysis/PicksStrip.tsx
+msgid "炸开 {broken}"
+msgstr "炸开 {broken}"
+
+#: src/panels/analysis/PicksStrip.tsx
+msgid "炸开 {gap}"
+msgstr "炸开 {gap}"
+
 #: src/panels/analysis/MonitorTile.tsx
 msgid "炸板"
 msgstr "炸板"
@@ -1920,9 +1985,26 @@ msgstr "监控通知"
 msgid "盘中，到 {0}"
 msgstr "盘中，到 {0}"
 
+#: src/panels/analysis/PhaseNote.tsx
+msgid "盘前"
+msgstr "盘前"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "目标交易日"
 msgstr "目标交易日"
+
+#. placeholder {0}: symbols.length
+#: src/panels/analysis/PicksStrip.tsx
+msgid "盯 {0} 只"
+msgstr "盯 {0} 只"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "盯住"
+msgstr "盯住"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "盯着"
+msgstr "盯着"
 
 #: src/panels/analysis/MonitorTile.tsx
 msgid "看全部类型"
@@ -1965,6 +2047,11 @@ msgstr "看板里还没有组件"
 #: src/panels/analysis/BoardUpdate.tsx
 msgid "知道了"
 msgstr "知道了"
+
+#. placeholder {0}: room.toFixed(1)
+#: src/panels/analysis/PicksStrip.tsx
+msgid "离板 {0}%"
+msgstr "离板 {0}%"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "科创 50"
@@ -2029,6 +2116,10 @@ msgstr "竞价对照取不到：{0}"
 #: src/panels/analysis/auction-context.ts
 msgid "竞价封涨停"
 msgstr "竞价封涨停"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "竞价已出"
+msgstr "竞价已出"
 
 #: src/panels/analysis/BriefBody.tsx
 msgid "等 Agent"
@@ -2245,6 +2336,7 @@ msgid "超时：{0} 秒没有回应"
 msgstr "超时：{0} 秒没有回应"
 
 #: src/panels/analysis/MonitorTile.tsx
+#: src/panels/analysis/PicksStrip.tsx
 msgid "跌停"
 msgstr "跌停"
 
@@ -2303,6 +2395,10 @@ msgstr "还没有明天要验证的条件。"
 #: src/panels/analysis/WebPageView.tsx
 msgid "还没选品种"
 msgstr "还没选品种"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "还能撤单"
+msgstr "还能撤单"
 
 #: src/panels/analysis/StockRail.tsx
 msgid "这一天和之前都没有日 K"
@@ -2451,6 +2547,10 @@ msgstr "阈值"
 #: src/panels/analysis/CheckRow.tsx
 msgid "阈值：{sentence}"
 msgstr "阈值：{sentence}"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "集合竞价"
+msgstr "集合竞价"
 
 #: src/panels/analysis/recap-periods-text.ts
 msgid "震荡"

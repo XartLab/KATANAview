@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { ArrowDownToLine, ArrowUpToLine, Unlink } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { cnAmountText } from '../format'
 import type { Compared, MarketHead } from '../market-head-model'
@@ -91,11 +92,20 @@ export function MarketHeadView({ head, stale }: { head: MarketHead; stale?: Reac
         'pools',
         t`涨停 · 炸板 · 跌停`,
         <>
-          <b data-tone="up">{count(head.limitUp.now)}</b>
+          <b data-tone="up" className="kc-marked">
+            <ArrowUpToLine size={14} aria-hidden="true" />
+            {count(head.limitUp.now)}
+          </b>
           <i>/</i>
-          <b data-tone="warn">{count(head.broken.now)}</b>
+          <b data-tone="warn" className="kc-marked">
+            <Unlink size={14} aria-hidden="true" />
+            {count(head.broken.now)}
+          </b>
           <i>/</i>
-          <b data-tone="down">{count(head.limitDown.now)}</b>
+          <b data-tone="down" className="kc-marked">
+            <ArrowDownToLine size={14} aria-hidden="true" />
+            {count(head.limitDown.now)}
+          </b>
         </>,
         before(`${count(head.limitUp.before)} / ${count(head.broken.before)} / ${count(head.limitDown.before)}`),
       )}

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '@katana-ui/react'
 import { IntradaySeries, MiniKline } from '@katana-ui/react/cn'
-import { Pill } from '@katana-ui/react'
-import type { Bar } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
-import { useSelector } from '@tanstack/react-store'
-import { X } from 'lucide-react'
-import { useEffect, useMemo, useState, type ReactNode, useLayoutEffect, useRef } from 'react'
-import { loadCardBars } from '../../analysis/adapters/RpsHoverCard'
+import { Bell, Crosshair, X } from 'lucide-react'
+import { useMemo, useState, type ReactNode, useLayoutEffect, useRef } from 'react'
+import { StockLogo } from '../../analysis/adapters/StockLogo'
+import { StockMark, ThemeIcon } from '../../analysis/adapters/ThemeIcon'
+import { useRailMotion } from '../../ui/board-motion'
 import { cnLabelsFor } from '../../analysis/adapters/cn-labels'
 import { cnAmountText } from '../../analysis/format'
 import { beijingDate, barsUpTo, cardCandles } from '../../analysis/rps-card'
@@ -23,12 +23,10 @@ import {
   type SealFacts,
 } from '../../analysis/stock-rail-model'
 import { sameTheme } from '@katanaview/market/cn-themes'
-import { openSourceIds } from '../../connections/connect/connection'
-import { useServiceSources } from '../../connections/sources/data-sources'
-import { sourceFor } from '../../connections/sources/sources'
 import { Button } from '../../ui/Button'
-import { usePanelHost } from '../kit/host'
 import { gapTexts, moveOf, namedPools } from './theme-text'
+import { useBars } from './use-stock-bars'
+import { useDeskPicks } from './use-desk-picks'
 import { useBoardDataset } from './use-board-dataset'
 import type { BoardThemes } from './use-theme-focus'
 import { useLasting } from './tile-status'
@@ -38,37 +36,6 @@ import { useLasting } from './tile-status'
 /** 分时图的高（像素）：两条线叠着看得开，又能让下面的封板不用滚就看见；起步值，照 1366×768 下看的图定。 */
 const MINUTE_HEIGHT = 96
 const NO_PARAMS = {}
-
-type Bars =
-  | { status: 'loading' }
-  | { status: 'failed'; why: 'source' | 'error' }
-  | { status: 'ready'; daily: readonly Bar[]; minutes: readonly Bar[] }
-
-function useBars(symbol: string, date: string | null, refresh: number | undefined): Bars {
-  const connections = useSelector(usePanelHost().store, (state) => openSourceIds(state.prefs.connections))
-  const service = useServiceSources()
-  const source = useMemo(
-    () => sourceFor(symbol, connections),
-    // service：本机服务的数据源清单到了要重找。
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-    [symbol, connections, service],
-  )
-  const key = `${source?.id ?? ''} ${symbol} ${date ?? ''}`
-  const [loaded, setLoaded] = useState<{ key: string; bars: Bars } | null>(null)
-  useEffect(() => {
-    if (!source) return
-    let live = true
-    loadCardBars(source, symbol, date).then(
-      (bars) => live && setLoaded({ key, bars: { status: 'ready', ...bars } }),
-      () => live && setLoaded({ key, bars: { status: 'failed', why: 'error' } }),
-    )
-    return () => {
-      live = false
-    }
-  }, [source, symbol, date, key, refresh])
-  if (!source) return { status: 'failed', why: 'source' }
-  return loaded?.key === key ? loaded.bars : { status: 'loading' }
-}
 
 const beijingClock = (time: number): string => new Date(time + 8 * 3_600_000).toISOString().slice(11, 19)
 
@@ -89,6 +56,7 @@ export function StockRail({
   overlay,
   onStock,
   onTheme,
+  onAlert,
   onClose,
 }: {
   symbol: string
@@ -101,10 +69,12 @@ export function StockRail({
   overlay: boolean
   onStock: (symbol: string) => void
   onTheme: (name: string) => void
+  onAlert: (symbol: string) => void
   onClose: () => void
 }) {
   const { t, i18n } = useLingui()
   const { day, tables, tencent, board, focus } = themes
+  const picks = useDeskPicks()
   const own = useMemo(() => ({ symbol }), [symbol])
   const minutes = useBoardDataset('cn.intraday', own)
   const indices = useBoardDataset('cn.intraday', NO_PARAMS)
@@ -152,9 +122,14 @@ export function StockRail({
           : t`这只票的 K 线没取到`
         : null
 
+  const rail = useRef<HTMLElement>(null)
+  useRailMotion(rail, symbol)
   const aside = (
-    <aside className={`kc-stock-rail${overlay ? ' is-overlay' : ''}`} aria-label={t`股票栏：${name}`}>
+    <aside ref={rail} className={`kc-stock-rail${overlay ? ' is-overlay' : ''}`} aria-label={t`股票栏：${name}`}>
       <header className="kc-stock-rail-head" key={`head ${symbol}`}>
+        <span className="kc-stock-rail-logo">
+          <StockLogo symbol={symbol} size={20} />
+        </span>
         <b className="kc-stock-rail-name">{name}</b>
         <span className="kc-stock-rail-code">{symbol.slice(0, 6)}</span>
         {last !== null && <span className={`kc-stock-rail-move is-${move.tone}`}>{move.text}</span>}
@@ -162,6 +137,16 @@ export function StockRail({
           <X aria-hidden="true" />
         </button>
       </header>
+      <div className="kc-stock-rail-acts">
+        <Button size="sm" aria-pressed={picks.has(symbol)} onClick={() => picks.toggle(symbol)}>
+          <Crosshair size={14} aria-hidden="true" />
+          {picks.has(symbol) ? t`盯着` : t`盯住`}
+        </Button>
+        <Button size="sm" onClick={() => onAlert(symbol)}>
+          <Bell size={14} aria-hidden="true" />
+          {t`提醒`}
+        </Button>
+      </div>
       {suggested && (
         <p className="kc-stock-rail-why">
           <b>{suggested.theme ? t`「${suggested.theme}」里最高板` : t`当天最高板`}</b>
@@ -200,21 +185,25 @@ export function StockRail({
               />
               {against.length === 0 && (
                 <Lack>
-                  {indices.status === 'loading'
-                    ? t`正在读取指数`
-                    : indices.status === 'failed'
-                      ? t`指数没取到：${indices.reason}`
-                      : t`这一天的指数分时没有（只有最近一个交易日的）`}
+                  {indices.status === 'loading' ? (
+                    <Skeleton shape="inline" label={t`正在读取指数`} />
+                  ) : indices.status === 'failed' ? (
+                    t`指数没取到：${indices.reason}`
+                  ) : (
+                    t`这一天的指数分时没有（只有最近一个交易日的）`
+                  )}
                 </Lack>
               )}
             </>
           ) : (
             <Lack>
-              {minutes.status === 'loading' || bars.status === 'loading'
-                ? t`正在读取`
-                : minutes.status === 'failed'
-                  ? t`分时没取到：${minutes.reason}`
-                  : t`这一天的分时没有（1 分钟线只留最近几天的）`}
+              {minutes.status === 'loading' || bars.status === 'loading' ? (
+                <Skeleton shape="inline" label={t`正在读取`} />
+              ) : minutes.status === 'failed' ? (
+                t`分时没取到：${minutes.reason}`
+              ) : (
+                t`这一天的分时没有（1 分钟线只留最近几天的）`
+              )}
             </Lack>
           )}
           {gaps([t`分时`, minutes], [t`指数分时`, indices])}
@@ -222,9 +211,11 @@ export function StockRail({
         <Part title={t`封板`}>
           {'pending' in facts ? (
             <Lack>
-              {facts.pending.status === 'failed'
-                ? t`股票池没取到：${typeof facts.pending.reason === 'string' ? facts.pending.reason : ''}`
-                : t`正在读取`}
+              {facts.pending.status === 'failed' ? (
+                t`股票池没取到：${typeof facts.pending.reason === 'string' ? facts.pending.reason : ''}`
+              ) : (
+                <Skeleton shape="inline" label={t`正在读取`} />
+              )}
             </Lack>
           ) : (
             <Seal facts={facts} />
@@ -237,21 +228,30 @@ export function StockRail({
               {reasons.themes.map((theme) => {
                 const on = sameTheme(theme, picked)
                 return (
-                  <Pill key={theme} size="sm" selected={on} onClick={() => onTheme(on ? '' : theme)}>
+                  <button
+                    key={theme}
+                    type="button"
+                    className="kc-marked"
+                    aria-pressed={on}
+                    onClick={() => onTheme(on ? '' : theme)}
+                  >
+                    <ThemeIcon name={theme} size={13} />
                     {theme}
-                  </Pill>
+                  </button>
                 )
               })}
             </div>
           ) : (
             <Lack>
-              {tables.today.status === 'failed'
-                ? t`涨停原因没取到：${tables.today.reason}`
-                : tables.today.status === 'loading' || tables.previous.status === 'loading'
-                  ? t`正在读取`
-                  : tables.previous.status === 'failed'
-                    ? t`当天没有涨停；前一个交易日的没取到`
-                    : t`当天和前一个交易日都没有涨停，没有原因可写`}
+              {tables.today.status === 'failed' ? (
+                t`涨停原因没取到：${tables.today.reason}`
+              ) : tables.today.status === 'loading' || tables.previous.status === 'loading' ? (
+                <Skeleton shape="inline" label={t`正在读取`} />
+              ) : tables.previous.status === 'failed' ? (
+                t`当天没有涨停；前一个交易日的没取到`
+              ) : (
+                t`当天和前一个交易日都没有涨停，没有原因可写`
+              )}
             </Lack>
           )}
           {gaps([t`涨停原因`, tables.today], [t`前一个交易日的涨停原因`, tables.previous])}
@@ -282,6 +282,7 @@ export function StockRail({
                 return (
                   <li key={peer.symbol}>
                     <button type="button" onClick={() => onStock(peer.symbol)}>
+                      <StockMark symbol={peer.symbol} theme={alike ? null : peers?.theme} />
                       <span className="kc-stock-rail-peer">{peer.name}</span>
                       <span className="kc-stock-rail-code">{peer.symbol.slice(0, 6)}</span>
                       <span

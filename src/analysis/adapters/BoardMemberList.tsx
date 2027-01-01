@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import type { ReactNode } from 'react'
 import { formatValue } from '../format'
@@ -21,7 +22,12 @@ export function BoardMemberList({
 }) {
   const { t } = useLingui()
   if (reason) return <span>{reason}</span>
-  if (members === undefined) return <span>{t`正在读取`}</span>
+  if (members === undefined)
+    return (
+      <span>
+        <Skeleton shape="inline" label={t`正在读取`} />
+      </span>
+    )
   if (members.length === 0) return <span>{t`没有取到成分`}</span>
   return (
     <>

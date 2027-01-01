@@ -202,7 +202,7 @@
 }
 .kc-bs-readouts b {
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
   font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
 }

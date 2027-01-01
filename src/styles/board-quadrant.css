@@ -71,7 +71,7 @@
 .kc-bq-say strong {
   color: var(--ink-100);
   font: var(--text-title) var(--font-sans);
-  font-weight: 700;
+  font-weight: 600;
 }
 .kc-bq-body {
   display: flex;
@@ -152,7 +152,7 @@
 .kc-bq-name:hover,
 .kc-bq-name[aria-pressed='true'] {
   color: var(--ink-100);
-  font-weight: 700;
+  font-weight: 600;
 }
 .kc-bq-corner {
   position: absolute;

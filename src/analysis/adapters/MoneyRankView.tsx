@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Cluster, EmphasisProvider, Stack } from '@katana-ui/react'
+import { Skeleton, Cluster, EmphasisProvider, Stack } from '@katana-ui/react'
 import { cnLabelsZh, RangeScrubber } from '@katana-ui/react/cn'
 import { ChangeText, TwoWayRank, type TwoWayRankItem } from '@katana-ui/react/quant'
 import { isLabelBoard } from '@katanaview/market/cn-label-boards'
@@ -186,7 +186,9 @@ export function MoneyRankView(props: MoneyShiftProps) {
                 {props.stocksReason ? (
                   <span style={CUT}>{props.stocksReason}</span>
                 ) : props.stocks === undefined ? (
-                  <span style={CUT}>{t`正在读取个股`}</span>
+                  <span style={CUT}>
+                    <Skeleton shape="inline" label={t`正在读取个股`} />
+                  </span>
                 ) : props.stocks.length === 0 ? (
                   <span style={CUT}>{t`没有上榜个股`}</span>
                 ) : (

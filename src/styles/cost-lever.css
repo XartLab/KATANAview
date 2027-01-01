@@ -35,7 +35,7 @@
 }
 .kc-cost-top b {
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-cost-state {
   color: var(--ink-300);
@@ -88,7 +88,7 @@
 }
 .kc-cost-dist figcaption b {
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-cost-plot {
   position: relative;

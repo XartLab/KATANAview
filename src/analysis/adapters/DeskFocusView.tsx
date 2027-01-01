@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '@katana-ui/react'
 import { MiniKline } from '@katana-ui/react/cn'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -125,7 +126,13 @@ function Stock({
         <MiniKline candles={candles} volume inline labels={cnLabelsFor(i18n.locale).miniK} />
       ) : (
         <span className="kc-df-none">
-          {candles === undefined ? t`正在读取` : source ? t`日 K 没取到` : t`没有连接提供日 K`}
+          {candles === undefined ? (
+            <Skeleton shape="inline" label={t`正在读取`} />
+          ) : source ? (
+            t`日 K 没取到`
+          ) : (
+            t`没有连接提供日 K`
+          )}
         </span>
       )}
     </button>

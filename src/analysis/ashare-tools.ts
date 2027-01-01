@@ -33,6 +33,7 @@ import { cnNearLimit } from './near-limit-tool'
 import { cnLimitUpList, cnMarketStrip, cnSealOutcome, cnThemeLanes } from './board-density-tools'
 import { cnBoardQuadrant } from './board-quadrant-tool'
 import { cnLadderReplay } from './ladder-replay-tool'
+import { cnDayTrails } from './mainline-tool'
 import { cnMoneyShift } from './money-shift-tool'
 import { cnNextSeal } from './next-seal-tool'
 import { cnBoardStrength } from './board-strength-tool'
@@ -390,8 +391,9 @@ function dragonTiger(): AnalysisDefinition {
     title: t`龙虎榜`,
     dataModel: { show: [] },
     components: [
-      { id: 'root', component: 'Column', children: ['head', 'show', 'board', 'note'] },
-      { id: 'head', component: 'Row', children: ['listed', 'sealed', 'branches', 'institution', 'northbound'] },
+      { id: 'root', component: 'Column', children: ['lead', 'show', 'head', 'board', 'note'] },
+      { id: 'lead', component: 'LeadStock', rows: stocks },
+      { id: 'head', component: 'Row', children: ['listed', 'branches', 'institution', 'northbound'] },
       {
         id: 'listed',
         component: 'Readout',
@@ -400,14 +402,6 @@ function dragonTiger(): AnalysisDefinition {
         format: 'number',
         digits: 0,
         size: 'lg',
-      },
-      {
-        id: 'sealed',
-        component: 'Readout',
-        label: t`封板上榜`,
-        value: count(stocks, 'datum.sealed === true'),
-        format: 'number',
-        digits: 0,
       },
       { id: 'branches', component: 'Readout', label: t`营业部席位`, value: branches, format: 'number', digits: 0 },
       {
@@ -429,6 +423,7 @@ function dragonTiger(): AnalysisDefinition {
       {
         id: 'show',
         component: 'FilterPills',
+        shape: 'tiles',
         label: t`筛选`,
         value: { '@path': '/show' },
         counts: hits,
@@ -1830,7 +1825,7 @@ const cnBoardRank = (): AnalysisDefinition => ({
       columns: [
         { key: 'name', label: t`板块`, format: 'text' },
         { key: 'changePercent', label: t`涨跌幅`, format: 'percent' },
-        { key: 'leader', label: t`领涨股`, format: 'text' },
+        { key: 'leader', label: t`领涨股`, item: 'symbol', codeKey: 'leaderSymbol' },
         { key: 'leaderChangePercent', label: t`领涨涨幅`, format: 'percent' },
       ],
     },
@@ -2941,6 +2936,12 @@ export const ashareTools: readonly BuiltInTool[] = [
     cnMoneyShift,
   ),
   tool(
+    'cn-day-trails',
+    () => t`主线`,
+    () => t`一天里每只涨停票什么时候封住、什么时候炸板，按题材排在一起，最强的在最上面；拖时间回看，点题材只看它的票`,
+    cnDayTrails,
+  ),
+  tool(
     'cn-ladder-replay',
     () => t`连板回放`,
     () =>
@@ -3050,7 +3051,7 @@ export const ashareTools: readonly BuiltInTool[] = [
 ]
 
 /**
- * 还没接数据源的 A 股模块（cn-pending.ts）：只在内置看板里占位、照实写缺什么，不进组件库与工具下拉（pending）。
+ * 还没接数据源的 A 股模块（cn-pending.ts）：组件库里只供查看，不进工具下拉（pending）。
  * 名字与说明按当前语言取，定义按语言各造一份。
  */
 export const ashareWaitingTools: readonly BuiltInTool[] = CN_PENDING.map((module) =>

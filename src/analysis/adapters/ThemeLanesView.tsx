@@ -9,10 +9,12 @@ import { clockOfMinute, clockOfPull, DAY, useSlide } from './day-tape'
 import { labelWidth } from './label-width'
 import { PulledNumber } from './PulledNumber'
 import { ReplayButton } from './ReplayButton'
+import { StockMark, ThemeIcon } from './ThemeIcon'
 import { useReplay } from './use-replay'
 import { useSize } from './use-size'
 import '../../styles/board-rotation.css'
 import '../../styles/day-tape.css'
+import '../../styles/ladder-hero.css'
 import '../../styles/theme-lanes.css'
 
 // 「题材龙头」（#3124）：一个题材一条跑道，封住的票按时刻落在上面；拖时间往回看那时谁领头、后来有没有人跟。
@@ -40,6 +42,7 @@ const LINE_H = 18
 export function ThemeLanesView({ lanes, total, empty, stale, day, end, onStock, picked = '' }: ThemeLanesProps) {
   const { t } = useLingui()
   const [at, setAt] = useState<number | null>(null)
+  const [focus, setFocus] = useState<string | null>(null)
   const [axis, size] = useSize<HTMLDivElement>()
   const m = Math.min(at ?? end, end)
   const related = useRelated()
@@ -59,6 +62,10 @@ export function ThemeLanesView({ lanes, total, empty, stale, day, end, onStock, 
   if (lanes.length === 0) return <p className="kc-tl-empty">{empty}</p>
 
   const back = m < end
+  // 主角：点了哪个题材就是哪个；没点就是看板选中的，再没有就是涨停最多的。
+  const star =
+    rows.find((row) => row.lane.theme !== null && row.lane.theme === focus) ??
+    rows.find((row) => row.lane.theme !== null && row.sealed.length > 0)
   const first = all.find((row) => row.lane.theme !== null)
   const sealed = new Set(rows.flatMap((row) => row.sealed.map((stock) => stock.code))).size
   const tierText = (stock: LaneStock) => (stock.streak > 1 ? t`${stock.streak} 板` : '')
@@ -83,9 +90,20 @@ export function ThemeLanesView({ lanes, total, empty, stale, day, end, onStock, 
         className="kc-tl-row kc-tl-cols"
         data-alone={theme === null || undefined}
       >
-        <span className="kc-tl-name" title={theme ?? undefined}>
-          {theme ?? t`其他题材`}
-        </span>
+        {theme === null ? (
+          <span className="kc-tl-name">{t`其他题材`}</span>
+        ) : (
+          <button
+            type="button"
+            className="kc-tl-name kc-marked"
+            title={theme}
+            aria-pressed={star === row}
+            onClick={() => setFocus(focus === theme ? null : theme)}
+          >
+            <ThemeIcon name={theme} size={13} />
+            {theme}
+          </button>
+        )}
         <span
           className="kc-tl-days"
           title={days.length > 0 ? t`最近 5 个交易日涨停只数：${days.map((n) => n ?? '—').join('、')}` : undefined}
@@ -147,21 +165,12 @@ export function ThemeLanesView({ lanes, total, empty, stale, day, end, onStock, 
             </strong>{' '}
             {back ? t`只，全天 ${total} 只` : t`只`}
           </span>
-          {first?.leader ? (
-            <>
-              <span>
-                {t`涨停最多`} <strong>{first.lane.theme}</strong> {t`${first.sealed.length} 只`}
+          {first ? (
+            back && (
+              <span data-more={first.later > 0 || undefined}>
+                {first.later > 0 ? t`之后又有 ${first.later} 只涨停` : t`之后没有新增涨停`}
               </span>
-              <span>
-                {t`龙头`} <strong>{first.leader.name}</strong>{' '}
-                {`${first.leader.streak > 1 ? tierText(first.leader) : t`首板`} ${clockOf(first.leader)}`}
-              </span>
-              {back && (
-                <span data-more={first.later > 0 || undefined}>
-                  {first.later > 0 ? t`之后又有 ${first.later} 只涨停` : t`之后没有新增涨停`}
-                </span>
-              )}
-            </>
+            )
           ) : (
             <span>{t`还没有哪个题材有 2 只涨停`}</span>
           )}
@@ -177,6 +186,7 @@ export function ThemeLanesView({ lanes, total, empty, stale, day, end, onStock, 
         />
         <span className="kc-br-clock">{`${day.slice(5)} ${clockOfPull(end)}`}</span>
       </div>
+      {star && <ThemeLead row={star} m={m} clock={star.leader ? clockOf(star.leader) : ''} />}
       <div className="kc-dt-scroll kc-tl-scroll">
         <div className="kc-tl-axis kc-tl-cols">
           <DayScrub
@@ -201,5 +211,58 @@ export function ThemeLanesView({ lanes, total, empty, stale, day, end, onStock, 
         </div>
       </div>
     </div>
+  )
+}
+
+const STEP = 2
+/** 主角这一行：题材名、龙头，和这一天里它的涨停怎么一只只多起来——跟下面的跑道同一把时间尺。 */
+function ThemeLead({ row, m, clock }: { row: LaneRow; m: number; clock: string }) {
+  const { t } = useLingui()
+  const { theme, stocks } = row.lane
+  const peak = Math.max(1, stocks.length)
+  const { leader } = row
+  return (
+    <section className="kc-tl-lead kc-tl-cols" data-testid="theme-lead">
+      <header>
+        <strong className="kc-marked" title={theme ?? undefined}>
+          {theme && <ThemeIcon name={theme} size={16} />}
+          {theme}
+        </strong>
+        {leader && (
+          <p className="kc-marked" title={`${leader.name} ${clock}`}>
+            {t`龙头`} <StockMark symbol={leader.code} size={14} theme={theme} />
+            {leader.name} {leader.streak > 1 ? t`${leader.streak} 板` : t`首板`}
+          </p>
+        )}
+      </header>
+      <div>
+        <div className="kc-lh-scan" key={theme}>
+          <svg
+            viewBox={`0 0 ${DAY} ${peak}`}
+            preserveAspectRatio="none"
+            role="img"
+            aria-label={t`${theme} 这一天的涨停只数`}
+          >
+            {Array.from({ length: DAY / STEP }, (_, index) => {
+              const minute = index * STEP
+              const count = stocks.filter((stock) => stock.minute < minute + STEP).length
+              return (
+                <rect
+                  key={minute}
+                  x={minute}
+                  y={peak - count}
+                  width={STEP * 0.62}
+                  height={count}
+                  data-board=""
+                  data-after={minute > m || undefined}
+                />
+              )
+            })}
+          </svg>
+          <i />
+        </div>
+      </div>
+      <b>{row.sealed.length}</b>
+    </section>
   )
 }

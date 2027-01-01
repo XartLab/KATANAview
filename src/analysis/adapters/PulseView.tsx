@@ -3,6 +3,7 @@ import { useEmphasis } from '@katana-ui/react'
 import { MarketPulse, readCnValue, type MarketPulseProps } from '@katana-ui/react/cn'
 import type { DistributionTone } from '@katana-ui/react/quant'
 import { useLingui } from '@lingui/react/macro'
+import { ArrowDownToLine, ArrowUpToLine, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Problem } from '../../i18n/problem'
 import { StaleNote } from '../../ui/StaleNote'
@@ -16,6 +17,15 @@ import { PulseLack, type PulseLackReadings } from './PulseLack'
 // A 股件的画法（#2194）：KatanaUI 的 A 股件包（MarketPulse）。目录的 schema 与取数在 cn-catalog.tsx，这里只管把取到的值交给件、把文案按界面语言传进去。
 
 const TONE: Record<BadgeTone, DistributionTone> = { neutral: 'muted', up: 'up', down: 'down', warn: 'accent' }
+
+/** 名字前加图标。件的文案类型只写了 string，画的时候是原样当节点放进去的（涨停、跌停、炸板三处都不拿它拼字符串）。 */
+const marked = (Icon: LucideIcon, text: string) =>
+  (
+    <span className="kc-marked">
+      <Icon size={13} aria-hidden="true" />
+      {text}
+    </span>
+  ) as unknown as string
 
 export type PulseBucket = { label: string; count: number | null; tone: BadgeTone }
 
@@ -62,7 +72,15 @@ export function PulseView({
   const hero = useEmphasis() === 'hero'
   if (dense && reason && Object.values(counts).every((count) => readCnValue(count).value === null))
     return <PulseLack reason={reason} readings={{ ...plain(readings), sealRate }} />
-  const labels = cnLabelsFor(i18n.locale).pulse
+  const plainLabels = cnLabelsFor(i18n.locale).pulse
+  const labels = {
+    ...plainLabels,
+    counts: {
+      ...plainLabels.counts,
+      limitUp: marked(ArrowUpToLine, plainLabels.counts.limitUp),
+      limitDown: marked(ArrowDownToLine, plainLabels.counts.limitDown),
+    },
+  }
   const counted = buckets?.some((bucket) => bucket.count !== null && bucket.count > 0) ?? false
   const pulse = (
     <MarketPulse

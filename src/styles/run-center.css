@@ -43,7 +43,7 @@
 .kc-run-light strong {
   white-space: nowrap;
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-run-light.is-idle {
   color: var(--ink-300);
@@ -120,7 +120,7 @@
   justify-content: space-between;
   margin: 0 0 4px;
   color: var(--ink-300);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-run-title span {
   font: var(--text-caption) var(--font-mono);
@@ -154,7 +154,7 @@
 }
 .kc-run-plan-head strong {
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-run-plan-nums {
   display: grid;
@@ -224,7 +224,7 @@
 }
 .kc-run-strategy summary strong {
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-run-strategy[data-status='retired'] summary strong {
   color: var(--ink-300);
@@ -414,7 +414,7 @@
 }
 .kc-task-head strong {
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-task-list {
   display: flex;
@@ -557,7 +557,7 @@
   border-top: 1px solid var(--line-100);
   color: var(--k-content-secondary-foreground);
   font-size: var(--text-caption-size);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-task-channels {
   display: flex;
@@ -624,7 +624,7 @@
 }
 .kc-task-card-title {
   color: var(--k-content-primary-foreground);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-task-card-body {
   max-height: 220px;
@@ -670,7 +670,7 @@
 }
 .kc-task-detail-head strong {
   color: var(--k-content-primary-foreground);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-task-pushes {
   display: flex;
@@ -687,7 +687,7 @@
 .kc-task-pushes-head strong {
   color: var(--k-content-secondary-foreground);
   font-size: var(--text-caption-size);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-task-push-pick {
   display: flex;
@@ -712,7 +712,7 @@
 }
 .kc-mon-head strong {
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-mon-spacer {
   flex: 1;
@@ -824,7 +824,7 @@
 .kc-mon h5 {
   margin: 0;
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-mon-form {
   display: flex;
@@ -1223,7 +1223,7 @@ label.kc-run-field {
 }
 .kc-chan-text strong {
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-chan-text small {
   overflow: hidden;
@@ -1549,7 +1549,7 @@ label.kc-run-field {
 .kc-run-stale {
   flex-basis: 100%;
   margin: 0;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--signal-amber);
 }
 
@@ -1611,7 +1611,7 @@ label.kc-run-field {
 }
 .kc-run-runs-head strong {
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-run-runs {
   width: 100%;

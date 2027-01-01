@@ -1,0 +1,140 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「今天盯的」（PicksStrip.tsx）：看板最上面一排，四页都在。一只票一块：标、名、涨跌在上，线和状态在下。 */
+.kc-picks {
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  gap: 12px;
+  margin: 4px 8px 0;
+}
+.kc-picks > p {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 56px;
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-picks > p > b {
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+}
+.kc-picks > p > [data-state='sealed'] {
+  color: var(--pnl-up);
+}
+.kc-picks-list {
+  display: flex;
+  flex: 1 1 0;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.kc-pick {
+  position: relative;
+  display: grid;
+  flex: 0 1 220px;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  grid-template-rows: 20px 20px;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 168px;
+  padding: 8px 12px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--k-selectable-background-hover);
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.kc-pick:is(:hover, [aria-pressed='true']) {
+  background: var(--k-selectable-background-selected);
+}
+/* 封住的整块亮成涨色：一排扫过去先看见它。 */
+.kc-pick[data-state='sealed'] {
+  background: color-mix(in srgb, var(--pnl-up) 18%, transparent);
+}
+.kc-pick-logo {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+.kc-pick-name {
+  overflow: hidden;
+  color: var(--ink-100);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-pick-move,
+.kc-pick-say {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.kc-pick-say {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-pick[data-tone='up'] .kc-pick-move,
+.kc-pick[data-state='sealed'] .kc-pick-say {
+  color: var(--pnl-up);
+}
+.kc-pick[data-tone='down'] .kc-pick-move,
+.kc-pick[data-state='limitDown'] .kc-pick-say {
+  color: var(--pnl-down);
+}
+.kc-pick[data-state='broken'] .kc-pick-say {
+  color: var(--signal-amber);
+}
+.kc-pick svg {
+  grid-column: 1 / 3;
+  width: 100%;
+  height: 20px;
+  overflow: visible;
+}
+.kc-pick line {
+  stroke: var(--line-200);
+  stroke-dasharray: 2 3;
+  vector-effect: non-scaling-stroke;
+}
+.kc-pick polyline {
+  fill: none;
+  stroke: var(--ink-200);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.kc-pick[data-tone='up'] polyline {
+  stroke: var(--pnl-up);
+}
+.kc-pick[data-tone='down'] polyline {
+  stroke: var(--pnl-down);
+}
+.kc-pick-flash {
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  animation: kc-pick-flash calc(1200ms * var(--k-motion, 1)) ease-out;
+}
+@keyframes kc-pick-flash {
+  from {
+    opacity: 0.4;
+  }
+}
+.kc-stock-rail-acts {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 0 20px 8px;
+}
+.kc-stock-rail-acts > button {
+  flex: 1;
+}

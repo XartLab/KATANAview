@@ -210,7 +210,7 @@
 }
 .kc-hk-name b {
   overflow: hidden;
-  font-weight: 500;
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -264,7 +264,7 @@
   border-radius: var(--radius-overlay);
   color: var(--accent);
   font: var(--text-display) var(--font-display);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
 }
 .kc-about-text {
@@ -349,7 +349,7 @@
 /* K/ 标志：K 不动，斜杠平时偏灰，悬停或菜单开着时亮到 signal-orange（色变 120ms，gamefeel 里颜色过渡允许用时长）。 */
 .kc-menu-mark {
   font: var(--text-body) var(--font-display);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 .kc-menu-slash {
@@ -413,10 +413,6 @@
     opacity var(--dur-hover) var(--ease-hover),
     transform var(--dur-snappy) var(--ease-snappy);
 }
-.kc-tab-shell.active::after {
-  opacity: 1;
-  transform: scaleX(1);
-}
 .kc-tab-shell:hover {
   color: var(--ink-200);
   background: var(--alpha-white-2);
@@ -463,7 +459,7 @@
 .kc-tab-market {
   color: var(--ink-300);
   font: var(--text-micro) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1;
 }
 .kc-tab-name {
@@ -772,7 +768,7 @@
 }
 .kc-proposal-expiry {
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
   white-space: nowrap;
 }
 .kc-cycle-steps {
@@ -1550,7 +1546,7 @@ html.is-pane-dragging * {
 }
 .kc-mine-name b {
   overflow: hidden;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--ink-100);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1724,7 +1720,7 @@ html.is-pane-dragging * {
 .kc-packs-name {
   flex: 1;
   min-width: 0;
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-packs-version {
   color: var(--ink-300);
@@ -1889,7 +1885,7 @@ html.is-pane-dragging * {
   overflow: hidden;
   max-width: 100%;
   color: var(--ink-100);
-  font: 500 var(--text-body) var(--font-sans);
+  font: 400 var(--text-body) var(--font-sans);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1939,7 +1935,7 @@ html.is-pane-dragging * {
 .kc-upage-label {
   padding: 0;
   color: var(--ink-200);
-  font: 500 var(--text-caption) var(--font-sans);
+  font: 400 var(--text-caption) var(--font-sans);
 }
 .kc-upage-field > legend {
   margin-bottom: var(--space-2);
@@ -2126,7 +2122,7 @@ html.is-pane-dragging * {
 .kc-appearance-title {
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-appearance-hint {
   color: var(--ink-300);
@@ -2215,7 +2211,7 @@ html.is-pane-dragging * {
   margin: 4px 0;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-sound-event-controls {
   display: flex;
@@ -2344,7 +2340,7 @@ html.is-pane-dragging * {
   overflow: hidden;
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2879,7 +2875,7 @@ html.is-pane-dragging * {
   border-bottom: 1px solid var(--k-separable-subtle-borderColor);
   background: var(--k-surface-overlay-background);
   color: var(--k-content-tertiary-foreground);
-  font-weight: 500;
+  font-weight: 400;
   text-align: left;
 }
 .kc-tlib-head {
@@ -3016,7 +3012,7 @@ html.is-pane-dragging * {
   margin: 0;
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-bk-preview {
   display: flex;
@@ -3116,7 +3112,7 @@ html.is-pane-dragging * {
 .kc-bk-file b {
   overflow: hidden;
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

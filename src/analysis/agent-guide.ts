@@ -135,6 +135,8 @@ const BUILT_IN_ONLY: ReadonlySet<string> = new Set([
   'BoardRotation',
   'MoneyShift',
   'LadderReplay',
+  'Mainline',
+  'LeadStock',
   'BoardQuadrant',
   'BoardMembers',
   'NextSeal',

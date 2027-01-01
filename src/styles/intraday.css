@@ -49,7 +49,7 @@
   border-radius: var(--radius-control);
 }
 .kc-im .k-chip[data-state='on'] {
-  font-weight: 500;
+  font-weight: 600;
 }
 /* 空表的那句话居中，跟表头隔开。 */
 .kc-im .kc-an-table-reason {
@@ -74,7 +74,7 @@
 }
 .kc-im .kc-an-badge {
   padding: 0 4px;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 16px;
 }
 .kc-im .kc-an-badge.is-quiet {

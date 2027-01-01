@@ -95,7 +95,7 @@
 }
 .kc-close-stage-name {
   color: var(--k-content-primary-foreground);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-close-stage[data-state='skipped'] .kc-close-stage-name,
 .kc-close-stage[data-state='pending'] .kc-close-stage-name {

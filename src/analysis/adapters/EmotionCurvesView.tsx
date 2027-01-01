@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button, Skeleton } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import {
+  useId,
   Fragment,
   useCallback,
   useLayoutEffect,
@@ -11,6 +13,7 @@ import {
 } from 'react'
 import type { Problem } from '../../i18n/problem'
 import type { MembersState } from './EmotionMembers'
+import { Tooltip } from '../../ui/Tooltip'
 import { MultiSelect } from '../../ui/MultiSelect'
 import { ReasonText } from '../../ui/ReasonText'
 import { Segmented } from '../../ui/Segmented'
@@ -140,6 +143,9 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
   }, [])
   const room = useRoom(boxRef, width)
   const [hover, setHover] = useState<number | null>(null)
+  // 主角：点哪个数，图上就是哪条亮着、带光柱；没点就是第一条。
+  const [picked, setPicked] = useState<CurveKey | null>(null)
+  const light = useId()
   const names: Record<CurveKey, string> = {
     maxStreak: t`最新高度`,
     pressureHeight: t`压力高度`,
@@ -155,10 +161,17 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
     prevLimitUpRedRate: t`昨涨停翻红`,
     risingShare: t`上涨比例`,
   }
+  const hints: Partial<Record<CurveKey, string>> = {
+    maxStreak: t`今天连着涨停最多的那只，连了几天`,
+    pressureHeight: t`今天亏得惨的票里，昨天连板最高的是几板`,
+    bigLoss: t`当天从最高点跌下来，跌幅够一个涨跌停的有几只`,
+    bigGain: t`当天从最低点拉上来，涨幅够一个涨跌停的有几只`,
+  }
   const unitNames: Record<CurveUnit, string> = { tier: t`板数`, count: t`家数`, ratio: t`比例` }
   const kindNames: Record<MemberKind, string> = { bigLoss: t`大面`, bigGain: t`大肉`, pressure: t`压力高度` }
   const { days, curves } = props
   const panes = panesOf(curves)
+  const lead = picked !== null && curves.includes(picked) ? picked : curves[0]
   const dates = days.map((day) => day.date)
   const count = days.length
 
@@ -251,7 +264,33 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
             const color = colorOf(key)
             const step = pane.unit === 'tier' && slot >= STEP_MIN_SLOT
             return (
-              <g key={key} className="kc-ec-line" data-curve={key} style={{ color }}>
+              <g
+                key={key}
+                className="kc-ec-line"
+                data-curve={key}
+                data-dim={(picked !== null && key !== lead) || undefined}
+                style={{ color }}
+              >
+                {key === lead && (
+                  <g className="kc-ec-light" key={lead}>
+                    <pattern id={light} width={4} height={3} patternUnits="userSpaceOnUse">
+                      <rect width={4} height={2} style={{ fill: color }} />
+                    </pattern>
+                    {series.map(
+                      (value, at) =>
+                        value !== null && (
+                          <rect
+                            key={at}
+                            x={xAt(at) - slot * 0.32}
+                            y={y(value)}
+                            width={slot * 0.64}
+                            height={Math.max(0, top + height - y(value))}
+                            fill={`url(#${light})`}
+                          />
+                        ),
+                    )}
+                  </g>
+                )}
                 {runsOf(series).map((run) => {
                   const points = step
                     ? run.flatMap(([at, value]) => [
@@ -404,23 +443,40 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
         />
       </div>
 
-      <ul className="kc-ec-legend" aria-label={t`曲线读数`}>
-        {hoverDay && <li className="kc-ec-legend-date">{hoverDay.date}</li>}
-        {curves.map((key) => (
-          <li key={key} style={{ color: colorOf(key) }}>
-            <span className="kc-ec-swatch" aria-hidden="true" />
-            <span className="kc-ec-legend-name">{names[key]}</span>
-            <span className="kc-ec-legend-value">{fmtUnit(unitOf(key), hoverDay?.values[key] ?? null)}</span>
-          </li>
-        ))}
-      </ul>
+      <div className="kc-lr-tiers kc-ec-tiles" role="group" aria-label={t`曲线读数`}>
+        {curves.map((key) => {
+          const tile = (
+            <Button
+              key={key}
+              variant="ghost"
+              aria-pressed={picked === key}
+              onClick={() => setPicked(picked === key ? null : key)}
+            >
+              <span>
+                <i className="kc-ec-swatch" aria-hidden="true" style={{ color: colorOf(key) }} /> {names[key]}
+              </span>
+              <b>{fmtUnit(unitOf(key), hoverDay?.values[key] ?? null)}</b>
+            </Button>
+          )
+          const hint = hints[key]
+          return hint ? (
+            <Tooltip key={key} label={hint}>
+              {tile}
+            </Tooltip>
+          ) : (
+            tile
+          )
+        })}
+      </div>
 
       {props.reason ? (
         <p className="kc-ec-empty">
           <ReasonText reason={props.reason} />
         </p>
       ) : count === 0 ? (
-        <p className="kc-ec-empty">{props.pending ? t`正在取情绪走势…` : t`还没有存下来的交易日`}</p>
+        <p className="kc-ec-empty">
+          {props.pending ? <Skeleton shape="inline" label={t`正在取情绪走势…`} /> : t`还没有存下来的交易日`}
+        </p>
       ) : (
         <div className="kc-ec-chart">
           <svg
@@ -501,7 +557,7 @@ export function EmotionCurvesView(props: EmotionCurvesProps) {
                   {series.reason ? (
                     <ReasonText reason={series.reason} />
                   ) : series.candles === undefined ? (
-                    t`正在取日 K…`
+                    <Skeleton shape="inline" label={t`正在取日 K…`} />
                   ) : (
                     t`这段时间没有日 K`
                   )}

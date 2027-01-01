@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Skeleton } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
@@ -464,7 +465,13 @@ export function PageEditor({
         ) : !chosen ? (
           <p className="kc-upage-hint">{t`选好数据集后预览。`}</p>
         ) : previewing.ok ? (
-          <Suspense fallback={<p className="kc-upage-hint">{t`正在载入预览…`}</p>}>
+          <Suspense
+            fallback={
+              <p className="kc-upage-hint">
+                <Skeleton shape="inline" label={t`正在载入预览…`} />
+              </p>
+            }
+          >
             <UserPageView definition={previewing.definition} connections={connections} choices={choices} preview />
           </Suspense>
         ) : (

@@ -345,6 +345,7 @@ const FilterPillsApi = {
       field: z.string().optional().describe('rows 的字段，每个值一个药丸'),
       labelField: z.string().optional().describe('药丸上写的字段'),
       multiple: z.boolean().optional().describe('多选；默认单选，再点一下选中的就回到全部'),
+      shape: z.literal('tiles').optional(),
       counts: DynamicValueSchema.optional().describe('药丸上的命中数：取第一行，键是 options 的 value'),
     })
     .strict(),
@@ -1109,6 +1110,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     }),
     createComponentImplementation(FilterPillsApi, ({ props }) => (
       <ChipGroup
+        className={props.shape === 'tiles' ? 'kc-lr-tiers' : undefined}
         label={props.label}
         items={pillCounts(
           props.options ?? (props.field ? pillsFrom(tableData(props.rows).rows, props.field, props.labelField) : []),

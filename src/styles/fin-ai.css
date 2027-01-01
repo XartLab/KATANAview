@@ -116,7 +116,7 @@
 .kc-finai-cover b {
   margin-right: var(--space-2);
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-finai-cover .is-missing {
   color: var(--signal-amber);
@@ -179,7 +179,7 @@
   margin: 0 0 var(--space-1);
   color: var(--ink-200);
   font: var(--text-caption) var(--font-sans);
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-finai-block ul {
   display: flex;
@@ -328,7 +328,7 @@
 }
 .kc-finai-history-item b {
   color: var(--ink-100);
-  font-weight: 500;
+  font-weight: 400;
   white-space: nowrap;
 }
 .kc-finai-time {

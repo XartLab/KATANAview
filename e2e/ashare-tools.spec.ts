@@ -1192,7 +1192,8 @@ test('ashare-tools-ladder-replay', async ({ page }) => {
   await page.getByRole('button', { name: /^没封住 \d+$/ }).click()
   await expect(row).toHaveAttribute('data-status', 'broken')
   await expect(row).not.toContainText('%')
-  // 再往前到 10:20：封着，还没炸过。
+  // 再往前到 10:20：封着，还没炸过。「没封住」再点一下就回到全部。
+  await page.getByRole('button', { name: /^没封住 \d+$/ }).click()
   for (let step = 0; step < 15; step += 1) await time.press('ArrowLeft')
   await expect(say).toContainText('10:20')
   await expect(row).toHaveAttribute('data-status', 'sealed')

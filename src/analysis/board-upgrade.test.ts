@@ -23,11 +23,11 @@ describe('存着的「盘前盘中盘后」跟不跟新版面（#3124）', () =>
   })
 
   it('没改过的旧版读出来就是新版面，停在原来那一页', () => {
-    const old = stored({ ...older(), page: 2, tiles: older().pages![2].tiles, pagePicked: true })
+    const old = stored({ ...older(), page: 2, tiles: older().pages![2].tiles, pagePicked: '2026-12-25' })
     expect(boardAge(old)).toBe('fresh')
     const next = freshBoard(old)
     expect(layoutKey(next)).toBe(latest.base)
-    expect([next.page, next.pagePicked]).toEqual([2, true])
+    expect([next.page, next.pagePicked]).toEqual([2, '2026-12-25'])
     expect(next.tiles).toBe(next.pages![2].tiles)
   })
 

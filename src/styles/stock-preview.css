@@ -210,7 +210,7 @@
 .kc-pv-chip b {
   color: var(--ink-100);
   font-family: var(--font-num);
-  font-weight: 500;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 .kc-pv-chip.is-limit.is-up b {
@@ -414,7 +414,7 @@
   top: 2px;
 }
 .kc-pv-edge b {
-  font-weight: 500;
+  font-weight: 400;
 }
 .kc-pv-edge.is-up {
   color: var(--pnl-up);
@@ -481,7 +481,7 @@
 .kc-pv-readout b {
   color: var(--ink-100);
   font-family: var(--font-num);
-  font-weight: 500;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 .kc-pv-readout b.is-up {

@@ -81,10 +81,7 @@
 }
 .kc-ev-mark {
   flex-shrink: 0;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--ev-color, var(--ink-300));
+  color: var(--ev-color, var(--ink-300));
 }
 .is-unlock {
   --ev-color: var(--ev-unlock);
@@ -257,9 +254,8 @@
   gap: var(--space-2);
   width: 100%;
   min-width: 0;
-  padding: 2px var(--space-1) 2px var(--space-2);
+  padding: 2px var(--space-1) 2px 0;
   border: 0;
-  border-left: 3px solid var(--ev-color, transparent);
   background: transparent;
   color: var(--ink-100);
   font: var(--text-caption) var(--font-sans);
@@ -280,8 +276,8 @@
   color: var(--ink-200);
   white-space: nowrap;
 }
-.kc-ev-kind .kc-ev-mark {
-  display: none;
+.kc-ev-who > :is(svg, .kc-an-logo) {
+  align-self: center;
 }
 .kc-ev-who {
   display: flex;
@@ -343,18 +339,14 @@
 }
 .kc-ev-tier {
   min-width: 1.5em;
-  padding: 0 4px;
   text-align: center;
-  border-radius: var(--radius-sm);
   font-family: var(--font-sans);
   line-height: 1.4;
 }
 .kc-ev-tier.is-large {
-  background: var(--k-status-warn-background);
   color: var(--k-status-warn-foreground);
 }
 .kc-ev-tier.is-medium {
-  background: var(--k-status-neutral-background);
   color: var(--ink-200);
 }
 .kc-ev-tier.is-small {

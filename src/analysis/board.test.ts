@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { CN_PENDING } from './cn-pending'
 import { activateLocale } from '../i18n/i18n'
 import {
   allTiles,
   applyBoardAction,
   AUTHORED_BOARDS,
-  boardWaiting,
   liveTiles,
   BOARD_SCREEN_ROWS,
   boardScreenRows,
@@ -365,6 +365,13 @@ describe('看板区域', () => {
     expect(live.tiles.flatMap((tile) => tile.tools)).not.toContain('cn-indices')
   })
 
+  it('「主线」自己占一页、只放它一个；老看板的功能都还在「盘中」那一页', () => {
+    const review = BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')!.board
+    const main = review.pages!.find((page) => page.id === 'main')!
+    expect(main.tiles.map((tile) => tile.tools)).toEqual([['cn-day-trails']])
+    expect(livePage().tiles.flatMap((tile) => tile.tools)).toHaveLength(25)
+  })
+
   it('同一个工具在一页里只摆一处（#3124：原来炸板、跌停、昨日涨停都是「涨停池」）', () => {
     const review = BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')!.board
     for (const page of review.pages ?? []) {
@@ -407,8 +414,8 @@ describe('分页的看板（#2194「盘前盘中盘后」）', () => {
 
   it('「盘前盘中盘后」是一张看板、三个页签：盘前、盘中、盘后；每页都铺满 40 列 × 24 行，格子 id 跨页不重名', () => {
     const review = BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')!
-    expect(review.pages?.map((page) => page.name)).toEqual(['盘前', '盘中', '盘后'])
-    expect(review.board.pages?.map((page) => page.id)).toEqual(['pre', 'live', 'after'])
+    expect(review.pages?.map((page) => page.name)).toEqual(['盘前', '主线', '盘中', '盘后'])
+    expect(review.board.pages?.map((page) => page.id)).toEqual(['pre', 'main', 'live', 'after'])
     expect(review.board.tiles).toEqual(review.board.pages![0].tiles)
     const ids = allTiles(review.board).map((tile) => tile.id)
     expect(new Set(ids).size).toBe(ids.length)
@@ -427,7 +434,7 @@ describe('分页的看板（#2194「盘前盘中盘后」）', () => {
 
   it('页名跟着模板与界面语言走；不是模板来的叫「第 n 页」', () => {
     const review = BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')!.board
-    expect([0, 1, 2].map((index) => pageName(review, index))).toEqual(['盘前', '盘中', '盘后'])
+    expect([0, 1, 2, 3].map((index) => pageName(review, index))).toEqual(['盘前', '主线', '盘中', '盘后'])
     expect(pageName({ ...paged(), preset: undefined }, 1)).toBe('第 2 页')
   })
 
@@ -614,19 +621,11 @@ describe('还没接数据源的块不占格子（#2271 第 1 条）', () => {
     expect(liveTiles(tiles, new Set())).toEqual(tiles)
   })
 
-  it('内置看板里没有任何一个没接上的块占着格子；每份看板的「还没接上」列全', () => {
-    const pendingTools = BUILT_IN_TOOLS.filter((tool) => tool.pending).map((tool) => tool.id)
-    expect(pendingTools.length).toBeGreaterThan(0)
-    for (const item of BUILT_IN_BOARDS) for (const id of pendingTools) expect(boardTools(item.board)).not.toContain(id)
-    const waiting = Object.fromEntries(
-      AUTHORED_BOARDS.filter((item) => item.waiting.length > 0).map((item) => [item.id, item.waiting]),
-    )
-    expect(waiting).toEqual({
-      'cn-review': ['cn-us-themes'],
-      'cn-funds': ['cn-etf', 'cn-fund-estimate'],
-    })
-    // 模板里写的没接上的块，合起来正好是全部没接上的块：不多不少。
-    expect([...new Set(Object.values(waiting).flat())].sort()).toEqual([...pendingTools].sort())
+  it('内置看板里没有任何一个没接上的块占着格子', () => {
+    for (const item of BUILT_IN_BOARDS) {
+      const tools = boardTools(item.board)
+      for (const { id } of CN_PENDING) expect(tools).not.toContain(id)
+    }
   })
 
   it('「选股分析」：历史牛股接上了（#2990），回到右上那一格、跟百日新高叠成页签；「情绪恐贪」恐贪指数占左列、右边上下是涨跌结构与情绪走势', () => {
@@ -650,11 +649,20 @@ describe('还没接数据源的块不占格子（#2271 第 1 条）', () => {
     expect(builtInBoardSettings('cn-funds')).toBeNull()
   })
 
-  it('看板底下的「还没接上」：从模板来的列出还没接上的块；已经在看板里的、不是模板来的都不列', () => {
-    const review = BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')!.board
-    expect(boardWaiting(review)).toEqual(['cn-us-themes'])
-    expect(boardWaiting({ ...review, preset: undefined })).toEqual([])
-    const placed = { ...review.tiles[1], tools: ['cn-us-themes'] }
-    expect(boardWaiting({ preset: 'cn-review', tiles: [placed] })).toEqual([])
+  it('旧布局逐页去掉待接格子和页签，邻格补位，保留选中的可用工具', () => {
+    const pendingId = CN_PENDING[0].id
+    const tiles = [tile('gone', 0, 0, 14, 12, [pendingId]), tile('left', 14, 0, 26, 12, ['cn-indices'])]
+    const filled = [tile('left', 0, 0, 40, 12, ['cn-indices'])]
+    expect(readBoard(JSON.stringify({ tiles }))).toEqual({ board: { tiles: filled }, problems: [] })
+    const tabs = { ...tile('tabs', 0, 0, 40, 12, ['cn-indices', pendingId, 'cn-gainers']), active: 2 }
+    const pages = [
+      { id: 'a', tiles },
+      { id: 'b', tiles: [tabs] },
+    ]
+    const read = readBoard(JSON.stringify({ pages, page: 1 }))!
+    expect(read.problems).toEqual([])
+    expect(read.board.pages![0].tiles).toEqual(filled)
+    expect(read.board.tiles).toEqual([{ ...tabs, tools: ['cn-indices', 'cn-gainers'], active: 1 }])
+    expect(readBoard(JSON.stringify({ tiles: [tiles[0]] }))).toEqual({ board: { tiles: [] }, problems: [] })
   })
 })
