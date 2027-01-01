@@ -765,6 +765,37 @@ export type RiskHistoryEntry = {
   releasedAt: number | null
 }
 
+export type DailyPnlMissingName =
+  | 'noEquity'
+  | 'noBaseline'
+  | 'lateBaseline'
+  | 'staleEquity'
+  | 'transfersUnsynced'
+  | 'fundingUnsynced'
+  | 'equityCurrencyMismatch'
+  | 'unconvertedTransfer'
+  | 'missingPrices'
+  | 'otherCurrency'
+
+export type RiskTodayView = {
+  pnl: string
+  currency: string
+  basis: 'equity' | 'fallback'
+  baselineTime: number | null
+  baselineFromMidnight: boolean
+  realized: string
+  floating: string
+  fees: string
+  funding: string
+  fundingReceived: string
+  fundingPaid: string
+  other: string
+  missing: DailyPnlMissingName[]
+  tradeCount: number
+  missingPrices: number
+  otherCurrency: number
+}
+
 /** 一个账户的风控读数。界面只用 evaluation 里的 statuses（各条限额的使用度），其余的评估细节留在服务里。 */
 export type RiskView = {
   accountId: string
@@ -773,8 +804,8 @@ export type RiskView = {
   evaluation: {
     statuses: RiskLimitStatus[]
     incomplete: boolean
-    /** 今天的盈亏（估算）与开仓笔数；还没设限额的账户也看得到。 */
-    today: { pnl: string; tradeCount: number; missingPrices: number; otherCurrency: number }
+    /** 今天的盈亏（全产品唯一口径）与分项、开仓笔数；还没设限额的账户也看得到。 */
+    today: RiskTodayView
   }
   lock: RiskLock | null
   pending: RiskPendingChange[]

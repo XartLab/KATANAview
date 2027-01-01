@@ -1,8 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { plural, t } from '@lingui/core/macro'
-import { dec, formatMoneyAmount, formatSignedMoney, PERFORMANCE_GAP_MS } from '@katanaview/ledger'
+import {
+  canon,
+  computeDailyPnl,
+  dayWindow,
+  dec,
+  formatMoneyAmount,
+  formatSignedMoney,
+  localClock,
+  PERFORMANCE_GAP_MS,
+  type Clock,
+  type DailyPnlCashflow,
+  type DailyPnlSnapshot,
+} from '@katanaview/ledger'
 import type { InboxEntry } from '../../connections/agent/inbox'
 import { entryTitle, sourceLabel } from '../../panels/inbox/inbox-view'
+import { formatHourMinute } from '../../time/format'
 
 // 交班（#2353，规格 #2351 M-A）：开屏页回答「我不在的时候发生了什么、现在要我处理什么」。这里是纯函数：把已有的几处数据
 // （待确认、收件箱未读、监控读到的策略实例、台账的账户快照）拼成交班清单；不碰 React 与 DOM，单测直接测。
@@ -37,13 +50,15 @@ export function toReading<T>(slot: Slot<T>, budgetUp: boolean): Reading<T> | nul
 import type { Handover, HandoverGroup, HandoverTarget } from '../../panels/kit/today-view'
 export type { Handover, HandoverGroup, HandoverTarget } from '../../panels/kit/today-view'
 
-/** 一个账户在台账里最新的一个数；dayStart 是当日的起点净值（最近一条日切快照），没有就不给当日盈亏。 */
+/** 一个账户在台账里最新的一个数；dayPnl 走全产品唯一的 computeDailyPnl，算不出就不给当日盈亏。 */
 export type HandoverAccount = {
   id: string
   name: string
   currency: string
   equity: string
-  dayStart: string | null
+  dayPnl: string | null
+  dayBaselineTime?: number | null
+  dayBaselineFromMidnight?: boolean
 }
 
 export type HandoverInput = {
@@ -188,43 +203,87 @@ export function buildHandover(input: HandoverInput): Handover {
   }
 }
 
-/** 「练习 · 净值 10,000.00 USDT · 当日 +123.45」；没有当日起点就不写当日。 */
+/** 「练习 · 净值 10,000.00 USDT · 当日 +123.45」；没有当日起点就不写当日；晚于 0 点起算的标起点时刻。 */
 function accountLine(account: HandoverAccount): string {
   const { name, currency } = account
   const equity = `${formatMoneyAmount(account.equity, currency)} ${currency}`
-  if (account.dayStart === null) return t`${name} · 净值 ${equity}`
-  const day = formatSignedMoney(dec(account.equity).minus(dec(account.dayStart)), currency)
+  if (account.dayPnl === null) return t`${name} · 净值 ${equity}`
+  const day = formatSignedMoney(dec(account.dayPnl), currency)
+  if (account.dayBaselineFromMidnight === false && account.dayBaselineTime != null) {
+    const since = formatHourMinute(account.dayBaselineTime)
+    return t`${name} · 净值 ${equity} · 当日 ${day}（从 ${since} 算起）`
+  }
   return t`${name} · 净值 ${equity} · 当日 ${day}`
 }
 
 /** 台账里一个账户的快照（已按时间升序，同 ledger.queryAll）。 */
-export type SnapshotPoint = { accountId: string; time: number; equity: string; currency: string; reason: string }
+export type SnapshotPoint = DailyPnlSnapshot
+export type CashflowPoint = DailyPnlCashflow
 
 /**
- * 每个账户取最新的一个快照作净值；当日起点取不晚于它的最近一条日切快照（日初净值取日切那一条，台账 SnapshotReason）。
- * 起点比最新这条早过 36 小时（PERFORMANCE_GAP_MS，台账判缺口用的同一个数：日切一天一条，隔一整天以上是缺了）、币种对不上、
- * 或最新这条自己就是日切，都不给当日盈亏，只写净值。最新的快照比 36 小时还旧就整行不给（那不是「现在」的数）。
- * 账户按最新快照的时间排，新的在前。
+ * 每个账户取最新的一个快照作净值；当日盈亏统一调用 computeDailyPnl（#3755），按今日 0 点或当日最早同币种起点扣净转入。
+ * 当日没有更早的同币种起点、币种对不上、或最新这条就是今日唯一快照，都不给当日盈亏，只写净值。
+ * 最新的快照比 36 小时（PERFORMANCE_GAP_MS）还旧就整行不给（那不是「现在」的数）。账户按最新快照的时间排，新的在前。
  */
 export function handoverAccounts(
   accounts: readonly { id: string; name: string; currency: string }[],
   snapshots: readonly SnapshotPoint[],
   now: number,
+  cashflows: readonly CashflowPoint[] = [],
+  clock: Clock = localClock,
 ): HandoverAccount[] {
   const rows: (HandoverAccount & { time: number })[] = []
   for (const account of accounts) {
-    const own = snapshots.filter((item) => item.accountId === account.id)
+    const own = snapshots
+      .filter((item) => item.accountId === account.id && item.deletedAt === null)
+      .sort((a, b) => a.time - b.time)
     const latest = own.at(-1)
     if (latest === undefined || now - latest.time > PERFORMANCE_GAP_MS) continue
-    const start = [...own]
-      .reverse()
-      .find((item) => item.reason === 'day_roll' && item.time < latest.time && item.currency === latest.currency)
+    const window = dayWindow(clock, latest.time)
+    const hasEarlierBaseline = own.some(
+      (item) => item.time >= window.start && item.time < latest.time && item.currency === latest.currency,
+    )
+    if (!hasEarlierBaseline) {
+      rows.push({
+        id: account.id,
+        name: account.name,
+        currency: latest.currency,
+        equity: latest.equity,
+        dayPnl: null,
+        dayBaselineTime: null,
+        dayBaselineFromMidnight: false,
+        time: latest.time,
+      })
+      continue
+    }
+    const pnl = computeDailyPnl({
+      account: { id: account.id, currency: latest.currency },
+      currentEquity: {
+        equity: latest.equity,
+        currency: latest.currency,
+        wallet: null,
+        unrealized: null,
+        source: 'derived',
+        at: latest.time,
+      },
+      snapshots: own,
+      cashflows,
+      rows: [],
+      positions: [],
+      specs: new Map(),
+      prices: new Map(),
+      window,
+    })
+    const showDayPnl =
+      pnl.basis === 'equity' || (pnl.baselineTime !== null && pnl.missing.every((code) => code === 'lateBaseline'))
     rows.push({
       id: account.id,
       name: account.name,
       currency: latest.currency,
       equity: latest.equity,
-      dayStart: start !== undefined && latest.time - start.time <= PERFORMANCE_GAP_MS ? start.equity : null,
+      dayPnl: showDayPnl ? canon(pnl.total) : null,
+      dayBaselineTime: showDayPnl ? pnl.baselineTime : null,
+      dayBaselineFromMidnight: showDayPnl ? pnl.baselineFromMidnight : false,
       time: latest.time,
     })
   }

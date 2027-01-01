@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
-import type { Account, AccountSnapshot } from '@katanaview/ledger'
+import type { Account, AccountSnapshot, Cashflow } from '@katanaview/ledger'
 import { useEffect, useMemo, useState } from 'react'
 import { inboxClient, type InboxPage } from '../../connections/agent/inbox'
 import { settleOutages } from '../../connections/agent/inbox-outages'
@@ -78,6 +78,7 @@ export function useHandover(controller: ConsoleController, connected: boolean, n
     void ledgerVersion
     const list = controller.ledger.queryAll({ kind: 'accounts' }) as Account[]
     const snapshots = controller.ledger.queryAll({ kind: 'accountSnapshots' }) as AccountSnapshot[]
+    const cashflows = controller.ledger.queryAll({ kind: 'cashflows' }) as Cashflow[]
     const checks = includeChecks
       ? list.flatMap((account) => {
           if (account.archivedAt !== null) return []
@@ -85,7 +86,7 @@ export function useHandover(controller: ConsoleController, connected: boolean, n
           return run && checkNeedsLook(run) ? [{ id: account.id, text: account.name, detail: checkVerdict(run) }] : []
         })
       : undefined
-    return { accounts: handoverAccounts(list, snapshots, now), checks }
+    return { accounts: handoverAccounts(list, snapshots, now, cashflows), checks }
   }, [controller, ledgerVersion, now, includeChecks])
 
   const pendingSlot: Slot<typeof items> =

@@ -2105,6 +2105,10 @@ msgstr "{name} · 净值 {equity}"
 msgid "{name} · 净值 {equity} · 当日 {day}"
 msgstr "{name} · 净值 {equity} · 当日 {day}"
 
+#: src/shell/agents/handover-model.ts
+msgid "{name} · 净值 {equity} · 当日 {day}（从 {since} 算起）"
+msgstr "{name} · 净值 {equity} · 当日 {day}（从 {since} 算起）"
+
 #: src/shell/agents/today-tasks.ts
 msgid "{name} · 已恢复"
 msgstr "{name} · 已恢复"
@@ -7919,12 +7923,6 @@ msgstr "今日委托"
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
 #: src/execution/risk.ts
-msgid "execution.risk.limit.dailyLoss.description"
-msgstr "今日已平净盈亏（含手续费）加今日新开仓位的浮动盈亏；不含隔夜仓位的浮动"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/risk/types.ts
-#: src/execution/risk.ts
 msgid "execution.risk.limit.maxTrades.description"
 msgstr "今日开仓成交的委托数，加上还挂着的开仓单"
 
@@ -12525,12 +12523,6 @@ msgstr "同名的全部"
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "同意并安装"
 msgstr "同意并安装"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/risk/types.ts
-#: src/execution/risk.ts
-msgid "execution.risk.limit.dailyProfit.description"
-msgstr "同日亏的口径，盈利方向；到了就不让再开新仓"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
@@ -18455,6 +18447,18 @@ msgstr "按规则选好股票、写好草稿单，点了确认才下到本机的
 #: src/analysis/tools.ts
 msgid "按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情"
 msgstr "按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
+msgid "execution.risk.limit.dailyLoss.description"
+msgstr "按账户权益算的今日亏损（现在权益 − 今日起点权益 − 今日净转入），收到的资金费不抵亏损，付出的计入亏损"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
+msgid "execution.risk.limit.dailyProfit.description"
+msgstr "按账户权益算的今日盈利（现在权益 − 今日起点权益 − 今日净转入，资金费收付相抵）；到了就不让再开新仓"
 
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "按近 5 日涨幅"

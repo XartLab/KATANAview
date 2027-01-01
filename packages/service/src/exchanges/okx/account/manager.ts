@@ -1315,11 +1315,12 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
               transferEmptyTries = 0
             }
             const retryEmpty = !round.capped && transferExpectedAt !== null && transferEmptyTries < BILL_EMPTY_RETRIES
+            const transferUnread = round.capped || retryEmpty || transferAgain
             const transfer: VenueIncrement['transfer'] = round.capped
-              ? { cursor: { after: round.after!, ...(begin === undefined ? {} : { begin }), targetTo } }
+              ? { cursor: { after: round.after!, ...(begin === undefined ? {} : { begin }), targetTo }, unread: true }
               : retryEmpty
-                ? { cursor: null }
-                : { checkedTo: targetTo, cursor: null }
+                ? { cursor: null, unread: true }
+                : { checkedTo: targetTo, cursor: null, unread: transferUnread }
             ledgerSink.update(identity, {
               orders: [],
               fills: [],
@@ -1353,6 +1354,13 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
           } catch (error) {
             if (!alive()) return
             if (error instanceof OkxApiError && error.kind === 'auth') return reject(error.message)
+            ledgerSink.update(identity, {
+              orders: [],
+              fills: [],
+              transfer: { unread: true },
+              hedge,
+              balances: null,
+            })
             log(`读 OKX 转账账单失败，稍后再读：${error instanceof Error ? error.message : String(error)}`)
             await pauseTransfer(retryMs(failed++))
           }
@@ -1471,8 +1479,20 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         const at = pushTimeOf(push.data)
         transferExpectedAt = transferExpectedAt === null ? at : Math.max(transferExpectedAt, at)
         transferEmptyTries = 0
-        if (link === 'live' && !loading) void syncTransfers()
-        else transferAgain = true
+        if (link === 'live' && !loading) {
+          if (ledgerSink && state.config) {
+            ledgerSink.update(identityOf(state.config.uid, activeEnv), {
+              orders: [],
+              fills: [],
+              transfer: { unread: true },
+              hedge: isHedge(state.config),
+              balances: null,
+            })
+          }
+          void syncTransfers()
+        } else {
+          transferAgain = true
+        }
         return
       }
       // 还没读完全量（或断着）：先排着，读完按更新时间合进去。
