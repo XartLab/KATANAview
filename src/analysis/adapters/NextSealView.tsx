@@ -373,7 +373,7 @@ export function NextSealView(props: NextSealProps) {
                   aria-valuemax={ROWS - 1}
                   aria-valuenow={pick.least}
                   aria-valuetext={leastText}
-                  style={{ top: corner.y, width: corner.x }}
+                  style={{ top: corner.y, width: Math.max(0, corner.x - 7) }}
                   onKeyDown={onKey('least', 0, ROWS - 1)}
                   {...handlers('least')}
                 />

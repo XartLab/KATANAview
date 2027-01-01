@@ -108,6 +108,21 @@ describe('键盘焦点阅读顺序（RC-08）', () => {
     for (let i = 1; i < sBoxes.length; i++) {
       expect(readsBefore(sBoxes[i - 1]!, sBoxes[i]!)).toBe(false)
     }
+
+    // 刚好卡在半行高（8px）临界上的两项，在浏览器 ±0.4px 亚像素取整下也不应逆跳。
+    const borderline = orderReadingOrder([
+      { left: 200, top: 40 },
+      { left: 20, top: 48.2 },
+    ])
+    const boxOf = (item: { left: number; top: number }, dy: number): Box => ({
+      left: item.left,
+      top: item.top + dy,
+      right: item.left + 36,
+      bottom: item.top + dy + LABEL_H,
+      height: LABEL_H,
+    })
+    expect(readsBefore(boxOf(borderline[0]!, 0.3), boxOf(borderline[1]!, -0.3))).toBe(false)
+    expect(readsBefore(boxOf(borderline[0]!, -0.3), boxOf(borderline[1]!, 0.3))).toBe(false)
   })
 
   it('NextSealView：横线滑块（left=0）排在竖线滑块（left=corner.x）前面，不逆跳', () => {
@@ -141,6 +156,17 @@ describe('键盘焦点阅读顺序（RC-08）', () => {
     expect(html).toContain('class="kc-ns-plot"')
     const sliders = [...html.matchAll(/class="kc-ns-grip" data-axis="(x|y)" role="slider"/g)].map((m) => m[1])
     expect(sliders).toEqual(['y', 'x'])
+    // 横线滑块右边缘须停在竖线滑块左边缘（corner.x - 6）之前，避免 6px 纵向交叠亚像素取整后判为逆跳。
+    const yStyle = html.match(/data-axis="y"[^>]*style="([^"]+)"/)![1]!
+    const xStyle = html.match(/data-axis="x"[^>]*style="([^"]+)"/)![1]!
+    const yTop = Number(yStyle.match(/top:([\d.]+)px/)![1])
+    const yWidth = Number(yStyle.match(/width:([\d.]+)px/)![1])
+    const xLeft = Number(xStyle.match(/left:([\d.]+)px/)![1]) - 6
+    const xHeight = Number(xStyle.match(/height:([\d.]+)px/)![1])
+    expect(yWidth).toBeLessThan(xLeft)
+    const yBox: Box = { left: 0, right: yWidth, top: yTop - 6 + 0.5, bottom: yTop + 6 + 0.5, height: 12 }
+    const xBox: Box = { left: xLeft, right: xLeft + 12, top: 0, bottom: xHeight, height: xHeight }
+    expect(readsBefore(yBox, xBox)).toBe(false)
   })
 
   it('AuctionDeskView：自选置顶开关位于独立 meta 行，不再与横向溢出的筛选条同行导致焦点左跳', async () => {

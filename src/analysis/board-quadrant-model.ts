@@ -186,9 +186,10 @@ export type ReadingBox = { left: number; top: number }
 
 /**
  * 按从上到下、同行从左到右排布绝对定位的覆盖层控件，保证键盘 Tab 焦点顺序与视觉阅读顺序一致：
- * 每步在剩余项中取最上方一条带（top <= minTop + band）内最靠左的一项，相邻两项不会出现逆跳。
+ * 每步在剩余项中取最上方一条带（top <= minTop + band）内最靠左的一项，相邻两项不会出现逆跳；
+ * 默认带高比半行高多 1px，留出浏览器亚像素取整余量（水平互不重叠时次列不判逆跳）。
  */
-export function orderReadingOrder<T extends ReadingBox>(items: readonly T[], band = LABEL_H / 2): T[] {
+export function orderReadingOrder<T extends ReadingBox>(items: readonly T[], band = LABEL_H / 2 + 1): T[] {
   const remaining = [...items]
   const ordered: T[] = []
   while (remaining.length > 0) {

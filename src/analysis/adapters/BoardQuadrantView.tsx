@@ -142,7 +142,7 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
   const corners = wide
     ? []
     : QUADS.map((quad) => {
-        const width = labelWidth(`${names[quad]} ${tally[quad].count}`)
+        const width = labelWidth(`${names[quad]} ${tally[quad].count}`) + 4
         return {
           left: quad === 'lead' || quad === 'fade' ? size.width - 4 - width : 4,
           top: quad === 'lead' || quad === 'turn' ? 2 : size.height - 18,
@@ -319,7 +319,7 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
             ...(wide
               ? []
               : (['turn', 'lead', 'lag', 'fade'] as const).map((quad) => {
-                  const width = labelWidth(`${names[quad]} ${tally[quad].count}`)
+                  const width = labelWidth(`${names[quad]} ${tally[quad].count}`) + 4
                   const right = quad === 'lead' || quad === 'fade'
                   const topRow = quad === 'lead' || quad === 'turn'
                   return {
