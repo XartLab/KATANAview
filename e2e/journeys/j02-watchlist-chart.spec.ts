@@ -19,6 +19,16 @@ const plot = (page: Page) =>
     return hash
   })
 
+test('J02 品种详情六个区间只读', async ({ page, lane: _lane }) => {
+  await openAndConnect(page)
+  const performance = page.getByRole('region', { name: '品种区间涨跌' })
+  await expect(performance).toBeVisible()
+  await expect(performance.locator('button, a, [role="button"], [tabindex]')).toHaveCount(0)
+  await expect(performance.getByRole('listitem')).toHaveCount(6)
+  await performance.getByRole('listitem').first().click()
+  await expect(performance.getByRole('listitem').first()).not.toBeFocused()
+})
+
 test('J02 十字线在历史与最新行情之间来回时图例继续更新', async ({ page, lane: _lane }) => {
   await openAndConnect(page)
   const panel = chart(page)

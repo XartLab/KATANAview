@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: Show performance figures as read-only values without button interactions.
+time: 2027-01-02T03:26:56.3616686+08:00
