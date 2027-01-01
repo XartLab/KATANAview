@@ -1,11 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
+import { isSea } from 'node:sea'
 import { Worker, parentPort, workerData } from 'node:worker_threads'
 import { loadPine, type PineEngine, type PineRun, type PineTargets, type PineTarget } from '@katanaview/pine-wasm'
 
+// 发行版的线程与核放在服务旁的 pine/，线程本身就在这个目录内。
+const bundled = isSea() || (typeof __filename === 'string' && __filename.endsWith('.cjs'))
+const assets = bundled
+  ? workerData?.paperTargets
+    ? __dirname
+    : join(isSea() ? dirname(process.execPath) : __dirname, 'pine')
+  : null
 let engine: Promise<PineEngine> | undefined
 export function preparePine() {
-  engine ??= readFile(new URL(import.meta.resolve('@katanaview/pine-wasm/pine.wasm'))).then((bytes) => loadPine(bytes))
+  engine ??= readFile(
+    assets ? join(assets, 'pine.wasm') : createRequire(import.meta.url).resolve('@katanaview/pine-wasm/pine.wasm'),
+  ).then((bytes) => loadPine(bytes))
   return engine
 }
 
@@ -34,8 +46,8 @@ function summarize(result: PineTargets): Result {
 
 if (parentPort && workerData?.paperTargets) {
   const { request, first }: Request = workerData.paperTargets
-  const pine = await preparePine()
-  parentPort.postMessage(summarize(pine.targets(request, first)))
+  const port = parentPort
+  void preparePine().then((pine) => port.postMessage(summarize(pine.targets(request, first))))
 }
 
 export async function targets(request: PineRun, first: number): Promise<Result> {
@@ -45,7 +57,7 @@ export async function targets(request: PineRun, first: number): Promise<Result> 
     return summarize(pine.targets(request, first))
   }
   return new Promise<Result>((resolve, reject) => {
-    const worker = new Worker(new URL('./paper-targets.ts', import.meta.url), {
+    const worker = new Worker(assets ? join(assets, 'worker.cjs') : new URL('./paper-targets.ts', import.meta.url), {
       workerData: { paperTargets: { request, first } },
     })
     worker.once('message', resolve)

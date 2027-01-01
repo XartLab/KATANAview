@@ -12,6 +12,7 @@ import type { TasksService } from './tasks/route.ts'
 import { parseHostMessage, type ServiceMessage } from './protocol.ts'
 import { createVaultFromInit } from './secrets/vault.ts'
 import { createService, type Service } from './server.ts'
+export { targets } from './trading/paper-targets.ts'
 
 /** utilityProcess 里的 process.parentPort 用到的那一小部分。 */
 export type ParentPort = {
