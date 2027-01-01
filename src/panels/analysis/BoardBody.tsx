@@ -15,7 +15,6 @@ import {
   applyBoardAction,
   BOARD_COLS,
   boardText,
-  boardWaiting,
   isAshareBoard,
   readBoard,
   regionOf,
@@ -44,7 +43,6 @@ import { setBoardUi, useBoardUi } from './board-ui'
 import { fitBoard } from './board-fit'
 import { BoardLibrary } from './BoardLibrary'
 import { BoardUpdate } from './BoardUpdate'
-import { BoardWaiting } from './BoardWaiting'
 import { boardToolName } from './board-tool-name'
 import { BoardPage } from './BoardPage'
 import { keepPages, type KeptPage } from './board-keep'
@@ -402,7 +400,6 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                 />
               ) : null}
             </div>
-            <BoardWaiting tools={boardWaiting(board)} />
             {library ? (
               <BoardLibrary
                 used={used}

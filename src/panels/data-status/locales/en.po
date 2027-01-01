@@ -1023,6 +1023,10 @@ msgstr "Not due"
 msgid "未开始"
 msgstr "Not started"
 
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "未接入的组件"
+msgstr "Widgets not connected yet"
+
 #: src/panels/data-status/CoverageSection.tsx
 msgid "本地存档：覆盖、缺日与停更"
 msgstr ""

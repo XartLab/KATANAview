@@ -59,7 +59,7 @@ describe('工作区模板（#1801，照复盘吧的页面分组）', () => {
     for (const id of idle) expect(WORKSPACE_TEMPLATES.some((template) => template.id === id)).toBe(false)
   })
 
-  it('还没接数据源的模块只在看板底下的「还没接上」里：标了 pending，写「未接数据源」，没有数据调用', () => {
+  it('还没接数据源的模块标了 pending，写「未接数据源」，没有数据调用', () => {
     const pending = BUILT_IN_TOOLS.filter((tool) => tool.pending)
     expect(pending.length).toBeGreaterThan(0)
     for (const tool of pending) {
@@ -67,9 +67,6 @@ describe('工作区模板（#1801，照复盘吧的页面分组）', () => {
       expect(text).toContain('未接数据源')
       expect(text).not.toContain('"call"')
     }
-    // 每个占位都至少用在一份内置看板里：不用的占位是该删的。
-    const used = new Set(AUTHORED_BOARDS.flatMap((board) => board.waiting))
-    for (const tool of pending) expect(used.has(tool.id)).toBe(true)
   })
 })
 

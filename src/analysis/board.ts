@@ -232,7 +232,7 @@ function parseTiles(value: unknown, seen: Set<string>): BoardTile[] | null {
     seen.add(tile.id)
     tiles.push(tile)
   }
-  return tiles
+  return liveTiles(tiles, PENDING_TOOLS)
 }
 
 /**
@@ -500,7 +500,7 @@ const EVENTS = (focus: 'today' | 'next'): BoardTile['params'] => ({
 // A 股的内置看板（#782 起头，#1801 照复盘吧补齐）：复盘吧「更多」里的 46 个页面与看盘工作台的三个模板（84x.cn，2026-11-12 读），
 // 按它的分组（盘前准备、盘中盯盘、盘后复盘、题材研究、选股分析、实用工具）归成下面这些看板，一份看板一屏（40 列 × 24 行）。
 // 搬的是模块与信息结构（每格放什么、怎么分组），不是它的代码、样式与研究文字。同一类的几页合成一份（如盘后总结明细表、A 股每日复盘、
-// 复盘总览合进「盘后复盘」），相关的块叠成页签；还没接数据源的块（cn-pending.ts）模板里照写，摆出来时不占格子，看板底下收成一行「还没接上」（liveTiles、boardWaiting，#2271 第 1 条）。
+// 复盘总览合进「盘后复盘」），相关的块叠成页签；还没接数据源的块（cn-pending.ts）模板里照写，摆出来时不占格子，缺什么见「数据 › 体检」。
 // 没收的：「盘中实时看盘模板白色主题」是「综合看盘」换浅色，我们用主题切换；组件仓库就是看板的「添加组件」；早晚报是盘前的「早报」与盘后的「复盘总结」。
 // 每格的行列是照 1600×900 估的，没有逐格实测。
 
@@ -526,8 +526,6 @@ export type BuiltInBoard = {
   description: string
   /** 摆出来的布局：只有已接上数据源的格子，没接上的块（cn-pending.ts）不占位，空出的地方由旁边的格子补上（liveTiles）。 */
   board: Board
-  /** 这份模板写进了、但还没接上数据源的块的工具编号（#2271 第 1 条）：看板底下收成一行「还没接上」。 */
-  waiting: string[]
   /** 分页的模板：各页的页号与页名（页名跟着界面语言走，存档里只存页号）；一页的模板没有。 */
   pages?: { id: string; name: string }[]
 }
@@ -536,7 +534,7 @@ export type BuiltInBoard = {
 const PENDING_TOOLS: ReadonlySet<string> = new Set(CN_PENDING.map((module) => module.id))
 
 /**
- * 去掉还没接数据源的块，摆出模板的实际布局（#2271 第 1 条）：
+ * 去掉还没接数据源的块，摆出模板和已存看板的实际布局（#2271 第 1 条）：
  * - 一格叠着的页签里没接上的先去掉；整格都没接上的格子去掉，它的地方由边对边贴着的邻格补上（左右邻格同 y 同高就横着长，上下邻格同 x 同宽就竖着长；
  *   头条格与报头只横着长，免得破坏区域的规则）；没有这样的邻格就空着，不猜（内置看板的测试盯着没有空洞）。
  * - 没有没接上的块，原样返回。
@@ -588,11 +586,6 @@ export function liveTiles(tiles: readonly BoardTile[], pending: ReadonlySet<stri
   return kept
 }
 
-/** 模板里写了、现在还没接上的块（按它们在模板里出现的次序，不重复）。 */
-const waitingTools = (tiles: readonly BoardTile[], pending: ReadonlySet<string>): string[] => [
-  ...new Set(tiles.flatMap((item) => item.tools.filter((id) => pending.has(id)))),
-]
-
 const builtIn = (
   id: string,
   group: BoardGroup,
@@ -611,13 +604,10 @@ const builtIn = (
   get board() {
     return { preset: id, tiles: liveTiles(tiles(), PENDING_TOOLS) }
   },
-  get waiting() {
-    return waitingTools(tiles(), PENDING_TOOLS)
-  },
 })
 
 /**
- * 分页的内置看板（#2194「盘前盘中盘后」）：每页一张整网格，没接上的块各页各自去掉（liveTiles），「还没接上」是各页合起来的。
+ * 分页的内置看板（#2194「盘前盘中盘后」）：每页一张整网格，没接上的块各页各自去掉（liveTiles）。
  * 第一页是打开时的当前页。
  */
 const builtInPaged = (
@@ -639,12 +629,6 @@ const builtInPaged = (
     const live = pages().map((page) => ({ id: page.id, tiles: liveTiles(page.tiles, PENDING_TOOLS) }))
     const board: Board = { preset: id, tiles: live[0]?.tiles ?? [], pages: live, page: 0 }
     return { ...board, base: layoutKey(board) }
-  },
-  get waiting() {
-    return waitingTools(
-      pages().flatMap((page) => page.tiles),
-      PENDING_TOOLS,
-    )
   },
   get pages() {
     return pages().map((page) => ({ id: page.id, name: page.name() }))
@@ -675,7 +659,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
   // ---- 复盘：盘前、盘中、盘后三页（#2194）----
   // 复盘吧「盘前准备」「盘中盯盘」「盘后复盘」三组页面里的核心模板合成一张看板、三个页签：盘前（早报、隔夜外盘、指数、昨日涨停今日、资讯、公告、竞价、昨日题材；
   // 原来单列的「集合竞价」就是这里的竞价那一格）、盘中（原来的「综合看盘」；原来单列的「盘中动态」里指数在报头、涨停池与炸板池是涨停池工具下拉里的一项、板块排行在题材那一格，所以不再单列）、
-  // 盘后（原来的「盘后复盘」）。每页一整张 40 × 24 的网格，各页的格子 id 带页号前缀（跨页不重名）；没接上的块各页各自去掉，「还没接上」是各页合起来的。
+  // 盘后（原来的「盘后复盘」）。每页一整张 40 × 24 的网格，各页的格子 id 带页号前缀（跨页不重名）；没接上的块各页各自去掉。
   // 各格的行列在 1920×1080 与 1366×768 下用 2026-12-25 收盘的真实数据量过（#3124）。
   builtInPaged(
     'cn-review',
@@ -1056,17 +1040,6 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
  * 接上之后自己出现（#2271 第 1 条）。
  */
 export const BUILT_IN_BOARDS: readonly BuiltInBoard[] = AUTHORED_BOARDS.filter((item) => item.board.tiles.length > 0)
-
-/**
- * 这个看板（从内置模板来的）底下要写的「还没接上」：模板里写了、现在还没接上的块；看板里已经有的不算。
- * 数据接上后块换成真工具、编号从待接清单里消失，这里自然少一项；不存在存档里，不用迁移。
- */
-export function boardWaiting(board: Board): string[] {
-  const authored = AUTHORED_BOARDS.find((item) => item.id === board.preset)
-  if (!authored) return []
-  const present = new Set(boardTools(board))
-  return authored.waiting.filter((id) => !present.has(id))
-}
 
 /** 第几页的页名：从内置分页模板来的用模板里的名字（跟着界面语言），别的叫「第 n 页」。 */
 export function pageName(board: Board, index: number): string {

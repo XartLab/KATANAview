@@ -381,11 +381,6 @@ msgstr "{why}；腾讯板块里没有同名的"
 msgid "「{0}」：{1}"
 msgstr "「{0}」：{1}"
 
-#. placeholder {0}: item.name
-#: src/panels/analysis/BoardWaiting.tsx
-msgid "「{0}」未接入"
-msgstr "「{0}」未接入"
-
 #. placeholder {0}: suggested.theme
 #: src/panels/analysis/StockRail.tsx
 msgid "「{0}」里最高板"
@@ -944,10 +939,6 @@ msgstr "命中"
 #: src/panels/analysis/WebPageView.tsx
 msgid "响应头只许自己域名嵌（frame-ancestors），格子里只有错误页，到浏览器看："
 msgstr "响应头只许自己域名嵌（frame-ancestors），格子里只有错误页，到浏览器看："
-
-#: src/panels/analysis/BoardWaiting.tsx
-msgid "哪个连接给：还没有能给的连接"
-msgstr "哪个连接给：还没有能给的连接"
 
 #: src/panels/analysis/RecapPeriodsStrip.tsx
 msgid "四个时段"
@@ -1519,14 +1510,6 @@ msgstr "未到"
 #: src/panels/analysis/BriefHistory.tsx
 msgid "未填关注方向"
 msgstr "未填关注方向"
-
-#: src/panels/analysis/BoardWaiting.tsx
-msgid "未接入"
-msgstr "未接入"
-
-#: src/panels/analysis/BoardWaiting.tsx
-msgid "未接入的组件"
-msgstr "未接入的组件"
 
 #: src/panels/analysis/BoardTile.tsx
 msgid "未接到数据"

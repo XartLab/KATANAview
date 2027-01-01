@@ -3057,7 +3057,7 @@ export const ashareTools: readonly BuiltInTool[] = [
 ]
 
 /**
- * 还没接数据源的 A 股模块（cn-pending.ts）：只在内置看板里占位、照实写缺什么，不进组件库与工具下拉（pending）。
+ * 还没接数据源的 A 股模块（cn-pending.ts）：组件库里只供查看，不进工具下拉（pending）。
  * 名字与说明按当前语言取，定义按语言各造一份。
  */
 export const ashareWaitingTools: readonly BuiltInTool[] = CN_PENDING.map((module) =>
