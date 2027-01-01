@@ -261,7 +261,7 @@ import {
 import { buildLayout, type WorkspaceSpec } from './workspace-spec'
 import { buildCompareLayout, compareSymbols, type CompareRole } from './compare/compare-layout'
 import { comparePeers, unionPeers } from './compare/compare-peers'
-import { COMPARE_LINK, COMPARE_PAIR } from '../panels/kit/compare-link'
+import { COMPARE_LINK, COMPARE_PAIR, comparePairOf } from '../panels/kit/compare-link'
 import { LINK_GROUPS } from '../ui/Led'
 import { INTRADAY_AVERAGE, INTRADAY_AVERAGE_PARAMS, INTRADAY_SETTINGS } from '../panels/chart/intraday/intraday-preset'
 import { agentOrigin, markAgentWrites, verifyMark, type AgentWriter } from './agent-origin'
@@ -3139,12 +3139,12 @@ export function createConsoleController(
           widget.kind === 'chart' && !replayFollows(replay, widget.id) ? [{ pane, index, widget }] : [],
         ),
       )
-      // 先选定一张目标图：同品种的实时图 → 没分组的实时图 → 新开一张不分组的。分了组的图绝不改品种、不改组（它和下单面板等联动着）。
+      // 先选定一张目标图：同品种的实时图 → 没分组且未成对的实时图 → 新开一张不分组的。分了组或属多股对比配对的图绝不改品种、不改组。
       // 指标、画线的提醒先认建它的那张图（panel，还看着这个品种才算）。
       const hit =
         charts.find((item) => item.widget.id === panel && item.widget.symbol === symbol) ??
         charts.find((item) => item.widget.symbol === symbol) ??
-        charts.find((item) => item.widget.group === null)
+        charts.find((item) => item.widget.group === null && comparePairOf(item.widget) === null)
       let id: string
       const reveal = (current: WorkspaceState, paneId: PaneId) => {
         const max = current.workspaces.find((item) => item.id === workspace.id)?.layout.maximizedPaneId

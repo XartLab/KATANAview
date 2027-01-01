@@ -281,6 +281,40 @@ describe('跨品种同步', () => {
     expect(got.get(otherDaily.id)).toHaveLength(2)
   })
 
+  it('从提醒看图不拆开第五对对比组：新开独立图，原有五对品种与配对原样保留（#3470）', () => {
+    const { controller, widgets } = setup()
+    const before = widgets().map((item) => ({
+      id: item.id,
+      symbol: item.symbol,
+      group: item.group,
+      pair: comparePairOf(item),
+    }))
+    const fifthPair = before.slice(8, 10)
+    expect(fifthPair.map((item) => item.group)).toEqual([null, null])
+    expect(fifthPair[0]!.pair).not.toBeNull()
+    expect(fifthPair[0]!.pair).toBe(fifthPair[1]!.pair)
+
+    const opened = controller.showAlertOnChart('BTCUSDT.BINANCE', 1_700_000_000_000)
+    expect(opened.ok).toBe(true)
+    const openedId = opened.ok ? opened.id! : ''
+    expect(before.some((item) => item.id === openedId)).toBe(false)
+
+    const after = widgets()
+    const openedWidget = after.find((item) => item.id === openedId)!
+    expect(openedWidget).toMatchObject({ kind: 'chart', symbol: 'BTCUSDT.BINANCE', group: null })
+    expect(comparePairOf(openedWidget)).toBeNull()
+    for (const orig of before) {
+      const now = after.find((item) => item.id === orig.id)!
+      expect({ id: now.id, symbol: now.symbol, group: now.group, pair: comparePairOf(now) }).toEqual(orig)
+    }
+
+    // 第五对换品种仍一起联动；看第五只本身的提醒复用原图而不拆对。
+    const same = controller.showAlertOnChart(SYMBOLS[4]!, 1_700_000_000_001)
+    expect(same).toMatchObject({ ok: true, id: fifthPair[0]!.id })
+    controller.panelAction(fifthPair[0]!.id, { type: 'symbol', symbol: '600519.XSHG' })
+    expect(widgets().find((item) => item.id === fifthPair[1]!.id)!.symbol).toBe('600519.XSHG')
+  })
+
   it('不是成员的图不跨品种：同页另开一张图收不到成员的十字线', () => {
     const { controller, workspace, widgets } = setup()
     // 加在第五只那一格（它不进联动组，新图也就不跟着进组）：只剩多股对比这一条路。
