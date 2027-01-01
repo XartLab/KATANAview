@@ -663,10 +663,6 @@ msgstr "The order book is not live; the numbers are the last received"
 msgid "盘口没在实时推送，这是用断开前最后收到的盘口算的，现在可能已经变了"
 msgstr "The order book is not live: this comes from the last book received before it disconnected and may have changed since"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "笔记"
-msgstr "Note"
-
 #: src/panels/symbol-details/SequenceNav.tsx
 msgid "第 {at} / {total} 只"
 msgstr "{at} of {total}"
