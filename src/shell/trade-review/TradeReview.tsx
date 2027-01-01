@@ -10,7 +10,6 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Button } from '@katana-ui/react'
 import {
   DataGrid,
-  EmptyState,
   EventTimeline,
   type EventTimelineLabels,
   type GridColumn,
@@ -31,6 +30,7 @@ import {
   type Trip,
 } from '@katanaview/ledger'
 import { onDemand } from '../../panels/kit/on-demand'
+import { PanelState } from '../../panels/kit/PanelState'
 import { formatDuration } from '../../panels/ledger-tables/journal-view'
 import { instrumentCode, isLiquidation, tradeSideText } from '../../panels/ledger-tables/ledger-view'
 import { formatDate, formatDateTime, formatTime } from '../../time/format'
@@ -314,12 +314,12 @@ export function TradeReview({ ledger, rows, accountName, connections, trip, onRe
   if (!row || !trades)
     return (
       <div className="journey-review">
-        <EmptyState
+        <PanelState
           title={accountName === null ? t`未选择交易账户` : t`${accountName}还没有已平仓交易`}
           actions={goBack}
         >
           {accountName === null ? t`请先返回看盘，选择交易账户。` : t`平仓后可在这里核对成交与费用。`}
-        </EmptyState>
+        </PanelState>
       </div>
     )
   const detail = page?.detail === true && page.id === row.trip.id

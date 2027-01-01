@@ -44,7 +44,7 @@ import type { PanelContext, PanelInstance, ShellDialog } from '../../panels/kit/
 import { isBuilt, MENU_CATALOG, panelName, specFor } from '../../panels/registry'
 import { splitterTuning } from '../../styles/motion'
 import { activeOpener, FocusReturnContext } from '../../ui/focus-return'
-import { OrbitLoadingBoundary } from '../../ui/OrbitLoadingBoundary'
+import { LoadingState } from '../../ui/LoadingState'
 import { DialogLoading } from './DialogLoading'
 import {
   canMergePane,
@@ -264,7 +264,7 @@ function ActivePanel({
       >
         <DockLayout ctx={ctx} panelName={panelName(widget.kind)}>
           <PanelBoundary resetKey={widget}>
-            <OrbitLoadingBoundary what={widgetLabel(widget)} fill>
+            <LoadingState what={widgetLabel(widget)} fill>
               {widget.kind === 'orderBook' ? (
                 <BookDockSlot.Provider
                   value={<DockBook controller={controller} ws={workspace.id} bookId={widget.id} />}
@@ -274,7 +274,7 @@ function ActivePanel({
               ) : (
                 <Body ctx={ctx} />
               )}
-            </OrbitLoadingBoundary>
+            </LoadingState>
           </PanelBoundary>
         </DockLayout>
       </PaneFrame>

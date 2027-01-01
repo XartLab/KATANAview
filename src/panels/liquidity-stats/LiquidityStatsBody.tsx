@@ -5,6 +5,7 @@ import { textOf } from '../../i18n/text'
 import { bandGrouping } from '../kit/paint/book-band'
 import { PaintSurface } from '../kit/paint/PaintSurface'
 import { missingReason } from '../kit/market/missing-reason'
+import { PanelErrorState } from '../kit/PanelErrorState'
 import { PanelState } from '../kit/PanelState'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import { SymbolState } from '../kit/symbol/SymbolState'
@@ -81,9 +82,9 @@ function LiquidityStats({
     )
   else if (status.state === 'error')
     overlay = (
-      <PanelState tag={t`出错`} title={t`没要到订单簿历史，过一会儿再要`}>
+      <PanelErrorState tag={t`出错`} title={t`没要到订单簿历史，过一会儿再要`}>
         <p>{status.message && textOf(status.message)}</p>
-      </PanelState>
+      </PanelErrorState>
     )
 
   return (

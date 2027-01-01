@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FocusEvent,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react'
 import { Button } from '../../ui/Button'
 import { ReasonText } from '../../ui/ReasonText'
 import type { DataSource } from '../../connections/sources/source-types'
@@ -23,6 +32,7 @@ import { DataTable } from './DataTable'
 import { RpsHoverCard, type CardAnchor } from './RpsHoverCard'
 import { RpsTrend } from './RpsTrend'
 import { download, writeClipboard } from './sheet-io'
+import { useContentWidth } from './use-size'
 
 // RPS 强度的一格（#2674，复盘吧 Z62 / Z96）：个股视图是在池的票加池回溯（逐日小格、连续与近 N 日在池天数），停住一行出日 K 与分时卡；
 // 情绪视图是逐日三线 / 双线 / 一线红家数与新入池、出池，加一条在池家数的趋势线。表格是目录同一份 DataTable（列、行菜单、联动都同表格组件）。
@@ -88,13 +98,11 @@ export function RpsBoardView({
   useEffect(() => clear, [])
   // 格子的宽：窄格里池回溯小格只画近 10 日，悬停卡放不放得到格子侧边也看它。
   const root = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState<number | null>(null)
-  useEffect(() => {
-    const element = root.current
-    if (!element || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry?.contentRect.width ?? 0)))
-    observer.observe(element)
-    return () => observer.disconnect()
+  const [box, setBox] = useState<HTMLDivElement | null>(null)
+  const width = useContentWidth(box)
+  const attach = useCallback((node: HTMLDivElement | null) => {
+    root.current = node
+    setBox(node)
   }, [])
 
   const all = useMemo(() => rpsAllRows(data.rows, params), [data.rows, params])
@@ -249,7 +257,7 @@ export function RpsBoardView({
       </p>
     )
   return (
-    <div className="kc-an-rps" ref={root}>
+    <div className="kc-an-rps" ref={attach}>
       {params.view === 'stocks' && (onShow || onPosition) && (
         // 只管个股视图的两个筛选：放在件里，情绪视图里不出（情绪表不按它们筛，#2678 评审）。
         <div className="kc-an-rps-filters">

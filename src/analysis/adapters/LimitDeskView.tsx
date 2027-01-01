@@ -14,7 +14,7 @@ import {
 } from '../limit-desk-data'
 import { SearchField } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import { use, useCallback, useMemo, useState, type ButtonHTMLAttributes, type CSSProperties } from 'react'
+import { use, useMemo, useState, type ButtonHTMLAttributes, type CSSProperties } from 'react'
 import { UpDownContext } from './board-cell'
 import { createPortal } from 'react-dom'
 import type { Problem } from '../../i18n/problem'
@@ -23,6 +23,7 @@ import { StaleNote } from '../../ui/StaleNote'
 import { Segmented } from '../../ui/Segmented'
 import { cnAmountText, type Stale } from '../format'
 import { axisTicks, DENSITY, densityOf, headWidth, themeColor, type Density } from '../limit-desk-model'
+import { useContentWidth } from './use-size'
 import '../../styles/limit-desk.css'
 
 // 题材涨停件（#2739，复盘吧 Z90「题材涨停」）：上面一排题材卡（家数、最高板、首板、炸板、一句催化、成员带几板），下面涨停瀑布图
@@ -46,18 +47,11 @@ export type LimitDeskProps = {
   onPick?: (symbol: string) => void
 }
 
-/** 量一个元素的宽：回调 ref（元素晚出现、换掉时也接得上；空态时还没有这个元素）。 */
+/** 量一个元素的宽：挂上首帧前即用 useContentWidth 量出，避免先按 0 宽画一帧再跳动。 */
 function useWidth<T extends HTMLElement>() {
-  const [width, setWidth] = useState(0)
-  const ref = useCallback((node: T | null) => {
-    if (!node) return
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) setWidth((old) => (Math.abs(old - entry.contentRect.width) < 0.5 ? old : entry.contentRect.width))
-    })
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [])
-  return [ref, width] as const
+  const [node, setNode] = useState<T | null>(null)
+  const width = useContentWidth(node) ?? 0
+  return [setNode, width] as const
 }
 
 /** 小卡约 280 × 220px（.kc-an-hovercard 宽 280，六行加原因两行估的高），下面放不下就翻到上面。 */
