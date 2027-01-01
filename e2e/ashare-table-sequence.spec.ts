@@ -54,7 +54,7 @@ const opened = (table: Locator) => table.locator('.k-grid-row.is-opened')
 const row = (table: Locator, symbol: string) =>
   table.locator(`.k-grid-row[aria-label="在联动组里换到 ${symbol}"]`).first().locator('[data-col]').first()
 
-test('看板里的涨停表：点一行，详情按 ] 换到表里的下一只，写表名与第几只；另一张表点过就跟它走（#2843）', async ({
+test('看板里的涨停表：点一行，详情按 ] 换到表里的下一只，不显示翻页栏；另一张表点过就跟它走（#2843）', async ({
   page,
 }) => {
   test.setTimeout(120_000)
@@ -101,7 +101,11 @@ test('看板里的涨停表：点一行，详情按 ] 换到表里的下一只�
     const forward = at < poolOrder.length - 1
     await details.locator('.kc-sd-frame').focus()
     await page.keyboard.press(forward ? ']' : '[')
-    await expect(opened(pool)).toHaveAttribute('aria-label', `在联动组里换到 ${poolOrder[at + (forward ? 1 : -1)]}`)
+    // 同一品种能同时出现在主归题材和其他题材里，所有打开行都必须指向这一只。
+    const expected = poolOrder[at + (forward ? 1 : -1)]
+    await expect
+      .poll(() => opened(pool).evaluateAll((rows) => [...new Set(rows.map((row) => row.getAttribute('data-symbol')))]))
+      .toEqual([expected])
   })
   expect(errors).toEqual([])
 })
