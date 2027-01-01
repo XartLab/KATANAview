@@ -96,6 +96,15 @@ function createAccount(index: number, key: FakeKey, prices: Map<string, number>,
   const orders: Order[] = []
   const algos: Algo[] = []
   const fills: FillRow[] = []
+  const fundingIncomes: {
+    symbol: string
+    incomeType: 'FUNDING_FEE'
+    income: string
+    asset: string
+    time: number
+    tranId: number
+    hiddenCalls: number
+  }[] = []
   const spot = new Map([
     ['USDT', { free: 10_000, locked: 0 }],
     ['BTC', { free: 1, locked: 0 }],
@@ -621,10 +630,54 @@ function createAccount(index: number, key: FakeKey, prices: Map<string, number>,
           side: item.side,
           maker: item.maker,
         }))
-      case 'GET /fapi/v1/income':
-        return fills
-          .filter((item) => item.product === 'perp' && item.time >= Number(params.startTime))
-          .map((item) => ({ symbol: item.symbol, incomeType: 'COMMISSION', time: item.time }))
+      case 'GET /fapi/v1/income': {
+        const start = params.startTime ? Number(params.startTime) : 0
+        const end = params.endTime ? Number(params.endTime) : Number.POSITIVE_INFINITY
+        const limit = Math.min(Number(params.limit ?? 100), 1000)
+        const commissions = fills
+          .filter((item) => item.product === 'perp' && item.time >= start && item.time <= end)
+          .map((item) => ({
+            symbol: item.symbol,
+            incomeType: 'COMMISSION',
+            income: text(-item.commission),
+            asset: item.asset,
+            time: item.time,
+            tranId: item.id,
+          }))
+        const wantsFunding = params.incomeType === undefined || params.incomeType === 'FUNDING_FEE'
+        const funding: {
+          symbol: string
+          incomeType: 'FUNDING_FEE'
+          income: string
+          asset: string
+          time: number
+          tranId: number
+        }[] = []
+        if (wantsFunding) {
+          for (const item of fundingIncomes) {
+            if (item.time < start || item.time > end) continue
+            if (item.hiddenCalls > 0) {
+              item.hiddenCalls -= 1
+              continue
+            }
+            funding.push({
+              symbol: item.symbol,
+              incomeType: item.incomeType,
+              income: item.income,
+              asset: item.asset,
+              time: item.time,
+              tranId: item.tranId,
+            })
+          }
+        }
+        const rows =
+          params.incomeType === 'FUNDING_FEE'
+            ? funding
+            : params.incomeType === 'COMMISSION'
+              ? commissions
+              : [...commissions, ...funding].sort((a, b) => a.time - b.time)
+        return rows.slice(0, limit)
+      }
       case 'GET /api/v3/order':
       case 'GET /fapi/v1/order': {
         const order = findOrder(product, params)
@@ -709,6 +762,30 @@ function createAccount(index: number, key: FakeKey, prices: Map<string, number>,
     /** 当作这么多天以前下的。 */
     age(days: number) {
       for (const row of [...orders, ...algos]) row.time -= days * 86_400_000
+    },
+    /** 结算一笔资金费：写入 /fapi/v1/income，按需推送 ACCOUNT_UPDATE(FUNDING_FEE)；hideForCalls 可模拟 REST 延迟可见。 */
+    settleFunding(input: {
+      symbol: string
+      income: string
+      asset?: string
+      time?: number
+      tranId?: number
+      push?: boolean
+      hideForCalls?: number
+    }) {
+      const row = {
+        symbol: input.symbol,
+        incomeType: 'FUNDING_FEE' as const,
+        income: input.income,
+        asset: input.asset ?? 'USDT',
+        time: input.time ?? Date.now(),
+        tranId: input.tranId ?? nextId(),
+      }
+      fundingIncomes.push({ ...row, hiddenCalls: input.hideForCalls ?? 0 })
+      wallet.usdt += Number(row.income)
+      if (input.push !== false)
+        send('perp', { e: 'ACCOUNT_UPDATE', E: row.time, T: row.time, a: { m: 'FUNDING_FEE', B: [], P: [] } })
+      return row
     },
     /** 推送悄悄丢掉（连接还在）。 */
     mute: (on: boolean) => void (muted = on),

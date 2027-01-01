@@ -8,7 +8,7 @@
 import { BINANCE_RULES } from '../rules.ts'
 import type { AccountConfig, AccountFill, AccountOrder, AccountState } from '@katanaview/market/wire/account'
 import { isLiveOrder } from '@katanaview/market/wire/account'
-import type { ReportedAlgo } from '@katanaview/execution'
+import type { ReportedAlgo, ReportedCashflow } from '@katanaview/execution'
 import type { AccountRead, ExchangeEnv, FillsRead, KnownInstruments } from '../../account-manager.ts'
 import type { OpenInLedger } from '../../account-sink.ts'
 import { ExchangeError } from '../../exchange-error.ts'
@@ -26,8 +26,10 @@ import {
   positionsOf,
   rawIdOf,
   refFrom,
+  reportedFundingIncome,
   spotOrder,
   type AlgoRaw,
+  type FundingIncomeRaw,
   type PerpAccountRaw,
   type PerpOrderRaw,
   type PerpPositionRaw,
@@ -71,8 +73,9 @@ export function createReader(options: {
   now: () => number
   /** 换单以后多出来的一张，要撤掉。 */
   onExtra: (order: SurplusOrder) => void
+  log?: (message: string) => void
 }) {
-  const { env, spot, perp, ids, now } = options
+  const { env, spot, perp, ids, now, log } = options
   /** 这把密钥没有合约权限、或没开合约账户时只看现货。 */
   let hasPerp = true
 
@@ -405,6 +408,38 @@ export function createReader(options: {
     return [...refs].map(parseRef).filter((item) => item !== null && (hasPerp || item.product === 'spot')) as Named[]
   }
 
+  /** 读取一段时间内的币安合约资金费流水（GET /fapi/v1/income?incomeType=FUNDING_FEE），按 tranId 去重。 */
+  async function funding(from: number, until = now()): Promise<ReportedCashflow[]> {
+    if (!hasPerp) return []
+    const found = new Map<string, ReportedCashflow>()
+    let start = Math.max(0, from)
+    for (;;) {
+      const rows = await perp.call<FundingIncomeRaw[]>('GET', '/fapi/v1/income', {
+        incomeType: 'FUNDING_FEE',
+        startTime: start,
+        endTime: until,
+        limit: PAGE,
+      })
+      for (const row of rows) {
+        const mapped = reportedFundingIncome(row)
+        if (mapped) found.set(mapped.dedupeKey, mapped)
+        else if (row.incomeType === 'FUNDING_FEE' && Number(row.income) !== 0)
+          log?.(`跳过无法映射的币安资金费流水（tranId=${String(row.tranId)}，symbol=${row.symbol}）`)
+      }
+      const last = rows.reduce((most, row) => Math.max(most, row.time), 0)
+      if (rows.length < PAGE || last <= start) break
+      start = last
+    }
+    return [...found.values()].sort((a, b) => a.time - b.time)
+  }
+
+  const fundingHistory = (since: number | null) =>
+    runInBackground(() => {
+      const readAt = now()
+      const from = Math.max(readAt - HISTORY_MS, since ?? readAt - FIRST_MS)
+      return funding(from, readAt)
+    })
+
   const fills = (input: Parameters<typeof readFills>[0]) => runInBackground(() => readFills(input))
   async function readFills(input: {
     since: number | null
@@ -474,6 +509,8 @@ export function createReader(options: {
     config,
     funds,
     fills,
+    funding,
+    fundingHistory,
     hasPerp: () => hasPerp,
     algoHistory,
     learn,

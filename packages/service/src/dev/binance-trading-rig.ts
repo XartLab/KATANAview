@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /* oxlint-disable katana-i18n/no-cjk-literal -- 测试夹具里的报错文字，只有跑测试的人看 */
 // 币安模拟盘下单测试共用的一套装配：假币安账户 → 多账户管理器 → 场所（只被网关建）→ 网关 → 台账。
-import type { Account, Order, Trade } from '@katanaview/ledger'
+import type { Account, Cashflow, Order, Trade } from '@katanaview/ledger'
 import type { Quote24h } from '@katanaview/market/instruments'
 import type { LedgerWatchItem } from '@katanaview/market/wire/trading'
 import { createBinanceAccounts, type BinanceAccounts } from '../exchanges/binance/account/index.ts'
@@ -100,6 +100,7 @@ export async function start(
     accounts: new Map<string, Account>(),
     trades: new Map<string, Trade>(),
     orders: new Map<string, Order>(),
+    cashflows: new Map<string, Cashflow>(),
   }
   const call = { role: 'ui' as const, signal: abort.signal, fail: () => {} }
   trading.host.stream('ledger.watch', {}, {
@@ -173,6 +174,7 @@ export async function start(
     refusals,
     orders: () => [...records.orders.values()],
     trades: () => [...records.trades.values()],
+    cashflows: () => [...records.cashflows.values()].sort((a, b) => a.time - b.time),
     order: (id: string | undefined) => records.orders.get(id ?? ''),
   }
 }

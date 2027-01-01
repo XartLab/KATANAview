@@ -6,6 +6,7 @@ import {
   createMemoryPort,
   legComment,
   type Account,
+  type Cashflow,
   type InstrumentInput,
   type Order,
   type ReconcileRun,
@@ -939,5 +940,91 @@ describe('重连后的成交核对：核全到哪一刻、读多少台账、留�
     gateway.reports.snapshot(IDENTITY, { ...sync(T + 1000, all), positions: position })
     expect(trades()).toHaveLength(2)
     expect(latest(ledger)).toMatchObject({ status: 'ok', counts: { ours: 1, theirs: 1, matched: 1 } })
+  })
+
+  it('快照与增量回报写入资金费流水（含双向持仓），同一交易所编号不重复记账（#2030）', async () => {
+    const { gateway, ledger } = await setup()
+    const flow = {
+      dedupeKey: 'okx:bill:8801',
+      time: T,
+      kind: 'funding' as const,
+      currency: 'USDT',
+      amount: '-2.75',
+      instrument: PERP,
+    }
+    const second = { ...flow, dedupeKey: 'okx:bill:8802', time: T + 1000, amount: '1.25' }
+    gateway.reports.snapshot(IDENTITY, { ...snapshot({ hedge: true }), cashflows: [flow] })
+    gateway.reports.snapshot(IDENTITY, { ...snapshot({ hedge: true }), cashflows: [flow, second] })
+    gateway.reports.update(IDENTITY, { ...snapshot({ hedge: true }), cashflows: [second] })
+    const cashflows = ledger.queryAll({ kind: 'cashflows' }) as Cashflow[]
+    expect(cashflows.map((item) => [item.dedupeKey, item.kind, item.instrument, item.currency, item.amount])).toEqual([
+      ['okx:bill:8801', 'funding', PERP, 'USDT', '-2.75'],
+      ['okx:bill:8802', 'funding', PERP, 'USDT', '1.25'],
+    ])
+  })
+
+  it('资金费断点游标与水位同事务落盘：翻页中不推进 fundingCheckedTo，旧账户升级从 checkedTo 起算（#2030）', async () => {
+    const { gateway, ledger, accounts } = await setup()
+    gateway.reports.snapshot(IDENTITY, snapshot())
+    expect(gateway.reports.fillsState(IDENTITY)).toMatchObject({ fundingCheckedTo: 0, fundingCursor: null })
+
+    const first = {
+      dedupeKey: 'okx:bill:9001',
+      time: T - 2_000,
+      kind: 'funding' as const,
+      currency: 'USDT',
+      amount: '-1.5',
+      instrument: PERP,
+    }
+    const second = { ...first, dedupeKey: 'okx:bill:9002', time: T - 1_000, amount: '0.5' }
+    gateway.reports.update(IDENTITY, {
+      hedge: false,
+      orders: [],
+      fills: [],
+      balances: null,
+      cashflows: [first],
+      funding: { cursor: { after: '9001', targetTo: T } },
+    })
+    expect(gateway.reports.fillsState(IDENTITY)).toMatchObject({
+      fundingCheckedTo: 0,
+      fundingCursor: { after: '9001', targetTo: T },
+    })
+    expect((ledger.queryAll({ kind: 'cashflows' }) as Cashflow[]).map((item) => item.dedupeKey)).toEqual([
+      'okx:bill:9001',
+    ])
+
+    gateway.reports.update(IDENTITY, {
+      hedge: false,
+      orders: [],
+      fills: [],
+      balances: null,
+      cashflows: [second],
+      funding: { checkedTo: T, cursor: null },
+    })
+    expect(gateway.reports.fillsState(IDENTITY)).toMatchObject({ fundingCheckedTo: T, fundingCursor: null })
+    expect((ledger.queryAll({ kind: 'cashflows' }) as Cashflow[]).map((item) => item.dedupeKey)).toEqual([
+      'okx:bill:9001',
+      'okx:bill:9002',
+    ])
+
+    // 模拟旧版账户（有 checkedTo，但升级前没有 fundingCheckedTo / fundingCursor）：startup 将水位初始化为 checkedTo
+    const account = accounts()[0]!
+    const legacyVenue = { ...account.venue! }
+    delete legacyVenue.fundingCheckedTo
+    delete legacyVenue.fundingCursor
+    const adapter = ledger.claimAdapter('test')
+    expect(
+      adapter({
+        type: 'account.update',
+        account: account.id,
+        patch: { venue: { ...legacyVenue, checkedTo: T + 5_000 } },
+      }),
+    ).toMatchObject({ ok: true })
+    expect(gateway.reports.fillsState(IDENTITY)).toMatchObject({ fundingCheckedTo: null, fundingCursor: null })
+    gateway.reports.startup()
+    expect(gateway.reports.fillsState(IDENTITY)).toMatchObject({
+      fundingCheckedTo: T + 5_000,
+      fundingCursor: null,
+    })
   })
 })
