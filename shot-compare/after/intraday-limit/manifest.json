@@ -1,0 +1,30 @@
+{
+  "panel": "watchlist",
+  "kind": "watchlist",
+  "tool": null,
+  "state": "normal",
+  "time": 1793080800000,
+  "timeIso": "2026-10-27T06:00:00.000Z",
+  "advanceMs": 0,
+  "width": 760,
+  "height": 360,
+  "dpr": 1,
+  "repeat": 2,
+  "verifyIdentical": true,
+  "identical": false,
+  "sha256": "75b8df16e9ed008ae09eb7c3968b194c0ab08975fb73a148a2385dd1d01e7ef6",
+  "hashes": [
+    "75b8df16e9ed008ae09eb7c3968b194c0ab08975fb73a148a2385dd1d01e7ef6",
+    "22f27acf64da0f8ce73b19cd332f888649f6ea72d392af61df657a521adf58d0"
+  ],
+  "byteLengths": [
+    53910,
+    53946
+  ],
+  "canonicalFile": "/__w/KATANAview/KATANAview/shot-compare/after/intraday-limit/watchlist-normal.png",
+  "files": [
+    "/__w/KATANAview/KATANAview/shot-compare/after/intraday-limit/watchlist-normal-run1.png",
+    "/__w/KATANAview/KATANAview/shot-compare/after/intraday-limit/watchlist-normal-run2.png"
+  ],
+  "message": "连续 2 次截图未达到逐像素完全一致：第 2 次与第 1 次不一致（偏移 11861 字节，长度 53946 vs 53910，SHA-256 22f27acf64da vs 75b8df16e9ed）。[FIX] 请排查面板内直接读取系统时间（Date.now / performance.now）、未冻结的动画/定时器、随机 ID 或异步字体竞态。"
+}

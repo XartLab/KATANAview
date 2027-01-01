@@ -1,0 +1,50 @@
+[WARN] The following settings in pnpm-workspace.yaml are deprecated and pnpm 13 will not read them: "peerDependencyRules" (use "overrides" with ":peer").
+$ node scripts/shot.mjs --panel=analysis --symbol=none --time=ashare --width=760 --height=520 '--settings={"board":"{\"tiles\":[{\"id\":\"recap\",\"x\":0,\"y\":0,\"w\":40,\"h\":24,\"tools\":[\"cn-recap\"],\"active\":0}]}"}' '--wait-for=[role="group"][aria-label="上证指数 四个时段"]' '--click=button:has-text("并排")' '--wait-after-action=[role="group"][aria-label="创业板指 四个时段"]' --repeat=2 --verify-identical --out=shot-compare/before/period-strip-matrix
+[WARN] The following settings in pnpm-workspace.yaml are deprecated and pnpm 13 will not read them: "peerDependencyRules" (use "overrides" with ":peer").
+[WebServer] [WARN] The following settings in pnpm-workspace.yaml are deprecated and pnpm 13 will not read them: "peerDependencyRules" (use "overrides" with ":peer").
+[WebServer] [plugin rolldown:vite-resolve] Module "fs" has been externalized for browser compatibility, imported by "/__w/KATANAview/KATANAview/node_modules/.pnpm/assemblyscript@0.28.21/node_modules/assemblyscript/dist/asc.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[WebServer] [plugin rolldown:vite-resolve] Module "module" has been externalized for browser compatibility, imported by "/__w/KATANAview/KATANAview/node_modules/.pnpm/assemblyscript@0.28.21/node_modules/assemblyscript/dist/asc.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[WebServer] [plugin rolldown:vite-resolve] Module "path" has been externalized for browser compatibility, imported by "/__w/KATANAview/KATANAview/node_modules/.pnpm/assemblyscript@0.28.21/node_modules/assemblyscript/dist/asc.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[WebServer] [plugin rolldown:vite-resolve] Module "url" has been externalized for browser compatibility, imported by "/__w/KATANAview/KATANAview/node_modules/.pnpm/assemblyscript@0.28.21/node_modules/assemblyscript/dist/asc.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[WebServer] [plugin rolldown:vite-resolve] Module "node:module" has been externalized for browser compatibility, imported by "/__w/KATANAview/KATANAview/node_modules/.pnpm/binaryen@131.0.0-nightly.20260721/node_modules/binaryen/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[WebServer] [MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use no memo" in "node_modules/.pnpm/react-compiler-runtime@1.0.0_react@19.3.1/node_modules/react-compiler-runtime/dist/index.js" may not be preserved when bundling.
+[WebServer]     ╭─[ node_modules/.pnpm/react-compiler-runtime@1.0.0_react@19.3.1/node_modules/react-compiler-runtime/dist/index.js:14:1 ]
+[WebServer]     │
+[WebServer]  14 │ "use no memo";
+[WebServer]     │ ───────┬──────  
+[WebServer]     │        ╰──────── module level directive may not be preserved
+[WebServer]     │ 
+[WebServer]     │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[WebServer] ────╯
+[WebServer] 
+
+Running 1 test using 1 worker
+
+  ✘  1 [shot] › e2e/shot/capture.ts:9:1 › 可复现面板截图 (3.2s)
+
+
+  1) [shot] › e2e/shot/capture.ts:9:1 › 可复现面板截图 ────────────────────────────────────────────────────
+
+    Error: 连续 2 次截图未达到逐像素完全一致：第 2 次与第 1 次不一致（偏移 32956 字节，长度 56705 vs 56709，SHA-256 d3c0a94d27eb vs b9673861371d）。[FIX] 请排查面板内直接读取系统时间（Date.now / performance.now）、未冻结的动画/定时器、随机 ID 或异步字体竞态。
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      55 |
+      56 |   if (check) {
+    > 57 |     expect(check.ok, check.message).toBe(true)
+         |                                     ^
+      58 |   }
+      59 | })
+      60 |
+        at /__w/KATANAview/KATANAview/e2e/shot/capture.ts:57:37
+
+    Error Context: test-results/shot-work/capture.ts-可复现面板截图-shot/error-context.md
+
+  1 failed
+    [shot] › e2e/shot/capture.ts:9:1 › 可复现面板截图 ─────────────────────────────────────────────────────
+[shot] panel=analysis state=normal time=2026-09-30T12:00:00.000Z advanceMs=0 repeat=2 sha256=b9673861371d3ce57e644055e9d17825f31024323769370c0e680d76fe0a58ec
+[shot] 连续 2 次截图未达到逐像素完全一致：第 2 次与第 1 次不一致（偏移 32956 字节，长度 56705 vs 56709，SHA-256 d3c0a94d27eb vs b9673861371d）。[FIX] 请排查面板内直接读取系统时间（Date.now / performance.now）、未冻结的动画/定时器、随机 ID 或异步字体竞态。
+[ELIFECYCLE] Command failed with exit code 1.

@@ -1,0 +1,58 @@
+{
+  "panel": "watchlist",
+  "kind": "watchlist",
+  "tool": null,
+  "state": "normal",
+  "time": 1790769600000,
+  "advanceMs": 0,
+  "width": 760,
+  "height": 480,
+  "dpr": 1,
+  "symbol": null,
+  "settings": {},
+  "columns": [
+    {
+      "id": "peTtm",
+      "visible": true,
+      "width": 90
+    }
+  ],
+  "watchlists": [
+    {
+      "id": "w-default",
+      "name": "自选",
+      "items": [
+        {
+          "type": "symbol",
+          "ref": "004998.XSHE"
+        },
+        {
+          "type": "symbol",
+          "ref": "605990.XSHG"
+        },
+        {
+          "type": "symbol",
+          "ref": "004997.XSHE"
+        },
+        {
+          "type": "symbol",
+          "ref": "605985.XSHG"
+        },
+        {
+          "type": "symbol",
+          "ref": "309790.XSHE"
+        }
+      ],
+      "sort": null
+    }
+  ],
+  "waitFor": "[data-ref=\"004998.XSHE\"] [data-fin=\"peTtm\"] .kc-wl-value:text-matches(\"[0-9]\")",
+  "click": null,
+  "hover": "[data-ref=\"004998.XSHE\"] [data-fin=\"peTtm\"]",
+  "waitAfterAction": "[data-testid=\"wl-fin-card\"]",
+  "toolbar": false,
+  "fullPage": true,
+  "repeat": 2,
+  "verifyIdentical": true,
+  "outDir": "shot-compare/before/sourced-number-card"
+}

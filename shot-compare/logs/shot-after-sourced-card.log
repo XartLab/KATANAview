@@ -1,0 +1,27 @@
+[WARN] The following settings in pnpm-workspace.yaml are deprecated and pnpm 13 will not read them: "peerDependencyRules" (use "overrides" with ":peer").
+$ node scripts/shot.mjs --panel=watchlist --symbol=none --time=ashare --width=760 --height=480 --full-page '--columns=[{"id":"peTtm","visible":true,"width":90}]' '--watchlists=[{"id":"w-default","name":"自选","items":[{"type":"symbol","ref":"004998.XSHE"},{"type":"symbol","ref":"605990.XSHG"},{"type":"symbol","ref":"004997.XSHE"},{"type":"symbol","ref":"605985.XSHG"},{"type":"symbol","ref":"309790.XSHE"}],"sort":null}]' '--wait-for=[data-ref="004998.XSHE"] [data-fin="peTtm"] .kc-wl-value:text-matches("[0-9]")' '--hover=[data-ref="004998.XSHE"] [data-fin="peTtm"]' '--wait-after-action=[data-testid="wl-fin-card"]' --repeat=2 --verify-identical --out=shot-compare/after/sourced-number-card
+[WARN] The following settings in pnpm-workspace.yaml are deprecated and pnpm 13 will not read them: "peerDependencyRules" (use "overrides" with ":peer").
+[WebServer] [WARN] The following settings in pnpm-workspace.yaml are deprecated and pnpm 13 will not read them: "peerDependencyRules" (use "overrides" with ":peer").
+[WebServer] [plugin rolldown:vite-resolve] Module "fs" has been externalized for browser compatibility, imported by "/__w/KATANAview/KATANAview/node_modules/.pnpm/assemblyscript@0.28.21/node_modules/assemblyscript/dist/asc.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[WebServer] [plugin rolldown:vite-resolve] Module "module" has been externalized for browser compatibility, imported by "/__w/KATANAview/KATANAview/node_modules/.pnpm/assemblyscript@0.28.21/node_modules/assemblyscript/dist/asc.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[WebServer] [plugin rolldown:vite-resolve] Module "path" has been externalized for browser compatibility, imported by "/__w/KATANAview/KATANAview/node_modules/.pnpm/assemblyscript@0.28.21/node_modules/assemblyscript/dist/asc.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[WebServer] [plugin rolldown:vite-resolve] Module "url" has been externalized for browser compatibility, imported by "/__w/KATANAview/KATANAview/node_modules/.pnpm/assemblyscript@0.28.21/node_modules/assemblyscript/dist/asc.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[WebServer] [plugin rolldown:vite-resolve] Module "node:module" has been externalized for browser compatibility, imported by "/__w/KATANAview/KATANAview/node_modules/.pnpm/binaryen@131.0.0-nightly.20260721/node_modules/binaryen/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[WebServer] [MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use no memo" in "node_modules/.pnpm/react-compiler-runtime@1.0.0_react@19.3.1/node_modules/react-compiler-runtime/dist/index.js" may not be preserved when bundling.
+[WebServer]     ╭─[ node_modules/.pnpm/react-compiler-runtime@1.0.0_react@19.3.1/node_modules/react-compiler-runtime/dist/index.js:14:1 ]
+[WebServer]     │
+[WebServer]  14 │ "use no memo";
+[WebServer]     │ ───────┬──────  
+[WebServer]     │        ╰──────── module level directive may not be preserved
+[WebServer]     │ 
+[WebServer]     │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[WebServer] ────╯
+[WebServer] 
+
+Running 1 test using 1 worker
+
+  ✓  1 [shot] › e2e/shot/capture.ts:9:1 › 可复现面板截图 (3.1s)
+
+  1 passed (12.3s)
+[shot] panel=watchlist state=normal time=2026-09-30T12:00:00.000Z advanceMs=0 repeat=2 sha256=1a3d16d68e56a19afdbb99f78cce3d3273d4d0d30f6914017f290d57cab74cd1
+[shot] 连续 2 次截图逐像素完全一致（65561 字节，SHA-256 1a3d16d68e56a19afdbb99f78cce3d3273d4d0d30f6914017f290d57cab74cd1）。

@@ -1,0 +1,30 @@
+{
+  "panel": "analysis",
+  "kind": "analysis",
+  "tool": null,
+  "state": "normal",
+  "time": 1790769600000,
+  "timeIso": "2026-09-30T12:00:00.000Z",
+  "advanceMs": 0,
+  "width": 760,
+  "height": 520,
+  "dpr": 1,
+  "repeat": 2,
+  "verifyIdentical": true,
+  "identical": true,
+  "sha256": "8221a28f1d5937a987ea8d1c012ccf8550f5c01cbedebc00b0652c7872b7dac1",
+  "hashes": [
+    "8221a28f1d5937a987ea8d1c012ccf8550f5c01cbedebc00b0652c7872b7dac1",
+    "8221a28f1d5937a987ea8d1c012ccf8550f5c01cbedebc00b0652c7872b7dac1"
+  ],
+  "byteLengths": [
+    50608,
+    50608
+  ],
+  "canonicalFile": "/__w/KATANAview/KATANAview/shot-compare/before/period-strip-single/analysis-normal.png",
+  "files": [
+    "/__w/KATANAview/KATANAview/shot-compare/before/period-strip-single/analysis-normal-run1.png",
+    "/__w/KATANAview/KATANAview/shot-compare/before/period-strip-single/analysis-normal-run2.png"
+  ],
+  "message": "连续 2 次截图逐像素完全一致（50608 字节，SHA-256 8221a28f1d5937a987ea8d1c012ccf8550f5c01cbedebc00b0652c7872b7dac1）。"
+}

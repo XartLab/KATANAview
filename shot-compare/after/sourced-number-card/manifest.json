@@ -1,0 +1,30 @@
+{
+  "panel": "watchlist",
+  "kind": "watchlist",
+  "tool": null,
+  "state": "normal",
+  "time": 1790769600000,
+  "timeIso": "2026-09-30T12:00:00.000Z",
+  "advanceMs": 0,
+  "width": 760,
+  "height": 480,
+  "dpr": 1,
+  "repeat": 2,
+  "verifyIdentical": true,
+  "identical": true,
+  "sha256": "1a3d16d68e56a19afdbb99f78cce3d3273d4d0d30f6914017f290d57cab74cd1",
+  "hashes": [
+    "1a3d16d68e56a19afdbb99f78cce3d3273d4d0d30f6914017f290d57cab74cd1",
+    "1a3d16d68e56a19afdbb99f78cce3d3273d4d0d30f6914017f290d57cab74cd1"
+  ],
+  "byteLengths": [
+    65561,
+    65561
+  ],
+  "canonicalFile": "/__w/KATANAview/KATANAview/shot-compare/after/sourced-number-card/watchlist-normal.png",
+  "files": [
+    "/__w/KATANAview/KATANAview/shot-compare/after/sourced-number-card/watchlist-normal-run1.png",
+    "/__w/KATANAview/KATANAview/shot-compare/after/sourced-number-card/watchlist-normal-run2.png"
+  ],
+  "message": "连续 2 次截图逐像素完全一致（65561 字节，SHA-256 1a3d16d68e56a19afdbb99f78cce3d3273d4d0d30f6914017f290d57cab74cd1）。"
+}

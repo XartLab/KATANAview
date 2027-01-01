@@ -1,0 +1,1205 @@
+=== vp check ===
+[WARN] The following settings in pnpm-workspace.yaml are deprecated and pnpm 13 will not read them: "peerDependencyRules" (use "overrides" with ":peer").
+pass: All 13 files are correctly formatted (30ms, 4 threads)
+pass: Found no warnings or lint errors in 13 files (537ms, 4 threads)
+=== lint:ratchet ===
+[WARN] The following settings in pnpm-workspace.yaml are deprecated and pnpm 13 will not read them: "peerDependencyRules" (use "overrides" with ":peer").
+$ node scripts/check-ratchet.mjs
+RATCHET WARN: asUnknownAs: actual 122 exceeds ratchet ceiling 120
+RATCHET WARN: lintDisable: actual 616 exceeds ratchet ceiling 614
+RATCHET WARN: rawJsonParse: actual 160 exceeds ratchet ceiling 159
+RATCHET WARN: filesOver500Loc: actual 209 exceeds ratchet ceiling 205
+RATCHET WARN: rawControls: 实际值（352）已低于锁定上限（358），可收紧基线以防回退。[FIX] 运行 node scripts/check-ratchet.mjs --tighten
+Ratchet metrics: {"scannedFiles":3422,"explicitAny":15,"asUnknownAs":122,"lintDisable":616,"rawJsonParse":160,"filesOver500Loc":209,"tsIgnoreOrNoCheck":0,"rawControls":352}
+Ratchet check PASS: all metrics at or below locked ceilings.
+=== lint:dead ===
+[WARN] The following settings in pnpm-workspace.yaml are deprecated and pnpm 13 will not read them: "peerDependencyRules" (use "overrides" with ":peer").
+$ node scripts/knip.mjs --no-progress
+Configuration hints (21)
+vite.workbench.config.ts               Remove redundant pattern from knip.json → (root) → entry            
+e2e/vite.config.ts                     Remove redundant pattern from knip.json → (root) → entry            
+e2e/vite.app.config.ts                 Remove redundant pattern from knip.json → (root) → entry            
+scripts/check-ratchet.mjs              Remove redundant pattern from knip.json → (root) → entry            
+scripts/check-workspace-contracts.mjs  Remove redundant pattern from knip.json → (root) → entry            
+scripts/check-dependency-hygiene.mjs   Remove redundant pattern from knip.json → (root) → entry            
+scripts/check-design-lint.mjs          Remove redundant pattern from knip.json → (root) → entry            
+scripts/check-gpu-shaders.mjs          Remove redundant pattern from knip.json → (root) → entry            
+scripts/run-parallel-gates.mjs         Remove redundant pattern from knip.json → (root) → entry            
+scripts/audit-dev-velocity.mjs         Remove redundant pattern from knip.json → (root) → entry            
+...9 more similar hints                                                                                    
+./wasm/orderflow.wasm                  Package entry file not found in packages/orderflow-wasm/package.json
+./wasm/book.wasm                       Package entry file not found in packages/book-wasm/package.json     
+=== lint:i18n ===
+[WARN] The following settings in pnpm-workspace.yaml are deprecated and pnpm 13 will not read them: "peerDependencyRules" (use "overrides" with ":peer").
+$ lingui check sync --clean && node scripts/check-i18n-catalogs.mjs
+Checking message catalogs…
+PASS sync: Catalogs are in sync with extract output.
+Done in 12s
+提醒（不挡合）：连接、启停、风控这条路上有英文没填（372 条）。
+
+src/i18n/locales/en.po: "{0, plural, other {# 份}}"
+  #: src/shell/connections/SourcesImport.tsx
+
+src/i18n/locales/en.po: "{0} 设置"
+  #: src/shell/connections/ConnectionList.tsx
+
+src/i18n/locales/en.po: "{0}：连不上 OKX 行情，检查网络。受限网络要走代理；通后点「测试」重试，不用重新填写"
+  #: src/connections/connect/connection-state.ts
+
+src/i18n/locales/en.po: "{at} 通过：行情成功"
+  #: src/shell/connections/ConnectionList.tsx
+
+src/i18n/locales/en.po: "{at} 通过：行情成功，账户权限未重测"
+  #: src/shell/connections/ConnectionList.tsx
+
+src/i18n/locales/en.po: (newdata) "{name} 模拟"
+  #: src/connections/connect/connection.ts
+
+src/i18n/locales/en.po: "{name} 的更多操作"
+  #: src/shell/connections/ConnectionRow.tsx
+
+src/i18n/locales/en.po: "{name} 的账户"
+  #: src/shell/connections/ConnectionList.tsx
+
+src/i18n/locales/en.po: "{name} 行情"
+  #: src/connections/connect/connection-summary.ts
+
+src/i18n/locales/en.po: "「读取」默认就勾着；要下单再勾「现货」和「合约」。提现不用勾。"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "A 股数据"
+  #: src/connections/connect/connection.ts
+
+src/i18n/locales/en.po: "API Key 不对：到币安的 API 管理页重新复制，模拟盘的 Key 要在模拟盘（Demo Trading）里建。"
+  #: src/connections/service/exchange-errors.ts
+
+src/i18n/locales/en.po: "API Key 和 Secret 已填，还差 Passphrase"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "id {0} 已存在，不会覆盖"
+  #: src/shell/connections/ImportPreview.tsx
+
+src/i18n/locales/en.po: "id {0} 已存在，不会覆盖；换个标识可另存一份"
+  #: src/shell/connections/SourcesImport.tsx
+
+src/i18n/locales/en.po: "Key 只存在这台电脑"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "Secret Key 只显示一次：分别复制 API Key 和 Secret Key 过来"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "Secret 不对（签名没通过）：重新复制 Secret Key，币安只在建 Key 时显示一次。只支持「系统生成（HMAC）」的 Key。"
+  #: src/connections/service/exchange-errors.ts
+
+src/i18n/locales/en.po: "YAML 读不懂，先在编辑器改：{0}"
+  #: src/shell/connections/SourcesExport.tsx
+
+src/i18n/locales/en.po: "不用本机通达信"
+  #: src/shell/connections/ConnectionList.tsx
+
+src/i18n/locales/en.po: "与导出时不同，按现在内容预览"
+  #: src/shell/connections/SourcesImport.tsx
+
+src/i18n/locales/en.po: "仅 QMT 登模拟账户才勾：登真账户误勾会下真单"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "从源码运行填 k-atana 文件夹，安装版不用填；有多个 OKX 账户时选一个"
+  #: src/connections/connect/connection.ts
+
+src/i18n/locales/en.po: "佣金万 {0} · 最低 {1} {currency} · 印花税万 {2} · 滑点 {3} bp"
+  #: src/shell/connections/PaperAccountRows.tsx
+
+src/i18n/locales/en.po: "佣金万 2.5、最低 5 元，卖出收印花税"
+  #: src/shell/connections/PaperAccountForm.tsx
+
+src/i18n/locales/en.po: "再绑一个"
+  #: src/shell/connections/ConnectionList.tsx
+
+src/i18n/locales/en.po: "初始资金（{currency}）"
+  #: src/shell/connections/PaperAccountForm.tsx
+
+src/i18n/locales/en.po: "删「{name}」？路径一并删，通达信文件不动"
+  #: src/shell/connections/ConnectionRow.tsx
+
+src/i18n/locales/en.po: "删「{tdxName}」？路径一并删，通达信文件不动"
+  #: src/shell/connections/ConnectionList.tsx
+
+src/i18n/locales/en.po: "删除 {tdxName}"
+  #: src/shell/connections/ConnectionList.tsx
+
+src/i18n/locales/en.po: "删除「{name}」？以后可以再加回来。"
+  #: src/shell/connections/ConnectionRow.tsx
+
+src/i18n/locales/en.po: "勾选导出 ZIP，去掉凭据并预览导入"
+  #: src/shell/connections/SourcesTransferPane.tsx
+
+src/i18n/locales/en.po: "包里 {0} 份，最多 {MAX_SOURCES} 份，请分开打包"
+  #: src/shell/connections/sources-transfer-texts.ts
+
+src/i18n/locales/en.po: "只影响之后的成交，不重算已记的"
+  #: src/shell/connections/PaperAccountRows.tsx
+
+src/i18n/locales/en.po: "只有行情，没有账户"
+  #: src/connections/connect/connection-state.ts
+
+src/i18n/locales/en.po: "只能看"
+  #: src/connections/connect/connection-state.ts
+
+src/i18n/locales/en.po: "只能看，不能下单：要下单请给这把密钥加「交易」权限。"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "只读行情 · 填 API 密钥"
+  #: src/connections/connect/connection.ts
+
+src/i18n/locales/en.po: "只读通达信的文件，先做「盘后数据下载」，再在「数据来源」里指定目录、日 K 和分钟 K"
+  #: src/connections/connect/connection.ts
+
+src/i18n/locales/en.po: "在这台电脑上找到了"
+  #: src/shell/connections/ProviderPicker.tsx
+
+src/i18n/locales/en.po: "填 qmtcli 命令"
+  #: src/connections/connect/connection.ts
+
+src/i18n/locales/en.po: "实盘或模拟交易（Demo Trading）的 API，环境要和密钥对得上；权限选「读取」，要下单再加「交易」。"
+  #: src/connections/connect/connection.ts
+
+src/i18n/locales/en.po: "实盘或模拟盘（Demo Trading）的 API，环境要和密钥对得上。勾「读取」就能看；要下单再勾「现货」和「合约」。"
+  #: src/connections/connect/connection.ts
+
+src/i18n/locales/en.po: "导入前预览，只新建不覆盖（最多 {MAX_SOURCES} 份、4 MiB）"
+  #: src/shell/connections/SourcesImport.tsx
+
+src/i18n/locales/en.po: "导入后填 token（{0}）"
+  #: src/shell/connections/SourcesExport.tsx
+
+src/i18n/locales/en.po: "小写字母开头，2–32 位小写、数字或短横线"
+  #: src/shell/connections/SourcesImport.tsx
+
+src/i18n/locales/en.po: "少了一个组件，暂时连不上。"
+  #: src/shell/connections/ConnectionRow.tsx
+
+src/i18n/locales/en.po: "已导出 {0}.yaml"
+  #: src/shell/connections/CustomSourceEditor.tsx
+
+src/i18n/locales/en.po: "已导出 {0}.yaml，去掉 {1} 项凭据"
+  #: src/shell/connections/CustomSourceEditor.tsx
+
+src/i18n/locales/en.po: "已导出 {name}：{0, plural, other {# 份}}"
+  #: src/shell/connections/SourcesExport.tsx
+
+src/i18n/locales/en.po: "已导出 {name}：{0, plural, other {# 份}}，去掉 {strippedCount, plural, other {# 项凭据}}"
+  #: src/shell/connections/SourcesExport.tsx
+
+src/i18n/locales/en.po: "已常驻记录 {watching}/{total} 个永续强平"
+  #: src/shell/connections/DerivativesWatchNotice.tsx
+
+src/i18n/locales/en.po: "已开本机模拟账户「{name}」，在下单面板里选它就能用。"
+  #: src/shell/connections/ConnectionList.tsx
+
+src/i18n/locales/en.po: "已有本地通达信连接，在它的「设置」里改路径"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "已添加"
+  #: src/shell/connections/ProviderPicker.tsx
+
+src/i18n/locales/en.po: "已连上 {0}"
+  #: src/shell/connections/ConnectionList.tsx
+
+src/i18n/locales/en.po: "已选 {0} 份 · 将去掉 {strippedCount} 项凭据"
+  #: src/shell/connections/SourcesExport.tsx
+
+src/i18n/locales/en.po: "已重置：资金回到 {cash}"
+  #: src/shell/connections/PaperAccountRows.tsx
+
+src/i18n/locales/en.po: "币安不认这把 Key，它没说是哪一条：Key 抄错了、「模拟账户」这个勾不对、这台电脑的 IP 不在白名单，或者没勾「读取」。"
+  #: src/connections/service/exchange-errors.ts
+
+src/i18n/locales/en.po: "建 Key 时自己设的口令"
+  #: src/connections/connect/connection.ts
+
+src/i18n/locales/en.po: "建 Key 时选「系统生成（HMAC）」"
+  #: src/connections/connect/connection.ts
+
+src/i18n/locales/en.po: "建好后把显示的那段整段复制，回来点「粘贴自动填」"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "开户"
+  #: src/shell/connections/PaperAccountForm.tsx
+
+src/i18n/locales/en.po: "开本机模拟账户"
+  #: src/shell/connections/ConnectionList.tsx
+
+src/i18n/locales/en.po: "怎么建 Key？"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "挂单/吃单：现货万 {0} / 万 {1}，永续万 {2} / 万 {3}，滑点{4} bp"
+  #: src/shell/connections/PaperAccountRows.tsx
+
+src/i18n/locales/en.po: "指定本机通达信…"
+  #: src/shell/connections/ConnectionList.tsx
+
+src/i18n/locales/en.po: "按 engine.toml：以文件里写的为准，可能是实盘。本机模拟撮合：只读行情，不用密钥。"
+  #: src/connections/connect/connection.ts
+
+src/i18n/locales/en.po: "搜索交易所或数据源"
+  #: src/shell/connections/ProviderPicker.tsx
+
+src/i18n/locales/en.po: "收起详情"
+  #: src/shell/connections/ConnectionRow.tsx
+
+src/i18n/locales/en.po: "改不了标识：先在编辑器里把 id 写成单独一行"
+  #: src/shell/connections/SourcesImport.tsx
+
+src/i18n/locales/en.po: "改开本机模拟"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "改设置"
+  #: src/shell/connections/ConnectionRow.tsx
+
+src/i18n/locales/en.po: "文件太大（ZIP ≤4 MiB，.yaml ≤1 MiB）"
+  #: src/shell/connections/sources-transfer-texts.ts
+
+src/i18n/locales/en.po: "新建 {0, plural, other {# 份}}"
+  #: src/shell/connections/SourcesImport.tsx
+
+src/i18n/locales/en.po: "新建 {0, plural, other {# 份}}，{1, plural, other {# 份}}未导入"
+  #: src/shell/connections/SourcesImport.tsx
+
+src/i18n/locales/en.po: "显示 {label}"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "更多选项"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "更换密钥…"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "本机时间和币安差得太多：校准系统时间后再试。"
+  #: src/connections/service/exchange-errors.ts
+
+src/i18n/locales/en.po: "本机服务停了，界面会自动重连。一直连不上，请重启 KATANA"
+  #: src/connections/connect/connection-view.ts
+
+src/i18n/locales/en.po: "本机服务未装配 A 股数据源"
+  #: src/shell/connections/AshareRoutingPane.tsx
+
+src/i18n/locales/en.po: "本机模拟"
+  #: src/shell/connections/PaperAccountRows.tsx src/shell/connections/ProviderPicker.tsx
+
+src/i18n/locales/en.po: "本机通达信：{0}"
+  #: src/shell/connections/ConnectionList.tsx
+
+src/i18n/locales/en.po: "本机通达信设置…"
+  #: src/shell/connections/ConnectionList.tsx
+
+src/i18n/locales/en.po: "权限勾「读取」；要下单再勾「交易」。提现不用勾。"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "模拟账户名"
+  #: src/shell/connections/PaperAccountForm.tsx
+
+src/i18n/locales/en.po: "正在重试…"
+  #: src/shell/connections/ConnectionRow.tsx
+
+src/i18n/locales/en.po: (tooltip) "每分钟上限与一次只数"
+  #: src/shell/connections/ProbeMatrix.tsx
+
+src/i18n/locales/en.po: "每种数据单独选数据源，取不到写明原因"
+  #: src/shell/connections/AshareRoutingPane.tsx
+
+src/i18n/locales/en.po: "每项只有一个来源"
+  #: src/shell/connections/DatasetSourcesPane.tsx
+
+src/i18n/locales/en.po: "没有连上本机服务，开不了账户：请用桌面版打开 KATANA。"
+  #: src/shell/connections/PaperAccountForm.tsx
+
+src/i18n/locales/en.po: "没认出 Key：把 OKX 建好后显示的那段整段复制再点"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "添加交易账户"
+  #: src/shell/connections/ConnectionList.tsx src/shell/connections/ConnectionsDialog.tsx
+
+src/i18n/locales/en.po: "添加行情数据"
+  #: src/shell/connections/ConnectionList.tsx src/shell/connections/ConnectionsDialog.tsx
+
+src/i18n/locales/en.po: "点重新检测，逐项取数记结果"
+  #: src/shell/connections/SourceProbePane.tsx
+
+src/i18n/locales/en.po: "现货 0.08%/0.10%，永续 0.02%/0.05%（挂单/吃单）"
+  #: src/shell/connections/PaperAccountForm.tsx
+
+src/i18n/locales/en.po: "登录 OKX，在「API 管理」新建一把；练手先切到「模拟交易」"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "登录币安，在「API 管理」新建并选「系统生成（HMAC）」；练手先切模拟交易再建"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "登录的是模拟账户"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "登记场所代码（3–16 位大写字母或数字）"
+  #: src/shell/connections/CustomVenues.tsx
+
+src/i18n/locales/en.po: "管理行情、账户与 Agent 连接"
+  #: src/shell/connections/ConnectionsDialog.tsx
+
+src/i18n/locales/en.po: "粘贴数据源配置"
+  #: src/shell/connections/CustomSourceEditor.tsx
+
+src/i18n/locales/en.po: "粘贴自动填"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "练手不用引擎：开一个本机模拟账户就能下单"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "绑一个账户就能下单"
+  #: src/shell/connections/ConnectionList.tsx
+
+src/i18n/locales/en.po: "绑定"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "绑定 {label} 账户"
+  #: src/shell/connections/ConnectionList.tsx
+
+src/i18n/locales/en.po: "绑定 OKX 账户"
+  #: src/shell/connections/ConnectionList.tsx
+
+src/i18n/locales/en.po: "网页版不能存 API Key，请用桌面版"
+  #: src/shell/connections/ConnectionForm.tsx src/shell/connections/ConnectionList.tsx
+
+src/i18n/locales/en.po: "美股实时行情；账户、持仓和订单只读，不可下单"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "自己设一个 Passphrase 并记下来，OKX 不会再显示"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "行情数据"
+  #: src/shell/connections/ConnectionList.tsx
+
+src/i18n/locales/en.po: "行情数据源要靠本机服务，现在没有找到它，请用桌面版打开 KATANA"
+  #: src/connections/connect/connection-view.ts
+
+src/i18n/locales/en.po: "行情通道断开了（{0}），界面正在自动重连。一直连不上，请重启 KATANA"
+  #: src/connections/connect/connection-view.ts
+
+src/i18n/locales/en.po: "解绑"
+  #: src/shell/connections/ConnectionRow.tsx
+
+src/i18n/locales/en.po: "解绑「{name}」？这台电脑上存的密钥会删掉。"
+  #: src/shell/connections/ConnectionRow.tsx
+
+src/i18n/locales/en.po: "解绑账户…"
+  #: src/shell/connections/ConnectionRow.tsx
+
+src/i18n/locales/en.po: "读不到剪贴板：点「API Key」框，按 Ctrl+V"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "账户、持仓和订单只读，不可下单；行情可另配 Alpaca"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "账户通道没有接上"
+  #: src/connections/connect/connection-state.ts
+
+src/i18n/locales/en.po: "费率与重置"
+  #: src/shell/connections/PaperAccountRows.tsx
+
+src/i18n/locales/en.po: "费率已改：之后的成交按新费率记"
+  #: src/shell/connections/PaperAccountRows.tsx
+
+src/i18n/locales/en.po: "跑策略用"
+  #: src/connections/connect/connection.ts
+
+src/i18n/locales/en.po: "返回连接列表"
+  #: src/shell/connections/ConnectionsDialog.tsx
+
+src/i18n/locales/en.po: "还没填好"
+  #: src/shell/connections/ConnectionRow.tsx
+
+src/i18n/locales/en.po: "还没有数据源，去添加或导入配置包"
+  #: src/shell/connections/SourcesTransferPane.tsx
+
+src/i18n/locales/en.po: "还没有数据集，连上数据源后显示"
+  #: src/shell/connections/DatasetSourcesPane.tsx
+
+src/i18n/locales/en.po: "这个连接的密钥读不出来：点「设置」重新填一次 Key"
+  #: src/connections/connect/connection-registry.ts
+
+src/i18n/locales/en.po: "这把 Key 和「模拟账户」这个勾对不上：换一下这个勾再试。"
+  #: src/connections/service/exchange-errors.ts
+
+src/i18n/locales/en.po: "这把密钥能提现，泄露后钱会被转走：到 OKX 关掉提现"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "这是模拟账户的 Key"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "这条只看行情，不存密钥：要下单，到「交易账户」点「添加」。"
+  #: src/connections/connect/connection-vault.ts
+
+src/i18n/locales/en.po: "连上本机服务以后才能导出、导入。"
+  #: src/shell/connections/SourcesTransferPane.tsx
+
+src/i18n/locales/en.po: "连不上本机服务，删不掉配置和 token"
+  #: src/shell/connections/ConnectionList.tsx
+
+src/i18n/locales/en.po: "连不上本机服务，密钥删不掉"
+  #: src/shell/connections/ConnectionList.tsx
+
+src/i18n/locales/en.po: "连不上本机服务，测不了，请用桌面版"
+  #: src/shell/connections/ConnectionList.tsx
+
+src/i18n/locales/en.po: "连不上本机服务，路径删不掉"
+  #: src/shell/connections/ConnectionList.tsx
+
+src/i18n/locales/en.po: "连接 {label}"
+  #: src/shell/connections/ConnectionList.tsx
+
+src/i18n/locales/en.po: "选来源：自动或指定一个"
+  #: src/shell/connections/DatasetSourcesPane.tsx
+
+src/i18n/locales/en.po: "配置文件不带 token，{0} 需重新填：点这一行的「设置」"
+  #: src/shell/connections/SourcesImport.tsx
+
+src/i18n/locales/en.po: "重新启动"
+  #: src/shell/connections/ConnectionRow.tsx
+
+src/i18n/locales/en.po: "重新检测：逐项取数，非交易时段只验连通"
+  #: src/shell/connections/SourceProbePane.tsx
+
+src/i18n/locales/en.po: "隐藏 {label}"
+  #: src/shell/connections/ConnectionForm.tsx
+
+src/i18n/locales/en.po: "需要 token，在下方 Token 框填"
+  #: src/shell/connections/ImportPreview.tsx
+
+src/panels/loss-limits/locales/en.po: "日亏 = 今日已平净盈亏（含手续费）+ 今日新开仓位的浮动和开仓手续费；不含隔夜仓位的。日亏的浮动按标记价和最新价里亏得多的算，敞口按标记价算，标「估算」"
+  #: src/panels/loss-limits/LossLimitsBody.tsx
+
+src/panels/run-center/locales/en.po: "{closing, plural, one {撤掉的单里有 # 张和仓位方向相反、没勾只减仓：当止盈挂的话，现在没有了} other {撤掉的单里有 # 张和仓位方向相反、没勾只减仓：当止盈挂的话，现在没有了}}"
+  #: src/panels/run-center/EstopReport.tsx
+
+src/panels/run-center/locales/en.po: "{code} {side}：现在要平 {text}"
+  #: src/panels/run-center/InstancesView.tsx
+
+src/panels/run-center/locales/en.po: "{engineReason}。还在跑的实例：{running}"
+  #: src/panels/run-center/EstopReport.tsx
+
+src/panels/run-center/locales/en.po: "{id} 上有认不出来源的仓位，等你认领（下面的回答对全部条目一起生效）"
+  #: src/panels/run-center/AttentionList.tsx
+
+src/panels/run-center/locales/en.po: "{id} 上次平仓没平完，请再点一次"
+  #: src/panels/run-center/attention-model.ts
+
+src/panels/run-center/locales/en.po: "{id} 已经挂上，但引擎没按你填的限额执行（引擎报的：{applied}），替你暂停也没成功：{message}。请马上在实例列表里停止它。"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "{id} 已经挂上，但引擎没按你填的限额执行（引擎报的：{applied}）。已替你暂停它，没有核对清楚前别恢复；不要就停止并删除，再升级引擎。"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "{id} 有 {count} 笔下单被网关拒，最近拦在{check}：{reason}"
+  #: src/panels/run-center/attention-model.ts
+
+src/panels/run-center/locales/en.po: "{instrument} 止损单不够：还有 {bare} 没有保护。"
+  #: src/panels/run-center/StopLeftovers.tsx
+
+src/panels/run-center/locales/en.po: "{instrumentId}：分批止盈走过 {done} 档，共 {total} 档"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "{instrumentId}：没挂场上保护止损，{reason}"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "{instrumentId}：还有 {left} 到最长持仓时间"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "{instrumentId}：这个策略本来就不设场上止损，{reason}"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "{quantity} 原量"
+  #: src/panels/run-center/held-size.ts
+
+src/panels/run-center/locales/en.po: "{quantity} 张"
+  #: src/panels/run-center/held-size.ts
+
+src/panels/run-center/locales/en.po: "{researchBlock}，恢复后才能启动。填好的内容都留着。"
+  #: src/panels/run-center/RunCenterBody.tsx
+
+src/panels/run-center/locales/en.po: "{source}发的「{action}」失败 {count} 次，见干预记录"
+  #: src/panels/run-center/attention-model.ts
+
+src/panels/run-center/locales/en.po: "{symbol} 从 {from} 到 {to} 缺资金费，按 0 算的。"
+  #: src/panels/run-center/Backtest.tsx
+
+src/panels/run-center/locales/en.po: "{symbol} 从 {from} 到 {to} 缺资金费，这段没进回测。"
+  #: src/panels/run-center/Backtest.tsx
+
+src/panels/run-center/locales/en.po: "{why}：{code} {side} {text}"
+  #: src/panels/run-center/InstancesView.tsx
+
+src/panels/run-center/locales/en.po: "126 邮箱：开 SMTP 后填授权码（不是登录密码）。"
+  #: src/panels/run-center/email-presets.ts
+
+src/panels/run-center/locales/en.po: "163 邮箱：开 SMTP 后填授权码（不是登录密码）。"
+  #: src/panels/run-center/email-presets.ts
+
+src/panels/run-center/locales/en.po: "buy 买一份，sell 全卖；用别的扩展名写完改名，time 早过 60 秒不执行"
+  #: src/panels/run-center/SignalFileNote.tsx
+
+src/panels/run-center/locales/en.po: "Gmail：两步验证后，填 16 位应用专用密码。"
+  #: src/panels/run-center/email-presets.ts
+
+src/panels/run-center/locales/en.po: "Outlook 要求 OAuth2，密码可能发不出；发不出就换邮箱"
+  #: src/panels/run-center/email-presets.ts
+
+src/panels/run-center/locales/en.po: "QQ 邮箱：开 POP3/SMTP 后填授权码（不是密码）。"
+  #: src/panels/run-center/email-presets.ts
+
+src/panels/run-center/locales/en.po: "Slack 后台建 App，开 Incoming Webhooks 加频道，抄 URL"
+  #: src/panels/run-center/Channels.tsx
+
+src/panels/run-center/locales/en.po: "Telegram 还没收到消息：先发一句话再点一次。"
+  #: src/panels/run-center/Channels.tsx
+
+src/panels/run-center/locales/en.po: "Webhook 地址或 Bot Token"
+  #: src/panels/run-center/Channels.tsx
+
+src/panels/run-center/locales/en.po: "上次平仓没平完，请再点一次"
+  #: src/panels/run-center/instance-alerts.ts
+
+src/panels/run-center/locales/en.po: "下面的仓位不会被自动平掉，所以现在不能「平仓并停止」。先认领或到交易所核对。"
+  #: src/panels/run-center/InstancesView.tsx
+
+src/panels/run-center/locales/en.po: "不设回撤线：这个策略亏损再大也不会因回撤而暂停。"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "买不起一手：现价 {each}，{min} 股至少 {least} CNY。"
+  #: src/panels/run-center/LotNote.tsx
+
+src/panels/run-center/locales/en.po: "交易锁锁着：收紧照常，放宽会被拒。"
+  #: src/panels/run-center/PlanLevelsDialog.tsx
+
+src/panels/run-center/locales/en.po: "仓位刚变了，这次没有发出去。请核对下面的仓位再确认。"
+  #: src/panels/run-center/InstancesView.tsx
+
+src/panels/run-center/locales/en.po: "仓位还留着：{count} 个仓位没有在跑的策略管，止损不会再移动。"
+  #: src/panels/run-center/StopLeftovers.tsx
+
+src/panels/run-center/locales/en.po: "会话已满：取消几个勾选，新会话才进得来。"
+  #: src/panels/run-center/Channels.tsx
+
+src/panels/run-center/locales/en.po: "保险箱不可用（仅桌面版），Secret 存不下来。"
+  #: src/panels/run-center/WecomBotForm.tsx
+
+src/panels/run-center/locales/en.po: "保险箱不可用（仅桌面版），地址存不下来。"
+  #: src/panels/run-center/Channels.tsx
+
+src/panels/run-center/locales/en.po: "保险箱不可用（仅桌面版），授权码存不下来。"
+  #: src/panels/run-center/EmailChannelForm.tsx
+
+src/panels/run-center/locales/en.po: "停下后没有策略再管这些仓位，止损不会再移动，只剩已经挂着的单。"
+  #: src/panels/run-center/StopLeftovers.tsx
+
+src/panels/run-center/locales/en.po: "停掉的实例 {holder} 还占着这个品种：先在实例列表删掉它，或换一个品种。"
+  #: src/panels/run-center/AttachStrategyForm.tsx
+
+src/panels/run-center/locales/en.po: "先到交易所的网页或 App 看挂单和仓位，那里不经过本机服务。本机服务连上后，再看这几张表："
+  #: src/panels/run-center/EstopReport.tsx
+
+src/panels/run-center/locales/en.po: "先给 Telegram 机器人发一句话，再点按钮。"
+  #: src/panels/run-center/Channels.tsx
+
+src/panels/run-center/locales/en.po: "先连再加密（常见 587），不支持不发。"
+  #: src/panels/run-center/EmailChannelForm.tsx
+
+src/panels/run-center/locales/en.po: "关闭后请核对工作进程是否已退出，策略可能仍在交易。已经挂在交易所的止损仍在。"
+  #: src/panels/run-center/EngineProcessControl.tsx
+
+src/panels/run-center/locales/en.po: "最近 {EVENTS_MAX} 条（另有 {beyond} 条）"
+  #: src/panels/run-center/MonitorView.tsx
+
+src/panels/run-center/locales/en.po: "最近 {shown} 笔（共 {total} 笔），时间是 UTC，数量单位是张，盈亏不含资金费"
+  #: src/panels/run-center/BacktestRuns.tsx
+
+src/panels/run-center/locales/en.po: "最近 {shown} 笔（共 {total} 笔），时间是 UTC，盈亏不含资金费"
+  #: src/panels/run-center/BacktestRuns.tsx
+
+src/panels/run-center/locales/en.po: "写今日复盘：一句话总结、涨停梯队与封板率、题材轮动、龙虎榜。{rules}"
+  #: src/panels/run-center/TaskForm.tsx
+
+src/panels/run-center/locales/en.po: "凭证不对：BotID 或 Secret 有误"
+  #: src/panels/run-center/BotStatus.tsx
+
+src/panels/run-center/locales/en.po: "凭证不对：BotID 或 Secret 有误（errcode {0}）"
+  #: src/panels/run-center/BotStatus.tsx
+
+src/panels/run-center/locales/en.po: "别的实例也带着回撤线，但引擎给的数不够（币种不同或没报），算不出合计。"
+  #: src/panels/run-center/AccountLineNotes.tsx
+
+src/panels/run-center/locales/en.po: "前几名要填 1 到候选个数（现在 {total} 个）之间的整数"
+  #: src/panels/run-center/exit-limits-model.ts
+
+src/panels/run-center/locales/en.po: "参数 {key} 的说明改了，现在是「{now}」，核对时是「{then}」"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "只在成交额前 {top} 名开新仓（候选 {total} 个）"
+  #: src/panels/run-center/exit-limits-model.ts
+
+src/panels/run-center/locales/en.po: "只平本实例名下的这些；手工开的仓和别的策略的仓位不动。"
+  #: src/panels/run-center/InstancesView.tsx
+
+src/panels/run-center/locales/en.po: "只改成了一项，另一项没改成。看上面的现价和场上挂单，逐项核对。（{message}）"
+  #: src/panels/run-center/PlanLevelsDialog.tsx
+
+src/panels/run-center/locales/en.po: "只有实例的品种在候选里成交额排进前几名时才开新仓；跌出去只是不开新的，平仓和止损照常。名次按前天（UTC）一天的成交额排，取不到就不开仓。下面列的是最近 24 小时成交额，只用来挑候选。"
+  #: src/panels/run-center/VolumePickInput.tsx
+
+src/panels/run-center/locales/en.po: "只算已平仓的净盈亏，持仓期间的浮动盈亏引擎没按时间记。点一个点选它所在的那段回撤，或在图上拖一下框一段。"
+  #: src/panels/run-center/strategy/InstanceReturns.tsx
+
+src/panels/run-center/locales/en.po: "只能留空，或填 AI_MODEL_KEY、AI_MODEL_KEY_后缀（大写字母、数字、下划线，后缀最多 32 个）"
+  #: src/panels/run-center/ai-params.ts
+
+src/panels/run-center/locales/en.po: "只读：引擎还不支持运行中改参数。要改请删掉该实例，再按新参数重新挂。写在 engine.toml 里的实例删不掉。"
+  #: src/panels/run-center/InstanceParamsForm.tsx
+
+src/panels/run-center/locales/en.po: "可能护着仓位，急停不撤。没确认只减仓：仓位先平掉的话，成交后会反向开仓"
+  #: src/panels/run-center/EstopReport.tsx
+
+src/panels/run-center/locales/en.po: "吃单费率 {taker}，滑点 {slippage} 基点。编号 {run}"
+  #: src/panels/run-center/Backtest.tsx
+
+src/panels/run-center/locales/en.po: "各实例回撤线合计 {total} {unit}，没有账户权益，算不出占比。"
+  #: src/panels/run-center/AccountLineNotes.tsx
+
+src/panels/run-center/locales/en.po: "各实例回撤线合计 {total} {unit}，账户权益的 {totalShare}%。"
+  #: src/panels/run-center/AccountLineNotes.tsx
+
+src/panels/run-center/locales/en.po: "合约挂单"
+  #: src/panels/run-center/EstopReport.tsx
+
+src/panels/run-center/locales/en.po: "合约条件单"
+  #: src/panels/run-center/EstopReport.tsx
+
+src/panels/run-center/locales/en.po: "后台选「API 模式 + 长连接」抄 BotID/Secret，机器人只能连一处，挤掉别处"
+  #: src/panels/run-center/WecomBotForm.tsx
+
+src/panels/run-center/locales/en.po: "含纯文本与 HTML 两份，涨跌色跟外观设置走"
+  #: src/panels/run-center/EmailChannelForm.tsx
+
+src/panels/run-center/locales/en.po: "启动后引擎会在状态目录里建一个收件文件夹，把 *.json 文件放进去。文件夹名："
+  #: src/panels/run-center/SignalFileNote.tsx
+
+src/panels/run-center/locales/en.po: "启动引擎时用 KATANA_WORKSPACE 指向工作区目录。"
+  #: src/panels/run-center/gate-reasons.ts
+
+src/panels/run-center/locales/en.po: "启动时的回测：收益 {profit}，最大回撤 {drawdown}，点开看报告"
+  #: src/panels/run-center/LaunchBacktest.tsx
+
+src/panels/run-center/locales/en.po: "回撤线填金额，不是百分数。实例盈亏从高点回落到它：引擎只许这个实例减仓、撤掉没成交的加仓单，服务同时叫它暂停。解锁后才能再加仓，暂停的还要点「恢复」。"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "场上：{onExchange}"
+  #: src/panels/run-center/PlanLevelsDialog.tsx
+
+src/panels/run-center/locales/en.po: "场上已经改了，但引擎没记下来，重启后可能改回去。（{message}）"
+  #: src/panels/run-center/PlanLevelsDialog.tsx
+
+src/panels/run-center/locales/en.po: "场上没有实例，没法事先确认引擎认不认这几项；挂上后会核对，没认就暂停它。"
+  #: src/panels/run-center/AttachStrategyForm.tsx
+
+src/panels/run-center/locales/en.po: "实例 {id} 不再开仓，用只减仓的市价单平掉下面这些仓位；平完、挂单撤干净后停下。平不掉时不停，止损保留。"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "实例 {id} 从引擎里删掉，重启后也不再装；它的成交记录留在台账里。"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "实例已停止或出错，引擎现在不接认领。只有运行中、暂停、只停开仓时能回答。"
+  #: src/panels/run-center/ClaimConfirm.tsx
+
+src/panels/run-center/locales/en.po: "实例状态已经变了，现在不能平仓并停止。"
+  #: src/panels/run-center/InstancesView.tsx
+
+src/panels/run-center/locales/en.po: "实盘账户 {account}，改价会动场上的真实挂单。"
+  #: src/panels/run-center/PlanLevelsDialog.tsx
+
+src/panels/run-center/locales/en.po: "实盘账户 {account}，确认后会真的平仓。"
+  #: src/panels/run-center/InstancesView.tsx
+
+src/panels/run-center/locales/en.po: "工作区 katana.toml 里的回撤线读不出来，改正后重启引擎。"
+  #: src/panels/run-center/gate-reasons.ts
+
+src/panels/run-center/locales/en.po: "工作区 katana.toml 里的回撤线读不出来。改正文件，或在运行页的回撤闸下面重新保存。"
+  #: src/panels/run-center/gate-reasons.ts
+
+src/panels/run-center/locales/en.po: "工作进程仍在运行"
+  #: src/panels/run-center/EngineProcessControl.tsx
+
+src/panels/run-center/locales/en.po: "已保存，测试邮件已发到 {0} 个收件人，没收到看垃圾邮件"
+  #: src/panels/run-center/EmailChannelForm.tsx
+
+src/panels/run-center/locales/en.po: "已停止，仓位还在"
+  #: src/panels/run-center/instance-alerts.ts
+
+src/panels/run-center/locales/en.po: "已停止，引擎报本实例名下还有仓位：{what}"
+  #: src/panels/run-center/instance-alerts.ts
+
+src/panels/run-center/locales/en.po: "已加过：一个机器人只能连一处，去列表里管。"
+  #: src/panels/run-center/WecomBotForm.tsx
+
+src/panels/run-center/locales/en.po: "已发入场单（收盘 {close}，上轨 {upper}，下轨 {lower}）"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "已按涨停价最少股数代填，可改。"
+  #: src/panels/run-center/LotNote.tsx
+
+src/panels/run-center/locales/en.po: "平仓净盈亏"
+  #: src/panels/run-center/Backtest.tsx
+
+src/panels/run-center/locales/en.po: "平仓并停止"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "平仓并停止 {id}"
+  #: src/panels/run-center/InstanceCell.tsx
+
+src/panels/run-center/locales/en.po: "平仓并停止 {id} 没受理，什么都没改：{message}"
+  #: src/panels/run-center/InstancesView.tsx
+
+src/panels/run-center/locales/en.po: "平仓并停止 {id}：没收到引擎回执，不知道有没有开始平仓。看实例状态，并到交易所核对持仓。（{message}）"
+  #: src/panels/run-center/InstancesView.tsx
+
+src/panels/run-center/locales/en.po: "平仓并停止…"
+  #: src/panels/run-center/AttentionList.tsx src/panels/run-center/InstanceCell.tsx src/panels/run-center/InstancesView.tsx
+
+src/panels/run-center/locales/en.po: "平仓清单中有无效的数量、品种或方向，整张清单暂时不能确认。请等引擎更新仓位。"
+  #: src/panels/run-center/InstancesView.tsx
+
+src/panels/run-center/locales/en.po: "建议值 {value} = 总投入上限。持仓按市价算，涨价后接近上限会提前停买，可调高。"
+  #: src/panels/run-center/AttachStrategyForm.tsx
+
+src/panels/run-center/locales/en.po: "建议值 {value} = 每期金额。引擎按下单时的价格核对，价格跳动可能略超被拒，可调高。"
+  #: src/panels/run-center/AttachStrategyForm.tsx
+
+src/panels/run-center/locales/en.po: "建议值：引擎按账户权益 {equity} {ownUnit} 换算，可改"
+  #: src/panels/run-center/AttachStrategyForm.tsx
+
+src/panels/run-center/locales/en.po: "建议值：按名义上限 {cap} {unit} 的 95% 反推，可改。开仓时止损距离变小，名义金额会超上限被拒，可再调小。"
+  #: src/panels/run-center/PreviewEstimate.tsx
+
+src/panels/run-center/locales/en.po: "开关：原来的配置读不出（程序不加仓），改成 {warn}% / {stop}%"
+  #: src/panels/run-center/DrawdownGateSettings.tsx
+
+src/panels/run-center/locales/en.po: "开着的渠道会自动收到所有要处理的告警（价格、监控、断线、急停），不用逐条再配。"
+  #: src/panels/run-center/Channels.tsx
+
+src/panels/run-center/locales/en.po: "引擎告警"
+  #: src/panels/run-center/MonitorView.tsx
+
+src/panels/run-center/locales/en.po: "引擎报告本实例名下已经没有仓位。确认后撤掉剩下的挂单并停止实例。"
+  #: src/panels/run-center/InstancesView.tsx
+
+src/panels/run-center/locales/en.po: "引擎报告本实例名下没有要平的仓位。"
+  #: src/panels/run-center/InstancesView.tsx
+
+src/panels/run-center/locales/en.po: "引擎拿不到账户总权益，所以判不出回撤。查网关是否还在上报、版本是否带总权益，不用改配置。"
+  #: src/panels/run-center/gate-reasons.ts
+
+src/panels/run-center/locales/en.po: "引擎改了策略说明，现在是「{0}」，核对时是「{1}」"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "引擎数据过期或连接断了。下面的状态、持仓、盈亏和计数是最后一次读到的（{at}），现在是什么样不确定。"
+  #: src/panels/run-center/StaleSnapshot.tsx
+
+src/panels/run-center/locales/en.po: "引擎数量单位未知，按张显示，未换算"
+  #: src/panels/run-center/held-size.ts
+
+src/panels/run-center/locales/en.po: "引擎未确认停止（{at}）：{message}，它可能还在跑，到运行引擎的那台机器上看一眼"
+  #: src/panels/run-center/RunCenterBody.tsx
+
+src/panels/run-center/locales/en.po: "引擎没有报告本实例要平哪些仓位，或报的读不懂（多半是旧版引擎），这里不给「平仓并停止」。要平现在的仓请到交易所操作。"
+  #: src/panels/run-center/InstancesView.tsx
+
+src/panels/run-center/locales/en.po: "引擎版本旧，不支持这几项：{names}。没有启动：先升级引擎，或清空这几项再启动。"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "引擎现在不能启动 {0}：{reason}。换到能跑它的执行端并重启引擎，再回来点「启动」。"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "引擎的策略清单里没有 {0}。更新 k-atana 到带这个策略的版本并重启引擎，再回来点「启动」。"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "引擎看护提醒"
+  #: src/panels/run-center/MonitorView.tsx
+
+src/panels/run-center/locales/en.po: "引擎算不出这个策略第一笔开多大，给不出建议值。按你能接受的单笔金额和总持仓自己填。"
+  #: src/panels/run-center/PreviewEstimate.tsx
+
+src/panels/run-center/locales/en.po: "引擎通知"
+  #: src/panels/run-center/MonitorView.tsx
+
+src/panels/run-center/locales/en.po: "引擎里的策略（版本 {0}）不认回测用的参数，没有启动。{list}。这版引擎的规则跟回测对不上，要先更新工作台；也可以关掉这个窗口，从「启动策略」按引擎自己的参数新建。"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "归属未确认"
+  #: src/panels/run-center/InstancesView.tsx
+
+src/panels/run-center/locales/en.po: "当前回撤 {drawdown} · 停止线 {stop} · 下一条停止线 {next}"
+  #: src/panels/run-center/ExceptionFacts.tsx
+
+src/panels/run-center/locales/en.po: "当前引擎版本不支持回撤线：这次启动没有回撤线，亏到多少都不会因此停。要用回撤线先升级引擎。"
+  #: src/panels/run-center/AttachStrategyForm.tsx
+
+src/panels/run-center/locales/en.po: "当日亏损触线：目标仓位清零（有仓就发平仓单），锁到 UTC 日界线"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "当时的信号引擎没记，它只留最近一根 K 线的决定，不存每笔交易的"
+  #: src/panels/run-center/strategy/InstanceReturns.tsx
+
+src/panels/run-center/locales/en.po: "快照过期或读不到，不知道现在要平哪些仓位，「平仓并停止」暂时不能用。"
+  #: src/panels/run-center/InstancesView.tsx
+
+src/panels/run-center/locales/en.po: "快照过期或读不到，现在不知道停止后会留下什么。请到交易所核对。"
+  #: src/panels/run-center/StopLeftovers.tsx
+
+src/panels/run-center/locales/en.po: "快照过期或读不到，现在不能改价。"
+  #: src/panels/run-center/PlanLevelsDialog.tsx
+
+src/panels/run-center/locales/en.po: "手续费共 {0} {currency}，无已平仓毛利，不算占比。"
+  #: src/panels/run-center/strategy/CostPane.tsx
+
+src/panels/run-center/locales/en.po: "找 @BotFather 发 /newbot，抄 token"
+  #: src/panels/run-center/Channels.tsx
+
+src/panels/run-center/locales/en.po: "把运行中心和一张图表联动、打开十字线同步后，悬停一条就能在图上看到那一刻。"
+  #: src/panels/run-center/RejectedOrders.tsx
+
+src/panels/run-center/locales/en.po: "按月（UTC）。平仓笔数和净盈亏只算当月平掉的交易，盈亏不含资金费。"
+  #: src/panels/run-center/Backtest.tsx
+
+src/panels/run-center/locales/en.po: "按月结果"
+  #: src/panels/run-center/Backtest.tsx
+
+src/panels/run-center/locales/en.po: "接口地址和模型名都填了，引擎才定时问 AI 买还是卖。密钥放在引擎进程的环境变量里，这里只填变量名，不要粘贴密钥。"
+  #: src/panels/run-center/AttachStrategyForm.tsx
+
+src/panels/run-center/locales/en.po: "提交后撤掉止盈单。"
+  #: src/panels/run-center/PlanLevelsDialog.tsx
+
+src/panels/run-center/locales/en.po: "改 {id} 的止损、止盈价"
+  #: src/panels/run-center/InstanceCell.tsx
+
+src/panels/run-center/locales/en.po: "改 {id} 这笔计划持仓的止损、止盈价"
+  #: src/panels/run-center/PlanLevelsDialog.tsx
+
+src/panels/run-center/locales/en.po: "改价"
+  #: src/panels/run-center/PlanLevelsDialog.tsx
+
+src/panels/run-center/locales/en.po: "改价 {id}：{failureText}"
+  #: src/panels/run-center/PlanLevelsDialog.tsx
+
+src/panels/run-center/locales/en.po: "改价 {id}：引擎已受理。"
+  #: src/panels/run-center/PlanLevelsDialog.tsx
+
+src/panels/run-center/locales/en.po: "改价 {id}：引擎已受理。{message}"
+  #: src/panels/run-center/PlanLevelsDialog.tsx
+
+src/panels/run-center/locales/en.po: "改止损、止盈：{id}"
+  #: src/panels/run-center/PlanLevelsDialog.tsx
+
+src/panels/run-center/locales/en.po: "放宽止损价：{from} → {to}"
+  #: src/panels/run-center/PlanLevelsDialog.tsx
+
+src/panels/run-center/locales/en.po: "普通停止会留着仓位。要平本实例名下的仓，点下面的「平仓并停止…」；别的仓位要另外处理。"
+  #: src/panels/run-center/StopLeftovers.tsx
+
+src/panels/run-center/locales/en.po: "月份"
+  #: src/panels/run-center/Backtest.tsx
+
+src/panels/run-center/locales/en.po: "有仓位归属未确认，不会自动平"
+  #: src/panels/run-center/instance-alerts.ts
+
+src/panels/run-center/locales/en.po: "有仓位归属未确认，不会自动平：{what}"
+  #: src/panels/run-center/instance-alerts.ts
+
+src/panels/run-center/locales/en.po: "本机服务没接策略引擎，没有发停止请求。另外在跑的引擎要单独去停"
+  #: src/panels/run-center/EstopReport.tsx
+
+src/panels/run-center/locales/en.po: "本机模拟撮合才有：不用等默认周期收盘就能看到下单。"
+  #: src/panels/run-center/TrialBar.tsx
+
+src/panels/run-center/locales/en.po: "权益下不了一个最小单位，至少要 {minEquity} {unit}"
+  #: src/panels/run-center/PreviewEstimate.tsx
+
+src/panels/run-center/locales/en.po: "样本外合计：总收益 {total}，年化 {cagr}，换手 {turnover}，手续费+滑点 {fees}，最大回撤 {drawdown}，夏普 {sharpe}"
+  #: src/panels/run-center/BacktestGrids.tsx
+
+src/panels/run-center/locales/en.po: "止损 {stop}"
+  #: src/panels/run-center/InstanceCell.tsx
+
+src/panels/run-center/locales/en.po: "止损触发"
+  #: src/panels/run-center/MonitorView.tsx
+
+src/panels/run-center/locales/en.po: "每一句话里的数字、涨跌、家数都要来自数据集，句末用 [^dataset:编号] 标出处；没有数据支撑的不要写；不要给买卖建议，不下单。"
+  #: src/panels/run-center/TaskForm.tsx
+
+src/panels/run-center/locales/en.po: "沙盒没有实时回撤闸，用同一个工作区跑模拟盘或实盘时生效。"
+  #: src/panels/run-center/DrawdownGateSettings.tsx
+
+src/panels/run-center/locales/en.po: "没下单：K 线不够，有 {closes} 根收盘，要 {needed} 根"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "没下单：信号权重 {weight}，目标仓位 {target}"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "没下单：已经在目标仓位（目标 {target}，现有 {held}）"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "没下单：没突破，收盘 {close}，上轨 {upper}，下轨 {lower}"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "没下单：要调的量小于最小下单量（目标 {target}，现有 {held}）"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "没收到引擎回执，不知道改没改成。看场上的止损价，并到交易所核对挂单。（{message}）"
+  #: src/panels/run-center/PlanLevelsDialog.tsx
+
+src/panels/run-center/locales/en.po: "没改：{message}"
+  #: src/panels/run-center/PlanLevelsDialog.tsx
+
+src/panels/run-center/locales/en.po: "没有回撤线：这个策略亏损再大也不会因回撤而暂停。原来设的线不会带过来，请重新填。"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "没确认只减仓：照现在的仓位和挂单，成交后最多会开出 {0} 多仓。要不要撤由你定"
+  #: src/panels/run-center/EstopReport.tsx
+
+src/panels/run-center/locales/en.po: "没确认只减仓：照现在的仓位和挂单，成交后最多会开出 {0} 空仓。要不要撤由你定"
+  #: src/panels/run-center/EstopReport.tsx
+
+src/panels/run-center/locales/en.po: "没确认改成：{message}。看上面的现价，并到交易所核对挂单。"
+  #: src/panels/run-center/PlanLevelsDialog.tsx
+
+src/panels/run-center/locales/en.po: "没等到引擎回话，策略可能已经启动。先到运行中心看有没有它，核对限额、回撤线和出场设置，不对就停掉，再决定要不要重新启动。"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "涨停/炸板/板块/封单触线提醒，页面关了也判。"
+  #: src/panels/run-center/AlertRouting.tsx
+
+src/panels/run-center/locales/en.po: "清单来自本机台账。引擎自己挂的单、在别处下的单，以引擎和交易所为准。"
+  #: src/panels/run-center/EstopReport.tsx
+
+src/panels/run-center/locales/en.po: "清空止盈价再提交，就是撤掉止盈单。"
+  #: src/panels/run-center/PlanLevelsDialog.tsx
+
+src/panels/run-center/locales/en.po: "滑点 {0} · 手续费 {1} {currency} · 合计 {2} 基点"
+  #: src/panels/run-center/strategy/CostPane.tsx
+
+src/panels/run-center/locales/en.po: "滚动样本外：训练 {train} 天、测试 {test} 天，{first} 到 {last}"
+  #: src/panels/run-center/BacktestGrids.tsx
+
+src/panels/run-center/locales/en.po: "点保存才写入引擎工作区，下一次账户快照起生效，不用重启。放宽要再确认一次，且不解除已经开着的停止单。"
+  #: src/panels/run-center/DrawdownGateSettings.tsx
+
+src/panels/run-center/locales/en.po: "点保存才写入引擎工作区的 katana.toml。沙盒没有实时回撤闸，用同一个工作区跑模拟盘或实盘时生效。放宽要再确认一次，且不解除已经开着的停止单。"
+  #: src/panels/run-center/DrawdownGateSettings.tsx
+
+src/panels/run-center/locales/en.po: "状态不明，请核对"
+  #: src/panels/run-center/EngineProcessControl.tsx
+
+src/panels/run-center/locales/en.po: "现在的计划价：止损 {nowStop}，止盈 {nowTakeProfit}。"
+  #: src/panels/run-center/PlanLevelsDialog.tsx
+
+src/panels/run-center/locales/en.po: "留着的单里有 {reversible} 张触发后可能反向开仓或加仓"
+  #: src/panels/run-center/EstopReport.tsx
+
+src/panels/run-center/locales/en.po: "盘前早报：昨日盘面（涨停、跌停、炸板、情绪）、题材强弱、今日看点。{rules}"
+  #: src/panels/run-center/TaskForm.tsx
+
+src/panels/run-center/locales/en.po: "碰线的涨跌幅按现在的净持仓算，所有持仓同一个幅度，不含手续费和资金费。"
+  #: src/panels/run-center/risk/DrawdownRulers.tsx
+
+src/panels/run-center/locales/en.po: "等你认领"
+  #: src/panels/run-center/InstancesView.tsx
+
+src/panels/run-center/locales/en.po: "策略 {name}，本金 {capital} {currency}，资金费合计 {funding} {currency}（正数是收到）"
+  #: src/panels/run-center/BacktestRuns.tsx
+
+src/panels/run-center/locales/en.po: "策略 {strategy}，{symbol}，{from} 到 {to}。吃单费率 {taker}，滑点 {slippage} 基点"
+  #: src/panels/run-center/BacktestGrids.tsx
+
+src/panels/run-center/locales/en.po: "策略默认值：第一笔名义金额在上限 {cap} {unit} 的 95% 以内，可改。"
+  #: src/panels/run-center/PreviewEstimate.tsx
+
+src/panels/run-center/locales/en.po: "群聊加机器人并抄 Webhook（限 20 条/分钟）。"
+  #: src/panels/run-center/Channels.tsx
+
+src/panels/run-center/locales/en.po: "群设置→机器人→自定义，选「加签」抄 Webhook 与 SEC 密钥。"
+  #: src/panels/run-center/Channels.tsx
+
+src/panels/run-center/locales/en.po: "群设置→群机器人→加「自定义机器人」抄 Webhook；签名校验的密钥填下面。"
+  #: src/panels/run-center/Channels.tsx
+
+src/panels/run-center/locales/en.po: "自动运行由 k-atana 的引擎节点执行：在本机跑 <0>python scripts/katana.py engine --plan plan.json</0>（<1>--exec replay</1> 回放一段价格，不连交易所），本机服务会自己连上它的桥。"
+  #: src/panels/run-center/RunCenterBody.tsx
+
+src/panels/run-center/locales/en.po: "认不出引擎（版本 {0}）用哪套规则，这份代码没跟回测核对过。可能不同的地方：{change}。"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "试跑，不是策略默认（{usual}）：下一根 1 分钟 K 线收盘就买第一笔，之后仍每 {interval} 天买一次。"
+  #: src/panels/run-center/TrialBar.tsx
+
+src/panels/run-center/locales/en.po: "试跑，不是策略默认（{usual}）：信号改按 1 分钟 K 线算，有信号才下单，结果不能跟默认周期比。"
+  #: src/panels/run-center/TrialBar.tsx
+
+src/panels/run-center/locales/en.po: "读不出 BotID/Secret，删掉重加。"
+  #: src/panels/run-center/Channels.tsx
+
+src/panels/run-center/locales/en.po: "读不到合约乘数，没有折成币数"
+  #: src/panels/run-center/held-size.ts
+
+src/panels/run-center/locales/en.po: "读不到引擎的策略清单：{0}。确认引擎还在跑，关掉这个窗口再试一次。"
+  #: src/panels/run-center/AttachStrategyForm.tsx
+
+src/panels/run-center/locales/en.po: "账户 {account}。"
+  #: src/panels/run-center/InstancesView.tsx
+
+src/panels/run-center/locales/en.po: "账户总回撤线 {accountStop}% 仍在：碰线只挡加仓，不平仓。"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "账户总回撤线（{stopAt}%）已经到了：引擎停止加仓，减仓和止损照常。"
+  #: src/panels/run-center/AccountLineNotes.tsx
+
+src/panels/run-center/locales/en.po: "账户总回撤线（总上限）：回撤 {stopAt}% 停止加仓。实例的线是第二道。"
+  #: src/panels/run-center/AccountLineNotes.tsx
+
+src/panels/run-center/locales/en.po: "账户总回撤线（总上限）：回撤 {warnAt}% 警戒、{stopAt}% 停止加仓。实例的线是第二道。"
+  #: src/panels/run-center/AccountLineNotes.tsx
+
+src/panels/run-center/locales/en.po: "账户配了总回撤线（回撤 {stopAt}% 停止加仓），眼下没在起作用。引擎给的原因："
+  #: src/panels/run-center/AccountLineNotes.tsx
+
+src/panels/run-center/locales/en.po: "超过单笔名义上限：这样启动，开仓单会被引擎拦下。调高上限，或调小开仓金额。"
+  #: src/panels/run-center/PreviewEstimate.tsx
+
+src/panels/run-center/locales/en.po: "超过时长上限（{0} 秒），已停下；页面没开着时工具没人执行，也会停在这里"
+  #: src/panels/run-center/task-runs-model.ts
+
+src/panels/run-center/locales/en.po: "超过渠道上限（{0}）：正文共 {1} 字，只放了前 {2} 字"
+  #: src/panels/run-center/task-runs-model.ts
+
+src/panels/run-center/locales/en.po: "还没启动 {0}：{researchBlock}。让引擎跑起来，启动窗口会自动打开，不用重新回测。"
+  #: src/panels/run-center/RunCenterBody.tsx
+
+src/panels/run-center/locales/en.po: "还没启动 {0}：交易已锁定。解开交易锁后会自动打开启动窗口。"
+  #: src/panels/run-center/RunCenterBody.tsx
+
+src/panels/run-center/locales/en.po: "还没有任务，新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱"
+  #: src/panels/run-center/TaskRuns.tsx
+
+src/panels/run-center/locales/en.po: "还没有会话，在企业微信发消息或拉进群试试。"
+  #: src/panels/run-center/Channels.tsx
+
+src/panels/run-center/locales/en.po: "还没有会话：给机器人发消息，或拉进群 @ 它。"
+  #: src/panels/run-center/WecomBotForm.tsx
+
+src/panels/run-center/locales/en.po: "还没有参数扫描结果，在引擎里跑 katana backtest grid 后记在这里"
+  #: src/panels/run-center/BacktestGrids.tsx
+
+src/panels/run-center/locales/en.po: "还没有填 k-atana 文件夹，先在账户里加「策略引擎」连接"
+  #: src/panels/run-center/Backtest.tsx src/panels/run-center/BacktestRuns.tsx
+
+src/panels/run-center/locales/en.po: "这个名字不能用：只能留空，或 AI_MODEL_KEY、AI_MODEL_KEY_后缀"
+  #: src/panels/run-center/ai-params.ts
+
+src/panels/run-center/locales/en.po: "这个实例现在没有计划持仓，不能改价。"
+  #: src/panels/run-center/PlanLevelsDialog.tsx
+
+src/panels/run-center/locales/en.po: "这个执行模式不做实时回撤判断，改线或改配置都不会让它起作用。"
+  #: src/panels/run-center/gate-reasons.ts
+
+src/panels/run-center/locales/en.po: "这个版本的 k-atana 还没有参数扫描记录命令，请更新 k-atana 后再看"
+  #: src/panels/run-center/BacktestRuns.tsx
+
+src/panels/run-center/locales/en.po: "这个版本的 k-atana 还没有回测记录命令，请更新 k-atana 后再看"
+  #: src/panels/run-center/BacktestRuns.tsx
+
+src/panels/run-center/locales/en.po: "这像是密钥本身，没有收下。这里只填环境变量名，如 AI_MODEL_KEY"
+  #: src/panels/run-center/ai-params.ts
+
+src/panels/run-center/locales/en.po: "这是引擎里的模拟撮合，账户面板和这里都不能平仓；停掉引擎，仓位会保留，下次启动还在。"
+  #: src/panels/run-center/StopLeftovers.tsx
+
+src/panels/run-center/locales/en.po: "这条线写在引擎工作区 katana.toml 的 [risk.drawdown]（warn_pct、stop_pct），改完重启引擎。"
+  #: src/panels/run-center/gate-reasons.ts
+
+src/panels/run-center/locales/en.po: "这次启动带回撤线 {ownLine} {ownUnit}。到线时引擎只许这个实例减仓、撤掉没成交的加仓单，本机服务暂停这个实例。"
+  #: src/panels/run-center/AttachStrategyForm.tsx
+
+src/panels/run-center/locales/en.po: "这版没有接收 TradingView webhook 地址，只认本机收件目录里的信号文件"
+  #: src/panels/run-center/SignalFileNote.tsx
+
+src/panels/run-center/locales/en.po: "选了「加签」才填 SEC 密钥，没选留空。"
+  #: src/panels/run-center/Channels.tsx
+
+src/panels/run-center/locales/en.po: "选了「签名校验」才填，没选留空。"
+  #: src/panels/run-center/Channels.tsx
+
+src/panels/run-center/locales/en.po: "限额和回撤线存不下，策略没有启动。先修好或移走本机的额度档案、重启界面服务，再来启动。原因：{message}"
+  #: src/panels/run-center/run-center-model.ts
+
+src/panels/run-center/locales/en.po: "需管理员开 SMTP 验证；发不出先问管理员。"
+  #: src/panels/run-center/email-presets.ts
+
+src/panels/run-center/locales/en.po: "页面从没同步过来源选择，按服务默认（每个数据集第一个能供数的源）取数"
+  #: src/panels/run-center/task-runs-model.ts
+
+src/panels/run-center/locales/en.po: "频道→整合→Webhook→新建，抄 URL。"
+  #: src/panels/run-center/Channels.tsx
+文案目录之间没有译文冲突、没有占位符错配或弯引号，也没有跟代码脱节的。
+=== lint:structure ===
+[WARN] The following settings in pnpm-workspace.yaml are deprecated and pnpm 13 will not read them: "peerDependencyRules" (use "overrides" with ":peer").
+$ node scripts/decisions.mjs --guard && node scripts/features.mjs && node scripts/ls-lint.mjs && depcruise src packages --config .dependency-cruiser.cjs --ignore-known && node scripts/check-components.mjs src && node scripts/check-ratchet.mjs && node scripts/check-typography.mjs && node scripts/check-shape.mjs && node scripts/check-design-lint.mjs && node scripts/check-gpu-shaders.mjs
+已检查代码归属与可静态判定的 ADR 边界，行为与交付仍需验证。
+功能表和对照表一致
+
+✔ no dependency violations found (5462 modules, 29890 dependencies cruised)
+
+组件文件命名检查通过
+RATCHET WARN: asUnknownAs: actual 122 exceeds ratchet ceiling 120
+RATCHET WARN: lintDisable: actual 616 exceeds ratchet ceiling 614
+RATCHET WARN: rawJsonParse: actual 160 exceeds ratchet ceiling 159
+RATCHET WARN: filesOver500Loc: actual 209 exceeds ratchet ceiling 205
+RATCHET WARN: rawControls: 实际值（352）已低于锁定上限（358），可收紧基线以防回退。[FIX] 运行 node scripts/check-ratchet.mjs --tighten
+Ratchet metrics: {"scannedFiles":3422,"explicitAny":15,"asUnknownAs":122,"lintDisable":616,"rawJsonParse":160,"filesOver500Loc":209,"tsIgnoreOrNoCheck":0,"rawControls":352}
+Ratchet check PASS: all metrics at or below locked ceilings.
+排版检查通过
+外形检查通过
+设计系统静态检查通过：无未定义 token、无裸白色半透明、无 CJK 断词与截断缺陷。
+WebGPU/WGSL 数值安全、可移植性与混合管线卫生检查通过
+=== lint:names ===
+[WARN] The following settings in pnpm-workspace.yaml are deprecated and pnpm 13 will not read them: "peerDependencyRules" (use "overrides" with ":peer").
+$ node scripts/check-internal-names.mjs
+内部机器名检查通过
+=== lint:browser-practice ===
+[WARN] The following settings in pnpm-workspace.yaml are deprecated and pnpm 13 will not read them: "peerDependencyRules" (use "overrides" with ":peer").
+$ node scripts/check-browser-practice.mjs
+浏览器测试写法检查通过（旧账还剩 29 处，只许减不许增）
+=== lint:license ===
+[WARN] The following settings in pnpm-workspace.yaml are deprecated and pnpm 13 will not read them: "peerDependencyRules" (use "overrides" with ":peer").
+$ node scripts/check-license.mjs
+许可证检查通过
+=== typecheck ===
+[WARN] The following settings in pnpm-workspace.yaml are deprecated and pnpm 13 will not read them: "peerDependencyRules" (use "overrides" with ":peer").
+$ tsrs -p tsconfig.json && tsrs -p packages/alerts/tsconfig.json && tsrs -p packages/attention/tsconfig.json && tsrs -p packages/options/tsconfig.json && tsrs -p packages/widget-sdk/tsconfig.json && tsrs -p packages/script/tsconfig.json && tsrs -p packages/pine-wasm/tsconfig.json && tsrs -p packages/volume-field/tsconfig.json && tsrs -p packages/data-engine/tsconfig.json && tsrs -p packages/domain-primitives/tsconfig.json && tsrs -p packages/orderflow-wasm/tsconfig.json && tsrs -p packages/book-wasm/tsconfig.json && tsrs -p packages/replay-engine/tsconfig.json && tsrs -p packages/ledger/tsconfig.json && tsrs -p packages/execution/tsconfig.json && tsrs -p packages/chart/tsconfig.json && tsrs -p packages/market/tsconfig.json && tsrs -p packages/service/tsconfig.json && tsrs -p scripts/tsconfig.json && tsrs -p packages/desktop/tsconfig.json
+=== touched unit tests ===
+[WARN] The following settings in pnpm-workspace.yaml are deprecated and pnpm 13 will not read them: "peerDependencyRules" (use "overrides" with ":peer").
+note: You are running `vp test` as a Vite+ built-in command. If you meant to run the test npm script, use `vpr test` instead.
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/__w/KATANAview/KATANAview[39m
+
+ [32m✓[39m [30m[42m shared [49m[39m src/panels/watchlist/minichart-shape.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m [30m[42m shared [49m[39m scripts/shot.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m13 passed[39m[22m[90m (13)[39m
+[2m   Start at [22m 03:11:43
+[2m   Duration [22m 666ms[2m (transform 67%, import 25%, setup 6%, tests 1%, worker 1%)[22m
+
+JUNIT report written to /__w/KATANAview/KATANAview/junit-reports/junit-unit.xml

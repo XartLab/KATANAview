@@ -1,0 +1,27 @@
+[WARN] The following settings in pnpm-workspace.yaml are deprecated and pnpm 13 will not read them: "peerDependencyRules" (use "overrides" with ":peer").
+$ node scripts/shot.mjs --panel=watchlist --symbol=none --time=2026-10-27T06:00:00Z --width=760 --height=360 '--columns=[{"id":"symbol","visible":true,"width":180},{"id":"price","visible":true,"width":110},{"id":"change","visible":true,"width":90},{"id":"intraday","visible":true,"width":140},{"id":"dailyK","visible":true,"width":120}]' '--watchlists=[{"id":"w-default","name":"自选","items":[{"type":"symbol","ref":"605990.XSHG"},{"type":"symbol","ref":"004998.XSHE"},{"type":"symbol","ref":"309790.XSHE"},{"type":"symbol","ref":"689990.XSHG"},{"type":"symbol","ref":"920999.BJSE"},{"type":"symbol","ref":"SIM1USDT-PERP.SIM"}],"sort":null}]' '--wait-for=#pane:has([data-ref="605990.XSHG"] [data-mini="intraday"][data-state="drawn"]):has([data-ref="004998.XSHE"] [data-mini="intraday"][data-state="drawn"]):has([data-ref="309790.XSHE"] [data-mini="intraday"][data-state="drawn"]):has([data-ref="689990.XSHG"] [data-mini="intraday"][data-state="drawn"]):has([data-ref="920999.BJSE"] [data-mini="intraday"][data-state="drawn"]):has([data-ref="SIM1USDT-PERP.SIM"] [data-mini="daily"][data-state="drawn"])' --repeat=2 --verify-identical --out=shot-compare/after/intraday-auto
+[WARN] The following settings in pnpm-workspace.yaml are deprecated and pnpm 13 will not read them: "peerDependencyRules" (use "overrides" with ":peer").
+[WebServer] [WARN] The following settings in pnpm-workspace.yaml are deprecated and pnpm 13 will not read them: "peerDependencyRules" (use "overrides" with ":peer").
+[WebServer] [plugin rolldown:vite-resolve] Module "fs" has been externalized for browser compatibility, imported by "/__w/KATANAview/KATANAview/node_modules/.pnpm/assemblyscript@0.28.21/node_modules/assemblyscript/dist/asc.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[WebServer] [plugin rolldown:vite-resolve] Module "module" has been externalized for browser compatibility, imported by "/__w/KATANAview/KATANAview/node_modules/.pnpm/assemblyscript@0.28.21/node_modules/assemblyscript/dist/asc.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[WebServer] [plugin rolldown:vite-resolve] Module "path" has been externalized for browser compatibility, imported by "/__w/KATANAview/KATANAview/node_modules/.pnpm/assemblyscript@0.28.21/node_modules/assemblyscript/dist/asc.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[WebServer] [plugin rolldown:vite-resolve] Module "url" has been externalized for browser compatibility, imported by "/__w/KATANAview/KATANAview/node_modules/.pnpm/assemblyscript@0.28.21/node_modules/assemblyscript/dist/asc.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[WebServer] [plugin rolldown:vite-resolve] Module "node:module" has been externalized for browser compatibility, imported by "/__w/KATANAview/KATANAview/node_modules/.pnpm/binaryen@131.0.0-nightly.20260721/node_modules/binaryen/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[WebServer] [MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive "use no memo" in "node_modules/.pnpm/react-compiler-runtime@1.0.0_react@19.3.1/node_modules/react-compiler-runtime/dist/index.js" may not be preserved when bundling.
+[WebServer]     ╭─[ node_modules/.pnpm/react-compiler-runtime@1.0.0_react@19.3.1/node_modules/react-compiler-runtime/dist/index.js:14:1 ]
+[WebServer]     │
+[WebServer]  14 │ "use no memo";
+[WebServer]     │ ───────┬──────  
+[WebServer]     │        ╰──────── module level directive may not be preserved
+[WebServer]     │ 
+[WebServer]     │ Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[WebServer] ────╯
+[WebServer] 
+
+Running 1 test using 1 worker
+
+  ✓  1 [shot] › e2e/shot/capture.ts:9:1 › 可复现面板截图 (3.4s)
+
+  1 passed (12.6s)
+[shot] panel=watchlist state=normal time=2026-10-27T06:00:00.000Z advanceMs=0 repeat=2 sha256=ce45cb4a06a2d75daa5837c8276e2c815845617719ef39c93d5abec3388e5505
+[shot] 连续 2 次截图逐像素完全一致（59460 字节，SHA-256 ce45cb4a06a2d75daa5837c8276e2c815845617719ef39c93d5abec3388e5505）。

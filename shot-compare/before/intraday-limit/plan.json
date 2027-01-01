@@ -1,0 +1,82 @@
+{
+  "panel": "watchlist",
+  "kind": "watchlist",
+  "tool": null,
+  "state": "normal",
+  "time": 1793080800000,
+  "advanceMs": 0,
+  "width": 760,
+  "height": 360,
+  "dpr": 1,
+  "symbol": null,
+  "settings": {},
+  "columns": [
+    {
+      "id": "symbol",
+      "visible": true,
+      "width": 180
+    },
+    {
+      "id": "price",
+      "visible": true,
+      "width": 110
+    },
+    {
+      "id": "change",
+      "visible": true,
+      "width": 90
+    },
+    {
+      "id": "intraday",
+      "visible": true,
+      "width": 140
+    },
+    {
+      "id": "dailyK",
+      "visible": true,
+      "width": 120
+    }
+  ],
+  "watchlists": [
+    {
+      "id": "w-default",
+      "name": "自选",
+      "items": [
+        {
+          "type": "symbol",
+          "ref": "605990.XSHG"
+        },
+        {
+          "type": "symbol",
+          "ref": "004998.XSHE"
+        },
+        {
+          "type": "symbol",
+          "ref": "309790.XSHE"
+        },
+        {
+          "type": "symbol",
+          "ref": "689990.XSHG"
+        },
+        {
+          "type": "symbol",
+          "ref": "920999.BJSE"
+        },
+        {
+          "type": "symbol",
+          "ref": "SIM1USDT-PERP.SIM"
+        }
+      ],
+      "sort": null
+    }
+  ],
+  "waitFor": "#pane:has([data-ref=\"605990.XSHG\"] [data-mini=\"intraday\"][data-state=\"drawn\"]):has([data-ref=\"004998.XSHE\"] [data-mini=\"intraday\"][data-state=\"drawn\"]):has([data-ref=\"309790.XSHE\"] [data-mini=\"intraday\"][data-state=\"drawn\"]):has([data-ref=\"689990.XSHG\"] [data-mini=\"intraday\"][data-state=\"drawn\"]):has([data-ref=\"920999.BJSE\"] [data-mini=\"intraday\"][data-state=\"drawn\"]):has([data-ref=\"SIM1USDT-PERP.SIM\"] [data-mini=\"daily\"][data-state=\"drawn\"])",
+  "click": "[data-testid=\"wl-chart-head-intraday\"]",
+  "hover": null,
+  "waitAfterAction": "[data-testid=\"wl-chart-head-intraday\"]:has-text(\"涨跌停\")",
+  "toolbar": false,
+  "fullPage": false,
+  "repeat": 2,
+  "verifyIdentical": true,
+  "outDir": "shot-compare/before/intraday-limit"
+}

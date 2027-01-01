@@ -1,0 +1,26 @@
+{
+  "panel": "analysis",
+  "kind": "analysis",
+  "tool": null,
+  "state": "normal",
+  "time": 1790769600000,
+  "advanceMs": 0,
+  "width": 760,
+  "height": 520,
+  "dpr": 1,
+  "symbol": null,
+  "settings": {
+    "board": "{\"tiles\":[{\"id\":\"recap\",\"x\":0,\"y\":0,\"w\":40,\"h\":24,\"tools\":[\"cn-recap\"],\"active\":0}]}"
+  },
+  "columns": null,
+  "watchlists": null,
+  "waitFor": "[role=\"group\"][aria-label=\"上证指数 四个时段\"]",
+  "click": null,
+  "hover": null,
+  "waitAfterAction": null,
+  "toolbar": false,
+  "fullPage": false,
+  "repeat": 2,
+  "verifyIdentical": true,
+  "outDir": "shot-compare/after/period-strip-single"
+}
