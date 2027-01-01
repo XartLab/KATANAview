@@ -1009,8 +1009,10 @@ export function createGateway(deps: GatewayDeps) {
   // 交易所算法单拆出来的子单由交易所管：父单已经占了全部额度，也只能停父单，这里一律不看子单。
   const ordersOf = (accountId?: string): Order[] =>
     (ledger.queryAll({ kind: 'orders', account: accountId }) as Order[]).filter((order) => !isSliceChild(order))
-  const orderOf = (id: unknown): Order | undefined =>
-    typeof id === 'string' ? ordersOf().find((order) => order.id === id) : undefined
+  const orderOf = (id: unknown): Order | undefined => {
+    const order = typeof id === 'string' ? ledger.orderById(id) : undefined
+    return order && !isSliceChild(order) ? order : undefined
+  }
   const isLiveOrder = (order: Pick<Order, 'state'>) => order.state === 'working' || order.state === 'partial'
   // 发单的 settled 可能迟于第一次改单。只认改单拒绝、括号回执或台账已确认的目标值。
   const amending = new Map<string, Amendment | 'bracket'>()
@@ -3661,7 +3663,12 @@ export function createGateway(deps: GatewayDeps) {
     prepared: Prepared,
     withBracket: boolean,
     deferred = false,
-    provenance?: { by: IntentBy; intentId: string; clientId: string | null },
+    provenance?: {
+      by: IntentBy
+      intentId: string
+      clientId: string | null
+      exit?: { leg: 'takeProfit' | 'stopLoss'; protection: boolean }
+    },
     /** 平仓（只减仓）：双向持仓账户要指明平的是哪条腿（#407 第 5 条）；净持仓账户 leg 是 null。 */
     exit?: { leg: 'long' | 'short' | null; marginMode?: MarginMode | undefined },
     /** 反手（模拟盘、回放）：一张单平掉再反向开。 */
@@ -3861,7 +3868,9 @@ export function createGateway(deps: GatewayDeps) {
     if (!('account' in prepared)) return (locked ? lockGate(null) : null) ?? prepared
     const { account, spec, venue: target } = prepared
     const { side } = request
-    const explicit = !engine && request.reduceOnly === true
+    const explicit =
+      (!engine || (engine.paperStrategy && engine.reduceOnly && account.source === 'paper')) &&
+      request.reduceOnly === true
     const net = explicit
       ? reducingNet(account, spec.ref, side)
       : account.positionMode === 'hedge'
@@ -4269,26 +4278,19 @@ export function createGateway(deps: GatewayDeps) {
   const intentsOf = (accountId: string): Intent[] =>
     ledger.queryAll({ kind: 'intents', account: accountId }) as Intent[]
 
-  /** 这个实例名下的委托（意图的策略编号等于实例编号）。 */
   function instanceOrders(accountId: string, instance: string): Order[] {
-    const mine = new Set(
-      intentsOf(accountId)
-        .filter((item) => item.by === 'strategy' && item.strategyId === instance)
-        .map((item) => item.id),
+    return Array.from(ledger.strategies().book(accountId, instance)?.working.values() ?? []).filter(
+      (order) => !isSliceChild(order),
     )
-    return ordersOf(accountId).filter((order) => typeof order.intentId === 'string' && mine.has(order.intentId))
   }
 
-  /** 这个实例在这个品种上的净持仓：它名下的委托的成交（买为正）。 */
-  function instanceNet(accountId: string, instrument: string, orders: readonly Order[]): Dec {
-    const ids = new Set(orders.map((order) => order.id))
-    let net = ZERO
-    for (const trade of ledger.queryAll({ kind: 'trades', account: accountId }) as Trade[]) {
-      if (trade.kind !== 'fill' || trade.instrument !== instrument || trade.orderId === null) continue
-      if (!ids.has(trade.orderId)) continue
-      net = trade.side === 'buy' ? net.plus(dec(trade.qty)) : net.minus(dec(trade.qty))
-    }
-    return net
+  function instanceNet(account: Account, instrument: string, engine: EngineCall): Dec {
+    const book = ledger.strategies().book(account.id, engine.instance ?? '')
+    if (account.source !== 'paper' || !engine.paperStrategy) return book?.net.get(instrument) ?? ZERO
+    const held = dec(book?.exposure.get(instrument)?.position.qty ?? '0')
+    const actual = dec(netQty(account.id, instrument))
+    if (held.times(actual).lte(0)) return ZERO
+    return held.abs().lte(actual.abs()) ? held : actual
   }
 
   /** 记一条引擎单的意图；记不进去（请求本身有毛病）返回 null，不影响结果。 */
@@ -4402,7 +4404,7 @@ export function createGateway(deps: GatewayDeps) {
       qty: dec(prepared.qty),
       price: prepared.price ?? prepared.stopPrice ?? prepared.venue.lastPrice(account, spec.ref),
       contractSize: dec(spec.contractSize),
-      net: instanceNet(account.id, spec.ref, mine),
+      net: instanceNet(account, spec.ref, engine),
       resting: restingSameSideQty(mine, account.id, spec.ref, request.side),
     }
     const blocked = checkEngineOrder(engine, facts)
@@ -4444,37 +4446,35 @@ export function createGateway(deps: GatewayDeps) {
       prepared,
       false,
       deferred,
-      { by: 'strategy', intentId, clientId: engine.clientOrderId ?? null },
+      {
+        by: 'strategy',
+        intentId,
+        clientId: engine.clientOrderId ?? null,
+        ...(account.source === 'paper' && engine.paperStrategy && reduceOnly && engine.protection
+          ? { exit: { leg: engine.protection, protection: false } }
+          : {}),
+      },
       reduceOnly ? exitOf(account, request.instrument, request.side) : undefined,
     )
   }
 
   /** 引擎的委托号 → 台账里的委托号；只认这个实例名下的（别的实例、人下的单引擎碰不到）。 */
   function engineOrderId(accountId: string, instance: string, clientOrderId: string): string | null {
-    return instanceOrders(accountId, instance).find((order) => order.clientId === clientOrderId)?.id ?? null
+    const order = ledger.strategies().book(accountId, instance)?.clients.get(clientOrderId)
+    return order && !isSliceChild(order) ? order.id : null
   }
 
   /**
    * 引擎下的单（意图 by 为 strategy、带引擎委托号）和它们的成交，按台账读，不另存（#1493）：服务据此给引擎推 order.update、order.fill。
    * 墓碑（已删的）不算。
    */
-  function engineBook(): { order: Order; instance: string; fills: Trade[] }[] {
-    const out: { order: Order; instance: string; fills: Trade[] }[] = []
-    for (const account of ledger.queryAll({ kind: 'accounts' }) as Account[]) {
-      const owners = new Map<string, string>()
-      for (const intent of intentsOf(account.id))
-        if (intent.by === 'strategy' && typeof intent.strategyId === 'string') owners.set(intent.id, intent.strategyId)
-      if (owners.size === 0) continue
-      const trades = (ledger.queryAll({ kind: 'trades', account: account.id }) as Trade[]).filter(
-        (trade) => trade.kind === 'fill',
-      )
-      for (const order of ordersOf(account.id)) {
-        const instance = typeof order.intentId === 'string' ? owners.get(order.intentId) : undefined
-        if (instance === undefined || typeof order.clientId !== 'string') continue
-        out.push({ order, instance, fills: trades.filter((trade) => trade.orderId === order.id) })
-      }
-    }
-    return out
+  function engineBook(instance?: string): { order: Order; instance: string; fills: Trade[] }[] {
+    return structuredClone(
+      ledger
+        .strategies()
+        .history(instance)
+        .filter((row) => !isSliceChild(row.order)),
+    )
   }
 
   /** 引擎改、撤的委托必须是这个实例名下的。 */
@@ -4485,7 +4485,7 @@ export function createGateway(deps: GatewayDeps) {
         /*i18n*/ { id: 'execution.engine.needsInstance', message: '引擎来的单要带实例编号' },
         'instance',
       )
-    return instanceOrders(order.accountId, call.instance).some((item) => item.id === order.id)
+    return ledger.strategies().book(order.accountId, call.instance)?.orders.has(order.id) && !isSliceChild(order)
       ? null
       : reject(
           'instance',
@@ -4681,7 +4681,7 @@ export function createGateway(deps: GatewayDeps) {
       const grown = checkEngineOrder(engine, {
         ...amended,
         contractSize: dec(spec.contractSize),
-        net: instanceNet(account.id, order.instrument, mine),
+        net: instanceNet(account, order.instrument, engine),
         resting: restingSameSideQty(mine, account.id, order.instrument, order.side, order.id),
         shrinking: qty.lt(left) && clean.price === undefined && clean.stopPrice === undefined,
       })
@@ -7904,6 +7904,16 @@ export function createGateway(deps: GatewayDeps) {
     /** 引擎的委托号对应的台账委托号（只认该实例名下的），给服务回 ack、改单、撤单用。 */
     engineOrderId,
     engineBook,
+    paperPosition(account: string, instrument: string, instance: string) {
+      const book = ledger.strategies().book(account, instance)
+      const exposure = book?.exposure.get(instrument)
+      const owner = ledger.accountById(account)
+      return {
+        exposure,
+        working: instanceOrders(account, instance).filter((o) => o.instrument === instrument),
+        net: owner ? instanceNet(owner, instrument, { instance, paperStrategy: true }) : ZERO,
+      }
+    },
     cancelAll: accountCommand(cancelAll),
     /** 急停用：这张挂单可能护着仓位的话，说它确不确认只减仓；确定会开仓、加仓的（或没有这张单）是 null。 */
     protection(orderId: string): { reduceOnly: boolean } | null {

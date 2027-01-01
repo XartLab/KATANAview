@@ -1,0 +1,164 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { LedgerData } from './data.ts'
+import { dec, ZERO, type Dec } from './num.ts'
+import { pairFills, prepare, type PairResult, type FillIn } from './pairing.ts'
+import type { Changes, InstrumentSpec, Order, Trade } from './types.ts'
+
+type Position = PairResult['position']
+type Exposure = { position: Position; realized: Dec; fees: Map<string, Dec> }
+type Book = {
+  orders: Map<string, Order>
+  working: Map<string, Order>
+  clients: Map<string, Order>
+  exposure: Map<string, Exposure>
+  net: Map<string, Dec>
+}
+
+function emptyBook(): Book {
+  return { orders: new Map(), working: new Map(), clients: new Map(), exposure: new Map(), net: new Map() }
+}
+
+/** 只配对尚未平完的批次。历史损益已入账，不能把旧手续费再计一次。 */
+function applyFill(state: Exposure, fill: FillIn, spec: InstrumentSpec) {
+  const open: FillIn[] = state.position.lots.map((lot) => ({
+    id: lot.id,
+    kind: 'opening',
+    side: lot.direction === 'long' ? 'buy' : 'sell',
+    qty: lot.qty,
+    price: lot.price,
+    time: lot.time,
+    seq: -1,
+    fees: [],
+  }))
+  open.push(fill)
+  const paired = pairFills(open, spec)
+  state.position = paired.position
+  for (const money of paired.realizedPnl) state.realized = state.realized.plus(money.amount)
+  for (const fee of paired.fees) state.fees.set(fee.currency, (state.fees.get(fee.currency) ?? ZERO).plus(fee.amount))
+}
+
+/** 按账户、实例和委托建索引。正常追加只处理本次变化；改写旧成交或撤销批次时由台账重建。 */
+export class StrategyIndex {
+  private readonly accounts = new Map<string, Map<string, Book>>()
+  private readonly fills = new Map<string, Trade[]>()
+  private readonly totals = new Map<string, Dec>()
+  private readonly seen = new Set<string>()
+  private readonly last = new Map<string, Trade>()
+  private readonly owners = new Map<string, Book>()
+  private readonly data: LedgerData
+  constructor(data: LedgerData) {
+    this.data = data
+    for (const order of data.orders.values()) this.order(order)
+    const trades = [...data.trades.values()].sort((a, b) => a.time - b.time || a.seq - b.seq)
+    for (const trade of trades) this.trade(trade)
+  }
+
+  private order(order: Order) {
+    const intent = order.intentId && this.data.intents.get(order.intentId)
+    if (
+      !intent ||
+      intent.by !== 'strategy' ||
+      !intent.strategyId ||
+      intent.accountId !== order.accountId ||
+      this.data.batches.get(intent.batchId)?.state !== 'applied' ||
+      this.data.batches.get(order.batchId)?.state !== 'applied'
+    )
+      return
+    let accounts = this.accounts.get(order.accountId)
+    if (!accounts) this.accounts.set(order.accountId, (accounts = new Map()))
+    let book = accounts.get(intent.strategyId)
+    if (!book) accounts.set(intent.strategyId, (book = emptyBook()))
+    this.owners.set(order.id, book)
+    book.orders.set(order.id, order)
+    if (order.clientId) book.clients.set(order.clientId, order)
+    if (order.state === 'working' || order.state === 'partial') book.working.set(order.id, order)
+    else book.working.delete(order.id)
+  }
+
+  private trade(trade: Trade) {
+    if (this.data.batches.get(trade.batchId)?.state !== 'applied') return
+    const { instrument, accountId, orderId } = trade
+    const owner = orderId ? this.owners.get(orderId) : undefined
+    const sign = trade.side === 'buy' ? 1 : -1
+    if (owner && orderId && trade.kind === 'fill') {
+      let fills = this.fills.get(orderId)
+      if (!fills) this.fills.set(orderId, (fills = []))
+      fills.push(trade)
+      owner.net.set(instrument, (owner.net.get(instrument) ?? ZERO).plus(dec(trade.qty).times(sign)))
+    }
+    if (this.data.accounts.get(accountId)?.source !== 'paper') return
+    const spec = this.data.instruments.get(instrument)
+    if (!spec) return
+    const key = `${accountId}\0${instrument}`
+    this.seen.add(trade.id)
+    this.last.set(key, trade)
+    const total = (this.totals.get(key) ?? ZERO).plus(prepare(trade, spec).qty.times(sign))
+    this.totals.set(key, total)
+    if (owner) {
+      let state = owner.exposure.get(instrument)
+      if (!state) {
+        state = { position: { qty: '0', avgPrice: null, lots: [] }, realized: ZERO, fees: new Map() }
+        owner.exposure.set(instrument, state)
+      }
+      applyFill(state, trade, spec)
+    }
+    // 每笔账户成交后收口，手平的旧仓不能在下一次同向开仓时复活。
+    for (const book of this.accounts.get(accountId)?.values() ?? []) {
+      const state = book.exposure.get(instrument)
+      if (!state) continue
+      const net = dec(state.position.qty)
+      if (net.isZero()) continue
+      const left = net.times(total).gt(0) ? total.abs() : ZERO
+      if (net.abs().lte(left)) continue
+      const qty = net.abs().minus(left)
+      applyFill(
+        state,
+        {
+          ...trade,
+          side: net.gt(0) ? 'sell' : 'buy',
+          qty: qty.toFixed(),
+          fees:
+            owner || dec(trade.qty).isZero()
+              ? []
+              : trade.fees.map((f) => ({ ...f, amount: dec(f.amount).times(qty).div(trade.qty).toFixed() })),
+        },
+        spec,
+      )
+    }
+  }
+
+  append(changes: Changes) {
+    for (const order of changes.orders ?? []) {
+      if (order.deletedAt !== null) return false
+      this.order(order)
+    }
+    for (const t of changes.trades ?? []) {
+      const last = this.last.get(`${t.accountId}\0${t.instrument}`)
+      if (
+        t.deletedAt !== null ||
+        this.seen.has(t.id) ||
+        (last && (last.time > t.time || (last.time === t.time && last.seq >= t.seq)))
+      )
+        return false
+      this.trade(t)
+    }
+    return true
+  }
+
+  book(account: string, instance: string) {
+    return this.accounts.get(account)?.get(instance)
+  }
+
+  history(instance?: string) {
+    const rows: { order: Order; instance: string; fills: Trade[] }[] = []
+    for (const [account, books] of this.accounts) {
+      if (!this.data.accounts.has(account)) continue
+      for (const [id, book] of books) {
+        if (instance !== undefined && instance !== id) continue
+        for (const order of book.orders.values())
+          if (order.clientId) rows.push({ order, instance: id, fills: this.fills.get(order.id) ?? [] })
+      }
+    }
+    return rows
+  }
+}

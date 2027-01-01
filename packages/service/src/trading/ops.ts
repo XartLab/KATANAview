@@ -2576,7 +2576,7 @@ export function createTrading(options: TradingOptions): Trading {
     if (intent.type === 'order.submit') {
       if (!intent.reduce_only) return null
       const owners = new Set<string>()
-      for (const row of gate().engineBook()) if (row.instance === instance) owners.add(row.order.accountId)
+      for (const row of gate().engineBook(instance)) owners.add(row.order.accountId)
       owned = matches.filter((account) => owners.has(account.id))
     } else {
       owned = matches.filter((account) => gate().engineOrderId(account.id, instance, intent.client_order_id) !== null)

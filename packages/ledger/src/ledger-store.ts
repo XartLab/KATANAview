@@ -4,6 +4,7 @@ import { silentLogger, type Logger } from './logger.ts'
 import { parseBackup, serializeBackup } from './backup.ts'
 import { applyLedgerAction, type LedgerAction, type LedgerResult } from './actions.ts'
 import { applyChanges, applyLoaded, dedupeIndexKey, isEffective, loadData, type LedgerData, emptyData } from './data.ts'
+import { StrategyIndex } from './strategy-index.ts'
 import { createDerivation } from './derive.ts'
 import { buildJournalRows, type JournalRow } from './journal.ts'
 import { createMemoryPort, type LedgerPort } from './port.ts'
@@ -746,6 +747,7 @@ export function createLedger(deps: LedgerDeps) {
     query,
     queryAll,
     ordersView,
+    strategies: () => (data.strategies ??= new StrategyIndex(data)),
     /** 撮合逐张核对委托，不必为每张单筛选并排序整个账户。 */
     orderById: (id: string): Readonly<Order> | undefined => data.orders.get(id),
     accountById: (id: string): Readonly<Account> | undefined => data.accounts.get(id),
