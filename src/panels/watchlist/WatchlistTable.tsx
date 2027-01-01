@@ -16,7 +16,7 @@ import { textOf } from '../../i18n/text'
 import { translateText } from '../../i18n/translate-message'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { useAlertBook } from '../../connections/service/use-alert-mirror'
-import { Bell, Flag } from 'lucide-react'
+import { Bell, ChevronDown, Flag } from 'lucide-react'
 import { motion } from 'motion/react'
 import { productName, venueById } from '@katanaview/market/catalog'
 import {
@@ -30,6 +30,7 @@ import {
   type MouseEvent,
   type RefObject,
 } from 'react'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, Stack } from '@katana-ui/react'
 import { Button } from '../../ui/Button'
 import { AssetIcon } from '../../ui/AssetIcon'
 import { Badges } from '../../ui/Badges'
@@ -417,6 +418,7 @@ export function WatchlistTable({
   const columns = resolveColumns(ctx.spec.columns, ctx.instance.config.columns).filter(
     (column) => column.visible && (!standard || ['symbol', 'price', 'change'].includes(column.id)),
   )
+  const paired = !comfortable && !standard && columns.map(({ id }) => id).join(',') === 'symbol,price,delta,change'
   // 「图」一组（#2978）：有小图列显示着才按滚动位置算看得见哪几行（整张表一个窗口，滚动区是表的父元素 .kc-wl-body），
   // 只有窗口里的行挂小图（view-window.ts）。行情每秒重渲染、行增删排序之后都再算一次（二分查行，几微秒）。
   const charted = columns.some((column) => isChartColumn(column.id))
@@ -1082,7 +1084,7 @@ export function WatchlistTable({
   }
   const widths = columns.map((column) => columnMin(column.id))
   const template = columns.map((column, i) => `minmax(${widths[i]}, ${column.width}fr)`).join(' ')
-  const minWidth = `calc(${widths.join(' + ')})`
+  const minWidth = paired ? 0 : `calc(${widths.join(' + ')})`
   const listName = watchlistName(list)
   const moveUpKeys = hotkeyText('watchlist.moveUp')
   const moveDownKeys = hotkeyText('watchlist.moveDown')
@@ -1173,9 +1175,9 @@ export function WatchlistTable({
                 {showLogo && (
                   <span className="kc-wl-logo">
                     {useVenueLogo ? (
-                      <VenueLogo venue={venue} size={comfortable ? 22 : 18} />
+                      <VenueLogo venue={venue} size={paired ? 24 : comfortable ? 22 : 18} />
                     ) : row.base ? (
-                      <AssetIcon base={row.base} size={comfortable ? 22 : 18} />
+                      <AssetIcon base={row.base} size={paired ? 24 : comfortable ? 22 : 18} />
                     ) : (
                       <span className="kc-wl-logo-blank" />
                     )}
@@ -1186,7 +1188,7 @@ export function WatchlistTable({
                     )}
                   </span>
                 )}
-                <span className="kc-wl-name">
+                <Stack className="kc-wl-name" gap="space-1">
                   <span className="kc-wl-pair">
                     <span className="kc-wl-pair-text">
                       {/* 名字就是 row.code（永续带 .P，跟图表、市场深度同一个来源，#1645）；基础币加粗，后面的计价币与 .P 是正常粗细。 */}
@@ -1255,8 +1257,10 @@ export function WatchlistTable({
                       </span>
                     )}
                   </span>
-                  {comfortable && <small title={instrumentLabel}>{shortName ?? venueName}</small>}
-                </span>
+                  {(paired || comfortable) && (
+                    <small title={instrumentLabel}>{paired ? row.name || venueName : (shortName ?? venueName)}</small>
+                  )}
+                </Stack>
               </div>
             )
           }
@@ -1380,14 +1384,15 @@ export function WatchlistTable({
             aria-activedescendant={cursor !== null ? rowId(cursor) : undefined}
             aria-describedby={finOpen ? finCardId : undefined}
 
-            className={`kc-wl-grid${comfortable ? '' : ' is-compact'}`}
+            className={`kc-wl-grid${paired ? ' is-paired' : ''}${comfortable ? '' : ' is-compact'}`}
             data-group={ctx.instance.group ?? ''}
-            style={{ gridTemplateColumns: template, minWidth }}
+            style={{ gridTemplateColumns: paired ? 'minmax(0,1fr) auto auto auto' : template, minWidth }}
             onKeyDown={onKeyDown}
             onContextMenu={onMenu}
           >
             <div role="row" aria-rowindex={1} className="kc-wl-head" hidden={standard}>
               {columns.map((column) => {
+                if (paired && column.id !== 'symbol') return null
                 const sorted = list.sort?.column === column.id ? list.sort : null
                 const columnId = column.id as ColumnId
                 if (isChartColumn(columnId)) {
@@ -1458,6 +1463,26 @@ export function WatchlistTable({
                   </div>
                 )
               })}
+              {paired && (
+                <div role="columnheader" className="kc-wl-col is-end">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="sm" type="button">
+                        {list.sort ? label(list.sort.column) : t`视图排序`}
+                        {list.sort ? list.sort.descending ? '▼' : '▲' : <ChevronDown size={14} />}
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {columns.map(({ id }) => (
+                        <DropdownMenuItem key={id} onSelect={() => sortBy(id as ColumnId)}>
+                          {label(id)}
+                          {list.sort?.column === id && (list.sort.descending ? '▼' : '▲')}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              )}
             </div>
             {windowed && start > 0 && (
               <div

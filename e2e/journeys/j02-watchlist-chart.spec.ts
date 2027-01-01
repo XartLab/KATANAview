@@ -86,17 +86,24 @@ test('J02 在图上打字：数字换周期，字母搜品种，回车才生效�
   await expect(chartBar(page).getByRole('button', { name: /^品种：SIM3/ })).toBeVisible()
 })
 
-test('J02 自选四列与按需筛选', async ({ page, lane: _lane }) => {
+test('J02 自选双行与按需筛选', async ({ page, lane: _lane }) => {
   await openAndConnect(page)
   const panel = page.getByRole('region', { name: /^自选/ })
   const row = panel.getByRole('row').filter({ hasText: 'SIM2USDT' }).first()
   await expect(row).toBeVisible()
-  await expect(panel.getByRole('columnheader')).toHaveText([/品种/, /最新价/, /^涨跌$/, /涨跌%/])
+  await expect(panel.getByRole('columnheader')).toHaveText([/品种/, /视图排序|品种/])
   await expect(panel.getByRole('searchbox')).toHaveCount(0)
   await expect(row.getByRole('gridcell')).toHaveCount(4)
-  expect((await row.boundingBox())!.height).toBeLessThanOrEqual(31)
-  await panel.getByRole('button', { name: '涨跌', exact: true }).click()
-  await expect(panel.getByRole('columnheader').nth(2)).not.toHaveAttribute('aria-sort', 'none')
+  const cells = await row
+    .getByRole('gridcell')
+    .evaluateAll((nodes) => nodes.map((el) => el.getBoundingClientRect().toJSON()))
+  expect(cells[1].bottom).toBeLessThanOrEqual(cells[2].top)
+  expect(cells[2].right).toBeLessThan(cells[3].left)
+  await expect(row.locator('small')).toBeVisible()
+  await panel.getByRole('columnheader').last().getByRole('button').click()
+  await expect(page.getByRole('menuitem', { name: '最新价', exact: true })).toBeVisible()
+  await page.getByRole('menuitem', { name: '涨跌', exact: true }).click()
+  await expect(panel.getByRole('columnheader').last()).toContainText('涨跌')
   const toggle = panel.getByRole('button', { name: '筛选自选', exact: true })
   await toggle.click()
   await panel.getByRole('searchbox').fill('NOT-IN-WATCHLIST')
@@ -164,9 +171,9 @@ test('J02 自选与看图', async ({ page, lane: _lane }) => {
     await expect(depth.locator('.kc-symbol-block')).toHaveCount(0)
     await expect(depth.getByRole('button', { name: `联动组 A · ${name}` })).toBeVisible()
     await expect(page.getByRole('region', { name: /^品种详情/ }).locator('.k-syminfo-symbol')).toHaveText(name)
-    // 悬停说明点明 .P 是永续合约；自选的价格列头写「最新价」。
+    // 悬停说明点明 .P 是永续合约；自选提供排序菜单。
     await expect(chart(page).locator('.kc-legend-row.is-symbol b').first()).toHaveAttribute('title', /永续合约.*模拟/)
-    await expect(watchlist.getByRole('columnheader', { name: '最新价' })).toBeVisible()
+    await expect(watchlist.getByRole('columnheader').last().getByRole('button')).toBeVisible()
   })
 
   await test.step('4. 换周期、换图型，图上看得到变化', async () => {
