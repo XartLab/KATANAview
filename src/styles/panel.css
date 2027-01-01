@@ -5133,6 +5133,12 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+/* 格子再矮也看得见三行：上面的账户数字占满时整块滚，不把表压没。 */
+.kc-lt-body .k-grid.kc-dt {
+  min-height: 112px;
 }
 .kc-lt-body > .kc-panel-state {
   flex: 1;
