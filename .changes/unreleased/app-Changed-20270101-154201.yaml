@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: Free up workspace width by removing the right shortcut rail.
+time: 2027-01-01T15:41:59.7741465+08:00

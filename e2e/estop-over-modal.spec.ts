@@ -9,7 +9,7 @@ test.use({ baseURL: APP_ORIGIN, viewport: { width: 1366, height: 768 } })
 
 test('弹窗开着时急停仍在最上层，关掉后收回', async ({ page }) => {
   await openApp(page)
-  await expect(page.locator('.kc-estop-hold button')).toBeVisible()
+  await expect(page.locator('.kc-topbar .kc-estop-hold')).toHaveCount(0)
   await page.keyboard.press('Control+k')
   const button = page.locator('.kc-estop-float button')
   await expect(button).toBeVisible()

@@ -8487,10 +8487,6 @@ msgstr "Provider"
 msgid "依据"
 msgstr "Basis"
 
-#: src/shell/PanelRail.tsx
-msgid "侧边面板"
-msgstr "Side panels"
-
 #: src/shell/alerts/AlertDialog.tsx
 #: src/shell/connections/ConnectionForm.tsx
 #: src/shell/connections/CustomSourceEditor.tsx
@@ -8746,10 +8742,6 @@ msgstr "Suspended or not usable"
 #: src/shell/settings/PackDetail.tsx
 msgid "停用"
 msgstr "Stop using"
-
-#: src/shell/GlobalEstop.tsx
-msgid "停策略、撤开仓单，不平仓"
-msgstr "Stops strategies, cancels opening orders; keeps positions"
 
 #: src/workspace/pane/FloatingPane.tsx
 msgid "停靠回工作区"
@@ -18325,11 +18317,6 @@ msgstr "Chosen automatically from which side of the last price the level is on"
 #: src/shell/GlobalEstop.tsx
 msgid "按住 {0} 秒：锁交易、停引擎、撤开仓加仓的挂单；不平仓，保护单留着"
 msgstr "Hold {0} s: lock trading, stop the engine, cancel orders that open or add. Positions and protective orders stay"
-
-#. placeholder {0}: ESTOP_HOLD_MS / 1000
-#: src/shell/GlobalEstop.tsx
-msgid "按住「全局急停」{0} 秒触发，中途松手就取消。键盘按住空格或回车也一样。"
-msgstr "Hold \"E-stop\" for {0} s to trigger it; release early to cancel. Holding Space or Enter works too."
 
 #: src/shell/workspace/workspace-tour.ts
 msgid "按住面板标题或页签拖到格子，落在中间并成页签，落在上下左右边拆出新格，按 Esc 取消"
