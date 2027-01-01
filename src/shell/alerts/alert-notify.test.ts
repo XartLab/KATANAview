@@ -84,4 +84,34 @@ describe('备注占位符渲染（CAP-05）', () => {
     }
     expect(alertNotices([trig])[0]!.text).toContain('BTCUSDT M5 RSI=71 O=98.5')
   })
+
+  it('JSON Webhook 模板、纯空白备注与错过汇总不把原始载荷拼进页内与系统通知', () => {
+    alertMirror.store.setState((prev) => ({
+      ...prev,
+      book: {
+        ...prev.book,
+        alerts: [
+          {
+            id: '15',
+            symbol: 'BTCUSDT.OKX',
+            condition: 'above',
+            price: 70,
+            upper: null,
+            window: null,
+            repeat: 'every',
+            expiresAt: null,
+            note: '{"action":"buy","ticker":"{{ticker}}"}',
+            status: 'active',
+            createdAt: 0,
+            armedAt: 0,
+            triggeredAt: null,
+          },
+        ],
+      },
+    }))
+    const text = alertNotices([item('15')])[0]!.text
+    expect(text).not.toContain('{"action"')
+    const missedTextOut = alertNotices([item('15', 2)])[0]!.text
+    expect(missedTextOut).not.toContain('{"action"')
+  })
 })

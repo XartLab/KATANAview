@@ -259,7 +259,16 @@ describe('记下来', () => {
 })
 
 describe('每分钟冷却与 OHLCV 快照（CAP-05）', () => {
-  it('收盘判定：repeat=minute 在 60 秒内压制连续子分钟触发，满 60 秒后放行，重设 armedAt 后旧 triggeredAt 不拦截', () => {
+  it('收盘判定：repeat=minute 按 K 线收盘时间同域计算，M1 连续触发不受墙钟延迟影响，子分钟 60 秒内压制', () => {
+    // M1：第 1 根在 120s 收盘、墙钟 122s 才确认（triggeredAt = 122_000），第 2 根在 180s 收盘（与 120s 满 60s）不得漏报
+    const m1Data = series([60, 75, 60, 75])
+    const m1Alert = {
+      ...made({ repeat: 'minute', watch: { ...rsi, interval: 'M1' } }, 0, { firedBar: STEP }),
+      triggeredAt: 2 * STEP + 2_000,
+    }
+    expect(judgeClosed(m1Alert, m1Data, { end }).hits).toEqual([3])
+
+    // S15：第 1 根 30s 收盘触发，第 3 根 60s 收盘（距 30s 仅 30s）压制，第 5 根 90s 收盘（满 60s）放行
     const SUB = 15_000
     const subEnd = (time: number) => time + SUB
     const subData: WatchData = {
@@ -267,29 +276,52 @@ describe('每分钟冷却与 OHLCV 快照（CAP-05）', () => {
       left: [60, 75, 60, 75, 60, 75, 75],
       lower: [70, 70, 70, 70, 70, 70, 70],
     }
-    // 第 1 根在 30s 收盘触发，第 3 根在 60s 收盘（距 30s 仅 30s < 60s 被压制），第 5 根在 90s 收盘（距 30s 满 60s 放行）
-    const alert = made({ repeat: 'minute', watch: { ...rsi, interval: 'S15' } })
-    expect(judgeClosed(alert, subData, { end: subEnd }).hits).toEqual([1, 5])
-    // 已有 10s 时触发过的记录，第 1 根 30s 收盘被压制（仅隔 20s），第 3 根 60s 仍被压制（50s），第 5 根 90s 放行（80s）
-    const cooled = { ...alert, triggeredAt: 10_000 }
-    expect(judgeClosed(cooled, subData, { end: subEnd }).hits).toEqual([5])
-    // 编辑/恢复后 armedAt 晚于旧 triggeredAt：旧记录不拦截
-    const rearmed = { ...alert, armedAt: 20_000, triggeredAt: 10_000 }
-    expect(judgeClosed(rearmed, subData, { end: subEnd }).hits).toEqual([1, 5])
+    const subAlert = made({ repeat: 'minute', watch: { ...rsi, interval: 'S15' } })
+    expect(judgeClosed(subAlert, subData, { end: subEnd }).hits).toEqual([1, 5])
+    // 已有 firedBar = 0（收盘 15s）时，第 1 根 30s 与第 3 根 60s（距 15s 仅 15s/45s）均压制，第 5 根 90s（75s）放行
+    expect(
+      judgeClosed({ ...subAlert, watch: { ...subAlert.watch, firedBar: 0 } }, subData, { end: subEnd }).hits,
+    ).toEqual([5])
+    // 重设 armedAt 晚于旧 firedBar 收盘时间后，旧 firedBar 不再拦截
+    expect(
+      judgeClosed({ ...subAlert, armedAt: 20_000, watch: { ...subAlert.watch, firedBar: 0 } }, subData, { end: subEnd })
+        .hits,
+    ).toEqual([1, 5])
   })
 
-  it('实时判定：repeat=minute 跨根但未满 60 秒时压制，满 60 秒后放行，且仍更新 observed', () => {
+  it('收盘与实时状态类（greater + repeat=minute）：持续成立期间满 60 秒后仍再次触发，不会永久失活', () => {
+    const SUB = 15_000
+    const subEnd = (time: number) => time + SUB
+    const highData: WatchData = {
+      times: [0, SUB, 2 * SUB, 3 * SUB, 4 * SUB, 5 * SUB],
+      left: [60, 75, 76, 77, 78, 79],
+      lower: [70, 70, 70, 70, 70, 70],
+    }
+    const stateClosed = made({ condition: 'greater', repeat: 'minute', watch: { ...rsi, interval: 'S15' } })
+    expect(judgeClosed(stateClosed, highData, { end: subEnd }).hits).toEqual([1, 5])
+
+    const liveData: WatchData = { times: [0, 30_000], left: [75, 76], lower: [70, 70] }
+    const before: Observed = { bar: 30_000, left: 75, lower: 70, upper: null }
+    const stateLive = made(
+      { condition: 'greater', repeat: 'minute', watch: { ...rsi, interval: 'S30', timing: 'live' } },
+      0,
+      {
+        firedBar: 0,
+      },
+    )
+    expect(judgeLive({ ...stateLive, triggeredAt: 10_000 }, liveData, before, 50_000).fire).toBe(false)
+    expect(judgeLive({ ...stateLive, triggeredAt: 10_000 }, liveData, before, 75_000).fire).toBe(true)
+  })
+
+  it('实时判定：repeat=minute 未传 nowMs 时在 K 线开盘时刻域与 firedBar 比较，不混用墙钟', () => {
     const SUB = 30_000
     const subData: WatchData = { times: [0, SUB], left: [60, 75], lower: [70, 70] }
     const before: Observed = { bar: SUB, left: 60, lower: 70, upper: null }
     const base = made({ repeat: 'minute', watch: { ...rsi, interval: 'S30', timing: 'live' } }, 0, { firedBar: 0 })
-    const blocked = judgeLive({ ...base, triggeredAt: 20_000 }, subData, before, 55_000)
-    expect(blocked.fire).toBe(false)
-    expect(blocked.now).toEqual({ bar: SUB, left: 75, lower: 70, upper: null })
-    const allowed = judgeLive({ ...base, triggeredAt: 20_000 }, subData, before, 80_000)
-    expect(allowed.fire).toBe(true)
-    const rearmed = judgeLive({ ...base, armedAt: 25_000, triggeredAt: 20_000 }, subData, before, 55_000)
-    expect(rearmed.fire).toBe(true)
+    expect(judgeLive(base, subData, before).fire).toBe(false)
+    const m1Data: WatchData = { times: [0, STEP], left: [60, 75], lower: [70, 70] }
+    const m1Base = made({ repeat: 'minute', watch: { ...rsi, interval: 'M1', timing: 'live' } }, 0, { firedBar: 0 })
+    expect(judgeLive(m1Base, m1Data, { bar: STEP, left: 60, lower: 70, upper: null }).fire).toBe(true)
   })
 
   it('TriggerWatch.ohlcv 编解码往返保留，缺字段或非有限数时忽略', () => {

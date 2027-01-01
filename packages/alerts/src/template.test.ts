@@ -130,4 +130,32 @@ describe('告警消息占位符渲染（CAP-05）', () => {
       'ETHUSDT M5 RSI 14=72.4 O=3180 V=880',
     )
   })
+
+  it('JSON 模式下引号外缺失数值回落为 null；未知占位符不触发 hasAlertPlaceholders；极端时间戳与点号边界不抛错', () => {
+    const tickCtx: AlertTemplateContext = {
+      symbol: 'BTC.',
+      condition: 'cross',
+      last: -0,
+      price: 100,
+      at: 9e15,
+      plots: [undefined, 42],
+      value: 55.5,
+    }
+    const jsonOut = renderAlertMessage(
+      '{"ticker":"{{ticker}}","open":{{open}},"close":{{close}},"p0":{{plot_0}},"p1":{{plot_1}},"bad":"{{plot_00}}","t":"{{time}}"}',
+      tickCtx,
+      { json: true },
+    )
+    expect(JSON.parse(jsonOut)).toEqual({
+      ticker: 'BTC.',
+      open: null,
+      close: 0,
+      p0: 55.5,
+      p1: 42,
+      bad: '{{plot_00}}',
+      t: '',
+    })
+    expect(hasAlertPlaceholders('check {{support}} and {{TODO}}')).toBe(false)
+    expect(hasAlertPlaceholders('check {{plot_0}}')).toBe(true)
+  })
 })

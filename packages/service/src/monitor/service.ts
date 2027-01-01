@@ -15,6 +15,7 @@ import {
   dueAlerts,
   blockStops,
   dueReminders,
+  hasAlertPlaceholders,
   endExRight,
   rearmStops,
   findTriggers,
@@ -559,6 +560,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
 
   const announce = (trigger: AlertTrigger) => {
     const alert = store.prices().alerts.find((item) => item.id === trigger.alert)
+    const customTemplate = Boolean(alert?.note && hasAlertPlaceholders(alert.note))
     return events.append({
       tier: 'action',
       code: 'alert.price',
@@ -568,7 +570,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       ...(toneOf(trigger.condition) ? { tone: toneOf(trigger.condition) } : {}),
       detail: trigger.notice
         ? lotText(trigger) + LOT_NOTICE_TEXT[trigger.notice]
-        : lotText(trigger) +
+        : (customTemplate ? '' : lotText(trigger)) +
           noticeText(
             {
               id: trigger.id,

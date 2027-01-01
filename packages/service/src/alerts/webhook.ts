@@ -2,6 +2,7 @@
 import {
   alertContextFromTrigger,
   hasAlertPlaceholders,
+  isJsonAlertTemplate,
   renderAlertMessage,
   type TriggerWatch,
 } from '@katanaview/alerts'
@@ -139,7 +140,7 @@ function defaultNoticeText(notice: AlertNotice): string {
   return `${notice.symbol} 价格告警触发：最新价 ${notice.last}（${label} ${level}），${new Date(notice.at).toISOString()}`
 }
 
-/** 通用的一句话；时间用 UTC 的 ISO 格式（显示时区的偏好在界面里，服务端不知道）。带占位符的备注直接按模板渲染。 */
+/** 通用的一句话；时间用 UTC 的 ISO 格式（显示时区的偏好在界面里，服务端不知道）。带已知占位符的备注按模板渲染（JSON 模板自动转义）。 */
 export function noticeText(notice: AlertNotice, nowMs?: number): string {
   const trimmed = notice.note?.trim()
   if (trimmed && !notice.watch?.missed) {
@@ -147,6 +148,7 @@ export function noticeText(notice: AlertNotice, nowMs?: number): string {
       return renderAlertMessage(
         trimmed,
         alertContextFromTrigger(notice, nowMs === undefined ? undefined : { now: nowMs }),
+        isJsonAlertTemplate(trimmed) ? { json: true } : undefined,
       )
     return `${defaultNoticeText(notice)} · ${trimmed}`
   }
@@ -194,9 +196,11 @@ export function requestUrl(destination: WebhookDestination, nowMs: number = Date
   return `${url.toString()}&sign=${dingtalkSign(destination.secret, nowMs)}`
 }
 
-/** 价格告警的请求体：一句话是 noticeText，通用 JSON 预设带上整条触发记录。 */
-export function buildBody(destination: WebhookDestination, notice: AlertNotice): unknown {
-  return buildTextBody(destination, noticeText(notice), notice)
+/** 价格告警的请求体：一句话是 noticeText，通用 JSON 预设带上整条触发记录（不回显未渲染模板源码）。 */
+export function buildBody(destination: WebhookDestination, notice: AlertNotice, nowMs?: number): unknown {
+  const text = noticeText(notice, nowMs)
+  const { note: _note, ...wire } = notice
+  return buildTextBody(destination, text, wire, nowMs)
 }
 
 /** 保存目的地之前的检查：返回第一条问题（中文），没有问题返回 null。不回显 URL。 */
@@ -352,7 +356,17 @@ export function sendWebhook(
   notice: AlertNotice,
   options: SendOptions = {},
 ): Promise<SendResult> {
-  return sendWebhookWith(destination, (at) => buildTextBody(destination, noticeText(notice, at), notice, at), options)
+  // 首次尝试时冻结正文（含 {{timenow}}），重试时保持正文幂等、只重算签名时间戳。
+  let renderedText: string | null = null
+  const { note: _note, ...wire } = notice
+  return sendWebhookWith(
+    destination,
+    (at) => {
+      renderedText ??= noticeText(notice, at)
+      return buildTextBody(destination, renderedText, wire, at)
+    },
+    options,
+  )
 }
 
 /** 推一句话（加通用 JSON 预设里附带的字段）：监控事件、合并通知走这个。失败语义同 sendWebhook。 */

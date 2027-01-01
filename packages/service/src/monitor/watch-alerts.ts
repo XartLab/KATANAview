@@ -298,7 +298,7 @@ export function createWatchAlerts(options: WatchAlertsOptions): WatchAlerts {
     if (inside.length === 0) return []
     const from: WatchedAlert = {
       ...alert,
-      repeat: 'every',
+      repeat: alert.repeat === 'minute' ? 'minute' : 'every',
       watch: { ...alert.watch, seen: hole.after, firedBar: null },
     }
     const { hits } = judgeClosed(from, data, { end: stream.end, ahead, lead })
@@ -377,7 +377,7 @@ export function createWatchAlerts(options: WatchAlertsOptions): WatchAlerts {
     if (fault) observed.delete(mark)
     if (fault || job.kind === 'look' || (alert.expiresAt !== null && job.at > alert.expiresAt)) return
     const before = observed.get(mark)
-    const { fire, now: seen } = judgeLive(alert, data, before?.epoch === job.epoch ? before : null, job.at)
+    const { fire, now: seen } = judgeLive(alert, data, before?.epoch === job.epoch ? before : null, now())
     if (seen) observed.set(mark, { ...seen, epoch: job.epoch })
     if (fire)
       options.commit([{ id: alert.id, armedAt: alert.armedAt, bar: null, hits: [hitOf(alert, data, bars, last)] }])

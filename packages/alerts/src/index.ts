@@ -65,6 +65,8 @@ export {
   alertContextFromTrigger,
   extractAlertPlaceholders,
   hasAlertPlaceholders,
+  isJsonAlertTemplate,
+  isKnownAlertPlaceholder,
   renderAlertMessage,
   type AlertBarSnapshot,
   type AlertPlaceholder,

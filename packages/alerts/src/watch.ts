@@ -449,7 +449,9 @@ export function judgeClosed(
   const { seen, firedBar } = alert.watch
   const out: ClosedJudged = { hits: [], upTo: null, stuck: null }
   const first = STATES.has(alert.condition) || conditionKind(alert.condition) === 'signal' ? lead : lead + 1
-  let lastFiredAt = alert.triggeredAt !== null && alert.triggeredAt >= alert.armedAt ? alert.triggeredAt : null
+  // 按 K 线收盘时间同域计算每分钟冷却，避免与墙钟 triggeredAt 混用导致 M1 隔根漏报。
+  let lastFiredClose = firedBar !== null && end(firedBar) > alert.armedAt ? end(firedBar) : null
+  const stateMinute = alert.repeat === 'minute' && STATES.has(alert.condition)
   for (let i = 0; i < data.times.length - ahead; i++) {
     const time = data.times[i]!
     const over = end(time)
@@ -459,10 +461,13 @@ export function judgeClosed(
     if (lead > 0 && i < first) return { ...out, stuck: 'warmup' }
     out.upTo = i
     if (firedBar !== null && time <= firedBar) continue
-    if (!starts(alert, data, i, end)) continue
-    if (alert.repeat === 'minute' && lastFiredAt !== null && over - lastFiredAt < WATCH_MINUTE_COOLDOWN_MS) continue
+    // 状态类（高于/低于/通道内外）配 repeat=minute 时，成立期间满 60 秒即再触发（与 judge.ts 对齐），不因冷却期压制后永久失活。
+    const qualifies = stateMinute ? holdsAt(alert, data, i) === true : starts(alert, data, i, end)
+    if (!qualifies) continue
+    if (alert.repeat === 'minute' && lastFiredClose !== null && over - lastFiredClose < WATCH_MINUTE_COOLDOWN_MS)
+      continue
     out.hits.push(i)
-    lastFiredAt = over
+    lastFiredClose = over
     if (alert.repeat === 'once') break
   }
   return out
@@ -497,14 +502,15 @@ export function judgeLive(
   }
   const { firedBar } = alert.watch
   if (before === null || (firedBar !== null && bar <= firedBar)) return { fire: false, now }
-  const at = nowMs ?? bar
-  if (
+  // 同域冷却校验：给了墙钟 nowMs 时与 triggeredAt 比；未给 nowMs 时在 K 线开盘时刻域与 firedBar 比。
+  const cooling =
     alert.repeat === 'minute' &&
-    alert.triggeredAt !== null &&
-    alert.triggeredAt >= alert.armedAt &&
-    at - alert.triggeredAt < WATCH_MINUTE_COOLDOWN_MS
-  )
-    return { fire: false, now }
+    (nowMs !== undefined
+      ? alert.triggeredAt !== null &&
+        alert.triggeredAt >= alert.armedAt &&
+        nowMs - alert.triggeredAt < WATCH_MINUTE_COOLDOWN_MS
+      : firedBar !== null && bar - firedBar < WATCH_MINUTE_COOLDOWN_MS)
+  if (cooling) return { fire: false, now }
   const pair: WatchData = {
     times: [before.bar, bar],
     left: [before.left, now.left],
@@ -514,5 +520,7 @@ export function judgeLive(
   }
   if (holdsAt(alert, pair, 1) !== true) return { fire: false, now }
   if (conditionKind(alert.condition) === 'signal') return { fire: before.bar !== bar || before.left === null, now }
+  // 状态类 + repeat=minute：条件持续成立且满冷却、且已进入新的一根（上方 firedBar 守卫），即可再次触发（与 judge.ts 一致）。
+  if (STATES.has(alert.condition) && alert.repeat === 'minute') return { fire: true, now }
   return { fire: !STATES.has(alert.condition) || holdsAt(alert, pair, 0) === false, now }
 }
