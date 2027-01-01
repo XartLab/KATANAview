@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: Drag a horizontal divider to collapse the pane above or below to its header, then drag it back to expand.
+time: 2027-01-02T03:15:46.441637+08:00
