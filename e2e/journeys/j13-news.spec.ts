@@ -381,7 +381,7 @@ test('J13 新闻', async ({ page, lane }, testInfo) => {
       await expect(dialog).toBeHidden()
       await rail.getByRole('button', { name: '让 Agent 总结' }).click()
       const input = page.getByRole('textbox', { name: '给 Agent 的话' })
-      await expect(input).toHaveValue(new RegExp(`^请总结 ${SYMBOL.replace('.', '\\.')}`))
+      await expect(input).toHaveText(new RegExp(`^请总结 ${SYMBOL.replace('.', '\\.')}`))
       const params = { symbol: SYMBOL, market: 'cn', tradeDateFrom: '2026-11-23', tradeDateTo: '2026-11-26' }
       const cite = (key: string) => ({ dataset: 'news.feed', params, key })
       const slots = (name: string) => ({ t: { cite: name, column: 'title', format: 'text' } })
@@ -400,10 +400,12 @@ test('J13 新闻', async ({ page, lane }, testInfo) => {
           },
         ],
       }
-      const typed = await input.inputValue()
-      await input.fill(`${typed}\nreply:\`\`\`katana-brief\n${JSON.stringify(doc)}\n\`\`\``)
+      await input.press('ControlOrMeta+End')
+      await page.keyboard.insertText(`\nreply:\`\`\`katana-brief\n${JSON.stringify(doc)}\n\`\`\``)
       await input.press('Enter')
       await expect(page.locator('[data-brief="range"]')).toContainText('2 句没显示', { timeout: 30_000 })
+      await page.keyboard.press('ControlOrMeta+j')
+      await expect(input).toBeHidden()
       // 新闻面板是作为标签页开在图表那一格里的；图表的标签页名字是品种（不是「图表」），按「同一格里不是新闻的那一页」找。
       await page
         .getByRole('tablist', { name: '格子内的面板' })

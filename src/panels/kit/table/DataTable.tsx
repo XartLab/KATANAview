@@ -17,6 +17,7 @@ import { textOf } from '../../../i18n/text'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { useGridCountTexts } from '../../../ui/grid-texts'
 import { askAgent, isAskAgentKey, panelQuestion } from '../ask-agent'
+import { registerDragSource } from '../agent-drag-source'
 import { resolveColumns } from '../config'
 import { fitWidth, formatSort, parseSort } from './data-table-model'
 import { useRevealRow } from './reveal-row'
@@ -198,6 +199,16 @@ export function DataTable<Row extends object>({
   // 数字列（右对齐）放不下就加宽：量格子里实际的字（scrollWidth 比 clientWidth 宽就是被截了），把列宽写进列设置（同拖宽），
   // 表自己横向滚动。用户拖窄、数字写长了都不截头几位。量的是 DOM，不调列的 text()（有的列取值会去拉行情）。
   const measure = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (!measure.current || !askText) return
+    return registerDragSource(measure.current, (event) => {
+      if (!(event.target instanceof Element)) return null
+      const id = event.target.closest<HTMLElement>('[data-row]')?.dataset.row
+      if (id === undefined) return null
+      const row = rows.find((item) => rowId(item) === id)
+      return row ? askText([row]) : null
+    })
+  }, [askText, rowId, rows])
   const layout: GridColumnLayout[] = resolved.map((column) => {
     const spec = specs.find((item) => item.id === column.id)
     return {

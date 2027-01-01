@@ -13,6 +13,8 @@ import { usePanelHost, type PanelHost } from '../kit/host'
 import type { ChatItem } from './chat-items'
 import { toThreadMessage, type SystemKind } from './chat-messages'
 import { ChatComposer } from './ChatComposer'
+import { panelRefLabel, splitPanelRefs } from './panel-ref-text'
+import { ChatSurface } from './ChatSurface'
 import { ChatTurn } from './ChatTurn'
 import { ConversationContext } from './conversation'
 
@@ -71,6 +73,7 @@ export function ChatThread({
   const host = usePanelHost()
   const [, refreshAlert] = useReducer((n: number) => n + 1, 0)
   const [sending, setSending] = useState(false)
+  const [referenceError, setReferenceError] = useState<string | null>(null)
   const key = JSON.stringify([panelId, backendId, conversation])
   const sendError = savedInputs.get(host.store)?.get(key)?.alert
   const runtime = useExternalStoreRuntime({
@@ -132,7 +135,7 @@ export function ChatThread({
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <ConversationContext value={conversation}>
-        <ThreadPrimitive.Root className="kc-chat">
+        <ChatSurface>
           {welcome && items.length === 0 ? (
             welcome
           ) : (
@@ -151,14 +154,21 @@ export function ChatThread({
                 {sendError}
               </p>
             )}
+            {referenceError && (
+              <p className="kc-chat-error" role="alert">
+                {referenceError}
+              </p>
+            )}
             <ChatComposer
+              conversation={opening ? '' : conversation}
+              onError={setReferenceError}
               placeholder={placeholder}
               waiting={waiting || sending || busy}
               panelId={panelId}
               recipient={recipient}
             />
           </div>
-        </ThreadPrimitive.Root>
+        </ChatSurface>
       </ConversationContext>
     </AssistantRuntimeProvider>
   )
@@ -170,10 +180,41 @@ function MailboxTurn() {
 }
 
 function UserMessage() {
+  const host = usePanelHost()
+  const [error, setError] = useState<string | null>(null)
   return (
     <MessagePrimitive.Root className="kc-chat-user">
       <p>
-        <MessagePrimitive.Parts components={{ Text: ({ text }) => text }} />
+        <MessagePrimitive.Parts
+          components={{
+            Text: ({ text }) =>
+              splitPanelRefs(text).map((seg, i) =>
+                seg.kind === 'text' ? (
+                  seg.text
+                ) : (
+                  <a
+                    key={i}
+                    className="kc-chat-ref"
+                    aria-description={seg.ref.snapshot}
+                    href="#"
+                    onClick={(event) => {
+                      event.preventDefault()
+                      void host
+                        .revealWidget(seg.ref.workspaceId, seg.ref.widgetId, seg.ref.kind)
+                        .then((result) => setError(result.ok ? null : result.message))
+                    }}
+                  >
+                    {panelRefLabel(seg.ref)}
+                  </a>
+                ),
+              ),
+          }}
+        />
+        {error && (
+          <span role="alert" className="kc-chat-error">
+            {error}
+          </span>
+        )}
       </p>
     </MessagePrimitive.Root>
   )

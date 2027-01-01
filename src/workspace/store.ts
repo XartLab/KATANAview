@@ -1668,19 +1668,49 @@ export function createConsoleController(
     return result.id ? { ok: true, id: result.id } : ok()
   }
 
+  // 会话是这个工作台窗口自己的，不占格子，也不随工作区切换、撤销布局一起换。
+  const chat = createStore<{
+    widget: PanelInstance | null
+    visible: boolean
+    position: 'left' | 'right' | { x: number; y: number }
+    dragging: boolean
+  }>({ widget: null, visible: false, position: 'right', dragging: false })
+  const openChat = (dragSide?: 'left' | 'right') => {
+    let widget = chat.state.widget ?? newInstance('aliceSession')
+    if (widget.config.settings.view === 'history')
+      widget = { ...widget, config: { ...widget.config, settings: { ...widget.config.settings, view: '' } } }
+    chat.setState((current) => ({
+      widget,
+      visible: true,
+      // 对侧只是从隐藏状态拖开时的落点，已在桌面上的窗口不让位。
+      position: !current.visible && dragSide ? dragSide : current.position,
+      dragging: dragSide !== undefined,
+    }))
+    return widget.id
+  }
+  const hideChat = () => chat.setState((current) => ({ ...current, visible: false, dragging: false }))
+  const setChat = (widget: PanelInstance, action: Extract<PanelAction, { type: 'set' }>) => {
+    const config = setSetting(specFor('aliceSession'), widget.config, action.key, action.value)
+    if (typeof config === 'string') return fail(config)
+    chat.setState((current) => ({ ...current, widget: { ...widget, config } }))
+    return ok()
+  }
+
   const panelAction = (widgetId: string, action: PanelAction, by?: AgentWriter): ActionResult =>
-    // 页签上的灯只认工作台自己的事件源（#2291）：Agent 要提醒人，走它自己的对话与收件箱。
-    by && action.type === 'attention'
-      ? fail(t`Agent 不能给页签点灯`)
-      : by && action.type === 'quickTrade'
-        ? fail(t`Agent 不能下单：只能给出建议，由人确认后下`)
-        : action.type === 'whiteboard'
-          ? asAgent(by, findWidget(store.state.workspace, widgetId)?.workspace.id, () =>
-              whiteboardAction(widgetId, action, by),
-            )
-          : asAgent(by, findWidget(store.state.workspace, widgetId)?.workspace.id, () =>
-              recordedPanelAction(widgetId, action),
-            )
+    !by && action.type === 'set' && chat.state.widget?.id === widgetId
+      ? setChat(chat.state.widget, action)
+      : // 页签上的灯只认工作台自己的事件源（#2291）：Agent 要提醒人，走它自己的对话与收件箱。
+        by && action.type === 'attention'
+        ? fail(t`Agent 不能给页签点灯`)
+        : by && action.type === 'quickTrade'
+          ? fail(t`Agent 不能下单：只能给出建议，由人确认后下`)
+          : action.type === 'whiteboard'
+            ? asAgent(by, findWidget(store.state.workspace, widgetId)?.workspace.id, () =>
+                whiteboardAction(widgetId, action, by),
+              )
+            : asAgent(by, findWidget(store.state.workspace, widgetId)?.workspace.id, () =>
+                recordedPanelAction(widgetId, action),
+              )
 
   const applyPanelAction = (widgetId: string, action: PanelAction, scriptChange?: ScriptChange): ActionResult => {
     const found = findWidget(store.state.workspace, widgetId)
@@ -3127,6 +3157,7 @@ export function createConsoleController(
     },
     /** 打开或聚焦某种面板（面板里的「去某某面板」链接用）：已有的切过去，没有就加到当前窗格。结果的 id 是那个面板（报告格子接着改它的设置，#662）。 */
     showPanel: (kind: string): ActionResult => {
+      if (kind === 'aliceSession') return { ok: true, id: openChat() }
       if (!isPanelKind(kind)) return fail(t`没有这种面板`)
       const id = focusOrAddWidget(kind)
       return id === null ? fail(t`放不下：这个窗格的标签满了，先关掉一个标签再试`) : { ok: true, id }
@@ -3270,18 +3301,38 @@ export function createConsoleController(
       postReveal(id)
       return { ok: true, id }
     },
-    /**
-     * 问 Agent（#786）：把选区追加到当前会话的输入框；只有用户点「新对话」或从历史里打开另一条才换会话。
-     */
-    askAgent: (text: string | null, source?: string): ActionResult => {
-      const target = focusOrAddWidget('aliceSession')
-      if (target === null) return fail(t`放不下：这个窗格的标签满了`)
-      if (findWidget(store.state.workspace, target)?.widget.config.settings.view === 'history') {
-        const back = panelAction(target, { type: 'set', key: 'view', value: '' })
-        if (!back.ok) return back
+    chat,
+    openChat,
+    hideChat,
+    revealWidget: async (workspaceId: string, widgetId: string, kind: string): Promise<ActionResult> => {
+      const locate = () => {
+        const workspace = store.state.workspace.workspaces.find((w) => w.id === workspaceId)
+        const pane = workspace?.layout.panes.find((p) => p.widgets.some((w) => w.id === widgetId && w.kind === kind))
+        if (!workspace || !pane) return null
+        return { pane, index: pane.widgets.findIndex((w) => w.id === widgetId), max: workspace.layout.maximizedPaneId }
       }
-      if (text === null) return ok()
-      postDraft(target, text, source ?? null)
+      if (!locate()) return fail(t`面板不存在`)
+      if (store.state.workspace.activeWorkspaceId !== workspaceId) {
+        const switched = await requestWorkspace(workspaceId)
+        if (!switched.ok) return switched
+      }
+      const target = locate()
+      if (!target) return fail(t`面板不存在`)
+      const { pane, index, max } = target
+      update((current) =>
+        selectPaneWidget(
+          max && max !== pane.id ? togglePaneMaximize(current, workspaceId, max) : current,
+          workspaceId,
+          pane.id,
+          index,
+        ),
+      )
+      hideChat()
+      return ok()
+    },
+    askAgent: (text: string | null, source?: string): ActionResult => {
+      const id = openChat()
+      if (text !== null) postDraft(id, text, source ?? null)
       return ok()
     },
     /**
@@ -3289,8 +3340,11 @@ export function createConsoleController(
      * 格子已经太多切不开时放进同一格当一个新标签。设置先过新面板自己的校验，有一项不合法就不开。结果的 id 是新面板。
      */
     placePanel: (besideId: string, kind: PanelKind, settings: Settings = {}): ActionResult => {
-      const found = findWidget(store.state.workspace, besideId)
-      if (!found) return fail(t`面板不存在`)
+      const floating = chat.state.widget?.id === besideId
+      const workspace = floating
+        ? activeWorkspace(store.state.workspace)
+        : findWidget(store.state.workspace, besideId)?.workspace
+      if (!workspace) return fail(t`面板不存在`)
       if (!isPanelKind(kind)) return fail(t`没有这种面板`)
       const spec = specFor(kind)
       let instance = newInstance(kind)
@@ -3299,8 +3353,10 @@ export function createConsoleController(
         if (typeof config === 'string') return fail(config)
         instance = { ...instance, config }
       }
-      const workspaceId = found.workspace.id
-      const pane = found.workspace.layout.panes.find((item) => item.widgets.some((widget) => widget.id === besideId))
+      const workspaceId = workspace.id
+      const pane = workspace.layout.panes.find((item) =>
+        floating ? item.id === workspace.layout.focusedPaneId : item.widgets.some((widget) => widget.id === besideId),
+      )
       if (!pane) return fail(t`面板不存在`)
       const placed = updateLayoutRecorded(workspaceId, (current) =>
         placeWidgetBeside(current, workspaceId, pane.id, instance, `p-${crypto.randomUUID()}`),
