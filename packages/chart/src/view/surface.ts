@@ -66,20 +66,46 @@ export function createSurface(
     return { width: Math.max(0, width / dpr), height: Math.max(0, height / dpr), dpr }
   }
 
-  const observer = new ResizeObserver((entries) => {
-    observed = entries[entries.length - 1]?.contentRect
-    const box = entries[entries.length - 1]?.devicePixelContentBoxSize?.[0]
-    const device = box ? { width: box.inlineSize, height: box.blockSize } : undefined
-    resizing = true
-    onResize(device)
-    // 第一帧应用尺寸。下一轮布局没有新的通知，才收回预留的像素。
+  // 指针拖动时两次移动间可能跨过若干帧，停顿不等于松手。分隔线在图表外，监听所属文档。
+  const doc = root.ownerDocument
+  const events = new AbortController()
+  const options = { capture: true, signal: events.signal }
+  let pointer: number | undefined
+  let device: DeviceSize | undefined
+  function release() {
+    pointer = undefined
+    if (resizing) scheduleSettle()
+  }
+  function scheduleSettle() {
     cancelAnimationFrame(settle)
+    if (pointer !== undefined) return
     settle = requestAnimationFrame(() => {
       settle = requestAnimationFrame(() => {
         resizing = false
         if (main.style.width !== '100%') onResize(device)
       })
     })
+  }
+  doc.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (event.isPrimary && event.button === 0) pointer = event.pointerId
+    },
+    options,
+  )
+  const end = (event: PointerEvent) => {
+    if (event.pointerId === pointer) release()
+  }
+  doc.addEventListener('pointerup', end, options)
+  doc.addEventListener('pointercancel', end, options)
+  doc.defaultView?.addEventListener('blur', release, options)
+  const observer = new ResizeObserver((entries) => {
+    observed = entries[entries.length - 1]?.contentRect
+    const box = entries[entries.length - 1]?.devicePixelContentBoxSize?.[0]
+    device = box ? { width: box.inlineSize, height: box.blockSize } : undefined
+    resizing = true
+    onResize(device)
+    scheduleSettle()
   })
   try {
     observer.observe(root, { box: 'device-pixel-content-box' })
@@ -98,6 +124,7 @@ export function createSurface(
     measure,
     dispose() {
       cancelAnimationFrame(settle)
+      events.abort()
       observer.disconnect()
       document.fonts?.removeEventListener?.('loadingdone', onFonts)
       root.remove()
