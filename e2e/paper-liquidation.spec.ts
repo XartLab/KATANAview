@@ -200,10 +200,12 @@ test('到了强平线：全仓、逐仓、断线期间越过都真的强平，�
       rig.fake.refuseConnections(1000)
       rig.fake.dropSockets()
       await ticket.locator('[data-slot="ticket-action"] button').filter({ hasText: '平仓' }).click()
-      // 平仓页的数量跟开仓页分开记（KatanaUI），要单独填
+      // 平仓页的数量跟开仓页分开记（KatanaUI），要单独填；空着点不下单，要说清楚，不留上一笔的回执
+      await ticket.getByRole('button', { name: '平多 · 恢复后成交', exact: true }).click()
+      await expect(ticket).toContainText('没有下单：先填数量')
+      await expect(ticket).not.toContainText('已提交')
       await amount.fill('0.01')
       await ticket.getByRole('button', { name: '平多 · 恢复后成交', exact: true }).click()
-      // 认卖单回执：上一笔开仓的「已提交：买」还留在票据上
       await expect(ticket).toContainText('已提交：卖 0.01')
       await expect(position).toHaveCount(1)
       rig.fake.refuseConnections(0)
