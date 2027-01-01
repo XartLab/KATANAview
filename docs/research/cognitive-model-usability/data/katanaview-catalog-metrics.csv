@@ -1,0 +1,168 @@
+kind,label,source,is_analysis_tool,group_path,menu_depth
+chart,图表,ATAS X,False,top-level,1
+dom,市场深度,ATAS X,False,top-level,1
+smartTape,Smart Tape,ATAS X,False,top-level,1
+bidAskTape,Bid/Ask Tape,ATAS X,False,top-level,1
+allPrices,All Prices,ATAS X,False,top-level,1
+heatmap,热力图,ATAS X,False,top-level,1
+copyTrading,复制交易,ATAS X,False,top-level,1
+accounts,账户,ATAS X,False,表格,2
+positions,仓位,ATAS X,False,表格,2
+orders,订单,ATAS X,False,表格,2
+trades,交易,ATAS X,False,表格,2
+journal,交易日志,ATAS X,False,表格,2
+riskManager,风险管理,ATAS X,False,表格,2
+web,外部小组件,ATAS X,False,top-level,1
+hyperliquid,Hyperliquid 视图,OpenMarket,False,工具,2
+logs,日志,ATAS X,False,工具,2
+help,帮助,KATANA,False,工具,2
+watchlist,自选,OpenMarket,False,面板,2
+symbolDetails,品种详情,KATANA,False,面板,2
+tickerTape,跑马灯,KATANA,False,面板,2
+multiMinute,多股分时,KATANA,False,面板,2
+extensionWidget,扩展部件,KATANA,False,面板,2
+objects,对象树,OpenMarket,False,面板,2
+news,新闻,OpenMarket,False,面板,2
+editor,脚本编辑器,KATANA,False,面板,2
+orderTicket,下单面板,OpenMarket,False,终端,2
+limitUpOrders,打板,KATANA,False,终端,2
+alerts,提醒,OpenMarket,False,终端,2
+orderBook,订单簿,OpenMarket,False,终端,2
+bookDelta,订单簿 Delta,OpenMarket,False,终端,2
+tradesLiquidations,成交与强平,OpenMarket,False,终端,2
+volumeStats,成交量统计,OpenMarket,False,终端,2
+liquidityStats,流动性统计,OpenMarket,False,终端,2
+marketStats,市场统计,OpenMarket,False,终端,2
+depthChart,深度曲线,KATANA,False,终端,2
+analysis:returns-volatility,收益与波动,KATANA,True,分析工具,2
+analysis:watchlist-risk,自选的波动与回撤,KATANA,True,分析工具,2
+analysis:watchlist-scatter,强弱象限,KATANA,True,分析工具,2
+analysis:return-histogram,收益分布：当前在哪,KATANA,True,分析工具,2
+analysis:position-calculator,仓位计算器,KATANA,True,分析工具,2
+analysis:session-stats,时段统计,KATANA,True,分析工具,2
+rebalanceDesk,再平衡台,KATANA,False,组合,2
+analysis,分析组件,KATANA,False,研究,2
+screener,筛选器,KATANA,False,研究,2
+scriptScreener,脚本扫描,KATANA,False,研究,2
+fundamentals,基本面,KATANA,False,研究,2
+analysis:cn-indices,A 股指数,KATANA,True,A 股,2
+analysis:cn-market-breadth,市场宽度,KATANA,True,A 股,2
+analysis:cn-market-stats,大盘指标,KATANA,True,A 股,2
+analysis:cn-market-trend,趋势强度,KATANA,True,A 股,2
+analysis:cn-market-pulse,市场全景,KATANA,True,A 股,2
+analysis:cn-focus-today,今天看什么,KATANA,True,A 股,2
+analysis:cn-prev-today,昨天涨停的,KATANA,True,A 股,2
+analysis:cn-recap-head,收盘一览,KATANA,True,A 股,2
+analysis:cn-desk-pulse,全景与情绪,KATANA,True,A 股,2
+analysis:cn-breadth-distribution,涨跌分布,KATANA,True,A 股,2
+analysis:cn-breadth-day,涨跌分布（按日）,KATANA,True,A 股,2
+analysis:cn-limit-ladder,涨停梯队,KATANA,True,A 股,2
+analysis:cn-ladder-groups,连板梯队,KATANA,True,A 股,2
+analysis:cn-theme-pool,最强题材,KATANA,True,A 股,2
+analysis:cn-seal-times,封板时点分布,KATANA,True,A 股,2
+analysis:cn-fear-greed,恐贪指数,KATANA,True,A 股,2
+analysis:cn-quotes,行情明细,KATANA,True,A 股,2
+analysis:cn-limit-pools,涨停池,KATANA,True,A 股,2
+analysis:cn-seal-book,封板盘口,KATANA,True,A 股,2
+analysis:cn-hot-boards,热门板块,KATANA,True,A 股,2
+analysis:cn-market-changes,盘中异动,KATANA,True,A 股,2
+analysis:cn-dragon-tiger,龙虎榜,KATANA,True,A 股,2
+analysis:cn-dragon-tiger-traders,龙虎榜席位榜,KATANA,True,A 股,2
+analysis:cn-dragon-tiger-seats,龙虎榜席位,KATANA,True,A 股,2
+analysis:cn-dragon-tiger-top,龙虎榜 Top5,KATANA,True,A 股,2
+analysis:cn-dragon-tiger-seat-view,龙虎榜席位透视,KATANA,True,A 股,2
+analysis:cn-fund-flow,资金流向,KATANA,True,A 股,2
+analysis:cn-stock-flow,个股资金,KATANA,True,A 股,2
+analysis:cn-popularity,人气榜,KATANA,True,A 股,2
+analysis:cn-soaring,飙升榜,KATANA,True,A 股,2
+analysis:cn-intraday,分时,KATANA,True,A 股,2
+analysis:cn-news,大盘直播,KATANA,True,A 股,2
+analysis:cn-gainers,涨幅榜,KATANA,True,A 股,2
+analysis:cn-losers,跌幅榜,KATANA,True,A 股,2
+analysis:cn-amount,成交额榜,KATANA,True,A 股,2
+analysis:cn-turnover,换手榜,KATANA,True,A 股,2
+analysis:cn-market-strip,市场状态,KATANA,True,A 股,2
+analysis:cn-themes,题材热点,KATANA,True,A 股,2
+analysis:cn-theme-rotation,题材轮动,KATANA,True,A 股,2
+analysis:cn-board-rank,板块排行,KATANA,True,A 股,2
+analysis:cn-limit-up-feed,最新涨停,KATANA,True,A 股,2
+analysis:cn-resealed,回封,KATANA,True,A 股,2
+analysis:cn-broken-drop,炸板回落,KATANA,True,A 股,2
+analysis:cn-speed-up,涨速,KATANA,True,A 股,2
+analysis:cn-speed-down,跌速,KATANA,True,A 股,2
+analysis:cn-rocket-changes,拉升异动,KATANA,True,A 股,2
+analysis:cn-dive-changes,跳水异动,KATANA,True,A 股,2
+analysis:cn-sector-map,行业云图,KATANA,True,A 股,2
+analysis:cn-concept-map,概念云图,KATANA,True,A 股,2
+analysis:cn-big-orders,大单异动,KATANA,True,A 股,2
+analysis:cn-overseas,隔夜外盘,KATANA,True,A 股,2
+analysis:cn-global-indices,全球指数,KATANA,True,A 股,2
+analysis:cn-futures,期货涨幅,KATANA,True,A 股,2
+analysis:cn-futures-oi,期指持仓,KATANA,True,A 股,2
+analysis:cn-announcements,公告与增减持,KATANA,True,A 股,2
+analysis:cn-reminders,今日重要提醒,KATANA,True,A 股,2
+analysis:cn-events,A 股事件日历,KATANA,True,A 股,2
+analysis:cn-auction,竞价,KATANA,True,A 股,2
+analysis:cn-auction-score,竞价评分,KATANA,True,A 股,2
+analysis:cn-sentiment-history,情绪走势,KATANA,True,A 股,2
+analysis:cn-market-phase,情绪周期,KATANA,True,A 股,2
+analysis:cn-mainline,市场主线,KATANA,True,A 股,2
+analysis:cn-day-ladder,日线梯队,KATANA,True,A 股,2
+analysis:cn-board-rank-rotation,板块涨幅轮动,KATANA,True,A 股,2
+analysis:cn-theme-members,题材成分,KATANA,True,A 股,2
+analysis:cn-abnormal-edge,异动边缘,KATANA,True,A 股,2
+analysis:cn-daily-digest,每日数据汇总,KATANA,True,A 股,2
+analysis:cn-close-compare,今昨对比,KATANA,True,A 股,2
+analysis:cn-market-regime,环境总览,KATANA,True,A 股,2
+analysis:cn-regime-trend,环境走势,KATANA,True,A 股,2
+analysis:cn-regime-ladder,梯队五项,KATANA,True,A 股,2
+analysis:cn-regime-phases,阶段规律,KATANA,True,A 股,2
+analysis:cn-similar-days,历史上类似的日子,KATANA,True,A 股,2
+analysis:cn-period-rank,区间涨跌,KATANA,True,A 股,2
+analysis:cn-rps,RPS 强度,KATANA,True,A 股,2
+analysis:cn-new-high,百日新高,KATANA,True,A 股,2
+analysis:cn-bull-history,历史牛股,KATANA,True,A 股,2
+analysis:cn-sina-boards,新浪板块,KATANA,True,A 股,2
+analysis:cn-board-members,板块成分,KATANA,True,A 股,2
+analysis:cn-index-day,当日盘面,KATANA,True,A 股,2
+analysis:cn-index-daily,日 K,KATANA,True,A 股,2
+analysis:cn-index-intraday,分时（按日）,KATANA,True,A 股,2
+analysis:cn-index-compare,分时对比,KATANA,True,A 股,2
+analysis:cn-hot-overview,热点概览,KATANA,True,A 股,2
+analysis:cn-earning-effect,赚钱效应,KATANA,True,A 股,2
+analysis:cn-strength,强弱对比,KATANA,True,A 股,2
+analysis:cn-short-term,短线情绪,KATANA,True,A 股,2
+analysis:cn-review-regime,市场环境,KATANA,True,A 股,2
+analysis:cn-top-concepts,前三概念,KATANA,True,A 股,2
+analysis:cn-real-heat,市场真实热度,KATANA,True,A 股,2
+analysis:cn-board-rotation,板块盘中轮动,KATANA,True,A 股,2
+analysis:cn-money-shift,资金轮动,KATANA,True,A 股,2
+analysis:cn-day-trails,主线,KATANA,True,A 股,2
+analysis:cn-ladder-replay,连板回放,KATANA,True,A 股,2
+analysis:cn-board-quadrant,板块强弱图,KATANA,True,A 股,2
+analysis:cn-next-seal,明日连板概率,KATANA,True,A 股,2
+analysis:cn-auction-hold,涨停留存,KATANA,True,A 股,2
+analysis:cn-near-limit,临近涨停,KATANA,True,A 股,2
+analysis:cn-theme-lanes,题材龙头,KATANA,True,A 股,2
+analysis:cn-seal-outcome,打板盈亏,KATANA,True,A 股,2
+analysis:cn-limit-up-list,涨停明细,KATANA,True,A 股,2
+analysis:cn-board-strength,概念强度,KATANA,True,A 股,2
+analysis:cn-formula-screen,选股公式,KATANA,True,A 股,2
+analysis:cn-financials,财务分析,KATANA,True,A 股,2
+analysis:cn-technical-rating,技术评级,KATANA,True,A 股,2
+analysis:cn-limit-desk,题材涨停,KATANA,True,A 股,2
+analysis:cn-turnover-forecast,预测成交,KATANA,True,A 股,2
+analysis:cn-key-news,重点资讯,KATANA,True,A 股,2
+analysis:cn-minute-signals,分钟信号,KATANA,True,A 股,2
+backtest,图表脚本回测,KATANA,False,量化,2
+replayTrading,回放交易,KATANA,False,量化,2
+today,今天怎么样,KATANA,False,量化,2
+riskBoard,风险看板,KATANA,False,量化,2
+factorResearch,因子研究,KATANA,False,量化,2
+runCenter,运行中心,KATANA,False,量化,2
+cnWatchRules,A 股异动规则,KATANA,False,量化,2
+whiteboard,研究白板,KATANA,False,量化,2
+inbox,收件箱,KATANA,False,量化,2
+dataStatus,数据,KATANA,False,量化,2
+aliceSession,会话,KATANA,False,OpenAlice,2
+decisionQueue,决策队列,KATANA,False,OpenAlice,2

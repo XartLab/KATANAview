@@ -1,0 +1,448 @@
+{
+  "source": "Extracted programmatically from KATANAview repository source files (src/)",
+  "catalog": {
+    "total_catalog_entries": 167,
+    "unique_panel_kinds": 52,
+    "analysis_tool_shortcuts": 115,
+    "distinct_widget_entries": 52,
+    "top_level_menu_rows": 18,
+    "top_level_entries": [
+      "item:chart",
+      "item:dom",
+      "item:smartTape",
+      "item:bidAskTape",
+      "item:allPrices",
+      "item:heatmap",
+      "item:copyTrading",
+      "group:表格",
+      "item:web",
+      "group:工具",
+      "group:面板",
+      "group:终端",
+      "group:分析工具",
+      "group:组合",
+      "group:研究",
+      "group:A 股",
+      "group:量化",
+      "group:OpenAlice"
+    ],
+    "max_menu_depth": 2,
+    "by_top_group": {
+      "top-level": 8,
+      "表格": 6,
+      "工具": 3,
+      "面板": 8,
+      "终端": 10,
+      "分析工具": 6,
+      "组合": 1,
+      "研究": 4,
+      "A 股": 109,
+      "量化": 10,
+      "OpenAlice": 2
+    },
+    "by_source": {
+      "ATAS X": 15,
+      "OpenMarket": 12,
+      "KATANA": 140
+    },
+    "by_depth": {
+      "1": 8,
+      "2": 159
+    }
+  },
+  "hotkeys": {
+    "total_hotkeys": 105,
+    "by_scope": {
+      "global": 9,
+      "workspace": 2,
+      "panel": 1,
+      "chart": 63,
+      "paneTabs": 2,
+      "watchlist": 6,
+      "tape": 1,
+      "dom": 9,
+      "heatmap": 2,
+      "table": 5,
+      "request": 1,
+      "preview": 4
+    }
+  },
+  "css_and_constants": {
+    "topbar_control_height_px": 28,
+    "settings_nav_width_px": 200,
+    "settings_item_height_px": 32,
+    "panel_tool_height_px": 28,
+    "panel_more_min_width_px": 24,
+    "panel_caret_min_width_px": 20,
+    "panel_group_min_width_px": 28,
+    "timeframe_pop_width_px": 216,
+    "estop_hold_ms": 2000,
+    "max_workspaces": 8,
+    "max_panes": 20,
+    "max_widgets_per_pane": 8,
+    "max_pinned_tools": 6
+  },
+  "architecture_flags": {
+    "run_center_button_has_live_badge": false,
+    "global_estop_hidden_when_idle": true,
+    "alert_toasts_subscribes_engine_stop": false,
+    "alert_toasts_subscribes_lost_stops": true,
+    "alert_toasts_subscribes_liquidations": true,
+    "alert_toasts_subscribes_order_failures": true,
+    "live_account_confirms_by_default_when_threshold_empty": true,
+    "paper_account_zero_confirm_by_default": true,
+    "trade_lock_single_click_no_confirm": true,
+    "pinned_tool_badges_default_off": true,
+    "built_in_workspace_templates_count": 13
+  },
+  "default_layout_1920x1080": {
+    "viewport": {
+      "width": 1920,
+      "height": 1080
+    },
+    "topbar_height_px": 36,
+    "default_pinned_tools": [],
+    "visible_topbar_controls_default": 10,
+    "topbar_controls": [
+      {
+        "id": "main_menu",
+        "label": "K/ 菜单",
+        "x": 8,
+        "y": 4,
+        "w": 36,
+        "h": 28,
+        "always_visible": true
+      },
+      {
+        "id": "workspace_tab_1",
+        "label": "行情首页",
+        "x": 48,
+        "y": 4,
+        "w": 110,
+        "h": 32,
+        "always_visible": true
+      },
+      {
+        "id": "add_menu",
+        "label": "+ 添加面板",
+        "x": 166,
+        "y": 4,
+        "w": 28,
+        "h": 28,
+        "always_visible": true
+      },
+      {
+        "id": "workspace_quick_menu",
+        "label": "工作区快切",
+        "x": 198,
+        "y": 4,
+        "w": 28,
+        "h": 28,
+        "always_visible": true
+      },
+      {
+        "id": "run_center_btn",
+        "label": "运行中心",
+        "x": 1570,
+        "y": 4,
+        "w": 88,
+        "h": 28,
+        "always_visible": true,
+        "has_live_status_badge": false
+      },
+      {
+        "id": "dock_book_btn",
+        "label": "拆分盘口",
+        "x": 1662,
+        "y": 4,
+        "w": 76,
+        "h": 28,
+        "always_visible": true
+      },
+      {
+        "id": "dock_sync_btn",
+        "label": "联动",
+        "x": 1742,
+        "y": 4,
+        "w": 72,
+        "h": 28,
+        "always_visible": true
+      },
+      {
+        "id": "layout_menu_btn",
+        "label": "布局",
+        "x": 1818,
+        "y": 4,
+        "w": 32,
+        "h": 28,
+        "always_visible": true
+      },
+      {
+        "id": "sound_toggle_btn",
+        "label": "声音",
+        "x": 1854,
+        "y": 4,
+        "w": 28,
+        "h": 28,
+        "always_visible": true
+      },
+      {
+        "id": "trade_lock_btn",
+        "label": "交易锁",
+        "x": 1886,
+        "y": 4,
+        "w": 28,
+        "h": 28,
+        "always_visible": true
+      }
+    ],
+    "panes": [
+      {
+        "id": "p1",
+        "widgets": [
+          "chart"
+        ],
+        "active_widget": "chart",
+        "hidden_widgets": [],
+        "link_group": "A",
+        "x": 0,
+        "y": 36,
+        "w": 1190,
+        "h": 1044,
+        "cx": 595.0,
+        "cy": 558.0,
+        "area_fraction": 0.6198,
+        "header_h": 28
+      },
+      {
+        "id": "p2",
+        "widgets": [
+          "watchlist"
+        ],
+        "active_widget": "watchlist",
+        "hidden_widgets": [],
+        "link_group": "A",
+        "x": 1190,
+        "y": 36,
+        "w": 730,
+        "h": 271,
+        "cx": 1555.0,
+        "cy": 171.5,
+        "area_fraction": 0.0987,
+        "header_h": 28
+      },
+      {
+        "id": "p3",
+        "widgets": [
+          "symbolDetails"
+        ],
+        "active_widget": "symbolDetails",
+        "hidden_widgets": [],
+        "link_group": "A",
+        "x": 1190,
+        "y": 307,
+        "w": 730,
+        "h": 397,
+        "cx": 1555.0,
+        "cy": 505.5,
+        "area_fraction": 0.1446,
+        "header_h": 28
+      },
+      {
+        "id": "p4",
+        "widgets": [
+          "dom",
+          "accounts"
+        ],
+        "active_widget": "dom",
+        "hidden_widgets": [
+          "accounts"
+        ],
+        "link_group": "A",
+        "x": 1190,
+        "y": 704,
+        "w": 730,
+        "h": 376,
+        "cx": 1555.0,
+        "cy": 892.0,
+        "area_fraction": 0.1369,
+        "header_h": 28
+      }
+    ]
+  },
+  "default_layout_1600x900": {
+    "viewport": {
+      "width": 1600,
+      "height": 900
+    },
+    "topbar_height_px": 36,
+    "default_pinned_tools": [],
+    "visible_topbar_controls_default": 10,
+    "topbar_controls": [
+      {
+        "id": "main_menu",
+        "label": "K/ 菜单",
+        "x": 8,
+        "y": 4,
+        "w": 36,
+        "h": 28,
+        "always_visible": true
+      },
+      {
+        "id": "workspace_tab_1",
+        "label": "行情首页",
+        "x": 48,
+        "y": 4,
+        "w": 110,
+        "h": 32,
+        "always_visible": true
+      },
+      {
+        "id": "add_menu",
+        "label": "+ 添加面板",
+        "x": 166,
+        "y": 4,
+        "w": 28,
+        "h": 28,
+        "always_visible": true
+      },
+      {
+        "id": "workspace_quick_menu",
+        "label": "工作区快切",
+        "x": 198,
+        "y": 4,
+        "w": 28,
+        "h": 28,
+        "always_visible": true
+      },
+      {
+        "id": "run_center_btn",
+        "label": "运行中心",
+        "x": 1250,
+        "y": 4,
+        "w": 88,
+        "h": 28,
+        "always_visible": true,
+        "has_live_status_badge": false
+      },
+      {
+        "id": "dock_book_btn",
+        "label": "拆分盘口",
+        "x": 1342,
+        "y": 4,
+        "w": 76,
+        "h": 28,
+        "always_visible": true
+      },
+      {
+        "id": "dock_sync_btn",
+        "label": "联动",
+        "x": 1422,
+        "y": 4,
+        "w": 72,
+        "h": 28,
+        "always_visible": true
+      },
+      {
+        "id": "layout_menu_btn",
+        "label": "布局",
+        "x": 1498,
+        "y": 4,
+        "w": 32,
+        "h": 28,
+        "always_visible": true
+      },
+      {
+        "id": "sound_toggle_btn",
+        "label": "声音",
+        "x": 1534,
+        "y": 4,
+        "w": 28,
+        "h": 28,
+        "always_visible": true
+      },
+      {
+        "id": "trade_lock_btn",
+        "label": "交易锁",
+        "x": 1566,
+        "y": 4,
+        "w": 28,
+        "h": 28,
+        "always_visible": true
+      }
+    ],
+    "panes": [
+      {
+        "id": "p1",
+        "widgets": [
+          "chart"
+        ],
+        "active_widget": "chart",
+        "hidden_widgets": [],
+        "link_group": "A",
+        "x": 0,
+        "y": 36,
+        "w": 992,
+        "h": 864,
+        "cx": 496.0,
+        "cy": 468.0,
+        "area_fraction": 0.62,
+        "header_h": 28
+      },
+      {
+        "id": "p2",
+        "widgets": [
+          "watchlist"
+        ],
+        "active_widget": "watchlist",
+        "hidden_widgets": [],
+        "link_group": "A",
+        "x": 992,
+        "y": 36,
+        "w": 608,
+        "h": 225,
+        "cx": 1296.0,
+        "cy": 148.5,
+        "area_fraction": 0.099,
+        "header_h": 28
+      },
+      {
+        "id": "p3",
+        "widgets": [
+          "symbolDetails"
+        ],
+        "active_widget": "symbolDetails",
+        "hidden_widgets": [],
+        "link_group": "A",
+        "x": 992,
+        "y": 261,
+        "w": 608,
+        "h": 328,
+        "cx": 1296.0,
+        "cy": 425.0,
+        "area_fraction": 0.1443,
+        "header_h": 28
+      },
+      {
+        "id": "p4",
+        "widgets": [
+          "dom",
+          "accounts"
+        ],
+        "active_widget": "dom",
+        "hidden_widgets": [
+          "accounts"
+        ],
+        "link_group": "A",
+        "x": 992,
+        "y": 589,
+        "w": 608,
+        "h": 311,
+        "cx": 1296.0,
+        "cy": 744.5,
+        "area_fraction": 0.1368,
+        "header_h": 28
+      }
+    ]
+  }
+}
