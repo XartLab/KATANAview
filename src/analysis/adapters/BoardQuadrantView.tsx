@@ -237,7 +237,7 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
         )}
         <span className="kc-br-spacer" />
         {at !== null && !playing && (
-          <button type="button" className="kc-dt-now" onClick={() => setAt(null)}>{t`回到最新`}</button>
+          <button type="button" className="kc-daytape-now" onClick={() => setAt(null)}>{t`回到最新`}</button>
         )}
         <ReplayButton
           playing={playing}
