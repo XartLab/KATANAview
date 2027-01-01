@@ -14,6 +14,8 @@ const { WebSocketServer } = createRequire(new URL('../packages/service/package.j
   WebSocketServer: new (options: { server: Server }) => Sockets
 }
 
+const FRAMES = 60
+
 let browser: Browser
 let http: Server
 const pages: string[] = []
@@ -22,9 +24,9 @@ beforeAll(async () => {
   http = createServer((req, res) =>
     res.setHeader('content-type', 'text/html; charset=utf-8').end(pages[Number(req.url?.slice(1))] ?? ''),
   )
-  // 一连上就连发三帧数据。
+  // 一连上就连发一串：数据帧要晚到，夹在中间的收尾帧不用，先后仍要原样。
   new WebSocketServer({ server: http }).on('connection', (socket) => {
-    for (const n of [1, 2, 3]) socket.send(JSON.stringify({ type: 'data', n }))
+    for (let n = 1; n <= FRAMES; n++) socket.send(JSON.stringify({ type: n % 3 ? 'data' : 'end', n }))
   })
   await new Promise<void>((done) => http.listen(0, '127.0.0.1', done))
 })
@@ -98,13 +100,13 @@ describe('慢网', () => {
       async (page, open) => {
         await wire(page, SLOW_MS)
         await open()
-        await page.waitForFunction(() => (window as unknown as { got?: unknown[] }).got?.length === 3)
+        await page.waitForFunction(() => (window as unknown as { got?: unknown[] }).got?.length === 60)
         return page.evaluate(() => (window as unknown as { got: [number, number][] }).got)
       },
     )
-    expect(times.map(([n]) => n)).toEqual([1, 2, 3])
+    expect(times.map(([n]) => n)).toEqual(Array.from({ length: FRAMES }, (_, i) => i + 1))
     expect(times[0][1]).toBeGreaterThan(SLOW_MS - 200)
-    expect(times[2][1] - times[0][1]).toBeLessThan(1000)
+    expect(times[FRAMES - 1][1] - times[0][1]).toBeLessThan(1000)
   })
 
   it('等的时候一片空白会红；数据到了还在转也会红；正常的不红', async () => {

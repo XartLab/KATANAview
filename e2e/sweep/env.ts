@@ -157,14 +157,22 @@ export async function wire(page: Page, delay = 0) {
     const server = socket.connectToServer()
     state.opened++
     live.add(socket)
-    let last = 0
+    // 一条队列按到的先后放行。每帧各开一个定时器不行：到点的先后不保证，帧一乱，界面收到的就是拼坏的数据。
+    const queue: { message: string | Buffer; due: number }[] = []
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const pump = () => {
+      timer = undefined
+      while (queue.length && queue[0].due <= Date.now()) {
+        const { message } = queue.shift()!
+        if (live.has(socket)) socket.send(message)
+      }
+      if (queue.length) timer = setTimeout(pump, queue[0].due - Date.now())
+    }
     server.onMessage((message) => {
-      const now = Date.now()
       const late = delay > 0 && typeof message === 'string' && /"type":\s*"data"/.test(message)
       if (late) state.delayed++
-      last = Math.max(last, late ? now + delay : now)
-      if (last <= now) return socket.send(message)
-      setTimeout(() => live.has(socket) && socket.send(message), last - now)
+      queue.push({ message, due: Date.now() + (late ? delay : 0) })
+      if (!timer) pump()
     })
     socket.onClose(() => {
       live.delete(socket)

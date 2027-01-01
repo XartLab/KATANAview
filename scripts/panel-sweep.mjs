@@ -33,11 +33,12 @@ export function prepareSweepOutputDir(outDir, defaultOutDir = DEFAULT_SWEEP_OUT)
 }
 
 /**
- * 默认跑的检查。没进来的四项写 --checks 单独跑，依据是 2027-01-01 本机全量（161 个面板）：
+ * 默认跑的检查。没进来的五项写 --checks 单独跑，依据是 2027-01-01 本机全量（161 个面板）：
  * - interrupt（动画中途反向）：一个面板超过 4 分钟，试的 6 个面板每个都报，没核出一个真问题；
  * - skeleton-match：报的 22 处都是拿居中的加载圈跟表格比，产品里没有它要查的骨架；
  * - style-cost：报的是总共几毫秒里的占比，量级小到不影响操作。
- * - delayed-layout-shift（服务延迟 500ms 再看跳动）：26 个面板里 25 个 layout-shift 已经报了，同一个提交两次还有 5 个对不上。
+ * - delayed-layout-shift（服务延迟 500ms 再看跳动）：26 个面板里 25 个 layout-shift 已经报了，同一个提交两次还有 5 个对不上；
+ * - reconnect（服务断开再连）：CI 全量两次，一处都没查出来，每个面板多花约 10 秒。
  */
 export const DEFAULT_CHECKS = [
   'measure',
@@ -48,7 +49,6 @@ export const DEFAULT_CHECKS = [
   'a11y-tree',
   'dead-buttons',
   'slow',
-  'reconnect',
 ]
 const BASELINE_BRANCH = 'autocheck-baseline'
 // PR 上最多查几个面板。依据见 docs/contributing/testing.md「前端自动检查」。
