@@ -21,6 +21,7 @@ import { useTrading, type TradingState } from '../kit/order/use-trading'
 import { PanelState } from '../kit/PanelState'
 import { startReplayFromPanel } from '../kit/replay/start-replay'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
+import { useLocalServiceDisconnected } from '../kit/use-service-down'
 import { useTopOfBook } from '../kit/symbol/use-top-of-book'
 import type { PanelContext } from '../kit/types'
 import { formatDateTimeOrDash } from '../ledger-tables/journal-view'
@@ -86,6 +87,7 @@ function NoAccount({ ctx, trading }: { ctx: PanelContext; trading: TradingState 
   const venues = useSelector(host.execution.store, (state) => state.venues)
   const storage = useSelector(host.execution.store, (state) => state.storage.state)
   const syncing = useAccountsSyncing()
+  const serviceDown = useLocalServiceDisconnected()
   const entry = tradeEntry(trading.connected, venues, storage)
   const resolved = useResolvedSymbol(ctx.instance.symbol ?? null)
   const market =
@@ -93,6 +95,12 @@ function NoAccount({ ctx, trading }: { ctx: PanelContext; trading: TradingState 
   const paperMarket = market === 'crypto' ? market : null
   // 账户还没读回来：不说「没有账户」，等读完再定
   if (syncing && !trading.replaying) return <PanelState title={t`正在同步账户…`} />
+  if (serviceDown && !trading.replaying)
+    return (
+      <PanelState title={t`本机服务断了`}>
+        <p>{t`正在重连本机服务，连上后自动恢复。`}</p>
+      </PanelState>
+    )
   return (
     <PanelState
       title={trading.replaying ? t`还没有回放账户` : t`没有能下单的账户`}
@@ -165,10 +173,20 @@ function ExchangeTicket({ ctx, trading, account, choices }: TicketRouteProps) {
   const symbol = ctx.instance.symbol
   const now = useNow(60_000, clockNow)
   const resolved = useResolvedSymbol(symbol)
+  const serviceDown = useLocalServiceDisconnected()
   const traded = useTradeQuote(symbol, resolved.state === 'ready' ? resolved.source : null)
-  const book = useTopOfBook(resolved.state === 'ready' ? resolved.feed : null, symbol)
+  const book = useTopOfBook(
+    resolved.state === 'ready' && !serviceDown && traded.lostAt === null ? resolved.feed : null,
+    symbol,
+  )
   const opening = useSelector(usePanelHost().store, (state) => state.openingSymbols?.get(ctx.instance.id))
   if (!symbol && opening === 'pending') return <PanelState title={t`正在连接行情…`} />
+  if (resolved.state === 'serviceDown' || (serviceDown && resolved.state !== 'ready'))
+    return (
+      <PanelState title={t`本机服务断了`}>
+        <p>{t`正在重连本机服务，连上后自动恢复。`}</p>
+      </PanelState>
+    )
   if (!symbol || resolved.state !== 'ready')
     return (
       <PanelState
@@ -199,7 +217,8 @@ function ExchangeTicket({ ctx, trading, account, choices }: TicketRouteProps) {
       : instrument.product !== 'spot' && account.venue?.level === '1'
         ? t`这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。`
         : null)
-  const live = traded.quote
+  const ticketTrading = serviceDown ? { ...trading, connected: false } : trading
+  const live = serviceDown ? null : traded.quote
   const last = live ? String(live.last) : null
   const noPrice = last === null ? noPriceText(traded.lostAt) : null
   const ashare =
@@ -215,7 +234,7 @@ function ExchangeTicket({ ctx, trading, account, choices }: TicketRouteProps) {
         onMethod={change}
         key={ticketKey(account.id, symbol)}
         ctx={ctx}
-        trading={trading}
+        trading={ticketTrading}
         account={account}
         choices={choices}
         instrument={symbol}
@@ -248,7 +267,7 @@ function ExchangeTicket({ ctx, trading, account, choices }: TicketRouteProps) {
       }
       key={ticketKey(account.id, symbol)}
       ctx={ctx}
-      trading={trading}
+      trading={ticketTrading}
       account={account}
       choices={choices}
       instrument={symbol}

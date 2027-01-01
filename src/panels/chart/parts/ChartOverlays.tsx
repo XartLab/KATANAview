@@ -14,6 +14,7 @@ import type { PanelContext } from '../../kit/types'
 import { priceAxisEntries, secondaryAxisEntries } from '../appearance/price-scale'
 import { timeAxisEntries } from '../appearance/time-axis-menu'
 import { contextEntries } from '../context-menu'
+import type { ChartFeedDisconnect } from '../hud/feed-state'
 import { liveDrawings, selectedDrawings } from '../drawings/chart-drawings'
 import { ALL_DRAWING_TOOLS, GLYPH_TOOLS, placementHint } from '../drawings/drawings'
 import type { Armed } from '../drawings/drawing-rail/rail-contract'
@@ -38,6 +39,7 @@ export interface ChartOverlaysProps {
   readonly timeBars: boolean
   readonly resolved: ResolvedSymbol
   readonly source: DataSource | null
+  readonly disconnect?: ChartFeedDisconnect | null
   readonly panes: readonly PaneInfo[]
   readonly onArm: (next: Armed) => void
   readonly onToolDone: () => void
@@ -53,6 +55,7 @@ export function ChartOverlays({
   timeBars,
   resolved,
   source,
+  disconnect,
   panes,
   onArm,
   onToolDone,
@@ -113,7 +116,7 @@ export function ChartOverlays({
         </PanelState>
       ) : null}
       {live && resolved.state === 'ready' && status?.state === 'ready' && <IntradayLimit ctx={ctx} />}
-      {live && <ChartBadges ctx={ctx} status={status} source={source} onRoot={onBadgesRoot} />}
+      {live && <ChartBadges ctx={ctx} status={status} source={source} disconnect={disconnect} onRoot={onBadgesRoot} />}
       {armedName && (
         <div className="kc-chart-armed" role="status" ref={onArmedRoot}>
           {armedName}

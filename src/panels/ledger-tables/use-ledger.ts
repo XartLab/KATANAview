@@ -2,8 +2,9 @@
 import { openSourceIds } from '../../connections/connect/connection'
 import { pricePrecision } from '@katanaview/market/rules'
 import { useSelector } from '@tanstack/react-store'
-import { useMemo } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
 import { useAccountNamesVersion } from '../../connections/connect/account-names'
+import { localService } from '../../connections/service/local-service'
 import { useDirectory, useLiveQuotes } from '../../connections/sources/data-sources'
 import { sourceFor } from '../../connections/sources/sources'
 import { type Ledger, type OwnQuote, type Prices, placesFor, type PlacesOf, canon, D } from '@katanaview/ledger'
@@ -17,13 +18,48 @@ export function useLedgerState(): LedgerState {
   return useSelector(host.ledger.store, (state) => state.status)
 }
 
+const KNOWN_ACCOUNTS_KEY = 'katana.hasAccounts'
+
+/** 记录上次同步完成时是否有账户：服务重启或刷新后还在重连时，有账户的人看到「正在同步」而不是「还没有连接交易账户」（#3881）。 */
+export function rememberAccounts(count: number): void {
+  try {
+    if (typeof localStorage === 'undefined') return
+    if (count > 0) localStorage.setItem(KNOWN_ACCOUNTS_KEY, '1')
+    else localStorage.removeItem(KNOWN_ACCOUNTS_KEY)
+  } catch {
+    // 隐私窗口等禁存场景静默跳过
+  }
+}
+
+function hadAccounts(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(KNOWN_ACCOUNTS_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+/** 之前已存在交易账户（记在偏好里的上次选中账户或上次同步标记）。 */
+export function useHasKnownAccounts(): boolean {
+  const host = usePanelHost()
+  const tradeAccount = useSelector(host.store, (state) => state.prefs.tradeAccount)
+  return Boolean(tradeAccount) || hadAccounts()
+}
+
 /**
- * 账户表是空的时，是「还没有连接交易账户」还是「正在同步」：跟本机服务连着、台账镜像的首推还没收到（synced）就是同步中（#1459 决策 10）。
- * 没有本机服务（网页版）、链路没连上都不算同步中。
+ * 账户表是空的时，是「还没有连接交易账户」还是「正在同步」：
+ * - 跟本机服务连着、台账镜像的首推还没收到（synced）就是同步中（#1459 决策 10）；
+ * - 刷新时服务正在探测或刚连上但交易链路还没就绪，且用户已知有账户，也算同步中（#3881）。
  */
 export function useAccountsSyncing(): boolean {
   const host = usePanelHost()
-  return useSelector(host.execution.store, (state) => state.connected && !state.ledgerSynced)
+  const connected = useSelector(host.execution.store, (state) => state.connected)
+  const synced = useSelector(host.execution.store, (state) => state.ledgerSynced)
+  const known = useHasKnownAccounts()
+  const status = () => localService.get().status
+  const service = useSyncExternalStore(localService.subscribe, status, status)
+  if (connected) return !synced
+  return !synced && (service === 'checking' || service === 'connected') && known
 }
 
 /** 读台账：版本变了重读。read 是模块级的函数（引用要稳定）。 */

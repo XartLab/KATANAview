@@ -14,6 +14,7 @@ import {
 } from 'react'
 import { DRAWING_HIT, type FeedStatus, type PaneInfo } from '@katanaview/chart'
 import { parseSymbolRef } from '@katanaview/market/catalog'
+import { now as clockNow } from '../../connections/clock'
 import { useThemeRevision } from '../../styles/appearance'
 import { useChartZone } from '../kit/drawing/chart-zone'
 import { ChartFillNotices } from '../kit/order/FillNotice'
@@ -22,6 +23,7 @@ import { useMarketStatus } from '../kit/market/use-market-status'
 import { clearTradeFocus, useTradeFocus } from '../kit/order/trade-focus'
 import { plotAttr } from '../kit/symbol/hover-guard'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
+import { useLocalServiceDisconnected } from '../kit/use-service-down'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { adjustBlocked, adjustSetting, effectiveAdjust, rescaledNow } from './appearance/adjust-mode'
 import { chartUpDown } from './appearance/css-token'
@@ -34,6 +36,7 @@ import type { Armed } from './drawings/drawing-rail/rail-contract'
 import { ChartHover } from './hud/ChartHover'
 import { ChartHud } from './hud/ChartHud'
 import { ChartSummary } from './hud/ChartSummary'
+import { noteChartFeedState, useChartFeedState } from './hud/feed-state'
 import { noteLastClose } from './hud/last-close'
 import { LegendFeed } from './hud/LegendFeed'
 import { darkCanvasInk } from './hud/dark-canvas-ink'
@@ -197,6 +200,20 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     [],
   )
   const live = connect !== null
+  const serviceDown = useLocalServiceDisconnected()
+  const disconnectReason: 'service' | 'feed' | null =
+    !live || ready?.source.replay === true
+      ? null
+      : serviceDown
+        ? 'service'
+        : ready?.source.offline !== undefined || (status?.state === 'ready' && !status.live && Boolean(status.message))
+          ? 'feed'
+          : null
+  useEffect(() => {
+    noteChartFeedState(instance.id, disconnectReason, clockNow())
+  }, [instance.id, disconnectReason])
+  useEffect(() => () => noteChartFeedState(instance.id, null, 0), [instance.id])
+  const feedDisconnect = useChartFeedState(instance.id)
   const plotName = instance.symbol ? parseSymbolRef(instance.symbol) : null
   const summaryId = useId()
   // 市场状态只在能确定的时候算：数据源连着（status.live）、不在回放里（回放走的是历史）；时刻用数据源的时钟（测试车道拨的时间也走它）。
@@ -288,7 +305,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   // 焦点离开绘图区（Tab 走了、点了别处）就退出读数模式：十字线不留在没人读的图上。
                   if (!event.currentTarget.contains(event.relatedTarget as Node | null)) readout.exit(false)
                 }}
-                className="kc-chart-plot"
+                className={`kc-chart-plot${feedDisconnect ? ' is-disconnected' : ''}`}
                 data-cursor={String(settings.cursor)}
                 onContextMenu={(event) => {
                   if (reviewing) return event.preventDefault()
@@ -412,6 +429,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   timeBars={timeBars}
                   resolved={resolved}
                   source={ready?.source ?? null}
+                  disconnect={feedDisconnect}
                   panes={panes}
                   onArm={arm}
                   onToolDone={toolDone}

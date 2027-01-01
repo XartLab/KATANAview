@@ -33,4 +33,14 @@ describe('图上的行情提示', () => {
     expect(feedNotes(ready)).toEqual({})
     expect(feedNotes(null)).toEqual({})
   })
+
+  it('断线保留态写明「本机服务断了 / 行情断了 · 停在 HH:MM，正在重连」（#3881）', () => {
+    const at = Date.UTC(2026, 11, 30, 14, 5)
+    expect(feedNotes(ready, { reason: 'service', stoppedAt: at, zone: 'UTC' })).toEqual({
+      down: '本机服务断了 · 停在 14:05，正在重连',
+    })
+    expect(feedNotes(ready, { reason: 'feed', stoppedAt: at, zone: 'UTC' })).toEqual({
+      down: '行情断了 · 停在 14:05，正在重连',
+    })
+  })
 })
