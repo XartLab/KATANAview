@@ -10,19 +10,20 @@ test('浮层的分块取不到时只坏这个浮层，急停还在，恢复后�
   await page.route(/\/assets\/AppSettingsDialog-[^/]*\.js/, (route) => (blocked ? route.abort() : route.continue()))
   await openApp(page, '/', { firstScreen: true })
   const estop = page.getByRole('button', { name: /急停/ }).first()
-  await expect(estop).toBeVisible()
+  await expect(estop).toHaveCount(0)
 
   await page.getByRole('button', { name: '打开菜单', exact: true }).click()
   await page.getByRole('menuitem', { name: '设置…' }).click()
   const failed = page.getByRole('dialog', { name: '没加载出来' })
   await expect(failed).toBeVisible()
+  await expect(estop).toBeVisible()
   await expect(page.getByText('Something went wrong!')).toHaveCount(0)
   // 失败期间打的字也不该走到图表快捷键、弹出品种检索。
   await page.keyboard.press('e')
   await expect(page.getByRole('dialog')).toHaveCount(1)
   await page.keyboard.press('Escape')
   await expect(failed).toBeHidden()
-  await expect(estop).toBeVisible()
+  await expect(estop).toHaveCount(0)
 
   await page.getByRole('button', { name: '打开菜单', exact: true }).click()
   await page.getByRole('menuitem', { name: '设置…' }).click()
@@ -106,7 +107,7 @@ test('浮层没到时粘贴的内容也补进去；没到就关掉的话按键�
   await expect(page.getByRole('dialog').getByRole('combobox')).toHaveValue('ETH')
 })
 
-test('浮层的分块还没到时，焦点在急停上按住回车照常急停', async ({ page }) => {
+test('浮层分块延迟到达后，焦点在弹窗急停上按住回车照常急停', async ({ page }) => {
   let release = () => {}
   const held = new Promise<void>((resolve) => (release = resolve))
   await page.route(/\/assets\/QuickSearch-[^/]*\.js/, async (route) => {
@@ -121,10 +122,9 @@ test('浮层的分块还没到时，焦点在急停上按住回车照常急停',
       page.evaluate(() => !window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', cancelable: true }))),
     )
     .toBe(true)
-  await page.getByRole('banner').getByRole('button', { name: '全局急停' }).focus()
-  await page.keyboard.down('Enter')
-  // 按满时长后按钮下面的说明换成结果（名字从「急停会停什么」变成「…的急停…」）。
-  await expect(page.getByRole('banner').getByRole('button', { name: /的急停/ })).toBeVisible()
-  await page.keyboard.up('Enter')
   release()
+  await page.locator('.kc-estop-float button').focus()
+  await page.keyboard.down('Enter')
+  await expect(page.locator('.kc-estop-float').getByRole('status')).toContainText('的急停')
+  await page.keyboard.up('Enter')
 })

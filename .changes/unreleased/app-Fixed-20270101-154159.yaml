@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: Keep chart controls inside their own pane at every window width.
+time: 2027-01-01T15:41:59.7741465+08:00
