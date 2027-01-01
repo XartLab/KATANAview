@@ -240,9 +240,9 @@ describe('先清队，再办事', () => {
     await congest(okx, s)
     for (let index = 0; index < 501; index += 1) okx.trade('buy')
     s.link('down')
-    await settle(okx, s)
+    // 一标成断开就核对：那一刻之前到的成交都该写完了。
+    await until(() => !linked(s)(), '标成断开')
     expect(position(s)).toBe(okx.position())
-    expect(linked(s)()).toBe(false)
   })
 })
 
