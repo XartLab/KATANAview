@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only AND MIT
-import { Tabs, TabsList, TabsTrigger } from '@katana-ui/react'
+import { Tabs, TabsList, TabsTrigger, Button } from '@katana-ui/react'
 // 照 opentrader（Copyright (c) 2026 OpenTrader contributors，MIT，全文见 THIRD_PARTY_NOTICES.md）
 // src/window/drawings/FontIconPicker.tsx 改写，取自 28b5ede（2026-10-22）。
 // 照抄的：贴着绘图栏右边的一块面板，从上到下三层——类别条、分节的字形格、底部的页签（表情 / 贴图 / 图标）；
@@ -111,8 +111,8 @@ export function FontIconPicker({
       {categories.length > 0 && (
         <div className="kc-glyph-cats">
           {categories.map((cat) => (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               key={cat.id}
               title={cat.label}
               aria-label={cat.label}
@@ -121,7 +121,7 @@ export function FontIconPicker({
               onClick={() => (tab === 'emoji' ? setEmojiCat(cat.id) : setIconCat(cat.id))}
             >
               <Glyph value={cat.symbol} svg={cat.svg} />
-            </button>
+            </Button>
           ))}
         </div>
       )}
@@ -129,8 +129,8 @@ export function FontIconPicker({
         <div className="k-label">{heading}</div>
         <div className={`kc-glyph-grid is-${tab}`}>
           {cells.map((cell) => (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               key={cell.key}
               className="kc-glyph-cell"
               aria-label={cell.svg ? t`图标` : cell.value}
@@ -140,7 +140,7 @@ export function FontIconPicker({
               }}
             >
               <Glyph value={cell.value} svg={cell.svg} />
-            </button>
+            </Button>
           ))}
         </div>
       </div>

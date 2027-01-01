@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { MAX_COMMISSION_PERCENT, MAX_SLIPPAGE_TICKS } from '../../analysis/script/definition'
 import { Button } from '../../ui/Button'
+import { TextInput } from '../../ui/TextInput'
 import { isPerpetual } from '../kit/order/backtest-costs'
 import type { BacktestCosts } from '../kit/order/backtest-setup'
 import type { StrategyRun } from '../kit/order/strategy-runs'
@@ -24,7 +25,8 @@ export function TesterCosts({ run, saved, save }: { run: StrategyRun; saved: Bac
     return (
       <label key={label}>
         {label}
-        <input
+        <TextInput
+          size="sm"
           inputMode="decimal"
           aria-label={label}
           value={draft?.label === label ? draft.text : (current ?? '')}

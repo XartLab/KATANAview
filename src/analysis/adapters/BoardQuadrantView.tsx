@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { Segmented } from '../../ui/Segmented'
@@ -225,19 +226,20 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
           onValue={(value) => props.onLook?.(value === '5' ? 5 : 10)}
         />
         {props.hidden !== null && props.hidden > 0 && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             className="kc-bq-chip"
             aria-pressed={!props.labels}
             title={t`融资融券、专精特新、股权激励这类不是题材，一只票会带好几个`}
             onClick={() => props.onLabels?.(!props.labels)}
           >
             {props.labels ? t`只看题材` : t`只看题材，藏了 ${props.hidden} 个`}
-          </button>
+          </Button>
         )}
         <span className="kc-br-spacer" />
         {at !== null && !playing && (
-          <button type="button" className="kc-dt-now" onClick={() => setAt(null)}>{t`回到最新`}</button>
+          <Button variant="ghost" size="sm" className="kc-dt-now" onClick={() => setAt(null)}>{t`回到最新`}</Button>
         )}
         <ReplayButton
           playing={playing}
@@ -329,9 +331,9 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
           })}
           {!wide &&
             QUADS.map((quad) => (
-              <button
+              <Button
+                variant="ghost"
                 key={quad}
-                type="button"
                 className="kc-bq-corner"
                 data-quad={quad}
                 aria-pressed={corner === quad}
@@ -339,7 +341,7 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
                 onClick={() => setCorner(corner === quad ? null : quad)}
               >
                 {names[quad]} {tally[quad].count}
-              </button>
+              </Button>
             ))}
         </div>
         {wide && (
@@ -363,9 +365,9 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
                       const signal = day === last ? board.signals.flatMap((id) => signals[id] ?? [])[0] : undefined
                       const now = board.days[day] ?? null
                       return (
-                        <button
+                        <Button
+                          variant="ghost"
                           key={index}
-                          type="button"
                           className="kc-bq-item"
                           aria-pressed={board.name === picked}
                           title={board.name}
@@ -377,7 +379,7 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
                           <span data-sign={now === null ? undefined : signOf(now)}>
                             {now === null ? '—' : percent(now)}
                           </span>
-                        </button>
+                        </Button>
                       )
                     })}
                 </section>

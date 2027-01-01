@@ -7,7 +7,7 @@ import { Segmented } from '../../ui/Segmented'
 import { IconButton } from '../../ui/IconButton'
 import { templateEntries } from '../kit/settings/TemplatesDialog'
 import { DropdownTool } from '../kit/toolbar/MenuEntries'
-import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { PanelToolButton } from '../kit/toolbar/PanelToolbar'
 import { BookVenues } from '../kit/market/book-venues'
 import { GroupingTool } from '../kit/toolbar/GroupingTool'
 import type { MenuEntry, PanelContext } from '../kit/types'
@@ -50,11 +50,11 @@ export function BookControls({
       {dock}
       <div className="kc-book-actions">
         {canTrade && (
-          <ToolButton
+          <PanelToolButton
             label={t`点击下单`}
             pressed={clicking}
             onClick={() => ctx.dispatch({ type: 'set', key: 'click', value: clicking ? 'mark' : 'trade' })}
-          >{t`点击下单`}</ToolButton>
+          >{t`点击下单`}</PanelToolButton>
         )}
         <GroupingTool ctx={ctx} linkedStep={linkedStep} />
         {children}

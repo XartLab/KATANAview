@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { Tooltip } from '../../ui/Tooltip'
 import { LEVELS, TREND_LENGTH, type RatingGroupKey, type RatingItem, type RuleKind } from '../technical-rating'
@@ -72,8 +73,8 @@ export function RatingBreakdown({ items, open, onOpenChange }: Props) {
         const id = `rating-${key}`
         return (
           <section key={key} className="kc-an-rating-group" data-group={key}>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               className="kc-an-rating-head"
               aria-expanded={expanded}
               aria-controls={expanded ? id : undefined}
@@ -94,7 +95,7 @@ export function RatingBreakdown({ items, open, onOpenChange }: Props) {
                   {scoreText(average)}
                 </span>
               ) : null}
-            </button>
+            </Button>
             {expanded ? (
               <table id={id} className="kc-an-rating-table" aria-label={groupName[key]}>
                 <thead>

@@ -143,21 +143,21 @@ msgstr "Keltner short"
 msgid "Keltner 长期"
 msgstr "Keltner long"
 
-#: src/panels/symbol-details/SequenceNav.tsx
+#: src/panels/symbol-details/DetailSequenceNav.tsx
 #: src/panels/symbol-details/StockPreview.tsx
 msgid "上一只"
 msgstr "Previous symbol"
 
-#: src/panels/symbol-details/SequenceNav.tsx
+#: src/panels/symbol-details/DetailSequenceNav.tsx
 msgid "上一只（[）"
 msgstr "Previous symbol ([)"
 
-#: src/panels/symbol-details/SequenceNav.tsx
+#: src/panels/symbol-details/DetailSequenceNav.tsx
 #: src/panels/symbol-details/StockPreview.tsx
 msgid "下一只"
 msgstr "Next symbol"
 
-#: src/panels/symbol-details/SequenceNav.tsx
+#: src/panels/symbol-details/DetailSequenceNav.tsx
 msgid "下一只（]）"
 msgstr "Next symbol (])"
 
@@ -367,7 +367,7 @@ msgstr "Switch symbols in \"{0}\""
 msgid "在「{0}」里按左右键或 J、K 翻，回车在联动图表里打开，Esc 关闭"
 msgstr "Use the arrow keys or J and K to move through \"{0}\", Enter to open in the linked chart, Esc to close"
 
-#: src/panels/symbol-details/SequenceNav.tsx
+#: src/panels/symbol-details/DetailSequenceNav.tsx
 msgid "在「{name}」里切换品种"
 msgstr "Switch symbols in \"{name}\""
 
@@ -667,7 +667,7 @@ msgstr "The order book is not live: this comes from the last book received befor
 msgid "笔记"
 msgstr "Note"
 
-#: src/panels/symbol-details/SequenceNav.tsx
+#: src/panels/symbol-details/DetailSequenceNav.tsx
 msgid "第 {at} / {total} 只"
 msgstr "{at} of {total}"
 

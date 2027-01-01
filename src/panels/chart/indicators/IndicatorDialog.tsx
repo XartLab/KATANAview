@@ -672,8 +672,8 @@ export function Discover({
       <div className="kc-ib-presets">{presets.map((preset, index) => card(preset, index))}</div>
       {folded.length > 0 && (
         <>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             className="kc-ib-fold"
             aria-expanded={flowOpen}
             onClick={() => setFlowOpen((open) => !open)}
@@ -681,7 +681,7 @@ export function Discover({
             <ChevronRight aria-hidden />
             <Trans>订单流组合（要逐笔）</Trans>
             <span>{folded.length}</span>
-          </button>
+          </Button>
           {flowOpen && (
             <div className="kc-ib-presets">{folded.map((preset, index) => card(preset, presets.length + index))}</div>
           )}

@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import { useSelector } from '@tanstack/react-store'
 import { ArrowRightToLine } from 'lucide-react'
-import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { PanelToolButton } from '../kit/toolbar/PanelToolbar'
 import type { PanelContext } from '../kit/types'
 import { heatmapFollowing, heatmapViews } from './HeatmapBody'
 
@@ -15,7 +15,7 @@ export function LiveTool({ ctx }: { ctx: PanelContext }) {
   useLingui()
   const following = useSelector(heatmapFollowing, (state) => state[ctx.instance.id] ?? true)
   return (
-    <ToolButton
+    <PanelToolButton
       label={t`回到实时`}
       title={
         following
@@ -26,6 +26,6 @@ export function LiveTool({ ctx }: { ctx: PanelContext }) {
       onClick={() => goLive(ctx)}
     >
       <ArrowRightToLine />
-    </ToolButton>
+    </PanelToolButton>
   )
 }

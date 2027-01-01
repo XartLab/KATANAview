@@ -25,7 +25,7 @@ const COLUMNS: readonly GridColumn<MetricRow>[] = [
 
 const rowProps = (row: MetricRow): GridRowProps => ({ 'data-metric': row.id, title: row.hint })
 
-export function MetricTable({
+export function ReplayMetricTable({
   rows,
   label,
   currency,

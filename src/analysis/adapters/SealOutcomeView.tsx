@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState, type ReactNode } from 'react'
 import { inSpan, outcomeOf, type OutcomeStock } from '../seal-outcome-model'
@@ -190,15 +191,15 @@ export function SealOutcomeView({ stocks, down, empty, stale, onStock }: SealOut
         {related
           .first(worst, (stock) => stock.code)
           .map((stock) => (
-            <button
+            <Button
+              variant="ghost"
               {...related.mark(stock.code)}
               key={`${stock.when}${stock.code}`}
-              type="button"
               title={title(stock)}
               onClick={() => onStock?.(stock.code)}
             >
               {stock.name} <strong data-tone="down">{signed(stock.gain)}</strong>
-            </button>
+            </Button>
           ))}
       </p>
       <p className="kc-so-line">

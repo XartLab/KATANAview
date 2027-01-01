@@ -106,10 +106,10 @@ function GroupBlock({ ctx, tab, group }: { ctx: PanelContext; tab: SettingsTab; 
       {named && (
         <div className="kc-settings-section-head">
           <span className="k-label">{group.name}</span>
-          <button type="button" className="kc-section-reset" disabled={!overridden} onClick={reset}>
+          <Button variant="ghost" size="sm" className="kc-section-reset" disabled={!overridden} onClick={reset}>
             <RotateCcw />
             {t`重置`}
-          </button>
+          </Button>
         </div>
       )}
       {fields.map((field) => (

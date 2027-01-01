@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { SearchField } from '@katana-ui/react'
+import { SearchField, Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { Check } from 'lucide-react'
 import { useState } from 'react'
@@ -77,11 +77,11 @@ export function ProviderPicker({
   const tiles = (items: readonly ProviderChoice[]) => (
     <div className="kc-conn-tiles">
       {items.map((item) => (
-        <button type="button" className="kc-conn-tile" key={item.id} onClick={() => onPick(item.id)}>
+        <Button variant="ghost" className="kc-conn-tile" key={item.id} onClick={() => onPick(item.id)}>
           <ProviderMark provider={PUBLIC_PICKS[item.id] ?? item.id} size={44} />
           <span>{item.name}</span>
           {added.includes(item.id) && <Check className="kc-conn-tile-on" role="img" aria-label={t`已添加`} />}
-        </button>
+        </Button>
       ))}
     </div>
   )
@@ -91,14 +91,14 @@ export function ProviderPicker({
         <h3>{t`在这台电脑上找到了`}</h3>
         <div className="kc-conn-found">
           {items.map((item) => (
-            <button type="button" className="kc-conn-found-item" key={item.provider} onClick={() => onFound(item)}>
+            <Button variant="ghost" className="kc-conn-found-item" key={item.provider} onClick={() => onFound(item)}>
               <ProviderMark provider={item.provider} size={32} />
               <span>
                 <b>{nameOf(item.provider)}</b>
                 <small title={item.summary}>{item.summary}</small>
               </span>
               <span className="kc-conn-found-go">{t({ message: '连接', context: 'verb' })}</span>
-            </button>
+            </Button>
           ))}
         </div>
       </section>

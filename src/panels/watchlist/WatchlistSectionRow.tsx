@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import { inputClass } from '../../ui/TextInput'
+import { TextInput } from '../../ui/TextInput'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
 import type { WatchlistSection } from '../kit/symbol/watchlists'
@@ -139,17 +140,19 @@ export function WatchlistSectionRow({
     >
       <div role="gridcell" className="kc-wl-section-cell">
         {/* 点击冒到行上折叠（行的 onClick），按钮只给键盘与读屏一个落点。 */}
-        <button
-          type="button"
+        <Button
+          variant="icon"
+          size="icon"
           className="kc-wl-section-caret"
           aria-expanded={!section.collapsed}
           aria-label={section.collapsed ? t`展开分组「${name}」` : t`折叠分组「${name}」`}
         >
           {section.collapsed ? <ChevronRight aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
-        </button>
+        </Button>
         {editing ? (
-          <input
-            className={inputClass({ size: 'sm', className: 'kc-wl-section-input' })}
+          <TextInput
+            size="sm"
+            className="kc-wl-section-input"
             ref={input}
             aria-label={t`分组名`}
             maxLength={64}

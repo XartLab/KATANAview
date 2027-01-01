@@ -4,7 +4,7 @@ import { Plus } from 'lucide-react'
 import { groupTool, symbolTool } from '../kit/toolbar/common-tools'
 import { anyOf } from '../kit/attention'
 import { DropdownTool } from '../kit/toolbar/MenuEntries'
-import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { PanelToolButton } from '../kit/toolbar/PanelToolbar'
 import { textOf } from '../../i18n/text'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { STATUS_FILTERS, newAlert } from './alerts-view'
@@ -64,7 +64,7 @@ const tools: ToolSpec[] = [
     label: msg`新建提醒`,
     side: 'right',
     render: (ctx) => (
-      <ToolButton
+      <PanelToolButton
         label={t`新建提醒`}
         title={
           ctx.instance.symbol
@@ -74,7 +74,7 @@ const tools: ToolSpec[] = [
         onClick={() => newAlert(ctx)}
       >
         <Plus />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx) => ({ type: 'item', label: t`新建提醒…`, onSelect: () => newAlert(ctx) }),
   },

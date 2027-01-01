@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Input } from '@katana-ui/react'
 import { useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 
@@ -15,8 +16,9 @@ export function NoteCell({ value, onSave, label }: { value: string; onSave: (not
     setDraft(null)
   }
   return (
-    <input
-      className="kc-jr-note"
+    <Input
+      size="sm"
+      className="h-auto border-transparent bg-transparent shadow-none kc-jr-note"
       aria-label={label}
       maxLength={MAX_NOTE}
       placeholder={t`备注`}

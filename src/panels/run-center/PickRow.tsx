@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useState, type ReactNode } from 'react'
 
 // 分组行里能点开的一行（照 iOS 设置）：左边名字、右边当前值和 chevron，点开在行下方列出选项，选中的打勾（#2921）。
@@ -24,13 +25,13 @@ export function PickRow({
   const [open, setOpen] = useState(false)
   return (
     <div className="kc-pick" data-open={open}>
-      <button type="button" className="kc-pick-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <Button variant="ghost" className="kc-pick-head" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span className="kc-pick-label">{label}</span>
         <span className="kc-pick-value">{value}</span>
         <svg className="kc-pick-chevron" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
           <path d="M6 3l5 5-5 5" stroke="currentColor" strokeWidth="1.5" fill="none" />
         </svg>
-      </button>
+      </Button>
       {open && (
         <div className="kc-pick-options" role={multi ? 'group' : 'radiogroup'} aria-label={label}>
           {options.map((option, index) => {
@@ -39,8 +40,8 @@ export function PickRow({
             return (
               <div key={option.id} className="kc-pick-item">
                 {heading && <span className="kc-pick-section">{heading}</span>}
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
                   role={multi ? 'checkbox' : 'radio'}
                   aria-checked={checked}
                   className="kc-pick-option"
@@ -54,7 +55,7 @@ export function PickRow({
                   <svg className="kc-pick-check" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
                     {checked && <path d="M3 8.5l3 3 7-7" stroke="currentColor" strokeWidth="1.6" fill="none" />}
                   </svg>
-                </button>
+                </Button>
               </div>
             )
           })}

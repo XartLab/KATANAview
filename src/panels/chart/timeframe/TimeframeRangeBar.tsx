@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
@@ -54,7 +55,7 @@ export const rangeOptions = () =>
   RANGE_PRESETS.map((preset) => [preset.id, `${preset.id} · ${translateText(frameLabel(preset.timeframe))}`] as const)
 
 /** adjustable：图上品种的数据源能不能给复权的 K 线；不能就没有 ADJ 开关。source：图上 K 线的数据源编号，复权标注的因子日期从它取。 */
-export function RangeBar({
+export function TimeframeRangeBar({
   ctx,
   adjustable,
   source = null,
@@ -80,8 +81,9 @@ export function RangeBar({
     <div className={`kc-range-bar${adjustable ? ' has-adj' : ''}`} role="group" aria-label={t`区间`}>
       <div className="kc-range-presets">
         {RANGE_PRESETS.map((preset) => (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             key={preset.id}
             data-range={preset.id}
             className="kc-range-btn"
@@ -94,7 +96,7 @@ export function RangeBar({
             onClick={() => pick(preset)}
           >
             {preset.id}
-          </button>
+          </Button>
         ))}
         <span className="kc-range-sep" aria-hidden="true" />
       </div>
@@ -112,15 +114,16 @@ export function RangeBar({
           />
         </div>
       )}
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="sm"
         className="kc-range-btn kc-range-goto"
         title={t({ message: `转到日期 ${hotkeyText('chart.goToDate')}`, context: 'tooltip' })}
         onClick={() => ctx.openPanelDialog('goToDate')}
       >
         <CalendarDays />
         <Trans>转到</Trans>
-      </button>
+      </Button>
       {adjustable && <AdjustToggle ctx={ctx} source={source} />}
     </div>
   )
@@ -151,8 +154,9 @@ function AdjustToggle({ ctx, source }: { ctx: PanelContext; source: string | nul
           {note}
         </span>
       )}
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="sm"
         className="kc-range-btn kc-range-adj"
         aria-pressed={blocked === null && adjust !== 'none'}
         aria-label={t`复权`}
@@ -161,7 +165,7 @@ function AdjustToggle({ ctx, source }: { ctx: PanelContext; source: string | nul
         onClick={() => ctx.dispatch({ type: 'set', key: 'adjust', value: toggledAdjust(adjust) })}
       >
         ADJ
-      </button>
+      </Button>
     </>
   )
 }

@@ -196,9 +196,9 @@ export function DailyDigestView({
               {(narrow ? row.themes.slice(0, 1) : row.themes).map((theme) => {
                 const on = pick?.date === row.date && pick.theme === theme.name
                 return (
-                  <button
+                  <Button
+                    variant="ghost"
                     key={theme.name}
-                    type="button"
                     className="kc-an-digest-tag"
                     aria-pressed={on}
                     title={t`看 ${row.date} 「${theme.name}」的涨停个股`}
@@ -209,7 +209,7 @@ export function DailyDigestView({
                   >
                     <span className="kc-an-digest-tag-name">{theme.name}</span>
                     {theme.count !== null && <span className="kc-an-digest-tag-count">{theme.count}</span>}
-                  </button>
+                  </Button>
                 )
               })}
               {narrow && row.themes.length > 1 && (
@@ -451,8 +451,8 @@ function ThemeDrawer({
       <ul className="kc-an-digest-members">
         {list.map((item) => (
           <li key={item.symbol}>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               className="kc-an-digest-member"
               title={t`联动到 ${item.name}（${item.symbol}）`}
               onClick={() => onLink(item.symbol)}
@@ -460,7 +460,7 @@ function ThemeDrawer({
               <span className="kc-an-digest-member-name">{item.name}</span>
               <span className="kc-an-digest-member-code">{item.symbol.slice(0, 6)}</span>
               {item.streak && <span className="kc-an-digest-member-streak">{item.streak}</span>}
-            </button>
+            </Button>
           </li>
         ))}
       </ul>

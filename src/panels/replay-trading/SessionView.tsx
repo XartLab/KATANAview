@@ -30,7 +30,7 @@ import type { PanelContext } from '../kit/types'
 import { floatingOf, type TradingState } from '../kit/order/use-trading'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import { FillBasisBadge, ReplayFeedTag } from '../kit/EstimateBadge'
-import { MetricTable } from './MetricTable'
+import { ReplayMetricTable } from './ReplayMetricTable'
 import { useReplayZone } from './replay-zone'
 import type { NavSource } from './use-nav-series'
 import { orderBatches } from '../ledger-tables/nav-view'
@@ -229,14 +229,16 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
             open={position ? { long, qty: formatQty(dec(position.qty).abs().toFixed(), places.qty) } : null}
           />
         )}
-        {page === 'performance' && <MetricTable rows={tables.performance} label={t`绩效`} currency={report.currency} />}
+        {page === 'performance' && (
+          <ReplayMetricTable rows={tables.performance} label={t`绩效`} currency={report.currency} />
+        )}
         {page === 'analysis' && (
           <>
             <ReportCards cards={analysisCards(report)} label={t`交易分析读数`} />
-            <MetricTable rows={tables.analysis} label={t`交易分析`} currency={report.currency} />
+            <ReplayMetricTable rows={tables.analysis} label={t`交易分析`} currency={report.currency} />
           </>
         )}
-        {page === 'ratios' && <MetricTable rows={tables.ratios} label={t`风险比率`} currency={report.currency} />}
+        {page === 'ratios' && <ReplayMetricTable rows={tables.ratios} label={t`风险比率`} currency={report.currency} />}
         {page === 'trades' && <TradesPage ctx={ctx} report={report} />}
       </div>
     </div>

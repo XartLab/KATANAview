@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Popover, PopoverContent, PopoverTrigger } from '@katana-ui/react'
+import { Popover, PopoverContent, PopoverTrigger, Button } from '@katana-ui/react'
+import { SortableTable } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { use } from 'react'
 import type { SyntheticEvent } from 'react'
@@ -42,15 +43,16 @@ export function StockChipsCell({
     <span className="kc-an-touches">
       <Popover>
         <PopoverTrigger asChild>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             className="kc-an-touches-count"
             aria-label={t`${seat} 这一天碰过的 ${touches.length} 只票`}
             onClick={keep}
             onKeyDown={keep}
           >
             {t`${touches.length} 只`}
-          </button>
+          </Button>
         </PopoverTrigger>
         <PopoverContent
           data-updown={updown}
@@ -62,48 +64,51 @@ export function StockChipsCell({
           onPointerDown={keep}
         >
           <p className="kc-an-seat-pop-title">{t`${seat} · ${touches.length} 只`}</p>
-          <table className="kc-an-touch-table">
-            <thead>
-              <tr>
-                <th scope="col">{t`名称`}</th>
-                <th scope="col">{t`买入`}</th>
-                <th scope="col">{t`卖出`}</th>
-                <th scope="col">{t`净额`}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {touches.map((touch) => (
-                <tr key={touch.symbol}>
-                  <th scope="row">
-                    {onPick ? (
-                      <button type="button" className="kc-an-cell-link" onClick={pick(touch.symbol)}>
-                        {touch.name}
-                      </button>
-                    ) : (
-                      touch.name
-                    )}
-                  </th>
-                  <td>{amount(touch.buy)}</td>
-                  <td>{amount(touch.sell)}</td>
-                  <td className={`is-${tone(touch.net)}`}>{amount(touch.net, true)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <SortableTable
+            caption={seat}
+            rows={touches}
+            rowKey="symbol"
+            presentation={{ variant: 'compact', className: 'kc-an-touch-table' }}
+            columns={[
+              {
+                key: 'name',
+                label: t`名称`,
+                sortable: false,
+                render: (touch) =>
+                  onPick ? (
+                    <Button variant="link" className="kc-an-cell-link" onClick={pick(touch.symbol)}>
+                      {touch.name}
+                    </Button>
+                  ) : (
+                    touch.name
+                  ),
+              },
+              { key: 'buy', label: t`买入`, numeric: true, sortable: false, render: (touch) => amount(touch.buy) },
+              { key: 'sell', label: t`卖出`, numeric: true, sortable: false, render: (touch) => amount(touch.sell) },
+              {
+                key: 'net',
+                label: t`净额`,
+                numeric: true,
+                sortable: false,
+                render: (touch) => <span className={`is-${tone(touch.net)}`}>{amount(touch.net, true)}</span>,
+              },
+            ]}
+          />
         </PopoverContent>
       </Popover>
       {touches.slice(0, shown).map((touch) =>
         onPick ? (
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             key={touch.symbol}
-            type="button"
             className={`kc-an-badge is-${tone(touch.net)} kc-an-touch`}
             title={t`${touch.name} 净额 ${amount(touch.net, true)}，点了联动图表`}
             onClick={pick(touch.symbol)}
             onKeyDown={keep}
           >
             {touch.name}
-          </button>
+          </Button>
         ) : (
           <span
             key={touch.symbol}

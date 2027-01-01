@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { formatAmount, formatMoneyAmount, formatSignedMoney, type Dec, type NavPeriod } from '@katanaview/ledger'
+import { SortableTable } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -83,8 +84,9 @@ export function NavHoldings({
 }) {
   const { t } = useLingui()
   const zone = useDisplayZone()
+  const heading = t`期末的仓位`
   return (
-    <section className="kc-nav-holdings" aria-label={t`期末的仓位`}>
+    <section className="kc-nav-holdings" aria-label={heading}>
       <h4>
         {t`仓位`}
         <span className="kc-nav-asof">{t`截至 ${formatDateTime(to.time, zone)}（${to.day ?? ''} 收盘）`}</span>
@@ -92,39 +94,58 @@ export function NavHoldings({
       {holdings.length === 0 ? (
         <p className="kc-nav-label">{t`那一刻没有仓位`}</p>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">{t`品种`}</th>
-              <th scope="col">{t`数量`}</th>
-              <th scope="col">{t`均价`}</th>
-              <th scope="col">{t`收盘价`}</th>
-              <th scope="col">{t`浮动盈亏`}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {holdings.map((row) => {
-              const short = row.qty.startsWith('-')
-              const open = row.unrealized
-              return (
-                <tr key={row.instrument}>
-                  <th scope="row">{nameOf(row.instrument)}</th>
-                  <td>
-                    {short ? t`空` : t`多`} {formatAmount(row.qty.replace('-', ''))}
-                  </td>
-                  <td>{row.avgPrice === null ? '—' : formatAmount(row.avgPrice)}</td>
-                  <td>
-                    {row.close === null ? t`没有收盘价` : formatAmount(row.close)}
-                    {row.stale && <span className="kc-nav-sub">{t`前一次收盘`}</span>}
-                  </td>
-                  <td className={open === null ? undefined : open.amount.startsWith('-') ? 'is-down' : 'is-up'}>
-                    {open === null ? '—' : `${formatSignedMoney(open.amount, open.currency)} ${open.currency}`}
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+        <SortableTable
+          caption={heading}
+          rows={holdings}
+          rowKey="instrument"
+          presentation={{ variant: 'compact' }}
+          columns={[
+            { key: 'instrument', label: t`品种`, sortable: false, render: (row) => nameOf(row.instrument) },
+            {
+              key: 'qty',
+              label: t`数量`,
+              numeric: true,
+              sortable: false,
+              render: (row) =>
+                `${row.qty.startsWith('-') ? t`空` : t`多`} ${formatAmount(row.qty.replace('-', ''))}`,
+            },
+            {
+              key: 'avgPrice',
+              label: t`均价`,
+              numeric: true,
+              sortable: false,
+              render: (row) => (row.avgPrice === null ? '—' : formatAmount(row.avgPrice)),
+            },
+            {
+              key: 'close',
+              label: t`收盘价`,
+              numeric: true,
+              sortable: false,
+              render: (row) => (
+                <>
+                  {row.close === null ? t`没有收盘价` : formatAmount(row.close)}
+                  {row.stale && <span className="kc-nav-sub">{t`前一次收盘`}</span>}
+                </>
+              ),
+            },
+            {
+              key: 'unrealized',
+              label: t`浮动盈亏`,
+              numeric: true,
+              sortable: false,
+              render: (row) => {
+                const open = row.unrealized
+                return open === null ? (
+                  '—'
+                ) : (
+                  <span className={open.amount.startsWith('-') ? 'is-down' : 'is-up'}>
+                    {`${formatSignedMoney(open.amount, open.currency)} ${open.currency}`}
+                  </span>
+                )
+              },
+            },
+          ]}
+        />
       )}
     </section>
   )

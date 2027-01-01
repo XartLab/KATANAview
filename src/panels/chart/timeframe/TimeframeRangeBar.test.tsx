@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../../i18n/i18n'
 import type { PanelContext, Settings } from '../../kit/types'
 import { adjustBlocked, effectiveAdjust, rescaledHint, toggledAdjust } from '../appearance/adjust-mode'
-import { RangeBar } from './RangeBar'
+import { TimeframeRangeBar } from './TimeframeRangeBar'
 
 // 底栏的 ADJ（复权开关，#460）：数据源声明能复权才出；开着时 aria-pressed；点它在不复权与前复权之间切。
 // 点击后真的重新取了复权的柱，在 e2e/chart-adjust.spec.ts 里测。
@@ -19,7 +19,7 @@ function render(settings: Settings, adjustable: boolean, layers: unknown[] = [])
   } as unknown as PanelContext
   return renderToStaticMarkup(
     <I18nProvider i18n={i18n}>
-      <RangeBar ctx={ctx} adjustable={adjustable} />
+      <TimeframeRangeBar ctx={ctx} adjustable={adjustable} />
     </I18nProvider>,
   )
 }

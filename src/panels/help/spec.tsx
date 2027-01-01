@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { List } from 'lucide-react'
-import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { PanelToolButton } from '../kit/toolbar/PanelToolbar'
 import type { FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
 import { lazyBody } from '../kit/lazy-body'
 
@@ -23,7 +23,7 @@ const tools = (): ToolSpec[] => [
     side: 'left',
     keep: true,
     render: (ctx) => (
-      <ToolButton
+      <PanelToolButton
         label={t`目录`}
         pressed={ctx.settings.doc === ''}
         onClick={() => {
@@ -32,7 +32,7 @@ const tools = (): ToolSpec[] => [
         }}
       >
         <List />
-      </ToolButton>
+      </PanelToolButton>
     ),
   },
 ]

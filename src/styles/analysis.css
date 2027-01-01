@@ -485,7 +485,8 @@
   text-align: right;
 }
 .kc-an-touch-table thead th:first-child,
-.kc-an-touch-table tbody th {
+.kc-an-touch-table tbody th,
+.kc-an-touch-table tbody td:first-child {
   text-align: left;
   font-weight: 400;
   color: var(--ink-100);
@@ -494,10 +495,12 @@
   color: var(--ink-300);
   text-align: right;
 }
-.kc-an-touch-table td.is-up {
+.kc-an-touch-table td.is-up,
+.kc-an-touch-table td .is-up {
   color: var(--pnl-up);
 }
-.kc-an-touch-table td.is-down {
+.kc-an-touch-table td.is-down,
+.kc-an-touch-table td .is-down {
   color: var(--pnl-down);
 }
 /* 席位一排里的机构、北向（#2663 设计评审）：圆角带框、底色淡，跟 SeatTable 里的类别标签（k-cn-chip，圆角）同一个形状；营业部是方角实底。 */

@@ -93,14 +93,14 @@ function columns(open: (orderId: string) => void): ListColumn<CheckRow>[] {
         const { orderId } = row
         if (!orderId) return '—'
         return (
-          <button
-            type="button"
+          <Button
+            variant="link"
             className="kc-dt-link"
             aria-label={i18n._(msg`查看 ${row.symbol} 的原委托`)}
             onClick={() => open(orderId)}
           >
             {i18n._(msg`查看`)}
-          </button>
+          </Button>
         )
       },
     },

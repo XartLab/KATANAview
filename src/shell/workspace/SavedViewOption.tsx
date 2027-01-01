@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import type { SavedView } from '@katanaview/market/catalog'
 import { Activity, Building2, Check, Landmark, Layers, LayoutGrid, type LucideIcon } from 'lucide-react'
@@ -40,8 +41,8 @@ export function SavedViewOption({
   const Icon = VIEW_ICONS[view.id] ?? LayoutGrid
   const name = translateText(view.name)
   const radio = (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
       role="radio"
       aria-checked={selected}
       disabled={!backed}
@@ -51,7 +52,7 @@ export function SavedViewOption({
       <Icon />
       <span>{name}</span>
       {selected && <Check className="kc-ss-check" />}
-    </button>
+    </Button>
   )
   if (backed) return radio
   return (
@@ -68,9 +69,9 @@ export function SavedViewOption({
                 : t`缺 ${name} 连接`}
         </span>
         {(!directoryState || directoryState === 'empty') && (
-          <button type="button" className="kc-ss-hint" aria-label={t`去连接：${name}`} onClick={onConnect}>
+          <Button variant="link" className="kc-ss-hint" aria-label={t`去连接：${name}`} onClick={onConnect}>
             {t`去连接`}
-          </button>
+          </Button>
         )}
       </div>
     </div>

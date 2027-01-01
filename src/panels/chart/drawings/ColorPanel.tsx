@@ -135,8 +135,8 @@ export function ColorPanel({
           <div className="kc-cp-title">{t`粗细`}</div>
           <div className="kc-cp-items" role="radiogroup" aria-label={t`粗细`}>
             {LINE_WIDTHS.map((width) => (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 key={width}
                 role="radio"
                 aria-checked={thickness === width}
@@ -145,7 +145,7 @@ export function ColorPanel({
                 onClick={() => onThickness(width)}
               >
                 <span className="kc-cp-bar" style={{ borderTopWidth: width }} />
-              </button>
+              </Button>
             ))}
           </div>
         </>
@@ -156,8 +156,8 @@ export function ColorPanel({
           <div className="kc-cp-title">{t`线型`}</div>
           <div className="kc-cp-items" role="radiogroup" aria-label={t`线型`}>
             {(['solid', 'dashed', 'dotted'] as const).map((style) => (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 key={style}
                 role="radio"
                 aria-checked={lineStyle === style}
@@ -174,7 +174,7 @@ export function ColorPanel({
                     strokeDasharray={LINE_STYLE_DASH[style]}
                   />
                 </svg>
-              </button>
+              </Button>
             ))}
           </div>
         </>

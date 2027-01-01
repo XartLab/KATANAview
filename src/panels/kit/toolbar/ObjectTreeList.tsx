@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { Eye, EyeOff, Folder, Lock, LockOpen, Pencil, Settings, Ungroup, X } from 'lucide-react'
 import { useState } from 'react'
@@ -121,10 +122,10 @@ function GroupBlock({
             }}
           />
         ) : (
-          <button type="button" className="kc-object-name" onClick={() => groups.select(name)}>
+          <Button variant="ghost" className="kc-object-name" onClick={() => groups.select(name)}>
             <Folder aria-hidden className="kc-object-group-icon" />
             {name}
-          </button>
+          </Button>
         )}
         <small>{rows.length}</small>
         <IconButton
@@ -176,9 +177,9 @@ function ObjectRow({
   return (
     <div className={`kc-object-row${row.hidden ? ' is-hidden' : ''}`} data-object={row.id}>
       {drawing ? (
-        <button type="button" className="kc-object-name" onClick={() => onSelect(row)}>
+        <Button variant="ghost" className="kc-object-name" onClick={() => onSelect(row)}>
           {row.name}
-        </button>
+        </Button>
       ) : (
         <span className="kc-object-name">{row.name}</span>
       )}

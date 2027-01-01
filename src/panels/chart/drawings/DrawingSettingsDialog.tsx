@@ -181,9 +181,9 @@ function Settings({ panel, request, onClose }: { panel: string; request: Drawing
       >
         <div role="tablist" aria-label={t`设置页`} className="kc-ds-tabs">
           {tabs.map((item, index) => (
-            <button
+            <Button
+              variant="ghost"
               key={item}
-              type="button"
               role="tab"
               id={`kc-ds-tab-${item}`}
               aria-selected={item === active}
@@ -200,7 +200,7 @@ function Settings({ panel, request, onClose }: { panel: string; request: Drawing
               }}
             >
               {tabNames[item]}
-            </button>
+            </Button>
           ))}
         </div>
         <div id="kc-ds-panel" role="tabpanel" aria-labelledby={`kc-ds-tab-${active}`} className="k-dlg-body kc-ds-body">

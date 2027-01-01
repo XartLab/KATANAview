@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useId, useMemo, useState } from 'react'
 import type { BlockDiff } from '../../../analysis/fin-brief/diff'
@@ -86,16 +87,16 @@ export function FinAiReport({ resolved, diff }: { resolved: FinResolved; diff?: 
                             ? `${footnoteText(note, resolved.symbol, table)} · ${listText(note.uses)}`
                             : ''
                           return (
-                            <button
+                            <Button
+                              variant="link"
                               key={n}
-                              type="button"
                               className="kc-finai-fn"
                               title={text}
                               aria-label={t`来源 ${n}：${text}`}
                               onClick={() => jump(n)}
                             >
                               {n}
-                            </button>
+                            </Button>
                           )
                         })}
                       </span>

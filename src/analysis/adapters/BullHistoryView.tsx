@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { BoardMark } from '@katana-ui/react/cn'
 import { DataGrid, DataGridHostProvider, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
@@ -274,16 +275,17 @@ export function BullHistoryView(props: BullHistoryViewProps) {
         {BULL_TAGS.map((tag) => {
           const off = params.exclude.includes(tag)
           return (
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               key={tag}
-              type="button"
               className={`kc-bull-tag${off ? ' is-off' : ''}`}
               aria-pressed={!off}
               title={off ? t`已筛掉${tagText[tag]}，点了放回` : t`点了筛掉${tagText[tag]}`}
               onClick={() => toggleTag(tag)}
             >
               {tagText[tag]}
-            </button>
+            </Button>
           )
         })}
       </span>
@@ -341,13 +343,13 @@ export function BullHistoryView(props: BullHistoryViewProps) {
       {fellBack && cover && (
         <p className="kc-bull-fallback" data-testid="bull-fallback" role="status">
           <span>{t`存档只覆盖 ${cover.days} 个交易日，不足 ${params.days} 日；下面是能算的最长窗口 ${actual} 日`}</span>
-          <button
-            type="button"
+          <Button
+            variant="link"
             className="kc-bull-link"
             onClick={() => props.onParams({ days: String(actual), pick: '' })}
           >
             {t`改选 ${actual} 日`}
-          </button>
+          </Button>
         </p>
       )}
       <div className={`kc-bull-body${selected ? ' has-pick' : ''}`}>
@@ -430,8 +432,8 @@ function Overview({
         <ul className="kc-bull-themes">
           {top.map(({ theme, count }) => (
             <li key={theme}>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 className={`kc-bull-theme-bar${theme === active ? ' is-active' : ''}`}
                 onClick={() => onTheme(theme === active ? '' : theme)}
               >
@@ -440,7 +442,7 @@ function Overview({
                   <i style={{ width: `${(count / max) * 100}%` }} />
                 </span>
                 <span className="kc-bull-num">{count}</span>
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -473,9 +475,9 @@ function Detail({
   return (
     <div className="kc-bull-pick" data-symbol={row.symbol}>
       <header className="kc-bull-pick-head">
-        <button type="button" className="kc-bull-back" onClick={onBack} aria-label={t`返回排行`}>
+        <Button variant="icon" size="icon" className="kc-bull-back" onClick={onBack} aria-label={t`返回排行`}>
           ←
-        </button>
+        </Button>
         <span className="kc-bull-pick-name">{name}</span>
         <span className="kc-bull-stock-code">{code(row.symbol)}</span>
         <span className="kc-bull-pick-gain">{gain}</span>
@@ -531,9 +533,9 @@ function Detail({
           <dt>{row.themeDays > 0 ? t`题材 · ${row.themeDays} 天有存档` : t`题材`}</dt>
           <dd>
             {row.theme ? (
-              <button type="button" className="kc-bull-link" onClick={() => onTheme(row.theme!)}>
+              <Button variant="link" className="kc-bull-link" onClick={() => onTheme(row.theme!)}>
                 {row.theme}
-              </button>
+              </Button>
             ) : (
               <span className="kc-bull-muted">{themeText}</span>
             )}
@@ -548,8 +550,8 @@ function Detail({
           <ol>
             {peers.map((peer) => (
               <li key={peer.symbol}>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
                   className="kc-bull-peer"
                   data-symbol={peer.symbol}
                   onClick={() => onPick(peer.symbol)}
@@ -562,7 +564,7 @@ function Detail({
                   <span className="kc-bull-num kc-bull-peer-overlap" title={t`重叠占选中区间的比例`}>
                     {Math.round(peer.overlap * 100)}%
                   </span>
-                </button>
+                </Button>
               </li>
             ))}
           </ol>

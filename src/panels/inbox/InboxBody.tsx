@@ -131,8 +131,8 @@ export function InboxBody() {
               const { entry } = row
               return (
                 <li key={entry.id}>
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
                     className="kc-inbox-item"
                     aria-current={entry.id === current?.id ? 'true' : undefined}
                     data-unread={entry.readAt === null ? 'true' : undefined}
@@ -146,7 +146,7 @@ export function InboxBody() {
                       {formatDateTime(entry.ts)} · {sourceLabel(entry.source)}
                       <AdviceBadge count={advice.get(entry.id) ?? 0} />
                     </span>
-                  </button>
+                  </Button>
                 </li>
               )
             })}

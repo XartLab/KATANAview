@@ -159,11 +159,11 @@ function Opened({ symbol, rows, date }: FinAiProps) {
               <ul>
                 {entries.map((entry) => (
                   <li key={entry.id} className={entry.id === shown?.id ? 'is-current' : undefined}>
-                    <button type="button" className="kc-finai-history-item" onClick={() => setViewing(entry.id)}>
+                    <Button variant="ghost" className="kc-finai-history-item" onClick={() => setViewing(entry.id)}>
                       <b>{titleOf(entry)}</b>
                       <span className={`kc-finai-state ${STATE_CLASS[entry.state]}`}>{STATES[entry.state]}</span>
                       <span className="kc-finai-time">{formatDateTime(entry.receivedAt)}</span>
-                    </button>
+                    </Button>
                     {shown && entry.id !== shown.id && (
                       <Button
                         size="sm"

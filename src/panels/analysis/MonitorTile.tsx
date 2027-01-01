@@ -211,8 +211,8 @@ export function MonitorTile({ ctx }: { ctx: PanelContext }) {
             const times = row.count > 1 ? t`${row.count} 次` : ''
             return (
               <li key={row.id} data-fresh={seen.fresh.has(row.id) || undefined}>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
                   className="kc-mfeed-row"
                   data-kind={row.kind}
                   data-unread={row.unread.length > 0 || undefined}
@@ -239,7 +239,7 @@ export function MonitorTile({ ctx }: { ctx: PanelContext }) {
                   <time className="kc-mfeed-age" dateTime={formatIso(row.at)}>
                     {ageText(row.at)}
                   </time>
-                </button>
+                </Button>
               </li>
             )
           })}

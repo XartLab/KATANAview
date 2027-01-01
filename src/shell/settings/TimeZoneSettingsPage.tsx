@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { SearchField } from '@katana-ui/react'
+import { SearchField, Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Fragment, useId, useMemo, useState } from 'react'
@@ -58,8 +58,8 @@ export function TimeZoneSettingsPage({ controller, show }: SettingsPageProps) {
             <Fragment key={row.zone}>
               {heading && <div className="k-label kc-tm-group">{row.group === 'common' ? t`常用` : t`按偏移排`}</div>}
               <div className={`kc-tm-row${current ? ' is-current' : ''}`}>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
                   role="option"
                   aria-selected={current}
                   className="kc-tm-main"
@@ -70,7 +70,7 @@ export function TimeZoneSettingsPage({ controller, show }: SettingsPageProps) {
                   </span>
                   <b>{row.name}</b>
                   <small>{row.detail}</small>
-                </button>
+                </Button>
               </div>
             </Fragment>
           )

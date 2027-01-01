@@ -3,7 +3,7 @@ import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { Link } from 'lucide-react'
 import { groupTool } from '../kit/toolbar/common-tools'
-import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { PanelToolButton } from '../kit/toolbar/PanelToolbar'
 import type { FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
 import { NewsCopyTool } from './NewsCopyTool'
 import { DEFAULT_CATEGORIES, KEYWORD_LIMITS } from './news-model'
@@ -53,7 +53,7 @@ function FollowTool({ ctx }: { ctx: Parameters<NonNullable<ToolSpec['render']>>[
   const { t } = useLingui()
   const on = ctx.settings.follow === true
   return (
-    <ToolButton
+    <PanelToolButton
       label={t`跟随品种`}
       pressed={on}
       title={
@@ -64,7 +64,7 @@ function FollowTool({ ctx }: { ctx: Parameters<NonNullable<ToolSpec['render']>>[
       onClick={() => ctx.dispatch({ type: 'set', key: 'follow', value: !on })}
     >
       <Link />
-    </ToolButton>
+    </PanelToolButton>
   )
 }
 

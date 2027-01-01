@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useState, type KeyboardEvent } from 'react'
 import type { Datafeed } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
@@ -49,7 +50,7 @@ import {
 } from './symbol-details-model'
 import { useDepthBook } from './use-depth'
 import { SealLine } from './SealLine'
-import { SequenceNav } from './SequenceNav'
+import { DetailSequenceNav } from './DetailSequenceNav'
 import { useSequencePosition } from '../kit/symbol/symbol-sequence'
 import { SymbolNews } from './SymbolNews'
 import {
@@ -92,7 +93,7 @@ export function SymbolDetailsBody({ ctx }: { ctx: PanelContext }) {
   }
   return (
     <div className="kc-sd-frame" tabIndex={-1} onKeyDown={onKeyDown}>
-      {position && <SequenceNav position={position} onGo={go} />}
+      {position && <DetailSequenceNav position={position} onGo={go} />}
       {resolved.state !== 'ready' ? (
         <SymbolState
           ctx={ctx}
@@ -322,8 +323,8 @@ function KeyLevelsSection({
     const name = levelName(level)
     return (
       <li key={`${level.group}-${level.id}-${level.value}`}>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
           className={`kc-sd-level ${level.distance > 0 ? 'is-up' : 'is-down'}`}
           data-group={level.group}
           data-side={level.distance > 0 ? 'above' : 'below'}
@@ -336,7 +337,7 @@ function KeyLevelsSection({
           <span className="kc-sd-level-name">{name}</span>
           <span className="kc-sd-level-group">{group}</span>
           <Bell aria-hidden size={12} />
-        </button>
+        </Button>
       </li>
     )
   }

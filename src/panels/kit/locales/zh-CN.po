@@ -511,7 +511,7 @@ msgstr "买一挂单量"
 msgid "买入"
 msgstr "买入"
 
-#: src/panels/kit/order/trace/TraceWaterfall.tsx
+#: src/panels/kit/order/trace/TurnTraceWaterfall.tsx
 msgid "交接"
 msgstr "交接"
 
@@ -740,7 +740,7 @@ msgstr "最大量（0 不设上限）"
 msgid "最小量"
 msgstr "最小量"
 
-#: src/panels/kit/order/trace/TraceWaterfall.tsx
+#: src/panels/kit/order/trace/TurnTraceWaterfall.tsx
 msgid "最慢"
 msgstr "最慢"
 
@@ -1255,7 +1255,7 @@ msgctxt "tooltip"
 msgid "大数写成 K / M：12,345 → 12.3K"
 msgstr "大数写成 K / M：12,345 → 12.3K"
 
-#: src/panels/kit/order/trace/TraceWaterfall.tsx
+#: src/panels/kit/order/trace/TurnTraceWaterfall.tsx
 msgid "失败"
 msgstr "失败"
 
@@ -1296,7 +1296,7 @@ msgstr "字号"
 msgid "存"
 msgstr "存"
 
-#: src/panels/kit/order/trace/TraceWaterfall.tsx
+#: src/panels/kit/order/trace/TurnTraceWaterfall.tsx
 #: src/panels/kit/settings/SettingsFooter.tsx
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "完成"
@@ -1362,7 +1362,7 @@ msgctxt "newdata"
 msgid "工作区 {n}"
 msgstr "工作区 {n}"
 
-#: src/panels/kit/order/trace/TraceWaterfall.tsx
+#: src/panels/kit/order/trace/TurnTraceWaterfall.tsx
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "工具"
 msgstr "工具"
@@ -1372,7 +1372,7 @@ msgstr "工具"
 msgid "settings.toolbar"
 msgstr "工具条"
 
-#: src/panels/kit/order/trace/TraceWaterfall.tsx
+#: src/panels/kit/order/trace/TurnTraceWaterfall.tsx
 msgid "工具调用"
 msgstr "工具调用"
 
@@ -2038,7 +2038,7 @@ msgstr "无"
 msgid "无参数"
 msgstr "无参数"
 
-#: src/panels/kit/order/trace/TraceWaterfall.tsx
+#: src/panels/kit/order/trace/TurnTraceWaterfall.tsx
 msgid "无时间"
 msgstr "无时间"
 
@@ -2059,7 +2059,7 @@ msgstr "无设置"
 msgid "旧 · {0}"
 msgstr "旧 · {0}"
 
-#: src/panels/kit/order/trace/TraceWaterfall.tsx
+#: src/panels/kit/order/trace/TurnTraceWaterfall.tsx
 msgid "时长"
 msgstr "时长"
 
@@ -2208,7 +2208,7 @@ msgstr "权重合计不能超过 100%（现在是 {0}%）"
 
 #: src/panels/kit/fin-ai/FinAiReport.tsx
 #: src/panels/kit/market/FreshnessIndicator.tsx
-#: src/panels/kit/order/trace/TraceWaterfall.tsx
+#: src/panels/kit/order/trace/TurnTraceWaterfall.tsx
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "来源"
 msgstr "来源"
@@ -2240,11 +2240,11 @@ msgstr "柱太密：一天超过 {max} 根。把柱子调大一些。"
 msgid "标记价"
 msgstr "标记价"
 
-#: src/panels/kit/order/trace/TraceWaterfall.tsx
+#: src/panels/kit/order/trace/TurnTraceWaterfall.tsx
 msgid "模型"
 msgstr "模型"
 
-#: src/panels/kit/order/trace/TraceWaterfall.tsx
+#: src/panels/kit/order/trace/TurnTraceWaterfall.tsx
 msgid "模型调用"
 msgstr "模型调用"
 
@@ -2358,7 +2358,7 @@ msgstr "正在载入分析组件"
 msgid "正在连接行情…"
 msgstr "正在连接行情…"
 
-#: src/panels/kit/order/trace/TraceWaterfall.tsx
+#: src/panels/kit/order/trace/TurnTraceWaterfall.tsx
 msgid "步骤"
 msgstr "步骤"
 
@@ -2663,7 +2663,7 @@ msgstr "目标数量"
 msgid "目标权重"
 msgstr "目标权重"
 
-#: src/panels/kit/order/trace/TraceWaterfall.tsx
+#: src/panels/kit/order/trace/TurnTraceWaterfall.tsx
 msgid "相对开始"
 msgstr "相对开始"
 
@@ -2728,7 +2728,7 @@ msgstr "笔记最长 {MAX_NOTE_LENGTH} 个字"
 msgid "笔记满了（最多 {MAX_NOTES} 个品种），先删几条"
 msgstr "笔记满了（最多 {MAX_NOTES} 个品种），先删几条"
 
-#: src/panels/kit/order/trace/TraceWaterfall.tsx
+#: src/panels/kit/order/trace/TurnTraceWaterfall.tsx
 msgid "等待"
 msgstr "等待"
 
@@ -2804,7 +2804,7 @@ msgctxt "提示音套装"
 msgid "经典"
 msgstr "经典"
 
-#: src/panels/kit/order/trace/TraceWaterfall.tsx
+#: src/panels/kit/order/trace/TurnTraceWaterfall.tsx
 msgid "结果"
 msgstr "结果"
 
@@ -2842,7 +2842,7 @@ msgstr "编辑策略"
 msgid "美元"
 msgstr "美元"
 
-#: src/panels/kit/order/trace/TraceWaterfall.tsx
+#: src/panels/kit/order/trace/TurnTraceWaterfall.tsx
 msgid "耗时"
 msgstr "耗时"
 
@@ -3164,7 +3164,7 @@ msgstr "输入模板名（1–64 字）"
 msgid "输出"
 msgstr "输出"
 
-#: src/panels/kit/order/trace/TraceWaterfall.tsx
+#: src/panels/kit/order/trace/TurnTraceWaterfall.tsx
 msgid "运行时间线"
 msgstr "运行时间线"
 
@@ -3201,7 +3201,7 @@ msgstr "这一格共 {datasets} 个，徽标写最不新鲜的一个"
 msgid "这一格要「{0}」，没有数据源提供"
 msgstr "这一格要「{0}」，没有数据源提供"
 
-#: src/panels/kit/order/trace/TraceWaterfall.tsx
+#: src/panels/kit/order/trace/TurnTraceWaterfall.tsx
 msgid "这一步的详情"
 msgstr "这一步的详情"
 
@@ -3209,11 +3209,11 @@ msgstr "这一步的详情"
 msgid "这一段回放没有能用来撮合的逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
 msgstr "这一段回放没有能用来撮合的逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
 
-#: src/panels/kit/order/trace/TraceWaterfall.tsx
+#: src/panels/kit/order/trace/TurnTraceWaterfall.tsx
 msgid "这一轮"
 msgstr "这一轮"
 
-#: src/panels/kit/order/trace/TraceWaterfall.tsx
+#: src/panels/kit/order/trace/TurnTraceWaterfall.tsx
 msgid "这一轮还没有可画的步骤。"
 msgstr "这一轮还没有可画的步骤。"
 
@@ -3314,7 +3314,7 @@ msgstr "进入"
 msgid "进入通道"
 msgstr "进入通道"
 
-#: src/panels/kit/order/trace/TraceWaterfall.tsx
+#: src/panels/kit/order/trace/TurnTraceWaterfall.tsx
 msgid "进行中"
 msgstr "进行中"
 
@@ -3443,7 +3443,7 @@ msgstr "金属"
 msgid "锁定"
 msgstr "锁定"
 
-#: src/panels/kit/order/trace/TraceWaterfall.tsx
+#: src/panels/kit/order/trace/TurnTraceWaterfall.tsx
 msgid "错误"
 msgstr "错误"
 

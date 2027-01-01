@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
+import { SortableTable } from '@katana-ui/react/blocks'
 import { PnlText } from '@katana-ui/react/quotes'
 import type { ReactNode } from 'react'
 import { reportStats, type ReportStats } from '@katanaview/market/backtest-stats'
@@ -54,11 +56,11 @@ export function PerpetualLanes({
         {label}
         <Spark values={values} />
         {!detached && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             aria-pressed={active}
             onClick={() => changeTesterView(run.chartId, { projection: active ? undefined : { key: run.key, kind } })}
-          >{t`在图上显示`}</button>
+          >{t`在图上显示`}</Button>
         )}
       </span>
     )
@@ -258,27 +260,29 @@ export function LiveCompare({ runs, riskFree }: { runs: StrategyRun[]; riskFree:
         label={t`归一权益`}
         lines={columns.map(({ run, points }) => ({ id: run.key, name: run.title, points }))}
       />
-      <table>
-        <thead>
-          <tr>
-            <th />
-            {columns.map(({ run }) => (
-              <th key={run.key}>{run.title}</th>
-            ))}
-            <th>{t`合并（等本金）`}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {labels.map((label, i) => (
-            <tr key={label}>
-              <th>{label}</th>
-              {values.map((v, j) => (
-                <td key={j}>{v[i]}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <SortableTable
+        caption={t`合并（等本金）`}
+        rows={labels.map((label, i) => ({ label, i }))}
+        rowKey="label"
+        presentation={{ variant: 'compact' }}
+        columns={[
+          { key: 'metric', label: '', sortable: false, render: ({ label }) => label },
+          ...columns.map(({ run }, j) => ({
+            key: run.key,
+            label: run.title,
+            numeric: true,
+            sortable: false,
+            render: ({ i }: { label: string; i: number }) => values[j]?.[i],
+          })),
+          {
+            key: 'combined',
+            label: t`合并（等本金）`,
+            numeric: true,
+            sortable: false,
+            render: ({ i }: { label: string; i: number }) => values[columns.length]?.[i],
+          },
+        ]}
+      />
       <h4>{t`两两相关`}</h4>
       {pairs.map(({ a, b, value }) => (
         <div key={JSON.stringify([a.run.key, b.run.key])}>

@@ -8,6 +8,7 @@ import {
   DropdownMenu,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  Button,
 } from '@katana-ui/react'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
@@ -129,15 +130,16 @@ function ConnectionsBody({
     <div className="kc-conn-body">
       <header className="kc-conn-head">
         {current !== 'connections' && (
-          <button
-            type="button"
-            className={iconButtonClass()}
+          <Button
+            variant="icon"
+            size="icon"
+            className="k-icon-btn"
             aria-label={t`返回连接列表`}
             title={t`返回连接列表`}
             onClick={() => setCurrent('connections')}
           >
             <ArrowLeft />
-          </button>
+          </Button>
         )}
         <DialogTitle bare className="kc-conn-title">
           {i18n._(TITLES[current])}

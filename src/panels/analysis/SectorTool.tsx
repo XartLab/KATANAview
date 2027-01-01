@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { X } from 'lucide-react'
 import type { PanelContext } from '../kit/types'
@@ -14,14 +15,15 @@ export function SectorTool({ ctx }: { ctx: PanelContext }) {
       <span className="kc-tool-channel-label kc-tool-hint">{t`联动板块`}</span>
       <b>{value || t`全部`}</b>
       {value ? (
-        <button
-          type="button"
+        <Button
+          variant="icon"
+          size="icon"
           className="kc-tool-channel-clear"
           aria-label={t`清除板块`}
           onClick={() => ctx.dispatch({ type: 'set', key: 'sector', value: '' })}
         >
           <X size={12} aria-hidden />
-        </button>
+        </Button>
       ) : null}
     </span>
   )

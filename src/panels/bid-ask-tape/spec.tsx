@@ -3,7 +3,7 @@ import { msg, t } from '@lingui/core/macro'
 import { LayoutGrid, Settings } from 'lucide-react'
 import { clearTool, freezeTool, groupTool, symbolTool } from '../kit/toolbar/common-tools'
 import { DropdownTool } from '../kit/toolbar/MenuEntries'
-import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { PanelToolButton } from '../kit/toolbar/PanelToolbar'
 import { tableColorFields, tableNumberFields, tableTextFields } from '../kit/table/table-appearance'
 import { templateEntries } from '../kit/settings/TemplatesDialog'
 import type { ColumnSpec, FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
@@ -100,9 +100,9 @@ const tools: ToolSpec[] = [
     label: msg`设置`,
     side: 'right',
     render: (ctx) => (
-      <ToolButton label={t`设置`} onClick={() => ctx.toggleSettings()}>
+      <PanelToolButton label={t`设置`} onClick={() => ctx.toggleSettings()}>
         <Settings />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx) => ({ type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() }),
   },

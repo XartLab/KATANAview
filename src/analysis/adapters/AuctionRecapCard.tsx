@@ -35,9 +35,9 @@ function MemberLine({
 }) {
   return (
     <li className="kc-auc-member">
-      <button type="button" className="kc-auc-link" onClick={() => onLink(member.symbol)} title={member.symbol}>
+      <Button variant="link" className="kc-auc-link" onClick={() => onLink(member.symbol)} title={member.symbol}>
         {member.name}
-      </button>
+      </Button>
       {value === null && note ? <span className="kc-auc-muted">{note}</span> : <Num value={value} />}
     </li>
   )
@@ -61,11 +61,11 @@ function Metric({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" className="kc-auc-metric" aria-haspopup="dialog">
+        <Button variant="ghost" className="kc-auc-metric" aria-haspopup="dialog">
           <span className="kc-auc-metric-label">{label}</span>
           <span className="kc-auc-metric-value">{value}</span>
           <span className="kc-auc-metric-sub">{sub}</span>
-        </button>
+        </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="kc-auc-pop" data-updown={updown}>
         <p className="kc-auc-pop-title">{title}</p>
@@ -255,14 +255,14 @@ export function AuctionRecapCard({
               {[vane.best, vane.worst].map((member, index) =>
                 member ? (
                   <span key={index === 0 ? 'best' : 'worst'} className="kc-auc-extreme">
-                    <button
-                      type="button"
+                    <Button
+                      variant="link"
                       className="kc-auc-link"
                       onClick={() => onLink(member.symbol)}
                       title={member.symbol}
                     >
                       {member.name}
-                    </button>
+                    </Button>
                     <Num value={member.fromOpen} />
                   </span>
                 ) : (

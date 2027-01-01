@@ -6,6 +6,8 @@ import {
   Popover,
   PopoverAnchor,
   PopoverContent,
+  SourcedNumberCard,
+  Button,
 } from '@katana-ui/react'
 import { snappy } from '@katana-ui/react/motion'
 import type { Quote24h } from '@katanaview/market/instruments'
@@ -41,7 +43,6 @@ import { MiniIntraday } from './MiniIntraday'
 import { createViewWindow, type ViewWindow } from './view-window'
 import type { DataSource } from '../../connections/sources/source-types'
 import { finCellText, finTip, finTipMissing } from './fin-columns'
-import { SourcedNumberCard } from '../../ui/SourcedNumberCard'
 import { hoverProps } from '../../ui/hover-props'
 import type { FinReadingKey } from '@katanaview/market/cn-fin-reading'
 import { RemoveSectionDialog } from './RemoveSectionDialog'
@@ -1408,8 +1409,8 @@ export function WatchlistTable({
                     : String(dailyBars)
                   return (
                     <div key={column.id} role="columnheader" className="kc-wl-col is-chart">
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
                         data-testid={`wl-chart-head-${columnId}`}
                         onClick={() => {
                           ctx.dispatch(
@@ -1431,7 +1432,7 @@ export function WatchlistTable({
                       >
                         {label(column.id)}
                         <span className="kc-wl-col-mode">{mode}</span>
-                      </button>
+                      </Button>
                     </div>
                   )
                 }
@@ -1442,8 +1443,8 @@ export function WatchlistTable({
                     aria-sort={sorted ? (sorted.descending ? 'descending' : 'ascending') : 'none'}
                     className={`kc-wl-col${column.id === 'symbol' ? '' : ' is-end'}`}
                   >
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
                       className={sorted ? 'is-sorted' : undefined}
                       onClick={() => {
                         sortBy(columnId)
@@ -1460,7 +1461,7 @@ export function WatchlistTable({
                           {sorted.descending ? '▼' : '▲'}
                         </span>
                       )}
-                    </button>
+                    </Button>
                   </div>
                 )
               })}
@@ -1531,8 +1532,9 @@ export function WatchlistTable({
                   if (columnId === 'symbol')
                     return (
                       <div key={column.id} role="gridcell" className="kc-wl-symbol">
-                        <button
-                          type="button"
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           className="kc-wl-sum-stat"
                           title={t({ message: '汇总方式：点一下换 Min、Max、Avg、Median', context: 'tooltip' })}
                           onClick={(event) => {
@@ -1541,7 +1543,7 @@ export function WatchlistTable({
                           }}
                         >
                           Σ {SUMMARY_LABEL[stat]}
-                        </button>
+                        </Button>
                       </div>
                     )
                   if (isChartColumn(columnId)) return <div key={column.id} role="gridcell" className="kc-wl-chart" />
@@ -1602,8 +1604,8 @@ export function WatchlistTable({
         <PopoverContent
           id={finCardId}
           role="tooltip"
-          appearance={{ variant: 'bare' }}
-          className="k-mat-overlay kc-numcard-pop"
+          appearance={{ variant: 'bare', material: 'solid' }}
+          className="k-mat-overlay"
           side="bottom"
           align="end"
           sideOffset={4}
@@ -1617,9 +1619,11 @@ export function WatchlistTable({
           <SourcedNumberCard
             name={tip.name}
             value={tip.value}
-            rows={tip.rows}
-            notes={tip.notes}
-            footer={finAt?.keyboard ? t`← → 换列 · ↑ ↓ 换行 · Esc 关` : t`键盘：在行上按 ${finKeys}`}
+            details={{
+              rows: tip.rows,
+              notes: tip.notes,
+              footer: finAt?.keyboard ? t`← → 换列 · ↑ ↓ 换行 · Esc 关` : t`键盘：在行上按 ${finKeys}`,
+            }}
           />
         </PopoverContent>
       )}

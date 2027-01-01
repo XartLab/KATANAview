@@ -375,14 +375,14 @@ export function SymbolSearch({
           ) : (
             <nav className="kc-ss-cats" aria-label={t`分类`}>
               {categories.map(([id, label]) => (
-                <button type="button" key={id} aria-pressed={shown.category === id} onClick={() => setCategory(id)}>
+                <Button variant="ghost" key={id} aria-pressed={shown.category === id} onClick={() => setCategory(id)}>
                   {translateText(label)}
                   {!!counts.get(id) && (
                     <span aria-hidden="true" className="kc-ss-total">
                       {i18n.number(counts.get(id)!)}
                     </span>
                   )}
-                </button>
+                </Button>
               ))}
               {!adding && (
                 <IconButton
@@ -456,14 +456,14 @@ export function SymbolSearch({
                     <span>{t`产品类型`}</span>
                     <div className="kc-ss-pills" role="group" aria-label={t`产品类型`}>
                       {PRODUCTS.filter(([id]) => productsFor(shown.category).includes(id)).map(([id, label]) => (
-                        <button
-                          type="button"
+                        <Button
+                          variant="ghost"
                           key={id}
                           aria-pressed={shown.products.includes(id)}
                           onClick={() => toggleProduct(id)}
                         >
                           {translateText(label)}
-                        </button>
+                        </Button>
                       ))}
                     </div>
                   </div>
@@ -477,8 +477,8 @@ export function SymbolSearch({
                   <div className="kc-ss-eyebrow">{t`图表对比`}</div>
                   <div className="kc-ss-options" role="radiogroup" aria-label={t`图表对比`}>
                     {COMPARE.map(([id, label]) => (
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
                         role="radio"
                         key={id}
                         aria-checked={compare === id}
@@ -486,7 +486,7 @@ export function SymbolSearch({
                       >
                         <span>{i18n._(label)}</span>
                         {compare === id && <Check className="kc-ss-check" />}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </section>
@@ -693,8 +693,8 @@ function VenueFilter({
             const checked = value.includes(venue.id)
             const connected = available.has(venue.id)
             return (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 key={venue.id}
                 role="checkbox"
                 aria-checked={checked}
@@ -709,7 +709,7 @@ function VenueFilter({
                   label={connected ? t`已连接` : t`${translateText(venue.name)} 未连接`}
                 />
                 <span className="kc-venue-check">{checked && <Check />}</span>
-              </button>
+              </Button>
             )
           })}
         </div>
@@ -976,8 +976,8 @@ function VenueRow({
         ? t({ message: `从列表去掉 ${row.instrument.ref}`, context: 'tooltip' })
         : t({ message: `加进列表 ${row.instrument.ref}`, context: 'tooltip' })
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
       className="kc-ss-venue-row"
       onClick={() => onPick(row.instrument.ref)}
       title={title}
@@ -1012,6 +1012,6 @@ function VenueRow({
           {picked ? <Check aria-hidden="true" /> : <Plus className="kc-ss-plus" aria-hidden="true" />}
         </span>
       )}
-    </button>
+    </Button>
   )
 }

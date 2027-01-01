@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { formatCompact } from '@katana-ui/react/quant'
 import { useLingui } from '@lingui/react/macro'
 import { formatPrice } from '../kit/symbol/watchlist-model'
@@ -55,14 +56,15 @@ export function SealLine({
     <p className="kc-sd-empty" data-testid="sd-seal" data-seal="sealed" {...stale}>
       {staleTag}
       <b>{t`${board}封死`}</b>
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="sm"
         className="kc-sd-toggle"
         onClick={() => onBy(by === 'qty' ? 'amount' : 'qty')}
         title={t`切换封单量与封单额`}
       >
         {by === 'qty' ? t`封单量` : t`封单额`}
-      </button>
+      </Button>
       <span data-testid="sd-seal-value">
         {by === 'qty' ? formatCompact(seal.qty, 'base') : formatCompact(seal.amount, 'base')}
       </span>

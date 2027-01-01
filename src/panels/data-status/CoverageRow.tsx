@@ -41,8 +41,8 @@ export function CoverageRow({
     <li className="kc-health-issue" data-issue={id} data-tone={tone} data-expanded={expanded || undefined}>
       <div className="kc-health-line">
         <span className="kc-health-check" />
-        <button
-          type="button"
+        <Button
+          variant="ghost"
           className="kc-health-toggle"
           aria-expanded={expanded}
           aria-controls={detailId}
@@ -55,7 +55,7 @@ export function CoverageRow({
           <span className="kc-health-summary" title={summary}>
             {summary}
           </span>
-        </button>
+        </Button>
         {onShow && (
           <Button size="sm" variant="link" onClick={onShow}>
             {t`在图上看`}

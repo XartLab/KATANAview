@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { recapClosed, recapIndexRows, recapTableDate, type IndexRecap } from '@katanaview/market/cn-recap-periods'
 import type { DatasetTable } from '@katanaview/market/wire/dataset'
-import { Button, Popover, PopoverContent, PopoverTrigger } from '@katana-ui/react'
+import { Button, PeriodStrip, Popover, PopoverContent, PopoverTrigger, type PeriodStripCell } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { InfoIcon } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
-import { PeriodStrip, type PeriodCell } from '../../ui/PeriodStrip'
 import { Segmented } from '../../ui/Segmented'
 import { now } from '../../connections/clock'
 import { reasonText } from '../kit/table/use-cn-columns'
@@ -113,7 +112,7 @@ export function RecapPeriodsStrip({
   if (day !== date)
     return <p className="kc-rp-note">{t`四段解读：分时只给最近一个交易日（${day}），${date} 的取不到。`}</p>
 
-  const cellsOf = (item: IndexRecap, compact: boolean): PeriodCell[] =>
+  const cellsOf = (item: IndexRecap, compact: boolean): PeriodStripCell[] =>
     item.recap.periods.map((period) => {
       const change = percentText(period.change)
       const share = shareText(period.share)
@@ -218,14 +217,14 @@ export function RecapPeriodsStrip({
         <PeriodStrip
           label={t`${names[single.symbol]} 四个时段`}
           cells={cellsOf(single, false)}
-          selected={open?.symbol === single.symbol ? open.period : null}
-          onSelect={(period) => setOpen(period ? { symbol: single.symbol, period } : null)}
+          value={open?.symbol === single.symbol ? open.period : null}
+          onValueChange={(period) => setOpen(period ? { symbol: single.symbol, period } : null)}
         />
       ) : (
         <div className="kc-rp-matrix">
           <div className="kc-rp-matrix-head" aria-hidden="true">
             <span />
-            <div className="kc-period-strip">
+            <div className="k-period-strip">
               {indices[0].recap.periods.map((period) => (
                 <span key={period.id}>{periodName(period.id)}</span>
               ))}
@@ -243,9 +242,9 @@ export function RecapPeriodsStrip({
                 <PeriodStrip
                   label={t`${names[item.symbol]} 四个时段`}
                   cells={cellsOf(item, true)}
-                  selected={open?.symbol === item.symbol ? open.period : null}
-                  onSelect={(period) => setOpen(period ? { symbol: item.symbol, period } : null)}
-                  compact
+                  value={open?.symbol === item.symbol ? open.period : null}
+                  onValueChange={(period) => setOpen(period ? { symbol: item.symbol, period } : null)}
+                  variant="compact"
                 />
               </div>
             )

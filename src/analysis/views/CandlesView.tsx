@@ -5,7 +5,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { intlLocale } from '../../i18n/intl-locale'
 import { type Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
-import type { DateRange } from '@katana-ui/react'
+import { Button, type DateRange } from '@katana-ui/react'
 import { DateRangeField } from '../adapters/DateRangeField'
 import { formatValue } from '../format'
 import { dayCandles, selectedIndex, stepDay, type DayCandle } from '../index-charts'
@@ -181,9 +181,9 @@ export function CandlesView({
             onValue={(next) => onRange(next)}
           />
           {range ? (
-            <button type="button" className="kc-an-idx-reset" onClick={() => onRange(null)}>
+            <Button variant="ghost" size="sm" className="kc-an-idx-reset" onClick={() => onRange(null)}>
               {t`回到最近 ${DEFAULT_BARS} 根`}
-            </button>
+            </Button>
           ) : (
             <span className="kc-an-idx-note">{t`最近 ${days.length} 根`}</span>
           )}

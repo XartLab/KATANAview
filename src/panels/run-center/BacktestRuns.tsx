@@ -4,6 +4,7 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { type EngineBacktestOutcome } from '@katanaview/market/wire/engine'
 import { Sparkline } from '@katana-ui/react'
+import { SortableTable } from '@katana-ui/react/blocks'
 import { useEffect, useState } from 'react'
 import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
@@ -246,34 +247,38 @@ export function RunDetail({ doc }: { doc: Obj }) {
               </Trans>
             )}
           </p>
-          <table className="kc-run-runs" aria-label={t`最近的回测成交`}>
-            <thead>
-              <tr>
-                <th>{t`开仓`}</th>
-                <th>{t`平仓`}</th>
-                <th>{t`方向`}</th>
-                <th>{t`数量`}</th>
-                <th>{t`开仓价`}</th>
-                <th>{t`平仓价`}</th>
-                <th>{t`手续费`}</th>
-                <th>{t`净盈亏`}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {trades.map((trade, at) => (
-                <tr key={at}>
-                  <td>{minute(trade.opened_at)}</td>
-                  <td>{trade.open === true ? t`还没平` : minute(trade.closed_at)}</td>
-                  <td>{trade.side === 'long' ? t`做多` : trade.side === 'short' ? t`做空` : text(trade.side)}</td>
-                  <td>{num(trade.qty)}</td>
-                  <td>{num(trade.entry_price)}</td>
-                  <td>{trade.open === true ? '—' : num(trade.exit_price)}</td>
-                  <td>{num(trade.commission)}</td>
-                  <td>{num(trade.net_pnl)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <SortableTable
+            caption={t`最近的回测成交`}
+            rows={trades.map((trade, at) => ({ id: String(at), trade }))}
+            rowKey="id"
+            presentation={{ variant: 'compact', className: 'kc-run-runs' }}
+            columns={[
+              { key: 'open', label: t`开仓`, sortable: false, render: ({ trade }) => minute(trade.opened_at) },
+              {
+                key: 'close',
+                label: t`平仓`,
+                sortable: false,
+                render: ({ trade }) => (trade.open === true ? t`还没平` : minute(trade.closed_at)),
+              },
+              {
+                key: 'side',
+                label: t`方向`,
+                sortable: false,
+                render: ({ trade }) =>
+                  trade.side === 'long' ? t`做多` : trade.side === 'short' ? t`做空` : text(trade.side),
+              },
+              { key: 'qty', label: t`数量`, sortable: false, render: ({ trade }) => num(trade.qty) },
+              { key: 'entry', label: t`开仓价`, sortable: false, render: ({ trade }) => num(trade.entry_price) },
+              {
+                key: 'exit',
+                label: t`平仓价`,
+                sortable: false,
+                render: ({ trade }) => (trade.open === true ? '—' : num(trade.exit_price)),
+              },
+              { key: 'fee', label: t`手续费`, sortable: false, render: ({ trade }) => num(trade.commission) },
+              { key: 'pnl', label: t`净盈亏`, sortable: false, render: ({ trade }) => num(trade.net_pnl) },
+            ]}
+          />
         </>
       )}
     </>

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import type { CSSProperties, ReactNode } from 'react'
 import type { PrevTier } from '../desk-model'
@@ -44,9 +45,9 @@ export function PrevSealedView({
                 const change =
                   stock.change === null ? null : formatValue(stock.change, 'percent', { digits: 1, signed: true })
                 return (
-                  <button
+                  <Button
+                    variant="ghost"
                     key={stock.code}
-                    type="button"
                     {...related.mark(stock.code)}
                     data-tone={change?.tone}
                     title={[stock.name, stock.topic].filter(Boolean).join(' · ')}
@@ -58,7 +59,7 @@ export function PrevSealedView({
                     </StockLogo>
                     <b>{stock.name}</b>
                     <span>{change?.text ?? '—'}</span>
-                  </button>
+                  </Button>
                 )
               })}
           </div>

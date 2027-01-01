@@ -72,8 +72,8 @@ export function DrawingImageDialog({
       }
     >
       <div className="k-dlg-body kc-image-dialog">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
           className={`kc-image-drop${over ? ' is-over' : ''}`}
           onClick={() => input.current?.click()}
           onDragOver={(event) => {
@@ -92,7 +92,7 @@ export function DrawingImageDialog({
               <span>{t`也可以把文件拖到这里`}</span>
             </span>
           )}
-        </button>
+        </Button>
         <input
           ref={input}
           className="kc-visually-hidden"

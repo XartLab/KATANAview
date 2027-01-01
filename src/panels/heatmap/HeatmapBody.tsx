@@ -20,7 +20,7 @@ import { PanelState } from '../kit/PanelState'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import { SymbolState } from '../kit/symbol/SymbolState'
 import type { PanelContext } from '../kit/types'
-import { HeatmapLegend } from './HeatmapLegend'
+import { HeatmapKeyLegend } from './HeatmapKeyLegend'
 import { toHexColor } from '../../styles/css-color'
 import { amountUnitOf } from './heatmap-legend'
 import { heatmapSummary, volumeFieldSummary } from './heatmap-summary'
@@ -369,7 +369,7 @@ function HeatmapPlot({
         }
       >
         {settings.legend === true && status.ready && status.gpuError === null && (
-          <HeatmapLegend
+          <HeatmapKeyLegend
             source={field ? 'volumeField' : 'book'}
             palette={String(settings.palette)}
             lowerCutoff={Number(settings.lowerCutoff)}

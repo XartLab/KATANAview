@@ -3,7 +3,7 @@ import { QUALITY_SORT, qualityColumnSpecs } from './quality-columns'
 import { Download } from 'lucide-react'
 import { msg, t } from '@lingui/core/macro'
 import { groupTool } from '../kit/toolbar/common-tools'
-import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { PanelToolButton } from '../kit/toolbar/PanelToolbar'
 import type { FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
 import { LEDGER_DIALOGS } from '../ledger-tables/ledger-dialogs'
 import {
@@ -101,13 +101,13 @@ const exportTradesTool: ToolSpec = {
   label: msg`导出成交 CSV`,
   side: 'right',
   render: (ctx) => (
-    <ToolButton
+    <PanelToolButton
       label={t`导出成交 CSV`}
       title={t({ message: '导出当前过滤条件下的成交为 CSV', context: 'tooltip' })}
       onClick={() => ctx.openPanelDialog('exportTrades')}
     >
       <Download />
-    </ToolButton>
+    </PanelToolButton>
   ),
   menu: (ctx) => ({ type: 'item', label: t`导出成交 CSV…`, onSelect: () => ctx.openPanelDialog('exportTrades') }),
 }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import { ChevronDown, ChevronRight, X } from 'lucide-react'
@@ -36,7 +37,7 @@ type Props = {
   onHide: () => void
 }
 
-export function HeatmapLegend(props: Props) {
+export function HeatmapKeyLegend(props: Props) {
   useLingui()
   const { unit, folded, mode } = props
   const three = mode === '3d'
@@ -54,8 +55,8 @@ export function HeatmapLegend(props: Props) {
       style={three ? undefined : { bottom: legendBottom(props.volume, props.cvd) }}
     >
       <div className="kc-heatmap-legend-head">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
           className="kc-heatmap-legend-title"
           aria-expanded={!folded}
           onClick={props.onFold}
@@ -65,10 +66,16 @@ export function HeatmapLegend(props: Props) {
         >
           {folded ? <ChevronRight aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
           <span>{t`图例`}</span>
-        </button>
-        <button type="button" className="kc-heatmap-legend-close" aria-label={t`隐藏图例`} onClick={props.onHide}>
+        </Button>
+        <Button
+          variant="icon"
+          size="icon"
+          className="kc-heatmap-legend-close"
+          aria-label={t`隐藏图例`}
+          onClick={props.onHide}
+        >
           <X aria-hidden="true" />
-        </button>
+        </Button>
       </div>
       {!folded && (
         <>

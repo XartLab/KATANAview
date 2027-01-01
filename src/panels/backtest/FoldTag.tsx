@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import type { ReactNode } from 'react'
 
 // 页头的短标签：「不能启动」「跟上一次比」「成本口径」各一个，点开在页头下面展开全文，再点收起。
@@ -22,8 +23,9 @@ export function FoldTag({
   children: ReactNode
 }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="sm"
       className="kc-backtest-tag"
       data-tag={id}
       data-tone={tone}
@@ -32,6 +34,6 @@ export function FoldTag({
       onClick={() => onToggle(open ? null : id)}
     >
       {children}
-    </button>
+    </Button>
   )
 }

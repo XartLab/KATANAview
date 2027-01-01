@@ -78,16 +78,16 @@ export function RangeSummary({
                       if (key === null || key === undefined) return []
                       const title = titles.get(key) ?? key
                       return [
-                        <button
+                        <Button
+                          variant="link"
                           key={name}
-                          type="button"
                           className="kc-news-footnote"
                           aria-label={t`来源：${title}`}
                           title={title}
                           onClick={() => onJump(key)}
                         >
                           {index + 1}
-                        </button>,
+                        </Button>,
                       ]
                     })}
                   </li>

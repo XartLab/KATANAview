@@ -190,7 +190,7 @@
 .kc-chat-basis-group .is-missing {
   color: var(--k-status-warn-foreground);
 }
-.kc-chat-basis-more {
+button[data-slot='button'].kc-chat-basis-more {
   padding: 0;
   border: 0;
   background: none;
@@ -200,10 +200,10 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
-.kc-chat-basis-more:hover {
+button[data-slot='button'].kc-chat-basis-more:hover {
   color: var(--k-actionable-subtle-foreground-hover);
 }
-.kc-chat-basis-more:focus-visible {
+button[data-slot='button'].kc-chat-basis-more:focus-visible {
   outline: var(--k-focused-outlineWidth) solid var(--k-focused-outlineColor);
   outline-offset: var(--k-focused-outlineOffset);
 }

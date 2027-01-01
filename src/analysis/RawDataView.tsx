@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { SortableTable } from '@katana-ui/react/blocks'
 import { datasetTimeZone } from '@katanaview/market/wire/cn/datasets'
 import { type DatasetField, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { useLingui } from '@lingui/react/macro'
@@ -49,29 +50,29 @@ function genericRows(value: unknown, t: Translate): { columns: string[]; rows: u
   return { columns: [t`值`], rows: [[value]] }
 }
 
-function Grid({ head, rows }: { head: readonly string[]; rows: readonly (readonly string[])[] }) {
+function RawDataTable({
+  caption,
+  head,
+  rows,
+}: {
+  caption: string
+  head: readonly string[]
+  rows: readonly (readonly string[])[]
+}) {
   return (
     <div className="kc-an-table-wrap">
-      <table className="kc-an-table kc-an-raw-table">
-        <thead>
-          <tr>
-            {head.map((text, index) => (
-              <th key={index} scope="col">
-                {text}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, index) => (
-            <tr key={index}>
-              {row.map((text, column) => (
-                <td key={column}>{text}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <SortableTable
+        caption={caption}
+        rows={rows.map((cells, index) => ({ id: String(index), cells }))}
+        rowKey="id"
+        columns={head.map((label, index) => ({
+          key: String(index),
+          label,
+          sortable: false,
+          render: (row) => row.cells[index],
+        }))}
+        presentation={{ variant: 'compact', className: 'kc-an-table kc-an-raw-table' }}
+      />
     </div>
   )
 }
@@ -114,7 +115,8 @@ function EntryBlock({ entry, display }: { entry: RawEntry; display: DisplayZone 
         {table.rows.length === 0 ? (
           <p className="kc-an-raw-note">{t`数据集回了 0 行`}</p>
         ) : (
-          <Grid
+          <RawDataTable
+            caption={title}
             head={dataset.fields.map((field) => (field.unit ? `${field.label} (${field.unit})` : field.label))}
             rows={table.rows.map((row) => dataset.fields.map((field) => cellText(row[field.name], field, zone)))}
           />
@@ -123,7 +125,7 @@ function EntryBlock({ entry, display }: { entry: RawEntry; display: DisplayZone 
     )
   } else {
     const { columns, rows } = genericRows(value, t)
-    body = <Grid head={columns} rows={rows.map((row) => row.map((cell) => cellText(cell)))} />
+    body = <RawDataTable caption={title} head={columns} rows={rows.map((row) => row.map((cell) => cellText(cell)))} />
   }
   return (
     <section className="kc-an-raw-entry" aria-label={title}>
@@ -137,10 +139,12 @@ function EntryBlock({ entry, display }: { entry: RawEntry; display: DisplayZone 
 function FreshnessRows({ queries, zone }: { queries: readonly FetchFreshness[]; zone: DisplayZone }) {
   const { t, i18n } = useLingui()
   const now = useNow(1000, clockNow)
+  const heading = t`取数状况`
   return (
-    <section className="kc-an-raw-entry" aria-label={t`取数状况`}>
-      <h3 className="kc-an-raw-title">{t`取数状况`}</h3>
-      <Grid
+    <section className="kc-an-raw-entry" aria-label={heading}>
+      <h3 className="kc-an-raw-title">{heading}</h3>
+      <RawDataTable
+        caption={heading}
         head={[t`数据`, t`新鲜度`, t`刷新周期`, t`最近成功`, t`最近错误`]}
         rows={freshnessByDataset(queries, now).map(({ state, source }) => [
           [source.dataset ? datasetName(i18n, source.dataset, source.name) : source.name, source.source]

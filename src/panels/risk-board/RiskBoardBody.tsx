@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import '../../styles/risk-board.css'
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
@@ -66,9 +67,9 @@ function RiskBoardContent() {
           {t`越限 ${board.breached} · 接近 ${board.near}`}
           {board.hidden > 0 && t` · ${plural(board.hidden, { other: '另有 # 条没显示' })}`}
         </span>
-        <button type="button" className="kc-rb-link" onClick={() => host.showPanel('riskManager')}>
+        <Button variant="link" className="kc-rb-link" onClick={() => host.showPanel('riskManager')}>
           {t`在风险管理里设置限额`}
-        </button>
+        </Button>
       </footer>
     </div>
   )

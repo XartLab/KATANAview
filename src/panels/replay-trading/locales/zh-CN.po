@@ -537,7 +537,7 @@ msgstr "挂单"
 msgid "指标"
 msgstr "指标"
 
-#: src/panels/replay-trading/MetricTable.tsx
+#: src/panels/replay-trading/ReplayMetricTable.tsx
 msgid "指标（{currency}）"
 msgstr "指标（{currency}）"
 

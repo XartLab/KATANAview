@@ -4,7 +4,7 @@ import { ArrowUpToLine, Download, Settings } from 'lucide-react'
 import { LEVEL_NAMES, LOG_LEVELS, isFeedSource, log, type LogLevel } from '../../logging/log'
 import { downloadText } from '../kit/download'
 import { DropdownTool } from '../kit/toolbar/MenuEntries'
-import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { PanelToolButton } from '../kit/toolbar/PanelToolbar'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
 import { LevelToggle } from './LevelToggle'
 import { LogsSettingsDialog } from './LogsSettingsDialog'
@@ -124,14 +124,14 @@ const tools: ToolSpec[] = [
     label: msg`自动滚动`,
     side: 'right',
     render: (ctx) => (
-      <ToolButton
+      <PanelToolButton
         label={t`自动滚动`}
         title={t({ message: '自动滚动：新日志来了回到最新的一行', context: 'tooltip' })}
         pressed={ctx.settings.autoScroll === true}
         onClick={() => toggleAutoScroll(ctx)}
       >
         <ArrowUpToLine />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx) => ({
       type: 'item',
@@ -145,13 +145,13 @@ const tools: ToolSpec[] = [
     label: msg`导出`,
     side: 'right',
     render: () => (
-      <ToolButton
+      <PanelToolButton
         label={t`导出日志`}
         title={t({ message: '导出全部日志为文本文件', context: 'tooltip' })}
         onClick={exportLogs}
       >
         <Download />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: () => ({ type: 'item', label: t`导出日志…`, onSelect: exportLogs }),
   },
@@ -160,9 +160,9 @@ const tools: ToolSpec[] = [
     label: msg`日志设置`,
     side: 'right',
     render: (ctx) => (
-      <ToolButton label={t`日志设置`} onClick={() => ctx.openPanelDialog('settings')}>
+      <PanelToolButton label={t`日志设置`} onClick={() => ctx.openPanelDialog('settings')}>
         <Settings />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx) => ({ type: 'item', label: t`日志设置…`, onSelect: () => ctx.openPanelDialog('settings') }),
   },

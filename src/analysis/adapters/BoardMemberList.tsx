@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import type { ReactNode } from 'react'
 import { formatValue } from '../format'
@@ -28,7 +29,7 @@ export function BoardMemberList({
       <span>{t`${total} 只`}</span>
       <div>
         {members.map((stock) => (
-          <button key={stock.symbol} type="button" onClick={() => onStock?.(stock.symbol)}>
+          <Button variant="ghost" key={stock.symbol} onClick={() => onStock?.(stock.symbol)}>
             {stock.name}
             {stock.change !== null && (
               <span data-sign={stock.change > 0 ? 'up' : stock.change < 0 ? 'down' : undefined}>
@@ -36,7 +37,7 @@ export function BoardMemberList({
               </span>
             )}
             {stock.boards > 0 && <em>{t`${stock.boards} 板`}</em>}
-          </button>
+          </Button>
         ))}
       </div>
     </>

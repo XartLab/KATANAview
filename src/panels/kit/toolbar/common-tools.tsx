@@ -8,7 +8,7 @@ import { Segmented } from '../../../ui/Segmented'
 import { clearPanel, toggleFreeze } from './freeze-clear'
 import { FreezeTool } from './FreezeTool'
 import { GroupTool } from './GroupTool'
-import { ToolButton } from './PanelToolbar'
+import { PanelToolButton } from './PanelToolbar'
 import { comparePairOf } from '../compare-link'
 import { SymbolBlock } from '../symbol/SymbolBlock'
 import type { MenuEntry, PanelContext, SyncFlag, ToolSpec } from '../types'
@@ -97,7 +97,7 @@ export const clearTool = (target: Text): ToolSpec => ({
   render: (ctx) => {
     const what = textOf(target)
     return (
-      <ToolButton
+      <PanelToolButton
         label={t`清空`}
         title={t({
           message: `清空${what}，设置不动（表有焦点时也可以按 ${hotkeyText('tape.clear')}）`,
@@ -107,7 +107,7 @@ export const clearTool = (target: Text): ToolSpec => ({
         onClick={() => clearPanel(ctx.instance.id)}
       >
         <Eraser />
-      </ToolButton>
+      </PanelToolButton>
     )
   },
   menu: (ctx) => ({

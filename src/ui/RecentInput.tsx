@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Input, Pill } from '@katana-ui/react'
+import { Input, Pill, Button } from '@katana-ui/react'
 import { X } from 'lucide-react'
 import type { KeyboardEvent } from 'react'
 
@@ -61,15 +61,16 @@ export function RecentInput({
           onKeyDown={keyDown}
         />
         {value !== '' && (
-          <button
-            type="button"
+          <Button
+            variant="icon"
+            size="icon"
             className="k-recent-input-clear"
             aria-label={labels.clear}
             title={labels.clear}
             onClick={() => onChange('')}
           >
             <X size={12} aria-hidden />
-          </button>
+          </Button>
         )}
       </span>
       {recent.length > 0 && (

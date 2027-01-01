@@ -8,7 +8,7 @@ import { openSourceIds } from '../../connections/connect/connection'
 import { useDirectory } from '../../connections/sources/data-sources'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { inputClass } from '../../ui/TextInput'
+import { Textarea } from '@katana-ui/react'
 import { usePanelHost } from '../kit/host'
 import type { PanelDialogProps } from '../kit/types'
 import { homeList, isVirtualView, resolveWatchlist, watchlistSymbols } from '../kit/symbol/watchlists'
@@ -117,9 +117,9 @@ function ImportForm({ ctx, onClose }: { ctx: PanelDialogProps['ctx']; onClose: (
       }
     >
       <div className="k-dlg-body kc-wl-import">
-        <textarea
+        <Textarea
           aria-label={t`要导入的代码`}
-          className={inputClass({ multiline: true, className: 'kc-wl-import-text' })}
+          className="k-in kc-wl-import-text"
           autoFocus
           placeholder={t`600519 000001 300750，空格、逗号、换行隔开；也认 SH600519、600519.SH`}
           value={text}

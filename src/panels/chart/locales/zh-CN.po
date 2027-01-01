@@ -151,7 +151,7 @@ msgstr "{0} 项"
 
 #. placeholder {0}: t(NAMES[preset.id])
 #. placeholder {1}: intervalName(preset.timeframe)
-#: src/panels/chart/timeframe/RangeBar.tsx
+#: src/panels/chart/timeframe/TimeframeRangeBar.tsx
 msgctxt "tooltip"
 msgid "{0}，{1}"
 msgstr "{0}，{1}"
@@ -393,7 +393,7 @@ msgstr "{start} 开（{tag}）"
 msgid "{title} 的线"
 msgstr "{title} 的线"
 
-#: src/panels/chart/timeframe/RangeBar.tsx
+#: src/panels/chart/timeframe/TimeframeRangeBar.tsx
 msgid "{title}（{note}）"
 msgstr "{title}（{note}）"
 
@@ -1006,7 +1006,7 @@ msgstr "Market Profile"
 msgid "study.pine-chaikin-money-flow.summary"
 msgstr "N 根内买卖压力，-1 到 +1。"
 
-#: src/panels/chart/timeframe/RangeBar.tsx
+#: src/panels/chart/timeframe/TimeframeRangeBar.tsx
 msgctxt "tooltip"
 msgid "Order Flow 一笔一根，没有周期可换"
 msgstr "Order Flow 一笔一根，没有周期可换"
@@ -1997,7 +1997,7 @@ msgid "交易所 logo"
 msgstr "交易所 logo"
 
 #. placeholder {0}: translateText(ref.venue.name)
-#: src/panels/chart/parts/ChartLegend.tsx
+#: src/panels/chart/parts/ChartHeaderLegend.tsx
 msgid "交易所：{0}，换品种"
 msgstr "交易所：{0}，换品种"
 
@@ -2055,7 +2055,7 @@ msgstr "今天"
 msgid "今天还没有成交；有成交了柱会接着出来。"
 msgstr "今天还没有成交；有成交了柱会接着出来。"
 
-#: src/panels/chart/timeframe/RangeBar.tsx
+#: src/panels/chart/timeframe/TimeframeRangeBar.tsx
 msgid "今年以来"
 msgstr "今年以来"
 
@@ -2511,7 +2511,7 @@ msgstr "位移"
 msgid "位置"
 msgstr "位置"
 
-#: src/panels/chart/parts/ChartLegend.tsx
+#: src/panels/chart/parts/ChartHeaderLegend.tsx
 msgid "低"
 msgstr "低"
 
@@ -2794,7 +2794,7 @@ msgstr "全部"
 msgid "study.pattern-all-patterns.title"
 msgstr "全部 K 线形态"
 
-#: src/panels/chart/timeframe/RangeBar.tsx
+#: src/panels/chart/timeframe/TimeframeRangeBar.tsx
 msgid "全部历史"
 msgstr "全部历史"
 
@@ -3235,31 +3235,31 @@ msgstr "最新价颜色"
 msgid "study.adaptive-big-trades.text.rank"
 msgstr "最近 {hours} 小时 {total} 笔里排前 {share}"
 
-#: src/panels/chart/timeframe/RangeBar.tsx
+#: src/panels/chart/timeframe/TimeframeRangeBar.tsx
 msgid "最近 1 个月"
 msgstr "最近 1 个月"
 
-#: src/panels/chart/timeframe/RangeBar.tsx
+#: src/panels/chart/timeframe/TimeframeRangeBar.tsx
 msgid "最近 1 天"
 msgstr "最近 1 天"
 
-#: src/panels/chart/timeframe/RangeBar.tsx
+#: src/panels/chart/timeframe/TimeframeRangeBar.tsx
 msgid "最近 1 年"
 msgstr "最近 1 年"
 
-#: src/panels/chart/timeframe/RangeBar.tsx
+#: src/panels/chart/timeframe/TimeframeRangeBar.tsx
 msgid "最近 3 个月"
 msgstr "最近 3 个月"
 
-#: src/panels/chart/timeframe/RangeBar.tsx
+#: src/panels/chart/timeframe/TimeframeRangeBar.tsx
 msgid "最近 5 天"
 msgstr "最近 5 天"
 
-#: src/panels/chart/timeframe/RangeBar.tsx
+#: src/panels/chart/timeframe/TimeframeRangeBar.tsx
 msgid "最近 5 年"
 msgstr "最近 5 年"
 
-#: src/panels/chart/timeframe/RangeBar.tsx
+#: src/panels/chart/timeframe/TimeframeRangeBar.tsx
 msgid "最近 6 个月"
 msgstr "最近 6 个月"
 
@@ -3381,11 +3381,11 @@ msgstr "写层级"
 msgid "study.auto-fib-retracement.input.showLevels"
 msgstr "写层级"
 
-#: src/panels/chart/parts/ChartLegend.tsx
+#: src/panels/chart/parts/ChartHeaderLegend.tsx
 msgid "写笔记"
 msgstr "写笔记"
 
-#: src/panels/chart/parts/ChartLegend.tsx
+#: src/panels/chart/parts/ChartHeaderLegend.tsx
 msgctxt "tooltip"
 msgid "写笔记"
 msgstr "写笔记"
@@ -3409,14 +3409,14 @@ msgctxt "tooltip"
 msgid "几个最小价位并成一档"
 msgstr "几个最小价位并成一档"
 
-#: src/panels/chart/parts/ChartLegend.tsx
+#: src/panels/chart/parts/ChartHeaderLegend.tsx
 #: src/panels/chart/parts/ChartOverlays.tsx
 msgctxt "状态"
 msgid "出错"
 msgstr "出错"
 
 #. placeholder {0}: status.message
-#: src/panels/chart/parts/ChartLegend.tsx
+#: src/panels/chart/parts/ChartHeaderLegend.tsx
 msgid "出错：{0}"
 msgstr "出错：{0}"
 
@@ -3602,7 +3602,7 @@ msgstr "前几天的均量"
 msgid "前复权"
 msgstr "前复权"
 
-#: src/panels/chart/timeframe/RangeBar.tsx
+#: src/panels/chart/timeframe/TimeframeRangeBar.tsx
 msgctxt "adjust"
 msgid "前复权"
 msgstr "前复权"
@@ -3788,7 +3788,7 @@ msgstr "包络线 Env"
 msgid "匹配 {alias}"
 msgstr "匹配 {alias}"
 
-#: src/panels/chart/timeframe/RangeBar.tsx
+#: src/panels/chart/timeframe/TimeframeRangeBar.tsx
 msgid "区间"
 msgstr "区间"
 
@@ -4543,7 +4543,7 @@ msgstr "后一个交易日"
 msgid "后复权"
 msgstr "后复权"
 
-#: src/panels/chart/timeframe/RangeBar.tsx
+#: src/panels/chart/timeframe/TimeframeRangeBar.tsx
 msgctxt "adjust"
 msgid "后复权"
 msgstr "后复权"
@@ -4789,12 +4789,12 @@ msgstr "周期要大于 0"
 msgid "周线"
 msgstr "周线"
 
-#: src/panels/chart/parts/ChartLegend.tsx
+#: src/panels/chart/parts/ChartHeaderLegend.tsx
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "品种信息"
 msgstr "品种信息"
 
-#: src/panels/chart/parts/ChartLegend.tsx
+#: src/panels/chart/parts/ChartHeaderLegend.tsx
 msgctxt "tooltip"
 msgid "品种信息"
 msgstr "品种信息"
@@ -4978,11 +4978,11 @@ msgstr "回看深度（Depth）"
 msgid "回车切到 {0}"
 msgstr "回车切到 {0}"
 
-#: src/panels/chart/timeframe/RangeBar.tsx
+#: src/panels/chart/timeframe/TimeframeRangeBar.tsx
 msgid "因子 {day}"
 msgstr "因子 {day}"
 
-#: src/panels/chart/timeframe/RangeBar.tsx
+#: src/panels/chart/timeframe/TimeframeRangeBar.tsx
 msgid "因子日期未知"
 msgstr "因子日期未知"
 
@@ -5197,12 +5197,12 @@ msgstr "图表脚本回测…"
 msgid "图表菜单"
 msgstr "图表菜单"
 
-#: src/panels/chart/parts/ChartLegend.tsx
+#: src/panels/chart/parts/ChartHeaderLegend.tsx
 #: src/panels/chart/spec.tsx
 msgid "图表设置"
 msgstr "图表设置"
 
-#: src/panels/chart/parts/ChartLegend.tsx
+#: src/panels/chart/parts/ChartHeaderLegend.tsx
 msgctxt "tooltip"
 msgid "图表设置"
 msgstr "图表设置"
@@ -5551,21 +5551,21 @@ msgid "复制图片"
 msgstr "复制图片"
 
 #: src/panels/chart/spec.tsx
-#: src/panels/chart/timeframe/RangeBar.tsx
+#: src/panels/chart/timeframe/TimeframeRangeBar.tsx
 msgid "复权"
 msgstr "复权"
 
-#: src/panels/chart/timeframe/RangeBar.tsx
+#: src/panels/chart/timeframe/TimeframeRangeBar.tsx
 msgctxt "tooltip"
 msgid "复权：关（不复权）。点一下开前复权"
 msgstr "复权：关（不复权）。点一下开前复权"
 
-#: src/panels/chart/timeframe/RangeBar.tsx
+#: src/panels/chart/timeframe/TimeframeRangeBar.tsx
 msgctxt "tooltip"
 msgid "复权：前复权。点一下关"
 msgstr "复权：前复权。点一下关"
 
-#: src/panels/chart/timeframe/RangeBar.tsx
+#: src/panels/chart/timeframe/TimeframeRangeBar.tsx
 msgctxt "tooltip"
 msgid "复权：后复权。点一下关"
 msgstr "复权：后复权。点一下关"
@@ -6592,7 +6592,7 @@ msgstr "延长线"
 msgid "延长线"
 msgstr "延长线"
 
-#: src/panels/chart/parts/ChartLegend.tsx
+#: src/panels/chart/parts/ChartHeaderLegend.tsx
 msgid "开"
 msgstr "开"
 
@@ -7685,7 +7685,7 @@ msgctxt "tooltip"
 msgid "播放"
 msgstr "播放"
 
-#: src/panels/chart/parts/ChartLegend.tsx
+#: src/panels/chart/parts/ChartHeaderLegend.tsx
 msgid "收"
 msgstr "收"
 
@@ -8242,7 +8242,7 @@ msgstr "无此品种"
 msgid "无法确定止损限价"
 msgstr "无法确定止损限价"
 
-#: src/panels/chart/timeframe/RangeBar.tsx
+#: src/panels/chart/timeframe/TimeframeRangeBar.tsx
 msgid "无除权"
 msgstr "无除权"
 
@@ -8342,7 +8342,7 @@ msgstr "日期格式"
 msgid "drawing.date-range.title"
 msgstr "日期范围"
 
-#: src/panels/chart/parts/ChartLegend.tsx
+#: src/panels/chart/parts/ChartHeaderLegend.tsx
 msgid "日涨跌"
 msgstr "日涨跌"
 
@@ -8744,7 +8744,7 @@ msgid "未连接本机服务"
 msgstr "未连接本机服务"
 
 #: src/panels/chart/object-rows.ts
-#: src/panels/chart/parts/ChartLegend.tsx
+#: src/panels/chart/parts/ChartHeaderLegend.tsx
 msgid "未选品种"
 msgstr "未选品种"
 
@@ -9509,7 +9509,7 @@ msgstr "正 Delta"
 msgid "study.delta-strength.input.posFilter"
 msgstr "正 Delta 的 K 线方向"
 
-#: src/panels/chart/parts/ChartLegend.tsx
+#: src/panels/chart/parts/ChartHeaderLegend.tsx
 msgid "正在加载…"
 msgstr "正在加载…"
 
@@ -9897,7 +9897,7 @@ msgstr "涨停线、跌停线和价格轴标签的颜色；留空涨停用涨色
 
 #: src/panels/chart/drawings/drawing-settings/VolumeProfileInputRows.tsx
 #: src/panels/chart/hud/data-window.ts
-#: src/panels/chart/parts/ChartLegend.tsx
+#: src/panels/chart/parts/ChartHeaderLegend.tsx
 msgid "涨跌"
 msgstr "涨跌"
 
@@ -10852,7 +10852,7 @@ msgstr "笔数热力"
 msgid "study.cluster-search.input.minTrades"
 msgstr "笔数至少（0 = 不看）"
 
-#: src/panels/chart/parts/ChartLegend.tsx
+#: src/panels/chart/parts/ChartHeaderLegend.tsx
 msgid "笔记"
 msgstr "笔记"
 
@@ -12563,7 +12563,7 @@ msgid "study.skip-zeros-sma.title"
 msgstr "跳零简单均线"
 
 #: src/panels/chart/timeframe/GoToDateDialog.tsx
-#: src/panels/chart/timeframe/RangeBar.tsx
+#: src/panels/chart/timeframe/TimeframeRangeBar.tsx
 msgid "转到"
 msgstr "转到"
 
@@ -12574,7 +12574,7 @@ msgid "转到日期"
 msgstr "转到日期"
 
 #. placeholder {0}: hotkeyText('chart.goToDate')
-#: src/panels/chart/timeframe/RangeBar.tsx
+#: src/panels/chart/timeframe/TimeframeRangeBar.tsx
 msgctxt "tooltip"
 msgid "转到日期 {0}"
 msgstr "转到日期 {0}"
@@ -12738,7 +12738,7 @@ msgstr "这一根的收盘比上一根的收盘涨了或跌了多少"
 msgid "这一簇的新闻：{0} 项 · {total} 条"
 msgstr "这一簇的新闻：{0} 项 · {total} 条"
 
-#: src/panels/chart/parts/ChartLegend.tsx
+#: src/panels/chart/parts/ChartHeaderLegend.tsx
 #: src/panels/chart/parts/ChartOverlays.tsx
 msgid "这个周期没有数据"
 msgstr "这个周期没有数据"
@@ -13070,7 +13070,7 @@ msgstr "重选起点"
 msgid "重选起点：点图上一根 K 线"
 msgstr "重选起点：点图上一根 K 线"
 
-#: src/panels/chart/parts/ChartLegend.tsx
+#: src/panels/chart/parts/ChartHeaderLegend.tsx
 msgid "量"
 msgstr "量"
 
@@ -13697,7 +13697,7 @@ msgstr "首日之前没有柱，没有昨收：纵轴按可见范围"
 msgid "study.limit-board.text.first"
 msgstr "首板"
 
-#: src/panels/chart/parts/ChartLegend.tsx
+#: src/panels/chart/parts/ChartHeaderLegend.tsx
 msgid "高"
 msgstr "高"
 

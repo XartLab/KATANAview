@@ -2,7 +2,7 @@
 import { msg, t } from '@lingui/core/macro'
 import { Settings } from 'lucide-react'
 import { groupTool, symbolTool } from '../kit/toolbar/common-tools'
-import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { PanelToolButton } from '../kit/toolbar/PanelToolbar'
 import { timeframes } from '../kit/timeframe-presets'
 import type { PanelSpec } from '../kit/types'
 import { MAX_PARAMS_CHARS } from './widget-params'
@@ -60,9 +60,9 @@ export const extensionWidgetSpec: PanelSpec = {
       label: msg`设置`,
       side: 'right',
       render: (ctx) => (
-        <ToolButton label={t`设置`} onClick={() => ctx.toggleSettings()}>
+        <PanelToolButton label={t`设置`} onClick={() => ctx.toggleSettings()}>
           <Settings />
-        </ToolButton>
+        </PanelToolButton>
       ),
       menu: (ctx) => ({ type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() }),
     },

@@ -6,7 +6,7 @@
 
 import type { Drawing } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
-import { inputClass } from '../../../../ui/TextInput'
+import { Textarea } from '@katana-ui/react'
 import { ColorButton } from './ColorButton'
 import { Dropdown } from './Dropdown'
 import { FontStyleToggles } from './FontStyleToggles'
@@ -83,8 +83,8 @@ export function TextTab() {
           )}
         </div>
       </div>
-      <textarea
-        className={inputClass({ multiline: true, className: `kc-ds-textarea${tall ? ' tall' : ''}` })}
+      <Textarea
+        className={`k-in kc-ds-textarea${tall ? ' tall' : ''}`}
         rows={tall ? 9 : 5}
         aria-label={t`文字`}
         placeholder={t`添加文字`}

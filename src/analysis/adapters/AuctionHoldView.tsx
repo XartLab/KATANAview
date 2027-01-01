@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { Segmented } from '../../ui/Segmented'
@@ -118,7 +119,7 @@ export function AuctionHoldView(props: AuctionHoldProps) {
         />
         <span className="kc-br-spacer" />
         {at !== null && !playing && (
-          <button type="button" className="kc-dt-now" onClick={() => setAt(null)}>{t`回到最新`}</button>
+          <Button variant="ghost" size="sm" className="kc-dt-now" onClick={() => setAt(null)}>{t`回到最新`}</Button>
         )}
         <ReplayButton
           playing={playing}
@@ -232,9 +233,9 @@ export function AuctionHoldView(props: AuctionHoldProps) {
                   const point = stock.points[minute]
                   const gone = goneAt(stock, minute, recorded)
                   return (
-                    <button
+                    <Button
+                      variant="ghost"
                       key={stock.code}
-                      type="button"
                       {...related.mark(stock.code)}
                       className="kc-ah-cell"
                       data-gone={gone !== null || undefined}
@@ -266,7 +267,7 @@ export function AuctionHoldView(props: AuctionHoldProps) {
                           aria-label={stock.after ? t`开盘后封住` : t`开盘后没封住`}
                         />
                       )}
-                    </button>
+                    </Button>
                   )
                 })}
               </div>

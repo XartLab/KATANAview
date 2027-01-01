@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import type { Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
@@ -49,9 +50,9 @@ export function EmotionMembers({
     <section className="kc-ec-detail" aria-label={title}>
       <header>
         <span>{title}</span>
-        <button type="button" className="kc-ec-close" onClick={onClose}>
+        <Button variant="ghost" size="sm" className="kc-ec-close" onClick={onClose}>
           {t`收起`}
-        </button>
+        </Button>
       </header>
       {members.reason && !fresh ? (
         <p className="kc-ec-empty">
@@ -83,15 +84,15 @@ export function EmotionMembers({
               return (
                 <tr key={symbol}>
                   <th scope="row">
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
                       className="kc-ec-name"
                       onClick={() => onLink?.(symbol)}
                       title={`${name} ${symbol}`}
                     >
                       <span>{name}</span>
                       <small>{symbol.split('.')[0]}</small>
-                    </button>
+                    </Button>
                   </th>
                   <td>{boardNames[String(row.board)] ?? '—'}</td>
                   <td data-tone={tone(change)}>{fmtSigned(change)}</td>

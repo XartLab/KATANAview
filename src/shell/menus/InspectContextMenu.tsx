@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { menuContainerClass, menuRowClass, menuSeparatorClass } from '@katana-ui/react'
+import { menuContainerClass, menuRowClass, menuSeparatorClass, Button } from '@katana-ui/react'
 import { msg } from '@lingui/core/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useRef, useState } from 'react'
@@ -101,9 +101,9 @@ export function InspectContextMenu({
       }
     >
       <div className={menuContainerClass} role="menu" aria-label={label}>
-        <button
+        <Button
+          variant="ghost"
           ref={item}
-          type="button"
           role="menuitem"
           className={menuRowClass}
           onClick={() => {
@@ -112,7 +112,7 @@ export function InspectContextMenu({
           }}
         >
           {label}
-        </button>
+        </Button>
         <div className={menuSeparatorClass} role="separator" />
         <div className={menuRowClass} role="presentation" aria-disabled="true">
           <code>{menu.id}</code>

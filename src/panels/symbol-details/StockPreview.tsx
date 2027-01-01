@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Dialog, DialogContent, DialogDescription, DialogTitle, Kbd } from '@katana-ui/react'
+import { Dialog, DialogContent, DialogDescription, DialogTitle, Kbd, Button } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { ChartCandlestick, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
@@ -170,8 +170,9 @@ function Card({
             <ChevronRight />
           </IconButton>
         </nav>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
           className="kc-pv-open"
           title={linkedTitle}
           aria-keyshortcuts={hotkeyAria('preview.openChart')}
@@ -180,7 +181,7 @@ function Card({
           <ChartCandlestick aria-hidden size={14} />
           {t`在图表中打开`}
           <KeyHint id="preview.openChart" />
-        </button>
+        </Button>
         <IconButton label={t`关闭预览`} hotkey="preview.close" onClick={() => preview.close()}>
           <X />
         </IconButton>

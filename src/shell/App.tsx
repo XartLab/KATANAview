@@ -10,6 +10,7 @@ import {
   ContextMenuSubTrigger,
   ContextMenuTrigger,
   MenuItemLabel,
+  Input,
 } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { Link, useNavigate } from '@tanstack/react-router'
@@ -488,7 +489,9 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                         setEditingId(null)
                       }}
                     >
-                      <input
+                      <Input
+                        size="sm"
+                        className="h-auto border-0 bg-transparent px-1 shadow-none"
                         autoFocus
                         aria-label={t`标签名称`}
                         value={draftName}

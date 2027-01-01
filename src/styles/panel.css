@@ -131,7 +131,7 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
-.kc-tf-add {
+button[data-slot='button'].kc-tf-add {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -148,10 +148,10 @@
   text-align: left;
   cursor: pointer;
 }
-.kc-tf-add:hover {
+button[data-slot='button'].kc-tf-add:hover {
   background: var(--alpha-white-3);
 }
-.kc-tf-add svg.lucide {
+button[data-slot='button'].kc-tf-add svg.lucide {
   width: 14px;
   height: 14px;
   color: var(--ink-300);
@@ -167,7 +167,7 @@
 .kc-tf-section + .kc-tf-section {
   margin-top: 4px;
 }
-.kc-tf-head {
+button[data-slot='button'].kc-tf-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -183,7 +183,7 @@
   letter-spacing: var(--text-micro-tracking);
   cursor: pointer;
 }
-.kc-tf-head:hover {
+button[data-slot='button'].kc-tf-head:hover {
   color: var(--ink-100);
 }
 .kc-tf-fold {
@@ -191,7 +191,7 @@
   height: 12px;
   transition: transform var(--dur-snappy) var(--ease-snappy);
 }
-.kc-tf-head[aria-expanded='false'] .kc-tf-fold {
+button[data-slot='button'].kc-tf-head[aria-expanded='false'] .kc-tf-fold {
   transform: rotate(-90deg);
 }
 .kc-tf-list {
@@ -214,7 +214,7 @@
 .kc-tf-row:focus-within {
   background: var(--alpha-white-3);
 }
-.kc-tf-pick {
+button[data-slot='button'].kc-tf-pick {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -234,10 +234,10 @@
   cursor: pointer;
 }
 .kc-tf-row:hover .kc-tf-pick,
-.kc-tf-pick[aria-current='true'] {
+button[data-slot='button'].kc-tf-pick[aria-current='true'] {
   color: var(--ink-100);
 }
-.kc-tf-pick[aria-current='true'] {
+button[data-slot='button'].kc-tf-pick[aria-current='true'] {
   font-weight: 500;
 }
 .kc-tf-check {
@@ -245,8 +245,8 @@
   color: var(--accent);
   font-size: var(--text-caption-size);
 }
-.kc-tf-star,
-.kc-tf-del {
+button[data-slot='button'].kc-tf-star,
+button[data-slot='button'].kc-tf-del {
   display: grid;
   place-items: center;
   flex: none;
@@ -258,20 +258,20 @@
   color: var(--ink-300);
   cursor: pointer;
 }
-.kc-tf-star:hover,
-.kc-tf-del:hover {
+button[data-slot='button'].kc-tf-star:hover,
+button[data-slot='button'].kc-tf-del:hover {
   background: var(--alpha-white-6);
   color: var(--ink-100);
 }
-.kc-tf-star svg.lucide,
-.kc-tf-del svg.lucide {
+button[data-slot='button'].kc-tf-star svg.lucide,
+button[data-slot='button'].kc-tf-del svg.lucide {
   width: 14px;
   height: 14px;
 }
-.kc-tf-star[aria-pressed='true'] {
+button[data-slot='button'].kc-tf-star[aria-pressed='true'] {
   color: var(--accent);
 }
-.kc-tf-star[aria-pressed='true'] svg.lucide {
+button[data-slot='button'].kc-tf-star[aria-pressed='true'] svg.lucide {
   fill: currentColor;
 }
 .kc-tf-days {
@@ -661,7 +661,7 @@
   width: 13px;
   height: 13px;
 }
-.kc-section-reset {
+button[data-slot='button'].kc-section-reset {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -677,10 +677,10 @@
   cursor: pointer;
   transition: color 0.12s;
 }
-.kc-section-reset:hover {
+button[data-slot='button'].kc-section-reset:hover {
   color: var(--ink-100);
 }
-.kc-section-reset svg.lucide {
+button[data-slot='button'].kc-section-reset svg.lucide {
   width: 11px;
   height: 11px;
 }
@@ -910,7 +910,7 @@
 .kc-tm-row.is-editing .k-in {
   flex: 1;
 }
-.kc-tm-main {
+button[data-slot='button'].kc-tm-main {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -925,7 +925,7 @@
   font: var(--text-body) var(--font-sans);
   cursor: pointer;
 }
-.kc-tm-main b {
+button[data-slot='button'].kc-tm-main b {
   overflow: hidden;
   font-weight: 500;
   text-overflow: ellipsis;
@@ -935,12 +935,12 @@
   color: var(--ink-100);
   font-weight: 600;
 }
-.kc-tm-main small {
+button[data-slot='button'].kc-tm-main small {
   flex: none;
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
-.kc-tm-main .kc-tm-default {
+button[data-slot='button'].kc-tm-main .kc-tm-default {
   color: var(--signal-amber);
 }
 .kc-tm-dot {
@@ -1025,7 +1025,7 @@
   flex: 0 1 38px;
   min-height: 32px;
 }
-.kc-rail-expand {
+button[data-slot='button'].kc-rail-expand {
   position: absolute;
   top: 0;
   right: 0;
@@ -1050,7 +1050,7 @@
 }
 .kc-rail-group:hover .kc-rail-expand,
 .kc-rail-group:has(:focus-visible) .kc-rail-expand,
-.kc-rail-expand[aria-expanded='true'] {
+button[data-slot='button'].kc-rail-expand[aria-expanded='true'] {
   opacity: 1;
   transform: none;
   pointer-events: auto;
@@ -1066,10 +1066,10 @@
 .kc-rail-group:has(.kc-rail-expand[aria-expanded='true']) .kc-rail-corner {
   opacity: 0;
 }
-.kc-rail-expand:hover {
+button[data-slot='button'].kc-rail-expand:hover {
   background: var(--alpha-white-9);
 }
-.kc-rail-expand svg.lucide {
+button[data-slot='button'].kc-rail-expand svg.lucide {
   width: 11px;
   height: 11px;
 }
@@ -1362,7 +1362,7 @@
   color: var(--ink-300);
 }
 /* 图例上的品种笔记按钮（#703）：写了笔记的一直显示，没写的悬停这一行才出来（同指标行的按钮），不占图例的地方。 */
-.kc-legend-notebtn {
+button[data-slot='button'].kc-legend-notebtn {
   display: none;
   place-items: center;
   width: 18px;
@@ -1374,19 +1374,19 @@
   color: var(--ink-300);
   cursor: pointer;
 }
-.kc-legend-notebtn svg {
+button[data-slot='button'].kc-legend-notebtn svg {
   width: 12px;
   height: 12px;
 }
-.kc-legend-notebtn.has-note {
+button[data-slot='button'].kc-legend-notebtn.has-note {
   color: var(--signal-amber);
 }
 .kc-legend-row:hover .kc-legend-notebtn,
-.kc-legend-notebtn.has-note,
-.kc-legend-notebtn:focus-visible {
+button[data-slot='button'].kc-legend-notebtn.has-note,
+button[data-slot='button'].kc-legend-notebtn:focus-visible {
   display: inline-grid;
 }
-.kc-legend-notebtn:hover {
+button[data-slot='button'].kc-legend-notebtn:hover {
   background: var(--alpha-white-4);
   color: var(--ink-100);
 }
@@ -1687,7 +1687,7 @@
   display: flex;
   gap: 6px;
 }
-.kc-cp-item {
+button[data-slot='button'].kc-cp-item {
   display: grid;
   place-items: center;
   width: 44px;
@@ -1699,14 +1699,14 @@
   color: var(--ink-200);
   cursor: pointer;
 }
-.kc-cp-item:hover {
+button[data-slot='button'].kc-cp-item:hover {
   background: var(--alpha-white-4);
 }
-.kc-cp-item:focus-visible {
+button[data-slot='button'].kc-cp-item:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
-.kc-cp-item[aria-checked='true'] {
+button[data-slot='button'].kc-cp-item[aria-checked='true'] {
   border-color: var(--accent);
   color: var(--ink-100);
 }
@@ -1974,7 +1974,8 @@
 .kc-ib-search input::placeholder {
   color: var(--ink-300);
 }
-.kc-ib-clear {
+.kc-ib-clear,
+button[data-slot='button'].kc-ib-clear {
   display: grid;
   place-items: center;
   width: 26px;
@@ -1986,14 +1987,16 @@
   color: var(--ink-300);
   cursor: pointer;
 }
-.kc-ib-clear:hover {
+.kc-ib-clear:hover,
+button[data-slot='button'].kc-ib-clear:hover {
   color: var(--ink-100);
 }
-.kc-ib-clear svg.lucide {
+.kc-ib-clear svg.lucide,
+button[data-slot='button'].kc-ib-clear svg.lucide {
   width: 13px;
   height: 13px;
 }
-.kc-script-drop-error {
+button[data-slot='button'].kc-script-drop-error {
   position: fixed;
   top: 40px;
   left: 10%;
@@ -2114,7 +2117,8 @@
 .kc-ib-row[aria-selected='true'] {
   background: var(--alpha-white-4);
 }
-.kc-ib-star {
+.kc-ib-star,
+button[data-slot='button'].kc-ib-star {
   display: grid;
   place-items: center;
   width: 28px;
@@ -2125,16 +2129,20 @@
   color: var(--ink-300);
   cursor: pointer;
 }
-.kc-ib-star:hover {
+.kc-ib-star:hover,
+button[data-slot='button'].kc-ib-star:hover {
   color: var(--ink-200);
 }
-.kc-ib-star.is-on {
+.kc-ib-star.is-on,
+button[data-slot='button'].kc-ib-star.is-on {
   color: var(--signal-amber);
 }
-.kc-ib-star.is-on svg.lucide {
+.kc-ib-star.is-on svg.lucide,
+button[data-slot='button'].kc-ib-star.is-on svg.lucide {
   fill: currentColor;
 }
-.kc-ib-star svg.lucide {
+.kc-ib-star svg.lucide,
+button[data-slot='button'].kc-ib-star svg.lucide {
   width: 15px;
   height: 15px;
 }
@@ -2196,7 +2204,7 @@
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
 }
-.kc-ib-confirm {
+button[data-slot='button'].kc-ib-confirm {
   height: 28px;
   padding: 0 12px;
   border: 1px solid color-mix(in srgb, var(--signal-red) 50%, transparent);
@@ -2234,7 +2242,7 @@
   gap: 8px;
   padding: 0 2px;
 }
-.kc-ib-fold {
+button[data-slot='button'].kc-ib-fold {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -2247,16 +2255,16 @@
   font-size: var(--text-data-size);
   cursor: pointer;
 }
-.kc-ib-fold:hover,
-.kc-ib-fold:focus-visible {
+button[data-slot='button'].kc-ib-fold:hover,
+button[data-slot='button'].kc-ib-fold:focus-visible {
   color: var(--ink-100);
 }
-.kc-ib-fold svg {
+button[data-slot='button'].kc-ib-fold svg {
   width: 14px;
   height: 14px;
   transition: transform var(--dur-snappy) var(--ease-snappy);
 }
-.kc-ib-fold[aria-expanded='true'] svg {
+button[data-slot='button'].kc-ib-fold[aria-expanded='true'] svg {
   transform: rotate(90deg);
 }
 .kc-ib-preset {
@@ -2384,7 +2392,8 @@
 .kc-object-row.is-hidden .kc-object-name {
   opacity: 0.45;
 }
-.kc-object-name {
+.kc-object-name,
+button[data-slot='button'].kc-object-name {
   overflow: hidden;
   min-width: 0;
   padding: 0;
@@ -3627,8 +3636,8 @@ button.kc-object-name:hover {
   justify-content: space-between;
   gap: var(--space-2);
 }
-.kc-heatmap-legend-title,
-.kc-heatmap-legend-close {
+button[data-slot='button'].kc-heatmap-legend-title,
+button[data-slot='button'].kc-heatmap-legend-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3644,17 +3653,17 @@ button.kc-object-name:hover {
   cursor: pointer;
   pointer-events: auto;
 }
-.kc-heatmap-legend-title:hover,
-.kc-heatmap-legend-close:hover {
+button[data-slot='button'].kc-heatmap-legend-title:hover,
+button[data-slot='button'].kc-heatmap-legend-close:hover {
   color: var(--ink-100);
 }
-.kc-heatmap-legend-title:focus-visible,
-.kc-heatmap-legend-close:focus-visible {
+button[data-slot='button'].kc-heatmap-legend-title:focus-visible,
+button[data-slot='button'].kc-heatmap-legend-close:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
-.kc-heatmap-legend-title svg,
-.kc-heatmap-legend-close svg {
+button[data-slot='button'].kc-heatmap-legend-title svg,
+button[data-slot='button'].kc-heatmap-legend-close svg {
   width: 12px;
   height: 12px;
 }
@@ -4057,14 +4066,14 @@ button.kc-object-name:hover {
   background: var(--kc-surface);
   cursor: default;
 }
-.kc-wl-sum-stat {
+button[data-slot='button'].kc-wl-sum-stat {
   border: 0;
   background: none;
   color: var(--ink-300);
   font: var(--text-data) var(--font-sans);
   cursor: pointer;
 }
-.kc-wl-sum-stat:hover {
+button[data-slot='button'].kc-wl-sum-stat:hover {
   color: var(--ink-100);
 }
 .kc-wl-merged {
@@ -4184,7 +4193,7 @@ button.kc-object-name:hover {
   gap: var(--space-1);
   padding: 0 var(--space-2) 0 var(--inset-x);
 }
-.kc-wl-section-caret {
+button[data-slot='button'].kc-wl-section-caret {
   display: inline-flex;
   flex: none;
   padding: 0;
@@ -4193,7 +4202,7 @@ button.kc-object-name:hover {
   color: inherit;
   cursor: pointer;
 }
-.kc-wl-section-caret svg {
+button[data-slot='button'].kc-wl-section-caret svg {
   width: 14px;
   height: 14px;
 }
@@ -4381,70 +4390,27 @@ button.kc-object-name:hover {
   cursor: crosshair;
 }
 /* 取数失败、画着旧柱：整张图调淡，原因和最后一笔时间在悬停与读屏名里。 */
-.kc-mini[data-stale] .kc-mini-svg {
+.kc-mini-plot {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  cursor: crosshair;
+}
+.kc-mini-cross-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--chart-crosshair);
+  pointer-events: none;
+}
+.kc-mini[data-stale] .kc-mini-svg,
+.kc-mini[data-stale] .k-intra-svg {
   opacity: 0.45;
 }
 .kc-mini-dash {
   color: var(--ink-300);
   font: var(--text-data) var(--font-sans);
-}
-.kc-mini-line {
-  fill: none;
-  stroke: var(--ink-300);
-  stroke-width: 1.25;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-.kc-mini-dot {
-  fill: var(--ink-300);
-}
-.kc-mini-svg.is-up .kc-mini-line {
-  stroke: var(--pnl-up);
-}
-.kc-mini-svg.is-up .kc-mini-dot {
-  fill: var(--pnl-up);
-}
-.kc-mini-svg.is-down .kc-mini-line {
-  stroke: var(--pnl-down);
-}
-.kc-mini-svg.is-down .kc-mini-dot {
-  fill: var(--pnl-down);
-}
-/* 昨收：实线，比价格线淡一档（照 TSP 的昨收基准线，实线比虚线显眼）。 */
-.kc-mini-base {
-  stroke: var(--ink-400);
-  stroke-width: 1;
-}
-.kc-mini-avg {
-  fill: none;
-  stroke: var(--signal-amber);
-  stroke-width: 1;
-  stroke-linejoin: round;
-  opacity: 0.85;
-}
-.kc-mini-band {
-  stroke-width: 1;
-  stroke-dasharray: 2 2;
-  opacity: 0.6;
-}
-.kc-mini-band.is-up {
-  stroke: var(--pnl-up);
-}
-.kc-mini-band.is-down {
-  stroke: var(--pnl-down);
-}
-.kc-mini-auction-bg {
-  fill: var(--ink-400);
-  opacity: 0.08;
-}
-.kc-mini-auction {
-  fill: var(--ink-300);
-}
-.kc-mini-auction.is-up {
-  fill: var(--pnl-up);
-}
-.kc-mini-auction.is-down {
-  fill: var(--pnl-down);
 }
 .kc-mini-cross {
   stroke: var(--chart-crosshair);
@@ -4633,7 +4599,7 @@ button.kc-object-name:hover {
   flex-wrap: wrap;
   gap: 6px;
 }
-.kc-hot-pill {
+button[data-slot='button'].kc-hot-pill {
   height: 26px;
   padding: 0 12px;
   border: 1px solid var(--line-200);
@@ -4643,10 +4609,10 @@ button.kc-object-name:hover {
   font: var(--text-data) var(--font-sans);
   cursor: pointer;
 }
-.kc-hot-pill:hover {
+button[data-slot='button'].kc-hot-pill:hover {
   background: var(--alpha-white-4);
 }
-.kc-hot-pill[aria-pressed='true'] {
+button[data-slot='button'].kc-hot-pill[aria-pressed='true'] {
   border-color: transparent;
   background: color-mix(in srgb, var(--ink-100) 14%, transparent);
   color: var(--ink-100);
@@ -5007,7 +4973,8 @@ button.kc-object-name:hover {
   color: var(--ink-300);
   font: var(--text-data) var(--font-sans);
 }
-.kc-logs-feed {
+.kc-logs-feed,
+button[data-slot='button'].kc-logs-feed {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -5021,10 +4988,12 @@ button.kc-object-name:hover {
   white-space: nowrap;
   cursor: pointer;
 }
-.kc-logs-feed:hover {
+.kc-logs-feed:hover,
+button[data-slot='button'].kc-logs-feed:hover {
   background: var(--alpha-white-2_5);
 }
-.kc-logs-feed.is-on {
+.kc-logs-feed.is-on,
+button[data-slot='button'].kc-logs-feed.is-on {
   background: var(--alpha-white-6_5);
 }
 .kc-logs-feed-name {
@@ -5362,7 +5331,7 @@ button.kc-object-name:hover {
   gap: var(--space-1);
 }
 /* 入口（撤单、SL/TP 设置）：能点时是普通链接；.is-off 置灰，看得见、点不动，悬停说为什么。 */
-.kc-dt-link {
+button[data-slot='button'].kc-dt-link {
   padding: 0;
   border: 0;
   background: none;
@@ -5371,8 +5340,8 @@ button.kc-object-name:hover {
   text-decoration: underline;
   cursor: pointer;
 }
-.kc-dt-link.is-off,
-.kc-dt-link:disabled {
+button[data-slot='button'].kc-dt-link.is-off,
+button[data-slot='button'].kc-dt-link:disabled {
   color: var(--ink-300);
   cursor: not-allowed;
 }
@@ -5455,10 +5424,10 @@ button.kc-object-name:hover {
   font: inherit;
   cursor: pointer;
 }
-.kc-scr-chip-text {
+button[data-slot='button'].kc-scr-chip-text {
   padding: 0 4px 0 12px;
 }
-.kc-scr-chip-x {
+button[data-slot='button'].kc-scr-chip-x {
   display: inline-flex;
   align-items: center;
   padding: 0 8px 0 2px;
@@ -5975,7 +5944,7 @@ button.kc-object-name:hover {
   font-weight: 500;
   pointer-events: none;
 }
-.kc-rb-lock {
+button[data-slot='button'].kc-rb-lock {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -5990,13 +5959,13 @@ button.kc-object-name:hover {
   color: var(--ink-300);
   cursor: pointer;
 }
-.kc-rb-lock:hover {
+button[data-slot='button'].kc-rb-lock:hover {
   color: var(--ink-100);
 }
-.kc-rb-lock.is-locked {
+button[data-slot='button'].kc-rb-lock.is-locked {
   color: var(--signal-amber);
 }
-.kc-rb-lock svg {
+button[data-slot='button'].kc-rb-lock svg {
   width: 12px;
   height: 12px;
 }
@@ -6341,7 +6310,7 @@ button.kc-object-name:hover {
   overflow-x: auto;
   scrollbar-width: none;
 }
-.kc-glyph-cat {
+button[data-slot='button'].kc-glyph-cat {
   display: grid;
   place-items: center;
   flex: none;
@@ -6355,10 +6324,10 @@ button.kc-object-name:hover {
   font-size: var(--text-lcd-size);
   cursor: pointer;
 }
-.kc-glyph-cat:hover {
+button[data-slot='button'].kc-glyph-cat:hover {
   background: var(--alpha-white-4);
 }
-.kc-glyph-cat[aria-pressed='true'] {
+button[data-slot='button'].kc-glyph-cat[aria-pressed='true'] {
   background: var(--alpha-white-6);
   color: var(--accent);
 }
@@ -6378,7 +6347,7 @@ button.kc-object-name:hover {
 .kc-glyph-grid.is-sticker {
   grid-template-columns: repeat(6, 1fr);
 }
-.kc-glyph-cell {
+button[data-slot='button'].kc-glyph-cell {
   display: grid;
   place-items: center;
   aspect-ratio: 1;
@@ -6390,7 +6359,7 @@ button.kc-object-name:hover {
   font-size: var(--text-lcd-size);
   cursor: pointer;
 }
-.kc-glyph-cell:hover {
+button[data-slot='button'].kc-glyph-cell:hover {
   background: var(--alpha-white-6);
 }
 .kc-glyph-svg,
@@ -6511,7 +6480,8 @@ button.kc-object-name:hover {
 }
 /* 自选行上的缺日 K 标记（W19）：跟旗、铃铛同一排的小字，不占列宽；前面一个小点、不加底色，跟板块、ST 这类徽标（有底色）分得开。
    补齐中是中性色，待数据用琥珀提醒；不加动效（高频刷新的面）。 */
-.kc-wl-daily {
+.kc-wl-daily,
+button[data-slot='button'].kc-wl-daily {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -6526,24 +6496,29 @@ button.kc-object-name:hover {
   white-space: nowrap;
   cursor: pointer;
 }
-.kc-wl-daily::before {
+.kc-wl-daily::before,
+button[data-slot='button'].kc-wl-daily::before {
   content: '';
   width: 5px;
   height: 5px;
   border-radius: 50%;
   background: currentColor;
 }
-.kc-wl-daily:hover:not(:disabled) {
+.kc-wl-daily:hover:not(:disabled),
+button[data-slot='button'].kc-wl-daily:hover:not(:disabled) {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.kc-wl-daily:disabled {
+.kc-wl-daily:disabled,
+button[data-slot='button'].kc-wl-daily:disabled {
   cursor: default;
 }
-.kc-wl-daily.is-config {
+.kc-wl-daily.is-config,
+button[data-slot='button'].kc-wl-daily.is-config {
   color: var(--ink-300);
 }
-.kc-wl-daily.is-data {
+.kc-wl-daily.is-data,
+button[data-slot='button'].kc-wl-daily.is-data {
   color: var(--signal-amber);
 }
 /* 表下面的日 K 汇总（W19）：次级小字，不上色（行上的标签已经用琥珀提醒过，汇总再上色是重复、抢眼）；要强调的只有「重试」按钮。 */
@@ -6735,7 +6710,7 @@ button.kc-object-name:hover {
   padding-left: var(--space-3);
   color: var(--ink-100);
 }
-.kc-news-footnote {
+button[data-slot='button'].kc-news-footnote {
   min-width: 16px;
   margin-left: 2px;
   padding: 0 var(--space-1);
@@ -6747,7 +6722,7 @@ button.kc-object-name:hover {
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
-.kc-news-footnote:hover {
+button[data-slot='button'].kc-news-footnote:hover {
   background: var(--alpha-white-10);
 }
 .kc-news-hidden {

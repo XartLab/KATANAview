@@ -4,7 +4,7 @@ import { Bell, LayoutGrid, Settings } from 'lucide-react'
 import { clearTool, freezeTool, groupTool, segmentTool, symbolTool } from '../kit/toolbar/common-tools'
 import { sameSymbol } from '../kit/attention'
 import { DropdownTool } from '../kit/toolbar/MenuEntries'
-import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { PanelToolButton } from '../kit/toolbar/PanelToolbar'
 import { tableColorFields, tableNumberFields, tableTextFields } from '../kit/table/table-appearance'
 import { templateEntries } from '../kit/settings/TemplatesDialog'
 import { textOf, type Text } from '../../i18n/text'
@@ -408,9 +408,9 @@ const tools: ToolSpec[] = [
     label: msg`设置`,
     side: 'right',
     render: (ctx) => (
-      <ToolButton label={t`设置`} onClick={() => ctx.toggleSettings()}>
+      <PanelToolButton label={t`设置`} onClick={() => ctx.toggleSettings()}>
         <Settings />
-      </ToolButton>
+      </PanelToolButton>
     ),
     menu: (ctx) => ({ type: 'item', label: t`设置…`, onSelect: () => ctx.toggleSettings() }),
   },
