@@ -40,14 +40,7 @@ export type OkxPrivateStreamOptions = {
   agent?: Agent
 }
 
-const CHANNELS = [
-  'account',
-  'balance_and_position',
-  'positions',
-  'orders',
-  'orders-algo',
-  'algo-advance',
-] as const
+const CHANNELS = ['account', 'balance_and_position', 'positions', 'orders', 'orders-algo', 'algo-advance'] as const
 type Channel = (typeof CHANNELS)[number]
 
 type PrivateEvent = {

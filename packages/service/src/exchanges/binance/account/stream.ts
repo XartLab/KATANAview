@@ -220,10 +220,7 @@ export function createBinanceStream(options: {
       fundingBusy = false
     }
     if (fundingFrom !== null && !closed && up)
-      touchFunding(
-        fundingFrom,
-        failed ? backoffDelay(fundingFails++, tuning.backoff) : (emptyDelay ?? FUNDS_SOON_MS),
-      )
+      touchFunding(fundingFrom, failed ? backoffDelay(fundingFails++, tuning.backoff) : (emptyDelay ?? FUNDS_SOON_MS))
   }
 
   // ---- 委托、成交 ----

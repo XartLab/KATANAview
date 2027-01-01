@@ -482,104 +482,100 @@ describe('离上次核全超过 3 天', () => {
     expect(settled().at(-1)?.status).toBe('ok')
   })
 
-  it(
-    'OKX 1620 笔资金费账单续翻途中经历一次断线和一次重启，最终全部写入台账且不漏不重（#2030）',
-    async () => {
-      const total = 1620
-      const base = Date.now() - (total + 60) * 1_000
-      const dir = mkdtempSync(join(tmpdir(), 'katana-okx-funding-'))
-      const dbPath = join(dir, 'ledger.sqlite')
-      const okx = await startFakeOkx()
-      for (let index = 0; index < total; index += 1)
-        okx.account.addFundingBill({
-          billId: String(800001 + index),
-          instId: 'BTC-USDT-SWAP',
-          balChg: '-0.05',
-          ts: base + index * 1_000,
-        })
+  it('OKX 1620 笔资金费账单续翻途中经历一次断线和一次重启，最终全部写入台账且不漏不重（#2030）', async () => {
+    const total = 1620
+    const base = Date.now() - (total + 60) * 1_000
+    const dir = mkdtempSync(join(tmpdir(), 'katana-okx-funding-'))
+    const dbPath = join(dir, 'ledger.sqlite')
+    const okx = await startFakeOkx()
+    for (let index = 0; index < total; index += 1)
+      okx.account.addFundingBill({
+        billId: String(800001 + index),
+        instId: 'BTC-USDT-SWAP',
+        balChg: '-0.05',
+        ts: base + index * 1_000,
+      })
 
-      const openInstance = async () => {
-        const instance = createLiveSources({
-          rest: { baseUrl: okx.url },
-          stream: { wsUrl: okx.wsUrl, reconnectMs: 20, log: () => {} },
-          account: { baseUrl: okx.url, wsUrl: okx.wsUrl },
-          vault: createMemoryVault(),
-          trading: (scope) => createTrading({ scope, path: dbPath, replayVenues: ['okx'] }),
-        })
-        const trading = instance.hub.scope(MAIN_PRINCIPAL)!.trading!
-        await trading.ready
-        const records = {
-          accounts: new Map<string, Account>(),
-          cashflows: new Map<string, Cashflow>(),
-        }
-        trading.host.stream('ledger.watch', {}, {
-          role: 'ui',
-          signal: new AbortController().signal,
-          data: (body: unknown) => {
-            for (const item of body as LedgerWatchItem[]) {
-              if (item.type !== 'record') continue
-              const map = (records as Record<string, Map<string, unknown>>)[item.kind]
-              const { id, deletedAt } = item.record as { id: string; deletedAt?: number | null }
-              if (deletedAt) map?.delete(id)
-              else map?.set(id, item.record)
-            }
-          },
-          fail: () => {},
-        } as never)
-        await instance.account!.configure('c1', { provider: 'okx', env: 'demo', credentials: FAKE_CREDENTIALS })
-        instance.account!.connect('c1')
-        return {
-          accounts: () => [...records.accounts.values()],
-          cashflows: () => [...records.cashflows.values()].sort((a, b) => a.time - b.time),
-          close: () => {
-            trading.close()
-            instance.close()
-          },
-        }
+    const openInstance = async () => {
+      const instance = createLiveSources({
+        rest: { baseUrl: okx.url },
+        stream: { wsUrl: okx.wsUrl, reconnectMs: 20, log: () => {} },
+        account: { baseUrl: okx.url, wsUrl: okx.wsUrl },
+        vault: createMemoryVault(),
+        trading: (scope) => createTrading({ scope, path: dbPath, replayVenues: ['okx'] }),
+      })
+      const trading = instance.hub.scope(MAIN_PRINCIPAL)!.trading!
+      await trading.ready
+      const records = {
+        accounts: new Map<string, Account>(),
+        cashflows: new Map<string, Cashflow>(),
       }
-
-      let s1: Awaited<ReturnType<typeof openInstance>> | null = null
-      let s2: Awaited<ReturnType<typeof openInstance>> | null = null
-      try {
-        s1 = await openInstance()
-        await until(() => s1!.cashflows().length >= 500, '第一轮 500 笔落盘', 20_000)
-        expect(s1.cashflows().length).toBeLessThan(total)
-        // 续翻未结束时已持久化游标，但 fundingCheckedTo 不得提前推进
-        expect(s1.accounts()[0]?.venue?.fundingCursor?.after).toBeTruthy()
-        expect(s1.accounts()[0]?.venue?.fundingCheckedTo ?? 0).toBe(0)
-
-        // 中途断线一次：重连后从已落盘断点续翻，不丢失中断那段
-        okx.dropSockets()
-        await until(() => s1!.cashflows().length >= 1000, '断线重连后续翻至 1000 笔', 25_000)
-        expect(s1.cashflows().length).toBeLessThan(total)
-        expect(s1.accounts()[0]?.venue?.fundingCursor?.after).toBeTruthy()
-        expect(s1.accounts()[0]?.venue?.fundingCheckedTo ?? 0).toBe(0)
-
-        // 中途重启程序一次：关闭旧实例与台账连接，稍等建连窗口清空后再用同一 SQLite 库起新实例
-        s1.close()
-        s1 = null
-        await new Promise((resolve) => setTimeout(resolve, 1_100))
-
-        s2 = await openInstance()
-        await until(() => s2!.cashflows().length === total, '重启后续翻补齐全部 1620 笔', 30_000)
-        await until(
-          () =>
-            s2!.accounts()[0]?.venue?.fundingCursor === undefined &&
-            (s2!.accounts()[0]?.venue?.fundingCheckedTo ?? 0) > 0,
-          '整轮翻完后清空游标并推进水位',
-          10_000,
-        )
-        const keys = new Set(s2.cashflows().map((item) => item.dedupeKey))
-        expect(keys.size).toBe(total)
-        expect(keys.has('okx:bill:800001')).toBe(true)
-        expect(keys.has(`okx:bill:${800000 + total}`)).toBe(true)
-      } finally {
-        s1?.close()
-        s2?.close()
-        await okx.close()
-        rmSync(dir, { recursive: true, force: true })
+      trading.host.stream('ledger.watch', {}, {
+        role: 'ui',
+        signal: new AbortController().signal,
+        data: (body: unknown) => {
+          for (const item of body as LedgerWatchItem[]) {
+            if (item.type !== 'record') continue
+            const map = (records as Record<string, Map<string, unknown>>)[item.kind]
+            const { id, deletedAt } = item.record as { id: string; deletedAt?: number | null }
+            if (deletedAt) map?.delete(id)
+            else map?.set(id, item.record)
+          }
+        },
+        fail: () => {},
+      } as never)
+      await instance.account!.configure('c1', { provider: 'okx', env: 'demo', credentials: FAKE_CREDENTIALS })
+      instance.account!.connect('c1')
+      return {
+        accounts: () => [...records.accounts.values()],
+        cashflows: () => [...records.cashflows.values()].sort((a, b) => a.time - b.time),
+        close: () => {
+          trading.close()
+          instance.close()
+        },
       }
-    },
-    60_000,
-  )
+    }
+
+    let s1: Awaited<ReturnType<typeof openInstance>> | null = null
+    let s2: Awaited<ReturnType<typeof openInstance>> | null = null
+    try {
+      s1 = await openInstance()
+      await until(() => s1!.cashflows().length >= 500, '第一轮 500 笔落盘', 20_000)
+      expect(s1.cashflows().length).toBeLessThan(total)
+      // 续翻未结束时已持久化游标，但 fundingCheckedTo 不得提前推进
+      expect(s1.accounts()[0]?.venue?.fundingCursor?.after).toBeTruthy()
+      expect(s1.accounts()[0]?.venue?.fundingCheckedTo ?? 0).toBe(0)
+
+      // 中途断线一次：重连后从已落盘断点续翻，不丢失中断那段
+      okx.dropSockets()
+      await until(() => s1!.cashflows().length >= 1000, '断线重连后续翻至 1000 笔', 25_000)
+      expect(s1.cashflows().length).toBeLessThan(total)
+      expect(s1.accounts()[0]?.venue?.fundingCursor?.after).toBeTruthy()
+      expect(s1.accounts()[0]?.venue?.fundingCheckedTo ?? 0).toBe(0)
+
+      // 中途重启程序一次：关闭旧实例与台账连接，稍等建连窗口清空后再用同一 SQLite 库起新实例
+      s1.close()
+      s1 = null
+      await new Promise((resolve) => setTimeout(resolve, 1_100))
+
+      s2 = await openInstance()
+      await until(() => s2!.cashflows().length === total, '重启后续翻补齐全部 1620 笔', 30_000)
+      await until(
+        () =>
+          s2!.accounts()[0]?.venue?.fundingCursor === undefined &&
+          (s2!.accounts()[0]?.venue?.fundingCheckedTo ?? 0) > 0,
+        '整轮翻完后清空游标并推进水位',
+        10_000,
+      )
+      const keys = new Set(s2.cashflows().map((item) => item.dedupeKey))
+      expect(keys.size).toBe(total)
+      expect(keys.has('okx:bill:800001')).toBe(true)
+      expect(keys.has(`okx:bill:${800000 + total}`)).toBe(true)
+    } finally {
+      s1?.close()
+      s2?.close()
+      await okx.close()
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }, 60_000)
 })
