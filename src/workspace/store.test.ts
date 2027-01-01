@@ -2381,9 +2381,9 @@ describe('控制台状态', () => {
     })
     storage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs))
     const legacyLoaded = createConsoleController(storage)
-    expect(legacyLoaded.panelAction(targetChart, { type: 'indicatorTemplate', op: 'apply', name: '旧内联模板' }).ok).toBe(
-      true,
-    )
+    expect(
+      legacyLoaded.panelAction(targetChart, { type: 'indicatorTemplate', op: 'apply', name: '旧内联模板' }).ok,
+    ).toBe(true)
     expect(legacyLoaded.activeWorkspace().layout.panes[0].widgets[1].config.layers[0].script).toBe(legacyScript)
   })
 
