@@ -5,9 +5,13 @@ import {
   dayWindow,
   venueReportedEquity,
   D,
+  dec,
   type Dec,
   ZERO,
   pairFills,
+  pnlCurrency,
+  resultOf,
+  unrealizedPnl,
   utcClock,
   type Account,
   type AccountSnapshot,
@@ -34,7 +38,29 @@ const PERP: InstrumentSpec = {
   contractSize: '1',
   qtyStep: '0',
 } as InstrumentSpec
-const specs = new Map([['P', PERP]])
+const USDC_PERP: InstrumentSpec = {
+  ref: 'P_USDC',
+  kind: 'linear',
+  base: 'BTC',
+  quote: 'USDC',
+  tickSize: '1',
+  contractSize: '1',
+  qtyStep: '0',
+} as InstrumentSpec
+const BNB_INV: InstrumentSpec = {
+  ref: 'BNB_INV',
+  kind: 'inverse',
+  base: 'BNB',
+  quote: 'USD',
+  tickSize: '1',
+  contractSize: '100',
+  qtyStep: '0',
+} as InstrumentSpec
+const specs = new Map([
+  ['P', PERP],
+  ['P_USDC', USDC_PERP],
+  ['BNB_INV', BNB_INV],
+])
 
 const snap = (
   time: number,
@@ -900,5 +926,418 @@ describe('computeDailyPnl：限额不松于分项、缺数保护、币种换算�
         expect(result.dailyLoss.gte(expectedComponentLoss)).toBe(true)
       }
     }
+  })
+
+  it('多币种日亏（代定）：USDT 亏 180、USDC 赚 70 时今日盈亏为 -110，日亏限额两端均算 180；含隔夜亏 50 时权益法算 230', () => {
+    const synced = account({
+      source: 'live',
+      venue: {
+        link: 'connected',
+        linkAt: DAY,
+        baselined: true,
+        hedge: false,
+        mismatch: [],
+        transferCheckedTo: DAY + 5 * H,
+        fundingCheckedTo: DAY + 5 * H,
+      },
+    })
+    const rows: JournalRow[] = [
+      row('usdt-loss', '-180', 2, { pnlCurrency: 'USDT' }),
+      row('usdc-gain', '70', 3, { instrument: 'P_USDC', pnlCurrency: 'USDC' }),
+    ]
+    const eqRes = computeDailyPnl({
+      account: synced,
+      currentEquity: reading('9890', 'USD', DAY + 5 * H),
+      snapshots: [snap(DAY, '10000', 'day_roll', 'USD', { source: 'exchange' })],
+      cashflows: [],
+      rows,
+      positions: [],
+      specs,
+      prices: new Map(),
+      window,
+      now: DAY + 5 * H,
+    })
+    expect(eqRes.basis).toBe('equity')
+    expect(eqRes.total.toFixed()).toBe('-110')
+    expect(eqRes.dailyLoss.toFixed()).toBe('180')
+
+    // 转账未同步走分项兜底时同样不让 USDC +70 抵消 USDT -180
+    const unsyncedRes = computeDailyPnl({
+      account: account({
+        source: 'live',
+        venue: { link: 'connected', linkAt: DAY, baselined: true, hedge: false, mismatch: [] },
+      }),
+      currentEquity: reading('9890', 'USD', DAY + 5 * H),
+      snapshots: [snap(DAY, '10000', 'day_roll', 'USD', { source: 'exchange' })],
+      cashflows: [],
+      rows,
+      positions: [],
+      specs,
+      prices: new Map(),
+      window,
+      now: DAY + 5 * H,
+    })
+    expect(unsyncedRes.basis).toBe('fallback')
+    expect(unsyncedRes.total.toFixed()).toBe('-110')
+    expect(unsyncedRes.dailyLoss.toFixed()).toBe('180')
+
+    // 权益法独立验证：隔夜 USDT 仓位再亏 50（权益 9840，rawEquityDelta = -160），USDC 赚 70 仍不得抵扣 → 日亏 230
+    const overnightRes = computeDailyPnl({
+      account: synced,
+      currentEquity: reading('9840', 'USD', DAY + 5 * H),
+      snapshots: [snap(DAY, '10000', 'day_roll', 'USD', { source: 'exchange' })],
+      cashflows: [],
+      rows,
+      positions: [],
+      specs,
+      prices: new Map(),
+      window,
+      now: DAY + 5 * H,
+    })
+    expect(overnightRes.basis).toBe('equity')
+    expect(overnightRes.total.toFixed()).toBe('-160')
+    expect(overnightRes.dailyLoss.toFixed()).toBe('230')
+
+    // 今日新开 USDC 浮盈 +70 同样不抵隔夜 USDT -50 与今日 USDT -180
+    const openUsdcPos: PositionRow = {
+      accountId: 'a',
+      instrument: 'P_USDC',
+      leg: 'net',
+      qty: '1',
+      avgPrice: '100',
+      lots: [{ id: 'u1', direction: 'long', qty: '1', price: '100', time: DAY + 3 * H }],
+      realizedPnl: [],
+      fees: [],
+    }
+    const openFloatRes = computeDailyPnl({
+      account: synced,
+      currentEquity: reading('9840', 'USD', DAY + 5 * H),
+      snapshots: [snap(DAY, '10000', 'day_roll', 'USD', { source: 'exchange' })],
+      cashflows: [],
+      rows: [row('usdt-loss-2', '-180', 2, { pnlCurrency: 'USDT' })],
+      positions: [openUsdcPos],
+      specs,
+      prices: new Map([['P_USDC', '170']]),
+      window,
+      now: DAY + 5 * H,
+    })
+    expect(openFloatRes.total.toFixed()).toBe('-160')
+    expect(openFloatRes.dailyLoss.toFixed()).toBe('230')
+  })
+
+  it('多币种日亏（代定）：币本位合约盈利不抵 USDT 亏损、其他币种亏损照常计入、与资金费返佣同存时不重复扣减', () => {
+    const bnbAcct = account({
+      source: 'live',
+      venue: {
+        link: 'connected',
+        linkAt: DAY,
+        baselined: true,
+        hedge: false,
+        mismatch: [],
+        transferCheckedTo: DAY + 5 * H,
+        fundingCheckedTo: DAY + 5 * H,
+        balances: {
+          at: DAY + 5 * H,
+          equityUsd: '9940',
+          items: [
+            { ccy: 'USDT', equity: '9220', equityUsd: '9220', cash: '9220', available: '9220', frozen: '0' },
+            { ccy: 'BNB', equity: '1.2', equityUsd: '720', cash: '1.2', available: '1.2', frozen: '0' },
+          ],
+        },
+      },
+    })
+    // USDT 亏 180，币本位 BNB 合约赚 +0.2 BNB（按余额隐含汇率 600 USD/BNB 折 +120）→ 展示 -60，限额日亏 180
+    const bnbGain = computeDailyPnl({
+      account: bnbAcct,
+      currentEquity: venueReportedEquity(bnbAcct),
+      snapshots: [snap(DAY, '10000', 'day_roll', 'USD', { source: 'exchange' })],
+      cashflows: [],
+      rows: [
+        row('usdt-1', '-180', 2, { pnlCurrency: 'USDT' }),
+        row('bnb-1', '0.2', 3, { instrument: 'BNB_INV', pnlCurrency: 'BNB' }),
+      ],
+      positions: [],
+      specs,
+      prices: new Map(),
+      window,
+      now: DAY + 5 * H,
+    })
+    expect(bnbGain.basis).toBe('equity')
+    expect(bnbGain.total.toFixed()).toBe('-60')
+    expect(bnbGain.dailyLoss.toFixed()).toBe('180')
+
+    // 其他币种亏损时照常计入：USDT 亏 180 + USDC 亏 70 → 250；USDT 赚 50 + USDC 亏 120 → 70
+    const bothLoss = computeDailyPnl({
+      account: account(),
+      currentEquity: reading('9750', 'USDT', DAY + 5 * H),
+      snapshots: [snap(DAY, '10000', 'day_roll')],
+      cashflows: [],
+      rows: [
+        row('u-loss', '-180', 2, { pnlCurrency: 'USDT' }),
+        row('c-loss', '-70', 3, { instrument: 'P_USDC', pnlCurrency: 'USDC' }),
+      ],
+      positions: [],
+      specs,
+      prices: new Map(),
+      window,
+      now: DAY + 5 * H,
+    })
+    expect(bothLoss.total.toFixed()).toBe('-250')
+    expect(bothLoss.dailyLoss.toFixed()).toBe('250')
+
+    const usdcOnlyLoss = computeDailyPnl({
+      account: account(),
+      currentEquity: reading('9930', 'USDT', DAY + 5 * H),
+      snapshots: [snap(DAY, '10000', 'day_roll')],
+      cashflows: [],
+      rows: [
+        row('u-win', '50', 2, { pnlCurrency: 'USDT' }),
+        row('c-loss-2', '-120', 3, { instrument: 'P_USDC', pnlCurrency: 'USDC' }),
+      ],
+      positions: [],
+      specs,
+      prices: new Map(),
+      window,
+      now: DAY + 5 * H,
+    })
+    expect(usdcOnlyLoss.total.toFixed()).toBe('-70')
+    expect(usdcOnlyLoss.dailyLoss.toFixed()).toBe('70')
+
+    // 与收到的资金费、手续费返佣同存时不得重复扣减：USDT -180，USDC 毛盈 +60 + 返佣 -10（净 +70）+ 收资金费 +20 → 权益 9910
+    const usdcRebate = [{ amount: '-10', currency: 'USDC' }]
+    const noDoubleDeduct = computeDailyPnl({
+      account: account(),
+      currentEquity: reading('9910', 'USDT', DAY + 5 * H),
+      snapshots: [snap(DAY, '10000', 'day_roll')],
+      cashflows: [flow(DAY + 4 * H, 'funding', '20', 'USDC', { instrument: 'P_USDC' })],
+      rows: [
+        row('u-l', '-180', 2, { pnlCurrency: 'USDT' }),
+        row('c-w', '60', 3, { instrument: 'P_USDC', pnlCurrency: 'USDC', fees: usdcRebate }),
+      ],
+      positions: [],
+      specs,
+      prices: new Map(),
+      window,
+      now: DAY + 5 * H,
+    })
+    expect(noDoubleDeduct.total.toFixed()).toBe('-90')
+    expect(noDoubleDeduct.dailyLoss.toFixed()).toBe('180')
+  })
+
+  it('随机属性测试（独立旧算法基线，含 USDC 与币本位合约）：任何组合下限额日亏均不松于只计账户币种的旧算法', () => {
+    // 独立实现主线旧算法（只统计账户币种的已平、今日新开浮盈与开仓手续费），不依赖 computeDailyPnl 内部口径
+    const legacyAccountCurrencyDailyLoss = (input: {
+      accountCurrency: string
+      rows: readonly JournalRow[]
+      positions: readonly PositionRow[]
+      prices: ReadonlyMap<string, string>
+    }): Dec => {
+      let realized = ZERO
+      let floating = ZERO
+      let openFees = ZERO
+      for (const r of input.rows) {
+        if (r.accountId !== 'a' || r.closeTime < window.start || r.closeTime >= window.end) continue
+        const res = resultOf(r)
+        if (!res || r.pnlCurrency !== input.accountCurrency) continue
+        realized = realized.plus(res.net)
+      }
+      for (const p of input.positions) {
+        if (p.accountId !== 'a') continue
+        const lots = p.lots.filter((lot) => lot.time >= window.start && lot.time < window.end)
+        if (lots.length === 0) continue
+        const spec = specs.get(p.instrument)
+        const last = input.prices.get(p.instrument)
+        if (spec && pnlCurrency(spec) === input.accountCurrency) {
+          for (const lot of lots) {
+            for (const fee of lot.fees ?? []) {
+              if (fee.currency === input.accountCurrency) openFees = openFees.plus(dec(fee.amount))
+            }
+          }
+        }
+        if (!spec || last === undefined) continue
+        const money = unrealizedPnl({ qty: p.qty, avgPrice: p.avgPrice, lots }, spec, last)
+        if (money && money.currency === input.accountCurrency) floating = floating.plus(dec(money.amount))
+      }
+      return D.max(ZERO, realized.plus(floating).minus(openFees).negated())
+    }
+
+    let seed = 37652026
+    const next = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0
+      return seed / 0x100000000
+    }
+    const randInt = (lo: number, hi: number) => lo + Math.floor(next() * (hi - lo + 1))
+
+    const currencySets: readonly (readonly ('USDT' | 'USDC' | 'BNB')[])[] = [
+      ['USDT'],
+      ['USDT', 'USDC'],
+      ['USDT', 'BNB'],
+      ['USDT', 'USDC', 'BNB'],
+    ]
+    let equityBasisHits = 0
+    let usdcGainHits = 0
+    let bnbGainHits = 0
+
+    for (const ccys of currencySets) {
+      for (let trial = 0; trial < 80; trial += 1) {
+        const bnbRate = new D(randInt(300, 800))
+        const includeBnbRate = next() < 0.85
+        const lateStart = next() < 0.35
+        const baseTime = lateStart ? DAY + randInt(1, 6) * H : DAY
+        const startEquity = new D(randInt(8000, 20000))
+        let walletUsd = startEquity
+        let baseEquity: Dec | null = lateStart ? null : startEquity
+        let lastReadingEquity = startEquity
+        let lastReadingAt = DAY
+
+        const rows: JournalRow[] = []
+        const cashflows: Cashflow[] = []
+        const positions: PositionRow[] = []
+        const toUsd = (amt: Dec, ccy: 'USDT' | 'USDC' | 'BNB') => (ccy === 'BNB' ? amt.times(bnbRate) : amt)
+
+        const steps = randInt(6, 12)
+        for (let step = 1; step <= steps; step += 1) {
+          const at = DAY + step * 30 * M
+          if (baseEquity === null && at >= baseTime) baseEquity = walletUsd
+          const ccy = ccys[randInt(0, ccys.length - 1)]!
+          const inst = ccy === 'USDT' ? 'P' : ccy === 'USDC' ? 'P_USDC' : 'BNB_INV'
+          const roll = randInt(0, 4)
+          if (roll <= 1) {
+            const rawNum = randInt(-250, 250)
+            const gross = ccy === 'BNB' ? new D(rawNum).div(500) : new D(rawNum)
+            const feeNum = randInt(-15, 20)
+            const fee = ccy === 'BNB' ? new D(feeNum).div(500) : new D(feeNum)
+            const net = gross.minus(fee)
+            walletUsd = walletUsd.plus(toUsd(net, ccy))
+            if (ccy === 'USDC' && net.gt(0)) usdcGainHits += 1
+            if (ccy === 'BNB' && net.gt(0)) bnbGainHits += 1
+            rows.push(
+              row(`mc-${trial}-${step}`, gross.toFixed(), (at - DAY) / H, {
+                instrument: inst,
+                closeTime: at,
+                pnlCurrency: ccy,
+                fees: fee.isZero() ? [] : [{ amount: fee.toFixed(), currency: ccy }],
+              }),
+            )
+          } else if (roll === 2) {
+            const amtNum = randInt(-60, 60)
+            if (amtNum !== 0) {
+              const amt = ccy === 'BNB' ? new D(amtNum).div(500) : new D(amtNum)
+              walletUsd = walletUsd.plus(toUsd(amt, ccy))
+              if (next() < 0.7) {
+                const kind = next() < 0.7 ? 'funding' : 'fee_adjust'
+                cashflows.push(flow(at, kind, amt.toFixed(), ccy, { instrument: kind === 'funding' ? inst : null }))
+              }
+            }
+          } else if (roll === 3) {
+            const magNum = randInt(50, 500)
+            const signed = next() < 0.5 ? magNum : -magNum
+            const amt = ccy === 'BNB' ? new D(signed).div(500) : new D(signed)
+            walletUsd = walletUsd.plus(toUsd(amt, ccy))
+            if (next() < 0.7) cashflows.push(flow(at, signed > 0 ? 'deposit' : 'withdraw', amt.toFixed(), ccy))
+          } else {
+            const openPrice = ccy === 'BNB' ? randInt(400, 700) : randInt(80, 120)
+            const qty = String(randInt(1, 3))
+            const feeNum = randInt(-4, 8)
+            const fee = ccy === 'BNB' ? new D(feeNum).div(500) : new D(feeNum)
+            walletUsd = walletUsd.minus(toUsd(fee, ccy))
+            positions.push({
+              accountId: 'a',
+              instrument: inst,
+              leg: 'net',
+              qty,
+              avgPrice: String(openPrice),
+              lots: [
+                {
+                  id: `lot-${trial}-${step}`,
+                  direction: next() < 0.5 ? 'long' : 'short',
+                  qty,
+                  price: String(openPrice),
+                  time: at,
+                  fees: fee.isZero() ? [] : [{ amount: fee.toFixed(), currency: ccy }],
+                },
+              ],
+              realizedPnl: [],
+              fees: [],
+            })
+          }
+
+          const prices = new Map<string, string>()
+          if (next() < 0.9) prices.set('P', String(randInt(70, 130)))
+          if (next() < 0.9) prices.set('P_USDC', String(randInt(70, 130)))
+          if (next() < 0.9) prices.set('BNB_INV', String(randInt(350, 750)))
+
+          let liveFloatUsd = ZERO
+          for (const p of positions) {
+            const spec = specs.get(p.instrument)
+            const last = prices.get(p.instrument)
+            if (!spec || last === undefined) continue
+            const money = unrealizedPnl({ qty: p.qty, avgPrice: p.avgPrice, lots: p.lots }, spec, last)
+            if (money) {
+              liveFloatUsd = liveFloatUsd.plus(toUsd(dec(money.amount), money.currency as 'USDT' | 'USDC' | 'BNB'))
+            }
+          }
+
+          if (next() < 0.75) {
+            lastReadingEquity = walletUsd.plus(liveFloatUsd)
+            lastReadingAt = at
+          }
+
+          const synced = next() < 0.7
+          const acct = account({
+            source: 'live',
+            venue: {
+              link: 'connected',
+              linkAt: DAY,
+              baselined: true,
+              hedge: false,
+              mismatch: [],
+              transferCheckedTo: synced ? at : undefined,
+              fundingCheckedTo: synced ? at : undefined,
+              balances: {
+                at: lastReadingAt,
+                equityUsd: lastReadingEquity.toFixed(),
+                items: includeBnbRate
+                  ? [
+                      { ccy: 'USDT', equity: '5000', equityUsd: '5000', cash: '5000', available: '5000', frozen: '0' },
+                      {
+                        ccy: 'BNB',
+                        equity: '2',
+                        equityUsd: bnbRate.times(2).toFixed(),
+                        cash: '2',
+                        available: '2',
+                        frozen: '0',
+                      },
+                    ]
+                  : [{ ccy: 'USDT', equity: '5000', equityUsd: '5000', cash: '5000', available: '5000', frozen: '0' }],
+              },
+            },
+          })
+
+          const snapshots =
+            baseEquity !== null
+              ? [snap(baseTime, baseEquity.toFixed(), lateStart ? 'timer' : 'day_roll', 'USD', { source: 'exchange' })]
+              : []
+          const result = computeDailyPnl({
+            account: acct,
+            currentEquity: venueReportedEquity(acct),
+            snapshots,
+            cashflows,
+            rows,
+            positions,
+            specs,
+            prices,
+            window,
+            now: at,
+          })
+          if (result.basis === 'equity') equityBasisHits += 1
+          const legacyLoss = legacyAccountCurrencyDailyLoss({ accountCurrency: 'USDT', rows, positions, prices })
+          expect(result.dailyLoss.gte(legacyLoss)).toBe(true)
+        }
+      }
+    }
+    expect(equityBasisHits).toBeGreaterThan(0)
+    expect(usdcGainHits).toBeGreaterThan(0)
+    expect(bnbGainHits).toBeGreaterThan(0)
   })
 })

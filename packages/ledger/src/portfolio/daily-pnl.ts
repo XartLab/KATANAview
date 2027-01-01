@@ -11,7 +11,7 @@ import type { Prices } from './money.ts'
 // 全产品唯一的今日盈亏与日亏 / 日盈限额计算（#3755，#3650）：
 //   今日盈亏 = 现在的权益 − 今天 0 点的权益 − 今天净转入（只算到权益读数那一刻）
 //   总规则：【限额永远不能比分项算法松】
-//     限额用的日亏 = max(权益算法日亏, 分项算法日亏)，两边均不让收到的资金费与手续费返还抵掉亏损（逐笔分开看）。
+//     限额用的日亏 = max(权益算法日亏, 分项算法日亏)，两边均不让收到的资金费、手续费返还与其他结算币净盈利抵掉亏损。
 //     唯一例外：交易所账户「转账流水未同步」（transfersUnsynced）时，限额仅按分项算，权益只作展示并标明「转账未同步」，避免转出误锁。
 //   起点晚于 0 点时，起点之前已平的亏损合并计入；权益读数过期、断线或早于最新成交时不能单独依赖权益；
 //   权益币种无法换算为账户币种时退回分项（按账户币种算）并标明 equityCurrencyMismatch。
@@ -125,7 +125,7 @@ export type DailyPnl = {
   currency: string
   /** 今日盈亏（界面展示用，资金费收付相抵，已扣读数时刻之前的今日净转入）。 */
   total: Dec
-  /** 日亏限额用的亏损额（≥ 0）：不松于分项日亏（转账未同步的交易所账户除外），收到的资金费与手续费返还不抵亏损。 */
+  /** 日亏限额用的亏损额（≥ 0）：不松于分项日亏（转账未同步的交易所账户除外），收到的资金费、手续费返还与其他币种净盈利均不抵亏损。 */
   dailyLoss: Dec
   /** 日盈上限用的盈利额（≥ 0）。 */
   dailyProfit: Dec
@@ -186,6 +186,27 @@ function converterFor(
     if (implied) return amount.times(implied)
     return null
   }
+}
+
+function addCcy(map: Map<string, Dec>, ccy: string, delta: Dec) {
+  if (delta.isZero()) return
+  map.set(ccy, (map.get(ccy) ?? ZERO).plus(delta))
+}
+
+function sumNegative(map: ReadonlyMap<string, Dec>): Dec {
+  let total = ZERO
+  for (const val of map.values()) {
+    if (val.lt(0)) total = total.plus(val)
+  }
+  return total
+}
+
+function sumPositive(map: ReadonlyMap<string, Dec>): Dec {
+  let total = ZERO
+  for (const val of map.values()) {
+    if (val.gt(0)) total = total.plus(val)
+  }
+  return total
 }
 
 type ConvertedSnap = { snap: DailyPnlSnapshot; equity: Dec }
@@ -298,15 +319,18 @@ export function computeDailyPnl(input: DailyPnlInput): DailyPnl {
   // 今日现金流：
   // - 净转入仅统计起点之后且不晚于权益读数时刻（<= equityAt）的流水，避免扣除读数之后的转入或与起点同时刻的开户入金
   // - 资金费与手续费返还（fee_adjust > 0）逐笔分开看：收到的不抵亏损，付出的计入亏损
+  // - 多币种日亏口径（代定）：非账户币种折算后的净额只在亏的时候计入，赚的不抵账户币种亏损（分项与权益两端一致）
   let netTransfer = ZERO
   let unconvertedTransfer = false
   let fundingReceived = ZERO
   let fundingPaid = ZERO
   let postBaseFundingReceived = ZERO
-  let preBaselineFundingPaid = ZERO
-  let feeAdjustPaid = ZERO
   let postBaseFeeAdjustReceived = ZERO
-  let preBaselineFeeAdjustPaid = ZERO
+  let accountNoOffset = ZERO
+  const otherNoOffsetByCcy = new Map<string, Dec>()
+  let preBaselineAccountNoOffset = ZERO
+  const preBaselineOtherNoOffsetByCcy = new Map<string, Dec>()
+  const postBaseOtherNoOffsetByCcy = new Map<string, Dec>()
   let otherCurrency = 0
 
   const todayFlows = input.cashflows.filter(
@@ -334,8 +358,18 @@ export function computeDailyPnl(input: DailyPnlInput): DailyPnl {
       } else if (converted.lt(0)) {
         const mag = converted.abs()
         fundingPaid = fundingPaid.plus(mag)
-        if (lateBaseline && baseSnap !== null && flow.time <= baseSnap.snap.time) {
-          preBaselineFundingPaid = preBaselineFundingPaid.plus(mag)
+        if (flow.currency === currency) {
+          accountNoOffset = accountNoOffset.minus(mag)
+          if (lateBaseline && baseSnap !== null && flow.time <= baseSnap.snap.time) {
+            preBaselineAccountNoOffset = preBaselineAccountNoOffset.minus(mag)
+          }
+        } else {
+          addCcy(otherNoOffsetByCcy, flow.currency, converted)
+          if (lateBaseline && baseSnap !== null && flow.time <= baseSnap.snap.time) {
+            addCcy(preBaselineOtherNoOffsetByCcy, flow.currency, converted)
+          } else if (equityAt !== null && afterBase && upToReading) {
+            addCcy(postBaseOtherNoOffsetByCcy, flow.currency, converted)
+          }
         }
       }
     } else if (flow.kind === 'fee_adjust') {
@@ -346,9 +380,18 @@ export function computeDailyPnl(input: DailyPnlInput): DailyPnl {
         if (afterBase && upToReading) postBaseFeeAdjustReceived = postBaseFeeAdjustReceived.plus(converted)
       } else if (converted.lt(0)) {
         const mag = converted.abs()
-        feeAdjustPaid = feeAdjustPaid.plus(mag)
-        if (lateBaseline && baseSnap !== null && flow.time <= baseSnap.snap.time) {
-          preBaselineFeeAdjustPaid = preBaselineFeeAdjustPaid.plus(mag)
+        if (flow.currency === currency) {
+          accountNoOffset = accountNoOffset.minus(mag)
+          if (lateBaseline && baseSnap !== null && flow.time <= baseSnap.snap.time) {
+            preBaselineAccountNoOffset = preBaselineAccountNoOffset.minus(mag)
+          }
+        } else {
+          addCcy(otherNoOffsetByCcy, flow.currency, converted)
+          if (lateBaseline && baseSnap !== null && flow.time <= baseSnap.snap.time) {
+            addCcy(preBaselineOtherNoOffsetByCcy, flow.currency, converted)
+          } else if (equityAt !== null && afterBase && upToReading) {
+            addCcy(postBaseOtherNoOffsetByCcy, flow.currency, converted)
+          }
         }
       }
     }
@@ -358,13 +401,10 @@ export function computeDailyPnl(input: DailyPnlInput): DailyPnl {
   // 分项明细：今日已平净盈亏、手续费（扣费为正、返佣为负）、今日新开仓位浮动与未摊销开仓手续费（#3642）
   let realized = ZERO
   let closedFees = ZERO
-  let closedFeeRebate = ZERO
   let preBaselineClosedNet = ZERO
-  let preBaselineClosedNoRebate = ZERO
   let postBaseTradeFeeRebate = ZERO
   let floating = ZERO
   let openFees = ZERO
-  let openFeesPaid = ZERO
   let postBaseOpenFeeRebate = ZERO
   let missingPrices = 0
 
@@ -377,24 +417,41 @@ export function computeDailyPnl(input: DailyPnlInput): DailyPnl {
       otherCurrency += 1
     } else {
       realized = realized.plus(net)
-      let rowRebate = ZERO
+      let rowSameCcyRebate = ZERO
+      let rowAnyRebate = ZERO
       for (const fee of row.fees) {
         const feeVal = convert(dec(fee.amount), fee.currency)
         if (feeVal !== null) {
           closedFees = closedFees.plus(feeVal)
-          if (feeVal.lt(0)) rowRebate = rowRebate.plus(feeVal.abs())
+          if (feeVal.lt(0)) {
+            const rebate = feeVal.abs()
+            rowAnyRebate = rowAnyRebate.plus(rebate)
+            if (fee.currency === row.pnlCurrency) rowSameCcyRebate = rowSameCcyRebate.plus(rebate)
+          }
         }
       }
-      closedFeeRebate = closedFeeRebate.plus(rowRebate)
+      const rowNoRebate = net.minus(rowSameCcyRebate)
+      if (row.pnlCurrency === currency) {
+        accountNoOffset = accountNoOffset.plus(rowNoRebate)
+      } else {
+        addCcy(otherNoOffsetByCcy, row.pnlCurrency, rowNoRebate)
+      }
       if (lateBaseline && baseSnap !== null && row.closeTime <= baseSnap.snap.time) {
         preBaselineClosedNet = preBaselineClosedNet.plus(net)
-        preBaselineClosedNoRebate = preBaselineClosedNoRebate.plus(net.minus(rowRebate))
+        if (row.pnlCurrency === currency) {
+          preBaselineAccountNoOffset = preBaselineAccountNoOffset.plus(rowNoRebate)
+        } else {
+          addCcy(preBaselineOtherNoOffsetByCcy, row.pnlCurrency, rowNoRebate)
+        }
       } else if (
         equityAt !== null &&
         (baseSnap === null || row.closeTime > baseSnap.snap.time) &&
         row.closeTime <= equityAt
       ) {
-        postBaseTradeFeeRebate = postBaseTradeFeeRebate.plus(rowRebate)
+        postBaseTradeFeeRebate = postBaseTradeFeeRebate.plus(rowAnyRebate)
+        if (row.pnlCurrency !== currency) {
+          addCcy(postBaseOtherNoOffsetByCcy, row.pnlCurrency, rowNoRebate)
+        }
       }
     }
   }
@@ -405,19 +462,24 @@ export function computeDailyPnl(input: DailyPnlInput): DailyPnl {
     if (lots.length === 0) continue
     const spec = input.specs.get(position.instrument)
     const last = input.prices.get(position.instrument)
-    if (spec && convert(ZERO, pnlCurrency(spec)) !== null) {
+    const posCurrency = spec ? pnlCurrency(spec) : null
+    if (spec && posCurrency !== null && convert(ZERO, posCurrency) !== null) {
       for (const lot of lots) {
+        const lotPostBase =
+          equityAt !== null && (baseSnap === null || lot.time > baseSnap.snap.time) && lot.time <= equityAt
         for (const fee of lot.fees ?? []) {
           const feeVal = convert(dec(fee.amount), fee.currency)
           if (feeVal !== null) {
             openFees = openFees.plus(feeVal)
             if (feeVal.gt(0)) {
-              openFeesPaid = openFeesPaid.plus(feeVal)
-            } else if (feeVal.lt(0)) {
-              const rebate = feeVal.abs()
-              if (equityAt !== null && (baseSnap === null || lot.time > baseSnap.snap.time) && lot.time <= equityAt) {
-                postBaseOpenFeeRebate = postBaseOpenFeeRebate.plus(rebate)
+              if (posCurrency === currency) {
+                accountNoOffset = accountNoOffset.minus(feeVal)
+              } else {
+                addCcy(otherNoOffsetByCcy, posCurrency, feeVal.negated())
+                if (lotPostBase) addCcy(postBaseOtherNoOffsetByCcy, posCurrency, feeVal.negated())
               }
+            } else if (feeVal.lt(0) && lotPostBase) {
+              postBaseOpenFeeRebate = postBaseOpenFeeRebate.plus(feeVal.abs())
             }
           }
         }
@@ -430,25 +492,44 @@ export function computeDailyPnl(input: DailyPnlInput): DailyPnl {
     const money = unrealizedPnl({ qty: position.qty, avgPrice: position.avgPrice, lots }, spec, last)
     if (!money) continue
     const val = convert(dec(money.amount), money.currency)
-    if (val === null) otherCurrency += 1
-    else floating = floating.plus(val)
+    if (val === null) {
+      otherCurrency += 1
+    } else {
+      floating = floating.plus(val)
+      if (money.currency === currency) {
+        accountNoOffset = accountNoOffset.plus(val)
+      } else {
+        addCcy(otherNoOffsetByCcy, money.currency, val)
+        if (equityAt !== null) {
+          const postBaseLots = lots.filter(
+            (lot) => (baseSnap === null || lot.time > baseSnap.snap.time) && lot.time <= equityAt,
+          )
+          if (postBaseLots.length === lots.length) {
+            addCcy(postBaseOtherNoOffsetByCcy, money.currency, val)
+          } else if (postBaseLots.length > 0) {
+            const postMoney = unrealizedPnl(
+              { qty: position.qty, avgPrice: position.avgPrice, lots: postBaseLots },
+              spec,
+              last,
+            )
+            const postVal = postMoney ? convert(dec(postMoney.amount), postMoney.currency) : null
+            if (postMoney && postVal !== null) addCcy(postBaseOtherNoOffsetByCcy, postMoney.currency, postVal)
+          }
+        }
+      }
+    }
   }
 
   const fees = closedFees.plus(openFees)
   const componentTotal = realized.plus(floating).minus(openFees).plus(funding)
-  // 分项日亏口径：不含收到的资金费、不含任何手续费返还（成交负手续费返佣与 fee_adjust 正数返还）
-  const componentNoOffset = realized
-    .minus(closedFeeRebate)
-    .plus(floating)
-    .minus(openFeesPaid)
-    .minus(fundingPaid)
-    .minus(feeAdjustPaid)
+  // 分项日亏口径：不含收到的资金费、不含手续费返还；非账户币种折算后的净额只在亏时计入，赚的不抵（代定）
+  const componentNoOffset = accountNoOffset.plus(sumNegative(otherNoOffsetByCcy))
   const componentDailyLoss = D.max(ZERO, componentNoOffset.negated())
   const componentDailyProfit = D.max(ZERO, componentTotal)
 
   const preBaselineLossDisplay = lateBaseline ? D.min(ZERO, preBaselineClosedNet) : ZERO
   const preBaselineLossNoOffset = lateBaseline
-    ? D.min(ZERO, preBaselineClosedNoRebate.minus(preBaselineFundingPaid).minus(preBaselineFeeAdjustPaid))
+    ? D.min(ZERO, preBaselineAccountNoOffset.plus(sumNegative(preBaselineOtherNoOffsetByCcy)))
     : ZERO
 
   let adjustedEquityDelta: Dec | null = null
@@ -457,9 +538,15 @@ export function computeDailyPnl(input: DailyPnlInput): DailyPnl {
     const rawEquityDelta = currentEquityVal.minus(baseSnap.equity).minus(netTransfer)
     adjustedEquityDelta = rawEquityDelta.plus(preBaselineLossDisplay)
     const postBaseRebates = postBaseFeeAdjustReceived.plus(postBaseTradeFeeRebate).plus(postBaseOpenFeeRebate)
+    const postBaseOtherProfit = sumPositive(postBaseOtherNoOffsetByCcy)
     equityDailyLoss = D.max(
       ZERO,
-      rawEquityDelta.plus(preBaselineLossNoOffset).minus(postBaseFundingReceived).minus(postBaseRebates).negated(),
+      rawEquityDelta
+        .plus(preBaselineLossNoOffset)
+        .minus(postBaseFundingReceived)
+        .minus(postBaseRebates)
+        .minus(postBaseOtherProfit)
+        .negated(),
     )
   }
 
@@ -476,6 +563,8 @@ export function computeDailyPnl(input: DailyPnlInput): DailyPnl {
     let partialTransfer = ZERO
     let partialFundingReceived = ZERO
     let partialFeeAdjustReceived = ZERO
+    let partialTradeFeeRebate = ZERO
+    const partialOtherNoOffsetByCcy = new Map<string, Dec>()
     let partialOk = true
     for (const flow of todayFlows) {
       if (flow.time <= baseSnap.snap.time || flow.time > latestTodaySnap.snap.time) continue
@@ -490,21 +579,58 @@ export function computeDailyPnl(input: DailyPnlInput): DailyPnl {
         partialTransfer = partialTransfer.plus(converted)
       } else if (flow.kind === 'funding') {
         const converted = convert(raw, flow.currency)
-        if (converted !== null && converted.gt(0)) partialFundingReceived = partialFundingReceived.plus(converted)
+        if (converted !== null) {
+          if (converted.gt(0)) partialFundingReceived = partialFundingReceived.plus(converted)
+          else if (converted.lt(0) && flow.currency !== currency) {
+            addCcy(partialOtherNoOffsetByCcy, flow.currency, converted)
+          }
+        }
       } else if (flow.kind === 'fee_adjust') {
         const converted = convert(raw, flow.currency)
-        if (converted !== null && converted.gt(0)) partialFeeAdjustReceived = partialFeeAdjustReceived.plus(converted)
+        if (converted !== null) {
+          if (converted.gt(0)) partialFeeAdjustReceived = partialFeeAdjustReceived.plus(converted)
+          else if (converted.lt(0) && flow.currency !== currency) {
+            addCcy(partialOtherNoOffsetByCcy, flow.currency, converted)
+          }
+        }
       }
     }
     if (partialOk) {
+      for (const row of input.rows) {
+        if (
+          row.accountId !== account.id ||
+          row.closeTime <= baseSnap.snap.time ||
+          row.closeTime > latestTodaySnap.snap.time
+        )
+          continue
+        const result = resultOf(row)
+        if (!result) continue
+        const net = convert(result.net, row.pnlCurrency)
+        if (net === null) continue
+        let rowSameCcyRebate = ZERO
+        for (const fee of row.fees) {
+          const feeVal = convert(dec(fee.amount), fee.currency)
+          if (feeVal !== null && feeVal.lt(0)) {
+            const rebate = feeVal.abs()
+            partialTradeFeeRebate = partialTradeFeeRebate.plus(rebate)
+            if (fee.currency === row.pnlCurrency) rowSameCcyRebate = rowSameCcyRebate.plus(rebate)
+          }
+        }
+        if (row.pnlCurrency !== currency) {
+          addCcy(partialOtherNoOffsetByCcy, row.pnlCurrency, net.minus(rowSameCcyRebate))
+        }
+      }
       const rawPartial = latestTodaySnap.equity.minus(baseSnap.equity).minus(partialTransfer)
       partialDelta = rawPartial.plus(preBaselineLossDisplay)
+      const partialOtherProfit = sumPositive(partialOtherNoOffsetByCcy)
       partialDailyLoss = D.max(
         ZERO,
         rawPartial
           .plus(preBaselineLossNoOffset)
           .minus(partialFundingReceived)
           .minus(partialFeeAdjustReceived)
+          .minus(partialTradeFeeRebate)
+          .minus(partialOtherProfit)
           .negated(),
       )
     }

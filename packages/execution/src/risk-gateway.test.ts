@@ -475,6 +475,7 @@ describe('以账户权益为准的隔夜仓位、资金费与出入金（#3755�
 
 describe('限额永远不能比分项算法松：五种缺数场景与过夜断线（#3755）', () => {
   const EXCHANGE_PERP = 'BTCUSDT-PERP.OKX'
+  const EXCHANGE_USDC_PERP = 'BTCUSDC-PERP.OKX'
   const EXCHANGE_SPECS: Record<string, InstrumentInput> = {
     ...SPECS,
     [EXCHANGE_PERP]: {
@@ -482,6 +483,15 @@ describe('限额永远不能比分项算法松：五种缺数场景与过夜断�
       kind: 'linear',
       base: 'BTC',
       quote: 'USDT',
+      tickSize: '0.1',
+      contractSize: '1',
+      qtyStep: '0',
+    },
+    [EXCHANGE_USDC_PERP]: {
+      ref: EXCHANGE_USDC_PERP,
+      kind: 'linear',
+      base: 'BTC',
+      quote: 'USDC',
       tickSize: '0.1',
       contractSize: '1',
       qtyStep: '0',
@@ -557,10 +567,17 @@ describe('限额永远不能比分项算法松：五种缺数场景与过夜断�
       equityUsd,
       items: [{ ccy: 'USDT', equity: equityUsd, cash: equityUsd, available: equityUsd, frozen: '0', equityUsd }],
     })
-    const fill = (execId: string, side: 'buy' | 'sell', qty: string, price: string, time: number): ReportedFill => ({
+    const fill = (
+      execId: string,
+      side: 'buy' | 'sell',
+      qty: string,
+      price: string,
+      time: number,
+      instrument = EXCHANGE_PERP,
+    ): ReportedFill => ({
       execId,
       exchangeOrderId: `ex-${execId}`,
-      instrument: EXCHANGE_PERP,
+      instrument,
       side,
       qty,
       price,
@@ -870,6 +887,47 @@ describe('限额永远不能比分项算法松：五种缺数场景与过夜断�
     expect(afterLoss.evaluation.pnl.netTransfer.toFixed()).toBe('-1800')
     expect(afterLoss.evaluation.pnl.dailyLoss.toFixed()).toBe('500')
     expect(afterLoss.evaluation.statuses[0]).toMatchObject({ level: 'breached' })
+    expect(env.gateway.place(env.buyOne(), 'ui')).toMatchObject({ ok: false, code: 'risk' })
+  })
+
+  it('多币种日亏（代定）：USDT 亏 180、USDC 赚 70 时展示 -110，日亏限额 150 必须越限并拦单', async () => {
+    const env = await setupExchange(T0 + 10_000)
+    env.gateway.reports.snapshot(OKX_LIVE, {
+      orders: [],
+      fills: [],
+      positions: [],
+      balances: env.balances('10000'),
+      hedge: false,
+      at: T0 + 10_000,
+    })
+    env.setDailyLoss('150')
+
+    env.wall.now = T0 + HOUR
+    env.gateway.reports.update(OKX_LIVE, {
+      orders: [],
+      fills: [
+        env.fill('u-open', 'buy', '10', '100', T0 + 20 * 60_000, EXCHANGE_PERP),
+        env.fill('u-close', 'sell', '10', '82', T0 + 30 * 60_000, EXCHANGE_PERP),
+        env.fill('c-open', 'buy', '10', '100', T0 + 40 * 60_000, EXCHANGE_USDC_PERP),
+        env.fill('c-close', 'sell', '10', '107', T0 + 50 * 60_000, EXCHANGE_USDC_PERP),
+      ],
+      positions: [],
+      funding: { checkedTo: T0 + HOUR - 30_000, cursor: null },
+      transfer: { checkedTo: T0 + HOUR - 30_000, cursor: null, unread: false },
+      balances: {
+        equityUsd: '9890',
+        items: [
+          { ccy: 'USDT', equity: '9820', cash: '9820', available: '9820', frozen: '0', equityUsd: '9820' },
+          { ccy: 'USDC', equity: '70', cash: '70', available: '70', frozen: '0', equityUsd: '70' },
+        ],
+      },
+      hedge: false,
+    })
+    const view = env.gateway.risk.view(env.accountId())!
+    expect(view.evaluation.pnl.basis).toBe('equity')
+    expect(view.evaluation.pnl.total.toFixed()).toBe('-110')
+    expect(view.evaluation.pnl.dailyLoss.toFixed()).toBe('180')
+    expect(view.evaluation.statuses[0]).toMatchObject({ level: 'breached' })
     expect(env.gateway.place(env.buyOne(), 'ui')).toMatchObject({ ok: false, code: 'risk' })
   })
 })
