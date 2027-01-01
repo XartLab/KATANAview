@@ -50,7 +50,14 @@ export const DEFAULT_CHECKS = [
   'dead-buttons',
   'slow',
 ]
-const EXTRA_CHECKS = ['interrupt', 'skeleton-match', 'style-cost', 'delayed-layout-shift', 'reconnect']
+const EXTRA_CHECKS = [
+  'interrupt',
+  'skeleton-match',
+  'style-cost',
+  'delayed-layout-shift',
+  'reconnect',
+  'visual-quality',
+]
 const BASELINE_BRANCH = 'autocheck-baseline'
 // PR 上最多查几个面板。实测用时见 docs/contributing/testing.md「前端自动检查」。
 const CHANGED_BUDGET = 24
@@ -98,6 +105,7 @@ export function parseArgs(args) {
     shots: true,
     worst: true,
     report: true,
+    workspace: false,
   }
   const rest = [...args]
   const value = (name) => {
@@ -127,6 +135,7 @@ export function parseArgs(args) {
     } else if (arg === '--no-shots') options.shots = false
     else if (arg === '--skip-worst') options.worst = false
     else if (arg === '--no-report') options.report = false
+    else if (arg === '--workspace') options.workspace = true
     else if (arg.startsWith('--')) throw new Error(`不认识的选项 ${arg}`)
     else options.wanted.push(arg)
   }
@@ -143,6 +152,25 @@ function main(args) {
       shell: true,
       env: { ...process.env, SWEEP_ITEMS: file('items.json'), ...env },
     }).status ?? 1
+  if (options.workspace) {
+    const wsArgs = [
+      '--no-warnings',
+      '--experimental-strip-types',
+      join(root, 'scripts/sweep/workspace-visual-quality.mjs'),
+      '--out',
+      dir,
+    ]
+    if (options.sizes) wsArgs.push('--sizes', options.sizes)
+    if (options.known) wsArgs.push('--known', options.known)
+    if (!options.report) wsArgs.push('--no-report')
+    if (options.checks?.length) wsArgs.push('--checks', options.checks.join(','))
+    const status =
+      spawnSync(process.execPath, wsArgs, {
+        cwd: root,
+        stdio: 'inherit',
+      }).status ?? 1
+    process.exit(status)
+  }
   if (run(['vp', 'test', 'run', 'src/panels/catalog-list.test.ts']) !== 0) process.exit(1)
 
   const all = JSON.parse(readFileSync(file('items.json'), 'utf8'))

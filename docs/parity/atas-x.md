@@ -51,7 +51,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 14 | Logs | 日志（用户与系统操作日志；8.0.12 加 "Open logs folder"） | 部分 | 日志面板（logs，目录「工具」组，菜单 › 帮助 › 日志）：时间（倒序）、来源、消息，按级别着色；错误 / 警告 / 信息 / 调试四个开关、自动滚动、日志设置（按来源树设级别、子来源继承、保留行数 1000）；「打开日志目录」换成导出文本；另加按来源筛选与搜索。记数据源与 Agent 的连接 / 断开 / 出错、告警触发与过期、工作区操作、Agent 动作、面板出错、全局异常（含画图、订单流、脚本 Worker 里没接住的异常，来源「Worker」下分三个）。缺：Keep days（写文件，浏览器里不做，日志只存内存）、Log keyboard（记按键，建议不做：隐私） | [#917] | [KB-home]; [CL-12] |
 | 15 | Forward Curve | 远期曲线（各交割月价格曲线；可入颜色联动组） | 没有 | 无期货交割月数据与远期曲线面板 | — | [KB-fwd]; [KB-link] |
 | 16 | Watchlist | 自选表（多列表、Quote Filter、拖到模块） | 部分 | 自选面板（watchlist）：多列表、资产类/交易所/市场类型筛选、联动组换图；不能拖到别的面板（用联动组代替），没有 Quote Filter 原样功能 | [#888] | [KB-watch] |
-| 17 | News (Market News tab) | 新闻（FinancialJuice 实时新闻；7.0.10 Market News 页） | 没有 | 目录「新闻」仍是未实装卡（catalog.ts om news）；KatanaUI 有 news-feed 件 | [#636] | [KB-news]; [CL-7010] |
+| 17 | News (Market News tab) | 新闻（FinancialJuice 实时新闻；7.0.10 Market News 页） | 部分 | 新闻面板已实装（`src/panels/news/NewsBody.tsx`，分页拉取最多 1 万条与阅读窗，经 `news.feed` 提供方刷新）；仍缺内置实时财经新闻数据源 | [#636] | [KB-news]; [CL-7010] |
 | 18 | Economic Calendar | 经济日历（Market News 页；FinancialJuice 数据） | 部分 | 经济日历工具（目录「研究」组「经济日历」，分析面板）：按日分组，列时间、国家、事件、重要度、前值、预测、实际，实际对预测按涨跌色；数据来自本机服务的纳斯达克免 Key 日历（macro.calendar）；重要度是关键词启发式，不是 FinancialJuice 口径；没有新闻流 | [#634] | [KB-ecocal] |
 | 19 | RSS Reader | RSS 阅读器（Update / Settings / Add 频道） | 没有 | 目录里没有 | [#918] | [KB-rss] |
 | 20 | Traders Talk | 德语直播解盘（TradersTalk.LIVE 第三方节目表） | 没有 | 建议不做：德语第三方节目表，只属于 ATAS 生态 | [#171] | [KB-traderstalk] |
@@ -82,7 +82,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 45 | Instrument Studio | 合成品种（多所均价、价差、按大单过滤；X 开发中） | 没有 | 没有 | — | [CL-16] |
 | 46 | Economic Calendar module (X) | 经济日历模块（X 加入） | 部分 | 同 1.18 | — | [CL-16] |
 | 47 | Portfolio window (X) | 组合窗口（X 加入） | 部分 | 仓位簿五种视角、风险看板（positions/、risk-board/）；不是 ATAS 的 Portfolio 窗 | — | [CL-16] |
-| 48 | Floating widget type | 浮动小组件（X） | 没有 | KatanaUI 有 floating-window（Document PiP，退页内浮层），应用没接 | — | [CL-16] |
+| 48 | Floating widget type | 浮动小组件（X） | 有 | 已接入 KatanaUI `FloatingWindow`（`src/workspace/pane/FloatingPane.tsx`，面板头「移到浮窗 / 停靠回工作区」） | — | [CL-16] |
 
 ## 2. Chart（图表）
 
@@ -854,15 +854,15 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 3 | Stop order | 止损单 | 有 | 两档各设止损价 1000，提交后出现两张待触发卖单。本机模拟仓位保护，未验触发成交。 | — | [KB-tfchart] |
 | 4 | Stop Limit order (Stop Mode) | 止损限价单（Stop Mode Stop / Stop Limit；Slippage） | 有 | 由触发后市价切为止损限价，表单增加委托价。未验滑点选项。OKX 模拟盘接本机测试源，未验真实交易所执行。 | — | [KB-tradeset]; [KB-domset] |
 | 5 | Conditional order | 条件单（Stop Price / Limit Price） | 有 | 按最新价触发，可选市价或另填委托价。当前价 60010 时卖出侧提示提交后立即触发。OKX 模拟盘接本机测试源，未验真实交易所执行。 | — | [KB-domtp] |
-| 6 | OCO | 二选一单（客户端或服务端维持） | 部分 | 每档各有一对止盈止损，界面说明同档二选一成交，两档生成四张单。本机模拟盘，未验一腿成交后的联动撤单及任意两单互斥。 | [#843] | [KB-tfchart]; [KB-tpclass] |
-| 7 | TIF: Day | 当日有效 | 没有 | 网关 Tif 只有 GTC/IOC/FOK/post_only（packages/execution/src/types.ts） | [#843] | [KB-tpclass] |
+| 6 | OCO | 二选一单（客户端或服务端维持） | 部分 | 网关已支持任意同账户同组委托互撤 `ocoGroupId`（`packages/execution/src/types.ts`、`atas-orders.test.ts`）与括号单二选一；尚未补齐实盘交易所服务端 OCO 验单 | [#843] | [KB-tfchart]; [KB-tpclass] |
+| 7 | TIF: Day | 当日有效 | 有 | 网关 `Tif` 已支持 `DAY`（`packages/execution/src/types.ts`，`atas-orders.test.ts` 覆盖同 UTC 日成交、跨日过期与市价单拒单） | [#843] | [KB-tpclass] |
 | 8 | TIF: GTC | 撤销前有效 | 有 | 实选后有效期显示 GTC。OKX 模拟盘接本机测试源，未验真实交易所执行。 | — | [KB-tpclass] |
 | 9 | TIF: FOK | 全成或撤（Replay 支持 FOK，7.0.9） | 有 | 实选后有效期显示 FOK。OKX 模拟盘接本机测试源，未验真实交易所执行。 | — | [KB-tpclass]; [CL-709] |
 | 10 | TIF: IOC | 即成余撤 | 有 | 实选后有效期显示 IOC。OKX 模拟盘接本机测试源，未验真实交易所执行。 | — | [KB-tpclass] |
 | 11 | GTD (Binance futures limits) | 指定日有效（7.0.9 连接器项） | 没有 | 建议不做：币安期货专属 | [#171] | [CL-709] |
 | 12 | Order Flags: Reduce-Only | 只减仓（热键切换/临时激活 C） | 部分 | 勾选后空仓账户的两侧按钮均禁用，分别提示没有空仓或多仓可减。未核临时热键。OKX 模拟盘接本机测试源，未验真实交易所执行。 | [#843] | [KB-tpcrypto]; [KB-thk] |
 | 13 | Order Flags: Post-Only | 只做 maker | 有 | 实选后有效期显示 只做 Maker（post-only）。OKX 模拟盘接本机测试源，未验真实交易所执行。 | — | [KB-tpcrypto]; [KB-thk] |
-| 14 | Order Flags: Close On Trigger | 触发即平 | 没有 | 没有 | [#843] | [KB-tpcrypto] |
+| 14 | Order Flags: Close On Trigger | 触发即平 | 有 | 网关 `OrderRequest` 已支持 `closeOnTrigger` 标志（`packages/execution/src/types.ts`、`atas-orders.test.ts`） | [#843] | [KB-tpcrypto] |
 | 15 | Stop Price Mode (Last / Mark / Index) | 触发价来源（加密条件单） | 部分 | 见[功能表](../product/features.md)「止盈止损触发价类型」 | [#843] | [KB-tpcrypto] |
 | 16 | Margin mode (Cross / Isolated) | 保证金模式（热键 Change margin mode） | 有 | 保证金模式可切换全仓或逐仓，切换后确定可用。本次未提交更改。OKX 模拟盘接本机测试源，未验真实交易所执行。 | — | [KB-tpcrypto]; [KB-thk] |
 | 17 | Leverage control | 杠杆 | 有 | 可输入杠杆或选择 1、5、10、20 倍快捷档。本机永续模拟，仅查看，未改交易所杠杆。 | — | [KB-tpcrypto] |
@@ -1125,7 +1125,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 31 | Common Settings: Depth of Market Levels Count | 盘口档数（0 = 全部） | 没有 | 数据源给多少档用多少，不可设 | [#917] | [KB-common] |
 | 32 | Common Settings: Rendering (Direct2D / GDI / OpenGLSkia, threads, debug, hidden windows) | 渲染设置（7.0.9 多线程 Skia） | 没有 | 建议不做：浏览器里没有这些后端，我们固定用 Worker + Canvas / WebGL2 | [#171] | [KB-common]; [CL-709] |
 | 33 | Common Settings: Strategies storage days | 策略保留天数 | 没有 | 没有 | [#932] | [KB-common] |
-| 34 | Common Settings: Database backups | 数据库备份（Backup Period、Maximum Store Backups） | 没有 | 没有自动备份；工作区能手动导出 JSON | [#751] | [KB-common] |
+| 34 | Common Settings: Database backups | 数据库备份（Backup Period、Maximum Store Backups） | 部分 | 已支持整库与加密密钥备份/导入与批次撤回（`packages/ledger/src/backup.ts`、`packages/service/src/backup/service.ts`、`src/workspace/backup/`）；仍缺定时自动备份周期与保留份数 | [#751] | [KB-common] |
 | 35 | Common Settings: Closing Modules (Don't Ask Again / Today) | 关闭确认 | 有 | 关改过的面板（设置、指标、画图）先问，可勾「不再询问」选以后都不问或今天不再问；原样的直接关；关闭其他、关闭所有、关工作区标签只问一次；Agent 关面板不问；设置 › 通用里重新打开（`close-confirm.ts`、`CloseConfirmDialog.tsx`） | — | [KB-common] |
 | 36 | Clear Cache / Open Settings Folder | 清缓存/设置目录 | 没有 | 只有存档损坏时工作区管理里出「重置存档」 | [#917] | [KB-common] |
 | 37 | Dialog keep-alive time | 对话框驻留（8.0.12） | 没有 | 没有 | [#917] | [CL-12] |
@@ -1143,7 +1143,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 49 | Workspace / template transfer from Classic | 从 Classic 迁移（图表设置存模板导入） | 没有 | 建议不做：没有 Classic；模板与工作区能导入导出自己的 JSON | [#171] | [ATAS-X] |
 | 50 | macOS native (Apple Silicon / Intel) | macOS 原生（Vulkan/DX11/GL4） | 有 | 浏览器应用，macOS 上能用；不是原生客户端 | — | [ATAS-X] |
 | 51 | Classic modules migrated to X | 已迁入 X 的模块（Statistics、SmartTape、All Prices、Bid/Ask Tape、Heatmap Stage 2、Drawing objects、Indicators window、Replay、Risk Management、Overlay Mode） | 部分 | 绘图、统计、指标库、回放、Overlay（比较品种）都有；风控只是亏损限额 | [#156] | [CL-X]; [CL-15] |
-| 52 | Custom indicators for X (Avalonia editors, .NET 8/10) | X 自定义指标（WPF 编辑器不转换） | 部分 | 有脚本运行时与「我的脚本」（0036、#714）；写脚本只能在对话里交给 Agent，编辑器是未实装卡 | [#939] | [DOCS-X]; [CL-15] |
+| 52 | Custom indicators for X (Avalonia editors, .NET 8/10) | X 自定义指标（WPF 编辑器不转换） | 部分 | 已有 Pine WASM 运行时、脚本编辑器面板（`src/panels/editor/`，含诊断与断点调试 `packages/pine-wasm/src/debug.rs`）与「我的脚本」；非 C#/.NET 生态 | [#939] | [DOCS-X]; [CL-15] |
 | 53 | API & Webhooks / Marketplace / Become a Vendor | 开发生态（C# 自定义指标与保护策略） | 部分 | `window.katana` Agent 接口能读状态、改面板、改自选与告警；没有 Webhook、市场、开发者分发 | [#451] | [ATAS-api]; [KB-custom] |
 | 54 | Workspace snapshots restore | 工作区快照恢复（坏了从快照恢复） | 没有 | 只有存档坏时「重置存档」；布局撤销（layout-history.ts）只在内存、不跨会话 | [#2446] | [CL-16] |
 | 55 | Unsafe-content check on import | 导入模板与工作区先查 | 部分 | 导入整份校验（decodeWorkspaceState、workspace-spec.ts）；不查「不安全内容」，我们不执行导入里的代码 | — | [CL-16] |
@@ -1153,7 +1153,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 59 | Watchlist presets/filters/saved lists/drag reorder (X) | X 自选：预设、筛选、保存列表、拖动排序、面板组同步 | 有 | 自选多列表、筛选、拖动排序、联动组（watchlist/） | — | [CL-16] |
 | 60 | Hotkey editor: arrows, F2, sound preview | 热键编辑支持方向键、F2；声音试听 | 有 | 快捷键设置能录任意键（HotkeySettingsPage.tsx）；声音页能试听 | — | [CL-16] |
 | 61 | Context help button (KB in UI language) | 上下文帮助钮 | 没有 | 同 11.43 | [#2446] | [CL-16] |
-| 62 | Tear-off / pop-out window to another monitor | 把格子弹到另一块屏 | 部分 | 整个工作区能开新窗口（App.tsx openWindow，决策记录 0028）；单格弹出是 #400，未做。ATAS X 具体怎么拆窗待核 | [#2446] | [CL-16] |
+| 62 | Tear-off / pop-out window to another monitor | 把格子弹到另一块屏 | 有 | 整个工作区可开新窗口（`App.tsx`），单面板已支持弹出到独立浮窗/跨屏（`src/workspace/pane/FloatingPane.tsx`，Document PiP 退页内浮层） | [#2446] | [CL-16] |
 
 ## 12. Connectors & data（连接器与数据）
 

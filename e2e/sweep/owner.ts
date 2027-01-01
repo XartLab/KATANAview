@@ -2,7 +2,7 @@
 // 一处毛病是哪个组件画的：从元素往上读 React 的组件链和样式类名，给 scripts/sweep/causes.mjs 归根因。
 
 /** comps 从里到外；cls 是自己或最近上层带 kc- 前缀的类名，没有时为空。 */
-export type Owner = { comps: string[]; cls: string }
+export type Owner = { comps: string[]; cls: string; token?: string }
 export type OwnerWindow = { sweepOwner: (el: Element | null) => Owner; sweepInner: (el: Element) => Element }
 
 /** 装在页面脚本之前（page.addInitScript）。测试台打包不压缩，组件名是源码里的名字；重名时打包器会加 $1，去掉。 */

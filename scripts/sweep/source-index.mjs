@@ -34,6 +34,31 @@ function libraryComponents(root) {
   return found
 }
 
+const stripCssComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '')
+
+/** 设计令牌（--xxx）定义在哪个仓库的哪个 CSS 文件里：优先认应用内覆盖定义，再回退到组件库 @katana-ui/tokens；剥离块注释避免误匹配。 */
+export function tokenDefinitions(root, files) {
+  const tokens = new Map()
+  const cssFiles = [...files.entries()]
+    .filter(([file]) => file.endsWith('.css'))
+    .sort(([a], [b]) => {
+      const pa = a.startsWith('src/styles/') ? 0 : 1
+      const pb = b.startsWith('src/styles/') ? 0 : 1
+      return pa - pb || (a < b ? -1 : a > b ? 1 : 0)
+    })
+  for (const [file, text] of cssFiles) {
+    for (const [, name] of stripCssComments(text).matchAll(/(--[a-zA-Z0-9_-]+)\s*:/g))
+      if (!tokens.has(name)) tokens.set(name, { repo: 'KATANAview', file })
+  }
+  const libTokens = join(root, 'node_modules/@katana-ui/tokens/src/tokens.css')
+  if (existsSync(libTokens)) {
+    const css = stripCssComments(readFileSync(libTokens, 'utf8'))
+    for (const [, name] of css.matchAll(/(--[a-zA-Z0-9_-]+)\s*:/g))
+      if (!tokens.has(name)) tokens.set(name, { repo: 'KatanaUI', file: 'packages/tokens/src/tokens.css' })
+  }
+  return tokens
+}
+
 export function buildSourceIndex(root) {
   const files = new Map(
     ['src', ...readdirSync(join(root, 'packages')).map((name) => `packages/${name}/src`)]
@@ -52,7 +77,15 @@ export function buildSourceIndex(root) {
     if (file.endsWith('.css'))
       for (const [, name] of text.matchAll(/\.(kc-[a-z0-9-]+)/g)) if (!classes.has(name)) classes.set(name, file)
   }
-  return { root, files, components, defines, classes, library: libraryComponents(root) }
+  return {
+    root,
+    files,
+    components,
+    defines,
+    classes,
+    library: libraryComponents(root),
+    tokens: tokenDefinitions(root, files),
+  }
 }
 
 /** 每个文件被哪些文件引用。@katanaview/x 指到 packages/x/src 的同名出口。 */

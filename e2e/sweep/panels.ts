@@ -13,6 +13,7 @@ import { installOwner, panelInventory } from './owner'
 import { runStyleCost } from './style-cost'
 import { runDelayedSkeletonAndLayoutShift } from './skeleton-layout-shift'
 import { isCheckEnabled, parseEnabledChecks, type CheckMetric } from './sweep-safety'
+import { runVisualQualityCheck } from './visual-quality'
 import { installWorst, WORST } from './worst-data'
 
 type Item = { kind: string; tool: string | null; name: string; markets: string[] | null }
@@ -212,6 +213,17 @@ for (const item of items) {
             failedCount: intr.failedCount,
             notMeasuredCount: intr.notMeasuredCount,
             note: intr.note,
+          })
+        }
+        if (isCheckEnabled(enabledChecks, 'visual-quality')) {
+          const vq = await runVisualQualityCheck(page, 'panel')
+          note(vq.findings)
+          recordMetric({
+            check: 'visual-quality',
+            status: vq.findings.length ? 'failed' : 'ok',
+            checked: 1,
+            failedCount: vq.findings.length,
+            notMeasuredCount: 0,
           })
         }
         if (isCheckEnabled(enabledChecks, 'style-cost')) {
