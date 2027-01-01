@@ -126,6 +126,36 @@ Linux 主机安装仓库依赖并启动 Docker 后，在根目录运行 `bash sp
   它把产物里 `changed` 与 `added` 的截图拷进 `baseline/visual-linux/`；逐张看过 `report/index.html` 再提交基线。
 - **加一张截图**：在 `shell.visual.ts` 里照已有的写，`pixelgate.screenshot('<唯一的名字>')`；会随时间或版本变的文字用 `mask` 盖住。新加的在 CI 上第一次报 `added`，照上面批准。
 
+## 前端自动检查
+
+`pnpm sweep:panels` 把面板逐个打开（320×300、520×420、980×640），再喂超长、一行、空的数据，量出能自动认的毛病，归成根因，跟基线比。
+有新问题、白屏或没测到，退出码非 0。结论在 `test-results/panel-sweep/report.md`，截图在同一个目录。
+
+```bash
+pnpm sweep:panels                       # 全部面板
+pnpm sweep:panels orderTicket cn-auction   # 只查几个（目录里的种类，内置工具写工具编号）
+pnpm sweep:panels --changed             # 只查改动影响到的
+pnpm sweep:panels --checks axe,keyboard-walk dom   # 只跑几项检查
+```
+
+- **CI**（`.github/workflows/autocheck.yml`）：PR 查改动影响到的面板；每天在主线全量一次，改写带 `autocheck` 标签的那张票。
+- **根因**：同一条规则、同一个组件、同一个样式类算一个。排不下、出界、压字算用它的那一层；对比度、名称、角色算画它的那个件，组件库的件写明在 KatanaUI 哪个文件。
+- **基线**在 `autocheck-baseline` 分支，只由每天那次写，新基线是旧基线和这次结果的交集，只会变小。PR 里「基线和主线最近一次全量都没有」的才算新问题。
+- **跳动**（`layout-shift`）看数据哪一帧到，会飘：至少两个尺寸都跳才当新问题，只在一个尺寸跳的列出来不拦；已经在清单里的面板换个地方跳也不算新的。
+- **换环境**各看一遍（`e2e/sweep/env.ts`）：换成 Graphite、Paper 主题后字的对比度低于 3:1；每帧数据晚 3 秒时等的样子和到齐后的样子。断线再连要单独跑（`--checks reconnect`）。
+  慢网和断线下量到的，规则名前面带 `slow-`、`reconnect-`。
+- **PR 最多查 24 个面板**：实测整个运行约 9 分钟（编引擎约半分钟，其余是装依赖和查面板）。挑的是能盖住最多改动的一组，没轮到的由每天的全量查；主线还没有的新面板不占这个数。
+  现在只当提示，不设成合并必过。
+- **没测到算红**：打不开、白屏、某项检查一个对象都没查到、以前查得到的面板这次查不到。
+  每天那次还核对 4 片都交齐、目录里的面板都有结果。没测全就不改基线分支，只更新票，所以会一直红到修好。
+  确认是产品改了、那个面板本来就没有东西可查，就手动从 `autocheck-baseline` 的 `latest.json` 里 `coverage` 那项检查下删掉它。
+- **误报**登记在 `scripts/sweep/false-positives.json`：`{ "key": "根因的 key", "reason": "为什么不是毛病", "panels": ["只对这几个面板"] }`。key 抄 `causes.json`；理由必填。
+  对不上任何问题的登记，每天那次会报红，删掉它。
+- **加一项检查**：在 `e2e/sweep/` 写，配一个故意弄坏会红的样例（`scripts/panel-sweep-*.test.ts`），记下查了几个对象；一个都没查到记 `not-measured`。
+  新检查第一次跑时把现有问题记进基线，以后同样只减。
+- 自动点按钮时跳过下单、平仓、撤单、急停（`e2e/sweep/sweep-safety.ts`）。
+- 基线是在 CI 的 Playwright 镜像里量的。字体不同，别的系统上压字、出界会多出或少掉几处；以 CI 为准。
+
 ## 改了界面：自己点一遍，贴截图
 
 **规矩（用户 2026-11-17 定）。** 改了界面的 PR，作者（人或 AI）要亲手在真实浏览器里把自己改的功能点一遍，把点过之后的截图贴进 PR。
