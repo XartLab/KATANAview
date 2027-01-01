@@ -315,11 +315,15 @@ const stateOf = (state: FollowState): ReplayFeedState =>
   state === null ? null : typeof state === 'string' ? { state } : { state: 'failed', detail: textOf(state.failed) }
 
 const decimal = (value: number) => new D(value).toFixed()
+const SPEC_STEP = 200
+const SPEC_SLICE_MS = 50
+const yieldTurn = () => new Promise<void>((resolve) => setImmediate(resolve))
 
 /**
  * 品种规格：永续按 U 本位线性合约，现货不能做空（同前端 appSpecFor 的做法）。目录是异步拿的，所以启动时一次读进来，
  * 下单时同步查；目录没到、数据源不在允许的清单里，认不得就是认不得（不猜）。各数据源一起读、互不连累：
  * 交易所断网读不到目录，只是它的品种认不得，别的照常（读不到的交给 onError）。
+ * 启动时目录有几千只品种：每批间隔让出事件循环，避免把主线程连着堵住（#3474）。
  */
 export async function loadSpecs(
   scope: ReplayScope,
@@ -327,11 +331,23 @@ export async function loadSpecs(
   onError?: (source: string, error: unknown) => void,
 ): Promise<Map<string, InstrumentInput>> {
   const specs = new Map<string, InstrumentInput>()
+  await yieldTurn()
   const loaded = await Promise.allSettled(allowed.map(async (id) => scope.resolve(id, scope.clock)?.directory?.()))
-  loaded.forEach((result, index) => {
+  let from = performance.now()
+  let processed = 0
+  for (let index = 0; index < loaded.length; index++) {
+    const result = loaded[index]
     const id = allowed[index]
-    if (result.status === 'rejected') return onError?.(id, result.reason)
+    if (result.status === 'rejected') {
+      onError?.(id, result.reason)
+      continue
+    }
     for (const found of result.value?.instruments ?? []) {
+      if (processed > 0 && processed % SPEC_STEP === 0 && performance.now() - from > SPEC_SLICE_MS) {
+        await yieldTurn()
+        from = performance.now()
+      }
+      processed++
       if (sourceOf(scope, [id], found.ref) !== id || (found.product !== 'perp' && found.product !== 'spot')) continue
       specs.set(found.ref, {
         ref: found.ref,
@@ -344,7 +360,7 @@ export async function loadSpecs(
         minQty: decimal(found.minQty ?? found.qtyStep ?? 0),
       })
     }
-  })
+  }
   return specs
 }
 

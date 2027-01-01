@@ -30,7 +30,8 @@ import { dayBarsState, type DayBarsStatus } from './day-status.ts'
 import { beijingDate, isoDate } from './periods.ts'
 import { closeOf } from './pools.ts'
 import { refOf, toInstrument } from './symbols.ts'
-import { parsePackage, TDX_PACKAGE_URL, type PackageRow } from './tdx-package.ts'
+import { createHeavyQueue, type HeavyQueue } from './heavy-queue.ts'
+import { parsePackageSteps, TDX_PACKAGE_URL, type PackageRow } from './tdx-package.ts'
 import { parseJsonUnknown } from '../../safe-json.ts'
 
 const DAY = 86_400_000
@@ -355,10 +356,14 @@ export function createDayBarsStore(options: {
 }
 
 /** 取某天的盘后包；那天没有包（404）返回 null。不存原包，也不用 directory.ts 的「只留最新一个」。 */
-export function createDayPackageFetcher(provider: Provider, url = TDX_PACKAGE_URL) {
+export function createDayPackageFetcher(
+  provider: Provider,
+  url = TDX_PACKAGE_URL,
+  heavy: HeavyQueue = createHeavyQueue(),
+) {
   return (date: string): Promise<PackageRow[] | null> => {
     const ymd = date.replaceAll('-', '')
-    return provider.optional(`${url}${ymd}.zip`, (body) => parsePackage(body, ymd))
+    return provider.optional(`${url}${ymd}.zip`, (body) => heavy.steps(() => parsePackageSteps(body, ymd)))
   }
 }
 

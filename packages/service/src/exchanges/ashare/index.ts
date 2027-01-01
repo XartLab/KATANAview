@@ -826,7 +826,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const dailyBars = createDailyBars({ bars, references, now: options.now })
   const dayBars = createDayBars({
     store: dayStore,
-    fetchDay: createDayPackageFetcher(tdxProvider, endpoints.tdxPackage),
+    fetchDay: createDayPackageFetcher(tdxProvider, endpoints.tdxPackage, heavy),
     now: options.now,
     log: options.log,
   })
