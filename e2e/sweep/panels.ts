@@ -4,6 +4,7 @@
 import { appendFileSync, readFileSync } from 'node:fs'
 import { test, type Page } from '@playwright/test'
 import { openPanel, SIM1 } from '../support'
+import { runA11yTree } from './a11y-tree'
 import { runKeyboardWalk } from './keyboard-walk'
 import {
   isCheckEnabled,
@@ -400,6 +401,20 @@ for (const item of items) {
             notMeasuredCount: kb.notMeasuredCount,
             note: kb.note,
           })
+        }
+        if (isCheckEnabled(enabledChecks, 'a11y-tree')) {
+          const a11y = await runA11yTree(page, { within: '#pane' })
+          note(a11y.findings)
+          for (const summary of [a11y.accessibleName, a11y.roleMatch]) {
+            recordMetric({
+              check: summary.check,
+              status: summary.status,
+              checked: summary.checked,
+              failedCount: summary.failedCount,
+              notMeasuredCount: summary.notMeasuredCount,
+              note: summary.note,
+            })
+          }
         }
         if (isCheckEnabled(enabledChecks, 'dead-buttons')) {
           const db = await deadButtons(page)
