@@ -4,7 +4,7 @@ import { textOf } from '../../i18n/text'
 import type { Text } from '../../i18n/text'
 import { translateText } from '../../i18n/translate-message'
 import { CATEGORIES, PRODUCTS, VENUES } from '@katanaview/market/catalog'
-import { ChartCandlestick, Columns3, Flame, SlidersHorizontal } from 'lucide-react'
+import { ChartCandlestick, Columns3, SlidersHorizontal } from 'lucide-react'
 import { groupTool } from '../kit/toolbar/common-tools'
 import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import type { ColumnSpec, FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
@@ -13,6 +13,7 @@ import { parseRanges } from '../kit/symbol/watchlist-model'
 import { parseHot } from './hot-lists'
 import { filterEntries, type FilterKind } from './watchlist-filters'
 import { WatchlistFilterTool } from './WatchlistFilterTool'
+import { HotListsTool } from './HotListsTool'
 import { WatchlistListTool } from './WatchlistListTool'
 import { FIN_COLUMN_SPECS } from './fin-columns'
 import { CHART_COLUMN_SPECS, CHART_FIELDS } from './chart-columns'
@@ -228,18 +229,7 @@ const tools: ToolSpec[] = [
     id: 'hot',
     label: msg`热门榜`,
     side: 'left',
-    render: (ctx) => (
-      <ToolButton
-        label={t`热门榜`}
-        title={t({
-          message: '热门榜：涨幅、跌幅、成交量、换手、涨停……选一个榜单，在这里显示成只读的列表',
-          context: 'tooltip',
-        })}
-        onClick={() => ctx.openPanelDialog('hot')}
-      >
-        <Flame />
-      </ToolButton>
-    ),
+    render: (ctx) => <HotListsTool ctx={ctx} />,
     menu: (ctx): MenuEntry => ({ type: 'item', label: t`热门榜…`, onSelect: () => ctx.openPanelDialog('hot') }),
   },
   filterTool('assetClass', msg`资产类`),

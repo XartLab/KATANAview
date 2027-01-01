@@ -241,7 +241,7 @@ msgstr "P/E (TTM)"
 msgid "ROE"
 msgstr "ROE"
 
-#: src/panels/watchlist/HotListsDialog.tsx
+#: src/panels/watchlist/HotListsPicker.tsx
 msgid "一个都不选是全部"
 msgstr "None selected means all"
 
@@ -309,7 +309,7 @@ msgstr "Also in: {alsoIn}"
 msgid "亏损"
 msgstr "Loss"
 
-#: src/panels/watchlist/HotListsDialog.tsx
+#: src/panels/watchlist/HotListsPicker.tsx
 #: src/panels/watchlist/spec.tsx
 msgid "交易所"
 msgstr "Exchange"
@@ -653,7 +653,7 @@ msgstr "Could not load daily bars: {0}"
 msgid "取数失败，服务没有说原因"
 msgstr "Loading failed and the service gave no reason"
 
-#: src/panels/watchlist/HotListsDialog.tsx
+#: src/panels/watchlist/HotListsPicker.tsx
 #: src/panels/watchlist/ImportDialog.tsx
 #: src/panels/watchlist/ListsDialog.tsx
 #: src/panels/watchlist/RangesDialog.tsx
@@ -934,7 +934,7 @@ msgstr "Color set"
 msgid "市净率 PB"
 msgstr "Price-to-book (P/B)"
 
-#: src/panels/watchlist/HotListsDialog.tsx
+#: src/panels/watchlist/HotListsPicker.tsx
 msgid "市场"
 msgstr "Market"
 
@@ -1010,7 +1010,7 @@ msgstr " or "
 msgid "所有列表都还没有品种"
 msgstr "No list has instruments yet"
 
-#: src/panels/watchlist/HotListsDialog.tsx
+#: src/panels/watchlist/HotListsPicker.tsx
 msgid "打开"
 msgstr "Open"
 
@@ -1160,7 +1160,7 @@ msgctxt "tooltip"
 msgid "数据源没给这只品种的日 K"
 msgstr "The data source has no daily bars for this instrument"
 
-#: src/panels/watchlist/HotListsDialog.tsx
+#: src/panels/watchlist/HotListsPicker.tsx
 msgid "数据源还没给出交易所"
 msgstr "The data source has not listed any exchanges yet"
 
@@ -1318,7 +1318,7 @@ msgstr "Board"
 msgid "标准行"
 msgstr "Standard rows"
 
-#: src/panels/watchlist/HotListsDialog.tsx
+#: src/panels/watchlist/HotListsPicker.tsx
 msgid "榜单"
 msgstr "Lists"
 
@@ -1541,6 +1541,7 @@ msgid "点一下折叠或展开"
 msgstr "Click to collapse or expand"
 
 #: src/panels/watchlist/HotListsDialog.tsx
+#: src/panels/watchlist/HotListsTool.tsx
 #: src/panels/watchlist/spec.tsx
 msgid "热门榜"
 msgstr "Hot lists"
@@ -1550,7 +1551,7 @@ msgctxt "tooltip"
 msgid "热门榜：{hotName}"
 msgstr "Hot list: {hotName}"
 
-#: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/HotListsTool.tsx
 msgctxt "tooltip"
 msgid "热门榜：涨幅、跌幅、成交量、换手、涨停……选一个榜单，在这里显示成只读的列表"
 msgstr "Hot lists: gainers, losers, volume, turnover, limit-up… Pick one to show it here as a read-only list"
