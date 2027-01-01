@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import type { RawBar } from '@katanaview/execution/venues'
 import { createReplayRegistry, type ServiceClock } from '@katanaview/market/wire/clock'
 import { type Bar } from '@katanaview/market/wire/datafeed'
@@ -160,6 +160,18 @@ describe('启动读取品种规格分段让出（#3474）', () => {
       expect(new Set(seenTurns).size).toBeGreaterThanOrEqual(3)
     } finally {
       running = false
+    }
+  })
+
+  it('允许清单为空时在假时钟下不额外等待 setImmediate', async () => {
+    vi.useFakeTimers({ now: WALL })
+    try {
+      const clock: ServiceClock = { now: () => WALL, every: () => () => {} }
+      const replays = createReplayRegistry(clock)
+      const specs = await loadSpecs({ clock, replays, resolve: () => undefined, sources: { list: () => [] } }, [])
+      expect(specs.size).toBe(0)
+    } finally {
+      vi.useRealTimers()
     }
   })
 })

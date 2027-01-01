@@ -331,7 +331,6 @@ export async function loadSpecs(
   onError?: (source: string, error: unknown) => void,
 ): Promise<Map<string, InstrumentInput>> {
   const specs = new Map<string, InstrumentInput>()
-  await yieldTurn()
   const loaded = await Promise.allSettled(allowed.map(async (id) => scope.resolve(id, scope.clock)?.directory?.()))
   let from = performance.now()
   let processed = 0

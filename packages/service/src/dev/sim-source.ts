@@ -248,12 +248,12 @@ export function simAdapter({
   // 模拟全市场有几千只股票：拼音首字母和行情分段让出并缓存静态品种表，不在启动阶段一口气堵住主线程（#3474）。
   const heavy = createHeavyQueue()
   let cachedDirectory: Promise<{ instruments: readonly Instrument[]; ownRefs: ReadonlySet<string> }> | null = null
-  const loadDirectoryInstruments = (base: readonly Instrument[]) => {
+  const loadDirectoryInstruments = (base: readonly Instrument[], target: AshareUniverse) => {
     if (!cachedDirectory) {
       const pending = heavy.steps(function* () {
-        const own = universe ? universe.instruments() : []
+        const own = target.instruments()
         const ownRefs = new Set(own.map((item) => item.ref))
-        const raw = universe ? [...base.filter((item) => !ownRefs.has(item.ref)), ...own] : base
+        const raw = [...base.filter((item) => !ownRefs.has(item.ref)), ...own]
         const instruments: Instrument[] = []
         for (let at = 0; at < raw.length; at++) {
           if (at > 0 && at % 200 === 0) yield
@@ -279,8 +279,8 @@ export function simAdapter({
       directory: async () => {
         // 模拟 A 股的简称也带拼音（和真实的 A 股目录一个生成法），浏览器测试靠它敲拼音首字母。
         const found = loadSimDirectory(clock)
-        const { instruments, ownRefs } = await loadDirectoryInstruments(found.instruments)
-        if (!universe) return { instruments: [...instruments], quotes: found.quotes }
+        if (!universe) return { ...found, instruments: found.instruments.map(withPinyin) }
+        const { instruments, ownRefs } = await loadDirectoryInstruments(found.instruments, universe)
         const quotes = await heavy.steps(function* () {
           const dayQuotes = universe.dayQuotes(clock.now())
           yield
