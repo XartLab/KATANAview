@@ -626,3 +626,78 @@ describe('自建页导入与撤回（张数上限 50）', () => {
     if (before !== null) expect(raw(target)).toBe(before)
   })
 })
+
+describe('撤回顺序与失败重试（#3477）', () => {
+  it('只允许按倒序撤回最近一批，时钟回拨也不乱序', async () => {
+    const sourceA = await machine()
+    const idA = sourceA.controller.createWorkspace('ws-a')!
+    sourceA.controller.renameWorkspaceTab(idA, '批次A')
+    const backupA = await createBackup(sourceA, ['workspaces'], Date.UTC(2026, 11, 7), { appVersion: 'test' })
+
+    const sourceB = await machine()
+    const idB = sourceB.controller.createWorkspace('ws-b')!
+    sourceB.controller.renameWorkspaceTab(idB, '批次B')
+    const backupB = await createBackup(sourceB, ['workspaces'], Date.UTC(2026, 11, 7), { appVersion: 'test' })
+
+    const target = await machine()
+    const pA = await previewImport(target, 'a.zip', backupA.zip)
+    if (!pA.ok) throw new Error(pA.reason)
+    const { batch: batchA } = await commitImport(target, pA.preview, {}, 2000)
+
+    const pB = await previewImport(target, 'b.zip', backupB.zip)
+    if (!pB.ok) throw new Error(pB.reason)
+    // 系统时钟回拨（now 更小），单调序号仍保证 batchB 在 batchA 之后
+    const { batch: batchB } = await commitImport(target, pB.preview, {}, 1000)
+    expect(batchA.seq).toBe(1)
+    expect(batchB.seq).toBe(2)
+
+    // 先撤旧批次被拒绝，两批数据都还在
+    expect(await revertBatch(target, batchA.id, 3000)).toBeNull()
+    expect(names(target)).toEqual(['工作区 1', '批次A', '批次B'])
+
+    // 先撤最新批次，再撤前一批次
+    expect((await revertBatch(target, batchB.id, 3000))?.revertedAt).toBe(3000)
+    expect(names(target)).toEqual(['工作区 1', '批次A'])
+    expect((await revertBatch(target, batchA.id, 4000))?.revertedAt).toBe(4000)
+    expect(names(target)).toEqual(['工作区 1'])
+  })
+
+  it('部分失败不标已撤回，重试只补失败条目并复用同一个幂等键', async () => {
+    const source = await seeded()
+    const backup = await createBackup(source, ['workspaces', 'tasks'], Date.UTC(2026, 11, 7), { appVersion: 'test' })
+    const target = await machine()
+    const shown = await previewImport(target, 'a.zip', backup.zip)
+    if (!shown.ok) throw new Error(shown.reason)
+    const { batch } = await commitImport(target, shown.preview, {}, 1000)
+    expect(batch.entries.map((entry) => entry.category)).toEqual(['workspaces', 'tasks'])
+
+    const removeKeys: (string | undefined)[] = []
+    let failTask = true
+    const origRemove = target.tasks.remove
+    target.services.tasks = {
+      ...target.tasks,
+      remove: (id: string, idempotencyKey?: string) => {
+        removeKeys.push(idempotencyKey)
+        if (failTask) return Promise.resolve({ ok: false as const, status: 503 })
+        return origRemove(id)
+      },
+    } as unknown as BackupServices['tasks']
+
+    const first = await revertBatch(target, batch.id, 2000)
+    expect(first?.revertedAt).toBeNull()
+    expect(first?.revertFailed).toHaveLength(1)
+    expect(first?.entries[0]?.reverted).toBe(true)
+    expect(first?.entries[1]?.reverted).toBeUndefined()
+    expect(names(target)).toEqual(['工作区 1'])
+    expect(target.tasks.tasks).toHaveLength(1)
+
+    // 第一次已撤掉的工作区不会在重试时被重复动到，只用同一个 Idempotency-Key 重试失败的任务
+    failTask = false
+    const second = await revertBatch(target, batch.id, 3000)
+    expect(second?.revertedAt).toBe(3000)
+    expect(second?.revertFailed).toEqual([])
+    expect(second?.entries.every((entry) => entry.reverted === true)).toBe(true)
+    expect(target.tasks.tasks).toEqual([])
+    expect(removeKeys).toEqual([`backup-undo:${batch.id}:1`, `backup-undo:${batch.id}:1`])
+  })
+})

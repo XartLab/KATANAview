@@ -65,7 +65,7 @@ export type BackupServices = {
    */
   alerts: {
     book: () => Promise<AlertBook | null>
-    act: (controller: ConsoleController, action: AlertAction) => Promise<ActionResult>
+    act: (controller: ConsoleController, action: AlertAction, idempotencyKey?: string) => Promise<ActionResult>
   }
 }
 
@@ -85,7 +85,8 @@ export const liveServices: BackupServices = {
       const state = alertMirror.get()
       return state.link === 'online' ? state.book : null
     },
-    act: (controller, action) => controller.alertAction(action),
+    act: (controller, action, idempotencyKey) =>
+      controller.alertAction(action, idempotencyKey ? { idempotencyKey } : undefined),
   },
 }
 
@@ -641,7 +642,16 @@ const notOk = (message: string): Reverted => ({ ok: false, message })
 /** 早先的导入记录没有脚本指纹，分不出哪些是带来的，宁可留着也不误删。 */
 const UNLISTED_SCRIPTS = () => t`这次导入较早，没记下带来了哪些脚本。脚本都留着，多余的请自己删`
 
-async function removeCreated(context: Context, entry: Extract<BatchEntry, { op: 'created' }>): Promise<Reverted> {
+type UndoRef = { batchId: string; entryIndex: number }
+
+const undoKey = (undo: UndoRef | undefined, part?: string) =>
+  undo ? `backup-undo:${undo.batchId}:${undo.entryIndex}${part ? `:${part}` : ''}` : undefined
+
+async function removeCreated(
+  context: Context,
+  entry: Extract<BatchEntry, { op: 'created' }>,
+  undo?: UndoRef,
+): Promise<Reverted> {
   const { controller, services } = context
   switch (entry.category) {
     case 'prefs': {
@@ -664,21 +674,21 @@ async function removeCreated(context: Context, entry: Extract<BatchEntry, { op: 
       return result.ok ? done : notOk(result.message ?? '')
     }
     case 'alerts': {
-      const result = await services.alerts.act(controller, { type: 'delete', id: entry.ref })
+      const result = await services.alerts.act(controller, { type: 'delete', id: entry.ref }, undoKey(undo))
       return result.ok ? done : notOk(result.message ?? '')
     }
     case 'monitorRules': {
-      const result = await services.monitor.removeRule(entry.ref)
+      const result = await services.monitor.removeRule(entry.ref, undoKey(undo))
       return result.ok ? done : notOk(result.error)
     }
     case 'tasks': {
-      const result = await services.tasks.remove(entry.ref)
+      const result = await services.tasks.remove(entry.ref, undoKey(undo))
       return result.ok ? done : notOk(taskFailure(result))
     }
     case 'sources': {
       const client = services.sources()
       if (!client) return notOk(OFFLINE())
-      const result = await client.remove(entry.ref)
+      const result = await client.remove(entry.ref, undoKey(undo))
       services.sourcesChanged()
       return result.ok ? done : notOk('message' in result ? result.message : '')
     }
@@ -688,7 +698,11 @@ async function removeCreated(context: Context, entry: Extract<BatchEntry, { op: 
   }
 }
 
-async function restoreReplaced(context: Context, entry: Extract<BatchEntry, { op: 'replaced' }>): Promise<Reverted> {
+async function restoreReplaced(
+  context: Context,
+  entry: Extract<BatchEntry, { op: 'replaced' }>,
+  undo?: UndoRef,
+): Promise<Reverted> {
   const { controller, services } = context
   switch (entry.category) {
     case 'prefs': {
@@ -712,26 +726,31 @@ async function restoreReplaced(context: Context, entry: Extract<BatchEntry, { op
       return result.ok ? done : notOk(result.message ?? '')
     }
     case 'alerts': {
-      const result = await services.alerts.act(controller, {
-        type: 'edit',
-        id: entry.ref,
-        patch: entry.previous as AlertDraft,
-      })
+      const result = await services.alerts.act(
+        controller,
+        {
+          type: 'edit',
+          id: entry.ref,
+          patch: entry.previous as AlertDraft,
+        },
+        undoKey(undo),
+      )
       return result.ok ? done : notOk(result.message ?? '')
     }
     case 'monitorRules': {
-      await services.monitor.removeRule(entry.ref)
-      const result = await services.monitor.addRule(entry.previous as RuleInput)
+      const removed = await services.monitor.removeRule(entry.ref, undoKey(undo, 'remove'))
+      if (!removed.ok && removed.error !== 'not_found') return notOk(removed.error)
+      const result = await services.monitor.addRule(entry.previous as RuleInput, undoKey(undo, 'add'))
       return result.ok ? done : notOk(result.error)
     }
     case 'tasks': {
-      const result = await services.tasks.update(entry.ref, entry.previous as TaskInput)
+      const result = await services.tasks.update(entry.ref, entry.previous as TaskInput, undoKey(undo))
       return result.ok ? done : notOk(taskFailure(result))
     }
     case 'sources': {
       const client = services.sources()
       if (!client) return notOk(OFFLINE())
-      const result = await client.update(entry.ref, entry.previous as string)
+      const result = await client.update(entry.ref, entry.previous as string, undefined, undoKey(undo))
       services.sourcesChanged()
       return result.ok ? done : notOk('message' in result ? result.message : '')
     }
@@ -758,11 +777,11 @@ function revertLedger(controller: ConsoleController, entry: Extract<BatchEntry, 
   return done
 }
 
-export async function revertStep(context: Context, step: RevertStep): Promise<Reverted> {
-  if (step.do === 'remove') return removeCreated(context, step.entry)
-  if (step.do === 'restore') return restoreReplaced(context, step.entry)
+export async function revertStep(context: Context, step: RevertStep, undo?: UndoRef): Promise<Reverted> {
+  if (step.do === 'remove') return removeCreated(context, step.entry, undo)
+  if (step.do === 'restore') return restoreReplaced(context, step.entry, undo)
   if (step.do === 'secrets') {
-    const undone = await context.services.secrets.undo(step.entry.ref)
+    const undone = await context.services.secrets.undo(step.entry.ref, undoKey(undo))
     return undone.ok && undone.value.failed.length === 0
       ? done
       : notOk(undone.ok ? undone.value.failed.join(', ') : undone.error)

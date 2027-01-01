@@ -2738,8 +2738,11 @@ export function createConsoleController(
      * UI 与 Agent 共用：价格告警的任何修改都只走这里。告警簿与判定都在本机服务里（决策记录 0041），这里只把修改发过去；
      * 连不上本机服务就回失败，不在页面里存一份。
      */
-    alertAction: async (action: AlertAction): Promise<ActionResult> => {
-      const outcome = await runAlertAction(action)
+    alertAction: async (action: AlertAction, options?: { idempotencyKey?: string }): Promise<ActionResult> => {
+      const outcome = await runAlertAction(
+        action,
+        options?.idempotencyKey ? { idempotencyKey: options.idempotencyKey } : undefined,
+      )
       if (outcome.ok) return alertActionResult(outcome.result)
       return {
         ok: false,

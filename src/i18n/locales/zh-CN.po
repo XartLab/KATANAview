@@ -985,6 +985,11 @@ msgstr "{0} 项成分各按近 {FEAR_GREED_WINDOW} 个交易日的分位等权�
 msgid "{0} 项没写进"
 msgstr "{0} 项没写进"
 
+#. placeholder {0}: batch.revertFailed.length
+#: src/shell/settings/ImportBatchRow.tsx
+msgid "{0} 项没撤成"
+msgstr "{0} 项没撤成"
+
 #. placeholder {0}: clockOfMinute(item.later.hit!)
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "{0} 首次触板，中间打开过"
