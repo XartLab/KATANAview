@@ -13,6 +13,8 @@ import { accountText, instrumentCode } from '../../ledger-tables/ledger-view'
 import { noteResult, useTradeNote } from '../../kit/order/trade-note'
 import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
 import { useTopOfBook } from '../../kit/symbol/use-top-of-book'
+import { useLocalServiceDisconnected } from '../../kit/use-service-down'
+import { useChartFeedState } from '../hud/feed-state'
 import { useLastClose } from '../hud/last-close'
 import { set } from '../shared'
 import { noSellableNote, sellRejection, useSpotSellable } from '../../ledger-tables/spot-sellable'
@@ -34,8 +36,20 @@ export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
   const sellable = useSpotSellable(scope?.accountId, scope?.instrument)
   const close = useLastClose(ctx.instance.id)
   const resolved = useResolvedSymbol(ctx.instance.symbol)
+  const serviceDown = useLocalServiceDisconnected()
+  const feedDisconnect = useChartFeedState(ctx.instance.id)
   const replaying = scope !== null && scope.accountId === trading.account?.id
-  const book = useTopOfBook(resolved.state === 'ready' && !replaying ? resolved.feed : null, ctx.instance.symbol)
+  const serviceOffline = !replaying && (serviceDown || !trading.connected)
+  const marketOffline =
+    !replaying &&
+    (feedDisconnect !== null ||
+      resolved.state === 'serviceDown' ||
+      (resolved.state === 'ready' && resolved.source.offline !== undefined))
+  const disconnected = serviceOffline || marketOffline
+  const book = useTopOfBook(
+    resolved.state === 'ready' && !replaying && !disconnected ? resolved.feed : null,
+    ctx.instance.symbol,
+  )
   // 命令发给服务、等回答：这期间再点不发第二张单（按钮不置灰：置灰会丢掉键盘焦点）
   const [busy, setBusy] = useState(false)
   const qty = scope ? tradeQty(ctx.settings.orderQty, scope.instrument) : ''
@@ -43,13 +57,17 @@ export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
   const formula = formulaBlocked(ctx.instance.symbol)
   const blocked =
     formula ??
-    (!trading.connected
-      ? t`未连接本机服务`
-      : trading.last === null
-        ? replaying
-          ? t`回放到第一笔成交后才有最新价`
-          : t`图上还没有价格`
-        : undefined)
+    (serviceOffline
+      ? t`本机服务断了`
+      : marketOffline
+        ? t`行情断了，正在重连`
+        : !trading.connected
+          ? t`未连接本机服务`
+          : trading.last === null
+            ? replaying
+              ? t`回放到第一笔成交后才有最新价`
+              : t`图上还没有价格`
+            : undefined)
   const go = (side: TradeSide) => {
     if (busy || !scope) return
     // 不能开空的品种：卖出块灰着也拦不住快捷键，图上还没有价格时也要写明原因
@@ -98,7 +116,7 @@ export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
   return {
     label: replaying || !account ? t`回放交易下单` : t`下单到 ${accountText(account)}`,
     account: account && !replaying ? { name: account.name, source: account.source } : undefined,
-    prices: { sell: quoted(book?.bid), buy: quoted(book?.ask) },
+    prices: disconnected ? { sell: null, buy: null } : { sell: quoted(book?.bid), buy: quoted(book?.ask) },
     qty: {
       stored:
         typeof ctx.settings.orderQty === 'number' && ctx.settings.orderQty > 0 ? String(ctx.settings.orderQty) : '',

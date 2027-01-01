@@ -33,6 +33,7 @@ import { appDefaultQty, appQtyStep } from '../../execution/replay-hints'
 import { Button } from '../../ui/Button'
 import { Select } from '../../ui/Select'
 import { usePanelHost } from '../kit/host'
+import { useLocalServiceDisconnected } from '../kit/use-service-down'
 import type { PanelContext } from '../kit/types'
 import { ConfirmOrder } from '../kit/order/ConfirmOrder'
 import { needsConfirm } from '../kit/order/confirm-rule'
@@ -172,10 +173,12 @@ export function PaperOrderTicket({
   const stoppedPrice = snapshot?.positions.find((row) => row.ref === instrument)?.mark ?? null
   const closeLater = !last && !!margin && !!held && chart.closing && stoppedPrice !== null
   const price = last ?? (closeLater ? stoppedPrice : null)
+  const serviceDown = useLocalServiceDisconnected()
+  const disconnectNote = serviceDown ? t`本机服务断了，暂时不能下单。` : t`未连接本机服务，不能下单。`
   const locked =
     blocked ??
     (!trading.connected
-      ? t`未连接本机服务，不能下单。`
+      ? disconnectNote
       : !price || !(Number(price) > 0)
         ? (noPrice ?? t`等待最新价`)
         : available === null || (margin && !setting)
@@ -496,7 +499,7 @@ export function PaperOrderTicket({
           defaultQty={rememberedQty(instrument) ?? spec.minQty ?? step}
           busy={busy || !!pending}
           locked={
-            blocked ?? (!trading.connected ? t`未连接本机服务，不能下单。` : sellAt === null ? noOpenTime : noPrice)
+            blocked ?? (!trading.connected ? disconnectNote : sellAt === null ? noOpenTime : noPrice)
           }
           onSubmit={(request, notional) => void submitAuction(request, notional)}
         />

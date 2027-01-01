@@ -1419,6 +1419,11 @@
 .kc-live-chart {
   position: absolute;
   inset: 0;
+  transition: opacity 150ms ease;
+}
+/* 断线保留态：最后 K 线、指标和持仓线留在图上但变暗，状态牌保持清晰（#3881）。 */
+.kc-chart-plot.is-disconnected .kc-live-chart {
+  opacity: 0.55;
 }
 /* 图上的行内编辑框（文字类图形、表格单元格，#1038）：盖在图上，只有框自己接指针。 */
 .kc-drawing-edits {

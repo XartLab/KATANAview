@@ -88,4 +88,9 @@ describe('面板的品种解析（先认品种，再取数据）', () => {
       symbol: 'SIM1-PERP.SIM',
     })
   })
+
+  it('本机服务断开：没有已连数据源时返回 serviceDown（不说没连行情），已有数据源时保持 ready 不拆图（#3881）', () => {
+    expect(resolveSymbol(SIM1, null, null, false, false, true)).toEqual({ state: 'serviceDown', symbol: SIM1 })
+    expect(resolveSymbol(SIM1, sim, directory(), true, false, true).state).toBe('ready')
+  })
 })

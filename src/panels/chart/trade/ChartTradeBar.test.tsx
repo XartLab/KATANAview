@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it, vi, beforeAll } from 'vite-plus/test'
 import { PanelHostContext, type PanelHost } from '../../kit/host'
 import type { PanelContext } from '../../kit/types'
 import { ChartTradeBar, ChartTradeNote } from './ChartTradeBar'
+import { localService } from '../../../connections/service/local-service'
+import { noteChartFeedState } from '../hud/feed-state'
 import { noteLastClose } from '../hud/last-close'
 import { useTradeBar } from './use-trade-bar'
 import { useTradeScope } from './use-trade-scope'
@@ -50,7 +52,11 @@ const tile = (side: 'sell' | 'buy', price: string | null) =>
   )
 
 describe('图例下面的快捷买卖（照 TradingView 2026-12 版）', () => {
-  afterEach(() => noteLastClose('c1', null))
+  afterEach(() => {
+    noteLastClose('c1', null)
+    noteChartFeedState('c1', null, 0)
+    vi.restoreAllMocks()
+  })
 
   it('实色的卖出块与买入块：价在上、「卖」「买」在下；数量是两块中间不带框的字', () => {
     scopeWith('107738.5')
@@ -154,5 +160,40 @@ describe('图例下面的快捷买卖（照 TradingView 2026-12 版）', () => {
     expect(html).toContain(`>${formatAxisPrice(107_272, 1)}<`)
     expect(html).toContain('>107272.0<')
     expect(html).not.toContain('107,272')
+  })
+
+  it('本机服务断开时买卖两块置灰、清掉旧价，点击不下单（#3881）', async () => {
+    scopeWith('107738.5')
+    vi.spyOn(localService, 'get').mockReturnValue({
+      status: 'disconnected',
+      message: '连不上本机服务',
+      wasConnected: true,
+    })
+    const html = renderToStaticMarkup(<ChartTradeBar ctx={ctx} />)
+    expect(html).toMatch(tile('sell', null))
+    expect(html).toMatch(tile('buy', null))
+    expect(html).not.toContain('107738.5')
+    expect(html.match(/<button[^>]*aria-label="本机服务断了"[^>]*disabled=""/g)).toHaveLength(2)
+    const place = vi.fn()
+    let bar!: ReturnType<typeof useTradeBar>
+    const Probe = () => ((bar = useTradeBar(ctx)), null)
+    renderToStaticMarkup(
+      <PanelHostContext value={{ execution: { place } } as unknown as PanelHost}>
+        <Probe />
+      </PanelHostContext>,
+    )
+    bar!.onTrade('buy')
+    await Promise.resolve()
+    expect(place).not.toHaveBeenCalled()
+  })
+
+  it('行情断流保留图表时买卖两块同样置灰且不显示旧价（#3881）', () => {
+    scopeWith('107738.5')
+    noteChartFeedState('c1', 'feed', Date.UTC(2026, 11, 30, 14, 5))
+    const html = renderToStaticMarkup(<ChartTradeBar ctx={ctx} />)
+    expect(html).toMatch(tile('sell', null))
+    expect(html).toMatch(tile('buy', null))
+    expect(html).not.toContain('107738.5')
+    expect(html.match(/<button[^>]*aria-label="行情断了，正在重连"[^>]*disabled=""/g)).toHaveLength(2)
   })
 })
