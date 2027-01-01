@@ -48,6 +48,7 @@ import { routePageCalls } from './page-calls/route.ts'
 import type { PageCallsService } from './page-calls/queue.ts'
 import { routePacks, type PacksAdmin } from './packs/route.ts'
 import { routeBackup, type BackupAdmin } from './backup/route.ts'
+import { captureUndoReply, createUndoLog, isUndoRoute, parseUndoKey, type UndoReply } from './backup/undo-log.ts'
 import { createDerivativesWatch } from './derivatives-watch.ts'
 import { HEALTH_PATH, PROTOCOL_VERSION, SERVICE_NAME, TICKET_PATH, WS_PATH, type HealthResponse } from './protocol.ts'
 import { LAUNCH_PATH, type Site } from './site.ts'
@@ -110,6 +111,8 @@ export type ServiceOptions = {
   packs?: PacksAdmin
   /** 备份里的密钥（#2925），挂在 /backup/secrets；不给就没有这一族路由。 */
   backup?: BackupAdmin
+  /** 数据目录：给时把备份撤回的幂等完成记录落盘（#3477）；不给只在内存里。 */
+  dataDir?: string
   /**
    * 盘后管道（#2998），挂在 /close-pipeline：不给就按 hub 造一个只在内存里的（第一次有人看时那个范围才起调度）；正式入口给落盘的那个并让主范围开机就起。
    * 给 false 没有这一族路由。
@@ -145,7 +148,7 @@ export type Service = {
 }
 
 const CORS_METHODS = 'GET, POST, PUT, DELETE, OPTIONS'
-const CORS_HEADERS = 'Authorization, Content-Type'
+const CORS_HEADERS = 'Authorization, Content-Type, Idempotency-Key'
 
 function send(response: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) {
   response.writeHead(status, {
@@ -202,6 +205,8 @@ export function createService(options: ServiceOptions): Service {
   )
   const maxConnections = tuning.maxConnections ?? MAX_CONNECTIONS
   const { refresh } = options
+  const undoLog = createUndoLog(options.dataDir)
+  const undoInflight = new Map<string, Promise<UndoReply | null>>()
   const sockets = new WebSocketServer({
     noServer: true,
     maxPayload: MAX_CLIENT_FRAME_BYTES,
@@ -276,49 +281,99 @@ export function createService(options: ServiceOptions): Service {
         return send(response, 405, { error: 'method_not_allowed' }, { ...cors, allow: 'POST, OPTIONS' })
       return send(response, 200, { url: options.site.launchUrl(port) }, cors)
     }
-    const management =
-      decision.principal === MAIN_PRINCIPAL ? options : options.dev?.sourceManagementOf?.(decision.principal)
-    const dataSources = await management?.dataSources?.(request, pathname, decision.role)
-    if (dataSources) return send(response, dataSources.status, dataSources.body, cors)
-    const listReply = await routeConnectionList(
-      options.connectionList,
-      request,
-      pathname,
-      decision.role,
-      decision.principal,
-    )
-    if (listReply) return send(response, listReply.status, listReply.body, cors)
-    const ashareRouting = await options.ashareRouting?.(request, pathname, decision.role)
-    if (ashareRouting) return send(response, ashareRouting.status, ashareRouting.body, cors)
-    const connectionsReply = await routeConnections(options.connections, request, pathname, decision.role)
-    if (connectionsReply) return send(response, connectionsReply.status, connectionsReply.body, cors)
-    const networkReply = await routeNetwork(options.network, request, pathname, decision.role)
-    if (networkReply) return send(response, networkReply.status, networkReply.body, cors)
-    const refreshReply = await routeRefresh(options.refresh, request, pathname, decision.role)
-    if (refreshReply) return send(response, refreshReply.status, refreshReply.body, cors)
-    if (await routeChat(options.chat, request, response, pathname, decision.role, cors)) return
-    if (await routeInbox(options.inbox, request, response, pathname, decision.role, decision.principal, cors)) return
-    if (await routeCnWatch(options.cnWatch, request, response, pathname, decision.role, decision.principal, cors))
-      return
-    // 体检（#2787）在 /data-status 下面，要排在 routeDataStatus 之前（它认整族路径）
-    if (await routeDataHealth(options.dataStatus, request, response, pathname, decision.role, decision.principal, cors))
-      return
-    if (await routeDataStatus(options.dataStatus, request, response, pathname, decision.role, decision.principal, cors))
-      return
-    if (await routeMonitor(options.monitor, request, response, pathname, decision.role, decision.principal, cors))
-      return
-    if (await routePacks(options.packs, request, response, pathname, decision.role, decision.principal, cors)) return
-    if (await routeBackup(options.backup, request, response, pathname, decision.role, decision.principal, cors)) return
-    if (await routeTasks(options.tasks, request, response, pathname, decision.role, decision.principal, cors)) return
-    if (await routePageCalls(options.pageCalls, request, response, pathname, decision.role, decision.principal, cors))
-      return
-    if (await routeMcpAdmin(options.mcp, request, response, pathname, decision.role, decision.principal, port, cors))
-      return
-    if (await routeResearch(research, hub, request, response, pathname, decision.role, decision.principal, cors)) return
-    if (await routeClosePipeline(closePipeline, request, response, pathname, decision.role, decision.principal, cors))
-      return
-    const credentials = await routeCredentials(management?.credentials ?? [], request, pathname, decision.role)
-    if (credentials) return send(response, credentials.status, credentials.body, cors)
+    const replyRaw = (cached: UndoReply) => {
+      response.writeHead(cached.status, {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': 'no-store',
+        ...cors,
+      })
+      response.end(cached.body)
+    }
+    const undoKey =
+      decision.role === 'ui' && isUndoRoute(request.method, pathname)
+        ? parseUndoKey(request.headers['idempotency-key'])
+        : null
+    const undoScoped = undoKey ? `${decision.principal}|${request.method}|${pathname}|${undoKey}` : null
+    if (undoScoped) {
+      const hit = undoLog.get(undoScoped)
+      if (hit) return replyRaw(hit)
+      const pending = undoInflight.get(undoScoped)
+      if (pending) {
+        const settled = await pending
+        if (settled) return replyRaw(settled)
+      }
+    }
+    let finishUndo: ((reply: UndoReply | null) => void) | null = null
+    if (undoScoped) {
+      let resolveInflight!: (reply: UndoReply | null) => void
+      const inflight = new Promise<UndoReply | null>((resolve) => {
+        resolveInflight = resolve
+      })
+      undoInflight.set(undoScoped, inflight)
+      finishUndo = (reply) => {
+        if (!finishUndo) return
+        finishUndo = null
+        if (reply) undoLog.set(undoScoped, reply, decision.principal === MAIN_PRINCIPAL)
+        resolveInflight(reply)
+      }
+      captureUndoReply(response, finishUndo)
+    }
+    try {
+      const management =
+        decision.principal === MAIN_PRINCIPAL ? options : options.dev?.sourceManagementOf?.(decision.principal)
+      const dataSources = await management?.dataSources?.(request, pathname, decision.role)
+      if (dataSources) return send(response, dataSources.status, dataSources.body, cors)
+      const listReply = await routeConnectionList(
+        options.connectionList,
+        request,
+        pathname,
+        decision.role,
+        decision.principal,
+      )
+      if (listReply) return send(response, listReply.status, listReply.body, cors)
+      const ashareRouting = await options.ashareRouting?.(request, pathname, decision.role)
+      if (ashareRouting) return send(response, ashareRouting.status, ashareRouting.body, cors)
+      const connectionsReply = await routeConnections(options.connections, request, pathname, decision.role)
+      if (connectionsReply) return send(response, connectionsReply.status, connectionsReply.body, cors)
+      const networkReply = await routeNetwork(options.network, request, pathname, decision.role)
+      if (networkReply) return send(response, networkReply.status, networkReply.body, cors)
+      const refreshReply = await routeRefresh(options.refresh, request, pathname, decision.role)
+      if (refreshReply) return send(response, refreshReply.status, refreshReply.body, cors)
+      if (await routeChat(options.chat, request, response, pathname, decision.role, cors)) return
+      if (await routeInbox(options.inbox, request, response, pathname, decision.role, decision.principal, cors)) return
+      if (await routeCnWatch(options.cnWatch, request, response, pathname, decision.role, decision.principal, cors))
+        return
+      // 体检（#2787）在 /data-status 下面，要排在 routeDataStatus 之前（它认整族路径）
+      if (
+        await routeDataHealth(options.dataStatus, request, response, pathname, decision.role, decision.principal, cors)
+      )
+        return
+      if (
+        await routeDataStatus(options.dataStatus, request, response, pathname, decision.role, decision.principal, cors)
+      )
+        return
+      if (await routeMonitor(options.monitor, request, response, pathname, decision.role, decision.principal, cors))
+        return
+      if (await routePacks(options.packs, request, response, pathname, decision.role, decision.principal, cors)) return
+      if (await routeBackup(options.backup, request, response, pathname, decision.role, decision.principal, cors))
+        return
+      if (await routeTasks(options.tasks, request, response, pathname, decision.role, decision.principal, cors)) return
+      if (await routePageCalls(options.pageCalls, request, response, pathname, decision.role, decision.principal, cors))
+        return
+      if (await routeMcpAdmin(options.mcp, request, response, pathname, decision.role, decision.principal, port, cors))
+        return
+      if (await routeResearch(research, hub, request, response, pathname, decision.role, decision.principal, cors))
+        return
+      if (await routeClosePipeline(closePipeline, request, response, pathname, decision.role, decision.principal, cors))
+        return
+      const credentials = await routeCredentials(management?.credentials ?? [], request, pathname, decision.role)
+      if (credentials) return send(response, credentials.status, credentials.body, cors)
+    } finally {
+      if (undoScoped) {
+        finishUndo?.(null)
+        undoInflight.delete(undoScoped)
+      }
+    }
     if (request.method !== 'GET')
       return send(response, 405, { error: 'method_not_allowed' }, { ...cors, allow: CORS_METHODS })
     if (options.widgets && pathname === WIDGETS_PATH) return send(response, 200, options.widgets.list(), cors)

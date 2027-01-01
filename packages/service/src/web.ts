@@ -135,6 +135,7 @@ export async function runWeb(options: WebOptions): Promise<void> {
     closePipeline,
     packs,
     backup,
+    dataDir: options.dataDir,
     closePacks,
     flushDerivatives,
     ashareRouting,

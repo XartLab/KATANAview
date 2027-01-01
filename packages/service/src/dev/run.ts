@@ -641,6 +641,7 @@ async function main() {
     ...(monitorService ? { monitor: mainOnly(monitorService) } : {}),
     packs: mainOnlyPacks(packAdmin),
     backup: mainOnlyBackup(createSecretsBackup({ vault: devVault })),
+    dataDir,
     ...createSourceManagement(custom, tokens, venues, systemClock, dataDir),
     connections: composeConnectionAdmin({ ...admins, engine: engineProcess.admin }),
     connectionList: createConnectionList({

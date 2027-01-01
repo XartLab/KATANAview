@@ -967,6 +967,11 @@ msgstr "{0} components, each ranked against its last {FEAR_GREED_WINDOW} trading
 msgid "{0} 项没写进"
 msgstr "{0} not written"
 
+#. placeholder {0}: batch.revertFailed.length
+#: src/shell/settings/ImportBatchRow.tsx
+msgid "{0} 项没撤成"
+msgstr "{0} failed to revert"
+
 #. placeholder {0}: clockOfMinute(item.later.hit!)
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "{0} 首次触板，中间打开过"
