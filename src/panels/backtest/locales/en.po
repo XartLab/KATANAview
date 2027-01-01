@@ -984,6 +984,10 @@ msgstr "Equity return"
 msgid "区间策略"
 msgstr "Period return"
 
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "单日最多亏多少"
+msgstr ""
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "卡玛比率"
 msgstr "Calmar ratio"
@@ -1039,6 +1043,7 @@ msgstr "Parameter ranges"
 
 #: src/panels/backtest/BacktestSpanBar.tsx
 #: src/panels/backtest/OptimizeResults.tsx
+#: src/panels/backtest/StartPaperStrategy.tsx
 msgid "取消"
 msgstr "Cancel"
 
@@ -1875,6 +1880,10 @@ msgstr "Collapse tester"
 msgid "改用时间序列动量"
 msgstr "Use time-series momentum"
 
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "放到模拟户跑"
+msgstr ""
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "数据不到 2 天"
 msgstr "Under 2 days of data"
@@ -1888,6 +1897,10 @@ msgstr ""
 #: src/panels/backtest/use-report-labels.ts
 msgid "数量"
 msgstr "Qty"
+
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "数量和单日亏损上限都要大于 0"
+msgstr ""
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "整段 · 没算资金费"
@@ -2254,6 +2267,10 @@ msgstr "Overview readouts"
 msgid "模型判定成交"
 msgstr "Model-settled fills"
 
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "模拟户"
+msgstr ""
+
 #: src/panels/backtest/LuckView.tsx
 msgid "模拟次数"
 msgstr "Simulations"
@@ -2451,6 +2468,10 @@ msgstr "Cumulative net P&L is recorded each time a trade closes"
 #: src/panels/backtest/TesterCosts.tsx
 msgid "每张佣金"
 msgstr "Per contract"
+
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "每次数量"
+msgstr ""
 
 #: src/panels/backtest/LuckView.tsx
 msgid "每次模拟的笔数"
@@ -2824,6 +2845,10 @@ msgstr "Full report"
 #: src/panels/backtest/BeforeCompare.tsx
 msgid "看改了哪几行"
 msgstr "Show changed lines"
+
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "确认启动"
+msgstr ""
 
 #: src/panels/backtest/BacktestRules.tsx
 #: src/panels/backtest/KeptCompare.tsx

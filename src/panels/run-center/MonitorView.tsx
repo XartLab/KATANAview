@@ -21,6 +21,7 @@ import { useLedgerRead, useLedgerState } from '../ledger-tables/use-ledger'
 import { ListTable, type ListColumn } from '../kit/table/ListTable'
 import { AlertRouting } from './AlertRouting'
 import { EstopReport } from './EstopReport'
+import { PaperInstances } from './PaperInstances'
 import {
   ageText,
   dimensionLed,
@@ -117,6 +118,7 @@ export function MonitorView({
           {host && <EstopButton instances={null} onConfirm={() => void estop()} />}
         </header>
         {host && <EstopReport execution={host.execution} ledger={host.ledger} />}
+        {host && <PaperInstances />}
         {children}
         <p className="kc-mon-empty" role="status">
           {monitor.failed ? t`没有连上本机服务：监控与告警跑在本机服务里` : t`正在读监控`}
@@ -138,6 +140,7 @@ export function MonitorView({
         {host && <EstopButton instances={view.instances} onConfirm={() => void estop()} />}
       </header>
       {host && <EstopReport execution={host.execution} ledger={host.ledger} />}
+      {host && <PaperInstances />}
       {children ? (
         <InstanceDiagnostics view={view} failed={monitor.failed} instruments={instruments} />
       ) : (

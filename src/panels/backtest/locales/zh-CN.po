@@ -984,6 +984,10 @@ msgstr "区间收益（权益）"
 msgid "区间策略"
 msgstr "区间策略"
 
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "单日最多亏多少"
+msgstr "单日最多亏多少"
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "卡玛比率"
 msgstr "卡玛比率"
@@ -1039,6 +1043,7 @@ msgstr "参数范围"
 
 #: src/panels/backtest/BacktestSpanBar.tsx
 #: src/panels/backtest/OptimizeResults.tsx
+#: src/panels/backtest/StartPaperStrategy.tsx
 msgid "取消"
 msgstr "取消"
 
@@ -1875,6 +1880,10 @@ msgstr "收起回测"
 msgid "改用时间序列动量"
 msgstr "改用时间序列动量"
 
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "放到模拟户跑"
+msgstr "放到模拟户跑"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "数据不到 2 天"
 msgstr "数据不到 2 天"
@@ -1888,6 +1897,10 @@ msgstr "数据不到 2 天，不算年化、夏普、索提诺；拉长历史再
 #: src/panels/backtest/use-report-labels.ts
 msgid "数量"
 msgstr "数量"
+
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "数量和单日亏损上限都要大于 0"
+msgstr "数量和单日亏损上限都要大于 0"
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "整段 · 没算资金费"
@@ -2254,6 +2267,10 @@ msgstr "概览读数"
 msgid "模型判定成交"
 msgstr "模型判定成交"
 
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "模拟户"
+msgstr "模拟户"
+
 #: src/panels/backtest/LuckView.tsx
 msgid "模拟次数"
 msgstr "模拟次数"
@@ -2451,6 +2468,10 @@ msgstr "每平一笔记录一次累计净盈亏"
 #: src/panels/backtest/TesterCosts.tsx
 msgid "每张佣金"
 msgstr "每张佣金"
+
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "每次数量"
+msgstr "每次数量"
 
 #: src/panels/backtest/LuckView.tsx
 msgid "每次模拟的笔数"
@@ -2824,6 +2845,10 @@ msgstr "看完整报告"
 #: src/panels/backtest/BeforeCompare.tsx
 msgid "看改了哪几行"
 msgstr "看改了哪几行"
+
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "确认启动"
+msgstr "确认启动"
 
 #: src/panels/backtest/BacktestRules.tsx
 #: src/panels/backtest/KeptCompare.tsx

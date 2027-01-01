@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { DataGrid, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
+import { useLingui } from '@lingui/react/macro'
+import { useSelector } from '@tanstack/react-store'
+import { useRef, useState } from 'react'
+import type { TradingState } from '../../execution/client'
+import { Button } from '../../ui/Button'
+import { ConsoleDialog } from '../../ui/ConsoleDialog'
+import { usePanelHost } from '../kit/host'
+import { instanceCommandHint } from './run-center-model'
+
+type Row = NonNullable<TradingState['paperInstances']>[number]
+export function PaperInstances() {
+  const { t } = useLingui()
+  const { execution, ledger } = usePanelHost()
+  const rows = useSelector(execution.store, (s) => s.paperInstances)
+  const [id, select] = useState<string | null>(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const cancel = useRef<HTMLButtonElement>(null)
+  if (!rows?.length) return null
+  const layout: GridColumnLayout[] = [
+    { id: 'name', label: t`策略`, width: 180, visible: true },
+    { id: 'symbol', label: t`品种周期`, width: 168, visible: true },
+    { id: 'state', label: t`状态`, width: 80, visible: true },
+    { id: 'today', label: t`今日盈亏`, width: 106, visible: true },
+    { id: 'last', label: t`最后一次动作`, width: 280, visible: true },
+    { id: 'actions', label: t`操作`, width: 74, visible: true, align: 'end' },
+  ]
+  function text(part: string, row: Row) {
+    switch (part) {
+      case 'name':
+        return `${row.name} · ${ledger.accountById(row.account)?.name ?? row.account}`
+      case 'symbol':
+        return `${row.instrument} · ${row.interval}`
+      case 'state':
+        return row.state === 'running' ? t`运行中` : t`已停止`
+      case 'today':
+        return row.today == null ? '—' : Number(row.today).toLocaleString(undefined, { maximumFractionDigits: 8 })
+      case 'last':
+        return row.missed ? t`${row.lastAction} · 错过 ${row.missed} 笔` : row.lastAction
+      default:
+        return ''
+    }
+  }
+  const columns: GridColumn<Row>[] = layout.map(({ id: part }) => ({
+    id: part,
+    type: 'custom',
+    text: (row) => text(part, row),
+    cell: (row) => {
+      if (part === 'actions')
+        return row.state === 'running' ? (
+          <Button
+            size="sm"
+            variant="link"
+            onClick={() => {
+              setError('')
+              select(row.id)
+            }}
+          >{t`停止`}</Button>
+        ) : null
+      const label = text(part, row)
+      return <span title={label}>{label}</span>
+    },
+  }))
+  const stop = async () => {
+    if (!id || busy) return
+    setBusy(true)
+    try {
+      const result = await execution.stopPaperStrategy(id)
+      if (!result.ok) return setError(result.message)
+      select(null)
+    } catch (reason) {
+      setError(String(reason))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const name = t`停止`
+  return (
+    <section aria-label={t`模拟户策略`}>
+      <h4 className="kc-run-title">{t`模拟户策略`}</h4>
+      <div className="kc-ins is-wide">
+        <DataGrid
+          columns={columns}
+          layout={layout}
+          rows={rows}
+          rowId={(row) => row.id}
+          label={t`模拟户策略`}
+          density="relaxed"
+          rowProps={(row) => ({ 'data-instance': row.id })}
+        />
+      </div>
+      {id && (
+        <ConsoleDialog
+          open
+          onOpenChange={(next) => {
+            if (!next) select(null)
+          }}
+          title={t`${name}实例`}
+          description={t`对实例 ${id} 发出${name}`}
+          initialFocus={cancel}
+          width={420}
+          footer={
+            <>
+              <Button ref={cancel} onClick={() => select(null)}>{t`取消`}</Button>
+              <Button variant="danger" disabled={busy} onClick={() => void stop()}>
+                {name}
+              </Button>
+            </>
+          }
+        >
+          <div className="kc-run-confirm">
+            <p>{instanceCommandHint('stop', id)}</p>
+            {error && <p role="alert">{error}</p>}
+          </div>
+        </ConsoleDialog>
+      )}
+    </section>
+  )
+}

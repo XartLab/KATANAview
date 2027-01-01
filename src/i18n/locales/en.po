@@ -7340,6 +7340,11 @@ msgstr "Not buyable"
 msgid "买入"
 msgstr "Buy"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.buy"
+msgstr ""
+
 #: src/connections/sources/dataset-names.ts
 msgid "买入占成交"
 msgstr "Buy % of turnover"
@@ -7485,6 +7490,11 @@ msgstr "Trade reviews can only be written and deleted in the interface"
 #: src/shell/TradeLockToggle.tsx
 msgid "交易已锁定"
 msgstr "Trading locked"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.lock"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -11454,6 +11464,11 @@ msgstr "Ask {0}"
 msgid "卖出"
 msgstr "Sell"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.sell"
+msgstr ""
+
 #: src/connections/sources/dataset-names.ts
 msgid "卖出占成交"
 msgstr "Sell % of turnover"
@@ -15309,6 +15324,11 @@ msgstr "Deleted account \"{name}\""
 msgid "已删除「{0}」"
 msgstr "Deleted \"{0}\""
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.loss"
+msgstr ""
+
 #. placeholder {0}: tally.ready
 #: src/shell/connections/SourcesImport.tsx
 msgid "已勾 {0} 份"
@@ -15541,6 +15561,11 @@ msgstr "Restored \"{name}\""
 msgid "ledger.order.overfilled"
 msgstr "The filled quantity cannot exceed the order quantity"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.stopped"
+msgstr ""
+
 #: src/workspace/proposals.ts
 msgid "已执行"
 msgstr "Executed"
@@ -15687,6 +15712,11 @@ msgstr ""
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "已查到的公告里还没有需要提醒的"
 msgstr "Nothing to flag in what has been read so far"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.known"
+msgstr ""
 
 #: src/shell/connections/ProviderPicker.tsx
 msgid "已添加"
@@ -17892,6 +17922,11 @@ msgstr "Child component not found"
 msgid "service.engine.noFolder"
 msgstr "That folder was not found"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.missing"
+msgstr ""
+
 #: src/connections/service/local-service.ts
 msgid "找本机服务时出错"
 msgstr "Error while looking for the local service"
@@ -19041,6 +19076,11 @@ msgstr "Cancel all stop orders"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.trade.cancelLimits.name"
 msgstr "Cancel all limit orders"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.cancel"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/venue-exits.ts
@@ -22809,6 +22849,11 @@ msgstr "The simulated market has no account"
 msgid "模拟账户名"
 msgstr ""
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.gone"
+msgstr ""
+
 #: src/workspace/store.ts
 msgid "模拟账户已变化，请重新选择价格"
 msgstr "Paper account changed. Pick a new price."
@@ -24368,6 +24413,11 @@ msgstr "No such action: {type}"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "没有这个品种"
 msgstr "No such instrument"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.feed"
+msgstr ""
 
 #: src/workspace/store.ts
 msgid "没有这个工作区"
@@ -27331,6 +27381,11 @@ msgstr "Waiting for engine"
 msgid "等待台账回执超时"
 msgstr "Timed out waiting for ledger update"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.wait"
+msgstr ""
+
 #: src/connections/sources/freshness.ts
 msgid "等待数据"
 msgstr "Waiting for data"
@@ -28069,6 +28124,11 @@ msgid "缺少 {0}"
 msgstr "missing {0}"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.series"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.levels.noLast"
 msgstr "Waiting for the last price to check the exit levels"
@@ -28501,6 +28561,11 @@ msgid "脚本没有交回回测结果"
 msgstr "The script returned no backtest result"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.empty"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.editor.title"
 msgstr "Script editor"
@@ -28525,6 +28590,11 @@ msgstr "Script exceeds {MAX_SCRIPT_CHARS} characters. Shorten it to save."
 #: src/analysis/pine/study.ts
 msgid "脚本运行出错"
 msgstr "The script failed to run"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.script"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts
@@ -29932,6 +30002,11 @@ msgstr "Make sure the local service is running, then click \"Recheck\"."
 #. placeholder {0}: periodOf(latest)
 #: src/analysis/fin-brief/request.ts
 msgid "请给 {who} 写一份 AI 财务分析，按 {0} 写，放进 KATANA。"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.only"
 msgstr ""
 
 #: src/connections/connect/connection-state.ts
@@ -32109,6 +32184,11 @@ msgid "这个模块只在 A 股看板里用：在「新建 › 从模板新建�
 msgstr "This module is only available on A-share boards: open an A-share board via \"New › New from template\"."
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.conflict"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/service/src/dev/sim-source.ts
 msgid "service.sim.barsOnly"
 msgstr "This simulated source provides candles only"
@@ -33883,6 +33963,11 @@ msgstr "At most {MAX_REVIEW_TAGS} mistake types per review"
 #: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.duplicateTags"
 msgstr "Duplicate mistake types"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.missed"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts

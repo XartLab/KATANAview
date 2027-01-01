@@ -45,7 +45,8 @@ export function PineStrategyOverlay({
   const resolved = useResolvedSymbol(symbol, chartId)
   const symbolName = resolved.state === 'ready' ? resolved.instrument.name : undefined
   const calendar = calendarOf(resolved.state === 'ready' ? resolved.instrument : null)
-  const cadence = intervalCadence(chartFrame(ctx.settings))
+  const interval = chartFrame(ctx.settings)
+  const cadence = intervalCadence(interval)
   const layers = ctx.instance.config.layers
   const wanted = useMemo(() => pineStrategyLayers(layers, true), [layers])
   const { data, error } = feed
@@ -124,6 +125,19 @@ export function PineStrategyOverlay({
         const done: StrategyRun = {
           ...base,
           elapsedMs: performance.now() - started,
+          ...(interval && bars[0]
+            ? {
+                paperStrategy: {
+                  ...reply.script,
+                  interval,
+                  from: bars[0].time,
+                  name: title,
+                  instrument: symbol,
+                  feed: data.source,
+                  adjust: data.adjust,
+                },
+              }
+            : {}),
           title,
           initialCapital: strategy.initial_capital,
           signals,
@@ -164,7 +178,7 @@ export function PineStrategyOverlay({
     }
     // 品种名只用来显示，不必重跑。
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, wanted, chartId, symbol, calendar, cadence, tick, costsKey, data, error, market])
+  }, [api, wanted, chartId, symbol, calendar, cadence, interval, tick, costsKey, data, error, market])
 
   // 图关了：摘掉这张图的结果。
   useEffect(() => () => pruneStrategyRuns(chartId, 'pine', new Set()), [chartId])

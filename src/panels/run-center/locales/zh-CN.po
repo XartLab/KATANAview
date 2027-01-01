@@ -81,6 +81,12 @@ msgstr "{0} · 台账"
 msgid "{0} · 成交均价 {1}"
 msgstr "{0} · 成交均价 {1}"
 
+#. placeholder {0}: row.lastAction
+#. placeholder {1}: row.missed
+#: src/panels/run-center/PaperInstances.tsx
+msgid "{0} · 错过 {1} 笔"
+msgstr "{0} · 错过 {1} 笔"
+
 #. placeholder {0}: amount(equity.equity)
 #. placeholder {1}: equity.currency ?? ''
 #. placeholder {2}: clock(equity.at)
@@ -566,6 +572,7 @@ msgid "{name}，能开仓"
 msgstr "{name}，能开仓"
 
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/PaperInstances.tsx
 msgid "{name}实例"
 msgstr "{name}实例"
 
@@ -1078,6 +1085,7 @@ msgid "今日"
 msgstr "今日"
 
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/PaperInstances.tsx
 msgid "今日盈亏"
 msgstr "今日盈亏"
 
@@ -1355,6 +1363,7 @@ msgid "停掉的实例 {holder} 还占着这个品种：先在实例列表删掉
 msgstr "停掉的实例 {holder} 还占着这个品种：先在实例列表删掉它，或换一个品种。"
 
 #: src/panels/run-center/MonitorView.tsx
+#: src/panels/run-center/PaperInstances.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/TaskRuns.tsx
@@ -1514,6 +1523,10 @@ msgstr "再跌 {pct}% 碰线"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最低"
 msgstr "最低"
+
+#: src/panels/run-center/PaperInstances.tsx
+msgid "最后一次动作"
+msgstr "最后一次动作"
 
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "最后一次读到的仓位和挂单（停止不会平仓）："
@@ -2063,6 +2076,7 @@ msgstr "取价时报价已有 {age} 毫秒"
 #: src/panels/run-center/EngineProcessControl.tsx
 #: src/panels/run-center/InstanceLimits.tsx
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/PaperInstances.tsx
 #: src/panels/run-center/PlanLevelsDialog.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/RunPushes.tsx
@@ -2421,6 +2435,10 @@ msgstr "品种 / 时间"
 #: src/panels/run-center/TaskForm.tsx
 msgid "品种代码（六位代码加 .XSHG、.XSHE 或 .BJSE）"
 msgstr "品种代码（六位代码加 .XSHG、.XSHE 或 .BJSE）"
+
+#: src/panels/run-center/PaperInstances.tsx
+msgid "品种周期"
+msgstr "品种周期"
 
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "品种和周期"
@@ -2927,6 +2945,7 @@ msgid "审计"
 msgstr "审计"
 
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/PaperInstances.tsx
 msgid "对实例 {id} 发出{name}"
 msgstr "对实例 {id} 发出{name}"
 
@@ -3015,6 +3034,7 @@ msgid "已停，去要处理里恢复"
 msgstr "已停，去要处理里恢复"
 
 #: src/panels/run-center/MonitorView.tsx
+#: src/panels/run-center/PaperInstances.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "已停止"
 msgstr "已停止"
@@ -4396,6 +4416,7 @@ msgstr "撤失败 {0}"
 
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/MonitorView.tsx
+#: src/panels/run-center/PaperInstances.tsx
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "操作"
 msgstr "操作"
@@ -4997,6 +5018,10 @@ msgstr "样本少"
 #: src/panels/run-center/TaskForm.tsx
 msgid "模型"
 msgstr "模型"
+
+#: src/panels/run-center/PaperInstances.tsx
+msgid "模拟户策略"
+msgstr "模拟户策略"
 
 #: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/run-center-model.ts
@@ -5692,6 +5717,7 @@ msgid "版本没核对"
 msgstr "版本没核对"
 
 #: src/panels/run-center/MonitorView.tsx
+#: src/panels/run-center/PaperInstances.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
 #: src/panels/run-center/timeline/RunTimeline.tsx
@@ -6076,6 +6102,7 @@ msgstr "等页面打开 · 已等 {0}"
 #: src/panels/run-center/InstanceDetail.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/LaunchBacktest.tsx
+#: src/panels/run-center/PaperInstances.tsx
 msgid "策略"
 msgstr "策略"
 
@@ -6781,6 +6808,7 @@ msgid "运行 {0}"
 msgstr "运行 {0}"
 
 #: src/panels/run-center/MonitorView.tsx
+#: src/panels/run-center/PaperInstances.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/task-runs-model.ts
 msgid "运行中"

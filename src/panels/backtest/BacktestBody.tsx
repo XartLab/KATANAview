@@ -257,6 +257,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
     <div className="kc-backtest" {...(tab === 'performance' && closedTradeActions(ctx.workspaceId, report))}>
       <CostKeeper run={run} />
       <TesterHeader
+        openDialog={ctx.openDialog}
         run={run}
         runs={runs}
         charts={charts}

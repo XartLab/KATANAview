@@ -201,7 +201,14 @@ const entryFor = (scope: string, source: string, values: Record<string, number |
   return entry
 }
 
-export type PineBacktest = { ok: true; title: string; strategy: PineStrategy } | { ok: false; error: string }
+export type PineBacktest =
+  | {
+      ok: true
+      title: string
+      strategy: PineStrategy
+      script: { source: string; inputs: Record<string, number | boolean | string>; tick: number; intervalMs: number }
+    }
+  | { ok: false; error: string }
 
 /**
  * 拿给定的一段 K 线回测一份 Pine 策略。跟图上画的指标分开跑：图上那份跟着加载的 K 线变，回测的区间是固定的。
@@ -217,15 +224,14 @@ export async function backtestPine(
   market?: PineMarket,
 ): Promise<PineBacktest> {
   const costed = withPineCosts(source, costs)
+  const settings = { source: costed, tick: guessTick(bars, tick), intervalMs: barInterval(bars) }
   const run = async (inputs: Record<string, number | boolean | string>) => {
     const { outcome } = await runWithSeries(
       (series) =>
         runPine({
-          source: costed,
+          ...settings,
           bars: pack(bars),
-          intervalMs: barInterval(bars),
           ticker: '',
-          tick: guessTick(bars, tick),
           inputs,
           series,
         }),
@@ -234,7 +240,7 @@ export async function backtestPine(
     )
     if (!outcome.ok) return outcome
     return outcome.result.ok
-      ? { ok: true as const, result: outcome.result }
+      ? { ok: true as const, result: outcome.result, script: { ...settings, inputs } }
       : { ok: false as const, error: resultError(outcome.result) }
   }
   const valuesOf = (schema: PineInput[]) =>
@@ -245,7 +251,9 @@ export async function backtestPine(
   if (done.ok && !known && params && Object.keys(params).length > 0) done = await run(valuesOf(done.result.inputs))
   if (!done.ok) return done
   const { strategy, declaration } = done.result
-  return strategy ? { ok: true, title: declaration.title, strategy } : { ok: false, error: t`脚本没有交回回测结果` }
+  return strategy
+    ? { ok: true, title: declaration.title, strategy, script: done.script }
+    : { ok: false, error: t`脚本没有交回回测结果` }
 }
 
 /**

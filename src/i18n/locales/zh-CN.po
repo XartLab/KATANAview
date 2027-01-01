@@ -7340,6 +7340,11 @@ msgstr "买不进"
 msgid "买入"
 msgstr "买入"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.buy"
+msgstr "买入 {qty} · {reason}"
+
 #: src/connections/sources/dataset-names.ts
 msgid "买入占成交"
 msgstr "买入占成交"
@@ -7484,6 +7489,11 @@ msgstr "交易复盘只能在界面上写、删"
 
 #: src/shell/TradeLockToggle.tsx
 msgid "交易已锁定"
+msgstr "交易已锁定"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.lock"
 msgstr "交易已锁定"
 
 #. js-lingui-explicit-id
@@ -11454,6 +11464,11 @@ msgstr "卖 {0}"
 msgid "卖出"
 msgstr "卖出"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.sell"
+msgstr "卖出 {qty} · {reason}"
+
 #: src/connections/sources/dataset-names.ts
 msgid "卖出占成交"
 msgstr "卖出占成交"
@@ -15309,6 +15324,11 @@ msgstr "已删账户「{name}」"
 msgid "已删除「{0}」"
 msgstr "已删除「{0}」"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.loss"
+msgstr "已到单日亏损上限"
+
 #. placeholder {0}: tally.ready
 #: src/shell/connections/SourcesImport.tsx
 msgid "已勾 {0} 份"
@@ -15541,6 +15561,11 @@ msgstr "已恢复「{name}」"
 msgid "ledger.order.overfilled"
 msgstr "已成交量不能大于订单量"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.stopped"
+msgstr "已手动停止"
+
 #: src/workspace/proposals.ts
 msgid "已执行"
 msgstr "已执行"
@@ -15687,6 +15712,11 @@ msgstr "已有本地通达信连接，在它的「设置」里改路径"
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "已查到的公告里还没有需要提醒的"
 msgstr "已查到的公告里还没有需要提醒的"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.known"
+msgstr "已核对 {order}"
 
 #: src/shell/connections/ProviderPicker.tsx
 msgid "已添加"
@@ -17892,6 +17922,11 @@ msgstr "找不到子组件"
 msgid "service.engine.noFolder"
 msgstr "找不到这个文件夹"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.missing"
+msgstr "找不到这条策略实例"
+
 #: src/connections/service/local-service.ts
 msgid "找本机服务时出错"
 msgstr "找本机服务时出错"
@@ -19041,6 +19076,11 @@ msgstr "撤全部止损单"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.trade.cancelLimits.name"
 msgstr "撤全部限价单"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.cancel"
+msgstr "撤单 {order}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/venue-exits.ts
@@ -22809,6 +22849,11 @@ msgstr "模拟行情没有账户"
 msgid "模拟账户名"
 msgstr "模拟账户名"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.gone"
+msgstr "模拟账户已不可用"
+
 #: src/workspace/store.ts
 msgid "模拟账户已变化，请重新选择价格"
 msgstr "模拟账户已变化，请重新选择价格"
@@ -24368,6 +24413,11 @@ msgstr "没有这个动作：{type}"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "没有这个品种"
 msgstr "没有这个品种"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.feed"
+msgstr "没有这个品种或周期的模拟行情"
 
 #: src/workspace/store.ts
 msgid "没有这个工作区"
@@ -27331,6 +27381,11 @@ msgstr "等引擎"
 msgid "等待台账回执超时"
 msgstr "等待台账回执超时"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.wait"
+msgstr "等待收盘"
+
 #: src/connections/sources/freshness.ts
 msgid "等待数据"
 msgstr "等待数据"
@@ -28069,6 +28124,11 @@ msgid "缺少 {0}"
 msgstr "缺少 {0}"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.series"
+msgstr "缺少关联品种行情"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.levels.noLast"
 msgstr "缺少最新价，无法判断分档保护方向"
@@ -28501,6 +28561,11 @@ msgid "脚本没有交回回测结果"
 msgstr "脚本没有交回回测结果"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.empty"
+msgstr "脚本没有返回策略"
+
+#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.editor.title"
 msgstr "脚本编辑器"
@@ -28524,6 +28589,11 @@ msgstr "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
 
 #: src/analysis/pine/study.ts
 msgid "脚本运行出错"
+msgstr "脚本运行出错"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.script"
 msgstr "脚本运行出错"
 
 #. js-lingui-explicit-id
@@ -29933,6 +30003,11 @@ msgstr "请确认本机服务在运行，再点「重新检查」。"
 #: src/analysis/fin-brief/request.ts
 msgid "请给 {who} 写一份 AI 财务分析，按 {0} 写，放进 KATANA。"
 msgstr "请给 {who} 写一份 AI 财务分析，按 {0} 写，放进 KATANA。"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.only"
+msgstr "请选择本机模拟账户"
 
 #: src/connections/connect/connection-state.ts
 msgid "请重新填写 BIT 密钥。"
@@ -32109,6 +32184,11 @@ msgid "这个模块只在 A 股看板里用：在「新建 › 从模板新建�
 msgstr "这个模块只在 A 股看板里用：在「新建 › 从模板新建」里开一块 A 股看板。"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.conflict"
+msgstr "这个模拟户已有策略在交易该品种"
+
+#. js-lingui-explicit-id
 #: packages/service/src/dev/sim-source.ts
 msgid "service.sim.barsOnly"
 msgstr "这个模拟数据源只提供 K 线"
@@ -33883,6 +33963,11 @@ msgstr "错误类型最多挂 {MAX_REVIEW_TAGS} 个"
 #: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.duplicateTags"
 msgstr "错误类型有重复"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.missed"
+msgstr "错过 {time}"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
