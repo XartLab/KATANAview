@@ -15,9 +15,9 @@ const rows = (): DatasetRow[] => [{ symbol: 'A' }, { symbol: 'B' }, { symbol: 'B
 const settled = () => Promise.resolve()
 
 describe('每个工具跟不跟选中的题材', () => {
-  it('「盘前盘中盘后」三页摆着的工具全列着，不靠没列时的说法', () => {
+  it('「盘前盘中盘后」四页摆着的工具全列着，不靠没列时的说法', () => {
     const pages = BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')?.board.pages ?? []
-    expect(pages.map((page) => page.id)).toHaveLength(3)
+    expect(pages.map((page) => page.id)).toHaveLength(4)
     const used = new Set(pages.flatMap((page) => page.tiles.flatMap((tile) => tile.tools)))
     expect([...used].filter((tool) => !(tool in THEME_LINKS))).toEqual([])
     expect([...used].filter((tool) => themeLinkOf(tool).kind === 'stocks').length).toBeGreaterThan(10)

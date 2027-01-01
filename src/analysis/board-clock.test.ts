@@ -20,9 +20,9 @@ describe('不选交易日时看的那一天（#3124）', () => {
 describe('「盘前盘中盘后」按北京时间落页（#3124）', () => {
   it.each([
     ['2026-12-25T09:29:59', 'pre'],
-    ['2026-12-25T09:30:00', 'live'],
-    ['2026-12-25T12:00:00', 'live'],
-    ['2026-12-25T14:59:59', 'live'],
+    ['2026-12-25T09:30:00', 'main'],
+    ['2026-12-25T12:00:00', 'main'],
+    ['2026-12-25T14:59:59', 'main'],
     ['2026-12-25T15:00:00', 'after'],
     // 周六休市。
     ['2026-12-26T10:00:00', 'after'],
@@ -32,12 +32,12 @@ describe('「盘前盘中盘后」按北京时间落页（#3124）', () => {
 
   it('看往日是盘后；看的就是今天照时间算', () => {
     expect(clockPageId(at('2026-12-25T10:00:00'), '2026-12-24')).toBe('after')
-    expect(clockPageId(at('2026-12-25T10:00:00'), '2026-12-25')).toBe('live')
+    expect(clockPageId(at('2026-12-25T10:00:00'), '2026-12-25')).toBe('main')
   })
 
   it('没手动换过页的跟着时间翻，格子也是那一页的；手动换过的不再翻，存一遍读回来还是', () => {
     const live = onClockPage(board(), at('2026-12-25T10:00:00'), '')
-    expect(pageOf(live)).toBe('live')
+    expect(pageOf(live)).toBe('main')
     expect(live.tiles).toEqual(live.pages![1].tiles)
     expect(pageOf(onClockPage(live, at('2026-12-25T15:30:00'), ''))).toBe('after')
 
@@ -47,11 +47,12 @@ describe('「盘前盘中盘后」按北京时间落页（#3124）', () => {
   })
 
   it('翻页不丢这一页刚改的布局；改格子不算手动换页', () => {
-    const live = onClockPage(board(), at('2026-12-25T10:00:00'), '')
-    const changed = applyBoardAction(live, { type: 'activate', tile: 'live-themes', index: 1 })
+    const pre = onClockPage(board(), at('2026-12-25T08:30:00'), '')
+    const tile = pre.tiles.find((item) => item.tools.length > 1)!.id
+    const changed = applyBoardAction(pre, { type: 'activate', tile, index: 1 })
     const after = onClockPage(changed, at('2026-12-25T15:30:00'), '')
     expect(pageOf(after)).toBe('after')
-    expect(after.pages![1].tiles.find((tile) => tile.id === 'live-themes')!.active).toBe(1)
+    expect(after.pages![0].tiles.find((item) => item.id === tile)!.active).toBe(1)
   })
 
   it('不分页的看板、没有这几页的看板原样返回', () => {

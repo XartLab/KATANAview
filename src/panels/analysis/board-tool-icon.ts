@@ -35,6 +35,7 @@ const ICONS: Readonly<Record<string, LucideIcon>> = {
   'cn-market-breadth': ChartColumn,
   'cn-breadth-distribution': ChartColumn,
   'cn-ladder-groups': Layers,
+  'cn-day-trails': Layers,
   'cn-ladder-replay': Layers,
   'cn-limit-ladder': Layers,
   'cn-seal-times': Clock,
