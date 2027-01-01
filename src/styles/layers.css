@@ -1,0 +1,21 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 全站浮层与顶层叠放次序的唯一入口（S3，#3783）：
+   组件库 @katana-ui/tokens 补齐全局层级 token（XartLab/KatanaUI#589 B4-3）后，这里直接映射到包内 token。
+   局限于隔离层（isolation: isolate）内的局部 z-index（如表头 sticky 1..6）不进这里。 */
+:root {
+  --kc-z-topbar-pop: 40;
+  --kc-z-tour-ring: 49;
+  --kc-z-overlay: 50;
+  --kc-z-drag: 60;
+  --kc-z-banner: 100;
+  --kc-z-skip-link: 1000;
+}
+
+.kc-dialog-loading {
+  position: fixed;
+  inset: 0;
+  z-index: var(--kc-z-overlay);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}

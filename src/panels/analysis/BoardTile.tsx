@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { History, Maximize2, Minimize2, Plus, Table2, X } from 'lucide-react'
-import { EmphasisProvider } from '@katana-ui/react'
+import { EmphasisProvider, Tabs, TabsList, TabsTrigger } from '@katana-ui/react'
 import { useSelector } from '@tanstack/react-store'
 import {
   createElement,
@@ -251,6 +251,7 @@ export const BoardTile = memo(function BoardTile({
     >
       {/* 双击格头空白处放大、再双击还原；页签和钮自己的双击不算。键盘走「放大」钮。 */}
       <header
+        ref={tabs}
         className="kc-board-tile-head"
         onMouseDown={(event) => {
           if (!edit && event.detail > 1) event.preventDefault()
@@ -269,26 +270,39 @@ export const BoardTile = memo(function BoardTile({
         ) : null}
         {desk && Icon ? createElement(Icon, { className: 'kc-board-tile-icon', 'aria-hidden': true }) : null}
         {tile.tools.length > 1 ? (
-          <div className="kc-board-tabs" role="tablist" aria-label={t`这一格的组件`} ref={tabs}>
-            {tile.tools.map((id, index) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={index === shown}
-                title={
-                  passed && skips.none.has(id) ? t`${boardToolName(id)}：这天没有数，先看后面的` : boardToolName(id)
-                }
-                className={`kc-board-tab${index === shown ? ' is-on' : ''}${passed && skips.none.has(id) ? ' is-none' : ''}`}
-                onClick={() => {
-                  setSkips({ ...skips, touched: true })
-                  onAct({ type: 'activate', tile: tile.id, index })
-                }}
-              >
-                {boardToolName(id)}
-              </button>
-            ))}
-          </div>
+          <Tabs
+            bare
+            className="contents"
+            value={String(shown)}
+            onValueChange={(next) => {
+              const index = Number(next)
+              if (Number.isNaN(index)) return
+              setSkips({ ...skips, touched: true })
+              onAct({ type: 'activate', tile: tile.id, index })
+            }}
+          >
+            <TabsList variant="bare" className="kc-board-tabs" aria-label={t`这一格的组件`}>
+              {tile.tools.map((id, index) => (
+                <TabsTrigger
+                  bare
+                  key={id}
+                  value={String(index)}
+                  title={
+                    passed && skips.none.has(id) ? t`${boardToolName(id)}：这天没有数，先看后面的` : boardToolName(id)
+                  }
+                  className={[
+                    'kc-board-tab',
+                    index === shown ? 'is-on' : '',
+                    passed && skips.none.has(id) ? 'is-none' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                >
+                  {boardToolName(id)}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
         ) : (
           <>
             {!desk && Icon ? createElement(Icon, { className: 'kc-board-tile-icon', 'aria-hidden': true }) : null}
@@ -452,8 +466,9 @@ export const BoardTile = memo(function BoardTile({
 
 /** 量选中页签的位置和宽，写给那条下划线（theme-focus.css）。页签宽会变（字体到位、语言换了），跟着重量。 */
 function useTabMark(shown: number, tools: readonly string[]) {
-  const [list, setList] = useState<HTMLDivElement | null>(null)
+  const [host, setHost] = useState<HTMLElement | null>(null)
   useLayoutEffect(() => {
+    const list = host?.querySelector<HTMLElement>('.kc-board-tabs')
     if (!list) return
     const measure = () => {
       const on = list.querySelector<HTMLElement>('[aria-selected="true"]')
@@ -465,8 +480,8 @@ function useTabMark(shown: number, tools: readonly string[]) {
     const observer = new ResizeObserver(measure)
     observer.observe(list)
     return () => observer.disconnect()
-  }, [list, shown, tools])
-  return setList
+  }, [host, shown, tools])
+  return setHost
 }
 
 /** 没有数的页签隔多久再问一次（毫秒）：竞价、封板盘口都是整分钟才变得有数的，问的是本机服务。 */
