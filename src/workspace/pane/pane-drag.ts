@@ -34,7 +34,7 @@ export type DragStore = ReturnType<typeof createDragStore>
 const LINE_PX = 2
 
 /** 开始拖的地方：头部和标签；里面的按钮、输入框、工具条、标签的关闭叉不算。 */
-const CONTROLS = 'button,input,select,textarea,[role="button"],.kc-tool-slot,.kc-widget-tab-close'
+const CONTROLS = 'button:not(.kc-widget-tab),input,select,textarea,[role="button"],.kc-tool-slot,.kc-widget-tab-close'
 
 export type DragStart = {
   /** 按下去的那个事件（捕获阶段），host 是接着拿指针捕获、挂事件的元素（工作区画布）。 */
@@ -70,7 +70,6 @@ export type PaneDragOptions = {
   source: {
     widgetId: string
     label: string
-    fromTab: boolean
     paneId: string
     index: number
     place?: (
@@ -111,7 +110,9 @@ export function trackPaneDrag({
     const box = slot.getBoundingClientRect()
     const paneId = slot.dataset.paneId!
     // 落在标签条上 = 插进指针所在的那条缝（越过相邻标签的中线才算过它）；别处按位置分五区。
-    const tabRects = bar ? Array.from(bar.children, (child) => child.getBoundingClientRect()) : []
+    // KatanaUI 在 tablist 里还放一条活动指示线，计算拖放间隙只认实际标签。
+    const tabs = bar ? Array.from(bar.querySelectorAll<HTMLElement>(':scope > [role="tab"][data-index]')) : []
+    const tabRects = tabs.map((tab) => tab.getBoundingClientRect())
     const gap = bar
       ? tabInsertGap(
           tabRects.map((rect) => rect.left + rect.width / 2),
@@ -119,7 +120,7 @@ export function trackPaneDrag({
         )
       : undefined
     // 条上只画了排得下的页签：缝换算成格子里的缝，被收进「…」的页签排在最后一个可见页签的后面。
-    const shown = bar ? Array.from(bar.children, (child) => Number((child as HTMLElement).dataset.index)) : []
+    const shown = tabs.map((tab) => Number(tab.dataset.index))
     const index = gap === undefined ? undefined : tabDropIndex(shown, gap, source.index, paneId === source.paneId)
     const zone = bar ? 'center' : dropZoneAt(x - box.left, y - box.top, box.width, box.height)
     // 放不放得下、动不动得了，问的就是松手后要执行的那个函数：跟它不一致的预览不会出现。
@@ -224,10 +225,7 @@ export function trackPaneDrag({
     const target = started ? targetAt(event.clientX, event.clientY) : null
     const wasDrag = started
     stop()
-    if (!wasDrag) {
-      if (source.fromTab) controller.selectWidgetTab(workspaceId, source.paneId, source.index)
-      return
-    }
+    if (!wasDrag) return
     if (target) onDrop(target)
   }
   function onCancel(event: PointerEvent) {

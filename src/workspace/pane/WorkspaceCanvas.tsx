@@ -149,17 +149,24 @@ function ActivePanel({
   const Body = spec.Body
   // 按需加载的对话框第一次打开以后一直挂着（关闭动画、再次打开都要它在）。
   const [openedDialogs, setOpenedDialogs] = useState<ReadonlySet<string>>(new Set())
-  if (panelDialog && !openedDialogs.has(panelDialog.name))
+  // 标签条跨面板保留，工具、主体和弹窗状态仍按面板隔离。
+  const [dialogOwner, setDialogOwner] = useState(widget.id)
+  if (dialogOwner !== widget.id) {
+    setDialogOwner(widget.id)
+    setTemplatesOpen(false)
+    setPanelDialog(null)
+    setOpenedDialogs(new Set())
+  } else if (panelDialog && !openedDialogs.has(panelDialog.name))
     setOpenedDialogs(new Set(openedDialogs).add(panelDialog.name))
   return (
     <>
       <PaneFrame
         {...frame}
         ctx={ctx}
-        toolbar={spec.tools?.length ? <PanelToolbar ctx={ctx} /> : undefined}
+        toolbar={spec.tools?.length ? <PanelToolbar key={widget.id} ctx={ctx} /> : undefined}
         showsOwnTitle={spec.showsOwnTitle}
       >
-        <DockLayout ctx={ctx} panelName={panelName(widget.kind)}>
+        <DockLayout key={widget.id} ctx={ctx} panelName={panelName(widget.kind)}>
           <PanelBoundary resetKey={widget}>
             <LoadingState what={widgetLabel(widget)} fill>
               {widget.kind === 'orderBook' ? (
@@ -176,9 +183,15 @@ function ActivePanel({
         </DockLayout>
       </PaneFrame>
       {isBuilt(widget.kind) && (
-        <TemplatesDialog ctx={ctx} title={widgetLabel(widget)} open={templatesOpen} onOpenChange={setTemplatesOpen} />
+        <TemplatesDialog
+          key={widget.id}
+          ctx={ctx}
+          title={widgetLabel(widget)}
+          open={templatesOpen}
+          onOpenChange={setTemplatesOpen}
+        />
       )}
-      <FocusReturnContext.Provider value={() => dialogOpener.current}>
+      <FocusReturnContext.Provider key={widget.id} value={() => dialogOpener.current}>
         {Object.entries(spec.dialogs ?? {}).map(([name, Dialog]) =>
           'deferred' in Dialog && panelDialog?.name !== name && !openedDialogs.has(name) ? null : (
             <Suspense key={name} fallback={<DialogLoading what={widgetLabel(widget)} />}>
@@ -204,7 +217,6 @@ export function WorkspaceCanvas({
   catalogHost,
   hiddenPanes = [],
   rememberScene,
-  tradingDesk = false,
   embedded = false,
 }: {
   workspace: ConsoleWorkspace
@@ -336,7 +348,6 @@ export function WorkspaceCanvas({
       source: {
         widgetId: widget.id,
         label: widgetLabel(widget),
-        fromTab: origin.index !== null,
         paneId: pane.id,
         index,
       },
@@ -370,7 +381,6 @@ export function WorkspaceCanvas({
       source: {
         widgetId: ghost.id,
         label: item.name,
-        fromTab: false,
         paneId: '',
         index: -1,
         place: (state, paneId, zone, newPaneId, options) =>
@@ -471,7 +481,6 @@ export function WorkspaceCanvas({
       },
     }
     const frame = {
-      tradePaneId: tradingDesk ? id : undefined,
       widgets: pane.widgets,
       activeWidgetIndex: pane.activeWidgetIndex,
       position: layout.panes.indexOf(pane) + 1,
@@ -501,7 +510,6 @@ export function WorkspaceCanvas({
               <FloatingPane paneId={id} onDetached={onDetached} title={widget ? widgetLabel(widget) : workspace.name}>
                 {widget ? (
                   <ActivePanel
-                    key={widget.id}
                     workspace={workspace}
                     widget={widget}
                     controller={controller}
