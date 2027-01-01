@@ -82,6 +82,8 @@ export type SymbolDay = {
 export type DayBarsStore = {
   /** 已存的交易日，从早到晚。 */
   days(): Promise<string[]>
+  /** 存档版本号：每次成功写入都会递增，缓存键用来识别同日覆盖。 */
+  version(): Promise<number>
   read(date: string): Promise<DayFile | null>
   /** from 那天（含）以后存下的全部，从早到晚；一次读出来，不一天一天问。 */
   readFrom(from: string): Promise<DayFile[]>
@@ -186,6 +188,7 @@ export function createDayBarsStore(options: {
   const absent: Record<string, string> = {}
   const missingFile = () => join(folder!, 'missing.json')
   let loaded = false
+  let memoryVersion = 0
   let ready: Promise<Lake> | null = null
 
   async function loadMissing() {
@@ -254,6 +257,10 @@ export function createDayBarsStore(options: {
     async days() {
       if (!folder) return [...memory.keys()].sort()
       return (await lakeOf()).days('daily_raw')
+    },
+    async version() {
+      if (!folder) return memoryVersion
+      return (await lakeOf()).version()
     },
     async read(date) {
       if (!folder) return memory.get(date) ?? null
@@ -332,6 +339,7 @@ export function createDayBarsStore(options: {
       if (file.rows.length === 0) throw new Error(`${file.date} 一行都没有，不存空的一天`)
       if (!folder) {
         memory.set(file.date, file)
+        memoryVersion++
         return
       }
       await appendDay(await lakeOf(), file, now())
@@ -563,8 +571,8 @@ export function createDayBars(options: DayBarsOptions): DayBars {
       const latest = latestPackageDay(now())
       const from = wantedDays(latest).at(-1) ?? ''
       if (since !== undefined && since < from) return store.readFrom(since)
-      const days = await store.days()
-      const key = `${days.at(-1) ?? ''}/${days.length}`
+      const [days, version] = await Promise.all([store.days(), store.version()])
+      const key = `${from}/${days.at(-1) ?? ''}/${days.length}/${version}`
       if (cache?.key !== key) {
         const files = store.readFrom(from)
         cache = { key, files }
