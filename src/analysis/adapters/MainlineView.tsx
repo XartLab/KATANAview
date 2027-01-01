@@ -45,6 +45,8 @@ export function MainlineView({ stocks, empty, day, end, source, onStock }: Mainl
   const picked = useBoardStock()
   const [at, setAt] = useState<number | null>(null)
   const [own, setOwn] = useState('')
+  // 键盘走时间一天按上百次，不加动画；拖完松手、重放时才滑。
+  const [hand, setHand] = useState(false)
   const [closed, setClosed] = useState<string | null>(null)
   const [stageRef, { width }] = useSize<HTMLDivElement>()
   const scroller = useRef<HTMLDivElement>(null)
@@ -70,6 +72,7 @@ export function MainlineView({ stocks, empty, day, end, source, onStock }: Mainl
     scroller.current?.scrollTo({ top: 0 })
   }
   const toggle = (code: string) => {
+    setHand(false)
     setClosed(code === open ? code : null)
     if (code !== open) onStock?.(code)
   }
@@ -91,6 +94,7 @@ export function MainlineView({ stocks, empty, day, end, source, onStock }: Mainl
   const scrub = {
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       event.currentTarget.setPointerCapture(event.pointerId)
+      setHand(false)
       drag(event)
     },
     onPointerMove: (event: PointerEvent<HTMLElement>) => {
@@ -103,6 +107,7 @@ export function MainlineView({ stocks, empty, day, end, source, onStock }: Mainl
     else if (event.key === 'Home') moveTo(0)
     else if (event.key === 'End') moveTo(end)
     else return
+    setHand(true)
     event.preventDefault()
   }
 
@@ -110,6 +115,7 @@ export function MainlineView({ stocks, empty, day, end, source, onStock }: Mainl
     <div
       className="kc-ml"
       data-testid="mainline"
+      data-hand={(hand && !playing) || undefined}
       ref={stageRef}
       style={{ '--left': `${LEFT}px`, '--right': `${RIGHT}px`, '--now': `${x(m)}px` } as CSSProperties}
     >

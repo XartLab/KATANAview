@@ -341,11 +341,35 @@ describe('看板区域', () => {
     }
   })
 
-  it('「盘前盘中盘后」的盘中一页只有一个主角：整页一格，打开就是「主线」，别的工具在它的页签里', () => {
+  it('「盘前盘中盘后」的盘中一页（#3124）：整宽报头、头条带左资金轮动右题材、右边连板梯队从头条带贯到第三排、左下封得牢吗、右下炸板和量能', () => {
     const live = livePage()
-    expect(live.tiles).toMatchObject([{ x: 0, y: 0, w: 40, h: 24, active: 0 }])
-    expect(live.tiles[0]!.tools[0]).toBe('cn-day-trails')
-    expect(live.tiles[0]!.tools).toContain('cn-seal-book')
+    const by = (region: string) => live.tiles.filter((tile) => regionOf(tile) === region)
+    expect(by('masthead')).toMatchObject([{ x: 0, y: 0, w: 40, h: 3 }])
+    const lead = by('lead')
+    expect(lead.map((tile) => [tile.tools[0], tile.x, tile.w])).toEqual([
+      ['cn-money-shift', 0, 11],
+      ['cn-themes', 11, 18],
+    ])
+    expect(new Set(lead.map((tile) => `${tile.y}/${tile.h}`))).toEqual(new Set(['3/8']))
+    expect(live.tiles.filter((tile) => tile.x >= 29)).toMatchObject([
+      { x: 29, y: 3, w: 11, h: 14, tools: ['cn-ladder-replay', 'cn-ladder-groups'] },
+      { x: 29, y: 17, w: 11, h: 7, tools: ['cn-turnover-forecast', 'cn-intraday'] },
+    ])
+    expect(live.tiles.filter((tile) => tile.y >= 11).map((tile) => tile.tools[0])).toEqual([
+      'cn-seal-book',
+      'cn-market-changes',
+      'cn-broken-drop',
+      'cn-turnover-forecast',
+    ])
+    // 工具条里已有三条指数，盘中页不再单放「A 股指数」。
+    expect(live.tiles.flatMap((tile) => tile.tools)).not.toContain('cn-indices')
+  })
+
+  it('「主线」自己占一页、只放它一个；老看板的功能都还在「盘中」那一页', () => {
+    const review = BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')!.board
+    const main = review.pages!.find((page) => page.id === 'main')!
+    expect(main.tiles.map((tile) => tile.tools)).toEqual([['cn-day-trails']])
+    expect(livePage().tiles.flatMap((tile) => tile.tools)).toHaveLength(25)
   })
 
   it('同一个工具在一页里只摆一处（#3124：原来炸板、跌停、昨日涨停都是「涨停池」）', () => {
@@ -359,6 +383,8 @@ describe('看板区域', () => {
   it('同屏不重复（决策记录 0059）：「盘前盘中盘后」的盘中一页里除报头外，没有工具再读报头读数用到的涨平跌家数、成交额、涨停跌停家数', () => {
     const live = livePage()
     const toolOf = (id: string) => BUILT_IN_TOOLS.find((tool) => tool.id === id)!
+    const masthead = live.tiles.filter((tile) => regionOf(tile) === 'masthead').flatMap((tile) => tile.tools)
+    expect(masthead).toEqual(['cn-desk-pulse'])
     // 只认 field 调用读的列；分布柱两端的「跌停」「涨停」是分布的一部分，不是读数，不在内。报头自己是一个件（MarketHead），读哪几列见 market-head-model.ts。
     const counts = ['rising', 'unchanged', 'falling', 'amount', 'limitUp', 'limitDown']
     for (const tile of live.tiles.filter((item) => regionOf(item) !== 'masthead'))
@@ -388,8 +414,8 @@ describe('分页的看板（#2194「盘前盘中盘后」）', () => {
 
   it('「盘前盘中盘后」是一张看板、三个页签：盘前、盘中、盘后；每页都铺满 40 列 × 24 行，格子 id 跨页不重名', () => {
     const review = BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')!
-    expect(review.pages?.map((page) => page.name)).toEqual(['盘前', '盘中', '盘后'])
-    expect(review.board.pages?.map((page) => page.id)).toEqual(['pre', 'live', 'after'])
+    expect(review.pages?.map((page) => page.name)).toEqual(['盘前', '主线', '盘中', '盘后'])
+    expect(review.board.pages?.map((page) => page.id)).toEqual(['pre', 'main', 'live', 'after'])
     expect(review.board.tiles).toEqual(review.board.pages![0].tiles)
     const ids = allTiles(review.board).map((tile) => tile.id)
     expect(new Set(ids).size).toBe(ids.length)
@@ -408,7 +434,7 @@ describe('分页的看板（#2194「盘前盘中盘后」）', () => {
 
   it('页名跟着模板与界面语言走；不是模板来的叫「第 n 页」', () => {
     const review = BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')!.board
-    expect([0, 1, 2].map((index) => pageName(review, index))).toEqual(['盘前', '盘中', '盘后'])
+    expect([0, 1, 2, 3].map((index) => pageName(review, index))).toEqual(['盘前', '主线', '盘中', '盘后'])
     expect(pageName({ ...paged(), preset: undefined }, 1)).toBe('第 2 页')
   })
 

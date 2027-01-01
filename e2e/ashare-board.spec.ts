@@ -386,7 +386,7 @@ test('从模板新建「盘前盘中盘后」：盘前、盘中、盘后三个�
   page.on('pageerror', (error) => errors.push(error.message))
   await openBoard(page, '盘前盘中盘后')
   const pages = pagesOf(page)
-  await expect(pages.getByRole('tab')).toHaveText(['盘前', '盘中', '盘后'])
+  await expect(pages.getByRole('tab')).toHaveText(['盘前', '主线', '盘中', '盘后'])
   // 晚上八点打开，没手动换过页：落在盘后。
   await expect(pages.getByRole('tab', { name: '盘后' })).toHaveAttribute('aria-selected', 'true')
   await expect(tile(page, '收盘一览')).toContainText('昨涨停今天')

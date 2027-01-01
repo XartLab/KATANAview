@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* 「主线」：夜里的驾驶舱。整页一个台面，界面是灰的，只有行情发光；光跟着时间线走。 */
+/* 「主线」：夜里的驾驶舱。整页一个台面，界面是灰的，颜色只给行情。 */
 .kc-ml {
   --lit: var(--pnl-up);
   --hot: color-mix(in srgb, var(--pnl-up) 55%, var(--ink-100));
@@ -36,19 +36,6 @@
 .kc-ml-empty {
   margin: auto;
   color: var(--ink-300);
-}
-
-/* 光：跟着时间线的一团，很淡。 */
-.kc-ml::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    640px 236px at calc(var(--left) + var(--now)) 236px,
-    color-mix(in srgb, var(--lit) 13%, transparent),
-    transparent
-  );
-  pointer-events: none;
 }
 
 .kc-ml-head {
@@ -140,7 +127,6 @@
 }
 .kc-ml-river circle {
   fill: var(--ink-100);
-  filter: drop-shadow(0 0 8px var(--lit));
 }
 .kc-ml-river i {
   position: absolute;
@@ -254,7 +240,6 @@
 .kc-ml-row[data-high] .kc-ml-trail i[data-sealed] {
   height: 6px;
   background-image: linear-gradient(90deg, color-mix(in srgb, var(--lit) 16%, transparent), var(--hot));
-  box-shadow: 0 0 14px color-mix(in srgb, var(--lit) 28%, transparent);
 }
 .kc-ml-row:hover .kc-ml-trail i[data-sealed] {
   filter: brightness(1.35);
@@ -329,6 +314,11 @@
     no-repeat;
   cursor: ew-resize;
   touch-action: none;
+}
+
+/* 按键盘走时间：立刻到位，不等动画。 */
+.kc-ml[data-hand] :is(.kc-ml-theme, .kc-ml-row) {
+  transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

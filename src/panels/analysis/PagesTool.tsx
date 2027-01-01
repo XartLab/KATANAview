@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Tabs, TabsList, TabsTrigger } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import { Moon, Sun, Sunrise, type LucideIcon } from 'lucide-react'
+import { AudioLines, Moon, Sun, Sunrise, type LucideIcon } from 'lucide-react'
 import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { applyBoardAction, boardText, pageName, parseBoard } from '../../analysis/board'
 import { isBoardPanel } from '../../analysis/board'
@@ -12,7 +12,7 @@ import { MASTHEAD_INDICES, useIndexLines } from './use-index-lines'
 // 看板自己的那几样放进面板工具条（#3124）：换页、三个指数。原来日期、换页、题材、指标各占一行，叠了四层；
 // 工具条右边一直空着，放得下。换页跟别的布局改动一样经 ctx.dispatch 存进设置，页名按模板取（pageName），随界面语言变。
 
-const ICONS: Readonly<Record<string, LucideIcon>> = { pre: Sunrise, live: Sun, after: Moon }
+const ICONS: Readonly<Record<string, LucideIcon>> = { pre: Sunrise, main: AudioLines, live: Sun, after: Moon }
 
 export const pagedBoard = (ctx: PanelContext) => {
   const board = isBoardPanel(ctx.settings) ? parseBoard(ctx.settings.board) : null

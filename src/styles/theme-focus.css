@@ -52,8 +52,9 @@
   bottom: 0;
   left: 0;
   width: var(--strength);
-  height: 2px;
+  height: 1px;
   background: var(--ink-300);
+  opacity: 0.4;
 }
 .kc-theme-strip-list > button[data-tone='up']::after {
   background: var(--pnl-up);
@@ -192,6 +193,26 @@
 }
 
 /* 网格和股票栏放在一起的那一块。推窄时网格让出股票栏的宽；窗口窄时股票栏盖在右边的格子上。 */
+.is-desk {
+  /* 现代化的皮肤只在这里改：三页看板和股票栏一起变。平时的字不加粗，没有胶囊，不画框线。 */
+  --text-data: 400 12px/16px;
+}
+.is-desk :is(.k-pill, .k-cn-chip, .k-ladder-status, .k-news-symbol, .kc-an-badge, .kc-ns-chip, .kc-ev-tier) {
+  padding-inline: 0;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+.is-desk :is(.k-pulse, .k-sentiment, .k-theme-card) {
+  background: none;
+}
+.is-desk :is(.k-theme-cell, .kc-an-slot, .kc-rh-span, .kc-tl-row) {
+  border-color: transparent;
+}
+.is-desk :is(.k-pill, .kc-ns-chip)[aria-pressed='true'] {
+  color: var(--ink-100);
+  font-weight: 600;
+}
 .kc-board-stage {
   /* 分区靠明暗：台面最暗，旁边那一栏亮一点，不画线。 */
   --kc-desk-raised: color-mix(in srgb, var(--ink-100) 5%, var(--bg-100));
