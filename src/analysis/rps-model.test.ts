@@ -250,7 +250,7 @@ describe('悬停卡', () => {
     expect(sessionMinute(at('09:25'))).toBeNull()
     const bar = (time: number, close: number) => ({ time, open: close, high: close, low: close, close, volume: 1 })
     const daily = [bar(Date.parse('2026-12-03T00:00:00+08:00'), 10), bar(Date.parse('2026-12-04T00:00:00+08:00'), 11)]
-    const minutes = [bar(at('09:25'), 10.5), bar(at('09:30'), 10.5), bar(at('15:00'), 11)]
+    const minutes = [bar(at('09:24'), 10.5), bar(at('09:29'), 10.5), bar(at('14:59'), 11)]
     const shape = intradayShape(minutes, daily, 240, 40)
     expect(shape).toMatchObject({ date: '2026-12-04', last: 11, tone: 'up', baseline: 20 })
     expect(shape.change).toBeCloseTo(10)

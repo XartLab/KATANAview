@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { AccountRiskView, Limit } from '../../execution/risk'
-import { countdown, currentText, isEstimate, limitRows, limitText } from './loss-limits-model'
+import { countdown, currentText, isEstimate, limitRows, limitText, todayText } from './loss-limits-model'
 
 const account = { currency: 'USDT' }
 const limit = (patch: Partial<Limit>): Limit => ({
@@ -57,5 +57,60 @@ describe('亏损限额的字', () => {
     expect(countdown(24 * 3600_000)).toBe('24:00:00')
     expect(countdown(1)).toBe('00:00:01')
     expect(countdown(-5000)).toBe('00:00:00')
+  })
+
+  it('todayText：标出非 0 点起点、兜底缺失原因与「其他」差额', () => {
+    const view = (today: Partial<AccountRiskView['evaluation']['today']>) =>
+      ({
+        evaluation: {
+          today: {
+            pnl: '-100',
+            currency: 'USDT',
+            basis: 'equity',
+            baselineTime: Date.UTC(2026, 9, 1, 8, 30),
+            baselineFromMidnight: false,
+            realized: '-60',
+            floating: '-30',
+            fees: '0',
+            funding: '0',
+            fundingReceived: '0',
+            fundingPaid: '0',
+            other: '-10',
+            missing: [],
+            tradeCount: 2,
+            missingPrices: 0,
+            otherCurrency: 0,
+            ...today,
+          },
+        },
+      }) as unknown as AccountRiskView
+
+    const late = todayText(view({}), account)
+    expect(late).toContain('从 ')
+    expect(late).toContain(' 算起')
+    expect(late).toContain('其他')
+
+    const fallback = todayText(
+      view({
+        basis: 'fallback',
+        baselineTime: null,
+        other: '0',
+        missing: [
+          'noEquity',
+          'lateBaseline',
+          'staleEquity',
+          'transfersUnsynced',
+          'fundingUnsynced',
+          'equityCurrencyMismatch',
+        ],
+      }),
+      account,
+    )
+    expect(fallback).toContain('缺实时权益')
+    expect(fallback).toContain('今日起点晚于 0 点')
+    expect(fallback).toContain('权益读数已过期')
+    expect(fallback).toContain('转账未同步')
+    expect(fallback).toContain('资金费未同步')
+    expect(fallback).toContain('权益币种无法换算')
   })
 })

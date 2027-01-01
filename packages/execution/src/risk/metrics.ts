@@ -1,97 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
-  type PositionRow,
   type JournalRow,
   type Account,
-  type InstrumentSpec,
   type Order,
   type Trade,
   type BookLeaf,
-  type Prices,
-  dayKey,
-  type Clock,
+  type DayWindow,
+  dayWindow,
   resultOf,
   exitLegOf,
   dec,
   ZERO,
   type Dec,
-  unrealizedPnl,
-  pnlCurrency,
 } from '@katanaview/ledger'
 
 // 各项限额的当前值（决策记录 0021）：纯函数，输入是台账读出来的行、持仓、委托、成交和调用方给的价格与时钟。
-// 敞口复用仓位簿的叶行（src/portfolio），盈亏复用交易日志的行（ledger/journal.ts 的 resultOf）；不另算一套。
-// 当前值用实时 mark 算，所以都是「估算」（portfolio.md §1）。
+// 今日盈亏已收口到 @katanaview/ledger 的 computeDailyPnl（#3755）；敞口复用仓位簿的叶行，不另算一套。
 
-export type DayWindow = { key: string; start: number; end: number }
-
-/** time 所在的那一天（按时钟的日历），[start, end) 毫秒。日界线 v1 固定为时钟的 0 点（决策记录 0021）。 */
-export function dayWindow(clock: Clock, time: number): DayWindow {
-  const parts = clock.parts(time)
-  return {
-    key: dayKey(parts),
-    start: clock.midnight(parts.year, parts.month, parts.day),
-    end: clock.midnight(parts.year, parts.month, parts.day + 1),
-  }
-}
-
-export type DailyPnl = {
-  /** 今日已平净盈亏（含同币种手续费）。 */
-  realized: Dec
-  /** 今日新开仓位的浮动盈亏；隔夜仓位的浮动不计（台账没有日初的价格，决策记录 0021）。 */
-  floating: Dec
-  /** 今日新开仓位还没随平仓算掉的开仓手续费（同币种）；平掉的那一份在 realized 里，不重复。 */
-  openFees: Dec
-  /** realized + floating − openFees。 */
-  total: Dec
-  /** 有今日新开仓位没有行情，浮动没算进去的个数。 */
-  missingPrices: number
-  /** 币种不是账户币种、没有算进去的行 / 仓位个数（没有汇率，不换算，决策记录 0005）。 */
-  otherCurrency: number
-}
-
-export function dailyPnl(input: {
-  account: Account
-  rows: readonly JournalRow[]
-  positions: readonly PositionRow[]
-  specs: ReadonlyMap<string, InstrumentSpec>
-  prices: Prices
-  window: DayWindow
-}): DailyPnl {
-  const { account, window } = input
-  let realized = ZERO
-  let floating = ZERO
-  let openFees = ZERO
-  let missingPrices = 0
-  let otherCurrency = 0
-  for (const row of input.rows) {
-    if (row.accountId !== account.id || row.closeTime < window.start || row.closeTime >= window.end) continue
-    const result = resultOf(row)
-    if (!result) continue
-    if (row.pnlCurrency !== account.currency) otherCurrency += 1
-    else realized = realized.plus(result.net)
-  }
-  for (const position of input.positions) {
-    if (position.accountId !== account.id) continue
-    const lots = position.lots.filter((lot) => lot.time >= window.start && lot.time < window.end)
-    if (lots.length === 0) continue
-    const spec = input.specs.get(position.instrument)
-    const last = input.prices.get(position.instrument)
-    // 手续费成交时就花掉了，没有行情也算；盈亏不是账户币种的跟平仓以后一样整个不算（下面计数）
-    if (spec && pnlCurrency(spec) === account.currency)
-      for (const fee of lots.flatMap((lot) => lot.fees ?? []))
-        if (fee.currency === account.currency) openFees = openFees.plus(dec(fee.amount))
-    if (!spec || last === undefined) {
-      missingPrices += 1
-      continue
-    }
-    const money = unrealizedPnl({ qty: position.qty, avgPrice: position.avgPrice, lots }, spec, last)
-    if (!money) continue
-    if (money.currency !== account.currency) otherCurrency += 1
-    else floating = floating.plus(dec(money.amount))
-  }
-  return { realized, floating, openFees, total: realized.plus(floating).minus(openFees), missingPrices, otherCurrency }
-}
+export { dayWindow, type DayWindow }
 
 /** 今日连续亏损的平仓笔数（末尾那一段）：一次平仓算一笔，亏损要达到阈值才算一次亏，小亏、盈利、平局都断开。 */
 export function consecutiveLosses(

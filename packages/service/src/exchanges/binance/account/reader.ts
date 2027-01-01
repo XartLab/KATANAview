@@ -6,13 +6,11 @@
 //   现货：没有这样的流水，问手上有余额的币和常见计价币配成的、推送里见过的、台账里下过单的。
 //   断开期间在别处买进又全部卖掉、台账里从来没有过的现货品种，币安没有办法查出来，这种补不到。
 import { BINANCE_RULES } from '../rules.ts'
-import type { AccountConfig, AccountFill, AccountOrder, AccountState } from '@katanaview/market/wire/account'
-import { isLiveOrder } from '@katanaview/market/wire/account'
+import type { AccountConfig, AccountOrder } from '@katanaview/market/wire/account'
 import type { ReportedAlgo, ReportedCashflow } from '@katanaview/execution'
 import type {
   AccountRead,
   ExchangeEnv,
-  FillsRead,
   KnownInstruments,
   TransferChannel,
   TransferSyncResult,
@@ -20,53 +18,37 @@ import type {
 import type { OpenInLedger } from '../../account-sink.ts'
 import { ExchangeError } from '../../exchange-error.ts'
 import { runInBackground } from '../../../priority.ts'
-import { parseRef, type BinanceProduct } from '../symbols.ts'
+import { parseRef } from '../symbols.ts'
 import type { ClientIds } from './client-ids.ts'
 import {
-  balancesOf,
   binanceTransferTypes,
-  fillOf,
   isConditional,
   isOurs,
-  orderIdOf,
   orderOf,
   pendingBinanceDeposit,
   pendingBinanceTransfer,
   pendingBinanceWithdraw,
   perpOrder,
-  positionsOf,
   rawIdOf,
-  refFrom,
   reportedBinanceDeposit,
   reportedBinanceTransfer,
   reportedBinanceWithdraw,
-  reportedFundingIncome,
   spotOrder,
   type AlgoRaw,
   type DepositHistoryRaw,
-  type FundingIncomeRaw,
   type PendingBinanceTransfer,
-  type PerpAccountRaw,
   type PerpOrderRaw,
-  type PerpPositionRaw,
-  type PerpTradeRaw,
   type SpotAccountRaw,
   type SpotOrderRaw,
-  type SpotTradeRaw,
-  type SymbolConfigRaw,
   type UniversalTransferRaw,
   type WithdrawHistoryRaw,
 } from './mapping.ts'
+import { createFillsReader, type BinanceNamed } from './reader-fills.ts'
 import { TIMEOUT_MS, type PrivateRest } from './rest.ts'
 import type { SurplusOrder } from './trade.ts'
 
 const DAY = 86_400_000
-/** 合约成交一次最多问 7 天，手续费流水只有近 3 个月；现货成交一次最多问 24 小时（各接口文档）。 */
-const PERP_WINDOW_MS = 7 * DAY
-const SPOT_WINDOW_MS = DAY
 const HISTORY_MS = 89 * DAY
-/** 第一次连上成交往回读这么久（合约成交一次能问到的最长一段）。 */
-const FIRST_MS = PERP_WINDOW_MS
 /**
  * 资金费与充提划转首次全量回补窗口（89 天）：
  * 与 OKX bills-archive 首次回补近 3 个月保持一致；
@@ -83,14 +65,10 @@ const ALL_TRANSFER_CHANNELS: readonly TransferChannel[] = ['deposit', 'withdraw'
 const PAGE = 1000
 /** 一个品种的历史委托：别处下的只留最近这么多（同 OKX 的历史委托一页），我们下的全留。 */
 const OTHERS_KEEP = 100
-/** 现货配对用的计价币：币安成交额最大的几种，加上手上有余额的。 */
-const QUOTES = ['USDT', 'USDC', 'FDUSD', 'BTC', 'ETH', 'BNB']
-
 /** 下单从发出去到在币安查得到，最多隔这么久：请求的超时加上币安还会收它的时限。比这新的单查不到不算没了。 */
 const NEW_MS = TIMEOUT_MS + BINANCE_RULES.live.landsMs
 
-type Income = { symbol: string; time: number }
-type Named = { product: BinanceProduct; symbol: string }
+type Named = BinanceNamed
 
 export type AccountReader = ReturnType<typeof createReader>
 
@@ -152,22 +130,6 @@ export function createReader(options: {
         : /*i18n*/ { id: 'service.binance.account.oneWay', message: '单向持仓' },
       permissions: ['read_only', ...(canTrade ? ['trade'] : []), ...(withdraw ? ['withdraw'] : [])],
       demo: env === 'demo',
-    }
-  }
-
-  // ---- 余额、持仓 ----
-
-  async function funds(): Promise<Pick<AccountRead, 'equityUsd' | 'balances' | 'positions'>> {
-    const [wallet, prices, margin, rows, configs] = await Promise.all([
-      spot.call<SpotAccountRaw>('GET', '/api/v3/account', { omitZeroBalances: true }),
-      spot.call<{ symbol: string; price: string }[]>('GET', '/api/v3/ticker/price', {}),
-      hasPerp ? perp.call<PerpAccountRaw>('GET', '/fapi/v3/account', {}) : null,
-      hasPerp ? perp.call<PerpPositionRaw[]>('GET', '/fapi/v3/positionRisk', {}) : [],
-      hasPerp ? perp.call<SymbolConfigRaw[]>('GET', '/fapi/v1/symbolConfig', {}) : [],
-    ])
-    return {
-      ...balancesOf(wallet, margin, new Map(prices.map((item) => [item.symbol, Number(item.price)])), now()),
-      positions: margin ? positionsOf(rows, margin, configs) : [],
     }
   }
 
@@ -352,125 +314,6 @@ export function createReader(options: {
     ]
   }
 
-  // ---- 成交 ----
-
-  /** 一段时间里的全部成交：一窗一窗问，一窗装不下的按成交号往后翻。 */
-  async function trades<T extends { id: number; time: number }>(
-    load: (params: Record<string, number>) => Promise<T[]>,
-    from: number,
-    until: number,
-    window: number,
-  ): Promise<T[]> {
-    const found = new Map<number, T>()
-    let start = from
-    while (start <= until) {
-      const end = Math.min(start + window - 1, until)
-      let batch = await load({ startTime: start, endTime: end, limit: PAGE })
-      for (const row of batch) found.set(row.id, row)
-      let last = end
-      while (batch.length === PAGE) {
-        const tail = batch.reduce((most, row) => (row.id > most.id ? row : most))
-        last = Math.max(last, tail.time)
-        if (tail.time > until) break
-        batch = await load({ fromId: tail.id + 1, limit: PAGE })
-        for (const row of batch) found.set(row.id, row)
-      }
-      start = last + 1
-    }
-    return [...found.values()].filter((row) => row.time >= from)
-  }
-  type Trade = { product: BinanceProduct; raw: SpotTradeRaw | PerpTradeRaw; side: string; maker: boolean }
-  async function perpTrades(symbol: string, from: number, until: number): Promise<Trade[]> {
-    const rows = await trades<PerpTradeRaw>(
-      (params) => perp.call('GET', '/fapi/v1/userTrades', { symbol, ...params }),
-      from,
-      until,
-      PERP_WINDOW_MS,
-    )
-    return rows.map((raw) => ({ product: 'perp', raw, side: raw.side, maker: raw.maker }))
-  }
-  async function spotTrades(symbol: string, from: number, until: number): Promise<Trade[]> {
-    const load = (params: Record<string, number>) =>
-      spot.call<SpotTradeRaw[]>('GET', '/api/v3/myTrades', { symbol, ...params })
-    // 不带时间是最近的 1000 笔：多半一次就够，不用一天一天地问
-    const latest = await load({ limit: PAGE })
-    const whole = latest.length < PAGE || latest.some((row) => row.time < from)
-    const rows = whole ? latest.filter((row) => row.time >= from) : await trades(load, from, until, SPOT_WINDOW_MS)
-    return rows.map((raw) => ({
-      product: 'spot',
-      raw,
-      side: raw.isBuyer ? 'BUY' : 'SELL',
-      maker: raw.isMaker,
-    }))
-  }
-
-  async function candidates(from: number, state: AccountState, heard: readonly string[], known: KnownInstruments) {
-    const refs = new Set<string>([
-      ...known.all,
-      ...heard.map((key) => key.slice(0, key.lastIndexOf(':'))),
-      ...state.orders.flatMap((order) => order.ref ?? []),
-      ...state.positions.flatMap((position) => position.ref ?? []),
-    ])
-    if (hasPerp) {
-      let start = from
-      for (;;) {
-        const rows = await perp.call<Income[]>('GET', '/fapi/v1/income', {
-          incomeType: 'COMMISSION',
-          startTime: start,
-          endTime: now(),
-          limit: PAGE,
-        })
-        for (const row of rows) {
-          const ref = refFrom('perp', row.symbol)
-          if (ref) refs.add(ref)
-        }
-        const last = rows.reduce((most, row) => Math.max(most, row.time), 0)
-        if (rows.length < PAGE || last <= start) break
-        start = last
-      }
-    }
-    const listed = await options.spotSymbols()
-    const held = state.balances.filter((item) => item.equity !== 0).map((item) => item.ccy)
-    for (const base of held)
-      for (const quote of new Set([...QUOTES, ...held])) {
-        const ref = listed.has(base + quote) ? refFrom('spot', base + quote) : null
-        if (ref) refs.add(ref)
-      }
-    return [...refs].map(parseRef).filter((item) => item !== null && (hasPerp || item.product === 'spot')) as Named[]
-  }
-
-  /** 读取一段时间内的币安合约资金费流水（GET /fapi/v1/income?incomeType=FUNDING_FEE），按 tranId 去重。 */
-  async function funding(from: number, until = now()): Promise<ReportedCashflow[]> {
-    if (!hasPerp) return []
-    const found = new Map<string, ReportedCashflow>()
-    let start = Math.max(0, from)
-    for (;;) {
-      const rows = await perp.call<FundingIncomeRaw[]>('GET', '/fapi/v1/income', {
-        incomeType: 'FUNDING_FEE',
-        startTime: start,
-        endTime: until,
-        limit: PAGE,
-      })
-      for (const row of rows) {
-        const mapped = reportedFundingIncome(row)
-        if (mapped) found.set(mapped.dedupeKey, mapped)
-        else if (row.incomeType === 'FUNDING_FEE' && Number(row.income) !== 0)
-          log?.(`跳过无法映射的币安资金费流水（tranId=${String(row.tranId)}，symbol=${row.symbol}）`)
-      }
-      const last = rows.reduce((most, row) => Math.max(most, row.time), 0)
-      if (rows.length < PAGE || last <= start) break
-      start = last
-    }
-    return [...found.values()].sort((a, b) => a.time - b.time)
-  }
-
-  const fundingHistory = (since: number | null) =>
-    runInBackground(() => {
-      const readAt = now()
-      const from = Math.max(readAt - HISTORY_MS, since ?? readAt - CASHFLOW_FIRST_MS)
-      return funding(from, readAt)
-    })
-
   /** 仍在途（未到达终态）的币安充提与划转：key -> { kind, submittedAt }，只在对应子通道重查确认离开在途后才清除。 */
   const pendingTransfers = new Map<string, PendingBinanceTransfer>()
 
@@ -620,70 +463,16 @@ export function createReader(options: {
       return transfers(from, readAt, input.channels)
     })
 
-  const fills = (input: Parameters<typeof readFills>[0]) => runInBackground(() => readFills(input))
-  async function readFills(input: {
-    since: number | null
-    state: AccountState
-    heard: readonly string[]
-    known: KnownInstruments
-  }): Promise<FillsRead> {
-    const readAt = now()
-    const edge = readAt - HISTORY_MS
-    const from = Math.max(edge, input.since ?? readAt - FIRST_MS)
-    const names = await candidates(from, input.state, input.heard, input.known)
-    const found = await Promise.all(
-      names.map(async (name) => {
-        const load = name.product === 'spot' ? spotTrades : perpTrades
-        const [rows, past] = await Promise.all([listed(load(name.symbol, from, readAt)), history(name)])
-        return { rows, past: past.map(({ order }) => order) }
-      }),
-    )
-    const feeUnknown = new Set<string>()
-    const orderOfId = new Map(found.flatMap(({ past }) => past.map((order) => [order.id, order] as const)))
-    let unreadable = 0
-    let contractUnreadable = false
-    const list: AccountFill[] = []
-    for (const { product, raw, side, maker } of found.flatMap(({ rows }) => rows)) {
-      const order = orderOfId.get(orderIdOf(product, raw.symbol, raw.orderId))
-      const fill = fillOf({
-        product,
-        symbol: raw.symbol,
-        id: raw.id,
-        orderId: raw.orderId,
-        clientId: order?.clientId ?? '',
-        side,
-        price: raw.price,
-        qty: raw.qty,
-        commission: raw.commission,
-        commissionAsset: raw.commissionAsset,
-        maker,
-        external: order?.external ?? true,
-        time: raw.time,
-      })
-      if (!(fill.price > 0) || !(fill.size > 0) || !(fill.time > 0)) {
-        unreadable += 1
-        contractUnreadable ||= product === 'perp'
-        continue
-      }
-      if (raw.commission === undefined || !raw.commissionAsset) feeUnknown.add(fill.id)
-      list.push(fill)
-    }
-    list.sort((a, b) => a.time - b.time)
-    return {
-      fills: list,
-      feeUnknown,
-      unreadable,
-      contractUnreadable,
-      readAt,
-      stop: 'end',
-      from,
-      edge,
-      endpoint: 'GET /fapi/v1/userTrades, /api/v3/myTrades',
-      orders: [...orderOfId.values()].filter(
-        (order) => !isLiveOrder(order) && order.filled > 0 && order.createdAt >= from,
-      ),
-    }
-  }
+  const { funds, fills, funding, fundingHistory } = createFillsReader({
+    spot,
+    perp,
+    hasPerp: () => hasPerp,
+    spotSymbols: options.spotSymbols,
+    now,
+    listed,
+    history,
+    log,
+  })
 
   return {
     config,

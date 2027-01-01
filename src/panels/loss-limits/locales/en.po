@@ -69,6 +69,10 @@ msgstr "Loss threshold"
 msgid "亏损限额"
 msgstr "Loss limits"
 
+#: src/panels/loss-limits/LossLimitsBody.tsx
+msgid "今日盈亏 = 现在权益 − 今日 0 点权益 − 今日净转入（资金费收付相抵，分项差额计入「其他」）；日亏限额用同一口径再扣掉今日收到的资金费（收到的资金费不抵亏损，付出的计入亏损）。权益不可得时退回分项重算并与可算权益差取更严，缺项会标明；敞口按标记价算，标「估算」"
+msgstr "Today's P&L = current equity - 00:00 equity - today's net transfers (funding netted; breakdown residual shown as Other). Daily loss uses the same basis minus today's received funding (received funding does not offset losses; paid funding counts toward losses). When equity is unavailable, it falls back to component sum and takes the stricter loss against any partial equity delta, labeling missing items; exposure uses mark price and is marked estimate."
+
 #: src/panels/loss-limits/LimitDialog.tsx
 msgid "会加仓的新单会马上被拒。"
 msgstr "New orders that would add to a position are rejected right away."
@@ -211,10 +215,6 @@ msgstr "Rejects orders that open, add to or reverse a position; closing, reducin
 #: src/panels/loss-limits/HistoryDialog.tsx
 msgid "无需解除"
 msgstr "No release needed"
-
-#: src/panels/loss-limits/LossLimitsBody.tsx
-msgid "日亏 = 今日已平净盈亏（含手续费）+ 今日新开仓位的浮动和开仓手续费；不含隔夜仓位的。日亏的浮动按标记价和最新价里亏得多的算，敞口按标记价算，标「估算」"
-msgstr ""
 
 #: src/panels/loss-limits/HistoryDialog.tsx
 msgid "时间"

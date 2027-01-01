@@ -201,7 +201,7 @@ export type VenueMeta = {
   transferCheckedTo?: number
   /** 转入转出分页回补未完成时的断点游标：与本轮流水同一事务落盘，断开或重启后接着翻。可选字段、不升格式版本。 */
   transferCursor?: VenueFundingCursor
-  /** 转入转出接口权限不足或暂时不可读（如币安 -2015）：账户保持连接，不按缺漏流水误锁日亏，待接口恢复后清掉。可选字段、不升格式版本。 */
+  /** 转入转出接口权限不足或暂时不可读（如币安 -2015、在途充提或推送补读未完成）：账户保持连接，不按缺漏流水误锁日亏，待恢复并写齐后清掉。可选字段、不升格式版本。 */
   transferUnread?: boolean
 }
 
@@ -373,7 +373,18 @@ export type SliceMethod =
   | { kind: 'pullback' | 'close_chase'; offsetMode: 'ticks' | 'price' | 'percent'; offset: string }
 /** 本机模拟的算法单正挂着的这一片，重启时从这里接回。交易所的子单是台账里单独的委托，不在这里。 */
 export type SlicePiece = { no: number; qty: string; price: string; filledQty: string; open: boolean }
+export type SliceRsi = {
+  previous?: number
+  bucket: number
+  close: number
+  gain: number
+  loss: number
+  count: number
+  last?: number
+}
 export type SliceRun = {
+  /** 按触发条件的下标保存，重启后对象引用会变。 */
+  rsi?: Record<number, SliceRsi>
   piece?: SlicePiece
   initialBest?: string
   method: SliceMethod

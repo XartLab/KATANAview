@@ -708,6 +708,18 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
             const fresh = result.cashflows.filter((item) => !transferSeen.has(item.dedupeKey))
             for (const item of fresh) transferSeen.add(item.dedupeKey)
 
+            const expectedAt = transferExpectedAt
+            const matched =
+              expectedAt === null ||
+              fresh.some((item) => !full || item.time >= expectedAt - TRANSFER_MATCH_SLACK_MS) ||
+              result.earliestPendingAt !== null
+            const retryEmpty = expectedAt !== null && !matched && transferEmptyTries < TRANSFER_EMPTY_RETRIES
+            const transferUnread =
+              result.earliestPendingAt !== null ||
+              retryEmpty ||
+              transferAgain ||
+              transferFullNeeded ||
+              transferHintChannels.size > 0
             let targetTo: number | undefined
             if (transferHeldFullTo !== null) {
               if (result.earliestPendingAt !== null) {
@@ -719,7 +731,7 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
             }
             const transfer: { checkedTo?: number; cursor?: null; unread: boolean } = {
               ...(targetTo !== undefined && targetTo > 0 ? { checkedTo: targetTo, cursor: null } : {}),
-              unread: false,
+              unread: transferUnread,
             }
             sink.update(identity, {
               orders: [],
@@ -739,19 +751,17 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
               continue
             }
 
-            const expectedAt = transferExpectedAt
             if (expectedAt !== null) {
-              const matched =
-                fresh.some((item) => !full || item.time >= expectedAt - TRANSFER_MATCH_SLACK_MS) ||
-                result.earliestPendingAt !== null
               if (matched) {
-                transferExpectedAt = null
-                transferEmptyTries = 0
-              } else if (transferEmptyTries < TRANSFER_EMPTY_RETRIES) {
+                if (transferExpectedAt === expectedAt) {
+                  transferExpectedAt = null
+                  transferEmptyTries = 0
+                }
+              } else if (retryEmpty) {
                 if (!full) for (const channel of channels) transferHintChannels.add(channel)
                 await pauseTransfer(retryMs(transferEmptyTries++))
                 continue
-              } else {
+              } else if (transferExpectedAt === expectedAt) {
                 transferExpectedAt = null
                 transferEmptyTries = 0
               }
@@ -888,6 +898,15 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
         for (const channel of push.channels) transferHintChannels.add(channel)
         transferExpectedAt = transferExpectedAt === null ? push.at : Math.max(transferExpectedAt, push.at)
         transferEmptyTries = 0
+        if (sink && state.config && reported) {
+          sink.update(identityOf(state.config.uid, record.env), {
+            orders: [],
+            fills: [],
+            transfer: { unread: true },
+            hedge: isHedge(state.config),
+            balances: null,
+          })
+        }
         if (link === 'live' && !loading) void syncTransfers()
         else transferAgain = true
         return

@@ -75,10 +75,16 @@ it('窄栏先看列表，打开报告可导出、可返回，宽栏同时显示�
     await expectPage(article).toContainText('乙的正文')
     await page.getByRole('button', { name: '导出' }).click()
     const pending = page.waitForEvent('download')
-    await page.getByRole('menuitem', { name: /下载/ }).click()
+    await page.getByRole('menuitem', { name: '下载 .md', exact: true }).click()
     const download = await pending
     expectPage(download.suggestedFilename()).toBe('乙.md')
     expectPage(await readFile(await download.path(), 'utf8')).toBe('乙的正文')
+    await page.getByRole('button', { name: '导出' }).click()
+    const htmlPending = page.waitForEvent('download')
+    await page.getByRole('menuitem', { name: '下载 .html', exact: true }).click()
+    const html = await htmlPending
+    expectPage(html.suggestedFilename()).toMatch(/^乙-\d+\.html$/)
+    expectPage(await readFile(await html.path(), 'utf8')).toContain('乙的正文')
     const back = page.getByRole('button', { name: '返回列表' })
     await back.click()
     await expectPage(item).toBeVisible()

@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: Manage symbol notes from watchlist rows without covering symbol details.
+time: 2027-01-01T15:41:59.7823295+08:00

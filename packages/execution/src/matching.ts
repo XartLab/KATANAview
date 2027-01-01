@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { RawPrint } from './types.ts'
-import { D, ZERO, dec, type Dec, type OrderType, type Side, floorLot } from '@katanaview/ledger'
+import { D, ZERO, dec, type Dec, type OrderType, type Side } from '@katanaview/ledger'
+import { barPath, barPoints, freshLegs, MarketVolume, type BarPrint, type PathLeg } from './matching-bar.ts'
 import { at } from './at.ts'
 
 // 回放撮合的规则（纯函数，决策记录 0016）：有逐笔的区间用回放到的真实逐笔成交撮合，不按 K 线的开高低收猜；
@@ -106,38 +107,6 @@ export function roleOf(
   if (against === null) return undefined
   const beyond = side === 'buy' ? limit.gt(against) : limit.lt(against)
   return beyond || (quote !== null && limit.eq(quote)) ? 'taker' : 'maker'
-}
-
-/** 一笔成交或一个 K 线路径点的量。模拟账户共用行情，各自消费；回放只有一个账户。 */
-export class MarketVolume {
-  #accounts?: Map<string, Dec>
-  #left: Dec | null
-  available(account: string) {
-    return this.#accounts?.get(account) ?? this.#left
-  }
-
-  constructor(amount: Dec | null) {
-    this.#left = amount
-  }
-
-  /**
-   * 普通单和强平都从这里取量。只有独立标记价没有成交量（null），沿用按需强平的口径，显式 0 不能成交。
-   * 网关可能拒单或只平掉旧仓，按回调返回的实成量扣。preview 只查询，不消费。
-   */
-  take(want: Dec, step: Dec, account = '', execute?: ((qty: Dec) => Dec) | 'preview'): Dec {
-    const left = this.available(account)
-    const qty = floorLot(left !== null && left.lt(want) ? left : want, step)
-    if (qty.lte(0)) return ZERO
-    if (execute === 'preview') return qty
-    const filled = execute ? execute(qty) : qty
-    if (left !== null && filled.gt(0)) {
-      if (account) {
-        this.#accounts ??= new Map()
-        this.#accounts.set(account, left.minus(filled))
-      } else this.#left = left.minus(filled)
-    }
-    return filled
-  }
 }
 
 /**
@@ -284,35 +253,7 @@ export function matchPrint(
 //  B9. 一个路径点一个路径点地撮合（barMatcher）：strategy-sim 在两个点之间换委托（进场成交以后才挂的止损止盈只能用后面的点和剩下的量，
 //      #3041 审阅），也在这里判强平（价格走到哪、成交以后账上剩多少，#3219）。matchBar 是整根走完的写法。
 
-/** 一根已收盘的最细 K 线：time 开盘时刻，end 收盘时刻（不含）。 */
-export type BarPrint = { time: number; end: number; open: Dec; high: Dec; low: Dec; close: Dec; volume: Dec }
-
-export type PathLeg = { leg: 'O' | 'H' | 'L' | 'C'; time: number; price: Dec; amount: Dec; volume: MarketVolume }
-
-/** 一根 K 线的估算路径：四个点，时刻都在这一根里、严格递增，量平分（余数给收盘点）。 */
-export function barPath(bar: BarPrint): PathLeg[] {
-  const highFirst = bar.high.minus(bar.open).lt(bar.open.minus(bar.low))
-  const span = bar.end - bar.time
-  const share = bar.volume.div(4).decimalPlaces(18, D.ROUND_DOWN)
-  const last = bar.volume.minus(share.times(3))
-  const first = highFirst ? ('H' as const) : ('L' as const)
-  const second = highFirst ? ('L' as const) : ('H' as const)
-  const priceOf = (leg: 'H' | 'L') => (leg === 'H' ? bar.high : bar.low)
-  const point = (leg: PathLeg['leg'], time: number, price: Dec, amount: Dec): PathLeg => ({
-    leg,
-    time,
-    price,
-    amount,
-    volume: new MarketVolume(amount),
-  })
-  return [
-    point('O', bar.time, bar.open, share),
-    point(first, bar.time + Math.floor(span / 3), priceOf(first), share),
-    point(second, bar.time + Math.floor((2 * span) / 3), priceOf(second), share),
-    point('C', bar.end - 1, bar.close, last),
-  ]
-}
-
+export { barPath, barPoints, freshLegs, MarketVolume, type BarPrint, type PathLeg }
 const isStop = (order: EngineOrder) => order.type === 'stop' || order.type === 'stop_limit'
 
 /** 价格在 [from, to] 这一段里有没有穿过 limit（买：低于；卖：高于），touch 时等于也算。 */
@@ -348,7 +289,8 @@ export function barMatcher(bar: BarPrint, rules: MatchRules, legs = barPath(bar)
     orders: readonly EngineOrder[],
     rivals: (order: EngineOrder) => readonly EngineOrder[] = () => [],
   ): EngineOrder[] => {
-    const active = orders.filter((order) => bar.time >= order.activeFrom && remaining(order).gt(0))
+    const active = orders.filter((order) => bar.time >= order.activeFrom && order.qty.gt(order.filled))
+    if (active.length === 0 || (active.length === 1 && active[0]!.type !== 'limit')) return active
     // B6：互斥的止损这一根会到价，而止盈这一根也会到价：止盈这一根不参与。
     const deferred = new Set(
       active
@@ -375,13 +317,15 @@ export function barMatcher(bar: BarPrint, rules: MatchRules, legs = barPath(bar)
     const leg = at(legs, k)
     const from = k === 0 ? leg.price : at(legs, k - 1).price
     const to = leg.price
-    // B8：额度在这个路径点开始时取一次。
-    const caps = new Map(queue.map((order) => [order.id, room(order)]))
-    for (const order of queue) {
-      const left = remaining(order)
-      if (left.lte(0)) continue
-      const cap = D.min(caps.get(order.id)!, room(order))
+    // B8：多张单先一起取额度，轮到各自成交时只能缩小。单张单没有别的成交影响额度。
+    const caps = queue.length > 1 ? queue.map((order) => room(order)) : null
+    for (let i = 0; i < queue.length; i++) {
+      const order = at(queue, i)
+      if (order.filled.gte(order.qty)) continue
+      const now = room(order)
+      const cap = caps && at(caps, i).lt(now) ? at(caps, i) : now
       if (cap.lte(0)) continue
+      const left = order.filled.isZero() ? order.qty : remaining(order)
       const buy = order.side === 'buy'
 
       // 这一段里从哪个价起算：止损在这一段触发时从触发的价起，否则从这一段起点。

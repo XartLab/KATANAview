@@ -15,7 +15,7 @@ import { createScope } from '../sources.ts'
 import type { EngineHost } from '@katanaview/market/wire/engine'
 import { createTrading } from '../trading/ops.ts'
 import { FAKE_CREDENTIALS } from './fake-okx-account.ts'
-import { createManualClock, type ManualClock } from './manual-clock.ts'
+import { createManualClock, createRetryClock, type ManualClock } from './manual-clock.ts'
 import { createMemoryVault } from './memory-vault.ts'
 
 export const INLINE_REF = 'BTCUSDT-PERP.OKX'
@@ -482,6 +482,7 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string, { 
     vault.write(vaultNameOf('c1'), { provider: 'okx', env: 'demo', credentials: FAKE_CREDENTIALS })
     let up: ((state: 'up' | 'down') => void) | null = null
     const manager = createOkxAccountManager({
+      retryClock: createRetryClock(),
       vault,
       makeRest: () => ({ ...rest, urgent: rest }),
       makeTrade: () => trade,

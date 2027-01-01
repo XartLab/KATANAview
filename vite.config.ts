@@ -2,7 +2,6 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { accessSync, constants } from 'node:fs'
-import { availableParallelism } from 'node:os'
 import { defineConfig, normalizePath } from 'vite-plus'
 import { appVersionDefine } from './scripts/app-version-define.ts'
 import { katanauiSourcePlugin } from './scripts/katanaui-source-plugin.ts'
@@ -10,11 +9,13 @@ import { assetNamesPlugin } from './scripts/asset-names-plugin.ts'
 import { linguiPlugin } from './scripts/lingui-plugin.ts'
 import { messageClassesPlugin } from './scripts/message-classes-plugin.ts'
 import { serviceHandoffPlugin } from './scripts/service-handoff-plugin.ts'
+import { maxWorkers } from './scripts/test-workers.ts'
 
 const TEST_FILES = ['src/**/*.test.ts', 'src/**/*.test.tsx', 'packages/*/src/**/*.test.ts', 'scripts/**/*.test.ts']
 const ISOLATED = [
   'packages/chart/src/render/footprint-gpu.test.ts',
   'src/workspace/compare/compare-store.test.ts',
+  'src/ui/board-motion.test.ts',
   ...[
     'packages/service',
     'src/connections',
@@ -38,6 +39,7 @@ const ISOLATED = [
   // workspace 与 shell 里只有这几个文件在共用 worker 里红（全局单例与 vi.mock 的状态），其余不隔离。
   'src/analysis/script/study-rerun.test.ts',
   'src/analysis/board-density-catalog.test.tsx',
+  'src/analysis/ladder-replay-catalog.test.tsx',
   'src/workspace/log-writes.test.ts',
   'src/workspace/store.test.ts',
   // 换掉全局 window、document 测拖动的指针跟踪（#2280）；共用 worker 里别的文件留下的全局状态让它在 CI 上红（run 45082693842）。
@@ -158,9 +160,7 @@ export default defineConfig({
   worker: { format: 'es', plugins: () => [linguiPlugin(), messageClassesPlugin()] },
   test: {
     environment: 'node',
-    // 默认按核数开 worker，16 个逻辑处理器就是 15 个，每个常驻约 2 GB（2026-12-31 4 核实测：3 个 worker 总峰值 6～8 GB），
-    // 32 GB 的开发机常驻程序之外只剩几个 GB。封顶 4 个是估算，还没在大机器上实测，内存腾出来后再量；核少的机器和默认一样。
-    maxWorkers: Math.max(1, Math.min(availableParallelism() - 1, 4)),
+    maxWorkers,
     // KatanaUI 0.8.0 的 use-type-to-search 导入了不带扩展名的 ./ime，交给 Vite 和浏览器构建共用解析规则。
     server: { deps: { inline: ['@katana-ui/react'] } },
     // CI 上另写一份 JUnit（junit-reports/ 已在 .gitignore），自托管 runner 的 ci-pool 靠它认出每条单测的红绿与偶发失败。

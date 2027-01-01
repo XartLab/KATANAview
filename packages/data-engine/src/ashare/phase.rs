@@ -329,7 +329,9 @@ pub fn segments(days: &[LadderDay], labels: &[Phase]) -> Vec<Segment> {
                 next: None,
             });
         }
-        let segment = out.last_mut().expect("刚放进去");
+        let Some(segment) = out.last_mut() else {
+            continue;
+        };
         segment.end = day.date.clone();
         segment.days += 1;
         sums.0 += f64::from(day.height);

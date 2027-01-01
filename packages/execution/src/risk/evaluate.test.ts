@@ -6,7 +6,9 @@ import {
   type Account,
   type InstrumentSpec,
   type Order,
+  type AccountSnapshot,
   type BookLeaf,
+  type Cashflow,
   utcClock,
   dec,
 } from '@katanaview/ledger'
@@ -223,5 +225,94 @@ describe('checkPretrade', () => {
     const base = { limits: [lim('maxTrades', '2')], trades }
     expect(run(base, intent('buy', '1'))).toMatchObject({ ok: false })
     expect(run({ ...base, positions: [pos('P', '5')] }, intent('sell', '2'))).toEqual({ ok: true })
+  })
+})
+
+describe('evaluateAccount：以账户权益为准的日亏与日盈上限（#3755）', () => {
+  const snap = (time: number, equity: string, reason: AccountSnapshot['reason'] = 'day_roll'): AccountSnapshot =>
+    ({
+      id: `s-${time}`,
+      accountId: 'a',
+      time,
+      equity,
+      wallet: equity,
+      unrealized: '0',
+      currency: 'USDT',
+      source: 'derived',
+      reason,
+      batchId: 'b',
+      origin: 'adapter:replay',
+      rev: 1,
+      deletedAt: null,
+    }) as AccountSnapshot
+  const flow = (time: number, kind: Cashflow['kind'], amount: string): Cashflow =>
+    ({
+      id: `f-${time}-${amount}`,
+      accountId: 'a',
+      time,
+      kind,
+      currency: 'USDT',
+      amount,
+      instrument: kind === 'funding' ? 'P' : null,
+      note: '',
+      batchId: 'b',
+      origin: 'adapter:replay',
+      rev: 1,
+      deletedAt: null,
+    }) as Cashflow
+  const eq = (equity: string) => ({
+    equity,
+    currency: 'USDT',
+    wallet: equity,
+    unrealized: '0',
+    source: 'derived' as const,
+    at: DAY + 5 * 3600_000,
+  })
+
+  it('隔夜仓位今天再亏 100 触发日亏限额 80；转入 1000 不触发日盈上限', () => {
+    const loss = evaluateAccount(
+      ctx({
+        limits: [lim('dailyLoss', '80')],
+        snapshots: [snap(DAY, '9900')],
+        currentEquity: eq('9800'),
+      }),
+    )
+    expect(loss.pnl.total.toFixed()).toBe('-100')
+    expect(loss.statuses[0]).toMatchObject({ current: '100', level: 'breached' })
+    expect(loss.incomplete).toBe(false)
+
+    const deposit = evaluateAccount(
+      ctx({
+        limits: [lim('dailyProfit', '500')],
+        snapshots: [snap(DAY, '10000')],
+        cashflows: [flow(DAY + 3600_000, 'deposit', '1000')],
+        currentEquity: eq('11000'),
+      }),
+    )
+    expect(deposit.pnl.total.toFixed()).toBe('0')
+    expect(deposit.statuses[0]).toMatchObject({ current: '0', level: 'ok' })
+  })
+
+  it('资金费不抵亏损：亏 60 收 40 → 日亏 60；亏 60 付 40 → 日亏 100；付 40 收 30 → 日亏 40', () => {
+    const run = (equity: string, cashflows: Cashflow[]) =>
+      evaluateAccount(
+        ctx({
+          limits: [lim('dailyLoss', '50')],
+          snapshots: [snap(DAY, '10000')],
+          cashflows,
+          currentEquity: eq(equity),
+        }),
+      )
+    expect(run('9980', [flow(DAY + 3600_000, 'funding', '40')]).statuses[0]).toMatchObject({
+      current: '60',
+      level: 'breached',
+    })
+    expect(run('9900', [flow(DAY + 3600_000, 'funding', '-40')]).statuses[0]).toMatchObject({
+      current: '100',
+      level: 'breached',
+    })
+    expect(
+      run('9990', [flow(DAY + 3600_000, 'funding', '-40'), flow(DAY + 2 * 3600_000, 'funding', '30')]).statuses[0],
+    ).toMatchObject({ current: '40', level: 'near' })
   })
 })

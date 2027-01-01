@@ -87,6 +87,9 @@ describe('ta.macd', () => {
   for (const [fast, slow, signal] of [
     [12, 26, 9],
     [5, 35, 5],
+    [5, 26, 9],
+    [12, 35, 9],
+    [12, 26, 5],
   ] as const)
     it(`${fast}/${slow}/${signal} 与 SMA 起步的参考值逐根一致`, async () => {
       const [m, s, h] = await lines(`[m, s, h] = ta.macd(close, ${fast}, ${slow}, ${signal})`, ['m', 's', 'h'])

@@ -83,7 +83,7 @@ function DeskClock({ controller }: { controller: ConsoleController }) {
 type Props = {
   workspace: ConsoleWorkspace
   controller: ConsoleController
-  children: (hiddenPanes: readonly string[], reviewing: boolean) => ReactNode
+  children: (hiddenPanes: readonly string[]) => ReactNode
 }
 
 function TradeBarSettings({ flags, save }: { flags: readonly string[]; save: (flags: readonly string[]) => void }) {
@@ -98,7 +98,7 @@ function TradeBarSettings({ flags, save }: { flags: readonly string[]; save: (fl
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
-        className={buttonClass({ variant: 'ghost', size: 'sm' })}
+        className={`${buttonClass({ variant: 'ghost', size: 'sm' })} kc-desk-settings`}
         title={t`交易栏设置`}
         aria-label={t`交易栏设置`}
       >
@@ -312,7 +312,7 @@ export function TradeDesk({ workspace, controller, children }: Props) {
             animate={{ opacity: review ? 0 : 1, x: review ? '-8%' : '0%' }}
           >
             <TradeRangeSlot value={singleChart && !flags.includes('localRange') ? rangeSlot : null}>
-              {children(hidden, !!review)}
+              {children(hidden)}
             </TradeRangeSlot>
           </motion.div>
           <div inert={!review}>

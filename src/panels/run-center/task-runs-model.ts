@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { cnDailyBarsParams } from '@katanaview/market/wire/cn/intraday'
 import { t } from '@lingui/core/macro'
 import '../../i18n/i18n'
 import { isMessage } from '@katanaview/market/wire/message'
@@ -369,4 +370,24 @@ export function pageWait(
 ): 'waiting' | 'missed' | null {
   if (step.executedBy !== 'page' || step.isError !== null) return null
   return run.status === 'running' ? 'waiting' : 'missed'
+}
+
+export function stockReportTemplate(ref: string, window: string, rules: string) {
+  const symbol = ref.trim().toUpperCase()
+  const days = Number(window)
+  if (
+    !cnDailyBarsParams.safeParse({ symbol }).success ||
+    !/^\d+$/.test(window) ||
+    !Number.isSafeInteger(days) ||
+    days < 1
+  )
+    return null
+  return {
+    name: t`${symbol} 个股量价报告`,
+    prompt: t`用 datasets_read 读取 cn.dailyBars，symbol 为 ${symbol}，按时间取最近 ${days} 个已收盘交易日。列明实际区间、收盘价、涨跌幅、成交量与成交额变化。缺数据或行数不足时说明缺口，不推算。每次运行重新取数。${rules}`,
+    trigger: 'cron' as const,
+    timezone: 'Asia/Shanghai',
+    tradingDays: true,
+    writes: false,
+  }
 }

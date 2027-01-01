@@ -16,7 +16,7 @@ import {
 } from './stock-rail-model'
 import { resolveTheme, type Source, type ThemeDay } from './theme-focus'
 
-const ready = (rows: readonly DatasetRow[]): Source => ({ status: 'ready', rows })
+const ready = (rows: readonly DatasetRow[]): Source => ({ status: 'ready', rows, asOf: Date.parse('2026-12-25') })
 const failed: Source = { status: 'failed', reason: '上游 502' }
 const pools = [
   ready([
@@ -27,6 +27,7 @@ const pools = [
   ready([{ symbol: 'C', name: '丙', prevStreak: 4, changePercent: -2 }]),
 ]
 const day: ThemeDay = {
+  day: '2026-12-25',
   today: ready([{ symbol: 'A', name: '甲', reasons: '摘帽+芯片', changePercent: 10 }]),
   previous: ready([
     { symbol: 'B', name: '乙', reasons: '芯片' },
@@ -100,7 +101,7 @@ describe('分时', () => {
 
   it('往日按前一个交易日的收盘算涨跌；没有昨收是空', () => {
     const bar = (text: string, close: number) => ({ time: at(text), close }) as Bar
-    const minutes = [bar('2026-12-24T09:31:00', 11), bar('2026-12-25T09:31:00', 12)]
+    const minutes = [bar('2026-12-24T09:30:00', 11), bar('2026-12-25T09:30:00', 12)]
     const daily = [bar('2026-12-23T00:00:00', 10), bar('2026-12-24T00:00:00', 11)]
     const points = barPoints(minutes, daily, '2026-12-24')
     expect(points).toHaveLength(1)

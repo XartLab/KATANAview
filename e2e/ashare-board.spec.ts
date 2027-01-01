@@ -386,18 +386,21 @@ test('从模板新建「盘前盘中盘后」：盘前、盘中、盘后三个�
   page.on('pageerror', (error) => errors.push(error.message))
   await openBoard(page, '盘前盘中盘后')
   const pages = pagesOf(page)
-  await expect(pages.getByRole('tab')).toHaveText(['盘前', '盘中', '盘后'])
+  await expect(pages.getByRole('tab')).toHaveText(['盘前', '主线', '盘中', '盘后'])
   // 晚上八点打开，没手动换过页：落在盘后。
   await expect(pages.getByRole('tab', { name: '盘后' })).toHaveAttribute('aria-selected', 'true')
   await expect(tile(page, '收盘一览')).toContainText('昨涨停今天')
+  await expect(board(page)).not.toContainText('未接入')
   await pages.getByRole('tab', { name: '盘前' }).click()
   await expect(tile(page, '今天看什么').locator('.kc-df-card').first()).toBeVisible({ timeout: 40_000 })
+  await expect(board(page)).not.toContainText('未接入')
   await expect(tile(page, '昨天涨停的').locator('.kc-ps-tier').first()).toBeVisible()
   await expect(tile(page, '连板回放')).toHaveCount(0)
 
   await pages.getByRole('tab', { name: '盘中', exact: true }).click()
   await expect(pages.getByRole('tab', { name: '盘中', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(tile(page, '全景与情绪')).toContainText('情绪分')
+  await expect(board(page)).not.toContainText('未接入')
   await expect(tile(page, '题材热点').locator('.k-theme-card').first()).toBeVisible({ timeout: 40_000 })
   await withTab(page, '题材龙头').getByRole('tab', { name: '题材龙头' }).click()
   await withTab(page, '打板盈亏').getByRole('tab', { name: '打板盈亏' }).click()
@@ -627,7 +630,6 @@ test('分析面板换画法：涨幅榜换成条形榜，刷新后保持，换�
   expect(errors).toEqual([])
 })
 
-// 还没接数据源的块不占主位（#2271 第 1 条）：「选股分析」里的「历史牛股」没接数据源，格子里只剩接上的；底下一行「还没接上」，点开写缺什么；
 // 整份都没接上的「基金与 ETF」不在「从模板新建」里。
 test('从模板新建「选股分析」：三格都接上，历史牛股跟百日新高同格做成页签；「基金与 ETF」不在模板里', async ({
   page,
@@ -642,11 +644,10 @@ test('从模板新建「选股分析」：三格都接上，历史牛股跟百�
   await expect(board(page).locator('.kc-board-tile')).toHaveCount(3)
   await expect(board(page).locator('.kc-board-tile.is-pending')).toHaveCount(0)
   await expect(board(page).getByText('未接数据源')).toHaveCount(0)
-  await expect(board(page).getByRole('group', { name: '未接入的组件' })).toHaveCount(0)
   await board(page).getByRole('tab', { name: '百日新高' }).click()
   await expect(tile(page, '百日新高')).toBeVisible()
 
-  // 「情绪恐贪」里的恐贪指数接上了（#2483，#2679 改成按历史校准）：三格都在主位，读数是 0 到 100 的数，底下没有「还没接上」。
+  // 「情绪恐贪」里的恐贪指数接上了（#2483，#2679 改成按历史校准）：三格都在主位，读数是 0 到 100 的数。
   await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: '从模板新建…' }).click()
   const library = page.getByRole('dialog', { name: '模板库' })
@@ -658,7 +659,6 @@ test('从模板新建「选股分析」：三格都接上，历史牛股跟百�
   await expect(board(page).locator('.kc-board-tile')).toHaveCount(3)
   await expect(tile(page, '恐贪指数')).toContainText(/分位等权合成/)
   await expect(tile(page, '恐贪指数').locator('.kc-an-fg-score')).toHaveText(/^\d{1,3}$/)
-  await expect(board(page).getByRole('group', { name: '未接入的组件' })).toHaveCount(0)
   expect(errors).toEqual([])
 })
 
@@ -897,13 +897,13 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   await pages.getByRole('tab', { name: '盘中' }).click()
 
   const strip = board(page).getByRole('group', { name: '题材' })
-  const chips = strip.locator('.kc-theme-strip-list button')
+  const chips = strip.locator('.kc-theme-strip-list > button')
   await expect(chips).toHaveCount(2, { timeout: 40_000 })
   // 按涨停只数排：A 两只在前，B 一只在后。
   await expect(chips.nth(0)).toContainText(/模拟题材 A.*2/)
   await expect(chips.nth(1)).toContainText(/模拟题材 B.*1/)
-  // 模拟的板块里没有这两个名字：数字旁边写明是几只涨停票的平均。
-  await expect(chips.nth(0)).toContainText(/\d 只涨停票平均/)
+  // 模拟的板块里没有这两个名字：悬停写明是几只涨停票的平均。
+  await expect(chips.nth(0)).toHaveAttribute('title', /\d 只涨停票的平均/)
 
   await withTab(page, '涨停明细').getByRole('tab', { name: '涨停明细' }).click()
   const replay = tile(page, '连板回放')

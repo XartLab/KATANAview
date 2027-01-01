@@ -10,7 +10,7 @@ import {
 } from '../../execution/risk'
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { msg, plural, t } from '@lingui/core/macro'
-import { dec, formatAmount, formatMoneyAmount, type Account } from '@katanaview/ledger'
+import { dec, formatAmount, formatMoneyAmount, formatSignedMoney, type Account } from '@katanaview/ledger'
 import { formatHourMinute } from '../../time/format'
 
 // 亏损限额面板的行（决策记录 0021，#338）：把服务推来的一个账户的风险视图变成屏幕上的字。纯函数，不碰界面。
@@ -161,14 +161,63 @@ export const lockBrief = (lock: NonNullable<AccountRiskView['lock']>): string =>
   t`${i18n._(LOCK_STATE[lock.mode])} · ${limitName(lock.kind)}越限`
 const LOCK_STATE = { reduceOnly: msg`只许减仓`, lock: msg`已锁定` } as const
 
-/** 今天的盈亏一行字（还没设限额的账户也看得到：日亏限额拿它比）。 */
+function missingReasonText(code: AccountRiskView['evaluation']['today']['missing'][number]): string {
+  switch (code) {
+    case 'noEquity':
+      return t`缺实时权益`
+    case 'noBaseline':
+      return t`缺今日起点权益`
+    case 'lateBaseline':
+      return t`今日起点晚于 0 点`
+    case 'staleEquity':
+      return t`权益读数已过期`
+    case 'transfersUnsynced':
+      return t`转账未同步`
+    case 'fundingUnsynced':
+      return t`资金费未同步`
+    case 'equityCurrencyMismatch':
+      return t`权益币种无法换算`
+    case 'unconvertedTransfer':
+      return t`有未换算的出入金`
+    case 'missingPrices':
+      return t`有仓位缺行情`
+    case 'otherCurrency':
+      return t`有其他币种未换算`
+  }
+}
+
+/** 今天的盈亏一行字（还没设限额的账户也看得到：与日亏限额同源，标清起点、差额与缺项）。 */
 export function todayText(view: AccountRiskView, account: Pick<Account, 'currency'>): string {
-  const { pnl, tradeCount, missingPrices, otherCurrency } = view.evaluation.today
-  const base = t`今日 ${formatMoneyAmount(pnl, account.currency)} ${account.currency}（估算）· ${plural(tradeCount, { other: '开仓 # 笔' })}`
-  const notes = [
-    missingPrices > 0 ? t`${plural(missingPrices, { other: '# 个新仓缺行情，浮动没算' })}` : null,
-    otherCurrency > 0 ? t`${plural(otherCurrency, { other: '# 项' })}不是 ${account.currency}，没算（没有汇率）` : null,
-  ].filter((note) => note !== null)
+  const {
+    pnl,
+    currency,
+    basis,
+    baselineTime,
+    baselineFromMidnight,
+    other,
+    missing,
+    tradeCount,
+    missingPrices,
+    otherCurrency,
+  } = view.evaluation.today
+  const ccy = currency || account.currency
+  const pnlAmount = formatMoneyAmount(pnl, ccy)
+  const base = t`今日 ${pnlAmount} ${ccy}（估算）· ${plural(tradeCount, { other: '开仓 # 笔' })}`
+  const notes: string[] = []
+  if (baselineTime !== null && !baselineFromMidnight) {
+    const since = hhmm(baselineTime)
+    notes.push(t`从 ${since} 算起`)
+  }
+  if (!dec(other).isZero()) {
+    const otherText = formatSignedMoney(dec(other), ccy)
+    notes.push(t`其他 ${otherText} ${ccy}`)
+  }
+  if (basis === 'fallback') {
+    for (const code of missing) notes.push(missingReasonText(code))
+  } else {
+    if (missingPrices > 0) notes.push(t`${plural(missingPrices, { other: '# 个仓位缺行情，分项浮动未含' })}`)
+    if (otherCurrency > 0) notes.push(t`${plural(otherCurrency, { other: '# 项' })}不是 ${ccy}，未进分项`)
+  }
   return notes.length > 0 ? t`${base} · ${notes.join(t`；`)}` : base
 }
 

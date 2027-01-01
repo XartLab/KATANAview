@@ -69,6 +69,10 @@ msgstr "亏损阈值"
 msgid "亏损限额"
 msgstr "亏损限额"
 
+#: src/panels/loss-limits/LossLimitsBody.tsx
+msgid "今日盈亏 = 现在权益 − 今日 0 点权益 − 今日净转入（资金费收付相抵，分项差额计入「其他」）；日亏限额用同一口径再扣掉今日收到的资金费（收到的资金费不抵亏损，付出的计入亏损）。权益不可得时退回分项重算并与可算权益差取更严，缺项会标明；敞口按标记价算，标「估算」"
+msgstr "今日盈亏 = 现在权益 − 今日 0 点权益 − 今日净转入（资金费收付相抵，分项差额计入「其他」）；日亏限额用同一口径再扣掉今日收到的资金费（收到的资金费不抵亏损，付出的计入亏损）。权益不可得时退回分项重算并与可算权益差取更严，缺项会标明；敞口按标记价算，标「估算」"
+
 #: src/panels/loss-limits/LimitDialog.tsx
 msgid "会加仓的新单会马上被拒。"
 msgstr "会加仓的新单会马上被拒。"
@@ -211,10 +215,6 @@ msgstr "新开仓、加仓、反向开仓的单都拒；平仓、减仓、撤单
 #: src/panels/loss-limits/HistoryDialog.tsx
 msgid "无需解除"
 msgstr "无需解除"
-
-#: src/panels/loss-limits/LossLimitsBody.tsx
-msgid "日亏 = 今日已平净盈亏（含手续费）+ 今日新开仓位的浮动和开仓手续费；不含隔夜仓位的。日亏的浮动按标记价和最新价里亏得多的算，敞口按标记价算，标「估算」"
-msgstr "日亏 = 今日已平净盈亏（含手续费）+ 今日新开仓位的浮动和开仓手续费；不含隔夜仓位的。日亏的浮动按标记价和最新价里亏得多的算，敞口按标记价算，标「估算」"
 
 #: src/panels/loss-limits/HistoryDialog.tsx
 msgid "时间"

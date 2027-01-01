@@ -3,14 +3,13 @@ import type { Bar } from '@katanaview/chart'
 import type { TableRow } from './table-rows'
 
 // 指数页的两张图（#2661）：日 K（Candles）与分时（Intraday）的纯模型，不碰界面，好测。
-// 行来自 query（cn.dailyBars、cn.intraday），百分数已换成小数（functions.ts）；这里只认价，涨跌幅自己按昨收算，
-// 不读行里的 changePercent（日 K 的第一根、北交所的分时都可能没有，按价算的不会缺）。
+// 行来自 query（cn.dailyBars、cn.intraday），百分数已换成小数（functions.ts）。
 // 口径照 tick-stock-panel 指数页（frontend/src/pages/Indices.tsx，51f0929，MIT）：没选日子时看最新一天，分时以昨收为基准。
 
 const num = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
 const str = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null)
 
-/** 日 K 的一天：图表用的柱（time 是交易日的 UTC 0 点，同日线的约定 #193）、日子、对前一天收盘的涨跌幅（小数，第一根没有前一天时按行里给的）。 */
+/** 日 K 的一天：图表用的柱（time 是交易日的 UTC 0 点，同日线的约定 #193）、日子、对前一天收盘的涨跌幅（小数，优先取行里给的）。 */
 export type DayCandle = { bar: Bar; date: string; change: number | null }
 
 /** 日 K 表 → 一天一根，从早到晚；开高低收缺一个的行不画（不拿 0 补）。 */
@@ -27,15 +26,13 @@ export function dayCandles(rows: readonly TableRow[]): DayCandle[] {
     out.push({
       bar: { time: Date.parse(`${date}T00:00:00Z`), open, high, low, close, volume: num(row.volume) ?? 0 },
       date,
-      change: null,
+      change: num(row.changePercent),
     })
   }
   out.sort((a, b) => a.bar.time - b.bar.time)
-  // 涨跌幅：有前一根按前一根的收盘算；第一根用行里给的（服务多取了一根算好的）。
-  const given = new Map(rows.flatMap((row) => (str(row.date) ? [[row.date as string, num(row.changePercent)]] : [])))
   out.forEach((day, index) => {
     const before = out[index - 1]
-    day.change = before ? day.bar.close / before.bar.close - 1 : (given.get(day.date) ?? null)
+    if (day.change === null && before && before.bar.close > 0) day.change = day.bar.close / before.bar.close - 1
   })
   return out
 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { History, Maximize2, Minimize2, Plus, Table2, X } from 'lucide-react'
-import { EmphasisProvider } from '@katana-ui/react'
+import { EmphasisProvider, Tabs, TabsList, TabsTrigger } from '@katana-ui/react'
 import { useSelector } from '@tanstack/react-store'
 import {
   createElement,
@@ -11,7 +11,6 @@ import {
   useEffect,
   useContext,
   useEffectEvent,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -53,7 +52,8 @@ import { preparingText } from '../../analysis/fetching'
 import { LOADING_TIMEOUT_MS, SKELETON_DELAY_MS, tilePhase, useLasting, useTileStatus } from './tile-status'
 import { useTileTheme, type TileThemes } from './use-tile-theme'
 import { useWholeRows } from './whole-rows'
-import { LoadingSkeleton } from '../../ui/LoadingSkeleton'
+import { Skeleton } from '@katana-ui/react'
+import { useSwapMotion, useTabMark } from '../../ui/board-motion'
 
 // 看板的一格：一行细的头（一个工具时是名字，叠了几个时是页签），下面是那份分析工具本身（跟单放一个分析面板是同一个正文）。
 // 头上的控件平时不显示，指到这一格或焦点进来才出（照 OpenBB Workspace 的组件头，docs.openbb.co/workspace，2026-11-11 读）：
@@ -114,7 +114,6 @@ export const BoardTile = memo(function BoardTile({
     return () => clearInterval(timer)
   }, [waiting, gate])
   const tool = tile.tools[shown] ?? tile.tools[0]
-  const tabs = useTabMark(shown, tile.tools)
   const region = regionOf(tile)
   const name = boardToolName(tool)
   const Icon = boardToolIcon(tool)
@@ -199,6 +198,8 @@ export const BoardTile = memo(function BoardTile({
   const root = useRef<HTMLElement>(null)
   const body = useRef<HTMLDivElement>(null)
   useWholeRows(body)
+  useSwapMotion(body, shown)
+  const mark = useTabMark(shown, tile.tools.length)
   const { linked, watchRows, shared, related, note: themeNote } = useTileTheme(tool, themes, root)
   // 右上角的一句结论（tile-answer.ts）：只有整屏联动的看板写。
   // 换了日期重新算，不留上一个日期的表。
@@ -239,7 +240,8 @@ export const BoardTile = memo(function BoardTile({
     [ctx, tool, tile.id, tile.params, tile.views, raw, onAct, linked, themes],
   )
   // 选了题材，格头右边那句结论换成这一格跟它的关系（整句在悬停里），取消后换回来：不另占一行，正文不动。
-  const theme = empty || pending ? null : themeNote
+  // 「主线」把题材全列着、不变暗：不写「亮着的是哪个」那句。
+  const theme = empty || pending || tool === 'cn-day-trails' ? null : themeNote
   const said = theme ?? answerText
   const spoken = theme !== null && region === 'masthead'
   return (
@@ -251,6 +253,7 @@ export const BoardTile = memo(function BoardTile({
     >
       {/* 双击格头空白处放大、再双击还原；页签和钮自己的双击不算。键盘走「放大」钮。 */}
       <header
+        ref={mark}
         className="kc-board-tile-head"
         onMouseDown={(event) => {
           if (!edit && event.detail > 1) event.preventDefault()
@@ -269,26 +272,39 @@ export const BoardTile = memo(function BoardTile({
         ) : null}
         {desk && Icon ? createElement(Icon, { className: 'kc-board-tile-icon', 'aria-hidden': true }) : null}
         {tile.tools.length > 1 ? (
-          <div className="kc-board-tabs" role="tablist" aria-label={t`这一格的组件`} ref={tabs}>
-            {tile.tools.map((id, index) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={index === shown}
-                title={
-                  passed && skips.none.has(id) ? t`${boardToolName(id)}：这天没有数，先看后面的` : boardToolName(id)
-                }
-                className={`kc-board-tab${index === shown ? ' is-on' : ''}${passed && skips.none.has(id) ? ' is-none' : ''}`}
-                onClick={() => {
-                  setSkips({ ...skips, touched: true })
-                  onAct({ type: 'activate', tile: tile.id, index })
-                }}
-              >
-                {boardToolName(id)}
-              </button>
-            ))}
-          </div>
+          <Tabs
+            bare
+            className="contents"
+            value={String(shown)}
+            onValueChange={(next) => {
+              const index = Number(next)
+              if (Number.isNaN(index)) return
+              setSkips({ ...skips, touched: true })
+              onAct({ type: 'activate', tile: tile.id, index })
+            }}
+          >
+            <TabsList variant="bare" className="kc-board-tabs" data-mark="" aria-label={t`这一格的组件`}>
+              {tile.tools.map((id, index) => (
+                <TabsTrigger
+                  bare
+                  key={id}
+                  value={String(index)}
+                  title={
+                    passed && skips.none.has(id) ? t`${boardToolName(id)}：这天没有数，先看后面的` : boardToolName(id)
+                  }
+                  className={[
+                    'kc-board-tab',
+                    index === shown ? 'is-on' : '',
+                    passed && skips.none.has(id) ? 'is-none' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                >
+                  {boardToolName(id)}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
         ) : (
           <>
             {!desk && Icon ? createElement(Icon, { className: 'kc-board-tile-icon', 'aria-hidden': true }) : null}
@@ -407,7 +423,7 @@ export const BoardTile = memo(function BoardTile({
         !slow ? null : (
           // 头一次在取：照要来的内容画几行灰条，数到了原地换上；取什么写给读屏。
           <div className="kc-board-loading">
-            <LoadingSkeleton label={t`取数中`} lines={LOADING_LINES} rows />
+            <Skeleton label={t`取数中`} lines={LOADING_LINES} rows />
           </div>
         )
       ) : empty ? (
@@ -449,25 +465,6 @@ export const BoardTile = memo(function BoardTile({
     </section>
   )
 })
-
-/** 量选中页签的位置和宽，写给那条下划线（theme-focus.css）。页签宽会变（字体到位、语言换了），跟着重量。 */
-function useTabMark(shown: number, tools: readonly string[]) {
-  const [list, setList] = useState<HTMLDivElement | null>(null)
-  useLayoutEffect(() => {
-    if (!list) return
-    const measure = () => {
-      const on = list.querySelector<HTMLElement>('[aria-selected="true"]')
-      if (!on) return
-      list.style.setProperty('--tab-x', `${on.offsetLeft}px`)
-      list.style.setProperty('--tab-width', String(on.offsetWidth))
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(list)
-    return () => observer.disconnect()
-  }, [list, shown, tools])
-  return setList
-}
 
 /** 没有数的页签隔多久再问一次（毫秒）：竞价、封板盘口都是整分钟才变得有数的，问的是本机服务。 */
 const RECHECK_MS = 60_000

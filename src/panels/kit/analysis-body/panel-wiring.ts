@@ -24,6 +24,7 @@ export type PanelWiring = WiringSources & {
   version: () => number
   /** 清单变了：重问一遍，答案变了返回 true（版本加一，记录清空，由新一版的面板重新问）。 */
   refresh: () => boolean
+  readonly session?: number | ''
 }
 
 /** 供数的人与表的形状：有一样不同，手里的数就要重取。 */
@@ -40,11 +41,12 @@ const symbolAnswer = (source: DataSource | null) =>
     }),
   )
 
-export function createPanelWiring(sources: WiringSources): PanelWiring {
+export function createPanelWiring(sources: WiringSources, session?: number | ''): PanelWiring {
   const datasets = new Map<string, string | null>()
   const symbols = new Map<string, string | null>()
   let version = 0
   return {
+    session,
     // 只记第一次的答案：清单刚变、还没重问时又有人来问，记成新答案就看不出先问的那个已经旧了。
     dataset(id) {
       const provider = sources.dataset(id)
@@ -74,11 +76,13 @@ export function createPanelWiring(sources: WiringSources): PanelWiring {
 export function usePanelWiring(connections: readonly string[], choices: DatasetChoices, session: number | '') {
   const wiring = useMemo(
     () =>
-      createPanelWiring({
-        dataset: (id) => datasetProvider(id, connections, choices),
-        symbol: (ref) => sourceFor(ref, connections),
-      }),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- session 不在里面读：来源函数自己看当前回放，这里只用它从头记
+      createPanelWiring(
+        {
+          dataset: (id) => datasetProvider(id, connections, choices),
+          symbol: (ref) => sourceFor(ref, connections),
+        },
+        session,
+      ),
     [connections, choices, session],
   )
   const subscribe = useMemo(
@@ -92,5 +96,15 @@ export function usePanelWiring(connections: readonly string[], choices: DatasetC
     [wiring],
   )
   const version = useSyncExternalStore(subscribe, wiring.version, wiring.version)
-  return { wiring, version }
+  const current = useMemo<PanelWiring>(
+    () => ({
+      dataset: wiring.dataset,
+      symbol: wiring.symbol,
+      version: () => version,
+      refresh: wiring.refresh,
+      session: wiring.session,
+    }),
+    [wiring, version],
+  )
+  return { wiring: current, version }
 }

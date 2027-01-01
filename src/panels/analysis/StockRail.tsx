@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { IntradaySeries, MiniKline } from '@katana-ui/react/cn'
-import { Pill } from '@katana-ui/react'
 import type { Bar } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { X } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode, useLayoutEffect, useRef } from 'react'
 import { loadCardBars } from '../../analysis/adapters/RpsHoverCard'
+import { StockLogo } from '../../analysis/adapters/StockLogo'
+import { useRailMotion } from '../../ui/board-motion'
 import { cnLabelsFor } from '../../analysis/adapters/cn-labels'
 import { cnAmountText } from '../../analysis/format'
-import { barsUpTo, cardCandles } from '../../analysis/rps-card'
+import { beijingDate, barsUpTo, cardCandles } from '../../analysis/rps-card'
 import {
   barPoints,
   indexFor,
@@ -44,7 +45,7 @@ type Bars =
   | { status: 'failed'; why: 'source' | 'error' }
   | { status: 'ready'; daily: readonly Bar[]; minutes: readonly Bar[] }
 
-function useBars(symbol: string, date: string | null): Bars {
+function useBars(symbol: string, date: string | null, refresh: number | undefined): Bars {
   const connections = useSelector(usePanelHost().store, (state) => openSourceIds(state.prefs.connections))
   const service = useServiceSources()
   const source = useMemo(
@@ -65,7 +66,7 @@ function useBars(symbol: string, date: string | null): Bars {
     return () => {
       live = false
     }
-  }, [source, symbol, date, key])
+  }, [source, symbol, date, key, refresh])
   if (!source) return { status: 'failed', why: 'source' }
   return loaded?.key === key ? loaded.bars : { status: 'loading' }
 }
@@ -108,7 +109,9 @@ export function StockRail({
   const own = useMemo(() => ({ symbol }), [symbol])
   const minutes = useBoardDataset('cn.intraday', own)
   const indices = useBoardDataset('cn.intraday', NO_PARAMS)
-  const bars = useBars(symbol, tradeDate || null)
+  const refresh =
+    minutes.status === 'ready' && (!tradeDate || tradeDate === beijingDate(minutes.asOf)) ? minutes.asOf : undefined
+  const bars = useBars(symbol, tradeDate || null, refresh)
   const peers = useMemo(() => peersOf(symbol, tables, [tencent, board], focus), [symbol, tables, tencent, board, focus])
   const reasons = useMemo(() => reasonsOf(symbol, tables), [symbol, tables])
   const facts = useMemo(() => sealFacts(symbol, tables.pools), [symbol, tables])
@@ -150,9 +153,14 @@ export function StockRail({
           : t`这只票的 K 线没取到`
         : null
 
+  const rail = useRef<HTMLElement>(null)
+  useRailMotion(rail, symbol)
   const aside = (
-    <aside className={`kc-stock-rail${overlay ? ' is-overlay' : ''}`} aria-label={t`股票栏：${name}`}>
+    <aside ref={rail} className={`kc-stock-rail${overlay ? ' is-overlay' : ''}`} aria-label={t`股票栏：${name}`}>
       <header className="kc-stock-rail-head" key={`head ${symbol}`}>
+        <span className="kc-stock-rail-logo">
+          <StockLogo symbol={symbol} size={20} />
+        </span>
         <b className="kc-stock-rail-name">{name}</b>
         <span className="kc-stock-rail-code">{symbol.slice(0, 6)}</span>
         {last !== null && <span className={`kc-stock-rail-move is-${move.tone}`}>{move.text}</span>}
@@ -235,9 +243,9 @@ export function StockRail({
               {reasons.themes.map((theme) => {
                 const on = sameTheme(theme, picked)
                 return (
-                  <Pill key={theme} size="sm" selected={on} onClick={() => onTheme(on ? '' : theme)}>
+                  <button key={theme} type="button" aria-pressed={on} onClick={() => onTheme(on ? '' : theme)}>
                     {theme}
-                  </Pill>
+                  </button>
                 )
               })}
             </div>
@@ -282,7 +290,12 @@ export function StockRail({
                     <button type="button" onClick={() => onStock(peer.symbol)}>
                       <span className="kc-stock-rail-peer">{peer.name}</span>
                       <span className="kc-stock-rail-code">{peer.symbol.slice(0, 6)}</span>
-                      <span className={`kc-stock-rail-move is-${own.tone}`}>{own.text}</span>
+                      <span
+                        className={`kc-stock-rail-move is-${own.tone}`}
+                        title={peer.change === null ? t`没有当天的涨跌幅` : undefined}
+                      >
+                        {peer.change === null ? t`未知` : own.text}
+                      </span>
                     </button>
                   </li>
                 )

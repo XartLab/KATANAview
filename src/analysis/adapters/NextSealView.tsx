@@ -303,7 +303,7 @@ export function NextSealView(props: NextSealProps) {
                       y={height - (row + 1) * cellH}
                       width={cellW}
                       height={cellH}
-                      fillOpacity={Math.min(0.5, chance * 0.6)}
+                      opacity={Math.min(0.5, chance * 0.6)}
                     />
                   ))}
                   <path className="kc-ns-line" d={`M${cellW} 0V${height}`} />

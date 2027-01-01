@@ -180,6 +180,7 @@ test('CLI 端到端：任意基线超限（含 filesOver500Loc / lintDisable / r
     expect(rawRes.stderr).toContain('RATCHET FAIL:')
     expect(rawRes.stderr).toContain('[FIX]')
 
+    const { metrics: measured } = measureRepo(REPO)
     const debtPath = join(dir, 'tighter-debt-baseline.json')
     writeFileSync(
       debtPath,
@@ -187,8 +188,8 @@ test('CLI 端到端：任意基线超限（含 filesOver500Loc / lintDisable / r
         ...base,
         ceilings: {
           ...base.ceilings,
-          filesOver500Loc: base.ceilings.filesOver500Loc - 1,
-          lintDisable: base.ceilings.lintDisable - 1,
+          filesOver500Loc: measured.filesOver500Loc - 1,
+          lintDisable: measured.lintDisable - 1,
         },
       }),
     )

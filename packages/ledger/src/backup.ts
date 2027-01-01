@@ -104,14 +104,14 @@ export function parseBackup(text: string): ParsedBackup {
     ids.add(key)
     return null
   }
-  for (const a of records.accounts as unknown as Record<string, unknown>[]) {
+  for (const a of records.accounts as readonly unknown[]) {
     if (!isRecord(a) || !str(a.id) || !str(a.name) || !ACCOUNT_SOURCES.includes(a.source as never) || !str(a.currency))
       return fail(/*i18n*/ { id: 'ledger.backup.badAccount', message: 'accounts 里有不合法的账户' })
     const dup = seen('accounts', a.id)
     if (dup) return fail(dup)
     accounts.add(a.id)
   }
-  for (const i of records.instruments as unknown as Record<string, unknown>[]) {
+  for (const i of records.instruments as readonly unknown[]) {
     if (
       !isRecord(i) ||
       !str(i.ref) ||
@@ -125,7 +125,7 @@ export function parseBackup(text: string): ParsedBackup {
     if (dup) return fail(dup)
     specs.add(i.ref)
   }
-  for (const b of records.batches as unknown as Record<string, unknown>[]) {
+  for (const b of records.batches as readonly unknown[]) {
     if (
       !isRecord(b) ||
       !str(b.id) ||
@@ -140,7 +140,7 @@ export function parseBackup(text: string): ParsedBackup {
     batches.add(b.id)
   }
   const playbooks = new Set<string>()
-  for (const p of records.playbooks as unknown as Record<string, unknown>[]) {
+  for (const p of records.playbooks as readonly unknown[]) {
     if (!isRecord(p) || !str(p.id) || !str(p.name) || typeof p.icon !== 'string' || typeof p.description !== 'string')
       return fail(/*i18n*/ { id: 'ledger.backup.badPlaybook', message: 'playbooks 里有不合法的剧本' })
     const dup = seen('playbooks', p.id)
@@ -148,7 +148,7 @@ export function parseBackup(text: string): ParsedBackup {
     playbooks.add(p.id)
   }
   const tags = new Set<string>()
-  for (const t of records.tags as unknown as Record<string, unknown>[]) {
+  for (const t of records.tags as readonly unknown[]) {
     if (
       !isRecord(t) ||
       !str(t.id) ||
@@ -161,7 +161,7 @@ export function parseBackup(text: string): ParsedBackup {
     if (dup) return fail(dup)
     tags.add(t.id)
   }
-  for (const r of records.tripReviews as unknown as Record<string, unknown>[]) {
+  for (const r of records.tripReviews as readonly unknown[]) {
     if (
       !isRecord(r) ||
       !str(r.id) ||

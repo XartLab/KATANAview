@@ -98,6 +98,7 @@ msgstr ", skipped {skipped, plural, one {# duplicate} other {# duplicates}}"
 #: src/analysis/adapters/FormulaScreenView.tsx
 #: src/analysis/adapters/KeyNewsView.tsx
 #: src/analysis/adapters/LadderBoardView.tsx
+#: src/analysis/adapters/MainlineStock.tsx
 #: src/analysis/views/FeedView.tsx
 #: src/connections/connect/connection-view.ts
 #: src/ledger/csv.ts
@@ -642,6 +643,11 @@ msgstr ""
 msgid "{0} 只有数据没取到：{failedReason}"
 msgstr "Data missing for {0} symbols: {failedReason}"
 
+#. placeholder {0}: moment.open
+#: src/analysis/adapters/MainlineView.tsx
+msgid "{0} 只炸开"
+msgstr ""
+
 #. placeholder {0}: stat.total
 #. placeholder {1}: stat.up
 #: src/analysis/adapters/BoardRelayView.tsx
@@ -760,6 +766,7 @@ msgstr "{0, plural, one {# item} other {# items}}"
 #: src/analysis/adapters/BullHistoryView.tsx
 #: src/analysis/adapters/FormulaResultCards.tsx
 #: src/analysis/adapters/FormulaScreenView.tsx
+#: src/analysis/adapters/MainlineView.tsx
 #: src/analysis/adapters/NearLimitView.tsx
 #: src/analysis/adapters/ThemeLanesView.tsx
 msgid "{0} 板"
@@ -826,6 +833,11 @@ msgstr "{0} Test passed: the TDX vipdoc folder was read."
 #: src/shell/connections/ConnectionList.tsx
 msgid "{0} 测试通过：进程在跑。"
 msgstr "{0} Test passed: the process is running."
+
+#. placeholder {0}: stock.name
+#: src/analysis/adapters/MainlineStock.tsx
+msgid "{0} 的分时"
+msgstr ""
 
 #. placeholder {0}: row.name
 #: src/analysis/adapters/AuctionBreakdown.tsx
@@ -922,6 +934,12 @@ msgstr "Readings as of {0}"
 #: src/shell/settings/TradeArchiveSettings.tsx
 msgid "{0} 起都有"
 msgstr "complete since {0}"
+
+#. placeholder {0}: stock.name
+#. placeholder {1}: candles.length
+#: src/analysis/adapters/MainlineStock.tsx
+msgid "{0} 近 {1} 根日 K"
+msgstr ""
 
 #. placeholder {0}: row.name
 #. placeholder {1}: row.bars.length
@@ -2105,6 +2123,10 @@ msgstr "{name} · Equity {equity}"
 msgid "{name} · 净值 {equity} · 当日 {day}"
 msgstr "{name} · Equity {equity} · Today {day}"
 
+#: src/shell/agents/handover-model.ts
+msgid "{name} · 净值 {equity} · 当日 {day}（从 {since} 算起）"
+msgstr "{name} · Equity {equity} · Today {day} (since {since})"
+
 #: src/shell/agents/today-tasks.ts
 msgid "{name} · 已恢复"
 msgstr ""
@@ -2709,11 +2731,6 @@ msgstr "{target} is not a trading day"
 msgid "execution.risk.increasesOnlyClose"
 msgstr "{text}. This order would increase the position; only closing or reducing is allowed"
 
-#. js-lingui-explicit-id
-#: packages/execution/src/risk-guard.ts
-msgid "execution.risk.amendIncreases"
-msgstr "{text}. This order would increase the position; it can only be canceled"
-
 #: src/shell/alerts/alert-notify.ts
 msgid "{time} 成交 {last}"
 msgstr "{time} filled at {last}"
@@ -2813,6 +2830,10 @@ msgstr "{value} trades"
 #: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.finished"
 msgstr "{what}; {removed, plural, one {# record} other {# records}} removed"
+
+#: src/analysis/adapters/MainlineView.tsx
+msgid "{when} 炸过 {opens} 次"
+msgstr ""
 
 #. placeholder {0}: off.reason
 #: src/shell/settings/PagesSettingsPage.tsx
@@ -5946,6 +5967,10 @@ msgstr ""
 msgid "一周前"
 msgstr "A week ago"
 
+#: src/analysis/ashare-tools.ts
+msgid "一天里每只涨停票什么时候封住、什么时候炸板，按题材排在一起，最强的在最上面；拖时间回看，点题材只看它的票"
+msgstr ""
+
 #: src/analysis/adapters/minute-labels.ts
 msgid "一字板"
 msgstr "One-price limit"
@@ -7220,9 +7245,17 @@ msgstr "Main board"
 
 #: src/analysis/adapters/BoardQuadrantView.tsx
 #: src/analysis/adapters/EmotionRadarView.tsx
+#: src/analysis/ashare-tools.ts
+#: src/analysis/board.ts
 #: src/analysis/cycle-tools.ts
+#: src/analysis/mainline-tool.ts
 msgid "主线"
 msgstr "Mainline"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-day-trails.title"
+msgstr ""
 
 #: src/analysis/cycle-tools.ts
 #: src/analysis/review-tools.ts
@@ -7919,12 +7952,6 @@ msgstr "Today's orders"
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
 #: src/execution/risk.ts
-msgid "execution.risk.limit.dailyLoss.description"
-msgstr "Realized net P&L today (after fees) plus the floating P&L of positions opened today; excludes the floating P&L of overnight positions"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/risk/types.ts
-#: src/execution/risk.ts
 msgid "execution.risk.limit.maxTrades.description"
 msgstr "Opening orders filled today, plus opening orders still resting"
 
@@ -8494,10 +8521,6 @@ msgstr "Provider"
 msgid "依据"
 msgstr "Basis"
 
-#: src/shell/PanelRail.tsx
-msgid "侧边面板"
-msgstr "Side panels"
-
 #: src/shell/alerts/AlertDialog.tsx
 #: src/shell/connections/ConnectionForm.tsx
 #: src/shell/connections/CustomSourceEditor.tsx
@@ -8702,6 +8725,10 @@ msgstr "Short"
 msgid "做过的脚本、图表模板与工作区：打开、改名、删除；删了能撤销。"
 msgstr "Scripts, chart templates and workspaces you have made: open, rename or delete them; deletions can be undone."
 
+#: src/analysis/adapters/MainlineView.tsx
+msgid "停下"
+msgstr "Stop"
+
 #: src/connections/sources/ashare-history.ts
 msgid "停在 {day}"
 msgstr ""
@@ -8753,10 +8780,6 @@ msgstr "Suspended or not usable"
 #: src/shell/settings/PackDetail.tsx
 msgid "停用"
 msgstr "Stop using"
-
-#: src/shell/GlobalEstop.tsx
-msgid "停策略、撤开仓单，不平仓"
-msgstr "Stops strategies, cancels opening orders; keeps positions"
 
 #: src/workspace/pane/FloatingPane.tsx
 msgid "停靠回工作区"
@@ -12083,6 +12106,10 @@ msgstr "Fetched once"
 msgid "只导我改过的"
 msgstr "Only my edits"
 
+#: src/analysis/adapters/MainlineView.tsx
+msgid "只封住"
+msgstr ""
+
 #: src/shell/connections/PaperAccountRows.tsx
 msgid "只影响之后的成交，不重算已记的"
 msgstr ""
@@ -12525,12 +12552,6 @@ msgstr "All matches"
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "同意并安装"
 msgstr "Approve and install"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/risk/types.ts
-#: src/execution/risk.ts
-msgid "execution.risk.limit.dailyProfit.description"
-msgstr "Same basis as the daily loss, in the profit direction; once reached, no new positions are allowed"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
@@ -13035,6 +13056,11 @@ msgstr "Symbol details"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.symbol.details.name"
 msgstr "Symbol details (F10)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-day-trails.reference"
+msgstr ""
 
 #: src/analysis/adapters/BoardQuadrantView.tsx
 msgid "哪类板块"
@@ -14846,6 +14872,11 @@ msgstr "Seal rate"
 #. placeholder {0}: formatValue(moment.rate, 'percent', { digits: 0, signed: false }).text
 #: src/analysis/adapters/LadderBoardView.tsx
 msgid "封板率 {0}"
+msgstr ""
+
+#. placeholder {0}: Math.round(moment.rate * 100)
+#: src/analysis/adapters/MainlineView.tsx
+msgid "封板率 {0}%"
 msgstr ""
 
 #: src/analysis/ashare-tools.ts
@@ -18339,11 +18370,6 @@ msgstr "Chosen automatically from which side of the last price the level is on"
 msgid "按住 {0} 秒：锁交易、停引擎、撤开仓加仓的挂单；不平仓，保护单留着"
 msgstr "Hold {0} s: lock trading, stop the engine, cancel orders that open or add. Positions and protective orders stay"
 
-#. placeholder {0}: ESTOP_HOLD_MS / 1000
-#: src/shell/GlobalEstop.tsx
-msgid "按住「全局急停」{0} 秒触发，中途松手就取消。键盘按住空格或回车也一样。"
-msgstr "Hold \"E-stop\" for {0} s to trigger it; release early to cancel. Holding Space or Enter works too."
-
 #: src/shell/workspace/workspace-tour.ts
 msgid "按住面板标题或页签拖到格子，落在中间并成页签，落在上下左右边拆出新格，按 Esc 取消"
 msgstr "Drag a panel title or tab onto another pane: drop it in the middle to stack it as a tab, or on an edge to split off a new pane. Esc cancels."
@@ -18455,6 +18481,18 @@ msgstr "KATANA · Selects stocks by rules and drafts orders; submits to local A-
 #: src/analysis/tools.ts
 msgid "按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情"
 msgstr "Computes position size from account equity, risk %, entry and stop prices, and shows the stop distance, 1R / 2R / 3R targets and leverage. No market data needed"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
+msgid "execution.risk.limit.dailyLoss.description"
+msgstr "Daily loss based on account equity (current equity - today's start equity - today's net transfers); received funding does not offset losses, while paid funding counts toward losses"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/risk/types.ts
+#: src/execution/risk.ts
+msgid "execution.risk.limit.dailyProfit.description"
+msgstr "Daily profit based on account equity (current equity - today's start equity - today's net transfers, with funding netted); once reached, no new positions are allowed"
 
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "按近 5 日涨幅"
@@ -20582,6 +20620,12 @@ msgstr "KATANA built-in analysis tool · Yesterday's limit-ups grouped by streak
 
 #: src/analysis/review-tools.ts
 msgid "昨天涨幅 ≥ 7% 的票今天平均涨跌幅：> 1% 活跃，≥ −2% 震荡，≥ −4% 低迷，再低冰点。大肉、大面是最近 21 个交易日里今天涨、跌得最狠的只数；压力高度 = 最近一次断板高度。7%、21 日为自拟。当天日线未到写「—」。"
+msgstr ""
+
+#. placeholder {0}: moment.again.from
+#. placeholder {1}: moment.again.done
+#: src/analysis/adapters/MainlineView.tsx
+msgid "昨天的 {0} 只晋级 {1}"
 msgstr ""
 
 #: src/analysis/adapters/SealOutcomeView.tsx
@@ -23171,6 +23215,7 @@ msgstr "Loading…"
 
 #: src/analysis/adapters/BoardMemberList.tsx
 #: src/analysis/adapters/DeskFocusView.tsx
+#: src/analysis/adapters/MainlineStock.tsx
 #: src/analysis/auction-hold-catalog.tsx
 #: src/analysis/board-density-catalog.tsx
 #: src/analysis/board-quadrant-catalog.tsx
@@ -23208,7 +23253,6 @@ msgid "正在读通知渠道"
 msgstr "Reading notification channels…"
 
 #: src/ui/loading-texts.ts
-#: src/ui/LoadingSkeleton.tsx
 msgid "正在载入"
 msgstr "Loading"
 
@@ -23781,6 +23825,7 @@ msgstr "Not imported"
 msgid "没封"
 msgstr "Not sealed"
 
+#: src/analysis/adapters/MainlineView.tsx
 #: src/analysis/cycle-tools.ts
 msgid "没封住"
 msgstr "Failed to seal"
@@ -23810,6 +23855,10 @@ msgstr "Not finished: the speech engine never answered"
 #: src/shell/connections/use-paper-accounts.ts
 msgid "没成功"
 msgstr "Did not work"
+
+#: src/analysis/adapters/MainlineView.tsx
+msgid "没成线的"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/venue-exits.ts
@@ -25658,6 +25707,10 @@ msgstr "Broken limit-ups from the weakest change up, to see where money is lost"
 msgid "炸过"
 msgstr "Opened"
 
+#: src/analysis/adapters/MainlineView.tsx
+msgid "炸过 {opens} 次"
+msgstr ""
+
 #. placeholder {0}: moment.vague
 #: src/analysis/adapters/LadderBoardView.tsx
 msgid "炸过板、当时是否封住不明的 {0} 只"
@@ -26524,6 +26577,7 @@ msgid "看今天的盈亏、成交、持仓风险、相关消息和待办"
 msgstr ""
 
 #: src/analysis/adapters/IntradaySignalsView.tsx
+#: src/analysis/adapters/MainlineView.tsx
 msgid "看全部"
 msgstr "Show all"
 
@@ -27025,6 +27079,7 @@ msgid "panel.analysis-tool.cn-market-trend.reference"
 msgstr "KATANA built-in analysis tool · daily trend and table of the share above moving averages and 60-day new highs and lows, computed from local whole-market daily bars (after the tick-stock-panel dashboard's trend strength)"
 
 #: src/analysis/adapters/LadderBoardView.tsx
+#: src/analysis/adapters/MainlineView.tsx
 #: src/analysis/adapters/NextSealView.tsx
 #: src/analysis/adapters/RecapHeadView.tsx
 #: src/analysis/adapters/SealOutcomeView.tsx
@@ -30416,6 +30471,10 @@ msgstr "Trend, {points} points"
 msgid "走势不够长"
 msgstr "Trend too short"
 
+#: src/analysis/adapters/MainlineStock.tsx
+msgid "走势没取到"
+msgstr ""
+
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "走势里没有这一天"
 msgstr "This day is not in the trend"
@@ -31438,6 +31497,10 @@ msgstr "No bars yet"
 msgid "service.okx.noDemo"
 msgstr "No OKX connection yet"
 
+#: src/analysis/adapters/MainlineView.tsx
+msgid "还没有主线"
+msgstr ""
+
 #: src/analysis/adapters/TurnoverBoardView.tsx
 msgid "还没有分时"
 msgstr "No intraday data yet"
@@ -31625,6 +31688,10 @@ msgstr "No themes with 3 or more limit-ups on this day"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "这一天没有事件"
 msgstr "No events on this day"
+
+#: src/analysis/adapters/MainlineStock.tsx
+msgid "这一天没有分时"
+msgstr ""
 
 #: src/analysis/history-tools.ts
 msgid "这一天没有创百日新高的票"
@@ -31915,6 +31982,11 @@ msgstr "This symbol has both cross and isolated positions, so it is unclear whic
 #: src/ui/AgentMark.tsx
 msgid "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
 msgstr "Agent {agent} added or last changed this layer at {when}, and nobody has checked it yet. Look over its parameters and the lines it draws, then mark it once you are satisfied. If the agent changes it again, it goes back to unchecked."
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.reduceOnly.unsupported"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -33186,6 +33258,7 @@ msgid "选择文件…"
 msgstr "Choose file…"
 
 #: src/analysis/adapters/LadderBoardView.tsx
+#: src/analysis/adapters/MainlineView.tsx
 #: src/analysis/adapters/NearLimitView.tsx
 #: src/analysis/adapters/ThemeLanesView.tsx
 msgid "选择时刻"
@@ -33589,6 +33662,10 @@ msgstr "Rename tab"
 #: packages/execution/src/replay-venue.ts
 msgid "execution.venue.duplicateOrder"
 msgstr "Duplicate order"
+
+#: src/analysis/adapters/MainlineView.tsx
+msgid "重放当天"
+msgstr ""
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/ReplayButton.tsx

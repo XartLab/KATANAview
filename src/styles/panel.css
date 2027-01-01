@@ -2000,7 +2000,7 @@
   max-width: 80%;
   background: var(--bg-300);
   color: var(--ink-100);
-  z-index: 100;
+  z-index: var(--kc-z-banner);
   overflow-wrap: anywhere;
 }
 .kc-script-actions {
@@ -4471,7 +4471,7 @@ button.kc-object-name:hover {
 /* 悬停读数：跟着指针，在格子上方；不挡指针。 */
 .kc-mini-tip {
   position: fixed;
-  z-index: 50;
+  z-index: var(--kc-z-overlay);
   display: flex;
   gap: var(--space-2);
   padding: 2px 6px;
@@ -5598,6 +5598,11 @@ button.kc-object-name:hover {
   font: var(--text-data) var(--font-sans);
 }
 .kc-ot-liq dt,
+/* 只用来接住下单钮的点击，不占版面。 */
+.kc-ot-form {
+  display: contents;
+}
+
 .kc-ot-fees {
   color: var(--ink-300);
 }

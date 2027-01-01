@@ -6,6 +6,7 @@ import type { LedgerWatchItem, TradingState, TradingWatchItem } from '@katanavie
 import { MAIN_PRINCIPAL } from '../access.ts'
 import { FAKE_CREDENTIALS } from './fake-okx-account.ts'
 import { startFakeOkx, type FakeOkx, type FakeOkxOptions } from './fake-okx.ts'
+import { createRetryClock } from './manual-clock.ts'
 import { createMemoryVault } from './memory-vault.ts'
 import { until } from './okx-rig.ts'
 import { createLiveSources, type LiveSources } from '../exchanges/okx/live.ts'
@@ -50,7 +51,12 @@ type StartOptions = {
   path?: string
 } & Pick<FakeOkxOptions, 'demoInstruments'>
 
-async function boot(okx: FakeOkx, options: StartOptions, nextCid: () => string) {
+async function boot(
+  okx: FakeOkx,
+  options: StartOptions,
+  nextCid: () => string,
+  retryClock: ReturnType<typeof createRetryClock>,
+) {
   const dbPath = options.path ?? ':memory:'
   live = createLiveSources({
     rest: { baseUrl: okx.url },
@@ -59,6 +65,7 @@ async function boot(okx: FakeOkx, options: StartOptions, nextCid: () => string) 
       baseUrl: okx.url,
       wsUrl: okx.wsUrl,
       sideLookupTimeoutMs: options.sideLookupTimeoutMs,
+      retryClock,
     },
     vault: createMemoryVault(),
     trading: (scope, venues) => createTrading({ scope, path: dbPath, replayVenues: ['okx'], venues }),
@@ -133,7 +140,7 @@ async function boot(okx: FakeOkx, options: StartOptions, nextCid: () => string) 
     // 重启后的新进程内存限速器是空的；等上一个建连窗口滚过再连，不放宽 stop() 的超限检查。
     const waitMs = OKX_RULES.demo.pools.connects!.windowMs + 100 - (performance.now() - closedAt)
     if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs))
-    return boot(okx, options, nextCid)
+    return boot(okx, options, nextCid, retryClock)
   }
   return {
     okx,
@@ -154,14 +161,15 @@ async function boot(okx: FakeOkx, options: StartOptions, nextCid: () => string) 
 }
 
 export async function start(options: StartOptions = {}) {
-  fake = await startFakeOkx({ demoInstruments: options.demoInstruments })
+  const retryClock = createRetryClock()
+  fake = await startFakeOkx({ restNow: retryClock.now, demoInstruments: options.demoInstruments })
   fake.account.setConfig({
     perm: 'read_only,trade',
     ...(options.hedge ? { posMode: 'long_short_mode' } : {}),
     ...(options.acctLv ? { acctLv: options.acctLv } : {}),
   })
   let n = 0
-  return boot(fake, options, () => `cid-${(n += 1)}`)
+  return boot(fake, options, () => `cid-${(n += 1)}`, retryClock)
 }
 
 export const posts = (okx: FakeOkx, path: string) => okx.account.writes().filter((item) => item.path === path)

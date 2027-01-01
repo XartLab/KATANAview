@@ -200,3 +200,14 @@ describe('多股对比点到这只没有分钟线的那天', () => {
     expect(env.view()?.loading).toBeFalsy()
   })
 })
+
+it('除息日迟到的同日报价同时更新基线与画布，异日报价不能改写历史', () => {
+  const env = setup([...day('2026-12-03'), ...day('2026-12-04', 9.69)])
+  env.runner.configure({ instrument: stock, wanted: 1, target: null })
+  env.runner.setQuote(NOW, 9.5)
+  expect(env.view()?.barsBase).toBe(9.5)
+  expect(env.layers.at(-1)?.days[0].change).toBeCloseTo(0.02)
+  env.runner.setQuote(at('2026-12-07', 0), 8)
+  expect(env.view()?.barsBase).toBe(10)
+  expect(env.layers.at(-1)?.days[0].prevClose).toBe(10)
+})

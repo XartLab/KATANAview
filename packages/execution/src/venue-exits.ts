@@ -5,6 +5,7 @@
 // - 现货平仓：挂着的卖单占着币，只能先撤、等交易所确认撤掉再卖；没卖掉就按原样挂回一次，拿不准的不挂，记下来提醒。
 // 反向开仓单、现货的卖单先在台账里记成挂着（staged），所以重启后找得到：没发出去的按「待核实」核实成未送达。
 /* oxlint-disable katana-i18n/no-cjk-literal -- 这个文件里的中文字面量写进订单备注与日志，是存档文字，不随界面语言变；给用户看的话都是带 i18n 注释的 Message */
+import { parseJsonUnknown } from './safe-json.ts'
 import {
   canon,
   D,
@@ -70,7 +71,7 @@ const isDirection = (value: unknown): value is ReplacementDirection =>
 function parseReplacements(raw: string | null): PersistedReplacement[] {
   if (!raw) return []
   try {
-    const parsed: unknown = JSON.parse(raw)
+    const parsed = parseJsonUnknown(raw)
     if (!Array.isArray(parsed)) return []
     const plans: PersistedReplacement[] = []
     for (const item of parsed) {

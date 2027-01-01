@@ -27,6 +27,7 @@ import { LcdFigure } from '../adapters/LcdFigure'
 import { MeterGauge, meterTone } from '../adapters/MeterGauge'
 import { lightOf, StatusLight } from '../adapters/StatusLight'
 import { HistogramView } from './HistogramView'
+import { PlotView } from './PlotView'
 import { BoardCellContext } from '../adapters/board-cell'
 import { ReadoutCard } from '../adapters/ReadoutCard'
 import { SparklineView } from './SparklineView'
@@ -95,6 +96,7 @@ describe('分析组件的画法', () => {
     const empty = renderToStaticMarkup(<SparklineView values={[]} label="收盘" />)
     expect(empty).not.toContain('<svg')
     expect(empty).toContain('aria-label="收盘：没有数据"')
+    expect(empty).toContain('kc-an-spark-empty')
   })
 
   it('分布：signed 时按正负上色、在 0 处画线', () => {
@@ -107,6 +109,21 @@ describe('分析组件的画法', () => {
     expect(renderToStaticMarkup(<HistogramView bins={histogram([1, 2, 3], 4)} signed />)).not.toContain(
       'kc-an-hist-zero',
     )
+    expect(renderToStaticMarkup(<HistogramView bins={[]} label="收益分布" />)).toContain('kc-an-hist-empty')
+  })
+
+  it('PlotView 待数时预留图区高度，避免先塌成 18px 再跳动', () => {
+    const pending = renderToStaticMarkup(
+      <PlotView spec={{ height: 180 }} state={{ kind: 'pending' }} params={{}} label="收益分布" />,
+    )
+    expect(pending).toContain('class="kc-an-plot"')
+    expect(pending).toContain('min-height:180px')
+    expect(pending).not.toContain('kc-an-plot-empty')
+    const unavailable = renderToStaticMarkup(
+      <PlotView spec={{}} state={{ kind: 'unavailable', reason: '无数据' }} params={{}} label="收益分布" />,
+    )
+    expect(unavailable).toContain('kc-an-plot-empty')
+    expect(unavailable).toContain('无数据')
   })
 
   it('表格：给了 onRow 的行能点、能用键盘，数按格式写', () => {

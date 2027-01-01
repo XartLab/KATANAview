@@ -5056,3 +5056,29 @@ describe('主体是图的面板加进小格子（#2271 第 2 条）', () => {
     )
   })
 })
+
+const openAfterUndo = {
+  提醒看图: (c: ConsoleController) => c.showAlertOnChart('BTCUSDT.BINANCE', 1),
+  帮助: (c: ConsoleController) => c.openHelp('help:screener'),
+  快捷面板: (c: ConsoleController) => c.showPanel('watchlist'),
+  日志: (c: ConsoleController) => c.openInJournal('acc-1'),
+  会话: (c: ConsoleController) => c.askAgent(null),
+  回测: (c: ConsoleController) => c.openBacktest(c.activeWorkspace().id, 'p1'),
+}
+it.each(Object.entries(openAfterUndo))('撤销后从%s新增面板，重做不能移走设置', (_, open) => {
+  const { controller, workspaceId, storage } = setup()
+  controller.resizeWorkspace(workspaceId, 0.65)
+  expect(controller.undoLayout(workspaceId).ok).toBe(true)
+  const redo = () => controller.store.state.layoutHistory[workspaceId]?.redo ?? 0
+  expect(redo()).toBe(1)
+  open(controller)
+  const widgets = controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
+  expect(widgets).toHaveLength(1)
+  const { id, kind } = widgets[0]
+  expect(controller.panelAction(id, { type: 'rename', title: '复盘' }).ok).toBe(true)
+  if (kind === 'chart') expect(controller.panelAction(id, { type: 'addLayer', ref: 'rsi' }).ok).toBe(true)
+  const saved = controller.ownWidget(id)!
+  expect.soft(redo()).toBe(0)
+  expect.soft(controller.redoLayout(workspaceId).ok).toBe(false)
+  expect(createConsoleController(storage).ownWidget(id)).toMatchObject({ title: '复盘', config: saved.config })
+})

@@ -2,6 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { PaintSurface } from '../kit/paint/PaintSurface'
+import { PanelErrorState } from '../kit/PanelErrorState'
 import { PanelState } from '../kit/PanelState'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import { SymbolState } from '../kit/symbol/SymbolState'
@@ -46,11 +47,7 @@ function VolumeStats({ source, symbol }: { source: string; symbol: string }) {
       </PanelState>
     )
   else if (status.state === 'error')
-    overlay = (
-      <PanelState tag={t`出错`} title={t`没取到 K 线，过一会儿再取`}>
-        <p>{status.message}</p>
-      </PanelState>
-    )
+    overlay = <PanelErrorState tag={t`出错`} title={t`没取到 K 线，过一会儿再取`} detail={status.message} />
 
   return (
     <div className="kc-stats">

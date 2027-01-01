@@ -12,7 +12,17 @@ import { createReconnectingSocket, type ReconnectingSocket } from '../../reconne
 import { BINANCE_TUNING, type BinanceTuning } from '../market.ts'
 import type { ClientIds } from './client-ids.ts'
 import type { AccountEndpoints } from './endpoints.ts'
-import { averageOf, fillOf, isConditional, isOurs, orderIdOf, orderOf, type AlgoRaw } from './mapping.ts'
+import { isConditional, isOurs, orderIdOf } from './mapping.ts'
+import {
+  algoRowOf,
+  perpFillOf,
+  perpOrderOf,
+  spotFillOf,
+  spotOrderOf,
+  type AlgoReport,
+  type PerpReport,
+  type SpotReport,
+} from './stream-reports.ts'
 import type { AccountReader } from './reader.ts'
 import { failureOf, signOf, type BinanceCredentials, type PrivateRest } from './rest.ts'
 
@@ -37,66 +47,6 @@ const FUNDING_LOOKBACK_MS = 60_000
 const FUNDING_EMPTY_RETRIES = 6
 /** 判定某条新拉到的资金费就是这次 WS 推送对应结算的容差（毫秒）：窄于 60 秒回查窗，避免把前一次已落库的旧记录误判成新结算而提前停试。 */
 const FUNDING_MATCH_SLACK_MS = 5_000
-
-type SpotReport = {
-  s: string
-  c: string
-  C: string
-  S: string
-  o: string
-  f: string
-  q: string
-  p: string
-  X: string
-  x: string
-  i: number
-  l: string
-  z: string
-  Z: string
-  L: string
-  n: string | null
-  N: string | null
-  T: number
-  t: number
-  m: boolean
-  O: number
-}
-type PerpReport = {
-  s: string
-  c: string
-  S: string
-  o: string
-  f: string
-  q: string
-  p: string
-  ap: string
-  x: string
-  X: string
-  i: number
-  l: string
-  z: string
-  L: string
-  n?: string
-  N?: string
-  T: number
-  t: number
-  m: boolean
-  R: boolean
-  ot: string
-  ps: string
-  cp?: boolean
-}
-type AlgoReport = {
-  caid: string
-  aid: number
-  s: string
-  o: string
-  S: string
-  ps: string
-  q: string
-  X: string
-  ai?: string
-}
 
 export function createBinanceStream(options: {
   env: ExchangeEnv
@@ -239,40 +189,9 @@ export function createBinanceStream(options: {
     // 撤单的回报里 c 是撤单请求自己的号，C 才是原来那张的
     const clientId = raw.C || raw.c
     const base = ids.baseOf(clientId)
-    const order = orderOf({
-      product: 'spot',
-      symbol: raw.s,
-      id: raw.i,
-      clientId: base,
-      side: raw.S,
-      type: raw.o,
-      tif: raw.f,
-      status: raw.X,
-      price: raw.p,
-      qty: raw.q,
-      filled: raw.z,
-      avgPrice: averageOf(raw.Z, raw.z),
-      createdAt: raw.O,
-      updatedAt: raw.T,
-    })
-    report(clientId, order, raw.x === 'TRADE' ? spotFill(raw, base, order.external) : null)
+    const order = spotOrderOf(raw, base)
+    report(clientId, order, raw.x === 'TRADE' ? spotFillOf(raw, base, order.external) : null)
   }
-  const spotFill = (raw: SpotReport, clientId: string, external: boolean) =>
-    fillOf({
-      product: 'spot',
-      symbol: raw.s,
-      id: raw.t,
-      orderId: raw.i,
-      clientId,
-      side: raw.S,
-      price: raw.L,
-      qty: raw.l,
-      commission: raw.n,
-      commissionAsset: raw.N,
-      maker: raw.m,
-      external,
-      time: raw.T,
-    })
 
   /** 条件单触发出来、还不知道是哪张条件单的：先压着，问清楚再报，不然会记成别处下的单。 */
   const waiting = new Map<string, PerpReport[]>()
@@ -304,58 +223,12 @@ export function createBinanceStream(options: {
   function writePerp(raw: PerpReport) {
     const clientId = ids.raw(orderIdOf('perp', raw.s, raw.i), raw.c)
     const base = ids.baseOf(clientId)
-    const order = orderOf({
-      product: 'perp',
-      symbol: raw.s,
-      id: raw.i,
-      clientId: base,
-      side: raw.S,
-      type: raw.o,
-      tif: raw.f,
-      status: raw.X,
-      price: raw.p,
-      qty: raw.q,
-      filled: raw.z,
-      avgPrice: Number(raw.ap) > 0 ? Number(raw.ap) : null,
-      reduceOnly: raw.R || raw.cp === true,
-      createdAt: raw.T,
-      updatedAt: raw.T,
-    })
-    const fill =
-      raw.x === 'TRADE'
-        ? fillOf({
-            product: 'perp',
-            symbol: raw.s,
-            id: raw.t,
-            orderId: raw.i,
-            clientId: base,
-            side: raw.S,
-            price: raw.L,
-            qty: raw.l,
-            commission: raw.n ?? null,
-            commissionAsset: raw.N ?? null,
-            maker: raw.m,
-            external: order.external,
-            time: raw.T,
-          })
-        : null
-    report(clientId, order, fill)
+    const order = perpOrderOf(raw, base)
+    report(clientId, order, raw.x === 'TRADE' ? perpFillOf(raw, base, order.external) : null)
   }
 
   function algoReport(raw: AlgoReport, at: number) {
-    const row: AlgoRaw = {
-      algoId: raw.aid,
-      clientAlgoId: raw.caid,
-      orderType: raw.o,
-      symbol: raw.s,
-      side: raw.S,
-      positionSide: raw.ps,
-      quantity: raw.q,
-      algoStatus: raw.X,
-      createTime: at,
-      updateTime: at,
-      ...(raw.ai ? { actualOrderId: raw.ai } : {}),
-    }
+    const row = algoRowOf(raw, at)
     ids.seen(raw.caid)
     reader.learn([row])
     const ended: ReportedAlgo[] = reader.ended(row)

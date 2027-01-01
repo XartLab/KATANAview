@@ -10,6 +10,7 @@ import { priceDecimals, resolveGrouping } from '../kit/toolbar/grouping'
 import { PaintSurface } from '../kit/paint/PaintSurface'
 import { missingReason } from '../kit/market/missing-reason'
 import { BookVenues } from '../kit/market/book-venues'
+import { PanelErrorState } from '../kit/PanelErrorState'
 import { PanelState } from '../kit/PanelState'
 import { ChangeSymbolButton } from '../kit/ChangeSymbolButton'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
@@ -113,9 +114,9 @@ function DeltaLadder({
   if (!status.ready) overlay = <PanelState tag={t`加载中`} title={t`正在等订单簿`} />
   else if (status.history === 'error')
     overlay = (
-      <PanelState tag={t`出错`} title={t`没要到订单簿历史，过一会儿再要`}>
+      <PanelErrorState tag={t`出错`} title={t`没要到订单簿历史，过一会儿再要`}>
         <p>{status.message && textOf(status.message)}</p>
-      </PanelState>
+      </PanelErrorState>
     )
   else if (status.history === 'missing')
     overlay = (
