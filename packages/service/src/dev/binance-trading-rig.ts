@@ -9,6 +9,7 @@ import { binanceAdapter } from '../exchanges/binance/index.ts'
 import { createScope, systemClock } from '../sources.ts'
 import { createTrading, type Trading } from '../trading/ops.ts'
 import { startFakeBinanceAccounts, type FakeBinanceAccounts, type FakeKey } from './fake-binance-account.ts'
+import { createRetryClock } from './manual-clock.ts'
 import { createMemoryVault } from './memory-vault.ts'
 import { until } from './okx-rig.ts'
 
@@ -64,6 +65,7 @@ export async function start(
     vault,
     quotes,
     endpoints: fake.endpoints,
+    retryClock: createRetryClock(),
     tuning: TUNING,
     retryMs: () => 20,
     now: () => Date.now() + clock.ahead,

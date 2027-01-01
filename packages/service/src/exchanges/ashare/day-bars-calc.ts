@@ -444,12 +444,17 @@ export type LimitStats = {
 }
 
 /** 这只票在这一天的涨跌停价；那天不设涨跌幅或没有数是 null。 */
-export type LimitsOf = (series: Series, date: string, prevClose: number) => { up: number; down: number } | null
+export type LimitsOf = (
+  series: Series,
+  date: string,
+  prevClose: number,
+  at: number,
+) => { up: number; down: number } | null
 
-export const STATE = { none: 0, up: 1, broken: 2, down: 3 } as const
+export const STATE = { none: 0, up: 1, broken: 2, down: 4 } as const
 
 /**
- * 每只票每一天收在哪（0 都不是或判不了、1 涨停、2 炸板、3 跌停），一次算好：情绪走势一次要几百天，逐天重判太慢。
+ * 每只票每一天收在哪（天地板既炸板又跌停，分别用两个位记录），一次算好：情绪走势一次要几百天，逐天重判太慢。
  * noLimitDays 是上市头几天不设涨跌幅的天数。
  */
 /**
@@ -481,12 +486,12 @@ export function* limitStateSteps(
       const close = series.close[at]
       const prev = series.prev[at]
       if (at < skipUntil || !valid(close) || !valid(prev)) continue
-      const limits = limitsOf(series, matrix.calendar[at], prev)
+      const limits = limitsOf(series, matrix.calendar[at], prev, at)
       if (!limits) continue
       // 半分钱的容差：存档里的价是浮点，跟四舍五入到分的涨跌停价比。
       if (close >= limits.up - 0.005) states[at] = STATE.up
       else if (valid(series.high[at]) && series.high[at] >= limits.up - 0.005) states[at] = STATE.broken
-      else if (close <= limits.down + 0.005) states[at] = STATE.down
+      if (close <= limits.down + 0.005) states[at] |= STATE.down
     }
     all.push(states)
     yield
@@ -518,8 +523,8 @@ export function limitStatsAt(matrix: Matrix, states: readonly Uint8Array[], end:
     const row = states[index]
     const now = row[end]
     if (now === STATE.up) limitUp++
-    else if (now === STATE.broken) broken++
-    else if (now === STATE.down) limitDown++
+    if (now & STATE.broken) broken++
+    if (now & STATE.down) limitDown++
     const streak = now === STATE.up ? streakAt(row, end) : 0
     if (streak > maxStreak) maxStreak = streak
     if (streak >= 2) tier2Plus++
@@ -665,8 +670,8 @@ export function regimeDayAt(
     const row = states[index]
     const now = row[end]
     if (now === STATE.up) limitUp++
-    else if (now === STATE.broken) broken++
-    else if (now === STATE.down) limitDown++
+    if (now & STATE.broken) broken++
+    if (now & STATE.down) limitDown++
     const streak = now === STATE.up ? streakAt(row, end) : 0
     if (streak > maxStreak) maxStreak = streak
     if (streak === 1) ladder.firstBoard++
