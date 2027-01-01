@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { SearchField } from '@katana-ui/react'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Check, Pencil, Search, Trash2, X } from 'lucide-react'
+import { Check, Pencil, Trash2, X } from 'lucide-react'
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { ChatDirectory, ChatSession, ChatSessionSummary } from '../../connections/agent/chat-backend'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { IconButton } from '../../ui/IconButton'
 import { Led } from '../../ui/Led'
-import { LoadingSkeleton } from '../../ui/LoadingSkeleton'
+import { Skeleton } from '@katana-ui/react'
 import { useNow } from '../../ui/use-now'
 import { clockOf, groupSessions, type SessionGroup } from './session-groups'
 import { useSessionList } from './use-session-list'
+import { pointerPick } from '../../ui/hover-props'
 
 // 会话历史（#3022，TSP H06「会话历史」）：清单以后端为准（自带助手是本机服务），换浏览器、换设备、清了本地存储都列得出、打得开。
 // 比 TSP 的会话抽屉（tick-stock-panel，MIT，d552e7f，frontend/src/custom/assistant/ui/AssistantDrawer.tsx 与 store.ts，只看思路）多的：
@@ -63,7 +65,7 @@ export function SessionHistory({
     listRef.current?.querySelector(`[id="${CSS.escape(optionId(row))}"]`)?.scrollIntoView({ block: 'nearest' })
   }
   const onSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.nativeEvent.isComposing) return
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
       move(activeIndex + (event.key === 'ArrowDown' ? 1 : -1))
@@ -73,16 +75,12 @@ export function SessionHistory({
     } else if (event.key === 'End' && flat.length > 0 && !query) {
       event.preventDefault()
       move(flat.length - 1)
-    } else if (event.key === 'Enter' && active) {
-      event.preventDefault()
-      onOpen(active.session)
     } else if (event.key === 'F2' && active) {
       event.preventDefault()
       setEditing({ key: keyOf(active.session), title: active.title, error: null })
-    } else if (event.key === 'Escape') {
+    } else if (event.key === 'Escape' && !query) {
       event.preventDefault()
-      if (query) setQuery('')
-      else onBack()
+      onBack()
     }
   }
 
@@ -137,7 +135,7 @@ export function SessionHistory({
   } else if (list.rows === null) {
     body = (
       <div className="kc-history-state" aria-busy="true">
-        <LoadingSkeleton label={t`正在读会话列表`} lines={4} rows />
+        <Skeleton label={t`正在读会话列表`} lines={4} rows />
       </div>
     )
   } else if (flat.length === 0) {
@@ -147,7 +145,7 @@ export function SessionHistory({
         <p>
           {searching
             ? t`标题和对话内容里都没有这几个字。`
-            : t`问一句，会话就记在本机服务里；换浏览器、换设备也能在这里打开。`}
+            : t`问一句，会话就记在本机服务里；换浏览器、换设备也能在这里打开`}
         </p>
       </div>
     )
@@ -174,7 +172,7 @@ export function SessionHistory({
               aria-current={here ? 'true' : undefined}
               aria-label={row.title || t`（没有标题）`}
               className="kc-history-row"
-              onMouseEnter={() => setActiveKey(key)}
+              {...pointerPick(() => setActiveKey(key))}
               onClick={(event) => {
                 if (renaming || (event.target as Element).closest('button, input')) return
                 onOpen(row.session)
@@ -275,26 +273,22 @@ export function SessionHistory({
   return (
     <div className="kc-history">
       <div className="kc-history-head">
-        <label className="kc-history-search">
-          <Search aria-hidden="true" />
-          <input
-            role="combobox"
-            aria-expanded="true"
-            aria-controls={listId}
-            aria-activedescendant={active ? optionId(active) : undefined}
-            aria-label={t`搜会话的标题和内容`}
-            placeholder={t`搜标题和内容`}
-            autoFocus
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={onSearchKey}
-          />
-          {query && (
-            <button type="button" className="kc-history-clear" aria-label={t`清空搜索`} onClick={() => setQuery('')}>
-              <X />
-            </button>
-          )}
-        </label>
+        <SearchField
+          role="combobox"
+          aria-expanded="true"
+          aria-controls={listId}
+          aria-activedescendant={active ? optionId(active) : undefined}
+          label={t`搜会话的标题和内容`}
+          placeholder={t`搜标题和内容`}
+          labels={{ clear: t`清空搜索` }}
+          autoFocus
+          value={query}
+          onValueChange={setQuery}
+          onSubmit={() => {
+            if (active) onOpen(active.session)
+          }}
+          onKeyDown={onSearchKey}
+        />
       </div>
       <div
         ref={listRef}
@@ -313,7 +307,7 @@ export function SessionHistory({
         </p>
       ) : (
         <p className="kc-history-foot">
-          <Trans>会话存在本机服务里，换浏览器、换设备也能打开。↑↓ 选，回车打开，F2 改名。</Trans>
+          <Trans>会话存在本机服务，换浏览器或换设备也能打开；↑↓是选择，回车打开，F2 改名</Trans>
         </p>
       )}
       <ConsoleDialog
@@ -339,7 +333,7 @@ export function SessionHistory({
             <b>{removing?.title}</b>
           </p>
           <p>
-            <Trans>删掉的是本机服务里的这个会话：所有浏览器和设备上都看不到了，不能恢复。正在写的回答会先停下。</Trans>
+            <Trans>删掉的是本机服务里的这个会话：所有浏览器和设备上都看不到了，不能恢复；正在写的回答会先停下</Trans>
           </p>
           {removing && sameSession(current, removing.session) && (
             <p>

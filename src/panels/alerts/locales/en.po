@@ -57,7 +57,7 @@ msgid "Smart Tape 提醒 {tapeCount}"
 msgstr "Smart Tape alerts {tapeCount}"
 
 #: src/panels/alerts/AlertsBody.tsx
-msgid "Smart Tape 提醒在它的磁带面板开着时才看；量、颜色、提示音在磁带的设置里改。"
+msgid "Smart Tape 提醒在它的磁带面板开着时才看；量、颜色、提示音在磁带的设置里改"
 msgstr "Smart Tape alerts are only evaluated while their tape panel is open; change size, color and sound in the tape's settings."
 
 #: src/panels/alerts/AlertsBody.tsx
@@ -160,7 +160,7 @@ msgid "在 {0} 上新建提醒"
 msgstr "New alert on {0}"
 
 #: src/panels/alerts/AlertsBody.tsx
-msgid "在 Smart Tape 工具条的「提醒」里添加，这里统一开关。"
+msgid "在 Smart Tape 工具条的「提醒」里添加，这里统一开关"
 msgstr "Add them from the Alerts menu in the Smart Tape toolbar; switch them on and off here."
 
 #: src/panels/alerts/AlertsBody.tsx
@@ -312,10 +312,6 @@ msgid "没看着时发生过 {times}，最近在 {at} 那根，更早的查不�
 msgstr "Happened {times} while not watching, last on the {at} bar; earlier history is unavailable"
 
 #: src/panels/alerts/AlertsBody.tsx
-msgid "没联动：给提醒面板和图表选同一个联动组，点一行就在那张图上打开。"
-msgstr "Not linked: give the alerts panel and a chart the same link group, then click a row to open it in that chart."
-
-#: src/panels/alerts/AlertsBody.tsx
 msgid "清空记录"
 msgstr "Clear log"
 
@@ -417,6 +413,10 @@ msgstr "No alerts yet"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "还没有触发记录"
 msgstr "No triggers yet"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "还没联动：给提醒面板和图表选同一联动组，点一行就在那张图上打开"
+msgstr "Not linked: give the alerts panel and a chart the same link group, then click a row to open it in that chart."
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "这本台账里没有这笔买入，提醒照常在盯；不要了就删掉"

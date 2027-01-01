@@ -96,7 +96,7 @@ test('5 分钟图往回拖到东方财富的最早一根：状态牌写明来源
   // 日期的连字符是不断行的（U+2011，窄的时候不在连字符处折行）。
   const shown = all.firstDay.replaceAll('-', '\u2011')
   await expect(status).toContainText(`分钟线更早的没有：东方财富最早到 ${shown}`, { timeout: 10_000 })
-  await expect(status).toContainText('本地通达信的 1、5 分钟文件')
+  await expect(status).toContainText('本地通达信 1、5 分钟文件')
   await expect(status.getByText(/东方财富最早到/)).toBeVisible()
   // 状态牌只有一摞（到头的说明与别的状态牌在同一摞里），摞里的牌子互不遮挡。
   await expect.poll(() => stackLayout(page)).toEqual({ stacks: 1, overlaps: [] })

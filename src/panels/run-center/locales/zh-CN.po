@@ -682,16 +682,16 @@ msgid "1 小时"
 msgstr "1 小时"
 
 #: src/panels/run-center/email-presets.ts
-msgid "126 邮箱：设置 → POP3/SMTP/IMAP → 开启 SMTP 服务后生成的授权码，不是登录密码。"
-msgstr "126 邮箱：设置 → POP3/SMTP/IMAP → 开启 SMTP 服务后生成的授权码，不是登录密码。"
+msgid "126 邮箱：开 SMTP 后填授权码（不是登录密码）。"
+msgstr "126 邮箱：开 SMTP 后填授权码（不是登录密码）。"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "15 分钟"
 msgstr "15 分钟"
 
 #: src/panels/run-center/email-presets.ts
-msgid "163 邮箱：设置 → POP3/SMTP/IMAP → 开启 SMTP 服务后生成的授权码，不是登录密码。"
-msgstr "163 邮箱：设置 → POP3/SMTP/IMAP → 开启 SMTP 服务后生成的授权码，不是登录密码。"
+msgid "163 邮箱：开 SMTP 后填授权码（不是登录密码）。"
+msgstr "163 邮箱：开 SMTP 后填授权码（不是登录密码）。"
 
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "24 小时"
@@ -769,8 +769,8 @@ msgid "BotID"
 msgstr "BotID"
 
 #: src/panels/run-center/SignalFileNote.tsx
-msgid "buy 买一份，sell 全部卖出。先用别的扩展名写好再改名；time 比现在早超过 60 秒的不执行。"
-msgstr "buy 买一份，sell 全部卖出。先用别的扩展名写好再改名；time 比现在早超过 60 秒的不执行。"
+msgid "buy 买一份，sell 全卖；用别的扩展名写完改名，time 早过 60 秒不执行"
+msgstr "buy 买一份，sell 全卖；用别的扩展名写完改名，time 早过 60 秒不执行"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "cron 表达式"
@@ -780,17 +780,13 @@ msgstr "cron 表达式"
 msgid "cron 表达式（分 时 日 月 周）"
 msgstr "cron 表达式（分 时 日 月 周）"
 
-#: src/panels/run-center/Channels.tsx
-msgid "Discord：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。"
-msgstr "Discord：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。"
-
 #: src/panels/run-center/email-presets.ts
 msgid "Gmail"
 msgstr "Gmail"
 
 #: src/panels/run-center/email-presets.ts
-msgid "Gmail：Google 账号开两步验证后，在「应用专用密码」里生成的 16 位密码。"
-msgstr "Gmail：Google 账号开两步验证后，在「应用专用密码」里生成的 16 位密码。"
+msgid "Gmail：两步验证后，填 16 位应用专用密码。"
+msgstr "Gmail：两步验证后，填 16 位应用专用密码。"
 
 #: src/panels/run-center/attention-model.ts
 msgid "K 线 {target}"
@@ -803,6 +799,10 @@ msgstr "Microsoft 365"
 #: src/panels/run-center/email-presets.ts
 msgid "Microsoft 365：工作账号的密码或应用密码。"
 msgstr "Microsoft 365：工作账号的密码或应用密码。"
+
+#: src/panels/run-center/email-presets.ts
+msgid "Outlook 要求 OAuth2，密码可能发不出；发不出就换邮箱"
+msgstr "Outlook 要求 OAuth2，密码可能发不出；发不出就换邮箱"
 
 #: src/panels/run-center/email-presets.ts
 msgid "Outlook.com"
@@ -822,24 +822,24 @@ msgid "QQ 邮箱"
 msgstr "QQ 邮箱"
 
 #: src/panels/run-center/email-presets.ts
-msgid "QQ 邮箱：设置 → 账号 → 开启「POP3/SMTP 服务」后生成的授权码，不是 QQ 密码。"
-msgstr "QQ 邮箱：设置 → 账号 → 开启「POP3/SMTP 服务」后生成的授权码，不是 QQ 密码。"
+msgid "QQ 邮箱：开 POP3/SMTP 后填授权码（不是密码）。"
+msgstr "QQ 邮箱：开 POP3/SMTP 后填授权码（不是密码）。"
 
 #: src/panels/run-center/WecomBotForm.tsx
 msgid "Secret"
 msgstr "Secret"
 
 #: src/panels/run-center/Channels.tsx
-msgid "Slack：在 api.slack.com/apps 新建 App → Incoming Webhooks → 开启并添加到频道，复制 Webhook URL。"
-msgstr "Slack：在 api.slack.com/apps 新建 App → Incoming Webhooks → 开启并添加到频道，复制 Webhook URL。"
+msgid "Slack 后台建 App，开 Incoming Webhooks 加频道，抄 URL"
+msgstr "Slack 后台建 App，开 Incoming Webhooks 加频道，抄 URL"
 
 #: src/panels/run-center/Channels.tsx
-msgid "Telegram：在 Telegram 里找 @BotFather，发 /newbot，复制它给的 token。"
-msgstr "Telegram：在 Telegram 里找 @BotFather，发 /newbot，复制它给的 token。"
+msgid "Telegram 还没收到消息：先发一句话再点一次。"
+msgstr "Telegram 还没收到消息：先发一句话再点一次。"
 
 #: src/panels/run-center/Channels.tsx
-msgid "Webhook 地址，或 Telegram 的 Bot Token"
-msgstr "Webhook 地址，或 Telegram 的 Bot Token"
+msgid "Webhook 地址或 Bot Token"
+msgstr "Webhook 地址或 Bot Token"
 
 #: src/panels/run-center/SignalFileNote.tsx
 msgid "一个文件一个信号，只能有这两个字段："
@@ -985,6 +985,10 @@ msgstr "之后策略可能会平掉这些仓"
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "买"
 msgstr "买"
+
+#: src/panels/run-center/LotNote.tsx
+msgid "买不起一手：现价 {each}，{min} 股至少 {least} CNY。"
+msgstr "买不起一手：现价 {each}，{min} 股至少 {least} CNY。"
 
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "买单"
@@ -1195,17 +1199,9 @@ msgid "企业微信"
 msgstr "企业微信"
 
 #: src/panels/run-center/Channels.tsx
-msgid "企业微信：在群聊里 添加群机器人 → 新建，复制 Webhook 地址。每个机器人每分钟最多收 20 条。"
-msgstr "企业微信：在群聊里 添加群机器人 → 新建，复制 Webhook 地址。每个机器人每分钟最多收 20 条。"
-
-#: src/panels/run-center/Channels.tsx
 #: src/panels/run-center/task-runs-model.ts
 msgid "企业微信智能机器人"
 msgstr "企业微信智能机器人"
-
-#: src/panels/run-center/WecomBotForm.tsx
-msgid "企业微信管理后台 › 智能机器人：接收消息方式选「API 模式」并用「长连接」，复制 BotID 与 Secret。一个机器人只能连一处，这里连上后别处的连接会被挤下线。"
-msgstr "企业微信管理后台 › 智能机器人：接收消息方式选「API 模式」并用「长连接」，复制 BotID 与 Secret。一个机器人只能连一处，这里连上后别处的连接会被挤下线。"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "会做"
@@ -1216,8 +1212,8 @@ msgid "会话"
 msgstr "会话"
 
 #: src/panels/run-center/Channels.tsx
-msgid "会话表满了，又都勾着：新会话不再记下。取消勾几个，新会话才进得来。"
-msgstr "会话表满了，又都勾着：新会话不再记下。取消勾几个，新会话才进得来。"
+msgid "会话已满：取消几个勾选，新会话才进得来。"
+msgstr "会话已满：取消几个勾选，新会话才进得来。"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "余仓"
@@ -1294,9 +1290,17 @@ msgstr "保证金"
 msgid "保证金上限（1 倍杠杆）"
 msgstr "保证金上限（1 倍杠杆）"
 
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "保险箱不可用（仅桌面版），Secret 存不下来。"
+msgstr "保险箱不可用（仅桌面版），Secret 存不下来。"
+
 #: src/panels/run-center/Channels.tsx
-msgid "保险箱里读不出这个机器人的 BotID 与 Secret，删掉重新添加"
-msgstr "保险箱里读不出这个机器人的 BotID 与 Secret，删掉重新添加"
+msgid "保险箱不可用（仅桌面版），地址存不下来。"
+msgstr "保险箱不可用（仅桌面版），地址存不下来。"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "保险箱不可用（仅桌面版），授权码存不下来。"
+msgstr "保险箱不可用（仅桌面版），授权码存不下来。"
 
 #: src/panels/run-center/Channels.tsx
 msgid "保险箱里读不出这个邮箱的设置，删掉重新添加"
@@ -1391,8 +1395,8 @@ msgid "先回测"
 msgstr "先回测"
 
 #: src/panels/run-center/Channels.tsx
-msgid "先在 Telegram 里给这个机器人发一句话，再点下面的按钮。"
-msgstr "先在 Telegram 里给这个机器人发一句话，再点下面的按钮。"
+msgid "先给 Telegram 机器人发一句话，再点按钮。"
+msgstr "先给 Telegram 机器人发一句话，再点按钮。"
 
 #: src/panels/run-center/EngineLocks.tsx
 #: src/panels/run-center/use-exception-resolve.tsx
@@ -1400,8 +1404,8 @@ msgid "先解开顶栏的交易锁"
 msgstr "先解开顶栏的交易锁"
 
 #: src/panels/run-center/EmailChannelForm.tsx
-msgid "先连上再升级加密，常见端口 587；服务器不支持就不发，不退回明文。"
-msgstr "先连上再升级加密，常见端口 587；服务器不支持就不发，不退回明文。"
+msgid "先连再加密（常见 587），不支持不发。"
+msgstr "先连再加密（常见 587），不支持不发。"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1579,6 +1583,10 @@ msgstr "最近 {0}"
 msgid "最近 {0} 条"
 msgstr "最近 {0} 条"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "最近 {EVENTS_MAX} 条（另有 {beyond} 条）"
+msgstr "最近 {EVENTS_MAX} 条（另有 {beyond} 条）"
+
 #: src/panels/run-center/BacktestRuns.tsx
 msgid "最近 {shown} 笔（共 {total} 笔），时间是 UTC，数量单位是张，盈亏不含资金费"
 msgstr "最近 {shown} 笔（共 {total} 笔），时间是 UTC，数量单位是张，盈亏不含资金费"
@@ -1630,12 +1638,8 @@ msgid "最高"
 msgstr "最高"
 
 #: src/panels/run-center/TaskForm.tsx
-msgid "写今天开盘前的 A 股早报：昨天的盘面（涨停、跌停、炸板、情绪）、题材强弱、今天开盘要看什么。{rules}"
-msgstr "写今天开盘前的 A 股早报：昨天的盘面（涨停、跌停、炸板、情绪）、题材强弱、今天开盘要看什么。{rules}"
-
-#: src/panels/run-center/TaskForm.tsx
-msgid "写今天的 A 股复盘：一句话总结、涨停梯队与封板率、题材轮动、龙虎榜。{rules}"
-msgstr "写今天的 A 股复盘：一句话总结、涨停梯队与封板率、题材轮动、龙虎榜。{rules}"
+msgid "写今日复盘：一句话总结、涨停梯队与封板率、题材轮动、龙虎榜。{rules}"
+msgstr "写今日复盘：一句话总结、涨停梯队与封板率、题材轮动、龙虎榜。{rules}"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "写进引擎的干预日志；不填也能停，引擎记「未填」。"
@@ -2283,6 +2287,14 @@ msgstr "同类订单成本"
 msgid "名称"
 msgstr "名称"
 
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "后台选「API 模式 + 长连接」抄 BotID/Secret，机器人只能连一处，挤掉别处"
+msgstr "后台选「API 模式 + 长连接」抄 BotID/Secret，机器人只能连一处，挤掉别处"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "含纯文本与 HTML 两份，涨跌色跟外观设置走"
+msgstr "含纯文本与 HTML 两份，涨跌色跟外观设置走"
+
 #: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/MonitorView.tsx
 msgid "启动"
@@ -2293,8 +2305,8 @@ msgid "启动（实盘）"
 msgstr "启动（实盘）"
 
 #: src/panels/run-center/SignalFileNote.tsx
-msgid "启动后引擎在它的状态目录里建一个收件文件夹，把 *.json 文件放进去。文件夹名："
-msgstr "启动后引擎在它的状态目录里建一个收件文件夹，把 *.json 文件放进去。文件夹名："
+msgid "启动后引擎会在状态目录里建一个收件文件夹，把 *.json 文件放进去。文件夹名："
+msgstr "启动后引擎会在状态目录里建一个收件文件夹，把 *.json 文件放进去。文件夹名："
 
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "启动后没核对参数"
@@ -2971,8 +2983,8 @@ msgstr "已保存，测试消息已发到 {0} 个会话，去企业微信看看"
 
 #. placeholder {0}: recipients.length
 #: src/panels/run-center/EmailChannelForm.tsx
-msgid "已保存，测试邮件已发到 {0} 个收件人，去收件箱看看（也看看垃圾邮件）"
-msgstr "已保存，测试邮件已发到 {0} 个收件人，去收件箱看看（也看看垃圾邮件）"
+msgid "已保存，测试邮件已发到 {0} 个收件人，没收到看垃圾邮件"
+msgstr "已保存，测试邮件已发到 {0} 个收件人，没收到看垃圾邮件"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "已停"
@@ -3022,6 +3034,10 @@ msgstr "已关闭"
 #: src/panels/run-center/Channels.tsx
 msgid "已加签"
 msgstr "已加签"
+
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "已加过：一个机器人只能连一处，去列表里管。"
+msgstr "已加过：一个机器人只能连一处，去列表里管。"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "已升级（已升级通知）"
@@ -3083,6 +3099,10 @@ msgstr "已拒绝"
 #: src/panels/run-center/strategy/activity.ts
 msgid "已拦截"
 msgstr "已拦截"
+
+#: src/panels/run-center/LotNote.tsx
+msgid "已按涨停价最少股数代填，可改。"
+msgstr "已按涨停价最少股数代填，可改。"
 
 #: src/panels/run-center/strategy/activity.ts
 msgid "已接单"
@@ -3491,8 +3511,8 @@ msgid "引擎未提供"
 msgstr "引擎未提供"
 
 #: src/panels/run-center/RunCenterBody.tsx
-msgid "引擎未确认停止（{at}）：{message}。它可能还在跑，到运行引擎的那台机器上看一眼。"
-msgstr "引擎未确认停止（{at}）：{message}。它可能还在跑，到运行引擎的那台机器上看一眼。"
+msgid "引擎未确认停止（{at}）：{message}，它可能还在跑，到运行引擎的那台机器上看一眼"
+msgstr "引擎未确认停止（{at}）：{message}，它可能还在跑，到运行引擎的那台机器上看一眼"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎没在运行"
@@ -3714,8 +3734,8 @@ msgid "当日亏损锁"
 msgstr "当日亏损锁"
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
-msgid "当时的信号引擎没记：它只留最近一根 K 线的决定，不存每笔交易的"
-msgstr "当时的信号引擎没记：它只留最近一根 K 线的决定，不存每笔交易的"
+msgid "当时的信号引擎没记，它只留最近一根 K 线的决定，不存每笔交易的"
+msgstr "当时的信号引擎没记，它只留最近一根 K 线的决定，不存每笔交易的"
 
 #. placeholder {0}: skipped.not_stored
 #: src/panels/run-center/strategy/CostPane.tsx
@@ -3758,10 +3778,6 @@ msgstr "待确认后被拒"
 #: src/panels/run-center/run-center-model.ts
 msgid "待设置"
 msgstr "待设置"
-
-#: src/panels/run-center/email-presets.ts
-msgid "微软的帮助页写 Outlook.com 要求 OAuth2 登录，用密码可能发不出去；发不出去就换一个邮箱。"
-msgstr "微软的帮助页写 Outlook.com 要求 OAuth2 登录，用密码可能发不出去；发不出去就换一个邮箱。"
 
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "快照过期，下面是最后一次读到的。"
@@ -4011,8 +4027,8 @@ msgstr "手续费共 {0} {currency}，占毛盈亏 {share}"
 
 #. placeholder {0}: money(stats.fee)
 #: src/panels/run-center/strategy/CostPane.tsx
-msgid "手续费共 {0} {currency}，没有已平仓的毛盈亏，不算占比"
-msgstr "手续费共 {0} {currency}，没有已平仓的毛盈亏，不算占比"
+msgid "手续费共 {0} {currency}，无已平仓毛利，不算占比。"
+msgstr "手续费共 {0} {currency}，无已平仓毛利，不算占比。"
 
 #: src/panels/run-center/strategy/trip-journey.ts
 msgid "手续费引擎没记"
@@ -4041,6 +4057,10 @@ msgstr "执行端"
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "批次"
 msgstr "批次"
+
+#: src/panels/run-center/Channels.tsx
+msgid "找 @BotFather 发 /newbot，抄 token"
+msgstr "找 @BotFather 发 /newbot，抄 token"
 
 #: src/panels/run-center/Channels.tsx
 msgid "找到对话"
@@ -4639,10 +4659,6 @@ msgstr "显示全部"
 msgid "显示全部 {0} 条"
 msgstr "显示全部 {0} 条"
 
-#: src/panels/run-center/MonitorView.tsx
-msgid "显示最近 {EVENTS_MAX} 条（另有 {beyond} 条）"
-msgstr "显示最近 {EVENTS_MAX} 条（另有 {beyond} 条）"
-
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "普通停止会留着仓位。要平本实例名下的仓，点下面的「平仓并停止…」；别的仓位要另外处理。"
 msgstr "普通停止会留着仓位。要平本实例名下的仓，点下面的「平仓并停止…」；别的仓位要另外处理。"
@@ -4891,10 +4907,6 @@ msgstr "机器人地址"
 #: src/panels/run-center/Channels.tsx
 msgid "机器人开了签名校验才要填"
 msgstr "机器人开了签名校验才要填"
-
-#: src/panels/run-center/Channels.tsx
-msgid "机器人还没收到消息：先在 Telegram 里给它发一句话，再点一次"
-msgstr "机器人还没收到消息：先在 Telegram 里给它发一句话，再点一次"
 
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "权益下不了一个最小单位，至少要 {minEquity} {unit}"
@@ -5156,10 +5168,6 @@ msgstr "每一批都不到 5 笔，先不下结论，可以少分几项再看"
 #: src/panels/run-center/exit-limits-model.ts
 msgid "每一行两个数都要填大于 0 的数"
 msgstr "每一行两个数都要填大于 0 的数"
-
-#: src/panels/run-center/LotNote.tsx
-msgid "每期金额按涨停价上的最少股数代填，总投入照引擎默认的比例，可改。"
-msgstr "每期金额按涨停价上的最少股数代填，总投入照引擎默认的比例，可改。"
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "毛盈亏"
@@ -5539,8 +5547,8 @@ msgid "消息预览（只排版，不发送）"
 msgstr "消息预览（只排版，不发送）"
 
 #: src/panels/run-center/AlertRouting.tsx
-msgid "涨停、炸板、板块涨跌、封单低于线时提醒；本机服务判定，页面关了照判。"
-msgstr "涨停、炸板、板块涨跌、封单低于线时提醒；本机服务判定，页面关了照判。"
+msgid "涨停/炸板/板块/封单触线提醒，页面关了也判。"
+msgstr "涨停/炸板/板块/封单触线提醒，页面关了也判。"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "深度"
@@ -5569,6 +5577,11 @@ msgstr "清单来自本机台账。引擎自己挂的单、在别处下的单，
 #: src/panels/run-center/AlertRouting.tsx
 msgid "清空"
 msgstr "清空"
+
+#: src/panels/run-center/AlertRouting.tsx
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "清空搜索"
+msgstr "清空搜索"
 
 #: src/panels/run-center/PlanLevelsDialog.tsx
 msgid "清空止盈价再提交，就是撤掉止盈单。"
@@ -5604,18 +5617,18 @@ msgstr "渠道设置…"
 msgid "滑点 {0}"
 msgstr "滑点 {0}"
 
+#. placeholder {0}: bps(order.stats.bps)
+#. placeholder {1}: money(order.stats.fee)
+#. placeholder {2}: bps(order.stats.costBps)
+#: src/panels/run-center/strategy/CostPane.tsx
+msgid "滑点 {0} · 手续费 {1} {currency} · 合计 {2} 基点"
+msgstr "滑点 {0} · 手续费 {1} {currency} · 合计 {2} 基点"
+
 #. placeholder {0}: money(stats.slippage)
 #. placeholder {1}: money(stats.fee)
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "滑点 {0} + 手续费 {1}"
 msgstr "滑点 {0} + 手续费 {1}"
-
-#. placeholder {0}: bps(order.stats.bps)
-#. placeholder {1}: money(order.stats.fee)
-#. placeholder {2}: bps(order.stats.costBps)
-#: src/panels/run-center/strategy/CostPane.tsx
-msgid "滑点 {0} 基点 · 手续费 {1} {currency} · 合 {2} 基点"
-msgstr "滑点 {0} 基点 · 手续费 {1} {currency} · 合 {2} 基点"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "滑点 bp"
@@ -5793,6 +5806,10 @@ msgstr "监控指标"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "监控规则"
 msgstr "监控规则"
+
+#: src/panels/run-center/TaskForm.tsx
+msgid "盘前早报：昨日盘面（涨停、跌停、炸板、情绪）、题材强弱、今日看点。{rules}"
+msgstr "盘前早报：昨日盘面（涨停、跌停、炸板、情绪）、题材强弱、今日看点。{rules}"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "盘前早报（08:30）"
@@ -6201,6 +6218,18 @@ msgstr "群"
 msgid "群 {0}"
 msgstr "群 {0}"
 
+#: src/panels/run-center/Channels.tsx
+msgid "群聊加机器人并抄 Webhook（限 20 条/分钟）。"
+msgstr "群聊加机器人并抄 Webhook（限 20 条/分钟）。"
+
+#: src/panels/run-center/Channels.tsx
+msgid "群设置→机器人→自定义，选「加签」抄 Webhook 与 SEC 密钥。"
+msgstr "群设置→机器人→自定义，选「加签」抄 Webhook 与 SEC 密钥。"
+
+#: src/panels/run-center/Channels.tsx
+msgid "群设置→群机器人→加「自定义机器人」抄 Webhook；签名校验的密钥填下面。"
+msgstr "群设置→群机器人→加「自定义机器人」抄 Webhook；签名校验的密钥填下面。"
+
 #: src/panels/run-center/RunLog.tsx
 msgid "耗时"
 msgstr "耗时"
@@ -6326,10 +6355,6 @@ msgstr "要是文字"
 #: src/panels/run-center/InstanceDetail.tsx
 msgid "要留意的"
 msgstr "要留意的"
-
-#: src/panels/run-center/email-presets.ts
-msgid "要管理员给这个邮箱开 SMTP 身份验证；微软在收回密码登录，发不出去先问管理员。"
-msgstr "要管理员给这个邮箱开 SMTP 身份验证；微软在收回密码登录，发不出去先问管理员。"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "规则列表"
@@ -6526,6 +6551,10 @@ msgstr "请知悉"
 msgid "请选择策略实例"
 msgstr "请选择策略实例"
 
+#: src/panels/run-center/Channels.tsx
+msgid "读不出 BotID/Secret，删掉重加。"
+msgstr "读不出 BotID/Secret，删掉重加。"
+
 #: src/panels/run-center/ExceptionFacts.tsx
 msgid "读不到"
 msgstr "读不到"
@@ -6666,8 +6695,8 @@ msgstr "超过多少"
 
 #. placeholder {0}: run.caps.maxDurationSec
 #: src/panels/run-center/task-runs-model.ts
-msgid "超过时长上限（{0} 秒），已停下。页面没开着时工具没人执行，也会停在这里"
-msgstr "超过时长上限（{0} 秒），已停下。页面没开着时工具没人执行，也会停在这里"
+msgid "超过时长上限（{0} 秒），已停下；页面没开着时工具没人执行，也会停在这里"
+msgstr "超过时长上限（{0} 秒），已停下；页面没开着时工具没人执行，也会停在这里"
 
 #. placeholder {0}: run.caps.maxSteps
 #: src/panels/run-center/task-runs-model.ts
@@ -6811,20 +6840,20 @@ msgid "还没有价格提醒"
 msgstr "还没有价格提醒"
 
 #: src/panels/run-center/TaskRuns.tsx
-msgid "还没有任务。新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱。"
-msgstr "还没有任务。新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱。"
+msgid "还没有任务，新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱"
+msgstr "还没有任务，新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱"
 
 #: src/panels/run-center/Channels.tsx
-msgid "还没有会话：在企业微信里给机器人发一句话或把它拉进群，会话会出现在这里。"
-msgstr "还没有会话：在企业微信里给机器人发一句话或把它拉进群，会话会出现在这里。"
+msgid "还没有会话，在企业微信发消息或拉进群试试。"
+msgstr "还没有会话，在企业微信发消息或拉进群试试。"
 
 #: src/panels/run-center/WecomBotForm.tsx
-msgid "还没有会话：在企业微信里给这个机器人发一句话，或把它拉进群里 @ 它一下，会话会出现在这里。"
-msgstr "还没有会话：在企业微信里给这个机器人发一句话，或把它拉进群里 @ 它一下，会话会出现在这里。"
+msgid "还没有会话：给机器人发消息，或拉进群 @ 它。"
+msgstr "还没有会话：给机器人发消息，或拉进群 @ 它。"
 
 #: src/panels/run-center/BacktestGrids.tsx
-msgid "还没有参数扫描结果。在引擎里跑 katana backtest grid 后记在这里。"
-msgstr "还没有参数扫描结果。在引擎里跑 katana backtest grid 后记在这里。"
+msgid "还没有参数扫描结果，在引擎里跑 katana backtest grid 后记在这里"
+msgstr "还没有参数扫描结果，在引擎里跑 katana backtest grid 后记在这里"
 
 #: src/panels/run-center/BacktestRuns.tsx
 msgid "还没有回测结果。挂策略时点「先回测」，跑完就记在这里。"
@@ -6856,8 +6885,8 @@ msgstr "还没有在跑的策略：要先启动引擎"
 
 #: src/panels/run-center/Backtest.tsx
 #: src/panels/run-center/BacktestRuns.tsx
-msgid "还没有填 k-atana 文件夹：先在账户里加「策略引擎」连接。"
-msgstr "还没有填 k-atana 文件夹：先在账户里加「策略引擎」连接。"
+msgid "还没有填 k-atana 文件夹，先在账户里加「策略引擎」连接"
+msgstr "还没有填 k-atana 文件夹，先在账户里加「策略引擎」连接"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "还没有干预"
@@ -6963,17 +6992,13 @@ msgstr "这个服务没有推送渠道，存了也不会推"
 msgid "这个服务没有推送渠道，推不了"
 msgstr "这个服务没有推送渠道，推不了"
 
-#: src/panels/run-center/WecomBotForm.tsx
-msgid "这个机器人已经加过了：一个机器人只能连一处，在上面的列表里管它"
-msgstr "这个机器人已经加过了：一个机器人只能连一处，在上面的列表里管它"
+#: src/panels/run-center/BacktestRuns.tsx
+msgid "这个版本的 k-atana 还没有参数扫描记录命令，请更新 k-atana 后再看"
+msgstr "这个版本的 k-atana 还没有参数扫描记录命令，请更新 k-atana 后再看"
 
 #: src/panels/run-center/BacktestRuns.tsx
-msgid "这个版本的 k-atana 还没有参数扫描记录命令，更新 k-atana 后再看。"
-msgstr "这个版本的 k-atana 还没有参数扫描记录命令，更新 k-atana 后再看。"
-
-#: src/panels/run-center/BacktestRuns.tsx
-msgid "这个版本的 k-atana 还没有回测记录命令，更新 k-atana 后再看。"
-msgstr "这个版本的 k-atana 还没有回测记录命令，更新 k-atana 后再看。"
+msgid "这个版本的 k-atana 还没有回测记录命令，请更新 k-atana 后再看"
+msgstr "这个版本的 k-atana 还没有回测记录命令，请更新 k-atana 后再看"
 
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "这个策略不支持分批止盈"
@@ -6988,10 +7013,6 @@ msgstr "这个策略没有止损"
 #: src/panels/run-center/run-center-model.ts
 msgid "这个策略没有这项参数"
 msgstr "这个策略没有这项参数"
-
-#: src/panels/run-center/LotNote.tsx
-msgid "这个金额买不起一手：现价 {each}，{min} 股至少要 {least} CNY。"
-msgstr "这个金额买不起一手：现价 {each}，{min} 股至少要 {least} CNY。"
 
 #. placeholder {0}: badRecipients.join('、')
 #: src/panels/run-center/EmailChannelForm.tsx
@@ -7017,18 +7038,6 @@ msgstr "这份结果没有换手和费用合计（引擎版本较旧，更新后
 #: src/panels/run-center/ai-params.ts
 msgid "这像是密钥本身，没有收下。这里只填环境变量名，如 AI_MODEL_KEY"
 msgstr "这像是密钥本身，没有收下。这里只填环境变量名，如 AI_MODEL_KEY"
-
-#: src/panels/run-center/WecomBotForm.tsx
-msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），Secret 存不下来"
-msgstr "这台机器的保险箱用不了（只有桌面版能保存密钥），Secret 存不下来"
-
-#: src/panels/run-center/EmailChannelForm.tsx
-msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），授权码存不下来"
-msgstr "这台机器的保险箱用不了（只有桌面版能保存密钥），授权码存不下来"
-
-#: src/panels/run-center/Channels.tsx
-msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），渠道地址存不下来"
-msgstr "这台机器的保险箱用不了（只有桌面版能保存密钥），渠道地址存不下来"
 
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "这张订单的成交"
@@ -7077,8 +7086,8 @@ msgid "这段时间没有记录"
 msgstr "这段时间没有记录"
 
 #: src/panels/run-center/SignalFileNote.tsx
-msgid "这版没有接收 TradingView webhook 的地址，只认本机收件目录里的信号文件。"
-msgstr "这版没有接收 TradingView webhook 的地址，只认本机收件目录里的信号文件。"
+msgid "这版没有接收 TradingView webhook 地址，只认本机收件目录里的信号文件"
+msgstr "这版没有接收 TradingView webhook 地址，只认本机收件目录里的信号文件"
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "这笔交易的经过"
@@ -7222,6 +7231,14 @@ msgid "选中的参数"
 msgstr "选中的参数"
 
 #: src/panels/run-center/Channels.tsx
+msgid "选了「加签」才填 SEC 密钥，没选留空。"
+msgstr "选了「加签」才填 SEC 密钥，没选留空。"
+
+#: src/panels/run-center/Channels.tsx
+msgid "选了「签名校验」才填，没选留空。"
+msgstr "选了「签名校验」才填，没选留空。"
+
+#: src/panels/run-center/Channels.tsx
 msgid "选会话"
 msgstr "选会话"
 
@@ -7293,10 +7310,6 @@ msgid "邮件明文过网络：只给内网或本机的邮件服务器用。"
 msgstr "邮件明文过网络：只给内网或本机的邮件服务器用。"
 
 #: src/panels/run-center/EmailChannelForm.tsx
-msgid "邮件有纯文本和 HTML 两份；HTML 里的涨跌色跟「设置 › 外观」的涨跌颜色走"
-msgstr "邮件有纯文本和 HTML 两份；HTML 里的涨跌色跟「设置 › 外观」的涨跌颜色走"
-
-#: src/panels/run-center/EmailChannelForm.tsx
 msgid "邮箱"
 msgstr "邮箱"
 
@@ -7350,14 +7363,6 @@ msgstr "重连中（第 {0} 次，{seconds} 秒后）"
 #: src/panels/run-center/task-runs-model.ts
 msgid "钉钉"
 msgstr "钉钉"
-
-#: src/panels/run-center/Channels.tsx
-msgid "钉钉：群设置 → 机器人 → 添加机器人 → 自定义，安全设置选「加签」，复制 Webhook 地址和以 SEC 开头的密钥。"
-msgstr "钉钉：群设置 → 机器人 → 添加机器人 → 自定义，安全设置选「加签」，复制 Webhook 地址和以 SEC 开头的密钥。"
-
-#: src/panels/run-center/Channels.tsx
-msgid "钉钉机器人的安全设置里选了「加签」，就把以 SEC 开头的密钥填在这里；没选就留空。"
-msgstr "钉钉机器人的安全设置里选了「加签」，就把以 SEC 开头的密钥填在这里；没选就留空。"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "锁上交易（只许减仓）、暂停策略实例并停引擎、撤掉所有账户里会开仓、加仓的挂单"
@@ -7427,6 +7432,10 @@ msgstr "限额没落实，还没停下"
 msgid "隐藏"
 msgstr "隐藏"
 
+#: src/panels/run-center/email-presets.ts
+msgid "需管理员开 SMTP 验证；发不出先问管理员。"
+msgstr "需管理员开 SMTP 验证；发不出先问管理员。"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "静默"
 msgstr "静默"
@@ -7479,6 +7488,10 @@ msgstr "预计名义金额"
 msgid "预计数量"
 msgstr "预计数量"
 
+#: src/panels/run-center/Channels.tsx
+msgid "频道→整合→Webhook→新建，抄 URL。"
+msgstr "频道→整合→Webhook→新建，抄 URL。"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "风控暂停"
 msgstr "风控暂停"
@@ -7487,11 +7500,3 @@ msgstr "风控暂停"
 #: src/panels/run-center/task-runs-model.ts
 msgid "飞书"
 msgstr "飞书"
-
-#: src/panels/run-center/Channels.tsx
-msgid "飞书：群设置 → 群机器人 → 添加机器人 → 自定义机器人，复制 Webhook 地址。安全设置里选了「签名校验」的话，把密钥填到下面。"
-msgstr "飞书：群设置 → 群机器人 → 添加机器人 → 自定义机器人，复制 Webhook 地址。安全设置里选了「签名校验」的话，把密钥填到下面。"
-
-#: src/panels/run-center/Channels.tsx
-msgid "飞书机器人的安全设置里选了「签名校验」，就把那串密钥填在这里；没选就留空。"
-msgstr "飞书机器人的安全设置里选了「签名校验」，就把那串密钥填在这里；没选就留空。"

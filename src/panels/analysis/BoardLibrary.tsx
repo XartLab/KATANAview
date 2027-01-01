@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { SearchField } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { X } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { BUILT_IN_TOOLS } from '../../analysis/tools'
 import { TOOL_CATEGORIES, toolCategory } from '../../analysis/tool-meta'
-import { TextInput } from '../../ui/TextInput'
 
 // 看板的组件库：靠右的一条，列出能放进格子的分析工具，可按名字或描述搜；点一个就加进看板。
 // 照复盘吧看盘工作台「添加模块」的抽屉（84x.cn，2026-11-11 读自页面：右侧一条、顶上搜索、每项名字加一行描述）。
@@ -25,6 +25,7 @@ export function BoardLibrary({
 }) {
   const { t } = useLingui()
   const [query, setQuery] = useState('')
+  const listId = useId()
   const needle = query.trim().toLowerCase()
   // 还没接数据源的模块（pending）只在内置看板里占位，不列在组件库里。
   const tools = BUILT_IN_TOOLS.filter(
@@ -43,6 +44,7 @@ export function BoardLibrary({
       className="kc-board-library"
       aria-label={t`组件库`}
       onKeyDown={(event) => {
+        if (event.nativeEvent.isComposing || event.keyCode === 229) return
         if (event.key !== 'Escape') return
         event.stopPropagation()
         onClose()
@@ -55,17 +57,19 @@ export function BoardLibrary({
           <X aria-hidden="true" />
         </button>
       </header>
-      <TextInput
+      <SearchField
         size="sm"
-        className="kc-board-library-search"
+        className="kc-board-library-search w-auto"
         value={query}
+        label={t`搜索组件`}
         placeholder={t`搜索组件名或描述`}
-        aria-label={t`搜索组件`}
+        labels={{ clear: t`清空搜索` }}
+        aria-controls={listId}
         // 抽屉是用户点「添加组件」打开的，下一步就是搜，焦点直接进搜索框。
         autoFocus
-        onChange={(event) => setQuery(event.target.value)}
+        onValueChange={setQuery}
       />
-      <div className="kc-board-library-list">
+      <div id={listId} className="kc-board-library-list">
         {groups.map((group) => (
           <section key={group.id} className="kc-board-library-group" aria-label={group.name}>
             <h3 className="kc-board-library-group-name">{group.name}</h3>

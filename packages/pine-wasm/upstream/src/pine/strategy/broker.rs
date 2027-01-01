@@ -184,7 +184,7 @@ pub struct Broker {
     pub orders: Vec<Order>,
     equity_curve: Vec<f64>,
     extremes: super::EquityExtremes,
-    last_close: f64,
+    last_close: Option<f64>,
     tick: PriceTick,
     next_sequence: usize,
     batch_start: usize,
@@ -216,7 +216,7 @@ impl Broker {
             orders: Vec::new(),
             equity_curve: Vec::new(),
             extremes,
-            last_close: 0.0,
+            last_close: None,
             tick: PriceTick::default(),
             next_sequence: 0,
             batch_start: 0,
@@ -285,7 +285,7 @@ impl Broker {
     }
 
     pub fn record_equity(&mut self, close: f64) {
-        self.last_close = close;
+        self.last_close = Some(close);
         let equity = self.equity(close);
         self.equity_curve.push(equity);
         self.extremes.include(equity);
@@ -319,7 +319,7 @@ impl Broker {
             trades: self.closed_trades.clone(),
             open_trades: self.open_trades.clone(),
             equity: self.equity_curve.clone(),
-            open_profit: self.open_profit(self.last_close) - self.open_entry_commission(),
+            open_profit: self.open_profit(self.last_close.unwrap_or(0.0)) - self.open_entry_commission(),
             chart: crate::model::ChartKind::Standard,
             ruin: self.ruin.clone(),
             rejected: self.rejected.clone(),
@@ -664,14 +664,17 @@ impl Broker {
     }
 
     pub fn process(&mut self, bar: Kline, bar_index: usize, mintick: f64) {
+        let close = bar.close;
         self.roll_day(bar.open_time);
         if self.tick.size != mintick {
             self.tick = PriceTick::new(mintick);
         }
         if self.ruin.is_some() {
+            self.last_close = Some(close);
             return;
         }
         if self.orders.is_empty() && self.open_trades.is_empty() {
+            self.last_close = Some(close);
             return;
         }
         let open = bar.open;
@@ -683,6 +686,7 @@ impl Broker {
         };
         // A gap can take the position past zero before anything fills.
         if self.check_ruin(open, &context) {
+            self.last_close = Some(close);
             return;
         }
         // A trade sees the prices up to the moment it leaves, in the order the path visits them: a
@@ -690,21 +694,25 @@ impl Broker {
         self.touch(open);
         self.fill_market_orders(open, &context);
         if self.at_vertex(open, &context) {
+            self.last_close = Some(close);
             return;
         }
         let path = Self::price_path(&context.bar);
         for index in 0..path.len().saturating_sub(1) {
             let end = path[index + 1];
             if self.fill_segment(path[index], end, index as u8 + 1, &mut context) {
+                self.last_close = Some(close);
                 return;
             }
             context.point = (index as u8 + 1, end);
             self.touch(end);
             if self.at_vertex(end, &context) {
+                self.last_close = Some(close);
                 return;
             }
         }
         self.finish_batch();
+        self.last_close = Some(close);
     }
 
     /// Each trigger consumes a stop, an entry, or one exit/trade pair. At the open
@@ -1186,7 +1194,7 @@ impl Broker {
         to: f64,
         opening: Option<usize>,
     ) -> Option<Trigger> {
-        let prior = opening.filter(|&bar| bar > 0).map(|_| self.last_close);
+        let prior = opening.filter(|&bar| bar > 0).and_then(|_| self.last_close);
         let mut best: Option<Trigger> = None;
         for (order_index, order) in self.orders.iter().enumerate() {
             match order.kind {
@@ -1210,7 +1218,7 @@ impl Broker {
                                 to,
                                 opening
                                     .filter(|&bar| trade.entry_bar < bar)
-                                    .map(|_| self.last_close),
+                                    .and_then(|_| self.last_close),
                             )
                         {
                             consider(

@@ -89,6 +89,10 @@
   line-height: 1;
   outline: 0;
 }
+/* 搜索行整行就是框，里面的共用输入框不再画自己的焦点框。 */
+:is(.kc-ss-search, .kc-qs-field, .kc-ib-search) input:focus-visible {
+  outline: 0;
+}
 .kc-ss-search input::placeholder {
   color: var(--ink-300);
 }
@@ -466,34 +470,7 @@
   border-radius: 12px;
 }
 .kc-venue-search {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
   margin: 0 2px 6px;
-  padding: 0 8px;
-  border: 1px solid var(--alpha-white-9);
-  border-radius: var(--radius-control);
-  background: var(--alpha-white-3);
-  color: var(--ink-300);
-}
-.kc-venue-search svg.lucide {
-  width: 13px;
-  height: 13px;
-}
-.kc-venue-search input {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink-100);
-  font: var(--text-caption) var(--font-sans);
-  line-height: 1;
-  outline: 0;
-}
-.kc-venue-search input::placeholder {
-  color: var(--ink-300);
 }
 .kc-venue-grid {
   display: grid;
@@ -944,6 +921,8 @@
 .kc-legend-venue {
   display: inline-grid;
   place-items: center;
+  min-width: 16px;
+  min-height: 16px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-md);
@@ -1176,7 +1155,7 @@
 .kc-ss-picked {
   grid-column: -2;
   display: inline-flex;
-  color: var(--signal-orange);
+  color: var(--accent);
 }
 .kc-ss-picked svg {
   width: 14px;
@@ -1735,7 +1714,7 @@
 }
 .kc-range-btn[aria-pressed='true'],
 .kc-range-btn[aria-pressed='true']:hover:not(:disabled) {
-  color: var(--signal-orange);
+  color: var(--accent);
 }
 .kc-range-sep {
   flex: none;
@@ -1791,7 +1770,7 @@
 }
 .kc-intraday-today {
   margin-left: 4px;
-  color: var(--signal-orange);
+  color: var(--accent);
 }
 /* 分时取不到那一天时的限制态（IntradayLimit）：盖住整个绘图区，后面摆着的别的时段不露出来。 */
 .kc-intraday-limit {

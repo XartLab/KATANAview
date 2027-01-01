@@ -7,11 +7,11 @@ import { useMemo } from 'react'
 import { z } from 'zod'
 import { ReasonText } from '../ui/ReasonText'
 import { useBoardFocus, useFollowFocus } from './adapters/board-focus'
-import { MoneyShiftView } from './adapters/MoneyShiftView'
+import { MoneyRankView } from './adapters/MoneyRankView'
 import { plainText } from './format'
 import type { AnalysisEnv } from './functions'
 import { dayOf } from './ladder-replay-model'
-import { flowBoards, flowStocks, quoteDay, spanMinutes } from './money-shift-model'
+import { flowBoards, flowStocks, quoteDay } from './money-shift-model'
 import { tableData } from './table-rows'
 
 // 「资金轮动」件（MoneyShift，#3124）的目录登记：flow 绑 cn.boardFlowTrail，members、stocks、limitUp 给点中的板块找里面的票。
@@ -71,7 +71,7 @@ export function createMoneyShiftComponents(env: AnalysisEnv): ReactComponentImpl
       })
       const reason = members.reason ?? limitUp.reason
       return (
-        <MoneyShiftView
+        <MoneyRankView
           // 换板块类型是另一批板块：框的那一段从头来。
           key={type}
           boardType={type}
@@ -88,10 +88,6 @@ export function createMoneyShiftComponents(env: AnalysisEnv): ReactComponentImpl
             )
           }
           incomplete={typeof source?.incomplete === 'string' ? source.incomplete : undefined}
-          minutes={spanMinutes(params.minutes)}
-          onMinutes={(minutes) => write({ minutes })}
-          labels={params.labels === true}
-          onLabels={(labels) => write({ labels })}
           picked={plainText(params.board)}
           onPick={(name, side) => {
             write({ board: name, side })

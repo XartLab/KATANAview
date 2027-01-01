@@ -162,7 +162,7 @@ msgid "新闻服务没配标注模型：影响类型、方向不能筛"
 msgstr "The news service has no tagging model configured: impact type and direction cannot be filtered"
 
 #: src/panels/news/NewsBody.tsx
-msgid "新闻来自新闻包提供的数据集 news.feed；装上新闻包、起新闻服务后这里就有了。"
+msgid "新闻来自新闻包提供的数据集 news.feed；装上新闻包、启动新闻服务后这里就有了"
 msgstr "News comes from the news.feed dataset of the news pack; install the pack and start the news service to see it here."
 
 #: src/panels/news/NewsReaderPane.tsx

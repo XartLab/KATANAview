@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { DataGrid, EmptyState, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
+import { DataGrid, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,9 +19,10 @@ import {
   type CnWatchRuleDraft,
 } from '@katanaview/market/cn-watch-rules'
 import { useSelector } from '@tanstack/react-store'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { cnWatchClient, type CnRuleStatus, type CnWatchView } from '../../connections/service/cn-watch-rules'
 import { usePanelHost } from '../kit/host'
+import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -71,13 +72,16 @@ export function CnWatchRulesBody({ ctx: _ctx }: { ctx: PanelContext }) {
   const [editing, setEditing] = useState<Editing>(null)
   const [note, setNote] = useState<string | null>(null)
   // 面板宽不宽（列表换两种排法）：量列表那一块的宽度，变了才重排。
+  const [listBox, setListBox] = useState<HTMLElement | null>(null)
   const [wide, setWide] = useState(true)
-  const measure = useCallback((node: HTMLElement | null) => {
-    if (!node) return
-    const observer = new ResizeObserver(([entry]) => setWide((entry?.contentRect.width ?? 0) >= WIDE_MIN))
-    observer.observe(node)
+  useLayoutEffect(() => {
+    if (!listBox || typeof ResizeObserver === 'undefined') return
+    const read = () => setWide(listBox.clientWidth >= WIDE_MIN)
+    read()
+    const observer = new ResizeObserver(read)
+    observer.observe(listBox)
     return () => observer.disconnect()
-  }, [])
+  }, [listBox])
   const host = usePanelHost()
   const boards = useBoardOptions(host.store)
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
@@ -105,9 +109,9 @@ export function CnWatchRulesBody({ ctx: _ctx }: { ctx: PanelContext }) {
 
   if (view === null)
     return (
-      <EmptyState tag={failed ? t`OFFLINE` : t`LOADING`} title={failed ? t`没有连上本机服务` : t`正在读规则`}>
-        {failed ? t`A 股异动规则存在本机服务里，页面关了也照判；连上本机服务后在这里建、改。` : null}
-      </EmptyState>
+      <PanelState tag={failed ? t`OFFLINE` : t`LOADING`} title={failed ? t`没有连上本机服务` : t`正在读规则`}>
+        {failed ? t`A 股异动规则存在本机服务里，页面关了也照判；连上本机服务后在这里建或改` : null}
+      </PanelState>
     )
 
   const kindDraft = (kind: CnRuleKind) => setEditing({ rule: null, draft: draftOf(kind) })
@@ -461,11 +465,9 @@ export function CnWatchRulesBody({ ctx: _ctx }: { ctx: PanelContext }) {
   ]
   const enabled = view.rules.filter((rule) => rule.enabled).length
   return (
-    <section className="kc-cnw" aria-label={t`A 股异动规则`} ref={measure}>
+    <section className="kc-cnw" aria-label={t`A 股异动规则`} ref={setListBox}>
       <header className="kc-cnw-head">
-        <p className="kc-cnw-lead">
-          {t`本机服务每 30 秒判一轮，页面关了也照判；开着 ${enabled} 条，共 ${view.rules.length} 条。`}
-        </p>
+        <p className="kc-cnw-lead">{t`本机服务每 30 秒判一轮，页面关了也照判；开着 ${enabled} 条，共 ${view.rules.length} 条`}</p>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button size="sm" variant="primary">
@@ -494,12 +496,12 @@ export function CnWatchRulesBody({ ctx: _ctx }: { ctx: PanelContext }) {
       )}
       {view.problem?.kind === 'unreadable' && (
         <p className="kc-cnw-note is-warn" role="alert">
-          {t`规则文件 cn-watch-rules.json 读不出来，现在一条规则都不判，也不会改写这个文件。修好或挪走它以后自动恢复。`}
+          {t`cn-watch-rules.json 读不出来，一条规则都不判，修好或挪走后自动恢复`}
         </p>
       )}
       {view.problem?.kind === 'bad_rules' && (
         <p className="kc-cnw-note is-warn" role="alert">
-          {t`规则文件里有 ${view.problem.names.length} 条读不懂，没有在判：${view.problem.names.join('、')}。它们原样留在 cn-watch-rules.json 里，改好后重启本机服务。`}
+          {t`有 ${view.problem.names.length} 条读不懂，没有在判：${view.problem.names.join('、')}；它们原样留在文件里，改好后重启本机服务`}
         </p>
       )}
       {view.gap && (
@@ -510,9 +512,9 @@ export function CnWatchRulesBody({ ctx: _ctx }: { ctx: PanelContext }) {
         </p>
       )}
       {view.problem?.kind === 'unreadable' ? null : view.rules.length === 0 ? (
-        <EmptyState tag={t`NO RULES`} title={t`还没有规则`}>
-          {t`建一条：盯全市场或某个板块的涨停、炸板，或者板块的涨跌、涨停股的封单。`}
-        </EmptyState>
+        <PanelState tag={t`NO RULES`} title={t`还没有规则`}>
+          {t`建一条：盯全市场或某个板块的涨停、炸板，或者板块的涨跌、涨停股的封单`}
+        </PanelState>
       ) : (
         // 只读表（同 panels/kit/table/ListTable 的用法），另开 autoRowHeight：每格两行字（名字与概括、结论与原因），行高跟着内容走。
         <DataGrid

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState } from 'react'
-import { LoadingView } from '../../ui/LoadingView'
+import { LoadingState } from '../../ui/LoadingState'
 
 const SHOW_AFTER_MS = 300
 
@@ -13,12 +13,9 @@ export function DialogLoading({ what }: { what: string }) {
   }, [])
   if (!shown) return null
   return (
-    <div
-      role="status"
-      style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'grid', placeItems: 'center', pointerEvents: 'none' }}
-    >
+    <div role="status" className="kc-dialog-loading">
       <div style={{ width: 280, padding: 16, borderRadius: 8, background: 'var(--kc-surface-raised, #1a1a1a)' }}>
-        <LoadingView phase="loading" what={what} rows={3} measured={false} fill={false} />
+        <LoadingState phase="loading" what={what} rows={3} measured={false} fill={false} />
       </div>
     </div>
   )

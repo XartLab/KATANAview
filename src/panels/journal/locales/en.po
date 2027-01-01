@@ -139,10 +139,6 @@ msgctxt "星期"
 msgid "一"
 msgstr "Mon"
 
-#: src/panels/journal/TripsPage.tsx
-msgid "一笔交易是从空仓开仓、到回到空仓的一个来回（加仓减仓都算在这一笔里）。台账里有了成交就会列在这里；到「成交」页看已有的成交。"
-msgstr "A trade is one round trip from flat back to flat; adding to or reducing the position stays inside the same trade. Trades appear here once the ledger has fills. Open the Executions page to see the fills already there."
-
 #: src/panels/journal/TradingCalendar.tsx
 msgctxt "星期"
 msgid "三"
@@ -230,6 +226,10 @@ msgstr ""
 msgid "从期初仓位开始：开仓价是对账单给的，不是真实成交。"
 msgstr "Started from an opening position: the entry price comes from the statement, not from a real fill."
 
+#: src/panels/journal/TripsPage.tsx
+msgid "从空仓开仓到回到空仓算一笔，加仓减仓都算在里面，台账有成交就会列在这里"
+msgstr "A trade is one round trip from flat back to flat; adding to or reducing the position stays inside the same trade. Trades appear here once the ledger has fills. Open the Executions page to see the fills already there."
+
 #: src/panels/journal/NavPeriodSummary.tsx
 msgid "仓位"
 msgstr "Positions"
@@ -260,7 +260,7 @@ msgid "先联动"
 msgstr "Link first"
 
 #: src/panels/journal/trip-focus.ts
-msgid "先联动：给日志和图表选同一个联动组（面板左上角的圆点），才能在图上打开。"
+msgid "先联动：给日志和图表选同一个联动组（面板左上角的圆点），才能在图上打开"
 msgstr "Link first: give the journal and a chart the same link group (the dot at the panel's top left) to open a trade on the chart."
 
 #: src/panels/journal/AccountNav.tsx
@@ -370,10 +370,6 @@ msgstr "NAV chart"
 msgid "净值的基准"
 msgstr "NAV benchmark"
 
-#: src/panels/journal/NavPage.tsx
-msgid "净值要有初始资金和从头到尾的成交才算得出，现在只有模拟盘和回放账户有。交易所账户只报当前权益，没报过往每天的。"
-msgstr ""
-
 #: src/panels/journal/spec.tsx
 msgid "净值页的账户"
 msgstr "Account for NAV view"
@@ -461,7 +457,7 @@ msgid "剧本"
 msgstr "Playbook"
 
 #: src/panels/journal/PlaybookDialog.tsx
-msgid "剧本是你自己的一套交易打法（突破、回踩……）。把成交归到剧本里，就能分别看每套打法的成绩。"
+msgid "剧本是你自己的一套交易打法，比如突破、回踩，把成交归进去，就能分开看每套打法的成绩"
 msgstr "A playbook is one of your own trading approaches (breakout, pullback...). Assign executions to playbooks to see how each approach performs."
 
 #: src/panels/journal/NavPeriodSummary.tsx
@@ -496,7 +492,7 @@ msgstr "The sale includes {0} {1} left over from earlier trades, with P&L based 
 #. placeholder {0}: trip.residue
 #. placeholder {1}: spec?.base ?? ''
 #: src/panels/journal/TripReviewPage.tsx
-msgid "卖完还剩零头 {0} {1}：不足一个数量步长，交易所卖不掉，这一笔算平完。"
+msgid "卖完剩下零头 {0} {1}，不足一个数量步长，交易所卖不掉，这笔算平完"
 msgstr "{0} {1} is left over. That is less than one quantity step, so the exchange cannot sell it, and this trade counts as closed."
 
 #: src/panels/journal/ExportDialog.tsx
@@ -518,7 +514,7 @@ msgid "台账里一共有 {closedTotal, plural, other {# 笔已平的交易}}，
 msgstr "The ledger has {closedTotal, plural, one {# closed trade} other {# closed trades}}, hidden by the period, account, instrument or playbook filter."
 
 #: src/panels/journal/TripsPage.tsx
-msgid "台账里一共有 {total} 笔交易，被时段、账户、品种、来源或剧本筛掉了。"
+msgid "台账里一共有 {total} 笔交易，是被时段、账户、品种、来源或剧本筛掉的"
 msgstr "The ledger has {total} trades in total; the period, account, instrument, source or playbook filter hides them."
 
 #: src/panels/journal/trip-excursion-view.ts
@@ -638,7 +634,7 @@ msgstr "Review note"
 
 #: src/panels/journal/spec.tsx
 msgctxt "tooltip"
-msgid "夏普 = 日盈亏的平均 ÷ 标准差 × √年化天数。股票、期货一年约 252 个交易日；加密货币全年交易，可设 365"
+msgid "夏普是日盈亏均值除以标准差乘以√年化天数，股票和期货约 252 日，加密货币设 365 日"
 msgstr "Sharpe = mean daily P&L ÷ standard deviation × √annualization days. Stocks and futures have about 252 trading days a year; crypto trades all year, so 365 fits."
 
 #: src/panels/journal/AdvancedStats.tsx
@@ -701,7 +697,7 @@ msgid "导出成交 CSV…"
 msgstr "Export executions CSV…"
 
 #: src/panels/journal/ExportDialog.tsx
-msgid "导出的是台账里的成交（不是上面的统计）：KATANA 自家的 CSV 格式，时间是 UTC，手续费、备注、剧本都在，能原样导回台账。Excel 可以直接打开。"
+msgid "导出的是台账成交不是统计，含 UTC 时间和手续费、备注、剧本，能导回，Excel 能打开"
 msgstr "Exports the executions in the ledger (not the statistics above): KATANA's own CSV format, times in UTC, with commission, notes and playbook, so it can be imported back into the ledger unchanged. Excel opens it directly."
 
 #: src/panels/journal/AccountNav.tsx
@@ -820,7 +816,7 @@ msgstr "Days with net P&L above 0 ÷ trading days"
 
 #. placeholder {0}: last.missing.map(nameOf).join('、')
 #: src/panels/journal/AccountNav.tsx
-msgid "当日估算点不画：{0} 没有这个回放账户自己的回放价（回放已结束或正在回放别的账户）"
+msgid "当日估算点不画，因为 {0} 没有自己的回放价，回放已经结束或正在回放别的账户"
 msgstr "Today's estimate omitted: {0} has no replay price for this replay account (replay ended or another account is replaying)"
 
 #. placeholder {0}: last.missing.map(nameOf).join('、')
@@ -944,7 +940,7 @@ msgstr "From candles, so the range is wide ({0} candles; high and low cannot be 
 
 #: src/panels/journal/JournalBody.tsx
 msgctxt "tooltip"
-msgid "按 K 线估算的回放交易不是交易所的真实成交，默认不和真实成交一起统计；在「成交精度」里选「按 K 线估算」单独看"
+msgid "按 K 线估算的回放成交不是真实成交，默认分开统计，在成交精度里选这一项可以单独看"
 msgstr "Replay trades estimated from bars are not real exchange fills, so they are not counted with real fills by default. Pick \"Estimated from bars\" under Fill precision to view them alone."
 
 #: src/panels/journal/StatsPage.tsx
@@ -1061,7 +1057,7 @@ msgstr "Date"
 
 #: src/panels/journal/AdvancedStats.tsx
 msgctxt "tooltip"
-msgid "日盈亏的平均 ÷ 样本标准差 × √{annualDays}，无风险利率 0；没有本金，用日盈亏金额代替日收益率；少于 2 个交易日算不出"
+msgid "日盈亏平均值除以样本标准差乘以 √{annualDays}，无本金用金额代替收益率，少于 2 天算不出来"
 msgstr "Mean daily P&L ÷ sample standard deviation × √{annualDays}, risk-free rate 0; no capital, so the daily P&L amount stands in for daily return; not computable with fewer than 2 trading days"
 
 #: src/panels/journal/JournalFilterBar.tsx
@@ -1076,14 +1072,6 @@ msgstr "Time"
 #: src/panels/journal/JournalBody.tsx
 msgid "明细"
 msgstr "Details"
-
-#. placeholder {0}: off.gross
-#. placeholder {1}: off.fee
-#. placeholder {2}: off.net
-#. placeholder {3}: off.diff
-#: src/panels/journal/trips-columns.tsx
-msgid "显示的毛盈亏 {0} − 手续费 {1} 与净盈亏 {2} 差 {3}：各数先按完整值算再取整，以净盈亏为准。"
-msgstr "Shown gross {0} − fee {1} differs from net {2} by {3}: each number is rounded from its full value; the net P&L is authoritative."
 
 #: src/panels/journal/StatsPage.tsx
 msgid "曲线显示"
@@ -1209,6 +1197,14 @@ msgstr ""
 #: src/panels/journal/QualityPage.tsx
 msgid "比中间价"
 msgstr ""
+
+#. placeholder {0}: off.gross
+#. placeholder {1}: off.fee
+#. placeholder {2}: off.net
+#. placeholder {3}: off.diff
+#: src/panels/journal/trips-columns.tsx
+msgid "毛盈亏 {0} 减手续费 {1} 和净盈亏 {2} 差 {3}，因为各数先按完整值算再取整，以净盈亏为准"
+msgstr "Shown gross {0} − fee {1} differs from net {2} by {3}: each number is rounded from its full value; the net P&L is authoritative."
 
 #: src/panels/journal/AccountNav.tsx
 #: src/panels/journal/spec.tsx
@@ -1346,13 +1342,13 @@ msgstr "Average net P&L of winning trades and of losing trades, each"
 
 #: src/panels/journal/StatCards.tsx
 msgctxt "tooltip"
-msgid "盈利笔数 ÷ 总笔数（平局算在总笔数里）"
-msgstr "Winning trades ÷ total trades (breakeven counts in the total)"
+msgid "盈利笔合计除以亏损笔合计的绝对值（Profit factor）"
+msgstr "Total of winning trades ÷ absolute total of losing trades (profit factor)"
 
 #: src/panels/journal/StatCards.tsx
 msgctxt "tooltip"
-msgid "盈利笔的合计 ÷ 亏损笔合计的绝对值（Profit factor）"
-msgstr "Total of winning trades ÷ absolute total of losing trades (profit factor)"
+msgid "盈利笔数 ÷ 总笔数（平局算在总笔数里）"
+msgstr "Winning trades ÷ total trades (breakeven counts in the total)"
 
 #: src/panels/journal/NavPeriodSummary.tsx
 msgid "看全部"
@@ -1421,6 +1417,10 @@ msgstr "Filters"
 msgid "算不出：有一头缺收盘价"
 msgstr ""
 
+#: src/panels/journal/NavPage.tsx
+msgid "算净值要初始资金和完整成交，现在只有模拟盘和回放账户有，交易所账户只有当前权益"
+msgstr ""
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "管理错误类型…"
 msgstr "Manage mistake types…"
@@ -1438,7 +1438,7 @@ msgid "给交易剧本起名字、选一个图标、写几句说明。"
 msgstr "Name the playbook, pick an icon and write a short description."
 
 #: src/panels/journal/PlaybooksPage.tsx
-msgid "给自己的交易打法起个名字，把成交归到它下面，就能看每个打法赚没赚钱。"
+msgid "给自己的交易打法起个名字，把成交归到它下面，就能看每个打法赚没赚钱"
 msgstr "Give each of your trading approaches a name and assign executions to it, to see which ones make money."
 
 #: src/panels/journal/spec.tsx
@@ -1479,11 +1479,11 @@ msgid "缺少有效的初始资金或定版净值，无法计算回撤率。"
 msgstr "Drawdown requires valid starting capital and closing NAV."
 
 #: src/panels/journal/TripReviewPage.tsx
-msgid "缺开仓数据：平的比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏。"
+msgid "缺开仓数据，平仓比仓位多，多出部分没有开仓记录，不算盈亏"
 msgstr "Entry missing: more was closed than was held, and the excess has no matching entry fill, so it carries no P&L."
 
 #: src/panels/journal/trips-columns.tsx
-msgid "缺开仓数据：平的比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。"
+msgid "缺开仓数据，平仓比仓位多，多出部分没有开仓记录，不算盈亏，补上开仓成交就能配上"
 msgstr "Entry missing: more was closed than was held, and the excess has no matching entry fill, so it carries no P&L. Add the missing entry fill and it will pair up."
 
 #: src/panels/journal/MistakeStatsTable.tsx
@@ -1502,7 +1502,7 @@ msgid "行情没取到（{0}）。不用成交价顶替。"
 msgstr "Market data could not be loaded ({0}). Fill prices are not used as a substitute."
 
 #: src/panels/journal/trip-excursion-view.ts
-msgid "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
+msgid "行情源没有这笔持仓期间的数据，超出回溯范围，不用成交价顶替"
 msgstr "The data source has no data for the time this trade was held (outside its history range). Fill prices are not used as a substitute."
 
 #: src/panels/journal/AccountNav.tsx
@@ -1610,13 +1610,13 @@ msgstr "Playbook for this trade"
 msgid "这一组里的品种计价币不同（{0}），占比没有意义，不画。"
 msgstr "The instruments in this group are priced in different currencies ({0}), so the shares are meaningless and not drawn."
 
-#: src/panels/journal/trip-excursion-view.ts
-msgid "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"
-msgstr "This instrument has no market data source: connect the data source for its exchange to compute this. Fill prices are not used as a substitute."
-
 #: src/panels/journal/NavPage.tsx
 msgid "这个账户没有每日净值"
 msgstr ""
+
+#: src/panels/journal/trip-excursion-view.ts
+msgid "这品种没有行情源，连上它所在交易所的数据源才能算，不用成交价顶替"
+msgstr "This instrument has no market data source: connect the data source for its exchange to compute this. Fill prices are not used as a substitute."
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "这笔为什么进、为什么出、哪里做得对、哪里可以改"
@@ -1632,14 +1632,14 @@ msgstr "Entry"
 msgid "进行中"
 msgstr "Open"
 
-#. placeholder {0}: row.pnlCurrency
-#: src/panels/journal/trips-columns.tsx
-msgid "进行中：只含已经平掉的部分（{0}，盈亏减这部分分摊的同币种手续费）"
-msgstr "Open: covers only the closed part ({0}, P&L minus that part's share of fees in the same currency)"
-
 #: src/panels/journal/trips-view.ts
 msgid "进行中（部分强平）"
 msgstr "Open (partly liquidated)"
+
+#. placeholder {0}: row.pnlCurrency
+#: src/panels/journal/trips-columns.tsx
+msgid "进行中只含已平部分（{0}，盈亏减这部分分摊的同币种手续费）"
+msgstr "Open: covers only the closed part ({0}, P&L minus that part's share of fees in the same currency)"
 
 #: src/panels/journal/NavPeriodSummary.tsx
 msgid "选中的一段"

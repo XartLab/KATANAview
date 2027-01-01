@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { BOOK_COLORS } from '../kit/market/book-defaults'
 import { msg, t } from '@lingui/core/macro'
 import { AlignCenter, LayoutGrid, Settings } from 'lucide-react'
 import { groupTool, segmentTool, symbolTool } from '../kit/toolbar/common-tools'
@@ -38,8 +37,8 @@ const fields: FieldSpec[] = [
     tip: msg({ message: '前者只看留存档位的变化，后者也统计新出现和完全消失的挂单。', context: 'tooltip' }),
   },
   // #2983，2026-12-22 对照 OpenMarket。共用颜色设置的空值沿用 KATANA 主题涨跌色。
-  { key: 'deltaUpColor', label: msg`新增颜色`, tab: 'display', type: 'color', default: BOOK_COLORS.bid },
-  { key: 'deltaDownColor', label: msg`减少颜色`, tab: 'display', type: 'color', default: BOOK_COLORS.ask },
+  { key: 'deltaUpColor', label: msg`新增颜色`, tab: 'display', type: 'color', default: '' },
+  { key: 'deltaDownColor', label: msg`减少颜色`, tab: 'display', type: 'color', default: '' },
   {
     key: 'period',
     label: msg`时段`,
@@ -48,7 +47,7 @@ const fields: FieldSpec[] = [
     default: '1h',
     options: PERIODS,
     tip: msg({
-      message: '5 分钟分 5 段，4 小时分 8 段，其余分 12 段。最后一段截至现在。',
+      message: '5 分钟分 5 段，4 小时分 8 段，其余分 12 段，最后一段算到现在',
       context: 'tooltip',
     }),
   },

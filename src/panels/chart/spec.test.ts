@@ -18,7 +18,7 @@ const oldSave = {
   showEvents: false,
   eventGlyphs: false,
   timezone: 'exchange',
-  grid: 'both',
+  grid: 'horizontal',
 }
 
 describe('图表设置里没有数据源给不了的入口', () => {
@@ -54,7 +54,7 @@ describe('图表设置里没有数据源给不了的入口', () => {
     for (const key of REMOVED) expect(Object.keys(settings)).not.toContain(key)
     expect(settings.timezone).toBe('exchange')
     expect(resolveSettings(chartSpec, {}).timezone).toBe('global')
-    expect(settings.grid).toBe('both')
+    expect(settings.grid).toBe('horizontal')
     // 存的是 UTC 的照常读。
     expect(resolveSettings(chartSpec, { timezone: 'utc' }).timezone).toBe('utc')
   })
@@ -63,7 +63,7 @@ describe('图表设置里没有数据源给不了的入口', () => {
     const config = { ...emptyConfig(), settings: oldSave } as never
     const next = setSetting(chartSpec, config, 'cursor', 'dot')
     if (typeof next === 'string') throw new Error(next)
-    expect(next.settings).toEqual({ grid: 'both', cursor: 'dot', timezone: 'exchange' })
+    expect(next.settings).toEqual({ grid: 'horizontal', cursor: 'dot', timezone: 'exchange' })
   })
 
   it('旧存档的工具条里留着「交易会话」：排序与隐藏都不认它，别的工具照旧', () => {

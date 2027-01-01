@@ -51,7 +51,7 @@ export function DatasetSourcesPane({
   const rows = standalone && all ? listed : listed.filter(choosable)
   const hidden = listed.length - listed.filter(choosable).length
 
-  const help = t`同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。`
+  const help = t`选来源：自动或指定一个`
   if (!standalone && rows.length === 0) return null
   if (standalone && listed.length === 0)
     return (
@@ -62,7 +62,7 @@ export function DatasetSourcesPane({
         <SourceNote
           text={
             service.status === 'connected'
-              ? t`还没有能取的数据集：连上「A 股公开数据」或按配置接一个数据源以后，这里一行一个数据集。`
+              ? t`还没有数据集，连上数据源后显示`
               : t`本机服务没连上：连上以后才能看和选数据集的来源。`
           }
         />
@@ -138,7 +138,7 @@ export function DatasetSourcesPane({
         <h4>{t`数据集来源`}</h4>
       </header>
       <p className="k-help">{help}</p>
-      {rows.length === 0 ? <SourceNote text={t`现在每个数据集都只有一个来源，没有要选的。`} /> : matrix}
+      {rows.length === 0 ? <SourceNote text={t`每项只有一个来源`} /> : matrix}
       {hidden > 0 && (
         <Button size="sm" variant="ghost" className="kc-src-more" onClick={() => setAll((value) => !value)}>
           {all ? t`只列有得选的` : t`显示全部（另有 ${hidden} 个只有一个来源）`}

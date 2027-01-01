@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { cancelOrders, type CancelFilter } from './cancel-orders'
 import { t } from '@lingui/core/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useState } from 'react'
@@ -30,6 +31,7 @@ export type TradeInstrument = { tickSize: number; minQty?: number; qtyStep?: num
 export type TradeConfirm = { side: Side; title: string; lines: string[] } & (
   | { request: OrderRequest }
   | { move: { ids: string[]; ticks: number; account: string; symbol: string } }
+  | { bulk: { account: string; symbol: string; run: () => void }; description?: string; confirmLabel?: string }
 )
 
 export type PanelTrading = {
@@ -48,6 +50,8 @@ export type PanelTrading = {
   setQty: (qty: string) => void
   presets: { label: string; qty: string }[]
   marks: DomOrderMark[]
+  /** 盘口两边的 × 一次撤几张：同账户同品种同侧的全部挂单，盘口上画不出的（没有价格的）也算。 */
+  cancelCounts: Record<Side, number>
   confirming: TradeConfirm | null
   confirm: () => void
   dismiss: () => void
@@ -102,6 +106,12 @@ export function usePanelTrading(
     () => (account ? orderMarks(live, account.id, symbol, instrument.tickSize) : []),
     [live, account, symbol, instrument.tickSize],
   )
+  const cancelCounts = useMemo(() => {
+    const counts = { buy: 0, sell: 0 }
+    for (const order of live)
+      if (order.accountId === account?.id && order.instrument === symbol) counts[order.side] += 1
+    return counts
+  }, [live, account, symbol])
   const chart = ctx.instance.id
   const note = (message: string) => void noteResult(chart, Promise.resolve({ ok: false, code: 'invalid', message }))
 
@@ -134,6 +144,19 @@ export function usePanelTrading(
       lines: unset ? [...lines, t`这个数量是预填的，你还没有改过。核对后确认，这个品种按这个数量下单。`] : lines,
     })
   }
+
+  // 一次撤多张：撤到护仓止损时先在本面板确认（cancel-orders.ts）
+  const cancelBulk = (accountId: string, filter: CancelFilter = {}) =>
+    cancelOrders(host, ctx, { accountId, instrument: symbol }, filter, ({ side, title, lines, run, ...words }) =>
+      setConfirming({
+        side,
+        title,
+        lines,
+        description: words.description,
+        confirmLabel: words.confirmLabel,
+        bulk: { account: accountId, symbol, run },
+      }),
+    )
 
   const place = (action: Extract<DomAction, { type: 'place' }>) => {
     if (!account) return
@@ -229,6 +252,7 @@ export function usePanelTrading(
     },
     presets: qtyPresets(instrument.minQty, instrument.qtyStep),
     marks,
+    cancelCounts,
     confirming,
     confirm: () => {
       const pending = confirming
@@ -237,6 +261,10 @@ export function usePanelTrading(
       if ('move' in pending) {
         if (pending.move.account === account?.id && pending.move.symbol === symbol)
           changePrice(pending.move.ids, pending.move.ticks)
+        return
+      }
+      if ('bulk' in pending) {
+        if (pending.bulk.account === account?.id && pending.bulk.symbol === symbol) pending.bulk.run()
         return
       }
       if (!placeable || pending.request.account !== account?.id || pending.request.instrument !== symbol) return
@@ -252,11 +280,10 @@ export function usePanelTrading(
       else move(action.ids, action.ticks)
     },
     cancelAll: () => {
-      if (!account) return
-      void noteResult(chart, host.execution.cancelAll(account.id, symbol))
+      if (account) cancelBulk(account.id)
     },
     cancelSide: (side) => {
-      if (ready) cancel(marks.filter((mark) => mark.side === side).map((mark) => mark.id))
+      if (ready && account) cancelBulk(account.id, { side })
     },
     market: (side) => {
       if (placeable) market(side)

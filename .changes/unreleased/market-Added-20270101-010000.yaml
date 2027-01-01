@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**OKX and Binance live transfers are recorded in the ledger.** External deposits, withdrawals, and boundary-crossing transfers (OKX account bills `type=1` and Binance live `/sapi` deposit, withdrawal, and universal transfer histories) are synced into ledger cashflows and deduplicated by exchange ID, with live WebSocket triggers and durable pagination across disconnects and restarts. Binance demo accounts leave transfer sync unset because demo environments have no `/sapi` wallet history endpoints. ([#3755](https://github.com/XartLab/KATANAview/issues/3755))"
+time: 2027-01-01T01:00:00+08:00

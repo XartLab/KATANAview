@@ -13,6 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   MenuItemLabel,
+  SearchField,
 } from '@katana-ui/react'
 import { Segmented } from '../../ui/Segmented'
 import { ALERT_TONE, alertState, filterSortAlerts, type AlertSort, type AlertState } from './monitor-model'
@@ -90,7 +91,7 @@ function CnWatchEntry() {
   return (
     <div className="kc-mon-group" role="group" aria-label={t`A 股异动规则`}>
       <h5>{t`A 股异动规则`}</h5>
-      <p className="kc-mon-empty">{t`涨停、炸板、板块涨跌、封单低于线时提醒；本机服务判定，页面关了照判。`}</p>
+      <p className="kc-mon-empty">{t`涨停/炸板/板块/封单触线提醒，页面关了也判。`}</p>
       <div>
         <Button size="sm" onClick={() => host.showPanel('cnWatchRules')}>
           {t`打开 A 股异动规则`}
@@ -192,11 +193,13 @@ function PriceAlerts({ view, run, onNewAlert }: { view: MonitorView; run: Run; o
       ) : tab === 'alerts' ? (
         <>
           <div className="kc-mon-toolbar" role="toolbar" aria-label={t`提醒工具条`}>
-            <TextInput
-              aria-label={t`搜索提醒`}
+            <SearchField
+              className="flex-1 min-w-0 w-auto"
+              label={t`搜索提醒`}
               placeholder={t`按名称或品种搜索`}
+              labels={{ clear: t`清空搜索` }}
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onValueChange={setQuery}
             />
             <Select
               label={t`提醒排序`}

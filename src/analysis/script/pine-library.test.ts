@@ -44,7 +44,13 @@ it('空稿、只含注释的文件和编译出错的草稿可以改名、删除�
   ])
 })
 
-it('不截断过长来源，不覆盖已有正文', () => {
-  const action = pineFile('x'.repeat(MAX_SCRIPT_CHARS + 1), 'long.pine')
-  expect(applyScriptLibraryAction([], action, () => 'x').ok).toBe(false)
+it('大型 Pine 脚本导入、编辑、撤销删除和重载后保留全部源码', () => {
+  const source = `//@version=6\nindicator('量价')\n${'// 参数说明\n'.repeat(25000)}plot(close)`
+  expect(source.length).toBeGreaterThan(MAX_SCRIPT_CHARS)
+  const saved = apply([], pineFile(source, 'long.pine'))
+  const script = `${source}\nplot(open)`
+  const edited = apply(saved, { type: 'edit', id: saved[0].id, previous: source, script })
+  const removed = apply(edited, { type: 'remove', id: edited[0].id })
+  const restored = apply(removed, { type: 'restore', saved: edited[0], index: 0 })
+  expect(decodeSavedScripts(JSON.parse(JSON.stringify(restored)))[0].script).toBe(script)
 })

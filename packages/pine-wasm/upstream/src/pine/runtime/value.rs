@@ -54,6 +54,11 @@ impl RuntimeValue {
         matches!(self, Self::Int(_))
     }
 
+    /// True for `na` and IEEE `NaN` floats (e.g. `math.sqrt(-1)`), matching Pine's `na` semantics.
+    pub fn is_na(&self) -> bool {
+        matches!(self, Self::Na) || matches!(self, Self::Float(v) if v.is_nan())
+    }
+
     /// The number as an `i64`, or None when not numeric or out of exact range.
     pub fn int_value(&self) -> Option<i64> {
         let number = self.number()?;
@@ -108,6 +113,14 @@ mod tests {
         assert_eq!(RuntimeValue::integral(5.0), RuntimeValue::Int(5));
         assert_eq!(RuntimeValue::integral(5.5), RuntimeValue::Float(5.5));
         assert_eq!(RuntimeValue::integral(1e300), RuntimeValue::Float(1e300));
+    }
+
+    #[test]
+    fn is_na_treats_ieee_nan_as_na() {
+        assert!(RuntimeValue::Na.is_na());
+        assert!(RuntimeValue::Float(f64::NAN).is_na());
+        assert!(!RuntimeValue::Float(0.0).is_na());
+        assert!(!RuntimeValue::Int(0).is_na());
     }
 
     #[test]

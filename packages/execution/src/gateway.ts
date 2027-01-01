@@ -4,7 +4,17 @@ import { validSlice, followPrice, newSlice } from './slice.ts'
 import {
   advanceStop,
   trailOrigin,
+  dayWindow,
+  localClock,
+  unrealizedPnl,
+  venueReportedEquity,
+  type AccountSnapshot,
+  type Cashflow,
   type Clock,
+  type DayWindow,
+  type EquityReading,
+  type LedgerAction,
+  type PositionRow,
   type AutoStop,
   type ExitMark,
   validAutoStop,
@@ -225,6 +235,10 @@ const EMUL_PREFIX = 'emul:'
  */
 const CANCEL_AGAIN_MS = 500
 const CANCEL_MAX_MS = 60_000
+/** 账户连上时，除了持仓再订最近下过单的多少个品种。起步值，待定（#2011）。 */
+const WARM_RECENT = 20
+/** 台账停下来多久才去订。起步值，待定（#2011）：只要比一批成交入账的间隔长。 */
+const WARM_QUIET_MS = 500
 const againIn = (tries: number) => Math.min(CANCEL_AGAIN_MS * 2 ** (tries - 1), CANCEL_MAX_MS)
 
 /** 全平里每一条（账户，品种）的结果。 */
@@ -1111,37 +1125,46 @@ export function createGateway(deps: GatewayDeps) {
   }
 
   // 交易所账户的回报写入（#1459）：账户、委托、成交、持仓对齐只经这里写，占的是 adapter:okx 写入口，下单不走它
-  const reportsDeps = (adapter: string): VenueReportsDeps => ({
-    ledger,
-    write: ledger.claimAdapter(adapter),
-    ensureSpec: (instrument) => ensureSpec(instrument, saved),
-    transaction: (run) => {
-      try {
-        return transaction(run)
-      } catch (error) {
-        // 这个事务里新写的品种规格跟着回滚了，缓存里的不能再用
-        specCache.clear()
-        throw error
-      }
-    },
-    now: () => wallNow(),
-    log,
-    followUp: (fills, first) => reportFollowUp(fills, first),
-    updated: () => attempt('replace entry', settleReplacements),
-    changed: () => {
-      reconcileAmendments()
-      if (reportFollowUp()) followUps()
-      else if (adapter === 'okx') sweepVenueExits()
-      attempt('notify', bump)
-    },
-    // OKX 把括号单的止盈止损挂成同一项算法单（共用一个客户端号，#2332）；QMT 的子单各是各的单
-    nativeBracket: adapter === 'okx',
-    siblingsClosed: (closed) => {
-      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
-      for (const order of closed) dueSibling(order, '对侧成交，随之撤销')
-      cancelSiblings()
-    },
-  })
+  const adapterWriters = new Map<string, (request: LedgerAction) => LedgerResult>()
+  const reportsDeps = (adapter: string): VenueReportsDeps => {
+    const adapterWrite = ledger.claimAdapter(adapter)
+    adapterWriters.set(adapter, adapterWrite)
+    return {
+      ledger,
+      write: adapterWrite,
+      clock: deps.clock,
+      ensureSpec: (instrument) => ensureSpec(instrument, saved),
+      transaction: (run) => {
+        try {
+          return transaction(run)
+        } catch (error) {
+          // 这个事务里新写的品种规格跟着回滚了，缓存里的不能再用
+          specCache.clear()
+          throw error
+        }
+      },
+      now: () => wallNow(),
+      log,
+      followUp: (fills, first) => reportFollowUp(fills, first),
+      updated: () => attempt('replace entry', settleReplacements),
+      changed: () => {
+        reconcileAmendments()
+        if (reportFollowUp()) followUps()
+        else {
+          if (adapter === 'okx') sweepVenueExits()
+          if (exits.active()) attempt('close or reverse', exits.step)
+        }
+        attempt('notify', bump)
+      },
+      // OKX 把括号单的止盈止损挂成同一项算法单（共用一个客户端号，#2332）；QMT 的子单各是各的单
+      nativeBracket: adapter === 'okx',
+      siblingsClosed: (closed) => {
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
+        for (const order of closed) dueSibling(order, '对侧成交，随之撤销')
+        cancelSiblings()
+      },
+    }
+  }
 
   // 入账以后的动作（发代管的止损、撤残留的单、走平仓步骤）跟入账分开失败：哪一步抛错都只影响它自己，记下来，
   // 下一条回报或下一秒（tick）从台账现在的样子重做，一直到做成。止损没发出去不能没人管。
@@ -1223,7 +1246,15 @@ export function createGateway(deps: GatewayDeps) {
     return identity.provider === 'engine' ? engineReports : okxReports
   }
   const reports: typeof okxReports = {
-    link: (identity, state, hedge) => reportsOf(identity).link(identity, state, hedge),
+    link: (identity, state, hedge) => {
+      reportsOf(identity).link(identity, state, hedge)
+      if (state === 'disconnected') {
+        const account = (ledger.queryAll({ kind: 'accounts' }) as Account[]).find(
+          (item) => item.external?.provider === identity.provider && item.external.ref === identity.ref,
+        )
+        if (account) exits.onDisconnect(account.id)
+      }
+    },
     startup: () => {
       okxReports.startup('okx')
       binanceReports.startup('binance')
@@ -1264,7 +1295,101 @@ export function createGateway(deps: GatewayDeps) {
       .find((row) => row.instrument === instrument && row.leg === 'net')?.qty ?? '0'
   const rules = createOrderRules({ ordersOf, netQty, isLiveOrder, reduceRoom, specOf: storedSpec, amendedQty })
 
-  // ---- 风控（决策记录 0021） ----
+  // ---- 风控（决策记录 0021、#3755） ----
+
+  const riskClock = deps.clock ?? localClock
+
+  function recordInitialSnapshot(accountId: string, time: number, cash: string, currency: string) {
+    const win = dayWindow(riskClock, time)
+    const reason = time <= win.start + 60_000 ? ('day_roll' as const) : ('cashflow' as const)
+    write({
+      type: 'snapshot.add',
+      account: accountId,
+      snapshots: [{ time, equity: cash, wallet: cash, unrealized: '0', currency, source: 'derived', reason }],
+    })
+  }
+
+  function equityOf(
+    account: Account,
+    positions: readonly PositionRow[],
+    specs: ReadonlyMap<string, InstrumentSpec>,
+    lossPrices: Prices,
+    now: number,
+  ): EquityReading | null {
+    if (account.venue || (account.external && account.source !== 'replay')) return venueReportedEquity(account)
+    const summary = ledger.derive().summary(account.id)
+    if (!summary) return null
+    if (!fundsKnown(account) && !summary.cashflows.some((flow) => flow.currency === account.currency)) return null
+    let unrealized = ZERO
+    for (const row of positions) {
+      if (dec(row.qty).isZero()) continue
+      const spec = specs.get(row.instrument)
+      const last = lossPrices.get(row.instrument)
+      if (!spec || last === undefined) return null
+      const money = unrealizedPnl({ qty: row.qty, avgPrice: row.avgPrice, lots: row.lots }, spec, last)
+      if (!money || money.currency !== account.currency) return null
+      unrealized = unrealized.plus(dec(money.amount))
+    }
+    const wallet = dec(summary.balance)
+    // derived 权益把台账里已入账的全部流水与成交都算进来了；读数时刻至少不早于它们，避免回放钟尚未前进时把已含入余额的流水排除
+    let at = now
+    for (const flow of ledger.queryAll({ kind: 'cashflows', account: account.id }) as Cashflow[]) {
+      if (flow.deletedAt === null && flow.time > at) at = flow.time
+    }
+    for (const trade of ledger.queryAll({ kind: 'trades', account: account.id }) as Trade[]) {
+      if (trade.deletedAt === null && trade.time > at) at = trade.time
+    }
+    return {
+      equity: canon(wallet.plus(unrealized)),
+      currency: account.currency,
+      wallet: canon(wallet),
+      unrealized: canon(unrealized),
+      source: 'derived',
+      at,
+    }
+  }
+
+  function ensureDaySnapshot(account: Account, window: DayWindow, _now: number, equity: EquityReading | null) {
+    if (!equity) return
+    // 断线的交易所账户不存日切起点；不是今天窗口内的旧读数也不能冒充今日起点（#3755）
+    if (account.venue?.link === 'disconnected') return
+    if (equity.at < window.start || equity.at >= window.end) return
+    const existing = ledger.queryAll({ kind: 'accountSnapshots', account: account.id }) as AccountSnapshot[]
+    if (
+      existing.some(
+        (snap) =>
+          snap.deletedAt === null &&
+          snap.time >= window.start &&
+          snap.time < window.end &&
+          snap.currency === equity.currency,
+      )
+    )
+      return
+    const run =
+      account.source === 'manual' || account.source === 'import'
+        ? (request: LedgerAction) => ledger.action(request, 'ui')
+        : account.source === 'paper' || account.source === 'replay'
+          ? write
+          : account.external?.provider
+            ? adapterWriters.get(account.external.provider)
+            : undefined
+    if (!run) return
+    run({
+      type: 'snapshot.add',
+      account: account.id,
+      snapshots: [
+        {
+          time: equity.at,
+          equity: equity.equity,
+          wallet: equity.wallet,
+          unrealized: equity.unrealized,
+          currency: equity.currency,
+          source: equity.source,
+          reason: 'day_roll',
+        },
+      ],
+    })
+  }
 
   const guard = createRiskGuard({
     ledger,
@@ -1292,6 +1417,8 @@ export function createGateway(deps: GatewayDeps) {
     onChange: () => bump(),
     notionalPriceOf: (account, ref) => notionalPrice(venueFor(account), account, ref).mark,
     lossPriceOf: (account, ref, qty) => lossPrice(venueFor(account), account, ref, qty),
+    equityOf,
+    ensureDaySnapshot,
   })
   const pollMs = deps.riskPollMs ?? 1000
   const poll = pollMs > 0 ? setInterval(() => guard.syncAll(), pollMs) : null
@@ -3443,6 +3570,8 @@ export function createGateway(deps: GatewayDeps) {
 
   // 交易所账户的平仓、反手（要等回报的那几步）
   const exits = createVenueExits({
+    storage,
+    isUnverified: (id) => deps.isUnverified?.(id) === true,
     canRebuild,
     rules,
     specOn,
@@ -4209,7 +4338,7 @@ export function createGateway(deps: GatewayDeps) {
             'venue',
             /*i18n*/ {
               id: 'execution.venue.engineNoVenue',
-              message: '这个账户的场所还没接（#407）：{source} 账户的引擎单暂时不能下',
+              message: '这个账户的场所还没接：{source} 账户的引擎单暂时不能下',
               values: { source: account.source },
             },
           ),
@@ -4769,7 +4898,8 @@ export function createGateway(deps: GatewayDeps) {
         (!instrument || order.instrument === instrument) &&
         (!filter.side || order.side === filter.side) &&
         (!filter.kind ||
-          (filter.kind === 'limit' ? order.type === 'limit' : order.type === 'stop' || order.type === 'stop_limit')),
+          (filter.kind === 'limit' ? order.type === 'limit' : order.type === 'stop' || order.type === 'stop_limit')) &&
+        (!filter.orders || filter.orders.includes(order.id)),
     )
     // 锁着时跟急停一样：可能护着仓位的不撤。先全部判完再撤，撤掉一张不改别的张的结论
     const kept = new Set(lockEngaged() ? live.filter((order) => mayProtect(order)).map((order) => order.id) : [])
@@ -6796,6 +6926,7 @@ export function createGateway(deps: GatewayDeps) {
         cashflows: [{ time: start, kind: 'deposit', currency: input.currency, amount: cash, note: '回放初始资金' }],
       })
       if (!deposited.ok) log.warn('execution', `起始资金没能记进台账：${messageText(deposited.message)}`)
+      else recordInitialSnapshot(created.id, start, cash, input.currency)
     }
     bump()
     log.info('execution', `开了回放账户「${input.name}」`)
@@ -7098,13 +7229,15 @@ export function createGateway(deps: GatewayDeps) {
         'ledger',
         created.ok ? /*i18n*/ { id: 'execution.ledger.noAccountId', message: '台账没有返回账户号' } : created.message,
       )
+    const paperAt = deps.paper.feed.now()
     const deposited = write({
       type: 'cashflow.add',
       account: created.id,
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 资金流水的备注是存档文字，不随界面语言变
-      cashflows: [{ time: deps.paper.feed.now(), kind: 'deposit', currency, amount: cash, note: '模拟盘初始资金' }],
+      cashflows: [{ time: paperAt, kind: 'deposit', currency, amount: cash, note: '模拟盘初始资金' }],
     })
     if (!deposited.ok) log.warn('execution', `模拟盘起始资金没能记进台账：${messageText(deposited.message)}`)
+    else recordInitialSnapshot(created.id, paperAt, cash, currency)
     bump()
     log.info('execution', `开了模拟盘账户「${input.name}」`)
     return { ok: true, id: created.id }
@@ -7153,12 +7286,13 @@ export function createGateway(deps: GatewayDeps) {
     const result = transaction(() => {
       const reset = write({ type: 'account.reset', account: accountId })
       if (!reset.ok) return reset
-      return write({
+      const resetAt = deps.paper!.feed.now()
+      const deposited = write({
         type: 'cashflow.add',
         account: accountId,
         cashflows: [
           {
-            time: deps.paper!.feed.now(),
+            time: resetAt,
             kind: 'deposit',
             currency: account.currency,
             amount: meta.initialCash,
@@ -7167,6 +7301,8 @@ export function createGateway(deps: GatewayDeps) {
           },
         ],
       })
+      if (deposited.ok) recordInitialSnapshot(accountId, resetAt, meta.initialCash, account.currency)
+      return deposited
     })
     if (!result.ok) return reject('ledger', result.message)
     bump()
@@ -7603,6 +7739,53 @@ export function createGateway(deps: GatewayDeps) {
       refresh()
     }
 
+  // 账户一连上就把它用得到的品种订好：第一张单下单那一刻才有到达价可记（#2627）。
+  // 持仓可能比「已连上」晚到，所以台账变了再看一遍；算持仓不便宜，断线补回来的成交一来几万笔，等台账停下来只算一次
+  if (!deps.copy) {
+    const warmed = new Map<string, Set<string>>()
+    const warm = () => {
+      for (const account of ledger.queryAll({ kind: 'accounts' }) as Account[]) {
+        const target = account.venue?.link === 'connected' && account.archivedAt === null ? venueFor(account) : null
+        if (!target) {
+          warmed.delete(account.id)
+          continue
+        }
+        const refs = heldRefs(account.id)
+        let done = warmed.get(account.id)
+        if (!done) {
+          warmed.set(account.id, (done = new Set()))
+          const recent = ordersOf()
+            .filter((order) => order.accountId === account.id)
+            .sort((a, b) => b.createdAt - a.createdAt)
+            .map((order) => order.instrument)
+          refs.push(...[...new Set(recent)].slice(0, WARM_RECENT))
+        }
+        for (const ref of refs) {
+          if (done.has(ref)) continue
+          done.add(ref)
+          // 在定时器里跑，抛出去会带倒整个服务；订不上只是少了到达价，下单时还会再订
+          try {
+            target.watch(account, ref)
+          } catch (error) {
+            log.warn('execution', `${ref} 的行情没能提前订上：${String(error)}`)
+          }
+        }
+      }
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const later = () => {
+      clearTimeout(timer)
+      timer = setTimeout(warm, WARM_QUIET_MS)
+      ;(timer as { unref?: () => void }).unref?.()
+    }
+    const subscription = ledger.store.subscribe(later)
+    stopUpdates.push(() => {
+      clearTimeout(timer)
+      subscription.unsubscribe()
+    })
+    warm()
+  }
+
   function checkRequest(request: OrderRequest): GatewayResult {
     const prepared = prepare(request)
     // 预检也按锁判（服务里的网关）：锁着时增加敞口的单预检就回 locked，不写任何东西
@@ -7663,6 +7846,7 @@ export function createGateway(deps: GatewayDeps) {
       sweepPending()
       if (siblingsDue.size > 0) cancelSiblings()
       if (sweepAgain.size > 0) attempt('sweep exits again', retrySweeps)
+      if (exits.active()) attempt('close or reverse', exits.step)
       if (!followUpsDue) return
       followUps()
       attempt('notify', bump)
@@ -7836,6 +8020,9 @@ export function createGateway(deps: GatewayDeps) {
 
 export type ExecutionGateway = ReturnType<typeof createGateway>
 
-/** 批量撤单只撤哪些：side 按方向（买单 / 卖单），kind 按类型（limit 限价单、stop 止损与止损限价单）；不给是不限。 */
-export type CancelFilter = { side?: Side; kind?: 'limit' | 'stop' }
+/**
+ * 批量撤单只撤哪些：side 按方向（买单 / 卖单），kind 按类型（limit 限价单、stop 止损与止损限价单），
+ * orders 只撤这几张（确认框里列出的，框开着时新挂的不撤）；不给是不限。
+ */
+export type CancelFilter = { side?: Side; kind?: 'limit' | 'stop'; orders?: readonly string[] }
 export type { AccountRiskView, MaintenanceBracket, MarginRules }

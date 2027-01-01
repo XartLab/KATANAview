@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: Digits typed while the price alert dialog is still loading now replace the pre-filled price instead of being appended to it (which produced a wrong price).
+time: 2026-12-31T16:00:00Z

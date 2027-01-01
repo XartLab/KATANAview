@@ -309,6 +309,14 @@ msgstr "{hours, plural, other {# 小时}}"
 msgid "{hours, plural, other {# 小时}} {minutes, plural, other {# 分}}"
 msgstr "{hours, plural, other {# 小时}} {minutes, plural, other {# 分}}"
 
+#: src/panels/ledger-tables/cancel-orders.ts
+msgid "{instrument} 撤 {total} 张挂单"
+msgstr "{instrument} 撤 {total} 张挂单"
+
+#: src/panels/ledger-tables/cancel-orders.ts
+msgid "{instrument} 撤 {total} 张挂单，其中 {stops} 张是止损"
+msgstr "{instrument} 撤 {total} 张挂单，其中 {stops} 张是止损"
+
 #: src/panels/ledger-tables/ImportSummary.tsx
 msgid "{instruments, plural, other {个品种}}。"
 msgstr "{instruments, plural, other {个品种}}。"
@@ -330,8 +338,8 @@ msgid "{minutes, plural, other {# 分}} {seconds, plural, other {# 秒}}"
 msgstr "{minutes, plural, other {# 分}} {seconds, plural, other {# 秒}}"
 
 #: src/panels/ledger-tables/loss-limits-model.ts
-msgid "{missingPrices, plural, other {# 个新仓缺行情，浮动没算}}"
-msgstr "{missingPrices, plural, other {# 个新仓缺行情，浮动没算}}"
+msgid "{missingPrices, plural, other {# 个仓位缺行情，分项浮动未含}}"
+msgstr "{missingPrices, plural, other {# 个仓位缺行情，分项浮动未含}}"
 
 #. placeholder {0}: pricing.slippageBps
 #: src/panels/ledger-tables/ledger-view.ts
@@ -347,10 +355,9 @@ msgstr "{name}：{0}"
 msgid "{name}的单位"
 msgstr "{name}的单位"
 
-#. placeholder {0}: account.currency
 #: src/panels/ledger-tables/loss-limits-model.ts
-msgid "{otherCurrency, plural, other {# 项}}不是 {0}，没算（没有汇率）"
-msgstr "{otherCurrency, plural, other {# 项}}不是 {0}，没算（没有汇率）"
+msgid "{otherCurrency, plural, other {# 项}}不是 {ccy}，未进分项"
+msgstr "{otherCurrency, plural, other {# 项}}不是 {ccy}，未进分项"
 
 #. placeholder {0}: formatQty(row.splitFrom, row.places.qty)
 #: src/panels/ledger-tables/journal-columns.tsx
@@ -427,8 +434,8 @@ msgstr "Agent 补录了成交，等你确认"
 
 #: src/panels/ledger-tables/PendingDialog.tsx
 msgctxt "tooltip"
-msgid "Agent 补录的成交先放在这里，逐批接受或拒绝；接受后才算进仓位与统计。"
-msgstr "Agent 补录的成交先放在这里，逐批接受或拒绝；接受后才算进仓位与统计。"
+msgid "Agent 补录的成交先放在这里，逐批接受或拒绝；接受后才算进仓位和统计"
+msgstr "Agent 补录的成交先放在这里，逐批接受或拒绝；接受后才算进仓位和统计"
 
 #. placeholder {0}: agent ?? ''
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
@@ -453,8 +460,8 @@ msgid "一次只能保护一条仓位"
 msgstr "一次只能保护一条仓位"
 
 #: src/panels/ledger-tables/LedgerFrame.tsx
-msgid "上一次改动没存下，只在这次打开页面期间有。先导出整库，再查浏览器的存储空间。"
-msgstr "上一次改动没存下，只在这次打开页面期间有。先导出整库，再查浏览器的存储空间。"
+msgid "上次改动没存下，只在本次打开期间有，先导出整库，再查浏览器存储空间"
+msgstr "上次改动没存下，只在本次打开期间有，先导出整库，再查浏览器存储空间"
 
 #: src/panels/ledger-tables/nav-view.ts
 msgid "上证指数"
@@ -502,8 +509,8 @@ msgstr "不撤的话，它们之后还可能再卖 {0} {1}。"
 
 #: src/panels/ledger-tables/orders-columns.tsx
 msgctxt "tooltip"
-msgid "不是 KATANA 下的：交易所账户里别处下的单（备注是对方的策略名）"
-msgstr "不是 KATANA 下的：交易所账户里别处下的单（备注是对方的策略名）"
+msgid "不是 KATANA 下的单：交易所账户里别处下的单，备注是对方的策略名"
+msgstr "不是 KATANA 下的单：交易所账户里别处下的单，备注是对方的策略名"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgctxt "tooltip"
@@ -583,6 +590,11 @@ msgstr "交易已锁定：平仓、减仓照常放行。"
 msgid "交易所不支持给已有持仓单独加止盈止损，要随开仓单一起带"
 msgstr "交易所不支持给已有持仓单独加止盈止损，要随开仓单一起带"
 
+#. placeholder {0}: formatMoneyList(analysis.parsed.reportedPnl)
+#: src/panels/ledger-tables/ImportDialog.tsx
+msgid "交易所已实现盈亏合计 {0} 只是对照，台账按成交配对自算，不采用它"
+msgstr "交易所已实现盈亏合计 {0} 只是对照，台账按成交配对自算，不采用它"
+
 #: src/panels/ledger-tables/BookNotes.tsx
 msgid "交易所折算"
 msgstr "交易所折算"
@@ -635,11 +647,9 @@ msgstr "今天买的股下一个交易日才能卖（A 股 T+1）"
 msgid "今天到期"
 msgstr "今天到期"
 
-#. placeholder {0}: formatMoneyAmount(pnl, account.currency)
-#. placeholder {1}: account.currency
 #: src/panels/ledger-tables/loss-limits-model.ts
-msgid "今日 {0} {1}（估算）· {tradeCount, plural, other {开仓 # 笔}}"
-msgstr "今日 {0} {1}（估算）· {tradeCount, plural, other {开仓 # 笔}}"
+msgid "今日 {pnlAmount} {ccy}（估算）· {tradeCount, plural, other {开仓 # 笔}}"
+msgstr "今日 {pnlAmount} {ccy}（估算）· {tradeCount, plural, other {开仓 # 笔}}"
 
 #. placeholder {0}: price(limit.up)
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
@@ -651,10 +661,18 @@ msgstr "今日到不了（涨停价 {0}）"
 msgid "今日到不了（跌停价 {0}）"
 msgstr "今日到不了（跌停价 {0}）"
 
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "今日起点晚于 0 点"
+msgstr "今日起点晚于 0 点"
+
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "从 {since} 算起"
+msgstr "从 {since} 算起"
+
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgctxt "tooltip"
-msgid "从 CSV 文件导入成交：选文件、核对列映射、看新增和重复各几笔，再导入。"
-msgstr "从 CSV 文件导入成交：选文件、核对列映射、看新增和重复各几笔，再导入。"
+msgid "从 CSV 导入成交，选文件核对列映射，看新增和重复几笔，再导入"
+msgstr "从 CSV 导入成交，选文件核对列映射，看新增和重复几笔，再导入"
 
 #: src/panels/ledger-tables/RestoreDialog.tsx
 msgctxt "tooltip"
@@ -674,6 +692,10 @@ msgstr "仓位已变化，请重新打开保护仓位"
 msgctxt "tooltip"
 msgid "代码.场所"
 msgstr "代码.场所"
+
+#: src/panels/ledger-tables/LedgerFrame.tsx
+msgid "代码读不懂库格式，为免丢记录台账先只读，先导出再重置，最后用导入把记录放回来"
+msgstr "代码读不懂库格式，为免丢记录台账先只读，先导出再重置，最后用导入把记录放回来"
 
 #. placeholder {0}: move.at
 #. placeholder {1}: move.stop
@@ -723,8 +745,8 @@ msgid "估"
 msgstr "估"
 
 #: src/panels/ledger-tables/NavNotes.tsx
-msgid "估比上一个定版点（{day} 定版 {text}）{diff}{percent}。估按最新价，定版按 15:00 收盘集合竞价的收盘价、在 15:05 定下；两者的差来自收盘前最后几分钟的价变，收盘后补记或删掉的成交记成冲正，不改定版值"
-msgstr "估比上一个定版点（{day} 定版 {text}）{diff}{percent}。估按最新价，定版按 15:00 收盘集合竞价的收盘价、在 15:05 定下；两者的差来自收盘前最后几分钟的价变，收盘后补记或删掉的成交记成冲正，不改定版值"
+msgid "估比上一个定版点（{day} 定版 {text}）{diff}{percent}；估按最新价，定版按收盘价，补记或删掉的成交记冲正"
+msgstr "估比上一个定版点（{day} 定版 {text}）{diff}{percent}；估按最新价，定版按收盘价，补记或删掉的成交记冲正"
 
 #: src/panels/ledger-tables/OrderProgressCell.tsx
 msgid "余 {remaining}"
@@ -858,12 +880,16 @@ msgstr "关闭"
 msgid "其他"
 msgstr "其他"
 
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "其他 {otherText} {ccy}"
+msgstr "其他 {otherText} {ccy}"
+
 #. placeholder {0}: lastSettled.day
 #. placeholder {1}: when(lastSettled.time)
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgctxt "tooltip"
-msgid "最后一个定版点：{0} 收盘（{1}）。定版后只追加、不改写，后来补记或删掉的成交记一条冲正"
-msgstr "最后一个定版点：{0} 收盘（{1}）。定版后只追加、不改写，后来补记或删掉的成交记一条冲正"
+msgid "最后一个定版点：{0} 收盘（{1}）；定版后只追加，不改写，后来补记或删掉的成交记冲正"
+msgstr "最后一个定版点：{0} 收盘（{1}）；定版后只追加，不改写，后来补记或删掉的成交记冲正"
 
 #: src/panels/ledger-tables/ProtectionLevels.tsx
 msgid "最多 4 档，同档止盈止损二选一成交。"
@@ -1194,6 +1220,11 @@ msgstr "台账暂时不可用，无法核对成交和持仓"
 msgid "台账还在加载"
 msgstr "台账还在加载"
 
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgctxt "tooltip"
+msgid "台账还没有这品种，补规格才能算对盈亏，规格含合约乘数和最小价位"
+msgstr "台账还没有这品种，补规格才能算对盈亏，规格含合约乘数和最小价位"
+
 #. placeholder {0}: i18n._(KIND_NAMES[known.kind])
 #. placeholder {1}: known.base
 #. placeholder {2}: known.quote
@@ -1235,11 +1266,6 @@ msgstr "台账里现在没有记录。"
 msgctxt "tooltip"
 msgid "台账里还没有这个品种，规格从品种目录预填，核对一下。"
 msgstr "台账里还没有这个品种，规格从品种目录预填，核对一下。"
-
-#: src/panels/ledger-tables/ExecutionDialog.tsx
-msgctxt "tooltip"
-msgid "台账里还没有这个品种：补一份规格，盈亏才算得对（合约乘数、最小价位）。"
-msgstr "台账里还没有这个品种：补一份规格，盈亏才算得对（合约乘数、最小价位）。"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "合约乘数"
@@ -1509,8 +1535,8 @@ msgstr "实盘账户的下单还没接"
 
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgctxt "tooltip"
-msgid "实线是收盘定版的净值（{currency}，含浮动盈亏、扣手续费）；虚线是还没收盘的当日按{lastLabel}估的，未定版"
-msgstr "实线是收盘定版的净值（{currency}，含浮动盈亏、扣手续费）；虚线是还没收盘的当日按{lastLabel}估的，未定版"
+msgid "实线是收盘定版净值（{currency}，含浮动盈亏、扣手续费）；虚线当日还没收盘、按{lastLabel}估值，未定版"
+msgstr "实线是收盘定版净值（{currency}，含浮动盈亏、扣手续费）；虚线当日还没收盘、按{lastLabel}估值，未定版"
 
 #: src/panels/ledger-tables/position-close.ts
 msgid "对冲账户的分腿还不能单独平"
@@ -1580,8 +1606,8 @@ msgstr "导出 CSV"
 
 #: src/panels/ledger-tables/ExportDialog.tsx
 msgctxt "tooltip"
-msgid "导出一个 JSON 文件：账户、品种规格、成交、订单、资金流水和批次，全在里面。浏览器可能清掉站点数据，隔一阵导出一份留着。"
-msgstr "导出一个 JSON 文件：账户、品种规格、成交、订单、资金流水和批次，全在里面。浏览器可能清掉站点数据，隔一阵导出一份留着。"
+msgid "导出 JSON 含账户、规格、成交、订单、流水和批次，浏览器可能清数据，定期导出备份"
+msgstr "导出 JSON 含账户、规格、成交、订单、流水和批次，浏览器可能清数据，定期导出备份"
 
 #: src/panels/ledger-tables/RoundsTable.tsx
 msgctxt "tooltip"
@@ -1964,8 +1990,8 @@ msgstr "手工 / 导入账户只记成交，没有场所挂止盈止损"
 
 #: src/panels/ledger-tables/ledger-view.ts
 msgctxt "tooltip"
-msgid "手工和导入的账户没有这项数据：台账只记已经发生的成交，算不出，不猜（决策记录 0005）"
-msgstr "手工和导入的账户没有这项数据：台账只记已经发生的成交，算不出，不猜（决策记录 0005）"
+msgid "手工和导入的账户没有这项数据，台账只记已经发生的成交，算不出来，也不猜"
+msgstr "手工和导入的账户没有这项数据，台账只记已经发生的成交，算不出来，也不猜"
 
 #: src/panels/ledger-tables/book-overview.ts
 msgid "手工记账"
@@ -2015,15 +2041,15 @@ msgstr "批次 {0}"
 msgid "批次消耗"
 msgstr "批次消耗"
 
-#: src/panels/ledger-tables/ExecutionDialog.tsx
-msgctxt "tooltip"
-msgid "把一笔已经发生的成交记进台账：账户、品种、时间、方向、价、量和手续费。"
-msgstr "把一笔已经发生的成交记进台账：账户、品种、时间、方向、价、量和手续费。"
-
 #: src/panels/ledger-tables/ExportDialog.tsx
 msgctxt "tooltip"
-msgid "把台账里的全部记录导出成一个 JSON 文件，可以在另一台电脑或重置之后导入回来。"
-msgstr "把台账里的全部记录导出成一个 JSON 文件，可以在另一台电脑或重置之后导入回来。"
+msgid "把台账全部记录导出成 JSON 文件，可在另一台电脑或重置后导入回来"
+msgstr "把台账全部记录导出成 JSON 文件，可在另一台电脑或重置后导入回来"
+
+#: src/panels/ledger-tables/ExecutionDialog.tsx
+msgctxt "tooltip"
+msgid "把已发生的一笔成交记进台账，要填账户、品种、时间、方向、价、量和手续费"
+msgstr "把已发生的一笔成交记进台账，要填账户、品种、时间、方向、价、量和手续费"
 
 #: src/panels/ledger-tables/PendingDialog.tsx
 msgid "拒绝"
@@ -2082,8 +2108,8 @@ msgstr "持仓时长"
 #. placeholder {3}: hit.approximate ? '按日 K 的高低价估，分不出日内先后，偏宽' : ''
 #: src/panels/ledger-tables/round-columns.ts
 msgctxt "tooltip"
-msgid "持仓期间最不利的价 {0}（{1}），按开仓价与这一回合的数量算；占入场成本 {2}。{3}"
-msgstr "持仓期间最不利的价 {0}（{1}），按开仓价与这一回合的数量算；占入场成本 {2}。{3}"
+msgid "持仓期间最不利的价 {0}（{1}），按开仓价和这一回合的数量算；占入场成本 {2}。{3}"
+msgstr "持仓期间最不利的价 {0}（{1}），按开仓价和这一回合的数量算；占入场成本 {2}。{3}"
 
 #: src/panels/ledger-tables/round-columns.ts
 msgctxt "tooltip"
@@ -2248,6 +2274,14 @@ msgstr "撤全部"
 msgid "撤单"
 msgstr "撤单"
 
+#: src/panels/ledger-tables/cancel-orders.ts
+msgid "撤单会撤掉止损"
+msgstr "撤单会撤掉止损"
+
+#: src/panels/ledger-tables/cancel-orders.ts
+msgid "撤单可能撤掉止损"
+msgstr "撤单可能撤掉止损"
+
 #: src/panels/ledger-tables/CancelOrderButton.tsx
 msgctxt "tooltip"
 msgid "撤掉这张委托"
@@ -2267,8 +2301,8 @@ msgstr "收益率"
 
 #. placeholder {0}: mark.day
 #: src/panels/ledger-tables/IntradayMark.tsx
-msgid "收盘后按收盘价算，跟 {0} 15:05 的定版点同一个价；净值页里是定版值。"
-msgstr "收盘后按收盘价算，跟 {0} 15:05 的定版点同一个价；净值页里是定版值。"
+msgid "收盘后按收盘价算，和 {0} 15:05 的定版点同一个价，净值页里是定版值"
+msgstr "收盘后按收盘价算，和 {0} 15:05 的定版点同一个价，净值页里是定版值"
 
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "收盘集合竞价价"
@@ -2383,6 +2417,11 @@ msgid "文件"
 msgstr "文件"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
+msgctxt "tooltip"
+msgid "文件时间按自身读：UTC、+08:00 或 Asia/Shanghai"
+msgstr "文件时间按自身读：UTC、+08:00 或 Asia/Shanghai"
+
+#: src/panels/ledger-tables/ImportDialog.tsx
 msgid "文件格式"
 msgstr "文件格式"
 
@@ -2390,22 +2429,12 @@ msgstr "文件格式"
 msgid "文件编码"
 msgstr "文件编码"
 
-#. placeholder {0}: formatMoneyList(analysis.parsed.reportedPnl)
-#: src/panels/ledger-tables/ImportDialog.tsx
-msgid "文件里交易所报的已实现盈亏合计 {0}：只给你对照，台账按成交自己配对算，不采用它。"
-msgstr "文件里交易所报的已实现盈亏合计 {0}：只给你对照，台账按成交自己配对算，不采用它。"
-
-#: src/panels/ledger-tables/ImportDialog.tsx
-msgctxt "tooltip"
-msgid "文件里的时间按它读：UTC、+08:00 或 Asia/Shanghai"
-msgstr "文件里的时间按它读：UTC、+08:00 或 Asia/Shanghai"
-
 #. placeholder {0}: dry.added ?? 0
 #. placeholder {1}: dry.skipped ?? 0
 #. placeholder {2}: dry.conflicts
 #: src/panels/ledger-tables/ImportDialog.tsx
-msgid "新增 {0} 笔，重复 {1} 笔，冲突 {2} 笔（同一成交号但价格或数量不同，不写入）。"
-msgstr "新增 {0} 笔，重复 {1} 笔，冲突 {2} 笔（同一成交号但价格或数量不同，不写入）。"
+msgid "新增 {0} 笔，重复 {1} 笔，冲突 {2} 笔，同成交号但价格或数量不同，不写入"
+msgstr "新增 {0} 笔，重复 {1} 笔，冲突 {2} 笔，同成交号但价格或数量不同，不写入"
 
 #. placeholder {0}: dry.added ?? 0
 #. placeholder {1}: dry.skipped ?? 0
@@ -2498,6 +2527,10 @@ msgstr "智能冰山"
 msgid "有仓位没有行情"
 msgstr "有仓位没有行情"
 
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "有仓位缺行情"
+msgstr "有仓位缺行情"
+
 #: src/panels/ledger-tables/position-risk.ts
 msgid "有仓位还没有最新价，强平价算不出；行情到了就有"
 msgstr "有仓位还没有最新价，强平价算不出；行情到了就有"
@@ -2506,9 +2539,17 @@ msgstr "有仓位还没有最新价，强平价算不出；行情到了就有"
 msgid "有全仓、逐仓几份仓位，反手一次只能反一份，请到仓位表里选"
 msgstr "有全仓、逐仓几份仓位，反手一次只能反一份，请到仓位表里选"
 
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "有其他币种未换算"
+msgstr "有其他币种未换算"
+
 #: src/panels/ledger-tables/NavNotes.tsx
 msgid "有持仓却还没有任何收盘价的日子，净值不估、曲线断开"
 msgstr "有持仓却还没有任何收盘价的日子，净值不估、曲线断开"
+
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "有未换算的出入金"
+msgstr "有未换算的出入金"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "有错误，整批不能导入。改好文件再选，或换一个格式。"
@@ -2585,6 +2626,14 @@ msgstr "权益"
 #: src/panels/ledger-tables/position-risk.ts
 msgid "权益已经不够维持保证金"
 msgstr "权益已经不够维持保证金"
+
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "权益币种无法换算"
+msgstr "权益币种无法换算"
+
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "权益读数已过期"
+msgstr "权益读数已过期"
 
 #: src/panels/ledger-tables/position-risk.ts
 msgid "极近强平"
@@ -2683,6 +2732,10 @@ msgstr "止损 %"
 #: src/panels/ledger-tables/ProtectDialog.tsx
 msgid "止损会立刻触发，请核对方向和价格"
 msgstr "止损会立刻触发，请核对方向和价格"
+
+#: src/panels/ledger-tables/cancel-orders.ts
+msgid "止损撤掉以后，仓位就没有这道保护了。"
+msgstr "止损撤掉以后，仓位就没有这道保护了。"
 
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "止损限价"
@@ -2791,8 +2844,8 @@ msgid "每一个数量单位对应多少标的；币安 U 本位是 1"
 msgstr "每一个数量单位对应多少标的；币安 U 本位是 1"
 
 #: src/panels/ledger-tables/IntradayMark.tsx
-msgid "每个交易日 15:05 收盘定版，定版值与估算的差见交易日志的净值页。"
-msgstr "每个交易日 15:05 收盘定版，定版值与估算的差见交易日志的净值页。"
+msgid "每交易日 15:05 收盘定版，定版与估算的差见交易日志净值页"
+msgstr "每交易日 15:05 收盘定版，定版与估算的差见交易日志净值页"
 
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "每日定版净值"
@@ -2912,8 +2965,8 @@ msgid "浏览器不让存：只在本次会话里有"
 msgstr "浏览器不让存：只在本次会话里有"
 
 #: src/panels/ledger-tables/LedgerFrame.tsx
-msgid "浏览器不让存数据（隐私窗口等）：记录只在这次打开页面期间有，关掉就没了。要留就导出整库。"
-msgstr "浏览器不让存数据（隐私窗口等）：记录只在这次打开页面期间有，关掉就没了。要留就导出整库。"
+msgid "浏览器不让存数据，比如隐私窗口，记录只在本次打开期间有，要留就导出整库"
+msgstr "浏览器不让存数据，比如隐私窗口，记录只在本次打开期间有，要留就导出整库"
 
 #: src/panels/ledger-tables/AccountStrip.tsx
 msgid "浮动盈亏"
@@ -3029,8 +3082,8 @@ msgid "盈亏和余额按它算"
 msgstr "盈亏和余额按它算"
 
 #: src/panels/ledger-tables/IntradayMark.tsx
-msgid "盘中估算：按 {clock}（北京时间）收到的最新价算持仓市值与浮动盈亏；停牌的票没有新成交，最新价停在它最近一个交易日的收盘。"
-msgstr "盘中估算：按 {clock}（北京时间）收到的最新价算持仓市值与浮动盈亏；停牌的票没有新成交，最新价停在它最近一个交易日的收盘。"
+msgid "盘中按北京时间 {clock} 的最新价估算市值和浮盈，停牌股没有新成交，最新价停在最近交易日收盘"
+msgstr "盘中按北京时间 {clock} 的最新价估算市值和浮盈，停牌股没有新成交，最新价停在最近交易日收盘"
 
 #: src/panels/ledger-tables/TradeBar.tsx
 msgid "盘口交易"
@@ -3085,6 +3138,10 @@ msgstr "确认后，剩余 {0} 不受止盈止损保护。"
 #: src/panels/ledger-tables/ProtectDialog.tsx
 msgid "确认后，用所列档位替换该仓位的现有止盈止损。剩余数量不设保护。"
 msgstr "确认后，用所列档位替换该仓位的现有止盈止损。剩余数量不设保护。"
+
+#: src/panels/ledger-tables/cancel-orders.ts
+msgid "确认撤单"
+msgstr "确认撤单"
 
 #: src/panels/ledger-tables/use-panel-trading.ts
 msgid "确认改价"
@@ -3205,6 +3262,10 @@ msgstr "简单"
 msgid "类型"
 msgstr "类型"
 
+#: src/panels/ledger-tables/cancel-orders.ts
+msgid "类型未知 {unknown} 张（交易所同步来的单，可能是止损）"
+msgstr "类型未知 {unknown} 张（交易所同步来的单，可能是止损）"
+
 #. placeholder {0}: pnlNumber.gt(0) ? '+' : pnlNumber.lt(0) ? '−' : ''
 #. placeholder {1}: formatMoneyAmount(pnlNumber.abs().toFixed(), pnl.currency)
 #. placeholder {2}: pnl.currency
@@ -3254,6 +3315,14 @@ msgstr "编码"
 #: src/panels/ledger-tables/BookNotes.tsx
 msgid "缺 {0}：{1}"
 msgstr "缺 {0}：{1}"
+
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "缺今日起点权益"
+msgstr "缺今日起点权益"
+
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "缺实时权益"
+msgstr "缺实时权益"
 
 #: src/panels/ledger-tables/OrderProgressCell.tsx
 msgid "缺少母单记录"
@@ -3384,8 +3453,8 @@ msgid "订单追踪"
 msgstr "订单追踪"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
-msgid "认不出这份文件的格式（支持：KATANA 台账导出的 CSV、币安 U 本位永续成交）。可以在上面手动选格式。"
-msgstr "认不出这份文件的格式（支持：KATANA 台账导出的 CSV、币安 U 本位永续成交）。可以在上面手动选格式。"
+msgid "认不出文件格式，支持台账导出的 CSV 和币安 U 本位永续成交，请在上面手动选"
+msgstr "认不出文件格式，支持台账导出的 CSV 和币安 U 本位永续成交，请在上面手动选"
 
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "记在本机"
@@ -3478,6 +3547,10 @@ msgctxt "count"
 msgid "资金流水"
 msgstr "资金流水"
 
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "资金费未同步"
+msgstr "资金费未同步"
+
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "起点"
 msgstr "起点"
@@ -3521,6 +3594,10 @@ msgstr "距离按标记价 {mark} 算"
 #: src/panels/ledger-tables/ProtectionLevels.tsx
 msgid "跳"
 msgstr "跳"
+
+#: src/panels/ledger-tables/loss-limits-model.ts
+msgid "转账未同步"
+msgstr "转账未同步"
 
 #. placeholder {0}: ask.booked
 #. placeholder {1}: ask.ccy
@@ -3590,26 +3667,23 @@ msgid "这一笔平掉 {0}"
 msgstr "这一笔平掉 {0}"
 
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
-msgid "这个品种的交易规则还没读到（先连上 A 股行情），算不出最小价位与交易日。"
-msgstr "这个品种的交易规则还没读到（先连上 A 股行情），算不出最小价位与交易日。"
+msgid "这个品种的交易规则还没读到，先连上 A 股行情，算不出最小价位和交易日"
+msgstr "这个品种的交易规则还没读到，先连上 A 股行情，算不出最小价位和交易日"
 
 #. placeholder {0}: foreign.pnl
 #. placeholder {1}: foreign.account
 #: src/panels/ledger-tables/NavNotes.tsx
-msgid "这个品种的盈亏按 {0} 计，跟账户币种 {1} 不同、没有汇率换算，净值不画（不当成 0）"
-msgstr "这个品种的盈亏按 {0} 计，跟账户币种 {1} 不同、没有汇率换算，净值不画（不当成 0）"
+msgid "这个品种的盈亏按 {0} 计，和账户币种 {1} 不同，没有汇率换算，净值不画（不当成 0）"
+msgstr "这个品种的盈亏按 {0} 计，和账户币种 {1} 不同，没有汇率换算，净值不画（不当成 0）"
 
 #: src/panels/ledger-tables/use-panel-trading.ts
 msgid "这个数量是预填的，你还没有改过。核对后确认，这个品种按这个数量下单。"
 msgstr "这个数量是预填的，你还没有改过。核对后确认，这个品种按这个数量下单。"
 
 #: src/panels/ledger-tables/lot-reminders.ts
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "这个账户按均价记账，没有分批次；改成先进先出（FIFO）后才能按批次提醒"
 msgstr "这个账户按均价记账，没有分批次；改成先进先出（FIFO）后才能按批次提醒"
-
-#: src/panels/ledger-tables/LotRemindersDialog.tsx
-msgid "这个账户按均价记账，没有分批次；改成先进先出（FIFO）后才能按批次提醒。"
-msgstr "这个账户按均价记账，没有分批次；改成先进先出（FIFO）后才能按批次提醒。"
 
 #: src/panels/ledger-tables/position-risk.ts
 msgid "这个账户没有保证金读数"
@@ -3629,17 +3703,9 @@ msgctxt "tooltip"
 msgid "这个账户的单不是在这里下的（手工、导入的账户只记已经发生的成交），限额只能显示使用度，拦不住下单"
 msgstr "这个账户的单不是在这里下的（手工、导入的账户只记已经发生的成交），限额只能显示使用度，拦不住下单"
 
-#: src/panels/ledger-tables/LedgerFrame.tsx
-msgid "这份代码读不懂库里的格式，为了不丢你敲进去的记录，台账先只读。先导出，再重置，然后用导入把记录放回来。"
-msgstr "这份代码读不懂库里的格式，为了不丢你敲进去的记录，台账先只读。先导出，再重置，然后用导入把记录放回来。"
-
 #: src/panels/ledger-tables/position-risk.ts
 msgid "这张单把仓位平光了"
 msgstr "这张单把仓位平光了"
-
-#: src/panels/ledger-tables/journal-columns.tsx
-msgid "这张成交同时平了旧仓、开了新仓：数量和手续费只写分到这一笔的那一段"
-msgstr "这张成交同时平了旧仓、开了新仓：数量和手续费只写分到这一笔的那一段"
 
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "这条仓位没有多头批次。"
@@ -3648,6 +3714,10 @@ msgstr "这条仓位没有多头批次。"
 #: src/panels/ledger-tables/CloseDialog.tsx
 msgid "这次不会平："
 msgstr "这次不会平："
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "这笔成交同时平了旧仓、开了新仓，数量和手续费只记分到这一笔的那段"
+msgstr "这笔成交同时平了旧仓、开了新仓，数量和手续费只记分到这一笔的那段"
 
 #: src/panels/ledger-tables/journal-columns.tsx
 msgid "进场均价"
@@ -3713,8 +3783,8 @@ msgstr "选择账户"
 
 #: src/panels/ledger-tables/RestoreDialog.tsx
 msgctxt "tooltip"
-msgid "选整库导出的 JSON 文件。版本对不上的文件会被拒绝，不做迁移。"
-msgstr "选整库导出的 JSON 文件。版本对不上的文件会被拒绝，不做迁移。"
+msgid "选整库导出的 JSON 文件，版本对不上的文件会被拒绝，不做迁移"
+msgstr "选整库导出的 JSON 文件，版本对不上的文件会被拒绝，不做迁移"
 
 #: src/panels/ledger-tables/position-book.ts
 #: src/panels/ledger-tables/position-risk.ts

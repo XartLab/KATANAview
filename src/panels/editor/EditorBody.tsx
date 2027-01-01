@@ -8,12 +8,13 @@ import {
   DropdownMenuTrigger,
   MenuItemLabel,
 } from '@katana-ui/react'
+import { SearchField } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Check, Copy, Download, Ellipsis, FolderOpen, Pencil, Save, Trash2, X } from 'lucide-react'
 import { useImperativeHandle, useCallback, useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react'
 import { pineSymbol } from '../../analysis/pine/client'
-import { MAX_SCRIPT_CHARS, parseScript } from '../../analysis/script/definition'
+import { parseScript } from '../../analysis/script/definition'
 import { pineFile, searchSavedScripts, type SavedScript } from '../../analysis/script/library'
 import { Button } from '../../ui/Button'
 import { IconButton, iconButtonClass } from '../../ui/IconButton'
@@ -30,11 +31,7 @@ import '../../styles/editor.css'
 function readDraft(key: string) {
   try {
     const draft = JSON.parse(localStorage.getItem(key) ?? sessionStorage.getItem(key) ?? 'null')
-    if (
-      typeof draft?.script === 'string' &&
-      typeof draft.previous === 'string' &&
-      draft.script.length <= MAX_SCRIPT_CHARS
-    )
+    if (typeof draft?.script === 'string' && typeof draft.previous === 'string')
       return { script: String(draft.script), previous: String(draft.previous) }
   } catch {
     // 禁用会话存储时仍可编辑、保存到库和导出。
@@ -134,12 +131,12 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
       )}
       <div className="kc-editor-main" data-files-open={filesOpen}>
         <aside aria-label={t`我的脚本`}>
-          <TextInput
+          <SearchField
             size="sm"
-            aria-label={t`搜索脚本`}
-            placeholder={t`搜索脚本`}
+            label={t`搜索脚本`}
+            labels={{ clear: t`清空搜索` }}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onValueChange={setQuery}
           />
           {(['strategy', 'indicator', 'draft'] as const).map(
             (kind) =>
@@ -506,7 +503,6 @@ function Document({
         onRun={() => void run()}
         onSave={save}
         onSymbol={(v) => void symbol(v)}
-        onLimit={() => setNote(t`脚本超过 ${MAX_SCRIPT_CHARS} 字，请缩短后再保存`)}
       />
       <div className="kc-editor-status">
         {scriptDescription(current)} · {text !== file.script ? t`未保存` : t`已保存`}

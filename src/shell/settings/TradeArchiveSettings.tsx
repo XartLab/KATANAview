@@ -137,16 +137,16 @@ export function TradeArchiveSettings({ up }: { up: boolean }) {
     )
   }
 
-  const intro = t`本机服务开着就一直录选中的 OKX 永续的公开逐笔，断线、重启后自动补缺口；足迹图、CVD、成交量分布、All Prices、市场统计打开就有历史`
+  const intro = t`本机服务开着就录所选永续逐笔`
   if (!up || !status || !status.available || status.readOnly) {
     const why = !up
       ? t`本机服务没连上：连上以后才能看和改。`
       : !status
         ? (offline ?? t`正在读…`)
         : status.available && status.lockProblem === 'no_hard_links'
-          ? t`不录逐笔：数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存。`
+          ? t`不录逐笔：磁盘不支持硬链接，请换 NTFS、ext4 或 APFS`
           : status.available && status.lockProblem === 'lock_failed'
-            ? t`不录逐笔：写入锁建不了，每隔一会儿自动再试，拿到就接着录；原因见本机服务的日志。`
+            ? t`不录逐笔：写入锁建不了，自动重试`
             : status.available
               ? t`另一个本机服务正在录，到它那边改；它退出后这里会接着录。`
               : t`本机服务没有数据目录，不录逐笔。`
@@ -193,7 +193,7 @@ export function TradeArchiveSettings({ up }: { up: boolean }) {
         <span className="kc-alert-label">
           {t`逐笔成交存档`}
           <small>{intro}</small>
-          <small>{t`默认开着，录 BTC、ETH、SOL 三个 USDT 永续，一天约占 32 MB`}</small>
+          <small>{t`默认录 BTC、ETH、SOL 永续，约 32 MB/天`}</small>
           <small role="status">
             {t`已用 ${used}，上限 ${cap}；到了上限先删最旧的一天`}
             {status.error && ` · ${t`没存进去，先留在内存里，会自动重试：${status.error}`}`}
@@ -244,7 +244,7 @@ export function TradeArchiveSettings({ up }: { up: boolean }) {
               ? t`补满保留的 ${days} 天`
               : t`只补最近 3 天，三个默认品种约下载 0.7 GB、要 11 小时；新录的照样留满 ${days} 天`}
           </small>
-          <small>{t`补满 30 天约下载 9 GB、要五天半，服务开着才补，关了下次接着补`}</small>
+          <small>{t`补满 30 天约 9 GB、五天半`}</small>
         </span>
         <Button size="sm" onClick={() => void change({ backfill: all ? 'recent' : 'all' })}>
           {all ? t`只补最近 3 天` : t`往回补满`}

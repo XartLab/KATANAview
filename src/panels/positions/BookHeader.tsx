@@ -19,6 +19,7 @@ import {
 } from '../ledger-tables/book-overview'
 import { BookNotes } from '../ledger-tables/BookNotes'
 import '../../styles/book-header.css'
+import { hoverProps } from '../../ui/hover-props'
 
 // 仓位簿头部（#3528 T2–T4、T6）。照 Talos 的 Portfolio Management › Overview（公开演示视频 v2、v3）：
 // 上面一排空头合计、净仓、多头合计；下面 0 轴往右是多、往左是空，分两行，按币或按合约分段；悬停一段其余变暗，出名字和金额。
@@ -201,7 +202,7 @@ function Bars({
   const amount = (value: Dec) =>
     privacy ? MASK : `${formatMoneyAmount(value.toFixed(), overview.currency).replace('-', '−')} ${overview.currency}`
   return (
-    <div className="kc-bo-bars" ref={box} onPointerLeave={() => setActive(null)}>
+    <div className="kc-bo-bars" ref={box}>
       {lanes.map(({ side, rows }) => (
         <div key={side} className={`kc-bo-lane is-${side}`}>
           {rows.map(({ row, value, left, size }) => {
@@ -222,7 +223,10 @@ function Bars({
                   } as CSSProperties
                 }
                 aria-label={`${side === 'long' ? t`多` : t`空`} ${name} ${amount(row.value)}`}
-                onPointerEnter={() => setActive(row.key)}
+                {...hoverProps(
+                  () => setActive(row.key),
+                  () => setActive(null),
+                )}
                 onFocus={() => setActive(row.key)}
                 onBlur={() => setActive(null)}
                 onClick={() => onPick(row.instrument)}

@@ -109,9 +109,7 @@ export function RangeSummary({
               </ul>
             </details>
           )}
-          <p className="kc-news-note-inline">
-            {t`${agentName} 写的建议，没有存，也不生效；${shown} 句都带来源，点脚注看是列表里哪一条。`}
-          </p>
+          <p className="kc-news-note-inline">{t`${agentName} 写的建议没有存，也不生效；${shown} 句都带来源，点脚注看是列表里哪一条`}</p>
           <Button size="sm" onClick={() => void copyText(rangeMarkdown(summary, title))}>
             {t`复制`}
           </Button>

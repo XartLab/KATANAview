@@ -92,7 +92,7 @@ test('停更、不算停更、存档覆盖；选一只看滞后与财务缺期',
   // 点开：仓库里最后一根与判据原文
   await row.getByRole('button', { expanded: false }).click()
   await expect(row.getByRole('group', { name: '仓库里最后一根日 K' })).toContainText('2026-09-24')
-  await expect(row).toContainText('按 A 股休市日历数，落后 1 个就算')
+  await expect(row).toContainText('落后全市场最新 3 个交易日')
 
   const excluded = section.getByRole('region', { name: '不算停更' })
   await expect(excluded.locator('[data-issue]')).toHaveCount(2)

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { limitUpPremium } from '@katanaview/market/cn-limit-up-orders'
+import { RuleInfo } from '../../analysis/adapters/RuleInfo'
 import type { LimitUpState } from '../../execution/client'
 import { premiumText, priceText, qtyText, type Draft } from './limit-up-model'
 
@@ -10,10 +11,12 @@ export function PlacedTable({ state }: { state: LimitUpState }) {
   const placed = state.drafts.filter((draft) => draft.state === 'placed' || draft.state === 'placing').reverse()
   return (
     <section className="kc-lu-block" aria-label={t`下过的`}>
-      <h3>{t`下过的`}</h3>
-      <p className="kc-lu-dim">
-        {t`没有逐笔排队数据，模拟盘按保守规则成交：封着只排队，打开了才按当时的价成交。排到了的成交这里没有，炸板时反而容易买到，所以结果偏悲观。`}
-      </p>
+      <h3>
+        {t`下过的`}
+        <RuleInfo
+          text={t`没有逐笔排队数据，模拟盘按保守规则成交：封着只排队，打开了才按当时的价成交。排到了的成交这里没有，炸板时反而容易买到，所以结果偏悲观。`}
+        />
+      </h3>
       {placed.length === 0 ? (
         <p className="kc-lu-dim">{t`还没有下过。`}</p>
       ) : (

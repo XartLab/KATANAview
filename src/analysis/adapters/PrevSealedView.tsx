@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import type { PrevTier } from '../desk-model'
 import { formatValue } from '../format'
 import { useRelated } from './board-focus'
+import { StockLogo } from './StockLogo'
 import { ThemeIcon } from './ThemeIcon'
 import '../../styles/desk.css'
 
@@ -52,7 +53,9 @@ export function PrevSealedView({
                     style={{ '--heat': Math.min(1, Math.abs(stock.change ?? 0) / FULL) } as CSSProperties}
                     onClick={() => onStock?.(stock.code)}
                   >
-                    <ThemeIcon name={stock.topic} size={13} />
+                    <StockLogo symbol={stock.code}>
+                      <ThemeIcon name={stock.topic} size={13} />
+                    </StockLogo>
                     <b>{stock.name}</b>
                     <span>{change?.text ?? '—'}</span>
                   </button>

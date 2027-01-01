@@ -45,7 +45,7 @@ export function AgentMark({
         </span>
       </PopoverTrigger>
       <PopoverContent
-        variant="menu"
+        appearance={{ variant: 'menu' }}
         side="bottom"
         align="start"
         sideOffset={4}

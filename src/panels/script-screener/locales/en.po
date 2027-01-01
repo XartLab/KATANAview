@@ -72,6 +72,10 @@ msgid "{0}（{1}）：{2}"
 msgstr "{0} ({1}): {2}"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "{gapped} 个品种缺几天日线（没存档、停牌或未上市），缺的天不补不插值，相关输出可能是「—」"
+msgstr "{gapped} instruments are missing daily bars in the window (unarchived, halted, or not yet listed): missing days are neither filled nor interpolated, so outputs depending on them may show \"—\"."
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "{label} 最大"
 msgstr "{label} max"
 
@@ -106,7 +110,7 @@ msgid "{title} 的条件"
 msgstr "Condition for {title}"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
-msgid "14 日 RSI（Wilder 平滑）。不足 15 根日线，或中间缺日，是空。"
+msgid "14 日 RSI（Wilder 平滑），不足 15 根日线，或中间缺日，是空"
 msgstr "14-day RSI (Wilder smoothing). Blank with fewer than 15 daily bars or a missing day."
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
@@ -159,7 +163,7 @@ msgid "交易日 YYYY-MM-DD（空是最新）"
 msgstr "Trading day YYYY-MM-DD (blank for latest)"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
-msgid "交易日的写法不对：要写成 2026-11-20 这样的日期；留空是最新。"
+msgid "交易日的写法不对，要写成 2026-11-20 这样的日期；留空就是最新"
 msgstr "Invalid trading day format: use a date like 2026-11-20; leave blank for latest."
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
@@ -217,7 +221,7 @@ msgid "最近 20 个交易日的累计涨幅，口径同 5 日涨幅。"
 msgstr "Cumulative change over the last 20 trading days, same basis as the 5-day change."
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
-msgid "最近 5 个交易日的累计涨幅，除权日不算成大跌。窗口里停牌或缺日是空。"
+msgid "最近 5 个交易日的累计涨幅，除权日不算大跌；窗口里停牌或缺日是空"
 msgstr "Cumulative change over the last 5 trading days; ex-rights days do not show as drops. Blank if a day in the window is suspended or missing."
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
@@ -225,7 +229,7 @@ msgid "删掉 {title} 的条件"
 msgstr "Remove condition for {title}"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
-msgid "到这一天为止连续收在涨停价的天数。不是 A 股是空，0 是这天没涨停。"
+msgid "到这一天为止连续收在涨停价的天数；不是 A 股是空，0 是这天没涨停"
 msgstr "Consecutive days closing at the limit-up price. Blank for non-A-shares; 0 means no limit-up that day."
 
 #. placeholder {0}: pickedRefs.length
@@ -396,16 +400,16 @@ msgid "收盘 ÷ 交易所前收 − 1。"
 msgstr "Close ÷ exchange previous close − 1."
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
-msgid "收盘 × 总股本。股本取自全市场快照，历史交易日按现在的股本算。"
-msgstr "Close × total shares. Shares come from the market snapshot; past days use the current share count."
-
-#: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "收盘 × 流通股本，口径同总市值。"
 msgstr "Close × float shares, same basis as market cap."
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "收盘价，不复权。"
 msgstr "Close, unadjusted."
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "收盘价乘以总股本；股本取自全市场快照，历史交易日按现在的股本算"
+msgstr "Close × total shares. Shares come from the market snapshot; past days use the current share count."
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "数值"
@@ -427,10 +431,6 @@ msgstr "Data source did not provide turnover"
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "日线不够长，或窗口里停牌、缺日"
 msgstr "Not enough daily bars, or a suspended / missing day in the window"
-
-#: src/panels/script-screener/ScriptScreenerBody.tsx
-msgid "有 {gapped} 个品种窗口里缺了几天日线（存档没存、停牌或还没上市）：缺的天不补、不插值，依赖这些天的输出可能是「—」。"
-msgstr "{gapped} instruments are missing daily bars in the window (unarchived, halted, or not yet listed): missing days are neither filled nor interpolated, so outputs depending on them may show \"—\"."
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "本机服务没有数据引擎（原生模块没编）"
@@ -482,7 +482,7 @@ msgid "没有评分列，按代码排，{total} 只命中"
 msgstr "No score column, sorted by code; {total} matched"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
-msgid "没有连接 A 股数据源：涨停池与全市场要从 A 股数据源取名单。"
+msgid "没有连接 A 股数据源，涨停池和全市场要从 A 股数据源取名单"
 msgstr "No A-share data source connected: limit-up pool and full market lists require an A-share feed."
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
@@ -616,7 +616,7 @@ msgid "连板数"
 msgstr "limit-up streak"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
-msgid "选好范围（自选 / 涨停池 / 全市场）、脚本和周期，点「扫描」：本机服务按品种取 K 线跑这份脚本，表里每个输出一列。"
+msgid "选范围（自选、涨停池或全市场）、脚本和周期，点扫描：本机按品种取 K 线跑脚本，每输出一列"
 msgstr "Choose a scope (Watchlist / Limit-up pool / Full market), script, and timeframe, then click \"Scan\": the local service fetches bars per instrument and runs the script, displaying one column per output."
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx

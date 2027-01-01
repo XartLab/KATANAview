@@ -12,7 +12,7 @@ msgid "{symbol} 深度曲线"
 msgstr "{symbol} depth chart"
 
 #: src/panels/depth-chart/DepthChartBody.tsx
-msgid "{symbol} 深度曲线：中间价两边的累计挂单量，左边买盘、右边卖盘，指着图看某个价位"
+msgid "{symbol} 深度曲线：中间价两边的累计挂单量，左边是买盘，右边是卖盘"
 msgstr "{symbol} Depth chart: cumulative resting orders on both sides of the mid price, bids on the left and asks on the right; hover the chart for a price level"
 
 #: src/panels/depth-chart/DepthChartBody.tsx

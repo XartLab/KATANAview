@@ -5,6 +5,7 @@ import { textOf } from '../../i18n/text'
 import { bandGrouping } from '../kit/paint/book-band'
 import { PaintSurface } from '../kit/paint/PaintSurface'
 import { missingReason } from '../kit/market/missing-reason'
+import { PanelErrorState } from '../kit/PanelErrorState'
 import { PanelState } from '../kit/PanelState'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import { SymbolState } from '../kit/symbol/SymbolState'
@@ -81,9 +82,9 @@ function LiquidityStats({
     )
   else if (status.state === 'error')
     overlay = (
-      <PanelState tag={t`出错`} title={t`没要到订单簿历史，过一会儿再要`}>
+      <PanelErrorState tag={t`出错`} title={t`没要到订单簿历史，过一会儿再要`}>
         <p>{status.message && textOf(status.message)}</p>
-      </PanelState>
+      </PanelErrorState>
     )
 
   return (
@@ -91,8 +92,7 @@ function LiquidityStats({
       <StatsHeader
         label={readout?.time ? formatDayMinute(readout.time) : t`订单簿流动性`}
         hint={t({
-          message:
-            '离中间价 ±2.5% 以内的限价单（美元）。不指着图：现在的订单簿，跟上一个 30 分钟的平均比；指着图：那 30 分钟里每分钟一本的平均，跟前 30 分钟比。',
+          message: '离中间价 ±2.5% 以内的限价单：不指图时与上 30 分钟比，指图时与前 30 分钟比',
           context: 'tooltip',
         })}
         value={readout?.total ?? null}
@@ -111,7 +111,7 @@ function LiquidityStats({
         onStatus={(next) => setStatus(next as LiquidityStatsStatus)}
         className="kc-stats-plot"
         canvasClassName="kc-stats-canvas"
-        label={t`${symbol} 流动性统计：最近 24 小时每 30 分钟离中间价 2.5% 以内的买、卖挂单额，指着图看某 30 分钟`}
+        label={t`${symbol} 流动性：近 24 小时每 30 分钟离中间价 2.5% 以内买卖挂单额，在图中看某一段`}
       >
         {overlay}
       </PaintSurface>

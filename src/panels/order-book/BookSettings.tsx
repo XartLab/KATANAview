@@ -76,7 +76,7 @@ export function BookSettings({ ctx, tab, views }: { ctx: PanelContext; tab: stri
   if (tab === 'signals')
     return (
       <div className="kc-book-options">
-        <span className="kc-field-hint">{t`标记显示在侦测列。挂撤、近期成交和时段分布可在列设置分别打开。`}</span>
+        <span className="kc-field-hint">{t`标记显示在侦测列，挂撤、近期成交和时段分布可在列设置里分别打开`}</span>
         <div className="kc-book-option-buttons">
           <Button size="sm" onClick={() => apply('signals')}>{t`显示信号列`}</Button>
           <Button
@@ -104,7 +104,7 @@ export function BookSettings({ ctx, tab, views }: { ctx: PanelContext; tab: stri
     return (
       <div className="kc-book-options">
         <strong>{t`当前行情没有逐单队列`}</strong>
-        <p className="kc-field-hint">{t`以下项目需要交易所逐单标识、排队次序与事件时间。聚合深度只能提供价位和总量。`}</p>
+        <p className="kc-field-hint">{t`以下项目需要交易所的逐单标识、排队次序和事件时间；聚合深度只能提供价位和总量`}</p>
         {[
           [t`逐单统计`, t`每档订单数、订单年龄、最大挂量与排队位置`],
           [t`强价位`, t`最少订单数、最小挂单年龄、持续秒数、异常倍数、每侧标记上限`],

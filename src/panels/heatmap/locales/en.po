@@ -22,12 +22,22 @@ msgstr "2D shows time × price; 3D turns resting size into terrain, with big ord
 
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgctxt "tooltip"
-msgid "3D 的高度是同一个量，跟色条同刻度、按平方抬起，低于左端的贴地。"
+msgid "3D 高度是同一个量，跟色条同刻度，按平方抬起，低于左端就贴地"
 msgstr "In 3D, height is the same quantity on the same scale as the color bar, raised quadratically; anything below the left end lies flat."
 
 #: src/panels/heatmap/spec.tsx
 msgid "K 线周期"
 msgstr "Bar interval"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgctxt "tooltip"
+msgid "K 线的量按实体和影线摊到各价位估算，不分主动买卖，按 {lower} 到 {upper} 百分位定色，低的不画"
+msgstr "Volume field: each column is one bar, its volume spread over the price cells by body and wicks (wicks by Wick weight). Estimated from bars, not from trades, and not split into buyer- and seller-initiated volume. Normalised to the {lower}–{upper} percentile of the visible cells: below the left end is not drawn, above the right end takes the hottest colour."
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "K 线的量按实体密度 1 和影线密度来摊，0 只摊在实体上，1 整根一样摊开"
+msgstr "Each bar's volume is spread over its prices with density 1 on the body and this density on the wicks; 0 puts it all on the body, 1 spreads it evenly over the whole bar"
 
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "K 线重取失败，画的是之前取到的"
@@ -54,11 +64,6 @@ msgstr "VAH"
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "VAL"
 msgstr "VAL"
-
-#: src/panels/heatmap/spec.tsx
-msgctxt "tooltip"
-msgid "一根 K 线的量按实体密度 1、影线密度这个数摊到价位上；0 是只摊在实体上，1 是整根均匀"
-msgstr "Each bar's volume is spread over its prices with density 1 on the body and this density on the wicks; 0 puts it all on the body, 1 spreads it evenly over the whole bar"
 
 #: src/panels/heatmap/spec.tsx
 msgid "上截断 %（Cut-off Upper）"
@@ -91,11 +96,6 @@ msgstr "Aggressive trade bubbles"
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "买一"
 msgstr "Bid"
-
-#: src/panels/heatmap/spec.tsx
-msgctxt "tooltip"
-msgid "买一（绿）、卖一（红）两条阶梯线，价格轴上的标签前写着「买一」「卖一」"
-msgstr "Best bid (green) and best ask (red) step lines; the price-axis labels are prefixed with \"Bid\" and \"Ask\""
 
 #: src/panels/heatmap/spec.tsx
 msgid "买一卖一（Best Bid/Ask）"
@@ -151,11 +151,6 @@ msgctxt "tooltip"
 msgid "最大的气泡的半径；半径不到 3 像素的不画"
 msgstr "Radius of the largest bubble; bubbles under 3 px are not drawn"
 
-#: src/panels/heatmap/spec.tsx
-msgctxt "tooltip"
-msgid "最小变动价位的倍数；自动（最小值）= 挂单按价格选一档，成交量场按 K 线的振幅选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
-msgstr "A multiple of the tick size; Auto (minimum) picks a step by price for the order book and by bar ranges for the volume field, and the toolbar shows the chosen step. Choosing a step in the toolbar is easier"
-
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "最新"
 msgstr "Latest"
@@ -163,6 +158,11 @@ msgstr "Latest"
 #: src/panels/heatmap/spec.tsx
 msgid "最新成交价线（Current price）"
 msgstr "Current price"
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgctxt "tooltip"
+msgid "最近几根 K 线逐格相加，POC 是量最大的格子，价值区从它往上下并入量大的格子凑足比例"
+msgstr "Rolling profile: the most recent bars (Profile bars in settings) added cell by cell. The POC is the cell with the most volume; the value area grows from the POC by adding the larger neighbouring cell until it holds Value area % of the volume. The lines follow every bar; the price axis shows the latest bar's values."
 
 #: src/panels/heatmap/palettes.ts
 msgid "冷到热 · Cividis"
@@ -324,7 +324,7 @@ msgstr "Cells whose resting size is below this percentile among the visible cell
 
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgctxt "tooltip"
-msgid "右边两个圆：小的是画出来的气泡里的中位数，大的是最大的一个，按同一比例缩小。"
+msgid "右边两个圆：小圈是气泡的中位数，大圈是最大值，按同一个比例缩小"
 msgstr "The two circles on the right: the small one is the median of the bubbles drawn, the large one is the largest, scaled down by the same factor."
 
 #: src/panels/heatmap/HeatmapBody.tsx
@@ -356,7 +356,7 @@ msgstr "Fill"
 
 #: src/panels/heatmap/spec.tsx
 msgctxt "tooltip"
-msgid "多久的成交合成一个气泡：每 1.0 是画面上 10 像素宽的时间，缩放时跟着变"
+msgid "多久的成交合成一个气泡，1.0 是画面上 10 像素宽的时间，缩放时跟着变"
 msgstr "How much time of trades merges into one bubble: each 1.0 is 10 px of time on screen, and it changes with zoom"
 
 #: src/panels/heatmap/HeatmapBody.tsx
@@ -390,6 +390,11 @@ msgctxt "tooltip"
 msgid "展开图例"
 msgstr "Expand legend"
 
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "左下角图例说明背景色、右侧深度条和成交气泡，色条数值跟着设置走，点标题能收起"
+msgstr "The legend at the bottom left of the canvas: says what the background colors, the depth bars on the right and the trade bubbles are; the color bar and numbers follow the settings. Click the legend title to collapse it"
+
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "左键买入"
 msgstr ""
@@ -402,11 +407,6 @@ msgstr "Depth of Market bars"
 msgid "当前盘口深度"
 msgstr "Current order book depth"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
-msgctxt "tooltip"
-msgid "当前盘口深度：右侧横条是此刻各价位的挂单量，条长按可见价位里最大的一档归一。"
-msgstr "Current order book depth: the bars on the right are the resting size at each price right now; bar length is scaled to the largest visible level."
-
 #: src/panels/heatmap/spec.tsx
 msgid "影线权重"
 msgstr "Wick weight"
@@ -417,18 +417,18 @@ msgstr "Total"
 
 #: src/panels/heatmap/spec.tsx
 msgctxt "tooltip"
-msgid "总量与笔数那一根柱：买多于卖用买色，卖多于买用卖色；其余模式不受影响"
+msgid "总量和笔数柱，买多时用买色，卖多时用卖色，其他模式都不受影响"
 msgstr "For the Total and Ticks bars: more buys than sells uses the buy color, more sells than buys uses the sell color; other modes are unaffected"
-
-#: src/panels/heatmap/HeatmapLegend.tsx
-msgctxt "tooltip"
-msgid "成交气泡：大小是聚合窗内的买卖差（Delta），面积跟量成正比。"
-msgstr "Trade bubbles: size is the buy-sell difference (Delta) within the clustering window; area is proportional to size. "
 
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgctxt "tooltip"
 msgid "成交气泡：大小是聚合窗内的成交量，面积跟量成正比。"
 msgstr "Trade bubbles: size is the traded volume within the clustering window; area is proportional to size. "
+
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgctxt "tooltip"
+msgid "成交气泡大小是窗口内的买卖差（Delta），面积跟成交量成正比"
+msgstr "Trade bubbles: size is the buy-sell difference (Delta) within the clustering window; area is proportional to size. "
 
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgid "成交量"
@@ -443,11 +443,6 @@ msgid "成交量场"
 msgstr "Volume field"
 
 #: src/panels/heatmap/HeatmapLegend.tsx
-msgctxt "tooltip"
-msgid "成交量场：每列是一根 K 线，它的成交量按实体与影线（影线按「影线权重」）摊到各价位格子上，由 K 线估算，不是逐笔、不分主动买卖。按可见格子的第 {lower}–{upper} 百分位归一，低于左端不画，高于右端取最热色。"
-msgstr "Volume field: each column is one bar, its volume spread over the price cells by body and wicks (wicks by Wick weight). Estimated from bars, not from trades, and not split into buyer- and seller-initiated volume. Normalised to the {lower}–{upper} percentile of the visible cells: below the left end is not drawn, above the right end takes the hottest colour."
-
-#: src/panels/heatmap/HeatmapLegend.tsx
 msgid "成交量场（估算）"
 msgstr "Volume field (estimated)"
 
@@ -457,7 +452,7 @@ msgid "成交量场每一列是这个周期的一根 K 线"
 msgstr "Each volume field column is one bar of this interval"
 
 #: src/panels/heatmap/HeatmapBody.tsx
-msgid "成交量场要这个品种的 K 线；数据源没给，或计算模块没加载上。"
+msgid "成交量场要这个品种的 K 线，数据源没给或计算模块没加载"
 msgstr "The volume field needs this symbol's bars; the data source did not return them, or the calculation module failed to load."
 
 #: src/panels/heatmap/spec.tsx
@@ -490,11 +485,6 @@ msgstr ""
 msgid "挂单流动性（历史）"
 msgstr "Resting liquidity (history)"
 
-#: src/panels/heatmap/HeatmapLegend.tsx
-msgctxt "tooltip"
-msgid "挂单流动性（历史）：每格是该价位那一刻的挂单量。按可见格子的第 {lower}–{upper} 百分位归一，低于左端不画，高于右端取最热色。"
-msgstr "Resting liquidity (history): each cell is the resting size at that price at that moment. Scaled between the {lower}th and {upper}th percentile of the visible cells; below the left end is not drawn, above the right end takes the hottest color."
-
 #: src/panels/heatmap/spec.tsx
 msgid "按买卖占比分扇形（Pie）"
 msgstr "Pie by buy/sell share"
@@ -509,7 +499,7 @@ msgid "数据源"
 msgstr "Data source"
 
 #: src/panels/heatmap/HeatmapBody.tsx
-msgid "数据源没有 {code} 的 {interval} K 线；有新的一根时自动画出来，也可以换个 K 线周期。"
+msgid "数据源没有 {code} 的 {interval} K 线，有新 K 线时会自动画，也可以换个周期"
 msgstr "The data source has no {interval} bars for {code}. They appear as soon as a new bar arrives, or try another bar interval."
 
 #: src/panels/heatmap/spec.tsx
@@ -527,6 +517,11 @@ msgstr "Show heatmap"
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "有 {count} 根没画全；价位合并调粗些或用自动可画全"
 msgstr "{count} bars are not fully drawn; use a coarser price grouping or Auto to draw them all"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "有买一（绿色）和卖一（红色）两条阶梯线，价格轴的标签前会写买一和卖一"
+msgstr "Best bid (green) and best ask (red) step lines; the price-axis labels are prefixed with \"Bid\" and \"Ask\""
 
 #: src/panels/heatmap/spec.tsx
 msgid "未命名"
@@ -572,6 +567,11 @@ msgstr "Loading bars"
 msgid "正在等订单簿"
 msgstr "Waiting for the order book"
 
+#: src/panels/heatmap/HeatmapLegend.tsx
+msgctxt "tooltip"
+msgid "每一格是该价位那一刻的挂单量，按 {lower} 到 {upper} 百分位定色，低的不画，高的用最热色"
+msgstr "Resting liquidity (history): each cell is the resting size at that price at that moment. Scaled between the {lower}th and {upper}th percentile of the visible cells; below the left end is not drawn, above the right end takes the hottest color."
+
 #: src/panels/heatmap/spec.tsx
 msgid "气泡"
 msgstr "Bubbles"
@@ -579,11 +579,6 @@ msgstr "Bubbles"
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "没有 K 线"
 msgstr "No bars"
-
-#: src/panels/heatmap/HeatmapLegend.tsx
-msgctxt "tooltip"
-msgid "滚动剖面：最近若干根（设置里的「剖面根数」）逐格相加。POC 是量最大的那一格；价值区从 POC 起往上下并入量大的格，直到占总量的「价值区比例」。线随每一根走，价格轴上标的是最新一根的。"
-msgstr "Rolling profile: the most recent bars (Profile bars in settings) added cell by cell. The POC is the cell with the most volume; the value area grows from the POC by adding the larger neighbouring cell until it holds Value area % of the volume. The lines follow every bar; the price axis shows the latest bar's values."
 
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
@@ -619,13 +614,13 @@ msgid "现价 {now}"
 msgstr "Last price {now}"
 
 #: src/panels/heatmap/HeatmapLegend.tsx
+msgctxt "tooltip"
+msgid "现在的盘口深度里，右边的横条是每个价位此刻的挂单量，条长按最大的一档来算"
+msgstr "Current order book depth: the bars on the right are the resting size at each price right now; bar length is scaled to the largest visible level."
+
+#: src/panels/heatmap/HeatmapLegend.tsx
 msgid "由 K 线估算，不是逐笔，不分主动买卖"
 msgstr "Estimated from bars, not trades; no buy/sell split"
-
-#: src/panels/heatmap/spec.tsx
-msgctxt "tooltip"
-msgid "画布左下角的图例：说明背景色、右侧深度条、成交气泡各是什么，色条与数值跟着设置走；点图例标题可以收起"
-msgstr "The legend at the bottom left of the canvas: says what the background colors, the depth bars on the right and the trade bubbles are; the color bar and numbers follow the settings. Click the legend title to collapse it"
 
 #: src/panels/heatmap/spec.tsx
 msgid "视图"
@@ -645,7 +640,7 @@ msgstr "Ticks"
 
 #: src/panels/heatmap/spec.tsx
 msgctxt "tooltip"
-msgid "累计 Delta：主动买减主动卖的累计量，从这个面板拿到的第一笔成交起算；叠在成交量条上面"
+msgid "累计 Delta 是主动买减主动卖的累计量，从第一笔成交开始算，叠在成交量柱上"
 msgstr "Cumulative Delta: the running total of aggressive buys minus aggressive sells, counted from the first trade this panel received; drawn over the volume bars"
 
 #: src/panels/heatmap/spec.tsx
@@ -680,6 +675,11 @@ msgstr "This source has no market-by-order data"
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "这个浏览器画不了热力图"
 msgstr "This browser cannot draw the heatmap"
+
+#: src/panels/heatmap/spec.tsx
+msgctxt "tooltip"
+msgid "这是最小变动价位的倍数，自动时挂单按价格选档，成交量场按 K 线振幅选档，工具条会显示"
+msgstr "A multiple of the tick size; Auto (minimum) picks a step by price for the order book and by bar ranges for the volume field, and the toolbar shows the chosen step. Choosing a step in the toolbar is easier"
 
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "这是由 K 线估算的各价位成交量，不是逐笔，不分主动买卖"

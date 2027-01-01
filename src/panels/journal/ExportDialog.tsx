@@ -92,9 +92,7 @@ export function ExportDialog({ ctx, open, onClose }: { ctx: PanelContext; open: 
         <p>
           {t`当前过滤条件下有`} <strong>{trades.length}</strong> {t`笔成交。`}
         </p>
-        <p className="kc-jr-form-note">
-          {t`导出的是台账里的成交（不是上面的统计）：KATANA 自家的 CSV 格式，时间是 UTC，手续费、备注、剧本都在，能原样导回台账。Excel 可以直接打开。`}
-        </p>
+        <p className="kc-jr-form-note">{t`导出的是台账成交不是统计，含 UTC 时间和手续费、备注、剧本，能导回，Excel 能打开`}</p>
       </div>
     </ConsoleDialog>
   )

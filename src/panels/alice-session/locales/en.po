@@ -172,7 +172,7 @@ msgid "会话历史：本机服务里的全部会话，换设备也在"
 msgstr "History: every conversation in the local service, on any device"
 
 #: src/panels/alice-session/SessionHistory.tsx
-msgid "会话存在本机服务里，换浏览器、换设备也能打开。↑↓ 选，回车打开，F2 改名。"
+msgid "会话存在本机服务，换浏览器或换设备也能打开；↑↓是选择，回车打开，F2 改名"
 msgstr "Conversations live in the local service and open from any browser or device. ↑↓ to pick, Enter to open, F2 to rename."
 
 #: src/panels/alice-session/AliceSessionBody.tsx
@@ -238,7 +238,7 @@ msgid "删掉本机服务里的这个会话"
 msgstr "Delete this conversation from the local service"
 
 #: src/panels/alice-session/SessionHistory.tsx
-msgid "删掉的是本机服务里的这个会话：所有浏览器和设备上都看不到了，不能恢复。正在写的回答会先停下。"
+msgid "删掉的是本机服务里的这个会话：所有浏览器和设备上都看不到了，不能恢复；正在写的回答会先停下"
 msgstr "This deletes the conversation from the local service: it disappears from every browser and device and cannot be restored. A reply being written stops first."
 
 #: src/panels/alice-session/SessionHistory.tsx
@@ -536,18 +536,18 @@ msgstr "Yesterday · {weekday} {date}"
 #. placeholder {0}: placed.shown
 #. placeholder {1}: placed.hidden
 #: src/panels/alice-session/BriefCard.tsx
-msgid "显示 {0} 句，{1} 句没显示。草稿不生效，到看板那一格里接受、改或退回。"
+msgid "显示 {0} 句，{1} 句没显示；草稿不生效，到看板那一格里接受、改或退回"
 msgstr "Showing {0} sentences, {1} hidden. Drafts are not active; accept, edit, or return them in the board tile."
 
 #. placeholder {0}: countShown(placed)
 #. placeholder {1}: placed.gaps.length
 #. placeholder {2}: placed.hidden.length
 #: src/panels/alice-session/FinBriefCard.tsx
-msgid "显示 {0} 句，{1} 句缺数，{2} 句没显示。草稿不生效，到个股详情或「财务分析」的「AI 财务分析」里接受或退回。"
+msgid "显示 {0} 句，{1} 句缺数，{2} 句没显示；草稿不生效，要到个股详情或 AI 财务分析里接受或退回"
 msgstr ""
 
 #: src/panels/alice-session/RangeBriefCard.tsx
-msgid "显示 {shown} 句，{hidden} 句没显示。总结在 K 线「区间事件」栏的顶部，只能复制，不存、不生效。"
+msgid "显示 {shown} 句，{hidden} 句没显示；总结在 K 线「区间事件」栏的顶部，只能复制，不存、不生效"
 msgstr "{shown} sentences shown, {hidden} not shown. The summary is at the top of the chart's range events rail. It can only be copied; it is not saved and takes no effect."
 
 #: src/panels/alice-session/ScriptCard.tsx
@@ -751,7 +751,7 @@ msgid "问 {name} 点什么"
 msgstr "Ask {name} something"
 
 #: src/panels/alice-session/SessionHistory.tsx
-msgid "问一句，会话就记在本机服务里；换浏览器、换设备也能在这里打开。"
+msgid "问一句，会话就记在本机服务里；换浏览器、换设备也能在这里打开"
 msgstr "Ask something and the conversation is kept in the local service; open it here from any browser or device."
 
 #: src/panels/alice-session/RequestCard.tsx

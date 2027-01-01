@@ -43,7 +43,7 @@ function RestoreForm({ onClose }: { onClose: () => void }) {
     <>
       <div className="k-dlg-body kc-lt-form">
         <p className="kc-lt-hint">
-          {t({ message: '选整库导出的 JSON 文件。版本对不上的文件会被拒绝，不做迁移。', context: 'tooltip' })}
+          {t({ message: '选整库导出的 JSON 文件，版本对不上的文件会被拒绝，不做迁移', context: 'tooltip' })}
           {filled
             ? t({ message: ' 台账里现在已经有记录：整库导入只进空台账，要覆盖请先导出，再重置。', context: 'tooltip' })
             : ''}

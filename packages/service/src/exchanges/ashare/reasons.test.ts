@@ -97,6 +97,12 @@ describe('同花顺涨停池的解析', () => {
     })
   })
 
+  it('刚封板、还没有封板时间的那只先不列，别的照出', () => {
+    const fresh = { ...ROW, code: '000737', name: '北方铜业', first_limit_up_time: null, reason_type: null }
+    const result = parseThsPage('2026-10-22', page([fresh, ROW]))
+    expect(result.kind === 'rows' && result.rows.map((row) => row.symbol)).toEqual(['603838.XSHG'])
+  })
+
   it('错误码（日期太早时回 -1）是失败；没有 data、代码认不出、没有首封时间是格式变了', () => {
     const failure = (payload: unknown) => {
       try {

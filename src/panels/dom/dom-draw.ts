@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { followPalette } from '../kit/market/follow-palette'
+import { followTheme } from '../kit/market/follow-theme'
 import { snapY, textOrigin } from '../kit/paint/display'
 import { layoutColumns, type LaidColumn } from '../kit/table/column-layout'
 import { blend, legibleInk, opposite, parseColor, type Rgb } from '../kit/paint/legible-ink'
@@ -128,7 +128,7 @@ export function readPalette(element: Element, theme: string, s: Settings = {}): 
   const ramp = theme === 'ocean' ? undefined : BOOK_RAMPS[theme === 'marine' ? 'ocean' : theme]
   // 用户自选柱色优先。留空恢复主题五级热力。
   if (ramp) palette.bidRamp = palette.askRamp = ramp
-  const colors = followPalette(s)
+  const colors = followTheme(s)
   if (colors.bidBarColor) palette.bidRamp = [String(colors.bidBarColor)]
   if (colors.askBarColor) palette.askRamp = [String(colors.askBarColor)]
   if (Number(s.barOpacity) >= 0) palette.barAlpha = Number(s.barOpacity) / 100

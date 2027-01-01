@@ -102,6 +102,8 @@ export function GlobalEstop({
   const hold = (
     <span
       className="kc-estop-hold"
+      // 急停不让任何接管键盘的层挡住（panels/kit/on-demand.tsx）
+      data-never-hold=""
       onPointerDown={() => setOpen(true)}
       onKeyDown={(event) => {
         if (event.key === ' ' || event.key === 'Enter') setOpen(true)

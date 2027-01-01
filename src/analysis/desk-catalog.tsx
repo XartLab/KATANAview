@@ -12,7 +12,7 @@ import { DeskFocusView } from './adapters/DeskFocusView'
 import { PrevSealedView } from './adapters/PrevSealedView'
 import { RecapHeadView } from './adapters/RecapHeadView'
 import { latestDataDay } from './board-clock'
-import { focusThemes, prevTiers, recapSeries, recapSpans } from './desk-model'
+import { focusThemes, prevTiers, recapSeries, recapSpans, sealedToday } from './desk-model'
 import type { AnalysisEnv } from './functions'
 import { ladderDay } from './ladder-replay-model'
 import { dayBreadth, marketHead } from './market-head-model'
@@ -47,6 +47,7 @@ const RecapHeadApi = {
       intraday: VALUE,
       turnover: VALUE,
       reasons: VALUE,
+      limitUp: VALUE,
       date: VALUE,
     })
     .strict(),
@@ -113,7 +114,7 @@ export function createDeskComponents(env: AnalysisEnv): ReactComponentImplementa
       )
     }),
     createComponentImplementation(RecapHeadApi, ({ props }) => {
-      const { indices, breadth, sentiment, history, intraday, turnover, reasons, date } = props
+      const { indices, breadth, sentiment, history, intraday, turnover, reasons, limitUp, date } = props
       const data = useMemo(() => {
         const past = tableData(history).rows
         const today = tableData(sentiment).rows
@@ -130,9 +131,9 @@ export function createDeskComponents(env: AnalysisEnv): ReactComponentImplementa
             breadthAsOf: asOfOf(breadth),
           }),
           series: (key: string) => recapSeries(past, today[0], key),
-          spans: recapSpans(tableData(reasons).rows, SPAN_THEMES),
+          spans: recapSpans(sealedToday(tableData(limitUp).rows, tableData(reasons).rows), SPAN_THEMES),
         }
-      }, [indices, breadth, sentiment, history, intraday, turnover, reasons, date])
+      }, [indices, breadth, sentiment, history, intraday, turnover, reasons, limitUp, date])
       const why = tableData(sentiment).reason ?? tableData(history).reason
       return (
         <RecapHeadView

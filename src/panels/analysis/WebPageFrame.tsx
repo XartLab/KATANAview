@@ -88,9 +88,7 @@ export function WebPageFrame({
       {state === 'loading' ? <div className="kc-web-progress" role="progressbar" aria-label={t`载入中`} /> : null}
       {state === 'timeout' ? (
         <div className="kc-web-timeout" role="status">
-          <span>
-            {t`${LOADING_TIMEOUT_MS / 1000} 秒还没载完：对方可能很慢，或不让别的网站嵌它（那样格子里是浏览器的错误页，这里读不到原因）。`}
-          </span>
+          <span>{t`${LOADING_TIMEOUT_MS / 1000} 秒还没载完：对方可能很慢，或不让别的网站嵌它，格子里会是浏览器的错误页，这里读不到原因`}</span>
           <span className="kc-web-timeout-actions">
             <a className={buttonClass({ variant: 'primary', size: 'sm' })} href={url} {...EXTERNAL_LINK}>
               {t`在浏览器打开`}

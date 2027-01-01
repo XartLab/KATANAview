@@ -227,6 +227,8 @@ export type MarkShape = {
   index: number
   position: 'above' | 'below' | 'price'
   price?: number
+  /** position 是 price 的标签框：尖角指着 price 的方向（down 时框在价的上方）；不给时框居中压在价上。 */
+  tip?: 'down' | 'up' | 'left' | 'right'
   shape:
     | 'label'
     | 'triangle-up'
@@ -238,9 +240,13 @@ export type MarkShape = {
     | 'diamond'
     | 'cross'
     | 'xcross'
+    /** 只写字，不画形状（Pine 的 label.style_none）。 */
+    | 'text'
   color: string
   text?: string
   textColor?: string
+  /** 脚本画的标签（label.new）：会事后挪动、删掉，不能拿来设提醒。 */
+  drawn?: true
   /**
    * 悬停与右键的挂点：给了 id（指标内唯一）的标注才能悬停出 tooltip、被右键命中；value 是这个标注代表的数（如形态那一根的高低点），
    * 右键「挂告警」用它当价位。tooltip 是悬停时出的一句话（指标自己写好，引擎照画）。
@@ -276,7 +282,7 @@ export type MarkRect = {
 }
 /**
  * 线段（照 Pine 的 line.new；OpenMarket wrun 的 segment()）：第 from.index 根的中线、from.price 处到第 to.index 根的中线、to.price 处的直线。
- * width 是 CSS 像素；extend 是 right 时从右边那个点顺着线一直画到图的右边（竖直的线段不延伸）。
+ * width 是 CSS 像素；extend 从那一边的端点顺着线一直画到图的边（竖直的线段不延伸）。
  */
 export type MarkSegment = {
   from: { index: number; price: number }
@@ -284,7 +290,8 @@ export type MarkSegment = {
   color: string
   width: number
   dashed?: boolean
-  extend?: 'none' | 'right'
+  dotted?: boolean
+  extend?: 'none' | 'left' | 'right' | 'both'
 }
 /**
  * 指标在主图上的标注：水平线、贴着右边的水平线、价位格子、数框、区间框、线段、点、气泡、形状、成交量分布，以及给 K 线涂色（照 ATAS 的 PaintBars，
@@ -377,6 +384,8 @@ export type StudyDef = {
   range?: 'visible'
   /** minute：结果跟着「现在」变（量比的盘中折算），没有新数据也每分钟重算一次（StudyEnv.now）。 */
   clock?: 'minute'
+  /** 算法按需下载的指标：下完没有（下完前 compute 给空输出）。变了图要重算。 */
+  ready?: () => boolean
   /** 这个指标会给的读数说明（StudyOutput.notes）：键与英文默认，宿主据此备好 `study.<id>.text.<键>` 的翻译。 */
   notes?: readonly (readonly [key: string, text: string])[]
   inputs: StudyInput[]

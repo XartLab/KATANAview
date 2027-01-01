@@ -12,17 +12,18 @@ import {
   type ThemeSort,
   type WaterfallBar,
 } from '../limit-desk-data'
+import { SearchField } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import { use, useCallback, useMemo, useState, type CSSProperties } from 'react'
+import { use, useMemo, useState, type ButtonHTMLAttributes, type CSSProperties } from 'react'
 import { UpDownContext } from './board-cell'
 import { createPortal } from 'react-dom'
 import type { Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
 import { StaleNote } from '../../ui/StaleNote'
 import { Segmented } from '../../ui/Segmented'
-import { TextInput } from '../../ui/TextInput'
 import { cnAmountText, type Stale } from '../format'
 import { axisTicks, DENSITY, densityOf, headWidth, themeColor, type Density } from '../limit-desk-model'
+import { useContentWidth } from './use-size'
 import '../../styles/limit-desk.css'
 
 // 题材涨停件（#2739，复盘吧 Z90「题材涨停」）：上面一排题材卡（家数、最高板、首板、炸板、一句催化、成员带几板），下面涨停瀑布图
@@ -46,23 +47,25 @@ export type LimitDeskProps = {
   onPick?: (symbol: string) => void
 }
 
-/** 量一个元素的宽：回调 ref（元素晚出现、换掉时也接得上；空态时还没有这个元素）。 */
+/** 量一个元素的宽：挂上首帧前即用 useContentWidth 量出，避免先按 0 宽画一帧再跳动。 */
 function useWidth<T extends HTMLElement>() {
-  const [width, setWidth] = useState(0)
-  const ref = useCallback((node: T | null) => {
-    if (!node) return
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) setWidth((old) => (Math.abs(old - entry.contentRect.width) < 0.5 ? old : entry.contentRect.width))
-    })
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [])
-  return [ref, width] as const
+  const [node, setNode] = useState<T | null>(null)
+  const width = useContentWidth(node) ?? 0
+  return [setNode, width] as const
 }
 
 /** 小卡约 280 × 220px（.kc-an-hovercard 宽 280，六行加原因两行估的高），下面放不下就翻到上面。 */
 const HOVER_HEIGHT = 220
 type Hover = { stock: DeskStock; left: number; top: number; above: boolean }
+/**
+ * 一只票的按钮上出小卡、收小卡的事件；atPointer 为真时小卡靠着指针，否则靠着按钮左边。
+ * 用 over / out，不用 onPointerEnter / onPointerLeave：筛选换掉指针下的行时，浏览器只给新行派 pointerover，
+ * 被移除的旧行没有 pointerout，React 要靠那个 pointerout 才算进入，新行就收不到 onPointerEnter（#3667）。
+ */
+type HoverProps = (
+  stock: DeskStock,
+  atPointer?: boolean,
+) => Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'onPointerOver' | 'onPointerOut' | 'onFocus' | 'onBlur'>
 
 export function LimitDeskView(props: LimitDeskProps) {
   const { t } = useLingui()
@@ -74,6 +77,8 @@ export function LimitDeskView(props: LimitDeskProps) {
     () => props.stocks.filter((stock) => matchesDesk(stock, props.query)),
     [props.stocks, props.query],
   )
+  // 指着的那只被筛掉了：它的行已经不在页面上，浏览器不会再报指针离开，小卡在这里收。
+  if (hover && !matched.some((stock) => stock.symbol === hover.stock.symbol)) setHover(null)
   const cards = useMemo(() => limitThemeCards(matched, props.sort), [matched, props.sort])
   // 选中的题材在筛出来的卡里没有了（搜索换了），就当没选。
   const theme = picked !== null && cards.some((card) => card.theme === picked) ? picked : null
@@ -93,12 +98,24 @@ export function LimitDeskView(props: LimitDeskProps) {
   const showNow = now !== null && now > 0 && now < 1
 
   /** 小卡出在这一行下面；x 给了（指针进来的位置）就靠着指针，不给（键盘焦点）靠着这一行的左边。 */
-  const enter = (stock: DeskStock, element: HTMLElement, x?: number) => {
+  const place = (stock: DeskStock, element: HTMLElement, x?: number): Hover => {
     const box = element.getBoundingClientRect()
     const above = box.bottom + 4 + HOVER_HEIGHT > window.innerHeight
-    setHover({ stock, left: x ?? box.left, top: above ? box.top - 4 : box.bottom + 4, above })
+    return { stock, left: x ?? box.left, top: above ? box.top - 4 : box.bottom + 4, above }
   }
   const leave = () => setHover(null)
+  const hoverProps: HoverProps = (stock, atPointer) => ({
+    onPointerOver: (event) => {
+      const next = place(stock, event.currentTarget, atPointer ? event.clientX : undefined)
+      // 在同一行里移过几段条也会再来：小卡留在进来的位置，不跟着跳。
+      setHover((old) => (old?.stock.symbol === stock.symbol ? old : next))
+    },
+    onPointerOut: (event) => {
+      if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) leave()
+    },
+    onFocus: (event) => setHover(place(stock, event.currentTarget)),
+    onBlur: leave,
+  })
 
   if (props.stocks.length === 0)
     return (
@@ -116,14 +133,14 @@ export function LimitDeskView(props: LimitDeskProps) {
   return (
     <div className="kc-ld" data-slot="limit-desk" data-density={density}>
       <div className="kc-ld-bar">
-        <TextInput
+        <SearchField
           size="sm"
-          type="search"
-          className="kc-ld-search"
+          className="kc-ld-search w-auto"
           value={props.query}
+          label={t`搜涨停`}
           placeholder={t`搜股票、代码、题材、原因`}
-          aria-label={t`搜涨停`}
-          onChange={(event) => props.onQuery?.(event.currentTarget.value)}
+          labels={{ clear: t`清空搜索` }}
+          onValueChange={(value) => props.onQuery?.(value)}
         />
         <Segmented
           size="sm"
@@ -154,8 +171,7 @@ export function LimitDeskView(props: LimitDeskProps) {
               onSelect={() => setPicked(theme === card.theme ? null : card.theme)}
               clock={props.clock}
               onPick={props.onPick}
-              onEnter={enter}
-              onLeave={leave}
+              hoverProps={hoverProps}
             />
           ))}
         </ul>
@@ -212,8 +228,7 @@ export function LimitDeskView(props: LimitDeskProps) {
                 density={density}
                 trackWidth={chartWidth - size.label}
                 onPick={props.onPick}
-                onEnter={enter}
-                onLeave={leave}
+                hoverProps={hoverProps}
               />
             ))}
           </div>
@@ -243,8 +258,7 @@ function ThemeCardItem({
   onSelect,
   clock,
   onPick,
-  onEnter,
-  onLeave,
+  hoverProps,
 }: {
   card: LimitThemeCard
   index: number
@@ -254,8 +268,7 @@ function ThemeCardItem({
   onSelect: () => void
   clock: (time: number) => string
   onPick?: (symbol: string) => void
-  onEnter: (stock: DeskStock, element: HTMLElement, x?: number) => void
-  onLeave: () => void
+  hoverProps: HoverProps
 }) {
   const { t } = useLingui()
   return (
@@ -295,10 +308,7 @@ function ThemeCardItem({
               className="kc-ld-member"
               data-code={member.symbol}
               onClick={() => onPick?.(member.symbol)}
-              onPointerEnter={(event) => onEnter(member, event.currentTarget)}
-              onPointerLeave={onLeave}
-              onFocus={(event) => onEnter(member, event.currentTarget)}
-              onBlur={onLeave}
+              {...hoverProps(member)}
             >
               <span className="kc-ld-time">
                 {member.firstSealedAt === null ? '—' : clock(member.firstSealedAt).slice(0, 5)}
@@ -321,8 +331,7 @@ function WaterfallRow({
   density,
   trackWidth,
   onPick,
-  onEnter,
-  onLeave,
+  hoverProps,
 }: {
   bar: WaterfallBar
   color: string
@@ -330,8 +339,7 @@ function WaterfallRow({
   /** 条区多宽（px）：判断条头字往哪边写。 */
   trackWidth: number
   onPick?: (symbol: string) => void
-  onEnter: (stock: DeskStock, element: HTMLElement, x?: number) => void
-  onLeave: () => void
+  hoverProps: HoverProps
 }) {
   const { t } = useLingui()
   const { stock } = bar
@@ -351,10 +359,7 @@ function WaterfallRow({
       data-status={stock.status}
       style={{ '--ld-color': color } as CSSProperties}
       onClick={() => onPick?.(stock.symbol)}
-      onPointerEnter={(event) => onEnter(stock, event.currentTarget, event.clientX)}
-      onPointerLeave={onLeave}
-      onFocus={(event) => onEnter(stock, event.currentTarget)}
-      onBlur={onLeave}
+      {...hoverProps(stock, true)}
       aria-label={stock.name}
     >
       {nameChars === 0 && <span className="kc-ld-row-name">{stock.name}</span>}

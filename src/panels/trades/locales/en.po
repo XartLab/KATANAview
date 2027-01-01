@@ -83,7 +83,7 @@ msgstr "Fee currency"
 
 #: src/panels/trades/ExportCsvDialog.tsx
 msgctxt "tooltip"
-msgid "按账户导出台账里的全部成交（不是表里显示的那些），Excel 可以直接打开。"
+msgid "按账户导出台账里的全部成交，不是表里显示的那些，Excel 可以直接打开"
 msgstr "Export every execution in the ledger for one account (not just the rows shown in the table). Opens directly in Excel."
 
 #: src/panels/trades/ExportCsvDialog.tsx
@@ -99,7 +99,7 @@ msgid "没有委托"
 msgstr "No order"
 
 #: src/panels/trades/TradesBody.tsx
-msgid "没联动：给交易表和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
+msgid "没联动：给交易表和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开"
 msgstr "Not linked: give the trades table and a chart the same link group (the dot at the top left) and clicking a row opens it on that chart."
 
 #: src/panels/trades/ExportCsvDialog.tsx

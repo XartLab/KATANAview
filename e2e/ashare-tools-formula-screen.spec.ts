@@ -51,7 +51,7 @@ test('ashare-tools-formula-screen', async ({ page }) => {
   await expect(page.locator('.kc-fs-status')).toContainText('交易日2026-09-30')
   // 合并表按命中条数从多到少：第一行就是服务给的头一只；行内有迷你日 K（蜡烛）。
   await expect(rows(page).first()).toContainText(String(hits[0].name))
-  await expect(rows(page).first().locator('.kc-mk-candle').first()).toBeVisible()
+  await expect(rows(page).first().locator('.k-mink-candle').first()).toBeVisible()
 
   // 左栏选一条：头上写这条的名字与一句话口径；展开条件与阈值，能就地改；表筛成命中这一条的票（标签列改写「同时命中」的别的公式）。
   await railItem(page, 'macd-golden').click()
@@ -97,9 +97,9 @@ test('ashare-tools-formula-screen', async ({ page }) => {
   const cardList = page.getByRole('list', { name: '命中的票（卡片）' })
   await expect(cardList.locator('.kc-fs-rcard')).toHaveCount(Number(macd.hits))
   const firstCard = cardList.locator('.kc-fs-rcard').first()
-  await expect(firstCard.locator('.kc-mk-candle').first()).toBeVisible()
-  await expect(firstCard.locator('.kc-mk-ma')).toHaveCount(3)
-  await expect(firstCard.locator('.kc-mk-mark')).toHaveCount(1)
+  await expect(firstCard.locator('.k-mink-candle').first()).toBeVisible()
+  await expect(firstCard.locator('[data-ma]')).toHaveCount(3)
+  await expect(firstCard.locator('[data-slot="mini-k-hit"]')).toHaveCount(1)
   await firstCard.locator('.kc-fs-rcard-main').click()
   await expect
     .poll(async () => (await symbolActions(page)).at(-1))

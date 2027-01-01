@@ -150,7 +150,7 @@ export function hintFor(error: unknown): Message {
     }
   return /*i18n*/ {
     id: 'service.ashare.probe.hint.other',
-    message: '看错误原文；一直失败就检查这个数据源的配置与网络，或把这项数据换给别的数据源',
+    message: '看错误原文；一直失败就检查数据源的配置和网络，或把这项数据换给别的数据源',
   }
 }
 

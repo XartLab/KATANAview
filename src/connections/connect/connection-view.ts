@@ -138,7 +138,7 @@ export function describeServiceStatus(service: LocalServiceState, link: ServiceL
         label: t`未连接本机服务`,
         hint: t`没有找到本机服务：请用桌面版打开 KATANA`,
         rows: [{ label: t`状态`, value: t`没有找到`, tone: 'off' }],
-        advice: t`行情数据源要靠本机服务提供，现在没有找到它。请用桌面版打开 KATANA。`,
+        advice: t`行情数据源要靠本机服务，现在没有找到它，请用桌面版打开 KATANA`,
         recheck: true,
       }
     case 'disconnected': {
@@ -152,7 +152,7 @@ export function describeServiceStatus(service: LocalServiceState, link: ServiceL
           { label: t`原因`, value: textOf(service.message), tone: 'off' },
         ],
         advice: lost
-          ? t`本机服务停了，界面会自动重连。一直连不上，请重启 KATANA。`
+          ? t`本机服务停了，界面会自动重连。一直连不上，请重启 KATANA`
           : t`请确认本机服务在运行，再点「重新检查」。`,
         recheck: true,
       }
@@ -207,7 +207,7 @@ function channelValue(link: ServiceLinkState): string {
 function channelAdvice(link: ServiceLinkState): string | null {
   switch (link.status) {
     case 'retrying':
-      return t`行情通道断开了（${textOf(link.message)}），界面正在自动重连。一直连不上，请重启 KATANA。`
+      return t`行情通道断开了（${textOf(link.message)}），界面正在自动重连。一直连不上，请重启 KATANA`
     case 'incompatible':
       return textOf(link.message)
     case 'rejected':

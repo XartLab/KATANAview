@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "Panels are easier to read and reach: scrollable areas with nothing focusable inside can be scrolled from the keyboard, low-contrast labels and 7–9px text were raised, and tiny click targets (legend buttons, chart dots, count links) are now at least 16px."
+time: 2026-12-31T12:00:00Z

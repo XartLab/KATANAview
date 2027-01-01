@@ -162,7 +162,7 @@ msgid "来源：{0}"
 msgstr "Source: {0}"
 
 #: src/panels/logs/LogsSettingsDialog.tsx
-msgid "来源的级别比这一条严重的才记；没设的继承上一级，最上面的「应用」默认是信息。"
+msgid "来源的级别比这一条严重的才记；没设的继承上一级，最上面的「应用」默认是信息"
 msgstr "A source records only entries at least as severe as its level; unset ones inherit the level above, and the top one, \"App\", defaults to Info."
 
 #: src/panels/logs/FeedSummary.tsx
@@ -181,6 +181,7 @@ msgstr "No logs match"
 msgid "消息"
 msgstr "Message"
 
+#: src/panels/logs/LogSearch.tsx
 #: src/panels/logs/spec.tsx
 msgid "清空搜索"
 msgstr "Clear search"
@@ -211,13 +212,13 @@ msgstr "rows"
 msgid "行情源"
 msgstr "Feeds"
 
-#: src/panels/logs/LogsSettingsDialog.tsx
-msgid "超出时丢最旧的。日志只存在内存里，关掉页面就没了，要留就用工具条上的导出。范围 {MIN_ROWS}–{MAX_ROWS}。"
-msgstr "The oldest are dropped when over the limit. Logs live only in memory and vanish when the page closes; use Export on the toolbar to keep them. Range {MIN_ROWS}–{MAX_ROWS}."
-
 #: src/panels/logs/LogsBody.tsx
-msgid "软件里发生的事记在这里：连接、提醒、工作区、Agent 动作和出错。只存在内存里，关掉页面就没了，要留就导出。"
+msgid "记录在这里：连接、提醒、工作区、Agent 动作和出错；只存内存，关页就没了，要留就导出"
 msgstr "Everything that happens in the app is recorded here: connections, alerts, workspaces, Agent actions and errors. Logs live only in memory and vanish when the page closes; export to keep them."
+
+#: src/panels/logs/LogsSettingsDialog.tsx
+msgid "超出后丢掉最旧的；日志只存在内存里，关掉页面就没了，要留就用工具条导出，范围 {MIN_ROWS}–{MAX_ROWS}"
+msgstr "The oldest are dropped when over the limit. Logs live only in memory and vanish when the page closes; use Export on the toolbar to keep them. Range {MIN_ROWS}–{MAX_ROWS}."
 
 #: src/panels/logs/FeedSummary.tsx
 msgid "还没收到数据"

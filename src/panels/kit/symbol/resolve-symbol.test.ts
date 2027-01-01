@@ -75,6 +75,13 @@ describe('面板的品种解析（先认品种，再取数据）', () => {
     expect(resolveSymbol('BTCUSDT.MYEXCH', null, null)).toEqual({ state: 'unknown', symbol: 'BTCUSDT.MYEXCH' })
   })
 
+  it('数据源清单还在路上时算加载中，不先说没有行情；没选品种照旧是没选', () => {
+    expect(resolveSymbol(SIM1, null, null, false, true)).toEqual({ state: 'loading', symbol: SIM1 })
+    expect(resolveSymbol(SIM1, null, null, false, false)).toEqual({ state: 'offline', symbol: SIM1 })
+    expect(resolveSymbol(null, null, null, false, true)).toEqual({ state: 'idle' })
+    expect(resolveSymbol(SIM1, sim, null)).toEqual({ state: 'loading', symbol: SIM1 })
+  })
+
   it('目录拉的不是这个数据源（刚连上、还没重拉）时不算认不得，还在取', () => {
     expect(resolveSymbol('SIM1-PERP.SIM', sim, directory({ sources: [] }))).toEqual({
       state: 'loading',

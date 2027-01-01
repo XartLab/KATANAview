@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { i18n } from '../../i18n/i18n'
 import { displayZone, setDisplayZone } from '../../time/current'
 import type { TableData } from '../table-rows'
+import { keptOnly } from '../intraday-model'
 import { IntradaySignalsView } from './IntradaySignalsView'
 import { QuotesGridView } from './QuotesGridView'
 import { SpeedBoardView } from './SpeedBoardView'
@@ -53,8 +54,6 @@ const signals = (props: Partial<Parameters<typeof IntradaySignalsView>[0]> = {})
       data={data(signalRows)}
       feed={null}
       view="signals"
-      picks={[]}
-      kinds={[]}
       asOf={NOW}
       incomplete={null}
       onLink={() => {}}
@@ -72,31 +71,21 @@ const move = (type: string, typeName: string, kind: string, time = '2026-10-15T0
 })
 
 describe('盘中异动三件的画法', () => {
-  it('信号聚合：芯片带全市场计数，徽标按优先级并排、各有颜色；选了信号写「m / n 只」', () => {
-    const html = signals({ picks: ['volumeSurge'], incomplete: '存档没有 10-14' })
-    expect(html).toContain('1 / 2 只')
+  it('信号聚合：徽标按优先级并排、各有颜色，点得动；不画筛选芯片，写一共几只', () => {
+    const html = signals({ incomplete: '存档没有 10-14' })
+    expect(html).toContain('2 只')
     expect(html).toContain('10:42 更新')
-    expect(html).toMatch(/放量<\/span><span class="k-chip-count">1<\/span>/)
+    expect(html).not.toContain('k-chip')
     expect(html).toMatch(/title="存档没有 10-14"[^>]*>日线存档还没备齐/)
-    // 筛完只剩 *ST 那只：徽标三枚，跌停与新低是跌色、放量中性。
     expect(html).toContain('*ST超长中文简称测试股份有限公司')
-    expect(html).not.toContain('创业板甲')
-    expect(html).toMatch(/is-down">跌停<.*is-down is-quiet">新低<.*is-neutral is-quiet">放量</)
+    expect(html).toMatch(/<button[^>]*is-down [^>]*>跌停<.*is-down is-quiet[^>]*>新低<.*is-neutral is-quiet[^>]*>放量</)
   })
 
-  it('没有票命中的芯片淡掉，选着的留着能取消', () => {
-    const chip = (html: string, name: string) => html.match(new RegExp(`<button title="${name}"[^>]*>`))![0]
-    const html = signals({ picks: ['recovery'] })
-    expect(chip(html, '炸板')).toContain('aria-disabled="true"')
-    expect(chip(html, '翘板')).not.toContain('disabled')
-    expect(html).toContain('没有票命中选的信号')
-  })
-
-  it('时间流：类型写名字、按选的组筛、胶囊按类着色', () => {
+  it('时间流：类型写名字、胶囊按类着色、一条不少', () => {
     const feed = data([move('limit_up_seal', '封涨停板', 'limit'), move('rocket_launch', '火箭发射', 'up')])
-    const html = signals({ feed, view: 'feed', kinds: ['limit'] })
-    expect(html).toMatch(/data-slot="move-type" data-tone="up">封涨停板</)
-    expect(html).not.toMatch(/data-slot="move-type"[^>]*>火箭发射</)
+    const html = signals({ feed, view: 'feed' })
+    expect(html).toMatch(/data-slot="move-type" data-tone="up"[^>]*>封涨停板</)
+    expect(html).toMatch(/data-slot="move-type"[^>]*>火箭发射</)
     expect(html).toContain('+10.00%')
   })
 
@@ -159,4 +148,10 @@ describe('盘中异动三件的画法', () => {
     expect(html).toContain('1 只')
     expect(html).not.toContain('沪甲')
   })
+})
+
+it('盘中异动：选中的那类一只都没有了回到全部', () => {
+  expect(keptOnly<string>('broken', { broken: 23, limitUp: 1 })).toBe('broken')
+  expect(keptOnly<string>('broken', { broken: 0, limitUp: 1 })).toBeNull()
+  expect(keptOnly(null, { broken: 0 })).toBeNull()
 })

@@ -338,7 +338,7 @@ export function ashareInfo(): SourceInfo {
     scope: /*i18n*/ { id: 'service.ashare.scope', message: '沪深京股票、ETF、指数' },
     note: /*i18n*/ {
       id: 'service.ashare.note',
-      message: '腾讯、东方财富、同花顺、新浪、通达信官网的公开网页数据，不是官方接口，随时可能变；仅供个人研究',
+      message: '腾讯、东方财富、同花顺、新浪和通达信官网的网页数据，不是官方接口，随时可能变，只供个人研究',
     },
     firstTime: FIRST_TIME,
     state: 'ready',

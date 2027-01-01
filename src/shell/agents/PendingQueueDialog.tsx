@@ -120,9 +120,7 @@ export function PendingQueueDialog({
     >
       <div className="k-dlg-body kc-pending-list">
         {locked && waiting.some((item) => item.kind === 'order') && (
-          <p className="kc-alert-message is-bad">
-            {t`交易已锁定（只许减仓）：增加仓位的订单接受时会被拒绝，要先在顶栏解锁。`}
-          </p>
+          <p className="kc-alert-message is-bad">{t`交易已锁定（只许减仓）：增加仓位的订单会被拒绝，要先在顶栏解锁`}</p>
         )}
         {waiting.length === 0 && done.length === 0 && <p className="kc-alert-message">{t`没有待确认的东西。`}</p>}
         <ul aria-label={t`待确认`}>

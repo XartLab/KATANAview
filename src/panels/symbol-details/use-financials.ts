@@ -100,7 +100,7 @@ export function useFinancials(symbol: string, clock: () => number): FinancialsDa
       date,
       reason: known
         ? t`没有连接提供「${known.spec.name}」（${known.source} 里有，没连上或没就绪）`
-        : t`没有连接提供财务报表（数据集 cn.financials）：连「A 股公开数据」，或自接一个按同一形状给数的源`,
+        : t`没有连接提供财务报表 cn.financials，连 A 股公开数据或自己接数据源`,
     }
   }
   // 换了日子还没取回来时，先按新日子挡着上一次的表（往前拨立刻不显示新公告的；往后拨等新表到）。

@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: '**Switching between the pre-market, intraday and after-market pages is immediate.** A page you have already opened shows its last content at once and refreshes in the background, instead of rebuilding every tile. Hidden pages stop fetching, and changing the trade date discards them, so numbers from another date are never shown.'
+time: 2027-01-01T02:15:00+08:00

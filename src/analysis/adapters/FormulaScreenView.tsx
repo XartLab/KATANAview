@@ -2,10 +2,10 @@
 import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
 import { SymbolMark, symbolMenu } from '@katana-ui/react'
 import { DataGrid, DataGridHostProvider, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
-import { BoardMark } from '@katana-ui/react/cn'
+import { BoardMark, MiniKline } from '@katana-ui/react/cn'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ChevronLeft, ChevronRight, Keyboard } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useMemo, useRef, useState, type KeyboardEvent, useCallback } from 'react'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import { ReasonText } from '../../ui/ReasonText'
@@ -39,7 +39,7 @@ import { FormulaPoolDialog } from './FormulaPoolDialog'
 import { FormulaRail } from './FormulaRail'
 import { FormulaResultCards } from './FormulaResultCards'
 import { FormulaWhy } from './FormulaWhy'
-import { MiniKline } from './MiniKline'
+import { useContentWidth } from './use-size'
 import '../../styles/formula-screen.css'
 
 // 「选股公式」一格（#2733）。布局照复盘吧公式选股（84x.cn/xg，2026-12-06 看）：左栏是可搜索、分组的公式竖列表（我们多带今日命中、增减与近 20 日走势），
@@ -122,13 +122,11 @@ export function FormulaScreenView({
   const density = useTableDensity()
   const gridTexts = useGridCountTexts()
   const root = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState<number | null>(null)
-  useEffect(() => {
-    const element = root.current
-    if (!element || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry?.contentRect.width ?? 0)))
-    observer.observe(element)
-    return () => observer.disconnect()
+  const [box, setBox] = useState<HTMLDivElement | null>(null)
+  const width = useContentWidth(box)
+  const attach = useCallback((node: HTMLDivElement | null) => {
+    root.current = node
+    setBox(node)
   }, [])
   const wide = width === null || width >= WIDE_PX
   const [poolOpen, setPoolOpen] = useState(false)
@@ -309,15 +307,23 @@ export function FormulaScreenView({
         priority: 4,
         text: () => '',
         csv: () => '',
-        cell: (row) => (
-          <MiniKline
-            bars={row.bars.slice(-ROW_BARS)}
-            width={84}
-            height={20}
-            className="kc-fs-rowk"
-            label={t`${row.name} 近 ${Math.min(ROW_BARS, row.bars.length)} 根日 K，最后一根是命中那天`}
-          />
-        ),
+        cell: (row) => {
+          const bars = row.bars.slice(-ROW_BARS)
+          return (
+            <span className="kc-fs-rowk">
+              <MiniKline
+                candles={bars}
+                frame={{
+                  width: 84,
+                  height: 20,
+                  hitIndex: bars.length - 1,
+                  label: t`${row.name} 近 ${Math.min(ROW_BARS, row.bars.length)} 根日 K，最后一根是命中那天`,
+                  emptyText: '—',
+                }}
+              />
+            </span>
+          )
+        },
       },
       { id: 'hits', type: 'custom', priority: 2, text: (row) => row.hits.map(nameOf).join(t`、`), cell: chipsCell },
       {
@@ -407,7 +413,7 @@ export function FormulaScreenView({
     </div>
   )
   return (
-    <div className={`kc-fs${wide ? ' is-wide' : ''}`} ref={root} onKeyDownCapture={onKeyDown}>
+    <div className={`kc-fs${wide ? ' is-wide' : ''}`} ref={attach} onKeyDownCapture={onKeyDown}>
       {wide && <FormulaRail cards={cards} total={all.length} focus={active} onFocus={(id) => onFocus?.(id)} />}
       <div className="kc-fs-main">
         <FormulaHeader
@@ -473,7 +479,7 @@ export function FormulaScreenView({
             )}
           </span>
           <Tooltip label={elapsedMs === null ? t`扫描的只数` : t`这次算了 ${(elapsedMs / 1000).toFixed(2)} 秒`}>
-            <span className="kc-fs-pill">
+            <span className="kc-fs-pill" role="note">
               <Trans>
                 扫描 <b>{scanned ?? '—'}</b> 只
               </Trans>
@@ -562,7 +568,7 @@ export function FormulaScreenView({
                 collapseColumns
                 ruled
                 onOpen={pick}
-                isOpened={(row) => row.symbol === selected}
+                rowState={{ isOpened: (row) => row.symbol === selected }}
                 rowProps={(row) => ({
                   'aria-label': t`联动到 ${row.name}`,
                   'data-symbol': row.symbol,

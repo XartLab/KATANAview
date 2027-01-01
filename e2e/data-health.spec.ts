@@ -85,7 +85,7 @@ test('造坏日 K 与分钟缺口 → 体检列出、停牌单列；勾两条批
   await expect(page.getByText('批量重取完了')).toBeVisible()
   await expect(log.getByRole('listitem').nth(0)).toContainText('好了：重取 1 行，体检不再报')
   await expect(log.getByRole('listitem').nth(1)).toContainText('好了：重取 240 行，体检不再报')
-  await expect(page.getByText('好了 2 · 源给的还是这样 0 · 没取到 0 · 没取 0')).toBeVisible()
+  await expect(page.getByText('修好 2 · 源数据没变 0 · 没取到 0 · 没取 0')).toBeVisible()
 
   // 重取完自动重新体检：坏行剩 09-22 那一条，分钟缺口没了，停牌不变
   await expect(profile.locator('[data-stat="bad-row"] .k-stat-value')).toHaveText('1')

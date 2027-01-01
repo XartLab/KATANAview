@@ -22,9 +22,8 @@ import { ConsoleDialog } from '../ui/ConsoleDialog'
 import type { ConsoleController } from '../workspace/store'
 import { activeWorkspace, findWidget } from '../workspace/model'
 import { specFor } from '../panels/registry'
-import { AlertDialog } from './alerts/AlertDialog'
-import { AppSettingsDialog } from './settings/AppSettingsDialog'
-import { ConnectionsDialog } from './connections/ConnectionsDialog'
+import { AlertDialog, AppSettingsDialog, ConnectionsDialog } from './shell-overlays'
+// 品种搜索静态引：在图上打字直接开它，按需加载会丢掉加载期间的按键。
 import { SymbolSearch } from './menus/SymbolSearch'
 import { placeWizardChart } from './settings/keyboard-wizard'
 
@@ -81,6 +80,8 @@ export function ShellDialogs({
   return (
     <>
       <ConnectionsDialog
+        onDismiss={onClose}
+        when={dialog?.type === 'connections'}
         open={dialog?.type === 'connections'}
         onOpenChange={close}
         page={dialog?.type === 'connections' ? dialog.page : undefined}
@@ -126,7 +127,7 @@ export function ShellDialogs({
           onOpen({
             type: 'unbuilt',
             name: t`公式品种`,
-            reference: t`OpenMarket 公式（÷ − + × 组合品种）· TradingView 价差图`,
+            reference: t`OpenMarket 公式（÷ − + × 组合品种）· 价差图`,
           })
         }
         onRetry={(source) => loadDirectory(connections, true, source)}
@@ -148,6 +149,8 @@ export function ShellDialogs({
       />
       {dialog?.type === 'settings' && (
         <AppSettingsDialog
+          when
+          onDismiss={onClose}
           key={`${dialog.page ?? ''}\n${dialog.entry ?? ''}`}
           controller={controller}
           initialPage={dialog.page}
@@ -155,7 +158,13 @@ export function ShellDialogs({
           onClose={onClose}
         />
       )}
-      <AlertDialog target={dialog?.type === 'alert' ? dialog : null} controller={controller} onClose={onClose} />
+      <AlertDialog
+        onDismiss={onClose}
+        when={dialog?.type === 'alert'}
+        target={dialog?.type === 'alert' ? dialog : null}
+        controller={controller}
+        onClose={onClose}
+      />
       <ConsoleDialog
         open={dialog?.type === 'unbuilt'}
         onOpenChange={close}

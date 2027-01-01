@@ -2,7 +2,7 @@
 /* 盘中异动、涨速 / 跌速、行情明细三件（IntradaySignalsView、SpeedBoardView、QuotesGridView，#2689）。
    表是 KatanaUI 的 DataGrid、时间流是 MoveFeed、芯片是 ChipGroup，这里只排顶上那一行、让件铺满一格。 */
 
-/* 宿主那几层跟着格子的高走：表与时间流在件里滚（同 seal-book.css）。 */
+/* 宿主那几层跟着格子的高走：表与时间流在件里滚。 */
 .kc-an-slot:has(.kc-im),
 .kc-an-slot:has(.kc-im) .k-loading-content {
   display: flex;
@@ -63,6 +63,8 @@
 }
 .kc-im-rule {
   max-width: 320px;
+  max-height: var(--radix-popover-content-available-height);
+  overflow-y: auto;
   font: var(--text-caption) var(--font-sans);
 }
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { SignalMotion } from '@katana-ui/react'
 import {
   DataGrid,
   type GridColumn,
@@ -220,7 +221,7 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
   const scan = async () => {
     if (!definition) return
     if (!asOfInput.ok) {
-      setProblem(t`交易日的写法不对：要写成 2026-11-20 这样的日期；留空是最新。`)
+      setProblem(t`交易日的写法不对，要写成 2026-11-20 这样的日期；留空就是最新`)
       return
     }
     const asOf = interval === 'D' ? asOfInput.asOf : null
@@ -258,7 +259,7 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
       // A 股的数据源：照一只沪市品种找连着的那个服务数据源。
       const source = liveSourceFor('600000.XSHG', connections)
       if (!source || !source.id.startsWith(SERVICE_PREFIX))
-        return fail(t`没有连接 A 股数据源：涨停池与全市场要从 A 股数据源取名单。`)
+        return fail(t`没有连接 A 股数据源，涨停池和全市场要从 A 股数据源取名单`)
       const dataSource = source.id.slice(SERVICE_PREFIX.length)
       const reply = await research.universe(
         { dataSource, universe: { kind: scope, asset }, ...(asOf ? { asOf } : {}) },
@@ -786,7 +787,7 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
           </HeadHints>
           {gapped > 0 && (
             <p className="kc-sscan-note">
-              {t`有 ${gapped} 个品种窗口里缺了几天日线（存档没存、停牌或还没上市）：缺的天不补、不插值，依赖这些天的输出可能是「—」。`}
+              {t`${gapped} 个品种缺几天日线（没存档、停牌或未上市），缺的天不补不插值，相关输出可能是「—」`}
             </p>
           )}
           {failedCount > 0 && (
@@ -803,11 +804,14 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
         </>
       ) : busy ? (
         <PanelState title={t`扫描中`}>
+          <div className="kc-sscan-signal">
+            <SignalMotion variant="scanner" />
+          </div>
           <p>{t`正在取名单与 K 线：${busy.done} / ${busy.total}。可以随时点「取消」。`}</p>
         </PanelState>
       ) : (
         <PanelState title={t`还没扫描`}>
-          <p>{t`选好范围（自选 / 涨停池 / 全市场）、脚本和周期，点「扫描」：本机服务按品种取 K 线跑这份脚本，表里每个输出一列。`}</p>
+          <p>{t`选范围（自选、涨停池或全市场）、脚本和周期，点扫描：本机按品种取 K 线跑脚本，每输出一列`}</p>
         </PanelState>
       )}
     </div>
@@ -871,11 +875,11 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
       case 'change':
         return t`收盘 ÷ 交易所前收 − 1。`
       case 'momentum5':
-        return t`最近 5 个交易日的累计涨幅，除权日不算成大跌。窗口里停牌或缺日是空。`
+        return t`最近 5 个交易日的累计涨幅，除权日不算大跌；窗口里停牌或缺日是空`
       case 'momentum20':
         return t`最近 20 个交易日的累计涨幅，口径同 5 日涨幅。`
       case 'limitStreak':
-        return t`到这一天为止连续收在涨停价的天数。不是 A 股是空，0 是这天没涨停。`
+        return t`到这一天为止连续收在涨停价的天数；不是 A 股是空，0 是这天没涨停`
       case 'amount':
         return t`这一天的成交额，范围按亿元填。`
       case 'turnover':
@@ -883,11 +887,11 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
       case 'volumeRatio':
         return t`当天成交量 ÷ 前 5 个交易日的平均成交量（不含当天）。`
       case 'marketCap':
-        return t`收盘 × 总股本。股本取自全市场快照，历史交易日按现在的股本算。`
+        return t`收盘价乘以总股本；股本取自全市场快照，历史交易日按现在的股本算`
       case 'floatCap':
         return t`收盘 × 流通股本，口径同总市值。`
       case 'rsi14':
-        return t`14 日 RSI（Wilder 平滑）。不足 15 根日线，或中间缺日，是空。`
+        return t`14 日 RSI（Wilder 平滑），不足 15 根日线，或中间缺日，是空`
     }
   }
   function whyText(reason: MissingReason) {
@@ -955,7 +959,7 @@ function RangeBox({
       aria-label={t`${label} 的范围`}
     >
       <Tooltip label={basis} side="top">
-        <span className="kc-sscan-chip-name" tabIndex={0}>
+        <span className="kc-sscan-chip-name" tabIndex={0} role="note">
           {label}
           {unit && <span className="kc-sscan-chip-unit">{unit}</span>}
         </span>
@@ -1063,6 +1067,8 @@ function OutputFilter({
   onChange: (next: ScanCondition[]) => void
 }) {
   const { t } = useLingui()
+  // 脚本自己定的颜色原样当字色常常看不清：掺一点正文色，色相还认得出。
+  const ink = `color-mix(in srgb, ${color} 65%, var(--ink-100))`
   const at = conditions.findIndex((condition) => condition.output === index)
   const condition = at >= 0 ? conditions[at] : null
   const opNames: Record<ScanOp, string> = {
@@ -1083,13 +1089,13 @@ function OutputFilter({
     return (
       <Button size="sm" onClick={() => replace({ output: index, op: 'above', target: { kind: 'value', value: 0 } })}>
         <Plus size={12} aria-hidden="true" />
-        <span style={{ color }}>{title}</span>
+        <span style={{ color: ink }}>{title}</span>
       </Button>
     )
   const target = condition.target
   return (
     <span className="kc-sscan-chip" role="group" aria-label={t`${title} 的条件`}>
-      <span className="kc-sscan-chip-name" style={{ color }}>
+      <span className="kc-sscan-chip-name" style={{ color: ink }}>
         {title}
       </span>
       <Select

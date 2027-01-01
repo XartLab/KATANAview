@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { SignalMotionProps } from '@katana-ui/react'
 import { msg } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
 
@@ -9,6 +10,7 @@ import type { MessageDescriptor } from '@lingui/core'
 
 type TourStep = {
   id: string
+  signal: NonNullable<SignalMotionProps['variant']>
   /** 卡片贴着哪个元素：按顺序找，第一个找得到、有大小的那个；都没有就停在窗口中间，不画高亮。 */
   targets: readonly string[]
   title: MessageDescriptor
@@ -22,35 +24,38 @@ const PANE_HEAD = '.kc-pane .kc-panel-header'
 export const TOUR_STEPS: readonly TourStep[] = [
   {
     id: 'panes',
+    signal: 'slice-in',
     // 「双击格子头部最大化，右键是面板菜单」照 workspace/PaneFrame.tsx 的格子头部：onDoubleClick（不止一个格子时）与 ContextMenu「面板菜单」。
     targets: [PANE_HEAD],
     title: msg`格子与页签`,
     points: [
       msg`工作区由格子拼成，一格放一个或几个面板，几个面板叠成页签。`,
-      msg`按住面板标题或页签拖到别的格子：落在中间并成页签，落在上下左右边上拆出新的一格；Esc 取消。`,
+      msg`按住面板标题或页签拖到格子，落在中间并成页签，落在上下左右边拆出新格，按 Esc 取消`,
       msg`格子之间的分割线可以拖；双击格子头部最大化，右键是面板菜单。`,
     ],
   },
   {
     id: 'link',
+    signal: 'voltron',
     // 联动组的色点在面板工具条最左边（panels/kit/toolbar/common-tools.tsx 的 groupTool）；格子都空着时没有，退回格子头部。
     targets: ['.kc-tool-group', PANE_HEAD],
     title: msg`联动组`,
     points: [
-      msg`面板工具条左边的色点是联动组：点它选联动组 A–D，或「不联动」。`,
-      msg`同一组的面板一起换品种；周期、板块、交易日、十字线、时间跟不跟，在同一个菜单的「组内同步」里逐项开关。`,
+      msg`面板工具条左边的色点是联动组：点它选联动组 A–D，或「不联动」`,
+      msg`同组面板一起换品种；周期、板块、交易日、十字线和时间跟不跟，在菜单「组内同步」里逐项开关`,
       msg`新加的面板跟着它所在格子的联动组走，不用再选一遍品种。`,
     ],
   },
   {
     id: 'layout',
+    signal: 'build-on',
     // 「图表的空态里也有连接按钮」：没连行情时图表格子里的「连接模拟行情」「全部连接…」，e2e/journeys/j01-first-open.spec.ts 第 1 步断言。
     targets: ['.kc-layout-trigger'],
     title: msg`布局与添加面板`,
     points: [
       msg`顶栏的「布局」把图表一键排成 1–9 张图。`,
-      msg`「+」新建：新面板加进选中的格子，也能开新标签、从模板新建工作区；空格子里点「选择一个面板」。`,
-      msg`没连行情时面板是空的：在 菜单 › 连接 接上数据源，图表的空态里也有连接按钮。`,
+      msg`「+」新建：新面板加进选中格子，也能开新标签或从模板新建工作区；空格子点「选择一个面板」`,
+      msg`没连行情时面板是空的，请在菜单›连接接上数据源，图表的空态里也有连接按钮`,
       msg`想再看一遍：菜单 › 帮助 › 工作区教程。`,
     ],
   },

@@ -49,7 +49,7 @@
 /* 顶栏有毛玻璃（backdrop-filter），自成一层，浮层会被下面的面板盖住：开着时把整条顶栏提起来，低于对话框与菜单（49、50）。 */
 .kc-topbar:has(.kc-estop-pop) {
   position: relative;
-  z-index: 40;
+  z-index: var(--kc-z-topbar-pop);
 }
 .kc-estop-pop {
   position: fixed;

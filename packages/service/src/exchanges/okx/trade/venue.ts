@@ -294,8 +294,6 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     const legs = lookup.legsOf(order.id)
     return lookup.clientId((legs[0] ?? order).id)
   }
-  /** 单独挂回的那一项止盈止损（oco）里领头的那张：它有自己的算法单，要自己核实。 */
-  const isOcoLeader = (order: Order): boolean => order.exchangeOrderId === `bracket:${order.id}:oco`
   const childrenOf = (order: Order): Order[] =>
     lookup.liveOrders(order.accountId).filter((item) => item.exchangeOrderId === `bracket:${order.id}`)
 
@@ -523,11 +521,22 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
   const unanswered = createUnanswered({
     // 几个账户可能环境不同，取长的
     landsMs: Math.max(OKX_RULES.demo.landsMs, OKX_RULES.live.landsMs),
-    pending: () =>
-      lookup.unverified().filter((order) => {
+    pending: () => {
+      const all = lookup.unverified()
+      const ids = new Set(all.map((order) => order.id))
+      const seenGroups = new Set<string>()
+      return all.filter((order) => {
         const account = lookup.account(order.accountId)
-        return account !== undefined && identityOf(account) !== null && (!isAlgoChild(order) || isOcoLeader(order))
-      }),
+        if (!account || identityOf(account) === null) return false
+        if (!isAlgoChild(order)) return true
+        // 入场父单本身也在待核实时由父单统一核实；父单已结束（附属止盈止损）或独立 OCO 组按分组号去重核实
+        if (order.parentId && ids.has(order.parentId)) return false
+        const groupKey = order.exchangeOrderId!
+        if (seenGroups.has(groupKey)) return false
+        seenGroups.add(groupKey)
+        return true
+      })
+    },
     async ask(order) {
       const account = lookup.account(order.accountId)
       const checked = account ? usable(account) : null
@@ -535,10 +544,12 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       const meta = metaOf(account, order.instrument)
       if (meta === 'loading' || meta === null) return 'unknown'
       if (nativeMethod(order)) return reconcileParent(checked.session.rest, order, meta, false)
-      // 条件单在 OKX 里是算法单，按 algoClOrdId 查（GET /trade/order-algo），不在普通委托里（#1702）
+      // 条件单和括号/OCO 止盈止损在 OKX 里都是算法单，按 algoClOrdId 查（GET /trade/order-algo），不在普通委托里（#1702）
       const found =
-        isStandaloneStop(order) || isOcoLeader(order)
-          ? await checked.session.rest.algoOrder({ algoClOrdId: lookup.clientId(order.id) })
+        isStandaloneStop(order) || isAlgoChild(order)
+          ? await checked.session.rest.algoOrder({
+              algoClOrdId: isAlgoChild(order) ? pairClientId(order) : lookup.clientId(order.id),
+            })
           : await checked.session.rest.order({ instId: meta.instId, clOrdId: lookup.clientId(order.id) })
       if (found.kind !== 'ok') return 'unknown'
       const booked = lookup.order(order.id) ?? order
@@ -547,7 +558,8 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       if ('algoId' in found.data) {
         const { state } = found.data
         const group = groupOf(booked)
-        emit({ orders: group.map((item) => algoState(item, state, now())), settled: group.map((item) => item.id) })
+        const active = group.filter((item) => item.state === 'working' || item.state === 'partial')
+        emit({ orders: active.map((item) => algoState(item, state, now())), settled: group.map((item) => item.id) })
       } else {
         if (order.slice) {
           if (!Object.hasOwn(STATE, found.data.state)) return 'unknown'
@@ -574,7 +586,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     },
   })
   /** 跟着这张一起有结果的：括号单的子单、一对里的另一张。 */
-  const groupOf = (order: Order) => [order, ...(isOcoLeader(order) ? siblingsOf(order) : childrenOf(order))]
+  const groupOf = (order: Order) => [order, ...(isAlgoChild(order) ? siblingsOf(order) : childrenOf(order))]
 
   /**
    * 核实出来的条件单状态：等触发（live、pause）与已触发（effective，触发后的那张单的成交与状态走 orders 频道、按 algoClOrdId 认领，这里不重复写）
@@ -1383,6 +1395,9 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     onPrice: (listener) => {
       priceListeners.add(listener)
       return () => void priceListeners.delete(listener)
+    },
+    verify: () => {
+      if (!disposed) unanswered.verify()
     },
     onUpdate: (listener) => {
       listeners.add(listener)

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* 「一行一条当天带子、上面一根能拖的时间刻度」的共用外观（DayScrub.tsx、day-tape.ts；用它的有 SealHoldView、BoardRelayView，#3124）。颜色只用 token。
+/* 「一行一条当天带子、上面一根能拖的时间刻度」的共用外观（DayScrub.tsx、day-tape.ts；用它的有 BoardRelayView，#3124）。颜色只用 token。
    列：名称、带子、几列定宽的数（--dt-tail）。带子吃剩下的宽；时间刻度、游标跟行用同一套列（.kc-dt-cols），所以上下对得齐。 */
 
 .kc-dt {
@@ -254,7 +254,7 @@
   gap: var(--space-1);
   min-width: 0;
 }
-.kc-dt-name > span:first-child {
+.kc-dt-name > span:first-of-type {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -310,6 +310,12 @@
 @container (max-width: 560px) {
   .kc-dt-tick:nth-of-type(2),
   .kc-dt-tick:nth-of-type(4) {
+    display: none;
+  }
+}
+/* 更窄：中午那个也收起，不然三个时刻首尾相接。 */
+@container (max-width: 360px) {
+  .kc-dt-tick:nth-of-type(3) {
     display: none;
   }
 }

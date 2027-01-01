@@ -112,16 +112,16 @@ export function ReadError({
   if (outcome.code === 'no_connection')
     return (
       <p className="kc-run-note-inline is-warn" role="alert">
-        <Trans>还没有填 k-atana 文件夹：先在账户里加「策略引擎」连接。</Trans>
+        <Trans>还没有填 k-atana 文件夹，先在账户里加「策略引擎」连接</Trans>
       </p>
     )
   return (
     <div className="kc-run-note-inline is-warn" role="alert">
       <p>
         {outcome.code === 'unsupported' && grid ? (
-          <Trans>这个版本的 k-atana 还没有参数扫描记录命令，更新 k-atana 后再看。</Trans>
+          <Trans>这个版本的 k-atana 还没有参数扫描记录命令，请更新 k-atana 后再看</Trans>
         ) : outcome.code === 'unsupported' ? (
-          <Trans>这个版本的 k-atana 还没有回测记录命令，更新 k-atana 后再看。</Trans>
+          <Trans>这个版本的 k-atana 还没有回测记录命令，请更新 k-atana 后再看</Trans>
         ) : (
           <Trans>没读到回测记录：</Trans>
         )}

@@ -1,0 +1,161 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# 前端自动检查（#3739）：跑 pnpm sweep:panels，说明见 docs/contributing/testing.md「前端自动检查」。
+# - PR：只查改动影响到的面板，冒出基线和主线都没有的新问题、白屏或没测到就红。一个任务跑完，不占排队的名额。
+# - 每天：主线全量，收紧 autocheck-baseline 分支上的基线，更新同一张票里的根因清单；有基线外的新问题就红。
+# - 推到 autocheck/**：全量但什么都不写，用来试改动过的检查。
+# 用 ubuntu-latest 不用自建机器：fork 的 PR 也能跑。基线只有每天那次能写，PR 的令牌是只读的。
+# 镜像版本跟 @playwright/test 一致（同 ci.yml），字体也因此固定：在别的系统上跑，压字、出界的结果会有出入。
+name: Autocheck
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    # 只改文档不会改到面板，引擎和依赖也不用装。
+    paths-ignore: ['**/*.md', 'docs/**']
+  schedule:
+    - cron: '43 19 * * *' # 北京时间 03:43
+  workflow_dispatch:
+  push:
+    branches: ['autocheck/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: autocheck-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  SWEEP_WORKERS: 4
+
+jobs:
+  # A 股面板要用 Rust 写的数据引擎，没有它面板上只有一句「没有引擎」的报错。跟 ci.yml 一样编一次（有缓存）传给后面；镜像里没有 Rust，单独一个任务。
+  engine:
+    name: Data engine for the sweep
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: ./.github/actions/data-engine
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sweep-engine
+          path: packages/data-engine/native/*.node
+          retention-days: 7
+          if-no-files-found: error
+
+  changed:
+    name: Affected panels
+    needs: engine
+    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+    steps:
+      - &checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - &pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm-${{ github.repository_id }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ strategy.job-index || 0 }}
+      - &node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - &install
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE" && bash scripts/ci/pnpm-install.sh
+        env:
+          GIT_CONFIG_COUNT: ${{ secrets.KATANAUI_TOKEN && 1 || 0 }}
+          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.KATANAUI_TOKEN }}@github.com/XartLab/KatanaUI.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/XartLab/KatanaUI
+      - &engine
+        uses: actions/download-artifact@v8
+        with:
+          name: sweep-engine
+          path: packages/data-engine/native
+      # 检出的是 PR 合进主线后的提交，它的第一个父提交就是主线：两者的差正好是这个 PR 的改动。
+      - run: pnpm sweep:panels --changed HEAD^1
+      - if: ${{ !cancelled() }}
+        run: cat test-results/panel-sweep/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: autocheck
+          path: test-results/panel-sweep/
+          retention-days: 7
+
+  shard:
+    name: Full sweep ${{ matrix.shard }}/4
+    needs: engine
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
+      - *engine
+      - run: pnpm sweep:panels --shard ${{ matrix.shard }}/4 --no-report
+      # 有面板没跑完时这一步是红的；结果照样交上去，由汇总写明是哪几个。
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: sweep-${{ matrix.shard }}
+          path: test-results/panel-sweep/
+          retention-days: 7
+
+  report:
+    name: Root causes
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+    needs: shard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: sweep-[0-9]
+          path: shards
+      - name: Merge shards and compare with the baseline
+        id: report
+        continue-on-error: true
+        run: |
+          git fetch -q --depth=1 origin autocheck-baseline
+          mkdir known
+          for f in baseline latest inventory; do git show "FETCH_HEAD:$f.json" > "known/$f.json"; done
+          node scripts/sweep/report.mjs shards/sweep-1 shards/sweep-2 shards/sweep-3 shards/sweep-4 --mode daily --out merged --known known
+      - run: cat merged/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: merged
+          path: merged/
+          retention-days: 30
+      - name: Tighten the baseline and update the issue
+        if: ${{ github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/sweep/publish.mjs merged "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+      - if: ${{ steps.report.outcome == 'failure' }}
+        run: exit 1

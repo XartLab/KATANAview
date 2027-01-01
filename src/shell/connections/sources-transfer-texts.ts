@@ -43,7 +43,7 @@ export function readFailureText(reason: ReadFailure, extra: { version?: number; 
     case 'empty':
       return t`文件是空的`
     case 'tooLarge':
-      return t`文件太大：ZIP 最多 4 MiB，单个 .yaml 最多 1 MiB`
+      return t`文件太大（ZIP ≤4 MiB，.yaml ≤1 MiB）`
     case 'notZip':
       return t`认不出这个文件：要 .zip 或 .yaml`
     case 'backup':
@@ -53,7 +53,7 @@ export function readFailureText(reason: ReadFailure, extra: { version?: number; 
     case 'version':
       return t`配置包的版本是 ${extra.version ?? '?'}，这一版只认 1`
     case 'tooMany':
-      return t`包里有 ${extra.count ?? '?'} 份配置，一次最多 ${MAX_SOURCES} 份，请分开打包`
+      return t`包里 ${extra.count ?? '?'} 份，最多 ${MAX_SOURCES} 份，请分开打包`
     default:
       return t`包里没有数据源配置（.yaml）`
   }

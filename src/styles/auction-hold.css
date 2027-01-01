@@ -11,7 +11,8 @@
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
-  min-height: 0;
+  /* 不缩到比件的最小高还矮：放不下时整格滚动，件不许盖住下面的说明。 */
+  min-height: 300px;
 }
 .kc-ah {
   display: flex;
@@ -232,6 +233,7 @@
   }
   .kc-an-slot:has(.kc-ah) {
     flex: 0 0 100%;
+    min-height: 0;
   }
   .kc-ah-bars {
     height: 72px;

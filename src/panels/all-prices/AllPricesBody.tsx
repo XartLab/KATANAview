@@ -18,6 +18,7 @@ import { MenuEntries } from '../kit/toolbar/MenuEntries'
 import type { PaintHandle } from '../kit/paint/paint-client'
 import { PaintSurface } from '../kit/paint/PaintSurface'
 import { missingReason } from '../kit/market/missing-reason'
+import { PanelErrorState } from '../kit/PanelErrorState'
 import { PanelState } from '../kit/PanelState'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import { SymbolState } from '../kit/symbol/SymbolState'
@@ -53,9 +54,9 @@ const hint = (key: SortKey, symbols: UnitSymbols): string => {
     case 'trades':
       return t`笔数：这段时间在这一档成交了几笔`
     case 'bid':
-      return t`主动卖：这段时间在这一档打在买价上的成交量，不是买一的挂单量。${unit}`
+      return t`主动卖：这段时间在这一档打在买价上的成交量，不是买一的挂单量${unit}`
     case 'ask':
-      return t`主动买：这段时间在这一档打在卖价上的成交量，不是卖一的挂单量。${unit}`
+      return t`主动买：这段时间在这一档打在卖价上的成交量，不是卖一的挂单量${unit}`
     case 'delta':
       return t`Delta = 主动买 − 主动卖，正数带 +。${unit}`
   }
@@ -80,7 +81,7 @@ export function AllPricesBody({ ctx }: { ctx: PanelContext }) {
     const why = missingReason(source, 'volumeAtPrice')
     return (
       <PanelState tag={t`不支持`} title={t`这个数据源不提供按价位汇总的成交`}>
-        <p>{t`All Prices 要数据源算好一段时间里每个价位的成交，不拿 K 线去凑。`}</p>
+        <p>{t`All Prices 要数据源算好一段时间里每个价位的成交，不拿 K 线去凑`}</p>
         {why && <p>{why}</p>}
       </PanelState>
     )
@@ -309,13 +310,17 @@ function AllPricesTable({
                 title={String(settings.customStart ?? '').trim() ? t`自定义时段写错了` : t`还没填自定义时段`}
                 actions={<Button onClick={() => ctx.openSettings('data')}>{t`填写起止…`}</Button>}
               >
-                <p>{t`起止按显示时区（${zoneName}）写成 2026-10-08 或 2026-10-08 13:05，起要早于止；止留空是到现在。`}</p>
+                <p>{t`按时区 ${zoneName} 写 2026-10-08/2026-10-08 13:05，起<止，止空为现在`}</p>
               </PanelState>
             )}
             {status.state === 'error' && (
-              <PanelState tag={t`出错`} title={t`没取到汇总`} actions={<Button onClick={retry}>{t`重试`}</Button>}>
-                <p>{status.message}</p>
-              </PanelState>
+              <PanelErrorState
+                tag={t`出错`}
+                title={t`没取到汇总`}
+                detail={status.message}
+                retryLabel={t`重试`}
+                onRetry={retry}
+              />
             )}
           </PaintSurface>
         </div>

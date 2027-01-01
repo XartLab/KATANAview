@@ -130,10 +130,11 @@ const push = (engine: FakeEngine, rows: Row[]) => {
   )
 }
 
-const test = base.extend<{ engine: FakeEngine; fleet: keyof typeof FLEETS }>({
+const test = base.extend<{ engine: FakeEngine; fleet: keyof typeof FLEETS; rows: Row[] }>({
   fleet: ['calm', { option: true }],
-  engine: async ({ fleet }, use) => {
-    const rows = FLEETS[fleet]
+  // 用例可以改它（少一个策略、换一条线），下一帧就推出去；各用例一份，互不影响。
+  rows: async ({ fleet }, use) => use(FLEETS[fleet].map((row) => ({ ...row }))),
+  engine: async ({ rows }, use) => {
     const engine = await startFakeEngine()
     push(engine, rows)
     // 真引擎每 0.5 秒推一帧；价的时间要跟着走，不然持仓的价会被当成过期。
@@ -364,3 +365,66 @@ for (const width of [575, 301])
     expect(await problems()).toEqual({ overlap: false, outside: [], wide: false })
     await shot(page, `fleet-${width}-open`)
   })
+
+// #3670：指针下的行没了、鼠标没动，浏览器不报「离开」；这两处以前就一直当还指着它。
+test('run-center-fleet：指着的策略没了，表放开先后，碰线的照常排上来', async ({
+  page,
+  engine: _engine,
+  rig: _rig,
+  rows,
+}) => {
+  test.setTimeout(150_000)
+  await page.setViewportSize({ width: 1600, height: 1300 })
+  await openApp(page)
+  await openRunCenter(page)
+  const all = page.locator('.kc-run [data-instance]')
+  const last = (await all.last().getAttribute('data-instance'))!
+  await all.last().hover()
+  rows.splice(
+    rows.findIndex((row) => row.id === last),
+    1,
+  )
+  await expect(page.locator(`.kc-run [data-instance="${last}"]`)).toHaveCount(0)
+  // 鼠标还停在原处，那里已经不是表了。
+  rows.find((row) => row.id === 'quiet-doge')!.line = ['100', '0', '-99']
+  await expect(all.nth(1)).toHaveAttribute('data-instance', 'quiet-doge', { timeout: 10_000 })
+})
+
+test('run-center-fleet：指着的拒单被新的挤掉，图上的十字线收起', async ({ page, engine, rig: _rig }) => {
+  test.setTimeout(150_000)
+  await page.setViewportSize({ width: 1600, height: 1000 })
+  await openApp(page)
+  const center = await openRunCenter(page)
+  const reject = (n: number) =>
+    engine.send({
+      v: 2,
+      type: 'order.submit',
+      instance_id: 'mid-eth',
+      client_order_id: `c-${n}`,
+      instrument: 'NONE-USDT-SWAP.OKX',
+      side: 'buy',
+      order_type: 'market',
+      qty: '1',
+      reduce_only: false,
+    })
+  // 服务只留最近 50 条：填满以后再来一条，最早的那条就没了。
+  for (let n = 0; n < 50; n += 1) reject(n)
+  const rejects = page.locator('.kc-run-reject')
+  await expect(rejects).toHaveCount(50, { timeout: 20_000 })
+  await center.getByRole('button', { name: /联动/ }).first().click()
+  await page.getByRole('menuitemcheckbox', { name: '组内同步：十字线' }).click()
+  await page.keyboard.press('Escape')
+  await expect(center.getByText('把运行中心和一张图表联动')).toHaveCount(0)
+  // 当成另一个窗口里的图来听：十字线对到哪、收没收。
+  await page.evaluate(() => {
+    const heard = window as unknown as { crosshair?: unknown }
+    new BroadcastChannel('katana.console.link').onmessage = ({ data }) => {
+      if (data?.message?.type === 'crosshair') heard.crosshair = data.message.at
+    }
+  })
+  const crosshair = () => page.evaluate(() => (window as unknown as { crosshair?: unknown }).crosshair)
+  await rejects.last().hover()
+  await expect.poll(crosshair).toMatchObject({ symbol: 'NONEUSDT-PERP.OKX' })
+  reject(100)
+  await expect.poll(crosshair, { timeout: 10_000 }).toBeNull()
+})

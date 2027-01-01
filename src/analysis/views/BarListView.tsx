@@ -35,7 +35,12 @@ export function BarListView({
   onRow?: (row: TableRow) => void
   rowLabel?: (row: TableRow) => string
 }) {
-  if (items.length === 0) return <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
+  if (items.length === 0)
+    return (
+      <p className="kc-an-table-reason">
+        <ReasonText reason={reason} />
+      </p>
+    )
   const scale = columnScale(
     items.map((item) => ({ value: item.value })),
     'value',

@@ -58,7 +58,7 @@ export function InboxBody() {
       <div className="kc-inbox">
         {inbox.failed ? (
           <PanelState title={t`没有连上本机服务`}>
-            <p>{t`收件箱存在本机服务里：用桌面版，或用 pnpm dev:all 起的界面与服务。`}</p>
+            <p>{t`收件箱在本机服务里，要用桌面版或运行 pnpm dev:all 启动的界面和服务`}</p>
           </PanelState>
         ) : (
           <PanelState title={t`正在读收件箱`} />

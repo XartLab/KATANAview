@@ -84,7 +84,7 @@ export type FieldSpec =
       valid?: (entry: string) => boolean
       max?: number
     })
-  | (FieldBase & { type: 'text'; default: string; maxLength?: number; placeholder?: Text })
+  | (FieldBase & { type: 'text'; default: string; maxLength?: number | null; placeholder?: Text })
   | (FieldBase & { type: 'color'; default: string })
 
 export type ColumnSpec = {

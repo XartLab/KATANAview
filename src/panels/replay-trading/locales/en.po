@@ -108,7 +108,7 @@ msgid "仓位"
 msgstr "Positions"
 
 #: src/panels/replay-trading/ReplayResultDialog.tsx
-msgid "你退出了回放。这次回放交易还留着：下次继续回放时，账户和挂单会接回来。"
+msgid "你退出了回放，这次回放交易还留着，下次继续回放时账户和挂单会接回来"
 msgstr "You left the replay. This replay session is kept: when you resume replay, the account and working orders come back."
 
 #: src/panels/replay-trading/SetupForm.tsx
@@ -135,7 +135,7 @@ msgid "先在图表上开始回放，再继续"
 msgstr "Start a replay on the chart first, then continue"
 
 #: src/panels/replay-trading/SetupForm.tsx
-msgid "先设好账户，再在图表上播放。设置只在开始时生效，开了以后账户就固定了。"
+msgid "先把账户设好，再在图表上播放；设置只在开始时生效，开了以后账户就固定了"
 msgstr "Set up the account first, then play on the chart. Settings only apply at the start; once opened, the account is fixed."
 
 #: src/panels/replay-trading/replay-trading-view.ts
@@ -149,7 +149,7 @@ msgstr "Off: price must trade through the limit (conservative)"
 
 #: src/panels/replay-trading/spec.tsx
 msgctxt "tooltip"
-msgid "关（默认）：价格穿过限价才成交，只碰到不成交，宁可少成交也不高估。开：碰到限价就成交"
+msgid "关（默认）：价格穿过限价才成交，只碰到不成交，宁可少成交也不高估；开：碰到限价就成交"
 msgstr "Off (default): price must trade through the limit; touching it does not fill, so fewer fills rather than overstated results. On: touching the limit fills"
 
 #: src/panels/replay-trading/ReplayResultDialog.tsx
@@ -185,12 +185,12 @@ msgstr "Max drawdown ÷ initial capital (denominator to be confirmed); none when
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
-msgid "最大回撤：已平盈亏的累计曲线上，从高点到之后低点的最大跌幅（金额，不含浮动）；小字是占初始资金的比例"
-msgstr "Max drawdown: largest drop from a peak to a later trough on the cumulative realized P&L curve (amount, excludes floating P&L); the small text is its share of initial capital"
+msgid "最大回撤：已平盈亏累计曲线上高点到后面低点的最大跌幅（金额，不含浮动）；小字是占初始资金的比例"
+msgstr ""
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
-msgid "最大回撤：每日定版净值（含浮动）从高点到之后低点的最大跌幅，跟下面净值对基准同一份；小字是比例，峰值从初始资金算起"
+msgid "最大回撤：每日定版净值（含浮动盈亏）从高点到低点最大跌幅；小字是比例，峰值从初始资金算起"
 msgstr "Max drawdown: the largest drop of daily settled NAV (including floating P&L) from a peak to a later low, the same series as NAV vs benchmark below; the small text is the ratio, with the peak starting at the starting cash"
 
 #: src/panels/replay-trading/replay-trading-view.ts
@@ -327,12 +327,12 @@ msgid "在交易日志里打开"
 msgstr "Open in journal"
 
 #: src/panels/replay-trading/ReplayTradingBody.tsx
-msgid "在图表上按回放按钮，点一根 K 线作为起点；回到这里设好初始资金和佣金，就可以边回放边下单。成交都记进交易日志（来源：回放），可以复盘。"
-msgstr "Press the replay button on the chart and pick a bar as the start. Come back here to set initial capital and commission, then trade while replaying. Executions are recorded in the Journal (source: replay) for review."
+msgid "在图表上按回放，点一根 K 线作起点；回这里设初始资金和佣金即可下单。成交记入交易日志（来源：回放）。"
+msgstr ""
 
 #: src/panels/replay-trading/spec.tsx
 msgctxt "tooltip"
-msgid "夏普 = 日盈亏的平均 ÷ 标准差 × √年化天数。股票、期货一年约 252 个交易日；加密货币全年交易，可设 365。跟交易日志的同名设置是两份"
+msgid "夏普：日均盈亏÷标准差×√天数；股期约 252 天，加密可设 365 天；与日志设置是两份"
 msgstr "Sharpe = mean daily P&L ÷ standard deviation × √annualization days. Stocks and futures have about 252 trading days a year; crypto trades all year, so 365 fits. Separate from the same-named setting in the Journal."
 
 #: src/panels/replay-trading/replay-trading-view.ts
@@ -415,17 +415,17 @@ msgstr "Closed trades: one close matched with one open counts as one trade; a po
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
-msgid "已平净盈亏，按笔（空仓到空仓）：回到空仓的那几笔的盈亏合计，已扣同币种手续费；还没回到空仓的那一笔里已平掉的部分不算，在下面的回合表里；小字是占初始资金的比例"
-msgstr "Closed net P&L, counted flat to flat: the P&L of trades that returned to flat, after same-currency fees; partial closes inside a trade that has not returned to flat are not included and appear in the round-trip table below; the small text is the ratio to starting cash"
-
-#: src/panels/replay-trading/replay-trading-view.ts
-msgctxt "tooltip"
 msgid "已平净盈亏：已平仓的盈亏合计，已扣同币种手续费；小字是占初始资金的比例"
 msgstr "Realized net P&L: total P&L of closed trades, after commission in the same currency; the small text is its share of initial capital"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
-msgid "已平盈亏的累计曲线上，从高点到之后低点的最大跌幅（金额，不含浮动）"
+msgid "已平净盈亏（按笔，空仓到空仓），扣同币种手续费；未回空仓部分见回合表，小字占初始资金比例"
+msgstr "Closed net P&L, counted flat to flat: the P&L of trades that returned to flat, after same-currency fees; partial closes inside a trade that has not returned to flat are not included and appear in the round-trip table below; the small text is the ratio to starting cash"
+
+#: src/panels/replay-trading/replay-trading-view.ts
+msgctxt "tooltip"
+msgid "已平盈亏累计曲线上高点到后面低点的最大跌幅（金额，不含浮动）"
 msgstr "Largest drop from a peak to a later trough on the cumulative realized P&L curve (amount, excludes floating P&L)"
 
 #: src/panels/replay-trading/SetupForm.tsx
@@ -501,7 +501,7 @@ msgid "平掉现有仓位并反向开同样数量"
 msgstr "Close the current position and open the same quantity in the opposite direction"
 
 #: src/panels/replay-trading/TradesPage.tsx
-msgid "开仓以后再平掉，就有一笔。开着的仓位在上面的概览里看浮动盈亏。"
+msgid "开仓以后再平掉，才会有一笔；开着的仓位在上面的概览里看浮动盈亏"
 msgstr "Open a position and close it to get a trade. Open positions show floating P&L in the overview above."
 
 #: src/panels/replay-trading/SetupForm.tsx
@@ -510,7 +510,7 @@ msgstr "Start replay trading"
 
 #: src/panels/replay-trading/spec.tsx
 msgctxt "tooltip"
-msgid "开始回放交易时记进账户的起始资金，币种是品种的计价币。0 是不设：报告里就没有权益和收益率"
+msgid "开始回放交易时记进账户的起始资金，币种是品种的计价币；0 是不设，报告里就没有权益和收益率"
 msgstr "Starting capital recorded to the account when replay trading starts; the currency is the instrument's quote currency. 0 means not set: the report then has no equity or return rate. TradingView default: to be confirmed"
 
 #: src/panels/replay-trading/replay-trading-view.ts
@@ -626,9 +626,13 @@ msgstr "Not set"
 msgid "未设初始资金"
 msgstr "Initial capital not set"
 
+#: src/panels/replay-trading/SetupForm.tsx
+msgid "本回放没有可用逐笔，成交按 K 线估算，与真实成交有出入，账户和成交标「按 K 线估算」"
+msgstr "This part of the replay has no trades to fill against. Fills are estimated from bars and will differ from real ones; the account and its fills are marked \"Estimated from bars\"."
+
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
-msgid "权益：最新的净值点（初始资金 + 全部已实现盈亏 − 手续费 + 持仓按回放最新价的浮动盈亏），跟下面净值对基准同一份"
+msgid "权益：最新净值点，即初始资金加已实现盈亏减手续费，加上持仓按回放最新价算的浮动盈亏"
 msgstr "Equity: the latest NAV point (starting cash + all realized P&L − fees + floating P&L at the latest replay price), the same series as NAV vs benchmark below"
 
 #: src/panels/replay-trading/replay-trading-view.ts
@@ -638,7 +642,7 @@ msgstr "Equity: initial capital + realized net P&L + floating P&L"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
-msgid "权益：初始资金 + 已平净盈亏；浮动盈亏是仓位按回放到的最新价算的盈亏，还没落袋，没有仓位时写 0"
+msgid "权益等于初始资金加已平净盈亏；浮动盈亏是持仓按回放最新价算的，还没落袋，没有仓位时写 0"
 msgstr "Equity: initial capital + realized net P&L; floating P&L is the position P&L at the latest replay price, not yet realized; written as 0 with no position"
 
 #: src/panels/replay-trading/replay-trading-view.ts
@@ -699,7 +703,7 @@ msgstr "Profit factor"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
-msgid "盈亏比：盈利笔合计 ÷ 亏损笔合计的绝对值；没有亏损单时除数是 0，不写数"
+msgid "盈亏比：盈利笔合计除以亏损笔合计的绝对值；没有亏损单时除数是 0，不写数字"
 msgstr "Profit factor: total of winning trades ÷ absolute total of losing trades; with no losing trades the divisor is 0 and no number is shown"
 
 #: src/panels/replay-trading/replay-trading-view.ts
@@ -776,11 +780,6 @@ msgstr "Win rate"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
-msgid "胜率，按笔（空仓到空仓）：盈利笔数 ÷ 总笔数；按回合的胜率在回合表头"
-msgstr "Win rate, counted flat to flat: winning trades ÷ all trades; the per-round win rate is in the round-trip header"
-
-#: src/panels/replay-trading/replay-trading-view.ts
-msgctxt "tooltip"
 msgid "胜率：盈利笔数 ÷ 总笔数"
 msgstr "Win rate: winning trades ÷ total trades"
 
@@ -788,6 +787,11 @@ msgstr "Win rate: winning trades ÷ total trades"
 msgctxt "tooltip"
 msgid "胜率：盈利笔数 ÷ 总笔数；小字是多头、空头各自的胜率"
 msgstr "Win rate: winning trades ÷ total trades; the small text is the long and short win rates"
+
+#: src/panels/replay-trading/replay-trading-view.ts
+msgctxt "tooltip"
+msgid "胜率（按笔，空仓到空仓）：盈利笔数除以总笔数；按回合算的胜率在回合表头"
+msgstr "Win rate, counted flat to flat: winning trades ÷ all trades; the per-round win rate is in the round-trip header"
 
 #: src/panels/replay-trading/spec.tsx
 msgid "账户（下次开始回放交易时生效）"
@@ -815,16 +819,12 @@ msgstr "No closed trades yet"
 msgid "还没有平仓的成交"
 msgstr "No closed trades yet"
 
-#: src/panels/replay-trading/SetupForm.tsx
-msgid "这一段回放没有能用来撮合的逐笔，成交会按 K 线估算，和真实成交会有出入；账户和成交都会标「按 K 线估算」。"
-msgstr "This part of the replay has no trades to fill against. Fills are estimated from bars and will differ from real ones; the account and its fills are marked \"Estimated from bars\"."
-
 #: src/panels/replay-trading/ReplayResultDialog.tsx
 msgid "这次回放交易已经结束，挂单已撤。"
 msgstr "This replay trade has ended; working orders were cancelled."
 
 #: src/panels/replay-trading/ReplayResultDialog.tsx
-msgid "这次回放交易的成交结果；可以在交易日志里打开，或删掉这次记录。"
+msgid "这次回放交易的成交结果，可以在交易日志里打开，或删掉这次记录"
 msgstr "Results of this replay trade. Open it in the Journal, or delete this record."
 
 #: src/panels/replay-trading/replay-trading-view.ts

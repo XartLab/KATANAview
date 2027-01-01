@@ -75,7 +75,7 @@ export function ConnectionsDialog({
         }}
       >
         <DialogDescription bare className="kc-visually-hidden">
-          <Trans>管理连接（行情和交易账户）和连到界面的 Agent，改动即时生效。</Trans>
+          <Trans>管理行情、账户与 Agent 连接</Trans>
         </DialogDescription>
         <ConnectionsBody
           initial={page ?? 'connections'}

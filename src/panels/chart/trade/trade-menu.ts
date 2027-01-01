@@ -20,6 +20,7 @@ import { instanceTraceIds } from './instance-trades'
 import type { MenuEntry, PanelContext } from '../../kit/types'
 import { rescaledHint } from '../appearance/adjust-mode'
 import { qtyText } from '../../kit/order/order-qty'
+import { cancelOrders } from '../../ledger-tables/cancel-orders'
 import { closeLine, placeAt, tradeQty, type TradeScope } from './trade-actions'
 import { confirmThen, notionalOf } from '../../kit/order/confirm-rule'
 import { priceAtTicks, ticksFrom } from '../../kit/order/order-ticket-offset'
@@ -252,13 +253,13 @@ export function orderTicketEntry(
 
 /**
  * 撤一批挂单的三项（照 ATAS Chart Trader 的 Cancel Bids / Cancel Asks / Cancel All，#1732 F7）：这个账户这个品种上的买单、卖单、全部。
- * 没有那一方向的挂单就灰着。直接发（撤单不加确认，同委托线的 ✕）。
+ * 没有那一方向的挂单就灰着。撤到止损时先确认（cancel-orders.ts），只撤普通挂单直接发。
  */
 export function cancelGroupEntries(
-  execution: ExecutionClient,
+  host: PanelHost,
+  ctx: PanelContext,
   scope: TradeScope,
   live: readonly Order[],
-  note: (result: Promise<ExecutionResult>) => void,
 ): MenuEntry[] {
   const mine = live.filter((order) => order.instrument === scope.instrument && isLive(order))
   const item = (label: string, side: 'buy' | 'sell' | null): MenuEntry => {
@@ -268,7 +269,7 @@ export function cancelGroupEntries(
       label,
       disabled: count === 0,
       hint: count === 0 ? t`没有挂单` : undefined,
-      onSelect: () => note(execution.cancelAll(scope.accountId, scope.instrument, side ? { side } : {})),
+      onSelect: () => cancelOrders(host, ctx, scope, side ? { side } : {}),
     }
   }
   return [item(t`撤全部买单`, 'buy'), item(t`撤全部卖单`, 'sell'), item(t`撤全部挂单`, null)]
@@ -336,7 +337,7 @@ export function tradeLineEntries(host: PanelHost, ctx: PanelContext, hit: string
   if (!target || !scope) return null
   const orders = host.ledger.queryAll({ kind: 'orders', account: scope.accountId }) as Order[]
   const note = (result: Parameters<typeof noteResult>[1]) => void noteResult(ctx.instance.id, result)
-  const cancels = cancelGroupEntries(host.execution, scope, orders, note)
+  const cancels = cancelGroupEntries(host, ctx, scope, orders)
   if (target.kind === 'order') {
     const order = orders.find((item) => item.id === target.orderId)
     const leg = order ? exitLegOf(order) : null

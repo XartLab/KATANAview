@@ -66,7 +66,7 @@ export function WebPageView({
       ) : target.refuses ? (
         <WebPageNote
           title={t`${target.host} 不让别的网站嵌它的页面`}
-          reason={t`对方的响应头只许它自己的域名嵌（frame-ancestors），格子里只会是浏览器的错误页。到浏览器里看：`}
+          reason={t`响应头只许自己域名嵌（frame-ancestors），格子里只有错误页，到浏览器看：`}
         >
           <a className={buttonClass({ variant: 'primary', size: 'sm' })} href={target.url} {...EXTERNAL_LINK}>
             <ExternalLink aria-hidden="true" />

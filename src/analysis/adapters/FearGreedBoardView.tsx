@@ -228,7 +228,7 @@ export function FearGreedBoardView({
         <section className="kc-an-fg-section is-trend" aria-label={t`逐日走势`}>
           <h4 className="kc-an-fg-title">
             {t`逐日走势`}
-            <span>{t`近 ${series.length} 个交易日 · 虚线是校准样本不足的日子 · 点一天翻到那天`}</span>
+            <span>{t`近 ${series.length} 个交易日 · 虚线表示校准样本不足 · 点一天翻到那天`}</span>
           </h4>
           {series.some((day) => day.score !== null) ? (
             <FearGreedTrend series={series} onPick={onPick} tip={tip} />
@@ -306,9 +306,7 @@ export function FearGreedBoardView({
               })}
             </tbody>
           </table>
-          <p className="kc-an-fg-foot">
-            {t`分位 50 是近一年的中位；贡献 = (分位 − 50) ÷ 进合成的项数，各项相加再加 50 就是读数。没数或样本不足的成分不进合成，不当 0 也不当中性。`}
-          </p>
+          <p className="kc-an-fg-foot">{t`分位 50 是近一年的中位；贡献等于（分位减 50）除以项数，各项相加再加 50 就是读数`}</p>
         </section>
       </div>
     </div>

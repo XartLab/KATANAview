@@ -2,6 +2,7 @@
 import { TABLE_ROW_PX, useTableDensity, type TableDensity } from './density'
 import { useInBoardCell } from './board-cell'
 import { useRowEnter } from './use-row-enter'
+import { cutSections, useRowBudget } from './use-row-budget'
 import { useTableRoom } from './use-table-room'
 import { revealRow, tableSymbols, useRowSequence } from './row-sequence'
 import { fitColumns, type NameShrink } from './fit-columns'
@@ -45,6 +46,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react'
+import { flushSync } from 'react-dom'
 import { formatDate } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { datasetZone, type DisplayZone } from '../../time/zone'
@@ -55,10 +57,11 @@ import type { Problem } from '../../i18n/problem'
 import { boardOf } from '../cn-pieces'
 import { formatValue, plainText, type Stale } from '../format'
 import { sameTheme } from '@katanaview/market/cn-themes'
-import { useBoardFocus, useRelated } from './board-focus'
+import { useBoardFocus, useBoardStock, useRelated } from './board-focus'
 import { useSymbolTheme } from './theme-icon'
+import { StockLogo } from './StockLogo'
 import { ThemeIcon } from './ThemeIcon'
-import { columnScale, ruleFor, type CellPick, type TableColumn, type TableRow } from '../table-rows'
+import { columnScale, ruleFor, type CellPick, type TableColumn, type TagPick, type TableRow } from '../table-rows'
 
 /** 表里的一节：表格是一节（按日分组时每天一节），分组列表每组两节（正常的、淡的）。 */
 export type TableSection = {
@@ -114,6 +117,7 @@ function gridColumns(
   labels: CnLabels,
   topicOf: ((symbol: string) => string | undefined) | null,
   fit: ChipFit = FULL_CHIPS,
+  tags?: TagPick,
 ): GridColumn<Item>[] {
   const ranks = columnPriorities(columns)
   const build = (column: TableColumn): GridColumn<Item> => {
@@ -136,7 +140,7 @@ function gridColumns(
         </button>
       )
     }
-    const market = cnItemColumn<Item>(column, labels, linked, pick, fit) ?? poolItemColumn<Item>(column)
+    const market = cnItemColumn<Item>(column, labels, linked, pick, fit, tags) ?? poolItemColumn<Item>(column)
     if (market) return market
     if (column.item === 'symbol')
       // 品种圆标加名称（#2477，照 TradingView 的成分表：每只票前一个圆标，2026-11-30 读板块页）：有徽标来源（LogoProvider）时是徽标，
@@ -151,13 +155,13 @@ function gridColumns(
           const symbol = plainText(item.row[column.codeKey ?? 'symbol'])
           const [code, venue] = symbol.split('.')
           if (!name) return '—'
-          // 看板里（盘前盘中盘后）：题材的图标比名称首字有用；没有题材也没有行业的（指数、外盘）不画。
+          // 看板里（盘前盘中盘后）：有公司 logo 就画，没有时题材的图标比名称首字有用；指数、外盘不画。
           const topic = topicOf?.(symbol) ?? plainText(item.row.industry ?? '')
           return (
             <span className="kc-an-symbol">
               {/* 圆标是装饰：名称就在旁边，读屏不念两遍。 */}
               {topicOf ? (
-                topic && <ThemeIcon name={topic} size={13} />
+                <StockLogo symbol={symbol}>{topic && <ThemeIcon name={topic} size={13} />}</StockLogo>
               ) : column.mark !== false ? (
                 <span className="kc-an-symbol-mark" aria-hidden="true">
                   <SymbolMark symbol={code || undefined} venue={venue} name={name} size="sm" />
@@ -567,6 +571,7 @@ export function DataTable({
   symbolOf,
   actions,
   pick,
+  tags,
   className,
   headOnly,
   exchangeZone,
@@ -590,6 +595,8 @@ export function DataTable({
   symbolOf?: (row: TableRow) => string | undefined
   actions?: SymbolRowActions
   pick?: CellPick
+  /** 信号徽标能点（只看这一类）。 */
+  tags?: TagPick
   className?: string
   /** 只画表头：加载态先画真表头，骨架占它下面的行区（#1234）。 */
   headOnly?: boolean
@@ -668,8 +675,8 @@ export function DataTable({
         .filter((column) => column.item === 'centerBar')
         .map((column) => [column.key, columnScale(all, column.key)]),
     )
-    return gridColumns(columns, scales, pick, zone, cn, labels, topicOf)
-  }, [key, scalesKey, pick, zone, cn, labels, topicOf])
+    return gridColumns(columns, scales, pick, zone, cn, labels, topicOf, FULL_CHIPS, tags)
+  }, [key, scalesKey, pick, zone, cn, labels, topicOf, tags])
   const items = all.map((row, index): Item => ({ index, row, muted: false }))
   const sortable = onSortChange !== undefined
   // 条形列的小条画不画：看板窄格里 board.css 把它藏起来，同一档把 --kc-an-bars 设成 none，这里读它（420 只写在样式表一处）。
@@ -688,7 +695,7 @@ export function DataTable({
         .filter((column) => column.item === 'centerBar')
         .map((column) => [column.key, columnScale(all, column.key)]),
     )
-    return gridColumns(columns, scales, pick, zone, cn, labels, topicOf, chips)
+    return gridColumns(columns, scales, pick, zone, cn, labels, topicOf, chips, tags)
   }, [base, full, chips.seats, chips.stocks])
   /* oxlint-enable react-hooks/exhaustive-deps */
   // 看板选中了题材时，有关的票在每一节里排前面，其余变暗跟在后面（#3124）；一行都不去掉。
@@ -699,12 +706,24 @@ export function DataTable({
   }))
   // 看板的格子里一行一个板块时，点一行是选这个板块（再点取消），选中了把别的行变暗；表里没有选中的那个就不变暗（#3124）。
   const focus = useBoardFocus()
-  // 只有一节的长表在看板格子里收到格子剩下的高（use-table-room.ts）；几节叠着的（按板数、按日分组）照旧由格子滚。
+  // 只有一节的长表在看板格子里收到格子剩下的高（use-table-room.ts）；几节叠着的（按板数、按日分组）由格子滚，滚到哪挂到哪（use-row-budget.ts）。
   const only = ordered.length === 1 ? ordered[0] : undefined
   const fullHeight = Math.max(120, (only?.rows.length ?? 0) * TABLE_ROW_PX[density] + 40)
   const room = useTableRoom(wrap, fullHeight, inBoard && !fill && only !== undefined)
-  /** 要找的行滚在外面、没挂着：先把表滚到它那儿，下一帧虚拟列表就把它挂上。几节叠着的表行都挂着，不用找。 */
+  const rowOf = (symbol: string) =>
+    wrap.current?.querySelector<HTMLElement>(`.k-grid-row[data-symbol="${CSS.escape(symbol)}"]`) ?? null
+  const stacked = inBoard && !fill && only === undefined
+  const { budget, all: mountAll } = useRowBudget(wrap, TABLE_ROW_PX[density], stacked)
+  /** 要找的行滚在外面、没挂着：先把表滚到它那儿，下一帧虚拟列表就把它挂上。几节叠着的表全挂上再滚过去。 */
   const bringIn = (symbol: string) => {
+    if (stacked && budget !== Number.POSITIVE_INFINITY) {
+      mountAll()
+      requestAnimationFrame(() => {
+        const row = rowOf(symbol) ?? wrap.current?.querySelector<HTMLElement>('.k-grid-row.is-opened')
+        if (row) revealRow(row)
+      })
+      return
+    }
     const at = only?.rows.findIndex((row) => symbolOf?.(row) === symbol) ?? -1
     const scroller = wrap.current?.querySelector<HTMLElement>('.k-grid-scroll')
     if (at < 0 || !scroller) return
@@ -719,8 +738,6 @@ export function DataTable({
     bringIn,
   )
   // 个股预览（#2985，宿主接了才有）：行尾的预览钮、右键菜单、双击行、行上按空格；关掉后最后看的那一行滚进视野并拿到焦点。
-  const rowOf = (symbol: string) =>
-    wrap.current?.querySelector<HTMLElement>(`.k-grid-row[data-symbol="${CSS.escape(symbol)}"]`) ?? null
   const canPreview = preview !== undefined && symbolOf !== undefined
   // 关掉预览时最后看的那只：那一行标成选中（DataGrid 的选中底色），滚进视野，焦点回到表上；点了别的行就清掉。
   // DataGrid 的选择是它自己管的（没有受控的 cursor），所以这一行的选中由这里经 rowProps 画，键盘所在的行不跟过去（应在 KatanaUI 加受控 cursor）。
@@ -765,10 +782,13 @@ export function DataTable({
           onRow(row)
         }
       : undefined
+  // 看板里「当前选中」只有一只：右栏那只。各表都跟它，不按自己最后点过的那行。
+  const stock = useBoardStock()
+  const marked = stock ?? current
   const isOpened = opened
     ? (item: Item) => opened(item.row)
-    : current !== null && symbolOf
-      ? (item: Item) => symbolOf(item.row) === current
+    : marked !== null && symbolOf
+      ? (item: Item) => symbolOf(item.row) === marked
       : undefined
   // 表的可用宽：量外面这层（各节的表与它同宽）；调用方给了 containerWidth（单测、服务端渲染）就用它。
   const [measured, setMeasured] = useState(0)
@@ -814,7 +834,12 @@ export function DataTable({
     fixed: i === 0 && className !== 'kc-an-grouped',
     align: column.format && column.format !== 'text' ? 'end' : 'start',
   }))
-  if (columns.length === 0) return <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
+  if (columns.length === 0)
+    return (
+      <p className="kc-an-table-reason">
+        <ReasonText reason={reason} />
+      </p>
+    )
   const rowProps = (item: Item): GridRowProps => ({
     ...(focus
       ? {
@@ -826,7 +851,7 @@ export function DataTable({
         ? { 'aria-label': rowLabel(item.row) }
         : {}),
     ...related.mark(item.row),
-    ...(canPreview && symbolOf?.(item.row) ? { 'data-symbol': symbolOf(item.row) } : {}),
+    ...(symbolOf?.(item.row) ? { 'data-symbol': symbolOf(item.row) } : {}),
     ...(item.muted || (dimmed && !focused(item.row)) || (returned !== null && symbolOf?.(item.row) === returned)
       ? {
           className: [
@@ -838,12 +863,13 @@ export function DataTable({
         }
       : {}),
   })
-  const visible = ordered
+  const { shown: visible, rest } = cutSections(ordered, budget)
   const empty0 = ordered.every((section) => section.rows.length === 0 && !section.title)
   return (
     <DataGridHostProvider value={gridHost}>
       <div
         ref={wrap}
+        data-follow={(stock !== null && symbolOf !== undefined) || undefined}
         className={`kc-an-table-wrap ${className ?? ''}`}
         // fill：撑满父级的 flex 列，表在剩下的高里自己滚（DataGrid 不 fit 时撑满它的父级）。
         style={
@@ -851,6 +877,10 @@ export function DataTable({
             ? { display: 'flex', flex: '1 1 auto', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }
             : undefined
         }
+        // 用键盘进到表里就全挂上：方向键、End 要走得到最后一行。
+        onFocus={stacked ? (event) => event.target.matches(':focus-visible') && mountAll() : undefined}
+        // 先用鼠标点了一行、再按键：焦点早就在表里，不会再报一次。赶在表自己处理这个键之前同步挂全，End 才到得了底。
+        onKeyDownCapture={stacked && budget !== Number.POSITIVE_INFINITY ? () => flushSync(mountAll) : undefined}
         onDoubleClick={canPreview ? (event) => previewFrom(event.target) : undefined}
         onKeyDown={
           canPreview
@@ -884,7 +914,7 @@ export function DataTable({
             />
             {!headOnly && (
               <p className={`kc-an-table-reason${reason ? ' is-unavailable' : ''}`}>
-                {reason ? <ReasonText reason={reason} /> : empty || '—'}
+                {!reason && empty ? empty : <ReasonText reason={reason} />}
               </p>
             )}
           </>
@@ -916,7 +946,7 @@ export function DataTable({
                   containerWidth={containerWidth}
                   interactive={open !== undefined}
                   onOpen={open ? (item) => open(item.row) : undefined}
-                  isOpened={isOpened}
+                  rowState={{ isOpened: isOpened }}
                   rowProps={rowProps}
                   onCursorChange={() => setReturned(null)}
                   rowActions={
@@ -969,6 +999,7 @@ export function DataTable({
             </Fragment>
           )
         })}
+        {rest > 0 && <div aria-hidden="true" style={{ height: rest * TABLE_ROW_PX[density] }} />}
       </div>
     </DataGridHostProvider>
   )

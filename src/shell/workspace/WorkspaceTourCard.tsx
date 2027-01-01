@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { SignalMotion } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { Button } from '../../ui/Button'
 import { TOUR_STEPS } from './workspace-tour'
@@ -27,9 +28,12 @@ export function WorkspaceTourCard({
   return (
     <div className="kc-tour">
       {/* 换步时读屏念出第几步与标题：焦点一直在「下一步」上，按钮名字不变，不通告就听不出换了（WAI-ARIA live region，polite 不打断）。 */}
-      <div aria-live="polite" aria-atomic="true">
-        <p className="kc-tour-count">{t`第 ${position} 步，共 ${count} 步`}</p>
-        <h2 className="kc-tour-title">{i18n._(current.title)}</h2>
+      <div className="kc-tour-heading">
+        <div aria-live="polite" aria-atomic="true">
+          <p className="kc-tour-count">{t`第 ${position} 步，共 ${count} 步`}</p>
+          <h2 className="kc-tour-title">{i18n._(current.title)}</h2>
+        </div>
+        <SignalMotion variant={current.signal} />
       </div>
       <ul className="kc-tour-points">
         {current.points.map((point) => (

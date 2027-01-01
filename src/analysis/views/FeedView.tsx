@@ -98,7 +98,12 @@ export function FeedView({
     scope,
     '.is-opened',
   )
-  if (rows.length === 0) return <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
+  if (rows.length === 0)
+    return (
+      <p className="kc-an-table-reason">
+        <ReasonText reason={reason} />
+      </p>
+    )
   return (
     <ol className={`kc-an-feed${fields.source ? ' has-source' : ''}`} ref={scope}>
       {missing.length > 0 && <li className="kc-an-feed-missing">{t`${missing.join(t`、`)}暂时没取到`}</li>}
@@ -155,7 +160,11 @@ export function FeedView({
             {fields.source && <span className="kc-an-feed-source">{from.join(' · ')}</span>}
             <span className="kc-an-feed-type">{typeLabels?.[type] ?? type}</span>
             {value && <span className={`kc-an-feed-value${value.tone ? ` is-${value.tone}` : ''}`}>{value.text}</span>}
-            {detail && <span className="kc-an-feed-detail">{detail}</span>}
+            {detail && (
+              <span className="kc-an-feed-detail" title={detail}>
+                {detail}
+              </span>
+            )}
           </li>
         )
       })}

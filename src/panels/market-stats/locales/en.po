@@ -16,7 +16,7 @@ msgid "{label}：{0} {1}，{2} {3}"
 msgstr "{label}: {0} {1}, {2} {3}"
 
 #: src/panels/market-stats/MarketStatsBody.tsx
-msgid "{symbol} 市场统计：最近 15 分钟每 10 秒的成交笔数、订单簿深度与主动买卖成交额，指着图看某一刻"
+msgid "{symbol} 市场统计：近 15 分钟每 10 秒成交笔数、订单簿深度、主动买卖成交额，在图中看某刻"
 msgstr "{symbol} Market stats: trades per 10 seconds over the last 15 minutes, order book depth and aggressive buy/sell value; hover the chart for a moment"
 
 #: src/panels/market-stats/MarketStatsBody.tsx
@@ -94,6 +94,10 @@ msgstr "Book depth · ±{reach}%"
 #: src/panels/market-stats/MarketStatsBody.tsx
 msgid "订单簿深度 · ±{reach}% · 从打开起"
 msgstr "Book depth · ±{reach}% · since opened"
+
+#: src/panels/market-stats/ShareBar.tsx
+msgid "还没有数据"
+msgstr ""
 
 #: src/panels/market-stats/MarketStatsBody.tsx
 msgid "这个数据源不提供逐笔或订单簿"

@@ -81,7 +81,7 @@ const fields: FieldSpec[] = [
     tab: 'colors',
     type: 'color',
     default: '',
-    tip: msg({ message: '「单笔高亮」范围里的成交那一行的底色；留空用主题的 POC 色', context: 'tooltip' }),
+    tip: msg({ message: '「单笔高亮」范围里成交那一行的底色，留空时用主题的 POC 色', context: 'tooltip' }),
   },
   ...tableTextFields,
   ...tableNumberFields,
@@ -140,7 +140,7 @@ const fields: FieldSpec[] = [
     default: 0,
     min: 0,
     max: 1_000_000_000,
-    tip: msg({ message: '打开累计成交时，合成后的量小于它的不显示；按数量单位（美元或币）', context: 'tooltip' }),
+    tip: msg({ message: '打开累计成交时，合成后的量小于它的不显示，按美元或币计算', context: 'tooltip' }),
   },
   {
     key: 'cumulativeMax',
@@ -151,7 +151,7 @@ const fields: FieldSpec[] = [
     min: 0,
     max: 1_000_000_000,
     tip: msg({
-      message: '打开累计成交时，合成后的量大于它的不显示；0 不设上限；按数量单位（美元或币）',
+      message: '打开累计成交时，合成后的量大于它的不显示；0 不设上限，按美元或币计算',
       context: 'tooltip',
     }),
   },
@@ -164,7 +164,7 @@ const fields: FieldSpec[] = [
     min: 0,
     max: 1_000_000_000,
     tip: msg({
-      message: '不累计时，量在范围里的单笔成交加底色；0 关掉；按数量单位（美元或币）',
+      message: '不累计时，范围内的单笔成交量会加底色；0 关掉，按美元或币计算',
       context: 'tooltip',
     }),
   },
@@ -212,7 +212,7 @@ const fields: FieldSpec[] = [
     type: 'bool',
     default: true,
     tip: msg({
-      message: '成交带最上面钉两行：当前卖一、买一的价格与挂单量，颜色跟买卖色；数据源没有订单簿时不显示',
+      message: '成交带最上面钉两行：当前卖一、买一的价格和挂单量，颜色跟买卖色；数据源没有订单簿时不显示',
       context: 'tooltip',
     }),
   },
@@ -248,7 +248,7 @@ const fields: FieldSpec[] = [
     min: 0,
     max: 1_000_000_000,
     tip: msg({
-      message: '主动卖吃的是买一：成交时买一的挂单量低于它的不显示；按币；0 不过滤',
+      message: '主动卖吃的是买一：成交时买一挂单量低于它的不显示，按币算，0 不过滤',
       context: 'tooltip',
     }),
   },
@@ -261,7 +261,7 @@ const fields: FieldSpec[] = [
     min: 0,
     max: 1_000_000_000,
     tip: msg({
-      message: '主动买吃的是卖一：成交时卖一的挂单量低于它的不显示；按币；0 不过滤',
+      message: '主动买吃的是卖一：成交时卖一挂单量低于它的不显示，按币算，0 不过滤',
       context: 'tooltip',
     }),
   },

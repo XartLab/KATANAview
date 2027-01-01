@@ -78,7 +78,7 @@ export function parseBackup(text: string): ParsedBackup {
       ok: false,
       message: /*i18n*/ {
         id: 'ledger.backup.formatMismatch',
-        message: '备份的格式版本是 {version}，这份代码读 {LEDGER_FORMAT}；请用写出它的那一版导入，不做迁移',
+        message: '备份的格式版本是 {version}，代码只读 {LEDGER_FORMAT}；请用写出它的那一版导入，不做迁移',
         values: { version: value.version, LEDGER_FORMAT },
       },
     }
@@ -174,7 +174,7 @@ export function parseBackup(text: string): ParsedBackup {
       !num(r.updatedAt)
     )
       return fail(
-        /*i18n*/ { id: 'ledger.backup.badReview', message: 'tripReviews 里有不合法的复盘（缺 id，或账户对不上）' },
+        /*i18n*/ { id: 'ledger.backup.badReview', message: 'tripReviews 里有不合法的复盘：缺 id，或账户对不上' },
       )
     const dup = seen('tripReviews', r.id)
     if (dup) return fail(dup)
@@ -273,15 +273,16 @@ export function parseBackup(text: string): ParsedBackup {
       return fail(
         /*i18n*/ {
           id: 'ledger.backup.badOrderRefs',
-          message: 'orders 里的订单 {id} 的 by、intentId、clientId 不合法',
+          message: 'orders 里订单 {id} 的 by、intentId、clientId 不合法',
           values: { id: String(o.id) },
         },
       )
   }
+  const cashflowKeys = new Set<string>()
   for (const c of records.cashflows as unknown as Record<string, unknown>[]) {
     const bad = common(c, 'cashflows')
     if (bad) return fail(bad)
-    if (!str(c.currency) || !dec(c.amount) || !num(c.time))
+    if (!str(c.currency) || !dec(c.amount) || !num(c.time) || (c.dedupeKey != null && !str(c.dedupeKey)))
       return fail(
         /*i18n*/ {
           id: 'ledger.backup.badCashflow',
@@ -289,6 +290,18 @@ export function parseBackup(text: string): ParsedBackup {
           values: { id: String(c.id) },
         },
       )
+    if (typeof c.dedupeKey === 'string') {
+      const key = `${String(c.accountId)}\u0000${c.dedupeKey}`
+      if (cashflowKeys.has(key))
+        return fail(
+          /*i18n*/ {
+            id: 'ledger.backup.badCashflow',
+            message: 'cashflows 里有不合法的流水：{id}',
+            values: { id: String(c.id) },
+          },
+        )
+      cashflowKeys.add(key)
+    }
   }
   for (const i of records.intents as unknown as Record<string, unknown>[]) {
     const bad = common(i, 'intents')

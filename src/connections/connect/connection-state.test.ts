@@ -80,7 +80,7 @@ describe('连接的状态机', () => {
     )
     expect(channels.market.status).toMatchObject({ kind: 'error', category: 'network' })
     expect(channels.market.detail).toBe(
-      'connect ECONNREFUSED 127.0.0.1:9：连不上 OKX 的行情。检查网络，被限制访问的网络要走代理；通了以后点「测试」重试，不用重新填任何东西。',
+      'connect ECONNREFUSED 127.0.0.1:9：连不上 OKX 行情，检查网络。受限网络要走代理；通后点「测试」重试，不用重新填写',
     )
   })
 

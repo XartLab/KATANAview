@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { followPalette } from '../kit/market/follow-palette'
+import { followTheme } from '../kit/market/follow-theme'
 import { useLingui } from '@lingui/react/macro'
 import { pricePrecision } from '@katanaview/market/rules'
 import { useContext, useState } from 'react'
@@ -10,6 +10,7 @@ import { priceDecimals, resolveGrouping } from '../kit/toolbar/grouping'
 import { PaintSurface } from '../kit/paint/PaintSurface'
 import { missingReason } from '../kit/market/missing-reason'
 import { BookVenues } from '../kit/market/book-venues'
+import { PanelErrorState } from '../kit/PanelErrorState'
 import { PanelState } from '../kit/PanelState'
 import { ChangeSymbolButton } from '../kit/ChangeSymbolButton'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
@@ -93,7 +94,7 @@ function DeltaLadder({
     covered: true,
   })
   const grouping = resolveGrouping(tick, price, Number(settings.grouping))
-  const colors = followPalette(settings)
+  const colors = followTheme(settings)
   const view = (element: HTMLElement): BookDeltaView => ({
     liveOnly,
     shared: settings.deltaScope === 'shared',
@@ -113,9 +114,9 @@ function DeltaLadder({
   if (!status.ready) overlay = <PanelState tag={t`加载中`} title={t`正在等订单簿`} />
   else if (status.history === 'error')
     overlay = (
-      <PanelState tag={t`出错`} title={t`没要到订单簿历史，过一会儿再要`}>
+      <PanelErrorState tag={t`出错`} title={t`没要到订单簿历史，过一会儿再要`}>
         <p>{status.message && textOf(status.message)}</p>
-      </PanelState>
+      </PanelErrorState>
     )
   else if (status.history === 'missing')
     overlay = (
@@ -151,7 +152,7 @@ function DeltaLadder({
       )}
       {status.history === 'ready' && !status.covered && !status.empty && (
         <div className="kc-canvas-table-status" role="status">
-          {t`时段起点的订单簿没铺到现价附近，淡色的价位变没变不知道；选短一点的时段看看。`}
+          {t`开始时订单簿没铺到现价附近，淡色价位变没变不知道，选个短一点的时段试试`}
         </div>
       )}
       <PaintSurface
@@ -173,7 +174,7 @@ function DeltaLadder({
         }}
         className="kc-book-delta-rows"
         canvasClassName="kc-book-delta-canvas"
-        label={t`${symbol} 订单簿 Delta：每个价位的挂单比时段起点多了还是少了；点一行看它逐段的变化，滚轮看远处的价位`}
+        label={t`${symbol} 订单簿 Delta：每个价位挂单比开始时多了还是少了，点一行看分段变化，滚轮看远处价位`}
         title={status.live ? undefined : t({ message: '实时订单簿未连上', context: 'tooltip' })}
       >
         {overlay}

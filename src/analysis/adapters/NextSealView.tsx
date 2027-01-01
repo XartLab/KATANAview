@@ -28,6 +28,7 @@ import { useSize } from './use-size'
 import { labelWidth } from './label-width'
 import '../../styles/board-rotation.css'
 import '../../styles/next-seal.css'
+import { hoverProps } from '../../ui/hover-props'
 
 // 「明日连板概率」（#3124）：横着是几点封的，竖着是封单占流通多少；拖框的角，图、名单和过去一年的比例一起变。
 // 搬自 XartLab/design-pipeline examples/a-share-board 的「盘后 · 明天轮到谁」，板块换成票，次数换成一年的涨停池。
@@ -302,7 +303,7 @@ export function NextSealView(props: NextSealProps) {
                       y={height - (row + 1) * cellH}
                       width={cellW}
                       height={cellH}
-                      fillOpacity={Math.min(0.5, chance * 0.6)}
+                      opacity={Math.min(0.5, chance * 0.6)}
                     />
                   ))}
                   <path className="kc-ns-line" d={`M${cellW} 0V${height}`} />
@@ -405,8 +406,10 @@ export function NextSealView(props: NextSealProps) {
                     data-hover={stock.code === hover || undefined}
                     style={{ left: x, top: y }}
                     onPointerDown={(event) => event.stopPropagation()}
-                    onPointerEnter={() => setHover(stock.code)}
-                    onPointerLeave={() => setHover(null)}
+                    {...hoverProps(
+                      () => setHover(stock.code),
+                      () => setHover(null),
+                    )}
                     onClick={() => props.onStock?.(stock.code)}
                   />
                 ))}
@@ -439,8 +442,10 @@ export function NextSealView(props: NextSealProps) {
               className="kc-ns-item"
               title={[stock.name, ...stock.topics].join(' · ')}
               data-hover={stock.code === hover || undefined}
-              onPointerEnter={() => setHover(stock.code)}
-              onPointerLeave={() => setHover(null)}
+              {...hoverProps(
+                () => setHover(stock.code),
+                () => setHover(null),
+              )}
               onClick={() => props.onStock?.(stock.code)}
             >
               <b>{stock.name}</b>

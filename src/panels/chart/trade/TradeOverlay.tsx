@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import type { ChartApi } from '@katanaview/chart'
-import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
-import { dec, type Order, type Trade, type Trip } from '@katanaview/ledger'
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef } from 'react'
+import { dec, type Ledger, type Order, type Trade, type Trip } from '@katanaview/ledger'
 import type { ExecutionResult } from '../../../execution/client'
 import type { PanelContext } from '../../kit/types'
 import { useReplay } from '../../../connections/sources/data-sources'
@@ -121,8 +121,17 @@ export function TradeOverlay({
   const tradable = new Set(
     accounts.filter((a) => a.source !== 'replay' && host.execution.tradable(a)).map((account) => account.id),
   )
-  const orders = scope ? (host.ledger.queryAll({ kind: 'orders', account: scope.accountId }) as Order[]) : []
-  const trades = scope ? (host.ledger.queryAll({ kind: 'trades', account: scope.accountId }) as Trade[]) : []
+  // 台账跟着版本读，不在每次渲染里读：成交密的时候一秒重画几十次，每次把委托和成交整份拷一遍会卡住页面（#3570）。
+  const scopeId = scope?.accountId
+  const { orders, trades } = useLedgerRead(
+    useCallback(
+      (ledger: Ledger) => ({
+        orders: scopeId ? (ledger.queryAll({ kind: 'orders', account: scopeId }) as Order[]) : [],
+        trades: scopeId ? (ledger.queryAll({ kind: 'trades', account: scopeId }) as Trade[]) : [],
+      }),
+      [scopeId],
+    ),
+  )
   const heldRow = scope
     ? (positionRows.find(
         (row) => row.accountId === scope.accountId && row.instrument === symbol && !dec(row.qty).isZero(),
@@ -162,16 +171,24 @@ export function TradeOverlay({
     focusedTrip?.symbol === symbol && focusedTrip.reviewKey === instance?.reviewKey ? focusedTrip.trip : null
   const showFills = settings.showExecutions !== false
   const labels = settings.showExecutionLabels === true
+  const atRest = !managed && !scopeId
+  const around = useLedgerRead(
+    useCallback(
+      (ledger: Ledger) => ({
+        orders: atRest ? idleOrders(ledger, symbol) : [],
+        trades:
+          atRest && showFills ? (ledger.queryAll({ kind: 'trades', instrument: symbol, limit: 5000 }) as Trade[]) : [],
+        trips: atRest && showFills ? (ledger.queryAll({ kind: 'trips', instrument: symbol }) as Trip[]) : [],
+      }),
+      [atRest, showFills, symbol],
+    ),
+  )
   const accountPlan =
     managed || scope
       ? null
       : idleTradePlan({
           accounts,
-          orders: idleOrders(host.ledger, symbol),
-          trades: showFills
-            ? (host.ledger.queryAll({ kind: 'trades', instrument: symbol, limit: 5000 }) as Trade[])
-            : [],
-          trips: showFills ? (host.ledger.queryAll({ kind: 'trips', instrument: symbol }) as Trip[]) : [],
+          ...around,
           instrument: symbol,
           account: tradesAccount,
           simulation,

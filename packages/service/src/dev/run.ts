@@ -93,6 +93,7 @@ import { bitAdapter } from '../exchanges/bit/market.ts'
 import { createAlpacaManager } from '../exchanges/alpaca/manager.ts'
 import { createQmtConnectionAdmin } from '../exchanges/qmt/admin.ts'
 import { createQmtManager, type QmtManager } from '../exchanges/qmt/manager.ts'
+import { createPublicQuotes } from '../exchanges/qmt/public-quotes.ts'
 import { qmtVenueFactories } from '../exchanges/qmt/venue.ts'
 import { startFakeQmtBridge, type FakeQmtBridge } from './fake-qmt-bridge.ts'
 import { accountsOf } from '../monitor/accounts.ts'
@@ -518,7 +519,12 @@ async function main() {
                 venues: [
                   ...(okxVenue ? [okxVenue] : []),
                   ...(binance ? [binanceAccounts.venue] : []),
-                  ...(qmt ? qmtVenueFactories(qmt, qmtNow ? { now: qmtNow } : {}) : []),
+                  ...(qmt
+                    ? qmtVenueFactories(qmt, {
+                        ...(qmtNow ? { now: qmtNow } : {}),
+                        quotes: createPublicQuotes(() => scope.resolve(ASHARE_SOURCE_ID, scope.clock), qmtNow),
+                      })
+                    : []),
                 ],
               }
             : {}),

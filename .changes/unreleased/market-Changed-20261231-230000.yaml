@@ -1,0 +1,4 @@
+project: market
+kind: Changed
+body: "**The intraday page of the A-share board is easier to read.** Money rotation ranks outflows and inflows side by side on one scale, the limit-up ladder lists each stock with its time and order size, and the sealed-board table sorts by the pool's order amount when no five-level quotes are available. Picking a theme or a stock no longer shifts the tiles: the note sits in the tile header, the picked stock stays lit, and the drilled-down stocks keep a fixed row. These tiles look the same on every board and in standalone panels. They carry far fewer buttons, tile header buttons show on hover or keyboard focus, and double-clicking a header maximizes the tile. Switching tabs, themes and stocks is smoother: no skeleton for data that arrives at once, the tab underline slides, the stock rail fades in the new stock. A past day keeps the sealed-board tab when the pool has order amounts."
+time: 2026-12-31T23:00:00+08:00

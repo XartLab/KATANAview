@@ -72,7 +72,7 @@ export function FinBriefCard({ source, index }: { source: string; index: number 
       {parsed.ok && problems.length === 0 && (
         <p className="kc-chat-request-text">
           {placed
-            ? t`显示 ${countShown(placed)} 句，${placed.gaps.length} 句缺数，${placed.hidden.length} 句没显示。草稿不生效，到个股详情或「财务分析」的「AI 财务分析」里接受或退回。`
+            ? t`显示 ${countShown(placed)} 句，${placed.gaps.length} 句缺数，${placed.hidden.length} 句没显示；草稿不生效，要到个股详情或 AI 财务分析里接受或退回`
             : t`点「收进财务分析」才作为草稿收下；不点就只留在对话里。`}
         </p>
       )}

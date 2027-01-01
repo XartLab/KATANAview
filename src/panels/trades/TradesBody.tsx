@@ -112,7 +112,7 @@ function TradeTable({
   ]
   const foot = [
     ctx.instance.group === null
-      ? t`没联动：给交易表和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。`
+      ? t`没联动：给交易表和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开`
       : null,
     !today && rows.length >= TABLE_LIMIT ? t`${plural(TABLE_LIMIT, { other: '只显示最新的 # 笔成交。' })}` : null,
   ].filter((line) => line !== null)

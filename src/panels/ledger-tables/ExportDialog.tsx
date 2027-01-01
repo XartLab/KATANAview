@@ -18,7 +18,7 @@ export function ExportDialog({ open, onClose }: { ctx: PanelContext; open: boole
       }}
       title={t`整库导出`}
       description={t({
-        message: '把台账里的全部记录导出成一个 JSON 文件，可以在另一台电脑或重置之后导入回来。',
+        message: '把台账全部记录导出成 JSON 文件，可在另一台电脑或重置后导入回来',
         context: 'tooltip',
       })}
       width={460}
@@ -38,8 +38,7 @@ function ExportForm({ onClose }: { onClose: () => void }) {
       <div className="k-dlg-body kc-lt-form">
         <p className="kc-lt-hint">
           {t({
-            message:
-              '导出一个 JSON 文件：账户、品种规格、成交、订单、资金流水和批次，全在里面。浏览器可能清掉站点数据，隔一阵导出一份留着。',
+            message: '导出 JSON 含账户、规格、成交、订单、流水和批次，浏览器可能清数据，定期导出备份',
             context: 'tooltip',
           })}
         </p>

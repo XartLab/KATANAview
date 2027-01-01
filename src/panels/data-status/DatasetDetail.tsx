@@ -119,7 +119,7 @@ export function DatasetDetail({
         )}
         <p className="kc-data-muted">
           {hidden > 0 ? t`另有 ${hidden} 条没有列出。` : ''}
-          {t`仓库每个分区只留最近一次取数，所以这里是各分区最近一次的记录。`}
+          {t`各分区最近一次取数记录`}
         </p>
       </section>
     </div>

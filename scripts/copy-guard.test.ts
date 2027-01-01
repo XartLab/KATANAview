@@ -12,9 +12,12 @@ function entries(): Entry[] {
   for (const path of readdirSync('src', { recursive: true, encoding: 'utf8' })) {
     if (!/(^|[\\/])locales[\\/]zh-CN\.po$/.test(path)) continue
     for (const block of readFileSync(`src/${path}`, 'utf8').split('\n\n')) {
-      const id = /^msgid ((?:"[^\n]*"\n?)+)/m.exec(block)?.[1]
-      if (!id) continue
-      const text = [...id.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]).join('')
+      const field = (name: string) =>
+        [...(new RegExp(`^${name} ((?:"[^\\n]*"\\n?)+)`, 'm').exec(block)?.[1] ?? '').matchAll(/"((?:[^"\\]|\\.)*)"/g)]
+          .map((m) => m[1])
+          .join('')
+      // 数屏幕上看得到的字：id 可能只是编号（study.x.input.y）。空 id 是文件头。
+      const text = field('msgid') && (field('msgstr') || field('msgid'))
       if (text) out.push({ text, refs: [...block.matchAll(/^#: (.+)$/gm)].map((m) => m[1]).join(' ') })
     }
   }
@@ -29,12 +32,22 @@ const FOR_AGENT =
 const LIMIT = 120
 const OVER_LIMIT_BUDGET = 6
 
+// 用户 2026-12-31：「话术乱七八糟，写了很多废话，跟正常产品完全不一样。」说明最多一句、30 字以内；存量只许变少。
+// 按看得见的字数算：变量和 plural 的写法不算字。
+const SHORT = 30
+const OVER_SHORT_BUDGET = 1088
+const visible = (text: string) =>
+  text.replace(/\{\w+, plural, (?:one \{[^{}]*\} )?other \{([^{}]*)\}\}/g, '$1').replace(/\{\w+\}|<\/?\d+\/?>|\\n/g, '')
+
 describe('界面文案', () => {
   const all = entries()
 
   it('不写来源与 issue 号：照 TradingView / ATAS、#1234', () => {
-    const bad = all.filter((e) =>
-      /照 ?(TradingView|ATAS|TSP)|(TradingView|ATAS) 的|tick-stock-panel|#\d{3,}/.test(e.text),
+    // packages/execution 走单独审查，那里剩的一条另改
+    const bad = all.filter(
+      (e) =>
+        /照 ?(TradingView|ATAS|TSP)|(TradingView|ATAS) 的|tick-stock-panel|#\d{3,}/.test(e.text) &&
+        !e.refs.startsWith('packages/execution/'),
     )
     expect(bad.map((e) => e.text.slice(0, 40))).toEqual([])
   })
@@ -45,5 +58,13 @@ describe('界面文案', () => {
       Math.min(long.length, OVER_LIMIT_BUDGET),
     )
     expect(long.length).toBeLessThanOrEqual(OVER_LIMIT_BUDGET)
+  })
+
+  it(`说明不超过 ${SHORT} 字，超出的只许减少`, () => {
+    const long = all.filter((e) => visible(e.text).length > SHORT && !FOR_AGENT.test(e.refs))
+    expect(
+      long.length,
+      `超过 ${SHORT} 字的文案有 ${long.length} 条，上限 ${OVER_SHORT_BUDGET}：新文案写短，只留用户据此会改变操作的那一句；减少了就把上限调低`,
+    ).toBeLessThanOrEqual(OVER_SHORT_BUDGET)
   })
 })

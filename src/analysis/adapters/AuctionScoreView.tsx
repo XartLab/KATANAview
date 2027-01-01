@@ -47,6 +47,7 @@ import { rpsSheet, sheetCsv, sheetTsv, type RpsSheetColumn } from '../rps-model'
 import { AuctionBreakdown } from './AuctionBreakdown'
 import { AuctionRulesDialog } from './AuctionRulesDialog'
 import { cnLabelsFor } from './cn-labels'
+import { useContentWidth } from './use-size'
 import '../../styles/auction-score.css'
 
 // 「竞价评分」一格（#2762，TSP A02「追高风险标记」、复盘吧 Z92「竞价牛」）：上面四档家数（点一档只看那一档）、最低分滑块、分组 / 按分、两条规则徽记的开关与规则编辑；
@@ -132,14 +133,8 @@ export function AuctionScoreView({
     const timer = setInterval(() => setNow(Date.now()), 60_000)
     return () => clearInterval(timer)
   }, [])
-  const [width, setWidth] = useState<number | null>(null)
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
-  useEffect(() => {
-    if (!root || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry?.contentRect.width ?? 0)))
-    observer.observe(root)
-    return () => observer.disconnect()
-  }, [root])
+  const width = useContentWidth(root)
   const narrow = width !== null && width < NARROW_PX
 
   const tierName: Record<AuctionTier, string> = {
@@ -157,8 +152,8 @@ export function AuctionScoreView({
     ? { ...labels.limitStatus, status: { ...labels.limitStatus.status, auctionLimit: t`涨停` } }
     : labels.limitStatus
   const flagNote: Record<AuctionFlag, string> = {
-    highOpen: t`默认阈值是 TSP 高开标记的 5%（它按历史样本统计定的）；它的统计结论没有内置`,
-    surge: t`默认阈值出自 TSP 的竞价扫描（高开 5% 且量比 10），我们用额代量`,
+    highOpen: t`默认阈值：高开标记 5%，是按历史样本统计定的；它的统计结论没有内置`,
+    surge: t`默认阈值：高开 5% 且量比 10，我们用成交额代替成交量`,
   }
   const ruleTip = (flag: AuctionFlag, child: ReactElement) => (
     <AuctionRuleTip
@@ -241,13 +236,23 @@ export function AuctionScoreView({
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
       toggle(symbol)
+    } else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      event.preventDefault()
+      if ((event.key === 'ArrowRight') !== (open === symbol)) toggle(symbol)
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      const rows = [...(event.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[tabindex][role=row]') ?? [])]
+      const next = rows[rows.indexOf(event.currentTarget) + (event.key === 'ArrowDown' ? 1 : -1)]
+      if (next) {
+        event.preventDefault()
+        next.focus()
+      }
     }
   }
 
   const prev = model.date ? previousTradingDay(model.date, 'cn') : null
   const snapshot = model.auctionAsOf === null ? null : auctionSnapshotState(model.auctionAsOf, now, model.matched)
   const relayScored = model.scored.some((row) => row.prevStreak !== null)
-  const risk = t`风险提示：分数只是把竞价数据按可改的规则加权，没有用历史收益校准，不预示当日或次日涨跌，不构成投资建议。`
+  const risk = t`风险提示：分数按可改规则加权，未用历史收益校准，不预示当日或次日涨跌，也不构成投资建议`
   // 窄格里整句放不下：写短句（不裁字），全文在悬停里。
   const riskShort = t`风险提示：不预示涨跌，不构成投资建议。`
   const toggleFlag = (flag: AuctionFlag) =>
@@ -282,7 +287,7 @@ export function AuctionScoreView({
                 : t`基准缺，额比与接力两项没算：${problemText(model.baseReason)}`}
           </span>
         )}
-        <span className="kc-as-recipe">{t`口径：高开占涨跌幅、额比、09:20 后抢筹、昨日连板四项加权`}</span>
+        <span className="kc-as-recipe">{t`口径：高开涨跌幅、额比、09:20 后抢筹、昨日连板四项加权`}</span>
       </p>
       <p className="kc-as-risk" title={risk}>
         {narrow ? riskShort : risk}
@@ -356,7 +361,7 @@ export function AuctionScoreView({
           )}
           {model.idle.length > 0 && (
             <Tooltip label={model.idle.map((item) => item.name).join(' / ')}>
-              <span className="kc-as-idle" tabIndex={0}>
+              <span className="kc-as-idle" tabIndex={0} role="note">
                 {t`无竞价成交 ${model.idle.length}`}
               </span>
             </Tooltip>
@@ -456,7 +461,7 @@ export function AuctionScoreView({
           )}
         </div>
       </div>
-      <div className="kc-as-list" role="table" aria-label={t`竞价评分`} aria-rowcount={filtered.length + 1}>
+      <div className="kc-as-list" role="treegrid" aria-label={t`竞价评分`} aria-rowcount={filtered.length + 1}>
         <div className="kc-as-row is-head" role="row">
           <span role="columnheader" className="kc-as-c-name">
             {t`名称`}
@@ -578,6 +583,7 @@ export function AuctionScoreView({
                             <Tag
                               tone={flag === 'highOpen' ? 'warn' : 'neutral'}
                               outlined
+                              role="note"
                               className="kc-as-chip"
                               data-flag={flag}
                             >

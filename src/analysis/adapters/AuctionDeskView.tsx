@@ -30,6 +30,7 @@ import { AuctionSpark, AuctionTrailChart } from './AuctionTrailChart'
 import { useInBoardCell } from './board-cell'
 import { cnLabelsFor } from './cn-labels'
 import { TABLE_ROW_PX, useTableDensity } from './density'
+import { useContentWidth } from './use-size'
 import '../../styles/auction.css'
 
 // 「竞价」件（AuctionDesk，#2666）：上面是竞价对照卡（风向标后来怎样），中间一排筛选药丸（层级、盘面、板块，药丸上的数就是家数）与自选置顶，
@@ -78,7 +79,8 @@ export function AuctionDeskView(props: AuctionDeskProps) {
   const labels = cnLabelsFor(i18n.locale)
   const [sort, setSort] = useState<AuctionSort>({ id: 'amount', desc: true })
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set())
-  const [width, setWidth] = useState<number | null>(null)
+  const [box, setBox] = useState<HTMLDivElement | null>(null)
+  const width = useContentWidth(box)
   const narrow = width !== null && width < NARROW_PX
   const counts = useMemo(() => pillCounts(items), [items])
   const shown = useMemo(() => sortItems(filterItems(items, filters), sort, pin), [items, filters, sort, pin])
@@ -115,7 +117,7 @@ export function AuctionDeskView(props: AuctionDeskProps) {
     note === 'preOpen'
       ? t`09:30 开盘以后才有，开盘后按现价算`
       : note === 'noOpen'
-        ? t`本机服务没存到 09:25 的最终竞价，开盘价不知道，不拿更早的指示价顶；收盘定稿后按日线的开盘价补上`
+        ? t`本机没存 09:25 最终竞价，开盘价不知道，不拿更早指示价顶；收盘后按日线开盘价补`
         : note === 'pending'
           ? next
             ? t`次日还没收盘，收盘定稿后补上`
@@ -263,10 +265,7 @@ export function AuctionDeskView(props: AuctionDeskProps) {
         10,
         (item) =>
           item.late === null ? (
-            <span
-              className="kc-auc-num"
-              title={t`09:20 的成交额拿不到（没存到那份快照，或还是 0：09:25 撮合前上游不给成交额），分不出之后新增多少`}
-            >
+            <span className="kc-auc-num" title={t`09:20 的成交额拿不到（没存快照或还是 0），分不出之后新增多少`}>
               {t`判断不了`}
             </span>
           ) : (
@@ -407,15 +406,7 @@ export function AuctionDeskView(props: AuctionDeskProps) {
     )
 
   return (
-    <div
-      className={`kc-auc${narrow ? ' is-narrow' : ''}`}
-      ref={(element) => {
-        if (!element || typeof ResizeObserver === 'undefined') return
-        const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry?.contentRect.width ?? 0)))
-        observer.observe(element)
-        return () => observer.disconnect()
-      }}
-    >
+    <div className={`kc-auc${narrow ? ' is-narrow' : ''}`} ref={setBox}>
       {props.stale && <StaleNote at={props.stale.at} reason={props.stale.reason} />}
       {strip.length > 0 && <p className="kc-auc-strip">{strip.join(' · ')}</p>}
       {props.date && phase && (

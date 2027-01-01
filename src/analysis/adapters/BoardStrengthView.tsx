@@ -15,7 +15,7 @@ import { use, useMemo, useState } from 'react'
 import { UpDownContext } from './board-cell'
 import { createPortal } from 'react-dom'
 import type { Problem } from '../../i18n/problem'
-import { Loading } from '../../ui/Loading'
+import { LoadingState } from '../../ui/LoadingState'
 import { ReasonText } from '../../ui/ReasonText'
 import { useGridCountTexts } from '../../ui/grid-texts'
 import { Segmented } from '../../ui/Segmented'
@@ -143,9 +143,9 @@ export function BoardStrengthView(props: BoardStrengthViewProps) {
           <p className="kc-bs-empty is-error">{props.reason ? <ReasonText reason={props.reason} /> : '—'}</p>
         ) : (
           <div data-testid="bs-loading">
-            <Loading pending label={t`正在取板块名单`}>
+            <LoadingState pending label={t`正在取板块名单`}>
               {null}
-            </Loading>
+            </LoadingState>
           </div>
         )}
       </div>
@@ -195,9 +195,9 @@ export function BoardStrengthView(props: BoardStrengthViewProps) {
         )}
         {loadingBoards ? (
           <div data-testid="bs-loading">
-            <Loading pending label={t`正在取板块成分`}>
+            <LoadingState pending label={t`正在取板块成分`}>
               {null}
-            </Loading>
+            </LoadingState>
           </div>
         ) : (
           <>
@@ -259,7 +259,7 @@ export function BoardStrengthView(props: BoardStrengthViewProps) {
                 density={density}
                 interactive
                 onOpen={(row) => pick(row.stat.name)}
-                isOpened={(row) => row.stat.name === selected?.name}
+                rowState={{ isOpened: (row) => row.stat.name === selected?.name }}
                 rowProps={(row) => ({ 'data-board': row.stat.name })}
               />
             </section>
@@ -363,7 +363,9 @@ function PulseList({
                       data-symbol={member.symbol}
                       onClick={() => onPickSymbol?.(member.symbol)}
                     >
-                      <span className="kc-bs-chip-name">{member.name}</span>
+                      <span className="kc-bs-chip-name" title={member.name}>
+                        {member.name}
+                      </span>
                       {member.changePercent !== null && <ChangeText value={member.changePercent} />}
                     </button>
                   ))}
@@ -401,7 +403,9 @@ const MATRIX_COLUMNS: readonly GridColumn<MatrixRow>[] = [
     cell: (row) =>
       row.stat.leader ? (
         <span className="kc-bs-cell-leader">
-          <span className="kc-bs-cell-leader-name">{row.stat.leader.name}</span>
+          <span className="kc-bs-cell-leader-name" title={row.stat.leader.name}>
+            {row.stat.leader.name}
+          </span>
           <span className="kc-bs-cell-num">{score(row.stat.leader.leader.score)}</span>
         </span>
       ) : (
@@ -460,7 +464,9 @@ const MEMBER_COLUMNS: readonly GridColumn<MemberRow>[] = [
     text: (row) => row.member.name,
     cell: (row) => (
       <span className="kc-bs-cell-stock">
-        <span className="kc-bs-cell-stock-name">{row.member.name}</span>
+        <span className="kc-bs-cell-stock-name" title={row.member.name}>
+          {row.member.name}
+        </span>
         {row.member.st && <span className="k-cn-chip kc-bs-st">{row.stLabel}</span>}
         {(row.member.streak ?? 0) > 0 && <StreakBadge streak={row.member.streak} labels={row.streakLabels} />}
       </span>

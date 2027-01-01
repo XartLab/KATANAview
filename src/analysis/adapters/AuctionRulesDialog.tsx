@@ -141,7 +141,7 @@ export function AuctionRulesDialog({
                 onValueChange={(value) => set({ gapFull: value / 100 })}
               />
             </Field>
-            <Field label={t`额比满分线`} hint={t`TSP 竞价扫描的量比阈值是 10`}>
+            <Field label={t`额比满分线`} hint={t`常用 10`}>
               <NumberInput
                 size="sm"
                 width={72}
@@ -226,9 +226,7 @@ export function AuctionRulesDialog({
               </div>
             </div>
           ))}
-          <p className="kc-as-rule-hint">
-            {t`默认阈值来自 TSP（高开波动：它历史样本统计用的高开 5%；放量高开：它竞价扫描的高开 5% 且量比 10，我们用额代量）。它的统计结论没有内置。`}
-          </p>
+          <p className="kc-as-rule-hint">{t`默认阈值：高开波动 5%，放量高开 5% 且量比 10，我们用成交额代成交量`}</p>
         </section>
         <section className="kc-as-rule-section" aria-label={t`另存的规则`}>
           <h3>{t`另存的规则`}</h3>

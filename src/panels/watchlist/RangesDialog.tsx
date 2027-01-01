@@ -61,7 +61,7 @@ function RangesForm({ saved, onClose, ctx }: { saved: Ranges; onClose: () => voi
         if (!next) onClose()
       }}
       title={t`数值筛选`}
-      description={t`按范围留下品种，留空的一头不限。没有这一列数的品种在筛选开着时不显示。`}
+      description={t`按范围留下品种，留空的一头不限；没有这一列数的品种在筛选开着时不显示`}
       width={420}
       footer={
         <>

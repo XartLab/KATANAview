@@ -116,7 +116,7 @@ const expected = (page: Page) =>
 const buyPixels = (page: Page, at: { x: number; lowY: number }) =>
   page.evaluate((at) => {
     const probe = document.createElement('canvas').getContext('2d')!
-    probe.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--pnl-up').trim() || '#5bd36b'
+    probe.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--pnl-up-area').trim() || '#5bd36b'
     const hex = probe.fillStyle as string
     const rgb = [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16))
     const chart = window.panelHarness.chart()!
@@ -170,14 +170,14 @@ test('research-strategy-report', async ({ page }) => {
   test.setTimeout(90_000)
   await addStrategy(page)
   const report = page.locator('#pane2')
-  const stats = report.getByRole('group', { name: '关键指标' })
+  const stats = report.getByRole('region', { name: '关键指标' })
   await expect(stats).toBeVisible({ timeout: 45_000 })
   const want = await expected(page)
   expect(want.count, '样本里要有已平的交易').toBeGreaterThan(0)
   expect(want.thin, '成交那几根的量要够买的数量').toEqual([])
-  await expect(stats.locator('[data-stat="net"]').getByText(want.net, { exact: true })).toBeVisible()
-  await expect(stats.locator('[data-stat="winRate"]')).toContainText(`${want.wins} 胜 / ${want.losses} 负`)
-  await expect(stats.locator('[data-stat="trades"] b')).toHaveText(String(want.count))
+  await expect(stats.locator('[data-key="net"]').getByText(want.net, { exact: true })).toBeVisible()
+  await expect(stats.locator('[data-key="winRate"]')).toContainText(`${want.wins} 胜 / ${want.losses} 负`)
+  await expect(stats.locator('[data-key="trades"] .k-keystats-value')).toHaveText(String(want.count))
 
   // 已平仓和未平仓分表。没有未平仓时不显示第二张表。
   const trades = report.getByRole('button', { name: /^交易 \d+$/ })

@@ -34,7 +34,7 @@ export function SeatsCell({
   const updown = use(UpDownContext)
   const { t } = useLingui()
   // 表里那一排小块怎么读（#2663 设计评审）：颜色是买卖方向，形状是类别；写在悬停里。弹层里不再重复（点开以后「点开看」是废话，表本身分了买卖两边）。
-  const legend = t`点开看买入前五、卖出前五。小块：涨色是净买、跌色是净卖；带框的圆角小块是机构、北向，方角的是营业部。`
+  const legend = t`点开看买入前五和卖出前五：涨色是净买，跌色是净卖；圆角小块是机构和北向，方角的是营业部`
   // 「86 次 · 45%」：近三月买入上榜次数与上榜后 3 天上涨概率（口径见 wire/cn/dragon-tiger.ts）。概率取整：上游给到小数点后十几位，个位已够判断。
   const record = (chip: SeatChip) =>
     chip.times === null
@@ -60,7 +60,7 @@ export function SeatsCell({
       </PopoverTrigger>
       <PopoverContent
         data-updown={updown}
-        variant="bare"
+        appearance={{ variant: 'bare' }}
         align="end"
         className="kc-an-seat-pop k-mat-overlay"
         onClick={keep}
@@ -74,9 +74,7 @@ export function SeatsCell({
           labels={labels}
         />
         {hasRecord && (
-          <p className="kc-an-seat-pop-note">
-            {t`营业部后面的「次 · %」：近三月内这个营业部买入个股的上榜次数，以及所买个股上榜后 3 天的上涨概率（东方财富给的）。没有游资外号：没有可靠的公开来源。`}
-          </p>
+          <p className="kc-an-seat-pop-note">{t`「次 · %」：近三个月该营业部买入个股的上榜次数和上榜后 3 天上涨的概率，来自东方财富`}</p>
         )}
       </PopoverContent>
     </Popover>

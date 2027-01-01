@@ -10,7 +10,6 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Button } from '@katana-ui/react'
 import {
   DataGrid,
-  EmptyState,
   EventTimeline,
   type EventTimelineLabels,
   type GridColumn,
@@ -30,13 +29,17 @@ import {
   type Trade,
   type Trip,
 } from '@katanaview/ledger'
+import { onDemand } from '../../panels/kit/on-demand'
+import { PanelState } from '../../panels/kit/PanelState'
 import { formatDuration } from '../../panels/ledger-tables/journal-view'
 import { instrumentCode, isLiquidation, tradeSideText } from '../../panels/ledger-tables/ledger-view'
 import { formatDate, formatDateTime, formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { localZoneName } from '../../time/zone-core'
-import { TradeChart } from './TradeChart'
 import './trade-review.css'
+
+// 图表引擎按需加载，不进首屏。
+const TradeChart = onDemand(() => import('./TradeChart').then((m) => m.TradeChart))
 
 function readRows(ledger: Ledger, account: string | null) {
   // 台账把空账户当作查询全部账户，交易台未选择账户时不能发出这种查询。
@@ -311,12 +314,12 @@ export function TradeReview({ ledger, rows, accountName, connections, trip, onRe
   if (!row || !trades)
     return (
       <div className="journey-review">
-        <EmptyState
+        <PanelState
           title={accountName === null ? t`未选择交易账户` : t`${accountName}还没有已平仓交易`}
           actions={goBack}
         >
           {accountName === null ? t`请先返回看盘，选择交易账户。` : t`平仓后可在这里核对成交与费用。`}
-        </EmptyState>
+        </PanelState>
       </div>
     )
   const detail = page?.detail === true && page.id === row.trip.id
@@ -367,6 +370,7 @@ export function TradeReview({ ledger, rows, accountName, connections, trip, onRe
                 </span>
               </div>
               <TradeChart
+                when
                 symbol={row.trip.instrument}
                 tradeId={row.trip.id}
                 from={row.trip.openTime}
@@ -403,7 +407,7 @@ export function TradeReview({ ledger, rows, accountName, connections, trip, onRe
               rowId={(item) => item.trip.id}
               onOpen={open}
               restoreRow={selected?.trip.id}
-              isOpened={(item) => item === row}
+              rowState={{ isOpened: (item) => item === row }}
               density="relaxed"
               collapseColumns={false}
               stretch
@@ -420,7 +424,7 @@ export function TradeReview({ ledger, rows, accountName, connections, trip, onRe
           layout={fillLayout()}
           rows={fills}
           rowId={(fill) => fill.fillId}
-          isOpened={(fill) => detail && fill.fillId === highlight}
+          rowState={{ isOpened: (fill) => detail && fill.fillId === highlight }}
           interactive={false}
           density="relaxed"
           collapseColumns={false}
