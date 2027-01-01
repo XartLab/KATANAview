@@ -13,7 +13,6 @@ import { translateText } from '../../i18n/translate-message'
 import '../../styles/symbol-details.css'
 import { assetName } from '../../ui/AssetIcon'
 import { Badges } from '../../ui/Badges'
-import { InlineSymbolNote } from '../kit/symbol/InlineSymbolNote'
 import { KeyStats, PerformanceStrip, SymbolInfo } from '@katana-ui/react/quotes'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { usePanelHost } from '../kit/host'
@@ -49,7 +48,6 @@ import {
 } from './symbol-details-model'
 import { useDepthBook } from './use-depth'
 import { SealLine } from './SealLine'
-import { SequenceNav } from './SequenceNav'
 import { useSequencePosition } from '../kit/symbol/symbol-sequence'
 import { SymbolNews } from './SymbolNews'
 import {
@@ -92,7 +90,6 @@ export function SymbolDetailsBody({ ctx }: { ctx: PanelContext }) {
   }
   return (
     <div className="kc-sd-frame" tabIndex={-1} onKeyDown={onKeyDown}>
-      {position && <SequenceNav position={position} onGo={go} />}
       {resolved.state !== 'ready' ? (
         <SymbolState
           ctx={ctx}
@@ -118,7 +115,6 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
   // 回放里的数据源走的是历史，不算市场状态（图例同样）。
   const status = useMarketStatus(instrument, source.replay ? null : source.now)
   const delay = quoteDelayText(instrument.delaySeconds)
-  const note = useSelector(host.store, (state) => state.prefs.symbolNotes[symbol])
   // A 股（#2168）：加五档与封单；股票另有读全市场快照的关键统计与财务块（ETF、指数不在快照里），别的市场这几块不出现。
   const ashare = ASHARE_VENUES.includes(instrument.venue)
   const stock = isAshareStock(instrument)
@@ -189,7 +185,6 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
               {delay}
             </span>
           )}
-          <InlineSymbolNote key={symbol} symbol={symbol} value={note} label={t`笔记`} />
         </div>
       </div>
       <VolumeSection daily={daily} />

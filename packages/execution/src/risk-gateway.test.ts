@@ -15,7 +15,7 @@ import { T0, why } from '@katanaview/ledger/testing'
 import { createRiskStore, RISK_KEY } from './risk/store.ts'
 import type { Limit, LimitAction, LimitKind } from './risk/types.ts'
 import { createGateway } from './gateway.ts'
-import { createFakeReplayPort, rawPrint } from './test-port.ts'
+import { createFakeReplayPort, createVenueSpy, rawPrint } from './test-port.ts'
 import type { OrderRequest, VenueFactory } from './types.ts'
 import type { ExchangeIdentity, ReportedFill } from './venue-reports.ts'
 
@@ -516,6 +516,7 @@ describe('限额永远不能比分项算法松：五种缺数场景与过夜断�
     })
     await ledger.ready
     const memory = new Map<string, string>()
+    const spy = createVenueSpy()
     const liveVenue: VenueFactory = () => ({
       id: 'okx-live-test',
       source: 'live',
@@ -541,7 +542,7 @@ describe('限额永远不能比分项算法松：五种缺数场景与过夜断�
         setItem: (key, value) => void memory.set(key, value),
       },
       replay: createFakeReplayPort().port,
-      venues: [liveVenue],
+      venues: [(lookup) => spy.decorate(liveVenue(lookup))],
       specFor: (ref) => EXCHANGE_SPECS[ref] ?? null,
       newId: () => `eg${++ids}`,
       clock: utcClock,
@@ -592,8 +593,47 @@ describe('限额永远不能比分项算法松：五种缺数场景与过夜断�
       type: 'market',
       qty: '1',
     })
-    return { ledger, gateway, wall, prices, accountId, setDailyLoss, balances, fill, buyOne }
+    return { ledger, gateway, wall, prices, accountId, setDailyLoss, balances, fill, buyOne, spy }
   }
+
+  it('日亏只许减仓时，保留交易所持多 1 的外部卖出止损，即使没标只减仓', async () => {
+    const env = await setupExchange(T0 + HOUR)
+    const at = env.wall.now
+    env.gateway.reports.snapshot(OKX_LIVE, {
+      at,
+      hedge: false,
+      balances: env.balances('10000'),
+      fills: [env.fill('long', 'buy', '1', '100', at)],
+      positions: [{ instrument: EXCHANGE_PERP, qty: '1', avgPrice: '100' }],
+      orders: [
+        {
+          exchangeOrderId: 'external-stop',
+          clientId: null,
+          external: true,
+          instrument: EXCHANGE_PERP,
+          side: 'sell',
+          type: 'stop',
+          reduceOnly: false,
+          tif: 'GTC',
+          state: 'working',
+          qty: '1',
+          price: null,
+          filledQty: '0',
+          avgPrice: null,
+          createdAt: at,
+          updatedAt: at,
+        },
+      ],
+    })
+    const account = env.accountId()
+    expect(env.gateway.positions(account)).toMatchObject([{ qty: '1' }])
+    expect(live(env.ledger)).toMatchObject([{ exchangeOrderId: 'external-stop', by: 'external', type: 'stop' }])
+    env.setDailyLoss('5')
+    env.prices.set(EXCHANGE_PERP, '94')
+    env.gateway.risk.sync(account)
+    expect(env.gateway.risk.view(account)?.lock).toMatchObject({ kind: 'dailyLoss', mode: 'reduceOnly' })
+    expect(env.spy.calls.cancel).toEqual([])
+  })
 
   it('情形 1（起点晚于 0 点）：今天先亏 500 才打开软件，日亏限额 300 必须越限并拦单', async () => {
     const env = await setupExchange(T0 + 9 * HOUR)

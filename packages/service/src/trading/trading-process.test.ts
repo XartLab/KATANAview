@@ -5,12 +5,14 @@
 
 import { textOf } from '@katanaview/market/wire/message'
 import { spawn, type ChildProcess } from 'node:child_process'
+import { existsSync, rmSync, statSync } from 'node:fs'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { readHandoff } from '../handoff.ts'
+import { requestShutdown } from '../test-support.ts'
 import { connectTrading, tradingState, type TradingClient } from './test-support.ts'
 
 const ENTRY = join(dirname(fileURLToPath(import.meta.url)), '..', 'standalone.ts')
@@ -18,20 +20,22 @@ const ORIGIN = 'http://localhost:5340'
 const SIM1 = 'SIM1USDT-PERP.SIM'
 
 let root = ''
-let children: Pick<Running, 'child' | 'exited'>[] = []
-let clients: TradingClient[] = []
+const children: ServiceProcess[] = []
+const clients: TradingClient[] = []
 let counter = 0
 
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), 'katana-trading-process-'))
 })
 afterEach(async () => {
+  // 退出通知可能晚于下一条用例的启动，等待后不能再读全局 root。
+  const directory = root
+  const hung = existsSync(files().hang)
   for (const client of clients.splice(0)) client.close()
-  const running = children.splice(0)
-  for (const { child } of running) child.kill('SIGKILL')
-  // kill 只发出强杀请求；等进程退出释放 SQLite 文件，Windows 才能删除目录。
-  await Promise.all(running.map(({ exited }) => exited))
-  await rm(root, { recursive: true, force: true })
+  const results = await Promise.all(children.splice(0).map((service) => stopService(service, hung)))
+  rmSync(directory, { recursive: true, force: true })
+  const stale = results.find(Boolean)
+  if (stale) throw new Error(`服务已退出但未清理交接文件：${stale}`)
 })
 
 const files = () => ({
@@ -40,7 +44,24 @@ const files = () => ({
   hang: join(root, 'hang'),
 })
 
-type Running = { child: ChildProcess; client: TradingClient; output: () => string; exited: Promise<number | null> }
+type ServiceProcess = { child: ChildProcess; exited: Promise<number | null>; handoffFile: string }
+type Running = ServiceProcess & { client: TradingClient; output: () => string }
+
+async function stopService({ child, exited, handoffFile }: ServiceProcess, hung: boolean) {
+  const stopped = () => child.exitCode !== null || child.signalCode !== null
+  if (stopped()) return
+  // 场所卡在 Atomics.wait 或服务尚未启动时收不到关闭消息，强杀后必须等系统释放 SQLite。
+  const released = () => statSync(handoffFile, { throwIfNoEntry: false }) === undefined
+  if (hung || !child.connected || released()) {
+    child.kill('SIGKILL')
+    await exited
+    return
+  }
+  requestShutdown(child)
+  // dev/run.ts 在关库、释放监听之后才删除自己的交接文件。Windows 的 disconnect 和 exit 都可能晚到。
+  await eventually(released, (done) => done || stopped())
+  if (!released()) return handoffFile
+}
 
 /** 起一个服务进程（运行的 token 开一份落盘的交易库），连上，返回交易客户端。 */
 async function launch(): Promise<Running> {
@@ -63,10 +84,12 @@ async function launch(): Promise<Running> {
       KATANA_TEST_VENUE_LOG: log,
       KATANA_TEST_VENUE_HANG: hang,
     },
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
+    windowsHide: true,
   })
   const exited = new Promise<number | null>((resolve) => child.once('exit', resolve))
-  children.push({ child, exited })
+  const service = { child, exited, handoffFile }
+  children.push(service)
   await new Promise<void>((resolve, reject) => {
     const collect = (chunk: Buffer) => {
       output += chunk.toString('utf8')
@@ -80,7 +103,7 @@ async function launch(): Promise<Running> {
   if (!handoff) throw new Error('没有交接文件')
   const client = await connectTrading(Number(new URL(handoff.url).port), ORIGIN, handoff.token)
   clients.push(client)
-  return { child, client, output: () => output, exited }
+  return { ...service, client, output: () => output }
 }
 
 type VenueCall = { kind: 'submit' | 'restore'; id: string; side?: string }
@@ -97,7 +120,7 @@ const venueLog = async (): Promise<VenueCall[]> => {
 }
 const submitLog = async () => (await venueLog()).filter((call) => call.kind === 'submit')
 
-async function eventually<T>(read: () => Promise<T>, done: (value: T) => boolean, timeoutMs = 20_000): Promise<T> {
+async function eventually<T>(read: () => T | Promise<T>, done: (value: T) => boolean, timeoutMs = 20_000): Promise<T> {
   const deadline = Date.now() + timeoutMs
   for (;;) {
     const value = await read()

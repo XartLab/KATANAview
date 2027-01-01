@@ -6,6 +6,8 @@ import type { PanelInstance } from '../panels/kit/types'
 import {
   activeWorkspace,
   applyLayoutPreset,
+  setWidgetGroup,
+  setGroupSymbol,
   chartNeighbour,
   defaultLayout,
   emptyWorkspaceState,
@@ -229,4 +231,21 @@ describe('Tab / Shift+Tab 切当前图的顺序', () => {
     expect(chartNeighbour(hidden, 'p1', 'next')).toBe('n2')
     expect(chartNeighbour(hidden, 'n2', 'previous')).toBe('p1')
   })
+})
+
+it('双列往返保留 B 组图并继续联动，未改的副本可回收', () => {
+  const one = withLayout({
+    panes: [{ id: 'pa', widgets: [chartOf('A')], activeWidgetIndex: 0 }],
+    tree: createPresetTree('1', ['pa'])!,
+    focusedPaneId: 'pa',
+    maximizedPaneId: null,
+  })
+  const two = apply(one, '2-cols')
+  const id = layoutOf(two).panes[1].widgets[0].id
+  expect(allWidgetIds(layoutOf(apply(two, '1')))).toEqual(['A'])
+  const reduced = apply(setWidgetGroup(two, id, 'B'), '1')
+  expect(allWidgetIds(layoutOf(reduced))).toContain(id)
+  const expanded = apply(reduced, '2-cols')
+  const linked = setGroupSymbol(expanded, [expanded.activeWorkspaceId], 'B', 'sym:C')
+  expect(layoutOf(linked).panes[1].widgets[0]).toMatchObject({ id, group: 'B', symbol: 'sym:C' })
 })

@@ -6,7 +6,7 @@ import { intradayPoints } from '../../analysis/stock-rail-model'
 import { ashareUpDown } from '../../styles/appearance'
 import { usePanelHost } from '../kit/host'
 import { moveOf } from './theme-text'
-import { useBoardDataset } from './use-board-dataset'
+import { type BoardTable, useBoardDataset } from './use-board-dataset'
 
 export const MASTHEAD_INDICES = ['000001.XSHG', '399001.XSHE', '399006.XSHE'] as const
 
@@ -36,21 +36,33 @@ export function useIndexLines(tradeDate: string) {
   const quotes = useBoardDataset('cn.indices', dated)
   const minutes = useBoardDataset('cn.intraday', none)
   const updown = useSelector(usePanelHost().store, (state) => ashareUpDown(state.prefs.appearance.updownChoice))
-  return useMemo(() => {
-    const day = tradeDate || (minutes.status === 'ready' ? beijingDate(minutes.asOf) : '')
-    return MASTHEAD_INDICES.map((symbol) => {
-      const row = quotes.status === 'ready' ? quotes.rows.find((item) => item.symbol === symbol) : undefined
-      const change = typeof row?.changePercent === 'number' ? row.changePercent : null
-      const points = minutes.status === 'ready' ? intradayPoints(minutes.rows, symbol, day) : []
-      const move = moveOf(change)
-      return {
-        symbol,
-        text: change === null ? null : move.text,
-        tone: move.tone,
-        last: typeof row?.last === 'number' ? row.last.toFixed(2) : null,
-        updown,
-        ...(points.length > 0 ? indexPath(points.map((point) => point.value)) : { path: '', zero: '0' }),
-      }
-    })
-  }, [quotes, minutes, tradeDate, updown])
+  return useMemo(() => indexLines(tradeDate, quotes, minutes, updown), [quotes, minutes, tradeDate, updown])
+}
+
+export function indexLines(
+  tradeDate: string,
+  quotes: BoardTable,
+  minutes: BoardTable,
+  updown: ReturnType<typeof ashareUpDown>,
+) {
+  const day = tradeDate || (minutes.status === 'ready' ? beijingDate(minutes.asOf) : '')
+  const lines = MASTHEAD_INDICES.map((symbol) => {
+    const row = quotes.status === 'ready' ? quotes.rows.find((item) => item.symbol === symbol) : undefined
+    const change = typeof row?.changePercent === 'number' ? row.changePercent : null
+    const points = minutes.status === 'ready' ? intradayPoints(minutes.rows, symbol, day) : []
+    const move = moveOf(change)
+    return {
+      symbol,
+      text: change === null ? null : move.text,
+      tone: move.tone,
+      last: typeof row?.last === 'number' ? row.last.toFixed(2) : null,
+      updown,
+      ...(points.length > 0 ? indexPath(points.map((point) => point.value)) : { path: '', zero: '0' }),
+    }
+  })
+  return {
+    lines,
+    quotesStopped: quotes.status === 'ready' && !!quotes.stopped,
+    minutesStopped: minutes.status === 'ready' && !!minutes.stopped && lines.some((line) => line.path !== ''),
+  }
 }
