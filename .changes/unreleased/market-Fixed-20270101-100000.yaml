@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: '**Day board: three fixes.** The Theme Leaders time axis no longer piles up in the corner after the Run Center has been opened. The sentiment score shows up within seconds of being ready instead of up to a minute later. The sealed-board tab now says how many stocks touched the limit, since its count includes ones that opened again.'
+time: 2027-01-01T10:00:00+08:00

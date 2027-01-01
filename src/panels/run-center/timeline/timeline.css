@@ -175,14 +175,14 @@
 .kc-tl-plot .kc-tl-drag {
   background: color-mix(in srgb, var(--signal-blue) 25%, transparent);
 }
-.kc-tl-axis {
+.kc-tl-clock {
   position: relative;
   grid-column: 2;
   height: 1.4em;
   overflow: hidden;
   color: var(--k-content-secondary-foreground);
 }
-.kc-tl-axis span {
+.kc-tl-clock span {
   position: absolute;
   transform: translateX(-50%);
   white-space: nowrap;

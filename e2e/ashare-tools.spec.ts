@@ -1373,7 +1373,7 @@ test('ashare-tools-seal-book', async ({ page }) => {
   const grid = book.locator('[data-slot="data-grid-body"]')
   const rows = book.locator('[data-row]')
   await expect(rows.first()).toBeVisible()
-  await expect(book.getByRole('button', { name: '涨停 114', exact: true })).toBeVisible()
+  await expect(book.getByRole('button', { name: '触及涨停 114', exact: true })).toBeVisible()
   await expect(grid).toHaveAttribute('aria-rowcount', /^11[45]$/)
   await expect(book).toContainText('盘口 14:56')
   // 点「封单额」表头：从大到小。
@@ -1392,7 +1392,7 @@ test('ashare-tools-seal-book', async ({ page }) => {
   if ((await event.getAttribute('aria-sort')) !== 'descending') await event.click()
   await expect(rows.first().locator('[data-col="event"]')).toHaveText('炸板 13:45')
   // 跌停池：翘板 14:10。
-  await book.getByRole('button', { name: '跌停 9', exact: true }).click()
+  await book.getByRole('button', { name: '触及跌停 9', exact: true }).click()
   await expect(rows).toHaveCount(9)
   await expect(rows.locator('[data-col="event"]').filter({ hasText: '翘板' }).first()).toHaveText('翘板 14:10')
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
