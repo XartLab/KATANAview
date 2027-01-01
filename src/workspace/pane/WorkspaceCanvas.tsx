@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { animate } from 'motion/react'
@@ -11,12 +10,10 @@ import {
   useRef,
   useCallback,
   useState,
-  type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
-  type ReactNode,
 } from 'react'
-import { Splitter } from '@katana-ui/react'
+import { PaneLayout } from './PaneLayout'
 import { openMenuPanel } from '../open-menu-panel'
 import { currentSymbol } from '../current-symbol'
 import { isHotkey } from '../../hotkeys/match'
@@ -42,7 +39,6 @@ import { LinkMainContext, LinkMembersContext } from '../../panels/kit/link-main'
 import { PanelToolbar } from '../../panels/kit/toolbar/PanelToolbar'
 import type { PanelContext, PanelInstance, ShellDialog } from '../../panels/kit/types'
 import { isBuilt, MENU_CATALOG, panelName, specFor } from '../../panels/registry'
-import { splitterTuning } from '../../styles/motion'
 import { activeOpener, FocusReturnContext } from '../../ui/focus-return'
 import { LoadingState } from '../../ui/LoadingState'
 import { DialogLoading } from './DialogLoading'
@@ -69,112 +65,15 @@ import { CloseConfirmDialog } from '../close/CloseConfirmDialog'
 import { useCloseConfirm } from '../close/use-close-confirm'
 import { gentle } from '../../styles/motion'
 import { usePaneFlip } from './use-pane-flip'
-import { byDirection, clampSplitRatio, minimumSpan, paneNeighbour, splitLeaves, type SplitNode } from './split-tree'
+import { byDirection, paneNeighbour } from './split-tree'
 import type { ConsoleController } from '../store'
 
 /** 主区域的 id：「跳到主内容」链接的落点（shell/SkipLink）。 */
 export const MAIN_ID = 'kc-main'
 /** 主区比这窄（CSS 像素）时只显示聚焦的格子，上面换成格子标签页。 */
 export const NARROW_WIDTH = 768
-const GAP = splitterTuning.gapPx
 const EMPTY_BOOK = emptyBook()
 const NO_MARKS: readonly string[] = []
-type SplitBranchNode = Extract<SplitNode, { kind: 'split' }>
-
-/** 读屏读的值：只念数字「50」不知道是哪一边，所以说明第一格占几成（WAI-ARIA 1.2 aria-valuetext，2026-10-22 读）。 */
-const splitText = (row: boolean, value: number) => {
-  const percent = Math.round(value * 100)
-  return row ? t`左侧窗格占 ${percent}%` : t`上方窗格占 ${percent}%`
-}
-
-function SplitBranch({
-  node,
-  hiddenPanes,
-  path,
-  onResize,
-  renderPane,
-}: {
-  node: SplitBranchNode
-  hiddenPanes: readonly PaneId[]
-  path: number[]
-  onResize: (ratio: number, path: number[]) => void
-  renderPane: (id: string) => ReactNode
-}) {
-  const { t } = useLingui()
-  const ref = useRef<HTMLDivElement>(null)
-  const [span, setSpan] = useState(0)
-  const row = node.axis === 'row'
-  const firstMinimum = minimumSpan(node.children[0], node.axis)
-  const secondMinimum = minimumSpan(node.children[1], node.axis)
-  const bound = (value: number) => (span > 0 ? clampSplitRatio(value, span, firstMinimum, secondMinimum) : value)
-  const ratio = bound(node.ratio)
-  const tracks = (value: number) => `minmax(0, ${value}fr) ${GAP}px minmax(0, ${1 - value}fr)`
-  const style: CSSProperties = row ? { gridTemplateColumns: tracks(ratio) } : { gridTemplateRows: tracks(ratio) }
-
-  useEffect(() => {
-    const element = ref.current
-    if (!element) return
-    const observer = new ResizeObserver(([entry]) =>
-      setSpan((row ? entry.contentRect.width : entry.contentRect.height) - GAP),
-    )
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [row])
-
-  const preview = (value: number) => {
-    if (!ref.current) return
-    if (row) ref.current.style.gridTemplateColumns = tracks(value)
-    else ref.current.style.gridTemplateRows = tracks(value)
-  }
-  const hidden = (child: SplitNode) =>
-    hiddenPanes.length > 0 && splitLeaves(child).every((id) => hiddenPanes.includes(id))
-  const render = (child: SplitNode, index: number) =>
-    child.kind === 'pane' ? (
-      renderPane(child.instanceId)
-    ) : (
-      <SplitBranch
-        node={child}
-        hiddenPanes={hiddenPanes}
-        path={[...path, index]}
-        onResize={onResize}
-        renderPane={renderPane}
-      />
-    )
-
-  return (
-    <div
-      ref={ref}
-      className={`kc-split-branch kc-split-${node.axis}`}
-      data-default-split={node.ratio === node.defaultRatio || undefined}
-      style={style}
-    >
-      <div className="kc-split-child" hidden={hidden(node.children[0])}>
-        {render(node.children[0], 0)}
-      </div>
-      <Splitter
-        axis={node.axis}
-        ratio={ratio}
-        defaultRatio={node.defaultRatio}
-        minFirst={firstMinimum}
-        minSecond={secondMinimum}
-        snapThresholdPx={splitterTuning.snapThresholdPx}
-        keyStepPx={splitterTuning.keyboardStepPx}
-        fastStepPx={splitterTuning.keyboardFastStepPx}
-        onPreview={preview}
-        onChange={(value) => onResize(value, path)}
-        onDraggingChange={(dragging) => ref.current?.classList.toggle('is-resizing', dragging)}
-        label={row ? t`调整左右分割线` : t`调整上下分割线`}
-        valueText={(value) => splitText(row, value)}
-        className="kc-splitter"
-        gripClassName="kc-splitter-grip"
-      />
-      <div className="kc-split-child" hidden={hidden(node.children[1])}>
-        {render(node.children[1], 1)}
-      </div>
-    </div>
-  )
-}
-
 /** 活动面板：组装 PanelContext（UI 与 Agent 共用的 dispatch），渲染工具条、主体（右边按需停靠设置栏）和面板的对话框。主体出错只坏它自己（PanelBoundary）。 */
 function ActivePanel({
   workspace,
@@ -673,18 +572,13 @@ export function WorkspaceCanvas({
         className={`kc-workspace-canvas${visiblePaneId ? ' is-single-pane' : ''}`}
         onPointerDownCapture={onDragStart}
       >
-        {layout.tree.kind === 'pane' ? (
-          renderPane(layout.tree.instanceId)
-        ) : (
-          <SplitBranch
-            key={workspace.id}
-            node={layout.tree}
-            hiddenPanes={visiblePaneId ? [] : emptied}
-            path={[]}
-            onResize={(ratio, path) => controller.resizeWorkspace(workspace.id, ratio, path)}
-            renderPane={renderPane}
-          />
-        )}
+        <PaneLayout
+          key={workspace.id}
+          tree={layout.tree}
+          hiddenPanes={visiblePaneId ? [] : emptied}
+          onResize={(ratio, path) => controller.resizeWorkspace(workspace.id, ratio, path)}
+          renderPane={renderPane}
+        />
       </div>
       <PaneDropOverlay store={dragStore} />
       <CloseConfirmDialog request={closing.pending} onCancel={closing.cancel} onConfirm={closing.confirm} />

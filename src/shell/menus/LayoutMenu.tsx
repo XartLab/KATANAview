@@ -1,11 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@katana-ui/react'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { LayoutGrid } from 'lucide-react'
 import { createPresetTree, LAYOUT_PRESETS, splitCells, type LayoutPresetId } from '../../workspace/pane/split-tree'
 import { PRESET_NAMES } from '../workspace/layout-preset-names'
 
-// 顶栏「布局」（#706）：照 TradingView 顶部工具条的 Layout setup（选了就把图表那块按预设分格）。
+// 工作区按现有窗格数给预设，多图另列（#3835）。
 // 菜单照它的样子按图数分行，每行左边是图数、右边是这几种排法的小图标；图标就是按预设的分格树画的，跟套用后的样子一致。
 // 只列 1–9 图（出处与取舍见 split-tree.ts 的 LAYOUT_PRESETS）。TradingView 菜单下半截的「布局内同步」我们在工作区的同步开关里，这里不重复。
 
@@ -37,18 +44,36 @@ function PresetIcon({ preset, count }: { preset: LayoutPresetId; count: number }
   )
 }
 
-export function LayoutMenu({ onPick }: { onPick: (preset: LayoutPresetId) => void }) {
+export function LayoutMenu({
+  count: paneCount,
+  onArrange,
+  onPick,
+}: {
+  count: number
+  onArrange: (preset: LayoutPresetId) => void
+  onPick: (preset: LayoutPresetId) => void
+}) {
   const { i18n, t } = useLingui()
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
         className="kc-tab-add kc-layout-trigger"
         aria-label={t`布局`}
-        title={t({ message: '布局：多图排列', context: 'tooltip' })}
+        title={t({ message: '工作区布局与多图排列', context: 'tooltip' })}
       >
         <LayoutGrid />
       </DropdownMenuTrigger>
       <DropdownMenuContent side="bottom" align="start" sideOffset={2} className="kc-layout-menu" aria-label={t`布局`}>
+        <DropdownMenuLabel>{t`工作区 · ${paneCount} 个窗格`}</DropdownMenuLabel>
+        {LAYOUT_PRESETS.filter((p) => p.count === paneCount).map((p) => (
+          <DropdownMenuItem key={p.id} onSelect={() => onArrange(p.id)}>
+            <PresetIcon preset={p.id} count={paneCount} />
+            {i18n._(PRESET_NAMES[p.id])}
+          </DropdownMenuItem>
+        ))}
+        {!COUNTS.some((n) => n === paneCount) && <DropdownMenuItem disabled>{t`暂无对应格数的预设`}</DropdownMenuItem>}
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel>{t`仅排列图表`}</DropdownMenuLabel>
         {COUNTS.map((count) => (
           <div key={count} className="kc-layout-row" role="group" aria-label={t`${count} 张图`}>
             <span className="kc-layout-count" aria-hidden="true">
