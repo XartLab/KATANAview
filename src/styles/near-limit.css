@@ -277,15 +277,15 @@
   column-gap: var(--space-2);
   height: 52px;
 }
-.kc-nl-time > .kc-dt-axis-side {
+.kc-nl-time > .kc-daytape-axis-side {
   grid-area: 1 / 1;
   align-self: end;
 }
-.kc-nl-time > .kc-dt-time {
+.kc-nl-time > .kc-daytape-time {
   z-index: 1;
   grid-area: 1 / 2;
 }
-.kc-nl-time .kc-dt-knob::before {
+.kc-nl-time .kc-daytape-knob::before {
   position: absolute;
   bottom: 0;
   left: 0;
@@ -294,7 +294,7 @@
   background: var(--ink-300);
   content: '';
 }
-.kc-nl-time .kc-dt-knob[data-back]::before {
+.kc-nl-time .kc-daytape-knob[data-back]::before {
   background: var(--signal-amber);
 }
 .kc-nl-time > svg {

@@ -30,7 +30,7 @@ type ChartLike = {
   hitAt(x: number, y: number): string | null
 }
 
-/** 把新闻包复制到临时目录：清单里的 NEWSNOW_URL 改成假服务的地址，node_modules 链到仓库的（包自己的两个依赖在那里）。 */
+/** 把新闻包复制到临时目录：清单里的 NEWSNOW_URL 改成假服务的地址，node_modules 链到本机服务包的（新闻包的两个依赖装在那里）。 */
 function stagePack(url: string): string {
   const dir = mkdtempSync(join(tmpdir(), 'katana-news-pack-'))
   cpSync(join(ROOT, 'packages', 'service', 'example-packs', 'news'), dir, { recursive: true })
@@ -40,7 +40,7 @@ function stagePack(url: string): string {
   }
   manifest.katana.contributes.runners[0]!.env.NEWSNOW_URL = url
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2))
-  symlinkSync(join(ROOT, 'node_modules'), join(dir, 'node_modules'), 'dir')
+  symlinkSync(join(ROOT, 'packages', 'service', 'node_modules'), join(dir, 'node_modules'), 'dir')
   return dir
 }
 

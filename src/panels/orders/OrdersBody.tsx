@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react'
 import { OrderProgressTable } from '../ledger-tables/OrderProgressTable'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
+import { openSymbolOnChart } from '../kit/symbol/open-symbol-on-chart'
 import type { PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
@@ -137,6 +138,15 @@ function OrderTable({
             defaultSort="time:desc"
             rowClass={(row) => (row.ended ? 'is-ended' : undefined)}
             menu={(picked) => [
+              {
+                type: 'item',
+                label: t`在图上打开`,
+                disabled: picked.length !== 1,
+                onSelect: () => {
+                  const result = openSymbolOnChart(ctx, host, picked[0].instrument)
+                  setFailure(result.ok ? null : result.message)
+                },
+              },
               {
                 type: 'item',
                 label: t`追踪这笔单…`,

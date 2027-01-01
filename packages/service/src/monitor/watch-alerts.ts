@@ -175,7 +175,8 @@ export function createWatchAlerts(options: WatchAlertsOptions): WatchAlerts {
         const def = studyDef(series.study)
         // 社区指标的算法按需下载：没下完先下，再算。
         // 下载失败按算不了报在提醒上，下一根再试。
-        if (def?.ready && !def.ready()) return loadCommunityStudies().then(made, () => ({ code: 'study' as const }))
+        if (def?.ready && !def.ready())
+          return (def.load ? def.load() : loadCommunityStudies()).then(made, () => ({ code: 'study' as const }))
         // 标记一次都没出现过时也是一整段空的，跟「没有这条线」不同：后者才是算不了。
         return (def ? computeWatchSeries(def, bars, series.inputs, series.plot, step) : null) ?? { code: 'study' }
       }

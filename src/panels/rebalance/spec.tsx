@@ -4,10 +4,11 @@ import { groupTool } from '../kit/toolbar/common-tools'
 import type { PanelSpec } from '../kit/types'
 import { LEDGER_DIALOGS } from '../ledger-tables/ledger-dialogs'
 import { addExecutionTool, importCsvTool, tableSettingsTool } from '../ledger-tables/ledger-tools'
-import { EditTargetDialog } from './EditTargetDialog'
-import { NewTargetDialog } from './NewTargetDialog'
 import { rebalanceColumnSpecs, rebalanceFields } from './rebalance-columns'
-import { lazyBody } from '../kit/lazy-body'
+import { lazyBody, lazyDialog } from '../kit/lazy-body'
+
+const EditTargetDialog = lazyDialog(() => import('./EditTargetDialog'), 'EditTargetDialog')
+const NewTargetDialog = lazyDialog(() => import('./NewTargetDialog'), 'NewTargetDialog')
 
 const RebalanceBody = lazyBody(() => import('./RebalanceBody'), 'RebalanceBody')
 

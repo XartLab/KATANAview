@@ -2,8 +2,7 @@
 import { t } from '@lingui/core/macro'
 import '../../i18n/i18n'
 import { now } from '../clock'
-import { providerName, type ProviderField } from './connection'
-import type { ChannelId } from './connection-state'
+import { providerName, type ChannelId, type ProviderField } from './connection'
 
 // 连接窗里「添加」表单和列表用的纯函数（#1458）。
 

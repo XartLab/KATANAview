@@ -36,16 +36,14 @@ type Token =
   | { kind: 'class'; value: AssetClass }
   | { kind: 'view'; value: string }
 
+/* oxlint-disable katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是界面文字 */
 const PRODUCT_WORDS: Record<ProductType, readonly string[]> = {
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
   spot: ['spot', '现货'],
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
   perp: ['perp', 'perps', 'swap', '永续'],
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
   future: ['futures', 'future', '期货'],
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
   option: ['options', 'option', '期权'],
 }
+/* oxlint-enable katana-i18n/no-cjk-literal */
 const CLASS_WORDS: Partial<Record<AssetClass, readonly string[]>> = {
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
   crypto: ['crypto', '加密', '加密货币'],

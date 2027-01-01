@@ -63,9 +63,9 @@ import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
 import { PanelBoundary } from './PanelBoundary'
 import { CloseConfirmDialog } from '../close/CloseConfirmDialog'
 import { useCloseConfirm } from '../close/use-close-confirm'
-import { gentle } from '../../styles/motion'
+import { gentle, splitterTuning } from '../../styles/motion'
 import { usePaneFlip } from './use-pane-flip'
-import { byDirection, paneNeighbour } from './split-tree'
+import { byDirection, ORDER_TICKET_MIN_HEIGHT_PX, paneNeighbour } from './split-tree'
 import type { ConsoleController } from '../store'
 
 /** 主区域的 id：「跳到主内容」链接的落点（shell/SkipLink）。 */
@@ -541,6 +541,16 @@ export function WorkspaceCanvas({
     mainRef.current?.querySelector<HTMLElement>(`[data-pane-id="${target}"] .kc-chart-plot`)?.focus()
   }
 
+  const paneMinimum = useCallback(
+    (id: string, axis: 'row' | 'column') => {
+      if (axis === 'column') {
+        const pane = layout.panes.find((item) => item.id === id)
+        if (pane?.widgets[pane.activeWidgetIndex]?.kind === 'orderTicket') return ORDER_TICKET_MIN_HEIGHT_PX
+      }
+      return axis === 'row' ? splitterTuning.minWidthPx : splitterTuning.minHeightPx
+    },
+    [layout.panes],
+  )
   const paneLabel = (pane: WorkspacePane) =>
     pane.widgets[pane.activeWidgetIndex] ? panelName(pane.widgets[pane.activeWidgetIndex].kind) : t`空白区域`
   const Container = embedded ? 'section' : 'main'
@@ -576,6 +586,7 @@ export function WorkspaceCanvas({
           key={workspace.id}
           tree={layout.tree}
           hiddenPanes={visiblePaneId ? [] : emptied}
+          paneMinimum={paneMinimum}
           onResize={(ratio, path) => controller.resizeWorkspace(workspace.id, ratio, path)}
           renderPane={renderPane}
         />

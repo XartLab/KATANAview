@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { heatmapFollowing, heatmapSteps, heatmapViews } from './heatmap-bridge'
 import { canTradeHeatmap } from './heatmap-view'
 import { QuickTrade } from '../ledger-tables/QuickTrade'
 import { TradeBar } from '../ledger-tables/TradeBar'
@@ -9,7 +10,6 @@ import { usePanelHost } from '../kit/host'
 import { t } from '@lingui/core/macro'
 import { pricePrecision } from '@katanaview/market/rules'
 import { useLingui } from '@lingui/react'
-import { createStore } from '@tanstack/react-store'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { tradingDayClockOf, type TradingDayClock } from '@katanaview/market/rules'
@@ -41,13 +41,6 @@ import { canvasFont } from '../kit/paint/canvas-font'
 
 // 热力图主体（主线程这一半）：热力、线、气泡与坐标轴都画在自己的画布上，在画图 Worker 里（heatmap-painter.ts）。
 // 这里算画法参数、显示状态，把滚轮、指针、双击转过去。
-
-/** 工具条的「回到实时」够不着主体，经这张表找到它（跟市场深度的「回到中间」一样）。 */
-export const heatmapViews = new Map<string, { live(): void }>()
-/** 各个热力图是不是正跟着实时走：工具条按它决定「回到实时」能不能点。 */
-export const heatmapFollowing = createStore<Record<string, boolean>>({})
-/** 成交量场自动档按 K 线挑出的档位（最小价位的倍数）：工具条的价位合并显示它。 */
-export const heatmapSteps = createStore<Record<string, number>>({})
 
 const INITIAL: HeatmapStatus = {
   ready: false,

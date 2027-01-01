@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Context2D, PaintInput, PaintPoint } from '../kit/paint/paint-protocol'
 import { clickOrder, moved, CANCEL_ZONE, type DomAction } from '../ledger-tables/click-orders'
-import type { HeatmapView } from './heatmap-view'
 
 type Line = { id?: string; ticks: number; label: string; side: 'buy' | 'sell' }
 export type HeatTrade = {
@@ -93,7 +92,18 @@ export class HeatOrders {
     }
     return line || (p.phase === 'move' && !press.drag)
   }
-  draw(g: Context2D, area: Area, view: HeatmapView, cursor: PaintPoint | null, touch: Touch) {
+  draw(
+    g: Context2D,
+    area: Area,
+    view: {
+      trade?: HeatTrade
+      font: string
+      tick: number
+      colors: { axisInk: string; bid: string; ask: string; crosshair: string }
+    },
+    cursor: PaintPoint | null,
+    touch: Touch,
+  ) {
     this.area = area
     this.hits = []
     const trade = view.trade

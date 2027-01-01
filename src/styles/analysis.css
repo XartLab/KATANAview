@@ -24,7 +24,7 @@
   display: none;
 }
 /* 上面的表还在等数据时，下面的注脚先不露面：表到了高出一大截，会把先画好的注脚整个顶走。 */
-.kc-an-stack.is-column > .kc-an-slot:has(> * > .kc-an-pending) ~ .kc-an-slot:has(> * > .kc-an-text) {
+.kc-an-stack.is-column > .kc-an-slot:has(.kc-an-pending) ~ .kc-an-slot:has(> * > .kc-an-text) {
   visibility: hidden;
 }
 /* 刚打开、数据还在路上的头半秒先不露面，到齐一起亮相（opening.ts）。 */
@@ -2706,7 +2706,7 @@ figure.kc-an-segbar.is-waiting {
   font: var(--text-data) var(--font-sans);
   font-weight: 600;
 }
-.kc-an-fg-title > span {
+.kc-an-fg-title-note {
   color: var(--k-content-secondary-foreground);
   font: var(--text-caption) var(--font-sans);
 }

@@ -98,13 +98,25 @@ describe.skipIf(!built)('本地湖（原生模块）', () => {
     expect((await lake.scan('daily_raw', { to: '2026-11-01' })).rows).toBe(0)
   })
 
-  it('同一天再写是整天替换', async () => {
-    const lake = openLake(await lakeDir())
+  it('同一天再写是整天替换，版本号随之递增，失败写入不递增', async () => {
+    const dir = await lakeDir()
+    const lake = openLake(dir)
+    const v0 = lake.version()
     await lake.append('daily_raw', '2026-11-27', day(['000001.XSHE', '600000.XSHG'], 10))
+    const v1 = lake.version()
+    expect(v1).toBeGreaterThan(v0)
     expect(await lake.append('daily_raw', '2026-11-27', day(['600000.XSHG'], 99))).toEqual({ rows: 1, replaced: true })
+    const v2 = lake.version()
+    expect(v2).toBeGreaterThan(v1)
+    await expect(lake.append('daily_raw', '2026-02-30', day(['600000.XSHG'], 1))).rejects.toThrow(LakeInputError)
+    expect(lake.version()).toBe(v2)
     const frame = await lake.scan('daily_raw', { columns: ['symbol', 'close'] })
     expect(textValues(frame.columns.symbol)).toEqual(['600000.XSHG'])
     expect([...(frame.columns.close as Float64Array)]).toEqual([99])
+    lake.close()
+    const reopened = openLake(dir)
+    expect(reopened.version()).toBeGreaterThan(v2)
+    reopened.close()
   })
 
   it('调用方给错东西报 LakeInputError，湖里不变', async () => {

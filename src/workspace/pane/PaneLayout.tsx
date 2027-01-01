@@ -21,12 +21,14 @@ function SplitBranch({
   node,
   hiddenPanes,
   path,
+  paneMinimum,
   onResize,
   renderPane,
 }: {
   node: SplitBranchNode
   hiddenPanes: readonly PaneId[]
   path: number[]
+  paneMinimum?: (instanceId: string, axis: 'row' | 'column') => number
   onResize: (ratio: number, path: number[]) => void
   renderPane: (id: string) => ReactNode
 }) {
@@ -34,8 +36,8 @@ function SplitBranch({
   const ref = useRef<HTMLDivElement>(null)
   const [span, setSpan] = useState(0)
   const row = node.axis === 'row'
-  const firstMinimum = minimumSpan(node.children[0], node.axis)
-  const secondMinimum = minimumSpan(node.children[1], node.axis)
+  const firstMinimum = minimumSpan(node.children[0], node.axis, GAP, paneMinimum)
+  const secondMinimum = minimumSpan(node.children[1], node.axis, GAP, paneMinimum)
   const bound = (value: number) => (span > 0 ? clampSplitRatio(value, span, firstMinimum, secondMinimum) : value)
   const ratio = bound(node.ratio)
   const tracks = (value: number) => `minmax(0, ${value}fr) ${GAP}px minmax(0, ${1 - value}fr)`
@@ -66,6 +68,7 @@ function SplitBranch({
         node={child}
         hiddenPanes={hiddenPanes}
         path={[...path, index]}
+        paneMinimum={paneMinimum}
         onResize={onResize}
         renderPane={renderPane}
       />
@@ -129,11 +132,13 @@ function PanePortal({ id, targets, children }: { id: PaneId; targets: Map<PaneId
 export function PaneLayout({
   tree,
   hiddenPanes,
+  paneMinimum,
   onResize,
   renderPane,
 }: {
   tree: SplitNode
   hiddenPanes: readonly PaneId[]
+  paneMinimum?: (instanceId: string, axis: 'row' | 'column') => number
   onResize: (ratio: number, path: number[]) => void
   renderPane: (id: string) => ReactNode
 }) {
@@ -153,7 +158,14 @@ export function PaneLayout({
       {tree.kind === 'pane' ? (
         slot(tree.instanceId)
       ) : (
-        <SplitBranch node={tree} hiddenPanes={hiddenPanes} path={[]} onResize={onResize} renderPane={slot} />
+        <SplitBranch
+          node={tree}
+          hiddenPanes={hiddenPanes}
+          path={[]}
+          paneMinimum={paneMinimum}
+          onResize={onResize}
+          renderPane={slot}
+        />
       )}
       {splitLeaves(tree).map((id) => (
         <PanePortal key={id} id={id} targets={targets}>

@@ -5,11 +5,12 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import { startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
+import { fakePackage, startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
+import { createProvider, UpstreamError } from '../http.ts'
 import { adjustment, buildMatrix, isNewHigh, NEW_HIGH_DAYS, type Series } from './day-bars-calc.ts'
-import { directoryOfSteps } from './directory.ts'
-import { createDayBarsStore, latestPackageDay, wantedDays, type DayRow } from './day-bars.ts'
-import { createHeavyQueue, oncePerDay } from './heavy-queue.ts'
+import { createPackageSource, directoryOfSteps } from './directory.ts'
+import { createDayBarsStore, createDayPackageFetcher, latestPackageDay, wantedDays, type DayRow } from './day-bars.ts'
+import { createHeavyQueue, oncePerDay, type HeavyQueue } from './heavy-queue.ts'
 import { ashareAdapter } from './index.ts'
 import type { PackageRow } from './tdx-package.ts'
 
@@ -254,6 +255,50 @@ it('百日新高的新写法与旧算法逐值相同（含缺日、除权、平�
       if (got !== newHighBefore(series, end)) expect([series.ref, end, got]).toEqual([series.ref, end, !got])
     }
   expect(results.size).toBe(3)
+})
+
+it('首次下载盘后包（目录与日线存档）经分段队列让出事件循环，坏包照常记失败（#3474）', async () => {
+  const ymd = '20261120'
+  const zip = fakePackage(ymd)
+  let broken = false
+  const tdx = createProvider({
+    name: 'tdx-test',
+    gapMs: 0,
+    fetch: async () => new Response(Buffer.from(broken ? [1, 2, 3] : zip), { status: 200 }),
+  })
+  const base = createHeavyQueue()
+  const stepCounts: number[] = []
+  const heavy: HeavyQueue = {
+    run: base.run,
+    steps: (job) =>
+      base.steps(function* () {
+        const inner = job()
+        let yields = 0
+        let next = inner.next()
+        while (!next.done) {
+          yields++
+          yield
+          next = inner.next()
+        }
+        stepCounts.push(yields)
+        return next.value
+      }),
+  }
+
+  const packages = createPackageSource({ tdx, heavy, now: () => NOW })
+  const day = await packages.latest()
+  expect(day.rows.length).toBeGreaterThan(0)
+
+  const fetchDay = createDayPackageFetcher(tdx, undefined, heavy)
+  const fetched = await fetchDay('2026-11-20')
+  expect(fetched).toEqual(day.rows)
+  expect(stepCounts).toHaveLength(2)
+  expect(stepCounts[0]).toBeGreaterThanOrEqual(3)
+  expect(stepCounts[1]).toBeGreaterThanOrEqual(3)
+
+  broken = true
+  await expect(fetchDay('2026-11-19')).rejects.toThrow(UpstreamError)
+  expect(tdx.health().failures).toBe(1)
 })
 
 it('日线存档分段读出来的天数不少、次序不乱', { timeout: 60_000 }, async () => {

@@ -58,7 +58,7 @@ function Opened({ symbol, rows, date }: FinAiProps) {
   const entries = useMemo(() => entriesOf({ entries: all }, symbol), [all, symbol])
   const waiting = useSelector(book.store, (state) => state.waiting[symbol] ?? null)
   const agent = useSelector(host.store, (state) => state.prefs.agent.connected)
-  const ready = agent !== null && agentReady(host)
+  const ready = agent !== null && agent !== 'mcp' && agentReady(host)
   const [collapsed, setCollapsed] = useState(false)
   const [viewing, setViewing] = useState<string | null>(null)
   const [comparing, setComparing] = useState<string | null>(null)
@@ -76,8 +76,9 @@ function Opened({ symbol, rows, date }: FinAiProps) {
   }
   const ask = () => {
     if (!openDialog) return
-    if (ready) book.act({ type: 'wait', symbol, name })
-    askAgent(host, openDialog, finRequest({ symbol, name, coverage }))
+    if (!ready) return openDialog({ type: 'connections', page: 'agent' })
+    const result = askAgent(host, openDialog, finRequest({ symbol, name, coverage }))
+    if (result.ok) book.act({ type: 'wait', symbol, name })
   }
   const copy = () => {
     if (!shown) return
@@ -135,11 +136,13 @@ function Opened({ symbol, rows, date }: FinAiProps) {
             <span className="kc-finai-hint" role="status">
               {!coverage.latest
                 ? t`还没有已公布的报告，写不了`
-                : !ready
-                  ? t`没连 Agent：点了先去连接`
-                  : waiting
-                    ? t`请求已放进对话输入框，发出去后 Agent 交的稿收在这里`
-                    : t`请求放进对话输入框，你点发送；数由平台按引用取，不由模型写`}
+                : agent === 'mcp'
+                  ? t`MCP 只收发对话，写稿请切换对话助手`
+                  : !ready
+                    ? t`没连 Agent：点了先去连接`
+                    : waiting
+                      ? t`请求已放进对话输入框，发出去后 Agent 交的稿收在这里`
+                      : t`请求放进对话输入框，你点发送；数由平台按引用取，不由模型写`}
             </span>
           </div>
           {shown && shown.state === 'draft' && !base && <DraftBar entry={shown} />}

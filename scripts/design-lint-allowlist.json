@@ -54,6 +54,30 @@
       "file": "src/styles/run-center.css",
       "match": "color: #fff",
       "reason": "第三方 IM 品牌色块上的纯白图标前景（与高饱和品牌底色成对）"
+    },
+    {
+      "rule": "transition-layout",
+      "file": "src/panels/run-center/instances.css",
+      "match": "transition: top 140ms ease-out",
+      "reason": "上游 @katana-ui/react DataGrid 虚拟行当前通过 style.top 定位，待上游切换至 transform: translateY 后迁移"
+    },
+    {
+      "rule": "transition-layout",
+      "file": "src/styles/book-header.css",
+      "match": "left 200ms,",
+      "reason": "持仓总览色条段内含居中文本标签，无法直接 scaleX（会拉伸文字）"
+    },
+    {
+      "rule": "transition-layout",
+      "file": "src/styles/money-shift.css",
+      "match": "x var(--dur-reorder) var(--ease-snappy)",
+      "reason": "SVG <rect> 几何属性 x/y/width/height 过渡，非 HTML 盒模型布局回流"
+    },
+    {
+      "rule": "transition-layout",
+      "file": "src/styles/mainline.css",
+      "match": "height 460ms var(--spring)",
+      "reason": "主线页的行是绝对定位，一次只有选中那一行变高，不挤动别的行"
     }
   ]
 }

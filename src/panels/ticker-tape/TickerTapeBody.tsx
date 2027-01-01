@@ -8,6 +8,7 @@ import { anyConnected, useDirectory, useLiveQuotes } from '../../connections/sou
 import { sourceFor } from '../../connections/sources/sources'
 import '../../styles/ticker-tape.css'
 import { usePanelHost } from '../kit/host'
+import { openSymbolOnChart } from '../kit/symbol/open-symbol-on-chart'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { resolveWatchlist, watchlistSymbols } from '../kit/symbol/watchlists'
@@ -103,7 +104,7 @@ export function TickerTapeBody({ ctx }: { ctx: PanelContext }) {
     // 数据源断开了，留着的旧价不算（跟自选一样）。
     (ref) => (sourceFor(ref, connections) === null ? null : (live.get(ref) ?? directory?.quotes.get(ref) ?? null)),
   )
-  const pick = (ref: string) => ctx.dispatch({ type: 'symbol', symbol: ref })
+  const pick = (ref: string) => openSymbolOnChart(ctx, host, ref)
   return (
     <Tape
       name={name}

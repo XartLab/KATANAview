@@ -2,8 +2,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Client } from '@modelcontextprotocol/sdk/client/index.js'
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { generateToken } from '../access.ts'
 import { createPageCallsService } from '../page-calls/queue.ts'
@@ -12,7 +11,8 @@ import { simAdapter } from '../dev/sim-source.ts'
 import { createService, type Service } from '../server.ts'
 import { createScope, systemClock } from '../sources.ts'
 import { goodHeaders, send } from '../test-support.ts'
-import { MAX_WAITING_CALLS, NO_TOOLS_YET, NO_WINDOW, QUEUE_FULL, RATE_LIMITED_CODE } from './route.ts'
+import { MAX_WAITING_CALLS, NO_TOOLS_YET, NO_WINDOW, QUEUE_FULL } from './mcp-server.ts'
+import { RATE_LIMITED_CODE } from './route.ts'
 import { createMcpService, type McpTuning } from './service.ts'
 import { createTokenStore, MAX_TOKENS } from './tokens.ts'
 
@@ -83,8 +83,11 @@ async function boot(options: { dataDir?: string; tuning?: McpTuning } = {}) {
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     })
-  const client = async (mcpToken: string) => {
-    const client = new Client({ name: 'test-agent', version: '1' })
+  const client = async (mcpToken: string, legacy = false) => {
+    const client = new Client(
+      { name: 'test-agent', version: '1' },
+      { versionNegotiation: { mode: legacy ? 'legacy' : 'auto' } },
+    )
     await client.connect(
       new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`), {
         requestInit: { headers: { authorization: `Bearer ${mcpToken}` } },
@@ -95,6 +98,50 @@ async function boot(options: { dataDir?: string; tuning?: McpTuning } = {}) {
   const issue = async (name: string) => (await ui('POST', '/mcp/tokens', { name })).body.token as string
   return { token, port, pageCalls, mcp, ui, raw, client, issue }
 }
+
+it('2026-07-28 可直接发现服务，无须会话；请求头与正文必须一致', async () => {
+  const { issue, raw } = await boot()
+  const version = '2026-07-28'
+  const headers = {
+    authorization: `Bearer ${await issue('desk')}`,
+    'mcp-protocol-version': version,
+    'mcp-method': 'server/discover',
+  }
+  const body = {
+    jsonrpc: '2.0',
+    id: 'discover',
+    method: 'server/discover',
+    params: {
+      _meta: { 'io.modelcontextprotocol/protocolVersion': version, 'io.modelcontextprotocol/clientCapabilities': {} },
+    },
+  }
+  const reply = await raw('POST', headers, body)
+  expect(reply.status).toBe(200)
+  expect(reply.headers['mcp-session-id']).toBeUndefined()
+  expect(JSON.parse(reply.body)).toMatchObject({
+    id: 'discover',
+    result: {
+      resultType: 'complete',
+      supportedVersions: [version],
+      capabilities: { tools: {}, resources: { subscribe: true } },
+      cacheScope: 'private',
+      _meta: { 'io.modelcontextprotocol/serverInfo': { name: 'katana-console', version: '9.9.9' } },
+    },
+  })
+  const mismatch = await raw('POST', { ...headers, 'mcp-method': 'tools/list' }, body)
+  expect(mismatch.status).toBe(400)
+  expect(JSON.parse(mismatch.body)).toMatchObject({ id: 'discover', error: { code: -32020 } })
+  const noMeta = await raw('POST', headers, { ...body, params: {} })
+  expect(noMeta.status).toBe(400)
+  expect(JSON.parse(noMeta.body)).toMatchObject({ error: { code: -32602 } })
+  const read = await raw(
+    'POST',
+    { ...headers, 'mcp-method': 'resources/read', 'mcp-name': 'katana-chat://inbox/other' },
+    { ...body, method: 'resources/read', params: { ...body.params, uri: 'katana-chat://inbox/desk' } },
+  )
+  expect(read.status).toBe(400)
+  expect(JSON.parse(read.body)).toMatchObject({ error: { code: -32020 } })
+})
 
 const ADMIN = generateToken()
 
@@ -360,7 +407,7 @@ describe('令牌与工具说明的接口', () => {
     await running.splice(0)[0]!.close()
     const second = await boot({ dataDir: dir })
     const c = await second.client(mcpToken)
-    expect((await c.listTools()).tools.map((tool) => tool.name)).toEqual(['describe', 'addPanel'])
+    expect((await c.listTools()).tools.map((tool) => tool.name)).toEqual(['describe', 'addPanel', 'chat_reply'])
     await c.close()
   })
 })
@@ -405,8 +452,8 @@ describe('角色与车道', () => {
     const list = { jsonrpc: '2.0', id: 1, method: 'tools/list' }
     const toolNames = async (who: string) =>
       JSON.parse((await raw({ authorization: `Bearer ${who}` }, list)).body).result.tools.map((t: any) => t.name)
-    expect(await toolNames(laneToken)).toEqual(['describe', 'addPanel'])
-    expect(await toolNames(mainToken)).toEqual([])
+    expect(await toolNames(laneToken)).toEqual(['describe', 'addPanel', 'chat_reply'])
+    expect(await toolNames(mainToken)).toEqual(['chat_reply'])
     // 车道页面在取：车道令牌的调用在车道里被答；main 没有页面，main 令牌的调用立刻是「没有窗口」
     await as(token, 'PUT', '/mcp/tools', { tools: TOOLS })
     const seen: Record<string, any>[] = []
@@ -416,7 +463,7 @@ describe('角色与车道', () => {
       seen,
     )
     const connect = async (who: string) => {
-      const c = new Client({ name: 'x', version: '1' })
+      const c = new Client({ name: 'x', version: '1' }, { versionNegotiation: { mode: 'auto' } })
       await c.connect(
         new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`), {
           requestInit: { headers: { authorization: `Bearer ${who}` } },
@@ -582,11 +629,13 @@ describe('POST /mcp 的三关', () => {
     expect(Object.keys(revoked.headers).filter((name) => name.startsWith('access-control'))).toEqual([])
   })
 
-  it('GET、DELETE 回 405', async () => {
+  it('GET、DELETE 没会话头回 405：GET 要 SSE 流、DELETE 要终止会话，都得指着一个会话', async () => {
     const { raw, issue } = await boot()
     const auth = { authorization: `Bearer ${await issue('claude-code')}` }
     expect((await raw('GET', auth)).status).toBe(405)
     expect((await raw('DELETE', auth)).status).toBe(405)
+    // 带会话头但会话不存在（别人的/乱编的）：404，不让外人指着别人的会话开流
+    expect((await raw('GET', { ...auth, 'mcp-session-id': 'someone-elses' })).status).toBe(404)
   })
 })
 
@@ -595,14 +644,15 @@ describe('用 SDK 的 Client 真连 /mcp', () => {
     const { client, issue, ui } = await boot()
     const mcpToken = await issue('claude-code')
     const empty = await client(mcpToken)
-    expect(await empty.listTools()).toMatchObject({ tools: [] })
+    expect(await empty.listTools()).toMatchObject({ tools: [{ name: 'chat_reply' }] })
+    expect(empty.getProtocolEra()).toBe('modern')
     expect(empty.getInstructions()).toBe(NO_TOOLS_YET)
     expect(empty.getServerVersion()).toMatchObject({ name: 'katana-console', version: '9.9.9' })
     await empty.close()
     await ui('PUT', '/mcp/tools', { tools: TOOLS })
     const c = await client(mcpToken)
     const listed = await c.listTools()
-    expect(listed.tools.map((tool) => tool.name)).toEqual(['describe', 'addPanel'])
+    expect(listed.tools.map((tool) => tool.name)).toEqual(['describe', 'addPanel', 'chat_reply'])
     expect(listed.tools[0]).toMatchObject({ description: 'describe the workspace', inputSchema: { type: 'object' } })
     expect(c.getInstructions()).toContain('cli:claude-code')
     // 外部 Agent 也照同一条规矩（#2378）：只描述状态与依据、不给买卖指令，引用数据集编号与来源。
@@ -639,6 +689,13 @@ describe('用 SDK 的 Client 真连 /mcp', () => {
     const unknown = await c.callTool({ name: 'nope', arguments: {} })
     expect(unknown).toMatchObject({ isError: true, content: [{ text: 'unknown tool: nope' }] })
     expect(seen).toHaveLength(2)
+    const legacy = await client(mcpToken, true)
+    expect(legacy.getProtocolEra()).toBe('legacy')
+    expect(await legacy.callTool({ name: 'describe', arguments: { args: ['legacy'] } })).toMatchObject({
+      isError: false,
+      content: [{ text: '{"echoed":{"args":["legacy"]}}' }],
+    })
+    await legacy.close()
     await stop()
     await c.close()
   })

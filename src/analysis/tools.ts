@@ -13,7 +13,7 @@ import {
 } from './definition'
 import { isPackToolKey, missingToolProblem, packToolByKey, parsePackToolKey } from './pack-tools'
 import { pageIdOf, type UserPage } from './user-page'
-import { ashareTools, ashareWaitingTools } from './ashare-tools'
+import { ashareTools, ashareWaitingTools, type BuiltInTool } from './ashare-tools'
 import { BRIEF_TOOLS, type BriefModule } from './brief/doc'
 import { MONITOR_TOOL } from './monitor-feed'
 import { WEB_PAGE_TOOL } from './web-page'
@@ -25,21 +25,6 @@ import { WEB_PAGE_TOOL } from './web-page'
 // - /interval、/count：面板设置里的周期与根数
 // - /params/<名字>：工具自己的输入控件的值（决策记录 0039）；默认值写在定义的 dataModel.params 里，改过的值跟着面板设置存
 // - /sector、/tradeDate：联动组的板块与交易日（#444）；没选时板块是空串、交易日是 null
-
-export type BuiltInTool = {
-  id: string
-  name: string
-  description: string
-  definition: AnalysisDefinition
-  /** 还没接数据源的模块（cn-pending.ts）：组件库里只供查看，不进工具下拉。 */
-  pending?: true
-  /** A 股看板的稿件格（#1802）：看板里画专门的格子体，不进工具下拉。 */
-  brief?: BriefModule
-  /** 看板的「网页」格（#2746，决策记录 0040 的修订）：看板里画专门的格子体，不取数，不进工具下拉。 */
-  web?: true
-  /** 看板的「监控通知」格：画专门的格子体，读告警镜像与收件箱、不走数据集，不进工具下拉。 */
-  monitor?: true
-}
 
 /**
  * 定义里的字随界面语言变：按语言各缓存一份。同一语言里拿到的是同一个对象（面板的 effect 按引用判断要不要重建 surface），

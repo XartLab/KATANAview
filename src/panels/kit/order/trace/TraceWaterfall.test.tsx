@@ -18,8 +18,8 @@ describe('TraceWaterfall 运行时间线', () => {
     const html = await render(<TraceWaterfall spans={SETTLED_TURN.spans} now={SETTLED_TURN.now} />)
     expect(html).toContain('data-slot="trace-waterfall"')
     expect(count(html, /data-slot="trace-span"/g)).toBe(SETTLED_TURN.spans.length)
-    expect(html).toContain('aria-label="模型，模型，完成，800ms')
-    expect(html).toContain('aria-label="katana.describe，工具，完成，700ms')
+    expect(html).toContain('claude</span><span class="sr-only">，模型，完成')
+    expect(html).toContain('katana.describe</span><span class="sr-only">，工具，完成')
     const values = [
       ...html.matchAll(
         /<span class="t">([^<]+)<\/span><span class="v">(?:<span class="k-live-flash">)?([^<]+)<\/span>/g,
@@ -38,22 +38,22 @@ describe('TraceWaterfall 运行时间线', () => {
   it('失败的行带失败状态，读数里写「失败」，不只靠颜色', async () => {
     const html = await render(<TraceWaterfall spans={SETTLED_TURN.spans} now={SETTLED_TURN.now} />)
     expect(html).toContain('data-id="t2" data-status="failed"')
-    expect(html).toContain('aria-label="market.history，工具，失败，1.8s')
+    expect(html).toContain('market.history</span><span class="sr-only">，工具，失败')
     expect(html).toContain('>失败</span>')
   })
 
   it('只有还在跑的画 now 线；结束的轮不画', async () => {
     const running = await render(<TraceWaterfall spans={RUNNING_TURN.spans} now={RUNNING_TURN.now} />)
     expect(running).toContain('class="k-tw-nowline"')
-    expect(running).toContain('aria-label="analysis.stats，工具，进行中，1.4s')
+    expect(running).toContain('analysis.stats</span><span class="sr-only">，工具，进行中')
     const settled = await render(<TraceWaterfall spans={SETTLED_TURN.spans} now={SETTLED_TURN.now} />)
     expect(count(settled, /k-tw-nowline/g)).toBe(0)
   })
 
   it('等待与交接：夹具里有 wait、handoff 也能画；没有时间的画行不画条，写「无时间」', async () => {
     const html = await render(<TraceWaterfall spans={SETTLED_TURN.spans} now={SETTLED_TURN.now} />)
-    expect(html).toContain('awaiting answer，等待')
-    expect(html).toContain('hand off to backtest，交接')
+    expect(html).toContain('awaiting answer</span><span class="sr-only">，等待')
+    expect(html).toContain('backtest</span><span class="sr-only">，交接')
     expect(html).toContain('无时间')
     expect(count(html, /data-slot="trace-bar"/g)).toBe(SETTLED_TURN.spans.length)
   })

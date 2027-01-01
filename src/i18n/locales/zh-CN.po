@@ -985,6 +985,11 @@ msgstr "{0} 项成分各按近 {FEAR_GREED_WINDOW} 个交易日的分位等权�
 msgid "{0} 项没写进"
 msgstr "{0} 项没写进"
 
+#. placeholder {0}: batch.revertFailed.length
+#: src/shell/settings/ImportBatchRow.tsx
+msgid "{0} 项没撤成"
+msgstr "{0} 项没撤成"
+
 #. placeholder {0}: clockOfMinute(item.later.hit!)
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "{0} 首次触板，中间打开过"
@@ -1094,6 +1099,12 @@ msgstr "{0}。数据不够：要 {1} 根 K 线"
 #: src/connections/connect/connection-view.ts
 msgid "{0}。点「重新检查」重新连接。"
 msgstr "{0}。点「重新检查」重新连接。"
+
+#. placeholder {0}: match[1]
+#. placeholder {1}: match[2]
+#: src/analysis/pine/diagnostics.ts
+msgid "{0}() 不支持参数「{1}」，请删除或改用支持的参数"
+msgstr "{0}() 不支持参数「{1}」，请删除或改用支持的参数"
 
 #. placeholder {0}: nameOf(card.id)
 #. placeholder {1}: card.hits ?? '—'
@@ -1685,6 +1696,10 @@ msgstr "{dayText} 没有票命中「{0}」"
 msgid "{dayText} 策略池里的公式都没有命中"
 msgstr "{dayText} 策略池里的公式都没有命中"
 
+#: src/analysis/pine/diagnostics.ts
+msgid "{decl}() 的标题必须是常量字符串，请用双引号包裹"
+msgstr "{decl}() 的标题必须是常量字符串，请用双引号包裹"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.retrying"
@@ -1781,6 +1796,10 @@ msgstr "{field} 要在 {min} 到 {max} 之间，填的是「{value}」"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badDecimal"
 msgstr "{field} 要是大于 0 的十进制字符串"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "{fn}() 的默认值必须是常量，请直接填写数字、字符串或布尔值"
+msgstr "{fn}() 的默认值必须是常量，请直接填写数字、字符串或布尔值"
 
 #: src/shell/agents/AgentInvite.tsx
 msgid "{fresh} 已连上，在下面设置它的权限"
@@ -2174,6 +2193,10 @@ msgstr "{name} 停牌，不下单"
 msgid "{name} 分时"
 msgstr "{name} 分时"
 
+#: src/analysis/pine/diagnostics.ts
+msgid "{name} 只能在策略脚本中使用，请把脚本声明从 indicator() 改为 strategy()"
+msgstr "{name} 只能在策略脚本中使用，请把脚本声明从 indicator() 改为 strategy()"
+
 #: src/connections/connect/connection.ts
 msgctxt "newdata"
 msgid "{name} 模拟"
@@ -2373,6 +2396,10 @@ msgstr "{op}{name}"
 #: src/shell/connections/SourceRow.tsx
 msgid "{outcome}，给数的是{from}"
 msgstr "{outcome}，给数的是{from}"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "{owner} 后缺少缩进代码块，请在下一行缩进 4 个空格写执行语句"
+msgstr "{owner} 后缺少缩进代码块，请在下一行缩进 4 个空格写执行语句"
 
 #. placeholder {0}: list.join('、')
 #: src/shell/connections/sources-transfer-texts.ts
@@ -3465,6 +3492,10 @@ msgstr "「{label}」怎么处理"
 msgid "「{name}」（{scope}）"
 msgstr "「{name}」（{scope}）"
 
+#: src/connections/agent/mcp-chat.ts
+msgid "「{name}」已作废或重新发放，请重新选择收件人。"
+msgstr "「{name}」已作废或重新发放，请重新选择收件人。"
+
 #: src/shell/workspace/WorkspaceInUse.tsx
 msgid "「{name}」正在另一个窗口里看。同一个工作区只在一个窗口里打开，这样两边的改动不会互相覆盖；要看它，请回到那个窗口，或者先把那个窗口关掉。"
 msgstr "「{name}」正在另一个窗口里看。同一个工作区只在一个窗口里打开，这样两边的改动不会互相覆盖；要看它，请回到那个窗口，或者先把那个窗口关掉。"
@@ -3488,6 +3519,10 @@ msgstr "「{raw}」不是 U 本位永续的代码，币安用 USDT 或 USDC 计�
 #: src/shell/workspace/ResetLayoutDialog.tsx
 msgid "「{shown}」会换回新建时的样子，格子、面板和现有设置、指标、画图都会被换掉，可以用「撤销布局」撤回"
 msgstr "「{shown}」会换回新建时的样子，格子、面板和现有设置、指标、画图都会被换掉，可以用「撤销布局」撤回"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "「{stmt}」不是合法语句，请检查拼写或改为赋值、函数调用"
+msgstr "「{stmt}」不是合法语句，请检查拼写或改为赋值、函数调用"
 
 #: src/analysis/trade-advice.ts
 msgid "「{term}」前面有「{cue}」，是在劝人这样操作"
@@ -4695,6 +4730,10 @@ msgstr "BOLL 收口"
 msgid "BPS"
 msgstr "BPS"
 
+#: src/analysis/pine/diagnostics.ts
+msgid "break 和 continue 只能在循环体内使用，请移入 for 或 while 缩进块内"
+msgstr "break 和 continue 只能在循环体内使用，请移入 for 或 while 缩进块内"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.badBy"
@@ -4827,6 +4866,18 @@ msgstr "fees 的写法是 类别:金额:币种，多项用分号隔开"
 #: src/analysis/script/definition.ts
 msgid "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序号"
 msgstr "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序号"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "for 循环缺少「=」或「in」，请检查循环头部写法"
+msgstr "for 循环缺少「=」或「in」，请检查循环头部写法"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "for 循环缺少「to」，请按「for i = 0 to 10」格式书写"
+msgstr "for 循环缺少「to」，请按「for i = 0 to 10」格式书写"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "for 循环缺少循环变量名，请按「for i = 0 to 10」格式书写"
+msgstr "for 循环缺少循环变量名，请按「for i = 0 to 10」格式书写"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/orders.ts
@@ -4992,7 +5043,7 @@ msgstr "KATANA 研究"
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis.reference"
-msgstr "KATANA 研究 · A2UI（决策记录 0011）"
+msgstr "KATANA 研究 · A2UI"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -5135,6 +5186,14 @@ msgstr "matched 不能比任何一边的条数多"
 #: src/shell/settings/McpTokens.tsx
 msgid "MCP 令牌"
 msgstr "MCP 令牌"
+
+#: src/connections/agent/mcp-chat.ts
+msgid "MCP 对话没有可以停止的生成任务"
+msgstr "MCP 对话没有可以停止的生成任务"
+
+#: src/connections/agent/mcp-chat.ts
+msgid "MCP 对话没有要人回答的请求：对方的回复会直接出现在对话里"
+msgstr "MCP 对话没有要人回答的请求：对方的回复会直接出现在对话里"
 
 #: src/workspace/workspace-spec.ts
 msgid "name 要是 1 到 {MAX_NAME} 个字"
@@ -5371,6 +5430,10 @@ msgstr "Passphrase 不对：这是你建 API 时自己设的口令，OKX 不显�
 msgid "ledger.review.patchNotObject"
 msgstr "patch 要是对象"
 
+#: src/analysis/pine/diagnostics.ts
+msgid "Pine v6 中布尔值不能为 na，请改用 false 或 true"
+msgstr "Pine v6 中布尔值不能为 na，请改用 false 或 true"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.editor.reference"
@@ -5384,6 +5447,22 @@ msgstr "Pine 脚本"
 #: src/panels/catalog.ts
 msgid "panel.scriptScreener.reference"
 msgstr "Pine 脚本筛选器"
+
+#: src/analysis/pine/limits.ts
+msgid "Pine 脚本语法结构超过 {PINE_MAX_AST_NODES} 节点上限，请精简或拆分后再运行"
+msgstr "Pine 脚本语法结构超过 {PINE_MAX_AST_NODES} 节点上限，请精简或拆分后再运行"
+
+#: src/analysis/pine/limits.ts
+msgid "Pine 脚本超过 {PINE_MAX_SOURCE_CHARS} 字符上限，请精简或拆分后再运行"
+msgstr "Pine 脚本超过 {PINE_MAX_SOURCE_CHARS} 字符上限，请精简或拆分后再运行"
+
+#: src/analysis/pine/limits.ts
+msgid "Pine 脚本超过 {PINE_MAX_SOURCE_CHARS} 字符上限（当前 {count} 字符），请精简或拆分后再继续"
+msgstr "Pine 脚本超过 {PINE_MAX_SOURCE_CHARS} 字符上限（当前 {count} 字符），请精简或拆分后再继续"
+
+#: src/analysis/pine/limits.ts
+msgid "Pine 脚本超过 {PINE_MAX_TOKENS} 个词法单元上限，请精简或拆分后再运行"
+msgstr "Pine 脚本超过 {PINE_MAX_TOKENS} 个词法单元上限，请精简或拆分后再运行"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/provenance-intent.ts
@@ -6118,6 +6197,10 @@ msgctxt "星期几的单字"
 msgid "三"
 msgstr "三"
 
+#: src/analysis/pine/diagnostics.ts
+msgid "三元表达式格式有误，请按「条件 ? 真值 : 假值」补全问号和冒号"
+msgstr "三元表达式格式有误，请按「条件 ? 真值 : 假值」补全问号和冒号"
+
 #: src/analysis/financials-model.ts
 msgid "三季报"
 msgstr "三季报"
@@ -6265,7 +6348,7 @@ msgstr "上市满 365 日"
 msgid "上方、右侧：该列、该行的比例"
 msgstr "上方、右侧：该列、该行的比例"
 
-#: src/workspace/pane/WorkspaceCanvas.tsx
+#: src/workspace/pane/PaneLayout.tsx
 msgid "上方窗格占 {percent}%"
 msgstr "上方窗格占 {percent}%"
 
@@ -6534,8 +6617,8 @@ msgid "下单、账户、密钥：永远没有"
 msgstr "下单、账户、密钥：永远没有"
 
 #: src/connections/agent/agent-permissions.ts
-msgid "下单必须经人确认（决策记录 0006），不提供「允许」"
-msgstr "下单必须经人确认（决策记录 0006），不提供「允许」"
+msgid "下单必须经人确认，不提供「允许」"
+msgstr "下单必须经人确认，不提供「允许」"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -6699,6 +6782,10 @@ msgstr "不提供"
 msgid "不支持 gettext 的复数形式，复数写在 ICU 里"
 msgstr "不支持 gettext 的复数形式，复数写在 ICU 里"
 
+#: src/analysis/pine/diagnostics.ts
+msgid "不支持 Pine v{version}，请将首行改为 //@version=6"
+msgstr "不支持 Pine v{version}，请将首行改为 //@version=6"
+
 #: src/analysis/plot-spec.ts
 msgid "不支持 projection（地图）"
 msgstr "不支持 projection（地图）"
@@ -6707,9 +6794,21 @@ msgstr "不支持 projection（地图）"
 msgid "不支持 selection"
 msgstr "不支持 selection"
 
+#: src/analysis/pine/diagnostics.ts
+msgid "不支持函数「{name}」，你是想写「{hint}」吗？"
+msgstr "不支持函数「{name}」，你是想写「{hint}」吗？"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "不支持函数「{name}」，请检查函数名拼写或改用支持的内置函数"
+msgstr "不支持函数「{name}」，请检查函数名拼写或改用支持的内置函数"
+
 #: src/i18n/compile.ts
 msgid "不支持的占位符「{written}」，只认花括号里写名字或数字的占位符"
 msgstr "不支持的占位符「{written}」，只认花括号里写名字或数字的占位符"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "不支持该函数，请检查函数名拼写或改用支持的内置函数"
+msgstr "不支持该函数，请检查函数名拼写或改用支持的内置函数"
 
 #: src/shell/settings/VoiceSettings.tsx
 msgid "不支持语音：请用新版 Chrome、Edge 或 Safari"
@@ -6748,6 +6847,10 @@ msgstr "不是合法的 JSON"
 #: src/analysis/script/definition.ts
 msgid "不是合法的 JSON：{0}"
 msgstr "不是合法的 JSON：{0}"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "不是合法语句，请检查拼写或改为赋值、函数调用"
+msgstr "不是合法语句，请检查拼写或改为赋值、函数调用"
 
 #: src/analysis/web-page.ts
 msgid "不是完整的网址：要以 https:// 开头"
@@ -10157,6 +10260,18 @@ msgstr "出错"
 msgid "出错：{0}"
 msgstr "出错：{0}"
 
+#: src/analysis/pine/diagnostics.ts
+msgid "函数参数数量或类型不匹配，请检查调用参数"
+msgstr "函数参数数量或类型不匹配，请检查调用参数"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "函数定义缺少参数名，请检查参数列表"
+msgstr "函数定义缺少参数名，请检查参数列表"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "函数调用层级过深，请减少嵌套或改用循环"
+msgstr "函数调用层级过深，请减少嵌套或改用循环"
+
 #: src/analysis/adapters/AuctionRulesDialog.tsx
 #: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
@@ -10653,8 +10768,8 @@ msgid "删「{tdxName}」？路径一并删，通达信文件不动"
 msgstr "删「{tdxName}」？路径一并删，通达信文件不动"
 
 #: src/workspace/backup/backup-sources.ts
-msgid "删不掉：它是最后一个工作区、已经不在了，或在另一个窗口里开着"
-msgstr "删不掉：它是最后一个工作区、已经不在了，或在另一个窗口里开着"
+msgid "删不掉：它是最后一个工作区，或在另一个窗口里开着"
+msgstr "删不掉：它是最后一个工作区，或在另一个窗口里开着"
 
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "删全部本地历史，不能恢复，再点确认清空"
@@ -11151,6 +11266,14 @@ msgstr "包含 ST 股"
 msgid "包含创业板、科创板、北交所（涨停幅度 20% 或 30%）"
 msgstr "包含创业板、科创板、北交所（涨停幅度 20% 或 30%）"
 
+#: src/analysis/pine/diagnostics.ts
+msgid "包含无法识别的字符，请删除或改为半角英文符号"
+msgstr "包含无法识别的字符，请删除或改为半角英文符号"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "包含无法识别的字符「{ch}」，请删除或改为半角英文符号"
+msgstr "包含无法识别的字符「{ch}」，请删除或改为半角英文符号"
+
 #: src/shell/settings/backup-texts.ts
 msgid "包解压后超过 64 MiB，没有读"
 msgstr "包解压后超过 64 MiB，没有读"
@@ -11350,6 +11473,10 @@ msgstr "区间高度 ÷ 收盘"
 msgid "区间高度上限"
 msgstr "区间高度上限"
 
+#: src/analysis/pine/diagnostics.ts
+msgid "十六进制颜色须为 6 位或 8 位（例如 #ff6600），请检查颜色写法"
+msgstr "十六进制颜色须为 6 位或 8 位（例如 #ff6600），请检查颜色写法"
+
 #: src/analysis/script/strategy-labels.ts
 msgid "十字星"
 msgstr "十字星"
@@ -11417,6 +11544,10 @@ msgstr "单季营收 {0}，同比 {1}，环比 {2}。"
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.level.2"
 msgstr "单币种保证金模式"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "单根 K 线指令数超限，请简化循环或减少重复计算"
+msgstr "单根 K 线指令数超限，请简化循环或减少重复计算"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/limit-up.ts
@@ -11525,6 +11656,10 @@ msgstr "历史上类似的日子"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "历史值"
 msgstr "历史值"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "历史引用偏移量不能为负数，请确保中括号内的索引大于等于 0"
+msgstr "历史引用偏移量不能为负数，请确保中括号内的索引大于等于 0"
 
 #: src/connections/sources/ashare-history.ts
 msgid "历史日 K 暂时补不上"
@@ -11668,6 +11803,10 @@ msgstr "参数「{key}」要是数字"
 msgid "参数「{key}」要是文字"
 msgstr "参数「{key}」要是文字"
 
+#: src/analysis/pine/diagnostics.ts
+msgid "参数数量不对，请按 {sig} 检查传入参数"
+msgstr "参数数量不对，请按 {sig} 检查传入参数"
+
 #: src/shell/ShellDialogs.tsx
 msgid "参照"
 msgstr "参照"
@@ -11753,6 +11892,18 @@ msgstr "发放于 {0}"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "发行价区间"
 msgstr "发行价区间"
+
+#: src/connections/agent/mcp-chat.ts
+msgid "发送失败：「{name}」尚未订阅信箱。请在客户端订阅后重新发送。"
+msgstr "发送失败：「{name}」尚未订阅信箱。请在客户端订阅后重新发送。"
+
+#: src/connections/agent/mcp-chat.ts
+msgid "发送失败：「{name}」的通知流已断开。请在客户端重连后重新发送。"
+msgstr "发送失败：「{name}」的通知流已断开。请在客户端重连后重新发送。"
+
+#: src/connections/agent/mcp-chat.ts
+msgid "发送失败：未能向「{name}」发出通知。请检查客户端连接后重新发送。"
+msgstr "发送失败：未能向「{name}」发出通知。请检查客户端连接后重新发送。"
 
 #. placeholder {0}: cite.dataset
 #: src/analysis/brief/resolve.ts
@@ -11913,6 +12064,26 @@ msgstr "变换失败：{0}"
 #: src/analysis/functions.ts
 msgid "变换步骤不合规：{0}"
 msgstr "变换步骤不合规：{0}"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "变量「{name}」尚未声明，首次赋值请用 = 而不是 :="
+msgstr "变量「{name}」尚未声明，首次赋值请用 = 而不是 :="
+
+#: src/analysis/pine/diagnostics.ts
+msgid "变量「{name}」已声明，修改已有变量请改用 := 而不是 ="
+msgstr "变量「{name}」已声明，修改已有变量请改用 := 而不是 ="
+
+#: src/analysis/pine/diagnostics.ts
+msgid "变量「{name}」赋值类型不匹配，请检查右侧表达式类型或调整类型标注"
+msgstr "变量「{name}」赋值类型不匹配，请检查右侧表达式类型或调整类型标注"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "变量尚未声明，首次赋值请用 = 而不是 :="
+msgstr "变量尚未声明，首次赋值请用 = 而不是 :="
+
+#: src/analysis/pine/diagnostics.ts
+msgid "变量已声明，修改已有变量请改用 := 而不是 ="
+msgstr "变量已声明，修改已有变量请改用 := 而不是 ="
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "叠加品种"
@@ -12319,6 +12490,14 @@ msgstr "只能看，不能下单：要下单请给这把密钥加「交易」权
 msgid "service.exchange.readOnlyNote"
 msgstr "只能看，不能下单：要下单请给这把密钥加交易权限"
 
+#: src/analysis/pine/diagnostics.ts
+msgid "只能给变量或对象字段赋值，请检查等号左侧写法"
+msgstr "只能给变量或对象字段赋值，请检查等号左侧写法"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "只能调用具名函数，请检查括号前是否为有效的函数名"
+msgstr "只能调用具名函数，请检查括号前是否为有效的函数名"
+
 #: src/shell/settings/TradeArchiveSettings.tsx
 msgid "只补最近 3 天"
 msgstr "只补最近 3 天"
@@ -12454,8 +12633,8 @@ msgid "台账补录"
 msgstr "台账补录"
 
 #: src/connections/agent/agent-permissions.ts
-msgid "台账补录必须经人确认（决策记录 0014），不提供「允许」"
-msgstr "台账补录必须经人确认（决策记录 0014），不提供「允许」"
+msgid "台账补录必须经人确认，不提供「允许」"
+msgstr "台账补录必须经人确认，不提供「允许」"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -13792,6 +13971,10 @@ msgstr "增减持"
 msgid "增持与不减持"
 msgstr "增持与不减持"
 
+#: src/analysis/pine/diagnostics.ts
+msgid "声明包含不支持的参数，请删除或改用支持的参数"
+msgstr "声明包含不支持的参数，请删除或改用支持的参数"
+
 #: src/shell/alerts/AlertDialog.tsx
 #: src/shell/settings/settings-pages.ts
 msgid "声音"
@@ -14268,6 +14451,10 @@ msgstr "字体、图标与开源许可"
 msgid "字段"
 msgstr "字段"
 
+#: src/analysis/pine/diagnostics.ts
+msgid "字符串缺少闭合引号，请在行尾补齐配对的引号"
+msgstr "字符串缺少闭合引号，请在行尾补齐配对的引号"
+
 #: src/shell/workspace/SaveTemplateDialog.tsx
 msgid "存"
 msgstr "存"
@@ -14288,6 +14475,10 @@ msgstr "存为模板"
 #: src/shell/App.tsx
 msgid "存为模板…"
 msgstr "存为模板…"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "存在不支持的递归调用，请改用循环或历史引用"
+msgstr "存在不支持的递归调用，请改用循环或历史引用"
 
 #: src/analysis/adapters/BullHistoryView.tsx
 msgid "存档不全"
@@ -15154,7 +15345,7 @@ msgstr "左下"
 msgid "左侧切换自选与订单簿，中间主图可切换品种详情、深度曲线与逐笔成交，右侧下单，底部账户"
 msgstr "左侧切换自选与订单簿，中间主图可切换品种详情、深度曲线与逐笔成交，右侧下单，底部账户"
 
-#: src/workspace/pane/WorkspaceCanvas.tsx
+#: src/workspace/pane/PaneLayout.tsx
 msgid "左侧窗格占 {percent}%"
 msgstr "左侧窗格占 {percent}%"
 
@@ -15377,6 +15568,10 @@ msgstr "已复制 {lines} 行"
 msgid "已复制为「{name}」"
 msgstr "已复制为「{name}」"
 
+#: src/shell/settings/McpTokens.tsx
+msgid "已失效（令牌重发过）"
+msgstr "已失效（令牌重发过）"
+
 #: src/workspace/store.ts
 msgid "已套用指标模板「{templateName}」"
 msgstr "已套用指标模板「{templateName}」"
@@ -15538,6 +15733,7 @@ msgid "已开在工作区里，点一下跳过去"
 msgstr "已开在工作区里，点一下跳过去"
 
 #: src/shell/connections/ConnectionList.tsx
+#: src/shell/connections/ConnectionsDialog.tsx
 msgid "已开本机模拟账户「{name}」，在下单面板里选它就能用。"
 msgstr "已开本机模拟账户「{name}」，在下单面板里选它就能用。"
 
@@ -16490,6 +16686,7 @@ msgid "开收几乎相等，标在高点上方；开收相等的蜻蜓、墓碑�
 msgstr "开收几乎相等，标在高点上方；开收相等的蜻蜓、墓碑十字也会同时被锤子线、射击之星标出"
 
 #: src/shell/connections/ConnectionList.tsx
+#: src/shell/connections/ConnectionsDialog.tsx
 msgid "开本机模拟账户"
 msgstr "开本机模拟账户"
 
@@ -16853,6 +17050,14 @@ msgstr "当前格子移到{where}"
 #: src/shell/menus/quick-search-model.ts
 msgid "当前格子跟{where}的格子合并"
 msgstr "当前格子跟{where}的格子合并"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "当前版本暂不支持特性「{name}」，请改用其他写法"
+msgstr "当前版本暂不支持特性「{name}」，请改用其他写法"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "当前版本暂不支持该特性，请改用其他写法"
+msgstr "当前版本暂不支持该特性，请改用其他写法"
 
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "当前环境不允许下载文件"
@@ -17854,10 +18059,9 @@ msgctxt "tooltip"
 msgid "扩展配色，选无恢复主题色"
 msgstr "扩展配色，选无恢复主题色"
 
-#. placeholder {0}: scanned ?? '—'
 #: src/analysis/adapters/FormulaScreenView.tsx
-msgid "扫描 <0>{0}</0> 只"
-msgstr "扫描 <0>{0}</0> 只"
+msgid "扫描 <0>{scanned}</0> 只"
+msgstr "扫描 <0>{scanned}</0> 只"
 
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "扫描的只数"
@@ -17939,6 +18143,11 @@ msgstr "把 .zip 或 .yaml 拖到这里"
 #: src/agent/ops.ts
 msgid "把{where}挪到另一格的 {zone}"
 msgstr "把{where}挪到另一格的 {zone}"
+
+#. placeholder {0}: row.name
+#: src/shell/settings/McpTokens.tsx
+msgid "把「{0}」用于对话"
+msgstr "把「{0}」用于对话"
 
 #: src/agent/ops.ts
 msgid "把图表摆到 {symbol} 的一段时间"
@@ -19582,6 +19791,10 @@ msgstr "数值"
 msgid "数字徽标"
 msgstr "数字徽标"
 
+#: src/analysis/pine/diagnostics.ts
+msgid "数字格式不正确，请检查小数点或数字写法"
+msgstr "数字格式不正确，请检查小数点或数字写法"
+
 #: src/analysis/RawDataView.tsx
 #: src/connections/connect/connection.ts
 #: src/shell/connections/CapabilityTable.tsx
@@ -19804,6 +20017,10 @@ msgstr "整屏亮出「{0}」"
 #: src/analysis/brief/markdown.ts
 msgid "整张表（{0} 行）"
 msgstr "整张表（{0} 行）"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "整数超出范围，请缩小数值或改用小数"
+msgstr "整数超出范围，请缩小数值或改用小数"
 
 #: src/ledger/csv.ts
 msgid "文件不是 {name} 编码，换一种编码试试"
@@ -20863,6 +21080,10 @@ msgstr "晋级率"
 msgid "晋级率 = 昨天 n 板今天封到 n + 1 板的占比。组头「晋级 k/n」是从低一档晋级上来的只数。数据：东方财富公开网页接口（非官方），只有约 30 个交易日。"
 msgstr "晋级率 = 昨天 n 板今天封到 n + 1 板的占比。组头「晋级 k/n」是从低一档晋级上来的只数。数据：东方财富公开网页接口（非官方），只有约 30 个交易日。"
 
+#: src/analysis/pine/diagnostics.ts
+msgid "暂不支持追踪止损，请改用固定止损价 stop=..."
+msgstr "暂不支持追踪止损，请改用固定止损价 stop=..."
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.state.paused"
@@ -21166,6 +21387,22 @@ msgstr "期货涨幅"
 msgid "未命名"
 msgstr "未命名"
 
+#: src/analysis/pine/diagnostics.ts
+msgid "未定义函数，请检查函数名拼写或命名空间前缀"
+msgstr "未定义函数，请检查函数名拼写或命名空间前缀"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "未定义函数「{name}」，请检查函数名拼写或命名空间前缀（如 ta.ema）"
+msgstr "未定义函数「{name}」，请检查函数名拼写或命名空间前缀（如 ta.ema）"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "未定义变量，请先用 = 定义或检查拼写"
+msgstr "未定义变量，请先用 = 定义或检查拼写"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "未定义变量「{name}」，请先用 = 定义或检查拼写"
+msgstr "未定义变量「{name}」，请先用 = 定义或检查拼写"
+
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "未定价"
 msgstr "未定价"
@@ -21235,6 +21472,14 @@ msgstr "未知"
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.level.unknown"
 msgstr "未知层级 {level}"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "未知或暂不支持的函数，请检查拼写或换用支持的内置函数"
+msgstr "未知或暂不支持的函数，请检查拼写或换用支持的内置函数"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "未知或暂不支持的函数「{name}」，请检查拼写或换用支持的内置函数"
+msgstr "未知或暂不支持的函数「{name}」，请检查拼写或换用支持的内置函数"
 
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "未触板"
@@ -21542,6 +21787,7 @@ msgid "本机服务没有 A 股数据源接口"
 msgstr "本机服务没有 A 股数据源接口"
 
 #: src/connections/service/service-link.ts
+#: src/connections/sources/daily-prepare.ts
 #: src/shell/settings/ReplaySettingsPage.tsx
 msgid "本机服务没有回应"
 msgstr "本机服务没有回应"
@@ -21903,6 +22149,10 @@ msgstr "条件只能二选一：比某一列，或看那一行在不在"
 msgid "条件没成立过"
 msgstr "条件没成立过"
 
+#: src/analysis/pine/diagnostics.ts
+msgid "条件表达式必须是布尔值，请改用比较运算（如 close > open）"
+msgstr "条件表达式必须是布尔值，请改用比较运算（如 close > open）"
+
 #: src/analysis/brief/resolve.ts
 msgid "条件要写比哪一列，或写 exists"
 msgstr "条件要写比哪一列，或写 exists"
@@ -22195,6 +22445,10 @@ msgstr "板型"
 #: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "板数"
 msgstr "板数"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "枚举标题必须是常量字符串，请用引号包裹"
+msgstr "枚举标题必须是常量字符串，请用引号包裹"
 
 #: src/analysis/script/strategy-labels.ts
 msgid "枢轴反转策略"
@@ -23354,6 +23608,26 @@ msgstr "此刻还没有封住的个股"
 msgid "此刻还没有涨停"
 msgstr "此刻还没有涨停"
 
+#: src/analysis/pine/diagnostics.ts
+msgid "此处缺少「{token}」，请补齐该符号"
+msgstr "此处缺少「{token}」，请补齐该符号"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "此处缺少完整语句，请补全表达式或删除多余符号"
+msgstr "此处缺少完整语句，请补全表达式或删除多余符号"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "此处缺少类型名（如 int、float、bool、string），请补全类型"
+msgstr "此处缺少类型名（如 int、float、bool、string），请补全类型"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "此处缺少缩进代码块，请在下一行缩进 4 个空格写执行语句"
+msgstr "此处缺少缩进代码块，请在下一行缩进 4 个空格写执行语句"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "此处缺少表达式，请补全变量、数值或函数调用"
+msgstr "此处缺少表达式，请补全变量、数值或函数调用"
+
 #: src/router.tsx
 msgid "此链接指向的工作区不在本机存档中。"
 msgstr "此链接指向的工作区不在本机存档中。"
@@ -24098,6 +24372,10 @@ msgstr "没有平仓：{why}"
 msgid "execution.position.closeFailed"
 msgstr "没有平掉：{message}"
 
+#: src/connections/agent/mcp-chat.ts
+msgid "没有开成对话：服务没有返回会话"
+msgstr "没有开成对话：服务没有返回会话"
+
 #: src/shell/agents/handover-model.ts
 msgid "没有异常"
 msgstr "没有异常"
@@ -24124,6 +24402,11 @@ msgstr "没有成交"
 msgid "没有成交额"
 msgstr "没有成交额"
 
+#. placeholder {0}: res.status
+#: src/connections/agent/mcp-chat.ts
+msgid "没有成功：HTTP {0}"
+msgstr "没有成功：HTTP {0}"
+
 #. placeholder {0}: item.outcome
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "没有执行：{0}"
@@ -24133,6 +24416,10 @@ msgstr "没有执行：{0}"
 #: src/shell/connections/ProviderPicker.tsx
 msgid "没有找到"
 msgstr "没有找到"
+
+#: src/connections/agent/mcp-chat.ts
+msgid "没有找到「{name}」的会话或收件令牌，请检查是否已作废或换发。"
+msgstr "没有找到「{name}」的会话或收件令牌，请检查是否已作废或换发。"
 
 #: src/connections/connect/connection-state.ts
 #: src/connections/connect/connection-view.ts
@@ -24540,6 +24827,10 @@ msgstr "没有连上"
 #: src/shell/connections/PaperAccountForm.tsx
 msgid "没有连上本机服务，开不了账户：请用桌面版打开 KATANA。"
 msgstr "没有连上本机服务，开不了账户：请用桌面版打开 KATANA。"
+
+#: src/connections/agent/mcp-chat.ts
+msgid "没有连上本机服务：MCP 对话经本机服务中转"
+msgstr "没有连上本机服务：MCP 对话经本机服务中转"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "没有连上本机服务：扩展包装在服务里，要先连上它。"
@@ -25753,6 +26044,10 @@ msgstr "点了筛掉{0}"
 msgid "点位"
 msgstr "点位"
 
+#: src/analysis/pine/diagnostics.ts
+msgid "点号「.」后缺少成员名，请补全属性或方法名（如 ta.ema）"
+msgstr "点号「.」后缺少成员名，请补全属性或方法名（如 ta.ema）"
+
 #: src/shell/workspace/DockSync.tsx
 msgid "点名称定位面板。加入已有组会跟随该组品种，账户选择不变。"
 msgstr "点名称定位面板。加入已有组会跟随该组品种，账户选择不变。"
@@ -25843,6 +26138,10 @@ msgstr "版本"
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "版本 {0}"
 msgstr "版本 {0}"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "版本不受支持，请将首行改为 //@version=6"
+msgstr "版本不受支持，请将首行改为 //@version=6"
 
 #: src/shell/settings/MenuVersionInfo.tsx
 msgid "版本信息"
@@ -26120,6 +26419,14 @@ msgstr "用 katana-brief 代码块交稿，module 写 financials，格式见 llm
 msgid "用上面填的设置连一次 OKX 的公开时间接口，不用先保存"
 msgstr "用上面填的设置连一次 OKX 的公开时间接口，不用先保存"
 
+#: src/shell/settings/McpTokens.tsx
+msgid "用于对话"
+msgstr "用于对话"
+
+#: src/shell/settings/McpTokens.tsx
+msgid "用于对话中"
+msgstr "用于对话中"
+
 #: src/shell/ReplayOrderDialog.tsx
 msgid "用回放账户下"
 msgstr "用回放账户下"
@@ -26153,10 +26460,6 @@ msgstr "用数据集的字段拼分析页，边改边预览；可启停、导出
 #: src/shell/settings/PagesSettingsPage.tsx
 msgid "用数据集的字段拼分析页。启用的出现在「+ 新面板」里。"
 msgstr "用数据集的字段拼分析页。启用的出现在「+ 新面板」里。"
-
-#: src/shell/connections/ConnectionList.tsx
-msgid "用本机模拟试跑"
-msgstr "用本机模拟试跑"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
@@ -27230,16 +27533,15 @@ msgstr "第"
 msgid "第 {0} 个组件缺 id"
 msgstr "第 {0} 个组件缺 id"
 
-#. placeholder {0}: item.range.start.line
-#. placeholder {1}: item.message
-#: src/analysis/pine/study.ts
-msgid "第 {0} 行：{1}"
-msgstr "第 {0} 行：{1}"
-
 #. placeholder {0}: index + 1
 #: src/analysis/board.ts
 msgid "第 {0} 页"
 msgstr "第 {0} 页"
+
+#. placeholder {0}: explainPineDiagnostic(item)
+#: src/analysis/pine/diagnostics.ts
+msgid "第 {at} 行：{0}"
+msgstr "第 {at} 行：{0}"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/cashflows.ts
@@ -27516,6 +27818,10 @@ msgstr "类型"
 #: packages/market/src/query.ts
 msgid "market.query.legend.type"
 msgstr "类型"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "类型不匹配，请检查赋值或函数参数的类型"
+msgstr "类型不匹配，请检查赋值或函数参数的类型"
 
 #: src/shell/connections/CustomSourceEditor.tsx
 msgid "粘贴数据源配置"
@@ -27832,11 +28138,6 @@ msgstr "绘图"
 msgid "绘图太多，存不下了"
 msgstr "绘图太多，存不下了"
 
-#: src/shell/settings/McpTokens.tsx
-msgctxt "tooltip"
-msgid "给命令行 Agent 发令牌，用 KATANA 的工具；要开着 KATANA 窗口"
-msgstr "给命令行 Agent 发令牌，用 KATANA 的工具；要开着 KATANA 窗口"
-
 #: src/agent/ops.ts
 msgid "给成交 {id} 写备注"
 msgstr "给成交 {id} 写备注"
@@ -27953,6 +28254,10 @@ msgstr "编辑译文，支持导入导出"
 msgid "hotkey.chart.zoomOut.name"
 msgstr "缩小"
 
+#: src/analysis/pine/diagnostics.ts
+msgid "缩进必须是 4 个空格的整数倍，请把该行缩进调整为 4 个空格的倍数"
+msgstr "缩进必须是 4 个空格的整数倍，请把该行缩进调整为 4 个空格的倍数"
+
 #: src/analysis/formula-texts.ts
 msgid "缩量回踩"
 msgstr "缩量回踩"
@@ -28052,6 +28357,26 @@ msgstr "缺品种"
 msgid "缺少 {0}"
 msgstr "缺少 {0}"
 
+#: src/analysis/pine/diagnostics.ts
+msgid "缺少「]」，请补齐中括号"
+msgstr "缺少「]」，请补齐中括号"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "缺少「{token}」，请检查括号是否配对"
+msgstr "缺少「{token}」，请检查括号是否配对"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "缺少「=」，请补全赋值符号"
+msgstr "缺少「=」，请补全赋值符号"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "缺少「=>」，请检查函数定义或 switch 分支写法"
+msgstr "缺少「=>」，请检查函数定义或 switch 分支写法"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "缺少「>」，请检查泛型参数是否闭合"
+msgstr "缺少「>」，请检查泛型参数是否闭合"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.levels.noLast"
@@ -28061,6 +28386,14 @@ msgstr "缺少最新价，无法判断分档保护方向"
 #: packages/execution/src/gateway.ts
 msgid "execution.auto.noLast"
 msgstr "缺少最新价或开仓均价，移动止损不知道从哪算起"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "缺少成员或字段名，请检查定义格式"
+msgstr "缺少成员或字段名，请检查定义格式"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "缺少版本声明，请在首行添加 //@version=6"
+msgstr "缺少版本声明，请在首行添加 //@version=6"
 
 #: src/ledger/csv.ts
 msgid "缺少这些列：{list}"
@@ -28475,10 +28808,22 @@ msgstr "脚本 Worker"
 msgid "脚本已在别处修改，请先导出当前内容"
 msgstr "脚本已在别处修改，请先导出当前内容"
 
+#: src/analysis/script/client.ts
+msgid "脚本引擎加载失败"
+msgstr "脚本引擎加载失败"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "脚本引擎异常中断，请稍后重试"
+msgstr "脚本引擎异常中断，请稍后重试"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.scriptScreener.title"
 msgstr "脚本扫描"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "脚本标题必须是常量字符串，请用双引号包裹"
+msgstr "脚本标题必须是常量字符串，请用双引号包裹"
 
 #: src/analysis/pine/study.ts
 msgid "脚本没有交回回测结果"
@@ -28509,6 +28854,14 @@ msgstr "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
 #: src/analysis/pine/study.ts
 msgid "脚本运行出错"
 msgstr "脚本运行出错"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "脚本运行超时，请减少循环次数或缩小计算范围"
+msgstr "脚本运行超时，请减少循环次数或缩小计算范围"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "脚本须包含且仅包含一个 indicator()、strategy() 或 library() 声明，请检查脚本头部"
+msgstr "脚本须包含且仅包含一个 indicator()、strategy() 或 library() 声明，请检查脚本头部"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts
@@ -28950,6 +29303,10 @@ msgstr "行业板块的云图"
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "行业矩阵"
 msgstr "行业矩阵"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "行尾存在多余内容，请检查是否缺少换行、逗号或运算符"
+msgstr "行尾存在多余内容，请检查是否缺少换行、逗号或运算符"
 
 #: src/connections/connect/connection-list.ts
 msgid "行情"
@@ -29758,6 +30115,10 @@ msgstr "试穿中"
 msgid "该品种有其他委托"
 msgstr "该品种有其他委托"
 
+#: src/analysis/pine/diagnostics.ts
+msgid "该接口只能在策略脚本中使用，请把脚本声明改为 strategy()"
+msgstr "该接口只能在策略脚本中使用，请把脚本声明改为 strategy()"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/bit/quotes.ts
 msgid "service.bit.invalidSymbol"
@@ -29766,6 +30127,10 @@ msgstr "该美股不在 BIT 行情品种列表内"
 #: src/shell/connections/ConnectionRow.tsx
 msgid "详情"
 msgstr "详情"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "语法不完整，请检查附近是否缺少括号、逗号或符号"
+msgstr "语法不完整，请检查附近是否缺少括号、逗号或符号"
 
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "语言"
@@ -29959,6 +30324,14 @@ msgstr "读不到本机服务的模型凭据（服务没连上，或不是这一
 msgid "读交易数据"
 msgstr "读交易数据"
 
+#: src/connections/agent/mcp-chat.ts
+msgid "读会话回来的数据里没有快照"
+msgstr "读会话回来的数据里没有快照"
+
+#: src/connections/agent/mcp-chat.ts
+msgid "读会话目录回来的数据不对"
+msgstr "读会话目录回来的数据不对"
+
 #: src/shell/connections/SourceProbePane.tsx
 #: src/shell/settings/BackupSection.tsx
 #: src/shell/settings/TranslationsSettingsPage.tsx
@@ -30018,13 +30391,23 @@ msgstr "谁赚谁亏"
 msgid "调口径"
 msgstr "调口径"
 
-#: src/workspace/pane/WorkspaceCanvas.tsx
+#: src/workspace/pane/PaneLayout.tsx
 msgid "调整上下分割线"
 msgstr "调整上下分割线"
 
-#: src/workspace/pane/WorkspaceCanvas.tsx
+#: src/workspace/pane/PaneLayout.tsx
 msgid "调整左右分割线"
 msgstr "调整左右分割线"
+
+#. placeholder {0}: call[1]
+#. placeholder {1}: call[2]
+#: src/analysis/pine/diagnostics.ts
+msgid "调用 {0}() 时参数「{1}」类型不匹配，请改传固定整数或 input.int()"
+msgstr "调用 {0}() 时参数「{1}」类型不匹配，请改传固定整数或 input.int()"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "调用 {fn}() 的参数数量或类型不匹配，请检查参数顺序和类型"
+msgstr "调用 {fn}() 的参数数量或类型不匹配，请检查参数顺序和类型"
 
 #: src/logging/log.ts
 msgid "调试"
@@ -30983,6 +31366,10 @@ msgstr "输入不是表：一列里既有对象又有别的值"
 msgid "输入不是表：要来自返回表、一列对象或一列数的平台函数"
 msgstr "输入不是表：要来自返回表、一列对象或一列数的平台函数"
 
+#: src/analysis/pine/diagnostics.ts
+msgid "输入参数的默认值必须是常量，请直接填写常量值"
+msgstr "输入参数的默认值必须是常量，请直接填写常量值"
+
 #: src/shell/settings/backup-texts.ts
 msgid "输入备份口令后才能看"
 msgstr "输入备份口令后才能看"
@@ -31084,6 +31471,14 @@ msgstr "过户费"
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "过滤"
 msgstr "过滤"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "运算符「{op}」两侧类型不匹配，请检查参与运算的变量类型"
+msgstr "运算符「{op}」两侧类型不匹配，请检查参与运算的变量类型"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "运算符两侧类型不匹配，请检查参与运算的变量类型"
+msgstr "运算符两侧类型不匹配，请检查参与运算的变量类型"
 
 #: src/analysis/adapters/TimelineStrip.tsx
 #: src/shell/trade-review/TradeReview.tsx
@@ -31472,6 +31867,7 @@ msgstr "还没收盘"
 msgid "还没有"
 msgstr "还没有"
 
+#: src/analysis/functions.ts
 #: src/analysis/pine/session-stats.ts
 msgid "还没有 K 线"
 msgstr "还没有 K 线"
@@ -32324,6 +32720,10 @@ msgstr "这几分钟没取到"
 msgid "这单会按现在的价成交，不是图上回放到的价。"
 msgstr "这单会按现在的价成交，不是图上回放到的价。"
 
+#: src/connections/agent/mcp-chat.ts
+msgid "这句话没有发出去：内容不对。"
+msgstr "这句话没有发出去：内容不对。"
+
 #. js-lingui-explicit-id
 #: packages/service/src/trading/limit-up.ts
 msgid "service.limitUp.unpicked"
@@ -32627,6 +33027,10 @@ msgstr "这条提醒已经删了"
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.relaxVoided"
 msgstr "这条放宽已经作废，重新设一次"
+
+#: src/connections/agent/mcp-chat.ts
+msgid "这条消息太大了：单次请求最多 1 MiB。请分开发送。"
+msgstr "这条消息太大了：单次请求最多 1 MiB。请分开发送。"
 
 #: src/shell/alerts/WatchFields.tsx
 msgid "这条线往左平移过，走着的这根还没有值"
@@ -33100,11 +33504,16 @@ msgstr "适配器不创建手工、导入账户"
 #. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts
 msgid "ledger.store.adapterWriteOnly"
-msgstr "适配器的记录只能经 claimAdapter 拿到的写入口写（决策记录 0016）"
+msgstr "适配器的记录只能经 claimAdapter 拿到的写入口写"
 
 #: src/ui/DateTimeInput.tsx
 msgid "选{label}的日期"
 msgstr "选{label}的日期"
+
+#: src/shell/settings/McpTokens.tsx
+msgctxt "tooltip"
+msgid "选「用于对话」指定收件人。客户端须订阅信箱并保持通知流连接；使用工作台工具时要开着 KATANA 窗口。"
+msgstr "选「用于对话」指定收件人。客户端须订阅信箱并保持通知流连接；使用工作台工具时要开着 KATANA 窗口。"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -33897,6 +34306,10 @@ msgstr "问 Agent"
 #: src/connections/connect/connection-state.ts
 msgid "问不到本机服务里的路径现状"
 msgstr "问不到本机服务里的路径现状"
+
+#: src/panels/panel-menu.tsx
+msgid "问此面板"
+msgstr "问此面板"
 
 #: src/analysis/tools.ts
 msgid "问题"

@@ -6,6 +6,8 @@ import type { ScanRow } from '../../connections/sources/research'
 // 脚本扫描的条件（M3，#1993；照 TradingView Pine Screener 的过滤胶囊：每个输出一个，运算符 Above / Below / Crosses，比较对象是数值或另一个输出，
 // 主会话 2026-11-15 在 tradingview.com/pine-screener/ 实测的描述，见 #1993 评论）。服务交回每个品种最后两根的输出，条件在这里判。纯函数。
 
+export const SCAN_INTERVALS = ['M1', 'M5', 'M15', 'H1', 'H4', 'D'] as const
+
 export const SCAN_OPS = ['above', 'below', 'crossUp', 'crossDown'] as const
 export type ScanOp = (typeof SCAN_OPS)[number]
 export type ScanTarget = { kind: 'value'; value: number } | { kind: 'output'; index: number }

@@ -17,6 +17,8 @@ import { labelBand, paintValueLabels, placeSecondaryLabels, placeValueLabels } f
 import { drawPrimitives } from './primitive-layer'
 import { drawSeries, drawVolume } from './series'
 import { drawMarks, drawRects, edgeLabels } from './study-marks'
+import { drawLinefills, drawPolylines } from './study-polylines'
+import { drawStudyGridTables } from './study-tables'
 import { drawProfiles } from './study-profiles'
 import { drawStudy, drawStudyBackground } from './study-plots'
 import { drawWatermark } from './watermark'
@@ -91,7 +93,10 @@ export function drawMain(ctx: Ctx, frame: Frame) {
       (frame.series ?? []).filter((series) => (series.pane ?? 'main') === pane.id),
     )
     for (const study of pane.studies) if (study.visible) drawStudy(ctx, view, study.output)
+    if (pane.main) drawLinefills(ctx, view, marks)
+    if (pane.main) drawPolylines(ctx, view, marks)
     if (pane.main) drawMarks(ctx, view, marks, extent)
+    drawStudyGridTables(ctx, view, pane.studies, pane.main)
     if (!options.limitBoard) drawLastLine()
     drawPrimitives(ctx, frame, pane, 'normal')
     ctx.restore()

@@ -6,6 +6,7 @@ import { px, type Ctx } from './canvas'
 import { scoped, visibleExtent, type Frame, type PaneView } from './frame'
 import { localText } from '../studies/study-labels'
 import { bubbleBoxes, lineBoxes, shapeBoxes } from './study-marks'
+import { studyTableBoxes } from './study-tables'
 
 // 可画层的调度：按窗格、按叠放层调各个可画层的 draw，给它们窗格里的视图（PrimitiveScope）。
 
@@ -67,6 +68,7 @@ function studyShapes(ctx: Ctx, frame: Frame, pane: PaneView): StudyShapeBox[] {
       ...(shape.value === undefined ? {} : { value: shape.value }),
     })
   }
+  for (const item of studyTableBoxes(ctx, scoped(frame, pane), pane)) out.push(item)
   return out
 }
 

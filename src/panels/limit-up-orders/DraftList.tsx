@@ -8,8 +8,7 @@ import { Checkbox } from '../../ui/Checkbox'
 import { usePanelHost } from '../kit/host'
 import { ConfirmDialog } from './ConfirmDialog'
 import { DraftFacts } from './DraftFacts'
-import type { Act } from './LimitUpBody'
-import type { Draft } from './limit-up-model'
+import type { Act, Draft } from './limit-up-model'
 
 /** 等人确认的草稿：勾选，再到确认框里逐张看。 */
 export function DraftList({ state, live, act }: { state: LimitUpState; live: boolean; act: Act }) {

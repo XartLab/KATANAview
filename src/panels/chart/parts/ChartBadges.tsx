@@ -12,6 +12,7 @@ import { useWidthOf } from '../../kit/use-width-of'
 import { frameTag } from '../frame-tag'
 import { historyEdgeNotes } from '../history-edge'
 import { useBookHeatNote } from '../hud/book-heat'
+import type { ChartFeedDisconnect } from '../hud/feed-state'
 import { intradayCaption, isIntradayMode, useIntradayView } from '../intraday/intraday-view'
 import { liveCharts } from '../live-charts'
 import { isNativeSeries } from '../LiveChart'
@@ -28,12 +29,15 @@ export function ChartBadges({
   ctx,
   status,
   source,
+  disconnect,
   onRoot,
 }: {
   ctx: PanelContext
   status: ChartStatus | null
   /** 这张图的数据源（原生有哪些 K 线周期、能力声明的 note）；品种还没接上是 null。 */
   source: DataSource | null
+  /** 断线保留态：有值时写明停在几点几分、正在重连（#3881）。 */
+  disconnect?: ChartFeedDisconnect | null
   /** 牌子的根节点：图表拿去量，HUD 卡、绘图提示排到它下面，主图例让开它（use-hud-inset.ts）。 */
   onRoot: (element: HTMLDivElement | null) => void
 }) {
@@ -47,8 +51,9 @@ export function ChartBadges({
   const chartType = settings.chartType
   const timeBars = settings.barType === 'time'
   const notes: string[] = []
-  const feed = feedNotes(status)
-  if (status?.building !== undefined) notes.push(t`正在用逐笔建今天的柱 · ${Math.floor(status.building * 100)}%`)
+  const feed = feedNotes(status, disconnect ? { ...disconnect, zone } : null)
+  if (disconnect && feed.down) notes.push(feed.down)
+  else if (status?.building !== undefined) notes.push(t`正在用逐笔建今天的柱 · ${Math.floor(status.building * 100)}%`)
   else if (!status || status.state === 'loading') notes.push(t`正在加载行情…`)
   else if (feed.down) notes.push(feed.down)
   if (heatNote && status?.state === 'ready') notes.push(heatNote)

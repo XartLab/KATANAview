@@ -231,15 +231,15 @@ export type PanelHost = {
   /** 打开或聚焦某种面板（kind 是面板种类）：已有的切过去，没有就加到当前窗格；结果的 id 是那个面板。面板里「去某某面板」的链接用。 */
   showPanel: (kind: string) => ActionResult
   showScriptPanel: (chartId: string, kind: 'editor' | 'backtest', fileOrLayerId?: string) => ActionResult
-  /** 提醒响了点「看图」、提醒面板点一行：让一张图看着这个品种并停在 at 那一刻（没有图就开一张）；结果的 id 是那张图。 */
-  showAlertOnChart: (symbol: string, at: number, panel?: string) => ActionResult
+  /** 提醒响了点「看图」、列表点一行看图：让一张图看着这个品种（给了 at 就停在那一刻，没有图就开一张）；结果的 id 是那张图。 */
+  showAlertOnChart: (symbol: string, at?: number, panel?: string) => ActionResult
   openStrategyRun?: (draft: StrategyRunDraft) => ActionResult
   /** 回到启动时记下的那份回测报告；图上已经不是那份了回失败，什么都不动。 */
   openReport?: (report: ReportRef) => ActionResult
   openOrderTicket: (chartId: string, quote: TicketPrice) => ActionResult
   ticketPrices: Pick<ReturnType<typeof createTicketPriceInbox>, 'subscribe'>
   /**
-   * 问 Agent（#786）：打开或聚焦对话面板；text 不是 null 时新开一个会话、把这段话放进输入框（不发送），是 null 只打开面板。
+   * 问 Agent（#786）：打开或聚焦对话面板；text 不是 null 时追加到当前会话的输入框（不发送）。
    * 没连 Agent 的情形由调用方（kit/ask-agent.ts 的 askAgent）先处理，到这里一定连着。
    */
   askAgent: (text: string | null, source?: string) => ActionResult

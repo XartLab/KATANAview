@@ -133,7 +133,8 @@ export function followConnections(controller: ConsoleController, deps: Connectio
     if (!connected && wasConnected) {
       haveList = false
       controller.setConnectionSender(null)
-      controller.receiveConnections([])
+      // 本机服务暂时断开（进程重启、短暂失联）时留着上次的连接列表，让已开的图保留 K 线、指标和持仓线；只有确认没有本机服务（absent）才清空（#3881）。
+      if (state.status === 'absent') controller.receiveConnections([])
     }
     wasConnected = connected
   }

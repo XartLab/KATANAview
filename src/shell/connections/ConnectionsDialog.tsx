@@ -21,7 +21,13 @@ import { isTradingProvider, formToOpen } from '../../connections/connect/connect
 import { DialogMenuContent } from '../../ui/DialogMenuContent'
 import { iconButtonClass } from '../../ui/IconButton'
 import { AgentsPane } from '../agents/AgentsPane'
+import { announceConnected } from './connected-notice'
+import { ConnectWindow } from './ConnectWindow'
 import { ConnectionList } from './ConnectionList'
+import { PaperAccountForm } from './PaperAccountForm'
+import { ProviderLogo } from './ProviderLogo'
+import { PAPER } from './ProviderMark'
+import type { PaperMarket } from './use-paper-accounts'
 
 // 「连接」窗（#380，#1455 重做）：打开就是连接列表（ConnectionList），没有页签。
 // 「Agent」（邀请 Agent、连上来的列表）用的人少，
@@ -62,6 +68,20 @@ export function ConnectionsDialog({
   onAgent: (next: AgentPref) => void
   controller: ConsoleController
 }) {
+  // 直接要开模拟账户的（下单、账户面板的「开本机模拟账户」）只开开户那一个窗，不在下面垫连接窗。
+  // 记住市场：关窗那一下 add 已经清掉，开户窗还要在原地收起。
+  const [paper, setPaper] = useState(add?.paperMarket)
+  if (open && paper !== add?.paperMarket) setPaper(add?.paperMarket)
+  if (paper)
+    return (
+      <PaperAccountWindow
+        key={paper}
+        open={open}
+        market={paper}
+        controller={controller}
+        onClose={() => onOpenChange(false)}
+      />
+    )
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -92,9 +112,37 @@ export function ConnectionsDialog({
   )
 }
 
+function PaperAccountWindow({
+  open,
+  market,
+  controller,
+  onClose,
+}: {
+  open: boolean
+  market: PaperMarket
+  controller: ConsoleController
+  onClose: () => void
+}) {
+  const { t } = useLingui()
+  return (
+    <ConnectWindow open={open} title={t`开本机模拟账户`} logo={<ProviderLogo provider={PAPER} />} onClose={onClose}>
+      <PaperAccountForm
+        controller={controller}
+        initialMarket={market}
+        onOpened={(id, name) => {
+          // 选上这个账户、关窗回去接着下单；没拿到账户号就说一声去哪里选。
+          if (id) controller.setTradeAccount(id)
+          else announceConnected(t`已开本机模拟账户「${name}」，在下单面板里选它就能用。`)
+          onClose()
+        }}
+      />
+    </ConnectWindow>
+  )
+}
+
 /** 要添加、但没指定哪一家（或那一家不用填表）时，先到选提供方那一页：说了要行情、或那家只有行情的去行情那页，别的去账户那页。 */
 function firstPage(initial: ConnectionsPage, add: AddRequest | undefined): Page {
-  if (!add || add.paperMarket || add.provider === 'ashare' || formToOpen(add) !== null) return initial
+  if (!add || add.provider === 'ashare' || formToOpen(add) !== null) return initial
   return add.market || (add.provider && !isTradingProvider(add.provider)) ? 'add-market' : 'add-account'
 }
 

@@ -13,7 +13,7 @@ import { UpstreamError, type Provider } from '../http.ts'
 import { beijingDate, isoDate } from './periods.ts'
 import { refOf, toInstrument } from './symbols.ts'
 import type { HeavyQueue } from './heavy-queue.ts'
-import { parsePackage, parsePackageSteps, TDX_PACKAGE_URL, type PackageRow } from './tdx-package.ts'
+import { parsePackageSteps, TDX_PACKAGE_URL, type PackageRow } from './tdx-package.ts'
 
 const DAY = 86_400_000
 const BEIJING = 8 * 3_600_000
@@ -107,7 +107,7 @@ export function createPackageSource(options: DirectoryOptions) {
       const got: { zip?: Uint8Array } = {}
       const rows = await options.tdx.optional(`${url}${ymd}.zip`, (body) => {
         got.zip = body
-        return parsePackage(body, ymd)
+        return options.heavy.steps(() => parsePackageSteps(body, ymd))
       })
       if (!rows) continue
       if (got.zip) await keep(ymd, got.zip)

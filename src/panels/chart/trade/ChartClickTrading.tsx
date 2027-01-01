@@ -11,6 +11,7 @@ import { readSpecs } from '../../ledger-tables/ledger-view'
 import { useLedgerRead } from '../../ledger-tables/use-ledger'
 import { rescaledNow, useRescaled } from '../appearance/adjust-mode'
 import type { PriceGrid } from '../shared'
+import { useChartFeedState } from '../hud/feed-state'
 import { bindChartClickInput } from './chart-click-input'
 import { cursorOrders } from './order-layer/cursor-order-preview'
 import { tradeStep } from './trade-inputs'
@@ -29,7 +30,9 @@ export function ChartClickTrading({ api, ctx, plot, grid }: Props) {
   const account = scope?.accountId
   const enabled = ctx.settings.chartClickTrading === true
   const [held, setHeld] = useState(false)
-  const available = account !== undefined && !managed && !rescaled && step !== undefined
+  // 行情断了最新价是旧的，挂限价还是止损会判错：跟快捷买卖一样停用
+  const disconnected = useChartFeedState(ctx.instance.id) !== null
+  const available = account !== undefined && !managed && !rescaled && !disconnected && step !== undefined
   const active = available && (enabled || held)
   const resolved = useResolvedSymbol(ctx.instance.symbol)
   const book = useTopOfBook(

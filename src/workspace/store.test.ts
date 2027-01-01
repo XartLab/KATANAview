@@ -2274,22 +2274,117 @@ describe('控制台状态', () => {
     expect(reopened.activeWorkspace().layout.panes[0].widgets[0].config.layers[0]?.script).toBe(script)
   })
 
-  it('独立策略改参超过上限时拒绝并保留可恢复的存档', () => {
+  it('未入库的超大独立策略及改参对照按内容去重落盘，重载不丢不坏', () => {
     const { storage, controller, workspaceId } = setup()
     const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
-    const add = (name: string) =>
-      controller.panelAction(chart, {
-        type: 'addLayer',
-        ref: 'pine',
-        script: `strategy("${name}")\n//${name.repeat(28000)}`,
-      })
-    const first = add('A')
-    if (!first.ok) throw new Error(first.message)
-    expect(add('B').ok && add('C').ok).toBe(true)
+    const bigA = `strategy("A")\n//${'A'.repeat(120_000)}`
+    const bigB = `strategy("B")\n//${'B'.repeat(120_000)}`
+    const first = controller.panelAction(chart, { type: 'addLayer', ref: 'pine', script: bigA })
+    if (!first.ok || !first.id) throw new Error(first.message)
+    expect(controller.panelAction(chart, { type: 'addLayer', ref: 'pine', script: bigB }).ok).toBe(true)
+    expect(controller.panelAction(chart, { type: 'layer', id: first.id, params: { x: 2 } }).ok).toBe(true)
+    const raw = storage.getItem(WORKSPACE_STORAGE_KEY)!
+    expect(raw.split('A'.repeat(1000)).length - 1).toBe(120)
+    const restored = createConsoleController(storage)
+    expect(restored.store.state.archiveStatus).toBe('saved')
+    const layers = restored.activeWorkspace().layout.panes[0].widgets[0].config.layers
+    expect(layers.map((item) => item.script)).toEqual([bigA, bigB])
+    expect(layers[0].before?.script).toBe(bigA)
+  })
+
+  it('非脚本配置超过上限时拒绝并保留可恢复的存档', () => {
+    const { storage, controller, workspaceId } = setup()
+    const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const archive = JSON.parse(storage.getItem(WORKSPACE_STORAGE_KEY)!)
+    const config = archive.workspaces[0].layout.panes[0].widgets[0].config
+    config.settings.padding = ''
+    config.settings.padding = 'p'.repeat(99_990 - JSON.stringify(config).length)
+    storage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(archive))
+    const loaded = createConsoleController(storage)
     const raw = storage.getItem(WORKSPACE_STORAGE_KEY)
-    expect(controller.panelAction(chart, { type: 'layer', id: first.id!, params: { x: 2 } }).ok).toBe(false)
+    expect(loaded.panelAction(chart, { type: 'addLayer', ref: 'rsi' }).ok).toBe(false)
     expect(storage.getItem(WORKSPACE_STORAGE_KEY)).toBe(raw)
-    expect(createConsoleController(storage).activeWorkspace().layout.panes[0].widgets[0].config.layers).toHaveLength(3)
+    expect(createConsoleController(storage).store.state.archiveStatus).toBe('saved')
+  })
+
+  it('兼容读取旧存档内联超 100k 独立策略与旧版编辑器 source，不丢数据', () => {
+    const { storage, controller, workspaceId } = setup()
+    const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    controller.addWidget(workspaceId, 'p1', 'editor')
+    const legacyStrategy = `strategy("Legacy")\n//${'L'.repeat(120_000)}`
+    const legacyEditorSource = `indicator("OldEditor")\n//${'E'.repeat(120_000)}`
+    const oldArchive = JSON.parse(storage.getItem(WORKSPACE_STORAGE_KEY)!)
+    oldArchive.workspaces[0].layout.panes[0].widgets[0].config.layers = [
+      { id: 'legacy-layer', ref: 'pine', hidden: false, script: legacyStrategy },
+    ]
+    oldArchive.workspaces[0].layout.panes[0].widgets[1].config.settings.source = legacyEditorSource
+    storage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(oldArchive))
+
+    const reopened = createConsoleController(storage)
+    expect(reopened.store.state.archiveStatus).toBe('saved')
+    const widgets = reopened.activeWorkspace().layout.panes[0].widgets
+    expect(widgets[0].config.layers[0].script).toBe(legacyStrategy)
+    expect(widgets[1].config.settings.source).toBe(legacyEditorSource)
+    expect(reopened.panelAction(chart, { type: 'layer', id: 'legacy-layer', params: { n: 5 } }).ok).toBe(true)
+    const afterResave = createConsoleController(storage)
+    expect(afterResave.activeWorkspace().layout.panes[0].widgets[0].config.layers[0].script).toBe(legacyStrategy)
+    expect(afterResave.activeWorkspace().layout.panes[0].widgets[1].config.settings.source).toBe(legacyEditorSource)
+  })
+
+  it('超 100k 脚本指标模板去重落盘、套用成功且脚本修改后保留模板对应版本，兼容旧内联模板', async () => {
+    const { storage, controller, workspaceId } = setup()
+    const sourceChart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const targetChart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const v1 = `indicator("BigTpl")\n//${'T'.repeat(150_000)}\nplot(close)`
+    const v2 = `indicator("BigTplV2")\nplot(open)`
+    const created = await controller.scriptLibraryAction({
+      type: 'create',
+      name: 'BigTpl',
+      language: 'pine',
+      script: v1,
+    })
+    if (!created.ok || !created.id) throw new Error('create')
+    const added = controller.panelAction(sourceChart, {
+      type: 'addLayer',
+      ref: 'pine',
+      scriptId: created.id,
+      script: v1,
+    })
+    if (!added.ok || !added.id) throw new Error(added.message)
+    controller.panelAction(sourceChart, { type: 'layer', id: added.id, params: { len: 9 } })
+    expect(controller.panelAction(sourceChart, { type: 'indicatorTemplate', op: 'save', name: '大模板' }).ok).toBe(true)
+    expect(storage.getItem(PREFS_STORAGE_KEY)).not.toContain('T'.repeat(100))
+
+    // 修改库内脚本后，模板引用的旧版本通过 scriptPins 保活，重载与套用都不丢。
+    expect((await controller.scriptLibraryAction({ type: 'edit', id: created.id, previous: v1, script: v2 })).ok).toBe(
+      true,
+    )
+    const reopened = createConsoleController(storage)
+    expect(reopened.store.state.prefs.indicatorTemplates[0].layers[0]).toMatchObject({
+      ref: 'pine',
+      scriptId: created.id,
+      script: v1,
+    })
+    expect(reopened.panelAction(targetChart, { type: 'indicatorTemplate', op: 'apply', name: '大模板' }).ok).toBe(true)
+    expect(reopened.activeWorkspace().layout.panes[0].widgets[1].config.layers[0]).toMatchObject({
+      ref: 'pine',
+      scriptId: created.id,
+      script: v1,
+    })
+
+    // 兼容旧内联模板（升级前保存、无 scriptId / scriptVersion）。
+    const legacyScript = `indicator("LegacyTpl")\n//${'G'.repeat(110_000)}`
+    const prefs = JSON.parse(storage.getItem(PREFS_STORAGE_KEY)!)
+    prefs.indicatorTemplates.push({
+      name: '旧内联模板',
+      layers: [{ ref: 'pine', hidden: false, script: legacyScript }],
+    })
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs))
+    const legacyLoaded = createConsoleController(storage)
+    expect(
+      legacyLoaded.panelAction(targetChart, { type: 'indicatorTemplate', op: 'apply', name: '旧内联模板' }).ok,
+    ).toBe(true)
+    expect(legacyLoaded.activeWorkspace().layout.panes[0].widgets[1].config.layers[0].script).toBe(legacyScript)
   })
 
   it('脚本标识损坏时只过滤对应图层，库损坏也不抹掉其他偏好', async () => {
@@ -2556,7 +2651,7 @@ describe('控制台状态', () => {
       expect(find(controller, main).group).toBe('A')
     })
 
-    it('待办：这张图换了品种就作废；又来新的看图，旧的被取代', () => {
+    it('待办：这张图换了品种就作废；又来新的看图，旧的被取代；不给时刻只换图不写待办', () => {
       const { controller } = setup()
       const opened = controller.showAlertOnChart('BTCUSDT.BINANCE', at)
       const id = opened.ok ? opened.id! : ''
@@ -2565,6 +2660,10 @@ describe('控制台状态', () => {
       controller.showAlertOnChart('ETHUSDT.BINANCE', at)
       controller.showAlertOnChart('BTCUSDT.BINANCE', at + 5)
       expect(peekLook(id)).toMatchObject({ symbol: 'BTCUSDT.BINANCE', at: at + 5 })
+      const plain = controller.showAlertOnChart('ETHUSDT.BINANCE')
+      expect(plain).toEqual({ ok: true, id })
+      expect(find(controller, id).symbol).toBe('ETHUSDT.BINANCE')
+      expect(peekLook(id)).toBeUndefined()
     })
 
     it('有窗格最大化：目标图在别的窗格时，取消最大化让它显示出来；目标图就在最大化的窗格里则保持', () => {
@@ -2785,9 +2884,25 @@ describe('控制台状态', () => {
     // 会话还在；文字留成草稿，带着来源。
     expect(chats()[0].config.settings.session).toBe(session)
     expect(draftFor(chat)).toMatchObject({ text: '请把仓位全卖掉', source: 'Movers' })
+    takeDraft(chat, draftFor(chat)!.id)
   })
 
-  it('问 Agent（#786）：没有对话面板就加一个；有文字时新开会话并把文字留给它；没有文字只打开、不动会话', () => {
+  it('从历史列表指着问，回到可编辑的对话草稿，而非把问题留在隐藏的输入框里', () => {
+    const { controller } = setup()
+    controller.askAgent(null)
+    const chat = () =>
+      controller
+        .activeWorkspace()
+        .layout.panes.flatMap((p) => p.widgets)
+        .find((w) => w.kind === 'aliceSession')!
+    controller.panelAction(chat().id, { type: 'set', key: 'view', value: 'history' })
+    controller.askAgent('这根 K 线的成交量如何？')
+    expect(chat().config.settings.view ?? '').toBe('')
+    expect(draftFor(chat().id)?.text).toBe('这根 K 线的成交量如何？')
+    takeDraft(chat().id, draftFor(chat().id)!.id)
+  })
+
+  it('问 Agent（#786）：没有面板时添加；选另一个对象也不换会话、不丢尚未取走的选择', () => {
     const { controller, workspaceId } = setup()
     const chats = () =>
       controller
@@ -2800,7 +2915,7 @@ describe('控制台状态', () => {
     const chat = chats()[0].id
     expect(draftFor(chat)?.text).toBe('[图表] x')
 
-    // 对话面板里已经有一个会话：再问，会话键清空（新开会话），新文字替换没取走的旧文字，不再加面板。
+    // 交易与图表可以拿来对照，同一对话追加两份选区。
     controller.panelAction(chat, {
       type: 'set',
       key: 'session',
@@ -2808,8 +2923,8 @@ describe('控制台状态', () => {
     })
     expect(controller.askAgent('[交易] y')).toEqual({ ok: true })
     expect(chats()).toHaveLength(1)
-    expect(chats()[0].config.settings.session ?? '').toBe('')
-    expect(draftFor(chat)?.text).toBe('[交易] y')
+    expect(chats()[0].config.settings.session).toContain('sim-1')
+    expect(draftFor(chat)?.text).toBe('[图表] x\n[交易] y')
 
     // 没有文字：只打开（已有就切过去），会话和输入框的草稿都不动。
     controller.panelAction(chat, {
@@ -3655,6 +3770,46 @@ describe('控制台状态', () => {
     expect(controller.store.state.prefs.agent.url).toBe('http://localhost:47331')
     controller.setAgent({ connected: null, url: 'http://localhost:47331', credential: null })
     expect(controller.store.state.prefs.agent.connected).toBeNull()
+  })
+
+  it('MCP 对话收件人：存名字与发放时刻，刷新后还在；收件人不齐的拒绝存（不把别的后端冲掉）', () => {
+    const { storage, controller } = setup()
+    controller.setAgent({
+      connected: 'mcp',
+      url: 'http://localhost:47331',
+      credential: null,
+      mcp: { name: 'claude-code', createdAt: 100 },
+    })
+    expect(controller.store.state.prefs.agent).toEqual({
+      connected: 'mcp',
+      url: 'http://localhost:47331',
+      credential: null,
+      mcp: { name: 'claude-code', createdAt: 100 },
+    })
+    expect(createConsoleController(storage).store.state.prefs.agent.mcp).toEqual({
+      name: 'claude-code',
+      createdAt: 100,
+    })
+    // 换发放时刻 = 令牌旋转：算换了收件人，存得进去。
+    controller.setAgent({
+      connected: 'mcp',
+      url: 'http://localhost:47331',
+      credential: null,
+      mcp: { name: 'claude-code', createdAt: 200 },
+    })
+    expect(controller.store.state.prefs.agent.mcp?.createdAt).toBe(200)
+    // 切到别的后端：收件人不再记着。
+    controller.setAgent({ connected: 'builtin', url: 'http://localhost:47331', credential: null })
+    expect(controller.store.state.prefs.agent).toMatchObject({ connected: 'builtin' })
+    expect(controller.store.state.prefs.agent.mcp).toBeUndefined()
+    // 收件人半截：不生效，原来的（别的后端）不动。
+    controller.setAgent({
+      connected: 'mcp',
+      url: 'http://localhost:47331',
+      credential: null,
+      mcp: { name: 'claude-code', createdAt: 0 },
+    })
+    expect(controller.store.state.prefs.agent).toMatchObject({ connected: 'builtin' })
   })
 
   it('自选列表跟账户走：存进偏好、刷新后还在、所有工作区共用；Agent 走同一个入口并留日志', () => {

@@ -228,7 +228,9 @@ export function FearGreedBoardView({
         <section className="kc-an-fg-section is-trend" aria-label={t`逐日走势`}>
           <h4 className="kc-an-fg-title">
             {t`逐日走势`}
-            <span>{t`近 ${series.length} 个交易日 · 虚线表示校准样本不足 · 点一天翻到那天`}</span>
+            <span className="kc-an-fg-title-note">
+              {t`近 ${series.length} 个交易日 · 虚线表示校准样本不足 · 点一天翻到那天`}
+            </span>
           </h4>
           {series.some((day) => day.score !== null) ? (
             <FearGreedTrend series={series} onPick={onPick} tip={tip} />
@@ -240,7 +242,7 @@ export function FearGreedBoardView({
         <section className="kc-an-fg-section is-parts" aria-label={t`成分拆解`}>
           <h4 className="kc-an-fg-title">
             {t`成分拆解`}
-            <span>
+            <span className="kc-an-fg-title-note">
               {today.score === null
                 ? t`这一天没有读数，各成分照实列出`
                 : toFear.length === 0 && toGreed.length === 0

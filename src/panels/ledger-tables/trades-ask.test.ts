@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
-import { MAX_TRADES, originName, tradeAskText, type SpecUnits } from './trades-ask'
+import { originName, tradeAskText, type SpecUnits } from './trades-ask'
 import type { TradeTableRow } from './ledger-view'
 
 // 交易表「问 Agent」的摘要文字（#786）：品种、方向、数量、价格、时间、来源；数用台账原值，没登记的单位写「单位无」。
@@ -18,7 +18,7 @@ const row = (patch: Partial<TradeTableRow> = {}): TradeTableRow => ({
   side: 'buy',
   qty: '0.500',
   price: '67322.10',
-  time: Date.parse('2026-10-24T01:47:12Z'),
+  time: Date.parse('2026-10-24T01:47:12.123Z'),
   fees: [],
   note: '',
   origin: 'import',
@@ -36,9 +36,17 @@ describe('交易摘要', () => {
     expect(tradeAskText([row()], SPECS, 'Asia/Shanghai')).toBe(
       [
         '[交易] 买入 BTCUSDT.P · 数量 0.500 BTC · 价格 67322.10 USDT',
-        '时间 2026-10-24 09:47:12（UTC+8） · 来源 导入 · 账户 主账户',
+        '时间 2026-10-24 09:47:12.123（UTC+8） · 来源 导入 · 账户 主账户',
+        'BTCUSDT-PERP.BINANCE · manual · kref:fill/acc-main/t1',
       ].join('\n'),
     )
+  })
+
+  it('同名账户里的同号成交按账户与成交 id 区分，引用中的分隔符不拆段', () => {
+    const selected = tradeAskText([row(), row({ accountId: 'paper/a', id: 'x#1', stale: true })], SPECS, 'utc')!
+    expect(selected).toContain('kref:fill/acc-main/t1')
+    expect(selected).toContain('kref:fill/paper%2Fa/x%231')
+    expect(selected).toContain('数据可能已过期')
   })
 
   it('品种没登记：单位写「单位无」，不猜；合约张数写面值', () => {
@@ -57,14 +65,17 @@ describe('交易摘要', () => {
     expect(tradeAskText([row({ origin: '' })], SPECS, 'utc')).toContain('来源 无')
   })
 
-  it('没选中：null（只打开对话面板）；多笔隔一空行，选多了只写前 MAX_TRADES 笔并报个数', () => {
+  it('没选中只打开面板；同一委托多笔成交按表中顺序全部带入，包括最后一笔零头', () => {
     expect(tradeAskText([], SPECS, 'utc')).toBeNull()
     const two = tradeAskText([row(), row({ id: 't2', side: 'sell' })], SPECS, 'utc')!
     expect(two.split('\n\n')).toHaveLength(2)
     expect(two.split('\n\n')[1]).toContain('卖出')
-    const many = Array.from({ length: MAX_TRADES + 3 }, (_, index) => row({ id: `t${index}` }))
+    const many = Array.from({ length: 23 }, (_, index) =>
+      row({ id: `t${index}`, orderId: 'one', qty: index === 22 ? '0.003' : '0.500' }),
+    )
     const text = tradeAskText(many, SPECS, 'utc')!
-    expect(text.match(/\[交易\]/g)).toHaveLength(MAX_TRADES)
-    expect(text).toContain(`（选中了 ${MAX_TRADES + 3} 笔，这里只写了前 ${MAX_TRADES} 笔）`)
+    expect(text.match(/\[交易\]/g)).toHaveLength(23)
+    expect(text.split('\n\n').at(-1)).toContain('数量 0.003 BTC')
+    expect(text).toContain('kref:fill/acc-main/t22')
   })
 })

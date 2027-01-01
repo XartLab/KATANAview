@@ -265,14 +265,24 @@ export function createMonitorClient(
         headers: {
           Authorization: `Bearer ${at.token}`,
           ...(init.body === undefined ? {} : { 'Content-Type': 'application/json' }),
+          ...(init.headers as Record<string, string> | undefined),
         },
       })
     } catch {
       return null
     }
   }
-  const write = async (path: string, method: string, body?: unknown): Promise<MonitorResult> => {
-    const response = await call(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) })
+  const write = async (
+    path: string,
+    method: string,
+    body?: unknown,
+    idempotencyKey?: string,
+  ): Promise<MonitorResult> => {
+    const response = await call(path, {
+      method,
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      ...(idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : {}),
+    })
     if (!response) return { ok: false, error: 'offline' }
     const parsed: unknown = await response.json().catch(() => null)
     if (response.ok) return { ok: true, value: parsed }
@@ -305,9 +315,11 @@ export function createMonitorClient(
       return view ? { kind: 'changed', view } : null
     },
     /** 价格告警的增删改（服务端判定，页面关着也触发）：action 同 @katanaview/alerts 的 AlertAction；回答是 AlertResult。 */
-    act: (action: AlertAction) => write('/monitor/alerts', 'POST', { action }),
-    addRule: (rule: Omit<HealthRule, 'id'>) => write('/monitor/rules', 'POST', rule),
-    removeRule: (id: string) => write(`/monitor/rules/${encodeURIComponent(id)}`, 'DELETE'),
+    act: (action: AlertAction, idempotencyKey?: string) => write('/monitor/alerts', 'POST', { action }, idempotencyKey),
+    addRule: (rule: Omit<HealthRule, 'id'>, idempotencyKey?: string) =>
+      write('/monitor/rules', 'POST', rule, idempotencyKey),
+    removeRule: (id: string, idempotencyKey?: string) =>
+      write(`/monitor/rules/${encodeURIComponent(id)}`, 'DELETE', undefined, idempotencyKey),
     ack: (id: string) => write(`/monitor/ack/${encodeURIComponent(id)}`, 'POST'),
     addSilence: (silence: Omit<Silence, 'id'>) => write('/monitor/silences', 'POST', silence),
     removeSilence: (id: string) => write(`/monitor/silences/${encodeURIComponent(id)}`, 'DELETE'),

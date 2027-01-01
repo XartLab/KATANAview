@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { forcedStudyOutput, paneStudyOutput } from '../studies/overlay-split'
 import { computeStudy, hasSides, needsTrades, studyDef } from '../studies/registry'
 import { studyNoteText, studyPlotTitle } from '../studies/study-labels'
 import type { StudyData, StudyDef, StudyOutput, StudyReadout, StudySpec } from '../studies/types'
@@ -35,13 +36,15 @@ export type StudyState = {
 
 /** 指标的输出在副图上有没有东西画：线、带、水平线、水平带、背景、表格（标记、HUD 卡都画在主图上，不算）。 */
 export function hasPaneOutput(output: StudyOutput): boolean {
+  const pane = paneStudyOutput(output)
   return (
-    output.plots.length > 0 ||
-    output.bands.length > 0 ||
-    output.levels.length > 0 ||
-    output.levelBands.length > 0 ||
-    output.backgrounds !== undefined ||
-    output.table !== undefined
+    pane.plots.length > 0 ||
+    pane.bands.length > 0 ||
+    pane.levels.length > 0 ||
+    pane.levelBands.length > 0 ||
+    pane.backgrounds !== undefined ||
+    pane.table !== undefined ||
+    (pane.tables?.length ?? 0) > 0
   )
 }
 /**
@@ -641,9 +644,14 @@ export class ChartModel {
       range.low = Math.min(range.low, 0)
     }
     if (!mainOnly)
-      for (const state of this.studies)
-        if (state.def.overlay && state.spec.visible !== false && state.output)
-          studyExtent(state.output, from, future, range)
+      for (const state of this.studies) {
+        if (state.spec.visible === false || !state.output) continue
+        if (state.def.overlay) studyExtent(state.output, from, future, range)
+        else {
+          const forced = forcedStudyOutput(state.output)
+          if (forced) studyExtent(forced, from, future, range)
+        }
+      }
     const base = this.display[from].close
     this.prepareSeries(from, to, base)
     // 跟主序列共用主图价格轴的序列并进主图的范围；叠加轴各算各的。
@@ -679,8 +687,9 @@ export class ChartModel {
       if (!pane.study?.output || pane.study.output.table) continue
       const own: Extent = { low: Infinity, high: -Infinity }
       if (pane.study.spec.visible !== false) {
-        studyExtent(pane.study.output, from, future, own)
-        for (const level of pane.study.output.levels) {
+        const owned = paneStudyOutput(pane.study.output)
+        studyExtent(owned, from, future, own)
+        for (const level of owned.levels) {
           if (level.fit === false) continue
           own.low = Math.min(own.low, level.value)
           own.high = Math.max(own.high, level.value)
@@ -751,9 +760,10 @@ export class ChartModel {
       const digits = this.studyPrecision(state)
       // 叠加在主图的跟价格一样显示全数；副图的大数缩写。
       const unit = state.def.unit ?? ''
-      const format = state.def.overlay
+      const formatPane = state.def.overlay
         ? (value: number) => value.toFixed(digits)
         : (value: number) => formatValue(value, digits) + unit
+      const formatMain = (value: number) => value.toFixed(state.def.overlay ? digits : this.precision)
       const hud = state.spec.visible === false ? null : (output.hud?.[at] ?? null)
       return {
         id: state.spec.id,
@@ -774,7 +784,7 @@ export class ChartModel {
             key: plot.key,
             title: studyPlotTitle(this.options.localization.labels, state.def.id, plot),
             color: plot.colors?.[k] ?? plot.color,
-            text: value === null ? '—' : format(value),
+            text: value === null ? '—' : plot.forceOverlay ? formatMain(value) : formatPane(value),
           }
         }),
       }

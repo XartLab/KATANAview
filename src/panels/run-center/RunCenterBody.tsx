@@ -18,6 +18,7 @@ import { Led } from '../../ui/Led'
 import { TextInput } from '../../ui/TextInput'
 import { PanelHostContext, usePanelHost } from '../kit/host'
 import { clearStrategyRunDraft, useStrategyRunDraft } from '../kit/strategy-run-draft'
+import { hasSameGroupChart, openSymbolOnChart } from '../kit/symbol/open-symbol-on-chart'
 import { useInstanceView } from './strategy/use-instance-view'
 import { StrategyPane } from './strategy/StrategyPane'
 import { ListTable } from '../kit/table/ListTable'
@@ -118,7 +119,8 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const light = describeEngine(state.code === 'disconnected' ? { ...state, view: null } : state, now)
   const locked = useTradeLocked()
   const [closeAsk, setCloseAsk] = useState<string | null>(null)
-  const hosted = useContext(PanelHostContext) !== null
+  const host = useContext(PanelHostContext)
+  const hosted = host !== null
   const snapshot = state.view?.snapshot ?? null
   const [confirming, setConfirming] = useState(false)
   const [review, setReview] = useState(false)
@@ -152,13 +154,13 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
     instances: snapshot?.instances.map((row) => row.id) ?? [],
     onSelect: pickInstance,
     linkId,
-    locate:
-      ctx.instance?.group == null
-        ? undefined
-        : (symbol: string, from: number, to: number) => {
-            if (ctx.instance?.symbol !== symbol) ctx.dispatch({ type: 'symbol', symbol })
-            return ctx.dispatch({ type: 'showRange', symbol, from, to })
-          },
+    locate: (symbol: string, from: number, to: number) => {
+      if (hasSameGroupChart(ctx, host)) {
+        if (ctx.instance?.symbol !== symbol) ctx.dispatch({ type: 'symbol', symbol })
+        return ctx.dispatch({ type: 'showRange', symbol, from, to })
+      }
+      return openSymbolOnChart(ctx, host, symbol, from)
+    },
   }
   // 「查看」选中实例，那一行在屏幕外时滚过去，不然看着像没反应。
   const showInstance = (id: string) => {
@@ -420,20 +422,19 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
               timeline={timeline}
               review={{
                 trips,
-                locate:
-                  ctx.instance?.group == null
-                    ? undefined
-                    : (trip, closeTime) => {
-                        const result = ctx.dispatch({
-                          type: 'showRange',
-                          symbol: trip.instrument,
-                          from: trip.openTime,
-                          to: closeTime,
-                          trip: trip.id,
-                        })
-                        if (result.ok) setReview(false)
-                        return result
-                      },
+                locate: (trip, closeTime) => {
+                  const result = hasSameGroupChart(ctx, host)
+                    ? ctx.dispatch({
+                        type: 'showRange',
+                        symbol: trip.instrument,
+                        from: trip.openTime,
+                        to: closeTime,
+                        trip: trip.id,
+                      })
+                    : openSymbolOnChart(ctx, host, trip.instrument, trip.openTime)
+                  if (result.ok) setReview(false)
+                  return result
+                },
               }}
             />
             {view.selected && (

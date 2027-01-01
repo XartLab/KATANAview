@@ -6,6 +6,7 @@ import { OrderControlsContext, type OrderControls } from '../ledger-tables/order
 import { useCallback, useMemo, useState } from 'react'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
+import { openSymbolOnChart } from '../kit/symbol/open-symbol-on-chart'
 import { OrderProgressTable } from '../ledger-tables/OrderProgressTable'
 import type { PanelContext } from '../kit/types'
 import { markOrderRows, orderRows, readAccounts, rejectedIntentRows } from '../ledger-tables/ledger-view'
@@ -81,7 +82,7 @@ export function AccountOrderHistory({
         exportName="orders"
         defaultSort="time:desc"
         rowClass={(row) => (row.ended ? 'is-ended' : undefined)}
-        onOpen={(row) => ctx.dispatch({ type: 'symbol', symbol: row.instrument })}
+        onOpen={(row) => openSymbolOnChart(ctx, host, row.instrument)}
         live
       />
     </OrderControlsContext.Provider>

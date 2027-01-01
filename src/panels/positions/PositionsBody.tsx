@@ -11,6 +11,8 @@ import { parseSort } from '../kit/table/data-table-model'
 import { DataTable } from '../kit/table/DataTable'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
+import { openSymbolOnChart } from '../kit/symbol/open-symbol-on-chart'
+import { openJournal } from '../kit/today-view'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
@@ -36,6 +38,7 @@ import {
 import { scopeOf } from '../ledger-tables/book-overview'
 import { CloseControlsContext, type CloseControls } from './close-context'
 import { BookHeader } from './BookHeader'
+import { positionJournalTarget } from './position-journal'
 import { useBookOverview } from '../ledger-tables/use-book-overview'
 import {
   ACTION_NAME,
@@ -63,17 +66,7 @@ import { useAlertBook } from '../../connections/service/use-alert-mirror'
 const columnIds = positionColumns.map((column) => column.id)
 const todayColumnIds = todayPositionColumns.map((column) => column.id)
 
-function Foot({
-  totals,
-  view,
-  hint,
-  stopped,
-}: {
-  totals: BookTotals
-  view: string
-  hint: boolean
-  stopped: string | null
-}) {
+function Foot({ totals, view, stopped }: { totals: BookTotals; view: string; stopped: string | null }) {
   const { t } = useLingui()
   // 一个都算不出来写「—」，不写 0
   const money = (list: BookTotals['openPnl']) => moneyText(list.length > 0 ? list : null, true)
@@ -120,11 +113,6 @@ function Foot({
           </span>
         )}
       </span>
-      {hint && (
-        <span className="kc-pb-hint">
-          {t`没联动：给仓位簿和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开`}
-        </span>
-      )}
     </div>
   )
 }
@@ -159,6 +147,7 @@ function TodayPositions({ ctx }: { ctx: PanelContext }) {
 }
 
 function AllPositions({ ctx, lead, tail }: { ctx: PanelContext } & Slots) {
+  const host = usePanelHost()
   const { input, scope, scopes, by, overviewOf, directory } = useBookOverview(ctx.settings.scope, ctx.settings.splitBy)
   const view = bookView(ctx.settings.view)
   const { margins } = input
@@ -185,7 +174,7 @@ function AllPositions({ ctx, lead, tail }: { ctx: PanelContext } & Slots) {
             by={by}
             onBy={(value) => ctx.dispatch({ type: 'set', key: 'splitBy', value })}
             privacy={ctx.settings.privacy === true}
-            onPick={(symbol) => symbol !== ctx.instance.symbol && ctx.dispatch({ type: 'symbol', symbol })}
+            onPick={(symbol) => openSymbolOnChart(ctx, host, symbol)}
             nameOf={(ref) => directory?.byRef.get(ref)?.name}
           />
         )
@@ -239,8 +228,7 @@ function PositionTable({
   )
 
   const openChart = (row: BookRow) => {
-    if (row.instrument !== null && row.instrument !== ctx.instance.symbol)
-      ctx.dispatch({ type: 'symbol', symbol: row.instrument })
+    if (row.instrument !== null) openSymbolOnChart(ctx, host, row.instrument)
   }
   const onOpen = (row: BookRow) => {
     openChart(row)
@@ -417,15 +405,21 @@ function PositionTable({
   }
   const rowMenu = (picked: BookRow[]): MenuEntry[] => {
     const one = picked.length === 1 ? picked[0] : null
+    const journalTarget = one ? positionJournalTarget(one) : null
     return [
       ...closeEntries(picked),
       { type: 'separator' },
       {
         type: 'item',
         label: t`在图上打开`,
-        hint: ctx.instance.group === null ? t`先联动` : undefined,
         disabled: one === null || one.instrument === null,
         onSelect: () => one && openChart(one),
+      },
+      {
+        type: 'item',
+        label: t`在交易日志里打开`,
+        disabled: journalTarget === null,
+        onSelect: () => journalTarget && openJournal(host, 'trips', journalTarget),
       },
       ...(one?.kind === 'group'
         ? [
@@ -519,16 +513,7 @@ function PositionTable({
               extrasFirst
               menuTail={foldEntries}
               panelMenu={() => blankEntries(ctx)}
-              foot={
-                today ? undefined : (
-                  <Foot
-                    totals={tree.totals}
-                    view={viewName(view)}
-                    hint={ctx.instance.group === null}
-                    stopped={stopped}
-                  />
-                )
-              }
+              foot={today ? undefined : <Foot totals={tree.totals} view={viewName(view)} stopped={stopped} />}
             />
           </CloseControlsContext.Provider>
         </>

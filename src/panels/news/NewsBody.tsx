@@ -2,11 +2,13 @@
 import { NewsFeed, type NewsFacet, type NewsFilter, type NewsItem } from '@katana-ui/react/blocks'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { useLingui } from '@lingui/react/macro'
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useContext, useEffect, useEffectEvent, useState } from 'react'
 import { Button } from '../../ui/Button'
 import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
+import { PanelHostContext } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
+import { openSymbolOnChart } from '../kit/symbol/open-symbol-on-chart'
 import { useNewsMeta } from '../kit/news/use-news-meta'
 import { directionLabel } from '../kit/news/news-data'
 import type { PanelContext, SettingValue } from '../kit/types'
@@ -32,6 +34,7 @@ const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.
 
 export function NewsBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
+  const host = useContext(PanelHostContext)
   const labels = useNewsLabels()
   const filters = filtersOf(ctx.settings)
   const linked = ctx.instance.symbol
@@ -198,16 +201,12 @@ export function NewsBody({ ctx }: { ctx: PanelContext }) {
         onSymbolSelect={(symbol, item: NewsItem) => {
           const row = byKey.get(item.id)
           const ref = row ? symbolRef(row, symbol.code) : null
-          if (ref) ctx.dispatch({ type: 'symbol', symbol: ref })
+          if (ref) openSymbolOnChart(ctx, host, ref)
         }}
         reader={(item, { close }) => {
           const row = byKey.get(item.id)
           return row ? (
-            <NewsReaderPane
-              row={row}
-              onClose={close}
-              onSymbol={(ref) => ctx.dispatch({ type: 'symbol', symbol: ref })}
-            />
+            <NewsReaderPane row={row} onClose={close} onSymbol={(ref) => openSymbolOnChart(ctx, host, ref)} />
           ) : null
         }}
         labels={{

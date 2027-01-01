@@ -9,8 +9,7 @@ import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { readAccounts } from '../ledger-tables/ledger-view'
 import { useLedgerRead } from '../ledger-tables/use-ledger'
-import type { Act } from './LimitUpBody'
-import { cashText } from './limit-up-model'
+import { cashText, type Act } from './limit-up-model'
 
 /** 下到哪个模拟账户、一天最多下多少；两样都设了才写草稿。 */
 export function SettingsLine({

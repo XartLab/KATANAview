@@ -42,12 +42,13 @@ const visible = (text: string) =>
 describe('界面文案', () => {
   const all = entries()
 
-  it('不写来源与 issue 号：照 TradingView / ATAS、#1234', () => {
+  it('不写来源、内部号与排期：照 TradingView / ATAS、#1234、决策记录 0006、下一张票', () => {
     // packages/execution 走单独审查，那里剩的一条另改
     const bad = all.filter(
       (e) =>
-        /照 ?(TradingView|ATAS|TSP)|(TradingView|ATAS) 的|tick-stock-panel|#\d{3,}/.test(e.text) &&
-        !e.refs.startsWith('packages/execution/'),
+        /照 ?(TradingView|ATAS|TSP)|(TradingView|ATAS) 的|tick-stock-panel|#\d{3,}|决策记录 ?\d|下一张票|待核对）/.test(
+          e.text,
+        ) && !e.refs.startsWith('packages/execution/'),
     )
     expect(bad.map((e) => e.text.slice(0, 40))).toEqual([])
   })

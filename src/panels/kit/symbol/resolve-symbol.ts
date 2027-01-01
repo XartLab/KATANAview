@@ -16,6 +16,7 @@ import { sourcesArriving, subscribeSourcesArriving } from '../../../connections/
 import { serviceSources } from '../../../connections/sources/service-sources'
 import { sourceFor, type DataSource } from '../../../connections/sources/sources'
 import { usePanelHost } from '../host'
+import { useLocalServiceDisconnected } from '../use-service-down'
 
 // 看一个品种的面板（图表、市场深度、成交带……）共用：品种 → 已连接的数据源 → 品种目录里的那一条，都有了才取数据、订阅。
 // 照 TradingView 图表库的顺序：先 resolveSymbol（我们是查品种目录），认得这个品种再 getBars / subscribeBars；
@@ -25,6 +26,8 @@ import { usePanelHost } from '../host'
 export type ResolvedSymbol =
   /** 没选品种。 */
   | { state: 'idle' }
+  /** 本机服务断了（还没拿到这个品种的数据源）。 */
+  | { state: 'serviceDown'; symbol: string }
   /** 品种的数据源没连接。 */
   | { state: 'offline'; symbol: string }
   /** 品种目录还在取。 */
@@ -54,8 +57,10 @@ export function resolveSymbol(
   directory: DirectoryState | null,
   sourcesReceived = true,
   arriving = false,
+  serviceDown = false,
 ): ResolvedSymbol {
   if (symbol === null) return { state: 'idle' }
+  if (serviceDown && !source) return { state: 'serviceDown', symbol }
   if (arriving && !source) return { state: 'loading', symbol }
   if (parseSymbolRef(symbol).venue === null)
     return sourcesReceived ? { state: 'unknown', symbol } : { state: 'offline', symbol }
@@ -98,11 +103,13 @@ export function useResolvedSymbol(symbol: string | null, panelId?: string): Reso
   const received = useSyncExternalStore(serviceSources.subscribe, serviceSources.received, serviceSources.received)
   const source = symbol ? sourceFor(symbol, connections, panelId) : null
   const arriving = useSyncExternalStore(subscribeSourcesArriving, sourcesArriving, sourcesArriving)
+  const serviceDown = useLocalServiceDisconnected()
   return resolveSymbol(
     symbol,
     source,
     useDirectory(source ? connections : []),
     received,
     arriving && connections.length > 0,
+    serviceDown,
   )
 }

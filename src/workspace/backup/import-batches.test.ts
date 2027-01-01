@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { batchCounts, decodeBatches, revertPlan, type ImportBatch } from './import-batches'
+import {
+  batchCounts,
+  decodeBatches,
+  nextBatchSeq,
+  revertibleBatches,
+  revertPlan,
+  type ImportBatch,
+} from './import-batches'
 
 const batch: ImportBatch = {
   id: 'imp-1',
@@ -48,5 +55,64 @@ describe('导入记录', () => {
     expect(read[0]).toEqual(batch)
     expect(read[1].entries).toEqual([])
     expect(decodeBatches('not json')).toEqual([])
+  })
+
+  it('偏好条目的 imported 快照往返保持原样，非法值忽略', () => {
+    const withImported: ImportBatch = {
+      ...batch,
+      entries: [
+        {
+          category: 'prefs',
+          op: 'created',
+          ref: 'library',
+          label: '脚本与收藏',
+          imported: { indicatorFavorites: ['EMA'] },
+        },
+        {
+          category: 'prefs',
+          op: 'replaced',
+          ref: 'library',
+          label: '脚本与收藏',
+          previous: { group: 'library', values: { indicatorFavorites: ['RSI'] } },
+          imported: { indicatorFavorites: ['EMA'] },
+        },
+      ],
+    }
+    const read = decodeBatches(JSON.stringify([withImported]))
+    expect(read[0].entries).toEqual(withImported.entries)
+    const bad = decodeBatches(
+      JSON.stringify([
+        {
+          ...batch,
+          entries: [
+            { category: 'prefs', op: 'created', ref: 'library', label: '脚本与收藏', imported: ['not-a-record'] },
+          ],
+        },
+      ]),
+    )
+    expect(bad[0].entries).toEqual([{ category: 'prefs', op: 'created', ref: 'library', label: '脚本与收藏' }])
+  })
+
+  it('单调序号抗时钟回拨；只允许撤最近一批未撤完的，并跳过已撤完的条目（#3477）', () => {
+    const first: ImportBatch = { ...batch, id: 'imp-1', seq: 1, at: 500 }
+    const second: ImportBatch = { ...batch, id: 'imp-2', seq: 2, at: 100 }
+    const empty: ImportBatch = { ...batch, id: 'imp-3', seq: 3, at: 600, entries: [] }
+    expect(nextBatchSeq([first, second, empty])).toBe(4)
+    expect(decodeBatches(JSON.stringify([first, second, empty])).map((item) => item.id)).toEqual([
+      'imp-3',
+      'imp-2',
+      'imp-1',
+    ])
+    expect(revertibleBatches([first, second, empty]).map((item) => item.id)).toEqual(['imp-2'])
+    expect(revertibleBatches([first, { ...second, revertedAt: 700 }, empty]).map((item) => item.id)).toEqual(['imp-1'])
+
+    const partial: ImportBatch = {
+      ...second,
+      entries: second.entries.map((entry, i) => (i >= 2 ? { ...entry, reverted: true as const } : entry)),
+    }
+    expect(revertPlan(partial).map((step) => [step.index, step.do, step.entry.label])).toEqual([
+      [1, 'restore', '核心持仓'],
+      [0, 'remove', '复盘台'],
+    ])
   })
 })

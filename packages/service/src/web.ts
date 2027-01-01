@@ -167,6 +167,7 @@ export async function runWeb(options: WebOptions): Promise<void> {
     widgets,
     packs,
     backup,
+    dataDir: options.dataDir,
     ashareRouting,
     historyCache: historyControl,
     site,

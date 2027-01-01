@@ -82,7 +82,7 @@ function visibleRange(input: ChartAskInput): string {
   return `${clock(from, input.zone, precision)} – ${clock(to, input.zone, precision)}`
 }
 
-export function chartAskText(input: ChartAskInput): string {
+export function chartAskText(input: ChartAskInput, ref?: { source: string; symbol: string; period: string }): string {
   const { bar, precision } = input
   const code = orNone(input.code)
   const timeframe = orNone(input.timeframe)
@@ -94,9 +94,15 @@ export function chartAskText(input: ChartAskInput): string {
   const shownVolume = bar ? volume(bar.volume) : null
   const amount = shownVolume === null ? none() : withUnit(shownVolume, input.volumeUnit)
   const range = visibleRange(input)
+  // 非时间柱可能多根共用开盘时间，不能用时刻冒充唯一标识（0043）。
+  const key =
+    ref && bar && (input.intervalMs !== null || input.dayBars)
+      ? [ref.source, ref.symbol, ref.period, String(bar.time)].map(encodeURIComponent).join('/')
+      : null
   return [
     t`[图表] ${code} ${timeframe} · ${span}`,
     t`开 ${open} 高 ${high} 低 ${low} 收 ${close} 量 ${amount}`,
     t`可见范围：${range}`,
+    ...(key ? [`kref:bar/${key}`] : []),
   ].join('\n')
 }

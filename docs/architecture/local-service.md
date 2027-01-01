@@ -718,18 +718,17 @@ OpenAlice 的 Web 对话接口没有列会话的，`ChatBackend.directory` 是�
 
 ## 本机服务的 MCP（#451，决策记录 [0060](adr/0060-mcp-endpoint-relays-to-the-page.md)）
 
-Claude Code、Codex 等命令行 Agent 经 MCP 用 KATANA 的工具。服务开 `POST http://127.0.0.1:<端口>/mcp`（Streamable HTTP，官方 SDK 的低层 `Server`，无会话、每个请求一对新的 Server 与传输，直接回 JSON，不开 SSE；`GET`、`DELETE` 回 405）。代码在 `packages/service/src/mcp/`。
+Claude Code、Codex 等命令行 Agent 经 `http://127.0.0.1:<端口>/mcp` 用 KATANA 的工具和收取问题。端点优先 MCP 2026-07-28：请求带协议元数据，无传输会话；`subscriptions/listen` 在 POST 的 SSE 响应里收通知。同一地址继续服务旧版 2025-11-25 客户端的 `initialize`、`Mcp-Session-Id`、GET 通知流、DELETE 和 `resources/subscribe`。代码在 `packages/service/src/mcp/`。
 
-**服务只转发，不执行、不判权限。** `tools/call` 放进**页面待执行队列**（`page-calls/queue.ts`，无人值守任务共用；无人值守运行里四个只读数据集工具不进队列、由服务直接执行，按页面经 `PUT /tasks/dataset-sources` 同步的来源选择取数，见[决策记录 0064](adr/0064-service-runs-readonly-dataset-tools-headless.md)，MCP 不变）：开着的页面每秒（`HOST_POLL_MS`）`GET /page-calls` 取走，用调用带的身份（MCP 来的是 `cli:<令牌名>`，不是无人值守）经 0018 的 guard 执行，执行前先 `POST /page-calls/<callId>/begin`（调用还在且没开始回 200，已超时、已取消、已开始回 404，页面跳过不执行），再 `POST /page-calls/<callId>/result` 交回，服务原样回给 Agent。三个接口只给 ui 角色；每个调用只交给取走它的那一个窗口。超时只对没 begin 的调用生效，begin 之后等页面交回或调用方断开（response close 时取消）。
-页面最近一次来过（取、begin、交回都算）在 3 秒（`WINDOW_MS`，三次轮询）之内，或有一个调用在 50 秒之内开始执行还没交回，才算窗口开着：没开就立刻回 isError「KATANA has no open window…」，不排队；开着但 50 秒（`REPLY_MS`，SDK 客户端默认 60 秒减 10 秒余量）没开始执行，回 isError「KATANA's window did not answer within 50 seconds」。窗口一个都没开时 MCP 什么都做不了（读也不行），这是「状态在页面里」的代价。
+**平台工具只由页面执行、判权限。** `tools/call` 的平台调用放进**页面待执行队列**（`page-calls/queue.ts`，无人值守任务共用；无人值守运行里四个只读数据集工具不进队列、由服务直接执行，按页面经 `PUT /tasks/dataset-sources` 同步的来源选择取数，见[决策记录 0064](adr/0064-service-runs-readonly-dataset-tools-headless.md)，MCP 不变）：开着的页面每秒（`HOST_POLL_MS`）`GET /page-calls` 取走，用调用带的身份（MCP 来的是 `cli:<令牌名>`，不是无人值守）经 0018 的 guard 执行，执行前先 `POST /page-calls/<callId>/begin`（调用还在且没开始回 200，已超时、已取消、已开始回 404，页面跳过不执行），再 `POST /page-calls/<callId>/result` 交回，服务原样回给 Agent。三个接口只给 ui 角色；每个调用只交给取走它的那一个窗口。超时只对没 begin 的调用生效，begin 之后等页面交回或调用方断开（response close 时取消）。
+页面最近一次来过（取、begin、交回都算）在 3 秒（`WINDOW_MS`，三次轮询）之内，或有一个调用在 50 秒之内开始执行还没交回，才算窗口开着：没开就立刻回 isError「KATANA has no open window…」，不排队；开着但 50 秒（`REPLY_MS`，SDK 客户端默认 60 秒减 10 秒余量）没开始执行，回 isError「KATANA's window did not answer within 50 seconds」。
 
-**工具表**就是自带助手的那一张（`src/agent/builtin-tools.ts`，名字是路径用下划线连，参数是 `{ args: [...] }`），读写全列、不按权限过滤。页面连上服务后用 `PUT /mcp/tools` 把当前说明交过来（只给 ui 角色），服务存进数据目录的 `mcp-tools.json`，下次启动页面没开也回得出 `tools/list`；从没交过回空表，`instructions` 写原因。
+**工具表**由平台工具与服务端的 `chat_reply` 组成。平台工具与自带助手共用（`src/agent/builtin-tools.ts`，名字是路径用下划线连，参数是 `{ args: [...] }`），读写全列、不按权限过滤。页面连上服务后用 `PUT /mcp/tools` 把平台工具交过来（只给 ui 角色），服务存进数据目录的 `mcp-tools.json`，下次启动页面没开也回得出 `tools/list`；页面从没交过工具表时只列 `chat_reply`。
 
 **工具契约**（#3049，对齐 TSP O05）：[`mcp-tools.contract.json`](mcp-tools.contract.json) 是 `tools/list` 那张表的机器可读快照：每个工具的名字、说明、参数 JSON Schema，MCP 规范的工具注解 `readOnlyHint`（读为 true、写为 false），以及 `katana` 一栏（平台函数路径、`read` / `write`、0018 的哪项资源）。
-它从工具表的权威来源生成：页面里的 `src/agent/ops.ts` 经 `builtin-tools.ts` 的 `mcpToolContract()`，跟页面 `PUT /mcp/tools` 交给服务的是同一段代码（`src/agent/mcp-contract.test.ts` 也比对两者），不从服务存下的 `mcp-tools.json` 读。
+它从平台函数表 `src/agent/ops.ts` 和信箱的 `packages/market/src/wire/mcp-chat.ts` 生成，不从服务存下的 `mcp-tools.json` 读。`chat_reply` 的资源是 `mailbox`，服务按令牌核对话归属。
 快照测试守着它：加删、改名、改参数或说明、读写换了而没重新生成就红，失败信息写怎么办；重新生成用 `pnpm contract:mcp`（`scripts/mcp-contract.mjs`，跑那条测试带 `-u`）。
-不用 OpenAPI：`/mcp` 只有一个 `POST` 端点，所有工具都是 JSON-RPC 体里的 `tools/call`，OpenAPI 按路径与方法描述，写出来只有一条，工具表还是得塞进一个大 schema；MCP 自己的 `tools/list` 结构就是业界的工具描述格式，客户端拿来就能对。`/mcp/tokens`、`/mcp/tools` 只给界面用，不是对外的契约，照旧写在本页。
-现在每个工具的参数都是同一个 `{ args: [...] }`（位置参数，不分工具描述类型），所以契约守住的是工具的有无、名字、说明与读写，参数的类型要等工具表给每个函数写参数 schema 之后才进来。
+不用 OpenAPI：所有工具都是 JSON-RPC 体里的 `tools/call`，客户端通过 `tools/list` 直接取参数说明。`/mcp/tokens`、`/mcp/tools`、`/mcp/chat` 只给界面用，不是对外的工具。
 
 **令牌**（`mcp/tokens.ts`）：界面按名字发（`POST /mcp/tokens {name}` → `{name, token, url}`，明文只在这一次回答里；`GET /mcp/tokens` 列名字、发放时间、最近使用、每分钟上限、被限次数与最近被限时刻；`DELETE /mcp/tokens/<名字>` 作废；都只给 ui 角色，走原有三关）。名字 1 到 64 个字符、只许小写字母、数字、`-`；同名再发即换新；最多 32 个。32 字节随机数（base64url），只存 sha256 摘要到数据目录的 `mcp-tokens.json`（没有数据目录只在内存），比较是摘要的常量时间比较。令牌记着是哪个范围（`Principal`）发的，工具调用就放进那个范围的队列，所以测试车道里发的令牌只碰到那条车道的页面。第一次调用照 0018 自动登记 `cli:<名字>`，默认只有读界面状态；作废令牌不删授权，作废后的调用回 401。
 
@@ -750,6 +749,14 @@ Claude Code、Codex 等命令行 Agent 经 MCP 用 KATANA 的工具。服务开 
 | 令牌 | `Authorization: Bearer <MCP 令牌>`；运行 token、测试车道 token 都不认 | 401 |
 
 地址：网页版端口固定 7731，登记一次一直能用；桌面版的端口每次启动随机，登记的地址下次启动就失效（固定地址与一键登记归 #797）。界面在「连接 → Agent」的「MCP 令牌」（`src/shell/settings/McpTokens.tsx`，调用在 `src/connections/service/mcp-tokens.ts`）：发完只显示一次明文令牌、地址和可复制的 `claude mcp add --transport http --scope user katana <地址> --header "Authorization: Bearer <令牌>"`。
+
+### MCP 对话信箱
+
+对话按令牌名和发放时间存进本机服务的 `mcp-chat.sqlite`（明文，测试车道只在内存里）。客户端重连后能接着读；换发令牌后，新令牌看不到旧对话。
+
+用户点「发送」，页面把问题交给 `/mcp/chat`。服务把[指向这一条消息的地址](../user/agent-interface.md#mcp-信箱)（对话 ID 加消息 ID）写进这个令牌的每条订阅流，有一条写成功就保存问题；投递还没结果时来读这个地址，服务等结果出来再回，没保存的那条读回空。没人订阅、全部断流或全部写入失败，服务回 503，页面把问题退回输入框，不自动重发。新版订阅确认只列本令牌的信箱，不表示消息已送达或已读。
+
+`resources/read` 和 `chat_reply` 直接读写这份对话。只要本机服务还在，关了窗口也能回信。
 
 ## 监管
 

@@ -8,8 +8,7 @@ import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import { templateEntries } from '../kit/settings/TemplatesDialog'
 import { textOf } from '../../i18n/text'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
-import { bookDeltaViews } from './BookDeltaBody'
-import { PERIODS } from './book-delta-model'
+import { bookDeltaViews, PERIODS } from './book-delta-model'
 import { lazyBody } from '../kit/lazy-body'
 
 const BookDeltaBody = lazyBody(() => import('./BookDeltaBody'), 'BookDeltaBody')

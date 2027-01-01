@@ -253,31 +253,33 @@
   font: var(--text-caption) var(--font-sans);
   white-space: nowrap;
 }
-.kc-board-indices > span {
+.kc-board-index {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
-.kc-board-indices svg {
+.kc-board-index-spark {
   width: 54px;
   height: 18px;
 }
-.kc-board-indices path {
+.kc-board-index-line {
   fill: none;
   stroke: currentColor;
   vector-effect: non-scaling-stroke;
 }
-.kc-board-indices path.is-zero {
+.kc-board-index-line.is-zero {
   stroke: var(--ink-400);
   stroke-dasharray: 2 2;
 }
-.kc-board-indices b {
+.kc-board-index-val {
   font: var(--text-num-sm) var(--font-mono);
 }
-.kc-board-indices [data-tone='up'] :is(b, svg) {
+.kc-board-index[data-tone='up'] > .kc-board-index-val,
+.kc-board-index[data-tone='up'] > .kc-board-index-spark {
   color: var(--pnl-up);
 }
-.kc-board-indices [data-tone='down'] :is(b, svg) {
+.kc-board-index[data-tone='down'] > .kc-board-index-val,
+.kc-board-index[data-tone='down'] > .kc-board-index-spark {
   color: var(--pnl-down);
 }
 /* 格子窄了格头怎么让（#2870）：原来页签条整条一起收、越界的部分直接裁掉，没选中的页签被裁成半个字（「跌」「A」），

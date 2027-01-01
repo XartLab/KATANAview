@@ -39,6 +39,10 @@ msgstr ""
 msgid "品种"
 msgstr "Instrument"
 
+#: src/panels/orders/OrdersBody.tsx
+msgid "在图上打开"
+msgstr "Open on chart"
+
 #: src/panels/orders/order-report.ts
 msgid "场所委托编号"
 msgstr ""

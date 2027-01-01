@@ -255,7 +255,7 @@ export function NearLimitView(props: NearLimitProps) {
         <p className="kc-nl-gap">{t`部分个股没取到，数字偏少：${props.incomplete}`}</p>
       )}
 
-      <div className="kc-dt-scroll kc-nl-scroll">
+      <div className="kc-daytape-scroll kc-nl-scroll">
         <div className="kc-nl-sheet">
           <div className="kc-nl-axis kc-nl-cols">
             <span>{t`距涨停`}</span>

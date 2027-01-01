@@ -135,7 +135,7 @@ export function SpanScrub({ from, to, end, gaps, lines, onSpan, testId = 'money-
         {TICKS.map(([m, text]) => (
           <span
             key={m}
-            className="kc-dt-tick"
+            className="kc-daytape-tick"
             data-edge={m === 0 ? 'start' : m === DAY ? 'end' : undefined}
             style={{ left: at(m) }}
           >

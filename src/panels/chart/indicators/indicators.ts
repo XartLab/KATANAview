@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { i18n } from '@lingui/core'
-import { PINE_CATALOG, studyDef } from '@katanaview/chart'
+import { PINE_CATALOG } from '@katanaview/chart'
 import { otherNames } from '../../../i18n/names'
 import type { SearchMarket } from '../../kit/symbol/search-market'
 import { PINE_BUNDLED } from './pine-bundled'
@@ -641,10 +641,10 @@ export const INDICATORS: readonly IndicatorDef[] = [
     // 图表包新增了指标而这里还没给名字时，先用包里的中文名（pine-titles.test.ts 会红，逼着补）。
     const title = PINE_TITLES[item.id] ?? (() => item.title)
     if (item.kind === 'community')
-      return def(item.id, title, 'community', studyDef(item.id)?.overlay ? 'overlay' : 'pane', 'TradingView')
+      return def(item.id, title, 'community', item.overlay ? 'overlay' : 'pane', 'TradingView')
     return item.kind === 'pattern'
       ? def(item.id, title, 'patterns', 'marker', 'TradingView')
-      : def(item.id, title, 'technical', studyDef(item.id)?.overlay ? 'overlay' : 'pane', 'TradingView')
+      : def(item.id, title, 'technical', item.overlay ? 'overlay' : 'pane', 'TradingView')
   }),
   // 自带的 20 个 Pine 指标（#2151）：归到「技术指标」。其中有跟上面 JS 内置版同一个指标的（MACD、CCI、OBV、MFI、ATR、一目均衡表、抛物线 SAR、随机指标……），
   // 两个都留着、名字后面写「Pine」区分：JS 版是默认（逐根跟 TradingView 的公式对过、不用等 wasm），Pine 版走脚本引擎、能改源码，
@@ -670,18 +670,6 @@ const NEED_NAME: Record<DataNeed, () => string> = {
 }
 
 export const needName = (need: DataNeed): string => NEED_NAME[need]()
-
-export function needOf(item: IndicatorDef): DataNeed | null {
-  if (item.external) return item.external
-  // 「Delta 与量」那一类没有逐笔时退回 K 线的主动买入量，照样能画；订单流、足迹两类要每个价位、每笔单，没有逐笔就是空的。
-  const tape = item.category === 'orderflow' || item.category === 'clusters'
-  return tape && studyDef(item.ref)?.needs === 'trades' ? 'tape' : null
-}
-
-export function requirementOf(item: IndicatorDef): string | null {
-  const need = needOf(item)
-  return need === null ? null : needName(need)
-}
 
 /** alias 是只靠别的写法（英文原名、中文源文、ref）命中时命中的那个，列表里显示「匹配 …」；靠名字命中是 null。 */
 export type IndicatorHit = { item: IndicatorDef; alias: string | null }
