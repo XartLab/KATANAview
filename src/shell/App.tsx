@@ -831,9 +831,14 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
                   ?.id ?? controller.createWorkspaceFromTemplate(`ws-${crypto.randomUUID()}`, template),
             )
             if (ids[0]) go(ids[0])
-            // 没选数字货币、选了外汇黄金：交易台的图换到黄金，跟引导里看到的一致。
-            const chart = markets.has('forex') && !markets.has('crypto') ? firstChart(controller) : undefined
-            if (chart) controller.panelAction(chart, { type: 'symbol', symbol: MARKET_SYMBOL.forex })
+            // 交易台的图停在引导里看到的品种上。品种目录还没到时图是空的，这里补上，不让人进去看到「选择品种」。
+            const symbol = markets.has('crypto')
+              ? MARKET_SYMBOL.crypto
+              : markets.has('forex')
+                ? MARKET_SYMBOL.forex
+                : null
+            const chart = symbol ? firstChart(controller) : undefined
+            if (chart && symbol) controller.panelAction(chart, { type: 'symbol', symbol })
           }}
         />
       )}
