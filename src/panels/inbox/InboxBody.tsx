@@ -55,7 +55,7 @@ export function InboxBody() {
 
   if (inbox.page === null)
     return (
-      <div className="kc-inbox">
+      <div className="kc-inbox" aria-busy={!inbox.failed}>
         {inbox.failed ? (
           <PanelState title={t`没有连上本机服务`}>
             <p>{t`收件箱在本机服务里，要用桌面版或运行 pnpm dev:all 启动的界面和服务`}</p>
