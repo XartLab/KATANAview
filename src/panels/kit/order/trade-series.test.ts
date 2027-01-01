@@ -445,7 +445,7 @@ describe('数据源自己存着逐笔', () => {
   }
 
   it('时间柱：先出已有的，补上的一截截接在左边，拼起来跟一次建全的一样；一笔都不拉过来', async () => {
-    const trades = tape(TODAY - DAY, NOW, 5_000)
+    const trades = tape(NOW - 2 * DAY, NOW, 5_000)
     const { feed, calls } = recordedFeed(trades, NOW - 20 * 60_000, 5 * 3600_000)
     const events = await run(feed, 2, RECORDED)
     const first = events.find((event) => event.type === 'bars')!.bars
@@ -455,14 +455,14 @@ describe('数据源自己存着逐笔', () => {
     expect(calls).toEqual([])
     const said = events.filter((event) => event.type === 'coverage').map((event) => event.coverage)
     expect(said[0]).toMatchObject({ filling: true, lost: [] })
-    expect(said.at(-1)).toMatchObject({ from: TODAY - DAY, filling: false })
+    expect(said.at(-1)).toMatchObject({ from: NOW - 2 * DAY, filling: false })
     expect(events.at(-1)).toEqual({ type: 'done' })
   })
 
   it('接着实时往下建：历史最后一毫秒算过的不再算，形成中的那根接着长', async () => {
     const trades = tape(TODAY, NOW, 5_000)
     const fresh = tape(NOW, NOW + 12 * 60_000, 5_000).map((trade, i) => (i === 0 ? trades.at(-1)! : trade))
-    const { feed, push } = recordedFeed(trades, TODAY, 0)
+    const { feed, push } = recordedFeed(trades, NOW - DAY, 0)
     const events = await run(feed, 1, RECORDED)
     push(fresh)
     const bars = events.find((event) => event.type === 'bars')!.bars
@@ -473,7 +473,7 @@ describe('数据源自己存着逐笔', () => {
   it('一张主动单一半在存档里、一半是实时推来的：并成一张，不当两张小的', async () => {
     const trades = tape(TODAY, NOW, 5_000)
     const rest = [1, 2, 3].map((i) => ({ ...trades.at(-1)!, id: `rest-${i}`, price: 100 + i, amount: 7 }))
-    const { feed, push } = recordedFeed(trades, TODAY, 0)
+    const { feed, push } = recordedFeed(trades, NOW - DAY, 0)
     const events = await run(feed, 1, RECORDED)
     push(rest)
     const bars = events.find((event) => event.type === 'bars')!.bars
@@ -496,7 +496,7 @@ describe('数据源自己存着逐笔', () => {
 
   it('今天还没有成交、昨天的是旧版服务汇总的：昨天那段也从逐笔重建，不丢', async () => {
     const trades = tape(TODAY - DAY, TODAY - 1, 60_000)
-    const { feed } = recordedFeed(trades, TODAY - DAY, 0)
+    const { feed } = recordedFeed(trades, NOW - 2 * DAY, 0)
     const bars = feed.getTradeBars!
     feed.getTradeBars = async (request) => {
       const found = (await bars(request))!
@@ -510,7 +510,7 @@ describe('数据源自己存着逐笔', () => {
   it('补不回来的一段：说出来，缺了成交的那两根不画，更早的照样接上', async () => {
     const lost = { from: NOW - 62 * 60_000, to: NOW - 48 * 60_000 }
     const trades = tape(TODAY, NOW, 5_000).filter((trade) => trade.time <= lost.from || trade.time >= lost.to)
-    const { feed } = recordedFeed(trades, TODAY, 0, lost)
+    const { feed } = recordedFeed(trades, NOW - DAY, 0, lost)
     const events = await run(feed, 1, RECORDED)
     const times = events
       .flatMap((event) => (event.type === 'bars' || event.type === 'older' ? event.bars : []))
@@ -548,13 +548,13 @@ describe('数据源自己存着逐笔', () => {
       const builder = tradeBars({ type: 'time', ms }, tickSize)
       const inside = (state.healed ? trades : seen).filter((trade) => trade.time >= start && trade.time <= end)
       builder.push(inside)
-      const last = inside.at(-1)!
+      const last = inside.at(-1)
       return {
         from: start,
         rest: 'complete',
         gaps: [],
         bars: [...builder.bars],
-        edge: { time: last.time, ids: [last.id], order: lastOrder(inside) },
+        edge: { time: last?.time ?? end, ids: last ? [last.id] : [], order: lastOrder(inside) },
       }
     }
     const events: SeriesEvent[] = []
@@ -603,7 +603,7 @@ describe('数据源自己存着逐笔', () => {
 
   it('实时推来的重复、更早的成交不再算一遍', async () => {
     const trades = tape(TODAY, NOW, 5_000)
-    const { feed, push } = recordedFeed(trades, TODAY, 0)
+    const { feed, push } = recordedFeed(trades, NOW - DAY, 0)
     const events = await run(feed, 1, RECORDED)
     push(trades.slice(-20))
     expect(events.some((event) => event.type === 'update')).toBe(false)
@@ -680,7 +680,7 @@ describe('数据源自己存着逐笔', () => {
   it('已经出图以后取更早的失败：接着重试，不把图停掉；一直不行就留着已有的、说原因', async () => {
     const trades = tape(TODAY - DAY, NOW, 5_000)
     for (const failures of [3, Infinity]) {
-      const { feed } = recordedFeed(trades, TODAY - DAY, 0)
+      const { feed } = recordedFeed(trades, NOW - 2 * DAY, 0)
       const bars = feed.getTradeBars!
       let asked = 0
       feed.getTradeBars = async (request) => {
@@ -735,5 +735,216 @@ describe('数据源自己存着逐笔', () => {
     expect(events.find((event) => event.type === 'bars')!.bars).toEqual(whole(trades, RECORDED))
     expect(calls.length).toBeGreaterThan(0)
     expect(events.some((event) => event.type === 'coverage')).toBe(false)
+  })
+})
+
+describe('UTC 换日后逐笔存档加载（#3769）', () => {
+  const M5 = 300_000
+  const MINUTE = 60_000
+  const RECORDED: TradeBarRule = { type: 'time', ms: M5 }
+
+  /**
+   * 照 trade-archive.ts（coverageOf / timeBars）的真实语义建假源：
+   * - 盘上存着多天逐笔，中间可挖掉永久补不回来的缺口（lost，按查询区间截断进 gaps，但 found.lost 保留原边界）；
+   * - 可额外模拟「当前正在补」的缺口（fillingHole，前 polls 次查询还缺着，之后补齐）。
+   */
+  function archiveFeed(options: {
+    now: number
+    serverNow?: number
+    trades: readonly Trade[]
+    lostGaps?: readonly { from: number; to: number }[]
+    fillingHole?: { from: number; to: number; polls: number }
+  }) {
+    const serverNow = options.serverNow ?? options.now
+    const lostGaps = [...(options.lostGaps ?? [])].sort((a, b) => a.from - b.from)
+    let fillingPolls = options.fillingHole?.polls ?? 0
+    const coverageChecks: { start: number; end: number }[] = []
+
+    const activeGaps = () => {
+      const list: { from: number; to: number; lost: boolean }[] = lostGaps.map((g) => ({ ...g, lost: true }))
+      if (options.fillingHole && fillingPolls > 0)
+        list.push({ from: options.fillingHole.from, to: options.fillingHole.to, lost: false })
+      return list.sort((a, b) => a.from - b.from)
+    }
+
+    const coverage = (start: number, end: number): TradeCoverage => {
+      const all = activeGaps()
+      // 照 trade-archive.ts:758-766：gaps 按 [start, end] 截断；found.lost 保留真实边界。
+      const gaps = all
+        .filter((g) => g.from <= end && g.to >= start)
+        .map((g) => ({ from: Math.max(start, g.from), to: Math.min(end, g.to), lost: g.lost }))
+      // 从 end 往回找最近的缺口
+      const hit = [...all].reverse().find((g) => g.from <= end && g.to >= start)
+      if (!hit) return { from: start, rest: 'complete', gaps }
+      const from = end <= hit.to ? end + 1 : hit.to + 1
+      if (hit.lost) return { from, rest: 'lost', lost: { from: hit.from, to: hit.to }, gaps }
+      return { from, rest: 'filling', gaps }
+    }
+
+    const fake = fakeFeed(options.trades)
+    fake.feed.getTradeCoverage = async ({ start, end }) => {
+      coverageChecks.push({ start, end })
+      if (fillingPolls > 0) fillingPolls -= 1
+      return coverage(start, end)
+    }
+    fake.feed.getTradeBars = async ({ ms, tickSize, start, end = serverNow }) => {
+      const found = coverage(start, end)
+      const day = Math.floor(found.from / DAY) * DAY
+      const from = found.from <= start ? start : Math.min(day + Math.ceil((found.from - day) / ms) * ms, day + DAY)
+      if (from > end) return { ...found, from, bars: [], edge: { time: end, ids: [], order: null } }
+      const inside = options.trades.filter((t) => t.time >= from && t.time <= end)
+      const builder = tradeBars({ type: 'time', ms }, tickSize)
+      builder.push(inside)
+      const last = inside.at(-1)
+      return {
+        ...found,
+        from,
+        bars: [...builder.bars],
+        edge: {
+          time: last?.time ?? end,
+          ids: last ? inside.filter((t) => t.time === last.time).map((t) => t.id) : [],
+          order: null,
+        },
+      }
+    }
+    return { feed: fake.feed, coverageChecks }
+  }
+
+  /** 用指定假时钟跑到 done（有需要重建的填补缺口时，等到重建一轮的 done）。 */
+  async function runAt(feed: Datafeed, now: number, days = 1, waitRebuild = false) {
+    const events: SeriesEvent[] = []
+    let clock = 0
+    let stop = () => {}
+    await new Promise<void>((resolve) => {
+      let barsCount = 0
+      stop = openTradeSeries(
+        feed,
+        { symbol: 'BTCUSDT-PERP.OKX', rule: RECORDED, tickSize: 0.5, days, since: null },
+        (event) => {
+          events.push(event)
+          if (event.type === 'bars') barsCount += 1
+          if (event.type === 'error') resolve()
+          if (event.type === 'done' && (!waitRebuild || barsCount >= 2)) resolve()
+        },
+        {
+          now: () => now,
+          clock: () => (clock += 30),
+          pause: async () => {},
+          wait: async () => {},
+        },
+      )
+    })
+    stop()
+    return events
+  }
+
+  const allBars = (events: readonly SeriesEvent[]) => {
+    const lastBars = events.findLastIndex((e) => e.type === 'bars')
+    const slice = lastBars >= 0 ? events.slice(lastBars) : events
+    const head = slice.find((e) => e.type === 'bars')
+    const older = slice.filter((e) => e.type === 'older').map((e) => e.bars)
+    return [...older.reverse().flat(), ...(head && head.type === 'bars' ? head.bars : [])]
+  }
+
+  it.each([
+    ['UTC 00:00:30（当天 0 根整柱）', Date.UTC(2027, 0, 1, 0, 0, 30)],
+    ['UTC 00:07:00（当天 1 根整柱）', Date.UTC(2027, 0, 1, 0, 7, 0)],
+    ['UTC 01:30:00（缺口跨零点）', Date.UTC(2027, 0, 1, 1, 30, 0)],
+    ['UTC 23:59:00（日末对照）', Date.UTC(2027, 0, 1, 23, 59, 0)],
+  ])('%s：加载 1 天时照样画出存着的柱，并标出 [now-100m, now-70m] 完整缺口', async (_label, now) => {
+    const today = Math.floor(now / DAY) * DAY
+    const lost = { from: now - 100 * MINUTE, to: now - 70 * MINUTE }
+    const trades = tape(today - 2 * DAY, now, 20_000).filter((t) => t.time < lost.from || t.time > lost.to)
+    const { feed } = archiveFeed({ now, trades, lostGaps: [lost] })
+    const events = await runAt(feed, now, 1)
+    const bars = allBars(events)
+    expect(bars.length).toBeGreaterThan(200)
+    // 零点刚过时（00:00:30、00:07、01:30）必须画出昨天的柱；23:59 时覆盖近 24 小时且不越界到明天。
+    if (now - today < 2 * 3_600_000) expect(bars.some((b) => b.time < today)).toBe(true)
+    expect(bars.every((b) => b.time <= now)).toBe(true)
+    // 缺口两头不画残柱
+    for (const bar of bars) expect(bar.time + M5 <= lost.from || bar.time >= lost.to).toBe(true)
+    // 缺口完整边界被如实标注（跨零点时不截断到 00:00）
+    const cov = events.filter((e) => e.type === 'coverage').at(-1)!.coverage
+    expect(cov.lost).toEqual([lost])
+  })
+
+  it.each([
+    ['UTC 00:00:30', Date.UTC(2027, 0, 1, 0, 0, 30)],
+    ['UTC 00:07:00', Date.UTC(2027, 0, 1, 0, 7, 0)],
+  ])('%s：当前这一根正在补时，不等它，先画昨天的柱并标注历史缺口，补齐后重建', async (_label, now) => {
+    const today = Math.floor(now / DAY) * DAY
+    const lost = { from: now - 100 * MINUTE, to: now - 70 * MINUTE }
+    const fillingHole = { from: now - 15_000, to: now, polls: 2 }
+    const trades = tape(today - 2 * DAY, now, 20_000).filter((t) => t.time < lost.from || t.time > lost.to)
+    const { feed } = archiveFeed({ now, trades, lostGaps: [lost], fillingHole })
+    const events = await runAt(feed, now, 1, true)
+    const secondBars = events.findLastIndex((e) => e.type === 'bars')
+    expect(secondBars).toBeGreaterThan(0)
+    // 重建之前（第一轮）：昨天存着的柱已经先画出来，并且历史缺口已经标出
+    const firstRound = events.slice(0, secondBars)
+    const firstOlder = firstRound.filter((e) => e.type === 'older').flatMap((e) => e.bars)
+    expect(firstOlder.some((b) => b.time < today)).toBe(true)
+    expect(firstRound.filter((e) => e.type === 'coverage').at(-1)!.coverage.lost).toEqual([lost])
+    // 补齐重建后：完整柱序列与缺口标注仍在，且 filling 结束
+    expect(allBars(events).some((b) => b.time < today)).toBe(true)
+    expect(events.filter((e) => e.type === 'coverage').at(-1)!.coverage).toMatchObject({
+      filling: false,
+      lost: [lost],
+    })
+  })
+
+  it.each([
+    ['UTC 00:00:30', Date.UTC(2027, 0, 1, 0, 0, 30)],
+    ['UTC 00:07:00', Date.UTC(2027, 0, 1, 0, 7, 0)],
+  ])('%s：当前这一根补不回来（lost）时，昨天和更早的柱照样画出来，两段缺口都标注', async (_label, now) => {
+    const today = Math.floor(now / DAY) * DAY
+    const olderLost = { from: now - 100 * MINUTE, to: now - 70 * MINUTE }
+    const currentLost = { from: now - 20_000, to: now }
+    const trades = tape(today - 2 * DAY, now, 20_000).filter(
+      (t) => (t.time < olderLost.from || t.time > olderLost.to) && t.time < currentLost.from,
+    )
+    const { feed } = archiveFeed({ now, trades, lostGaps: [olderLost, currentLost] })
+    const events = await runAt(feed, now, 1)
+    const bars = allBars(events)
+    expect(bars.some((b) => b.time < today)).toBe(true)
+    const cov = events.filter((e) => e.type === 'coverage').at(-1)!.coverage
+    expect(cov.lost).toEqual([olderLost, currentLost])
+  })
+
+  it('时钟偏差：客户端比服务端晚几秒且当前柱正在补时，不会因 before > head 提前中止', async () => {
+    const clientNow = Date.UTC(2027, 0, 1, 0, 4, 59)
+    const serverNow = Date.UTC(2027, 0, 1, 0, 5, 2)
+    const today = Math.floor(clientNow / DAY) * DAY
+    const trades = tape(today - DAY, serverNow, 20_000)
+    const { feed } = archiveFeed({
+      now: clientNow,
+      serverNow,
+      trades,
+      fillingHole: { from: Date.UTC(2027, 0, 1, 0, 5, 1), to: serverNow, polls: 2 },
+    })
+    const events = await runAt(feed, clientNow, 2, true)
+    const secondBars = events.findLastIndex((e) => e.type === 'bars')
+    const firstOlder = events.slice(0, secondBars).filter((e) => e.type === 'older').flatMap((e) => e.bars)
+    expect(firstOlder.some((b) => b.time === today)).toBe(true)
+    expect(firstOlder.some((b) => b.time < today)).toBe(true)
+  })
+
+  it('正在补的缺口跨 UTC 零点：昨天先画出来、hole 合并成完整区间、healed 从跨日起点检查', async () => {
+    const now = Date.UTC(2027, 0, 1, 0, 0, 30)
+    const today = Math.floor(now / DAY) * DAY
+    const fillingHole = { from: today - 10_000, to: today + 25_000, polls: 2 }
+    const trades = tape(today - 2 * DAY, now, 20_000)
+    const { feed, coverageChecks } = archiveFeed({ now, trades, fillingHole })
+    const events = await runAt(feed, now, 1, true)
+    const secondBars = events.findLastIndex((e) => e.type === 'bars')
+    const firstRound = events.slice(0, secondBars)
+    const firstOlder = firstRound.filter((e) => e.type === 'older').flatMap((e) => e.bars)
+    expect(firstOlder.some((b) => b.time < today)).toBe(true)
+    expect(firstRound.filter((e) => e.type === 'coverage').at(-1)!.coverage.hole).toEqual({
+      from: fillingHole.from,
+      to: fillingHole.to,
+    })
+    expect(coverageChecks.some((c) => c.start <= fillingHole.from)).toBe(true)
   })
 })
