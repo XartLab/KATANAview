@@ -98,7 +98,7 @@ function TradeBarSettings({ flags, save }: { flags: readonly string[]; save: (fl
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
-        className={buttonClass({ variant: 'ghost', size: 'sm' })}
+        className={`${buttonClass({ variant: 'ghost', size: 'sm' })} kc-desk-settings`}
         title={t`交易栏设置`}
         aria-label={t`交易栏设置`}
       >
