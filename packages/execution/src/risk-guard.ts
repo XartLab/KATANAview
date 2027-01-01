@@ -11,7 +11,6 @@ import {
   type Cashflow,
   type EquityReading,
   type InstrumentSpec,
-  type Order,
   type PositionRow,
   type Trade,
   type Prices,
