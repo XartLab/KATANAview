@@ -38,6 +38,12 @@ export function StatsHeader({ label, hint, value, change, sides }: Props) {
             '—'
           )}
         </span>
+        {/* 数还没到：先把涨跌那一块的地方占住，到了不把下面的图往下推。 */}
+        {value === null && change === null && (
+          <span className="kc-stats-change" style={{ visibility: 'hidden' }} aria-hidden="true">
+            0%
+          </span>
+        )}
         {change !== null && (
           <span className={`kc-stats-change ${change < 0 ? 'is-down' : 'is-up'}`}>
             {change < 0 ? <TrendingDown aria-hidden="true" /> : <TrendingUp aria-hidden="true" />}

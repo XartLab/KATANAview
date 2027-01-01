@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /* oxlint-disable katana-i18n/no-cjk-literal -- 工具的 description 是写给 Agent 看的说明，不是界面文案，不随界面语言变；取不到的原因在下面都是 msg 描述符（problem.ts），显示时翻、给 Agent 时用源文 */
+import { MOOD_LACK } from '@katanaview/market/cn-pools-derived'
 import { CN_SPEED } from '@katanaview/market/wire/cn/signals'
 import type { Bar } from '@katanaview/chart'
 import type { Quote24h } from '@katanaview/market/instruments'
@@ -619,8 +620,8 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
         watch?.rows(result.rows)
         setValue(out, result)
       }
-      const again = () => {
-        if (seconds !== null && !controller.signal.aborted) timer = setTimeout(load, seconds * 1000)
+      const again = (wait?: number) => {
+        if (seconds !== null && !controller.signal.aborted) timer = setTimeout(load, wait ?? seconds * 1000)
       }
       function load() {
         const registered = env.fetching?.begin(
@@ -659,7 +660,8 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
             last = { result, at: Date.now() }
             show(result)
             raw(table)
-            again()
+            // 服务刚起来，全市场行情还在取，总分先空着：跟「准备中」一样隔几秒再问，不等满一个周期。
+            again(table.source.incomplete?.includes(MOOD_LACK.loading) ? PREPARING_MS : undefined)
           })
           .catch((error: unknown) => {
             const preparing = preparingOf(error)
@@ -795,6 +797,8 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
       if (args.cite !== undefined)
         context.set(`/cite/${args.cite}`, rows === undefined || isUnavailable(rows) ? null : sourcesOf(rows))
       if (rows === undefined || isUnavailable(rows)) return absent(rows as unknown as number | undefined)
+      // 取到了、一行也没有：说出来，不然读数与结论句只剩一个「—」。
+      if (Array.isArray(rows) && rows.length === 0) return unavailable(msg`没有数据`)
       const index = typeof args.row === 'number' && Number.isInteger(args.row) ? args.row : 0
       const value = rows.at(index)?.[text(args.column)]
       const found = typeof value === 'number' || typeof value === 'string' ? value : null

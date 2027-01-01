@@ -14,6 +14,8 @@ export function ShareBar({ left, right, names, label }: Props) {
   const leftAhead = ratio !== null && ratio >= 0.5
   const fill = ratio === null ? 0 : leftAhead ? ratio : 1 - ratio
   const text = (value: number | null) => (value === null ? '—' : compact(value))
+  // 两边都没有数：说一句，不画两个「—」夹一条空轨。
+  if (left === null && right === null) return <span className="kc-share kc-market-section">{t`还没有数据`}</span>
   return (
     <span
       className="kc-share"

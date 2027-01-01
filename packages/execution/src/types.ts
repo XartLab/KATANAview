@@ -623,6 +623,8 @@ export type Venue = {
    * 不实现的场所没有到达价（滑点算不出），不拿 lastPrice 顶替。
    */
   quote?: (account: Account, instrument: string) => VenueQuote | null
+  /** 立即向交易所核实待核实的委托（重连或换止损恢复撤单前调用）。 */
+  verify?: () => void
   onUpdate: (listener: (update: VenueUpdate) => void) => () => void
   dispose: () => void
 }

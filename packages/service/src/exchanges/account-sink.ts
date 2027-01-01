@@ -47,6 +47,8 @@ export type FillsState = {
   checkedTo: number | null
   fundingCheckedTo: number | null
   fundingCursor: VenueFundingCursor | null
+  transferCheckedTo: number | null
+  transferCursor: VenueFundingCursor | null
   baselined: boolean
   unread: boolean
   booked: string[]
