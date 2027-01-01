@@ -328,6 +328,7 @@ test('merge-to-tabs: 面板菜单里让自选那格跟下边的品种详情合�
 test('maximize-key: 焦点在自选的搜索框里按 Alt+Enter 不最大化；点一下格子再按就最大化，再按还原', async ({ page }) => {
   const { spare } = await defaultTabs(page)
   const before = await panes(page).count()
+  await spare.getByRole('button', { name: '筛选自选', exact: true }).click()
   const search = spare.getByRole('searchbox', { name: /里搜索/ })
   await search.click()
   await page.keyboard.press('Alt+Enter')

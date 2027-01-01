@@ -4,7 +4,10 @@ import { textOf } from '../../i18n/text'
 import type { Text } from '../../i18n/text'
 import { translateText } from '../../i18n/translate-message'
 import { CATEGORIES, PRODUCTS, VENUES } from '@katanaview/market/catalog'
-import { ChartCandlestick, Columns3, SlidersHorizontal } from 'lucide-react'
+import { ChartCandlestick, Columns3, Plus, Search, SlidersHorizontal } from 'lucide-react'
+import { useSelector } from '@tanstack/react-store'
+import { usePanelHost } from '../kit/host'
+import { addWatchlistSymbols } from './watchlist-actions'
 import { groupTool } from '../kit/toolbar/common-tools'
 import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import type { ColumnSpec, FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
@@ -18,18 +21,14 @@ import { WatchlistListTool } from './WatchlistListTool'
 import { FIN_COLUMN_SPECS } from './fin-columns'
 import { CHART_COLUMN_SPECS, CHART_FIELDS } from './chart-columns'
 
-// 自选：目录里的「自选」（OpenMarket Watchlist，2026-10-08 读自其用户指南与截图）。第一版（#39 决定 1）：
-// 多个列表、增删品种、价格 / 24h 涨跌 / 24h 成交额 / 市场类型字母、持仓量与资金费率（数据源没有就是「—」）、价格闪烁、
-// 点列头排序（按列表各自记住）、键盘、多选、联动开图、筛选 chip。列表跟账户走（kit/watchlists.ts），面板只记显示哪一个。
-// 工具条就是 OpenMarket 的控制条：列表、筛选 chip、齿轮。添加品种固定在列表内筛选框旁，窄面板也不折叠。
-
+// TradingView 自选（2027-01-02 实测）：添加在列表名旁，单行四列，搜索筛选按需展开。
 const fields: FieldSpec[] = [
   {
     key: 'density',
     label: msg`行距`,
     tab: 'table',
     type: 'enum',
-    default: 'comfortable',
+    default: 'compact',
     options: [
       ['comfortable', msg`宽松`],
       ['compact', msg`紧凑`],
@@ -86,7 +85,7 @@ const fields: FieldSpec[] = [
     label: msg`汇总行`,
     tab: 'table',
     type: 'bool',
-    default: true,
+    default: false,
     tip: msg({ message: '表尾的 Σ 行：点它换 Min / Max / Avg / Median', context: 'tooltip' }),
   },
   {
@@ -103,6 +102,7 @@ const fields: FieldSpec[] = [
     ],
   },
   // 下面这些在工具条上改，不进设置窗（view 不在 tabs 里），跟着面板存。
+  { key: 'filtersOpen', label: msg`筛选自选`, tab: 'view', type: 'bool', default: false },
   { key: 'miniK', label: msg`迷你 K 线`, tab: 'view', type: 'bool', default: false },
   { key: 'list', label: msg`列表`, tab: 'view', type: 'text', default: '', maxLength: 64 },
   // 「全部」「未分组」视图（W12）没有列表可存排序，记在面板上：'column:d' / 'column:a'，空是加进来的顺序。
@@ -150,8 +150,9 @@ const fields: FieldSpec[] = [
 const columns: ColumnSpec[] = [
   { id: 'symbol', label: msg`品种`, width: 180, fixed: true },
   { id: 'price', label: msg`最新价`, width: 110, align: 'right' },
-  { id: 'change', label: msg`24h 涨跌`, width: 90, align: 'right' },
-  { id: 'volume', label: msg`24h 成交额`, width: 100, align: 'right' },
+  { id: 'delta', label: msg`涨跌`, width: 90, align: 'right' },
+  { id: 'change', label: msg`涨跌%`, width: 90, align: 'right' },
+  { id: 'volume', label: msg`24h 成交额`, width: 100, visible: false, align: 'right' },
   { id: 'oi', label: msg`持仓量`, width: 100, align: 'right', visible: false },
   { id: 'funding', label: msg`资金费率`, width: 90, align: 'right', visible: false },
   // A 股列（#2168）：默认不显示，不为新列多占像素；要看时在列设置里勾。
@@ -179,7 +180,7 @@ const filterTool = (kind: FilterKind, label: Text, fold?: number): ToolSpec => (
   label,
   side: 'left',
   ...(fold === undefined ? {} : { fold }),
-  available: (ctx) => !showingHot(ctx),
+  available: filtersVisible,
   render: (ctx) => <WatchlistFilterTool ctx={ctx} kind={kind} />,
   // ⋮ 菜单里没法读列表，交易所列全部。
   menu: (ctx) => ({
@@ -193,6 +194,19 @@ const filterTool = (kind: FilterKind, label: Text, fold?: number): ToolSpec => (
 const BOARD_TOOLS_FOLD = 8
 
 const toggleMiniK = (ctx: PanelContext) => ctx.dispatch({ type: 'set', key: 'miniK', value: !ctx.settings.miniK })
+function AddSymbolTool({ ctx }: { ctx: PanelContext }) {
+  const host = usePanelHost()
+  const lists = useSelector(host.store, (state) => state.prefs.watchlists)
+  return (
+    <ToolButton label={t`添加品种`} title={t`添加品种`} onClick={() => addWatchlistSymbols(ctx, lists)}>
+      <Plus />
+    </ToolButton>
+  )
+}
+const toggleFilters = (ctx: PanelContext) =>
+  ctx.dispatch({ type: 'set', key: 'filtersOpen', value: !ctx.settings.filtersOpen })
+const filtersVisible = (ctx: PanelContext) => !showingHot(ctx) && ctx.settings.filtersOpen === true
+
 const tools: ToolSpec[] = [
   groupTool,
   {
@@ -204,9 +218,40 @@ const tools: ToolSpec[] = [
     menu: (ctx): MenuEntry => ({ type: 'item', label: t`列表…`, onSelect: () => ctx.openPanelDialog('lists') }),
   },
   {
+    id: 'add',
+    label: msg`添加品种`,
+    side: 'right',
+    keep: true,
+    available: (ctx) => !showingHot(ctx),
+    render: (ctx) => <AddSymbolTool ctx={ctx} />,
+  },
+  {
+    id: 'filters',
+    label: msg`筛选自选`,
+    side: 'right',
+    available: (ctx) => !showingHot(ctx),
+    fold: 3,
+    render: (ctx) => (
+      <ToolButton
+        label={t`筛选自选`}
+        title={t`筛选自选`}
+        pressed={filtersVisible(ctx)}
+        onClick={() => toggleFilters(ctx)}
+      >
+        <Search />
+      </ToolButton>
+    ),
+    menu: (ctx) => ({
+      type: 'item',
+      label: t`筛选自选`,
+      checked: filtersVisible(ctx),
+      onSelect: () => toggleFilters(ctx),
+    }),
+  },
+  {
     id: 'miniK',
     label: msg`迷你 K 线`,
-    side: 'left',
+    side: 'right',
     available: (ctx) => !showingHot(ctx),
     render: (ctx) => (
       <ToolButton
@@ -228,7 +273,7 @@ const tools: ToolSpec[] = [
   {
     id: 'hot',
     label: msg`热门榜`,
-    side: 'left',
+    side: 'right',
     render: (ctx) => <HotListsTool ctx={ctx} />,
     menu: (ctx): MenuEntry => ({ type: 'item', label: t`热门榜…`, onSelect: () => ctx.openPanelDialog('hot') }),
   },
@@ -241,7 +286,7 @@ const tools: ToolSpec[] = [
     label: msg`数值筛选`,
     side: 'left',
     fold: BOARD_TOOLS_FOLD,
-    available: (ctx) => !showingHot(ctx),
+    available: filtersVisible,
     render: (ctx) => (
       <ToolButton
         label={t`数值筛选`}

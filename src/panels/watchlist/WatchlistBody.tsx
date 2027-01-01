@@ -2,7 +2,6 @@
 import { openSourceIds } from '../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { SearchField } from '@katana-ui/react'
-import { Plus } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { useSearchDirectory } from '../../connections/sources/search-directory'
@@ -127,7 +126,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
     }
   }
   const filter: RowFilter = {
-    text,
+    text: ctx.settings.filtersOpen ? text : '',
     assetClass: String(ctx.settings.assetClass ?? 'all'),
     venue: String(ctx.settings.venue ?? 'all'),
     product: String(ctx.settings.product ?? 'all'),
@@ -285,23 +284,20 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
 
   return (
     <div className="kc-wl">
-      <div className="kc-wl-actions">
-        <SearchField
-          size="sm"
-          className="kc-wl-search w-auto"
-          label={t`在「${listName}」里搜索`}
-          placeholder={t`筛选自选`}
-          labels={{ clear: t`清空搜索` }}
-          value={text}
-          onValueChange={setText}
-          onKeyDown={onSearchKey}
-        />
-
-        <Button size="sm" onClick={addSymbols}>
-          <Plus aria-hidden="true" size={14} />
-          {t`添加品种`}
-        </Button>
-      </div>
+      {ctx.settings.filtersOpen === true && (
+        <div className="kc-wl-actions">
+          <SearchField
+            size="sm"
+            className="kc-wl-search w-auto"
+            label={t`在「${listName}」里搜索`}
+            placeholder={t`筛选自选`}
+            labels={{ clear: t`清空搜索` }}
+            value={text}
+            onValueChange={setText}
+            onKeyDown={onSearchKey}
+          />
+        </div>
+      )}
       {!anyOn && refs.length > 0 && (
         <div className="kc-wl-note" role="status">
           <span>{references.size ? t`未连接实时行情。` : t`没连数据源，价格都不显示。`}</span>

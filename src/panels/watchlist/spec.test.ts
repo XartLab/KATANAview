@@ -12,7 +12,7 @@ import { watchlistSpec } from './spec'
 const items = (entries: readonly MenuEntry[]) =>
   entries.filter((entry): entry is Extract<MenuEntry, { type: 'item' }> => entry.type === 'item')
 
-function fakeCtx(settings: Record<string, string> = {}) {
+function fakeCtx(settings: Record<string, string | boolean> = {}) {
   const actions: PanelAction[] = []
   const dialogs: ShellDialog[] = []
   const ctx = {
@@ -29,13 +29,14 @@ function fakeCtx(settings: Record<string, string> = {}) {
 }
 
 describe('自选的面板契约', () => {
-  it('列照 OpenMarket：品种（固定）、价格、24h 涨跌、24h 成交额；持仓量、资金费率默认不显示', () => {
+  it('自选默认四列，成交额、持仓量和资金费率按需开启', () => {
     const columns = resolveColumns(watchlistSpec.columns, [])
     expect(columns.map((column) => [column.id, column.visible])).toEqual([
       ['symbol', true],
       ['price', true],
+      ['delta', true],
       ['change', true],
-      ['volume', true],
+      ['volume', false],
       ['oi', false],
       ['funding', false],
       // A 股列（#2168）默认都不显示：不为新列多占像素。
@@ -74,7 +75,7 @@ describe('自选的面板契约', () => {
 
   it('默认宽松行距、不筛选；设置窗只有表格一节，列表与筛选在工具条上改', () => {
     expect(resolveSettings(watchlistSpec, {})).toEqual({
-      density: 'comfortable',
+      density: 'compact',
       layout: 'table',
       rowMode: 'normal',
       logo: true,
@@ -82,9 +83,10 @@ describe('自选的面板契约', () => {
       intradayAxis: 'auto',
       auction: false,
       dailyBars: '20',
-      summary: true,
+      summary: false,
       summaryStat: 'avg',
       groupStat: 'avg',
+      filtersOpen: false,
       miniK: false,
       list: '',
       viewSort: '',
@@ -99,6 +101,7 @@ describe('自选的面板契约', () => {
     expect(watchlistSpec.tabs.map(([id]) => id)).toEqual(['table'])
     expect(watchlistSpec.fields.filter((field) => field.tab === 'view').map((field) => field.key)).toEqual([
       'summaryStat',
+      'filtersOpen',
       'miniK',
       'list',
       'viewSort',
@@ -112,10 +115,12 @@ describe('自选的面板契约', () => {
     ])
   })
 
-  it('工具条照 OpenMarket 的控制条：联动、列表、筛选 chip、齿轮；列表与联动不能隐藏', () => {
+  it('联动、列表和添加固定，筛选按需展开', () => {
     expect(watchlistSpec.tools?.map((tool) => tool.id)).toEqual([
       'group',
       'list',
+      'add',
+      'filters',
       'miniK',
       'hot',
       'assetClass',
@@ -125,7 +130,7 @@ describe('自选的面板契约', () => {
       'ranges',
       'settings',
     ])
-    expect(watchlistSpec.tools?.filter((tool) => tool.keep).map((tool) => tool.id)).toEqual(['group', 'list'])
+    expect(watchlistSpec.tools?.filter((tool) => tool.keep).map((tool) => tool.id)).toEqual(['group', 'list', 'add'])
   })
 
   it('迷你 K 线用面板动作双向切换，不改表格的行样式', () => {
@@ -202,10 +207,11 @@ describe('自选的面板契约', () => {
     entry.onSelect()
     expect(opened).toEqual(['hot'])
     expect(Object.keys(watchlistSpec.dialogs ?? {})).toEqual(['lists', 'symbolNote', 'hot', 'ranges', 'import'])
-    const available = (id: string, settings: Record<string, string>) =>
+    const available = (id: string, settings: Record<string, string | boolean>) =>
       watchlistSpec.tools!.find((tool) => tool.id === id)!.available?.(fakeCtx(settings).ctx) ?? true
     for (const id of ['assetClass', 'venue', 'product', 'board', 'ranges', 'miniK']) {
-      expect(available(id, {})).toBe(true)
+      expect(available(id, {})).toBe(id === 'miniK')
+      expect(available(id, { filtersOpen: true })).toBe(true)
       expect(available(id, { hot: 'cn:gain' })).toBe(false)
     }
     // 认不得的值当没选：还是自选列表。
@@ -247,7 +253,8 @@ describe('自选切到英文', () => {
     expect(watchlistSpec.columns?.map((column) => textOf(column.label))).toEqual([
       'Instrument',
       'Last',
-      '24h change',
+      'Change',
+      '涨跌%',
       '24h turnover',
       'Open interest',
       'Funding rate',
@@ -274,7 +281,7 @@ describe('自选切到英文', () => {
       'Intraday',
       'Daily',
     ])
-    expect(columns).toHaveLength(28)
+    expect(columns).toHaveLength(29)
     expect(watchlistSpec.fields.map((field) => textOf(field.label)).slice(0, 3)).toEqual([
       'Row spacing',
       'Row style',
