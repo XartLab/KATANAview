@@ -2706,7 +2706,7 @@ figure.kc-an-segbar.is-waiting {
   font: var(--text-data) var(--font-sans);
   font-weight: 600;
 }
-.kc-an-fg-title > span {
+.kc-an-fg-title-note {
   color: var(--k-content-secondary-foreground);
   font: var(--text-caption) var(--font-sans);
 }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { readFileSync } from 'node:fs'
 import { I18nProvider } from '@lingui/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, expect, it } from 'vite-plus/test'
@@ -46,4 +47,51 @@ it.each([
   expect(stale).not.toContain(other)
   expect(stale).toContain(failed === 'cn.indices' ? 'M0.0 17.0' : '2.00%')
   expect(refresh(3)).not.toContain('停更')
+})
+
+it('指数条与恐贪标题副文改用专用类名，避免右端裸标签选择器扫描全树（RC-14）', () => {
+  const boardCss = readFileSync(new URL('../../styles/board.css', import.meta.url), 'utf8')
+  const analysisCss = readFileSync(new URL('../../styles/analysis.css', import.meta.url), 'utf8')
+  const fgSource = readFileSync(new URL('../../analysis/adapters/FearGreedBoardView.tsx', import.meta.url), 'utf8')
+  expect(boardCss).not.toMatch(/\.kc-board-indices\s+(>\s*span|svg|path|b|\[data-tone)/)
+  expect(boardCss).toContain('.kc-board-index-val')
+  expect(boardCss).toContain('.kc-board-index-spark')
+  expect(analysisCss).not.toMatch(/\.kc-an-fg-title\s*>\s*span\b/)
+  expect(analysisCss).toContain('.kc-an-fg-title-note')
+  expect(fgSource).toContain('className="kc-an-fg-title-note"')
+
+  const loaded = loadedTable(
+    'cn.indices',
+    {
+      dataset: 'cn.indices',
+      asOf: time,
+      availableAt: time,
+      source: { provider: 'eastmoney', fallback: false },
+      rows: [{ symbol: '000001.XSHG', time, changePercent: 1 }],
+    },
+    time,
+  ).table
+  const minutes = loadedTable(
+    'cn.intraday',
+    {
+      dataset: 'cn.intraday',
+      asOf: time,
+      availableAt: time,
+      source: { provider: 'eastmoney', fallback: false },
+      rows: [
+        { symbol: '000001.XSHG', time: time - 60_000, changePercent: 0.5 },
+        { symbol: '000001.XSHG', time, changePercent: 1 },
+      ],
+    },
+    time,
+  ).table
+  const rendered = renderToStaticMarkup(
+    <I18nProvider i18n={i18n}>
+      <IndexLines {...indexLines('', loaded, minutes, 'cn')} />
+    </I18nProvider>,
+  )
+  expect(rendered).toContain('class="kc-board-index"')
+  expect(rendered).toContain('class="kc-board-index-spark"')
+  expect(rendered).toContain('class="kc-board-index-line"')
+  expect(rendered).toContain('class="kc-board-index-val"')
 })
