@@ -8487,10 +8487,6 @@ msgstr "Provider"
 msgid "依据"
 msgstr "Basis"
 
-#: src/shell/PanelRail.tsx
-msgid "侧边面板"
-msgstr "Side panels"
-
 #: src/shell/alerts/AlertDialog.tsx
 #: src/shell/connections/ConnectionForm.tsx
 #: src/shell/connections/CustomSourceEditor.tsx
