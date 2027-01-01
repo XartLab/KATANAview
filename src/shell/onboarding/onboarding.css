@@ -289,53 +289,37 @@ html[data-onb='enter'] .kc-app {
   color: var(--ink-300);
 }
 
-/* 开场：盖住整屏，拼好 K 线后淡出露出下面的真图表。 */
-.kc-onb-intro,
-.kc-onb-intro-hit,
-.kc-onb-flight {
+/* 开场：盖住整屏；线落到图表上以后底色退掉，露出下面的真工作台，线和 K 线留在原处接上。 */
+.kc-onb-intro {
   position: fixed;
   inset: 0;
-}
-
-.kc-onb-intro {
   z-index: 2;
-  background: var(--onb-canvas);
   pointer-events: auto;
-  transition: opacity 200ms var(--ease-onb);
 
-  &[data-phase='fade'] {
-    opacity: 0;
-  }
-}
-
-.kc-onb-intro-hit {
-  display: grid;
-  place-items: center;
-
-  & .kc-onb-pond {
+  &::before {
+    content: '';
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
+    background: var(--onb-canvas);
+    transition: opacity 620ms cubic-bezier(0.5, 0, 0.2, 1);
+  }
+
+  &[data-landed] {
+    pointer-events: none;
+
+    &::before {
+      opacity: 0;
+    }
   }
 }
 
-.kc-onb .kc-onb-mark {
-  position: relative;
-  font-size: calc(var(--text-display-size) * 3);
-  letter-spacing: 0.2em;
-  transition: opacity 180ms var(--ease-onb);
-}
-
-.kc-onb-intro[data-phase='fly'] .kc-onb-intro-hit,
-.kc-onb-intro[data-phase='fade'] .kc-onb-intro-hit {
-  opacity: 0;
-}
-
-.kc-onb-flight {
+.kc-onb-thread {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
+  transition: opacity 300ms var(--ease-onb);
 }
 
 .kc-onb .kc-asset-mark.kc-onb-gold {

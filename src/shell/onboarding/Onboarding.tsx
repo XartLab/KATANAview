@@ -104,6 +104,7 @@ export function Onboarding({
 }) {
   const { t, i18n } = useLingui()
   const [intro, setIntro] = useState(true)
+  const [thread, setThread] = useState(true)
   const [step, setStep] = useState(0)
   const [leaving, setLeaving] = useState(false)
   const [markets, setMarkets] = useState<ReadonlySet<Market>>(() => new Set<Market>(['crypto']))
@@ -242,7 +243,7 @@ export function Onboarding({
         onInteractOutside={(event) => event.preventDefault()}
         onOpenAutoFocus={(event) => event.preventDefault()}
       >
-        {intro && <Intro onDone={() => setIntro(false)} />}
+        {thread && <Intro onAsk={() => setIntro(false)} onDone={() => setThread(false)} />}
 
         <div className="kc-onb-column" ref={column}>
           {!intro && (
