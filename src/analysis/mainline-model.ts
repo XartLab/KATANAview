@@ -100,3 +100,12 @@ export function stageAt(
   }
   return stage
 }
+
+/** 午休时下午先看的两组，各最多五只：炸开没回封的（涨得多的在前），封着但封单最薄的。 */
+export function noonLists(stocks: readonly ReplayStock[]): { broken: ReplayStock[]; thin: ReplayStock[] } {
+  const broken = stocks.filter((stock) => !stock.sealed).sort((a, b) => (b.change ?? -100) - (a.change ?? -100))
+  const thin = stocks
+    .filter((stock) => stock.sealed && stock.sealAmount !== null)
+    .sort((a, b) => a.sealAmount! - b.sealAmount!)
+  return { broken: broken.slice(0, 5), thin: thin.slice(0, 5) }
+}

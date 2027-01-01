@@ -2,7 +2,7 @@
 import fc from 'fast-check'
 import { expect, test } from 'vite-plus/test'
 import { cellAt, type ReplayStock } from './ladder-replay-model'
-import { HEAD, mainLanes, OPEN, ROW, stageAt, stageLanes, trailOf } from './mainline-model'
+import { HEAD, mainLanes, noonLists, OPEN, ROW, stageAt, stageLanes, trailOf } from './mainline-model'
 
 const stock = (code: string, topics: string[], over: Partial<ReplayStock> = {}): ReplayStock => ({
   code,
@@ -79,4 +79,12 @@ test('任何一刻：每只票最多一行，行不重叠，碰过板的都在',
       })
     }),
   )
+})
+
+test('午休的两组：炸开没回封的涨得多在前，封着的封单薄在前，各最多五只', () => {
+  const broken = [0.02, 0.09, null].map((change, i) => stock(`b${i}`, [], { sealed: false, change }))
+  const thin = [9, 3, 7, 1, 8, 2, 6].map((sealAmount) => stock(`s${sealAmount}`, [], { sealAmount }))
+  const lists = noonLists([...broken, ...thin, stock('空', [], { sealAmount: null })])
+  expect(lists.broken.map((item) => item.code)).toEqual(['b1', 'b0', 'b2'])
+  expect(lists.thin.map((item) => item.code)).toEqual(['s1', 's2', 's3', 's6', 's7'])
 })

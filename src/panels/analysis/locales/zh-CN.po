@@ -131,6 +131,12 @@ msgstr "{0} 四个时段"
 msgid "{0} 天 {1} 板"
 msgstr "{0} 天 {1} 板"
 
+#. placeholder {0}: Math.floor(left / 60)
+#. placeholder {1}: left % 60
+#: src/panels/analysis/PhaseNote.tsx
+msgid "{0} 小时 {1} 分"
+msgstr "{0} 小时 {1} 分"
+
 #. placeholder {0}: age.value
 #: src/panels/analysis/MonitorTile.tsx
 msgid "{0} 小时前"
@@ -297,9 +303,17 @@ msgstr "{date} 还没有验证条件"
 msgid "{day} · 历史稿，只读"
 msgstr "{day} · 历史稿，只读"
 
+#: src/panels/analysis/PhaseNote.tsx
+msgid "{day} 开盘"
+msgstr "{day} 开盘"
+
 #: src/panels/analysis/StockRail.tsx
 msgid "{label}。{latest}"
 msgstr "{label}。{latest}"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "{left} 分"
+msgstr "{left} 分"
 
 #. placeholder {0}: focus.missing
 #: src/panels/analysis/theme-text.ts
@@ -351,6 +365,22 @@ msgstr "{title} 的分钟明细"
 #: src/panels/analysis/tile-answer.ts
 msgid "{up} 涨 {down} 跌"
 msgstr "{up} 涨 {down} 跌"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "{wait}后午休"
+msgstr "{wait}后午休"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "{wait}后尾盘竞价"
+msgstr "{wait}后尾盘竞价"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "{wait}后开盘"
+msgstr "{wait}后开盘"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "{wait}后竞价"
+msgstr "{wait}后竞价"
 
 #. placeholder {0}: off.reason
 #: src/panels/analysis/PageBody.tsx
@@ -454,6 +484,10 @@ msgstr "上一份稿退回了，理由：{text}。请照这个改了重写。"
 msgid "上午"
 msgstr "上午"
 
+#: src/panels/analysis/PhaseNote.tsx
+msgid "上午盘"
+msgstr "上午盘"
+
 #. placeholder {0}: rows.length
 #: src/panels/analysis/tile-answer.ts
 msgid "上榜 {0} 只"
@@ -481,6 +515,10 @@ msgstr "上证指数"
 msgid "下午"
 msgstr "下午"
 
+#: src/panels/analysis/PhaseNote.tsx
+msgid "下午盘"
+msgstr "下午盘"
+
 #: src/panels/analysis/MonitorTile.tsx
 msgid "下跌"
 msgstr "下跌"
@@ -504,6 +542,10 @@ msgstr "不在"
 #: src/panels/analysis/CheckForm.tsx
 msgid "不等于"
 msgstr "不等于"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "不能撤单了"
+msgstr "不能撤单了"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "不高于"
@@ -581,6 +623,10 @@ msgstr "价格告警"
 #: src/panels/analysis/MonitorTile.tsx
 msgid "价格告警与 A 股异动会列在这里。"
 msgstr "价格告警与 A 股异动会列在这里。"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "休市"
+msgstr "休市"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "低于"
@@ -678,10 +724,6 @@ msgstr "最低"
 #: src/panels/analysis/FocusField.tsx
 msgid "最近"
 msgstr "最近"
-
-#: src/panels/analysis/TradeDateTool.tsx
-msgid "最近交易日"
-msgstr "最近交易日"
 
 #: src/panels/analysis/RecapPeriodDetail.tsx
 msgid "最高"
@@ -804,6 +846,10 @@ msgstr "加页签到「{into}」"
 #: src/panels/analysis/CheckForm.tsx
 msgid "北证 50"
 msgstr "北证 50"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "午休"
+msgstr "午休"
 
 #: src/panels/analysis/recap-periods-text.ts
 msgid "单边上行"
@@ -1096,6 +1142,10 @@ msgstr "将打开"
 msgid "尾盘"
 msgstr "尾盘"
 
+#: src/panels/analysis/PhaseNote.tsx
+msgid "尾盘竞价"
+msgstr "尾盘竞价"
+
 #: src/panels/analysis/WebPageForm.tsx
 msgid "嵌一个 https 网页，只做参考，告警、纪律规则和 Agent 都不读它"
 msgstr "嵌一个 https 网页，只做参考，告警、纪律规则和 Agent 都不读它"
@@ -1144,6 +1194,10 @@ msgstr "已接受"
 #: src/panels/analysis/BriefBody.tsx
 msgid "已接受 · {0} · 第 {1} 版 · {2}"
 msgstr "已接受 · {0} · 第 {1} 版 · {2}"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "已收盘"
+msgstr "已收盘"
 
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/BriefHistory.tsx
@@ -1931,6 +1985,10 @@ msgstr "监控通知"
 msgid "盘中，到 {0}"
 msgstr "盘中，到 {0}"
 
+#: src/panels/analysis/PhaseNote.tsx
+msgid "盘前"
+msgstr "盘前"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "目标交易日"
 msgstr "目标交易日"
@@ -2058,6 +2116,10 @@ msgstr "竞价对照取不到：{0}"
 #: src/panels/analysis/auction-context.ts
 msgid "竞价封涨停"
 msgstr "竞价封涨停"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "竞价已出"
+msgstr "竞价已出"
 
 #: src/panels/analysis/BriefBody.tsx
 msgid "等 Agent"
@@ -2334,6 +2396,10 @@ msgstr "还没有明天要验证的条件。"
 msgid "还没选品种"
 msgstr "还没选品种"
 
+#: src/panels/analysis/PhaseNote.tsx
+msgid "还能撤单"
+msgstr "还能撤单"
+
 #: src/panels/analysis/StockRail.tsx
 msgid "这一天和之前都没有日 K"
 msgstr "这一天和之前都没有日 K"
@@ -2481,6 +2547,10 @@ msgstr "阈值"
 #: src/panels/analysis/CheckRow.tsx
 msgid "阈值：{sentence}"
 msgstr "阈值：{sentence}"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "集合竞价"
+msgstr "集合竞价"
 
 #: src/panels/analysis/recap-periods-text.ts
 msgid "震荡"

@@ -2720,6 +2720,10 @@ msgstr "{source} 的本机数据够不到要的这一段"
 msgid "execution.venue.sourceNoVenue"
 msgstr "{source} 账户还没有接场所"
 
+#: src/ui/loading-texts.ts
+msgid "{source}还没回应"
+msgstr "{source}还没回应"
+
 #: src/analysis/lead-stock-catalog.tsx
 msgid "{streak} 连板"
 msgstr "{streak} 连板"
@@ -6260,6 +6264,11 @@ msgstr "上升趋势里空头力量为负且回升时偏多，下降趋势里多
 msgid "上午"
 msgstr "上午"
 
+#. placeholder {0}: here.left
+#: src/analysis/adapters/MainlineView.tsx
+msgid "上午收盘，{0} 分后开盘"
+msgstr "上午收盘，{0} 分后开盘"
+
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "上市"
 msgstr "上市"
@@ -6546,6 +6555,10 @@ msgstr "下个月"
 #: src/analysis/adapters/RecapHeadView.tsx
 msgid "下午"
 msgstr "下午"
+
+#: src/analysis/adapters/MainlineNoon.tsx
+msgid "下午先看"
+msgstr "下午先看"
 
 #: src/workspace/templates/templates.ts
 msgid "下单"
@@ -14829,6 +14842,10 @@ msgstr "封单"
 #: src/analysis/adapters/LadderHero.tsx
 msgid "封单 {money}"
 msgstr "封单 {money}"
+
+#: src/analysis/adapters/MainlineNoon.tsx
+msgid "封单最薄"
+msgstr "封单最薄"
 
 #: src/analysis/adapters/SealBoardView.tsx
 msgid "封单剩不到几成算不稳"
@@ -25671,6 +25688,10 @@ msgstr "火箭发射"
 msgid "炸"
 msgstr "炸"
 
+#: src/analysis/adapters/MainlineNoon.tsx
+msgid "炸开没回封"
+msgstr "炸开没回封"
+
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/EmotionCurvesView.tsx
 #: src/analysis/adapters/IntradaySignalsView.tsx
@@ -25832,14 +25853,6 @@ msgstr "点资产左边的星收藏它，之后打开「只看收藏」就只列
 #: src/shell/connections/SourceProbePane.tsx
 msgid "点重新检测，逐项取数记结果"
 msgstr "点重新检测，逐项取数记结果"
-
-#: src/ui/loading-texts.ts
-msgid "点重试 · {source} 10 秒无回应"
-msgstr "点重试 · {source} 10 秒无回应"
-
-#: src/ui/loading-texts.ts
-msgid "点重试 · 10 秒无回应"
-msgstr "点重试 · 10 秒无回应"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -31514,6 +31527,10 @@ msgstr "还没取到 {ref} 今天的涨跌停价，已经去取了：稍等一�
 #: src/shell/connections/DatasetSourcesPane.tsx
 msgid "还没取过"
 msgstr "还没取过"
+
+#: src/ui/loading-texts.ts
+msgid "还没回应"
+msgstr "还没回应"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts

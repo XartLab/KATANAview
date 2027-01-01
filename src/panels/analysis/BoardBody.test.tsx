@@ -8,6 +8,7 @@ import { CN_PENDING } from '../../analysis/cn-pending'
 import { i18n } from '../../i18n/i18n'
 import { PanelHostContext, type PanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
+import { cnMoment } from '../../analysis/cn-phase'
 import { BoardBody } from './BoardBody'
 import { BoardLibrary } from './BoardLibrary'
 
@@ -16,7 +17,7 @@ it('盘前、盘中、盘后都保留断线横幅，不显示「未接入」', (
   const host = { store: createStore({ prefs }) } as unknown as PanelHost
   const review = BUILT_IN_BOARDS.find((item) => item.id === 'cn-review')!.board
   for (const [page, { id, tiles }] of review.pages!.entries()) {
-    const board = boardText({ ...review, page, tiles, pagePicked: true })
+    const board = boardText({ ...review, page, tiles, pagePicked: cnMoment(Date.now()).date })
     const settings: PanelContext['settings'] = { board }
     const ctx = { instance: { id }, settings } as PanelContext
     const html = renderToStaticMarkup(

@@ -131,6 +131,12 @@ msgstr "{0} four periods"
 msgid "{0} 天 {1} 板"
 msgstr "{1} limit-ups in {0} days"
 
+#. placeholder {0}: Math.floor(left / 60)
+#. placeholder {1}: left % 60
+#: src/panels/analysis/PhaseNote.tsx
+msgid "{0} 小时 {1} 分"
+msgstr "{0} h {1} min"
+
 #. placeholder {0}: age.value
 #: src/panels/analysis/MonitorTile.tsx
 msgid "{0} 小时前"
@@ -297,9 +303,17 @@ msgstr "No check conditions for {date} yet"
 msgid "{day} · 历史稿，只读"
 msgstr "{day} · past brief, read-only"
 
+#: src/panels/analysis/PhaseNote.tsx
+msgid "{day} 开盘"
+msgstr ""
+
 #: src/panels/analysis/StockRail.tsx
 msgid "{label}。{latest}"
 msgstr "{label}. {latest}"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "{left} 分"
+msgstr ""
 
 #. placeholder {0}: focus.missing
 #: src/panels/analysis/theme-text.ts
@@ -351,6 +365,22 @@ msgstr "{title} minute detail"
 #: src/panels/analysis/tile-answer.ts
 msgid "{up} 涨 {down} 跌"
 msgstr "{up} up, {down} down"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "{wait}后午休"
+msgstr ""
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "{wait}后尾盘竞价"
+msgstr ""
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "{wait}后开盘"
+msgstr ""
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "{wait}后竞价"
+msgstr ""
 
 #. placeholder {0}: off.reason
 #: src/panels/analysis/PageBody.tsx
@@ -454,6 +484,10 @@ msgstr "The previous brief was returned. Reason: {text}. Please revise and rewri
 msgid "上午"
 msgstr "Morning"
 
+#: src/panels/analysis/PhaseNote.tsx
+msgid "上午盘"
+msgstr ""
+
 #. placeholder {0}: rows.length
 #: src/panels/analysis/tile-answer.ts
 msgid "上榜 {0} 只"
@@ -481,6 +515,10 @@ msgstr "SSE Composite"
 msgid "下午"
 msgstr "Afternoon"
 
+#: src/panels/analysis/PhaseNote.tsx
+msgid "下午盘"
+msgstr ""
+
 #: src/panels/analysis/MonitorTile.tsx
 msgid "下跌"
 msgstr "Down"
@@ -504,6 +542,10 @@ msgstr "Absent"
 #: src/panels/analysis/CheckForm.tsx
 msgid "不等于"
 msgstr "Not equal to"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "不能撤单了"
+msgstr ""
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "不高于"
@@ -581,6 +623,10 @@ msgstr "Price alert"
 #: src/panels/analysis/MonitorTile.tsx
 msgid "价格告警与 A 股异动会列在这里。"
 msgstr "Price alerts and A-share moves show up here."
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "休市"
+msgstr "Market closed"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "低于"
@@ -678,10 +724,6 @@ msgstr "Low"
 #: src/panels/analysis/FocusField.tsx
 msgid "最近"
 msgstr "Recent"
-
-#: src/panels/analysis/TradeDateTool.tsx
-msgid "最近交易日"
-msgstr "Latest"
 
 #: src/panels/analysis/RecapPeriodDetail.tsx
 msgid "最高"
@@ -804,6 +846,10 @@ msgstr "Add a tab to \"{into}\""
 #: src/panels/analysis/CheckForm.tsx
 msgid "北证 50"
 msgstr "BSE 50"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "午休"
+msgstr "Lunch break"
 
 #: src/panels/analysis/recap-periods-text.ts
 msgid "单边上行"
@@ -1096,6 +1142,10 @@ msgstr "Will open"
 msgid "尾盘"
 msgstr "Close"
 
+#: src/panels/analysis/PhaseNote.tsx
+msgid "尾盘竞价"
+msgstr ""
+
 #: src/panels/analysis/WebPageForm.tsx
 msgid "嵌一个 https 网页，只做参考，告警、纪律规则和 Agent 都不读它"
 msgstr "Embed an https web page for reference only: alerts, discipline rules, and Agents do not read it."
@@ -1144,6 +1194,10 @@ msgstr "Accepted"
 #: src/panels/analysis/BriefBody.tsx
 msgid "已接受 · {0} · 第 {1} 版 · {2}"
 msgstr "Accepted · {0} · v{1} · {2}"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "已收盘"
+msgstr ""
 
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/BriefHistory.tsx
@@ -1931,6 +1985,10 @@ msgstr "Monitor feed"
 msgid "盘中，到 {0}"
 msgstr "Intraday, to {0}"
 
+#: src/panels/analysis/PhaseNote.tsx
+msgid "盘前"
+msgstr "Pre-market"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "目标交易日"
 msgstr "Target trading day"
@@ -2058,6 +2116,10 @@ msgstr "Auction recap unavailable: {0}"
 #: src/panels/analysis/auction-context.ts
 msgid "竞价封涨停"
 msgstr "Sealed limit-up in the auction"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "竞价已出"
+msgstr ""
 
 #: src/panels/analysis/BriefBody.tsx
 msgid "等 Agent"
@@ -2334,6 +2396,10 @@ msgstr "No check conditions for tomorrow yet."
 msgid "还没选品种"
 msgstr "No instrument selected"
 
+#: src/panels/analysis/PhaseNote.tsx
+msgid "还能撤单"
+msgstr ""
+
 #: src/panels/analysis/StockRail.tsx
 msgid "这一天和之前都没有日 K"
 msgstr "No daily candles on or before this day"
@@ -2481,6 +2547,10 @@ msgstr "Value"
 #: src/panels/analysis/CheckRow.tsx
 msgid "阈值：{sentence}"
 msgstr "Threshold: {sentence}"
+
+#: src/panels/analysis/PhaseNote.tsx
+msgid "集合竞价"
+msgstr "Auction"
 
 #: src/panels/analysis/recap-periods-text.ts
 msgid "震荡"

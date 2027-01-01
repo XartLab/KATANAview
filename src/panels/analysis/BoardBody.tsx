@@ -21,7 +21,8 @@ import {
   tileMinSize,
   type BoardAction,
 } from '../../analysis/board'
-import { clockPageId, latestDataDay } from '../../analysis/board-clock'
+import { latestDataDay } from '../../analysis/board-clock'
+import { clockPageId } from '../../analysis/cn-phase'
 import { now as clockNow } from '../../connections/clock'
 import { useNow } from '../../ui/use-now'
 import { TableDensityContext } from '../../analysis/adapters/density'

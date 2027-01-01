@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, t } from '@lingui/core/macro'
 import type { Problem } from '../i18n/problem'
+import { now as clockNow } from '../connections/clock'
 import { CN_PENDING } from './cn-pending'
+import { cnMoment } from './cn-phase'
 import { MONITOR_TOOL } from './monitor-feed'
 import { WEB_PAGE_TOOL } from './web-page'
 
@@ -79,8 +81,8 @@ export type Board = {
   tiles: BoardTile[]
   pages?: BoardPage[]
   page?: number
-  /** 人手动换过页：停在 page；没换过的按北京时间落页（board-clock.ts）。 */
-  pagePicked?: true
+  /** 人手动换过页的那天（北京日期）：那天停在 page，别的日子按北京时间落页（board-clock.ts）。 */
+  pagePicked?: string
   /** 来自内置看板的哪一版（layoutKey）：版面跟它一样就是没改过，换新版面时自动跟上（board-upgrade.ts）。 */
   base?: string
 }
@@ -264,7 +266,7 @@ export function readBoard(text: unknown): { board: Board; problems: BoardProblem
       pages.push({ id: item.id, tiles: demote({ tiles }, found).tiles })
     }
     const page = isInt(raw.page, 0, pages.length - 1) ? raw.page : 0
-    const picked = raw.pagePicked === true ? { pagePicked: true as const } : {}
+    const picked = typeof raw.pagePicked === 'string' ? { pagePicked: raw.pagePicked } : {}
     const base = isId(raw.base) ? { base: raw.base } : {}
     return { board: { ...preset, tiles: pages[page].tiles, pages, page, ...picked, ...base }, problems }
   }
@@ -346,7 +348,8 @@ export type BoardAction =
   /** 这一格某个工具换画法：view 是组件名；null 是选回原来的（默认），删掉这一项。 */
   | { type: 'view'; tile: string; tool: string; view: string | null }
   /** 切到第几页（分页的看板；没分页、越界、已经在这一页都原样返回）。 */
-  | { type: 'page'; index: number }
+  /** follow：选的就是此刻该看的那页，接着跟钟走。 */
+  | { type: 'page'; index: number; follow?: boolean }
 
 /** 改布局；改不了（没有那一格、格子满了、页签满了、那个工具这一格已经有了）原样返回。 */
 export function applyBoardAction(board: Board, action: BoardAction): Board {
@@ -360,7 +363,9 @@ export function applyBoardAction(board: Board, action: BoardAction): Board {
       if (!board.pages || !isInt(action.index, 0, board.pages.length - 1) || action.index === (board.page ?? 0))
         return board
       const synced = syncPages(board)
-      return { ...synced, page: action.index, pagePicked: true, tiles: synced.pages![action.index].tiles }
+      const { pagePicked: _, ...rest } = synced
+      const picked = action.follow ? {} : { pagePicked: cnMoment(clockNow()).date }
+      return { ...rest, ...picked, page: action.index, tiles: synced.pages![action.index].tiles }
     }
     case 'activate': {
       const tile = find(action.tile)

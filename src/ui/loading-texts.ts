@@ -13,6 +13,6 @@ export function useLoadingTexts(): LoadingTexts {
     retry: t`重试`,
     loading: (name, source) => (source ? t`加载 ${name} · ${source}` : t`加载 ${name}`),
     slow: (source) => (source ? t`仍在加载 · ${source}` : t`仍在加载`),
-    timeout: (source) => (source ? t`点重试 · ${source} 10 秒无回应` : t`点重试 · 10 秒无回应`),
+    timeout: (source) => (source ? t`${source}还没回应` : t`还没回应`),
   }
 }

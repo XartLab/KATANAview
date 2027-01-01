@@ -1293,3 +1293,25 @@ test('盯住一只票：看板最上面一排四页都在，刷新后还在，�
   await rail.getByRole('button', { name: '盯着' }).click({ timeout: 20_000 })
   await expect(picks).toHaveCount(0)
 })
+
+// 时段：午休落在「主线」，日期旁写着还有多久开盘；当天点去别页不跳，点回来又跟着钟走。
+test('午休打开看板落在「主线」，写着几分后开盘；手动翻的页只管当天', async ({ page }) => {
+  test.setTimeout(90_000)
+  await openBoard(page, '盘前盘中盘后')
+  const tab = (name: string) => pagesOf(page).getByRole('tab', { name, exact: true })
+  await page.clock.setFixedTime(Date.parse('2026-09-30T12:18:00+08:00'))
+  await page.reload()
+  await expect(tab('主线')).toHaveAttribute('aria-selected', 'true', { timeout: 40_000 })
+  await expect(page.getByTestId('cn-phase')).toContainText('午休42 分后开盘')
+
+  await tab('盘中').click()
+  await page.clock.setFixedTime(Date.parse('2026-09-30T15:01:00+08:00'))
+  await page.reload()
+  await expect(tab('盘中')).toHaveAttribute('aria-selected', 'true', { timeout: 40_000 })
+  await expect(page.getByTestId('cn-phase')).toContainText('已收盘')
+  await tab('盘后').click()
+
+  await page.clock.setFixedTime(Date.parse('2026-10-08T10:00:00+08:00'))
+  await page.reload()
+  await expect(tab('主线')).toHaveAttribute('aria-selected', 'true', { timeout: 40_000 })
+})

@@ -8,6 +8,7 @@ import { DateTimeInput } from '../../ui/DateTimeInput'
 import { useNow } from '../../ui/use-now'
 import type { PanelContext } from '../kit/types'
 import { TRADE_DATE } from '../kit/analysis-body/trade-date'
+import { PhaseNote } from './PhaseNote'
 
 // 分析组件工具条上的交易日（#444）：工具的定义里用到 /tradeDate 才显示（spec.tsx 的 available）。
 // 带同步的设置，改了走 ctx.dispatch，同组的分析组件跟着换；空串是没选，按数据集默认的最近一个交易日。
@@ -43,7 +44,7 @@ export function TradeDateTool({ ctx }: { ctx: PanelContext }) {
           <X size={12} aria-hidden />
         </button>
       ) : (
-        <span className="kc-tool-channel-hint kc-tool-hint">{t`最近交易日`}</span>
+        <PhaseNote />
       )}
     </span>
   )

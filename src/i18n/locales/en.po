@@ -2720,6 +2720,10 @@ msgstr ""
 msgid "execution.venue.sourceNoVenue"
 msgstr "The {source} account has no venue yet"
 
+#: src/ui/loading-texts.ts
+msgid "{source}还没回应"
+msgstr ""
+
 #: src/analysis/lead-stock-catalog.tsx
 msgid "{streak} 连板"
 msgstr "{streak} in a row"
@@ -6260,6 +6264,11 @@ msgstr "Bullish in an uptrend when Bear Power is negative and rising; bearish in
 msgid "上午"
 msgstr "Morning"
 
+#. placeholder {0}: here.left
+#: src/analysis/adapters/MainlineView.tsx
+msgid "上午收盘，{0} 分后开盘"
+msgstr ""
+
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "上市"
 msgstr "Listing"
@@ -6546,6 +6555,10 @@ msgstr "Next month"
 #: src/analysis/adapters/RecapHeadView.tsx
 msgid "下午"
 msgstr "Afternoon"
+
+#: src/analysis/adapters/MainlineNoon.tsx
+msgid "下午先看"
+msgstr ""
 
 #: src/workspace/templates/templates.ts
 msgid "下单"
@@ -14828,6 +14841,10 @@ msgstr "Seal"
 
 #: src/analysis/adapters/LadderHero.tsx
 msgid "封单 {money}"
+msgstr ""
+
+#: src/analysis/adapters/MainlineNoon.tsx
+msgid "封单最薄"
 msgstr ""
 
 #: src/analysis/adapters/SealBoardView.tsx
@@ -25671,6 +25688,10 @@ msgstr "Rocket launch"
 msgid "炸"
 msgstr "Broke"
 
+#: src/analysis/adapters/MainlineNoon.tsx
+msgid "炸开没回封"
+msgstr ""
+
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/EmotionCurvesView.tsx
 #: src/analysis/adapters/IntradaySignalsView.tsx
@@ -25832,14 +25853,6 @@ msgstr "Click the star to the left of an asset to favorite it. Then \"Favorites 
 #: src/shell/connections/SourceProbePane.tsx
 msgid "点重新检测，逐项取数记结果"
 msgstr ""
-
-#: src/ui/loading-texts.ts
-msgid "点重试 · {source} 10 秒无回应"
-msgstr "Retry · {source} gave no response in 10 s"
-
-#: src/ui/loading-texts.ts
-msgid "点重试 · 10 秒无回应"
-msgstr "Retry · no response in 10 s"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -31514,6 +31527,10 @@ msgstr "Today's limit prices for {ref} have not arrived yet and are being fetche
 #: src/shell/connections/DatasetSourcesPane.tsx
 msgid "还没取过"
 msgstr "Not fetched yet"
+
+#: src/ui/loading-texts.ts
+msgid "还没回应"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts

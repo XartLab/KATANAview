@@ -88,19 +88,19 @@ describe('LoadingState phase 渲染', () => {
     expect(html).toContain('k-led on')
     expect(html).toContain('k-loading-line')
   })
-  it('10s：琥珀条（LED warn、「点重试 · 来源 10 秒无回应」、重试按钮），骨架还在', () => {
+  it('10s：琥珀条（LED warn、「来源还没回应」、重试按钮），骨架还在', () => {
     const html = view('timeout', { onRetry: () => {} })
     expect(html).toContain('k-loading-bar')
     expect(html).toContain('k-led warn')
-    expect(html).toContain('点重试 · 本机服务 10 秒无回应')
+    expect(html).toContain('本机服务还没回应')
     expect(html).toContain('重试</button>')
     expect(html).toContain('is-timeout')
     expect(html).toContain('k-loading-line')
     expect(html).not.toContain('k-loading-caption')
   })
-  it('10s 没有来源：「点重试 · 10 秒无回应」；没给 onRetry 就没有按钮', () => {
+  it('10s 没有来源：「还没回应」；没给 onRetry 就没有按钮', () => {
     const html = view('timeout', { source: null })
-    expect(html).toContain('点重试 · 10 秒无回应')
+    expect(html).toContain('还没回应')
     expect(html).not.toContain('<button')
   })
   it('真表头在 caption 与行区之间；骨架按给的行数画，量出来的行数按行高排', () => {

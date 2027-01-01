@@ -48,7 +48,7 @@ export function upgradeBoard(board: Board): Board {
     ...latest,
     page,
     tiles: latest.pages[page].tiles,
-    ...(board.pagePicked ? { pagePicked: true as const } : {}),
+    ...(board.pagePicked ? { pagePicked: board.pagePicked } : {}),
   }
 }
 

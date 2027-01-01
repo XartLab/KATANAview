@@ -1442,3 +1442,45 @@
     max-height: 24px;
   }
 }
+
+/* A 股这会儿到哪一段：在撮合时灯呼吸，休息时只剩一个圈。 */
+.kc-phase {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-300);
+  white-space: nowrap;
+}
+.kc-phase b {
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.kc-phase i {
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--ink-300);
+  border-radius: 50%;
+}
+.kc-phase[data-live] i {
+  border-color: transparent;
+  background: var(--k-status-ok-foreground);
+  animation: kc-phase-breathe calc(2.4s * var(--k-motion, 1)) ease-in-out infinite;
+}
+@keyframes kc-phase-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+/* 此刻该看的那页：名字后面一个小点。 */
+.kc-board-pages > button[data-due]::after {
+  content: '';
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--k-status-ok-foreground);
+}
+@media (prefers-reduced-motion: reduce) {
+  .kc-phase[data-live] i {
+    animation: none;
+  }
+}

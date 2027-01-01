@@ -8,9 +8,11 @@ import { z } from 'zod'
 import { ReasonText } from '../ui/ReasonText'
 import { LadderBoardView } from './adapters/LadderBoardView'
 import { MainlineView } from './adapters/MainlineView'
+import { now as clockNow } from '../connections/clock'
+import { useNow } from '../ui/use-now'
 import { isUnavailable } from './format'
 import type { AnalysisEnv } from './functions'
-import { dayOf, ladderDay, ladderEnd, replayStocks } from './ladder-replay-model'
+import { dayOf, ladderDay, ladderEnd, replayStocks, minuteOf } from './ladder-replay-model'
 import { tableData } from './table-rows'
 
 // 「连板回放」件（LadderReplay，#3124）的目录登记：ladder 绑 cn.ladder，broken 补首板炸了的，changes 给逐笔的封、开时刻，reasons 给题材。
@@ -51,7 +53,9 @@ function useReplay(props: ReplayProps) {
   const reasons = useMemo(() => tableData(props.reasons), [props.reasons])
   const asOf = asOfOf(props.ladder)
   const day = useMemo(() => ladderDay([...ladder.rows, ...broken.rows], asOf), [ladder, broken, asOf])
-  const end = ladderEnd(day, asOf)
+  // 今天的时间线最多走到此刻：午休停在 11:30，数没带时刻也不会画到收盘。
+  const now = useNow(30_000, clockNow)
+  const end = Math.min(ladderEnd(day, asOf), dayOf(now) === day ? minuteOf(now) : Infinity)
   const missing = ladder.rows.length === 0 && (props.ladder === undefined || Boolean(ladder.reason))
   const stocks = useMemo(
     () => (missing ? [] : replayStocks(ladder.rows, broken.rows, changes.rows, reasons.rows, day, end)),

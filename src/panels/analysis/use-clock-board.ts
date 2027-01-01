@@ -2,7 +2,8 @@
 import { useMemo } from 'react'
 import type { Board } from '../../analysis/board'
 import { freshBoard } from '../../analysis/board-upgrade'
-import { clockPageId, onClockPage } from '../../analysis/board-clock'
+import { onClockPage } from '../../analysis/board-clock'
+import { clockPageId, cnMoment } from '../../analysis/cn-phase'
 import { now as clockNow } from '../../connections/clock'
 import { useNow } from '../../ui/use-now'
 
@@ -14,7 +15,7 @@ export function useClockBoard(board: Board | null, tradeDate: unknown): Board | 
   const now = useNow(TICK_MS, clockNow)
   const day = typeof tradeDate === 'string' ? tradeDate : ''
   // 每半分钟走一格，页没变就不换对象：格子不跟着重画。
-  const page = clockPageId(now, day)
+  const page = `${cnMoment(now).date} ${clockPageId(now, day)}`
   // oxlint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => board && onClockPage(freshBoard(board), now, day), [board, page, day])
 }

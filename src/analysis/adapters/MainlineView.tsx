@@ -10,11 +10,15 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react'
+import { now as clockNow } from '../../connections/clock'
+import { useNow } from '../../ui/use-now'
+import { cnMoment } from '../cn-phase'
 import { cnAmountText } from '../format'
 import { cellAt, ladderAt, ladderCurve, type LadderCell, type ReplayStock } from '../ladder-replay-model'
 import { HEAD, OPEN, ROW, stageAt, stageLanes, trailOf } from '../mainline-model'
 import { useBoardFocus, useBoardStock } from './board-focus'
 import { clockOfMinute, clockOfPull, DAY } from './day-tape'
+import { MainlineNoon } from './MainlineNoon'
 import { MainlineStock, type StockSource } from './MainlineStock'
 import { StockMark, ThemeIcon } from './ThemeIcon'
 import { useReplay } from './use-replay'
@@ -44,6 +48,7 @@ export function MainlineView({ stocks, empty, day, end, source, onStock }: Mainl
   const focus = useBoardFocus()
   const picked = useBoardStock()
   const [at, setAt] = useState<number | null>(null)
+  const here = cnMoment(useNow(10_000, clockNow))
   const [own, setOwn] = useState('')
   // 键盘走时间一天按上百次，不加动画；拖完松手、重放时才滑。
   const [hand, setHand] = useState(false)
@@ -78,6 +83,9 @@ export function MainlineView({ stocks, empty, day, end, source, onStock }: Mainl
   }
   const [left, right] = sidesOf(width)
   const span = Math.max(1, width - left - right)
+  const noon = at === null && here.phase === 'noon' && here.date === day
+  // 下半天那半边：让开时间线右边的涨幅。
+  const listed = noon && span / 2 - 120 >= 280
   const x = (minute: number): number => (minute / DAY) * span
   const [lead] = [...stage.heads].filter(([name]) => name !== '')
   const most = Math.max(1, ...curve)
@@ -126,6 +134,7 @@ export function MainlineView({ stocks, empty, day, end, source, onStock }: Mainl
           {theme || lead?.[0] || t`还没有主线`}
         </h2>
         <p>
+          {noon && <span className="is-noon">{t`上午收盘，${here.left} 分后开盘`}</span>}
           <span>
             <b>{moment.sealed}</b> {t`只封住`}
           </span>
@@ -169,15 +178,17 @@ export function MainlineView({ stocks, empty, day, end, source, onStock }: Mainl
             <circle cx={x(m)} cy={peak(m)} r={4} />
           </svg>
         )}
-        {HOURS.filter((minute) => span >= 260 || minute === 0 || minute === DAY).map((minute) => (
-          <i
-            key={minute}
-            style={{ left: x(minute) }}
-            data-edge={minute === 0 ? 'start' : minute === DAY ? 'end' : undefined}
-          >
-            {minute === 120 ? '11:30' : clockOfMinute(minute)}
-          </i>
-        ))}
+        {HOURS.filter((minute) => (listed ? minute <= 120 : span >= 260 || minute === 0 || minute === DAY)).map(
+          (minute) => (
+            <i
+              key={minute}
+              style={{ left: x(minute) }}
+              data-edge={minute === 0 ? 'start' : minute === DAY ? 'end' : undefined}
+            >
+              {minute === 120 ? '11:30' : clockOfMinute(minute)}
+            </i>
+          ),
+        )}
       </div>
 
       <div className="kc-ml-stage" ref={scroller}>
@@ -244,6 +255,7 @@ export function MainlineView({ stocks, empty, day, end, source, onStock }: Mainl
             })}
         </div>
       </div>
+      {listed && <MainlineNoon stocks={stocks} left={left + span / 2 + 120} right={right} onPick={toggle} />}
       {/* 时间线贯穿整个台面，抓哪一段都能拖。 */}
       <div className="kc-ml-now" aria-hidden="true" {...scrub} />
     </div>

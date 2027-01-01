@@ -9,6 +9,9 @@ import Sunrise from 'kubai-icons-react/line/icons/sunrise'
 import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { applyBoardAction, boardText, pageName, parseBoard } from '../../analysis/board'
 import { isBoardPanel } from '../../analysis/board'
+import { clockPageId } from '../../analysis/cn-phase'
+import { now as clockNow } from '../../connections/clock'
+import { useNow } from '../../ui/use-now'
 import type { PanelContext } from '../kit/types'
 import { useClockBoard } from './use-clock-board'
 import { MASTHEAD_INDICES, useIndexLines } from './use-index-lines'
@@ -30,23 +33,27 @@ export function PagesTool({ ctx }: { ctx: PanelContext }) {
     useMemo(() => pagedBoard(ctx), [ctx]),
     ctx.settings.tradeDate,
   )
+  const day = String(ctx.settings.tradeDate ?? '')
+  /** 此刻该看的那页：页签上点一盏小灯，人翻去别处也知道现在在哪。 */
+  const due = clockPageId(useNow(30_000, clockNow), day)
   // 换一页要换掉整屏的格子，一次要算一百多毫秒：先把按钮亮起来画出去，下一帧再换，点下去马上有反应。
   const [going, setGoing] = useState<number | null>(null)
   const frame = useRef(0)
   // 真换页时读那一刻的版面：点完换页的两帧里还可能点了别的页签，用点击时的版面会把它盖回去。
-  const latest = useRef({ board, dispatch: ctx.dispatch })
+  const latest = useRef({ board, day, dispatch: ctx.dispatch })
   useLayoutEffect(() => {
-    latest.current = { board, dispatch: ctx.dispatch }
+    latest.current = { board, day, dispatch: ctx.dispatch }
   })
   // 还没写进设置的那一页。两帧里就切走工作区的，卸载时补写：只取消的话，人换的页就丢了。
   const pending = useRef<number | null>(null)
   const write = useRef(() => {
     cancelAnimationFrame(frame.current)
-    const { board: now, dispatch } = latest.current
+    const { board: now, day, dispatch } = latest.current
     const index = pending.current
     pending.current = null
     if (!now || index === null) return
-    const next = applyBoardAction(now, { type: 'page', index })
+    const follow = now.pages?.[index]?.id === clockPageId(clockNow(), day)
+    const next = applyBoardAction(now, { type: 'page', index, follow })
     if (next !== now) dispatch({ type: 'set', key: 'board', value: boardText(next) })
   })
   useEffect(() => write.current, [])
@@ -77,7 +84,7 @@ export function PagesTool({ ctx }: { ctx: PanelContext }) {
       >
         <TabsList variant="bare" className="kc-board-pages" data-mark="" aria-label={t`看板的页`}>
           {board.pages.map((page, index) => (
-            <TabsTrigger bare key={page.id} value={String(index)}>
+            <TabsTrigger bare key={page.id} value={String(index)} data-due={page.id === due || undefined}>
               {ICONS[page.id]
                 ? createElement(ICONS[page.id], { size: 15, strokeWidth: 1.8, trigger: 'auto', 'aria-hidden': true })
                 : null}
