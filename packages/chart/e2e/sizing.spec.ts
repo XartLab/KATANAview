@@ -48,3 +48,39 @@ test('连续改变宽高时，布局完成到下一次绘制之间不露出清�
   expect(samples).toHaveLength(7)
   expect(samples.every(Boolean)).toBe(true)
 })
+
+test('横向拖动时复用两层画布，松手后恢复精确的设备像素宽度', async ({ page }) => {
+  await open(page)
+  const result = await page.evaluate(async () => {
+    const host = document.getElementById('chart')!
+    const canvases = [...host.querySelectorAll('canvas')]
+    const sizes: number[] = []
+    const layout = new ResizeObserver(() => {
+      const visible = window.harness.chart!.screenshot()
+      sizes.push(Math.abs(visible.width - host.getBoundingClientRect().width * devicePixelRatio))
+    })
+    layout.observe(host)
+    let writes = 0
+    const observer = new MutationObserver((entries) => {
+      writes += entries.length
+    })
+    for (const canvas of canvases) observer.observe(canvas, { attributes: true, attributeFilter: ['width'] })
+    for (const gap of [32, 64, 96, 128, 96, 64]) {
+      host.style.right = gap + 'px'
+      await window.harness.frames(1)
+    }
+    await window.harness.frames(5)
+    observer.disconnect()
+    layout.disconnect()
+    return {
+      sizes,
+      writes,
+      errors: canvases.map((canvas) => Math.abs(canvas.width - host.getBoundingClientRect().width * devicePixelRatio)),
+    }
+  })
+  expect(result.sizes.length).toBeGreaterThan(1)
+  expect(Math.max(...result.sizes)).toBeLessThanOrEqual(1)
+  expect(result.writes).toBeLessThanOrEqual(2)
+  expect(result.errors).toHaveLength(2)
+  for (const error of result.errors) expect(error).toBeLessThanOrEqual(1)
+})
