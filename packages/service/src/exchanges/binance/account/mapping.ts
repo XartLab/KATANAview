@@ -378,7 +378,7 @@ export function reportedBinanceWithdraw(raw: WithdrawHistoryRaw): ReportedCashfl
     time,
     kind: 'withdraw',
     currency,
-    amount: canon(amount.neg()),
+    amount: canon(amount.negated()),
     instrument: null,
   }
 }
@@ -430,7 +430,7 @@ export function reportedBinanceTransfer(
     time: raw.timestamp,
     kind,
     currency,
-    amount: canon(kind === 'deposit' ? amount : amount.neg()),
+    amount: canon(kind === 'deposit' ? amount : amount.negated()),
     instrument: null,
   }
 }
