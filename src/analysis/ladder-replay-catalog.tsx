@@ -71,6 +71,8 @@ export function createLadderReplayComponents(env: AnalysisEnv): ReactComponentIm
           }
           // 换了一天是另一批票：拖着的那一刻从头来。
           key={day ?? ''}
+          day={day}
+          source={env.source}
           end={end}
           exact={exact}
           loading={props.changes === undefined}

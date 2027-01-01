@@ -324,6 +324,9 @@ importers:
       idb:
         specifier: 8.0.4
         version: 8.0.4
+      kubai-icons-react:
+        specifier: 0.41.1
+        version: 0.41.1(react@19.3.1)
       lucide-react:
         specifier: 1.96.0
         version: 1.96.0(@types/react@19.3.4)(react@19.3.1)
@@ -5798,6 +5801,14 @@ packages:
 
   koffi@3.6.0:
     resolution: {integrity: sha512-/XMdQTtOu0mpgdad0eqonOwQu5kQQHWvI3xJVdZWdFyMyMnW/GbkFNwJvnG+ClIOBeUUTv6kclONv5HmiJbEwg==}
+
+  kubai-icons-react@0.41.1:
+    resolution: {integrity: sha512-PBO49X4nzpr0aKHolZCd+/hcnWG3RHDdgXVCEpoiyisoUTVae1RAOCvY4r/H5g7DPwDs9VukZ8krdu3wL/MIGA==}
+    peerDependencies:
+      react: '>=18'
+
+  kubai-icons@0.41.1:
+    resolution: {integrity: sha512-tFtLn9vZhqehanKvyEQCVdiKYhswve4ITN3VRiFc68/wQutdfUDBLmO1z8v5OlPKiorc4PN/gtW5fRK0+rVVcA==}
 
   langium@3.3.1:
     resolution: {integrity: sha512-QJv/h939gDpvT+9SiLVlY7tZC3xB2qK57v0J04Sh9wpMb6MP1q8gB21L3WIo8T5P1MSMg3Ep14L7KkDCFG3y4w==}
@@ -13034,6 +13045,13 @@ snapshots:
       '@koromix/koffi-win32-arm64': 3.6.0
       '@koromix/koffi-win32-ia32': 3.6.0
       '@koromix/koffi-win32-x64': 3.6.0
+
+  kubai-icons-react@0.41.1(react@19.3.1):
+    dependencies:
+      kubai-icons: 0.41.1
+      react: 19.3.1
+
+  kubai-icons@0.41.1: {}
 
   langium@3.3.1:
     dependencies:

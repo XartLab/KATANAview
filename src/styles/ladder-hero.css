@@ -1,0 +1,168 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 「连板回放」：一格里三层——主角、几档的数（也是筛选）、名单。每层一块底，块间 4px。 */
+.kc-lr {
+  container: kc-lr / size;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.kc-lr > .is-well,
+.kc-lh {
+  border-radius: var(--radius-control);
+  background: var(--k-selectable-background-hover);
+}
+.kc-lr > .is-list {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  padding: 4px 8px;
+}
+
+.kc-lh {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 12px;
+  height: 116px;
+  padding: 12px;
+}
+.kc-lh header {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: space-between;
+  align-items: baseline;
+  column-gap: 8px;
+}
+.kc-lh strong {
+  color: var(--ink-100);
+  font: var(--text-display) var(--font-sans);
+  font-weight: 600;
+}
+.kc-lh em {
+  color: var(--ink-300);
+  font: var(--text-title) var(--font-sans);
+  font-style: normal;
+}
+.kc-lh em[data-state='sealed'] {
+  color: var(--pnl-up);
+}
+.kc-lh p {
+  flex-basis: 100%;
+  color: var(--ink-300);
+}
+.kc-lh p span {
+  white-space: nowrap;
+}
+.kc-lh-days {
+  position: relative;
+}
+.kc-lh-days > span {
+  color: var(--ink-300);
+}
+.kc-lh-scan {
+  position: absolute;
+  inset: 0;
+  animation: kc-lh-open calc(620ms * var(--k-motion, 1)) cubic-bezier(0.3, 0, 0.2, 1);
+}
+/* 一根柱子由一格一格的光组成。 */
+.kc-lh-scan svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  mask-image: repeating-linear-gradient(to top, black 0 2px, transparent 2px 3px);
+}
+.kc-lh-scan rect {
+  fill: var(--ink-300);
+}
+/* 每根下面拖一道淡影，落到底：点连成面，看得出形。 */
+.kc-lh-scan rect.is-fall {
+  fill-opacity: 0.1;
+}
+.kc-lh-scan rect[data-board] {
+  fill: var(--pnl-up);
+}
+.kc-lh-scan i {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 100%;
+  border-left: 1px solid var(--ink-100);
+  opacity: 0;
+  animation: kc-lh-line calc(620ms * var(--k-motion, 1)) cubic-bezier(0.3, 0, 0.2, 1);
+}
+@keyframes kc-lh-open {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes kc-lh-line {
+  from {
+    opacity: 0.9;
+    transform: translateX(0);
+  }
+  80% {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}
+
+.kc-lr-tiers {
+  display: grid;
+  flex: none;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+}
+.kc-lr-tiers button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  height: auto;
+  padding: 8px 12px;
+  border-radius: var(--radius-control);
+  background: var(--k-selectable-background-hover);
+  color: var(--ink-300);
+}
+.kc-lr-tiers button:hover {
+  background: var(--k-selectable-background-selected);
+}
+.kc-lr-tiers b {
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+  font-weight: 600;
+}
+.kc-lr-tiers button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--pnl-up) 16%, transparent);
+  color: var(--ink-100);
+}
+/* 封住只数的走势垫在时间轨上：拖到哪，线就到哪。 */
+.kc-lr-time {
+  position: relative;
+  flex: none;
+}
+.kc-lr-curve {
+  position: absolute;
+  inset: 0 8px auto 76px;
+  opacity: 0.4;
+  pointer-events: none;
+}
+.kc-lr-curve > * {
+  width: 100%;
+}
+/* 格子矮：主角先让位，名单留着。 */
+@container kc-lr (height < 420px) {
+  .kc-lh {
+    display: none;
+  }
+}

@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Tabs, TabsList, TabsTrigger } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import { AudioLines, Moon, Sun, Sunrise, type LucideIcon } from 'lucide-react'
+import type { KubaiIconComponent } from 'kubai-icons-react'
+import AudioLines from 'kubai-icons-react/line/icons/audio-lines'
+import Moon from 'kubai-icons-react/line/icons/moon'
+import Sun from 'kubai-icons-react/line/icons/sun'
+import Sunrise from 'kubai-icons-react/line/icons/sunrise'
 import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { applyBoardAction, boardText, pageName, parseBoard } from '../../analysis/board'
 import { isBoardPanel } from '../../analysis/board'
@@ -13,7 +17,7 @@ import { useTabMark } from '../../ui/board-motion'
 // 看板自己的那几样放进面板工具条（#3124）：换页、三个指数。原来日期、换页、题材、指标各占一行，叠了四层；
 // 工具条右边一直空着，放得下。换页跟别的布局改动一样经 ctx.dispatch 存进设置，页名按模板取（pageName），随界面语言变。
 
-const ICONS: Readonly<Record<string, LucideIcon>> = { pre: Sunrise, main: AudioLines, live: Sun, after: Moon }
+const ICONS: Readonly<Record<string, KubaiIconComponent>> = { pre: Sunrise, main: AudioLines, live: Sun, after: Moon }
 
 export const pagedBoard = (ctx: Pick<PanelContext, 'settings'>) => {
   const board = isBoardPanel(ctx.settings) ? parseBoard(ctx.settings.board) : null
@@ -75,7 +79,7 @@ export function PagesTool({ ctx }: { ctx: PanelContext }) {
           {board.pages.map((page, index) => (
             <TabsTrigger bare key={page.id} value={String(index)}>
               {ICONS[page.id]
-                ? createElement(ICONS[page.id], { size: 14, strokeWidth: 1.7, 'aria-hidden': true })
+                ? createElement(ICONS[page.id], { size: 15, strokeWidth: 1.8, trigger: 'auto', 'aria-hidden': true })
                 : null}
               {pageName(board, index)}
             </TabsTrigger>
