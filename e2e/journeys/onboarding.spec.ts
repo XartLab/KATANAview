@@ -29,6 +29,8 @@ async function open(page: Page) {
 }
 
 test('键盘走完三步，放大后的布局尺寸与平时一致', async ({ page, lane: _lane }) => {
+  // 三步加进工作台、开账户，整条路不短。
+  test.setTimeout(90_000)
   await open(page)
   const setup = page.getByRole('dialog')
   await expect(page.locator('html')).toHaveAttribute('data-onb', 'stage')

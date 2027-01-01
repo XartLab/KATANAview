@@ -33,7 +33,7 @@ const start = (chosen = '', accounts: object[] = [], positions: object[] = [], o
 }
 const pick = (...markets: Market[]) => new Set<Market>(markets)
 const mine = { id: 'mine', source: 'paper', paper: { market: 'crypto' } }
-const live = { id: 'live', source: 'okx' }
+const live = { id: 'live', source: 'okx', external: { provider: 'okx' } }
 
 describe('引导选了模拟账户', () => {
   it('缺哪种开哪种，外汇黄金跟数字货币用同一个；再来一次不重开', async () => {
@@ -49,6 +49,8 @@ describe('引导选了模拟账户', () => {
     const fresh = start('', [mine])
     expect((await ensurePaperAccounts(fresh.controller, pick('crypto'))).guide).toBe('mine')
     expect(fresh.opened).toEqual([])
+    const archived = start('', [{ ...mine, archivedAt: 1 }])
+    expect((await ensurePaperAccounts(archived.controller, pick('crypto'))).guide).toBe('new-crypto')
     for (const old of [start('live', [mine, live]), start('', [mine, live])]) {
       expect((await ensurePaperAccounts(old.controller, pick('crypto'))).guide).toBeNull()
       expect(old.picked).toEqual([])

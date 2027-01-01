@@ -26,8 +26,9 @@ export async function ensurePaperAccounts(
   markets: ReadonlySet<Market>,
 ): Promise<{ failed: boolean; guide: string | null }> {
   // 现查台账，不用引导打开时那份名单：那以后可能已经开过。
-  const existing: readonly Account[] = readAccounts(controller.ledger)
-  const live = existing.some((account) => account.source !== 'paper' && controller.execution.tradable(account))
+  const existing: readonly Account[] = readAccounts(controller.ledger).filter((account) => !account.archivedAt)
+  // 有实盘账户就不替他选，哪怕这会儿正好断线。
+  const live = existing.some((account) => account.source !== 'paper' && !!account.external)
   const ids = new Map<PaperMarket, string>()
   let failed = false
   for (const market of paperMarketsFor(markets)) {
