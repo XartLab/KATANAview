@@ -13,11 +13,13 @@ import { translateText } from '../../i18n/translate-message'
 import '../../styles/symbol-details.css'
 import { assetName } from '../../ui/AssetIcon'
 import { Badges } from '../../ui/Badges'
-import { CompareBar, KeyStats, PerformanceStrip, SymbolInfo } from '@katana-ui/react/quotes'
-import { VenueLogo } from '../../ui/VenueLogo'
+import { Tag } from '@katana-ui/react'
+import { formatMonthDayMinute } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
+import { RangeBar, KeyStats, PerformanceStrip, SymbolInfo, type KeyStatItem } from '@katana-ui/react/quotes'
 import { usePanelHost } from '../kit/host'
 import { symbolCode, symbolTip } from '../kit/symbol/symbol-identity'
-import { MARKET_STATUS_LED, marketStatusName, marketStatusTitle, quoteDelayText } from '../kit/market/market-status'
+import { marketStatusName, marketStatusTitle, quoteDelayText } from '../kit/market/market-status'
 import { formatCompact } from '@katana-ui/react/quant'
 import { StreakBadge } from '@katana-ui/react/cn'
 import { parseStreakLabel } from '../../analysis/cn-pieces'
@@ -61,8 +63,8 @@ import { FinancialsView } from '../../analysis/adapters/FinancialsView'
 import { FinAiProvider } from '../kit/fin-ai/FinAiProvider'
 
 // 品种详情（#1730）：自选下方的一块，联动组里当前品种的行情摘要。内容和次序照 TradingView 的 Watchlist 下方详情区
-// （2026-11-10 读自 cn.tradingview.com，AAPL）：品种头 → 现价与涨跌 → 市场状态 → 成交量对 30 日均量的横条 → 新闻 → 关键统计；
-// 绩效格（1 周到 1 年）是我们加的，放在最后。没有数据来源的（不覆盖这个市场或没起服务的新闻、非股票的关键统计、没有盘口的五档）不占版面，
+// 2027-01-02 在 cn.tradingview.com/chart 自选下方实测：品种、交易所与状态、报价、新闻、关键统计。
+// 不覆盖的新闻不占位，报价时间只取行情源的时间戳。
 // 底部一行灰字写缺哪几块（NoSourceLine，#2357），不画假数据。
 // 价和涨跌用自选同一份实时 24 小时行情，所以跟自选同一行一致。
 
@@ -134,7 +136,13 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
 
   const venue = parseSymbolRef(symbol).venue
   const precision = pricePrecision(instrument)
+  useDisplayZone()
   const last = quote?.last ?? Number.NaN
+  const updated = quote?.quoteTime
+  const name = instrument.name ?? assetName(instrument.base) ?? instrument.base
+  const volume = useVolumeStats(daily, instrument, status)
+  const tick = formatPrice(tickSizeOf(instrument, source.now()), precision)
+  const specs = { id: 'tick', label: t`最小变动价位`, value: tick, unit: instrument.quote }
   const ranges = daily.state === 'ready' && Number.isFinite(last) ? priceRanges(daily.bars) : null
   const statusTitle = status === null ? undefined : marketStatusTitle(status, tradesRoundTheClock(instrument))
   return (
@@ -143,55 +151,99 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
         <SymbolInfo
           label={symbolTip(symbol, instrument)}
           symbol={symbolCode(symbol)}
-          name={instrument.name ?? assetName(instrument.base) ?? instrument.base}
-          exchange={venue ? translateText(venue.name) : undefined}
+          name={
+            instrument.category === 'crypto' && !instrument.name
+              ? [name, instrument.quote, translateText(productName(instrument.product))].join(' · ')
+              : name
+          }
           last={last}
           change={quote ? (priceChange(last, quote.changePercent) ?? Number.NaN) : Number.NaN}
           changePct={quote?.changePercent ?? Number.NaN}
           live={false}
-          ranges={
-            ranges
-              ? [
-                  { id: 'day', period: t`日内`, ...ranges.day },
-                  { id: 'year', period: ranges.fullYear ? t`52 周` : t`历史不足 52 周`, ...ranges.year },
-                ].map(({ id, period, low, high }) => ({
-                  id,
-                  low: Math.min(low, last),
-                  high: Math.max(high, last),
-                  title:
-                    low === high && low === last
-                      ? t`${period} · 高低相同 · ${instrument.quote}`
-                      : t`${period}低 / 高 · ${instrument.quote}`,
-                }))
+          footer={
+            updated !== undefined && Number.isFinite(updated) && updated > 0
+              ? t`最后更新于 ${formatMonthDayMinute(updated)}`
               : undefined
           }
           unit={instrument.quote}
           formatPrice={(value) => (Number.isFinite(value) ? formatPrice(value, precision) : '—')}
           className={Number.isFinite(quote?.changePercent) ? undefined : 'is-missing-change'}
-          status={status === null ? undefined : { tone: MARKET_STATUS_LED[status], label: marketStatusName(status) }}
         />
         <div className="kc-sd-meta" title={symbolTip(symbol, instrument)}>
-          {venue && <VenueLogo venue={venue} size={12} />}
-          {translateText(productName(instrument.product))}
-          <Badges instrument={instrument} />
-          <span>{t`最小变动价位 ${formatPrice(tickSizeOf(instrument, source.now()), precision)} ${instrument.quote}`}</span>
-          {delay !== null && (
-            <span className="kc-sd-delay" title={delay}>
-              {delay}
-            </span>
+          <Tag>{venue ? translateText(venue.name) : instrument.venue}</Tag>
+          {status !== null && (
+            <Tag
+              data-slot="symbol-info-status"
+              title={statusTitle}
+              tone={status === 'open' ? 'ok' : status === 'closed' ? 'neutral' : 'warn'}
+            >
+              {marketStatusName(status)}
+            </Tag>
           )}
+          {delay !== null && <Tag tone="warn">{delay}</Tag>}
         </div>
       </div>
       <div className="kc-sd-body">
-        <VolumeSection daily={daily} instrument={instrument} status={status} />
-        {!ranges && (
-          <section className="kc-sd-section" aria-label={t`价格区间`}>
-            <h4>{t`价格区间`}</h4>
+        {news === 'covered' && <SymbolNews ctx={ctx} symbol={symbol} />}
+        {stock ? (
+          <StockKeyStats
+            volume={volume}
+            fields={cn.byRef.get(symbol)}
+            why={cn.why.snapshot}
+            loading={cn.status === 'loading'}
+          />
+        ) : (
+          <QuoteStats volume={volume} instrument={instrument} quote={quote} now={source.now()} />
+        )}
+        <PerformanceSection daily={daily} last={quote?.last ?? null} />
+        <section className="kc-sd-section" aria-label={t`价格区间`}>
+          <h4>{t`价格区间`}</h4>
+          {ranges ? (
+            <div className="k-syminfo-ranges">
+              {[
+                { id: 'day', period: t`日内`, ...ranges.day },
+                { id: 'year', period: ranges.fullYear ? t`52 周` : t`历史不足 52 周`, ...ranges.year },
+              ].map(({ id, period, low, high }) => {
+                const title =
+                  low === high && low === last
+                    ? t`${period} · 高低相同 · ${instrument.quote}`
+                    : t`${period}低 / 高 · ${instrument.quote}`
+                return (
+                  <RangeBar
+                    key={id}
+                    label={title}
+                    title={title}
+                    marker="triangle"
+                    low={Math.min(last, low)}
+                    high={Math.max(last, high)}
+                    value={last}
+                    format={(value) => formatPrice(value, precision)}
+                  />
+                )
+              })}
+            </div>
+          ) : (
             <p className="kc-sd-empty" data-state={daily.state}>
               {daily.state === 'loading' ? t`正在取日 K…` : t`无数据`}
             </p>
-          </section>
-        )}
+          )}
+        </section>
+        <KeyStats
+          layout="inline"
+          title={t`交易规格`}
+          items={[
+            {
+              id: 'product',
+              label: t`类型`,
+              value: (
+                <span>
+                  {translateText(productName(instrument.product))} <Badges instrument={instrument} />
+                </span>
+              ),
+            },
+            specs,
+          ]}
+        />
         {stock && <LimitUpSection info={limitUp} />}
         {ashare && depthSupported && (
           <DepthSection
@@ -203,14 +255,7 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
             limit={limitOf(instrument, quote, source.now())}
           />
         )}
-        {news === 'covered' && <SymbolNews ctx={ctx} symbol={symbol} />}
-        {stock ? (
-          <StockKeyStats fields={cn.byRef.get(symbol)} why={cn.why.snapshot} loading={cn.status === 'loading'} />
-        ) : (
-          <QuoteStats instrument={instrument} quote={quote} now={source.now()} />
-        )}
         {stock && <FinancialsSection ctx={ctx} symbol={symbol} source={source} />}
-        <PerformanceSection daily={daily} last={quote?.last ?? null} />
         <NoSourceLine
           ctx={ctx}
           unsupported={unsourced.unsupported.map((block) => blockNames[block])}
@@ -225,11 +270,22 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
   )
 }
 
-function QuoteStats({ instrument, quote, now }: { instrument: Instrument; quote: Quote24h | null; now: number }) {
+function QuoteStats({
+  volume,
+  instrument,
+  quote,
+  now,
+}: {
+  volume: KeyStatItem[]
+  instrument: Instrument
+  quote: Quote24h | null
+  now: number
+}) {
   const { t } = useLingui()
   const precision = pricePrecision(instrument, now)
   const price = (value: number) => formatPrice(value, precision)
-  const fields = [
+  const fields: KeyStatItem[] = [
+    ...volume,
     {
       id: 'volume',
       label: t`24 小时成交额`,
@@ -252,24 +308,12 @@ function QuoteStats({ instrument, quote, now }: { instrument: Instrument; quote:
     fields.push({ id: 'fundingRate', label: t`资金费率`, value: formatFunding(quote.fundingRate), unit: undefined })
   return (
     <div className="kc-sd-section" data-testid="sd-stats">
-      <KeyStats
-        layout="inline"
-        title={t`行情`}
-        items={fields.map((field) => ({ ...field, value: <span>{field.value}</span> }))}
-      />
+      <KeyStats columns={1} title={t`关键统计`} items={fields} />
     </div>
   )
 }
 
-function VolumeSection({
-  daily,
-  instrument,
-  status,
-}: {
-  daily: DailyBars
-  instrument: Instrument
-  status: MarketStatus | null
-}) {
+function useVolumeStats(daily: DailyBars, instrument: Instrument, status: MarketStatus | null): KeyStatItem[] {
   const { t } = useLingui()
   const bar = daily.state === 'ready' ? daily.bars.at(-1) : undefined
   const volume = daily.state === 'ready' ? volumeVersusAverage(daily.bars) : null
@@ -284,47 +328,12 @@ function VolumeSection({
           : null
   const state = status === null ? t`日 K` : status === 'closed' || status === 'post' ? t`已收盘` : t`未收盘累计`
   const text = (n: number) => `${formatCompact(n, 'base')} ${unit}`
-  return (
-    <section className="kc-sd-section" aria-label={t`成交量`}>
-      <h4>
-        {t`成交量`}
-        {daily.state === 'ready' &&
-          bar &&
-          unit &&
-          t` · 截至 ${new Date(daily.at).toISOString().slice(0, 16).replace('T', ' ')} UTC`}
-      </h4>
-      {bar && unit && Number.isFinite(bar.volume) && bar.volume >= 0 ? (
-        volume && (status === 'closed' || status === 'post') ? (
-          <CompareBar
-            label={t`成交量对比`}
-            a={{
-              label: `${new Date(bar.time).toISOString().slice(0, 10)} · ${state}`,
-              value: volume.volume,
-              text: text(volume.volume),
-            }}
-            b={{ label: t`此前 30 个交易日均量`, value: volume.average, text: text(volume.average) }}
-          />
-        ) : (
-          <KeyStats
-            layout="inline"
-            title={t`日成交量`}
-            items={[
-              {
-                id: 'latest',
-                label: `${new Date(bar.time).toISOString().slice(5, 10)} ${state}`,
-                value: text(bar.volume),
-              },
-              { id: 'average', label: t`前 30 日全天均量`, value: volume ? text(volume.average) : '—' },
-            ]}
-          />
-        )
-      ) : (
-        <p className="kc-sd-empty" data-state={daily.state}>
-          {daily.state === 'loading' ? t`正在取日 K…` : !unit ? t`成交量单位未知` : t`无数据`}
-        </p>
-      )}
-    </section>
-  )
+  if (!bar || !unit || !Number.isFinite(bar.volume) || bar.volume < 0) return []
+  const date = new Date(bar.time).toISOString().slice(5, 10)
+  return [
+    { id: 'daily-volume', label: t`成交量 · ${date} ${state}`, value: text(bar.volume) },
+    { id: 'average-volume', label: t`前 30 日全天均量`, value: volume ? text(volume.average) : '—' },
+  ]
 }
 /** 涨停与题材（#2468，A 股股票才有）：今天涨停的写几天几板、首封时刻与涨停原因；表里没有它就是今天没有涨停；取不到写原因。 */
 function LimitUpSection({ info }: { info: CnLimitUpInfo }) {
@@ -385,7 +394,7 @@ function PerformanceSection({ daily, last }: { daily: DailyBars; last: number | 
   const result = daily.state === 'ready' ? performanceOf(daily.bars, last, daily.at) : null
   return (
     <section className="kc-sd-section" aria-label={t`品种区间涨跌`}>
-      <h4>{last === null ? t`区间涨跌 · 收盘价相对期初前收` : t`区间涨跌 · 最新价相对期初前收`}</h4>
+      <h4 title={last === null ? t`区间涨跌 · 收盘价相对期初前收` : t`区间涨跌 · 最新价相对期初前收`}>{t`表现`}</h4>
       <PerformanceStrip
         label={t`品种区间涨跌`}
         items={PERIODS.map((period) => ({ id: period, label: names[period], change: result?.[period] }))}
@@ -396,10 +405,12 @@ function PerformanceSection({ daily, last }: { daily: DailyBars; last: number | 
 
 /** A 股的关键统计：总市值、流通市值、换手率、量比，来自全市场快照（cn.snapshot）；没有的写原因，不拿 0 顶。 */
 function StockKeyStats({
+  volume,
   fields,
   why,
   loading,
 }: {
+  volume: KeyStatItem[]
   fields: CnFields | undefined
   why: string | undefined
   loading: boolean
@@ -415,9 +426,9 @@ function StockKeyStats({
   return (
     <div className="kc-sd-section" data-testid="sd-stats" title={reason}>
       <KeyStats
-        layout="inline"
+        columns={1}
         title={t`关键统计`}
-        items={cells.map(([label, value]) => ({ id: label, label, value: <span>{value ?? '—'}</span> }))}
+        items={[...volume, ...cells.map(([label, value]) => ({ id: label, label, value: value ?? '—' }))]}
       />
       {reason && <p className="kc-sd-empty">{reason}</p>}
     </div>

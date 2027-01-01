@@ -7,11 +7,6 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
-#. placeholder {0}: new Date(daily.at).toISOString().slice(0, 16).replace('T', ' ')
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid " · 截至 {0} UTC"
-msgstr " · 截至 {0} UTC"
-
 #. placeholder {0}: symbols.length
 #: src/panels/symbol-details/StockPreview.tsx
 msgid "— / {0}"
@@ -139,6 +134,10 @@ msgstr "五档盘口"
 msgid "交易状态"
 msgstr "交易状态"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "交易规格"
+msgstr "交易规格"
+
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "今天（{day}）没有 1 分钟 K 线（盘前、休市日，或数据源不提供分钟线）"
 msgstr "今天（{day}）没有 1 分钟 K 线（盘前、休市日，或数据源不提供分钟线）"
@@ -222,11 +221,14 @@ msgstr "关闭预览"
 msgid "最低"
 msgstr "最低"
 
-#. placeholder {0}: formatPrice(tickSizeOf(instrument, source.now()), precision)
-#. placeholder {1}: instrument.quote
+#. placeholder {0}: formatMonthDayMinute(updated)
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "最小变动价位 {0} {1}"
-msgstr "最小变动价位 {0} {1}"
+msgid "最后更新于 {0}"
+msgstr "最后更新于 {0}"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "最小变动价位"
+msgstr "最小变动价位"
 
 #. placeholder {0}: candles.length
 #: src/panels/symbol-details/PreviewPane.tsx
@@ -356,16 +358,8 @@ msgid "总市值"
 msgstr "总市值"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "成交量"
-msgstr "成交量"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "成交量单位未知"
-msgstr "成交量单位未知"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "成交量对比"
-msgstr "成交量对比"
+msgid "成交量 · {date} {state}"
+msgstr "成交量 · {date} {state}"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "成交额"
@@ -439,10 +433,6 @@ msgstr "日 K 根数"
 msgid "日内"
 msgstr "日内"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "日成交量"
-msgstr "日成交量"
-
 #: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "昨收"
@@ -493,10 +483,6 @@ msgstr "正在取涨停原因…"
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "正在取财务报表…"
 msgstr "正在取财务报表…"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "此前 30 个交易日均量"
-msgstr "此前 30 个交易日均量"
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "没在涨停或跌停价上"
@@ -562,6 +548,10 @@ msgstr "盘口没在实时推送，下面的数是最后一次收到的"
 msgid "盘口没在实时推送，这是用断开前最后收到的盘口算的，现在可能已经变了"
 msgstr "盘口没在实时推送，这是用断开前最后收到的盘口算的，现在可能已经变了"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "类型"
+msgstr "类型"
+
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "绩效"
 msgstr "绩效"
@@ -575,8 +565,8 @@ msgid "股"
 msgstr "股"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "行情"
-msgstr "行情"
+msgid "表现"
+msgstr "表现"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "装新闻包并起新闻服务"
