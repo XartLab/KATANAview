@@ -16,7 +16,7 @@ import type { Text } from '../../../i18n/text'
 // 照 TradingView 的 Chart settings › Scales and lines › Time scale 的三项：Day of week on labels、Date format、Time hours format
 // （对齐表 docs/parity/tradingview.md 第 4.27、4.28、4.29 行。日期格式的清单与顺序出自 #294 里 2026-10-15 在 TradingView 图表设置下拉里的实测评论；
 // 默认值 1997-09-29 那种（年-月-日）是我们自己的，TradingView 的出厂默认待核对。）
-// 星期和日期格式管「写完整日期」的地方：十字线在时间轴上的标签、数据窗口里的时间；时间轴上的年、月、日刻度本来就只写那一级，不带星期。
+// 星期和日期格式管「写完整日期」的地方：十字线在时间轴上的标签、长按浮窗里的时间；时间轴上的年、月、日刻度本来就只写那一级，不带星期。
 // 小时制还管时间轴上时分刻度的写法。默认值就是加这些设置之前图上的写法（周四 2026-10-15 14:30，24 小时）。
 // 设置 → 引擎选项的映射放在这里（纯函数，不碰 DOM，好测）。
 
@@ -46,7 +46,7 @@ export const timeAxisFields: FieldSpec[] = [
     tab: 'timeAxis',
     type: 'bool',
     default: DEFAULT_TIME_FORMAT.weekday,
-    tip: msg`十字线在时间轴上的时间标签和数据窗口里的日期前面写周几，时间轴上的日期刻度不带`,
+    tip: msg`十字线在时间轴上的时间标签和长按浮窗里的日期前面写周几，时间轴上的日期刻度不带`,
   },
   {
     key: 'dateFormat',
@@ -58,7 +58,7 @@ export const timeAxisFields: FieldSpec[] = [
     get options() {
       return dateFormatOptions(intlLocale())
     },
-    tip: msg`十字线的时间标签和数据窗口里日期的写法；季度和只有月份的格式不写几号`,
+    tip: msg`十字线的时间标签和长按浮窗里日期的写法；季度和只有月份的格式不写几号`,
   },
   {
     key: 'hourFormat',

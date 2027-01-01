@@ -187,6 +187,7 @@ import {
   groupPeers,
   importWorkspace,
   applyLayoutPreset,
+  arrangeWorkspace,
   isolatePane,
   mergePane,
   movePane,
@@ -2464,6 +2465,9 @@ export function createConsoleController(
     },
     activeWorkspace: () => activeWorkspace(store.state.workspace),
     activateWorkspace: (id: string) => hasWorkspace(id) && (update((current) => selectWorkspace(current, id)) || true),
+    createBlankWorkspace: (id: string) =>
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 日志动词
+      logCreated(created(addWorkspace(store.state.workspace, id), id), '新建'),
     createWorkspace: (id: string) => {
       // 市场范围有默认首屏（A 股是全市场看板）就用它；没有的市场是空白新标签。
       const templateId = DEFAULT_TEMPLATE[activeWorkspace(store.state.workspace).market]
@@ -3404,6 +3408,8 @@ export function createConsoleController(
         const layout = unfoldMarket(before, `p-${crypto.randomUUID()}`)
         return layout === before ? current : withLayout(current, workspaceId, layout)
       }),
+    arrangeWorkspace: (workspaceId: string, preset: LayoutPresetId) =>
+      updateLayoutRecorded(workspaceId, (current) => arrangeWorkspace(current, workspaceId, preset)),
     /** 套用多图排列预设（顶栏「布局」菜单，#706）：图表那块按预设分格，多的格子放空图；放不下（窗格或标签超上限）返回 false、不动。 */
     applyLayoutPreset: (workspaceId: string, preset: LayoutPresetId) =>
       updateLayoutRecorded(workspaceId, (current) =>

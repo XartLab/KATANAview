@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Symbol search.** Select grouped results with the arrow keys and inspect unavailable sources on demand.'
+time: 2027-01-01T23:31:14.9708007+08:00

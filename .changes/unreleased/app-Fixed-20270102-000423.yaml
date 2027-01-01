@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Chart settings.** Click the same gear again to close the settings popover.'
+time: 2027-01-02T00:04:23.1245021+08:00

@@ -674,7 +674,7 @@
   --k-in-ease: var(--ease-snappy);
   display: flex;
   flex-direction: column;
-  width: 320px;
+  width: min(320px, 96vw);
   max-height: min(458px, var(--radix-popper-available-height, 100dvh));
   overflow-x: hidden;
   overflow-y: auto;
@@ -775,7 +775,9 @@
 .kc-qs-recents {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: thin;
   gap: 6px;
   margin: 0 8px 6px 12px;
 }
@@ -1239,6 +1241,7 @@
   cursor: pointer;
   outline: 0;
 }
+.kc-qs-row[aria-current='true'],
 .kc-qs-row:hover,
 .kc-qs-row:focus-visible {
   background: var(--alpha-white-5);

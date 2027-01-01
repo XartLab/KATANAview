@@ -43,14 +43,12 @@ export function ThemeStrip({ themes, onPick }: { themes: BoardThemes; onPick: (n
   const opened =
     name === '' ? null : (
       <span key="open" className="kc-theme-strip-focus" role="status" data-open="">
-        <span className="kc-theme-strip-text" title={text}>
-          {!listed && <b>{t`选了「${name}」`}</b>} {text}
-        </span>
+        {!listed && <b title={text}>{name}</b>}
         <button
           type="button"
           className="kc-board-ctl"
           aria-label={t`取消选中「${name}」`}
-          title={t`取消选中「${name}」`}
+          title={text}
           onClick={() => onPick('')}
         >
           <X aria-hidden="true" />
@@ -81,11 +79,13 @@ export function ThemeStrip({ themes, onPick }: { themes: BoardThemes; onPick: (n
                 aria-pressed={on}
                 data-tone={move.tone}
                 title={
-                  chip.change === null
-                    ? t`${chip.name}：涨跌还没取到`
-                    : chip.priced === 0
-                      ? t`${chip.name}：腾讯同名板块 ${move.text}`
-                      : t`${chip.name}：没对上腾讯的板块，这是 ${chip.priced} 只涨停票的平均`
+                  on
+                    ? text
+                    : chip.change === null
+                      ? t`${chip.name}：涨跌还没取到`
+                      : chip.priced === 0
+                        ? t`${chip.name}：腾讯同名板块 ${move.text}`
+                        : t`${chip.name}：没对上腾讯的板块，这是 ${chip.priced} 只涨停票的平均`
                 }
                 onClick={() => onPick(on ? '' : chip.name)}
               >

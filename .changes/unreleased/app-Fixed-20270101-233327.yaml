@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Run center.** Separate strategy instances, monitoring, backtests and unattended jobs with an account and snapshot summary.'
+time: 2027-01-01T23:33:27.7192866+08:00
