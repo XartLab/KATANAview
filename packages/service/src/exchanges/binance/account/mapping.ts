@@ -402,11 +402,7 @@ export function binanceTransferTypes(hasPerp: boolean): readonly { type: string;
     { type: 'MAIN_PORTFOLIO_MARGIN', kind: 'withdraw' },
   ]
   if (!hasPerp)
-    return [
-      ...spotBoundary,
-      { type: 'UMFUTURE_MAIN', kind: 'deposit' },
-      { type: 'MAIN_UMFUTURE', kind: 'withdraw' },
-    ]
+    return [...spotBoundary, { type: 'UMFUTURE_MAIN', kind: 'deposit' }, { type: 'MAIN_UMFUTURE', kind: 'withdraw' }]
   return [
     ...spotBoundary,
     { type: 'FUNDING_UMFUTURE', kind: 'deposit' },

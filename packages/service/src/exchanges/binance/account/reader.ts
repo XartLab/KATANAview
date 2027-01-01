@@ -460,7 +460,7 @@ export function createReader(options: {
     while (start <= until) {
       const end = Math.min(start + HISTORY_MS, until)
       // 1. 现货充值（单页最多 1000 条，用 offset 翻页）
-      for (let offset = 0; ; ) {
+      for (let offset = 0; ;) {
         const rows = await spot.call<DepositHistoryRaw[]>('GET', '/sapi/v1/capital/deposit/hisrec', {
           startTime: start,
           endTime: end,
@@ -475,7 +475,7 @@ export function createReader(options: {
         offset += rows.length
       }
       // 2. 现货提现（单页最多 1000 条，用 offset 翻页）
-      for (let offset = 0; ; ) {
+      for (let offset = 0; ;) {
         const rows = await spot.call<WithdrawHistoryRaw[]>('GET', '/sapi/v1/capital/withdraw/history', {
           startTime: start,
           endTime: end,

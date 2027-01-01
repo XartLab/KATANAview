@@ -591,12 +591,12 @@ describe('离上次核全超过 3 天', () => {
     })
     await until(() => cashflows().length === 2, '首次同步写入 OKX 转入转出流水')
     await until(() => (accounts()[0]?.venue?.transferCheckedTo ?? 0) > 0, '推进 transferCheckedTo')
-    expect(
-      cashflows().map((item) => [item.dedupeKey, item.kind, item.instrument, item.currency, item.amount]),
-    ).toEqual([
-      ['okx:bill:900001', 'deposit', null, 'USDT', '1000'],
-      ['okx:bill:900003', 'withdraw', null, 'USDT', '-250.5'],
-    ])
+    expect(cashflows().map((item) => [item.dedupeKey, item.kind, item.instrument, item.currency, item.amount])).toEqual(
+      [
+        ['okx:bill:900001', 'deposit', null, 'USDT', '1000'],
+        ['okx:bill:900003', 'withdraw', null, 'USDT', '-250.5'],
+      ],
+    )
     okx.account.addTransferBill({ billId: '900004', balChg: '500', ts: Date.now() - 1_000 })
     await reconnect()
     await until(() => cashflows().length === 3, '重连补齐新增转账流水且旧单不重复')

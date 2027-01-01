@@ -1054,7 +1054,10 @@ describe('止盈止损丢了一步，仓位照样有人管', () => {
       push: true,
       hideForCalls: 2,
     })
-    await until(() => rig.cashflows().some((item) => item.dedupeKey === 'binance:deposit:dep-live-1'), '现货推送退避入账')
+    await until(
+      () => rig.cashflows().some((item) => item.dedupeKey === 'binance:deposit:dep-live-1'),
+      '现货推送退避入账',
+    )
 
     book.addTransfer({
       tranId: 920101,
