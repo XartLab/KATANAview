@@ -1884,7 +1884,6 @@ msgid "收藏：{0}"
 msgstr "Add to favorites: {0}"
 
 #: src/panels/kit/fin-ai/FinAiPanel.tsx
-#: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "收起"
 msgstr "Less"
 
@@ -2087,10 +2086,6 @@ msgstr "Show"
 #: src/panels/kit/settings/SettingsDock.tsx
 msgid "显示中"
 msgstr "Shown"
-
-#: src/panels/kit/symbol/SymbolBlock.tsx
-msgid "更多"
-msgstr "More"
 
 #: src/panels/kit/toolbar/PanelToolbar.tsx
 msgid "更多工具"
@@ -3294,10 +3289,6 @@ msgstr "This panel has no adjustable settings"
 msgid "这个面板的入口已经就位，界面骨架还没做。"
 msgstr "This panel's entry is in place; the interface isn't built yet."
 
-#: src/panels/kit/symbol/SymbolBlock.tsx
-msgid "这些词可以直接输入，顺序不限"
-msgstr "These words can be typed directly, in any order"
-
 #. placeholder {0}: known.source
 #: src/panels/kit/analysis-body/AnalysisBody.tsx
 msgid "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗里打开它。"
@@ -3432,6 +3423,10 @@ msgstr "TDX"
 msgctxt "提示音事件"
 msgid "部分成交"
 msgstr "Partially filled"
+
+#: src/panels/kit/symbol/SymbolBlock.tsx
+msgid "部分来源不可用 · 连接详情"
+msgstr ""
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "重置"
