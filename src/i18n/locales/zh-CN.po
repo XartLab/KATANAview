@@ -2442,6 +2442,7 @@ msgid "ledger.import.added"
 msgstr "{pending}新增 {added} 笔{skipped}{conflicts}"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions/cashflows.ts
 #: packages/ledger/src/actions/orders.ts
 msgid "ledger.cashflow.added"
 msgstr "{pending}新增 {length} 条"
@@ -6029,6 +6030,7 @@ msgid "一棒一般 {0} 分"
 msgstr "一棒一般 {0} 分"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions/cashflows.ts
 #: packages/ledger/src/actions/orders.ts
 msgid "ledger.cashflow.tooMany"
 msgstr "一次最多 {MAX_ROWS} 条"
@@ -9150,6 +9152,7 @@ msgid "全部恢复默认"
 msgstr "全部恢复默认"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions/cashflows.ts
 #: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.allDuplicate"
 msgstr "全部是重复的，没有新增"
@@ -23180,6 +23183,7 @@ msgstr "正在读…"
 #: src/analysis/ladder-replay-catalog.tsx
 #: src/analysis/money-shift-catalog.tsx
 #: src/analysis/next-seal-catalog.tsx
+#: src/analysis/table-rows.ts
 msgid "正在读取"
 msgstr "正在读取"
 
@@ -24127,7 +24131,10 @@ msgstr "没有改成上限：本机服务没有答复。"
 msgid "没有数"
 msgstr "没有数"
 
+#: src/analysis/adapters/DistributionChart.tsx
 #: src/analysis/adapters/MarketHeat.tsx
+#: src/analysis/adapters/PulseView.tsx
+#: src/ui/ReasonText.tsx
 msgid "没有数据"
 msgstr "没有数据"
 
@@ -24269,6 +24276,7 @@ msgid "execution.invalid.noProtection"
 msgstr "没有要设置的止盈止损"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions/cashflows.ts
 #: packages/ledger/src/actions/orders.ts
 #: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.fail.noRecords"
@@ -24363,6 +24371,7 @@ msgstr "没有这个账户"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/account-dispatch.ts
+#: packages/ledger/src/actions/cashflows.ts
 #: packages/ledger/src/actions/orders.ts
 #: packages/ledger/src/actions/provenance-crud.ts
 #: packages/ledger/src/actions/trades.ts
@@ -25453,9 +25462,19 @@ msgstr "清空成交"
 msgid "hotkey.dom.clearChanges.name"
 msgstr "清空挂单增减"
 
+#: src/analysis/adapters/FormulaRail.tsx
+#: src/analysis/adapters/LimitDeskView.tsx
+#: src/analysis/adapters/ReminderListView.tsx
+#: src/panels/CatalogItems.tsx
+#: src/shell/connections/ProviderPicker.tsx
 #: src/shell/menus/QuickSearch.tsx
 #: src/shell/menus/SymbolSearch.tsx
+#: src/shell/settings/AppSettingsDialog.tsx
+#: src/shell/settings/HotkeySettingsPage.tsx
+#: src/shell/settings/TimeZoneSettingsPage.tsx
+#: src/shell/settings/TranslationsSettingsPage.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
+#: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "清空搜索"
 msgstr "清空搜索"
 
@@ -27191,6 +27210,7 @@ msgid "第 {0} 页"
 msgstr "第 {0} 页"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions/cashflows.ts
 #: packages/ledger/src/actions/orders.ts
 #: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.where.recordNo"

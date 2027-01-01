@@ -186,6 +186,10 @@ msgstr ""
 msgid "没有联动的图表"
 msgstr "No linked chart"
 
+#: src/panels/editor/EditorBody.tsx
+msgid "清空搜索"
+msgstr "Clear search"
+
 #: src/panels/editor/pine-insights.tsx
 msgid "监视表达式"
 msgstr ""

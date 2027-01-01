@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger,
   MenuItemLabel,
 } from '@katana-ui/react'
+import { SearchField } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Check, Copy, Download, Ellipsis, FolderOpen, Pencil, Save, Trash2, X } from 'lucide-react'
@@ -130,12 +131,12 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
       )}
       <div className="kc-editor-main" data-files-open={filesOpen}>
         <aside aria-label={t`我的脚本`}>
-          <TextInput
+          <SearchField
             size="sm"
-            aria-label={t`搜索脚本`}
-            placeholder={t`搜索脚本`}
+            label={t`搜索脚本`}
+            labels={{ clear: t`清空搜索` }}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onValueChange={setQuery}
           />
           {(['strategy', 'indicator', 'draft'] as const).map(
             (kind) =>

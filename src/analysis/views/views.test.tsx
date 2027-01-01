@@ -453,7 +453,9 @@ describe('分析组件的画法', () => {
     // KatanaUI 0.6.0（图表契约）：空态盖在绘图区上、外框高度不变，不再是图下面的一行字。
     expect(
       textOf(<DistributionChart buckets={buckets.map((bucket) => ({ ...bucket, count: 0 }))} summary={summary} />),
-    ).toMatch(/data-slot="chart-state" data-state="empty"[^]*<span class="k-cstate-title" title="—">—<\/span>/)
+    ).toMatch(
+      /data-slot="chart-state" data-state="empty"[^]*<span class="k-cstate-title" title="没有数据">没有数据<\/span>/,
+    )
   })
 
   it('分布柱的负家数跟取不到一样写「—」、不画柱、不进汇总，同分段条的口径（#2192 独立审查）', () => {
@@ -537,6 +539,26 @@ describe('分析组件的画法', () => {
     expect(table('Asia/Shanghai')).not.toContain('>01:30<')
     setDisplayZone('utc')
     expect(table('Asia/Shanghai')).toContain('>01:30<')
+  })
+
+  it('序列图：几条涨跌幅一起画，全在涨也各用各的颜色，图例跟着；只有一条才按涨跌分色', () => {
+    const up = (label: string, value: number) => ({ label, kind: 'line' as const, values: [0.001, value, value] })
+    const names = ['上证', '深成', '创业板', '科创 50']
+    const draw = (lines: string[]) =>
+      textOf(
+        <SeriesView
+          labels={['09:30', '09:31', '09:32']}
+          format="percent"
+          series={lines.map((name, i) => up(name, 0.01 * (i + 1)))}
+        />,
+      )
+    const four = draw(names)
+    for (const [i, name] of names.entries()) {
+      expect(four).toContain(`<polyline class="is-s${i + 1}"`)
+      expect(four).toContain(`<li class="is-s${i + 1}">${name}</li>`)
+    }
+    expect(four).not.toContain('<polyline class="is-up"')
+    expect(draw(['上证'])).toContain('<polyline class="is-up"')
   })
 
   it('序列图：一条线一条柱同一纵轴，跨 0 画 0 线，图例写名字', () => {

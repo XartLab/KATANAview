@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { openSourceIds } from '../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
-import { Plus, Search, X } from 'lucide-react'
+import { SearchField } from '@katana-ui/react'
+import { Plus } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { useSearchDirectory } from '../../connections/sources/search-directory'
@@ -193,10 +194,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
     setSaid(error === null ? null : { list: list.id, text: error, bad: true })
   }
   const onSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Escape' && text) {
-      event.stopPropagation()
-      setText('')
-    }
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return
     // 往下进表：接着用上下键挑。
     if (event.key === 'ArrowDown') {
       event.preventDefault()
@@ -288,21 +286,16 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   return (
     <div className="kc-wl">
       <div className="kc-wl-actions">
-        <label className="kc-wl-search">
-          <Search aria-hidden="true" />
-          <input
-            aria-label={t`在「${listName}」里搜索`}
-            placeholder={t`筛选自选`}
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            onKeyDown={onSearchKey}
-          />
-          {text && (
-            <button type="button" aria-label={t`清空搜索`} onClick={() => setText('')}>
-              <X />
-            </button>
-          )}
-        </label>
+        <SearchField
+          size="sm"
+          className="kc-wl-search w-auto"
+          label={t`在「${listName}」里搜索`}
+          placeholder={t`筛选自选`}
+          labels={{ clear: t`清空搜索` }}
+          value={text}
+          onValueChange={setText}
+          onKeyDown={onSearchKey}
+        />
 
         <Button size="sm" onClick={addSymbols}>
           <Plus aria-hidden="true" size={14} />

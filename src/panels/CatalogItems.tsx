@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { MenuItemHint, MenuItemLabel, useMenuParts } from '@katana-ui/react'
+import { MenuItemHint, MenuItemLabel, SearchField, useMenuParts } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import { inputClass } from '../ui/TextInput'
 import { Pin } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { Settings } from './kit/types'
@@ -198,20 +197,22 @@ export function CatalogItems({
       }}
     >
       <div className="kc-catalog-search">
-        <input
+        <SearchField
           ref={input}
-          className={inputClass({ size: 'sm' })}
-          placeholder={t`搜索面板`}
-          aria-label={t`搜索面板`}
+          size="sm"
+          label={t`搜索面板`}
+          labels={{ clear: t`清空搜索` }}
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onValueChange={setQuery}
+          onSubmit={() => items(true)[0]?.click()}
           onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing || event.keyCode === 229) {
+              event.stopPropagation()
+              return
+            }
             if (event.key === 'ArrowDown') {
               event.preventDefault()
               items()[0]?.focus()
-            } else if (event.key === 'Enter') {
-              event.preventDefault()
-              items(true)[0]?.click()
             }
             // 其余按键留在输入框里：不让它冒到菜单，Radix 的按字母跳项会把焦点抢走。
             if (event.key !== 'Escape') event.stopPropagation()

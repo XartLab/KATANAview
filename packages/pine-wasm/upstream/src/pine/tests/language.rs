@@ -2771,3 +2771,106 @@ fn array_functions_take_the_reference_parameter_names() {
     assert_eq!(value(&session, "size"), RuntimeValue::Int(5));
     assert!(value(&session, "cov").number().unwrap() < 0.0);
 }
+
+fn run_with_bars(body: &str, custom_bars: &[Kline]) -> Session {
+    let source = format!("//@version=6\nindicator(\"T\")\n{body}");
+    let program = compiler::compile(&source, Limits::default(), &NoLibraries);
+    assert!(program.is_valid(), "{:?}", program.diagnostics);
+    let mut session = Session::new(
+        program,
+        HashMap::new(),
+        Limits::default(),
+        None,
+        SymbolInfo::default(),
+        None,
+        None,
+    );
+    if let Err(error) = session.evaluate(custom_bars) {
+        panic!("{error:?}");
+    }
+    session
+}
+
+#[test]
+fn dmi_does_not_corrupt_other_ta_call_sites_in_large_scripts() {
+    let custom_bars: Vec<Kline> = (0..60)
+        .map(|i| {
+            let c = 100.0 + (i as f64 * 0.23).sin() * 5.0 + i as f64 * 0.2;
+            Kline {
+                open_time: 1_704_067_200_000 + i * 3_600_000,
+                close_time: 1_704_067_200_000 + (i + 1) * 3_600_000,
+                open: c - 0.5,
+                high: c + 1.5,
+                low: c - 1.2,
+                close: c,
+                volume: 1000.0,
+            }
+        })
+        .collect();
+    let solo = run_with_bars("[dp, dm, adx] = ta.dmi(14, 14)\ns1 = ta.sma(close, 10)\n", &custom_bars);
+    let mut crowded_body = String::from("[dp, dm, adx] = ta.dmi(14, 14)\n");
+    for k in 1..=40 {
+        crowded_body.push_str(&format!("s{k} = ta.sma(close, 10)\n"));
+    }
+    let crowded = run_with_bars(&crowded_body, &custom_bars);
+    assert_eq!(value(&crowded, "dp"), value(&solo, "dp"));
+    assert_eq!(value(&crowded, "dm"), value(&solo, "dm"));
+    assert_eq!(value(&crowded, "adx"), value(&solo, "adx"));
+    let expected_sma = value(&solo, "s1");
+    for k in 1..=40 {
+        assert_eq!(
+            value(&crowded, &format!("s{k}")),
+            expected_sma,
+            "ta.sma call s{k} was corrupted by ta.dmi"
+        );
+    }
+}
+
+#[test]
+fn tr_handle_na_unbiased_dispersion_rising_and_nan_parity() {
+    let closes = [10.0, 8.0, 12.0, 12.0, 15.0];
+    let custom_bars: Vec<Kline> = closes
+        .iter()
+        .enumerate()
+        .map(|(i, &c)| Kline {
+            open_time: 1_704_067_200_000 + i as i64 * 3_600_000,
+            close_time: 1_704_067_200_000 + (i as i64 + 1) * 3_600_000,
+            open: c,
+            high: c + 2.0,
+            low: c - 1.0,
+            close: c,
+            volume: 100.0,
+        })
+        .collect();
+    // Bar 0 only: ta.tr & ta.tr(false) are na, ta.tr(true) is high - low = 3.0.
+    let first = run_with_bars("tv = ta.tr\ntf = ta.tr(false)\ntt = ta.tr(true)\n", &custom_bars[..1]);
+    assert_eq!(value(&first, "tv"), RuntimeValue::Na);
+    assert_eq!(value(&first, "tf"), RuntimeValue::Na);
+    assert_eq!(value(&first, "tt"), RuntimeValue::Float(3.0));
+
+    // All 5 bars: rising(2) on [10, 8, 12, 12, 15] -> true on bar 2 and bar 4.
+    // Unbiased stdev/variance over last 4 bars [8, 12, 12, 15]: mean=11.75, sum_sq=24.75, /3 = 8.25.
+    // NaN from math.sqrt(-1) treated as na by na(), nz(), and !=.
+    let full = run_with_bars(
+        "r2 = ta.rising(close, 2)\n\
+         r2_bar2 = r2[2]\n\
+         v_unbiased = ta.variance(close, 4, false)\n\
+         s_unbiased = ta.stdev(close, 4, false)\n\
+         v_one_unbiased = ta.variance(close, 1, false)\n\
+         bad = math.sqrt(-1.0)\n\
+         bad_is_na = na(bad)\n\
+         bad_nz = nz(bad, 42.0)\n\
+         bad_neq = bad != 1.0\n",
+        &custom_bars,
+    );
+    assert_eq!(value(&full, "r2"), RuntimeValue::Bool(true));
+    assert_eq!(value(&full, "r2_bar2"), RuntimeValue::Bool(true));
+    let v_unb = value(&full, "v_unbiased").number().expect("unbiased variance");
+    let s_unb = value(&full, "s_unbiased").number().expect("unbiased stdev");
+    assert!((v_unb - 8.25).abs() < 1e-9, "got {v_unb}");
+    assert!((s_unb - 8.25_f64.sqrt()).abs() < 1e-9, "got {s_unb}");
+    assert_eq!(value(&full, "v_one_unbiased"), RuntimeValue::Na);
+    assert_eq!(value(&full, "bad_is_na"), RuntimeValue::Bool(true));
+    assert_eq!(value(&full, "bad_nz"), RuntimeValue::Float(42.0));
+    assert_eq!(value(&full, "bad_neq"), RuntimeValue::Bool(false));
+}

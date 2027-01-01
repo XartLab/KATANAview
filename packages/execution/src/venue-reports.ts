@@ -48,6 +48,7 @@ import {
   type OrderState,
   type OrderType,
   type VenueBalances,
+  type VenueFundingCursor,
   type VenueMeta,
   type VenuePosition,
 } from '@katanaview/ledger'
@@ -127,6 +128,18 @@ export type ReportedFill = {
   liquidity: 'maker' | 'taker' | null
 }
 
+/** 交易所报来的资金流水（资金费等，#2030）：按交易所流水编号在账户内去重。 */
+export type ReportedCashflow = {
+  dedupeKey: string
+  time: number
+  kind: 'funding'
+  currency: string
+  /** 带符号，进账为正、付出为负。 */
+  amount: string
+  instrument: string
+  note?: string
+}
+
 /**
  * 交易所报来的账户余额与权益（#1660，照 NautilusTrader 的 AccountState：各币种可用、冻结、权益，加折美元总权益）。
  * 台账只存最新一份加时间戳，不存历史曲线。at 由写入口打（收到的时刻）。
@@ -138,6 +151,8 @@ export type VenueSnapshot = {
   bit?: BitSnapshot
   orders: ReportedOrder[]
   fills: ReportedFill[]
+  /** 资金费等交易所资金流水（#2030），按 dedupeKey 去重写入。 */
+  cashflows?: readonly ReportedCashflow[]
   /** 交易所现在的全部持仓（没列出的品种就是空仓）。 */
   positions: ReportedPosition[]
   /** 同 VenueIncrement。 */
@@ -185,6 +200,9 @@ export type VenueIncrement = {
   algos?: ReportedAlgo[]
   orders: ReportedOrder[]
   fills: ReportedFill[]
+  cashflows?: readonly ReportedCashflow[]
+  /** 资金费分页同步进度（#2030）：和 cashflows 在同一事务落盘。cursor 传 null 表示这一轮翻完、清掉断点；checkedTo 只往前推。 */
+  funding?: { checkedTo?: number; cursor?: VenueFundingCursor | null }
   hedge: boolean
   /** 余额推送：带上现在全部的余额（合并后的），不是只有变了的币种。 */
   balances?: ReportedBalances | null
@@ -455,7 +473,9 @@ export function createVenueReports(deps: VenueReportsDeps) {
       return null
     }
     const fresh = findAccount(identity)
-    if (fresh) setVenue(fresh, { link: 'disconnected', linkAt: at, baselined: false, hedge, mismatch: [] })
+    const fundingInit = identity.provider === 'okx' || identity.provider === 'binance' ? { fundingCheckedTo: 0 } : {}
+    if (fresh)
+      setVenue(fresh, { link: 'disconnected', linkAt: at, baselined: false, hedge, mismatch: [], ...fundingInit })
     return findAccount(identity) ?? null
   }
 
@@ -557,11 +577,18 @@ export function createVenueReports(deps: VenueReportsDeps) {
           const live = venue.link !== 'disconnected'
           // 趁 linkAt 还没被这次启动盖掉，先把旧账户的起点定下来（只有 OKX 核对成交）
           const legacy = account.external?.provider === 'okx' && isLegacy(venue)
-          if (live || legacy)
+          // 旧版同步过的账户升级后只从上次核全时刻往后读资金费，不补升级前的历史资金费（#2030）
+          const legacyFunding =
+            (account.external?.provider === 'okx' || account.external?.provider === 'binance') &&
+            venue.checkedTo !== undefined &&
+            venue.fundingCheckedTo === undefined &&
+            venue.fundingCursor === undefined
+          if (live || legacy || legacyFunding)
             setVenue(account, {
               ...venue,
               ...(live ? { link: 'disconnected' as const, linkAt: at } : {}),
               ...(legacy ? { managedFrom: managedSince(account, venue) } : {}),
+              ...(legacyFunding ? { fundingCheckedTo: venue.checkedTo } : {}),
             })
         }
     })
@@ -1153,6 +1180,8 @@ export function createVenueReports(deps: VenueReportsDeps) {
           .map((order) => ({ clientId: order.by === 'external' ? '' : clientIdOf(order.id), order })),
       },
       checkedTo: account.venue?.checkedTo ?? null,
+      fundingCheckedTo: account.venue?.fundingCheckedTo ?? null,
+      fundingCursor: account.venue?.fundingCursor ?? null,
       baselined: account.venue?.baselined === true,
       unread: isUnread(auditsOf(account.id)[0]),
       booked: keys.filter((key) => ledger.tradeByExec(account.id, ...splitKey(key)) !== null),
@@ -1231,6 +1260,8 @@ export function createVenueReports(deps: VenueReportsDeps) {
       const orders = writeOrders(account, data.orders)
       outcome.orders = orders.written
       outcome.dropped += orders.dropped
+      const cashflows = writeCashflows(account, data.cashflows ?? [])
+      outcome.dropped += cashflows.dropped
       let mismatch = venue.mismatch
       let rejected: ReadonlyMap<string, Message> = new Map()
       let added = 0
@@ -1383,11 +1414,86 @@ export function createVenueReports(deps: VenueReportsDeps) {
     }
   }
 
+  /** 资金流水（资金费等，#2030）：按交易所流水编号在台账内去重，逐条写入以免单条脏数据拖垮整批。 */
+  function writeCashflows(
+    account: Account,
+    reported: readonly ReportedCashflow[],
+  ): { written: number; dropped: number } {
+    if (reported.length === 0) return { written: 0, dropped: 0 }
+    let written = 0
+    let dropped = 0
+    const ordered = [...reported].sort((a, b) => a.time - b.time)
+    for (const item of ordered) {
+      if (!item.dedupeKey || !deps.ensureSpec(item.instrument)) {
+        log.warn(
+          'execution',
+          `跳过资金流水回报（${item.dedupeKey || '无流水号'}，品种 ${item.instrument} 缺少本地合约规格或流水号无效）`,
+        )
+        dropped += 1
+        continue
+      }
+      const result = write({
+        type: 'cashflow.add',
+        account: account.id,
+        cashflows: [
+          {
+            time: item.time,
+            kind: item.kind,
+            currency: item.currency,
+            amount: item.amount,
+            instrument: item.instrument,
+            dedupeKey: item.dedupeKey,
+            ...(item.note ? { note: item.note } : {}),
+          },
+        ],
+      })
+      if (!result.ok) {
+        log.warn('execution', `资金流水回报没写进台账：${messageText(result.message)}`)
+        dropped += 1
+      } else {
+        written += result.added ?? 0
+      }
+    }
+    return { written, dropped }
+  }
+
+  /** 把这一轮资金费同步进度合进 VenueMeta：水位只往前推，cursor 传 null 时清掉断点。 */
+  function applyFundingMeta(
+    venue: VenueMeta,
+    funding: VenueIncrement['funding'],
+  ): { next: VenueMeta; changed: boolean } {
+    if (!funding) return { next: venue, changed: false }
+    let changed = false
+    const next: VenueMeta = { ...venue }
+    if (funding.checkedTo !== undefined && funding.checkedTo > (venue.fundingCheckedTo ?? 0)) {
+      next.fundingCheckedTo = funding.checkedTo
+      changed = true
+    }
+    if (funding.cursor === null) {
+      if (venue.fundingCursor !== undefined) {
+        delete next.fundingCursor
+        changed = true
+      }
+    } else if (funding.cursor !== undefined) {
+      if (JSON.stringify(venue.fundingCursor) !== JSON.stringify(funding.cursor)) {
+        next.fundingCursor = funding.cursor
+        changed = true
+      }
+    }
+    return { next, changed }
+  }
+
   /** 推送来的增量（委托变化、成交）：只写事实，不比持仓（持仓推送与成交推送不同步，每次比会闪）。 */
   function writeUpdate(account: Account, data: VenueIncrement, siblings: Order[]): VenueOutcome {
     const orders = writeOrders(account, data.orders)
     writeAlgos(account, data.algos ?? [])
-    const outcome: VenueOutcome = { ok: true, fills: 0, orders: orders.written, dropped: orders.dropped }
+    const cashflows = writeCashflows(account, data.cashflows ?? [])
+    const outcome: VenueOutcome = {
+      ok: true,
+      fills: 0,
+      orders: orders.written,
+      dropped: orders.dropped + cashflows.dropped,
+    }
     if (!data.hedge) {
       const fills = writeFills(account, data.fills)
       outcome.fills = fills.written
@@ -1397,10 +1503,11 @@ export function createVenueReports(deps: VenueReportsDeps) {
     prune(account)
     const venue = venueOf(account)
     const moved = data.books !== undefined && JSON.stringify(data.books) !== JSON.stringify(venue.positions)
-    if (data.balances || moved) {
+    const fundingNext = applyFundingMeta(venue, data.funding)
+    if (data.balances || moved || fundingNext.changed) {
       const at = deps.now()
       setVenue(account, {
-        ...venue,
+        ...fundingNext.next,
         ...(data.balances ? balancesOf(venue, data.balances, at) : {}),
         ...(moved ? { positions: [...data.books!] } : {}),
       })

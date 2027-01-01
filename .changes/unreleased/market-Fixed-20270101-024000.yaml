@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: '**One selected stock, distinct index lines and one limit-up count on the A-share day board.** Every table now marks only the stock shown in the right rail. The four index lines on the intraday chart each have their own colour, matching the legend. The closing summary and the theme-leader lanes count limit-ups from the same pool, so Beijing-listed stocks are no longer left out of one of them.'
+time: 2027-01-01T02:40:00+08:00

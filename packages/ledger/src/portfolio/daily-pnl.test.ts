@@ -247,10 +247,10 @@ describe('computeDailyPnl：以账户权益为准的唯一今日盈亏与日亏�
           items: [
             {
               ccy: 'BTC',
-              equity: '0.1',
+              equity: '0.0985',
               equityUsd: '9850',
-              cash: '0.1',
-              available: '0.1',
+              cash: '0.0985',
+              available: '0.0985',
               frozen: '0',
             },
           ],
@@ -264,7 +264,7 @@ describe('computeDailyPnl：以账户权益为准的唯一今日盈亏与日亏�
       currentEquity: current,
       snapshots: [snap(DAY, '10000', 'day_roll', 'USD', { source: 'exchange' })],
       cashflows: [],
-      rows: [row('c-btc', '-0.002', 2, { pnlCurrency: 'BTC' })],
+      rows: [row('c-btc', '-0.0015', 2, { pnlCurrency: 'BTC' })],
       positions: [],
       specs,
       prices: new Map(),
@@ -646,7 +646,7 @@ describe('computeDailyPnl：限额不松于分项、缺数保护、币种换算�
     expect(result.dailyLoss.toFixed()).toBe('0')
   })
 
-  it('交易所转账已同步但资金费未同步时，日亏取 max(权益, 分项) 并标 fundingUnsynced；已同步晚起点权益跌 800 计 800', () => {
+  it('转账已同步但资金费未同步时取 max(权益, 分项) 并标 fundingUnsynced；已同步晚起点跌 800 计 800', () => {
     const partialSync = account({
       source: 'live',
       venue: {

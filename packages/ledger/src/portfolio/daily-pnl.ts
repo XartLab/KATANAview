@@ -253,25 +253,26 @@ export function computeDailyPnl(input: DailyPnlInput): DailyPnl {
       (input.now !== undefined && input.now - equityAt > STALE_EQUITY_MS) ||
       (latestActivityTime !== null && equityAt < latestActivityTime))
 
-  const isExchangeAccount = account.venue !== undefined || account.source === 'live' || account.source === 'sim'
+  const venue = account.venue ?? null
+  const isExchangeAccount = venue !== null || account.source === 'live' || account.source === 'sim'
   const syncRefTime = equityAt ?? input.now ?? window.start
   const transfersUnsynced =
     isExchangeAccount &&
     !(
-      account.venue !== undefined &&
-      account.venue.transferCheckedTo !== undefined &&
-      account.venue.transferCheckedTo > 0 &&
-      account.venue.transferCursor === undefined &&
-      account.venue.transferCheckedTo >= syncRefTime - SYNC_WATERMARK_SLACK_MS
+      venue !== null &&
+      venue.transferCheckedTo !== undefined &&
+      venue.transferCheckedTo > 0 &&
+      venue.transferCursor === undefined &&
+      venue.transferCheckedTo >= syncRefTime - SYNC_WATERMARK_SLACK_MS
     )
   const fundingUnsynced =
     isExchangeAccount &&
     !(
-      account.venue !== undefined &&
-      account.venue.fundingCheckedTo !== undefined &&
-      account.venue.fundingCheckedTo > 0 &&
-      account.venue.fundingCursor === undefined &&
-      account.venue.fundingCheckedTo >= syncRefTime - SYNC_WATERMARK_SLACK_MS
+      venue !== null &&
+      venue.fundingCheckedTo !== undefined &&
+      venue.fundingCheckedTo > 0 &&
+      venue.fundingCursor === undefined &&
+      venue.fundingCheckedTo >= syncRefTime - SYNC_WATERMARK_SLACK_MS
     )
 
   // 今日现金流：
@@ -397,11 +398,7 @@ export function computeDailyPnl(input: DailyPnlInput): DailyPnl {
               openFeesPaid = openFeesPaid.plus(feeVal)
             } else if (feeVal.lt(0)) {
               const rebate = feeVal.abs()
-              if (
-                equityAt !== null &&
-                (baseSnap === null || lot.time > baseSnap.snap.time) &&
-                lot.time <= equityAt
-              ) {
+              if (equityAt !== null && (baseSnap === null || lot.time > baseSnap.snap.time) && lot.time <= equityAt) {
                 postBaseOpenFeeRebate = postBaseOpenFeeRebate.plus(rebate)
               }
             }

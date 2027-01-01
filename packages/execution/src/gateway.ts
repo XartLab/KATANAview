@@ -9,6 +9,7 @@ import {
   unrealizedPnl,
   venueReportedEquity,
   type AccountSnapshot,
+  type Cashflow,
   type Clock,
   type DayWindow,
   type EquityReading,
@@ -1319,13 +1320,21 @@ export function createGateway(deps: GatewayDeps) {
       unrealized = unrealized.plus(dec(money.amount))
     }
     const wallet = dec(summary.balance)
+    // derived 权益把台账里已入账的全部流水与成交都算进来了；读数时刻至少不早于它们，避免回放钟尚未前进时把已含入余额的流水排除
+    let at = now
+    for (const flow of ledger.queryAll({ kind: 'cashflows', account: account.id }) as Cashflow[]) {
+      if (flow.deletedAt === null && flow.time > at) at = flow.time
+    }
+    for (const trade of ledger.queryAll({ kind: 'trades', account: account.id }) as Trade[]) {
+      if (trade.deletedAt === null && trade.time > at) at = trade.time
+    }
     return {
       equity: canon(wallet.plus(unrealized)),
       currency: account.currency,
       wallet: canon(wallet),
       unrealized: canon(unrealized),
       source: 'derived',
-      at: now,
+      at,
     }
   }
 

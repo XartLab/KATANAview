@@ -36,12 +36,14 @@ import {
 } from './mapping.ts'
 import { type ExchangeLedgerSink } from '../../account-sink.ts'
 import {
+  CLOCK_SLACK_MS,
   fillsOverlap,
   identityOf,
   incrementOf,
   isHedge,
   reportedAlgo,
   reportedBalances,
+  reportedFundingBill,
   reportedPositions,
   snapshotOf,
   type FillRound,
@@ -58,11 +60,12 @@ import {
 import type { OkxPrivateStream } from './stream.ts'
 import { createOkxDirect } from '../trade/direct.ts'
 import type { OkxTradeRest } from '../trade/rest.ts'
-import type { OkxFillRaw, OkxAlgoPushRaw, OkxOrderRaw, OkxPrivatePush } from './types.ts'
+import type { OkxAlgoPushRaw, OkxBillRaw, OkxFillRaw, OkxOrderRaw, OkxPrivatePush } from './types.ts'
 import type {
   ExchangeIdentity,
   ReportedAlgo,
   ReportedBalances,
+  ReportedCashflow,
   ReportedFill,
   ReportedOrder,
   VenueIncrement,
@@ -796,7 +799,56 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       fills.set(fill.id, fill)
       if (feeMissing(row)) feeUnknown.add(fill.id)
     }
-    return { fills: [...fills.values()], feeUnknown, unreadable, contractUnreadable, readAt, stop, orders }
+    return {
+      fills: [...fills.values()],
+      feeUnknown,
+      unreadable,
+      contractUnreadable,
+      readAt,
+      stop,
+      orders,
+    }
+  }
+
+  /** 读取一轮（最多 FILL_PAGES 页）OKX 资金费账单（type=8），不自行改游标；调用方确认写进台账后再推进断点。 */
+  async function loadFundingBills(
+    rest: OkxPrivateRest,
+    startAfter: string | undefined,
+    begin: number | undefined,
+    alive: () => boolean,
+  ): Promise<{ cashflows: ReportedCashflow[]; capped: boolean; after?: string }> {
+    const found = new Map<string, ReportedCashflow>()
+    let after = startAfter
+    let done = false
+    for (let page = 0; page < FILL_PAGES; page += 1) {
+      const batch: OkxBillRaw[] = await rest.bills({
+        type: '8',
+        limit: FILL_PAGE,
+        ...(after === undefined ? {} : { after }),
+        ...(begin === undefined ? {} : { begin: String(begin) }),
+      })
+      if (!alive()) throw new OkxApiError('stopped', '账户通道已断开', 'other')
+      for (const row of batch) {
+        const mapped = reportedFundingBill(row)
+        if (mapped) found.set(mapped.dedupeKey, mapped)
+        else if (row.type === '8') {
+          const nonZero = [row.balChg, row.posBalChg, row.pnl].some((v) => v !== undefined && Number(v) !== 0)
+          if (nonZero) log(`跳过无法映射的 OKX 资金费账单（billId=${row.billId}，instId=${row.instId}）`)
+        }
+      }
+      const tail = batch.at(-1)
+      if (batch.length < FILL_PAGE || !tail || tail.billId === after) {
+        done = true
+        break
+      }
+      if (begin !== undefined && Number(tail.ts) < begin) {
+        done = true
+        break
+      }
+      after = tail.billId
+    }
+    const cashflows = [...found.values()].sort((a, b) => a.time - b.time)
+    return !done && after !== undefined ? { cashflows, capped: true, after } : { cashflows, capped: false }
   }
 
   /** since 以后下的、已经结束的委托：它们报的成交量拿来核对成交给没给全。 */
@@ -894,6 +946,10 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     let filling = false
     let refill = false
     let wakeFills: () => void = () => {}
+    /** 资金费账单独立于成交和账户连接在后台同步：账单接口失败只退避重试自身，不拖住连上或成交对账（#2030）。 */
+    let fundingSyncing = false
+    let fundingAgain = false
+    let wakeFunding: () => void = () => {}
     /** 定过期初仓位的账户：先连上能交易，成交在后面读。 */
     let baselined = false
     /** 回报因为读不到品种目录积压超限、整份作废过：目录读到了才重新对账，之前一直算没连上。 */
@@ -1012,6 +1068,100 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         filling = false
       }
     }
+    const pauseFunding = (ms: number) =>
+      new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, ms)
+        wakeFunding = () => {
+          clearTimeout(timer)
+          resolve()
+        }
+      })
+
+    /**
+     * 独立同步 OKX 资金费账单（#2030）：
+     * - 每轮最多翻 FILL_PAGES 页，只有本轮流水与断点游标在同一事务落盘后才继续下一页；
+     * - 途中断线或重启不会丢段，fundingCheckedTo 只有整轮翻完后才往前推；
+     * - 账单接口失败只独立退避重试，不影响账户连接状态和成交 / 仓位同步。
+     */
+    async function syncFunding() {
+      const config = state.config
+      if (!ledgerSink || !config) return
+      if (fundingSyncing) {
+        fundingAgain = true
+        wakeFunding()
+        return
+      }
+      fundingSyncing = true
+      const identity = identityOf(config.uid, activeEnv)
+      const hedge = isHedge(config)
+      let failed = 0
+      try {
+        while (alive() && link === 'live') {
+          fundingAgain = false
+          const connection = connections
+          try {
+            const known = await ledgerSink.fillsState(identity)
+            if (!alive() || link !== 'live') return
+            if (connection !== connections) continue
+            if (!known) {
+              if (reports.length === 0) return
+              await pauseFunding(retryMs(failed++))
+              continue
+            }
+            const cursor = known.fundingCursor
+            // 上次资金费同步水位（旧账户首次升级回退到 checkedTo）往回多读 CLOCK_SLACK_MS（30 秒）：
+            // 30 秒与 OKX 50102 时钟容差一致（见 ledger-sink.ts CLOCK_SLACK_MS），覆盖钟差与结算落账边界；
+            // 重叠区间由台账按 okx:bill:<billId> 去重。
+            const watermark = known.fundingCheckedTo ?? known.checkedTo
+            const targetTo = cursor ? cursor.targetTo : Math.max(1, now() - CLOCK_SLACK_MS)
+            const begin = cursor
+              ? cursor.begin
+              : watermark && watermark > 0
+                ? Math.max(0, watermark - CLOCK_SLACK_MS)
+                : undefined
+            const round = await loadFundingBills(rest, cursor?.after, begin, alive)
+            if (!alive() || link !== 'live') return
+            // 读的途中断过线：本轮作废、不写也不推游标，等新连接从上次已落盘断点续翻。
+            if (connection !== connections) continue
+            failed = 0
+            const funding: VenueIncrement['funding'] = round.capped
+              ? { cursor: { after: round.after!, ...(begin === undefined ? {} : { begin }), targetTo } }
+              : { checkedTo: targetTo, cursor: null }
+            ledgerSink.update(identity, {
+              orders: [],
+              fills: [],
+              cashflows: round.cashflows,
+              funding,
+              hedge,
+              balances: null,
+            })
+            // 确认本轮流水与断点 / 水位已经写进台账，再决定继续翻页还是结束。
+            const committed = await ledgerSink.fillsState(identity)
+            if (!alive() || link !== 'live') return
+            if (connection !== connections) continue
+            if (!committed) return
+            if (round.capped) {
+              if (committed.fundingCursor?.after !== round.after) await pauseFunding(retryMs(failed++))
+              continue
+            }
+            if (committed.fundingCursor !== null || (committed.fundingCheckedTo ?? 0) < targetTo) {
+              await pauseFunding(retryMs(failed++))
+              continue
+            }
+            if (fundingAgain) continue
+            return
+          } catch (error) {
+            if (!alive()) return
+            if (error instanceof OkxApiError && error.kind === 'auth') return reject(error.message)
+            log(`读 OKX 资金费账单失败，稍后再读：${error instanceof Error ? error.message : String(error)}`)
+            await pauseFunding(retryMs(failed++))
+          }
+        }
+      } finally {
+        fundingSyncing = false
+      }
+    }
+
     reread = () => void readFills({ wait: retryMs(0) })
     resyncNow = () => void reconcile()
 
@@ -1059,6 +1209,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
           broadcastStatus()
           notify()
           void readFills({ onlyIfUnread: round !== 'unread' })
+          void syncFunding()
         } while (again && alive())
       } catch (error) {
         fail(error)
@@ -1077,6 +1228,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       }
       streamUp = false
       clearTimeout(retry)
+      wakeFunding()
       if (link !== 'rejected')
         setLink(
           'down',
@@ -1100,6 +1252,12 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       }
       // 条件单自己结束了（#1702）：不进账户状态（它不是普通委托），直接报给台账
       if (push.kind === 'algo') return reportAlgos(push.data)
+      // balance_and_position 的 funding_fee 推送：在线状态下立即触发一次资金费账单补读（#2030）
+      if (push.kind === 'funding') {
+        if (link === 'live' && !loading) void syncFunding()
+        else fundingAgain = true
+        return
+      }
       // 还没读完全量（或断着）：先排着，读完按更新时间合进去。
       if (link !== 'live' || loading) {
         buffered.push(push)
@@ -1118,6 +1276,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     stopSession = () => {
       clearTimeout(retry)
       wakeFills()
+      wakeFunding()
       stream.close()
       rest.close?.()
     }

@@ -356,7 +356,8 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
     return count
   }
 
-  const privateArg = (channel: string) => (channel === 'account' ? { channel } : { channel, instType: 'ANY' })
+  const privateArg = (channel: string) =>
+    channel === 'account' || channel === 'balance_and_position' ? { channel } : { channel, instType: 'ANY' }
   const privateKey = (channel: string) => `private:${channel}`
 
   /** 往这个账户里登录过且订阅了这个私有频道的连接推一条。 */

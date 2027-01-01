@@ -2,15 +2,19 @@
 // Parallel gate runner for typecheck, static lints, and fast local dev verification.
 // Runs independent workspace typechecks and static checks concurrently with a bounded
 // worker pool and prints a per-task wall-clock leaderboard to expose bottlenecks.
+// Supports --changed [--base=origin/main] to filter workspace targets via changed-scopes.mjs.
 // Usage:
-//   node scripts/run-parallel-gates.mjs --group=typecheck [--concurrency=8] [--fail-fast]
-//   node scripts/run-parallel-gates.mjs --group=typecheck-tsc
+//   node scripts/run-parallel-gates.mjs --group=typecheck [--concurrency=8] [--fail-fast] [--changed]
+//   node scripts/run-parallel-gates.mjs --group=typecheck-tsc [--changed]
 //   node scripts/run-parallel-gates.mjs --group=lint
 //   node scripts/run-parallel-gates.mjs --group=dev
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { availableParallelism } from 'node:os'
 import { fileURLToPath } from 'node:url'
+import { affectedPackages, loadWorkspaceGraph } from './ci/changed-scopes.mjs'
 import { pnpmCommand } from './quick-related.mjs'
+
+const REPO = fileURLToPath(new URL('../', import.meta.url))
 
 export const TSCONFIG_TARGETS = [
   ['root', 'tsconfig.json'],
@@ -56,18 +60,35 @@ export const TSC_FILTER_TARGETS = [
   ['desktop', '@katanaview/desktop'],
 ]
 
-export function buildTasks(group, pnpm) {
+export function filterTsconfigTargets(targets, scope) {
+  if (!scope || scope.all) return targets
+  const pkgSet = new Set(scope.packages)
+  return targets.filter(([name]) => {
+    if (name === 'root') return scope.includeRoot
+    if (name === 'order-lab') return scope.includeScripts
+    return pkgSet.has(name)
+  })
+}
+
+export function filterTscTargets(targets, scope) {
+  if (!scope || scope.all) return targets
+  const pkgSet = new Set(scope.packages)
+  return targets.filter(([name]) => pkgSet.has(name))
+}
+
+export function buildTasks(group, pnpm, scope = null) {
   const viaPnpm = (...args) => ({ cmd: pnpm[0], args: [...pnpm.slice(1), ...args] })
   if (group === 'typecheck') {
-    return TSCONFIG_TARGETS.map(([name, cfg]) => ({
+    return filterTsconfigTargets(TSCONFIG_TARGETS, scope).map(([name, cfg]) => ({
       name: `tsrs:${name}`,
       ...viaPnpm('exec', 'tsrs', '-p', cfg),
     }))
   }
   if (group === 'typecheck-tsc') {
+    const includeRoot = !scope || scope.all || scope.includeRoot
     return [
-      { name: 'tsc:root', ...viaPnpm('exec', 'tsc', '-p', 'tsconfig.json') },
-      ...TSC_FILTER_TARGETS.map(([name, pkg]) => ({
+      ...(includeRoot ? [{ name: 'tsc:root', ...viaPnpm('exec', 'tsc', '-p', 'tsconfig.json') }] : []),
+      ...filterTscTargets(TSC_FILTER_TARGETS, scope).map(([name, pkg]) => ({
         name: `tsc:${name}`,
         ...viaPnpm('--filter', pkg, 'typecheck'),
       })),
@@ -102,6 +123,8 @@ export function parseCli(argv) {
   let group = 'typecheck'
   let concurrency = Math.max(2, Math.min(availableParallelism(), 8))
   let failFast = false
+  let changed = false
+  let base = 'origin/main'
   for (const arg of argv) {
     if (arg.startsWith('--group=')) group = arg.slice('--group='.length)
     else if (arg.startsWith('--concurrency=')) {
@@ -112,9 +135,38 @@ export function parseCli(argv) {
       concurrency = parsed
     } else if (arg === '--fail-fast') {
       failFast = true
+    } else if (arg === '--changed') {
+      changed = true
+    } else if (arg.startsWith('--base=')) {
+      base = arg.slice('--base='.length)
     }
   }
-  return { group, concurrency, failFast }
+  return { group, concurrency, failFast, changed, base }
+}
+
+function resolveChangedScope(base) {
+  const graph = loadWorkspaceGraph(REPO)
+  const mergeBase = spawnSync('git', ['merge-base', 'HEAD', base], { encoding: 'utf8', cwd: REPO })
+  if (mergeBase.status !== 0) {
+    console.warn(`[parallel-gates] git merge-base HEAD ${base} failed; falling back to all targets`)
+    return { all: true, packages: [...graph.dirs], includeRoot: true, includeScripts: true }
+  }
+  const diff = spawnSync('git', ['-c', 'core.quotepath=false', 'diff', '--name-only', mergeBase.stdout.trim()], {
+    encoding: 'utf8',
+    cwd: REPO,
+    maxBuffer: 64 * 1024 * 1024,
+  })
+  const untracked = spawnSync('git', ['-c', 'core.quotepath=false', 'ls-files', '--others', '--exclude-standard'], {
+    encoding: 'utf8',
+    cwd: REPO,
+    maxBuffer: 64 * 1024 * 1024,
+  })
+  if (diff.status !== 0 || untracked.status !== 0) {
+    console.warn('[parallel-gates] git diff failed; falling back to all targets')
+    return { all: true, packages: [...graph.dirs], includeRoot: true, includeScripts: true }
+  }
+  const files = [...diff.stdout.split('\n'), ...untracked.stdout.split('\n')].map((f) => f.trim()).filter(Boolean)
+  return affectedPackages([...new Set(files)], graph)
 }
 
 function runTask(task) {
@@ -167,17 +219,22 @@ export async function runPool(tasks, concurrency, failFast = false) {
 }
 
 async function main() {
-  const { group, concurrency, failFast } = parseCli(process.argv.slice(2))
+  const { group, concurrency, failFast, changed, base } = parseCli(process.argv.slice(2))
   const pnpm = pnpmCommand(process.env, process.platform, process.execPath)
   if (!pnpm) {
     console.error('Run via `pnpm` on Windows so npm_execpath resolves pnpm without a shell.')
     process.exit(2)
   }
-  const tasks = buildTasks(group, pnpm)
+  const scope = changed && (group === 'typecheck' || group === 'typecheck-tsc') ? resolveChangedScope(base) : null
+  const tasks = buildTasks(group, pnpm, scope)
+  if (tasks.length === 0) {
+    console.log(`[parallel-gates] group=${group} changed=true tasks=0 (no affected targets)`)
+    return
+  }
   const wallStart = Date.now()
-  console.log(
-    `[parallel-gates] group=${group} tasks=${tasks.length} concurrency=${Math.min(concurrency, tasks.length)}`,
-  )
+  const scopeNote = changed ? ` changed=true base=${base}` : ''
+  const poolSize = Math.min(concurrency, tasks.length)
+  console.log(`[parallel-gates] group=${group} tasks=${tasks.length} concurrency=${poolSize}${scopeNote}`)
   const results = await runPool(tasks, concurrency, failFast)
   const wallMs = Date.now() - wallStart
   const sumMs = results.reduce((acc, r) => acc + r.ms, 0)

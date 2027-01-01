@@ -263,3 +263,161 @@ pub unsafe extern "C" fn pine_session_stats(
     std::mem::forget(out);
     pointer
 }
+
+#[cfg(test)]
+mod pine_studio {
+    pub mod library {
+        pub mod registry {
+            use crate::pine::compiler::LibraryResolver;
+
+            pub struct LibraryRegistry;
+
+            impl LibraryResolver for LibraryRegistry {
+                fn source_for_library(&self, _path: &str) -> Option<String> {
+                    None
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod host {
+    pub mod pine {
+        use std::collections::HashMap;
+
+        use crate::model::Kline;
+        use crate::pine::compiler::program::{InputValue, SymbolInfo, VisualOutput};
+        use crate::pine::compiler::{self, NoLibraries};
+        use crate::pine::runtime::session::{RunError, Session};
+        use crate::pine::syntax::token::{Diagnostic, DiagnosticCategory, Limits, SourceRange};
+
+        pub fn run_script_checked(
+            source: &str,
+            bars: &[Kline],
+            symbol: &SymbolInfo,
+            inputs: &HashMap<String, InputValue>,
+        ) -> (VisualOutput, Option<Diagnostic>) {
+            let limits = Limits::default();
+            let program = compiler::compile(source, limits, &NoLibraries);
+            if !program.is_valid() {
+                let first = program.diagnostics.into_iter().next();
+                return (VisualOutput::default(), first);
+            }
+            let mut session = Session::new(
+                program,
+                inputs.clone(),
+                limits,
+                None,
+                symbol.clone(),
+                None,
+                None,
+            );
+            let failure = match session.load_history(bars, false, None) {
+                Ok(_) => None,
+                Err(RunError::Script(diag)) => Some(diag),
+                Err(RunError::Rejection) => Some(Diagnostic::error(
+                    "PINE_HOST_REJECTION",
+                    DiagnosticCategory::Runtime,
+                    "The bars repeat or are out of order.",
+                    SourceRange::default(),
+                )),
+            };
+            (session.output(), failure)
+        }
+    }
+}
+
+#[cfg(test)]
+mod ui {
+    pub mod pine {
+        pub mod report {
+            use crate::model::ChartKind;
+
+            pub fn synthetic_fill_notice(chart: ChartKind) -> Option<String> {
+                let label = match chart {
+                    ChartKind::Standard => return None,
+                    ChartKind::HeikinAshi => "Heikin Ashi",
+                    ChartKind::Renko => "Renko",
+                    ChartKind::Kagi => "Kagi",
+                    ChartKind::LineBreak => "Line Break",
+                    ChartKind::PointAndFigure => "Point & Figure",
+                    ChartKind::Range => "Range",
+                };
+                Some(format!(
+                    "Strategy fills on {label} charts are simulated at constructed prices."
+                ))
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod regression_tests {
+    use super::*;
+    use crate::model::alert::message::{AlertMessageContext, render};
+
+    #[test]
+    fn alert_message_renders_tradingview_placeholders_and_keeps_unknowns() {
+        let ctx = AlertMessageContext {
+            ticker: Some("BTCUSDT".into()),
+            exchange: Some("BINANCE".into()),
+            interval: Some("60".into()),
+            open: Some(100.0),
+            high: Some(105.5),
+            low: Some(99.25),
+            close: Some(104.5),
+            volume: Some(1234.0),
+            time_ms: Some(1_704_067_200_000), // 2024-01-01T00:00:00Z
+            now_ms: 1_704_070_800_000,        // 2024-01-01T01:00:00Z
+        };
+        let rendered = render(
+            "{{exchange}}:{{ticker}} {{interval}} O={{open}} H={{high}} L={{low}} C={{close}} V={{volume}} T={{time}} N={{timenow}} {{unknown}}",
+            &ctx,
+        );
+        assert_eq!(
+            rendered,
+            "BINANCE:BTCUSDT 60 O=100 H=105.5 L=99.25 C=104.5 V=1234 T=2024-01-01T00:00:00Z N=2024-01-01T01:00:00Z {{unknown}}"
+        );
+    }
+
+    #[test]
+    fn ta_macd_respects_custom_lengths_and_matches_ema_formula() {
+        let mut bars = Vec::with_capacity(200 * 6);
+        for i in 0..200 {
+            let t = i as f64;
+            let close = 100.0 + (t * 0.17).sin() * 8.0 + t * 0.08;
+            bars.extend_from_slice(&[
+                (1_700_000_000_000i64 + i * 60_000) as f64,
+                close - 0.3,
+                close + 1.0,
+                close - 1.0,
+                close,
+                500.0,
+            ]);
+        }
+        let script = r#"//@version=6
+indicator("MACD lengths")
+[m_def, _, _] = ta.macd(close, 12, 26, 9)
+[m_custom, s_custom, h_custom] = ta.macd(close, 5, 35, 5)
+ref_m = ta.ema(close, 5) - ta.ema(close, 35)
+ref_s = ta.ema(ref_m, 5)
+plot(m_def)
+plot(m_custom)
+plot(ref_m)
+plot(s_custom)
+plot(ref_s)
+plot(h_custom)
+"#;
+        let raw = run_json(script, "BINANCE:BTCUSDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "");
+        let v: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        assert_eq!(v["ok"], true, "{raw}");
+        let plots = v["plots"].as_array().unwrap();
+        let last = |idx: usize| plots[idx]["values"].as_array().unwrap().last().and_then(|x| x.as_f64()).unwrap();
+        let (m_def, m_custom, ref_m, s_custom, ref_s, h_custom) = (last(0), last(1), last(2), last(3), last(4), last(5));
+        assert!((m_custom - ref_m).abs() < 1e-9, "line mismatch: {m_custom} vs {ref_m}");
+        assert!((s_custom - ref_s).abs() < 1e-9, "signal mismatch: {s_custom} vs {ref_s}");
+        assert!((h_custom - (m_custom - s_custom)).abs() < 1e-9, "hist mismatch");
+        assert!((m_def - m_custom).abs() > 1e-3, "custom lengths ignored: {m_def} vs {m_custom}");
+    }
+}

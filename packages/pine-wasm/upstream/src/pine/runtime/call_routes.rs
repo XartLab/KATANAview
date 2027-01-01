@@ -127,6 +127,13 @@ impl Session {
             let [fast, slow, signal] = lengths;
             return Ok(ta::evaluate_macd(&source, fast, slow, signal, state));
         }
+        if matches!(name, "ta.stdev" | "ta.variance") {
+            let [source, length_val, biased] =
+                self.ta_args(arguments, ["source", "length", "biased"], context)?;
+            let length = length_val.int_value().unwrap_or(0);
+            let state = self.working.ta_states.entry(key).or_default();
+            return Ok(ta::evaluate(name, &source, &biased, length, state));
+        }
         let [source, second] = if let Some(field) = default_source
             && arguments.len() == 1
             && arguments[0].name.as_deref() != Some("source")
@@ -303,8 +310,18 @@ impl Session {
             return Ok(ta::evaluate_fixnan(&source, state));
         }
         if name == "ta.tr" {
-            // `ta.tr(handle_na)` reads like the `ta.tr` variable.
-            return Ok(self.market("ta.tr", context).unwrap_or(RuntimeValue::Na));
+            let [handle_na] = self.ta_args(arguments, ["handle_na"], context)?;
+            let previous_close = self
+                .working
+                .histories
+                .get("close")
+                .and_then(|closes| closes.last())
+                .and_then(RuntimeValue::number);
+            return Ok(match (previous_close, handle_na.bool()) {
+                (Some(prev), _) => RuntimeValue::Float(ta::true_range(&context.bar, Some(prev))),
+                (None, Some(true)) => RuntimeValue::Float(ta::true_range(&context.bar, None)),
+                (None, _) => RuntimeValue::Na,
+            });
         }
         if name == "runtime.error" {
             let message = self.arg_value(arguments, 0, Some("message"), context)?;
@@ -344,9 +361,9 @@ impl Session {
         if name == "ta.dmi" {
             let [di, smoothing] = self.ta_args(arguments, ["diLength", "adxSmoothing"], context)?;
             let key = self.site_key(site, context);
+            let state = self.working.ta_states.entry(key).or_default();
             return Ok(ta::evaluate_dmi(
-                &mut self.working.ta_states,
-                key,
+                state,
                 &context.bar,
                 di.int_value().unwrap_or(0),
                 smoothing.int_value().unwrap_or(0),

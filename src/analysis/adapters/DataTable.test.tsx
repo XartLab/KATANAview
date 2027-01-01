@@ -7,7 +7,7 @@ import { i18n } from '../../i18n/i18n'
 import type { TableColumn } from '../table-rows'
 import { FULL_CHIPS, type ChipFit } from './cn-columns'
 import { columnPriorities, DataTable, fitChips, stillListed } from './DataTable'
-import { BoardFocusContext, BoardRelatedContext } from './board-focus'
+import { BoardFocusContext, BoardRelatedContext, BoardStockContext } from './board-focus'
 
 const render = (node: ReactNode) =>
   renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>).replaceAll('<!-- -->', '')
@@ -252,6 +252,40 @@ describe('联动组当前的那一行（#2661）', () => {
     expect(html.match(/is-opened/g)).toHaveLength(1)
     expect(html.slice(html.indexOf('is-opened'))).toContain('上证指数')
     expect(html.slice(html.indexOf('is-opened'), html.indexOf('创业板指'))).toContain('上证指数')
+  })
+})
+
+describe('看板里只有一只「当前选中」', () => {
+  const two = [
+    { ...rows[0], name: '天融信', symbol: '002212.XSHE' },
+    { ...rows[0], name: '三六零', symbol: '601360.XSHG' },
+  ]
+  const draw = (stock: string | null) =>
+    render(
+      <BoardStockContext value={stock}>
+        <DataTable
+          columns={columns}
+          sections={[{ key: 's', rows: two }]}
+          containerWidth={4000}
+          onRow={() => {}}
+          symbolOf={(row) => String(row.symbol)}
+        />
+      </BoardStockContext>,
+    )
+
+  it('跟右栏那只走；右栏的票不在表里、右栏关着，就一行都不标', () => {
+    const html = draw('601360.XSHG')
+    expect(html.match(/is-opened/g)).toHaveLength(1)
+    expect(html.slice(html.indexOf('is-opened'))).toContain('三六零')
+    expect(html.slice(html.indexOf('is-opened'))).not.toContain('天融信')
+    for (const other of ['600519.XSHG', '']) {
+      expect(draw(other)).not.toContain('is-opened')
+      expect(draw(other)).toContain('data-follow')
+    }
+  })
+
+  it('不在带右栏的看板里照旧', () => {
+    expect(draw(null)).not.toContain('data-follow')
   })
 })
 

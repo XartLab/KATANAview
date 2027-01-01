@@ -2442,6 +2442,7 @@ msgid "ledger.import.added"
 msgstr "{pending}Added {added, plural, one {# trade} other {# trades}}{skipped}{conflicts}"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions/cashflows.ts
 #: packages/ledger/src/actions/orders.ts
 msgid "ledger.cashflow.added"
 msgstr "{pending}Added {length, plural, one {# entry} other {# entries}}"
@@ -6029,6 +6030,7 @@ msgid "一棒一般 {0} 分"
 msgstr "usually {0} min each"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions/cashflows.ts
 #: packages/ledger/src/actions/orders.ts
 msgid "ledger.cashflow.tooMany"
 msgstr "At most {MAX_ROWS} records at a time"
@@ -9150,6 +9152,7 @@ msgid "全部恢复默认"
 msgstr "Reset all"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions/cashflows.ts
 #: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.allDuplicate"
 msgstr "All are duplicates; nothing was added"
@@ -23180,6 +23183,7 @@ msgstr "Loading…"
 #: src/analysis/ladder-replay-catalog.tsx
 #: src/analysis/money-shift-catalog.tsx
 #: src/analysis/next-seal-catalog.tsx
+#: src/analysis/table-rows.ts
 msgid "正在读取"
 msgstr "Loading"
 
@@ -24127,7 +24131,10 @@ msgstr "The limit was not changed: the local service did not answer."
 msgid "没有数"
 msgstr "No data"
 
+#: src/analysis/adapters/DistributionChart.tsx
 #: src/analysis/adapters/MarketHeat.tsx
+#: src/analysis/adapters/PulseView.tsx
+#: src/ui/ReasonText.tsx
 msgid "没有数据"
 msgstr "No data"
 
@@ -24269,6 +24276,7 @@ msgid "execution.invalid.noProtection"
 msgstr "No take-profit or stop-loss to set"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions/cashflows.ts
 #: packages/ledger/src/actions/orders.ts
 #: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.fail.noRecords"
@@ -24363,6 +24371,7 @@ msgstr "No such account"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/account-dispatch.ts
+#: packages/ledger/src/actions/cashflows.ts
 #: packages/ledger/src/actions/orders.ts
 #: packages/ledger/src/actions/provenance-crud.ts
 #: packages/ledger/src/actions/trades.ts
@@ -25453,9 +25462,19 @@ msgstr "Clear trades"
 msgid "hotkey.dom.clearChanges.name"
 msgstr "Clear order changes"
 
+#: src/analysis/adapters/FormulaRail.tsx
+#: src/analysis/adapters/LimitDeskView.tsx
+#: src/analysis/adapters/ReminderListView.tsx
+#: src/panels/CatalogItems.tsx
+#: src/shell/connections/ProviderPicker.tsx
 #: src/shell/menus/QuickSearch.tsx
 #: src/shell/menus/SymbolSearch.tsx
+#: src/shell/settings/AppSettingsDialog.tsx
+#: src/shell/settings/HotkeySettingsPage.tsx
+#: src/shell/settings/TimeZoneSettingsPage.tsx
+#: src/shell/settings/TranslationsSettingsPage.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
+#: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "清空搜索"
 msgstr "Clear search"
 
@@ -27191,6 +27210,7 @@ msgid "第 {0} 页"
 msgstr "Page {0}"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions/cashflows.ts
 #: packages/ledger/src/actions/orders.ts
 #: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.where.recordNo"

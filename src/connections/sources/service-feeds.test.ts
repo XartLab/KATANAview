@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { CAPABILITY_IDS, type SourceInfo } from '@katanaview/market/wire/protocol'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { LocalServiceMonitor, LocalServiceState, ServiceEndpoint } from '../service/local-service'
 import { applyServiceMessage, startServiceFeeds, type ServiceFeeds, type ServiceMessage } from './service-feeds'
 import { serviceLink, serviceSources } from './service-sources'
@@ -135,5 +135,27 @@ describe('Worker 收到 {type:service}', () => {
     applyServiceMessage({ type: 'service', endpoint: null, sources: [] })
     expect(serviceSources.get('service:sim')).toBeNull()
     expect(serviceLink.state().status).toBe('idle')
+  })
+
+  it('清单在路上：服务在查或连上了而清单没到才算；到了、服务不在、停了都不算', async () => {
+    vi.resetModules()
+    const fresh = await import('./service-feeds')
+    const { serviceSources: sources } = await import('./service-sources')
+    expect(fresh.sourcesArriving()).toBe(false)
+    const world = fakeMonitor()
+    const running = fresh.startServiceFeeds(world.monitor)
+    world.become({ status: 'checking' })
+    expect(fresh.sourcesArriving()).toBe(true)
+    world.become({ status: 'absent' })
+    expect(fresh.sourcesArriving()).toBe(false)
+    world.become({ status: 'connected', version: '1', latencyMs: 5 }, A)
+    expect(fresh.sourcesArriving()).toBe(true)
+    const heard = vi.fn()
+    const stop = fresh.subscribeSourcesArriving(heard)
+    sources.set([])
+    expect(heard).toHaveBeenCalled()
+    expect(fresh.sourcesArriving()).toBe(false)
+    stop()
+    running.stop()
   })
 })

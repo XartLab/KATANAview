@@ -94,7 +94,12 @@ export function MarketHeat({
     })
     return { items, byCode }
   }, [rows, nameField, sizes, colors, group])
-  if (rows.length === 0) return <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
+  if (rows.length === 0)
+    return (
+      <p className="kc-an-table-reason">
+        <ReasonText reason={reason} />
+      </p>
+    )
   const percent = (value: number) => formatValue(value / 100, 'percent').text
   // 看板小格里几百个板块挤成碎块，一个名字都写不下：只画最大的几十个，格子放大就画得多。
   const fits = inBoard

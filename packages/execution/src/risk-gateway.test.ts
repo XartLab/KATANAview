@@ -688,7 +688,7 @@ describe('限额永远不能比分项算法松：五种缺数场景与过夜断�
     expect(view.evaluation.pnl.missing).toContain('fundingUnsynced')
   })
 
-  it('情形 5（没亏、转出 1000 且转账未同步）：限额按分项算为 0 不误锁，标明 transfersUnsynced，权益仅作展示', async () => {
+  it('情形 5（没亏、转出 1000 且转账未同步）：限额按分项算为 0 不误锁，标 transfersUnsynced', async () => {
     const env = await setupExchange(T0 + 10_000)
     env.gateway.reports.snapshot(OKX_LIVE, {
       orders: [],
@@ -715,7 +715,7 @@ describe('限额永远不能比分项算法松：五种缺数场景与过夜断�
     expect(env.gateway.place(env.buyOne(), 'ui')).toMatchObject({ ok: true })
   })
 
-  it('断线过夜：昨天中午的权益不能在次日 00:00:30 存成今日 0 点起点；重连后 10800 亏到 10000 须按 800 越限', async () => {
+  it('断线过夜：昨天权益不能存成今日 0 点起点；次日重连后 10800 亏到 10000 按 800 越限', async () => {
     const YESTERDAY = T0 - 24 * HOUR
     const env = await setupExchange(YESTERDAY + 12 * HOUR)
     env.gateway.reports.snapshot(OKX_LIVE, {

@@ -16,13 +16,19 @@ import type { PackageMessage } from '../../../i18n/translate-message'
 // 柱每个 UTC 日开头断开（图表包决策记录 0011），所以按整天取：先建今天（从 0 点到现在），出图，再一天一天往前补到「加载天数」
 // （照 ATAS 每个周期的默认加载天数）。今天的柱要从 0 点算起，没法先出最近的几根；建的时候报进度。
 // 数据源自己存着逐笔的（getTradeCoverage、getTradeBars，#1786）走两条快路：
-// - 时间柱：柱由数据源从存着的逐笔建好直接给，一天几百万笔不用拉过来；还在往回补的那一段先出已有的，每隔几秒要一次新补上的，接在左边。
+// - 时间柱：柱由数据源从存着的逐笔建好直接给，一天几百万笔不用拉过来；按「加载天数 × 24 小时」滚动回溯（对齐到柱起点，跨 UTC 零点不留白），
+//   还在往回补的那一段先出已有的，每隔几秒要一次新补上的，接在左边。
 // - 别的柱：要从 0 点算起才准，存着的还没补到 0 点就先从补到的那一刻建起来出图，补全了再整份重建。
 // 补到哪儿、哪一段没有，用 coverage 事件说出来：缺了成交的那几根不画，缺口前那一根标上 gapAfter，图上画断开，也不装作连续。
 // 数据源断线重连后实时成交马上接着来，断着的那一段由它的存档去补（OKX 适配器）：补上以后这边整份重建。
 // 先订实时再取历史：取历史期间到的实时成交先排着，今天建完再接上，按「历史取到的最后一毫秒 + 那一毫秒的成交 id」去重。
 
 export const DAY = 86_400_000
+/** time 所在那一根时间柱的起点（按每个 UTC 日 0 点对齐，同 trade-archive.ts / tradeBars）。 */
+const barStart = (time: number, ms: number) => {
+  const day = Math.floor(time / DAY) * DAY
+  return day + Math.floor((time - day) / ms) * ms
+}
 /**
  * 取逐笔的时间窗（#347）：先取一分钟，之后按取到的笔数调整，目标每窗约 WINDOW_TARGET 笔，最宽一小时、一次最多放宽到四倍；
  * 一个窗里的成交撞上上限（可能被截掉了一段）就把窗减半重取。上一窗还在等的时候下一窗已经发出去（流水线）。
@@ -308,11 +314,19 @@ function openOnce(
   const lost: { from: number; to: number }[] = []
   /** 中间正在补的一段：跳过它先画更早的，补上以后整份重建。最多记离现在最近的一段（数据源也是先补它）。 */
   let hole: { from: number; to: number } | null = null
-  const report = (from: number | null, found: Pick<TradeCoverage, 'rest' | 'gaps'>) => {
-    for (const gap of found.gaps)
-      if (gap.lost && !lost.some((known) => known.from === gap.from && known.to === gap.to))
-        lost.push({ from: gap.from, to: gap.to })
-    lost.sort((a, b) => a.from - b.from)
+  const report = (from: number | null, found: Pick<TradeCoverage, 'rest' | 'gaps' | 'lost'>) => {
+    for (const gap of found.gaps) if (gap.lost) lost.push({ from: gap.from, to: gap.to })
+    if (found.rest === 'lost' && found.lost) lost.push({ from: found.lost.from, to: found.lost.to })
+    lost.sort((a, b) => a.from - b.from || a.to - b.to)
+    const merged: { from: number; to: number }[] = []
+    for (const item of lost) {
+      const prev = merged.at(-1)
+      if (prev && (item.from < prev.to || (item.from === prev.to && item.from === item.to))) {
+        if (item.to > prev.to) prev.to = item.to
+      } else merged.push({ from: item.from, to: item.to })
+    }
+    lost.length = 0
+    lost.push(...merged)
     emit({
       type: 'coverage',
       coverage: {
@@ -375,7 +389,7 @@ function openOnce(
       // 更早的（今天还没有成交，没认出来）这一段从逐笔重建。
       if (to === undefined) return null
       const older = tradeBars(rule, tickSize, { inferSide })
-      await load(older, Math.max(1, Math.round((start - from) / DAY)), got.from, to)
+      await load(older, Math.max(1, Math.ceil((start - from) / DAY)), got.from, to)
       return { ...got, bars: [...older.bars] }
     }
     const first = await ask(start)
@@ -388,9 +402,10 @@ function openOnce(
     let shownBars = first.bars.length
     let found: TradeCoverage = first
     /** 从现在往回不缺的到哪儿（跳过一段以后就停在那一段上面）；现在这一根都还不全就是 null。 */
-    let contiguous = first.bars.length === 0 && first.rest === 'filling' ? null : shown
+    let contiguous = first.bars.length === 0 && (first.rest === 'filling' || first.from > end) ? null : shown
     report(contiguous, found)
-    const floor = start - (options.days - 1) * DAY
+    // 按加载天数 × 24 小时滚动回溯（对齐到柱边界）：UTC 换日后今天只有几分钟或 0 根柱时，昨天存着的柱照样画出来（#3769）。
+    const floor = barStart(end - options.days * DAY, ms)
     /** 还没出的那一段的末尾（不含）；一次最多要一个 UTC 日。 */
     let head = found.rest === 'complete' ? start : first.from
     /** 从这一刻起补全了就整份重建：跳过了一段，或者现在这一根还缺开头（刚开始录、刚断过，1 小时的柱要补几分钟）。 */
@@ -398,7 +413,10 @@ function openOnce(
     /** 还没出的那一段和已经出的之间缺着：出的时候在最后一根上标出来。 */
     let broken = false
     if (first.bars.length === 0 && found.rest === 'filling') {
-      since = head = start + Math.floor((env.now() - start) / ms) * ms
+      const current = barStart(env.now(), ms)
+      const serverBar = Math.max(start, barStart(first.from - 1, ms))
+      head = Math.max(current, serverBar)
+      since = Math.min(current, serverBar)
     }
     const healed = async (): Promise<boolean> => {
       if (since === null) return false
@@ -409,11 +427,12 @@ function openOnce(
       const gap: TradeCoverage['gaps'][number] | undefined =
         found.rest === 'filling' ? found.gaps.filter((each) => !each.lost && each.to <= shown).at(-1) : undefined
       if (gap) {
-        hole ??= { from: gap.from, to: gap.to }
-        since ??= gap.from
+        if (!hole) hole = { from: gap.from, to: gap.to }
+        else if (gap.to >= hole.from - 1 && gap.from <= hole.to + 1)
+          hole = { from: Math.min(hole.from, gap.from), to: Math.max(hole.to, gap.to) }
+        since = since === null ? gap.from : Math.min(since, gap.from)
         report(contiguous, found)
-        const day = Math.floor(gap.from / DAY) * DAY
-        const before = day + Math.floor((gap.from - day) / ms) * ms
+        const before = barStart(gap.from, ms)
         // 相等是只缺现在这一根里的一截：它前面的照样接着取。
         if (before > head) break
         head = before
@@ -428,15 +447,14 @@ function openOnce(
       } else if (found.rest === 'end') break
       else if (found.rest === 'lost' && found.lost) {
         // 跳过补不回来的那一段：缺口两头的柱都不全，从缺口前面最后一根整的接着。
-        const day = Math.floor(found.lost.from / DAY) * DAY
-        const before = day + Math.floor((found.lost.from - day) / ms) * ms
-        if (before >= head) break
+        const before = barStart(found.lost.from, ms)
+        if (before > head || (before === head && found !== first)) break
         head = before
         broken = true
       }
       if (signal.aborted || head <= floor) break
       const from = Math.max(floor, Math.floor((head - 1) / DAY) * DAY)
-      emit({ type: 'building', day: Math.max(1, Math.round((start - from) / DAY)), done: 0 })
+      emit({ type: 'building', day: Math.max(1, Math.ceil((start - from) / DAY)), done: 0 })
       let next: RecordedBars | null = null
       for (let failures = 0; ; failures++) {
         try {
@@ -446,7 +464,7 @@ function openOnce(
           if (signal.aborted) return true
           // 图已经出了：服务断一下就歇一会儿再取；一直取不到才停下说原因，已有的柱与实时照常。
           if (failures >= RECORD_RETRIES) {
-            emit({ type: 'done', message: olderFailed(Math.max(1, Math.round((start - from) / DAY)), error, rule) })
+            emit({ type: 'done', message: olderFailed(Math.max(1, Math.ceil((start - from) / DAY)), error, rule) })
             return true
           }
           await env.wait(FILL_POLL_MS, signal)

@@ -57,7 +57,7 @@ import type { Problem } from '../../i18n/problem'
 import { boardOf } from '../cn-pieces'
 import { formatValue, plainText, type Stale } from '../format'
 import { sameTheme } from '@katanaview/market/cn-themes'
-import { useBoardFocus, useRelated } from './board-focus'
+import { useBoardFocus, useBoardStock, useRelated } from './board-focus'
 import { useSymbolTheme } from './theme-icon'
 import { StockLogo } from './StockLogo'
 import { ThemeIcon } from './ThemeIcon'
@@ -782,10 +782,13 @@ export function DataTable({
           onRow(row)
         }
       : undefined
+  // 看板里「当前选中」只有一只：右栏那只。各表都跟它，不按自己最后点过的那行。
+  const stock = useBoardStock()
+  const marked = stock ?? current
   const isOpened = opened
     ? (item: Item) => opened(item.row)
-    : current !== null && symbolOf
-      ? (item: Item) => symbolOf(item.row) === current
+    : marked !== null && symbolOf
+      ? (item: Item) => symbolOf(item.row) === marked
       : undefined
   // 表的可用宽：量外面这层（各节的表与它同宽）；调用方给了 containerWidth（单测、服务端渲染）就用它。
   const [measured, setMeasured] = useState(0)
@@ -831,7 +834,12 @@ export function DataTable({
     fixed: i === 0 && className !== 'kc-an-grouped',
     align: column.format && column.format !== 'text' ? 'end' : 'start',
   }))
-  if (columns.length === 0) return <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
+  if (columns.length === 0)
+    return (
+      <p className="kc-an-table-reason">
+        <ReasonText reason={reason} />
+      </p>
+    )
   const rowProps = (item: Item): GridRowProps => ({
     ...(focus
       ? {
@@ -843,7 +851,7 @@ export function DataTable({
         ? { 'aria-label': rowLabel(item.row) }
         : {}),
     ...related.mark(item.row),
-    ...(canPreview && symbolOf?.(item.row) ? { 'data-symbol': symbolOf(item.row) } : {}),
+    ...(symbolOf?.(item.row) ? { 'data-symbol': symbolOf(item.row) } : {}),
     ...(item.muted || (dimmed && !focused(item.row)) || (returned !== null && symbolOf?.(item.row) === returned)
       ? {
           className: [
@@ -861,6 +869,7 @@ export function DataTable({
     <DataGridHostProvider value={gridHost}>
       <div
         ref={wrap}
+        data-follow={(stock !== null && symbolOf !== undefined) || undefined}
         className={`kc-an-table-wrap ${className ?? ''}`}
         // fill：撑满父级的 flex 列，表在剩下的高里自己滚（DataGrid 不 fit 时撑满它的父级）。
         style={
@@ -905,7 +914,7 @@ export function DataTable({
             />
             {!headOnly && (
               <p className={`kc-an-table-reason${reason ? ' is-unavailable' : ''}`}>
-                {reason ? <ReasonText reason={reason} /> : empty || '—'}
+                {!reason && empty ? empty : <ReasonText reason={reason} />}
               </p>
             )}
           </>

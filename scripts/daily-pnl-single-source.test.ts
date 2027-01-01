@@ -43,8 +43,7 @@ function walk(dir: string): string[] {
 
 const stripComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
 
-const stripStrings = (text: string) =>
-  text.replace(/'([^'\\]|\\.)*'/g, "''").replace(/"([^"\\]|\\.)*"/g, '""')
+const stripStrings = (text: string) => text.replace(/'([^'\\]|\\.)*'/g, "''").replace(/"([^"\\]|\\.)*"/g, '""')
 
 const DAY_ROLL_ANY = /['"]day_roll['"]/
 const DAY_ROLL_READ =
@@ -132,7 +131,7 @@ describe('今日盈亏全产品只有一处计算（#3755）', () => {
       ),
     ).toEqual(['packages/execution/src/gateway.ts: 越权读取 day_roll 日初快照'])
     expect(
-      findSecondDailyPnl(CANONICAL, "export function computeDailyPnl() { return dec(a.equity).minus(dec(b.equity)) }"),
+      findSecondDailyPnl(CANONICAL, 'export function computeDailyPnl() { return dec(a.equity).minus(dec(b.equity)) }'),
     ).toEqual([])
   })
 })
