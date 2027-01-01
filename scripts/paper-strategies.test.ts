@@ -45,6 +45,8 @@ async function rig(path = ':memory:', time = T0) {
     createTrading({ scope: s, path, replayVenues: ['sim'], testing: true }),
   )
   const feed = scope.resolve('sim', clock)!.feed!
+  // SIM1 的逐笔订单簿优先于 subscribeTrades，此处按回测 K 线逐根喂同一笔开盘价。
+  delete feed.paperBook
   let push: ((bar: PineBar, backfill?: boolean) => void) | undefined
   let status: ((live: boolean) => void) | undefined
   const prints = new Set<(price: number) => void>()
@@ -130,13 +132,13 @@ async function rig(path = ':memory:', time = T0) {
     await setImmediate()
     return { id: reply.id!, input }
   }
-  async function closeBar(index: number) {
+  async function closeBar(index: number, price = bars[index + 1]![1]) {
     const at = T0 + (index + 1) * step
     push?.(bars[index]!)
     clock.set(at)
     await setImmediate()
     clock.set(at + 100)
-    for (const print of prints) print(bars[index + 1]![1])
+    for (const print of prints) print(price)
     clock.set(at + 200)
     await setImmediate()
   }
@@ -194,14 +196,36 @@ it('启动前不补，乱序和重复不重发，断线时旧信号记错过', a
   expect(env.orders.size).toBe(2)
 })
 
-it('日亏触线后不再下单且保留持仓', async () => {
-  const env = await rig()
-  await env.start(script, 0.01)
+it('日亏触线后撤掉入场挂单，保留持仓，重启后不再下单', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'paper-loss-'))
+  clean.push(() => rmSync(dir, { recursive: true, force: true }))
+  const path = join(dir, 'test.sqlite')
+  const env = await rig(path)
+  await env.start(
+    `//@version=6
+strategy("loss")
+if bar_index == 0
+    strategy.entry("L",strategy.long)
+if bar_index == 1
+    strategy.order("wait",strategy.long,limit=59000)
+    strategy.exit("protect",from_entry="L",stop=58000)
+`,
+    10,
+  )
   await env.closeBar(0)
-  await vi.waitFor(() => expect(env.row()?.state).toBe('stopped'))
-  await env.closeBar(1)
+  await env.closeBar(1, 59800)
+  expect(env.row()?.state, JSON.stringify([env.row(), [...env.orders.values()].map((o) => [o.type, o.state])])).toBe(
+    'stopped',
+  )
   expect(env.trades.size).toBe(1)
-  expect(Number(env.row()?.today)).toBeLessThanOrEqual(-0.01)
+  expect([...env.orders.values()].map((order) => [order.type, order.state])).toContainEqual(['limit', 'canceled'])
+  expect([...env.orders.values()].map((order) => [order.type, order.state])).toContainEqual(['stop', 'working'])
+  expect(Number(env.row()?.today)).toBeLessThanOrEqual(-10)
+  env.close()
+  const restored = await rig(path, T0 + 2 * step)
+  await restored.closeBar(2)
+  expect(restored.row()?.state).toBe('stopped')
+  expect(restored.trades.size).toBe(1)
 })
 
 it.each(['strategy.paper.stop', 'risk.estop'] as const)('%s 落盘，解锁重启也不恢复', async (op) => {

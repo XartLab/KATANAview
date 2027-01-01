@@ -123,6 +123,14 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
     }
     if (snapshot.today.lte(-run.input.dailyLoss)) {
       halt(run, /*i18n*/ { id: 'service.paper.loss', message: '已到单日亏损上限' })
+      // 停机后仍可能成交的入场挂单也要撤掉。保护腿和只减仓委托留在模拟场所。
+      for (const { order } of snapshot.book) {
+        if (order.reduceOnly || order.exit || (order.state !== 'working' && order.state !== 'partial')) continue
+        const result = write(`paper-loss|${run.id}|${order.id}`, () =>
+          gateway.cancel(order.id, 'engine', { instance: run.id, state: 'stopped' }),
+        )
+        if (!result.ok) deps.log('paper loss cancel', result.message)
+      }
       return null
     }
     return snapshot
