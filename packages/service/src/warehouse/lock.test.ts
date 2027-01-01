@@ -150,11 +150,11 @@ describe('磁盘不支持硬链接', () => {
     }
   })
 
-  it('仓库照只读打开：读得到、写什么也不做，原因只记一次，不再每隔一会儿去试，不留文件', async () => {
+  it('仓库照只读打开（明确不支持硬链接 ENOTSUP）：读得到、写什么也不做，原因只记一次，不再每隔一会儿去试，不留文件', async () => {
     const root = join(dir, 'warehouse')
     await openWarehouse({ dir: root }).then((warehouse) => warehouse.close())
     const before = await readdir(root)
-    fs.noLink = 'EPERM'
+    fs.noLink = 'ENOTSUP'
     const logs: string[] = []
     const warehouse = await openWarehouse({ dir: root, takeOverMs: 5, log: (message) => logs.push(message) })
     try {
@@ -164,6 +164,26 @@ describe('磁盘不支持硬链接', () => {
       await new Promise((resolve) => setTimeout(resolve, 60))
       expect(logs).toEqual([expect.stringContaining('不支持硬链接')])
       expect(await readdir(root)).toEqual(before)
+    } finally {
+      await warehouse.close()
+    }
+  })
+
+  it('连续两次临时 EPERM：先只读记一次原因，恢复之后仍会重试并拿到写入锁（#3478）', async () => {
+    const root = join(dir, 'warehouse')
+    await openWarehouse({ dir: root }).then((warehouse) => warehouse.close())
+    fs.noLink = 'EPERM'
+    const logs: string[] = []
+    const warehouse = await openWarehouse({ dir: root, takeOverMs: 5, log: (message) => logs.push(message) })
+    try {
+      expect(warehouse.readOnly).toBe(true)
+      expect(warehouse.lockProblem).toBe('no_hard_links')
+      fs.noLink = null
+      await expect.poll(() => warehouse.readOnly).toBe(false)
+      expect(warehouse.lockProblem).toBeUndefined()
+      const empty = { schema: 'ohlcv-1d', instrument: 'X.TEST', source: 'test', records: [], from: 0n, to: 1n } as const
+      expect((await warehouse.put(empty)).written).toBe(true)
+      expect(logs.filter((message) => message.includes('不支持硬链接'))).toHaveLength(1)
     } finally {
       await warehouse.close()
     }

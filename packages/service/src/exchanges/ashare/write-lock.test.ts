@@ -10,8 +10,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { DatasetTable } from '@katanaview/market/wire/dataset'
 import { openLake } from '@katanaview/data-engine'
 import { createServiceHistoryCache, type ServiceHistoryCache } from '../../warehouse/service-cache.ts'
+import { createDerivativesStore } from '../derivatives-store.ts'
 import { createArchive } from './archive.ts'
 import { AUCTION_QUEUE_PREFIX } from './auction-queue.ts'
+import { createBoardIntradayStore } from './board-intraday.ts'
+import { createDayBarsStore } from './day-bars.ts'
 import { createSeriesStore } from './day-series.ts'
 
 /** main、probe：接下来几次 link 到锁文件本身、换名字再试各报什么错；noEngine：当作没装数据引擎（找不到 .node 文件）。 */
@@ -206,5 +209,68 @@ describe('写数据目录的权限只看有没有拿着写入锁', () => {
       b.series.clearFailure(DAY, 'cn.boards.concept'),
     ])
     expect(await kept()).toEqual(['A 晚', 'B'])
+  })
+
+  it('板块盘中快照、日线缺失表、衍生品存档统一问 history.writeLock：只读进程不写不删盘，接过锁后再写不盖旧记录（#3478）', async () => {
+    const a = await service()
+    const b = await service()
+    const snap = (code: string) => ({
+      time: 1_700_000_000_000,
+      capturedAt: 1_700_000_000_000,
+      rows: [{ code, name: code, changePercent: 1, netInflow: 10, turnover: 100 }],
+    })
+
+    const boardA = createBoardIntradayStore({ dataDir: folder, writer: a.history.writeLock })
+    const boardB = createBoardIntradayStore({ dataDir: folder, writer: b.history.writeLock })
+    const dayBarsA = createDayBarsStore({ dataDir: folder, writer: a.history.writeLock })
+    const dayBarsB = createDayBarsStore({ dataDir: folder, writer: b.history.writeLock })
+    const derivDir = join(folder, 'derivatives')
+    const derivA = createDerivativesStore(derivDir, undefined, () => 100, a.history.writeLock)
+    const derivB = createDerivativesStore(derivDir, undefined, () => 200, b.history.writeLock)
+
+    // A 持锁写入三处存档
+    await boardA.append('2026-12-25', 'concept', snap('A1'))
+    await boardA.append('2026-12-28', 'concept', snap('A2'))
+    await dayBarsA.markMissing('2028-01-01', 'A 休市')
+    await derivA.merge('funding', 'BTCUSDT-PERP.OKX', [{ time: 1, fundingRate: 0.01 }])
+    await derivA.close()
+
+    // B 没拿锁：写、删都不动磁盘
+    await boardB.append('2026-12-28', 'concept', snap('B 只读'))
+    expect(await boardB.prune(1)).toEqual([])
+    await dayBarsB.markMissing('2028-01-02', 'B 只读')
+    await derivB.merge('funding', 'BTCUSDT-PERP.OKX', [{ time: 2, fundingRate: 0.02 }])
+    await derivB.close()
+    await derivB.clear()
+
+    const boardFile = join(folder, 'ashare', 'board-intraday', '2026-12-28', 'concept.ndjson')
+    expect((await readFile(boardFile, 'utf8')).trim().split('\n')).toHaveLength(1)
+    expect(await readdir(join(folder, 'ashare', 'board-intraday'))).toEqual(['2026-12-25', '2026-12-28'])
+    const missingFile = join(folder, 'ashare', 'day-bars', 'missing.json')
+    expect(JSON.parse(await readFile(missingFile, 'utf8'))).toEqual({ '2028-01-01': 'A 休市' })
+    const derivFile = join(derivDir, 'funding', 'BTCUSDT-PERP~2eOKX.json')
+    expect(JSON.parse(await readFile(derivFile, 'utf8'))).toEqual([{ time: 1, fundingRate: 0.01 }])
+
+    // A 退出后 B 接过锁：写盘生效且保留 A 先前记下的缺失表与衍生品数据
+    await a.history.close()
+    await expect.poll(() => b.history.writeLock.held()).toBe(true)
+
+    await boardB.append('2026-12-28', 'concept', snap('B 接手'))
+    expect((await readFile(boardFile, 'utf8')).trim().split('\n')).toHaveLength(2)
+    expect(await boardB.prune(1)).toEqual(['2026-12-25'])
+    expect(await readdir(join(folder, 'ashare', 'board-intraday'))).toEqual(['2026-12-28'])
+
+    await dayBarsB.markMissing('2028-01-03', 'B 接手')
+    expect(JSON.parse(await readFile(missingFile, 'utf8'))).toEqual({
+      '2028-01-01': 'A 休市',
+      '2028-01-03': 'B 接手',
+    })
+
+    await derivB.merge('funding', 'BTCUSDT-PERP.OKX', [{ time: 3, fundingRate: 0.03 }])
+    await derivB.close()
+    expect(JSON.parse(await readFile(derivFile, 'utf8'))).toEqual([
+      { time: 1, fundingRate: 0.01 },
+      { time: 3, fundingRate: 0.03 },
+    ])
   })
 })

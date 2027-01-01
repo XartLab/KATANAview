@@ -72,9 +72,14 @@ const busy = (error: unknown) => ['EPERM', 'EACCES', 'EBUSY'].includes(codeOf(er
  */
 const noHardLinks = (error: unknown) => ['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS', 'EISDIR'].includes(codeOf(error))
 
-/** 数据目录所在的磁盘不支持硬链接，建不了写入锁：再试也没用，换磁盘才行。 */
+/** 数据目录所在的磁盘不支持硬链接，建不了写入锁；EPERM 可能是临时拦截，由 retryable 交给调用方继续按间隔重试。 */
 export class NoHardLinksError extends Error {
   override name = 'NoHardLinksError'
+  readonly retryable: boolean
+  constructor(message: string, options?: { cause?: unknown; retryable?: boolean }) {
+    super(message, { cause: options?.cause })
+    this.retryable = options?.retryable ?? false
+  }
 }
 
 /** 盘上的锁文件是不是编号为 token 的那一份；文件不在就不是，别的读错照抛。 */
@@ -94,24 +99,28 @@ async function place(temporary: string, path: string): Promise<boolean> {
     return true
   } catch (error) {
     if (codeOf(error) === 'EEXIST') return false
-    if (noHardLinks(error) && !(await linkable(temporary)))
-      throw new NoHardLinksError(
-        `数据目录所在的磁盘不支持硬链接（如 exFAT、FAT32），建不了写入锁，这个进程只读、什么都不存；把数据目录换到 NTFS、ext4、APFS 的磁盘上才能存：${path}（link 报 ${codeOf(error)}）`,
-        { cause: error },
-      )
+    if (noHardLinks(error)) {
+      const probeCode = await probeLink(temporary)
+      if (probeCode !== null)
+        throw new NoHardLinksError(
+          `数据目录所在的磁盘不支持硬链接（如 exFAT、FAT32），建不了写入锁，这个进程只读、什么都不存；把数据目录换到 NTFS、ext4、APFS 的磁盘上才能存：${path}（link 报 ${codeOf(error)}）`,
+          // EPERM 既可能是 Linux 磁盘不支持硬链接，也可能是临时占用或权限拦截：仍记为不支持硬链接，但交给上层继续重试（#3478）。
+          { cause: error, retryable: codeOf(error) === 'EPERM' && probeCode === 'EPERM' },
+        )
+    }
     if (busy(error)) return false
     throw error
   }
 }
 
-/** 临时文件刚写成功，目录是能写的；换个没人用的名字再 link 一次，还是不行就是磁盘不支持，不是那个名字被占用。 */
-async function linkable(temporary: string): Promise<boolean> {
+/** 临时文件刚写成功，目录是能写的；换个没人用的名字再 link 一次，返回仍报不支持的错误码，通过或遇别的错返回 null。 */
+async function probeLink(temporary: string): Promise<string | null> {
   const probe = `${temporary}.link`
   try {
     await link(temporary, probe)
-    return true
+    return null
   } catch (error) {
-    return !noHardLinks(error)
+    return noHardLinks(error) ? codeOf(error) : null
   } finally {
     await rm(probe, { force: true }).catch(() => {})
   }
