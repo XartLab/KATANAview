@@ -34,6 +34,8 @@ import { symbolCode } from '../kit/symbol/symbol-identity'
 import { NEWS_IMPACT_NAMES } from '../kit/news/news-data'
 import { DropdownTool } from '../kit/toolbar/MenuEntries'
 import { templateEntries } from '../kit/settings/TemplatesDialog'
+import { useContext } from 'react'
+import { LinkMembersContext } from '../kit/link-main'
 import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import { groupTool, symbolTool } from '../kit/toolbar/common-tools'
 import type { FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
@@ -1854,15 +1856,7 @@ const tools: ToolSpec[] = [
     side: 'right',
     cluster: 'axis',
     fold: 6,
-    render: (ctx) => (
-      <ToolButton
-        label={t`链接价格轴`}
-        pressed={ctx.settings.linkPriceAxis === true}
-        onClick={() => toggle(ctx, 'linkPriceAxis')}
-      >
-        <Link2 />
-      </ToolButton>
-    ),
+    render: (ctx) => <PriceLink ctx={ctx} />,
     menu: (ctx) => ({
       type: 'item',
       label: t`链接价格轴`,
@@ -2025,4 +2019,37 @@ export const chartSpec: PanelSpec = {
   status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),
   // 图表：这个品种的数据源断了、这个品种的告警触发了（#2291）。
   attention: sameSymbol('feed', 'alert'),
+}
+
+function PriceLink({ ctx }: { ctx: PanelContext }) {
+  const members = useContext(LinkMembersContext)
+  const { group, id, symbol } = ctx.instance
+  const peers = members.filter(
+    (m) => m.widget.id !== id && m.widget.group === group && ['chart', 'orderBook', 'dom'].includes(m.widget.kind),
+  )
+  const same = peers.filter((m) => symbol && m.widget.symbol === symbol)
+  const linked = same
+    .filter((m) => m.widget.config.settings.linkPriceAxis === true)
+    .map((m) => m.label)
+    .join(' / ')
+  const title =
+    !group || !peers.length
+      ? t`请在联动中加入另一张图表或盘口所在组`
+      : !same.length
+        ? t`请先切到相同品种`
+        : !linked
+          ? t`请在同组的另一面板开启链接价格轴`
+          : ctx.settings.linkPriceAxis === true
+            ? t`同步价格范围 · ${linked}`
+            : t`开启后同步价格范围 · ${linked}`
+  return (
+    <ToolButton
+      label={t`链接价格轴`}
+      title={title}
+      pressed={ctx.settings.linkPriceAxis === true}
+      onClick={() => toggle(ctx, 'linkPriceAxis')}
+    >
+      <Link2 />
+    </ToolButton>
+  )
 }

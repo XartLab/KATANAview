@@ -387,6 +387,10 @@ msgstr "Smart Tape alert"
 msgid "一个目标组合只能放同一个币种的账户（权重不跨币种求和）"
 msgstr "A target portfolio can only hold accounts in one currency (weights are not summed across currencies)"
 
+#: src/panels/kit/toolbar/GroupTool.tsx
+msgid "一起换品种"
+msgstr ""
+
 #: src/panels/kit/alerts/alerts.ts
 msgid "上涨"
 msgstr "Up"
@@ -826,6 +830,10 @@ msgstr "Group not found"
 msgctxt "绘图分组"
 msgid "分组名"
 msgstr "Group name"
+
+#: src/panels/kit/toolbar/GroupTool.tsx
+msgid "切到 {lead}"
+msgstr ""
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "列"
@@ -1657,6 +1665,10 @@ msgstr "Liquidation"
 msgid "当前更改没保存，丢弃并应用「{name}」？"
 msgstr "Unsaved changes. Discard and apply \"{name}\"?"
 
+#: src/panels/kit/toolbar/GroupTool.tsx
+msgid "当前没有图表跟随"
+msgstr ""
+
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgctxt "tooltip"
 msgid "当前面板正在用"
@@ -2402,6 +2414,10 @@ msgstr ""
 msgid "没有：最近的报告期都在，引到的数都取到了"
 msgstr ""
 
+#: src/panels/kit/toolbar/GroupTool.tsx
+msgid "没有其他面板"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
 msgid "config.noColumn"
@@ -2854,6 +2870,12 @@ msgstr "Linked step {0}. Choose a step to unlink the price scale."
 #: src/panels/kit/toolbar/common-tools.tsx
 msgid "联动组"
 msgstr "Link group"
+
+#. placeholder {0}: LINK_GROUPS[index]
+#. placeholder {1}: summaries[index]
+#: src/panels/kit/toolbar/GroupTool.tsx
+msgid "联动组 {0} · {1}"
+msgstr ""
 
 #: src/panels/kit/toolbar/common-tools.tsx
 #: src/panels/kit/toolbar/GroupTool.tsx
