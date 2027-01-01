@@ -1,4 +1,4 @@
 project: market
 kind: Changed
-body: 看板跟着 A 股时段走：日期旁写着集合竞价、午休、尾盘竞价，午休时「主线」列出下午先看的票；看板最上面多一排「今天盯的」
+body: '**The day boards follow the A-share session.** Next to the date you see where the market is: opening auction, morning, lunch break with minutes left, closing auction. At lunch the Leading Themes page stops at 11:30 and lists what to watch in the afternoon. Stocks you choose to watch stay in a row on top of all four pages and show whether they are sealed or how far they are from the limit.'
 time: 2027-01-01T19:00:00+08:00
