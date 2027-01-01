@@ -164,6 +164,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   let hoverSeparator = -1
   let frameRequest = 0
   let dirtyMain = true
+  let pendingResize: DeviceSize | undefined | null = null
   let lastTickAt = -Infinity
   let lastRange = ''
   let lastPriceRange = ''
@@ -218,7 +219,8 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   const surface = createSurface(
     container,
     (device) => {
-      relayout(device)
+      // 改画布宽高会清空两层。仅记录最新尺寸，等实际绘制帧再改，限帧期间保留上一帧。
+      pendingResize = device
       invalidate()
     },
     () => {
@@ -613,6 +615,11 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   /** 一帧：先推进各个动画，再画。还有东西在动就预约下一帧。 */
   function render(now = performance.now()) {
     frameRequest = 0
+    // undefined 表示浏览器只提供 CSS 尺寸；null 才是没有待处理的变化。
+    if (pendingResize !== null) {
+      relayout(pendingResize)
+      pendingResize = null
+    }
     if (layout.width === 0 || layout.height === 0) return
     const dt = lastFrameAt ? frameDt(now - lastFrameAt) : 1 / 60
     const held = nav.held()
