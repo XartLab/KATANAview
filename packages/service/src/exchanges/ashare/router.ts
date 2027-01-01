@@ -21,6 +21,7 @@ import { type ServedFeed, type ServedSource, type ServedStatusListener } from '@
 import type { DailyArchive, ResearchSource } from '../../research/market-data.ts'
 import type { ServiceClock } from '@katanaview/market/wire/clock'
 import type { SourceAdapter } from '../../sources.ts'
+import type { referencePrices } from './daily-bars.ts'
 import { NATIVE_INTERVALS } from './periods.ts'
 import { createAshareProbe, type AshareProbe } from './probe.ts'
 import type { Bar } from '@katanaview/market/datafeed'
@@ -81,6 +82,7 @@ export type AshareRouter = SourceAdapter & {
 }
 
 export type RouterOptions = {
+  references?: ReturnType<typeof referencePrices>
   /** 不带路由的能力声明（ashareInfo()）：数据集、目录与行情之外的缺项原样用它。 */
   base: SourceInfo
   /** 内置的 A 股公开数据：永远在候选里，默认路由指向它。 */
@@ -605,7 +607,7 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
           const chart = chartOf(request)
           const latest = request.end === undefined
           const viewing = request.offline !== undefined
-          return tracked(
+          const loaded = await tracked(
             capability,
             clock,
             async (provider) => {
@@ -651,6 +653,7 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
             if (error instanceof WireError && error.code !== 'source_error') throw error
             throw new WireError('source_error', textOf(NOTHING), { code: 'error', text: NOTHING })
           })
+          return options.references ? options.references(request, loaded) : loaded
         },
         subscribeBars: (request, onBar, onStatus, onReset) => {
           const capability = served(request.interval)
