@@ -37,6 +37,12 @@ it('除息日基线、标签、股票栏、RPS 和日 K 都按 9.50 显示 +2%',
   ]
   for (const value of values) expect.soft(value).toBeCloseTo(0.02)
 })
+it('后复权的柱只跟自带的昨收比，不混报价里没复权的昨收', () => {
+  const pick = { date: day, first: 1, last: 4 }
+  const scaled = [daily[0], ...minutes].map((b) => ({ ...b, close: b.close * 8, prevClose: (b.prevClose ?? 0) * 8 }))
+  expect(dayPrevClose(scaled, pick, { date: day, price: 9.5 })).toBe(76)
+  expect(daySummaries(scaled, [pick], { date: day, price: 9.5 })[0].change).toBeCloseTo(0.02)
+})
 it('上游 M1 结束时间经开盘时间入库再还原到股票栏和 RPS', () => {
   expect.soft(barPoints(minutes, daily, day).map((p) => p.time)).toEqual(clocks)
   expect(
