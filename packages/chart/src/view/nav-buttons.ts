@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { MOTION } from '../motion/motion'
 import type { ChartLabelId } from '../model/labels'
 import type { ButtonsMode, ChartColors, LegendBox } from '../model/types'
 import { BUTTON, createButton, createGroup, ICONS, paintGroup, setLabel, showGroup } from './button-kit'
@@ -18,6 +19,7 @@ export type NavActions = {
   /** 往更早（-1）或更新（1）滚一段。 */
   scroll(direction: -1 | 1): void
   reset(): void
+  invalidate(): void
   /** 指针移到按钮上（外面藏起十字线）。 */
   enter(): void
 }
@@ -34,6 +36,7 @@ export type NavState = {
 }
 
 export type NavButtons = {
+  held(): ChartLabelId | null
   paint(colors: ChartColors): void
   /** 宿主换了界面文字：就地重写按钮的提示与读屏名。 */
   relabel(): void
@@ -47,6 +50,8 @@ export type NavButtons = {
 }
 
 /** 五个按钮；成组的底的宽高 = 按钮 + 缝 + 内边距 + 1px 的边（box-sizing 是 content-box，见 button-kit.ts 的 createGroup）。 */
+// 跟图上标注底色保持相同通透度（render/study-marks.ts）。
+const NAV_OPACITY = 0.86
 const NAV_COUNT = 5
 const GROUP_WIDTH = NAV_COUNT * BUTTON.nav + (NAV_COUNT - 1) * BUTTON.gap + 2 * BUTTON.padding + 2
 const GROUP_HEIGHT = BUTTON.nav + 2 * BUTTON.padding + 2
@@ -66,11 +71,57 @@ export function createNavButtons(
   let colors: ChartColors | null = null
   let shown: { center: number; bottom: number } | null = null
 
+  let held: ChartLabelId | null = null
+  let cancel: (() => void) | undefined
+
+  function repeat(button: HTMLButtonElement, id: ChartLabelId) {
+    button.style.touchAction = 'none'
+    button.style.userSelect = 'none'
+    let suppress = false
+    button.addEventListener(
+      'click',
+      (event) => {
+        if (suppress && event.detail) event.stopImmediatePropagation()
+      },
+      true,
+    )
+    button.addEventListener('contextmenu', (event) => event.preventDefault())
+    button.addEventListener('pointerdown', (event) => {
+      if (!event.isPrimary || event.button !== 0) return
+      cancel?.()
+      suppress = false
+      button.setPointerCapture(event.pointerId)
+      const controller = new AbortController()
+      const options = { signal: controller.signal }
+      const timer = window.setTimeout(() => {
+        held = id
+        suppress = true
+        actions.invalidate()
+      }, MOTION.scrollTweenMs)
+      const stop = () => {
+        clearTimeout(timer)
+        controller.abort()
+        held = null
+        cancel = undefined
+      }
+      cancel = stop
+      const release = (e: PointerEvent) => {
+        if (e.pointerId === event.pointerId) stop()
+      }
+      button.addEventListener('pointerup', release, options)
+      button.addEventListener('pointercancel', release, options)
+      button.addEventListener('lostpointercapture', release, options)
+      window.addEventListener('blur', stop, options)
+      document.addEventListener('visibilitychange', stop, options)
+    })
+  }
+
   function mount(): HTMLDivElement {
     const element = createGroup(text('nav.group'))
     buttons.length = 0
     const add = (id: ChartLabelId, svg: string, run: () => void) => {
       const button = createButton(text(id), svg, BUTTON.nav, run, actions.enter)
+      if (id !== 'nav.reset') repeat(button, id)
       buttons.push([button, id])
       element.append(button)
     }
@@ -81,21 +132,23 @@ export function createNavButtons(
     add('nav.reset', ICONS.reset, actions.reset)
     element.style.transform = 'translateX(-50%)'
     root.append(element)
-    if (colors) paintGroup(element, colors)
+    if (colors) paintGroup(element, colors, NAV_OPACITY)
     return element
   }
 
   return {
+    held: () => held,
     relabel() {
       group?.setAttribute('aria-label', text('nav.group'))
       for (const [button, id] of buttons) setLabel(button, text(id))
     },
     paint(next) {
       colors = next
-      if (group) paintGroup(group, next)
+      if (group) paintGroup(group, next, NAV_OPACITY)
     },
     sync(state) {
       if (state.mode === 'hidden') {
+        cancel?.()
         group?.remove()
         group = null
         shown = null
@@ -105,6 +158,7 @@ export function createNavButtons(
       group.style.left = `${state.center}px`
       group.style.bottom = `${state.bottom}px`
       const visible = state.data && (state.mode === 'always' || state.hover)
+      if (!visible) cancel?.()
       shown = visible ? { center: state.center, bottom: state.bottom } : null
       showGroup(group, visible)
     },
@@ -118,6 +172,7 @@ export function createNavButtons(
       }
     },
     dispose() {
+      cancel?.()
       group?.remove()
       group = null
       shown = null
