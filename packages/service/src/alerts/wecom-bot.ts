@@ -198,7 +198,8 @@ export function createWecomBotLink(options: {
   const scheduleRetry = () => {
     attempt += 1
     const wait = backoffMs(attempt, timing)
-    setState({ kind: 'retrying', since: now(), attempt, next: now() + wait })
+    const since = now()
+    setState({ kind: 'retrying', since, attempt, next: since + wait })
     retryTimer = setTimeout(() => {
       retryTimer = undefined
       open()

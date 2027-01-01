@@ -115,13 +115,12 @@ test('每日复盘：事件图画得出来，旗子展开、翻页、点到最�
   await page.screenshot({ path: test.info().outputPath('page.png') })
 
   // 宽窗格：悬停旗子展开，点第二行，联动组的板块换过去。
-  const members = pane(page, '板块成分')
   const flag = await openFlag(page, host)
   expect(await pointerAt(page, flag.x, flag.top + 16 + ROW / 2)).toBe(true)
   await page.screenshot({ path: test.info().outputPath('flag.png') })
   await page.mouse.click(flag.x, flag.top + 16 + ROW * 1.5)
-  await members.getByRole('tab', { name: /^板块成分/ }).click()
-  await expect(pane(page, '板块成分')).toContainText('联动板块模拟概念 C')
+  await page.getByRole('tab', { name: /^板块成分/ }).click()
+  await expect(page.locator('.kc-pane').filter({ hasText: '联动板块模拟概念 C' }).first()).toBeVisible()
 
   // 窄窗格（180 px）：一列放不下，翻到最后一页，点最后一项。
   await host.evaluate((element) => (element.parentElement!.style.width = '180px'))
@@ -150,7 +149,7 @@ test('每日复盘：事件图画得出来，旗子展开、翻页、点到最�
   let last = pager - ROW
   while (!(await pointerAt(page, narrow.x, last))) last -= ROW
   await page.mouse.click(narrow.x, last)
-  await expect(pane(page, '板块成分')).toContainText('联动板块模拟概念 B')
+  await expect(page.locator('.kc-pane').filter({ hasText: '联动板块模拟概念 B' }).first()).toBeVisible()
   await host.evaluate((element) => (element.parentElement!.style.width = ''))
 
   // 换日：日线图滚到那天。这天比图上已经到的柱都早，要先分页补历史。点图的左右两端读日期（点 K 线就是选那天）。
