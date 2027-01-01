@@ -2,7 +2,6 @@
  "causes": {
   "layout-shift|PanelState.": [
    "accounts",
-   "allPrices",
    "analysis:cn-financials",
    "analysis:cn-index-compare",
    "analysis:cn-index-daily",
@@ -11,115 +10,34 @@
    "analysis:cn-technical-rating",
    "analysis:watchlist-risk",
    "analysis:watchlist-scatter",
-   "bidAskTape",
-   "bookDelta",
-   "depthChart",
-   "dom",
-   "heatmap",
-   "liquidityStats",
-   "marketStats",
-   "orderBook",
    "orderTicket",
-   "screener",
-   "smartTape",
-   "symbolDetails",
-   "tradesLiquidations",
-   "volumeStats"
+   "screener"
   ],
   "layout-shift|DataTable.": [
-   "analysis:cn-abnormal-edge",
-   "analysis:cn-announcements",
-   "analysis:cn-board-rank-rotation",
-   "analysis:cn-dragon-tiger-top",
-   "analysis:cn-dragon-tiger-traders",
    "analysis:cn-futures-oi",
-   "analysis:cn-global-indices",
-   "analysis:cn-hot-boards",
-   "analysis:cn-hot-overview",
    "analysis:cn-ladder-groups",
-   "analysis:cn-limit-pools",
    "analysis:cn-limit-up-list",
-   "analysis:cn-mainline",
-   "analysis:cn-market-phase",
-   "analysis:cn-new-high",
-   "analysis:cn-overseas",
-   "analysis:cn-period-rank",
-   "analysis:cn-regime-phases",
-   "analysis:cn-sina-boards",
-   "analysis:cn-theme-members",
-   "analysis:cn-theme-rotation",
-   "analysis:session-stats"
-  ],
-  "bare-empty|DataTable.kc-an-table-reason": [
-   "analysis:cn-amount",
-   "analysis:cn-board-rank",
-   "analysis:cn-day-ladder",
-   "analysis:cn-fund-flow",
-   "analysis:cn-futures",
-   "analysis:cn-gainers",
-   "analysis:cn-global-indices",
-   "analysis:cn-hot-boards",
-   "analysis:cn-indices",
-   "analysis:cn-ladder-groups",
-   "analysis:cn-limit-ladder",
-   "analysis:cn-losers",
-   "analysis:cn-overseas",
-   "analysis:cn-popularity",
-   "analysis:cn-sina-boards",
-   "analysis:cn-soaring",
-   "analysis:cn-stock-flow",
-   "analysis:cn-top-concepts",
-   "analysis:cn-turnover"
-  ],
-  "bare-empty|ReadoutCard.kc-an-readout": [
-   "analysis:cn-breadth-day",
-   "analysis:cn-earning-effect",
-   "analysis:cn-index-day",
-   "analysis:cn-ladder-groups",
-   "analysis:cn-limit-ladder",
-   "analysis:cn-strength",
-   "analysis:return-histogram"
-  ],
-  "bare-empty|SegmentGauge.kc-an-table-reason": [
-   "analysis:cn-breadth-day",
-   "analysis:cn-index-day",
-   "analysis:cn-ladder-groups",
-   "analysis:cn-limit-ladder",
-   "analysis:cn-market-regime"
-  ],
-  "bare-empty|SeriesView.kc-an-table-reason": [
-   "analysis:cn-breadth-distribution",
-   "analysis:cn-earning-effect",
-   "analysis:cn-index-day",
-   "analysis:cn-intraday",
-   "analysis:cn-strength"
-  ],
-  "bare-empty|FeedView.kc-an-table-reason": [
-   "analysis:cn-big-orders",
-   "analysis:cn-dive-changes",
-   "analysis:cn-news",
-   "analysis:cn-rocket-changes"
-  ],
-  "layout-shift|SeriesView.": [
-   "analysis:cn-breadth-distribution",
-   "analysis:cn-intraday",
-   "analysis:cn-review-regime",
-   "analysis:cn-short-term"
-  ],
-  "bare-empty|HeadlineView.kc-an-headline-value": [
-   "analysis:cn-ladder-groups",
-   "analysis:cn-limit-ladder",
-   "analysis:return-histogram"
+   "analysis:cn-regime-phases"
   ],
   "half-empty|HeadlineView.kc-an-headline-value": [
    "analysis:cn-dragon-tiger-seat-view",
    "analysis:cn-ladder-groups",
    "analysis:cn-limit-ladder"
   ],
-  "layout-shift|PulseView.": [
-   "analysis:cn-desk-pulse",
-   "analysis:cn-market-breadth",
-   "analysis:cn-market-pulse"
+  "layout-shift|PaintSurface.": [
+   "liquidityStats",
+   "smartTape",
+   "volumeStats"
+  ],
+  "layout-shift|SeriesView.": [
+   "analysis:cn-breadth-distribution",
+   "analysis:cn-hot-overview",
+   "analysis:cn-intraday"
+  ],
+  "layout-shift|TextView.": [
+   "analysis:cn-dragon-tiger-top",
+   "analysis:cn-market-regime",
+   "analysis:cn-seal-times"
   ],
   "axe:color-contrast|HeatmapCell.": [
    "analysis:cn-concept-map",
@@ -129,21 +47,13 @@
    "analysis:cn-market-regime",
    "analysis:cn-regime-ladder"
   ],
-  "bare-empty|MarketHeat.kc-an-table-reason": [
-   "analysis:cn-concept-map",
-   "analysis:cn-sector-map"
-  ],
-  "keyboard-no-focus-indicator|NumberInput.kc-an-field": [
-   "analysis:cn-mainline",
-   "analysis:position-calculator"
-  ],
   "layout-shift|Grid.": [
    "analysis:cn-index-day",
    "analysis:cn-market-stats"
   ],
-  "layout-shift|PlotCanvas.": [
-   "analysis:cn-seal-times",
-   "analysis:return-histogram"
+  "layout-shift|PulseView.": [
+   "analysis:cn-desk-pulse",
+   "analysis:cn-market-pulse"
   ],
   "layout-shift|ReadoutCard.": [
    "analysis:cn-dragon-tiger",
@@ -160,14 +70,6 @@
   "layout-shift|StackView.": [
    "analysis:cn-theme-pool",
    "analysis:position-calculator"
-  ],
-  "layout-shift|TextView.": [
-   "analysis:cn-market-regime",
-   "analysis:cn-market-trend"
-  ],
-  "stuck-loading|LoadingView.kc-an-slot": [
-   "analysis:cn-similar-days",
-   "analysis:session-stats"
   ],
   "wordy|DataTable.kc-an-grid": [
    "analysis:cn-announcements",
@@ -197,9 +99,6 @@
   "axe:button-name|WhiteboardCanvas.kc-whiteboard": [
    "whiteboard"
   ],
-  "axe:color-contrast|LiveBook.kc-ob-share": [
-   "orderBook"
-  ],
   "bad-value|GaugeView.kc-an-badge": [
    "analysis:cn-regime-ladder"
   ],
@@ -209,29 +108,26 @@
   "bad-value|TextView.kc-an-text": [
    "analysis:cn-market-regime"
   ],
-  "bare-empty|DistributionChart.kc-an-buckets": [
-   "analysis:cn-breadth-distribution"
+  "bare-empty|HeadlineView.kc-an-headline-value": [
+   "analysis:return-histogram"
   ],
   "bare-empty|MarketHeadView.kc-mh-value": [
    "analysis:cn-market-strip"
   ],
-  "bare-empty|PulseView.kc-an-view": [
-   "analysis:cn-market-pulse"
+  "bare-empty|ReadoutCard.kc-an-readout": [
+   "analysis:return-histogram"
+  ],
+  "bare-empty|SegmentGauge.kc-an-table-reason": [
+   "analysis:cn-market-regime"
   ],
   "bare-empty|ShareBar.kc-share-value": [
    "marketStats"
-  ],
-  "console-error|Permissions policy violation: unload is not allowed in this document# #": [
-   "whiteboard"
   ],
   "console-error|TypeError: Cannot read properties of undefined (reading 'open')\n    at LimitUpContent (#\n    at renderWithHooks (# #": [
    "limitUpOrders"
   ],
   "half-empty|FormulaScreenView.kc-fs-pill": [
    "analysis:cn-formula-screen"
-  ],
-  "keyboard-no-focus-indicator|RadarChart.": [
-   "analysis:cn-market-breadth"
   ],
   "keyboard-no-focus-indicator|WhiteboardCanvas.kc-whiteboard": [
    "whiteboard"
@@ -260,20 +156,11 @@
   "layout-shift|BoardStrengthView.": [
    "analysis:cn-board-strength"
   ],
+  "layout-shift|BookSide.": [
+   "orderBook"
+  ],
   "layout-shift|ChartBody.": [
    "chart"
-  ],
-  "layout-shift|CloseCompareView.": [
-   "analysis:cn-close-compare"
-  ],
-  "layout-shift|CnEventsView.": [
-   "analysis:cn-events"
-  ],
-  "layout-shift|DailyDigestView.": [
-   "analysis:cn-daily-digest"
-  ],
-  "layout-shift|DeskFocusView.": [
-   "analysis:cn-focus-today"
   ],
   "layout-shift|DistributionChart.": [
    "analysis:cn-breadth-day"
@@ -281,17 +168,20 @@
   "layout-shift|EmotionCurvesView.": [
    "analysis:cn-sentiment-history"
   ],
+  "layout-shift|EmotionRadarView.": [
+   "analysis:cn-market-breadth"
+  ],
   "layout-shift|FormulaScreenView.": [
    "analysis:cn-formula-screen"
   ],
-  "layout-shift|Info.": [
-   "analysis:cn-futures"
+  "layout-shift|HeadlineView.": [
+   "analysis:return-histogram"
+  ],
+  "layout-shift|KeyLevelsSection.": [
+   "symbolDetails"
   ],
   "layout-shift|LadderBoardView.": [
    "analysis:cn-ladder-replay"
-  ],
-  "layout-shift|LoadingView.": [
-   "analysis:cn-day-ladder"
   ],
   "layout-shift|MarketHeadView.": [
    "analysis:cn-market-strip"
@@ -305,20 +195,14 @@
   "layout-shift|PrevSealedView.": [
    "analysis:cn-prev-today"
   ],
-  "layout-shift|RecapHeadView.": [
-   "analysis:cn-recap-head"
-  ],
   "layout-shift|ReminderListView.": [
    "analysis:cn-reminders"
   ],
-  "layout-shift|RpsBoardView.": [
-   "analysis:cn-rps"
-  ],
-  "layout-shift|SealBoardView.": [
-   "analysis:cn-seal-book"
-  ],
   "layout-shift|SealOutcomeView.": [
    "analysis:cn-seal-outcome"
+  ],
+  "layout-shift|Stock.": [
+   "analysis:cn-focus-today"
   ],
   "layout-shift|ThemeLanesView.": [
    "analysis:cn-theme-lanes"
@@ -332,17 +216,35 @@
   "overlap|WeekRow.kc-ev-week-row": [
    "analysis:cn-events"
   ],
-  "unbuilt|还没实装 div > div#kc#pane#content": [
-   "analysis:cn-real-heat"
+  "stuck-loading|Loading.kc-an-slot": [
+   "analysis:session-stats"
   ],
-  "unclickable|Button.kc-sd-meta": [
-   "symbolDetails"
+  "theme-contrast|BoardRotationView.kc-br-more": [
+   "analysis:cn-board-rotation"
   ],
-  "unclickable|GroupButton.kc-rail-expand": [
-   "chart"
+  "theme-contrast|BookLine.kc-ob-row": [
+   "orderBook"
   ],
-  "unclickable|WhiteboardCanvas.kc-whiteboard": [
-   "whiteboard"
+  "theme-contrast|BookTicker.kc-ob-track": [
+   "orderBook"
+  ],
+  "theme-contrast|DataGrid.": [
+   "analysis:cn-daily-digest"
+  ],
+  "theme-contrast|FearGreedTrend.kc-an-fg-grid": [
+   "analysis:cn-fear-greed"
+  ],
+  "theme-contrast|FearGreedTrend.kc-an-fg-x": [
+   "analysis:cn-fear-greed"
+  ],
+  "theme-contrast|HeatmapCell.": [
+   "analysis:cn-concept-map"
+  ],
+  "theme-contrast|NextSealView.kc-ns-name": [
+   "analysis:cn-next-seal"
+  ],
+  "theme-contrast|RotationSpark.kc-br-rot-axis": [
+   "analysis:cn-board-rotation"
   ],
   "wordy|DataTable.kc-an-table-reason": [
    "analysis:cn-theme-pool"
@@ -691,6 +593,169 @@
    "whiteboard"
   ],
   "layout-shift": [
+   "accounts",
+   "alerts",
+   "aliceSession",
+   "allPrices",
+   "analysis",
+   "analysis:cn-abnormal-edge",
+   "analysis:cn-amount",
+   "analysis:cn-announcements",
+   "analysis:cn-auction",
+   "analysis:cn-auction-hold",
+   "analysis:cn-auction-score",
+   "analysis:cn-big-orders",
+   "analysis:cn-board-members",
+   "analysis:cn-board-quadrant",
+   "analysis:cn-board-rank",
+   "analysis:cn-board-rank-rotation",
+   "analysis:cn-board-rotation",
+   "analysis:cn-board-strength",
+   "analysis:cn-breadth-day",
+   "analysis:cn-breadth-distribution",
+   "analysis:cn-broken-drop",
+   "analysis:cn-bull-history",
+   "analysis:cn-close-compare",
+   "analysis:cn-concept-map",
+   "analysis:cn-daily-digest",
+   "analysis:cn-day-ladder",
+   "analysis:cn-desk-pulse",
+   "analysis:cn-dive-changes",
+   "analysis:cn-dragon-tiger",
+   "analysis:cn-dragon-tiger-seat-view",
+   "analysis:cn-dragon-tiger-seats",
+   "analysis:cn-dragon-tiger-top",
+   "analysis:cn-dragon-tiger-traders",
+   "analysis:cn-earning-effect",
+   "analysis:cn-events",
+   "analysis:cn-fear-greed",
+   "analysis:cn-financials",
+   "analysis:cn-focus-today",
+   "analysis:cn-formula-screen",
+   "analysis:cn-fund-flow",
+   "analysis:cn-futures",
+   "analysis:cn-futures-oi",
+   "analysis:cn-gainers",
+   "analysis:cn-global-indices",
+   "analysis:cn-hot-boards",
+   "analysis:cn-hot-overview",
+   "analysis:cn-index-compare",
+   "analysis:cn-index-daily",
+   "analysis:cn-index-day",
+   "analysis:cn-index-intraday",
+   "analysis:cn-indices",
+   "analysis:cn-intraday",
+   "analysis:cn-key-news",
+   "analysis:cn-ladder-groups",
+   "analysis:cn-ladder-replay",
+   "analysis:cn-limit-desk",
+   "analysis:cn-limit-ladder",
+   "analysis:cn-limit-pools",
+   "analysis:cn-limit-up-feed",
+   "analysis:cn-limit-up-list",
+   "analysis:cn-losers",
+   "analysis:cn-mainline",
+   "analysis:cn-market-breadth",
+   "analysis:cn-market-changes",
+   "analysis:cn-market-phase",
+   "analysis:cn-market-pulse",
+   "analysis:cn-market-regime",
+   "analysis:cn-market-stats",
+   "analysis:cn-market-strip",
+   "analysis:cn-market-trend",
+   "analysis:cn-minute-signals",
+   "analysis:cn-money-shift",
+   "analysis:cn-near-limit",
+   "analysis:cn-new-high",
+   "analysis:cn-news",
+   "analysis:cn-next-seal",
+   "analysis:cn-overseas",
+   "analysis:cn-period-rank",
+   "analysis:cn-popularity",
+   "analysis:cn-prev-today",
+   "analysis:cn-quotes",
+   "analysis:cn-real-heat",
+   "analysis:cn-recap-head",
+   "analysis:cn-regime-ladder",
+   "analysis:cn-regime-phases",
+   "analysis:cn-regime-trend",
+   "analysis:cn-reminders",
+   "analysis:cn-resealed",
+   "analysis:cn-review-regime",
+   "analysis:cn-rocket-changes",
+   "analysis:cn-rps",
+   "analysis:cn-seal-book",
+   "analysis:cn-seal-outcome",
+   "analysis:cn-seal-times",
+   "analysis:cn-sector-map",
+   "analysis:cn-sentiment-history",
+   "analysis:cn-short-term",
+   "analysis:cn-similar-days",
+   "analysis:cn-sina-boards",
+   "analysis:cn-soaring",
+   "analysis:cn-speed-down",
+   "analysis:cn-speed-up",
+   "analysis:cn-stock-flow",
+   "analysis:cn-strength",
+   "analysis:cn-technical-rating",
+   "analysis:cn-theme-lanes",
+   "analysis:cn-theme-members",
+   "analysis:cn-theme-pool",
+   "analysis:cn-theme-rotation",
+   "analysis:cn-themes",
+   "analysis:cn-top-concepts",
+   "analysis:cn-turnover",
+   "analysis:cn-turnover-forecast",
+   "analysis:position-calculator",
+   "analysis:return-histogram",
+   "analysis:returns-volatility",
+   "analysis:session-stats",
+   "analysis:watchlist-risk",
+   "analysis:watchlist-scatter",
+   "backtest",
+   "bidAskTape",
+   "bookDelta",
+   "chart",
+   "cnWatchRules",
+   "dataStatus",
+   "depthChart",
+   "dom",
+   "editor",
+   "extensionWidget",
+   "heatmap",
+   "help",
+   "inbox",
+   "journal",
+   "limitUpOrders",
+   "liquidityStats",
+   "logs",
+   "marketStats",
+   "multiMinute",
+   "news",
+   "objects",
+   "orderBook",
+   "orderTicket",
+   "orders",
+   "positions",
+   "rebalanceDesk",
+   "replayTrading",
+   "riskBoard",
+   "riskManager",
+   "runCenter",
+   "screener",
+   "scriptScreener",
+   "smartTape",
+   "symbolDetails",
+   "tickerTape",
+   "today",
+   "trades",
+   "tradesLiquidations",
+   "volumeStats",
+   "watchlist",
+   "web",
+   "whiteboard"
+  ],
+  "themes": [
    "accounts",
    "alerts",
    "aliceSession",
@@ -1343,6 +1408,169 @@
    "whiteboard"
   ],
   "dead-buttons": [
+   "accounts",
+   "alerts",
+   "aliceSession",
+   "allPrices",
+   "analysis",
+   "analysis:cn-abnormal-edge",
+   "analysis:cn-amount",
+   "analysis:cn-announcements",
+   "analysis:cn-auction",
+   "analysis:cn-auction-hold",
+   "analysis:cn-auction-score",
+   "analysis:cn-big-orders",
+   "analysis:cn-board-members",
+   "analysis:cn-board-quadrant",
+   "analysis:cn-board-rank",
+   "analysis:cn-board-rank-rotation",
+   "analysis:cn-board-rotation",
+   "analysis:cn-board-strength",
+   "analysis:cn-breadth-day",
+   "analysis:cn-breadth-distribution",
+   "analysis:cn-broken-drop",
+   "analysis:cn-bull-history",
+   "analysis:cn-close-compare",
+   "analysis:cn-concept-map",
+   "analysis:cn-daily-digest",
+   "analysis:cn-day-ladder",
+   "analysis:cn-desk-pulse",
+   "analysis:cn-dive-changes",
+   "analysis:cn-dragon-tiger",
+   "analysis:cn-dragon-tiger-seat-view",
+   "analysis:cn-dragon-tiger-seats",
+   "analysis:cn-dragon-tiger-top",
+   "analysis:cn-dragon-tiger-traders",
+   "analysis:cn-earning-effect",
+   "analysis:cn-events",
+   "analysis:cn-fear-greed",
+   "analysis:cn-financials",
+   "analysis:cn-focus-today",
+   "analysis:cn-formula-screen",
+   "analysis:cn-fund-flow",
+   "analysis:cn-futures",
+   "analysis:cn-futures-oi",
+   "analysis:cn-gainers",
+   "analysis:cn-global-indices",
+   "analysis:cn-hot-boards",
+   "analysis:cn-hot-overview",
+   "analysis:cn-index-compare",
+   "analysis:cn-index-daily",
+   "analysis:cn-index-day",
+   "analysis:cn-index-intraday",
+   "analysis:cn-indices",
+   "analysis:cn-intraday",
+   "analysis:cn-key-news",
+   "analysis:cn-ladder-groups",
+   "analysis:cn-ladder-replay",
+   "analysis:cn-limit-desk",
+   "analysis:cn-limit-ladder",
+   "analysis:cn-limit-pools",
+   "analysis:cn-limit-up-feed",
+   "analysis:cn-limit-up-list",
+   "analysis:cn-losers",
+   "analysis:cn-mainline",
+   "analysis:cn-market-breadth",
+   "analysis:cn-market-changes",
+   "analysis:cn-market-phase",
+   "analysis:cn-market-pulse",
+   "analysis:cn-market-regime",
+   "analysis:cn-market-stats",
+   "analysis:cn-market-strip",
+   "analysis:cn-market-trend",
+   "analysis:cn-minute-signals",
+   "analysis:cn-money-shift",
+   "analysis:cn-near-limit",
+   "analysis:cn-new-high",
+   "analysis:cn-news",
+   "analysis:cn-next-seal",
+   "analysis:cn-overseas",
+   "analysis:cn-period-rank",
+   "analysis:cn-popularity",
+   "analysis:cn-prev-today",
+   "analysis:cn-quotes",
+   "analysis:cn-real-heat",
+   "analysis:cn-recap-head",
+   "analysis:cn-regime-ladder",
+   "analysis:cn-regime-phases",
+   "analysis:cn-regime-trend",
+   "analysis:cn-reminders",
+   "analysis:cn-resealed",
+   "analysis:cn-review-regime",
+   "analysis:cn-rocket-changes",
+   "analysis:cn-rps",
+   "analysis:cn-seal-book",
+   "analysis:cn-seal-outcome",
+   "analysis:cn-seal-times",
+   "analysis:cn-sector-map",
+   "analysis:cn-sentiment-history",
+   "analysis:cn-short-term",
+   "analysis:cn-similar-days",
+   "analysis:cn-sina-boards",
+   "analysis:cn-soaring",
+   "analysis:cn-speed-down",
+   "analysis:cn-speed-up",
+   "analysis:cn-stock-flow",
+   "analysis:cn-strength",
+   "analysis:cn-technical-rating",
+   "analysis:cn-theme-lanes",
+   "analysis:cn-theme-members",
+   "analysis:cn-theme-pool",
+   "analysis:cn-theme-rotation",
+   "analysis:cn-themes",
+   "analysis:cn-top-concepts",
+   "analysis:cn-turnover",
+   "analysis:cn-turnover-forecast",
+   "analysis:position-calculator",
+   "analysis:return-histogram",
+   "analysis:returns-volatility",
+   "analysis:session-stats",
+   "analysis:watchlist-risk",
+   "analysis:watchlist-scatter",
+   "backtest",
+   "bidAskTape",
+   "bookDelta",
+   "chart",
+   "cnWatchRules",
+   "dataStatus",
+   "depthChart",
+   "dom",
+   "editor",
+   "extensionWidget",
+   "heatmap",
+   "help",
+   "inbox",
+   "journal",
+   "limitUpOrders",
+   "liquidityStats",
+   "logs",
+   "marketStats",
+   "multiMinute",
+   "news",
+   "objects",
+   "orderBook",
+   "orderTicket",
+   "orders",
+   "positions",
+   "rebalanceDesk",
+   "replayTrading",
+   "riskBoard",
+   "riskManager",
+   "runCenter",
+   "screener",
+   "scriptScreener",
+   "smartTape",
+   "symbolDetails",
+   "tickerTape",
+   "today",
+   "trades",
+   "tradesLiquidations",
+   "volumeStats",
+   "watchlist",
+   "web",
+   "whiteboard"
+  ],
+  "slow": [
    "accounts",
    "alerts",
    "aliceSession",
