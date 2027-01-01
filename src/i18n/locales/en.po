@@ -7455,6 +7455,11 @@ msgstr "Not buyable"
 msgid "买入"
 msgstr "Buy"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.buy"
+msgstr ""
+
 #: src/connections/sources/dataset-names.ts
 msgid "买入占成交"
 msgstr "Buy % of turnover"
@@ -7600,6 +7605,11 @@ msgstr "Trade reviews can only be written and deleted in the interface"
 #: src/shell/TradeLockToggle.tsx
 msgid "交易已锁定"
 msgstr "Trading locked"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.lock"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -8872,6 +8882,11 @@ msgstr "Halts"
 #: src/connections/sources/freshness.ts
 msgid "停更"
 msgstr "Stalled"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.missed"
+msgstr ""
 
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "停止、已触发、已过期的不画"
@@ -11618,6 +11633,11 @@ msgstr "Ask {0}"
 #: src/workspace/proposals.ts
 msgid "卖出"
 msgstr "Sell"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.sell"
+msgstr ""
 
 #: src/connections/sources/dataset-names.ts
 msgid "卖出占成交"
@@ -15543,6 +15563,11 @@ msgstr "Deleted account \"{name}\""
 msgid "已删除「{0}」"
 msgstr "Deleted \"{0}\""
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.loss"
+msgstr ""
+
 #. placeholder {0}: tally.ready
 #: src/shell/connections/SourcesImport.tsx
 msgid "已勾 {0} 份"
@@ -15780,6 +15805,11 @@ msgstr "Restored \"{name}\""
 msgid "ledger.order.overfilled"
 msgstr "The filled quantity cannot exceed the order quantity"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.stopped"
+msgstr ""
+
 #: src/workspace/proposals.ts
 msgid "已执行"
 msgstr "Executed"
@@ -15926,6 +15956,11 @@ msgstr ""
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "已查到的公告里还没有需要提醒的"
 msgstr "Nothing to flag in what has been read so far"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.known"
+msgstr ""
 
 #: src/shell/connections/ProviderPicker.tsx
 msgid "已添加"
@@ -18140,6 +18175,11 @@ msgstr "Child component not found"
 msgid "service.engine.noFolder"
 msgstr "That folder was not found"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.missing"
+msgstr ""
+
 #: src/connections/service/local-service.ts
 msgid "找本机服务时出错"
 msgstr "Error while looking for the local service"
@@ -20060,6 +20100,11 @@ msgstr "Quantity {qty} exceeds the per-order limit of {max} shares"
 msgid "service.trading.spotChanged"
 msgstr "The amounts or resting orders just changed; nothing was sold. Confirm again with the new figures"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.dust"
+msgstr ""
+
 #. placeholder {0}: themeOf(item.row)
 #: src/analysis/adapters/DataTable.tsx
 msgid "整屏亮出「{0}」"
@@ -20482,6 +20527,11 @@ msgstr ""
 #: src/workspace/pane/DockBook.tsx
 msgid "无法并入，请腾出页签位置"
 msgstr "Make room for another tab to dock this panel."
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.feed"
+msgstr ""
 
 #: src/analysis/adapters/BullHistoryView.tsx
 msgid "无涨停原因存档"
@@ -23112,9 +23162,19 @@ msgstr "The simulated market has no account"
 msgid "模拟账户名"
 msgstr ""
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.gone"
+msgstr ""
+
 #: src/workspace/store.ts
 msgid "模拟账户已变化，请重新选择价格"
 msgstr "Paper account changed. Pick a new price."
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.instrument"
+msgstr ""
 
 #: src/panels/panel-menu.tsx
 #: src/shell/settings/PageEditor.tsx
@@ -23289,6 +23349,11 @@ msgstr "The stop price rounds to 0; use a smaller stop loss %"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.stopLossSide"
 msgstr "The stop-loss price must be {direction} the entry price {reference}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.missingStop"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/orders.ts
@@ -27687,6 +27752,11 @@ msgstr "Waiting for engine"
 msgid "等待台账回执超时"
 msgstr "Timed out waiting for ledger update"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.wait"
+msgstr ""
+
 #: src/connections/sources/freshness.ts
 msgid "等待数据"
 msgstr "Waiting for data"
@@ -28445,6 +28515,11 @@ msgid "缺少「>」，请检查泛型参数是否闭合"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.series"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.levels.noLast"
 msgstr "Waiting for the last price to check the exit levels"
@@ -28921,6 +28996,11 @@ msgstr "Script exceeds {MAX_SCRIPT_CHARS} characters. Shorten it to save."
 #: src/analysis/pine/study.ts
 msgid "脚本运行出错"
 msgstr "The script failed to run"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.script"
+msgstr ""
 
 #: src/analysis/pine/diagnostics.ts
 msgid "脚本运行超时，请减少循环次数或缩小计算范围"
@@ -30357,6 +30437,11 @@ msgstr "Make sure the local service is running, then click \"Recheck\"."
 #. placeholder {0}: periodOf(latest)
 #: src/analysis/fin-brief/request.ts
 msgid "请给 {who} 写一份 AI 财务分析，按 {0} 写，放进 KATANA。"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.only"
 msgstr ""
 
 #: src/connections/connect/connection-state.ts
@@ -32558,6 +32643,11 @@ msgstr "This cell is full"
 #: src/analysis/tools.ts
 msgid "这个模块只在 A 股看板里用：在「新建 › 从模板新建」里开一块 A 股看板。"
 msgstr "This module is only available on A-share boards: open an A-share board via \"New › New from template\"."
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.conflict"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/dev/sim-source.ts

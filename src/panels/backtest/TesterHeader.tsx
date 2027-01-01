@@ -19,10 +19,11 @@ import { IconButton, iconButtonClass } from '../../ui/IconButton'
 import { Button } from '../../ui/Button'
 import { percent } from '../kit/number-text'
 import type { StrategyRun } from '../kit/order/strategy-runs'
-import type { PanelInstance } from '../kit/types'
+import type { PanelContext, PanelInstance } from '../kit/types'
 import { usePanelHost } from '../kit/host'
 import { changeTesterView, useTesterView, type MarkerStyle } from '../kit/order/tester-view'
 import { Spark } from './TesterPerformance'
+import { StartPaperStrategy } from './StartPaperStrategy'
 
 export type ReportTool = 'exits' | 'monteCarlo' | 'monthly'
 
@@ -56,6 +57,7 @@ export function PreviewTools({ open }: { open: (tool: ReportTool) => void }) {
 
 export function TesterHeader({
   runs,
+  openDialog,
   charts,
   run,
   select,
@@ -69,6 +71,7 @@ export function TesterHeader({
   openTool,
 }: {
   runs: StrategyRun[]
+  openDialog: PanelContext['openDialog']
   charts: PanelInstance[]
   run: StrategyRun
   select: (key: string) => void
@@ -195,6 +198,7 @@ export function TesterHeader({
       <IconButton label={t`策略设置`} onClick={settings}>
         <Settings2 size={14} />
       </IconButton>
+      {run.paperStrategy && <StartPaperStrategy key={run.key} strategy={run.paperStrategy} openDialog={openDialog} />}
       <IconButton label={t`收起回测`} onClick={() => collapse(true)}>
         <ChevronDown size={14} />
       </IconButton>

@@ -32,6 +32,7 @@ import { engineConfigHelp, engineStartHelp } from './engine-guide'
 import { heldSize, heldUnits } from './held-size'
 import { InstancesView } from './InstancesView'
 import { MonitorView } from './MonitorView'
+import { PaperInstances } from './PaperInstances'
 import { TaskRuns } from './TaskRuns'
 import {
   allOrders,
@@ -456,7 +457,8 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         </ConsoleDialog>
       )}
       {/* 没有引擎时就地建议（决策记录 0062）：探到 k-atana 就点一下由本机服务起引擎 */}
-      {hosted && section === 'instances' && idle && <EngineSuggestion ctx={ctx} />}
+      {/* 图上放到模拟户跑的策略排最前，不用外部引擎；有了它就不再劝人接引擎。 */}
+      {hosted && section === 'instances' && <PaperInstances empty={idle ? <EngineSuggestion ctx={ctx} /> : null} />}
       {/* 无人值守任务在本机服务里跑，跟引擎连不连无关；单测里只渲染面板本身（没有宿主）时不挂，免得去连服务。 */}
       {hosted && section === 'monitor' && (
         <MonitorView

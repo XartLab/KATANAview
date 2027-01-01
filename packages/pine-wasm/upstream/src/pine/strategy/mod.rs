@@ -70,6 +70,7 @@ pub struct OpenTrade {
     pub entry_comment: String,
     pub is_long: bool,
     pub quantity: f64,
+    pub initial_quantity: f64,
     pub entry_bar: usize,
     pub entry_time: i64,
     pub entry_price: f64,

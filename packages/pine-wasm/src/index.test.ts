@@ -271,11 +271,32 @@ describe('Pine 引擎（wasm）', () => {
     const bars: PineBar[] = BARS.slice(0, 3).map(([time]) => [time, 100, 100, 100, 100, 100])
     const result = pine.run({ ...request(source), bars })
     if (!result.ok || !result.strategy) throw new Error(JSON.stringify(result))
+    expect(result.strategy.intents).toEqual([])
     expect(result.strategy.pending).toStrictEqual([
       { id: 'S', kind: 'entry', long: false, quantity: 2, limit: 130, comment: '等反弹' },
       { id: 'B', kind: 'order', long: true, stop: 120 },
       { id: 'X', kind: 'exit', from: 'L', profit: 20, loss: 10, percent: 25 },
     ])
+  })
+
+  it('收盘意图保留当根成交和同号替换，排除脚本撤单', async () => {
+    const pine = await loadPine(wasm)
+    const source = `//@version=6
+strategy("收盘", process_orders_on_close=true)
+strategy.entry("S", strategy.short, limit=130)
+strategy.entry("B", strategy.long, limit=80)
+strategy.cancel("B")
+if bar_index == 1
+    strategy.entry("L", strategy.long, comment="突破")
+`
+    const bars: PineBar[] = BARS.slice(0, 2).map(([time]) => [time, 100, 100, 100, 100, 100])
+    const result = pine.run({ ...request(source), bars })
+    if (!result.ok || !result.strategy) throw new Error(JSON.stringify(result))
+    expect(result.strategy.intents).toEqual([
+      { id: 'S', kind: 'entry', long: false, limit: 130 },
+      { id: 'L', kind: 'entry', long: true, comment: '突破' },
+    ])
+    expect(result.strategy.trades[0]?.entry_bar).toBe(1)
   })
 
   it('写错的脚本回诊断，不抛错；引擎接着还能用', async () => {

@@ -45,6 +45,8 @@ export type Print = {
 
 /** 场所里一张在场的委托。filled、triggered 由撮合直接改。 */
 export type EngineOrder = {
+  /** 模拟策略的反手平腿在保护单之后才能吃到量。 */
+  reverseClose?: boolean
   sliceStep?: Dec
   id: string
   side: Side
@@ -171,7 +173,9 @@ export function matchPrint(
     return filled
   }
   const slip = rules.tickSize.times(rules.slippageTicks)
-  for (const order of [...orders].sort((a, b) => a.seq - b.seq)) {
+  for (const order of [...orders].sort(
+    (a, b) => Number(!!a.reverseClose) - Number(!!b.reverseClose) || a.seq - b.seq,
+  )) {
     if (print.time <= order.activeFrom) continue
     const left = remaining(order)
     if (left.lte(0)) continue

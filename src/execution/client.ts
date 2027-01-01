@@ -27,6 +27,7 @@ import {
   type PendingExecution,
   type RejectCode,
   type PaperAccountInput,
+  type PaperStrategy,
   type PaperSettingsInput,
   type ReplayAccountInput,
   type RiskActionInput,
@@ -60,6 +61,7 @@ import {
   rowsByBook,
 } from '@katanaview/ledger'
 import { confirmPlayed } from '../connections/sources/replay-confirm'
+import { isServiceId, SERVICE_PREFIX } from '../connections/sources/service-sources'
 import { translateDeep, type Translated } from '../i18n/translate-message'
 import { log } from '../logging/log'
 import type { GuardIntent, OrderGuard } from './order-guard'
@@ -143,6 +145,7 @@ export type ExecutionState = {
   lockedAt: number | null
   lockedBy: 'ui' | 'agent' | null
   pending: PendingExecution[]
+  paperInstances?: TradingState['paperInstances']
   /** 刚停下来的那次回放交易，用户关掉结果弹窗后清掉。 */
   ended: TradingState['ended']
   /** 现在这一段回放对应的回放账户号（没结束的）与暂停着可以继续的。 */
@@ -451,6 +454,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       lockedAt: state.locked.at,
       lockedBy: state.locked.by,
       pending: state.pending,
+      paperInstances: state.paperInstances,
       ended: state.ended,
       replayAccount: state.replay.account,
       paused: state.replay.paused,
@@ -947,6 +951,14 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     openReplayAccount: (input: ReplayAccountInput) => command('account.replay.open', { input }),
     /** 开本机模拟账户（#1108）。 */
     openPaperAccount: (input: PaperAccountInput) => command('account.paper.open', { input }),
+    startPaperStrategy: (input: PaperStrategy) =>
+      command('strategy.paper.start', {
+        input: {
+          ...input,
+          feed: input.feed && isServiceId(input.feed) ? input.feed.slice(SERVICE_PREFIX.length) : input.feed,
+        },
+      }),
+    stopPaperStrategy: (instance: string) => command('strategy.paper.stop', { instance }),
     /** 重置模拟盘账户：挂单撤掉，持仓与成交清空，资金回初始。 */
     resetPaperAccount: (account: string) => command('account.paper.reset', { account }),
     /** 改模拟盘的费率与滑点（#3044）：只影响之后的成交。 */

@@ -100,6 +100,7 @@ import type {
 import { INTENT_TTL_MS, openTradingStore, type StoreStatus, type TradingStore } from './store.ts'
 import { ashareSpecFor } from '../exchanges/qmt/spec.ts'
 import { createLimitUp, type LimitUp, type LimitUpFresh } from './limit-up.ts'
+import { createPaperStrategies, preparePine, type PaperStrategies } from './paper-strategies.ts'
 import { createPaper } from './paper.ts'
 import { createReplayPort, loadSpecs, watchPrices, type ReplayScope } from './venues.ts'
 import { parseJsonUnknown } from '../safe-json.ts'
@@ -251,6 +252,8 @@ export function createTrading(options: TradingOptions): Trading {
     options.paperVenues ?? options.replayVenues,
     (instrument) => specs.has(instrument),
     notify,
+    undefined,
+    (instrument, price) => strategies?.print(instrument, String(price)),
   )
   // 引擎下的单有变化就推给引擎（#1493）：网关准备好之前、库不可用时不读台账
   const feed = createEngineFeed({ book: () => (gateway ? gateway.engineBook() : []), now })
@@ -324,6 +327,7 @@ export function createTrading(options: TradingOptions): Trading {
 
   let gateway: ExecutionGateway | null = null
   let limitUp: LimitUp | null = null
+  let strategies: PaperStrategies | undefined
   let stopTick: (() => void) | null = null
   let stopGateway: (() => void) | null = null
 
@@ -511,11 +515,25 @@ export function createTrading(options: TradingOptions): Trading {
         log,
       })
 
+    if (store.status().state === 'ok') {
+      strategies = createPaperStrategies({
+        scope,
+        venues: options.paperVenues ?? options.replayVenues,
+        store,
+        gateway: built,
+        account: (id) => ledger.accountById(id),
+        spec: (ref) => specs.get(ref) ?? ashareSpecFor(ref),
+        write: (cid, run) => runWrite('strategy.paper.order', { cid }, run) as TradingResult,
+        changed: notify,
+        log,
+      })
+    }
     const tick = () => {
       if (!gateway || store.status().state !== 'ok') return
       try {
         gateway.tick()
         limitUp?.tick()
+        strategies?.tick()
         store.intents.prune(now() - INTENT_TTL_MS)
       } catch (error) {
         store.fault(
@@ -718,7 +736,7 @@ export function createTrading(options: TradingOptions): Trading {
   const stalledOrders = (): string[] =>
     (ledger.queryAll({ kind: 'accounts' }) as Account[])
       .filter((account) => account.source === 'paper')
-      .flatMap((account) => ledger.queryAll({ kind: 'orders', account: account.id }) as Order[])
+      .flatMap((account) => ledger.ordersView(account.id))
       .filter((order) => (order.state === 'working' || order.state === 'partial') && paper.feedDown(order.instrument))
       .map((order) => order.id)
 
@@ -854,6 +872,7 @@ export function createTrading(options: TradingOptions): Trading {
     const locked = built.isLocked()
     return {
       epoch,
+      paperInstances: strategies?.list() ?? [],
       locked: { locked, ...lockMeta() },
       pending: structuredClone(built.store.state.pending),
       ended: built.store.state.ended,
@@ -957,6 +976,7 @@ export function createTrading(options: TradingOptions): Trading {
     const built = gate()
     const wasLocked = built.isLocked()
     built.setLocked(locked)
+    if (locked) strategies?.lock(estopId !== undefined)
     // 外部引擎不经我们的网关：锁上时它的实例也要暂停、整台也停（#1479，ADR 0042 第 4 条）。解锁不恢复。
     // 只在从没锁到锁上这一下发：已经锁着时重复点锁不再发（每次锁恰好一次 stop）。
     if (locked && !wasLocked)
@@ -2121,6 +2141,12 @@ export function createTrading(options: TradingOptions): Trading {
       p.change.kind === 'leverage'
         ? gate().setLeverage(p.change.account, p.change.instrument, p.change.leverage, 'ui')
         : gate().setMarginMode(p.change.account, p.change.instrument, p.change.mode, 'ui'),
+    'strategy.paper.start': (p) =>
+      strategies?.start(p.input) ??
+      reject('ledger', /*i18n*/ { id: 'service.trading.starting', message: '交易模块还在启动，稍后再试' }),
+    'strategy.paper.stop': (p) =>
+      strategies?.stop(p.instance) ??
+      reject('ledger', /*i18n*/ { id: 'service.trading.starting', message: '交易模块还在启动，稍后再试' }),
     'account.paper.open': (p) => gate().openPaperAccount(p.input),
     'account.paper.reset': (p) => gate().resetPaperAccount(p.account),
     'account.paper.settings': (p) => gate().updatePaperSettings(p.account, p.input),
@@ -2235,6 +2261,11 @@ export function createTrading(options: TradingOptions): Trading {
   ): Promise<unknown> {
     if (!roleAllows(call.role, op)) throw new WireError('forbidden', `${call.role} 角色不能调 ${op}`)
     await ready
+    if (op === 'strategy.paper.start') {
+      // 引擎第一次加载要等一会儿：等之前先把排着的成交记完，等的时候新来的由下面再清一次。
+      flushReports()
+      await preparePine()
+    }
     // 急停不清队：排着的再多也不能让落锁、撤单等（startEstop）
     if (op === 'risk.estop') return startEstop(rawParams as Params)
     if (op.startsWith('order.') || op === 'protection.set' || op === 'pending.accept' || closesPosition(op)) {
@@ -2551,7 +2582,7 @@ export function createTrading(options: TradingOptions): Trading {
     if (intent.type === 'order.submit') {
       if (!intent.reduce_only) return null
       const owners = new Set<string>()
-      for (const row of gate().engineBook()) if (row.instance === instance) owners.add(row.order.accountId)
+      for (const row of gate().engineBook(instance)) owners.add(row.order.accountId)
       owned = matches.filter((account) => owners.has(account.id))
     } else {
       owned = matches.filter((account) => gate().engineOrderId(account.id, instance, intent.client_order_id) !== null)
@@ -2694,6 +2725,7 @@ export function createTrading(options: TradingOptions): Trading {
       // 排着的成交先写完再关：交易所只补得回最近 500 笔，丢了就对不上
       flushReports()
       closed = true
+      strategies?.close()
       limitUp?.close()
       stopTick?.()
       stopGateway?.()

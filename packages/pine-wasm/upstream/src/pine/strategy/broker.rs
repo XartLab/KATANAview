@@ -4,6 +4,7 @@
 use super::{OpenTrade, RejectedEntry, Ruin, StrategyReport, StrategySettings, Trade};
 use crate::model::Kline;
 use crate::pine::PriceTick;
+pub mod targets;
 
 pub const EPSILON: f64 = 1e-12;
 /// TradingView takes four times the quantity that covers the shortfall in one margin call.
@@ -182,11 +183,13 @@ pub struct Broker {
     pub closed_trades: Vec<Trade>,
     pub net_profit: f64,
     pub orders: Vec<Order>,
+    /// Last confirmed bar, after script cancellation/replacement and before close fills.
+    pub close_intents: Vec<Order>,
     equity_curve: Vec<f64>,
     extremes: super::EquityExtremes,
     last_close: Option<f64>,
     tick: PriceTick,
-    next_sequence: usize,
+    pub(crate) next_sequence: usize,
     batch_start: usize,
     next_entry: usize,
     pub risk: RiskRules,
@@ -214,6 +217,7 @@ impl Broker {
             closed_trades: Vec::new(),
             net_profit: 0.0,
             orders: Vec::new(),
+            close_intents: Vec::new(),
             equity_curve: Vec::new(),
             extremes,
             last_close: None,
@@ -997,6 +1001,7 @@ impl Broker {
             lowest_price: price,
             is_long: order.is_long,
             quantity,
+            initial_quantity: quantity,
             entry_bar: context.bar_index,
             entry_time: context.bar.open_time,
             entry_price: price,
@@ -1301,9 +1306,7 @@ impl Broker {
         let mut order = self.orders.remove(order_index);
         let trade = &self.open_trades[trade_index];
         let entry = trade.entry_key;
-        let requested = order
-            .quantity
-            .or_else(|| order.quantity_percent.map(|p| trade.quantity * p / 100.0));
+        let requested = order.exit_quantity(trade);
         let price = if via_stop {
             self.slipped(trigger_price, !trade.is_long, context.mintick)
         } else {
@@ -1316,10 +1319,10 @@ impl Broker {
             order.comment_profit.as_ref()
         };
         let comment = specific.unwrap_or(&order.comment);
-        let partial = requested.is_some_and(|qty| qty < trade.quantity);
+        let partial = requested < trade.quantity;
         let closed = self.close(
             &|t| t.entry_key == entry,
-            Some(requested.unwrap_or(trade.quantity).min(trade.quantity)),
+            Some(requested.min(trade.quantity)),
             price,
             &order.id,
             comment,

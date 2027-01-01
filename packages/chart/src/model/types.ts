@@ -65,6 +65,8 @@ export function priceVolumeRows(rows: PriceVolumes): PriceVolume[] {
  * （见 PriceVolumes）；maxDelta / minDelta 是柱内 Delta（主动买量减主动卖量）每一笔之后的最高与最低；lastTime 是最后一笔成交的时间。
  */
 export type Bar = {
+  /** 数据源的定稿标记。缺省时不能凭时钟把最后一次更新当作收盘。 */
+  confirmed?: boolean
   /** 所属交易日的交易所昨收，除权除息时可能与前一日收盘不同。 */
   prevClose?: number
   time: number

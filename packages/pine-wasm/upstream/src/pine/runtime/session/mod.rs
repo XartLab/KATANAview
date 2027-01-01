@@ -58,6 +58,7 @@ enum Hooks {
 }
 
 pub struct Session {
+    pub targets: Option<(usize, Vec<crate::pine::strategy::broker::targets::Target>)>,
     pub program: CompiledProgram,
     pub inputs: HashMap<String, InputValue>,
     pub limits: Limits,

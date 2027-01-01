@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: Paper strategies now place stop losses before restoring opposite entry orders. If a stop is still missing after one immediate retry, the strategy stops and the Run Center shows a warning.
+time: 2027-01-02T02:07:33.0802137+08:00

@@ -194,8 +194,12 @@ describe('backtestPine', () => {
     const fresh = `${CROSS}\n// 没编译过`
     const span = bars(400)
     const known = await backtestPine(CROSS, { length: 5 }, span, 0.01)
-    expect(await backtestPine(fresh, { length: 5 }, span, 0.01)).toEqual(known)
-    expect(known).not.toEqual(await backtestPine(CROSS, {}, span, 0.01))
+    const first = await backtestPine(fresh, { length: 5 }, span, 0.01)
+    const defaults = await backtestPine(CROSS, {}, span, 0.01)
+    if (!known.ok || !first.ok || !defaults.ok) throw new Error('Pine backtest failed')
+    expect(first.strategy).toEqual(known.strategy)
+    expect(first.script).toEqual({ ...known.script, source: fresh })
+    expect(first.strategy).not.toEqual(defaults.strategy)
   })
 })
 
