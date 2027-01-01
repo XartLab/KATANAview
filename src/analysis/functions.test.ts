@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { MOOD_LACK } from '@katanaview/market/cn-pools-derived'
 import {
   createSimFeed,
   querySimDataset,
@@ -548,6 +549,41 @@ describe('query：按数据集取表（#442）', () => {
       ready = true
       await vi.advanceTimersByTimeAsync(5000)
       expect(peekValue(out as Signal<QueryResult>).rows).toHaveLength(2)
+      abort.abort()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('情绪分的总分还在取：先给有的列，几秒后自己再问，取到总分后回到平常的周期', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(NOW)
+      let ready = false
+      let asked = 0
+      const { fns } = provider(
+        (params) => {
+          asked += 1
+          const table = querySimDataset(clock, spec.id, params)
+          return table.then((value) =>
+            ready ? value : { ...value, source: { ...value.source, incomplete: `${MOOD_LACK.loading}（约两三分钟）` } },
+          )
+        },
+        { kind: 'interval', seconds: 60 },
+      )
+      const abort = new AbortController()
+      const out = run<QueryResult>(byName(fns, 'query'), { dataset: spec.id, params: { count: 2 } }, abort.signal)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(peekValue(out as Signal<QueryResult>).rows).toHaveLength(2)
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(asked).toBe(2)
+      ready = true
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(asked).toBe(3)
+      await vi.advanceTimersByTimeAsync(55_000)
+      expect(asked).toBe(3)
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(asked).toBe(4)
       abort.abort()
     } finally {
       vi.useRealTimers()
