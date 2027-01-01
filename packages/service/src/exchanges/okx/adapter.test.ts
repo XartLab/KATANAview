@@ -166,7 +166,7 @@ describe('K 线', () => {
       data: [[String(time), '100', '110', '95', '105', '2.5', '260', '260', '0']],
     })
     await until(() => got.items.length === 1, '收到 K 线')
-    expect(got.items[0]).toEqual({ time, open: 100, high: 110, low: 95, close: 105, volume: 2.5 })
+    expect(got.items[0]).toEqual({ time, open: 100, high: 110, low: 95, close: 105, volume: 2.5, confirmed: false })
     stop()
     await until(
       () => rig.fake.subscriptions.some((item) => item.op === 'unsubscribe' && item.channel === 'candle1m'),

@@ -458,7 +458,7 @@ if barstate.islast
     table.cell(t, 0, 0, "Last", bgcolor=color.blue)
     label.new(bar_index, high, "High", force_overlay=true)
 "#;
-        let raw = run_json(script, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "");
+        let raw = run_json(script, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "", None);
         let v: serde_json::Value = serde_json::from_str(&raw).unwrap();
         assert_eq!(v["ok"], true, "{raw}");
         assert_eq!(v["overlay"], false);
@@ -495,7 +495,7 @@ if barstate.islast
     table.merge_cells(t, 0, 0, 1, 0)
 "#;
         let v: serde_json::Value =
-            serde_json::from_str(&run_json(updated, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "")).unwrap();
+            serde_json::from_str(&run_json(updated, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "", None)).unwrap();
         assert_eq!(v["ok"], true);
         let tables = v["tables"].as_array().unwrap();
         assert_eq!(tables.len(), 1);
@@ -513,7 +513,7 @@ if barstate.islast
     table.delete(t)
 "#;
         let vd: serde_json::Value =
-            serde_json::from_str(&run_json(deleted, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "")).unwrap();
+            serde_json::from_str(&run_json(deleted, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "", None)).unwrap();
         assert_eq!(vd["ok"], true);
         assert_eq!(vd["tables"].as_array().unwrap().len(), 0);
         assert_eq!(vd["unrendered"]["tables"], 0);
@@ -529,7 +529,7 @@ if barstate.islast
     polyline.new(pts, curved=true, closed=true, line_color=color.red, fill_color=color.new(color.blue, 80), line_width=2, force_overlay=true)
 "#;
         let v: serde_json::Value =
-            serde_json::from_str(&run_json(created, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "")).unwrap();
+            serde_json::from_str(&run_json(created, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "", None)).unwrap();
         assert_eq!(v["ok"], true, "{v}");
         let polys = v["polylines"].as_array().unwrap();
         assert_eq!(polys.len(), 1);
@@ -550,7 +550,7 @@ if barstate.islast
     polyline.delete(p)
 "#;
         let vd: serde_json::Value =
-            serde_json::from_str(&run_json(deleted, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "")).unwrap();
+            serde_json::from_str(&run_json(deleted, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "", None)).unwrap();
         assert_eq!(vd["ok"], true, "{vd}");
         assert_eq!(vd["polylines"].as_array().unwrap().len(), 0);
         assert_eq!(vd["unrendered"]["polylines"], 0);
@@ -568,7 +568,7 @@ if barstate.islast
     linefill.set_color(lf, color.new(color.blue, 70))
 "#;
         let v: serde_json::Value =
-            serde_json::from_str(&run_json(script, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "")).unwrap();
+            serde_json::from_str(&run_json(script, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "", None)).unwrap();
         assert_eq!(v["ok"], true, "{v}");
         let fills = v["linefills"].as_array().unwrap();
         assert_eq!(fills.len(), 1);
@@ -588,7 +588,7 @@ if barstate.islast
     linefill.delete(lf)
 "#;
         let vd: serde_json::Value =
-            serde_json::from_str(&run_json(deleted, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "")).unwrap();
+            serde_json::from_str(&run_json(deleted, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "", None)).unwrap();
         assert_eq!(vd["ok"], true, "{vd}");
         assert_eq!(vd["linefills"].as_array().unwrap().len(), 0);
         assert_eq!(vd["unrendered"]["linefills"], 0);
