@@ -352,11 +352,14 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
           current={engineCurrent}
           locked={locked}
           onSelect={showInstance}
-          onCloseAgain={setCloseAsk}
+          onCloseAgain={(id) => {
+            setSection('instances')
+            setCloseAsk(id)
+          }}
         />
       )}
       <StopLine state={state.stop} />
-      {snapshot && (
+      {snapshot && section === 'instances' && (
         <DrawdownGate
           gate={snapshot.engine.drawdownGate}
           current={engineCurrent}
@@ -365,12 +368,14 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       )}
       {snapshot && <DrawdownStops exceptions={snapshot.engine.exceptions} current={engineCurrent} />}
       {snapshot && (
-        <DrawdownGateSettings
-          gate={snapshot.engine.drawdownGate}
-          realMoney={isRealMoney(snapshot.engine) ?? undefined}
-          current={engineCurrent}
-          store={store}
-        />
+        <div hidden={section !== 'instances'}>
+          <DrawdownGateSettings
+            gate={snapshot.engine.drawdownGate}
+            realMoney={isRealMoney(snapshot.engine) ?? undefined}
+            current={engineCurrent}
+            store={store}
+          />
+        </div>
       )}
       {snapshot && <EngineLocks locks={snapshot.engine.locks} store={store} current={engineCurrent} locked={locked} />}
       {research && !canAttach && !attachShown && (
