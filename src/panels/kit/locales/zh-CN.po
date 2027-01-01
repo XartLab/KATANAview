@@ -486,6 +486,10 @@ msgstr "中音"
 msgid "为什么出现这一行"
 msgstr "为什么出现这一行"
 
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "主图"
+msgstr "主图"
+
 #: src/panels/kit/table/cn-columns.ts
 msgid "主板"
 msgstr "主板"
@@ -899,6 +903,10 @@ msgstr "到期提醒"
 msgid "刷新周期"
 msgstr "刷新周期"
 
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "副图 {index}"
+msgstr "副图 {index}"
+
 #: src/panels/kit/symbol/SymbolBlock.tsx
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "加载中"
@@ -1185,14 +1193,6 @@ msgstr "图上刚改过，换好前先不判"
 #: src/panels/kit/settings/indicator-templates.ts
 msgid "图上没有指标，没什么可存的"
 msgstr "图上没有指标，没什么可存的"
-
-#: src/panels/kit/toolbar/ObjectTreeList.tsx
-msgid "图上没有指标。"
-msgstr "图上没有指标。"
-
-#: src/panels/kit/toolbar/ObjectTreeList.tsx
-msgid "图上没有绘图。"
-msgstr "图上没有绘图。"
 
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgctxt "button"
@@ -1852,6 +1852,14 @@ msgstr "提示音"
 msgid "提醒"
 msgstr "提醒"
 
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "搜索名称、分组或类型"
+msgstr "搜索名称、分组或类型"
+
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "搜索对象"
+msgstr "搜索对象"
+
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "提示音事件"
 msgid "撤单"
@@ -2412,6 +2420,10 @@ msgstr "没有列 {id}"
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "没有匹配的品种"
 msgstr "没有匹配的品种"
+
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "没有匹配的对象"
+msgstr "没有匹配的对象"
 
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "没有可用的品种"

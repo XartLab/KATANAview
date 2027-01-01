@@ -486,6 +486,10 @@ msgstr "Mid pitch"
 msgid "为什么出现这一行"
 msgstr "Why this row appears"
 
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "主图"
+msgstr "Main chart"
+
 #: src/panels/kit/table/cn-columns.ts
 msgid "主板"
 msgstr "Main board"
@@ -899,6 +903,10 @@ msgstr "Due reminder"
 msgid "刷新周期"
 msgstr "Refresh period"
 
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "副图 {index}"
+msgstr ""
+
 #: src/panels/kit/symbol/SymbolBlock.tsx
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "加载中"
@@ -1185,14 +1193,6 @@ msgstr "Just changed on the chart. Paused until the new version is in"
 #: src/panels/kit/settings/indicator-templates.ts
 msgid "图上没有指标，没什么可存的"
 msgstr "No indicators on the chart to save"
-
-#: src/panels/kit/toolbar/ObjectTreeList.tsx
-msgid "图上没有指标。"
-msgstr "No indicators on the chart."
-
-#: src/panels/kit/toolbar/ObjectTreeList.tsx
-msgid "图上没有绘图。"
-msgstr "No drawings on the chart."
 
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgctxt "button"
@@ -1852,6 +1852,14 @@ msgstr "Alert sound"
 msgid "提醒"
 msgstr "Alert"
 
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "搜索名称、分组或类型"
+msgstr ""
+
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "搜索对象"
+msgstr ""
+
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "提示音事件"
 msgid "撤单"
@@ -2412,6 +2420,10 @@ msgstr "No column {id}"
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "没有匹配的品种"
 msgstr "No matching instruments"
+
+#: src/panels/kit/toolbar/ObjectTreeList.tsx
+msgid "没有匹配的对象"
+msgstr ""
 
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "没有可用的品种"

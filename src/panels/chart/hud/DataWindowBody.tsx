@@ -2,7 +2,6 @@
 import type { DataRow, DataWindowModel } from './data-window'
 
 // 数据窗口的读数部分：顶上那组（日期、开高低收、涨跌、量），再往下比较的品种与各指标一节一节。
-// 停靠的数据窗口（DataWindow）和长按出来的浮动数据窗（FloatingDataWindow）共用这一份，两处写的字一模一样。
 
 function Rows({ rows }: { rows: readonly DataRow[] }) {
   return (
