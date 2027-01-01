@@ -16,7 +16,7 @@ import type { Settings } from '../../panels/kit/types'
 import { CatalogItems } from '../../panels/CatalogItems'
 import { CatalogHostContext, type CatalogHostStore } from '../../panels/catalog-host'
 
-/** 顶栏「+」照 ATAS X：新面板 › 目录 · 新标签 · 新窗口。目录项右侧图钉可固定到顶栏。 */
+/** 顶栏「+」照 ATAS X：新面板 › 目录 · 空白标签。目录项右侧图钉可固定到顶栏。 */
 export function AddMenu({
   catalog,
   catalogHost,
@@ -27,7 +27,6 @@ export function AddMenu({
   onPin,
   onCreate,
   onBrowseTemplates,
-  onNewWindow,
 }: {
   catalog: readonly CatalogEntry[]
   /** 工作区现状（已开、能不能拖，#2280），由画布写。 */
@@ -41,7 +40,6 @@ export function AddMenu({
   onCreate: () => void
   /** 打开模板库（#2723）：搜索、筛选、收藏全部模板。 */
   onBrowseTemplates: () => void
-  onNewWindow: () => void
 }) {
   const { t } = useLingui()
   return (
@@ -71,13 +69,12 @@ export function AddMenu({
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <DropdownMenuItem onSelect={onCreate} disabled={!canCreate}>
-          {t`新标签`}
+          {t`新建空白标签`}
         </DropdownMenuItem>
         {/* 从模板新建（决策记录 0001，#782）：几十份模板排成菜单翻不到头，直接开能搜、带缩略图的模板库（#2723）。 */}
         <DropdownMenuItem onSelect={onBrowseTemplates} disabled={!canCreate}>
           {t`从模板新建…`}
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={onNewWindow}>{t`新窗口`}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )

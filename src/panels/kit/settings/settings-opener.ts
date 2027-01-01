@@ -15,6 +15,11 @@ export function rememberOpener(): void {
   opener = activeOpener()
 }
 
+/** 设置弹层按真实入口定位；菜单卸下或脚本打开时交给宿主选锚点。 */
+export function settingsOpener() {
+  return opener?.isConnected ? opener : null
+}
+
 /** 关闭设置栏后：入口还在页面上就把焦点还给它，不在了（菜单、被换掉的按钮）落到 fallback。 */
 export function restoreOpener(fallback: HTMLElement | null): void {
   const target = opener?.isConnected ? opener : fallback

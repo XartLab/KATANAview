@@ -34,7 +34,6 @@ import type { Armed } from './drawings/drawing-rail/rail-contract'
 import { ChartHover } from './hud/ChartHover'
 import { ChartHud } from './hud/ChartHud'
 import { ChartSummary } from './hud/ChartSummary'
-import { DataWindow } from './hud/DataWindow'
 import { noteLastClose } from './hud/last-close'
 import { LegendFeed } from './hud/LegendFeed'
 import { darkCanvasInk } from './hud/dark-canvas-ink'
@@ -266,7 +265,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     <>
       <div
         ref={chromeRef}
-        className={`kc-chart${settings.showDataWindow === true ? ' has-data-window' : ''}`}
+        className="kc-chart"
         data-updown={updown}
         data-chrome={settings.chrome === 'full' || settings.chrome === 'bare' ? settings.chrome : 'auto'}
         onKeyDown={onKeyDown}
@@ -435,11 +434,6 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
             </>
           )}
         </div>
-        {settings.showDataWindow === true && (
-          <LegendFeed store={legendStore} live={live} scripts={scripts}>
-            {(values) => <DataWindow ctx={ctx} values={values} live={live} compares={compareInfo} />}
-          </LegendFeed>
-        )}
         <NewsRail ctx={ctx} />
       </div>
       {/* 小框放在 .kc-chart 外面：对话框里的按键不会冒泡回图上的 onKeyDown（React 事件会穿过 Portal）。 */}

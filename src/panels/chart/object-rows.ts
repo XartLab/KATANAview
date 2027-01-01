@@ -36,7 +36,13 @@ export function objectRows(
     id: layer.id,
     section: 'compare',
     name: String(layer.params?.symbol ?? ''),
-    note: layer.params?.axis === 'new' ? t`新价格坐标轴` : t`主图价格轴`,
+    ...(layer.params?.axis === 'pane' ? { paneId: layer.id } : {}),
+    note:
+      layer.params?.axis === 'pane'
+        ? placementName('pane')
+        : layer.params?.axis === 'new'
+          ? t`新价格坐标轴`
+          : t`主图价格轴`,
     hidden: layer.hidden,
     locked: false,
   }))
@@ -48,6 +54,7 @@ export function objectRows(
         id: layer.id,
         section: 'indicator',
         name: def?.name ?? layer.ref,
+        ...(def?.placement === 'pane' ? { paneId: layer.id } : {}),
         note: def ? placementName(def.placement) : undefined,
         hidden: layer.hidden,
         locked: false,

@@ -32,7 +32,7 @@ export function SettingsDock({
 }: {
   ctx: PanelContext
   panelName: string
-  mode: 'docked' | 'drawer'
+  mode: 'docked' | 'drawer' | 'popover'
   width: number
   /** final 为 false 是拖动中（只改看到的宽度），true 是定下来了（存进面板）。 */
   onWidth: (width: number, final: boolean) => void
@@ -66,10 +66,10 @@ export function SettingsDock({
       className={`kc-dock is-${mode}`}
       aria-label={t`设置`}
       data-dock-mode={mode}
-      style={{ width: mode === 'drawer' ? `min(${width}px, 100%)` : width }}
+      style={{ width: mode !== 'docked' ? `min(${width}px, 100%)` : width }}
       onKeyDown={onKeyDown}
     >
-      <Grip width={width} onWidth={onWidth} />
+      {mode !== 'popover' && <Grip width={width} onWidth={onWidth} />}
       <header className="kc-dock-head">
         <div className="kc-dock-heading">
           <h2 className="kc-dock-title">{heading}</h2>

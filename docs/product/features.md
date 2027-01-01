@@ -14,6 +14,7 @@
 
 | 功能 | 状态 | 界面上的字 | 代码 | 点过它的测试 | 参照 | 限制 |
 | --- | --- | --- | --- | --- | --- | --- |
+| 管理图表对象 | 有，没点过 | 管理所选绘图 | `src/panels/chart/ObjectTreeDialog.tsx` | — | — | 图表对象树里按 Ctrl 或 ⌘ 点选多条绘图，点「已选」管理层次、分组、显隐和锁定。 |
 | 自动生成个股量价报告 | 有，没点过 | 个股量价报告 | `src/panels/run-center/TaskForm.tsx` | — | — | 在运行中心新建任务，填入品种和交易日数，再设时间和预算。需要能读取 cn.dailyBars 的助手。 |
 | 管理交易账户和行情连接 | 部分 | 交易账户；行情数据 | `src/shell/connections/ConnectionList.tsx` | `e2e/connect-from-empty.spec.ts` | — | Bybit、MT5 还不能绑账户；币安、OKX 实盘账户只能看，下单只有模拟盘 |
 | 导出收件箱离线报告 | 有，没点过 | 下载 .html | `src/panels/inbox/InboxBody.tsx` | — | — | 在收件箱的导出菜单下载当前正文，不带实时行情与交互。 |

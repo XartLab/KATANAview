@@ -908,11 +908,9 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   await withTab(page, '涨停明细').getByRole('tab', { name: '涨停明细' }).click()
   const replay = tile(page, '连板回放')
   const latest = tile(page, '涨停明细')
-  // 选了题材，那句话占格头右边结论的位置；话里都带题材名或「题材」。
-  const note = (name: string) => tile(page, name).locator('.kc-board-answer')
   const themed = shownPage(page)
     .locator('.kc-board-answer')
-    .filter({ hasText: /分题材|「/ })
+    .filter({ hasText: /不分题材|变暗|亮着|只里.*只|条里.*条/ })
   const bodyTops = () =>
     shownPage(page)
       .locator('.kc-board-tile-body')
@@ -927,8 +925,7 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   const tops0 = await bodyTops()
   await chips.nth(1).click()
   await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true')
-  await expect(themed.first()).toBeVisible()
-  // 那句话不另占一行：每一格正文的位置不动。
+  await expect(strip.getByRole('button', { name: '取消选中「模拟题材 B」' })).toBeVisible()
   expect(await bodyTops()).toEqual(tops0)
   // 别的两只还在，变暗、排到后面；带 B 的排第一、没变暗。
   await expect(names).toHaveCount(3)
@@ -937,8 +934,7 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   for (const rest of [1, 2]) await expect(names.nth(rest)).toHaveAttribute('data-dim')
   await expect(replay.getByRole('option')).toHaveCount(cells)
   await expect(replay.locator('[role="option"][data-related]').first()).toContainText('模拟沪主板')
-  await expect(note('涨停明细')).toHaveText('3 只里 1 只是「模拟题材 B」的，亮着；其余变暗')
-  await expect(strip).toContainText(/认出 1 只.*腾讯板块里没有同名的/)
+  await expect(strip).not.toContainText('认出 1 只')
   // 盘中异动的时间流也跟题材（#2689）：无关的变暗，有关的排到前面。
   await withTab(page, '盘中异动').getByRole('tab', { name: '盘中异动' }).click()
   const moves = tile(page, '盘中异动')
@@ -961,22 +957,10 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
       .evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().top))
   expect(Math.max(...(await tops('data-related')))).toBeLessThan(Math.min(...(await tops('data-dim'))))
   await withTab(page, '涨停明细').getByRole('tab', { name: '涨停明细' }).click()
-  // 分不了题材的格子也写了一句，没有一格默默不变。
-  await expect(note('预测成交')).toHaveText('这格是全市场的数，不分题材')
-  await expect
-    .poll(async () => {
-      const tiles = await shownPage(page).locator('.kc-board-tile:not(.is-idle)').count()
-      // 报头没有格头，短句只给读屏。
-      const said = shownPage(page)
-        .locator('.kc-board-tile:not(.is-idle)')
-        .filter({ has: page.locator('.kc-board-answer[title*="题材"], .kc-board-answer[title*="「"], > p.sr-only') })
-      return tiles - (await said.count())
-    })
-    .toBe(0)
-
-  // 换页留着选中的题材；这格没有它的票时照常显示，写明没有。
+  await expect(themed).toHaveCount(0)
+  // 换页仍保留选中状态。
   await pages.getByRole('tab', { name: '盘后' }).click()
-  await expect(note('龙虎榜')).toBeVisible({ timeout: 40_000 })
+  await expect(themed).toHaveCount(0)
   await expect(tile(page, '龙虎榜').locator('[data-row]').first()).toBeVisible()
   await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true')
   await pages.getByRole('tab', { name: '盘中' }).click()
@@ -1079,7 +1063,7 @@ test('「盘前盘中盘后」改过的旧布局：键盘换成新版面，刷�
 
   await page.keyboard.press('Enter')
   await expect(banner).toContainText('已换成新版面')
-  await page.getByRole('button', { name: '编辑布局' }).click()
+  await page.getByRole('button', { name: '编辑看板布局' }).click()
   await tile(page, '题材龙头')
     .getByRole('button', { name: /^关掉页签/ })
     .click()

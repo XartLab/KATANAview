@@ -1918,6 +1918,10 @@ msgstr "Historical backtest results. Parameters are picked in-sample; the out-of
 msgid "历史回测结果。没有跑滚动样本外，从这些组里挑最好的会高估。"
 msgstr "Historical backtest results. No walk-forward test was run, so picking the best of these overstates performance."
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "历史快照"
+msgstr ""
+
 #: src/panels/run-center/EngineLocks.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -2526,6 +2530,7 @@ msgid "回撤闸没在起作用"
 msgstr "Drawdown gate is not working"
 
 #: src/panels/run-center/LaunchBacktest.tsx
+#: src/panels/run-center/RunCenterBody.tsx
 msgid "回测"
 msgstr "Backtest"
 
@@ -2946,6 +2951,14 @@ msgstr "Export CSV"
 #: src/panels/run-center/WecomBotForm.tsx
 msgid "将发给 {0} 个会话"
 msgstr "Will send to {0} chats"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "尚无实例"
+msgstr ""
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "尚无实例，可启动策略"
+msgstr ""
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "尚未平仓"
@@ -4600,6 +4613,7 @@ msgstr "Unknown side"
 msgid "无"
 msgstr "None"
 
+#: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/TaskRuns.tsx
 msgid "无人值守任务"
 msgstr "Unattended tasks"
@@ -5815,6 +5829,10 @@ msgstr "When profit reaches this percentage, sell this share of the position hel
 msgid "监控"
 msgstr "Monitor"
 
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "监控与通知"
+msgstr ""
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "监控告警"
 msgstr "Monitor alerts"
@@ -6100,6 +6118,7 @@ msgid "策略最近的决定"
 msgstr "Last strategy decision"
 
 #: src/panels/run-center/MonitorView.tsx
+#: src/panels/run-center/RunCenterBody.tsx
 msgid "策略实例"
 msgstr "Strategy instances"
 
@@ -6790,6 +6809,10 @@ msgstr "Running"
 #: src/panels/run-center/spec.tsx
 msgid "运行中心"
 msgstr "Run Center"
+
+#: src/panels/run-center/RunCenterBody.tsx
+msgid "运行中心视图"
+msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "运行概况"

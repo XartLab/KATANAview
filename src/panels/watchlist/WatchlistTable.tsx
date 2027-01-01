@@ -15,7 +15,6 @@ import { useLingui } from '@lingui/react'
 import { textOf } from '../../i18n/text'
 import { translateText } from '../../i18n/translate-message'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
-import { useSelector } from '@tanstack/react-store'
 import { useAlertBook } from '../../connections/service/use-alert-mirror'
 import { Bell, Flag } from 'lucide-react'
 import { motion } from 'motion/react'
@@ -103,7 +102,6 @@ import { watchlistName } from '../kit/symbol/watchlist-name'
 import { publishSequence, retractSequence, touchSequence } from '../kit/symbol/symbol-sequence'
 import { usePreviewSource } from '../kit/symbol/stock-preview'
 import { symbolTip } from '../kit/symbol/symbol-identity'
-import { InlineSymbolNote } from '../kit/symbol/InlineSymbolNote'
 import { flagName } from '../kit/symbol/watchlist-name'
 
 // 自选的表（照 OpenMarket Watchlist）：一行一个品种，点列头排序（按列表各自记住）。键盘照它的键位表：
@@ -357,7 +355,6 @@ export function WatchlistTable({
 }: Props) {
   useLingui()
   const host = usePanelHost()
-  const notes = useSelector(host.store, (state) => state.prefs.symbolNotes)
   const id = useId()
   /** 全部显示出来的行（折叠的组也算）：汇总、闪烁用它。 */
   const rows = groups.flatMap((group) => group.rows)
@@ -1230,25 +1227,6 @@ export function WatchlistTable({
                         ))}
                         {rowColors.length > 3 && <small>+{rowColors.length - 3}</small>}
                         <span className="kc-visually-hidden">{t`也在：${alsoIn}`}</span>
-                      </span>
-                    )}
-                    {(!row.members || notes[row.ref] !== undefined) && (
-                      // 浏览器会从最近的 draggable 祖先起拖，在笔记处截住，避免拖动整行。
-                      <span
-                        draggable
-                        title=""
-                        onDragStart={(event) => {
-                          event.preventDefault()
-                          event.stopPropagation()
-                        }}
-                      >
-                        <InlineSymbolNote
-                          key={row.ref}
-                          symbol={row.ref}
-                          value={notes[row.ref]}
-                          label={t`有笔记`}
-                          readOnly={!!row.members}
-                        />
                       </span>
                     )}
                     {dailyEntry && <DailyStatusTag entry={dailyEntry} onRetry={() => daily?.retry(row.ref)} />}

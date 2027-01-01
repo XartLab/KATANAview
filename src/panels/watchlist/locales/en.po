@@ -704,8 +704,8 @@ msgstr "Aggregated"
 
 #: src/panels/watchlist/spec.tsx
 msgctxt "tooltip"
-msgid "合并：同一个币在多个市场的行合成一行，成交额与持仓量相加"
-msgstr "Aggregated: rows for the same coin on several markets merge into one; volume and open interest are summed"
+msgid "合并：基础币和计价币相同的市场合成一行，成交额与持仓量相加"
+msgstr ""
 
 #: src/panels/watchlist/watchlist-order.ts
 msgid "合并行时不能手动排顺序：先在设置里把行模式换回普通"
@@ -1276,10 +1276,6 @@ msgstr "Normal"
 #: src/panels/watchlist/WatchlistMiniK.tsx
 msgid "暂无日 K"
 msgstr "No daily candles"
-
-#: src/panels/watchlist/WatchlistTable.tsx
-msgid "有笔记"
-msgstr "Has note"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "未接行情"

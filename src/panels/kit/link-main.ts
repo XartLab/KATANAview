@@ -39,3 +39,6 @@ export function useShowsSymbolBlock(instance: Pick<PanelInstance, 'id' | 'group'
 
 /** 工具条把品种工具让给了组里的主面板（这一格有品种工具、但没画）：联动换品种的闪烁改落在组标记上（#1647、#2357）。 */
 export const SymbolYieldedContext = createContext(false)
+
+export type LinkMember = { widget: PanelInstance; label: string }
+export const LinkMembersContext = createContext<readonly LinkMember[]>([])

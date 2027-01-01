@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useSyncExternalStore, type RefObject } from 'react'
 import type { BoardFocus, BoardRelated } from '../../analysis/adapters/board-focus'
 import type { ThemeFocus } from '../../analysis/theme-focus'
 import { createThemeCounter, themeLinkOf } from '../../analysis/theme-link'
-import { tileText } from './theme-text'
 
 /** 看板给每一格的整屏联动（#3124）：选中的题材，选题材与点股票。 */
 export type TileThemes = {
@@ -14,7 +13,7 @@ export type TileThemes = {
 
 const NEVER = () => () => {}
 
-/** 一格怎么跟选中的题材：给 query 的记数、给件的选中态或名单、格子上的那句话。themes 没给（别的看板）时什么都不做。 */
+/** 一格怎么跟选中的题材：给 query 的记数、给件的选中态或名单。themes 没给（别的看板）时什么都不做。 */
 export function useTileTheme(tool: string, themes: TileThemes | undefined, tile: RefObject<HTMLElement | null>) {
   const active = themes !== undefined
   const link = useMemo(() => (active ? themeLinkOf(tool) : null), [active, tool])
@@ -46,26 +45,11 @@ export function useTileTheme(tool: string, themes: TileThemes | undefined, tile:
     })
     return () => cancelAnimationFrame(frame)
   }, [here, name, tile])
-  // 表里有它的票，格子这会儿不一定列着（拖了时间、折起来的日子、只看连板）：看画出来的，不说亮着。
-  const [listed, setListed] = useState(true)
-  useEffect(() => {
-    const root = tile.current
-    if (!here || !byStock || !root) return
-    const look = () => setListed(root.querySelector('[data-related]') !== null)
-    const frame = requestAnimationFrame(look)
-    const observer = new MutationObserver(look)
-    observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-related'] })
-    return () => {
-      cancelAnimationFrame(frame)
-      observer.disconnect()
-    }
-  }, [here, byStock, name, tile])
   return {
     linked: link,
     watchRows: counter?.open,
     shared,
     related,
-    note: link && focus ? tileText(link, focus, count, listed) : null,
   }
 }
 
