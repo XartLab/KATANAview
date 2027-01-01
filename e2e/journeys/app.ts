@@ -39,7 +39,7 @@ export { expect }
 
 /** 默认工作区里的第一张图表。 */
 export const chart = (page: Page) => page.locator('.kc-panel', { has: page.locator('.kc-chart-plot') }).first()
-/** 图表的工具条：单图时在顶栏里，多图时在格子头上。 */
+/** 图表的工具条：始终取图表所在窗格的头部。 */
 export const chartBar = (page: Page) => page.locator('.kc-panel:has(.kc-chart-plot) .kc-panel-header').first()
 
 /**
