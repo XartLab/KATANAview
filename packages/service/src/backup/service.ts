@@ -171,11 +171,7 @@ export function createSecretsBackup(options: {
       if (failed.length > 0 && picked.length > 0) {
         try {
           if (written.length === 0) vault.remove(undoName(batch))
-          else
-            vault.write(
-              undoName(batch),
-              Object.fromEntries(written.map((item) => [item.name, before[item.name]])),
-            )
+          else vault.write(undoName(batch), Object.fromEntries(written.map((item) => [item.name, before[item.name]])))
         } catch {
           // 保险箱写不进时保留原快照，避免丢旧值
         }

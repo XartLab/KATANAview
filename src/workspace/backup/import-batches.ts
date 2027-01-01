@@ -146,8 +146,7 @@ export function decodeBatches(raw: string | null): ImportBatch[] {
     .flatMap((item): ImportBatch[] => {
       if (!isRecord(item) || !str(item.id) || typeof item.at !== 'number' || !str(item.file)) return []
       if (!KINDS.includes(item.kind as SourceKind) || !Array.isArray(item.entries)) return []
-      const seq =
-        typeof item.seq === 'number' && Number.isInteger(item.seq) && item.seq > 0 ? { seq: item.seq } : {}
+      const seq = typeof item.seq === 'number' && Number.isInteger(item.seq) && item.seq > 0 ? { seq: item.seq } : {}
       return [
         {
           id: item.id,

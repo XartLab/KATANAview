@@ -431,13 +431,7 @@ export function customSourcesClient(
       }),
     create: (text, token) => call('POST', DATA_SOURCES_PATH, { text, ...(token ? { token } : {}) }, summary),
     update: (id, text, token, idempotencyKey) =>
-      call(
-        'PUT',
-        `${DATA_SOURCES_PATH}/${encode(id)}`,
-        { text, ...(token ? { token } : {}) },
-        summary,
-        idempotencyKey,
-      ),
+      call('PUT', `${DATA_SOURCES_PATH}/${encode(id)}`, { text, ...(token ? { token } : {}) }, summary, idempotencyKey),
     remove: (id, idempotencyKey) =>
       call('DELETE', `${DATA_SOURCES_PATH}/${encode(id)}`, undefined, done, idempotencyKey),
     preview: (input) => call('POST', `${DATA_SOURCES_PATH}/preview`, input, (json) => or(parsePreview(json))),
