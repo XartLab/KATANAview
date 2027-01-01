@@ -173,17 +173,20 @@ type SweepWindow = {
 }
 
 /** 逐个点按钮，看有没有任何反应：页面没变、没弹东西、没请求，就记成死按钮。跳过下单、平仓、撤单、急停控件。 */
-/** 一次都没点之前，看得见的按钮中心点上是面板里别的东西：被挡住了。 */
+/** 一次都没点之前，看得见的按钮左、中、右三个点上都是面板里别的东西：被挡住了。整行的按钮中间可以压着刻度线，点别处照样能点。 */
 function coveredButtons(): Finding[] {
   const { sweepOwner } = window as unknown as OwnerWindow
   const found: Finding[] = []
   for (const [i, el] of [...document.querySelectorAll<HTMLButtonElement>('#pane button:enabled')].entries()) {
     if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue
-    el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    el.scrollIntoView({ block: 'center', inline: 'center' })
     const box = el.getBoundingClientRect()
     if (box.width < 2 || box.height < 2) continue
-    const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
-    if (!top || el.contains(top) || top.contains(el) || !top.closest('#pane')) continue
+    const covered = [0.25, 0.5, 0.75].every((at) => {
+      const top = document.elementFromPoint(box.x + box.width * at, box.y + box.height / 2)
+      return !!top && !el.contains(top) && !top.contains(el) && !!top.closest('#pane')
+    })
+    if (!covered) continue
     found.push({
       rule: 'unclickable',
       what: '看得见但点不到（被挡住）',
