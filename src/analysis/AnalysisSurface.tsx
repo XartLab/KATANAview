@@ -13,6 +13,7 @@ import { createFetchRegistry, type FetchRegistry, type FetchSummary } from './fe
 import type { AnalysisEnv } from './functions'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 import { RawDataView } from './RawDataView'
+import { useOpening } from './opening'
 import { createRawLog, type RawLog } from './raw-log'
 import { renderProblem } from '../i18n/problem'
 import { scrollFocus } from '../ui/scroll-focus'
@@ -198,6 +199,7 @@ export function AnalysisSurface({
   const summary = useSyncExternalStore(registry ? registry.subscribe : noSubscribe, () =>
     registry ? registry.summary() : null,
   )
+  const opening = useOpening(registry)
   const reportFetch = useEffectEvent((next: FetchSummary | null) => onFetch?.(next))
   useEffect(() => reportFetch(summary), [summary])
   useEffect(() => () => reportFetch(null), [])
@@ -210,7 +212,7 @@ export function AnalysisSurface({
   return (
     <div className="kc-an" ref={scrollFocus}>
       {current?.surface && (
-        <div className="kc-an-view" hidden={mode === 'raw'}>
+        <div className="kc-an-view" hidden={mode === 'raw'} data-opening={opening || undefined}>
           <A2uiSurface surface={current.surface} />
         </div>
       )}

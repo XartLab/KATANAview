@@ -9,7 +9,14 @@ import { BINANCE_RULES } from '../rules.ts'
 import type { AccountConfig, AccountFill, AccountOrder, AccountState } from '@katanaview/market/wire/account'
 import { isLiveOrder } from '@katanaview/market/wire/account'
 import type { ReportedAlgo, ReportedCashflow } from '@katanaview/execution'
-import type { AccountRead, ExchangeEnv, FillsRead, KnownInstruments } from '../../account-manager.ts'
+import type {
+  AccountRead,
+  ExchangeEnv,
+  FillsRead,
+  KnownInstruments,
+  TransferChannel,
+  TransferSyncResult,
+} from '../../account-manager.ts'
 import type { OpenInLedger } from '../../account-sink.ts'
 import { ExchangeError } from '../../exchange-error.ts'
 import { runInBackground } from '../../../priority.ts'
@@ -17,19 +24,28 @@ import { parseRef, type BinanceProduct } from '../symbols.ts'
 import type { ClientIds } from './client-ids.ts'
 import {
   balancesOf,
+  binanceTransferTypes,
   fillOf,
   isConditional,
   isOurs,
   orderIdOf,
   orderOf,
+  pendingBinanceDeposit,
+  pendingBinanceTransfer,
+  pendingBinanceWithdraw,
   perpOrder,
   positionsOf,
   rawIdOf,
   refFrom,
+  reportedBinanceDeposit,
+  reportedBinanceTransfer,
+  reportedBinanceWithdraw,
   reportedFundingIncome,
   spotOrder,
   type AlgoRaw,
+  type DepositHistoryRaw,
   type FundingIncomeRaw,
+  type PendingBinanceTransfer,
   type PerpAccountRaw,
   type PerpOrderRaw,
   type PerpPositionRaw,
@@ -38,6 +54,8 @@ import {
   type SpotOrderRaw,
   type SpotTradeRaw,
   type SymbolConfigRaw,
+  type UniversalTransferRaw,
+  type WithdrawHistoryRaw,
 } from './mapping.ts'
 import { TIMEOUT_MS, type PrivateRest } from './rest.ts'
 import type { SurplusOrder } from './trade.ts'
@@ -47,8 +65,21 @@ const DAY = 86_400_000
 const PERP_WINDOW_MS = 7 * DAY
 const SPOT_WINDOW_MS = DAY
 const HISTORY_MS = 89 * DAY
-/** 第一次连上，往回读这么久（合约成交一次能问到的最长一段）。 */
+/** 第一次连上成交往回读这么久（合约成交一次能问到的最长一段）。 */
 const FIRST_MS = PERP_WINDOW_MS
+/**
+ * 资金费与充提划转首次全量回补窗口（89 天）：
+ * 与 OKX bills-archive 首次回补近 3 个月保持一致；
+ * 币安 /fapi/v1/income 保留近 3 个月，充提历史接口单窗上限 90 天（留 1 天钟差余量，一窗即可查全），万向划转保留 6 个月。
+ */
+const CASHFLOW_FIRST_MS = HISTORY_MS
+/**
+ * 链上充提历史按提交时间（insertTime / applyTime）过滤而非完成时间：
+ * 增量扫描和实时推送额外往回看 7 天（不满 1000 条仍是单次请求），覆盖跨小时 / 跨天确认后才到账的充提；
+ * 超过 7 天仍在途的充提由 pendingTransfers 钉住水位覆盖。
+ */
+const CHAIN_LOOKBACK_MS = 7 * DAY
+const ALL_TRANSFER_CHANNELS: readonly TransferChannel[] = ['deposit', 'withdraw', 'transfer']
 const PAGE = 1000
 /** 一个品种的历史委托：别处下的只留最近这么多（同 OKX 的历史委托一页），我们下的全留。 */
 const OTHERS_KEEP = 100
@@ -436,8 +467,157 @@ export function createReader(options: {
   const fundingHistory = (since: number | null) =>
     runInBackground(() => {
       const readAt = now()
-      const from = Math.max(readAt - HISTORY_MS, since ?? readAt - FIRST_MS)
+      const from = Math.max(readAt - HISTORY_MS, since ?? readAt - CASHFLOW_FIRST_MS)
       return funding(from, readAt)
+    })
+
+  /** 仍在途（未到达终态）的币安充提与划转：key -> { kind, submittedAt }，只在对应子通道重查确认离开在途后才清除。 */
+  const pendingTransfers = new Map<string, PendingBinanceTransfer>()
+
+  function updatePending(
+    kind: TransferChannel,
+    rangeStart: number,
+    rangeEnd: number,
+    seen: ReadonlyMap<string, PendingBinanceTransfer>,
+  ) {
+    for (const [key, item] of pendingTransfers)
+      if (item.kind === kind && item.submittedAt >= rangeStart && item.submittedAt <= rangeEnd && !seen.has(key))
+        pendingTransfers.delete(key)
+    for (const [key, item] of seen) pendingTransfers.set(key, item)
+  }
+
+  function pendingSummary(): Pick<TransferSyncResult, 'earliestPendingAt' | 'pendingChannels'> {
+    let earliest: number | null = null
+    const channels = new Set<TransferChannel>()
+    for (const item of pendingTransfers.values()) {
+      earliest = earliest === null ? item.submittedAt : Math.min(earliest, item.submittedAt)
+      channels.add(item.kind)
+    }
+    return { earliestPendingAt: earliest, pendingChannels: [...channels] }
+  }
+
+  /**
+   * 读取一段时间内的币安实盘转入转出流水（仅 live 环境，demo 无钱包接口）：
+   * 汇总现货充值、现货提现与跨交易边界的万向划转，按各自流水编号去重并按时间升序返回，
+   * 同时跟踪未到终态的充提与划转，返回最早未完成项提交时间以钉住水位。
+   */
+  async function transfers(
+    from: number,
+    until = now(),
+    channels: readonly TransferChannel[] = ALL_TRANSFER_CHANNELS,
+  ): Promise<TransferSyncResult> {
+    if (env !== 'live') return { cashflows: [], earliestPendingAt: null, pendingChannels: [] }
+    const found = new Map<string, ReportedCashflow>()
+    const wantDeposit = channels.includes('deposit')
+    const wantWithdraw = channels.includes('withdraw')
+    const wantTransfer = channels.includes('transfer')
+    const baseFrom = Math.max(0, from)
+    // 链上充提按提交时间筛选：往回多看 CHAIN_LOOKBACK_MS，同时覆盖更早的在途项
+    let earliestChainPending: number | null = null
+    for (const item of pendingTransfers.values())
+      if (item.kind === 'deposit' || item.kind === 'withdraw')
+        earliestChainPending =
+          earliestChainPending === null ? item.submittedAt : Math.min(earliestChainPending, item.submittedAt)
+    const chainFrom = Math.max(
+      0,
+      Math.min(
+        baseFrom,
+        Math.max(0, until - CHAIN_LOOKBACK_MS),
+        ...(earliestChainPending === null ? [] : [Math.max(0, earliestChainPending - 60_000)]),
+      ),
+    )
+
+    if (wantDeposit) {
+      const seenPending = new Map<string, PendingBinanceTransfer>()
+      let start = chainFrom
+      while (start <= until) {
+        const end = Math.min(start + HISTORY_MS, until)
+        for (let offset = 0; ;) {
+          const rows = await spot.call<DepositHistoryRaw[]>('GET', '/sapi/v1/capital/deposit/hisrec', {
+            startTime: start,
+            endTime: end,
+            offset,
+            limit: PAGE,
+          })
+          for (const row of rows) {
+            const mapped = reportedBinanceDeposit(row)
+            if (mapped) found.set(mapped.dedupeKey, mapped)
+            const pending = pendingBinanceDeposit(row)
+            if (pending) seenPending.set(pending.key, pending)
+          }
+          if (rows.length < PAGE) break
+          offset += rows.length
+        }
+        start = end + 1
+      }
+      updatePending('deposit', chainFrom, until, seenPending)
+    }
+
+    if (wantWithdraw) {
+      const seenPending = new Map<string, PendingBinanceTransfer>()
+      let start = chainFrom
+      while (start <= until) {
+        const end = Math.min(start + HISTORY_MS, until)
+        for (let offset = 0; ;) {
+          const rows = await spot.call<WithdrawHistoryRaw[]>('GET', '/sapi/v1/capital/withdraw/history', {
+            startTime: start,
+            endTime: end,
+            offset,
+            limit: PAGE,
+          })
+          for (const row of rows) {
+            const mapped = reportedBinanceWithdraw(row)
+            if (mapped) found.set(mapped.dedupeKey, mapped)
+            const pending = pendingBinanceWithdraw(row)
+            if (pending) seenPending.set(pending.key, pending)
+          }
+          if (rows.length < PAGE) break
+          offset += rows.length
+        }
+        start = end + 1
+      }
+      updatePending('withdraw', chainFrom, until, seenPending)
+    }
+
+    if (wantTransfer) {
+      const seenPending = new Map<string, PendingBinanceTransfer>()
+      const types = binanceTransferTypes(hasPerp)
+      let start = baseFrom
+      while (start <= until) {
+        const end = Math.min(start + HISTORY_MS, until)
+        for (const { type, kind } of types) {
+          for (let current = 1; ; current += 1) {
+            const page = await spot.call<{ total?: number; rows?: UniversalTransferRaw[] }>(
+              'GET',
+              '/sapi/v1/asset/transfer',
+              { type, startTime: start, endTime: end, current, size: 100 },
+            )
+            const rows = page.rows ?? []
+            for (const row of rows) {
+              const mapped = reportedBinanceTransfer(row, kind)
+              if (mapped) found.set(mapped.dedupeKey, mapped)
+              const pending = pendingBinanceTransfer(row)
+              if (pending) seenPending.set(pending.key, pending)
+            }
+            if (rows.length < 100) break
+          }
+        }
+        start = end + 1
+      }
+      updatePending('transfer', baseFrom, until, seenPending)
+    }
+
+    return {
+      cashflows: [...found.values()].sort((a, b) => a.time - b.time),
+      ...pendingSummary(),
+    }
+  }
+
+  const transferHistory = (input: { since: number | null; channels: readonly TransferChannel[] }) =>
+    runInBackground(() => {
+      const readAt = now()
+      const from = input.since === null ? Math.max(0, readAt - CASHFLOW_FIRST_MS) : Math.max(0, input.since)
+      return transfers(from, readAt, input.channels)
     })
 
   const fills = (input: Parameters<typeof readFills>[0]) => runInBackground(() => readFills(input))
@@ -511,6 +691,8 @@ export function createReader(options: {
     fills,
     funding,
     fundingHistory,
+    transfers,
+    transferHistory,
     hasPerp: () => hasPerp,
     algoHistory,
     learn,

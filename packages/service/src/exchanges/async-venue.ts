@@ -558,6 +558,9 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
       options.mark?.watch(instrument)
       return options.mark?.price(instrument)?.price ?? null
     },
+    verify: () => {
+      if (!closed) unanswered.verify()
+    },
     onUpdate: (listener) => {
       listeners.add(listener)
       return () => void listeners.delete(listener)

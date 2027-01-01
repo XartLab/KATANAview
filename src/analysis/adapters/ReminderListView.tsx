@@ -18,7 +18,7 @@ import {
   UserRoundPlusIcon,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useState, type MouseEvent, useCallback, useRef } from 'react'
 import { renderProblem, type Problem } from '../../i18n/problem'
 import { formatDate, formatDateTime, formatHourMinute, formatMonthDayMinute, sameDay } from '../../time/format'
 import type { DisplayZone } from '../../time/zone-core'
@@ -38,6 +38,7 @@ import {
   type ReminderParams,
 } from '../reminder-model'
 import { useRelated, useRelatedMarks } from './board-focus'
+import { useContentWidth } from './use-size'
 import '../../styles/reminders.css'
 
 // 今日重要提醒件（#2745，复盘吧 Z98）：头一行先答「几件要当心、有没有我的票」，下面是读取时刻与范围，再下面搜索与类别，最后是 KatanaUI 的
@@ -97,15 +98,13 @@ export function ReminderListView({
 }: ReminderListViewProps) {
   const { t, i18n } = useLingui()
   const root = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState<number | null>(null)
-  const [picked, setPicked] = useState<string | null>(null)
-  useEffect(() => {
-    const element = root.current
-    if (!element || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry?.contentRect.width ?? 0)))
-    observer.observe(element)
-    return () => observer.disconnect()
+  const [box, setBox] = useState<HTMLDivElement | null>(null)
+  const width = useContentWidth(box)
+  const attach = useCallback((node: HTMLDivElement | null) => {
+    root.current = node
+    setBox(node)
   }, [])
+  const [picked, setPicked] = useState<string | null>(null)
   const narrow = width !== null && width < NARROW_PX
 
   const labels: Readonly<Record<ReminderType, string>> = {
@@ -238,7 +237,7 @@ export function ReminderListView({
   }
 
   return (
-    <div ref={root} className="kc-rm" data-narrow={narrow ? '' : undefined}>
+    <div ref={attach} className="kc-rm" data-narrow={narrow ? '' : undefined}>
       <div className="kc-rm-head">
         <p className="kc-rm-answer" aria-live="polite">
           {items.length > 0 && (
