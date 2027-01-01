@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { rescaledPrices } from '../appearance/adjust-mode'
 import { openSourceIds } from '../../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { useLiveQuotes } from '../../../connections/sources/data-sources'
@@ -33,7 +34,9 @@ export function useIntradayWindow({ api, ctx, symbol, replay }: ChartFeatureEnv)
   const live = useLiveQuotes(on ? [symbol] : [], connections).get(symbol)
   const quote = live ?? (resolved.state === 'ready' ? resolved.quote : null)
   const quoteTime = quote?.quoteTime
-  const prevClose = quote?.prevClose
+  const source = resolved.state === 'ready' ? resolved.source : null
+  // 后复权的柱乘了因子，报价里的昨收没乘，两个不能放一起算涨跌。
+  const prevClose = rescaledPrices(ctx.settings, source, ctx.instance.config.layers) ? undefined : quote?.prevClose
   const instrument = resolved.state === 'ready' ? resolved.instrument : null
   const exact = isCompareMember(ctx.instance) && target !== null
   const daily = useRef<{ feed: Datafeed; symbol: string } | null>(null)

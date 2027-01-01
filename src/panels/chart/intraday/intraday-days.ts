@@ -131,12 +131,13 @@ export function missingDayReason(
 type PriceBar = Pick<Bar, 'close' | 'prevClose'>
 export type DailyReference = { date: string; price: number }
 
+// 先认柱上自带的昨收：它和柱同一个复权口径；报价里的是没复权的价，只在柱上没有时用。
 function referenceOf(bars: readonly PriceBar[], day: TradingDay, quote?: DailyReference) {
-  if (quote?.date === day.date && quote.price > 0) return { prevClose: quote.price, official: true }
   for (let i = day.first; i <= day.last; i++) {
     const price = bars[i]?.prevClose
     if (price && price > 0) return { prevClose: price, official: true }
   }
+  if (quote?.date === day.date && quote.price > 0) return { prevClose: quote.price, official: true }
   return { prevClose: day.first > 0 ? (bars[day.first - 1]?.close ?? null) : null }
 }
 
