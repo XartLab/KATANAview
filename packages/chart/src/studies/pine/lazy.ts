@@ -3,7 +3,6 @@ import { emptyOutput, type StudyDef } from '../types'
 import { pineStudy, type PineModule } from './adapter'
 import { notifyStudyModules } from './subscribe'
 
-
 export type LazyPineEntry<Id extends string> = {
   readonly id: string
   readonly moduleId?: Id
