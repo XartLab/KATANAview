@@ -27,9 +27,9 @@ export function BoardLibrary({
   const [query, setQuery] = useState('')
   const listId = useId()
   const needle = query.trim().toLowerCase()
-  // 还没接数据源的模块（pending）只在内置看板里占位，不列在组件库里。
+  // 还没接数据源的组件也能搜到，但不能添加到看板。
   const tools = BUILT_IN_TOOLS.filter(
-    (tool) => !tool.pending && (needle === '' || `${tool.name} ${tool.description}`.toLowerCase().includes(needle)),
+    (tool) => needle === '' || `${tool.name} ${tool.description}`.toLowerCase().includes(needle),
   )
   const groups = [
     ...TOOL_CATEGORIES.map((category) => ({
@@ -76,7 +76,12 @@ export function BoardLibrary({
             <ul>
               {group.tools.map((tool) => (
                 <li key={tool.id}>
-                  <button type="button" className="kc-board-library-item" onClick={() => onAdd(tool.id)}>
+                  <button
+                    type="button"
+                    className="kc-board-library-item"
+                    disabled={tool.pending}
+                    onClick={() => onAdd(tool.id)}
+                  >
                     <b>{tool.name}</b>
                     {used.has(tool.id) ? <em>{t`已在看板里`}</em> : null}
                     <span>{tool.description}</span>
