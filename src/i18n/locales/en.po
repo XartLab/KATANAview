@@ -8883,6 +8883,11 @@ msgstr "Halts"
 msgid "停更"
 msgstr "Stalled"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.missed"
+msgstr ""
+
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "停止、已触发、已过期的不画"
 msgstr "Stopped, triggered and expired alerts are not drawn"
@@ -34444,11 +34449,6 @@ msgstr "At most {MAX_REVIEW_TAGS} mistake types per review"
 #: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.duplicateTags"
 msgstr "Duplicate mistake types"
-
-#. js-lingui-explicit-id
-#: packages/service/src/trading/paper-strategies.ts
-msgid "service.paper.missed"
-msgstr ""
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts

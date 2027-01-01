@@ -8883,6 +8883,11 @@ msgstr "停复牌"
 msgid "停更"
 msgstr "停更"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.missed"
+msgstr "停机时收了盘，这几根的信号不追"
+
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "停止、已触发、已过期的不画"
 msgstr "停止、已触发、已过期的不画"
@@ -34444,11 +34449,6 @@ msgstr "错误类型最多挂 {MAX_REVIEW_TAGS} 个"
 #: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.duplicateTags"
 msgstr "错误类型有重复"
-
-#. js-lingui-explicit-id
-#: packages/service/src/trading/paper-strategies.ts
-msgid "service.paper.missed"
-msgstr "错过 {time}"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts

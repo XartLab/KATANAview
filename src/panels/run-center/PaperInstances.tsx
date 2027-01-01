@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { DataGrid, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
+import { parseSymbolRef } from '@katanaview/market/catalog'
+import { frameLabel } from '@katanaview/market/frames'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useRef, useState, type ReactNode } from 'react'
 import type { TradingState } from '../../execution/client'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
+import { translateText } from '../../i18n/translate-message'
 import { usePanelHost } from '../kit/host'
-import { instanceCommandHint } from './run-center-model'
+import { instanceCommandHint, pnlTone } from './run-center-model'
 
 type Row = NonNullable<TradingState['paperInstances']>[number]
 export function PaperInstances({ empty = null }: { empty?: ReactNode }) {
@@ -32,7 +35,7 @@ export function PaperInstances({ empty = null }: { empty?: ReactNode }) {
       case 'name':
         return `${row.name} · ${ledger.accountById(row.account)?.name ?? row.account}`
       case 'symbol':
-        return `${row.instrument} · ${row.interval}`
+        return `${parseSymbolRef(row.instrument).code} · ${translateText(frameLabel(row.interval))}`
       case 'state':
         if (row.state === 'retrying') return t`行情断了，重试中`
         return row.state === 'running' ? t`运行中` : t`已停止`
@@ -61,7 +64,12 @@ export function PaperInstances({ empty = null }: { empty?: ReactNode }) {
           >{t`停止`}</Button>
         ) : null
       const label = text(part, row)
-      return <span title={label}>{label}</span>
+      const tone = part === 'today' ? pnlTone(row.today) : null
+      return (
+        <span className={part === 'today' ? `kc-run-pnl${tone ? ` is-${tone}` : ''}` : undefined} title={label}>
+          {label}
+        </span>
+      )
     },
   }))
   const stop = async () => {
@@ -79,7 +87,7 @@ export function PaperInstances({ empty = null }: { empty?: ReactNode }) {
   }
   const name = t`停止`
   return (
-    <section aria-label={t`模拟户策略`}>
+    <section className="kc-run-body" aria-label={t`模拟户策略`}>
       <h4 className="kc-run-title">{t`模拟户策略`}</h4>
       <div className="kc-ins is-wide">
         <DataGrid

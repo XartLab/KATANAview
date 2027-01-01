@@ -23,6 +23,8 @@ import type { TradingStore } from './store.ts'
 import { sourceOf, type ReplayScope } from './venues.ts'
 export { preparePine } from './paper-targets.ts'
 
+/** 单子备注是「策略 · 收盘时刻 · 原因」；列表里前两样另有列，只留原因。 */
+const reasonOf = (comment = '') => comment.split(/ · \d{4}-\S+Z · /)[1] ?? comment
 const KEY = 'katana.paper.strategies'
 const locked = /*i18n*/ { id: 'service.paper.lock', message: '交易已锁定' }
 type Session = { stream: PaperBars; tick: () => void; busy: boolean; pending: boolean }
@@ -183,7 +185,7 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
         if (!reply.ok && (reply.code === 'ledger' || reply.code === 'unknown')) return
         if (!reply.ok) run.lastAction = reply.message
         else if ('request' in action) {
-          const values = { qty: action.request.qty, reason: action.request.comment ?? '' }
+          const values = { qty: action.request.qty, reason: reasonOf(action.request.comment) }
           run.lastAction =
             action.request.side === 'buy'
               ? /*i18n*/ { id: 'service.paper.buy', message: '买入 {qty} · {reason}', values }
@@ -325,8 +327,7 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
       if (missed)
         run.lastAction = /*i18n*/ {
           id: 'service.paper.missed',
-          message: '错过 {time}',
-          values: { time: new Date(close).toISOString() },
+          message: '停机时收了盘，这几根的信号不追',
         }
       if (offline) frame.target = Math.sign(frame.target) * result.floor
       run.frame = frame
