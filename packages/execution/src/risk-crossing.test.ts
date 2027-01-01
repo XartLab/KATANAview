@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import fc from 'fast-check'
 import { describe, expect, it } from 'vite-plus/test'
 import { createLedger, createMemoryPort, utcClock, type Order, type Intent, type Side } from '@katanaview/ledger'
 import { T0, why } from '@katanaview/ledger/testing'
@@ -218,6 +219,113 @@ describe('02 日亏只许减仓', () => {
     batch(89, 121)
     expect(position()).toBe('0')
   })
+})
+
+describe('限额收紧后，原单仍能降低风险', () => {
+  it.each([{ qty: '7' }, { price: '90' }])('总敞口上限降到 500，买 10 @ 100 改为 %j', async (patch) => {
+    const { gateway, limit, set, ledger } = await setup()
+    const order = limit('buy', 10, 100)
+    const id = idOf(gateway.place(order, 'ui'))
+    set('grossExposure', 500)
+    expect(gateway.check({ ...order, ...patch })).toMatchObject({ ok: false, code: 'risk' })
+    expect(gateway.amend(id, patch, 'ui')).toMatchObject({ ok: true })
+    expect(ledger.orderById(id)).toMatchObject(patch)
+  })
+
+  it('今日开仓笔数已超限，挂单仍能减半', async () => {
+    const { gateway, account, limit, set, ledger } = await setup(1)
+    const id = idOf(gateway.place(limit('buy', 10, 100), 'ui'))
+    set('maxTrades', 1)
+    expect(gateway.risk.view(account)?.evaluation.tradeCount).toBe(2)
+    expect(gateway.amend(id, { qty: '5' }, 'ui')).toMatchObject({ ok: true })
+    expect(ledger.orderById(id)?.qty).toBe('5')
+  })
+
+  it('策略单笔名义上限从 2000 降到 1000，买 20 @ 90 仍能缩到 15', async () => {
+    const { gateway, limit, ledger } = await setup()
+    const before = { ...engine, limits: { maxOrderNotional: '2000' } }
+    const id = idOf(gateway.place(limit('buy', 20, 90), 'engine', before))
+    expect(gateway.amend(id, { qty: '15' }, 'engine', engine)).toMatchObject({ ok: true })
+    expect(ledger.orderById(id)?.qty).toBe('15')
+    expect(gateway.amend(id, { qty: '16' }, 'engine', engine)).toMatchObject({ ok: false, code: 'budget' })
+  })
+})
+
+it('随机下单、成交、调限额和改单后，限额不拦降风险改单，日亏不撤可能护仓的条件单', async () => {
+  const step = fc.record({
+    op: fc.constantFrom('place', 'fill', 'limit', 'amend'),
+    n: fc.integer({ min: 1, max: 10 }),
+    price: fc.integer({ min: 80, max: 120 }),
+  })
+  await fc.assert(
+    fc.asyncProperty(
+      fc.constantFrom(1, -1),
+      fc.constantFrom('ui', 'engine'),
+      fc.constantFrom('stop', 'stop_limit'),
+      fc.integer({ min: 25, max: 45 }),
+      fc.array(step, { minLength: 5, maxLength: 20 }),
+      async (sign, by, type, loss, steps) => {
+        const { gateway, account, limit, set, feed, live, position, spy } = await setup(sign)
+        const side = sign > 0 ? 'buy' : 'sell'
+        const stopPrice = String(100 - sign * 50)
+        // 持仓只往同一方向增加，反向的条件单始终可能护仓。触发价在整段成交价之外。
+        const stop = idOf(
+          gateway.place(
+            {
+              account,
+              instrument: A,
+              side: sign > 0 ? 'sell' : 'buy',
+              type,
+              qty: '8',
+              stopPrice,
+              ...(type === 'stop_limit' ? { price: stopPrice } : {}),
+            },
+            'engine',
+            { ...engine, limits: null },
+          ),
+        )
+        idOf(gateway.place(limit(side, 10, 100), by, engine))
+        feed(100 - sign, 1)
+        expect(live().some((order) => order.state === 'partial')).toBe(true)
+        for (const { op, n, price } of steps) {
+          if (op === 'fill') feed(price, n)
+          if (op === 'limit') {
+            const kind = n % 2 ? 'grossExposure' : 'maxTrades'
+            const value = n % 2 ? n * 100 : n / 2
+            const current = gateway.risk.view(account)?.limits.find((item) => item.kind === kind)
+            if (!current || value < Number(current.value)) set(kind, value)
+          }
+          if (op === 'place') {
+            const result = gateway.place(limit(side, n, price), by, engine)
+            if (!result.ok) expect(['risk', 'budget']).toContain(result.code)
+          }
+          if (op !== 'amend') continue
+          const entries = live().filter((order) => order.side === side)
+          if (!entries.length) continue
+          const order = entries[n % entries.length]!
+          const filled = Number(order.filledQty)
+          const left = Number(order.qty) - filled
+          const next = Math.min(n, left)
+          const patch = {
+            qty: String(filled + next),
+            price: String(Math.min(price, Math.floor((left * Number(order.price)) / next))),
+          }
+          expect(gateway.amend(order.id, patch, by, engine)).toMatchObject({ ok: true })
+        }
+        feed(100 - sign * loss, 1)
+        expect(Number(position()) * sign).toBeGreaterThan(0)
+        expect(live().some((order) => order.id === stop)).toBe(true)
+        set('dailyLoss', 1)
+        gateway.risk.sync(account)
+        expect(gateway.risk.view(account)?.lock?.mode).toBe('reduceOnly')
+        expect(spy.calls.cancel).not.toContain(stop)
+        expect(live().some((order) => order.id === stop)).toBe(true)
+        feed(Number(stopPrice))
+        expect(Number(position()) * sign).toBeGreaterThanOrEqual(0)
+      },
+    ),
+    { seed: 3801 },
+  )
 })
 
 describe('05 改单和等价新单同判', () => {

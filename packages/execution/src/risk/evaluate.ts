@@ -181,6 +181,8 @@ export type OrderIntent = {
   price: string | null
   spec: InstrumentSpec
   ownId?: string
+  /** 改单的余量和名义金额均未增加，只豁免事前限额，不豁免账户锁。 */
+  withinOriginal?: boolean
   reducing?: boolean
   withExits?: boolean
 }
@@ -278,7 +280,7 @@ const round2 = (value: Dec) => value.decimalPlaces(2).toFixed()
 /** 事前型限额（最大笔数、总名义敞口、Top-1 集中度）：动作是「只许减仓」的才拦；不会加仓的单一律放行。 */
 export function checkPretrade(ctx: EvalContext, intent: OrderIntent, evaluation: AccountEvaluation): PretradeVerdict {
   const { account } = ctx
-  if (!increasesExposure(ctx, intent)) return { ok: true }
+  if (intent.withinOriginal || !increasesExposure(ctx, intent)) return { ok: true }
   let projected: Map<string, Dec> | undefined
   for (const limit of ctx.limits) {
     if (limit.accountId !== account.id || limit.action !== 'reduceOnly') continue
