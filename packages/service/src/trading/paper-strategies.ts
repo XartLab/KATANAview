@@ -30,6 +30,7 @@ type Session = {
   loading: boolean
   down: boolean
   busy: boolean
+  nextClose: number
 }
 type Dependencies = {
   scope: ReplayScope
@@ -172,12 +173,21 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
   }
   async function advance(run: Run, session: Session) {
     if (session.loading || session.down || session.busy || session.abort.signal.aborted) return
+    if (!run.queue.length && session.nextClose > now()) return
     session.busy = true
     try {
       const { input } = run
       drain(run)
       if (run.queue.length || !check(run)) return
-      const bars = [...session.bars.values()].filter((bar) => endOf(input, bar[0]) <= now()).sort((a, b) => a[0] - b[0])
+      const at = now()
+      session.nextClose = Infinity
+      const bars = [...session.bars.values()]
+        .filter((bar) => {
+          const close = endOf(input, bar[0])
+          if (close > at) session.nextClose = Math.min(session.nextClose, close)
+          return close <= at
+        })
+        .sort((a, b) => a[0] - b[0])
       const first = bars.findIndex((bar) => endOf(input, bar[0]) > run.cursor)
       if (first < 0) return
       const pine = await preparePine()
@@ -226,11 +236,21 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
     if (!feed) return
     const request = { symbol: input.instrument, interval: input.interval, adjust: input.adjust }
     const abort = new AbortController()
-    const session: Session = { abort, detach: () => {}, bars: new Map(), loading: false, down: false, busy: false }
+    const session: Session = {
+      abort,
+      detach: () => {},
+      bars: new Map(),
+      loading: false,
+      down: false,
+      busy: false,
+      nextClose: Infinity,
+    }
     sessions.set(run.id, session)
     const add = (bar: { time: number; open: number; high: number; low: number; close: number; volume: number }) => {
-      if (bar.time >= input.from)
-        session.bars.set(bar.time, [bar.time, bar.open, bar.high, bar.low, bar.close, bar.volume])
+      if (bar.time < input.from) return
+      const close = endOf(input, bar.time)
+      if (close > run.cursor) session.nextClose = Math.min(session.nextClose, close)
+      session.bars.set(bar.time, [bar.time, bar.open, bar.high, bar.low, bar.close, bar.volume])
     }
     async function sync() {
       if (session.loading || abort.signal.aborted) return
@@ -278,7 +298,7 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
     void sync()
   }
   return {
-    start(input) {
+    start(input): TradingResult {
       if (!active(input.account))
         return {
           ok: false,
@@ -287,11 +307,25 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
         }
       if (gateway.isLocked())
         return { ok: false, code: 'locked', message: /*i18n*/ { id: 'service.paper.lock', message: '交易已锁定' } }
-      if (!parseFrame(input.interval) || !deps.spec(input.instrument) || !feedFor(input))
+      if (!deps.spec(input.instrument))
         return {
           ok: false,
           code: 'invalid',
-          message: /*i18n*/ { id: 'service.paper.feed', message: '没有这个品种或周期的模拟行情' },
+          message: /*i18n*/ {
+            id: 'service.paper.instrument',
+            message: '模拟账户未接入 {symbol}',
+            values: { symbol: input.instrument },
+          },
+        }
+      if (!parseFrame(input.interval) || !feedFor(input))
+        return {
+          ok: false,
+          code: 'invalid',
+          message: /*i18n*/ {
+            id: 'service.paper.feed',
+            message: '无法订阅 {feed} 的 {interval} 行情',
+            values: { feed: input.feed ?? input.instrument, interval: input.interval },
+          },
         }
       if (
         runs.some(

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
-import * as stores from './store.ts'
+import * as stores from '../packages/service/src/trading/store.ts'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setImmediate } from 'node:timers/promises'
@@ -15,12 +15,12 @@ import type {
   TradingRequestOp,
 } from '@katanaview/market/wire/trading'
 import { loadPine, type PineBar } from '@katanaview/pine-wasm'
-import { TV_STRATEGIES } from '../../../../src/analysis/pine/tv-strategies.ts'
-import { createManualClock } from '../dev/manual-clock.ts'
-import { simAdapter } from '../dev/sim-source.ts'
-import { createScope } from '../sources.ts'
-import { createTrading, type Trading } from './ops.ts'
-import { SIM1, T0 } from './test-support.ts'
+import { TV_STRATEGIES } from '../src/analysis/pine/tv-strategies.ts'
+import { createManualClock } from '../packages/service/src/dev/manual-clock.ts'
+import { simAdapter } from '../packages/service/src/dev/sim-source.ts'
+import { createScope } from '../packages/service/src/sources.ts'
+import { createTrading, type Trading } from '../packages/service/src/trading/ops.ts'
+import { SIM1, T0 } from '../packages/service/src/trading/test-support.ts'
 
 const step = 60_000
 const bars: PineBar[] = Array.from({ length: 14 }, (_, i) => {
@@ -156,7 +156,7 @@ async function rig(path = ':memory:', time = T0) {
 
 it.each(['tv-consecutive', 'tv-outside-bar', 'tv-inside-bar'])('%s 模拟成交和一次回测的方向与 K 线一致', async (id) => {
   const source = TV_STRATEGIES.find((item) => item.id === id)!.source
-  const pine = await loadPine(readFileSync(new URL('../../../pine-wasm/wasm/pine.wasm', import.meta.url)))
+  const pine = await loadPine(readFileSync(new URL('../packages/pine-wasm/wasm/pine.wasm', import.meta.url)))
   const result = pine.run({ source, bars, intervalMs: step, tick: 0.1, ticker: '' })
   if (!result.ok || !result.strategy) throw new Error(JSON.stringify(result))
   const expected = result.strategy.trades.map((t) => [t.long ? 'buy' : 'sell', t.entry_bar])

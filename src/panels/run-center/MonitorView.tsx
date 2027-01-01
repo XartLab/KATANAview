@@ -140,11 +140,21 @@ export function MonitorView({
         {host && <EstopButton instances={view.instances} onConfirm={() => void estop()} />}
       </header>
       {host && <EstopReport execution={host.execution} ledger={host.ledger} />}
-      {host && <PaperInstances />}
+      {host && (
+        <PaperInstances
+          empty={
+            !children && !view.instances.length ? (
+              <Instances instances={view.instances} engineIdle={engineIdle} instruments={instruments} />
+            ) : null
+          }
+        />
+      )}
       {children ? (
         <InstanceDiagnostics view={view} failed={monitor.failed} instruments={instruments} />
       ) : (
-        <Instances instances={view.instances} engineIdle={engineIdle} instruments={instruments} />
+        (!host || view.instances.length > 0) && (
+          <Instances instances={view.instances} engineIdle={engineIdle} instruments={instruments} />
+        )
       )}
       {children}
       <Overview view={view} showInstances={!children} instruments={instruments} />

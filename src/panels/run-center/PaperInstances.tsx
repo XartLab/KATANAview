@@ -2,7 +2,7 @@
 import { DataGrid, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import type { TradingState } from '../../execution/client'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
@@ -10,7 +10,7 @@ import { usePanelHost } from '../kit/host'
 import { instanceCommandHint } from './run-center-model'
 
 type Row = NonNullable<TradingState['paperInstances']>[number]
-export function PaperInstances() {
+export function PaperInstances({ empty = null }: { empty?: ReactNode }) {
   const { t } = useLingui()
   const { execution, ledger } = usePanelHost()
   const rows = useSelector(execution.store, (s) => s.paperInstances)
@@ -18,7 +18,7 @@ export function PaperInstances() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const cancel = useRef<HTMLButtonElement>(null)
-  if (!rows?.length) return null
+  if (!rows?.length) return empty
   const layout: GridColumnLayout[] = [
     { id: 'name', label: t`策略`, width: 180, visible: true },
     { id: 'symbol', label: t`品种周期`, width: 168, visible: true },

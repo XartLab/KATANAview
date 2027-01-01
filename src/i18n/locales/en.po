@@ -20258,6 +20258,11 @@ msgstr ""
 msgid "无法并入，请腾出页签位置"
 msgstr "Make room for another tab to dock this panel."
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.feed"
+msgstr ""
+
 #: src/analysis/adapters/BullHistoryView.tsx
 msgid "无涨停原因存档"
 msgstr "No limit-up reason archive"
@@ -22858,6 +22863,11 @@ msgstr ""
 msgid "模拟账户已变化，请重新选择价格"
 msgstr "Paper account changed. Pick a new price."
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.instrument"
+msgstr ""
+
 #: src/panels/panel-menu.tsx
 #: src/shell/settings/PageEditor.tsx
 #: src/shell/settings/PageTemplateCards.tsx
@@ -24413,11 +24423,6 @@ msgstr "No such action: {type}"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "没有这个品种"
 msgstr "No such instrument"
-
-#. js-lingui-explicit-id
-#: packages/service/src/trading/paper-strategies.ts
-msgid "service.paper.feed"
-msgstr ""
 
 #: src/workspace/store.ts
 msgid "没有这个工作区"

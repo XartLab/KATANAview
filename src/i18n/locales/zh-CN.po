@@ -20258,6 +20258,11 @@ msgstr "无法发送保护单或平仓单，请核对委托记录"
 msgid "无法并入，请腾出页签位置"
 msgstr "无法并入，请腾出页签位置"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.feed"
+msgstr "无法订阅 {feed} 的 {interval} 行情"
+
 #: src/analysis/adapters/BullHistoryView.tsx
 msgid "无涨停原因存档"
 msgstr "无涨停原因存档"
@@ -22858,6 +22863,11 @@ msgstr "模拟账户已不可用"
 msgid "模拟账户已变化，请重新选择价格"
 msgstr "模拟账户已变化，请重新选择价格"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.instrument"
+msgstr "模拟账户未接入 {symbol}"
+
 #: src/panels/panel-menu.tsx
 #: src/shell/settings/PageEditor.tsx
 #: src/shell/settings/PageTemplateCards.tsx
@@ -24413,11 +24423,6 @@ msgstr "没有这个动作：{type}"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "没有这个品种"
 msgstr "没有这个品种"
-
-#. js-lingui-explicit-id
-#: packages/service/src/trading/paper-strategies.ts
-msgid "service.paper.feed"
-msgstr "没有这个品种或周期的模拟行情"
 
 #: src/workspace/store.ts
 msgid "没有这个工作区"
