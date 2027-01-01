@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 整屏工作区观感自动诊断（由 `node scripts/panel-sweep.mjs --checks visual-quality --workspace` 调用）。
-// 在 1600×950 默认工作区实时启动本地预览与模拟行情，运行 e2e/sweep/visual-quality.ts 的 5 类经消融准入规则，
+// 在指定视口（默认 1600×950）实时启动本地预览与模拟行情，运行 e2e/sweep/visual-quality.ts 经消融准入规则，
 // 并复用 scripts/sweep/{source-index,causes,report}.mjs 归因到根因组件或设计令牌，输出 causes.json 与 report.md。
 import { spawn, spawnSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -41,19 +41,35 @@ async function enterWorkspace(page) {
   }
 }
 
-function parseCli(args) {
-  const opts = { out: join(ROOT, 'test-results/panel-sweep'), width: 1600, height: 950, failOnFindings: false }
+export function parseSizes(raw) {
+  if (!raw || !raw.trim()) return [{ width: 1600, height: 950 }]
+  const parsed = raw
+    .split(',')
+    .map((part) => /^(\d+)x(\d+)$/.exec(part.trim()))
+    .filter(Boolean)
+    .map((m) => ({ width: Number(m[1]), height: Number(m[2]) }))
+  return parsed.length ? parsed : [{ width: 1600, height: 950 }]
+}
+
+export function parseCli(args) {
+  const opts = {
+    out: join(ROOT, 'test-results/panel-sweep'),
+    sizes: [{ width: 1600, height: 950 }],
+    report: true,
+    includeAdvisory: false,
+    failOnFindings: false,
+    known: '',
+  }
   const rest = [...args]
   while (rest.length) {
     const a = rest.shift()
     if (a === '--out') opts.out = resolve(rest.shift() ?? opts.out)
-    else if (a === '--size') {
-      const [, w, h] = /^(\d+)x(\d+)$/.exec(rest.shift() ?? '') ?? []
-      if (w && h) {
-        opts.width = Number(w)
-        opts.height = Number(h)
-      }
-    } else if (a === '--fail-on-findings') opts.failOnFindings = true
+    else if (a === '--size' || a === '--sizes') opts.sizes = parseSizes(rest.shift() ?? '')
+    else if (a === '--known') opts.known = rest.shift() ?? ''
+    else if (a === '--no-report') opts.report = false
+    else if (a === '--include-advisory') opts.includeAdvisory = true
+    else if (a === '--fail-on-findings') opts.failOnFindings = true
+    else if (a === '--checks') rest.shift()
   }
   return opts
 }
@@ -90,11 +106,15 @@ async function main() {
     KATANA_TDX_ROOTS: '',
   }
 
-  const svc = spawn(process.execPath, ['--no-warnings', '--experimental-strip-types', 'packages/service/src/standalone.ts'], {
-    cwd: ROOT,
-    env: childEnv,
-    stdio: 'ignore',
-  })
+  const svc = spawn(
+    process.execPath,
+    ['--no-warnings', '--experimental-strip-types', 'packages/service/src/standalone.ts'],
+    {
+      cwd: ROOT,
+      env: childEnv,
+      stdio: 'ignore',
+    },
+  )
   const app = spawn(
     'pnpm',
     ['exec', 'vp', 'preview', '--config', 'e2e/vite.app.config.ts', '--outDir', 'node_modules/.cache/katana-e2e/app'],
@@ -105,69 +125,101 @@ async function main() {
     await waitUrl(`http://127.0.0.1:${servicePort}/health`)
     await waitUrl(`http://127.0.0.1:${appPort}/`)
     for (let i = 0; i < 40 && !existsSync(handoffFile); i++) await sleep(200)
+    if (!existsSync(handoffFile)) throw new Error(`服务交接文件未生成：${handoffFile}`)
+
     const handoff = JSON.parse(readFileSync(handoffFile, 'utf8'))
     const headers = {
       Authorization: `Bearer ${handoff.token}`,
       Origin: `http://127.0.0.1:${appPort}`,
       'Content-Type': 'application/json',
     }
-    await fetch(`${handoff.url}/connection-list/sim`, {
+    const putRes = await fetch(`${handoff.url}/connection-list/sim`, {
       method: 'PUT',
       headers,
       body: JSON.stringify({ name: '模拟行情', provider: 'sim', env: 'live', autoConnect: true, fields: {} }),
     })
-    await fetch(`${handoff.url}/connection-list/sim/on`, {
+    if (!putRes.ok) throw new Error(`写入模拟行情连接失败：HTTP ${putRes.status}`)
+    const onRes = await fetch(`${handoff.url}/connection-list/sim/on`, {
       method: 'POST',
       headers,
       body: JSON.stringify({ on: true }),
     })
+    if (!onRes.ok) throw new Error(`开启模拟行情连接失败：HTTP ${onRes.status}`)
 
     const require = createRequire(join(ROOT, 'package.json'))
     const { chromium } = require('@playwright/test')
     const browser = await chromium.launch({ headless: true })
-    const ctx = await browser.newContext({
-      viewport: { width: opts.width, height: opts.height },
-      deviceScaleFactor: 1,
-      locale: 'zh-CN',
-      extraHTTPHeaders: { 'Accept-Language': 'zh-CN,zh;q=0.9' },
-    })
-    const page = await ctx.newPage()
-    await page.addInitScript(installOwner)
-    await page.goto(`http://127.0.0.1:${appPort}/`, { waitUntil: 'domcontentloaded' })
-    await enterWorkspace(page)
-    await page.waitForSelector('.kc-chart-plot, main', { timeout: 20_000 })
-    await sleep(3000)
+    const allRows = []
+    const snapshots = []
+    try {
+      for (const sz of opts.sizes) {
+        const ctx = await browser.newContext({
+          viewport: { width: sz.width, height: sz.height },
+          deviceScaleFactor: 1,
+          locale: 'zh-CN',
+          extraHTTPHeaders: { 'Accept-Language': 'zh-CN,zh;q=0.9' },
+        })
+        try {
+          const page = await ctx.newPage()
+          await page.addInitScript(installOwner)
+          await page.goto(`http://127.0.0.1:${appPort}/`, { waitUntil: 'domcontentloaded' })
+          await enterWorkspace(page)
+          await page.waitForSelector('.kc-chart-plot, main', { timeout: 20_000 })
+          await sleep(3000)
 
-    const { findings, snapshot } = await runVisualQualityCheck(page, 'workspace')
-    await browser.close()
+          const { findings, snapshot } = await runVisualQualityCheck(page, 'workspace', {
+            includeAdvisory: opts.includeAdvisory,
+          })
+          const sizeTag = `${sz.width}x${sz.height}`
+          snapshots.push({ size: sizeTag, snapshot })
+          for (const f of findings) {
+            allRows.push({
+              panel: 'workspace:default',
+              name: '默认工作区',
+              sizes: [sizeTag],
+              count: 1,
+              ...f,
+            })
+          }
+        } finally {
+          await ctx.close()
+        }
+      }
+    } finally {
+      await browser.close()
+    }
 
-    const sizeTag = `${opts.width}x${opts.height}`
-    const rows = findings.map((f) => ({
-      panel: 'workspace:default',
-      name: '默认工作区',
-      sizes: [sizeTag],
-      count: 1,
-      ...f,
-    }))
     const index = buildSourceIndex(ROOT)
-    const causes = toCauses(rows, index)
+    const causes = toCauses(allRows, index)
 
-    writeFileSync(join(opts.out, 'findings.jsonl'), rows.map((r) => JSON.stringify(r)).join('\n') + (rows.length ? '\n' : ''))
+    writeFileSync(
+      join(opts.out, 'findings.jsonl'),
+      allRows.map((r) => JSON.stringify(r)).join('\n') + (allRows.length ? '\n' : ''),
+    )
     writeFileSync(join(opts.out, 'causes.json'), JSON.stringify(causes, null, 2))
-    writeFileSync(join(opts.out, 'snapshot.json'), JSON.stringify(snapshot, null, 2))
+    writeFileSync(
+      join(opts.out, 'snapshot.json'),
+      JSON.stringify(snapshots.length === 1 ? snapshots[0].snapshot : snapshots, null, 2),
+    )
 
-    const md = [
-      `# 工作区观感自动诊断报告（${sizeTag}）`,
-      '',
-      `- 控件数：${snapshot.clickableControls}｜字号档位：${snapshot.fontSizesPx.length}（${snapshot.fontSizesPx.join('/')}px）`,
-      `- 主画布面积比：${(snapshot.primaryChartAreaRatio * 100).toFixed(1)}%｜主次比：${snapshot.primaryToSecondaryRatio.toFixed(2)}`,
-      `- 发现根因：${causes.length} 条（原始发现 ${rows.length} 条）`,
-      '',
-      causes.length ? causeTable(causes) : '未检出观感缺陷。',
-      '',
-    ].join('\n')
-    writeFileSync(join(opts.out, 'report.md'), md)
-    console.log(md)
+    if (opts.report) {
+      const primary = snapshots[0].snapshot
+      const sizeSummary = snapshots.map((s) => s.size).join('、')
+      const rpsText =
+        primary.primaryToSecondaryRatio === null ? 'N/A（单窗格）' : primary.primaryToSecondaryRatio.toFixed(2)
+      const md = [
+        `# 工作区观感自动诊断报告（${sizeSummary}）`,
+        '',
+        `- 控件数：${primary.clickableControls}｜非内容框架占比：${(primary.chromeRatio * 100).toFixed(1)}%｜字号档位：${primary.fontSizesPx.length}（${primary.fontSizesPx.join('/')}px）`,
+        `- 主画布面积比：${(primary.primaryChartAreaRatio * 100).toFixed(1)}%｜主次比：${rpsText}`,
+        `- 发现根因：${causes.length} 条（原始发现 ${allRows.length} 条）`,
+        '',
+        causes.length ? causeTable(causes) : '未检出观感缺陷。',
+        '',
+      ].join('\n')
+      writeFileSync(join(opts.out, 'report.md'), md)
+      console.log(md)
+    }
     if (opts.failOnFindings && causes.length > 0) process.exit(1)
   } finally {
     svc.kill('SIGTERM')
@@ -176,7 +228,9 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(err)
-  process.exit(1)
-})
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((err) => {
+    console.error(err)
+    process.exit(1)
+  })
+}

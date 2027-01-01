@@ -22,9 +22,14 @@ const LAYOUT = new Set([
   'unclickable',
   'stuck-loading',
   'visual-quality:dead-space',
+  'visual-quality:controls',
+  'visual-quality:chrome',
+  'visual-quality:layout',
   'visual-quality:hierarchy',
   'visual-quality:clipping',
   'visual-quality:occlusion',
+  'visual-quality:typography-advisory',
+  'visual-quality:kpi-advisory',
 ])
 /** 打不开和白屏是没测到，不是毛病：进不了基线，也登记不成误报。 */
 const UNMEASURED = new Set(['no-open', 'blank'])
@@ -62,7 +67,7 @@ export function blame(finding, index) {
   if (token) {
     const def = index.tokens?.get(token)
     if (def) return { component: '', cls: token, repo: def.repo, file: def.file }
-    return { component: '', cls: token, repo: 'KatanaUI', file: 'packages/tokens/src/tokens.css' }
+    return { component: '', cls: token, repo: '', file: '' }
   }
   const comps = chain.filter((name) => !WRAPPER.test(name))
   const inApp = (name) => index.components.has(name)

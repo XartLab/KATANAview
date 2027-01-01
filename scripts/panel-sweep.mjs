@@ -50,7 +50,14 @@ export const DEFAULT_CHECKS = [
   'dead-buttons',
   'slow',
 ]
-const EXTRA_CHECKS = ['interrupt', 'skeleton-match', 'style-cost', 'delayed-layout-shift', 'reconnect', 'visual-quality']
+const EXTRA_CHECKS = [
+  'interrupt',
+  'skeleton-match',
+  'style-cost',
+  'delayed-layout-shift',
+  'reconnect',
+  'visual-quality',
+]
 const BASELINE_BRANCH = 'autocheck-baseline'
 // PR 上最多查几个面板。实测用时见 docs/contributing/testing.md「前端自动检查」。
 const CHANGED_BUDGET = 24
@@ -146,8 +153,19 @@ function main(args) {
       env: { ...process.env, SWEEP_ITEMS: file('items.json'), ...env },
     }).status ?? 1
   if (options.workspace) {
+    const wsArgs = [
+      '--no-warnings',
+      '--experimental-strip-types',
+      join(root, 'scripts/sweep/workspace-visual-quality.mjs'),
+      '--out',
+      dir,
+    ]
+    if (options.sizes) wsArgs.push('--sizes', options.sizes)
+    if (options.known) wsArgs.push('--known', options.known)
+    if (!options.report) wsArgs.push('--no-report')
+    if (options.checks?.length) wsArgs.push('--checks', options.checks.join(','))
     const status =
-      spawnSync(process.execPath, [join(root, 'scripts/sweep/workspace-visual-quality.mjs'), '--out', dir], {
+      spawnSync(process.execPath, wsArgs, {
         cwd: root,
         stdio: 'inherit',
       }).status ?? 1
