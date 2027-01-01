@@ -550,7 +550,7 @@
   border-right: 1px solid var(--alpha-white-5);
 }
 .k-rail-item,
-.kc-app-settings .kc-settings-nav button {
+.kc-app-settings .kc-settings-nav button:not([data-slot='search-field-clear']) {
   position: relative;
   display: flex;
   align-items: center;
@@ -574,10 +574,10 @@
     color 0.1s;
 }
 /* 页签名超过一行（「Order Flow」「时间价格机会（TPO）」）折成两行，再长才用省略号（悬停给全文，ui/truncation-title.ts） */
-.kc-app-settings .kc-settings-nav button {
+.kc-app-settings .kc-settings-nav button:not([data-slot='search-field-clear']) {
   gap: 8px;
 }
-.kc-app-settings .kc-settings-nav button > svg {
+.kc-app-settings .kc-settings-nav button:not([data-slot='search-field-clear']) > svg {
   flex: none;
   opacity: 0.8;
 }
@@ -601,7 +601,7 @@
   -webkit-line-clamp: 2;
 }
 .k-rail-item:hover,
-.kc-app-settings .kc-settings-nav button:hover {
+.kc-app-settings .kc-settings-nav button:not([data-slot='search-field-clear']):hover {
   background: var(--bg-400);
   color: var(--ink-100);
 }
@@ -613,7 +613,7 @@
   box-shadow: inset 2px 0 0 var(--accent);
 }
 .k-rail-item:focus-visible,
-.kc-app-settings .kc-settings-nav button:focus-visible {
+.kc-app-settings .kc-settings-nav button:not([data-slot='search-field-clear']):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
@@ -4009,48 +4009,6 @@ button.kc-object-name:hover {
 .kc-wl-message.is-bad {
   color: var(--signal-amber);
 }
-.kc-wl-search {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  margin: 6px var(--inset-x);
-  padding: 0 8px;
-  border: 1px solid var(--line-100);
-  border-radius: var(--radius-sm);
-  color: var(--ink-300);
-}
-.kc-wl-search:focus-within {
-  border-color: var(--line-200);
-}
-.kc-wl-search svg {
-  flex: none;
-  width: 13px;
-  height: 13px;
-}
-.kc-wl-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--ink-100);
-  font: var(--text-data) var(--font-sans);
-  font-weight: 400;
-  line-height: 1;
-}
-.kc-wl-search input::placeholder {
-  color: var(--ink-300);
-}
-.kc-wl-search button {
-  display: inline-flex;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink-300);
-  cursor: pointer;
-}
 .kc-wl-body {
   position: relative;
   flex: 1;
@@ -5177,9 +5135,6 @@ button.kc-object-name:hover {
 }
 .kc-logs-level .kc-tool-count {
   margin-left: 4px;
-}
-.k-in.kc-logs-search {
-  width: 160px;
 }
 .kc-logs-settings {
   display: flex;
