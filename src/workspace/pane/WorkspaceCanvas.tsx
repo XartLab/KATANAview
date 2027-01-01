@@ -38,7 +38,7 @@ import { settingsOpeners } from '../../panels/kit/settings/settings-opener'
 import { sameConfig } from '../../panels/kit/settings/settings-model'
 import { TemplatesDialog } from '../../panels/kit/settings/TemplatesDialog'
 import { emptyBook } from '../../panels/kit/settings/templates'
-import { LinkMainContext } from '../../panels/kit/link-main'
+import { LinkMainContext, LinkMembersContext } from '../../panels/kit/link-main'
 import { PanelToolbar } from '../../panels/kit/toolbar/PanelToolbar'
 import type { PanelContext, PanelInstance, ShellDialog } from '../../panels/kit/types'
 import { isBuilt, MENU_CATALOG, panelName, specFor } from '../../panels/registry'
@@ -374,6 +374,12 @@ export function WorkspaceCanvas({
   }, [layout.panes, hiddenKey, floatingKey])
   // 扩展登记的工具取到、卸载时，分析面板画不画品种框跟着变（hasSymbolBlock 读登记表），主面板要重算。
   const packTools = usePackTools()
+  const members = layout.panes.flatMap((pane, i) =>
+    pane.widgets.map((widget, j) => ({
+      widget,
+      label: `${i + 1}.${j + 1} · ${widget.title || panelName(widget.kind)}`,
+    })),
+  )
   const linkMain = useMemo(
     () =>
       linkMainOf(
@@ -586,28 +592,30 @@ export function WorkspaceCanvas({
     }
     return (
       <LinkMainContext.Provider key={id} value={linkMain}>
-        <CatalogHostContext.Provider value={hostStore}>
-          <div
-            className={`kc-pane-slot${visiblePaneId === id ? ' is-expanded' : ''}`}
-            data-pane-id={id}
-            data-panel-kind={widget?.kind}
-          >
-            <FloatingPane paneId={id} onDetached={onDetached} title={widget ? widgetLabel(widget) : workspace.name}>
-              {widget ? (
-                <ActivePanel
-                  key={widget.id}
-                  workspace={workspace}
-                  widget={widget}
-                  controller={controller}
-                  openDialog={openDialog}
-                  frame={frame}
-                />
-              ) : (
-                <PaneFrame {...frame} />
-              )}
-            </FloatingPane>
-          </div>
-        </CatalogHostContext.Provider>
+        <LinkMembersContext.Provider value={members}>
+          <CatalogHostContext.Provider value={hostStore}>
+            <div
+              className={`kc-pane-slot${visiblePaneId === id ? ' is-expanded' : ''}`}
+              data-pane-id={id}
+              data-panel-kind={widget?.kind}
+            >
+              <FloatingPane paneId={id} onDetached={onDetached} title={widget ? widgetLabel(widget) : workspace.name}>
+                {widget ? (
+                  <ActivePanel
+                    key={widget.id}
+                    workspace={workspace}
+                    widget={widget}
+                    controller={controller}
+                    openDialog={openDialog}
+                    frame={frame}
+                  />
+                ) : (
+                  <PaneFrame {...frame} />
+                )}
+              </FloatingPane>
+            </div>
+          </CatalogHostContext.Provider>
+        </LinkMembersContext.Provider>
       </LinkMainContext.Provider>
     )
   }

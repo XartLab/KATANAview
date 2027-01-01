@@ -88,7 +88,11 @@ export function DockSync({ controller, ws }: { controller: ConsoleController; ws
             {groups.map(({ group, symbol }) => (
               <span key={group}>
                 <Led bare group={group} label={group} />
-                {group} {symbol}
+                {group} {symbol} ·{' '}
+                {tabs
+                  .filter((m) => m.widget.group === group)
+                  .map((m) => m.label)
+                  .join(' / ')}
               </span>
             ))}
           </div>
