@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: Watchlists show one line per symbol with last price, change and percentage change. Add symbols from the toolbar and expand filters on demand.
+time: 2027-01-02T01:57:43.701085+08:00

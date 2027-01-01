@@ -30,6 +30,7 @@ import {
   type MouseEvent,
   type RefObject,
 } from 'react'
+import { Button } from '../../ui/Button'
 import { AssetIcon } from '../../ui/AssetIcon'
 import { Badges } from '../../ui/Badges'
 import { useNow } from '../../ui/use-now'
@@ -82,6 +83,7 @@ import {
   sinceAdded,
   nextSort,
   nextStat,
+  quoteDelta,
   priceMoves,
   summarize,
   SUMMARY_COLUMNS,
@@ -120,6 +122,7 @@ const dashHint = (column: ColumnId): string => {
       return ''
     case 'price':
       return t({ message: '还没有价格：数据源没连，或者还没推过来', context: 'tooltip' })
+    case 'delta':
     case 'change':
       return t({ message: '还没有 24 小时涨跌', context: 'tooltip' })
     case 'volume':
@@ -185,12 +188,21 @@ function cell(row: WatchRow, column: ColumnId): { text: string; tone?: 'up' | 'd
       return data
         ? {
             text: formatPrice(data.last, row.precision),
+            tone: data.changePercent > 0 ? 'up' : data.changePercent < 0 ? 'down' : undefined,
             title: t({
               message: '最新价是 24 小时最新成交价；图表取最后一根收盘，深度写买一和卖一，口径不同会差一点',
               context: 'tooltip',
             }),
           }
         : dash(dashHint('price'))
+    case 'delta': {
+      const delta = quoteDelta(data)
+      if (delta === null) return dash(dashHint('delta'))
+      return {
+        text: (delta > 0 ? '+' : '') + formatPrice(delta, row.precision),
+        tone: delta > 0 ? 'up' : delta < 0 ? 'down' : undefined,
+      }
+    }
     case 'change':
       return data
         ? {
@@ -328,7 +340,9 @@ type Props = {
 /** 列的最小宽度（像素），没写的 76；为什么是这些数见 columnMin 处的注释。 */
 const COLUMN_MIN: Readonly<Record<string, number>> = {
   symbol: 128,
-  price: 84,
+  price: 76,
+  delta: 62,
+  change: 62,
   addedAt: 96,
   mcap: 88,
   fmcap: 88,
@@ -396,7 +410,7 @@ export function WatchlistTable({
   const keyboardMenu = useRef(false)
   /** 上次按菜单键、Shift+F10 的时刻。 */
   const menuKeyAt = useRef(-Infinity)
-  const comfortable = ctx.settings.density !== 'compact'
+  const comfortable = ctx.settings.density === 'comfortable'
   // 标准行（照 TradingView）：不带列头，一行只写品种、价格、涨跌。
   const standard = ctx.settings.layout === 'standard'
   const showLogo = ctx.settings.logo !== false
@@ -423,7 +437,7 @@ export function WatchlistTable({
   const auctionPane = ctx.settings.auction === true
   const dailyBars = ctx.settings.dailyBars === '60' ? 60 : 20
   const stat: SummaryStat = SUMMARY_STATS.find((item) => item === ctx.settings.summaryStat) ?? 'avg'
-  const showSummary = ctx.settings.summary !== false
+  const showSummary = ctx.settings.summary === true
   const statKey: GroupStatKey = GROUP_STATS.find((item) => item === ctx.settings.groupStat) ?? 'avg'
   // 合并行背后有几个市场：删除、复制、移动对它们一起生效。
   const expand = (refs: readonly string[]) =>
@@ -471,7 +485,7 @@ export function WatchlistTable({
   }
   const windowed = itemKeys.length > WINDOW_MIN
   // 起步的猜测值（宽松 40、紧凑 26，标题行 28，列头 26），渲染出来以后按量到的改。
-  const [sizes, setSizes] = useState({ head: 26, row: comfortable ? 40 : 26, section: 28 })
+  const [sizes, setSizes] = useState({ head: 26, row: comfortable ? 40 : 30, section: 28 })
   const headPx = sizes.head
   const itemTops = rowTops(itemKinds.map((kind) => (kind === 'row' ? sizes.row : sizes.section)))
   const [span, setSpan] = useState<{ start: number; end: number }>({ start: 0, end: 0 })
@@ -1159,13 +1173,13 @@ export function WatchlistTable({
                 {showLogo && (
                   <span className="kc-wl-logo">
                     {useVenueLogo ? (
-                      <VenueLogo venue={venue} size={comfortable ? 22 : 16} />
+                      <VenueLogo venue={venue} size={comfortable ? 22 : 18} />
                     ) : row.base ? (
-                      <AssetIcon base={row.base} size={comfortable ? 22 : 16} />
+                      <AssetIcon base={row.base} size={comfortable ? 22 : 18} />
                     ) : (
                       <span className="kc-wl-logo-blank" />
                     )}
-                    {venue && !useVenueLogo && (
+                    {comfortable && venue && !useVenueLogo && (
                       <span className="kc-wl-venue-mark">
                         <VenueLogo venue={venue} size={comfortable ? 11 : 9} />
                       </span>
@@ -1184,7 +1198,7 @@ export function WatchlistTable({
                       ) : (
                         <b>{row.code}</b>
                       )}
-                      <Badges instrument={row} />
+                      {comfortable && <Badges instrument={row} />}
                       {row.members && (
                         <i
                           className="kc-wl-merged"
@@ -1206,7 +1220,7 @@ export function WatchlistTable({
                         )
                       : row.product && (
                           <>
-                            {row.product !== 'perp' && (
+                            {comfortable && row.product !== 'perp' && (
                               <i className="kc-wl-type" aria-hidden="true">
                                 {MARKET_LETTER[row.product]}
                               </i>
@@ -1420,7 +1434,9 @@ export function WatchlistTable({
                     aria-sort={sorted ? (sorted.descending ? 'descending' : 'ascending') : 'none'}
                     className={`kc-wl-col${column.id === 'symbol' ? '' : ' is-end'}`}
                   >
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       type="button"
                       className={sorted ? 'is-sorted' : undefined}
                       onClick={() => {
@@ -1438,7 +1454,7 @@ export function WatchlistTable({
                           {sorted.descending ? '▼' : '▲'}
                         </span>
                       )}
-                    </button>
+                    </Button>
                   </div>
                 )
               })}

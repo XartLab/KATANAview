@@ -76,6 +76,27 @@ test('J02 在图上打字：数字换周期，字母搜品种，回车才生效�
   await expect(chartBar(page).getByRole('button', { name: /^品种：SIM3/ })).toBeVisible()
 })
 
+test('J02 自选四列与按需筛选', async ({ page, lane: _lane }) => {
+  await openAndConnect(page)
+  const panel = page.getByRole('region', { name: /^自选/ })
+  const row = panel.getByRole('row').filter({ hasText: 'SIM2USDT' }).first()
+  await expect(row).toBeVisible()
+  await expect(panel.getByRole('columnheader')).toHaveText([/品种/, /最新价/, /^涨跌$/, /涨跌%/])
+  await expect(panel.getByRole('searchbox')).toHaveCount(0)
+  await expect(row.getByRole('gridcell')).toHaveCount(4)
+  expect((await row.boundingBox())!.height).toBeLessThanOrEqual(31)
+  await panel.getByRole('button', { name: '涨跌', exact: true }).click()
+  await expect(panel.getByRole('columnheader').nth(2)).not.toHaveAttribute('aria-sort', 'none')
+  const toggle = panel.getByRole('button', { name: '筛选自选', exact: true })
+  await toggle.click()
+  await panel.getByRole('searchbox').fill('NOT-IN-WATCHLIST')
+  await expect(row).toHaveCount(0)
+  await toggle.click()
+  await expect(row).toBeVisible()
+  await panel.getByRole('button', { name: '添加品种', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: '加入自选' })).toBeVisible()
+})
+
 test('J02 自选与看图', async ({ page, lane: _lane }) => {
   // 九步的长流程，默认 30 秒不够（第 6 到 9 步加进来后实测约 40 秒），给三倍余量；数值没有别的依据。
   test.setTimeout(90_000)
@@ -102,7 +123,7 @@ test('J02 自选与看图', async ({ page, lane: _lane }) => {
     await page.keyboard.press('Escape')
     await expect(search).toHaveCount(0)
     await expect(added).toHaveCount(0)
-    // 窄栏也应在筛选框旁直接显示「添加品种」。
+    // 窄栏也应在工具栏直接显示「添加品种」。
     await watchlist.getByRole('button', { name: '添加品种' }).click()
     const add = page.getByRole('dialog', { name: '加入自选' })
     const all = add.getByRole('navigation', { name: '分类' }).getByRole('button', { name: '全部', exact: true })
