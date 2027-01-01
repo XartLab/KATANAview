@@ -838,8 +838,13 @@ describe('UTC 换日后逐笔存档加载（#3769）', () => {
     return events
   }
 
+  const lastBarsIndex = (events: readonly SeriesEvent[]) => {
+    for (let i = events.length - 1; i >= 0; i -= 1) if (events[i].type === 'bars') return i
+    return -1
+  }
+
   const allBars = (events: readonly SeriesEvent[]) => {
-    const lastBars = events.findLastIndex((e) => e.type === 'bars')
+    const lastBars = lastBarsIndex(events)
     const slice = lastBars >= 0 ? events.slice(lastBars) : events
     const head = slice.find((e) => e.type === 'bars')
     const older = slice.filter((e) => e.type === 'older').map((e) => e.bars)
@@ -879,7 +884,7 @@ describe('UTC 换日后逐笔存档加载（#3769）', () => {
     const trades = tape(today - 2 * DAY, now, 20_000).filter((t) => t.time < lost.from || t.time > lost.to)
     const { feed } = archiveFeed({ now, trades, lostGaps: [lost], fillingHole })
     const events = await runAt(feed, now, 1, true)
-    const secondBars = events.findLastIndex((e) => e.type === 'bars')
+    const secondBars = lastBarsIndex(events)
     expect(secondBars).toBeGreaterThan(0)
     // 重建之前（第一轮）：昨天存着的柱已经先画出来，并且历史缺口已经标出
     const firstRound = events.slice(0, secondBars)
@@ -888,10 +893,8 @@ describe('UTC 换日后逐笔存档加载（#3769）', () => {
     expect(firstRound.filter((e) => e.type === 'coverage').at(-1)!.coverage.lost).toEqual([lost])
     // 补齐重建后：完整柱序列与缺口标注仍在，且 filling 结束
     expect(allBars(events).some((b) => b.time < today)).toBe(true)
-    expect(events.filter((e) => e.type === 'coverage').at(-1)!.coverage).toMatchObject({
-      filling: false,
-      lost: [lost],
-    })
+    const finalCov = events.filter((e) => e.type === 'coverage').at(-1)!.coverage
+    expect(finalCov).toMatchObject({ filling: false, lost: [lost] })
   })
 
   it.each([
@@ -924,7 +927,7 @@ describe('UTC 换日后逐笔存档加载（#3769）', () => {
       fillingHole: { from: Date.UTC(2027, 0, 1, 0, 5, 1), to: serverNow, polls: 2 },
     })
     const events = await runAt(feed, clientNow, 2, true)
-    const secondBars = events.findLastIndex((e) => e.type === 'bars')
+    const secondBars = lastBarsIndex(events)
     const firstOlder = events.slice(0, secondBars).filter((e) => e.type === 'older').flatMap((e) => e.bars)
     expect(firstOlder.some((b) => b.time === today)).toBe(true)
     expect(firstOlder.some((b) => b.time < today)).toBe(true)
@@ -937,14 +940,12 @@ describe('UTC 换日后逐笔存档加载（#3769）', () => {
     const trades = tape(today - 2 * DAY, now, 20_000)
     const { feed, coverageChecks } = archiveFeed({ now, trades, fillingHole })
     const events = await runAt(feed, now, 1, true)
-    const secondBars = events.findLastIndex((e) => e.type === 'bars')
+    const secondBars = lastBarsIndex(events)
     const firstRound = events.slice(0, secondBars)
     const firstOlder = firstRound.filter((e) => e.type === 'older').flatMap((e) => e.bars)
     expect(firstOlder.some((b) => b.time < today)).toBe(true)
-    expect(firstRound.filter((e) => e.type === 'coverage').at(-1)!.coverage.hole).toEqual({
-      from: fillingHole.from,
-      to: fillingHole.to,
-    })
+    const firstHole = firstRound.filter((e) => e.type === 'coverage').at(-1)!.coverage.hole
+    expect(firstHole).toEqual({ from: fillingHole.from, to: fillingHole.to })
     expect(coverageChecks.some((c) => c.start <= fillingHole.from)).toBe(true)
   })
 })
