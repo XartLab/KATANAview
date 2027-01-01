@@ -1023,6 +1023,10 @@ msgstr "未到截止日"
 msgid "未开始"
 msgstr "未开始"
 
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "未接入的组件"
+msgstr "未接入的组件"
+
 #: src/panels/data-status/CoverageSection.tsx
 msgid "本地存档：覆盖、缺日与停更"
 msgstr "本地存档：覆盖、缺日与停更"

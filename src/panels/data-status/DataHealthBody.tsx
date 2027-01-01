@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import '../../styles/data-health.css'
 import '../../styles/data-status.css'
+import { CN_PENDING } from '../../analysis/cn-pending'
 import {
   dataHealthClient,
   type HealthGroup,
@@ -52,6 +53,34 @@ const TONE_OF: Readonly<Record<HealthIssueKind, StatTone>> = {
   snapshot: 'warn',
   'minute-gap': 'info',
   halted: 'muted',
+}
+
+// 组件缺什么由清单决定，本机服务没连上或仓库为空时也能查。
+function HealthScroll({ children }: { children: ReactNode }) {
+  const { t, i18n } = useLingui()
+  const title = t`未接入的组件`
+  return (
+    <div className="kc-health-scroll">
+      {children}
+      {CN_PENDING.length > 0 && (
+        <section className="kc-health-group" data-tone="neutral" aria-label={title}>
+          <header className="kc-health-group-head">
+            <h4>{title}</h4>
+          </header>
+          <ul className="kc-health-list">
+            {CN_PENDING.map(({ id, name, need }) => (
+              <li key={id} className="kc-health-issue kc-health-line">
+                <span className="kc-health-name" title={i18n._(name)}>
+                  {i18n._(name)}
+                </span>
+                <span className="kc-data-muted">{i18n._(need)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  )
 }
 
 export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
@@ -139,25 +168,22 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
     rerun()
   }
 
-  if (!health)
+  if (!health || health.warehouse === 'none')
     return (
       <div className="kc-data">
-        {data.failed ? (
-          <PanelState title={t`没有连上本机服务`}>
-            <p>{t`请用桌面版或本机服务运行`}</p>
-          </PanelState>
-        ) : (
-          <PanelState title={t`正在体检`} />
-        )}
-      </div>
-    )
-
-  if (health.warehouse === 'none')
-    return (
-      <div className="kc-data">
-        <PanelState title={t`没有本地仓库`} actions={<Button onClick={rerun}>{t`重新体检`}</Button>}>
-          <p>{t`本机服务没有本地仓库（没给数据目录），没有可体检的数据。`}</p>
-        </PanelState>
+        <HealthScroll>
+          {health ? (
+            <PanelState title={t`没有本地仓库`} actions={<Button onClick={rerun}>{t`重新体检`}</Button>}>
+              <p>{t`本机服务没有本地仓库（没给数据目录），没有可体检的数据。`}</p>
+            </PanelState>
+          ) : data.failed ? (
+            <PanelState title={t`没有连上本机服务`}>
+              <p>{t`请用桌面版或本机服务运行`}</p>
+            </PanelState>
+          ) : (
+            <PanelState title={t`正在体检`} />
+          )}
+        </HealthScroll>
       </div>
     )
 
@@ -258,11 +284,13 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
         </p>
       )}
       {health.series === 0 && !archived ? (
-        <PanelState title={instrument ? t`这个品种没有可体检的数据` : t`仓库里还没有 A 股的日 K 或分钟 K`}>
-          <p>{t`打开 A 股图表或加自选，存好后可体检`}</p>
-        </PanelState>
+        <HealthScroll>
+          <PanelState title={instrument ? t`这个品种没有可体检的数据` : t`仓库里还没有 A 股的日 K 或分钟 K`}>
+            <p>{t`打开 A 股图表或加自选，存好后可体检`}</p>
+          </PanelState>
+        </HealthScroll>
       ) : (
-        <div className="kc-health-scroll">
+        <HealthScroll>
           {health.series === 0 ? (
             // 没有 K 线、只有每日存档（#3027 评审）：日 K 体检这块写一行空态，下面的覆盖与停更照样列存档表
             <p className="kc-coverage-note kc-data-muted">
@@ -438,7 +466,7 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
             onShow={show}
             chartSymbol={ctx.instance.symbol}
           />
-        </div>
+        </HealthScroll>
       )}
     </div>
   )

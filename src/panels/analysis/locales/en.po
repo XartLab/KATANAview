@@ -386,11 +386,6 @@ msgstr "{why}; Tencent has no board with this name"
 msgid "「{0}」：{1}"
 msgstr "\"{0}\": {1}"
 
-#. placeholder {0}: item.name
-#: src/panels/analysis/BoardWaiting.tsx
-msgid "「{0}」未接入"
-msgstr "\"{0}\" is not connected yet"
-
 #. placeholder {0}: suggested.theme
 #: src/panels/analysis/StockRail.tsx
 msgid "「{0}」里最高板"
@@ -949,10 +944,6 @@ msgstr "Hit"
 #: src/panels/analysis/WebPageView.tsx
 msgid "响应头只许自己域名嵌（frame-ancestors），格子里只有错误页，到浏览器看："
 msgstr "The site's response header restricts embedding to its own domain (frame-ancestors), so the tile will only show a browser error page. Open in browser:"
-
-#: src/panels/analysis/BoardWaiting.tsx
-msgid "哪个连接给：还没有能给的连接"
-msgstr "Provided by: no available connection"
 
 #: src/panels/analysis/RecapPeriodsStrip.tsx
 msgid "四个时段"
@@ -1520,14 +1511,6 @@ msgstr "Not yet"
 #: src/panels/analysis/BriefHistory.tsx
 msgid "未填关注方向"
 msgstr "No focus"
-
-#: src/panels/analysis/BoardWaiting.tsx
-msgid "未接入"
-msgstr "Not connected yet"
-
-#: src/panels/analysis/BoardWaiting.tsx
-msgid "未接入的组件"
-msgstr "Widgets not connected yet"
 
 #: src/panels/analysis/BoardTile.tsx
 msgid "未接到数据"
