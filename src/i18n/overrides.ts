@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { isLocaleTag, type Locale } from './locale'
-import type { Overrides } from './catalogs'
+
+export type Overrides = Readonly<Record<string, string>>
 
 // 用户层里「改过的几条」（#1461，规格 #1460）：个人偏好 Prefs.translations，做法同 Prefs.hotkeys——
 // 只存改过的条目，跟账户走。整套新语言不在这里（数据目录 / IndexedDB，后面的票）。

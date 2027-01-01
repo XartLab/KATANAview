@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { PanelInstance, Settings } from '../panels/kit/types'
-import type { WorkspacePane } from './model'
+
+type Pane = { id: string; widgets: PanelInstance[]; activeWidgetIndex: number }
 
 // 原交易模板的同格组合是仓位 + 订单 + 账户，或账户 + 订单 + 成交，可混排 DOM、日志等。
 // 只收同品种、同组且无独立定制的配套工具。单独加的一页、重复实例、定制的列和工具条不动。
@@ -34,7 +35,7 @@ function canFold(widget: PanelInstance, settings: Settings, preserveOrderSort = 
   return Object.entries(config.settings).every(([key, value]) => !(key in settings) || settings[key] === value)
 }
 
-export function accountPane(pane: WorkspacePane, maxConfigBytes: number): WorkspacePane {
+export function accountPane(pane: Pane, maxConfigBytes: number): Pane {
   const accounts = pane.widgets.filter((item) => item.kind === 'accounts')
   if (accounts.length !== 1) return pane
   const account = accounts[0]
@@ -64,7 +65,7 @@ export function accountPane(pane: WorkspacePane, maxConfigBytes: number): Worksp
 
 // 仅恢复本机存档时处理没有账户面板的旧布局。跨格并排的交易明细、重复视图各有用途，不替用户挑一个。
 // 日志的独立筛选不能套到账户内页，这里只认完全未定制的页。
-export function restoreAccountPanes(panes: WorkspacePane[]): WorkspacePane[] {
+export function restoreAccountPanes(panes: Pane[]): Pane[] {
   const widgets = panes.flatMap((pane) => pane.widgets)
   if (widgets.some((widget) => widget.kind === 'accounts')) return panes
   const details = widgets.filter((widget) => accountTabs[widget.kind])
