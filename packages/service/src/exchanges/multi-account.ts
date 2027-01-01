@@ -429,7 +429,9 @@ export function createMultiAccount<
     configure: (id, record) => {
       saving.add(id)
       return serial(async () => {
-        const uid = options.uidOf(await placeholder.manager.validate(record))
+        // 没有其他连接可查重时，只做保存前的验证，避免重启时重复消耗账户配置接口的额度。
+        const others = options.storedIds().some((stored) => stored !== id)
+        const uid = others ? options.uidOf(await placeholder.manager.validate(record)) : undefined
         const warnings: Message[] = []
         if (uid !== undefined) {
           // 启动前就保存的（测试、命令行）：先把保险箱里已有的读进来，查重才看得见
@@ -445,7 +447,7 @@ export function createMultiAccount<
           const other = rawRows().find((row) => row.id !== id && sameAccount(row, uid, env))
           if (other) throw options.duplicate(other.id).error
         }
-        // 没通过验证的由管理器自己抛带原因的错（它会再问一次交易所），什么也不存
+        // 保存前由管理器验证，没通过时抛带原因的错，什么也不存
         const fresh = !members.has(id)
         const target = member(id)
         let saved: Saved

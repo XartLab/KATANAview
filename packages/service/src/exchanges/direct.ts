@@ -91,9 +91,13 @@ export type ExchangeDirect = {
   hanging(orders: readonly DirectPending[]): Promise<DirectPending[]>
   /**
    * 撤会开仓、加仓的单，留护着仓位的；inFlight：等还在路上的下单有结果，路上有过是 true。
+   * seen 只传本次急停在同一账户读到的客户端号，推送尚未入账也能确认已送达。
    * localAlgos：网关已经在撤的算法父单（委托号或客户端号），它和它派生的单不再重复撤。
    */
-  clear(inFlight: () => Promise<boolean>, localAlgos?: ReadonlySet<string>): Promise<DirectClear>
+  clear(
+    inFlight: (seen?: ReadonlySet<string>) => Promise<boolean>,
+    localAlgos?: ReadonlySet<string>,
+  ): Promise<DirectClear>
   /** 只凭台账撤一张普通单（交易所读不到的时候）；撤成了是 null，没撤成是原因。 */
   cancel(order: { instrument: string; clientId: string; exchangeId: string | null }): Promise<Text | null>
   /** 现在的仓位；读不到是 null。 */
