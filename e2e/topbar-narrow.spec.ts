@@ -56,3 +56,14 @@ for (const locale of ['zh-CN', 'en-US']) {
     })
   })
 }
+
+test('宽屏不挂载右侧快捷栏，工作区占满整行', async ({ page }) => {
+  await page.setViewportSize({ width: 1746, height: 866 })
+  await openApp(page)
+  await expect(page.locator('.kc-panel-rail')).toHaveCount(0)
+  const stage = page.locator('.kc-stage-row')
+  await expect(stage).toBeVisible()
+  await expect
+    .poll(() => stage.evaluate((row) => row.firstElementChild?.clientWidth))
+    .toBe(await stage.evaluate((row) => row.clientWidth))
+})
