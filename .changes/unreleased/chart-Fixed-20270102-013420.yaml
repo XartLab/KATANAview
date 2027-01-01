@@ -1,0 +1,4 @@
+project: chart
+kind: Fixed
+body: Charts keep drawing buffers during pauses in horizontal divider drags.
+time: 2027-01-02T01:34:20.7463751+08:00
