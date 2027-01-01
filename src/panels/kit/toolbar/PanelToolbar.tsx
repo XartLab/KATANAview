@@ -3,7 +3,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katana-
 import { ToolButton as ToolButtonBlock, Toolbar, ToolbarGroup, ToolSlot } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { ChevronsRight } from 'lucide-react'
-import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { memo, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import type { HotkeyId } from '../../../hotkeys/hotkey-table'
 import { Tooltip } from '../../../ui/Tooltip'
 import { orderedTools } from '../config'
@@ -28,8 +28,13 @@ const GROUP_GAP = 8
 /** 提示字跟它旁边控件的间距（analysis.css 的 .kc-tool-channel 的 gap）。 */
 const HINT_GAP = 4
 
+// 容器变宽时只更新槽位，菜单和提示仍使用同一份面板上下文。
+const ToolContent = memo(function ToolContent({ tool, ctx }: { tool: ToolSpec; ctx: PanelContext; language: string }) {
+  return tool.render(ctx)
+})
+
 export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   // 面板自己的 ⋮ 菜单，跟格子标题右键是同一个（panels/panel-menu.tsx，由格子外壳算好递进来）。
   const panelEntries = usePanelMenu()
   // 联动组里品种框只在主面板画（link-main.ts）：别的格子的标题栏不放它。
@@ -127,7 +132,7 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
             folded={folded.has(tool.id)}
             className="kc-tool-slot"
           >
-            {tool.render(ctx)}
+            <ToolContent tool={tool} ctx={ctx} language={i18n.locale} />
           </ToolSlot>
         ))}
         {side === 'left' && overflow.length > 0 && (
