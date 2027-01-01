@@ -5,6 +5,7 @@ import type { Run } from '../../connections/sources/tasks'
 import {
   EMPTY_DRAFT,
   draftInput,
+  stockReportTemplate,
   lastReportRun,
   liveRun,
   previewShape,
@@ -144,4 +145,14 @@ describe('打开的运行详情跟着列表刷新（#2776 评审）', () => {
     const detail = { id: 'r9', status: 'done', hasReport: true, pushes: [], steps: [], turns: [] } as unknown as Run
     expect(liveRun([], detail)).toBe(detail)
   })
+})
+
+it('个股报告按交易日读取用户选定的品种和周期，不替用户填写时间与上限', () => {
+  expect(stockReportTemplate('600519', '20', '')).toBeNull()
+  expect(stockReportTemplate('600519.XSHG', '0', '')).toBeNull()
+  const draft = stockReportTemplate(' 600519.xshg ', '23', '引用来源')
+  expect(draft).toMatchObject({ tradingDays: true, writes: false, trigger: 'cron' })
+  for (const value of ['cn.dailyBars', '600519.XSHG', '23', '引用来源']) expect(draft?.prompt).toContain(value)
+  expect(draft).not.toHaveProperty('cron')
+  expect(draft).not.toHaveProperty('maxSteps')
 })

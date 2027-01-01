@@ -24,6 +24,7 @@ import {
   TRIGGER_KINDS,
   draftInput,
   draftOf,
+  stockReportTemplate,
   pushStatusName,
   triggerName,
   type DraftField,
@@ -116,6 +117,10 @@ export function TaskForm({
   ]
   // A 股每日复盘的两份模板（#2165）：只填名称、提示词与时间，上限三项照旧由用户填。盘前 08:30、收盘后 15:30（#1980 的场景），只在交易日跑。
   const rules = t`每一句话里的数字、涨跌、家数都要来自数据集，句末用 [^dataset:编号] 标出处；没有数据支撑的不要写；不要给买卖建议，不下单。`
+  const [stock, setStock] = useState('')
+  const [days, setDays] = useState('')
+  const [showStock, setShowStock] = useState(false)
+  const report = stockReportTemplate(stock, days, rules)
   const templates = [
     {
       label: t`盘前早报（08:30）`,
@@ -181,12 +186,47 @@ export function TaskForm({
                 <Button
                   key={template.label}
                   size="sm"
-                  onClick={() => setDraft((was) => ({ ...was, ...template.draft }))}
+                  onClick={() => {
+                    setShowStock(false)
+                    setDraft((was) => ({ ...was, ...template.draft }))
+                  }}
                 >
                   {template.label}
                 </Button>
               ))}
+              <Button
+                size="sm"
+                aria-expanded={showStock}
+                onClick={() => setShowStock(!showStock)}
+              >{t`个股量价报告`}</Button>
             </div>
+            {showStock && (
+              <>
+                <label className="kc-task-field">
+                  <span>{t`品种代码（六位代码加 .XSHG、.XSHE 或 .BJSE）`}</span>
+                  <TextInput value={stock} autoComplete="off" onChange={(e) => setStock(e.target.value)} />
+                </label>
+                <label className="kc-task-field">
+                  <span>{t`最近几个交易日`}</span>
+                  <TextInput
+                    value={days}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    onChange={(e) => setDays(e.target.value)}
+                  />
+                </label>
+                <Button
+                  size="sm"
+                  disabled={!report}
+                  onClick={() => {
+                    if (report) {
+                      setDraft((was) => ({ ...was, ...report }))
+                      setShowStock(false)
+                    }
+                  }}
+                >{t`填入任务`}</Button>
+              </>
+            )}
           </div>
         )}
         <label className="kc-task-field">
