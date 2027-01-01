@@ -132,6 +132,9 @@ async function runScenario(scenario: Scenario) {
   async function boot(isRestart: boolean) {
     if (isRestart) {
       gateway.dispose()
+      // 生产环境 SQLite 台账通过 commitSync 在发往交易所前同步落盘（store.ts）；内存 port 只有异步 commit，
+      // 模拟重启前必须 flush，否则新开的 ledger 会读到尚未落盘的旧快照而丢失已登记的新旧保护单
+      await ledger.flush()
       queue.length = 0
       replacementDone = true
       if (!committed && phase === 'replacing') abortedBeforeCommit = true
@@ -530,6 +533,46 @@ async function runScenario(scenario: Scenario) {
 }
 
 describe('换止损统一不变式随机性质测试（#3651）', () => {
+  it('固定复现（seed 3651, path 1:0:0:0:0）：loosen1 中途重启后按退回核实并收敛，不残留更松新止损', async () => {
+    await runScenario({
+      mode: 'loosen1',
+      actions: [
+        { kind: 'reconnect' },
+        { kind: 'restart' },
+        { kind: 'toggleVerifyFail' },
+        { kind: 'toggleVerifyFail' },
+        { kind: 'userCancelNew', index: 0 },
+        { kind: 'toggleVerifyFail' },
+      ],
+    })
+    await runScenario({
+      mode: 'loosen1',
+      actions: [
+        { kind: 'reconnect' },
+        { kind: 'restart' },
+        { kind: 'toggleVerifyFail' },
+        { kind: 'toggleVerifyFail' },
+        { kind: 'tick' },
+        { kind: 'deliver' },
+      ],
+    })
+  })
+
+  it('恢复撤新单在途时用户手动撤掉旧止损：等撤单回报回来后标出仓位无止损（lostStop）', async () => {
+    await runScenario({
+      mode: 'split2',
+      actions: [
+        { kind: 'tick' },
+        { kind: 'restart' },
+        { kind: 'deliver' },
+        { kind: 'toggleVerifyFail' },
+        { kind: 'toggleCancelFail' },
+        { kind: 'lock' },
+        { kind: 'userCancelOld', index: 0 },
+      ],
+    })
+  })
+
   it('每步随机注入重启、断线、撤单/查单失败、手动撤单与交易锁：全程守住完整止损与退回不更松，全撤必告警', async () => {
     await fc.assert(
       fc.asyncProperty(scenarioArb, async (scenario) => {

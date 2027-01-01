@@ -1126,6 +1126,8 @@ export function createVenueExits(deps: VenueExitsDeps) {
         continue
       }
       if (verifiedOld.length === 0 || verifiedAdded.length === 0) {
+        // 另一边若仍有在途撤单，等撤单回执回来再收计划；若最后那组也随之撤掉，才能及时记下无止损告警
+        if ([...verifiedOld.flat(), ...verifiedAdded.flat()].some((order) => recovering.has(order.id))) continue
         clearPlan(key, plan)
         continue
       }
