@@ -204,6 +204,7 @@ export type ReplayVenueDeps = {
 }
 
 type ReplayVenue = Venue & {
+  restrictOrder: (id: string) => void
   command: <T>(run: () => T) => T | Extract<GatewayResult, { ok: false }>
   take: (account: Account, instrument: string, want: Dec) => Dec
   /** 现在这一段回放对应的账户绑定串；没在回放是 null。 */
@@ -1492,6 +1493,14 @@ export function createReplayVenue({
     ...common,
     stopped: () => stopped,
     command: (run) => batch(run, true),
+    restrictOrder(id) {
+      const slot = slots.get(id)
+      if (!slot || slot.reduceOnly) return
+      undo?.push(() => {
+        slot.reduceOnly = false
+      })
+      slot.reduceOnly = true
+    },
     take(account, instrument, want) {
       const session = sessionOf(account)
       const point = session === null ? null : tapeOf(session, instrument, account.id)?.current

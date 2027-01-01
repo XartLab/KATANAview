@@ -87,6 +87,7 @@ export type DayBarsStore = {
   readFrom(from: string): Promise<DayFile[]>
   /** 一只票存下的全部日线，从早到晚；湖里按代码过滤，不把整个市场读进内存。 */
   readSymbol(ref: string): Promise<SymbolDay[]>
+  previousCloses(ref: string, from: string, to: string): Promise<Map<string, number>>
   /** 写一天（已有就整天替换）。一行都没有的不写：没有数就是没有这一天，不存空的。 */
   write(file: DayFile): Promise<void>
   /** 记着「这天没有包」的日子（休市）。日历里写着交易日的不算：那些以日历为准。 */
@@ -272,6 +273,28 @@ export function createDayBarsStore(options: {
         await new Promise((resolve) => setImmediate(resolve))
       }
       return files
+    },
+    async previousCloses(ref, from, to) {
+      const prices = new Map<string, number>()
+      if (!folder) {
+        for (const [date, file] of memory) {
+          if (date < from || date > to) continue
+          const row = file.rows.find((item) => item[0] === ref)
+          if (row) prices.set(date, row[6])
+        }
+      } else {
+        const lake = await lakeOf()
+        const { columns, rows } = await lake.scan('daily_raw', {
+          from,
+          to,
+          symbols: [ref],
+          columns: ['date', 'prev_close'],
+        })
+        const dates = textValues(columns.date)
+        const values = columns.prev_close as Float64Array
+        for (let at = 0; at < rows; at++) prices.set(dates[at]!, values[at]!)
+      }
+      return prices
     },
     async readSymbol(ref) {
       if (!folder)

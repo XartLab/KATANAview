@@ -93,7 +93,14 @@ export function convertBars(
   return bars.map((bar) => {
     const ratio = adjustRatio(factors, bar.time, to, asOf) / adjustRatio(factors, bar.time, from, asOf)
     if (ratio === 1) return bar
-    return { ...bar, open: bar.open * ratio, high: bar.high * ratio, low: bar.low * ratio, close: bar.close * ratio }
+    return {
+      ...bar,
+      ...(bar.prevClose === undefined ? {} : { prevClose: bar.prevClose * ratio }),
+      open: bar.open * ratio,
+      high: bar.high * ratio,
+      low: bar.low * ratio,
+      close: bar.close * ratio,
+    }
   })
 }
 

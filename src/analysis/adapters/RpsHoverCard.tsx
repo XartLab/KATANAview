@@ -4,10 +4,19 @@ import { candleShapes } from '@katana-ui/react/cn'
 import { useLingui } from '@lingui/react/macro'
 import { use, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { uiNow } from '../../time/ui-clock'
 import type { DataSource } from '../../connections/sources/source-types'
 import { MiniIntraday } from '../../ui/MiniIntraday'
 import { UpDownContext } from './board-cell'
-import { barsUpTo, CARD_DAILY_BARS, CARD_MINUTE_BARS, cardCandles, dayEnd, intradayShape } from '../rps-card'
+import {
+  beijingDate,
+  barsUpTo,
+  CARD_DAILY_BARS,
+  CARD_MINUTE_BARS,
+  cardCandles,
+  dayEnd,
+  intradayShape,
+} from '../rps-card'
 
 // RPS 强度的悬停卡（#2674）：一行停住后出近 60 根日 K 与当日分时。K 线经这只票现在的数据源取（同图表），一张卡取一次、不订阅：
 // 卡是瞄一眼用的，停留几秒，不做实时跳动。取不到（没有数据源、源里没有这只票、请求失败）写中性的一句，不画样本线（决策记录 0009）。
@@ -28,7 +37,7 @@ type Loaded =
   | { state: 'none'; why: 'source' | 'error' }
   | { state: 'ready'; daily: readonly Bar[]; minutes: readonly Bar[] }
 
-/** 同一张表里来回停：取过的票不再取（按数据源、代码与终点日记，换了数据源或交易日重取）。只记最近几十只，免得一直涨。 */
+/** 活动日只合并在途请求，历史日才保留已完成的快照。 */
 const dailyCache = new Map<string, Promise<readonly Bar[]>>()
 const minuteCache = new Map<string, Promise<readonly Bar[]>>()
 const CACHE_SIZE = 40
@@ -40,14 +49,18 @@ function cached(
   date: string | null,
   ask: { interval: string; limit: number },
 ): Promise<readonly Bar[]> {
-  const key = `${source.id} ${symbol} ${date ?? ''}`
+  const today = beijingDate(uiNow())
+  const history = date !== null && date < today
+  const key = `${source.id} ${symbol} ${date ?? 'latest-' + today}`
   const hit = cache.get(key)
   if (hit) return hit
-  // 取回来的进缓存给下一次停用，离开这一行也不撤：signal 是一个不会撤的。
+  // 同一请求可能还有别的卡在等，离开当前行时不撤。
   const signal = new AbortController().signal
   const promise = source.feed().getBars({ symbol, ...ask, signal, ...(date === null ? {} : { end: dayEnd(date) }) })
-  // 失败的不记：下次停上来再取。
-  promise.catch(() => cache.delete(key))
+  const forget = () => {
+    if (cache.get(key) === promise) cache.delete(key)
+  }
+  promise.then(history ? undefined : forget, forget)
   cache.set(key, promise)
   if (cache.size > CACHE_SIZE) cache.delete(cache.keys().next().value!)
   return promise

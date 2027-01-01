@@ -9,11 +9,12 @@ import type { DatasetRow } from './wire/dataset'
 // - 存档里有一整天没存到（stored 为 false）的：只用那天之后的日线（不跳过那天、不插值）；那天本身的命中数是 null（走势上断开）。
 //   要看的几天落在不同的「段」里时各算各的（每段只用这段的日线，回放某一天跟截到那天再算一样）。
 // - 停牌（存了档、这只票那天没行情）的日子跳过，不算缺；这只票那天没有命中可言。
-// - 范围 filtered 排除 ST（按存档里最晚的简称认，同 RPS 强度）与北交所（同近一年牛股的默认）。
+// - 范围 filtered 排除 ST（按各交易日的简称认）与北交所（同近一年牛股的默认）。
 
 export type CnFormulaStock = {
   ref: string
   name: string
+  nameAt?: (at: number) => string
   board: string | null
   /** 按日历的列：开高低收、交易所昨收、量（股）；那天没行情是 NaN。 */
   open: ArrayLike<number>
@@ -193,16 +194,20 @@ export function* cnFormulaScreenSteps(
   let scanned = 0
   for (const stock of archive.stocks) {
     yield
-    if (scope === 'filtered' && (flagsOf(stock.name).length > 0 || stock.board === 'bse')) continue
-    if (valid(stock.close[end])) scanned++
+    if (scope === 'filtered' && stock.board === 'bse') continue
+    const nameAt = (at: number) => stock.nameAt?.(at) ?? stock.name
+    const eligible = (at: number) => scope === 'all' || flagsOf(nameAt(at)).length === 0
+    if (valid(stock.close[end]) && eligible(end)) scanned++
     // 日历下标 → 那天每条公式的结果。
     const byDay = new Map<number, ReturnType<typeof cnFormulaScan>[number]['results']>()
     for (const [start, wanted] of groups) {
-      const last = wanted[wanted.length - 1]
+      const selected = wanted.filter(eligible)
+      if (!selected.length) continue
+      const last = selected[selected.length - 1]
       const bars = barsOf(stock, calendar, start, last)
       if (bars.length === 0) continue
       for (const day of cnFormulaScan(bars, {
-        dates: wanted.map((at) => calendar[at]),
+        dates: selected.map((at) => calendar[at]),
         settings: options.settings,
       }))
         byDay.set(index.get(day.date)!, day.results)
@@ -223,9 +228,9 @@ export function* cnFormulaScreenSteps(
       count: today.length,
       row: {
         symbol: stock.ref,
-        name: stock.name,
+        name: nameAt(end),
         board: stock.board,
-        st: flagsOf(stock.name).length > 0,
+        st: flagsOf(nameAt(end)).length > 0,
         last: close,
         changePercent: valid(prev) ? round2((close / prev - 1) * 100) : null,
         hitCount: today.length,

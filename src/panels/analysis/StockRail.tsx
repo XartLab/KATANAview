@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState, type ReactNode, useLayoutEffect, useRef }
 import { loadCardBars } from '../../analysis/adapters/RpsHoverCard'
 import { cnLabelsFor } from '../../analysis/adapters/cn-labels'
 import { cnAmountText } from '../../analysis/format'
-import { barsUpTo, cardCandles } from '../../analysis/rps-card'
+import { beijingDate, barsUpTo, cardCandles } from '../../analysis/rps-card'
 import {
   barPoints,
   indexFor,
@@ -43,7 +43,7 @@ type Bars =
   | { status: 'failed'; why: 'source' | 'error' }
   | { status: 'ready'; daily: readonly Bar[]; minutes: readonly Bar[] }
 
-function useBars(symbol: string, date: string | null): Bars {
+function useBars(symbol: string, date: string | null, refresh: number | undefined): Bars {
   const connections = useSelector(usePanelHost().store, (state) => openSourceIds(state.prefs.connections))
   const service = useServiceSources()
   const source = useMemo(
@@ -64,7 +64,7 @@ function useBars(symbol: string, date: string | null): Bars {
     return () => {
       live = false
     }
-  }, [source, symbol, date, key])
+  }, [source, symbol, date, key, refresh])
   if (!source) return { status: 'failed', why: 'source' }
   return loaded?.key === key ? loaded.bars : { status: 'loading' }
 }
@@ -107,7 +107,9 @@ export function StockRail({
   const own = useMemo(() => ({ symbol }), [symbol])
   const minutes = useBoardDataset('cn.intraday', own)
   const indices = useBoardDataset('cn.intraday', NO_PARAMS)
-  const bars = useBars(symbol, tradeDate || null)
+  const refresh =
+    minutes.status === 'ready' && (!tradeDate || tradeDate === beijingDate(minutes.asOf)) ? minutes.asOf : undefined
+  const bars = useBars(symbol, tradeDate || null, refresh)
   const peers = useMemo(() => peersOf(symbol, tables, [tencent, board], focus), [symbol, tables, tencent, board, focus])
   const reasons = useMemo(() => reasonsOf(symbol, tables), [symbol, tables])
   const facts = useMemo(() => sealFacts(symbol, tables.pools), [symbol, tables])
@@ -281,7 +283,12 @@ export function StockRail({
                     <button type="button" onClick={() => onStock(peer.symbol)}>
                       <span className="kc-stock-rail-peer">{peer.name}</span>
                       <span className="kc-stock-rail-code">{peer.symbol.slice(0, 6)}</span>
-                      <span className={`kc-stock-rail-move is-${own.tone}`}>{own.text}</span>
+                      <span
+                        className={`kc-stock-rail-move is-${own.tone}`}
+                        title={peer.change === null ? t`没有当天的涨跌幅` : undefined}
+                      >
+                        {peer.change === null ? t`未知` : own.text}
+                      </span>
                     </button>
                   </li>
                 )
