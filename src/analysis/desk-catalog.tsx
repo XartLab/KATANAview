@@ -18,7 +18,6 @@ import { ladderDay } from './ladder-replay-model'
 import { dayBreadth, marketHead } from './market-head-model'
 import { moodLack, tableLack } from './mood-lack'
 import { tableData } from './table-rows'
-import { Waiting } from './views/Waiting'
 
 // 「盘前盘中盘后」看板照样例加的三个件（#3124）：DeskFocus 今天看什么、PrevSealed 昨天涨停的、RecapHead 盘后报头。
 // 属性不写说明：给 Agent 的说明有字数上限（agent-guide.test.ts），内置工具用的，Agent 不照它写新工具。
@@ -80,7 +79,7 @@ export function createDeskComponents(env: AnalysisEnv): ReactComponentImplementa
           source={env.source}
           empty={
             props.themes === undefined ? (
-              <Waiting>{t`正在读取`}</Waiting>
+              t`正在读取`
             ) : themes.reason ? (
               <ReasonText reason={themes.reason} />
             ) : (
@@ -103,7 +102,7 @@ export function createDeskComponents(env: AnalysisEnv): ReactComponentImplementa
           tiers={tiers}
           empty={
             props.prev === undefined ? (
-              <Waiting>{t`正在读取`}</Waiting>
+              t`正在读取`
             ) : prev.reason ? (
               <ReasonText reason={prev.reason} />
             ) : (

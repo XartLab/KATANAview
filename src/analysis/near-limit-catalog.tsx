@@ -11,7 +11,6 @@ import type { AnalysisEnv } from './functions'
 import { ladderEnd } from './ladder-replay-model'
 import { nearPickOf, nearStocks } from './near-limit-model'
 import { tableData } from './table-rows'
-import { Waiting } from './views/Waiting'
 
 // 「临近涨停」件（NearLimit，#2453）的目录登记：near 绑 cn.nearLimit，params 绑 /params，门槛和筛选写回去；点一只票写进联动组的品种。
 // 属性不写说明：给 Agent 的说明有字数上限（agent-guide.test.ts），这个件是内置工具用的。
@@ -48,7 +47,7 @@ export function createNearLimitComponents(env: AnalysisEnv): ReactComponentImple
           stocks={stocks}
           empty={
             props.near === undefined ? (
-              <Waiting>{t`正在读取，第一次要补齐今天的分钟线，约一分钟`}</Waiting>
+              t`正在读取，第一次要补齐今天的分钟线，约一分钟`
             ) : near.reason ? (
               <ReasonText reason={near.reason} />
             ) : (

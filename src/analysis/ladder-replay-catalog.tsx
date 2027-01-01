@@ -11,7 +11,6 @@ import { isUnavailable } from './format'
 import type { AnalysisEnv } from './functions'
 import { dayOf, ladderDay, ladderEnd, replayStocks } from './ladder-replay-model'
 import { tableData } from './table-rows'
-import { Waiting } from './views/Waiting'
 
 // 「连板回放」件（LadderReplay，#3124）的目录登记：ladder 绑 cn.ladder，broken 补首板炸了的，changes 给逐笔的封、开时刻，reasons 给题材。
 // 点一只票写进联动组的品种。
@@ -60,7 +59,7 @@ export function createLadderReplayComponents(env: AnalysisEnv): ReactComponentIm
           stocks={stocks}
           empty={
             props.ladder === undefined ? (
-              <Waiting>{t`正在读取`}</Waiting>
+              t`正在读取`
             ) : ladder.reason ? (
               <ReasonText reason={ladder.reason} />
             ) : (
