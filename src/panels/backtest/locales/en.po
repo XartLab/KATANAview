@@ -988,6 +988,10 @@ msgstr "Period return"
 msgid "单日最多亏多少"
 msgstr ""
 
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "单日最多亏多少（{quote}）"
+msgstr ""
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "卡玛比率"
 msgstr "Calmar ratio"
@@ -2473,6 +2477,10 @@ msgstr "Per contract"
 msgid "每次数量"
 msgstr ""
 
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "每次数量（{qtyText}）"
+msgstr ""
+
 #: src/panels/backtest/LuckView.tsx
 msgid "每次模拟的笔数"
 msgstr "Trades per simulation"
@@ -3052,6 +3060,10 @@ msgstr "Funding history unavailable"
 #: src/panels/backtest/TesterPerformance.tsx
 msgid "缺少逐根保证金"
 msgstr "No margin series"
+
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "股"
+msgstr "Shares"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/ExitTrialView.tsx

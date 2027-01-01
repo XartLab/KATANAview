@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import type { Account } from '@katanaview/ledger'
+import type { Account, InstrumentSpec } from '@katanaview/ledger'
 import { useState } from 'react'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
+import { qtyUnit } from '../ledger-tables/trades-ask'
 import { isAshare } from '../kit/order/backtest-setup'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import type { PanelContext } from '../kit/types'
@@ -28,6 +29,9 @@ export function StartPaperStrategy({
   const accounts = (ledger.queryAll({ kind: 'accounts' }) as Account[]).filter(
     (a) => a.source === 'paper' && a.archivedAt === null && a.paper?.market === market,
   )
+  const spec = (ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]).find((i) => i.ref === strategy.instrument)
+  const qtyText = spec?.kind === 'stock' ? t`股` : qtyUnit(spec)
+  const quote = spec?.quote
   const [open, setOpen] = useState(false)
   const [selected, select] = useState<string | null>(null)
   const [qty, setQty] = useState('')
@@ -82,7 +86,7 @@ export function StartPaperStrategy({
           }
         >
           <form
-            className="kc-paper-strategy"
+            className="k-dlg-body kc-paper-strategy"
             onSubmit={(event) => {
               event.preventDefault()
               void start()
@@ -96,7 +100,7 @@ export function StartPaperStrategy({
               onValue={select}
             />
             <label>
-              {t`每次数量`}
+              {qtyText ? t`每次数量（${qtyText}）` : t`每次数量`}
               <TextInput
                 type="number"
                 step="any"
@@ -106,7 +110,7 @@ export function StartPaperStrategy({
               />
             </label>
             <label>
-              {t`单日最多亏多少`}
+              {quote ? t`单日最多亏多少（${quote}）` : t`单日最多亏多少`}
               <TextInput
                 type="number"
                 step="any"

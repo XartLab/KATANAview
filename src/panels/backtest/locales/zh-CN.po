@@ -988,6 +988,10 @@ msgstr "区间策略"
 msgid "单日最多亏多少"
 msgstr "单日最多亏多少"
 
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "单日最多亏多少（{quote}）"
+msgstr "单日最多亏多少（{quote}）"
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "卡玛比率"
 msgstr "卡玛比率"
@@ -2473,6 +2477,10 @@ msgstr "每张佣金"
 msgid "每次数量"
 msgstr "每次数量"
 
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "每次数量（{qtyText}）"
+msgstr "每次数量（{qtyText}）"
+
 #: src/panels/backtest/LuckView.tsx
 msgid "每次模拟的笔数"
 msgstr "每次模拟的笔数"
@@ -3052,6 +3060,10 @@ msgstr "缺少资金费结算记录"
 #: src/panels/backtest/TesterPerformance.tsx
 msgid "缺少逐根保证金"
 msgstr "缺少逐根保证金"
+
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "股"
+msgstr "股"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/ExitTrialView.tsx
