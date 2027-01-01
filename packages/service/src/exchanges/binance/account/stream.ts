@@ -5,7 +5,7 @@
 import type { Agent } from 'node:http'
 import type { ReportedAlgo } from '@katanaview/execution'
 import type { AccountFill, AccountOrder } from '@katanaview/market/wire/account'
-import type { AccountRead, AccountStream, StreamPush } from '../../account-manager.ts'
+import type { AccountRead, AccountStream, ExchangeEnv, StreamPush, TransferChannel } from '../../account-manager.ts'
 import { backoffDelay } from '../../backoff.ts'
 import { asExchangeError } from '../../exchange-error.ts'
 import { createReconnectingSocket, type ReconnectingSocket } from '../../reconnecting-socket.ts'
@@ -99,6 +99,7 @@ type AlgoReport = {
 }
 
 export function createBinanceStream(options: {
+  env: ExchangeEnv
   endpoints: AccountEndpoints
   credentials: BinanceCredentials
   perp: PrivateRest
@@ -111,7 +112,7 @@ export function createBinanceStream(options: {
   now?: () => number
   log: (message: string) => void
 }): AccountStream<BinancePush> & { reread(): void } {
-  const { credentials, perp, reader, ids, log } = options
+  const { env, credentials, perp, reader, ids, log } = options
   const tuning = options.tuning ?? BINANCE_TUNING
   const now = options.now ?? Date.now
   let push: (item: StreamPush<BinancePush>) => void = () => {}
@@ -398,8 +399,23 @@ export function createBinanceStream(options: {
         }
         const { event } = item
         if (event?.e === 'executionReport') spotReport(event as unknown as SpotReport)
-        else if (event?.e === 'outboundAccountPosition' || event?.e === 'balanceUpdate') touchFunds()
-        else if (event?.e === 'eventStreamTerminated') spotSocket.restart()
+        else if (event?.e === 'outboundAccountPosition' || event?.e === 'balanceUpdate') {
+          if (event.e === 'balanceUpdate' && env === 'live') {
+            const at =
+              (typeof event.T === 'number' ? event.T : undefined) ??
+              (typeof event.E === 'number' ? event.E : undefined) ??
+              now()
+            const delta = typeof event.d === 'string' || typeof event.d === 'number' ? Number(event.d) : Number.NaN
+            const channels: readonly TransferChannel[] =
+              delta > 0
+                ? ['deposit', 'transfer']
+                : delta < 0
+                  ? ['withdraw', 'transfer']
+                  : ['deposit', 'withdraw', 'transfer']
+            push({ kind: 'transferHint', at, channels })
+          }
+          touchFunds()
+        } else if (event?.e === 'eventStreamTerminated') spotSocket.restart()
       },
     },
   )
@@ -491,11 +507,16 @@ export function createBinanceStream(options: {
       case 'ALGO_UPDATE':
         return algoReport(event.o as AlgoReport, event.E ?? now())
       case 'ACCOUNT_UPDATE': {
-        if ((event as { a?: { m?: string } }).a?.m === 'FUNDING_FEE') {
+        const reason = (event as { a?: { m?: string } }).a?.m
+        if (reason === 'FUNDING_FEE') {
           const at = event.T ?? event.E ?? now()
           fundingExpectedAt = fundingExpectedAt === null ? at : Math.max(fundingExpectedAt, at)
           fundingEmptyTries = 0
           touchFunding(Math.max(0, at - FUNDING_LOOKBACK_MS))
+        } else if ((reason === 'DEPOSIT' || reason === 'WITHDRAW') && env === 'live') {
+          const at = event.T ?? event.E ?? now()
+          // 合约钱包无链上充提，DEPOSIT / WITHDRAW 仅对应万向划转
+          push({ kind: 'transferHint', at, channels: ['transfer'] })
         }
         return touchFunds()
       }

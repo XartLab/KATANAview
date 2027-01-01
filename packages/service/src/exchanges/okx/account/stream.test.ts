@@ -55,7 +55,10 @@ describe('私有 WebSocket', () => {
     const order = pushes.find((item) => item.kind === 'orders')
     expect(order?.kind === 'orders' && order.data[0]).toMatchObject({ ordId: 'O1', state: 'live' })
 
+    okx.account.pushBalanceAndPosition('filled')
     okx.account.pushBalanceAndPosition('deposit')
+    okx.account.pushBalanceAndPosition('transfer')
+    okx.account.pushBalanceAndPosition('withdraw')
     okx.account.pushBalanceAndPosition('funding_fee')
     await until(() => pushes.some((item) => item.kind === 'funding'), '资金费事件推送')
     const fundingPushes = pushes.filter((item) => item.kind === 'funding')
@@ -63,6 +66,12 @@ describe('私有 WebSocket', () => {
     expect(fundingPushes[0]?.kind === 'funding' && fundingPushes[0].data[0]).toMatchObject({
       eventType: 'funding_fee',
     })
+    const transferPushes = pushes.filter((item) => item.kind === 'transfer')
+    expect(transferPushes.map((item) => item.kind === 'transfer' && item.data[0]?.eventType)).toEqual([
+      'deposit',
+      'transfer',
+      'withdraw',
+    ])
   })
 
   it('断线后 okx-api 重连、重新登录、重订，link 经历 down → up', async () => {

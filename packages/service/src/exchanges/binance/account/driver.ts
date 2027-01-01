@@ -5,7 +5,9 @@ import type { AccountEvent, AccountState } from '@katanaview/market/wire/account
 import { isLiveOrder } from '@katanaview/market/wire/account'
 import type { Text } from '@katanaview/market/wire/message'
 import type { AccountDriver, AccountRecord } from '../../account-manager.ts'
-import type { Limiter } from '../../limiter.ts'
+import { createLimiter, type Limiter } from '../../limiter.ts'
+import { WEIGHT_HEADROOM } from '../endpoints.ts'
+import { BINANCE_RULES } from '../rules.ts'
 import { parseRef, type BinanceProduct } from '../symbols.ts'
 import type { BinanceTuning } from '../market.ts'
 import { createClientIds } from './client-ids.ts'
@@ -24,6 +26,7 @@ export function createBinanceDriver(options: {
   exchange: Text
   endpoints: AccountEndpoints
   limiters: Record<BinanceProduct, Limiter>
+  sapiIp?: Limiter
   rules: RulesBook
   fetch?: typeof fetch
   agent?: Agent
@@ -35,11 +38,21 @@ export function createBinanceDriver(options: {
   const { record, endpoints, limiters, rules, log } = options
   const now = options.now ?? Date.now
   const credentials = { apiKey: record.secrets.apiKey ?? '', apiSecret: record.secrets.apiSecret ?? '' }
+  const sapiLimiters = options.sapiIp
+    ? {
+        ip: options.sapiIp,
+        uid: createLimiter({
+          capacity: Math.floor(BINANCE_RULES[record.env].pools.sapiUid!.limit * WEIGHT_HEADROOM),
+          windowMs: 60_000,
+        }),
+      }
+    : undefined
   const rest = (product: BinanceProduct) =>
     createPrivateRest({
       base: endpoints[product],
       credentials,
       limiter: limiters[product],
+      ...(product === 'spot' && sapiLimiters ? { sapiLimiters } : {}),
       env: record.env,
       fetch: options.fetch,
       now,
@@ -67,6 +80,7 @@ export function createBinanceDriver(options: {
   })
   const trade = createBinanceTrade({ spot, perp, ids, reread: () => stream.reread(), log, now })
   const stream = createBinanceStream({
+    env: record.env,
     endpoints,
     credentials,
     perp,
@@ -87,6 +101,7 @@ export function createBinanceDriver(options: {
     read: (_config, known) => reader.read(known),
     fills: reader.fills,
     funding: reader.fundingHistory,
+    ...(record.env === 'live' ? { transfers: reader.transferHistory } : {}),
     stream,
     trade,
     direct: (uid) =>
