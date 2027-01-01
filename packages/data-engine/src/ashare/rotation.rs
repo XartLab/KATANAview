@@ -61,10 +61,12 @@ pub fn matrix(changes: DataFrame, membership: DataFrame) -> Result<Vec<DayColumn
                 items: Vec::new(),
             });
         }
-        out.last_mut().expect("刚放进去").items.push((
-            members.get(i).unwrap_or_default().to_string(),
-            pcts.get(i).unwrap_or(0.0),
-        ));
+        if let Some(column) = out.last_mut() {
+            column.items.push((
+                members.get(i).unwrap_or_default().to_string(),
+                pcts.get(i).unwrap_or(0.0),
+            ));
+        }
     }
     Ok(out)
 }

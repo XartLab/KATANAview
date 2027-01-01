@@ -147,7 +147,7 @@ pub fn universe_day(dates: &[String]) -> Result<Vec<DayRow>> {
         .enumerate()
         .map(|(s, stock)| {
             let bars = &market.bars[s];
-            let bar = *bars.last().expect("至少一天");
+            let bar = *market.last(s);
             let (limit_up, limit_down) = limit_prices(stock, bar.prev_close);
             DayRow {
                 index: s,
@@ -208,22 +208,20 @@ pub fn boards(dates: &[String], kind: Kind) -> Result<Vec<BoardRow>> {
         .iter()
         .zip(groups)
         .enumerate()
-        .filter(|(_, (_, members))| !members.is_empty())
-        .map(|(i, (name, members))| {
+        .filter_map(|(i, (name, members))| {
+            let leader = *members
+                .iter()
+                .max_by(|&&a, &&b| market.last(a).change().total_cmp(&market.last(b).change()))?;
             let bars: Vec<&Bar> = members.iter().map(|&s| market.last(s)).collect();
             let n = bars.len() as f64;
             let change = bars.iter().map(|b| b.change()).sum::<f64>() / n;
-            let leader = *members
-                .iter()
-                .max_by(|&&a, &&b| market.last(a).change().total_cmp(&market.last(b).change()))
-                .expect("非空");
             let float_cap: f64 = members
                 .iter()
                 .map(|&s| stocks[s].float_shares * market.last(s).close)
                 .sum();
             let volume: f64 = bars.iter().map(|b| b.volume).sum();
             let float: f64 = members.iter().map(|&s| stocks[s].float_shares).sum();
-            BoardRow {
+            Some(BoardRow {
                 code: format!("{prefix}{i:03}"),
                 name: name.clone(),
                 change: round4(change),
@@ -236,7 +234,7 @@ pub fn boards(dates: &[String], kind: Kind) -> Result<Vec<BoardRow>> {
                 turnover: round4(volume / float),
                 net_inflow: bars.iter().map(|b| (b.amount * b.change() * 3.0).round()).sum(),
                 limit_ups: bars.iter().filter(|b| b.status == Status::LimitUp).count() as u32,
-            }
+            })
         })
         .collect();
     rows.sort_by(|a, b| b.change.total_cmp(&a.change));
