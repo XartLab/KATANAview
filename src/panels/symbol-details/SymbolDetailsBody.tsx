@@ -48,7 +48,6 @@ import {
 } from './symbol-details-model'
 import { useDepthBook } from './use-depth'
 import { SealLine } from './SealLine'
-import { SequenceNav } from './SequenceNav'
 import { useSequencePosition } from '../kit/symbol/symbol-sequence'
 import { SymbolNews } from './SymbolNews'
 import {
@@ -91,7 +90,6 @@ export function SymbolDetailsBody({ ctx }: { ctx: PanelContext }) {
   }
   return (
     <div className="kc-sd-frame" tabIndex={-1} onKeyDown={onKeyDown}>
-      {position && <SequenceNav position={position} onGo={go} />}
       {resolved.state !== 'ready' ? (
         <SymbolState
           ctx={ctx}

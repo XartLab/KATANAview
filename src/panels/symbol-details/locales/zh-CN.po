@@ -143,23 +143,13 @@ msgstr "Keltner 短期"
 msgid "Keltner 长期"
 msgstr "Keltner 长期"
 
-#: src/panels/symbol-details/SequenceNav.tsx
 #: src/panels/symbol-details/StockPreview.tsx
 msgid "上一只"
 msgstr "上一只"
 
-#: src/panels/symbol-details/SequenceNav.tsx
-msgid "上一只（[）"
-msgstr "上一只（[）"
-
-#: src/panels/symbol-details/SequenceNav.tsx
 #: src/panels/symbol-details/StockPreview.tsx
 msgid "下一只"
 msgstr "下一只"
-
-#: src/panels/symbol-details/SequenceNav.tsx
-msgid "下一只（]）"
-msgstr "下一只（]）"
 
 #: src/panels/symbol-details/StockPreview.tsx
 msgid "个股预览"
@@ -366,10 +356,6 @@ msgstr "在「{0}」里切换品种"
 #: src/panels/symbol-details/StockPreview.tsx
 msgid "在「{0}」里按左右键或 J、K 翻，回车在联动图表里打开，Esc 关闭"
 msgstr "在「{0}」里按左右键或 J、K 翻，回车在联动图表里打开，Esc 关闭"
-
-#: src/panels/symbol-details/SequenceNav.tsx
-msgid "在「{name}」里切换品种"
-msgstr "在「{name}」里切换品种"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "在「连接 › A 股数据源」指一个有盘口的源"
@@ -662,10 +648,6 @@ msgstr "盘口没在实时推送，下面的数是最后一次收到的"
 #: src/panels/symbol-details/SealLine.tsx
 msgid "盘口没在实时推送，这是用断开前最后收到的盘口算的，现在可能已经变了"
 msgstr "盘口没在实时推送，这是用断开前最后收到的盘口算的，现在可能已经变了"
-
-#: src/panels/symbol-details/SequenceNav.tsx
-msgid "第 {at} / {total} 只"
-msgstr "第 {at} / {total} 只"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
