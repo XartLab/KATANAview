@@ -214,6 +214,137 @@ describe('备份与导入中心', () => {
     expect(saved(target.storage)).toEqual([['A', 'A']])
   })
 
+  it('撤回新建的偏好组导入：导入带来且未动的收回，之后新增或改过的收藏、模板、周期、工具、筛选都还在（#3298）', async () => {
+    const target = await machine()
+    const { controller, storage } = target
+    const importedStep = {
+      op: 'create',
+      rename: null,
+      row: {
+        id: 'prefs:1',
+        category: 'prefs',
+        label: 'library',
+        detail: '',
+        key: 'library',
+        state: { status: 'new' },
+        payload: {
+          group: 'library',
+          values: {
+            indicatorFavorites: ['EMA'],
+            customIntervals: ['3m'],
+            indicatorTemplates: [
+              { id: 'tpl-imp', name: '导入模板', indicators: [] },
+              { id: 'tpl-edit', name: '待改模板', indicators: [] },
+            ],
+            drawingTools: {
+              customColors: ['#111111'],
+              barPos: null,
+              favoritesPos: null,
+              favoritesVertical: false,
+              templates: { line: [{ name: '导样', style: { color: '#111111' } }] },
+              kindDefaults: { line: { color: '#111111' } },
+            },
+            myTools: [{ id: 'tool-imp', name: '导入工具', kind: 'formula', expr: 'close > 0' }],
+            screens: [{ id: 'scr-imp', name: '导入筛选', market: 'cn', expr: 'close > 0' }],
+            scripts: [{ id: 's-imp', name: 'Imp', language: 'pine', script: 'indicator("Imp")' }],
+          },
+        },
+      },
+    } as const
+    const applied = await applyStep(target, importedStep, 'backup.zip')
+    if (!applied.ok || applied.entry.op !== 'created') throw new Error('导入应当新建')
+
+    // 导入后自己新增或改过同组各项设置（含直接通过控制器触发 commitPrefs 写盘）。
+    controller.toggleIndicatorFavorite('MA')
+    const prefsAfter = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Record<string, unknown>
+    storage.setItem(
+      PREFS_STORAGE_KEY,
+      JSON.stringify({
+        ...prefsAfter,
+        customIntervals: ['3m', '7m'],
+        indicatorTemplates: [
+          { id: 'tpl-imp', name: '导入模板', indicators: [] },
+          { id: 'tpl-edit', name: '已改模板', indicators: [] },
+          { id: 'tpl-new', name: '新建模板', indicators: [] },
+        ],
+        drawingTools: {
+          customColors: ['#111111', '#222222'],
+          barPos: { left: 40, top: 12 },
+          favoritesPos: null,
+          favoritesVertical: false,
+          templates: {
+            line: [
+              { name: '导样', style: { color: '#111111' } },
+              { name: '自建样', style: { color: '#222222' } },
+            ],
+          },
+          kindDefaults: { line: { color: '#111111' }, rect: { color: '#333333' } },
+        },
+        myTools: [
+          { id: 'tool-imp', name: '导入工具', kind: 'formula', expr: 'close > 0' },
+          { id: 'tool-new', name: '自建工具', kind: 'formula', expr: 'close > 10' },
+        ],
+        screens: [
+          { id: 'scr-imp', name: '导入筛选', market: 'cn', expr: 'close > 0' },
+          { id: 'scr-new', name: '自建筛选', market: 'cn', expr: 'close > 10' },
+        ],
+      }),
+    )
+
+    expect(await revertStep(target, { do: 'remove', entry: applied.entry })).toEqual({ ok: true })
+    const after = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Record<string, unknown>
+    expect(after.indicatorFavorites).toEqual(['MA'])
+    expect(after.customIntervals).toEqual(['7m'])
+    expect(after.indicatorTemplates).toEqual([
+      { id: 'tpl-edit', name: '已改模板', indicators: [] },
+      { id: 'tpl-new', name: '新建模板', indicators: [] },
+    ])
+    expect(after.drawingTools).toEqual({
+      customColors: ['#222222'],
+      barPos: { left: 40, top: 12 },
+      favoritesPos: null,
+      favoritesVertical: false,
+      templates: { line: [{ name: '自建样', style: { color: '#222222' } }] },
+      kindDefaults: { rect: { color: '#333333' } },
+    })
+    expect(after.myTools).toEqual([{ id: 'tool-new', name: '自建工具', kind: 'formula', expr: 'close > 10' }])
+    expect(after.screens).toEqual([{ id: 'scr-new', name: '自建筛选', market: 'cn', expr: 'close > 10' }])
+    expect(saved(storage)).toEqual([])
+  })
+
+  it('撤回替换的偏好组导入：恢复原有设置，收回未改动的导入项，留住之后新增的设置（#3298）', async () => {
+    const target = await machine()
+    const { controller } = target
+    controller.toggleIndicatorFavorite('RSI')
+    const applied = await applyStep(
+      target,
+      {
+        op: 'replace',
+        ref: 'library',
+        row: {
+          id: 'prefs:1',
+          category: 'prefs',
+          label: 'library',
+          detail: '',
+          key: 'library',
+          state: { status: 'new' },
+          payload: {
+            group: 'library',
+            values: {
+              indicatorFavorites: ['EMA'],
+              scripts: [{ id: 's-imp', name: 'Imp', language: 'pine', script: 'indicator("Imp")' }],
+            },
+          },
+        },
+      },
+      'backup.zip',
+    )
+    if (!applied.ok || applied.entry.op !== 'replaced') throw new Error('导入应当替换')
+    controller.toggleIndicatorFavorite('MA')
+    expect(await revertStep(target, { do: 'restore', entry: applied.entry })).toEqual({ ok: true })
+    expect(controller.store.state.prefs.indicatorFavorites).toEqual(['RSI', 'MA'])
+  })
+
   it('等锁时别处先保存了，撤回导入恢复的是刚保存的那版', async () => {
     const target = await machine()
     const { controller, storage } = target

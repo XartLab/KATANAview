@@ -12,10 +12,28 @@ import type { SourceKind } from './import-identify'
 export const IMPORT_BATCHES_KEY = 'katana.console.import-batches.v1'
 
 export type BatchEntry =
-  /** scripts：导入脚本库时带来的每份脚本的指纹。撤回只收回没动过的，导入后新建、改过的不删。 */
-  | { category: CategoryId; op: 'created'; ref: string; label: string; scripts?: string[] }
+  /**
+   * scripts：导入脚本库时带来的每份脚本的指纹；imported：导入偏好组时实际写入的非脚本键值。
+   * 撤回只收回这一批带来且之后没动过的，导入后新建、改过的留着。
+   */
+  | {
+      category: CategoryId
+      op: 'created'
+      ref: string
+      label: string
+      scripts?: string[]
+      imported?: Record<string, unknown>
+    }
   /** 换掉了本机原来那一条：previous 是原来的内容，撤回时换回去；ref 是现在那一条的标识（有的类换完标识会变）。 */
-  | { category: CategoryId; op: 'replaced'; ref: string; label: string; previous: unknown; scripts?: string[] }
+  | {
+      category: CategoryId
+      op: 'replaced'
+      ref: string
+      label: string
+      previous: unknown
+      scripts?: string[]
+      imported?: Record<string, unknown>
+    }
   /** 台账：ref 是台账的批次（import.commit 写的，没有成交时是 null）；account 是这一批新建的账户（追加到已有账户时是 null）。 */
   | { category: 'ledger'; op: 'ledger'; ref: string | null; label: string; account: string | null }
   /** 密钥：ref 是本机服务那边的批次（旧值存在保险箱里），撤回交给服务；label 写了几个名字。 */
@@ -66,8 +84,9 @@ const KINDS: readonly SourceKind[] = ['backup', 'workspace', 'source', 'ledger',
 function decodeEntry(value: unknown): BatchEntry | null {
   if (!isRecord(value) || !isCategoryId(value.category) || !str(value.label)) return null
   const scripts = Array.isArray(value.scripts) ? { scripts: value.scripts.filter(str) } : {}
+  const imported = isRecord(value.imported) ? { imported: value.imported } : {}
   if (value.op === 'created' && str(value.ref))
-    return { category: value.category, op: 'created', ref: value.ref, label: value.label, ...scripts }
+    return { category: value.category, op: 'created', ref: value.ref, label: value.label, ...scripts, ...imported }
   if (value.op === 'replaced' && str(value.ref) && 'previous' in value)
     return {
       category: value.category,
@@ -76,6 +95,7 @@ function decodeEntry(value: unknown): BatchEntry | null {
       label: value.label,
       previous: value.previous,
       ...scripts,
+      ...imported,
     }
   if (value.op === 'ledger' && value.category === 'ledger')
     return {
