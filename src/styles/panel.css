@@ -500,14 +500,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.kc-dock-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-.kc-dock-dot.is-hidden {
+.kc-dock-layer.is-hidden {
   opacity: 0.35;
+}
+/* 居中的设置窗：标题栏是拖动的把手。 */
+.kc-settings-window .kc-dock-head {
+  cursor: move;
+  touch-action: none;
+}
+.kc-settings-window .k-rail {
+  flex-basis: 144px;
 }
 /* 对象下拉：「主图 ⌄」，有 ⌄ 和悬停底色，一眼看得出能点（照 OpenMarket 设置栏标题下的对象选择） */
 .kc-dock-object.is-menu {
@@ -580,11 +582,15 @@
     color 0.1s;
 }
 /* 页签名超过一行（「Order Flow」「时间价格机会（TPO）」）折成两行，再长才用省略号（悬停给全文，ui/truncation-title.ts） */
+.k-rail-item,
 .kc-app-settings .kc-settings-nav button:not([data-slot='search-field-clear']) {
   gap: 8px;
 }
+.k-rail-item > svg,
 .kc-app-settings .kc-settings-nav button:not([data-slot='search-field-clear']) > svg {
   flex: none;
+  width: 16px;
+  height: 16px;
   opacity: 0.8;
 }
 .kc-app-settings .kc-settings-nav-group {
@@ -4660,14 +4666,36 @@
   color: var(--ink-300);
   font: var(--text-micro) var(--font-sans);
 }
-/* 列表颜色的小圆点（W12）：切换器、行、搜索窗共用；颜色跟旗标同一套，由 is-flag-* 给 color。 */
+/* 列表颜色的书签（W12）：切换器、行、搜索窗共用；颜色跟旗标同一套，由 is-flag-* 给 color。 */
 .kc-list-dot {
   display: inline-block;
   flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+  width: 8px;
+  height: 11px;
   background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+}
+/* 联动组：颜色认组，旁边另写组字母。 */
+.kc-link-mark {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--ink-300);
+  font: 600 var(--text-caption) var(--font-sans);
+  line-height: 14px;
+
+  &[data-group='A'] {
+    color: var(--link-a);
+  }
+  &[data-group='B'] {
+    color: var(--link-b);
+  }
+  &[data-group='C'] {
+    color: var(--link-c);
+  }
+  &[data-group='D'] {
+    color: var(--link-d);
+  }
 }
 /* 旗标颜色（#703）：七色用分类色（series，CVD 下相邻可分），红旗用信号红。 */
 .is-flag-red {
@@ -6461,7 +6489,7 @@
   color: var(--signal-amber);
   fill: currentColor;
 }
-/* 管理列表窗里的颜色按钮（W12）：没设颜色时画一个空心圈。 */
+/* 管理列表窗里的颜色按钮（W12）：没设颜色时画一枚淡的。 */
 .kc-tm-color.k-tool {
   width: 24px;
   min-width: 24px;
@@ -6469,8 +6497,8 @@
   justify-content: center;
 }
 .kc-list-dot.is-none {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--ink-300);
+  background: var(--ink-300);
+  opacity: 0.4;
 }
 /* 自选行上的缺日 K 标记（W19）：跟旗、铃铛同一排的小字，不占列宽；前面一个小点、不加底色，跟板块、ST 这类徽标（有底色）分得开。
    补齐中是中性色，待数据用琥珀提醒；不加动效（高频刷新的面）。 */
