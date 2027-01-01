@@ -733,6 +733,10 @@ msgstr "Intraday"
 msgid "分时 · {day}"
 msgstr "Intraday · {day}"
 
+#: src/panels/analysis/PagesTool.tsx
+msgid "分时停更"
+msgstr ""
+
 #. placeholder {0}: minutes.reason
 #: src/panels/analysis/StockRail.tsx
 msgid "分时没取到：{0}"
@@ -1270,6 +1274,10 @@ msgstr "Open"
 msgid "扩展"
 msgstr "Extensions"
 
+#: src/panels/analysis/PagesTool.tsx
+msgid "报价停更"
+msgstr ""
+
 #. placeholder {0}: renderProblem(summary.error, i18n)
 #: src/panels/analysis/BoardTile.tsx
 msgid "报错：{0}"
@@ -1525,6 +1533,10 @@ msgstr "Widgets not connected yet"
 msgid "未接到数据"
 msgstr "No data"
 
+#: src/panels/analysis/StockRail.tsx
+msgid "未知"
+msgstr "Unknown"
+
 #: src/panels/analysis/MonitorTile.tsx
 msgid "未读"
 msgstr "Unread"
@@ -1713,6 +1725,10 @@ msgstr "No matching components"
 #: src/panels/analysis/theme-text.ts
 msgid "没有变暗：{0}"
 msgstr "Nothing dimmed: {0}"
+
+#: src/panels/analysis/StockRail.tsx
+msgid "没有当天的涨跌幅"
+msgstr ""
 
 #: src/panels/analysis/StockRail.tsx
 msgid "没有涨停原因，认不出它是哪个题材"

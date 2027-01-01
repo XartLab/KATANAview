@@ -22,7 +22,7 @@ export type IntradayView = {
   dates: readonly string[]
   /** 画的那几天里最后一天是不是图上最新的一天（今天或最近一个交易日）。 */
   latest: boolean
-  /** 首日昨收按 K 线推的值（首日前一个交易日最后一根的收盘）；图上没有更早的柱是 null。 */
+  /** 首日优先取对应交易日的官方昨收。 */
   barsBase: number | null
   /** 价格的小数位（品种的最小价位），图头写基准用。 */
   precision: number | null
@@ -103,7 +103,8 @@ export function intradayCaption(view: IntradayView): string[] {
     const price = view.precision === null ? String(view.base.price) : view.base.price.toFixed(view.precision)
     const before = view.dates[view.dates.indexOf(first.date) - 1]
     const from = before ? before.slice(5) : null
-    if (view.days.length > 1) out.push(from ? t`基准：首日昨收 ${price}（${from} 收盘）` : t`基准：首日昨收 ${price}`)
+    if (view.days.length > 1)
+      out.push(from && !view.base.official ? t`基准：首日昨收 ${price}（${from} 收盘）` : t`基准：首日昨收 ${price}`)
     else if (view.base.official) out.push(t`基准：昨收 ${price}`)
     else out.push(from ? t`基准：昨收 ${price}（${from} 收盘）` : t`基准：昨收 ${price}`)
   } else if (first) out.push(t`首日之前没有柱，没有昨收：纵轴按可见范围`)
