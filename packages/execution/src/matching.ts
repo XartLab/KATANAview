@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { RawPrint } from './types.ts'
 import { D, ZERO, dec, type Dec, type OrderType, type Side } from '@katanaview/ledger'
-import { barPath, barPoints, freshLegs, MarketVolume, type BarPrint, type PathLeg } from './matching-bar.ts'
+import { barPath, barPoints, freshLegs, MarketVolume, type BarPrint } from './matching-bar.ts'
 import { at } from './at.ts'
 
 // 回放撮合的规则（纯函数，决策记录 0016）：有逐笔的区间用回放到的真实逐笔成交撮合，不按 K 线的开高低收猜；
@@ -253,7 +253,7 @@ export function matchPrint(
 //  B9. 一个路径点一个路径点地撮合（barMatcher）：strategy-sim 在两个点之间换委托（进场成交以后才挂的止损止盈只能用后面的点和剩下的量，
 //      #3041 审阅），也在这里判强平（价格走到哪、成交以后账上剩多少，#3219）。matchBar 是整根走完的写法。
 
-export { barPath, barPoints, freshLegs, MarketVolume, type BarPrint, type PathLeg }
+export { barPath, barPoints, freshLegs, MarketVolume, type BarPrint }
 const isStop = (order: EngineOrder) => order.type === 'stop' || order.type === 'stop_limit'
 
 /** 价格在 [from, to] 这一段里有没有穿过 limit（买：低于；卖：高于），touch 时等于也算。 */

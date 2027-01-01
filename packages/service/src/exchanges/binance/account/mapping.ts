@@ -282,7 +282,6 @@ export function reportedFundingIncome(raw: FundingIncomeRaw): ReportedCashflow |
 
 export {
   binanceTransferTypes,
-  parseBinanceUtcTime,
   pendingBinanceDeposit,
   pendingBinanceTransfer,
   pendingBinanceWithdraw,

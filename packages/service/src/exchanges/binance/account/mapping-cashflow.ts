@@ -47,7 +47,7 @@ export type PendingBinanceTransfer = {
 }
 
 /** 解析币安提现记录里的 UTC 时间串（'YYYY-MM-DD HH:mm:ss'）或毫秒数。 */
-export function parseBinanceUtcTime(value: string | number | undefined): number | null {
+function parseBinanceUtcTime(value: string | number | undefined): number | null {
   if (typeof value === 'number') return Number.isSafeInteger(value) && value > 0 ? value : null
   if (typeof value !== 'string') return null
   const trimmed = value.trim()
