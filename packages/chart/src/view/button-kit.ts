@@ -68,9 +68,9 @@ export function createGroup(label: string): HTMLDivElement {
 }
 
 /** 按钮的颜色：字用坐标轴文字色，指到时提亮并垫一层白色透明度；不能点（到头了）的压暗。 */
-export function paintGroup(group: HTMLElement, colors: ChartColors) {
+export function paintGroup(group: HTMLElement, colors: ChartColors, opacity = 1) {
   const label = labelColors(colors)
-  group.style.background = label.background
+  group.style.background = opacity < 1 ? withAlpha(label.background, opacity) : label.background
   group.style.border = `1px solid ${colors.axisLine}`
   group.style.boxShadow = floatShadow(colors.background)
   const hover = withAlpha(label.text, 0.1)
