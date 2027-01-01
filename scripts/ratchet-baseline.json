@@ -1,17 +1,17 @@
 {
   "version": 1,
-  "measuredOn": "2026-12-31",
+  "measuredOn": "2027-01-01",
   "newFileMaxLoc": 450,
   "ceilings": {
     "explicitAny": 15,
-    "asUnknownAs": 120,
-    "lintDisable": 614,
-    "rawJsonParse": 159,
-    "filesOver500Loc": 205,
+    "asUnknownAs": 122,
+    "lintDisable": 616,
+    "rawJsonParse": 160,
+    "filesOver500Loc": 209,
     "tsIgnoreOrNoCheck": 0,
-    "rawControls": 359
+    "rawControls": 353
   },
-  "notes": "2026-12-31 按 main 收紧 rawControls 上限（425→370）并清理 3 个非重复同名件（LoadingView、LoadingBoundary、SymbolNote）；SourcedNumberCard、PeriodStrip、IntradayChart 留待后续真换组件库后再删。",
+  "notes": "2027-01-01 (#3783 S1) 按 main@9fcd1fc11 将全部棘轮上限锁定到当前实际值（explicitAny:15, asUnknownAs:122, lintDisable:616, rawJsonParse:160, filesOver500Loc:209, tsIgnoreOrNoCheck:0, rawControls:353），并把全部超限从仅告警改为阻断报红，之后只许降不许升。",
   "libraryTwins": [
     "Bars",
     "ChartLegend",
