@@ -43,9 +43,11 @@ export function SegmentGauge({
   // 同一张表取不到时不在每根条、每格读数下面各写一遍（#2654：大盘指标没有存档的那天原因写了 12 遍）。
   const reasonText = total > 0 || !reason ? null : typeof reason === 'string' ? reason : renderProblem(reason, i18n)
   const grouped = useGroupReasons(reasonText ? [reasonText] : [])
+  // 一段的数都还没到、也没说为什么没有：在等，先占住画好以后的高（analysis.css）。
+  const waiting = !reasonText && counts.every((count) => count === null)
   if (total <= 0)
     return (
-      <figure className="kc-an-segbar">
+      <figure className={`kc-an-segbar${waiting ? ' is-waiting' : ''}`}>
         {label && <figcaption className="kc-an-chart-label">{label}</figcaption>}
         <p className="kc-an-table-reason">{reasonText && !grouped ? reasonText : '—'}</p>
       </figure>

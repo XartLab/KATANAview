@@ -1376,7 +1376,8 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       return <BadgeView text={text} tone={props.tone} />
     }),
     createComponentImplementation(PlotApi, ({ props }) => (
-      <Suspense fallback={<span className="kc-an-chart-empty">—</span>}>
+      // 画图的代码还在加载：先占住图的高（analysis.css 的 .kc-an-plot），到了下面的不被顶开。
+      <Suspense fallback={<div className="kc-an-plot" />}>
         <PlotWithData
           spec={props.spec}
           data={props.data}
