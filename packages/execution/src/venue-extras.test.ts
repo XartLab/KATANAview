@@ -671,3 +671,55 @@ describe('仓位没了撤残留止损：拿不准就不撤（#1992）', () => {
     }
   })
 })
+
+describe('07 双向持仓只有场所逐份回报', () => {
+  it('开空挂单不占卖平多的额度，卖平多挂单才占', async () => {
+    const { gateway, account } = await setup({ reduceOnly: true }, true, {
+      positions: [{ instrument: PERP, qty: '1', avgPrice: '60000' }],
+      books: [{ instrument: PERP, qty: '1', leg: 'long', mode: 'cross', avgPrice: '60000' }],
+    })
+    const sell = limit(account, { side: 'sell' })
+    expect(gateway.place(sell, 'ui')).toMatchObject({ ok: true })
+    gateway.setLocked(true)
+    const close = { ...sell, reduceOnly: true }
+    expect(gateway.check(close)).toMatchObject({ ok: true })
+    expect(gateway.place(close, 'ui')).toMatchObject({ ok: true })
+    expect(gateway.check(close)).toMatchObject({ ok: false, code: 'position' })
+  })
+  it('同一方向有全仓和逐仓时，预检和提交都要指定仓位', async () => {
+    const { gateway, account, sent } = await setup({ reduceOnly: true }, true, {
+      positions: [{ instrument: PERP, qty: '2', avgPrice: '60000' }],
+      books: (['isolated', 'cross'] as const).map((mode) => ({
+        instrument: PERP,
+        qty: '1',
+        leg: 'long',
+        mode,
+        avgPrice: '60000',
+      })),
+    })
+    const request = limit(account, { side: 'sell', reduceOnly: true })
+    expect(gateway.check(request)).toMatchObject({ ok: false, code: 'position' })
+    expect(gateway.place(request, 'ui')).toMatchObject({ ok: false, code: 'position' })
+    expect(sent).toHaveLength(0)
+  })
+  for (const locked of [false, true]) {
+    it.each(['long', 'short'] as const)('交易锁 ' + String(locked) + ' 平 %s 走正确的腿', async (leg) => {
+      const qty = leg === 'long' ? '1' : '-1'
+      const side = leg === 'long' ? 'sell' : 'buy'
+      const { gateway, ledger, account, sent } = await setup({ reduceOnly: true }, true, {
+        positions: [{ instrument: PERP, qty, avgPrice: '60000' }],
+        books: [{ instrument: PERP, qty, leg, mode: 'isolated', avgPrice: '60000' }],
+      })
+      expect(ledger.derive().positions(account)).toHaveLength(0)
+      gateway.setLocked(locked)
+      const request = limit(account, { side, reduceOnly: true })
+      if (locked) expect(gateway.check({ ...request, reduceOnly: false })).toMatchObject({ ok: false, code: 'locked' })
+      const excess = { ...request, qty: '2' }
+      expect(gateway.check(excess).ok).toBe(false)
+      expect(gateway.place(excess, 'ui').ok).toBe(false)
+      expect(gateway.check(request)).toMatchObject({ ok: true })
+      expect(gateway.place(request, 'ui')).toMatchObject({ ok: true })
+      expect(sent).toMatchObject([{ side, reduceOnly: true, posSide: leg, marginMode: 'isolated' }])
+    })
+  }
+})
