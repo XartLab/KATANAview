@@ -95,7 +95,8 @@ export function GlobalEstop({
         holdMs={ESTOP_HOLD_MS}
         tone={tone === 'danger' ? 'danger' : 'neutral'}
         onConfirm={() => {
-          setOpen(true)
+          // 模态弹窗开着时不在遮罩后面展开顶栏说明面板（#3301），结果摘要在弹窗浮条内展示。
+          if (!modal) setOpen(true)
           void estop.run(execution.risk.estop)
         }}
         labels={{ hint: t`按住 ${ESTOP_HOLD_MS / 1000} 秒：锁交易、停引擎、撤开仓加仓的挂单；不平仓，保护单留着` }}
@@ -104,12 +105,13 @@ export function GlobalEstop({
       </HoldToConfirm>
     </span>
   )
+  const panelOpen = open && !modal
   if (!modal && !record) return null
   return (
     <div
       className="kc-estop"
       onKeyDown={(event) => {
-        if (event.key !== 'Escape' || !open) return
+        if (event.key !== 'Escape' || !panelOpen) return
         event.stopPropagation()
         setOpen(false)
         toggle.current?.focus()
@@ -129,8 +131,8 @@ export function GlobalEstop({
           type="button"
           className="kc-estop-toggle"
           data-open-items={left === 0 && naked === 0 && reversible === 0 ? undefined : 'true'}
-          aria-expanded={open}
-          aria-controls={open ? panelId : undefined}
+          aria-expanded={panelOpen}
+          aria-controls={panelOpen ? panelId : undefined}
           aria-label={toggleLabel}
           title={toggleLabel}
           onClick={() => setOpen(!open)}
@@ -139,7 +141,7 @@ export function GlobalEstop({
           <span>{toggleLabel}</span>
         </button>
       )}
-      {open && record && (
+      {panelOpen && record && (
         <div id={panelId} className="kc-estop-pop" role="region" aria-label={t`全局急停`}>
           <button
             type="button"

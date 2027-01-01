@@ -22,3 +22,30 @@ test('弹窗开着时急停仍在最上层，关掉后收回', async ({ page }) 
   await page.keyboard.press('Escape')
   await expect(button).toHaveCount(0)
 })
+
+// #3301：模态弹窗里触发急停后，不在遮罩后面开说明面板，第一下 Esc 直接关掉弹窗。
+test('弹窗里按满急停后不在遮罩后开面板，一下 Esc 关闭弹窗', async ({ page }) => {
+  await openApp(page)
+  await page.keyboard.press('Control+k')
+  const button = page.locator('.kc-estop-float button')
+  await expect(button).toBeVisible()
+  const box = (await button.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await expect(page.locator('.kc-estop-float [role="status"]')).toBeVisible({ timeout: 5_000 })
+  await page.mouse.up()
+  await expect(page.locator('.kc-estop-pop')).toHaveCount(0)
+  await button.focus()
+  await page.keyboard.press('Escape')
+  await expect(button).toHaveCount(0)
+
+  // 顶栏先打开急停面板后再开弹窗，聚焦弹窗里的急停按 Esc 同样一下关闭弹窗。
+  await page.locator('.kc-estop-toggle').click()
+  await expect(page.locator('.kc-estop-pop')).toBeVisible()
+  await page.keyboard.press('Control+k')
+  await expect(button).toBeVisible()
+  await expect(page.locator('.kc-estop-pop')).toHaveCount(0)
+  await button.focus()
+  await page.keyboard.press('Escape')
+  await expect(button).toHaveCount(0)
+})
