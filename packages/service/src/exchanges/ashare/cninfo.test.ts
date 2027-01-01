@@ -34,7 +34,7 @@ function stub(items: Item[], hold: readonly string[] = []) {
       cooling: null,
       minute: { sent: 0, limited: 0, rejected: 0, remaining: null },
     }),
-    async request<T>(_url: string, parse: (body: Uint8Array) => T, init?: { body?: string }): Promise<T> {
+    async request<T>(_url: string, parse: (body: Uint8Array) => T | Promise<T>, init?: { body?: string }): Promise<T> {
       const form = new URLSearchParams(init?.body)
       const [first, last] = form.get('seDate')!.split('~')
       const n = Number(form.get('pageNum'))
