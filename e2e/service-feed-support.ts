@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { spawn, type ChildProcess } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { rm } from 'node:fs/promises'
+import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
@@ -15,10 +15,10 @@ export type { Endpoint, Lane }
 // 建车道、拨车道的时间、把服务的地址交给页面。服务的交接文件用自己的路径（本机服务的另一组用例用开发服务器插件读的那个，不能共用）。
 
 const PORT = PAGE_ORIGIN.split(':').at(-1)
-const HANDOFF = join(tmpdir(), `katana-e2e-feed-${PORT}`, 'service.json')
 
 export type TestService = {
   handoff: Handoff
+  handoffFile: string
   /** 建一条车道：自己的 token、手动拨的时钟（now 是这条车道上的「现在」）。 */
   lane(now: number): Promise<Lane>
   /** 拨车道的时钟（等这条车道上的出站帧都写出去才回）。 */
@@ -39,13 +39,16 @@ export async function startService(extraEnv: Record<string, string> = {}): Promi
  */
 export async function startServiceFor(origins: string, extraEnv: Record<string, string> = {}): Promise<TestService> {
   const admin = randomBytes(24).toString('hex')
+  const ownDir = extraEnv.KATANA_SERVICE_HANDOFF ? null : await mkdtemp(join(tmpdir(), `katana-e2e-feed-${PORT}-`))
+  const handoffFile = extraEnv.KATANA_SERVICE_HANDOFF ?? join(ownDir!, 'service.json')
+  const cleanup = () => (ownDir ? rm(ownDir, { recursive: true, force: true }) : rm(handoffFile, { force: true }))
   const spawned: ChildProcess = spawn(
     process.execPath,
     ['--no-warnings', '--experimental-strip-types', 'packages/service/src/standalone.ts'],
     {
       env: {
         ...process.env,
-        KATANA_SERVICE_HANDOFF: HANDOFF,
+        KATANA_SERVICE_HANDOFF: handoffFile,
         KATANA_SERVICE_ORIGINS: origins,
         KATANA_TEST_ADMIN_TOKEN: admin,
         // 币安不连外网：默认不装配（#325）；要测币安的用例自己给指向本机假交易所的配置。
@@ -58,25 +61,37 @@ export async function startServiceFor(origins: string, extraEnv: Record<string, 
       stdio: ['ignore', 'pipe', 'pipe'],
     },
   )
-  await new Promise<void>((resolve, reject) => {
-    spawned.stdout!.on('data', (chunk: Buffer) => chunk.toString('utf8').includes('地址与 token 写在') && resolve())
-    spawned.once('exit', (code) => reject(new Error(`服务进程退出了（${code}）`)))
-  })
-  const handoff = await readHandoff(extraEnv.KATANA_SERVICE_HANDOFF ?? HANDOFF)
-  if (!handoff) throw new Error('服务没写交接文件')
-  const lanes = laneClient(handoff.url, admin)
-  return {
-    handoff,
-    lane: (now) => lanes.create(now),
-    setTime: (lane, now) => lanes.setTime(lane, now),
-    main: () => ({ url: handoff.url, token: handoff.token }),
-    async stop(signal) {
-      if (spawned.exitCode !== null) return
-      const exited = new Promise((resolve) => spawned.once('exit', resolve))
-      spawned.kill(signal)
-      await exited
-      await rm(extraEnv.KATANA_SERVICE_HANDOFF ?? HANDOFF, { force: true })
-    },
+  try {
+    let stdout = ''
+    await new Promise<void>((resolve, reject) => {
+      spawned.stdout!.on('data', (chunk: Buffer) => {
+        stdout += chunk.toString('utf8')
+        if (stdout.includes('地址与 token 写在')) resolve()
+      })
+      spawned.once('exit', (code) => reject(new Error(`服务进程退出了（${code}）`)))
+    })
+    const handoff = await readHandoff(handoffFile)
+    if (!handoff) throw new Error('服务没写交接文件')
+    const lanes = laneClient(handoff.url, admin)
+    return {
+      handoff,
+      handoffFile,
+      lane: (now) => lanes.create(now),
+      setTime: (lane, now) => lanes.setTime(lane, now),
+      main: () => ({ url: handoff.url, token: handoff.token }),
+      async stop(signal) {
+        if (spawned.exitCode === null) {
+          const exited = new Promise((resolve) => spawned.once('exit', resolve))
+          spawned.kill(signal)
+          await exited
+        }
+        await cleanup()
+      },
+    }
+  } catch (error) {
+    if (spawned.exitCode === null) spawned.kill('SIGKILL')
+    await cleanup()
+    throw error
   }
 }
 
