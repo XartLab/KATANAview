@@ -118,6 +118,11 @@ function ChartSettingsPopover({ ctx, width, children }: { ctx: PanelContext; wid
         appearance={{ material: 'solid' }}
         className="p-0 overflow-hidden"
         style={{ width, maxWidth: 'var(--available-width)', height: 'min(520px, var(--available-height))' }}
+        onInteractOutside={(event) => {
+          // 同一张图的齿轮由 click 切换，不能在按下时先关闭，否则松开又会打开。
+          const toggle = event.target instanceof Element && event.target.closest('[data-tool="settings"] button')
+          if (toggle && anchor.current?.closest('.k-panel')?.contains(toggle)) event.preventDefault()
+        }}
         onCloseAutoFocus={(event) => event.preventDefault()}
       >
         {children}
