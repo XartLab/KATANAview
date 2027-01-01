@@ -8743,10 +8743,6 @@ msgstr "停牌或不能算"
 msgid "停用"
 msgstr "停用"
 
-#: src/shell/GlobalEstop.tsx
-msgid "停策略、撤开仓单，不平仓"
-msgstr "停策略、撤开仓单，不平仓"
-
 #: src/workspace/pane/FloatingPane.tsx
 msgid "停靠回工作区"
 msgstr "停靠回工作区"
@@ -18321,11 +18317,6 @@ msgstr "按价格在现价哪一边自动选"
 #: src/shell/GlobalEstop.tsx
 msgid "按住 {0} 秒：锁交易、停引擎、撤开仓加仓的挂单；不平仓，保护单留着"
 msgstr "按住 {0} 秒：锁交易、停引擎、撤开仓加仓的挂单；不平仓，保护单留着"
-
-#. placeholder {0}: ESTOP_HOLD_MS / 1000
-#: src/shell/GlobalEstop.tsx
-msgid "按住「全局急停」{0} 秒触发，中途松手就取消。键盘按住空格或回车也一样。"
-msgstr "按住「全局急停」{0} 秒触发，中途松手就取消。键盘按住空格或回车也一样。"
 
 #: src/shell/workspace/workspace-tour.ts
 msgid "按住面板标题或页签拖到格子，落在中间并成页签，落在上下左右边拆出新格，按 Esc 取消"

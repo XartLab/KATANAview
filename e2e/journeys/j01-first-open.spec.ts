@@ -434,15 +434,17 @@ test('J01 工作区教程在交易首屏上：三步的高亮框各套着它讲�
 
 /**
  * 卡片贴着高亮框：在框下面隔 6 像素（框往外占 4、再隔开 2，WorkspaceTour 的 RING_OUTSET + CARD_GAP），左边跟框对齐；
- * 框贴着窗口左边时卡片被推到离窗口边 8 像素（EDGE_PADDING）。入场动效放完前卡片有缩放，量到的不对，所以都要 poll。
+ * 卡片碰到窗口左右边缘时留出 8 像素（EDGE_PADDING）。入场动效放完前卡片有缩放，量到的不对，所以都要 poll。
  */
 async function cardHugsRing(page: Page) {
   const [ring, card] = await Promise.all([
     page.locator('.kc-tour-ring').boundingBox(),
     page.locator('.kc-tour-pop').boundingBox(),
   ])
-  if (!ring || !card) return false
-  return Math.abs(card.y - (ring.y + ring.height + 6)) < 1 && Math.abs(card.x - Math.max(ring.x, 8)) < 1
+  const viewport = page.viewportSize()
+  if (!ring || !card || !viewport) return false
+  const left = Math.max(8, Math.min(ring.x, viewport.width - card.width - 8))
+  return Math.abs(card.y - (ring.y + ring.height + 6)) < 1 && Math.abs(card.x - left) < 1
 }
 
 /** 记下页面里的下一次按键有没有被谁 preventDefault：等这一次按键派发完（所有监听都跑过）再读。 */
