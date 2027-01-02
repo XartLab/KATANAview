@@ -2813,7 +2813,11 @@ export function createGateway(deps: GatewayDeps) {
         }
       }
     }
-    if (update.amendRejected) amending.delete(update.amendRejected)
+    if (update.amendRejected) {
+      const sent = amending.get(update.amendRejected)
+      amending.delete(update.amendRejected)
+      if (sent !== undefined && shrinking.has(update.amendRejected)) shrinkRefused(update.amendRejected)
+    }
     if (update.bracketSettled && amending.get(update.bracketSettled) === 'bracket')
       amending.delete(update.bracketSettled)
     // 网关代管的括号单腿跟着入场单（或它自己）的成交走
@@ -2858,6 +2862,13 @@ export function createGateway(deps: GatewayDeps) {
       const [accountId, instrument] = splitPair(key, '|')
       sweepProtection(accountId, instrument, remainingByEntry)
       sweepClosedExits(accountId, instrument)
+      sweepEngineExits(accountId, instrument)
+    }
+    // 等着缩的单，上一次改单有了结果就马上再看
+    for (const { orderId } of update.orders) {
+      const order = shrinking.has(orderId) ? orderOf(orderId) : undefined
+      if (order && !swept.has(`${order.accountId}|${order.instrument}`))
+        sweepEngineExits(order.accountId, order.instrument)
     }
     for (const accountId of byAccount.keys()) {
       const account = accountOf(accountId)
@@ -3190,6 +3201,8 @@ export function createGateway(deps: GatewayDeps) {
   const sweeping = new Set<string>()
   /** 残留的单撤不掉：到 next 再撤，每次重新看仓位是不是真没了。 */
   const sweepAgain = new Map<string, { tries: number; next: number }>()
+  /** 策略的出场单要缩、还没缩成的：改单在路上，或者被拒了等着再缩。跟撤单共用一套延后重试。 */
+  const shrinking = new Set<string>()
   function sweepLater(orderId: string) {
     const tries = (sweepAgain.get(orderId)?.tries ?? 0) + 1
     sweepAgain.set(orderId, { tries, next: Date.now() + againIn(tries) })
@@ -3199,7 +3212,7 @@ export function createGateway(deps: GatewayDeps) {
     for (const [id, again] of sweepAgain) {
       const order = orderOf(id)
       if (!order || !isLiveOrder(order)) sweepAgain.delete(id)
-      else if (again.next <= Date.now() && sweeping.delete(id)) due = true
+      else if (again.next <= Date.now() && (sweeping.delete(id) || shrinking.has(id))) due = true
     }
     if (due) sweepVenueExits()
   }
@@ -3391,6 +3404,7 @@ export function createGateway(deps: GatewayDeps) {
       for (const key of closing.keys())
         if (splitPair(key, '|')[0] === account.id) instruments.add(splitPair(key, '|')[1])
       for (const instrument of instruments) {
+        attempt(`engine exits of ${account.id} ${instrument}`, () => sweepEngineExits(account.id, instrument))
         if (!protectedInstruments.has(instrument) && !closing.has(`${account.id}|${instrument}`)) continue
         if (exits.replacing(account.id, instrument)) continue
         attempt(`leftover exits of ${account.id} ${instrument}`, () => sweepClosedExits(account.id, instrument))
@@ -3886,9 +3900,7 @@ export function createGateway(deps: GatewayDeps) {
     if (!('account' in prepared)) return (locked ? lockGate(null) : null) ?? prepared
     const { account, spec, venue: target } = prepared
     const { side } = request
-    const explicit =
-      (!engine || (engine.paperStrategy && engine.reduceOnly && account.source === 'paper')) &&
-      request.reduceOnly === true
+    const explicit = request.reduceOnly === true
     const net = explicit
       ? reducingNet(account, spec.ref, side)
       : account.positionMode === 'hedge'
@@ -3896,8 +3908,16 @@ export function createGateway(deps: GatewayDeps) {
         : dec(netQty(account.id, spec.ref))
     const withExits = prepared.takeProfit !== null || prepared.stopLoss !== null
     const qty = dec(prepared.qty)
+    // 引擎只在 call 里声明只减仓时，自己挂着的出场单也不占可平量
+    const claimed = () =>
+      restingSameSideQty(
+        ordersOf(account.id).filter((order) => !sharesExitRoom(account, order, engine, prepared)),
+        account.id,
+        spec.ref,
+        side,
+      )
     if (locked) {
-      const resting = explicit ? ZERO : restingSameSideQty(ordersOf(account.id), account.id, spec.ref, side)
+      const resting = explicit ? ZERO : claimed()
       const gated = lockGate(classifyPlace({ side, qty, withExits }, net, resting))
       if (gated) return gated
     }
@@ -3917,14 +3937,15 @@ export function createGateway(deps: GatewayDeps) {
         qty,
         price: prepared.price ?? prepared.stopPrice ?? target.lastPrice(account, spec.ref),
         spec,
-        reducing: explicit,
+        reducing:
+          explicit || (engine?.reduceOnly === true && !withExits && !increasesPosition({ side, qty }, net, claimed())),
         withExits,
       },
       write,
     )
     if (!('reduceOnly' in risk)) return risk
     const restricted = locked || risk.reduceOnly
-    if (restricted && request.type !== 'market' && spec.allowShort !== false && !target.reduceOnly)
+    if ((restricted || explicit) && request.type !== 'market' && spec.allowShort !== false && !target.reduceOnly)
       return reject(
         'venue',
         /*i18n*/ { id: 'execution.reduceOnly.unsupported', message: '这个场所不支持只减仓，不能挂单' },
@@ -3990,7 +4011,7 @@ export function createGateway(deps: GatewayDeps) {
       ? ZERO
       : restingSameSideQty(
           reductionOrders(account).filter(
-            (order) => !guards.includes(order.id) && !sharesExitRoom(account, order, engine),
+            (order) => !guards.includes(order.id) && !sharesExitRoom(account, order, engine, prepared),
           ),
           account.id,
           spec.ref,
@@ -4320,18 +4341,125 @@ export function createGateway(deps: GatewayDeps) {
     )
   }
 
-  // 只共用本机同一实例的只减仓额度。撮合在每次成交前再按批次扣减。
-  function sharesExitRoom(account: Account, order: Order, engine?: EngineCall) {
-    return (
-      account.source === 'paper' &&
-      engine?.paperStrategy &&
-      engine.reduceOnly &&
-      order.reduceOnly &&
-      ledger
+  /**
+   * engine 这张只减仓的单（价位是 next），跟同一实例挂着的 order 共不共用可平量：共用就不算 order 占了额度。
+   * - 本机模拟策略：都共用，撮合每次成交前再按批次扣减。
+   * - 外部引擎：市价平仓跟自己挂着的止盈止损共用，跟手动平仓一样；还在路上的市价单照样占量。
+   *   止盈和止损互相共用，两张能各挂满；同一类的仍相加。靠场所执行只减仓，场所做不到的不共用。
+   *   账户里还有别人的仓位时，场所只看账户净仓，止盈止损就不共用；市价平完剩下的由 sweepEngineExits 收。
+   */
+  function sharesExitRoom(
+    account: Account,
+    order: Order,
+    engine: EngineCall | undefined,
+    next: Pick<Order, 'price' | 'stopPrice'>,
+  ): boolean {
+    if (!engine?.reduceOnly || !order.reduceOnly) return false
+    if (
+      !ledger
         .strategies()
         .book(account.id, engine.instance ?? '')
         ?.working.has(order.id)
     )
+      return false
+    if (engine.paperStrategy) return account.source === 'paper'
+    if (!venueFor(account)?.reduceOnly) return false
+    // 交易所现货没有只减仓，卖单各自冻结币
+    if (remote(account) && ensureSpec(order.instrument)?.allowShort === false) return false
+    if ((order.price === null && order.stopPrice === null) || account.positionMode === 'hedge') return false
+    if (next.price === null && next.stopPrice === null) return true
+    return (next.stopPrice === null) !== (order.stopPrice === null) && ownsNet(account, order.instrument, engine)
+  }
+
+  /** 缩单被拒过的：等 sweepAgain 到点再缩，不跟着每条回报反复发。 */
+  const refused = new Set<string>()
+  function shrinkRefused(orderId: string, why?: string) {
+    refused.add(orderId)
+    sweepLater(orderId)
+    log.error('execution', `策略的仓位少了，${orderId} 没缩成，稍后再缩${why ? `：${why}` : ''}`)
+  }
+
+  /** 实例在这个品种上的委托报的成交量，是不是都已经记成成交。 */
+  function fillsBooked(accountId: string, instrument: string, instance: string): boolean {
+    const booked = new Map<string, Dec>()
+    for (const trade of ledger.queryAll({ kind: 'trades', account: accountId, instrument }) as Trade[])
+      if (trade.orderId) booked.set(trade.orderId, (booked.get(trade.orderId) ?? ZERO).plus(trade.qty))
+    for (const order of ledger.strategies().book(accountId, instance)?.orders.values() ?? [])
+      if (order.instrument === instrument && dec(order.filledQty).gt(booked.get(order.id) ?? ZERO)) return false
+    return true
+  }
+
+  /** 账户在这个品种上的净仓是不是全归这个实例。 */
+  function ownsNet(account: Account, instrument: string, engine: EngineCall): boolean {
+    const own = instanceNet(account, instrument, engine)
+    const actual = dec(netQty(account.id, instrument))
+    return own.times(actual).gt(0) && actual.abs().lte(own.abs())
+  }
+
+  /**
+   * 账户里还有别人的仓位时，场所的只减仓拦不住引擎剩下的出场单平到别人的。成交以后按实例自己的净仓收：
+   * 归零就撤，止盈、止损各自合计超过净仓的，从后挂的开始缩。仓位全归这个实例、或账户已经空了，由场所管。
+   */
+  function sweepEngineExits(accountId: string, instrument: string) {
+    const account = accountOf(accountId)
+    const target = account ? venueFor(account) : undefined
+    if (!account || !target || account.positionMode === 'hedge' || dec(netQty(accountId, instrument)).isZero()) return
+    const instances = new Map<string, Order[]>()
+    for (const order of ordersOf(accountId)) {
+      if (!isLiveOrder(order) || order.instrument !== instrument || !order.reduceOnly) continue
+      if (order.price === null && order.stopPrice === null) continue
+      const owner = order.by === 'strategy' && !strategyLeg(order.clientId) ? intentOf(order)?.strategyId : undefined
+      if (owner) instances.set(owner, [...(instances.get(owner) ?? []), order])
+    }
+    for (const [instance, live] of instances) {
+      const engine: EngineCall = { instance }
+      if (ownsNet(account, instrument, engine)) continue
+      // 成交还没记全，净仓不准：等下一笔成交进来再看，不误撤还在护仓的止损
+      if (remote(account) && !fillsBooked(accountId, instrument, instance)) continue
+      const net = instanceNet(account, instrument, engine)
+      const room = { limit: net.abs(), stop: net.abs() }
+      for (const order of live) {
+        const kind = order.stopPrice === null ? 'limit' : 'stop'
+        const left = dec(order.qty).minus(order.filledQty)
+        const closes = order.side === 'sell' ? net.gt(0) : net.lt(0)
+        const keep = closes ? D.min(left, room[kind]) : ZERO
+        room[kind] = room[kind].minus(keep)
+        if (keep.eq(left)) {
+          if (shrinking.delete(order.id)) {
+            sweepAgain.delete(order.id)
+            refused.delete(order.id)
+          }
+          continue
+        }
+        if (keep.isZero()) {
+          if (sweeping.has(order.id)) continue
+          sweeping.add(order.id)
+          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
+          const result = cancelOrder(order, '策略的仓位已平，出场单撤销')
+          if (!result.ok) {
+            markStuck(order.id, messageText(result.message))
+            sweepLater(order.id)
+          }
+          continue
+        }
+        const qty = canon(dec(order.filledQty).plus(keep))
+        shrinking.add(order.id)
+        // 上一次改单还没结果，或者刚被拒：到点再看，结果先到就先看
+        if (amending.has(order.id) || target.amending?.(order.id)) {
+          if (!sweepAgain.has(order.id)) sweepLater(order.id)
+          continue
+        }
+        if (refused.has(order.id) && (sweepAgain.get(order.id)?.next ?? 0) > Date.now()) continue
+        refused.delete(order.id)
+        const spec = specOn(account, instrument)
+        const checked = spec && rules.amend('protection', { target, account, spec }, order, { qty })
+        if (!checked?.ok) continue
+        const result = sendAmend(target, order.id, checked.value)
+        if (!result.ok) shrinkRefused(order.id, messageText(result.message))
+        else if (result.update) persist(result.update)
+        else if (result.pending) sweepLater(order.id)
+      }
+    }
   }
 
   function instanceNet(account: Account, instrument: string, engine: EngineCall): Dec {
@@ -4409,7 +4537,8 @@ export function createGateway(deps: GatewayDeps) {
     const instance = call?.instance
     if (typeof instance !== 'string' || instance.length === 0)
       return reject('instance', instanceBlockMessage({ rule: 'instance', value: null, limit: null }, {}), 'instance')
-    const engine = call as EngineCall
+    const given = call as EngineCall
+    const engine = isRecord(request) && request.reduceOnly === true ? { ...given, reduceOnly: true } : given
     const fail = (result: GatewayResult, rule: string | null = null) =>
       engineRejected(request, instance, result, rule, engine.reduceOnly === true)
     // 同一个实例拿同一个引擎委托号再来一次（重试）：还是那张单，不重复下。只在这个实例名下找（#1495，跟改单、撤单的
@@ -4456,7 +4585,7 @@ export function createGateway(deps: GatewayDeps) {
       contractSize: dec(spec.contractSize),
       net: instanceNet(account, spec.ref, engine),
       resting: restingSameSideQty(
-        mine.filter((order) => !sharesExitRoom(account, order, engine)),
+        mine.filter((order) => !sharesExitRoom(account, order, engine, prepared)),
         account.id,
         spec.ref,
         request.side,
@@ -4681,6 +4810,12 @@ export function createGateway(deps: GatewayDeps) {
       protection ? undefined : exemptions(account, spec, clearing, reduced),
     )
     if (!checked.ok) return checked
+    // 引擎改自己的出场单：跟下单一样，另一类出场单不占它的可平量（改价不换类，模拟策略照旧）
+    const exiting =
+      by === 'engine' && engine && !engine.paperStrategy && reduced ? { ...engine, reduceOnly: true } : undefined
+    // 不加量就不会多平：后来账户里多了别人的仓位，也不挡它挪止损
+    const grows = clean.qty !== undefined && dec(clean.qty).gt(order.qty)
+    const shared = (other: Order) => exiting !== undefined && (!grows || sharesExitRoom(account, other, exiting, order))
     if (reduced && !protection && !clearing && clean.qty !== undefined && dec(clean.qty).gt(order.qty)) {
       const blocked = reduceOnlyBlock(
         {
@@ -4694,6 +4829,7 @@ export function createGateway(deps: GatewayDeps) {
         },
         order.side,
         order.id,
+        exiting,
       )
       if (blocked) return blocked
     }
@@ -4708,7 +4844,7 @@ export function createGateway(deps: GatewayDeps) {
           },
           reduced ? reducingNet(account, order.instrument, order.side) : dec(netQty(account.id, order.instrument)),
           restingSameSideQty(
-            reduced ? reductionOrders(account) : ordersOf(account.id),
+            (reduced ? reductionOrders(account) : ordersOf(account.id)).filter((other) => !shared(other)),
             account.id,
             order.instrument,
             order.side,
@@ -4737,7 +4873,13 @@ export function createGateway(deps: GatewayDeps) {
         ...amended,
         contractSize: dec(spec.contractSize),
         net: instanceNet(account, order.instrument, engine),
-        resting: restingSameSideQty(mine, account.id, order.instrument, order.side, order.id),
+        resting: restingSameSideQty(
+          mine.filter((other) => !shared(other)),
+          account.id,
+          order.instrument,
+          order.side,
+          order.id,
+        ),
         shrinking: qty.lt(left) && clean.price === undefined && clean.stopPrice === undefined,
       })
       if (grown)
@@ -6576,22 +6718,48 @@ export function createGateway(deps: GatewayDeps) {
       (['takeProfit', 'stopLoss'] as const).every((key) => input[key] !== null || !existing(key))
     )
       return reject('invalid', /*i18n*/ { id: 'execution.invalid.noProtection', message: '没有要设置的止盈止损' })
+    const opensLegs = !buy && spec.allowShort === false
     if (lockEngaged()) {
-      // 同持仓的保护单：新设或收紧止损是减少，撤掉、放松止损是增加，止盈不影响敞口
-      const oldStop = existing('stopLoss')
-      // 现货卖单带的买入止损触发会把卖掉的再买回来，不是保护：撤掉、放松它都不算增加
-      const guards = oldStop?.stopPrice && !opensOnly(oldStop) ? dec(oldStop.stopPrice) : null
-      const gated = lockGate(
-        classifyProtection(
-          {
-            current: guards,
-            next:
-              input.stopLoss === undefined ? undefined : input.stopLoss === null ? null : dec(checked.get('stopLoss')!),
-          },
-          buy,
-        ),
-      )
-      if (gated) return gated
+      // 现货卖单带的买入止盈/止损触发会把卖掉的再买回来，不是保护：新增/改挂属于加仓，撤掉它才不算增加
+      if (opensLegs) {
+        if (checked.size > 0) {
+          const gated = lockGate('increase')
+          if (gated) return gated
+        }
+      } else {
+        // 同持仓的保护单：新设或收紧止损是减少，撤掉、放松止损是增加，止盈不影响敞口
+        const oldStop = existing('stopLoss')
+        // 现货卖单带的买入止损触发会把卖掉的再买回来，不是保护：撤掉、放松它都不算增加
+        const guards = oldStop?.stopPrice && !opensOnly(oldStop) ? dec(oldStop.stopPrice) : null
+        const gated = lockGate(
+          classifyProtection(
+            {
+              current: guards,
+              next:
+                input.stopLoss === undefined
+                  ? undefined
+                  : input.stopLoss === null
+                    ? null
+                    : dec(checked.get('stopLoss')!),
+            },
+            buy,
+          ),
+        )
+        if (gated) return gated
+      }
+    }
+    // 只在账户有风控锁时拦：腿是随卖单带的，不当独立新买单去算限额，跟带着腿下单一个口径
+    if (opensLegs && checked.size > 0 && guard.sync(account).lock) {
+      const blocked = guard.check(account, {
+        instrument: spec.ref,
+        side: 'buy',
+        qty: dec(entry.qty),
+        price: checked.get('stopLoss') ?? checked.get('takeProfit') ?? reference ?? target.lastPrice(account, spec.ref),
+        spec,
+        reducing: false,
+        withExits: false,
+      })
+      if (blocked) return blocked
     }
     const now = target.now(account)
     if (now === null) return reject('ended', /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' })
