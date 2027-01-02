@@ -257,3 +257,82 @@ describe('记下来', () => {
     expect(markSeen(one, [{ id, armedAt: 7, bar: 9 * STEP }])).toBe(one)
   })
 })
+
+describe('每分钟冷却与 OHLCV 快照（CAP-05）', () => {
+  it('收盘判定：repeat=minute 按 K 线收盘时间同域计算，M1 连续触发不受墙钟延迟影响，子分钟 60 秒内压制', () => {
+    // M1：第 1 根在 120s 收盘、墙钟 122s 才确认（triggeredAt = 122_000），第 2 根在 180s 收盘（与 120s 满 60s）不得漏报
+    const m1Data = series([60, 75, 60, 75])
+    const m1Alert = {
+      ...made({ repeat: 'minute', watch: { ...rsi, interval: 'M1' } }, 0, { firedBar: STEP }),
+      triggeredAt: 2 * STEP + 2_000,
+    }
+    expect(judgeClosed(m1Alert, m1Data, { end }).hits).toEqual([3])
+
+    // S15：第 1 根 30s 收盘触发，第 3 根 60s 收盘（距 30s 仅 30s）压制，第 5 根 90s 收盘（满 60s）放行
+    const SUB = 15_000
+    const subEnd = (time: number) => time + SUB
+    const subData: WatchData = {
+      times: [0, SUB, 2 * SUB, 3 * SUB, 4 * SUB, 5 * SUB, 6 * SUB],
+      left: [60, 75, 60, 75, 60, 75, 75],
+      lower: [70, 70, 70, 70, 70, 70, 70],
+    }
+    const subAlert = made({ repeat: 'minute', watch: { ...rsi, interval: 'S15' } })
+    expect(judgeClosed(subAlert, subData, { end: subEnd }).hits).toEqual([1, 5])
+    // 已有 firedBar = 0（收盘 15s）时，第 1 根 30s 与第 3 根 60s（距 15s 仅 15s/45s）均压制，第 5 根 90s（75s）放行
+    expect(
+      judgeClosed({ ...subAlert, watch: { ...subAlert.watch, firedBar: 0 } }, subData, { end: subEnd }).hits,
+    ).toEqual([5])
+    // 重设 armedAt 晚于旧 firedBar 收盘时间后，旧 firedBar 不再拦截
+    expect(
+      judgeClosed({ ...subAlert, armedAt: 20_000, watch: { ...subAlert.watch, firedBar: 0 } }, subData, { end: subEnd })
+        .hits,
+    ).toEqual([1, 5])
+  })
+
+  it('收盘与实时状态类（greater + repeat=minute）：持续成立期间满 60 秒后仍再次触发，不会永久失活', () => {
+    const SUB = 15_000
+    const subEnd = (time: number) => time + SUB
+    const highData: WatchData = {
+      times: [0, SUB, 2 * SUB, 3 * SUB, 4 * SUB, 5 * SUB],
+      left: [60, 75, 76, 77, 78, 79],
+      lower: [70, 70, 70, 70, 70, 70],
+    }
+    const stateClosed = made({ condition: 'greater', repeat: 'minute', watch: { ...rsi, interval: 'S15' } })
+    expect(judgeClosed(stateClosed, highData, { end: subEnd }).hits).toEqual([1, 5])
+
+    const liveData: WatchData = { times: [0, 30_000], left: [75, 76], lower: [70, 70] }
+    const before: Observed = { bar: 30_000, left: 75, lower: 70, upper: null }
+    const stateLive = made(
+      { condition: 'greater', repeat: 'minute', watch: { ...rsi, interval: 'S30', timing: 'live' } },
+      0,
+      {
+        firedBar: 0,
+      },
+    )
+    expect(judgeLive({ ...stateLive, triggeredAt: 10_000 }, liveData, before, 50_000).fire).toBe(false)
+    expect(judgeLive({ ...stateLive, triggeredAt: 10_000 }, liveData, before, 75_000).fire).toBe(true)
+  })
+
+  it('实时判定：repeat=minute 未传 nowMs 时在 K 线开盘时刻域与 firedBar 比较，不混用墙钟', () => {
+    const SUB = 30_000
+    const subData: WatchData = { times: [0, SUB], left: [60, 75], lower: [70, 70] }
+    const before: Observed = { bar: SUB, left: 60, lower: 70, upper: null }
+    const base = made({ repeat: 'minute', watch: { ...rsi, interval: 'S30', timing: 'live' } }, 0, { firedBar: 0 })
+    expect(judgeLive(base, subData, before).fire).toBe(false)
+    const m1Data: WatchData = { times: [0, STEP], left: [60, 75], lower: [70, 70] }
+    const m1Base = made({ repeat: 'minute', watch: { ...rsi, interval: 'M1', timing: 'live' } }, 0, { firedBar: 0 })
+    expect(judgeLive(m1Base, m1Data, { bar: STEP, left: 60, lower: 70, upper: null }).fire).toBe(true)
+  })
+
+  it('TriggerWatch.ohlcv 编解码往返保留，缺字段或非有限数时忽略', () => {
+    const { book } = create()
+    const id = book.alerts[0]!.id
+    const ohlcv = { open: 99, high: 105, low: 98, close: 102.5, volume: 450 }
+    const watch = { label: 'RSI 14', interval: 'M1', timing: 'close' as const, bar: STEP, value: 71, bound: 70, ohlcv }
+    const after = recordAlerts(book, [{ id, at: 2 * STEP, last: 102.5, watch }], [], newId)
+    expect(decodeAlerts(JSON.parse(JSON.stringify(after))).log[0]?.watch?.ohlcv).toEqual(ohlcv)
+    const bad = JSON.parse(JSON.stringify(after))
+    bad.log[0].watch.ohlcv = { open: 'bad', high: 1, low: 1, close: 1 }
+    expect(decodeAlerts(bad).log[0]?.watch?.ohlcv).toBeUndefined()
+  })
+})

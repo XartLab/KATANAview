@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { TriggerWatch } from '@katanaview/alerts'
+import {
+  alertContextFromTrigger,
+  hasAlertPlaceholders,
+  isJsonAlertTemplate,
+  renderAlertMessage,
+  type TriggerWatch,
+} from '@katanaview/alerts'
 import { createHmac } from 'node:crypto'
 /* oxlint-disable katana-i18n/no-cjk-literal -- 推送正文和失败原因这一版只有中文：服务端还没有界面语言的偏好可读，推到手机上的句子随哪种语言要另做决定（PR 里列为待定），不在这一步 */
 // 告警的 Webhook 推送（决策记录 0041、#733 的第 2 到 4 条里「消息体」与「发送」两件事；目的地的存取与界面、触发事件的接线在后面的票）：
@@ -46,6 +52,8 @@ export type AlertNotice = {
   last: number
   at: number
   watch?: TriggerWatch
+  /** 用户备注或带 {{symbol}}/{{close}} 等占位符的消息模板；空时不改默认句子。 */
+  note?: string
 }
 
 const CONDITION_LABELS: Record<string, string> = {
@@ -122,8 +130,7 @@ export function missedText(notices: readonly AlertNotice[]): string {
   return `服务没看着的时候，${notices.length} 条提醒一共发生过 ${count} 次：${shown.join('；')}${rest}`
 }
 
-/** 通用的一句话；时间用 UTC 的 ISO 格式（显示时区的偏好在界面里，服务端不知道）。 */
-export function noticeText(notice: AlertNotice): string {
+function defaultNoticeText(notice: AlertNotice): string {
   if (notice.watch) return watchText(notice, notice.watch)
   // 持仓提醒的到期（#3067）：price 是提醒的时刻，不是价位。
   if (notice.condition === 'date')
@@ -131,6 +138,21 @@ export function noticeText(notice: AlertNotice): string {
   const label = CONDITION_LABELS[notice.condition] ?? notice.condition
   const level = notice.upper === null ? `${notice.price}` : `${notice.price} 到 ${notice.upper}`
   return `${notice.symbol} 价格告警触发：最新价 ${notice.last}（${label} ${level}），${new Date(notice.at).toISOString()}`
+}
+
+/** 通用的一句话；时间用 UTC 的 ISO 格式（显示时区的偏好在界面里，服务端不知道）。带已知占位符的备注按模板渲染（JSON 模板自动转义）。 */
+export function noticeText(notice: AlertNotice, nowMs?: number): string {
+  const trimmed = notice.note?.trim()
+  if (trimmed && !notice.watch?.missed) {
+    if (hasAlertPlaceholders(trimmed))
+      return renderAlertMessage(
+        trimmed,
+        alertContextFromTrigger(notice, nowMs === undefined ? undefined : { now: nowMs }),
+        isJsonAlertTemplate(trimmed) ? { json: true } : undefined,
+      )
+    return `${defaultNoticeText(notice)} · ${trimmed}`
+  }
+  return defaultNoticeText(notice)
 }
 
 /** 飞书设了签名密钥时，请求体多带 timestamp 与 sign；别的预设（钉钉的签名在地址上）原样。 */
@@ -174,9 +196,11 @@ export function requestUrl(destination: WebhookDestination, nowMs: number = Date
   return `${url.toString()}&sign=${dingtalkSign(destination.secret, nowMs)}`
 }
 
-/** 价格告警的请求体：一句话是 noticeText，通用 JSON 预设带上整条触发记录。 */
-export function buildBody(destination: WebhookDestination, notice: AlertNotice): unknown {
-  return buildTextBody(destination, noticeText(notice), notice)
+/** 价格告警的请求体：一句话是 noticeText，通用 JSON 预设带上整条触发记录（不回显未渲染模板源码）。 */
+export function buildBody(destination: WebhookDestination, notice: AlertNotice, nowMs?: number): unknown {
+  const text = noticeText(notice, nowMs)
+  const { note: _note, ...wire } = notice
+  return buildTextBody(destination, text, wire, nowMs)
 }
 
 /** 保存目的地之前的检查：返回第一条问题（中文），没有问题返回 null。不回显 URL。 */
@@ -332,7 +356,17 @@ export function sendWebhook(
   notice: AlertNotice,
   options: SendOptions = {},
 ): Promise<SendResult> {
-  return sendWebhookText(destination, noticeText(notice), notice, options)
+  // 首次尝试时冻结正文（含 {{timenow}}），重试时保持正文幂等、只重算签名时间戳。
+  let renderedText: string | null = null
+  const { note: _note, ...wire } = notice
+  return sendWebhookWith(
+    destination,
+    (at) => {
+      renderedText ??= noticeText(notice, at)
+      return buildTextBody(destination, renderedText, wire, at)
+    },
+    options,
+  )
 }
 
 /** 推一句话（加通用 JSON 预设里附带的字段）：监控事件、合并通知走这个。失败语义同 sendWebhook。 */

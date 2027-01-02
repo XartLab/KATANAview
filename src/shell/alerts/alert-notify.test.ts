@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { AlertTrigger } from '@katanaview/alerts'
-import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
+import { alertMirror, initialAlertMirror } from '../../connections/service/alerts-mirror'
 import { alertNotices } from './alert-notify'
 
 beforeAll(() => activateLocale('zh-CN'))
@@ -41,5 +42,76 @@ describe('触发时说什么', () => {
     expect(missed!.text).toContain('RSI 1')
     expect(missed!.text).toContain('RSI 3')
     expect(alertNotices([item('1', 3)])[0]!.text).toContain('3 次')
+  })
+})
+
+describe('备注占位符渲染（CAP-05）', () => {
+  afterEach(() => {
+    alertMirror.store.setState(() => initialAlertMirror())
+  })
+
+  it('页内与系统通知文案展开提醒备注中的 {{ticker}}/{{interval}}/{{plot_0}}/{{open}} 占位符', () => {
+    alertMirror.store.setState((prev) => ({
+      ...prev,
+      book: {
+        ...prev.book,
+        alerts: [
+          {
+            id: '14',
+            symbol: 'BTCUSDT.OKX',
+            condition: 'above',
+            price: 70,
+            upper: null,
+            window: null,
+            repeat: 'every',
+            expiresAt: null,
+            note: '{{ticker}} {{interval}} RSI={{plot_0}} O={{open}}',
+            status: 'active',
+            createdAt: 0,
+            armedAt: 0,
+            triggeredAt: null,
+          },
+        ],
+      },
+    }))
+    const trig: AlertTrigger = {
+      ...item('14'),
+      symbol: 'BTCUSDT.OKX',
+      watch: {
+        ...item('14').watch!,
+        ohlcv: { open: 98.5, high: 101, low: 98, close: 100, volume: 12 },
+      },
+    }
+    expect(alertNotices([trig])[0]!.text).toContain('BTCUSDT M5 RSI=71 O=98.5')
+  })
+
+  it('JSON Webhook 模板、纯空白备注与错过汇总不把原始载荷拼进页内与系统通知', () => {
+    alertMirror.store.setState((prev) => ({
+      ...prev,
+      book: {
+        ...prev.book,
+        alerts: [
+          {
+            id: '15',
+            symbol: 'BTCUSDT.OKX',
+            condition: 'above',
+            price: 70,
+            upper: null,
+            window: null,
+            repeat: 'every',
+            expiresAt: null,
+            note: '{"action":"buy","ticker":"{{ticker}}"}',
+            status: 'active',
+            createdAt: 0,
+            armedAt: 0,
+            triggeredAt: null,
+          },
+        ],
+      },
+    }))
+    const text = alertNotices([item('15')])[0]!.text
+    expect(text).not.toContain('{"action"')
+    const missedTextOut = alertNotices([item('15', 2)])[0]!.text
+    expect(missedTextOut).not.toContain('{"action"')
   })
 })

@@ -326,3 +326,71 @@ describe('真实本地接收端', () => {
     expect(JSON.stringify(result)).not.toContain('SECRET')
   })
 })
+
+describe('占位符消息模板（CAP-05）', () => {
+  it('note 含已知占位符时按上下文渲染；JSON 模板自动转义引号且不泄漏原始 note 字段', () => {
+    const watched: AlertNotice = {
+      ...notice,
+      note: '{"ticker":"{{ticker}}","name":"{{alert.name}}","close":{{close}},"open":{{open}}}',
+      watch: {
+        label: '突破"前高"',
+        interval: 'M15',
+        timing: 'close',
+        bar: AT,
+        value: 71.5,
+        bound: 70,
+        ohlcv: { open: 99900, high: 100100, low: 99850, close: 100012.5, volume: 320 },
+      },
+    }
+    const rendered = noticeText(watched)
+    expect(JSON.parse(rendered)).toEqual({
+      ticker: 'BTCUSDT-PERP',
+      name: '突破"前高"',
+      close: 100012.5,
+      open: 99900,
+    })
+    const body = buildBody(dest('json'), watched) as Record<string, unknown>
+    expect(body.text).toBe(rendered)
+    expect(body.note).toBeUndefined()
+  })
+
+  it('仅含未知 {{TODO}} 或普通备注时保留默认句子，不误覆盖；空白备注不变', () => {
+    expect(noticeText({ ...notice, note: '突破颈线' })).toBe(`${TEXT} · 突破颈线`)
+    expect(noticeText({ ...notice, note: 'check {{support}}' })).toBe(`${TEXT} · check {{support}}`)
+    expect(noticeText({ ...notice, note: '   ' })).toBe(TEXT)
+  })
+
+  it('重试发送时冻结 {{timenow}} 正文保持幂等，同时仍用新时刻重算签名', async () => {
+    let clock = 1_000_000
+    const texts: string[] = []
+    const fetch = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      texts.push((JSON.parse(init!.body as string) as { content: { text: string } }).content.text)
+      return texts.length === 1 ? respond(500) : respond(200, { code: 0 })
+    })
+    const res = await sendWebhook(
+      dest('feishu', { secret: 'demo' }),
+      { ...notice, note: '{{ticker}} {{timenow}}' },
+      { fetch, sleep: noSleep, now: () => (clock += 5000) },
+    )
+    expect(res.ok).toBe(true)
+    expect(texts).toHaveLength(2)
+    expect(texts[0]).toBe(texts[1])
+  })
+
+  it('错过汇总（watch.missed）保留默认错过说明，不被模板覆盖', () => {
+    const missed: AlertNotice = {
+      ...notice,
+      note: 'BUY {{ticker}}',
+      watch: {
+        label: 'RSI 14',
+        interval: 'M15',
+        timing: 'close',
+        bar: AT,
+        value: 72,
+        bound: 70,
+        missed: { count: 2, from: AT - 900_000, to: AT, partial: false },
+      },
+    }
+    expect(noticeText(missed)).toContain('在服务没看着的时候发生过 2 次')
+  })
+})

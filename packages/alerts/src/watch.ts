@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { AlertRule, Message, PriceAlert } from './types.ts'
-import { ALERT_CONDITIONS, conditionKind, isText, oneOf } from './rules.ts'
+import { ALERT_CONDITIONS, MINUTE, conditionKind, isText, oneOf } from './rules.ts'
+import type { AlertBarSnapshot } from './template.ts'
 
 // 按 K 线判定的提醒（#1991）：看的是图上的一条线（指标、价格、策略信号），拿它跟一个数、另一条线或一条画线比。
 // 照 TradingView 的技术提醒（2026-12-27 读自其帮助中心）：
@@ -103,6 +104,8 @@ export type TriggerWatch = {
   bar: number
   value: number | null
   bound: number | null
+  /** 触发所在 K 线的 OHLCV 快照（供消息模板占位符渲染）。 */
+  ohlcv?: AlertBarSnapshot
   missed?: Missed
   /** 只记一笔，不是触发：不出声、不推送。 */
   late?: Late
@@ -140,6 +143,8 @@ export type WatchFaultCode =
   | 'noexright'
 export type WatchFault = { code: WatchFaultCode; detail?: string; since?: number }
 
+/** 频率为「每分钟最多一次」时的冷却间隔（毫秒），与逐笔判定（judge.ts）保持一致。 */
+export const WATCH_MINUTE_COOLDOWN_MS = MINUTE
 export const MAX_WATCH_LABEL = 120
 /** 脚本文本的上限同图上的指标脚本（src/analysis/script/definition.ts 的 MAX_SCRIPT_CHARS），输出与参数各 16 个也照它。 */
 export const MAX_WATCH_SOURCE = 32_000
@@ -314,10 +319,18 @@ export function decodeWatch(value: AlertWatch): AlertWatch {
   }
 }
 
+const ohlcvOk = (value: unknown): value is AlertBarSnapshot =>
+  record(value) &&
+  finite(value.open) &&
+  finite(value.high) &&
+  finite(value.low) &&
+  finite(value.close) &&
+  (value.volume === undefined || finite(value.volume))
+
 export function decodeTriggerWatch(value: unknown): TriggerWatch | null {
   if (!record(value) || !isText(value.label, MAX_WATCH_LABEL) || !isText(value.interval, 8) || !finite(value.bar))
     return null
-  const { missed, late } = value
+  const { missed, late, ohlcv } = value
   return {
     label: value.label,
     ...(isText(value.against, MAX_WATCH_LABEL) ? { against: value.against } : {}),
@@ -326,6 +339,17 @@ export function decodeTriggerWatch(value: unknown): TriggerWatch | null {
     bar: value.bar,
     value: timeOrNull(value.value),
     bound: timeOrNull(value.bound),
+    ...(ohlcvOk(ohlcv)
+      ? {
+          ohlcv: {
+            open: ohlcv.open,
+            high: ohlcv.high,
+            low: ohlcv.low,
+            close: ohlcv.close,
+            ...(ohlcv.volume !== undefined ? { volume: ohlcv.volume } : {}),
+          },
+        }
+      : {}),
     ...(record(missed) && finite(missed.count) && finite(missed.from) && finite(missed.to)
       ? { missed: { count: missed.count, from: missed.from, to: missed.to, partial: missed.partial === true } }
       : {}),
@@ -425,6 +449,9 @@ export function judgeClosed(
   const { seen, firedBar } = alert.watch
   const out: ClosedJudged = { hits: [], upTo: null, stuck: null }
   const first = STATES.has(alert.condition) || conditionKind(alert.condition) === 'signal' ? lead : lead + 1
+  // 按 K 线收盘时间同域计算每分钟冷却，避免与墙钟 triggeredAt 混用导致 M1 隔根漏报。
+  let lastFiredClose = firedBar !== null && end(firedBar) > alert.armedAt ? end(firedBar) : null
+  const stateMinute = alert.repeat === 'minute' && STATES.has(alert.condition)
   for (let i = 0; i < data.times.length - ahead; i++) {
     const time = data.times[i]!
     const over = end(time)
@@ -434,8 +461,13 @@ export function judgeClosed(
     if (lead > 0 && i < first) return { ...out, stuck: 'warmup' }
     out.upTo = i
     if (firedBar !== null && time <= firedBar) continue
-    if (!starts(alert, data, i, end)) continue
+    // 状态类（高于/低于/通道内外）配 repeat=minute 时，成立期间满 60 秒即再触发（与 judge.ts 对齐），不因冷却期压制后永久失活。
+    const qualifies = stateMinute ? holdsAt(alert, data, i) === true : starts(alert, data, i, end)
+    if (!qualifies) continue
+    if (alert.repeat === 'minute' && lastFiredClose !== null && over - lastFiredClose < WATCH_MINUTE_COOLDOWN_MS)
+      continue
     out.hits.push(i)
+    lastFiredClose = over
     if (alert.repeat === 'once') break
   }
   return out
@@ -457,6 +489,7 @@ export function judgeLive(
   alert: Watched,
   data: WatchData,
   before: Observed | null,
+  nowMs?: number,
 ): { fire: boolean; now: Observed | null } {
   const i = data.times.length - 1
   const bar = data.times[i]
@@ -469,6 +502,15 @@ export function judgeLive(
   }
   const { firedBar } = alert.watch
   if (before === null || (firedBar !== null && bar <= firedBar)) return { fire: false, now }
+  // 同域冷却校验：给了墙钟 nowMs 时与 triggeredAt 比；未给 nowMs 时在 K 线开盘时刻域与 firedBar 比。
+  const cooling =
+    alert.repeat === 'minute' &&
+    (nowMs !== undefined
+      ? alert.triggeredAt !== null &&
+        alert.triggeredAt >= alert.armedAt &&
+        nowMs - alert.triggeredAt < WATCH_MINUTE_COOLDOWN_MS
+      : firedBar !== null && bar - firedBar < WATCH_MINUTE_COOLDOWN_MS)
+  if (cooling) return { fire: false, now }
   const pair: WatchData = {
     times: [before.bar, bar],
     left: [before.left, now.left],
@@ -478,5 +520,7 @@ export function judgeLive(
   }
   if (holdsAt(alert, pair, 1) !== true) return { fire: false, now }
   if (conditionKind(alert.condition) === 'signal') return { fire: before.bar !== bar || before.left === null, now }
+  // 状态类 + repeat=minute：条件持续成立且满冷却、且已进入新的一根（上方 firedBar 守卫），即可再次触发（与 judge.ts 一致）。
+  if (STATES.has(alert.condition) && alert.repeat === 'minute') return { fire: true, now }
   return { fire: !STATES.has(alert.condition) || holdsAt(alert, pair, 0) === false, now }
 }
