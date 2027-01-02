@@ -1,0 +1,975 @@
+{
+  "snapshot_origin_main": "5767b37d2",
+  "branch_head": "2de7fdae8",
+  "evidence_tags": {
+    "catalog_and_repo_scan": "[真实源码静态测量]",
+    "muck_reduction_projection": "[架构预测模型]"
+  },
+  "sloc_method": "unified_strip_block_and_line_comments",
+  "summary": {
+    "audited_coordination_files": 30,
+    "distinct_coordination_mechanisms": 6,
+    "audited_total_lines": 12329,
+    "audited_total_sloc": 10475,
+    "frontend_glue_files": 20,
+    "frontend_glue_sloc": 2279,
+    "modeled_gross_removable_glue_sloc": 1218.8,
+    "modeled_gross_glue_reduction_pct": 53.48,
+    "modeled_new_muck_kernel_sloc": 420,
+    "modeled_net_removable_glue_sloc": 798.8,
+    "modeled_net_glue_reduction_pct": 35.05,
+    "modeled_all_audited_removable_sloc": 2116.1,
+    "modeled_all_audited_gross_reduction_pct": 20.2,
+    "modeled_all_audited_net_removable_sloc": 1696.1,
+    "modeled_all_audited_net_reduction_pct": 16.19,
+    "sensitivity_net_reduction_pct_low_420": 20.05,
+    "sensitivity_net_reduction_pct_high_420": 50.05
+  },
+  "joint_sensitivity_matrix": {
+    "frontend_glue_20_files": [
+      {
+        "glue_fraction_shift_pp": -15,
+        "new_kernel_sloc": 420,
+        "gross_removable_sloc": 876.9,
+        "net_removable_sloc": 456.9,
+        "net_reduction_pct": 20.05
+      },
+      {
+        "glue_fraction_shift_pp": -15,
+        "new_kernel_sloc": 600,
+        "gross_removable_sloc": 876.9,
+        "net_removable_sloc": 276.9,
+        "net_reduction_pct": 12.15
+      },
+      {
+        "glue_fraction_shift_pp": -15,
+        "new_kernel_sloc": 800,
+        "gross_removable_sloc": 876.9,
+        "net_removable_sloc": 76.9,
+        "net_reduction_pct": 3.38
+      },
+      {
+        "glue_fraction_shift_pp": 0,
+        "new_kernel_sloc": 420,
+        "gross_removable_sloc": 1218.8,
+        "net_removable_sloc": 798.8,
+        "net_reduction_pct": 35.05
+      },
+      {
+        "glue_fraction_shift_pp": 0,
+        "new_kernel_sloc": 600,
+        "gross_removable_sloc": 1218.8,
+        "net_removable_sloc": 618.8,
+        "net_reduction_pct": 27.15
+      },
+      {
+        "glue_fraction_shift_pp": 0,
+        "new_kernel_sloc": 800,
+        "gross_removable_sloc": 1218.8,
+        "net_removable_sloc": 418.8,
+        "net_reduction_pct": 18.38
+      },
+      {
+        "glue_fraction_shift_pp": 15,
+        "new_kernel_sloc": 420,
+        "gross_removable_sloc": 1560.7,
+        "net_removable_sloc": 1140.7,
+        "net_reduction_pct": 50.05
+      },
+      {
+        "glue_fraction_shift_pp": 15,
+        "new_kernel_sloc": 600,
+        "gross_removable_sloc": 1560.7,
+        "net_removable_sloc": 960.7,
+        "net_reduction_pct": 42.15
+      },
+      {
+        "glue_fraction_shift_pp": 15,
+        "new_kernel_sloc": 800,
+        "gross_removable_sloc": 1560.7,
+        "net_removable_sloc": 760.7,
+        "net_reduction_pct": 33.38
+      }
+    ],
+    "all_audited_30_files": [
+      {
+        "glue_fraction_shift_pp": -15,
+        "new_kernel_sloc": 420,
+        "gross_removable_sloc": 1006.0,
+        "net_removable_sloc": 586.0,
+        "net_reduction_pct": 5.59
+      },
+      {
+        "glue_fraction_shift_pp": -15,
+        "new_kernel_sloc": 600,
+        "gross_removable_sloc": 1006.0,
+        "net_removable_sloc": 406.0,
+        "net_reduction_pct": 3.88
+      },
+      {
+        "glue_fraction_shift_pp": -15,
+        "new_kernel_sloc": 800,
+        "gross_removable_sloc": 1006.0,
+        "net_removable_sloc": 206.0,
+        "net_reduction_pct": 1.97
+      },
+      {
+        "glue_fraction_shift_pp": 0,
+        "new_kernel_sloc": 420,
+        "gross_removable_sloc": 2116.1,
+        "net_removable_sloc": 1696.1,
+        "net_reduction_pct": 16.19
+      },
+      {
+        "glue_fraction_shift_pp": 0,
+        "new_kernel_sloc": 600,
+        "gross_removable_sloc": 2116.1,
+        "net_removable_sloc": 1516.1,
+        "net_reduction_pct": 14.47
+      },
+      {
+        "glue_fraction_shift_pp": 0,
+        "new_kernel_sloc": 800,
+        "gross_removable_sloc": 2116.1,
+        "net_removable_sloc": 1316.1,
+        "net_reduction_pct": 12.56
+      },
+      {
+        "glue_fraction_shift_pp": 15,
+        "new_kernel_sloc": 420,
+        "gross_removable_sloc": 3687.3,
+        "net_removable_sloc": 3267.3,
+        "net_reduction_pct": 31.19
+      },
+      {
+        "glue_fraction_shift_pp": 15,
+        "new_kernel_sloc": 600,
+        "gross_removable_sloc": 3687.3,
+        "net_removable_sloc": 3087.3,
+        "net_reduction_pct": 29.47
+      },
+      {
+        "glue_fraction_shift_pp": 15,
+        "new_kernel_sloc": 800,
+        "gross_removable_sloc": 3687.3,
+        "net_removable_sloc": 2887.3,
+        "net_reduction_pct": 27.56
+      }
+    ]
+  },
+  "roadmap_phase_budgets": {
+    "P0": {
+      "files": [
+        "src/workspace/store.ts",
+        "src/workspace/account-pane.ts",
+        "src/panels/kit/order/trade-accounts.ts",
+        "src/panels/kit/order/use-trading.ts",
+        "src/panels/chart/trade/use-trade-scope.ts",
+        "src/panels/accounts/use-account-data.ts",
+        "src/panels/ledger-tables/AccountStrip.tsx"
+      ],
+      "file_count": 7,
+      "sloc": 3410,
+      "modeled_removable_sloc": 603.9,
+      "frontend_glue_removable_sloc": 178.2
+    },
+    "P1": {
+      "files": [
+        "src/panels/kit/link-bus.ts",
+        "src/panels/kit/link-bridge.ts",
+        "src/panels/kit/link-main.ts",
+        "src/panels/chart/use-group-sync.ts",
+        "src/workspace/model.ts"
+      ],
+      "file_count": 5,
+      "sloc": 2029,
+      "modeled_removable_sloc": 480.7,
+      "frontend_glue_removable_sloc": 319.9
+    },
+    "P2": {
+      "files": [
+        "src/panels/order-ticket/use-chart-draft.ts",
+        "src/panels/ledger-tables/use-panel-trading.ts",
+        "src/panels/chart/trade/order-layer/pill-state.ts",
+        "src/panels/chart/trade/order-layer/use-order-drag.ts",
+        "src/panels/chart/trade/TradeOverlay.tsx",
+        "src/execution/client.ts"
+      ],
+      "file_count": 6,
+      "sloc": 1975,
+      "modeled_removable_sloc": 601.0,
+      "frontend_glue_removable_sloc": 453.9
+    },
+    "P3": {
+      "files": [
+        "packages/execution/src/venue-reports.ts",
+        "packages/ledger/src/actions/orders.ts",
+        "packages/ledger/src/actions/trades.ts"
+      ],
+      "file_count": 3,
+      "sloc": 2140,
+      "modeled_removable_sloc": 68.8,
+      "frontend_glue_removable_sloc": 0.0
+    },
+    "P4": {
+      "files": [
+        "src/panels/kit/order/instance-focus.ts",
+        "src/panels/chart/trade/instance-trades.ts",
+        "packages/service/src/engines/engine-ledger.ts",
+        "src/panels/run-center/strategy/use-instance-view.ts",
+        "packages/ledger/src/order-trace.ts"
+      ],
+      "file_count": 5,
+      "sloc": 781,
+      "modeled_removable_sloc": 245.1,
+      "frontend_glue_removable_sloc": 150.2
+    },
+    "P5": {
+      "files": [
+        "src/panels/kit/order/trade-focus.ts",
+        "src/panels/chart/timeframe/look-request.ts",
+        "src/panels/chart/trade/focused-trip.ts",
+        "src/panels/journal/trip-focus.ts"
+      ],
+      "file_count": 4,
+      "sloc": 140,
+      "modeled_removable_sloc": 116.7,
+      "frontend_glue_removable_sloc": 116.7
+    }
+  },
+  "by_mechanism": {
+    "M1_link_bus_broadcast": {
+      "files": 5,
+      "total_lines": 645,
+      "sloc": 491,
+      "modeled_removable_sloc": 372.4
+    },
+    "M2_workspace_store_storage": {
+      "files": 3,
+      "total_lines": 5510,
+      "sloc": 4658,
+      "modeled_removable_sloc": 586.5
+    },
+    "M3_module_global_focus": {
+      "files": 5,
+      "total_lines": 264,
+      "sloc": 208,
+      "modeled_removable_sloc": 174.5
+    },
+    "M4_per_panel_account_adapter": {
+      "files": 6,
+      "total_lines": 722,
+      "sloc": 624,
+      "modeled_removable_sloc": 323.3
+    },
+    "M5_split_order_projection": {
+      "files": 4,
+      "total_lines": 1057,
+      "sloc": 956,
+      "modeled_removable_sloc": 348.6
+    },
+    "M6_ws_rpc_ledger_reconcile": {
+      "files": 7,
+      "total_lines": 4131,
+      "sloc": 3538,
+      "modeled_removable_sloc": 310.7
+    }
+  },
+  "by_linkage_line": {
+    "L1": {
+      "files": 8,
+      "sloc": 5126
+    },
+    "L2": {
+      "files": 12,
+      "sloc": 5519
+    },
+    "L3": {
+      "files": 11,
+      "sloc": 4246
+    },
+    "L4": {
+      "files": 14,
+      "sloc": 4609
+    },
+    "L5": {
+      "files": 12,
+      "sloc": 7909
+    }
+  },
+  "repo_wide_pattern_scan": {
+    "scanned_non_test_ts_files": 3362,
+    "scanned_non_test_sloc": 488538,
+    "sloc_method": "unified_strip_block_and_line_comments",
+    "pattern_hit_counts": {
+      "host_link_calls": 26,
+      "broadcast_channel": 3,
+      "storage_event_listener": 4,
+      "ctx_dispatch_symbol": 28,
+      "ctx_dispatch_showRange": 8,
+      "prefs_tradeAccount": 14,
+      "prefs_viewAccount": 13,
+      "pickTradeAccount_call": 7,
+      "pickClickAccount_call": 3,
+      "useInstanceFocus_or_publish": 10,
+      "useTradeFocus_or_publish": 9,
+      "execution_place_amend_replace": 26,
+      "useLedgerRead_calls": 81,
+      "useSelector_calls": 362
+    },
+    "pattern_file_counts": {
+      "host_link_calls": 8,
+      "broadcast_channel": 3,
+      "storage_event_listener": 4,
+      "ctx_dispatch_symbol": 24,
+      "ctx_dispatch_showRange": 6,
+      "prefs_tradeAccount": 10,
+      "prefs_viewAccount": 1,
+      "pickTradeAccount_call": 7,
+      "pickClickAccount_call": 2,
+      "useInstanceFocus_or_publish": 5,
+      "useTradeFocus_or_publish": 5,
+      "execution_place_amend_replace": 13,
+      "useLedgerRead_calls": 49,
+      "useSelector_calls": 203
+    },
+    "pattern_files_sample": {
+      "host_link_calls": [
+        "src/panels/chart/ChartBody.tsx",
+        "src/panels/chart/timeframe/use-show-range.ts",
+        "src/panels/chart/trade/TicketDraftLines.tsx",
+        "src/panels/chart/trade/TradeOverlay.tsx",
+        "src/panels/chart/trade/trade-menu.ts",
+        "src/panels/chart/trade/use-trade-bar.ts",
+        "src/panels/chart/use-group-sync.ts",
+        "src/panels/order-ticket/use-chart-draft.ts"
+      ],
+      "broadcast_channel": [
+        "src/ledger/browser.ts",
+        "src/panels/kit/link-bridge.ts",
+        "src/workspace/window-locks.ts"
+      ],
+      "storage_event_listener": [
+        "src/main.tsx",
+        "src/panels/backtest/kept-store.ts",
+        "src/shell/GlobalEstop.tsx",
+        "src/shell/menus/top-menu-store.ts"
+      ],
+      "ctx_dispatch_symbol": [
+        "src/panels/accounts/AccountOrderHistory.tsx",
+        "src/panels/accounts/AccountPanel.tsx",
+        "src/panels/analysis/BoardBody.tsx",
+        "src/panels/analysis/BriefTile.tsx",
+        "src/panels/analysis/MonitorTile.tsx",
+        "src/panels/chart/replay/replay-session.ts",
+        "src/panels/data-status/show-on-chart.ts",
+        "src/panels/journal/trip-focus.ts",
+        "src/panels/kit/symbol/SymbolBlock.tsx",
+        "src/panels/kit/symbol/SymbolState.tsx",
+        "src/panels/kit/symbol/symbol-sequence.ts",
+        "src/panels/ledger-tables/OrderProgressTable.tsx"
+      ],
+      "ctx_dispatch_showRange": [
+        "src/panels/chart/trade/TradeReview.tsx",
+        "src/panels/data-status/show-on-chart.ts",
+        "src/panels/journal/trip-focus.ts",
+        "src/panels/ledger-tables/OrderProgressTable.tsx",
+        "src/panels/run-center/RunCenterBody.tsx",
+        "src/panels/run-center/strategy/use-instance-view.ts"
+      ],
+      "prefs_tradeAccount": [
+        "src/panels/accounts/position-action.ts",
+        "src/panels/accounts/use-account-data.ts",
+        "src/panels/chart/trade/trade-menu.ts",
+        "src/panels/chart/trade/use-trade-scope.ts",
+        "src/panels/kit/order/trade-accounts.ts",
+        "src/panels/ledger-tables/AccountStrip.tsx",
+        "src/panels/ledger-tables/use-panel-trading.ts",
+        "src/panels/order-ticket/OrderTicketBody.tsx",
+        "src/shell/TradeDesk.tsx",
+        "src/workspace/store.ts"
+      ],
+      "prefs_viewAccount": [
+        "src/workspace/store.ts"
+      ],
+      "pickTradeAccount_call": [
+        "src/panels/accounts/position-action.ts",
+        "src/panels/accounts/use-account-data.ts",
+        "src/panels/kit/order/trade-accounts.ts",
+        "src/panels/ledger-tables/AccountStrip.tsx",
+        "src/panels/order-ticket/OrderTicketBody.tsx",
+        "src/shell/TradeDesk.tsx",
+        "src/workspace/store.ts"
+      ],
+      "pickClickAccount_call": [
+        "src/panels/chart/trade/use-trade-scope.ts",
+        "src/panels/ledger-tables/use-panel-trading.ts"
+      ],
+      "useInstanceFocus_or_publish": [
+        "src/panels/chart/trade/ChartClickTrading.tsx",
+        "src/panels/chart/trade/TradeOverlay.tsx",
+        "src/panels/chart/trade/use-trade-bar.ts",
+        "src/panels/kit/order/instance-focus.ts",
+        "src/panels/run-center/strategy/use-instance-view.ts"
+      ],
+      "useTradeFocus_or_publish": [
+        "src/panels/backtest/BacktestBody.tsx",
+        "src/panels/chart/ChartBody.tsx",
+        "src/panels/chart/indicators/StrategyFills.tsx",
+        "src/panels/chart/trade/TradeReview.tsx",
+        "src/panels/kit/order/trade-focus.ts"
+      ],
+      "execution_place_amend_replace": [
+        "src/agent/ops.ts",
+        "src/agent/paper-cycle.ts",
+        "src/panels/accounts/cancel-order.ts",
+        "src/panels/chart/trade/trade-actions.ts",
+        "src/panels/chart/trade/trade-menu.ts",
+        "src/panels/ledger-tables/position-close.ts",
+        "src/panels/ledger-tables/use-panel-trading.ts",
+        "src/panels/ledger-tables/use-spot-sale.ts",
+        "src/panels/loss-limits/risk-test-env.tsx",
+        "src/panels/order-ticket/OrderTicketForm.tsx",
+        "src/panels/order-ticket/PaperOrderTicket.tsx",
+        "src/panels/orders/OrdersBody.tsx"
+      ],
+      "useLedgerRead_calls": [
+        "src/panels/accounts/AccountOrderHistory.tsx",
+        "src/panels/accounts/AccountPanel.tsx",
+        "src/panels/accounts/AccountsBody.tsx",
+        "src/panels/accounts/FillCheckDialog.tsx",
+        "src/panels/accounts/OrderBracketsButton.tsx",
+        "src/panels/accounts/use-account-data.ts",
+        "src/panels/chart/trade/ChartClickTrading.tsx",
+        "src/panels/chart/trade/TradeOverlay.tsx",
+        "src/panels/chart/trade/use-trade-scope.ts",
+        "src/panels/dom/use-dom-position.ts",
+        "src/panels/journal/ExecutionsPage.tsx",
+        "src/panels/journal/OrdersPage.tsx"
+      ],
+      "useSelector_calls": [
+        "src/connections/service/use-alert-mirror.ts",
+        "src/connections/service/use-refresh-settings.ts",
+        "src/panels/accounts/AccountOrderHistory.tsx",
+        "src/panels/accounts/AccountPanel.tsx",
+        "src/panels/accounts/AccountsBody.tsx",
+        "src/panels/accounts/OrderBracketsButton.tsx",
+        "src/panels/accounts/use-account-data.ts",
+        "src/panels/alerts/AlertsBody.tsx",
+        "src/panels/alice-session/AliceSessionBody.tsx",
+        "src/panels/alice-session/BriefCard.tsx",
+        "src/panels/alice-session/FinBriefCard.tsx",
+        "src/panels/alice-session/RangeBriefCard.tsx"
+      ]
+    }
+  },
+  "files": [
+    {
+      "path": "src/panels/kit/link-bus.ts",
+      "mechanism": "M1_link_bus_broadcast",
+      "lines_covered": [
+        "L1",
+        "L2",
+        "L4"
+      ],
+      "roadmap_phase": "P1",
+      "role": "In-window pub/sub bus (Map<widgetId, Set>) without epochs or acks",
+      "glue_fraction_modeled": 0.85,
+      "muck_action": "replace_with_kernel_context_bus",
+      "total_lines": 163,
+      "sloc": 108,
+      "blank": 7,
+      "comment": 48,
+      "modeled_removable_sloc": 91.8
+    },
+    {
+      "path": "src/panels/kit/link-bridge.ts",
+      "mechanism": "M1_link_bus_broadcast",
+      "lines_covered": [
+        "L1",
+        "L4"
+      ],
+      "roadmap_phase": "P1",
+      "role": "Cross-window BroadcastChannel bridge; drops orderDraft/orderEdit/reportTime",
+      "glue_fraction_modeled": 0.8,
+      "muck_action": "replace_with_epoch_versioned_channel_bridge",
+      "total_lines": 167,
+      "sloc": 137,
+      "blank": 11,
+      "comment": 19,
+      "modeled_removable_sloc": 109.6
+    },
+    {
+      "path": "src/panels/kit/link-main.ts",
+      "mechanism": "M1_link_bus_broadcast",
+      "lines_covered": [
+        "L1",
+        "L2",
+        "L4"
+      ],
+      "roadmap_phase": "P1",
+      "role": "Main-window bus/bridge lifecycle wiring",
+      "glue_fraction_modeled": 0.8,
+      "muck_action": "replace_with_kernel_bootstrap",
+      "total_lines": 44,
+      "sloc": 27,
+      "blank": 7,
+      "comment": 10,
+      "modeled_removable_sloc": 21.6
+    },
+    {
+      "path": "src/panels/chart/use-group-sync.ts",
+      "mechanism": "M1_link_bus_broadcast",
+      "lines_covered": [
+        "L1",
+        "L4"
+      ],
+      "roadmap_phase": "P1",
+      "role": "Chart-specific group symbol/time/crosshair/range sync adapter",
+      "glue_fraction_modeled": 0.65,
+      "muck_action": "consolidate_into_kernel_group_hook",
+      "total_lines": 194,
+      "sloc": 149,
+      "blank": 10,
+      "comment": 35,
+      "modeled_removable_sloc": 96.9
+    },
+    {
+      "path": "src/panels/order-ticket/use-chart-draft.ts",
+      "mechanism": "M1_link_bus_broadcast",
+      "lines_covered": [
+        "L2"
+      ],
+      "roadmap_phase": "P2",
+      "role": "Bidirectional orderDraft/orderEdit link-bus glue between OrderTicket and Chart",
+      "glue_fraction_modeled": 0.75,
+      "muck_action": "replace_with_single_authority_order_projection",
+      "total_lines": 77,
+      "sloc": 70,
+      "blank": 3,
+      "comment": 4,
+      "modeled_removable_sloc": 52.5
+    },
+    {
+      "path": "src/workspace/model.ts",
+      "mechanism": "M2_workspace_store_storage",
+      "lines_covered": [
+        "L1",
+        "L5"
+      ],
+      "roadmap_phase": "P1",
+      "role": "Workspace group peer lookup & symbol dispatch mutations",
+      "glue_fraction_modeled": 0.1,
+      "muck_action": "extract_group_context_epoch_only",
+      "total_lines": 1913,
+      "sloc": 1608,
+      "blank": 109,
+      "comment": 196,
+      "modeled_removable_sloc": 160.8
+    },
+    {
+      "path": "src/workspace/store.ts",
+      "mechanism": "M2_workspace_store_storage",
+      "lines_covered": [
+        "L1",
+        "L2",
+        "L4",
+        "L5"
+      ],
+      "roadmap_phase": "P0",
+      "role": "Split tradeAccount/viewAccount prefs, showRange dispatch, sendTicketPrice, storage sync",
+      "glue_fraction_modeled": 0.12,
+      "muck_action": "unify_account_and_context_slice_only",
+      "total_lines": 3479,
+      "sloc": 2947,
+      "blank": 77,
+      "comment": 455,
+      "modeled_removable_sloc": 353.6
+    },
+    {
+      "path": "src/workspace/account-pane.ts",
+      "mechanism": "M2_workspace_store_storage",
+      "lines_covered": [
+        "L5"
+      ],
+      "roadmap_phase": "P0",
+      "role": "Account pane selection & viewAccount sync helper",
+      "glue_fraction_modeled": 0.7,
+      "muck_action": "replace_with_unified_active_account",
+      "total_lines": 118,
+      "sloc": 103,
+      "blank": 5,
+      "comment": 10,
+      "modeled_removable_sloc": 72.1
+    },
+    {
+      "path": "src/panels/kit/order/trade-focus.ts",
+      "mechanism": "M3_module_global_focus",
+      "lines_covered": [
+        "L3",
+        "L4"
+      ],
+      "roadmap_phase": "P5",
+      "role": "Module-global Map/Set channel for backtest trade focus on chart",
+      "glue_fraction_modeled": 0.85,
+      "muck_action": "replace_with_kernel_replay_context",
+      "total_lines": 85,
+      "sloc": 74,
+      "blank": 7,
+      "comment": 4,
+      "modeled_removable_sloc": 62.9
+    },
+    {
+      "path": "src/panels/kit/order/instance-focus.ts",
+      "mechanism": "M3_module_global_focus",
+      "lines_covered": [
+        "L3",
+        "L4"
+      ],
+      "roadmap_phase": "P4",
+      "role": "WeakMap<PanelHost, Map> channel for strategy RunCenter -> Chart overlay sync",
+      "glue_fraction_modeled": 0.85,
+      "muck_action": "replace_with_kernel_causal_context",
+      "total_lines": 77,
+      "sloc": 68,
+      "blank": 6,
+      "comment": 3,
+      "modeled_removable_sloc": 57.8
+    },
+    {
+      "path": "src/panels/chart/timeframe/look-request.ts",
+      "mechanism": "M3_module_global_focus",
+      "lines_covered": [
+        "L4"
+      ],
+      "roadmap_phase": "P5",
+      "role": "Module-global one-shot Map<chartId, Look> for alert-to-chart time navigation",
+      "glue_fraction_modeled": 0.8,
+      "muck_action": "replace_with_kernel_time_cursor_intent",
+      "total_lines": 29,
+      "sloc": 15,
+      "blank": 7,
+      "comment": 7,
+      "modeled_removable_sloc": 12.0
+    },
+    {
+      "path": "src/panels/chart/trade/focused-trip.ts",
+      "mechanism": "M3_module_global_focus",
+      "lines_covered": [
+        "L4"
+      ],
+      "roadmap_phase": "P5",
+      "role": "Dedicated chart focused-trip state separate from link-bus and journal",
+      "glue_fraction_modeled": 0.8,
+      "muck_action": "replace_with_kernel_replay_cursor",
+      "total_lines": 44,
+      "sloc": 31,
+      "blank": 5,
+      "comment": 8,
+      "modeled_removable_sloc": 24.8
+    },
+    {
+      "path": "src/panels/journal/trip-focus.ts",
+      "mechanism": "M3_module_global_focus",
+      "lines_covered": [
+        "L4"
+      ],
+      "roadmap_phase": "P5",
+      "role": "Two-step non-atomic symbol + showRange dispatch for journal trip-to-chart jump",
+      "glue_fraction_modeled": 0.85,
+      "muck_action": "replace_with_atomic_replay_intent",
+      "total_lines": 29,
+      "sloc": 20,
+      "blank": 3,
+      "comment": 6,
+      "modeled_removable_sloc": 17.0
+    },
+    {
+      "path": "src/panels/kit/order/trade-accounts.ts",
+      "mechanism": "M4_per_panel_account_adapter",
+      "lines_covered": [
+        "L5"
+      ],
+      "roadmap_phase": "P0",
+      "role": "Divergent pickTradeAccount (silent fallback) vs pickClickAccount (clickHold)",
+      "glue_fraction_modeled": 0.65,
+      "muck_action": "unify_fail_closed_account_resolver",
+      "total_lines": 52,
+      "sloc": 36,
+      "blank": 8,
+      "comment": 8,
+      "modeled_removable_sloc": 23.4
+    },
+    {
+      "path": "src/panels/kit/order/use-trading.ts",
+      "mechanism": "M4_per_panel_account_adapter",
+      "lines_covered": [
+        "L1",
+        "L2",
+        "L5"
+      ],
+      "roadmap_phase": "P0",
+      "role": "Execution store selector wrapper for order ticket & chart",
+      "glue_fraction_modeled": 0.5,
+      "muck_action": "merge_into_kernel_account_selector",
+      "total_lines": 68,
+      "sloc": 53,
+      "blank": 4,
+      "comment": 11,
+      "modeled_removable_sloc": 26.5
+    },
+    {
+      "path": "src/panels/chart/trade/use-trade-scope.ts",
+      "mechanism": "M4_per_panel_account_adapter",
+      "lines_covered": [
+        "L1",
+        "L2",
+        "L5"
+      ],
+      "roadmap_phase": "P0",
+      "role": "Chart-specific account/replay/venue scope resolution",
+      "glue_fraction_modeled": 0.6,
+      "muck_action": "consume_kernel_scoped_account",
+      "total_lines": 118,
+      "sloc": 97,
+      "blank": 7,
+      "comment": 14,
+      "modeled_removable_sloc": 58.2
+    },
+    {
+      "path": "src/panels/ledger-tables/use-panel-trading.ts",
+      "mechanism": "M4_per_panel_account_adapter",
+      "lines_covered": [
+        "L2",
+        "L5"
+      ],
+      "roadmap_phase": "P2",
+      "role": "DOM-specific account pick, order marks projection, amend/replace fallback",
+      "glue_fraction_modeled": 0.55,
+      "muck_action": "consume_kernel_order_authority_and_lease",
+      "total_lines": 293,
+      "sloc": 264,
+      "blank": 12,
+      "comment": 17,
+      "modeled_removable_sloc": 145.2
+    },
+    {
+      "path": "src/panels/accounts/use-account-data.ts",
+      "mechanism": "M4_per_panel_account_adapter",
+      "lines_covered": [
+        "L5"
+      ],
+      "roadmap_phase": "P0",
+      "role": "Accounts panel own pickTradeAccount + ledger read wrapper",
+      "glue_fraction_modeled": 0.65,
+      "muck_action": "consume_kernel_account_view",
+      "total_lines": 59,
+      "sloc": 51,
+      "blank": 2,
+      "comment": 6,
+      "modeled_removable_sloc": 33.1
+    },
+    {
+      "path": "src/panels/ledger-tables/AccountStrip.tsx",
+      "mechanism": "M4_per_panel_account_adapter",
+      "lines_covered": [
+        "L5"
+      ],
+      "roadmap_phase": "P0",
+      "role": "Header account strip scoped to tradeAccount over unfiltered multi-account tables",
+      "glue_fraction_modeled": 0.3,
+      "muck_action": "bind_table_and_strip_to_same_account_barrier",
+      "total_lines": 132,
+      "sloc": 123,
+      "blank": 3,
+      "comment": 6,
+      "modeled_removable_sloc": 36.9
+    },
+    {
+      "path": "src/panels/chart/trade/order-layer/pill-state.ts",
+      "mechanism": "M5_split_order_projection",
+      "lines_covered": [
+        "L2"
+      ],
+      "roadmap_phase": "P2",
+      "role": "Chart order drag local state machine lacking server-confirmed modify lease",
+      "glue_fraction_modeled": 0.55,
+      "muck_action": "drive_from_kernel_modify_lease",
+      "total_lines": 118,
+      "sloc": 95,
+      "blank": 9,
+      "comment": 14,
+      "modeled_removable_sloc": 52.3
+    },
+    {
+      "path": "src/panels/chart/trade/order-layer/use-order-drag.ts",
+      "mechanism": "M5_split_order_projection",
+      "lines_covered": [
+        "L2"
+      ],
+      "roadmap_phase": "P2",
+      "role": "Drag-to-modify gesture controller that glides back on pending RPC ack",
+      "glue_fraction_modeled": 0.25,
+      "muck_action": "bind_glide_to_lease_watermark",
+      "total_lines": 326,
+      "sloc": 295,
+      "blank": 18,
+      "comment": 13,
+      "modeled_removable_sloc": 73.8
+    },
+    {
+      "path": "src/panels/chart/trade/TradeOverlay.tsx",
+      "mechanism": "M5_split_order_projection",
+      "lines_covered": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "roadmap_phase": "P2",
+      "role": "Chart trade overlay combining live ledger, replay scope, and InstanceFocus",
+      "glue_fraction_modeled": 0.3,
+      "muck_action": "project_from_unified_order_and_causal_store",
+      "total_lines": 471,
+      "sloc": 434,
+      "blank": 6,
+      "comment": 31,
+      "modeled_removable_sloc": 130.2
+    },
+    {
+      "path": "src/panels/chart/trade/instance-trades.ts",
+      "mechanism": "M5_split_order_projection",
+      "lines_covered": [
+        "L3"
+      ],
+      "roadmap_phase": "P4",
+      "role": "Parallel conversion of EngineSnapshot orders/fills into chart lines separate from ledger",
+      "glue_fraction_modeled": 0.7,
+      "muck_action": "eliminate_dual_source_via_causal_ledger_projection",
+      "total_lines": 142,
+      "sloc": 132,
+      "blank": 6,
+      "comment": 4,
+      "modeled_removable_sloc": 92.4
+    },
+    {
+      "path": "src/execution/client.ts",
+      "mechanism": "M6_ws_rpc_ledger_reconcile",
+      "lines_covered": [
+        "L2",
+        "L3",
+        "L5"
+      ],
+      "roadmap_phase": "P2",
+      "role": "Frontend execution RPC client, ledger WS sync, client-side non-atomic replace()",
+      "glue_fraction_modeled": 0.18,
+      "muck_action": "add_epoch_guard_and_atomic_replace_lease",
+      "total_lines": 973,
+      "sloc": 817,
+      "blank": 45,
+      "comment": 111,
+      "modeled_removable_sloc": 147.1
+    },
+    {
+      "path": "packages/service/src/engines/engine-ledger.ts",
+      "mechanism": "M6_ws_rpc_ledger_reconcile",
+      "lines_covered": [
+        "L3",
+        "L4"
+      ],
+      "roadmap_phase": "P4",
+      "role": "Translates Nautilus EngineSnapshot to VenueSnapshot; omits Intent/rationale",
+      "glue_fraction_modeled": 0.2,
+      "muck_action": "emit_causal_correlation_ids_and_monotonic_seq",
+      "total_lines": 206,
+      "sloc": 184,
+      "blank": 9,
+      "comment": 13,
+      "modeled_removable_sloc": 36.8
+    },
+    {
+      "path": "src/panels/run-center/strategy/use-instance-view.ts",
+      "mechanism": "M6_ws_rpc_ledger_reconcile",
+      "lines_covered": [
+        "L3",
+        "L4"
+      ],
+      "roadmap_phase": "P4",
+      "role": "Merges sharedEngine live frames with host.ledger and dispatches chart jumps",
+      "glue_fraction_modeled": 0.45,
+      "muck_action": "read_unified_causal_stream_and_replay_intent",
+      "total_lines": 143,
+      "sloc": 129,
+      "blank": 6,
+      "comment": 8,
+      "modeled_removable_sloc": 58.1
+    },
+    {
+      "path": "packages/execution/src/venue-reports.ts",
+      "mechanism": "M6_ws_rpc_ledger_reconcile",
+      "lines_covered": [
+        "L3",
+        "L5"
+      ],
+      "roadmap_phase": "P3",
+      "role": "Authoritative venue report writer; engine-scoped synthetic reconcile:<at> fill collision risk",
+      "glue_fraction_modeled": 0.05,
+      "muck_action": "retain_core_add_watermark_barrier_on_realign",
+      "total_lines": 1679,
+      "sloc": 1376,
+      "blank": 75,
+      "comment": 228,
+      "modeled_removable_sloc": 68.8
+    },
+    {
+      "path": "packages/ledger/src/actions/orders.ts",
+      "mechanism": "M6_ws_rpc_ledger_reconcile",
+      "lines_covered": [
+        "L2",
+        "L3"
+      ],
+      "roadmap_phase": "P3",
+      "role": "Ledger order reducer; missing non-terminal filledQty monotonicity check",
+      "glue_fraction_modeled": 0.0,
+      "muck_action": "retain_core_harden_monotonic_guard",
+      "total_lines": 327,
+      "sloc": 312,
+      "blank": 5,
+      "comment": 10,
+      "modeled_removable_sloc": 0.0
+    },
+    {
+      "path": "packages/ledger/src/actions/trades.ts",
+      "mechanism": "M6_ws_rpc_ledger_reconcile",
+      "lines_covered": [
+        "L3",
+        "L4"
+      ],
+      "roadmap_phase": "P3",
+      "role": "Ledger trade reducer; batch-relative ordinal fallback dedupe key when execId null",
+      "glue_fraction_modeled": 0.0,
+      "muck_action": "retain_core_require_idempotent_key",
+      "total_lines": 469,
+      "sloc": 452,
+      "blank": 11,
+      "comment": 6,
+      "modeled_removable_sloc": 0.0
+    },
+    {
+      "path": "packages/ledger/src/order-trace.ts",
+      "mechanism": "M6_ws_rpc_ledger_reconcile",
+      "lines_covered": [
+        "L3",
+        "L4"
+      ],
+      "roadmap_phase": "P4",
+      "role": "Six-stage causal trace assembler lacking signalId/rationale linkage for engine fills",
+      "glue_fraction_modeled": 0.0,
+      "muck_action": "retain_core_extend_with_causal_rationale",
+      "total_lines": 334,
+      "sloc": 268,
+      "blank": 27,
+      "comment": 39,
+      "modeled_removable_sloc": 0.0
+    }
+  ]
+}

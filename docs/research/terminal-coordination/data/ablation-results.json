@@ -1,0 +1,1364 @@
+{
+  "evidence_tag": "[随机故障注入模拟]",
+  "note": "Stochastic Monte Carlo fault-injection ablation over the decoupled state machine in scripts/model_checker.py. Uses true FIFO head/reordered packet delivery (p_reorder) and uniform network duplication (p_dup) across all 8 configurations.",
+  "preregistered_primary": {
+    "suite_name": "preregistered_primary_L40",
+    "parameters": {
+      "n_traces_per_config": 10000,
+      "steps_per_trace": 40,
+      "base_seed": 20270102,
+      "seed_rule": "seed = base_seed + config_index (0..7)",
+      "p_reorder": 0.2,
+      "p_dup": 0.2,
+      "p_delay": 0.2,
+      "p_disconnect": 0.15
+    },
+    "elapsed_seconds": 87.9,
+    "configs": {
+      "B0_AsIs": {
+        "seed": 20270102,
+        "any_violations": 10000,
+        "any_rate_pct": 100.0,
+        "any_ci95_low_pct": 99.96,
+        "any_ci95_high_pct": 100.0,
+        "delta_vs_muck_pp": 100.0,
+        "delta_ci95_low_pp": 99.95,
+        "delta_ci95_high_pp": 100.0,
+        "fisher_p_vs_muck": 0.0,
+        "per_invariant": {
+          "I1": {
+            "violations": 10000,
+            "rate_pct": 100.0,
+            "ci95_low_pct": 99.96,
+            "ci95_high_pct": 100.0,
+            "delta_vs_muck_pp": 100.0,
+            "delta_ci95_low_pp": 99.95,
+            "delta_ci95_high_pp": 100.0,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I2": {
+            "violations": 10000,
+            "rate_pct": 100.0,
+            "ci95_low_pct": 99.96,
+            "ci95_high_pct": 100.0,
+            "delta_vs_muck_pp": 100.0,
+            "delta_ci95_low_pp": 99.95,
+            "delta_ci95_high_pp": 100.0,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I3": {
+            "violations": 7296,
+            "rate_pct": 72.96,
+            "ci95_low_pct": 72.08,
+            "ci95_high_pct": 73.82,
+            "delta_vs_muck_pp": 72.96,
+            "delta_ci95_low_pp": 72.08,
+            "delta_ci95_high_pp": 73.82,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I4": {
+            "violations": 5744,
+            "rate_pct": 57.44,
+            "ci95_low_pct": 56.47,
+            "ci95_high_pct": 58.41,
+            "delta_vs_muck_pp": 57.44,
+            "delta_ci95_low_pp": 56.47,
+            "delta_ci95_high_pp": 58.41,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I5": {
+            "violations": 10000,
+            "rate_pct": 100.0,
+            "ci95_low_pct": 99.96,
+            "ci95_high_pct": 100.0,
+            "delta_vs_muck_pp": 100.0,
+            "delta_ci95_low_pp": 99.95,
+            "delta_ci95_high_pp": 100.0,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I6": {
+            "violations": 10000,
+            "rate_pct": 100.0,
+            "ci95_low_pct": 99.96,
+            "ci95_high_pct": 100.0,
+            "delta_vs_muck_pp": 100.0,
+            "delta_ci95_low_pp": 99.95,
+            "delta_ci95_high_pp": 100.0,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I7": {
+            "violations": 10000,
+            "rate_pct": 100.0,
+            "ci95_low_pct": 99.96,
+            "ci95_high_pct": 100.0,
+            "delta_vs_muck_pp": 100.0,
+            "delta_ci95_low_pp": 99.95,
+            "delta_ci95_high_pp": 100.0,
+            "fisher_p_vs_muck": 0.0
+          }
+        }
+      },
+      "B2_MUCK_Full": {
+        "seed": 20270103,
+        "any_violations": 0,
+        "any_rate_pct": 0.0,
+        "any_ci95_low_pct": 0.0,
+        "any_ci95_high_pct": 0.04,
+        "delta_vs_muck_pp": 0.0,
+        "delta_ci95_low_pp": -0.04,
+        "delta_ci95_high_pp": 0.04,
+        "fisher_p_vs_muck": 1.0,
+        "per_invariant": {
+          "I1": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I2": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I3": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I4": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I5": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I6": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I7": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          }
+        }
+      },
+      "Ablation_No_R1": {
+        "seed": 20270104,
+        "any_violations": 768,
+        "any_rate_pct": 7.68,
+        "any_ci95_low_pct": 7.17,
+        "any_ci95_high_pct": 8.22,
+        "delta_vs_muck_pp": 7.68,
+        "delta_ci95_low_pp": 7.17,
+        "delta_ci95_high_pp": 8.22,
+        "fisher_p_vs_muck": 2.8668666236329235e-238,
+        "per_invariant": {
+          "I1": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I2": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I3": {
+            "violations": 768,
+            "rate_pct": 7.68,
+            "ci95_low_pct": 7.17,
+            "ci95_high_pct": 8.22,
+            "delta_vs_muck_pp": 7.68,
+            "delta_ci95_low_pp": 7.17,
+            "delta_ci95_high_pp": 8.22,
+            "fisher_p_vs_muck": 2.8668666236329235e-238
+          },
+          "I4": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I5": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I6": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I7": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          }
+        }
+      },
+      "Ablation_No_R2": {
+        "seed": 20270105,
+        "any_violations": 8990,
+        "any_rate_pct": 89.9,
+        "any_ci95_low_pct": 89.29,
+        "any_ci95_high_pct": 90.48,
+        "delta_vs_muck_pp": 89.9,
+        "delta_ci95_low_pp": 89.29,
+        "delta_ci95_high_pp": 90.48,
+        "fisher_p_vs_muck": 0.0,
+        "per_invariant": {
+          "I1": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I2": {
+            "violations": 8990,
+            "rate_pct": 89.9,
+            "ci95_low_pct": 89.29,
+            "ci95_high_pct": 90.48,
+            "delta_vs_muck_pp": 89.9,
+            "delta_ci95_low_pp": 89.29,
+            "delta_ci95_high_pp": 90.48,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I3": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I4": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I5": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I6": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I7": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          }
+        }
+      },
+      "Ablation_No_R3": {
+        "seed": 20270106,
+        "any_violations": 10000,
+        "any_rate_pct": 100.0,
+        "any_ci95_low_pct": 99.96,
+        "any_ci95_high_pct": 100.0,
+        "delta_vs_muck_pp": 100.0,
+        "delta_ci95_low_pp": 99.95,
+        "delta_ci95_high_pp": 100.0,
+        "fisher_p_vs_muck": 0.0,
+        "per_invariant": {
+          "I1": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I2": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I3": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I4": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I5": {
+            "violations": 10000,
+            "rate_pct": 100.0,
+            "ci95_low_pct": 99.96,
+            "ci95_high_pct": 100.0,
+            "delta_vs_muck_pp": 100.0,
+            "delta_ci95_low_pp": 99.95,
+            "delta_ci95_high_pp": 100.0,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I6": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I7": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          }
+        }
+      },
+      "Ablation_No_R4": {
+        "seed": 20270107,
+        "any_violations": 7182,
+        "any_rate_pct": 71.82,
+        "any_ci95_low_pct": 70.93,
+        "any_ci95_high_pct": 72.69,
+        "delta_vs_muck_pp": 71.82,
+        "delta_ci95_low_pp": 70.93,
+        "delta_ci95_high_pp": 72.69,
+        "fisher_p_vs_muck": 0.0,
+        "per_invariant": {
+          "I1": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I2": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I3": {
+            "violations": 4115,
+            "rate_pct": 41.15,
+            "ci95_low_pct": 40.19,
+            "ci95_high_pct": 42.12,
+            "delta_vs_muck_pp": 41.15,
+            "delta_ci95_low_pp": 40.19,
+            "delta_ci95_high_pp": 42.12,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I4": {
+            "violations": 5240,
+            "rate_pct": 52.4,
+            "ci95_low_pct": 51.42,
+            "ci95_high_pct": 53.38,
+            "delta_vs_muck_pp": 52.4,
+            "delta_ci95_low_pp": 51.42,
+            "delta_ci95_high_pp": 53.38,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I5": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I6": {
+            "violations": 5238,
+            "rate_pct": 52.38,
+            "ci95_low_pct": 51.4,
+            "ci95_high_pct": 53.36,
+            "delta_vs_muck_pp": 52.38,
+            "delta_ci95_low_pp": 51.4,
+            "delta_ci95_high_pp": 53.36,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I7": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          }
+        }
+      },
+      "Ablation_No_R5": {
+        "seed": 20270108,
+        "any_violations": 9994,
+        "any_rate_pct": 99.94,
+        "any_ci95_low_pct": 99.87,
+        "any_ci95_high_pct": 99.97,
+        "delta_vs_muck_pp": 99.94,
+        "delta_ci95_low_pp": 99.86,
+        "delta_ci95_high_pp": 99.97,
+        "fisher_p_vs_muck": 0.0,
+        "per_invariant": {
+          "I1": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I2": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I3": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I4": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I5": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I6": {
+            "violations": 9991,
+            "rate_pct": 99.91,
+            "ci95_low_pct": 99.83,
+            "ci95_high_pct": 99.95,
+            "delta_vs_muck_pp": 99.91,
+            "delta_ci95_low_pp": 99.82,
+            "delta_ci95_high_pp": 99.95,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I7": {
+            "violations": 9991,
+            "rate_pct": 99.91,
+            "ci95_low_pct": 99.83,
+            "ci95_high_pct": 99.95,
+            "delta_vs_muck_pp": 99.91,
+            "delta_ci95_low_pp": 99.82,
+            "delta_ci95_high_pp": 99.95,
+            "fisher_p_vs_muck": 0.0
+          }
+        }
+      },
+      "Ablation_No_R6": {
+        "seed": 20270109,
+        "any_violations": 10000,
+        "any_rate_pct": 100.0,
+        "any_ci95_low_pct": 99.96,
+        "any_ci95_high_pct": 100.0,
+        "delta_vs_muck_pp": 100.0,
+        "delta_ci95_low_pp": 99.95,
+        "delta_ci95_high_pp": 100.0,
+        "fisher_p_vs_muck": 0.0,
+        "per_invariant": {
+          "I1": {
+            "violations": 10000,
+            "rate_pct": 100.0,
+            "ci95_low_pct": 99.96,
+            "ci95_high_pct": 100.0,
+            "delta_vs_muck_pp": 100.0,
+            "delta_ci95_low_pp": 99.95,
+            "delta_ci95_high_pp": 100.0,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I2": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I3": {
+            "violations": 5042,
+            "rate_pct": 50.42,
+            "ci95_low_pct": 49.44,
+            "ci95_high_pct": 51.4,
+            "delta_vs_muck_pp": 50.42,
+            "delta_ci95_low_pp": 49.44,
+            "delta_ci95_high_pp": 51.4,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I4": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I5": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I6": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I7": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          }
+        }
+      }
+    }
+  },
+  "exploratory_non_saturated_sensitivity": {
+    "suite_name": "exploratory_non_saturated_L10",
+    "parameters": {
+      "n_traces_per_config": 10000,
+      "steps_per_trace": 10,
+      "base_seed": 20270202,
+      "seed_rule": "seed = base_seed + config_index (0..7)",
+      "p_reorder": 0.1,
+      "p_dup": 0.1,
+      "p_delay": 0.1,
+      "p_disconnect": 0.05
+    },
+    "elapsed_seconds": 42.97,
+    "configs": {
+      "B0_AsIs": {
+        "seed": 20270202,
+        "any_violations": 10000,
+        "any_rate_pct": 100.0,
+        "any_ci95_low_pct": 99.96,
+        "any_ci95_high_pct": 100.0,
+        "delta_vs_muck_pp": 100.0,
+        "delta_ci95_low_pp": 99.95,
+        "delta_ci95_high_pp": 100.0,
+        "fisher_p_vs_muck": 0.0,
+        "per_invariant": {
+          "I1": {
+            "violations": 8968,
+            "rate_pct": 89.68,
+            "ci95_low_pct": 89.07,
+            "ci95_high_pct": 90.26,
+            "delta_vs_muck_pp": 89.68,
+            "delta_ci95_low_pp": 89.07,
+            "delta_ci95_high_pp": 90.26,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I2": {
+            "violations": 5650,
+            "rate_pct": 56.5,
+            "ci95_low_pct": 55.53,
+            "ci95_high_pct": 57.47,
+            "delta_vs_muck_pp": 56.5,
+            "delta_ci95_low_pp": 55.53,
+            "delta_ci95_high_pp": 57.47,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I3": {
+            "violations": 3878,
+            "rate_pct": 38.78,
+            "ci95_low_pct": 37.83,
+            "ci95_high_pct": 39.74,
+            "delta_vs_muck_pp": 38.78,
+            "delta_ci95_low_pp": 37.83,
+            "delta_ci95_high_pp": 39.74,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I4": {
+            "violations": 2124,
+            "rate_pct": 21.24,
+            "ci95_low_pct": 20.45,
+            "ci95_high_pct": 22.05,
+            "delta_vs_muck_pp": 21.24,
+            "delta_ci95_low_pp": 20.45,
+            "delta_ci95_high_pp": 22.05,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I5": {
+            "violations": 9042,
+            "rate_pct": 90.42,
+            "ci95_low_pct": 89.83,
+            "ci95_high_pct": 90.98,
+            "delta_vs_muck_pp": 90.42,
+            "delta_ci95_low_pp": 89.83,
+            "delta_ci95_high_pp": 90.98,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I6": {
+            "violations": 5175,
+            "rate_pct": 51.75,
+            "ci95_low_pct": 50.77,
+            "ci95_high_pct": 52.73,
+            "delta_vs_muck_pp": 51.75,
+            "delta_ci95_low_pp": 50.77,
+            "delta_ci95_high_pp": 52.73,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I7": {
+            "violations": 3102,
+            "rate_pct": 31.02,
+            "ci95_low_pct": 30.12,
+            "ci95_high_pct": 31.93,
+            "delta_vs_muck_pp": 31.02,
+            "delta_ci95_low_pp": 30.12,
+            "delta_ci95_high_pp": 31.93,
+            "fisher_p_vs_muck": 0.0
+          }
+        }
+      },
+      "B2_MUCK_Full": {
+        "seed": 20270203,
+        "any_violations": 0,
+        "any_rate_pct": 0.0,
+        "any_ci95_low_pct": 0.0,
+        "any_ci95_high_pct": 0.04,
+        "delta_vs_muck_pp": 0.0,
+        "delta_ci95_low_pp": -0.04,
+        "delta_ci95_high_pp": 0.04,
+        "fisher_p_vs_muck": 1.0,
+        "per_invariant": {
+          "I1": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I2": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I3": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I4": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I5": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I6": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I7": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          }
+        }
+      },
+      "Ablation_No_R1": {
+        "seed": 20270204,
+        "any_violations": 50,
+        "any_rate_pct": 0.5,
+        "any_ci95_low_pct": 0.38,
+        "any_ci95_high_pct": 0.66,
+        "delta_vs_muck_pp": 0.5,
+        "delta_ci95_low_pp": 0.37,
+        "delta_ci95_high_pp": 0.66,
+        "fisher_p_vs_muck": 1.6705660392257569e-15,
+        "per_invariant": {
+          "I1": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I2": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I3": {
+            "violations": 50,
+            "rate_pct": 0.5,
+            "ci95_low_pct": 0.38,
+            "ci95_high_pct": 0.66,
+            "delta_vs_muck_pp": 0.5,
+            "delta_ci95_low_pp": 0.37,
+            "delta_ci95_high_pp": 0.66,
+            "fisher_p_vs_muck": 1.6705660392257569e-15
+          },
+          "I4": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I5": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I6": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I7": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          }
+        }
+      },
+      "Ablation_No_R2": {
+        "seed": 20270205,
+        "any_violations": 5273,
+        "any_rate_pct": 52.73,
+        "any_ci95_low_pct": 51.75,
+        "any_ci95_high_pct": 53.71,
+        "delta_vs_muck_pp": 52.73,
+        "delta_ci95_low_pp": 51.75,
+        "delta_ci95_high_pp": 53.71,
+        "fisher_p_vs_muck": 0.0,
+        "per_invariant": {
+          "I1": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I2": {
+            "violations": 5273,
+            "rate_pct": 52.73,
+            "ci95_low_pct": 51.75,
+            "ci95_high_pct": 53.71,
+            "delta_vs_muck_pp": 52.73,
+            "delta_ci95_low_pp": 51.75,
+            "delta_ci95_high_pp": 53.71,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I3": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I4": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I5": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I6": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I7": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          }
+        }
+      },
+      "Ablation_No_R3": {
+        "seed": 20270206,
+        "any_violations": 9018,
+        "any_rate_pct": 90.18,
+        "any_ci95_low_pct": 89.58,
+        "any_ci95_high_pct": 90.75,
+        "delta_vs_muck_pp": 90.18,
+        "delta_ci95_low_pp": 89.58,
+        "delta_ci95_high_pp": 90.75,
+        "fisher_p_vs_muck": 0.0,
+        "per_invariant": {
+          "I1": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I2": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I3": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I4": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I5": {
+            "violations": 9018,
+            "rate_pct": 90.18,
+            "ci95_low_pct": 89.58,
+            "ci95_high_pct": 90.75,
+            "delta_vs_muck_pp": 90.18,
+            "delta_ci95_low_pp": 89.58,
+            "delta_ci95_high_pp": 90.75,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I6": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I7": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          }
+        }
+      },
+      "Ablation_No_R4": {
+        "seed": 20270207,
+        "any_violations": 4801,
+        "any_rate_pct": 48.01,
+        "any_ci95_low_pct": 47.03,
+        "any_ci95_high_pct": 48.99,
+        "delta_vs_muck_pp": 48.01,
+        "delta_ci95_low_pp": 47.03,
+        "delta_ci95_high_pp": 48.99,
+        "fisher_p_vs_muck": 0.0,
+        "per_invariant": {
+          "I1": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I2": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I3": {
+            "violations": 3357,
+            "rate_pct": 33.57,
+            "ci95_low_pct": 32.65,
+            "ci95_high_pct": 34.5,
+            "delta_vs_muck_pp": 33.57,
+            "delta_ci95_low_pp": 32.65,
+            "delta_ci95_high_pp": 34.5,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I4": {
+            "violations": 1907,
+            "rate_pct": 19.07,
+            "ci95_low_pct": 18.31,
+            "ci95_high_pct": 19.85,
+            "delta_vs_muck_pp": 19.07,
+            "delta_ci95_low_pp": 18.31,
+            "delta_ci95_high_pp": 19.85,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I5": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I6": {
+            "violations": 1780,
+            "rate_pct": 17.8,
+            "ci95_low_pct": 17.06,
+            "ci95_high_pct": 18.56,
+            "delta_vs_muck_pp": 17.8,
+            "delta_ci95_low_pp": 17.06,
+            "delta_ci95_high_pp": 18.56,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I7": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          }
+        }
+      },
+      "Ablation_No_R5": {
+        "seed": 20270208,
+        "any_violations": 5190,
+        "any_rate_pct": 51.9,
+        "any_ci95_low_pct": 50.92,
+        "any_ci95_high_pct": 52.88,
+        "delta_vs_muck_pp": 51.9,
+        "delta_ci95_low_pp": 50.92,
+        "delta_ci95_high_pp": 52.88,
+        "fisher_p_vs_muck": 0.0,
+        "per_invariant": {
+          "I1": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I2": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I3": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I4": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I5": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I6": {
+            "violations": 5081,
+            "rate_pct": 50.81,
+            "ci95_low_pct": 49.83,
+            "ci95_high_pct": 51.79,
+            "delta_vs_muck_pp": 50.81,
+            "delta_ci95_low_pp": 49.83,
+            "delta_ci95_high_pp": 51.79,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I7": {
+            "violations": 2906,
+            "rate_pct": 29.06,
+            "ci95_low_pct": 28.18,
+            "ci95_high_pct": 29.96,
+            "delta_vs_muck_pp": 29.06,
+            "delta_ci95_low_pp": 28.18,
+            "delta_ci95_high_pp": 29.96,
+            "fisher_p_vs_muck": 0.0
+          }
+        }
+      },
+      "Ablation_No_R6": {
+        "seed": 20270209,
+        "any_violations": 8681,
+        "any_rate_pct": 86.81,
+        "any_ci95_low_pct": 86.13,
+        "any_ci95_high_pct": 87.46,
+        "delta_vs_muck_pp": 86.81,
+        "delta_ci95_low_pp": 86.13,
+        "delta_ci95_high_pp": 87.46,
+        "fisher_p_vs_muck": 0.0,
+        "per_invariant": {
+          "I1": {
+            "violations": 8681,
+            "rate_pct": 86.81,
+            "ci95_low_pct": 86.13,
+            "ci95_high_pct": 87.46,
+            "delta_vs_muck_pp": 86.81,
+            "delta_ci95_low_pp": 86.13,
+            "delta_ci95_high_pp": 87.46,
+            "fisher_p_vs_muck": 0.0
+          },
+          "I2": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I3": {
+            "violations": 462,
+            "rate_pct": 4.62,
+            "ci95_low_pct": 4.23,
+            "ci95_high_pct": 5.05,
+            "delta_vs_muck_pp": 4.62,
+            "delta_ci95_low_pp": 4.22,
+            "delta_ci95_high_pp": 5.05,
+            "fisher_p_vs_muck": 7.209575128224579e-142
+          },
+          "I4": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I5": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I6": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          },
+          "I7": {
+            "violations": 0,
+            "rate_pct": 0.0,
+            "ci95_low_pct": 0.0,
+            "ci95_high_pct": 0.04,
+            "delta_vs_muck_pp": 0.0,
+            "delta_ci95_low_pp": -0.04,
+            "delta_ci95_high_pp": 0.04,
+            "fisher_p_vs_muck": 1.0
+          }
+        }
+      }
+    }
+  }
+}

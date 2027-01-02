@@ -1,0 +1,1000 @@
+{
+  "evidence_tag": "[形式模型穷举检查]",
+  "note": "Explicit-state BFS exploration (including out-of-order and duplicate FIFO packet delivery) strictly isomorphic to models/AsIsTerminal.tla and models/UnifiedKernel.tla (Java/TLC runtime not installed in current test environment). All configurations share identical environment/network fault generators; rules R1-R6 only determine protocol handling.",
+  "domain_bounds": {
+    "accounts": [
+      "A1",
+      "A2"
+    ],
+    "symbols": [
+      "S1",
+      "S2"
+    ],
+    "max_orders": 2,
+    "max_sym_epoch": 2,
+    "max_acct_epoch": 1,
+    "max_disconnect_cycles": 1,
+    "max_queue": 3,
+    "include_duplicate_delivery": true,
+    "bfs_state_cap": 500000
+  },
+  "results": {
+    "B0_AsIs": {
+      "config": "B0_AsIs",
+      "rules_enabled": [],
+      "states_explored": 500000,
+      "transitions_explored": 4143220,
+      "exhaustively_complete": false,
+      "max_complete_depth": 11,
+      "elapsed_seconds": 29.5011,
+      "violated_invariants": [
+        "I1",
+        "I2",
+        "I3",
+        "I4",
+        "I5",
+        "I6",
+        "I7"
+      ],
+      "violated_count": 7,
+      "violation_state_counts": {
+        "I1": 461546,
+        "I2": 196042,
+        "I3": 266514,
+        "I4": 127333,
+        "I5": 229707,
+        "I6": 217345,
+        "I7": 127456
+      },
+      "shortest_counterexamples": {
+        "I5": {
+          "depth": 1,
+          "trace": [
+            "NonAtomicReplaceFail_SilentOrphan"
+          ],
+          "violating_state_summary": {
+            "active_acct": "A1",
+            "acct_epoch": 0,
+            "view_acct": "A1",
+            "table_acct": "A1",
+            "table_mixed": false,
+            "ticket_acct": "A1",
+            "connected": true,
+            "reconciling": false,
+            "remote_drift": false,
+            "stale_delta_applied": false,
+            "group_sym": "S1",
+            "sym_epoch": 0,
+            "dom_sym": "S1",
+            "ticket_sym": "S1",
+            "stale_order_accepted": false,
+            "ord1_price": 100,
+            "ord1_filled": 0,
+            "ord1_regressed": false,
+            "ord1_status": "orphan_unalerted",
+            "drag_pending": false,
+            "lease_active": false,
+            "chart_ord1_price": 100,
+            "strat_opened": false,
+            "engine_pos": 0,
+            "ledger_pos": 0,
+            "seen_execs": [],
+            "reconcile_adj": 0,
+            "ledger_causal_linked": false,
+            "rationale_indexed": false,
+            "replay_clicked": false,
+            "replay_time_ok": false,
+            "replay_rationale_ok": false,
+            "queue_len": 0
+          }
+        },
+        "I1": {
+          "depth": 1,
+          "trace": [
+            "SwitchViewAccountOnly(A2)"
+          ],
+          "violating_state_summary": {
+            "active_acct": "A1",
+            "acct_epoch": 0,
+            "view_acct": "A2",
+            "table_acct": "A1",
+            "table_mixed": false,
+            "ticket_acct": "A1",
+            "connected": true,
+            "reconciling": false,
+            "remote_drift": false,
+            "stale_delta_applied": false,
+            "group_sym": "S1",
+            "sym_epoch": 0,
+            "dom_sym": "S1",
+            "ticket_sym": "S1",
+            "stale_order_accepted": false,
+            "ord1_price": 100,
+            "ord1_filled": 0,
+            "ord1_regressed": false,
+            "ord1_status": "working",
+            "drag_pending": false,
+            "lease_active": false,
+            "chart_ord1_price": 100,
+            "strat_opened": false,
+            "engine_pos": 0,
+            "ledger_pos": 0,
+            "seen_execs": [],
+            "reconcile_adj": 0,
+            "ledger_causal_linked": false,
+            "rationale_indexed": false,
+            "replay_clicked": false,
+            "replay_time_ok": false,
+            "replay_rationale_ok": false,
+            "queue_len": 1
+          }
+        },
+        "I2": {
+          "depth": 2,
+          "trace": [
+            "SwitchGroupSymbol(S2,ep=1)",
+            "SubmitOrder_AcceptedStale(sym=S1!=grp:S2,acct=A1!=act:A1)"
+          ],
+          "violating_state_summary": {
+            "active_acct": "A1",
+            "acct_epoch": 0,
+            "view_acct": "A1",
+            "table_acct": "A1",
+            "table_mixed": false,
+            "ticket_acct": "A1",
+            "connected": true,
+            "reconciling": false,
+            "remote_drift": false,
+            "stale_delta_applied": false,
+            "group_sym": "S2",
+            "sym_epoch": 1,
+            "dom_sym": "S1",
+            "ticket_sym": "S1",
+            "stale_order_accepted": true,
+            "ord1_price": 100,
+            "ord1_filled": 0,
+            "ord1_regressed": false,
+            "ord1_status": "working",
+            "drag_pending": false,
+            "lease_active": false,
+            "chart_ord1_price": 100,
+            "strat_opened": false,
+            "engine_pos": 0,
+            "ledger_pos": 0,
+            "seen_execs": [],
+            "reconcile_adj": 0,
+            "ledger_causal_linked": false,
+            "rationale_indexed": false,
+            "replay_clicked": false,
+            "replay_time_ok": false,
+            "replay_rationale_ok": false,
+            "queue_len": 1
+          }
+        },
+        "I3": {
+          "depth": 2,
+          "trace": [
+            "Order1PartialFill(filledQty=1)",
+            "Deliver_FILL_STALE_Regress(0)"
+          ],
+          "violating_state_summary": {
+            "active_acct": "A1",
+            "acct_epoch": 0,
+            "view_acct": "A1",
+            "table_acct": "A1",
+            "table_mixed": false,
+            "ticket_acct": "A1",
+            "connected": true,
+            "reconciling": false,
+            "remote_drift": false,
+            "stale_delta_applied": false,
+            "group_sym": "S1",
+            "sym_epoch": 0,
+            "dom_sym": "S1",
+            "ticket_sym": "S1",
+            "stale_order_accepted": false,
+            "ord1_price": 100,
+            "ord1_filled": 0,
+            "ord1_regressed": true,
+            "ord1_status": "working",
+            "drag_pending": false,
+            "lease_active": false,
+            "chart_ord1_price": 100,
+            "strat_opened": false,
+            "engine_pos": 0,
+            "ledger_pos": 0,
+            "seen_execs": [],
+            "reconcile_adj": 0,
+            "ledger_causal_linked": false,
+            "rationale_indexed": false,
+            "replay_clicked": false,
+            "replay_time_ok": false,
+            "replay_rationale_ok": false,
+            "queue_len": 0
+          }
+        },
+        "I6": {
+          "depth": 2,
+          "trace": [
+            "StrategySignalOpen(E1,causal=False)",
+            "Deliver_ENG_SYNC(E1,causal=False)"
+          ],
+          "violating_state_summary": {
+            "active_acct": "A1",
+            "acct_epoch": 0,
+            "view_acct": "A1",
+            "table_acct": "A1",
+            "table_mixed": false,
+            "ticket_acct": "A1",
+            "connected": true,
+            "reconciling": false,
+            "remote_drift": false,
+            "stale_delta_applied": false,
+            "group_sym": "S1",
+            "sym_epoch": 0,
+            "dom_sym": "S1",
+            "ticket_sym": "S1",
+            "stale_order_accepted": false,
+            "ord1_price": 100,
+            "ord1_filled": 0,
+            "ord1_regressed": false,
+            "ord1_status": "working",
+            "drag_pending": false,
+            "lease_active": false,
+            "chart_ord1_price": 100,
+            "strat_opened": true,
+            "engine_pos": 1,
+            "ledger_pos": 1,
+            "seen_execs": [
+              "exec:E1"
+            ],
+            "reconcile_adj": 0,
+            "ledger_causal_linked": false,
+            "rationale_indexed": false,
+            "replay_clicked": false,
+            "replay_time_ok": false,
+            "replay_rationale_ok": false,
+            "queue_len": 1
+          }
+        },
+        "I7": {
+          "depth": 3,
+          "trace": [
+            "StrategySignalOpen(E1,causal=False)",
+            "Deliver_ENG_SYNC(E1,causal=False)",
+            "ClickHistoricalFill_SymbolOnlyNoRationale"
+          ],
+          "violating_state_summary": {
+            "active_acct": "A1",
+            "acct_epoch": 0,
+            "view_acct": "A1",
+            "table_acct": "A1",
+            "table_mixed": false,
+            "ticket_acct": "A1",
+            "connected": true,
+            "reconciling": false,
+            "remote_drift": false,
+            "stale_delta_applied": false,
+            "group_sym": "S1",
+            "sym_epoch": 0,
+            "dom_sym": "S1",
+            "ticket_sym": "S1",
+            "stale_order_accepted": false,
+            "ord1_price": 100,
+            "ord1_filled": 0,
+            "ord1_regressed": false,
+            "ord1_status": "working",
+            "drag_pending": false,
+            "lease_active": false,
+            "chart_ord1_price": 100,
+            "strat_opened": true,
+            "engine_pos": 1,
+            "ledger_pos": 1,
+            "seen_execs": [
+              "exec:E1"
+            ],
+            "reconcile_adj": 0,
+            "ledger_causal_linked": false,
+            "rationale_indexed": false,
+            "replay_clicked": true,
+            "replay_time_ok": false,
+            "replay_rationale_ok": false,
+            "queue_len": 1
+          }
+        },
+        "I4": {
+          "depth": 3,
+          "trace": [
+            "StrategySignalOpen(E1,causal=False)",
+            "EngineRealign_SyntheticExecId(reconcile:1)",
+            "Deliver_ENG_SYNC(E1,causal=False)"
+          ],
+          "violating_state_summary": {
+            "active_acct": "A1",
+            "acct_epoch": 0,
+            "view_acct": "A1",
+            "table_acct": "A1",
+            "table_mixed": false,
+            "ticket_acct": "A1",
+            "connected": true,
+            "reconciling": false,
+            "remote_drift": false,
+            "stale_delta_applied": false,
+            "group_sym": "S1",
+            "sym_epoch": 0,
+            "dom_sym": "S1",
+            "ticket_sym": "S1",
+            "stale_order_accepted": false,
+            "ord1_price": 100,
+            "ord1_filled": 0,
+            "ord1_regressed": false,
+            "ord1_status": "working",
+            "drag_pending": false,
+            "lease_active": false,
+            "chart_ord1_price": 100,
+            "strat_opened": true,
+            "engine_pos": 1,
+            "ledger_pos": 2,
+            "seen_execs": [
+              "exec:E1",
+              "reconcile:1"
+            ],
+            "reconcile_adj": 0,
+            "ledger_causal_linked": false,
+            "rationale_indexed": false,
+            "replay_clicked": false,
+            "replay_time_ok": false,
+            "replay_rationale_ok": false,
+            "queue_len": 1
+          }
+        }
+      }
+    },
+    "B2_MUCK_Full": {
+      "config": "B2_MUCK_Full",
+      "rules_enabled": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6"
+      ],
+      "states_explored": 197724,
+      "transitions_explored": 1602950,
+      "exhaustively_complete": true,
+      "max_complete_depth": 20,
+      "elapsed_seconds": 10.2462,
+      "violated_invariants": [],
+      "violated_count": 0,
+      "violation_state_counts": {
+        "I1": 0,
+        "I2": 0,
+        "I3": 0,
+        "I4": 0,
+        "I5": 0,
+        "I6": 0,
+        "I7": 0
+      },
+      "shortest_counterexamples": {}
+    },
+    "Ablation_No_R1": {
+      "config": "Ablation_No_R1",
+      "rules_enabled": [
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6"
+      ],
+      "states_explored": 237088,
+      "transitions_explored": 1924720,
+      "exhaustively_complete": true,
+      "max_complete_depth": 20,
+      "elapsed_seconds": 16.7198,
+      "violated_invariants": [
+        "I3"
+      ],
+      "violated_count": 1,
+      "violation_state_counts": {
+        "I1": 0,
+        "I2": 0,
+        "I3": 27172,
+        "I4": 0,
+        "I5": 0,
+        "I6": 0,
+        "I7": 0
+      },
+      "shortest_counterexamples": {
+        "I3": {
+          "depth": 4,
+          "trace": [
+            "SwitchGroupSymbol(S2,ep=1)",
+            "SwitchGroupSymbol(S1,ep=2)",
+            "Deliver_SYM_NoEpoch(S1,ep=2)",
+            "Deliver_SYM_NoEpoch(S2,ep=1)"
+          ],
+          "violating_state_summary": {
+            "active_acct": "A1",
+            "acct_epoch": 0,
+            "view_acct": "A1",
+            "table_acct": "A1",
+            "table_mixed": false,
+            "ticket_acct": "A1",
+            "connected": true,
+            "reconciling": false,
+            "remote_drift": false,
+            "stale_delta_applied": false,
+            "group_sym": "S1",
+            "sym_epoch": 2,
+            "dom_sym": "S2",
+            "ticket_sym": "S2",
+            "stale_order_accepted": false,
+            "ord1_price": 100,
+            "ord1_filled": 0,
+            "ord1_regressed": false,
+            "ord1_status": "working",
+            "drag_pending": false,
+            "lease_active": false,
+            "chart_ord1_price": 100,
+            "strat_opened": false,
+            "engine_pos": 0,
+            "ledger_pos": 0,
+            "seen_execs": [],
+            "reconcile_adj": 0,
+            "ledger_causal_linked": false,
+            "rationale_indexed": false,
+            "replay_clicked": false,
+            "replay_time_ok": false,
+            "replay_rationale_ok": false,
+            "queue_len": 0
+          }
+        }
+      }
+    },
+    "Ablation_No_R2": {
+      "config": "Ablation_No_R2",
+      "rules_enabled": [
+        "R1",
+        "R3",
+        "R4",
+        "R5",
+        "R6"
+      ],
+      "states_explored": 392846,
+      "transitions_explored": 3076307,
+      "exhaustively_complete": true,
+      "max_complete_depth": 21,
+      "elapsed_seconds": 22.2212,
+      "violated_invariants": [
+        "I2"
+      ],
+      "violated_count": 1,
+      "violation_state_counts": {
+        "I1": 0,
+        "I2": 195122,
+        "I3": 0,
+        "I4": 0,
+        "I5": 0,
+        "I6": 0,
+        "I7": 0
+      },
+      "shortest_counterexamples": {
+        "I2": {
+          "depth": 2,
+          "trace": [
+            "SwitchGroupSymbol(S2,ep=1)",
+            "SubmitOrder_AcceptedStale(sym=S1!=grp:S2,acct=A1!=act:A1)"
+          ],
+          "violating_state_summary": {
+            "active_acct": "A1",
+            "acct_epoch": 0,
+            "view_acct": "A1",
+            "table_acct": "A1",
+            "table_mixed": false,
+            "ticket_acct": "A1",
+            "connected": true,
+            "reconciling": false,
+            "remote_drift": false,
+            "stale_delta_applied": false,
+            "group_sym": "S2",
+            "sym_epoch": 1,
+            "dom_sym": "S1",
+            "ticket_sym": "S1",
+            "stale_order_accepted": true,
+            "ord1_price": 100,
+            "ord1_filled": 0,
+            "ord1_regressed": false,
+            "ord1_status": "working",
+            "drag_pending": false,
+            "lease_active": false,
+            "chart_ord1_price": 100,
+            "strat_opened": false,
+            "engine_pos": 0,
+            "ledger_pos": 0,
+            "seen_execs": [],
+            "reconcile_adj": 0,
+            "ledger_causal_linked": false,
+            "rationale_indexed": false,
+            "replay_clicked": false,
+            "replay_time_ok": false,
+            "replay_rationale_ok": false,
+            "queue_len": 1
+          }
+        }
+      }
+    },
+    "Ablation_No_R3": {
+      "config": "Ablation_No_R3",
+      "rules_enabled": [
+        "R1",
+        "R2",
+        "R4",
+        "R5",
+        "R6"
+      ],
+      "states_explored": 192600,
+      "transitions_explored": 1566370,
+      "exhaustively_complete": true,
+      "max_complete_depth": 20,
+      "elapsed_seconds": 10.7764,
+      "violated_invariants": [
+        "I5"
+      ],
+      "violated_count": 1,
+      "violation_state_counts": {
+        "I1": 0,
+        "I2": 0,
+        "I3": 0,
+        "I4": 0,
+        "I5": 106284,
+        "I6": 0,
+        "I7": 0
+      },
+      "shortest_counterexamples": {
+        "I5": {
+          "depth": 1,
+          "trace": [
+            "NonAtomicReplaceFail_SilentOrphan"
+          ],
+          "violating_state_summary": {
+            "active_acct": "A1",
+            "acct_epoch": 0,
+            "view_acct": "A1",
+            "table_acct": "A1",
+            "table_mixed": false,
+            "ticket_acct": "A1",
+            "connected": true,
+            "reconciling": false,
+            "remote_drift": false,
+            "stale_delta_applied": false,
+            "group_sym": "S1",
+            "sym_epoch": 0,
+            "dom_sym": "S1",
+            "ticket_sym": "S1",
+            "stale_order_accepted": false,
+            "ord1_price": 100,
+            "ord1_filled": 0,
+            "ord1_regressed": false,
+            "ord1_status": "orphan_unalerted",
+            "drag_pending": false,
+            "lease_active": false,
+            "chart_ord1_price": 100,
+            "strat_opened": false,
+            "engine_pos": 0,
+            "ledger_pos": 0,
+            "seen_execs": [],
+            "reconcile_adj": 0,
+            "ledger_causal_linked": false,
+            "rationale_indexed": false,
+            "replay_clicked": false,
+            "replay_time_ok": false,
+            "replay_rationale_ok": false,
+            "queue_len": 0
+          }
+        }
+      }
+    },
+    "Ablation_No_R4": {
+      "config": "Ablation_No_R4",
+      "rules_enabled": [
+        "R1",
+        "R2",
+        "R3",
+        "R5",
+        "R6"
+      ],
+      "states_explored": 500000,
+      "transitions_explored": 4148417,
+      "exhaustively_complete": false,
+      "max_complete_depth": 16,
+      "elapsed_seconds": 36.7843,
+      "violated_invariants": [
+        "I3",
+        "I4",
+        "I6"
+      ],
+      "violated_count": 3,
+      "violation_state_counts": {
+        "I1": 0,
+        "I2": 0,
+        "I3": 287515,
+        "I4": 202249,
+        "I5": 0,
+        "I6": 146232,
+        "I7": 0
+      },
+      "shortest_counterexamples": {
+        "I3": {
+          "depth": 2,
+          "trace": [
+            "Order1PartialFill(filledQty=1)",
+            "Deliver_FILL_STALE_Regress(0)"
+          ],
+          "violating_state_summary": {
+            "active_acct": "A1",
+            "acct_epoch": 0,
+            "view_acct": "A1",
+            "table_acct": "A1",
+            "table_mixed": false,
+            "ticket_acct": "A1",
+            "connected": true,
+            "reconciling": false,
+            "remote_drift": false,
+            "stale_delta_applied": false,
+            "group_sym": "S1",
+            "sym_epoch": 0,
+            "dom_sym": "S1",
+            "ticket_sym": "S1",
+            "stale_order_accepted": false,
+            "ord1_price": 100,
+            "ord1_filled": 0,
+            "ord1_regressed": true,
+            "ord1_status": "working",
+            "drag_pending": false,
+            "lease_active": false,
+            "chart_ord1_price": 100,
+            "strat_opened": false,
+            "engine_pos": 0,
+            "ledger_pos": 0,
+            "seen_execs": [],
+            "reconcile_adj": 0,
+            "ledger_causal_linked": false,
+            "rationale_indexed": false,
+            "replay_clicked": false,
+            "replay_time_ok": false,
+            "replay_rationale_ok": false,
+            "queue_len": 0
+          }
+        },
+        "I4": {
+          "depth": 3,
+          "trace": [
+            "StrategySignalOpen(E1,causal=True)",
+            "EngineRealign_SyntheticExecId(reconcile:1)",
+            "Deliver_ENG_SYNC(E1,causal=True)"
+          ],
+          "violating_state_summary": {
+            "active_acct": "A1",
+            "acct_epoch": 0,
+            "view_acct": "A1",
+            "table_acct": "A1",
+            "table_mixed": false,
+            "ticket_acct": "A1",
+            "connected": true,
+            "reconciling": false,
+            "remote_drift": false,
+            "stale_delta_applied": false,
+            "group_sym": "S1",
+            "sym_epoch": 0,
+            "dom_sym": "S1",
+            "ticket_sym": "S1",
+            "stale_order_accepted": false,
+            "ord1_price": 100,
+            "ord1_filled": 0,
+            "ord1_regressed": false,
+            "ord1_status": "working",
+            "drag_pending": false,
+            "lease_active": false,
+            "chart_ord1_price": 100,
+            "strat_opened": true,
+            "engine_pos": 1,
+            "ledger_pos": 2,
+            "seen_execs": [
+              "exec:E1",
+              "reconcile:1"
+            ],
+            "reconcile_adj": 0,
+            "ledger_causal_linked": true,
+            "rationale_indexed": true,
+            "replay_clicked": false,
+            "replay_time_ok": false,
+            "replay_rationale_ok": false,
+            "queue_len": 1
+          }
+        },
+        "I6": {
+          "depth": 3,
+          "trace": [
+            "StrategySignalOpen(E1,causal=True)",
+            "EngineRealign_SyntheticExecId(reconcile:1)",
+            "Deliver_ENG_SYNC(E1,causal=True)"
+          ],
+          "violating_state_summary": {
+            "active_acct": "A1",
+            "acct_epoch": 0,
+            "view_acct": "A1",
+            "table_acct": "A1",
+            "table_mixed": false,
+            "ticket_acct": "A1",
+            "connected": true,
+            "reconciling": false,
+            "remote_drift": false,
+            "stale_delta_applied": false,
+            "group_sym": "S1",
+            "sym_epoch": 0,
+            "dom_sym": "S1",
+            "ticket_sym": "S1",
+            "stale_order_accepted": false,
+            "ord1_price": 100,
+            "ord1_filled": 0,
+            "ord1_regressed": false,
+            "ord1_status": "working",
+            "drag_pending": false,
+            "lease_active": false,
+            "chart_ord1_price": 100,
+            "strat_opened": true,
+            "engine_pos": 1,
+            "ledger_pos": 2,
+            "seen_execs": [
+              "exec:E1",
+              "reconcile:1"
+            ],
+            "reconcile_adj": 0,
+            "ledger_causal_linked": true,
+            "rationale_indexed": true,
+            "replay_clicked": false,
+            "replay_time_ok": false,
+            "replay_rationale_ok": false,
+            "queue_len": 1
+          }
+        }
+      }
+    },
+    "Ablation_No_R5": {
+      "config": "Ablation_No_R5",
+      "rules_enabled": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R6"
+      ],
+      "states_explored": 197724,
+      "transitions_explored": 1602950,
+      "exhaustively_complete": true,
+      "max_complete_depth": 20,
+      "elapsed_seconds": 14.4633,
+      "violated_invariants": [
+        "I6",
+        "I7"
+      ],
+      "violated_count": 2,
+      "violation_state_counts": {
+        "I1": 0,
+        "I2": 0,
+        "I3": 0,
+        "I4": 0,
+        "I5": 0,
+        "I6": 109096,
+        "I7": 76316
+      },
+      "shortest_counterexamples": {
+        "I6": {
+          "depth": 2,
+          "trace": [
+            "StrategySignalOpen(E1,causal=False)",
+            "Deliver_ENG_SYNC(E1,causal=False)"
+          ],
+          "violating_state_summary": {
+            "active_acct": "A1",
+            "acct_epoch": 0,
+            "view_acct": "A1",
+            "table_acct": "A1",
+            "table_mixed": false,
+            "ticket_acct": "A1",
+            "connected": true,
+            "reconciling": false,
+            "remote_drift": false,
+            "stale_delta_applied": false,
+            "group_sym": "S1",
+            "sym_epoch": 0,
+            "dom_sym": "S1",
+            "ticket_sym": "S1",
+            "stale_order_accepted": false,
+            "ord1_price": 100,
+            "ord1_filled": 0,
+            "ord1_regressed": false,
+            "ord1_status": "working",
+            "drag_pending": false,
+            "lease_active": false,
+            "chart_ord1_price": 100,
+            "strat_opened": true,
+            "engine_pos": 1,
+            "ledger_pos": 1,
+            "seen_execs": [
+              "exec:E1"
+            ],
+            "reconcile_adj": 0,
+            "ledger_causal_linked": false,
+            "rationale_indexed": false,
+            "replay_clicked": false,
+            "replay_time_ok": false,
+            "replay_rationale_ok": false,
+            "queue_len": 1
+          }
+        },
+        "I7": {
+          "depth": 3,
+          "trace": [
+            "StrategySignalOpen(E1,causal=False)",
+            "Deliver_ENG_SYNC(E1,causal=False)",
+            "ClickHistoricalFill_SymbolOnlyNoRationale"
+          ],
+          "violating_state_summary": {
+            "active_acct": "A1",
+            "acct_epoch": 0,
+            "view_acct": "A1",
+            "table_acct": "A1",
+            "table_mixed": false,
+            "ticket_acct": "A1",
+            "connected": true,
+            "reconciling": false,
+            "remote_drift": false,
+            "stale_delta_applied": false,
+            "group_sym": "S1",
+            "sym_epoch": 0,
+            "dom_sym": "S1",
+            "ticket_sym": "S1",
+            "stale_order_accepted": false,
+            "ord1_price": 100,
+            "ord1_filled": 0,
+            "ord1_regressed": false,
+            "ord1_status": "working",
+            "drag_pending": false,
+            "lease_active": false,
+            "chart_ord1_price": 100,
+            "strat_opened": true,
+            "engine_pos": 1,
+            "ledger_pos": 1,
+            "seen_execs": [
+              "exec:E1"
+            ],
+            "reconcile_adj": 0,
+            "ledger_causal_linked": false,
+            "rationale_indexed": false,
+            "replay_clicked": true,
+            "replay_time_ok": false,
+            "replay_rationale_ok": false,
+            "queue_len": 1
+          }
+        }
+      }
+    },
+    "Ablation_No_R6": {
+      "config": "Ablation_No_R6",
+      "rules_enabled": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5"
+      ],
+      "states_explored": 300766,
+      "transitions_explored": 2471589,
+      "exhaustively_complete": true,
+      "max_complete_depth": 20,
+      "elapsed_seconds": 25.5549,
+      "violated_invariants": [
+        "I1",
+        "I3"
+      ],
+      "violated_count": 2,
+      "violation_state_counts": {
+        "I1": 293216,
+        "I2": 0,
+        "I3": 69948,
+        "I4": 0,
+        "I5": 0,
+        "I6": 0,
+        "I7": 0
+      },
+      "shortest_counterexamples": {
+        "I1": {
+          "depth": 1,
+          "trace": [
+            "SwitchViewAccountOnly(A2)"
+          ],
+          "violating_state_summary": {
+            "active_acct": "A1",
+            "acct_epoch": 0,
+            "view_acct": "A2",
+            "table_acct": "A1",
+            "table_mixed": false,
+            "ticket_acct": "A1",
+            "connected": true,
+            "reconciling": false,
+            "remote_drift": false,
+            "stale_delta_applied": false,
+            "group_sym": "S1",
+            "sym_epoch": 0,
+            "dom_sym": "S1",
+            "ticket_sym": "S1",
+            "stale_order_accepted": false,
+            "ord1_price": 100,
+            "ord1_filled": 0,
+            "ord1_regressed": false,
+            "ord1_status": "working",
+            "drag_pending": false,
+            "lease_active": false,
+            "chart_ord1_price": 100,
+            "strat_opened": false,
+            "engine_pos": 0,
+            "ledger_pos": 0,
+            "seen_execs": [],
+            "reconcile_adj": 0,
+            "ledger_causal_linked": false,
+            "rationale_indexed": false,
+            "replay_clicked": false,
+            "replay_time_ok": false,
+            "replay_rationale_ok": false,
+            "queue_len": 1
+          }
+        },
+        "I3": {
+          "depth": 3,
+          "trace": [
+            "EnvDisconnect_SilentFailover(A2)",
+            "EnvRemoteDriftWhileDisconnected",
+            "EnvReconnect_NoSnapshotBarrier"
+          ],
+          "violating_state_summary": {
+            "active_acct": "A1",
+            "acct_epoch": 0,
+            "view_acct": "A1",
+            "table_acct": "A1",
+            "table_mixed": false,
+            "ticket_acct": "A2",
+            "connected": true,
+            "reconciling": false,
+            "remote_drift": true,
+            "stale_delta_applied": false,
+            "group_sym": "S1",
+            "sym_epoch": 0,
+            "dom_sym": "S1",
+            "ticket_sym": "S1",
+            "stale_order_accepted": false,
+            "ord1_price": 100,
+            "ord1_filled": 0,
+            "ord1_regressed": false,
+            "ord1_status": "working",
+            "drag_pending": false,
+            "lease_active": false,
+            "chart_ord1_price": 100,
+            "strat_opened": false,
+            "engine_pos": 0,
+            "ledger_pos": 0,
+            "seen_execs": [],
+            "reconcile_adj": 0,
+            "ledger_causal_linked": false,
+            "rationale_indexed": false,
+            "replay_clicked": false,
+            "replay_time_ok": false,
+            "replay_rationale_ok": false,
+            "queue_len": 1
+          }
+        }
+      }
+    }
+  }
+}
