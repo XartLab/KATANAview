@@ -34,13 +34,13 @@ void main() {
   gl_Position = vec4(p, 0.0, 1.0);
 }`
 
-/** 先把格子插成一张细的高度图：r 高矮，g 净盈亏（按尺归一），b 算出来没有。 */
+/** 先把格子插成一张细的高度图：r 高矮，g 净盈亏（按尺归一），b 有成交没有，a 是不是空格（0 笔或跑不出）。 */
 export const FIELD_FS = `${HEAD}
 in vec2 uv;
 uniform sampler2D land;
 uniform ivec2 size;
 out vec4 color;
-vec3 at(ivec2 p) { return texelFetch(land, clamp(p, ivec2(0), size - 1), 0).rgb; }
+vec4 at(ivec2 p) { return texelFetch(land, clamp(p, ivec2(0), size - 1), 0); }
 float cubic(float a, float b, float c, float d, float t) {
   return b + 0.5 * t * (c - a + t * (2.0 * a - 5.0 * b + 4.0 * c - d + t * (3.0 * (b - c) + d - a)));
 }
@@ -50,16 +50,18 @@ void main() {
   vec2 f = cell - vec2(i);
   vec2 rows[4];
   for (int r = 0; r < 4; r++) {
-    vec3 a = at(i + ivec2(-1, r - 1)); vec3 b = at(i + ivec2(0, r - 1));
-    vec3 c = at(i + ivec2(1, r - 1)); vec3 d = at(i + ivec2(2, r - 1));
+    vec4 a = at(i + ivec2(-1, r - 1)); vec4 b = at(i + ivec2(0, r - 1));
+    vec4 c = at(i + ivec2(1, r - 1)); vec4 d = at(i + ivec2(2, r - 1));
     rows[r] = vec2(cubic(a.r, b.r, c.r, d.r, f.x), cubic(a.g, b.g, c.g, d.g, f.x));
   }
-  vec3 a = at(i); vec3 b = at(i + ivec2(1, 0)); vec3 c = at(i + ivec2(0, 1)); vec3 d = at(i + ivec2(1, 1));
+  vec4 a = at(i); vec4 b = at(i + ivec2(1, 0)); vec4 c = at(i + ivec2(0, 1)); vec4 d = at(i + ivec2(1, 1));
   vec2 low = min(min(a.rg, b.rg), min(c.rg, d.rg));
   vec2 high = max(max(a.rg, b.rg), max(c.rg, d.rg));
   float h = clamp(cubic(rows[0].x, rows[1].x, rows[2].x, rows[3].x, f.y), low.x, high.x);
   float v = clamp(cubic(rows[0].y, rows[1].y, rows[2].y, rows[3].y, f.y), low.y, high.y);
-  color = vec4(h, v, mix(mix(a.b, b.b, f.x), mix(c.b, d.b, f.x), f.y), 1.0);
+  float traded = mix(mix(a.b, b.b, f.x), mix(c.b, d.b, f.x), f.y);
+  float empty = mix(mix(a.a, b.a, f.x), mix(c.a, d.a, f.x), f.y);
+  color = vec4(h, v, traded, empty);
 }`
 
 const FIELD = `
@@ -97,7 +99,7 @@ void main() {
   gl_Position = seen(world);
 }`
 
-/** 山体。裙边只是让山沉下去，线跟着高度走，不冒充算过的数。 */
+/** 山体。空格直接挖穿露底网；保本线用白线配暗边单独画清；occluded 遍只画被山挡住的深坑透视轮廓。 */
 export const LAND_FS = `${HEAD}${CAMERA}${FIELD}
 in vec2 at;
 in vec3 world;
@@ -107,13 +109,17 @@ uniform vec3 pale;
 uniform vec3 stone;
 uniform vec3 dust;
 uniform vec3 mark;
+uniform vec3 ink;
 uniform vec2 steps;
 uniform float topMoney;
+uniform float loss;
 uniform float span;
 uniform vec2 rich;
 uniform vec2 cells;
 uniform vec2 point;
 uniform float pixel;
+uniform float xray;
+uniform float occluded;
 out vec4 color;
 float stroke(float value, float width) {
   return 1.0 - smoothstep(width - 0.6, width + 0.6, abs(value) / max(fwidth(value), 1e-6));
@@ -121,32 +127,64 @@ float stroke(float value, float width) {
 void main() {
   float away = outside(at);
   vec4 here = land(at);
+  // Carve out zero-trade or failed cells so the sunken floor grid and sparse empty markers show through.
+  if (away < 0.001 && here.a > 0.52 && here.b < 0.48) discard;
   float h = world.y / rise;
   float known = here.b * (1.0 - smoothstep(0.0, 0.55, away));
-  vec3 n = normalize(normal);
-  vec3 v = normalize(eye() - world);
-  float rim = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.6);
-  float win = smoothstep(0.0, 0.012, here.g) * (1.0 - step(0.001, away));
+  float inside = 1.0 - step(0.001, away);
+  float win = smoothstep(0.0, 0.012, here.g) * inside;
   float money = away > 0.0 ? here.g - (here.r - h) * span : here.g;
   vec2 gap = mix(steps, rich, win);
   float crowd = clamp(1.4 - fwidth(money) / gap.x * 2.2, 0.0, 1.0);
   float thin = (1.0 - smoothstep(0.0, 1.0, abs(fract(money / gap.x - 0.5) - 0.5) * gap.x / max(fwidth(money), 1e-7) / pixel)) * crowd;
   float bold = 1.0 - smoothstep(0.1, 1.2, abs(fract(money / gap.y - 0.5) - 0.5) * gap.y / max(fwidth(money), 1e-7) / pixel);
   bold *= step(0.5, abs(money / gap.y));
+
+  // Second pass (depth > buffer): render X-ray contours for loss pits occluded behind foreground peaks.
+  if (occluded > 0.5) {
+    if (inside < 0.5 || here.g >= 0.0 || here.b < 0.5) discard;
+    float pit = clamp(-here.g / max(loss, 1e-5), 0.0, 1.0);
+    float gate = xray > 0.5 ? smoothstep(0.02, 0.18, pit) : smoothstep(0.35, 0.72, pit);
+    if (gate < 0.01) discard;
+    vec2 g = at * (cells - 1.0);
+    float dash = step(0.38, fract((g.x + g.y) * 1.5));
+    float pitRing = 1.0 - smoothstep(0.35 * pixel, 1.15 * pixel, abs(fract(pit * 4.0 - 0.5) - 0.5) / max(fwidth(pit * 4.0), 1e-5));
+    float contour = max(pitRing * 0.95, max(bold * 0.8, thin * 0.4)) * mix(dash, 1.0, xray * 0.65);
+    float body = mix(0.14 * pit * pit, 0.42 * pit, xray);
+    float strength = mix(0.55, 1.15, xray);
+    vec3 ghost = mix(dust, pale, 0.25 * pit) * (contour + body) * gate * strength * smoothstep(0.45, 0.85, here.b);
+    color = vec4(min(ghost, vec3(2.4)), 1.0);
+    return;
+  }
+
+  vec3 n = normalize(normal);
+  vec3 v = normalize(eye() - world);
+  float rim = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.6);
+  // Break-even contour (net PnL = 0): crisp chalk-white line matching the left Altitude bar with dark halo.
+  float validZero = inside * smoothstep(0.5, 0.82, here.b);
+  float zeroDist = abs(here.g) / max(fwidth(here.g), 1e-6);
+  float zeroHalo = (1.0 - smoothstep(1.0 * pixel, 2.4 * pixel, zeroDist)) * validZero;
+  float zeroCore = (1.0 - smoothstep(0.45 * pixel, 1.1 * pixel, zeroDist)) * validZero;
+  thin *= 1.0 - zeroHalo * 0.9;
+  bold *= 1.0 - zeroHalo * 0.9;
+
   float deep = smoothstep(0.02, 0.62, h);
   float crest = clamp(here.g / topMoney, 0.0, 1.0);
   vec3 warm = mix(gold, pale, crest * crest);
   vec3 glow = warm * (bold * (0.9 + 1.5 * crest) + thin * (0.3 + 0.5 * crest));
   glow += warm * rim * (0.35 + 1.2 * crest);
   glow += gold * (0.03 + 0.09 * crest);
+  // In X-ray mode, soften foreground profit faces so occluded loss pits behind them read clearly.
+  glow *= mix(1.0, 0.44, xray);
   vec3 cold = stone * (bold * (0.1 + 0.62 * deep * deep) + thin * (0.02 + 0.2 * deep * deep));
   cold += mix(dust, stone, deep) * rim * (0.05 + 0.4 * deep);
   vec3 light = mix(cold, glow, win);
-  light += gold * stroke(here.g, 0.6 * pixel) * 1.3 * (1.0 - step(0.001, away));
+  light *= 1.0 - zeroHalo * 0.76;
+  light += ink * zeroCore * 1.05;
   vec2 grid = at * (cells - 1.0);
   vec2 cut = vec2(stroke(grid.x - point.x, 0.7 * pixel), cells.y > 1.0 ? stroke(grid.y - point.y, 0.7 * pixel) : 0.0);
   vec2 dash = step(0.42, fract(grid.yx * 1.5));
-  light += mark * max(cut.x * dash.x, cut.y * dash.y) * 0.85 * (1.0 - step(0.001, away));
+  light += mark * max(cut.x * dash.x, cut.y * dash.y) * 0.85 * inside;
   float show = smoothstep(0.1, 0.9, known);
   light *= away > 0.0 ? show * 0.55 * pow(1.0 - away, 2.5) : show;
   bool bad = any(isnan(light)) || any(isinf(light));
@@ -164,6 +202,7 @@ void main() {
 
 export const FLOOR_FS = `${HEAD}
 in vec2 ground;
+uniform sampler2D field;
 uniform vec2 halfSize;
 uniform vec2 cells;
 uniform vec3 stone;
@@ -175,22 +214,37 @@ void main() {
   vec2 grid = (ground + halfSize) / unit;
   vec2 px = fwidth(grid);
   vec2 near = (fract(grid + 0.5) - 0.5) / px;
-  float dot_ = 1.0 - smoothstep(0.5 * pixel, 1.3 * pixel, length(near));
+  float distPx = length(near);
+  float dot_ = 1.0 - smoothstep(0.5 * pixel, 1.3 * pixel, distPx);
   vec2 five = (fract(grid / 5.0 + 0.5) - 0.5) * 5.0 / px;
   vec2 a = abs(five);
   float arm = 4.5 * pixel;
   float plus = max(step(a.x, 0.6 * pixel) * step(a.y, arm), step(a.y, 0.6 * pixel) * step(a.x, arm));
   float far = length(ground / (halfSize + 0.9));
   float fade = exp(-far * far * 1.1);
-  color = vec4(stone * (dot_ * 0.22 + plus * 0.75) * fade, 1.0);
+  vec3 outColor = stone * (dot_ * 0.22 + plus * 0.75) * fade;
+
+  // Inside the grid, render sparse recessed hollow dots and rim outline across carved empty-cell cavities.
+  vec2 at = vec2(ground.x / (2.0 * halfSize.x) + 0.5, 0.5 - ground.y / (2.0 * halfSize.y));
+  if (at.x >= 0.0 && at.x <= 1.0 && at.y >= 0.0 && at.y <= 1.0) {
+    vec4 here = textureLod(field, at, 0.0);
+    float voidArea = smoothstep(0.45, 0.72, here.a) * (1.0 - smoothstep(0.42, 0.65, here.b));
+    float ring = 1.0 - smoothstep(0.35 * pixel, 0.95 * pixel, abs(distPx - 1.8 * pixel));
+    float rimLine = 1.0 - smoothstep(0.55 * pixel, 1.4 * pixel, abs(here.a - 0.52) / max(fwidth(here.a), 1e-5));
+    float rimMask = smoothstep(0.1, 0.6, here.a) * (1.0 - smoothstep(0.75, 0.95, here.a));
+    outColor += stone * (ring * 0.15 * voidArea + dot_ * 0.06 * voidArea + rimLine * rimMask * 0.26);
+  }
+  color = vec4(outColor, 1.0);
 }`
 
-/** 点阵：亏的地方，每格中间那颗是真跑过的一组，四周的细点只是把它铺开。 */
+/** 点阵：亏的地方，每格中间那颗是真跑过的一组，四周的细点只是把它铺开。occluded 遍透出山后深坑。 */
 export const DUST_VS = `${HEAD}${CAMERA}${FIELD}
 uniform ivec2 dots;
 uniform float now;
 uniform float pixel;
 uniform float loss;
+uniform float xray;
+uniform float occluded;
 uniform vec3 dust;
 uniform vec3 pale;
 out vec3 tint;
@@ -200,15 +254,20 @@ void main() {
   vec2 at = vec2(i) / vec2(max(dots - 1, ivec2(1)));
   bool real = i.x % 5 == 0 && i.y % 5 == 0;
   vec4 here = land(at);
-  float bad = clamp(-here.g / loss, 0.0, 1.0);
+  float bad = clamp(-here.g / max(loss, 1e-5), 0.0, 1.0);
+  float traded = smoothstep(0.55, 0.85, here.b);
   float seed = chance(vec2(i));
   float wave = sin(now * 0.9 + at.x * 9.0 - at.y * 7.0 + seed * 2.5) * 0.5 + 0.5;
   float y = top(at) + 0.006 + (0.012 + 0.05 * bad) * wave * (0.3 + 0.7 * seed);
   gl_Position = seen(vec3((at.x - 0.5) * 2.0 * halfSize.x, y, (0.5 - at.y) * 2.0 * halfSize.y));
-  float show = step(0.0001, bad) * here.b * smoothstep(1.02, 0.0, seed * (1.0 - 0.75 * bad));
-  float size = (0.9 + 0.9 * bad) * pixel * (real ? 1.9 : 1.0);
+  float show = step(0.0001, bad) * traded * smoothstep(1.02, 0.0, seed * (1.0 - 0.75 * bad));
+  if (occluded > 0.5) {
+    float pitGate = xray > 0.5 ? smoothstep(0.02, 0.2, bad) : smoothstep(0.35, 0.75, bad);
+    show *= pitGate * mix(0.42, 0.92, xray);
+  }
+  float size = (0.9 + 0.9 * bad) * pixel * (real ? 1.9 : 1.0) * (occluded > 0.5 && real ? 1.2 : 1.0);
   gl_PointSize = max(1.0, size * 4.2 / gl_Position.w);
-  tint = mix(dust, pale, 0.12 * wave * bad) * show * (0.06 + 0.62 * bad * bad + 0.28 * wave * bad) * (real ? 1.5 : 1.0);
+  tint = mix(dust, pale, (occluded > 0.5 ? 0.28 : 0.12) * wave * bad) * show * (0.06 + 0.62 * bad * bad + 0.28 * wave * bad) * (real ? 1.5 : 1.0);
 }`
 
 export const DUST_FS = `${HEAD}

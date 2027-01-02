@@ -17,11 +17,11 @@ import {
 import { FAR, groundOf, NEAR, RISE, SKIRT, type Land, type View } from './map-view'
 
 export type Rgb = readonly [number, number, number]
-export type MapColors = Record<'under' | 'gold' | 'pale' | 'stone' | 'dust' | 'mark', Rgb>
+export type MapColors = Record<'under' | 'gold' | 'pale' | 'stone' | 'dust' | 'mark' | 'ink', Rgb>
 
 export type Frame = {
   view: View
-  /** 每格三个数：高矮（0 到 1）、净盈亏、算出来没有。 */
+  /** 每格四个数：高矮（0 到 1）、净盈亏、有成交没有、是不是空格。 */
   data: Float32Array
   /** 细线和粗线各隔多少钱。 */
   steps: readonly [number, number]
@@ -40,6 +40,8 @@ export type Frame = {
   pulse: number
   shift: number
   ratio: number
+  /** 透视模式：让前面山峰变通透，山后深坑完整透出。 */
+  xray: boolean
 }
 
 export type MapGl = {
@@ -196,13 +198,13 @@ export function mapGl(canvas: HTMLCanvasElement, land: Land, colors: MapColors):
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, soft.color)
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, soft.depth)
     },
-    draw({ view, data, steps, rich, span, best, loss, point, lift, now, pulse, shift, ratio }) {
+    draw({ view, data, steps, rich, span, best, loss, point, lift, now, pulse, shift, ratio, xray }) {
       gl.bindVertexArray(empty)
       gl.disable(gl.BLEND)
       gl.disable(gl.DEPTH_TEST)
       gl.activeTexture(gl.TEXTURE0)
       gl.bindTexture(gl.TEXTURE_2D, cellsTexture)
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB32F, land.cols, land.rows, 0, gl.RGB, gl.FLOAT, data)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, land.cols, land.rows, 0, gl.RGBA, gl.FLOAT, data)
       onto(field)
       use(programs.field, [['land', cellsTexture]])
       gl.uniform2i(programs.field.at('size'), land.cols, land.rows)
@@ -213,17 +215,22 @@ export function mapGl(canvas: HTMLCanvasElement, land: Land, colors: MapColors):
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
       gl.enable(gl.DEPTH_TEST)
       gl.depthMask(true)
+      const xrayFlag = xray ? 1 : 0
+      gl.depthFunc(gl.LEQUAL)
       use(programs.land, [['field', field.texture]])
       aim(programs.land, view)
       shape(programs.land)
-      paint(programs.land, ['gold', 'pale', 'stone', 'dust', 'mark'])
+      paint(programs.land, ['gold', 'pale', 'stone', 'dust', 'mark', 'ink'])
       gl.uniform2f(programs.land.at('steps'), ...steps)
       gl.uniform1f(programs.land.at('topMoney'), best)
+      gl.uniform1f(programs.land.at('loss'), loss)
       gl.uniform1f(programs.land.at('span'), span)
       gl.uniform2f(programs.land.at('rich'), ...rich)
       gl.uniform2f(programs.land.at('cells'), land.cols, land.rows)
       gl.uniform2f(programs.land.at('point'), ...point)
       gl.uniform1f(programs.land.at('pixel'), ratio)
+      gl.uniform1f(programs.land.at('xray'), xrayFlag)
+      gl.uniform1f(programs.land.at('occluded'), 0)
       gl.bindVertexArray(mesh)
       gl.drawElements(gl.TRIANGLES, across * along * 6, gl.UNSIGNED_INT, 0)
 
@@ -232,7 +239,7 @@ export function mapGl(canvas: HTMLCanvasElement, land: Land, colors: MapColors):
       gl.depthMask(false)
       gl.enable(gl.BLEND)
       gl.blendFunc(gl.ONE, gl.ONE)
-      use(programs.floor)
+      use(programs.floor, [['field', field.texture]])
       aim(programs.floor, view)
       paint(programs.floor, ['stone'])
       gl.uniform2f(programs.floor.at('halfSize'), land.halfX, land.halfZ)
@@ -250,7 +257,21 @@ export function mapGl(canvas: HTMLCanvasElement, land: Land, colors: MapColors):
       gl.uniform1f(programs.dust.at('now'), now / 1000)
       gl.uniform1f(programs.dust.at('pixel'), ratio * Math.min(1, view.focal / 1150))
       gl.uniform1f(programs.dust.at('loss'), loss)
+      gl.uniform1f(programs.dust.at('xray'), xrayFlag)
+      gl.uniform1f(programs.dust.at('occluded'), 0)
       gl.drawArrays(gl.POINTS, 0, wide * long)
+
+      // 被前面山峰挡住的深坑：深度 GREATER 遍把山后的深坑轮廓与点阵透出来，不干扰没被挡的地方。
+      gl.depthFunc(gl.GREATER)
+      use(programs.land, [['field', field.texture]])
+      gl.uniform1f(programs.land.at('occluded'), 1)
+      gl.bindVertexArray(mesh)
+      gl.drawElements(gl.TRIANGLES, across * along * 6, gl.UNSIGNED_INT, 0)
+      gl.bindVertexArray(empty)
+      use(programs.dust, [['field', field.texture]])
+      gl.uniform1f(programs.dust.at('occluded'), 1)
+      gl.drawArrays(gl.POINTS, 0, wide * long)
+      gl.depthFunc(gl.LEQUAL)
 
       const foot = groundOf(land, ...point)
       use(programs.beam)
