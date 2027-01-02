@@ -62,6 +62,7 @@ src/agent/gate*
 src/agent/ops*
 src/agent/paper-cycle*
 src/agent/single-gate*
+src/agent/screen-ops*
 
 # 密钥、凭据、令牌、备份
 packages/desktop/src/main.ts

@@ -13739,6 +13739,11 @@ msgstr "在其他窗口"
 msgid "在取 {0} 的涨停原因…"
 msgstr "在取 {0} 的涨停原因…"
 
+#. placeholder {0}: describeScreenPress(controller, key, options)
+#: src/agent/ops.ts
+msgid "在屏幕按键：{0}"
+msgstr "在屏幕按键：{0}"
+
 #: src/agent/ops.ts
 msgid "在工作区「{workspace}」加一个 {kind}"
 msgstr "在工作区「{workspace}」加一个 {kind}"

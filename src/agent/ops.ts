@@ -42,6 +42,14 @@ import { ANALYSIS_DEFINITIONS, LAYER_SCRIPTS, datasetTrust } from '../connection
 import { alertMirror } from '../connections/service/alerts-mirror'
 import { datasetHealth, listDatasets, lookupSymbol, readDataset } from './datasets'
 import { backupOutcome, type LedgerOutcome } from '../ledger/outcome'
+import {
+  describeScreenPress,
+  pressScreen,
+  viewScreen,
+  type ScreenPressOptions,
+  type ScreenPressResult,
+  type ScreenViewOptions,
+} from './screen-ops'
 
 // window.katana 的全部调用都在这张表里（决策记录 0018）：每个调用声明它属于哪项资源、是读还是写、改的是哪个工作区，
 // 以及真正执行的 run。句柄（bridge.ts）由这张表生成，每次调用经 gate.ts 的 guard 判权限；没有别的路。
@@ -63,6 +71,7 @@ export type AgentLogTarget =
   | { alerts: true; action: AlertAction }
   | { ledger: true; action: { type: string } }
   | { execution: true; action: { type: string } }
+  | { screen: true; action: { type: string } }
   /** 被拒（权限不够、超出范围）。 */
   | ({ denied: true; op: string; action: { type: string } } & DeniedFields)
   /** 进了待确认（权限是「先问」）。 */
@@ -103,7 +112,9 @@ export function describeEntry(entry: AgentLogEntry, name: string): string {
                   ? '交易台账'
                   : 'execution' in entry
                     ? '交易'
-                    : '价格提醒'
+                    : 'screen' in entry
+                      ? '屏幕'
+                      : '价格提醒'
   const outcome = entry.result.ok ? '成功' : `被拒：${entry.result.message}`
   const how = entry.approved ? '（人已确认）' : entry.trial ? '（试穿）' : ''
   return `Agent ${name} ${target} ${entry.action.type}${how}：${outcome}`
@@ -163,6 +174,8 @@ export type WriteSpec<A extends unknown[], R> = {
    * （订单、台账补录自己有待确认：Gateway 的待确认订单、待确认批次）。
    */
   queue?: (controller: ConsoleController, ...args: A) => { summary: string; note?: string } | null
+  /** 异步 DOM 交互不可用试穿还原：权限为「先问」时走待确认队列（而非 tryOn）。 */
+  noTrial?: true
   /** 试穿时这次改的是哪个面板（新加的面板从结果里的 widgetId 取），工作台上给它带标记。 */
   mark?: (...args: A) => string | undefined
   /** 日志里这条动作的样子。 */
@@ -441,6 +454,29 @@ export const OPS = {
       }
     },
   ),
+  /** 2G 按键机：读取当前屏幕实况（在哪、标的、数字与状态、编号按键）并按编号操作真实控件返回变化（#4026）。 */
+  screen: {
+    view: read(
+      'state',
+      ({ controller, visible }) => {
+        const ws = controller.activeWorkspace()
+        return widgetsTrust(visible(ws.id) ? ws.layout.panes.flatMap((pane) => pane.widgets) : [])
+      },
+      ({ controller, visible }, options?: ScreenViewOptions) => viewScreen(controller, visible, options),
+      'Arguments: [options?]. Read live rendered screen as a keypad snapshot: where (workspace/panes/overlays), subject (symbol/timeframe/tabs), live rendered numbers/alerts/errors, and numbered visible controls (keys) with rev token. Options: { scope?: "all"|"overlay"|"focused"|string, query?: string, limit?: number }.',
+    ),
+    press: write<[key: number, options?: ScreenPressOptions], Promise<ScreenPressResult>, 'panels'>({
+      resource: 'panels',
+      noTrial: true,
+      hint: 'Arguments: [keyNumber, options?]. Interact with a numbered visible UI control from screen.view (or key=0 with action="keyboard" and keyName="Escape") and return only what changed plus the refreshed keypad snapshot. Options: { rev?: number, action?: "click"|"hover"|"focus"|"fill"|"select"|"keyboard", value?: string, keyName?: string, scope?: string, limit?: number }. Never bypasses human confirmation on orders, cancels, closes, trade lock, estop, pending/trial approvals, agent permissions, MCP tokens, or secrets.',
+      target: (controller) => ({ workspaces: [controller.activeWorkspace().id] }),
+      queue: (controller, key, options) => ({
+        summary: t`在屏幕按键：${describeScreenPress(controller, key, options)}`,
+      }),
+      entry: (_key, options) => ({ screen: true, action: { type: `screen.${options?.action ?? 'click'}` } }),
+      run: ({ controller, visible }, key, options) => pressScreen(controller, visible, key, options),
+    }),
+  },
   /** 新面板目录（按市场裁剪后），path 是菜单路径。 */
   catalog: read('state', PLATFORM, (_ctx, market: MarketScope = 'all') =>
     flattenCatalog(catalogFor(market, withPackTools(CATALOG, packTools()))),
