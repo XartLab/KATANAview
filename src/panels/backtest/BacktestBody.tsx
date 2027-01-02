@@ -74,6 +74,7 @@ import { CostBreakdown } from './CostBreakdown'
 import { CostHead } from './CostHead'
 import { FoldTag, type FoldId } from './FoldTag'
 import { OptimizeView } from './OptimizeView'
+import { TradeField } from './TradeField'
 import { TradingHours } from './TradingHours'
 import { ExitTrialView } from './ExitTrialView'
 import { LuckView, MonthlyReturnsView } from './LuckView'
@@ -89,7 +90,7 @@ import '../../styles/tester.css'
 // 回测面板（策略报告，M3 #1993）：图上加了策略脚本（声明里有 strategy），这里出那份策略在回放撮合上的报告。
 // #2997，KatanaUI StrategyReport 由平仓重算。逐 K 权益、基准、成交约束、跨标的和含未平的原始明细保留独立入口。
 type Tab = ReportTab | 'optimize' | 'compare' | 'live'
-export type ReportTab = 'performance' | 'overview' | 'trades' | 'interval' | ReportTool
+export type ReportTab = 'field' | 'performance' | 'overview' | 'trades' | 'interval' | ReportTool
 
 const tone = (value: number) => (value > 0 ? 'up' : value < 0 ? 'down' : undefined)
 const tradeRowId = (trade: BacktestTrade) => `${trade.id}:${trade.entryTime}`
@@ -123,7 +124,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   const runs = useReviewedRuns(ctx.workspaceId).filter((run) => charts.some((chart) => chart.id === run.chartId))
   const newest = runs.at(-1)
   const [chosen, setChosen] = useState<{ key: string; latest: string } | null>(null)
-  const [tab, setTab] = useState<Tab>('overview')
+  const [tab, setTab] = useState<Tab>('field')
   const [details, setDetails] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const [costOpen, setCostOpen] = useState(false)
@@ -138,7 +139,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
     setFollowed(requested)
     if (requested) {
       setChosen(null)
-      setTab('overview')
+      setTab('field')
       setCollapsed(false)
       setCostOpen(false)
       setDetails(false)
@@ -198,7 +199,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
         onCancel={run ? () => setSetup(false) : undefined}
         onRun={(key) => {
           choose({ key, latest: newest?.key ?? key })
-          setTab('overview')
+          setTab('field')
           setSetup(false)
           setFailure(null)
         }}
@@ -265,7 +266,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           choose({ key, latest: newest!.key })
           setCostOpen(false)
           setFold(null)
-          if (key !== run.key) setTab('overview')
+          if (key !== run.key) setTab('field')
         }}
         collapse={setCollapsed}
         details={details}
@@ -535,13 +536,14 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
 
 function selectedPage(tab: ReportTab) {
   if (tab === 'interval') return 'trades'
-  return tab === 'overview' || tab === 'performance' || tab === 'trades' ? tab : null
+  return tab === 'field' || tab === 'overview' || tab === 'performance' || tab === 'trades' ? tab : null
 }
 
 /** 报告的几页，图上的策略与参数优化里看的某一组共用。 */
 function useReportPages() {
   const { t } = useLingui()
   return (count: number | null): (readonly [ReportTab, string])[] => [
+    ['field', t`复盘`],
     ['overview', t`概览`],
     ['performance', t`表现`],
     ['trades', count === null ? t`交易` : `${t`交易`} ${count}`],
@@ -833,6 +835,15 @@ function RunView({
   const unfilledNote = result.skipped.some((skip) => skip.reason === 'unfilled') && (
     <p className="kc-backtest-note">{t`有委托到最后一根没成交完（成交量太小）。`}</p>
   )
+  if (tab === 'field')
+    return (
+      <TradeField
+        run={run}
+        result={result}
+        onTrade={detached ? undefined : (trade) => focusChartTrade(workspaceId, run, trade)}
+        onTime={detached || focus?.replay ? undefined : inspectTime}
+      />
+    )
   if (tab === 'performance') {
     const selected = focusedTrade(run, result.trades, focus)
     return (
