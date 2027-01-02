@@ -369,7 +369,7 @@ fn apply_remaining(
 
 /// The `strategy()` arguments the engine reads. One that cannot be evaluated or is out of range is
 /// reported (PINE7010) and the default stays: never silently.
-const STRATEGY_SETTINGS: [&str; 12] = [
+const STRATEGY_SETTINGS: [&str; 13] = [
     "initial_capital",
     "default_qty_type",
     "default_qty_value",
@@ -382,6 +382,7 @@ const STRATEGY_SETTINGS: [&str; 12] = [
     "currency",
     "process_orders_on_close",
     "calc_on_every_tick",
+    "risk_free_rate",
 ];
 
 fn unused_setting(name: &str, why: &str, range: SourceRange) -> Diagnostic {
@@ -463,6 +464,9 @@ fn apply_strategy_setting(
         }
         "pyramiding" => {
             settings.pyramiding = number().and_then(|n| (n >= 0.0 && n < 1e6).then_some(n as usize).ok_or(OUT_OF_RANGE))?;
+        }
+        "risk_free_rate" => {
+            settings.risk_free_rate = number().and_then(|n| (n > -100.0 && n < 1e6).then_some(n).ok_or(OUT_OF_RANGE))?;
         }
         "margin_long" => {
             settings.margin_long = number().and_then(|n| (n >= 0.0).then_some(n).ok_or(OUT_OF_RANGE))?;

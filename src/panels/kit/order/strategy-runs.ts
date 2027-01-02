@@ -74,6 +74,8 @@ export type StrategyRun = {
   /** 内置示例策略在指标库里的中文显示名（跟界面语言走，读时再翻）；用户改过的脚本没有，用 title。 */
   titleMessage?: MessageDescriptor
   initialCapital: number
+  /** Pine 策略在 strategy(risk_free_rate=...) 声明的年化无风险利率（%）。 */
+  riskFreeRate?: number
   signals: readonly string[]
   /** 跑的那段 K 线每根的开盘时刻（权益曲线的横轴）。 */
   times: readonly number[]

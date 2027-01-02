@@ -987,4 +987,19 @@ describe('log.*', () => {
     const hour = (bar: number) => Math.floor((BARS[bar]?.[0] ?? 0) / 3_600_000)
     expect(bars.filter((bar) => bar > 0 && hour(bar) === hour(bar - 1))).toEqual([])
   })
+
+  it('strategy(risk_free_rate) 传给报告且不报忽略警告，缺省为 2', async () => {
+    const pine = await loadPine(wasm)
+    const def = pine.run(request('//@version=6\nstrategy("D")\nplot(close)'))
+    expect(def.ok).toBe(true)
+    if (!def.ok) throw new Error('expected ok')
+    expect(def.warnings).toEqual([])
+    expect(def.strategy?.risk_free_rate).toBe(2)
+
+    const custom = pine.run(request('//@version=6\nstrategy("C", risk_free_rate=5)\nplot(close)'))
+    expect(custom.ok).toBe(true)
+    if (!custom.ok) throw new Error('expected ok')
+    expect(custom.warnings).toEqual([])
+    expect(custom.strategy?.risk_free_rate).toBe(5)
+  })
 })

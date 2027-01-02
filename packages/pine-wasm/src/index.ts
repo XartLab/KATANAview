@@ -248,6 +248,8 @@ export type PineStrategyTrade = {
 
 export type PineStrategy = {
   initial_capital: number
+  /** strategy(risk_free_rate=...) 声明的年化无风险利率（%），默认 2。 */
+  risk_free_rate?: number
   trades: PineStrategyTrade[]
   /** 最后一根收盘时脚本新提交且未撤销的订单，含收盘即成交的单。 */
   intents?: NonNullable<PineStrategy['pending']>
