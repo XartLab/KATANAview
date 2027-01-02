@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, openApp, test } from './journeys/okx'
-import { newFromTemplate } from './new-from-template'
+import { newFromTemplate, toOneMinute } from './new-from-template'
 
 // 脚本编辑器照 TradingView 的一整圈：每次放到图上留一版，几版在同一段行情里的盈亏能直接比，能恢复；
 // 日志点回代码那一行；从起点新建；几个脚本同时开着来回切、能关；整段复制给 AI。
@@ -21,6 +21,7 @@ test('历史版本、日志、标签、起点、复制给 AI', async ({ page, ri
   test.setTimeout(120_000)
   await openApp(page)
   await newFromTemplate(page, '量化研究')
+  await toOneMinute(page)
   // 没显卡的机器画参数地形要占满处理器，这条用不到它。
   await page
     .getByRole('region', { name: /^参数地图/ })

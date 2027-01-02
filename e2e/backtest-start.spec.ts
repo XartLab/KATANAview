@@ -7,7 +7,7 @@ import { expect, openApp, test as base } from './journeys/okx'
 import checked from '../src/panels/backtest/tsmom-engine.json' with { type: 'json' }
 import { newFromTemplate } from './new-from-template'
 
-// 从回测到运行（#3198）：假 OKX 的 BTC 永续 1 分钟上回测时间序列动量，点「启动」，到运行中心核对后真的建出实例。
+// 从回测到运行（#3198）：假 OKX 的 BTC 永续 1 小时上回测时间序列动量，点「启动」，到运行中心核对后真的建出实例。
 // 引擎是测试进程里的假桥，策略清单照 k-atana 的 crypto_tsmom（attach.form_schema 只列 strategy.toml 里的标量参数），版本和说明取对照数据那一份。
 
 const VERSION = checked.version
@@ -75,7 +75,7 @@ const test = base.extend<{ engine: FakeEngine & { running: boolean }; engineRunn
   engineUrl: async ({ engine }, use) => use(engine.url),
 })
 
-/** 开回测面板、跑动量（OKX 公开行情不用先连）。图是模板带的 1 分钟，frame 先换周期。 */
+/** 开回测面板、跑动量（OKX 公开行情不用先连）。图是模板带的 1 小时，frame 先换周期。 */
 async function runBacktest(page: Page, frame?: string) {
   await openApp(page)
   await newFromTemplate(page, '量化研究')
@@ -108,10 +108,9 @@ const shot = (page: Page, name: string) =>
     : Promise.resolve()
 
 for (const [frame, bar] of [
-  [undefined, '1-MINUTE-LAST-EXTERNAL'],
+  [undefined, '1-HOUR-LAST-EXTERNAL'],
   // 5 分钟是图表的默认周期，存着的设置里省掉了它。
   ['5m', '5-MINUTE-LAST-EXTERNAL'],
-  ['1h', '1-HOUR-LAST-EXTERNAL'],
   // 日线就是引擎的默认值，不送。
   ['D', undefined],
 ] as const)
@@ -294,7 +293,7 @@ test('backtest-start：参数优化挑出来的参数用回图上，照样过引
   // 图改了周期：摘要里写着试过几组、样本怎么切。
   const running = page.url()
   await page.goBack()
-  await page.getByRole('button', { name: '1h', exact: true }).first().click()
+  await page.getByRole('button', { name: '5m', exact: true }).first().click()
   await page.goto(running)
   await page.getByRole('button', { name: /^启动时的回测：/ }).click()
   const summary = page.getByRole('dialog', { name: '启动时的回测' })
@@ -353,14 +352,14 @@ test('backtest-start：回撤线预填建议值，清掉就要自己填或选「
   await shot(page, 'origin-report')
 
   // 图换了周期，已经不是那份回测。
-  await page.getByRole('button', { name: '1h', exact: true }).first().click()
-  await expect(report.getByTestId('backtest-span')).toContainText('1 小时', { timeout: 60_000 })
+  await page.getByRole('button', { name: '5m', exact: true }).first().click()
+  await expect(report.getByTestId('backtest-span')).toContainText('5 分钟', { timeout: 60_000 })
   engine.instances.push({ ...engine.instances[0]!, id: 'Trend-manual' })
   await page.goto(running)
   await expect(center.getByTitle('启动时的回测：没有回测记录')).toHaveCount(1)
   await origin.click()
   const summary = page.getByRole('dialog', { name: '启动时的回测' })
-  await expect(summary).toContainText('BTC-USDT-SWAP.OKX · 1 分钟')
+  await expect(summary).toContainText('BTC-USDT-SWAP.OKX · 1 小时')
   await expect(summary).toContainText('手续费')
   await expect(summary).toContainText('最大回撤')
   expect(page.url()).toBe(running)
