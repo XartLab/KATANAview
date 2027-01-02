@@ -747,4 +747,27 @@ describe('现货/不可做空卖单在上锁或风控锁下不得通过 setBrack
       }
     }
   })
+
+  it('只设了限额、没触发风控锁：现货卖单照样能挂、能改止盈止损买腿', async () => {
+    for (const [kind, value] of [
+      ['grossExposure', '1050'],
+      ['maxTrades', '1'],
+    ] as const) {
+      const env = await spotPaper()
+      try {
+        expect(env.gateway.setBrackets(env.sellId, { takeProfit: '9' }, 'ui').ok).toBe(true)
+        const set = env.gateway.risk.action({
+          type: 'limit.set',
+          limit: { kind, accountId: env.account, value, action: 'reduceOnly', lossThreshold: null },
+          confirmed: true,
+        })
+        expect(set).toMatchObject({ ok: true })
+        expect(env.gateway.risk.view(env.account)?.lock ?? null).toBeNull()
+        expect(env.gateway.setBrackets(env.sellId, { takeProfit: '8' }, 'ui')).toMatchObject({ ok: true })
+        expect(env.gateway.setBrackets(env.sellId, { stopLoss: '15' }, 'ui')).toMatchObject({ ok: true })
+      } finally {
+        env.gateway.dispose()
+      }
+    }
+  })
 })

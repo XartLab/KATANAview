@@ -6607,7 +6607,8 @@ export function createGateway(deps: GatewayDeps) {
         if (gated) return gated
       }
     }
-    if (opensLegs && checked.size > 0) {
+    // 只在账户有风控锁时拦：腿是随卖单带的，不当独立新买单去算限额，跟带着腿下单一个口径
+    if (opensLegs && checked.size > 0 && guard.sync(account).lock) {
       const blocked = guard.check(account, {
         instrument: spec.ref,
         side: 'buy',
