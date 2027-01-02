@@ -68,6 +68,7 @@ export async function probePineOutputs(source: string): Promise<PineProbeResult>
       ticker: '',
       tick: 0.01,
       logs: false,
+      inputs: {},
     })
   } catch {
     return { ok: true, outputs: [] }
@@ -79,7 +80,7 @@ export async function probePineOutputs(source: string): Promise<PineProbeResult>
     const diagnostics = outcome.result.diagnostics
     const message =
       diagnostics && diagnostics.length > 0
-        ? diagnostics.map(formatPineDiagnostic).join(' · ')
+        ? diagnostics.map((item) => formatPineDiagnostic(item)).join(' · ')
         : (localizePineError(outcome.result.error) ?? outcome.result.error ?? '')
     probed = { ok: false, error: message }
   } else {

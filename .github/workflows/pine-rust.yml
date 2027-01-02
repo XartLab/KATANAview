@@ -1,0 +1,61 @@
+name: Pine Rust tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'merge-queue/test/**']
+    paths:
+      - 'packages/pine-engine/**'
+      - 'packages/pine-wasm/**'
+      - '.github/workflows/pine-rust.yml'
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'packages/pine-engine/**'
+      - 'packages/pine-wasm/**'
+      - '.github/workflows/pine-rust.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pine-rust-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  cargo-test:
+    name: Cargo test (pine-wasm & pine-engine)
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust stable
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - name: Cache Cargo registry and target
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            packages/pine-wasm/target
+            packages/pine-engine/target
+          key: pine-rust-${{ runner.os }}-${{ hashFiles('packages/pine-wasm/Cargo.lock', 'packages/pine-engine/Cargo.lock') }}
+          restore-keys: |
+            pine-rust-${{ runner.os }}-
+      - name: Test pine-wasm
+        working-directory: packages/pine-wasm
+        shell: bash
+        run: cargo test --locked
+      - name: Test pine-engine
+        working-directory: packages/pine-engine
+        shell: bash
+        run: cargo test --release --locked
+      - name: Check pine-engine NAPI-RS build
+        working-directory: packages/pine-engine
+        shell: bash
+        run: cargo build --release --locked --features node

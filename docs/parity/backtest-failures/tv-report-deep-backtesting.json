@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "tv-report-deep-backtesting",
+  "platform": "tradingview",
+  "section": "G. 策略测试器与策略报告",
+  "feature": "深度回测（Deep Backtesting：自定义起止日期突破图表 K 线根数限制）",
+  "doc_url": "https://www.tradingview.com/support/solutions/43000666199-what-is-deep-backtesting/",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "当前仅基于图表已加载的 K 线回测，未实现突破图表上限的全历史服务器端/本地仓库深度拉取回测",
+    "acc": "未实现",
+    "ui": "回测面板有区间截取（BacktestSpanBar），但无突破图表根数的 Deep Backtesting 模式",
+    "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-report-deep-backtesting",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-report-deep-backtesting",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "当前仅基于图表已加载的 K 线回测，未实现突破图表上限的全历史服务器端/本地仓库深度拉取回测",
+    "summary": "功能缺失：当前仅基于图表已加载的 K 线回测，未实现突破图表上限的全历史服务器端/本地仓库深度拉取回测"
+  }
+}

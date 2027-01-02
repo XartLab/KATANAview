@@ -36,6 +36,16 @@ import { scanPineSet, scanSet, type LimitRuleOf, type LoadedBars } from './scan-
 import { packBars, type ScriptRunner } from './script-runner.ts'
 import type { StatsOptions } from './split-stats.ts'
 import { MAX_COMBOS, OPTIMIZE_THREADS, optimize } from './optimize.ts'
+import {
+  MAX_PINE_SWEEP_BARS,
+  MAX_PINE_SWEEP_JOBS,
+  MAX_PINE_SWEEP_REQUEST,
+  MAX_PINE_SWEEP_SOURCE_CHARS,
+  MAX_PINE_SWEEP_SOURCES,
+  runPineSweep,
+  type PineSweepJobIn,
+  type PineSweepRequest,
+} from './pine-sweep.ts'
 import { loaderFor, resolveUniverse, type UniverseRequest } from './universe.ts'
 
 export const RESEARCH_PATH = '/research'
@@ -391,6 +401,55 @@ async function loadBenchmark(
   }
 }
 
+function readPineSweep(body: Record<string, unknown>): PineSweepRequest | null {
+  const { bars, intervalMs, tick, sources, jobs, order, useCuda } = body
+  if (!Array.isArray(bars) || bars.length % 6 !== 0 || bars.length / 6 > MAX_PINE_SWEEP_BARS) return null
+  if (!bars.every(isFiniteNumber)) return null
+  if (!isFiniteNumber(intervalMs) || intervalMs < 0) return null
+  if (!isFiniteNumber(tick) || tick < 0) return null
+  if (useCuda !== undefined && typeof useCuda !== 'boolean') return null
+  if (
+    !Array.isArray(sources) ||
+    sources.length === 0 ||
+    sources.length > MAX_PINE_SWEEP_SOURCES ||
+    !sources.every((s) => typeof s === 'string' && s.length > 0 && s.length <= MAX_PINE_SWEEP_SOURCE_CHARS)
+  )
+    return null
+  if (!Array.isArray(jobs) || jobs.length > MAX_PINE_SWEEP_JOBS) return null
+  const parsedJobs: PineSweepJobIn[] = []
+  for (const item of jobs) {
+    if (!isRecord(item)) return null
+    const { sourceIndex, inputs } = item
+    if (!Number.isInteger(sourceIndex) || (sourceIndex as number) < 0 || (sourceIndex as number) >= sources.length)
+      return null
+    if (!isRecord(inputs)) return null
+    const cleanInputs: Record<string, number | boolean | string> = {}
+    for (const [key, value] of Object.entries(inputs)) {
+      if (typeof value === 'boolean' || typeof value === 'string' || isFiniteNumber(value)) {
+        cleanInputs[key] = value
+      } else {
+        return null
+      }
+    }
+    parsedJobs.push({ sourceIndex: sourceIndex as number, inputs: cleanInputs })
+  }
+  if (
+    !Array.isArray(order) ||
+    order.length > MAX_PINE_SWEEP_JOBS ||
+    !order.every((idx) => Number.isInteger(idx) && (idx as number) >= 0 && (idx as number) < parsedJobs.length)
+  )
+    return null
+  return {
+    bars: Float64Array.from(bars as number[]),
+    intervalMs,
+    tick,
+    sources: sources as string[],
+    jobs: parsedJobs,
+    order: order as number[],
+    ...(useCuda === undefined ? {} : { useCuda }),
+  }
+}
+
 /** 页面取消（或关了页面）连接就断了：响应还没写完就断时中止。 */
 function abortOnDisconnect(response: ServerResponse): AbortSignal {
   const aborted = new AbortController()
@@ -421,6 +480,43 @@ export async function routeResearch(
     return true
   }
   if (role !== 'ui') return reply(403, { error: 'forbidden' })
+  if (pathname === `${RESEARCH_PATH}/pine-sweep`) {
+    if (request.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
+    let started = false
+    try {
+      const body = await readJson(request, MAX_PINE_SWEEP_REQUEST)
+      if (!isRecord(body)) return reply(400, { error: 'invalid' })
+      const sweep = readPineSweep(body)
+      if (!sweep) return reply(400, { error: 'invalid', field: 'pineSweep' })
+      const aborted = abortOnDisconnect(response)
+      const line = (value: unknown) => response.write(`${JSON.stringify(value)}\n`)
+      const outcome = await runPineSweep(sweep, aborted, {
+        start: (info) => {
+          started = true
+          response.writeHead(200, {
+            'content-type': 'application/x-ndjson; charset=utf-8',
+            'cache-control': 'no-store',
+            ...cors,
+          })
+          response.flushHeaders()
+          line({ type: 'start', ...info })
+        },
+        cells: (items) => line({ type: 'cells', items }),
+      })
+      if (!outcome.ok) return reply(503, { error: 'no_native_engine' })
+      if (started && !aborted.aborted) line({ type: 'done' })
+      if (!response.writableEnded) response.end()
+      return true
+    } catch (error) {
+      if (error instanceof BodyError) return reply(error.reply.status, error.reply.body)
+      // 原生任务外层 catch_unwind 转成 Error 时安全收尾，由前端透明回退浏览器 WASM，不影响服务进程。
+      if (started) {
+        if (!response.writableEnded) response.end()
+        return true
+      }
+      return reply(503, { error: 'native_engine_error' })
+    }
+  }
   if (!runner) return reply(404, { error: 'not_found' })
   if (
     ![`backtest`, `break-even`, `optimize`, `scan`, `universe`].some((name) => pathname === `${RESEARCH_PATH}/${name}`)

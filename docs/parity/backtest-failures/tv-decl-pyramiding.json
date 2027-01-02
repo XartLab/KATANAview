@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "case_id": "tv-decl-pyramiding",
+  "platform": "tradingview",
+  "section": "A. strategy() 声明参数",
+  "feature": "strategy(pyramiding)",
+  "doc_url": "https://www.tradingview.com/support/solutions/43000628599-strategy-properties/",
+  "kind": "pine_case",
+  "failure_category": "界面没接",
+  "status": {
+    "run": "绿",
+    "acc": "绿",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "无报错、无忽略告警",
+    "acc": "全部 3 项手算断言通过",
+    "ui": "src/panels/backtest/TesterCosts.tsx 无金字塔加仓上限覆盖项",
+    "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-pyramiding",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-decl-pyramiding",
+  "hand_calc": "",
+  "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=1, pyramiding=2)\nif bar_index == 0\n    strategy.entry(\"L1\", strategy.long)\nif bar_index == 1\n    strategy.entry(\"L2\", strategy.long)\nif bar_index == 2\n    strategy.entry(\"L3\", strategy.long)\nplot(strategy.position_size, \"pos\")\nplot(strategy.position_avg_price, \"avg\")\n",
+  "interval_ms": 86400000,
+  "tick": 0.01,
+  "bars": [
+    {
+      "index": 0,
+      "t": 1704067200000,
+      "o": 100,
+      "h": 102,
+      "l": 99,
+      "c": 100,
+      "v": 1000
+    },
+    {
+      "index": 1,
+      "t": 1704153600000,
+      "o": 100,
+      "h": 103,
+      "l": 99,
+      "c": 102,
+      "v": 1000
+    },
+    {
+      "index": 2,
+      "t": 1704240000000,
+      "o": 102,
+      "h": 106,
+      "l": 101,
+      "c": 105,
+      "v": 1000
+    },
+    {
+      "index": 3,
+      "t": 1704326400000,
+      "o": 106,
+      "h": 108,
+      "l": 105,
+      "c": 107,
+      "v": 1000
+    }
+  ],
+  "our_trades": [
+    {
+      "index": 0,
+      "id": 0,
+      "direction": "long",
+      "entry_id": "L1",
+      "exit_id": null,
+      "entry_bar": 1,
+      "entry_time": 1704153600000,
+      "entry_price": 100,
+      "exit_bar": null,
+      "exit_time": null,
+      "exit_price": null,
+      "quantity": 1,
+      "profit": 7,
+      "commission": 0,
+      "max_runup": 8,
+      "max_drawdown": 1
+    },
+    {
+      "index": 1,
+      "id": 1,
+      "direction": "long",
+      "entry_id": "L2",
+      "exit_id": null,
+      "entry_bar": 2,
+      "entry_time": 1704240000000,
+      "entry_price": 102,
+      "exit_bar": null,
+      "exit_time": null,
+      "exit_price": null,
+      "quantity": 1,
+      "profit": 5,
+      "commission": 0,
+      "max_runup": 6,
+      "max_drawdown": 1
+    }
+  ],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [10000, 10002, 10008, 10012],
+  "our_plots": {
+    "pos": [0, 1, 2, 2],
+    "avg": [null, 100, 101, 101]
+  },
+  "checks": [
+    {
+      "kind": "plot_last",
+      "label": "plot_last(pos)",
+      "expected": 2,
+      "actual": "2",
+      "ok": true,
+      "detail": "plot(pos)[-1]=2 (expected 2)"
+    },
+    {
+      "kind": "plot_last",
+      "label": "plot_last(avg)",
+      "expected": 101,
+      "actual": "101",
+      "ok": true,
+      "detail": "plot(avg)[-1]=101 (expected 101)"
+    },
+    {
+      "kind": "open_count",
+      "label": "open_count(open_count)",
+      "expected": 2,
+      "actual": "2",
+      "ok": true,
+      "detail": "open=2 (expected 2)"
+    }
+  ],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "ui",
+    "expected": "界面可配置/展示该功能",
+    "actual": "src/panels/backtest/TesterCosts.tsx 无金字塔加仓上限覆盖项",
+    "summary": "引擎已通过，界面未接：src/panels/backtest/TesterCosts.tsx 无金字塔加仓上限覆盖项"
+  }
+}

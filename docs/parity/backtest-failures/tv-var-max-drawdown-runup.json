@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "case_id": "tv-var-max-drawdown-runup",
+  "platform": "tradingview",
+  "section": "D. 账户、持仓与汇总变量",
+  "feature": "strategy.max_drawdown / max_drawdown_percent / max_runup / max_runup_percent",
+  "doc_url": "https://www.tradingview.com/support/solutions/43000681690-max-drawdown-intrabar/",
+  "kind": "pine_case",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "绿",
+    "acc": "红",
+    "ui": "未验",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "无报错、无忽略告警",
+    "acc": "手算断言不符: plot(mru)[-1]=0 (expected 200); plot(mrup)[-1]=0 (expected 20); plot(mdd)[-1]=0 (expected 100); plot(mddp)[-1]=0 (expected 10)",
+    "ui": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）",
+    "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-var-max-drawdown-runup",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-var-max-drawdown-runup",
+  "hand_calc": "",
+  "source": "//@version=6\nstrategy(\"t\", initial_capital=1000)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=10)\nif bar_index == 2\n    strategy.close(\"L\")\nplot(strategy.max_runup, \"mru\")\nplot(strategy.max_runup_percent, \"mrup\")\nplot(strategy.max_drawdown, \"mdd\")\nplot(strategy.max_drawdown_percent, \"mddp\")\n",
+  "interval_ms": 86400000,
+  "tick": 0.01,
+  "bars": [
+    {
+      "index": 0,
+      "t": 1704067200000,
+      "o": 100,
+      "h": 101,
+      "l": 99,
+      "c": 100,
+      "v": 1000
+    },
+    {
+      "index": 1,
+      "t": 1704153600000,
+      "o": 100,
+      "h": 120,
+      "l": 100,
+      "c": 100,
+      "v": 1000
+    },
+    {
+      "index": 2,
+      "t": 1704240000000,
+      "o": 100,
+      "h": 100,
+      "l": 90,
+      "c": 100,
+      "v": 1000
+    },
+    {
+      "index": 3,
+      "t": 1704326400000,
+      "o": 100,
+      "h": 101,
+      "l": 99,
+      "c": 100,
+      "v": 1000
+    }
+  ],
+  "our_trades": [
+    {
+      "index": 0,
+      "id": 1,
+      "direction": "long",
+      "entry_id": "L",
+      "exit_id": "Close entry(s) order L",
+      "entry_bar": 1,
+      "entry_time": 1704153600000,
+      "entry_price": 100,
+      "exit_bar": 3,
+      "exit_time": 1704326400000,
+      "exit_price": 100,
+      "quantity": 10,
+      "profit": 0,
+      "commission": 0,
+      "max_runup": 200,
+      "max_drawdown": 100
+    }
+  ],
+  "expected_trades": [
+    {
+      "direction": "long",
+      "entry_id": "L",
+      "entry_bar": 1,
+      "entry_price": 100,
+      "exit_bar": 3,
+      "exit_price": 100,
+      "quantity": 10,
+      "profit": 0,
+      "note": "第 1 根盘中高点 120 应计入 max_runup=200，第 2 根盘中低点 90 应计入 max_drawdown=100"
+    }
+  ],
+  "our_diagnostics": [],
+  "our_equity": [1000, 1000, 1000, 1000],
+  "our_plots": {
+    "mru": [0, 0, 0, 0],
+    "mrup": [0, 0, 0, 0],
+    "mdd": [0, 0, 0, 0],
+    "mddp": [0, 0, 0, 0]
+  },
+  "checks": [
+    {
+      "kind": "plot_last",
+      "label": "plot_last(mru)",
+      "expected": 200,
+      "actual": "0",
+      "ok": false,
+      "detail": "plot(mru)[-1]=0 (expected 200)"
+    },
+    {
+      "kind": "plot_last",
+      "label": "plot_last(mrup)",
+      "expected": 20,
+      "actual": "0",
+      "ok": false,
+      "detail": "plot(mrup)[-1]=0 (expected 20)"
+    },
+    {
+      "kind": "plot_last",
+      "label": "plot_last(mdd)",
+      "expected": 100,
+      "actual": "0",
+      "ok": false,
+      "detail": "plot(mdd)[-1]=0 (expected 100)"
+    },
+    {
+      "kind": "plot_last",
+      "label": "plot_last(mddp)",
+      "expected": 10,
+      "actual": "0",
+      "ok": false,
+      "detail": "plot(mddp)[-1]=0 (expected 10)"
+    }
+  ],
+  "first_divergence": {
+    "bar_index": 1,
+    "bar_time": 1704153600000,
+    "bar_iso": "2024-01-02T00:00:00Z",
+    "field": "plot_last(mru)",
+    "expected": 200,
+    "actual": "0",
+    "summary": "第 1 根 K 线（2024-01-02T00:00:00Z）：plot(mru)[-1]=0 (expected 200)"
+  }
+}

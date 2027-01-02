@@ -180,6 +180,13 @@ jobs:
           # 隔几天只重跑失败的分片时还要能下到它。
           retention-days: 7
           if-no-files-found: error
+      - uses: ./.github/actions/pine-engine
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pine-engine-linux-x64
+          path: packages/pine-engine/native/*.node
+          retention-days: 7
+          if-no-files-found: error
 
   # PR 快检单测：依赖 data-engine 原生模块与受改动影响的相关单测（pnpm test:quick）。
   unit-quick:
@@ -213,6 +220,10 @@ jobs:
         with:
           name: data-engine-linux-x64
           path: packages/data-engine/native
+      - uses: actions/download-artifact@v8
+        with:
+          name: pine-engine-linux-x64
+          path: packages/pine-engine/native
       - run: bash scripts/ci/annotate.sh bash scripts/ci/pnpm-install.sh
         env:
           GIT_CONFIG_COUNT: 1
@@ -250,6 +261,10 @@ jobs:
         with:
           name: data-engine-linux-x64
           path: packages/data-engine/native
+      - uses: actions/download-artifact@v8
+        with:
+          name: pine-engine-linux-x64
+          path: packages/pine-engine/native
       - run: bash scripts/ci/annotate.sh bash scripts/ci/pnpm-install.sh
         env:
           GIT_CONFIG_COUNT: 1
@@ -325,6 +340,10 @@ jobs:
         with:
           name: data-engine-linux-x64
           path: packages/data-engine/native
+      - uses: actions/download-artifact@v8
+        with:
+          name: pine-engine-linux-x64
+          path: packages/pine-engine/native
       - run: bash scripts/ci/pnpm-install.sh
         env:
           GIT_CONFIG_COUNT: 1
