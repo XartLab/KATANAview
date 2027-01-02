@@ -2813,7 +2813,11 @@ export function createGateway(deps: GatewayDeps) {
         }
       }
     }
-    if (update.amendRejected) amending.delete(update.amendRejected)
+    if (update.amendRejected) {
+      const sent = amending.get(update.amendRejected)
+      amending.delete(update.amendRejected)
+      if (sent !== undefined && shrinking.has(update.amendRejected)) shrinkRefused(update.amendRejected)
+    }
     if (update.bracketSettled && amending.get(update.bracketSettled) === 'bracket')
       amending.delete(update.bracketSettled)
     // 网关代管的括号单腿跟着入场单（或它自己）的成交走
@@ -2859,6 +2863,12 @@ export function createGateway(deps: GatewayDeps) {
       sweepProtection(accountId, instrument, remainingByEntry)
       sweepClosedExits(accountId, instrument)
       sweepEngineExits(accountId, instrument)
+    }
+    // 等着缩的单，上一次改单有了结果就马上再看
+    for (const { orderId } of update.orders) {
+      const order = shrinking.has(orderId) ? orderOf(orderId) : undefined
+      if (order && !swept.has(`${order.accountId}|${order.instrument}`))
+        sweepEngineExits(order.accountId, order.instrument)
     }
     for (const accountId of byAccount.keys()) {
       const account = accountOf(accountId)
@@ -3191,6 +3201,8 @@ export function createGateway(deps: GatewayDeps) {
   const sweeping = new Set<string>()
   /** 残留的单撤不掉：到 next 再撤，每次重新看仓位是不是真没了。 */
   const sweepAgain = new Map<string, { tries: number; next: number }>()
+  /** 策略的出场单要缩、还没缩成的：改单在路上，或者被拒了等着再缩。跟撤单共用一套延后重试。 */
+  const shrinking = new Set<string>()
   function sweepLater(orderId: string) {
     const tries = (sweepAgain.get(orderId)?.tries ?? 0) + 1
     sweepAgain.set(orderId, { tries, next: Date.now() + againIn(tries) })
@@ -3200,7 +3212,7 @@ export function createGateway(deps: GatewayDeps) {
     for (const [id, again] of sweepAgain) {
       const order = orderOf(id)
       if (!order || !isLiveOrder(order)) sweepAgain.delete(id)
-      else if (again.next <= Date.now() && sweeping.delete(id)) due = true
+      else if (again.next <= Date.now() && (sweeping.delete(id) || shrinking.has(id))) due = true
     }
     if (due) sweepVenueExits()
   }
@@ -4359,6 +4371,14 @@ export function createGateway(deps: GatewayDeps) {
     return (next.stopPrice === null) !== (order.stopPrice === null) && ownsNet(account, order.instrument, engine)
   }
 
+  /** 缩单被拒过的：等 sweepAgain 到点再缩，不跟着每条回报反复发。 */
+  const refused = new Set<string>()
+  function shrinkRefused(orderId: string, why?: string) {
+    refused.add(orderId)
+    sweepLater(orderId)
+    log.error('execution', `策略的仓位少了，${orderId} 没缩成，稍后再缩${why ? `：${why}` : ''}`)
+  }
+
   /** 实例在这个品种上的委托报的成交量，是不是都已经记成成交。 */
   function fillsBooked(accountId: string, instrument: string, instance: string): boolean {
     const booked = new Map<string, Dec>()
@@ -4404,7 +4424,13 @@ export function createGateway(deps: GatewayDeps) {
         const closes = order.side === 'sell' ? net.gt(0) : net.lt(0)
         const keep = closes ? D.min(left, room[kind]) : ZERO
         room[kind] = room[kind].minus(keep)
-        if (keep.eq(left)) continue
+        if (keep.eq(left)) {
+          if (shrinking.delete(order.id)) {
+            sweepAgain.delete(order.id)
+            refused.delete(order.id)
+          }
+          continue
+        }
         if (keep.isZero()) {
           if (sweeping.has(order.id)) continue
           sweeping.add(order.id)
@@ -4417,13 +4443,21 @@ export function createGateway(deps: GatewayDeps) {
           continue
         }
         const qty = canon(dec(order.filledQty).plus(keep))
-        if (resized.get(order.id) === qty || amending.has(order.id) || target.amending?.(order.id)) continue
+        shrinking.add(order.id)
+        // 上一次改单还没结果，或者刚被拒：到点再看，结果先到就先看
+        if (amending.has(order.id) || target.amending?.(order.id)) {
+          if (!sweepAgain.has(order.id)) sweepLater(order.id)
+          continue
+        }
+        if (refused.has(order.id) && (sweepAgain.get(order.id)?.next ?? 0) > Date.now()) continue
+        refused.delete(order.id)
         const spec = specOn(account, instrument)
         const checked = spec && rules.amend('protection', { target, account, spec }, order, { qty })
         if (!checked?.ok) continue
-        if (remote(account)) resized.set(order.id, qty)
         const result = sendAmend(target, order.id, checked.value)
-        if (result.ok && result.update) persist(result.update)
+        if (!result.ok) shrinkRefused(order.id, messageText(result.message))
+        else if (result.update) persist(result.update)
+        else if (result.pending) sweepLater(order.id)
       }
     }
   }

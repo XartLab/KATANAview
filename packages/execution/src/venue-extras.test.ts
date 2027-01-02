@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import {
   createLedger,
   createMemoryPort,
@@ -275,6 +275,59 @@ describe('OKX 永续净仓的出场管理', () => {
       t.report([stop], 'working')
       expect(t.amendments).toHaveLength(1)
       expect(t.canceled).toEqual([])
+    })
+
+    it('加回仓位和止损以后再平：同一个量照样再缩一次', async () => {
+      const t = await bot()
+      t.fill(t.sent(t.place('buy')), '2')
+      const stop = t.sent(t.place('sell', STOP))
+      t.fill(t.sent(t.place('sell', { qty: '1' })), '1')
+      t.confirmAmend(0)
+      t.fill(t.sent(t.place('buy', { qty: '1' })), '1')
+      expect(t.gateway.amend(stop, { qty: '2' }, 'engine', engine(true))).toMatchObject({ ok: true })
+      t.confirmAmend(1)
+      t.fill(t.sent(t.place('sell', { qty: '1' })), '1')
+      expect(t.amendments.map((row) => row.patch.qty)).toEqual(['1', '2', '1'])
+      t.confirmAmend(2)
+      expect(t.orders().find((row) => row.id === stop)?.qty).toBe('1')
+      expect(t.amendments).toHaveLength(3)
+    })
+
+    it('缩单被拒：隔一会儿再缩，直到成', async () => {
+      const t = await bot()
+      t.fill(t.sent(t.place('buy')), '2')
+      const stop = t.sent(t.place('sell', STOP))
+      const wall = vi.spyOn(Date, 'now')
+      try {
+        let now = Date.now()
+        wall.mockImplementation(() => now)
+        t.fill(t.sent(t.place('sell', { qty: '1' })), '1')
+        for (const count of [2, 3]) {
+          t.push({ orders: [], fills: [], amendRejected: stop })
+          expect(t.amendments).toHaveLength(count - 1)
+          now += 10 * 60_000
+          t.gateway.tick()
+          expect(t.amendments).toHaveLength(count)
+        }
+        t.confirmAmend(2)
+        now += 10 * 60_000
+        t.gateway.tick()
+        expect(t.amendments).toHaveLength(3)
+        expect(t.orders().find((row) => row.id === stop)?.qty).toBe('1')
+      } finally {
+        wall.mockRestore()
+      }
+    })
+
+    it('策略自己的改单还在路上时平了一部分：改单一有结果就缩', async () => {
+      const t = await bot()
+      t.fill(t.sent(t.place('buy')), '2')
+      const stop = t.sent(t.place('sell', STOP))
+      expect(t.gateway.amend(stop, { stopPrice: '58100' }, 'engine', engine(true))).toMatchObject({ ok: true })
+      t.fill(t.sent(t.place('sell', { qty: '1' })), '1')
+      expect(t.amendments).toHaveLength(1)
+      t.confirmAmend(0)
+      expect(t.amendments).toMatchObject([{ id: stop }, { id: stop, patch: { qty: '1' } }])
     })
 
     it('委托说成交了、成交明细还没到：净仓不准，先不撤止损', async () => {
