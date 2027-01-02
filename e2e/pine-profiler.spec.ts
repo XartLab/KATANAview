@@ -11,13 +11,16 @@ test('Pine 脚本点性能分析，列出逐行占比与次数', async ({ page, 
   await editor.fill(
     ['//@version=6', 'indicator("p")', 'total = 0.0', 'for i = 0 to 9', '    total += close', 'plot(total)'].join('\n'),
   )
-  await page.getByRole('button', { name: '性能分析', exact: true }).click()
+  // 性能分析和看变量在右键菜单和 F1 命令面板里。
+  await editor.click({ button: 'right' })
+  await page.getByRole('menuitem', { name: '性能分析' }).click()
   const result = page.getByRole('region', { name: '性能分析结果' })
   await expect(result).toContainText(/\d+ 根 K 线/)
   await expect(result.getByRole('button', { name: /第 5 行 · [\d.]+% · \d+ 次/ })).toBeVisible()
   // 调试：光标放在第 5 行看变量，再退一根。
   await result.getByRole('button', { name: /^第 5 行/ }).click()
-  await page.getByRole('button', { name: '看这一行的变量' }).click()
+  await editor.press('F1')
+  await page.getByRole('option', { name: '看这一行的变量' }).click()
   const variables = page.getByRole('region', { name: '变量' })
   await expect(variables).toContainText('第 5 行执行前')
   await expect(variables).toContainText(/total = 0/)

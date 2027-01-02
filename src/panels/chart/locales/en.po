@@ -7281,6 +7281,10 @@ msgstr "Gestures & smileys"
 msgid "手数"
 msgstr "Lots"
 
+#: src/panels/chart/indicators/indicator-legend/LayerActions.tsx
+msgid "打开代码"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.maximum-levels.input.type"

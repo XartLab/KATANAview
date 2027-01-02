@@ -16,7 +16,10 @@ test('图表回测后开户运行，模拟成交后手动停止', { tag: '@featu
 strategy("收盘验证",overlay=true)
 if barstate.islast
     strategy.order("paper",strategy.long,comment="收盘买入")`)
-  await page.getByRole('toolbar', { name: '脚本编辑器' }).getByRole('button', { name: '运行', exact: true }).click()
+  await page
+    .getByRole('toolbar', { name: '脚本编辑器' })
+    .getByRole('button', { name: /^(加到|更新)图表$/ })
+    .click()
   await expect(report.locator('.kc-tester-tabs').getByRole('button', { pressed: true })).toContainText('收盘验证')
   await report.getByRole('button', { name: '放到模拟户跑' }).click()
   await page.getByRole('button', { name: '开户', exact: true }).click()

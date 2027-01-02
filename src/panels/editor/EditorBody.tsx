@@ -1,32 +1,38 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { PineResult } from '@katanaview/pine-wasm'
 import type { EditorView } from '@codemirror/view'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  MenuItemLabel,
-} from '@katana-ui/react'
-import { SearchField } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { Check, Copy, Download, Ellipsis, FolderOpen, Pencil, Save, Trash2, X } from 'lucide-react'
-import { useImperativeHandle, useCallback, useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react'
+import { toggleComment } from '@codemirror/commands'
+import { gotoLine, openSearchPanel } from '@codemirror/search'
+import { Check, Ellipsis, Save, X } from 'lucide-react'
+import {
+  useImperativeHandle,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useLayoutEffect,
+  type ReactNode,
+} from 'react'
 import { pineSymbol } from '../../analysis/pine/client'
 import { explainPineDiagnostic, formatPineDiagnostic, localizePineError } from '../../analysis/pine/diagnostics'
 import { parseScript } from '../../analysis/script/definition'
-import { pineFile, scriptFingerprint, searchSavedScripts, type SavedScript } from '../../analysis/script/library'
+import { pineFile, scriptFingerprint, type SavedScript } from '../../analysis/script/library'
 import { Button } from '../../ui/Button'
-import { IconButton, iconButtonClass } from '../../ui/IconButton'
+import { IconButton } from '../../ui/IconButton'
 import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
-import { ScriptImports, exportScript, scriptDescription, scriptKind, useFileActions } from '../kit/ScriptImports'
-import { applyFile, checkPine, registerScriptDraft } from '../kit/run-script'
+import { exportScript, importFiles, scriptDescription, useFileActions, useScriptDrop } from '../kit/ScriptImports'
+import { applyFile, checkPine, registerScriptDraft, scriptLayer } from '../kit/run-script'
 import type { PanelContext } from '../kit/types'
 import { CodeEditor } from './CodeEditor'
+import { EditorCommands, type EditorCommand } from './EditorCommands'
 import { decodeDraft, diagnosticRange, encodeDraft, lineColumn } from './editor-model'
+import { nameFix } from './pine-assist'
 import { usePineInsights } from './pine-insights'
+import { ScriptPicker } from './ScriptPicker'
 import '../../styles/editor.css'
 
 const draftDirty = (value: string, saved: string | null, savedHash: string) =>
@@ -45,10 +51,7 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const host = usePanelHost()
   const files = useSelector(host.store, (s) => s.prefs.scripts)
-  const [filesOpen, setFilesOpen] = useState(false)
-  const [query, setQuery] = useState('')
   const [note, setNote] = useState('')
-  const [tabs, setTabs] = useState<string[]>([])
   const selected = files.find((f) => f.id === ctx.settings.file)
   const actions = useFileActions(setNote)
   const pending = useRef<(() => Promise<boolean>) | null>(null)
@@ -58,7 +61,6 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
     async (id: string) => {
       if (pending.current && !(await pending.current())) return
       const result = ctx.dispatch({ type: 'set', key: 'file', value: id })
-      if (result.ok) setFilesOpen(false)
       setNote(result.ok ? '' : result.message)
     },
     [ctx],
@@ -84,40 +86,14 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
       }
     })
   }, [ctx, files, host, open, selected, t])
-  if (selected && !tabs.includes(selected.id)) setTabs([...tabs, selected.id])
-  const groups = useMemo(() => {
-    const result: { strategy: SavedScript[]; indicator: SavedScript[]; draft: SavedScript[] } = {
-      strategy: [],
-      indicator: [],
-      draft: [],
-    }
-    for (const file of searchSavedScripts(files, query)) result[scriptKind(file)].push(file)
-    return result
-  }, [query, files])
-  const opened = tabs.flatMap((id) => files.filter((f) => f.id === id))
-  async function close(id: string) {
-    if (pending.current && !(await pending.current())) return
-    const next = opened.filter((file) => file.id !== id)
-    setTabs(next.map((file) => file.id))
-    if (selected?.id === id) await open(next.at(-1)?.id ?? '')
-  }
+  useScriptDrop(async (dropped) => {
+    const { first, errors } = await importFiles(host, dropped)
+    if (errors.length) setNote(errors.join(' · '))
+    else if (first) await open(first)
+  })
+  const picker = <ScriptPicker files={files} selected={selected} open={(id) => void open(id)} onError={setNote} />
   return (
     <div className="kc-editor">
-      <div className="kc-editor-files">
-        <IconButton
-          className="kc-editor-files-toggle"
-          label={t`我的脚本`}
-          aria-expanded={filesOpen}
-          onClick={() => setFilesOpen(!filesOpen)}
-        >
-          <FolderOpen />
-        </IconButton>
-        <ScriptImports
-          open={open}
-          onError={setNote}
-          template={selected && scriptKind(selected) === 'strategy' ? 'strategy' : 'indicator'}
-        />
-      </div>
       {note && <div role="alert">{note}</div>}
       {recovered.map((draft, i) => (
         <Button key={i} size="sm" onClick={() => exportScript(draft)}>
@@ -125,8 +101,8 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
         </Button>
       ))}
       {actions.deleted && (
-        <div role="status">
-          {t`已删除 ${actions.deleted.saved.name}`}{' '}
+        <div className="kc-editor-row" role="status">
+          {t`已删除 ${actions.deleted.saved.name}`}
           <Button
             size="sm"
             onClick={async () => {
@@ -135,63 +111,28 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
           >{t`撤销`}</Button>
         </div>
       )}
-      <div className="kc-editor-main" data-files-open={filesOpen}>
-        <aside aria-label={t`我的脚本`}>
-          <SearchField
-            size="sm"
-            label={t`搜索脚本`}
-            labels={{ clear: t`清空搜索` }}
-            value={query}
-            onValueChange={setQuery}
-          />
-          {(['strategy', 'indicator', 'draft'] as const).map(
-            (kind) =>
-              groups[kind].length > 0 && (
-                <section key={kind}>
-                  <h3>{kind === 'strategy' ? t`策略` : kind === 'indicator' ? t`指标` : t`草稿`}</h3>
-                  {groups[kind].map((f) => (
-                    <button key={f.id} type="button" aria-pressed={f === selected} onClick={() => open(f.id)}>
-                      {f.name}
-                    </button>
-                  ))}
-                </section>
-              ),
-          )}
-          {query && !Object.values(groups).some((group) => group.length) && <p>{t`没有匹配的脚本`}</p>}
-        </aside>
-        <div className="kc-editor-work">
-          <div className="kc-editor-tabs">
-            {opened.map((f) => (
-              <div key={f.id}>
-                <button type="button" aria-pressed={selected === f} onClick={() => open(f.id)}>
-                  {f.name}
-                </button>
-                <IconButton label={t`关闭：${f.name}`} onClick={() => close(f.id)}>
-                  <X />
-                </IconButton>
-              </div>
-            ))}
-          </div>
-          {selected ? (
-            <Document
-              key={selected.id}
-              ctx={ctx}
-              file={selected}
-              pending={pending}
-              recover={recover}
-              remove={async () => {
-                if (await actions.remove(selected)) await close(selected.id)
-              }}
-              copy={async (file) => {
-                const id = await actions.copy(file)
-                if (id) await open(id)
-              }}
-            />
-          ) : (
-            <p>{t`新建或选择脚本`}</p>
-          )}
-        </div>
-      </div>
+      {selected ? (
+        <Document
+          key={selected.id}
+          ctx={ctx}
+          file={selected}
+          picker={picker}
+          pending={pending}
+          recover={recover}
+          remove={async () => {
+            if (await actions.remove(selected)) await open(files.find((f) => f.id !== selected.id)?.id ?? '')
+          }}
+          copy={async (file) => {
+            const id = await actions.copy(file)
+            if (id) await open(id)
+          }}
+        />
+      ) : (
+        <>
+          <div className="kc-editor-bar">{picker}</div>
+          <p>{t`新建或选择脚本`}</p>
+        </>
+      )}
     </div>
   )
 }
@@ -199,6 +140,7 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
 function Document({
   ctx,
   file,
+  picker,
   remove,
   pending,
   recover,
@@ -206,6 +148,7 @@ function Document({
 }: {
   ctx: PanelContext
   file: SavedScript
+  picker: ReactNode
   pending: React.RefObject<(() => Promise<boolean>) | null>
   recover: (file: SavedScript) => void
   remove: () => void
@@ -232,6 +175,8 @@ function Document({
   const [note, setNote] = useState('')
   const [renaming, setRenaming] = useState<{ name: string; symbol?: number } | null>(null)
   const [confirm, setConfirm] = useState(false)
+  const [palette, setPalette] = useState(false)
+  const [cursor, setCursor] = useState({ line: 1, column: 1 })
   const [check, setCheck] = useState<{ source: string; result: PineResult } | null>(null)
   const savedHash = useRef(draft?.previousHash ?? scriptFingerprint(file.script))
   const saved = useRef<string | null>(
@@ -248,7 +193,7 @@ function Document({
     } catch {
       setNote(t`保存失败，请检查浏览器存储空间`)
     }
-  }, [draftKey, t])
+  }, [draftKey, setNote, t])
   useEffect(() => registerScriptDraft(file.id, () => latest.current), [file.id])
   useEffect(() => {
     if (saved.current === null || file.script === saved.current || latest.current !== saved.current || !view.current)
@@ -292,7 +237,7 @@ function Document({
       writing.current = null
     })
     return writing.current
-  }, [host, file.id, keepDraft])
+  }, [host, file.id, keepDraft, setNote])
   useImperativeHandle(pending, () => save, [save])
   const initial = useRef(file)
   useEffect(() => {
@@ -337,9 +282,28 @@ function Document({
         to,
         message: explainPineDiagnostic(d),
         severity: d.severity === 'error' ? ('error' as const) : ('warning' as const),
+        fix: nameFix(d.code, text, from, to),
       }
     })
   }, [fresh, text])
+  const marks = useMemo(
+    () =>
+      problems.map(({ fix, ...item }) =>
+        fix
+          ? {
+              ...item,
+              actions: [
+                {
+                  name: t`改成 ${fix}`,
+                  apply: (editor: EditorView, from: number, to: number) =>
+                    editor.dispatch({ changes: { from, to, insert: fix }, userEvent: 'input.fix' }),
+                },
+              ],
+            }
+          : item,
+      ),
+    [problems, t],
+  )
   const error = file.language
     ? fresh && !fresh.ok
       ? localizePineError(fresh.error)
@@ -352,6 +316,20 @@ function Document({
   function select(from: number, to: number) {
     view.current?.dispatch({ selection: { anchor: from, head: to }, scrollIntoView: true })
     view.current?.focus()
+  }
+  function repair(item: { from: number; to: number; fix: string | null }) {
+    if (!item.fix) return
+    view.current?.dispatch({
+      changes: { from: item.from, to: item.to, insert: item.fix },
+      selection: { anchor: item.from + item.fix.length },
+      userEvent: 'input.fix',
+    })
+    view.current?.focus()
+  }
+  const inEditor = (command: (editor: EditorView) => boolean) => () => {
+    if (!view.current) return
+    view.current.focus()
+    command(view.current)
   }
   async function symbol(rename: boolean) {
     const offset = view.current?.state.selection.main.from
@@ -418,61 +396,88 @@ function Document({
   }
   const hasSameProblem = problems.some((item) => t`第 ${lineColumn(text, item.from).line} 行：${item.message}` === note)
   const showNote = Boolean(note && note !== error && !hasSameProblem)
+  const onChart = Boolean(chart && scriptLayer(chart, file))
+  const runLabel = onChart ? t`更新图表` : t`加到图表`
+  const saveNow = async () => {
+    if (await save()) setNote(t`已保存`)
+  }
+  const commands: EditorCommand[] = [
+    { id: 'run', label: runLabel, group: t`脚本`, run: () => void run(), keys: 'Ctrl+Enter', menu: 1 },
+    { id: 'save', label: t`立即保存`, group: t`脚本`, run: () => void saveNow(), keys: 'Ctrl+S' },
+    { id: 'rename-file', label: t`脚本改名`, group: t`脚本`, run: () => setRenaming({ name: file.name }) },
+    {
+      id: 'copy',
+      label: t`复制一份`,
+      group: t`脚本`,
+      run: async () => {
+        if (await save()) copy(current)
+      },
+    },
+    { id: 'export', label: t`导出`, group: t`脚本`, run: () => exportScript(current) },
+    { id: 'remove', label: t`删除脚本`, group: t`脚本`, run: () => setConfirm(true) },
+    ...(file.language
+      ? [
+          {
+            id: 'definition',
+            label: t`跳转到定义`,
+            group: t`代码`,
+            run: () => void symbol(false),
+            keys: 'F12',
+            menu: 2,
+          },
+          {
+            id: 'rename',
+            label: t`重命名这个名字`,
+            group: t`代码`,
+            run: () => void symbol(true),
+            keys: 'F2',
+            menu: 2,
+          },
+        ]
+      : []),
+    { id: 'comment', label: t`注释或取消注释`, group: t`代码`, run: inEditor(toggleComment), keys: 'Ctrl+/', menu: 2 },
+    { id: 'find', label: t`查找和替换`, group: t`代码`, run: inEditor(openSearchPanel), keys: 'Ctrl+F', menu: 2 },
+    { id: 'line', label: t`跳到第几行`, group: t`代码`, run: inEditor(gotoLine), keys: 'Alt+G' },
+    ...(file.language
+      ? [
+          {
+            id: 'inspect',
+            label: t`看这一行的变量`,
+            group: t`调试`,
+            run: insights.inspect,
+            menu: 3,
+            disabled: insights.busy,
+          },
+          {
+            id: 'analyze',
+            label: t`性能分析`,
+            group: t`调试`,
+            run: insights.analyze,
+            menu: 3,
+            disabled: insights.busy,
+          },
+        ]
+      : []),
+  ]
+  const dirty = text !== file.script
+  const hasSide = showNote || error || problems.length > 0 || insights.shown
   return (
     <>
       <div className="kc-editor-bar" role="toolbar" aria-label={t`脚本编辑器`}>
-        <Button size="sm" variant="primary" onClick={() => void run()}>
-          {t({ message: '运行', context: 'run script' })}
-        </Button>
-        {file.language && insights.buttons}
-        <IconButton
-          label={t`立即保存`}
-          onClick={async () => {
-            if (await save()) setNote(t`已保存`)
-          }}
-        >
+        {picker}
+        <IconButton label={t`立即保存`} data-dirty={dirty || undefined} onClick={() => void saveNow()}>
           <Save />
         </IconButton>
-        <IconButton label={t`改名`} onClick={() => setRenaming({ name: file.name })}>
-          <Pencil />
+        <span className="kc-editor-gap" />
+        <Button size="sm" variant="primary" onClick={() => void run()}>
+          {runLabel}
+        </Button>
+        <IconButton label={t`全部命令`} title={t`全部命令 F1`} onClick={() => setPalette(true)}>
+          <Ellipsis />
         </IconButton>
-        <IconButton
-          label={t`复制`}
-          onClick={async () => {
-            if (await save()) copy(current)
-          }}
-        >
-          <Copy />
-        </IconButton>
-        <IconButton label={t`导出`} onClick={() => exportScript(current)}>
-          <Download />
-        </IconButton>
-        <IconButton label={t`删除`} onClick={() => setConfirm(true)}>
-          <Trash2 />
-        </IconButton>
-        {file.language && (
-          <DropdownMenu modal={false}>
-            <DropdownMenuTrigger className={iconButtonClass()} aria-label={t`更多`} title={t`更多`}>
-              <Ellipsis />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              onCloseAutoFocus={(event) => {
-                if (view.current?.hasFocus || renaming) event.preventDefault()
-              }}
-            >
-              <DropdownMenuItem onSelect={() => void symbol(false)}>
-                <MenuItemLabel>{t`跳转到定义`}</MenuItemLabel>
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => void symbol(true)}>
-                <MenuItemLabel>{t`重命名…`}</MenuItemLabel>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
       </div>
       {confirm && (
-        <div>
+        <div className="kc-editor-row" role="alert">
           {t`删除文件？图上已有的图层会保留。`}
           <Button
             size="sm"
@@ -485,7 +490,7 @@ function Document({
       )}
       {renaming && (
         <form
-          className="kc-editor-rename"
+          className="kc-editor-row"
           onSubmit={(e) => {
             e.preventDefault()
             void rename()
@@ -506,44 +511,61 @@ function Document({
           </IconButton>
         </form>
       )}
-      <CodeEditor
-        connect={connect}
-        value={text}
-        label={file.language ? t`Pine 脚本` : t`脚本`}
-        problems={problems}
-        onChange={(value) => {
-          latest.current = value
-          setText(value)
-          setNote('')
-          keepDraft()
-        }}
-        onRun={() => void run()}
-        onSave={save}
-        onSymbol={(v) => void symbol(v)}
-      />
-      <div className="kc-editor-status">
-        {scriptDescription(current)} · {text !== file.script ? t`未保存` : t`已保存`}
-      </div>
-      <div className="kc-editor-side" role="status">
-        {!chart && <span>{t`没有联动的图表`}</span>}
-        {showNote && <div>{note}</div>}
-        {error && <div className="kc-editor-bad">{error}</div>}
-        {file.language && !fresh && <span>{t`检查中…`}</span>}
-        {file.language && insights.results}
-        {problems.map((item, i) => (
-          <button
-            key={i}
-            type="button"
-            className={item.severity === 'error' ? 'kc-editor-bad' : ''}
-            onClick={() => select(item.from, item.to)}
-          >{t`第 ${lineColumn(text, item.from).line} 行：${item.message}`}</button>
-        ))}
-        {fresh?.ok &&
-          fresh.inputs.map((input) => (
-            <span key={input.id}>
-              {input.title ?? input.id} · {String(input.default ?? '—')}{' '}
-            </span>
+      <EditorCommands
+        commands={commands}
+        open={palette}
+        onOpenChange={setPalette}
+        onMenuClose={() => view.current?.focus()}
+      >
+        <div className="kc-editor-code">
+          <CodeEditor
+            connect={connect}
+            value={text}
+            label={file.language ? t`Pine 脚本` : t`脚本`}
+            assist={Boolean(file.language)}
+            problems={marks}
+            onChange={(value) => {
+              latest.current = value
+              setText(value)
+              setNote('')
+              keepDraft()
+            }}
+            onRun={() => void run()}
+            onSave={save}
+            onSymbol={(v) => void symbol(v)}
+            onCommands={() => setPalette(true)}
+            onCursor={(line, column) => setCursor({ line, column })}
+          />
+        </div>
+      </EditorCommands>
+      {hasSide && (
+        <div className="kc-editor-side" role="status">
+          {insights.shown && (
+            <IconButton className="kc-editor-side-close" label={t`收起结果`} onClick={insights.close}>
+              <X />
+            </IconButton>
+          )}
+          {showNote && <div>{note}</div>}
+          {error && problems.length === 0 && <div className="kc-editor-bad">{error}</div>}
+          {file.language && insights.results}
+          {problems.map((item, i) => (
+            <div key={i} className="kc-editor-problem" data-severity={item.severity}>
+              <button type="button" onClick={() => select(item.from, item.to)}>
+                {t`第 ${lineColumn(text, item.from).line} 行：${item.message}`}
+              </button>
+              {item.fix && <Button size="sm" onClick={() => repair(item)}>{t`改成 ${item.fix}`}</Button>}
+            </div>
           ))}
+        </div>
+      )}
+      <div className="kc-editor-status">
+        <span>
+          {scriptDescription(current)} · {dirty ? t`未保存` : t`已保存`}
+          {!chart && ` · ${t`没有联动的图表`}`}
+          {file.language && !fresh && ` · ${t`检查中…`}`}
+          {insights.busy && ` · ${t`正在跑脚本…`}`}
+        </span>
+        <span>{t`第 ${cursor.line} 行，第 ${cursor.column} 列`}</span>
       </div>
     </>
   )

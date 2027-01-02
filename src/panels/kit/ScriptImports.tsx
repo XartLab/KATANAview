@@ -65,6 +65,31 @@ export async function importFiles(host: PanelHost, files: File[]) {
   return { first, errors }
 }
 
+/** 把 .pine 文件拖进窗口就导入。指标窗开着时只有它里面的那一处接（inDialog）。 */
+export function useScriptDrop(load: (files: File[]) => Promise<void>, inDialog?: () => boolean) {
+  useEffect(() => {
+    const receive = (event: DragEvent) => {
+      if (!event.dataTransfer?.types.includes('Files')) return
+      if (event.type === 'dragover') {
+        event.preventDefault()
+        return
+      }
+      const files = Array.from(event.dataTransfer.files)
+      if (!files.some((file) => /\.pine$/i.test(file.name))) return
+      event.preventDefault()
+      if (document.querySelector('.kc-ib') && !inDialog?.()) return
+      event.stopImmediatePropagation()
+      void load(files)
+    }
+    window.addEventListener('dragover', receive, true)
+    window.addEventListener('drop', receive, true)
+    return () => {
+      window.removeEventListener('dragover', receive, true)
+      window.removeEventListener('drop', receive, true)
+    }
+  })
+}
+
 export function ScriptImports({
   open,
   onError,
@@ -87,27 +112,7 @@ export function ScriptImports({
     if (errors.length) onError(errors.join(' · '))
     else if (first) open(first)
   }
-  useEffect(() => {
-    const receive = (event: DragEvent) => {
-      if (!event.dataTransfer?.types.includes('Files')) return
-      if (event.type === 'dragover') {
-        event.preventDefault()
-        return
-      }
-      const files = Array.from(event.dataTransfer.files)
-      if (!files.some((file) => /\.pine$/i.test(file.name))) return
-      event.preventDefault()
-      if (document.querySelector('.kc-ib') && !input.current?.closest('.kc-ib')) return
-      event.stopImmediatePropagation()
-      void load(files)
-    }
-    window.addEventListener('dragover', receive, true)
-    window.addEventListener('drop', receive, true)
-    return () => {
-      window.removeEventListener('dragover', receive, true)
-      window.removeEventListener('drop', receive, true)
-    }
-  })
+  useScriptDrop(load, () => Boolean(input.current?.closest('.kc-ib')))
   return (
     <div className="kc-script-actions">
       <Button size="sm" onClick={() => create(newScriptTemplate(template))}>{t`新建`}</Button>

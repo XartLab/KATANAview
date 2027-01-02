@@ -1,102 +1,124 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-.kc-editor,
-.kc-editor-work {
+.kc-editor {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  gap: var(--space-2);
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
 }
-.kc-editor {
-  padding: 8px;
-  container-type: inline-size;
-  overflow: auto;
-}
-.kc-editor-files,
-.kc-editor .kc-script-actions,
-.kc-editor-bar {
+/* 顶上只有这一行：脚本名、保存、加到图表、全部命令。 */
+.kc-editor-bar,
+.kc-editor-row {
   display: flex;
   align-items: center;
-  gap: 4px;
-  flex-wrap: nowrap;
-  white-space: nowrap;
   flex: none;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 8px;
 }
-.kc-editor-files button,
-.kc-editor-bar button {
-  flex: none;
-  white-space: nowrap;
+.kc-editor-row {
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line-100);
 }
-.kc-editor .kc-editor-files-toggle {
-  display: none;
-}
-.kc-editor-main {
-  display: grid;
-  grid-template-columns: clamp(90px, 26%, 185px) minmax(0, 1fr);
-  gap: 8px;
-  min-height: 240px;
+.kc-editor-gap {
   flex: 1;
 }
-.kc-editor aside {
-  overflow: auto;
-  border-right: 1px solid var(--line-100);
-  padding-right: 6px;
+.kc-editor-bar > button {
+  flex: none;
+  white-space: nowrap;
 }
-.kc-editor h3,
-.kc-editor-status {
-  font: var(--text-caption) var(--font-sans);
-  color: var(--ink-300);
-  margin: 6px 0 2px;
-}
-.kc-editor aside section button,
-.kc-editor-tabs button,
-.kc-editor-side button {
+.kc-editor-bar .kc-editor-name {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
   border: none;
+  border-radius: 6px;
   background: transparent;
-  color: inherit;
-  font: inherit;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  cursor: pointer;
+}
+.kc-editor-name b {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-editor-name svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--ink-300);
+  transition: transform 160ms var(--ease-out, ease-out);
+}
+.kc-editor-name[data-state='open'] svg {
+  transform: rotate(180deg);
+}
+.kc-editor-name:hover,
+.kc-editor-name[data-state='open'] {
+  background: var(--bg-400);
+}
+.kc-editor-bar [data-dirty] {
+  color: var(--signal-blue);
+}
+.kc-editor-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 280px;
+  padding: 8px;
+}
+.kc-editor-list {
+  max-height: min(50vh, 420px);
+  overflow: auto;
+  scrollbar-width: none;
+}
+.kc-editor-list h3 {
+  margin: 8px 8px 2px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-editor-list button {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
   text-align: left;
-  padding: 6px;
   cursor: pointer;
   overflow-wrap: anywhere;
 }
-.kc-editor aside section button {
-  display: block;
-  width: 100%;
-}
-.kc-editor aside section button:hover,
-.kc-editor-tabs button:hover,
-.kc-editor button[aria-pressed='true'] {
+.kc-editor-list button:hover,
+.kc-editor-list button[aria-current] {
   background: var(--bg-400);
   color: var(--ink-100);
 }
-.kc-editor button[aria-pressed='true'] {
-  box-shadow: inset 2px 0 var(--signal-amber);
+.kc-editor-list button[aria-current] {
+  font-weight: 600;
 }
-.kc-editor-tabs,
-.kc-editor-tabs > div,
-.kc-editor-rename {
+.kc-editor-picker .kc-script-actions {
   display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-100);
+  justify-content: flex-start;
 }
-.kc-editor-tabs {
-  flex-wrap: nowrap;
-  overflow: auto;
-  flex: none;
-}
-.kc-editor-tabs > div {
-  flex: none;
-  white-space: nowrap;
-}
+.kc-editor-code,
 .kc-editor-area {
-  min-height: 100px;
-  min-width: 0;
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100px;
   overflow: hidden;
 }
 .kc-editor .cm-editor {
@@ -105,7 +127,9 @@
   color: var(--ink-100);
 }
 .kc-editor .cm-scroller {
-  font: var(--text-body)/1.6 var(--font-mono);
+  font-family: var(--font-mono);
+  font-size: var(--text-body-size);
+  line-height: 1.6;
   overflow: auto;
 }
 .kc-editor .cm-gutters {
@@ -114,20 +138,252 @@
   border: none;
 }
 .kc-editor .cm-focused {
-  outline: 1px solid var(--ink-300);
-  outline-offset: -1px;
+  outline: none;
+}
+.kc-editor:has(.cm-focused) .kc-editor-status {
+  border-top-color: var(--signal-blue);
 }
 .kc-editor .cm-cursor {
   border-left-color: var(--ink-100);
 }
-.kc-editor-side {
-  overflow: auto;
-  max-height: 28%;
-  overflow-wrap: anywhere;
+/* 补全名单、函数说明、参数提示：同一种玻璃卡。 */
+.kc-editor .cm-tooltip {
+  border: 1px solid var(--glass-edge, var(--line-200));
+  border-radius: 10px;
+  background: var(--glass-bg, var(--bg-300));
+  -webkit-backdrop-filter: var(--glass-blur, none);
+  backdrop-filter: var(--glass-blur, none);
+  color: var(--ink-200);
+  overflow: hidden;
+  animation: kc-pine-in 140ms ease-out;
 }
-.kc-editor-side button {
+@keyframes kc-pine-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.kc-editor .cm-tooltip.cm-tooltip-autocomplete {
+  overflow: visible;
+}
+.kc-editor .cm-tooltip.cm-tooltip-autocomplete > ul {
+  max-height: 260px;
+  padding: 4px;
+  font-family: var(--font-mono);
+  font-size: var(--text-data-size);
+  line-height: 1.5;
+  scrollbar-width: none;
+}
+.kc-editor .cm-tooltip.cm-tooltip-autocomplete > ul > li {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  max-width: 420px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--ink-100);
+}
+.kc-editor .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background: var(--bg-400);
+  color: var(--ink-100);
+}
+.kc-editor .cm-tooltip.cm-completionInfo {
+  margin: 0 6px;
+  padding: 0;
+  background: var(--bg-300);
+}
+.kc-editor .cm-activeLine,
+.kc-editor .cm-activeLineGutter {
+  background: var(--bg-200);
+}
+.kc-editor .cm-completionMatchedText {
+  color: var(--signal-blue);
+  text-decoration: none;
+}
+.kc-editor .cm-completionDetail {
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-pine-card {
+  max-width: 420px;
+  padding: 8px 12px;
+  font-family: var(--font-sans);
+  font-size: var(--text-data-size);
+  line-height: 1.5;
+  white-space: normal;
+}
+.kc-pine-card code,
+.kc-pine-card pre {
+  font-family: var(--font-mono);
+  font-size: var(--text-data-size);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.kc-pine-card code {
+  color: var(--ink-300);
+}
+.kc-pine-card code b {
+  color: var(--signal-blue);
+  font-weight: 600;
+}
+.kc-pine-card [data-optional] {
+  opacity: 0.7;
+}
+.kc-pine-card [data-active] {
+  color: var(--ink-100);
+  font-weight: 600;
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.kc-pine-card p {
+  margin: 4px 0 0;
+  color: var(--ink-200);
+}
+.kc-pine-card pre {
+  margin: 6px 0 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--bg-400);
+  color: var(--ink-100);
+}
+.kc-editor .cm-panels {
+  border: none;
+  background: var(--bg-200);
+  color: var(--ink-200);
+}
+.kc-editor .cm-panel.cm-search,
+.kc-editor .cm-panel.cm-gotoLine {
+  position: relative;
+  padding: 8px 32px 8px 8px;
+  border-bottom: 1px solid var(--line-100);
+  font: var(--text-data) var(--font-sans);
+}
+/* 右键菜单开着时不留悬停卡。 */
+.kc-editor-code[data-state='open'] .cm-tooltip {
+  display: none;
+}
+/* 查找栏：一行找、一行换、一行选项，窄了也不乱。 */
+.kc-editor .cm-panel.cm-search {
+  display: grid;
+  grid-template-columns: minmax(80px, 1fr) auto auto auto;
+  gap: 6px;
+  align-items: center;
+}
+.kc-editor .cm-panel.cm-search br {
+  display: none;
+}
+.kc-editor .cm-panel.cm-search [name='replace'].cm-textfield {
+  grid-row: 2;
+  grid-column: 1;
+}
+.kc-editor .cm-panel.cm-search [name='replace'].cm-button {
+  grid-row: 2;
+  grid-column: 2;
+}
+.kc-editor .cm-panel.cm-search [name='replaceAll'] {
+  grid-row: 2;
+  grid-column: 3 / span 2;
+}
+.kc-editor .cm-panel.cm-search label {
+  display: inline-flex;
+  grid-row: 3;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.kc-editor .cm-panel .cm-textfield,
+.kc-editor .cm-panel .cm-button,
+.kc-editor .cm-panel input {
+  margin: 0;
+}
+.kc-editor .cm-panel [name='close'] {
+  position: absolute;
+  top: 8px;
+  right: 6px;
+  font-size: var(--text-title-size);
+}
+.kc-editor .cm-panel .cm-textfield {
+  height: 26px;
+  border: 1px solid var(--line-200);
+  border-radius: 6px;
+  background: var(--bg-100);
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-mono);
+}
+.kc-editor .cm-panel .cm-button {
+  height: 26px;
+  border: none;
+  border-radius: 6px;
+  background: var(--bg-400);
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  cursor: pointer;
+}
+.kc-editor .cm-panel label {
+  font-size: var(--text-data-size);
+}
+.kc-editor .cm-panel [name='close'] {
+  width: 26px;
+  height: 26px;
+  color: var(--ink-200);
+  cursor: pointer;
+}
+.kc-editor .cm-diagnosticAction {
+  border-radius: 6px;
+  background: var(--bg-400);
+  color: var(--ink-100);
+  cursor: pointer;
+}
+.kc-editor-side {
+  position: relative;
+  flex: none;
+  max-height: 34%;
+  padding: 6px 8px;
+  overflow: auto;
+  border-top: 1px solid var(--line-100);
+  overflow-wrap: anywhere;
+  scrollbar-width: none;
+}
+.kc-editor-side-close {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+}
+.kc-editor-side button:not(.k-btn, .k-icon-btn) {
   display: block;
   width: 100%;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.kc-editor-side button:not(.k-btn, .k-icon-btn):hover {
+  background: var(--bg-400);
+  color: var(--ink-100);
+}
+.kc-editor-problem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kc-editor-problem > button:first-child {
+  flex: 1;
+}
+.kc-editor-problem > .k-btn {
+  flex: none;
 }
 .kc-editor-side .kc-editor-step {
   display: flex;
@@ -135,31 +391,19 @@
   flex-wrap: wrap;
   gap: 6px;
 }
-.kc-editor-side .kc-editor-step button {
-  width: auto;
-}
+.kc-editor-problem[data-severity='error'],
 .kc-editor-side .kc-editor-bad,
-.kc-editor [role='alert'] {
+.kc-editor > [role='alert'] {
   color: var(--pnl-down);
 }
 .kc-editor-status {
-  margin: 0;
-}
-@container (width < 480px) {
-  .kc-editor .kc-editor-files-toggle {
-    display: inline-flex;
-  }
-  .kc-editor-main {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-  }
-  .kc-editor-main[data-files-open='false'] aside {
-    display: none;
-  }
-  .kc-editor-main[data-files-open='true'] {
-    grid-template-rows: fit-content(50%) minmax(0, 1fr);
-  }
-  .kc-editor aside {
-    border: 0;
-  }
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 8px;
+  border-top: 1px solid var(--line-100);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  transition: border-color 160ms ease-out;
 }

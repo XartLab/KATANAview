@@ -17,8 +17,16 @@ msgstr ""
 msgid "Pine 脚本"
 msgstr "Pine script"
 
+#: src/panels/editor/CodeEditor.tsx
+msgid "上一个"
+msgstr ""
+
 #: src/panels/editor/pine-insights.tsx
 msgid "上一根"
+msgstr ""
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "下一个"
 msgstr ""
 
 #: src/panels/editor/pine-insights.tsx
@@ -29,6 +37,10 @@ msgstr "Next bar"
 #: src/panels/editor/EditorBody.tsx
 msgid "不是合法的名字：{0}"
 msgstr "Not a valid name: {0}"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "代码"
+msgstr "Symbol"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "保存名字"
@@ -46,22 +58,53 @@ msgstr "The caret is not on a name"
 msgid "全局变量"
 msgstr ""
 
-#. placeholder {0}: f.name
-#: src/panels/editor/EditorBody.tsx
-msgid "关闭：{0}"
-msgstr "Close {0}"
+#: src/panels/editor/CodeEditor.tsx
+msgid "全选"
+msgstr "Select all"
 
 #: src/panels/editor/EditorBody.tsx
-msgid "删除"
-msgstr "Delete"
+msgid "全部命令"
+msgstr ""
+
+#: src/panels/editor/EditorBody.tsx
+msgid "全部命令 F1"
+msgstr ""
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "全部替换"
+msgstr ""
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "关闭"
+msgstr "Close"
+
+#: src/panels/editor/EditorCommands.tsx
+msgid "最近用过"
+msgstr "Recently used"
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "分大小写"
+msgstr ""
 
 #: src/panels/editor/EditorBody.tsx
 msgid "删除文件？图上已有的图层会保留。"
 msgstr "Delete this file? Chart layers will stay."
 
+#: src/panels/editor/EditorBody.tsx
+msgid "删除脚本"
+msgstr ""
+
+#: src/panels/editor/EditorBody.tsx
+msgid "加到图表"
+msgstr ""
+
 #: src/panels/editor/pine-insights.tsx
 msgid "单步"
 msgstr ""
+
+#: src/panels/editor/pine-assist.ts
+msgid "参数"
+msgstr "Parameters"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "取消"
@@ -87,9 +130,13 @@ msgstr "Chart"
 msgid "图表的数据源没有连接"
 msgstr ""
 
+#: src/panels/editor/CodeEditor.tsx
+msgid "在第几行"
+msgstr ""
+
 #: src/panels/editor/EditorBody.tsx
-msgid "复制"
-msgstr "Copy"
+msgid "复制一份"
+msgstr ""
 
 #: src/panels/editor/EditorBody.tsx
 msgid "导出"
@@ -108,11 +155,15 @@ msgstr "Saved"
 msgid "已删除 {0}"
 msgstr "Deleted {0}"
 
+#: src/panels/editor/CodeEditor.tsx
+msgid "当前"
+msgstr "Current"
+
 #: src/panels/editor/pine-insights.tsx
 msgid "往后没有可停的地方了"
 msgstr ""
 
-#: src/panels/editor/pine-insights.tsx
+#: src/panels/editor/EditorBody.tsx
 msgid "性能分析"
 msgstr ""
 
@@ -120,7 +171,7 @@ msgstr ""
 msgid "性能分析结果"
 msgstr ""
 
-#: src/panels/editor/EditorBody.tsx
+#: src/panels/editor/ScriptPicker.tsx
 #: src/panels/editor/spec.tsx
 msgid "我的脚本"
 msgstr "My scripts"
@@ -129,7 +180,7 @@ msgstr "My scripts"
 msgid "持久变量（var）"
 msgstr ""
 
-#: src/panels/editor/EditorBody.tsx
+#: src/panels/editor/ScriptPicker.tsx
 msgid "指标"
 msgstr "Indicators"
 
@@ -137,7 +188,23 @@ msgstr "Indicators"
 msgid "按 Tab 缩进；按 Esc 再按 Tab 离开编辑器。"
 msgstr ""
 
-#: src/panels/editor/EditorBody.tsx
+#: src/panels/editor/CodeEditor.tsx
+msgid "换了 $ 处"
+msgstr ""
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "换了第 $ 行的一处"
+msgstr ""
+
+#: src/panels/editor/EditorCommands.tsx
+msgid "搜一条命令，回车执行"
+msgstr ""
+
+#: src/panels/editor/EditorCommands.tsx
+msgid "搜命令"
+msgstr ""
+
+#: src/panels/editor/ScriptPicker.tsx
 msgid "搜索脚本"
 msgstr "Search scripts"
 
@@ -146,12 +213,25 @@ msgid "撤销"
 msgstr "Undo"
 
 #: src/panels/editor/EditorBody.tsx
+msgid "收起结果"
+msgstr ""
+
+#: src/panels/editor/EditorBody.tsx
 msgid "改不了名"
 msgstr "Could not rename"
 
+#. placeholder {0}: item.fix
 #: src/panels/editor/EditorBody.tsx
-msgid "改名"
-msgstr "Rename"
+msgid "改成 {0}"
+msgstr ""
+
+#: src/panels/editor/EditorBody.tsx
+msgid "改成 {fix}"
+msgstr ""
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "整个词"
+msgstr ""
 
 #: src/panels/editor/EditorBody.tsx
 msgid "新名字"
@@ -162,8 +242,16 @@ msgid "新建或选择脚本"
 msgstr "Create or select a script"
 
 #: src/panels/editor/EditorBody.tsx
-msgid "更多"
-msgstr "More"
+msgid "更新图表"
+msgstr ""
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "替换"
+msgstr "Replace"
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "替换成"
+msgstr ""
 
 #: src/panels/editor/EditorBody.tsx
 msgid "未保存"
@@ -173,11 +261,27 @@ msgstr "Unsaved"
 msgid "未命名"
 msgstr "Untitled"
 
+#: src/panels/editor/CodeEditor.tsx
+msgid "查找"
+msgstr ""
+
+#: src/panels/editor/EditorBody.tsx
+msgid "查找和替换"
+msgstr ""
+
 #: src/panels/editor/EditorBody.tsx
 msgid "检查中…"
 msgstr "Checking…"
 
+#: src/panels/editor/CodeEditor.tsx
+msgid "正则"
+msgstr ""
+
 #: src/panels/editor/EditorBody.tsx
+msgid "正在跑脚本…"
+msgstr ""
+
+#: src/panels/editor/ScriptPicker.tsx
 msgid "没有匹配的脚本"
 msgstr "No matching scripts"
 
@@ -190,7 +294,19 @@ msgstr ""
 msgid "没有联动的图表"
 msgstr "No linked chart"
 
+#: src/panels/editor/EditorCommands.tsx
+msgid "没有这条命令"
+msgstr ""
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "没有问题"
+msgstr ""
+
 #: src/panels/editor/EditorBody.tsx
+msgid "注释或取消注释"
+msgstr ""
+
+#: src/panels/editor/ScriptPicker.tsx
 msgid "清空搜索"
 msgstr "Clear search"
 
@@ -202,7 +318,7 @@ msgstr ""
 msgid "监视表达式，回车添加"
 msgstr ""
 
-#: src/panels/editor/pine-insights.tsx
+#: src/panels/editor/EditorBody.tsx
 msgid "看这一行的变量"
 msgstr ""
 
@@ -225,6 +341,12 @@ msgstr "Save now"
 msgid "第 {0} 行 · {1}% · {2} 次"
 msgstr ""
 
+#. placeholder {0}: cursor.line
+#. placeholder {1}: cursor.column
+#: src/panels/editor/EditorBody.tsx
+msgid "第 {0} 行，第 {1} 列"
+msgstr ""
+
 #. placeholder {0}: lineColumn(text, item.from).line
 #. placeholder {1}: item.message
 #: src/panels/editor/EditorBody.tsx
@@ -236,7 +358,7 @@ msgstr "Line {0}: {1}"
 msgid "第 {line} 行执行前 · {0} 这根"
 msgstr ""
 
-#: src/panels/editor/EditorBody.tsx
+#: src/panels/editor/ScriptPicker.tsx
 msgid "策略"
 msgstr "Strategy"
 
@@ -244,6 +366,14 @@ msgstr "Strategy"
 #: src/panels/editor/spec.tsx
 msgid "脚本"
 msgstr "Script"
+
+#: src/panels/editor/EditorCommands.tsx
+msgid "脚本命令"
+msgstr ""
+
+#: src/panels/editor/EditorBody.tsx
+msgid "脚本改名"
+msgstr ""
 
 #. placeholder {0}: error instanceof Error ? error.message : String(error)
 #: src/panels/editor/pine-insights.tsx
@@ -255,17 +385,29 @@ msgstr "Script failed: {0}"
 msgid "脚本编辑器"
 msgstr "Script editor"
 
+#: src/panels/editor/EditorCommands.tsx
+msgid "脚本菜单"
+msgstr ""
+
 #: src/panels/editor/pine-insights.tsx
 msgid "脚本读了其他品种，这次没取它们的数据"
 msgstr ""
 
-#: src/panels/editor/EditorBody.tsx
+#: src/panels/editor/ScriptPicker.tsx
 msgid "草稿"
 msgstr "Draft"
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "补全"
+msgstr ""
 
 #: src/panels/editor/EditorBody.tsx
 msgid "请先修正脚本"
 msgstr "Fix script errors first."
+
+#: src/panels/editor/EditorBody.tsx
+msgid "调试"
+msgstr "Debug"
 
 #: src/panels/editor/pine-insights.tsx
 msgid "跨过"
@@ -275,14 +417,18 @@ msgstr ""
 msgid "跳出函数"
 msgstr ""
 
+#: src/panels/editor/CodeEditor.tsx
+#: src/panels/editor/EditorBody.tsx
+msgid "跳到第几行"
+msgstr ""
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "跳转"
+msgstr "Go"
+
 #: src/panels/editor/EditorBody.tsx
 msgid "跳转到定义"
 msgstr "Go to definition"
-
-#: src/panels/editor/EditorBody.tsx
-msgctxt "run script"
-msgid "运行"
-msgstr "Run"
 
 #: src/panels/editor/pine-insights.tsx
 msgid "这一根没有执行到这一行"
@@ -296,6 +442,14 @@ msgstr "That name would clash with another name; pick a different one"
 msgid "这就是 {name} 的定义"
 msgstr "This is the definition of {name}."
 
+#: src/panels/editor/ScriptPicker.tsx
+msgid "选择脚本"
+msgstr ""
+
 #: src/panels/editor/EditorBody.tsx
-msgid "重命名…"
-msgstr "Rename…"
+msgid "重命名这个名字"
+msgstr ""
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "问题"
+msgstr "Question"

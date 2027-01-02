@@ -14,7 +14,7 @@ import { CodeEditor } from '/src/panels/editor/CodeEditor.tsx'
 
 const noop = () => {}
 createRoot(document.getElementById('root')).render(h(I18nProvider, { i18n },
-  h(CodeEditor, { connect: noop, value: 'a', label: '脚本', onChange: noop, problems: [], onRun: noop, onSave: noop, onSymbol: noop }),
+  h(CodeEditor, { connect: noop, value: 'a', label: '脚本', onChange: noop, problems: [], onRun: noop, onSave: noop, onSymbol: noop, onCommands: noop }),
   h('button', null, '后面的按钮'),
 ))
 `
