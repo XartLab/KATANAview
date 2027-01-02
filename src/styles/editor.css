@@ -105,6 +105,86 @@
 .kc-editor-list button[aria-current] {
   font-weight: 600;
 }
+.kc-editor-list small {
+  display: block;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-editor-back {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  cursor: pointer;
+}
+.kc-editor-back svg {
+  width: 16px;
+  height: 16px;
+}
+/* 开着的脚本：名字下面一道线认出正在看的那个。 */
+.kc-editor-tabs {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 0 8px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line-100);
+  scrollbar-width: none;
+}
+.kc-editor-tabs > div {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  min-width: 64px;
+  max-width: 200px;
+  color: var(--ink-300);
+}
+.kc-editor-tabs > div[data-on] {
+  box-shadow: inset 0 -2px var(--signal-blue);
+  color: var(--ink-100);
+}
+.kc-editor-tabs button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: var(--text-data) var(--font-sans);
+  cursor: pointer;
+}
+.kc-editor-tabs button:first-child {
+  min-width: 0;
+  height: 28px;
+  padding: 0 4px 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-editor-tabs button:last-child {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 4px;
+  opacity: 0;
+}
+.kc-editor-tabs > div:is(:hover, :focus-within, [data-on]) button:last-child {
+  opacity: 1;
+}
+.kc-editor-tabs button:hover {
+  color: var(--ink-100);
+}
+.kc-editor-tabs button:last-child:hover {
+  background: var(--bg-400);
+}
+.kc-editor-tabs svg {
+  width: 12px;
+  height: 12px;
+}
 .kc-editor-picker .kc-script-actions {
   display: flex;
   gap: 6px;
@@ -128,7 +208,7 @@
 }
 .kc-editor .cm-scroller {
   font-family: var(--font-mono);
-  font-size: var(--text-body-size);
+  font-size: calc(var(--text-body-size) + var(--kc-code-zoom, 0px));
   line-height: 1.6;
   overflow: auto;
 }
@@ -136,6 +216,27 @@
   color: var(--ink-300);
   background: transparent;
   border: none;
+}
+/* 80 列线：6px 是 CodeMirror 每行左边的留白。 */
+.kc-editor-area[data-ruler] .cm-content {
+  background: linear-gradient(var(--line-200), var(--line-200)) calc(80ch + 6px) 0 / 1px 100% no-repeat;
+}
+.kc-editor .cm-foldGutter span {
+  padding: 0 4px;
+  cursor: pointer;
+}
+.kc-editor .cm-foldPlaceholder {
+  margin: 0 4px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 4px;
+  background: var(--bg-400);
+  color: var(--ink-200);
+  cursor: pointer;
+}
+.kc-editor .cm-selectionBackground,
+.kc-editor .cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground {
+  background: color-mix(in srgb, var(--signal-blue) 32%, transparent);
 }
 .kc-editor .cm-focused {
   outline: none;
@@ -406,4 +507,167 @@
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   transition: border-color 160ms ease-out;
+}
+
+.kc-editor-status button {
+  margin-right: 12px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.kc-editor-status button:is(:hover, [aria-pressed='true']) {
+  color: var(--ink-100);
+}
+.kc-editor-side[data-drawer] {
+  height: 34%;
+}
+.kc-editor-log,
+.kc-editor-versions ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-editor-log li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--ink-300);
+}
+.kc-editor-log span {
+  padding: 4px 6px;
+}
+.kc-editor-log time {
+  flex: none;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-editor-log [data-level='warning'] {
+  color: var(--signal-amber);
+}
+.kc-editor-log [data-level='error'] {
+  color: var(--pnl-down);
+}
+/* 历史版本：上面一张图，一条线一版；下面左边名单，右边改了什么。 */
+.kc-editor-history {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-editor-history header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+}
+.kc-editor-history header b {
+  flex: 1;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-editor-history > svg {
+  flex: none;
+  width: calc(100% - 16px);
+  height: 96px;
+  margin: 4px 8px 8px;
+  overflow: visible;
+  cursor: pointer;
+}
+.kc-editor-history > svg :is(path, line) {
+  fill: none;
+  stroke: var(--ink-300);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.kc-editor-history > svg line {
+  stroke: var(--line-200);
+  stroke-dasharray: 2 4;
+}
+.kc-editor-history > svg path {
+  opacity: 0.4;
+  transition: opacity 160ms ease-out;
+}
+.kc-editor-history > svg path[data-now] {
+  stroke: var(--ink-100);
+  opacity: 0.8;
+}
+.kc-editor-history > svg path[data-lit] {
+  stroke: var(--signal-blue);
+  stroke-width: 2;
+  opacity: 1;
+}
+.kc-editor-versions {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  border-top: 1px solid var(--line-100);
+}
+.kc-editor-versions > p {
+  flex: 1;
+  margin: 12px;
+  color: var(--ink-300);
+}
+.kc-editor-versions ol {
+  flex: 0 0 216px;
+  padding: 4px;
+  overflow: auto;
+  border-right: 1px solid var(--line-100);
+  scrollbar-width: none;
+}
+.kc-editor-versions li > :is(button, span) {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  white-space: nowrap;
+}
+.kc-editor-versions button {
+  cursor: pointer;
+}
+.kc-editor-versions li[data-lit] > * {
+  background: var(--bg-300);
+}
+.kc-editor-versions button[aria-current] {
+  background: var(--bg-400);
+  color: var(--ink-100);
+}
+.kc-editor-versions em {
+  font-style: normal;
+}
+.kc-editor-versions em[data-pnl='up'] {
+  color: var(--pnl-up);
+}
+.kc-editor-versions em[data-pnl='down'] {
+  color: var(--pnl-down);
+}
+.kc-editor-versions small {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-editor .cm-deletedChunk,
+.kc-editor .cm-deletedLine {
+  background: color-mix(in srgb, var(--pnl-down) 14%, transparent);
+}
+.kc-editor .cm-changedLine {
+  background: color-mix(in srgb, var(--pnl-up) 14%, transparent);
+}
+.kc-editor .cm-merge-b .cm-changedText,
+.kc-editor .cm-deletedChunk .cm-deletedText {
+  background: color-mix(in srgb, currentcolor 22%, transparent);
+}
+.kc-editor .cm-collapsedLines {
+  background: var(--bg-200);
+  color: var(--ink-300);
 }

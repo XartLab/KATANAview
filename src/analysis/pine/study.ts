@@ -385,7 +385,6 @@ export async function profilePine(
  * 在给定的 K 线上跑一遍脚本，交回 `log.*()` 写的消息（只留最近 10000 条，挤掉的条数是 dropped）。
  * 运行时出错时带出错前写的。跟 profilePine 一样不取别的品种：unfed 为真时读别的品种的地方按缺数据算。
  *
- * @public 界面在另一个分支接（knip 在接上之前看不到调用方）。
  */
 export async function logPine(
   source: string,
