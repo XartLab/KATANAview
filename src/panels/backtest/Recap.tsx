@@ -59,9 +59,12 @@ export function Recap({
   const schema = run.pineScript?.schema
   useEffect(() => {
     if (!shown || !script || !schema) return
-    const spots = spotsOf(script, schema, knobs).flatMap((spot, index) =>
-      spot ? [{ start: spot.start, end: spot.end, trying: turns ? turns[index]![1] : null }] : [],
-    )
+    // 编辑器里一个换行只占一位，按它的数法找位置。
+    const spots = spotsOf(script.replace(/\r\n?/g, '\n'), schema, knobs).flatMap((spot, index) => {
+      const next = turns?.[index]?.[1]
+      const trying = next === undefined || next === knobs[index]!.value ? null : next
+      return spot ? [{ start: spot.start, end: spot.end, trying }] : []
+    })
     setTuning({ script, spots })
   }, [shown, script, schema, knobs, turns])
   useEffect(() => () => setTuning(null), [shown])

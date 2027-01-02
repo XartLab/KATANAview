@@ -22,7 +22,8 @@ export function axisOf(knob: Knob): Axis {
   const before = Math.max(0, Math.min(Math.floor((value - least) / step + 1e-9), Math.ceil(SPAN / 3)))
   const after = Math.max(0, Math.min(Math.floor((max - value) / step + 1e-9), SPAN - before))
   const values: number[] = []
-  for (let index = -before; index <= after; index++) values.push(Number((value + index * step).toPrecision(8)))
+  for (let index = -before; index <= after; index++)
+    values.push(index === 0 ? value : Number((value + index * step).toPrecision(8)))
   return { knob, values }
 }
 

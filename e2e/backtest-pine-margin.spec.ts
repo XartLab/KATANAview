@@ -50,7 +50,6 @@ test('backtest-pine-margin', async ({ page, rig: _rig }) => {
   await trades.click()
 
   const call = closed.getByRole('cell', { name: 'Margin call', exact: true }).first()
-  await report.getByRole('button', { name: '概览', exact: true }).click({ timeout: 60_000 })
   await expect(call).toBeVisible({ timeout: 60_000 })
   await report.getByRole('button', { name: '概览', exact: true }).click()
   await expect(report.locator('[data-key="net"]')).toBeVisible()

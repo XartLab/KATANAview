@@ -20,6 +20,7 @@ const cell = (net: number, trades = 1) => ({ net, trades, drawdown: 0 })
 
 describe('参数地形', () => {
   it('轴上一定有现在的值，不越过上下限，格子不超过 27 个', () => {
+    expect(axisOf(knob(0.1234567891, { whole: false, min: 0.01 })).values).toContain(0.1234567891)
     for (const value of [1, 2, 9, 21, 200, 1440]) {
       const { values } = axisOf(knob(value))
       expect(values).toContain(value)
