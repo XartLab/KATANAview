@@ -1,0 +1,673 @@
+{
+  "chromium_version": "141.0.7390.37",
+  "viewport": "1600x950",
+  "evidence_level": "real_headless_chromium_141_raster_flushed_measurements",
+  "interactivity_audit": {
+    "all_mode_toggles_passed": true,
+    "spec01_pan_zoom_blend_passed": true,
+    "spec04_vertex_drag_kkt_passed": true,
+    "details": [
+      {
+        "specimen": "01_parameter_map.html",
+        "mode_toggle": {
+          "naiveActive": true,
+          "instActive": true,
+          "pass": true
+        },
+        "extra": {
+          "zoom_after_wheel": 1.18,
+          "panX_after_drag": 0.084,
+          "blend_after_slide": 55,
+          "pass": true
+        }
+      },
+      {
+        "specimen": "02_history_versions.html",
+        "mode_toggle": {
+          "naiveActive": true,
+          "instActive": true,
+          "pass": true
+        },
+        "extra": {}
+      },
+      {
+        "specimen": "03_position_stoploss_scale.html",
+        "mode_toggle": {
+          "naiveActive": true,
+          "instActive": true,
+          "pass": true
+        },
+        "extra": {}
+      },
+      {
+        "specimen": "04_risk_thresholds.html",
+        "mode_toggle": {
+          "naiveActive": true,
+          "instActive": true,
+          "pass": true
+        },
+        "extra": {
+          "v0_before": 0.294,
+          "v0_after": 0.92,
+          "S0_before": 0.1844,
+          "S0_after": 0.4437,
+          "pass": true
+        }
+      },
+      {
+        "specimen": "05_data_feed_disconnect.html",
+        "mode_toggle": {
+          "naiveActive": true,
+          "instActive": true,
+          "pass": true
+        },
+        "extra": {}
+      },
+      {
+        "specimen": "06_unified_workbench.html",
+        "mode_toggle": {
+          "naiveActive": true,
+          "instActive": true,
+          "pass": true
+        },
+        "extra": {}
+      }
+    ]
+  },
+  "C5_blackbox_separation": {
+    "rows": [
+      {
+        "specimen": "01_parameter_map.html",
+        "inst": {
+          "D_edge": 0.19438616071428572,
+          "FC_proxy": 0.1372397243976593,
+          "mean_lum": 0.16487574577331543,
+          "rho_ortho": 0.5734378099441528,
+          "AC_spatial": 0.8485134567737973,
+          "S_pert": 0.022106880322098732,
+          "O_anim": 0.0,
+          "R_causal": 0.9995478566662945,
+          "order_norm": 0.49884726916552574,
+          "I_inst_dyn": 0.49862171869823535
+        },
+        "scifi": {
+          "D_edge": 0.19479910714285714,
+          "FC_proxy": 0.13238544762134552,
+          "mean_lum": 0.196475088596344,
+          "rho_ortho": 0.5711386203765869,
+          "AC_spatial": 0.8359433365566924,
+          "S_pert": 0.021041415631771088,
+          "O_anim": 0.00573376240208745,
+          "R_causal": 0.7855619105899954,
+          "order_norm": 0.49455514432746656,
+          "I_inst_dyn": 0.3885036840699955
+        },
+        "scifi_cached": {
+          "D_edge": 0.19556919642857143,
+          "FC_proxy": 0.13384167850017548,
+          "mean_lum": 0.16934558749198914,
+          "rho_ortho": 0.5695794224739075,
+          "AC_spatial": 0.8368066858613368,
+          "S_pert": 0.021093865856528282,
+          "O_anim": 0.0057087852619588375,
+          "R_causal": 0.7867131736922583,
+          "order_norm": 0.49399138270228793,
+          "I_inst_dyn": 0.3886295284623439
+        },
+        "static_diff_pct": {
+          "D_edge": 0.21,
+          "FC_proxy": -3.54,
+          "mean_lum": 19.17
+        }
+      },
+      {
+        "specimen": "02_history_versions.html",
+        "inst": {
+          "D_edge": 0.17524553571428572,
+          "FC_proxy": 0.16100257635116577,
+          "mean_lum": 0.12454758584499359,
+          "rho_ortho": 0.3743472099304199,
+          "AC_spatial": 0.8989517380545682,
+          "S_pert": 0.007861022837460041,
+          "O_anim": 0.0,
+          "R_causal": 0.9987295170899,
+          "order_norm": 0.411911539478852,
+          "I_inst_dyn": 0.41138821290747113
+        },
+        "scifi": {
+          "D_edge": 0.17065848214285714,
+          "FC_proxy": 0.1519281268119812,
+          "mean_lum": 0.15812896192073822,
+          "rho_ortho": 0.3744548261165619,
+          "AC_spatial": 0.8940421248516763,
+          "S_pert": 0.007298800628632307,
+          "O_anim": 0.00657794950529933,
+          "R_causal": 0.5255945817587675,
+          "order_norm": 0.41073794427120003,
+          "I_inst_dyn": 0.21588163803167734
+        },
+        "scifi_cached": {
+          "D_edge": 0.16953125,
+          "FC_proxy": 0.15526323020458221,
+          "mean_lum": 0.13102343678474426,
+          "rho_ortho": 0.369692862033844,
+          "AC_spatial": 0.8869535206846596,
+          "S_pert": 0.007481968495994806,
+          "O_anim": 0.006609228905290365,
+          "R_causal": 0.5305910046555979,
+          "order_norm": 0.40658481118808687,
+          "I_inst_dyn": 0.21573024344599362
+        },
+        "static_diff_pct": {
+          "D_edge": -2.62,
+          "FC_proxy": -5.64,
+          "mean_lum": 26.96
+        }
+      },
+      {
+        "specimen": "03_position_stoploss_scale.html",
+        "inst": {
+          "D_edge": 0.16995535714285714,
+          "FC_proxy": 0.27263227105140686,
+          "mean_lum": 0.12088644504547119,
+          "rho_ortho": 0.6811155676841736,
+          "AC_spatial": 1.032566264284052,
+          "S_pert": 0.03477666899561882,
+          "O_anim": 0.0,
+          "R_causal": 0.9997125335569996,
+          "order_norm": 0.5986993499130998,
+          "I_inst_dyn": 0.5985272439405537
+        },
+        "scifi": {
+          "D_edge": 0.17200892857142858,
+          "FC_proxy": 0.25288400053977966,
+          "mean_lum": 0.15427574515342712,
+          "rho_ortho": 0.6794221997261047,
+          "AC_spatial": 1.0195636258007197,
+          "S_pert": 0.03222009167075157,
+          "O_anim": 0.006696807686239481,
+          "R_causal": 0.8277076315600519,
+          "order_norm": 0.5946020063132322,
+          "I_inst_dyn": 0.49215661836638047
+        },
+        "scifi_cached": {
+          "D_edge": 0.17186383928571428,
+          "FC_proxy": 0.2624543011188507,
+          "mean_lum": 0.1277930587530136,
+          "rho_ortho": 0.6802867650985718,
+          "AC_spatial": 1.0212532431633763,
+          "S_pert": 0.03310425579547882,
+          "O_anim": 0.006683006417006254,
+          "R_causal": 0.8318224409188996,
+          "order_norm": 0.59545669334013,
+          "I_inst_dyn": 0.49531424011568354
+        },
+        "static_diff_pct": {
+          "D_edge": 1.21,
+          "FC_proxy": -7.24,
+          "mean_lum": 27.62
+        }
+      },
+      {
+        "specimen": "04_risk_thresholds.html",
+        "inst": {
+          "D_edge": 0.16262276785714286,
+          "FC_proxy": 0.1684577912092209,
+          "mean_lum": 0.10734771937131882,
+          "rho_ortho": 0.7497844099998474,
+          "AC_spatial": 0.9624936751889355,
+          "S_pert": 0.01081413496285677,
+          "O_anim": 0.0,
+          "R_causal": 0.9990761386443984,
+          "order_norm": 0.6155156237971575,
+          "I_inst_dyn": 0.6149469726985622
+        },
+        "scifi": {
+          "D_edge": 0.16104910714285714,
+          "FC_proxy": 0.15853667259216309,
+          "mean_lum": 0.14171874523162842,
+          "rho_ortho": 0.7446495890617371,
+          "AC_spatial": 0.9616274737445593,
+          "S_pert": 0.010019650682806969,
+          "O_anim": 0.006792366970330477,
+          "R_causal": 0.5956271649101629,
+          "order_norm": 0.6127316629670083,
+          "I_inst_dyn": 0.3649596232637286
+        },
+        "scifi_cached": {
+          "D_edge": 0.16161830357142856,
+          "FC_proxy": 0.16351938247680664,
+          "mean_lum": 0.11483300477266312,
+          "rho_ortho": 0.7478823065757751,
+          "AC_spatial": 0.9605135213059732,
+          "S_pert": 0.010389341972768307,
+          "O_anim": 0.006855406798422337,
+          "R_causal": 0.6021149372000624,
+          "order_norm": 0.6140695336143809,
+          "I_inst_dyn": 0.36974043866869455
+        },
+        "static_diff_pct": {
+          "D_edge": -0.97,
+          "FC_proxy": -5.89,
+          "mean_lum": 32.02
+        }
+      },
+      {
+        "specimen": "05_data_feed_disconnect.html",
+        "inst": {
+          "D_edge": 0.06344866071428572,
+          "FC_proxy": 0.08346105366945267,
+          "mean_lum": 0.09618397057056427,
+          "rho_ortho": 0.6730471849441528,
+          "AC_spatial": 1.3635234329803831,
+          "S_pert": 0.003608164144679904,
+          "O_anim": 0.0,
+          "R_causal": 0.9972361674042058,
+          "order_norm": 0.6774044507171721,
+          "I_inst_dyn": 0.6755322182157439
+        },
+        "scifi": {
+          "D_edge": 0.06729910714285714,
+          "FC_proxy": 0.08069104701280594,
+          "mean_lum": 0.13140176236629486,
+          "rho_ortho": 0.6628499031066895,
+          "AC_spatial": 1.2829335258304977,
+          "S_pert": 0.0032941324170678854,
+          "O_anim": 0.006956348195672035,
+          "R_causal": 0.32105049864601154,
+          "order_norm": 0.6521583330109691,
+          "I_inst_dyn": 0.2093757580093233
+        },
+        "scifi_cached": {
+          "D_edge": 0.06684151785714286,
+          "FC_proxy": 0.08267109096050262,
+          "mean_lum": 0.10420715063810349,
+          "rho_ortho": 0.6660370826721191,
+          "AC_spatial": 1.2939377697857481,
+          "S_pert": 0.0034191759768873453,
+          "O_anim": 0.007037479896098375,
+          "R_causal": 0.326673200913406,
+          "order_norm": 0.6565029837824966,
+          "I_inst_dyn": 0.21446193112143005
+        },
+        "static_diff_pct": {
+          "D_edge": 6.07,
+          "FC_proxy": -3.32,
+          "mean_lum": 36.62
+        }
+      },
+      {
+        "specimen": "06_unified_workbench.html",
+        "inst": {
+          "D_edge": 0.25808035714285715,
+          "FC_proxy": 0.3006427586078644,
+          "mean_lum": 0.11969291418790817,
+          "rho_ortho": 0.6863897442817688,
+          "AC_spatial": 0.6435169327272146,
+          "S_pert": 0.01911112666130066,
+          "O_anim": 0.0,
+          "R_causal": 0.999477018264816,
+          "order_norm": 0.504074105322688,
+          "I_inst_dyn": 0.5038104837724251
+        },
+        "scifi": {
+          "D_edge": 0.25680803571428573,
+          "FC_proxy": 0.28194132447242737,
+          "mean_lum": 0.15345034003257751,
+          "rho_ortho": 0.6840887069702148,
+          "AC_spatial": 0.6469205700166368,
+          "S_pert": 0.01764182187616825,
+          "O_anim": 0.006735833361744881,
+          "R_causal": 0.7233914742546554,
+          "order_norm": 0.5037744959892666,
+          "I_inst_dyn": 0.3644261753455716
+        },
+        "scifi_cached": {
+          "D_edge": 0.25527901785714285,
+          "FC_proxy": 0.2883428633213043,
+          "mean_lum": 0.12661249935626984,
+          "rho_ortho": 0.6831873655319214,
+          "AC_spatial": 0.6416345426438421,
+          "S_pert": 0.018144242465496063,
+          "O_anim": 0.006784474011510611,
+          "R_causal": 0.7275531795000328,
+          "order_norm": 0.5020023184269212,
+          "I_inst_dyn": 0.3652333828878945
+        },
+        "static_diff_pct": {
+          "D_edge": -0.49,
+          "FC_proxy": -6.22,
+          "mean_lum": 28.2
+        }
+      }
+    ],
+    "inst_I_dyn_mean": 0.5504711417054987,
+    "scifi_I_dyn_mean": 0.33921724951444615,
+    "inst_R_causal_mean": 0.9989632052711023,
+    "scifi_uncached_R_causal_mean": 0.6298222102866075,
+    "scifi_cached_R_causal_mean": 0.6342446561467096,
+    "auc_I_inst_dyn": 0.9722222222222223,
+    "auc_R_causal_vs_scifi_uncached": 1.0,
+    "auc_R_causal_vs_scifi_cached": 1.0,
+    "mwu_p_one_sided": 0.0021645021645021645,
+    "cohen_d": 2.0566900355904023,
+    "static_FC_auc": 0.38888888888888895,
+    "max_abs_static_dEdge_pct": 6.07,
+    "max_abs_static_dFC_pct": 7.24,
+    "max_abs_static_dLum_pct": 36.62,
+    "M1_counterexample_audit": {
+      "specimen": "06_unified_workbench.html",
+      "static_zero_motion_chrome": {
+        "R_causal": 0.9994656535920613,
+        "S_pert": 0.018704451620578766,
+        "O_anim": 0.0,
+        "D_edge_delta_pct": -0.53,
+        "finding": "R_causal stays 1.000 because static zero-motion chrome has O_anim = 0; R_causal specifically audits animated temporal ornament, not zero-motion static chrome."
+      },
+      "benign_canvas_heartbeat_dot": {
+        "R_causal": 0.9985208860389057,
+        "S_pert": 0.01911112666130066,
+        "O_anim": 1.8309407096239738e-05,
+        "finding": "A tiny (<0.02% area) pulsing dot inside the canvas still keeps R_causal high (>0.96) when market state changes, but decoupling liveness outside the plot canvas (topbar DOM dot) eliminates even that O_anim residual."
+      }
+    }
+  },
+  "C12_raster_benchmarks": {
+    "rows": [
+      {
+        "specimen": "01_parameter_map.html",
+        "instrument": {
+          "mode": "instrument",
+          "n_frames": 300,
+          "mean_ms": 7.945,
+          "p50_ms": 7.5,
+          "p95_ms": 10.2,
+          "p99_ms": 13.4,
+          "max_ms": 61,
+          "cache_hit_rate": 0.9519
+        },
+        "naive": {
+          "mode": "naive",
+          "n_frames": 300,
+          "mean_ms": 9.26,
+          "p50_ms": 9.2,
+          "p95_ms": 10.4,
+          "p99_ms": 12.2,
+          "max_ms": 13.6,
+          "cache_hit_rate": 0
+        },
+        "scifi_uncached": {
+          "mode": "scifi",
+          "n_frames": 300,
+          "mean_ms": 81.292,
+          "p50_ms": 80.2,
+          "p95_ms": 85.5,
+          "p99_ms": 90.1,
+          "max_ms": 157.8,
+          "cache_hit_rate": 0.9519
+        },
+        "scifi_cached": {
+          "mode": "scifi_cached",
+          "n_frames": 300,
+          "mean_ms": 22.693,
+          "p50_ms": 21.7,
+          "p95_ms": 23.7,
+          "p99_ms": 33.9,
+          "max_ms": 245.9,
+          "cache_hit_rate": 0.9519
+        },
+        "p95_cut_vs_naive_pct": 1.92,
+        "p95_cut_vs_scifi_uncached_pct": 88.07,
+        "p95_cut_vs_scifi_cached_pct": 56.96
+      },
+      {
+        "specimen": "02_history_versions.html",
+        "instrument": {
+          "mode": "instrument",
+          "n_frames": 300,
+          "mean_ms": 5.179,
+          "p50_ms": 5,
+          "p95_ms": 5.4,
+          "p99_ms": 7.6,
+          "max_ms": 60.8,
+          "cache_hit_rate": 0.9968
+        },
+        "naive": {
+          "mode": "naive",
+          "n_frames": 300,
+          "mean_ms": 6.967,
+          "p50_ms": 6.9,
+          "p95_ms": 7.7,
+          "p99_ms": 10.6,
+          "max_ms": 11.2,
+          "cache_hit_rate": 0
+        },
+        "scifi_uncached": {
+          "mode": "scifi",
+          "n_frames": 300,
+          "mean_ms": 81.838,
+          "p50_ms": 77.8,
+          "p95_ms": 84.3,
+          "p99_ms": 109.6,
+          "max_ms": 1009.6,
+          "cache_hit_rate": 0.9968
+        },
+        "scifi_cached": {
+          "mode": "scifi_cached",
+          "n_frames": 300,
+          "mean_ms": 20.938,
+          "p50_ms": 19.9,
+          "p95_ms": 21,
+          "p99_ms": 30.6,
+          "max_ms": 254.2,
+          "cache_hit_rate": 0.9968
+        },
+        "p95_cut_vs_naive_pct": 29.87,
+        "p95_cut_vs_scifi_uncached_pct": 93.59,
+        "p95_cut_vs_scifi_cached_pct": 74.29
+      },
+      {
+        "specimen": "03_position_stoploss_scale.html",
+        "instrument": {
+          "mode": "instrument",
+          "n_frames": 300,
+          "mean_ms": 1.982,
+          "p50_ms": 1.7,
+          "p95_ms": 3,
+          "p99_ms": 3.6,
+          "max_ms": 21.5,
+          "cache_hit_rate": 0.875
+        },
+        "naive": {
+          "mode": "naive",
+          "n_frames": 300,
+          "mean_ms": 2.856,
+          "p50_ms": 2.8,
+          "p95_ms": 3.3,
+          "p99_ms": 4.9,
+          "max_ms": 6.8,
+          "cache_hit_rate": 0
+        },
+        "scifi_uncached": {
+          "mode": "scifi",
+          "n_frames": 300,
+          "mean_ms": 78.947,
+          "p50_ms": 75.7,
+          "p95_ms": 78.2,
+          "p99_ms": 83.3,
+          "max_ms": 967,
+          "cache_hit_rate": 0.875
+        },
+        "scifi_cached": {
+          "mode": "scifi_cached",
+          "n_frames": 300,
+          "mean_ms": 18.346,
+          "p50_ms": 17.1,
+          "p95_ms": 19.5,
+          "p99_ms": 29.7,
+          "max_ms": 219.7,
+          "cache_hit_rate": 0.875
+        },
+        "p95_cut_vs_naive_pct": 9.09,
+        "p95_cut_vs_scifi_uncached_pct": 96.16,
+        "p95_cut_vs_scifi_cached_pct": 84.62
+      },
+      {
+        "specimen": "04_risk_thresholds.html",
+        "instrument": {
+          "mode": "instrument",
+          "n_frames": 300,
+          "mean_ms": 1.422,
+          "p50_ms": 1.3,
+          "p95_ms": 1.8,
+          "p99_ms": 3.4,
+          "max_ms": 18.6,
+          "cache_hit_rate": 0.9968
+        },
+        "naive": {
+          "mode": "naive",
+          "n_frames": 300,
+          "mean_ms": 2.793,
+          "p50_ms": 2.8,
+          "p95_ms": 3.2,
+          "p99_ms": 3.6,
+          "max_ms": 4.2,
+          "cache_hit_rate": 0
+        },
+        "scifi_uncached": {
+          "mode": "scifi",
+          "n_frames": 300,
+          "mean_ms": 78.291,
+          "p50_ms": 74.6,
+          "p95_ms": 79.6,
+          "p99_ms": 97.3,
+          "max_ms": 957.3,
+          "cache_hit_rate": 0.9968
+        },
+        "scifi_cached": {
+          "mode": "scifi_cached",
+          "n_frames": 300,
+          "mean_ms": 17.662,
+          "p50_ms": 16.7,
+          "p95_ms": 17.5,
+          "p99_ms": 28,
+          "max_ms": 211,
+          "cache_hit_rate": 0.9968
+        },
+        "p95_cut_vs_naive_pct": 43.75,
+        "p95_cut_vs_scifi_uncached_pct": 97.74,
+        "p95_cut_vs_scifi_cached_pct": 89.71
+      },
+      {
+        "specimen": "05_data_feed_disconnect.html",
+        "instrument": {
+          "mode": "instrument",
+          "n_frames": 300,
+          "mean_ms": 1.917,
+          "p50_ms": 1.7,
+          "p95_ms": 3,
+          "p99_ms": 3.6,
+          "max_ms": 25,
+          "cache_hit_rate": 0.8878
+        },
+        "naive": {
+          "mode": "naive",
+          "n_frames": 300,
+          "mean_ms": 2.812,
+          "p50_ms": 2.8,
+          "p95_ms": 3.3,
+          "p99_ms": 4.1,
+          "max_ms": 4.7,
+          "cache_hit_rate": 0
+        },
+        "scifi_uncached": {
+          "mode": "scifi",
+          "n_frames": 300,
+          "mean_ms": 79.468,
+          "p50_ms": 75.9,
+          "p95_ms": 81,
+          "p99_ms": 84.5,
+          "max_ms": 963.5,
+          "cache_hit_rate": 0.8878
+        },
+        "scifi_cached": {
+          "mode": "scifi_cached",
+          "n_frames": 300,
+          "mean_ms": 18.176,
+          "p50_ms": 17.2,
+          "p95_ms": 19.1,
+          "p99_ms": 20.4,
+          "max_ms": 228.1,
+          "cache_hit_rate": 0.8878
+        },
+        "p95_cut_vs_naive_pct": 9.09,
+        "p95_cut_vs_scifi_uncached_pct": 96.3,
+        "p95_cut_vs_scifi_cached_pct": 84.29
+      },
+      {
+        "specimen": "06_unified_workbench.html",
+        "instrument": {
+          "mode": "instrument",
+          "n_frames": 300,
+          "mean_ms": 3.876,
+          "p50_ms": 3.5,
+          "p95_ms": 5.6,
+          "p99_ms": 7.1,
+          "max_ms": 29.3,
+          "cache_hit_rate": 0.8718
+        },
+        "naive": {
+          "mode": "naive",
+          "n_frames": 300,
+          "mean_ms": 5.358,
+          "p50_ms": 5.2,
+          "p95_ms": 6.2,
+          "p99_ms": 10.1,
+          "max_ms": 10.8,
+          "cache_hit_rate": 0
+        },
+        "scifi_uncached": {
+          "mode": "scifi",
+          "n_frames": 300,
+          "mean_ms": 82.418,
+          "p50_ms": 78.2,
+          "p95_ms": 88.9,
+          "p99_ms": 98.9,
+          "max_ms": 966,
+          "cache_hit_rate": 0.8718
+        },
+        "scifi_cached": {
+          "mode": "scifi_cached",
+          "n_frames": 300,
+          "mean_ms": 21.887,
+          "p50_ms": 20.6,
+          "p95_ms": 25.3,
+          "p99_ms": 30.4,
+          "max_ms": 245.3,
+          "cache_hit_rate": 0.8718
+        },
+        "p95_cut_vs_naive_pct": 9.68,
+        "p95_cut_vs_scifi_uncached_pct": 93.7,
+        "p95_cut_vs_scifi_cached_pct": 77.87
+      }
+    ],
+    "all_inst_p99_le_16ms": true,
+    "all_scifi_uncached_p99_gt_16ms": true,
+    "all_scifi_cached_p99_le_16ms": false,
+    "max_inst_p99_ms": 13.4,
+    "max_scifi_cached_p99_ms": 33.9,
+    "min_scifi_uncached_p99_ms": 83.3,
+    "min_cache_hit_rate": 0.8718,
+    "mean_p95_cut_vs_naive_pct": 17.233333333333334,
+    "mean_p95_cut_vs_scifi_uncached_pct": 94.26,
+    "mean_p95_cut_vs_scifi_cached_pct": 77.95666666666666,
+    "beam_overhead_spec06": {
+      "idle_p95_ms": 5.6,
+      "hover_beam_p95_ms": 6.9,
+      "hover_delta_ms": 1.3,
+      "idle_mean_ms": 3.876,
+      "hover_mean_ms": 4.71,
+      "hover_cache_hit": 0.8718
+    }
+  }
+}

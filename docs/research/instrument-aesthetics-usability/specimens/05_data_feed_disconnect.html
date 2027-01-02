@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Feed Disconnect — Bayesian Silent-Freeze & Root Suppression</title>
+<style>
+:root {
+  --bg: #0f1318;
+  --surface: #141920;
+  --rail: #11161d;
+  --border: #262e3a;
+  --border-hi: #3a4658;
+  --text: #dce3ec;
+  --text-dim: #8c98a9;
+  --text-mute: #5d6878;
+  --up: #38bdf8;
+  --down: #d99b52;
+  --warn: #f59e0b;
+  --crit: #ff2e4c;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%; background: var(--bg); color: var(--text);
+  font-family: var(--sans); font-size: 12px; overflow: hidden; user-select: none;
+}
+.app { display: flex; flex-direction: column; width: 100vw; height: 100vh; }
+.topbar {
+  height: 36px; background: var(--rail); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; padding: 0 12px;
+  gap: 10px; flex-shrink: 0;
+}
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 600; letter-spacing: 0.04em; font-size: 12px; white-space: nowrap; }
+.liveness-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--up);
+  transition: opacity 80ms linear;
+}
+.liveness-dot.stale { background: var(--crit); }
+.controls { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.ctrl-group { display: flex; align-items: center; gap: 4px; font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
+button.btn, select.btn {
+  background: var(--surface); color: var(--text); border: 1px solid var(--border);
+  padding: 3px 7px; font-size: 11px; font-family: var(--mono); cursor: pointer;
+}
+button.btn:hover, select.btn:hover { border-color: var(--border-hi); }
+button.btn.active { border-color: var(--up); color: var(--up); background: #162230; }
+button.btn.danger.active { border-color: var(--crit); color: var(--crit); background: #2a1518; }
+input[type="range"] { accent-color: var(--up); width: 78px; cursor: pointer; }
+.readout-pill {
+  font-family: var(--mono); font-size: 11px; color: var(--text-dim);
+  padding: 2px 6px; border: 1px solid var(--border); background: var(--bg);
+}
+.stage { flex: 1; position: relative; min-height: 0; overflow: hidden; }
+canvas.main-cv { display: block; width: 100%; height: 100%; cursor: crosshair; }
+.statusbar {
+  height: 24px; background: var(--rail); border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; padding: 0 12px;
+  font-family: var(--mono); font-size: 11px; color: var(--text-dim); flex-shrink: 0;
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <div id="livenessDot" class="liveness-dot" title="Decoupled micro-liveness heartbeat (<0.5% area)"></div>
+      <span>SPEC-05 &middot; Data Feed Disconnect — Bayesian Silent-Freeze & Root Suppression</span>
+    </div>
+    <div class="controls">
+      <button id="btnFreeze" class="btn danger">FREEZE</button><button id="btnDual" class="btn danger">DUAL-FAULT</button><span class="ctrl-group">AGE:<input id="rngAge" type="range" min="0" max="20" value="0"><span id="lblAge">0s</span></span>
+      <button id="btnModeInst" class="btn active" title="Tripartite Cached Instrument (O=0)">INST</button>
+      <button id="btnModeNaive" class="btn" title="Naive Full-Redraw (C uncached)">NAIVE</button>
+      <button id="btnModeScifi" class="btn" title="Uncached Iso-Clutter Sci-Fi Skin">SCIFI</button>
+      <button id="btnModeScifiCached" class="btn" title="Cached Iso-Clutter Sci-Fi Skin">SCIFI-C</button>
+    </div>
+  </div>
+  <div class="stage">
+    <canvas id="cv" class="main-cv"></canvas>
+  </div>
+  <div class="statusbar">
+    <span id="statusLeft">Real Market Data Embedded &middot; Offline Instrument</span>
+    <span id="statusRight">C-Cache Hit: -- &middot; Frame: -- ms</span>
+  </div>
+</div>
+<script>
+const MARKET_DATA = {"ticks_1s":[[92315.21,0.0,0],[92315.22,0.0034,9],[92315.22,0.0037,9],[92315.22,0.0117,19],[92315.22,0.4625,14],[92315.22,0.0009,4],[92315.21,0.0006,1],[92315.21,0.0475,15],[92315.22,0.0126,5],[92315.21,0.0009,2],[92315.22,0.0014,3],[92315.21,0.0014,1],[92315.22,0.0011,4],[92315.21,0.0003,2],[92315.22,0.0595,15],[92315.22,0.001,2],[92315.22,0.027,2],[92315.5,0.4127,172],[92315.5,0.0111,39],[92315.5,0.0667,4],[92315.49,0.0047,4],[92315.5,0.2117,9],[92316.24,0.0526,53],[92316.25,0.001,2],[92316.25,0.2871,14],[92316.25,0.0001,2],[92316.25,0.0023,13],[92316.24,0.1601,4],[92316.25,0.0088,8],[92316.24,0.0042,5],[92316.25,0.0068,3],[92316.25,0.0001,1],[92329.3,0.191,185],[92329.29,0.0004,2],[92329.3,0.0669,5],[92329.3,0.0005,3],[92329.29,0.0002,2],[92329.3,0.0221,10],[92329.3,0.0389,29],[92329.31,0.0784,17],[92329.31,0.0002,1],[92329.3,0.0007,1],[92329.3,0.5517,32],[92329.31,0.0752,2],[92329.31,0.0014,1],[92329.3,0.0002,2],[92329.31,0.0002,2],[92329.3,0.0015,2],[92329.3,0.0,0],[92329.3,0.1175,7],[92329.31,0.0068,4],[92329.3,0.0003,2],[92329.3,0.0,0],[92329.3,0.0016,2],[92329.31,0.0653,4],[92329.31,0.0014,1],[92329.31,0.0127,5],[92329.31,0.0006,1],[92329.31,0.0154,2],[92329.3,0.0045,4],[92329.3,0.1308,5],[92329.31,0.0001,1],[92329.31,0.0053,2],[92329.31,0.0045,2],[92329.95,0.0684,38],[92329.95,0.0011,1],[92329.96,0.0015,6],[92329.96,0.0006,9],[92329.95,0.0044,7],[92329.95,0.036,13],[92329.96,0.1245,13],[92329.95,0.0009,2],[92329.96,0.0516,4],[92329.96,0.0019,1],[92329.95,0.0535,2],[92329.96,0.0002,3],[92329.95,0.0175,5],[92329.95,0.0,0],[92329.96,0.0026,4],[92329.95,0.079,6],[92329.95,0.1274,3],[92329.96,0.0026,4],[92329.95,0.0656,2],[92329.95,0.0,0],[92329.96,0.0021,1],[92329.96,0.2006,9],[92329.96,0.0,0],[92329.96,0.0001,1],[92338.63,0.3052,117],[92338.63,0.0714,4],[92319.7,3.2749,845],[92319.71,0.0033,4],[92319.71,0.0369,32],[92319.71,0.0006,1],[92316.25,0.0951,197],[92316.26,0.0043,6],[92316.25,0.0015,3],[92316.25,0.0006,1],[92316.26,0.0008,2],[92316.25,0.0039,22],[92316.25,0.0059,14],[92316.25,0.099,7],[92316.26,0.0332,11],[92316.25,0.0003,3],[92313.78,0.4048,204],[92313.79,0.0002,1],[92313.79,0.0054,41],[92313.78,0.0005,8],[92313.78,0.0008,11],[92313.78,0.079,34],[92313.77,0.0008,12],[92313.78,0.0001,1],[92313.78,0.0005,5],[92313.78,0.0001,1],[92313.78,0.0,0],[92313.78,0.0005,1],[92313.78,0.0003,3],[92313.77,0.0115,28],[92313.78,0.0052,4],[92313.77,0.0716,31],[92313.77,0.0,0],[92313.78,0.0081,11],[92322.71,0.0786,74],[92322.71,0.0003,2],[92322.71,0.0025,13],[92322.71,0.0094,8],[92329.94,0.0496,109],[92329.94,0.0044,1],[92329.94,0.0024,2],[92329.94,0.0053,4],[92329.94,0.0011,3],[92329.94,0.0056,1],[92329.95,0.0001,1],[92329.95,0.0,0],[92329.94,0.0741,3],[92329.94,0.0,0],[92329.95,0.0002,2],[92329.94,0.0094,1],[92329.95,0.0112,12],[92329.95,0.0501,3],[92329.94,0.0117,7],[92329.94,0.0095,6],[92329.95,0.0031,3],[92320.71,0.6785,294],[92319.08,0.1657,317],[92319.08,0.015,2],[92319.08,0.0066,25],[92319.08,0.0,0],[92319.08,0.0,0],[92319.08,0.0113,19],[92319.08,0.0008,2],[92319.08,0.0073,18],[92319.08,0.0023,2],[92319.08,0.0041,1],[92319.07,0.0577,84],[92317.52,0.1379,122],[92317.52,0.0,0],[92317.51,0.0015,1],[92317.52,0.0001,1],[92317.52,0.0,0],[92317.51,0.0002,3],[92317.51,0.0053,13],[92317.52,0.0017,2],[92314.57,0.0687,142],[92310.76,0.1208,405],[92306.04,0.0374,115],[92306.04,0.0,0],[92306.04,0.0015,1],[92306.04,0.0074,5],[92306.03,0.4128,95],[92300.05,0.0961,301],[92300.05,0.0008,1],[92300.05,0.0054,3],[92300.85,0.0222,34],[92300.84,0.0699,2],[92300.85,0.0111,3],[92300.84,0.0001,1],[92309.25,0.012,30],[92309.25,0.0131,9],[92308.49,0.021,196],[92308.49,0.0002,2],[92308.49,0.0207,1],[92308.49,0.0026,5],[92308.48,0.0007,3],[92308.49,0.07,2],[92308.48,0.0295,2],[92308.47,0.0104,128],[92308.47,0.0,0],[92308.48,0.0001,1],[92308.48,0.0,0],[92308.28,0.0182,69],[92308.27,0.0036,52],[92308.27,0.0007,14],[92308.25,0.0149,147],[92307.19,0.0656,170],[92307.19,0.0011,2],[92307.19,0.0,0],[92300.45,0.065,113],[92300.44,0.0015,18],[92298.35,0.1511,291],[92290.98,0.0522,229],[92290.99,0.0407,4],[92290.98,0.0129,3],[92290.99,0.0025,5],[92290.98,0.0068,3],[92290.98,0.0014,2],[92290.98,0.0004,1],[92290.99,0.0014,2],[92290.99,0.0,0],[92290.99,0.0,0],[92290.99,0.0003,1],[92290.98,0.0043,3],[92290.99,0.0062,3],[92290.98,0.0019,4],[92290.98,0.0013,1],[92290.98,0.0,0],[92290.99,0.0056,2],[92290.99,0.0011,1],[92290.99,0.0,0],[92290.99,0.0005,1],[92290.98,0.0005,1],[92290.99,0.005,1],[92290.98,0.0237,2],[92290.98,0.0516,12],[92290.98,0.0084,11],[92290.99,0.0213,6],[92287.23,0.3023,298],[92287.23,0.0249,64],[92287.24,0.0602,2],[92287.24,0.0006,1],[92287.23,0.0042,4],[92287.24,0.0001,1],[92287.23,0.0007,1],[92287.24,0.0005,1],[92287.24,0.0245,4],[92287.23,0.0005,1],[92287.23,0.0,0],[92287.23,0.0665,17],[92287.24,0.1465,4],[92287.24,0.0,0],[92287.24,0.0056,3],[92287.23,0.0004,1],[92287.24,0.0503,7],[92287.24,0.0664,12],[92287.24,0.0066,6],[92287.24,0.0047,7],[92287.24,0.009,6],[92287.24,0.0,0],[92287.24,3.5025,87],[92287.24,0.0,0],[92090.7,84.9023,2953],[92132.79,8.9298,359],[92131.98,6.0542,328],[92131.97,1.8926,132],[92122.08,1.8891,294],[92118.11,0.9667,417],[92118.1,0.0353,32],[92112.67,0.5962,189],[92104.59,0.6704,356],[92104.58,0.0019,1],[92079.15,0.5376,1086],[92066.01,2.3256,597],[92066.01,0.0902,25],[92043.01,1.1756,421],[92040.97,0.3576,193],[92028.18,1.3613,244],[92028.18,0.002,4],[91999.2,6.644,1227],[91996.0,0.3213,171],[91986.32,0.3855,216],[91986.01,0.1245,48],[91978.17,0.5865,180],[91964.58,0.7085,244],[91964.57,0.0312,6],[91964.58,0.0207,17],[91964.58,0.0103,1],[91991.23,2.1325,625],[91994.19,0.1942,51],[91994.19,0.0839,23],[91994.26,0.3643,502],[92005.61,0.2483,821],[92005.61,0.0041,7],[92014.62,0.6105,106],[92026.0,0.4171,217],[92027.83,0.0186,55],[92028.78,0.7969,143],[92033.52,0.1298,110],[92041.56,0.901,1066],[92058.02,2.5758,464],[92065.99,0.9128,1976],[92073.76,0.5779,181],[92082.0,0.1326,296],[92083.42,1.1916,194],[92085.83,0.8238,102],[92099.59,0.3814,312],[92099.58,0.01,6],[92099.58,0.0002,1],[92095.99,5.1915,489],[92095.99,0.0027,1],[92095.99,0.0001,2],[92102.06,0.2483,196],[92102.07,0.1255,7],[92104.58,0.127,83],[92112.0,0.9909,293],[92113.54,0.0046,4],[92113.53,0.0025,2],[92113.53,0.0,0],[92113.53,0.1416,38],[92118.65,0.0405,131],[92123.17,0.1157,93],[92123.17,0.0,0],[92123.51,0.0001,2],[92123.51,0.0137,39],[92123.58,0.0066,62],[92123.58,0.0106,34],[92123.58,0.0135,3],[92123.59,0.0358,4],[92123.86,0.6521,89],[92123.85,0.0113,9],[92123.86,0.0107,2],[92123.85,0.02,2],[92124.31,0.9429,121],[92130.37,0.0417,288],[92135.98,0.0578,100],[92135.98,0.0,0],[92135.98,0.0109,39],[92135.99,0.0061,15],[92135.99,0.0,0],[92135.98,0.0055,2],[92135.99,0.0001,1],[92135.99,0.0598,30],[92135.99,0.1335,10],[92135.98,0.0007,1],[92135.98,0.0,0],[92135.99,0.2735,19],[92142.27,0.1377,173],[92142.27,0.0,0],[92142.27,0.0622,23],[92142.26,0.014,1],[92142.26,0.0904,4],[92142.26,0.0074,3],[92142.27,0.4718,18],[92142.26,0.0036,1],[92142.26,0.0812,5],[92142.27,0.0238,35],[92146.8,0.1731,191],[92147.31,0.1682,41],[92147.4,0.003,43],[92147.4,0.0085,46],[92147.4,0.0003,5],[92152.74,0.0216,78],[92152.76,0.0086,112],[92154.0,0.3407,594],[92153.99,0.0008,1],[92155.98,0.0618,71],[92155.98,0.0028,2],[92155.98,0.007,1],[92155.97,0.0112,2],[92155.97,0.0008,1],[92155.98,0.0557,2],[92155.98,0.0,0],[92160.9,0.0754,109],[92160.9,0.0057,10],[92160.9,0.0022,2],[92139.3,2.1925,426],[92139.31,0.0034,3],[92139.31,0.0024,4],[92139.31,0.0492,7],[92139.31,0.0006,1],[92139.31,0.0004,2],[92139.3,0.0444,23],[92139.31,1.6742,15],[92139.31,0.0206,3],[92139.3,0.0035,3],[92139.31,0.0544,2],[92139.31,0.0544,2],[92135.97,0.8296,380],[92112.72,1.2999,389],[92112.72,0.0001,1],[92112.72,0.549,26],[92112.72,0.0001,1],[92112.72,0.0,0],[92112.71,0.0003,2],[92112.72,0.0015,4],[92112.71,0.0013,2],[92112.72,0.1082,14],[92112.72,0.0012,2],[92112.72,0.0302,40],[92112.71,0.007,2],[92112.71,0.0004,2],[92112.72,0.1086,1],[92112.71,0.0032,2],[92112.72,0.0013,1],[92123.04,0.1976,229],[92123.04,0.0107,23],[92123.04,0.0,0],[92123.03,0.0011,1],[92123.04,0.0015,6],[92123.04,0.0027,16],[92112.84,0.0551,138],[92112.84,0.0087,13],[92112.84,0.0,0],[92112.84,0.0,0],[92112.84,0.0,0],[92112.84,0.0011,7],[92119.3,0.2284,223],[92124.23,0.4859,96],[92124.24,0.0098,5],[92124.23,0.0027,3],[92124.23,0.0006,1],[92124.24,0.0044,3],[92124.23,0.0001,1],[92124.24,0.0138,19],[92124.23,0.0003,2],[92124.24,0.0024,4],[92132.25,1.3317,268],[92132.25,0.0447,4],[92132.24,0.0003,1],[92132.24,0.0028,4],[92132.24,0.0001,1],[92132.24,0.0004,1],[92132.25,0.0013,2],[92132.24,0.0319,1],[92132.24,0.0,0],[92132.24,0.0008,1],[92132.25,0.0005,3],[92132.25,0.0,0],[92132.25,0.0266,9],[92160.95,2.6613,327],[92165.94,0.0161,88],[92165.95,0.0006,1],[92165.94,0.0039,3],[92165.95,0.0001,1],[92165.94,0.0001,1],[92175.99,0.082,121],[92175.98,0.2893,220],[92175.99,0.0003,1],[92175.99,0.0,0],[92175.98,0.0598,2],[92175.99,0.0001,1],[92175.99,0.0,0],[92175.98,0.1085,1],[92175.98,0.5011,11],[92175.98,0.0,0],[92175.98,0.0007,1],[92175.98,0.1327,2],[92175.98,0.0006,1],[92175.98,0.0,0],[92175.98,0.0004,1],[92175.98,0.0013,1],[92175.98,0.0,0],[92162.21,2.8784,361],[92162.21,0.0001,1],[92162.21,0.0,0],[92162.2,0.0009,6],[92162.21,0.0032,1],[92162.21,0.0031,2],[92162.21,0.0,0],[92142.74,0.5781,816],[92142.74,0.0,0],[92142.74,0.0,0],[92142.75,0.0003,2],[92142.75,0.0047,13],[92131.7,0.0892,214],[92122.5,0.1089,142],[92122.5,0.001,9],[92135.12,0.4872,215],[92145.96,0.2654,203],[92145.96,0.034,34],[92156.9,0.1845,247],[92156.89,0.0057,2],[92162.21,0.0276,103],[92162.2,0.3524,174],[92156.9,0.046,73],[92156.88,0.1248,65],[92156.87,0.0003,4],[92156.87,0.0,0],[92156.88,0.0152,3],[92156.88,0.0008,6],[92156.88,0.0121,58],[92156.88,0.0,0],[92156.87,0.0008,3],[92156.88,0.0001,1],[92156.88,0.0,0],[92156.88,0.0008,3],[92156.87,0.0008,1],[92168.51,0.2234,167],[92176.17,0.3537,112],[92176.18,0.0054,1],[92176.18,0.0005,3],[92176.19,0.0129,73],[92177.97,0.0017,19],[92187.18,0.1037,163],[92187.2,0.0135,78],[92199.16,0.0748,204],[92199.15,0.0158,1],[92201.02,0.0509,136],[92201.03,0.0005,3],[92202.62,0.1191,120],[92209.97,0.0105,52],[92214.39,0.0145,97],[92214.39,0.0024,35],[92216.21,0.0193,183],[92219.74,0.0162,72],[92224.3,0.2498,279],[92224.29,0.0258,10],[92230.09,0.0168,95],[92234.23,0.0203,103],[92238.72,0.3945,205],[92239.22,0.0027,38],[92247.54,1.4678,230],[92248.0,0.0012,3],[92243.86,0.5001,382],[92243.87,0.0018,5],[92243.86,0.0027,15],[92243.86,0.0067,6],[92243.87,0.0013,3],[92243.86,0.0022,4],[92243.86,0.0054,3],[92243.86,0.0,0],[92243.87,0.0024,2],[92243.87,0.0264,3],[92232.25,1.3958,265],[92232.24,0.0271,8],[92232.25,0.0225,7],[92232.24,0.0016,17],[92232.24,0.0005,2],[92241.46,0.1586,188],[92247.88,0.2116,83],[92239.73,1.55,221],[92239.74,0.0061,3],[92239.73,0.0078,1],[92239.74,0.0073,22],[92239.73,0.0411,6],[92239.73,0.1814,12],[92239.73,0.008,2],[92239.74,0.013,5],[92239.74,0.0,0],[92239.73,0.0104,2],[92239.74,0.0001,1],[92239.73,0.0086,3],[92239.74,0.0538,44],[92239.75,0.0171,16],[92239.74,0.0004,1],[92239.74,0.0075,9],[92247.01,0.0198,62],[92251.76,0.0702,77],[92250.36,0.0667,127],[92246.02,0.1193,399],[92246.02,0.0192,49],[92246.0,0.0043,56],[92232.87,0.3496,171],[92232.86,0.0084,4],[92232.86,0.0006,3],[92232.86,0.0273,18],[92232.86,0.0,0],[92236.92,0.0961,57],[92236.93,0.0027,2],[92236.93,0.0013,2],[92236.93,0.0,0],[92236.92,0.0071,3],[92232.87,0.5881,176],[92232.86,0.0073,26],[92232.86,0.0081,28],[92232.86,0.0,0],[92232.86,0.0321,25],[92232.86,0.0,0],[92232.86,0.0504,4],[92232.86,0.0,0],[92240.0,0.6678,187],[92242.08,0.0063,30],[92251.76,0.0828,384],[92251.76,0.0,0],[92251.76,0.0107,11],[92251.76,0.1452,11],[92251.76,0.6618,42],[92257.58,0.1998,149],[92257.68,0.0053,25],[92257.67,0.1152,26],[92257.68,0.0029,2],[92257.68,0.008,10],[92257.68,0.0025,6],[92257.68,0.025,8],[92257.67,0.0636,13],[92257.68,0.0414,12],[92265.58,0.1095,115],[92265.57,0.0015,7],[92265.57,0.0016,8],[92271.33,0.103,334],[92271.94,0.0102,127],[92273.45,0.0129,163],[92274.79,0.0051,42],[92274.79,0.0008,2],[92275.67,0.0208,120],[92276.7,0.0494,103],[92276.7,0.0424,6],[92281.38,0.2763,90],[92281.38,0.0,0],[92281.39,0.0088,4],[92281.39,0.0164,8]]};
+
+// ============================================================================
+// GENERATIVE INSTRUMENT COMPILER CORE (Tripartite Layer C / S+ / O)
+// Synced with Round 2 C10a conserved CVD-safe chromatic tokens.
+// ============================================================================
+const TOKENS = {
+  bg: '#0f1318',
+  surface: '#141920',
+  rail: '#11161d',
+  grid: '#1c232e',
+  gridMajor: '#273140',
+  border: '#262e3a',
+  text: '#dce3ec',
+  textDim: '#8c98a9',
+  textMute: '#5d6878',
+  up: '#38bdf8',
+  down: '#d99b52',
+  warn: '#f59e0b',
+  crit: '#ff2e4c',
+  haloDense: 'rgba(56, 189, 248, 0.22)',
+  haloThin: 'rgba(245, 158, 11, 0.34)',
+  haloVac: 'rgba(255, 46, 76, 0.72)',
+  mono: '11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+  monoSm: '10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+  monoLg: '12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+};
+
+function parseQuery() {
+  const p = new URLSearchParams(window.location.search);
+  return {
+    mode: p.get('mode') || 'instrument',   // instrument | naive | scifi | scifi_cached | static_chrome | canvas_heartbeat
+    stateStep: parseInt(p.get('state_step') || '0', 10),
+    animTick: parseInt(p.get('anim_tick') || '0', 10),
+    frozen: p.get('frozen') === '1',
+    bench: p.get('bench') === '1',
+    frames: parseInt(p.get('frames') || '300', 10),
+  };
+}
+
+// Correct explicit mode-button state synchronization (fixes Inst -> 'instrument' mapping)
+function syncModeButtons(activeMode) {
+  const modeMap = {
+    btnModeInst: 'instrument',
+    btnModeNaive: 'naive',
+    btnModeScifi: 'scifi',
+    btnModeScifiCached: 'scifi_cached',
+  };
+  Object.entries(modeMap).forEach(([id, val]) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('active', activeMode === val);
+  });
+}
+
+// Panter-Dite asymmetric left-tail companding mapping u in [-1, +1] -> y_norm in [0, 1]
+// Allocates higher perceptual resolution to downside risk tail (u < 0) while preserving T'(u) > 0 everywhere.
+function panterDiteMap(u) {
+  const clamped = Math.max(-1, Math.min(1, u));
+  if (clamped < 0) {
+    // Steeper downside resolution (left tail gets 68% of vertical visual dynamic range)
+    const mag = Math.pow(Math.abs(clamped), 0.72);
+    return 0.68 * (1 - mag);
+  } else {
+    const mag = Math.pow(clamped, 0.85);
+    return 0.68 + 0.32 * mag;
+  }
+}
+
+// Exact convex water-filling KKT controllable-risk salience allocator (eps = 0.02)
+function allocateKKT(weights, kappas, sTot = 1.0, eps = 0.02) {
+  const n = weights.length;
+  const active = weights.map((w, i) => w > 0 ? Math.sqrt(w / (kappas[i] || 1)) : 0);
+  const posIdx = active.map((a, i) => a > 0 ? i : -1).filter(i => i >= 0);
+  if (posIdx.length === 0) return weights.map(() => 0);
+  let lo = 1e-12;
+  let hi = Math.max(...posIdx.map(i => (weights[i] / (kappas[i] || 1)) / (eps * eps))) * 2.0 + 1.0;
+  for (let it = 0; it < 64; it++) {
+    const mid = 0.5 * (lo + hi);
+    let sSum = 0;
+    for (const i of posIdx) {
+      const s = Math.max(0, Math.sqrt((weights[i] / (kappas[i] || 1)) / mid) - eps);
+      sSum += s;
+    }
+    if (sSum > sTot) lo = mid; else hi = mid;
+  }
+  const mu = 0.5 * (lo + hi);
+  return weights.map((w, i) => w > 0 ? Math.max(0, Math.sqrt((w / (kappas[i] || 1)) / mu) - eps) : 0);
+}
+
+// Tripartite Offscreen Calibration Cache (Layer C)
+class TripartiteCache {
+  constructor() {
+    this.canvas = document.createElement('canvas');
+    this.ctx = this.canvas.getContext('2d');
+    this.key = '';
+    this.hits = 0;
+    this.misses = 0;
+  }
+  ensure(w, h, dpr, key, drawFn, forceRedraw) {
+    const fullKey = `${w}x${h}@${dpr}|${key}`;
+    if (!forceRedraw && this.key === fullKey) {
+      this.hits++;
+      return this.canvas;
+    }
+    this.misses++;
+    this.key = fullKey;
+    this.canvas.width = Math.max(1, Math.floor(w * dpr));
+    this.canvas.height = Math.max(1, Math.floor(h * dpr));
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.ctx.clearRect(0, 0, w, h);
+    drawFn(this.ctx, w, h);
+    return this.canvas;
+  }
+  hitRate() {
+    const tot = this.hits + this.misses;
+    return tot ? (this.hits / tot) : 1.0;
+  }
+}
+
+const _scifiStaticCache = new TripartiteCache();
+
+function _drawVisibleSciFiStaticChrome(c, w, h) {
+  // Visible static CRT scanlines + corner reticle brackets (used by both uncached & cached sci-fi arms)
+  c.save();
+  c.fillStyle = 'rgba(12, 20, 32, 0.05)';
+  for (let y = 0; y < h; y += 3) {
+    c.fillRect(0, y, w, 1);
+  }
+  c.strokeStyle = 'rgba(56, 189, 248, 0.24)';
+  c.lineWidth = 1.25;
+  const bl = 18;
+  const corners = [
+    [10, 10, 1, 1], [w - 10, 10, -1, 1],
+    [10, h - 10, 1, -1], [w - 10, h - 10, -1, -1],
+  ];
+  for (const [cx, cy, dx, dy] of corners) {
+    c.beginPath();
+    c.moveTo(cx + dx * bl, cy); c.lineTo(cx, cy); c.lineTo(cx, cy + dy * bl);
+    c.stroke();
+  }
+  c.restore();
+}
+
+// Fair Iso-Clutter Sci-Fi Skin Overlay (H4 revision: no invisible shadowBlur strawman!)
+// - mode 'scifi' (scifi_uncached): visibly renders animated sweep, ambient pulse, rotating glowing HUD arcs,
+//   and uncached per-frame scanline + glowing corner reticle passes (typical naive sci-fi canvas/CSS skin).
+// - mode 'scifi_cached': caches the static scanline & corner reticle chrome offscreen once and composites
+//   it cleanly alongside the animated sweep/pulse/arcs without per-frame shadowBlur thrashing.
+function drawSciFiOrnamentLayer(ctx, w, h, animTick, cachedMode) {
+  ctx.save();
+  // 1. Visible low-gradient animated telemetry sweep (O_anim > 0 while matching static D_edge within +/-5%)
+  const phase = ((animTick * 23) % (w + 320)) - 160;
+  const grad = ctx.createLinearGradient(phase - 140, 0, phase + 140, 0);
+  grad.addColorStop(0, 'rgba(56, 189, 248, 0.0)');
+  grad.addColorStop(0.5, 'rgba(56, 189, 248, 0.085)');
+  grad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // 2. Visible pulsing ambient radial halo
+  const pulse = 0.5 + 0.5 * Math.sin(animTick * 0.42);
+  const rad = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.12, w * 0.5, h * 0.5, Math.max(w, h) * 0.58);
+  rad.addColorStop(0, `rgba(56, 189, 248, ${(0.015 + 0.055 * pulse).toFixed(4)})`);
+  rad.addColorStop(1, 'rgba(15, 19, 24, 0.0)');
+  ctx.fillStyle = rad;
+  ctx.fillRect(0, 0, w, h);
+
+  // 3. Visible rotating HUD reticle arcs
+  const cx = w * 0.5, cy = h * 0.5, r = Math.min(w, h) * 0.24;
+  const ang = (animTick * 0.16) % (Math.PI * 2);
+  ctx.strokeStyle = 'rgba(110, 160, 205, 0.22)';
+  ctx.lineWidth = 1.5;
+  if (!cachedMode) {
+    // Uncached sci-fi skin applies live Gaussian shadowBlur on animated HUD vectors + uncached scanlines
+    ctx.shadowColor = 'rgba(56, 189, 248, 0.55)';
+    ctx.shadowBlur = 12;
+  }
+  for (let k = 0; k < 2; k++) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * (0.72 + k * 0.22), ang + k * 1.4, ang + k * 1.4 + 1.1);
+    ctx.stroke();
+  }
+
+  if (cachedMode) {
+    ctx.shadowBlur = 0;
+    const scImg = _scifiStaticCache.ensure(w, h, window.devicePixelRatio || 1, 'scifi_static_v1', _drawVisibleSciFiStaticChrome, false);
+    ctx.drawImage(scImg, 0, 0, w, h);
+  } else {
+    // Uncached live redraw of visible scanlines and glowing HUD brackets
+    ctx.shadowColor = 'rgba(56, 189, 248, 0.45)';
+    ctx.shadowBlur = 8;
+    _drawVisibleSciFiStaticChrome(ctx, w, h);
+  }
+  ctx.restore();
+}
+
+// Explicit M1 Counterexample Overlays for R_causal boundary audit:
+// (a) static_chrome: non-data decorative corner brackets & rings with ZERO animation (O_stat > 0, O_anim = 0)
+// (b) canvas_heartbeat: benign <0.02% area pulsing telemetry dot rendered on canvas (tests sensitivity to micro-liveness)
+function drawModeOverlay(ctx, w, h, modeName, animTick) {
+  if (modeName === 'scifi') {
+    drawSciFiOrnamentLayer(ctx, w, h, animTick, false);
+  } else if (modeName === 'scifi_cached') {
+    drawSciFiOrnamentLayer(ctx, w, h, animTick, true);
+  } else if (modeName === 'static_chrome') {
+    _drawVisibleSciFiStaticChrome(ctx, w, h);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(110, 160, 205, 0.22)';
+    ctx.lineWidth = 1.5;
+    const cx = w * 0.5, cy = h * 0.5, r = Math.min(w, h) * 0.24;
+    for (let k = 0; k < 2; k++) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * (0.72 + k * 0.22), k * 1.4, k * 1.4 + 1.1);
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (modeName === 'canvas_heartbeat') {
+    ctx.save();
+    const alpha = (animTick % 2 === 0) ? 0.95 : 0.20;
+    ctx.fillStyle = `rgba(56, 189, 248, ${alpha})`;
+    ctx.beginPath();
+    ctx.arc(w - 14, 14, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+// Raster-Flushed Headless Chromium Benchmark Runner (AL-5)
+function runRasterBenchmark(canvas, ctx, renderFrameFn, nFrames, modeName) {
+  const times = [];
+  // Warmup 12 frames
+  for (let i = 0; i < 12; i++) renderFrameFn(i, i);
+  // Measure nFrames with synchronous raster commit (getImageData 1x1 forces full GPU/Skia rasterization!)
+  for (let i = 0; i < nFrames; i++) {
+    const t0 = performance.now();
+    renderFrameFn(i, i);
+    // Force full raster flush so Chromium cannot defer draw commands (AL-5!)
+    ctx.getImageData(0, 0, 1, 1);
+    const dt = performance.now() - t0;
+    times.push(dt);
+  }
+  const sorted = times.slice().sort((a, b) => a - b);
+  const pct = q => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))];
+  const mean = times.reduce((a, b) => a + b, 0) / times.length;
+  return {
+    mode: modeName,
+    n_frames: nFrames,
+    mean_ms: +mean.toFixed(3),
+    p50_ms: +pct(0.50).toFixed(3),
+    p95_ms: +pct(0.95).toFixed(3),
+    p99_ms: +pct(0.99).toFixed(3),
+    max_ms: +sorted[sorted.length - 1].toFixed(3),
+  };
+}
+
+
+const Q = parseQuery();
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d', { willReadFrequently: true });
+const cache = new TripartiteCache();
+
+let mode = Q.mode;
+let injectFreeze = false;
+let injectDualFault = false;
+let freezeAgeSec = 0;
+let stateStep = Q.stateStep;
+let animTick = Q.animTick;
+
+function setMode(m) {
+  mode = m;
+  syncModeButtons(m);
+  render(stateStep, animTick);
+}
+document.getElementById('btnModeInst').onclick = () => setMode('instrument');
+document.getElementById('btnModeNaive').onclick = () => setMode('naive');
+document.getElementById('btnModeScifi').onclick = () => setMode('scifi');
+document.getElementById('btnModeScifiCached').onclick = () => setMode('scifi_cached');
+document.getElementById('btnFreeze').onclick = () => {
+  injectFreeze = !injectFreeze;
+  if (!injectFreeze) { injectDualFault = false; freezeAgeSec = 0; document.getElementById('btnDual').classList.remove('active'); }
+  else freezeAgeSec = 7;
+  document.getElementById('btnFreeze').classList.toggle('active', injectFreeze);
+  render(stateStep, animTick);
+};
+document.getElementById('btnDual').onclick = () => {
+  injectDualFault = !injectDualFault;
+  if (injectDualFault) { injectFreeze = true; freezeAgeSec = 9; document.getElementById('btnFreeze').classList.add('active'); }
+  document.getElementById('btnDual').classList.toggle('active', injectDualFault);
+  render(stateStep, animTick);
+};
+document.getElementById('rngAge').oninput = e => { freezeAgeSec = Number(e.target.value); injectFreeze = freezeAgeSec > 0; document.getElementById('btnFreeze').classList.toggle('active', injectFreeze); document.getElementById('lblAge').textContent = `${freezeAgeSec}s`; render(stateStep, animTick); };
+
+function drawLayerC(c, w, h, pad, pMin, pMax) {
+  c.fillStyle = TOKENS.bg; c.fillRect(0, 0, w, h);
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  c.fillStyle = TOKENS.rail; c.fillRect(w - pad.r, 0, pad.r, h); c.fillRect(0, h - pad.b, w, pad.b);
+  c.fillStyle = TOKENS.surface; c.fillRect(pad.l, pad.t, pw, ph);
+  c.strokeStyle = TOKENS.border; c.lineWidth = 1; c.strokeRect(pad.l + 0.5, pad.t + 0.5, pw - 1, ph - 1);
+  c.font = TOKENS.monoSm;
+  for (let i = 0; i <= 6; i++) {
+    const f = i / 6, y = pad.t + f * ph;
+    c.strokeStyle = TOKENS.grid; c.beginPath(); c.moveTo(pad.l, y); c.lineTo(pad.l + pw, y); c.stroke();
+    c.fillStyle = TOKENS.textDim; c.textAlign = 'left'; c.fillText((pMax - f * (pMax - pMin)).toFixed(1), w - pad.r + 8, y + 3);
+  }
+  c.strokeStyle = TOKENS.border;
+  c.beginPath(); c.moveTo(w - pad.r + 68, 0); c.lineTo(w - pad.r + 68, h); c.stroke();
+}
+
+function render(step, tick) {
+  const tStart = performance.now();
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth || 1600, h = cv.clientHeight || 890;
+  if (cv.width !== Math.floor(w * dpr) || cv.height !== Math.floor(h * dpr)) { cv.width = Math.floor(w * dpr); cv.height = Math.floor(h * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const pad = { l: 24, r: 288, t: 18, b: 34 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const effStep = step;
+
+  const start = effStep % 300;
+  const win = MARKET_DATA.ticks_1s.slice(start, start + 240);
+  let pMin = 1e9, pMax = -1e9;
+  for (const t of win) { if (t[0] < pMin) pMin = t[0]; if (t[0] > pMax) pMax = t[0]; }
+  const qMin = Math.floor((pMin - 8) / 10) * 10, qMax = Math.ceil((pMax + 8) / 10) * 10;
+
+  const cImg = cache.ensure(w, h, dpr, `${qMin}|${qMax}`, (c, cw, ch) => drawLayerC(c, cw, ch, pad, qMin, qMax), mode === 'naive');
+  ctx.drawImage(cImg, 0, 0, w, h);
+
+  // Bayesian Silent-Freeze Threshold tau_Bayes (C11: ~4s in active BTCUSDT)
+  const tauBayes = 4.0;
+  const age = injectFreeze ? Math.max(freezeAgeSec, 1) : 0;
+  const isFrozen = age >= tauBayes;
+  const mapY = p => pad.t + (1 - (p - qMin) / (qMax - qMin)) * ph;
+
+  // Update decoupled <0.5% micro-liveness dot
+  const dot = document.getElementById('livenessDot');
+  dot.classList.toggle('stale', isFrozen);
+  dot.style.opacity = isFrozen ? '1' : ((tick % 2 === 0) ? '0.95' : '0.45');
+
+  // Price polyline: desaturate & freeze trailing flatline upon silent freeze!
+  ctx.strokeStyle = isFrozen ? '#64748b' : TOKENS.up;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  const freezeCut = isFrozen ? Math.max(40, win.length - Math.min(80, age * 4)) : win.length;
+  for (let i = 0; i < win.length; i++) {
+    const pxVal = i < freezeCut ? win[i][0] : win[freezeCut - 1][0];
+    const x = pad.l + (i / (win.length - 1)) * pw;
+    const y = mapY(pxVal);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // If frozen, shade stale interval honestly without erasing historical data!
+  if (isFrozen) {
+    const fx = pad.l + ((freezeCut - 1) / (win.length - 1)) * pw;
+    ctx.fillStyle = 'rgba(255, 46, 76, 0.11)';
+    ctx.fillRect(fx, pad.t, pad.l + pw - fx, ph);
+    // Low-frequency peripheral high-luminance solid fault beacon on top rail (C10 revision: survives 12-deg blur!)
+    ctx.fillStyle = TOKENS.crit;
+    ctx.fillRect(pad.l, pad.t, pw, 10);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(pad.l + 4, pad.t + 2, pw - 8, 6);
+  }
+
+  // Right Segregated Causal Root-Fault Diagnostics Rail (strictly separated from price ticks!)
+  const rx = w - pad.r + 80;
+  ctx.font = TOKENS.mono; ctx.textAlign = 'left';
+  ctx.fillStyle = TOKENS.text; ctx.fillText('FEED HEALTH & BAYES', rx, pad.t + 24);
+  ctx.font = TOKENS.monoSm;
+  ctx.fillStyle = isFrozen ? TOKENS.crit : TOKENS.up;
+  ctx.fillText(`STATE: ${isFrozen ? 'SILENT FREEZE' : 'LIVE STREAM'}`, rx, pad.t + 48);
+  ctx.fillStyle = TOKENS.textDim;
+  ctx.fillText(`STALENESS: ${age.toFixed(1)}s`, rx, pad.t + 68);
+  ctx.fillText(`TAU_BAYES: ${tauBayes.toFixed(1)}s (p0<1e-4)`, rx, pad.t + 86);
+  ctx.fillText(`FIXED T/O: 15.0s (-66.7% lag)`, rx, pad.t + 104);
+
+  // Causal Root-Fault Suppression panel (Dual-Fault: Feed Freeze + Downstream Stop Breach)
+  ctx.strokeStyle = TOKENS.border; ctx.strokeRect(rx - 4, pad.t + 126, pad.r - 92, 118);
+  ctx.fillStyle = TOKENS.text; ctx.fillText('CAUSAL FAULT GRAPH', rx + 2, pad.t + 144);
+  if (injectDualFault) {
+    ctx.fillStyle = TOKENS.crit; ctx.fillText('[ROOT] FEED DISCONNECT', rx + 2, pad.t + 168);
+    ctx.fillStyle = TOKENS.textMute; ctx.fillText('[SUPPRESSED] STOP BREACH', rx + 2, pad.t + 190);
+    ctx.fillStyle = TOKENS.textDim; ctx.fillText('Downstream alert muted:', rx + 2, pad.t + 212);
+    ctx.fillText('price telemetry is stale.', rx + 2, pad.t + 228);
+  } else if (isFrozen) {
+    ctx.fillStyle = TOKENS.crit; ctx.fillText('[ROOT] FEED DISCONNECT', rx + 2, pad.t + 168);
+    ctx.fillStyle = TOKENS.textDim; ctx.fillText('Order entry safety-locked.', rx + 2, pad.t + 192);
+  } else {
+    ctx.fillStyle = TOKENS.up; ctx.fillText('[OK] NO ACTIVE FAULTS', rx + 2, pad.t + 168);
+    ctx.fillStyle = TOKENS.textDim; ctx.fillText('Micro-liveness <0.5% area', rx + 2, pad.t + 192);
+  }
+
+  drawModeOverlay(ctx, w, h, mode, tick);
+  const dtMs = performance.now() - tStart;
+  document.getElementById('statusLeft').textContent = `Real BTCUSDT 1s Stream | FreezeAge=${age}s (tau_Bayes=${tauBayes}s) | DualFaultSuppression=${injectDualFault ? 'ACTIVE' : 'STANDBY'}`;
+  document.getElementById('statusRight').textContent = `Mode: ${mode.toUpperCase()} | C-Cache Hit: ${(cache.hitRate()*100).toFixed(1)}% | Frame: ${dtMs.toFixed(2)}ms`;
+}
+
+window.addEventListener('resize', () => render(stateStep, animTick));
+window.__runBench = (m, n) => { mode = m; syncModeButtons(m); cache.hits = 0; cache.misses = 0; cache.key = ''; const res = runRasterBenchmark(cv, ctx, (s, t) => render(s, t), n || 300, m); res.cache_hit_rate = +cache.hitRate().toFixed(4); return res; };
+window.__renderState = (m, s, t) => { mode = m; syncModeButtons(m); stateStep = s; animTick = t; render(s, t); };
+syncModeButtons(mode);
+render(stateStep, animTick);
+
+</script>
+</body>
+</html>
