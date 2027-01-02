@@ -117,10 +117,6 @@ fn exit() -> HashMap<&'static str, &'static str> {
         ("alert_profit", "Order fill alerts are not sent."),
         ("alert_loss", "Order fill alerts are not sent."),
         ("alert_trailing", "Order fill alerts are not sent."),
-        (
-            "oca_name",
-            "Orders are never grouped; each fills on its own.",
-        ),
     ])
 }
 

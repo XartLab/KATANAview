@@ -2718,6 +2718,61 @@ fn the_risk_and_oca_arguments_the_chart_cannot_honour_are_warned_about() {
     );
 }
 
+#[test]
+fn exit_oca_name_reduces_and_cancels_grouped_exits_without_warning() {
+    // No PINE7001 ignored-argument warning for strategy.exit(oca_name = ...).
+    let codes = diagnostic_codes(
+        "strategy.entry(\"L\", strategy.long, qty = 10)\n\
+         strategy.exit(\"TP1\", \"L\", qty = 4, limit = 105, oca_name = \"grp\")\n\
+         strategy.exit(\"SL1\", \"L\", qty = 4, stop = 95, oca_name = \"grp\")",
+    );
+    assert!(
+        !codes.contains(&"PINE7001".to_owned()),
+        "strategy.exit oca_name should be honoured without warning: {codes:?}"
+    );
+
+    // TP1 (qty=4) fills at 105 on bar 2 -> SL1 (qty=4, same oca_name) is reduced to 0 and cancelled,
+    // while SL2 (qty=6, same oca_name) shrinks to 2 so bar 4 closes only 2 contracts (leaving 4 open).
+    let session = run_priced_strategy(
+        "strategy(\"S\", default_qty_type = strategy.fixed, default_qty_value = 10)",
+        "if bar_index == 0\n\
+         \x20   strategy.entry(\"L\", strategy.long, qty = 10)\n\
+         \x20   strategy.exit(\"TP1\", \"L\", qty = 4, limit = 105, oca_name = \"grp\")\n\
+         \x20   strategy.exit(\"SL1\", \"L\", qty = 4, stop = 95, oca_name = \"grp\")\n\
+         \x20   strategy.exit(\"SL2\", \"L\", qty = 6, stop = 90, oca_name = \"grp\")\n\
+         size = strategy.position_size\n\
+         closed = strategy.closedtrades",
+        &[100.0, 100.0, 106.0, 102.0, 89.0, 89.0],
+    );
+    assert_eq!(value(&session, "size"), RuntimeValue::Float(4.0));
+    assert_eq!(value(&session, "closed"), RuntimeValue::Int(2));
+    assert_eq!(session.working.broker.closed_trades[0].exit_id, "TP1");
+    assert_eq!(session.working.broker.closed_trades[0].quantity, 4.0);
+    assert_eq!(session.working.broker.closed_trades[1].exit_id, "SL2");
+    assert_eq!(session.working.broker.closed_trades[1].quantity, 2.0);
+}
+
+#[test]
+fn exit_oca_name_cancels_exit_on_another_entry() {
+    // Two separate entries (L1, L2) with full-size exits sharing oca_name: filling E1 (10)
+    // cancels E2 (10 - 10 = 0), so L2 stays open when price later reaches E2's limit.
+    let session = run_priced_strategy(
+        "strategy(\"S\", pyramiding = 2, default_qty_type = strategy.fixed, default_qty_value = 10)",
+        "if bar_index == 0\n\
+         \x20   strategy.entry(\"L1\", strategy.long, qty = 10)\n\
+         if bar_index == 1\n\
+         \x20   strategy.entry(\"L2\", strategy.long, qty = 10)\n\
+         \x20   strategy.exit(\"E1\", \"L1\", limit = 105, oca_name = \"x\")\n\
+         \x20   strategy.exit(\"E2\", \"L2\", limit = 110, oca_name = \"x\")\n\
+         size = strategy.position_size\n\
+         closed = strategy.closedtrades",
+        &[100.0, 100.0, 100.0, 106.0, 112.0, 112.0],
+    );
+    assert_eq!(value(&session, "size"), RuntimeValue::Float(10.0));
+    assert_eq!(value(&session, "closed"), RuntimeValue::Int(1));
+    assert_eq!(session.working.broker.closed_trades[0].exit_id, "E1");
+}
+
 fn input_schema(body: &str) -> crate::pine::compiler::program::InputSchema {
     let source = format!("//@version=6\nindicator(\"T\")\n{body}");
     let program = compiler::compile(&source, Limits::default(), &NoLibraries);
