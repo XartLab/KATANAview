@@ -369,7 +369,7 @@ fn apply_remaining(
 
 /// The `strategy()` arguments the engine reads. One that cannot be evaluated or is out of range is
 /// reported (PINE7010) and the default stays: never silently.
-const STRATEGY_SETTINGS: [&str; 12] = [
+const STRATEGY_SETTINGS: [&str; 13] = [
     "initial_capital",
     "default_qty_type",
     "default_qty_value",
@@ -382,6 +382,7 @@ const STRATEGY_SETTINGS: [&str; 12] = [
     "currency",
     "process_orders_on_close",
     "calc_on_every_tick",
+    "calc_on_order_fills",
 ];
 
 fn unused_setting(name: &str, why: &str, range: SourceRange) -> Diagnostic {
@@ -482,6 +483,10 @@ fn apply_strategy_setting(
         },
         "calc_on_every_tick" => match &value {
             RuntimeValue::Bool(v) => settings.calc_on_every_tick = *v,
+            _ => return Err("is not a bool"),
+        },
+        "calc_on_order_fills" => match &value {
+            RuntimeValue::Bool(v) => settings.calc_on_order_fills = *v,
             _ => return Err("is not a bool"),
         },
         _ => {}

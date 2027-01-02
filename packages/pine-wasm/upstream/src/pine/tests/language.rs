@@ -299,16 +299,14 @@ fn strategy_settings_the_broker_ignores_are_warned_about() {
         assert!(program.is_valid(), "{:?}", program.diagnostics);
         program.diagnostics
     };
-    for (arguments, name) in [
-        (", calc_on_order_fills = true", "calc_on_order_fills"),
-        (", close_entries_rule = \"ANY\"", "close_entries_rule"),
-    ] {
+    for (arguments, name) in [(", close_entries_rule = \"ANY\"", "close_entries_rule")] {
         let found = diagnostics(arguments);
         assert_eq!(found.len(), 1, "{found:?}");
         assert_eq!(found[0].code, "PINE7001");
         assert!(found[0].message.contains(name), "{}", found[0].message);
     }
-    // The default, written out, changes nothing and is not warned about.
+    // Supported settings and written-out defaults emit no ignored-feature warning.
+    assert!(diagnostics(", calc_on_order_fills = true").is_empty());
     assert!(diagnostics(", calc_on_order_fills = false, close_entries_rule = \"FIFO\"").is_empty());
     // Standard-OHLC fills are a documented no-op on a standard chart (docs/chart-types.md), and the
     // report says so on a price-based chart, so the argument stays quiet.
@@ -2995,4 +2993,84 @@ fn tr_handle_na_unbiased_dispersion_rising_and_nan_parity() {
     assert_eq!(value(&full, "bad_is_na"), RuntimeValue::Bool(true));
     assert_eq!(value(&full, "bad_nz"), RuntimeValue::Float(42.0));
     assert_eq!(value(&full, "bad_neq"), RuntimeValue::Bool(false));
+}
+
+#[test]
+fn calc_on_order_fills_recalculates_intrabar_and_rolls_back_non_varip_state() {
+    let custom_bars = vec![
+        Kline { open_time: 1_704_067_200_000, close_time: 0, open: 100.0, high: 102.0, low: 99.0, close: 100.0, volume: 1000.0 },
+        Kline { open_time: 1_704_153_600_000, close_time: 0, open: 100.0, high: 106.0, low: 99.0, close: 105.0, volume: 1000.0 },
+        Kline { open_time: 1_704_240_000_000, close_time: 0, open: 105.0, high: 111.0, low: 104.0, close: 110.0, volume: 1000.0 },
+        Kline { open_time: 1_704_326_400_000, close_time: 0, open: 110.0, high: 112.0, low: 108.0, close: 111.0, volume: 1000.0 },
+    ];
+    let script = |enabled: bool| format!(
+        "//@version=6\nstrategy(\"t\", initial_capital=10000, calc_on_order_fills={enabled})\nvar int bars_counted = 0\nvarip int execs_counted = 0\nbars_counted += 1\nexecs_counted += 1\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nif strategy.position_size > 0 and bar_index == 1\n    strategy.close(\"L\")\nplot(bars_counted, \"bars\")\nplot(execs_counted, \"execs\")\n"
+    );
+
+    let run_script = |src: &str, bars: &[Kline]| {
+        let prog = compiler::compile(src, Limits::default(), &NoLibraries);
+        assert!(prog.is_valid() && prog.diagnostics.is_empty(), "{:?}", prog.diagnostics);
+        let mut sess = Session::new(
+            prog,
+            HashMap::new(),
+            Limits::default(),
+            None,
+            SymbolInfo::default(),
+            None,
+            None,
+        );
+        sess.evaluate(bars).unwrap().output
+    };
+
+    // With calc_on_order_fills=true: entry fills at bar 1 open -> recalc places close -> fills at bar 1 low (99).
+    let out_on = run_script(&script(true), &custom_bars);
+    let rep_on = out_on.strategy.as_ref().unwrap();
+    assert_eq!(rep_on.trades.len(), 1);
+    assert_eq!(rep_on.trades[0].entry_bar, 1);
+    assert_eq!(rep_on.trades[0].exit_bar, 1);
+    assert_eq!(rep_on.trades[0].exit_price, 99.0);
+    // `var` rolls back across intrabar fill recalculations: 4 bars => bars_counted == 4.
+    let bars_plot = out_on.plots.iter().find(|p| p.title.as_deref() == Some("bars")).unwrap();
+    assert_eq!(bars_plot.values.len(), 4);
+    assert_eq!(bars_plot.values.last().copied().flatten(), Some(4.0));
+    // `varip` persists across intrabar fill recalculations on bar 1 (2 extra fill passes on bar 1).
+    let execs_plot = out_on.plots.iter().find(|p| p.title.as_deref() == Some("execs")).unwrap();
+    assert_eq!(execs_plot.values.len(), 4);
+    assert_eq!(execs_plot.values.last().copied().flatten(), Some(6.0));
+
+    // With calc_on_order_fills=false: close is placed at bar 1 close and fills at bar 2 open (105).
+    let out_off = run_script(&script(false), &custom_bars);
+    let rep_off = out_off.strategy.as_ref().unwrap();
+    assert_eq!(rep_off.trades.len(), 1);
+    assert_eq!(rep_off.trades[0].exit_bar, 2);
+    assert_eq!(rep_off.trades[0].exit_price, 105.0);
+}
+
+#[test]
+fn calc_on_order_fills_limit_entry_followed_by_same_bar_exit() {
+    let custom_bars = vec![
+        Kline { open_time: 1_704_067_200_000, close_time: 0, open: 102.0, high: 103.0, low: 101.0, close: 102.0, volume: 1000.0 },
+        // Path: 102 -> 99 -> 108 -> 107. Limit entry fills at 100 on segment 1 (102->99);
+        // recalculation attaches take-profit limit at 106, which fills on segment 2 (99->108).
+        Kline { open_time: 1_704_153_600_000, close_time: 0, open: 102.0, high: 108.0, low: 99.0, close: 107.0, volume: 1000.0 },
+    ];
+    let source = "//@version=6\nstrategy(\"t\", initial_capital=10000, calc_on_order_fills=true)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1, limit=100.0)\nif strategy.position_size > 0\n    strategy.exit(\"TP\", from_entry=\"L\", limit=106.0)\n";
+    let prog = compiler::compile(source, Limits::default(), &NoLibraries);
+    assert!(prog.is_valid() && prog.diagnostics.is_empty(), "{:?}", prog.diagnostics);
+    let mut sess = Session::new(
+        prog,
+        HashMap::new(),
+        Limits::default(),
+        None,
+        SymbolInfo::default(),
+        None,
+        None,
+    );
+    let out = sess.evaluate(&custom_bars).unwrap().output;
+    let rep = out.strategy.as_ref().unwrap();
+    assert_eq!(rep.trades.len(), 1);
+    assert_eq!(rep.trades[0].entry_bar, 1);
+    assert_eq!(rep.trades[0].entry_price, 100.0);
+    assert_eq!(rep.trades[0].exit_bar, 1);
+    assert_eq!(rep.trades[0].exit_price, 106.0);
 }

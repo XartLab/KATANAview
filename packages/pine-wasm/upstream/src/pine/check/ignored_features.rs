@@ -28,10 +28,6 @@ fn ignored_arguments() -> HashMap<&'static str, HashMap<&'static str, &'static s
         "The report's risk-adjusted ratios do not use a risk-free rate.",
     );
     strategy.insert(
-        "calc_on_order_fills",
-        "The script runs once per bar, so an order placed after a fill cannot fill again within that bar.",
-    );
-    strategy.insert(
         "close_entries_rule",
         "Trades are always closed in the order they were opened (FIFO).",
     );
@@ -304,13 +300,12 @@ fn ignored_values()
 }
 
 /// An ignored argument that is written out with the value it has anyway changes nothing, so it is
-/// not warned about (`calc_on_order_fills = false` is how many scripts spell the default).
+/// not warned about (`close_entries_rule = "FIFO"` is how many scripts spell the default).
 fn states_the_default(function: &str, argument: &str, value: &Expression) -> bool {
     let Expression::Literal(literal, _) = value else {
         return false;
     };
     match (function, argument, literal) {
-        ("strategy", "calc_on_order_fills", Literal::Bool(false)) => true,
         ("strategy", "close_entries_rule", Literal::String(rule)) => rule == "FIFO",
         _ => false,
     }
