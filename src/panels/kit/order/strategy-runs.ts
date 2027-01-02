@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Span } from '../prospect/prospect-model'
 import type { MessageDescriptor } from '@lingui/core'
 import type { Bar } from '@katanaview/chart'
 import type { PaperStrategy } from '@katanaview/market/wire/trading'
@@ -103,6 +104,8 @@ export type StrategyRun = {
   }
   /** 脚本和参数，照这份在 pineMarket 上能原样再跑；schema 是脚本声明的参数表。 */
   pineScript?: PineScriptRun & { schema: readonly PineInput[] }
+  /** 回测用的那段行情，启动前推未来要用。 */
+  tested?: Span
   paperStrategy?: Omit<PaperStrategy, 'account' | 'quantity' | 'dailyLoss'>
   /** 图层改之前的脚本和参数，在同一段行情、同一套成本上重跑的结果；没改过没有，正在跑时也没有。 */
   before?: { initialCapital: number; status: Extract<StrategyRunStatus, { kind: 'done' | 'error' }> }

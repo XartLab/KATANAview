@@ -271,10 +271,13 @@ it.each(['before', 'after'])('在网关调用 %s 中断，重启后只成交一�
   const store = opened.mock.results[0]!.value as stores.TradingStore
   const set = store.kv.setItem
   let cut = false
+  let waiting = false
   store.kv.setItem = (key, value) => {
     if (key === 'katana.paper.strategies' && !cut) {
       const queued = JSON.parse(value)[0].queue.length > 0
-      if (queued === (point === 'before')) {
+      // 下单后的那次存盘：队列先有过单，再空。光记走势的存盘不算。
+      waiting ||= queued
+      if (waiting && queued === (point === 'before')) {
         if (queued) set(key, value)
         cut = true
         throw new Error('power failure')

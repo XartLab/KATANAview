@@ -3,9 +3,11 @@ import type { ExecutionGateway } from '@katanaview/execution'
 import { dec, strategyLeg, ZERO, type Account, type InstrumentInput } from '@katanaview/ledger'
 import { parseFrame } from '@katanaview/market/frames'
 import { localClock } from '@katanaview/market/rules'
+import { follow, startTrack } from './paper-track.ts'
 import type { PaperInstance, PaperStrategy, TradingResult } from '@katanaview/market/wire/trading'
 import { parseJsonUnknown } from '../safe-json.ts'
 import { endOf, paperBars, type PaperBars } from './paper-bars.ts'
+import { paperInstance } from './paper-instance.ts'
 import { paperPnl } from './paper-pnl.ts'
 import {
   cancel,
@@ -44,6 +46,7 @@ export interface PaperStrategies {
   start(input: PaperStrategy): TradingResult
   stop(id: string): TradingResult
   lock(estop: boolean): void
+  matchingStopped(): void
   print(instrument: string, price: string): void
   tick(): void
   close(): void
@@ -58,7 +61,11 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
   const quotes = new Map<string, string>()
   const now = () => scope.clock.now()
   const day = () => localClock(now(), 'Asia/Shanghai').date
-  const save = () => store.kv.setItem(KEY, JSON.stringify(runs))
+  // 撮合停机只影响本次服务，保留最后一次提交的实例和委托供重启恢复。
+  let matchingStopped = false
+  const save = () => {
+    if (!matchingStopped) store.kv.setItem(KEY, JSON.stringify(runs))
+  }
   const active = (id: string) => {
     const account = deps.account(id)
     return account?.source === 'paper' && account.archivedAt === null && !account.external
@@ -137,12 +144,15 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
         snapshot.today = ZERO
         save()
       }
+      const grew = run.track && follow(run.track, now(), snapshot.today.plus(run.baseline).toNumber())
       if (snapshot.today.lte(-run.input.dailyLoss)) {
         // 当笔成交可能正好触线。只同步实仓保护，绝不执行队列里的入场或反手开仓腿。
         protect(run, snapshot)
         if (run.state === 'running') halt(run, /*i18n*/ { id: 'service.paper.loss', message: '已到单日亏损上限' })
         return null
       }
+      // 先查上限再存走势：存盘出错不能挡住停机。
+      if (grew) save()
     }
     return snapshot
   }
@@ -182,6 +192,7 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
                 ...(action.protection ? { protection: action.protection } : {}),
               }),
         )
+        if (matchingStopped) return
         if (!reply.ok && (reply.code === 'ledger' || reply.code === 'unknown')) return
         if (!reply.ok) run.lastAction = reply.message
         else if ('request' in action) {
@@ -206,7 +217,7 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
       run.queue = diffOrders(run, held.working, desired, retry)
       save()
       drain(run, protecting)
-      if (!protecting && run.state !== 'running') return false
+      if (matchingStopped || (!protecting && run.state !== 'running')) return false
       const actual = facts(run)
       if (!actual || run.queue.length) return true
       try {
@@ -367,6 +378,8 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
           code: 'account',
           message: /*i18n*/ { id: 'service.paper.only', message: '请选择本机模拟账户' },
         }
+      const stopped = gateway.stoppedFor(input.account)
+      if (stopped) return stopped
       if (gateway.isLocked()) return { ok: false, code: 'locked', message: locked }
       if (!deps.spec(input.instrument))
         return {
@@ -407,6 +420,8 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
         lastAction: /*i18n*/ { id: 'service.paper.wait', message: '等待收盘' },
         missed: 0,
         cursor: now(),
+        started: now(),
+        track: startTrack(now()),
         day: day(),
         baseline: '0',
         queue: [],
@@ -425,31 +440,22 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
       if (run.state === 'running') halt(run, /*i18n*/ { id: 'service.paper.stopped', message: '已手动停止' }, true)
       return { ok: true, id }
     },
-    list: () =>
-      runs.map((run) => {
-        const {
-          id,
-          state,
-          lastAction,
-          missed,
-          input: { account, instrument, name, interval },
-        } = run
-        return {
-          id,
-          state: sessions.get(id)?.stream.down() ? 'retrying' : state,
-          lastAction,
-          missed,
-          account,
-          instrument,
-          name,
-          interval,
-          today: facts(run)?.today?.toFixed() ?? null,
-        }
-      }),
+    list: () => runs.map((run) => paperInstance(run, facts(run), sessions.get(run.id)?.stream.down(), gateway, now())),
     lock(estop) {
       for (const run of runs) if (run.state === 'running') halt(run, locked, true, estop)
     },
+    matchingStopped() {
+      matchingStopped = true
+      for (const run of runs) {
+        if (run.state !== 'running') continue
+        run.state = 'stopped'
+        run.lastAction = /*i18n*/ { id: 'service.paper.matchingStopped', message: '撮合已停，需重启本机服务' }
+        detach(run.id)
+      }
+      // 网关在事务回滚后统一通知 trading.watch。
+    },
     print(instrument, price) {
+      if (matchingStopped) return
       quotes.set(instrument, price)
       for (const run of runs)
         if (run.input.instrument === instrument) {
