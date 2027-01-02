@@ -594,6 +594,11 @@ fn place_exit(
         .map(str::to_owned);
     placed.profit_ticks = positive(b.get("profit"));
     placed.loss_ticks = positive(b.get("loss"));
+    placed.oca = b
+        .get("oca_name")
+        .and_then(RuntimeValue::text_value)
+        .filter(|name| !name.is_empty())
+        .map(|name| (name.to_owned(), OcaKind::Reduce));
     placed.comment = comment_of(b.get("comment")).unwrap_or_default();
     placed.comment_profit = comment_of(b.get("comment_profit"));
     placed.comment_loss = comment_of(b.get("comment_loss"));

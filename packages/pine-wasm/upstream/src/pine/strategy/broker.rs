@@ -1010,32 +1010,99 @@ impl Broker {
         true
     }
 
-    /// When an order of an OCA group fills `filled` contracts at `price`: the group's other pending
-    /// entries are cancelled, or (for the reducing kind) shrink by the quantity and go at zero.
-    fn apply_oca(&mut self, order: &Order, filled: f64, price: f64) {
+    /// Effective pending quantity of an OCA group member before a sibling fill reduces it.
+    fn oca_order_quantity(&self, other: &Order, price: f64) -> Option<f64> {
+        if other.kind.is_entry_like() {
+            return Some(
+                other
+                    .quantity
+                    .unwrap_or_else(|| self.default_quantity(price)),
+            );
+        }
+        if other.kind == OrderKind::Exit {
+            if let Some(quantity) = other.quantity {
+                return Some(quantity);
+            }
+            let covered_open: f64 = self
+                .open_trades
+                .iter()
+                .filter(|trade| other.covers(trade))
+                .map(|trade| other.exit_quantity(trade))
+                .sum();
+            if covered_open > EPSILON {
+                return Some(covered_open);
+            }
+            let covered_pending: f64 = self
+                .orders
+                .iter()
+                .filter(|pending| {
+                    pending.kind.is_entry_like()
+                        && other
+                            .bindings
+                            .iter()
+                            .any(|b| b.entry == pending.entry_key && !b.reduced)
+                })
+                .map(|pending| {
+                    let q = pending
+                        .quantity
+                        .unwrap_or_else(|| self.default_quantity(price));
+                    other.quantity_percent.map_or(q, |p| q * p / 100.0)
+                })
+                .sum();
+            if covered_pending > EPSILON {
+                return Some(covered_pending);
+            }
+        }
+        None
+    }
+
+    /// Snapshots pending member quantities in an `OcaKind::Reduce` group prior to closing trades,
+    /// so sibling exits sized by `qty_percent` or full open position reduce against their pre-fill size.
+    fn oca_reduce_snapshot(&self, order: &Order, price: f64) -> Vec<(usize, f64)> {
+        let Some((name, OcaKind::Reduce)) = order.oca.as_ref() else {
+            return Vec::new();
+        };
+        self.orders
+            .iter()
+            .filter(|other| {
+                other.sequence != order.sequence
+                    && other
+                        .oca
+                        .as_ref()
+                        .is_some_and(|(n, k)| n == name && *k == OcaKind::Reduce)
+            })
+            .filter_map(|other| {
+                self.oca_order_quantity(other, price)
+                    .map(|quantity| (other.sequence, quantity))
+            })
+            .collect()
+    }
+
+    fn apply_oca_with_snapshot(
+        &mut self,
+        order: &Order,
+        filled: f64,
+        snapshot: Option<Vec<(usize, f64)>>,
+        price: f64,
+    ) {
         let Some((name, kind)) = order.oca.as_ref() else {
             return;
         };
-        let in_group = |other: &Order| {
-            other.kind.is_entry_like() && other.oca.as_ref().is_some_and(|(n, _)| n == name)
-        };
         match kind {
-            OcaKind::Cancel => self.orders.retain(|other| !in_group(other)),
+            OcaKind::Cancel => {
+                self.orders.retain(|other| {
+                    !other
+                        .oca
+                        .as_ref()
+                        .is_some_and(|(n, k)| n == name && *k == OcaKind::Cancel)
+                });
+            }
             OcaKind::Reduce => {
-                let defaults: Vec<(usize, f64)> = self
-                    .orders
-                    .iter()
-                    .filter(|other| in_group(other))
-                    .map(|other| {
-                        (
-                            other.sequence,
-                            other
-                                .quantity
-                                .unwrap_or_else(|| self.default_quantity(price)),
-                        )
-                    })
-                    .collect();
-                for (sequence, quantity) in defaults {
+                if filled <= EPSILON {
+                    return;
+                }
+                let targets = snapshot.unwrap_or_else(|| self.oca_reduce_snapshot(order, price));
+                for (sequence, quantity) in targets {
                     let left = quantity - filled;
                     if left <= EPSILON {
                         self.orders.retain(|other| other.sequence != sequence);
@@ -1045,10 +1112,18 @@ impl Broker {
                         .find(|other| other.sequence == sequence)
                     {
                         other.quantity = Some(left);
+                        other.quantity_percent = None;
                     }
                 }
             }
         }
+    }
+
+    /// When an order of an OCA group fills `filled` contracts at `price`: the group's other pending
+    /// members of the same OCA type are cancelled, or (for the reducing kind) shrink by the
+    /// quantity that filled and go when none is left.
+    fn apply_oca(&mut self, order: &Order, filled: f64, price: f64) {
+        self.apply_oca_with_snapshot(order, filled, None, price);
     }
 
     // MARK: Orders that close
@@ -1319,10 +1394,12 @@ impl Broker {
             order.comment_profit.as_ref()
         };
         let comment = specific.unwrap_or(&order.comment);
+        let filled_qty = requested.min(trade.quantity);
         let partial = requested < trade.quantity;
+        let oca_snapshot = self.oca_reduce_snapshot(&order, price);
         let closed = self.close(
             &|t| t.entry_key == entry,
-            Some(requested.min(trade.quantity)),
+            Some(filled_qty),
             price,
             &order.id,
             comment,
@@ -1330,6 +1407,9 @@ impl Broker {
         );
         if closed {
             self.note_fill();
+            if self.ruin.is_none() {
+                self.apply_oca_with_snapshot(&order, filled_qty, Some(oca_snapshot), price);
+            }
         }
         if self.ruin.is_none() {
             if partial && let Some(binding) = order.bindings.iter_mut().find(|b| b.entry == entry) {
@@ -1825,6 +1905,147 @@ mod tests {
         let held: f64 = broker.open_trades.iter().map(|t| t.quantity).sum();
         assert_eq!(held, 8.0, "5 and then the 3 B had left");
         assert!(broker.orders.is_empty());
+    }
+
+    #[test]
+    fn exit_oca_group_reduces_and_cancels_sibling_exits() {
+        let mut broker = Broker::new(settings());
+        broker.place(order(OrderKind::Entry, "L", true, Some(10.0)));
+        step(&mut broker, bar(100.0, 100.0, 100.0, 100.0), 0);
+
+        let mut tp = order(OrderKind::Exit, "TP", false, Some(4.0));
+        tp.from_entry = Some("L".to_owned());
+        tp.limit = Some(105.0);
+        tp.oca = oca("exits", OcaKind::Reduce);
+
+        let mut sl_same = order(OrderKind::Exit, "SL_SAME", false, Some(4.0));
+        sl_same.from_entry = Some("L".to_owned());
+        sl_same.stop = Some(95.0);
+        sl_same.oca = oca("exits", OcaKind::Reduce);
+
+        let mut sl_bigger = order(OrderKind::Exit, "SL_BIG", false, Some(7.0));
+        sl_bigger.from_entry = Some("L".to_owned());
+        sl_bigger.stop = Some(92.0);
+        sl_bigger.oca = oca("exits", OcaKind::Reduce);
+
+        broker.place(tp);
+        broker.place(sl_same);
+        broker.place(sl_bigger);
+
+        // Bar 1 reaches TP at 105: fills 4, cancels SL_SAME (4 - 4 = 0), shrinks SL_BIG (7 - 4 = 3).
+        step(&mut broker, bar(100.0, 106.0, 99.0, 104.0), 1);
+        assert_eq!(broker.position_size(), 6.0);
+        assert_eq!(broker.closed_trades.len(), 1);
+        assert!(!broker.orders.iter().any(|o| o.id == "SL_SAME"));
+        let big = broker.orders.iter().find(|o| o.id == "SL_BIG").unwrap();
+        assert_eq!(big.quantity, Some(3.0));
+
+        // Bar 2 drops through 95 and 92: SL_SAME is gone, SL_BIG closes only its remaining 3.
+        step(&mut broker, bar(104.0, 104.0, 90.0, 91.0), 2);
+        assert_eq!(broker.position_size(), 3.0);
+        assert_eq!(broker.closed_trades.len(), 2);
+        assert_eq!(broker.closed_trades[1].exit_id, "SL_BIG");
+        assert_eq!(broker.closed_trades[1].quantity, 3.0);
+    }
+
+    #[test]
+    fn exit_oca_group_reduces_qty_percent_against_pre_fill_size() {
+        let mut broker = Broker::new(settings());
+        broker.place(order(OrderKind::Entry, "L", true, Some(10.0)));
+        step(&mut broker, bar(100.0, 100.0, 100.0, 100.0), 0);
+
+        let mut tp = order(OrderKind::Exit, "TP", false, None);
+        tp.from_entry = Some("L".to_owned());
+        tp.quantity_percent = Some(30.0);
+        tp.limit = Some(105.0);
+        tp.oca = oca("pct", OcaKind::Reduce);
+
+        let mut sl = order(OrderKind::Exit, "SL", false, None);
+        sl.from_entry = Some("L".to_owned());
+        sl.quantity_percent = Some(50.0);
+        sl.stop = Some(95.0);
+        sl.oca = oca("pct", OcaKind::Reduce);
+
+        broker.place(tp);
+        broker.place(sl);
+
+        // TP fills 30% of 10 = 3; SL's pre-fill size was 50% of 10 = 5, so 5 - 3 = 2 remain.
+        step(&mut broker, bar(100.0, 106.0, 99.0, 104.0), 1);
+        assert_eq!(broker.position_size(), 7.0);
+        let sl_after = broker.orders.iter().find(|o| o.id == "SL").unwrap();
+        assert_eq!(sl_after.quantity, Some(2.0));
+        assert_eq!(sl_after.quantity_percent, None);
+
+        step(&mut broker, bar(104.0, 104.0, 94.0, 94.0), 2);
+        assert_eq!(broker.position_size(), 5.0);
+        assert_eq!(broker.closed_trades.len(), 2);
+        assert_eq!(broker.closed_trades[1].quantity, 2.0);
+    }
+
+    #[test]
+    fn exit_oca_group_is_isolated_from_cancel_group_of_same_name() {
+        let mut broker = Broker::new(StrategySettings {
+            pyramiding: 2,
+            ..settings()
+        });
+        broker.place(order(OrderKind::Entry, "L", true, Some(5.0)));
+        step(&mut broker, bar(100.0, 100.0, 100.0, 100.0), 0);
+
+        // Exit is always OcaKind::Reduce; cancel entry with the same name is a separate OCA group.
+        let mut exit = order(OrderKind::Exit, "TP", false, Some(5.0));
+        exit.from_entry = Some("L".to_owned());
+        exit.limit = Some(110.0);
+        exit.oca = oca("shared", OcaKind::Reduce);
+
+        let mut cancel_a = order(OrderKind::Entry, "CA", true, Some(2.0));
+        cancel_a.limit = Some(95.0);
+        cancel_a.oca = oca("shared", OcaKind::Cancel);
+
+        let mut reduce_b = order(OrderKind::Entry, "RB", true, Some(6.0));
+        reduce_b.limit = Some(90.0);
+        reduce_b.oca = oca("shared", OcaKind::Reduce);
+
+        broker.place(exit);
+        broker.place(cancel_a);
+        broker.place(reduce_b);
+
+        // CA fills at 95 (Cancel group): must NOT cancel TP or RB (Reduce group).
+        step(&mut broker, bar(100.0, 100.0, 94.0, 96.0), 1);
+        assert!(broker.orders.iter().any(|o| o.id == "TP"));
+        assert!(broker.orders.iter().any(|o| o.id == "RB"));
+
+        // TP fills 5 at 110 (Reduce group): shrinks RB from 6 to 1.
+        step(&mut broker, bar(96.0, 111.0, 96.0, 110.0), 2);
+        let rb = broker.orders.iter().find(|o| o.id == "RB").unwrap();
+        assert_eq!(rb.quantity, Some(1.0));
+    }
+
+    #[test]
+    fn exit_oca_group_cancels_opposite_exit_within_same_bar() {
+        let mut broker = Broker::new(settings());
+        broker.place(order(OrderKind::Entry, "L", true, Some(10.0)));
+        step(&mut broker, bar(100.0, 100.0, 100.0, 100.0), 0);
+
+        let mut tp = order(OrderKind::Exit, "TP", false, Some(4.0));
+        tp.from_entry = Some("L".to_owned());
+        tp.limit = Some(105.0);
+        tp.oca = oca("same_bar", OcaKind::Reduce);
+
+        let mut sl = order(OrderKind::Exit, "SL", false, Some(4.0));
+        sl.from_entry = Some("L".to_owned());
+        sl.stop = Some(95.0);
+        sl.oca = oca("same_bar", OcaKind::Reduce);
+
+        broker.place(tp);
+        broker.place(sl);
+
+        // open=102 is closer to high=106 than low=94 -> path visits high first:
+        // TP fills 4 at 105 and cancels SL before price moves down to 94.
+        step(&mut broker, bar(102.0, 106.0, 94.0, 100.0), 1);
+        assert_eq!(broker.position_size(), 6.0);
+        assert_eq!(broker.closed_trades.len(), 1);
+        assert_eq!(broker.closed_trades[0].exit_id, "TP");
+        assert!(!broker.orders.iter().any(|o| o.id == "SL"));
     }
 
     #[test]
