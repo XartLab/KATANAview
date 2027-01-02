@@ -63,7 +63,7 @@ export async function optimizePine(
           intervalMs: request.intervalMs,
           ticker,
           tick: request.tick,
-          inputs: { ...(request.baseInputs ?? {}) },
+          inputs: { ...request.baseInputs },
           series: list,
           logs: false,
         })
