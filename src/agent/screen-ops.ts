@@ -954,9 +954,17 @@ function setNativeValue(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectE
 type CodeMirrorViewLike = { state: { doc: { length: number } }; dispatch: (tr: unknown) => void }
 
 function readCodeMirrorView(el: HTMLElement): CodeMirrorViewLike | null {
-  if (!('cmView' in el)) return null
-  const holder = (el as HTMLElement & { cmView?: { view?: CodeMirrorViewLike } }).cmView
-  return holder?.view && typeof holder.view.dispatch === 'function' ? holder.view : null
+  const candidates: (HTMLElement | null)[] = [el, el.closest<HTMLElement>('.cm-editor')]
+  for (const node of candidates) {
+    if (!node) continue
+    const ext = node as HTMLElement & {
+      cmTile?: { root?: { view?: CodeMirrorViewLike } }
+      cmView?: { view?: CodeMirrorViewLike }
+    }
+    const v = ext.cmTile?.root?.view ?? ext.cmView?.view
+    if (v && typeof v.dispatch === 'function') return v
+  }
+  return null
 }
 
 async function settleUi(): Promise<void> {
