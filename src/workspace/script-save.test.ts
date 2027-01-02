@@ -88,3 +88,28 @@ it('去重草稿仅携带 previousHash 提交编辑：未冲突时原地保存�
     ['策略（冲突副本）', 'B'],
   ])
 })
+
+it('自动命名的 Pine 脚本覆盖粘贴新策略时同步标题，只改参数不变，手动改名后不再覆盖', async () => {
+  const { load } = library()
+  const app = load()
+  const created = await app.scriptLibraryAction({ type: 'create', name: '未命名', language: 'pine', script: '' })
+  if (!created.ok || !created.id) throw Error('create')
+  const id = created.id
+
+  const first = '//@version=6\nstrategy("旧策略")\nplot(close)'
+  await app.scriptLibraryAction({ type: 'edit', id, previous: '', script: first })
+  expect(load().store.state.prefs.scripts.find((f) => f.id === id)?.name).toBe('旧策略')
+
+  const replaced = '//@version=6\nstrategy("新策略")\nfast = input.int(3, "快线")'
+  await app.scriptLibraryAction({ type: 'edit', id, previous: first, script: replaced })
+  expect(load().store.state.prefs.scripts.find((f) => f.id === id)?.name).toBe('新策略')
+
+  const tweaked = '//@version=6\nstrategy("新策略")\nfast = input.int(6, "快线")'
+  await app.scriptLibraryAction({ type: 'edit', id, previous: replaced, script: tweaked })
+  expect(load().store.state.prefs.scripts.find((f) => f.id === id)?.name).toBe('新策略')
+
+  await app.scriptLibraryAction({ type: 'rename', id, name: '我的自定义名' })
+  const renamedAgain = '//@version=6\nstrategy("另一策略")\nplot(close)'
+  await app.scriptLibraryAction({ type: 'edit', id, previous: tweaked, script: renamedAgain })
+  expect(load().store.state.prefs.scripts.find((f) => f.id === id)?.name).toBe('我的自定义名')
+})
