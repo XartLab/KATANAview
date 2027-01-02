@@ -3639,9 +3639,24 @@ msgid "副图右上角的上移、下移、折叠和最大化，悬停只在指�
 msgstr "副图右上角的上移、下移、折叠和最大化，悬停只在指针所在的那一格出现"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators/pine-bundled.ts
+msgid "study.pine-symbol-pane.title"
+msgstr "副图品种（Pine）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/pine-bundled.ts
+msgid "study.pine-symbol-pane.summary"
+msgstr "副图显示另一品种或自定义序列，独立纵轴。"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.volume-spike.input.histogram"
 msgstr "副图画 z 柱"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/pine-bundled.ts
+msgid "study.pine-symbol-pane.description"
+msgstr "副图画出另一个市场品种或自定义数据序列；每个值从已知那根 K 线起显示，延续到下一个值为止"
 
 #: src/panels/chart/spec.tsx
 msgid "加号按钮"
@@ -5744,6 +5759,11 @@ msgstr "套用「{0}」"
 #: src/panels/chart/drawings/drawing-settings/StyleRow.tsx
 msgid "始终显示统计"
 msgstr "始终显示统计"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/pine-bundled.ts
+msgid "study.pine-rsi.description"
+msgstr "威尔德动量震荡指标：衡量近期平均涨幅与平均跌幅之比，缩放到 0 到 100；高于上轨常视作超买，低于下轨常视作超卖"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-bundled.ts
@@ -10401,6 +10421,16 @@ msgstr "直方图框的颜色"
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.rsi.title"
 msgstr "相对强弱指数 RSI"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/pine-bundled.ts
+msgid "study.pine-rsi.title"
+msgstr "相对强弱指数 RSI（Pine）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/pine-bundled.ts
+msgid "study.pine-rsi.summary"
+msgstr "相对强弱指数，14 周期，0 到 100。"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts

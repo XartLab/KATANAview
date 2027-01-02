@@ -4,10 +4,10 @@
 use std::collections::HashMap;
 use std::thread;
 
-use crate::broker::{CompactBroker, CompactOrder, PriceTick, TradeRecord, resolve_str};
+use crate::broker::{Broker, TradeRecord, new_order, resolve_str};
 use crate::ir::{
     Bar, BinOp, BuiltinField, CastOp, FallbackReason, FlatProgram, HistorySource, Instr, MathOp,
-    NO_STR, ParamBinding, ParamValue, SourceField, UnOp, Value,
+    ParamBinding, ParamValue, SourceField, UnOp, Value,
 };
 use crate::lower::lower_program;
 use crate::ta::{TaState, true_range};
@@ -327,7 +327,7 @@ pub struct CpuWorkspace {
     histories: Vec<Vec<Value>>,
     ta_states: Vec<TaState>,
     resolved_params: Vec<ResolvedParam>,
-    broker: CompactBroker,
+    broker: Broker,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -345,7 +345,7 @@ impl CpuWorkspace {
             histories: vec![Vec::new(); flat.history_sources.len()],
             ta_states: vec![TaState::default(); flat.ta_ops.len()],
             resolved_params: vec![ResolvedParam::Scalar(Value::Na); flat.params.len()],
-            broker: CompactBroker::new(flat.settings.clone(), false, false),
+            broker: Broker::new(flat.settings.clone()),
         }
     }
 
@@ -386,8 +386,8 @@ impl CpuWorkspace {
                 }
             };
         }
-        self.broker
-            .reset(flat.settings.clone(), flat.zone, collect_trades, collect_equity);
+        let _ = (collect_trades, collect_equity);
+        self.broker = Broker::new(flat.settings.clone());
         true
     }
 }
@@ -441,10 +441,8 @@ fn run_flat_with_workspace(
         } else {
             None
         };
-        ws.broker.process(*bar, bar_index, mintick);
-        if ws.broker.overflowed {
-            return None;
-        }
+        let kline = bar.to_kline();
+        ws.broker.process(kline.clone(), kline.open_time, bar_index, mintick);
 
         // 执行扁平指令表
         let mut pc = 0usize;
@@ -625,7 +623,7 @@ fn run_flat_with_workspace(
                         }
                     }
                     let state = &mut ws.ta_states[ta_slot as usize];
-                    let out = state.eval(op, vals, bar, prev_close);
+                    let out = state.eval(op, vals, bar, bar_index, prev_close);
                     if state.runtime_error {
                         return None;
                     }
@@ -672,37 +670,38 @@ fn run_flat_with_workspace(
                     if let (Some(id_s), Some(dir_s)) =
                         (ws.regs[id as usize].str_id(), ws.regs[direction as usize].str_id())
                     {
-                        let mut ord = CompactOrder {
-                            kind: if is_order {
+                        let mut ord = new_order(
+                            if is_order {
                                 OrderKind::Order
                             } else {
                                 OrderKind::Entry
                             },
-                            id: id_s,
-                            is_long: resolve_str(dir_s, strings) == "strategy.long",
-                            quantity: qty.and_then(|r| ws.regs[r as usize].positive()),
-                            limit: limit.and_then(|r| ws.regs[r as usize].raw_number()),
-                            stop: stop.and_then(|r| ws.regs[r as usize].raw_number()),
-                            comment: comment
-                                .and_then(|r| ws.regs[r as usize].str_id())
-                                .unwrap_or(NO_STR),
-                            ..CompactOrder::default()
-                        };
+                            resolve_str(id_s, strings).to_owned(),
+                            resolve_str(dir_s, strings) == "strategy.long",
+                        );
+                        ord.quantity = qty.and_then(|r| ws.regs[r as usize].positive());
+                        ord.limit = limit.and_then(|r| ws.regs[r as usize].raw_number());
+                        ord.stop = stop.and_then(|r| ws.regs[r as usize].raw_number());
+                        ord.comment = comment
+                            .and_then(|r| ws.regs[r as usize].str_id())
+                            .map(|sid| resolve_str(sid, strings).to_owned())
+                            .unwrap_or_default();
                         if let (Some(on_r), Some(ot_r)) = (oca_name, oca_type)
                             && let (Some(on_id), Some(ot_id)) = (
                                 ws.regs[on_r as usize].str_id(),
                                 ws.regs[ot_r as usize].str_id(),
                             )
-                            && !resolve_str(on_id, strings).is_empty()
                         {
-                            let kind = match resolve_str(ot_id, strings) {
-                                "strategy.oca.cancel" => Some(OcaKind::Cancel),
-                                "strategy.oca.reduce" => Some(OcaKind::Reduce),
-                                _ => None,
-                            };
-                            if let Some(k) = kind {
-                                ord.oca_name = on_id;
-                                ord.oca_kind = Some(k);
+                            let oca_str = resolve_str(on_id, strings);
+                            if !oca_str.is_empty() {
+                                let kind = match resolve_str(ot_id, strings) {
+                                    "strategy.oca.cancel" => Some(OcaKind::Cancel),
+                                    "strategy.oca.reduce" => Some(OcaKind::Reduce),
+                                    _ => None,
+                                };
+                                if let Some(k) = kind {
+                                    ord.oca = Some((oca_str.to_owned(), k));
+                                }
                             }
                         }
                         ws.broker.place(ord);
@@ -724,31 +723,32 @@ fn run_flat_with_workspace(
                     if let Some(id_s) = ws.regs[id as usize].str_id() {
                         let fe = from_entry
                             .and_then(|r| ws.regs[r as usize].str_id())
-                            .filter(|&sid| !resolve_str(sid, strings).is_empty())
-                            .unwrap_or(NO_STR);
-                        let ord = CompactOrder {
-                            kind: OrderKind::Exit,
-                            id: id_s,
-                            is_long: false,
-                            quantity: qty.and_then(|r| ws.regs[r as usize].positive()),
-                            quantity_percent: qty_percent
-                                .and_then(|r| ws.regs[r as usize].positive()),
-                            limit: limit.and_then(|r| ws.regs[r as usize].raw_number()),
-                            stop: stop.and_then(|r| ws.regs[r as usize].raw_number()),
-                            from_entry: fe,
-                            profit_ticks: profit.and_then(|r| ws.regs[r as usize].positive()),
-                            loss_ticks: loss.and_then(|r| ws.regs[r as usize].positive()),
-                            comment: comment
-                                .and_then(|r| ws.regs[r as usize].str_id())
-                                .unwrap_or(NO_STR),
-                            comment_profit: comment_profit
-                                .and_then(|r| ws.regs[r as usize].str_id())
-                                .unwrap_or(NO_STR),
-                            comment_loss: comment_loss
-                                .and_then(|r| ws.regs[r as usize].str_id())
-                                .unwrap_or(NO_STR),
-                            ..CompactOrder::default()
-                        };
+                            .map(|sid| resolve_str(sid, strings))
+                            .filter(|s| !s.is_empty())
+                            .map(str::to_owned);
+                        let mut ord = new_order(
+                            OrderKind::Exit,
+                            resolve_str(id_s, strings).to_owned(),
+                            false,
+                        );
+                        ord.quantity = qty.and_then(|r| ws.regs[r as usize].positive());
+                        ord.quantity_percent =
+                            qty_percent.and_then(|r| ws.regs[r as usize].positive());
+                        ord.limit = limit.and_then(|r| ws.regs[r as usize].raw_number());
+                        ord.stop = stop.and_then(|r| ws.regs[r as usize].raw_number());
+                        ord.from_entry = fe;
+                        ord.profit_ticks = profit.and_then(|r| ws.regs[r as usize].positive());
+                        ord.loss_ticks = loss.and_then(|r| ws.regs[r as usize].positive());
+                        ord.comment = comment
+                            .and_then(|r| ws.regs[r as usize].str_id())
+                            .map(|sid| resolve_str(sid, strings).to_owned())
+                            .unwrap_or_default();
+                        ord.comment_profit = comment_profit
+                            .and_then(|r| ws.regs[r as usize].str_id())
+                            .map(|sid| resolve_str(sid, strings).to_owned());
+                        ord.comment_loss = comment_loss
+                            .and_then(|r| ws.regs[r as usize].str_id())
+                            .map(|sid| resolve_str(sid, strings).to_owned());
                         ws.broker.place(ord);
                     }
                 }
@@ -759,35 +759,32 @@ fn run_flat_with_workspace(
                     comment,
                 } => {
                     if let Some(id_s) = ws.regs[id as usize].str_id() {
-                        let ord = CompactOrder {
-                            kind: OrderKind::Close,
-                            id: id_s,
-                            is_long: false,
-                            quantity: qty.and_then(|r| ws.regs[r as usize].positive()),
-                            quantity_percent: qty_percent
-                                .and_then(|r| ws.regs[r as usize].positive()),
-                            comment: comment
-                                .and_then(|r| ws.regs[r as usize].str_id())
-                                .unwrap_or(NO_STR),
-                            ..CompactOrder::default()
-                        };
+                        let mut ord = new_order(
+                            OrderKind::Close,
+                            resolve_str(id_s, strings).to_owned(),
+                            false,
+                        );
+                        ord.quantity = qty.and_then(|r| ws.regs[r as usize].positive());
+                        ord.quantity_percent =
+                            qty_percent.and_then(|r| ws.regs[r as usize].positive());
+                        ord.comment = comment
+                            .and_then(|r| ws.regs[r as usize].str_id())
+                            .map(|sid| resolve_str(sid, strings).to_owned())
+                            .unwrap_or_default();
                         ws.broker.place(ord);
                     }
                 }
                 Instr::StrategyCloseAll { comment } => {
-                    let ord = CompactOrder {
-                        kind: OrderKind::CloseAll,
-                        id: NO_STR,
-                        comment: comment
-                            .and_then(|r| ws.regs[r as usize].str_id())
-                            .unwrap_or(NO_STR),
-                        ..CompactOrder::default()
-                    };
+                    let mut ord = new_order(OrderKind::CloseAll, String::new(), false);
+                    ord.comment = comment
+                        .and_then(|r| ws.regs[r as usize].str_id())
+                        .map(|sid| resolve_str(sid, strings).to_owned())
+                        .unwrap_or_default();
                     ws.broker.place(ord);
                 }
                 Instr::StrategyCancel { id } => {
                     if let Some(id_s) = ws.regs[id as usize].str_id() {
-                        ws.broker.cancel(id_s);
+                        ws.broker.cancel(resolve_str(id_s, strings));
                     }
                 }
                 Instr::StrategyCancelAll => {
@@ -853,13 +850,12 @@ fn run_flat_with_workspace(
             pc += 1;
         }
 
+        ws.broker.fill_immediate_closes(kline.clone(), bar_index, mintick);
         if flat.settings.process_orders_on_close {
-            ws.broker.fill_orders_at_close(*bar, bar_index, mintick);
+            ws.broker.fill_orders_at_close(kline.clone(), bar_index, mintick);
         }
-        ws.broker.finish_bar(bar, bar_index, mintick);
-        if ws.broker.overflowed {
-            return None;
-        }
+        ws.broker.record_equity(kline.close, kline.close_time + 1);
+        ws.broker.check_risk(&kline, bar_index, mintick);
 
         // 提交被历史索引的变量与非 OHLCV 内建序列历史（与上游 `commit_histories` 同序）。
         for (h_idx, src) in flat.history_sources.iter().enumerate() {
@@ -879,24 +875,42 @@ fn run_flat_with_workspace(
         }
     }
 
-    let last_close = bars.last().map_or(0.0, |b| b.close);
-    let final_equity = if bars.is_empty() {
-        flat.settings.initial_capital
+    let eq_slice = ws.broker.equity_curve();
+    let final_equity = eq_slice
+        .last()
+        .copied()
+        .unwrap_or(flat.settings.initial_capital);
+    let mut extremes =
+        katana_pine_wasm::pine::strategy::EquityExtremes::starting_at(flat.settings.initial_capital);
+    for &eq in eq_slice {
+        extremes.include(eq);
+    }
+    let closed_slice = ws.broker.closed_trades.as_slice();
+    let net_profit: f64 = closed_slice.iter().map(|t| t.profit).sum();
+    let win_trades = closed_slice.iter().filter(|t| t.profit > 0.0).count();
+    let loss_trades = closed_slice.iter().filter(|t| t.profit < 0.0).count();
+    let gross_profit: f64 = closed_slice
+        .iter()
+        .filter(|t| t.profit > 0.0)
+        .map(|t| t.profit)
+        .sum();
+    let gross_loss: f64 = -closed_slice
+        .iter()
+        .filter(|t| t.profit < 0.0)
+        .map(|t| t.profit)
+        .sum::<f64>();
+    let open_profit = if bars.is_empty() {
+        0.0
     } else {
-        ws.broker.equity(last_close)
+        ws.broker.open_profit_net()
     };
-    let extremes = ws.broker.extremes();
     let trades = if collect_trades {
-        ws.broker
-            .closed_trades
-            .iter()
-            .map(|t| t.to_record(strings))
-            .collect()
+        closed_slice.iter().map(TradeRecord::from).collect()
     } else {
         Vec::new()
     };
     let equity_curve = if collect_equity {
-        ws.broker.equity_curve.clone()
+        eq_slice.to_vec()
     } else {
         Vec::new()
     };
@@ -904,19 +918,19 @@ fn run_flat_with_workspace(
     Some(BacktestResult {
         execution_path: ExecutionPath::FlatIrCpu,
         initial_capital: flat.settings.initial_capital,
-        net_profit: ws.broker.net_profit,
-        open_profit: ws.broker.last_open_profit_net(),
+        net_profit,
+        open_profit,
         final_equity,
         max_drawdown: extremes.max_drawdown,
         max_drawdown_percent: extremes.max_drawdown_percent,
         max_runup: extremes.max_runup,
         max_runup_percent: extremes.max_runup_percent,
-        closed_trades_count: ws.broker.closed_count,
-        open_trades_count: ws.broker.open_len,
-        win_trades: ws.broker.win_count,
-        loss_trades: ws.broker.loss_count,
-        gross_profit: ws.broker.gross_profit,
-        gross_loss: ws.broker.gross_loss,
+        closed_trades_count: closed_slice.len(),
+        open_trades_count: ws.broker.open_trades.len(),
+        win_trades,
+        loss_trades,
+        gross_profit,
+        gross_loss,
         ruin: ws.broker.ruin.as_ref().map(RuinInfo::from),
         trades,
         equity_curve,
@@ -971,7 +985,7 @@ fn read_builtin(
     last_bar_index: i64,
     prev_close: Option<f64>,
     mintick: f64,
-    broker: &CompactBroker,
+    broker: &Broker,
 ) -> Value {
     match field {
         BuiltinField::Source(sf) => Value::Float(bar.field(sf)),
@@ -996,15 +1010,27 @@ fn read_builtin(
             }
         }
         BuiltinField::StrategyEquity => Value::Float(broker.equity(bar.close)),
-        BuiltinField::StrategyNetProfit => Value::Float(broker.net_profit),
+        BuiltinField::StrategyNetProfit => Value::Float(broker.net_profit()),
         BuiltinField::StrategyOpenProfit => Value::Float(broker.open_profit(bar.close)),
         BuiltinField::StrategyInitialCapital => Value::Float(broker.settings.initial_capital),
-        BuiltinField::StrategyClosedTrades => Value::Int(broker.closed_count as i64),
-        BuiltinField::StrategyOpenTrades => Value::Int(broker.open_len as i64),
-        BuiltinField::StrategyWinTrades => Value::Int(broker.win_count as i64),
-        BuiltinField::StrategyLossTrades => Value::Int(broker.loss_count as i64),
-        BuiltinField::StrategyGrossProfit => Value::Float(broker.gross_profit),
-        BuiltinField::StrategyGrossLoss => Value::Float(broker.gross_loss),
+        BuiltinField::StrategyClosedTrades => Value::Int(broker.closed_trades.len() as i64),
+        BuiltinField::StrategyOpenTrades => Value::Int(broker.open_trades.len() as i64),
+        BuiltinField::StrategyWinTrades => Value::Int(
+            broker
+                .closed_trades
+                .iter()
+                .filter(|t| t.profit > 0.0)
+                .count() as i64,
+        ),
+        BuiltinField::StrategyLossTrades => Value::Int(
+            broker
+                .closed_trades
+                .iter()
+                .filter(|t| t.profit < 0.0)
+                .count() as i64,
+        ),
+        BuiltinField::StrategyGrossProfit => Value::Float(broker.gross_profit()),
+        BuiltinField::StrategyGrossLoss => Value::Float(broker.gross_loss()),
         BuiltinField::StrategyMaxDrawdown => {
             Value::Float(broker.equity_extremes(bar.close).max_drawdown)
         }
@@ -1090,7 +1116,7 @@ fn eval_binary(op: BinOp, a: Value, b: Value) -> Option<Value> {
             if a.is_na() || b.is_na() {
                 return Some(Value::Bool(false));
             }
-            if let (Some(x), Some(y)) = (a.raw_number(), b.raw_number()) {
+            if let (Value::Int(x), Value::Int(y)) = (a, b) {
                 return Some(Value::Bool(match op {
                     BinOp::Eq => x == y,
                     BinOp::Ne => x != y,
@@ -1098,6 +1124,20 @@ fn eval_binary(op: BinOp, a: Value, b: Value) -> Option<Value> {
                     BinOp::Le => x <= y,
                     BinOp::Gt => x > y,
                     BinOp::Ge => x >= y,
+                    _ => false,
+                }));
+            }
+            if let (Some(x), Some(y)) = (a.raw_number(), b.raw_number()) {
+                // 对齐上游 runtime/operators.rs TradingView 浮点比较容差（EQUAL_WITHIN = 1e-10）
+                const EQUAL_WITHIN: f64 = 1e-10;
+                let eq = (x - y).abs() <= EQUAL_WITHIN;
+                return Some(Value::Bool(match op {
+                    BinOp::Eq => eq,
+                    BinOp::Ne => x.is_finite() && y.is_finite() && !eq,
+                    BinOp::Lt => x < y && !eq,
+                    BinOp::Le => x < y || eq,
+                    BinOp::Gt => x > y && !eq,
+                    BinOp::Ge => x > y || eq,
                     _ => false,
                 }));
             }
@@ -1154,7 +1194,16 @@ fn eval_math(op: MathOp, vals: &[Value], mintick: f64) -> Value {
             Value::integral(x.round())
         }
         MathOp::RoundToMintick => match first.raw_number() {
-            Some(x) if x.is_finite() && mintick > 0.0 => Value::Float(PriceTick::new(mintick).snap(x)),
+            Some(x) if x.is_finite() && mintick > 0.0 => {
+                match katana_pine_wasm::pine::builtins::math::call(
+                    "math.round_to_mintick",
+                    &[katana_pine_wasm::pine::runtime::value::RuntimeValue::Float(x)],
+                    mintick,
+                ) {
+                    katana_pine_wasm::pine::runtime::value::RuntimeValue::Float(v) => Value::Float(v),
+                    _ => Value::Na,
+                }
+            }
             _ => Value::Na,
         },
         MathOp::Sign => first.raw_number().map_or(Value::Na, |x| {
@@ -1264,7 +1313,7 @@ pub fn run_upstream_reference_with_limits(
         .strategy
         .as_ref()
         .map_or(0.0, |s| s.initial_capital);
-    if let Err(err) = session.load_history(&klines, false, None) {
+    if let Err(err) = session.load_history(&klines, None, None) {
         let msg = match err {
             RunError::Rejection => "upstream_rejection: bar timestamp regression or duplicate".to_owned(),
             RunError::Script(diag) => format!("[{}] {}", diag.code, diag.message),

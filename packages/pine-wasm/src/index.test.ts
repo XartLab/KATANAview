@@ -274,7 +274,7 @@ describe('Pine 引擎（wasm）', () => {
     expect(result.strategy.intents).toEqual([])
     expect(result.strategy.pending).toStrictEqual([
       { id: 'S', kind: 'entry', long: false, quantity: 2, limit: 130, comment: '等反弹' },
-      { id: 'B', kind: 'order', long: true, stop: 120 },
+      { id: 'B', kind: 'order', long: true, quantity: 1, stop: 120 },
       { id: 'X', kind: 'exit', from: 'L', profit: 20, loss: 10, percent: 25 },
     ])
   })
@@ -293,8 +293,8 @@ if bar_index == 1
     const result = pine.run({ ...request(source), bars })
     if (!result.ok || !result.strategy) throw new Error(JSON.stringify(result))
     expect(result.strategy.intents).toEqual([
-      { id: 'S', kind: 'entry', long: false, limit: 130 },
-      { id: 'L', kind: 'entry', long: true, comment: '突破' },
+      { id: 'S', kind: 'entry', long: false, quantity: 1, limit: 130 },
+      { id: 'L', kind: 'entry', long: true, quantity: 1, comment: '突破' },
     ])
     expect(result.strategy.trades[0]?.entry_bar).toBe(1)
   })
@@ -311,10 +311,10 @@ if bar_index == 1
     expect(pine.run(request('//@version=6\nindicator("x")\nplot(close)\n')).ok).toBe(true)
   })
 
-  it('自带的 20 个指标都编得过、跑得出线', async () => {
+  it('自带的 22 个指标都编得过、跑得出线', async () => {
     const pine = await loadPine(wasm)
     const list = pine.bundled()
-    expect(list).toHaveLength(20)
+    expect(list).toHaveLength(22)
     expect(list.map((item) => item.id)).toContain('ichimoku-cloud')
     // 同步取的源码跟 wasm 交回的是同一份、同样的 id。
     expect(Object.keys(BUNDLED_SOURCES).sort()).toEqual(list.map((item) => item.id).sort())
@@ -641,14 +641,18 @@ describe('request.security', async () => {
   }
   const script = (call: string) => `//@version=6\nindicator("s")\nplot(${call})`
 
-  for (const lookahead of ['barmerge.lookahead_off', 'barmerge.lookahead_on']) {
-    it(`本品种高周期：后面的 K 线不改变前面的值（${lookahead}）`, () => {
-      const source = script(`request.security(syminfo.tickerid, "60", close, lookahead=${lookahead})`)
-      const full = values(source, chart).values
-      for (let count = 1; count < chart.length; count++)
-        expect(values(source, chart.slice(0, count)).values, `前 ${count} 根`).toEqual(full.slice(0, count))
-    })
-  }
+  it('本品种高周期：后面的 K 线不改变前面的值（barmerge.lookahead_off）', () => {
+    const source = script('request.security(syminfo.tickerid, "60", close, lookahead=barmerge.lookahead_off)')
+    const full = values(source, chart).values
+    for (let count = 1; count < chart.length; count++)
+      expect(values(source, chart.slice(0, count)).values, `前 ${count} 根`).toEqual(full.slice(0, count))
+  })
+
+  it('本品种高周期：barmerge.lookahead_on 历史上提前读当小时收盘价', () => {
+    const source = script('request.security(syminfo.tickerid, "60", close, lookahead=barmerge.lookahead_on)')
+    const got = values(source, chart).values
+    expect(got).toEqual(chart.map((_, i) => 100 + Math.floor(i / 4) * 4 + 3))
+  })
 
   it('本品种高周期：没收盘的那一小时看不到，看到的是上一小时的收盘', () => {
     const got = values(script('request.security(syminfo.tickerid, "60", close)'), chart).values

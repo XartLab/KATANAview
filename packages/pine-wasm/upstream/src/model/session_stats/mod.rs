@@ -13,13 +13,15 @@
 //!
 //! **What the bars can and cannot say.**
 //! - A "day" is a trading session. A US stock's session is the regular hours in New York, a bar
-//!   belonging to it when it overlaps 09:30–16:00 on a weekday; every other market is taken to
-//!   trade round the clock and a day is the UTC date (the same two kinds of symbol the Pine
-//!   `session.*` variables know). Daily bars are one day each, by their UTC date.
-//! - This build has no bars under an hour. On hourly bars the day opens with the first bar's open,
-//!   so for a US stock the first bar may begin before 09:30 and its open may be an extended-hours
-//!   price; that is flagged in [`Note::BoundaryOpen`] rather than corrected. Daily bars of a stock
-//!   are the provider's own.
+//!   belonging to it when it overlaps 09:30–16:00 (13:00 on a half day) on a weekday; every
+//!   other market is taken to trade round the clock and a day is the UTC date (the same two kinds
+//!   of symbol the Pine `session.*` variables know). Daily bars are one day each, by their UTC
+//!   date.
+//! - This build has no bars under an hour. On hourly bars the day opens with the first bar's open.
+//!   A US stock's hourly bars are cut on its session (09:30, `bucket::Grid::UsEquities`), so that
+//!   is the session's open; bars that begin before 09:30 would make it an extended-hours price,
+//!   which is flagged in [`Note::BoundaryOpen`] rather than corrected. Daily bars of a stock are
+//!   the provider's own.
 //! - A gap is the day's open against the previous day's close, so a market that trades round the
 //!   clock has almost none and its gap statistics are mostly empty. A gap is "filled" when a later
 //!   bar's range touches the previous close; the day it opens on counts, the bar it opens in counts.
@@ -32,10 +34,16 @@
 //! Pure: no egui types, nothing read but the slice of bars it is given. Replay works because the
 //! chart hands over the bars it draws.
 
-use crate::format::days_from_civil;
-use crate::model::market::kline::Kline;
-use crate::pine::time::calendar;
-use crate::pine::time::trading_session::MarketSessions;
+use crate::i18n::tr;
+use degenview_market_core::Kline;
+use degenview_market_core::calendar::days_from_civil;
+use degenview_market_core::market::bucket::Grid;
+use degenview_market_core::market::index::IndexHours;
+use degenview_market_core::market::session;
+use degenview_market_core::market::session::SessionMode;
+use degenview_market_core::market::yahoo_listing::SessionDays;
+use degenview_pine::time::calendar;
+use degenview_pine::time::trading_session::MarketSessions;
 
 /// A half needs this many days before the older-versus-newer comparison is shown.
 pub const MIN_HALF_SAMPLE: usize = 10;
@@ -75,18 +83,19 @@ impl Outcome {
         Self::FirstBarLowBreak,
     ];
 
-    pub const fn label(self) -> &'static str {
+    pub fn label(self) -> &'static str {
         match self {
-            Self::GapFill => "Gap fill",
-            Self::DayUp => "Day closes up",
-            Self::PriorHighBreak => "Breaks prior day high",
-            Self::PriorLowBreak => "Breaks prior day low",
-            Self::FirstBarHighBreak => "Breaks first bar high",
-            Self::FirstBarLowBreak => "Breaks first bar low",
+            Self::GapFill => tr!("Gap fill"),
+            Self::DayUp => tr!("Day closes up"),
+            Self::PriorHighBreak => tr!("Breaks prior day high"),
+            Self::PriorLowBreak => tr!("Breaks prior day low"),
+            Self::FirstBarHighBreak => tr!("Breaks first bar high"),
+            Self::FirstBarLowBreak => tr!("Breaks first bar low"),
         }
     }
 
-    /// The sentence the result reads as: "<this> on days that …".
+    /// The sentence the result reads as: "<this> on days that …". English in every language: MCP
+    /// clients are told it. A screen shows [`Self::display_question`].
     pub const fn question(self) -> &'static str {
         match self {
             Self::GapFill => "How often the gap was filled",
@@ -98,20 +107,34 @@ impl Outcome {
         }
     }
 
+    /// [`Self::question`] in the language in use, for a screen.
+    pub fn display_question(self) -> &'static str {
+        match self {
+            Self::GapFill => tr!("How often the gap was filled"),
+            Self::DayUp => tr!("How often the day closed above its open"),
+            Self::PriorHighBreak => tr!("How often the day's high broke the prior day's high"),
+            Self::PriorLowBreak => tr!("How often the day's low broke the prior day's low"),
+            Self::FirstBarHighBreak => {
+                tr!("How often a later bar broke the first bar's high")
+            }
+            Self::FirstBarLowBreak => tr!("How often a later bar broke the first bar's low"),
+        }
+    }
+
     /// When a day counts as a hit, in a sentence for the panel to show under the question.
-    pub const fn hit_when(self) -> &'static str {
+    pub fn hit_when(self) -> &'static str {
         match self {
             Self::GapFill => {
-                "A later bar's range touches the previous close. Only days that gapped count."
+                tr!("A later bar's range touches the previous close. Only days that gapped count.")
             }
-            Self::DayUp => "The day closes above its open. A flat day is not up.",
-            Self::PriorHighBreak => "The day's high goes above the previous day's high.",
-            Self::PriorLowBreak => "The day's low goes below the previous day's low.",
+            Self::DayUp => tr!("The day closes above its open. A flat day is not up."),
+            Self::PriorHighBreak => tr!("The day's high goes above the previous day's high."),
+            Self::PriorLowBreak => tr!("The day's low goes below the previous day's low."),
             Self::FirstBarHighBreak => {
-                "A later bar trades above the day's first bar high. Needs the 1H timeframe."
+                tr!("A later bar trades above the day's first bar high. Needs the 1H timeframe.")
             }
             Self::FirstBarLowBreak => {
-                "A later bar trades below the day's first bar low. Needs the 1H timeframe."
+                tr!("A later bar trades below the day's first bar low. Needs the 1H timeframe.")
             }
         }
     }
@@ -175,10 +198,19 @@ impl WeekdaySet {
     }
 
     pub fn names(self) -> Vec<&'static str> {
-        (0..7)
-            .filter(|&day| self.contains(day))
-            .map(|day| Self::NAMES[day])
+        self.members().map(|day| Self::NAMES[day]).collect()
+    }
+
+    /// [`Self::names`] in the language in use, for a screen: the same short names the weekday strip
+    /// shows, from the calendar data of the language.
+    pub fn display_names(self) -> Vec<String> {
+        self.members()
+            .map(crate::i18n::datetime::weekday_short)
             .collect()
+    }
+
+    fn members(self) -> impl Iterator<Item = usize> {
+        (0..7).filter(move |&day| self.contains(day))
     }
 
     /// A set from the three-letter names; `None` for a name that is not one.
@@ -255,17 +287,48 @@ impl Filter {
         self.gap != Side::Any || self.gap_min_pct.is_some() || self.gap_max_pct.is_some()
     }
 
-    /// The conditions as words ("Tue, Wed · gap up 0.1%–0.6% · prior day down").
+    /// The conditions as words ("Tue, Wed · gap up 0.1%–0.6% · prior day down"). English in
+    /// every language: MCP clients are told it. A screen shows [`Self::display_describe`].
     pub fn describe(&self) -> String {
+        self.describe_in(&Words {
+            every_day: "every day",
+            gap: "gap",
+            gap_up: "gap up",
+            gap_down: "gap down",
+            prior_up: "prior day up",
+            prior_down: "prior day down",
+            weekdays: self
+                .weekdays
+                .names()
+                .into_iter()
+                .map(String::from)
+                .collect(),
+        })
+    }
+
+    /// [`Self::describe`] in the language in use, for a screen.
+    pub fn display_describe(&self) -> String {
+        self.describe_in(&Words {
+            every_day: tr!("every day"),
+            gap: tr!("gap"),
+            gap_up: tr!("gap up"),
+            gap_down: tr!("gap down"),
+            prior_up: tr!("prior day up"),
+            prior_down: tr!("prior day down"),
+            weekdays: self.weekdays.display_names(),
+        })
+    }
+
+    fn describe_in(&self, words: &Words) -> String {
         let mut parts = Vec::new();
         if !self.weekdays.is_all() {
-            parts.push(self.weekdays.names().join(", "));
+            parts.push(crate::i18n::join_list(&words.weekdays));
         }
         if self.gap != Side::Any || self.gap_min_pct.is_some() || self.gap_max_pct.is_some() {
             let side = match self.gap {
-                Side::Any => "gap",
-                Side::Up => "gap up",
-                Side::Down => "gap down",
+                Side::Any => words.gap,
+                Side::Up => words.gap_up,
+                Side::Down => words.gap_down,
             };
             parts.push(match (self.gap_min_pct, self.gap_max_pct) {
                 (Some(low), Some(high)) => format!("{side} {low}%–{high}%"),
@@ -276,15 +339,26 @@ impl Filter {
         }
         match self.prior_day {
             Side::Any => {}
-            Side::Up => parts.push("prior day up".to_owned()),
-            Side::Down => parts.push("prior day down".to_owned()),
+            Side::Up => parts.push(words.prior_up.to_owned()),
+            Side::Down => parts.push(words.prior_down.to_owned()),
         }
         if parts.is_empty() {
-            "every day".to_owned()
+            words.every_day.to_owned()
         } else {
             parts.join(" · ")
         }
     }
+}
+
+/// The words a [`Filter`] is described in: English for tools, the language in use for a screen.
+struct Words {
+    every_day: &'static str,
+    gap: &'static str,
+    gap_up: &'static str,
+    gap_down: &'static str,
+    prior_up: &'static str,
+    prior_down: &'static str,
+    weekdays: Vec<String>,
 }
 
 /// When the market trades, which decides what a day is.
@@ -294,20 +368,104 @@ pub enum MarketHours {
     Continuous,
     /// A US stock: the regular session in New York.
     UsStock,
+    /// A Toronto listing: the same hours on the Toronto exchanges' own half days.
+    TorontoStock,
+    /// A future or a currency pair: the trading day that rolls over at 17:00 New York, over a
+    /// week that runs from Sunday evening to Friday evening.
+    TradingDay,
+    /// A European fund: the trading date of its exchange, which for a session from 09:00 to 17:30
+    /// Central European time is the UTC date.
+    ExchangeDays,
+    /// A Saudi Exchange listing: the trading date on the Riyadh clock, which for a session from
+    /// 10:00 to 15:00 (07:00 to 12:00 UTC) is the UTC date.
+    SaudiDays,
+    /// A Colombian listing: the trading date on the Bogotá clock, which for a session from 09:30
+    /// to 16:00 New York time (13:30 to 21:00 UTC over the year) is the UTC date.
+    ColombianDays,
+    /// A National Stock Exchange of India listing: the trading date on India's clock, which for a
+    /// session from 09:15 to 15:30 (03:45 to 10:00 UTC) is the UTC date.
+    IndianDays,
 }
 
 impl MarketHours {
-    pub fn for_source(source: super::DataSource) -> Self {
+    /// The hours of a source's markets, a stock's where it lists stocks: for the market a chart
+    /// or a search hit names, [`Self::for_market`].
+    pub fn for_source(source: degenview_market_core::DataSource) -> Self {
         match source {
-            super::DataSource::Alpaca => Self::UsStock,
+            degenview_market_core::DataSource::Alpaca
+            | degenview_market_core::DataSource::Yahoo
+            | degenview_market_core::DataSource::Ibkr => Self::UsStock,
             _ => Self::Continuous,
         }
     }
 
+    /// The hours of the market `symbol` names on `source`: hours belong to a market, and Yahoo
+    /// lists futures and currency pairs beside its stocks.
+    pub fn for_market(source: degenview_market_core::DataSource, symbol: &str) -> Self {
+        let (source, symbol) = source.hours_market(symbol);
+        let symbol = &*symbol;
+        if source.trading_day_contract(symbol).is_some() {
+            Self::TradingDay
+        } else if source == degenview_market_core::DataSource::Yahoo
+            && let Some(listing) = degenview_market_core::market::yahoo_listing::find(symbol)
+        {
+            match listing.days {
+                SessionDays::CentralEurope => Self::ExchangeDays,
+                SessionDays::Toronto => Self::TorontoStock,
+                SessionDays::Riyadh => Self::SaudiDays,
+                SessionDays::Bogota => Self::ColombianDays,
+                SessionDays::Kolkata => Self::IndianDays,
+            }
+        } else if source
+            .index(symbol)
+            .is_some_and(|index| index.hours == IndexHours::Nse)
+        {
+            Self::IndianDays
+        } else if matches!(
+            source,
+            degenview_market_core::DataSource::TwelveData
+                | degenview_market_core::DataSource::DxFeed
+        ) && source.market_class(symbol)
+            == Some(degenview_market_core::market::grammar::biquote::Class::Stock)
+        {
+            // Its shares are the US session's; its pairs and coins keep the UTC days.
+            Self::UsStock
+        } else {
+            Self::for_source(source)
+        }
+    }
+
+    /// English in every language: MCP clients are told it. A screen shows
+    /// [`Self::display_label`].
     pub const fn label(self) -> &'static str {
         match self {
             Self::Continuous => "UTC days",
             Self::UsStock => "US regular hours",
+            Self::TorontoStock => "Toronto regular hours",
+            Self::TradingDay => "trading days",
+            Self::ExchangeDays => "exchange days",
+            Self::SaudiDays => "Saudi exchange days",
+            Self::ColombianDays => "Colombian exchange days",
+            Self::IndianDays => "Indian exchange days",
+        }
+    }
+
+    /// Whether a day is a stock exchange's regular session.
+    pub const fn is_stock_session(self) -> bool {
+        matches!(self, Self::UsStock | Self::TorontoStock)
+    }
+
+    /// [`Self::label`] in the language in use, for a screen.
+    pub fn display_label(self) -> &'static str {
+        match self {
+            Self::Continuous => tr!("UTC days"),
+            Self::UsStock => tr!("US regular hours"),
+            Self::TorontoStock => tr!("Toronto regular hours"),
+            Self::TradingDay => tr!("Trading days"),
+            Self::ExchangeDays => tr!("Exchange days"),
+            Self::SaudiDays => tr!("Saudi exchange days"),
+            Self::ColombianDays => tr!("Colombian exchange days"),
+            Self::IndianDays => tr!("Indian exchange days"),
         }
     }
 }
@@ -370,8 +528,8 @@ pub struct Timing {
 /// A caveat the result carries.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Note {
-    /// A stock's first hourly bar may start before the open, so the day's open may be a pre-market
-    /// price.
+    /// A session's first bar starts before the open (bars on the clock hour, not cut on the
+    /// session), so the day's open may be a pre-market price.
     BoundaryOpen,
     /// Nothing qualified; for a gap outcome on a market that trades round the clock, that is why.
     NoGaps,
@@ -379,13 +537,15 @@ pub enum Note {
 
 impl Note {
     /// A few words for the callout's heading.
-    pub const fn title(self) -> &'static str {
+    pub fn title(self) -> &'static str {
         match self {
-            Self::BoundaryOpen => "Hourly bars blur the open",
-            Self::NoGaps => "No gaps on this market",
+            Self::BoundaryOpen => tr!("Hourly bars blur the open"),
+            Self::NoGaps => tr!("No gaps on this market"),
         }
     }
 
+    /// English in every language: MCP clients are told it. A screen shows
+    /// [`Self::display_text`].
     pub const fn text(self) -> &'static str {
         match self {
             Self::BoundaryOpen => {
@@ -393,6 +553,22 @@ impl Note {
             }
             Self::NoGaps => {
                 "This market trades round the clock, so a day opens where the last one closed and there are almost no gaps."
+            }
+        }
+    }
+
+    /// [`Self::text`] in the language in use, for a screen.
+    pub fn display_text(self) -> &'static str {
+        match self {
+            Self::BoundaryOpen => {
+                tr!(
+                    "Hourly bars: a day's open is its first bar's open, which may be a pre-market price."
+                )
+            }
+            Self::NoGaps => {
+                tr!(
+                    "This market trades round the clock, so a day opens where the last one closed and there are almost no gaps."
+                )
             }
         }
     }
@@ -406,14 +582,36 @@ pub enum Unavailable {
     TooCoarse,
     /// The outcome needs hourly bars.
     NeedsIntraday,
+    /// The chart shows more than the regular session, in bars that hold both sides of its open.
+    ExtendedBars,
 }
 
 impl Unavailable {
+    /// English in every language: MCP clients are told it. A screen shows
+    /// [`Self::display_text`].
     pub const fn text(self) -> &'static str {
         match self {
             Self::NoBars => "There are no bars to count yet.",
             Self::TooCoarse => "Session statistics need hourly or daily bars.",
             Self::NeedsIntraday => "This question needs hourly bars; switch the timeframe to 1H.",
+            Self::ExtendedBars => {
+                "These bars mix pre-market and regular trades. Show the regular session, or pick \
+                 30 minutes or less."
+            }
+        }
+    }
+
+    /// [`Self::text`] in the language in use, for a screen.
+    pub fn display_text(self) -> &'static str {
+        match self {
+            Self::NoBars => tr!("There are no bars to count yet."),
+            Self::TooCoarse => tr!("Session statistics need hourly or daily bars."),
+            Self::NeedsIntraday => {
+                tr!("This question needs hourly bars; switch the timeframe to 1H.")
+            }
+            Self::ExtendedBars => tr!(
+                "These bars mix pre-market and regular trades. Show the regular session, or pick 30 minutes or less."
+            ),
         }
     }
 }
@@ -471,24 +669,37 @@ fn usable(bar: &Kline) -> bool {
 }
 
 /// Groups the usable bars into sessions. `bars` is oldest first, as the chart holds it.
-fn sessions(bars: &[Kline], bar_ms: i64, hours: MarketHours, intraday: bool) -> Vec<Day> {
-    let us = MarketSessions::for_kind("stock");
+fn sessions(bars: &[Kline], hours: MarketHours, grid: Grid, intraday: bool) -> Vec<Day> {
+    let exchange = if hours == MarketHours::TorontoStock {
+        MarketSessions::toronto()
+    } else {
+        MarketSessions::for_kind("stock")
+    };
     let mut days: Vec<Day> = Vec::new();
     for (index, bar) in bars.iter().enumerate() {
         if !usable(bar) {
             continue;
         }
         let date = if !intraday {
-            // A daily bar is its UTC date: Alpaca stamps it 04:00 or 05:00 UTC, crypto 00:00.
-            let c = calendar::components(bar.open_time);
+            // A daily bar's date is its market's: a day that opens at Mumbai's or Moscow's
+            // midnight is still the day before in UTC.
+            let c = calendar::components(grid.trading_day(bar.open_time) * DAY_MS);
             (c.year, c.month, c.day)
-        } else if hours == MarketHours::UsStock {
-            let last = bar.open_time + bar_ms - 1;
-            if !(us.is_regular(bar.open_time) || us.is_regular(last)) {
+        } else if hours.is_stock_session() {
+            // Its own end, not a length after its open: a bar cut short at 09:30 (`^VIX`'s) holds
+            // nothing of the session, though a whole length from its open would reach into it.
+            let last = bar.close_time;
+            if !(exchange.is_regular(bar.open_time) || exchange.is_regular(last)) {
                 continue;
             }
-            let offset = crate::pine::time::zone_offset_secs(Some(us.zone()), bar.open_time);
+            let offset =
+                degenview_pine::time::zone_offset_secs(Some(exchange.zone()), bar.open_time);
             let c = calendar::components(bar.open_time + offset * 1_000);
+            (c.year, c.month, c.day)
+        } else if hours == MarketHours::TradingDay {
+            // Named after the New York date it closes on, as the chart's daily bars are.
+            let day = session::forex::trading_day(bar.open_time);
+            let c = calendar::components(day * DAY_MS);
             (c.year, c.month, c.day)
         } else {
             let c = calendar::components(bar.open_time);
@@ -521,6 +732,16 @@ fn sessions(bars: &[Kline], bar_ms: i64, hours: MarketHours, intraday: bool) -> 
     days
 }
 
+/// Whether the first bar of some session opens before the regular open (09:30 New York), so that
+/// session's open is a pre-market price. Bars cut on the session (`bucket::Grid::UsEquities`)
+/// never do; hourly bars on the clock hour do.
+fn opens_before_the_session(bars: &[Kline], days: &[Day]) -> bool {
+    days.iter().any(|day| {
+        let first = bars[day.start].open_time;
+        first < session::open_ms(session::local_day(first))
+    })
+}
+
 /// What one day says about a question: `None` when it does not qualify, else whether the outcome
 /// happened and at which bar.
 struct Verdict {
@@ -539,7 +760,8 @@ fn judge(
         return None;
     }
     let previous = previous.filter(|before| day.number - before.number <= MAX_GAP_DAYS);
-    let gap_pct = previous.map(|before| (day.open - before.close) / before.close * 100.0);
+    // Against the size of the close: a spread below zero that opens higher gapped up.
+    let gap_pct = previous.map(|before| (day.open - before.close) / before.close.abs() * 100.0);
     if filter.needs_gap() {
         let gap = gap_pct.filter(|gap| gap.is_finite())?;
         if gap == 0.0 || !filter.gap.admits(gap > 0.0) {
@@ -606,12 +828,36 @@ fn judge(
 
 /// Answers `outcome` over `bars` for the days `filter` admits.
 ///
+/// [`compute`] for a chart whose candles cover `shown`. The statistics are of the regular session:
+/// outside bars are left out, and a bar that holds both sides of its open or close cannot be.
+pub fn compute_shown(
+    bars: &[Kline],
+    bar_ms: i64,
+    hours: MarketHours,
+    grid: Grid,
+    shown: SessionMode,
+    outcome: Outcome,
+    filter: &Filter,
+) -> Result<Stats, Unavailable> {
+    let us = MarketSessions::for_kind("stock");
+    let mixed = !shown.is_regular()
+        && bar_ms < DAY_MS
+        && bars
+            .iter()
+            .any(|bar| us.is_regular(bar.open_time) != us.is_regular(bar.close_time));
+    if mixed {
+        return Err(Unavailable::ExtendedBars);
+    }
+    compute(bars, bar_ms, hours, grid, outcome, filter)
+}
+
 /// `bar_ms` is the bar length: under a day the bars are grouped into sessions, at a day each bar
-/// is one session, and anything longer is refused.
+/// is one session, and anything longer is refused. `grid` is the market's, which dates a day's bar.
 pub fn compute(
     bars: &[Kline],
     bar_ms: i64,
     hours: MarketHours,
+    grid: Grid,
     outcome: Outcome,
     filter: &Filter,
 ) -> Result<Stats, Unavailable> {
@@ -625,7 +871,7 @@ pub fn compute(
     if outcome.needs_intraday() && !intraday {
         return Err(Unavailable::NeedsIntraday);
     }
-    let days = sessions(bars, bar_ms, hours, intraday);
+    let days = sessions(bars, hours, grid, intraday);
     if days.is_empty() {
         return Err(Unavailable::NoBars);
     }
@@ -694,7 +940,7 @@ pub fn compute(
         .flatten();
 
     let mut notes = Vec::new();
-    if intraday && hours == MarketHours::UsStock {
+    if intraday && hours.is_stock_session() && opens_before_the_session(bars, &days) {
         notes.push(Note::BoundaryOpen);
     }
     if estimate.n == 0 && outcome == Outcome::GapFill && hours == MarketHours::Continuous {

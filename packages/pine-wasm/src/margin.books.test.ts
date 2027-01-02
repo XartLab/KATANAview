@@ -361,9 +361,10 @@ describe('账本不变量：风控平仓、反手、手续费、margin 0/20/100 
           (trade) => trade.entry_bar <= at && (trade.exit_bar === null || trade.exit_bar > at),
         )
         if (commissionKind === 'order' && open.length > 0) continue
+        const closePrice = Math.round(list[at]![3] * 100) / 100
         const floating = open.reduce((sum, trade) => {
           const entryFee = commissionKind === 'percent' ? (trade.quantity * trade.entry_price * 0.1) / 100 : 0
-          return sum + (list[at]![3] - trade.entry_price) * (trade.long ? 1 : -1) * trade.quantity - entryFee
+          return sum + (closePrice - trade.entry_price) * (trade.long ? 1 : -1) * trade.quantity - entryFee
         }, 0)
         expect(equity[at], `${where} bar ${at}`).toBeCloseTo(
           strategy.ruin && at >= strategy.ruin.bar ? 0 : 1000 + realized + floating,

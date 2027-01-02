@@ -3,15 +3,13 @@
 //! `upstream/src/` 是上游源码原样，这里只按上游的模块路径把它们接成一个 crate，再加一层给宿主的导出。
 #![allow(dead_code, unused_imports, clippy::all)]
 
-#[path = "../upstream/src/alloc_count.rs"]
-pub mod alloc_count;
+pub use degenview_pine as pine;
+pub use degenview_pine::clock;
 #[path = "../upstream/src/format.rs"]
 pub mod format;
-pub mod clock;
+pub mod i18n;
 mod debug;
 pub mod model;
-#[path = "../upstream/src/pine/mod.rs"]
-pub mod pine;
 pub mod editor;
 
 pub mod output;
@@ -97,12 +95,12 @@ pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick
         captured
     });
     if let Some(table) = table {
-        session.attach_profiler(ProfileRuntime::new(table));
+        session.attach_profiler(ProfileRuntime::new(table, Box::new(pine::profile::MonotonicClock::new())));
     }
     if let Some(first) = targets_from {
         session.targets = Some((first, Vec::with_capacity(klines.len().saturating_sub(first))));
     }
-    let outcome = session.load_history(&klines, false, None);
+    let outcome = session.load_history(&klines, None, None);
     // 停到断点后调试器让脚本就此结束，load_history 按取消报错；抄到了变量就不算错。
     if let Some(captured) = &captured {
         let stop = captured.lock().ok().and_then(|mut slot| slot.take());
@@ -205,7 +203,7 @@ pub unsafe extern "C" fn pine_free_result(pointer: *mut u8) {
     drop(unsafe { Vec::from_raw_parts(pointer, len, len) });
 }
 
-/// 自带的 Pine 指标（上游 `model/pine/bundled/`，20 个）：JSON 数组，每项 id、name、family、summary、description、aliases、overlay、source。
+/// 自带的 Pine 指标（上游 `model/pine/bundled/`，22 个）：JSON 数组，每项 id、name、family、summary、description、aliases、overlay、source。
 pub fn bundled_json() -> String {
     let list: Vec<_> = model::pine::bundled::ALL
         .iter()
@@ -285,6 +283,23 @@ pub unsafe extern "C" fn pine_session_stats(
 }
 
 #[cfg(test)]
+mod store {
+    pub mod scripts {
+        pub mod registry {
+            use crate::pine::compiler::LibraryResolver;
+
+            pub struct LibraryRegistry;
+
+            impl LibraryResolver for LibraryRegistry {
+                fn source_for_library(&self, _path: &str) -> Option<String> {
+                    None
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
 mod pine_studio {
     pub mod library {
         pub mod registry {
@@ -333,7 +348,7 @@ mod host {
                 None,
                 None,
             );
-            let failure = match session.load_history(bars, false, None) {
+            let failure = match session.load_history(bars, None, None) {
                 Ok(_) => None,
                 Err(RunError::Script(diag)) => Some(diag),
                 Err(RunError::Rejection) => Some(Diagnostic::error(
@@ -604,4 +619,46 @@ if barstate.islast
         assert_eq!(vd["linefills"].as_array().unwrap().len(), 0);
         assert_eq!(vd["unrendered"]["linefills"], 0);
     }
+
+    #[test]
+    fn margin_rejection_recorded_at_placement() {
+        let flat: Vec<f64> = (0..5)
+            .flat_map(|i| [1.7e12 + (i as f64) * 3_600_000.0, 100.0, 100.0, 100.0, 100.0, 100.0])
+            .collect();
+        let src1 = concat!(
+            "//@version=6\n",
+            "strategy(\"t\", initial_capital=1000, default_qty_type=strategy.percent_of_equity, default_qty_value=500)\n",
+            "if bar_index == 1\n",
+            "    strategy.entry(\"L\", strategy.long)\n",
+        );
+        let v1: serde_json::Value = serde_json::from_str(&run_json(
+            src1, "T", &flat, 3_600_000.0, 0.01, "{}", "{}", false, "", None, true,
+        )).unwrap();
+        assert_eq!(v1["ok"], true, "{v1}");
+        assert_eq!(v1["strategy"]["trades"].as_array().unwrap().len(), 0);
+        let rej1 = v1["strategy"]["rejected"].as_array().unwrap();
+        assert_eq!(rej1.len(), 1, "rej1={rej1:?}");
+        assert_eq!(rej1[0]["bar"], 1);
+        assert_eq!(rej1[0]["id"], "L");
+        assert_eq!(rej1[0]["long"], true);
+        assert!((rej1[0]["needed"].as_f64().unwrap() - 5000.0).abs() < 1e-6);
+        assert!((rej1[0]["available"].as_f64().unwrap() - 1000.0).abs() < 1e-6);
+
+        let src2 = concat!(
+            "//@version=6\n",
+            "strategy(\"t\", initial_capital=1000, pyramiding=3, default_qty_type=strategy.percent_of_equity, default_qty_value=100)\n",
+            "strategy.entry(\"A\" + str.tostring(bar_index), strategy.long)\n",
+        );
+        let v2: serde_json::Value = serde_json::from_str(&run_json(
+            src2, "T", &flat, 3_600_000.0, 0.01, "{}", "{}", false, "", None, true,
+        )).unwrap();
+        assert_eq!(v2["ok"], true, "{v2}");
+        let trades2 = v2["strategy"]["trades"].as_array().unwrap();
+        assert_eq!(trades2.len(), 1);
+        let entry_bar = trades2[0]["entry_bar"].as_u64().unwrap();
+        let rej2 = v2["strategy"]["rejected"].as_array().unwrap();
+        assert!(!rej2.is_empty(), "expected pyramiding rejections");
+        assert!(rej2.iter().all(|r| r["bar"].as_u64().unwrap() >= entry_bar));
+    }
+
 }

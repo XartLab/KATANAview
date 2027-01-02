@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: GPL-3.0-only
+[package]
+name = "degenview-bars"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.95"
+license = "GPL-3.0-only"
+publish = false
+
+[dependencies]
+degenview-market-core = { path = "../market-core" }
+serde = { version = "=1.0.230", features = ["derive", "rc"] }
+
+[dev-dependencies]
+serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
+
+[lib]
+doctest = false

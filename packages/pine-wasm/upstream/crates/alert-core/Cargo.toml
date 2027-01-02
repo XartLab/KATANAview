@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-3.0-only
+[package]
+name = "degenview-alert-core"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.95"
+license = "GPL-3.0-only"
+publish = false
+
+[dependencies]
+serde = { version = "=1.0.230", features = ["derive", "rc"] }
+
+[lib]
+doctest = false

@@ -3639,9 +3639,24 @@ msgid "副图右上角的上移、下移、折叠和最大化，悬停只在指�
 msgstr "Move up, move down, collapse and maximize in the top right of a sub-pane. On hover: only shown for the pane under the pointer"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators/pine-bundled.ts
+msgid "study.pine-symbol-pane.title"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/pine-bundled.ts
+msgid "study.pine-symbol-pane.summary"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.volume-spike.input.histogram"
 msgstr "Plot z histogram in pane"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/pine-bundled.ts
+msgid "study.pine-symbol-pane.description"
+msgstr ""
 
 #: src/panels/chart/spec.tsx
 msgid "加号按钮"
@@ -5744,6 +5759,11 @@ msgstr "Apply \"{0}\""
 #: src/panels/chart/drawings/drawing-settings/StyleRow.tsx
 msgid "始终显示统计"
 msgstr "Always show stats"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/pine-bundled.ts
+msgid "study.pine-rsi.description"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-bundled.ts
@@ -10401,6 +10421,16 @@ msgstr "Histogram box color"
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.rsi.title"
 msgstr "RSI · Relative Strength Index"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/pine-bundled.ts
+msgid "study.pine-rsi.title"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/pine-bundled.ts
+msgid "study.pine-rsi.summary"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
