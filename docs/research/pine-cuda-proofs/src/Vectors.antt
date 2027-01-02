@@ -1,0 +1,81 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- Executable cross-validation vectors (checked by kernel reduction `refl`).
+-- Same concrete scenarios live in `vectors.json` and are asserted against BOTH
+-- `packages/pine-wasm` (upstream broker) and `packages/pine-engine` (Flat IR CPU executor).
+
+from native.Int use computes, neg_of_nat, of_nat, 𝟘
+from pine_cuda_proofs.Broker use
+    BrokerState, can_afford, close_all_go, dir_sign, equity, held_qty, margin_call_qty,
+    margin_equity, open_comm_list, open_profit_list, step_close_all, step_close_head, step_go_broke,
+    step_open, step_reversal, trade_open_profit
+from std.Bool use false, true
+from std.List use []
+from std.Path use refl, ◌≡◌
+
+-- Base empty broker: initial_capital = 100000, margin_pct = 100 (Pine v6 default).
+unfoldable pub empty_broker : BrokerState
+empty_broker = record {
+  initial_capital = of_nat 100000;
+  net_profit = 𝟘;
+  open_trades = [];
+  closed_trades = [];
+  orders = [];
+  ruined = false;
+  ruin_shortfall = 𝟘;
+  margin_pct = 100;
+}
+
+-- Vector V1: Long 2 @ 100 (comm 10), close @ 120 (comm 12) => gross +40, net_profit = +18, equity = 100018.
+pub vec1_long_roundtrip :
+    let s1 : BrokerState = step_open empty_broker true 2 (of_nat 100) (of_nat 10) in
+    let s2 : BrokerState = step_close_all s1 (of_nat 120) (of_nat 12) in
+    (s2.net_profit ≡ of_nat 18) × (equity s2 (of_nat 120) ≡ of_nat 100018)
+unfolding empty_broker step_open step_close_all close_all_go step_close_head can_afford
+    margin_equity equity open_profit_list open_comm_list held_qty trade_open_profit dir_sign
+    computes
+vec1_long_roundtrip = (refl, refl)
+
+-- Vector V2: Short 3 @ 100 (comm 0), close @ 80 (comm 0) => net_profit = +60, equity = 100060.
+pub vec2_short_roundtrip :
+    let s1 : BrokerState = step_open empty_broker false 3 (of_nat 100) 𝟘 in
+    let s2 : BrokerState = step_close_all s1 (of_nat 80) 𝟘 in
+    (s2.net_profit ≡ of_nat 60) × (equity s2 (of_nat 80) ≡ of_nat 100060)
+unfolding empty_broker step_open step_close_all close_all_go step_close_head can_afford
+    margin_equity equity open_profit_list open_comm_list held_qty trade_open_profit dir_sign
+    computes
+vec2_short_roundtrip = (refl, refl)
+
+-- Vector V3: Reversal — Long 2 @ 100 (comm 5), reverse to Short 4 @ 110 (exit comm 5, entry comm 8),
+-- mark @ 105 => realized = +10, open_profit = +20, open_comm = 8, equity = 100022.
+pub vec3_reversal :
+    let s1 : BrokerState = step_open empty_broker true 2 (of_nat 100) (of_nat 5) in
+    let s2 : BrokerState = step_reversal s1 false 4 (of_nat 110) (of_nat 5) (of_nat 8) in
+    (s2.net_profit ≡ of_nat 10) × (equity s2 (of_nat 105) ≡ of_nat 100022)
+unfolding empty_broker step_open step_reversal step_close_all close_all_go step_close_head
+    can_afford margin_equity equity open_profit_list open_comm_list held_qty trade_open_profit
+    dir_sign computes
+vec3_reversal = (refl, refl)
+
+-- Vector V4: Margin rejection — capital 100000, margin 100%, try Long 1001 @ 100 => rejected (open_trades = []).
+pub vec4_margin_reject : (step_open empty_broker true 1001 (of_nat 100) 𝟘).open_trades ≡ []
+unfolding empty_broker step_open can_afford margin_equity open_profit_list held_qty computes
+vec4_margin_reject = refl
+
+-- Vector V5: 4x margin call quantity clamping — shortfall 3 of pos 10 => 10; shortfall 2 of pos 10 => 8.
+pub vec5_margin_call_4x : (margin_call_qty 3 10 ≡ 10) × (margin_call_qty 2 10 ≡ 8)
+unfolding margin_call_qty
+vec5_margin_call_4x = (refl, refl)
+
+-- Vector V6: Ruin floor clamp — Short 1000 @ 100, price gaps to 250 (gross -150000, shortfall 50000):
+-- go_broke clamps net_profit = -100000, ruin_shortfall = 50000, equity = 0, ruined = true.
+pub vec6_ruin_clamp :
+    let s1 : BrokerState = step_open empty_broker false 1000 (of_nat 100) 𝟘 in
+    let s2 : BrokerState = step_go_broke s1 (of_nat 250) 𝟘 in
+    (s2.net_profit ≡ neg_of_nat 100000)
+    × (s2.ruin_shortfall ≡ of_nat 50000)
+    × (equity s2 (of_nat 250) ≡ 𝟘)
+    × (s2.ruined ≡ true)
+unfolding empty_broker step_open step_go_broke step_close_all close_all_go step_close_head
+    can_afford margin_equity equity open_profit_list open_comm_list held_qty trade_open_profit
+    dir_sign computes
+vec6_ruin_clamp = (refl, refl, refl, refl)

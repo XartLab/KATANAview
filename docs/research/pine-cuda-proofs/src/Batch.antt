@@ -1,0 +1,65 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- P5: Cross-parameter independence & SoA memory layout non-aliasing.
+-- Maps to packages/pine-engine/src/cpu.rs (run_batch) and cuda/layout.rs (soa_index).
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌<◌
+from native.Bool use eqb as eqb_nat
+from pine_cuda_proofs.Causality use run_prefix
+from pine_cuda_proofs.Ir use Bar, IrState, Op, Val
+from std.Bool use cond, false
+from std.List use List
+from std.Path use ap, refl, ◌≡◌
+
+-- SoA global memory addressing: `soa_index slot stride tid = slot * stride + tid`.
+unfoldable pub soa_index : ℕ → ℕ → ℕ → ℕ
+soa_index slot stride tid = slot * stride + tid
+
+-- Batch evaluation: thread `tid` runs `prog` on shared `bars` using only `params tid`.
+unfoldable pub run_batch_at : ℕ → List Op → (ℕ → Bar) → (ℕ → ℕ → Val) → IrState → ℕ → ℕ → IrState
+run_batch_at fuel prog bars params init last_bar tid =
+    run_prefix fuel prog bars (params tid) init last_bar
+
+-- Replace one parameter set at index `other` in the batch.
+unfoldable pub replace_param : (ℕ → ℕ → Val) → ℕ → (ℕ → Val) → ℕ → ℕ → Val
+replace_param params other new_p tid = cond (eqb_nat other tid) new_p (params tid)
+
+-- ── P5 Theorems ──
+
+-- P5.1: SoA index injectivity — distinct `(slot, tid)` pairs with `tid < stride` NEVER alias.
+-- Proves GPU threads writing to `slot * stride + tid` cannot overwrite any other thread's or slot's state.
+pub soa_index_injective : (s1 s2 stride t1 t2 : ℕ)
+    → t1 < stride
+    → t2 < stride
+    → soa_index s1 stride t1 ≡ soa_index s2 stride t2
+    → (s1 ≡ s2) × (t1 ≡ t2)
+unfolding soa_index
+soa_index_injective zero zero stride t1 t2 ht1 ht2 heq = (refl, omega)
+soa_index_injective zero (suc s2) stride t1 t2 ht1 ht2 heq = omega
+soa_index_injective (suc s1) zero stride t1 t2 ht1 ht2 heq = omega
+soa_index_injective (suc s1) (suc s2) stride t1 t2 ht1 ht2 heq =
+    let ih : (s1 ≡ s2) × (t1 ≡ t2) = soa_index_injective s1 s2 stride t1 t2 ht1 ht2 omega in
+    (ap suc ih.0, ih.1)
+
+-- P5.2: General cross-parameter independence — if two batch tables agree at `tid`,
+-- the execution state of `tid` after `last_bar` bars is identical.
+pub batch_param_independence :
+    (fuel : ℕ) (prog : List Op) (bars : ℕ → Bar) (params1 params2 : ℕ → ℕ → Val) (init : IrState)
+    (last_bar tid : ℕ)
+    → params1 tid ≡ params2 tid
+    → run_batch_at fuel prog bars params1 init last_bar tid
+      ≡ run_batch_at fuel prog bars params2 init last_bar tid
+unfolding run_batch_at
+batch_param_independence fuel prog bars params1 params2 init last_bar tid h =
+    ap (λ p. run_prefix fuel prog bars p init last_bar) h
+
+-- P5.3: Concrete replacement corollary — changing any other slot `other ≠ tid` leaves `tid` unchanged.
+pub batch_replace_other_unchanged :
+    (fuel : ℕ) (prog : List Op) (bars : ℕ → Bar) (params : ℕ → ℕ → Val) (other tid : ℕ)
+    (new_p : ℕ → Val) (init : IrState) (last_bar : ℕ)
+    → eqb_nat other tid ≡ false
+    → run_batch_at fuel prog bars (replace_param params other new_p) init last_bar tid
+      ≡ run_batch_at fuel prog bars params init last_bar tid
+unfolding replace_param
+batch_replace_other_unchanged fuel prog bars params other tid new_p init last_bar hneq =
+    batch_param_independence fuel prog bars (replace_param params other new_p) params init last_bar
+      tid unfold replace_param in rw hneq refl

@@ -1,0 +1,176 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- P3: Accounting conservation invariant & ruin floor.
+-- Maps to packages/pine-wasm/upstream/src/pine/strategy/broker.rs
+-- (open_profit L276-284, equity L286-289, settle L1140-1192, go_broke L443-478)
+-- and docs/architecture/adr/0066-pine-margin-and-ruin.md §6, §11.
+
+from Prim.Native.Nat use ℕ
+from native.Int use linear, ltb as ltb_z, neg, of_nat, ring_laws, ℤ, 𝟘, ◌*◌, ◌+◌, ◌-◌, ◌≤◌
+from pine_cuda_proofs.Broker use
+    BrokerState, OpenTrade, can_afford, close_all_empties, dir_sign, equity, open_comm_list,
+    open_profit_list, step_close_all, step_close_head, step_go_broke, step_open, sum_closed_profit,
+    trade_open_profit
+from std.Bool use Bool, cond, false, true
+from std.List use List, [], ◌∷◌
+from std.Path use refl, ◌≡◌
+
+-- Auxiliary: opening a trade at price `p` has 0 unrealized PnL at `p`.
+pub open_trade_zero_pnl_at_entry : (t : OpenTrade) → trade_open_profit t t.entry_price ≡ 𝟘
+unfolding trade_open_profit
+open_trade_zero_pnl_at_entry t = simp ring_laws (omega linear)
+
+-- P3.1: Opening a trade preserves `net_profit ≡ sum_closed_profit` (realized PnL unchanged).
+pub open_preserves_realized : (st : BrokerState) (is_long : Bool) (qty : ℕ) (p c : ℤ)
+    → st.net_profit ≡ sum_closed_profit st.closed_trades
+    → (step_open st is_long qty p c).net_profit
+      ≡ sum_closed_profit (step_open st is_long qty p c).closed_trades
+unfolding step_open
+open_preserves_realized st is_long qty p c h =
+    elim st.ruined
+      as (λ r.
+        (cond r st (
+          cond (can_afford st qty p)
+            (record st {
+              open_trades =
+                  record { is_long = is_long; entry_price = p; qty = qty; entry_comm = c }
+                  ∷ st.open_trades;
+            })
+            st)).net_profit
+        ≡ sum_closed_profit
+            (cond r st (
+              cond (can_afford st qty p)
+                (record st {
+                  open_trades =
+                      record { is_long = is_long; entry_price = p; qty = qty; entry_comm = c }
+                      ∷ st.open_trades;
+                })
+                st)).closed_trades) [
+                  | true ↦ h
+                  | false ↦
+                      elim (can_afford st qty p)
+                        as (λ a.
+                          (cond a
+                            (record st {
+                              open_trades =
+                                  record {
+                                    is_long = is_long;
+                                    entry_price = p;
+                                    qty = qty;
+                                    entry_comm = c;
+                                  }
+                                  ∷ st.open_trades;
+                            })
+                            st).net_profit
+                          ≡ sum_closed_profit
+                              (cond a
+                                (record st {
+                                  open_trades =
+                                      record {
+                                        is_long = is_long;
+                                        entry_price = p;
+                                        qty = qty;
+                                        entry_comm = c;
+                                      }
+                                      ∷ st.open_trades;
+                                })
+                                st).closed_trades) [ true ↦ h | false ↦ h ]
+                ]
+
+-- P3.2: Opening a trade at price `p` with entry commission `c` (when not ruined and affordable)
+-- changes equity at `p` by exactly `-c` (zero phantom PnL).
+pub open_equity_conservation : (st : BrokerState) (is_long : Bool) (qty : ℕ) (p c : ℤ)
+    → st.ruined ≡ false
+    → can_afford st qty p ≡ true
+    → equity (step_open st is_long qty p c) p ≡ equity st p - c
+unfolding step_open equity open_profit_list open_comm_list trade_open_profit
+open_equity_conservation st is_long qty p c hr ha =
+    let zero_pnl : dir_sign is_long * (p - p) * of_nat qty ≡ 𝟘 = simp ring_laws (omega linear) in
+    simp (hr, ha, zero_pnl) (omega linear)
+
+-- Auxiliary: explicit reduction equations for `step_close_head`.
+step_close_head_nil :
+    (st : BrokerState) (p c : ℤ) → st.open_trades ≡ [] → step_close_head st p c ≡ st
+unfolding step_close_head
+step_close_head_nil st p c h = rw h refl
+
+step_close_head_cons : (t : OpenTrade) (rest : List OpenTrade) (st : BrokerState) (p c : ℤ)
+    → st.open_trades ≡ t ∷ rest
+    → step_close_head st p c
+      ≡ let gross : ℤ = dir_sign t.is_long * (p - t.entry_price) * of_nat t.qty in
+        let total_comm : ℤ = t.entry_comm + c in
+        let pnl : ℤ = gross - total_comm in
+        record st {
+          net_profit = st.net_profit + pnl;
+          open_trades = rest;
+          closed_trades =
+              record {
+                is_long = t.is_long;
+                entry_price = t.entry_price;
+                exit_price = p;
+                qty = t.qty;
+                comm = total_comm;
+                profit = pnl;
+              }
+              ∷ st.closed_trades;
+        }
+unfolding step_close_head
+step_close_head_cons t rest st p c h = rw h refl
+
+close_head_preserves_realized_aux : (ts : List OpenTrade) (st : BrokerState) (p c : ℤ)
+    → st.open_trades ≡ ts
+    → st.net_profit ≡ sum_closed_profit st.closed_trades
+    → (step_close_head st p c).net_profit ≡ sum_closed_profit (step_close_head st p c).closed_trades
+unfolding sum_closed_profit
+close_head_preserves_realized_aux [] st p c hts h = rw (step_close_head_nil st p c hts) h
+close_head_preserves_realized_aux (t ∷ rest) st p c hts h =
+    rw (step_close_head_cons t rest st p c hts) (omega linear)
+
+-- P3.3: Closing the head open trade preserves `net_profit ≡ sum_closed_profit`
+-- (realized profit equals exact sum of closed trades).
+pub close_head_preserves_realized : (st : BrokerState) (p c : ℤ)
+    → st.net_profit ≡ sum_closed_profit st.closed_trades
+    → (step_close_head st p c).net_profit ≡ sum_closed_profit (step_close_head st p c).closed_trades
+close_head_preserves_realized st p c h =
+    close_head_preserves_realized_aux st.open_trades st p c refl h
+
+-- P3.4: Exact equity conservation across closing an open trade at price `p` with exit commission `c`:
+-- unrealized PnL + entry_comm transfers cleanly into realized net_profit, so equity changes by `-c` alone!
+pub close_head_equity_conservation :
+    (t : OpenTrade) (rest : List OpenTrade) (st : BrokerState) (p c : ℤ)
+    → st.open_trades ≡ t ∷ rest
+    → equity (step_close_head st p c) p ≡ equity st p - c
+unfolding equity open_profit_list open_comm_list trade_open_profit
+close_head_equity_conservation t rest st p c h =
+    rw (step_close_head_cons t rest st p c h, h) (omega linear)
+
+-- P3.5: Ruin floor invariant (broker.rs:455-478, ADR 0066 §6):
+-- After `step_go_broke`, account has no open trades, no orders, `ruined = true`,
+-- and `initial_capital + net_profit ≥ 0` (i.e. `net_profit ≥ -initial_capital`, equity non-negative).
+pub go_broke_ruin_invariants : (st : BrokerState) (p c : ℤ)
+    → ((step_go_broke st p c).open_trades ≡ [])
+      × ((step_go_broke st p c).orders ≡ [])
+      × ((step_go_broke st p c).ruined ≡ true)
+      × (𝟘 ≤ (step_go_broke st p c).initial_capital + (step_go_broke st p c).net_profit)
+      × (neg (step_go_broke st p c).initial_capital ≤ (step_go_broke st p c).net_profit)
+unfolding step_go_broke
+go_broke_ruin_invariants st p c =
+    let settled : BrokerState = step_close_all st p c in
+    let eq : ℤ = settled.initial_capital + settled.net_profit in
+    let nonneg : (𝟘 ≤ settled.initial_capital + (settled.net_profit + cond (ltb_z eq 𝟘) (neg eq) 𝟘))
+        × (neg settled.initial_capital ≤ settled.net_profit + cond (ltb_z eq 𝟘) (neg eq) 𝟘) =
+      elim (ltb_z eq 𝟘)
+          as (λ b.
+            ltb_z eq 𝟘 ≡ b
+            → (𝟘 ≤ settled.initial_capital + (settled.net_profit + cond b (neg eq) 𝟘))
+              × (neg settled.initial_capital ≤ settled.net_profit + cond b (neg eq) 𝟘)) [
+                | true ↦ λ h. (omega linear, omega linear)
+                | false ↦ λ h. (omega linear, omega linear)
+              ]
+        refl in
+    (close_all_empties st p c, refl, refl, nonneg.0, nonneg.1)
+
+-- P3.6: Equity at any price `p` after `step_go_broke` equals `initial_capital + net_profit` and is `≥ 0`.
+pub go_broke_equity_nonneg : (st : BrokerState) (p c q : ℤ) → 𝟘 ≤ equity (step_go_broke st p c) q
+unfolding equity open_profit_list open_comm_list
+go_broke_equity_nonneg st p c q =
+    let inv = go_broke_ruin_invariants st p c in rw inv.0 (omega (linear, inv.3))
