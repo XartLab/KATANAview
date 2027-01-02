@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-export function tradingPlot(plot: HTMLElement | null, reviewing: boolean, drawing: boolean, cursor: unknown) {
-  return reviewing || drawing || cursor === 'eraser' ? null : plot
+/** picking：走法散开着，这时点图是挑走法，不能同一下又下单。 */
+export function tradingPlot(
+  plot: HTMLElement | null,
+  reviewing: boolean,
+  drawing: boolean,
+  cursor: unknown,
+  picking: boolean,
+) {
+  return reviewing || drawing || picking || cursor === 'eraser' ? null : plot
 }
 
 // 引擎自己捕获指针并平移。只观察手势，不抢捕获；一旦挪动，拖回原点也不能下单。

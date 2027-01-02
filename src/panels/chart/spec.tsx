@@ -110,6 +110,7 @@ import { lazyBody, lazyDialog } from '../kit/lazy-body'
 
 // 图表主体不在首屏的关键路径上：先画格子与工具条，主体随后到（整个图表栈 500 KB 以上 gzip）。
 const ChartBody = lazyBody(() => import('./ChartBody'), 'ChartBody')
+const StrategyBook = lazyDialog(() => import('./book/StrategyBook'), 'StrategyBook')
 const IndicatorDialog = lazyDialog(() => import('./indicators/IndicatorDialog'), 'IndicatorDialog')
 const IndicatorTemplatesDialog = lazyDialog(
   () => import('./indicators/IndicatorTemplatesDialog'),
@@ -1555,20 +1556,14 @@ const tools: ToolSpec[] = [
     cluster: 'analyze',
     fold: 2,
     render: (ctx) => (
-      <Tooltip label={t`图表脚本回测`}>
-        <button
-          type="button"
-          className="k-tool kc-tool-text"
-          onClick={() => ctx.openPanelDialog('indicators', 'strategies')}
-        >
-          <Trans>策略</Trans>
-        </button>
-      </Tooltip>
+      <button type="button" className="k-tool kc-tool-text" onClick={() => ctx.openPanelDialog('strategies')}>
+        <Trans>策略</Trans>
+      </button>
     ),
     menu: (ctx) => ({
       type: 'item',
       label: t`图表脚本回测…`,
-      onSelect: () => ctx.openPanelDialog('indicators', 'strategies'),
+      onSelect: () => ctx.openPanelDialog('strategies'),
     }),
   },
   {
@@ -1949,6 +1944,7 @@ export const chartSpec: PanelSpec = {
   dialogs: {
     protect: lazyDialog(() => import('../ledger-tables/ProtectDialog'), 'ProtectDialog'),
     indicators: IndicatorDialog,
+    strategies: StrategyBook,
     indicatorTemplates: IndicatorTemplatesDialog,
     objects: ObjectTreeDialog,
     drawingSettings: DrawingSettingsDialog,

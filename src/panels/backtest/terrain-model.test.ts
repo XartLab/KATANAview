@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Knob } from '../../analysis/pine/knobs'
+import { axisOf } from '../../analysis/pine/knob-axis'
 import {
   aroundOf,
-  axisOf,
   barsId,
   fillNetsOf,
   heightsOf,

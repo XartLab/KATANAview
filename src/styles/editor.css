@@ -652,6 +652,26 @@
 .kc-editor-versions em[data-pnl='down'] {
   color: var(--pnl-down);
 }
+.kc-editor-version-note {
+  display: flex;
+  grid-column: 1 / -1;
+  min-width: 0;
+  gap: 6px;
+}
+.kc-editor-version-note > span:first-child:not(:last-child) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.kc-editor-version-note svg {
+  width: 1em;
+  height: 1em;
+}
+.kc-editor-version-note > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .kc-editor-versions small {
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);

@@ -3,9 +3,9 @@ import { unifiedMergeView } from '@codemirror/merge'
 import { EditorState } from '@codemirror/state'
 import { EditorView, lineNumbers } from '@codemirror/view'
 import { useLingui } from '@lingui/react/macro'
-import { X } from 'lucide-react'
+import { ThumbsDown, ThumbsUp, X } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { readVersions, type ScriptVersion } from '../../analysis/script/history'
+import { readVersions, subscribeVersions, type ScriptVersion } from '../../analysis/script/history'
 import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
@@ -14,7 +14,7 @@ import { signed } from '../kit/number-text'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import { pineLanguage } from './pine-language'
 import { tryVersion } from './try-version'
-import { nearestCurve, versionCurves, type VersionResult } from './version-curves'
+import { nearestCurve, versionCurves, type VersionResult } from '../kit/version-curves'
 import { RowButton } from './RowButton'
 
 /** 从那一版改到现在：删掉的红，加上的绿，没动的折起来。 */
@@ -68,11 +68,17 @@ export function HistoryPane({
   const [hover, setHover] = useState<number | null>(null)
   useEffect(() => {
     let live = true
+    const unsubscribe = subscribeVersions((id, list) => {
+      if (id !== script) return
+      live = false
+      setVersions([...list].reverse())
+    })
     void readVersions(script).then((list) => {
       if (live) setVersions([...list].reverse())
     })
     return () => {
       live = false
+      unsubscribe()
     }
   }, [script])
   const [results, setResults] = useState<ReadonlyMap<string, VersionResult | null>>(new Map())
@@ -177,6 +183,17 @@ export function HistoryPane({
                 {formatDateTime(item.at)}
                 {net(item.code)}
                 <small>{reason[item.reason]}</small>
+                {(item.why || item.verdict) && (
+                  <small className="kc-editor-version-note">
+                    {item.verdict && (
+                      <span title={item.verdict.why}>
+                        {item.verdict.useful ? <ThumbsUp aria-hidden /> : <ThumbsDown aria-hidden />}
+                        {item.verdict.useful ? t`有用` : t`没用`}
+                      </span>
+                    )}
+                    <span title={item.why}>{item.why}</span>
+                  </small>
+                )}
               </RowButton>
             </li>
           ))}

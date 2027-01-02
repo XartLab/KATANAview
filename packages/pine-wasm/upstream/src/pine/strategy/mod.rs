@@ -141,6 +141,8 @@ pub struct Trade {
     pub entry_comment: String,
     pub exit_comment: String,
     pub exit_id: String,
+    /// Which leg of a strategy.exit bracket filled. Other closes have no bracket leg.
+    pub exit_via_stop: Option<bool>,
     pub is_long: bool,
     pub quantity: f64,
     pub entry_bar: usize,

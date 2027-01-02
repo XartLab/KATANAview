@@ -31,10 +31,12 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener)
 }
 
+export const shownReportKey = (workspaceId: string) => shown.get(workspaceId)
+
 export const useReportShown = (workspaceId: string) =>
   useSyncExternalStore(
     subscribe,
-    () => shown.get(workspaceId),
+    () => shownReportKey(workspaceId),
     () => undefined,
   )
 

@@ -7040,6 +7040,10 @@ msgstr "不认识的格式版本「{shown}」，这份代码读 v{KATANA_CSV_VER
 msgid "不认识的科目"
 msgstr "不认识的科目"
 
+#: src/agent/script-ops.ts
+msgid "不认识这个品种，先用 market_search 查代码"
+msgstr "不认识这个品种，先用 market_search 查代码"
+
 #: src/connections/sources/data-sources.ts
 msgid "不认识这个品种：{ref}（要写成「代码.场所」）"
 msgstr "不认识这个品种：{ref}（要写成「代码.场所」）"
@@ -8345,6 +8349,10 @@ msgstr "代码，空格或逗号隔开"
 msgid "代码、拼音首字母或名称，如 600519、gzmt"
 msgstr "代码、拼音首字母或名称，如 600519、gzmt"
 
+#: src/agent/script-ops.ts
+msgid "代码没有变化，请重新读取脚本"
+msgstr "代码没有变化，请重新读取脚本"
+
 #: src/shell/settings/packs-model.ts
 msgid "代码部件"
 msgstr "代码部件"
@@ -8679,6 +8687,10 @@ msgstr "保存"
 msgid "保存名字"
 msgstr "保存名字"
 
+#: src/agent/script-ops.ts
+msgid "保存后没有取得脚本编号，请重新读取"
+msgstr "保存后没有取得脚本编号，请重新读取"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.unreadableAfterSave"
@@ -8705,6 +8717,10 @@ msgstr "保存并启用"
 #: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.qmt.unreadable"
 msgstr "保存的桥地址和 token 读不出来：删掉重新连接"
+
+#: src/agent/ops.ts
+msgid "保存脚本"
+msgstr "保存脚本"
 
 #: src/shell/connections/PaperAccountRows.tsx
 msgid "保存费率"
@@ -12615,6 +12631,10 @@ msgstr "可得时点"
 msgid "可排序项"
 msgstr "可排序项"
 
+#: src/agent/script-ops.ts
+msgid "可用行情不足，请增加根数或检查行情连接"
+msgstr "可用行情不足，请增加根数或检查行情连接"
+
 #. js-lingui-explicit-id
 #: src/shell/menus/SymbolSearch.tsx
 msgid "symbol.kind.convertible"
@@ -13174,6 +13194,10 @@ msgstr "周期"
 msgid "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
 msgstr "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
 
+#: src/agent/script-ops.ts
+msgid "周期只能是 {periods}"
+msgstr "周期只能是 {periods}"
+
 #: src/analysis/review-tools.ts
 msgid "周期阶段"
 msgstr "周期阶段"
@@ -13280,6 +13304,10 @@ msgstr "品种目录"
 #: src/shell/workspace/SavedViewOption.tsx
 msgid "品种目录没取到"
 msgstr "品种目录没取到"
+
+#: src/agent/script-ops.ts
+msgid "品种目录里没有 {symbol}，请检查行情连接和代码"
+msgstr "品种目录里没有 {symbol}，请检查行情连接和代码"
 
 #: src/workspace/backup/backup-entries.ts
 msgid "品种笔记"
@@ -18189,6 +18217,10 @@ msgstr "找不到 engine.toml"
 msgid "找不到子组件"
 msgstr "找不到子组件"
 
+#: src/agent/script-ops.ts
+msgid "找不到这一版，请重新读取脚本"
+msgstr "找不到这一版，请重新读取脚本"
+
 #. js-lingui-explicit-id
 #: packages/service/src/engines/engine-process.ts
 msgid "service.engine.noFolder"
@@ -20390,6 +20422,10 @@ msgstr "新建的"
 #: src/shell/menus/AddMenu.tsx
 msgid "新建空白标签"
 msgstr "新建空白标签"
+
+#: src/agent/script-ops.ts
+msgid "新建脚本需要名字"
+msgstr "新建脚本需要名字"
 
 #: src/shell/settings/PageEditor.tsx
 msgid "新建自建页面"
@@ -22785,6 +22821,10 @@ msgstr "核心指标按年初累计算，不年化（一季报的 ROE 约是全�
 msgid "根数"
 msgstr "根数"
 
+#: src/agent/script-ops.ts
+msgid "根数要在 1 到 {MAX_SPAN_BARS} 之间"
+msgstr "根数要在 1 到 {MAX_SPAN_BARS} 之间"
+
 #: src/shell/workspace/workspace-tour.ts
 msgid "格子与页签"
 msgstr "格子与页签"
@@ -24851,6 +24891,7 @@ msgstr "没有这个永续"
 msgid "ledger.intent.unknownVersion"
 msgstr "没有这个策略版本（{strategyVersionId}），先 strategyVersion.add"
 
+#: src/agent/script-ops.ts
 #: src/analysis/script/library.ts
 msgid "没有这个脚本"
 msgstr "没有这个脚本"
@@ -28973,6 +29014,15 @@ msgstr "脚本"
 msgid "脚本 Worker"
 msgstr "脚本 Worker"
 
+#: src/agent/script-ops.ts
+msgid "脚本已保存，版本记录写入失败，请检查浏览器存储空间"
+msgstr "脚本已保存，版本记录写入失败，请检查浏览器存储空间"
+
+#: src/agent/script-ops.ts
+#: src/workspace/store.ts
+msgid "脚本已修改或有未保存的草稿，请先保存再重新读取"
+msgstr "脚本已修改或有未保存的草稿，请先保存再重新读取"
+
 #: src/analysis/script/library.ts
 #: src/workspace/store.ts
 msgid "脚本已在别处修改，请先导出当前内容"
@@ -30180,6 +30230,10 @@ msgstr "记录型 {0}（本地文件）"
 msgid "ledger.delete.accountMissing"
 msgstr "记录所属的账户不存在"
 
+#: src/agent/script-ops.ts
+msgid "记录脚本回测结果"
+msgstr "记录脚本回测结果"
+
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "许可全文"
 msgstr "许可全文"
@@ -30254,6 +30308,10 @@ msgstr "设限额要先确认"
 msgid "证券 API"
 msgstr "证券 API"
 
+#: src/agent/ops.ts
+msgid "评价脚本版本"
+msgstr "评价脚本版本"
+
 #: src/analysis/view-switch.ts
 msgid "评级"
 msgstr "评级"
@@ -30302,6 +30360,10 @@ msgstr "该品种有其他委托"
 #: src/analysis/pine/diagnostics.ts
 msgid "该接口只能在策略脚本中使用，请把脚本声明改为 strategy()"
 msgstr "该接口只能在策略脚本中使用，请把脚本声明改为 strategy()"
+
+#: src/agent/script-ops.ts
+msgid "该版本已不在历史中，结果未记录"
+msgstr "该版本已不在历史中，结果未记录"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/bit/quotes.ts
@@ -30377,6 +30439,10 @@ msgstr "说明"
 msgid "ledger.fail.descriptionTooLong"
 msgstr "说明不超过 500 字"
 
+#: src/agent/script-ops.ts
+msgid "请从头重新读取脚本"
+msgstr "请从头重新读取脚本"
+
 #: src/workspace/pane/DockBook.tsx
 msgid "请先切换到单一市场"
 msgstr "请先切换到单一市场"
@@ -30385,6 +30451,14 @@ msgstr "请先切换到单一市场"
 #: packages/service/src/exchanges/bit/market.ts
 msgid "service.bit.notConfigured"
 msgstr "请先在连接中配置 BIT 证券账户"
+
+#: src/agent/script-ops.ts
+msgid "请先打开 {symbol} 的行情连接"
+msgstr "请先打开 {symbol} 的行情连接"
+
+#: src/agent/script-ops.ts
+msgid "请先读取要修改的 Pine 脚本和版本"
+msgstr "请先读取要修改的 Pine 脚本和版本"
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "请先返回看盘，选择交易账户。"
@@ -30405,10 +30479,22 @@ msgstr "请在分档保护中一起修改止盈止损数量"
 msgid "service.tdxLocal.pathInvalid"
 msgstr "请填 vipdoc 文件夹的完整路径（从盘符或 / 起）"
 
+#: src/agent/script-ops.ts
+msgid "请填写脚本代码和修改原因"
+msgstr "请填写脚本代码和修改原因"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.auto.invalid"
 msgstr "请填止损和正距离，保本偏移须小于浮盈门槛"
+
+#: src/agent/script-ops.ts
+msgid "请指定脚本编号或代码，二选一"
+msgstr "请指定脚本编号或代码，二选一"
+
+#: src/agent/script-ops.ts
+msgid "请提供 Pine 代码或已保存的 Pine 脚本编号"
+msgstr "请提供 Pine 代码或已保存的 Pine 脚本编号"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/bit/manager.ts
@@ -30467,10 +30553,18 @@ msgstr "请确认本机服务在运行，再点「重新检查」。"
 msgid "请给 {who} 写一份 AI 财务分析，按 {0} 写，放进 KATANA。"
 msgstr "请给 {who} 写一份 AI 财务分析，按 {0} 写，放进 KATANA。"
 
+#: src/agent/script-ops.ts
+msgid "请说明这次修改有没有用和原因"
+msgstr "请说明这次修改有没有用和原因"
+
 #. js-lingui-explicit-id
 #: packages/service/src/trading/paper-strategies.ts
 msgid "service.paper.only"
 msgstr "请选择本机模拟账户"
+
+#: src/agent/script-ops.ts
+msgid "请通过助手工具记录回测结果"
+msgstr "请通过助手工具记录回测结果"
 
 #: src/connections/connect/connection-state.ts
 msgid "请重新填写 BIT 密钥。"

@@ -137,6 +137,11 @@ msgstr "{0} 的大小要 {MIN_SIZE}–{1} 的整数"
 msgid "{0} 的线"
 msgstr "{0} 的线"
 
+#. placeholder {0}: now.cell.trades
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "{0} 笔"
+msgstr "{0} 笔"
+
 #. placeholder {0}: shortDay(first.date, [], year)
 #. placeholder {1}: shortDay(last.date, [], year)
 #: src/panels/chart/intraday/IntradayBar.tsx
@@ -2033,6 +2038,10 @@ msgstr "交易时段"
 msgid "交易面板"
 msgstr "交易面板"
 
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "交给 AI"
+msgstr "交给 AI"
+
 #: src/panels/chart/trade/trade-menu.ts
 msgid "仅填入独立票据，不联动图上草稿"
 msgstr "仅填入独立票据，不联动图上草稿"
@@ -2724,6 +2733,10 @@ msgstr "先行带 B"
 msgid "study.ichimoku.plot.spanB"
 msgstr "先行带 B"
 
+#: src/panels/chart/book/book.ts
+msgid "先读代码和以前的改动记录，别重试已经判过没用的改法。改完在 {market} 上跑一遍，写清为什么改、有没有用。"
+msgstr "先读代码和以前的改动记录，别重试已经判过没用的改法。改完在 {market} 上跑一遍，写清为什么改、有没有用。"
+
 #. placeholder {0}: grammar()
 #: src/panels/chart/timeframe/interval-input.ts
 msgid "先输入周期，{0}"
@@ -3357,6 +3370,10 @@ msgstr "最高价那档主动买至少（0 不限）"
 #: src/panels/chart/spec.tsx
 msgid "最高最低"
 msgstr "最高最低"
+
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "写一个新的"
+msgstr "写一个新的"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -4477,6 +4494,10 @@ msgctxt "tooltip"
 msgid "同一根柱上再按另一种显示方式画一层，画在第一层上面"
 msgstr "同一根柱上再按另一种显示方式画一层，画在第一层上面"
 
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "同一段行情里比"
+msgstr "同一段行情里比"
+
 #: src/panels/chart/drawings/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawings/drawing-settings/GannStyleRows.tsx
 #: src/panels/chart/drawings/drawing-settings/LevelGridRows.tsx
@@ -4989,6 +5010,7 @@ msgstr "固定范围成交量分布图"
 msgid "study.speed-of-tape.input.trades"
 msgstr "固定过滤线（关了自动过滤时）"
 
+#: src/panels/chart/book/StrategyBook.tsx
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "图上"
 msgstr "图上"
@@ -5001,6 +5023,10 @@ msgstr "图上 {count}"
 msgctxt "tooltip"
 msgid "图上买卖条中间的数量框改的就是它；留 0 用品种的默认数量"
 msgstr "图上买卖条中间的数量框改的就是它；留 0 用品种的默认数量"
+
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "图上回测"
+msgstr "图上回测"
 
 #: src/panels/chart/spec.tsx
 #: src/panels/chart/trade/trade-bar/TradeBar.tsx
@@ -5020,6 +5046,10 @@ msgstr "图上画台账里这个品种的成交：买入蓝色上箭头，卖出
 #: src/panels/chart/trade/order-layer/OrderLayer.tsx
 msgid "图上的交易线"
 msgstr "图上的交易线"
+
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "图上的品种"
+msgstr "图上的品种"
 
 #: src/panels/chart/hud/status-line.ts
 msgctxt "tooltip"
@@ -5169,10 +5199,6 @@ msgstr "图表类型：{0}"
 msgctxt "tooltip"
 msgid "图表类型选「美国线」时竖线与开收短横的粗细"
 msgstr "图表类型选「美国线」时竖线与开收短横的粗细"
-
-#: src/panels/chart/spec.tsx
-msgid "图表脚本回测"
-msgstr "图表脚本回测"
 
 #: src/panels/chart/spec.tsx
 msgid "图表脚本回测…"
@@ -6790,6 +6816,11 @@ msgstr "影线"
 msgid "影线的颜色"
 msgstr "影线的颜色"
 
+#. placeholder {0}: shown?.cell.trades ?? 0
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "往前第 {at} 版，{0} 笔"
+msgstr "往前第 {at} 版，{0} 笔"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.pivots.input.back"
@@ -7228,6 +7259,10 @@ msgstr "成功文字"
 msgid "成功背景"
 msgstr "成功背景"
 
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "我的策略"
+msgstr "我的策略"
+
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 #: src/panels/chart/indicators/MyScripts.tsx
 msgid "我的脚本"
@@ -7402,6 +7437,7 @@ msgstr "指数均线加上若干倍 ATR 的上下轨。"
 msgid "study.ema.title"
 msgstr "指数移动平均线 EMA"
 
+#: src/panels/chart/book/StrategyBook.tsx
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 #: src/panels/chart/spec.tsx
 msgid "指标"
@@ -7798,6 +7834,12 @@ msgstr "改周期"
 msgid "改回时间柱"
 msgstr "改回时间柱"
 
+#. placeholder {0}: file.name
+#. placeholder {1}: file.id
+#: src/panels/chart/book/book.ts
+msgid "改我的策略「{0}」（脚本编号 {1}）：{wish}"
+msgstr "改我的策略「{0}」（脚本编号 {1}）：{wish}"
+
 #: src/panels/chart/drawings/drawing-settings/settings-labels.ts
 msgid "改良希夫"
 msgstr "改良希夫"
@@ -7806,6 +7848,11 @@ msgstr "改良希夫"
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.modified-schiff-pitchfork.title"
 msgstr "改良希夫干草叉"
+
+#. placeholder {0}: row.edits
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "改过 {0} 版"
+msgstr "改过 {0} 版"
 
 #: src/panels/chart/drawings/DrawingSettingsDialog.tsx
 msgid "改这个绘图的样式、文字、坐标和按周期显示。"
@@ -8674,6 +8721,10 @@ msgctxt "tooltip"
 msgid "有新闻交易日在时间轴画圆标条数，点开事件栏；回放不显示，只有 A 股、美股和币安有新闻"
 msgstr "有新闻交易日在时间轴画圆标条数，点开事件栏；回放不显示，只有 A 股、美股和币安有新闻"
 
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "有用"
+msgstr "有用"
+
 #: src/panels/chart/spec.tsx
 msgid "未命名"
 msgstr "未命名"
@@ -9285,6 +9336,14 @@ msgstr "模拟"
 msgid "drawing.ghost-feed.title"
 msgstr "模拟 K 线"
 
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "模拟户，正在重连"
+msgstr "模拟户，正在重连"
+
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "模拟户在跑"
+msgstr "模拟户在跑"
+
 #: src/panels/chart/appearance/TemplatesMenu.tsx
 #: src/panels/chart/context-menu.ts
 msgid "模板"
@@ -9633,6 +9692,11 @@ msgstr "每行几个最小价位"
 msgid "每行跳动点数"
 msgstr "每行跳动点数"
 
+#. placeholder {0}: signed(delta)
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "比上一版 {0}"
+msgstr "比上一版 {0}"
+
 #: src/panels/chart/spec.tsx
 msgid "比例"
 msgstr "比例"
@@ -9743,6 +9807,10 @@ msgstr "江恩角度线"
 msgid "没存上"
 msgstr "没存上"
 
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "没放到图上"
+msgstr "没放到图上"
+
 #: src/panels/chart/trade/trade-menu.ts
 msgid "没有仓位"
 msgstr "没有仓位"
@@ -9771,6 +9839,10 @@ msgstr "没有新闻数据源：装新闻包并起新闻服务"
 #: src/panels/chart/trade/trade-menu.ts
 msgid "没有账户"
 msgstr "没有账户"
+
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "没用"
+msgstr "没用"
 
 #: src/panels/chart/timeframe/RangeSummary.tsx
 msgid "没连 Agent"
@@ -9970,6 +10042,10 @@ msgstr "炸板"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.limit-board.text.verdictBroken"
 msgstr "炸板：最高触及涨停，收盘没封住"
+
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "点一个，图、代码和报告一起换成它。"
+msgstr "点一个，图、代码和报告一起换成它。"
 
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "点一行就加到图上，可以连着加。"
@@ -12108,6 +12184,16 @@ msgstr "订单簿热力层"
 msgid "让 Agent 总结"
 msgstr "让 Agent 总结"
 
+#. placeholder {0}: current.file.name
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "让 AI 改 {0}"
+msgstr "让 AI 改 {0}"
+
+#. placeholder {0}: current.file.name
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "让 AI 改「{0}」，比如：亏损单拿短一点"
+msgstr "让 AI 改「{0}」，比如：亏损单拿短一点"
+
 #: src/panels/chart/drawings/SelectedToolbar.tsx
 #: src/panels/chart/indicators/indicator-legend/CompareRow.tsx
 #: src/panels/chart/spec.tsx
@@ -12480,6 +12566,10 @@ msgstr "跌停价 {price}（收盘 ≤ {at} 算跌停）· 涨跌幅 ±{percent}
 msgid "study.amplitude.input.limitLine"
 msgstr "跌停到涨停参考线"
 
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "跑不起来"
+msgstr "跑不起来"
+
 #: src/panels/chart/drawings/drawing-settings/settings-labels.ts
 msgid "距离"
 msgstr "距离"
@@ -12679,6 +12769,10 @@ msgstr "还没有模板：开始一段回放后在这里存。"
 #: src/panels/chart/replay/ReplayTemplatesDialog.tsx
 msgid "还没有模板：给现在这段回放起个名字存下来。"
 msgstr "还没有模板：给现在这段回放起个名字存下来。"
+
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "还没有策略。写一个、导入一个，或者让 AI 写一个。"
+msgstr "还没有策略。写一个、导入一个，或者让 AI 写一个。"
 
 #: src/panels/chart/parts/ChartOverlays.tsx
 msgid "还画不了"

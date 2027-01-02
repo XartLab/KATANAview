@@ -6,8 +6,8 @@ import { declaresStrategy, guessTitle } from '../../../analysis/pine/declaration
 import { toBacktest } from '../../../analysis/pine/strategy'
 import { backtestPine } from '../../../analysis/pine/study'
 import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
-import { pineCosts, pineFixedFee } from '../../../analysis/pine/costs'
-import { isPerpetual, resolveCosts } from '../../kit/order/backtest-costs'
+import { pineFixedFee } from '../../../analysis/pine/costs'
+import { isPerpetual, pineReportCosts } from '../../kit/order/backtest-costs'
 import { backtestSetup, pineCostKey } from '../../kit/order/backtest-setup'
 import { askedFor } from '../../kit/order/current-report'
 import {
@@ -76,20 +76,13 @@ export function PineStrategyOverlay({
       wanted.map(async (item) => {
         const saved = edits[pineCostKey(symbol, item.layer.id)]
         const settingsKey = JSON.stringify([item.source, item.layer.params, data.key])
-        const costs = resolveCosts(symbol, pineCosts(item.source), saved)
+        const { costs, change } = pineReportCosts(symbol, item.source, saved)
         const fixed =
           saved?.commission === undefined
             ? pineFixedFee(item.source)
             : saved.mode
               ? { mode: saved.mode, amount: saved.commission }
               : null
-        // 脚本写了的照脚本；没写的（公开费率）和用户改的换进去，不悄悄按零算。
-        const change = {
-          capital: saved?.capital,
-          mode: saved?.mode,
-          ...(costs.commission === null || costs.commissionFrom === 'script' ? {} : { commission: costs.commission }),
-          ...(costs.slippage === null || costs.slippageFrom === 'script' ? {} : { slippage: costs.slippage }),
-        }
         const base: Omit<StrategyRun, 'status'> = {
           ...identity(item),
           settingsKey,

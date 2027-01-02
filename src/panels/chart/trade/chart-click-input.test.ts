@@ -2,14 +2,14 @@
 import { expect, it, vi } from 'vite-plus/test'
 import { bindChartClickInput, tradingPlot } from './chart-click-input'
 
-function setup(enabled = true, drawing = false) {
+function setup(enabled = true, drawing = false, picking = false) {
   const win = new EventTarget()
   const plot = Object.assign(new EventTarget(), { ownerDocument: { defaultView: win } }) as unknown as HTMLElement
   const surface = new EventTarget() as HTMLElement
   const submit = vi.fn()
   const order = { key: 'buy|limit|100' }
   const held = vi.fn()
-  const root = tradingPlot(plot, false, drawing, 'crosshair')
+  const root = tradingPlot(plot, false, drawing, 'crosshair', picking)
   if (root)
     bindChartClickInput(root, surface, { enabled, onHold: held, orderAt: () => ({ key: order.key, run: submit }) })
   const pointer = (type: string, x = 10, button = 0, shiftKey = false) =>
@@ -107,4 +107,14 @@ it('开关原本打开时，松开空格和窗口失焦不改变设置', () => {
   win.dispatchEvent(new Event('blur'))
   click()
   expect(submit).toHaveBeenCalledTimes(2)
+})
+
+it('走法散开时点图是挑走法，左键和按住空格都不下单', () => {
+  for (const enabled of [true, false]) {
+    const { click, space, submit, held } = setup(enabled, false, true)
+    space(true)
+    click()
+    expect(submit).not.toHaveBeenCalled()
+    expect(held).not.toHaveBeenCalled()
+  }
 })

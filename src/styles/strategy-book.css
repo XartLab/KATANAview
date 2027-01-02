@@ -1,0 +1,179 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 我的策略：一行的主角是盈亏曲线，现在这版亮，以前几版淡在后面。 */
+.k-dlg-backdrop.kc-book-backdrop {
+  background: transparent;
+}
+.kc-book-window {
+  --k-in-scale: 0.98;
+  --k-in-y: -6px;
+  position: fixed;
+  top: 12dvh;
+  left: max(12px, min(56px, calc(100vw - 412px)));
+  display: flex;
+  width: min(400px, calc(100vw - 24px));
+  max-height: 76dvh;
+  overflow: hidden;
+  border: 1px solid var(--glass-edge, var(--line-200));
+}
+.kc-book {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-book > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px 4px 16px;
+}
+.kc-book-list {
+  flex: 1;
+  min-height: 0;
+  padding: 0 8px 8px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.kc-book-list h3 {
+  margin: 16px 8px 4px;
+  color: var(--ink-300);
+  font: inherit;
+}
+.kc-book :is(.kc-book-row, .kc-book-indicator) {
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius-inner);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms;
+}
+.kc-book :is(.kc-book-row, .kc-book-indicator):hover {
+  background: var(--alpha-white-4);
+}
+.kc-book :is(.kc-book-row, .kc-book-indicator)[aria-pressed='true'] {
+  background: var(--alpha-white-7);
+}
+.kc-book b {
+  overflow: hidden;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-book .kc-book-row {
+  display: grid;
+  height: auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  padding: 12px 8px;
+}
+.kc-book-row strong {
+  justify-self: end;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-book-row [data-tone='up'] {
+  --tone: var(--pnl-up);
+}
+.kc-book-row [data-tone='down'] {
+  --tone: var(--pnl-down);
+}
+.kc-book-row strong[data-tone] {
+  color: var(--tone);
+}
+.kc-book-row > svg {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 48px;
+  overflow: visible;
+}
+.kc-book-row :is(line, polyline) {
+  fill: none;
+  stroke: var(--ink-300);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.kc-book-row line {
+  stroke: var(--line-200);
+  stroke-dasharray: 2 4;
+}
+.kc-book-row polyline {
+  opacity: 0.35;
+  transition: opacity 160ms ease-out;
+}
+.kc-book-row polyline[data-lit] {
+  stroke: var(--tone, var(--ink-100));
+  stroke-width: 1.5;
+  opacity: 1;
+}
+.kc-book-row > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.kc-book-row > span svg {
+  width: 12px;
+  height: 12px;
+}
+.kc-book-row > span[data-tone='live'] {
+  color: var(--signal-blue);
+}
+.kc-book-row > span[data-tone='bad'] {
+  color: var(--signal-amber);
+}
+.kc-book-row small {
+  overflow: hidden;
+  font: inherit;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-book .kc-book-indicator {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 8px;
+}
+.kc-book-indicator svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.kc-book-indicator span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-book-indicator em {
+  color: var(--signal-blue);
+  font: inherit;
+}
+.kc-book-empty {
+  padding: 32px 8px;
+  text-align: center;
+}
+.kc-book > p {
+  margin: 0;
+  padding: 8px 16px;
+  color: var(--signal-amber);
+}
+.kc-book > form {
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-book > form input {
+  flex: 1;
+  min-width: 0;
+}

@@ -32,6 +32,7 @@ import { isBuilt, panelName, specFor } from '../panels/registry'
 import type { FieldSpec } from '../panels/kit/types'
 import { agentTime } from '../time/format'
 import { marketBars, searchMarket } from './market'
+import { judgeScript, listScripts, readScript, runScript, SCRIPT_HINTS, writeScript } from './script-ops'
 import { zoneOffsetMs } from '@katanaview/chart'
 import { findWidget } from '../workspace/model'
 import { isLayoutPreset, LAYOUT_PRESETS } from '../workspace/pane/split-tree'
@@ -61,6 +62,7 @@ export type AgentLogTarget =
   | { watchlists: true; action: WatchlistAction }
   | { symbolFavorites: true; action: SymbolFavoriteAction }
   | { alerts: true; action: AlertAction }
+  | { scripts: true; action: { type: string } }
   | { ledger: true; action: { type: string } }
   | { execution: true; action: { type: string } }
   /** 被拒（权限不够、超出范围）。 */
@@ -103,7 +105,9 @@ export function describeEntry(entry: AgentLogEntry, name: string): string {
                   ? '交易台账'
                   : 'execution' in entry
                     ? '交易'
-                    : '价格提醒'
+                    : 'scripts' in entry
+                      ? '我的脚本'
+                      : '价格提醒'
   const outcome = entry.result.ok ? '成功' : `被拒：${entry.result.message}`
   const how = entry.approved ? '（人已确认）' : entry.trial ? '（试穿）' : ''
   return `Agent ${name} ${target} ${entry.action.type}${how}：${outcome}`
@@ -604,6 +608,33 @@ export const OPS = {
     ),
     /** 每个数据集的健康（#2773，TSP H07）：数据时刻、落后几个 A 股交易日、行数、来源，取不到的原因。 */
     health: read('state', PLATFORM, ({ controller }) => datasetHealth(controller), DATASETS_HEALTH_HINT),
+  },
+  scripts: {
+    list: read('state', PLATFORM, listScripts, SCRIPT_HINTS.list),
+    read: read('state', PLATFORM, readScript, SCRIPT_HINTS.read),
+    run: read('state', PLATFORM, runScript, SCRIPT_HINTS.run),
+    write: write({
+      resource: 'panels',
+      hint: SCRIPT_HINTS.write,
+      run: writeScript,
+      target: (_controller, _input) => ({ crossWorkspace: true }),
+      queue: (_controller, input) => ({
+        summary: t`保存脚本`,
+        note: typeof input?.why === 'string' ? input.why : undefined,
+      }),
+      entry: (_input) => ({ scripts: true, action: { type: 'scripts.write' } }),
+    }),
+    judge: write({
+      resource: 'panels',
+      hint: SCRIPT_HINTS.judge,
+      run: judgeScript,
+      target: (_controller, _input) => ({ crossWorkspace: true }),
+      queue: (_controller, input) => ({
+        summary: t`评价脚本版本`,
+        note: typeof input?.why === 'string' ? input.why : undefined,
+      }),
+      entry: (_input) => ({ scripts: true, action: { type: 'scripts.judge' } }),
+    }),
   },
   /**
    * 品种搜索与 K 线（#3105，TSP O06 / H02）：读的是面板用的同一份品种目录与 K 线（agent/market.ts），结果成形在市场包的 agent-market.ts。

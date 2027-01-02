@@ -54,6 +54,12 @@ Change (every change goes through the same controller as the user's own clicks a
 
 Symbols are instrument ids written `CODE.VENUE` (venue is an ISO 10383 MIC such as `XSHG`, or the upper-case exchange name such as `BINANCE`), perpetuals carry a `-PERP` suffix on the code, for example `600519.XSHG` and `BTCUSDT-PERP.BINANCE`. Money, price and quantity values are decimal strings (`'0.001'`), never numbers; times are UTC milliseconds.
 
+## Pine scripts
+
+Use `scripts.list()` and `scripts.read(id)` to inspect saved code and version history. Create with `scripts.write({name, code, why})`. Edit with `scripts.write({id, previousHash, code, why})` using the hash from the latest read. A conflict requires a fresh read. Write and judge require panel permission across all workspaces. Wait for approval when pending.
+
+Call `scripts.run({id, symbol, period, count})` or substitute `code` for `id`. The newest 20% of bars are held out. After tuning, `final: true` returns only full-period net profit, closed trades and maximum drawdown. Recording results by id requires panel permission and may await approval. Evaluate with `scripts.judge({id, at, useful, why})` using the version timestamp and a boolean. None of these calls starts trading. MCP names use underscores, for example `scripts_run`.
+
 ## Write briefs
 
 The A-share board has three modules you write in the chat: `morning` (pre-market brief), `recap` (after-close summary) and `nextDay` (conditions to check on the next trading day). The user's request names the module, the trading day and the datasets you may cite. Reply with a fenced code block whose language is `katana-brief` and whose content is one JSON document:

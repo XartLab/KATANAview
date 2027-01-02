@@ -21,9 +21,11 @@ const DAY_ROLL_WRITE_ALLOWLIST = new Set<string>([
 
 /** 经审阅的非今日盈亏权益减法白名单（净值曲线 TWR、回撤、市值、现货可用、回测总收益）。 */
 const EQUITY_SUBTRACTION_ALLOWLIST = new Set<string>([
+  // 回测里每条走法、每一版代码的盈亏曲线：权益减起始资金，跟今日盈亏无关。
+  'src/panels/chart/indicators/path-fan.ts',
+  'src/panels/kit/version-curves.ts',
   CANONICAL,
   // 脚本历史版本的回测曲线（权益减本金），不是账户的今日盈亏。
-  'src/panels/editor/version-curves.ts',
   'packages/ledger/src/portfolio/performance.ts',
   'packages/ledger/src/journal-stats.ts',
   'packages/execution/src/gateway.ts',

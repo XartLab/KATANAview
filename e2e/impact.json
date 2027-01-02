@@ -88,6 +88,7 @@
     "e2e/pane-head-stable.spec.ts",
     "e2e/pane-tab-attention.spec.ts",
     "e2e/pane-tab-reorder.spec.ts",
+    "e2e/code-paths.spec.ts",
     "e2e/param-map.spec.ts",
     "e2e/paper-auction-orders.spec.ts",
     "e2e/paper-liquidation.spec.ts",

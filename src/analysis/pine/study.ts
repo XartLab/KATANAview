@@ -248,14 +248,9 @@ export async function backtestPine(
   costs: Parameters<typeof withPineCosts>[1] = {},
   market?: PineMarket,
 ): Promise<PineBacktest> {
-  const overLimit = pineSourceLimitError(source)
-  if (overLimit) return { ok: false, error: overLimit }
-  const settings = {
-    source: withPineCosts(source, costs),
-    tick: guessTick(bars, tick),
-    intervalMs: barInterval(bars),
-  }
-  const { outcome, inputs } = await runWithParams(source, { ...settings, ticker: '' }, params, bars, market)
+  const run = await runPineReport(source, params, bars, tick, costs, market)
+  if (!run.ok) return run
+  const { outcome, inputs, settings } = run
   if (!outcome.ok) return outcome
   if (!outcome.result.ok) return { ok: false, error: resultError(outcome.result) }
   const { strategy, declaration, inputs: schema } = outcome.result
@@ -265,6 +260,26 @@ export async function backtestPine(
 }
 
 type LayerParams = Parameters<typeof resolveInputs>[1]
+
+/** 报告和脚本工具共享输入、费用与多品种运行路径。工具还要读原始诊断、指标和日志。 */
+export async function runPineReport(
+  source: string,
+  params: LayerParams,
+  bars: readonly Bar[],
+  tick: number,
+  costs: Parameters<typeof withPineCosts>[1],
+  market?: PineMarket,
+) {
+  const overLimit = pineSourceLimitError(source)
+  if (overLimit) return { ok: false, error: overLimit } as const
+  const settings = {
+    source: withPineCosts(source, costs),
+    tick: guessTick(bars, tick),
+    intervalMs: barInterval(bars),
+  }
+  const run = await runWithParams(source, { ...settings, ticker: '' }, params, bars, market)
+  return { ok: true, settings, ...run } as const
+}
 
 /** 按图层改过的参数跑一遍，别的品种从 market 取；回测和日志走同一条路，跟图上才对得上。 */
 async function runWithParams(

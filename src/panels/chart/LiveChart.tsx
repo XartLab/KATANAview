@@ -26,6 +26,7 @@ import { useDrawings, type ArmedDrawing } from './drawings/use-drawings'
 import { useChartFeatures } from './features'
 import { onLegendRest } from './hud/legend-rest'
 import { StrategyOverlays } from './indicators/StrategyOverlays'
+import { PathFan } from './indicators/PathFan'
 import { StrategyFills } from './indicators/StrategyFills'
 import { liveCharts } from './live-charts'
 import { NewsMarks } from './news/NewsMarks'
@@ -374,6 +375,7 @@ export function LiveChart({
       <NewsMarks api={api} ctx={ctx} symbol={symbol} replay={replay} />
       {readyConnect === connect && <StrategyOverlays api={api} ctx={ctx} symbol={symbol} grid={grid} />}
       <StrategyFills api={api} ctx={ctx} replay={replay} />
+      {!replay && <PathFan api={api} ctx={ctx} />}
       <TradePlus api={api} ctx={ctx} />
       {api && clickPlot && readyConnect === connect && (
         <ChartClickTrading api={api} ctx={ctx} plot={clickPlot} grid={grid} />

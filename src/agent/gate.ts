@@ -10,6 +10,7 @@ import { deniedMessage } from '../connections/agent/agent-protocol'
 import { log } from '../logging/log'
 import type { ActionResult } from '../panels/kit/types'
 import type { ConsoleController } from '../workspace/store'
+import { scriptRunRecord, type ScriptContext } from './script-ops'
 import {
   describeEntry,
   OPS,
@@ -124,12 +125,14 @@ export function createGate(controller: ConsoleController) {
     function guard(name: string, spec: Spec, args: unknown[]): unknown {
       // 每次现读：别的标签页、设置里刚改的也算数；没登记（被删了）按默认档。
       const grant = controller.agentGrant(key)
-      const ctx: OpContext = {
+      const ctx: ScriptContext = {
         controller,
         agent: key,
         since,
         visible: (workspaceId) => !grant || grant.scope === 'all' || grant.scope.includes(workspaceId),
       }
+      if (spec === OPS.scripts.run)
+        ctx.recordScriptRun = async (note) => (await guard(name, scriptRunRecord, [note])) as ActionResult
       const run = spec.run as (ctx: OpContext, ...args: unknown[]) => unknown
       if (spec.kind === 'own') return run(ctx, ...args)
 

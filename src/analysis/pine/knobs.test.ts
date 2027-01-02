@@ -57,4 +57,13 @@ describe('能拧的数', () => {
     expect(text).toEqual(['9', '21', '30'])
     expect(spotsOf(source, [input] as never, knobs.slice(0, 1))).toEqual([null])
   })
+
+  it('默认值写成算式、或跟声明的对不上，就不给点，别的照给', () => {
+    const source = 'a = input.int(60 * 24, "一天")\nb = input.int(9)\nc = input.int(7)'
+    const input = { id: 'i0', title: '', kind: 'int', default: 1440, min: 1, max: null, step: null, options: null }
+    const schema = [input, { ...input, id: 'i1', default: 9 }, { ...input, id: 'i2', default: 8 }] as never
+    const knobs = findKnobs(source, schema, {}).filter(({ kind }) => kind === 'input')
+    const text = spotsOf(source, schema, knobs).map((spot) => spot && source.slice(spot.start, spot.end))
+    expect(text).toEqual([null, '9', null])
+  })
 })

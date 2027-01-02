@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useMemo, useState } from 'react'
+import { axisOf, type Axis } from '../../analysis/pine/knob-axis'
 import { findKnobs, turnKnobs, type Knob } from '../../analysis/pine/knobs'
 import { packBars } from '../../analysis/pine/study'
 import { sweepPine } from '../../analysis/pine/sweep'
 import { scheduleAnimationFrame } from '../../time/ui-clock'
 import type { StrategyRun } from '../kit/order/strategy-runs'
-import { axisOf, barsId, holds, sweepOrder, type Axis, type Cells } from './terrain-model'
+import { barsId, holds, sweepOrder, type Cells } from './terrain-model'
 
 export type Sweep = {
   id: string

@@ -2,7 +2,7 @@
 import { backtestPine } from '../../analysis/pine/study'
 import { sweepCell } from '../../analysis/pine/sweep-cell'
 import type { StrategyRun } from '../kit/order/strategy-runs'
-import type { VersionResult } from './version-curves'
+import type { VersionResult } from '../kit/version-curves'
 
 /** 跟图上那份报告同一段行情、同样的参数和成本跑一遍，几版的盈亏才能直接比。 */
 export async function tryVersion(

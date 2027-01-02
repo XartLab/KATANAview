@@ -43,6 +43,7 @@ import { HistoryPane } from './HistoryPane'
 import { afterClose, openTabs } from './open-tabs'
 import { LogList } from './LogList'
 import { OpenTabs } from './OpenTabs'
+import { useKnobPicker } from './knob-marks'
 import { tryVersion } from './try-version'
 import { useConsole } from './use-console'
 import { decodeDraft, diagnosticRange, encodeDraft, lineColumn } from './editor-model'
@@ -223,6 +224,7 @@ function Document({
   const draftKey = `katana.draft.${ctx.instance.id}.${file.id}`
   const [draft] = useState(() => readDraft(draftKey))
   const [text, setText] = useState(draft?.script ?? file.script)
+  const knobs = useKnobPicker(text)
   const { note, entries, say, setNote } = useConsole()
   const [drawer, setDrawer] = useState<'console' | 'logs' | null>(null)
   const [past, setPast] = useState(false)
@@ -721,6 +723,7 @@ function Document({
             connect={connect}
             value={text}
             memory={draftKey}
+            knobs={knobs}
             label={file.language ? t`Pine 脚本` : t`脚本`}
             assist={Boolean(file.language)}
             problems={marks}

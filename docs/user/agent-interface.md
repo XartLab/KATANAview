@@ -95,6 +95,22 @@ k.describe()
 | `pending()` | 这个 Agent 自己的待确认（改面板 / 自选 / 提醒、开账户加品种、台账补录、订单），含最近处理过的结果：`kind`（`action` / `order` / `batch`）、`summary`、`state`（`pending` / `accepted` / `rejected`）、`outcome`（`summary` 和 `outcome` 用提交、处理时的界面语言，之后切语言不会变）。 |
 | `permissions()` | 这个 Agent 现在的权限：`levels`（6 项）和 `scope`（`'all'` 或工作区 id 的列表）。 |
 
+## Pine 脚本与版本
+
+自带助手和 MCP 将接口名中的点换成下划线。五个接口都可以用 `await` 取结果。列举、读取和计算使用「读界面状态」权限。脚本库由所有工作区共享，保存、评价和按编号记录试跑结果需要全部工作区范围的「改面板与工作区」权限。选「先问」时，计算会立即返回，记录等人接受后才写入。
+
+| 接口 | 用法和结果 |
+|---|---|
+| `scripts.list()` | 列出我的脚本。每项有 `id`、`name`、`kind`、版本数 `versions` 和最近一版的修改理由 `why`。 |
+| `scripts.read(id, offset?)` | 返回当前 `code`、编辑用的 `previousHash` 和按时间正序排列的 `versions`。每版有毫秒时间 `at`、作者 `by`、留版方式 `reason`、修改理由 `why`、最近一次结果 `result`、评价 `verdict` 和是否验算过 `checked`。旧版未记录的内容可能为空。超长结果按 `nextOffset` 继续取，直到它为 `null`。把同一 `revision` 的 `part` 依次拼起来再解析 JSON。 |
+| `scripts.run({id, symbol, period, count, final?})` | 也可以把 `id` 换成 `code`。周期同 `market.bars`，最多 20000 根。按编号试跑时系统在该版本记录结果。直接传源码不留版。 |
+| `scripts.write({name, code, why})` | 新建 Pine 脚本。修改时改传 `{id, previousHash, code, why}`，用刚读出的指纹。返回 `id`、`at` 和新指纹。理由不能为空，版本冲突或有未保存的草稿时先让用户保存并重新读取。 |
+| `scripts.judge({id, at, useful, why})` | 用历史里的 `at` 指定版本，`useful` 取布尔值，`why` 写评价理由。人可以在编辑器的「我的脚本」里打开「历史版本」查看。 |
+
+默认先留出最新两成行情，再运行脚本。`bars` 和 `heldOut` 分别是实际运行和留出的根数。指标返回线名和末值、警告与日志。策略返回已平交易统计、分组盈亏、最亏五笔和最赚三笔的行情。未成交订单的根号从 0 开始。结果超过四万字符时先裁行情，`omitted` 列出各项省略数。传 `final: true` 只给全段净盈亏、已平笔数和最大回撤，按编号验算成功后该版的 `checked` 为真。
+
+运行时优先使用当前工作区正在查看的匹配报告。没有选中报告时，使用首个匹配品种、周期和脚本的图层参数与成本。没有匹配图层时使用脚本参数和回测报告的默认成本。五个工具都不会下单或启动策略。
+
 ## 写
 
 | 接口 | 做什么 |

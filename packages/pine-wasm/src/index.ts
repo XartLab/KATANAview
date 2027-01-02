@@ -228,6 +228,7 @@ export type PineStrategyTrade = {
   entry_point: [number, number]
   exit_point: [number, number] | null
   exit_id: string | null
+  exit_reason?: 'stop-loss' | 'take-profit'
   entry_comment?: string
   exit_comment?: string
   long: boolean
@@ -249,6 +250,8 @@ export type PineStrategyTrade = {
 export type PineStrategy = {
   initial_capital: number
   trades: PineStrategyTrade[]
+  /** 仅在没有任何成交时，按报单顺序交回提交时的 bar_index 和未成交原因。 */
+  unfilled?: [number, string][]
   /** 最后一根收盘时脚本新提交且未撤销的订单，含收盘即成交的单。 */
   intents?: NonNullable<PineStrategy['pending']>
   pyramiding?: number

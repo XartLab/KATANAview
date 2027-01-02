@@ -47,7 +47,8 @@ export function useTradeStage(
       const { target, hover, box, feeText, feeTotal, rules, onStep } = latest.current
       if (!element || !ctx || !box.width) return
       const time = clock.current
-      const dt = time.last ? Math.min(64, now - time.last) : 16
+      // 按真实经过的时间走：帧慢的机器上数字也照样准时到位，不会停在半路。
+      const dt = time.last ? now - time.last : 16
       time.last = now
       time.reveal = Math.min(1, time.reveal + dt / time.length)
       if (live.current?.rank.length !== target.rank.length) live.current = startLive(target, live.current)

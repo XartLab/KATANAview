@@ -14,6 +14,7 @@
 
 | 功能 | 状态 | 界面上的字 | 代码 | 点过它的测试 | 参照 | 限制 |
 | --- | --- | --- | --- | --- | --- | --- |
+| AI 编写和回测 Pine 脚本 | 有，没点过 | 历史版本；有用；没用 | `src/panels/editor/HistoryPane.tsx` | — | — | AI 可保存、试跑、评价版本，默认留出最近两成行情。最终验算只给全段净盈亏、已平笔数和最大回撤。上线仍由用户操作。 |
 | 管理图表对象 | 有，没点过 | 管理所选绘图 | `src/panels/chart/ObjectTreeDialog.tsx` | — | — | 图表对象树里按 Ctrl 或 ⌘ 点选多条绘图，点「已选」管理层次、分组、显隐和锁定。 |
 | 自动生成个股量价报告 | 有，没点过 | 个股量价报告 | `src/panels/run-center/TaskForm.tsx` | — | — | 在运行中心新建任务，填入品种和交易日数，再设时间和预算。需要能读取 cn.dailyBars 的助手。 |
 | 管理交易账户和行情连接 | 部分 | 交易账户；行情数据 | `src/shell/connections/ConnectionList.tsx` | `e2e/connect-from-empty.spec.ts` | — | Bybit、MT5 还不能绑账户；币安、OKX 实盘账户只能看，下单只有模拟盘 |

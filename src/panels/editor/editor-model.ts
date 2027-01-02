@@ -55,3 +55,16 @@ export function decodeDraft(raw: string | null): EditorDraft | null {
     return { script: draft.script, previous: draft.previous, previousHash: scriptFingerprint(draft.previous) }
   return null
 }
+
+/** 另一个窗口或尚未重新打开的编辑器也可能留着未保存的正文。 */
+export function hasStoredDraft(id: string, source: string) {
+  if (typeof window === 'undefined') return false
+  for (const storage of [window.localStorage, window.sessionStorage]) {
+    for (const key of Object.keys(storage)) {
+      if (!key.startsWith('katana.draft.') || !key.endsWith(`.${id}`)) continue
+      const draft = decodeDraft(storage.getItem(key))
+      if (draft && draft.script !== source) return true
+    }
+  }
+  return false
+}

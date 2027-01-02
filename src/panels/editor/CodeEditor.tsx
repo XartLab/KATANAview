@@ -12,6 +12,7 @@ import { codeView } from './code-view'
 import { changeEditorView, useEditorView } from './editor-view'
 import { pineAssist } from './pine-assist'
 import { pineLanguage } from './pine-language'
+import { knobMarks, useKnobMarks, type KnobPicker } from './knob-marks'
 import { showTradeOrigin, tradeOriginMarks, type TradeOriginDecoration } from './trade-origin-marks'
 import { showTuning, tuningMarks } from './tuning-marks'
 
@@ -38,6 +39,7 @@ export function CodeEditor({
   onRun,
   onSave,
   onSymbol,
+  knobs,
   onCommands,
   onCursor,
   assist = true,
@@ -52,6 +54,7 @@ export function CodeEditor({
   onRun: () => void
   onSave: () => void
   onSymbol: (rename: boolean) => void
+  knobs?: KnobPicker | null
   onCommands: () => void
   onCursor?: (line: number, column: number) => void
   /** Pine 脚本才有补全和函数说明。 */
@@ -121,6 +124,7 @@ export function CodeEditor({
       highlightSelectionMatches(),
       history(),
       bracketMatching(),
+      knobMarks,
       tuningMarks,
       tradeOriginMarks,
       highlightActiveLine(),
@@ -226,6 +230,7 @@ export function CodeEditor({
   useEffect(() => {
     view.current?.dispatch({ effects: showTuning.of(tuning) })
   }, [tuning])
+  useKnobMarks(view, knobs)
   const lastFocusToken = useRef<object | null>(null)
   useEffect(() => {
     const editor = view.current

@@ -1,31 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
+import type { Axis } from '../../analysis/pine/knob-axis'
 import type { Knob } from '../../analysis/pine/knobs'
 import type { SweepCell } from '../../analysis/pine/protocol'
 
 // 参数地形：两个参数各排一列数，每一格是拿那组参数在同一段行情上真跑一遍的净盈亏。海平面是保本。
 
-export type Axis = { knob: Knob; values: number[] }
 /** 还没算到是 undefined，算不出来是 null。 */
 export type Cells = (SweepCell | null | undefined)[]
-
-const SPAN = 26
-
-/** 以现在的值为中间往两边排，现在的值一定在里面。 */
-export function axisOf(knob: Knob): Axis {
-  const { value, whole, min, max } = knob
-  const size = Math.abs(value) || 1
-  const raw = Math.max((size * 2.25) / SPAN, whole ? 1 : 0)
-  const unit = 10 ** Math.floor(Math.log10(raw))
-  const step = whole ? Math.round(raw) : ([1, 2, 5, 10].find((times) => times * unit >= raw * 0.99) ?? 10) * unit
-  const least = Math.max(min, value > 0 ? (whole ? 1 : step) : -Infinity)
-  const before = Math.max(0, Math.min(Math.floor((value - least) / step + 1e-9), Math.ceil(SPAN / 3)))
-  const after = Math.max(0, Math.min(Math.floor((max - value) / step + 1e-9), SPAN - before))
-  const values: number[] = []
-  for (let index = -before; index <= after; index++)
-    values.push(index === 0 ? value : Number((value + index * step).toPrecision(8)))
-  return { knob, values }
-}
 
 /** 先隔八格、四格、两格算，再补齐：形状一开始就看得出来。同一批里离现在的参数近的先算。 */
 export function sweepOrder(cols: number, rows: number, at: readonly [number, number]): number[] {
