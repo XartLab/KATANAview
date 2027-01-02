@@ -3886,9 +3886,7 @@ export function createGateway(deps: GatewayDeps) {
     if (!('account' in prepared)) return (locked ? lockGate(null) : null) ?? prepared
     const { account, spec, venue: target } = prepared
     const { side } = request
-    const explicit =
-      (!engine || (engine.paperStrategy && engine.reduceOnly && account.source === 'paper')) &&
-      request.reduceOnly === true
+    const explicit = request.reduceOnly === true
     const net = explicit
       ? reducingNet(account, spec.ref, side)
       : account.positionMode === 'hedge'
@@ -4411,7 +4409,7 @@ export function createGateway(deps: GatewayDeps) {
       return reject('instance', instanceBlockMessage({ rule: 'instance', value: null, limit: null }, {}), 'instance')
     const engine = call as EngineCall
     const fail = (result: GatewayResult, rule: string | null = null) =>
-      engineRejected(request, instance, result, rule, engine.reduceOnly === true)
+      engineRejected(request, instance, result, rule, engine.reduceOnly === true || request.reduceOnly === true)
     // 同一个实例拿同一个引擎委托号再来一次（重试）：还是那张单，不重复下。只在这个实例名下找（#1495，跟改单、撤单的
     // engineOrderId 一个查法）：别的实例碰巧用了同一个委托号，不能拿到它的单、回 ok 而自己的单没下出去。
     if (engine.clientOrderId && isRecord(request) && typeof request.account === 'string') {
@@ -4462,7 +4460,10 @@ export function createGateway(deps: GatewayDeps) {
         request.side,
       ),
     }
-    const blocked = checkEngineOrder(engine, facts)
+    const blocked = checkEngineOrder(
+      request.reduceOnly === true && !engine.reduceOnly ? { ...engine, reduceOnly: true } : engine,
+      facts,
+    )
     if (blocked)
       return fail(
         reject(
