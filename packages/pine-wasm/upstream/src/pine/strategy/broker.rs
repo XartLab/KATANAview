@@ -187,6 +187,8 @@ pub struct Broker {
     pub close_intents: Vec<Order>,
     equity_curve: Vec<f64>,
     extremes: super::EquityExtremes,
+    /// Highest bar-close equity seen so far, used by `strategy.risk.max_drawdown`.
+    risk_peak_equity: f64,
     last_close: Option<f64>,
     tick: PriceTick,
     pub(crate) next_sequence: usize,
@@ -210,7 +212,8 @@ pub struct Broker {
 
 impl Broker {
     pub fn new(settings: StrategySettings) -> Self {
-        let extremes = super::EquityExtremes::starting_at(settings.initial_capital);
+        let initial_capital = settings.initial_capital;
+        let extremes = super::EquityExtremes::starting_at(initial_capital);
         Self {
             settings,
             open_trades: Vec::new(),
@@ -220,6 +223,7 @@ impl Broker {
             close_intents: Vec::new(),
             equity_curve: Vec::new(),
             extremes,
+            risk_peak_equity: initial_capital,
             last_close: None,
             tick: PriceTick::default(),
             next_sequence: 0,
@@ -292,18 +296,19 @@ impl Broker {
         self.last_close = Some(close);
         let equity = self.equity(close);
         self.equity_curve.push(equity);
-        self.extremes.include(equity);
+        self.risk_peak_equity = self.risk_peak_equity.max(equity);
+        self.extremes.observe(equity);
     }
 
     /// Ends the bar: its equity is recorded after every fill, and a risk rule's close made at the bar's
-    /// end counts too, so when one fired the bar's point (and the extremes) are recorded again.
+    /// end counts too, so when one fired the bar's point (and risk peak) are recorded again.
     pub fn finish_bar(&mut self, bar: &Kline, bar_index: usize, mintick: f64) {
-        let before = self.extremes;
+        let before_risk_peak = self.risk_peak_equity;
         self.record_equity(bar.close);
         let trades = self.closed_trades.len();
         self.check_risk(bar, bar_index, mintick);
         if self.closed_trades.len() != trades {
-            self.extremes = before;
+            self.risk_peak_equity = before_risk_peak;
             self.equity_curve.pop();
             self.record_equity(bar.close);
         }
@@ -313,7 +318,7 @@ impl Broker {
     /// until the bar ends.
     pub fn equity_extremes(&self, price: f64) -> super::EquityExtremes {
         let mut extremes = self.extremes;
-        extremes.include(self.equity(price));
+        extremes.observe(self.equity(price));
         extremes
     }
 
@@ -470,6 +475,8 @@ impl Broker {
         if short <= RUIN_SHARE * self.settings.initial_capital {
             short = 0.0;
         }
+        self.extremes
+            .record_closed(self.settings.initial_capital + self.net_profit);
         self.ruin = Some(Ruin {
             bar: context.bar_index,
             time: context.bar.open_time,
@@ -549,11 +556,11 @@ impl Broker {
         if self.halt == Halt::Forever {
             return;
         }
-        let drawdown = self.extremes.peak() - equity;
+        let drawdown = self.risk_peak_equity - equity;
         let forever = self
             .risk
             .max_drawdown
-            .is_some_and(|limit| limit.reached(drawdown, self.extremes.peak()))
+            .is_some_and(|limit| limit.reached(drawdown, self.risk_peak_equity))
             || self.risk.max_consecutive_loss_days.is_some_and(|days| {
                 // Today counts when it is a loss so far.
                 let today = usize::from(equity < day.start_equity - EPSILON);
@@ -659,12 +666,18 @@ impl Broker {
 
     // MARK: Filling
 
-    /// Records that the market reached `price` for every open trade, for its run-up and drawdown.
+    /// Records that the market reached `price` for every open trade and for strategy intrabar
+    /// run-up and drawdown along the bar's OHLC path.
     fn touch(&mut self, price: f64) {
+        if self.open_trades.is_empty() {
+            return;
+        }
         for trade in &mut self.open_trades {
             trade.highest_price = trade.highest_price.max(price);
             trade.lowest_price = trade.lowest_price.min(price);
         }
+        let equity = self.equity(price);
+        self.extremes.observe(equity);
     }
 
     pub fn process(&mut self, bar: Kline, bar_index: usize, mintick: f64) {
@@ -1106,6 +1119,10 @@ impl Broker {
         context: &BarContext,
     ) -> bool {
         let closed = self.settle(selects, quantity, price, exit_id, exit_comment, context);
+        if closed {
+            self.extremes
+                .record_closed(self.settings.initial_capital + self.net_profit);
+        }
         // What is left is worth the market price, not the (slipped) price this part filled at.
         let mark = if self.mark > 0.0 { self.mark } else { price };
         self.check_ruin(mark, context);

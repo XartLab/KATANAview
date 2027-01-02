@@ -2170,23 +2170,102 @@ fn drawdown_and_run_up_follow_the_equity_curve() {
         &STRATEGY_PRICES,
     );
     let number = |name: &str| value(&session, name).number().unwrap();
-    // Equity runs 1000 → 1040 and falls back to 1000 when the last trade loses 40.
+    // Closed equity runs 1000 → 1020 → 1040 → 1000. On bar 6 (short 2 @ 100, low = 89),
+    // intrabar equity reaches 1042 (+42 from 1000 trough); on bar 13, closing long 2 @ 80
+    // drops equity to 1000 (-40 from 1040 closed peak).
     assert_eq!(number("drawdown"), 40.0);
     assert!((number("drawdown_pct") - 40.0 / 1040.0 * 100.0).abs() < 1e-9);
-    assert_eq!(number("runup"), 40.0);
-    assert!((number("runup_pct") - 4.0).abs() < 1e-9);
+    assert_eq!(number("runup"), 42.0);
+    assert!((number("runup_pct") - 4.2).abs() < 1e-9);
 }
 
 #[test]
 fn the_extremes_include_the_bar_being_run() {
-    // On bar 6 the short is 20 in profit and not yet closed: equity 1040 is already the peak, and
-    // the bar-2 close of the long had put it at 1020.
+    // On bar 6 the short is open and touches low = 89 (equity 1042, runup 42 from 1000 trough),
+    // while bar 1 (long 2 @ 100, low = 99) and bar 5 (short 2 @ 100, high = 101) dipped 2 below peak.
     let session = run_strategy(
         "runup = strategy.max_runup\ndrawdown = strategy.max_drawdown",
         &STRATEGY_PRICES[..7],
     );
-    assert_eq!(value(&session, "runup"), RuntimeValue::Float(40.0));
-    assert_eq!(value(&session, "drawdown"), RuntimeValue::Float(0.0));
+    assert_eq!(value(&session, "runup"), RuntimeValue::Float(42.0));
+    assert_eq!(value(&session, "drawdown"), RuntimeValue::Float(2.0));
+}
+
+#[test]
+fn drawdown_and_run_up_track_intrabar_extremes_against_closed_equity() {
+    // Intrabar spike to 120 (+200) on bar 1 must count as max_runup without raising peak equity
+    // above initial_capital=1000, so bar 2's intrabar low of 90 (-100) produces max_drawdown=100 (10%).
+    let source = "//@version=6\n\
+        strategy(\"S\", initial_capital = 1000)\n\
+        if bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty = 10)\n\
+        if bar_index == 2\n    strategy.close(\"L\")\n\
+        mru = strategy.max_runup\n\
+        mrup = strategy.max_runup_percent\n\
+        mdd = strategy.max_drawdown\n\
+        mddp = strategy.max_drawdown_percent\n";
+    let program = compiler::compile(source, Limits::default(), &NoLibraries);
+    assert!(program.is_valid(), "{:?}", program.diagnostics);
+    let mut session = Session::new(
+        program,
+        HashMap::new(),
+        Limits::default(),
+        None,
+        SymbolInfo::default(),
+        None,
+        None,
+    );
+    let day = 86_400_000_i64;
+    let bars = vec![
+        Kline { open_time: 0, close_time: day - 1, open: 100.0, high: 101.0, low: 99.0, close: 100.0, volume: 1000.0 },
+        Kline { open_time: day, close_time: 2 * day - 1, open: 100.0, high: 120.0, low: 100.0, close: 100.0, volume: 1000.0 },
+        Kline { open_time: 2 * day, close_time: 3 * day - 1, open: 100.0, high: 100.0, low: 90.0, close: 100.0, volume: 1000.0 },
+        Kline { open_time: 3 * day, close_time: 4 * day - 1, open: 100.0, high: 101.0, low: 99.0, close: 100.0, volume: 1000.0 },
+    ];
+    session.evaluate(&bars).unwrap();
+    let number = |name: &str| value(&session, name).number().unwrap();
+    assert_eq!(number("mru"), 200.0);
+    assert!((number("mrup") - 20.0).abs() < 1e-9);
+    assert_eq!(number("mdd"), 100.0);
+    assert!((number("mddp") - 10.0).abs() < 1e-9);
+}
+
+#[test]
+fn drawdown_and_run_up_follow_reversal_closed_equity_and_stop_exit_path() {
+    // Long 10 @ 100 closes on reversal @ 95 (closed equity = 9950 -> trough = 9950, peak stays 10000)
+    // and reverses into short 10 @ 95 on bar 2 where H=102, L=85, C=95 (path: 95 -> 102 -> 85 -> 95).
+    // At H=102: equity = 9950 - 70 = 9880 -> drawdown = 10000 - 9880 = 120 (1.2% of 10000).
+    // At L=85: equity = 9950 + 100 = 10050 -> runup = 10050 - 9950 = 100 (100/9950*100%).
+    let source = "//@version=6\n\
+        strategy(\"Rev\", initial_capital = 10000)\n\
+        if bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty = 10)\n\
+        if bar_index == 1\n    strategy.entry(\"S\", strategy.short, qty = 10)\n\
+        mru = strategy.max_runup\n\
+        mrup = strategy.max_runup_percent\n\
+        mdd = strategy.max_drawdown\n\
+        mddp = strategy.max_drawdown_percent\n";
+    let program = compiler::compile(source, Limits::default(), &NoLibraries);
+    assert!(program.is_valid(), "{:?}", program.diagnostics);
+    let mut session = Session::new(
+        program,
+        HashMap::new(),
+        Limits::default(),
+        None,
+        SymbolInfo::default(),
+        None,
+        None,
+    );
+    let day = 86_400_000_i64;
+    let bars = vec![
+        Kline { open_time: 0, close_time: day - 1, open: 100.0, high: 100.0, low: 100.0, close: 100.0, volume: 1000.0 },
+        Kline { open_time: day, close_time: 2 * day - 1, open: 100.0, high: 100.0, low: 100.0, close: 100.0, volume: 1000.0 },
+        Kline { open_time: 2 * day, close_time: 3 * day - 1, open: 95.0, high: 102.0, low: 85.0, close: 95.0, volume: 1000.0 },
+    ];
+    session.evaluate(&bars).unwrap();
+    let number = |name: &str| value(&session, name).number().unwrap();
+    assert_eq!(number("mdd"), 120.0);
+    assert!((number("mddp") - 1.2).abs() < 1e-9);
+    assert_eq!(number("mru"), 100.0);
+    assert!((number("mrup") - 100.0 / 9950.0 * 100.0).abs() < 1e-9);
 }
 
 #[test]
