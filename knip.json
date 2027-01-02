@@ -20,6 +20,7 @@
         "scripts/record-news-fixtures.mjs",
         "scripts/strict-index-fix.mjs",
         "scripts/sync-board-gallery.mjs",
+        "scripts/backtest-scoreboard.mjs",
         "happo.config.ts",
         "e2e/visual/*.visual.ts",
         "e2e/fixtures/extensions/build.mjs",
