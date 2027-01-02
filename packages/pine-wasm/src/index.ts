@@ -321,7 +321,7 @@ export type PineInspectResult =
   | { ok: true; stop: PineStop | null; requests: PineSeriesKey[] }
   | { ok: false; diagnostics?: PineDiagnostic[]; error?: string }
 
-export type PineVisual = {
+export type PineVisual = PineLogged & {
   profile?: PineProfile
   ok: true
   declaration: PineDeclaration
@@ -360,7 +360,25 @@ export type PineSeriesBar = readonly [...PineBar, closeTime: number]
 
 export type PineResult =
   | PineVisual
-  | { ok: false; diagnostics?: PineDiagnostic[]; error?: string; requests?: PineSeriesKey[] }
+  | ({ ok: false; diagnostics?: PineDiagnostic[]; error?: string; requests?: PineSeriesKey[] } & PineLogged)
+
+/** `log.info / warning / error` 写的一条。 */
+export type PineLog = {
+  level: 'info' | 'warning' | 'error'
+  /** K 线序号；request 里写的记在请求那一根开始处的图上 K 线。 */
+  bar: number
+  /** 源码行，从 1 起。 */
+  line?: number
+  /** 超过 4096 个字符的截断，以 `…` 结尾。 */
+  message: string
+}
+
+/** 没写过日志时两个字段都没有。运行时出错的结果带出错前写的。 */
+export type PineLogged = {
+  logs?: PineLog[]
+  /** 只留最近 10000 条，之前挤掉的条数。 */
+  logsDropped?: number
+}
 
 export type PineExit = {
   id: string
@@ -418,6 +436,8 @@ export type PineRun = {
   series?: readonly PineSeries[]
   /** 记每行的执行次数与耗时，结果带 profile。 */
   profile?: boolean
+  /** 交回 `log.*()` 写的消息，默认交；铺参数这类只看数字的跑法传 false。 */
+  logs?: boolean
 }
 
 /** 自带指标的源码（同步取，不用等 wasm）：id 就是文件名，跟 `bundled()` 的 id 一一对应（单测对过）。上游注释里的产品名换成了中性说法。 */
@@ -586,6 +606,7 @@ type Exports = {
     inspect: number,
     inspectLen: number,
     targetsStart: number,
+    logs: number,
   ) => number
 }
 
@@ -621,7 +642,7 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
   }
 
   const call = (
-    { source, bars, intervalMs, ticker, tick, inputs = {}, series = [], profile = false }: PineRun,
+    { source, bars, intervalMs, ticker, tick, inputs = {}, series = [], profile = false, logs = true }: PineRun,
     breakpoint?: PineBreakpoint,
     targetsStart = 0,
   ): unknown => {
@@ -661,6 +682,7 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
         inspectPointer,
         inspectBytes.length,
         targetsStart,
+        logs ? 1 : 0,
       )
       return take(result)
     } finally {

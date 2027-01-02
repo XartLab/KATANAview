@@ -3,6 +3,7 @@ import type {
   PineDeclaration,
   PineDiagnostic,
   PineInput,
+  PineLog,
   PineProfile,
   PineBreakpoint,
   PineStop,
@@ -380,8 +381,34 @@ export async function profilePine(
     : { ok: false, error: t`引擎没有交回性能数据` }
 }
 
+/**
+ * 在给定的 K 线上跑一遍脚本，交回 `log.*()` 写的消息（只留最近 10000 条，挤掉的条数是 dropped）。
+ * 运行时出错时带出错前写的。跟 profilePine 一样不取别的品种：unfed 为真时读别的品种的地方按缺数据算。
+ *
+ * @public 界面在另一个分支接（knip 在接上之前看不到调用方）。
+ */
+export async function logPine(
+  source: string,
+  ticker: string,
+  bars: readonly Bar[],
+  inputs: Record<string, number | boolean | string> = {},
+): Promise<
+  | { ok: true; logs: PineLog[]; dropped: number; unfed: boolean }
+  | { ok: false; error: string; logs: PineLog[]; dropped: number }
+> {
+  const overLimit = pineSourceLimitError(source)
+  if (overLimit) return { ok: false, error: overLimit, logs: [], dropped: 0 }
+  const outcome = await runPine({ ...scriptRequest(source, ticker, bars), inputs })
+  if (!outcome.ok) return { ...outcome, logs: [], dropped: 0 }
+  const { result } = outcome
+  const written = { logs: result.logs ?? [], dropped: result.logsDropped ?? 0 }
+  return result.ok
+    ? { ok: true, ...written, unfed: result.requests.length > 0 }
+    : { ok: false, error: resultError(result), ...written }
+}
+
 /** 同一段行情换一份脚本或参数再跑（拖参数时看的那一份）；脚本里的成本已经换好，不取别的品种。 */
 export async function rerunPine(script: PineScriptRun, bars: readonly Bar[]): Promise<PineStrategy | null> {
-  const outcome = await runPine({ ...script, bars: packBars(bars), ticker: '' })
+  const outcome = await runPine({ ...script, bars: packBars(bars), ticker: '', logs: false })
   return outcome.ok && outcome.result.ok ? (outcome.result.strategy ?? null) : null
 }

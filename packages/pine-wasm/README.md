@@ -68,6 +68,7 @@ plot（逐根的值与颜色，`offset` 不套：往后挪出最后一根的部�
 策略结果的 `intents` 只列最后一根收盘时新发或替换且未撤销的委托，包含收盘即成交的单。`pending` 仍列撮合后留下的全部挂单。
 `request.security` 本品种的高周期由引擎从 `bars` 合；其他品种的数据引擎不取：返回的 `requests` 列出要的（品种, 一根的秒数），宿主取了放进 `run` 的 `series` 再跑一遍。本品种的更细周期没有接。
 `inspect(request, { line, bar })` 在第 bar 根第 line 行执行前停下，交回那时的局部、全局、持久变量（`src/debug.rs`）。上游的 `DebugSession` 靠另开线程等人操作，wasm 没有线程，这里每次从头跑到断点；单步、监视表达式、条件断点的界面还没做。
+脚本里 `log.info / warning / error` 写的消息在结果的 `logs`（级别、第几根、源码行、正文；没写过不带这个字段），跟 TradingView 一样只留最近 10000 条，挤掉的条数在 `logsDropped`；运行时出错的结果带出错前写的。`request` 里写的记在请求那一根开始处的图上 K 线（上游不记图上序号）。`run` 传 `logs: false` 不记（铺参数用），`targets` 不记。
 `run` 传 `profile: true` 时多交回性能分析：跑了几根、总耗时、逐行的执行次数与耗时占比（上游的性能分析器）。
 `pine.bundled()` 给出自带的 20 个指标脚本（用到名字、说明）；`BUNDLED_SOURCES` 同步给出它们的源码（不用等 wasm，单测对过两边一致）。
 
