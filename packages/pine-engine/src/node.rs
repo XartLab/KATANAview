@@ -14,9 +14,16 @@ use napi::bindgen_prelude::{AsyncTask, Float64Array};
 use napi::{Env, Task};
 use napi_derive::napi;
 
+use std::time::Instant;
+
 use crate::cpu::{BacktestEngine, BacktestResult, ExecutionPath};
 use crate::cuda::runtime::{CudaRunConfig, probe_cuda_device, run_batch_auto};
-use crate::ir::{Bar, ParamBinding};
+use crate::ir::{Bar, ParamBinding, ParamValue, SourceField};
+use crate::walk_forward::{
+    GridRankConfig, MAX_GRID_COMBINATIONS, ObjectiveMetric, OosEvaluationMode, ParamAxis,
+    WalkForwardConfig, WalkForwardMode, run_walk_forward_with_compile_ms, sweep_grid_nd,
+};
+use katana_pine_wasm::pine::compiler::program::InputValue;
 
 /// 运行期 CUDA 设备探测结果（永不 panic）。
 #[napi(object)]
@@ -419,4 +426,346 @@ impl Task for SweepChunkTask {
     fn resolve(&mut self, _env: Env, output: Self::Output) -> napi::Result<Self::JsValue> {
         Ok(output)
     }
+}
+
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct JsParamAxis {
+    id: String,
+    values: Vec<serde_json::Value>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct JsGridConfig {
+    axes: Vec<JsParamAxis>,
+    #[serde(default)]
+    objective: Option<String>,
+    #[serde(default)]
+    min_trades: Option<usize>,
+    #[serde(default)]
+    max_drawdown_percent: Option<f64>,
+    #[serde(default)]
+    top_k: Option<usize>,
+    #[serde(default)]
+    verify_top_upstream: Option<bool>,
+    #[serde(default)]
+    use_cuda: Option<bool>,
+    #[serde(default)]
+    include_all_cells: Option<bool>,
+    #[serde(default)]
+    max_combinations: Option<usize>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct JsWalkForwardConfig {
+    axes: Vec<JsParamAxis>,
+    #[serde(default)]
+    mode: Option<String>,
+    #[serde(default)]
+    oos_mode: Option<String>,
+    train_bars: usize,
+    test_bars: usize,
+    #[serde(default)]
+    step_bars: Option<usize>,
+    #[serde(default)]
+    purge_bars: Option<usize>,
+    #[serde(default)]
+    max_folds: Option<usize>,
+    #[serde(default)]
+    objective: Option<String>,
+    #[serde(default)]
+    min_trades: Option<usize>,
+    #[serde(default)]
+    max_drawdown_percent: Option<f64>,
+    #[serde(default)]
+    top_k: Option<usize>,
+    #[serde(default)]
+    verify_top_upstream: Option<bool>,
+    #[serde(default)]
+    use_cuda: Option<bool>,
+    #[serde(default)]
+    max_combinations: Option<usize>,
+}
+
+fn coerce_axes_for_engine(
+    engine: &BacktestEngine,
+    js_axes: &[JsParamAxis],
+) -> napi::Result<Vec<ParamAxis>> {
+    let mut axes = Vec::with_capacity(js_axes.len());
+    for axis in js_axes {
+        let mut values = Vec::with_capacity(axis.values.len());
+        for raw in &axis.values {
+            // 复用上游 input_overrides 规则进行强类型收敛，确保与 pine-wasm 完全一致。
+            let mut obj = serde_json::Map::new();
+            obj.insert(axis.id.clone(), raw.clone());
+            let map = katana_pine_wasm::output::input_overrides(
+                &engine.compiled,
+                &serde_json::Value::Object(obj),
+            );
+            let pv = if let Some(val) = map.get(&axis.id) {
+                match val {
+                    InputValue::Int(n) => ParamValue::Int(*n),
+                    InputValue::Float(f) => ParamValue::Float(*f),
+                    InputValue::Bool(b) => ParamValue::Bool(*b),
+                    InputValue::String(s) => ParamValue::String(s.clone()),
+                    InputValue::Source(s) => SourceField::from_name(s)
+                        .map(ParamValue::Source)
+                        .ok_or_else(|| {
+                            napi::Error::new(
+                                napi::Status::InvalidArg,
+                                format!("unsupported source value `{s}` on axis `{}`", axis.id),
+                            )
+                        })?,
+                    InputValue::Color(_) => {
+                        return Err(napi::Error::new(
+                            napi::Status::InvalidArg,
+                            format!("color input `{}` is not supported as a sweep axis", axis.id),
+                        ));
+                    }
+                }
+            } else {
+                // 未在 input_schema 中声明或类型需按 JSON 原始值回退推断
+                match raw {
+                    serde_json::Value::Bool(b) => ParamValue::Bool(*b),
+                    serde_json::Value::Number(n) => {
+                        if let Some(i) = n.as_i64() {
+                            ParamValue::Int(i)
+                        } else if let Some(f) = n.as_f64() {
+                            ParamValue::Float(f)
+                        } else {
+                            return Err(napi::Error::new(
+                                napi::Status::InvalidArg,
+                                format!("non-finite number on axis `{}`", axis.id),
+                            ));
+                        }
+                    }
+                    serde_json::Value::String(s) => ParamValue::String(s.clone()),
+                    _ => {
+                        return Err(napi::Error::new(
+                            napi::Status::InvalidArg,
+                            format!("unsupported value on axis `{}`", axis.id),
+                        ));
+                    }
+                }
+            };
+            values.push(pv);
+        }
+        axes.push(ParamAxis {
+            id: axis.id.clone(),
+            values,
+        });
+    }
+    Ok(axes)
+}
+
+fn parse_objective(raw: Option<&str>) -> napi::Result<ObjectiveMetric> {
+    match raw {
+        None => Ok(ObjectiveMetric::NetProfit),
+        Some(s) => ObjectiveMetric::parse_str(s).ok_or_else(|| {
+            napi::Error::new(
+                napi::Status::InvalidArg,
+                format!("unknown objective metric: {s}"),
+            )
+        }),
+    }
+}
+
+pub struct GridNdTask {
+    bars: Vec<Bar>,
+    mintick: Option<f64>,
+    source: String,
+    config_json: String,
+    cancel: Arc<AtomicBool>,
+}
+
+impl Task for GridNdTask {
+    type Output = String;
+    type JsValue = String;
+
+    fn compute(&mut self) -> napi::Result<Self::Output> {
+        let js_cfg: JsGridConfig = serde_json::from_str(&self.config_json).map_err(|e| {
+            napi::Error::new(napi::Status::InvalidArg, format!("invalid grid config: {e}"))
+        })?;
+        let engine = BacktestEngine::compile(&self.source).map_err(|e| {
+            napi::Error::new(napi::Status::GenericFailure, format!("script_error: {e}"))
+        })?;
+        let axes = coerce_axes_for_engine(&engine, &js_cfg.axes)?;
+        let rank_cfg = GridRankConfig {
+            objective: parse_objective(js_cfg.objective.as_deref())?,
+            min_trades: js_cfg.min_trades.unwrap_or(1),
+            max_drawdown_percent: js_cfg.max_drawdown_percent,
+            top_k: js_cfg.top_k.unwrap_or(10).max(1),
+            verify_top_upstream: js_cfg.verify_top_upstream.unwrap_or(true),
+            use_cuda: js_cfg.use_cuda.unwrap_or(true),
+            include_all_cells: js_cfg.include_all_cells.unwrap_or(false),
+            max_combinations: js_cfg
+                .max_combinations
+                .unwrap_or(MAX_GRID_COMBINATIONS)
+                .min(MAX_GRID_COMBINATIONS),
+            cuda_config: CudaRunConfig::default(),
+        };
+        let report = sweep_grid_nd(
+            &engine,
+            &self.bars,
+            self.mintick,
+            &axes,
+            &rank_cfg,
+            &self.cancel,
+        )
+        .map_err(|e| napi::Error::new(napi::Status::InvalidArg, e.to_string()))?;
+
+        serde_json::to_string(&report)
+            .map_err(|e| napi::Error::new(napi::Status::GenericFailure, e.to_string()))
+    }
+
+    fn resolve(&mut self, _env: Env, output: Self::Output) -> napi::Result<Self::JsValue> {
+        Ok(output)
+    }
+}
+
+/// 在 libuv 线程池异步运行任意 3+ 维参数笛卡尔积网格扫描并返回 JSON 报告。
+#[napi]
+pub fn run_pine_grid_nd(
+    bars: Float64Array,
+    interval_ms: f64,
+    tick: f64,
+    source: String,
+    config_json: String,
+    cancel: Option<&NativeCancelToken>,
+) -> napi::Result<AsyncTask<GridNdTask>> {
+    let unpacked = unpack_bars(bars.as_ref(), interval_ms)?;
+    let mintick = if tick.is_finite() && tick > 0.0 {
+        Some(tick)
+    } else {
+        None
+    };
+    let cancel_flag = cancel
+        .map(|c| Arc::clone(&c.cancelled))
+        .unwrap_or_else(|| Arc::new(AtomicBool::new(false)));
+    Ok(AsyncTask::new(GridNdTask {
+        bars: unpacked,
+        mintick,
+        source,
+        config_json,
+        cancel: cancel_flag,
+    }))
+}
+
+pub struct WalkForwardTask {
+    bars: Vec<Bar>,
+    mintick: Option<f64>,
+    source: String,
+    config_json: String,
+    cancel: Arc<AtomicBool>,
+}
+
+impl Task for WalkForwardTask {
+    type Output = String;
+    type JsValue = String;
+
+    fn compute(&mut self) -> napi::Result<Self::Output> {
+        let js_cfg: JsWalkForwardConfig =
+            serde_json::from_str(&self.config_json).map_err(|e| {
+                napi::Error::new(
+                    napi::Status::InvalidArg,
+                    format!("invalid walk-forward config: {e}"),
+                )
+            })?;
+        let t_compile = Instant::now();
+        let engine = BacktestEngine::compile(&self.source).map_err(|e| {
+            napi::Error::new(napi::Status::GenericFailure, format!("script_error: {e}"))
+        })?;
+        let compile_ms = t_compile.elapsed().as_secs_f64() * 1000.0;
+
+        let axes = coerce_axes_for_engine(&engine, &js_cfg.axes)?;
+        let mode = match js_cfg.mode.as_deref() {
+            None => WalkForwardMode::Rolling,
+            Some(s) => WalkForwardMode::parse_str(s).ok_or_else(|| {
+                napi::Error::new(
+                    napi::Status::InvalidArg,
+                    format!("unknown walk-forward mode: {s}"),
+                )
+            })?,
+        };
+        let oos_mode = match js_cfg.oos_mode.as_deref() {
+            None => OosEvaluationMode::Standalone,
+            Some(s) => OosEvaluationMode::parse_str(s).ok_or_else(|| {
+                napi::Error::new(
+                    napi::Status::InvalidArg,
+                    format!("unknown oos mode: {s}"),
+                )
+            })?,
+        };
+        let wf_cfg = WalkForwardConfig {
+            mode,
+            oos_mode,
+            train_bars: js_cfg.train_bars,
+            test_bars: js_cfg.test_bars,
+            step_bars: js_cfg.step_bars,
+            purge_bars: js_cfg.purge_bars.unwrap_or(0),
+            max_folds: js_cfg.max_folds,
+            rank: GridRankConfig {
+                objective: parse_objective(js_cfg.objective.as_deref())?,
+                min_trades: js_cfg.min_trades.unwrap_or(1),
+                max_drawdown_percent: js_cfg.max_drawdown_percent,
+                top_k: js_cfg.top_k.unwrap_or(5).max(1),
+                verify_top_upstream: js_cfg.verify_top_upstream.unwrap_or(true),
+                use_cuda: js_cfg.use_cuda.unwrap_or(true),
+                include_all_cells: false,
+                max_combinations: js_cfg
+                    .max_combinations
+                    .unwrap_or(MAX_GRID_COMBINATIONS)
+                    .min(MAX_GRID_COMBINATIONS),
+                cuda_config: CudaRunConfig::default(),
+            },
+        };
+        let report = run_walk_forward_with_compile_ms(
+            &engine,
+            &self.bars,
+            self.mintick,
+            &axes,
+            &wf_cfg,
+            &self.cancel,
+            compile_ms,
+        )
+        .map_err(|e| napi::Error::new(napi::Status::InvalidArg, e.to_string()))?;
+
+        serde_json::to_string(&report)
+            .map_err(|e| napi::Error::new(napi::Status::GenericFailure, e.to_string()))
+    }
+
+    fn resolve(&mut self, _env: Env, output: Self::Output) -> napi::Result<Self::JsValue> {
+        Ok(output)
+    }
+}
+
+/// 在 libuv 线程池异步运行单遍多折滚动/锚定 Walk-Forward 样本外验证并返回 JSON 报告。
+#[napi]
+pub fn run_pine_walk_forward(
+    bars: Float64Array,
+    interval_ms: f64,
+    tick: f64,
+    source: String,
+    config_json: String,
+    cancel: Option<&NativeCancelToken>,
+) -> napi::Result<AsyncTask<WalkForwardTask>> {
+    let unpacked = unpack_bars(bars.as_ref(), interval_ms)?;
+    let mintick = if tick.is_finite() && tick > 0.0 {
+        Some(tick)
+    } else {
+        None
+    };
+    let cancel_flag = cancel
+        .map(|c| Arc::clone(&c.cancelled))
+        .unwrap_or_else(|| Arc::new(AtomicBool::new(false)));
+    Ok(AsyncTask::new(WalkForwardTask {
+        bars: unpacked,
+        mintick,
+        source,
+        config_json,
+        cancel: cancel_flag,
+    }))
 }

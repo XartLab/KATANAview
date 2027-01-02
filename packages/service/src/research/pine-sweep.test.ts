@@ -51,6 +51,12 @@ describe('runPineSweep', () => {
           cancelled,
         }),
       }),
+      runGridNd: async () => {
+        throw new Error('unused in sweep test')
+      },
+      runWalkForward: async () => {
+        throw new Error('unused in sweep test')
+      },
     }
 
     const controller = new AbortController()

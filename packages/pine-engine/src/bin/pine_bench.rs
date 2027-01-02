@@ -17,7 +17,12 @@ use katana_pine_engine::cuda::{
     ArbiterConfig, CudaExecutionReport, CudaRunConfig, PtxCache, emit_cuda_kernel,
     probe_cuda_device, run_batch_auto, run_batch_cuda_strict,
 };
-use katana_pine_engine::{BacktestEngine, BacktestResult, Bar, ParamBinding, ParamValue};
+use std::sync::atomic::AtomicBool;
+use katana_pine_engine::{
+    BacktestEngine, BacktestResult, Bar, GridRankConfig, ObjectiveMetric, OosEvaluationMode,
+    ParamAxis, ParamBinding, ParamValue, WalkForwardConfig, WalkForwardMode,
+    run_walk_forward_with_compile_ms, sweep_grid_nd,
+};
 use serde::Serialize;
 
 const DUAL_MA_SCRIPT: &str = r#"//@version=6
@@ -44,11 +49,29 @@ if ta.crossunder(f, s)
     strategy.close("L")
 "#;
 
+
+const GRID_3D_SCRIPT: &str = r#"//@version=6
+strategy("3D Trend & Stop Bench", initial_capital=10000, default_qty_type=strategy.percent_of_equity, default_qty_value=10, commission_type=strategy.commission.percent, commission_value=0.05)
+fast = input.int(9, "Fast")
+slow = input.int(21, "Slow")
+stop_pct = input.float(2.0, "Stop %")
+f = ta.ema(close, fast)
+s = ta.sma(close, slow)
+if ta.crossover(f, s)
+    strategy.entry("L", strategy.long)
+    strategy.exit("XL", "L", stop=close * (1.0 - stop_pct / 100.0))
+if ta.crossunder(f, s)
+    strategy.entry("S", strategy.short)
+    strategy.exit("XS", "S", stop=close * (1.0 + stop_pct / 100.0))
+"#;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Scenario {
     DualMa,
     Stress,
     TvAll,
+    Grid3d,
+    WalkForward,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -69,6 +92,12 @@ struct CliArgs {
     dump_cu: Option<PathBuf>,
     json: bool,
     skip_cpu_baseline: bool,
+    train_bars: usize,
+    test_bars: usize,
+    step_bars: Option<usize>,
+    purge_bars: usize,
+    wf_mode: WalkForwardMode,
+    oos_mode: OosEvaluationMode,
 }
 
 fn parse_args() -> CliArgs {
@@ -83,6 +112,12 @@ fn parse_args() -> CliArgs {
         dump_cu: None,
         json: false,
         skip_cpu_baseline: false,
+        train_bars: 1500,
+        test_bars: 500,
+        step_bars: None,
+        purge_bars: 0,
+        wf_mode: WalkForwardMode::Rolling,
+        oos_mode: OosEvaluationMode::Standalone,
     };
 
     let raw: Vec<String> = std::env::args().skip(1).collect();
@@ -96,6 +131,8 @@ fn parse_args() -> CliArgs {
                     "dual-ma" => Scenario::DualMa,
                     "stress" => Scenario::Stress,
                     "tv-all" => Scenario::TvAll,
+                    "grid-3d" => Scenario::Grid3d,
+                    "walk-forward" => Scenario::WalkForward,
                     other => panic!("unknown --scenario: {other}"),
                 };
             }
@@ -158,6 +195,32 @@ fn parse_args() -> CliArgs {
             "--skip-cpu-baseline" => {
                 args.skip_cpu_baseline = true;
             }
+            "--train" => {
+                i += 1;
+                args.train_bars = raw.get(i).expect("--train requires usize").parse().expect("invalid --train");
+            }
+            "--test" => {
+                i += 1;
+                args.test_bars = raw.get(i).expect("--test requires usize").parse().expect("invalid --test");
+            }
+            "--step" => {
+                i += 1;
+                args.step_bars = Some(raw.get(i).expect("--step requires usize").parse().expect("invalid --step"));
+            }
+            "--purge" => {
+                i += 1;
+                args.purge_bars = raw.get(i).expect("--purge requires usize").parse().expect("invalid --purge");
+            }
+            "--wf-mode" => {
+                i += 1;
+                let v = raw.get(i).expect("--wf-mode requires rolling|anchored");
+                args.wf_mode = WalkForwardMode::parse_str(v).expect("invalid --wf-mode");
+            }
+            "--oos-mode" => {
+                i += 1;
+                let v = raw.get(i).expect("--oos-mode requires standalone|continuous");
+                args.oos_mode = OosEvaluationMode::parse_str(v).expect("invalid --oos-mode");
+            }
             "--json" => {
                 args.json = true;
             }
@@ -165,7 +228,7 @@ fn parse_args() -> CliArgs {
                 println!(
                     "pine-bench — Pine Script v6 Rust CPU / CUDA 批量回测基准工具\n\
                      选项:\n\
-                       --scenario dual-ma|stress|tv-all   场景（默认 dual-ma）\n\
+                       --scenario dual-ma|stress|tv-all|grid-3d|walk-forward   场景（默认 dual-ma）\n\
                        --backend  auto|cuda|cpu           执行后端（默认 auto）\n\
                        --bars     <N>                     K 线根数（默认 4320）\n\
                        --params   <M>                     参数组数（默认 729）\n\
@@ -542,11 +605,166 @@ fn run_tv_all(args: &CliArgs) {
     }
 }
 
+
+fn build_3d_axes(target_params: usize) -> Vec<ParamAxis> {
+    let side = ((target_params as f64).cbrt().round() as usize).max(3);
+    let fast_vals: Vec<ParamValue> = (0..side).map(|k| ParamValue::Int(4 + (k as i64) * 2)).collect();
+    let slow_vals: Vec<ParamValue> = (0..side).map(|k| ParamValue::Int(14 + (k as i64) * 4)).collect();
+    let stop_vals: Vec<ParamValue> = (0..side).map(|k| ParamValue::Float(0.5 + (k as f64) * 0.5)).collect();
+    vec![
+        ParamAxis { id: "fast".to_owned(), values: fast_vals },
+        ParamAxis { id: "slow".to_owned(), values: slow_vals },
+        ParamAxis { id: "stop_pct".to_owned(), values: stop_vals },
+    ]
+}
+
+fn run_grid_3d_scenario(args: &CliArgs) {
+    let bars = generate_bars(args.bars);
+    let axes = build_3d_axes(args.params);
+    let engine = BacktestEngine::compile(GRID_3D_SCRIPT).expect("compile 3D strategy");
+    let cancel = AtomicBool::new(false);
+    let cfg = GridRankConfig {
+        objective: ObjectiveMetric::NetProfit,
+        min_trades: 1,
+        top_k: 5,
+        verify_top_upstream: true,
+        use_cuda: args.backend != BackendMode::Cpu,
+        cuda_config: CudaRunConfig {
+            vram_safety_ratio: args.vram_ratio,
+            enable_arbiter: args.enable_arbiter,
+            cpu_threads: args.threads,
+            ..CudaRunConfig::default()
+        },
+        ..GridRankConfig::default()
+    };
+    let report = sweep_grid_nd(&engine, &bars, Some(0.01), &axes, &cfg, &cancel)
+        .expect("run 3D grid sweep");
+    if args.json {
+        println!("{}", serde_json::to_string_pretty(&report).unwrap());
+        return;
+    }
+    println!(
+        "=== pine-bench: grid-3d ({} bars × {} combos = {:?}) ===",
+        bars.len(),
+        report.total_combinations,
+        report.axis_sizes
+    );
+    println!(
+        "后端={} device={:?} 合格组合={}/{} 耗时={:.2} ms",
+        report.backend,
+        report.device_name,
+        report.qualified_combinations,
+        report.total_combinations,
+        report.elapsed_ms
+    );
+    if let Some(best) = report.top.first() {
+        println!(
+            "最优参数 (上游复核={}): {:?} -> net={:.2}, ret={:.2}%, trades={}, dd={:.2}%",
+            best.metrics.verified_upstream,
+            best.params,
+            best.metrics.net_profit,
+            best.metrics.return_percent,
+            best.metrics.closed_trades_count,
+            best.metrics.max_drawdown_percent
+        );
+    }
+}
+
+fn run_walk_forward_scenario(args: &CliArgs) {
+    let bars = generate_bars(args.bars);
+    let axes = build_3d_axes(args.params);
+    let t_compile = Instant::now();
+    let engine = BacktestEngine::compile(GRID_3D_SCRIPT).expect("compile walk-forward strategy");
+    let compile_ms = t_compile.elapsed().as_secs_f64() * 1000.0;
+    let cancel = AtomicBool::new(false);
+    let wf_cfg = WalkForwardConfig {
+        mode: args.wf_mode,
+        oos_mode: args.oos_mode,
+        train_bars: args.train_bars,
+        test_bars: args.test_bars,
+        step_bars: args.step_bars,
+        purge_bars: args.purge_bars,
+        max_folds: None,
+        rank: GridRankConfig {
+            objective: ObjectiveMetric::NetProfit,
+            min_trades: 1,
+            top_k: 3,
+            verify_top_upstream: true,
+            use_cuda: args.backend != BackendMode::Cpu,
+            cuda_config: CudaRunConfig {
+                vram_safety_ratio: args.vram_ratio,
+                enable_arbiter: args.enable_arbiter,
+                cpu_threads: args.threads,
+                ..CudaRunConfig::default()
+            },
+            ..GridRankConfig::default()
+        },
+    };
+    let report = run_walk_forward_with_compile_ms(
+        &engine,
+        &bars,
+        Some(0.01),
+        &axes,
+        &wf_cfg,
+        &cancel,
+        compile_ms,
+    )
+    .expect("run walk-forward");
+    if args.json {
+        println!("{}", serde_json::to_string_pretty(&report).unwrap());
+        return;
+    }
+    println!(
+        "=== pine-bench: walk-forward ({:?}/{:?}, {} bars, {} folds × {} combos) ===",
+        report.mode,
+        report.oos_mode,
+        bars.len(),
+        report.total_folds,
+        report.total_combinations
+    );
+    println!(
+        "后端={} device={:?} compile={:.2} ms is_total={:.2} ms oos_total={:.2} ms total={:.2} ms",
+        report.backend,
+        report.device_name,
+        report.compile_ms,
+        report.total_is_ms,
+        report.total_oos_ms,
+        report.total_ms
+    );
+    println!(
+        "拼接 OOS: net={:.2}, ret={:.2}%, max_dd={:.2}%, trades={}, 盈利折={}/{}, WFE={:?}",
+        report.stitched_oos_net_profit,
+        report.stitched_oos_return_percent,
+        report.stitched_oos_max_drawdown_percent,
+        report.stitched_oos_trades,
+        report.profitable_folds,
+        report.total_folds,
+        report.walk_forward_efficiency
+    );
+    for f in &report.folds {
+        println!(
+            "  fold {:>2}: train=[{}..{}) test=[{}..{}) IS={:>7.2}% ({}t) OOS={:>7.2}% ({}t) is_ms={:.1}",
+            f.bounds.fold_index,
+            f.bounds.train_start,
+            f.bounds.train_end,
+            f.bounds.test_start,
+            f.bounds.test_end,
+            f.is_metrics.return_percent,
+            f.is_metrics.closed_trades_count,
+            f.oos_metrics.return_percent,
+            f.oos_metrics.closed_trades_count,
+            f.is_elapsed_ms
+        );
+    }
+}
+
 fn main() {
     let args = parse_args();
     match args.scenario {
         Scenario::DualMa => run_grid_scenario(&args, "dual-ma", DUAL_MA_SCRIPT),
         Scenario::Stress => run_grid_scenario(&args, "stress", STRESS_SCRIPT),
         Scenario::TvAll => run_tv_all(&args),
+        Scenario::Grid3d => run_grid_3d_scenario(&args),
+        Scenario::WalkForward => run_walk_forward_scenario(&args),
     }
 }

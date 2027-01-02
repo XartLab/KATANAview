@@ -46,6 +46,20 @@ import {
   type PineSweepJobIn,
   type PineSweepRequest,
 } from './pine-sweep.ts'
+import type {
+  PineObjectiveMetric,
+  PineOosEvaluationMode,
+  PineParamAxis,
+  PineWalkForwardMode,
+} from '@katanaview/pine-engine'
+import {
+  MAX_PINE_WF_AXES,
+  MAX_PINE_WF_AXIS_VALUES,
+  runPineGridService,
+  runPineWalkForwardService,
+  type PineGridServiceRequest,
+  type PineWalkForwardServiceRequest,
+} from './pine-walk-forward.ts'
 import { loaderFor, resolveUniverse, type UniverseRequest } from './universe.ts'
 
 export const RESEARCH_PATH = '/research'
@@ -429,6 +443,108 @@ function readPineSweep(body: Record<string, unknown>): PineSweepRequest | null {
   }
 }
 
+
+const PINE_OBJECTIVES = new Set<PineObjectiveMetric>([
+  'net_profit',
+  'return_percent',
+  'profit_factor',
+  'net_to_closed_drawdown',
+  'return_to_max_drawdown',
+])
+
+function readPineAxes(raw: unknown): PineParamAxis[] | null {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_PINE_WF_AXES) return null
+  const axes: PineParamAxis[] = []
+  const seen = new Set<string>()
+  for (const item of raw) {
+    if (!isRecord(item) || typeof item.id !== 'string' || item.id.trim().length === 0) return null
+    if (seen.has(item.id)) return null
+    seen.add(item.id)
+    const { values } = item
+    if (!Array.isArray(values) || values.length === 0 || values.length > MAX_PINE_WF_AXIS_VALUES) return null
+    const clean: (number | boolean | string)[] = []
+    for (const v of values) {
+      if (typeof v === 'boolean' || typeof v === 'string' || isFiniteNumber(v)) {
+        clean.push(v)
+      } else {
+        return null
+      }
+    }
+    axes.push({ id: item.id, values: clean })
+  }
+  return axes
+}
+
+function readPineGrid(body: Record<string, unknown>): PineGridServiceRequest | null {
+  const { bars, intervalMs, tick, source, axes } = body
+  if (!Array.isArray(bars) || bars.length === 0 || bars.length % 6 !== 0 || bars.length / 6 > MAX_PINE_SWEEP_BARS)
+    return null
+  if (!bars.every(isFiniteNumber)) return null
+  if (!isFiniteNumber(intervalMs) || intervalMs < 0) return null
+  if (!isFiniteNumber(tick) || tick < 0) return null
+  if (typeof source !== 'string' || source.length === 0 || source.length > MAX_PINE_SWEEP_SOURCE_CHARS) return null
+  const parsedAxes = readPineAxes(axes)
+  if (!parsedAxes) return null
+  const { objective, minTrades, maxDrawdownPercent, topK, verifyTopUpstream, useCuda, includeAllCells } = body
+  if (
+    objective !== undefined &&
+    (typeof objective !== 'string' || !PINE_OBJECTIVES.has(objective as PineObjectiveMetric))
+  )
+    return null
+  if (minTrades !== undefined && (!Number.isInteger(minTrades) || (minTrades as number) < 0)) return null
+  if (maxDrawdownPercent !== undefined && (!isFiniteNumber(maxDrawdownPercent) || maxDrawdownPercent <= 0)) return null
+  if (topK !== undefined && (!Number.isInteger(topK) || (topK as number) < 1 || (topK as number) > 1000)) return null
+  if (verifyTopUpstream !== undefined && typeof verifyTopUpstream !== 'boolean') return null
+  if (useCuda !== undefined && typeof useCuda !== 'boolean') return null
+  if (includeAllCells !== undefined && typeof includeAllCells !== 'boolean') return null
+  return {
+    bars: Float64Array.from(bars as number[]),
+    intervalMs,
+    tick,
+    source,
+    options: {
+      axes: parsedAxes,
+      ...(objective === undefined ? {} : { objective: objective as PineObjectiveMetric }),
+      ...(minTrades === undefined ? {} : { minTrades: minTrades as number }),
+      ...(maxDrawdownPercent === undefined ? {} : { maxDrawdownPercent }),
+      ...(topK === undefined ? {} : { topK: topK as number }),
+      ...(verifyTopUpstream === undefined ? {} : { verifyTopUpstream }),
+      ...(useCuda === undefined ? {} : { useCuda }),
+      ...(includeAllCells === undefined ? {} : { includeAllCells }),
+    },
+  }
+}
+
+function readPineWalkForward(body: Record<string, unknown>): PineWalkForwardServiceRequest | null {
+  const base = readPineGrid(body)
+  if (!base) return null
+  const { mode, oosMode, trainBars, testBars, stepBars, purgeBars, maxFolds } = body
+  if (mode !== undefined && mode !== 'rolling' && mode !== 'anchored') return null
+  if (oosMode !== undefined && oosMode !== 'standalone' && oosMode !== 'continuous_from_train') return null
+  if (!Number.isInteger(trainBars) || (trainBars as number) < 1) return null
+  if (!Number.isInteger(testBars) || (testBars as number) < 1) return null
+  if (stepBars !== undefined && (!Number.isInteger(stepBars) || (stepBars as number) < 1)) return null
+  if (purgeBars !== undefined && (!Number.isInteger(purgeBars) || (purgeBars as number) < 0)) return null
+  if (maxFolds !== undefined && (!Number.isInteger(maxFolds) || (maxFolds as number) < 1 || (maxFolds as number) > 500))
+    return null
+  return {
+    bars: base.bars,
+    intervalMs: base.intervalMs,
+    tick: base.tick,
+    source: base.source,
+    options: {
+      ...base.options,
+      trainBars: trainBars as number,
+      testBars: testBars as number,
+      ...(mode === undefined ? {} : { mode: mode as PineWalkForwardMode }),
+      ...(oosMode === undefined ? {} : { oosMode: oosMode as PineOosEvaluationMode }),
+      ...(stepBars === undefined ? {} : { stepBars: stepBars as number }),
+      ...(purgeBars === undefined ? {} : { purgeBars: purgeBars as number }),
+      ...(maxFolds === undefined ? {} : { maxFolds: maxFolds as number }),
+    },
+  }
+}
+
 /** 页面取消（或关了页面）连接就断了：响应还没写完就断时中止。 */
 function abortOnDisconnect(response: ServerResponse): AbortSignal {
   const aborted = new AbortController()
@@ -486,6 +602,54 @@ export async function routeResearch(
       if (started && !aborted.aborted) line({ type: 'done' })
       if (!response.writableEnded) response.end()
       return true
+    } catch (error) {
+      if (error instanceof BodyError) return reply(error.reply.status, error.reply.body)
+      throw error
+    }
+  }
+  if (pathname === `${RESEARCH_PATH}/pine-grid`) {
+    if (request.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
+    try {
+      const body = await readJson(request, MAX_PINE_SWEEP_REQUEST)
+      if (!isRecord(body)) return reply(400, { error: 'invalid' })
+      const grid = readPineGrid(body)
+      if (!grid) return reply(400, { error: 'invalid', field: 'pineGrid' })
+      const aborted = abortOnDisconnect(response)
+      const outcome = await runPineGridService(grid, aborted)
+      if (!outcome.ok) {
+        if (outcome.reason === 'unavailable') return reply(503, { error: 'no_native_engine' })
+        if (outcome.reason === 'aborted') {
+          if (!response.writableEnded) response.end()
+          return true
+        }
+        if (outcome.reason === 'script') return reply(422, { error: 'script', message: outcome.message })
+        return reply(400, { error: 'invalid', message: outcome.message })
+      }
+      return reply(200, outcome.report)
+    } catch (error) {
+      if (error instanceof BodyError) return reply(error.reply.status, error.reply.body)
+      throw error
+    }
+  }
+  if (pathname === `${RESEARCH_PATH}/pine-walk-forward`) {
+    if (request.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
+    try {
+      const body = await readJson(request, MAX_PINE_SWEEP_REQUEST)
+      if (!isRecord(body)) return reply(400, { error: 'invalid' })
+      const wf = readPineWalkForward(body)
+      if (!wf) return reply(400, { error: 'invalid', field: 'pineWalkForward' })
+      const aborted = abortOnDisconnect(response)
+      const outcome = await runPineWalkForwardService(wf, aborted)
+      if (!outcome.ok) {
+        if (outcome.reason === 'unavailable') return reply(503, { error: 'no_native_engine' })
+        if (outcome.reason === 'aborted') {
+          if (!response.writableEnded) response.end()
+          return true
+        }
+        if (outcome.reason === 'script') return reply(422, { error: 'script', message: outcome.message })
+        return reply(400, { error: 'invalid', message: outcome.message })
+      }
+      return reply(200, outcome.report)
     } catch (error) {
       if (error instanceof BodyError) return reply(error.reply.status, error.reply.body)
       throw error

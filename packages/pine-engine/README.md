@@ -78,3 +78,18 @@ pnpm --filter @katanaview/pine-engine build:native:cpu
 
 - **本机服务流式接口**：`POST /research/pine-sweep`（`application/x-ndjson`），接收平铺 K 线、去重后的 Pine 源码表与作业列表，按前端请求的 `order` 分块异步计算并推送 `{ type: 'start' | 'cell' | 'done' }`，连接断开即刻触发 Rust 协作式取消令牌。
 - **前端透明替换**：仅在 `src/analysis/pine/sweep.ts` 背后优先接入本机服务；未连本机服务、未构建原生模块（HTTP 503）或半路断连时，自动对未送达单元无缝回退至浏览器 Pine WASM Worker 池（`CUDA → 原生多线程 Rust CPU → 浏览器 WASM`）。
+
+## 阶段 D：3+ 参数高维网格与单遍滚动/锚定 Walk-Forward 验证
+
+- Rust 模块：`src/walk_forward.rs`（`expand_cartesian_grid`、`sweep_grid_nd`、`generate_folds`、`run_walk_forward`）。
+- N-API 导出：`runGridNd(...)`、`runWalkForward(...)`（libuv 线程池异步运行，支持协作取消）。
+- 本机服务接口：
+  - `POST /research/pine-grid`：任意 3–16 维参数笛卡尔积批量寻优与 Top-K 上游 `Session` 复核。
+  - `POST /research/pine-walk-forward`：一次编译、全折复用 PTX 缓存的滚动（`rolling`）与锚定（`anchored`）样本外验证，支持独立 OOS（`standalone`）与预热连续 OOS（`continuous_from_train`），输出逐折 IS/OOS 指标、拼接 OOS 收益率与最大回撤、Pardo WFE 与参数稳定性。
+- Windows（RTX 4070 Ti）真机 CLI 基准：
+  ```powershell
+  # 3 参数网格（4320 根 × 1000 组 = 10×10×10）
+  cargo run --release --features cuda --manifest-path packages/pine-engine/Cargo.toml --bin pine-bench -- --scenario grid-3d --bars 4320 --params 1000
+  # 3 参数滚动验证（4320 根，训练 1500 根，验证 500 根，每折 729 组 = 9×9×9）
+  cargo run --release --features cuda --manifest-path packages/pine-engine/Cargo.toml --bin pine-bench -- --scenario walk-forward --bars 4320 --params 729 --train 1500 --test 500 --wf-mode rolling
+  ```
