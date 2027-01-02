@@ -21,6 +21,11 @@ test('历史版本、日志、标签、起点、复制给 AI', async ({ page, ri
   test.setTimeout(120_000)
   await openApp(page)
   await newFromTemplate(page, '量化研究')
+  // 没显卡的机器画参数地形要占满处理器，这条用不到它。
+  await page
+    .getByRole('region', { name: /^参数地图/ })
+    .getByRole('button', { name: '关闭', exact: true })
+    .click()
   const report = page.getByRole('region', { name: /^图表脚本回测/ })
   const net = report.locator('.kc-recap-head [data-field="net"]')
   const editor = page.getByRole('textbox', { name: 'Pine 脚本' })

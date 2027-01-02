@@ -17917,6 +17917,11 @@ msgstr "lots"
 msgid "手写了一条明日验证（判 {target}）"
 msgstr "Added a manual next-day check (evaluates {target})"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-instance.ts
+msgid "service.paper.manualReduction"
+msgstr ""
+
 #: src/analysis/adapters/MinuteReplayView.tsx
 msgid "手填"
 msgstr "Enter codes"
@@ -19390,6 +19395,11 @@ msgstr "Undo layout"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.workspace.undoLayout.name"
 msgstr "Undo layout"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.matchingStopped"
+msgstr ""
 
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/shell/workspace/MyStuff.tsx

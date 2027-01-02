@@ -17917,6 +17917,11 @@ msgstr "手"
 msgid "手写了一条明日验证（判 {target}）"
 msgstr "手写了一条明日验证（判 {target}）"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-instance.ts
+msgid "service.paper.manualReduction"
+msgstr "手动挂单占用 {qty} · {action}"
+
 #: src/analysis/adapters/MinuteReplayView.tsx
 msgid "手填"
 msgstr "手填"
@@ -19390,6 +19395,11 @@ msgstr "撤销布局"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.workspace.undoLayout.name"
 msgstr "撤销布局"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-strategies.ts
+msgid "service.paper.matchingStopped"
+msgstr "撮合已停，需重启本机服务"
 
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/shell/workspace/MyStuff.tsx

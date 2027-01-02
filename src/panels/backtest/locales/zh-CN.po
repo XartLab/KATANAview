@@ -312,6 +312,10 @@ msgstr "{when} 亏光，之后没再开仓；跳空亏过头，按 0 记"
 msgid "{width}（{date} 起）"
 msgstr "{width}（{date} 起）"
 
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "30 天后居中"
+msgstr "30 天后居中"
+
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/spec.tsx
 msgid "A 股约束"
@@ -648,6 +652,10 @@ msgctxt "exit reason"
 msgid "信号"
 msgstr "信号"
 
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "停机不平仓，手上的仓位还会继续盈亏"
+msgstr "停机不平仓，手上的仓位还会继续盈亏"
+
 #: src/panels/backtest/map/ParamMapBody.tsx
 msgid "先把一份策略加到图表"
 msgstr "先把一份策略加到图表"
@@ -783,6 +791,10 @@ msgstr "最好的一格周围"
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "最好的一组"
 msgstr "最好的一组"
+
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "最差的 5%"
+msgstr "最差的 5%"
 
 #: src/panels/backtest/BacktestSpanBar.tsx
 msgid "最早 K 线是 {from}，回测从此开始。"
@@ -1027,12 +1039,12 @@ msgid "区间策略"
 msgstr "区间策略"
 
 #: src/panels/backtest/StartPaperStrategy.tsx
-msgid "单日最多亏多少"
-msgstr "单日最多亏多少"
+msgid "单日最多亏"
+msgstr "单日最多亏"
 
 #: src/panels/backtest/StartPaperStrategy.tsx
-msgid "单日最多亏多少（{quote}）"
-msgstr "单日最多亏多少（{quote}）"
+msgid "单日最多亏多少"
+msgstr "单日最多亏多少"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "卡玛比率"
@@ -1286,6 +1298,11 @@ msgstr "回测区间"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "回测参数"
 msgstr "回测参数"
+
+#. placeholder {0}: past.steps.length
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "回测只平了 {0} 笔，还推不出后面会怎样"
+msgstr "回测只平了 {0} 笔，还推不出后面会怎样"
 
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "回测图表"
@@ -2561,6 +2578,11 @@ msgstr "步长"
 msgid "步长要大于 0"
 msgstr "步长要大于 0"
 
+#. placeholder {0}: Math.round(outlook.stopShare * 100)
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "每 100 种未来，<0>{0}</0> 种会亏到上限停机"
+msgstr "每 100 种未来，<0>{0}</0> 种会亏到上限停机"
+
 #: src/panels/backtest/TesterCosts.tsx
 msgid "每单佣金"
 msgstr "每单佣金"
@@ -2580,10 +2602,6 @@ msgstr "每张佣金"
 #: src/panels/backtest/StartPaperStrategy.tsx
 msgid "每次数量"
 msgstr "每次数量"
-
-#: src/panels/backtest/StartPaperStrategy.tsx
-msgid "每次数量（{qtyText}）"
-msgstr "每次数量（{qtyText}）"
 
 #: src/panels/backtest/LuckView.tsx
 msgid "每次模拟的笔数"
