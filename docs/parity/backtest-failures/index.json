@@ -1,0 +1,934 @@
+{
+  "schema_version": 1,
+  "red_count": 37,
+  "by_category": {
+    "规则理解错": 0,
+    "引擎没写": 28,
+    "界面没接": 8,
+    "资料没写清": 1
+  },
+  "failures": [
+    {
+      "case_id": "tv-decl-qty-fixed",
+      "platform": "tradingview",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(default_qty_type=strategy.fixed, default_qty_value)",
+      "failure_category": "界面没接",
+      "status": {
+        "run": "绿",
+        "acc": "绿",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "ui",
+        "expected": "界面可配置/展示该功能",
+        "actual": "src/panels/backtest/TesterCosts.tsx 仅支持覆盖本金/手续费/滑点，无下单数量类型 UI 覆盖",
+        "summary": "引擎已通过，界面未接：src/panels/backtest/TesterCosts.tsx 仅支持覆盖本金/手续费/滑点，无下单数量类型 UI 覆盖"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-decl-qty-fixed.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-qty-fixed"
+    },
+    {
+      "case_id": "tv-decl-qty-cash",
+      "platform": "tradingview",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(default_qty_type=strategy.cash, default_qty_value)",
+      "failure_category": "界面没接",
+      "status": {
+        "run": "绿",
+        "acc": "绿",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "ui",
+        "expected": "界面可配置/展示该功能",
+        "actual": "src/panels/backtest/TesterCosts.tsx 无按金额下单覆盖项",
+        "summary": "引擎已通过，界面未接：src/panels/backtest/TesterCosts.tsx 无按金额下单覆盖项"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-decl-qty-cash.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-qty-cash"
+    },
+    {
+      "case_id": "tv-decl-qty-percent-of-equity",
+      "platform": "tradingview",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(default_qty_type=strategy.percent_of_equity, default_qty_value)",
+      "failure_category": "界面没接",
+      "status": {
+        "run": "绿",
+        "acc": "绿",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "ui",
+        "expected": "界面可配置/展示该功能",
+        "actual": "src/panels/backtest/TesterCosts.tsx 无按权益百分比下单覆盖项",
+        "summary": "引擎已通过，界面未接：src/panels/backtest/TesterCosts.tsx 无按权益百分比下单覆盖项"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-decl-qty-percent-of-equity.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-qty-percent-of-equity"
+    },
+    {
+      "case_id": "tv-decl-commission-cash-per-order",
+      "platform": "tradingview",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(commission_type=strategy.commission.cash_per_order, commission_value)",
+      "failure_category": "界面没接",
+      "status": {
+        "run": "绿",
+        "acc": "绿",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "ui",
+        "expected": "界面可配置/展示该功能",
+        "actual": "src/panels/backtest/TesterCosts.tsx 仅支持百分比手续费覆盖，不支持每笔固定费用",
+        "summary": "引擎已通过，界面未接：src/panels/backtest/TesterCosts.tsx 仅支持百分比手续费覆盖，不支持每笔固定费用"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-decl-commission-cash-per-order.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-commission-cash-per-order"
+    },
+    {
+      "case_id": "tv-decl-commission-cash-per-contract",
+      "platform": "tradingview",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(commission_type=strategy.commission.cash_per_contract, commission_value)",
+      "failure_category": "界面没接",
+      "status": {
+        "run": "绿",
+        "acc": "绿",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "ui",
+        "expected": "界面可配置/展示该功能",
+        "actual": "src/panels/backtest/TesterCosts.tsx 不支持每份固定手续费覆盖",
+        "summary": "引擎已通过，界面未接：src/panels/backtest/TesterCosts.tsx 不支持每份固定手续费覆盖"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-decl-commission-cash-per-contract.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-commission-cash-per-contract"
+    },
+    {
+      "case_id": "tv-decl-pyramiding",
+      "platform": "tradingview",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(pyramiding)",
+      "failure_category": "界面没接",
+      "status": {
+        "run": "绿",
+        "acc": "绿",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "ui",
+        "expected": "界面可配置/展示该功能",
+        "actual": "src/panels/backtest/TesterCosts.tsx 无金字塔加仓上限覆盖项",
+        "summary": "引擎已通过，界面未接：src/panels/backtest/TesterCosts.tsx 无金字塔加仓上限覆盖项"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-decl-pyramiding.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-pyramiding"
+    },
+    {
+      "case_id": "tv-decl-currency",
+      "platform": "tradingview",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(currency) 与跨币种换算",
+      "failure_category": "资料没写清",
+      "status": {
+        "run": "绿",
+        "acc": "待核对",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": 3,
+        "bar_time": 1704326400000,
+        "bar_iso": "2024-01-04T00:00:00Z",
+        "field": "plot_last(eq_eur)",
+        "expected": 1,
+        "actual": "0.0",
+        "summary": "第 3 根 K 线（2024-01-04T00:00:00Z）：plot(eq_eur)[-1]=0.0 (expected 1.0)"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-decl-currency.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-currency"
+    },
+    {
+      "case_id": "tv-decl-process-orders-on-close",
+      "platform": "tradingview",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(process_orders_on_close=true)",
+      "failure_category": "界面没接",
+      "status": {
+        "run": "绿",
+        "acc": "绿",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "ui",
+        "expected": "界面可配置/展示该功能",
+        "actual": "回测面板无收盘即成交开关",
+        "summary": "引擎已通过，界面未接：回测面板无收盘即成交开关"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-decl-process-orders-on-close.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-process-orders-on-close"
+    },
+    {
+      "case_id": "tv-decl-calc-on-every-tick",
+      "platform": "tradingview",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(calc_on_every_tick=true)",
+      "failure_category": "界面没接",
+      "status": {
+        "run": "绿",
+        "acc": "未验",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "ui",
+        "expected": "界面可配置/展示该功能",
+        "actual": "回测面板无实时逐笔重算开关",
+        "summary": "引擎已通过，界面未接：回测面板无实时逐笔重算开关"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-decl-calc-on-every-tick.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-calc-on-every-tick"
+    },
+    {
+      "case_id": "tv-decl-calc-on-order-fills",
+      "platform": "tradingview",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(calc_on_order_fills=true)",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": 1,
+        "bar_time": 1704153600000,
+        "bar_iso": "2024-01-02T00:00:00Z",
+        "field": "trade_field(exit_bar)",
+        "expected": 1,
+        "actual": "2",
+        "summary": "第 1 根 K 线（2024-01-02T00:00:00Z）：trades[0].exit_bar=2 (expected 1)"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-decl-calc-on-order-fills.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-calc-on-order-fills"
+    },
+    {
+      "case_id": "tv-decl-close-entries-rule-any",
+      "platform": "tradingview",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(close_entries_rule=\"ANY\")",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "未验",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": 1,
+        "bar_time": 1704153600000,
+        "bar_iso": "2024-01-02T00:00:00Z",
+        "field": "trades[1]",
+        "expected": null,
+        "actual": {
+          "index": 1,
+          "id": 1,
+          "direction": "long",
+          "entry_id": "E1",
+          "exit_id": null,
+          "entry_bar": 1,
+          "entry_time": 1704153600000,
+          "entry_price": 100,
+          "exit_bar": null,
+          "exit_time": null,
+          "exit_price": null,
+          "quantity": 1,
+          "profit": 21,
+          "commission": 0,
+          "max_runup": 22,
+          "max_drawdown": 1
+        },
+        "summary": "第 1 根 K 线：成交笔数不一致（实测 2 笔，应有 1 笔）"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-decl-close-entries-rule-any.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-close-entries-rule-any"
+    },
+    {
+      "case_id": "tv-decl-backtest-fill-limits-assumption",
+      "platform": "tradingview",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(backtest_fill_limits_assumption)",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": 1,
+        "bar_time": 1704153600000,
+        "bar_iso": "2024-01-02T00:00:00Z",
+        "field": "open_count(open_count)",
+        "expected": 0,
+        "actual": "1",
+        "summary": "第 1 根 K 线（2024-01-02T00:00:00Z）：open=1 (expected 0)"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-decl-backtest-fill-limits-assumption.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-backtest-fill-limits-assumption"
+    },
+    {
+      "case_id": "tv-decl-use-bar-magnifier",
+      "platform": "tradingview",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(use_bar_magnifier=true)",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": 0,
+        "bar_time": 1704067200000,
+        "bar_iso": "2024-01-01T00:00:00Z",
+        "field": "ignored_parameter",
+        "expected": "参数按官方文档生效且无忽略告警",
+        "actual": "引擎忽略参数（PINE7001: strategy(): `use_bar_magnifier` is ignored. Orders fill on the chart's own bars; intrabar data does not refine the fills.）",
+        "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：引擎忽略参数（PINE7001: strategy(): `use_bar_magnifier` is ignored. Orders fill on the chart's own bars; intrabar data does not refine the fills.）"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-decl-use-bar-magnifier.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-use-bar-magnifier"
+    },
+    {
+      "case_id": "tv-decl-fill-orders-on-standard-ohlc",
+      "platform": "tradingview",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(fill_orders_on_standard_ohlc=true)",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": 0,
+        "bar_time": 1704067200000,
+        "bar_iso": "2024-01-01T00:00:00Z",
+        "field": "ignored_parameter",
+        "expected": "参数按官方文档生效且无忽略告警",
+        "actual": "引擎静默忽略参数（无告警）：compiler/mod.rs 接受 fill_orders_on_standard_ohlc 参数但不读取也不发告警，引擎静默忽略",
+        "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：引擎静默忽略参数（无告警）：compiler/mod.rs 接受 fill_orders_on_standard_ohlc 参数但不读取也不发告警，引擎静默忽略"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-decl-fill-orders-on-standard-ohlc.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-fill-orders-on-standard-ohlc"
+    },
+    {
+      "case_id": "tv-decl-risk-free-rate",
+      "platform": "tradingview",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(risk_free_rate)",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "未验",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": 0,
+        "bar_time": 1704067200000,
+        "bar_iso": "2024-01-01T00:00:00Z",
+        "field": "ignored_parameter",
+        "expected": "参数按官方文档生效且无忽略告警",
+        "actual": "引擎忽略参数（PINE7001: strategy(): `risk_free_rate` is ignored. The report's risk-adjusted ratios do not use a risk-free rate.）",
+        "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：引擎忽略参数（PINE7001: strategy(): `risk_free_rate` is ignored. The report's risk-adjusted ratios do not use a risk-free rate.）"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-decl-risk-free-rate.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-risk-free-rate"
+    },
+    {
+      "case_id": "tv-decl-calc-bars-count",
+      "platform": "tradingview",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(calc_bars_count)",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "未验",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": 0,
+        "bar_time": 1704067200000,
+        "bar_iso": "2024-01-01T00:00:00Z",
+        "field": "plot_last(seen)",
+        "expected": 2,
+        "actual": "4.0",
+        "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：plot(seen)[-1]=4.0 (expected 2.0)"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-decl-calc-bars-count.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-calc-bars-count"
+    },
+    {
+      "case_id": "tv-fn-entry-alert-params",
+      "platform": "tradingview",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.entry() alert_message 与 disable_alert",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": 0,
+        "bar_time": 1704067200000,
+        "bar_iso": "2024-01-01T00:00:00Z",
+        "field": "ignored_parameter",
+        "expected": "参数按官方文档生效且无忽略告警",
+        "actual": "引擎忽略参数（PINE7001: strategy.entry(): `alert_message` is ignored. Order fill alerts are not sent.）",
+        "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：引擎忽略参数（PINE7001: strategy.entry(): `alert_message` is ignored. Order fill alerts are not sent.）"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-fn-entry-alert-params.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-entry-alert-params"
+    },
+    {
+      "case_id": "tv-fn-order-alert-params",
+      "platform": "tradingview",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.order() alert_message 与 disable_alert",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": 0,
+        "bar_time": 1704067200000,
+        "bar_iso": "2024-01-01T00:00:00Z",
+        "field": "ignored_parameter",
+        "expected": "参数按官方文档生效且无忽略告警",
+        "actual": "引擎静默忽略参数（无告警）：strategy.order(..., disable_alert=true) 被引擎静默忽略且无任何告警",
+        "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：引擎静默忽略参数（无告警）：strategy.order(..., disable_alert=true) 被引擎静默忽略且无任何告警"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-fn-order-alert-params.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-order-alert-params"
+    },
+    {
+      "case_id": "tv-fn-exit-trailing-stop",
+      "platform": "tradingview",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.exit() 移动止损 trail_price / trail_points / trail_offset / comment_trailing",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "未验",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": 3,
+        "bar_time": 1704326400000,
+        "bar_iso": "2024-01-04T00:00:00Z",
+        "field": "runtime",
+        "expected": "脚本无报错执行",
+        "actual": "PINE9005: strategy.exit trailing stops are not supported yet.",
+        "summary": "第 3 根 K 线：执行报错 PINE9005: strategy.exit trailing stops are not supported yet."
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-fn-exit-trailing-stop.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-exit-trailing-stop"
+    },
+    {
+      "case_id": "tv-fn-exit-trailing-silent-offset",
+      "platform": "tradingview",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.exit() 单独传入 trail_offset / comment_trailing（静默忽略检测）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "未验",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": 1,
+        "bar_time": 1704153600000,
+        "bar_iso": "2024-01-02T00:00:00Z",
+        "field": "trades[0]",
+        "expected": null,
+        "actual": {
+          "index": 0,
+          "id": 0,
+          "direction": "long",
+          "entry_id": "L",
+          "exit_id": null,
+          "entry_bar": 1,
+          "entry_time": 1704153600000,
+          "entry_price": 100,
+          "exit_bar": null,
+          "exit_time": null,
+          "exit_price": null,
+          "quantity": 1,
+          "profit": 5,
+          "commission": 0,
+          "max_runup": 8,
+          "max_drawdown": 1
+        },
+        "summary": "第 1 根 K 线：成交笔数不一致（实测 1 笔，应有 0 笔）"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-fn-exit-trailing-silent-offset.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-exit-trailing-silent-offset"
+    },
+    {
+      "case_id": "tv-fn-exit-oca-and-alerts",
+      "platform": "tradingview",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.exit() oca_name / alert_* / disable_alert",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": 0,
+        "bar_time": 1704067200000,
+        "bar_iso": "2024-01-01T00:00:00Z",
+        "field": "ignored_parameter",
+        "expected": "参数按官方文档生效且无忽略告警",
+        "actual": "引擎忽略参数（PINE7001: strategy.exit(): `oca_name` is ignored. Orders are never grouped; each fills on its own.）",
+        "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：引擎忽略参数（PINE7001: strategy.exit(): `oca_name` is ignored. Orders are never grouped; each fills on its own.）"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-fn-exit-oca-and-alerts.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-exit-oca-and-alerts"
+    },
+    {
+      "case_id": "tv-fn-close-immediately-and-alerts",
+      "platform": "tradingview",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.close() immediately=true / alert_message / disable_alert",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "未验",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": 2,
+        "bar_time": 1704240000000,
+        "bar_iso": "2024-01-03T00:00:00Z",
+        "field": "trade_field(exit_bar)",
+        "expected": 2,
+        "actual": "3",
+        "summary": "第 2 根 K 线（2024-01-03T00:00:00Z）：trades[0].exit_bar=3 (expected 2)"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-fn-close-immediately-and-alerts.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-close-immediately-and-alerts"
+    },
+    {
+      "case_id": "tv-fn-close-all-immediately-and-alerts",
+      "platform": "tradingview",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.close_all() immediately=true / alert_message / disable_alert",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "未验",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": 2,
+        "bar_time": 1704240000000,
+        "bar_iso": "2024-01-03T00:00:00Z",
+        "field": "trade_field(exit_bar)",
+        "expected": 2,
+        "actual": "3",
+        "summary": "第 2 根 K 线（2024-01-03T00:00:00Z）：trades[0].exit_bar=3 (expected 2)"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-fn-close-all-immediately-and-alerts.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-close-all-immediately-and-alerts"
+    },
+    {
+      "case_id": "tv-fn-convert-currency",
+      "platform": "tradingview",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.convert_to_account() / strategy.convert_to_symbol()",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "未验",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": 0,
+        "bar_time": 1704067200000,
+        "bar_iso": "2024-01-01T00:00:00Z",
+        "field": "ignored_parameter",
+        "expected": "参数按官方文档生效且无忽略告警",
+        "actual": "引擎忽略参数（PINE7005: strategy.convert_to_account() is not supported. No exchange rates are available: the amount is returned unchanged, which is right only while the account and the symbol share a currency.）",
+        "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：引擎忽略参数（PINE7005: strategy.convert_to_account() is not supported. No exchange rates are available: the amount is returned unchanged, which is right only while the account and the symbol share a currency.）"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-fn-convert-currency.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-convert-currency"
+    },
+    {
+      "case_id": "tv-risk-alert-message",
+      "platform": "tradingview",
+      "section": "C. 风控函数 strategy.risk.*",
+      "feature": "strategy.risk.* alert_message 参数",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": 0,
+        "bar_time": 1704067200000,
+        "bar_iso": "2024-01-01T00:00:00Z",
+        "field": "ignored_parameter",
+        "expected": "参数按官方文档生效且无忽略告警",
+        "actual": "引擎忽略参数（PINE7001: strategy.risk.max_drawdown(): `alert_message` is ignored. Order fill alerts are not sent.）",
+        "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：引擎忽略参数（PINE7001: strategy.risk.max_drawdown(): `alert_message` is ignored. Order fill alerts are not sent.）"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-risk-alert-message.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-risk-alert-message"
+    },
+    {
+      "case_id": "tv-var-max-drawdown-runup",
+      "platform": "tradingview",
+      "section": "D. 账户、持仓与汇总变量",
+      "feature": "strategy.max_drawdown / max_drawdown_percent / max_runup / max_runup_percent",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "绿",
+        "acc": "红",
+        "ui": "未验",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": 1,
+        "bar_time": 1704153600000,
+        "bar_iso": "2024-01-02T00:00:00Z",
+        "field": "plot_last(mru)",
+        "expected": 200,
+        "actual": "0.0",
+        "summary": "第 1 根 K 线（2024-01-02T00:00:00Z）：plot(mru)[-1]=0.0 (expected 200.0)"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-var-max-drawdown-runup.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-var-max-drawdown-runup"
+    },
+    {
+      "case_id": "tv-var-max-contracts-held",
+      "platform": "tradingview",
+      "section": "D. 账户、持仓与汇总变量",
+      "feature": "strategy.max_contracts_held_all / _long / _short（金字塔同时持仓）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "绿",
+        "acc": "红",
+        "ui": "未验",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": 2,
+        "bar_time": 1704240000000,
+        "bar_iso": "2024-01-03T00:00:00Z",
+        "field": "plot_last(all)",
+        "expected": 5,
+        "actual": "3.0",
+        "summary": "第 2 根 K 线（2024-01-03T00:00:00Z）：plot(all)[-1]=3.0 (expected 5.0)"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-var-max-contracts-held.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-var-max-contracts-held"
+    },
+    {
+      "case_id": "tv-var-margin-liquidation-price",
+      "platform": "tradingview",
+      "section": "D. 账户、持仓与汇总变量",
+      "feature": "strategy.margin_liquidation_price",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "未验",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": 1,
+        "bar_time": 1704153600000,
+        "bar_iso": "2024-01-02T00:00:00Z",
+        "field": "plot_last_not_null(liq)",
+        "expected": null,
+        "actual": "None",
+        "summary": "第 1 根 K 线（2024-01-02T00:00:00Z）：plot(liq)[-1]=None (expected non-null)"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-var-margin-liquidation-price.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-var-margin-liquidation-price"
+    },
+    {
+      "case_id": "tv-var-opentrades-capital-held",
+      "platform": "tradingview",
+      "section": "D. 账户、持仓与汇总变量",
+      "feature": "strategy.opentrades.capital_held（保证金占用）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "绿",
+        "acc": "红",
+        "ui": "未验",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": 1,
+        "bar_time": 1704153600000,
+        "bar_iso": "2024-01-02T00:00:00Z",
+        "field": "plot_last(ch)",
+        "expected": 101,
+        "actual": "202.0",
+        "summary": "第 1 根 K 线（2024-01-02T00:00:00Z）：plot(ch)[-1]=202.0 (expected 101.0)"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-var-opentrades-capital-held.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-var-opentrades-capital-held"
+    },
+    {
+      "case_id": "tv-report-sharpe-sortino",
+      "platform": "tradingview",
+      "section": "G. 策略测试器与策略报告",
+      "feature": "风险收益比（Sharpe Ratio & Sortino Ratio）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "绿",
+        "acc": "红",
+        "ui": "未验",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "accuracy",
+        "expected": "口径与官方文档一致",
+        "actual": "口径未对齐：KATANAview 一律用北京时间日收益且忽略脚本 risk_free_rate；TradingView 跨 2 个月以上改用月收益并读取 strategy(risk_free_rate)",
+        "summary": "口径不符：口径未对齐：KATANAview 一律用北京时间日收益且忽略脚本 risk_free_rate；TradingView 跨 2 个月以上改用月收益并读取 strategy(risk_free_rate)"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-report-sharpe-sortino.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-report-sharpe-sortino"
+    },
+    {
+      "case_id": "tv-report-performance-summary",
+      "platform": "tradingview",
+      "section": "G. 策略测试器与策略报告",
+      "feature": "绩效明细表（Gross profit/loss、Avg P&L、Commission paid、ROIC、Largest %、CAGR、Intrabar vs Close-to-Close MDD、Max run-up）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "缺少部分 TradingView 官方指标：未区分 Intrabar 与 Close-to-Close 最大回撤，缺 Largest profit as % of gross profit 与分多空三列明细",
+        "summary": "功能缺失：缺少部分 TradingView 官方指标：未区分 Intrabar 与 Close-to-Close 最大回撤，缺 Largest profit as % of gross profit 与分多空三列明细"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-report-performance-summary.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-report-performance-summary"
+    },
+    {
+      "case_id": "tv-report-performance-analysis-tabs",
+      "platform": "tradingview",
+      "section": "G. 策略测试器与策略报告",
+      "feature": "绩效分析子页（Breakdown / Periodical / Benchmarking / Margin usage / Growth & decline）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "仅有月度收益、基准曲线与永续保证金通道，缺 Breakdown 按信号拆解与 Growth & decline 交替涨跌周期图",
+        "summary": "功能缺失：仅有月度收益、基准曲线与永续保证金通道，缺 Breakdown 按信号拆解与 Growth & decline 交替涨跌周期图"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-report-performance-analysis-tabs.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-report-performance-analysis-tabs"
+    },
+    {
+      "case_id": "tv-report-trades-analysis-tabs",
+      "platform": "tradingview",
+      "section": "G. 策略测试器与策略报告",
+      "feature": "交易分析子页（Distribution / Streaks / Time patterns）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "tester-model.ts 有分布分布桶，缺连胜/连亏 Streaks 图与按小时/星期/月份 Time patterns 胜率拆解",
+        "summary": "功能缺失：tester-model.ts 有分布分布桶，缺连胜/连亏 Streaks 图与按小时/星期/月份 Time patterns 胜率拆解"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-report-trades-analysis-tabs.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-report-trades-analysis-tabs"
+    },
+    {
+      "case_id": "tv-report-properties-override",
+      "platform": "tradingview",
+      "section": "G. 策略测试器与策略报告",
+      "feature": "策略属性覆盖面板（Properties tab：全部策略声明参数在线覆盖）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "TesterCosts.tsx 仅支持覆盖本金、百分比手续费、滑点，不支持覆盖默认下单量类型/数值、金字塔、杠杆、限价验证与重算时机",
+        "summary": "功能缺失：TesterCosts.tsx 仅支持覆盖本金、百分比手续费、滑点，不支持覆盖默认下单量类型/数值、金字塔、杠杆、限价验证与重算时机"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-report-properties-override.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-report-properties-override"
+    },
+    {
+      "case_id": "tv-report-deep-backtesting",
+      "platform": "tradingview",
+      "section": "G. 策略测试器与策略报告",
+      "feature": "深度回测（Deep Backtesting：自定义起止日期突破图表 K 线根数限制）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "当前仅基于图表已加载的 K 线回测，未实现突破图表上限的全历史服务器端/本地仓库深度拉取回测",
+        "summary": "功能缺失：当前仅基于图表已加载的 K 线回测，未实现突破图表上限的全历史服务器端/本地仓库深度拉取回测"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-report-deep-backtesting.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-report-deep-backtesting"
+    },
+    {
+      "case_id": "tv-report-order-execution-delay",
+      "platform": "tradingview",
+      "section": "G. 策略测试器与策略报告",
+      "feature": "订单执行延迟（Order execution delay）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "pine.wasm 撮合器不支持配置订单执行延迟",
+        "summary": "功能缺失：pine.wasm 撮合器不支持配置订单执行延迟"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-report-order-execution-delay.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-report-order-execution-delay"
+    },
+    {
+      "case_id": "tv-report-strategy-alerts",
+      "platform": "tradingview",
+      "section": "G. 策略测试器与策略报告",
+      "feature": "策略告警（Strategy Alerts 与 Webhook 占位符）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "pine.wasm 忽略全部 alert_message 与 disable_alert，无策略成交告警推送",
+        "summary": "功能缺失：pine.wasm 忽略全部 alert_message 与 disable_alert，无策略成交告警推送"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/tv-report-strategy-alerts.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=tv-report-strategy-alerts"
+    }
+  ]
+}

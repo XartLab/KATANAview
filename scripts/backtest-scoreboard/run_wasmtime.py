@@ -2,7 +2,9 @@
 """Execute the backtest alignment scoreboard against packages/pine-wasm/wasm/pine.wasm via wasmtime."""
 
 import argparse
+import datetime
 import json
+import subprocess
 import math
 import pathlib
 import statistics
@@ -12,12 +14,17 @@ import time
 import wasmtime
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
+REPO_ROOT = REPO
 WASM_PATH = REPO / 'packages/pine-wasm/wasm/pine.wasm'
 SUITE_DIR = REPO / 'scripts/backtest-scoreboard'
 DOC_PATH = REPO / 'docs/parity/backtest-scoreboard.md'
+FAILURES_DIR = REPO / 'docs/parity/backtest-failures'
+TRIALS_JSONL = REPO / 'docs/parity/backtest-trials.jsonl'
+TRIALS_SUMMARY_MD = REPO / 'docs/parity/backtest-trials-summary.md'
 
 SUITE_ORDER = ('tradingview', 'mt5', 'vectorbt-pro')
 STATUS_ORDER = ('绿', '红', '待核对', '未验', '不做')
+FAILURE_CATEGORIES = ('规则理解错', '引擎没写', '界面没接', '资料没写清')
 IGNORED_WARNING_CODES = {'PINE7001', 'PINE7003', 'PINE7005'}
 
 
@@ -282,6 +289,199 @@ def run_speed_bench(runner: PineWasmRunner, case: dict, skip_bench: bool) -> dic
     raise ValueError(case['bench_kind'])
 
 
+def _json_prim(val):
+    if isinstance(val, float) and math.isfinite(val) and val.is_integer():
+        val = int(val)
+    return json.dumps(val, ensure_ascii=False)
+
+
+def oxfmt_json(val, indent: int = 0, prefix_len: int = 0) -> str:
+    sp = ' ' * indent
+    sp2 = ' ' * (indent + 2)
+    if val is None or isinstance(val, (bool, int, float, str)):
+        return _json_prim(val)
+    if isinstance(val, list):
+        if not val:
+            return '[]'
+        if all(x is None or isinstance(x, (bool, int, float, str)) for x in val):
+            one = '[' + ', '.join(_json_prim(x) for x in val) + ']'
+            if indent + prefix_len + len(one) <= 120:
+                return one
+        items = [sp2 + oxfmt_json(x, indent + 2) for x in val]
+        return '[\n' + ',\n'.join(items) + '\n' + sp + ']'
+    if isinstance(val, dict):
+        if not val:
+            return '{}'
+        items = []
+        for k, v in val.items():
+            k_str = json.dumps(str(k), ensure_ascii=False) + ': '
+            items.append(sp2 + k_str + oxfmt_json(v, indent + 2, len(k_str)))
+        return '{\n' + ',\n'.join(items) + '\n' + sp + '}'
+    raise TypeError(type(val))
+
+
+def iso_utc(ms: int | None) -> str | None:
+    if ms is None:
+        return None
+    dt = datetime.datetime.fromtimestamp(ms / 1000.0, tz=datetime.timezone.utc)
+    return dt.strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def classify_failure(case: dict, res: dict) -> str:
+    explicit = case.get('failure_category')
+    if explicit in FAILURE_CATEGORIES:
+        return explicit
+    run_s = res['can_run'][0]
+    acc_s = res['accurate'][0]
+    ui_s = res['ui'][0]
+    if run_s == '红' or acc_s == '红':
+        return '引擎没写'
+    if acc_s == '待核对':
+        return '资料没写清'
+    if ui_s == '红':
+        return '界面没接'
+    return '-'
+
+
+def is_red_row(res: dict) -> bool:
+    return any(res[k][0] == '红' for k in ('can_run', 'accurate', 'ui', 'fast'))
+
+
+def normalize_trade(t: dict, idx: int) -> dict:
+    return {
+        'index': idx,
+        'id': t.get('id'),
+        'direction': 'long' if t.get('long') else 'short',
+        'entry_id': t.get('entry_id'),
+        'exit_id': t.get('exit_id'),
+        'entry_bar': t.get('entry_bar'),
+        'entry_time': t.get('entry_time'),
+        'entry_price': t.get('entry_price'),
+        'exit_bar': t.get('exit_bar'),
+        'exit_time': t.get('exit_time'),
+        'exit_price': t.get('exit_price'),
+        'quantity': t.get('quantity'),
+        'profit': t.get('profit'),
+        'commission': t.get('commission'),
+        'max_runup': t.get('max_runup'),
+        'max_drawdown': t.get('max_drawdown'),
+    }
+
+
+def extract_diagnostics(raw: dict | None) -> list[dict]:
+    if not raw:
+        return []
+    out = []
+    for d in raw.get('diagnostics') or []:
+        out.append({'code': d.get('code'), 'severity': d.get('severity', 'error'), 'message': d.get('message')})
+    if not raw.get('ok') and raw.get('error') and not out:
+        out.append({'code': 'ERROR', 'severity': 'error', 'message': str(raw.get('error'))})
+    for w in raw.get('warnings') or []:
+        out.append({'code': w.get('code'), 'severity': w.get('severity', 'warning'), 'message': w.get('message')})
+    return out
+
+
+def compute_first_divergence(case: dict, res: dict, raw: dict | None, check_details: list[dict]) -> dict:
+    bars = case.get('bars') or []
+
+    def bar_time(idx: int | None) -> int | None:
+        if idx is None or idx < 0 or idx >= len(bars):
+            return None
+        return bars[idx][0]
+
+    def make_div(idx: int | None, field: str, expected, actual, summary: str) -> dict:
+        bt = bar_time(idx)
+        return {
+            'bar_index': idx,
+            'bar_time': bt,
+            'bar_iso': iso_utc(bt),
+            'field': field,
+            'expected': expected,
+            'actual': actual,
+            'summary': summary,
+        }
+
+    if case['kind'] != 'pine_case':
+        if res['can_run'][0] == '红':
+            return make_div(None, 'feature', '支持该官方功能', res['can_run'][1], f"功能缺失：{res['can_run'][1]}")
+        if res['accurate'][0] == '红':
+            return make_div(None, 'accuracy', '口径与官方文档一致', res['accurate'][1], f"口径不符：{res['accurate'][1]}")
+        if res['ui'][0] == '红':
+            return make_div(None, 'ui', '界面可点击配置并查看', res['ui'][1], f"界面未接：{res['ui'][1]}")
+        return make_div(None, 'none', None, None, '无差异')
+
+    failed_checks = [c for c in check_details if not c['ok']]
+    diags = extract_diagnostics(raw)
+    our_trades = [normalize_trade(t, i) for i, t in enumerate(((raw or {}).get('strategy') or {}).get('trades') or [])]
+    exp_trades = case.get('expected_trades')
+    div_hint = case.get('divergence_bar')
+
+    if raw and not raw.get('ok'):
+        msg = diags[0]['message'] if diags else str(raw.get('error'))
+        code = diags[0]['code'] if diags else 'ERROR'
+        idx = div_hint if isinstance(div_hint, int) else (0 if bars else None)
+        return make_div(idx, 'runtime', '脚本无报错执行', f'{code}: {msg}', f'第 {idx} 根 K 线：执行报错 {code}: {msg}')
+
+    if failed_checks:
+        first = failed_checks[0]
+        if isinstance(div_hint, int):
+            idx = div_hint
+        elif first['kind'] == 'plot_at':
+            idx = first.get('bar')
+        elif first['kind'] == 'trade_field':
+            t_idx = first.get('index', 0)
+            fld = first.get('field')
+            if fld in ('entry_bar', 'exit_bar') and isinstance(first['expected'], (int, float)):
+                act_v = first['actual']
+                idx = int(min(act_v, first['expected'])) if isinstance(act_v, (int, float)) else int(first['expected'])
+            elif t_idx < len(our_trades):
+                idx = our_trades[t_idx].get('exit_bar')
+                if idx is None:
+                    idx = our_trades[t_idx].get('entry_bar')
+            else:
+                idx = len(bars) - 1 if bars else None
+        else:
+            idx = len(bars) - 1 if bars else None
+        return make_div(
+            idx,
+            first['label'],
+            first['expected'],
+            first['actual'],
+            f"第 {idx} 根 K 线（{iso_utc(bar_time(idx)) or '-'}）：{first['detail']}",
+        )
+
+    if exp_trades is not None:
+        max_len = max(len(our_trades), len(exp_trades))
+        for i in range(max_len):
+            ot = our_trades[i] if i < len(our_trades) else None
+            et = exp_trades[i] if i < len(exp_trades) else None
+            if ot is None or et is None:
+                ref = et or ot
+                idx = ref.get('entry_bar') if isinstance(ref, dict) else (div_hint if isinstance(div_hint, int) else 0)
+                return make_div(
+                    idx,
+                    f'trades[{i}]',
+                    et,
+                    ot,
+                    f'第 {idx} 根 K 线：成交笔数不一致（实测 {len(our_trades)} 笔，应有 {len(exp_trades)} 笔）',
+                )
+
+    if res['can_run'][0] == '红':
+        idx = div_hint if isinstance(div_hint, int) else (0 if bars else None)
+        return make_div(
+            idx,
+            'ignored_parameter',
+            '参数按官方文档生效且无忽略告警',
+            res['can_run'][1],
+            f"第 {idx} 根 K 线（{iso_utc(bar_time(idx)) or '-'}）：{res['can_run'][1]}",
+        )
+
+    if res['ui'][0] == '红':
+        return make_div(None, 'ui', '界面可配置/展示该功能', res['ui'][1], f"引擎已通过，界面未接：{res['ui'][1]}")
+
+    return make_div(None, 'none', None, None, '全部手算断言通过')
+
+
 def eval_pine_case(runner: PineWasmRunner, case: dict) -> dict:
     res = runner.run(
         case['source'],
@@ -295,14 +495,20 @@ def eval_pine_case(runner: PineWasmRunner, case: dict) -> dict:
     diags = res.get('diagnostics') or []
     ignored_warns = [w for w in warnings if w.get('code') in IGNORED_WARNING_CODES]
 
+    check_details = []
     if not ok:
         err_msg = '; '.join(f"{d.get('code')}: {d.get('message')}" for d in diags) or str(res.get('error'))
-        return {
+        out = {
             'can_run': ('红', f'执行报错: {err_msg}'),
             'accurate': ('红', '脚本未跑通'),
             'ui': (case['ui']['status'], case['ui']['note']),
             'fast': (case['fast']['status'], case['fast']['note']),
         }
+        out['failure_category'] = classify_failure(case, out)
+        out['_raw'] = res
+        out['_checks'] = check_details
+        out['first_divergence'] = compute_first_divergence(case, out, res, check_details)
+        return out
 
     silent_reason = case.get('silent_ignore_known')
     if ignored_warns:
@@ -314,11 +520,23 @@ def eval_pine_case(runner: PineWasmRunner, case: dict) -> dict:
     else:
         can_run = ('绿', '无报错、无忽略告警')
 
-    # Run hand-calculated checks
     failures = []
     passed = []
     for chk in case.get('checks', []):
         c_ok, c_msg = eval_check(res, chk)
+        label = chk.get('title') or chk.get('field') or chk['kind']
+        actual = c_msg.split('=', 1)[1].split(' (expected', 1)[0] if '=' in c_msg else None
+        check_details.append({
+            'kind': chk['kind'],
+            'label': f"{chk['kind']}({label})",
+            'expected': chk.get('expected'),
+            'actual': actual,
+            'ok': c_ok,
+            'detail': c_msg,
+            'bar': chk.get('bar'),
+            'index': chk.get('index'),
+            'field': chk.get('field'),
+        })
         if c_ok:
             passed.append(c_msg)
         else:
@@ -339,33 +557,177 @@ def eval_pine_case(runner: PineWasmRunner, case: dict) -> dict:
     else:
         accurate = ('绿', f'全部 {len(passed)} 项手算断言通过')
 
-    return {
+    out = {
         'can_run': can_run,
         'accurate': accurate,
         'ui': (case['ui']['status'], case['ui']['note']),
         'fast': (case['fast']['status'], case['fast']['note']),
     }
+    out['failure_category'] = classify_failure(case, out)
+    out['_raw'] = res
+    out['_checks'] = check_details
+    out['first_divergence'] = compute_first_divergence(case, out, res, check_details)
+    return out
+
+
+def evaluate_case(runner: PineWasmRunner, case: dict, skip_bench: bool) -> dict:
+    kind = case['kind']
+    if kind == 'pine_case':
+        return eval_pine_case(runner, case)
+    if kind == 'report_feature':
+        res = {
+            'can_run': (case['can_run']['status'], case['can_run']['note']),
+            'accurate': (case['accurate']['status'], case['accurate']['note']),
+            'ui': (case['ui']['status'], case['ui']['note']),
+            'fast': (case['fast']['status'], case['fast']['note']),
+        }
+        res['failure_category'] = classify_failure(case, res)
+        res['_raw'] = None
+        res['_checks'] = []
+        res['first_divergence'] = compute_first_divergence(case, res, None, [])
+        return res
+    if kind == 'speed_benchmark':
+        res = run_speed_bench(runner, case, skip_bench)
+        res['failure_category'] = classify_failure(case, res)
+        res['_raw'] = None
+        res['_checks'] = []
+        res['first_divergence'] = compute_first_divergence(case, res, None, [])
+        return res
+    raise ValueError(f'unknown case kind: {kind}')
 
 
 def evaluate_suite(runner: PineWasmRunner, suite: dict, skip_bench: bool) -> list[dict]:
-    rows = []
-    for case in suite['cases']:
-        kind = case['kind']
-        if kind == 'pine_case':
-            res = eval_pine_case(runner, case)
-        elif kind == 'report_feature':
-            res = {
-                'can_run': (case['can_run']['status'], case['can_run']['note']),
-                'accurate': (case['accurate']['status'], case['accurate']['note']),
-                'ui': (case['ui']['status'], case['ui']['note']),
-                'fast': (case['fast']['status'], case['fast']['note']),
-            }
-        elif kind == 'speed_benchmark':
-            res = run_speed_bench(runner, case, skip_bench)
-        else:
-            raise ValueError(f'unknown case kind: {kind}')
-        rows.append({'case': case, 'result': res})
-    return rows
+    return [{'case': case, 'result': evaluate_case(runner, case, skip_bench)} for case in suite['cases']]
+
+
+def build_failure_snapshot(suite: dict, case: dict, res: dict) -> dict:
+    raw = res.get('_raw')
+    strat = (raw or {}).get('strategy') or {}
+    bars = [
+        {'index': i, 't': b[0], 'o': b[1], 'h': b[2], 'l': b[3], 'c': b[4], 'v': b[5]}
+        for i, b in enumerate(case.get('bars') or [])
+    ]
+    our_trades = [normalize_trade(t, i) for i, t in enumerate(strat.get('trades') or [])]
+    plots = {p.get('title') or f'plot_{i}': p.get('values') for i, p in enumerate((raw or {}).get('plots') or [])}
+    return {
+        'schema_version': 1,
+        'case_id': case['id'],
+        'platform': suite.get('platform', ''),
+        'section': case['section'],
+        'feature': case['feature'],
+        'doc_url': case['doc_url'],
+        'kind': case['kind'],
+        'failure_category': res['failure_category'],
+        'status': {
+            'run': res['can_run'][0],
+            'acc': res['accurate'][0],
+            'ui': res['ui'][0],
+            'fast': res['fast'][0],
+        },
+        'notes': {
+            'run': res['can_run'][1],
+            'acc': res['accurate'][1],
+            'ui': res['ui'][1],
+            'fast': res['fast'][1],
+        },
+        'rerun_command': f"pnpm scoreboard:backtest --case={case['id']}",
+        'rerun_python': f"python3 scripts/backtest-scoreboard/run_wasmtime.py --case={case['id']}",
+        'hand_calc': case.get('hand_calc', ''),
+        'source': case.get('source'),
+        'interval_ms': case.get('interval_ms'),
+        'tick': case.get('tick'),
+        'bars': bars,
+        'our_trades': our_trades,
+        'expected_trades': case.get('expected_trades'),
+        'our_diagnostics': extract_diagnostics(raw),
+        'our_equity': strat.get('equity') or [],
+        'our_plots': plots,
+        'checks': [
+            {k: c[k] for k in ('kind', 'label', 'expected', 'actual', 'ok', 'detail')}
+            for c in res.get('_checks') or []
+        ],
+        'first_divergence': res['first_divergence'],
+    }
+
+
+def write_failure_snapshots(suite_results: list[tuple[dict, list[dict]]]) -> int:
+    FAILURES_DIR.mkdir(parents=True, exist_ok=True)
+    active_ids = set()
+    index_entries = []
+    for suite, rows in suite_results:
+        for item in rows:
+            c = item['case']
+            r = item['result']
+            if not is_red_row(r):
+                continue
+            snap = build_failure_snapshot(suite, c, r)
+            out_file = FAILURES_DIR / f"{c['id']}.json"
+            out_file.write_text(oxfmt_json(snap) + '\n', encoding='utf-8')
+            active_ids.add(c['id'])
+            index_entries.append({
+                'case_id': c['id'],
+                'platform': suite.get('platform', ''),
+                'section': c['section'],
+                'feature': c['feature'],
+                'failure_category': r['failure_category'],
+                'status': snap['status'],
+                'first_divergence': snap['first_divergence'],
+                'snapshot_file': f"docs/parity/backtest-failures/{c['id']}.json",
+                'rerun_command': snap['rerun_command'],
+            })
+    # Remove stale failure files from cases that turned non-red in full runs
+    for old in FAILURES_DIR.glob('*.json'):
+        if old.name == 'index.json':
+            continue
+        if old.stem not in active_ids:
+            old.unlink()
+    index_obj = {
+        'schema_version': 1,
+        'red_count': len(index_entries),
+        'by_category': {
+            cat: sum(1 for e in index_entries if e['failure_category'] == cat)
+            for cat in FAILURE_CATEGORIES
+        },
+        'failures': index_entries,
+    }
+    (FAILURES_DIR / 'index.json').write_text(oxfmt_json(index_obj) + '\n', encoding='utf-8')
+    return len(index_entries)
+
+
+def render_trials_summary() -> str:
+    entries = []
+    if TRIALS_JSONL.exists():
+        for line in TRIALS_JSONL.read_text(encoding='utf-8').splitlines():
+            s = line.strip()
+            if s:
+                entries.append(json.loads(s))
+    lines = [
+        '# 回测对齐试验流水账汇总',
+        '',
+        '本表由 `docs/parity/backtest-trials.jsonl`（只追加、不改旧行）自动生成，统一遵循 [开发循环](../contributing/dev-loop.md) 与 [试验记录](../trials/README.md)。',
+        '',
+        '- **原始流水账**：[backtest-trials.jsonl](./backtest-trials.jsonl)',
+        '- **追加命令**：`pnpm scoreboard:backtest --log-trial --case=<编号> --change="..." --before="..." --after="..." --category=<规则理解错|引擎没写|界面没接|资料没写清> --outcome=<留|弃> --conclusion="..."`',
+        f'- **累计试验条数**：{len(entries)} 条（其中留 {sum(1 for e in entries if e.get("outcome") == "留")} / 弃 {sum(1 for e in entries if e.get("outcome") == "弃")}）',
+        '',
+        '| 时间 | 提交 | 格子编号 | 改了什么 | 改前 | 改后 | 失败类别 | 结果 | 结论与避坑 |',
+        '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    ]
+    for e in entries:
+        cols = [
+            e.get('time', ''),
+            f"`{e.get('commit', '')}`",
+            f"`{e.get('case_id', '')}`",
+            str(e.get('change', '')).replace('|', r'\|'),
+            str(e.get('before', '')).replace('|', r'\|'),
+            str(e.get('after', '')).replace('|', r'\|'),
+            e.get('failure_category', '-'),
+            e.get('outcome', ''),
+            str(e.get('conclusion', '')).replace('|', r'\|'),
+        ]
+        lines.append('| ' + ' | '.join(cols) + ' |')
+    lines.append('')
+    return '\n'.join(lines)
 
 
 def count_statuses(rows: list[dict], key: str) -> dict[str, int]:
@@ -376,19 +738,43 @@ def count_statuses(rows: list[dict], key: str) -> dict[str, int]:
     return counts
 
 
+def count_categories(rows: list[dict]) -> dict[str, int]:
+    counts = {c: 0 for c in FAILURE_CATEGORIES}
+    for r in rows:
+        cat = r['result']['failure_category']
+        if cat in counts:
+            counts[cat] += 1
+    return counts
+
+
 def fmt_counts(counts: dict[str, int]) -> str:
     return ' / '.join(f'{k} {counts[k]}' for k in STATUS_ORDER if counts.get(k, 0) > 0)
+
+
+def fmt_categories(counts: dict[str, int]) -> str:
+    parts = [f'{k} {counts[k]}' for k in FAILURE_CATEGORIES if counts.get(k, 0) > 0]
+    return ' / '.join(parts) if parts else '无'
 
 
 def render_markdown(suite_results: list[tuple[dict, list[dict]]], runner_label: str) -> str:
     lines = [
         '# 回测对齐记分牌',
         '',
-        '本记分牌按 [Issue #3986](https://github.com/XartLab/KATANAview/issues/3986) 建立，只负责出题与客观记分，不改动任何回测引擎代码。',
+        '本记分牌按 [Issue #3986](https://github.com/XartLab/KATANAview/issues/3986) 与 [开发循环](../contributing/dev-loop.md) 建立，只负责出题、记分、存失败现场与试验流水账，不改动任何回测引擎代码。',
         '',
-        '- **运行命令**：`pnpm scoreboard:backtest`（等价于 `node scripts/backtest-scoreboard.mjs`；无 Node 环境可运行 `python3 scripts/backtest-scoreboard/run_wasmtime.py`）',
+        '- **全量运行**：`pnpm scoreboard:backtest`（等价于 `node scripts/backtest-scoreboard.mjs`；无 Node 环境用 `python3 scripts/backtest-scoreboard/run_wasmtime.py`）',
+        '- **单格重跑**：`pnpm scoreboard:backtest --case=<编号>`（只跑这一格，直接打印第一处不同在哪根 K 线）',
+        '- **失败现场目录**：[backtest-failures/index.json](./backtest-failures/index.json)（每个红格自动存一份脚本、K 线、我方成交、应有成交与第一处分歧）',
+        '- **试验流水账**：[backtest-trials-summary.md](./backtest-trials-summary.md)（只追加原始记录见 [backtest-trials.jsonl](./backtest-trials.jsonl)，统一开发循环记录见 [docs/trials](../trials/README.md)）',
         f'- **本次实测运行器**：`{runner_label}`（直接加载 `packages/pine-wasm/wasm/pine.wasm`）',
-        '- **记分原则**：四栏（**能跑 / 算得对 / 点得到 / 够快**）分开记，**不合成总分**；引擎忽略（含静默忽略与告警忽略）的参数算 `红`；官方文档未写清且未实导对账的标 `待核对`，不标 `绿`；需真实浏览器或本机原生硬件复测的标 `未验`。',
+        '- **记分原则**：四栏（**能跑 / 算得对 / 点得到 / 够快**）分开记，**不合成总分**；引擎忽略（含静默忽略与告警忽略）的参数算 `红`；官方文档未写清且未实导对账的标 `待核对`，不标 `绿`；需真实浏览器或本机原生硬件复测的标 `未验`。红格统一归入四类：`规则理解错` / `引擎没写` / `界面没接` / `资料没写清`。',
+        '',
+        '## 新线程接手顺序（不靠聊天记录）',
+        '',
+        '1. 先翻 [试验记录](../trials/README.md) 与 [流水账汇总](./backtest-trials-summary.md)，确认哪些死路已经走过。',
+        '2. 从 [失败现场索引](./backtest-failures/index.json) 或下表按 `红格分类` 挑一格（引擎线程优先挑 `引擎没写`，界面线程挑 `界面没接`）。',
+        '3. 跑 `pnpm scoreboard:backtest --case=<编号>` 看第一处不同在哪根 K 线，再对照失败现场 JSON 动手修。',
+        '4. 修完重跑该格和全量记分牌确认无回退，再用 `--log-trial` 往流水账追加一行（走不通的也记）。',
         '',
     ]
 
@@ -397,8 +783,10 @@ def render_markdown(suite_results: list[tuple[dict, list[dict]]], runner_label: 
         c_acc = count_statuses(rows, 'accurate')
         c_ui = count_statuses(rows, 'ui')
         c_fast = count_statuses(rows, 'fast')
+        c_cat = count_categories(rows)
+        red_total = sum(1 for r in rows if is_red_row(r['result']))
         lines.extend([
-            f'## {suite["title"]}（共 {len(rows)} 项）',
+            f'## {suite["title"]}（共 {len(rows)} 项，含红格 {red_total} 项）',
             '',
             '| 维度 | 统计（分开记，不合成总分） |',
             '| --- | --- |',
@@ -406,6 +794,7 @@ def render_markdown(suite_results: list[tuple[dict, list[dict]]], runner_label: 
             f'| 算得对 | {fmt_counts(c_acc)} |',
             f'| 点得到 | {fmt_counts(c_ui)} |',
             f'| 够快 | {fmt_counts(c_fast)} |',
+            f'| 红格与待核对归类 | {fmt_categories(c_cat)} |',
             '',
         ])
 
@@ -417,8 +806,8 @@ def render_markdown(suite_results: list[tuple[dict, list[dict]]], runner_label: 
                 cur_sec = c['section']
                 lines.append(f'### {cur_sec}')
                 lines.append('')
-                lines.append('| 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 实测说明 |')
-                lines.append('| --- | --- | --- | --- | --- | --- | --- | --- |')
+                lines.append('| 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |')
+                lines.append('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
             notes = []
             if r['can_run'][0] != '绿':
                 notes.append(f"能跑：{r['can_run'][1]}")
@@ -432,37 +821,134 @@ def render_markdown(suite_results: list[tuple[dict, list[dict]]], runner_label: 
                 notes.append(r['accurate'][1])
             note_text = '；'.join(notes).replace('|', r'\|')
             feat = c['feature'].replace('|', r'\|')
+            snap_link = f"[现场](./backtest-failures/{c['id']}.json)" if is_red_row(r) else '—'
             lines.append(
-                f"| `{c['id']}` | {feat} | [官方链接]({c['doc_url']}) | {r['can_run'][0]} | {r['accurate'][0]} | {r['ui'][0]} | {r['fast'][0]} | {note_text} |"
+                f"| `{c['id']}` | {feat} | [官方链接]({c['doc_url']}) | {r['can_run'][0]} | {r['accurate'][0]} | "
+                f"{r['ui'][0]} | {r['fast'][0]} | {r['failure_category']} | {snap_link} | {note_text} |"
             )
         lines.append('')
     return '\n'.join(lines)
 
 
+def format_single_case_report(suite: dict, case: dict, res: dict, snap: dict) -> str:
+    div = snap['first_divergence']
+    lines = [
+        f"=== 单格重跑：{case['id']}（{suite.get('platform', '')}） ===",
+        f"功能：{case['feature']}",
+        f"官方文档：{case['doc_url']}",
+        f"四栏结果：能跑={res['can_run'][0]} | 算得对={res['accurate'][0]} | 点得到={res['ui'][0]} | 够快={res['fast'][0]}",
+        f"红格分类：{res['failure_category']}",
+        f"第一处不同：bar={div['bar_index']} ({div['bar_iso'] or '-'}) | {div['summary']}",
+        f"能跑说明：{res['can_run'][1]}",
+        f"算得对说明：{res['accurate'][1]}",
+        f"点得到说明：{res['ui'][1]}",
+        f"我方成交（{len(snap['our_trades'])} 笔）：{json.dumps(snap['our_trades'], ensure_ascii=False)}",
+        f"应有成交：{json.dumps(snap['expected_trades'], ensure_ascii=False) if snap['expected_trades'] is not None else '见下方手算断言'}",
+    ]
+    if snap['our_diagnostics']:
+        lines.append(f"引擎告警/报错：{json.dumps(snap['our_diagnostics'], ensure_ascii=False)}")
+    if snap['checks']:
+        lines.append('手算断言明细：')
+        for chk in snap['checks']:
+            mark = 'PASS' if chk['ok'] else 'FAIL'
+            lines.append(f"  [{mark}] {chk['detail']}")
+    if is_red_row(res):
+        lines.append(f"失败现场文件：docs/parity/backtest-failures/{case['id']}.json")
+    return '\n'.join(lines)
+
+
+def strip_internal(rows: list[dict]) -> list[dict]:
+    out = []
+    for item in rows:
+        r = {k: v for k, v in item['result'].items() if not k.startswith('_')}
+        out.append({'case': item['case'], 'result': r})
+    return out
+
+
+def append_trial(args) -> int:
+    if args.category not in FAILURE_CATEGORIES:
+        raise SystemExit(f'--category 必须是 {FAILURE_CATEGORIES} 之一')
+    commit = subprocess.check_output(['git', 'rev-parse', '--short', 'HEAD'], cwd=REPO_ROOT, text=True).strip()
+    now = datetime.datetime.now(tz=datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    entry = {
+        'time': now,
+        'commit': commit,
+        'case_id': args.case or 'unknown',
+        'change': args.change,
+        'before': args.before,
+        'after': args.after,
+        'failure_category': args.category,
+        'outcome': args.outcome,
+        'conclusion': args.conclusion,
+    }
+    TRIALS_JSONL.parent.mkdir(parents=True, exist_ok=True)
+    with TRIALS_JSONL.open('a', encoding='utf-8') as f:
+        f.write(json.dumps(entry, ensure_ascii=False) + '\n')
+    TRIALS_SUMMARY_MD.write_text(render_trials_summary(), encoding='utf-8')
+    print(f'Appended trial for {entry["case_id"]} to {TRIALS_JSONL} and refreshed {TRIALS_SUMMARY_MD}')
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument('--suite', default='all')
+    parser.add_argument('--case', default=None)
     parser.add_argument('--no-bench', action='store_true')
     parser.add_argument('--write', action='store_true')
     parser.add_argument('--json', action='store_true')
+    parser.add_argument('--log-trial', action='store_true')
+    parser.add_argument('--change', default='')
+    parser.add_argument('--before', default='')
+    parser.add_argument('--after', default='')
+    parser.add_argument('--category', default='引擎没写')
+    parser.add_argument('--outcome', default='留')
+    parser.add_argument('--conclusion', default='')
     args = parser.parse_args()
+
+    if args.log_trial:
+        return append_trial(args)
 
     names = [n for n in SUITE_ORDER if (SUITE_DIR / f'{n}.json').exists()] if args.suite == 'all' else [args.suite]
     runner = PineWasmRunner(WASM_PATH)
+
+    if args.case:
+        for name in names:
+            suite = json.loads((SUITE_DIR / f'{name}.json').read_text(encoding='utf-8'))
+            for case in suite['cases']:
+                if case['id'] == args.case:
+                    res = evaluate_case(runner, case, skip_bench=args.no_bench)
+                    snap = build_failure_snapshot(suite, case, res)
+                    if args.write:
+                        FAILURES_DIR.mkdir(parents=True, exist_ok=True)
+                        fp = FAILURES_DIR / f"{case['id']}.json"
+                        if is_red_row(res):
+                            fp.write_text(oxfmt_json(snap) + '\n', encoding='utf-8')
+                        elif fp.exists():
+                            fp.unlink()
+                    if args.json:
+                        print(json.dumps(snap, ensure_ascii=False, indent=2))
+                    else:
+                        print(format_single_case_report(suite, case, res, snap))
+                    return 0
+        print(f'未找到编号为 {args.case} 的用例', file=sys.stderr)
+        return 1
+
     suite_results = []
     for name in names:
         suite = json.loads((SUITE_DIR / f'{name}.json').read_text(encoding='utf-8'))
         suite_results.append((suite, evaluate_suite(runner, suite, skip_bench=args.no_bench)))
 
     if args.json:
-        print(json.dumps([{'suite': s, 'rows': r} for s, r in suite_results], ensure_ascii=False, indent=2))
+        print(json.dumps([{'suite': s, 'rows': strip_internal(r)} for s, r in suite_results], ensure_ascii=False, indent=2))
         return 0
 
     md = render_markdown(suite_results, 'python3 scripts/backtest-scoreboard/run_wasmtime.py (wasmtime)')
     if args.write:
         DOC_PATH.write_text(md, encoding='utf-8')
+        red_n = write_failure_snapshots(suite_results)
+        TRIALS_SUMMARY_MD.write_text(render_trials_summary(), encoding='utf-8')
         total = sum(len(r) for _, r in suite_results)
-        print(f'Wrote {DOC_PATH} ({total} rows across {len(suite_results)} suite(s))')
+        print(f'Wrote {DOC_PATH} ({total} rows, {red_n} red snapshots) and {TRIALS_SUMMARY_MD}')
     else:
         print(md)
     return 0

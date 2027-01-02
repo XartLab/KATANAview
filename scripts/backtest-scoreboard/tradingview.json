@@ -636,7 +636,21 @@
       "fast": {
         "status": "未验",
         "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
-      }
+      },
+      "divergence_bar": 1,
+      "expected_trades": [
+        {
+          "direction": "long",
+          "entry_id": "L",
+          "entry_bar": 1,
+          "entry_price": 100.0,
+          "exit_bar": 1,
+          "exit_price": 105.0,
+          "quantity": 1.0,
+          "profit": 5.0,
+          "note": "开仓成交后同根重算并平仓，应于第 1 根 K 线平仓"
+        }
+      ]
     },
     {
       "id": "tv-decl-close-entries-rule-any",
@@ -678,7 +692,21 @@
       "fast": {
         "status": "未验",
         "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
-      }
+      },
+      "divergence_bar": 3,
+      "expected_trades": [
+        {
+          "direction": "long",
+          "entry_id": "E2",
+          "entry_bar": 2,
+          "entry_price": 110.0,
+          "exit_bar": 3,
+          "exit_price": 120.0,
+          "quantity": 1.0,
+          "profit": 10.0,
+          "note": "close_entries_rule=ANY 允许绕过 FIFO 直接平 E2"
+        }
+      ]
     },
     {
       "id": "tv-decl-backtest-fill-limits-assumption",
@@ -708,7 +736,9 @@
       "fast": {
         "status": "未验",
         "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
-      }
+      },
+      "divergence_bar": 1,
+      "expected_trades": []
     },
     {
       "id": "tv-decl-use-bar-magnifier",
@@ -830,7 +860,9 @@
       "fast": {
         "status": "未验",
         "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
-      }
+      },
+      "divergence_bar": 0,
+      "expected_trades": []
     },
     {
       "id": "tv-fn-entry-market-reversal",
@@ -1345,7 +1377,21 @@
       "fast": {
         "status": "未验",
         "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
-      }
+      },
+      "divergence_bar": 3,
+      "expected_trades": [
+        {
+          "direction": "long",
+          "entry_id": "L",
+          "entry_bar": 1,
+          "entry_price": 100.0,
+          "exit_bar": 3,
+          "exit_price": 106.0,
+          "quantity": 1.0,
+          "profit": 6.0,
+          "note": "第 2 根高点 108 推升移动止损至 106，第 3 根触及 106 平仓"
+        }
+      ]
     },
     {
       "id": "tv-fn-exit-trailing-silent-offset",
@@ -1376,7 +1422,9 @@
       "fast": {
         "status": "未验",
         "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
-      }
+      },
+      "divergence_bar": 1,
+      "expected_trades": []
     },
     {
       "id": "tv-fn-exit-oca-and-alerts",
@@ -1510,7 +1558,21 @@
       "fast": {
         "status": "未验",
         "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
-      }
+      },
+      "divergence_bar": 2,
+      "expected_trades": [
+        {
+          "direction": "long",
+          "entry_id": "L",
+          "entry_bar": 1,
+          "entry_price": 100.0,
+          "exit_bar": 2,
+          "exit_price": 110.0,
+          "quantity": 1.0,
+          "profit": 10.0,
+          "note": "immediately=true 应于第 2 根 K 线收盘立即平仓，而非拖到第 3 根开盘"
+        }
+      ]
     },
     {
       "id": "tv-fn-close-all",
@@ -1593,7 +1655,21 @@
       "fast": {
         "status": "未验",
         "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
-      }
+      },
+      "divergence_bar": 2,
+      "expected_trades": [
+        {
+          "direction": "long",
+          "entry_id": "L",
+          "entry_bar": 1,
+          "entry_price": 100.0,
+          "exit_bar": 2,
+          "exit_price": 110.0,
+          "quantity": 1.0,
+          "profit": 10.0,
+          "note": "close_all(immediately=true) 应于第 2 根 K 线立即平仓"
+        }
+      ]
     },
     {
       "id": "tv-fn-cancel",
@@ -2333,7 +2409,21 @@
       "fast": {
         "status": "未验",
         "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
-      }
+      },
+      "divergence_bar": 1,
+      "expected_trades": [
+        {
+          "direction": "long",
+          "entry_id": "L",
+          "entry_bar": 1,
+          "entry_price": 100.0,
+          "exit_bar": 3,
+          "exit_price": 100.0,
+          "quantity": 10.0,
+          "profit": 0.0,
+          "note": "第 1 根盘中高点 120 应计入 max_runup=200，第 2 根盘中低点 90 应计入 max_drawdown=100"
+        }
+      ]
     },
     {
       "id": "tv-var-max-contracts-held",
@@ -2374,7 +2464,8 @@
       "fast": {
         "status": "未验",
         "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
-      }
+      },
+      "divergence_bar": 2
     },
     {
       "id": "tv-var-margin-liquidation-price",
@@ -2404,7 +2495,8 @@
       "fast": {
         "status": "未验",
         "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
-      }
+      },
+      "divergence_bar": 1
     },
     {
       "id": "tv-var-closedtrades-first-index",
@@ -2468,7 +2560,8 @@
       "fast": {
         "status": "未验",
         "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
-      }
+      },
+      "divergence_bar": 1
     },
     {
       "id": "tv-ct-entry-fields",

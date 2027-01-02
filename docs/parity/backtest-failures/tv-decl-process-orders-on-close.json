@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "case_id": "tv-decl-process-orders-on-close",
+  "platform": "tradingview",
+  "section": "A. strategy() 声明参数",
+  "feature": "strategy(process_orders_on_close=true)",
+  "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+  "kind": "pine_case",
+  "failure_category": "界面没接",
+  "status": {
+    "run": "绿",
+    "acc": "绿",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "无报错、无忽略告警",
+    "acc": "全部 6 项手算断言通过",
+    "ui": "回测面板无收盘即成交开关",
+    "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+  },
+  "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-process-orders-on-close",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-decl-process-orders-on-close",
+  "hand_calc": "",
+  "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, process_orders_on_close=true)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=2)\nif bar_index == 2\n    strategy.close(\"L\")\n",
+  "interval_ms": 86400000,
+  "tick": 0.01,
+  "bars": [
+    {
+      "index": 0,
+      "t": 1704067200000,
+      "o": 100,
+      "h": 105,
+      "l": 99,
+      "c": 104,
+      "v": 1000
+    },
+    {
+      "index": 1,
+      "t": 1704153600000,
+      "o": 105,
+      "h": 108,
+      "l": 104,
+      "c": 106,
+      "v": 1000
+    },
+    {
+      "index": 2,
+      "t": 1704240000000,
+      "o": 107,
+      "h": 113,
+      "l": 106,
+      "c": 112,
+      "v": 1000
+    },
+    {
+      "index": 3,
+      "t": 1704326400000,
+      "o": 113,
+      "h": 115,
+      "l": 112,
+      "c": 114,
+      "v": 1000
+    }
+  ],
+  "our_trades": [
+    {
+      "index": 0,
+      "id": 1,
+      "direction": "long",
+      "entry_id": "L",
+      "exit_id": "Close entry(s) order L",
+      "entry_bar": 0,
+      "entry_time": 1704067200000,
+      "entry_price": 104,
+      "exit_bar": 2,
+      "exit_time": 1704240000000,
+      "exit_price": 112,
+      "quantity": 2,
+      "profit": 16,
+      "commission": 0,
+      "max_runup": 18,
+      "max_drawdown": 0
+    }
+  ],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [10000, 10004, 10016, 10016],
+  "our_plots": {},
+  "checks": [
+    {
+      "kind": "closed_count",
+      "label": "closed_count(closed_count)",
+      "expected": 1,
+      "actual": "1",
+      "ok": true,
+      "detail": "closed=1 (expected 1)"
+    },
+    {
+      "kind": "trade_field",
+      "label": "trade_field(entry_bar)",
+      "expected": 0,
+      "actual": "0",
+      "ok": true,
+      "detail": "trades[0].entry_bar=0 (expected 0)"
+    },
+    {
+      "kind": "trade_field",
+      "label": "trade_field(entry_price)",
+      "expected": 104,
+      "actual": "104.0",
+      "ok": true,
+      "detail": "trades[0].entry_price=104.0 (expected 104.0)"
+    },
+    {
+      "kind": "trade_field",
+      "label": "trade_field(exit_bar)",
+      "expected": 2,
+      "actual": "2",
+      "ok": true,
+      "detail": "trades[0].exit_bar=2 (expected 2)"
+    },
+    {
+      "kind": "trade_field",
+      "label": "trade_field(exit_price)",
+      "expected": 112,
+      "actual": "112.0",
+      "ok": true,
+      "detail": "trades[0].exit_price=112.0 (expected 112.0)"
+    },
+    {
+      "kind": "trade_field",
+      "label": "trade_field(profit)",
+      "expected": 16,
+      "actual": "16.0",
+      "ok": true,
+      "detail": "trades[0].profit=16.0 (expected 16.0)"
+    }
+  ],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "ui",
+    "expected": "界面可配置/展示该功能",
+    "actual": "回测面板无收盘即成交开关",
+    "summary": "引擎已通过，界面未接：回测面板无收盘即成交开关"
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "case_id": "tv-decl-currency",
+  "platform": "tradingview",
+  "section": "A. strategy() 声明参数",
+  "feature": "strategy(currency) 与跨币种换算",
+  "doc_url": "https://www.tradingview.com/support/solutions/43000628599-strategy-properties/",
+  "kind": "pine_case",
+  "failure_category": "资料没写清",
+  "status": {
+    "run": "绿",
+    "acc": "待核对",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "无报错、无忽略告警",
+    "acc": "引擎记录了 strategy.account_currency 字符串，但跨币种汇率换算（convert_to_account）为空壳且无汇率数据源；需实测跨币种标的对账",
+    "ui": "回测面板无基础货币选择项",
+    "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+  },
+  "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-currency",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-decl-currency",
+  "hand_calc": "",
+  "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, currency=currency.EUR)\nvar float ok = strategy.account_currency == currency.EUR ? 1.0 : 0.0\nplot(ok, \"eq_eur\")\n",
+  "interval_ms": 86400000,
+  "tick": 0.01,
+  "bars": [
+    {
+      "index": 0,
+      "t": 1704067200000,
+      "o": 100,
+      "h": 102,
+      "l": 99,
+      "c": 100,
+      "v": 1000
+    },
+    {
+      "index": 1,
+      "t": 1704153600000,
+      "o": 100,
+      "h": 106,
+      "l": 99,
+      "c": 105,
+      "v": 1000
+    },
+    {
+      "index": 2,
+      "t": 1704240000000,
+      "o": 105,
+      "h": 111,
+      "l": 104,
+      "c": 110,
+      "v": 1000
+    },
+    {
+      "index": 3,
+      "t": 1704326400000,
+      "o": 110,
+      "h": 112,
+      "l": 108,
+      "c": 111,
+      "v": 1000
+    }
+  ],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [10000, 10000, 10000, 10000],
+  "our_plots": {
+    "eq_eur": [0, 0, 0, 0]
+  },
+  "checks": [
+    {
+      "kind": "plot_last",
+      "label": "plot_last(eq_eur)",
+      "expected": 1,
+      "actual": "0.0",
+      "ok": false,
+      "detail": "plot(eq_eur)[-1]=0.0 (expected 1.0)"
+    }
+  ],
+  "first_divergence": {
+    "bar_index": 3,
+    "bar_time": 1704326400000,
+    "bar_iso": "2024-01-04T00:00:00Z",
+    "field": "plot_last(eq_eur)",
+    "expected": 1,
+    "actual": "0.0",
+    "summary": "第 3 根 K 线（2024-01-04T00:00:00Z）：plot(eq_eur)[-1]=0.0 (expected 1.0)"
+  }
+}

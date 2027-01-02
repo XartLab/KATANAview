@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "case_id": "tv-var-opentrades-capital-held",
+  "platform": "tradingview",
+  "section": "D. 账户、持仓与汇总变量",
+  "feature": "strategy.opentrades.capital_held（保证金占用）",
+  "doc_url": "https://www.tradingview.com/support/solutions/43000717375-how-to-simulate-trading-with-leverage-in-pine-script/",
+  "kind": "pine_case",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "绿",
+    "acc": "红",
+    "ui": "未验",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "无报错、无忽略告警",
+    "acc": "手算断言不符: plot(ch)[-1]=202.0 (expected 101.0)",
+    "ui": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）",
+    "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+  },
+  "rerun_command": "pnpm scoreboard:backtest --case=tv-var-opentrades-capital-held",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-var-opentrades-capital-held",
+  "hand_calc": "",
+  "source": "//@version=6\nstrategy(\"t\", initial_capital=1000, margin_long=50)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=2)\nplot(strategy.opentrades.capital_held, \"ch\")\n",
+  "interval_ms": 86400000,
+  "tick": 0.01,
+  "bars": [
+    {
+      "index": 0,
+      "t": 1704067200000,
+      "o": 100,
+      "h": 101,
+      "l": 99,
+      "c": 100,
+      "v": 1000
+    },
+    {
+      "index": 1,
+      "t": 1704153600000,
+      "o": 101,
+      "h": 103,
+      "l": 100,
+      "c": 102,
+      "v": 1000
+    },
+    {
+      "index": 2,
+      "t": 1704240000000,
+      "o": 102,
+      "h": 104,
+      "l": 101,
+      "c": 103,
+      "v": 1000
+    },
+    {
+      "index": 3,
+      "t": 1704326400000,
+      "o": 103,
+      "h": 105,
+      "l": 102,
+      "c": 104,
+      "v": 1000
+    }
+  ],
+  "our_trades": [
+    {
+      "index": 0,
+      "id": 0,
+      "direction": "long",
+      "entry_id": "L",
+      "exit_id": null,
+      "entry_bar": 1,
+      "entry_time": 1704153600000,
+      "entry_price": 101,
+      "exit_bar": null,
+      "exit_time": null,
+      "exit_price": null,
+      "quantity": 2,
+      "profit": 6,
+      "commission": 0,
+      "max_runup": 8,
+      "max_drawdown": 2
+    }
+  ],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [1000, 1002, 1004, 1006],
+  "our_plots": {
+    "ch": [0, 202, 202, 202]
+  },
+  "checks": [
+    {
+      "kind": "plot_last",
+      "label": "plot_last(ch)",
+      "expected": 101,
+      "actual": "202.0",
+      "ok": false,
+      "detail": "plot(ch)[-1]=202.0 (expected 101.0)"
+    }
+  ],
+  "first_divergence": {
+    "bar_index": 1,
+    "bar_time": 1704153600000,
+    "bar_iso": "2024-01-02T00:00:00Z",
+    "field": "plot_last(ch)",
+    "expected": 101,
+    "actual": "202.0",
+    "summary": "第 1 根 K 线（2024-01-02T00:00:00Z）：plot(ch)[-1]=202.0 (expected 101.0)"
+  }
+}

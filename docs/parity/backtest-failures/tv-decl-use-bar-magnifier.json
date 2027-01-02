@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "case_id": "tv-decl-use-bar-magnifier",
+  "platform": "tradingview",
+  "section": "A. strategy() 声明参数",
+  "feature": "strategy(use_bar_magnifier=true)",
+  "doc_url": "https://www.tradingview.com/support/solutions/43000669285-what-is-bar-magnifier-backtesting-mode/",
+  "kind": "pine_case",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "引擎忽略参数（PINE7001: strategy(): `use_bar_magnifier` is ignored. Orders fill on the chart's own bars; intrabar data does not refine the fills.）",
+    "acc": "功能被引擎忽略，无法产生官方规则对应行为",
+    "ui": "回测面板无 Bar Magnifier 细粒度盘中数据选项",
+    "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+  },
+  "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-use-bar-magnifier",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-decl-use-bar-magnifier",
+  "hand_calc": "",
+  "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, use_bar_magnifier=true)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nif bar_index == 2\n    strategy.close(\"L\")\n",
+  "interval_ms": 86400000,
+  "tick": 0.01,
+  "bars": [
+    {
+      "index": 0,
+      "t": 1704067200000,
+      "o": 100,
+      "h": 102,
+      "l": 99,
+      "c": 100,
+      "v": 1000
+    },
+    {
+      "index": 1,
+      "t": 1704153600000,
+      "o": 100,
+      "h": 106,
+      "l": 99,
+      "c": 105,
+      "v": 1000
+    },
+    {
+      "index": 2,
+      "t": 1704240000000,
+      "o": 105,
+      "h": 111,
+      "l": 104,
+      "c": 110,
+      "v": 1000
+    },
+    {
+      "index": 3,
+      "t": 1704326400000,
+      "o": 110,
+      "h": 112,
+      "l": 108,
+      "c": 111,
+      "v": 1000
+    }
+  ],
+  "our_trades": [
+    {
+      "index": 0,
+      "id": 1,
+      "direction": "long",
+      "entry_id": "L",
+      "exit_id": "Close entry(s) order L",
+      "entry_bar": 1,
+      "entry_time": 1704153600000,
+      "entry_price": 100,
+      "exit_bar": 3,
+      "exit_time": 1704326400000,
+      "exit_price": 110,
+      "quantity": 1,
+      "profit": 10,
+      "commission": 0,
+      "max_runup": 11,
+      "max_drawdown": 1
+    }
+  ],
+  "expected_trades": null,
+  "our_diagnostics": [
+    {
+      "code": "PINE7001",
+      "severity": "warning",
+      "message": "strategy(): `use_bar_magnifier` is ignored. Orders fill on the chart's own bars; intrabar data does not refine the fills."
+    }
+  ],
+  "our_equity": [10000, 10005, 10010, 10010],
+  "our_plots": {},
+  "checks": [
+    {
+      "kind": "closed_count",
+      "label": "closed_count(closed_count)",
+      "expected": 1,
+      "actual": "1",
+      "ok": true,
+      "detail": "closed=1 (expected 1)"
+    }
+  ],
+  "first_divergence": {
+    "bar_index": 0,
+    "bar_time": 1704067200000,
+    "bar_iso": "2024-01-01T00:00:00Z",
+    "field": "ignored_parameter",
+    "expected": "参数按官方文档生效且无忽略告警",
+    "actual": "引擎忽略参数（PINE7001: strategy(): `use_bar_magnifier` is ignored. Orders fill on the chart's own bars; intrabar data does not refine the fills.）",
+    "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：引擎忽略参数（PINE7001: strategy(): `use_bar_magnifier` is ignored. Orders fill on the chart's own bars; intrabar data does not refine the fills.）"
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "case_id": "tv-decl-calc-on-order-fills",
+  "platform": "tradingview",
+  "section": "A. strategy() 声明参数",
+  "feature": "strategy(calc_on_order_fills=true)",
+  "doc_url": "https://www.tradingview.com/support/solutions/43000628599-strategy-properties/",
+  "kind": "pine_case",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "引擎忽略参数（PINE7001: strategy(): `calc_on_order_fills` is ignored. The script runs once per bar, so an order placed after a fill cannot fill again within that bar.）",
+    "acc": "手算断言不符: trades[0].exit_bar=2 (expected 1)",
+    "ui": "回测面板无成交后重算开关",
+    "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+  },
+  "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-calc-on-order-fills",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-decl-calc-on-order-fills",
+  "hand_calc": "",
+  "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, calc_on_order_fills=true)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nif strategy.position_size > 0 and bar_index == 1\n    strategy.close(\"L\")\n",
+  "interval_ms": 86400000,
+  "tick": 0.01,
+  "bars": [
+    {
+      "index": 0,
+      "t": 1704067200000,
+      "o": 100,
+      "h": 102,
+      "l": 99,
+      "c": 100,
+      "v": 1000
+    },
+    {
+      "index": 1,
+      "t": 1704153600000,
+      "o": 100,
+      "h": 106,
+      "l": 99,
+      "c": 105,
+      "v": 1000
+    },
+    {
+      "index": 2,
+      "t": 1704240000000,
+      "o": 105,
+      "h": 111,
+      "l": 104,
+      "c": 110,
+      "v": 1000
+    },
+    {
+      "index": 3,
+      "t": 1704326400000,
+      "o": 110,
+      "h": 112,
+      "l": 108,
+      "c": 111,
+      "v": 1000
+    }
+  ],
+  "our_trades": [
+    {
+      "index": 0,
+      "id": 1,
+      "direction": "long",
+      "entry_id": "L",
+      "exit_id": "Close entry(s) order L",
+      "entry_bar": 1,
+      "entry_time": 1704153600000,
+      "entry_price": 100,
+      "exit_bar": 2,
+      "exit_time": 1704240000000,
+      "exit_price": 105,
+      "quantity": 1,
+      "profit": 5,
+      "commission": 0,
+      "max_runup": 6,
+      "max_drawdown": 1
+    }
+  ],
+  "expected_trades": [
+    {
+      "direction": "long",
+      "entry_id": "L",
+      "entry_bar": 1,
+      "entry_price": 100,
+      "exit_bar": 1,
+      "exit_price": 105,
+      "quantity": 1,
+      "profit": 5,
+      "note": "开仓成交后同根重算并平仓，应于第 1 根 K 线平仓"
+    }
+  ],
+  "our_diagnostics": [
+    {
+      "code": "PINE7001",
+      "severity": "warning",
+      "message": "strategy(): `calc_on_order_fills` is ignored. The script runs once per bar, so an order placed after a fill cannot fill again within that bar."
+    }
+  ],
+  "our_equity": [10000, 10005, 10005, 10005],
+  "our_plots": {},
+  "checks": [
+    {
+      "kind": "closed_count",
+      "label": "closed_count(closed_count)",
+      "expected": 1,
+      "actual": "1",
+      "ok": true,
+      "detail": "closed=1 (expected 1)"
+    },
+    {
+      "kind": "trade_field",
+      "label": "trade_field(exit_bar)",
+      "expected": 1,
+      "actual": "2",
+      "ok": false,
+      "detail": "trades[0].exit_bar=2 (expected 1)"
+    }
+  ],
+  "first_divergence": {
+    "bar_index": 1,
+    "bar_time": 1704153600000,
+    "bar_iso": "2024-01-02T00:00:00Z",
+    "field": "trade_field(exit_bar)",
+    "expected": 1,
+    "actual": "2",
+    "summary": "第 1 根 K 线（2024-01-02T00:00:00Z）：trades[0].exit_bar=2 (expected 1)"
+  }
+}

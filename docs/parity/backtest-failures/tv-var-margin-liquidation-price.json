@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "case_id": "tv-var-margin-liquidation-price",
+  "platform": "tradingview",
+  "section": "D. 账户、持仓与汇总变量",
+  "feature": "strategy.margin_liquidation_price",
+  "doc_url": "https://www.tradingview.com/support/solutions/43000681727-margin-calls/",
+  "kind": "pine_case",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "未验",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "引擎忽略参数（PINE7003: `strategy.margin_liquidation_price` is not supported. It is not modelled here, so it is always `na`.）",
+    "acc": "手算断言不符: plot(liq)[-1]=None (expected non-null)",
+    "ui": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）",
+    "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+  },
+  "rerun_command": "pnpm scoreboard:backtest --case=tv-var-margin-liquidation-price",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-var-margin-liquidation-price",
+  "hand_calc": "",
+  "source": "//@version=6\nstrategy(\"t\", initial_capital=1000, margin_long=50)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=10)\nplot(strategy.margin_liquidation_price, \"liq\")\n",
+  "interval_ms": 86400000,
+  "tick": 0.01,
+  "bars": [
+    {
+      "index": 0,
+      "t": 1704067200000,
+      "o": 100,
+      "h": 102,
+      "l": 99,
+      "c": 100,
+      "v": 1000
+    },
+    {
+      "index": 1,
+      "t": 1704153600000,
+      "o": 100,
+      "h": 106,
+      "l": 99,
+      "c": 105,
+      "v": 1000
+    },
+    {
+      "index": 2,
+      "t": 1704240000000,
+      "o": 105,
+      "h": 111,
+      "l": 104,
+      "c": 110,
+      "v": 1000
+    },
+    {
+      "index": 3,
+      "t": 1704326400000,
+      "o": 110,
+      "h": 112,
+      "l": 108,
+      "c": 111,
+      "v": 1000
+    }
+  ],
+  "our_trades": [
+    {
+      "index": 0,
+      "id": 0,
+      "direction": "long",
+      "entry_id": "L",
+      "exit_id": null,
+      "entry_bar": 1,
+      "entry_time": 1704153600000,
+      "entry_price": 100,
+      "exit_bar": null,
+      "exit_time": null,
+      "exit_price": null,
+      "quantity": 10,
+      "profit": 110,
+      "commission": 0,
+      "max_runup": 120,
+      "max_drawdown": 10
+    }
+  ],
+  "expected_trades": null,
+  "our_diagnostics": [
+    {
+      "code": "PINE7003",
+      "severity": "warning",
+      "message": "`strategy.margin_liquidation_price` is not supported. It is not modelled here, so it is always `na`."
+    }
+  ],
+  "our_equity": [1000, 1050, 1100, 1110],
+  "our_plots": {
+    "liq": [null, null, null, null]
+  },
+  "checks": [
+    {
+      "kind": "plot_last_not_null",
+      "label": "plot_last_not_null(liq)",
+      "expected": null,
+      "actual": "None",
+      "ok": false,
+      "detail": "plot(liq)[-1]=None (expected non-null)"
+    }
+  ],
+  "first_divergence": {
+    "bar_index": 1,
+    "bar_time": 1704153600000,
+    "bar_iso": "2024-01-02T00:00:00Z",
+    "field": "plot_last_not_null(liq)",
+    "expected": null,
+    "actual": "None",
+    "summary": "第 1 根 K 线（2024-01-02T00:00:00Z）：plot(liq)[-1]=None (expected non-null)"
+  }
+}

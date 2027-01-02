@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "case_id": "tv-fn-exit-trailing-stop",
+  "platform": "tradingview",
+  "section": "B. 下单、平仓与撤单函数",
+  "feature": "strategy.exit() 移动止损 trail_price / trail_points / trail_offset / comment_trailing",
+  "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+  "kind": "pine_case",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "未验",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "执行报错: PINE9005: strategy.exit trailing stops are not supported yet.",
+    "acc": "脚本未跑通",
+    "ui": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）",
+    "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+  },
+  "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-exit-trailing-stop",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-fn-exit-trailing-stop",
+  "hand_calc": "",
+  "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\n    strategy.exit(\"Tr\", from_entry=\"L\", trail_price=105.0, trail_offset=200, comment_trailing=\"TR\")\n",
+  "interval_ms": 86400000,
+  "tick": 0.01,
+  "bars": [
+    {
+      "index": 0,
+      "t": 1704067200000,
+      "o": 100,
+      "h": 101,
+      "l": 99,
+      "c": 100,
+      "v": 1000
+    },
+    {
+      "index": 1,
+      "t": 1704153600000,
+      "o": 100,
+      "h": 106,
+      "l": 99,
+      "c": 105,
+      "v": 1000
+    },
+    {
+      "index": 2,
+      "t": 1704240000000,
+      "o": 105,
+      "h": 108,
+      "l": 104,
+      "c": 107,
+      "v": 1000
+    },
+    {
+      "index": 3,
+      "t": 1704326400000,
+      "o": 107,
+      "h": 107,
+      "l": 104,
+      "c": 105,
+      "v": 1000
+    }
+  ],
+  "our_trades": [],
+  "expected_trades": [
+    {
+      "direction": "long",
+      "entry_id": "L",
+      "entry_bar": 1,
+      "entry_price": 100,
+      "exit_bar": 3,
+      "exit_price": 106,
+      "quantity": 1,
+      "profit": 6,
+      "note": "第 2 根高点 108 推升移动止损至 106，第 3 根触及 106 平仓"
+    }
+  ],
+  "our_diagnostics": [
+    {
+      "code": "PINE9005",
+      "severity": "error",
+      "message": "strategy.exit trailing stops are not supported yet."
+    }
+  ],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": 3,
+    "bar_time": 1704326400000,
+    "bar_iso": "2024-01-04T00:00:00Z",
+    "field": "runtime",
+    "expected": "脚本无报错执行",
+    "actual": "PINE9005: strategy.exit trailing stops are not supported yet.",
+    "summary": "第 3 根 K 线：执行报错 PINE9005: strategy.exit trailing stops are not supported yet."
+  }
+}
