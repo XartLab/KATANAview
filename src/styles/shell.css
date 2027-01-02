@@ -2603,19 +2603,6 @@ html.is-pane-dragging * {
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
-.kc-tr-text {
-  width: 100%;
-  padding: 6px 8px;
-  border: 1px solid var(--alpha-white-7);
-  border-radius: var(--radius-control);
-  background: var(--alpha-white-3);
-  color: var(--ink-100);
-  font: var(--text-body) var(--font-sans);
-  resize: vertical;
-}
-.kc-tr-text.err {
-  border-color: color-mix(in srgb, var(--signal-red) 55%, transparent);
-}
 .kc-tr-issue {
   min-height: 17px;
   margin: 0;

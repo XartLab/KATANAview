@@ -3,6 +3,7 @@
 // 表格单元格的行内编辑框（盖在活动格上，字号、颜色、对齐跟表格一致）和插入、删除行列。按键：Tab / Shift+Tab 换格、Esc 取消、
 // 失焦确认；Enter 确认、Shift+Enter 换行照 lightweight-charts-drawing（取自 0291d9c）demo/demo.ts（OpenTrader 里 Enter 是格内换行，
 // 改字当场写进图形）。行列增删在 OpenTrader 走右键菜单，这里（右键菜单另有票）先放在编辑框下方一条小按钮（上方是选中编辑条）。
+import { Textarea } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { Button } from '../../../ui/Button'
@@ -62,7 +63,8 @@ export function DrawingTableEdit({
   const op = (name: TableOpName) => finish((typed) => onOp(typed, name))
   return (
     <>
-      <textarea
+      <Textarea
+        variant="bare"
         ref={field}
         className="kc-table-cell-edit"
         aria-label={t`表格单元格`}

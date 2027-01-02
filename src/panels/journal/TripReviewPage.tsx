@@ -16,7 +16,7 @@ import {
 } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
-import { inputClass } from '../../ui/TextInput'
+import { Textarea } from '@katana-ui/react'
 import { DataTable } from '../kit/table/DataTable'
 import type { PanelContext } from '../kit/types'
 import { tradeInfo, tradeRows, instrumentCode, readSpecs } from '../ledger-tables/ledger-view'
@@ -252,9 +252,9 @@ export function TripReviewPage({
           <span>
             <Trans>笔记</Trans>
           </span>
-          <textarea
+          <Textarea
             aria-label={t`复盘笔记`}
-            className={inputClass({ multiline: true, className: 'kc-jr-textarea kc-jr-trip-note' })}
+            className="k-in kc-jr-textarea kc-jr-trip-note"
             rows={6}
             value={draft}
             aria-invalid={note.over > 0}
