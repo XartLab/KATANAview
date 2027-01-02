@@ -532,4 +532,94 @@ describe('外部引擎的出场单不被自己的止损、止盈挡住（#4021�
     gateway.place(req(account, 'sell', '2', STOP), 'engine', call({ reduceOnly: true }))
     expect(gateway.place(req(account, 'sell', '2'), 'engine', call({ state: 'paused' })).ok).toBe(false)
   })
+
+  /** 引擎多 2、人多 3。 */
+  async function shared() {
+    const env = await long()
+    expect(env.gateway.place(req(env.account, 'buy', '3'), 'ui').ok).toBe(true)
+    env.fake.feed(PERP, [rawPrint(START + 3, 100, 100)])
+    return env
+  }
+  const held = (ledger: Ledger, account: string) => flat(ledger, account).map((row) => row.qty)
+  const mine = (ledger: Ledger, account: string) =>
+    orders(ledger).filter(
+      (order) => order.accountId === account && order.reduceOnly && ['working', 'partial'].includes(order.state),
+    )
+
+  it('连发两张市价平仓：第二张拒，不平掉人的仓位', async () => {
+    const { gateway, account, ledger, fake } = await shared()
+    const engine = call({ reduceOnly: true })
+    expect(gateway.place(req(account, 'sell', '2'), 'engine', { ...engine, clientOrderId: 'c1' }).ok).toBe(true)
+    expect(gateway.place(req(account, 'sell', '2'), 'engine', { ...engine, clientOrderId: 'c2' }).ok).toBe(false)
+    fake.feed(PERP, [rawPrint(START + 4, 100, 100)])
+    expect(held(ledger, account)).toEqual(['3'])
+  })
+
+  it('账户里有人的仓位：引擎市价平完，它剩下的止损由网关撤掉', async () => {
+    const { gateway, account, ledger, fake } = await shared()
+    const engine = call({ reduceOnly: true })
+    expect(gateway.place(req(account, 'sell', '2', STOP), 'engine', engine).ok).toBe(true)
+    expect(gateway.place(req(account, 'sell', '2'), 'engine', engine).ok).toBe(true)
+    fake.feed(PERP, [rawPrint(START + 4, 100, 100)])
+    expect(mine(ledger, account)).toEqual([])
+    fake.feed(PERP, [rawPrint(START + 5, 80, 100)])
+    expect(held(ledger, account)).toEqual(['3'])
+  })
+
+  it('止盈止损挂满以后人再开仓：一张成交，另一张撤掉；部分成交就跟着缩', async () => {
+    for (const first of ['limit', 'stop'] as const) {
+      const { gateway, account, ledger, fake } = await long()
+      const engine = call({ reduceOnly: true })
+      expect(gateway.place(req(account, 'sell', '2', STOP), 'engine', engine).ok).toBe(true)
+      expect(gateway.place(req(account, 'sell', '2', LIMIT), 'engine', engine).ok).toBe(true)
+      expect(gateway.place(req(account, 'buy', '3'), 'ui').ok).toBe(true)
+      fake.feed(PERP, [rawPrint(START + 3, 100, 100)])
+      expect(mine(ledger, account)).toHaveLength(2)
+      fake.feed(PERP, [rawPrint(START + 4, first === 'limit' ? 120 : 80, 100)])
+      expect(mine(ledger, account)).toEqual([])
+      fake.feed(PERP, [rawPrint(START + 5, first === 'limit' ? 80 : 120, 100)])
+      expect(held(ledger, account)).toEqual(['3'])
+    }
+  })
+
+  it('人也有仓位时引擎先平一半：剩下的止损缩到它自己的仓位', async () => {
+    const { gateway, account, ledger, fake } = await shared()
+    const engine = call({ reduceOnly: true })
+    expect(gateway.place(req(account, 'sell', '2', STOP), 'engine', engine).ok).toBe(true)
+    expect(gateway.place(req(account, 'sell', '1'), 'engine', engine).ok).toBe(true)
+    fake.feed(PERP, [rawPrint(START + 4, 100, 100)])
+    expect(mine(ledger, account).map((order) => order.qty)).toEqual(['1'])
+    fake.feed(PERP, [rawPrint(START + 5, 80, 100)])
+    expect(held(ledger, account)).toEqual(['3'])
+  })
+
+  it('止盈止损挂满以后人再开仓：引擎仍能挪自己的止损、止盈，不能加量', async () => {
+    const { gateway, account, fake } = await long()
+    const engine = call({ reduceOnly: true })
+    const stop = gateway.place(req(account, 'sell', '2', STOP), 'engine', engine)
+    const limit = gateway.place(req(account, 'sell', '2', LIMIT), 'engine', engine)
+    if (!stop.ok || !limit.ok) throw new Error('没挂上')
+    expect(gateway.place(req(account, 'buy', '3'), 'ui').ok).toBe(true)
+    fake.feed(PERP, [rawPrint(START + 3, 100, 100)])
+    expect(gateway.amend(stop.id!, { stopPrice: '91' }, 'engine', engine)).toMatchObject({ ok: true })
+    expect(gateway.amend(limit.id!, { price: '111' }, 'engine', engine)).toMatchObject({ ok: true })
+    expect(gateway.amend(stop.id!, { qty: '3' }, 'engine', engine).ok).toBe(false)
+  })
+
+  it('人自己的只减仓单、另一个实例的单，不跟着引擎的仓位撤', async () => {
+    const { gateway, account, ledger, fake } = await shared()
+    const other = call({ instance: 'other', reduceOnly: true })
+    expect(gateway.place(req(account, 'buy', '1'), 'engine', call({ instance: 'other' })).ok).toBe(true)
+    fake.feed(PERP, [rawPrint(START + 4, 100, 100)])
+    const keep = [
+      gateway.place(req(account, 'sell', '1', STOP), 'engine', other),
+      gateway.place(req(account, 'sell', '3', { ...STOP, reduceOnly: true }), 'ui'),
+    ].map((result) => (result.ok ? result.id : why(result)))
+    expect(gateway.place(req(account, 'sell', '2'), 'engine', call({ reduceOnly: true })).ok).toBe(true)
+    fake.feed(PERP, [rawPrint(START + 5, 100, 100)])
+    expect(mine(ledger, account).map((order) => [order.id, order.qty])).toEqual([
+      [keep[0], '1'],
+      [keep[1], '3'],
+    ])
+  })
 })

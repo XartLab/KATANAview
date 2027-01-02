@@ -178,14 +178,120 @@ describe('OKX 永续净仓的出场管理', () => {
         ...(state === 'canceled' ? { cancelConfirmed: ids } : {}),
       })
     }
+    const push: typeof update = (value) => update(value)
     const live = () => t.orders().filter((order) => order.state === 'working' && order.exit?.protection)
     const stop = () => live().find((order) => order.exit?.leg === 'stopLoss')!
     const protect = (input: Parameters<typeof t.gateway.setProtection>[2]) =>
       t.gateway.setProtection(t.account, PERP, input, 'ui')
     const levels = (rows: NonNullable<Parameters<typeof protect>[0]['levels']>) =>
       protect({ levels: rows, positionQty: '2', expectedExits: live().map(({ id, rev }) => ({ id, rev })) })
-    return { ...t, world, amendments, canceled, watched, quote, confirmAmend, report, live, stop, protect, levels }
+    return {
+      ...t,
+      push,
+      world,
+      amendments,
+      canceled,
+      watched,
+      quote,
+      confirmAmend,
+      report,
+      live,
+      stop,
+      protect,
+      levels,
+    }
   }
+
+  describe('外部引擎的出场单，账户里还有人的 2 张多仓（#4021）', () => {
+    const engine = (reduceOnly: boolean) => ({ instance: 'bot', state: 'running', reduceOnly }) as const
+    async function bot() {
+      const t = await okx()
+      let seq = 0
+      const order = (id: string) => t.orders().find((row) => row.id === id)!
+      const place = (side: 'buy' | 'sell', extra: Record<string, unknown> = {}) =>
+        t.gateway.place(
+          { account: t.account, instrument: PERP, side, type: 'market', qty: '2', ...extra } as never,
+          'engine',
+          engine(side === 'sell'),
+        )
+      const sent = (result: ReturnType<typeof place>) => {
+        if (!result.ok) throw new Error(JSON.stringify(result.message))
+        t.report([result.id!], 'working')
+        return result.id!
+      }
+      /** 委托状态和成交分两条推：booked 为 false 时只有状态到了。 */
+      const fill = (id: string, filledQty: string, booked = true) =>
+        t.push({
+          orders: [
+            {
+              orderId: id,
+              state: filledQty === order(id).qty ? 'filled' : 'partial',
+              filledQty,
+              avgPrice: '60000',
+              endedAt: filledQty === order(id).qty ? T + 2000 : null,
+            },
+          ],
+          fills: booked ? [trade(id, filledQty)] : [],
+        })
+      const trade = (id: string, qty: string) => ({
+        orderId: id,
+        accountId: t.account,
+        instrument: PERP,
+        side: order(id).side,
+        qty,
+        price: '60000',
+        time: T + 2000 + ++seq,
+        liquidity: 'taker' as const,
+        execId: `F-${seq}`,
+        index: seq,
+      })
+      return { ...t, place, sent, fill, trade }
+    }
+    const STOP = { type: 'stop', stopPrice: '58000' }
+
+    it('市价平仓的成交回来才撤剩下的止损，只撤一次；连发两张市价第二张拒', async () => {
+      const t = await bot()
+      t.fill(t.sent(t.place('buy')), '2')
+      const stop = t.sent(t.place('sell', STOP))
+      const close = t.sent(t.place('sell'))
+      expect(t.place('sell').ok).toBe(false)
+      expect(t.canceled).toEqual([])
+      t.fill(close, '2')
+      expect(t.canceled).toEqual([stop])
+      // 别的推送不重复撤；重新对过账、单还在，就再撤一次（跟别的残留止损一样）
+      t.push({ orders: [], fills: [] })
+      expect(t.canceled).toEqual([stop])
+      t.gateway.reports.snapshot(IDENTITY, snapshot({ positions: [{ instrument: PERP, qty: '2', avgPrice: '60000' }] }))
+      expect(t.canceled).toEqual([stop, stop])
+    })
+
+    it('部分成交就把止损缩到它自己剩下的量，等确认时不重复发', async () => {
+      const t = await bot()
+      t.fill(t.sent(t.place('buy')), '2')
+      const stop = t.sent(t.place('sell', STOP))
+      const close = t.sent(t.place('sell', { qty: '1' }))
+      t.fill(close, '1')
+      expect(t.amendments).toMatchObject([{ id: stop, patch: { qty: '1' } }])
+      t.report([stop], 'working')
+      expect(t.amendments).toHaveLength(1)
+      expect(t.canceled).toEqual([])
+    })
+
+    it('委托说成交了、成交明细还没到：净仓不准，先不撤止损', async () => {
+      const t = await bot()
+      const entry = t.sent(t.place('buy'))
+      t.fill(entry, '1')
+      const stop = t.sent(t.place('sell', { ...STOP, qty: '1' }))
+      const close = t.sent(t.place('sell', { qty: '1' }))
+      // 开仓单剩下的 1 张其实也成交了，只到了状态
+      t.fill(entry, '2', false)
+      t.fill(close, '1')
+      expect(t.canceled).toEqual([])
+      t.push({ orders: [], fills: [t.trade(entry, '1')] })
+      expect(t.canceled).toEqual([])
+      expect(t.orders().find((row) => row.id === stop)?.state).toBe('working')
+    })
+  })
 
   it('别的环境的价不动这个账户的止损：模拟盘和实盘同时连着，各用各的', async () => {
     const t = await okx()
