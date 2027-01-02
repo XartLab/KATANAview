@@ -32,7 +32,7 @@ import { BodyError, readJson } from '../credential-admin.ts'
 import type { SourceHub } from '../sources.ts'
 import type { ResearchSource, ScanAsset, ScanMember } from './market-data.ts'
 import { parseRef, toInstrument } from '../exchanges/ashare/symbols.ts'
-import { scanSet, type LimitRuleOf } from './scan-set.ts'
+import { scanPineSet, scanSet, type LimitRuleOf, type LoadedBars } from './scan-set.ts'
 import { packBars, type ScriptRunner } from './script-runner.ts'
 import type { StatsOptions } from './split-stats.ts'
 import { MAX_COMBOS, OPTIMIZE_THREADS, optimize } from './optimize.ts'
@@ -51,6 +51,8 @@ const MAX_REQUEST = 4 * 1024 * 1024
 const MAX_SLOTS = 16
 const MAX_INPUTS = 16
 const MAX_SOURCE = 32_000
+const MAX_PINE_SOURCE = 500_000
+const MAX_PINE_INPUTS = 64
 const QTY_TYPES = ['fixed', 'percent_of_equity', 'cash'] as const
 const DECIMAL = /^\d+(\.\d+)?$/
 const INTERVAL = /^[A-Za-z0-9]{1,8}$/
@@ -77,6 +79,25 @@ function readJob(body: Record<string, unknown>): ScriptJob | null {
   if (!Number.isInteger(slots) || (slots as number) < 0 || (slots as number) > MAX_SLOTS) return null
   if (!Array.isArray(inputs) || inputs.length > MAX_INPUTS || !inputs.every(isFiniteNumber)) return null
   return { source, slots: slots as number, inputs: Float64Array.from(inputs) }
+}
+
+function readPineInputs(value: unknown): Record<string, number | boolean | string> | null {
+  if (value === undefined) return {}
+  if (!isRecord(value)) return null
+  const entries = Object.entries(value)
+  if (entries.length > MAX_PINE_INPUTS) return null
+  const inputs: Record<string, number | boolean | string> = {}
+  for (const [key, item] of entries) {
+    if (typeof item === 'number') {
+      if (!Number.isFinite(item)) return null
+      inputs[key] = item
+    } else if (typeof item === 'boolean' || (typeof item === 'string' && item.length <= 256)) {
+      inputs[key] = item
+    } else {
+      return null
+    }
+  }
+  return inputs
 }
 
 /** 每组参数的个数跟脚本声明的一致；一组都没有或太多是写坏了。 */
@@ -451,6 +472,25 @@ export async function routeResearch(
       response.end()
       return true
     }
+    if (pathname === `${RESEARCH_PATH}/scan` && body.language === 'pine') {
+      const { source } = body
+      if (typeof source !== 'string' || source.length === 0 || source.length > MAX_PINE_SOURCE)
+        return reply(400, { error: 'invalid', field: 'script' })
+      const inputs = readPineInputs(body.inputs)
+      if (!inputs) return reply(400, { error: 'invalid', field: 'inputs' })
+      const target = readScanTargets(body, hub, principal)
+      if (!target.ok) return reply(target.status, target.body)
+      const scanned = await scanPineSet({
+        job: { source, inputs, interval: target.interval },
+        members: target.members,
+        load: target.load,
+        signal: abortOnDisconnect(response),
+        ...(target.interval === 'D' ? { basics: { limitRule: ashareLimitRule() } } : {}),
+      })
+      if (!scanned.ok) return reply(422, { error: 'script', message: scanned.scriptError })
+      return reply(200, { rows: scanned.rows, outputs: scanned.outputs })
+    }
+
     const job = readJob(body)
     if (!job) return reply(400, { error: 'invalid', field: 'script' })
 
@@ -478,50 +518,17 @@ export async function routeResearch(
     }
 
     // 扫描：成员的 K 线并发取（scan-set.ts）、同一份脚本挨个跑，交回最后两根的输出与最后一根的行情（条件在页面上判，上穿下穿要前一根）。
-    const { symbols, interval } = body
-    if (typeof interval !== 'string' || !INTERVAL.test(interval))
-      return reply(400, { error: 'invalid', field: 'interval' })
-    const asOf = body.asOf === undefined ? null : body.asOf
-    if (asOf !== null && (typeof asOf !== 'string' || !DATE.test(asOf) || interval !== 'D'))
-      return reply(400, { error: 'invalid', field: 'asOf' })
-    const scope = hub?.scope(principal)
-    if (!scope) return reply(404, { error: 'not_found' })
-
-    if (
-      !Array.isArray(symbols) ||
-      symbols.length > MAX_SCAN_SYMBOLS ||
-      !symbols.every(
-        (item) =>
-          isRecord(item) &&
-          typeof item.source === 'string' &&
-          typeof item.symbol === 'string' &&
-          (item.name === undefined || item.name === null || typeof item.name === 'string') &&
-          (item.asset === undefined || item.asset === 'stock' || item.asset === 'fund'),
-      )
-    )
-      return reply(400, { error: 'invalid', field: 'symbols' })
-    const picked = symbols as { source: string; symbol: string; name?: string | null; asset?: ScanAsset }[]
-    // 成员对象与它的数据源一一对应（不按代码做键：同一个代码挂在两个数据源下时各算各的，不互相覆盖）。
-    const members = picked.map((item): ScanMember => ({
-      symbol: item.symbol,
-      name: item.name ?? null,
-      ...(item.asset ? { asset: item.asset } : {}),
-    }))
-    const sources = new Map(members.map((member, index) => [member, picked[index]!.source]))
-    const load = async (member: ScanMember, signal: AbortSignal) => {
-      const source = scope.resolve(sources.get(member)!, scope.clock) as ResearchSource | null
-      if (!source) return { ok: false, error: 'no_source' } as const
-      return loaderFor(source, { interval, asOf, limit: SCAN_BARS })(member, signal)
-    }
+    const target = readScanTargets(body, hub, principal)
+    if (!target.ok) return reply(target.status, target.body)
     // 页面取消（或关了页面）连接就断了：响应还没写完就断，中止还没开始取数的成员，不让这一批接着向上游问。
     const scanned = await scanSet({
       runner,
       job,
-      members,
-      load,
+      members: target.members,
+      load: target.load,
       signal: abortOnDisconnect(response),
       // 日线基础读数（#2846）只对日线算：分钟线上的「5 日涨幅」没有意义，页面写原因。
-      ...(interval === 'D' ? { basics: { limitRule: ashareLimitRule() } } : {}),
+      ...(target.interval === 'D' ? { basics: { limitRule: ashareLimitRule() } } : {}),
     })
     if (!scanned.ok) return reply(422, { error: 'script', message: scanned.scriptError })
     return reply(200, { rows: scanned.rows })
@@ -549,4 +556,55 @@ function ashareLimitRule(): LimitRuleOf {
     const rules = rulesFor(instrument, time)
     return rules ? { percent: rules.priceLimitPercent, tickSize: instrument.tickSize } : null
   }
+}
+
+function readScanTargets(
+  body: Record<string, unknown>,
+  hub: SourceHub | undefined,
+  principal: Principal,
+):
+  | {
+      ok: true
+      interval: string
+      members: ScanMember[]
+      load: (member: ScanMember, signal: AbortSignal) => Promise<LoadedBars>
+    }
+  | { ok: false; status: number; body: Record<string, unknown> } {
+  const { symbols, interval } = body
+  if (typeof interval !== 'string' || !INTERVAL.test(interval))
+    return { ok: false, status: 400, body: { error: 'invalid', field: 'interval' } }
+  const asOf = body.asOf === undefined ? null : body.asOf
+  if (asOf !== null && (typeof asOf !== 'string' || !DATE.test(asOf) || interval !== 'D'))
+    return { ok: false, status: 400, body: { error: 'invalid', field: 'asOf' } }
+  const scope = hub?.scope(principal)
+  if (!scope) return { ok: false, status: 404, body: { error: 'not_found' } }
+  if (
+    !Array.isArray(symbols) ||
+    symbols.length > MAX_SCAN_SYMBOLS ||
+    !symbols.every(
+      (item) =>
+        isRecord(item) &&
+        typeof item.source === 'string' &&
+        typeof item.symbol === 'string' &&
+        (item.name === undefined || item.name === null || typeof item.name === 'string') &&
+        (item.asset === undefined || item.asset === 'stock' || item.asset === 'fund'),
+    )
+  )
+    return { ok: false, status: 400, body: { error: 'invalid', field: 'symbols' } }
+  const picked = symbols as { source: string; symbol: string; name?: string | null; asset?: ScanAsset }[]
+  // 成员对象与它的数据源一一对应（不按代码做键：同一个代码挂在两个数据源下时各算各的，不互相覆盖）。
+  const members = picked.map(
+    (item): ScanMember => ({
+      symbol: item.symbol,
+      name: item.name ?? null,
+      ...(item.asset ? { asset: item.asset } : {}),
+    }),
+  )
+  const sources = new Map(members.map((member, index) => [member, picked[index]!.source]))
+  const load = async (member: ScanMember, signal: AbortSignal): Promise<LoadedBars> => {
+    const source = scope.resolve(sources.get(member)!, scope.clock) as ResearchSource | null
+    if (!source) return { ok: false, error: 'no_source' }
+    return loaderFor(source, { interval, asOf, limit: SCAN_BARS })(member, signal)
+  }
+  return { ok: true, interval, members, load }
 }

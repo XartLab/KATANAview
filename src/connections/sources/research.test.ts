@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { createResearchClient, type BacktestRequest, type OptimizeRow } from './research'
+import { createResearchClient, parsePineScan, type BacktestRequest, type OptimizeRow } from './research'
 
 const segment = {
   profit: 1,
@@ -75,5 +75,52 @@ describe('参数优化的客户端', () => {
       reply: { ok: false, reason: 'failed' },
       rows: [],
     })
+  })
+})
+
+describe('Pine 扫描的客户端', () => {
+  it('发 language: pine 并解析 rows 与 outputs；422 映射为 script 错误', async () => {
+    const sent: unknown[] = []
+    const client = createResearchClient(
+      async () => ({ url: 'http://service', token: 't' }) as never,
+      async (_url, init) => {
+        const body = JSON.parse(init!.body as string) as Record<string, unknown>
+        sent.push(body)
+        if (body.source === 'bad')
+          return new Response(JSON.stringify({ error: 'script', message: 'L1: bad' }), { status: 422 })
+        return new Response(
+          JSON.stringify({
+            outputs: [{ title: 'Upper', color: '#00c853' }],
+            rows: [
+              {
+                symbol: '004998.XSHE',
+                name: '深主板',
+                time: 1000,
+                values: [11],
+                previous: [null],
+                last: { open: 11, high: 11, low: 11, close: 11, volume: 100, prevClose: 10, amount: 1100 },
+              },
+            ],
+          }),
+          { status: 200 },
+        )
+      },
+    )
+    const ok = await client.scanPine({
+      source: '//@version=6\nindicator("X")\nplot(close, "Upper")',
+      interval: 'D',
+      symbols: [{ source: 'sim', symbol: '004998.XSHE' }],
+    })
+    expect(sent[0]).toMatchObject({ language: 'pine', interval: 'D' })
+    expect(ok).toMatchObject({
+      ok: true,
+      value: {
+        outputs: [{ title: 'Upper', color: '#00c853' }],
+        rows: [{ symbol: '004998.XSHE', values: [11], previous: [null] }],
+      },
+    })
+    const err = await client.scanPine({ source: 'bad', interval: 'D', symbols: [] })
+    expect(err).toEqual({ ok: false, reason: 'script', message: 'L1: bad' })
+    expect(parsePineScan({ rows: [] })).toBeNull()
   })
 })
