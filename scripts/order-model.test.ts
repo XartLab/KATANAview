@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { test, expect, vi } from 'vite-plus/test'
 import fc from 'fast-check'
-import { clientOrderIdOf, createGateway, type GatewayResult, type OrderRequest } from '@katanaview/execution'
+import { clientOrderIdOf, createGateway, createVenueReports, type GatewayResult, type OrderRequest } from '@katanaview/execution'
 import { createFakeReplayPort, createVenueSpy, rawPrint } from '@katanaview/execution/testing'
-import { createLedger, createMemoryPort, dec, DIRECT_EXCHANGES, type Order } from '@katanaview/ledger'
+import { createLedger, createMemoryPort, dec, DIRECT_EXCHANGES, utcClock, type Order } from '@katanaview/ledger'
 import { boot, SPOT } from '../packages/execution/src/testing/spot-venue.ts'
 import { spotSellableOf } from '../src/panels/ledger-tables/spot-sellable.ts'
 import type { Instrument } from '@katanaview/market/instruments'
@@ -1194,3 +1194,768 @@ test.each(DIRECT_EXCHANGES)(
   },
   deep ? 600_000 : 60_000,
 )
+
+// ============================================================================
+// 下单五条底线（由离线 AnTT 形式化模型生成的确定性 / 有界穷举动作序列）
+// 对应追踪票 #4021 与离线模型：ReduceOnly / RejectPurity / Idempotency / LockNoIncrease / FillConservation
+// ============================================================================
+
+const FIVE_LINES_START = 1_741_572_000_000
+
+/** 账户全量数值快照：用于底线 #2（拒单无副作用）严格逐项比对。 */
+function numericSnapshot(l: Lab) {
+  const derived = l.ledger.derive()
+  const summary = derived.summary(l.account)
+  const positions = derived
+    .positions(l.account)
+    .map((row) => ({ instrument: row.instrument, leg: row.leg, qty: row.qty, avgPrice: row.avgPrice }))
+    .sort((a, b) => `${a.instrument}:${a.leg}`.localeCompare(`${b.instrument}:${b.leg}`))
+  const orders = l.orders()
+    .map((o) => ({
+      id: o.id,
+      state: o.state,
+      side: o.side,
+      type: o.type,
+      qty: o.qty,
+      filledQty: o.filledQty,
+      price: o.price,
+      stopPrice: o.stopPrice,
+    }))
+    .sort((a, b) => a.id.localeCompare(b.id))
+  const trades = l.ledger
+    .queryAll({ kind: 'trades' })
+    .filter((t) => t.accountId === l.account)
+    .map((t) => ({ id: t.id, qty: t.qty, price: t.price, fees: t.fees }))
+    .sort((a, b) => a.id.localeCompare(b.id))
+  return {
+    balance: summary?.balance ?? null,
+    closedPnl: summary?.closedPnl ?? [],
+    fees: summary?.fees ?? [],
+    cashflows: summary?.cashflows ?? [],
+    positions,
+    orders,
+    trades,
+  }
+}
+
+/** 校验底线 #5（三账守恒）：balance = cashflows + realizedPnl - totalFees，且持仓与累计手续费精确对账。 */
+function assertThreeBookConservation(
+  ledger: ReturnType<typeof createLedger>,
+  accountId: string,
+  instrument: string,
+  currency: string,
+  expectedBalance: string,
+  expectedPos: string,
+  expectedFees: string,
+  label: string,
+) {
+  const derived = ledger.derive()
+  const summary = derived.summary(accountId)
+  const cashflowTotal = ledger
+    .queryAll({ kind: 'cashflows' })
+    .filter((c) => c.accountId === accountId && c.currency === currency)
+    .reduce((acc, c) => acc.plus(dec(c.amount)), dec('0'))
+  expect(summary, `${label}: summary present`).not.toBeNull()
+  const bal = dec(summary!.balance)
+  const rpnl = dec(summary!.closedPnl.find((b) => b.currency === currency)?.amount ?? '0')
+  const fees = dec(summary!.fees.find((b) => b.currency === currency)?.amount ?? '0')
+  expect(bal.eq(cashflowTotal.plus(rpnl).minus(fees)), `${label}: balance == cashflows + realizedPnl - fees`).toBe(true)
+  expect(bal.eq(dec(expectedBalance)), `${label}: balance ${bal.toFixed()} == ${expectedBalance}`).toBe(true)
+  expect(fees.eq(dec(expectedFees)), `${label}: fees ${fees.toFixed()} == ${expectedFees}`).toBe(true)
+  const pos = derived
+    .positions(accountId)
+    .filter((p) => p.instrument === instrument)
+    .reduce((acc, p) => acc.plus(dec(p.qty)), dec('0'))
+  expect(pos.eq(dec(expectedPos)), `${label}: position ${pos.toFixed()} == ${expectedPos}`).toBe(true)
+}
+
+function permutations<T>(items: readonly T[]): T[][] {
+  if (items.length <= 1) return [[...items]]
+  const out: T[][] = []
+  for (let i = 0; i < items.length; i++) {
+    const rest = [...items.slice(0, i), ...items.slice(i + 1)]
+    for (const tail of permutations(rest)) out.push([items[i]!, ...tail])
+  }
+  return out
+}
+
+// ----------------------------------------------------------------------------
+// 底线 #1：标了只减仓的单，任何先后顺序下都不会加仓或反向开仓（ReduceOnly.antt）
+// ----------------------------------------------------------------------------
+test('五条底线 #1（只减仓）：永续净仓/双向仓全排列执行与准入拦截不加仓、不反手', async () => {
+  const ref = 'BTC-USDT-SWAP.OKX'
+
+  // 1a. 多仓 +100 上，三种只减仓单（限价 40、止损 30、市价 30）按 3!=6 种全排列先后下单与撮合
+  type StepKind = 'limit' | 'stop' | 'market'
+  for (const orderSeq of permutations<StepKind>(['limit', 'stop', 'market'])) {
+    const l = await lab({ ref, kind: 'linear', min: 10, step: 5, band: 1, long: 100, today: 0, short: 0 })
+    try {
+      let prevLong = dec('100')
+      for (const kind of orderSeq) {
+        const req: OrderRequest =
+          kind === 'limit'
+            ? { account: l.account, instrument: ref, side: 'sell', type: 'limit', price: '10.5', qty: '40', reduceOnly: true }
+            : kind === 'stop'
+              ? { account: l.account, instrument: ref, side: 'sell', type: 'stop', stopPrice: '9.5', qty: '30', reduceOnly: true }
+              : { account: l.account, instrument: ref, side: 'sell', type: 'market', qty: '30', reduceOnly: true }
+        const res = l.gateway.place(req, 'ui')
+        expect(res.ok, `排列 ${orderSeq.join('>')} 下 ${kind} 应通过`).toBe(true)
+        // 触发并成交当前这一笔
+        if (kind === 'limit') l.print(10.6, 500)
+        else if (kind === 'stop') l.print(9.4, 500)
+        else l.print(10, 500)
+        const net = dec(l.ledger.derive().positions(l.account).find((p) => p.instrument === ref)?.qty ?? '0')
+        expect(net.gte(0), `排列 ${orderSeq.join('>')} 不得反手开空: ${net.toFixed()}`).toBe(true)
+        expect(net.lte(prevLong), `排列 ${orderSeq.join('>')} 不得加仓: ${net.toFixed()} <= ${prevLong.toFixed()}`).toBe(true)
+        prevLong = net
+      }
+      expect(prevLong.eq(0), `排列 ${orderSeq.join('>')} 最终净平至 0`).toBe(true)
+      // 归零后再挂任何方向只减仓必拒
+      expect(
+        l.gateway.place({ account: l.account, instrument: ref, side: 'sell', type: 'market', qty: '10', reduceOnly: true }, 'ui'),
+      ).toMatchObject({ ok: false, code: 'position' })
+      expect(
+        l.gateway.place({ account: l.account, instrument: ref, side: 'buy', type: 'market', qty: '10', reduceOnly: true }, 'ui'),
+      ).toMatchObject({ ok: false, code: 'position' })
+    } finally {
+      l.dispose()
+    }
+  }
+
+  // 1b. 同笔超量、同向挂单占位后超量、带止盈止损、改单扩量均被只减仓闸门拦下；成交时多单竞争余量也被撮合截断不反手
+  const l = await lab({ ref, kind: 'linear', min: 10, step: 5, band: 1, long: 100, today: 0, short: 0 })
+  try {
+    // 单笔超量
+    expect(
+      l.gateway.place({ account: l.account, instrument: ref, side: 'sell', type: 'limit', price: '11', qty: '105', reduceOnly: true }, 'ui'),
+    ).toMatchObject({ ok: false, code: 'position' })
+    // 只减仓不允许带止盈止损
+    expect(
+      l.gateway.place(
+        { account: l.account, instrument: ref, side: 'sell', type: 'limit', price: '11', qty: '20', reduceOnly: true, stopLoss: '12' },
+        'ui',
+      ),
+    ).toMatchObject({ ok: false, code: 'invalid' })
+    // 同向占位：先挂 60，再挂 50（60+50 > 100）必拒；改单把 60 改成 105 必拒
+    const first = l.gateway.place(
+      { account: l.account, instrument: ref, side: 'sell', type: 'limit', price: '11', qty: '60', reduceOnly: true },
+      'ui',
+    )
+    expect(first.ok).toBe(true)
+    expect(
+      l.gateway.place({ account: l.account, instrument: ref, side: 'sell', type: 'limit', price: '11.5', qty: '50', reduceOnly: true }, 'ui'),
+    ).toMatchObject({ ok: false, code: 'position' })
+    expect(l.gateway.amend(first.id!, { qty: '105' }, 'ui')).toMatchObject({ ok: false, code: 'position' })
+    // 挂一张只减仓止损 100（市价平仓不与只减仓止损抢额度），随后普通市价卖 100 先平仓，再触发止损价 9 -> 撮合按剩余可平量截断为 0，绝不反手开空
+    const stop = l.gateway.place(
+      { account: l.account, instrument: ref, side: 'sell', type: 'stop', stopPrice: '9', qty: '40', reduceOnly: true },
+      'ui',
+    )
+    expect(stop.ok).toBe(true)
+    expect(l.gateway.place({ account: l.account, instrument: ref, side: 'sell', type: 'market', qty: '100' }, 'ui').ok).toBe(true)
+    l.print(10, 500)
+    l.print(8.5, 500)
+    l.print(12, 500)
+    const finalNet = dec(l.ledger.derive().positions(l.account).find((p) => p.instrument === ref)?.qty ?? '0')
+    expect(finalNet.eq(0), `平仓后只减仓挂单与止损均不得反手，实得 ${finalNet.toFixed()}`).toBe(true)
+  } finally {
+    l.dispose()
+  }
+
+  // 1b2. 盘中仓位缩减/归零时，挂着的只减仓单在撮合前自动压量（capTo）与自动撤单（left <= 0）
+  const cap = await lab({ ref, kind: 'linear', min: 10, step: 5, band: 1, long: 100, today: 0, short: 0 })
+  try {
+    const ro = cap.gateway.place({ account: cap.account, instrument: ref, side: 'sell', type: 'limit', price: '11', qty: '80', reduceOnly: true }, 'ui')
+    expect(ro.ok).toBe(true)
+    // 先市价平掉 60，剩余多仓 40（价格 10 未触及限价 11）
+    expect(cap.gateway.place({ account: cap.account, instrument: ref, side: 'sell', type: 'market', qty: '60' }, 'ui').ok).toBe(true)
+    cap.print(10, 500)
+    cap.print(10, 100)
+    const afterPartial = cap.ledger.queryAll({ kind: 'orders' }).find((o) => o.id === ro.id)
+    expect(afterPartial?.state).toBe('working')
+    expect(afterPartial?.qty, '仓位缩至 40 后只减仓挂单数量应自动压到 40').toBe('40')
+    // 再市价平掉剩余 40，仓位归零，只减仓挂单应自动撤掉
+    expect(cap.gateway.place({ account: cap.account, instrument: ref, side: 'sell', type: 'market', qty: '40' }, 'ui').ok).toBe(true)
+    cap.print(10, 500)
+    cap.print(10, 100)
+    const afterFlat = cap.ledger.queryAll({ kind: 'orders' }).find((o) => o.id === ro.id)
+    expect(afterFlat?.state, '仓位归零后只减仓挂单应自动撤单').toBe('canceled')
+  } finally {
+    cap.dispose()
+  }
+
+  // 1c. 双向持仓（hedge）与 A 股 T+1 可卖量约束
+  const h = await lab({ ref, kind: 'linear', min: 10, step: 5, band: 1, long: 100, today: 0, short: 100, hedge: true })
+  try {
+    expect(
+      h.gateway.place({ account: h.account, instrument: ref, side: 'sell', type: 'limit', price: '11', qty: '105', reduceOnly: true }, 'ui'),
+    ).toMatchObject({ ok: false, code: 'position' })
+    expect(
+      h.gateway.place({ account: h.account, instrument: ref, side: 'buy', type: 'limit', price: '9', qty: '105', reduceOnly: true }, 'ui'),
+    ).toMatchObject({ ok: false, code: 'position' })
+    expect(
+      h.gateway.place({ account: h.account, instrument: ref, side: 'sell', type: 'market', qty: '100', reduceOnly: true }, 'ui').ok,
+    ).toBe(true)
+    expect(
+      h.gateway.place({ account: h.account, instrument: ref, side: 'buy', type: 'market', qty: '100', reduceOnly: true }, 'ui').ok,
+    ).toBe(true)
+    h.print(10, 500)
+    const rows = h.ledger.derive().positions(h.account).filter((r) => dec(r.qty).abs().gt(0))
+    expect(rows).toEqual([])
+  } finally {
+    h.dispose()
+  }
+
+  const a = await lab({ ref: '600519.XSHG', kind: 'stock', min: 100, step: 100, band: 1, long: 200, today: 100, short: 0 })
+  try {
+    // 今日买入 100 不可卖，仅可卖 100
+    expect(
+      a.gateway.place({ account: a.account, instrument: '600519.XSHG', side: 'sell', type: 'limit', price: '10', qty: '200', reduceOnly: true }, 'ui'),
+    ).toMatchObject({ ok: false })
+    expect(
+      a.gateway.place({ account: a.account, instrument: '600519.XSHG', side: 'sell', type: 'limit', price: '10', qty: '100', reduceOnly: true }, 'ui').ok,
+    ).toBe(true)
+    // 已有 100 在途卖单，再卖 100 必拒
+    expect(
+      a.gateway.place({ account: a.account, instrument: '600519.XSHG', side: 'sell', type: 'limit', price: '10', qty: '100', reduceOnly: true }, 'ui'),
+    ).toMatchObject({ ok: false })
+  } finally {
+    a.dispose()
+  }
+})
+
+// ----------------------------------------------------------------------------
+// 底线 #2：被拒的单，不改账户里任何一个数（RejectPurity.antt）
+// ----------------------------------------------------------------------------
+test('五条底线 #2（拒单无副作用）：覆盖全部拒单码（invalid/position/margin/ashare/locked/risk/actor/ended/unknown/venue）账户数值零变化', async () => {
+  // 2a. 永续账户：遍历各类拒单并逐一深比账户数值快照
+  const l = await lab({ ref: 'BTC-USDT-SWAP.OKX', kind: 'linear', min: 10, step: 5, band: 1, long: 50, today: 0, short: 0 })
+  try {
+    const assertPureReject = (label: string, run: () => GatewayResult, expectCode?: string) => {
+      const before = numericSnapshot(l)
+      const res = run()
+      expect(res.ok, `${label} 应被拒绝`).toBe(false)
+      if (expectCode) expect((res as { code?: string }).code, `${label} 拒单码`).toBe(expectCode)
+      expect(numericSnapshot(l), `${label} 拒单不得改变账户任何数值`).toEqual(before)
+    }
+
+    // invalid: 数量 0 / 负数量 / 非步长 / 限价无价 / 止损方向错
+    assertPureReject('qty=0', () =>
+      l.gateway.place({ account: l.account, instrument: 'BTC-USDT-SWAP.OKX', side: 'buy', type: 'market', qty: '0' }, 'ui'), 'invalid')
+    assertPureReject('qty<0', () =>
+      l.gateway.place({ account: l.account, instrument: 'BTC-USDT-SWAP.OKX', side: 'buy', type: 'market', qty: '-10' }, 'ui'), 'invalid')
+    assertPureReject('bad step', () =>
+      l.gateway.place({ account: l.account, instrument: 'BTC-USDT-SWAP.OKX', side: 'buy', type: 'limit', price: '10', qty: '13' }, 'ui'), 'invalid')
+    assertPureReject('missing price', () =>
+      l.gateway.place({ account: l.account, instrument: 'BTC-USDT-SWAP.OKX', side: 'buy', type: 'limit', qty: '10' }, 'ui'), 'invalid')
+    assertPureReject('zero price', () =>
+      l.gateway.place({ account: l.account, instrument: 'BTC-USDT-SWAP.OKX', side: 'buy', type: 'limit', price: '0', qty: '10' }, 'ui'), 'invalid')
+    assertPureReject('negative price', () =>
+      l.gateway.place({ account: l.account, instrument: 'BTC-USDT-SWAP.OKX', side: 'buy', type: 'limit', price: '-5', qty: '10' }, 'ui'), 'invalid')
+    // position: 只减仓超量
+    assertPureReject('reduceOnly oversell', () =>
+      l.gateway.place({ account: l.account, instrument: 'BTC-USDT-SWAP.OKX', side: 'sell', type: 'limit', price: '11', qty: '60', reduceOnly: true }, 'ui'), 'position')
+    // margin: 远超可用保证金的名义下单（触发 margin-rules.ts / marginBlock）
+    assertPureReject('margin insufficient', () =>
+      l.gateway.place({ account: l.account, instrument: 'BTC-USDT-SWAP.OKX', side: 'buy', type: 'limit', price: '10', qty: '5000000000' }, 'ui'), 'margin')
+    // actor: 非法调用方
+    assertPureReject('bad actor', () =>
+      l.gateway.place({ account: l.account, instrument: 'BTC-USDT-SWAP.OKX', side: 'buy', type: 'market', qty: '10' }, 'agent' as unknown as 'ui'), 'actor')
+    // unknown: 不存在的账户 / 订单
+    assertPureReject('unknown account', () =>
+      l.gateway.place({ account: 'no-such-account', instrument: 'BTC-USDT-SWAP.OKX', side: 'buy', type: 'market', qty: '10' }, 'ui'), 'account')
+    assertPureReject('unknown order amend', () => l.gateway.amend('no-such-order', { qty: '20' }, 'ui'), 'unknown')
+    // venue: 注入场所拒单
+    assertPureReject('venue reject', () =>
+      l.run(1, () => l.gateway.place({ account: l.account, instrument: 'BTC-USDT-SWAP.OKX', side: 'buy', type: 'limit', price: '9.5', qty: '10' }, 'ui'), true).result, 'venue')
+    // ended: 已撤单后再改单/撤单
+    const placed = l.gateway.place({ account: l.account, instrument: 'BTC-USDT-SWAP.OKX', side: 'buy', type: 'limit', price: '9.5', qty: '10' }, 'ui')
+    expect(placed.ok).toBe(true)
+    expect(l.gateway.cancel(placed.id!, 'ui').ok).toBe(true)
+    assertPureReject('amend ended', () => l.gateway.amend(placed.id!, { price: '9.4' }, 'ui'), 'ended')
+    assertPureReject('cancel ended', () => l.gateway.cancel(placed.id!, 'ui'), 'ended')
+    // locked: 上锁后开仓
+    l.gateway.setLocked(true)
+    assertPureReject('locked place', () =>
+      l.gateway.place({ account: l.account, instrument: 'BTC-USDT-SWAP.OKX', side: 'buy', type: 'limit', price: '9.5', qty: '10' }, 'ui'), 'locked')
+    assertPureReject('locked reverse', () => l.gateway.reverse(l.account, 'BTC-USDT-SWAP.OKX', 'ui'), 'locked')
+    l.gateway.setLocked(false)
+    // risk: 触发风控限额后加仓
+    l.gateway.risk.action({
+      type: 'limit.set',
+      limit: { kind: 'grossExposure', accountId: l.account, value: '600', action: 'reduceOnly', lossThreshold: null },
+      confirmed: true,
+    })
+    assertPureReject('risk grossExposure', () =>
+      l.gateway.place({ account: l.account, instrument: 'BTC-USDT-SWAP.OKX', side: 'buy', type: 'limit', price: '10', qty: '20' }, 'ui'), 'risk')
+  } finally {
+    l.dispose()
+  }
+
+  // 2b. A 股拒单纯净性：涨跌停外价格、非 100 股买单、T+1 超卖
+  const a = await lab({ ref: '600519.XSHG', kind: 'stock', min: 100, step: 100, band: 1, long: 100, today: 100, short: 0 })
+  try {
+    const cases: [string, OrderRequest][] = [
+      ['ashare bad lot', { account: a.account, instrument: '600519.XSHG', side: 'buy', type: 'limit', price: '10', qty: '150' }],
+      ['ashare over limitUp', { account: a.account, instrument: '600519.XSHG', side: 'buy', type: 'limit', price: '15', qty: '100' }],
+      ['ashare under limitDown', { account: a.account, instrument: '600519.XSHG', side: 'sell', type: 'limit', price: '5', qty: '100' }],
+      ['ashare T+1 oversell', { account: a.account, instrument: '600519.XSHG', side: 'sell', type: 'limit', price: '10', qty: '100' }],
+    ]
+    for (const [label, req] of cases) {
+      const before = numericSnapshot(a)
+      const res = a.gateway.place(req, 'ui')
+      expect(res.ok, label).toBe(false)
+      expect(numericSnapshot(a), `${label} 账户数值零变化`).toEqual(before)
+    }
+  } finally {
+    a.dispose()
+  }
+})
+
+// ----------------------------------------------------------------------------
+// 底线 #3：同一个单号，重发、迟到、重复推送、乱序最多算一张单（Idempotency.antt）
+// ----------------------------------------------------------------------------
+test('五条底线 #3（单号幂等）：引擎同 clientOrderId 重发与直连交易所重复/乱序/迟到推送最多算一张单', async () => {
+  // 3a. 引擎同 clientOrderId 在 working / partial / canceled / filled 全阶段重发，永远返回同一单号、总单数不增
+  const l = await lab({ ref: 'BTC-USDT-SWAP.OKX', kind: 'linear', min: 10, step: 5, band: 1, long: 0, today: 0, short: 0 })
+  try {
+    const req: OrderRequest = { account: l.account, instrument: 'BTC-USDT-SWAP.OKX', side: 'buy', type: 'limit', price: '10', qty: '20' }
+    const callA = { instance: 'strat-a', state: 'running', clientOrderId: 'cid-idem-1' }
+    const r1 = l.gateway.place(req, 'engine', callA)
+    expect(r1.ok).toBe(true)
+    const totalOrders = () => l.ledger.queryAll({ kind: 'orders' }).filter((o) => o.accountId === l.account).length
+    const countAfterFirst = totalOrders()
+    // working 重发
+    expect(l.gateway.place(req, 'engine', callA)).toEqual({ ok: true, id: r1.id })
+    expect(totalOrders()).toBe(countAfterFirst)
+    // partial 重发
+    l.print(9.9, 10)
+    expect(l.gateway.place(req, 'engine', callA)).toEqual({ ok: true, id: r1.id })
+    expect(totalOrders()).toBe(countAfterFirst)
+    // filled 后重发
+    l.print(9.9, 50)
+    expect(l.gateway.place(req, 'engine', callA)).toEqual({ ok: true, id: r1.id })
+    expect(totalOrders()).toBe(countAfterFirst)
+    expect(l.gateway.engineOrderId(l.account, 'strat-a', 'cid-idem-1')).toBe(r1.id)
+    // canceled 后重发
+    const callCancel = { instance: 'strat-a', state: 'running', clientOrderId: 'cid-idem-cancel' }
+    const rc = l.gateway.place({ ...req, price: '9.2' }, 'engine', callCancel)
+    expect(rc.ok).toBe(true)
+    expect(l.gateway.cancel(rc.id!, 'engine', callCancel).ok).toBe(true)
+    const countAfterCancel = totalOrders()
+    expect(l.gateway.place({ ...req, price: '9.2' }, 'engine', callCancel)).toEqual({ ok: true, id: rc.id })
+    expect(totalOrders()).toBe(countAfterCancel)
+    // 另一实例用同一 clientOrderId 不得串单
+    const rOther = l.gateway.place({ ...req, price: '9.2' }, 'engine', { instance: 'strat-b', state: 'running', clientOrderId: 'cid-idem-1' })
+    expect(rOther.ok).toBe(true)
+    expect(rOther.id).not.toBe(r1.id)
+  } finally {
+    l.dispose()
+  }
+
+  // 3b. 直连交易所（okx / binance）：重复推送、迟到旧态、成交后迟到 working、断线补发均最多算一张单
+  for (const provider of DIRECT_EXCHANGES) {
+    const { windowMs } = SIDES[provider]
+    await playNet(
+      provider,
+      [
+        { do: 'place', type: 'limit', fate: { lands: 0, reply: 0, givesUp: 5, push: 500, pushes: 3 } },
+        { do: 'wait', ms: 600 },
+        { do: 'fill', which: 0 },
+        { do: 'wait', ms: 2_000 },
+        { do: 'offline' },
+        { do: 'online', resend: true },
+        { do: 'place', type: 'limit', fate: { lands: windowMs - 1, reply: null, givesUp: 5, push: 0, pushes: 0 } },
+      ],
+      () => {},
+    )
+  }
+
+  // 3c. 台账成交幂等（trades.ts dedupeKey）：同一 exchangeTradeId（execId）重复推送 3 次最多计入 1 笔成交
+  const d = await lab({ ref: 'BTC-USDT-SWAP.OKX', kind: 'linear', min: 10, step: 5, band: 1, long: 0, today: 0, short: 0 })
+  try {
+    const rw = d.ledger.claimAdapter('proof-idem')
+    for (let i = 0; i < 3; i++) {
+      rw({
+        type: 'trade.add',
+        account: d.account,
+        trades: [
+          {
+            instrument: 'BTC-USDT-SWAP.OKX',
+            side: 'buy',
+            qty: '5',
+            price: '100',
+            time: FIVE_LINES_START + 1,
+            dedupeKey: 'exec-dup-999',
+            fees: [{ currency: 'USDT', amount: '0.5' }],
+          },
+        ],
+      })
+    }
+    const dedupedTrades = d.ledger.queryAll({ kind: 'trades' }).filter((t) => t.accountId === d.account)
+    expect(dedupedTrades.length, '同一 dedupeKey 重复推送最多计入 1 笔成交').toBe(1)
+    expect(d.ledger.derive().positions(d.account).find((row) => row.instrument === 'BTC-USDT-SWAP.OKX')?.qty).toBe('5')
+  } finally {
+    d.dispose()
+  }
+
+  // 3d. 回报状态单调性、终态不可逆、同批乱序去重与成交号 tradeByExec 去重（venue-reports.ts）
+  let t = FIVE_LINES_START
+  const vrLedger = createLedger({ open: () => Promise.resolve(createMemoryPort()), now: () => t })
+  await vrLedger.ready
+  const vrWrite = vrLedger.claimAdapter('adapter:okx')
+  const spec = { ref: 'BTC-USDT-SWAP.OKX', kind: 'linear' as const, base: 'BTC', quote: 'USDT', tickSize: '0.1', contractSize: '1', qtyStep: '1', allowShort: true }
+  const identity = { provider: 'okx' as const, ref: 'okx:proof-1:demo', env: 'demo' as const, name: 'OKX Proof', currency: 'USDT' }
+  const reports = createVenueReports({
+    ledger: vrLedger,
+    write: vrWrite,
+    ensureSpec: (r) => (r === spec.ref ? (vrWrite({ type: 'instrument.upsert', spec }), spec) : null),
+    transaction: (fn) => fn(),
+    now: () => t,
+    log: { debug() {}, info() {}, warn() {}, error() {} },
+    changed: () => {},
+  })
+  reports.snapshot(identity, {
+    at: ++t,
+    orders: [
+      { exchangeOrderId: 'ex-mono-1', instrument: spec.ref, side: 'buy', type: 'limit', state: 'working', qty: '10', price: '100', filledQty: '0', avgPrice: null, createdAt: t, updatedAt: t },
+    ],
+    fills: [],
+    positions: [],
+  })
+  reports.update(identity, {
+    at: ++t,
+    orders: [
+      { exchangeOrderId: 'ex-mono-1', instrument: spec.ref, side: 'buy', type: 'limit', state: 'partial', qty: '10', price: '100', filledQty: '4', avgPrice: '100', createdAt: t - 1, updatedAt: t },
+    ],
+    fills: [],
+  })
+  const getEx = (exId: string) => vrLedger.queryAll({ kind: 'orders' }).find((o) => o.exchangeOrderId === exId)
+  expect(getEx('ex-mono-1')).toMatchObject({ state: 'partial', filledQty: '4' })
+  // 乱序迟到 working(0) 不得把 partial(4) 写回去
+  reports.update(identity, {
+    at: ++t,
+    orders: [
+      { exchangeOrderId: 'ex-mono-1', instrument: spec.ref, side: 'buy', type: 'limit', state: 'working', qty: '10', price: '100', filledQty: '0', avgPrice: null, createdAt: t - 2, updatedAt: t },
+    ],
+    fills: [],
+  })
+  expect(getEx('ex-mono-1'), '乱序 working 不得回退 partial').toMatchObject({ state: 'partial', filledQty: '4' })
+  // partial(4) -> filled(10) 必须推进（partial 不是终态）
+  reports.update(identity, {
+    at: ++t,
+    orders: [
+      { exchangeOrderId: 'ex-mono-1', instrument: spec.ref, side: 'buy', type: 'limit', state: 'filled', qty: '10', price: '100', filledQty: '10', avgPrice: '100', createdAt: t - 3, updatedAt: t },
+    ],
+    fills: [
+      { execId: 'exec-vr-1', exchangeOrderId: 'ex-mono-1', instrument: spec.ref, side: 'buy', qty: '10', price: '100', time: t, fee: { currency: 'USDT', amount: '-1' }, liquidity: 'taker' },
+    ],
+  })
+  expect(getEx('ex-mono-1'), 'partial 必须可推进至 filled').toMatchObject({ state: 'filled', filledQty: '10' })
+  // 终态后迟到的 canceled 不得改写终态
+  reports.update(identity, {
+    at: ++t,
+    orders: [
+      { exchangeOrderId: 'ex-mono-1', instrument: spec.ref, side: 'buy', type: 'limit', state: 'canceled', qty: '10', price: '100', filledQty: '10', avgPrice: '100', createdAt: t - 4, updatedAt: t },
+    ],
+    fills: [
+      { execId: 'exec-vr-1', exchangeOrderId: 'ex-mono-1', instrument: spec.ref, side: 'buy', qty: '10', price: '100', time: t, fee: { currency: 'USDT', amount: '-1' }, liquidity: 'taker' },
+    ],
+  })
+  expect(getEx('ex-mono-1'), '终态 filled 不可被迟到 canceled 覆盖').toMatchObject({ state: 'filled', filledQty: '10' })
+  // 单批同 exchangeOrderId 乱序（filled 在前、旧 working 在后）取更靠后状态
+  reports.update(identity, {
+    at: ++t,
+    orders: [
+      { exchangeOrderId: 'ex-batch-2', instrument: spec.ref, side: 'buy', type: 'limit', state: 'filled', qty: '5', price: '100', filledQty: '5', avgPrice: '100', createdAt: t, updatedAt: t },
+      { exchangeOrderId: 'ex-batch-2', instrument: spec.ref, side: 'buy', type: 'limit', state: 'working', qty: '5', price: '100', filledQty: '0', avgPrice: null, createdAt: t, updatedAt: t },
+    ],
+    fills: [],
+  })
+  expect(getEx('ex-batch-2'), '同批乱序重复回报保留 filled').toMatchObject({ state: 'filled', filledQty: '5' })
+  // execId 重复推送最多 1 笔，且 fillsState / tradeByExec 命中已入账记录
+  expect(vrLedger.queryAll({ kind: 'trades' }).length).toBe(1)
+  const vrAcc = vrLedger.queryAll({ kind: 'accounts' })[0]!.id
+  expect(vrLedger.tradeByExec(vrAcc, spec.ref, 'exec-vr-1')?.qty).toBe('10')
+
+  // 3e. 改单在途入口拦截（gateway.ts amending.has）：在途期间哪怕携带非法数量，也须先按「上一次修改还没确认」拦截
+  const b = await boot()
+  try {
+    const id = b.place({ side: 'buy', type: 'stop', stopPrice: '110' })
+    expect(b.gateway.amend(id, { qty: '0.5' }, 'ui').ok).toBe(true)
+    b.report({ orders: [], fills: [], settled: [id] })
+    expect(b.gateway.amend(id, { qty: '-1' }, 'ui')).toMatchObject({ ok: false, code: 'venue', message: { id: 'execution.venue.amendPending' } })
+  } finally {
+    b.gateway.dispose()
+  }
+})
+
+// ----------------------------------------------------------------------------
+// 底线 #4：急停或上锁以后，不会再多出加仓的单（LockNoIncrease.antt）
+// ----------------------------------------------------------------------------
+test('五条底线 #4（急停/上锁禁加仓）：手动锁、存储不可读锁、风控只减仓/风控锁、急停全矩阵下绝不多出加仓单', async () => {
+  const ref = 'BTC-USDT-SWAP.OKX'
+  const countIncreasing = (l: Lab) =>
+    l.orders().filter((o) => live(o) && !o.reduceOnly && l.gateway.protection(o.id) === null).length
+
+  // 4a. 手动锁（setLocked(true)）：覆盖 place/amend/reverse/cancel(止损)/setBrackets(撤止损/松止损)/setLeverage(加杠杆)
+  const l = await lab({ ref, kind: 'linear', min: 10, step: 5, band: 1, long: 50, today: 0, short: 0 })
+  try {
+    const entry = l.gateway.place(
+      { account: l.account, instrument: ref, side: 'buy', type: 'limit', price: '9', qty: '20', stopLoss: '8' },
+      'ui',
+    )
+    expect(entry.ok).toBe(true)
+    const protStop = l.gateway.setProtection(l.account, ref, { stopLoss: '9' }, 'ui')
+    expect(protStop.ok).toBe(true)
+    l.gateway.setLocked(true)
+    const incBefore = countIncreasing(l)
+    // 所有加仓/扩风险动作必拒
+    expect(l.gateway.place({ account: l.account, instrument: ref, side: 'buy', type: 'limit', price: '9.5', qty: '10' }, 'ui')).toMatchObject({ ok: false, code: 'locked' })
+    expect(l.gateway.place({ account: l.account, instrument: ref, side: 'sell', type: 'market', qty: '60' }, 'ui')).toMatchObject({ ok: false, code: 'locked' })
+    expect(l.gateway.place({ account: l.account, instrument: ref, side: 'sell', type: 'limit', price: '11', qty: '10', stopLoss: '12' }, 'ui')).toMatchObject({ ok: false, code: 'locked' })
+    expect(l.gateway.amend(entry.id!, { qty: '30' }, 'ui')).toMatchObject({ ok: false, code: 'locked' })
+    expect(l.gateway.reverse(l.account, ref, 'ui')).toMatchObject({ ok: false, code: 'locked' })
+    expect(l.gateway.cancel(protStop.id!, 'ui')).toMatchObject({ ok: false, code: 'locked' })
+    expect(l.gateway.setBrackets(entry.id!, { stopLoss: null }, 'ui')).toMatchObject({ ok: false, code: 'locked' })
+    expect(l.gateway.setBrackets(entry.id!, { stopLoss: '7' }, 'ui')).toMatchObject({ ok: false, code: 'locked' })
+    expect(l.gateway.setLeverage(l.account, ref, 50, 'ui')).toMatchObject({ ok: false, code: 'locked' })
+    // 纯减仓放行，且不增加加仓单数量
+    expect(l.gateway.place({ account: l.account, instrument: ref, side: 'sell', type: 'limit', price: '11', qty: '20', reduceOnly: true }, 'ui').ok).toBe(true)
+    expect(countIncreasing(l)).toBeLessThanOrEqual(incBefore)
+  } finally {
+    l.dispose()
+  }
+
+  // 4b. 风控只减仓（dailyLoss -> reduceOnly）与风控锁（dailyLoss -> lock）：自动撤掉在场加仓单并拦截新加仓与扩量改单
+  for (const action of ['reduceOnly', 'lock'] as const) {
+    const r = await lab({ ref, kind: 'linear', min: 10, step: 5, band: 1, long: 100, today: 0, short: 0 })
+    try {
+      const incOrder = r.gateway.place({ account: r.account, instrument: ref, side: 'buy', type: 'limit', price: '4', qty: '20' }, 'ui')
+      expect(incOrder.ok).toBe(true)
+      r.gateway.risk.action({
+        type: 'limit.set',
+        limit: { kind: 'dailyLoss', accountId: r.account, value: '50', action, lossThreshold: null },
+        confirmed: true,
+      })
+      // 价格跌至 5，平掉 20 产生 100 亏损 > 50，触发风控
+      expect(r.gateway.place({ account: r.account, instrument: ref, side: 'sell', type: 'market', qty: '20' }, 'ui').ok).toBe(true)
+      r.print(5, 200)
+      expect(r.gateway.risk.view(r.account)?.lock?.mode).toBe(action)
+      // 原有加仓挂单已被撤
+      expect(r.ledger.queryAll({ kind: 'orders' }).find((o) => o.id === incOrder.id)?.state).toBe('canceled')
+      expect(countIncreasing(r)).toBe(0)
+      // 任何新加仓/反手必拒
+      expect(r.gateway.place({ account: r.account, instrument: ref, side: 'buy', type: 'market', qty: '10' }, 'ui')).toMatchObject({ ok: false, code: 'risk' })
+      expect(r.gateway.place({ account: r.account, instrument: ref, side: 'sell', type: 'market', qty: '100' }, 'ui')).toMatchObject({ ok: false, code: 'risk' })
+      expect(r.gateway.reverse(r.account, ref, 'ui')).toMatchObject({ ok: false, code: 'risk' })
+      if (action === 'lock') {
+        expect(r.gateway.place({ account: r.account, instrument: ref, side: 'sell', type: 'market', qty: '10' }, 'ui')).toMatchObject({ ok: false, code: 'risk' })
+      }
+      expect(countIncreasing(r)).toBe(0)
+    } finally {
+      r.dispose()
+    }
+  }
+
+  // 4c. 急停操作序列（上锁 + cancelAll + dropStaged）与交易锁存储不可读（fail-closed）：撤掉全部加仓挂单且绝不再多出加仓单
+  const e = await lab({ ref, kind: 'linear', min: 10, step: 5, band: 1, long: 50, today: 0, short: 0 })
+  try {
+    const inc1 = e.gateway.place({ account: e.account, instrument: ref, side: 'buy', type: 'limit', price: '8', qty: '20' }, 'ui')
+    const prot = e.gateway.setProtection(e.account, ref, { stopLoss: '9' }, 'ui')
+    expect(inc1.ok && prot.ok).toBe(true)
+    // 急停：上锁 + 全撤非保护单 + 丢弃待发开仓单
+    e.gateway.setLocked(true)
+    const cancelRes = e.gateway.cancelAll(e.account, undefined, 'ui')
+    expect(cancelRes).toMatchObject({ ok: true, counts: { canceled: 1, kept: 1, failed: 0 } })
+    e.gateway.dropStaged(e.account)
+    expect(e.ledger.queryAll({ kind: 'orders' }).find((o) => o.id === inc1.id)?.state).toBe('canceled')
+    expect(e.ledger.queryAll({ kind: 'orders' }).find((o) => o.id === prot.id)?.state).toBe('working')
+    expect(countIncreasing(e)).toBe(0)
+    expect(e.gateway.place({ account: e.account, instrument: ref, side: 'buy', type: 'market', qty: '10' }, 'ui')).toMatchObject({ ok: false, code: 'locked' })
+    expect(e.gateway.reverse(e.account, ref, 'ui')).toMatchObject({ ok: false, code: 'locked' })
+    expect(countIncreasing(e)).toBe(0)
+  } finally {
+    e.dispose()
+  }
+
+  // 4d. 交易锁存储损坏/不可读（fail-closed）：自动按上锁处理，拦截全部加仓与反手
+  let time = FIVE_LINES_START
+  const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()), now: () => time })
+  await ledger.ready
+  const fake = createFakeReplayPort()
+  const gw = createGateway({
+    ledger,
+    storage: {
+      getItem: () => {
+        throw new Error('storage corrupt')
+      },
+      setItem: () => {},
+    },
+    replay: fake.port,
+    specFor: (r) => ({ ref: r, kind: 'linear', base: 'BTC', quote: 'USDT', tickSize: '1', contractSize: '1', qtyStep: '0' }),
+    clock: utcClock,
+    wallNow: () => time,
+    riskPollMs: 0,
+  })
+  try {
+    fake.start(1, time)
+    const acc = gw.openReplayAccount({ name: 'corrupt-lock', currency: 'USDT', instrument: ref, initialCash: '10000' }).id!
+    fake.feed(ref, [rawPrint(++time, 100, 100)])
+    expect(gw.unreadable()).not.toBeNull()
+    expect(gw.place({ account: acc, instrument: ref, side: 'buy', type: 'market', qty: '5' }, 'ui')).toMatchObject({ ok: false, code: 'locked' })
+    expect(gw.place({ account: acc, instrument: ref, side: 'sell', type: 'market', qty: '5' }, 'ui')).toMatchObject({ ok: false, code: 'locked' })
+    expect(ledger.queryAll({ kind: 'orders' }).filter((o) => o.accountId === acc).length).toBe(0)
+  } finally {
+    gw.dispose()
+  }
+})
+
+// ----------------------------------------------------------------------------
+// 底线 #5：一笔成交之后，现金、持仓、手续费三样对得上（FillConservation.antt）
+// ----------------------------------------------------------------------------
+test('五条底线 #5（三账守恒）：永续往返/反手、现货基础币扣费、A 股跨日成交后现金/持仓/手续费精确对账', async () => {
+  // 5a. 永续多笔开仓 -> 加仓 -> 部分平仓 -> 全平 -> 开空 -> 反手全流程精确 Decimal 对账（replay 零滑点零费与带费双检）
+  let time = FIVE_LINES_START
+  const ref = 'BTC-USDT-SWAP.OKX'
+  const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()), now: () => time })
+  await ledger.ready
+  const memory = new Map<string, string>()
+  const fake = createFakeReplayPort()
+  const gw = createGateway({
+    ledger,
+    storage: { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => void memory.set(k, v) },
+    replay: fake.port,
+    specFor: (r) => ({ ref: r, kind: 'linear', base: 'BTC', quote: 'USDT', tickSize: '0.1', contractSize: '1', qtyStep: '0' }),
+    clock: utcClock,
+    wallNow: () => time,
+    riskPollMs: 0,
+  })
+  try {
+    fake.start(1, time)
+    const acc = gw.openReplayAccount({
+      name: 'acct-3book',
+      currency: 'USDT',
+      instrument: ref,
+      initialCash: '10000',
+      commissionRate: '0.001',
+    }).id!
+    fake.feed(ref, [rawPrint(++time, 100, 1000)])
+
+    // 0) 买限价 95 在 100 行情下不得提前成交（验证 crosses 买单价向）
+    const lowBid = gw.place({ account: acc, instrument: ref, side: 'buy', type: 'limit', price: '95', qty: '5' }, 'ui')
+    expect(lowBid.ok).toBe(true)
+    fake.feed(ref, [rawPrint(++time, 100, 1000)])
+    expect(ledger.derive().positions(acc)).toEqual([])
+    expect(gw.cancel(lowBid.id!, 'ui').ok).toBe(true)
+
+    // 1) 买 10 @ 100 -> fee = 10*100*0.001 = 1, pos = +10, rpnl = 0, bal = 9999
+    expect(gw.place({ account: acc, instrument: ref, side: 'buy', type: 'market', qty: '10' }, 'ui').ok).toBe(true)
+    fake.feed(ref, [rawPrint(++time, 100, 1000)])
+    assertThreeBookConservation(ledger, acc, ref, 'USDT', '9999', '10', '1', '开多 10 @ 100')
+
+    // 2) 加仓买 10 @ 120 -> fee += 1.2 (总 2.2), pos = +20, avg = 110, bal = 9997.8
+    expect(gw.place({ account: acc, instrument: ref, side: 'buy', type: 'market', qty: '10' }, 'ui').ok).toBe(true)
+    fake.feed(ref, [rawPrint(++time, 120, 1000)])
+    assertThreeBookConservation(ledger, acc, ref, 'USDT', '9997.8', '20', '2.2', '加仓 10 @ 120')
+
+    // 3) 部分平仓卖 5 @ 140 -> FIFO 先平 100 批次: rpnl = (140-100)*5 = +200, fee += 0.7 (总 2.9), pos = +15, bal = 10197.1
+    expect(gw.place({ account: acc, instrument: ref, side: 'sell', type: 'market', qty: '5' }, 'ui').ok).toBe(true)
+    fake.feed(ref, [rawPrint(++time, 140, 1000)])
+    assertThreeBookConservation(ledger, acc, ref, 'USDT', '10197.1', '15', '2.9', '部分平 5 @ 140')
+
+    // 4) 全平卖 15 @ 130 -> FIFO 平剩余 5@100 (+150) + 10@120 (+100) = +250 (总 rpnl = +450), fee += 1.95 (总 4.85), pos = 0, bal = 10445.15
+    expect(gw.place({ account: acc, instrument: ref, side: 'sell', type: 'market', qty: '15' }, 'ui').ok).toBe(true)
+    fake.feed(ref, [rawPrint(++time, 130, 1000)])
+    assertThreeBookConservation(ledger, acc, ref, 'USDT', '10445.15', '0', '4.85', '全平 15 @ 130')
+
+    // 5) 开空卖 10 @ 130 -> fee += 1.3 (总 6.15), pos = -10, bal = 10443.85
+    expect(gw.place({ account: acc, instrument: ref, side: 'sell', type: 'market', qty: '10' }, 'ui').ok).toBe(true)
+    fake.feed(ref, [rawPrint(++time, 130, 1000)])
+    assertThreeBookConservation(ledger, acc, ref, 'USDT', '10443.85', '-10', '6.15', '开空 10 @ 130')
+
+    // 6) 平空买 10 @ 110 -> rpnl += (130-110)*10 = +200 (总 +650), fee += 1.1 (总 7.25), pos = 0, bal = 10642.75
+    expect(gw.place({ account: acc, instrument: ref, side: 'buy', type: 'market', qty: '10' }, 'ui').ok).toBe(true)
+    fake.feed(ref, [rawPrint(++time, 110, 1000)])
+    assertThreeBookConservation(ledger, acc, ref, 'USDT', '10642.75', '0', '7.25', '平空 10 @ 110')
+  } finally {
+    gw.dispose()
+  }
+
+  // 5b. 现货基础币扣费（pairing.ts:116-129）：买 10 BTC @ 100 扣 0.1 BTC 手续费 -> 实得持仓 9.9 BTC，计价币费 10 USDT，再全卖 9.9 @ 120 扣 1 USDT -> 精确三账守恒
+  const sp = await lab({ ref: 'BTC-USDT.OKX', kind: 'spot', min: 0.001, step: 0.001, band: 1, long: 0, today: 0, short: 0 })
+  try {
+    const startBal = dec(sp.ledger.derive().summary(sp.account)!.balance)
+    const write = sp.ledger.claimAdapter('proof-spot')
+    const w1 = write({
+      type: 'trade.add',
+      account: sp.account,
+      trades: [
+        {
+          instrument: 'BTC-USDT.OKX',
+          side: 'buy',
+          qty: '10',
+          price: '100',
+          time: FIVE_LINES_START + 1,
+          fees: [{ currency: 'BTC', amount: '0.1' }],
+        },
+      ],
+    })
+    expect(w1.ok).toBe(true)
+    // effQty = 10 - 0.1 = 9.9, effFee = 0.1 * 100 = 10 USDT, balance = startBal - 10
+    assertThreeBookConservation(sp.ledger, sp.account, 'BTC-USDT.OKX', 'USDT', startBal.minus(10).toFixed(), '9.9', '10', '现货基础币扣费买入')
+    const w2 = write({
+      type: 'trade.add',
+      account: sp.account,
+      trades: [
+        {
+          instrument: 'BTC-USDT.OKX',
+          side: 'sell',
+          qty: '9.9',
+          price: '120',
+          time: FIVE_LINES_START + 2,
+          fees: [{ currency: 'USDT', amount: '1' }],
+        },
+      ],
+    })
+    expect(w2.ok).toBe(true)
+    // rpnl = (120 - 100) * 9.9 = 198, totalFees = 10 + 1 = 11, balance = startBal + 198 - 11 = startBal + 187, pos = 0
+    assertThreeBookConservation(sp.ledger, sp.account, 'BTC-USDT.OKX', 'USDT', startBal.plus(187).toFixed(), '0', '11', '现货全平精确守恒')
+  } finally {
+    sp.dispose()
+  }
+
+  // 5c. A 股模拟撮合跨日买卖往返三账守恒
+  const a = await lab({ ref: '600519.XSHG', kind: 'stock', min: 100, step: 100, band: 1, long: 0, today: 0, short: 0 })
+  try {
+    expect(a.gateway.place({ account: a.account, instrument: '600519.XSHG', side: 'buy', type: 'limit', price: '10', qty: '200' }, 'ui').ok).toBe(true)
+    a.print(9.9, 500)
+    a.next()
+    expect(a.gateway.place({ account: a.account, instrument: '600519.XSHG', side: 'sell', type: 'limit', price: '10.5', qty: '200' }, 'ui').ok).toBe(true)
+    a.print(10.6, 500)
+    const derived = a.ledger.derive()
+    const summary = derived.summary(a.account)!
+    const ccy = summary.currency
+    const cf = a.ledger
+      .queryAll({ kind: 'cashflows' })
+      .filter((c) => c.accountId === a.account && c.currency === ccy)
+      .reduce((acc, c) => acc.plus(dec(c.amount)), dec('0'))
+    const bal = dec(summary.balance)
+    const rpnl = dec(summary.closedPnl.find((b) => b.currency === ccy)?.amount ?? '0')
+    const fees = dec(summary.fees.find((b) => b.currency === ccy)?.amount ?? '0')
+    expect(bal.eq(cf.plus(rpnl).minus(fees)), 'A 股三账守恒').toBe(true)
+    expect(rpnl.gt(0), 'A 股低买高卖已实现盈亏 > 0').toBe(true)
+    expect(fees.gt(0), 'A 股双边费用必须大于 0').toBe(true)
+    // 核对 A 股买入无印花税、卖出收印花税，且每笔佣金受最低 5 元保底约束
+    const aTrades = a.ledger.queryAll({ kind: 'trades' }).filter((tr) => tr.accountId === a.account)
+    const buyTr = aTrades.find((tr) => tr.side === 'buy')!
+    const sellTr = aTrades.find((tr) => tr.side === 'sell')!
+    expect(buyTr.fees.find((f) => f.kind === 'commission')?.amount, 'A 股小额买单按最低佣金 5 元收').toBe('5')
+    expect(buyTr.fees.find((f) => f.kind === 'tax'), 'A 股买入不收印花税').toBeUndefined()
+    expect(sellTr.fees.find((f) => f.kind === 'commission')?.amount, 'A 股小额卖单按最低佣金 5 元收').toBe('5')
+    expect(dec(sellTr.fees.find((f) => f.kind === 'tax')?.amount ?? '0').gt(0), 'A 股卖出必收印花税').toBe(true)
+    expect(derived.positions(a.account).filter((r) => dec(r.qty).abs().gt(0))).toEqual([])
+  } finally {
+    a.dispose()
+  }
+})
