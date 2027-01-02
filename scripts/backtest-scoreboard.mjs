@@ -385,7 +385,7 @@ function computeFirstDivergence(item, result, raw, checkDetails) {
 
   const failed = checkDetails.filter((c) => !c.ok)
   const diags = extractDiagnostics(raw)
-  const ourTrades = ((raw?.strategy?.trades) ?? []).map((t, i) => normalizeTrade(t, i))
+  const ourTrades = (raw?.strategy?.trades ?? []).map((t, i) => normalizeTrade(t, i))
   const expTrades = item.expected_trades ?? null
   const divHint = typeof item.divergence_bar === 'number' ? item.divergence_bar : null
 
@@ -535,7 +535,9 @@ function evalPineCase(engine, item) {
 
   let canRun
   if (ignoredWarns.length > 0) {
-    const codes = [...new Set(ignoredWarns.map((w) => w.code))].sort().join(', ')
+    const codes = [...new Set(ignoredWarns.map((w) => String(w.code)))]
+      .toSorted((a, b) => a.localeCompare(b))
+      .join(', ')
     canRun = ['红', `引擎忽略参数（${codes}: ${ignoredWarns[0].message}）`]
   } else if (item.silent_ignore_known) {
     canRun = ['红', `引擎静默忽略参数（无告警）：${item.silent_ignore_known}`]
@@ -869,7 +871,12 @@ function renderRealCorpusSection(corpus) {
   const reasons = corpus.failure_reasons ?? []
   for (let i = 0; i < reasons.length; i += 1) {
     const fr = reasons[i]
-    const exStr = escapeCell((fr.examples ?? []).slice(0, 2).map((e) => `\`${e}\``).join('；'))
+    const exStr = escapeCell(
+      (fr.examples ?? [])
+        .slice(0, 2)
+        .map((e) => `\`${e}\``)
+        .join('；'),
+    )
     lines.push(`| ${i + 1} | ${escapeCell(fr.reason)} | ${fr.count} | ${fr.pct}% | ${exStr} |`)
   }
   lines.push('')
@@ -1003,14 +1010,18 @@ function renderMarkdown(suiteResults, runnerLabel, corpus = null) {
       lines.push('')
       if (reportRows.length > 0) {
         lines.push(`### 策略测试器报表与交互项（共 ${reportRows.length} 项）`, '')
-        lines.push('| 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |')
+        lines.push(
+          '| 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |',
+        )
         lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
         for (const item of reportRows) lines.push(renderRow(item, false))
         lines.push('')
       }
       if (benchRows.length > 0) {
         lines.push(`### 速度基准（共 ${benchRows.length} 项）`, '')
-        lines.push('| 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |')
+        lines.push(
+          '| 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |',
+        )
         lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
         for (const item of benchRows) lines.push(renderRow(item, false))
         lines.push('')
@@ -1022,7 +1033,9 @@ function renderMarkdown(suiteResults, runnerLabel, corpus = null) {
         if (c.section !== currentSection) {
           currentSection = c.section
           lines.push(`### ${currentSection}`, '')
-          lines.push('| 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |')
+          lines.push(
+            '| 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |',
+          )
           lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
         }
         lines.push(renderRow(item, false))
@@ -1098,7 +1111,7 @@ function appendTrial(args) {
 function parseArgs(argv) {
   const args = {
     suite: 'all',
-    caseId: null,
+    caseId: '',
     write: false,
     asJson: false,
     noBench: false,
