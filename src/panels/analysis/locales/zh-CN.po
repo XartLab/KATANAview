@@ -145,17 +145,6 @@ msgstr "{0} 条没收"
 msgid "{0} 条草稿 · {1} · 未生效"
 msgstr "{0} 条草稿 · {1} · 未生效"
 
-#. placeholder {0}: suggested.streak
-#: src/panels/analysis/StockRail.tsx
-msgid "{0} 板，只有它一只"
-msgstr "{0} 板，只有它一只"
-
-#. placeholder {0}: suggested.streak
-#. placeholder {1}: suggested.ties
-#: src/panels/analysis/StockRail.tsx
-msgid "{0} 板的有 {1} 只，这只封得最早"
-msgstr "{0} 板的有 {1} 只，这只封得最早"
-
 #. placeholder {0}: row.count
 #: src/panels/analysis/MonitorTile.tsx
 msgid "{0} 次"
@@ -357,11 +346,6 @@ msgstr "{why}；腾讯板块里没有同名的"
 #: src/panels/analysis/NextDayBody.tsx
 msgid "「{0}」：{1}"
 msgstr "「{0}」：{1}"
-
-#. placeholder {0}: suggested.theme
-#: src/panels/analysis/StockRail.tsx
-msgid "「{0}」里最高板"
-msgstr "「{0}」里最高板"
 
 #: src/panels/analysis/BoardBody.tsx
 msgid "「{name}」的区域降成了次级"
@@ -1166,10 +1150,6 @@ msgid "当前"
 msgstr "当前"
 
 #: src/panels/analysis/StockRail.tsx
-msgid "当天最高板"
-msgstr "当天最高板"
-
-#: src/panels/analysis/StockRail.tsx
 msgid "当天和前一个交易日涨停过的票里，只有它是这个题材"
 msgstr "当天和前一个交易日涨停过的票里，只有它是这个题材"
 
@@ -1365,10 +1345,6 @@ msgstr "收盘点位"
 #: src/panels/analysis/ThemeStrip.tsx
 msgid "收起"
 msgstr "收起"
-
-#: src/panels/analysis/StockRail.tsx
-msgid "收起这一栏"
-msgstr "收起这一栏"
 
 #: src/panels/analysis/BriefBody.tsx
 msgid "改"
@@ -1952,10 +1928,6 @@ msgstr "稿里的每个数都要从 A 股数据集里取；没连上时不写稿
 msgid "窄幅震荡"
 msgstr "窄幅震荡"
 
-#: src/panels/analysis/StockRail.tsx
-msgid "窗口窄，这一栏盖住了右边的格子"
-msgstr "窗口窄，这一栏盖住了右边的格子"
-
 #. placeholder {0}: pct(member.changePercent)
 #: src/panels/analysis/auction-context.ts
 msgid "竞价 {0}"
@@ -2057,6 +2029,10 @@ msgstr "联动品种对不上"
 #: src/panels/analysis/SectorTool.tsx
 msgid "联动板块"
 msgstr "联动板块"
+
+#: src/panels/analysis/BoardBody.tsx
+msgid "股票栏"
+msgstr "股票栏"
 
 #: src/panels/analysis/StockRail.tsx
 msgid "股票栏：{name}"

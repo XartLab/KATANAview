@@ -145,17 +145,6 @@ msgstr "{0} not accepted"
 msgid "{0} 条草稿 · {1} · 未生效"
 msgstr "{0} drafts · {1} · Inactive"
 
-#. placeholder {0}: suggested.streak
-#: src/panels/analysis/StockRail.tsx
-msgid "{0} 板，只有它一只"
-msgstr "{0} boards, the only one"
-
-#. placeholder {0}: suggested.streak
-#. placeholder {1}: suggested.ties
-#: src/panels/analysis/StockRail.tsx
-msgid "{0} 板的有 {1} 只，这只封得最早"
-msgstr "{1} stocks at {0} boards; this one sealed first"
-
 #. placeholder {0}: row.count
 #: src/panels/analysis/MonitorTile.tsx
 msgid "{0} 次"
@@ -357,11 +346,6 @@ msgstr "{why}; Tencent has no board with this name"
 #: src/panels/analysis/NextDayBody.tsx
 msgid "「{0}」：{1}"
 msgstr "\"{0}\": {1}"
-
-#. placeholder {0}: suggested.theme
-#: src/panels/analysis/StockRail.tsx
-msgid "「{0}」里最高板"
-msgstr "Longest streak in {0}"
 
 #: src/panels/analysis/BoardBody.tsx
 msgid "「{name}」的区域降成了次级"
@@ -1166,10 +1150,6 @@ msgid "当前"
 msgstr "Current"
 
 #: src/panels/analysis/StockRail.tsx
-msgid "当天最高板"
-msgstr "Longest streak of the day"
-
-#: src/panels/analysis/StockRail.tsx
 msgid "当天和前一个交易日涨停过的票里，只有它是这个题材"
 msgstr "It is the only stock in this theme among those that hit limit-up on this day or the trading day before"
 
@@ -1365,10 +1345,6 @@ msgstr "Close"
 #: src/panels/analysis/ThemeStrip.tsx
 msgid "收起"
 msgstr "Less"
-
-#: src/panels/analysis/StockRail.tsx
-msgid "收起这一栏"
-msgstr "Close this rail"
 
 #: src/panels/analysis/BriefBody.tsx
 msgid "改"
@@ -1952,10 +1928,6 @@ msgstr "Every number in the brief is pulled from A-share datasets; drafting and 
 msgid "窄幅震荡"
 msgstr "Narrow range"
 
-#: src/panels/analysis/StockRail.tsx
-msgid "窗口窄，这一栏盖住了右边的格子"
-msgstr "Narrow window: this rail covers the tiles on the right"
-
 #. placeholder {0}: pct(member.changePercent)
 #: src/panels/analysis/auction-context.ts
 msgid "竞价 {0}"
@@ -2057,6 +2029,10 @@ msgstr "Linked instrument mismatch"
 #: src/panels/analysis/SectorTool.tsx
 msgid "联动板块"
 msgstr "Sector"
+
+#: src/panels/analysis/BoardBody.tsx
+msgid "股票栏"
+msgstr ""
 
 #: src/panels/analysis/StockRail.tsx
 msgid "股票栏：{name}"
