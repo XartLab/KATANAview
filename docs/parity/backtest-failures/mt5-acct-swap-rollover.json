@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "mt5-acct-swap-rollover",
+  "platform": "MetaTrader 5",
+  "section": "C. 账户体系、交易条件与保证金风控",
+  "feature": "隔夜利息（Swap / 三倍周三息 / 持仓过夜滚存与交易所过夜重置 SL/TP）",
+  "doc_url": "https://www.metatrader5.com/en/terminal/help/trading/general_concept",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "引擎不计过夜息/资金费率（BacktestBody.tsx 与 CostLine.tsx 亦标明 fundingLeftOut）",
+    "acc": "未实现隔夜息扣减与滚存",
+    "ui": "成本设置无隔夜息/资金费率参数",
+    "fast": "速度统一见 I 节基准与本机原生多线程实测"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-acct-swap-rollover",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-acct-swap-rollover",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "引擎不计过夜息/资金费率（BacktestBody.tsx 与 CostLine.tsx 亦标明 fundingLeftOut）",
+    "summary": "功能缺失：引擎不计过夜息/资金费率（BacktestBody.tsx 与 CostLine.tsx 亦标明 fundingLeftOut）"
+  }
+}

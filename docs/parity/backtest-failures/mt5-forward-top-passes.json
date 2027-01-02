@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "mt5-forward-top-passes",
+  "platform": "MetaTrader 5",
+  "section": "F. 前向测试与样本外防过拟合",
+  "feature": "前向自动筛选复测（完整遍历取前 10%、遗传取前 25%，保底 256 组独立跑前向并对照前后图）",
+  "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/strategy_optimization",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "未验",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "未实现自动挑选前 10%/25%（≥256 组）独立重跑前向并生成 Forward Optimization Graph；仅在 ProofView.tsx 提供人工选新鲜时间段复核",
+    "acc": "未实现 MT5 标准的自动 Top-N 前向复测流程",
+    "ui": "ProofView.tsx 具备人工样本外复核界面，但无 MT5 自动前向对照页",
+    "fast": "速度统一见 I 节基准与本机原生多线程实测"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-forward-top-passes",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-forward-top-passes",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "未实现自动挑选前 10%/25%（≥256 组）独立重跑前向并生成 Forward Optimization Graph；仅在 ProofView.tsx 提供人工选新鲜时间段复核",
+    "summary": "功能缺失：未实现自动挑选前 10%/25%（≥256 组）独立重跑前向并生成 Forward Optimization Graph；仅在 ProofView.tsx 提供人工选新鲜时间段复核"
+  }
+}

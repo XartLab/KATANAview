@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "mt5-mode-every-tick",
+  "platform": "MetaTrader 5",
+  "section": "A. 建模精度与价格驱动",
+  "feature": "Every tick（由 1 分钟历史按波浪规则生成模拟逐笔流）",
+  "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/tick_generation",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "引擎仅接受 OHLCV 数组，无基于 1 分钟 K 线生成模拟逐笔（Bid + 固定点差）的生成器",
+    "acc": "未实现模拟逐笔引擎",
+    "ui": "回测面板无 Every tick 模式开关",
+    "fast": "速度统一见 I 节基准与本机原生多线程实测"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-mode-every-tick",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-mode-every-tick",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "引擎仅接受 OHLCV 数组，无基于 1 分钟 K 线生成模拟逐笔（Bid + 固定点差）的生成器",
+    "summary": "功能缺失：引擎仅接受 OHLCV 数组，无基于 1 分钟 K 线生成模拟逐笔（Bid + 固定点差）的生成器"
+  }
+}

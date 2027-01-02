@@ -168,5 +168,102 @@
 
 | 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `tv-speed-single-10k` | 单次回测延迟（10,000 根 1h K 线，SMA 交叉策略，中位耗时） | [官方链接](https://www.tradingview.com/pine-script-docs/concepts/strategies/) | 绿 | 未验 | 未验 | 绿 | - | — | 算得对：速度基准行，不作数值对齐断言；够快：Node WASM 实测中位数 76.3 ms（10000 根，42 笔成交，预算 <= 500 ms） |
-| `tv-speed-grid-20x10k` | 参数网格扫描耗时（10,000 根 1h K 线 × 20 组参数 4×5） | [官方链接](https://www.tradingview.com/pine-script-docs/concepts/strategies/) | 绿 | 未验 | 未验 | 绿 | - | — | 算得对：速度基准行，不作数值对齐断言；够快：Node WASM 实测总耗时 1466.7 ms（20/20 组，均 73.3 ms/组，预算 <= 5000 ms） |
+| `tv-speed-single-10k` | 单次回测延迟（10,000 根 1h K 线，SMA 交叉策略，中位耗时） | [官方链接](https://www.tradingview.com/pine-script-docs/concepts/strategies/) | 绿 | 未验 | 未验 | 绿 | - | — | 算得对：速度基准行，不作数值对齐断言；够快：Node WASM 实测中位数 79.2 ms（10000 根，42 笔成交，预算 <= 500 ms） |
+| `tv-speed-grid-20x10k` | 参数网格扫描耗时（10,000 根 1h K 线 × 20 组参数 4×5） | [官方链接](https://www.tradingview.com/pine-script-docs/concepts/strategies/) | 绿 | 未验 | 未验 | 绿 | - | — | 算得对：速度基准行，不作数值对齐断言；够快：Node WASM 实测总耗时 1471.9 ms（20/20 组，均 73.6 ms/组，预算 <= 5000 ms） |
+
+## MetaTrader 5 策略测试器与 MQL5 回测规则（共 50 项，含红格 40 项）
+
+| 维度 | 统计（分开记，不合成总分） |
+| --- | --- |
+| 能跑 | 绿 12 / 红 38 |
+| 算得对 | 绿 6 / 红 35 / 待核对 4 / 未验 5 |
+| 点得到 | 红 38 / 未验 12 |
+| 够快 | 绿 1 / 未验 49 |
+| 红格与待核对归类 | 引擎没写 39 / 界面没接 1 / 资料没写清 1 |
+
+### A. 建模精度与价格驱动
+
+| 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `mt5-mode-open-prices` | Open prices only（仅开盘价模式：信号在下一根开盘成交） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing) | 绿 | 绿 | 未验 | 未验 | - | — | 全部 3 项手算断言通过 |
+| `mt5-mode-1m-ohlc` | 1 minute OHLC（用 1 分钟四价驱动高周期策略并按委托价成交挂单） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/test_preparation) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-mode-1m-ohlc.json) | 能跑：pine.wasm 与 pine-engine 仅按主图周期单根 OHLC 撮合，无独立 1 分钟子周期四价驱动（use_bar_magnifier 亦报 PINE7001）；算得对：引擎未实现 1 分钟子周期四价撮合；点得到：回测面板无建模精度下拉框 |
+| `mt5-mode-every-tick` | Every tick（由 1 分钟历史按波浪规则生成模拟逐笔流） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/tick_generation) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-mode-every-tick.json) | 能跑：引擎仅接受 OHLCV 数组，无基于 1 分钟 K 线生成模拟逐笔（Bid + 固定点差）的生成器；算得对：未实现模拟逐笔引擎；点得到：回测面板无 Every tick 模式开关 |
+| `mt5-mode-real-ticks` | Every tick based on real ticks（真实逐笔历史与 TKC 缓存回放） | [官方链接](https://www.mql5.com/en/docs/runtime/testing) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-mode-real-ticks.json) | 能跑：回测引擎不支持导入或回放真实历史逐笔（Bid/Ask/Last）与 CopyTicks 缓存；算得对：未实现真实逐笔回放；点得到：回测面板无真实逐笔数据源选项 |
+| `mt5-mode-math-calc` | Math calculations（不加载行情、仅跑 OnInit/OnTester/OnDeinit 的纯数学寻优） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-mode-math-calc.json) | 能跑：回测与优化必须绑定图表 K 线数据，不支持无行情纯数学优化模式；算得对：未实现纯数学寻优模式；点得到：优化面板无纯数学计算模式 |
+| `mt5-mode-pips` | Profit in pips for faster calculation（跳过汇率/隔夜息/手续费/保证金的纯点数速算模式） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-mode-pips.json) | 能跑：不支持按纯点数速算跳过货币折算与保证金校验；算得对：未实现点数速算模式；点得到：回测面板无点数速算开关 |
+### B. 订单执行、点差、延迟与成交策略
+
+| 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `mt5-exec-pending-sltp` | 挂单（Limit/Stop）与止盈止损（SL/TP）在 OHLC 模式下按委托价成交 | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing_features) | 绿 | 绿 | 未验 | 未验 | - | — | 全部 3 项手算断言通过 |
+| `mt5-exec-trailing-stop` | 移动止损（Trailing Stop：浮盈达阈值后止损价随有利行情单向跟进、不回退） | [官方链接](https://www.metatrader5.com/en/terminal/help/trading/general_concept) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-exec-trailing-stop.json) | 能跑：执行报错: PINE9005: strategy.exit trailing stops are not supported yet.；算得对：脚本未跑通；点得到：回测面板退出试算不支持按点数移动止损，Pine 侧 trail_points/trail_offset 亦未生效 |
+| `mt5-exec-bid-ask-spread` | 买卖双价（Bid/Ask）撮合与逐分钟历史浮动点差 | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/tick_generation) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-exec-bid-ask-spread.json) | 能跑：回测引擎仅按单一 OHLC 价撮合，不区分买用 Ask、卖用 Bid，也不加载每分钟历史点差；算得对：未实现 Bid/Ask 与浮动点差撮合；点得到：回测成本设置无点差字段 |
+| `mt5-exec-last-trigger-bidask-fill` | 交易所模式：Last 价格触发止损单、Bid/Ask 盘口成交 | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing_features) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-exec-last-trigger-bidask-fill.json) | 能跑：不支持触发价（Last）与成交价（Bid/Ask）分离的交易所撮合规则；算得对：未实现 Last/Bid/Ask 分离撮合；点得到：界面无交易所 vs OTC 撮合切换 |
+| `mt5-exec-delay` | 网络执行延迟模拟（Zero / 自定义毫秒延迟 / Random delay 随机延迟） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-exec-delay.json) | 能跑：引擎与回测设置仅支持按 tick 滑点，不支持毫秒级或随机下单延迟模拟；算得对：未实现网络延迟模拟；点得到：回测设置面板无延迟模拟选项 |
+| `mt5-exec-fill-policy` | 成交策略（FOK / IOC / BOC / Return）与订单有效期（GTC / GTD） | [官方链接](https://www.metatrader5.com/en/terminal/help/trading/general_concept) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-exec-fill-policy.json) | 能跑：不支持 FOK/IOC 部分成交撤余、BOC 仅挂单以及盘末自动撤销的 GTD 有效期；算得对：未实现成交策略与订单有效期规则；点得到：界面无成交策略配置 |
+### C. 账户体系、交易条件与保证金风控
+
+| 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `mt5-acct-netting-partial` | 净额持仓模式（Netting：加仓合并均价，部分反向平仓按持仓均价算已实现盈亏） | [官方链接](https://www.metatrader5.com/en/terminal/help/trading/general_concept) | 绿 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-acct-netting-partial.json) | 算得对：手算断言不符: plot(np)[-1]=6 (expected 4); plot(avg)[-1]=102.66666666666667 (expected 102)；点得到：回测面板无 Netting 均价平仓 vs FIFO 逐笔平仓切换 |
+| `mt5-acct-hedging` | 对冲持仓模式（Hedging：同品种同时持有多空独立仓位与 Hedged Margin） | [官方链接](https://www.metatrader5.com/en/terminal/help/trading/general_concept) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-acct-hedging.json) | 能跑：回测引擎仅支持单方向持仓（反向开仓自动冲销），不支持同品种多空独立锁仓与对冲保证金；算得对：未实现 Hedging 账户模式；点得到：界面无 Netting / Hedging 切换 |
+| `mt5-acct-deposit-leverage` | 自定义初始资金与账户杠杆/保证金比例（20% 保证金 = 5 倍杠杆开仓） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing) | 绿 | 绿 | 未验 | 未验 | - | — | 全部 3 项手算断言通过 |
+| `mt5-acct-stopout-full-liquidation` | Stop Out 强平规则（权益/保证金触及强平线时撤全部挂单并全额平仓） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing) | 绿 | 绿 | 红 | 未验 | 界面没接 | [现场](./backtest-failures/mt5-acct-stopout-full-liquidation.json) | 点得到：回测面板无自定义 Margin Call / Stop Out 比例或金额强平阈值 |
+| `mt5-acct-unrealized-margin-mode` | 自由保证金浮动盈亏 4 种计入模式（不计 / 计盈亏 / 仅计盈 / 仅计亏） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-acct-unrealized-margin-mode.json) | 能跑：引擎无 4 种自由保证金浮盈浮亏口径配置；算得对：未实现 4 种自由保证金口径；点得到：界面无自由保证金口径选项 |
+| `mt5-acct-commission-percent` | 单笔手续费扣减（按成交额百分比双边计费） | [官方链接](https://www.metatrader5.com/en/terminal/help/trading/market_watch) | 绿 | 绿 | 未验 | 未验 | - | — | 全部 2 项手算断言通过 |
+| `mt5-acct-commission-tiered` | 按手数/成交量分档的阶梯手续费表（如 0–10 手 vs 11–20 手不同费率） | [官方链接](https://www.metatrader5.com/en/terminal/help/trading/market_watch) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-acct-commission-tiered.json) | 能跑：仅支持单一固定/按比例/按单费率，不支持按手数或月度成交量阶梯分档手续费；算得对：未实现阶梯费率；点得到：成本面板无阶梯费率配置 |
+| `mt5-acct-swap-rollover` | 隔夜利息（Swap / 三倍周三息 / 持仓过夜滚存与交易所过夜重置 SL/TP） | [官方链接](https://www.metatrader5.com/en/terminal/help/trading/general_concept) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-acct-swap-rollover.json) | 能跑：引擎不计过夜息/资金费率（BacktestBody.tsx 与 CostLine.tsx 亦标明 fundingLeftOut）；算得对：未实现隔夜息扣减与滚存；点得到：成本设置无隔夜息/资金费率参数 |
+| `mt5-acct-custom-broker-limits` | 自定义经纪商交易条件（最大持仓/挂单上限、自定义禁交易时段、品种规格覆盖） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-acct-custom-broker-limits.json) | 能跑：不支持最大同时挂单/持仓数限制、自定义禁交易时段及合约规格覆盖；算得对：未实现自定义经纪商交易条件覆盖；点得到：回测面板无自定义交易条件覆盖页 |
+### D. 多品种、多周期与跨币种换算
+
+| 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `mt5-multi-currency-sync` | 多品种同步回测（单账户共享权益与保证金，按真实时间轴同步多品种报价） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing_features) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-multi-currency-sync.json) | 能跑：export-model.ts 的 symbolRows 仅汇总多图表各自独立回测，不支持单账户多品种同步撮合与共享保证金；算得对：未实现共享账户多品种同步回测；点得到：回测面板无多品种组合同步回测入口 |
+| `mt5-multi-timeframe` | 多周期同步数据访问（在主周期内按时间无未来函数读取其他周期 K 线） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing_features) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-multi-timeframe.json) | 能跑：pine.wasm 与 pine-engine 尚未完整支持跨周期行情同步拉取与无未来函数对齐；算得对：未实现多周期行情同步；点得到：回测面板无多周期联动数据配置 |
+| `mt5-cross-currency-fx` | 跨币种盈亏与保证金自动汇率折算（自动下载交叉盘历史价格） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing_features) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-cross-currency-fx.json) | 能跑：TradingView 套件已实测 strategy.convert_to_account 为恒等占位实现，无交叉盘汇率折算；算得对：未实现自动汇率折算；点得到：界面无存款货币与交叉盘汇率设置 |
+| `mt5-market-watch-batch` | 市场报价全部品种一键批测（All Symbols Selected in Market Watch） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/optimization_types) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-market-watch-batch.json) | 能跑：OptimizeView.tsx 与 optimize-store.ts 仅针对当前单图表品种运行，无自选列表全品种一键批测；算得对：未实现自选池一键批测；点得到：优化面板无「所有市场报价品种」模式 |
+### E. 参数优化引擎与寻优准则
+
+| 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `mt5-opt-slow-complete` | 慢速完整遍历算法（Slow Complete：穷举全部选中参数组合） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/optimization_types) | 绿 | 未验 | 未验 | 未验 | - | — | 算得对：需核对浮点步长舍入与边界包含规则是否与 MT5 完整遍历一致 |
+| `mt5-opt-fast-genetic` | 快速遗传算法（Fast Genetic：超大规模自动切换、交叉变异早停与 *.gen 断点续算） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/optimization_types) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-opt-fast-genetic.json) | 能跑：仅实现穷举网格，无遗传算法搜索与世代级断点续算文件；算得对：未实现遗传算法；点得到：优化面板无遗传算法选项 |
+| `mt5-opt-criteria-builtin` | 内置优化准则（Balance / Profit Factor / Expected Payoff / Drawdown min / Recovery Factor / Sharpe） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/optimization_types) | 红 | 待核对 | 未验 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-opt-criteria-builtin.json) | 能跑：optimize-model.ts OBJECTIVES 仅实现 5 项（profit/sharpe/profitFactor/returnToDrawdown/drawdown），缺 Expected Payoff max 与 Recovery Factor max；算得对：MT5 Sharpe 文档写明 Rf=0，KATANAview backtest-stats.ts 默认 DEFAULT_RISK_FREE_PERCENT=2 且按日频计算，口径不同 |
+| `mt5-opt-complex-criterion` | 综合评分准则（Complex Criterion max：综合交易笔数/回撤/恢复因子/期望收益/夏普） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/optimization_types) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-opt-complex-criterion.json) | 能跑：未实现 MT5 多维度加权综合准则；算得对：未实现综合评分准则；点得到：优化面板无综合评分选项 |
+| `mt5-opt-custom-ontester` | 自定义优化目标与优化帧事件（OnTester / OnTesterInit / OnTesterPass / OnTesterDeinit） | [官方链接](https://www.mql5.com/en/docs/runtime/event_fire) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-opt-custom-ontester.json) | 能跑：策略脚本无法向优化器返回自定义标量目标值，也不支持流式接收每轮优化帧；算得对：未实现自定义目标函数回调；点得到：优化面板无 Custom max 目标 |
+| `mt5-opt-2d-3d-viz` | 参数优化结果 2D/3D 曲面图可视化与按条件过滤（无交易/亏损/回撤/恢复因子/夏普） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/strategy_optimization) | 绿 | 未验 | 未验 | 未验 | - | — | 算得对：已具备 WebGL 参数地形与少样本标记（MIN_SAMPLE_TRADES=30），但缺 MT5 显式按回撤>50%/恢复因子<1/夏普<0.5 过滤开关 |
+| `mt5-opt-cache-xml` | 优化结果磁盘缓存复用（30 天缓存、切换准则免重算、XML 缓存导出与导入） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/strategy_optimization) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-opt-cache-xml.json) | 能跑：use-sweep.ts 仅在内存保留最近 4 组（KEEP=4），无持久化优化缓存与 XML 导入/导出；算得对：未实现持久化优化缓存与跨端导入；点得到：界面无优化缓存管理与 XML 导出/导入 |
+### F. 前向测试与样本外防过拟合
+
+| 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `mt5-forward-split-modes` | 前向期切分比例选项（No / 1/2 / 1/3 / 1/4 / Custom 自定义日期） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing) | 红 | 待核对 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-forward-split-modes.json) | 能跑：packages/market/src/backtest-stats.ts 写死 IN_SAMPLE_SHARE=0.7（代码注释亦标明待定 MT5 1/2、1/3、1/4），不支持用户自选前向比例或日期；算得对：KATANAview 采用整段连跑后再切片统计，与 MT5 前向段独立重新开跑的初始资金与跨段持仓口径不同；点得到：优化设置面板无前向期比例/起止日选择器 |
+| `mt5-forward-top-passes` | 前向自动筛选复测（完整遍历取前 10%、遗传取前 25%，保底 256 组独立跑前向并对照前后图） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/strategy_optimization) | 红 | 红 | 未验 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-forward-top-passes.json) | 能跑：未实现自动挑选前 10%/25%（≥256 组）独立重跑前向并生成 Forward Optimization Graph；仅在 ProofView.tsx 提供人工选新鲜时间段复核；算得对：未实现 MT5 标准的自动 Top-N 前向复测流程 |
+### G. 可视化回放与测试日志
+
+| 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `mt5-visual-mode-replay` | 可视化回放模式（Visual Mode：按速度动态播放 K 线、指标、买卖箭头与实时账户浮盈） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/visualization) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-visual-mode-replay.json) | 能跑：回测完成后可在图表一次性叠加买卖箭头，但不支持带策略与自定义指标同步动态回放与暂停单步；算得对：未实现策略测试器动态可视化回放；点得到：回测面板无 Visual Mode 播放条与倍速控件 |
+| `mt5-tester-journal` | 测试日志（Tester Journal：完整记录每条委托指令、成交、拒单错误与策略打印日志） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/tester_journal) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-tester-journal.json) | 能跑：回测面板有成交明细 TesterTrades.tsx，但缺少按时间顺序输出每条指令/拒单/脚本打印的测试日志视图；算得对：未实现回测执行日志流；点得到：回测面板无 Journal 日志页签 |
+### H. 测试报告统计指标与图表
+
+| 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `mt5-report-history-quality` | 数据质量与元信息（History Quality %、Bars、Ticks、Symbols） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing_report) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-report-history-quality.json) | 能跑：报告未计算历史缺失率对应的 History Quality 百分比，也不统计模拟 Tick 数量；算得对：未实现 History Quality 核算；点得到：报告页无数据质量百分比展示 |
+| `mt5-report-pnl-pf-payoff` | 核心盈利统计（Total Net Profit / Gross Profit / Gross Loss / Profit Factor / Expected Payoff） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing_report) | 绿 | 绿 | 未验 | 未验 | - | — | 全部 8 项手算断言通过 |
+| `mt5-report-drawdown-6metrics` | 6 项回撤指标（Balance/Equity × Absolute/Maximal/Relative 及出金分段重置） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing_report) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-report-drawdown-6metrics.json) | 能跑：backtest-stats.ts 仅输出基于权益的 Maximal 与 Relative 两项，缺少 Balance 三项、相对初始本金的 Absolute 回撤以及出金重置逻辑；算得对：TradingView 套件已实测 pine.wasm 仅按收盘价算回撤，漏算盘中回撤；点得到：报告页无 6 项回撤细分展示 |
+| `mt5-report-recovery-sharpe` | Recovery Factor（恢复因子）与 Sharpe Ratio（MT5 口径无风险利率 Rf=0） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing_report) | 红 | 待核对 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-report-recovery-sharpe.json) | 能跑：backtest-stats.ts 未输出 Recovery Factor（净盈亏 / 最大回撤），且 Sharpe 默认 Rf=2% 并按日频计算；算得对：Sharpe 无风险利率与采样频率口径与 MT5 官方文档（Rf=0）不一致，且缺 Recovery Factor；点得到：报告页无恢复因子指标与 Rf=0 切换 |
+| `mt5-report-ahpr-ghpr` | AHPR（算术平均持仓收益率）与 GHPR（几何平均持仓收益率） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing_report) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-report-ahpr-ghpr.json) | 能跑：packages/market/src/backtest-stats.ts 未实现 AHPR 与 GHPR；算得对：未实现 AHPR/GHPR 计算；点得到：报告页无 AHPR/GHPR 指标 |
+| `mt5-report-lr-zscore` | LR Correlation（净值线性回归相关性）、LR Standard Error 与 Z-Score（连盈连亏检验） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing_report) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-report-lr-zscore.json) | 能跑：未实现净值曲线线性回归相关性/标准误及交易序列 Z-Score 统计检验；算得对：未实现 LR 与 Z-Score 统计；点得到：报告页无回归拟合与 Z-Score 展示 |
+| `mt5-report-margin-holding-time` | 最低保证金水平（Margin Level %）与持仓时长（Min / Max / Avg Holding Time） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing_report) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-report-margin-holding-time.json) | 能跑：报告未统计全程最低 Margin Level % 与完全平仓持仓时长（最小/最大/平均）；算得对：未实现最低保证金水平与持仓时长统计；点得到：报告页无上述指标 |
+| `mt5-report-long-short-consec` | 多空拆分胜率（Long/Short Trades won %）与最大连盈/连亏（笔数与金额） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing_report) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-report-long-short-consec.json) | 能跑：ReportStats 仅含全量 wins/losses/largestWin/largestLoss，未按多空拆分胜率，也未统计最大连盈/连亏；算得对：未实现多空拆分与连盈连亏统计；点得到：报告页无多空分列与连盈连亏行 |
+| `mt5-report-equity-deposit-load` | 测试净值图（Balance 蓝线 + Equity 绿线 + 底部 Deposit Load 保证金负荷柱图） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing) | 红 | 未验 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-report-equity-deposit-load.json) | 能跑：仅有单条权益曲线与杠杆读数（LeverageText.tsx），缺少 Balance vs Equity 双线对照与底部 Margin/Equity 负荷柱状图；算得对：权益曲线口径见 report-model.ts，缺 Balance 阶梯线与保证金负荷图；点得到：图表区无 Balance/Equity 双线与保证金负荷副图 |
+| `mt5-report-mae-mfe-time-charts` | 交易分布散点与时段图（Profit-MAE/MFE 含回归线、持仓时长散点、按小时/星期/月分布） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing_report) | 绿 | 待核对 | 未验 | 未验 | 资料没写清 | — | 算得对：尚未实现 MT5 的 MAE/MFE 最小二乘回归线、Correlation(Profits,MAE)/(MFE,MAE) 系数与按月盈亏柱图 |
+| `mt5-report-export-html-xlsx` | 测试报告导出（HTML / Open XML Excel 完整图文报告） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing_report) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-report-export-html-xlsx.json) | 能跑：export-model.ts 仅支持四段纯文本 CSV 导出，不支持带图表与指标汇总的 HTML 或 Excel 报告导出；算得对：未实现 HTML/Excel 报告导出；点得到：导出菜单无 HTML / Excel 选项 |
+### I. 并发代理、云算力与速度基准
+
+| 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `mt5-agents-local-parallel` | 多核本地并发代理（按逻辑核心数并行执行多组优化） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/strategy_optimization) | 绿 | 未验 | 未验 | 未验 | - | — | 算得对：需在本机对照验证原生多线程 Rust 执行器与单线程/WASM 逐笔零差异 |
+| `mt5-agents-remote-cloud` | 局域网远程代理（MetaTester）与分布式云算力网络（MQL5 Cloud Network） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/metatester) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-agents-remote-cloud.json) | 能跑：仅支持单机运行，不支持局域网远程节点组网（*.mt5 导入）或云算力网络分布式派发；算得对：未实现远程与云端分布式优化；点得到：界面无远程代理/云算力管理页 |
+| `mt5-speed-opt-grid-20x10k` | 参数网格优化吞吐基准（20 组参数 × 10,000 根 1h K 线，对标 MT5 慢速完整网格扫描） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/strategy_optimization) | 绿 | 未验 | 未验 | 绿 | - | — | 算得对：速度基准行，不作数值对齐断言；够快：Node WASM 实测总耗时 1456.5 ms（20/20 组，均 72.8 ms/组，预算 <= 2000 ms） |

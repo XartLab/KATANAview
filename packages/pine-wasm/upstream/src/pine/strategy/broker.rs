@@ -187,9 +187,12 @@ pub struct Broker {
     pub close_intents: Vec<Order>,
     equity_curve: Vec<f64>,
     extremes: super::EquityExtremes,
+    /// Highest bar-close equity seen so far, used by `strategy.risk.max_drawdown`.
+    risk_peak_equity: f64,
     last_close: Option<f64>,
     tick: PriceTick,
     pub(crate) next_sequence: usize,
+    pub(crate) total_fills: usize,
     batch_start: usize,
     next_entry: usize,
     pub risk: RiskRules,
@@ -210,7 +213,8 @@ pub struct Broker {
 
 impl Broker {
     pub fn new(settings: StrategySettings) -> Self {
-        let extremes = super::EquityExtremes::starting_at(settings.initial_capital);
+        let initial_capital = settings.initial_capital;
+        let extremes = super::EquityExtremes::starting_at(initial_capital);
         Self {
             settings,
             open_trades: Vec::new(),
@@ -220,9 +224,11 @@ impl Broker {
             close_intents: Vec::new(),
             equity_curve: Vec::new(),
             extremes,
+            risk_peak_equity: initial_capital,
             last_close: None,
             tick: PriceTick::default(),
             next_sequence: 0,
+            total_fills: 0,
             batch_start: 0,
             next_entry: 0,
             risk: RiskRules::default(),
@@ -292,18 +298,19 @@ impl Broker {
         self.last_close = Some(close);
         let equity = self.equity(close);
         self.equity_curve.push(equity);
-        self.extremes.include(equity);
+        self.risk_peak_equity = self.risk_peak_equity.max(equity);
+        self.extremes.observe(equity);
     }
 
     /// Ends the bar: its equity is recorded after every fill, and a risk rule's close made at the bar's
-    /// end counts too, so when one fired the bar's point (and the extremes) are recorded again.
+    /// end counts too, so when one fired the bar's point (and risk peak) are recorded again.
     pub fn finish_bar(&mut self, bar: &Kline, bar_index: usize, mintick: f64) {
-        let before = self.extremes;
+        let before_risk_peak = self.risk_peak_equity;
         self.record_equity(bar.close);
         let trades = self.closed_trades.len();
         self.check_risk(bar, bar_index, mintick);
         if self.closed_trades.len() != trades {
-            self.extremes = before;
+            self.risk_peak_equity = before_risk_peak;
             self.equity_curve.pop();
             self.record_equity(bar.close);
         }
@@ -313,7 +320,7 @@ impl Broker {
     /// until the bar ends.
     pub fn equity_extremes(&self, price: f64) -> super::EquityExtremes {
         let mut extremes = self.extremes;
-        extremes.include(self.equity(price));
+        extremes.observe(self.equity(price));
         extremes
     }
 
@@ -332,6 +339,14 @@ impl Broker {
 
     // MARK: Margin and ruin
 
+    /// Capital currently held as margin by open trades (`entry_price * quantity * margin_ratio`).
+    pub fn open_capital_held(&self) -> f64 {
+        self.open_trades
+            .iter()
+            .map(|trade| trade.entry_price * trade.quantity * self.margin_ratio(trade.is_long))
+            .sum()
+    }
+
     /// The share of a position's value the account must hold for a position on this side.
     fn margin_ratio(&self, is_long: bool) -> f64 {
         let percent = if is_long {
@@ -346,6 +361,40 @@ impl Broker {
     /// commission of the open trades (TradingView's formula for margin calls leaves it out).
     fn margin_equity(&self, price: f64) -> f64 {
         self.settings.initial_capital + self.net_profit + self.open_profit(price)
+    }
+
+    /// TradingView's `strategy.margin_liquidation_price`: the price at which `margin_equity(p)`
+    /// equals the required margin `ratio * p * |position|`, rounded down (long) or up (short)
+    /// to `syminfo.mintick`. Returns `None` (`na`) when flat, when margin is disabled (0%),
+    /// when the divisor is zero (e.g. long with 100% margin), or when the raw level is negative.
+    pub fn margin_liquidation_price(&self) -> Option<f64> {
+        let position = self.position_size();
+        if position.abs() <= EPSILON {
+            return None;
+        }
+        let is_long = position > 0.0;
+        let ratio = self.margin_ratio(is_long);
+        if ratio <= 0.0 {
+            return None;
+        }
+        let direction = if is_long { 1.0 } else { -1.0 };
+        let divisor = ratio - direction;
+        if divisor.abs() <= EPSILON {
+            return None;
+        }
+        let raw = ((self.settings.initial_capital + self.net_profit) / position.abs()
+            - direction * self.average_price())
+            / divisor;
+        if !raw.is_finite() || raw < -1e-12 {
+            return None;
+        }
+        let non_negative = raw.max(0.0);
+        let rounded = if is_long {
+            self.tick.floor_tick(non_negative)
+        } else {
+            self.tick.ceil_tick(non_negative)
+        };
+        Some(rounded.max(0.0))
     }
 
     /// Whether an entry of `added` more contracts on the order's side fits the account at `price`:
@@ -470,6 +519,8 @@ impl Broker {
         if short <= RUIN_SHARE * self.settings.initial_capital {
             short = 0.0;
         }
+        self.extremes
+            .record_closed(self.settings.initial_capital + self.net_profit);
         self.ruin = Some(Ruin {
             bar: context.bar_index,
             time: context.bar.open_time,
@@ -525,8 +576,9 @@ impl Broker {
         }
     }
 
-    /// Counts a filled order against the day's limit.
+    /// Counts a filled order against the day's limit and total fill counter.
     fn note_fill(&mut self) {
+        self.total_fills += 1;
         if let Some(day) = self.day.as_mut() {
             day.fills += 1;
         }
@@ -549,11 +601,11 @@ impl Broker {
         if self.halt == Halt::Forever {
             return;
         }
-        let drawdown = self.extremes.peak() - equity;
+        let drawdown = self.risk_peak_equity - equity;
         let forever = self
             .risk
             .max_drawdown
-            .is_some_and(|limit| limit.reached(drawdown, self.extremes.peak()))
+            .is_some_and(|limit| limit.reached(drawdown, self.risk_peak_equity))
             || self.risk.max_consecutive_loss_days.is_some_and(|days| {
                 // Today counts when it is a loss so far.
                 let today = usize::from(equity < day.start_equity - EPSILON);
@@ -659,12 +711,18 @@ impl Broker {
 
     // MARK: Filling
 
-    /// Records that the market reached `price` for every open trade, for its run-up and drawdown.
+    /// Records that the market reached `price` for every open trade and for strategy intrabar
+    /// run-up and drawdown along the bar's OHLC path.
     fn touch(&mut self, price: f64) {
+        if self.open_trades.is_empty() {
+            return;
+        }
         for trade in &mut self.open_trades {
             trade.highest_price = trade.highest_price.max(price);
             trade.lowest_price = trade.lowest_price.min(price);
         }
+        let equity = self.equity(price);
+        self.extremes.observe(equity);
     }
 
     pub fn process(&mut self, bar: Kline, bar_index: usize, mintick: f64) {
@@ -743,13 +801,114 @@ impl Broker {
     }
 
     /// TradingView's intrabar assumption: price goes to the nearer extreme first.
-    fn price_path(bar: &Kline) -> [f64; 4] {
+    pub(crate) fn price_path(bar: &Kline) -> [f64; 4] {
         let toward_high_first = (bar.open - bar.high).abs() < (bar.open - bar.low).abs();
         if toward_high_first {
             [bar.open, bar.high, bar.low, bar.close]
         } else {
             [bar.open, bar.low, bar.high, bar.close]
         }
+    }
+
+    /// Starts bar processing for step-by-step `calc_on_order_fills` execution. Returns `None` when
+    /// the bar has nothing to process or the account is already ruined at the open.
+    pub(crate) fn begin_bar(
+        &mut self,
+        bar: Kline,
+        bar_index: usize,
+        mintick: f64,
+    ) -> Option<BarContext> {
+        let close = bar.close;
+        self.roll_day(bar.open_time);
+        if self.tick.size != mintick {
+            self.tick = PriceTick::new(mintick);
+        }
+        if self.ruin.is_some() || (self.orders.is_empty() && self.open_trades.is_empty()) {
+            self.last_close = Some(close);
+            return None;
+        }
+        let open = bar.open;
+        let context = BarContext {
+            point: (0, open),
+            bar,
+            bar_index,
+            mintick,
+        };
+        if self.check_ruin(open, &context) {
+            self.last_close = Some(close);
+            return None;
+        }
+        Some(context)
+    }
+
+    /// Processes the bar's opening tick (market fills, ruin, margin call). Returns `true` if ruined.
+    pub(crate) fn process_open(&mut self, context: &BarContext) -> bool {
+        let open = context.bar.open;
+        self.touch(open);
+        self.fill_market_orders(open, context);
+        if self.at_vertex(open, context) {
+            self.last_close = Some(context.bar.close);
+            return true;
+        }
+        false
+    }
+
+    /// Finds the next price trigger along `[from, to]`, applying gap-at-open prior-close checks
+    /// only to orders that existed before the bar began (`sequence < bar_first_sequence`).
+    pub(crate) fn next_segment_trigger(
+        &self,
+        from: f64,
+        to: f64,
+        opening: Option<usize>,
+        bar_first_sequence: usize,
+    ) -> Option<Trigger> {
+        self.next_trigger_with_cutoff(from, to, opening, bar_first_sequence)
+    }
+
+    /// Applies one segment trigger and returns `(trigger_price, ruined)`.
+    pub(crate) fn apply_segment_trigger(
+        &mut self,
+        trigger: Trigger,
+        segment: u8,
+        context: &mut BarContext,
+    ) -> (f64, bool) {
+        let price = trigger.price;
+        context.point = if segment == 1 && price == context.bar.open {
+            (0, price)
+        } else {
+            (segment, price)
+        };
+        self.touch(price);
+        self.apply(trigger, context);
+        let ruined = self.check_ruin(price, context);
+        if ruined {
+            self.last_close = Some(context.bar.close);
+        }
+        (price, ruined)
+    }
+
+    /// Reaches a vertex `end` of segment `segment`, fills market orders placed strictly before this
+    /// vertex (`sequence < market_before`), and checks ruin/margin call. Returns `true` if ruined.
+    pub(crate) fn reach_vertex(
+        &mut self,
+        end: f64,
+        segment: u8,
+        market_before: usize,
+        context: &mut BarContext,
+    ) -> bool {
+        context.point = (segment, end);
+        self.touch(end);
+        self.fill_market_orders_up_to(end, market_before, context);
+        if self.at_vertex(end, context) {
+            self.last_close = Some(context.bar.close);
+            return true;
+        }
+        false
+    }
+
+    pub(crate) fn end_bar_process(&mut self, close: f64) {
+        self.finish_batch();
+        self.last_close = Some(close);
     }
 
     pub fn fill_orders_at_close(&mut self, bar: Kline, bar_index: usize, mintick: f64) {
@@ -769,18 +928,23 @@ impl Broker {
     }
 
     fn fill_market_orders(&mut self, price: f64, context: &BarContext) {
+        self.fill_market_orders_up_to(price, usize::MAX, context);
+    }
+
+    fn fill_market_orders_up_to(&mut self, price: f64, max_sequence: usize, context: &BarContext) {
         self.mark = price;
         let mut market: Vec<Order> = self
             .orders
             .iter()
-            .filter(|order| order.is_market())
+            .filter(|order| order.is_market() && order.sequence < max_sequence)
             .cloned()
             .collect();
         market.sort_by_key(|order| order.sequence);
         if market.is_empty() {
             return;
         }
-        self.orders.retain(|order| !order.is_market());
+        self.orders
+            .retain(|order| !(order.is_market() && order.sequence < max_sequence));
         for order in market {
             if self.ruin.is_some() {
                 break;
@@ -1106,6 +1270,10 @@ impl Broker {
         context: &BarContext,
     ) -> bool {
         let closed = self.settle(selects, quantity, price, exit_id, exit_comment, context);
+        if closed {
+            self.extremes
+                .record_closed(self.settings.initial_capital + self.net_profit);
+        }
         // What is left is worth the market price, not the (slipped) price this part filled at.
         let mark = if self.mark > 0.0 { self.mark } else { price };
         self.check_ruin(mark, context);
@@ -1199,12 +1367,23 @@ impl Broker {
         to: f64,
         opening: Option<usize>,
     ) -> Option<Trigger> {
+        self.next_trigger_with_cutoff(from, to, opening, usize::MAX)
+    }
+
+    fn next_trigger_with_cutoff(
+        &self,
+        from: f64,
+        to: f64,
+        opening: Option<usize>,
+        bar_first_sequence: usize,
+    ) -> Option<Trigger> {
         let prior = opening.filter(|&bar| bar > 0).and_then(|_| self.last_close);
         let mut best: Option<Trigger> = None;
         for (order_index, order) in self.orders.iter().enumerate() {
             match order.kind {
                 OrderKind::Entry | OrderKind::Order => {
-                    let candidate = entry_trigger(order, from, to, prior, self.tick);
+                    let order_prior = prior.filter(|_| order.sequence < bar_first_sequence);
+                    let candidate = entry_trigger(order, from, to, order_prior, self.tick);
                     if let Some(candidate) = candidate {
                         consider(&mut best, candidate);
                     }

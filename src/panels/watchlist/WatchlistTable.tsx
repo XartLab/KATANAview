@@ -6,6 +6,7 @@ import {
   Popover,
   PopoverAnchor,
   PopoverContent,
+  SourcedNumberCard,
 } from '@katana-ui/react'
 import { snappy } from '@katana-ui/react/motion'
 import type { Quote24h } from '@katanaview/market/instruments'
@@ -40,7 +41,6 @@ import { MiniIntraday } from './MiniIntraday'
 import { createViewWindow, type ViewWindow } from './view-window'
 import type { DataSource } from '../../connections/sources/source-types'
 import { finCellText, finTip, finTipMissing } from './fin-columns'
-import { SourcedNumberCard } from '../../ui/SourcedNumberCard'
 import { hoverProps } from '../../ui/hover-props'
 import type { FinReadingKey } from '@katanaview/market/cn-fin-reading'
 import { RemoveSectionDialog } from './RemoveSectionDialog'
@@ -1579,8 +1579,8 @@ export function WatchlistTable({
         <PopoverContent
           id={finCardId}
           role="tooltip"
-          appearance={{ variant: 'bare' }}
-          className="k-mat-overlay kc-numcard-pop"
+          appearance={{ variant: 'bare', material: 'solid' }}
+          className="k-mat-overlay"
           side="bottom"
           align="end"
           sideOffset={4}
@@ -1594,9 +1594,11 @@ export function WatchlistTable({
           <SourcedNumberCard
             name={tip.name}
             value={tip.value}
-            rows={tip.rows}
-            notes={tip.notes}
-            footer={finAt?.keyboard ? t`← → 换列 · ↑ ↓ 换行 · Esc 关` : t`键盘：在行上按 ${finKeys}`}
+            details={{
+              rows: tip.rows,
+              notes: tip.notes,
+              footer: finAt?.keyboard ? t`← → 换列 · ↑ ↓ 换行 · Esc 关` : t`键盘：在行上按 ${finKeys}`,
+            }}
           />
         </PopoverContent>
       )}

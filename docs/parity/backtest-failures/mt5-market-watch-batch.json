@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "mt5-market-watch-batch",
+  "platform": "MetaTrader 5",
+  "section": "D. 多品种、多周期与跨币种换算",
+  "feature": "市场报价全部品种一键批测（All Symbols Selected in Market Watch）",
+  "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/optimization_types",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "OptimizeView.tsx 与 optimize-store.ts 仅针对当前单图表品种运行，无自选列表全品种一键批测",
+    "acc": "未实现自选池一键批测",
+    "ui": "优化面板无「所有市场报价品种」模式",
+    "fast": "速度统一见 I 节基准与本机原生多线程实测"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-market-watch-batch",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-market-watch-batch",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "OptimizeView.tsx 与 optimize-store.ts 仅针对当前单图表品种运行，无自选列表全品种一键批测",
+    "summary": "功能缺失：OptimizeView.tsx 与 optimize-store.ts 仅针对当前单图表品种运行，无自选列表全品种一键批测"
+  }
+}

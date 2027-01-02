@@ -54,4 +54,24 @@ impl PriceTick {
         let ticks = if quotient - whole >= threshold { whole + 1.0 } else { whole };
         ticks * self.units / self.scale
     }
+
+    pub fn floor_tick(self, price: f64) -> f64 {
+        if self.units == 0.0 {
+            return price;
+        }
+        let quotient = price * self.scale / self.units;
+        let tolerance = 1e-9_f64.max(quotient.abs() * (4.0 * f64::EPSILON));
+        let ticks = (quotient + tolerance).floor();
+        ticks * self.units / self.scale
+    }
+
+    pub fn ceil_tick(self, price: f64) -> f64 {
+        if self.units == 0.0 {
+            return price;
+        }
+        let quotient = price * self.scale / self.units;
+        let tolerance = 1e-9_f64.max(quotient.abs() * (4.0 * f64::EPSILON));
+        let ticks = (quotient - tolerance).ceil();
+        ticks * self.units / self.scale
+    }
 }

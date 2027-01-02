@@ -38,6 +38,8 @@ import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import type { PanelAction, PanelContext } from '../kit/types'
 import { BacktestSetup } from './BacktestSetup'
 import { BeforeCompare } from './BeforeCompare'
+import { PineProofView } from './PineProofView'
+import { canPineProof } from './pine-proof-store'
 import { shouldResetReportView } from './report-view-state'
 import { paramValues } from './before-model'
 import { keptRun } from './kept-model'
@@ -257,6 +259,16 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
       {tab !== 'optimize' && tab !== 'compare' && layer?.before && (
         <FoldTag id="before" open={fold === 'before'} onToggle={setFold}>
           {t`跟上一次比`}
+        </FoldTag>
+      )}
+      {tab !== 'optimize' && tab !== 'compare' && canPineProof(run) && (
+        <FoldTag
+          id="proof"
+          open={fold === 'proof'}
+          onToggle={setFold}
+          title={t({ message: '参数不动，拿没参与挑选的一段历史再跑一次', context: 'tooltip' })}
+        >
+          {t`换一段再验`}
         </FoldTag>
       )}
     </>
@@ -501,6 +513,11 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
       {tab !== 'optimize' && tab !== 'compare' && layer && (
         <div className="kc-backtest-fold" hidden={fold !== 'before'}>
           <BeforeCompare key={layer.id} run={report} layer={layer} onLayer={onChart} />
+        </div>
+      )}
+      {tab !== 'optimize' && tab !== 'compare' && fold === 'proof' && canPineProof(run) && (
+        <div className="kc-backtest-fold">
+          <PineProofView run={run} onClose={() => setFold(null)} />
         </div>
       )}
       {chart && <FillNotice key={run.key} chart={chart} run={run} />}

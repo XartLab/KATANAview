@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "mt5-acct-custom-broker-limits",
+  "platform": "MetaTrader 5",
+  "section": "C. 账户体系、交易条件与保证金风控",
+  "feature": "自定义经纪商交易条件（最大持仓/挂单上限、自定义禁交易时段、品种规格覆盖）",
+  "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "不支持最大同时挂单/持仓数限制、自定义禁交易时段及合约规格覆盖",
+    "acc": "未实现自定义经纪商交易条件覆盖",
+    "ui": "回测面板无自定义交易条件覆盖页",
+    "fast": "速度统一见 I 节基准与本机原生多线程实测"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-acct-custom-broker-limits",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-acct-custom-broker-limits",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "不支持最大同时挂单/持仓数限制、自定义禁交易时段及合约规格覆盖",
+    "summary": "功能缺失：不支持最大同时挂单/持仓数限制、自定义禁交易时段及合约规格覆盖"
+  }
+}

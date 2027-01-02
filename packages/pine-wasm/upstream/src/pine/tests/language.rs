@@ -299,16 +299,14 @@ fn strategy_settings_the_broker_ignores_are_warned_about() {
         assert!(program.is_valid(), "{:?}", program.diagnostics);
         program.diagnostics
     };
-    for (arguments, name) in [
-        (", calc_on_order_fills = true", "calc_on_order_fills"),
-        (", close_entries_rule = \"ANY\"", "close_entries_rule"),
-    ] {
+    for (arguments, name) in [(", close_entries_rule = \"ANY\"", "close_entries_rule")] {
         let found = diagnostics(arguments);
         assert_eq!(found.len(), 1, "{found:?}");
         assert_eq!(found[0].code, "PINE7001");
         assert!(found[0].message.contains(name), "{}", found[0].message);
     }
-    // The default, written out, changes nothing and is not warned about.
+    // Supported settings and written-out defaults emit no ignored-feature warning.
+    assert!(diagnostics(", calc_on_order_fills = true").is_empty());
     assert!(diagnostics(", calc_on_order_fills = false, close_entries_rule = \"FIFO\"").is_empty());
     // Standard-OHLC fills are a documented no-op on a standard chart (docs/chart-types.md), and the
     // report says so on a price-based chart, so the argument stays quiet.
@@ -2170,23 +2168,102 @@ fn drawdown_and_run_up_follow_the_equity_curve() {
         &STRATEGY_PRICES,
     );
     let number = |name: &str| value(&session, name).number().unwrap();
-    // Equity runs 1000 → 1040 and falls back to 1000 when the last trade loses 40.
+    // Closed equity runs 1000 → 1020 → 1040 → 1000. On bar 6 (short 2 @ 100, low = 89),
+    // intrabar equity reaches 1042 (+42 from 1000 trough); on bar 13, closing long 2 @ 80
+    // drops equity to 1000 (-40 from 1040 closed peak).
     assert_eq!(number("drawdown"), 40.0);
     assert!((number("drawdown_pct") - 40.0 / 1040.0 * 100.0).abs() < 1e-9);
-    assert_eq!(number("runup"), 40.0);
-    assert!((number("runup_pct") - 4.0).abs() < 1e-9);
+    assert_eq!(number("runup"), 42.0);
+    assert!((number("runup_pct") - 4.2).abs() < 1e-9);
 }
 
 #[test]
 fn the_extremes_include_the_bar_being_run() {
-    // On bar 6 the short is 20 in profit and not yet closed: equity 1040 is already the peak, and
-    // the bar-2 close of the long had put it at 1020.
+    // On bar 6 the short is open and touches low = 89 (equity 1042, runup 42 from 1000 trough),
+    // while bar 1 (long 2 @ 100, low = 99) and bar 5 (short 2 @ 100, high = 101) dipped 2 below peak.
     let session = run_strategy(
         "runup = strategy.max_runup\ndrawdown = strategy.max_drawdown",
         &STRATEGY_PRICES[..7],
     );
-    assert_eq!(value(&session, "runup"), RuntimeValue::Float(40.0));
-    assert_eq!(value(&session, "drawdown"), RuntimeValue::Float(0.0));
+    assert_eq!(value(&session, "runup"), RuntimeValue::Float(42.0));
+    assert_eq!(value(&session, "drawdown"), RuntimeValue::Float(2.0));
+}
+
+#[test]
+fn drawdown_and_run_up_track_intrabar_extremes_against_closed_equity() {
+    // Intrabar spike to 120 (+200) on bar 1 must count as max_runup without raising peak equity
+    // above initial_capital=1000, so bar 2's intrabar low of 90 (-100) produces max_drawdown=100 (10%).
+    let source = "//@version=6\n\
+        strategy(\"S\", initial_capital = 1000)\n\
+        if bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty = 10)\n\
+        if bar_index == 2\n    strategy.close(\"L\")\n\
+        mru = strategy.max_runup\n\
+        mrup = strategy.max_runup_percent\n\
+        mdd = strategy.max_drawdown\n\
+        mddp = strategy.max_drawdown_percent\n";
+    let program = compiler::compile(source, Limits::default(), &NoLibraries);
+    assert!(program.is_valid(), "{:?}", program.diagnostics);
+    let mut session = Session::new(
+        program,
+        HashMap::new(),
+        Limits::default(),
+        None,
+        SymbolInfo::default(),
+        None,
+        None,
+    );
+    let day = 86_400_000_i64;
+    let bars = vec![
+        Kline { open_time: 0, close_time: day - 1, open: 100.0, high: 101.0, low: 99.0, close: 100.0, volume: 1000.0 },
+        Kline { open_time: day, close_time: 2 * day - 1, open: 100.0, high: 120.0, low: 100.0, close: 100.0, volume: 1000.0 },
+        Kline { open_time: 2 * day, close_time: 3 * day - 1, open: 100.0, high: 100.0, low: 90.0, close: 100.0, volume: 1000.0 },
+        Kline { open_time: 3 * day, close_time: 4 * day - 1, open: 100.0, high: 101.0, low: 99.0, close: 100.0, volume: 1000.0 },
+    ];
+    session.evaluate(&bars).unwrap();
+    let number = |name: &str| value(&session, name).number().unwrap();
+    assert_eq!(number("mru"), 200.0);
+    assert!((number("mrup") - 20.0).abs() < 1e-9);
+    assert_eq!(number("mdd"), 100.0);
+    assert!((number("mddp") - 10.0).abs() < 1e-9);
+}
+
+#[test]
+fn drawdown_and_run_up_follow_reversal_closed_equity_and_stop_exit_path() {
+    // Long 10 @ 100 closes on reversal @ 95 (closed equity = 9950 -> trough = 9950, peak stays 10000)
+    // and reverses into short 10 @ 95 on bar 2 where H=102, L=85, C=95 (path: 95 -> 102 -> 85 -> 95).
+    // At H=102: equity = 9950 - 70 = 9880 -> drawdown = 10000 - 9880 = 120 (1.2% of 10000).
+    // At L=85: equity = 9950 + 100 = 10050 -> runup = 10050 - 9950 = 100 (100/9950*100%).
+    let source = "//@version=6\n\
+        strategy(\"Rev\", initial_capital = 10000)\n\
+        if bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty = 10)\n\
+        if bar_index == 1\n    strategy.entry(\"S\", strategy.short, qty = 10)\n\
+        mru = strategy.max_runup\n\
+        mrup = strategy.max_runup_percent\n\
+        mdd = strategy.max_drawdown\n\
+        mddp = strategy.max_drawdown_percent\n";
+    let program = compiler::compile(source, Limits::default(), &NoLibraries);
+    assert!(program.is_valid(), "{:?}", program.diagnostics);
+    let mut session = Session::new(
+        program,
+        HashMap::new(),
+        Limits::default(),
+        None,
+        SymbolInfo::default(),
+        None,
+        None,
+    );
+    let day = 86_400_000_i64;
+    let bars = vec![
+        Kline { open_time: 0, close_time: day - 1, open: 100.0, high: 100.0, low: 100.0, close: 100.0, volume: 1000.0 },
+        Kline { open_time: day, close_time: 2 * day - 1, open: 100.0, high: 100.0, low: 100.0, close: 100.0, volume: 1000.0 },
+        Kline { open_time: 2 * day, close_time: 3 * day - 1, open: 95.0, high: 102.0, low: 85.0, close: 95.0, volume: 1000.0 },
+    ];
+    session.evaluate(&bars).unwrap();
+    let number = |name: &str| value(&session, name).number().unwrap();
+    assert_eq!(number("mdd"), 120.0);
+    assert!((number("mddp") - 1.2).abs() < 1e-9);
+    assert_eq!(number("mru"), 100.0);
+    assert!((number("mrup") - 100.0 / 9950.0 * 100.0).abs() < 1e-9);
 }
 
 #[test]
@@ -2212,6 +2289,49 @@ fn contracts_held_the_open_position_and_the_capital_it_holds() {
     assert_eq!(value(&flat, "entry"), RuntimeValue::String(String::new()));
     assert_eq!(value(&flat, "held"), RuntimeValue::Float(0.0));
     assert_eq!(value(&flat, "none_long"), RuntimeValue::Float(0.0));
+}
+
+#[test]
+fn open_trades_capital_held_applies_margin_ratio() {
+    let run = |source: &str, prices: &[f64]| -> f64 {
+        let program = compiler::compile(source, Limits::default(), &NoLibraries);
+        assert!(program.is_valid(), "{:?}", program.diagnostics);
+        let mut session = Session::new(
+            program,
+            HashMap::new(),
+            Limits::default(),
+            None,
+            SymbolInfo::default(),
+            None,
+            None,
+        );
+        session.evaluate(&flat_bars(prices)).unwrap();
+        value(&session, "ch").number().unwrap()
+    };
+    let long_50 = run(
+        "//@version=6\n\
+         strategy(\"M50\", initial_capital = 1000, margin_long = 50)\n\
+         if bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty = 2)\n\
+         ch = strategy.opentrades.capital_held\n",
+        &[100.0, 101.0, 102.0],
+    );
+    assert_eq!(long_50, 101.0);
+    let short_25 = run(
+        "//@version=6\n\
+         strategy(\"M25\", initial_capital = 1000, margin_short = 25)\n\
+         if bar_index == 0\n    strategy.entry(\"S\", strategy.short, qty = 4)\n\
+         ch = strategy.opentrades.capital_held\n",
+        &[100.0, 100.0, 99.0],
+    );
+    assert_eq!(short_25, 100.0);
+    let zero_margin = run(
+        "//@version=6\n\
+         strategy(\"M0\", initial_capital = 1000, margin_long = 0)\n\
+         if bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty = 2)\n\
+         ch = strategy.opentrades.capital_held\n",
+        &[100.0, 101.0, 102.0],
+    );
+    assert_eq!(zero_margin, 0.0);
 }
 
 #[test]
@@ -2244,21 +2364,129 @@ fn the_account_currency_is_the_strategys_or_the_symbols() {
 }
 
 #[test]
-fn the_margin_liquidation_price_is_na_with_a_warning() {
+fn margin_liquidation_price_matches_tradingview_leverage_formula() {
+    let run_with_tick = |source: &str, bars: &[Kline], tick: f64| -> Session {
+        let compiled = compiler::compile(source, Limits::default(), &NoLibraries);
+        assert!(compiled.diagnostics.is_empty(), "{:?}", compiled.diagnostics);
+        let mut session = Session::new(
+            compiled,
+            HashMap::new(),
+            Limits::default(),
+            Some(tick),
+            SymbolInfo::default(),
+            None,
+            None,
+        );
+        assert!(session.evaluate(bars).is_ok());
+        session
+    };
+
+    // No PINE7003 warning is emitted once implemented; flat position reports na.
     let body = "//@version=6\nstrategy(\"S\")\nprice = strategy.margin_liquidation_price";
     let codes: Vec<String> = compiler::compile(body, Limits::default(), &NoLibraries)
         .diagnostics
         .into_iter()
         .map(|d| d.code)
         .collect();
-    assert!(codes.contains(&"PINE7003".to_owned()), "{codes:?}");
-    let session = run_strategy(
+    assert!(!codes.contains(&"PINE7003".to_owned()), "{codes:?}");
+    let flat = run_strategy(
         "price = strategy.margin_liquidation_price",
         &STRATEGY_PRICES[..2],
     );
-    assert_eq!(value(&session, "price"), RuntimeValue::Na);
-}
+    assert_eq!(value(&flat, "price"), RuntimeValue::Na);
 
+    let bar = |t: i64| Kline {
+        open_time: t,
+        close_time: t + 59_999,
+        open: 100.0,
+        high: 101.0,
+        low: 99.0,
+        close: 100.0,
+        volume: 10.0,
+    };
+    let flat_100 = [bar(0), bar(60_000), bar(120_000)];
+
+    // TradingView docs worked example: initial_capital=1000, margin_long=20%, qty=40 at 100
+    // -> ((1000 + 0) / 40 - 100) / (0.20 - 1) = -75 / -0.8 = 93.75.
+    let long_session = run_with_tick(
+        "//@version=6\n\
+         strategy(\"S\", initial_capital = 1000, margin_long = 20)\n\
+         if bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty = 40)\n\
+         liq = strategy.margin_liquidation_price",
+        &flat_100,
+        0.01,
+    );
+    assert_eq!(value(&long_session, "liq"), RuntimeValue::Float(93.75));
+
+    // Short position rounds UP to nearest mintick:
+    // initial_capital=1000, margin_short=50%, qty=10 at 100
+    // -> ((1000 / 10) - (-1)*100) / (0.5 - (-1)) = 200 / 1.5 = 133.3333... -> ceil(0.01) = 133.34.
+    let short_session = run_with_tick(
+        "//@version=6\n\
+         strategy(\"S\", initial_capital = 1000, margin_short = 50)\n\
+         if bar_index == 0\n    strategy.entry(\"Sh\", strategy.short, qty = 10)\n\
+         liq = strategy.margin_liquidation_price",
+        &flat_100,
+        0.01,
+    );
+    assert_eq!(value(&short_session, "liq"), RuntimeValue::Float(133.34));
+
+    // Long position with non-integer tick rounds DOWN to nearest mintick:
+    // initial_capital=1000, margin_long=25%, qty=30 at 100
+    // -> ((1000 / 30) - 100) / (0.25 - 1) = (-66.6666...) / -0.75 = 88.8888... -> floor(0.01) = 88.88.
+    let long_floor_session = run_with_tick(
+        "//@version=6\n\
+         strategy(\"S\", initial_capital = 1000, margin_long = 25)\n\
+         if bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty = 30)\n\
+         liq = strategy.margin_liquidation_price",
+        &flat_100,
+        0.01,
+    );
+    assert_eq!(value(&long_floor_session, "liq"), RuntimeValue::Float(88.88));
+
+    // Exact break-even at 0.0 (initial_capital=1000, margin_long=50%, qty=10 at 100 -> 0.0).
+    let zero_session = run_with_tick(
+        "//@version=6\n\
+         strategy(\"S\", initial_capital = 1000, margin_long = 50)\n\
+         if bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty = 10)\n\
+         liq = strategy.margin_liquidation_price",
+        &flat_100,
+        0.01,
+    );
+    assert_eq!(value(&zero_session, "liq"), RuntimeValue::Float(0.0));
+
+    // Negative raw liquidation price (excess capital on long), 100% long margin (divisor = 0),
+    // and margin_long = 0% (disabled) all return na.
+    let neg_session = run_with_tick(
+        "//@version=6\n\
+         strategy(\"S\", initial_capital = 2000, margin_long = 50)\n\
+         if bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty = 10)\n\
+         liq = strategy.margin_liquidation_price",
+        &flat_100,
+        0.01,
+    );
+    assert_eq!(value(&neg_session, "liq"), RuntimeValue::Na);
+
+    let full_margin = run_with_tick(
+        "//@version=6\n\
+         strategy(\"S\", initial_capital = 1000, margin_long = 100)\n\
+         if bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty = 5)\n\
+         liq = strategy.margin_liquidation_price",
+        &flat_100,
+        0.01,
+    );
+    assert_eq!(value(&full_margin, "liq"), RuntimeValue::Na);
+
+    let no_margin = run_with_tick(
+        "//@version=6\n\
+         strategy(\"S\", initial_capital = 1000, margin_long = 0)\n\
+         if bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty = 40)\n\
+         liq = strategy.margin_liquidation_price",
+        &flat_100,
+        0.01,
+    );
+    assert_eq!(value(&no_margin, "liq"), RuntimeValue::Na);
+}
 #[test]
 fn order_comments_and_trade_excursions_are_readable_per_trade() {
     let source = "//@version=6\n\
@@ -2873,4 +3101,84 @@ fn tr_handle_na_unbiased_dispersion_rising_and_nan_parity() {
     assert_eq!(value(&full, "bad_is_na"), RuntimeValue::Bool(true));
     assert_eq!(value(&full, "bad_nz"), RuntimeValue::Float(42.0));
     assert_eq!(value(&full, "bad_neq"), RuntimeValue::Bool(false));
+}
+
+#[test]
+fn calc_on_order_fills_recalculates_intrabar_and_rolls_back_non_varip_state() {
+    let custom_bars = vec![
+        Kline { open_time: 1_704_067_200_000, close_time: 0, open: 100.0, high: 102.0, low: 99.0, close: 100.0, volume: 1000.0 },
+        Kline { open_time: 1_704_153_600_000, close_time: 0, open: 100.0, high: 106.0, low: 99.0, close: 105.0, volume: 1000.0 },
+        Kline { open_time: 1_704_240_000_000, close_time: 0, open: 105.0, high: 111.0, low: 104.0, close: 110.0, volume: 1000.0 },
+        Kline { open_time: 1_704_326_400_000, close_time: 0, open: 110.0, high: 112.0, low: 108.0, close: 111.0, volume: 1000.0 },
+    ];
+    let script = |enabled: bool| format!(
+        "//@version=6\nstrategy(\"t\", initial_capital=10000, calc_on_order_fills={enabled})\nvar int bars_counted = 0\nvarip int execs_counted = 0\nbars_counted += 1\nexecs_counted += 1\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nif strategy.position_size > 0 and bar_index == 1\n    strategy.close(\"L\")\nplot(bars_counted, \"bars\")\nplot(execs_counted, \"execs\")\n"
+    );
+
+    let run_script = |src: &str, bars: &[Kline]| {
+        let prog = compiler::compile(src, Limits::default(), &NoLibraries);
+        assert!(prog.is_valid() && prog.diagnostics.is_empty(), "{:?}", prog.diagnostics);
+        let mut sess = Session::new(
+            prog,
+            HashMap::new(),
+            Limits::default(),
+            None,
+            SymbolInfo::default(),
+            None,
+            None,
+        );
+        sess.evaluate(bars).unwrap().output
+    };
+
+    // With calc_on_order_fills=true: entry fills at bar 1 open -> recalc places close -> fills at bar 1 low (99).
+    let out_on = run_script(&script(true), &custom_bars);
+    let rep_on = out_on.strategy.as_ref().unwrap();
+    assert_eq!(rep_on.trades.len(), 1);
+    assert_eq!(rep_on.trades[0].entry_bar, 1);
+    assert_eq!(rep_on.trades[0].exit_bar, 1);
+    assert_eq!(rep_on.trades[0].exit_price, 99.0);
+    // `var` rolls back across intrabar fill recalculations: 4 bars => bars_counted == 4.
+    let bars_plot = out_on.plots.iter().find(|p| p.title.as_deref() == Some("bars")).unwrap();
+    assert_eq!(bars_plot.values.len(), 4);
+    assert_eq!(bars_plot.values.last().copied().flatten(), Some(4.0));
+    // `varip` persists across intrabar fill recalculations on bar 1 (2 extra fill passes on bar 1).
+    let execs_plot = out_on.plots.iter().find(|p| p.title.as_deref() == Some("execs")).unwrap();
+    assert_eq!(execs_plot.values.len(), 4);
+    assert_eq!(execs_plot.values.last().copied().flatten(), Some(6.0));
+
+    // With calc_on_order_fills=false: close is placed at bar 1 close and fills at bar 2 open (105).
+    let out_off = run_script(&script(false), &custom_bars);
+    let rep_off = out_off.strategy.as_ref().unwrap();
+    assert_eq!(rep_off.trades.len(), 1);
+    assert_eq!(rep_off.trades[0].exit_bar, 2);
+    assert_eq!(rep_off.trades[0].exit_price, 105.0);
+}
+
+#[test]
+fn calc_on_order_fills_limit_entry_followed_by_same_bar_exit() {
+    let custom_bars = vec![
+        Kline { open_time: 1_704_067_200_000, close_time: 0, open: 102.0, high: 103.0, low: 101.0, close: 102.0, volume: 1000.0 },
+        // Path: 102 -> 99 -> 108 -> 107. Limit entry fills at 100 on segment 1 (102->99);
+        // recalculation attaches take-profit limit at 106, which fills on segment 2 (99->108).
+        Kline { open_time: 1_704_153_600_000, close_time: 0, open: 102.0, high: 108.0, low: 99.0, close: 107.0, volume: 1000.0 },
+    ];
+    let source = "//@version=6\nstrategy(\"t\", initial_capital=10000, calc_on_order_fills=true)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1, limit=100.0)\nif strategy.position_size > 0\n    strategy.exit(\"TP\", from_entry=\"L\", limit=106.0)\n";
+    let prog = compiler::compile(source, Limits::default(), &NoLibraries);
+    assert!(prog.is_valid() && prog.diagnostics.is_empty(), "{:?}", prog.diagnostics);
+    let mut sess = Session::new(
+        prog,
+        HashMap::new(),
+        Limits::default(),
+        None,
+        SymbolInfo::default(),
+        None,
+        None,
+    );
+    let out = sess.evaluate(&custom_bars).unwrap().output;
+    let rep = out.strategy.as_ref().unwrap();
+    assert_eq!(rep.trades.len(), 1);
+    assert_eq!(rep.trades[0].entry_bar, 1);
+    assert_eq!(rep.trades[0].entry_price, 100.0);
+    assert_eq!(rep.trades[0].exit_bar, 1);
+    assert_eq!(rep.trades[0].exit_price, 106.0);
 }

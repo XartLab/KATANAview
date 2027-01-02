@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "mt5-agents-remote-cloud",
+  "platform": "MetaTrader 5",
+  "section": "I. 并发代理、云算力与速度基准",
+  "feature": "局域网远程代理（MetaTester）与分布式云算力网络（MQL5 Cloud Network）",
+  "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/metatester",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "仅支持单机运行，不支持局域网远程节点组网（*.mt5 导入）或云算力网络分布式派发",
+    "acc": "未实现远程与云端分布式优化",
+    "ui": "界面无远程代理/云算力管理页",
+    "fast": "速度统一见 I 节基准与本机原生多线程实测"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-agents-remote-cloud",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-agents-remote-cloud",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "仅支持单机运行，不支持局域网远程节点组网（*.mt5 导入）或云算力网络分布式派发",
+    "summary": "功能缺失：仅支持单机运行，不支持局域网远程节点组网（*.mt5 导入）或云算力网络分布式派发"
+  }
+}

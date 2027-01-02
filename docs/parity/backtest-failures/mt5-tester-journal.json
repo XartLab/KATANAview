@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "mt5-tester-journal",
+  "platform": "MetaTrader 5",
+  "section": "G. 可视化回放与测试日志",
+  "feature": "测试日志（Tester Journal：完整记录每条委托指令、成交、拒单错误与策略打印日志）",
+  "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/tester_journal",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "回测面板有成交明细 TesterTrades.tsx，但缺少按时间顺序输出每条指令/拒单/脚本打印的测试日志视图",
+    "acc": "未实现回测执行日志流",
+    "ui": "回测面板无 Journal 日志页签",
+    "fast": "速度统一见 I 节基准与本机原生多线程实测"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-tester-journal",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-tester-journal",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "回测面板有成交明细 TesterTrades.tsx，但缺少按时间顺序输出每条指令/拒单/脚本打印的测试日志视图",
+    "summary": "功能缺失：回测面板有成交明细 TesterTrades.tsx，但缺少按时间顺序输出每条指令/拒单/脚本打印的测试日志视图"
+  }
+}

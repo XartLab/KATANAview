@@ -32,6 +32,7 @@ pub struct StrategySettings {
     pub currency: Option<String>,
     pub process_orders_on_close: bool,
     pub calc_on_every_tick: bool,
+    pub calc_on_order_fills: bool,
     /// `margin_long` and `margin_short`: the percentage of a position's value the account must hold
     /// to open and keep a long or a short position. 0 turns the checks off. Pine v6's default is 100.
     pub margin_long: f64,
@@ -53,6 +54,7 @@ impl Default for StrategySettings {
             currency: None,
             process_orders_on_close: false,
             calc_on_every_tick: false,
+            calc_on_order_fills: false,
             margin_long: 100.0,
             margin_short: 100.0,
             margin_declared: false,
@@ -157,9 +159,10 @@ pub struct Trade {
     pub max_drawdown: f64,
 }
 
-/// The extremes of the equity curve, kept as its points arrive: the largest fall from a peak and the
-/// largest rise from a trough, each in currency and as a percentage of the peak (or trough) it is
-/// measured from. The curve starts at the initial capital.
+/// The intrabar extremes of the equity curve, following TradingView's strategy metrics:
+/// `peak` and `trough` track realized equity (`initial_capital` and equity after each closed trade),
+/// while `observe` records intrabar drawdown (`peak - equity`) and run-up (`equity - trough`) at
+/// each price point visited along a bar's OHLC path.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct EquityExtremes {
     peak: f64,
@@ -182,25 +185,38 @@ impl EquityExtremes {
         }
     }
 
-    /// The highest equity so far (at least the initial capital).
+    /// The highest realized equity so far (at least the initial capital).
     pub fn peak(&self) -> f64 {
         self.peak
     }
 
-    /// Takes the next point of the curve into account.
-    pub fn include(&mut self, equity: f64) {
-        self.peak = self.peak.max(equity);
-        self.trough = self.trough.min(equity);
+    /// Records an intrabar or mark-to-market equity point against the closed-equity peak and trough
+    /// without advancing `peak` or `trough` on unrealized spikes.
+    pub fn observe(&mut self, equity: f64) {
         let drawdown = self.peak - equity;
         let runup = equity - self.trough;
-        self.max_drawdown = self.max_drawdown.max(drawdown);
-        self.max_runup = self.max_runup.max(runup);
-        if self.peak > 0.0 {
-            self.max_drawdown_percent = self.max_drawdown_percent.max(drawdown / self.peak * 100.0);
+        if drawdown > 0.0 {
+            self.max_drawdown = self.max_drawdown.max(drawdown);
+            if self.peak > 0.0 {
+                self.max_drawdown_percent =
+                    self.max_drawdown_percent.max(drawdown / self.peak * 100.0);
+            }
         }
-        if self.trough > 0.0 {
-            self.max_runup_percent = self.max_runup_percent.max(runup / self.trough * 100.0);
+        if runup > 0.0 {
+            self.max_runup = self.max_runup.max(runup);
+            if self.trough > 0.0 {
+                self.max_runup_percent =
+                    self.max_runup_percent.max(runup / self.trough * 100.0);
+            }
         }
+    }
+
+    /// Records realized equity after a trade closes: updates drawdown/run-up against prior extremes
+    /// first, then advances the closed-equity peak and trough for subsequent trades.
+    pub fn record_closed(&mut self, closed_equity: f64) {
+        self.observe(closed_equity);
+        self.peak = self.peak.max(closed_equity);
+        self.trough = self.trough.min(closed_equity);
     }
 }
 

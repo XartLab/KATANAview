@@ -265,16 +265,23 @@ impl Session {
         };
         let candle = event.candle;
         let mut context = RuntimeContext::new(candle.clone(), flags);
+        let statements = std::mem::take(&mut self.program.statements);
+        let mut outcome = Ok(());
         if self.is_strategy() {
-            self.working.broker.process(
-                candle.clone(),
-                self.working.bar_index as usize,
-                self.mintick,
-            );
+            if self.calc_on_order_fills() {
+                outcome = self.process_strategy_bar_on_fills(&candle, flags, &statements);
+            } else {
+                self.working.broker.process(
+                    candle.clone(),
+                    self.working.bar_index as usize,
+                    self.mintick,
+                );
+            }
         }
         let first_order = self.working.broker.next_sequence;
-        let statements = std::mem::take(&mut self.program.statements);
-        let outcome = self.run(&statements, &mut context);
+        if outcome.is_ok() {
+            outcome = self.run(&statements, &mut context).map(|_| ());
+        }
         self.program.statements = statements;
         if let Err(error) = outcome {
             if error.category == DiagnosticCategory::Cancellation {
@@ -359,6 +366,143 @@ impl Session {
 
     fn is_strategy(&self) -> bool {
         self.program.declaration.script_type == ScriptType::Strategy
+    }
+
+    fn calc_on_order_fills(&self) -> bool {
+        self.program
+            .declaration
+            .strategy
+            .as_ref()
+            .is_some_and(|s| s.calc_on_order_fills)
+    }
+
+    /// Processes a bar's broker fills when `calc_on_order_fills = true`. After each intrabar fill,
+    /// the script re-executes from the bar's pre-execution baseline (preserving broker state and
+    /// `varip` values while rolling back ordinary/`var` variables, plots, drawings, and `ta.*`
+    /// state), so orders placed after a fill can execute on subsequent ticks of the same bar.
+    fn process_strategy_bar_on_fills(
+        &mut self,
+        candle: &Kline,
+        flags: BarFlags,
+        statements: &[crate::pine::syntax::ast::Statement],
+    ) -> Result<(), Diagnostic> {
+        const MAX_FILL_RECALCS: usize = 64;
+        let bar_index = self.working.bar_index as usize;
+        let bar_first_sequence = self.working.broker.next_sequence;
+        let Some(mut broker_ctx) =
+            self.working
+                .broker
+                .begin_bar(candle.clone(), bar_index, self.mintick)
+        else {
+            return Ok(());
+        };
+        let baseline = self.working.clone();
+        let mut recalcs = 0usize;
+        let mut ran_intrabar = false;
+
+        let fills_before = self.working.broker.total_fills;
+        let ruined_at_open = self.working.broker.process_open(&broker_ctx);
+        if !ruined_at_open && self.working.broker.total_fills > fills_before {
+            recalcs += 1;
+            ran_intrabar = true;
+            self.recalculate_on_fill(&baseline, candle, flags, statements)?;
+        }
+        if ruined_at_open {
+            return Ok(());
+        }
+
+        let mut market_eligible_before = self.working.broker.next_sequence;
+        let path = crate::pine::strategy::broker::Broker::price_path(&broker_ctx.bar);
+        for seg_idx in 0..path.len().saturating_sub(1) {
+            let segment = seg_idx as u8 + 1;
+            let mut cur = path[seg_idx];
+            let end = path[seg_idx + 1];
+            loop {
+                let opening =
+                    (segment == 1 && cur == broker_ctx.bar.open).then_some(broker_ctx.bar_index);
+                let Some(trigger) = self.working.broker.next_segment_trigger(
+                    cur,
+                    end,
+                    opening,
+                    bar_first_sequence,
+                ) else {
+                    break;
+                };
+                let fills_before = self.working.broker.total_fills;
+                let (price, ruined) =
+                    self.working
+                        .broker
+                        .apply_segment_trigger(trigger, segment, &mut broker_ctx);
+                cur = price;
+                if ruined {
+                    if ran_intrabar {
+                        self.restore_bar_baseline(baseline);
+                    }
+                    return Ok(());
+                }
+                if self.working.broker.total_fills > fills_before && recalcs < MAX_FILL_RECALCS {
+                    recalcs += 1;
+                    ran_intrabar = true;
+                    self.recalculate_on_fill(&baseline, candle, flags, statements)?;
+                    if (cur - end).abs() > crate::pine::strategy::broker::EPSILON {
+                        market_eligible_before = self.working.broker.next_sequence;
+                    }
+                }
+            }
+            let fills_before = self.working.broker.total_fills;
+            let ruined = self.working.broker.reach_vertex(
+                end,
+                segment,
+                market_eligible_before,
+                &mut broker_ctx,
+            );
+            if ruined {
+                if ran_intrabar {
+                    self.restore_bar_baseline(baseline);
+                }
+                return Ok(());
+            }
+            if self.working.broker.total_fills > fills_before && recalcs < MAX_FILL_RECALCS {
+                recalcs += 1;
+                ran_intrabar = true;
+                self.recalculate_on_fill(&baseline, candle, flags, statements)?;
+            }
+            market_eligible_before = self.working.broker.next_sequence;
+        }
+
+        self.working.broker.end_bar_process(candle.close);
+        if ran_intrabar {
+            self.restore_bar_baseline(baseline);
+        }
+        Ok(())
+    }
+
+    fn recalculate_on_fill(
+        &mut self,
+        baseline: &RuntimeState,
+        candle: &Kline,
+        flags: BarFlags,
+        statements: &[crate::pine::syntax::ast::Statement],
+    ) -> Result<(), Diagnostic> {
+        self.restore_bar_baseline(baseline.clone());
+        let intrabar_flags = BarFlags {
+            is_confirmed: false,
+            ..flags
+        };
+        let mut context = RuntimeContext::new(candle.clone(), intrabar_flags);
+        self.run(statements, &mut context)?;
+        self.capture_intrabar_objects();
+        Ok(())
+    }
+
+    fn restore_bar_baseline(&mut self, mut baseline: RuntimeState) {
+        baseline.broker = std::mem::take(&mut self.working.broker);
+        self.working = baseline;
+        self.working.instructions = 0;
+        for (key, value) in self.intrabar.clone() {
+            self.working.variables.insert(key, value);
+        }
+        self.restore_intrabar_objects();
     }
 
     fn finish_strategy_bar(&mut self, candle: Kline) {

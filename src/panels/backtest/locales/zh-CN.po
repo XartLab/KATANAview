@@ -135,6 +135,7 @@ msgstr "{0} 胜 / {1} 负"
 #. placeholder {1}: formatDateTime(to, zone)
 #. placeholder {1}: when(to)
 #: src/panels/backtest/KeptCompare.tsx
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "{0} 至 {1}"
 msgstr "{0} 至 {1}"
@@ -462,6 +463,7 @@ msgstr "两两相关"
 msgid "两个参数一起调，这里会画出热力图。"
 msgstr "两个参数一起调，这里会画出热力图。"
 
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "两段同一套成本："
 msgstr "两段同一套成本："
@@ -470,6 +472,7 @@ msgstr "两段同一套成本："
 msgid "两段对比"
 msgstr "两段对比"
 
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "两段的净值曲线"
 msgstr "两段的净值曲线"
@@ -1004,6 +1007,7 @@ msgctxt "exit reason"
 msgid "到期"
 msgstr "到期"
 
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "前面一段"
 msgstr "前面一段"
@@ -1082,6 +1086,7 @@ msgstr "去盈利极端值"
 msgid "参数"
 msgstr "参数"
 
+#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/ProofView.tsx
 msgctxt "tooltip"
 msgid "参数不动，拿没参与挑选的一段历史再跑一次"
@@ -1195,6 +1200,7 @@ msgstr "名次"
 msgid "名称"
 msgstr "名称"
 
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "后面一段"
 msgstr "后面一段"
@@ -1905,10 +1911,12 @@ msgstr "按脚本"
 msgid "按这段回测"
 msgstr "按这段回测"
 
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "按这段验"
 msgstr "按这段验"
 
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "挑参数那段"
 msgstr "挑参数那段"
@@ -1930,6 +1938,8 @@ msgstr "挑参数那段本来就不赚钱。"
 msgid "损益"
 msgstr "损益"
 
+#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "换一段再验"
 msgstr "换一段再验"
@@ -1989,6 +1999,7 @@ msgid "收盘所需保证金"
 msgstr "收盘所需保证金"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/PineProofView.tsx
 msgid "收起"
 msgstr "收起"
 
@@ -2043,6 +2054,7 @@ msgstr "整段没算资金费；图上历史够时会算上。"
 msgid "新段只有 {0} 笔平仓，不到 {MIN_SAMPLE_TRADES} 笔，看不出好坏。"
 msgstr "新段只有 {0} 笔平仓，不到 {MIN_SAMPLE_TRADES} 笔，看不出好坏。"
 
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "新的一段"
 msgstr "新的一段"
@@ -2562,10 +2574,12 @@ msgid "正在读取 OKX 品种目录…"
 msgstr "正在读取 OKX 品种目录…"
 
 #. placeholder {0}: status.bars.toLocaleString('en-US')
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "正在跑，取到 {0} 根"
 msgstr "正在跑，取到 {0} 根"
 
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "正在跑…"
 msgstr "正在跑…"
@@ -2786,6 +2800,7 @@ msgid "没连上本机服务。"
 msgstr "没连上本机服务。"
 
 #. placeholder {0}: status.message
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "没验成：{0}"
 msgstr "没验成：{0}"
@@ -3265,7 +3280,12 @@ msgstr "脚本改过"
 msgid "脚本没写，用 Pine v6 默认"
 msgstr "脚本没写，用 Pine v6 默认"
 
+#: src/panels/backtest/pine-proof-store.ts
+msgid "脚本没有交回回测结果"
+msgstr "脚本没有交回回测结果"
+
 #: src/panels/backtest/BacktestSpanBar.tsx
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "自己选日期"
 msgstr "自己选日期"
@@ -3291,6 +3311,7 @@ msgstr "蒙特卡洛"
 msgid "蒙特卡洛参数"
 msgstr "蒙特卡洛参数"
 
+#: src/panels/backtest/pine-proof-store.ts
 #: src/panels/backtest/proof-store.ts
 msgid "行情源没连上，取不到这一段。"
 msgstr "行情源没连上，取不到这一段。"
@@ -3643,10 +3664,12 @@ msgstr "这段回撤里持仓 {0} 笔，点一笔，主图跳到它的开仓"
 msgid "这段回撤里没有持仓。"
 msgstr "这段回撤里没有持仓。"
 
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "这段已验 {seen} 组，再用它挑就不是样本外了。"
 msgstr "这段已验 {seen} 组，再用它挑就不是样本外了。"
 
+#: src/panels/backtest/pine-proof-store.ts
 #: src/panels/backtest/proof-store.ts
 msgid "这段时间没有 K 线，换一段。"
 msgstr "这段时间没有 K 线，换一段。"
@@ -3664,6 +3687,7 @@ msgid "这段超过 {max} 根，选短一点，或把图表换成更大的周期
 msgstr "这段超过 {max} 根，选短一点，或把图表换成更大的周期。"
 
 #. placeholder {0}: range(hit)
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "这段跟挑参数用过的 {0} 重叠，选它之前或之后的日期。"
 msgstr "这段跟挑参数用过的 {0} 重叠，选它之前或之后的日期。"

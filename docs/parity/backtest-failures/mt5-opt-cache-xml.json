@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "mt5-opt-cache-xml",
+  "platform": "MetaTrader 5",
+  "section": "E. 参数优化引擎与寻优准则",
+  "feature": "优化结果磁盘缓存复用（30 天缓存、切换准则免重算、XML 缓存导出与导入）",
+  "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/strategy_optimization",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "use-sweep.ts 仅在内存保留最近 4 组（KEEP=4），无持久化优化缓存与 XML 导入/导出",
+    "acc": "未实现持久化优化缓存与跨端导入",
+    "ui": "界面无优化缓存管理与 XML 导出/导入",
+    "fast": "速度统一见 I 节基准与本机原生多线程实测"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-opt-cache-xml",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-opt-cache-xml",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "use-sweep.ts 仅在内存保留最近 4 组（KEEP=4），无持久化优化缓存与 XML 导入/导出",
+    "summary": "功能缺失：use-sweep.ts 仅在内存保留最近 4 组（KEEP=4），无持久化优化缓存与 XML 导入/导出"
+  }
+}

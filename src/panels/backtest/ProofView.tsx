@@ -287,3 +287,5 @@ function Sides({ before, after }: { before: Figures; after: Figures }) {
     />
   )
 }
+
+export { Verdict as ProofVerdict, Sides as ProofSides }

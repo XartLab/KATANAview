@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "mt5-report-equity-deposit-load",
+  "platform": "MetaTrader 5",
+  "section": "H. 测试报告统计指标与图表",
+  "feature": "测试净值图（Balance 蓝线 + Equity 绿线 + 底部 Deposit Load 保证金负荷柱图）",
+  "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "未验",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "仅有单条权益曲线与杠杆读数（LeverageText.tsx），缺少 Balance vs Equity 双线对照与底部 Margin/Equity 负荷柱状图",
+    "acc": "权益曲线口径见 report-model.ts，缺 Balance 阶梯线与保证金负荷图",
+    "ui": "图表区无 Balance/Equity 双线与保证金负荷副图",
+    "fast": "速度统一见 I 节基准与本机原生多线程实测"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-report-equity-deposit-load",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-report-equity-deposit-load",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "仅有单条权益曲线与杠杆读数（LeverageText.tsx），缺少 Balance vs Equity 双线对照与底部 Margin/Equity 负荷柱状图",
+    "summary": "功能缺失：仅有单条权益曲线与杠杆读数（LeverageText.tsx），缺少 Balance vs Equity 双线对照与底部 Margin/Equity 负荷柱状图"
+  }
+}

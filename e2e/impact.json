@@ -72,6 +72,7 @@
     "e2e/journeys/j11-agent.spec.ts",
     "e2e/journeys/j12-multi-window.spec.ts",
     "e2e/journeys/j13-news.spec.ts",
+    "e2e/journeys/j14-strategy.spec.ts",
     "e2e/journeys/okx-books.spec.ts",
     "e2e/journeys/order-qty-unit.spec.ts",
     "e2e/journeys/stop-key-floating.spec.ts",
