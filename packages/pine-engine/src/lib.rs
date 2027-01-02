@@ -5,6 +5,8 @@ pub mod broker;
 pub mod cpu;
 pub mod ir;
 pub mod lower;
+#[cfg(feature = "node")]
+pub mod node;
 pub mod ta;
 
 pub use broker::{CompactBroker, CompactOpenTrade, CompactOrder, PriceTick, TradeRecord};

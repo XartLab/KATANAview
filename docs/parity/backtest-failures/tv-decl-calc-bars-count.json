@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "case_id": "tv-decl-calc-bars-count",
+  "platform": "tradingview",
+  "section": "A. strategy() 声明参数",
+  "feature": "strategy(calc_bars_count)",
+  "doc_url": "https://www.tradingview.com/pine-script-docs/language/declaration-statements/",
+  "kind": "pine_case",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "未验",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "引擎忽略参数（PINE7001: strategy(): `calc_bars_count` is ignored. The script always runs over the whole history.）",
+    "acc": "手算断言不符: plot(seen)[-1]=4 (expected 2)",
+    "ui": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）",
+    "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-calc-bars-count",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-decl-calc-bars-count",
+  "hand_calc": "",
+  "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, calc_bars_count=2)\nvar int seen = 0\nseen += 1\nplot(seen, \"seen\")\n",
+  "interval_ms": 86400000,
+  "tick": 0.01,
+  "bars": [
+    {
+      "index": 0,
+      "t": 1704067200000,
+      "o": 100,
+      "h": 102,
+      "l": 99,
+      "c": 100,
+      "v": 1000
+    },
+    {
+      "index": 1,
+      "t": 1704153600000,
+      "o": 100,
+      "h": 106,
+      "l": 99,
+      "c": 105,
+      "v": 1000
+    },
+    {
+      "index": 2,
+      "t": 1704240000000,
+      "o": 105,
+      "h": 111,
+      "l": 104,
+      "c": 110,
+      "v": 1000
+    },
+    {
+      "index": 3,
+      "t": 1704326400000,
+      "o": 110,
+      "h": 112,
+      "l": 108,
+      "c": 111,
+      "v": 1000
+    }
+  ],
+  "our_trades": [],
+  "expected_trades": [],
+  "our_diagnostics": [
+    {
+      "code": "PINE7001",
+      "severity": "warning",
+      "message": "strategy(): `calc_bars_count` is ignored. The script always runs over the whole history."
+    }
+  ],
+  "our_equity": [10000, 10000, 10000, 10000],
+  "our_plots": {
+    "seen": [1, 2, 3, 4]
+  },
+  "checks": [
+    {
+      "kind": "plot_last",
+      "label": "plot_last(seen)",
+      "expected": 2,
+      "actual": "4",
+      "ok": false,
+      "detail": "plot(seen)[-1]=4 (expected 2)"
+    }
+  ],
+  "first_divergence": {
+    "bar_index": 0,
+    "bar_time": 1704067200000,
+    "bar_iso": "2024-01-01T00:00:00Z",
+    "field": "plot_last(seen)",
+    "expected": 2,
+    "actual": "4",
+    "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：plot(seen)[-1]=4 (expected 2)"
+  }
+}

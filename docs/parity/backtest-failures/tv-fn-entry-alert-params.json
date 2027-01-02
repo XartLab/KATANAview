@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "case_id": "tv-fn-entry-alert-params",
+  "platform": "tradingview",
+  "section": "B. 下单、平仓与撤单函数",
+  "feature": "strategy.entry() alert_message 与 disable_alert",
+  "doc_url": "https://www.tradingview.com/support/solutions/43000481368-strategy-alerts/",
+  "kind": "pine_case",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "引擎忽略参数（PINE7001: strategy.entry(): `alert_message` is ignored. Order fill alerts are not sent.）",
+    "acc": "功能被引擎忽略，无法产生官方规则对应行为",
+    "ui": "策略告警与 webhook 未接入回测/运行中心",
+    "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-fn-entry-alert-params",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-fn-entry-alert-params",
+  "hand_calc": "",
+  "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1, alert_message=\"buy\", disable_alert=true)\n",
+  "interval_ms": 86400000,
+  "tick": 0.01,
+  "bars": [
+    {
+      "index": 0,
+      "t": 1704067200000,
+      "o": 100,
+      "h": 102,
+      "l": 99,
+      "c": 100,
+      "v": 1000
+    },
+    {
+      "index": 1,
+      "t": 1704153600000,
+      "o": 100,
+      "h": 106,
+      "l": 99,
+      "c": 105,
+      "v": 1000
+    },
+    {
+      "index": 2,
+      "t": 1704240000000,
+      "o": 105,
+      "h": 111,
+      "l": 104,
+      "c": 110,
+      "v": 1000
+    },
+    {
+      "index": 3,
+      "t": 1704326400000,
+      "o": 110,
+      "h": 112,
+      "l": 108,
+      "c": 111,
+      "v": 1000
+    }
+  ],
+  "our_trades": [
+    {
+      "index": 0,
+      "id": 0,
+      "direction": "long",
+      "entry_id": "L",
+      "exit_id": null,
+      "entry_bar": 1,
+      "entry_time": 1704153600000,
+      "entry_price": 100,
+      "exit_bar": null,
+      "exit_time": null,
+      "exit_price": null,
+      "quantity": 1,
+      "profit": 11,
+      "commission": 0,
+      "max_runup": 12,
+      "max_drawdown": 1
+    }
+  ],
+  "expected_trades": null,
+  "our_diagnostics": [
+    {
+      "code": "PINE7001",
+      "severity": "warning",
+      "message": "strategy.entry(): `alert_message` is ignored. Order fill alerts are not sent."
+    }
+  ],
+  "our_equity": [10000, 10005, 10010, 10011],
+  "our_plots": {},
+  "checks": [
+    {
+      "kind": "open_count",
+      "label": "open_count(open_count)",
+      "expected": 1,
+      "actual": "1",
+      "ok": true,
+      "detail": "open=1 (expected 1)"
+    }
+  ],
+  "first_divergence": {
+    "bar_index": 0,
+    "bar_time": 1704067200000,
+    "bar_iso": "2024-01-01T00:00:00Z",
+    "field": "ignored_parameter",
+    "expected": "参数按官方文档生效且无忽略告警",
+    "actual": "引擎忽略参数（PINE7001: strategy.entry(): `alert_message` is ignored. Order fill alerts are not sent.）",
+    "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：引擎忽略参数（PINE7001: strategy.entry(): `alert_message` is ignored. Order fill alerts are not sent.）"
+  }
+}
