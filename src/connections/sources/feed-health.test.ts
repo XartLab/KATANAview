@@ -146,6 +146,8 @@ describe('写进日志的事件', () => {
     lastDataAt: 99_000,
     freshness: 'live',
     stale: false,
+    staleMs: FEED_STALE_MS,
+    staleSymbol: null,
     ...patch,
   })
   const prev = (...rows: FeedRow[]) => new Map(rows.map((row) => [row.id, row]))
@@ -205,5 +207,117 @@ describe('服务没连上时保留已开启的行', () => {
 
   it('这一次还在的行不重复补', () => {
     expect(holdRows([row], [row], false)).toEqual([row])
+  })
+})
+
+describe('品种自适应断流判定', () => {
+  it('热门品种（阈值 5 秒）静默 6 秒立刻报「没在更新」并写明品种与 5 秒阈值', () => {
+    const entry: FeedTrafficEntry = {
+      source: 'sim',
+      subscriptions: 1,
+      lastDataAt: 90_000,
+      since: 50_000,
+      streams: [
+        {
+          key: 'trades.subscribe:BTCUSDT.BINANCE',
+          symbol: 'BTCUSDT.BINANCE',
+          lastDataAt: 90_000,
+          since: 50_000,
+          staleMs: 5_000,
+          samples: 24,
+          sparse: false,
+        },
+      ],
+    }
+    expect(rowsOf({ entries: [entry], now: 95_000 })[0].stale).toBe(false)
+    const stalled = rowsOf({ entries: [entry], now: 96_000 })[0]
+    expect(stalled).toMatchObject({ stale: true, staleMs: 5_000, staleSymbol: 'BTCUSDT.BINANCE' })
+    const liveRow = rowsOf({ entries: [entry], now: 92_000 })[0]
+    const [event] = feedEvents(new Map([[liveRow.id, liveRow]]), [stalled], 96_000)
+    expect(event.message).toBe('没在更新：BTCUSDT.BINANCE（1 个订阅），最近一条数据在 6 秒前（超过 5 秒没有新数据）')
+  })
+
+  it('冷门品种（阈值 10 分钟）静默 5 分钟不误报，静默超 10 分钟才报', () => {
+    const entry: FeedTrafficEntry = {
+      source: 'sim',
+      subscriptions: 1,
+      lastDataAt: 100_000,
+      since: 0,
+      streams: [
+        {
+          key: 'trades.subscribe:KSMUSD.KRAKEN',
+          symbol: 'KSMUSD.KRAKEN',
+          lastDataAt: 100_000,
+          since: 0,
+          staleMs: 600_000,
+          samples: 20,
+          sparse: false,
+        },
+      ],
+    }
+    expect(rowsOf({ entries: [entry], now: 400_000 })[0]).toMatchObject({ stale: false, staleMs: 600_000 })
+    const stalled = rowsOf({ entries: [entry], now: 701_000 })[0]
+    expect(stalled).toMatchObject({ stale: true, staleMs: 600_000, staleSymbol: 'KSMUSD.KRAKEN' })
+  })
+
+  it('同源同时订热门与冷门品种：热门悄悄断了 6 秒即报，冷门正常静默不误报', () => {
+    const entry: FeedTrafficEntry = {
+      source: 'sim',
+      subscriptions: 2,
+      lastDataAt: 95_000,
+      since: 0,
+      streams: [
+        {
+          key: 'trades.subscribe:BTCUSDT',
+          symbol: 'BTCUSDT',
+          lastDataAt: 90_000,
+          since: 0,
+          staleMs: 5_000,
+          samples: 30,
+          sparse: false,
+        },
+        {
+          key: 'trades.subscribe:KSMUSD',
+          symbol: 'KSMUSD',
+          lastDataAt: 95_000,
+          since: 0,
+          staleMs: 600_000,
+          samples: 20,
+          sparse: false,
+        },
+      ],
+    }
+    const row = rowsOf({ entries: [entry], now: 96_000 })[0]
+    expect(row).toMatchObject({ stale: true, staleSymbol: 'BTCUSDT', lastDataAt: 90_000, staleMs: 5_000 })
+  })
+
+  it('强平等稀疏流未暖机时不拖累正常行情流误报', () => {
+    const entry: FeedTrafficEntry = {
+      source: 'sim',
+      subscriptions: 2,
+      lastDataAt: 99_000,
+      since: 0,
+      streams: [
+        {
+          key: 'bars.subscribe:BTCUSDT',
+          symbol: 'BTCUSDT',
+          lastDataAt: 99_000,
+          since: 0,
+          staleMs: 5_000,
+          samples: 30,
+          sparse: false,
+        },
+        {
+          key: 'liquidations.subscribe:BTCUSDT',
+          symbol: 'BTCUSDT',
+          lastDataAt: null,
+          since: 0,
+          staleMs: 25_000,
+          samples: 0,
+          sparse: true,
+        },
+      ],
+    }
+    expect(rowsOf({ entries: [entry], now: 100_000 })[0]).toMatchObject({ stale: false, freshness: 'live' })
   })
 })

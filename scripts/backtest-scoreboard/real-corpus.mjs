@@ -291,7 +291,7 @@ function detectSilentIgnores(cleanCode) {
       }
     }
   }
-  return [...hits].toSorted()
+  return [...hits].toSorted((a, b) => a.localeCompare(b))
 }
 
 function normalizeFailureReason(ok, errDiags, warnIgnored, silent, rawErr) {
@@ -481,7 +481,9 @@ export async function runRealCorpus(engine, oxfmtJson, writeOut = true) {
       strict_run_ok: strictOk,
       accurate: acc,
       silent_ignored: silent,
-      warn_ignored_codes: [...new Set(warnIgnored.map((d) => d.code).filter(Boolean))].toSorted(),
+      warn_ignored_codes: [...new Set(warnIgnored.map((d) => String(d.code)).filter(Boolean))].toSorted((a, b) =>
+        a.localeCompare(b),
+      ),
       failure_reason: reason,
     })
   }
