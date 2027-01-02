@@ -40,6 +40,8 @@ export const ohlcvSchemaOfInterval = (interval: string): OhlcvSchemaName | undef
 export const intervalOfOhlcvSchema = (schema: OhlcvSchemaName): string => INTERVAL_OF_SCHEMA[schema]
 
 const BAR_FIELDS = new Set(['time', 'open', 'high', 'low', 'close', 'volume', 'buyVolume'])
+// 不是行情数据的字段，标准记录里不存、也不算装不下：confirmed 是数据源的定稿标记，仓库按时间分定稿段和未定稿段。
+const TRANSIENT_BAR_FIELDS = new Set(['confirmed'])
 
 export type ConvertOptions = {
   /** 某个字段的十进制写法比 1e-9 还细、被取整时调用（体检用它报告取整了几根）。 */
@@ -82,7 +84,8 @@ export function barToOhlcv(
   options: ConvertOptions = {},
 ): RecordOf<OhlcvSchemaName> {
   for (const [key, value] of Object.entries(bar))
-    if (value !== undefined && !BAR_FIELDS.has(key)) throw new NotRepresentableError(`标准 ohlcv 没有 ${key} 这一项`)
+    if (value !== undefined && !BAR_FIELDS.has(key) && !TRANSIENT_BAR_FIELDS.has(key))
+      throw new NotRepresentableError(`标准 ohlcv 没有 ${key} 这一项`)
   const ts = msToNs(bar.time)
   if (ts % OHLCV_INTERVAL_NS[schema] !== 0n)
     throw new NotRepresentableError(`开盘时间没对齐 ${schema} 的周期：${bar.time}`)
