@@ -19,7 +19,7 @@
     "ui": "无组合配置与权重曲线面板",
     "fast": "引擎未实现"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-opt-portfolio-allocation-rebalance",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-opt-portfolio-allocation-rebalance",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-opt-portfolio-allocation-rebalance",
   "hand_calc": "",
   "source": null,

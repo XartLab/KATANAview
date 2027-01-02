@@ -19,7 +19,7 @@
     "ui": "回测面板无阶梯止盈止损设置",
     "fast": "引擎未实现"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-stop-laddering-partial",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-stop-laddering-partial",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-stop-laddering-partial",
   "hand_calc": "",
   "source": null,

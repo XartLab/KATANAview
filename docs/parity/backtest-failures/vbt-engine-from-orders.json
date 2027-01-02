@@ -19,7 +19,7 @@
     "ui": "回测面板无导入订单表/目标仓位序列回测入口",
     "fast": "引擎未实现"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-engine-from-orders",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-engine-from-orders",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-engine-from-orders",
   "hand_calc": "",
   "source": null,

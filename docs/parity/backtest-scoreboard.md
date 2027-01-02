@@ -168,8 +168,8 @@
 
 | 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `tv-speed-single-10k` | 单次回测延迟（10,000 根 1h K 线，SMA 交叉策略，中位耗时） | [官方链接](https://www.tradingview.com/pine-script-docs/concepts/strategies/) | 绿 | 未验 | 未验 | 未验 | - | — | 算得对：速度基准行，不作数值对齐断言；够快：wasmtime 沙箱实测中位数 1377.6 ms（10000 根，42 笔成交，需本机 Node/原生引擎复测） |
-| `tv-speed-grid-20x10k` | 参数网格扫描耗时（10,000 根 1h K 线 × 20 组参数 4×5） | [官方链接](https://www.tradingview.com/pine-script-docs/concepts/strategies/) | 绿 | 未验 | 未验 | 未验 | - | — | 算得对：速度基准行，不作数值对齐断言；够快：wasmtime 沙箱实测总耗时 25745.8 ms（20/20 组，均 1287.3 ms/组，需本机 Node/原生引擎复测） |
+| `tv-speed-single-10k` | 单次回测延迟（10,000 根 1h K 线，SMA 交叉策略，中位耗时） | [官方链接](https://www.tradingview.com/pine-script-docs/concepts/strategies/) | 绿 | 未验 | 未验 | 绿 | - | — | 算得对：速度基准行，不作数值对齐断言；够快：Node WASM 实测中位数 79.8 ms（10000 根，42 笔成交，预算 <= 500 ms） |
+| `tv-speed-grid-20x10k` | 参数网格扫描耗时（10,000 根 1h K 线 × 20 组参数 4×5） | [官方链接](https://www.tradingview.com/pine-script-docs/concepts/strategies/) | 绿 | 未验 | 未验 | 绿 | - | — | 算得对：速度基准行，不作数值对齐断言；够快：Node WASM 实测总耗时 1454.0 ms（20/20 组，均 72.7 ms/组，预算 <= 5000 ms） |
 
 ## MetaTrader 5 策略测试器与 MQL5 回测规则（共 50 项，含红格 40 项）
 
@@ -266,7 +266,7 @@
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `mt5-agents-local-parallel` | 多核本地并发代理（按逻辑核心数并行执行多组优化） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/strategy_optimization) | 绿 | 未验 | 未验 | 未验 | - | — | 算得对：需在本机对照验证原生多线程 Rust 执行器与单线程/WASM 逐笔零差异 |
 | `mt5-agents-remote-cloud` | 局域网远程代理（MetaTester）与分布式云算力网络（MQL5 Cloud Network） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/metatester) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-agents-remote-cloud.json) | 能跑：仅支持单机运行，不支持局域网远程节点组网（*.mt5 导入）或云算力网络分布式派发；算得对：未实现远程与云端分布式优化；点得到：界面无远程代理/云算力管理页 |
-| `mt5-speed-opt-grid-20x10k` | 参数网格优化吞吐基准（20 组参数 × 10,000 根 1h K 线，对标 MT5 慢速完整网格扫描） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/strategy_optimization) | 绿 | 未验 | 未验 | 未验 | - | — | 算得对：速度基准行，不作数值对齐断言；够快：wasmtime 沙箱实测总耗时 23834.2 ms（20/20 组，均 1191.7 ms/组，需本机 Node/原生引擎复测） |
+| `mt5-speed-opt-grid-20x10k` | 参数网格优化吞吐基准（20 组参数 × 10,000 根 1h K 线，对标 MT5 慢速完整网格扫描） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/strategy_optimization) | 绿 | 未验 | 未验 | 绿 | - | — | 算得对：速度基准行，不作数值对齐断言；够快：Node WASM 实测总耗时 1467.5 ms（20/20 组，均 73.4 ms/组，预算 <= 2000 ms） |
 
 ## VectorBT Pro 向量化回测与研究工作流（共 45 项，含红格 37 项）
 
@@ -275,7 +275,7 @@
 | 能跑 | 绿 9 / 红 36 |
 | 算得对 | 绿 6 / 红 33 / 待核对 4 / 未验 2 |
 | 点得到 | 红 34 / 未验 11 |
-| 够快 | 未验 45 |
+| 够快 | 绿 1 / 未验 44 |
 | 红格与待核对归类 | 引擎没写 36 / 界面没接 1 |
 
 ### A. 向量化信号、订单与事件回调引擎
@@ -313,7 +313,7 @@
 | 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `vbt-stop-sl-tp-bracket` | 止损与止盈括号单（sl_stop + tp_stop：任一触发平仓并清除另一边挂单） | [官方链接](https://vectorbt.pro/features/backtesting/stop-loss-and-take-profit/) | 绿 | 绿 | 未验 | 未验 | - | — | 全部 2 项手算断言通过 |
-| `vbt-stop-same-bar-pessimistic` | 同根 K 线同时触达止损与止盈时的悲观优先规则（VBT 默认先判止损成交） | [官方链接](https://vectorbt.pro/features/backtesting/stop-loss-and-take-profit/) | 绿 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/vbt-stop-same-bar-pessimistic.json) | 算得对：手算断言不符: plot(np)[-1]=10.0 (expected -5)；点得到：回测面板无同根双触悲观止损优先（pessimistic）切换开关 |
+| `vbt-stop-same-bar-pessimistic` | 同根 K 线同时触达止损与止盈时的悲观优先规则（VBT 默认先判止损成交） | [官方链接](https://vectorbt.pro/features/backtesting/stop-loss-and-take-profit/) | 绿 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/vbt-stop-same-bar-pessimistic.json) | 算得对：手算断言不符: plot(np)[-1]=10 (expected -5)；点得到：回测面板无同根双触悲观止损优先（pessimistic）切换开关 |
 | `vbt-stop-gap-fill-at-open` | 跳空越过止损价按开盘价成交（stop_exit_price='stop' 默认缺口实价成交，不按理想止损价） | [官方链接](https://vectorbt.pro/features/backtesting/stop-loss-and-take-profit/) | 绿 | 绿 | 未验 | 未验 | - | — | 全部 2 项手算断言通过 |
 | `vbt-stop-trailing-tp` | 移动止损与移动止盈（tsl_th 盈利激活阈值 + tsl_stop 回撤追踪距离） | [官方链接](https://vectorbt.pro/features/backtesting/stop-loss-and-take-profit/) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/vbt-stop-trailing-tp.json) | 能跑：执行报错: PINE9005: strategy.exit trailing stops are not supported yet.；算得对：脚本未跑通；点得到：引擎直接报 PINE9005 拒绝移动止损，界面亦无移动止盈阈值设置 |
 | `vbt-stop-laddering-partial` | 阶梯分批止盈止损（stop_ladder='uniform'/'weighted'/'adaptive' 多档逐步减仓且保留保护止损） | [官方链接](https://vectorbt.pro/features/backtesting/stop-loss-and-take-profit/) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/vbt-stop-laddering-partial.json) | 能跑：不支持单参数数组配置多档止盈/止损阶梯自动分批减仓（uniform/weighted/adaptive）；算得对：未实现阶梯离场引擎与剩余仓位保护止损联动；点得到：回测面板无阶梯止盈止损设置 |
@@ -354,4 +354,4 @@
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `vbt-perf-rust-numba-parallel` | 原生编译并行内核（Numba/Rust 多列跨核并行模拟 jitted='rs', parallel=True） | [官方链接](https://vectorbt.pro/features/performance/native-rust/) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/vbt-perf-rust-numba-parallel.json) | 能跑：pine.wasm 虽为 Rust 编译至 WASM，但当前按单柱单策略串行执行，缺少多列跨核并行调度与原生多线程后端；算得对：未实现跨列并行批量组合内核；点得到：界面无计算后端或并行线程数配置 |
 | `vbt-perf-chunking-ray-cache` | 分块限内存执行、分布式并行（Ray/多进程）与中间指标缓存复用 | [官方链接](https://vectorbt.pro/features/performance/) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/vbt-perf-chunking-ray-cache.json) | 能跑：参数优化逐组合独立重跑完整脚本，缺少共享公共指标缓存复用、分块内存控制与跨机分布式调度；算得对：未实现指标结果跨组合缓存与分块并行调度；点得到：无缓存状态或分布式算力管理界面 |
-| `vbt-bench-10k-bars-grid-throughput` | 参数网格向量化吞吐基准（20 组参数 × 10,000 根 1h K 线，对标 VBT 向量化/Rust 内核） | [官方链接](https://vectorbt.pro/features/performance/) | 绿 | 未验 | 未验 | 未验 | - | — | 算得对：速度基准行，不作数值对齐断言；够快：wasmtime 沙箱实测总耗时 21473.6 ms（20/20 组，均 1073.7 ms/组，需本机 Node/原生引擎复测） |
+| `vbt-bench-10k-bars-grid-throughput` | 参数网格向量化吞吐基准（20 组参数 × 10,000 根 1h K 线，对标 VBT 向量化/Rust 内核） | [官方链接](https://vectorbt.pro/features/performance/) | 绿 | 未验 | 未验 | 绿 | - | — | 算得对：速度基准行，不作数值对齐断言；够快：Node WASM 实测总耗时 1456.2 ms（20/20 组，均 72.8 ms/组，预算 <= 2000 ms） |

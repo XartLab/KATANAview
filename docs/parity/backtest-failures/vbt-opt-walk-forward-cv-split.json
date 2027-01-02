@@ -19,7 +19,7 @@
     "ui": "优化面板无多折前向窗口数量、步长与预热期配置",
     "fast": "引擎未实现"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-opt-walk-forward-cv-split",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-opt-walk-forward-cv-split",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-opt-walk-forward-cv-split",
   "hand_calc": "",
   "source": null,

@@ -19,7 +19,7 @@
     "ui": "无多资产目标权重与再平衡周期设置",
     "fast": "引擎未实现"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-size-target-percent-rebalance",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-size-target-percent-rebalance",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-size-target-percent-rebalance",
   "hand_calc": "",
   "source": null,

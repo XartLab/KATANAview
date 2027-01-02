@@ -19,7 +19,7 @@
     "ui": "引擎直接报 PINE9005 拒绝移动止损，界面亦无移动止盈阈值设置",
     "fast": "4 根微小用例"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-stop-trailing-tp",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-stop-trailing-tp",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-stop-trailing-tp",
   "hand_calc": "100 开多 1 股，盈利 10 点（110）后激活、回撤 4 点平仓；高点 111 对应追踪止损 107，第 2 根低点 105 触及 107 成交，净利 +7。",
   "source": "//@version=6\nstrategy(\"VBT Trail TP\", overlay=true, initial_capital=1000, default_qty_type=strategy.fixed, default_qty_value=1, commission_value=0, slippage=0)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nstrategy.exit(\"Trail\", \"L\", trail_points=10, trail_offset=4)\nplot(strategy.closedtrades, \"ct\")\nplot(strategy.netprofit, \"np\")\n",

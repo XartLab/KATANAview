@@ -19,7 +19,7 @@
     "ui": "回测设置无时间止损选项",
     "fast": "引擎未实现"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-stop-time-td-dt",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-stop-time-td-dt",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-stop-time-td-dt",
   "hand_calc": "",
   "source": null,

@@ -19,7 +19,7 @@
     "ui": "界面无事件记录筛选与自定义分组聚合器",
     "fast": "引擎未实现"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-analytics-records-mapped-arrays",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-analytics-records-mapped-arrays",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-analytics-records-mapped-arrays",
   "hand_calc": "",
   "source": null,

@@ -19,7 +19,7 @@
     "ui": "优化结果页无显著性 p 值或多重检验校正栏",
     "fast": "引擎未实现"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-opt-robustness-multiple-testing",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-opt-robustness-multiple-testing",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-opt-robustness-multiple-testing",
   "hand_calc": "",
   "source": null,

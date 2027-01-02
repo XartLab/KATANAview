@@ -19,7 +19,7 @@
     "ui": "界面无止损转限价或止损反手开关",
     "fast": "引擎未实现"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-stop-limit-and-reverse",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-stop-limit-and-reverse",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-stop-limit-and-reverse",
   "hand_calc": "",
   "source": null,

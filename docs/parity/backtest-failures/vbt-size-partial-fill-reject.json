@@ -19,7 +19,7 @@
     "ui": "回测设置无现金不足拒单/部分成交开关",
     "fast": "引擎未实现"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-size-partial-fill-reject",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-size-partial-fill-reject",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-size-partial-fill-reject",
   "hand_calc": "",
   "source": null,

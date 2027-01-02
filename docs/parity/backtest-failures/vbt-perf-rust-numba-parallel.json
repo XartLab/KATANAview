@@ -19,7 +19,7 @@
     "ui": "界面无计算后端或并行线程数配置",
     "fast": "架构未支持多列并行"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-perf-rust-numba-parallel",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-perf-rust-numba-parallel",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-perf-rust-numba-parallel",
   "hand_calc": "",
   "source": null,

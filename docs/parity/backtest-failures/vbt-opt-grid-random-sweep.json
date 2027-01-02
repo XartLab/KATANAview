@@ -19,7 +19,7 @@
     "ui": "OptimizeView 已接入 1,000 组合内网格寻优，待真机界面点验",
     "fast": "规模受限且未原生基准测速"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-opt-grid-random-sweep",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-opt-grid-random-sweep",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-opt-grid-random-sweep",
   "hand_calc": "",
   "source": null,

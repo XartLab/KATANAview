@@ -1936,7 +1936,7 @@
         "summary": "功能缺失：仅支持单机运行，不支持局域网远程节点组网（*.mt5 导入）或云算力网络分布式派发"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-agents-remote-cloud.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-agents-remote-cloud"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-agents-remote-cloud"
     },
     {
       "case_id": "vbt-engine-from-orders",
@@ -1960,7 +1960,7 @@
         "summary": "功能缺失：当前引擎仅支持 Pine 策略信号触发，不支持直接输入离散订单数组（from_orders）重放成交"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-engine-from-orders.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-engine-from-orders"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-engine-from-orders"
     },
     {
       "case_id": "vbt-engine-from-order-func-callbacks",
@@ -1984,7 +1984,7 @@
         "summary": "功能缺失：不支持按实时多标的组合现金/总持仓上限编写跨品种事件驱动回调函数"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-engine-from-order-func-callbacks.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-engine-from-order-func-callbacks"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-engine-from-order-func-callbacks"
     },
     {
       "case_id": "vbt-engine-broadcast-columns",
@@ -2008,7 +2008,7 @@
         "summary": "功能缺失：pine.wasm 每次调用仅模拟单品种单参数序列，不支持多品种多参数二维数组广播一次算完"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-engine-broadcast-columns.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-engine-broadcast-columns"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-engine-broadcast-columns"
     },
     {
       "case_id": "vbt-engine-multi-action-subbars",
@@ -2032,7 +2032,7 @@
         "summary": "功能缺失：未实现单根 K 线自动拆分为 open/range/close 三段子 K 线并回映射重采样"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-engine-multi-action-subbars.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-engine-multi-action-subbars"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-engine-multi-action-subbars"
     },
     {
       "case_id": "vbt-engine-live-chaining-row-stack",
@@ -2056,7 +2056,7 @@
         "summary": "功能缺失：回测引擎每次从 initial_capital 全量重跑，不支持导出组合状态供下一批新 K 线续跑或 row_stack 拼接"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-engine-live-chaining-row-stack.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-engine-live-chaining-row-stack"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-engine-live-chaining-row-stack"
     },
     {
       "case_id": "vbt-size-target-percent-rebalance",
@@ -2080,7 +2080,7 @@
         "summary": "功能缺失：不支持按目标持仓权重（TargetPercent/TargetValue）自动计算买卖差额并执行组合再平衡"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-size-target-percent-rebalance.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-size-target-percent-rebalance"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-size-target-percent-rebalance"
     },
     {
       "case_id": "vbt-size-risk-based-kelly",
@@ -2104,7 +2104,7 @@
         "summary": "功能缺失：内置仓位管理无风险预算（按止损距离反推股数）、分数凯利或回撤节流模式，需用户完全手写脚本"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-size-risk-based-kelly.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-size-risk-based-kelly"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-size-risk-based-kelly"
     },
     {
       "case_id": "vbt-size-cash-sharing-group",
@@ -2128,7 +2128,7 @@
         "summary": "功能缺失：仅支持单标的独立资金回测，不支持多标的或多策略共享同一现金池与自定义执行顺序"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-size-cash-sharing-group.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-size-cash-sharing-group"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-size-cash-sharing-group"
     },
     {
       "case_id": "vbt-size-partial-fill-reject",
@@ -2152,7 +2152,7 @@
         "summary": "功能缺失：pine.wasm 缺乏严格的可用现金封顶部分成交 vs allow_partial=False 整单拒绝控制开关"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-size-partial-fill-reject.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-size-partial-fill-reject"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-size-partial-fill-reject"
     },
     {
       "case_id": "vbt-cost-fixed-per-share-fees",
@@ -2176,7 +2176,7 @@
         "summary": "功能缺失：pine.wasm 仅支持按比例佣金，cash_per_order/cash_per_contract 均报 PINE7001 且不支持比例+固定费叠加"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-cost-fixed-per-share-fees.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-cost-fixed-per-share-fees"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-cost-fixed-per-share-fees"
     },
     {
       "case_id": "vbt-cost-slippage-cap-and-arrays",
@@ -2200,7 +2200,7 @@
         "summary": "功能缺失：滑点仅支持全局常量跳数，不支持按每根流动性传入动态滑点数组或限制滑点不超出当根 OHLC 范围"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-cost-slippage-cap-and-arrays.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-cost-slippage-cap-and-arrays"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-cost-slippage-cap-and-arrays"
     },
     {
       "case_id": "vbt-cost-futures-multiplier-neg-price",
@@ -2224,7 +2224,7 @@
         "summary": "功能缺失：回测器缺少通用合约乘数参数配置与零/负价格行情验证"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-cost-futures-multiplier-neg-price.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-cost-futures-multiplier-neg-price"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-cost-futures-multiplier-neg-price"
     },
     {
       "case_id": "vbt-cost-borrow-funding-stress",
@@ -2248,7 +2248,7 @@
         "summary": "功能缺失：仅支持单次静态资金费率输入，不支持费用×滑点×下单延迟网格扫测及自动求解盈亏平衡费率（get_break_even）"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-cost-borrow-funding-stress.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-cost-borrow-funding-stress"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-cost-borrow-funding-stress"
     },
     {
       "case_id": "vbt-acct-cash-deposits-dividends",
@@ -2272,7 +2272,7 @@
         "summary": "功能缺失：回测账户仅支持期初一次性本金，不支持回测期间定期入金/出金、分红现金流及剔除出入金后的真实收益率计算"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-acct-cash-deposits-dividends.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-acct-cash-deposits-dividends"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-acct-cash-deposits-dividends"
     },
     {
       "case_id": "vbt-stop-same-bar-pessimistic",
@@ -2292,11 +2292,11 @@
         "bar_iso": "2024-01-03T00:00:00Z",
         "field": "plot_last(np)",
         "expected": -5,
-        "actual": "10.0",
-        "summary": "第 2 根 K 线（2024-01-03T00:00:00Z）：plot(np)[-1]=10.0 (expected -5)"
+        "actual": "10",
+        "summary": "第 2 根 K 线（2024-01-03T00:00:00Z）：plot(np)[-1]=10 (expected -5)"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-stop-same-bar-pessimistic.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-stop-same-bar-pessimistic"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-stop-same-bar-pessimistic"
     },
     {
       "case_id": "vbt-stop-trailing-tp",
@@ -2320,7 +2320,7 @@
         "summary": "第 2 根 K 线：执行报错 PINE9005: strategy.exit trailing stops are not supported yet."
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-stop-trailing-tp.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-stop-trailing-tp"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-stop-trailing-tp"
     },
     {
       "case_id": "vbt-stop-laddering-partial",
@@ -2344,7 +2344,7 @@
         "summary": "功能缺失：不支持单参数数组配置多档止盈/止损阶梯自动分批减仓（uniform/weighted/adaptive）"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-stop-laddering-partial.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-stop-laddering-partial"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-stop-laddering-partial"
     },
     {
       "case_id": "vbt-stop-time-td-dt",
@@ -2368,7 +2368,7 @@
         "summary": "功能缺失：策略声明与内置风控无内置持仓时长止损（td_stop）或定点/期末时间强平（dt_stop）"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-stop-time-td-dt.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-stop-time-td-dt"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-stop-time-td-dt"
     },
     {
       "case_id": "vbt-stop-limit-and-reverse",
@@ -2392,7 +2392,7 @@
         "summary": "功能缺失：止损触发仅支持市价平仓，不支持触发后转为带偏移限价单或单笔止损同时反手开反向仓"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-stop-limit-and-reverse.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-stop-limit-and-reverse"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-stop-limit-and-reverse"
     },
     {
       "case_id": "vbt-intraday-subbar-stop-resolution",
@@ -2416,7 +2416,7 @@
         "summary": "功能缺失：仅在主图周期单根 OHLC 上撮合，不支持加载更细周期或逐笔数据精确裁决柱内止损止盈先后"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-intraday-subbar-stop-resolution.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-intraday-subbar-stop-resolution"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-intraday-subbar-stop-resolution"
     },
     {
       "case_id": "vbt-intraday-resample-portfolio",
@@ -2440,7 +2440,7 @@
         "summary": "功能缺失：不支持将逐笔/分钟级回测组合重采样到小时/日频进行无损汇总分析与绘图"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-intraday-resample-portfolio.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-intraday-resample-portfolio"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-intraday-resample-portfolio"
     },
     {
       "case_id": "vbt-realistic-lookahead-audit",
@@ -2464,7 +2464,7 @@
         "summary": "功能缺失：缺少自动截断重跑对比的前视偏差（look-ahead bias）巡检器与不可成交价审计报告"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-realistic-lookahead-audit.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-realistic-lookahead-audit"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-realistic-lookahead-audit"
     },
     {
       "case_id": "vbt-options-delta-hedge-settlement",
@@ -2488,7 +2488,7 @@
         "summary": "功能缺失：回测器仅面向现货/线性合约，不支持期权链定价、希腊字母 Delta 对冲与到期行权指派结算"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-options-delta-hedge-settlement.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-options-delta-hedge-settlement"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-options-delta-hedge-settlement"
     },
     {
       "case_id": "vbt-opt-grid-random-sweep",
@@ -2512,7 +2512,7 @@
         "summary": "功能缺失：src/panels/backtest/optimize-model.ts 当前硬上限 MAX_COMBOS=1000 且仅支持笛卡尔网格，无随机搜索与条件剪枝"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-opt-grid-random-sweep.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-opt-grid-random-sweep"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-opt-grid-random-sweep"
     },
     {
       "case_id": "vbt-opt-walk-forward-cv-split",
@@ -2536,7 +2536,7 @@
         "summary": "功能缺失：packages/market/src/backtest-stats.ts 仅支持单次固定 70%/30%（IN_SAMPLE_SHARE=0.7）静态切分，不支持多折滚动/扩展前向重训与样本外净值拼接"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-opt-walk-forward-cv-split.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-opt-walk-forward-cv-split"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-opt-walk-forward-cv-split"
     },
     {
       "case_id": "vbt-opt-purged-embargo-cpcv",
@@ -2560,7 +2560,7 @@
         "summary": "功能缺失：未实现重叠标签净化（Purging）、间隔禁运（Embargo）与组合净化交叉验证（CPCV）"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-opt-purged-embargo-cpcv.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-opt-purged-embargo-cpcv"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-opt-purged-embargo-cpcv"
     },
     {
       "case_id": "vbt-opt-robustness-multiple-testing",
@@ -2584,7 +2584,7 @@
         "summary": "功能缺失：缺少排列打乱重搜（permutation test）、多重检验偏差校正与跨市场自动化门禁"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-opt-robustness-multiple-testing.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-opt-robustness-multiple-testing"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-opt-robustness-multiple-testing"
     },
     {
       "case_id": "vbt-opt-portfolio-allocation-rebalance",
@@ -2608,7 +2608,7 @@
         "summary": "功能缺失：不支持跨多资产或多策略净值曲线计算最优权重并按周期带手续费再平衡回测"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-opt-portfolio-allocation-rebalance.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-opt-portfolio-allocation-rebalance"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-opt-portfolio-allocation-rebalance"
     },
     {
       "case_id": "vbt-analytics-sharpe-sortino-rolling",
@@ -2632,7 +2632,7 @@
         "summary": "功能缺失：packages/market/src/backtest-stats.ts 已算年化收益/Sharpe/Sortino/买入持有基准，但缺少 Calmar、Omega、Alpha/Beta、信息比率与滚动窗口指标序列"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-analytics-sharpe-sortino-rolling.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-analytics-sharpe-sortino-rolling"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-analytics-sharpe-sortino-rolling"
     },
     {
       "case_id": "vbt-analytics-sharpe-tests-min-track",
@@ -2656,7 +2656,7 @@
         "summary": "功能缺失：仅有固定阈值样本量提示（MIN_SAMPLE_TRADES=30、MIN_SAMPLE_HELD_DAYS=20），未实现考虑偏度/峰度的夏普统计检验与最小记录期计算"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-analytics-sharpe-tests-min-track.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-analytics-sharpe-tests-min-track"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-analytics-sharpe-tests-min-track"
     },
     {
       "case_id": "vbt-analytics-drawdown-records",
@@ -2680,7 +2680,7 @@
         "summary": "功能缺失：report-model.ts 仅算出全局最大回撤区间与逐点回撤，未将全部历史回撤事件抽为可筛选/排序的记录表（含恢复时长与 Top-N 列表）"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-analytics-drawdown-records.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-analytics-drawdown-records"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-analytics-drawdown-records"
     },
     {
       "case_id": "vbt-analytics-trade-mae-mfe-edge",
@@ -2704,7 +2704,7 @@
         "summary": "功能缺失：report-model.ts 已有逐笔 maxRunup(MFE)/maxDrawdown(MAE) 字段，但缺少标准化 Edge Ratio、持仓时长分布与按条件过滤归约"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-analytics-trade-mae-mfe-edge.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-analytics-trade-mae-mfe-edge"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-analytics-trade-mae-mfe-edge"
     },
     {
       "case_id": "vbt-analytics-monte-carlo-risk-of-ruin",
@@ -2728,7 +2728,7 @@
         "summary": "功能缺失：无成交序列/收益序列蒙特卡洛重抽样（Bootstrap/块重抽样）与破产风险模拟器"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-analytics-monte-carlo-risk-of-ruin.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-analytics-monte-carlo-risk-of-ruin"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-analytics-monte-carlo-risk-of-ruin"
     },
     {
       "case_id": "vbt-analytics-records-mapped-arrays",
@@ -2752,7 +2752,7 @@
         "summary": "功能缺失：单次仅输出平面成交数组，不支持跨多标的/多参数稀疏事件列索引、按标签重分组（group_by）与自定义映射归约"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-analytics-records-mapped-arrays.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-analytics-records-mapped-arrays"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-analytics-records-mapped-arrays"
     },
     {
       "case_id": "vbt-analytics-interactive-plotly-heatmap",
@@ -2776,7 +2776,7 @@
         "summary": "功能缺失：已有主图成交标注与净值/回撤折线，但缺少月度收益日历热力图、参数二维热力图与多资产敞口/配置堆叠图"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-analytics-interactive-plotly-heatmap.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-analytics-interactive-plotly-heatmap"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-analytics-interactive-plotly-heatmap"
     },
     {
       "case_id": "vbt-perf-rust-numba-parallel",
@@ -2800,7 +2800,7 @@
         "summary": "功能缺失：pine.wasm 虽为 Rust 编译至 WASM，但当前按单柱单策略串行执行，缺少多列跨核并行调度与原生多线程后端"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-perf-rust-numba-parallel.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-perf-rust-numba-parallel"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-perf-rust-numba-parallel"
     },
     {
       "case_id": "vbt-perf-chunking-ray-cache",
@@ -2824,7 +2824,7 @@
         "summary": "功能缺失：参数优化逐组合独立重跑完整脚本，缺少共享公共指标缓存复用、分块内存控制与跨机分布式调度"
       },
       "snapshot_file": "docs/parity/backtest-failures/vbt-perf-chunking-ray-cache.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=vbt-perf-chunking-ray-cache"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-perf-chunking-ray-cache"
     }
   ]
 }

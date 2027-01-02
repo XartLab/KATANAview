@@ -19,7 +19,7 @@
     "ui": "回测面板仓位设置仅含固定/金额/权益比例，无风险占比模式",
     "fast": "引擎未实现"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-size-risk-based-kelly",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-size-risk-based-kelly",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-size-risk-based-kelly",
   "hand_calc": "",
   "source": null,

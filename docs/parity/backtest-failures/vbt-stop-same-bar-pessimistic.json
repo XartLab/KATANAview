@@ -15,11 +15,11 @@
   },
   "notes": {
     "run": "无报错、无忽略告警",
-    "acc": "手算断言不符: plot(np)[-1]=10.0 (expected -5)",
+    "acc": "手算断言不符: plot(np)[-1]=10 (expected -5)",
     "ui": "回测面板无同根双触悲观止损优先（pessimistic）切换开关",
     "fast": "4 根微小用例"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-stop-same-bar-pessimistic",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-stop-same-bar-pessimistic",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-stop-same-bar-pessimistic",
   "hand_calc": "第 1 根开盘 100 买 1 股，SL=95、TP=110；第 2 根 O=106、H=112、L=94 同时覆盖止损与止盈。按 VBT 官方悲观规则应先成交 SL=95（净利 -5）。",
   "source": "//@version=6\nstrategy(\"VBT SameBar Pessimistic\", overlay=true, initial_capital=1000, default_qty_type=strategy.fixed, default_qty_value=1, commission_value=0, slippage=0)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nstrategy.exit(\"X\", \"L\", stop=95, limit=110)\nplot(strategy.closedtrades, \"ct\")\nplot(strategy.netprofit, \"np\")\n",
@@ -107,17 +107,17 @@
       "kind": "plot_last",
       "label": "plot_last(ct)",
       "expected": 1,
-      "actual": "1.0",
+      "actual": "1",
       "ok": true,
-      "detail": "plot(ct)[-1]=1.0 (expected 1)"
+      "detail": "plot(ct)[-1]=1 (expected 1)"
     },
     {
       "kind": "plot_last",
       "label": "plot_last(np)",
       "expected": -5,
-      "actual": "10.0",
+      "actual": "10",
       "ok": false,
-      "detail": "plot(np)[-1]=10.0 (expected -5)"
+      "detail": "plot(np)[-1]=10 (expected -5)"
     }
   ],
   "first_divergence": {
@@ -126,7 +126,7 @@
     "bar_iso": "2024-01-03T00:00:00Z",
     "field": "plot_last(np)",
     "expected": -5,
-    "actual": "10.0",
-    "summary": "第 2 根 K 线（2024-01-03T00:00:00Z）：plot(np)[-1]=10.0 (expected -5)"
+    "actual": "10",
+    "summary": "第 2 根 K 线（2024-01-03T00:00:00Z）：plot(np)[-1]=10 (expected -5)"
   }
 }

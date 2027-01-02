@@ -19,7 +19,7 @@
     "ui": "界面无交叉验证折数、净化与禁运间隔配置",
     "fast": "引擎未实现"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-opt-purged-embargo-cpcv",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-opt-purged-embargo-cpcv",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-opt-purged-embargo-cpcv",
   "hand_calc": "",
   "source": null,

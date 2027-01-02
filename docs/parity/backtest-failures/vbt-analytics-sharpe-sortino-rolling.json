@@ -19,7 +19,7 @@
     "ui": "TesterPerformance 已展示现有基础指标，待真机界面点验",
     "fast": "部分缺失"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-analytics-sharpe-sortino-rolling",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-analytics-sharpe-sortino-rolling",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-analytics-sharpe-sortino-rolling",
   "hand_calc": "",
   "source": null,

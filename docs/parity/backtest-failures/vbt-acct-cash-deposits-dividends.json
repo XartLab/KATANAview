@@ -19,7 +19,7 @@
     "ui": "界面无出入金计划或定投配置",
     "fast": "引擎未实现"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-acct-cash-deposits-dividends",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-acct-cash-deposits-dividends",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-acct-cash-deposits-dividends",
   "hand_calc": "",
   "source": null,

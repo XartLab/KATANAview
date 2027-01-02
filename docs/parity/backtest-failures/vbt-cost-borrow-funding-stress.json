@@ -19,7 +19,7 @@
     "ui": "回测面板无费率/延迟敏感性压力测试工具",
     "fast": "引擎未实现"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-cost-borrow-funding-stress",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-cost-borrow-funding-stress",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-cost-borrow-funding-stress",
   "hand_calc": "",
   "source": null,

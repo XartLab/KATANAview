@@ -19,7 +19,7 @@
     "ui": "界面无回测结果重采样频率切换",
     "fast": "引擎未实现"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-intraday-resample-portfolio",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-intraday-resample-portfolio",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-intraday-resample-portfolio",
   "hand_calc": "",
   "source": null,

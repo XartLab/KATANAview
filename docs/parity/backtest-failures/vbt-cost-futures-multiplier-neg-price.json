@@ -19,7 +19,7 @@
     "ui": "回测设置无合约乘数输入框",
     "fast": "引擎未实现"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-cost-futures-multiplier-neg-price",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-cost-futures-multiplier-neg-price",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-cost-futures-multiplier-neg-price",
   "hand_calc": "",
   "source": null,

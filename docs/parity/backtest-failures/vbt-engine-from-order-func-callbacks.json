@@ -19,7 +19,7 @@
     "ui": "无组合级风控回调或自定义撮合回调配置",
     "fast": "引擎未实现"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-engine-from-order-func-callbacks",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-engine-from-order-func-callbacks",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-engine-from-order-func-callbacks",
   "hand_calc": "",
   "source": null,

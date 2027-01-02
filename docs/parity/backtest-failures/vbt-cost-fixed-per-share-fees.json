@@ -19,7 +19,7 @@
     "ui": "回测费用面板仅支持百分比费率，无固定费叠加项",
     "fast": "引擎未实现"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-cost-fixed-per-share-fees",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-cost-fixed-per-share-fees",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-cost-fixed-per-share-fees",
   "hand_calc": "",
   "source": null,

@@ -19,7 +19,7 @@
     "ui": "无 Top-N 回撤明细表与水下曲线联动",
     "fast": "引擎未实现"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-analytics-drawdown-records",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-analytics-drawdown-records",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-analytics-drawdown-records",
   "hand_calc": "",
   "source": null,

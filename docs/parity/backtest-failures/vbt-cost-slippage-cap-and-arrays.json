@@ -19,7 +19,7 @@
     "ui": "界面无动态滑点模型或边界截断开关",
     "fast": "引擎未实现"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-cost-slippage-cap-and-arrays",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-cost-slippage-cap-and-arrays",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-cost-slippage-cap-and-arrays",
   "hand_calc": "",
   "source": null,

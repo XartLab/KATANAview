@@ -19,7 +19,7 @@
     "ui": "TesterTrades 已渲染逐笔成交表，待真机界面点验",
     "fast": "部分缺失"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-analytics-trade-mae-mfe-edge",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-analytics-trade-mae-mfe-edge",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-analytics-trade-mae-mfe-edge",
   "hand_calc": "",
   "source": null,

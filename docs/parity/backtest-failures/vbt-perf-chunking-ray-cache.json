@@ -19,7 +19,7 @@
     "ui": "无缓存状态或分布式算力管理界面",
     "fast": "未实现缓存与分块并行"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-perf-chunking-ray-cache",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-perf-chunking-ray-cache",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-perf-chunking-ray-cache",
   "hand_calc": "",
   "source": null,

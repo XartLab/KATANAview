@@ -19,7 +19,7 @@
     "ui": "无期权链回测界面",
     "fast": "引擎未实现"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=vbt-options-delta-hedge-settlement",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-options-delta-hedge-settlement",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-options-delta-hedge-settlement",
   "hand_calc": "",
   "source": null,
