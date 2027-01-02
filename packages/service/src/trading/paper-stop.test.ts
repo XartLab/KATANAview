@@ -129,7 +129,7 @@ async function boot(time = T0) {
   }
 }
 
-async function market(long = true) {
+async function market(long = true, dailyLoss = 1000000) {
   const env = await boot()
   const opened = await env.send('account.paper.open', {
     input: { name: 'test', market: 'crypto', initialCash: '1000000' },
@@ -146,7 +146,7 @@ async function market(long = true) {
     feed: 'sim',
     from: T0,
     quantity: 0.1,
-    dailyLoss: 1000000,
+    dailyLoss,
     inputs: {},
     source: `//@version=6
 strategy("guard")
@@ -282,4 +282,34 @@ it('#3954 COMMIT 失败当场推送同户全部实例停机，重启从已提交
   restored.print(59400)
   expect(restored.net()).toBeCloseTo(0)
   expect(restored.orders.get(env.stops()[0]!.id)).toMatchObject({ state: 'filled', filledQty: '0.1' })
+})
+
+it.each([
+  ['碰到单日上限', 25],
+  ['手动停止', 1000000],
+] as const)('%s停机后仓位还在，累计盈亏接着跟实价走，平掉以后不再动', async (_, loss) => {
+  const env = await market(true, loss)
+  await env.closeBar(0)
+  const row = () => env.rows()[0]!
+  const total = () => row().track!.at(-1)!.total
+  // 状态每秒推一次。
+  const print = (price: number) => {
+    env.print(price)
+    env.clock.set(env.clock.now() + 1000)
+  }
+  print(60200)
+  if (row().state === 'running')
+    expect(await env.send('strategy.paper.stop', { instance: row().id })).toMatchObject({ ok: true })
+  expect(row().state).toBe('stopped')
+  const halted = total()
+  print(59900)
+  expect(total()).toBeCloseTo(halted - 30)
+  expect(total()).toBeCloseTo(Number(row().today))
+  // 留着的保护单在 59500 平掉它。
+  print(59400)
+  expect(env.net()).toBeCloseTo(0)
+  const closed = total()
+  expect(closed).toBeLessThan(halted - 30)
+  print(58000)
+  expect(total()).toBe(closed)
 })

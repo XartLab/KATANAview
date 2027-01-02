@@ -652,6 +652,10 @@ msgctxt "exit reason"
 msgid "信号"
 msgstr "Signal"
 
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "停机不平仓，手上的仓位还会继续盈亏"
+msgstr ""
+
 #: src/panels/backtest/map/ParamMapBody.tsx
 msgid "先把一份策略加到图表"
 msgstr ""

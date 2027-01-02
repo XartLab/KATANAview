@@ -147,7 +147,8 @@ export function outlookOf(futures: Futures, quantity: number, limit: number): Ou
     for (let day = 0; day < days; day += 1) {
       const at = path * days + day
       if (end === null && futures.lows[at]! * quantity <= -limit) {
-        end = (day === 0 ? 0 : totals[at - 1]!) - limit
+        // 停机只停开新仓，手上的仓位还在：碰线那天回测亏得更多，就按更多的算。
+        end = Math.min((day === 0 ? 0 : totals[at - 1]!) - limit, futures.totals[at]! * quantity)
         stopped[path] = day
         halted += 1
       }

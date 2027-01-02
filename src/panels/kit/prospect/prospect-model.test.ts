@@ -73,6 +73,13 @@ describe('可能的未来', () => {
     expect(at(day)).toBeCloseTo(at(day - 1) - 5)
     expect(at(29)).toBe(at(day))
   })
+  it('停机不平仓：碰线那天亏穿上限的，按亏穿的算', () => {
+    const { stopped, totals } = outlookOf(futures, 1, 1)
+    const path = stopped.findIndex((day, path) => day < futures.days && futures.totals[path * futures.days + day]! < -1)
+    const at = path * futures.days + stopped[path]!
+    expect(futures.totals[at]!).toBeLessThan(-1)
+    expect(totals[at]).toBeLessThanOrEqual(futures.totals[at]!)
+  })
   it('数量和上限一起翻倍，停机的不变，钱翻倍', () => {
     const one = outlookOf(futures, 1, 5)
     const two = outlookOf(futures, 2, 10)

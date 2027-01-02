@@ -440,7 +440,7 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
       if (run.state === 'running') halt(run, /*i18n*/ { id: 'service.paper.stopped', message: '已手动停止' }, true)
       return { ok: true, id }
     },
-    list: () => runs.map((run) => paperInstance(run, facts(run), sessions.get(run.id)?.stream.down(), gateway)),
+    list: () => runs.map((run) => paperInstance(run, facts(run), sessions.get(run.id)?.stream.down(), gateway, now())),
     lock(estop) {
       for (const run of runs) if (run.state === 'running') halt(run, locked, true, estop)
     },

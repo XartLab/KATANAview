@@ -119,6 +119,7 @@ export function StartPaperStrategy({
                   <Trans>
                     每 100 种未来，<b>{Math.round(outlook.stopShare * 100)}</b> 种会亏到上限停机
                   </Trans>
+                  <small>{t`停机不平仓，手上的仓位还会继续盈亏`}</small>
                 </p>
                 <dl>
                   <dt>{t`30 天后居中`}</dt>
