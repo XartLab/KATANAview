@@ -1803,6 +1803,10 @@ msgid "execution.invalid.badDecimal"
 msgstr "{field} must be a decimal string greater than 0"
 
 #: src/analysis/pine/diagnostics.ts
+msgid "{fn}() 不认识参数「{param}」，请删除或核对 Pine v6 参数名"
+msgstr ""
+
+#: src/analysis/pine/diagnostics.ts
 msgid "{fn}() 的默认值必须是常量，请直接填写数字、字符串或布尔值"
 msgstr ""
 
@@ -6798,10 +6802,6 @@ msgstr "Not provided"
 msgid "不支持 gettext 的复数形式，复数写在 ICU 里"
 msgstr "gettext plural forms are not supported; write plurals in ICU syntax"
 
-#: src/analysis/pine/diagnostics.ts
-msgid "不支持 Pine v{version}，请将首行改为 //@version=6"
-msgstr ""
-
 #: src/analysis/plot-spec.ts
 msgid "不支持 projection（地图）"
 msgstr "projection (maps) is not supported"
@@ -10311,6 +10311,10 @@ msgstr ""
 
 #: src/analysis/pine/diagnostics.ts
 msgid "函数定义缺少参数名，请检查参数列表"
+msgstr ""
+
+#: src/analysis/pine/diagnostics.ts
+msgid "函数收到不认识的具名参数，请删除或核对 Pine v6 参数名"
 msgstr ""
 
 #: src/analysis/pine/diagnostics.ts
@@ -21203,6 +21207,14 @@ msgid "晋级率 = 昨天 n 板今天封到 n + 1 板的占比。组头「晋级
 msgstr ""
 
 #: src/analysis/pine/diagnostics.ts
+msgid "暂不支持 Pine v{version}，当前只支持 Pine v6 语法"
+msgstr ""
+
+#: src/analysis/pine/diagnostics.ts
+msgid "暂不支持该脚本版本，当前只支持 Pine v6 语法"
+msgstr ""
+
+#: src/analysis/pine/diagnostics.ts
 msgid "暂不支持追踪止损，请改用固定止损价 stop=..."
 msgstr ""
 
@@ -26285,10 +26297,6 @@ msgstr "Version"
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "版本 {0}"
 msgstr "Version {0}"
-
-#: src/analysis/pine/diagnostics.ts
-msgid "版本不受支持，请将首行改为 //@version=6"
-msgstr ""
 
 #: src/shell/settings/MenuVersionInfo.tsx
 msgid "版本信息"
