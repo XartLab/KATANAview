@@ -53,7 +53,11 @@ function MapOf({ run, name }: { run: StrategyRun; name?: string }) {
     return picked.length > 0 ? picked : all.slice(0, 2)
   }, [all, ids])
   const sweep = useSweep(run, knobs)
-  const [at, setAt] = useState<readonly number[] | null>(null)
+  // 试的那组记着它是从哪一组拖出来的；脚本里的数一变就作废。
+  const base = knobs.map(({ id, value }) => `${id}=${value}`).join()
+  const [tried, setTried] = useState<{ base: string; at: readonly number[] } | null>(null)
+  const at = tried?.base === base ? tried.at : null
+  const setAt = useCallback((next: readonly number[] | null) => setTried(next && { base, at: next }), [base])
   const [failure, setFailure] = useState('')
   const turns = useMemo(
     () =>
@@ -81,7 +85,7 @@ function MapOf({ run, name }: { run: StrategyRun; name?: string }) {
       const list = next.map(({ id }) => id)
       chosen.set(run.key, list)
       setIds(list)
-      setAt(null)
+      setTried(null)
     },
     [run.key],
   )

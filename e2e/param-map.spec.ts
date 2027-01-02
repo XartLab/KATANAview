@@ -93,6 +93,12 @@ test('param-map', async ({ page, rig: _rig }) => {
   await page.getByRole('button', { name: '地图样例', exact: true }).click()
   await expect(editor).toContainText('s = ta.ema(close, 10)')
 
+  // 写回以后自己又改回去：地图跟着代码走，不停在刚才那组。
+  await editor.fill(SCRIPT)
+  await bar.getByRole('button', { name: '更新图表' }).click()
+  await expect(second).toHaveAttribute('aria-valuenow', '8', { timeout: 30_000 })
+  await expect(panel.getByRole('button', { name: '用这组' })).toHaveCount(0)
+
   // 报告那份跑不成：地图不换成另一份。
   await editor.fill(SCRIPT.replace('n = input', 'runtime.error("停")\nn = input'))
   await bar.getByRole('button', { name: '更新图表' }).click()
