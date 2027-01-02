@@ -137,7 +137,8 @@ impl Broker {
 
 impl Order {
     pub(super) fn exit_quantity(&self, trade: &OpenTrade) -> f64 {
-        self.quantity.or_else(|| self.quantity_percent.map(|p| trade.quantity * p / 100.0))
+        self.quantity
+            .or_else(|| self.quantity_percent.map(|p| trade.initial_quantity * p / 100.0))
             .unwrap_or(trade.quantity)
     }
 }

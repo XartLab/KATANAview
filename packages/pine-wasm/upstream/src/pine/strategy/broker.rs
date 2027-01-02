@@ -1828,6 +1828,33 @@ mod tests {
     }
 
     #[test]
+    fn exit_qty_percent_scales_against_initial_entry_quantity() {
+        let mut broker = Broker::new(settings());
+        broker.place(order(OrderKind::Entry, "L", true, Some(10.0)));
+        step(&mut broker, bar(100.0, 100.0, 100.0, 100.0), 0);
+
+        // 50% + 25% + 25% of initial 10 contracts = 5 + 2.5 + 2.5 = 10 (flat).
+        for (id, pct, lim) in [("TP1", 50.0, 105.0), ("TP2", 25.0, 110.0), ("TP3", 25.0, 115.0)] {
+            let mut ex = order(OrderKind::Exit, id, false, None);
+            ex.from_entry = Some("L".to_owned());
+            ex.quantity_percent = Some(pct);
+            ex.limit = Some(lim);
+            broker.place(ex);
+        }
+
+        step(&mut broker, bar(100.0, 106.0, 100.0, 105.0), 1);
+        assert_eq!(broker.position_size(), 5.0);
+        step(&mut broker, bar(105.0, 111.0, 105.0, 110.0), 2);
+        assert_eq!(broker.position_size(), 2.5);
+        step(&mut broker, bar(110.0, 116.0, 110.0, 115.0), 3);
+        assert_eq!(broker.position_size(), 0.0);
+        assert_eq!(broker.closed_trades.len(), 3);
+        assert_eq!(broker.closed_trades[0].quantity, 5.0);
+        assert_eq!(broker.closed_trades[1].quantity, 2.5);
+        assert_eq!(broker.closed_trades[2].quantity, 2.5);
+    }
+
+    #[test]
     fn max_drawdown_stops_the_strategy_for_good() {
         let mut broker = Broker::new(settings());
         broker.risk.max_drawdown = Some(RiskLimit::Cash(50.0));
