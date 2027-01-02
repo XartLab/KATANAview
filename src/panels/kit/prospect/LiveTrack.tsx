@@ -6,8 +6,9 @@ import { short } from './prospect-draw'
 import './prospect.css'
 
 const DAY_MS = 86_400_000
-/** 走了多久，就让右边留出两倍那么长；起步至少看一天。 */
+/** 走了多久，就让右边留出两倍那么长；起步至少看一小时。 */
 const AHEAD = 3
+const SHORTEST = 1 / 24
 const SAMPLES = 24
 
 /** 上线以后：真实走势从启动那一刻往前长，背后是启动时按回测推的范围。 */
@@ -23,7 +24,7 @@ export function LiveTrack({
   const { t } = useLingui()
   const real = track.map(({ time, total }) => [(time - started) / DAY_MS, total] as const)
   const [day, total] = real.at(-1) ?? [0, 0]
-  const ahead = Math.max(1, day * AHEAD, 0)
+  const ahead = Math.max(SHORTEST, day * AHEAD)
   const behind = expect ? ahead / 3 : 0
   const past = (expect?.past ?? [])
     .filter((point, index, all) => point.day >= -behind || (all[index + 1]?.day ?? 0) >= -behind)

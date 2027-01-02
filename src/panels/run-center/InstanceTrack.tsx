@@ -20,7 +20,8 @@ export function InstanceTrack({ row }: { row: Omit<PaperInstance, 'lastAction'> 
     within: t`在回测推的范围里`,
     over: t`比回测推的最好 5% 还好`,
   }
-  const standing = expect ? standingOf(expect, day, total) : null
+  // 不满一天，几笔成交就能冲出范围，先不比。
+  const standing = expect && day >= 1 ? standingOf(expect, day, total) : null
   const today = Number(row.today ?? 0)
   const used = Math.min(1, Math.max(0, -today / row.dailyLoss))
   const tone = pnlTone(String(total))

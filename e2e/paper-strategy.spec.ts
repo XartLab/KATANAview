@@ -103,7 +103,7 @@ if bar_index % 20 == 10
     await page.screenshot({ path: test.info().outputPath('tight.png') })
     await dialog.getByRole('button', { name: '确认启动' }).click()
     const instances = page.getByRole('region', { name: '模拟户策略' })
-    await expect(instances.locator('[data-standing="within"]')).toContainText('来回做', { timeout: 20_000 })
+    await expect(instances.locator('.kc-ins-track')).toContainText('来回做', { timeout: 20_000 })
     await expect(instances.getByRole('img', { name: /^上线以来/ })).toBeVisible()
     await expect(instances.getByRole('meter', { name: '今天的亏损上限用了多少' })).toBeVisible()
     expect(errors).toEqual([])
