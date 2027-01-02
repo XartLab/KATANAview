@@ -1,19 +1,13 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* 「复盘」页：宽的时候地形和每一笔并排，拖点时两边一起看；窄了上下放。 */
+/* 「复盘」页：每一笔，参数地图里拖点时跟着换。 */
 .kc-recap {
   display: grid;
   gap: 16px;
   flex: none;
   padding: 8px 4px;
 }
-.kc-recap-field,
-.kc-terrain {
+.kc-recap-field {
   height: clamp(300px, calc(100cqh - 84px), 680px);
-}
-@container (min-width: 880px) {
-  .kc-recap[data-terrain] {
-    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
-  }
 }
 .kc-recap-field {
   display: grid;

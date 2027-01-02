@@ -5057,6 +5057,11 @@ msgstr "KATANA 研究 · A2UI"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.paramMap.reference"
+msgstr "KATANA 研究 · MT5 三维优化图"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.screener.reference"
 msgstr "KATANA 研究 · TradingView 加密筛选器"
 
@@ -11852,6 +11857,11 @@ msgstr "参数「{key}」要是数字"
 #: src/analysis/tools.ts
 msgid "参数「{key}」要是文字"
 msgstr "参数「{key}」要是文字"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.paramMap.title"
+msgstr "参数地图"
 
 #: src/analysis/pine/diagnostics.ts
 msgid "参数数量不对，请按 {sig} 检查传入参数"

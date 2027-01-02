@@ -1,12 +1,8 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* 白模、墨点、标记三个色取自 style-assets 的 endfield 调色板。 */
-.kc-terrain,
+/* 标记色取自 style-assets 的 endfield 调色板。 */
 .cm-editor {
-  --terrain-clay: #e6e6e1;
-  --terrain-ink: #161518;
   --terrain-mark: #dcf23a;
 }
-:root[data-theme='paper'] .kc-terrain,
 :root[data-theme='paper'] .cm-editor {
   --terrain-mark: #6f8a00;
 }
