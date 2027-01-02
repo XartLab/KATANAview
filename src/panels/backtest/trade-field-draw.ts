@@ -26,6 +26,8 @@ export type Target = {
   /** 按名次累计：现在的和原来的。 */
   curve: Float64Array
   ghost: Float64Array
+  /** 没扣手续费的累计：跟 curve 之间那一块就是手续费。 */
+  gross: Float64Array
   scale: Scale
   selection: readonly [number, number] | null
   /** 有没有拖止损止盈。 */
@@ -39,6 +41,7 @@ export type Live = {
   high: Float64Array
   light: Float64Array
   curve: Float64Array
+  gross: Float64Array
   top: number
   bottom: number
 }
@@ -69,8 +72,28 @@ export const yOf = (box: Box, scale: Scale, value: number) => {
   return top + placeOf(scale, value) * (bottom - top)
 }
 
-export function startLive(target: Target): Live {
+/** 换了一组参数，笔数不一样：从原来那张图同样的位置变过去。 */
+export function startLive(target: Target, from: Live | null = null): Live {
   const count = target.rank.length
+  const old = from?.curve.length ?? 0
+  if (from && old > 0) {
+    const order = new Int32Array(old)
+    from.rank.forEach((rank, index) => (order[Math.min(old - 1, Math.max(0, Math.round(rank)))] = index))
+    const spot = (rank: number) => Math.min(old - 1, Math.floor((rank / count) * old))
+    const byTrade = (list: Float64Array) => Float64Array.from(target.rank, (rank) => list[order[spot(rank)]!]!)
+    const byRank = (list: Float64Array) => Float64Array.from({ length: count }, (_, rank) => list[spot(rank)]!)
+    return {
+      rank: target.rank.slice(),
+      end: byTrade(from.end),
+      low: byTrade(from.low),
+      high: byTrade(from.high),
+      light: byTrade(from.light),
+      curve: byRank(from.curve),
+      gross: byRank(from.gross),
+      top: from.top,
+      bottom: from.bottom,
+    }
+  }
   return {
     rank: target.rank.slice(),
     end: new Float64Array(count),
@@ -78,6 +101,7 @@ export function startLive(target: Target): Live {
     high: new Float64Array(count),
     light: new Float64Array(count).fill(1),
     curve: new Float64Array(count),
+    gross: new Float64Array(count),
     top: 0,
     bottom: 0,
   }
@@ -101,7 +125,7 @@ export function stepLive(live: Live, target: Target, reveal: number, dt: number)
   let most = 0
   let least = 0
   for (let index = 0; index < count; index++) {
-    most = Math.max(most, target.curve[index]!, target.ghost[index]!)
+    most = Math.max(most, target.curve[index]!, target.ghost[index]!, target.gross[index]!)
     least = Math.min(least, target.curve[index]!, target.ghost[index]!)
   }
   const near = Math.max(1e-6, (most - least) * 0.0005)
@@ -115,6 +139,7 @@ export function stepLive(live: Live, target: Target, reveal: number, dt: number)
     ease(live.high, index, shown ? target.high[index]! : 0, 1e-4)
     ease(live.light, index, shown ? (inside ? 1 : 0.14) : 0, 0.01)
     ease(live.curve, index, target.curve[index]!, near)
+    ease(live.gross, index, target.gross[index]!, near)
   }
   const pair = new Float64Array([live.top, live.bottom])
   if (live.top === live.bottom) pair.set([most, least])
@@ -139,6 +164,8 @@ export type Frame = {
   reveal: number
   hover: number | null
   feeText: string
+  /** 一共付了多少手续费，写在削掉的那一块旁边。 */
+  feeTotal: string
   /** 正在用的止损止盈线，旁边不写刻度。 */
   rules: readonly number[]
 }
@@ -206,7 +233,7 @@ export function drawField(ctx: CanvasRenderingContext2D, frame: Frame) {
   }
 }
 
-function drawCurve(ctx: CanvasRenderingContext2D, { box, live, target, palette, reveal }: Frame) {
+function drawCurve(ctx: CanvasRenderingContext2D, { box, live, target, palette, reveal, feeTotal }: Frame) {
   const count = target.rank.length
   const plot = plotOf(box)
   const zero = curveY(box, live, 0)
@@ -228,6 +255,24 @@ function drawCurve(ctx: CanvasRenderingContext2D, { box, live, target, palette, 
     ctx.stroke()
     ctx.setLineDash([])
     ctx.globalAlpha = 1
+  }
+  // 毛利到净利之间削掉的一块：手续费。
+  ctx.beginPath()
+  ctx.moveTo(plot.left, zero)
+  for (let rank = 0; rank <= last; rank++) ctx.lineTo(xOf(box, rank, count), curveY(box, live, live.gross[rank]!))
+  for (let rank = last; rank >= 0; rank--) ctx.lineTo(xOf(box, rank, count), curveY(box, live, live.curve[rank]!))
+  ctx.closePath()
+  ctx.fillStyle = palette.fee
+  ctx.globalAlpha = 0.26
+  ctx.fill()
+  ctx.globalAlpha = 1
+  const cutTop = curveY(box, live, live.gross[last]!)
+  const cutBottom = curveY(box, live, live.curve[last]!)
+  if (cutBottom - cutTop > 14) {
+    ctx.font = palette.font
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(feeTotal, plot.right + 8, (cutTop + cutBottom) / 2)
   }
   const color = live.curve[last]! >= 0 ? palette.up : palette.down
   trace(live.curve, last)

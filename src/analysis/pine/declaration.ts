@@ -7,7 +7,7 @@
 type Range = { start: number; end: number }
 
 /** 按引擎的词法跳过注释，把引号到配对引号视为一个词元。偏移保留原始 UTF-16 单位。 */
-function* tokens(source: string, { start, end }: Range): Generator<Range & { text: string }> {
+export function* tokens(source: string, { start, end }: Range): Generator<Range & { text: string }> {
   let at = start
   while (at < end) {
     const from = at

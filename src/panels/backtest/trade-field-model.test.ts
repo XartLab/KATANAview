@@ -2,7 +2,18 @@
 import { exitTrial } from '@katanaview/market/backtest-exit-trial'
 import { describe, expect, it } from 'vite-plus/test'
 import type { BacktestTrade } from '../../connections/sources/research'
-import { endOf, marksOf, orderOf, placeOf, readingOf, scaleOf, snapRule, ticksOf, valueAt } from './trade-field-model'
+import {
+  eatenByFee,
+  endOf,
+  marksOf,
+  orderOf,
+  placeOf,
+  readingOf,
+  scaleOf,
+  snapRule,
+  ticksOf,
+  valueAt,
+} from './trade-field-model'
 
 const trade = (id: number, pnl: number, more: Partial<BacktestTrade> = {}): BacktestTrade => ({
   id,
@@ -27,19 +38,14 @@ const off = { unit: 'percent', value: null } as const
 const rowsOf = (trades: BacktestTrade[]) => exitTrial(trades, { open: [], high: [], low: [] }, off, off).rows
 
 describe('复盘图的计算', () => {
-  it('赚到价差却不够手续费的单独数，结论说是手续费吃掉的', () => {
+  it('赚到价差却不够手续费的认得出来，毛利和净利分开算', () => {
     const trades = [trade(0, -0.5), trade(1, 0.2), trade(2, -0.4)]
     const rows = rowsOf(trades)
     const reading = readingOf(marksOf(trades, rows), rows)
-    expect(reading).toMatchObject({ count: 3, commission: 3, eaten: 2, verdict: 'feeAte' })
+    expect(reading).toMatchObject({ count: 3, commission: 3 })
+    expect(marksOf(trades, rows).map((mark, index) => eatenByFee(mark, rows[index]!.test))).toEqual([true, false, true])
     expect(reading.gross).toBeCloseTo(2.3)
     expect(reading.net).toBeCloseTo(-0.7)
-  })
-
-  it('不算手续费也亏的，不怪手续费', () => {
-    const trades = [trade(0, -5)]
-    const rows = rowsOf(trades)
-    expect(readingOf(marksOf(trades, rows), rows).verdict).toBe('noEdge')
   })
 
   it('一次进场分几次平，合成一根，手续费和金额加起来', () => {

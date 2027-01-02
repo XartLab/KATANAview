@@ -74,7 +74,7 @@ import { CostBreakdown } from './CostBreakdown'
 import { CostHead } from './CostHead'
 import { FoldTag, type FoldId } from './FoldTag'
 import { OptimizeView } from './OptimizeView'
-import { TradeField } from './TradeField'
+import { Recap } from './Recap'
 import { TradingHours } from './TradingHours'
 import { ExitTrialView } from './ExitTrialView'
 import { LuckView, MonthlyReturnsView } from './LuckView'
@@ -837,9 +837,10 @@ function RunView({
   )
   if (tab === 'field')
     return (
-      <TradeField
+      <Recap
         run={run}
         result={result}
+        detached={detached}
         onTrade={detached ? undefined : (trade) => focusChartTrade(workspaceId, run, trade)}
         onTime={detached || focus?.replay ? undefined : inspectTime}
       />

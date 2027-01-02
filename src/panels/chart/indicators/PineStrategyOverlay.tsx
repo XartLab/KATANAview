@@ -138,6 +138,7 @@ export function PineStrategyOverlay({
                 },
               }
             : {}),
+          pineScript: { ...reply.script, schema: reply.schema },
           title,
           initialCapital: strategy.initial_capital,
           signals,

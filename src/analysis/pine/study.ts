@@ -63,7 +63,8 @@ const barsKey = (bars: readonly Bar[]) => {
     : '0'
 }
 
-function pack(bars: readonly Bar[]): Float64Array {
+/** 每根六个数，引擎和铺参数的 Worker 都吃这个。 */
+export function packBars(bars: readonly Bar[]): Float64Array {
   const out = new Float64Array(bars.length * 6)
   bars.forEach((bar, index) => out.set([bar.time, bar.open, bar.high, bar.low, bar.close, bar.volume], index * 6))
   return out
@@ -145,7 +146,7 @@ function start(
     (series) =>
       runPine({
         source,
-        bars: pack(bars),
+        bars: packBars(bars),
         intervalMs: barInterval(bars),
         // 品种代码与周期这里拿不到（指标只拿到 K 线）：syminfo.ticker 是空的。
         ticker: '',
@@ -214,12 +215,22 @@ const entryFor = (scope: string, source: string, values: Record<string, number |
   return entry
 }
 
+/** 跑一遍要的脚本那一半：成本已经换进源码。 */
+export type PineScriptRun = {
+  source: string
+  inputs: Record<string, number | boolean | string>
+  tick: number
+  intervalMs: number
+}
+
 export type PineBacktest =
   | {
       ok: true
       title: string
       strategy: PineStrategy
-      script: { source: string; inputs: Record<string, number | boolean | string>; tick: number; intervalMs: number }
+      script: PineScriptRun
+      /** 脚本声明的参数表。 */
+      schema: PineInput[]
     }
   | { ok: false; error: string }
 
@@ -245,7 +256,7 @@ export async function backtestPine(
       (series) =>
         runPine({
           ...settings,
-          bars: pack(bars),
+          bars: packBars(bars),
           ticker: '',
           inputs,
           series,
@@ -267,7 +278,7 @@ export async function backtestPine(
   if (!done.ok) return done
   const { strategy, declaration } = done.result
   return strategy
-    ? { ok: true, title: declaration.title, strategy, script: done.script }
+    ? { ok: true, title: declaration.title, strategy, script: done.script, schema: done.result.inputs }
     : { ok: false, error: t`脚本没有交回回测结果` }
 }
 
@@ -327,7 +338,7 @@ export function pineStudy(source: string, market?: PineMarket): StudyDef {
 
 const scriptRequest = (source: string, ticker: string, bars: readonly Bar[]) => ({
   source,
-  bars: pack(bars),
+  bars: packBars(bars),
   intervalMs: barInterval(bars),
   ticker,
   tick: guessTick(bars, 0),
@@ -367,4 +378,10 @@ export async function profilePine(
   return result.profile
     ? { ok: true, profile: result.profile, unfed: result.requests.length > 0 }
     : { ok: false, error: t`引擎没有交回性能数据` }
+}
+
+/** 同一段行情换一份脚本或参数再跑（拖参数时看的那一份）；脚本里的成本已经换好，不取别的品种。 */
+export async function rerunPine(script: PineScriptRun, bars: readonly Bar[]): Promise<PineStrategy | null> {
+  const outcome = await runPine({ ...script, bars: packBars(bars), ticker: '' })
+  return outcome.ok && outcome.result.ok ? (outcome.result.strategy ?? null) : null
 }

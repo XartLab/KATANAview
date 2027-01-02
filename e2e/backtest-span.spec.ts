@@ -23,6 +23,7 @@ test('backtest-span', async ({ page }) => {
   const details = report.getByRole('region', { name: '运行详情' })
   const span = details.getByTestId('backtest-span')
   const equity = report.locator('[data-metric="finalEquity"]')
+  await report.getByRole('button', { name: '概览', exact: true }).click({ timeout: 60_000 })
   await expect(equity).toBeVisible({ timeout: 60_000 })
   await report.getByRole('button', { name: '运行详情' }).click()
   await expect(span).toContainText(/1 分钟 · 2026-10-05 .* 至 2026-10-08 .* · 4,320 根 · /)

@@ -1,90 +1,62 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* 「复盘」页：左边一个数和一句话，右边一整张图。 */
+/* 「复盘」页：宽的时候地形和每一笔并排，拖点时两边一起看；窄了上下放。 */
 .kc-recap {
   display: grid;
-  grid-template-columns: 208px minmax(0, 1fr);
   gap: 16px;
   flex: none;
-  height: clamp(300px, calc(100cqh - 84px), 680px);
   padding: 8px 4px;
 }
-.kc-recap-story {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-height: 0;
-  overflow: hidden auto;
-  scrollbar-width: none;
+.kc-recap-field,
+.kc-terrain {
+  height: clamp(300px, calc(100cqh - 84px), 680px);
 }
-.kc-recap-net {
+@container (min-width: 880px) {
+  .kc-recap[data-terrain] {
+    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+  }
+}
+.kc-recap-field {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+.kc-recap-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding-left: 12px;
+}
+.kc-recap-head strong {
   font-family: var(--font-sans);
-  font-size: var(--text-display-size);
+  font-size: var(--text-title-size);
   font-weight: 600;
-  line-height: 1.1;
   font-variant-numeric: tabular-nums;
+}
+.kc-recap-head dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  margin: 0;
+  font: var(--text-caption) var(--font-sans);
+  color: var(--ink-300);
+}
+.kc-recap-head dd {
+  margin: 0 8px 0 0;
+  color: var(--ink-100);
+  font-variant-numeric: tabular-nums;
+}
+.kc-recap-head > span {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
 }
 .kc-recap [data-pnl='up'] {
   color: var(--pnl-up);
 }
 .kc-recap [data-pnl='down'] {
   color: var(--pnl-down);
-}
-.kc-recap-verdict {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: var(--text-body-size);
-  line-height: 1.5;
-  color: var(--ink-100);
-  text-wrap: pretty;
-}
-.kc-recap-money {
-  display: grid;
-  gap: 8px;
-}
-.kc-recap-money > div {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 4px 8px;
-  font: var(--text-caption) var(--font-sans);
-  color: var(--ink-300);
-}
-.kc-recap-money b {
-  font-weight: 500;
-  color: var(--ink-100);
-  font-variant-numeric: tabular-nums;
-}
-.kc-recap-money i {
-  grid-column: 1 / -1;
-  height: 4px;
-  background: var(--pnl-up);
-  transform-origin: left;
-  transition: transform var(--dur-snappy) var(--ease-snappy);
-}
-.kc-recap-money i[data-tone='down'] {
-  background: var(--pnl-down);
-}
-.kc-recap-money i[data-tone='fee'] {
-  background: var(--signal-amber);
-}
-.kc-recap-facts {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 4px 8px;
-  margin: 0;
-  font: var(--text-caption) var(--font-sans);
-  color: var(--ink-300);
-}
-.kc-recap-facts dd {
-  margin: 0;
-  color: var(--ink-100);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.kc-recap-tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: auto;
 }
 .kc-recap-stage {
   position: relative;

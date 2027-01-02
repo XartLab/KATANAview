@@ -1,0 +1,154 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 参数地形：画布铺满，字和标记都钉在地形上。 */
+.kc-terrain {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+.kc-terrain[data-holding] {
+  cursor: grabbing;
+}
+.kc-terrain:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.kc-terrain canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.kc-terrain-verdict {
+  position: absolute;
+  top: 0;
+  left: 12px;
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-title-size);
+  line-height: 1.4;
+  color: var(--ink-100);
+  pointer-events: none;
+}
+.kc-terrain-verdict span {
+  color: var(--ink-300);
+  font-variant-numeric: tabular-nums;
+}
+.kc-terrain-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+  will-change: transform;
+}
+.kc-terrain-pin button {
+  pointer-events: auto;
+}
+.kc-terrain-pin small {
+  font: var(--text-caption) var(--font-sans);
+  color: var(--ink-300);
+  font-variant-numeric: tabular-nums;
+}
+.kc-terrain-ball {
+  display: block;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 2px solid var(--bg-000);
+  border-radius: 50%;
+  background: var(--ink-100);
+  box-shadow: 0 0 0 1px var(--ink-100);
+  transition: scale var(--dur-snappy) var(--ease-snappy);
+}
+.kc-terrain[data-holding] .kc-terrain-ball {
+  scale: 1.35;
+}
+/* 字在上，一根细杆落到点上。 */
+.kc-terrain-label {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  height: 84px;
+  font: var(--text-caption) var(--font-sans);
+  color: var(--ink-100);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  text-shadow:
+    0 0 2px var(--bg-000),
+    0 0 4px var(--bg-000),
+    0 0 12px var(--bg-000);
+}
+.kc-terrain-label strong {
+  font-size: var(--text-display-size);
+  font-weight: 600;
+  line-height: 1.1;
+}
+.kc-terrain-label::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: calc(50% + var(--lean, 0px));
+  width: 1px;
+  height: 32px;
+  background: var(--ink-100);
+  z-index: -1;
+}
+.kc-terrain-label button {
+  position: absolute;
+  top: 20px;
+  left: calc(100% + 8px);
+  text-shadow: none;
+}
+.kc-terrain [data-pnl='up'] {
+  color: var(--pnl-up);
+}
+.kc-terrain [data-pnl='down'] {
+  color: var(--pnl-down);
+}
+.kc-terrain-pin .kc-terrain-flag,
+.kc-terrain-pin .kc-terrain-home {
+  display: block;
+  height: auto;
+  min-width: 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: var(--text-caption) var(--font-sans);
+  color: var(--ink-100);
+  text-shadow:
+    0 0 2px var(--bg-000),
+    0 0 4px var(--bg-000),
+    0 0 12px var(--bg-000);
+  cursor: pointer;
+}
+.kc-terrain-pin .kc-terrain-flag {
+  height: 44px;
+  text-align: left;
+  border-left: 1px solid var(--ink-100);
+  translate: 50% 0;
+  display: flex;
+  align-items: flex-start;
+}
+.kc-terrain-flag:hover,
+.kc-terrain-home:hover {
+  text-decoration: underline;
+}
+.kc-terrain-home::before {
+  content: '';
+  display: block;
+  width: 8px;
+  height: 8px;
+  margin: 0 auto 4px;
+  border: 1.5px solid var(--ink-100);
+  border-radius: 50%;
+}

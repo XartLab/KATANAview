@@ -26,6 +26,7 @@ export function useTradeStage(
   target: Target,
   hover: number | null,
   feeText: string,
+  feeTotal: string,
   rules: readonly number[],
   onStep: (rank: number, total: number, replaying: boolean) => void,
 ) {
@@ -34,7 +35,7 @@ export function useTradeStage(
   const live = useRef<Live | null>(null)
   const clock = useRef({ reveal: 0, length: ENTER_MS, last: 0, replay: false })
   const cancel = useRef<(() => void) | null>(null)
-  const latest = useRef({ target, hover, box, feeText, rules, onStep })
+  const latest = useRef({ target, hover, box, feeText, feeTotal, rules, onStep })
 
   const kick = useCallback(() => {
     if (cancel.current) return
@@ -43,13 +44,13 @@ export function useTradeStage(
       cancel.current = null
       const element = canvas.current
       const ctx = element?.getContext('2d')
-      const { target, hover, box, feeText, rules, onStep } = latest.current
+      const { target, hover, box, feeText, feeTotal, rules, onStep } = latest.current
       if (!element || !ctx || !box.width) return
       const time = clock.current
       const dt = time.last ? Math.min(64, now - time.last) : 16
       time.last = now
       time.reveal = Math.min(1, time.reveal + dt / time.length)
-      if (live.current?.rank.length !== target.rank.length) live.current = startLive(target)
+      if (live.current?.rank.length !== target.rank.length) live.current = startLive(target, live.current)
       const moving = stepLive(live.current, target, time.reveal, dt)
       const scale = element.width / box.width
       ctx.setTransform(scale, 0, 0, scale, 0, 0)
@@ -61,6 +62,7 @@ export function useTradeStage(
         reveal: time.reveal,
         hover,
         feeText,
+        feeTotal,
         rules,
       })
       const count = target.rank.length
@@ -76,9 +78,9 @@ export function useTradeStage(
   }, [canvas])
 
   useLayoutEffect(() => {
-    latest.current = { target, hover, box, feeText, rules, onStep }
+    latest.current = { target, hover, box, feeText, feeTotal, rules, onStep }
     kick()
-  }, [target, hover, box, feeText, rules, onStep, kick])
+  }, [target, hover, box, feeText, feeTotal, rules, onStep, kick])
 
   useEffect(() => {
     const element = canvas.current

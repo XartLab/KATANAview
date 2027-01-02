@@ -126,8 +126,6 @@ export function orderOf(rows: readonly TrialRow[], order: Order): number[] {
   return order === 'time' ? ranks : ranks.sort((a, b) => rows[a]!.test - rows[b]!.test || a - b)
 }
 
-export type Verdict = 'feeAte' | 'noEdge' | 'fewWins' | 'pays' | 'flat'
-
 export type Reading = {
   count: number
   net: number
@@ -137,34 +135,13 @@ export type Reading = {
   winRate: number | null
   profitFactor: number | null
   maxDrawdown: number
-  /** 方向对了却不够付手续费的笔数。 */
-  eaten: number
-  /** 赚得最多的五笔一共多少。 */
-  best: number
-  verdict: Verdict
 }
 
-/** 一段交易的读数，和左边那句话。 */
+/** 一段交易的读数。 */
 export function readingOf(marks: readonly Mark[], rows: readonly TrialRow[]): Reading {
   const { test, actual } = trialSummary(rows)
   const commission = marks.reduce((sum, mark) => sum + mark.commission, 0)
   const gross = test.net + commission
-  const best = rows
-    .map((row) => row.test)
-    .filter((value) => value > 0)
-    .sort((a, b) => b - a)
-    .slice(0, 5)
-    .reduce((sum, value) => sum + value, 0)
-  const verdict: Verdict =
-    test.net < 0
-      ? gross > 0
-        ? 'feeAte'
-        : 'noEdge'
-      : test.net === 0
-        ? 'flat'
-        : best >= test.net && rows.length > 10
-          ? 'fewWins'
-          : 'pays'
   return {
     count: rows.length,
     net: test.net,
@@ -174,8 +151,5 @@ export function readingOf(marks: readonly Mark[], rows: readonly TrialRow[]): Re
     winRate: test.winRate,
     profitFactor: test.profitFactor,
     maxDrawdown: test.maxDrawdown,
-    eaten: marks.filter((mark, index) => eatenByFee(mark, rows[index]!.test)).length,
-    best,
-    verdict,
   }
 }

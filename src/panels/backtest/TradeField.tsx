@@ -11,7 +11,7 @@ import { Segmented } from '../../ui/Segmented'
 import { money, percent, ratio, signed } from '../kit/number-text'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import { rankAt, type Target } from './trade-field-draw'
-import { eatenByFee, endOf, marksOf, orderOf, readingOf, scaleOf, type Order, type Reading } from './trade-field-model'
+import { eatenByFee, endOf, marksOf, orderOf, readingOf, scaleOf, type Order } from './trade-field-model'
 import { TradeFieldRule } from './TradeFieldRule'
 import { trialBars } from './trial-model'
 import { useTradeStage } from './use-trade-stage'
@@ -38,7 +38,7 @@ export function TradeField({
   const net = useRef<HTMLElement>(null)
   const [rule, setRule] = useState({ stop: 0, target: 0 })
   const [order, setOrder] = useState<Order>('time')
-  const [selection, setSelection] = useState<readonly [number, number] | null>(null)
+  const [range, setSelection] = useState<readonly [number, number] | null>(null)
   const [hover, setHover] = useState<number | null>(null)
   const press = useRef<{ rank: number; moved: boolean } | null>(null)
   const sent = useRef(0)
@@ -62,6 +62,7 @@ export function TradeField({
   const marks = useMemo(() => marksOf(result.trades, base), [result.trades, base])
   const scale = useMemo(() => scaleOf(marks, base), [marks, base])
   const trying = bars !== null && (rule.stop > 0 || rule.target > 0)
+  const selection = range && range[1] < marks.length ? range : null
   const rows = useMemo(() => (trying ? trial(rule.stop, rule.target) : base), [trying, trial, rule, base])
   const ranks = useMemo(() => orderOf(rows, order), [rows, order])
   const target = useMemo((): Target => {
@@ -75,17 +76,20 @@ export function TradeField({
       cut: new Uint8Array(count),
       curve: new Float64Array(count),
       ghost: new Float64Array(count),
+      gross: new Float64Array(count),
       scale,
       selection,
       trying,
     }
     let total = 0
     let before = 0
+    let paid = 0
     ranks.forEach((index, rank) => {
       const row = rows[index]!
       const mark = marks[index]!
       total += row.test
       before += row.actual
+      paid += mark.commission
       next.rank[index] = rank
       next.end[index] = endOf(mark, row.test)
       next.low[index] = row.outcome === 'stop' ? Math.max(mark.low, -rule.stop) : mark.low
@@ -94,6 +98,7 @@ export function TradeField({
       next.cut[index] = row.outcome === 'kept' ? 0 : 1
       next.curve[rank] = total
       next.ghost[rank] = before
+      next.gross[rank] = total + paid
     })
     return next
   }, [rows, ranks, marks, scale, selection, trying, rule])
@@ -122,7 +127,8 @@ export function TradeField({
   )
   const rules = useMemo(() => [rule.target, -rule.stop].filter((value) => value !== 0), [rule])
   const feeText = t`手续费 ${scale.fee.toFixed(2)}%`
-  const { box, replay, replaying } = useTradeStage(canvas, target, hover, feeText, rules, onStep)
+  const feeTotal = t`手续费 ${money(marks.reduce((sum, mark) => sum + mark.commission, 0))}`
+  const { box, replay, replaying } = useTradeStage(canvas, target, hover, feeText, feeTotal, rules, onStep)
   if (rows.length === 0) return <p className="kc-backtest-note">{t`还没有已平仓的交易。`}</p>
 
   const rankOf = (event: PointerEvent<HTMLElement>) =>
@@ -131,29 +137,25 @@ export function TradeField({
     setHover(rank)
     onTime?.(rank === null ? null : (marks[ranks[rank]!]?.trade.entryTime ?? null))
   }
-  const at = hover === null ? null : ranks[hover]
+  const at = hover === null ? null : (ranks[hover] ?? null)
   const pointed = at == null ? null : { mark: marks[at]!, row: rows[at]! }
   return (
-    <div className="kc-recap" data-trying={trying || undefined}>
-      <div className="kc-recap-story">
-        <strong className="kc-recap-net" ref={net} data-field="net">
+    <div className="kc-recap-field" data-trying={trying || undefined}>
+      <div className="kc-recap-head">
+        <strong ref={net} data-field="net">
           {signed(reading.net)}
         </strong>
-        <p className="kc-recap-verdict" data-field="verdict">
-          <Verdict reading={reading} />
-        </p>
-        <MoneyBars reading={reading} />
-        <dl className="kc-recap-facts">
+        <dl>
+          <dt>{selection ? t`选中` : t`进场`}</dt>
+          <dd>{reading.count}</dd>
           <dt title={t`分几次平掉的，算一次进场`}>{t`胜率（按进场）`}</dt>
           <dd>{percent(reading.winRate)}</dd>
           <dt>{t`盈亏比`}</dt>
           <dd>{ratio(reading.profitFactor)}</dd>
           <dt>{t`最大回撤`}</dt>
           <dd>{money(reading.maxDrawdown)}</dd>
-          <dt>{selection ? t`选中` : t`进场次数`}</dt>
-          <dd>{reading.count}</dd>
         </dl>
-        <div className="kc-recap-tools">
+        <span>
           <Button size="sm" onClick={replay}>
             {replaying ? <SkipForward size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
             {replaying ? t`直接看结果` : t`从头放一遍`}
@@ -171,7 +173,7 @@ export function TradeField({
               ['pnl', t`按盈亏`],
             ]}
           />
-        </div>
+        </span>
       </div>
       <div
         className="kc-recap-stage"
@@ -233,38 +235,6 @@ export function TradeField({
           ) : null}
         </p>
       </div>
-    </div>
-  )
-}
-
-function Verdict({ reading }: { reading: Reading }) {
-  const { t } = useLingui()
-  const { verdict, eaten, best } = reading
-  if (verdict === 'feeAte')
-    return eaten > 0
-      ? t`方向是赚的，被手续费吃光。${eaten} 笔赚到了价差，不够付手续费。`
-      : t`方向是赚的，被手续费吃光。`
-  if (verdict === 'noEdge') return t`不算手续费也是亏的。`
-  if (verdict === 'fewWins') return t`全靠最大的 5 笔，它们一共赚 ${money(best)}。`
-  if (verdict === 'pays') return t`付完手续费还赚，不靠少数几笔。`
-  return t`不赚不亏。`
-}
-
-/** 钱去哪了：上面一条是价差赚的或亏的，下面一条是手续费，同一把尺。 */
-function MoneyBars({ reading }: { reading: Reading }) {
-  const { t } = useLingui()
-  const most = Math.max(Math.abs(reading.gross), reading.commission, 1e-9)
-  const bar = (id: string, name: string, value: number, tone: string) => (
-    <div key={id} data-money={id}>
-      <span>{name}</span>
-      <b>{signed(value)}</b>
-      <i data-tone={tone} style={{ transform: `scaleX(${Math.abs(value) / most})` }} />
-    </div>
-  )
-  return (
-    <div className="kc-recap-money" role="group" aria-label={t`钱去哪了`}>
-      {bar('gross', t`买卖价差`, reading.gross, reading.gross >= 0 ? 'up' : 'down')}
-      {bar('fee', t`手续费`, -reading.commission, 'fee')}
     </div>
   )
 }
