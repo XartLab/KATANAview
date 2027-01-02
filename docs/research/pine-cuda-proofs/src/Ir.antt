@@ -1,0 +1,266 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- P1: Flat IR single-step operational semantics.
+-- Maps to packages/pine-wasm/upstream/src/pine/runtime/{operators.rs,session/expressions.rs,session/statements.rs}
+-- and packages/pine-engine/src/ir.rs (step_op, exec_bar).
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌<◌, ◌≤◌
+from native.Bool use eqb as eqb_nat
+from native.Int use
+    computes, eqb as eqb_z, leb as leb_z, ltb as ltb_z, ℤ, 𝟘, 𝟙, ◌*◌ as ◌*ᵢ◌, ◌+◌ as ◌+ᵢ◌,
+    ◌-◌ as ◌-ᵢ◌, ◌/◌ as ◌/ᵢ◌
+from std.Bool use Bool, cond, false, true
+from std.List use List, [], ◌∷◌
+from std.Option use Option, none, some
+from std.Path use refl, ◌≡◌
+
+-- Scalar register value: either Pine `na` or a scaled integer value.
+-- (IEEE-754 f64 rounding is an explicit trust boundary verified by the Praxis CPU arbiter.)
+pub data Val : Type 0 where
+  vna : Val
+  vnum : ℤ → Val
+
+-- Pine truthiness (expressions.rs:Self::truth): `na` and `0` are false; non-zero numbers are true.
+unfoldable pub truth : Val → Bool
+truth vna = false
+truth (vnum x) = cond (eqb_z x 𝟘) false true
+
+-- Binary arithmetic matching operators.rs:52-92 (NA propagates; div by 0 yields NA).
+unfoldable pub val_add : Val → Val → Val
+val_add (vnum a) (vnum b) = vnum (a +ᵢ b)
+val_add _ _ = vna
+
+unfoldable pub val_sub : Val → Val → Val
+val_sub (vnum a) (vnum b) = vnum (a -ᵢ b)
+val_sub _ _ = vna
+
+unfoldable pub val_mul : Val → Val → Val
+val_mul (vnum a) (vnum b) = vnum (a *ᵢ b)
+val_mul _ _ = vna
+
+unfoldable pub val_div : Val → Val → Val
+val_div (vnum a) (vnum b) = cond (eqb_z b 𝟘) vna (vnum (a /ᵢ b))
+val_div _ _ = vna
+
+-- Comparison matching operators.rs:94-114 (any NA operand returns false = vnum 0).
+unfoldable pub val_lt : Val → Val → Val
+val_lt (vnum a) (vnum b) = vnum (cond (ltb_z a b) 𝟙 𝟘)
+val_lt _ _ = vnum 𝟘
+
+unfoldable pub val_le : Val → Val → Val
+val_le (vnum a) (vnum b) = vnum (cond (leb_z a b) 𝟙 𝟘)
+val_le _ _ = vnum 𝟘
+
+unfoldable pub val_eq : Val → Val → Val
+val_eq (vnum a) (vnum b) = vnum (cond (eqb_z a b) 𝟙 𝟘)
+val_eq _ _ = vnum 𝟘
+
+unfoldable pub val_not : Val → Val
+val_not v = vnum (cond (truth v) 𝟘 𝟙)
+
+unfoldable pub val_nz : Val → Val → Val
+val_nz vna repl = repl
+val_nz (vnum x) _ = vnum x
+
+-- Bar OHLCV record (scaled integer prices for exact algebraic proofs).
+pub record Bar : Type 0 where
+  pub open_p : ℤ
+  pub high_p : ℤ
+  pub low_p : ℤ
+  pub close_p : ℤ
+  pub vol : ℤ
+
+pub data MarketField : Type 0 where
+  f_open : MarketField
+  f_high : MarketField
+  f_low : MarketField
+  f_close : MarketField
+  f_vol : MarketField
+
+unfoldable pub read_market : MarketField → Bar → Val
+read_market f_open b = vnum b.open_p
+read_market f_high b = vnum b.high_p
+read_market f_low b = vnum b.low_p
+read_market f_close b = vnum b.close_p
+read_market f_vol b = vnum b.vol
+
+-- Core Flat IR instruction set (subset covering scalar ops, control flow, vars, and market reads).
+pub data Op : Type 0 where
+  op_const : ℕ → Val → Op
+  op_input : ℕ → ℕ → Op
+  op_market : ℕ → MarketField → Op
+  op_add : ℕ → ℕ → ℕ → Op
+  op_sub : ℕ → ℕ → ℕ → Op
+  op_mul : ℕ → ℕ → ℕ → Op
+  op_div : ℕ → ℕ → ℕ → Op
+  op_lt : ℕ → ℕ → ℕ → Op
+  op_le : ℕ → ℕ → ℕ → Op
+  op_eq : ℕ → ℕ → ℕ → Op
+  op_not : ℕ → ℕ → Op
+  op_nz : ℕ → ℕ → ℕ → Op
+  op_select : ℕ → ℕ → ℕ → ℕ → Op
+  op_load_var : ℕ → ℕ → Op
+  op_store_var : ℕ → ℕ → Op
+  op_jump : ℕ → Op
+  op_jump_if_false : ℕ → ℕ → Op
+
+-- Functional bank update (register file or persistent var bank).
+unfoldable pub upd : (ℕ → Val) → ℕ → Val → ℕ → Val
+upd f idx v k = cond (eqb_nat idx k) v (f k)
+
+pub record IrState : Type 0 where
+  pub pc : ℕ
+  pub regs : ℕ → Val
+  pub vars : ℕ → Val
+
+-- Single-step IR transition (maps to ir::exec::step_op).
+unfoldable pub step_op : Op → Bar → (ℕ → Val) → IrState → IrState
+step_op (op_const dst v) _ _ st = record st { pc = suc st.pc; regs = upd st.regs dst v }
+step_op (op_input dst idx) _ inps st = record st {
+  pc = suc st.pc;
+  regs = upd st.regs dst (inps idx);
+}
+step_op (op_market dst fld) bar _ st = record st {
+  pc = suc st.pc;
+  regs = upd st.regs dst (read_market fld bar);
+}
+step_op (op_add dst a b) _ _ st = record st {
+  pc = suc st.pc;
+  regs = upd st.regs dst (val_add (st.regs a) (st.regs b));
+}
+step_op (op_sub dst a b) _ _ st = record st {
+  pc = suc st.pc;
+  regs = upd st.regs dst (val_sub (st.regs a) (st.regs b));
+}
+step_op (op_mul dst a b) _ _ st = record st {
+  pc = suc st.pc;
+  regs = upd st.regs dst (val_mul (st.regs a) (st.regs b));
+}
+step_op (op_div dst a b) _ _ st = record st {
+  pc = suc st.pc;
+  regs = upd st.regs dst (val_div (st.regs a) (st.regs b));
+}
+step_op (op_lt dst a b) _ _ st = record st {
+  pc = suc st.pc;
+  regs = upd st.regs dst (val_lt (st.regs a) (st.regs b));
+}
+step_op (op_le dst a b) _ _ st = record st {
+  pc = suc st.pc;
+  regs = upd st.regs dst (val_le (st.regs a) (st.regs b));
+}
+step_op (op_eq dst a b) _ _ st = record st {
+  pc = suc st.pc;
+  regs = upd st.regs dst (val_eq (st.regs a) (st.regs b));
+}
+step_op (op_not dst a) _ _ st = record st {
+  pc = suc st.pc;
+  regs = upd st.regs dst (val_not (st.regs a));
+}
+step_op (op_nz dst a b) _ _ st = record st {
+  pc = suc st.pc;
+  regs = upd st.regs dst (val_nz (st.regs a) (st.regs b));
+}
+step_op (op_select dst c t e) _ _ st = record st {
+  pc = suc st.pc;
+  regs = upd st.regs dst (cond (truth (st.regs c)) (st.regs t) (st.regs e));
+}
+step_op (op_load_var dst vid) _ _ st = record st {
+  pc = suc st.pc;
+  regs = upd st.regs dst (st.vars vid);
+}
+step_op (op_store_var vid src) _ _ st = record st {
+  pc = suc st.pc;
+  vars = upd st.vars vid (st.regs src);
+}
+step_op (op_jump tgt) _ _ st = record st { pc = tgt }
+step_op (op_jump_if_false c tgt) _ _ st = record st {
+  pc = cond (truth (st.regs c)) (suc st.pc) tgt;
+}
+
+-- Index into a program list.
+unfoldable pub nth_op : List Op → ℕ → Option Op
+nth_op [] _ = none
+nth_op (x ∷ _) zero = some x
+nth_op (_ ∷ xs) (suc n) = nth_op xs n
+
+-- Program length.
+unfoldable pub prog_len : List Op → ℕ
+prog_len [] = 0
+prog_len (_ ∷ xs) = suc (prog_len xs)
+
+-- Fetch-and-execute one instruction; halts idempotently once pc >= prog_len.
+unfoldable pub step_prog : List Op → Bar → (ℕ → Val) → IrState → IrState
+step_prog prog bar inps st = elim (nth_op prog st.pc) [
+  | none ↦ st
+  | some op ↦ step_op op bar inps st
+]
+
+-- Bounded execution for `fuel` steps (matches LoopBudgetTick guard).
+unfoldable pub run_fuel : ℕ → List Op → Bar → (ℕ → Val) → IrState → IrState
+run_fuel zero _ _ _ st = st
+run_fuel (suc n) prog bar inps st = run_fuel n prog bar inps (step_prog prog bar inps st)
+
+-- Well-formedness of an instruction relative to program length N: jump targets stay <= N.
+unfoldable pub wf_op : ℕ → Op → Type 0
+wf_op n (op_jump tgt) = tgt ≤ n
+wf_op n (op_jump_if_false _ tgt) = tgt ≤ n
+wf_op _ _ = ℕ
+
+-- ── P1 Theorems ──
+
+-- P1.1: Single-step determinism.
+pub ir_step_deterministic : (op : Op) (bar : Bar) (inps : ℕ → Val) (st st1 st2 : IrState)
+    → step_op op bar inps st ≡ st1
+    → step_op op bar inps st ≡ st2
+    → st1 ≡ st2
+ir_step_deterministic op bar inps st st1 st2 h1 h2 = cc
+
+-- P1.2: Division by zero always produces `vna` (operators.rs:76-78).
+pub ir_div_zero_is_na : (a : ℤ) → val_div (vnum a) (vnum 𝟘) ≡ vna
+unfolding val_div computes
+ir_div_zero_is_na a = refl
+
+-- P1.3: Comparisons with `vna` always produce false (`vnum 0`) (operators.rs:95-97).
+pub ir_cmp_na_left :
+    (b : Val) → (val_lt vna b ≡ vnum 𝟘) × (val_le vna b ≡ vnum 𝟘) × (val_eq vna b ≡ vnum 𝟘)
+unfolding val_lt val_le val_eq
+ir_cmp_na_left b = (refl, refl, refl)
+
+pub ir_cmp_na_right :
+    (a : Val) → (val_lt a vna ≡ vnum 𝟘) × (val_le a vna ≡ vnum 𝟘) × (val_eq a vna ≡ vnum 𝟘)
+unfolding val_lt val_le val_eq
+ir_cmp_na_right vna = (refl, refl, refl)
+ir_cmp_na_right (vnum _) = (refl, refl, refl)
+
+-- P1.4: Register write isolation (`upd` modifies only `idx`).
+pub upd_same : (f : ℕ → Val) (idx : ℕ) (v : Val) → upd f idx v idx ≡ v
+unfolding upd
+upd_same f idx v = grind
+
+pub upd_other : (f : ℕ → Val) (idx k : ℕ) (v : Val) → eqb_nat idx k ≡ false → upd f idx v k ≡ f k
+unfolding upd
+upd_other f idx k v h = grind
+
+-- P1.5: Well-formed instruction preserves PC bound `pc ≤ n` when executed at `pc < n`.
+pub ir_step_pc_bounded : (n : ℕ) (op : Op) (bar : Bar) (inps : ℕ → Val) (st : IrState)
+    → st.pc < n
+    → wf_op n op
+    → (step_op op bar inps st).pc ≤ n
+unfolding step_op wf_op
+ir_step_pc_bounded n (op_const _ _) _ _ st h _ = omega
+ir_step_pc_bounded n (op_input _ _) _ _ st h _ = omega
+ir_step_pc_bounded n (op_market _ _) _ _ st h _ = omega
+ir_step_pc_bounded n (op_add _ _ _) _ _ st h _ = omega
+ir_step_pc_bounded n (op_sub _ _ _) _ _ st h _ = omega
+ir_step_pc_bounded n (op_mul _ _ _) _ _ st h _ = omega
+ir_step_pc_bounded n (op_div _ _ _) _ _ st h _ = omega
+ir_step_pc_bounded n (op_lt _ _ _) _ _ st h _ = omega
+ir_step_pc_bounded n (op_le _ _ _) _ _ st h _ = omega
+ir_step_pc_bounded n (op_eq _ _ _) _ _ st h _ = omega
+ir_step_pc_bounded n (op_not _ _) _ _ st h _ = omega
+ir_step_pc_bounded n (op_nz _ _ _) _ _ st h _ = omega
+ir_step_pc_bounded n (op_select _ _ _ _) _ _ st h _ = omega
+ir_step_pc_bounded n (op_load_var _ _) _ _ st h _ = omega
+ir_step_pc_bounded n (op_store_var _ _) _ _ st h _ = omega
+ir_step_pc_bounded n (op_jump tgt) _ _ st h w = w
+ir_step_pc_bounded n (op_jump_if_false c tgt) _ _ st h w =
+    elim (truth (st.regs c)) as (λ b. cond b (suc st.pc) tgt ≤ n) [ true ↦ omega | false ↦ w ]

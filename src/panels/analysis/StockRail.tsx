@@ -20,21 +20,19 @@ import {
   industryPeers,
   tradeFacts,
   sealFacts,
-  type DefaultStock,
   type SealFacts,
 } from '../../analysis/stock-rail-model'
 import { sameTheme } from '@katanaview/market/cn-themes'
 import { openSourceIds } from '../../connections/connect/connection'
 import { useServiceSources } from '../../connections/sources/data-sources'
 import { sourceFor } from '../../connections/sources/sources'
-import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
 import { gapTexts, moveOf, namedPools } from './theme-text'
 import { useBoardDataset } from './use-board-dataset'
 import type { BoardThemes } from './use-theme-focus'
 import { useLasting } from './tile-status'
 
-// 看板右边的股票栏（#3124）：点了哪只票，这里换成它的日 K、分时、封板、涨停原因和同题材。取不到的写缺什么，不画样本。
+// 看板的个股弹层（#3124）：点了哪只票，这里换成它的日 K、分时、封板、涨停原因和同题材。取不到的写缺什么，不画样本。
 
 /** 分时图的高（像素）：两条线叠着看得开，又能让下面的封板不用滚就看见；起步值，照 1366×768 下看的图定。 */
 const MINUTE_HEIGHT = 96
@@ -84,10 +82,8 @@ export const keepsOld = (held: Shown | null, now: Shown, arrived: boolean): bool
 
 export function StockRail({
   symbol,
-  suggested,
   themes,
   tradeDate,
-  overlay,
   onStock,
   onTheme,
   onClose,
@@ -96,10 +92,6 @@ export function StockRail({
   themes: BoardThemes
   /** 工具条上选的交易日；没选是空串，看最近一天。 */
   tradeDate: string
-  /** 没点过票、自己带出来的：为什么是它；点过的是 null。 */
-  suggested: DefaultStock | null
-  /** 盖在格子上（窗口窄），还是把格子推窄。 */
-  overlay: boolean
   onStock: (symbol: string) => void
   onTheme: (name: string) => void
   onClose: () => void
@@ -156,7 +148,7 @@ export function StockRail({
   const rail = useRef<HTMLElement>(null)
   useRailMotion(rail, symbol)
   const aside = (
-    <aside ref={rail} className={`kc-stock-rail${overlay ? ' is-overlay' : ''}`} aria-label={t`股票栏：${name}`}>
+    <aside ref={rail} className="kc-stock-rail" aria-label={t`股票栏：${name}`}>
       <header className="kc-stock-rail-head" key={`head ${symbol}`}>
         <span className="kc-stock-rail-logo">
           <StockLogo symbol={symbol} size={20} />
@@ -168,20 +160,6 @@ export function StockRail({
           <X aria-hidden="true" />
         </button>
       </header>
-      {suggested && (
-        <p className="kc-stock-rail-why">
-          <b>{suggested.theme ? t`「${suggested.theme}」里最高板` : t`当天最高板`}</b>
-          {suggested.ties > 1
-            ? t`${suggested.streak} 板的有 ${suggested.ties} 只，这只封得最早`
-            : t`${suggested.streak} 板，只有它一只`}
-        </p>
-      )}
-      {overlay && (
-        <p className="kc-stock-rail-over">
-          {t`窗口窄，这一栏盖住了右边的格子`}
-          <Button size="sm" onClick={onClose}>{t`收起这一栏`}</Button>
-        </p>
-      )}
       <div className="kc-stock-rail-body" key={`body ${symbol}`}>
         <Part title={candles.length > 0 ? t`日 K · 近 ${candles.length} 根` : t`日 K`}>
           {candles.length > 0 ? (

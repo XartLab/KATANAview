@@ -1,0 +1,8 @@
+{
+  "name": "pine_cuda_proofs",
+  "mounts": {
+    "std": ".rattle/antt/lib",
+    "native": ".rattle/antt/lib/native"
+  },
+  "native-extensions": ["nat"]
+}

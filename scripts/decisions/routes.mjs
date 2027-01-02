@@ -7,6 +7,7 @@ export const common = [
   'docs/agents/domain.md',
   'docs/agents/invariants.md',
   'docs/contributing/code-style.md',
+  'docs/contributing/dev-loop.md',
   'docs/contributing/testing.md',
   'docs/contributing/workflow.md',
   'docs/contributing/local-ci.md',
@@ -209,10 +210,11 @@ export const routes = [
     tests: ['packages/service/src/exchanges/okx/account/ledger-sink.test.ts'],
   },
   {
-    task: /算法交易|策略实例|挂策略|挂载策略|额度|量化|自动交易|策略回测|参数优化|策略挂|下单策略|机器人|引擎后端|参考后端|nautilus|qmt/i,
+    task: /J14\b|写策略到上线|算法交易|策略实例|挂策略|挂载策略|额度|量化|自动交易|策略回测|参数优化|策略挂|下单策略|机器人|引擎后端|参考后端|nautilus|qmt/i,
     file: /(?:\/(?:engines|run-center|backtest|research)\/|\/(?:engine[.-]|instance-|nautilus|qmt))/,
     ids: '0021 0029 0042 0050 0065',
     owns: 'packages/service/src/engines packages/service/src/research src/panels/run-center src/panels/backtest',
+    flows: 'J14',
     decisions: ['自动下单照 ATAS', '工具的核心是算法交易的心流', '默认限额与闸门改成用户配置'],
     docs: [`${trading}/engines.md`],
     tests: [
@@ -293,9 +295,9 @@ export const routes = [
   },
   {
     task: /指标脚本|脚本扫描|WASM|pine\b/i,
-    file: /(?:\/(?:script|pine-wasm|editor|script-screener)\/)/,
+    file: /(?:\/(?:script|pine-wasm|pine-engine|editor|script-screener)\/)/,
     ids: '0036 0066',
-    owns: 'packages/script packages/pine-wasm src/panels/editor src/panels/script-screener src/pine-worker.ts src/script-worker.ts',
+    owns: 'packages/script packages/pine-wasm packages/pine-engine src/panels/editor src/panels/script-screener src/pine-worker.ts src/script-worker.ts',
     flows: 'J03',
     tests: [pure],
   },

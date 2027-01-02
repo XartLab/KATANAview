@@ -1,0 +1,3539 @@
+{
+  "platform": "tradingview",
+  "title": "TradingView Pine Script v6 & 策略测试器",
+  "issue": "https://github.com/XartLab/KATANAview/issues/3986",
+  "append_only": true,
+  "cases": [
+    {
+      "id": "tv-decl-initial-capital",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(initial_capital)",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=50000, default_qty_type=strategy.fixed, default_qty_value=10)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nif bar_index == 2\n    strategy.close(\"L\")\nplot(strategy.initial_capital, \"ic\")\nplot(strategy.equity, \"eq\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "ic",
+          "expected": 50000
+        },
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "profit",
+          "expected": 100
+        },
+        {
+          "kind": "equity_last",
+          "expected": 50100
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "src/panels/backtest/TesterCosts.tsx 与 BacktestSetup.tsx 支持改本金（e2e/backtest-cost.spec.ts，未跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-decl-qty-fixed",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(default_qty_type=strategy.fixed, default_qty_value)",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000628599-strategy-properties/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=5)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nif bar_index == 2\n    strategy.close(\"L\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "quantity",
+          "expected": 5
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "profit",
+          "expected": 50
+        }
+      ],
+      "ui": {
+        "status": "红",
+        "note": "src/panels/backtest/TesterCosts.tsx 仅支持覆盖本金/手续费/滑点，无下单数量类型 UI 覆盖"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-decl-qty-cash",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(default_qty_type=strategy.cash, default_qty_value)",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000628599-strategy-properties/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, default_qty_type=strategy.cash, default_qty_value=500)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nif bar_index == 2\n    strategy.close(\"L\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "quantity",
+          "expected": 5
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "profit",
+          "expected": 50
+        }
+      ],
+      "ui": {
+        "status": "红",
+        "note": "src/panels/backtest/TesterCosts.tsx 无按金额下单覆盖项"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-decl-qty-percent-of-equity",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(default_qty_type=strategy.percent_of_equity, default_qty_value)",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000628599-strategy-properties/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, default_qty_type=strategy.percent_of_equity, default_qty_value=20)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nif bar_index == 2\n    strategy.close(\"L\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "quantity",
+          "expected": 20
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "profit",
+          "expected": 200
+        }
+      ],
+      "ui": {
+        "status": "红",
+        "note": "src/panels/backtest/TesterCosts.tsx 无按权益百分比下单覆盖项"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-decl-commission-percent",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(commission_type=strategy.commission.percent, commission_value)",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000628599-strategy-properties/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=10, commission_type=strategy.commission.percent, commission_value=0.1)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nif bar_index == 2\n    strategy.close(\"L\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "commission",
+          "expected": 2.1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "profit",
+          "expected": 97.9
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "src/panels/backtest/TesterCosts.tsx 支持按百分比覆盖手续费（e2e/backtest-cost.spec.ts，未跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-decl-commission-cash-per-order",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(commission_type=strategy.commission.cash_per_order, commission_value)",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000628599-strategy-properties/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=10, commission_type=strategy.commission.cash_per_order, commission_value=5)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nif bar_index == 2\n    strategy.close(\"L\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "commission",
+          "expected": 10
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "profit",
+          "expected": 90
+        }
+      ],
+      "ui": {
+        "status": "红",
+        "note": "src/panels/backtest/TesterCosts.tsx 仅支持百分比手续费覆盖，不支持每笔固定费用"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-decl-commission-cash-per-contract",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(commission_type=strategy.commission.cash_per_contract, commission_value)",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000628599-strategy-properties/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=10, commission_type=strategy.commission.cash_per_contract, commission_value=0.5)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nif bar_index == 2\n    strategy.close(\"L\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "commission",
+          "expected": 10
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "profit",
+          "expected": 90
+        }
+      ],
+      "ui": {
+        "status": "红",
+        "note": "src/panels/backtest/TesterCosts.tsx 不支持每份固定手续费覆盖"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-decl-slippage",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(slippage)",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000628599-strategy-properties/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=10, slippage=5)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nif bar_index == 2\n    strategy.close(\"L\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "entry_price",
+          "expected": 100.05
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "exit_price",
+          "expected": 109.95
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "profit",
+          "expected": 99
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "src/panels/backtest/TesterCosts.tsx 支持按跳数覆盖滑点（e2e/backtest-cost.spec.ts，未跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-decl-pyramiding",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(pyramiding)",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000628599-strategy-properties/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=1, pyramiding=2)\nif bar_index == 0\n    strategy.entry(\"L1\", strategy.long)\nif bar_index == 1\n    strategy.entry(\"L2\", strategy.long)\nif bar_index == 2\n    strategy.entry(\"L3\", strategy.long)\nplot(strategy.position_size, \"pos\")\nplot(strategy.position_avg_price, \"avg\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 103, 99, 102, 1000],
+        [1704240000000, 102, 106, 101, 105, 1000],
+        [1704326400000, 106, 108, 105, 107, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "pos",
+          "expected": 2
+        },
+        {
+          "kind": "plot_last",
+          "title": "avg",
+          "expected": 101
+        },
+        {
+          "kind": "open_count",
+          "expected": 2
+        }
+      ],
+      "ui": {
+        "status": "红",
+        "note": "src/panels/backtest/TesterCosts.tsx 无金字塔加仓上限覆盖项"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-decl-margin-long",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(margin_long)",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000717375-how-to-simulate-trading-with-leverage-in-pine-script/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=1000, margin_long=50)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=15)\nif bar_index == 2\n    strategy.close(\"L\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "quantity",
+          "expected": 15
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "profit",
+          "expected": 150
+        },
+        {
+          "kind": "rejected_count",
+          "expected": 0
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "有 e2e/backtest-pine-margin.spec.ts 展示杠杆与强平，未跑浏览器；且无 Properties 面板在线覆盖 margin_long"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-decl-margin-short",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(margin_short)",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000717375-how-to-simulate-trading-with-leverage-in-pine-script/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=1000, margin_short=50)\nif bar_index == 0\n    strategy.entry(\"S\", strategy.short, qty=15)\nif bar_index == 2\n    strategy.close(\"S\")\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704153600000, 100, 101, 95, 96, 1000],
+        [1704240000000, 96, 97, 90, 92, 1000],
+        [1704326400000, 90, 91, 89, 90, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "quantity",
+          "expected": 15
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "profit",
+          "expected": 150
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "有 e2e/backtest-pine-margin.spec.ts，未跑浏览器"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-decl-currency",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(currency) 与跨币种换算",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000628599-strategy-properties/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, currency=currency.EUR)\nvar float ok = strategy.account_currency == currency.EUR ? 1.0 : 0.0\nplot(ok, \"eq_eur\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "accurate_mode": "pending_verify",
+      "pending_reason": "引擎记录了 strategy.account_currency 字符串，但跨币种汇率换算（convert_to_account）为空壳且无汇率数据源；需实测跨币种标的对账",
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "eq_eur",
+          "expected": 1
+        }
+      ],
+      "ui": {
+        "status": "红",
+        "note": "回测面板无基础货币选择项"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-decl-process-orders-on-close",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(process_orders_on_close=true)",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, process_orders_on_close=true)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=2)\nif bar_index == 2\n    strategy.close(\"L\")\n",
+      "bars": [
+        [1704067200000, 100, 105, 99, 104, 1000],
+        [1704153600000, 105, 108, 104, 106, 1000],
+        [1704240000000, 107, 113, 106, 112, 1000],
+        [1704326400000, 113, 115, 112, 114, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "entry_bar",
+          "expected": 0
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "entry_price",
+          "expected": 104
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "exit_bar",
+          "expected": 2
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "exit_price",
+          "expected": 112
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "profit",
+          "expected": 16
+        }
+      ],
+      "ui": {
+        "status": "红",
+        "note": "回测面板无收盘即成交开关"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-decl-calc-on-every-tick",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(calc_on_every_tick=true)",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000628599-strategy-properties/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, calc_on_every_tick=true)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nif bar_index == 2\n    strategy.close(\"L\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "accurate_mode": "unverified",
+      "pending_reason": "按官方文档 calc_on_every_tick 仅对实时 K 线逐笔重算生效，历史 K 线无差异；实时逐笔回测未在无头 WASM 环境中验证",
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        }
+      ],
+      "ui": {
+        "status": "红",
+        "note": "回测面板无实时逐笔重算开关"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-decl-calc-on-order-fills",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(calc_on_order_fills=true)",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000628599-strategy-properties/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, calc_on_order_fills=true)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nif strategy.position_size > 0 and bar_index == 1\n    strategy.close(\"L\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "exit_bar",
+          "expected": 1
+        }
+      ],
+      "ui": {
+        "status": "红",
+        "note": "回测面板无成交后重算开关"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      },
+      "divergence_bar": 1,
+      "expected_trades": [
+        {
+          "direction": "long",
+          "entry_id": "L",
+          "entry_bar": 1,
+          "entry_price": 100,
+          "exit_bar": 1,
+          "exit_price": 105,
+          "quantity": 1,
+          "profit": 5,
+          "note": "开仓成交后同根重算并平仓，应于第 1 根 K 线平仓"
+        }
+      ]
+    },
+    {
+      "id": "tv-decl-close-entries-rule-any",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(close_entries_rule=\"ANY\")",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, pyramiding=2, close_entries_rule=\"ANY\")\nif bar_index == 0\n    strategy.entry(\"E1\", strategy.long, qty=1)\nif bar_index == 1\n    strategy.entry(\"E2\", strategy.long, qty=1)\nif bar_index == 2\n    strategy.close(\"E2\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 103, 99, 102, 1000],
+        [1704240000000, 110, 112, 109, 111, 1000],
+        [1704326400000, 120, 122, 119, 121, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "entry_id",
+          "expected": "E2"
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "profit",
+          "expected": 10
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      },
+      "divergence_bar": 3,
+      "expected_trades": [
+        {
+          "direction": "long",
+          "entry_id": "E2",
+          "entry_bar": 2,
+          "entry_price": 110,
+          "exit_bar": 3,
+          "exit_price": 120,
+          "quantity": 1,
+          "profit": 10,
+          "note": "close_entries_rule=ANY 允许绕过 FIFO 直接平 E2"
+        }
+      ]
+    },
+    {
+      "id": "tv-decl-backtest-fill-limits-assumption",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(backtest_fill_limits_assumption)",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000628599-strategy-properties/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, backtest_fill_limits_assumption=2)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1, limit=100.00)\n",
+      "bars": [
+        [1704067200000, 102, 103, 101, 102, 1000],
+        [1704153600000, 102, 103, 100, 101, 1000],
+        [1704240000000, 101, 102, 100.5, 101.5, 1000],
+        [1704326400000, 101.5, 103, 101, 102, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "open_count",
+          "expected": 0
+        }
+      ],
+      "ui": {
+        "status": "红",
+        "note": "回测面板无限价单穿透跳数验证开关"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      },
+      "divergence_bar": 1,
+      "expected_trades": []
+    },
+    {
+      "id": "tv-decl-use-bar-magnifier",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(use_bar_magnifier=true)",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000669285-what-is-bar-magnifier-backtesting-mode/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, use_bar_magnifier=true)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nif bar_index == 2\n    strategy.close(\"L\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        }
+      ],
+      "ui": {
+        "status": "红",
+        "note": "回测面板无 Bar Magnifier 细粒度盘中数据选项"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-decl-fill-orders-on-standard-ohlc",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(fill_orders_on_standard_ohlc=true)",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000628599-strategy-properties/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, fill_orders_on_standard_ohlc=true)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nif bar_index == 2\n    strategy.close(\"L\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "silent_ignore_known": "compiler/mod.rs 接受 fill_orders_on_standard_ohlc 参数但不读取也不发告警，引擎静默忽略",
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        }
+      ],
+      "ui": {
+        "status": "红",
+        "note": "回测面板无标准 OHLC 撮合选项（Heikin Ashi 图表场景）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-decl-risk-free-rate",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(risk_free_rate)",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000681694-sharpe-ratio/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, risk_free_rate=5)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nif bar_index == 2\n    strategy.close(\"L\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "报告页可手动改无风险利率，但不读取脚本声明的 risk_free_rate（PINE7001 忽略）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-decl-calc-bars-count",
+      "section": "A. strategy() 声明参数",
+      "feature": "strategy(calc_bars_count)",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/language/declaration-statements/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, calc_bars_count=2)\nvar int seen = 0\nseen += 1\nplot(seen, \"seen\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "seen",
+          "expected": 2
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      },
+      "divergence_bar": 0,
+      "expected_trades": []
+    },
+    {
+      "id": "tv-fn-entry-market-reversal",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.entry() 市价开仓与自动反手",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=2)\nif bar_index == 1\n    strategy.entry(\"S\", strategy.short, qty=3)\nif bar_index == 2\n    strategy.close(\"S\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 110, 112, 105, 108, 1000],
+        [1704326400000, 104, 106, 103, 105, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 2
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "entry_id",
+          "expected": "L"
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "entry_price",
+          "expected": 100
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "exit_price",
+          "expected": 110
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "profit",
+          "expected": 20
+        },
+        {
+          "kind": "trade_field",
+          "index": 1,
+          "field": "entry_id",
+          "expected": "S"
+        },
+        {
+          "kind": "trade_field",
+          "index": 1,
+          "field": "quantity",
+          "expected": 3
+        },
+        {
+          "kind": "trade_field",
+          "index": 1,
+          "field": "entry_price",
+          "expected": 110
+        },
+        {
+          "kind": "trade_field",
+          "index": 1,
+          "field": "exit_price",
+          "expected": 104
+        },
+        {
+          "kind": "trade_field",
+          "index": 1,
+          "field": "profit",
+          "expected": 18
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-fn-entry-limit-stop",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.entry() 限价单 limit 与止损突破单 stop",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"Lim\", strategy.long, qty=2, limit=98.0)\nif bar_index == 1\n    strategy.entry(\"Stp\", strategy.short, qty=2, stop=96.0)\nif bar_index == 2\n    strategy.close(\"Stp\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 101, 1000],
+        [1704153600000, 101, 102, 97, 100, 1000],
+        [1704240000000, 100, 101, 95, 96, 1000],
+        [1704326400000, 92, 94, 91, 93, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 2
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "entry_price",
+          "expected": 98
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "exit_price",
+          "expected": 96
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "profit",
+          "expected": -4
+        },
+        {
+          "kind": "trade_field",
+          "index": 1,
+          "field": "entry_price",
+          "expected": 96
+        },
+        {
+          "kind": "trade_field",
+          "index": 1,
+          "field": "exit_price",
+          "expected": 92
+        },
+        {
+          "kind": "trade_field",
+          "index": 1,
+          "field": "profit",
+          "expected": 8
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-fn-entry-oca-cancel",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.entry() OCA 分组（strategy.oca.cancel）",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, pyramiding=2)\nif bar_index == 0\n    strategy.entry(\"Up\", strategy.long, qty=1, stop=105, oca_name=\"G\", oca_type=strategy.oca.cancel)\n    strategy.entry(\"Dn\", strategy.short, qty=1, stop=95, oca_name=\"G\", oca_type=strategy.oca.cancel)\n",
+      "bars": [
+        [1704067200000, 100, 102, 98, 100, 1000],
+        [1704153600000, 101, 106, 100, 105, 1000],
+        [1704240000000, 105, 106, 94, 95, 1000],
+        [1704326400000, 95, 96, 94, 95, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 0
+        },
+        {
+          "kind": "open_count",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "entry_id",
+          "expected": "Up"
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-fn-entry-oca-reduce",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.entry() OCA 分组（strategy.oca.reduce）",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, pyramiding=2)\nif bar_index == 0\n    strategy.entry(\"A\", strategy.long, qty=2, limit=99, oca_name=\"R\", oca_type=strategy.oca.reduce)\n    strategy.entry(\"B\", strategy.long, qty=5, limit=95, oca_name=\"R\", oca_type=strategy.oca.reduce)\n",
+      "bars": [
+        [1704067200000, 100, 101, 99.5, 100, 1000],
+        [1704153600000, 100, 101, 98, 100, 1000],
+        [1704240000000, 99, 100, 94, 96, 1000],
+        [1704326400000, 96, 98, 95, 97, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "open_count",
+          "expected": 2
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "quantity",
+          "expected": 2
+        },
+        {
+          "kind": "trade_field",
+          "index": 1,
+          "field": "quantity",
+          "expected": 3
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-fn-entry-alert-params",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.entry() alert_message 与 disable_alert",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000481368-strategy-alerts/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1, alert_message=\"buy\", disable_alert=true)\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "silent_ignore_known": "disable_alert 被静默忽略（无告警），alert_message 报 PINE7001 忽略",
+      "checks": [
+        {
+          "kind": "open_count",
+          "expected": 1
+        }
+      ],
+      "ui": {
+        "status": "红",
+        "note": "策略告警与 webhook 未接入回测/运行中心"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-fn-order-no-pyramiding-no-reversal",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.order() 不受 pyramiding 限制、不自动反手",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, pyramiding=1)\nif bar_index == 0\n    strategy.order(\"O1\", strategy.long, qty=2)\nif bar_index == 1\n    strategy.order(\"O2\", strategy.long, qty=3)\nif bar_index == 2\n    strategy.order(\"O3\", strategy.short, qty=1)\nplot(strategy.position_size, \"pos\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "pos",
+          "expected": 4
+        },
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "quantity",
+          "expected": 1
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-fn-order-alert-params",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.order() alert_message 与 disable_alert",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000481368-strategy-alerts/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.order(\"O1\", strategy.long, qty=1, disable_alert=true)\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "silent_ignore_known": "strategy.order(..., disable_alert=true) 被引擎静默忽略且无任何告警",
+      "checks": [
+        {
+          "kind": "open_count",
+          "expected": 1
+        }
+      ],
+      "ui": {
+        "status": "红",
+        "note": "策略告警未接入"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-fn-exit-limit-stop",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.exit() 价格止盈 limit / 止损 stop / from_entry / comment_profit / comment_loss",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=2)\n    strategy.exit(\"X\", from_entry=\"L\", limit=108.0, stop=95.0, comment_profit=\"TP\", comment_loss=\"SL\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 105, 99, 104, 1000],
+        [1704240000000, 104, 110, 103, 107, 1000],
+        [1704326400000, 107, 108, 106, 107, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "exit_price",
+          "expected": 108
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "profit",
+          "expected": 16
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "exit_comment",
+          "expected": "TP"
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-fn-exit-profit-loss-ticks",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.exit() 跳数止盈 profit / 止损 loss（按 syminfo.mintick）",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=2)\n    strategy.exit(\"X\", from_entry=\"L\", profit=500, loss=300)\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 103, 98, 102, 1000],
+        [1704240000000, 102, 106, 101, 105, 1000],
+        [1704326400000, 105, 106, 104, 105, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "exit_price",
+          "expected": 105
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "profit",
+          "expected": 10
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-fn-exit-partial-qty-percent",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.exit() 分批平仓 qty 与 qty_percent",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=10)\n    strategy.exit(\"X1\", from_entry=\"L\", qty_percent=40, limit=105.0)\n    strategy.exit(\"X2\", from_entry=\"L\", qty=6, limit=110.0)\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 111, 109, 110, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 2
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "quantity",
+          "expected": 4
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "profit",
+          "expected": 20
+        },
+        {
+          "kind": "trade_field",
+          "index": 1,
+          "field": "quantity",
+          "expected": 6
+        },
+        {
+          "kind": "trade_field",
+          "index": 1,
+          "field": "profit",
+          "expected": 60
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-fn-exit-trailing-stop",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.exit() 移动止损 trail_price / trail_points / trail_offset / comment_trailing",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\n    strategy.exit(\"Tr\", from_entry=\"L\", trail_price=105.0, trail_offset=200, comment_trailing=\"TR\")\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 108, 104, 107, 1000],
+        [1704326400000, 107, 107, 104, 105, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "exit_price",
+          "expected": 106
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      },
+      "divergence_bar": 3,
+      "expected_trades": [
+        {
+          "direction": "long",
+          "entry_id": "L",
+          "entry_bar": 1,
+          "entry_price": 100,
+          "exit_bar": 3,
+          "exit_price": 106,
+          "quantity": 1,
+          "profit": 6,
+          "note": "第 2 根高点 108 推升移动止损至 106，第 3 根触及 106 平仓"
+        }
+      ]
+    },
+    {
+      "id": "tv-fn-exit-trailing-silent-offset",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.exit() 单独传入 trail_offset / comment_trailing（静默忽略检测）",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\n    strategy.exit(\"Tr\", from_entry=\"L\", trail_offset=200, comment_trailing=\"TR\")\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 108, 104, 107, 1000],
+        [1704326400000, 107, 107, 104, 105, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "silent_ignore_known": "strategy.exit(..., trail_offset=200, comment_trailing=\"TR\") 被引擎静默忽略且无告警",
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 0
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      },
+      "divergence_bar": 1,
+      "expected_trades": []
+    },
+    {
+      "id": "tv-fn-exit-oca-and-alerts",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.exit() oca_name / alert_* / disable_alert",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\n    strategy.exit(\"X\", from_entry=\"L\", limit=108.0, oca_name=\"EX\", alert_profit=\"p\", disable_alert=true)\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "silent_ignore_known": "oca_name 与 alert_profit 报 PINE7001 忽略，disable_alert 静默忽略",
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        }
+      ],
+      "ui": {
+        "status": "红",
+        "note": "策略告警未接入"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-fn-close-partial-and-comment",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.close() 指定 id、部分平仓 qty / qty_percent、comment",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=10)\nif bar_index == 1\n    strategy.close(\"L\", qty_percent=50, comment=\"half\")\nif bar_index == 2\n    strategy.close(\"L\", comment=\"rest\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 2
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "quantity",
+          "expected": 5
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "exit_price",
+          "expected": 105
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "exit_comment",
+          "expected": "half"
+        },
+        {
+          "kind": "trade_field",
+          "index": 1,
+          "field": "quantity",
+          "expected": 5
+        },
+        {
+          "kind": "trade_field",
+          "index": 1,
+          "field": "exit_price",
+          "expected": 110
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-fn-close-immediately-and-alerts",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.close() immediately=true / alert_message / disable_alert",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nif bar_index == 2\n    strategy.close(\"L\", immediately=true, disable_alert=true)\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "silent_ignore_known": "immediately=true 报 PINE7001 忽略（未在当根收盘立即成交），disable_alert 静默忽略",
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "exit_bar",
+          "expected": 2
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "exit_price",
+          "expected": 110
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      },
+      "divergence_bar": 2,
+      "expected_trades": [
+        {
+          "direction": "long",
+          "entry_id": "L",
+          "entry_bar": 1,
+          "entry_price": 100,
+          "exit_bar": 2,
+          "exit_price": 110,
+          "quantity": 1,
+          "profit": 10,
+          "note": "immediately=true 应于第 2 根 K 线收盘立即平仓，而非拖到第 3 根开盘"
+        }
+      ]
+    },
+    {
+      "id": "tv-fn-close-all",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.close_all() 平掉全部持仓与 comment",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, pyramiding=2)\nif bar_index == 0\n    strategy.entry(\"L1\", strategy.long, qty=2)\nif bar_index == 1\n    strategy.entry(\"L2\", strategy.long, qty=3)\nif bar_index == 2\n    strategy.close_all(comment=\"flat\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 2
+        },
+        {
+          "kind": "open_count",
+          "expected": 0
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "exit_comment",
+          "expected": "flat"
+        },
+        {
+          "kind": "trade_field",
+          "index": 1,
+          "field": "exit_comment",
+          "expected": "flat"
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-fn-close-all-immediately-and-alerts",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.close_all() immediately=true / alert_message / disable_alert",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nif bar_index == 2\n    strategy.close_all(immediately=true, disable_alert=true)\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "silent_ignore_known": "immediately=true 报 PINE7001 忽略，disable_alert 静默忽略",
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "exit_bar",
+          "expected": 2
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      },
+      "divergence_bar": 2,
+      "expected_trades": [
+        {
+          "direction": "long",
+          "entry_id": "L",
+          "entry_bar": 1,
+          "entry_price": 100,
+          "exit_bar": 2,
+          "exit_price": 110,
+          "quantity": 1,
+          "profit": 10,
+          "note": "close_all(immediately=true) 应于第 2 根 K 线立即平仓"
+        }
+      ]
+    },
+    {
+      "id": "tv-fn-cancel",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.cancel(id) 撤销指定未成交挂单",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"A\", strategy.long, qty=1, limit=95.0)\n    strategy.entry(\"B\", strategy.long, qty=1, limit=94.0)\nif bar_index == 1\n    strategy.cancel(\"A\")\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704153600000, 100, 101, 98, 99, 1000],
+        [1704240000000, 99, 100, 93, 96, 1000],
+        [1704326400000, 96, 97, 95, 96, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "open_count",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "entry_id",
+          "expected": "B"
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "entry_price",
+          "expected": 94
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-fn-cancel-all",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.cancel_all() 撤销全部未成交挂单",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"A\", strategy.long, qty=1, limit=95.0)\n    strategy.entry(\"B\", strategy.long, qty=1, limit=94.0)\nif bar_index == 1\n    strategy.cancel_all()\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704153600000, 100, 101, 98, 99, 1000],
+        [1704240000000, 99, 100, 93, 96, 1000],
+        [1704326400000, 96, 97, 95, 96, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "open_count",
+          "expected": 0
+        },
+        {
+          "kind": "closed_count",
+          "expected": 0
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-fn-default-entry-qty",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.default_entry_qty(fill_price)",
+      "doc_url": "https://www.tradingview.com/pine-script-reference/v6/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, default_qty_type=strategy.percent_of_equity, default_qty_value=25)\nplot(strategy.default_entry_qty(50.0), \"q\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "q",
+          "expected": 50
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-fn-convert-currency",
+      "section": "B. 下单、平仓与撤单函数",
+      "feature": "strategy.convert_to_account() / strategy.convert_to_symbol()",
+      "doc_url": "https://www.tradingview.com/pine-script-reference/v6/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, currency=currency.EUR)\nplot(strategy.convert_to_account(100.0), \"acc\")\nplot(strategy.convert_to_symbol(100.0), \"sym\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "acc",
+          "expected": 100
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-risk-allow-entry-in",
+      "section": "C. 风控函数 strategy.risk.*",
+      "feature": "strategy.risk.allow_entry_in(strategy.direction.long / short / all)",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nstrategy.risk.allow_entry_in(strategy.direction.long)\nif bar_index == 0\n    strategy.entry(\"S\", strategy.short, qty=1)\nif bar_index == 1\n    strategy.entry(\"L\", strategy.long, qty=2)\nif bar_index == 2\n    strategy.entry(\"Rev\", strategy.short, qty=2)\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "open_count",
+          "expected": 0
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "entry_id",
+          "expected": "L"
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "quantity",
+          "expected": 2
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-risk-max-position-size",
+      "section": "C. 风控函数 strategy.risk.*",
+      "feature": "strategy.risk.max_position_size(contracts)",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, pyramiding=3)\nstrategy.risk.max_position_size(5)\nif bar_index == 0\n    strategy.entry(\"L1\", strategy.long, qty=3)\nif bar_index == 1\n    strategy.entry(\"L2\", strategy.long, qty=4)\nplot(strategy.position_size, \"pos\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "pos",
+          "expected": 5
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-risk-max-drawdown",
+      "section": "C. 风控函数 strategy.risk.*",
+      "feature": "strategy.risk.max_drawdown(value, type)",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=1000)\nstrategy.risk.max_drawdown(10, strategy.percent_of_equity)\nif bar_index == 0\n    strategy.entry(\"L1\", strategy.long, qty=10)\nif bar_index == 2\n    strategy.entry(\"L2\", strategy.long, qty=1)\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704153600000, 100, 101, 85, 86, 1000],
+        [1704240000000, 86, 88, 85, 87, 1000],
+        [1704326400000, 87, 90, 86, 89, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "open_count",
+          "expected": 0
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-risk-max-intraday-loss",
+      "section": "C. 风控函数 strategy.risk.*",
+      "feature": "strategy.risk.max_intraday_loss(value, type)",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=1000)\nstrategy.risk.max_intraday_loss(50, strategy.cash)\nif bar_index == 0\n    strategy.entry(\"L1\", strategy.long, qty=10)\nif bar_index == 2\n    strategy.entry(\"L2\", strategy.long, qty=1)\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704070800000, 100, 101, 92, 93, 1000],
+        [1704074400000, 93, 94, 92, 93, 1000],
+        [1704078000000, 93, 95, 92, 94, 1000]
+      ],
+      "interval_ms": 3600000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "open_count",
+          "expected": 0
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-risk-max-intraday-filled-orders",
+      "section": "C. 风控函数 strategy.risk.*",
+      "feature": "strategy.risk.max_intraday_filled_orders(count)",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, pyramiding=5)\nstrategy.risk.max_intraday_filled_orders(2)\nif bar_index == 0\n    strategy.entry(\"L1\", strategy.long, qty=1)\nif bar_index == 1\n    strategy.entry(\"L2\", strategy.long, qty=1)\nif bar_index == 2\n    strategy.entry(\"L3\", strategy.long, qty=1)\nplot(strategy.position_size, \"pos\")\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704070800000, 100, 101, 99, 100, 1000],
+        [1704074400000, 100, 101, 99, 100, 1000],
+        [1704078000000, 100, 101, 99, 100, 1000]
+      ],
+      "interval_ms": 3600000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "pos",
+          "expected": 0
+        },
+        {
+          "kind": "closed_count",
+          "expected": 2
+        },
+        {
+          "kind": "open_count",
+          "expected": 0
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-risk-max-cons-loss-days",
+      "section": "C. 风控函数 strategy.risk.*",
+      "feature": "strategy.risk.max_cons_loss_days(count)",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, process_orders_on_close=true)\nstrategy.risk.max_cons_loss_days(2)\nif bar_index == 0\n    strategy.entry(\"L1\", strategy.long, qty=1)\nif bar_index == 1\n    strategy.close(\"L1\")\n    strategy.entry(\"L2\", strategy.long, qty=1)\nif bar_index == 2\n    strategy.close(\"L2\")\nif bar_index == 3\n    strategy.entry(\"L3\", strategy.long, qty=1)\nplot(strategy.position_size, \"pos\")\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704153600000, 98, 99, 94, 95, 1000],
+        [1704240000000, 94, 95, 89, 90, 1000],
+        [1704326400000, 90, 92, 89, 91, 1000],
+        [1704412800000, 91, 93, 90, 92, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 2
+        },
+        {
+          "kind": "open_count",
+          "expected": 0
+        },
+        {
+          "kind": "plot_last",
+          "title": "pos",
+          "expected": 0
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-risk-alert-message",
+      "section": "C. 风控函数 strategy.risk.*",
+      "feature": "strategy.risk.* alert_message 参数",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=1000)\nstrategy.risk.max_drawdown(10, strategy.percent_of_equity, alert_message=\"halt\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 0
+        }
+      ],
+      "ui": {
+        "status": "红",
+        "note": "策略告警未接入"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-var-position",
+      "section": "D. 账户、持仓与汇总变量",
+      "feature": "strategy.position_size / position_avg_price / position_entry_name",
+      "doc_url": "https://www.tradingview.com/pine-script-reference/v6/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, pyramiding=2)\nif bar_index == 0\n    strategy.entry(\"E1\", strategy.long, qty=2)\nif bar_index == 1\n    strategy.entry(\"E2\", strategy.long, qty=2)\nplot(strategy.position_size, \"sz\")\nplot(strategy.position_avg_price, \"avg\")\nplot(strategy.position_entry_name == \"E1\" ? 1.0 : 0.0, \"nm\")\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704153600000, 100, 103, 99, 102, 1000],
+        [1704240000000, 110, 112, 109, 111, 1000],
+        [1704326400000, 112, 114, 111, 113, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "sz",
+          "expected": 4
+        },
+        {
+          "kind": "plot_last",
+          "title": "avg",
+          "expected": 105
+        },
+        {
+          "kind": "plot_last",
+          "title": "nm",
+          "expected": 1
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-var-profit-summary",
+      "section": "D. 账户、持仓与汇总变量",
+      "feature": "strategy.netprofit / grossprofit / grossloss 及 *_percent",
+      "doc_url": "https://www.tradingview.com/pine-script-reference/v6/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=1000)\nif bar_index == 0\n    strategy.entry(\"W\", strategy.long, qty=2)\nif bar_index == 1\n    strategy.close(\"W\")\nif bar_index == 2\n    strategy.entry(\"L\", strategy.long, qty=2)\nif bar_index == 3\n    strategy.close(\"L\")\nplot(strategy.netprofit, \"np\")\nplot(strategy.netprofit_percent, \"npp\")\nplot(strategy.grossprofit, \"gp\")\nplot(strategy.grossprofit_percent, \"gpp\")\nplot(strategy.grossloss, \"gl\")\nplot(strategy.grossloss_percent, \"glp\")\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704153600000, 100, 112, 99, 110, 1000],
+        [1704240000000, 110, 111, 109, 110, 1000],
+        [1704326400000, 110, 111, 104, 105, 1000],
+        [1704412800000, 105, 106, 104, 105, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "np",
+          "expected": 10
+        },
+        {
+          "kind": "plot_last",
+          "title": "npp",
+          "expected": 1
+        },
+        {
+          "kind": "plot_last",
+          "title": "gp",
+          "expected": 20
+        },
+        {
+          "kind": "plot_last",
+          "title": "gpp",
+          "expected": 2
+        },
+        {
+          "kind": "plot_last",
+          "title": "gl",
+          "expected": 10
+        },
+        {
+          "kind": "plot_last",
+          "title": "glp",
+          "expected": 1
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-var-openprofit-equity-no-comm",
+      "section": "D. 账户、持仓与汇总变量",
+      "feature": "strategy.openprofit / openprofit_percent / equity（无手续费）",
+      "doc_url": "https://www.tradingview.com/pine-script-reference/v6/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=1000)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=2)\nplot(strategy.openprofit, \"op\")\nplot(strategy.openprofit_percent, \"opp\")\nplot(strategy.equity, \"eq\")\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 112, 104, 110, 1000],
+        [1704326400000, 110, 116, 109, 115, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "op",
+          "expected": 30
+        },
+        {
+          "kind": "plot_last",
+          "title": "opp",
+          "expected": 3
+        },
+        {
+          "kind": "plot_last",
+          "title": "eq",
+          "expected": 1030
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-var-openprofit-equity-with-comm",
+      "section": "D. 账户、持仓与汇总变量",
+      "feature": "strategy.openprofit 与 equity 含入场手续费口径",
+      "doc_url": "https://www.tradingview.com/pine-script-reference/v6/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=1000, commission_type=strategy.commission.cash_per_order, commission_value=5)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nplot(strategy.openprofit, \"op\")\nplot(strategy.equity, \"eq\")\nplot(strategy.equity - (strategy.initial_capital + strategy.netprofit + strategy.openprofit), \"diff\")\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704153600000, 101, 103, 100, 102, 1000],
+        [1704240000000, 102, 104, 101, 103, 1000],
+        [1704326400000, 103, 105, 102, 104, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "accurate_mode": "pending_verify",
+      "pending_reason": "实测引擎 openprofit=3.0 未扣入场费 5.0 而 equity=998.0 扣了入场费，导致 equity != initial_capital + netprofit + openprofit；官方文档未明写开仓手续费是否计入 openprofit，需用 TradingView 实导 CSV 核对",
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "diff",
+          "expected": 0
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-var-trade-counts",
+      "section": "D. 账户、持仓与汇总变量",
+      "feature": "strategy.closedtrades / opentrades / wintrades / losstrades / eventrades",
+      "doc_url": "https://www.tradingview.com/pine-script-reference/v6/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"W\", strategy.long, qty=1)\nif bar_index == 1\n    strategy.close(\"W\")\nif bar_index == 2\n    strategy.entry(\"L\", strategy.long, qty=1)\nif bar_index == 3\n    strategy.close(\"L\")\nif bar_index == 4\n    strategy.entry(\"E\", strategy.long, qty=1)\nif bar_index == 5\n    strategy.close(\"E\")\nif bar_index == 6\n    strategy.entry(\"O\", strategy.long, qty=1)\nplot(strategy.closedtrades, \"ct\")\nplot(strategy.opentrades, \"ot\")\nplot(strategy.wintrades, \"wt\")\nplot(strategy.losstrades, \"lt\")\nplot(strategy.eventrades, \"et\")\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704153600000, 100, 111, 99, 110, 1000],
+        [1704240000000, 110, 111, 109, 110, 1000],
+        [1704326400000, 110, 111, 104, 105, 1000],
+        [1704412800000, 105, 106, 104, 105, 1000],
+        [1704499200000, 105, 106, 104, 105, 1000],
+        [1704585600000, 105, 106, 104, 105, 1000],
+        [1704672000000, 105, 107, 104, 106, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "ct",
+          "expected": 3
+        },
+        {
+          "kind": "plot_last",
+          "title": "ot",
+          "expected": 1
+        },
+        {
+          "kind": "plot_last",
+          "title": "wt",
+          "expected": 1
+        },
+        {
+          "kind": "plot_last",
+          "title": "lt",
+          "expected": 1
+        },
+        {
+          "kind": "plot_last",
+          "title": "et",
+          "expected": 1
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-var-avg-trade-and-win",
+      "section": "D. 账户、持仓与汇总变量",
+      "feature": "strategy.avg_trade / avg_winning_trade 及 *_percent",
+      "doc_url": "https://www.tradingview.com/pine-script-reference/v6/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=1000)\nif bar_index == 0\n    strategy.entry(\"W\", strategy.long, qty=2)\nif bar_index == 1\n    strategy.close(\"W\")\nif bar_index == 2\n    strategy.entry(\"L\", strategy.long, qty=2)\nif bar_index == 3\n    strategy.close(\"L\")\nplot(strategy.avg_trade, \"at\")\nplot(strategy.avg_trade_percent, \"atp\")\nplot(strategy.avg_winning_trade, \"awt\")\nplot(strategy.avg_winning_trade_percent, \"awtp\")\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704153600000, 100, 111, 99, 110, 1000],
+        [1704240000000, 110, 111, 109, 110, 1000],
+        [1704326400000, 110, 111, 104, 105, 1000],
+        [1704412800000, 105, 106, 104, 105, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "at",
+          "expected": 5
+        },
+        {
+          "kind": "plot_last",
+          "title": "awt",
+          "expected": 20
+        },
+        {
+          "kind": "plot_last",
+          "title": "awtp",
+          "expected": 10
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-var-avg-losing-trade-sign",
+      "section": "D. 账户、持仓与汇总变量",
+      "feature": "strategy.avg_losing_trade / avg_losing_trade_percent 正负号口径",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=1000)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=2)\nif bar_index == 1\n    strategy.close(\"L\")\nplot(strategy.avg_losing_trade, \"alt\")\nplot(strategy.avg_losing_trade_percent, \"altp\")\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704153600000, 100, 101, 94, 95, 1000],
+        [1704240000000, 95, 96, 94, 95, 1000],
+        [1704326400000, 95, 96, 94, 95, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "accurate_mode": "pending_verify",
+      "pending_reason": "引擎源码注释明写「inferred; the reference does not give the sign」且返回负数 -10.0；TradingView 参考手册未明写 avg_losing_trade 正负号，需实导 TradingView 数值核对",
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "alt",
+          "expected": 10
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-var-max-drawdown-runup",
+      "section": "D. 账户、持仓与汇总变量",
+      "feature": "strategy.max_drawdown / max_drawdown_percent / max_runup / max_runup_percent",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000681690-max-drawdown-intrabar/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=1000)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=10)\nif bar_index == 2\n    strategy.close(\"L\")\nplot(strategy.max_runup, \"mru\")\nplot(strategy.max_runup_percent, \"mrup\")\nplot(strategy.max_drawdown, \"mdd\")\nplot(strategy.max_drawdown_percent, \"mddp\")\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704153600000, 100, 120, 100, 100, 1000],
+        [1704240000000, 100, 100, 90, 100, 1000],
+        [1704326400000, 100, 101, 99, 100, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "mru",
+          "expected": 200
+        },
+        {
+          "kind": "plot_last",
+          "title": "mrup",
+          "expected": 20
+        },
+        {
+          "kind": "plot_last",
+          "title": "mdd",
+          "expected": 100
+        },
+        {
+          "kind": "plot_last",
+          "title": "mddp",
+          "expected": 10
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      },
+      "divergence_bar": 1,
+      "expected_trades": [
+        {
+          "direction": "long",
+          "entry_id": "L",
+          "entry_bar": 1,
+          "entry_price": 100,
+          "exit_bar": 3,
+          "exit_price": 100,
+          "quantity": 10,
+          "profit": 0,
+          "note": "第 1 根盘中高点 120 应计入 max_runup=200，第 2 根盘中低点 90 应计入 max_drawdown=100"
+        }
+      ]
+    },
+    {
+      "id": "tv-var-max-contracts-held",
+      "section": "D. 账户、持仓与汇总变量",
+      "feature": "strategy.max_contracts_held_all / _long / _short（金字塔同时持仓）",
+      "doc_url": "https://www.tradingview.com/pine-script-reference/v6/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, pyramiding=3)\nif bar_index == 0\n    strategy.entry(\"L1\", strategy.long, qty=2)\nif bar_index == 1\n    strategy.entry(\"L2\", strategy.long, qty=3)\nif bar_index == 2\n    strategy.close_all()\nplot(strategy.max_contracts_held_all, \"all\")\nplot(strategy.max_contracts_held_long, \"lng\")\nplot(strategy.max_contracts_held_short, \"sht\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "all",
+          "expected": 5
+        },
+        {
+          "kind": "plot_last",
+          "title": "lng",
+          "expected": 5
+        },
+        {
+          "kind": "plot_last",
+          "title": "sht",
+          "expected": 0
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      },
+      "divergence_bar": 2
+    },
+    {
+      "id": "tv-var-margin-liquidation-price",
+      "section": "D. 账户、持仓与汇总变量",
+      "feature": "strategy.margin_liquidation_price",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000681727-margin-calls/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=1000, margin_long=50)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=10)\nplot(strategy.margin_liquidation_price, \"liq\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "plot_last_not_null",
+          "title": "liq"
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      },
+      "divergence_bar": 1
+    },
+    {
+      "id": "tv-var-closedtrades-first-index",
+      "section": "D. 账户、持仓与汇总变量",
+      "feature": "strategy.closedtrades.first_index（含超 9000 笔滚动窗口）",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nif bar_index == 1\n    strategy.close(\"L\")\nplot(strategy.closedtrades.first_index, \"fi\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "accurate_mode": "pending_verify",
+      "pending_reason": "少于 9000 笔时返回 0，但引擎 builtins.rs 硬编码恒返回 0，未验证超 9000 笔滚动丢弃边界",
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "fi",
+          "expected": 0
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-var-opentrades-capital-held",
+      "section": "D. 账户、持仓与汇总变量",
+      "feature": "strategy.opentrades.capital_held（保证金占用）",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000717375-how-to-simulate-trading-with-leverage-in-pine-script/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=1000, margin_long=50)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=2)\nplot(strategy.opentrades.capital_held, \"ch\")\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704153600000, 101, 103, 100, 102, 1000],
+        [1704240000000, 102, 104, 101, 103, 1000],
+        [1704326400000, 103, 105, 102, 104, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "ch",
+          "expected": 101
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      },
+      "divergence_bar": 1
+    },
+    {
+      "id": "tv-ct-entry-fields",
+      "section": "E. 逐笔成交与持仓查询",
+      "feature": "strategy.closedtrades.entry_bar_index / entry_time / entry_price / entry_id / entry_comment",
+      "doc_url": "https://www.tradingview.com/pine-script-reference/v6/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"L0\", strategy.long, qty=2, comment=\"in0\")\nif bar_index == 2\n    strategy.close(\"L0\", comment=\"out0\")\nplot(strategy.closedtrades.entry_bar_index(0), \"eb\")\nplot(strategy.closedtrades.entry_price(0), \"ep\")\nplot(strategy.closedtrades.entry_time(0), \"et\")\nplot(strategy.closedtrades.entry_id(0) == \"L0\" ? 1.0 : 0.0, \"eid\")\nplot(strategy.closedtrades.entry_comment(0) == \"in0\" ? 1.0 : 0.0, \"ec\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "eb",
+          "expected": 1
+        },
+        {
+          "kind": "plot_last",
+          "title": "ep",
+          "expected": 100
+        },
+        {
+          "kind": "plot_last",
+          "title": "et",
+          "expected": 1704153600000
+        },
+        {
+          "kind": "plot_last",
+          "title": "eid",
+          "expected": 1
+        },
+        {
+          "kind": "plot_last",
+          "title": "ec",
+          "expected": 1
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-ct-exit-fields",
+      "section": "E. 逐笔成交与持仓查询",
+      "feature": "strategy.closedtrades.exit_bar_index / exit_time / exit_price / exit_id / exit_comment",
+      "doc_url": "https://www.tradingview.com/pine-script-reference/v6/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"L0\", strategy.long, qty=2)\nif bar_index == 2\n    strategy.close(\"L0\", comment=\"out0\")\nplot(strategy.closedtrades.exit_bar_index(0), \"xb\")\nplot(strategy.closedtrades.exit_price(0), \"xp\")\nplot(strategy.closedtrades.exit_time(0), \"xt\")\nplot(strategy.closedtrades.exit_comment(0) == \"out0\" ? 1.0 : 0.0, \"xc\")\nplot(str.length(strategy.closedtrades.exit_id(0)) > 0 ? 1.0 : 0.0, \"xid\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "xb",
+          "expected": 3
+        },
+        {
+          "kind": "plot_last",
+          "title": "xp",
+          "expected": 110
+        },
+        {
+          "kind": "plot_last",
+          "title": "xt",
+          "expected": 1704326400000
+        },
+        {
+          "kind": "plot_last",
+          "title": "xc",
+          "expected": 1
+        },
+        {
+          "kind": "plot_last",
+          "title": "xid",
+          "expected": 1
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-ct-pnl-fields",
+      "section": "E. 逐笔成交与持仓查询",
+      "feature": "strategy.closedtrades.size / profit / profit_percent / commission",
+      "doc_url": "https://www.tradingview.com/pine-script-reference/v6/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, commission_type=strategy.commission.cash_per_order, commission_value=2)\nif bar_index == 0\n    strategy.entry(\"S0\", strategy.short, qty=4)\nif bar_index == 2\n    strategy.close(\"S0\")\nplot(strategy.closedtrades.size(0), \"sz\")\nplot(strategy.closedtrades.profit(0), \"pf\")\nplot(strategy.closedtrades.profit_percent(0), \"pfp\")\nplot(strategy.closedtrades.commission(0), \"cm\")\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704153600000, 100, 101, 95, 96, 1000],
+        [1704240000000, 96, 97, 92, 94, 1000],
+        [1704326400000, 90, 91, 89, 90, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "sz",
+          "expected": -4
+        },
+        {
+          "kind": "plot_last",
+          "title": "pf",
+          "expected": 36
+        },
+        {
+          "kind": "plot_last",
+          "title": "pfp",
+          "expected": 9
+        },
+        {
+          "kind": "plot_last",
+          "title": "cm",
+          "expected": 4
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-ct-excursion-fields",
+      "section": "E. 逐笔成交与持仓查询",
+      "feature": "strategy.closedtrades.max_runup / max_runup_percent / max_drawdown / max_drawdown_percent",
+      "doc_url": "https://www.tradingview.com/pine-script-reference/v6/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"L0\", strategy.long, qty=2)\nif bar_index == 2\n    strategy.close(\"L0\")\nplot(strategy.closedtrades.max_runup(0), \"mru\")\nplot(strategy.closedtrades.max_runup_percent(0), \"mrup\")\nplot(strategy.closedtrades.max_drawdown(0), \"mdd\")\nplot(strategy.closedtrades.max_drawdown_percent(0), \"mddp\")\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704153600000, 100, 115, 95, 105, 1000],
+        [1704240000000, 105, 110, 90, 100, 1000],
+        [1704326400000, 100, 102, 99, 101, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "mru",
+          "expected": 30
+        },
+        {
+          "kind": "plot_last",
+          "title": "mrup",
+          "expected": 15
+        },
+        {
+          "kind": "plot_last",
+          "title": "mdd",
+          "expected": 20
+        },
+        {
+          "kind": "plot_last",
+          "title": "mddp",
+          "expected": 10
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-ot-entry-fields",
+      "section": "E. 逐笔成交与持仓查询",
+      "feature": "strategy.opentrades.entry_bar_index / entry_time / entry_price / entry_id / entry_comment",
+      "doc_url": "https://www.tradingview.com/pine-script-reference/v6/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"O0\", strategy.long, qty=3, comment=\"open0\")\nplot(strategy.opentrades.entry_bar_index(0), \"eb\")\nplot(strategy.opentrades.entry_price(0), \"ep\")\nplot(strategy.opentrades.entry_time(0), \"et\")\nplot(strategy.opentrades.entry_id(0) == \"O0\" ? 1.0 : 0.0, \"eid\")\nplot(strategy.opentrades.entry_comment(0) == \"open0\" ? 1.0 : 0.0, \"ec\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 108, 111, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "eb",
+          "expected": 1
+        },
+        {
+          "kind": "plot_last",
+          "title": "ep",
+          "expected": 100
+        },
+        {
+          "kind": "plot_last",
+          "title": "et",
+          "expected": 1704153600000
+        },
+        {
+          "kind": "plot_last",
+          "title": "eid",
+          "expected": 1
+        },
+        {
+          "kind": "plot_last",
+          "title": "ec",
+          "expected": 1
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-ot-pnl-fields",
+      "section": "E. 逐笔成交与持仓查询",
+      "feature": "strategy.opentrades.size / profit / profit_percent / commission",
+      "doc_url": "https://www.tradingview.com/pine-script-reference/v6/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, commission_type=strategy.commission.cash_per_order, commission_value=3)\nif bar_index == 0\n    strategy.entry(\"O0\", strategy.long, qty=2)\nplot(strategy.opentrades.size(0), \"sz\")\nplot(strategy.opentrades.profit(0), \"pf\")\nplot(strategy.opentrades.profit_percent(0), \"pfp\")\nplot(strategy.opentrades.commission(0), \"cm\")\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 109, 110, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "accurate_mode": "pending_verify",
+      "pending_reason": "opentrades.profit(0) 是否扣除入场手续费在官方文档未写清，需与 TradingView 实导结果核对；size 与 commission 已手算校验",
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "sz",
+          "expected": 2
+        },
+        {
+          "kind": "plot_last",
+          "title": "cm",
+          "expected": 3
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-ot-excursion-fields",
+      "section": "E. 逐笔成交与持仓查询",
+      "feature": "strategy.opentrades.max_runup / max_runup_percent / max_drawdown / max_drawdown_percent",
+      "doc_url": "https://www.tradingview.com/pine-script-reference/v6/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"O0\", strategy.long, qty=2)\nplot(strategy.opentrades.max_runup(0), \"mru\")\nplot(strategy.opentrades.max_runup_percent(0), \"mrup\")\nplot(strategy.opentrades.max_drawdown(0), \"mdd\")\nplot(strategy.opentrades.max_drawdown_percent(0), \"mddp\")\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704153600000, 100, 112, 92, 104, 1000],
+        [1704240000000, 104, 108, 96, 106, 1000],
+        [1704326400000, 106, 107, 103, 105, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "mru",
+          "expected": 24
+        },
+        {
+          "kind": "plot_last",
+          "title": "mrup",
+          "expected": 12
+        },
+        {
+          "kind": "plot_last",
+          "title": "mdd",
+          "expected": 16
+        },
+        {
+          "kind": "plot_last",
+          "title": "mddp",
+          "expected": 8
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-broker-next-bar-open",
+      "section": "F. 撮合模拟器规则",
+      "feature": "默认延迟一根成交（收盘下单 -> 下根开盘价成交）",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000786181-broker-emulator/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nif bar_index == 1\n    strategy.close(\"L\")\n",
+      "bars": [
+        [1704067200000, 100, 102, 99, 101, 1000],
+        [1704153600000, 103, 107, 102, 106, 1000],
+        [1704240000000, 108, 110, 107, 109, 1000],
+        [1704326400000, 109, 111, 108, 110, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "entry_bar",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "entry_price",
+          "expected": 103
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "exit_bar",
+          "expected": 2
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "exit_price",
+          "expected": 108
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "profit",
+          "expected": 5
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-broker-intrabar-ohlc-path",
+      "section": "F. 撮合模拟器规则",
+      "feature": "历史 K 线盘中 OHLC 路径假设（open 近高则 O->H->L->C，近低则 O->L->H->C）",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\n    strategy.exit(\"X\", from_entry=\"L\", limit=110.0, stop=90.0, comment_profit=\"TP\", comment_loss=\"SL\")\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704153600000, 100, 105, 95, 100, 1000],
+        [1704240000000, 108, 112, 88, 95, 1000],
+        [1704326400000, 95, 96, 94, 95, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "exit_bar",
+          "expected": 2
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "exit_price",
+          "expected": 110
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "exit_comment",
+          "expected": "TP"
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-broker-gap-fill",
+      "section": "F. 撮合模拟器规则",
+      "feature": "跳空开盘穿透限价单与止损单（按跳空后开盘价成交）",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1, limit=100.0)\n    strategy.exit(\"X\", from_entry=\"L\", stop=95.0)\n",
+      "bars": [
+        [1704067200000, 105, 106, 104, 105, 1000],
+        [1704153600000, 96, 98, 95.5, 97, 1000],
+        [1704240000000, 90, 92, 89, 91, 1000],
+        [1704326400000, 91, 92, 90, 91, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "entry_price",
+          "expected": 96
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "exit_price",
+          "expected": 90
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "profit",
+          "expected": -6
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-broker-margin-reject-and-call",
+      "section": "F. 撮合模拟器规则",
+      "feature": "保证金不足拒单与强平（Margin Call）",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000681727-margin-calls/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=1000, margin_long=50)\nif bar_index == 0\n    strategy.entry(\"TooBig\", strategy.long, qty=25)\nif bar_index == 1\n    strategy.entry(\"Ok\", strategy.long, qty=18)\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704153600000, 100, 101, 99, 100, 1000],
+        [1704240000000, 100, 101, 99, 100, 1000],
+        [1704326400000, 100, 100, 80, 80, 1000],
+        [1704412800000, 80, 81, 79, 80, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "rejected_count",
+          "expected": 1
+        },
+        {
+          "kind": "closed_count_min",
+          "expected": 1
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "exit_id",
+          "expected": "Margin call"
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "有 e2e/backtest-pine-margin.spec.ts，未跑浏览器"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-broker-ruin",
+      "section": "F. 撮合模拟器规则",
+      "feature": "账户权益跌破 0 爆仓停机（Ruined）",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000681727-margin-calls/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=1000, margin_long=10)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=50)\nif bar_index == 2\n    strategy.entry(\"After\", strategy.long, qty=1)\n",
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704153600000, 100, 101, 70, 75, 1000],
+        [1704240000000, 75, 76, 74, 75, 1000],
+        [1704326400000, 75, 76, 74, 75, 1000]
+      ],
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "checks": [
+        {
+          "kind": "ruined",
+          "expected": true
+        },
+        {
+          "kind": "open_count",
+          "expected": 0
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "e2e/backtest-compare.spec.ts 测爆仓与 100% 回撤展示，未跑浏览器"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-report-key-stats",
+      "section": "G. 策略测试器与策略报告",
+      "feature": "报告总览指标卡（Total P&L、Max drawdown、Profitable trades、Profit factor）",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000681733-overview-tab/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "绿",
+        "note": "packages/market/src/backtest-stats.ts reportStats() 计算全部 4 项总览指标"
+      },
+      "accurate": {
+        "status": "未验",
+        "note": "需对照 TradingView 策略报告导出 CSV 逐项核对（含未平盈亏与回撤分母口径）"
+      },
+      "ui": {
+        "status": "未验",
+        "note": "src/panels/backtest/BacktestBody.tsx 与 TesterPerformance.tsx（e2e/backtest-figures.spec.ts，未跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-report-equity-and-buy-hold",
+      "section": "G. 策略测试器与策略报告",
+      "feature": "权益曲线与买入持有基准对比（Equity chart & Buy & Hold）",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000681736-buy-hold-equity/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "绿",
+        "note": "packages/market/src/backtest-stats.ts 与 CompareCurves.tsx 输出权益曲线与买入持有基准"
+      },
+      "accurate": {
+        "status": "待核对",
+        "note": "KATANAview 以首根开盘全仓买入估算 Buy&Hold，需与 TradingView 首笔交易起算/首根起算口径核对"
+      },
+      "ui": {
+        "status": "未验",
+        "note": "src/panels/backtest/CompareCurves.tsx（e2e/backtest-compare.spec.ts，未跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-report-list-of-trades",
+      "section": "G. 策略测试器与策略报告",
+      "feature": "交易列表（List of trades：序号、方向、时间、信号、价格、仓位、净盈亏、Run-up、Drawdown、累计盈亏）",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000764138-tradingview-strategy-report-how-to-start/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "绿",
+        "note": "pine.wasm 输出完整逐笔交易（含 max_runup/max_drawdown/commission），TesterTrades.tsx 渲染列表"
+      },
+      "accurate": {
+        "status": "未验",
+        "note": "字段结构已对齐，逐笔列计算待用 TradingView 导出 CSV 端到端比对"
+      },
+      "ui": {
+        "status": "未验",
+        "note": "src/panels/backtest/TesterTrades.tsx（e2e/backtest-figures.spec.ts，未跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-report-sharpe-sortino",
+      "section": "G. 策略测试器与策略报告",
+      "feature": "风险收益比（Sharpe Ratio & Sortino Ratio）",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000681694-sharpe-ratio/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "绿",
+        "note": "packages/market/src/backtest-stats.ts 已实现 Sharpe / Sortino"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "口径未对齐：KATANAview 一律用北京时间日收益且忽略脚本 risk_free_rate；TradingView 跨 2 个月以上改用月收益并读取 strategy(risk_free_rate)"
+      },
+      "ui": {
+        "status": "未验",
+        "note": "src/panels/backtest/TesterPerformance.tsx（未跑浏览器）"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-report-performance-summary",
+      "section": "G. 策略测试器与策略报告",
+      "feature": "绩效明细表（Gross profit/loss、Avg P&L、Commission paid、ROIC、Largest %、CAGR、Intrabar vs Close-to-Close MDD、Max run-up）",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000681683-performance-summary-tab/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "缺少部分 TradingView 官方指标：未区分 Intrabar 与 Close-to-Close 最大回撤，缺 Largest profit as % of gross profit 与分多空三列明细"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "因缺失指标及 CAGR 按交易日外推口径与 TradingView 不同，暂无法对齐"
+      },
+      "ui": {
+        "status": "红",
+        "note": "src/panels/backtest/TesterPerformance.tsx 缺 All / Long / Short 三列绩效摘要表与双口径回撤"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-report-performance-analysis-tabs",
+      "section": "G. 策略测试器与策略报告",
+      "feature": "绩效分析子页（Breakdown / Periodical / Benchmarking / Margin usage / Growth & decline）",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000764138-tradingview-strategy-report-how-to-start/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "仅有月度收益、基准曲线与永续保证金通道，缺 Breakdown 按信号拆解与 Growth & decline 交替涨跌周期图"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "子视图未全量实现"
+      },
+      "ui": {
+        "status": "红",
+        "note": "src/panels/backtest/ 缺少 Breakdown 与 Growth & decline 绩效分析子页"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-report-trades-analysis-tabs",
+      "section": "G. 策略测试器与策略报告",
+      "feature": "交易分析子页（Distribution / Streaks / Time patterns）",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000764138-tradingview-strategy-report-how-to-start/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "tester-model.ts 有分布分布桶，缺连胜/连亏 Streaks 图与按小时/星期/月份 Time patterns 胜率拆解"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "Streaks 与 Time patterns 未实现"
+      },
+      "ui": {
+        "status": "红",
+        "note": "src/panels/backtest/ 缺少 Streaks 与 Time patterns 交易分析子页"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-report-properties-override",
+      "section": "G. 策略测试器与策略报告",
+      "feature": "策略属性覆盖面板（Properties tab：全部策略声明参数在线覆盖）",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000628599-strategy-properties/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "TesterCosts.tsx 仅支持覆盖本金、百分比手续费、滑点，不支持覆盖默认下单量类型/数值、金字塔、杠杆、限价验证与重算时机"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "多数 Properties 项无覆盖链路"
+      },
+      "ui": {
+        "status": "红",
+        "note": "src/panels/backtest/TesterCosts.tsx 缺少完整 TradingView Properties 表单"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-report-deep-backtesting",
+      "section": "G. 策略测试器与策略报告",
+      "feature": "深度回测（Deep Backtesting：自定义起止日期突破图表 K 线根数限制）",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000666199-what-is-deep-backtesting/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "当前仅基于图表已加载的 K 线回测，未实现突破图表上限的全历史服务器端/本地仓库深度拉取回测"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现"
+      },
+      "ui": {
+        "status": "红",
+        "note": "回测面板有区间截取（BacktestSpanBar），但无突破图表根数的 Deep Backtesting 模式"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-report-order-execution-delay",
+      "section": "G. 策略测试器与策略报告",
+      "feature": "订单执行延迟（Order execution delay）",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000764138-tradingview-strategy-report-how-to-start/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "pine.wasm 撮合器不支持配置订单执行延迟"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现"
+      },
+      "ui": {
+        "status": "红",
+        "note": "回测面板无订单执行延迟设置"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-report-strategy-alerts",
+      "section": "G. 策略测试器与策略报告",
+      "feature": "策略告警（Strategy Alerts 与 Webhook 占位符）",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000481368-strategy-alerts/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "pine.wasm 忽略全部 alert_message 与 disable_alert，无策略成交告警推送"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现"
+      },
+      "ui": {
+        "status": "红",
+        "note": "无策略订单成交告警绑定入口"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-report-csv-export",
+      "section": "G. 策略测试器与策略报告",
+      "feature": "策略报告导出 CSV（List of trades / Performance Summary）",
+      "doc_url": "https://www.tradingview.com/support/solutions/43000613680-how-to-export-strategy-data/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "绿",
+        "note": "src/panels/backtest/export-model.ts 实现带 BOM 的多段 CSV 导出（概要、净值曲线、交易明细、分标的）"
+      },
+      "accurate": {
+        "status": "待核对",
+        "note": "导出列与 TradingView 分标签 CSV 格式不完全一致，待定是否需要提供 TV 兼容导出列"
+      },
+      "ui": {
+        "status": "未验",
+        "note": "src/panels/backtest/BacktestBody.tsx 含导出按钮与 export-model.test.ts，未跑浏览器"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-speed-single-10k",
+      "section": "H. 速度基准",
+      "feature": "单次回测延迟（10,000 根 1h K 线，SMA 交叉策略，中位耗时）",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "speed_benchmark",
+      "bench_kind": "single_10k",
+      "bars_count": 10000,
+      "runs": 5,
+      "budget_ms": 500,
+      "ui": {
+        "status": "未验",
+        "note": "性能分析入口见 e2e/pine-profiler.spec.ts，未跑浏览器"
+      }
+    },
+    {
+      "id": "tv-speed-grid-20x10k",
+      "section": "H. 速度基准",
+      "feature": "参数网格扫描耗时（10,000 根 1h K 线 × 20 组参数 4×5）",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+      "kind": "speed_benchmark",
+      "bench_kind": "grid_20x10k",
+      "bars_count": 10000,
+      "grid_fast": [5, 10, 15, 20],
+      "grid_slow": [25, 35, 50, 75, 100],
+      "budget_ms": 5000,
+      "ui": {
+        "status": "未验",
+        "note": "参数优化入口见 e2e/backtest-optimize.spec.ts，未跑浏览器"
+      }
+    },
+    {
+      "id": "tv-fn-silent-ignore-when",
+      "section": "H. 版本兼容与静默参数门禁",
+      "feature": "strategy.entry(..., when=false) 禁止悄悄忽略条件开仓（#3995）",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/migration-guides/to-pine-version-6/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=1)\nstrategy.entry(\"L\", strategy.long, when=false)\nplot(strategy.position_size, \"ps\")\n",
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 109, 110, 1000]
+      ],
+      "checks": [
+        {
+          "kind": "expect_error_or_zero_trades"
+        }
+      ],
+      "divergence_bar": 1,
+      "expected_trades": [],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器贴入含 when= 参数的策略触达"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-fn-silent-ignore-unknown-kwarg",
+      "section": "H. 版本兼容与静默参数门禁",
+      "feature": "strategy.entry(..., nonsense=1) 未知命名参数必须报错、不得静默忽略（#3995）",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/migration-guides/to-pine-version-6/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=1)\nstrategy.entry(\"L\", strategy.long, nonsense=1)\nplot(strategy.position_size, \"ps\")\n",
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 109, 110, 1000]
+      ],
+      "checks": [
+        {
+          "kind": "expect_error"
+        }
+      ],
+      "divergence_bar": 0,
+      "expected_trades": [],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器贴入含未知参数的脚本触达，应高亮报错行"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-fn-request-security",
+      "section": "H. 版本兼容与静默参数门禁",
+      "feature": "request.security() 跨周期引用（1H 图引用 1D 前一日收盘价，不未来函数）",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/other-timeframes-and-data/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=1)\ndClose = request.security(syminfo.tickerid, \"1D\", close[1], lookahead=barmerge.lookahead_on)\nif bar_index == 2 and dClose > 100\n    strategy.entry(\"L\", strategy.long)\nif bar_index == 3\n    strategy.close(\"L\")\nplot(dClose, \"dc\")\nplot(strategy.position_size, \"ps\")\n",
+      "interval_ms": 3600000,
+      "tick": 0.01,
+      "bars": [
+        [1704067200000, 100, 102, 99, 101, 1000],
+        [1704070800000, 101, 105, 100, 104, 1000],
+        [1704153600000, 104, 108, 103, 107, 1000],
+        [1704157200000, 107, 110, 106, 109, 1000]
+      ],
+      "checks": [
+        {
+          "kind": "plot_at",
+          "title": "dc",
+          "expected": 104,
+          "bar": 2
+        },
+        {
+          "kind": "plot_at",
+          "title": "dc",
+          "expected": 104,
+          "bar": 3
+        },
+        {
+          "kind": "plot_last",
+          "title": "ps",
+          "expected": 1
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器运行多周期策略触达"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    }
+  ]
+}

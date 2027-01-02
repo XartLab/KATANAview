@@ -1891,6 +1891,7 @@
 
 /* 指标库：照 OpenMarket 浮层搜索（idv2）。遮罩 72%；工具小条 · 58 高搜索卡 圆角 16 · 来源胶囊 · 分类小标签 · 内容卡 圆角 16；
    行 50 高 · 圆角 8，悬停 / 键盘当前行出现「+ 添加」。KATANA 的部分：图上 LED、常用组合卡的点阵编号与数据需求灯 */
+/* 命令搜索还压暗背景 */
 .k-dlg-backdrop.kc-ib-backdrop {
   background: color-mix(in srgb, var(--bg-000) 72%, transparent);
 }
@@ -1909,41 +1910,6 @@
   width: min(640px, calc(100vw - 24px));
   max-height: 84dvh;
   outline: 0;
-}
-.kc-ib-tools {
-  display: flex;
-  gap: 2px;
-  padding: 4px;
-  border: 1px solid var(--alpha-white-10);
-  border-radius: var(--radius-overlay);
-  background: color-mix(in srgb, var(--bg-300) 92%, transparent);
-}
-.kc-ib-tool {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-inner);
-  background: transparent;
-  color: var(--ink-300);
-  cursor: pointer;
-  transition:
-    background-color 0.12s,
-    color 0.12s;
-}
-.kc-ib-tool:hover {
-  background: var(--alpha-white-5);
-  color: var(--ink-100);
-}
-.kc-ib-tool[aria-pressed='true'] {
-  color: var(--signal-amber);
-  background: var(--alpha-white-7);
-}
-.kc-ib-tool svg.lucide {
-  width: 15px;
-  height: 15px;
 }
 .kc-ib-search {
   display: flex;
@@ -2015,35 +1981,6 @@
   justify-content: center;
   flex-wrap: wrap;
 }
-.kc-ib-chips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-}
-.kc-ib-chips button {
-  height: 25px;
-  padding: 0 12px;
-  border: 1px solid var(--alpha-white-10);
-  border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--bg-300) 92%, transparent);
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-  line-height: 1;
-  cursor: pointer;
-  transition:
-    color 0.12s,
-    border-color 0.12s,
-    background-color 0.12s;
-}
-.kc-ib-chips button:hover {
-  color: var(--ink-200);
-}
-.kc-ib-chips button[aria-pressed='true'] {
-  background: var(--alpha-white-8);
-  border-color: color-mix(in srgb, var(--ink-100) 20%, transparent);
-  color: var(--ink-100);
-}
 .kc-ib-card {
   display: flex;
   flex-direction: column;
@@ -2056,29 +1993,6 @@
   background: color-mix(in srgb, var(--bg-300) 94%, transparent);
   box-shadow: var(--shadow-dialog);
   overflow: hidden;
-}
-.kc-ib-tabs {
-  display: flex;
-  gap: 16px;
-  flex: none;
-  padding: 12px 12px 0;
-  border-bottom: 1px solid var(--alpha-white-5);
-}
-.kc-ib-tabs button {
-  height: 30px;
-  padding: 0;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--ink-300);
-  font: var(--text-body) var(--font-sans);
-  font-weight: 600;
-  line-height: 1;
-  cursor: pointer;
-}
-.kc-ib-tabs button[aria-pressed='true'] {
-  border-bottom-color: var(--ink-100);
-  color: var(--ink-100);
 }
 .kc-ib-scroll {
   flex: 1;
@@ -2211,28 +2125,6 @@
   font: var(--text-data) var(--font-sans);
   cursor: pointer;
 }
-.kc-ib-need {
-  color: var(--ink-300);
-  font: var(--text-data) var(--font-sans);
-  font-weight: 400;
-}
-.kc-ib-add {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 28px;
-  padding: 0 12px;
-  border: 1px solid var(--alpha-white-10);
-  border-radius: var(--radius-overlay);
-  background: var(--alpha-white-3);
-  color: var(--ink-100);
-  font: var(--text-data) var(--font-sans);
-  line-height: 1;
-}
-.kc-ib-add svg.lucide {
-  width: 13px;
-  height: 13px;
-}
 .kc-ib-presets {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2326,31 +2218,6 @@
   min-width: 0;
   color: var(--ink-300);
   font-size: var(--text-caption-size);
-}
-.kc-ib-quick {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 0 6px;
-}
-.kc-ib-quick button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 12px;
-  border: 1px solid var(--alpha-white-9);
-  border-radius: var(--radius-overlay);
-  background: var(--alpha-white-2);
-  color: var(--ink-200);
-  font: var(--text-data) var(--font-sans);
-  font-weight: 400;
-  line-height: 1;
-  cursor: pointer;
-}
-.kc-ib-quick button:hover {
-  background: var(--alpha-white-6);
-  color: var(--ink-100);
 }
 .kc-ib-status {
   margin: 0;

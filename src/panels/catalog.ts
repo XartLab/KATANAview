@@ -468,7 +468,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-focus-today.reference',
-            message: '涨停最多的题材和领头两只票的日 K，是「盘前盘中盘后」盘前页的主格',
+            message: '按题材查看全部涨停股的日 K，是「盘前盘中盘后」盘前页的主格',
           }),
       ),
       cnTool(

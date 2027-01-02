@@ -231,7 +231,13 @@ export const BoardTile = memo(function BoardTile({
           themes.pick(on ? '' : String(action.value))
           return { ok: true }
         }
-        if (themes && action.type === 'symbol' && action.symbol && isStock(action.symbol)) themes.onStock(action.symbol)
+        if (
+          themes &&
+          action.type === 'symbol' &&
+          action.symbol &&
+          (tool === 'cn-focus-today' || isStock(action.symbol))
+        )
+          themes.onStock(action.symbol)
         if (action.type !== 'set' || action.key !== 'params') return ctx.dispatch(action)
         onAct({ type: 'params', tile: tile.id, tool, params: String(action.value) })
         return { ok: true }

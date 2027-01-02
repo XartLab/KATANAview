@@ -9,10 +9,9 @@
   align-items: center;
   gap: 12px;
   height: 40px;
-  margin: 4px 8px 8px;
+  margin: 0;
   padding: 0 12px;
   overflow: hidden;
-  border-radius: 10px;
   background: var(--bg-200);
   color: var(--ink-300);
   font: var(--text-data) var(--font-sans);
@@ -149,7 +148,7 @@
   opacity: 0.45;
 }
 
-/* 网格和股票栏放在一起的那一块。推窄时网格让出股票栏的宽；窗口窄时股票栏盖在右边的格子上。 */
+/* 股票详情由 Popover 就近打开，网格始终占满可用宽度。 */
 .is-desk {
   /* 现代化的皮肤只在这里改：三页看板和股票栏一起变。平时的字不加粗，没有胶囊，不画框线。 */
   --text-data: 400 12px/16px;
@@ -191,34 +190,31 @@
   font-weight: 600;
 }
 .kc-board-stage {
-  /* 分区靠明暗：台面最暗，旁边那一栏亮一点，不画线。 */
-  --kc-desk-raised: color-mix(in srgb, var(--ink-100) 5%, var(--bg-100));
-  --kc-stock-rail: 340px;
   position: relative;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
 }
-.kc-board-stage.is-pushed > .kc-board-grid {
-  margin-right: var(--kc-stock-rail);
+.kc-board.is-desk.is-edit .kc-board-grid {
+  background: var(--line-200);
+}
+.kc-board.is-desk.is-edit .kc-board-tile {
+  box-shadow: none;
 }
 .kc-board:focus {
   outline: none;
 }
+.kc-stock-popover {
+  width: min(340px, 90vw);
+}
+:root:not([data-transparency='reduced']) .kc-stock-popover[data-material='window'] {
+  --glass-bg: rgb(from var(--glass-window-bg) r g b / 70%);
+}
 .kc-stock-rail {
-  position: absolute;
-  inset: 0 0 0 auto;
-  z-index: 3;
   display: flex;
   flex-direction: column;
-  width: min(var(--kc-stock-rail), 100%);
-  background: var(--kc-desk-raised);
-}
-/* 盖着的时候跟网格的一列一样宽（四列各占四分之一），正好盖住整列，不露出一条切断的字。 */
-.kc-stock-rail.is-overlay {
-  width: min(max(var(--kc-stock-rail), 25%), 100%);
-  box-shadow: var(--shadow-overlay);
+  max-height: min(80vh, var(--radix-popover-content-available-height, 80vh));
 }
 .kc-stock-rail-head {
   display: flex;
@@ -228,29 +224,6 @@
   height: 56px;
   padding: 0 12px 0 20px;
   font: var(--text-body) var(--font-sans);
-}
-.kc-stock-rail-why {
-  flex: none;
-  margin: 0;
-  padding: 0 20px 4px;
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-}
-.kc-stock-rail-why b {
-  margin-right: 8px;
-  color: var(--ink-100);
-  font-weight: 600;
-}
-.kc-stock-rail-over {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 0;
-  padding: 0 20px 4px;
-  color: var(--ink-200);
-  font: var(--text-caption) var(--font-sans);
 }
 .kc-stock-rail-head > .kc-board-ctl {
   margin-left: auto;
@@ -367,7 +340,7 @@
   margin-left: auto;
 }
 
-/* 「盘前盘中盘后」的格子（#3124，用户拿样例定的样子）：一格一框，中间留 4px 的缝（BoardBody 的 DESK_GAP）；
+/* 「盘前盘中盘后」的格子（#3124，用户拿样例定的样子）：一格一框，中间留一条分隔线（BoardBody 的 DESK_GAP）；
    格头 28px 带下边线，前面是图标，选中的页签是 2px 的强调色下划线，右边一句结论和放大。没有编号和橙条。 */
 .is-desk .kc-board-grid {
   background: var(--bg-100);

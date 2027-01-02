@@ -1,0 +1,169 @@
+{
+  "schema_version": 1,
+  "source_proof": "src/Vectors.antt",
+  "scale_note": "Exact integer model (1 unit = 1 currency/price unit; no floating-point rounding in these vectors so Rust f64 and AnTT Z agree identically).",
+  "defaults": {
+    "initial_capital": 100000.0,
+    "margin_long_pct": 100.0,
+    "margin_short_pct": 100.0,
+    "qty_type": "fixed",
+    "commission_type": "cash_per_order"
+  },
+  "vectors": [
+    {
+      "id": "V1_long_roundtrip",
+      "theorem": "pine_cuda_proofs.Vectors.vec1_long_roundtrip",
+      "description": "Long 2 @ 100 (entry comm 10), close @ 120 (exit comm 12) => gross +40, net_profit +18, equity 100018",
+      "steps": [
+        {
+          "op": "open",
+          "is_long": true,
+          "qty": 2,
+          "price": 100.0,
+          "commission": 10.0
+        },
+        {
+          "op": "close_all",
+          "price": 120.0,
+          "commission": 12.0
+        }
+      ],
+      "mark_price": 120.0,
+      "expected": {
+        "open_trades_len": 0,
+        "closed_trades_len": 1,
+        "net_profit": 18.0,
+        "equity": 100018.0,
+        "ruined": false,
+        "ruin_shortfall": 0.0
+      }
+    },
+    {
+      "id": "V2_short_roundtrip",
+      "theorem": "pine_cuda_proofs.Vectors.vec2_short_roundtrip",
+      "description": "Short 3 @ 100 (comm 0), close @ 80 (comm 0) => net_profit +60, equity 100060",
+      "steps": [
+        {
+          "op": "open",
+          "is_long": false,
+          "qty": 3,
+          "price": 100.0,
+          "commission": 0.0
+        },
+        {
+          "op": "close_all",
+          "price": 80.0,
+          "commission": 0.0
+        }
+      ],
+      "mark_price": 80.0,
+      "expected": {
+        "open_trades_len": 0,
+        "closed_trades_len": 1,
+        "net_profit": 60.0,
+        "equity": 100060.0,
+        "ruined": false,
+        "ruin_shortfall": 0.0
+      }
+    },
+    {
+      "id": "V3_reversal",
+      "theorem": "pine_cuda_proofs.Vectors.vec3_reversal",
+      "description": "Long 2 @ 100 (comm 5), reverse to Short 4 @ 110 (exit comm 5, entry comm 8), mark @ 105 => realized +10, open_profit +20, open_comm 8, equity 100022",
+      "steps": [
+        {
+          "op": "open",
+          "is_long": true,
+          "qty": 2,
+          "price": 100.0,
+          "commission": 5.0
+        },
+        {
+          "op": "reversal",
+          "is_long": false,
+          "qty": 4,
+          "price": 110.0,
+          "exit_commission": 5.0,
+          "entry_commission": 8.0
+        }
+      ],
+      "mark_price": 105.0,
+      "expected": {
+        "open_trades_len": 1,
+        "closed_trades_len": 1,
+        "net_profit": 10.0,
+        "equity": 100022.0,
+        "ruined": false,
+        "ruin_shortfall": 0.0
+      }
+    },
+    {
+      "id": "V4_margin_reject",
+      "theorem": "pine_cuda_proofs.Vectors.vec4_margin_reject",
+      "description": "Capital 100000, margin 100%, try Long 1001 @ 100 => rejected (open_trades = [])",
+      "steps": [
+        {
+          "op": "open",
+          "is_long": true,
+          "qty": 1001,
+          "price": 100.0,
+          "commission": 0.0
+        }
+      ],
+      "mark_price": 100.0,
+      "expected": {
+        "open_trades_len": 0,
+        "closed_trades_len": 0,
+        "net_profit": 0.0,
+        "equity": 100000.0,
+        "ruined": false,
+        "ruin_shortfall": 0.0
+      }
+    },
+    {
+      "id": "V5_margin_call_4x",
+      "theorem": "pine_cuda_proofs.Vectors.vec5_margin_call_4x",
+      "description": "4x margin call quantity clamping: shortfall 3 of pos 10 => 10; shortfall 2 of pos 10 => 8",
+      "cases": [
+        {
+          "shortfall_qty": 3,
+          "pos_qty": 10,
+          "expected_liquidate_qty": 10
+        },
+        {
+          "shortfall_qty": 2,
+          "pos_qty": 10,
+          "expected_liquidate_qty": 8
+        }
+      ]
+    },
+    {
+      "id": "V6_ruin_clamp",
+      "theorem": "pine_cuda_proofs.Vectors.vec6_ruin_clamp",
+      "description": "Short 1000 @ 100, gap to 250 (gross -150000, shortfall 50000) => go_broke clamps net_profit -100000, ruin_shortfall 50000, equity 0, ruined true",
+      "steps": [
+        {
+          "op": "open",
+          "is_long": false,
+          "qty": 1000,
+          "price": 100.0,
+          "commission": 0.0
+        },
+        {
+          "op": "go_broke",
+          "price": 250.0,
+          "commission": 0.0
+        }
+      ],
+      "mark_price": 250.0,
+      "expected": {
+        "open_trades_len": 0,
+        "closed_trades_len": 1,
+        "net_profit": -100000.0,
+        "equity": 0.0,
+        "ruined": true,
+        "ruin_shortfall": 50000.0
+      }
+    }
+  ]
+}

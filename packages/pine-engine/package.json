@@ -1,0 +1,31 @@
+{
+  "name": "@katanaview/pine-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pine Script v6 扁平中间表示、多线程原生 Rust 执行器与 NAPI-RS 原生模块（#3957）。",
+  "license": "AGPL-3.0-only",
+  "files": [
+    "src",
+    "native",
+    "scripts",
+    "Cargo.toml",
+    "Cargo.lock",
+    "build.rs",
+    "LICENSE",
+    "README.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build:native": "node scripts/build-native.mjs",
+    "test": "cargo test --release --locked",
+    "test:rust": "cargo test --release --locked",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "7.1.2"
+  }
+}

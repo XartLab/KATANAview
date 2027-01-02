@@ -27,6 +27,7 @@
   container-type: size;
 }
 .kc-df-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -36,10 +37,8 @@
   border-right: 1px solid var(--line-200);
   border-bottom: 1px solid var(--line-200);
 }
-.kc-df-card[data-picked] {
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-.kc-df-card[data-faded] {
+.kc-df-card[data-faded],
+.kc-df-card[data-picked] .kc-df-stocks:has([aria-pressed='true']) .kc-df-stock[aria-pressed='false'] {
   opacity: 0.45;
 }
 .kc-df-head {
@@ -53,7 +52,12 @@
   font: var(--text-data) var(--font-sans);
   text-align: left;
 }
-.kc-df-head:not(:disabled) {
+.kc-df-pick {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: none;
   cursor: pointer;
 }
 .kc-df-head > svg {
@@ -103,18 +107,28 @@
   background: var(--ink-300);
 }
 .kc-df-stocks {
-  display: flex;
+  display: grid;
   flex: 1 1 0;
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* 一行名称，至少两行高度留给日 K 和成交量。 */
+  grid-auto-rows: minmax(3lh, 1fr);
+  font: var(--text-caption) var(--font-sans);
+  margin-inline: -4px;
   min-height: 0;
+  overflow-y: auto;
+}
+.kc-df-stock:only-child {
+  grid-column: 1 / -1;
 }
 .kc-df-stock {
+  position: relative;
   display: flex;
-  flex: 1 1 0;
+  min-height: 0;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  padding: 0;
+  /* 间距留在按钮内，滚轮经过两行之间时仍能滚动个股列表。 */
+  padding: 2px 4px;
   border: 0;
   background: none;
   color: var(--ink-200);
@@ -132,6 +146,7 @@
 }
 .kc-df-name {
   display: flex;
+  max-width: 100%;
   flex: none;
   gap: 4px;
   white-space: nowrap;
