@@ -375,6 +375,12 @@ impl Session {
                 self.working.bar_index as usize,
                 self.mintick,
             );
+        } else {
+            self.working.broker.fill_immediate_orders_at_close(
+                candle,
+                self.working.bar_index as usize,
+                self.mintick,
+            );
         }
         let bar_index = self.working.bar_index as usize;
         self.working
