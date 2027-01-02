@@ -33,8 +33,8 @@ fn run_generated_cuda_on_host_cpp(
 ) -> Vec<GpuSummary> {
     assert_eq!(
         std::mem::size_of::<GpuSummary>(),
-        120,
-        "Rust GpuSummary ABI size must be 120 bytes"
+        128,
+        "Rust GpuSummary ABI size must be 128 bytes"
     );
     let generated = emit_cuda_kernel(flat);
     let mt = resolve_mintick(bars, mintick);
@@ -789,6 +789,7 @@ if ta.crossunder(close, ta.sma(close, len))
                 final_equity: s.final_equity,
                 max_drawdown: s.max_drawdown,
                 max_drawdown_percent: s.max_drawdown_percent,
+                closed_trade_drawdown: s.closed_trade_drawdown,
                 max_runup: s.max_runup,
                 max_runup_percent: s.max_runup_percent,
                 gross_profit: s.gross_profit,

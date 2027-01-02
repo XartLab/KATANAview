@@ -171,13 +171,14 @@ pub fn compare_summary(
         }
     }
 
-    let float_checks: [(&str, f64, f64); 11] = [
+    let float_checks: [(&str, f64, f64); 12] = [
         ("initial_capital", gpu.initial_capital, cpu.initial_capital),
         ("net_profit", gpu.net_profit, cpu.net_profit),
         ("open_profit", gpu.open_profit, cpu.open_profit),
         ("final_equity", gpu.final_equity, cpu.final_equity),
         ("max_drawdown", gpu.max_drawdown, cpu.max_drawdown),
         ("max_drawdown_percent", gpu.max_drawdown_percent, cpu.max_drawdown_percent),
+        ("closed_trade_drawdown", gpu.closed_trade_drawdown, cpu.closed_trade_drawdown),
         ("max_runup", gpu.max_runup, cpu.max_runup),
         ("max_runup_percent", gpu.max_runup_percent, cpu.max_runup_percent),
         ("gross_profit", gpu.gross_profit, cpu.gross_profit),

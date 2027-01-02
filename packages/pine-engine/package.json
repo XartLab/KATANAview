@@ -1,14 +1,30 @@
 {
   "name": "@katanaview/pine-engine",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
-  "description": "Pine Script v6 扁平中间表示与多线程原生 Rust 回测执行器（与 packages/pine-wasm 撮合语义逐笔一致，见 #3957）。",
+  "description": "Pine Script v6 扁平中间表示、多线程原生 Rust 执行器、CUDA 核函数代码生成与 NAPI-RS 原生模块（#3957）。",
   "license": "AGPL-3.0-only",
-  "files": ["src", "tests", "Cargo.toml", "Cargo.lock", "LICENSE", "README.md"],
+  "files": [
+    "src",
+    "native",
+    "Cargo.toml",
+    "build.rs",
+    "README.md"
+  ],
   "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
+    "build:native": "node scripts/build-native.mjs",
+    "build:native:cpu": "node scripts/build-native.mjs --cpu",
     "test": "cargo test --release --locked",
     "test:rust": "cargo test --release --locked",
-    "typecheck": "echo 'katana-pine-engine stage A has no TypeScript sources'"
+    "test:cuda": "cargo test --release --locked --features cuda",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "7.1.2"
   }
 }

@@ -61,3 +61,20 @@ cargo run --release --features cuda --manifest-path packages/pine-engine/Cargo.t
 2. **19 个内置 TradingView 策略逐笔对照**（`tests/tv_strategies_parity.rs`）：直接解析仓库 [`src/analysis/pine/tv-strategies.ts`](../../src/analysis/pine/tv-strategies.ts) 的全部 19 条策略，验证 100% 走 Flat IR（零回退）并与上游 `Session` 逐笔成交、净值曲线完全一致。
 3. **随机策略大规模差分测试**（`tests/random_differential.rs`）：1,000 条随机生成的 Pine 策略 × 100 组参数组合并行跑满，与上游 `Session` 逐笔比对零偏差。
 4. **阶段 B 生成 CUDA C++ 核函数等价性与防御验证**（`tests/cuda_codegen_parity.rs`）：用 `g++ -O2 -ffp-contract=off -std=c++17` 直接编译并运行 `emit_cuda_kernel` 产出的同一份 CUDA C++ 源码，验证 V1–V6、全部 19 条 TradingView 内置策略、36 组双均线参数网格与 CPU/上游逐指标一致，同时覆盖 12 GB 显存 `100k × 10k` 自动分批、二层 PTX 缓存命中、Praxis 故障注入 `(param_idx, first_diverging_bar)` 定位与无卡自动回退。
+
+## 阶段 C：原生 NAPI-RS 绑定与本机服务接口（#3957）
+
+- **构建原生模块**（默认编入 `node,cuda`，运行期动态加载 NVIDIA 驱动与 NVRTC，无 GPU 时自动回退多线程 Rust CPU）：
+
+```bash
+pnpm --filter @katanaview/pine-engine build:native
+```
+
+- **仅编译 CPU 原生模块**：
+
+```bash
+pnpm --filter @katanaview/pine-engine build:native:cpu
+```
+
+- **本机服务流式接口**：`POST /research/pine-sweep`（`application/x-ndjson`），接收平铺 K 线、去重后的 Pine 源码表与作业列表，按前端请求的 `order` 分块异步计算并推送 `{ type: 'start' | 'cell' | 'done' }`，连接断开即刻触发 Rust 协作式取消令牌。
+- **前端透明替换**：仅在 `src/analysis/pine/sweep.ts` 背后优先接入本机服务；未连本机服务、未构建原生模块（HTTP 503）或半路断连时，自动对未送达单元无缝回退至浏览器 Pine WASM Worker 池（`CUDA → 原生多线程 Rust CPU → 浏览器 WASM`）。

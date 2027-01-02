@@ -76,6 +76,9 @@
     },
     "packages/replay-engine": {
       "entry": ["src/index.ts", "scripts/build-native.mjs"]
+    },
+    "packages/pine-engine": {
+      "entry": ["src/index.ts", "scripts/build-native.mjs"]
     }
   }
 }

@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! `@katanaview/pine-engine`：Pine Script v6 扁平中间表示与多线程原生 Rust 回测执行器。
+//! `@katanaview/pine-engine`：Pine Script v6 扁平中间表示、多线程原生 Rust 执行器、CUDA 核函数代码生成与 NAPI-RS 绑定。
 
 pub mod broker;
 pub mod cpu;
 pub mod cuda;
 pub mod ir;
 pub mod lower;
+#[cfg(feature = "node")]
+pub mod node;
 pub mod ta;
 
 pub use broker::{CompactBroker, CompactOpenTrade, CompactOrder, PriceTick, TradeRecord};

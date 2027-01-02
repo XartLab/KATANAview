@@ -198,7 +198,7 @@ struct KVal {
     }
 };
 
-// --- 与 Rust `#[repr(C)] struct GpuSummary` 逐字节对齐（120 字节） ---
+// --- 与 Rust `#[repr(C)] struct GpuSummary` 逐字节对齐（128 字节） ---
 struct GpuSummary {
     double initial_capital;
     double net_profit;
@@ -206,6 +206,7 @@ struct GpuSummary {
     double final_equity;
     double max_drawdown;
     double max_drawdown_percent;
+    double closed_trade_drawdown;
     double max_runup;
     double max_runup_percent;
     double gross_profit;
@@ -219,7 +220,7 @@ struct GpuSummary {
     uint32_t loss_trades;
     uint32_t overflowed;
 };
-static_assert(sizeof(GpuSummary) == 120, "GpuSummary ABI size mismatch");
+static_assert(sizeof(GpuSummary) == 128, "GpuSummary ABI size mismatch");
 
 // --- K 线辅助 ---
 struct GpuBar {
@@ -1744,6 +1745,8 @@ struct GpuBroker {
     uint32_t order_len;
 
     double net_profit;
+    double closed_equity_peak;
+    double closed_trade_drawdown;
     uint32_t closed_count;
     uint32_t win_count;
     uint32_t loss_count;
@@ -1796,6 +1799,8 @@ struct GpuBroker {
         open_len = 0;
         order_len = 0;
         net_profit = 0.0;
+        closed_equity_peak = 0.0;
+        closed_trade_drawdown = 0.0;
         closed_count = 0;
         win_count = 0;
         loss_count = 0;
@@ -1994,6 +1999,13 @@ struct GpuBroker {
             double profit = (price - t.entry_price) * dir * closing - entry_share - exit_comm;
             closed_count += 1;
             net_profit += profit;
+            if (net_profit > closed_equity_peak) {
+                closed_equity_peak = net_profit;
+            }
+            double closed_dd = net_profit - closed_equity_peak;
+            if (closed_dd < closed_trade_drawdown) {
+                closed_trade_drawdown = closed_dd;
+            }
             last_closed_profit = profit;
             has_last_closed_profit = 1;
             if (profit > 0.0) {
@@ -2769,6 +2781,7 @@ struct GpuBroker {
         out.final_equity = (num_bars == 0) ? STRAT_INITIAL_CAPITAL : equity(last_bar_close);
         out.max_drawdown = extremes.max_drawdown;
         out.max_drawdown_percent = extremes.max_drawdown_percent;
+        out.closed_trade_drawdown = closed_trade_drawdown;
         out.max_runup = extremes.max_runup;
         out.max_runup_percent = extremes.max_runup_percent;
         out.gross_profit = gross_profit;
