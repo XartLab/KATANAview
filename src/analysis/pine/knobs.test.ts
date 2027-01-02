@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { findKnobs, turnKnobs } from './knobs'
+import { findKnobs, spotsOf, turnKnobs } from './knobs'
 
 const SOURCE = `//@version=6
 strategy("均线 9", overlay=true, initial_capital=10000)
@@ -46,5 +46,15 @@ describe('能拧的数', () => {
       ['#0', 5, 1],
     ])
     expect(turnKnobs('x', { i0: 12, z: true }, [[knobs[0]!, 15]])).toEqual({ source: 'x', inputs: { i0: 15, z: true } })
+  })
+
+  it('在源码里认得出这几个数；参数指它的默认值，声明对不上就不标', () => {
+    const source = 'fast = input.int(9, "快线")\nslow = input(defval=21)\n// input.int(5)\ns = ta.sma(close, 30)'
+    const input = { id: 'i0', title: '快线', kind: 'int', default: 9, min: 1, max: null, step: null, options: null }
+    const schema = [input, { ...input, id: 'i1', default: 21 }] as never
+    const knobs = findKnobs(source, schema, {})
+    const text = spotsOf(source, schema, knobs).map((spot) => spot && source.slice(spot.start, spot.end))
+    expect(text).toEqual(['9', '21', '30'])
+    expect(spotsOf(source, [input] as never, knobs.slice(0, 1))).toEqual([null])
   })
 })

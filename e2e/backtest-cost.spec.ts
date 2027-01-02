@@ -22,6 +22,7 @@ test('backtest-cost', async ({ page, rig: _rig }) => {
   const lever = report.getByRole('region', { name: '成本拨杆' })
   const net = lever.locator('[data-cost="net"]')
   const basis = lever.locator('[data-cost="basis"]')
+  await report.getByRole('button', { name: '概览', exact: true }).click({ timeout: 60_000 })
   await expect(basis).toHaveText('已重算', { timeout: 60_000 })
   await expect(lever.locator('[data-cost="current"]')).toHaveText('现在 5.0bp')
   await expect(lever.locator('[data-cost="answer"]')).toContainText(/回不了本|开始亏|就亏/)

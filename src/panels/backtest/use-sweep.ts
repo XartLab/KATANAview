@@ -5,7 +5,7 @@ import { packBars } from '../../analysis/pine/study'
 import { sweepPine } from '../../analysis/pine/sweep'
 import { scheduleAnimationFrame } from '../../time/ui-clock'
 import type { StrategyRun } from '../kit/order/strategy-runs'
-import { axisOf, sweepOrder, type Axis, type Cells } from './terrain-model'
+import { axisOf, barsId, holds, sweepOrder, type Axis, type Cells } from './terrain-model'
 
 export type Sweep = {
   id: string
@@ -20,8 +20,6 @@ export type Sweep = {
 
 /** 用过的几片留着：换页回来、点了「用这组」之后接着看，不重铺。 */
 const kept = new Map<string, Sweep>()
-/** 每片地形铺的是到哪一根为止的行情。 */
-const finished = new Map<string, string>()
 const KEEP = 4
 
 function keep(sweep: Sweep) {
@@ -38,8 +36,13 @@ function landId(run: StrategyRun, knobs: readonly Knob[]): string {
     inputs,
     knobs.map((knob) => [knob, 1] as const),
   )
-  const bars = run.pineMarket!.bars
-  return JSON.stringify([run.symbol, tick, intervalMs, bars[0]?.time, knobs.map(({ id }) => id), level])
+  return JSON.stringify([run.symbol, tick, intervalMs, barsId(run.pineMarket!.bars), knobs.map(({ id }) => id), level])
+}
+
+/** 留着的那片里没有现在这组数（手改过参数），就不能拿来用，得重铺。 */
+function keptFor(id: string, knobs: readonly Knob[]): Sweep | undefined {
+  const sweep = kept.get(id)
+  return sweep && holds(sweep.axes, knobs) ? sweep : undefined
 }
 
 /** 脚本里能拧的数；不是 Pine、或要别的品种的行情，铺不了，是空的。 */
@@ -60,12 +63,10 @@ export function useSweep(run: StrategyRun, knobs: readonly Knob[]): Sweep | null
   const script = run.pineScript
   const bars = run.pineMarket?.bars
   const id = useMemo(() => (script && bars && knobs[0] ? landId(run, knobs) : null), [run, script, bars, knobs])
-  const last = bars?.at(-1)?.time
   useEffect(() => {
     if (!id || !script || !bars || !knobs[0]) return
-    const old = kept.get(id)
-    const fresh = `${id}:${last}`
-    if (old && finished.get(id) === fresh) return
+    const old = keptFor(id, knobs)
+    if (old && old.elapsed !== null) return
     const axes: Sweep['axes'] = old?.axes ?? [axisOf(knobs[0]), knobs[1] ? axisOf(knobs[1]) : null]
     const cols = axes[0].values.length
     const rows = axes[1]?.values.length ?? 1
@@ -95,15 +96,12 @@ export function useSweep(run: StrategyRun, knobs: readonly Knob[]): Sweep | null
         done++
         cancel ??= scheduleAnimationFrame(() => show(null))
       },
-      () => {
-        finished.set(id, fresh)
-        show(performance.now() - started)
-      },
+      () => show(performance.now() - started),
     )
     return () => {
       stop()
       cancel?.()
     }
-  }, [id, last, script, bars, knobs])
-  return id ? (kept.get(id) ?? null) : null
+  }, [id, script, bars, knobs])
+  return id ? (keptFor(id, knobs) ?? null) : null
 }

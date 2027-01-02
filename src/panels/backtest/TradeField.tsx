@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { exitTrial } from '@katanaview/market/backtest-exit-trial'
 import { Play, SkipForward } from 'lucide-react'
-import { useCallback, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { useCallback, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import type { BacktestResult, BacktestTrade } from '../../connections/sources/research'
 import { formatMonthDayMinute } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -15,6 +15,7 @@ import { eatenByFee, endOf, marksOf, orderOf, readingOf, scaleOf, type Order } f
 import { TradeFieldRule } from './TradeFieldRule'
 import { trialBars } from './trial-model'
 import { useTradeStage } from './use-trade-stage'
+import '../../styles/contour-ground.css'
 import '../../styles/trade-field.css'
 
 const NO_BARS = { open: [], high: [], low: [] }
@@ -25,12 +26,15 @@ export function TradeField({
   result,
   onTrade,
   onTime,
+  children,
 }: {
   run: StrategyRun
   result: BacktestResult
   /** 点一笔，图表跳过去。没有是这份报告不在图上。 */
   onTrade?: ((trade: BacktestTrade) => void) | undefined
   onTime?: ((time: number | null) => void) | undefined
+  /** 排在最右边的按钮。 */
+  children?: ReactNode
 }) {
   const { t } = useLingui()
   const zone = useDisplayZone()
@@ -127,9 +131,17 @@ export function TradeField({
   )
   const rules = useMemo(() => [rule.target, -rule.stop].filter((value) => value !== 0), [rule])
   const feeText = t`手续费 ${scale.fee.toFixed(2)}%`
-  const feeTotal = t`手续费 ${money(marks.reduce((sum, mark) => sum + mark.commission, 0))}`
+  const feeTotal = t`手续费 ${Math.round(marks.reduce((sum, mark) => sum + mark.commission, 0))}`
   const { box, replay, replaying } = useTradeStage(canvas, target, hover, feeText, feeTotal, rules, onStep)
-  if (rows.length === 0) return <p className="kc-backtest-note">{t`还没有已平仓的交易。`}</p>
+  if (rows.length === 0)
+    return (
+      <div className="kc-recap-field kc-contour">
+        <div className="kc-recap-head">
+          <p className="kc-backtest-note">{t`还没有已平仓的交易。`}</p>
+          <span>{children}</span>
+        </div>
+      </div>
+    )
 
   const rankOf = (event: PointerEvent<HTMLElement>) =>
     rankAt(box, event.clientX - event.currentTarget.getBoundingClientRect().left, rows.length)
@@ -173,6 +185,7 @@ export function TradeField({
               ['pnl', t`按盈亏`],
             ]}
           />
+          {children}
         </span>
       </div>
       <div

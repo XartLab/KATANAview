@@ -99,3 +99,27 @@ export function turnKnobs(source: string, inputs: PineInputs, turns: readonly (r
   for (const [knob, value] of turns) if (knob.kind === 'input') next[knob.id] = value
   return { source: text, inputs: next }
 }
+
+/** 这几个数在源码里写在哪。参数找它声明的默认值；对不上的交 null，不乱标。 */
+export function spotsOf(source: string, schema: readonly PineInput[], knobs: readonly Knob[]) {
+  const found = literals(source)
+  const list = [...tokens(source, { start: 0, end: source.length })]
+  const declared = list.flatMap((token, index) => {
+    if (token.text !== 'input' && !/^input\.(int|float)$/.test(token.text)) return []
+    let at = index + 1
+    if (list[at]?.text === '.') {
+      if (!/^(int|float)$/.test(list[at + 1]?.text ?? '')) return []
+      at += 2
+    }
+    if (list[at]?.text !== '(') return []
+    at++
+    if (list[at]?.text === 'defval' && list[at + 1]?.text === '=') at += 2
+    const number = list[at]
+    return number && NUMBER.test(number.text) ? [{ start: number.start, end: number.end }] : []
+  })
+  const inputs = schema.filter(({ kind }) => kind === 'int' || kind === 'float')
+  return knobs.map((knob) => {
+    if (knob.kind === 'number') return found[knob.nth] ?? null
+    return declared.length === inputs.length ? (declared[inputs.findIndex(({ id }) => id === knob.id)] ?? null) : null
+  })
+}

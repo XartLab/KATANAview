@@ -1741,7 +1741,7 @@ msgstr "截至期末未恢复"
 msgid "手续费"
 msgstr "手续费"
 
-#. placeholder {0}: money(marks.reduce((sum, mark) => sum + mark.commission, 0))
+#. placeholder {0}: Math.round(marks.reduce((sum, mark) => sum + mark.commission, 0))
 #: src/panels/backtest/TradeField.tsx
 msgid "手续费 {0}"
 msgstr "手续费 {0}"
@@ -1764,6 +1764,10 @@ msgstr "手续费（每笔成交）"
 #: src/panels/backtest/TesterCosts.tsx
 msgid "手续费不能超过 {MAX_COMMISSION_PERCENT}"
 msgstr "手续费不能超过 {MAX_COMMISSION_PERCENT}"
+
+#: src/panels/backtest/Recap.tsx
+msgid "打开参数地形"
+msgstr "打开参数地形"
 
 #: src/panels/backtest/TesterHeader.tsx
 msgid "打开设置"
@@ -1955,6 +1959,10 @@ msgstr "收盘所需保证金"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "收起"
 msgstr "收起"
+
+#: src/panels/backtest/Recap.tsx
+msgid "收起参数地形"
+msgstr "收起参数地形"
 
 #: src/panels/backtest/TesterHeader.tsx
 msgid "收起回测"
@@ -3618,6 +3626,10 @@ msgstr "这种柱从逐笔成交建，取不到别的历史"
 #: src/panels/backtest/Terrain.tsx
 msgid "这组一笔都没做"
 msgstr "这组一笔都没做"
+
+#: src/panels/backtest/Recap.tsx
+msgid "这组没算出来，图上还是原来那组"
+msgstr "这组没算出来，图上还是原来那组"
 
 #: src/panels/backtest/Terrain.tsx
 msgid "这组跑不出结果"

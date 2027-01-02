@@ -1,18 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { useCallback, useMemo, useState } from 'react'
-import type { Knob } from '../../analysis/pine/knobs'
+import { Mountain } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { spotsOf, type Knob } from '../../analysis/pine/knobs'
 import type { BacktestResult, BacktestTrade } from '../../connections/sources/research'
+import { IconButton } from '../../ui/IconButton'
 import { usePanelHost } from '../kit/host'
 import type { StrategyRun } from '../kit/order/strategy-runs'
-import { applyKnobs } from './apply-knobs'
+import { setTuning } from '../kit/order/tuning'
+import { applyKnobs, layerOf } from './apply-knobs'
 import { Terrain } from './Terrain'
+import { showTerrain, useTerrainShown } from './terrain-shown'
 import { TradeField } from './TradeField'
 import { useKnobTrial } from './use-knob-trial'
 import { useKnobs, useSweep } from './use-sweep'
 
 /** 每份策略上次拧的是哪两个数。 */
 const chosen = new Map<string, readonly string[]>()
+
+const NONE: readonly Knob[] = []
 
 /** 「复盘」页：先在地形上找参数，旁边就是那一组的每一笔。 */
 export function Recap({
@@ -37,7 +43,8 @@ export function Recap({
     const picked = ids.flatMap((id) => all.find((knob) => knob.id === id) ?? [])
     return picked.length > 0 ? picked : all.slice(0, 2)
   }, [all, ids])
-  const sweep = useSweep(run, knobs)
+  const shown = useTerrainShown()
+  const sweep = useSweep(run, shown ? knobs : NONE)
   const [at, setAt] = useState<readonly number[] | null>(null)
   const [failure, setFailure] = useState('')
   const turns = useMemo(
@@ -47,7 +54,17 @@ export function Recap({
         : null,
     [at, knobs],
   )
-  const trial = useKnobTrial(run, turns, !detached)
+  const { result: trial, failed } = useKnobTrial(run, turns, !detached)
+  const script = layerOf(host, run)?.layer.script
+  const schema = run.pineScript?.schema
+  useEffect(() => {
+    if (!shown || !script || !schema) return
+    const spots = spotsOf(script, schema, knobs).flatMap((spot, index) =>
+      spot ? [{ start: spot.start, end: spot.end, trying: turns ? turns[index]![1] : null }] : [],
+    )
+    setTuning({ script, spots })
+  }, [shown, script, schema, knobs, turns])
+  useEffect(() => () => setTuning(null), [shown])
   const choose = useCallback(
     (next: readonly Knob[]) => {
       const list = next.map(({ id }) => id)
@@ -73,10 +90,23 @@ export function Recap({
           onKnobs={choose}
           onAt={setAt}
           onApply={detached ? undefined : () => void apply()}
-          failure={failure}
+          failure={failure || (failed ? t`这组没算出来，图上还是原来那组` : '')}
         />
       )}
-      <TradeField run={run} result={trial ?? result} onTrade={trial ? undefined : onTrade} onTime={onTime} />
+      <TradeField run={run} result={trial ?? result} onTrade={trial ? undefined : onTrade} onTime={onTime}>
+        {all.length > 0 && (
+          <IconButton
+            label={shown ? t`收起参数地形` : t`打开参数地形`}
+            aria-pressed={shown}
+            onClick={() => {
+              setAt(null)
+              showTerrain(!shown)
+            }}
+          >
+            <Mountain />
+          </IconButton>
+        )}
+      </TradeField>
     </div>
   )
 }

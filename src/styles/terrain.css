@@ -61,10 +61,10 @@
   width: 14px;
   height: 14px;
   box-sizing: border-box;
-  border: 2px solid var(--bg-000);
+  border: 2px solid var(--terrain-ink);
   border-radius: 50%;
-  background: var(--ink-100);
-  box-shadow: 0 0 0 1px var(--ink-100);
+  background: var(--terrain-mark);
+  box-shadow: 0 0 0 1px var(--terrain-mark);
   transition: scale var(--dur-snappy) var(--ease-snappy);
 }
 .kc-terrain[data-holding] .kc-terrain-ball {
@@ -99,7 +99,7 @@
   left: calc(50% + var(--lean, 0px));
   width: 1px;
   height: 32px;
-  background: var(--ink-100);
+  background: var(--terrain-mark);
   z-index: -1;
 }
 .kc-terrain-label button {
@@ -124,17 +124,13 @@
   border-radius: 0;
   background: none;
   font: var(--text-caption) var(--font-sans);
-  color: var(--ink-100);
-  text-shadow:
-    0 0 2px var(--bg-000),
-    0 0 4px var(--bg-000),
-    0 0 12px var(--bg-000);
+  color: var(--terrain-clay);
   cursor: pointer;
 }
 .kc-terrain-pin .kc-terrain-flag {
   height: 44px;
   text-align: left;
-  border-left: 1px solid var(--ink-100);
+  border-left: 1.5px solid var(--terrain-ink);
   translate: 50% 0;
   display: flex;
   align-items: flex-start;
@@ -149,6 +145,16 @@
   width: 8px;
   height: 8px;
   margin: 0 auto 4px;
-  border: 1.5px solid var(--ink-100);
+  border: 2px solid var(--terrain-ink);
   border-radius: 50%;
+  background: var(--terrain-clay);
+}
+/* 旗子和「现在」立在白模上：黑底白字的小牌子。 */
+.kc-terrain-pin .kc-terrain-flag {
+  padding: 0;
+}
+.kc-terrain-tag {
+  padding: 2px 6px;
+  background: var(--terrain-ink);
+  color: var(--terrain-clay);
 }

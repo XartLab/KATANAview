@@ -18,7 +18,7 @@ function colorsOf(element: Element): TerrainColors {
     const part = (from: number) => Number.parseInt(hex.slice(from, from + 2), 16) / 255
     return [part(1), part(3), part(5)]
   }
-  return { up: read('--pnl-up'), down: read('--pnl-down'), flat: read('--ink-400'), ink: read('--ink-100') }
+  return { clay: read('--terrain-clay'), ink: read('--terrain-ink'), mark: read('--terrain-mark') }
 }
 
 export type Anchor = { element: HTMLElement; spot: (view: View) => readonly [number, number]; above: number }
@@ -85,7 +85,7 @@ export function useTerrainStage(
       for (const { element: label, spot, above } of anchors.current.values()) {
         const [col, row] = label.dataset.follow === 'point' ? held.point : spot(view)
         const inside = col >= 0 && row >= 0 && col <= land.cols - 1 && row <= land.rows - 1
-        const { x, y } = projectOf(view, land, col, row, inside ? sampleOf(held.lifts, land, col, row) : -0.3)
+        const { x, y } = projectOf(view, land, col, row, inside ? sampleOf(held.lifts, land, col, row) : -0.62)
         const half = label.offsetWidth / 2
         const left = Math.min(width - half - 4, Math.max(half + 4, x))
         label.style.transform = `translate(${left - half}px, ${y - above}px)`

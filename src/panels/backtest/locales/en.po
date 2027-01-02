@@ -1741,7 +1741,7 @@ msgstr "Not recovered by period end"
 msgid "手续费"
 msgstr "Fee"
 
-#. placeholder {0}: money(marks.reduce((sum, mark) => sum + mark.commission, 0))
+#. placeholder {0}: Math.round(marks.reduce((sum, mark) => sum + mark.commission, 0))
 #: src/panels/backtest/TradeField.tsx
 msgid "手续费 {0}"
 msgstr ""
@@ -1764,6 +1764,10 @@ msgstr "Fee per fill"
 #: src/panels/backtest/TesterCosts.tsx
 msgid "手续费不能超过 {MAX_COMMISSION_PERCENT}"
 msgstr "Fee must not exceed {MAX_COMMISSION_PERCENT}"
+
+#: src/panels/backtest/Recap.tsx
+msgid "打开参数地形"
+msgstr ""
 
 #: src/panels/backtest/TesterHeader.tsx
 msgid "打开设置"
@@ -1955,6 +1959,10 @@ msgstr "Margin at close"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "收起"
 msgstr "Less"
+
+#: src/panels/backtest/Recap.tsx
+msgid "收起参数地形"
+msgstr ""
 
 #: src/panels/backtest/TesterHeader.tsx
 msgid "收起回测"
@@ -3617,6 +3625,10 @@ msgstr "These bars are built from trades, so other history is not available"
 
 #: src/panels/backtest/Terrain.tsx
 msgid "这组一笔都没做"
+msgstr ""
+
+#: src/panels/backtest/Recap.tsx
+msgid "这组没算出来，图上还是原来那组"
 msgstr ""
 
 #: src/panels/backtest/Terrain.tsx

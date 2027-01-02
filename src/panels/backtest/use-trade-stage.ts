@@ -82,6 +82,8 @@ export function useTradeStage(
     kick()
   }, [target, hover, box, feeText, feeTotal, rules, onStep, kick])
 
+  // 一笔都没有时画布不在页面上，有了再接上。
+  const shown = target.rank.length > 0
   useEffect(() => {
     const element = canvas.current
     if (!element) return
@@ -98,7 +100,7 @@ export function useTradeStage(
       cancel.current?.()
       cancel.current = null
     }
-  }, [canvas])
+  }, [canvas, shown])
 
   const replay = useCallback(() => {
     const time = clock.current

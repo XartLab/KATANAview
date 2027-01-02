@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Knob } from '../../analysis/pine/knobs'
-import { aroundOf, axisOf, heightsOf, peaksOf, reachOf, spotOf, sweepOrder, type Cells } from './terrain-model'
+import {
+  aroundOf,
+  axisOf,
+  barsId,
+  heightsOf,
+  holds,
+  peaksOf,
+  reachOf,
+  spotOf,
+  sweepOrder,
+  type Cells,
+} from './terrain-model'
 
 const knob = (value: number, more: Partial<Knob> = {}) =>
   ({ kind: 'number', nth: 0, id: '#0', name: 'f', value, whole: true, min: 1, max: 1e9, ...more }) as Knob
@@ -57,5 +68,20 @@ describe('参数地形', () => {
   it('值落在两格中间给小数，出界停在边上', () => {
     const axis = { knob: knob(9), values: [3, 5, 7] }
     expect([spotOf(axis, 4), spotOf(axis, 99), spotOf(axis, 1)]).toEqual([0.5, 2, 0])
+  })
+
+  it('整段复权改了价、根数和时间没变，也要重铺；手改成两格中间的值也要重铺', () => {
+    const bars = Array.from({ length: 50 }, (_, index) => {
+      const price = 100 + index
+      return { time: index * 60, open: price, high: price + 1, low: price - 1, close: price, volume: 10 }
+    })
+    const adjusted = bars.map((bar) => ({ ...bar, open: bar.open / 2, close: bar.close / 2 }))
+    expect(barsId(bars)).toBe(barsId([...bars]))
+    expect(barsId(adjusted)).not.toBe(barsId(bars))
+    const axis = axisOf(knob(200))
+    const between = axis.values[1]! + 1
+    expect(axis.values).not.toContain(between)
+    expect(holds([axis, null], [knob(200)])).toBe(true)
+    expect(holds([axis, null], [knob(between)])).toBe(false)
   })
 })

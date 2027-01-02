@@ -40,11 +40,20 @@ test('backtest-terrain', async ({ page, rig: _rig }) => {
   const tried = await onLand.innerText()
   expect(tried).not.toBe(home)
   await expect(onChart).toHaveText(tried)
+  await expect(editor.locator('.kc-tuning-next')).toHaveText(['10'])
 
   await page.keyboard.press('Escape')
   await expect(onLand).toHaveText(home)
   await expect(onChart).toHaveText(home)
   await expect(terrain.getByRole('button', { name: '用这组' })).toHaveCount(0)
+
+  // 收起就不铺，右边照常；再打开还是那片。
+  await report.getByRole('button', { name: '收起参数地形' }).click()
+  await expect(terrain).toHaveCount(0)
+  await expect(onChart).toHaveText(home)
+  await report.getByRole('button', { name: '打开参数地形' }).click()
+  await expect(terrain).toHaveAttribute('data-elapsed', /\d/)
+  await terrain.focus()
 
   await page.keyboard.press('ArrowDown')
   await expect(terrain).toContainText('f 3 · s 9')

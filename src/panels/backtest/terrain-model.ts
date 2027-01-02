@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Bar } from '@katanaview/chart'
 import type { Knob } from '../../analysis/pine/knobs'
 import type { SweepCell } from '../../analysis/pine/protocol'
 
@@ -116,3 +117,15 @@ export function spotOf({ values }: Axis, value: number): number {
   const at = (value - values[0]!) / (values[1]! - values[0]!)
   return Math.min(values.length - 1, Math.max(0, at))
 }
+
+/** 行情的指纹：复权会整段改价，根数和头尾时间都不变。 */
+export function barsId(bars: readonly Bar[]): string {
+  let sum = 0
+  for (const { open, high, low, close, volume } of bars)
+    sum = (sum * 31 + open + high * 3 + low * 5 + close * 7 + volume) % 1e9
+  return `${bars.length}:${bars[0]?.time}:${bars.at(-1)?.time}:${sum}`
+}
+
+/** 现在这组数在不在轴上；手改过的值可能落在两格中间。 */
+export const holds = (axes: readonly (Axis | null)[], knobs: readonly Knob[]): boolean =>
+  axes.every((axis, slot) => !axis || !knobs[slot] || axis.values.includes(knobs[slot].value))

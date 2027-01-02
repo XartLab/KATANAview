@@ -9,6 +9,7 @@ import { aroundOf, peaksOf, spotOf } from './terrain-model'
 import type { View } from './terrain-view'
 import { useTerrainStage, type Anchor } from './use-terrain-stage'
 import type { Sweep } from './use-sweep'
+import '../../styles/contour-ground.css'
 import '../../styles/terrain.css'
 
 type Cell = readonly [number, number]
@@ -161,7 +162,7 @@ export function Terrain({
           return (
             <Pin key={kind} {...pin} id={kind} above={44} spot={() => spot}>
               <Button variant="link" className="kc-terrain-flag" data-flag={kind} onClick={() => go(spot)}>
-                {kind === 'top' ? t`最高` : t`最稳`}
+                <span className="kc-terrain-tag">{kind === 'top' ? t`最高` : t`最稳`}</span>
               </Button>
             </Pin>
           )
@@ -169,7 +170,7 @@ export function Terrain({
       {at && (
         <Pin {...pin} id="home" above={12} spot={() => home}>
           <Button variant="link" className="kc-terrain-home" title={t`放回图上那组`} onClick={() => onAt(null)}>
-            {t`现在`}
+            <span className="kc-terrain-tag">{t`现在`}</span>
           </Button>
         </Pin>
       )}
