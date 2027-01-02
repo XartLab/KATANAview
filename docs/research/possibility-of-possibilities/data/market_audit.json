@@ -1,0 +1,166 @@
+{
+  "BTCUSDT": {
+    "n_bars": 17544,
+    "start_utc": "2024-01-01 00:00:00+00:00",
+    "end_utc": "2025-12-31 23:00:00+00:00",
+    "n_gaps": 0,
+    "bad_ohlc": 0,
+    "n_funding_nonzero": 2193,
+    "cum_funding_pct_24m": 17.08,
+    "regime_counts": {
+      "0": 6729,
+      "1": 4321,
+      "2": 3626,
+      "3": 2868
+    },
+    "half_stats": {
+      "2024-H1": {
+        "bars": 4368,
+        "bh_ret_pct": 47.67,
+        "ann_vol_pct": 52.19,
+        "cum_funding_pct": 7.9
+      },
+      "2024-H2": {
+        "bars": 4416,
+        "bh_ret_pct": 48.67,
+        "ann_vol_pct": 52.98,
+        "cum_funding_pct": 4.06
+      },
+      "2025-H1": {
+        "bars": 4344,
+        "bh_ret_pct": 13.48,
+        "ann_vol_pct": 49.27,
+        "cum_funding_pct": 2.18
+      },
+      "2025-H2": {
+        "bars": 4416,
+        "bh_ret_pct": -18.37,
+        "ann_vol_pct": 39.03,
+        "cum_funding_pct": 2.95
+      }
+    }
+  },
+  "ETHUSDT": {
+    "n_bars": 17544,
+    "start_utc": "2024-01-01 00:00:00+00:00",
+    "end_utc": "2025-12-31 23:00:00+00:00",
+    "n_gaps": 0,
+    "bad_ohlc": 0,
+    "n_funding_nonzero": 2193,
+    "cum_funding_pct_24m": 17.93,
+    "regime_counts": {
+      "0": 4595,
+      "1": 6168,
+      "2": 2426,
+      "3": 4355
+    },
+    "half_stats": {
+      "2024-H1": {
+        "bars": 4368,
+        "bh_ret_pct": 49.59,
+        "ann_vol_pct": 62.07,
+        "cum_funding_pct": 8.26
+      },
+      "2024-H2": {
+        "bars": 4416,
+        "bh_ret_pct": -3.07,
+        "ann_vol_pct": 66.29,
+        "cum_funding_pct": 4.74
+      },
+      "2025-H1": {
+        "bars": 4344,
+        "bh_ret_pct": -26.13,
+        "ann_vol_pct": 79.18,
+        "cum_funding_pct": 2.33
+      },
+      "2025-H2": {
+        "bars": 4416,
+        "bh_ret_pct": 19.21,
+        "ann_vol_pct": 65.29,
+        "cum_funding_pct": 2.6
+      }
+    }
+  },
+  "SOLUSDT": {
+    "n_bars": 17544,
+    "start_utc": "2024-01-01 00:00:00+00:00",
+    "end_utc": "2025-12-31 23:00:00+00:00",
+    "n_gaps": 0,
+    "bad_ohlc": 0,
+    "n_funding_nonzero": 2193,
+    "cum_funding_pct_24m": 14.01,
+    "regime_counts": {
+      "0": 6602,
+      "1": 4305,
+      "2": 4222,
+      "3": 2415
+    },
+    "half_stats": {
+      "2024-H1": {
+        "bars": 4368,
+        "bh_ret_pct": 43.65,
+        "ann_vol_pct": 99.01,
+        "cum_funding_pct": 9.64
+      },
+      "2024-H2": {
+        "bars": 4416,
+        "bh_ret_pct": 28.08,
+        "ann_vol_pct": 84.23,
+        "cum_funding_pct": 4.02
+      },
+      "2025-H1": {
+        "bars": 4344,
+        "bh_ret_pct": -19.6,
+        "ann_vol_pct": 96.99,
+        "cum_funding_pct": -0.07
+      },
+      "2025-H2": {
+        "bars": 4416,
+        "bh_ret_pct": -19.47,
+        "ann_vol_pct": 74.8,
+        "cum_funding_pct": 0.42
+      }
+    }
+  },
+  "DOGEUSDT": {
+    "n_bars": 17544,
+    "start_utc": "2024-01-01 00:00:00+00:00",
+    "end_utc": "2025-12-31 23:00:00+00:00",
+    "n_gaps": 0,
+    "bad_ohlc": 0,
+    "n_funding_nonzero": 2193,
+    "cum_funding_pct_24m": 18.38,
+    "regime_counts": {
+      "0": 5880,
+      "1": 5162,
+      "2": 3196,
+      "3": 3306
+    },
+    "half_stats": {
+      "2024-H1": {
+        "bars": 4368,
+        "bh_ret_pct": 38.43,
+        "ann_vol_pct": 110.51,
+        "cum_funding_pct": 9.28
+      },
+      "2024-H2": {
+        "bars": 4416,
+        "bh_ret_pct": 152.94,
+        "ann_vol_pct": 109.75,
+        "cum_funding_pct": 4.76
+      },
+      "2025-H1": {
+        "bars": 4344,
+        "bh_ret_pct": -48.59,
+        "ann_vol_pct": 99.51,
+        "cum_funding_pct": 1.73
+      },
+      "2025-H2": {
+        "bars": 4416,
+        "bh_ret_pct": -28.99,
+        "ann_vol_pct": 86.36,
+        "cum_funding_pct": 2.61
+      }
+    }
+  }
+}
