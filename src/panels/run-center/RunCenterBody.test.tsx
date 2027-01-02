@@ -11,7 +11,7 @@ import {
   type EngineProcessPhase,
 } from '../../connections/service/engine-process'
 import { activateLocale, i18n } from '../../i18n/i18n'
-import { docHeadings } from '../../ui/Markdown'
+import { docHeadings } from '@katana-ui/react'
 import { CATALOG_ITEMS } from '../catalog'
 import { parseHelpAddress } from '../help/help-address'
 import { loadHelpDoc } from '../help/help-docs'

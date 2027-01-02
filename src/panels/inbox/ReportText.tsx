@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Markdown } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
 import { footnoteSource } from '../../analysis/cite-source'
@@ -7,7 +8,7 @@ import { adviceMarker } from '../../analysis/trade-advice'
 import { useServiceSources } from '../../connections/sources/data-sources'
 import { knownDataset } from '../../connections/sources/sources'
 import { Cite } from '../../ui/Cite'
-import { Markdown } from '../../ui/Markdown'
+import { renderTextMarkPiece, useMarkdownLabels } from '../../ui/markdown-helpers'
 import { BriefBlock } from './BriefBlock'
 
 // 报告正文（#1915 第五刀）：无人值守的运行写的报告引数据带 [^dataset:id] / [^external:标题] 脚注（#1069），画成来源角标，认不出的不画并写明原因。
@@ -53,7 +54,8 @@ function PlainReport({ text, className }: { text: string; className?: string }) 
   const services = useServiceSources()
   const { i18n } = useLingui()
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- i18n.locale 不在函数里读，只用来在切了语言时重算理由
-  const marks = useMemo(() => adviceMarker(i18n), [i18n, i18n.locale])
+  const annotations = useMemo(() => ({ find: adviceMarker(i18n), render: renderTextMarkPiece }), [i18n, i18n.locale])
+  const labels = useMarkdownLabels()
   const footnotes = useMemo(
     () =>
       extractFootnotes(text, (id) => {
@@ -68,7 +70,8 @@ function PlainReport({ text, className }: { text: string; className?: string }) 
       <Markdown
         {...(className ? { className } : {})}
         text={footnotes.text}
-        marks={marks}
+        annotations={annotations}
+        labels={labels}
         slots={footnotes.cites.map((sources, index) => (
           <Cite key={index} sources={sources} />
         ))}

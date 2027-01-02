@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Markdown } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useRef, useState } from 'react'
 import { describeLocalService } from '../../connections/service/local-service'
@@ -7,7 +8,7 @@ import { formatDate } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button, buttonClass } from '../../ui/Button'
 import { Led } from '../../ui/Led'
-import { Markdown } from '../../ui/Markdown'
+import { useMarkdownLabels } from '../../ui/markdown-helpers'
 import { APP_BUILD, APP_COPYRIGHT, APP_VERSION, SOURCE_URL } from '../app-info'
 import { useLocalService } from '../connections/LocalServiceStatus'
 import { AboutDocDialog } from './AboutDocDialog'
@@ -28,6 +29,7 @@ export function AboutSettingsPage({ show }: SettingsPageProps) {
   const service = useLocalService()
   const view = describeLocalService(service)
   const build = i18n._(APP_BUILD)
+  const labels = useMarkdownLabels()
   const [copied, setCopied] = useState<'ok' | 'failed' | null>(null)
   const [update, setUpdate] = useState<'checking' | UpdateCheck | null>(null)
   const [doc, setDoc] = useState<'license' | 'notices' | null>(null)
@@ -142,7 +144,7 @@ export function AboutSettingsPage({ show }: SettingsPageProps) {
                 {update.release.notes.trim() === '' ? (
                   <p className="k-help">{t`这一版没有写更新说明。`}</p>
                 ) : (
-                  <Markdown text={update.release.notes} />
+                  <Markdown text={update.release.notes} labels={labels} />
                 )}
               </div>
             )}
