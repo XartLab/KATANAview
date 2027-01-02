@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "vbt-intraday-resample-portfolio",
+  "platform": "VectorBT Pro",
+  "section": "E. 日内子周期、逐笔、跨周期对齐与现实回测校验",
+  "feature": "组合结果重采样（pf.resample('1D') 保留逐笔订单记录并在粗周期重建净值与收益）",
+  "doc_url": "https://vectorbt.pro/features/backtesting/intraday-and-tick-backtesting/",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "不支持将逐笔/分钟级回测组合重采样到小时/日频进行无损汇总分析与绘图",
+    "acc": "未实现订单记录映射与跨频率组合重建",
+    "ui": "界面无回测结果重采样频率切换",
+    "fast": "引擎未实现"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-intraday-resample-portfolio",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-intraday-resample-portfolio",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "不支持将逐笔/分钟级回测组合重采样到小时/日频进行无损汇总分析与绘图",
+    "summary": "功能缺失：不支持将逐笔/分钟级回测组合重采样到小时/日频进行无损汇总分析与绘图"
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "case_id": "vbt-stop-trailing-tp",
+  "platform": "VectorBT Pro",
+  "section": "D. 止损、止盈、移动止盈、阶梯离场与时间止损",
+  "feature": "移动止损与移动止盈（tsl_th 盈利激活阈值 + tsl_stop 回撤追踪距离）",
+  "doc_url": "https://vectorbt.pro/features/backtesting/stop-loss-and-take-profit/",
+  "kind": "pine_case",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "执行报错: PINE9005: strategy.exit trailing stops are not supported yet.",
+    "acc": "脚本未跑通",
+    "ui": "引擎直接报 PINE9005 拒绝移动止损，界面亦无移动止盈阈值设置",
+    "fast": "4 根微小用例"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-stop-trailing-tp",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-stop-trailing-tp",
+  "hand_calc": "100 开多 1 股，盈利 10 点（110）后激活、回撤 4 点平仓；高点 111 对应追踪止损 107，第 2 根低点 105 触及 107 成交，净利 +7。",
+  "source": "//@version=6\nstrategy(\"VBT Trail TP\", overlay=true, initial_capital=1000, default_qty_type=strategy.fixed, default_qty_value=1, commission_value=0, slippage=0)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nstrategy.exit(\"Trail\", \"L\", trail_points=10, trail_offset=4)\nplot(strategy.closedtrades, \"ct\")\nplot(strategy.netprofit, \"np\")\n",
+  "interval_ms": 86400000,
+  "tick": 0.01,
+  "bars": [
+    {
+      "index": 0,
+      "t": 1704067200000,
+      "o": 100,
+      "h": 102,
+      "l": 99,
+      "c": 100,
+      "v": 1000
+    },
+    {
+      "index": 1,
+      "t": 1704153600000,
+      "o": 100,
+      "h": 111,
+      "l": 99,
+      "c": 110,
+      "v": 1000
+    },
+    {
+      "index": 2,
+      "t": 1704240000000,
+      "o": 110,
+      "h": 111,
+      "l": 105,
+      "c": 106,
+      "v": 1000
+    },
+    {
+      "index": 3,
+      "t": 1704326400000,
+      "o": 106,
+      "h": 107,
+      "l": 105,
+      "c": 106,
+      "v": 1000
+    }
+  ],
+  "our_trades": [],
+  "expected_trades": [
+    {
+      "direction": "long",
+      "entry_id": "L",
+      "entry_bar": 1,
+      "entry_price": 100,
+      "exit_bar": 2,
+      "exit_price": 107,
+      "quantity": 1,
+      "profit": 7,
+      "note": "第 1 根高点 111 达到 +10 激活门槛后追踪止损位于 111-4=107，第 2 根低点 105 触达 107 成交（+7）；当前引擎报 PINE9005 未实现移动止损"
+    }
+  ],
+  "our_diagnostics": [
+    {
+      "code": "PINE9005",
+      "severity": "error",
+      "message": "strategy.exit trailing stops are not supported yet."
+    }
+  ],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": 2,
+    "bar_time": 1704240000000,
+    "bar_iso": "2024-01-03T00:00:00Z",
+    "field": "runtime",
+    "expected": "脚本无报错执行",
+    "actual": "PINE9005: strategy.exit trailing stops are not supported yet.",
+    "summary": "第 2 根 K 线：执行报错 PINE9005: strategy.exit trailing stops are not supported yet."
+  }
+}

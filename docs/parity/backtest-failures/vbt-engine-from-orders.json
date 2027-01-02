@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "vbt-engine-from-orders",
+  "platform": "VectorBT Pro",
+  "section": "A. 向量化信号、订单与事件回调引擎",
+  "feature": "直接订单数组回测（Portfolio.from_orders 显式指定每根下单数量/目标/价格）",
+  "doc_url": "https://vectorbt.pro/features/backtesting/",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "当前引擎仅支持 Pine 策略信号触发，不支持直接输入离散订单数组（from_orders）重放成交",
+    "acc": "未实现直接订单序列回测器",
+    "ui": "回测面板无导入订单表/目标仓位序列回测入口",
+    "fast": "引擎未实现"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-engine-from-orders",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-engine-from-orders",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "当前引擎仅支持 Pine 策略信号触发，不支持直接输入离散订单数组（from_orders）重放成交",
+    "summary": "功能缺失：当前引擎仅支持 Pine 策略信号触发，不支持直接输入离散订单数组（from_orders）重放成交"
+  }
+}

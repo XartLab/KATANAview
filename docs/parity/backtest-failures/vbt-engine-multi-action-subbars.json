@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "vbt-engine-multi-action-subbars",
+  "platform": "VectorBT Pro",
+  "section": "A. 向量化信号、订单与事件回调引擎",
+  "feature": "单根 K 线多笔动作（子 K 线拆分 open/range/close 允许多次开平再重采样还原）",
+  "doc_url": "https://vectorbt.pro/features/backtesting/intraday-and-tick-backtesting/",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "未实现单根 K 线自动拆分为 open/range/close 三段子 K 线并回映射重采样",
+    "acc": "单根内多动作拆分与重采样引擎未实现",
+    "ui": "界面无单根多动作子段回测开关",
+    "fast": "引擎未实现"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-engine-multi-action-subbars",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-engine-multi-action-subbars",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "未实现单根 K 线自动拆分为 open/range/close 三段子 K 线并回映射重采样",
+    "summary": "功能缺失：未实现单根 K 线自动拆分为 open/range/close 三段子 K 线并回映射重采样"
+  }
+}

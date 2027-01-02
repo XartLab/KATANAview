@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "vbt-size-risk-based-kelly",
+  "platform": "VectorBT Pro",
+  "section": "B. 仓位管理、目标权重与资金共享",
+  "feature": "基于止损距离的风险定仓与凯利仓位/回撤降仓（1% Risk / Quarter Kelly / Drawdown Throttle）",
+  "doc_url": "https://vectorbt.pro/features/backtesting/position-sizing/",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "内置仓位管理无风险预算（按止损距离反推股数）、分数凯利或回撤节流模式，需用户完全手写脚本",
+    "acc": "未提供内置风险定仓与现金封顶校验",
+    "ui": "回测面板仓位设置仅含固定/金额/权益比例，无风险占比模式",
+    "fast": "引擎未实现"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-size-risk-based-kelly",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-size-risk-based-kelly",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "内置仓位管理无风险预算（按止损距离反推股数）、分数凯利或回撤节流模式，需用户完全手写脚本",
+    "summary": "功能缺失：内置仓位管理无风险预算（按止损距离反推股数）、分数凯利或回撤节流模式，需用户完全手写脚本"
+  }
+}

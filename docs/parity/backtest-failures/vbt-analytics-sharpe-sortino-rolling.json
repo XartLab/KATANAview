@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "vbt-analytics-sharpe-sortino-rolling",
+  "platform": "VectorBT Pro",
+  "section": "G. 绩效风险指标、回撤/交易分析、蒙特卡洛与稀疏记录",
+  "feature": "绩效与风险指标全集（Sharpe、Sortino、Calmar、Omega、基准对比与滚动风险指标）",
+  "doc_url": "https://vectorbt.pro/features/analytics/",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "待核对",
+    "ui": "未验",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "packages/market/src/backtest-stats.ts 已算年化收益/Sharpe/Sortino/买入持有基准，但缺少 Calmar、Omega、Alpha/Beta、信息比率与滚动窗口指标序列",
+    "acc": "Sharpe/Sortino/买入持有公式已实现待与 VBT 年化口径对账；Calmar/Omega/滚动指标缺失",
+    "ui": "TesterPerformance 已展示现有基础指标，待真机界面点验",
+    "fast": "部分缺失"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-analytics-sharpe-sortino-rolling",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-analytics-sharpe-sortino-rolling",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "packages/market/src/backtest-stats.ts 已算年化收益/Sharpe/Sortino/买入持有基准，但缺少 Calmar、Omega、Alpha/Beta、信息比率与滚动窗口指标序列",
+    "summary": "功能缺失：packages/market/src/backtest-stats.ts 已算年化收益/Sharpe/Sortino/买入持有基准，但缺少 Calmar、Omega、Alpha/Beta、信息比率与滚动窗口指标序列"
+  }
+}

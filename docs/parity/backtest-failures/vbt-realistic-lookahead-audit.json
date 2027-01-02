@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "vbt-realistic-lookahead-audit",
+  "platform": "VectorBT Pro",
+  "section": "E. 日内子周期、逐笔、跨周期对齐与现实回测校验",
+  "feature": "未来函数与不可成交价自动巡检（Realistic backtests：前视偏差、幸存者偏差与成交价越界检查）",
+  "doc_url": "https://vectorbt.pro/features/backtesting/",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "缺少自动截断重跑对比的前视偏差（look-ahead bias）巡检器与不可成交价审计报告",
+    "acc": "未实现自动化前视与幸存者偏差检测",
+    "ui": "回测报告无前视风险审计提示栏",
+    "fast": "引擎未实现"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-realistic-lookahead-audit",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-realistic-lookahead-audit",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "缺少自动截断重跑对比的前视偏差（look-ahead bias）巡检器与不可成交价审计报告",
+    "summary": "功能缺失：缺少自动截断重跑对比的前视偏差（look-ahead bias）巡检器与不可成交价审计报告"
+  }
+}

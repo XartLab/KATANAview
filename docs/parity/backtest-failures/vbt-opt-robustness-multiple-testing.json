@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "vbt-opt-robustness-multiple-testing",
+  "platform": "VectorBT Pro",
+  "section": "F. 参数优化、前向滚动、净化交叉验证与过拟合检验",
+  "feature": "多重检验与过拟合稳健性检验（排列打乱检验、多重测试校正、跨市场样本外门禁）",
+  "doc_url": "https://vectorbt.pro/features/optimization/",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "缺少排列打乱重搜（permutation test）、多重检验偏差校正与跨市场自动化门禁",
+    "acc": "未实现统计过拟合检验框架",
+    "ui": "优化结果页无显著性 p 值或多重检验校正栏",
+    "fast": "引擎未实现"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-opt-robustness-multiple-testing",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-opt-robustness-multiple-testing",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "缺少排列打乱重搜（permutation test）、多重检验偏差校正与跨市场自动化门禁",
+    "summary": "功能缺失：缺少排列打乱重搜（permutation test）、多重检验偏差校正与跨市场自动化门禁"
+  }
+}

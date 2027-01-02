@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "vbt-perf-chunking-ray-cache",
+  "platform": "VectorBT Pro",
+  "section": "H. 向量化并行后端（Numba / Rust）、分块缓存与吞吐基准",
+  "feature": "分块限内存执行、分布式并行（Ray/多进程）与中间指标缓存复用",
+  "doc_url": "https://vectorbt.pro/features/performance/",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "参数优化逐组合独立重跑完整脚本，缺少共享公共指标缓存复用、分块内存控制与跨机分布式调度",
+    "acc": "未实现指标结果跨组合缓存与分块并行调度",
+    "ui": "无缓存状态或分布式算力管理界面",
+    "fast": "未实现缓存与分块并行"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-perf-chunking-ray-cache",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-perf-chunking-ray-cache",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "参数优化逐组合独立重跑完整脚本，缺少共享公共指标缓存复用、分块内存控制与跨机分布式调度",
+    "summary": "功能缺失：参数优化逐组合独立重跑完整脚本，缺少共享公共指标缓存复用、分块内存控制与跨机分布式调度"
+  }
+}

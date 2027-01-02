@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "vbt-analytics-sharpe-tests-min-track",
+  "platform": "VectorBT Pro",
+  "section": "G. 绩效风险指标、回撤/交易分析、蒙特卡洛与稀疏记录",
+  "feature": "夏普比率统计检验（Probabilistic / Deflated Sharpe 与最小样本期 Min Track Record Length）",
+  "doc_url": "https://vectorbt.pro/features/analytics/",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "仅有固定阈值样本量提示（MIN_SAMPLE_TRADES=30、MIN_SAMPLE_HELD_DAYS=20），未实现考虑偏度/峰度的夏普统计检验与最小记录期计算",
+    "acc": "未实现 PSR/DSR/MinTRL 统计检验",
+    "ui": "报告面板无夏普置信度与最小记录期卡片",
+    "fast": "引擎未实现"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-analytics-sharpe-tests-min-track",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-analytics-sharpe-tests-min-track",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "仅有固定阈值样本量提示（MIN_SAMPLE_TRADES=30、MIN_SAMPLE_HELD_DAYS=20），未实现考虑偏度/峰度的夏普统计检验与最小记录期计算",
+    "summary": "功能缺失：仅有固定阈值样本量提示（MIN_SAMPLE_TRADES=30、MIN_SAMPLE_HELD_DAYS=20），未实现考虑偏度/峰度的夏普统计检验与最小记录期计算"
+  }
+}

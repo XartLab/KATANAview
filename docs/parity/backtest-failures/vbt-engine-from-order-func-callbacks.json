@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "vbt-engine-from-order-func-callbacks",
+  "platform": "VectorBT Pro",
+  "section": "A. 向量化信号、订单与事件回调引擎",
+  "feature": "事件驱动编译回调（from_order_func：按实时持仓/现金执行冷却期、持仓上限与自定义撮合）",
+  "doc_url": "https://vectorbt.pro/features/backtesting/",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "不支持按实时多标的组合现金/总持仓上限编写跨品种事件驱动回调函数",
+    "acc": "未实现多资产有状态组合回调框架",
+    "ui": "无组合级风控回调或自定义撮合回调配置",
+    "fast": "引擎未实现"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-engine-from-order-func-callbacks",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-engine-from-order-func-callbacks",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "不支持按实时多标的组合现金/总持仓上限编写跨品种事件驱动回调函数",
+    "summary": "功能缺失：不支持按实时多标的组合现金/总持仓上限编写跨品种事件驱动回调函数"
+  }
+}

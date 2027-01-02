@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "vbt-analytics-records-mapped-arrays",
+  "platform": "VectorBT Pro",
+  "section": "G. 绩效风险指标、回撤/交易分析、蒙特卡洛与稀疏记录",
+  "feature": "稀疏事件记录与映射数组（Records / MappedArray：跨千列零稠密展开按条件过滤、重分组与归约）",
+  "doc_url": "https://vectorbt.pro/features/analytics/records-and-mapped-arrays/",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "单次仅输出平面成交数组，不支持跨多标的/多参数稀疏事件列索引、按标签重分组（group_by）与自定义映射归约",
+    "acc": "未实现稀疏记录结构与映射数组查询引擎",
+    "ui": "界面无事件记录筛选与自定义分组聚合器",
+    "fast": "引擎未实现"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-analytics-records-mapped-arrays",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-analytics-records-mapped-arrays",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "单次仅输出平面成交数组，不支持跨多标的/多参数稀疏事件列索引、按标签重分组（group_by）与自定义映射归约",
+    "summary": "功能缺失：单次仅输出平面成交数组，不支持跨多标的/多参数稀疏事件列索引、按标签重分组（group_by）与自定义映射归约"
+  }
+}

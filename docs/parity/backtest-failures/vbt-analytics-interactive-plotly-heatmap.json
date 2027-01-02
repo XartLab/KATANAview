@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "vbt-analytics-interactive-plotly-heatmap",
+  "platform": "VectorBT Pro",
+  "section": "G. 绩效风险指标、回撤/交易分析、蒙特卡洛与稀疏记录",
+  "feature": "交互式多子图仪表盘、月度收益日历热力图与参数热力图（pf.plot / ts_heatmap / resampler）",
+  "doc_url": "https://vectorbt.pro/features/analytics/interactive-charts/",
+  "kind": "report_feature",
+  "failure_category": "界面没接",
+  "status": {
+    "run": "红",
+    "acc": "待核对",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "已有主图成交标注与净值/回撤折线，但缺少月度收益日历热力图、参数二维热力图与多资产敞口/配置堆叠图",
+    "acc": "基础净值与交易图表已存在，缺热力图与多子图组合看板",
+    "ui": "界面无月度收益日历热力图与二维参数热力图",
+    "fast": "界面图表缺失"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-analytics-interactive-plotly-heatmap",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-analytics-interactive-plotly-heatmap",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "已有主图成交标注与净值/回撤折线，但缺少月度收益日历热力图、参数二维热力图与多资产敞口/配置堆叠图",
+    "summary": "功能缺失：已有主图成交标注与净值/回撤折线，但缺少月度收益日历热力图、参数二维热力图与多资产敞口/配置堆叠图"
+  }
+}

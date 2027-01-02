@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "vbt-cost-slippage-cap-and-arrays",
+  "platform": "VectorBT Pro",
+  "section": "C. 费用、滑点、杠杆、乘数与组合记账",
+  "feature": "按根/按标的动态滑点数组与区间封顶（array slippage + price_area_vio_mode='cap'）",
+  "doc_url": "https://vectorbt.pro/features/backtesting/fees-slippage-and-leverage/",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "滑点仅支持全局常量跳数，不支持按每根流动性传入动态滑点数组或限制滑点不超出当根 OHLC 范围",
+    "acc": "未实现逐根滑点数组与 price_area_vio_mode 边界截断",
+    "ui": "界面无动态滑点模型或边界截断开关",
+    "fast": "引擎未实现"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=vbt-cost-slippage-cap-and-arrays",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-cost-slippage-cap-and-arrays",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "滑点仅支持全局常量跳数，不支持按每根流动性传入动态滑点数组或限制滑点不超出当根 OHLC 范围",
+    "summary": "功能缺失：滑点仅支持全局常量跳数，不支持按每根流动性传入动态滑点数组或限制滑点不超出当根 OHLC 范围"
+  }
+}
