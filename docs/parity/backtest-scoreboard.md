@@ -2,18 +2,18 @@
 
 本记分牌按 [Issue #3986](https://github.com/XartLab/KATANAview/issues/3986)、[Issue #3995](https://github.com/XartLab/KATANAview/issues/3995) 与 [开发循环](../contributing/dev-loop.md) 建立，只负责出题、记分、存失败现场与试验流水账，不改动任何回测引擎代码。
 
-- **全量运行**：`pnpm scoreboard:backtest`（等价于 `node scripts/backtest-scoreboard.mjs`；无 Node 环境用 `python3 scripts/backtest-scoreboard/run_wasmtime.py`）
-- **重跑真实策略集**：`pnpm scoreboard:backtest --corpus --write`（按清单拉取 GitHub 公开 Pine 策略至系统临时缓存重跑，不提交脚本正文）
-- **单格重跑**：`pnpm scoreboard:backtest --case=<编号>`（只跑这一格，直接打印第一处不同在哪根 K 线）
+- **全量运行**：`node scripts/backtest-scoreboard.mjs`（无 Node 环境用 `python3 scripts/backtest-scoreboard/run_wasmtime.py`）
+- **重跑真实策略集**：`node scripts/backtest-scoreboard.mjs --corpus --write`（按清单拉取 GitHub 公开 Pine 策略至系统临时缓存重跑，不提交脚本正文）
+- **单格重跑**：`node scripts/backtest-scoreboard.mjs --case=<编号>`（只跑这一格，直接打印第一处不同在哪根 K 线）
 - **失败现场目录**：[backtest-failures/index.json](./backtest-failures/index.json)（每个红格自动存一份脚本、K 线、我方成交、应有成交与第一处分歧）
 - **试验流水账**：[backtest-trials-summary.md](./backtest-trials-summary.md)（只追加原始记录见 [backtest-trials.jsonl](./backtest-trials.jsonl)，统一开发循环记录见 [docs/trials](../trials/README.md)）
-- **本次实测运行器**：`python3 scripts/backtest-scoreboard/run_wasmtime.py (wasmtime)`（直接加载 `packages/pine-wasm/wasm/pine.wasm`）
+- **本次实测运行器**：`node scripts/backtest-scoreboard.mjs`（直接加载 `packages/pine-wasm/wasm/pine.wasm`）
 - **记分原则**：四栏（**能跑 / 算得对 / 点得到 / 够快**）分开记，**不合成总分**；引擎忽略（含静默忽略与告警忽略）的参数算 `红`；官方文档未写清且未实导对账的标 `待核对`，不标 `绿`；需真实浏览器或本机原生硬件复测的标 `未验`。红格统一归入四类：`规则理解错` / `引擎没写` / `界面没接` / `资料没写清`。TradingView 规则题按真实 Pine v6 公开脚本中的使用频率从高到低排序，不照手册目录排（当前方向不兼容 v4/v5 老脚本）。
 
 ## 置顶指标：真实 Pine v6 策略能跑几成（GitHub 公开 v6 策略 272 份，来自 171 个仓库）
 
 按 [Issue #3995](https://github.com/XartLab/KATANAview/issues/3995) 与产品方向（当前仅测 Pine v6，不统计 v4/v5）独立抽样（每仓库最多 3 份，仓库内仅存网址与文件版本号见 `scripts/backtest-scoreboard/real-pine-corpus.json`，不提交任何脚本正文）。
-- **一条命令重跑**：`pnpm scoreboard:backtest --corpus --write`（无 Node 环境用 `python3 scripts/backtest-scoreboard/run_wasmtime.py --corpus --write`）
+- **一条命令重跑**：`node scripts/backtest-scoreboard.mjs --corpus --write`（无 Node 环境用 `python3 scripts/backtest-scoreboard/run_wasmtime.py --corpus --write`）
 - **实测明细（不含脚本正文）**：[backtest-real-corpus.json](./backtest-real-corpus.json)
 - **口径说明**：`能跑` 与 `算得对` 分开记；凡触发引擎报错、告警忽略参数（`PINE7001`/`PINE7003`/`PINE7005`）或静默忽略参数（0 告警，如 `when=` / `fill_orders_on_standard_ohlc=` / 未知命名参数），一律算 `红`。
 
@@ -53,7 +53,7 @@
 
 1. 先看置顶「真实策略能跑几成」与失败原因排行，再翻 [试验记录](../trials/README.md) 和 [流水账汇总](./backtest-trials-summary.md) 避开已证伪路线。
 2. 从 [失败现场索引](./backtest-failures/index.json) 或下方按真实脚本使用率排好序的记分牌里挑靠前的红格（引擎线程挑 `引擎没写`，界面线程挑 `界面没接`）。
-3. 跑 `pnpm scoreboard:backtest --case=<编号>` 看第一处不同在哪根 K 线，再对照失败现场 JSON 动手修。
+3. 跑 `node scripts/backtest-scoreboard.mjs --case=<编号>` 看第一处不同在哪根 K 线，再对照失败现场 JSON 动手修。
 4. 修完重跑该格、全量记分牌与 `--corpus` 确认无回退，再用 `--log-trial` 往流水账追加一行（走不通的也记）。
 
 ## TradingView Pine Script v6 & 策略测试器（共 90 项，含红格 39 项）
@@ -63,7 +63,7 @@
 | 能跑 | 绿 64 / 红 26 |
 | 算得对 | 绿 48 / 红 30 / 待核对 7 / 未验 5 |
 | 点得到 | 红 24 / 未验 66 |
-| 够快 | 未验 90 |
+| 够快 | 绿 2 / 未验 88 |
 | 红格与待核对归类 | 引擎没写 30 / 界面没接 8 / 资料没写清 7 |
 
 ### 按真实脚本使用频率排序的 Pine 规则题（共 76 项，不照手册目录排）
@@ -117,7 +117,7 @@
 | 45 | 1.1% (3/272) | `tv-decl-commission-cash-per-order` | strategy(commission_type=strategy.commission.cash_per_order, commission_value) | [官方链接](https://www.tradingview.com/support/solutions/43000628599-strategy-properties/) | 绿 | 绿 | 红 | 未验 | 界面没接 | [现场](./backtest-failures/tv-decl-commission-cash-per-order.json) | 点得到：src/panels/backtest/TesterCosts.tsx 仅支持百分比手续费覆盖，不支持每笔固定费用 |
 | 46 | 1.1% (3/272) | `tv-decl-risk-free-rate` | strategy(risk_free_rate) | [官方链接](https://www.tradingview.com/support/solutions/43000681694-sharpe-ratio/) | 红 | 红 | 未验 | 未验 | 引擎没写 | [现场](./backtest-failures/tv-decl-risk-free-rate.json) | 能跑：引擎忽略参数（PINE7001: strategy(): `risk_free_rate` is ignored. The report's risk-adjusted ratios do not use a risk-free rate.）；算得对：功能被引擎忽略，无法产生官方规则对应行为 |
 | 47 | 1.1% (3/272) | `tv-fn-close-all-immediately-and-alerts` | strategy.close_all() immediately=true / alert_message / disable_alert | [官方链接](https://www.tradingview.com/pine-script-docs/concepts/strategies/) | 红 | 红 | 未验 | 未验 | 引擎没写 | [现场](./backtest-failures/tv-fn-close-all-immediately-and-alerts.json) | 能跑：引擎忽略参数（PINE7001: strategy.close_all(): `immediately` is ignored. The position closes on the next bar's open, as with any market order.）；算得对：手算断言不符: trades[0].exit_bar=3 (expected 2) |
-| 48 | 1.1% (3/272) | `tv-var-max-drawdown-runup` | strategy.max_drawdown / max_drawdown_percent / max_runup / max_runup_percent | [官方链接](https://www.tradingview.com/support/solutions/43000681690-max-drawdown-intrabar/) | 绿 | 红 | 未验 | 未验 | 引擎没写 | [现场](./backtest-failures/tv-var-max-drawdown-runup.json) | 算得对：手算断言不符: plot(mru)[-1]=0.0 (expected 200); plot(mrup)[-1]=0.0 (expected 20); plot(mdd)[-1]=0.0 (expected 100); plot(mddp)[-1]=0.0 (expected 10) |
+| 48 | 1.1% (3/272) | `tv-var-max-drawdown-runup` | strategy.max_drawdown / max_drawdown_percent / max_runup / max_runup_percent | [官方链接](https://www.tradingview.com/support/solutions/43000681690-max-drawdown-intrabar/) | 绿 | 红 | 未验 | 未验 | 引擎没写 | [现场](./backtest-failures/tv-var-max-drawdown-runup.json) | 算得对：手算断言不符: plot(mru)[-1]=0 (expected 200); plot(mrup)[-1]=0 (expected 20); plot(mdd)[-1]=0 (expected 100); plot(mddp)[-1]=0 (expected 10) |
 | 49 | 1.1% (3/272) | `tv-fn-order-no-pyramiding-no-reversal` | strategy.order() 不受 pyramiding 限制、不自动反手 | [官方链接](https://www.tradingview.com/pine-script-docs/concepts/strategies/) | 绿 | 绿 | 未验 | 未验 | - | — | 全部 3 项手算断言通过 |
 | 50 | 1.1% (3/272) | `tv-risk-max-intraday-filled-orders` | strategy.risk.max_intraday_filled_orders(count) | [官方链接](https://www.tradingview.com/pine-script-docs/concepts/strategies/) | 绿 | 绿 | 未验 | 未验 | - | — | 全部 3 项手算断言通过 |
 | 51 | 0.7% (2/272) | `tv-decl-close-entries-rule-any` | strategy(close_entries_rule="ANY") | [官方链接](https://www.tradingview.com/pine-script-docs/concepts/strategies/) | 红 | 红 | 未验 | 未验 | 引擎没写 | [现场](./backtest-failures/tv-decl-close-entries-rule-any.json) | 能跑：引擎忽略参数（PINE7001: strategy(): `close_entries_rule` is ignored. Trades are always closed in the order they were opened (FIFO).）；算得对：功能被引擎忽略，无法产生官方规则对应行为 |
@@ -126,19 +126,19 @@
 | 54 | 0.7% (2/272) | `tv-fn-entry-oca-cancel` | strategy.entry() OCA 分组（strategy.oca.cancel） | [官方链接](https://www.tradingview.com/pine-script-docs/concepts/strategies/) | 绿 | 绿 | 未验 | 未验 | - | — | 全部 3 项手算断言通过 |
 | 55 | 0.7% (2/272) | `tv-ot-pnl-fields` | strategy.opentrades.size / profit / profit_percent / commission | [官方链接](https://www.tradingview.com/pine-script-reference/v6/) | 绿 | 待核对 | 未验 | 未验 | 资料没写清 | — | 算得对：opentrades.profit(0) 是否扣除入场手续费在官方文档未写清，需与 TradingView 实导结果核对；size 与 commission 已手算校验 |
 | 56 | 0.4% (1/272) | `tv-decl-backtest-fill-limits-assumption` | strategy(backtest_fill_limits_assumption) | [官方链接](https://www.tradingview.com/support/solutions/43000628599-strategy-properties/) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/tv-decl-backtest-fill-limits-assumption.json) | 能跑：引擎忽略参数（PINE7001: strategy(): `backtest_fill_limits_assumption` is ignored. A limit order fills as soon as price reaches it, with no extra ticks required.）；算得对：手算断言不符: open=1 (expected 0)；点得到：回测面板无限价单穿透跳数验证开关 |
-| 57 | 0.4% (1/272) | `tv-var-max-contracts-held` | strategy.max_contracts_held_all / _long / _short（金字塔同时持仓） | [官方链接](https://www.tradingview.com/pine-script-reference/v6/) | 绿 | 红 | 未验 | 未验 | 引擎没写 | [现场](./backtest-failures/tv-var-max-contracts-held.json) | 算得对：手算断言不符: plot(all)[-1]=3.0 (expected 5); plot(lng)[-1]=3.0 (expected 5) |
+| 57 | 0.4% (1/272) | `tv-var-max-contracts-held` | strategy.max_contracts_held_all / _long / _short（金字塔同时持仓） | [官方链接](https://www.tradingview.com/pine-script-reference/v6/) | 绿 | 红 | 未验 | 未验 | 引擎没写 | [现场](./backtest-failures/tv-var-max-contracts-held.json) | 算得对：手算断言不符: plot(all)[-1]=3 (expected 5); plot(lng)[-1]=3 (expected 5) |
 | 58 | 0.4% (1/272) | `tv-risk-max-drawdown` | strategy.risk.max_drawdown(value, type) | [官方链接](https://www.tradingview.com/pine-script-docs/concepts/strategies/) | 绿 | 绿 | 未验 | 未验 | - | — | 全部 2 项手算断言通过 |
 | 59 | 0.4% (1/272) | `tv-risk-max-intraday-loss` | strategy.risk.max_intraday_loss(value, type) | [官方链接](https://www.tradingview.com/pine-script-docs/concepts/strategies/) | 绿 | 绿 | 未验 | 未验 | - | — | 全部 2 项手算断言通过 |
 | 60 | 0.4% (1/272) | `tv-var-avg-losing-trade-sign` | strategy.avg_losing_trade / avg_losing_trade_percent 正负号口径 | [官方链接](https://www.tradingview.com/pine-script-docs/concepts/strategies/) | 绿 | 待核对 | 未验 | 未验 | 资料没写清 | — | 算得对：引擎源码注释明写「inferred; the reference does not give the sign」且返回负数 -10.0；TradingView 参考手册未明写 avg_losing_trade 正负号，需实导 TradingView 数值核对 |
 | 61 | 0.4% (1/272) | `tv-var-avg-trade-and-win` | strategy.avg_trade / avg_winning_trade 及 *_percent | [官方链接](https://www.tradingview.com/pine-script-reference/v6/) | 绿 | 绿 | 未验 | 未验 | - | — | 全部 3 项手算断言通过 |
-| 62 | 0% (0/272) | `tv-decl-calc-bars-count` | strategy(calc_bars_count) | [官方链接](https://www.tradingview.com/pine-script-docs/language/declaration-statements/) | 红 | 红 | 未验 | 未验 | 引擎没写 | [现场](./backtest-failures/tv-decl-calc-bars-count.json) | 能跑：引擎忽略参数（PINE7001: strategy(): `calc_bars_count` is ignored. The script always runs over the whole history.）；算得对：手算断言不符: plot(seen)[-1]=4.0 (expected 2) |
+| 62 | 0% (0/272) | `tv-decl-calc-bars-count` | strategy(calc_bars_count) | [官方链接](https://www.tradingview.com/pine-script-docs/language/declaration-statements/) | 红 | 红 | 未验 | 未验 | 引擎没写 | [现场](./backtest-failures/tv-decl-calc-bars-count.json) | 能跑：引擎忽略参数（PINE7001: strategy(): `calc_bars_count` is ignored. The script always runs over the whole history.）；算得对：手算断言不符: plot(seen)[-1]=4 (expected 2) |
 | 63 | 0% (0/272) | `tv-fn-convert-currency` | strategy.convert_to_account() / strategy.convert_to_symbol() | [官方链接](https://www.tradingview.com/pine-script-reference/v6/) | 红 | 红 | 未验 | 未验 | 引擎没写 | [现场](./backtest-failures/tv-fn-convert-currency.json) | 能跑：引擎忽略参数（PINE7005: strategy.convert_to_account() is not supported. No exchange rates are available: the amount is returned unchanged, which is right only while the account and the symbol share a currency.）；算得对：功能被引擎忽略，无法产生官方规则对应行为 |
 | 64 | 0% (0/272) | `tv-fn-order-alert-params` | strategy.order() alert_message 与 disable_alert | [官方链接](https://www.tradingview.com/support/solutions/43000481368-strategy-alerts/) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/tv-fn-order-alert-params.json) | 能跑：引擎静默忽略参数（无告警）：strategy.order(..., disable_alert=true) 被引擎静默忽略且无任何告警；算得对：功能被引擎忽略，无法产生官方规则对应行为；点得到：策略告警未接入 |
 | 65 | 0% (0/272) | `tv-fn-silent-ignore-unknown-kwarg` | strategy.entry(..., nonsense=1) 未知命名参数必须报错、不得静默忽略（#3995） | [官方链接](https://www.tradingview.com/pine-script-docs/migration-guides/to-pine-version-6/) | 红 | 红 | 未验 | 未验 | 引擎没写 | [现场](./backtest-failures/tv-fn-silent-ignore-unknown-kwarg.json) | 能跑：引擎静默忽略参数（无告警）：引擎未报错且照常执行（closed=1, open=0）；算得对：手算断言不符: 引擎未报错且照常执行（closed=1, open=0） |
 | 66 | 0% (0/272) | `tv-fn-silent-ignore-when` | strategy.entry(..., when=false) 禁止悄悄忽略条件开仓（#3995） | [官方链接](https://www.tradingview.com/pine-script-docs/migration-guides/to-pine-version-6/) | 红 | 红 | 未验 | 未验 | 引擎没写 | [现场](./backtest-failures/tv-fn-silent-ignore-when.json) | 能跑：引擎静默忽略参数（无告警）：参数被静默忽略并照常开仓（closed=1, open=0，预期 0 或报错）；算得对：手算断言不符: 参数被静默忽略并照常开仓（closed=1, open=0，预期 0 或报错） |
 | 67 | 0% (0/272) | `tv-risk-alert-message` | strategy.risk.* alert_message 参数 | [官方链接](https://www.tradingview.com/pine-script-docs/concepts/strategies/) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/tv-risk-alert-message.json) | 能跑：引擎忽略参数（PINE7001: strategy.risk.max_drawdown(): `alert_message` is ignored. Order fill alerts are not sent.）；算得对：功能被引擎忽略，无法产生官方规则对应行为；点得到：策略告警未接入 |
-| 68 | 0% (0/272) | `tv-var-margin-liquidation-price` | strategy.margin_liquidation_price | [官方链接](https://www.tradingview.com/support/solutions/43000681727-margin-calls/) | 红 | 红 | 未验 | 未验 | 引擎没写 | [现场](./backtest-failures/tv-var-margin-liquidation-price.json) | 能跑：引擎忽略参数（PINE7003: `strategy.margin_liquidation_price` is not supported. It is not modelled here, so it is always `na`.）；算得对：手算断言不符: plot(liq)[-1]=None (expected non-null) |
-| 69 | 0% (0/272) | `tv-var-opentrades-capital-held` | strategy.opentrades.capital_held（保证金占用） | [官方链接](https://www.tradingview.com/support/solutions/43000717375-how-to-simulate-trading-with-leverage-in-pine-script/) | 绿 | 红 | 未验 | 未验 | 引擎没写 | [现场](./backtest-failures/tv-var-opentrades-capital-held.json) | 算得对：手算断言不符: plot(ch)[-1]=202.0 (expected 101) |
+| 68 | 0% (0/272) | `tv-var-margin-liquidation-price` | strategy.margin_liquidation_price | [官方链接](https://www.tradingview.com/support/solutions/43000681727-margin-calls/) | 红 | 红 | 未验 | 未验 | 引擎没写 | [现场](./backtest-failures/tv-var-margin-liquidation-price.json) | 能跑：引擎忽略参数（PINE7003: `strategy.margin_liquidation_price` is not supported. It is not modelled here, so it is always `na`.）；算得对：手算断言不符: plot(liq)[-1]=null (expected non-null) |
+| 69 | 0% (0/272) | `tv-var-opentrades-capital-held` | strategy.opentrades.capital_held（保证金占用） | [官方链接](https://www.tradingview.com/support/solutions/43000717375-how-to-simulate-trading-with-leverage-in-pine-script/) | 绿 | 红 | 未验 | 未验 | 引擎没写 | [现场](./backtest-failures/tv-var-opentrades-capital-held.json) | 算得对：手算断言不符: plot(ch)[-1]=202 (expected 101) |
 | 70 | 0% (0/272) | `tv-ct-excursion-fields` | strategy.closedtrades.max_runup / max_runup_percent / max_drawdown / max_drawdown_percent | [官方链接](https://www.tradingview.com/pine-script-reference/v6/) | 绿 | 绿 | 未验 | 未验 | - | — | 全部 4 项手算断言通过 |
 | 71 | 0% (0/272) | `tv-fn-entry-oca-reduce` | strategy.entry() OCA 分组（strategy.oca.reduce） | [官方链接](https://www.tradingview.com/pine-script-docs/concepts/strategies/) | 绿 | 绿 | 未验 | 未验 | - | — | 全部 3 项手算断言通过 |
 | 72 | 0% (0/272) | `tv-ot-excursion-fields` | strategy.opentrades.max_runup / max_runup_percent / max_drawdown / max_drawdown_percent | [官方链接](https://www.tradingview.com/pine-script-reference/v6/) | 绿 | 绿 | 未验 | 未验 | - | — | 全部 4 项手算断言通过 |

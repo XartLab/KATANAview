@@ -15,11 +15,11 @@
   },
   "notes": {
     "run": "引擎忽略参数（PINE7003: `strategy.margin_liquidation_price` is not supported. It is not modelled here, so it is always `na`.）",
-    "acc": "手算断言不符: plot(liq)[-1]=None (expected non-null)",
+    "acc": "手算断言不符: plot(liq)[-1]=null (expected non-null)",
     "ui": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）",
     "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=tv-var-margin-liquidation-price",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-var-margin-liquidation-price",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-var-margin-liquidation-price",
   "hand_calc": "",
   "source": "//@version=6\nstrategy(\"t\", initial_capital=1000, margin_long=50)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=10)\nplot(strategy.margin_liquidation_price, \"liq\")\n",
@@ -100,9 +100,9 @@
       "kind": "plot_last_not_null",
       "label": "plot_last_not_null(liq)",
       "expected": null,
-      "actual": "None",
+      "actual": "null",
       "ok": false,
-      "detail": "plot(liq)[-1]=None (expected non-null)"
+      "detail": "plot(liq)[-1]=null (expected non-null)"
     }
   ],
   "first_divergence": {
@@ -111,7 +111,7 @@
     "bar_iso": "2024-01-02T00:00:00Z",
     "field": "plot_last_not_null(liq)",
     "expected": null,
-    "actual": "None",
-    "summary": "第 1 根 K 线（2024-01-02T00:00:00Z）：plot(liq)[-1]=None (expected non-null)"
+    "actual": "null",
+    "summary": "第 1 根 K 线（2024-01-02T00:00:00Z）：plot(liq)[-1]=null (expected non-null)"
   }
 }

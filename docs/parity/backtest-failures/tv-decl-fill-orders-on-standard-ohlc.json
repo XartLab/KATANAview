@@ -19,7 +19,7 @@
     "ui": "回测面板无标准 OHLC 撮合选项（Heikin Ashi 图表场景）",
     "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-fill-orders-on-standard-ohlc",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-fill-orders-on-standard-ohlc",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-decl-fill-orders-on-standard-ohlc",
   "hand_calc": "",
   "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, fill_orders_on_standard_ohlc=true)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nif bar_index == 2\n    strategy.close(\"L\")\n",

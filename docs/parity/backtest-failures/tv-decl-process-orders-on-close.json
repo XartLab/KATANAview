@@ -19,7 +19,7 @@
     "ui": "回测面板无收盘即成交开关",
     "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-process-orders-on-close",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-process-orders-on-close",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-decl-process-orders-on-close",
   "hand_calc": "",
   "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, process_orders_on_close=true)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=2)\nif bar_index == 2\n    strategy.close(\"L\")\n",
@@ -108,9 +108,9 @@
       "kind": "trade_field",
       "label": "trade_field(entry_price)",
       "expected": 104,
-      "actual": "104.0",
+      "actual": "104",
       "ok": true,
-      "detail": "trades[0].entry_price=104.0 (expected 104)"
+      "detail": "trades[0].entry_price=104 (expected 104)"
     },
     {
       "kind": "trade_field",
@@ -124,17 +124,17 @@
       "kind": "trade_field",
       "label": "trade_field(exit_price)",
       "expected": 112,
-      "actual": "112.0",
+      "actual": "112",
       "ok": true,
-      "detail": "trades[0].exit_price=112.0 (expected 112)"
+      "detail": "trades[0].exit_price=112 (expected 112)"
     },
     {
       "kind": "trade_field",
       "label": "trade_field(profit)",
       "expected": 16,
-      "actual": "16.0",
+      "actual": "16",
       "ok": true,
-      "detail": "trades[0].profit=16.0 (expected 16)"
+      "detail": "trades[0].profit=16 (expected 16)"
     }
   ],
   "first_divergence": {

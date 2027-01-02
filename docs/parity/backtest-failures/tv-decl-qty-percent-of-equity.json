@@ -19,7 +19,7 @@
     "ui": "src/panels/backtest/TesterCosts.tsx 无按权益百分比下单覆盖项",
     "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-qty-percent-of-equity",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-qty-percent-of-equity",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-decl-qty-percent-of-equity",
   "hand_calc": "",
   "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, default_qty_type=strategy.percent_of_equity, default_qty_value=20)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nif bar_index == 2\n    strategy.close(\"L\")\n",
@@ -100,17 +100,17 @@
       "kind": "trade_field",
       "label": "trade_field(quantity)",
       "expected": 20,
-      "actual": "20.0",
+      "actual": "20",
       "ok": true,
-      "detail": "trades[0].quantity=20.0 (expected 20)"
+      "detail": "trades[0].quantity=20 (expected 20)"
     },
     {
       "kind": "trade_field",
       "label": "trade_field(profit)",
       "expected": 200,
-      "actual": "200.0",
+      "actual": "200",
       "ok": true,
-      "detail": "trades[0].profit=200.0 (expected 200)"
+      "detail": "trades[0].profit=200 (expected 200)"
     }
   ],
   "first_divergence": {

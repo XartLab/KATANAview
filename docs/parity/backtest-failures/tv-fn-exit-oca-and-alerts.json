@@ -19,7 +19,7 @@
     "ui": "策略告警未接入",
     "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-exit-oca-and-alerts",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-fn-exit-oca-and-alerts",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-fn-exit-oca-and-alerts",
   "hand_calc": "",
   "source": "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\n    strategy.exit(\"X\", from_entry=\"L\", limit=108.0, oca_name=\"EX\", alert_profit=\"p\", disable_alert=true)\n",

@@ -19,7 +19,7 @@
     "ui": "通过 Pine 编辑器贴入含未知参数的脚本触达，应高亮报错行",
     "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-silent-ignore-unknown-kwarg",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-fn-silent-ignore-unknown-kwarg",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-fn-silent-ignore-unknown-kwarg",
   "hand_calc": "",
   "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=1)\nstrategy.entry(\"L\", strategy.long, nonsense=1)\nplot(strategy.position_size, \"ps\")\n",
@@ -94,7 +94,7 @@
       "kind": "expect_error",
       "label": "expect_error",
       "expected": "报错拒绝未知参数",
-      "actual": "ok=True, closed=1, open=0",
+      "actual": "ok=true, closed=1, open=0",
       "ok": false,
       "detail": "引擎未报错且照常执行（closed=1, open=0）"
     }
@@ -105,7 +105,7 @@
     "bar_iso": "2024-01-01T00:00:00Z",
     "field": "expect_error",
     "expected": "报错拒绝未知参数",
-    "actual": "ok=True, closed=1, open=0",
+    "actual": "ok=true, closed=1, open=0",
     "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：引擎未报错且照常执行（closed=1, open=0）"
   }
 }

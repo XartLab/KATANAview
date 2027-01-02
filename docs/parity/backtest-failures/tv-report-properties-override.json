@@ -19,7 +19,7 @@
     "ui": "src/panels/backtest/TesterCosts.tsx 缺少完整 TradingView Properties 表单",
     "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=tv-report-properties-override",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-report-properties-override",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-report-properties-override",
   "hand_calc": "",
   "source": null,
