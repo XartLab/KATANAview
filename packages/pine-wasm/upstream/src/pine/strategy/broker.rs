@@ -363,6 +363,40 @@ impl Broker {
         self.settings.initial_capital + self.net_profit + self.open_profit(price)
     }
 
+    /// TradingView's `strategy.margin_liquidation_price`: the price at which `margin_equity(p)`
+    /// equals the required margin `ratio * p * |position|`, rounded down (long) or up (short)
+    /// to `syminfo.mintick`. Returns `None` (`na`) when flat, when margin is disabled (0%),
+    /// when the divisor is zero (e.g. long with 100% margin), or when the raw level is negative.
+    pub fn margin_liquidation_price(&self) -> Option<f64> {
+        let position = self.position_size();
+        if position.abs() <= EPSILON {
+            return None;
+        }
+        let is_long = position > 0.0;
+        let ratio = self.margin_ratio(is_long);
+        if ratio <= 0.0 {
+            return None;
+        }
+        let direction = if is_long { 1.0 } else { -1.0 };
+        let divisor = ratio - direction;
+        if divisor.abs() <= EPSILON {
+            return None;
+        }
+        let raw = ((self.settings.initial_capital + self.net_profit) / position.abs()
+            - direction * self.average_price())
+            / divisor;
+        if !raw.is_finite() || raw < -1e-12 {
+            return None;
+        }
+        let non_negative = raw.max(0.0);
+        let rounded = if is_long {
+            self.tick.floor_tick(non_negative)
+        } else {
+            self.tick.ceil_tick(non_negative)
+        };
+        Some(rounded.max(0.0))
+    }
+
     /// Whether an entry of `added` more contracts on the order's side fits the account at `price`:
     /// the whole position afterwards needs `price × size × margin` of the equity. A script that
     /// writes `margin_long = 0` (or `margin_short`) is not checked. A turned down entry is noted.

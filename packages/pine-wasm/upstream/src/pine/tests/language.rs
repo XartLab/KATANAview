@@ -2364,21 +2364,129 @@ fn the_account_currency_is_the_strategys_or_the_symbols() {
 }
 
 #[test]
-fn the_margin_liquidation_price_is_na_with_a_warning() {
+fn margin_liquidation_price_matches_tradingview_leverage_formula() {
+    let run_with_tick = |source: &str, bars: &[Kline], tick: f64| -> Session {
+        let compiled = compiler::compile(source, Limits::default(), &NoLibraries);
+        assert!(compiled.diagnostics.is_empty(), "{:?}", compiled.diagnostics);
+        let mut session = Session::new(
+            compiled,
+            HashMap::new(),
+            Limits::default(),
+            Some(tick),
+            SymbolInfo::default(),
+            None,
+            None,
+        );
+        assert!(session.evaluate(bars).is_ok());
+        session
+    };
+
+    // No PINE7003 warning is emitted once implemented; flat position reports na.
     let body = "//@version=6\nstrategy(\"S\")\nprice = strategy.margin_liquidation_price";
     let codes: Vec<String> = compiler::compile(body, Limits::default(), &NoLibraries)
         .diagnostics
         .into_iter()
         .map(|d| d.code)
         .collect();
-    assert!(codes.contains(&"PINE7003".to_owned()), "{codes:?}");
-    let session = run_strategy(
+    assert!(!codes.contains(&"PINE7003".to_owned()), "{codes:?}");
+    let flat = run_strategy(
         "price = strategy.margin_liquidation_price",
         &STRATEGY_PRICES[..2],
     );
-    assert_eq!(value(&session, "price"), RuntimeValue::Na);
-}
+    assert_eq!(value(&flat, "price"), RuntimeValue::Na);
 
+    let bar = |t: i64| Kline {
+        open_time: t,
+        close_time: t + 59_999,
+        open: 100.0,
+        high: 101.0,
+        low: 99.0,
+        close: 100.0,
+        volume: 10.0,
+    };
+    let flat_100 = [bar(0), bar(60_000), bar(120_000)];
+
+    // TradingView docs worked example: initial_capital=1000, margin_long=20%, qty=40 at 100
+    // -> ((1000 + 0) / 40 - 100) / (0.20 - 1) = -75 / -0.8 = 93.75.
+    let long_session = run_with_tick(
+        "//@version=6\n\
+         strategy(\"S\", initial_capital = 1000, margin_long = 20)\n\
+         if bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty = 40)\n\
+         liq = strategy.margin_liquidation_price",
+        &flat_100,
+        0.01,
+    );
+    assert_eq!(value(&long_session, "liq"), RuntimeValue::Float(93.75));
+
+    // Short position rounds UP to nearest mintick:
+    // initial_capital=1000, margin_short=50%, qty=10 at 100
+    // -> ((1000 / 10) - (-1)*100) / (0.5 - (-1)) = 200 / 1.5 = 133.3333... -> ceil(0.01) = 133.34.
+    let short_session = run_with_tick(
+        "//@version=6\n\
+         strategy(\"S\", initial_capital = 1000, margin_short = 50)\n\
+         if bar_index == 0\n    strategy.entry(\"Sh\", strategy.short, qty = 10)\n\
+         liq = strategy.margin_liquidation_price",
+        &flat_100,
+        0.01,
+    );
+    assert_eq!(value(&short_session, "liq"), RuntimeValue::Float(133.34));
+
+    // Long position with non-integer tick rounds DOWN to nearest mintick:
+    // initial_capital=1000, margin_long=25%, qty=30 at 100
+    // -> ((1000 / 30) - 100) / (0.25 - 1) = (-66.6666...) / -0.75 = 88.8888... -> floor(0.01) = 88.88.
+    let long_floor_session = run_with_tick(
+        "//@version=6\n\
+         strategy(\"S\", initial_capital = 1000, margin_long = 25)\n\
+         if bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty = 30)\n\
+         liq = strategy.margin_liquidation_price",
+        &flat_100,
+        0.01,
+    );
+    assert_eq!(value(&long_floor_session, "liq"), RuntimeValue::Float(88.88));
+
+    // Exact break-even at 0.0 (initial_capital=1000, margin_long=50%, qty=10 at 100 -> 0.0).
+    let zero_session = run_with_tick(
+        "//@version=6\n\
+         strategy(\"S\", initial_capital = 1000, margin_long = 50)\n\
+         if bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty = 10)\n\
+         liq = strategy.margin_liquidation_price",
+        &flat_100,
+        0.01,
+    );
+    assert_eq!(value(&zero_session, "liq"), RuntimeValue::Float(0.0));
+
+    // Negative raw liquidation price (excess capital on long), 100% long margin (divisor = 0),
+    // and margin_long = 0% (disabled) all return na.
+    let neg_session = run_with_tick(
+        "//@version=6\n\
+         strategy(\"S\", initial_capital = 2000, margin_long = 50)\n\
+         if bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty = 10)\n\
+         liq = strategy.margin_liquidation_price",
+        &flat_100,
+        0.01,
+    );
+    assert_eq!(value(&neg_session, "liq"), RuntimeValue::Na);
+
+    let full_margin = run_with_tick(
+        "//@version=6\n\
+         strategy(\"S\", initial_capital = 1000, margin_long = 100)\n\
+         if bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty = 5)\n\
+         liq = strategy.margin_liquidation_price",
+        &flat_100,
+        0.01,
+    );
+    assert_eq!(value(&full_margin, "liq"), RuntimeValue::Na);
+
+    let no_margin = run_with_tick(
+        "//@version=6\n\
+         strategy(\"S\", initial_capital = 1000, margin_long = 0)\n\
+         if bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty = 40)\n\
+         liq = strategy.margin_liquidation_price",
+        &flat_100,
+        0.01,
+    );
+    assert_eq!(value(&no_margin, "liq"), RuntimeValue::Na);
+}
 #[test]
 fn order_comments_and_trade_excursions_are_readable_per_trade() {
     let source = "//@version=6\n\

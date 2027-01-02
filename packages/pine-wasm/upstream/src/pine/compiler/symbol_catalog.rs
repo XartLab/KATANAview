@@ -328,7 +328,6 @@ pub const UNIMPLEMENTED_VARIABLES: &[&str] = &[
     "syminfo.recommendations_sell",
     "syminfo.recommendations_sell_strong",
     "syminfo.recommendations_total",
-    "strategy.margin_liquidation_price",
     "dividends.future_amount",
     "dividends.future_ex_date",
     "dividends.future_pay_date",
