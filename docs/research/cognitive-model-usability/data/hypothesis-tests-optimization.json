@@ -1,0 +1,40 @@
+{
+  "H5_pareto_strict_dominance": {
+    "joint_dominators_meeting_t15_l50": 3,
+    "pure_layout_dominators_meeting_t15_l50": 2,
+    "best_joint_balanced_id": "L5281",
+    "best_joint_balanced_deltas_pct": {
+      "J1_time": -16.8,
+      "J2_err_cost": -33.04,
+      "J3_seev_delay": -89.64
+    },
+    "best_pure_balanced_id": "L5280",
+    "best_pure_balanced_deltas_pct": {
+      "J1_time": -16.82,
+      "J2_err_cost": -33.04,
+      "J3_seev_delay": -87.79
+    },
+    "verdict_joint": "SUPPORTED",
+    "verdict_pure_layout_only": "SUPPORTED"
+  },
+  "H6_weight_perturbation_robustness": {
+    "linear_mean_spearman_rho_1000": 0.9645,
+    "linear_p05_spearman_rho_1000": 0.8419,
+    "linear_balanced_top3_survival_1000": 1.0,
+    "linear_balanced_top1_survival_1000": 0.99,
+    "euclidean_mean_spearman_rho_1000": 0.9656,
+    "euclidean_p05_spearman_rho_1000": 0.8729,
+    "euclidean_balanced_top3_survival_1000": 1.0,
+    "euclidean_balanced_top1_survival_1000": 0.969,
+    "frontier_only_linear_mean_rho_1000": 0.8527,
+    "frontier_only_linear_dirichlet_rho": 0.7427,
+    "frontier_only_linear_dirichlet_p05": -0.6264,
+    "frontier_only_linear_top3_survival_1000": 0.791,
+    "frontier_only_euclidean_mean_rho_1000": 0.9241,
+    "frontier_only_euclidean_top3_survival_1000": 0.041,
+    "pure_layout_linear_mean_rho_1000": 0.9462,
+    "pure_layout_linear_top3_survival_1000": 0.999,
+    "verdict_linear": "SUPPORTED",
+    "verdict_euclidean": "SUPPORTED"
+  }
+}

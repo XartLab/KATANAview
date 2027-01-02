@@ -1,0 +1,1186 @@
+{
+  "policy": "Only workflows verifiable from official vendor documentation URLs retrieved in this study are marked verified=true and included in cross-platform comparisons. Unverified or undocumented tasks are marked verified=false and excluded from quantitative comparison.",
+  "platforms": {
+    "TradingView": {
+      "official_docs_root": "https://www.tradingview.com/support/",
+      "notes": "Browser/desktop charting & broker-connected trading terminal; Pine Script strategies run via server-side strategy alerts."
+    },
+    "ATAS X": {
+      "official_docs_root": "https://help.atas.net/en/",
+      "notes": "Order-flow & futures/crypto trading platform; KATANAview's primary architectural reference."
+    },
+    "OpenMarket": {
+      "official_docs_root": "https://openmarket.xyz/learn/",
+      "notes": "Crypto market-data & charting terminal (formerly Kiyotaka); official docs cover workspaces/widgets, charting keyboard search, DOM, Market Stats, and News Feed, while live multi-account order execution/strategy engine workflows are not documented in public guides."
+    }
+  },
+  "tasks": [
+    {
+      "task_id": "T01",
+      "name_zh": "换品种（从当前图切到另一品种并同步联动面板）",
+      "category": "navigation_analysis",
+      "freq_per_hour": 18.0,
+      "TradingView": {
+        "verified": true,
+        "url": "https://www.tradingview.com/support/shortcuts/",
+        "mode": "keyboard_direct",
+        "steps_summary": "Type any letter on focused chart to open prefilled Symbol Search -> type 4-char ticker -> Enter (auto-syncs linked charts when symbol sync is on).",
+        "mouse_clicks": 0,
+        "keystrokes": 5,
+        "mental_ops": 1,
+        "menu_items": 5,
+        "menu_structured": true,
+        "wm_chunks": 1,
+        "mode_switches": 0,
+        "confirm_dialogs": 0,
+        "pointer_targets": []
+      },
+      "ATAS X": {
+        "verified": true,
+        "url": "https://help.atas.net/en/articles/17216706-windows-linking",
+        "mode": "gui_or_linked_selector",
+        "steps_summary": "Click Instrument selector on chart (or linked watchlist) -> type ticker in Instruments Manager / dropdown -> Enter; all windows in same color link group switch together.",
+        "mouse_clicks": 1,
+        "keystrokes": 5,
+        "mental_ops": 1,
+        "menu_items": 8,
+        "menu_structured": true,
+        "wm_chunks": 1,
+        "mode_switches": 0,
+        "confirm_dialogs": 0,
+        "pointer_targets": [
+          {
+            "dist_px": 520,
+            "width_px": 110,
+            "height_px": 26
+          }
+        ]
+      },
+      "OpenMarket": {
+        "verified": true,
+        "url": "https://openmarket.xyz/learn/charting",
+        "mode": "keyboard_direct",
+        "steps_summary": "Type letters on focused chart to open prefilled symbol search -> type ticker -> Enter (or click symbol name in DOM per openmarket.xyz/learn/core/terminal/order-book-dom; Market Stats auto-tracks active workspace symbol).",
+        "mouse_clicks": 0,
+        "keystrokes": 5,
+        "mental_ops": 1,
+        "menu_items": 6,
+        "menu_structured": true,
+        "wm_chunks": 1,
+        "mode_switches": 0,
+        "confirm_dialogs": 0,
+        "pointer_targets": []
+      }
+    },
+    {
+      "task_id": "T02",
+      "name_zh": "图上改止损（拖动已有止损线到新价位）",
+      "category": "position_risk_control",
+      "freq_per_hour": 6.0,
+      "TradingView": {
+        "verified": true,
+        "url": "https://www.tradingview.com/support/solutions/43000664282-can-i-add-stop-loss-take-profit-levels-on-the-chart/",
+        "mode": "chart_drag",
+        "steps_summary": "Point to SL bracket label on chart -> drag vertically to target price -> release (when One-click/instant placement is off, confirm in order dialog; modeled both default-confirm and instant).",
+        "mouse_clicks": 2,
+        "keystrokes": 0,
+        "mental_ops": 2,
+        "menu_items": 1,
+        "menu_structured": true,
+        "wm_chunks": 2,
+        "mode_switches": 0,
+        "confirm_dialogs": 1,
+        "drag_px": 120,
+        "pointer_targets": [
+          {
+            "dist_px": 340,
+            "width_px": 72,
+            "height_px": 22
+          },
+          {
+            "dist_px": 260,
+            "width_px": 96,
+            "height_px": 34
+          }
+        ]
+      },
+      "ATAS X": {
+        "verified": true,
+        "url": "https://help.atas.net/en/articles/17216760-trading-from-chart",
+        "mode": "chart_drag_or_hotkey",
+        "steps_summary": "Ensure Chart Trader / Trading-from-chart enabled -> drag SL order line to new price (or press F hotkey + click price per help.atas.net/en/articles/17216786-trading-with-hotkeys); confirm if One-Click Mode off.",
+        "mouse_clicks": 2,
+        "keystrokes": 0,
+        "mental_ops": 2,
+        "menu_items": 1,
+        "menu_structured": true,
+        "wm_chunks": 2,
+        "mode_switches": 0,
+        "confirm_dialogs": 1,
+        "drag_px": 120,
+        "pointer_targets": [
+          {
+            "dist_px": 360,
+            "width_px": 68,
+            "height_px": 22
+          },
+          {
+            "dist_px": 240,
+            "width_px": 90,
+            "height_px": 30
+          }
+        ]
+      },
+      "OpenMarket": {
+        "verified": false,
+        "reason": "Official OpenMarket Learn documentation (openmarket.xyz/learn) does not document chart-based stop-loss order line dragging or live order modification."
+      }
+    },
+    {
+      "task_id": "T03",
+      "name_zh": "全平（平掉当前或全部账户未平持仓并撤挂单）",
+      "category": "emergency_risk",
+      "freq_per_hour": 1.2,
+      "TradingView": {
+        "verified": true,
+        "url": "https://www.tradingview.com/support/solutions/43000516459-depth-of-market-dom-what-it-is-and-how-traders-can-use-it/",
+        "mode": "dom_flatten_current_symbol",
+        "scope_note": "Official docs verify DOM 'Flatten' button closes open position for the current instrument (and CXL ALL cancels orders on current instrument); multi-symbol account-wide flatten is not verified in official docs.",
+        "steps_summary": "Open DOM (Shift+D if closed) or focus DOM -> click Flatten button -> confirm dialog (when One-click trading is off by default per 43000786671).",
+        "mouse_clicks": 2,
+        "keystrokes": 2,
+        "mental_ops": 2,
+        "menu_items": 4,
+        "menu_structured": true,
+        "wm_chunks": 2,
+        "mode_switches": 1,
+        "confirm_dialogs": 1,
+        "pointer_targets": [
+          {
+            "dist_px": 480,
+            "width_px": 76,
+            "height_px": 28
+          },
+          {
+            "dist_px": 240,
+            "width_px": 96,
+            "height_px": 34
+          }
+        ]
+      },
+      "ATAS X": {
+        "verified": true,
+        "url": "https://help.atas.net/en/articles/17216764-trading-from-main-window",
+        "mode": "flatten_account_dialog",
+        "steps_summary": "Click Flatten Account in Main Window / Trading toolbar (or assigned hotkey) -> verify confirmation dialog showing open position & working order counts -> click Confirm.",
+        "mouse_clicks": 2,
+        "keystrokes": 0,
+        "mental_ops": 2,
+        "menu_items": 5,
+        "menu_structured": true,
+        "wm_chunks": 2,
+        "mode_switches": 0,
+        "confirm_dialogs": 1,
+        "pointer_targets": [
+          {
+            "dist_px": 540,
+            "width_px": 92,
+            "height_px": 28
+          },
+          {
+            "dist_px": 260,
+            "width_px": 96,
+            "height_px": 32
+          }
+        ]
+      },
+      "OpenMarket": {
+        "verified": false,
+        "reason": "Official OpenMarket Learn documentation does not document position flatten / close-all execution controls."
+      }
+    },
+    {
+      "task_id": "T04",
+      "name_zh": "查某笔为什么买（追溯订单来源、策略信号、网关判定与成交明细）",
+      "category": "audit_review",
+      "freq_per_hour": 1.5,
+      "TradingView": {
+        "verified": true,
+        "url": "https://www.tradingview.com/support/solutions/43000800231-getting-started-with-the-trading-journal/",
+        "mode": "journal_and_account_manager",
+        "scope_note": "TradingView documents Trading Journal & Account Manager order/execution history, but lacks native automated-gateway intent/risk-rule trace per order; modeled as locating the fill in Account Manager / Journal.",
+        "steps_summary": "Open bottom Account Manager / Trading Journal -> switch to History/Executions tab -> scan/filter symbol & timestamp -> open trade record.",
+        "mouse_clicks": 4,
+        "keystrokes": 4,
+        "mental_ops": 4,
+        "menu_items": 8,
+        "menu_structured": true,
+        "wm_chunks": 4,
+        "mode_switches": 1,
+        "confirm_dialogs": 0,
+        "pointer_targets": [
+          {
+            "dist_px": 620,
+            "width_px": 110,
+            "height_px": 28
+          },
+          {
+            "dist_px": 240,
+            "width_px": 88,
+            "height_px": 28
+          },
+          {
+            "dist_px": 280,
+            "width_px": 140,
+            "height_px": 28
+          },
+          {
+            "dist_px": 220,
+            "width_px": 220,
+            "height_px": 28
+          }
+        ]
+      },
+      "ATAS X": {
+        "verified": true,
+        "url": "https://help.atas.net/en/articles/17216772-trading-journal-trading-statistics",
+        "mode": "journal_and_trades_table",
+        "scope_note": "ATAS X documents Trading Journal (filtering by account, instrument, playbook, comments, screenshot links) and Chart Strategies; gateway-intent chain is not documented.",
+        "steps_summary": "Open Trading Journal window -> filter by account/instrument/playbook -> locate trade row -> inspect comments/screenshot/chart context.",
+        "mouse_clicks": 4,
+        "keystrokes": 4,
+        "mental_ops": 4,
+        "menu_items": 10,
+        "menu_structured": true,
+        "wm_chunks": 4,
+        "mode_switches": 1,
+        "confirm_dialogs": 0,
+        "pointer_targets": [
+          {
+            "dist_px": 640,
+            "width_px": 96,
+            "height_px": 28
+          },
+          {
+            "dist_px": 260,
+            "width_px": 120,
+            "height_px": 26
+          },
+          {
+            "dist_px": 260,
+            "width_px": 120,
+            "height_px": 26
+          },
+          {
+            "dist_px": 220,
+            "width_px": 240,
+            "height_px": 26
+          }
+        ]
+      },
+      "OpenMarket": {
+        "verified": false,
+        "reason": "Official OpenMarket Learn documentation does not document trade journals, order attribution, or execution trace workflows."
+      }
+    },
+    {
+      "task_id": "T05",
+      "name_zh": "发现策略停了（在主看盘界面中察觉自动策略停止或风控熔断并定位原因）",
+      "category": "supervisory_anomaly",
+      "freq_per_hour": 0.6,
+      "TradingView": {
+        "verified": true,
+        "url": "https://www.tradingview.com/support/solutions/43000595311-manage-alerts/",
+        "mode": "alerts_sidebar_badge",
+        "scope_note": "TradingView documents server-side Strategy Alerts with red 'Stopped — Expired' / 'Stopped — Calculation error' status badges in the Alerts sidebar (43000595311, 43000481368); strategy copy runs independently of chart edits.",
+        "salience": 0.35,
+        "expectancy": 0.25,
+        "value": 0.9,
+        "effort_between": 0.45,
+        "mouse_clicks": 2,
+        "keystrokes": 0,
+        "mental_ops": 2,
+        "menu_items": 6,
+        "menu_structured": true,
+        "wm_chunks": 3,
+        "mode_switches": 1,
+        "confirm_dialogs": 0,
+        "pointer_targets": [
+          {
+            "dist_px": 780,
+            "width_px": 36,
+            "height_px": 36
+          },
+          {
+            "dist_px": 220,
+            "width_px": 220,
+            "height_px": 42
+          }
+        ]
+      },
+      "ATAS X": {
+        "verified": true,
+        "url": "https://help.atas.net/en/articles/18346921-risk-management-in-atas",
+        "mode": "chart_banner_and_warning_icon",
+        "scope_note": "ATAS X documents explicit red banner ('RMS limit reached · Trading is blocked') directly on charts and order books + sound + yellow exclamation triangle on SL/TP exit errors (18346921, 17216802).",
+        "salience": 0.85,
+        "expectancy": 0.35,
+        "value": 0.95,
+        "effort_between": 0.15,
+        "mouse_clicks": 1,
+        "keystrokes": 0,
+        "mental_ops": 1,
+        "menu_items": 3,
+        "menu_structured": true,
+        "wm_chunks": 2,
+        "mode_switches": 0,
+        "confirm_dialogs": 0,
+        "pointer_targets": [
+          {
+            "dist_px": 280,
+            "width_px": 180,
+            "height_px": 32
+          }
+        ]
+      },
+      "OpenMarket": {
+        "verified": false,
+        "reason": "Official OpenMarket Learn documentation does not document automated strategy execution or strategy-stopped monitoring."
+      }
+    },
+    {
+      "task_id": "T06",
+      "name_zh": "切账户（将当前交易/持仓上下文从账户 A 切换到账户 B）",
+      "category": "account_context",
+      "freq_per_hour": 2.5,
+      "TradingView": {
+        "verified": true,
+        "url": "https://www.tradingview.com/support/solutions/43000786138-what-is-the-account-manager/",
+        "mode": "account_manager_broker_menu",
+        "steps_summary": "Open bottom Account Manager -> click broker/account name dropdown -> select target sub-account or switch broker/exchange.",
+        "mouse_clicks": 3,
+        "keystrokes": 0,
+        "mental_ops": 2,
+        "menu_items": 5,
+        "menu_structured": true,
+        "wm_chunks": 2,
+        "mode_switches": 1,
+        "confirm_dialogs": 0,
+        "pointer_targets": [
+          {
+            "dist_px": 640,
+            "width_px": 120,
+            "height_px": 28
+          },
+          {
+            "dist_px": 180,
+            "width_px": 130,
+            "height_px": 28
+          },
+          {
+            "dist_px": 90,
+            "width_px": 160,
+            "height_px": 30
+          }
+        ]
+      },
+      "ATAS X": {
+        "verified": true,
+        "url": "https://help.atas.net/en/articles/17216902-smart-dom-trading-panel",
+        "mode": "direct_dom_or_chart_trader_dropdown",
+        "steps_summary": "Click Account selector directly in visible Smart DOM Trading Panel or Chart Trader panel -> pick target connected account from dropdown.",
+        "mouse_clicks": 2,
+        "keystrokes": 0,
+        "mental_ops": 1,
+        "menu_items": 5,
+        "menu_structured": true,
+        "wm_chunks": 2,
+        "mode_switches": 0,
+        "confirm_dialogs": 0,
+        "pointer_targets": [
+          {
+            "dist_px": 460,
+            "width_px": 120,
+            "height_px": 26
+          },
+          {
+            "dist_px": 80,
+            "width_px": 140,
+            "height_px": 26
+          }
+        ]
+      },
+      "OpenMarket": {
+        "verified": false,
+        "reason": "Official OpenMarket Learn documentation does not document multi-account trading selector workflows."
+      }
+    },
+    {
+      "task_id": "T07",
+      "name_zh": "切换图表周期（如 15m -> 1h）",
+      "category": "navigation_analysis",
+      "freq_per_hour": 14.0,
+      "TradingView": {
+        "verified": true,
+        "url": "https://www.tradingview.com/support/shortcuts/",
+        "mode": "keyboard_direct",
+        "steps_summary": "Press digits (e.g., '60') directly on chart -> Enter.",
+        "mouse_clicks": 0,
+        "keystrokes": 3,
+        "mental_ops": 1,
+        "menu_items": 1,
+        "menu_structured": true,
+        "wm_chunks": 1,
+        "mode_switches": 0,
+        "confirm_dialogs": 0,
+        "pointer_targets": []
+      },
+      "ATAS X": {
+        "verified": true,
+        "url": "https://help.atas.net/en/articles/17216718-chart-window",
+        "mode": "toolbar_dropdown",
+        "steps_summary": "Click timeframe selector in Chart Window top toolbar -> select target period.",
+        "mouse_clicks": 2,
+        "keystrokes": 0,
+        "mental_ops": 1,
+        "menu_items": 10,
+        "menu_structured": true,
+        "wm_chunks": 1,
+        "mode_switches": 0,
+        "confirm_dialogs": 0,
+        "pointer_targets": [
+          {
+            "dist_px": 480,
+            "width_px": 64,
+            "height_px": 26
+          },
+          {
+            "dist_px": 120,
+            "width_px": 140,
+            "height_px": 26
+          }
+        ]
+      },
+      "OpenMarket": {
+        "verified": true,
+        "url": "https://openmarket.xyz/learn/charting",
+        "mode": "keyboard_direct",
+        "steps_summary": "Type digits directly on focused chart to change timeframe -> Enter (per openmarket.xyz/learn/charting).",
+        "mouse_clicks": 0,
+        "keystrokes": 3,
+        "mental_ops": 1,
+        "menu_items": 1,
+        "menu_structured": true,
+        "wm_chunks": 1,
+        "mode_switches": 0,
+        "confirm_dialogs": 0,
+        "pointer_targets": []
+      }
+    },
+    {
+      "task_id": "T08",
+      "name_zh": "图上快捷市价下单（使用图表买卖条或快捷键下市价单）",
+      "category": "order_execution",
+      "freq_per_hour": 5.0,
+      "TradingView": {
+        "verified": true,
+        "url": "https://www.tradingview.com/support/shortcuts/",
+        "mode": "hotkey_plus_confirm",
+        "steps_summary": "Press Shift+B / Shift+S (or click Buy/Sell buttons) -> confirm preview dialog when One-click trading is off (default per 43000786671).",
+        "mouse_clicks": 1,
+        "keystrokes": 2,
+        "mental_ops": 2,
+        "menu_items": 2,
+        "menu_structured": true,
+        "wm_chunks": 2,
+        "mode_switches": 0,
+        "confirm_dialogs": 1,
+        "pointer_targets": [
+          {
+            "dist_px": 320,
+            "width_px": 96,
+            "height_px": 34
+          }
+        ]
+      },
+      "ATAS X": {
+        "verified": true,
+        "url": "https://help.atas.net/en/articles/17216760-trading-from-chart",
+        "mode": "chart_trader_button",
+        "steps_summary": "Click Buy MKT / Sell MKT on Chart Trader panel -> confirm if One-Click Mode off.",
+        "mouse_clicks": 2,
+        "keystrokes": 0,
+        "mental_ops": 2,
+        "menu_items": 4,
+        "menu_structured": true,
+        "wm_chunks": 2,
+        "mode_switches": 0,
+        "confirm_dialogs": 1,
+        "pointer_targets": [
+          {
+            "dist_px": 420,
+            "width_px": 84,
+            "height_px": 28
+          },
+          {
+            "dist_px": 240,
+            "width_px": 90,
+            "height_px": 30
+          }
+        ]
+      },
+      "OpenMarket": {
+        "verified": false,
+        "reason": "Official OpenMarket Learn documentation does not document market order placement buttons or hotkeys."
+      }
+    },
+    {
+      "task_id": "T09",
+      "name_zh": "盘口 DOM 点击下限价单",
+      "category": "order_execution",
+      "freq_per_hour": 8.0,
+      "TradingView": {
+        "verified": true,
+        "url": "https://www.tradingview.com/support/solutions/43000516459-depth-of-market-dom-what-it-is-and-how-traders-can-use-it/",
+        "mode": "dom_click_cell",
+        "steps_summary": "Focus DOM (Shift+D if closed) -> click Bid/Ask price cell for limit order -> confirm if One-click trading is off.",
+        "mouse_clicks": 2,
+        "keystrokes": 0,
+        "mental_ops": 2,
+        "menu_items": 1,
+        "menu_structured": true,
+        "wm_chunks": 2,
+        "mode_switches": 0,
+        "confirm_dialogs": 1,
+        "pointer_targets": [
+          {
+            "dist_px": 220,
+            "width_px": 72,
+            "height_px": 22
+          },
+          {
+            "dist_px": 260,
+            "width_px": 96,
+            "height_px": 34
+          }
+        ]
+      },
+      "ATAS X": {
+        "verified": true,
+        "url": "https://help.atas.net/en/articles/17216768-trading-functions-smart-dom",
+        "mode": "smart_dom_simple_entry",
+        "steps_summary": "Left-click desired price level in Bids/Asks column (Simple Order Entry default) -> confirm if One-Click Mode off.",
+        "mouse_clicks": 2,
+        "keystrokes": 0,
+        "mental_ops": 2,
+        "menu_items": 1,
+        "menu_structured": true,
+        "wm_chunks": 2,
+        "mode_switches": 0,
+        "confirm_dialogs": 1,
+        "pointer_targets": [
+          {
+            "dist_px": 210,
+            "width_px": 68,
+            "height_px": 22
+          },
+          {
+            "dist_px": 250,
+            "width_px": 90,
+            "height_px": 30
+          }
+        ]
+      },
+      "OpenMarket": {
+        "verified": false,
+        "reason": "Official OpenMarket Order Book DOM guide (openmarket.xyz/learn/core/terminal/order-book-dom) documents L3 viewing and symbol switching, not click-to-trade order entry."
+      }
+    },
+    {
+      "task_id": "T10",
+      "name_zh": "打开下单面板填完整限价+止盈止损单",
+      "category": "order_execution",
+      "freq_per_hour": 3.0,
+      "TradingView": {
+        "verified": true,
+        "url": "https://www.tradingview.com/support/shortcuts/",
+        "mode": "order_ticket_hotkey",
+        "steps_summary": "Press Shift+T to open Order Ticket -> choose Limit -> enter price, qty, check SL/TP brackets -> submit & confirm.",
+        "mouse_clicks": 5,
+        "keystrokes": 14,
+        "mental_ops": 4,
+        "menu_items": 6,
+        "menu_structured": true,
+        "wm_chunks": 4,
+        "mode_switches": 0,
+        "confirm_dialogs": 1,
+        "pointer_targets": [
+          {
+            "dist_px": 520,
+            "width_px": 84,
+            "height_px": 28
+          },
+          {
+            "dist_px": 140,
+            "width_px": 120,
+            "height_px": 28
+          },
+          {
+            "dist_px": 90,
+            "width_px": 120,
+            "height_px": 28
+          },
+          {
+            "dist_px": 110,
+            "width_px": 120,
+            "height_px": 28
+          },
+          {
+            "dist_px": 130,
+            "width_px": 200,
+            "height_px": 36
+          }
+        ]
+      },
+      "ATAS X": {
+        "verified": true,
+        "url": "https://help.atas.net/en/articles/17216757-sl-tp-automatic-exit-strategy",
+        "mode": "exit_strategy_preset_plus_order",
+        "steps_summary": "Select preset Automatic Exit Strategy (SL/TP offsets) in Chart Trader/Smart DOM -> set qty -> place limit order at price level.",
+        "mouse_clicks": 4,
+        "keystrokes": 8,
+        "mental_ops": 3,
+        "menu_items": 6,
+        "menu_structured": true,
+        "wm_chunks": 3,
+        "mode_switches": 0,
+        "confirm_dialogs": 1,
+        "pointer_targets": [
+          {
+            "dist_px": 460,
+            "width_px": 120,
+            "height_px": 26
+          },
+          {
+            "dist_px": 90,
+            "width_px": 100,
+            "height_px": 26
+          },
+          {
+            "dist_px": 240,
+            "width_px": 68,
+            "height_px": 22
+          },
+          {
+            "dist_px": 240,
+            "width_px": 90,
+            "height_px": 30
+          }
+        ]
+      },
+      "OpenMarket": {
+        "verified": false,
+        "reason": "Official OpenMarket Learn documentation does not document an order ticket panel with bracket SL/TP entry."
+      }
+    },
+    {
+      "task_id": "T11",
+      "name_zh": "撤掉当前品种全部挂单",
+      "category": "position_risk_control",
+      "freq_per_hour": 2.0,
+      "TradingView": {
+        "verified": true,
+        "url": "https://www.tradingview.com/support/solutions/43000516459-depth-of-market-dom-what-it-is-and-how-traders-can-use-it/",
+        "mode": "dom_cxl_all",
+        "steps_summary": "Click CXL ALL button at bottom of DOM window.",
+        "mouse_clicks": 1,
+        "keystrokes": 0,
+        "mental_ops": 1,
+        "menu_items": 3,
+        "menu_structured": true,
+        "wm_chunks": 1,
+        "mode_switches": 0,
+        "confirm_dialogs": 0,
+        "pointer_targets": [
+          {
+            "dist_px": 460,
+            "width_px": 72,
+            "height_px": 28
+          }
+        ]
+      },
+      "ATAS X": {
+        "verified": true,
+        "url": "https://help.atas.net/en/articles/17216768-trading-functions-smart-dom",
+        "mode": "smart_dom_cancel_all",
+        "steps_summary": "Click Cancel All in Smart DOM / Chart Trader (or configured trading hotkey).",
+        "mouse_clicks": 1,
+        "keystrokes": 0,
+        "mental_ops": 1,
+        "menu_items": 3,
+        "menu_structured": true,
+        "wm_chunks": 1,
+        "mode_switches": 0,
+        "confirm_dialogs": 0,
+        "pointer_targets": [
+          {
+            "dist_px": 420,
+            "width_px": 80,
+            "height_px": 28
+          }
+        ]
+      },
+      "OpenMarket": {
+        "verified": false,
+        "reason": "Official OpenMarket Learn documentation does not document order cancellation controls."
+      }
+    },
+    {
+      "task_id": "T12",
+      "name_zh": "一键反手（平当前仓并开同量反向仓）",
+      "category": "position_risk_control",
+      "freq_per_hour": 0.8,
+      "TradingView": {
+        "verified": true,
+        "url": "https://www.tradingview.com/support/solutions/43000516459-depth-of-market-dom-what-it-is-and-how-traders-can-use-it/",
+        "mode": "dom_reverse",
+        "steps_summary": "Click Reverse button at bottom of DOM -> confirm if One-click trading is off.",
+        "mouse_clicks": 2,
+        "keystrokes": 0,
+        "mental_ops": 2,
+        "menu_items": 3,
+        "menu_structured": true,
+        "wm_chunks": 2,
+        "mode_switches": 0,
+        "confirm_dialogs": 1,
+        "pointer_targets": [
+          {
+            "dist_px": 460,
+            "width_px": 72,
+            "height_px": 28
+          },
+          {
+            "dist_px": 240,
+            "width_px": 96,
+            "height_px": 34
+          }
+        ]
+      },
+      "ATAS X": {
+        "verified": true,
+        "url": "https://help.atas.net/en/articles/17216768-trading-functions-smart-dom",
+        "mode": "smart_dom_reverse",
+        "steps_summary": "Click Reverse in Smart DOM -> confirm if One-Click Mode off.",
+        "mouse_clicks": 2,
+        "keystrokes": 0,
+        "mental_ops": 2,
+        "menu_items": 3,
+        "menu_structured": true,
+        "wm_chunks": 2,
+        "mode_switches": 0,
+        "confirm_dialogs": 1,
+        "pointer_targets": [
+          {
+            "dist_px": 420,
+            "width_px": 80,
+            "height_px": 28
+          },
+          {
+            "dist_px": 240,
+            "width_px": 90,
+            "height_px": 30
+          }
+        ]
+      },
+      "OpenMarket": {
+        "verified": false,
+        "reason": "Official OpenMarket Learn documentation does not document position reversal."
+      }
+    },
+    {
+      "task_id": "T13",
+      "name_zh": "给持仓设保本止损（移止损至开仓均价）",
+      "category": "position_risk_control",
+      "freq_per_hour": 1.8,
+      "TradingView": {
+        "verified": false,
+        "reason": "Official TradingView support docs retrieved do not document a one-key Move-to-Breakeven command (only manual SL drag)."
+      },
+      "ATAS X": {
+        "verified": true,
+        "url": "https://help.atas.net/en/articles/17216786-trading-with-hotkeys",
+        "mode": "hotkey_H",
+        "steps_summary": "With Chart focused and hotkeys enabled, press 'H' (default Breakeven hotkey).",
+        "mouse_clicks": 0,
+        "keystrokes": 1,
+        "mental_ops": 1,
+        "menu_items": 1,
+        "menu_structured": true,
+        "wm_chunks": 1,
+        "mode_switches": 0,
+        "confirm_dialogs": 0,
+        "pointer_targets": []
+      },
+      "OpenMarket": {
+        "verified": false,
+        "reason": "Official OpenMarket Learn documentation does not document breakeven order controls."
+      }
+    },
+    {
+      "task_id": "T14",
+      "name_zh": "在当前价格添加价格提醒",
+      "category": "alerts_monitoring",
+      "freq_per_hour": 3.5,
+      "TradingView": {
+        "verified": true,
+        "url": "https://www.tradingview.com/support/shortcuts/",
+        "mode": "hotkey_AltA",
+        "steps_summary": "Press Alt+A to open Create Alert dialog -> adjust condition/price -> click Create.",
+        "mouse_clicks": 1,
+        "keystrokes": 4,
+        "mental_ops": 2,
+        "menu_items": 4,
+        "menu_structured": true,
+        "wm_chunks": 2,
+        "mode_switches": 0,
+        "confirm_dialogs": 1,
+        "pointer_targets": [
+          {
+            "dist_px": 280,
+            "width_px": 96,
+            "height_px": 34
+          }
+        ]
+      },
+      "ATAS X": {
+        "verified": true,
+        "url": "https://help.atas.net/en/articles/17216791-alerts",
+        "mode": "alerts_window_or_chart",
+        "steps_summary": "Open Alerts / right-click price on chart -> set price level & sound -> save alert.",
+        "mouse_clicks": 3,
+        "keystrokes": 4,
+        "mental_ops": 2,
+        "menu_items": 6,
+        "menu_structured": true,
+        "wm_chunks": 2,
+        "mode_switches": 0,
+        "confirm_dialogs": 1,
+        "pointer_targets": [
+          {
+            "dist_px": 320,
+            "width_px": 140,
+            "height_px": 26
+          },
+          {
+            "dist_px": 180,
+            "width_px": 140,
+            "height_px": 26
+          },
+          {
+            "dist_px": 220,
+            "width_px": 88,
+            "height_px": 30
+          }
+        ]
+      },
+      "OpenMarket": {
+        "verified": false,
+        "reason": "OpenMarket Charting guide notes alert tier caps (openmarket.xyz/learn/charting) but retrieved official snippets do not verify exact UI creation steps or shortcut keys."
+      }
+    },
+    {
+      "task_id": "T15",
+      "name_zh": "从触发的提醒跳转到图表对应时间点",
+      "category": "alerts_monitoring",
+      "freq_per_hour": 3.0,
+      "TradingView": {
+        "verified": false,
+        "reason": "Retrieved official TradingView Manage Alerts docs (43000595311) verify alert list and status badges but do not explicitly document one-click exact-bar timestamp jump mechanics."
+      },
+      "ATAS X": {
+        "verified": false,
+        "reason": "Retrieved official ATAS Alerts snippet (17216791) does not specify exact chart timestamp jump steps."
+      },
+      "OpenMarket": {
+        "verified": false,
+        "reason": "Not documented in retrieved official OpenMarket Learn pages."
+      }
+    },
+    {
+      "task_id": "T16",
+      "name_zh": "开启全局交易锁（禁止开仓/加仓，仅允许减仓平仓）",
+      "category": "emergency_risk",
+      "freq_per_hour": 0.5,
+      "TradingView": {
+        "verified": false,
+        "reason": "TradingView does not document a global reduce-only Trade Lock toggle in retrieved official docs."
+      },
+      "ATAS X": {
+        "verified": true,
+        "url": "https://help.atas.net/en/articles/18346921-risk-management-in-atas",
+        "mode": "risk_management_stop_mode",
+        "scope_note": "ATAS X Risk Management triggers automatic Stop Trading (reduce-only) on limits with confirmation warning on save; manual single-click lock on topbar is KATANAview-specific.",
+        "steps_summary": "Open Risk Management -> enable Stop Trading rule -> confirm warning dialog.",
+        "mouse_clicks": 3,
+        "keystrokes": 0,
+        "mental_ops": 3,
+        "menu_items": 8,
+        "menu_structured": true,
+        "wm_chunks": 3,
+        "mode_switches": 1,
+        "confirm_dialogs": 1,
+        "pointer_targets": [
+          {
+            "dist_px": 580,
+            "width_px": 110,
+            "height_px": 28
+          },
+          {
+            "dist_px": 220,
+            "width_px": 120,
+            "height_px": 28
+          },
+          {
+            "dist_px": 240,
+            "width_px": 96,
+            "height_px": 32
+          }
+        ]
+      },
+      "OpenMarket": {
+        "verified": false,
+        "reason": "Official OpenMarket Learn documentation does not document a trade lock control."
+      }
+    },
+    {
+      "task_id": "T17",
+      "name_zh": "触发全局急停（停引擎、锁交易、撤开仓挂单、保留保护单）",
+      "category": "emergency_risk",
+      "freq_per_hour": 0.2,
+      "TradingView": {
+        "verified": false,
+        "reason": "TradingView has no local algo-engine global E-Stop in retrieved official documentation."
+      },
+      "ATAS X": {
+        "verified": false,
+        "reason": "ATAS X documents Flatten Account (17216764) and RMS auto-block (18346921), not a dedicated hold-to-confirm global strategy-engine E-Stop preserving protective stops."
+      },
+      "OpenMarket": {
+        "verified": false,
+        "reason": "Official OpenMarket Learn documentation does not document an automated strategy engine E-Stop."
+      }
+    },
+    {
+      "task_id": "T18",
+      "name_zh": "向工作区添加一个未默认打开的核心面板（如仓位表 Positions）",
+      "category": "workspace_management",
+      "freq_per_hour": 1.2,
+      "TradingView": {
+        "verified": false,
+        "reason": "TradingView uses fixed bottom Account Manager / right widget bar rather than an arbitrary tiling multi-panel widget catalog; not directly equivalent in retrieved official docs."
+      },
+      "ATAS X": {
+        "verified": true,
+        "url": "https://help.atas.net/en/articles/17216764-trading-from-main-window",
+        "mode": "main_window_add_widget",
+        "scope_note": "ATAS X opens Positions directly from Main Window -> Positions / New Widget (1-2 level menu, ~15 core widgets vs KATANAview's 167-entry catalog).",
+        "steps_summary": "Click Main Window widget button / Tables menu -> click Positions.",
+        "mouse_clicks": 2,
+        "keystrokes": 0,
+        "mental_ops": 2,
+        "menu_items": 15,
+        "menu_structured": true,
+        "wm_chunks": 2,
+        "mode_switches": 0,
+        "confirm_dialogs": 0,
+        "pointer_targets": [
+          {
+            "dist_px": 560,
+            "width_px": 88,
+            "height_px": 28
+          },
+          {
+            "dist_px": 160,
+            "width_px": 150,
+            "height_px": 28
+          }
+        ]
+      },
+      "OpenMarket": {
+        "verified": true,
+        "url": "https://openmarket.xyz/learn/charting/workspaces-and-widgets",
+        "mode": "workspace_widget_menu",
+        "steps_summary": "Open Panels/Widgets menu in workspace header -> choose widget to tile into workspace (per openmarket.xyz/learn/charting/workspaces-and-widgets).",
+        "mouse_clicks": 2,
+        "keystrokes": 0,
+        "mental_ops": 2,
+        "menu_items": 12,
+        "menu_structured": true,
+        "wm_chunks": 2,
+        "mode_switches": 0,
+        "confirm_dialogs": 0,
+        "pointer_targets": [
+          {
+            "dist_px": 520,
+            "width_px": 84,
+            "height_px": 28
+          },
+          {
+            "dist_px": 160,
+            "width_px": 150,
+            "height_px": 28
+          }
+        ]
+      }
+    },
+    {
+      "task_id": "T19",
+      "name_zh": "配置多面板联动组（将两张面板绑定同一联动组以同步品种/十字线）",
+      "category": "workspace_management",
+      "freq_per_hour": 0.8,
+      "TradingView": {
+        "verified": true,
+        "url": "https://www.tradingview.com/support/solutions/43000670346-how-to-synchronize-the-date-range-on-multichart/",
+        "mode": "layout_sync_menu",
+        "steps_summary": "Click Layout menu on topbar -> toggle Sync in layout checkboxes (Symbol / Crosshair / Interval / Date range).",
+        "mouse_clicks": 3,
+        "keystrokes": 0,
+        "mental_ops": 2,
+        "menu_items": 6,
+        "menu_structured": true,
+        "wm_chunks": 2,
+        "mode_switches": 0,
+        "confirm_dialogs": 0,
+        "pointer_targets": [
+          {
+            "dist_px": 600,
+            "width_px": 40,
+            "height_px": 28
+          },
+          {
+            "dist_px": 150,
+            "width_px": 160,
+            "height_px": 28
+          },
+          {
+            "dist_px": 40,
+            "width_px": 160,
+            "height_px": 28
+          }
+        ]
+      },
+      "ATAS X": {
+        "verified": true,
+        "url": "https://help.atas.net/en/articles/17216706-windows-linking",
+        "mode": "per_window_color_link",
+        "steps_summary": "Click color link square in Window 1 titlebar -> pick color -> click color link square in Window 2 titlebar -> pick same color.",
+        "mouse_clicks": 4,
+        "keystrokes": 0,
+        "mental_ops": 2,
+        "menu_items": 6,
+        "menu_structured": true,
+        "wm_chunks": 2,
+        "mode_switches": 0,
+        "confirm_dialogs": 0,
+        "pointer_targets": [
+          {
+            "dist_px": 440,
+            "width_px": 24,
+            "height_px": 24
+          },
+          {
+            "dist_px": 70,
+            "width_px": 24,
+            "height_px": 24
+          },
+          {
+            "dist_px": 540,
+            "width_px": 24,
+            "height_px": 24
+          },
+          {
+            "dist_px": 70,
+            "width_px": 24,
+            "height_px": 24
+          }
+        ]
+      },
+      "OpenMarket": {
+        "verified": false,
+        "reason": "OpenMarket Market Stats auto-tracks active workspace symbol (openmarket.xyz/learn/core/terminal/market-stats), but explicit multi-group manual panel linking steps are not documented in retrieved official guides."
+      }
+    },
+    {
+      "task_id": "T20",
+      "name_zh": "复盘当日盈亏与连亏/风控状态（核对策略与手动交易当日表现）",
+      "category": "audit_review",
+      "freq_per_hour": 1.0,
+      "TradingView": {
+        "verified": true,
+        "url": "https://www.tradingview.com/support/solutions/43000800231-getting-started-with-the-trading-journal/",
+        "mode": "trading_journal_stats",
+        "steps_summary": "Open Trading Journal -> select Today date range -> inspect PnL & win-rate summary.",
+        "mouse_clicks": 3,
+        "keystrokes": 0,
+        "mental_ops": 3,
+        "menu_items": 6,
+        "menu_structured": true,
+        "wm_chunks": 3,
+        "mode_switches": 1,
+        "confirm_dialogs": 0,
+        "pointer_targets": [
+          {
+            "dist_px": 620,
+            "width_px": 110,
+            "height_px": 28
+          },
+          {
+            "dist_px": 240,
+            "width_px": 100,
+            "height_px": 28
+          },
+          {
+            "dist_px": 100,
+            "width_px": 120,
+            "height_px": 28
+          }
+        ]
+      },
+      "ATAS X": {
+        "verified": true,
+        "url": "https://help.atas.net/en/articles/17216772-trading-journal-trading-statistics",
+        "mode": "journal_plus_rms",
+        "steps_summary": "Open Trading Journal -> filter Today/Account -> check statistics + check Risk Management daily loss bar.",
+        "mouse_clicks": 3,
+        "keystrokes": 0,
+        "mental_ops": 3,
+        "menu_items": 8,
+        "menu_structured": true,
+        "wm_chunks": 3,
+        "mode_switches": 1,
+        "confirm_dialogs": 0,
+        "pointer_targets": [
+          {
+            "dist_px": 620,
+            "width_px": 96,
+            "height_px": 28
+          },
+          {
+            "dist_px": 240,
+            "width_px": 110,
+            "height_px": 26
+          },
+          {
+            "dist_px": 180,
+            "width_px": 110,
+            "height_px": 26
+          }
+        ]
+      },
+      "OpenMarket": {
+        "verified": false,
+        "reason": "Official OpenMarket Learn documentation does not document daily PnL or risk-limit review workflows."
+      }
+    }
+  ]
+}
