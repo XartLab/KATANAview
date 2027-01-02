@@ -10,14 +10,17 @@ import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { translateText } from '../../i18n/translate-message'
 import { usePanelHost } from '../kit/host'
+import { InstanceTrack } from './InstanceTrack'
 import { instanceCommandHint, pnlTone } from './run-center-model'
 
 type Row = NonNullable<TradingState['paperInstances']>[number]
+
 export function PaperInstances({ empty = null }: { empty?: ReactNode }) {
   const { t } = useLingui()
   const { execution, ledger } = usePanelHost()
   const rows = useSelector(execution.store, (s) => s.paperInstances)
   const [id, select] = useState<string | null>(null)
+  const [focused, show] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const cancel = useRef<HTMLButtonElement>(null)
@@ -64,6 +67,12 @@ export function PaperInstances({ empty = null }: { empty?: ReactNode }) {
           >{t`停止`}</Button>
         ) : null
       const label = text(part, row)
+      if (part === 'name')
+        return (
+          <Button size="sm" variant="link" title={label} onClick={() => show(row.id)}>
+            {label}
+          </Button>
+        )
       const tone = part === 'today' ? pnlTone(row.today) : null
       return (
         <span className={part === 'today' ? `kc-run-pnl${tone ? ` is-${tone}` : ''}` : undefined} title={label}>
@@ -86,9 +95,11 @@ export function PaperInstances({ empty = null }: { empty?: ReactNode }) {
     }
   }
   const name = t`停止`
+  const focus = rows.find((row) => row.id === focused) ?? rows.find((row) => row.state !== 'stopped') ?? rows[0]!
   return (
     <section className="kc-run-body" aria-label={t`模拟户策略`}>
       <h4 className="kc-run-title">{t`模拟户策略`}</h4>
+      {focus.started !== undefined && focus.track && <InstanceTrack key={focus.id} row={focus} />}
       <div className="kc-ins is-wide">
         <DataGrid
           columns={columns}
@@ -97,7 +108,11 @@ export function PaperInstances({ empty = null }: { empty?: ReactNode }) {
           rowId={(row) => row.id}
           label={t`模拟户策略`}
           density="relaxed"
-          rowProps={(row) => ({ 'data-instance': row.id })}
+          rowProps={(row) => ({
+            'data-instance': row.id,
+            'aria-selected': row.id === focus.id,
+            onClick: () => show(row.id),
+          })}
         />
       </div>
       {id && (

@@ -16,6 +16,7 @@ import {
 } from '@katanaview/ledger'
 import { rulesFor } from '@katanaview/market/rules'
 import { parseRef, toInstrument } from '../exchanges/ashare/symbols.ts'
+import type { Track } from './paper-track.ts'
 import type { PaperInstance, PaperStrategy } from '@katanaview/market/wire/trading'
 import type { PineExit, PineTarget } from '@katanaview/pine-wasm'
 
@@ -50,6 +51,8 @@ export type Run = {
   allocation?: StrategyAllocation
   revision?: number
   lastFill?: string
+  started?: number
+  track?: Track
   expires?: number
 }
 export type Holding = {

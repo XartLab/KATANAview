@@ -380,6 +380,8 @@ export function createTrading(options: TradingOptions): Trading {
       riskPollMs: 0,
       decorateVenue: decorate,
       onMatchingError: (reason, error) => {
+        if (gateway?.venues().some((venue) => venue.source === 'paper' && venue.state === 'stopped'))
+          strategies?.matchingStopped()
         // 命令事务还没有回滚，不能让停机通知提前发布未提交的台账。
         if (writing) throw error
         log(reason.message, error)
