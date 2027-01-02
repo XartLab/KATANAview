@@ -436,6 +436,21 @@ export function parseScan(value: unknown): ScanRow[] | null {
   return rows
 }
 
+export type ScanOutputMeta = { title: string; color: string }
+type PineScanReply = { rows: ScanRow[]; outputs: ScanOutputMeta[] }
+
+export function parsePineScan(value: unknown): PineScanReply | null {
+  if (!isRecord(value) || !Array.isArray(value.outputs)) return null
+  const rows = parseScan(value)
+  if (rows === null) return null
+  const outputs: ScanOutputMeta[] = []
+  for (const output of value.outputs) {
+    if (!isRecord(output) || typeof output.title !== 'string' || typeof output.color !== 'string') return null
+    outputs.push({ title: output.title, color: output.color })
+  }
+  return { rows, outputs }
+}
+
 const isSegment = (value: unknown): value is SegmentStats =>
   isRecord(value) &&
   ['profit', 'maxDrawdown', 'maxDrawdownRate', 'trades'].every((key) => isNum(value[key])) &&
@@ -589,6 +604,19 @@ export function createResearchClient(
       signal?: AbortSignal,
     ): Promise<ResearchReply<ScanRow[]>> {
       return post('/research/scan', request, parseScan, signal)
+    },
+    /** 用 Pine 内核（@katanaview/pine-wasm）按品种取 K 线批量扫描，交回结果行与输出列定义。 */
+    scanPine(
+      request: {
+        source: string
+        inputs?: Readonly<Record<string, number | boolean | string>>
+        interval: string
+        asOf?: string
+        symbols: { source: string; symbol: string; name?: string | null; asset?: 'stock' | 'fund' }[]
+      },
+      signal?: AbortSignal,
+    ): Promise<ResearchReply<PineScanReply>> {
+      return post('/research/scan', { language: 'pine', ...request }, parsePineScan, signal)
     },
     /** 一个品种集合的名单（涨停池、全市场的股票或 ETF）；dataSource 是数据源 id（不带 service: 前缀）。 */
     universe(

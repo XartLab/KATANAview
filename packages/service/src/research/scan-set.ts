@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { packBars, type ScriptRunner } from './script-runner.ts'
-import type { ScanBar, ScanMember } from './market-data.ts'
-import { limitStreaks } from '@katanaview/market/cn-limit-streak'
 import { ashareDailyBasics, hasNativeEngine } from '@katanaview/data-engine'
+import { limitStreaks } from '@katanaview/market/cn-limit-streak'
+import type { PineEngine } from '@katanaview/pine-wasm'
+import type { ScanBar, ScanMember } from './market-data.ts'
+import { loadPineEngine, runPineScan, type PineScanJob, type PineScanOutputMeta } from './pine-scan.ts'
+import { packBars, type ScriptRunner } from './script-runner.ts'
 
 // 「对一个品种集合跑脚本，返回行」的服务端入口（#2170；M4 #2370 的免代码公式选股、股票池拿它当算力，不要绕过它另起一套）。
-// 调用方给：脚本（编译好的源码、输出槽数、参数）、成员名单、取每个成员 K 线的函数；这里管并发取数、挨个跑脚本、把每个成员的最后两根输出与最后一根行情收成一行。
+// 调用方给：脚本（编译好的源码、输出槽数、参数，或 Pine 源码）、成员名单、取每个成员 K 线的函数；这里管并发取数、挨个跑脚本、把每个成员的最后两根输出与最后一根行情收成一行。
 // 一个成员取不到数据只让它自己那一行写原因（error），不拖住整张表；脚本编译不过或跑超时是整批都不成立，直接报（scriptError）。
 // 并发：取数可以并行（上游慢、有网络往返），脚本在一个 Worker 线程里挨个跑（script-runner.ts），所以并发只是让「等数据」与「跑脚本」重叠。
 // 起步值（待定，测量票 #2391）：DEFAULT_FETCH_CONCURRENCY = 8。
@@ -60,9 +62,7 @@ export type LoadedBars =
   | { ok: true; bars: readonly ScanBar[]; prevClose?: number | null; gaps?: number }
   | { ok: false; error: string; message?: string }
 
-export type ScanSetOptions = {
-  runner: ScriptRunner
-  job: { source: string; slots: number; inputs: Float64Array }
+type ScanCommonOptions = {
   members: readonly ScanMember[]
   load: (member: ScanMember, signal: AbortSignal) => Promise<LoadedBars>
   concurrency?: number
@@ -71,15 +71,34 @@ export type ScanSetOptions = {
   basics?: { limitRule: LimitRuleOf }
 }
 
+export type ScanSetOptions = ScanCommonOptions & {
+  runner: ScriptRunner
+  job: { source: string; slots: number; inputs: Float64Array }
+}
+
 export type ScanSetResult = { ok: true; rows: ScanOutRow[] } | { ok: false; scriptError: string }
+
+type ScanPineSetOptions = ScanCommonOptions & {
+  job: PineScanJob
+  engine?: PineEngine
+}
+
+type ScanPineSetResult =
+  | { ok: true; rows: ScanOutRow[]; outputs: PineScanOutputMeta[] }
+  | { ok: false; scriptError: string }
+
+type BarEvalResult = { ok: true; values: (number | null)[]; previous: (number | null)[] } | { ok: false; error: string }
 
 const valueAt = (column: Float64Array, index: number): number | null => {
   const value = index >= 0 ? column[index] : undefined
   return value === undefined || Number.isNaN(value) ? null : value
 }
 
-export async function scanSet(options: ScanSetOptions): Promise<ScanSetResult> {
-  const { runner, job, members, load } = options
+async function runScanLoop(
+  options: ScanCommonOptions,
+  evaluate: (member: ScanMember, bars: readonly ScanBar[]) => Promise<BarEvalResult>,
+): Promise<ScanSetResult> {
+  const { members, load } = options
   const rows: ScanOutRow[] = new Array(members.length)
   const controller = new AbortController()
   options.signal?.addEventListener('abort', () => controller.abort(), { once: true })
@@ -108,7 +127,7 @@ export async function scanSet(options: ScanSetOptions): Promise<ScanSetResult> {
         rows[at] = { ...named, error: 'no_bars' }
         continue
       }
-      const run = await runner.run(job.source, packBars(bars), job.slots, job.inputs)
+      const run = await evaluate(member, bars)
       if (!run.ok) {
         scriptError = run.error
         controller.abort()
@@ -119,8 +138,8 @@ export async function scanSet(options: ScanSetOptions): Promise<ScanSetResult> {
       rows[at] = {
         ...named,
         time: final.time,
-        values: run.outputs.map((column) => valueAt(column, last)),
-        previous: run.outputs.map((column) => valueAt(column, last - 1)),
+        values: run.values,
+        previous: run.previous,
         last: {
           open: final.open,
           high: final.high,
@@ -140,6 +159,33 @@ export async function scanSet(options: ScanSetOptions): Promise<ScanSetResult> {
   await Promise.all(Array.from({ length: count }, worker))
   if (scriptError !== null) return { ok: false, scriptError }
   return { ok: true, rows: rows.filter((row): row is ScanOutRow => row !== undefined) }
+}
+
+export async function scanSet(options: ScanSetOptions): Promise<ScanSetResult> {
+  const { runner, job } = options
+  return runScanLoop(options, async (_member, bars) => {
+    const run = await runner.run(job.source, packBars(bars), job.slots, job.inputs)
+    if (!run.ok) return { ok: false, error: run.error }
+    const last = bars.length - 1
+    return {
+      ok: true,
+      values: run.outputs.map((column) => valueAt(column, last)),
+      previous: run.outputs.map((column) => valueAt(column, last - 1)),
+    }
+  })
+}
+
+export async function scanPineSet(options: ScanPineSetOptions): Promise<ScanPineSetResult> {
+  const engine = options.engine ?? (await loadPineEngine())
+  let outputs: PineScanOutputMeta[] | null = null
+  const result = await runScanLoop(options, async (member, bars) => {
+    const run = runPineScan(engine, options.job, member, bars)
+    if (!run.ok) return { ok: false, error: run.error }
+    outputs ??= run.outputs
+    return { ok: true, values: run.values, previous: run.previous }
+  })
+  if (!result.ok) return result
+  return { ok: true, rows: result.rows, outputs: outputs ?? [] }
 }
 
 /**

@@ -10,13 +10,14 @@ import {
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { ChevronDown, ChevronRight, Plus, X } from 'lucide-react'
-import { useMemo, useRef, useState, type CSSProperties } from 'react'
-import { EXAMPLE_SCRIPTS } from '../../analysis/script/examples'
-import { parseScript, type ScriptDefinition } from '../../analysis/script/definition'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { guessTitle } from '../../analysis/pine/declaration'
+import { EXAMPLE_SCRIPTS, PINE_STRATEGY_EXAMPLES } from '../../analysis/script/examples'
+import { parseScript } from '../../analysis/script/definition'
 import { inputValues, scriptStudy } from '../../analysis/script/study'
 import { resolveInputs } from '@katanaview/chart'
 import { openSourceIds } from '../../connections/connect/connection'
-import { research, type ScanRow } from '../../connections/sources/research'
+import { research, type ScanOutputMeta, type ScanRow } from '../../connections/sources/research'
 import { SERVICE_PREFIX } from '../../connections/sources/service-sources'
 import { liveSourceFor } from '../../connections/sources/sources'
 import { Button } from '../../ui/Button'
@@ -31,6 +32,7 @@ import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { HeadHints } from './HeadHints'
 import { useCnSnapshot } from '../kit/table/use-cn-columns'
+import { scriptStarters } from '../kit/script-starters'
 import { watchlistName } from '../kit/symbol/watchlist-name'
 import {
   activeRanges,
@@ -87,6 +89,7 @@ import {
   type HitLedger,
   type PendingScan,
 } from './scan-model'
+import { probePineOutputs } from './pine-outputs'
 import { hitOf, liftColumn, resultRows, rowKey, type ResultRow } from './result-rows'
 import '../../styles/script-screener.css'
 
@@ -100,11 +103,12 @@ import '../../styles/script-screener.css'
 
 /** 周期：同图表的周期写法（M1 一分钟、H1 一小时、D 日线）。 */
 
-type ScriptChoice = { id: string; title: string; script: string }
+type ScriptChoice = { id: string; title: string; script: string; language: 'legacy' | 'pine' }
 
 type Result = {
   rows: ScanRow[]
-  definition: ScriptDefinition
+  source: string
+  outputs: readonly ScanOutputMeta[]
   /** 实际看的交易日（只有日线有；服务按存档或 K 线定下来的）。 */
   asOf: string | null
   scope: ScanScope
@@ -142,25 +146,74 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
     ledger: null,
     pending: null,
   })
+  const [pineProbe, setPineProbe] = useState<{
+    script: string
+    outputs: ScanOutputMeta[]
+    error: string | null
+  } | null>(null)
   const running = useRef<AbortController | null>(null)
   // 最后一次因为点行或键盘换行发出去的品种：点行时 onOpen 与所在行变了各报一次，只发一次。
   const sent = useRef<string | null>(null)
 
+  const pineStarters: ScriptChoice[] = scriptStarters()
+    .filter((starter) => starter.kind === 'strategy' && starter.id !== 'strategy')
+    .map((starter) => ({
+      id: `pine-starter:${starter.id}`,
+      title: starter.name,
+      script: starter.code,
+      language: 'pine' as const,
+    }))
   const scripts: ScriptChoice[] = [
     ...EXAMPLE_SCRIPTS.map((example) => ({
       id: `example:${example.id}`,
       title: titleOf(example.script),
       script: example.script,
+      language: 'legacy' as const,
     })),
-    ...saved
-      .filter((entry) => !entry.language)
-      .map((entry) => ({ id: `saved:${entry.id}`, title: entry.name, script: entry.script })),
+    ...pineStarters,
+    ...PINE_STRATEGY_EXAMPLES.map((example) => ({
+      id: `pine:${example.id}`,
+      title: guessTitle(example.script) ?? example.id,
+      script: example.script,
+      language: 'pine' as const,
+    })),
+    ...saved.map((entry) => ({
+      id: `saved:${entry.id}`,
+      title: entry.name,
+      script: entry.script,
+      language: entry.language === 'pine' ? ('pine' as const) : ('legacy' as const),
+    })),
   ]
   const settings = ctx.settings
   const list = lists.find((entry) => entry.id === settings.list) ?? lists[0] ?? null
-  const choice = scripts.find((entry) => entry.id === settings.script) ?? scripts[0]
-  const check = parseScript(choice.script)
-  const definition = check.ok ? check.definition : null
+  const choice = scripts.find((entry) => entry.id === settings.script) ?? scripts[0]!
+  const isPine = choice.language === 'pine'
+  const check = isPine ? null : parseScript(choice.script)
+  const definition = check?.ok ? check.definition : null
+  const sourceKey = isPine ? choice.script : (definition?.source ?? null)
+  const canScan = isPine ? choice.script.trim().length > 0 : definition !== null
+
+  useEffect(() => {
+    if (!isPine) return
+    let cancelled = false
+    void probePineOutputs(choice.script).then((probed) => {
+      if (cancelled) return
+      setPineProbe(
+        probed.ok
+          ? { script: choice.script, outputs: probed.outputs, error: null }
+          : { script: choice.script, outputs: [], error: probed.error },
+      )
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [isPine, choice.script])
+
+  const shown = result && result.source === sourceKey ? result : null
+  const probed = isPine && pineProbe?.script === choice.script ? pineProbe : null
+  const availableOutputs: readonly ScanOutputMeta[] = isPine
+    ? (shown?.outputs ?? probed?.outputs ?? [])
+    : (definition?.outputs.map((output) => ({ title: output.title, color: output.color })) ?? [])
   const scope = readScope(settings.scope)
   const assetSetting = readAsset(settings.asset)
   // 涨停池的数据集里只有股票：设置里留着 ETF 时按股票扫并说明，不拿 ETF 去要一个只有股票的池子。
@@ -169,13 +222,13 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
   const interval = scope !== 'list' ? 'D' : typeof settings.interval === 'string' ? settings.interval : 'D'
   const asOfInput = readAsOf(settings.asOf)
   const conditions = parseScanConditions(settings.conditions).filter(
-    (condition) => definition !== null && condition.output < definition.outputs.length,
+    (condition) => condition.output < availableOutputs.length,
   )
   const ranges = parseRanges(settings.ranges)
   const top = readTop(settings.top)
-  const currentKey = definition
+  const currentKey = sourceKey
     ? ledgerKeyOf({
-        source: definition.source,
+        source: sourceKey,
         scope,
         members: scope === 'list' ? (list?.id ?? '') : asset,
         interval,
@@ -195,7 +248,6 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
   const target =
     lists.find((entry) => entry.id === addTo) ?? lists.find((entry) => entry.id !== list?.id) ?? lists[0] ?? null
 
-  const shown = result && result.definition.source === definition?.source ? result : null
   const { hits: matched, failed } = shown ? filterScan(shown.rows, conditions) : { hits: [], failed: [] }
   // 换手率、市值要股本：有结果了才取全市场快照（五千多行，跟自选、品种详情共用一份取数）。
   const snapshot = useCnSnapshot(shown !== null)
@@ -219,7 +271,7 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
   const stop = () => running.current?.abort()
 
   const scan = async () => {
-    if (!definition) return
+    if (!canScan || !sourceKey) return
     if (!asOfInput.ok) {
       setProblem(t`交易日的写法不对，要写成 2026-11-20 这样的日期；留空就是最新`)
       return
@@ -236,8 +288,9 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
     setNote(null)
     setChecked(new Set())
     setResult(null)
-    const def = scriptStudy(choice.script)
-    const inputs = def ? [...inputValues(definition, resolveInputs(def, {}))] : []
+    const def = !isPine ? scriptStudy(choice.script) : null
+    const inputs = !isPine && definition && def ? [...inputValues(definition, resolveInputs(def, {}))] : []
+    let scanOutputs: readonly ScanOutputMeta[] = availableOutputs
     const fail = (message: string) => {
       setProblem(message)
       setBusy(null)
@@ -281,17 +334,22 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
     let done = missing.length
     setBusy({ done, total })
     for (const batch of chunk(members, SCAN_BATCH)) {
-      const reply = await research.scan(
-        {
-          source: definition.source,
-          slots: definition.outputs.length,
-          inputs,
-          interval,
-          ...(asOf ? { asOf } : {}),
-          symbols: batch,
-        },
-        controller.signal,
-      )
+      const reply = isPine
+        ? await research.scanPine(
+            { source: choice.script, interval, ...(asOf ? { asOf } : {}), symbols: batch },
+            controller.signal,
+          )
+        : await research.scan(
+            {
+              source: definition!.source,
+              slots: definition!.outputs.length,
+              inputs,
+              interval,
+              ...(asOf ? { asOf } : {}),
+              symbols: batch,
+            },
+            controller.signal,
+          )
       if (controller.signal.aborted) {
         stoppedAt = done
         break
@@ -308,12 +366,18 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
         stoppedAt = done
         break
       }
-      rows.push(...reply.value)
+      if (Array.isArray(reply.value)) {
+        rows.push(...reply.value)
+      } else {
+        rows.push(...reply.value.rows)
+        if (reply.value.outputs.length > 0) scanOutputs = reply.value.outputs
+      }
       done += batch.length
       setBusy({ done, total })
       setResult({
         rows: [...rows, ...missing],
-        definition,
+        source: sourceKey,
+        outputs: scanOutputs,
         asOf: reportedAsOf,
         scope,
         total,
@@ -339,7 +403,8 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
     if (rows.length === 0 && stoppedAt === null && missing.length === 0) return
     setResult({
       rows: [...rows, ...missing],
-      definition,
+      source: sourceKey,
+      outputs: scanOutputs,
       asOf: reportedAsOf,
       scope,
       total,
@@ -350,10 +415,10 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
 
   const rangeCount = activeRanges(ranges).length
   const headHints = Object.fromEntries(BASIC_FIELDS.map((field) => [field, basisText(field)]))
-  const outputs = shown?.definition.outputs ?? []
+  const outputs = shown?.outputs ?? []
   const outputKey = outputs.map((output) => output.title).join('|')
   // 评分列（按这份脚本的输出认）与默认次序；截断只截命中的行，失效行另算、不占前 N 只。
-  const titles = (definition?.outputs ?? []).map((output) => output.title)
+  const titles = availableOutputs.map((output) => output.title)
   const score = scoreOutput(settings.score, titles)
   const scoreTitle = score === null ? null : titles[score]
   const ranked = rankHits(hits, score, top)
@@ -597,7 +662,7 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
         {busy ? (
           <Button onClick={stop}>{t`取消`}</Button>
         ) : (
-          <Button onClick={() => void scan()} disabled={!definition || (scope === 'list' && symbols.length === 0)}>
+          <Button onClick={() => void scan()} disabled={!canScan || (scope === 'list' && symbols.length === 0)}>
             {t({ message: '扫描', context: 'button' })}
           </Button>
         )}
@@ -613,15 +678,15 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
                 : t`${scopeName(scope)}，点「扫描」才算`}
         </span>
       </div>
-      {definition && (
+      {availableOutputs.length > 0 && (
         <div className="kc-sscan-filters" role="group" aria-label={t`条件`}>
-          {definition.outputs.map((output, index) => (
+          {availableOutputs.map((output, index) => (
             <OutputFilter
               key={`${choice.id}:${index}`}
               index={index}
               title={output.title}
               color={output.color}
-              outputs={definition.outputs.map((entry) => entry.title)}
+              outputs={availableOutputs.map((entry) => entry.title)}
               conditions={conditions}
               onChange={setConditions}
             />
@@ -672,7 +737,8 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
             </div>
           ))}
       </div>
-      {!check.ok && <p className="kc-sscan-note is-bad">{check.problems.join(' · ')}</p>}
+      {check && !check.ok && <p className="kc-sscan-note is-bad">{check.problems.join(' · ')}</p>}
+      {probed?.error && <p className="kc-sscan-note is-bad">{probed.error}</p>}
       {!asOfInput.ok && <p className="kc-sscan-note is-bad">{t`交易日的写法不对：要写成 2026-11-20 这样的日期。`}</p>}
       {problem && <p className="kc-sscan-note is-bad">{problem}</p>}
       {note && <p className="kc-sscan-note">{note}</p>}
