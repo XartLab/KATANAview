@@ -56,6 +56,28 @@ const readoutColor = (page: Page, id: string) =>
   page.evaluate((id) => window.harness.chart!.studyReadout(null).find((item) => item.id === id)!.values[0].color, id)
 
 test.describe('导航按钮', () => {
+  test('四键按住连续操作，松开停在原位，导航底透出图表', async ({ page }) => {
+    await open(page, { buttons: { navigation: 'always' } })
+    for (const name of ['Scroll left', 'Scroll right', 'Zoom in', 'Zoom out']) {
+      const direction = name === 'Scroll left' || name === 'Zoom in' ? -1 : 1
+      const read = async () => {
+        const range = await logical(page)
+        return direction * (name.startsWith('Zoom') ? range.to - range.from : range.to)
+      }
+      const start = await read()
+      await page.getByRole('button', { name }).hover()
+      await page.mouse.down()
+      await expect.poll(read).toBeGreaterThan(start)
+      const mid = await read()
+      await expect.poll(read).toBeGreaterThan(mid)
+      await page.mouse.up()
+      const end = await read()
+      await waitFrames(page, 12)
+      expect(await read()).toBeCloseTo(end, 3)
+    }
+    await expect(page.locator(NAV)).toHaveCSS('background-color', /rgba\(.*0\.86\)/)
+  })
+
   test('悬停导航不盖住图底的标记，也不使价格轴跳动', async ({ page }) => {
     await open(page, { buttons: { navigation: 'hover' } })
     // 两层带字的成交箭头各 30px，最外侧留 4px。用录制行情的最低价量实际空间。

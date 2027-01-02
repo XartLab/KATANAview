@@ -48,7 +48,7 @@ import { trackEngagement } from './engagement'
 import { attachInteraction } from './interaction'
 import { chartLabel, type ChartLabelId } from '../model/labels'
 import { createLatestButton } from './latest-button'
-import { createNavButtons, NAV_GAP, NAV_INSET } from './nav-buttons'
+import { createNavButtons, NAV_GAP, NAV_INSET, NAV_ZOOM } from './nav-buttons'
 import { createPaneButtons } from './pane-buttons'
 import { createStudyClock } from './study-clock'
 import { createSurface, type DeviceSize } from './surface'
@@ -235,6 +235,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     zoom: (factor) => zoomTo(zoomBase() * factor),
     scroll: (direction) => scrollBy((direction * NAV_SCROLL * layout.paneWidth) / time.barSpacing),
     reset: resetView,
+    invalidate,
     enter: () => setCrosshair(null),
   })
   const engagement = trackEngagement(surface.root, () => syncButtons())
@@ -638,7 +639,22 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     frameRequest = 0
     if (layout.width === 0 || layout.height === 0) return
     const dt = lastFrameAt ? frameDt(now - lastFrameAt) : 1 / 60
-    let moving = false
+    const held = nav.held()
+    let moving = held !== null
+    if (held) {
+      // 每段原有滚动动画走一个点击步长；直接推进视口，松手不留待播的目标。
+      fling.stop()
+      scroll = null
+      zoomTarget = null
+      const steps = (dt * 1000) / MOTION.scrollTweenMs
+      if (held === 'nav.zoomIn' || held === 'nav.zoomOut') {
+        time.setSpacing(time.barSpacing * NAV_ZOOM ** (held === 'nav.zoomIn' ? steps : -steps))
+      } else {
+        const bars = (steps * NAV_SCROLL * layout.paneWidth) / time.barSpacing
+        time.setRightOffset(time.rightOffset + (held === 'nav.scrollLeft' ? -bars : bars))
+      }
+      dirtyMain = true
+    }
     if (fling.active) {
       const before = time.rightOffset
       time.pan(fling.step(dt))
@@ -678,7 +694,8 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     }
     // 手势中价格轴走包络（照 OpenMarket），不跟着每根进出的 K 线抖；触控板横滑停下后再保持一会儿。
     const wheelHold = now - wheelPanAt < WHEEL_PAN_HOLD_MS
-    const gesture = interaction.panning() || fling.active || zoomTarget !== null || scroll !== null || wheelHold
+    const gesture =
+      !!held || interaction.panning() || fling.active || zoomTarget !== null || scroll !== null || wheelHold
     for (const scale of model.priceScales()) scale.hold(gesture)
     if (wheelHold) {
       moving = true
