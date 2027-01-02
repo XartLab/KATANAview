@@ -17,12 +17,12 @@ const HISTORY_TRADES_PAGE = 100
  * PEPE（1e-10）、SATS（1e-12）；这样的不录，不存近似值。
  */
 const PRICE_PLACES = 9
-const TOO_FINE: Message = /*i18n*/ {
+export const TOO_FINE: Message = /*i18n*/ {
   id: 'service.okx.tradePriceTooFine',
   message: '价格的小数位多于 {places} 位，存下来会不准，录不了',
   values: { places: PRICE_PLACES },
 }
-const NOT_LINEAR: Message = /*i18n*/ { id: 'service.okx.tradeNotLinear', message: '只能录正向的永续合约' }
+export const NOT_LINEAR: Message = /*i18n*/ { id: 'service.okx.tradeNotLinear', message: '只能录正向的永续合约' }
 
 const placesOf = (text: string): number => text.split('.')[1]?.replace(/0+$/, '').length ?? 0
 

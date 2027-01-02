@@ -6,6 +6,7 @@ import type { HistoryCache } from '@katanaview/market/history-cache'
 import { textOf } from '@katanaview/market/wire/message'
 import type { ConnectionAdmin } from '../../credential-admin.ts'
 import type { DerivativesStore } from '../derivatives-store.ts'
+import type { BookArchive } from '../../warehouse/book-archive.ts'
 import type { TradeArchive } from '../../warehouse/trade-archive.ts'
 import type { Network } from '../../network/network.ts'
 import type { SecretVault } from '../../secrets/vault.ts'
@@ -81,6 +82,8 @@ export type LiveSourcesOptions = {
   onReconnect?: () => void
   /** 逐笔存档（#1786）：给了就一直开着连接录，不等有人看。 */
   trades?: TradeArchive
+  /** 盘口存档（#4040）：给了就持续录盘口快照与增量。 */
+  books?: BookArchive
   /** 永续的资金费率、持仓量历史与收到的强平存在这里（#1995）；不给就只在内存里。 */
   derivatives?: DerivativesStore
   /** 交易模块（决策记录 0029 PR2）：外壳给了数据目录才有。 */
@@ -259,6 +262,7 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
     ...(options.historyCache ? { historyCache: options.historyCache } : {}),
     ...(options.onReconnect ? { onReconnect: options.onReconnect } : {}),
     ...(options.trades ? { trades: options.trades } : {}),
+    ...(options.books ? { books: options.books } : {}),
     ...(options.derivatives ? { derivatives: options.derivatives } : {}),
     ...(account ? { account } : {}),
   })

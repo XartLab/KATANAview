@@ -269,6 +269,7 @@ export function createProductionSources({
     network,
     historyCache,
     trades: history.trades,
+    books: history.books,
     onReconnect: () => history.reconnected(OKX_SOURCE_ID),
     // A 股按交易日取的数据集每天存档（#447）：有数据目录才定时存，没有就只在内存里。
     adapters: [
