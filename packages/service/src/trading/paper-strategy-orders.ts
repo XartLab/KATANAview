@@ -43,6 +43,8 @@ export type Run = {
   cursor: number
   day: string
   baseline: string
+  /** 停机以后仓位也平了，累计盈亏定住。 */
+  settled?: boolean
   queue: Action[]
   closePrice?: string
   frame?: PineTarget
