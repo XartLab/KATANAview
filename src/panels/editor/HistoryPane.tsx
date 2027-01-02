@@ -14,7 +14,7 @@ import { signed } from '../kit/number-text'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import { pineLanguage } from './pine-language'
 import { tryVersion } from './try-version'
-import { nearestCurve, versionCurves, type VersionResult } from './version-curves'
+import { nearestCurve, versionCurves, type VersionResult } from '../kit/version-curves'
 import { RowButton } from './RowButton'
 
 /** 从那一版改到现在：删掉的红，加上的绿，没动的折起来。 */

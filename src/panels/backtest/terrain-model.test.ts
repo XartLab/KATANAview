@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Knob } from '../../analysis/pine/knobs'
-import { aroundOf, axisOf, barsId, heightsOf, holds, peaksOf, spotOf, sweepOrder, type Cells } from './terrain-model'
+import { axisOf } from '../../analysis/pine/knob-axis'
+import { aroundOf, barsId, heightsOf, holds, peaksOf, spotOf, sweepOrder, type Cells } from './terrain-model'
 
 const knob = (value: number, more: Partial<Knob> = {}) =>
   ({ kind: 'number', nth: 0, id: '#0', name: 'f', value, whole: true, min: 1, max: 1e9, ...more }) as Knob

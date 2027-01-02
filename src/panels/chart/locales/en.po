@@ -137,6 +137,11 @@ msgstr "{0} size must be an integer from {MIN_SIZE} to {1}"
 msgid "{0} 的线"
 msgstr "{0} line"
 
+#. placeholder {0}: now.cell.trades
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "{0} 笔"
+msgstr "{0} trades"
+
 #. placeholder {0}: shortDay(first.date, [], year)
 #. placeholder {1}: shortDay(last.date, [], year)
 #: src/panels/chart/intraday/IntradayBar.tsx
@@ -187,7 +192,7 @@ msgid "{0}图型不支持回放"
 msgstr "{0} charts do not support replay"
 
 #. placeholder {0}: list(needs.map(needName))
-#: src/panels/chart/indicators/IndicatorDialog.tsx
+#: src/panels/chart/indicators/IndicatorPresets.tsx
 msgid "{0}数据，当前数据源有"
 msgstr "{0} data: the current data source has it"
 
@@ -2033,6 +2038,10 @@ msgstr "Session"
 msgid "交易面板"
 msgstr "Trading panel"
 
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "交给 AI"
+msgstr ""
+
 #: src/panels/chart/trade/trade-menu.ts
 msgid "仅填入独立票据，不联动图上草稿"
 msgstr "Only the unlinked ticket will change. The chart draft stays as is."
@@ -2066,6 +2075,12 @@ msgstr "There are no trades yet today; bars will appear once trades arrive."
 #: src/panels/chart/timeframe/RangeBar.tsx
 msgid "今年以来"
 msgstr "Year to date"
+
+#. placeholder {0}: layerTitle(layer)
+#. placeholder {0}: row.name
+#: src/panels/chart/indicators/IndicatorDialog.tsx
+msgid "从图上拿掉 {0}"
+msgstr ""
 
 #: src/panels/chart/replay/ReplayTemplatesDialog.tsx
 msgid "从头开始"
@@ -2718,6 +2733,10 @@ msgstr "Leading span B"
 msgid "study.ichimoku.plot.spanB"
 msgstr "Leading span B"
 
+#: src/panels/chart/book/book.ts
+msgid "先读代码和以前的改动记录，别重试已经判过没用的改法。改完在 {market} 上跑一遍，写清为什么改、有没有用。"
+msgstr ""
+
 #. placeholder {0}: grammar()
 #: src/panels/chart/timeframe/interval-input.ts
 msgid "先输入周期，{0}"
@@ -2767,7 +2786,6 @@ msgstr "Global sync"
 msgid "全屏"
 msgstr "Full screen"
 
-#: src/panels/chart/indicators/IndicatorDialog.tsx
 #: src/panels/chart/spec.tsx
 msgid "全部"
 msgstr "All"
@@ -2810,12 +2828,16 @@ msgstr "All history"
 msgid "全部图表"
 msgstr "All charts"
 
+#: src/panels/chart/indicators/IndicatorDialog.tsx
+msgid "全部指标"
+msgstr ""
+
 #: src/panels/chart/drawings/drawing-settings/LevelGridRows.tsx
 #: src/panels/chart/drawings/drawing-settings/SpeedFanStyleRows.tsx
 msgid "全部档位的颜色"
 msgstr "All levels color"
 
-#: src/panels/chart/indicators/IndicatorDialog.tsx
+#: src/panels/chart/indicators/IndicatorPresets.tsx
 msgid "全部添加"
 msgstr "Add all"
 
@@ -2867,6 +2889,7 @@ msgstr "Key levels"
 msgid "study.key-levels.title"
 msgstr "Key Level Groups"
 
+#: src/panels/chart/indicators/IndicatorDialog.tsx
 #: src/panels/chart/indicators/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/replay/ReplayTemplatesDialog.tsx
 #: src/panels/chart/SymbolInfoDialog.tsx
@@ -2896,15 +2919,6 @@ msgstr "Content"
 msgctxt "足迹"
 msgid "内容"
 msgstr "Content"
-
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "内置"
-msgstr "Built-in"
-
-#. placeholder {0}: category === 'all' ? t`全部` : categoryName(category)
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "内置指标 · {0}"
-msgstr "Built-in indicators · {0}"
 
 #: src/panels/chart/drawings/drawing-settings/settings-labels.ts
 msgid "内部"
@@ -3357,6 +3371,10 @@ msgstr "Min ask at highest price (0 = off)"
 msgid "最高最低"
 msgstr "High and low"
 
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "写一个新的"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.auto-fib-extension.input.showPrices"
@@ -3784,10 +3802,6 @@ msgstr "Awesome Oscillator (Pine)"
 msgid "study.envelope.title"
 msgstr "Envelope"
 
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "匹配 {alias}"
-msgstr "Matches {alias}"
-
 #: src/panels/chart/timeframe/RangeBar.tsx
 msgid "区间"
 msgstr "Range"
@@ -4028,7 +4042,7 @@ msgstr "Original"
 msgid "study.dpo.title"
 msgstr "Detrended Price Oscillator"
 
-#: src/panels/chart/indicators/IndicatorDialog.tsx
+#: src/panels/chart/indicators/IndicatorPresets.tsx
 msgid "去连接"
 msgstr "Connect"
 
@@ -4109,10 +4123,6 @@ msgstr "Reversal boxes"
 msgid "反转量"
 msgstr "Reversal amount"
 
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "发现"
-msgstr "Discover"
-
 #: src/panels/chart/news/NewsRail.tsx
 #: src/panels/chart/news/use-news-marks.ts
 msgid "取数失败，服务没有说原因"
@@ -4135,7 +4145,7 @@ msgstr "Clear trade selection"
 msgid "取消收藏"
 msgstr "Remove from favorites"
 
-#. placeholder {0}: item.name
+#. placeholder {0}: row.name
 #. placeholder {0}: tool.name
 #: src/panels/chart/drawings/drawing-rail/GroupButton.tsx
 #: src/panels/chart/indicators/IndicatorDialog.tsx
@@ -4263,10 +4273,6 @@ msgstr "Buys only"
 msgid "study.adaptive-big-trades.input.side.option.sell"
 msgstr "Sells only"
 
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "只看收藏"
-msgstr "Favorites only"
-
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "只看标成利好、利空或中性的新闻，一个都不选是全部；没标过的新闻选了方向就看不到"
@@ -4337,7 +4343,7 @@ msgstr "Write a number followed by one unit, {0}"
 msgid "study.preset.classic.description"
 msgstr "Bars only, no order flow data needed"
 
-#: src/panels/chart/indicators/IndicatorDialog.tsx
+#: src/panels/chart/indicators/IndicatorPresets.tsx
 msgid "只需 K 线"
 msgstr "Candles only"
 
@@ -4487,6 +4493,10 @@ msgstr "When several accounts hold the same instrument, which account the positi
 msgctxt "tooltip"
 msgid "同一根柱上再按另一种显示方式画一层，画在第一层上面"
 msgstr "Draws another layer on the same bar in a different display mode, on top of the first layer"
+
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "同一段行情里比"
+msgstr ""
 
 #: src/panels/chart/drawings/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawings/drawing-settings/GannStyleRows.tsx
@@ -5000,8 +5010,11 @@ msgstr "Fixed range volume profile"
 msgid "study.speed-of-tape.input.trades"
 msgstr "Fixed filter (when auto filter is off)"
 
-#: src/panels/chart/indicators/ExampleScripts.tsx
+#: src/panels/chart/book/StrategyBook.tsx
 #: src/panels/chart/indicators/IndicatorDialog.tsx
+msgid "图上"
+msgstr "Chart"
+
 #: src/panels/chart/indicators/MyScripts.tsx
 msgid "图上 {count}"
 msgstr "{count} on chart"
@@ -5010,6 +5023,10 @@ msgstr "{count} on chart"
 msgctxt "tooltip"
 msgid "图上买卖条中间的数量框改的就是它；留 0 用品种的默认数量"
 msgstr "The quantity box in the middle of the buy/sell bar on the chart edits this; leave 0 to use the instrument default"
+
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "图上回测"
+msgstr ""
 
 #: src/panels/chart/spec.tsx
 #: src/panels/chart/trade/trade-bar/TradeBar.tsx
@@ -5030,6 +5047,10 @@ msgstr "Draw this symbol's ledger fills on the chart: blue up arrows for buys, r
 msgid "图上的交易线"
 msgstr "Trading lines on the chart"
 
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "图上的品种"
+msgstr ""
+
 #: src/panels/chart/hud/status-line.ts
 msgctxt "tooltip"
 msgid "图上直接显示买入和卖出按钮（回放交易时图例下面的那一条）。只管显示，下单仍走下单网关与交易锁"
@@ -5039,6 +5060,7 @@ msgstr "Shows buy and sell buttons directly on the chart (the strip under the le
 msgid "图上还没有价格"
 msgstr "No price data on chart yet"
 
+#: src/panels/chart/indicators/IndicatorDialog.tsx
 #: src/panels/chart/indicators/IndicatorTemplatesDialog.tsx
 msgid "图上还没有指标"
 msgstr "No indicators on the chart yet"
@@ -5177,11 +5199,6 @@ msgstr "Chart type: {0}"
 msgctxt "tooltip"
 msgid "图表类型选「美国线」时竖线与开收短横的粗细"
 msgstr "Thickness of the vertical line and the open/close ticks when the chart type is Bars"
-
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-#: src/panels/chart/spec.tsx
-msgid "图表脚本回测"
-msgstr "Chart script backtest"
 
 #: src/panels/chart/spec.tsx
 msgid "图表脚本回测…"
@@ -6084,13 +6101,11 @@ msgstr ""
 msgid "左键买、右键卖"
 msgstr ""
 
-#. placeholder {0}: files.deleted.saved.name
+#. placeholder {0}: files.deleted?.saved.name ?? ''
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "已删除 {0}"
 msgstr "Deleted {0}"
 
-#: src/panels/chart/indicators/ExampleScripts.tsx
-#: src/panels/chart/indicators/IndicatorDialog.tsx
 #: src/panels/chart/indicators/MyScripts.tsx
 msgid "已在图上"
 msgstr "On the chart"
@@ -6122,12 +6137,6 @@ msgstr "Replaced \"{trimmed}\""
 #: src/panels/chart/appearance/TemplateNameDialog.tsx
 msgid "已有叫「{trimmed}」的模板。"
 msgstr "A template named \"{trimmed}\" already exists."
-
-#. placeholder {0}: i18n._(exampleName(example.id))
-#. placeholder {0}: indicatorDef(ref)?.name ?? ref
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "已添加 {0}"
-msgstr "Added {0}"
 
 #: src/panels/chart/replay/ReplayStatus.tsx
 msgid "已追上"
@@ -6339,6 +6348,7 @@ msgid "study.pine-obv.summary"
 msgstr "On-Balance Volume: a running total of signed volume."
 
 #: src/panels/chart/indicators/IndicatorDialog.tsx
+#: src/panels/chart/indicators/IndicatorPresets.tsx
 msgid "常用组合"
 msgstr "Popular sets"
 
@@ -6757,6 +6767,10 @@ msgstr "Distance to liquidation"
 msgid "当前品种没有持仓，无法设置保护"
 msgstr ""
 
+#: src/panels/chart/indicators/IndicatorDialog.tsx
+msgid "当前行情没有{lack}"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-bundled.ts
 msgid "study.pine-vwap.description"
@@ -6801,6 +6815,11 @@ msgstr "Wick"
 #: src/panels/chart/drawings/drawing-settings/GhostFeedRows.tsx
 msgid "影线的颜色"
 msgstr "Wick color"
+
+#. placeholder {0}: shown?.cell.trades ?? 0
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "往前第 {at} 版，{0} 笔"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -7240,6 +7259,10 @@ msgstr "Success text"
 msgid "成功背景"
 msgstr "Success background"
 
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "我的策略"
+msgstr ""
+
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 #: src/panels/chart/indicators/MyScripts.tsx
 msgid "我的脚本"
@@ -7414,6 +7437,7 @@ msgstr "An EMA with bands a multiple of the ATR away."
 msgid "study.ema.title"
 msgstr "EMA · Exponential Moving Average"
 
+#: src/panels/chart/book/StrategyBook.tsx
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 #: src/panels/chart/spec.tsx
 msgid "指标"
@@ -7638,28 +7662,12 @@ msgid "插入行"
 msgstr "Insert row"
 
 #: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "搜索内置指标（中文名或英文原名）"
-msgstr "Search built-in indicators (Chinese or English name)"
-
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "搜索内置指标或脚本，一点就添加到当前图表。"
-msgstr "Search built-in indicators or scripts and add them to the current chart with one click."
-
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "搜索回测策略"
-msgstr "Search strategies"
-
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "搜索我的脚本"
-msgstr "Search my scripts"
-
-#: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "搜索指标"
 msgstr "Search indicators"
 
 #: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "搜索示例"
-msgstr "Search examples"
+msgid "搜索指标、策略和我的脚本"
+msgstr ""
 
 #: src/panels/chart/trade/trade-menu.ts
 msgid "撤全部买单"
@@ -7755,17 +7763,12 @@ msgstr "Closing auction"
 msgid "收藏"
 msgstr "Favorites"
 
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgctxt "tooltip"
-msgid "收藏"
-msgstr "Favorites"
-
 #. placeholder {0}: row.label
 #: src/panels/chart/timeframe/TimeframePanel.tsx
 msgid "收藏 {0}"
 msgstr "Favorite {0}"
 
-#. placeholder {0}: item.name
+#. placeholder {0}: row.name
 #. placeholder {0}: tool.name
 #: src/panels/chart/drawings/drawing-rail/GroupButton.tsx
 #: src/panels/chart/indicators/IndicatorDialog.tsx
@@ -7831,6 +7834,12 @@ msgstr "Change interval"
 msgid "改回时间柱"
 msgstr "Back to time bars"
 
+#. placeholder {0}: file.name
+#. placeholder {1}: file.id
+#: src/panels/chart/book/book.ts
+msgid "改我的策略「{0}」（脚本编号 {1}）：{wish}"
+msgstr ""
+
 #: src/panels/chart/drawings/drawing-settings/settings-labels.ts
 msgid "改良希夫"
 msgstr "Modified Schiff"
@@ -7839,6 +7848,11 @@ msgstr "Modified Schiff"
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.modified-schiff-pitchfork.title"
 msgstr "Modified Schiff pitchfork"
+
+#. placeholder {0}: row.edits
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "改过 {0} 版"
+msgstr ""
 
 #: src/panels/chart/drawings/DrawingSettingsDialog.tsx
 msgid "改这个绘图的样式、文字、坐标和按周期显示。"
@@ -8543,6 +8557,11 @@ msgctxt "tooltip"
 msgid "显示"
 msgstr "Show"
 
+#. placeholder {0}: layerTitle(layer)
+#: src/panels/chart/indicators/IndicatorDialog.tsx
+msgid "显示 {0}"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.imbalance-ratio.input.top"
@@ -8701,6 +8720,10 @@ msgstr "Available once chart data is loaded"
 msgctxt "tooltip"
 msgid "有新闻交易日在时间轴画圆标条数，点开事件栏；回放不显示，只有 A 股、美股和币安有新闻"
 msgstr "A circle above the time axis marks each trading day with news; the number is that day's count, and clicking opens the event column. Hidden during replay; only A-share, US and Binance symbols have news."
+
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "有用"
+msgstr ""
 
 #: src/panels/chart/spec.tsx
 msgid "未命名"
@@ -8941,7 +8964,6 @@ msgstr "Source"
 msgid "study.zlema.input.source"
 msgstr "Source"
 
-#: src/panels/chart/indicators/IndicatorDialog.tsx
 #: src/panels/chart/spec.tsx
 msgid "来源"
 msgstr "Source"
@@ -8957,15 +8979,6 @@ msgstr "High/low labels"
 #: src/panels/chart/drawings/drawing-settings/settings-labels.ts
 msgid "极微"
 msgstr "Nano"
-
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgctxt "tooltip"
-msgid "构建"
-msgstr "Build"
-
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "构建脚本"
-msgstr "Build a script"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -9323,6 +9336,14 @@ msgstr "Simulated"
 msgid "drawing.ghost-feed.title"
 msgstr "Ghost feed"
 
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "模拟户，正在重连"
+msgstr ""
+
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "模拟户在跑"
+msgstr ""
+
 #: src/panels/chart/appearance/TemplatesMenu.tsx
 #: src/panels/chart/context-menu.ts
 msgid "模板"
@@ -9671,6 +9692,11 @@ msgstr "Ticks per row"
 msgid "每行跳动点数"
 msgstr "Ticks per row"
 
+#. placeholder {0}: signed(delta)
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "比上一版 {0}"
+msgstr ""
+
 #: src/panels/chart/spec.tsx
 msgid "比例"
 msgstr "Scale"
@@ -9781,21 +9807,17 @@ msgstr "Gann fan"
 msgid "没存上"
 msgstr "Couldn't save"
 
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "没放到图上"
+msgstr ""
+
 #: src/panels/chart/trade/trade-menu.ts
 msgid "没有仓位"
 msgstr "No positions"
 
 #: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "没有匹配的指标"
-msgstr "No matching indicators"
-
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "没有匹配的示例"
-msgstr "No matching examples"
-
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "没有匹配的脚本"
-msgstr "No matching scripts"
+msgid "没有匹配的"
+msgstr ""
 
 #: src/panels/chart/replay/replay-session.ts
 msgid "没有可回放的数据源"
@@ -9817,6 +9839,10 @@ msgstr "No news data source: install the news pack and start the news service"
 #: src/panels/chart/trade/trade-menu.ts
 msgid "没有账户"
 msgstr "No account"
+
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "没用"
+msgstr ""
 
 #: src/panels/chart/timeframe/RangeSummary.tsx
 msgid "没连 Agent"
@@ -9946,8 +9972,6 @@ msgid "study.cluster-statistics.input.visibleProportion"
 msgstr "Shade by visible bars only"
 
 #: src/panels/chart/drawings/ColorPanel.tsx
-#: src/panels/chart/indicators/ExampleScripts.tsx
-#: src/panels/chart/indicators/IndicatorDialog.tsx
 #: src/panels/chart/timeframe/CustomIntervalDialog.tsx
 msgid "添加"
 msgstr "Add"
@@ -9956,10 +9980,6 @@ msgstr "Add"
 #: src/panels/chart/indicators/MyScripts.tsx
 msgid "添加：{0}"
 msgstr "Add {0}"
-
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "添加到图表回测，不会下单"
-msgstr "Add to chart for backtesting without placing orders"
 
 #: src/panels/chart/context-menu.ts
 msgid "添加提醒…"
@@ -9980,10 +10000,6 @@ msgstr "Add custom interval"
 #: src/panels/chart/drawings/ColorPanel.tsx
 msgid "添加自定义颜色"
 msgstr "Add custom color"
-
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "清空搜索"
-msgstr "Clear search"
 
 #: src/panels/chart/drawings/drawing-rail/DrawingRail.tsx
 msgid "清除"
@@ -10027,6 +10043,14 @@ msgstr "Broken"
 msgid "study.limit-board.text.verdictBroken"
 msgstr "Broken: touched limit up, closed below"
 
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "点一个，图、代码和报告一起换成它。"
+msgstr ""
+
+#: src/panels/chart/indicators/IndicatorDialog.tsx
+msgid "点一行就加到图上，可以连着加。"
+msgstr ""
+
 #: src/panels/chart/spec.tsx
 msgid "点击方式"
 msgstr ""
@@ -10040,8 +10064,8 @@ msgid "点开逐项看"
 msgstr "Click to list each"
 
 #: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "点指标左边的星加入收藏。"
-msgstr "Click the star left of an indicator to add it to favorites."
+msgid "点指标左边的星，就收在这里"
+msgstr ""
 
 #: src/panels/chart/drawings/drawing-settings/RangeStyleRows.tsx
 msgid "点数变化"
@@ -10192,6 +10216,10 @@ msgstr "Like RSI but built from the typical price times volume. Above 80 is over
 #: src/panels/chart/indicators/pine-bundled.ts
 msgid "study.pine-cci.description"
 msgstr "Measures how far the typical price is from its moving average in units of the mean deviation. Readings beyond +100 or -100 mark an unusually strong move."
+
+#: src/panels/chart/indicators/IndicatorDialog.tsx
+msgid "用过的指标会排在这里"
+msgstr ""
 
 #. placeholder {0}: frameTag(base)
 #: src/panels/chart/parts/ChartBadges.tsx
@@ -10683,7 +10711,6 @@ msgstr "With snapping on, drawing points and anchor drags also snap to main-char
 msgid "磁吸范围"
 msgstr "Magnet range"
 
-#: src/panels/chart/indicators/ExampleScripts.tsx
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "示例"
 msgstr "Examples"
@@ -10692,10 +10719,6 @@ msgstr "Examples"
 #: src/panels/chart/indicators/indicators.ts
 msgid "indicator.category.community.title"
 msgstr ""
-
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "视图"
-msgstr "View"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -10927,6 +10950,7 @@ msgstr "Waiting for a confirmed swing"
 msgid "study.rci.title"
 msgstr "Rank Correlation Index (RCI)"
 
+#: src/panels/chart/indicators/IndicatorDialog.tsx
 #: src/panels/chart/spec.tsx
 msgid "策略"
 msgstr "Strategy"
@@ -11270,10 +11294,6 @@ msgstr "End (hour, exclusive)"
 msgctxt "tooltip"
 msgid "结束回放，图回到最新；开了回放交易的话一并结束"
 msgstr "End replay and return the chart to the latest; replay trading, if on, ends too"
-
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "结果"
-msgstr "Results"
 
 #: src/panels/chart/spec.tsx
 msgid "绘制对象"
@@ -12069,12 +12089,12 @@ msgid "被后来的操作取代了"
 msgstr "Superseded by a later action"
 
 #. placeholder {0}: list(missing.map(needName))
-#: src/panels/chart/indicators/IndicatorDialog.tsx
+#: src/panels/chart/indicators/IndicatorPresets.tsx
 msgid "要{0}，当前数据源没有"
 msgstr "Needs {0}; the current data source doesn't have it"
 
 #. placeholder {0}: list(missing.map(needName))
-#: src/panels/chart/indicators/IndicatorDialog.tsx
+#: src/panels/chart/indicators/IndicatorPresets.tsx
 msgid "要{0}，还没有连接数据源"
 msgstr "Needs {0}; no data source is connected"
 
@@ -12144,7 +12164,7 @@ msgstr "Order flow"
 msgid "indicator.placement.flow.title"
 msgstr "Order flow"
 
-#: src/panels/chart/indicators/IndicatorDialog.tsx
+#: src/panels/chart/indicators/IndicatorPresets.tsx
 msgid "订单流组合（要逐笔）"
 msgstr "Order-flow sets (need tick data)"
 
@@ -12163,6 +12183,16 @@ msgstr "Order book heatmap layer"
 #: src/panels/chart/timeframe/RangeSummary.tsx
 msgid "让 Agent 总结"
 msgstr "Summarize with Agent"
+
+#. placeholder {0}: current.file.name
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "让 AI 改 {0}"
+msgstr ""
+
+#. placeholder {0}: current.file.name
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "让 AI 改「{0}」，比如：亏损单拿短一点"
+msgstr ""
 
 #: src/panels/chart/drawings/SelectedToolbar.tsx
 #: src/panels/chart/indicators/indicator-legend/CompareRow.tsx
@@ -12536,6 +12566,10 @@ msgstr "Limit down {price} (close ≤ {at}) · ±{percent}%"
 msgid "study.amplitude.input.limitLine"
 msgstr "Limit-to-limit line"
 
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "跑不起来"
+msgstr ""
+
 #: src/panels/chart/drawings/drawing-settings/settings-labels.ts
 msgid "距离"
 msgstr "Distance"
@@ -12728,10 +12762,6 @@ msgstr "There is more that was not loaded (at most {RAIL_MAX_ROWS} items); narro
 msgid "还没有指标模板：在图上加好指标后在这里存。"
 msgstr "No indicator templates yet: add indicators to the chart, then save them here."
 
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "还没有收藏，点指标左边的星加入。"
-msgstr "No favorites yet; click the star left of an indicator to add it."
-
 #: src/panels/chart/replay/ReplayTemplatesDialog.tsx
 msgid "还没有模板：开始一段回放后在这里存。"
 msgstr "No templates yet. Start a replay, then save it here."
@@ -12740,13 +12770,9 @@ msgstr "No templates yet. Start a replay, then save it here."
 msgid "还没有模板：给现在这段回放起个名字存下来。"
 msgstr "No templates yet. Name the current replay to save it."
 
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "还没有用过指标。"
-msgstr "No indicators used yet."
-
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "还没有脚本，拖入 .pine 文件或粘贴代码"
-msgstr "Drop .pine files here or paste code."
+#: src/panels/chart/book/StrategyBook.tsx
+msgid "还没有策略。写一个、导入一个，或者让 AI 写一个。"
+msgstr ""
 
 #: src/panels/chart/parts/ChartOverlays.tsx
 msgid "还画不了"
@@ -13528,6 +13554,11 @@ msgctxt "tooltip"
 msgid "隐藏"
 msgstr "Hide"
 
+#. placeholder {0}: layerTitle(layer)
+#: src/panels/chart/indicators/IndicatorDialog.tsx
+msgid "隐藏 {0}"
+msgstr ""
+
 #: src/panels/chart/shared.ts
 #: src/panels/chart/spec.tsx
 msgid "隐藏指标"
@@ -13607,13 +13638,9 @@ msgid "study.cci.input.middle"
 msgstr "Zero line"
 
 #. placeholder {0}: needs.map(needName).join(' · ')
-#: src/panels/chart/indicators/IndicatorDialog.tsx
+#: src/panels/chart/indicators/IndicatorPresets.tsx
 msgid "需{0} · 当前数据源有"
 msgstr "Needs {0} · the current source has it"
-
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "需{need}"
-msgstr "Needs {need}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts

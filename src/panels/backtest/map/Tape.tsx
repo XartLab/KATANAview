@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useRef, type PointerEvent } from 'react'
-import type { Axis, Cells } from '../terrain-model'
+import type { Axis } from '../../../analysis/pine/knob-axis'
+import type { Cells } from '../terrain-model'
 
 const GAP = 24
 const TALL = 30

@@ -42,6 +42,20 @@
   box-shadow: inset 2px 0 var(--signal-blue);
 }
 /* 地形上能拧的数，在代码里也认得出来。 */
+.kc-fan-failure {
+  position: absolute;
+  inset: auto 0 32px;
+  text-align: center;
+  color: var(--signal-red);
+  pointer-events: none;
+}
+.kc-knob {
+  border-bottom: 1px dotted var(--ink-400);
+  cursor: pointer;
+}
+.kc-knob:hover {
+  border-bottom: 1px solid currentColor;
+}
 .kc-tuning {
   border-bottom: 1.5px solid var(--terrain-mark);
 }

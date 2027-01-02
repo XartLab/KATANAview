@@ -12,6 +12,7 @@ import { codeView } from './code-view'
 import { changeEditorView, useEditorView } from './editor-view'
 import { pineAssist } from './pine-assist'
 import { pineLanguage } from './pine-language'
+import { knobMarks, useKnobMarks, type KnobPicker } from './knob-marks'
 import { showTuning, tuningMarks } from './tuning-marks'
 
 /** 换行时跟上一行对齐；上一行是 if、for 或 `=>` 结尾就多缩四格（Pine 用四个空格分层）。 */
@@ -37,6 +38,7 @@ export function CodeEditor({
   onRun,
   onSave,
   onSymbol,
+  knobs,
   onCommands,
   onCursor,
   assist = true,
@@ -50,6 +52,7 @@ export function CodeEditor({
   onRun: () => void
   onSave: () => void
   onSymbol: (rename: boolean) => void
+  knobs?: KnobPicker | null
   onCommands: () => void
   onCursor?: (line: number, column: number) => void
   /** Pine 脚本才有补全和函数说明。 */
@@ -117,6 +120,7 @@ export function CodeEditor({
       highlightSelectionMatches(),
       history(),
       bracketMatching(),
+      knobMarks,
       tuningMarks,
       highlightActiveLine(),
       pineLanguage,
@@ -221,6 +225,7 @@ export function CodeEditor({
   useEffect(() => {
     view.current?.dispatch({ effects: showTuning.of(tuning) })
   }, [tuning])
+  useKnobMarks(view, knobs)
   return (
     <>
       <span id={hint} className="kc-visually-hidden">
