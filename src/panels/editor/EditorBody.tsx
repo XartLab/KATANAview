@@ -716,7 +716,7 @@ function Document({
               source={asShown(text)}
               ready={Boolean(fresh?.ok)}
               params={layer?.params}
-              market={market}
+              market={report?.pineRun?.market ?? market}
               load={async () =>
                 // 图上那份报告手里就有同一段行情；没放到图上才去取。
                 report?.pineMarket ? { symbol: report.symbol, bars: report.pineMarket.bars } : insights.chartBars()
