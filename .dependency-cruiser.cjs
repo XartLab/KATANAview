@@ -261,6 +261,20 @@ module.exports = {
       to: { path: '^packages/replay-engine/' },
     },
     {
+      name: 'pine-engine-standalone',
+      severity: 'error',
+      comment: 'Pine 原生回测引擎是 Rust NAPI-RS 原生包，不依赖应用或别的 TS 包。',
+      from: { path: '^packages/pine-engine/' },
+      to: { path: '^(src|packages/(?!pine-engine/))' },
+    },
+    {
+      name: 'pine-engine-only-from-service',
+      severity: 'error',
+      comment: 'Pine 原生回测引擎是 Node 原生模块，只许本机服务引用，浏览器与纯核心包不许碰它。',
+      from: { path: '^(src|packages/(?!service/|pine-engine/))' },
+      to: { path: '^packages/pine-engine/' },
+    },
+    {
       name: 'packs-no-trading-internals',
       severity: 'error',
       comment:

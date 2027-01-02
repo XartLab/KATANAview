@@ -15,7 +15,7 @@
     "./protocol": "./src/protocol.ts"
   },
   "scripts": {
-    "start": "node ../data-engine/scripts/build-native.mjs --service && node --no-warnings --experimental-strip-types src/standalone.ts",
+    "start": "node ../data-engine/scripts/build-native.mjs --service && node ../pine-engine/scripts/build-native.mjs --service && node --no-warnings --experimental-strip-types src/standalone.ts",
     "test": "vp test run",
     "typecheck": "tsc -p tsconfig.json",
     "katana": "node --no-warnings --experimental-strip-types src/packs/cli.ts",
@@ -30,6 +30,7 @@
     "@katanaview/execution": "workspace:*",
     "@katanaview/ledger": "workspace:*",
     "@katanaview/market": "workspace:*",
+    "@katanaview/pine-engine": "workspace:*",
     "@katanaview/pine-wasm": "workspace:*",
     "@katanaview/script": "workspace:*",
     "@modelcontextprotocol/client": "2.6.0",

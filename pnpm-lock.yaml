@@ -604,7 +604,14 @@ importers:
 
   packages/orderflow-wasm: {}
 
-  packages/pine-engine: {}
+  packages/pine-engine:
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.8
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
 
   packages/pine-wasm: {}
 
@@ -646,6 +653,9 @@ importers:
       '@katanaview/market':
         specifier: workspace:*
         version: link:../market
+      '@katanaview/pine-engine':
+        specifier: workspace:*
+        version: link:../pine-engine
       '@katanaview/pine-wasm':
         specifier: workspace:*
         version: link:../pine-wasm
