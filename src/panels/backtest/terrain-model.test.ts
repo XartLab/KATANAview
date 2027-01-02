@@ -2,7 +2,18 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { Knob } from '../../analysis/pine/knobs'
 import { axisOf } from '../../analysis/pine/knob-axis'
-import { aroundOf, barsId, heightsOf, holds, peaksOf, spotOf, sweepOrder, type Cells } from './terrain-model'
+import {
+  aroundOf,
+  barsId,
+  fillNetsOf,
+  heightsOf,
+  holds,
+  isEmptyCell,
+  peaksOf,
+  spotOf,
+  sweepOrder,
+  type Cells,
+} from './terrain-model'
 
 const knob = (value: number, more: Partial<Knob> = {}) =>
   ({ kind: 'number', nth: 0, id: '#0', name: 'f', value, whole: true, min: 1, max: 1e9, ...more }) as Knob
@@ -44,8 +55,21 @@ describe('参数地形', () => {
     expect(aroundOf(cells, cols, cols, 0)).toBeNull()
   })
 
-  it('一笔没做的那格不算赢家，也不画成山', () => {
-    expect([...heightsOf([cell(-9), cell(0, 0), cell(-9)], 3, 1)]).toEqual([-9, -9, -9])
+  it('一笔没做或跑不出的空格塌下去（NaN），不照邻格补成假高原；还没算到的才临时过渡', () => {
+    const empty = heightsOf([cell(500), cell(0, 0), cell(500)], 3, 1)
+    expect(empty[0]).toBe(500)
+    expect(Number.isNaN(empty[1])).toBe(true)
+    expect(empty[2]).toBe(500)
+    const failed = heightsOf([cell(500), null, cell(500)], 3, 1)
+    expect(Number.isNaN(failed[1])).toBe(true)
+    expect([...heightsOf([cell(500), undefined, cell(500)], 3, 1)]).toEqual([500, 500, 500])
+    expect([...fillNetsOf([cell(500), cell(0, 0), cell(500)], 3, 1)]).toEqual([500, 500, 500])
+    expect([isEmptyCell(undefined), isEmptyCell(null), isEmptyCell(cell(0, 0)), isEmptyCell(cell(10, 2))]).toEqual([
+      false,
+      true,
+      true,
+      false,
+    ])
     expect(peaksOf([cell(0, 0), cell(-5), cell(-9)], 3, 1).top).toBe(1)
   })
 

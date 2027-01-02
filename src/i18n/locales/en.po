@@ -18870,6 +18870,15 @@ msgstr "Group by theme"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-focus-today.reference"
+msgstr "KATANA built-in analysis tool · Themes with the most limit-ups and daily candles of their two leaders, the main tile before the open"
+
+#: src/analysis/ashare-tools.ts
+msgid "按题材查看涨停家数、原因、成交额和全部涨停股的日 K。点题材联动看板，点个股查看详情。"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-mainline.reference"
 msgstr "KATANA built-in analysis tool · Mainline score ranking aggregating limit-up ladders by theme (based on tick-stock-panel market_mainline)"
 
@@ -25508,15 +25517,6 @@ msgstr "Limit-up price"
 #: src/analysis/adapters/ThemeLanesView.tsx
 msgid "涨停最多"
 msgstr "most in"
-
-#: src/analysis/ashare-tools.ts
-msgid "涨停最多的题材一块一个：涨停几只、为什么、成交多少，下面是连板最高的两只票的日 K；点题材整屏联动，点票联动品种"
-msgstr "One card per theme with the most limit-ups: how many, why and the turnover, with daily candles of the two longest streaks. Click a theme to focus the whole board, click a stock to link it"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-focus-today.reference"
-msgstr "KATANA built-in analysis tool · Themes with the most limit-ups and daily candles of their two leaders, the main tile before the open"
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "涨停减跌停"
@@ -35124,8 +35124,8 @@ msgid "题材成分"
 msgstr "Theme members"
 
 #: src/analysis/desk-tools.ts
-msgid "题材按那天涨停的只数排；每个题材放连板最高的两只，一样高取封得早的。没开盘时那天是上一个交易日。小字是龙头的涨停原因，横条是这个题材涨停的票一共成交多少。"
-msgstr "Themes are sorted by limit-ups that day. Each shows its two longest streaks, earlier seals first on ties. Before the open, that day is the previous session. The small text is why the leader hit its limit, and the bar is the combined turnover of the theme's limit-ups."
+msgid "题材按涨停家数排序，个股按连板高度、首次封板时间排序。盘前显示上一交易日。小字是龙头的涨停原因，横条表示题材内涨停股的成交额合计。"
+msgstr ""
 
 #: src/analysis/adapters/LimitDeskView.tsx
 msgid "题材排序"

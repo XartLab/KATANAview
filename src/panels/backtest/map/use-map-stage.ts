@@ -2,15 +2,26 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { toHexColor } from '../../../styles/css-color'
 import { scheduleAnimationFrame } from '../../../time/ui-clock'
-import { heightsOf, standsOn } from '../terrain-model'
+import { fillNetsOf, heightsOf, isEmptyCell, standsOn } from '../terrain-model'
 import type { Sweep } from '../use-sweep'
 import { mapGl, type MapColors, type MapGl, type Rgb } from './map-gl'
 import { reliefOf, stepOf, type Scale } from './map-model'
-import { groundOf, landOf, pickOf, projectOf, RISE, sampleOf, viewOf, type Camera, type View } from './map-view'
+import {
+  groundOf,
+  landOf,
+  pickOf,
+  projectOf,
+  REST_CAMERA,
+  RISE,
+  sampleOf,
+  TOP_CAMERA,
+  viewOf,
+  type Camera,
+  type View,
+} from './map-view'
 
 const START: Camera = { yaw: 0.05, pitch: 1.1, dist: 5.4 }
-/** 亏的那头朝着人，赚的那头在后面抬起来。 */
-const REST: Camera = { yaw: -0.55, pitch: 0.62, dist: 4.7 }
+const REST: Camera = REST_CAMERA
 const GLITCH = 420
 
 function colorsOf(element: Element): MapColors {
@@ -28,6 +39,7 @@ function colorsOf(element: Element): MapColors {
     stone: read('stone'),
     dust: read('dust'),
     mark: read('mark'),
+    ink: read('ink'),
   }
 }
 
@@ -58,12 +70,15 @@ export function useMapStage(
   anchors: RefObject<Map<string, Anchor>>,
   /** 鼠标在面板上时点阵一直飘；离开就停，不白占显卡。 */
   awake: boolean,
+  /** 透视模式：山后深坑完整透出。 */
+  xray: boolean,
 ) {
   const { cols, rows, cells } = sweep
   const land = useMemo(() => landOf(cols, rows), [cols, rows])
   const nets = useMemo(() => heightsOf(cells, cols, rows), [cells, cols, rows])
+  const colorNets = useMemo(() => fillNetsOf(cells, cols, rows), [cells, cols, rows])
   const stage = useRef<Stage | null>(null)
-  const latest = useRef({ nets, cells, scale, point, land, awake })
+  const latest = useRef({ nets, colorNets, cells, scale, point, land, awake, xray })
   const cancel = useRef<(() => void) | null>(null)
   /** 显卡重置过几次：重置以后画布里的东西全没了，重建一遍。 */
   const [resets, setResets] = useState(0)
@@ -76,7 +91,7 @@ export function useMapStage(
       const element = canvas.current
       const held = stage.current
       if (!element || !held?.sized || !element.clientWidth) return
-      const { nets, cells, scale, point, land, awake } = latest.current
+      const { nets, colorNets, cells, scale, point, land, awake, xray } = latest.current
       const dt = held.last ? Math.min(64, now - held.last) : 16
       held.last = now
       held.started ||= now
@@ -88,13 +103,16 @@ export function useMapStage(
       }
       const size = Math.max(Math.abs(scale.low), Math.abs(scale.high)) || 1
       for (let index = 0; index < nets.length; index++) {
-        const at = index * 3
-        held.reliefs[index] = held.data[at] = ease(held.data[at]!, reliefOf(nets[index]!, scale), 190, 2e-4)
-        held.data[at + 1] = ease(held.data[at + 1]!, nets[index]! / size, 190, 2e-4)
+        const at = index * 4
+        const raw = nets[index]!
+        const targetRelief = Number.isNaN(raw) ? 0 : reliefOf(raw, scale)
+        held.reliefs[index] = held.data[at] = ease(held.data[at]!, targetRelief, 190, 2e-4)
+        held.data[at + 1] = ease(held.data[at + 1]!, colorNets[index]! / size, 190, 2e-4)
         held.data[at + 2] = ease(held.data[at + 2]!, standsOn(cells[index]) ? 1 : 0, 260, 0.004)
+        held.data[at + 3] = ease(held.data[at + 3]!, isEmptyCell(cells[index]) ? 1 : 0, 220, 0.004)
       }
       held.point = [ease(held.point[0], point[0], 60, 0.004), ease(held.point[1], point[1], 60, 0.004)]
-      const pace = held.aim === REST ? 620 : 70
+      const pace = held.aim === REST || held.aim === TOP_CAMERA ? 220 : 70
       held.camera = {
         yaw: ease(held.camera.yaw, held.aim.yaw, pace, 4e-4),
         pitch: ease(held.camera.pitch, held.aim.pitch, pace, 4e-4),
@@ -115,13 +133,14 @@ export function useMapStage(
         rich: [rich / 5 / size, rich / size],
         span: (scale.high - scale.low) / size,
         best: Math.max(scale.high, scale.step) / size,
-        loss: Math.max(-scale.low, scale.step) / size,
+        loss: Math.max(-scale.low, scale.step * 0.15) / size,
         point: held.point,
         lift,
         now: now - held.started,
         pulse: pulse < 1 ? pulse : 0,
         shift,
         ratio: element.width / width,
+        xray,
       })
       for (const { element: label, spot, follow } of anchors.current.values()) {
         const cell = follow ? held.point : spot()
@@ -144,7 +163,7 @@ export function useMapStage(
     stage.current = {
       gl,
       sized: false,
-      data: new Float32Array(size * 3),
+      data: new Float32Array(size * 4),
       reliefs: new Float32Array(size),
       point: [...latest.current.point],
       camera: START,
@@ -182,7 +201,7 @@ export function useMapStage(
 
   useLayoutEffect(() => {
     const before = latest.current.point
-    latest.current = { nets, cells, scale, point, land, awake }
+    latest.current = { nets, colorNets, cells, scale, point, land, awake, xray }
     if (stage.current && (before[0] !== point[0] || before[1] !== point[1])) stage.current.tapped = performance.now()
     kick()
   })
@@ -202,12 +221,21 @@ export function useMapStage(
       if (!now) return
       now.aim = {
         yaw: now.aim.yaw + yaw,
-        pitch: Math.min(1.45, Math.max(0.24, now.aim.pitch + pitch)),
+        pitch: Math.min(TOP_CAMERA.pitch, Math.max(0.24, now.aim.pitch + pitch)),
         dist: Math.min(6.5, Math.max(1.9, now.aim.dist * zoom)),
       }
       kick()
     },
     [kick],
   )
-  return { pick, turn }
+  const look = useCallback(
+    (mode: '3d' | 'top') => {
+      const now = stage.current
+      if (!now) return
+      now.aim = mode === 'top' ? TOP_CAMERA : REST
+      kick()
+    },
+    [kick],
+  )
+  return { pick, turn, look }
 }
