@@ -461,13 +461,13 @@ export async function routeResearch(
   if (role !== 'ui') return reply(403, { error: 'forbidden' })
   if (pathname === `${RESEARCH_PATH}/pine-sweep`) {
     if (request.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
+    let started = false
     try {
       const body = await readJson(request, MAX_PINE_SWEEP_REQUEST)
       if (!isRecord(body)) return reply(400, { error: 'invalid' })
       const sweep = readPineSweep(body)
       if (!sweep) return reply(400, { error: 'invalid', field: 'pineSweep' })
       const aborted = abortOnDisconnect(response)
-      let started = false
       const line = (value: unknown) => response.write(`${JSON.stringify(value)}\n`)
       const outcome = await runPineSweep(sweep, aborted, {
         start: (info) => {
@@ -488,7 +488,12 @@ export async function routeResearch(
       return true
     } catch (error) {
       if (error instanceof BodyError) return reply(error.reply.status, error.reply.body)
-      throw error
+      // 原生任务外层 catch_unwind 转成 Error 时安全收尾，由前端透明回退浏览器 WASM，不影响服务进程。
+      if (started) {
+        if (!response.writableEnded) response.end()
+        return true
+      }
+      return reply(503, { error: 'native_engine_error' })
     }
   }
   if (!runner) return reply(404, { error: 'not_found' })

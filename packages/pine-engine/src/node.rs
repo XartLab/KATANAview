@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! `napi-rs` 原生 Node 绑定：面向本机服务（`packages/service`）的异步可取消 Pine 参数扫描接口。
 //!
-//! 执行路径自动分级（原生多线程 Rust Flat IR CPU -> 上游 Rust Session）：
-//! - 同一脚本的多组 `input.*` 参数只编译与降级一次，按 chunk 异步在 libuv 线程池执行，不阻塞 Node HTTP 事件循环；
-//! - 若参数网格包含字面量改写（多个 `sourceIndex`），自动按源码分组并跨线程并行执行；
-//! - 单元格结果 `{ net, trades, drawdown }` 严格匹配前端 `src/analysis/pine/sweep-cell.ts` 的已平仓累计回撤口径（`drawdown <= 0`），
-//!   运行出错时返回 `None`（前端显示为不可用格位，与 WASM Worker 保持一致）。
+//! 进程安全与线程约束（见 PR #3994 审查）：
+//! - 原生模块运行在管理下单与账户的本机服务进程内，绝不允许 Rust panic 穿越 `extern "C"` 中止进程：
+//!   每份源码编译、每组参数执行均以 `catch_unwind` 独立包住（崩的那格返回 `None` / JS `null`，其余格照常产出），
+//!   所有 `napi::Task::compute` 最外层再次以 `catch_unwind` 兜底并转为 `napi::Error`，由前端静默退回浏览器 WASM；
+//! - 源码批量编译（`create_sweep_session`）与分块计算（`run_chunk`）全部在 libuv 异步工作线程执行，不占用 JS 主线程；
+//! - 工作线程数默认取 `max(1, available_parallelism - 1)`，至少为交易与行情服务留出一个核。
 
 use std::collections::BTreeMap;
+use std::panic::{self, AssertUnwindSafe};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
@@ -16,8 +18,24 @@ use napi::bindgen_prelude::{AsyncTask, Float64Array};
 use napi::{Env, Task};
 use napi_derive::napi;
 
-use crate::cpu::{BacktestEngine, BacktestResult, ExecutionPath};
+use crate::cpu::{
+    BacktestEngine, BacktestResult, ExecutionPath, default_worker_threads, panic_payload_message,
+};
 use crate::ir::{Bar, ParamBinding};
+
+/// 包装所有 `napi::Task::compute` 边界：防止任何意外 panic 穿越 `extern "C"` 中止本机服务进程。
+fn catch_napi_panic<T, F>(f: F) -> napi::Result<T>
+where
+    F: FnOnce() -> napi::Result<T>,
+{
+    match panic::catch_unwind(AssertUnwindSafe(f)) {
+        Ok(result) => result,
+        Err(payload) => Err(napi::Error::from_reason(format!(
+            "pine-engine internal panic: {}",
+            panic_payload_message(payload)
+        ))),
+    }
+}
 
 /// 运行期 CUDA 设备探测结果（当前 PR 仅启用多线程 CPU；GPU 加速在后续独立 PR 接入）。
 #[napi(object)]
@@ -32,7 +50,7 @@ pub struct NativeCudaProbe {
 }
 
 /// 单个参数单元的已平仓统计（与 `src/analysis/pine/protocol.ts::SweepCell` 逐字段对齐）。
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq)]
 #[napi(object)]
 pub struct NativeSweepCell {
     pub net: f64,
@@ -41,6 +59,7 @@ pub struct NativeSweepCell {
 }
 
 /// 批内单条作业的输出。
+#[derive(Debug, PartialEq)]
 #[napi(object)]
 pub struct NativeSweepItemResult {
     pub index: u32,
@@ -48,6 +67,7 @@ pub struct NativeSweepItemResult {
 }
 
 /// 单次分块执行的返回包。
+#[derive(Debug, PartialEq)]
 #[napi(object)]
 pub struct NativeSweepChunkOutput {
     pub backend: String,
@@ -151,7 +171,133 @@ struct CompiledSourceEntry {
     engine: Option<BacktestEngine>,
 }
 
-/// 一次参数扫描会话：K 线与去重后的脚本源码在构造时解析/编译一次，后续按 `order` 分块异步执行。
+fn compile_source_isolated(src: &str) -> CompiledSourceEntry {
+    let engine = panic::catch_unwind(AssertUnwindSafe(|| {
+        BacktestEngine::compile(src)
+            .ok()
+            .filter(BacktestEngine::is_strategy)
+    }))
+    .ok()
+    .flatten();
+    CompiledSourceEntry { engine }
+}
+
+fn compile_sources_parallel(
+    sources: &[String],
+    cancel: &AtomicBool,
+) -> Vec<CompiledSourceEntry> {
+    if sources.is_empty() {
+        return Vec::new();
+    }
+    if sources.len() == 1 {
+        if cancel.load(Ordering::Relaxed) {
+            return vec![CompiledSourceEntry { engine: None }];
+        }
+        return vec![compile_source_isolated(&sources[0])];
+    }
+    let max_threads = default_worker_threads().min(sources.len());
+    let chunk_size = sources.len().div_ceil(max_threads);
+    let mut chunks_out: Vec<Vec<CompiledSourceEntry>> = thread::scope(|s| {
+        let mut handles = Vec::with_capacity(max_threads);
+        for slice in sources.chunks(chunk_size) {
+            let handle = s.spawn(move || {
+                let mut local = Vec::with_capacity(slice.len());
+                for src in slice {
+                    if cancel.load(Ordering::Relaxed) {
+                        local.push(CompiledSourceEntry { engine: None });
+                    } else {
+                        local.push(compile_source_isolated(src));
+                    }
+                }
+                local
+            });
+            handles.push((slice.len(), handle));
+        }
+        handles
+            .into_iter()
+            .map(|(len, h)| match h.join() {
+                Ok(v) => v,
+                Err(_) => (0..len)
+                    .map(|_| CompiledSourceEntry { engine: None })
+                    .collect(),
+            })
+            .collect()
+    });
+    let mut out = Vec::with_capacity(sources.len());
+    for chunk in chunks_out.drain(..) {
+        out.extend(chunk);
+    }
+    out
+}
+
+/// 异步创建扫描会话的任务：全部 K 线解包与多源码编译均在 libuv 后台线程池完成，不阻塞 JS 主线程。
+pub struct CreateSweepSessionTask {
+    bars_flat: Vec<f64>,
+    interval_ms: f64,
+    tick: f64,
+    sources: Vec<String>,
+    cancel: Arc<AtomicBool>,
+}
+
+impl CreateSweepSessionTask {
+    fn compute_inner(&mut self) -> napi::Result<NativePineSweepSession> {
+        let unpacked = unpack_bars(&self.bars_flat, self.interval_ms)?;
+        let mintick = if self.tick.is_finite() && self.tick > 0.0 {
+            Some(self.tick)
+        } else {
+            None
+        };
+        let compiled_sources = compile_sources_parallel(&self.sources, &self.cancel);
+        Ok(NativePineSweepSession {
+            bars: Arc::new(unpacked),
+            mintick,
+            sources: Arc::new(compiled_sources),
+        })
+    }
+}
+
+impl Task for CreateSweepSessionTask {
+    type Output = NativePineSweepSession;
+    type JsValue = NativePineSweepSession;
+
+    fn compute(&mut self) -> napi::Result<Self::Output> {
+        catch_napi_panic(|| self.compute_inner())
+    }
+
+    fn resolve(&mut self, _env: Env, output: Self::Output) -> napi::Result<Self::JsValue> {
+        Ok(output)
+    }
+}
+
+/// 异步创建扫描会话：
+/// - `bars`：每根 6 个 `f64`（`time, open, high, low, close, volume`）；
+/// - `interval_ms`：单根 K 线时长（毫秒）；
+/// - `tick`：最小变动价位（`<= 0` 或非有限值时由引擎按收盘价推断）；
+/// - `sources`：去重后的 Pine 源码表（单脚本 `input.*` 扫描时长度为 1，多源码在后台线程池并行编译）；
+/// - `use_cuda`：保留参数以保持后续 GPU PR 接口前向兼容（当前忽略，走多线程 CPU）；
+/// - `cancel`：可选取消令牌，客户端在编译阶段断连时可提前中止编译。
+#[napi]
+pub fn create_sweep_session(
+    bars: Float64Array,
+    interval_ms: f64,
+    tick: f64,
+    sources: Vec<String>,
+    _use_cuda: Option<bool>,
+    cancel: Option<&NativeCancelToken>,
+) -> AsyncTask<CreateSweepSessionTask> {
+    let cancel_flag = cancel
+        .map(|c| Arc::clone(&c.cancelled))
+        .unwrap_or_else(|| Arc::new(AtomicBool::new(false)));
+    AsyncTask::new(CreateSweepSessionTask {
+        bars_flat: bars.as_ref().to_vec(),
+        interval_ms,
+        tick,
+        sources,
+        cancel: cancel_flag,
+    })
+}
+
+/// 一次参数扫描会话：K 线与去重后的脚本源码经 `create_sweep_session` 异步编译一次，后续按 `order` 分块异步执行。
 #[napi]
 pub struct NativePineSweepSession {
     bars: Arc<Vec<Bar>>,
@@ -161,42 +307,6 @@ pub struct NativePineSweepSession {
 
 #[napi]
 impl NativePineSweepSession {
-    /// 创建扫描会话：
-    /// - `bars`：每根 6 个 `f64`（`time, open, high, low, close, volume`）；
-    /// - `interval_ms`：单根 K 线时长（毫秒）；
-    /// - `tick`：最小变动价位（`<= 0` 或非有限值时由引擎按收盘价推断）；
-    /// - `sources`：去重后的 Pine 源码表（单脚本 `input.*` 扫描时长度为 1）；
-    /// - `use_cuda`：保留参数以保持后续 GPU PR 接口前向兼容（当前忽略，走多线程 CPU）。
-    #[napi(constructor)]
-    pub fn new(
-        bars: Float64Array,
-        interval_ms: f64,
-        tick: f64,
-        sources: Vec<String>,
-        _use_cuda: Option<bool>,
-    ) -> napi::Result<Self> {
-        let unpacked = unpack_bars(bars.as_ref(), interval_ms)?;
-        let mintick = if tick.is_finite() && tick > 0.0 {
-            Some(tick)
-        } else {
-            None
-        };
-
-        let mut compiled_sources = Vec::with_capacity(sources.len());
-        for src in sources {
-            let engine = BacktestEngine::compile(&src)
-                .ok()
-                .filter(BacktestEngine::is_strategy);
-            compiled_sources.push(CompiledSourceEntry { engine });
-        }
-
-        Ok(Self {
-            bars: Arc::new(unpacked),
-            mintick,
-            sources: Arc::new(compiled_sources),
-        })
-    }
-
     /// 预估主执行后端提示（`"flat_ir_cpu"` / `"upstream_cpu_fallback"`）。
     #[napi]
     pub fn backend_hint(&self) -> String {
@@ -269,11 +379,8 @@ pub struct SweepChunkTask {
     cancel: Arc<AtomicBool>,
 }
 
-impl Task for SweepChunkTask {
-    type Output = NativeSweepChunkOutput;
-    type JsValue = NativeSweepChunkOutput;
-
-    fn compute(&mut self) -> napi::Result<Self::Output> {
+impl SweepChunkTask {
+    fn compute_inner(&mut self) -> napi::Result<NativeSweepChunkOutput> {
         let n = self.indices.len();
         if n == 0 || self.cancel.load(Ordering::Relaxed) {
             return Ok(NativeSweepChunkOutput {
@@ -296,9 +403,10 @@ impl Task for SweepChunkTask {
         let mut cancelled = false;
 
         if groups.len() == 1 {
-            // 单源码（纯 input.* 扫描）：直接将所有作业交给 engine.run_batch_cpu_cancelable 多线程执行。
-            let (src_idx, positions) = groups.into_iter().next().expect("non-empty groups");
-            if let Some(engine) = self.sources.get(src_idx).and_then(|e| e.engine.as_ref()) {
+            // 单源码（纯 input.* 扫描）：交给 engine.run_batch_cpu_cancelable 多线程隔离执行（至少留一个核）。
+            if let Some((src_idx, positions)) = groups.into_iter().next()
+                && let Some(engine) = self.sources.get(src_idx).and_then(|e| e.engine.as_ref())
+            {
                 let mut param_sets: Vec<Vec<ParamBinding>> = Vec::with_capacity(positions.len());
                 for &pos in &positions {
                     let parsed: serde_json::Value =
@@ -327,13 +435,9 @@ impl Task for SweepChunkTask {
                 }
             }
         } else {
-            // 多源码（含字面量改写轴）：跨源码分组并行执行，充分利用多核 CPU。
+            // 多源码（含字面量改写轴）：跨源码分组并行执行，留出至少一个核给服务进程。
             let group_list: Vec<(usize, Vec<usize>)> = groups.into_iter().collect();
-            let max_threads = thread::available_parallelism()
-                .map(|t| t.get())
-                .unwrap_or(1)
-                .max(1)
-                .min(group_list.len());
+            let max_threads = default_worker_threads().min(group_list.len());
             let chunk_len = group_list.len().div_ceil(max_threads);
             let bars = &self.bars;
             let mintick = self.mintick;
@@ -354,37 +458,53 @@ impl Task for SweepChunkTask {
                                     }
                                     continue;
                                 }
-                                let Some(engine) = sources.get(*src_idx).and_then(|e| e.engine.as_ref()) else {
+                                let Some(engine) =
+                                    sources.get(*src_idx).and_then(|e| e.engine.as_ref())
+                                else {
                                     continue;
                                 };
-                                let mut param_sets: Vec<Vec<ParamBinding>> =
-                                    Vec::with_capacity(positions.len());
-                                for &pos in positions {
-                                    let parsed: serde_json::Value =
-                                        serde_json::from_str(&inputs_json[pos])
-                                            .unwrap_or(serde_json::Value::Null);
-                                    param_sets.push(engine.bindings_from_json(&parsed));
-                                }
-                                // 外层已跨源码并行，内层单线程复用同一份 CpuWorkspace 避免线程过度订阅。
-                                let results = engine.run_batch_cpu_cancelable(
-                                    bars,
-                                    mintick,
-                                    &param_sets,
-                                    Some(1),
-                                    false,
-                                    false,
-                                    cancel,
-                                );
-                                for (&pos, maybe_res) in positions.iter().zip(results.into_iter()) {
-                                    if let Some(res) = maybe_res {
-                                        local.push((
-                                            pos,
-                                            result_to_cell(&res),
-                                            backend_label(&res.execution_path),
-                                            false,
-                                        ));
-                                    } else {
-                                        local.push((pos, None, "none", true));
+                                let group_run = panic::catch_unwind(AssertUnwindSafe(|| {
+                                    let mut param_sets: Vec<Vec<ParamBinding>> =
+                                        Vec::with_capacity(positions.len());
+                                    for &pos in positions {
+                                        let parsed: serde_json::Value =
+                                            serde_json::from_str(&inputs_json[pos])
+                                                .unwrap_or(serde_json::Value::Null);
+                                        param_sets.push(engine.bindings_from_json(&parsed));
+                                    }
+                                    // 外层已跨源码并行，内层单线程复用 CpuWorkspace 且每格带 catch_unwind 隔离。
+                                    engine.run_batch_cpu_cancelable(
+                                        bars,
+                                        mintick,
+                                        &param_sets,
+                                        Some(1),
+                                        false,
+                                        false,
+                                        cancel,
+                                    )
+                                }));
+                                match group_run {
+                                    Ok(results) => {
+                                        for (&pos, maybe_res) in
+                                            positions.iter().zip(results.into_iter())
+                                        {
+                                            if let Some(res) = maybe_res {
+                                                local.push((
+                                                    pos,
+                                                    result_to_cell(&res),
+                                                    backend_label(&res.execution_path),
+                                                    false,
+                                                ));
+                                            } else {
+                                                local.push((pos, None, "none", true));
+                                            }
+                                        }
+                                    }
+                                    Err(_) => {
+                                        // 整组意外 panic 时每格交 None，不拖垮其他分组或服务进程。
+                                        for &pos in positions {
+                                            local.push((pos, None, "none", false));
+                                        }
                                     }
                                 }
                             }
@@ -393,7 +513,7 @@ impl Task for SweepChunkTask {
                     }
                     handles
                         .into_iter()
-                        .map(|h| h.join().expect("pine-engine group worker panicked"))
+                        .filter_map(|h| h.join().ok())
                         .collect()
                 });
 
@@ -439,8 +559,83 @@ impl Task for SweepChunkTask {
             cancelled,
         })
     }
+}
+
+impl Task for SweepChunkTask {
+    type Output = NativeSweepChunkOutput;
+    type JsValue = NativeSweepChunkOutput;
+
+    fn compute(&mut self) -> napi::Result<Self::Output> {
+        catch_napi_panic(|| self.compute_inner())
+    }
 
     fn resolve(&mut self, _env: Env, output: Self::Output) -> napi::Result<Self::JsValue> {
         Ok(output)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn catch_napi_panic_converts_panic_to_napi_error() {
+        let err = catch_napi_panic::<(), _>(|| {
+            panic!("boom inside compute");
+        })
+        .expect_err("panic must become napi::Error");
+        assert!(err.reason.contains("boom inside compute"));
+    }
+
+    #[test]
+    fn result_to_cell_maps_panicked_backtest_result_to_none() {
+        let panicked = BacktestResult::failed(
+            ExecutionPath::FlatIrCpu,
+            10_000.0,
+            "panic: injected".to_owned(),
+        );
+        assert!(result_to_cell(&panicked).is_none());
+    }
+
+    #[test]
+    fn create_session_task_compiles_multiple_sources_off_main_thread() {
+        let mut flat_bars = Vec::with_capacity(60 * 6);
+        for i in 0..60 {
+            let p = 100.0 + (i as f64 * 0.2).sin() * 4.0;
+            flat_bars.extend_from_slice(&[
+                1_700_000_000_000.0 + i as f64 * 60_000.0,
+                p,
+                p + 1.0,
+                p - 1.0,
+                p + 0.1,
+                100.0,
+            ]);
+        }
+        let sources = vec![
+            r#"//@version=6
+strategy("A", overlay=true)
+if ta.crossover(ta.ema(close, 3), ta.ema(close, 9))
+    strategy.entry("L", strategy.long)
+"#
+            .to_owned(),
+            "not valid pine {{{".to_owned(),
+            r#"//@version=6
+strategy("B", overlay=true)
+if ta.crossover(ta.ema(close, 5), ta.ema(close, 13))
+    strategy.entry("L", strategy.long)
+"#
+            .to_owned(),
+        ];
+        let mut task = CreateSweepSessionTask {
+            bars_flat: flat_bars,
+            interval_ms: 60_000.0,
+            tick: 0.01,
+            sources,
+            cancel: Arc::new(AtomicBool::new(false)),
+        };
+        let session = task.compute().expect("create session");
+        assert!(session.sources[0].engine.is_some());
+        assert!(session.sources[1].engine.is_none());
+        assert!(session.sources[2].engine.is_some());
     }
 }

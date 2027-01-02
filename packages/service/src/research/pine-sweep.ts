@@ -7,8 +7,8 @@ import {
 } from '@katanaview/pine-engine'
 
 // Pine Script v6 参数批量扫描执行桥（阶段 C，#3957）：
-// 同一段 K 线与去重源码在原生 Rust/CUDA 会话里只解析编译一次，按前端给定的 `order`（如参数地形由当前点向外螺旋）
-// 分块在 libuv 线程池异步运行，每完成一块即经 NDJSON 推出；客户端断开（AbortSignal）立刻触发 Rust 取消令牌。
+// 同一段 K 线与去重源码在 libuv 后台线程异步解析编译一次（不占 JS 主线程），按前端给定的 `order`
+// （如参数地形由当前点向外螺旋）分块异步运行，每完成一块即经 NDJSON 推出；客户端断开（AbortSignal）立刻触发 Rust 取消令牌。
 
 /** 一次扫描最多 K 线根数（对齐阶段 B 的 100k 根目标）。 */
 export const MAX_PINE_SWEEP_BARS = 100_000
@@ -44,7 +44,7 @@ export type PineSweepStart = {
 
 export type PineSweepRunOutcome = { readonly ok: true } | { readonly ok: false; readonly reason: 'unavailable' }
 
-/** 同一时间串行一次批量扫描，避免多窗口并发争抢 GPU 显存或把整机 CPU 线程打满。 */
+/** 同一时间串行一次批量扫描，避免多窗口并发争抢资源或把整机 CPU 线程打满。 */
 let tail: Promise<unknown> = Promise.resolve()
 
 export async function runPineSweep(
@@ -68,17 +68,19 @@ export async function runPineSweep(
   await before
   try {
     if (signal.aborted) return { ok: true }
-    const session = native.createSweepSession(
-      request.bars,
-      request.intervalMs,
-      request.tick,
-      [...request.sources],
-      request.useCuda ?? true,
-    )
     const cancel = native.createCancelToken()
     const onAbort = () => cancel.cancel()
     signal.addEventListener('abort', onAbort, { once: true })
     try {
+      const session = await native.createSweepSession(
+        request.bars,
+        request.intervalMs,
+        request.tick,
+        [...request.sources],
+        request.useCuda ?? true,
+        cancel,
+      )
+      if (signal.aborted) return { ok: true }
       on.start({
         total: request.order.length,
         backend: session.backendHint(),

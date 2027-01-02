@@ -90,7 +90,7 @@ describe('runPineSweep', () => {
         },
         isCancelled: () => cancelled,
       }),
-      createSweepSession: () => ({
+      createSweepSession: async () => ({
         backendHint: () => 'flat_ir_cpu',
         deviceName: () => null,
         recommendedChunkSize: () => 2,
@@ -242,5 +242,95 @@ if ta.crossover(ta.ema(close, n), ta.ema(close, 8))
         }
       }
     }
+  })
+
+  it('729 份源码异步编译不阻塞 JS 主线程（实测事件循环最长停顿）', async () => {
+    const native = loadNativePineEngine()
+    if (!native) return
+
+    const { packed } = sampleBars(120)
+    const sources = Array.from({ length: 729 }, (_, idx) => {
+      const fast = 2 + (idx % 27)
+      const slow = 10 + Math.floor(idx / 27) * 2
+      return `//@version=6
+strategy("S${idx}", overlay = true, initial_capital = 10000)
+if ta.crossover(ta.ema(close, ${fast}), ta.ema(close, ${slow}))
+    strategy.entry("L", strategy.long)
+if ta.crossunder(ta.ema(close, ${fast}), ta.ema(close, ${slow}))
+    strategy.entry("S", strategy.short)`
+    })
+
+    const intervalMs = 2
+    let lastTick = performance.now()
+    let maxStallMs = 0
+    let ticks = 0
+    const timer = setInterval(() => {
+      const now = performance.now()
+      const lag = Math.max(0, now - lastTick - intervalMs)
+      if (lag > maxStallMs) maxStallMs = lag
+      lastTick = now
+      ticks++
+    }, intervalMs)
+
+    const start = performance.now()
+    const cancel = native.createCancelToken()
+    const pending = native.createSweepSession(packed, 3_600_000, 0.01, sources, false, cancel)
+    const syncCallMs = performance.now() - start
+    const session = await pending
+    const totalMs = performance.now() - start
+    clearInterval(timer)
+
+    const summary = [
+      `sync_call=${syncCallMs.toFixed(2)}ms`,
+      `total=${totalMs.toFixed(1)}ms`,
+      `max_main_thread_stall=${maxStallMs.toFixed(2)}ms`,
+      `ticks=${ticks}`,
+    ].join(', ')
+    console.info(`[pine-sweep] 729-source async compile: ${summary}`)
+    expect(session.backendHint()).toBe('flat_ir_cpu')
+    // 异步编译期间事件循环持续推进，主线程同步调用与事件循环停顿均远低于同步编译 729 份源码的阻塞时长。
+    expect(syncCallMs).toBeLessThan(100)
+    expect(maxStallMs).toBeLessThan(200)
+  })
+
+  it('原生任务抛出错误后不锁死后续扫描队列', async () => {
+    let calls = 0
+    const flakyEngine: PineNativeEngine = {
+      probeCuda: () => ({ compiledWithCuda: false, cudaAvailable: false }),
+      createCancelToken: () => ({ cancel: () => {}, isCancelled: () => false }),
+      createSweepSession: async () => {
+        calls++
+        if (calls === 1) throw new Error('pine-engine internal panic: injected')
+        return {
+          backendHint: () => 'flat_ir_cpu',
+          deviceName: () => null,
+          recommendedChunkSize: () => 4,
+          runChunk: async (indices) => ({
+            backend: 'flat_ir_cpu',
+            items: indices.map((index) => ({ index, cell: { net: 1, trades: 1, drawdown: 0 } })),
+            cancelled: false,
+          }),
+        }
+      },
+    }
+
+    await expect(
+      runPineSweep(
+        sampleRequest(),
+        new AbortController().signal,
+        { start: () => {}, cell: () => {} },
+        () => flakyEngine,
+      ),
+    ).rejects.toThrow('pine-engine internal panic')
+
+    const seen: number[] = []
+    const outcome = await runPineSweep(
+      sampleRequest(),
+      new AbortController().signal,
+      { start: () => {}, cell: (index) => seen.push(index) },
+      () => flakyEngine,
+    )
+    expect(outcome).toEqual({ ok: true })
+    expect(seen).toEqual([2, 0, 1])
   })
 })

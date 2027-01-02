@@ -63,19 +63,21 @@ export interface PineNativeEngine {
     tick: number,
     sources: string[],
     useCuda?: boolean,
-  ): PineSweepSession
+    cancel?: PineCancelToken | null,
+  ): Promise<PineSweepSession>
 }
 
 interface RawNativeBinding {
   probeCuda(): PineCudaProbe
   NativeCancelToken: new () => PineCancelToken
-  NativePineSweepSession: new (
+  createSweepSession(
     bars: Float64Array,
     intervalMs: number,
     tick: number,
     sources: string[],
     useCuda?: boolean,
-  ) => PineSweepSession
+    cancel?: PineCancelToken | null,
+  ): Promise<PineSweepSession>
 }
 
 let cached: PineNativeEngine | null | undefined
@@ -104,8 +106,8 @@ export function loadNativePineEngine(): PineNativeEngine | null {
   cached = {
     probeCuda: () => raw.probeCuda(),
     createCancelToken: () => new raw.NativeCancelToken(),
-    createSweepSession: (bars, intervalMs, tick, sources, useCuda) =>
-      new raw.NativePineSweepSession(bars, intervalMs, tick, sources, useCuda),
+    createSweepSession: (bars, intervalMs, tick, sources, useCuda, cancel) =>
+      raw.createSweepSession(bars, intervalMs, tick, sources, useCuda, cancel),
   }
   return cached
 }
