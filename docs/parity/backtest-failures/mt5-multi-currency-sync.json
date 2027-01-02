@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "mt5-multi-currency-sync",
+  "platform": "MetaTrader 5",
+  "section": "D. 多品种、多周期与跨币种换算",
+  "feature": "多品种同步回测（单账户共享权益与保证金，按真实时间轴同步多品种报价）",
+  "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing_features",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "export-model.ts 的 symbolRows 仅汇总多图表各自独立回测，不支持单账户多品种同步撮合与共享保证金",
+    "acc": "未实现共享账户多品种同步回测",
+    "ui": "回测面板无多品种组合同步回测入口",
+    "fast": "速度统一见 I 节基准与本机原生多线程实测"
+  },
+  "rerun_command": "pnpm scoreboard:backtest --case=mt5-multi-currency-sync",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-multi-currency-sync",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "export-model.ts 的 symbolRows 仅汇总多图表各自独立回测，不支持单账户多品种同步撮合与共享保证金",
+    "summary": "功能缺失：export-model.ts 的 symbolRows 仅汇总多图表各自独立回测，不支持单账户多品种同步撮合与共享保证金"
+  }
+}

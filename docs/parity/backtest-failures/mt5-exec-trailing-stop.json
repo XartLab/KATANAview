@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "case_id": "mt5-exec-trailing-stop",
+  "platform": "MetaTrader 5",
+  "section": "B. 订单执行、点差、延迟与成交策略",
+  "feature": "移动止损（Trailing Stop：浮盈达阈值后止损价随有利行情单向跟进、不回退）",
+  "doc_url": "https://www.metatrader5.com/en/terminal/help/trading/general_concept",
+  "kind": "pine_case",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "执行报错: PINE9005: strategy.exit trailing stops are not supported yet.",
+    "acc": "脚本未跑通",
+    "ui": "回测面板退出试算不支持按点数移动止损，Pine 侧 trail_points/trail_offset 亦未生效",
+    "fast": "速度统一见 I 节基准与本机原生多线程实测"
+  },
+  "rerun_command": "pnpm scoreboard:backtest --case=mt5-exec-trailing-stop",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-exec-trailing-stop",
+  "hand_calc": "照 MT5 Trailing Stop 规则：b1 开盘 100 买 10 股，b2 高点 110 激活（>103）并把止损推至 110-2=108，b3 跌破 108 触发平仓，净盈亏 = 10*(108-100) = 80。",
+  "source": "//@version=6\nstrategy(\"mt5_trail\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=10)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nstrategy.exit(\"TS\", \"L\", trail_points=300, trail_offset=200)\nplot(strategy.netprofit, \"np\")\nplot(strategy.position_size, \"ps\")\n",
+  "interval_ms": 86400000,
+  "tick": 0.01,
+  "bars": [
+    {
+      "index": 0,
+      "t": 1704067200000,
+      "o": 100,
+      "h": 100,
+      "l": 100,
+      "c": 100,
+      "v": 1000
+    },
+    {
+      "index": 1,
+      "t": 1704153600000,
+      "o": 100,
+      "h": 102,
+      "l": 99,
+      "c": 101,
+      "v": 1000
+    },
+    {
+      "index": 2,
+      "t": 1704240000000,
+      "o": 101,
+      "h": 110,
+      "l": 101,
+      "c": 109,
+      "v": 1000
+    },
+    {
+      "index": 3,
+      "t": 1704326400000,
+      "o": 109,
+      "h": 109,
+      "l": 107,
+      "c": 107,
+      "v": 1000
+    },
+    {
+      "index": 4,
+      "t": 1704412800000,
+      "o": 107,
+      "h": 107,
+      "l": 106,
+      "c": 106,
+      "v": 1000
+    }
+  ],
+  "our_trades": [],
+  "expected_trades": [
+    {
+      "direction": "long",
+      "entry_id": "L",
+      "entry_bar": 1,
+      "entry_price": 100,
+      "exit_bar": 3,
+      "exit_price": 108,
+      "quantity": 10,
+      "profit": 80,
+      "note": "第 2 根高点 110 触发激活阈值 103 并将移动止损推升至 108，第 3 根低点 107 触及 108 平仓，净利 (108-100)*10=80"
+    }
+  ],
+  "our_diagnostics": [
+    {
+      "code": "PINE9005",
+      "severity": "error",
+      "message": "strategy.exit trailing stops are not supported yet."
+    }
+  ],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": 3,
+    "bar_time": 1704326400000,
+    "bar_iso": "2024-01-04T00:00:00Z",
+    "field": "runtime",
+    "expected": "脚本无报错执行",
+    "actual": "PINE9005: strategy.exit trailing stops are not supported yet.",
+    "summary": "第 3 根 K 线：执行报错 PINE9005: strategy.exit trailing stops are not supported yet."
+  }
+}

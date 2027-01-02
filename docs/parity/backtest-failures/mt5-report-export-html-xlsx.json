@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "mt5-report-export-html-xlsx",
+  "platform": "MetaTrader 5",
+  "section": "H. 测试报告统计指标与图表",
+  "feature": "测试报告导出（HTML / Open XML Excel 完整图文报告）",
+  "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing_report",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "export-model.ts 仅支持四段纯文本 CSV 导出，不支持带图表与指标汇总的 HTML 或 Excel 报告导出",
+    "acc": "未实现 HTML/Excel 报告导出",
+    "ui": "导出菜单无 HTML / Excel 选项",
+    "fast": "速度统一见 I 节基准与本机原生多线程实测"
+  },
+  "rerun_command": "pnpm scoreboard:backtest --case=mt5-report-export-html-xlsx",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-report-export-html-xlsx",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "export-model.ts 仅支持四段纯文本 CSV 导出，不支持带图表与指标汇总的 HTML 或 Excel 报告导出",
+    "summary": "功能缺失：export-model.ts 仅支持四段纯文本 CSV 导出，不支持带图表与指标汇总的 HTML 或 Excel 报告导出"
+  }
+}

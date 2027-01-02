@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "mt5-exec-fill-policy",
+  "platform": "MetaTrader 5",
+  "section": "B. 订单执行、点差、延迟与成交策略",
+  "feature": "成交策略（FOK / IOC / BOC / Return）与订单有效期（GTC / GTD）",
+  "doc_url": "https://www.metatrader5.com/en/terminal/help/trading/general_concept",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "不支持 FOK/IOC 部分成交撤余、BOC 仅挂单以及盘末自动撤销的 GTD 有效期",
+    "acc": "未实现成交策略与订单有效期规则",
+    "ui": "界面无成交策略配置",
+    "fast": "速度统一见 I 节基准与本机原生多线程实测"
+  },
+  "rerun_command": "pnpm scoreboard:backtest --case=mt5-exec-fill-policy",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-exec-fill-policy",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "不支持 FOK/IOC 部分成交撤余、BOC 仅挂单以及盘末自动撤销的 GTD 有效期",
+    "summary": "功能缺失：不支持 FOK/IOC 部分成交撤余、BOC 仅挂单以及盘末自动撤销的 GTD 有效期"
+  }
+}

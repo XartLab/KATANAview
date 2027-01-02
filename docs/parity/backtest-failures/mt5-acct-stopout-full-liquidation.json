@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "case_id": "mt5-acct-stopout-full-liquidation",
+  "platform": "MetaTrader 5",
+  "section": "C. 账户体系、交易条件与保证金风控",
+  "feature": "Stop Out 强平规则（权益/保证金触及强平线时撤全部挂单并全额平仓）",
+  "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing",
+  "kind": "pine_case",
+  "failure_category": "界面没接",
+  "status": {
+    "run": "绿",
+    "acc": "绿",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "无报错、无忽略告警",
+    "acc": "全部 1 项手算断言通过",
+    "ui": "回测面板无自定义 Margin Call / Stop Out 比例或金额强平阈值",
+    "fast": "速度统一见 I 节基准与本机原生多线程实测"
+  },
+  "rerun_command": "pnpm scoreboard:backtest --case=mt5-acct-stopout-full-liquidation",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-acct-stopout-full-liquidation",
+  "hand_calc": "照 MT5 Stop Out 规则：1000 本金、50% 保证金买 15@100，跌至 50 时权益=250、需保证金=375（Margin Level=66.7%<100%），Stop Out 应全额平仓使持仓=0（TradingView 仅按 4 倍缺口部分减仓）。",
+  "source": "//@version=6\nstrategy(\"mt5_so\", initial_capital=1000, margin_long=50, default_qty_type=strategy.fixed, default_qty_value=15)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nplot(strategy.position_size, \"ps\")\nplot(strategy.equity, \"eq\")\n",
+  "interval_ms": 86400000,
+  "tick": 0.01,
+  "bars": [
+    {
+      "index": 0,
+      "t": 1704067200000,
+      "o": 100,
+      "h": 100,
+      "l": 100,
+      "c": 100,
+      "v": 1000
+    },
+    {
+      "index": 1,
+      "t": 1704153600000,
+      "o": 100,
+      "h": 100,
+      "l": 100,
+      "c": 100,
+      "v": 1000
+    },
+    {
+      "index": 2,
+      "t": 1704240000000,
+      "o": 50,
+      "h": 50,
+      "l": 50,
+      "c": 50,
+      "v": 1000
+    },
+    {
+      "index": 3,
+      "t": 1704326400000,
+      "o": 50,
+      "h": 50,
+      "l": 50,
+      "c": 50,
+      "v": 1000
+    }
+  ],
+  "our_trades": [
+    {
+      "index": 0,
+      "id": 1,
+      "direction": "long",
+      "entry_id": "L",
+      "exit_id": "Margin call",
+      "entry_bar": 1,
+      "entry_time": 1704153600000,
+      "entry_price": 100,
+      "exit_bar": 2,
+      "exit_time": 1704240000000,
+      "exit_price": 50,
+      "quantity": 15,
+      "profit": -750,
+      "commission": 0,
+      "max_runup": 0,
+      "max_drawdown": 750
+    }
+  ],
+  "expected_trades": [
+    {
+      "direction": "long",
+      "entry_id": "L",
+      "entry_bar": 1,
+      "entry_price": 100,
+      "exit_bar": 2,
+      "exit_price": 50,
+      "quantity": 15,
+      "profit": -750,
+      "note": "第 2 根跌至 50 时权益 250 低于保证金 750 触发强平；但引擎仅支持固定 100% 保证金强平，无 MT5 可配 Stop Out % 阈值与多单最大亏损优先顺序"
+    }
+  ],
+  "our_diagnostics": [],
+  "our_equity": [1000, 1000, 250, 250],
+  "our_plots": {
+    "ps": [0, 15, 0, 0],
+    "eq": [1000, 1000, 250, 250]
+  },
+  "checks": [
+    {
+      "kind": "plot_last",
+      "label": "plot_last(ps)",
+      "expected": 0,
+      "actual": "-0.0",
+      "ok": true,
+      "detail": "plot(ps)[-1]=-0.0 (expected 0)"
+    }
+  ],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "ui",
+    "expected": "界面可配置/展示该功能",
+    "actual": "回测面板无自定义 Margin Call / Stop Out 比例或金额强平阈值",
+    "summary": "引擎已通过，界面未接：回测面板无自定义 Margin Call / Stop Out 比例或金额强平阈值"
+  }
+}

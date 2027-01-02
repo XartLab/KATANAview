@@ -1,0 +1,1362 @@
+{
+  "platform": "MetaTrader 5",
+  "title": "MetaTrader 5 策略测试器与 MQL5 回测规则",
+  "issue": "https://github.com/XartLab/KATANAview/issues/3986",
+  "append_only": true,
+  "cases": [
+    {
+      "id": "mt5-mode-open-prices",
+      "section": "A. 建模精度与价格驱动",
+      "feature": "Open prices only（仅开盘价模式：信号在下一根开盘成交）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"mt5_open\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=10)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nif bar_index == 2\n    strategy.close(\"L\")\nplot(strategy.netprofit, \"np\")\nplot(strategy.position_size, \"ps\")\n",
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "bars": [
+        [1704067200000, 100, 102, 99, 101, 1000],
+        [1704153600000, 101, 103, 100, 102, 1000],
+        [1704240000000, 103, 106, 102, 104, 1000],
+        [1704326400000, 105, 106, 104, 105, 1000],
+        [1704412800000, 105, 106, 104, 105, 1000]
+      ],
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "plot_last",
+          "title": "np",
+          "expected": 40
+        },
+        {
+          "kind": "plot_last",
+          "title": "ps",
+          "expected": 0
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "默认 Pine K 线开盘撮合入口在回测面板，未跑浏览器端到端验证"
+      },
+      "hand_calc": "照 MT5 Open prices only 规则：b0 触发买单在 b1 开盘 101 成交 10 股，b2 平仓在 b3 开盘 105 成交，净盈亏 = 10*(105-101) = 40。",
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-mode-1m-ohlc",
+      "section": "A. 建模精度与价格驱动",
+      "feature": "1 minute OHLC（用 1 分钟四价驱动高周期策略并按委托价成交挂单）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/test_preparation",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "pine.wasm 与 pine-engine 仅按主图周期单根 OHLC 撮合，无独立 1 分钟子周期四价驱动（use_bar_magnifier 亦报 PINE7001）"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "引擎未实现 1 分钟子周期四价撮合"
+      },
+      "ui": {
+        "status": "红",
+        "note": "回测面板无建模精度下拉框"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-mode-every-tick",
+      "section": "A. 建模精度与价格驱动",
+      "feature": "Every tick（由 1 分钟历史按波浪规则生成模拟逐笔流）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/tick_generation",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "引擎仅接受 OHLCV 数组，无基于 1 分钟 K 线生成模拟逐笔（Bid + 固定点差）的生成器"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现模拟逐笔引擎"
+      },
+      "ui": {
+        "status": "红",
+        "note": "回测面板无 Every tick 模式开关"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-mode-real-ticks",
+      "section": "A. 建模精度与价格驱动",
+      "feature": "Every tick based on real ticks（真实逐笔历史与 TKC 缓存回放）",
+      "doc_url": "https://www.mql5.com/en/docs/runtime/testing",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "回测引擎不支持导入或回放真实历史逐笔（Bid/Ask/Last）与 CopyTicks 缓存"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现真实逐笔回放"
+      },
+      "ui": {
+        "status": "红",
+        "note": "回测面板无真实逐笔数据源选项"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-mode-math-calc",
+      "section": "A. 建模精度与价格驱动",
+      "feature": "Math calculations（不加载行情、仅跑 OnInit/OnTester/OnDeinit 的纯数学寻优）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "回测与优化必须绑定图表 K 线数据，不支持无行情纯数学优化模式"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现纯数学寻优模式"
+      },
+      "ui": {
+        "status": "红",
+        "note": "优化面板无纯数学计算模式"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-mode-pips",
+      "section": "A. 建模精度与价格驱动",
+      "feature": "Profit in pips for faster calculation（跳过汇率/隔夜息/手续费/保证金的纯点数速算模式）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "不支持按纯点数速算跳过货币折算与保证金校验"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现点数速算模式"
+      },
+      "ui": {
+        "status": "红",
+        "note": "回测面板无点数速算开关"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-exec-pending-sltp",
+      "section": "B. 订单执行、点差、延迟与成交策略",
+      "feature": "挂单（Limit/Stop）与止盈止损（SL/TP）在 OHLC 模式下按委托价成交",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing_features",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"mt5_sltp\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=10)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, limit=98.0)\n    strategy.exit(\"X\", \"L\", limit=108.0, stop=94.0)\nplot(strategy.netprofit, \"np\")\nplot(strategy.position_size, \"ps\")\n",
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "bars": [
+        [1704067200000, 100, 101, 99, 100, 1000],
+        [1704153600000, 99, 100, 97, 99, 1000],
+        [1704240000000, 100, 109, 99, 107, 1000],
+        [1704326400000, 107, 108, 106, 107, 1000]
+      ],
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "plot_last",
+          "title": "np",
+          "expected": 100
+        },
+        {
+          "kind": "plot_last",
+          "title": "ps",
+          "expected": 0
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "挂单与止盈止损由 Pine 策略声明触发，未跑浏览器端到端验收"
+      },
+      "hand_calc": "照 MT5 1m OHLC/Open prices 挂单按委托价成交规则：b1 触及 Low=97 成交限价买单 @98，b2 触及 High=109 成交止盈 @108，净盈亏 = 10*(108-98) = 100。",
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-exec-trailing-stop",
+      "section": "B. 订单执行、点差、延迟与成交策略",
+      "feature": "移动止损（Trailing Stop：浮盈达阈值后止损价随有利行情单向跟进、不回退）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/trading/general_concept",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"mt5_trail\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=10)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nstrategy.exit(\"TS\", \"L\", trail_points=300, trail_offset=200)\nplot(strategy.netprofit, \"np\")\nplot(strategy.position_size, \"ps\")\n",
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "bars": [
+        [1704067200000, 100, 100, 100, 100, 1000],
+        [1704153600000, 100, 102, 99, 101, 1000],
+        [1704240000000, 101, 110, 101, 109, 1000],
+        [1704326400000, 109, 109, 107, 107, 1000],
+        [1704412800000, 107, 107, 106, 106, 1000]
+      ],
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "plot_last",
+          "title": "np",
+          "expected": 80
+        },
+        {
+          "kind": "plot_last",
+          "title": "ps",
+          "expected": 0
+        }
+      ],
+      "ui": {
+        "status": "红",
+        "note": "回测面板退出试算不支持按点数移动止损，Pine 侧 trail_points/trail_offset 亦未生效"
+      },
+      "hand_calc": "照 MT5 Trailing Stop 规则：b1 开盘 100 买 10 股，b2 高点 110 激活（>103）并把止损推至 110-2=108，b3 跌破 108 触发平仓，净盈亏 = 10*(108-100) = 80。",
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      },
+      "divergence_bar": 3,
+      "expected_trades": [
+        {
+          "direction": "long",
+          "entry_id": "L",
+          "entry_bar": 1,
+          "entry_price": 100,
+          "exit_bar": 3,
+          "exit_price": 108,
+          "quantity": 10,
+          "profit": 80,
+          "note": "第 2 根高点 110 触发激活阈值 103 并将移动止损推升至 108，第 3 根低点 107 触及 108 平仓，净利 (108-100)*10=80"
+        }
+      ]
+    },
+    {
+      "id": "mt5-exec-bid-ask-spread",
+      "section": "B. 订单执行、点差、延迟与成交策略",
+      "feature": "买卖双价（Bid/Ask）撮合与逐分钟历史浮动点差",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/tick_generation",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "回测引擎仅按单一 OHLC 价撮合，不区分买用 Ask、卖用 Bid，也不加载每分钟历史点差"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现 Bid/Ask 与浮动点差撮合"
+      },
+      "ui": {
+        "status": "红",
+        "note": "回测成本设置无点差字段"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-exec-last-trigger-bidask-fill",
+      "section": "B. 订单执行、点差、延迟与成交策略",
+      "feature": "交易所模式：Last 价格触发止损单、Bid/Ask 盘口成交",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing_features",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "不支持触发价（Last）与成交价（Bid/Ask）分离的交易所撮合规则"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现 Last/Bid/Ask 分离撮合"
+      },
+      "ui": {
+        "status": "红",
+        "note": "界面无交易所 vs OTC 撮合切换"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-exec-delay",
+      "section": "B. 订单执行、点差、延迟与成交策略",
+      "feature": "网络执行延迟模拟（Zero / 自定义毫秒延迟 / Random delay 随机延迟）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "引擎与回测设置仅支持按 tick 滑点，不支持毫秒级或随机下单延迟模拟"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现网络延迟模拟"
+      },
+      "ui": {
+        "status": "红",
+        "note": "回测设置面板无延迟模拟选项"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-exec-fill-policy",
+      "section": "B. 订单执行、点差、延迟与成交策略",
+      "feature": "成交策略（FOK / IOC / BOC / Return）与订单有效期（GTC / GTD）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/trading/general_concept",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "不支持 FOK/IOC 部分成交撤余、BOC 仅挂单以及盘末自动撤销的 GTD 有效期"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现成交策略与订单有效期规则"
+      },
+      "ui": {
+        "status": "红",
+        "note": "界面无成交策略配置"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-acct-netting-partial",
+      "section": "C. 账户体系、交易条件与保证金风控",
+      "feature": "净额持仓模式（Netting：加仓合并均价，部分反向平仓按持仓均价算已实现盈亏）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/trading/general_concept",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"mt5_net\", initial_capital=10000, pyramiding=2, default_qty_type=strategy.fixed, default_qty_value=2)\nif bar_index == 0\n    strategy.entry(\"L1\", strategy.long, qty=2)\nif bar_index == 1\n    strategy.entry(\"L2\", strategy.long, qty=2)\nif bar_index == 2\n    strategy.close(\"L1\", qty=1)\nplot(strategy.netprofit, \"np\")\nplot(strategy.position_size, \"ps\")\nplot(strategy.position_avg_price, \"avg\")\n",
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "bars": [
+        [1704067200000, 100, 100, 100, 100, 1000],
+        [1704153600000, 100, 101, 100, 101, 1000],
+        [1704240000000, 104, 105, 104, 105, 1000],
+        [1704326400000, 106, 106, 106, 106, 1000],
+        [1704412800000, 106, 106, 106, 106, 1000]
+      ],
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "ps",
+          "expected": 3
+        },
+        {
+          "kind": "plot_last",
+          "title": "np",
+          "expected": 4
+        },
+        {
+          "kind": "plot_last",
+          "title": "avg",
+          "expected": 102
+        }
+      ],
+      "ui": {
+        "status": "红",
+        "note": "回测面板无 Netting 均价平仓 vs FIFO 逐笔平仓切换"
+      },
+      "hand_calc": "照 MT5 Netting 规则：2@100 与 2@104 合并为 4@均价102；b3 开盘 106 减仓 1 股，已实现盈亏按均价算 = 1*(106-102) = 4，剩余 3 股均价仍为 102（FIFO 会算成 6 与 102.67）。",
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      },
+      "divergence_bar": 3,
+      "expected_trades": [
+        {
+          "direction": "long",
+          "entry_id": "Netting",
+          "entry_bar": 1,
+          "entry_price": 102,
+          "exit_bar": 3,
+          "exit_price": 106,
+          "quantity": 1,
+          "profit": 4,
+          "note": "MT5 Netting 合并 2@100 + 2@104 为 4@102 均价；第 3 根开盘 106 部分平 1 手应实现 1*(106-102)=4，余 3 手均价保持 102（KATANAview 按 FIFO 先平 100 导致实现 6、余仓均价 102.67）"
+        }
+      ]
+    },
+    {
+      "id": "mt5-acct-hedging",
+      "section": "C. 账户体系、交易条件与保证金风控",
+      "feature": "对冲持仓模式（Hedging：同品种同时持有多空独立仓位与 Hedged Margin）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/trading/general_concept",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "回测引擎仅支持单方向持仓（反向开仓自动冲销），不支持同品种多空独立锁仓与对冲保证金"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现 Hedging 账户模式"
+      },
+      "ui": {
+        "status": "红",
+        "note": "界面无 Netting / Hedging 切换"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-acct-deposit-leverage",
+      "section": "C. 账户体系、交易条件与保证金风控",
+      "feature": "自定义初始资金与账户杠杆/保证金比例（20% 保证金 = 5 倍杠杆开仓）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"mt5_lev\", initial_capital=10000, margin_long=20, default_qty_type=strategy.fixed, default_qty_value=200)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nif bar_index == 2\n    strategy.close(\"L\")\nplot(strategy.netprofit, \"np\")\nplot(strategy.equity, \"eq\")\n",
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "bars": [
+        [1704067200000, 100, 100, 100, 100, 1000],
+        [1704153600000, 100, 102, 100, 101, 1000],
+        [1704240000000, 103, 105, 103, 104, 1000],
+        [1704326400000, 105, 105, 105, 105, 1000],
+        [1704412800000, 105, 105, 105, 105, 1000]
+      ],
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "plot_last",
+          "title": "np",
+          "expected": 1000
+        },
+        {
+          "kind": "plot_last",
+          "title": "eq",
+          "expected": 11000
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "回测设置支持初始资金与杠杆显示（LeverageText.tsx），未跑浏览器端到端验收"
+      },
+      "hand_calc": "照 MT5 Deposit + Leverage 规则：10000 本金 5 倍杠杆（margin=20%）买 200@100（名义 20000，占保证金 4000<=10000），105 平仓，净盈亏 = +1000，权益 = 11000。",
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-acct-stopout-full-liquidation",
+      "section": "C. 账户体系、交易条件与保证金风控",
+      "feature": "Stop Out 强平规则（权益/保证金触及强平线时撤全部挂单并全额平仓）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"mt5_so\", initial_capital=1000, margin_long=50, default_qty_type=strategy.fixed, default_qty_value=15)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nplot(strategy.position_size, \"ps\")\nplot(strategy.equity, \"eq\")\n",
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "bars": [
+        [1704067200000, 100, 100, 100, 100, 1000],
+        [1704153600000, 100, 100, 100, 100, 1000],
+        [1704240000000, 50, 50, 50, 50, 1000],
+        [1704326400000, 50, 50, 50, 50, 1000]
+      ],
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "ps",
+          "expected": 0
+        }
+      ],
+      "ui": {
+        "status": "红",
+        "note": "回测面板无自定义 Margin Call / Stop Out 比例或金额强平阈值"
+      },
+      "hand_calc": "照 MT5 Stop Out 规则：1000 本金、50% 保证金买 15@100，跌至 50 时权益=250、需保证金=375（Margin Level=66.7%<100%），Stop Out 应全额平仓使持仓=0（TradingView 仅按 4 倍缺口部分减仓）。",
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      },
+      "expected_trades": [
+        {
+          "direction": "long",
+          "entry_id": "L",
+          "entry_bar": 1,
+          "entry_price": 100,
+          "exit_bar": 2,
+          "exit_price": 50,
+          "quantity": 15,
+          "profit": -750,
+          "note": "第 2 根跌至 50 时权益 250 低于保证金 750 触发强平；但引擎仅支持固定 100% 保证金强平，无 MT5 可配 Stop Out % 阈值与多单最大亏损优先顺序"
+        }
+      ]
+    },
+    {
+      "id": "mt5-acct-unrealized-margin-mode",
+      "section": "C. 账户体系、交易条件与保证金风控",
+      "feature": "自由保证金浮动盈亏 4 种计入模式（不计 / 计盈亏 / 仅计盈 / 仅计亏）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "引擎无 4 种自由保证金浮盈浮亏口径配置"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现 4 种自由保证金口径"
+      },
+      "ui": {
+        "status": "红",
+        "note": "界面无自由保证金口径选项"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-acct-commission-percent",
+      "section": "C. 账户体系、交易条件与保证金风控",
+      "feature": "单笔手续费扣减（按成交额百分比双边计费）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/trading/market_watch",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"mt5_comm\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=10, commission_type=strategy.commission.percent, commission_value=0.1)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nif bar_index == 2\n    strategy.close(\"L\")\nplot(strategy.netprofit, \"np\")\n",
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "bars": [
+        [1704067200000, 100, 100, 100, 100, 1000],
+        [1704153600000, 100, 102, 100, 101, 1000],
+        [1704240000000, 108, 110, 108, 109, 1000],
+        [1704326400000, 110, 110, 110, 110, 1000],
+        [1704412800000, 110, 110, 110, 110, 1000]
+      ],
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 1
+        },
+        {
+          "kind": "plot_last",
+          "title": "np",
+          "expected": 97.9
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "回测成本面板（CostLine.tsx / TesterCosts.tsx）可调费率，未跑浏览器端到端验收"
+      },
+      "hand_calc": "10@100 买入佣金 0.1%=1.0，10@110 卖出佣金 0.1%=1.1，毛利 100 扣双边佣金 2.1 = 97.9。",
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-acct-commission-tiered",
+      "section": "C. 账户体系、交易条件与保证金风控",
+      "feature": "按手数/成交量分档的阶梯手续费表（如 0–10 手 vs 11–20 手不同费率）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/trading/market_watch",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "仅支持单一固定/按比例/按单费率，不支持按手数或月度成交量阶梯分档手续费"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现阶梯费率"
+      },
+      "ui": {
+        "status": "红",
+        "note": "成本面板无阶梯费率配置"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-acct-swap-rollover",
+      "section": "C. 账户体系、交易条件与保证金风控",
+      "feature": "隔夜利息（Swap / 三倍周三息 / 持仓过夜滚存与交易所过夜重置 SL/TP）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/trading/general_concept",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "引擎不计过夜息/资金费率（BacktestBody.tsx 与 CostLine.tsx 亦标明 fundingLeftOut）"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现隔夜息扣减与滚存"
+      },
+      "ui": {
+        "status": "红",
+        "note": "成本设置无隔夜息/资金费率参数"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-acct-custom-broker-limits",
+      "section": "C. 账户体系、交易条件与保证金风控",
+      "feature": "自定义经纪商交易条件（最大持仓/挂单上限、自定义禁交易时段、品种规格覆盖）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "不支持最大同时挂单/持仓数限制、自定义禁交易时段及合约规格覆盖"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现自定义经纪商交易条件覆盖"
+      },
+      "ui": {
+        "status": "红",
+        "note": "回测面板无自定义交易条件覆盖页"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-multi-currency-sync",
+      "section": "D. 多品种、多周期与跨币种换算",
+      "feature": "多品种同步回测（单账户共享权益与保证金，按真实时间轴同步多品种报价）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing_features",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "export-model.ts 的 symbolRows 仅汇总多图表各自独立回测，不支持单账户多品种同步撮合与共享保证金"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现共享账户多品种同步回测"
+      },
+      "ui": {
+        "status": "红",
+        "note": "回测面板无多品种组合同步回测入口"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-multi-timeframe",
+      "section": "D. 多品种、多周期与跨币种换算",
+      "feature": "多周期同步数据访问（在主周期内按时间无未来函数读取其他周期 K 线）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing_features",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "pine.wasm 与 pine-engine 尚未完整支持跨周期行情同步拉取与无未来函数对齐"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现多周期行情同步"
+      },
+      "ui": {
+        "status": "红",
+        "note": "回测面板无多周期联动数据配置"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-cross-currency-fx",
+      "section": "D. 多品种、多周期与跨币种换算",
+      "feature": "跨币种盈亏与保证金自动汇率折算（自动下载交叉盘历史价格）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing_features",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "TradingView 套件已实测 strategy.convert_to_account 为恒等占位实现，无交叉盘汇率折算"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现自动汇率折算"
+      },
+      "ui": {
+        "status": "红",
+        "note": "界面无存款货币与交叉盘汇率设置"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-market-watch-batch",
+      "section": "D. 多品种、多周期与跨币种换算",
+      "feature": "市场报价全部品种一键批测（All Symbols Selected in Market Watch）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/optimization_types",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "OptimizeView.tsx 与 optimize-store.ts 仅针对当前单图表品种运行，无自选列表全品种一键批测"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现自选池一键批测"
+      },
+      "ui": {
+        "status": "红",
+        "note": "优化面板无「所有市场报价品种」模式"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-opt-slow-complete",
+      "section": "E. 参数优化引擎与寻优准则",
+      "feature": "慢速完整遍历算法（Slow Complete：穷举全部选中参数组合）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/optimization_types",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "绿",
+        "note": "src/panels/backtest/optimize-model.ts expand() 与 packages/pine-engine/src/cpu.rs run_batch_cpu() 已支持网格穷举（界面上限 MAX_COMBOS=1000）"
+      },
+      "accurate": {
+        "status": "未验",
+        "note": "需核对浮点步长舍入与边界包含规则是否与 MT5 完整遍历一致"
+      },
+      "ui": {
+        "status": "未验",
+        "note": "OptimizeView.tsx 已实现界面，未跑浏览器端到端验收"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-opt-fast-genetic",
+      "section": "E. 参数优化引擎与寻优准则",
+      "feature": "快速遗传算法（Fast Genetic：超大规模自动切换、交叉变异早停与 *.gen 断点续算）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/optimization_types",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "仅实现穷举网格，无遗传算法搜索与世代级断点续算文件"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现遗传算法"
+      },
+      "ui": {
+        "status": "红",
+        "note": "优化面板无遗传算法选项"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-opt-criteria-builtin",
+      "section": "E. 参数优化引擎与寻优准则",
+      "feature": "内置优化准则（Balance / Profit Factor / Expected Payoff / Drawdown min / Recovery Factor / Sharpe）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/optimization_types",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "optimize-model.ts OBJECTIVES 仅实现 5 项（profit/sharpe/profitFactor/returnToDrawdown/drawdown），缺 Expected Payoff max 与 Recovery Factor max"
+      },
+      "accurate": {
+        "status": "待核对",
+        "note": "MT5 Sharpe 文档写明 Rf=0，KATANAview backtest-stats.ts 默认 DEFAULT_RISK_FREE_PERCENT=2 且按日频计算，口径不同"
+      },
+      "ui": {
+        "status": "未验",
+        "note": "OptimizeView.tsx 提供 5 项排序下拉，缺 2 项 MT5 准则"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-opt-complex-criterion",
+      "section": "E. 参数优化引擎与寻优准则",
+      "feature": "综合评分准则（Complex Criterion max：综合交易笔数/回撤/恢复因子/期望收益/夏普）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/optimization_types",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "未实现 MT5 多维度加权综合准则"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现综合评分准则"
+      },
+      "ui": {
+        "status": "红",
+        "note": "优化面板无综合评分选项"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-opt-custom-ontester",
+      "section": "E. 参数优化引擎与寻优准则",
+      "feature": "自定义优化目标与优化帧事件（OnTester / OnTesterInit / OnTesterPass / OnTesterDeinit）",
+      "doc_url": "https://www.mql5.com/en/docs/runtime/event_fire",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "策略脚本无法向优化器返回自定义标量目标值，也不支持流式接收每轮优化帧"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现自定义目标函数回调"
+      },
+      "ui": {
+        "status": "红",
+        "note": "优化面板无 Custom max 目标"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-opt-2d-3d-viz",
+      "section": "E. 参数优化引擎与寻优准则",
+      "feature": "参数优化结果 2D/3D 曲面图可视化与按条件过滤（无交易/亏损/回撤/恢复因子/夏普）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/strategy_optimization",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "绿",
+        "note": "src/panels/backtest/map/ParamMap.tsx（WebGL 地形图）与 OptimizeResults.tsx（周边稳定度 surroundings）已实现"
+      },
+      "accurate": {
+        "status": "未验",
+        "note": "已具备 WebGL 参数地形与少样本标记（MIN_SAMPLE_TRADES=30），但缺 MT5 显式按回撤>50%/恢复因子<1/夏普<0.5 过滤开关"
+      },
+      "ui": {
+        "status": "未验",
+        "note": "ParamMap.tsx 与 OptimizeResults.tsx 未跑浏览器端到端验收"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-opt-cache-xml",
+      "section": "E. 参数优化引擎与寻优准则",
+      "feature": "优化结果磁盘缓存复用（30 天缓存、切换准则免重算、XML 缓存导出与导入）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/strategy_optimization",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "use-sweep.ts 仅在内存保留最近 4 组（KEEP=4），无持久化优化缓存与 XML 导入/导出"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现持久化优化缓存与跨端导入"
+      },
+      "ui": {
+        "status": "红",
+        "note": "界面无优化缓存管理与 XML 导出/导入"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-forward-split-modes",
+      "section": "F. 前向测试与样本外防过拟合",
+      "feature": "前向期切分比例选项（No / 1/2 / 1/3 / 1/4 / Custom 自定义日期）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "packages/market/src/backtest-stats.ts 写死 IN_SAMPLE_SHARE=0.7（代码注释亦标明待定 MT5 1/2、1/3、1/4），不支持用户自选前向比例或日期"
+      },
+      "accurate": {
+        "status": "待核对",
+        "note": "KATANAview 采用整段连跑后再切片统计，与 MT5 前向段独立重新开跑的初始资金与跨段持仓口径不同"
+      },
+      "ui": {
+        "status": "红",
+        "note": "优化设置面板无前向期比例/起止日选择器"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-forward-top-passes",
+      "section": "F. 前向测试与样本外防过拟合",
+      "feature": "前向自动筛选复测（完整遍历取前 10%、遗传取前 25%，保底 256 组独立跑前向并对照前后图）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/strategy_optimization",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "未实现自动挑选前 10%/25%（≥256 组）独立重跑前向并生成 Forward Optimization Graph；仅在 ProofView.tsx 提供人工选新鲜时间段复核"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现 MT5 标准的自动 Top-N 前向复测流程"
+      },
+      "ui": {
+        "status": "未验",
+        "note": "ProofView.tsx 具备人工样本外复核界面，但无 MT5 自动前向对照页"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-visual-mode-replay",
+      "section": "G. 可视化回放与测试日志",
+      "feature": "可视化回放模式（Visual Mode：按速度动态播放 K 线、指标、买卖箭头与实时账户浮盈）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/visualization",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "回测完成后可在图表一次性叠加买卖箭头，但不支持带策略与自定义指标同步动态回放与暂停单步"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现策略测试器动态可视化回放"
+      },
+      "ui": {
+        "status": "红",
+        "note": "回测面板无 Visual Mode 播放条与倍速控件"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-tester-journal",
+      "section": "G. 可视化回放与测试日志",
+      "feature": "测试日志（Tester Journal：完整记录每条委托指令、成交、拒单错误与策略打印日志）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/tester_journal",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "回测面板有成交明细 TesterTrades.tsx，但缺少按时间顺序输出每条指令/拒单/脚本打印的测试日志视图"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现回测执行日志流"
+      },
+      "ui": {
+        "status": "红",
+        "note": "回测面板无 Journal 日志页签"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-report-history-quality",
+      "section": "H. 测试报告统计指标与图表",
+      "feature": "数据质量与元信息（History Quality %、Bars、Ticks、Symbols）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing_report",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "报告未计算历史缺失率对应的 History Quality 百分比，也不统计模拟 Tick 数量"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现 History Quality 核算"
+      },
+      "ui": {
+        "status": "红",
+        "note": "报告页无数据质量百分比展示"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-report-pnl-pf-payoff",
+      "section": "H. 测试报告统计指标与图表",
+      "feature": "核心盈利统计（Total Net Profit / Gross Profit / Gross Loss / Profit Factor / Expected Payoff）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing_report",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"mt5_core\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=10)\nif bar_index == 0 or bar_index == 4 or bar_index == 8\n    strategy.entry(\"L\", strategy.long)\nif bar_index == 2 or bar_index == 6 or bar_index == 10\n    strategy.close(\"L\")\nplot(strategy.netprofit, \"np\")\nplot(strategy.grossprofit, \"gp\")\nplot(strategy.grossloss, \"gl\")\nplot(strategy.wintrades, \"wt\")\nplot(strategy.losstrades, \"lt\")\nplot(strategy.grossloss > 0 ? strategy.grossprofit / strategy.grossloss : na, \"pf\")\nplot(strategy.closedtrades > 0 ? strategy.netprofit / strategy.closedtrades : na, \"ep\")\n",
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "bars": [
+        [1704067200000, 100, 100, 100, 100, 1000],
+        [1704153600000, 100, 101, 100, 101, 1000],
+        [1704240000000, 109, 110, 109, 110, 1000],
+        [1704326400000, 110, 110, 110, 110, 1000],
+        [1704412800000, 100, 100, 100, 100, 1000],
+        [1704499200000, 100, 100, 99, 99, 1000],
+        [1704585600000, 96, 97, 96, 96, 1000],
+        [1704672000000, 96, 96, 96, 96, 1000],
+        [1704758400000, 100, 100, 100, 100, 1000],
+        [1704844800000, 100, 101, 100, 101, 1000],
+        [1704931200000, 105, 106, 105, 106, 1000],
+        [1705017600000, 106, 106, 106, 106, 1000],
+        [1705104000000, 106, 106, 106, 106, 1000]
+      ],
+      "checks": [
+        {
+          "kind": "closed_count",
+          "expected": 3
+        },
+        {
+          "kind": "plot_last",
+          "title": "np",
+          "expected": 120
+        },
+        {
+          "kind": "plot_last",
+          "title": "gp",
+          "expected": 160
+        },
+        {
+          "kind": "plot_last",
+          "title": "gl",
+          "expected": 40
+        },
+        {
+          "kind": "plot_last",
+          "title": "pf",
+          "expected": 4
+        },
+        {
+          "kind": "plot_last",
+          "title": "ep",
+          "expected": 40
+        },
+        {
+          "kind": "plot_last",
+          "title": "wt",
+          "expected": 2
+        },
+        {
+          "kind": "plot_last",
+          "title": "lt",
+          "expected": 1
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "packages/market/src/backtest-stats.ts reportStats() 计算上述 5 项，未跑浏览器端到端核对"
+      },
+      "hand_calc": "3 笔 10 股交易：+100、-40、+60 -> 净盈亏=120，总盈利=160，总亏损=40，盈利因子=160/40=4.0，期望收益=120/3=40.0。",
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-report-drawdown-6metrics",
+      "section": "H. 测试报告统计指标与图表",
+      "feature": "6 项回撤指标（Balance/Equity × Absolute/Maximal/Relative 及出金分段重置）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing_report",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "backtest-stats.ts 仅输出基于权益的 Maximal 与 Relative 两项，缺少 Balance 三项、相对初始本金的 Absolute 回撤以及出金重置逻辑"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "TradingView 套件已实测 pine.wasm 仅按收盘价算回撤，漏算盘中回撤"
+      },
+      "ui": {
+        "status": "红",
+        "note": "报告页无 6 项回撤细分展示"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-report-recovery-sharpe",
+      "section": "H. 测试报告统计指标与图表",
+      "feature": "Recovery Factor（恢复因子）与 Sharpe Ratio（MT5 口径无风险利率 Rf=0）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing_report",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "backtest-stats.ts 未输出 Recovery Factor（净盈亏 / 最大回撤），且 Sharpe 默认 Rf=2% 并按日频计算"
+      },
+      "accurate": {
+        "status": "待核对",
+        "note": "Sharpe 无风险利率与采样频率口径与 MT5 官方文档（Rf=0）不一致，且缺 Recovery Factor"
+      },
+      "ui": {
+        "status": "红",
+        "note": "报告页无恢复因子指标与 Rf=0 切换"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-report-ahpr-ghpr",
+      "section": "H. 测试报告统计指标与图表",
+      "feature": "AHPR（算术平均持仓收益率）与 GHPR（几何平均持仓收益率）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing_report",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "packages/market/src/backtest-stats.ts 未实现 AHPR 与 GHPR"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现 AHPR/GHPR 计算"
+      },
+      "ui": {
+        "status": "红",
+        "note": "报告页无 AHPR/GHPR 指标"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-report-lr-zscore",
+      "section": "H. 测试报告统计指标与图表",
+      "feature": "LR Correlation（净值线性回归相关性）、LR Standard Error 与 Z-Score（连盈连亏检验）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing_report",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "未实现净值曲线线性回归相关性/标准误及交易序列 Z-Score 统计检验"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现 LR 与 Z-Score 统计"
+      },
+      "ui": {
+        "status": "红",
+        "note": "报告页无回归拟合与 Z-Score 展示"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-report-margin-holding-time",
+      "section": "H. 测试报告统计指标与图表",
+      "feature": "最低保证金水平（Margin Level %）与持仓时长（Min / Max / Avg Holding Time）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing_report",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "报告未统计全程最低 Margin Level % 与完全平仓持仓时长（最小/最大/平均）"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现最低保证金水平与持仓时长统计"
+      },
+      "ui": {
+        "status": "红",
+        "note": "报告页无上述指标"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-report-long-short-consec",
+      "section": "H. 测试报告统计指标与图表",
+      "feature": "多空拆分胜率（Long/Short Trades won %）与最大连盈/连亏（笔数与金额）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing_report",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "ReportStats 仅含全量 wins/losses/largestWin/largestLoss，未按多空拆分胜率，也未统计最大连盈/连亏"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现多空拆分与连盈连亏统计"
+      },
+      "ui": {
+        "status": "红",
+        "note": "报告页无多空分列与连盈连亏行"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-report-equity-deposit-load",
+      "section": "H. 测试报告统计指标与图表",
+      "feature": "测试净值图（Balance 蓝线 + Equity 绿线 + 底部 Deposit Load 保证金负荷柱图）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "仅有单条权益曲线与杠杆读数（LeverageText.tsx），缺少 Balance vs Equity 双线对照与底部 Margin/Equity 负荷柱状图"
+      },
+      "accurate": {
+        "status": "未验",
+        "note": "权益曲线口径见 report-model.ts，缺 Balance 阶梯线与保证金负荷图"
+      },
+      "ui": {
+        "status": "红",
+        "note": "图表区无 Balance/Equity 双线与保证金负荷副图"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-report-mae-mfe-time-charts",
+      "section": "H. 测试报告统计指标与图表",
+      "feature": "交易分布散点与时段图（Profit-MAE/MFE 含回归线、持仓时长散点、按小时/星期/月分布）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing_report",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "绿",
+        "note": "src/panels/backtest/TradeField.tsx 提供单笔高低点/费用分析，TradingHours.tsx 提供 7x24 星期×小时盈亏热图"
+      },
+      "accurate": {
+        "status": "待核对",
+        "note": "尚未实现 MT5 的 MAE/MFE 最小二乘回归线、Correlation(Profits,MAE)/(MFE,MAE) 系数与按月盈亏柱图"
+      },
+      "ui": {
+        "status": "未验",
+        "note": "TradeField.tsx 与 TradingHours.tsx 未跑浏览器端到端验收"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-report-export-html-xlsx",
+      "section": "H. 测试报告统计指标与图表",
+      "feature": "测试报告导出（HTML / Open XML Excel 完整图文报告）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing_report",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "export-model.ts 仅支持四段纯文本 CSV 导出，不支持带图表与指标汇总的 HTML 或 Excel 报告导出"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现 HTML/Excel 报告导出"
+      },
+      "ui": {
+        "status": "红",
+        "note": "导出菜单无 HTML / Excel 选项"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-agents-local-parallel",
+      "section": "I. 并发代理、云算力与速度基准",
+      "feature": "多核本地并发代理（按逻辑核心数并行执行多组优化）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/strategy_optimization",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "绿",
+        "note": "packages/pine-engine/src/cpu.rs run_batch_cpu() 已实现原生 Rust 多线程并发，前端优化器亦通过 Worker 并发派发"
+      },
+      "accurate": {
+        "status": "未验",
+        "note": "需在本机对照验证原生多线程 Rust 执行器与单线程/WASM 逐笔零差异"
+      },
+      "ui": {
+        "status": "未验",
+        "note": "前端并发优化调度未跑本机性能与端到端验收"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-agents-remote-cloud",
+      "section": "I. 并发代理、云算力与速度基准",
+      "feature": "局域网远程代理（MetaTester）与分布式云算力网络（MQL5 Cloud Network）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/metatester",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "仅支持单机运行，不支持局域网远程节点组网（*.mt5 导入）或云算力网络分布式派发"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现远程与云端分布式优化"
+      },
+      "ui": {
+        "status": "红",
+        "note": "界面无远程代理/云算力管理页"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "速度统一见 I 节基准与本机原生多线程实测"
+      }
+    },
+    {
+      "id": "mt5-speed-opt-grid-20x10k",
+      "section": "I. 并发代理、云算力与速度基准",
+      "feature": "参数网格优化吞吐基准（20 组参数 × 10,000 根 1h K 线，对标 MT5 慢速完整网格扫描）",
+      "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/strategy_optimization",
+      "kind": "speed_benchmark",
+      "bench_kind": "grid_20x10k",
+      "bars_count": 10000,
+      "budget_ms": 2000,
+      "ui": {
+        "status": "未验",
+        "note": "原生多线程引擎（packages/pine-engine/src/cpu.rs）需在本机硬件实测，沙箱仅测单核 WASM 基线"
+      },
+      "grid_fast": [5, 10, 15, 20],
+      "grid_slow": [25, 35, 50, 75, 100]
+    }
+  ]
+}

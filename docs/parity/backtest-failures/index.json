@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "red_count": 39,
+  "red_count": 79,
   "by_category": {
     "规则理解错": 0,
-    "引擎没写": 30,
-    "界面没接": 8,
+    "引擎没写": 69,
+    "界面没接": 9,
     "资料没写清": 1
   },
   "failures": [
@@ -977,6 +977,966 @@
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-fn-silent-ignore-unknown-kwarg.json",
       "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-silent-ignore-unknown-kwarg"
+    },
+    {
+      "case_id": "mt5-mode-1m-ohlc",
+      "platform": "MetaTrader 5",
+      "section": "A. 建模精度与价格驱动",
+      "feature": "1 minute OHLC（用 1 分钟四价驱动高周期策略并按委托价成交挂单）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "pine.wasm 与 pine-engine 仅按主图周期单根 OHLC 撮合，无独立 1 分钟子周期四价驱动（use_bar_magnifier 亦报 PINE7001）",
+        "summary": "功能缺失：pine.wasm 与 pine-engine 仅按主图周期单根 OHLC 撮合，无独立 1 分钟子周期四价驱动（use_bar_magnifier 亦报 PINE7001）"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-mode-1m-ohlc.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-mode-1m-ohlc"
+    },
+    {
+      "case_id": "mt5-mode-every-tick",
+      "platform": "MetaTrader 5",
+      "section": "A. 建模精度与价格驱动",
+      "feature": "Every tick（由 1 分钟历史按波浪规则生成模拟逐笔流）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "引擎仅接受 OHLCV 数组，无基于 1 分钟 K 线生成模拟逐笔（Bid + 固定点差）的生成器",
+        "summary": "功能缺失：引擎仅接受 OHLCV 数组，无基于 1 分钟 K 线生成模拟逐笔（Bid + 固定点差）的生成器"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-mode-every-tick.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-mode-every-tick"
+    },
+    {
+      "case_id": "mt5-mode-real-ticks",
+      "platform": "MetaTrader 5",
+      "section": "A. 建模精度与价格驱动",
+      "feature": "Every tick based on real ticks（真实逐笔历史与 TKC 缓存回放）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "回测引擎不支持导入或回放真实历史逐笔（Bid/Ask/Last）与 CopyTicks 缓存",
+        "summary": "功能缺失：回测引擎不支持导入或回放真实历史逐笔（Bid/Ask/Last）与 CopyTicks 缓存"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-mode-real-ticks.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-mode-real-ticks"
+    },
+    {
+      "case_id": "mt5-mode-math-calc",
+      "platform": "MetaTrader 5",
+      "section": "A. 建模精度与价格驱动",
+      "feature": "Math calculations（不加载行情、仅跑 OnInit/OnTester/OnDeinit 的纯数学寻优）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "回测与优化必须绑定图表 K 线数据，不支持无行情纯数学优化模式",
+        "summary": "功能缺失：回测与优化必须绑定图表 K 线数据，不支持无行情纯数学优化模式"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-mode-math-calc.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-mode-math-calc"
+    },
+    {
+      "case_id": "mt5-mode-pips",
+      "platform": "MetaTrader 5",
+      "section": "A. 建模精度与价格驱动",
+      "feature": "Profit in pips for faster calculation（跳过汇率/隔夜息/手续费/保证金的纯点数速算模式）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "不支持按纯点数速算跳过货币折算与保证金校验",
+        "summary": "功能缺失：不支持按纯点数速算跳过货币折算与保证金校验"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-mode-pips.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-mode-pips"
+    },
+    {
+      "case_id": "mt5-exec-trailing-stop",
+      "platform": "MetaTrader 5",
+      "section": "B. 订单执行、点差、延迟与成交策略",
+      "feature": "移动止损（Trailing Stop：浮盈达阈值后止损价随有利行情单向跟进、不回退）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": 3,
+        "bar_time": 1704326400000,
+        "bar_iso": "2024-01-04T00:00:00Z",
+        "field": "runtime",
+        "expected": "脚本无报错执行",
+        "actual": "PINE9005: strategy.exit trailing stops are not supported yet.",
+        "summary": "第 3 根 K 线：执行报错 PINE9005: strategy.exit trailing stops are not supported yet."
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-exec-trailing-stop.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-exec-trailing-stop"
+    },
+    {
+      "case_id": "mt5-exec-bid-ask-spread",
+      "platform": "MetaTrader 5",
+      "section": "B. 订单执行、点差、延迟与成交策略",
+      "feature": "买卖双价（Bid/Ask）撮合与逐分钟历史浮动点差",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "回测引擎仅按单一 OHLC 价撮合，不区分买用 Ask、卖用 Bid，也不加载每分钟历史点差",
+        "summary": "功能缺失：回测引擎仅按单一 OHLC 价撮合，不区分买用 Ask、卖用 Bid，也不加载每分钟历史点差"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-exec-bid-ask-spread.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-exec-bid-ask-spread"
+    },
+    {
+      "case_id": "mt5-exec-last-trigger-bidask-fill",
+      "platform": "MetaTrader 5",
+      "section": "B. 订单执行、点差、延迟与成交策略",
+      "feature": "交易所模式：Last 价格触发止损单、Bid/Ask 盘口成交",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "不支持触发价（Last）与成交价（Bid/Ask）分离的交易所撮合规则",
+        "summary": "功能缺失：不支持触发价（Last）与成交价（Bid/Ask）分离的交易所撮合规则"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-exec-last-trigger-bidask-fill.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-exec-last-trigger-bidask-fill"
+    },
+    {
+      "case_id": "mt5-exec-delay",
+      "platform": "MetaTrader 5",
+      "section": "B. 订单执行、点差、延迟与成交策略",
+      "feature": "网络执行延迟模拟（Zero / 自定义毫秒延迟 / Random delay 随机延迟）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "引擎与回测设置仅支持按 tick 滑点，不支持毫秒级或随机下单延迟模拟",
+        "summary": "功能缺失：引擎与回测设置仅支持按 tick 滑点，不支持毫秒级或随机下单延迟模拟"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-exec-delay.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-exec-delay"
+    },
+    {
+      "case_id": "mt5-exec-fill-policy",
+      "platform": "MetaTrader 5",
+      "section": "B. 订单执行、点差、延迟与成交策略",
+      "feature": "成交策略（FOK / IOC / BOC / Return）与订单有效期（GTC / GTD）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "不支持 FOK/IOC 部分成交撤余、BOC 仅挂单以及盘末自动撤销的 GTD 有效期",
+        "summary": "功能缺失：不支持 FOK/IOC 部分成交撤余、BOC 仅挂单以及盘末自动撤销的 GTD 有效期"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-exec-fill-policy.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-exec-fill-policy"
+    },
+    {
+      "case_id": "mt5-acct-netting-partial",
+      "platform": "MetaTrader 5",
+      "section": "C. 账户体系、交易条件与保证金风控",
+      "feature": "净额持仓模式（Netting：加仓合并均价，部分反向平仓按持仓均价算已实现盈亏）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "绿",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": 3,
+        "bar_time": 1704326400000,
+        "bar_iso": "2024-01-04T00:00:00Z",
+        "field": "plot_last(np)",
+        "expected": 4,
+        "actual": "6.0",
+        "summary": "第 3 根 K 线（2024-01-04T00:00:00Z）：plot(np)[-1]=6.0 (expected 4)"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-acct-netting-partial.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-acct-netting-partial"
+    },
+    {
+      "case_id": "mt5-acct-hedging",
+      "platform": "MetaTrader 5",
+      "section": "C. 账户体系、交易条件与保证金风控",
+      "feature": "对冲持仓模式（Hedging：同品种同时持有多空独立仓位与 Hedged Margin）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "回测引擎仅支持单方向持仓（反向开仓自动冲销），不支持同品种多空独立锁仓与对冲保证金",
+        "summary": "功能缺失：回测引擎仅支持单方向持仓（反向开仓自动冲销），不支持同品种多空独立锁仓与对冲保证金"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-acct-hedging.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-acct-hedging"
+    },
+    {
+      "case_id": "mt5-acct-stopout-full-liquidation",
+      "platform": "MetaTrader 5",
+      "section": "C. 账户体系、交易条件与保证金风控",
+      "feature": "Stop Out 强平规则（权益/保证金触及强平线时撤全部挂单并全额平仓）",
+      "failure_category": "界面没接",
+      "status": {
+        "run": "绿",
+        "acc": "绿",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "ui",
+        "expected": "界面可配置/展示该功能",
+        "actual": "回测面板无自定义 Margin Call / Stop Out 比例或金额强平阈值",
+        "summary": "引擎已通过，界面未接：回测面板无自定义 Margin Call / Stop Out 比例或金额强平阈值"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-acct-stopout-full-liquidation.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-acct-stopout-full-liquidation"
+    },
+    {
+      "case_id": "mt5-acct-unrealized-margin-mode",
+      "platform": "MetaTrader 5",
+      "section": "C. 账户体系、交易条件与保证金风控",
+      "feature": "自由保证金浮动盈亏 4 种计入模式（不计 / 计盈亏 / 仅计盈 / 仅计亏）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "引擎无 4 种自由保证金浮盈浮亏口径配置",
+        "summary": "功能缺失：引擎无 4 种自由保证金浮盈浮亏口径配置"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-acct-unrealized-margin-mode.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-acct-unrealized-margin-mode"
+    },
+    {
+      "case_id": "mt5-acct-commission-tiered",
+      "platform": "MetaTrader 5",
+      "section": "C. 账户体系、交易条件与保证金风控",
+      "feature": "按手数/成交量分档的阶梯手续费表（如 0–10 手 vs 11–20 手不同费率）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "仅支持单一固定/按比例/按单费率，不支持按手数或月度成交量阶梯分档手续费",
+        "summary": "功能缺失：仅支持单一固定/按比例/按单费率，不支持按手数或月度成交量阶梯分档手续费"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-acct-commission-tiered.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-acct-commission-tiered"
+    },
+    {
+      "case_id": "mt5-acct-swap-rollover",
+      "platform": "MetaTrader 5",
+      "section": "C. 账户体系、交易条件与保证金风控",
+      "feature": "隔夜利息（Swap / 三倍周三息 / 持仓过夜滚存与交易所过夜重置 SL/TP）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "引擎不计过夜息/资金费率（BacktestBody.tsx 与 CostLine.tsx 亦标明 fundingLeftOut）",
+        "summary": "功能缺失：引擎不计过夜息/资金费率（BacktestBody.tsx 与 CostLine.tsx 亦标明 fundingLeftOut）"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-acct-swap-rollover.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-acct-swap-rollover"
+    },
+    {
+      "case_id": "mt5-acct-custom-broker-limits",
+      "platform": "MetaTrader 5",
+      "section": "C. 账户体系、交易条件与保证金风控",
+      "feature": "自定义经纪商交易条件（最大持仓/挂单上限、自定义禁交易时段、品种规格覆盖）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "不支持最大同时挂单/持仓数限制、自定义禁交易时段及合约规格覆盖",
+        "summary": "功能缺失：不支持最大同时挂单/持仓数限制、自定义禁交易时段及合约规格覆盖"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-acct-custom-broker-limits.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-acct-custom-broker-limits"
+    },
+    {
+      "case_id": "mt5-multi-currency-sync",
+      "platform": "MetaTrader 5",
+      "section": "D. 多品种、多周期与跨币种换算",
+      "feature": "多品种同步回测（单账户共享权益与保证金，按真实时间轴同步多品种报价）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "export-model.ts 的 symbolRows 仅汇总多图表各自独立回测，不支持单账户多品种同步撮合与共享保证金",
+        "summary": "功能缺失：export-model.ts 的 symbolRows 仅汇总多图表各自独立回测，不支持单账户多品种同步撮合与共享保证金"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-multi-currency-sync.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-multi-currency-sync"
+    },
+    {
+      "case_id": "mt5-multi-timeframe",
+      "platform": "MetaTrader 5",
+      "section": "D. 多品种、多周期与跨币种换算",
+      "feature": "多周期同步数据访问（在主周期内按时间无未来函数读取其他周期 K 线）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "pine.wasm 与 pine-engine 尚未完整支持跨周期行情同步拉取与无未来函数对齐",
+        "summary": "功能缺失：pine.wasm 与 pine-engine 尚未完整支持跨周期行情同步拉取与无未来函数对齐"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-multi-timeframe.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-multi-timeframe"
+    },
+    {
+      "case_id": "mt5-cross-currency-fx",
+      "platform": "MetaTrader 5",
+      "section": "D. 多品种、多周期与跨币种换算",
+      "feature": "跨币种盈亏与保证金自动汇率折算（自动下载交叉盘历史价格）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "TradingView 套件已实测 strategy.convert_to_account 为恒等占位实现，无交叉盘汇率折算",
+        "summary": "功能缺失：TradingView 套件已实测 strategy.convert_to_account 为恒等占位实现，无交叉盘汇率折算"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-cross-currency-fx.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-cross-currency-fx"
+    },
+    {
+      "case_id": "mt5-market-watch-batch",
+      "platform": "MetaTrader 5",
+      "section": "D. 多品种、多周期与跨币种换算",
+      "feature": "市场报价全部品种一键批测（All Symbols Selected in Market Watch）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "OptimizeView.tsx 与 optimize-store.ts 仅针对当前单图表品种运行，无自选列表全品种一键批测",
+        "summary": "功能缺失：OptimizeView.tsx 与 optimize-store.ts 仅针对当前单图表品种运行，无自选列表全品种一键批测"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-market-watch-batch.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-market-watch-batch"
+    },
+    {
+      "case_id": "mt5-opt-fast-genetic",
+      "platform": "MetaTrader 5",
+      "section": "E. 参数优化引擎与寻优准则",
+      "feature": "快速遗传算法（Fast Genetic：超大规模自动切换、交叉变异早停与 *.gen 断点续算）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "仅实现穷举网格，无遗传算法搜索与世代级断点续算文件",
+        "summary": "功能缺失：仅实现穷举网格，无遗传算法搜索与世代级断点续算文件"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-opt-fast-genetic.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-opt-fast-genetic"
+    },
+    {
+      "case_id": "mt5-opt-criteria-builtin",
+      "platform": "MetaTrader 5",
+      "section": "E. 参数优化引擎与寻优准则",
+      "feature": "内置优化准则（Balance / Profit Factor / Expected Payoff / Drawdown min / Recovery Factor / Sharpe）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "待核对",
+        "ui": "未验",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "optimize-model.ts OBJECTIVES 仅实现 5 项（profit/sharpe/profitFactor/returnToDrawdown/drawdown），缺 Expected Payoff max 与 Recovery Factor max",
+        "summary": "功能缺失：optimize-model.ts OBJECTIVES 仅实现 5 项（profit/sharpe/profitFactor/returnToDrawdown/drawdown），缺 Expected Payoff max 与 Recovery Factor max"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-opt-criteria-builtin.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-opt-criteria-builtin"
+    },
+    {
+      "case_id": "mt5-opt-complex-criterion",
+      "platform": "MetaTrader 5",
+      "section": "E. 参数优化引擎与寻优准则",
+      "feature": "综合评分准则（Complex Criterion max：综合交易笔数/回撤/恢复因子/期望收益/夏普）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "未实现 MT5 多维度加权综合准则",
+        "summary": "功能缺失：未实现 MT5 多维度加权综合准则"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-opt-complex-criterion.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-opt-complex-criterion"
+    },
+    {
+      "case_id": "mt5-opt-custom-ontester",
+      "platform": "MetaTrader 5",
+      "section": "E. 参数优化引擎与寻优准则",
+      "feature": "自定义优化目标与优化帧事件（OnTester / OnTesterInit / OnTesterPass / OnTesterDeinit）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "策略脚本无法向优化器返回自定义标量目标值，也不支持流式接收每轮优化帧",
+        "summary": "功能缺失：策略脚本无法向优化器返回自定义标量目标值，也不支持流式接收每轮优化帧"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-opt-custom-ontester.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-opt-custom-ontester"
+    },
+    {
+      "case_id": "mt5-opt-cache-xml",
+      "platform": "MetaTrader 5",
+      "section": "E. 参数优化引擎与寻优准则",
+      "feature": "优化结果磁盘缓存复用（30 天缓存、切换准则免重算、XML 缓存导出与导入）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "use-sweep.ts 仅在内存保留最近 4 组（KEEP=4），无持久化优化缓存与 XML 导入/导出",
+        "summary": "功能缺失：use-sweep.ts 仅在内存保留最近 4 组（KEEP=4），无持久化优化缓存与 XML 导入/导出"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-opt-cache-xml.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-opt-cache-xml"
+    },
+    {
+      "case_id": "mt5-forward-split-modes",
+      "platform": "MetaTrader 5",
+      "section": "F. 前向测试与样本外防过拟合",
+      "feature": "前向期切分比例选项（No / 1/2 / 1/3 / 1/4 / Custom 自定义日期）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "待核对",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "packages/market/src/backtest-stats.ts 写死 IN_SAMPLE_SHARE=0.7（代码注释亦标明待定 MT5 1/2、1/3、1/4），不支持用户自选前向比例或日期",
+        "summary": "功能缺失：packages/market/src/backtest-stats.ts 写死 IN_SAMPLE_SHARE=0.7（代码注释亦标明待定 MT5 1/2、1/3、1/4），不支持用户自选前向比例或日期"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-forward-split-modes.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-forward-split-modes"
+    },
+    {
+      "case_id": "mt5-forward-top-passes",
+      "platform": "MetaTrader 5",
+      "section": "F. 前向测试与样本外防过拟合",
+      "feature": "前向自动筛选复测（完整遍历取前 10%、遗传取前 25%，保底 256 组独立跑前向并对照前后图）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "未验",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "未实现自动挑选前 10%/25%（≥256 组）独立重跑前向并生成 Forward Optimization Graph；仅在 ProofView.tsx 提供人工选新鲜时间段复核",
+        "summary": "功能缺失：未实现自动挑选前 10%/25%（≥256 组）独立重跑前向并生成 Forward Optimization Graph；仅在 ProofView.tsx 提供人工选新鲜时间段复核"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-forward-top-passes.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-forward-top-passes"
+    },
+    {
+      "case_id": "mt5-visual-mode-replay",
+      "platform": "MetaTrader 5",
+      "section": "G. 可视化回放与测试日志",
+      "feature": "可视化回放模式（Visual Mode：按速度动态播放 K 线、指标、买卖箭头与实时账户浮盈）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "回测完成后可在图表一次性叠加买卖箭头，但不支持带策略与自定义指标同步动态回放与暂停单步",
+        "summary": "功能缺失：回测完成后可在图表一次性叠加买卖箭头，但不支持带策略与自定义指标同步动态回放与暂停单步"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-visual-mode-replay.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-visual-mode-replay"
+    },
+    {
+      "case_id": "mt5-tester-journal",
+      "platform": "MetaTrader 5",
+      "section": "G. 可视化回放与测试日志",
+      "feature": "测试日志（Tester Journal：完整记录每条委托指令、成交、拒单错误与策略打印日志）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "回测面板有成交明细 TesterTrades.tsx，但缺少按时间顺序输出每条指令/拒单/脚本打印的测试日志视图",
+        "summary": "功能缺失：回测面板有成交明细 TesterTrades.tsx，但缺少按时间顺序输出每条指令/拒单/脚本打印的测试日志视图"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-tester-journal.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-tester-journal"
+    },
+    {
+      "case_id": "mt5-report-history-quality",
+      "platform": "MetaTrader 5",
+      "section": "H. 测试报告统计指标与图表",
+      "feature": "数据质量与元信息（History Quality %、Bars、Ticks、Symbols）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "报告未计算历史缺失率对应的 History Quality 百分比，也不统计模拟 Tick 数量",
+        "summary": "功能缺失：报告未计算历史缺失率对应的 History Quality 百分比，也不统计模拟 Tick 数量"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-report-history-quality.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-report-history-quality"
+    },
+    {
+      "case_id": "mt5-report-drawdown-6metrics",
+      "platform": "MetaTrader 5",
+      "section": "H. 测试报告统计指标与图表",
+      "feature": "6 项回撤指标（Balance/Equity × Absolute/Maximal/Relative 及出金分段重置）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "backtest-stats.ts 仅输出基于权益的 Maximal 与 Relative 两项，缺少 Balance 三项、相对初始本金的 Absolute 回撤以及出金重置逻辑",
+        "summary": "功能缺失：backtest-stats.ts 仅输出基于权益的 Maximal 与 Relative 两项，缺少 Balance 三项、相对初始本金的 Absolute 回撤以及出金重置逻辑"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-report-drawdown-6metrics.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-report-drawdown-6metrics"
+    },
+    {
+      "case_id": "mt5-report-recovery-sharpe",
+      "platform": "MetaTrader 5",
+      "section": "H. 测试报告统计指标与图表",
+      "feature": "Recovery Factor（恢复因子）与 Sharpe Ratio（MT5 口径无风险利率 Rf=0）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "待核对",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "backtest-stats.ts 未输出 Recovery Factor（净盈亏 / 最大回撤），且 Sharpe 默认 Rf=2% 并按日频计算",
+        "summary": "功能缺失：backtest-stats.ts 未输出 Recovery Factor（净盈亏 / 最大回撤），且 Sharpe 默认 Rf=2% 并按日频计算"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-report-recovery-sharpe.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-report-recovery-sharpe"
+    },
+    {
+      "case_id": "mt5-report-ahpr-ghpr",
+      "platform": "MetaTrader 5",
+      "section": "H. 测试报告统计指标与图表",
+      "feature": "AHPR（算术平均持仓收益率）与 GHPR（几何平均持仓收益率）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "packages/market/src/backtest-stats.ts 未实现 AHPR 与 GHPR",
+        "summary": "功能缺失：packages/market/src/backtest-stats.ts 未实现 AHPR 与 GHPR"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-report-ahpr-ghpr.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-report-ahpr-ghpr"
+    },
+    {
+      "case_id": "mt5-report-lr-zscore",
+      "platform": "MetaTrader 5",
+      "section": "H. 测试报告统计指标与图表",
+      "feature": "LR Correlation（净值线性回归相关性）、LR Standard Error 与 Z-Score（连盈连亏检验）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "未实现净值曲线线性回归相关性/标准误及交易序列 Z-Score 统计检验",
+        "summary": "功能缺失：未实现净值曲线线性回归相关性/标准误及交易序列 Z-Score 统计检验"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-report-lr-zscore.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-report-lr-zscore"
+    },
+    {
+      "case_id": "mt5-report-margin-holding-time",
+      "platform": "MetaTrader 5",
+      "section": "H. 测试报告统计指标与图表",
+      "feature": "最低保证金水平（Margin Level %）与持仓时长（Min / Max / Avg Holding Time）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "报告未统计全程最低 Margin Level % 与完全平仓持仓时长（最小/最大/平均）",
+        "summary": "功能缺失：报告未统计全程最低 Margin Level % 与完全平仓持仓时长（最小/最大/平均）"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-report-margin-holding-time.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-report-margin-holding-time"
+    },
+    {
+      "case_id": "mt5-report-long-short-consec",
+      "platform": "MetaTrader 5",
+      "section": "H. 测试报告统计指标与图表",
+      "feature": "多空拆分胜率（Long/Short Trades won %）与最大连盈/连亏（笔数与金额）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "ReportStats 仅含全量 wins/losses/largestWin/largestLoss，未按多空拆分胜率，也未统计最大连盈/连亏",
+        "summary": "功能缺失：ReportStats 仅含全量 wins/losses/largestWin/largestLoss，未按多空拆分胜率，也未统计最大连盈/连亏"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-report-long-short-consec.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-report-long-short-consec"
+    },
+    {
+      "case_id": "mt5-report-equity-deposit-load",
+      "platform": "MetaTrader 5",
+      "section": "H. 测试报告统计指标与图表",
+      "feature": "测试净值图（Balance 蓝线 + Equity 绿线 + 底部 Deposit Load 保证金负荷柱图）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "未验",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "仅有单条权益曲线与杠杆读数（LeverageText.tsx），缺少 Balance vs Equity 双线对照与底部 Margin/Equity 负荷柱状图",
+        "summary": "功能缺失：仅有单条权益曲线与杠杆读数（LeverageText.tsx），缺少 Balance vs Equity 双线对照与底部 Margin/Equity 负荷柱状图"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-report-equity-deposit-load.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-report-equity-deposit-load"
+    },
+    {
+      "case_id": "mt5-report-export-html-xlsx",
+      "platform": "MetaTrader 5",
+      "section": "H. 测试报告统计指标与图表",
+      "feature": "测试报告导出（HTML / Open XML Excel 完整图文报告）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "export-model.ts 仅支持四段纯文本 CSV 导出，不支持带图表与指标汇总的 HTML 或 Excel 报告导出",
+        "summary": "功能缺失：export-model.ts 仅支持四段纯文本 CSV 导出，不支持带图表与指标汇总的 HTML 或 Excel 报告导出"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-report-export-html-xlsx.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-report-export-html-xlsx"
+    },
+    {
+      "case_id": "mt5-agents-remote-cloud",
+      "platform": "MetaTrader 5",
+      "section": "I. 并发代理、云算力与速度基准",
+      "feature": "局域网远程代理（MetaTester）与分布式云算力网络（MQL5 Cloud Network）",
+      "failure_category": "引擎没写",
+      "status": {
+        "run": "红",
+        "acc": "红",
+        "ui": "红",
+        "fast": "未验"
+      },
+      "first_divergence": {
+        "bar_index": null,
+        "bar_time": null,
+        "bar_iso": null,
+        "field": "feature",
+        "expected": "支持该官方功能",
+        "actual": "仅支持单机运行，不支持局域网远程节点组网（*.mt5 导入）或云算力网络分布式派发",
+        "summary": "功能缺失：仅支持单机运行，不支持局域网远程节点组网（*.mt5 导入）或云算力网络分布式派发"
+      },
+      "snapshot_file": "docs/parity/backtest-failures/mt5-agents-remote-cloud.json",
+      "rerun_command": "pnpm scoreboard:backtest --case=mt5-agents-remote-cloud"
     }
   ]
 }

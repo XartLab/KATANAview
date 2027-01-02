@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "mt5-report-drawdown-6metrics",
+  "platform": "MetaTrader 5",
+  "section": "H. 测试报告统计指标与图表",
+  "feature": "6 项回撤指标（Balance/Equity × Absolute/Maximal/Relative 及出金分段重置）",
+  "doc_url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing_report",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "backtest-stats.ts 仅输出基于权益的 Maximal 与 Relative 两项，缺少 Balance 三项、相对初始本金的 Absolute 回撤以及出金重置逻辑",
+    "acc": "TradingView 套件已实测 pine.wasm 仅按收盘价算回撤，漏算盘中回撤",
+    "ui": "报告页无 6 项回撤细分展示",
+    "fast": "速度统一见 I 节基准与本机原生多线程实测"
+  },
+  "rerun_command": "pnpm scoreboard:backtest --case=mt5-report-drawdown-6metrics",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-report-drawdown-6metrics",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "backtest-stats.ts 仅输出基于权益的 Maximal 与 Relative 两项，缺少 Balance 三项、相对初始本金的 Absolute 回撤以及出金重置逻辑",
+    "summary": "功能缺失：backtest-stats.ts 仅输出基于权益的 Maximal 与 Relative 两项，缺少 Balance 三项、相对初始本金的 Absolute 回撤以及出金重置逻辑"
+  }
+}
