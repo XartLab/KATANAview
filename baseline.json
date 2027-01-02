@@ -32,47 +32,14 @@
    "analysis:cn-concept-map",
    "analysis:cn-sector-map"
   ],
-  "bad-value|GaugeView.kc-an-badge": [
-   "analysis:cn-regime-ladder"
-  ],
-  "bad-value|StaleNote.kc-stale-note-text": [
-   "limitUpOrders"
-  ],
-  "bad-value|TextView.kc-an-text": [
-   "analysis:cn-market-regime"
-  ],
-  "bare-empty|MarketHeadView.kc-mh-value": [
-   "analysis:cn-market-strip"
-  ],
-  "console-error|TypeError: Cannot read properties of undefined (reading 'open')\n    at LimitUpContent (#\n    at renderWithHooks (# #": [
-   "limitUpOrders"
-  ],
-  "half-empty|FormulaScreenView.kc-fs-pill": [
-   "analysis:cn-formula-screen"
-  ],
-  "half-empty|HeadlineView.kc-an-headline-value": [
-   "analysis:cn-dragon-tiger-seat-view",
-   "analysis:cn-ladder-groups",
-   "analysis:cn-limit-ladder"
-  ],
   "keyboard-no-focus-indicator|WhiteboardCanvas.kc-whiteboard": [
    "whiteboard"
-  ],
-  "keyboard-order|BoardQuadrantView.kc-bq-name": [
-   "analysis:cn-board-quadrant"
-  ],
-  "keyboard-order|NextSealView.kc-ns-grip": [
-   "analysis:cn-next-seal"
-  ],
-  "keyboard-order|Switch.": [
-   "analysis:cn-auction"
   ],
   "layout-shift|ChartBody.": [
    "chart"
   ],
   "layout-shift|DataTable.": [
-   "analysis:cn-dragon-tiger-top",
-   "analysis:cn-regime-phases"
+   "analysis:cn-dragon-tiger-top"
   ],
   "layout-shift|PanelState.": [
    "accounts",
@@ -89,9 +56,6 @@
    "smartTape",
    "symbolDetails"
   ],
-  "layout-shift|PlotCanvas.": [
-   "analysis:return-histogram"
-  ],
   "layout-shift|ReadoutCard.": [
    "analysis:cn-dragon-tiger"
   ],
@@ -99,21 +63,11 @@
    "analysis:cn-dragon-tiger-seat-view"
   ],
   "layout-shift|SparklineView.": [
-   "analysis",
-   "analysis:returns-volatility"
-  ],
-  "overlap|AuctionDeskView.kc-an-grid": [
-   "analysis:cn-auction"
-  ],
-  "theme-contrast|HeatmapCell.": [
-   "analysis:cn-concept-map"
+   "analysis"
   ],
   "wordy|DataTable.kc-an-grid": [
    "analysis:cn-announcements",
    "analysis:cn-dragon-tiger-traders"
-  ],
-  "wordy|DataTable.kc-an-table-reason": [
-   "analysis:cn-theme-pool"
   ],
   "wordy|FeedView.kc-an-feed-detail": [
    "analysis:cn-news"

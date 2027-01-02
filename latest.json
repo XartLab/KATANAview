@@ -15,21 +15,15 @@
   "layout-shift|DataTable.": [
    "analysis:cn-dragon-tiger",
    "analysis:cn-dragon-tiger-seat-view",
-   "analysis:cn-dragon-tiger-top",
-   "analysis:cn-regime-phases"
-  ],
-  "half-empty|HeadlineView.kc-an-headline-value": [
-   "analysis:cn-dragon-tiger-seat-view",
-   "analysis:cn-ladder-groups",
-   "analysis:cn-limit-ladder"
+   "analysis:cn-dragon-tiger-top"
   ],
   "axe:color-contrast|HeatmapCell.": [
    "analysis:cn-concept-map",
    "analysis:cn-sector-map"
   ],
-  "layout-shift|ReadoutCard.": [
-   "analysis",
-   "analysis:returns-volatility"
+  "keyboard-no-focus-indicator|NumberInput.kc-an-field": [
+   "analysis:cn-mainline",
+   "analysis:position-calculator"
   ],
   "wordy|DataTable.kc-an-grid": [
    "analysis:cn-announcements",
@@ -47,62 +41,32 @@
   "axe:button-name|WhiteboardCanvas.kc-whiteboard": [
    "whiteboard"
   ],
-  "bad-value|GaugeView.kc-an-badge": [
-   "analysis:cn-regime-ladder"
-  ],
-  "bad-value|StaleNote.kc-stale-note-text": [
-   "limitUpOrders"
-  ],
-  "bad-value|TextView.kc-an-text": [
-   "analysis:cn-market-regime"
-  ],
-  "bare-empty|MarketHeadView.kc-mh-value": [
-   "analysis:cn-market-strip"
-  ],
-  "console-error|TypeError: Cannot read properties of undefined (reading 'open')\n    at LimitUpContent (#\n    at renderWithHooks (# #": [
-   "limitUpOrders"
-  ],
-  "half-empty|FormulaScreenView.kc-fs-pill": [
-   "analysis:cn-formula-screen"
+  "cut-text|Button.kc-today-actions": [
+   "today"
   ],
   "keyboard-no-focus-indicator|WhiteboardCanvas.kc-whiteboard": [
    "whiteboard"
   ],
-  "keyboard-order|BoardQuadrantView.kc-bq-name": [
-   "analysis:cn-board-quadrant"
-  ],
-  "keyboard-order|NextSealView.kc-ns-grip": [
-   "analysis:cn-next-seal"
-  ],
-  "keyboard-order|Switch.": [
-   "analysis:cn-auction"
-  ],
   "layout-shift|BookSide.": [
    "orderBook"
   ],
-  "layout-shift|ChartBody.": [
-   "chart"
-  ],
-  "layout-shift|KeyLevelsSection.": [
+  "layout-shift|Details.": [
    "symbolDetails"
+  ],
+  "layout-shift|LegendValues.": [
+   "chart"
   ],
   "layout-shift|PaintSurface.": [
    "smartTape"
   ],
-  "layout-shift|PlotCanvas.": [
-   "analysis:return-histogram"
+  "layout-shift|ReadoutCard.": [
+   "analysis"
   ],
-  "overlap|AuctionDeskView.kc-an-grid": [
-   "analysis:cn-auction"
+  "slow-stuck-loading|InboxBody.kc-inbox": [
+   "inbox"
   ],
-  "stuck-loading|LoadingState.kc-an-slot": [
-   "analysis:session-stats"
-  ],
-  "theme-contrast|HeatmapCell.": [
-   "analysis:cn-concept-map"
-  ],
-  "wordy|DataTable.kc-an-table-reason": [
-   "analysis:cn-theme-pool"
+  "stuck-loading|InboxBody.kc-inbox": [
+   "inbox"
   ],
   "wordy|FeedView.kc-an-feed-detail": [
    "analysis:cn-news"
@@ -148,6 +112,7 @@
    "analysis:cn-concept-map",
    "analysis:cn-daily-digest",
    "analysis:cn-day-ladder",
+   "analysis:cn-day-trails",
    "analysis:cn-desk-pulse",
    "analysis:cn-dive-changes",
    "analysis:cn-dragon-tiger",
@@ -311,6 +276,7 @@
    "analysis:cn-concept-map",
    "analysis:cn-daily-digest",
    "analysis:cn-day-ladder",
+   "analysis:cn-day-trails",
    "analysis:cn-desk-pulse",
    "analysis:cn-dive-changes",
    "analysis:cn-dragon-tiger",
@@ -474,6 +440,7 @@
    "analysis:cn-concept-map",
    "analysis:cn-daily-digest",
    "analysis:cn-day-ladder",
+   "analysis:cn-day-trails",
    "analysis:cn-desk-pulse",
    "analysis:cn-dive-changes",
    "analysis:cn-dragon-tiger",
@@ -637,6 +604,7 @@
    "analysis:cn-concept-map",
    "analysis:cn-daily-digest",
    "analysis:cn-day-ladder",
+   "analysis:cn-day-trails",
    "analysis:cn-desk-pulse",
    "analysis:cn-dive-changes",
    "analysis:cn-dragon-tiger",
@@ -800,6 +768,7 @@
    "analysis:cn-concept-map",
    "analysis:cn-daily-digest",
    "analysis:cn-day-ladder",
+   "analysis:cn-day-trails",
    "analysis:cn-desk-pulse",
    "analysis:cn-dive-changes",
    "analysis:cn-dragon-tiger",
@@ -963,6 +932,7 @@
    "analysis:cn-concept-map",
    "analysis:cn-daily-digest",
    "analysis:cn-day-ladder",
+   "analysis:cn-day-trails",
    "analysis:cn-desk-pulse",
    "analysis:cn-dive-changes",
    "analysis:cn-dragon-tiger",
@@ -1126,6 +1096,7 @@
    "analysis:cn-concept-map",
    "analysis:cn-daily-digest",
    "analysis:cn-day-ladder",
+   "analysis:cn-day-trails",
    "analysis:cn-desk-pulse",
    "analysis:cn-dive-changes",
    "analysis:cn-dragon-tiger",
@@ -1289,6 +1260,7 @@
    "analysis:cn-concept-map",
    "analysis:cn-daily-digest",
    "analysis:cn-day-ladder",
+   "analysis:cn-day-trails",
    "analysis:cn-desk-pulse",
    "analysis:cn-dive-changes",
    "analysis:cn-dragon-tiger",
@@ -1452,6 +1424,7 @@
    "analysis:cn-concept-map",
    "analysis:cn-daily-digest",
    "analysis:cn-day-ladder",
+   "analysis:cn-day-trails",
    "analysis:cn-desk-pulse",
    "analysis:cn-dive-changes",
    "analysis:cn-dragon-tiger",
@@ -1615,6 +1588,7 @@
    "analysis:cn-concept-map",
    "analysis:cn-daily-digest",
    "analysis:cn-day-ladder",
+   "analysis:cn-day-trails",
    "analysis:cn-desk-pulse",
    "analysis:cn-dive-changes",
    "analysis:cn-dragon-tiger",
@@ -1778,6 +1752,7 @@
    "analysis:cn-concept-map",
    "analysis:cn-daily-digest",
    "analysis:cn-day-ladder",
+   "analysis:cn-day-trails",
    "analysis:cn-desk-pulse",
    "analysis:cn-dive-changes",
    "analysis:cn-dragon-tiger",
@@ -1941,6 +1916,7 @@
    "analysis:cn-concept-map",
    "analysis:cn-daily-digest",
    "analysis:cn-day-ladder",
+   "analysis:cn-day-trails",
    "analysis:cn-desk-pulse",
    "analysis:cn-dive-changes",
    "analysis:cn-dragon-tiger",
