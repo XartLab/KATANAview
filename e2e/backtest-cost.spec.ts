@@ -178,3 +178,62 @@ test('backtest-cost', async ({ page, rig: _rig }) => {
   await expect(basis).toHaveText('已重算', { timeout: 60_000 })
   await expect(net).toHaveText(free!)
 })
+
+const PINE_COST_SCRIPT = `//@version=6
+strategy("均线回本样例", overlay = true, initial_capital = 10000, default_qty_type = strategy.fixed, default_qty_value = 1)
+fast = ta.sma(close, 3)
+slow = ta.sma(close, 9)
+if ta.crossover(fast, slow) or bar_index % 40 == 3
+    strategy.entry("L", strategy.long)
+if ta.crossunder(fast, slow) or bar_index % 40 == 12
+    strategy.close("L")`
+
+test('backtest-cost-pine', async ({ page, rig: _rig }) => {
+  test.setTimeout(150_000)
+  await page.setViewportSize({ width: 1440, height: 1300 })
+  await openApp(page)
+  await newFromTemplate(page, '量化研究')
+  await toOneMinute(page)
+  const report = page.getByRole('region', { name: /^图表脚本回测/ })
+  await report.getByRole('button', { name: /回测时间序列动量|并回测/ }).click()
+  await report.getByRole('button', { name: '概览', exact: true }).click({ timeout: 60_000 })
+  await expect(report.locator('[data-metric="finalEquity"]')).toBeVisible({ timeout: 60_000 })
+
+  const editor = page.getByRole('textbox', { name: 'Pine 脚本' })
+  await editor.fill(PINE_COST_SCRIPT)
+  await page
+    .getByRole('toolbar', { name: '脚本编辑器' })
+    .getByRole('button', { name: /^(加到|更新)图表$/ })
+    .click()
+  const active = report.locator('.kc-tester-tabs').getByRole('button', { pressed: true })
+  await expect(active).toContainText('均线回本样例', { timeout: 60_000 })
+
+  const lever = report.getByRole('region', { name: '成本拨杆' })
+  const net = lever.locator('[data-cost="net"]')
+  const basis = lever.locator('[data-cost="basis"]')
+  await report.getByRole('button', { name: '概览', exact: true }).click({ timeout: 60_000 })
+  await expect(basis).toHaveText('已重算', { timeout: 60_000 })
+  await expect(lever.locator('[data-cost="current"]')).toHaveText('现在 5.0bp')
+  await expect(lever.locator('[data-cost="answer"]')).toContainText(/回不了本|开始亏|就亏/, { timeout: 30_000 })
+
+  const fee = lever.getByRole('slider', { name: '每边手续费（bp）' })
+  const beforeNet = await net.textContent()
+  await fee.scrollIntoViewIfNeeded()
+  const handle = (await fee.boundingBox())!
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(handle.x + 90, handle.y + handle.height / 2, { steps: 6 })
+  await expect(basis).toHaveText('估算')
+  await expect(net).not.toHaveText(beforeNet!)
+  await page.mouse.up()
+  await expect(basis).toHaveText('已重算', { timeout: 30_000 })
+
+  await fee.press('Home')
+  await expect(fee).toHaveAttribute('aria-valuenow', '0')
+  await expect(lever.locator('[data-cost="current"]')).toHaveText('现在 0.0bp')
+  await expect(basis).toHaveText('已重算', { timeout: 30_000 })
+
+  await lever.getByRole('button', { name: '还原' }).click()
+  await expect(lever.locator('[data-cost="current"]')).toHaveText('现在 5.0bp')
+  await expect(basis).toHaveText('已重算', { timeout: 30_000 })
+})
