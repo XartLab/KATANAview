@@ -107,7 +107,8 @@ async function findPineBreakEven(
       runPine({
         ...script,
         source,
-        bars: packed,
+        // runPine 把这块缓冲区交给 Worker，交出去就空了；每次重跑都给一份新的。
+        bars: packed.slice(),
         intervalMs,
         ticker: '',
         logs: false,

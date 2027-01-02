@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readFileSync } from 'node:fs'
 import { loadPine, type PineBar, type PineEngine, type PineStrategy } from '@katanaview/pine-wasm'
-import { beforeAll, describe, expect, it } from 'vite-plus/test'
-import { findPineBreakEvenCore } from './break-even'
+import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
+import { findPineBreakEvenCore, pineBreakEven } from './break-even'
+import { runPine } from './client'
 import { withPineCosts } from './costs'
+
+vi.mock('./client', () => ({ runPine: vi.fn() }))
 
 const DAY = 86_400_000
 const START = Date.UTC(2026, 0, 1)
@@ -156,5 +159,24 @@ if bar_index == 5
     expect(found!.commission! * 100).toBeGreaterThan(20)
     const verify = runAt(found!.commission!)!
     expect(verify.equity.at(-1)! - verify.initial_capital).toBeCloseTo(0, 3)
+  })
+})
+
+describe('pineBreakEven.find', () => {
+  it('每次重跑交给 Worker 的是一块还没被交出去的行情缓冲区', async () => {
+    let runs = 0
+    vi.mocked(runPine).mockImplementation(async (request) => {
+      // 跟真的 runPine 一样把缓冲区转交出去；同一块交第二次会抛 DataCloneError。
+      structuredClone(request.bars, { transfer: [request.bars.buffer] })
+      const net = runs++ === 0 ? 100 : 0
+      return {
+        ok: true,
+        result: { ok: true, strategy: synthetic(10_000, net, [{ quantity: 1, entryPrice: 100, exitPrice: 200 }]) },
+      } as never
+    })
+    const bars = [{ time: START, open: 1, high: 1, low: 1, close: 1, volume: 1 }]
+    const found = await pineBreakEven.find({ source: 'strategy("x")', intervalMs: DAY } as never, bars)
+    expect(runs).toBeGreaterThan(1)
+    expect(found).not.toBeNull()
   })
 })
