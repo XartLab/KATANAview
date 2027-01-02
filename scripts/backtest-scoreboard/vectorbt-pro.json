@@ -24,13 +24,13 @@
           "kind": "plot_last",
           "title": "ct",
           "expected": 2,
-          "tol": 1e-06
+          "tol": 1e-6
         },
         {
           "kind": "plot_last",
           "title": "np",
           "expected": 15,
-          "tol": 1e-06
+          "tol": 1e-6
         }
       ],
       "hand_calc": "第 0 根开多于第 1 根开盘 100 成交；第 1 根反手空于第 2 根开盘 110 平多（+10）并开空；第 2 根平空于第 3 根开盘 105 成交（+5），共 2 笔、净利 15。",
@@ -182,19 +182,19 @@
           "kind": "plot_last",
           "title": "ct",
           "expected": 1,
-          "tol": 1e-06
+          "tol": 1e-6
         },
         {
           "kind": "plot_last",
           "title": "np",
           "expected": 20,
-          "tol": 1e-06
+          "tol": 1e-6
         },
         {
           "kind": "plot_last",
           "title": "eq",
           "expected": 1020,
-          "tol": 1e-06
+          "tol": 1e-6
         }
       ],
       "hand_calc": "固定 2 股于第 1 根开盘 100 买、第 2 根开盘 110 卖，净利 2*(110-100)=20，期末权益 1020。",
@@ -228,19 +228,19 @@
           "kind": "plot_last",
           "title": "ct",
           "expected": 2,
-          "tol": 1e-06
+          "tol": 1e-6
         },
         {
           "kind": "plot_last",
           "title": "np",
           "expected": 155,
-          "tol": 1e-06
+          "tol": 1e-6
         },
         {
           "kind": "plot_last",
           "title": "eq",
           "expected": 1155,
-          "tol": 1e-06
+          "tol": 1e-6
         }
       ],
       "hand_calc": "初始权益 1000：第 1 笔用 50%=500 在 100 买 5 股、120 平仓赚 +100（权益升至 1100）；第 2 笔用 50%=550 在 100 买 5.5 股、110 平仓赚 +55，累计净利 155、权益 1155。",
@@ -368,14 +368,14 @@
           "kind": "plot_last",
           "title": "np",
           "expected": 77.9,
-          "tol": 1e-06
+          "tol": 1e-6
         },
         {
           "kind": "trade_field",
           "index": 0,
           "field": "commission",
           "expected": 2.1,
-          "tol": 1e-06
+          "tol": 1e-6
         }
       ],
       "hand_calc": "tick=0.5、slippage=2（逆向 1.0）：买入 10 股成交 101（名义 1010，0.1% 费 1.01），卖出 10 股成交 109（名义 1090，0.1% 费 1.09）；毛利 10*(109-101)=80，总费 2.10，净利 77.90。",
@@ -528,13 +528,13 @@
           "kind": "plot_last",
           "title": "ct",
           "expected": 1,
-          "tol": 1e-06
+          "tol": 1e-6
         },
         {
           "kind": "plot_last",
           "title": "np",
           "expected": 10,
-          "tol": 1e-06
+          "tol": 1e-6
         }
       ],
       "hand_calc": "第 1 根开盘 100 买 1 股，挂 SL=95 / TP=110；第 2 根高低 [98,108] 未触发；第 3 根高 112 触达 TP=110 平仓，净利 +10 并撤消 SL。",
@@ -567,13 +567,13 @@
           "kind": "plot_last",
           "title": "ct",
           "expected": 1,
-          "tol": 1e-06
+          "tol": 1e-6
         },
         {
           "kind": "plot_last",
           "title": "np",
           "expected": -5,
-          "tol": 1e-06
+          "tol": 1e-6
         }
       ],
       "divergence_bar": 2,
@@ -620,13 +620,13 @@
           "kind": "plot_last",
           "title": "ct",
           "expected": 1,
-          "tol": 1e-06
+          "tol": 1e-6
         },
         {
           "kind": "plot_last",
           "title": "np",
           "expected": -10,
-          "tol": 1e-06
+          "tol": 1e-6
         }
       ],
       "hand_calc": "第 1 根开盘 100 买 1 股、SL=95；第 2 根直接跳空低开 90（<95），按 VBT stop_exit_price='stop' 规则于开盘 90 成交，净利 -10。",
@@ -659,13 +659,13 @@
           "kind": "plot_last",
           "title": "ct",
           "expected": 1,
-          "tol": 1e-06
+          "tol": 1e-6
         },
         {
           "kind": "plot_last",
           "title": "np",
           "expected": 7,
-          "tol": 1e-06
+          "tol": 1e-6
         }
       ],
       "divergence_bar": 2,
