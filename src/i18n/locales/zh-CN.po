@@ -18838,6 +18838,15 @@ msgstr "按题材分组"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-focus-today.reference"
+msgstr "按题材查看全部涨停股的日 K，是「盘前盘中盘后」盘前页的主格"
+
+#: src/analysis/ashare-tools.ts
+msgid "按题材查看涨停家数、原因、成交额和全部涨停股的日 K。点题材联动看板，点个股查看详情。"
+msgstr "按题材查看涨停家数、原因、成交额和全部涨停股的日 K。点题材联动看板，点个股查看详情。"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-mainline.reference"
 msgstr "按题材聚合涨停梯队，再按主线分给它们排个名"
 
@@ -25467,15 +25476,6 @@ msgstr "涨停价"
 #: src/analysis/adapters/ThemeLanesView.tsx
 msgid "涨停最多"
 msgstr "涨停最多"
-
-#: src/analysis/ashare-tools.ts
-msgid "涨停最多的题材一块一个：涨停几只、为什么、成交多少，下面是连板最高的两只票的日 K；点题材整屏联动，点票联动品种"
-msgstr "涨停最多的题材一块一个：涨停几只、为什么、成交多少，下面是连板最高的两只票的日 K；点题材整屏联动，点票联动品种"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-focus-today.reference"
-msgstr "涨停最多的题材和领头两只票的日 K，是「盘前盘中盘后」盘前页的主格"
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "涨停减跌停"
@@ -35030,8 +35030,8 @@ msgid "题材成分"
 msgstr "题材成分"
 
 #: src/analysis/desk-tools.ts
-msgid "题材按那天涨停的只数排；每个题材放连板最高的两只，一样高取封得早的。没开盘时那天是上一个交易日。小字是龙头的涨停原因，横条是这个题材涨停的票一共成交多少。"
-msgstr "题材按那天涨停的只数排；每个题材放连板最高的两只，一样高取封得早的。没开盘时那天是上一个交易日。小字是龙头的涨停原因，横条是这个题材涨停的票一共成交多少。"
+msgid "题材按涨停家数排序，个股按连板高度、首次封板时间排序。盘前显示上一交易日。小字是龙头的涨停原因，横条表示题材内涨停股的成交额合计。"
+msgstr "题材按涨停家数排序，个股按连板高度、首次封板时间排序。盘前显示上一交易日。小字是龙头的涨停原因，横条表示题材内涨停股的成交额合计。"
 
 #: src/analysis/adapters/LimitDeskView.tsx
 msgid "题材排序"
