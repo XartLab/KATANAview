@@ -49,7 +49,12 @@ describe('订阅数与最近数据', () => {
     const a = link.open('quotes.subscribe', { source: 'sim', symbols: ['X'] } as never, noop)
     link.open('trades.subscribe', { source: 'sim', symbol: 'X' } as never, noop)
     link.open('quotes.subscribe', { source: 'binance', symbols: ['X'] } as never, noop)
-    expect(traffic.snapshot().get('sim')).toEqual({ source: 'sim', subscriptions: 2, lastDataAt: null, since: 1_000 })
+    expect(traffic.snapshot().get('sim')).toMatchObject({
+      source: 'sim',
+      subscriptions: 2,
+      lastDataAt: null,
+      since: 1_000,
+    })
     time.set(5_000)
     net.handlers[0].data({})
     expect(traffic.snapshot().get('sim')).toMatchObject({ subscriptions: 2, lastDataAt: 5_000, since: 1_000 })
@@ -120,7 +125,12 @@ describe('Worker 的报告', () => {
     traffic.track(net.link).open('quotes.subscribe', { source: 'sim' } as never, noop)
     net.handlers[0].data({})
     traffic.absorb('paint', [{ source: 'sim', subscriptions: 2, lastDataAt: 9_000, since: 500 }])
-    expect(traffic.snapshot().get('sim')).toEqual({ source: 'sim', subscriptions: 3, lastDataAt: 9_000, since: 500 })
+    expect(traffic.snapshot().get('sim')).toMatchObject({
+      source: 'sim',
+      subscriptions: 3,
+      lastDataAt: 9_000,
+      since: 500,
+    })
     traffic.absorb('paint', [])
     expect(traffic.snapshot().get('sim')).toMatchObject({ subscriptions: 1, lastDataAt: 1_000 })
   })
@@ -150,5 +160,60 @@ describe('Worker 的报告', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('按品种追踪到达节奏', () => {
+  it('热门品种（每秒一帧）攒够 12 条后阈值收紧到 5 秒；冷门品种（每 60 秒一帧）放宽到 180 秒', () => {
+    const time = clock()
+    const traffic = createFeedTraffic(time.now)
+    const net = fakeLink()
+    const link = traffic.track(net.link)
+    link.open('trades.subscribe', { source: 'binance', symbol: 'BTCUSDT.BINANCE' } as never, noop)
+    link.open('trades.subscribe', { source: 'binance', symbol: 'KSMUSD.BINANCE' } as never, noop)
+    for (let i = 1; i <= 15; i++) {
+      time.set(1_000 + i * 1_000)
+      net.handlers[0].data({})
+    }
+    for (let i = 1; i <= 15; i++) {
+      time.set(1_000 + i * 60_000)
+      net.handlers[1].data({})
+    }
+    const streams = traffic.snapshot().get('binance')?.streams ?? []
+    const btc = streams.find((s) => s.symbol === 'BTCUSDT.BINANCE')
+    const ksm = streams.find((s) => s.symbol === 'KSMUSD.BINANCE')
+    expect(btc).toMatchObject({ staleMs: 5_000, sparse: false })
+    expect(ksm).toMatchObject({ staleMs: 180_000, sparse: false })
+  })
+
+  it('跨线程合并同一路流时保留样本更多、阈值更准的一份', () => {
+    const time = clock()
+    const traffic = createFeedTraffic(time.now)
+    const net = fakeLink()
+    traffic.track(net.link).open('bars.subscribe', { source: 'sim', symbol: 'SIM1.SIM' } as never, noop)
+    traffic.absorb('paint', [
+      {
+        source: 'sim',
+        subscriptions: 1,
+        lastDataAt: 20_000,
+        since: 1_000,
+        streams: [
+          {
+            key: 'bars.subscribe:SIM1.SIM',
+            symbol: 'SIM1.SIM',
+            lastDataAt: 20_000,
+            since: 1_000,
+            staleMs: 5_000,
+            samples: 20,
+            sparse: false,
+          },
+        ],
+      },
+    ])
+    const merged = traffic
+      .snapshot()
+      .get('sim')
+      ?.streams?.find((s) => s.key === 'bars.subscribe:SIM1.SIM')
+    expect(merged).toMatchObject({ staleMs: 5_000, samples: 20, lastDataAt: 20_000 })
   })
 })
