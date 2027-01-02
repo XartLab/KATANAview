@@ -266,8 +266,8 @@ const PINE_MA_HEADER = [
   'strategy("均线交叉 Pine"',
   'overlay = true',
   'initial_capital = 10000',
-  'default_qty_type = strategy.fixed',
-  'default_qty_value = 1',
+  'default_qty_type = strategy.percent_of_equity',
+  'default_qty_value = 100',
   'commission_type = strategy.commission.percent',
   'commission_value = 0)',
 ].join(', ')
@@ -276,8 +276,8 @@ const PINE_MA_CROSS = `//@version=6
 ${PINE_MA_HEADER}
 fast = input.int(9, "Fast length", minval = 1, maxval = 500)
 slow = input.int(21, "Slow length", minval = 1, maxval = 500)
-f = ta.sma(close, fast)
-s = ta.sma(close, slow)
+f = ta.ema(close, fast)
+s = ta.ema(close, slow)
 if ta.crossover(f, s)
     strategy.entry("L", strategy.long)
 if ta.crossunder(f, s)
