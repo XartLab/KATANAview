@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "mt5-acct-hedging",
+  "platform": "MetaTrader 5",
+  "section": "C. 账户体系、交易条件与保证金风控",
+  "feature": "对冲持仓模式（Hedging：同品种同时持有多空独立仓位与 Hedged Margin）",
+  "doc_url": "https://www.metatrader5.com/en/terminal/help/trading/general_concept",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "回测引擎仅支持单方向持仓（反向开仓自动冲销），不支持同品种多空独立锁仓与对冲保证金",
+    "acc": "未实现 Hedging 账户模式",
+    "ui": "界面无 Netting / Hedging 切换",
+    "fast": "速度统一见 I 节基准与本机原生多线程实测"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-acct-hedging",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-acct-hedging",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "回测引擎仅支持单方向持仓（反向开仓自动冲销），不支持同品种多空独立锁仓与对冲保证金",
+    "summary": "功能缺失：回测引擎仅支持单方向持仓（反向开仓自动冲销），不支持同品种多空独立锁仓与对冲保证金"
+  }
+}

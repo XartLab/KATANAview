@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "mt5-opt-custom-ontester",
+  "platform": "MetaTrader 5",
+  "section": "E. 参数优化引擎与寻优准则",
+  "feature": "自定义优化目标与优化帧事件（OnTester / OnTesterInit / OnTesterPass / OnTesterDeinit）",
+  "doc_url": "https://www.mql5.com/en/docs/runtime/event_fire",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "策略脚本无法向优化器返回自定义标量目标值，也不支持流式接收每轮优化帧",
+    "acc": "未实现自定义目标函数回调",
+    "ui": "优化面板无 Custom max 目标",
+    "fast": "速度统一见 I 节基准与本机原生多线程实测"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-opt-custom-ontester",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-opt-custom-ontester",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "策略脚本无法向优化器返回自定义标量目标值，也不支持流式接收每轮优化帧",
+    "summary": "功能缺失：策略脚本无法向优化器返回自定义标量目标值，也不支持流式接收每轮优化帧"
+  }
+}
