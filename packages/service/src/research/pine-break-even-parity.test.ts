@@ -245,8 +245,12 @@ if bar_index == 5
     expect(legacyBe.fixed).toBe(false)
     expect(pineBe.net).toBeCloseTo(legacyBe.net, 6)
     expect(pineBe.commission! * 100).toBeGreaterThan(20)
-    // 两者均在 ~24.8–25.0 bp 区间，差异来源于 strategy-sim.ts 除以 (1 + r) 而 broker.rs 直接 equity/price。
-    expect(Math.abs(pineBe.commission! - legacyBe.commission!)).toBeLessThan(0.01)
+    // 旧引擎按 equity / (price * (1 + r)) 缩减买入手数（24.88 bp），Pine 按 equity / price 全额开仓（22.15 bp），差约 2.73 bp。
+    expect(pineBe.commission!).toBeGreaterThan(0.22)
+    expect(pineBe.commission!).toBeLessThan(0.225)
+    expect(legacyBe.commission!).toBeGreaterThan(0.245)
+    expect(legacyBe.commission!).toBeLessThan(0.252)
+    expect(Math.abs(pineBe.commission! - legacyBe.commission!)).toBeLessThan(0.03)
     const verify = runPineAt(pineBe.commission!)
     expect(pineLastEquity(verify) - verify.initial_capital).toBeCloseTo(0, 3)
   })

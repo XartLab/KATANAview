@@ -75,7 +75,8 @@ describe('Pine 回本费率算法（findPineBreakEvenCore）', () => {
       const fee = (200.05 * rate) / 100
       return synthetic(1_000_000, 0.05 - fee, [{ quantity: 1, entryPrice: 100, exitPrice: 100.05 }])
     })
-    expect(found).toMatchObject({ exact: true, fixed: true, net: 0.05 })
+    expect(found).toMatchObject({ exact: true, fixed: true })
+    expect(found!.net).toBeCloseTo(0.05, 8)
     expect(found!.commission! * 100).toBeCloseTo(2.4994, 3)
   })
 
