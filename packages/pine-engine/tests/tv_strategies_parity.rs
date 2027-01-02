@@ -130,6 +130,8 @@ fn assert_exact_f64(label: &str, a: f64, b: f64) {
 }
 
 fn assert_results_identical(tag: &str, flat: &BacktestResult, up: &BacktestResult) {
+    assert_eq!(flat.error, None, "{tag}: flat unexpected error: {:?}", flat.error);
+    assert_eq!(up.error, None, "{tag}: upstream unexpected error: {:?}", up.error);
     assert_eq!(flat.closed_trades_count, up.closed_trades_count, "{tag} closed_trades_count");
     assert_eq!(flat.open_trades_count, up.open_trades_count, "{tag} open_trades_count");
     assert_eq!(flat.win_trades, up.win_trades, "{tag} win_trades");
@@ -400,4 +402,122 @@ if close < avg
         ExecutionPath::UpstreamCpuFallback(FallbackReason::NotStrategy),
     );
     assert_results_identical("loop_fallback", &res, &up);
+}
+
+
+/// 回归测试（Codex P2）：`nz(source, replacement)` 必须保留上游延迟求值语义，
+/// 当 `source` 非 `na` 时不得求值带状态的 `replacement`（如 `ta.cum(1.0)`）。
+#[test]
+fn nz_replacement_is_lazily_evaluated_matching_upstream() {
+    let script = r#"
+//@version=6
+strategy("Lazy Nz Parity", overlay=true, initial_capital=100000)
+x = nz(bar_index % 2 == 0 ? 1.0 : na, ta.cum(1.0))
+if bar_index % 4 == 1
+    strategy.entry("L", strategy.long, qty=x)
+if bar_index % 4 == 3
+    strategy.close("L")
+"#;
+    let bars = generate_multiregime_bars(120);
+    let eng = BacktestEngine::compile(script).expect("compile lazy nz strategy");
+    assert_eq!(
+        eng.fallback_reason(),
+        None,
+        "lazy nz strategy should stay on Flat IR"
+    );
+    let flat = eng.run_single(&bars, None, &[], true, true);
+    assert_eq!(flat.execution_path, ExecutionPath::FlatIrCpu);
+    let up = run_upstream_reference(
+        &eng.compiled,
+        &bars,
+        None,
+        &[],
+        true,
+        true,
+        ExecutionPath::FlatIrCpu,
+    );
+    assert!(
+        flat.closed_trades_count > 5,
+        "expected trades to exercise lazy nz qty"
+    );
+    assert_results_identical("lazy_nz_ta_cum", &flat, &up);
+}
+
+/// 回归测试（Codex P1）：上游回退路径遇到运行时错误或超时必须显式传播失败，
+/// 不得把半截历史成交/权益当作完整 `BacktestResult` 混入参数比较。
+#[test]
+fn fallback_runtime_error_and_timeout_propagate_explicit_failure() {
+    let err_script = r#"
+//@version=6
+strategy("Fallback Runtime Error", overlay=true, initial_capital=100000)
+s = 0.0
+for i = 0 to 2
+    s += i
+if bar_index == 2
+    strategy.entry("L", strategy.long)
+if bar_index == 5
+    strategy.close("L")
+if bar_index == 10
+    runtime.error("intentional boom")
+"#;
+    let bars = generate_multiregime_bars(30);
+    let eng = BacktestEngine::compile(err_script).expect("compile runtime error strategy");
+    assert!(
+        !eng.is_flat_ir(),
+        "loop strategy must enter upstream fallback path"
+    );
+
+    let res = eng.run_single(&bars, None, &[], true, true);
+    assert!(!res.is_ok(), "runtime error must set BacktestResult.error");
+    assert!(
+        res.error
+            .as_deref()
+            .is_some_and(|e| e.contains("intentional boom")),
+        "unexpected error message: {:?}",
+        res.error
+    );
+    assert!(res.trades.is_empty(), "failed run must not leak partial trades");
+    assert!(
+        res.equity_curve.is_empty(),
+        "failed run must not leak partial equity"
+    );
+    assert_eq!(res.closed_trades_count, 0);
+    assert_eq!(res.net_profit, 0.0);
+
+    let try_single = eng.try_run_single(&bars, None, &[], true, true);
+    assert!(try_single.is_err(), "try_run_single must return Err");
+
+    let try_batch = eng.try_run_batch_cpu(&bars, None, &[vec![], vec![]], Some(2), true, true);
+    assert_eq!(try_batch.len(), 2);
+    assert!(try_batch.iter().all(Result::is_err));
+
+    // 同时验证超步数/超时上限（Limits）同样传播失败，不返回半截结果。
+    let loop_script = r#"
+//@version=6
+strategy("Fallback Tight Limit", overlay=true, initial_capital=100000)
+acc = 0.0
+for i = 0 to 500
+    acc += close
+if bar_index == 1
+    strategy.entry("L", strategy.long)
+"#;
+    let eng_lim = BacktestEngine::compile(loop_script).expect("compile tight limit strategy");
+    let mut tight = katana_pine_wasm::pine::Limits::default();
+    tight.instructions_per_bar = 10;
+    let limited = katana_pine_engine::run_upstream_reference_with_limits(
+        &eng_lim.compiled,
+        &bars,
+        None,
+        &[],
+        true,
+        true,
+        ExecutionPath::UpstreamCpuFallback(FallbackReason::UnsupportedStatement("for".to_owned())),
+        tight,
+    );
+    assert!(
+        !limited.is_ok(),
+        "instructions_per_bar limit breach must propagate explicit error"
+    );
+    assert!(limited.trades.is_empty());
+    assert!(limited.equity_curve.is_empty());
 }

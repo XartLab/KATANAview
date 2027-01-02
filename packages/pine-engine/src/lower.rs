@@ -921,14 +921,46 @@ impl<'a> LowerCtx<'a> {
             }
             "nz" => {
                 let src = self.bind_one(arguments, 0, Some("source"))?;
-                let alt = self.bind_opt(arguments, 1, Some("replacement"))?;
                 let dst = self.alloc_reg();
-                self.instrs.push(Instr::Cast {
-                    dst,
-                    op: CastOp::Nz,
-                    src,
-                    alt,
-                });
+                if let Some(rep_expr) = find_arg_expr(arguments, 1, Some("replacement")) {
+                    // 保留上游 runtime/session/scalar.rs 的延迟求值语义：仅当 source 为 na 时才求值 replacement。
+                    self.instrs.push(Instr::Unary {
+                        dst,
+                        op: UnOp::Plus,
+                        src,
+                    });
+                    let is_na = self.alloc_reg();
+                    self.instrs.push(Instr::Cast {
+                        dst: is_na,
+                        op: CastOp::IsNa,
+                        src,
+                        alt: None,
+                    });
+                    let j_not_na = self.instrs.len();
+                    self.instrs.push(Instr::JumpIfFalse {
+                        cond: is_na,
+                        target: 0,
+                    });
+                    let rep_reg = self.lower_expr(rep_expr)?;
+                    self.instrs.push(Instr::Cast {
+                        dst,
+                        op: CastOp::Nz,
+                        src: rep_reg,
+                        alt: None,
+                    });
+                    let end_pc = self.instrs.len() as u32;
+                    self.instrs[j_not_na] = Instr::JumpIfFalse {
+                        cond: is_na,
+                        target: end_pc,
+                    };
+                } else {
+                    self.instrs.push(Instr::Cast {
+                        dst,
+                        op: CastOp::Nz,
+                        src,
+                        alt: None,
+                    });
+                }
                 return Ok(dst);
             }
             "int" | "float" | "bool" => {
@@ -1347,13 +1379,8 @@ impl<'a> LowerCtx<'a> {
         index: usize,
         key: Option<&str>,
     ) -> Result<Option<Reg>, FallbackReason> {
-        if let Some(k) = key
-            && let Some(found) = arguments.iter().find(|a| a.name.as_deref() == Some(k))
-        {
-            return Ok(Some(self.lower_expr(&found.value)?));
-        }
-        if index < arguments.len() && arguments[index].name.is_none() {
-            return Ok(Some(self.lower_expr(&arguments[index].value)?));
+        if let Some(expr) = find_arg_expr(arguments, index, key) {
+            return Ok(Some(self.lower_expr(expr)?));
         }
         Ok(None)
     }
@@ -1504,4 +1531,20 @@ fn map_builtin_field(name: &str) -> Option<BuiltinField> {
         "strategy.max_runup_percent" => BuiltinField::StrategyMaxRunupPct,
         _ => return None,
     })
+}
+
+fn find_arg_expr<'a>(
+    arguments: &'a [Argument],
+    index: usize,
+    key: Option<&str>,
+) -> Option<&'a Expression> {
+    if let Some(k) = key
+        && let Some(found) = arguments.iter().find(|a| a.name.as_deref() == Some(k))
+    {
+        return Some(&found.value);
+    }
+    if index < arguments.len() && arguments[index].name.is_none() {
+        return Some(&arguments[index].value);
+    }
+    None
 }

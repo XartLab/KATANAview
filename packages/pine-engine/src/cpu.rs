@@ -15,7 +15,7 @@ use katana_pine_wasm::model::Kline;
 use katana_pine_wasm::pine::Limits;
 use katana_pine_wasm::pine::compiler::program::{CompiledProgram, InputValue, SymbolInfo};
 use katana_pine_wasm::pine::compiler::{self, NoLibraries};
-use katana_pine_wasm::pine::runtime::session::Session;
+use katana_pine_wasm::pine::runtime::session::{RunError, Session};
 use katana_pine_wasm::pine::strategy::Ruin;
 use katana_pine_wasm::pine::strategy::broker::{OcaKind, OrderKind, RiskLimit};
 use serde::{Deserialize, Serialize};
@@ -48,6 +48,41 @@ pub struct BacktestResult {
     pub ruin: Option<RuinInfo>,
     pub trades: Vec<TradeRecord>,
     pub equity_curve: Vec<f64>,
+    /// 执行失败原因（如上游回退路径触发运行时错误或超时）；为 `Some` 时结果不可参与参数比较。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+impl BacktestResult {
+    /// 当且仅当本次回测完整执行且无错误时返回 `true`。
+    pub fn is_ok(&self) -> bool {
+        self.error.is_none()
+    }
+
+    /// 构造显式失败结果（清空成交与权益曲线，防止半截结果混入参数比较）。
+    pub fn failed(execution_path: ExecutionPath, initial_capital: f64, message: String) -> Self {
+        Self {
+            execution_path,
+            initial_capital,
+            net_profit: 0.0,
+            open_profit: 0.0,
+            final_equity: initial_capital,
+            max_drawdown: 0.0,
+            max_drawdown_percent: 0.0,
+            max_runup: 0.0,
+            max_runup_percent: 0.0,
+            closed_trades_count: 0,
+            open_trades_count: 0,
+            win_trades: 0,
+            loss_trades: 0,
+            gross_profit: 0.0,
+            gross_loss: 0.0,
+            ruin: None,
+            trades: Vec::new(),
+            equity_curve: Vec::new(),
+            error: Some(message),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -235,6 +270,52 @@ impl BacktestEngine {
             flat_out.extend(c);
         }
         flat_out
+    }
+
+    /// 执行单组参数并在遇到运行时错误或超时时显式返回 `Err`。
+    pub fn try_run_single(
+        &self,
+        bars: &[Bar],
+        mintick: Option<f64>,
+        params: &[ParamBinding],
+        collect_trades: bool,
+        collect_equity: bool,
+    ) -> Result<BacktestResult, String> {
+        let res = self.run_single(bars, mintick, params, collect_trades, collect_equity);
+        if let Some(err) = res.error {
+            Err(err)
+        } else {
+            Ok(res)
+        }
+    }
+
+    /// 批量并行执行多组参数，每组返回 `Result<BacktestResult, String>`，阻止失败组静默混入最优排名。
+    pub fn try_run_batch_cpu(
+        &self,
+        bars: &[Bar],
+        mintick: Option<f64>,
+        param_sets: &[Vec<ParamBinding>],
+        num_threads: Option<usize>,
+        collect_trades: bool,
+        collect_equity: bool,
+    ) -> Vec<Result<BacktestResult, String>> {
+        self.run_batch_cpu(
+            bars,
+            mintick,
+            param_sets,
+            num_threads,
+            collect_trades,
+            collect_equity,
+        )
+        .into_iter()
+        .map(|res| {
+            if let Some(err) = res.error {
+                Err(err)
+            } else {
+                Ok(res)
+            }
+        })
+        .collect()
     }
 }
 
@@ -839,6 +920,7 @@ fn run_flat_with_workspace(
         ruin: ws.broker.ruin.as_ref().map(RuinInfo::from),
         trades,
         equity_curve,
+        error: None,
     })
 }
 
@@ -1132,6 +1214,30 @@ pub fn run_upstream_reference(
     collect_equity: bool,
     path_tag: ExecutionPath,
 ) -> BacktestResult {
+    run_upstream_reference_with_limits(
+        compiled,
+        bars,
+        mintick,
+        params,
+        collect_trades,
+        collect_equity,
+        path_tag,
+        Limits::default(),
+    )
+}
+
+/// 带自定义 `Limits` 的上游回退执行（显式传播运行时错误与超时失败，也便于单测覆盖超限路径）。
+#[allow(clippy::too_many_arguments)]
+pub fn run_upstream_reference_with_limits(
+    compiled: &CompiledProgram,
+    bars: &[Bar],
+    mintick: Option<f64>,
+    params: &[ParamBinding],
+    collect_trades: bool,
+    collect_equity: bool,
+    path_tag: ExecutionPath,
+    limits: Limits,
+) -> BacktestResult {
     let mut input_map: HashMap<String, InputValue> = HashMap::new();
     for b in params {
         let iv = match &b.value {
@@ -1147,15 +1253,32 @@ pub fn run_upstream_reference(
     let mut session = Session::new(
         compiled.clone(),
         input_map,
-        Limits::default(),
+        limits,
         mintick,
         SymbolInfo::default(),
         None,
         None,
     );
-    let _ = session.load_history(&klines, false, None);
+    let initial_capital = compiled
+        .declaration
+        .strategy
+        .as_ref()
+        .map_or(0.0, |s| s.initial_capital);
+    if let Err(err) = session.load_history(&klines, false, None) {
+        let msg = match err {
+            RunError::Rejection => "upstream_rejection: bar timestamp regression or duplicate".to_owned(),
+            RunError::Script(diag) => format!("[{}] {}", diag.code, diag.message),
+        };
+        return BacktestResult::failed(path_tag, initial_capital, msg);
+    }
     let out = session.output();
-    let report = out.strategy.expect("strategy script must produce StrategyReport");
+    let Some(report) = out.strategy else {
+        return BacktestResult::failed(
+            path_tag,
+            initial_capital,
+            "missing_strategy_report: script produced no StrategyReport".to_owned(),
+        );
+    };
     let final_equity = report
         .equity
         .last()
@@ -1235,5 +1358,6 @@ pub fn run_upstream_reference(
         } else {
             Vec::new()
         },
+        error: None,
     }
 }
