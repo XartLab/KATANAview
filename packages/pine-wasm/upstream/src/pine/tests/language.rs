@@ -2874,3 +2874,71 @@ fn tr_handle_na_unbiased_dispersion_rising_and_nan_parity() {
     assert_eq!(value(&full, "bad_nz"), RuntimeValue::Float(42.0));
     assert_eq!(value(&full, "bad_neq"), RuntimeValue::Bool(false));
 }
+
+#[test]
+fn strategy_exit_trailing_stop_long_short_and_amendment_preserve_watermark() {
+    let run_script = |src: &str, custom_bars: &[Kline]| {
+        let prog = compiler::compile(src, Limits::default(), &NoLibraries);
+        assert!(prog.is_valid() && prog.diagnostics.is_empty(), "{:?}", prog.diagnostics);
+        let mut sess = Session::new(
+            prog,
+            HashMap::new(),
+            Limits::default(),
+            Some(0.01),
+            SymbolInfo::default(),
+            None,
+            None,
+        );
+        sess.evaluate(custom_bars).unwrap().output
+    };
+
+    // Long trail_price=105, trail_offset=200 (2.0):
+    // Bar 1 [100,106,99,105] path 100->99->106->105: enters at 100, activates at 105, watermark=106 (stop=104).
+    // Bar 2 [105,108,104.5,107] path 105->104.5->108->107: survives 104.5, watermark=108 (stop=106).
+    // Bar 3 [107,107,104,105] path 107->107->104->105: fills trailing stop at 106 with comment "TR".
+    let bars_survive = vec![
+        Kline { open_time: 1_704_067_200_000, close_time: 0, open: 100.0, high: 101.0, low: 99.0, close: 100.0, volume: 1000.0 },
+        Kline { open_time: 1_704_153_600_000, close_time: 0, open: 100.0, high: 106.0, low: 99.0, close: 105.0, volume: 1000.0 },
+        Kline { open_time: 1_704_240_000_000, close_time: 0, open: 105.0, high: 108.0, low: 104.5, close: 107.0, volume: 1000.0 },
+        Kline { open_time: 1_704_326_400_000, close_time: 0, open: 107.0, high: 107.0, low: 104.0, close: 105.0, volume: 1000.0 },
+    ];
+    let long_src = "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nstrategy.exit(\"Tr\", from_entry=\"L\", trail_price=105.0, trail_offset=200, comment_trailing=\"TR\")\n";
+    let out = run_script(long_src, &bars_survive);
+    let rep = out.strategy.as_ref().unwrap();
+    assert_eq!(rep.trades.len(), 1);
+    assert_eq!(rep.trades[0].exit_bar, 3);
+    assert!((rep.trades[0].exit_price - 106.0).abs() < 1e-9, "got {}", rep.trades[0].exit_price);
+    assert_eq!(rep.trades[0].exit_comment, "TR");
+
+    // When Bar 2 low touches 104.0 before rising to 108.0 (|105-104| < |105-108| => O->L->H->C),
+    // TradingView's intrabar path hits the Bar-1 trailing stop (104.0) on Bar 2.
+    let mut bars_hit_bar2 = bars_survive.clone();
+    bars_hit_bar2[2].low = 104.0;
+    let out2 = run_script(long_src, &bars_hit_bar2);
+    let rep2 = out2.strategy.as_ref().unwrap();
+    assert_eq!(rep2.trades.len(), 1);
+    assert_eq!(rep2.trades[0].exit_bar, 2);
+    assert!((rep2.trades[0].exit_price - 104.0).abs() < 1e-9, "got {}", rep2.trades[0].exit_price);
+    assert_eq!(rep2.trades[0].exit_comment, "TR");
+
+    // Short trail_points=300 (3.0) + trail_offset=100 (1.0):
+    // Bar 1 [100,101,95,96] path 100->101->95->96: enters short at 100, activates at 97, watermark=95 (stop=96),
+    // segment 95->96 hits trailing stop at 96 on Bar 1 with comment "STR".
+    let short_bars = vec![
+        Kline { open_time: 1_704_067_200_000, close_time: 0, open: 100.0, high: 101.0, low: 99.0, close: 100.0, volume: 1000.0 },
+        Kline { open_time: 1_704_153_600_000, close_time: 0, open: 100.0, high: 101.0, low: 95.0, close: 96.0, volume: 1000.0 },
+    ];
+    let short_src = "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"S\", strategy.short, qty=1)\n    strategy.exit(\"Tr\", from_entry=\"S\", trail_points=300, trail_offset=100, comment_trailing=\"STR\")\n";
+    let out_s = run_script(short_src, &short_bars);
+    let rep_s = out_s.strategy.as_ref().unwrap();
+    assert_eq!(rep_s.trades.len(), 1);
+    assert_eq!(rep_s.trades[0].exit_bar, 1);
+    assert!((rep_s.trades[0].exit_price - 96.0).abs() < 1e-9, "got {}", rep_s.trades[0].exit_price);
+    assert_eq!(rep_s.trades[0].exit_comment, "STR");
+
+    // Passing trail_offset without trail_price or trail_points creates no trailing exit.
+    let offset_only_src = "//@version=6\nstrategy(\"t\", initial_capital=10000)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\n    strategy.exit(\"Tr\", from_entry=\"L\", trail_offset=200, comment_trailing=\"TR\")\n";
+    let out_o = run_script(offset_only_src, &bars_survive);
+    let rep_o = out_o.strategy.as_ref().unwrap();
+    assert_eq!(rep_o.trades.len(), 0);
+}

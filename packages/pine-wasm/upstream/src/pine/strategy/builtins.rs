@@ -449,6 +449,12 @@ fn positive(value: Option<&RuntimeValue>) -> Option<f64> {
     (number.is_finite() && number > 0.0).then_some(number)
 }
 
+/// A tick-offset argument: finite and non-negative, else None.
+fn non_negative(value: Option<&RuntimeValue>) -> Option<f64> {
+    let number = value.and_then(RuntimeValue::number)?;
+    (number.is_finite() && number >= 0.0).then_some(number)
+}
+
 fn order(kind: OrderKind, id: String) -> Order {
     Order {
         kind,
@@ -461,12 +467,16 @@ fn order(kind: OrderKind, id: String) -> Order {
         from_entry: None,
         profit_ticks: None,
         loss_ticks: None,
+        trail_price: None,
+        trail_points: None,
+        trail_offset: None,
         sequence: 0,
         entry_key: Default::default(),
         bindings: Vec::new(),
         comment: String::new(),
         comment_profit: None,
         comment_loss: None,
+        comment_trailing: None,
         oca: None,
     }
 }
@@ -538,7 +548,7 @@ fn place_entry(
 fn place_exit(
     args: &[Arg],
     state: &mut RuntimeState,
-    range: SourceRange,
+    _range: SourceRange,
 ) -> Result<RuntimeValue, Diagnostic> {
     let b = bind(
         args,
@@ -561,20 +571,6 @@ fn place_exit(
             "comment_trailing",
         ],
     );
-    if b.get("trail_price")
-        .and_then(RuntimeValue::number)
-        .is_some()
-        || b.get("trail_points")
-            .and_then(RuntimeValue::number)
-            .is_some()
-    {
-        return Err(Diagnostic::error(
-            "PINE9005",
-            DiagnosticCategory::Unsupported,
-            "strategy.exit trailing stops are not supported yet.",
-            range,
-        ));
-    }
     let Some(id) = b
         .get("id")
         .and_then(RuntimeValue::text_value)
@@ -594,9 +590,20 @@ fn place_exit(
         .map(str::to_owned);
     placed.profit_ticks = positive(b.get("profit"));
     placed.loss_ticks = positive(b.get("loss"));
+    placed.trail_price = b
+        .get("trail_price")
+        .and_then(RuntimeValue::number)
+        .filter(|n| n.is_finite());
+    placed.trail_points = non_negative(b.get("trail_points"));
+    placed.trail_offset = b
+        .get("trail_offset")
+        .and_then(RuntimeValue::number)
+        .filter(|n| n.is_finite())
+        .map(|n| n.max(0.0));
     placed.comment = comment_of(b.get("comment")).unwrap_or_default();
     placed.comment_profit = comment_of(b.get("comment_profit"));
     placed.comment_loss = comment_of(b.get("comment_loss"));
+    placed.comment_trailing = comment_of(b.get("comment_trailing"));
     state.broker.place(placed);
     Ok(RuntimeValue::Void)
 }
@@ -664,22 +671,34 @@ mod tests {
     }
 
     #[test]
-    fn trailing_stop_is_unsupported() {
+    fn trailing_stop_places_when_offset_and_activation_are_given() {
         let mut state = RuntimeState::default();
-        let error = run(
+        run(
             &mut state,
             "strategy.exit",
             &[
                 arg(s("x")),
                 Arg {
                     name: Some("trail_price".to_owned()),
-                    value: Float(1.0),
+                    value: Float(105.0),
+                },
+                Arg {
+                    name: Some("trail_offset".to_owned()),
+                    value: Float(200.0),
+                },
+                Arg {
+                    name: Some("comment_trailing".to_owned()),
+                    value: s("TR"),
                 },
             ],
             true,
         )
-        .unwrap_err();
-        assert_eq!(error.code, "PINE9005");
+        .unwrap();
+        let placed = &state.broker.orders[0];
+        assert_eq!(placed.kind, OrderKind::Exit);
+        assert_eq!(placed.trail_price, Some(105.0));
+        assert_eq!(placed.trail_offset, Some(200.0));
+        assert_eq!(placed.comment_trailing.as_deref(), Some("TR"));
     }
 
     #[test]

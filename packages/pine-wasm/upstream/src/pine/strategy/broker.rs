@@ -100,6 +100,8 @@ pub(super) struct EntryKey(usize);
 pub(super) struct Binding {
     entry: EntryKey,
     reduced: bool,
+    trail_active: bool,
+    trail_extreme: f64,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -115,14 +117,18 @@ pub struct Order {
     pub from_entry: Option<String>,
     pub profit_ticks: Option<f64>,
     pub loss_ticks: Option<f64>,
+    pub trail_price: Option<f64>,
+    pub trail_points: Option<f64>,
+    pub trail_offset: Option<f64>,
     pub sequence: usize,
     pub(super) entry_key: EntryKey,
     pub(super) bindings: Vec<Binding>,
-    /// `comment`: shown with the order's trade; an exit's `comment_profit` and `comment_loss` take
-    /// its place when the profit or the loss level fills it.
+    /// `comment`: shown with the order's trade; an exit's `comment_profit`, `comment_loss`, and
+    /// `comment_trailing` take its place when the corresponding exit level fills it.
     pub comment: String,
     pub comment_profit: Option<String>,
     pub comment_loss: Option<String>,
+    pub comment_trailing: Option<String>,
     /// The OCA group the order belongs to, and how it reacts to a fill of another member.
     pub oca: Option<(String, OcaKind)>,
 }
@@ -137,14 +143,27 @@ impl Order {
         }
     }
 
+    pub fn has_trailing(&self) -> bool {
+        self.trail_offset.is_some() && (self.trail_price.is_some() || self.trail_points.is_some())
+    }
+
     fn bind(&mut self, entry: EntryKey) {
         if !self.bindings.iter().any(|b| b.entry == entry) {
-            self.bindings.push(Binding { entry, reduced: false });
+            self.bindings.push(Binding {
+                entry,
+                reduced: false,
+                trail_active: false,
+                trail_extreme: 0.0,
+            });
         }
     }
 
     fn covers(&self, trade: &OpenTrade) -> bool {
         self.bindings.iter().any(|b| b.entry == trade.entry_key && !b.reduced)
+    }
+
+    fn binding_for(&self, entry: EntryKey) -> Option<&Binding> {
+        self.bindings.iter().find(|b| b.entry == entry && !b.reduced)
     }
 }
 
@@ -158,12 +177,21 @@ pub struct BarContext {
     point: (u8, f64),
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ExitReason {
+    Profit,
+    Loss,
+    Trailing,
+}
+
 #[derive(Clone, Debug)]
 pub enum TriggerAction {
     FillEntry(Order, bool),
     /// A stop-limit entry's stop was crossed; it becomes a plain limit order.
     Activate(Order),
-    Exit(usize, usize, bool),
+    /// A trailing stop's activation level was reached for one bound open trade.
+    ActivateTrail(usize, usize),
+    Exit(usize, usize, ExitReason),
     /// The price where the equity of the open position reaches zero.
     Ruin,
 }
@@ -643,6 +671,7 @@ impl Broker {
             && order.limit.is_none()
             && order.profit_ticks.is_none()
             && order.loss_ticks.is_none()
+            && !order.has_trailing()
         {
             return;
         }
@@ -659,11 +688,29 @@ impl Broker {
 
     // MARK: Filling
 
-    /// Records that the market reached `price` for every open trade, for its run-up and drawdown.
+    /// Records that the market reached `price` for every open trade, for its run-up, drawdown, and
+    /// active trailing-stop watermarks.
     fn touch(&mut self, price: f64) {
         for trade in &mut self.open_trades {
             trade.highest_price = trade.highest_price.max(price);
             trade.lowest_price = trade.lowest_price.min(price);
+        }
+        for order in &mut self.orders {
+            if order.kind != OrderKind::Exit || !order.has_trailing() {
+                continue;
+            }
+            for binding in &mut order.bindings {
+                if !binding.trail_active || binding.reduced {
+                    continue;
+                }
+                if let Some(trade) = self.open_trades.iter().find(|t| t.entry_key == binding.entry) {
+                    if trade.is_long {
+                        binding.trail_extreme = binding.trail_extreme.max(price);
+                    } else {
+                        binding.trail_extreme = binding.trail_extreme.min(price);
+                    }
+                }
+            }
         }
     }
 
@@ -1211,9 +1258,12 @@ impl Broker {
                 }
                 OrderKind::Exit => {
                     for (index, trade) in self.open_trades.iter().enumerate() {
-                        if !order.covers(trade) {
+                        let Some(binding) = order.binding_for(trade.entry_key) else {
                             continue;
-                        }
+                        };
+                        let trade_prior = opening
+                            .filter(|&bar| trade.entry_bar < bar)
+                            .and_then(|_| self.last_close);
                         let (stop, limit) = exit_levels(order, trade, self.tick);
                         if let Some(stop) = stop
                             && let Some(hit) = stop_hit(
@@ -1221,20 +1271,69 @@ impl Broker {
                                 !trade.is_long,
                                 from,
                                 to,
-                                opening
-                                    .filter(|&bar| trade.entry_bar < bar)
-                                    .and_then(|_| self.last_close),
+                                trade_prior,
                             )
                         {
                             consider(
                                 &mut best,
                                 Trigger {
-                                    action: TriggerAction::Exit(order_index, index, true),
+                                    action: TriggerAction::Exit(
+                                        order_index,
+                                        index,
+                                        ExitReason::Loss,
+                                    ),
                                     price: hit.0,
                                     distance: hit.1,
                                     sequence: order.sequence,
                                 },
                             );
+                        }
+                        if order.has_trailing() {
+                            if !binding.trail_active {
+                                if let Some(act) = trail_activation_level(order, trade, self.tick)
+                                    && let Some(hit) = reach(act, trade.is_long, from, to)
+                                {
+                                    consider(
+                                        &mut best,
+                                        Trigger {
+                                            action: TriggerAction::ActivateTrail(
+                                                order_index,
+                                                index,
+                                            ),
+                                            price: hit.0,
+                                            distance: hit.1,
+                                            sequence: order.sequence,
+                                        },
+                                    );
+                                }
+                            } else {
+                                let offset =
+                                    order.trail_offset.unwrap_or(0.0).max(0.0) * self.tick.size;
+                                let direction = if trade.is_long { 1.0 } else { -1.0 };
+                                let trail_stop =
+                                    self.tick.snap(binding.trail_extreme - direction * offset);
+                                if let Some(hit) = stop_hit(
+                                    trail_stop,
+                                    !trade.is_long,
+                                    from,
+                                    to,
+                                    trade_prior,
+                                ) {
+                                    consider(
+                                        &mut best,
+                                        Trigger {
+                                            action: TriggerAction::Exit(
+                                                order_index,
+                                                index,
+                                                ExitReason::Trailing,
+                                            ),
+                                            price: hit.0,
+                                            distance: hit.1,
+                                            sequence: order.sequence,
+                                        },
+                                    );
+                                }
+                            }
                         }
                         if let Some(limit) = limit
                             && let Some(hit) = reach(limit, trade.is_long, from, to)
@@ -1242,7 +1341,11 @@ impl Broker {
                             consider(
                                 &mut best,
                                 Trigger {
-                                    action: TriggerAction::Exit(order_index, index, false),
+                                    action: TriggerAction::Exit(
+                                        order_index,
+                                        index,
+                                        ExitReason::Profit,
+                                    ),
                                     price: hit.0,
                                     distance: hit.1,
                                     sequence: order.sequence,
@@ -1288,8 +1391,17 @@ impl Broker {
                 self.orders.retain(|o| o.sequence != order.sequence);
                 self.execute_entry(order, trigger.price, via_stop, context);
             }
-            TriggerAction::Exit(order_index, trade_index, via_stop) => {
-                self.apply_exit(order_index, trade_index, via_stop, trigger.price, context);
+            TriggerAction::ActivateTrail(order_index, trade_index) => {
+                let entry_key = self.open_trades[trade_index].entry_key;
+                if let Some(order) = self.orders.get_mut(order_index)
+                    && let Some(binding) = order.bindings.iter_mut().find(|b| b.entry == entry_key)
+                {
+                    binding.trail_active = true;
+                    binding.trail_extreme = trigger.price;
+                }
+            }
+            TriggerAction::Exit(order_index, trade_index, reason) => {
+                self.apply_exit(order_index, trade_index, reason, trigger.price, context);
             }
             TriggerAction::Ruin => self.go_broke(trigger.price, context),
         }
@@ -1299,7 +1411,7 @@ impl Broker {
         &mut self,
         order_index: usize,
         trade_index: usize,
-        via_stop: bool,
+        reason: ExitReason,
         trigger_price: f64,
         context: &BarContext,
     ) {
@@ -1307,16 +1419,17 @@ impl Broker {
         let trade = &self.open_trades[trade_index];
         let entry = trade.entry_key;
         let requested = order.exit_quantity(trade);
+        let via_stop = matches!(reason, ExitReason::Loss | ExitReason::Trailing);
         let price = if via_stop {
             self.slipped(trigger_price, !trade.is_long, context.mintick)
         } else {
             trigger_price
         };
-        // The level that filled the order picks the comment: the loss level is the stop.
-        let specific = if via_stop {
-            order.comment_loss.as_ref()
-        } else {
-            order.comment_profit.as_ref()
+        // The level that filled the order picks the comment: profit, loss, or trailing.
+        let specific = match reason {
+            ExitReason::Profit => order.comment_profit.as_ref(),
+            ExitReason::Loss => order.comment_loss.as_ref(),
+            ExitReason::Trailing => order.comment_trailing.as_ref(),
         };
         let comment = specific.unwrap_or(&order.comment);
         let partial = requested < trade.quantity;
@@ -1429,6 +1542,16 @@ fn exit_levels(order: &Order, trade: &OpenTrade, tick: PriceTick) -> (Option<f64
     (stop.map(snap), limit.map(snap))
 }
 
+fn trail_activation_level(order: &Order, trade: &OpenTrade, tick: PriceTick) -> Option<f64> {
+    let direction = if trade.is_long { 1.0 } else { -1.0 };
+    let level = order.trail_price.or_else(|| {
+        order
+            .trail_points
+            .map(|ticks| trade.entry_price + direction * ticks * tick.size)
+    })?;
+    Some(tick.snap(level))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1457,12 +1580,16 @@ mod tests {
             from_entry: None,
             profit_ticks: None,
             loss_ticks: None,
+            trail_price: None,
+            trail_points: None,
+            trail_offset: None,
             sequence: 0,
             entry_key: EntryKey::default(),
             bindings: Vec::new(),
             comment: String::new(),
             comment_profit: None,
             comment_loss: None,
+            comment_trailing: None,
             oca: None,
         }
     }
