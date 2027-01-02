@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Span } from '../prospect/prospect-model'
 import type { MessageDescriptor } from '@lingui/core'
 import type { Bar } from '@katanaview/chart'
 import type { PaperStrategy } from '@katanaview/market/wire/trading'
@@ -6,7 +7,7 @@ import { parseSymbolRef } from '@katanaview/market/catalog'
 import { tradesRoundTheClock, type Instrument } from '@katanaview/market/instruments'
 import type { PineInput } from '@katanaview/pine-wasm'
 import { useMemo, useSyncExternalStore } from 'react'
-import type { PineScriptRun } from '../../../analysis/pine/study'
+import type { backtestPine, PineScriptRun } from '../../../analysis/pine/study'
 import { ASHARE_VENUES, type RunConstraints } from '../market/ashare-constraints'
 import type { RunCosts } from './backtest-costs'
 import type { BacktestSpan } from './backtest-setup'
@@ -95,8 +96,16 @@ export type StrategyRun = {
   request?: BacktestRequest
   /** Pine 没有服务请求。试算与回测共用同一段行情，避免补历史后进出场下标错位。 */
   pineMarket?: { bars: readonly Bar[]; tickSize: number }
+  /** 报告是拿这几样跑的：图层的参数、换进去的成本、别的品种从哪取。换一份源码照跑，数才能直接比。 */
+  pineRun?: {
+    params: Parameters<typeof backtestPine>[1]
+    costs: Parameters<typeof backtestPine>[4]
+    market: Parameters<typeof backtestPine>[5]
+  }
   /** 脚本和参数，照这份在 pineMarket 上能原样再跑；schema 是脚本声明的参数表。 */
   pineScript?: PineScriptRun & { schema: readonly PineInput[] }
+  /** 回测用的那段行情，启动前推未来要用。 */
+  tested?: Span
   paperStrategy?: Omit<PaperStrategy, 'account' | 'quantity' | 'dailyLoss'>
   /** 图层改之前的脚本和参数，在同一段行情、同一套成本上重跑的结果；没改过没有，正在跑时也没有。 */
   before?: { initialCapital: number; status: Extract<StrategyRunStatus, { kind: 'done' | 'error' }> }

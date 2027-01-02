@@ -88,18 +88,6 @@
     {
       "rule": "raw-color",
       "file": "src/styles/contour-ground.css",
-      "match": "--terrain-clay: #e6e6e1",
-      "reason": "白模材质色，深浅主题都是同一块石膏"
-    },
-    {
-      "rule": "raw-color",
-      "file": "src/styles/contour-ground.css",
-      "match": "--terrain-ink: #161518",
-      "reason": "印在白模上的墨点，不跟主题反色"
-    },
-    {
-      "rule": "raw-color",
-      "file": "src/styles/contour-ground.css",
       "match": "--terrain-mark: #dcf23a",
       "reason": "现在这组参数的标记，取自 style-assets endfield 调色板"
     },
@@ -108,6 +96,48 @@
       "file": "src/styles/contour-ground.css",
       "match": "--terrain-mark: #6f8a00",
       "reason": "同一个标记在浅色主题下的深色版"
+    },
+    {
+      "rule": "raw-color",
+      "file": "src/styles/param-map.css",
+      "match": "--map-under: #0b0b0c",
+      "reason": "参数地图的黑底，深浅主题都一样"
+    },
+    {
+      "rule": "raw-color",
+      "file": "src/styles/param-map.css",
+      "match": "--map-gold: #e08a1c",
+      "reason": "赚钱那片等高线的金色"
+    },
+    {
+      "rule": "raw-color",
+      "file": "src/styles/param-map.css",
+      "match": "--map-pale: #ffe3a1",
+      "reason": "赚得最多处的亮色"
+    },
+    {
+      "rule": "raw-color",
+      "file": "src/styles/param-map.css",
+      "match": "--map-stone: #8d8b84",
+      "reason": "亏钱山体的石灰色"
+    },
+    {
+      "rule": "raw-color",
+      "file": "src/styles/param-map.css",
+      "match": "--map-dust: #6a4bd8",
+      "reason": "亏损区点阵的紫色"
+    },
+    {
+      "rule": "raw-color",
+      "file": "src/styles/param-map.css",
+      "match": "--map-mark: #f4ee2a",
+      "reason": "现在这组参数的光柱"
+    },
+    {
+      "rule": "raw-color",
+      "file": "src/styles/param-map.css",
+      "match": "--map-ink: #ecebe4",
+      "reason": "黑底上的字，不跟主题反色"
     }
   ]
 }

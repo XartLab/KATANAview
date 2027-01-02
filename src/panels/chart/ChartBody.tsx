@@ -45,7 +45,7 @@ import { createLegendStore } from './hud/legend-store'
 import { useCornerClearance } from './hud/use-hud-inset'
 import { useReadoutMode } from './hud/use-readout-mode'
 import { scriptTexts, studySpecs } from './indicators/studies'
-import { usePineMarket } from './indicators/use-pine-market'
+import { usePineMarket } from '../kit/use-pine-market'
 import { liveCharts } from './live-charts'
 import {
   chartBarCount,

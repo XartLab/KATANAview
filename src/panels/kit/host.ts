@@ -228,7 +228,7 @@ export type PanelHost = {
   alertAction: (action: AlertAction) => Promise<ActionResult>
   /** 打开或聚焦某种面板（kind 是面板种类）：已有的切过去，没有就加到当前窗格；结果的 id 是那个面板。面板里「去某某面板」的链接用。 */
   showPanel: (kind: string) => ActionResult
-  showScriptPanel: (chartId: string, kind: 'editor' | 'backtest', fileOrLayerId?: string) => ActionResult
+  showScriptPanel: (chartId: string, kind: 'editor' | 'backtest' | 'paramMap', fileOrLayerId?: string) => ActionResult
   /** 提醒响了点「看图」、列表点一行看图：让一张图看着这个品种（给了 at 就停在那一刻，没有图就开一张）；结果的 id 是那张图。 */
   showAlertOnChart: (symbol: string, at?: number, panel?: string) => ActionResult
   openStrategyRun?: (draft: StrategyRunDraft) => ActionResult

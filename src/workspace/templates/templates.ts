@@ -506,7 +506,11 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     description: () => t`图表与回测同屏，在脚本编辑器里研究策略，不挂载交易实例`,
     spec: () => ({
       name: t`量化研究`,
-      layout: row(0.7, column(0.58, cell('chart'), alone('backtest')), alone('editor')),
+      layout: row(
+        0.55,
+        column(0.42, cell('chart'), alone('paramMap')),
+        column(0.52, alone('backtest'), alone('editor')),
+      ),
     }),
   },
   {

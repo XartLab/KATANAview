@@ -180,8 +180,10 @@ export function nameFix(code: string | undefined, source: string, from: number, 
   return suggestName(source.slice(from, to), code !== 'PINE3050', source)
 }
 
-export const pineAssist = (): Extension => [
+/** typing：打字时自己弹补全；关了按 Ctrl+空格才弹。 */
+export const pineAssist = (typing: boolean): Extension => [
   autocompletion({
+    activateOnTyping: typing,
     override: [completePine],
     icons: false,
     maxRenderedOptions: 60,
