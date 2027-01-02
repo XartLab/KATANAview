@@ -352,7 +352,9 @@ fn apply_remaining(
         }
         let range = argument.name_range.unwrap_or(argument.value.range());
         let Some(value) = constant_value(&argument.value, environment) else {
-            if metadata.script_type == ScriptType::Strategy && STRATEGY_SETTINGS.contains(&name) {
+            if name == "calc_bars_count"
+                || (metadata.script_type == ScriptType::Strategy && STRATEGY_SETTINGS.contains(&name))
+            {
                 diagnostics.push(unused_setting(
                     name,
                     "is not a value the compiler can compute (literals, constants, math.* and input defaults are)",
@@ -408,6 +410,16 @@ fn apply_argument(
         ("max_boxes_count", RuntimeValue::Int(v)) => metadata.max_boxes_count = Some((*v).min(500)),
         ("max_polylines_count", RuntimeValue::Int(v)) => metadata.max_polylines_count = Some((*v).min(100)),
         ("behind_chart", RuntimeValue::Bool(v)) => metadata.behind_chart = Some(*v),
+        ("calc_bars_count", _) => {
+            let n = value
+                .number()
+                .filter(|n| n.is_finite())
+                .ok_or("is not a number")?;
+            if n < 0.0 || n.fract() != 0.0 || n > i64::MAX as f64 {
+                return Err("is out of range");
+            }
+            metadata.calc_bars_count = Some(n as i64);
+        }
         _ => return apply_strategy_setting(name, value, metadata),
     }
     Ok(())

@@ -180,6 +180,7 @@ impl Session {
             history_builtins,
             #[cfg(any(test, feature = "corpus"))]
             ignore_routes: false,
+            history_bar_offset: 0,
             last_bar_index: -1,
             last_bar_time: None,
             first_bar_time: None,

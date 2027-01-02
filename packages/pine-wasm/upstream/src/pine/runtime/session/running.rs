@@ -41,8 +41,16 @@ impl Session {
             self.bar_seconds =
                 (bars[bars.len() - 1].open_time - bars[bars.len() - 2].open_time) as f64 / 1000.0;
         }
-        self.last_bar_index = bars.len() as i64 - 1 + (precedes_live_bar as i64);
-        self.last_bar_time = bars.last().map(|bar| {
+        let skip = self
+            .program
+            .declaration
+            .calc_bars_count
+            .filter(|&n| n > 0)
+            .map_or(0, |n| bars.len().saturating_sub(n as usize));
+        self.history_bar_offset = skip;
+        let active = &bars[skip..];
+        self.last_bar_index = active.len() as i64 - 1 + (precedes_live_bar as i64);
+        self.last_bar_time = active.last().map(|bar| {
             bar.open_time
                 + (if precedes_live_bar {
                     (self.bar_seconds * 1000.0) as i64
@@ -50,13 +58,13 @@ impl Session {
                     0
                 })
         });
-        self.first_bar_time = bars.first().map(|bar| bar.open_time);
+        self.first_bar_time = active.first().map(|bar| bar.open_time);
         self.bulk_replay = true;
         let mut failed_bar = 0;
-        let result = self.replay_history(bars, bars.len(), precedes_live_bar, &mut failed_bar);
+        let result = self.replay_history(active, active.len(), precedes_live_bar, &mut failed_bar);
         self.bulk_replay = false;
         if matches!(result, Err(RunError::Script(_))) && self.halted.is_some() {
-            self.settle_failed_replay(bars, failed_bar, precedes_live_bar);
+            self.settle_failed_replay(active, failed_bar, precedes_live_bar);
         }
         self.deadline_at = None;
         result
