@@ -1,0 +1,178 @@
+{
+  "schema_version": 1,
+  "case_id": "tv-decl-close-entries-rule-any",
+  "platform": "tradingview",
+  "section": "A. strategy() 声明参数",
+  "feature": "strategy(close_entries_rule=\"ANY\")",
+  "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/strategies/",
+  "kind": "pine_case",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "未验",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "引擎忽略参数（PINE7001: strategy(): `close_entries_rule` is ignored. Trades are always closed in the order they were opened (FIFO).）",
+    "acc": "功能被引擎忽略，无法产生官方规则对应行为",
+    "ui": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）",
+    "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-close-entries-rule-any",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-decl-close-entries-rule-any",
+  "hand_calc": "",
+  "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, pyramiding=2, close_entries_rule=\"ANY\")\nif bar_index == 0\n    strategy.entry(\"E1\", strategy.long, qty=1)\nif bar_index == 1\n    strategy.entry(\"E2\", strategy.long, qty=1)\nif bar_index == 2\n    strategy.close(\"E2\")\n",
+  "interval_ms": 86400000,
+  "tick": 0.01,
+  "bars": [
+    {
+      "index": 0,
+      "t": 1704067200000,
+      "o": 100,
+      "h": 102,
+      "l": 99,
+      "c": 100,
+      "v": 1000
+    },
+    {
+      "index": 1,
+      "t": 1704153600000,
+      "o": 100,
+      "h": 103,
+      "l": 99,
+      "c": 102,
+      "v": 1000
+    },
+    {
+      "index": 2,
+      "t": 1704240000000,
+      "o": 110,
+      "h": 112,
+      "l": 109,
+      "c": 111,
+      "v": 1000
+    },
+    {
+      "index": 3,
+      "t": 1704326400000,
+      "o": 120,
+      "h": 122,
+      "l": 119,
+      "c": 121,
+      "v": 1000
+    }
+  ],
+  "our_trades": [
+    {
+      "index": 0,
+      "id": 1,
+      "direction": "long",
+      "entry_id": "E2",
+      "exit_id": "Close entry(s) order E2",
+      "entry_bar": 2,
+      "entry_time": 1704240000000,
+      "entry_price": 110,
+      "exit_bar": 3,
+      "exit_time": 1704326400000,
+      "exit_price": 120,
+      "quantity": 1,
+      "profit": 10,
+      "commission": 0,
+      "max_runup": 10,
+      "max_drawdown": 1
+    },
+    {
+      "index": 1,
+      "id": 1,
+      "direction": "long",
+      "entry_id": "E1",
+      "exit_id": null,
+      "entry_bar": 1,
+      "entry_time": 1704153600000,
+      "entry_price": 100,
+      "exit_bar": null,
+      "exit_time": null,
+      "exit_price": null,
+      "quantity": 1,
+      "profit": 21,
+      "commission": 0,
+      "max_runup": 22,
+      "max_drawdown": 1
+    }
+  ],
+  "expected_trades": [
+    {
+      "direction": "long",
+      "entry_id": "E2",
+      "entry_bar": 2,
+      "entry_price": 110,
+      "exit_bar": 3,
+      "exit_price": 120,
+      "quantity": 1,
+      "profit": 10,
+      "note": "close_entries_rule=ANY 允许绕过 FIFO 直接平 E2"
+    }
+  ],
+  "our_diagnostics": [
+    {
+      "code": "PINE7001",
+      "severity": "warning",
+      "message": "strategy(): `close_entries_rule` is ignored. Trades are always closed in the order they were opened (FIFO)."
+    }
+  ],
+  "our_equity": [10000, 10002, 10012, 10031],
+  "our_plots": {},
+  "checks": [
+    {
+      "kind": "closed_count",
+      "label": "closed_count(closed_count)",
+      "expected": 1,
+      "actual": "1",
+      "ok": true,
+      "detail": "closed=1 (expected 1)"
+    },
+    {
+      "kind": "trade_field",
+      "label": "trade_field(entry_id)",
+      "expected": "E2",
+      "actual": "\"E2\"",
+      "ok": true,
+      "detail": "trades[0].entry_id=\"E2\" (expected \"E2\")"
+    },
+    {
+      "kind": "trade_field",
+      "label": "trade_field(profit)",
+      "expected": 10,
+      "actual": "10",
+      "ok": true,
+      "detail": "trades[0].profit=10 (expected 10)"
+    }
+  ],
+  "first_divergence": {
+    "bar_index": 1,
+    "bar_time": 1704153600000,
+    "bar_iso": "2024-01-02T00:00:00Z",
+    "field": "trades[1]",
+    "expected": null,
+    "actual": {
+      "index": 1,
+      "id": 1,
+      "direction": "long",
+      "entry_id": "E1",
+      "exit_id": null,
+      "entry_bar": 1,
+      "entry_time": 1704153600000,
+      "entry_price": 100,
+      "exit_bar": null,
+      "exit_time": null,
+      "exit_price": null,
+      "quantity": 1,
+      "profit": 21,
+      "commission": 0,
+      "max_runup": 22,
+      "max_drawdown": 1
+    },
+    "summary": "第 1 根 K 线：成交笔数不一致（实测 2 笔，应有 1 笔）"
+  }
+}
