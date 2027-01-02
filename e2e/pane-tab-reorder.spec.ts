@@ -420,6 +420,18 @@ withLane('分隔线吸附：双图旁的横线对齐后，上段竖线独立拖�
   await page.mouse.up()
   await expect.poll(async () => Math.abs((await center(horizontal.last())).y - left.y)).toBeLessThan(1)
   await expect(vertical).toHaveCount(2)
+  const fullyVisible = () =>
+    charts.evaluateAll(
+      (nodes) =>
+        nodes.length === 2 &&
+        nodes.every((node) => {
+          for (let element: Element | null = node; element; element = element.parentElement) {
+            if (Number(getComputedStyle(element).opacity) < 1) return false
+          }
+          return true
+        }),
+    )
+  await expect.poll(fullyVisible).toBe(true)
   const original = await widths()
   const upper = await center(vertical.first())
   // 从自选固定列一侧抓线，验证整条命中区都能拖。
@@ -428,6 +440,8 @@ withLane('分隔线吸附：双图旁的横线对齐后，上段竖线独立拖�
   await page.mouse.move(upper.x - 90, upper.y, { steps: 8 })
   await expect.poll(widths).toEqual([original[0] - 90, original[1]])
   await page.mouse.up()
+  // 松手时下图与自选换挂载点。不能重新播放入场动画，等动画结束再查会漏掉闪烁。
+  expect(await fullyVisible()).toBe(true)
   await expect.poll(widths).toEqual([original[0] - 90, original[1]])
   const moved = await center(vertical.first())
   await page.mouse.move(moved.x, moved.y)

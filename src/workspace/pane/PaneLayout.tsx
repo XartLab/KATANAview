@@ -235,6 +235,11 @@ function PanePortal({ id, targets, children }: { id: PaneId; targets: Map<PaneId
   useLayoutEffect(() => {
     const target = targets.get(id)
     if (!host || !target || host.parentNode === target) return
+    // 交点换向只改挂载位置。保持节点连接，避免自选和图表重新播放入场动画。
+    if (host.isConnected && target.isConnected && typeof target.moveBefore === 'function') {
+      target.moveBefore(host, null)
+      return
+    }
     target.append(host)
     // 移出旧分格时浏览器会把已打开的浮窗移出顶层。
     for (const layer of host.querySelectorAll<HTMLElement>('[data-slot="floating-layer"]')) {
