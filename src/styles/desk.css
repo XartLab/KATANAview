@@ -27,6 +27,7 @@
   container-type: size;
 }
 .kc-df-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -53,7 +54,12 @@
   font: var(--text-data) var(--font-sans);
   text-align: left;
 }
-.kc-df-head:not(:disabled) {
+.kc-df-pick {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: none;
   cursor: pointer;
 }
 .kc-df-head > svg {
@@ -109,6 +115,7 @@
   min-height: 0;
 }
 .kc-df-stock {
+  position: relative;
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
@@ -120,6 +127,11 @@
   color: var(--ink-200);
   font: var(--text-caption) var(--font-sans);
   cursor: pointer;
+}
+.kc-df-stock[aria-pressed='true'] {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+  background: var(--bg-300);
 }
 .kc-df-stock:hover {
   background: var(--bg-200);

@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: Open stock details near the selected stock without resizing the board. Keep the selected theme and stock highlighted when details close.
+time: 2027-01-02T17:39:10.4319148+08:00
