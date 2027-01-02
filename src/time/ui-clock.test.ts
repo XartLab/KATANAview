@@ -70,7 +70,10 @@ describe('统一界面时钟（src/time/ui-clock）', () => {
 
     restore()
     restore()
-    expect(uiNow()).toBe(SYSTEM_UI_CLOCK.now())
+    // 两次读真实时钟可能跨过一毫秒，先把系统时间定住
+    const system = vi.spyOn(SYSTEM_UI_CLOCK, 'now').mockReturnValue(30_000)
+    expect(uiNow()).toBe(30_000)
+    system.mockRestore()
   })
 
   it('虚拟时钟拒绝非法参数与向回推进', () => {
