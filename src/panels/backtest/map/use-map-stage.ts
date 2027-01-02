@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { toHexColor } from '../../../styles/css-color'
 import { scheduleAnimationFrame } from '../../../time/ui-clock'
-import { fillNetsOf, heightsOf, isEmptyCell, standsOn } from '../terrain-model'
+import { fillNetsOf, heightsOf, isEmptyCell, standsOn, type Cells } from '../terrain-model'
 import type { Sweep } from '../use-sweep'
 import { mapGl, type MapColors, type MapGl, type Rgb } from './map-gl'
 import { reliefOf, stepOf, type Scale } from './map-model'
@@ -43,8 +43,13 @@ function colorsOf(element: Element): MapColors {
   }
 }
 
-/** 钉在地图上的一件东西：每帧跟着镜头走。 */
-export type Anchor = { element: HTMLElement; spot: () => readonly [number, number] | null; follow: boolean }
+/** 钉在地图上的一件东西：每帧跟着镜头走。ghost 返回空心虚影高度（relief ∈ [0, 1]）。 */
+export type Anchor = {
+  element: HTMLElement
+  spot: () => readonly [number, number] | null
+  follow: boolean
+  ghost?: (curRelief: number) => number | null
+}
 
 type Stage = {
   gl: MapGl
@@ -61,10 +66,11 @@ type Stage = {
   tapped: number
 }
 
-/** 地图的画布：高度、镜头和点都朝目标靠过去，随时能打断。 */
+/** 地图的画布：高度、镜头和点都朝目标靠过去，随时能打断；拖动时间刻度尺时跟手直出不拖尾。 */
 export function useMapStage(
   canvas: RefObject<HTMLCanvasElement | null>,
   sweep: Sweep,
+  viewCells: Cells,
   scale: Scale,
   point: readonly [number, number],
   anchors: RefObject<Map<string, Anchor>>,
@@ -72,13 +78,15 @@ export function useMapStage(
   awake: boolean,
   /** 透视模式：山后深坑完整透出。 */
   xray: boolean,
+  /** 拖动时间刻度尺时关闭高度缓动，地形紧跟游标。 */
+  instant: boolean,
 ) {
-  const { cols, rows, cells } = sweep
+  const { cols, rows } = sweep
   const land = useMemo(() => landOf(cols, rows), [cols, rows])
-  const nets = useMemo(() => heightsOf(cells, cols, rows), [cells, cols, rows])
-  const colorNets = useMemo(() => fillNetsOf(cells, cols, rows), [cells, cols, rows])
+  const nets = useMemo(() => heightsOf(viewCells, cols, rows), [viewCells, cols, rows])
+  const colorNets = useMemo(() => fillNetsOf(viewCells, cols, rows), [viewCells, cols, rows])
   const stage = useRef<Stage | null>(null)
-  const latest = useRef({ nets, colorNets, cells, scale, point, land, awake, xray })
+  const latest = useRef({ nets, colorNets, cells: viewCells, scale, point, land, awake, xray, instant })
   const cancel = useRef<(() => void) | null>(null)
   /** 显卡重置过几次：重置以后画布里的东西全没了，重建一遍。 */
   const [resets, setResets] = useState(0)
@@ -91,7 +99,7 @@ export function useMapStage(
       const element = canvas.current
       const held = stage.current
       if (!element || !held?.sized || !element.clientWidth) return
-      const { nets, colorNets, cells, scale, point, land, awake, xray } = latest.current
+      const { nets, colorNets, cells, scale, point, land, awake, xray, instant } = latest.current
       const dt = held.last ? Math.min(64, now - held.last) : 16
       held.last = now
       held.started ||= now
@@ -106,10 +114,20 @@ export function useMapStage(
         const at = index * 4
         const raw = nets[index]!
         const targetRelief = Number.isNaN(raw) ? 0 : reliefOf(raw, scale)
-        held.reliefs[index] = held.data[at] = ease(held.data[at]!, targetRelief, 190, 2e-4)
-        held.data[at + 1] = ease(held.data[at + 1]!, colorNets[index]! / size, 190, 2e-4)
-        held.data[at + 2] = ease(held.data[at + 2]!, standsOn(cells[index]) ? 1 : 0, 260, 0.004)
-        held.data[at + 3] = ease(held.data[at + 3]!, isEmptyCell(cells[index]) ? 1 : 0, 220, 0.004)
+        const targetColor = colorNets[index]! / size
+        const targetStand = standsOn(cells[index]) ? 1 : 0
+        const targetEmpty = isEmptyCell(cells[index]) ? 1 : 0
+        if (instant) {
+          held.reliefs[index] = held.data[at] = targetRelief
+          held.data[at + 1] = targetColor
+          held.data[at + 2] = targetStand
+          held.data[at + 3] = targetEmpty
+        } else {
+          held.reliefs[index] = held.data[at] = ease(held.data[at]!, targetRelief, 190, 2e-4)
+          held.data[at + 1] = ease(held.data[at + 1]!, targetColor, 190, 2e-4)
+          held.data[at + 2] = ease(held.data[at + 2]!, targetStand, 260, 0.004)
+          held.data[at + 3] = ease(held.data[at + 3]!, targetEmpty, 220, 0.004)
+        }
       }
       held.point = [ease(held.point[0], point[0], 60, 0.004), ease(held.point[1], point[1], 60, 0.004)]
       const pace = held.aim === REST || held.aim === TOP_CAMERA ? 220 : 70
@@ -142,13 +160,37 @@ export function useMapStage(
         ratio: element.width / width,
         xray,
       })
-      for (const { element: label, spot, follow } of anchors.current.values()) {
+      for (const { element: label, spot, follow, ghost } of anchors.current.values()) {
         const cell = follow ? held.point : spot()
         label.style.visibility = cell ? 'visible' : 'hidden'
         if (!cell) continue
         const ground = groundOf(land, ...cell)
-        const at = projectOf(view, ground.x, sampleOf(held.reliefs, land, ...cell) * RISE, ground.z)
+        const curRelief = sampleOf(held.reliefs, land, ...cell)
+        const at = projectOf(view, ground.x, curRelief * RISE, ground.z)
         label.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`
+        if (at.x > width - 210) label.dataset.flip = 'left'
+        else delete label.dataset.flip
+        const ghostRelief = ghost?.(curRelief)
+        if (ghostRelief !== undefined && ghostRelief !== null) {
+          const top = projectOf(view, ground.x, ghostRelief * RISE, ground.z)
+          const dx = top.x - at.x
+          const dy = top.y - at.y
+          const len = Math.hypot(dx, dy)
+          const ang = Math.atan2(dx, -dy)
+          label.style.setProperty('--drop-dx', `${dx.toFixed(1)}px`)
+          label.style.setProperty('--drop-dy', `${dy.toFixed(1)}px`)
+          label.style.setProperty('--drop-top-x', `${(top.y < at.y ? dx : 0).toFixed(1)}px`)
+          label.style.setProperty('--drop-top-y', `${(top.y < at.y ? dy : 0).toFixed(1)}px`)
+          label.style.setProperty('--drop-len', `${len.toFixed(1)}px`)
+          label.style.setProperty('--drop-ang', `${ang.toFixed(4)}rad`)
+        } else {
+          label.style.removeProperty('--drop-dx')
+          label.style.removeProperty('--drop-dy')
+          label.style.removeProperty('--drop-top-x')
+          label.style.removeProperty('--drop-top-y')
+          label.style.removeProperty('--drop-len')
+          label.style.removeProperty('--drop-ang')
+        }
       }
       if (moving) cancel.current = scheduleAnimationFrame(tick)
     }
@@ -201,7 +243,7 @@ export function useMapStage(
 
   useLayoutEffect(() => {
     const before = latest.current.point
-    latest.current = { nets, colorNets, cells, scale, point, land, awake, xray }
+    latest.current = { nets, colorNets, cells: viewCells, scale, point, land, awake, xray, instant }
     if (stage.current && (before[0] !== point[0] || before[1] !== point[1])) stage.current.tapped = performance.now()
     kick()
   })

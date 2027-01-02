@@ -58,7 +58,7 @@
 .kc-map-pin button {
   pointer-events: auto;
 }
-.kc-map-pin > .kc-map-flag,
+.kc-map-pin .kc-map-flag,
 .kc-map-pin > .kc-map-home {
   position: absolute;
   bottom: 0;
@@ -352,11 +352,12 @@
   border: 4.5px solid transparent;
   border-right-color: var(--map-mark);
 }
-/* 读数。 */
+/* 读数。窄面板时留出右下工具位并折行，不与工具条或底部时间尺撞车。 */
 .kc-map-read {
   position: absolute;
   left: 12px;
   bottom: 12px;
+  max-width: calc(100% - 180px);
   display: grid;
   justify-items: start;
   gap: 4px;
@@ -375,16 +376,22 @@
 }
 .kc-map-read dl {
   display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin: 0;
+}
+.kc-map-stat {
+  display: inline-flex;
   align-items: baseline;
   gap: 4px;
-  margin: 0;
   white-space: nowrap;
 }
 .kc-map-read dt {
   color: var(--map-stone);
 }
 .kc-map-read dd {
-  margin: 0 12px 0 0;
+  margin: 0;
 }
 .kc-param-map [data-pnl='up']:is(strong, dd) {
   color: var(--map-pale);
@@ -407,4 +414,118 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* 底部时间刻度尺（与左边盈亏竖尺同口径）：独享最底一条，读数与工具栏上移，窄面板也不遮挡。 */
+.kc-map-sheet[data-split] .kc-map-read {
+  bottom: 46px;
+}
+.kc-map-sheet[data-split] .kc-map-tools {
+  bottom: 46px;
+}
+.kc-map-sheet[data-split] .kc-altitude {
+  top: clamp(48px, 16%, 76px);
+  bottom: clamp(128px, 39%, 160px);
+}
+.kc-map-timeline {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  width: min(360px, calc(100% - 24px));
+  translate: -50% 0;
+  --k-scrubber-cursor: var(--map-mark);
+  --k-scrubber-rule: color-mix(in srgb, var(--map-stone) 50%, transparent);
+  --k-content-primary-foreground: var(--map-ink);
+  --k-content-secondary-foreground: var(--map-stone);
+}
+
+/* 前后段对比：后半段前段最高落差虚线、峰顶空心标记与靠右自动翻边。 */
+.kc-map-drop {
+  position: relative;
+}
+.kc-map-tether {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  height: var(--drop-len, 0px);
+  border-left: 1.5px dashed var(--map-pale);
+  transform-origin: bottom center;
+  transform: rotate(var(--drop-ang, 0rad));
+  pointer-events: none;
+}
+.kc-map-drop[data-dropped] .kc-map-tether {
+  border-left: 2px dashed var(--pnl-down);
+}
+.kc-map-drop-now {
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--map-pale);
+  pointer-events: none;
+}
+.kc-map-drop[data-dropped] .kc-map-drop-now {
+  background: var(--pnl-down);
+}
+.kc-map-ghost-cap {
+  position: absolute;
+  left: calc(var(--drop-dx, 0px) - 4px);
+  top: calc(var(--drop-dy, 0px) - 4px);
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--map-pale);
+  background: var(--map-under);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.kc-map-drop[data-dropped] .kc-map-ghost-cap {
+  border-color: var(--pnl-down);
+}
+.kc-map-drop > .kc-map-drop-flag {
+  left: var(--drop-top-x, 0px);
+  top: var(--drop-top-y, 0px);
+  bottom: auto;
+  transform: translateY(-100%);
+  height: 52px;
+  border-left-color: var(--map-pale);
+  text-decoration: none;
+  text-shadow:
+    0 0 6px var(--map-under),
+    0 0 2px var(--map-under);
+}
+.kc-map-drop[data-dropped] > .kc-map-drop-flag {
+  border-left-color: var(--pnl-down);
+}
+.kc-map-pin[data-flip='left'] > .kc-map-flag {
+  left: auto;
+  right: 0;
+  padding: 0 6px 0 0;
+  border-left: 0;
+  border-right: 1px solid var(--map-ink);
+}
+.kc-map-pin[data-flip='left'] .kc-map-drop > .kc-map-drop-flag {
+  transform: translate(-100%, -100%);
+  padding: 0 6px 0 0;
+  border-left: 0;
+  border-right: 1px solid var(--map-pale);
+}
+.kc-map-pin[data-flip='left'] .kc-map-drop[data-dropped] > .kc-map-drop-flag {
+  border-right-color: var(--pnl-down);
+}
+.kc-map-drop-flag .kc-map-arrow {
+  color: var(--map-stone);
+}
+.kc-map-drop-flag em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--map-ink);
+}
+.kc-map-drop-flag em[data-pnl='up'] {
+  color: var(--map-pale);
+}
+.kc-map-drop-flag em[data-pnl='down'] {
+  color: var(--pnl-down);
 }

@@ -10,8 +10,11 @@ import {
   holds,
   isEmptyCell,
   peaksOf,
+  blendCellsOf,
+  sliceCellsOf,
   spotOf,
   sweepOrder,
+  windowCellsOf,
   type Cells,
 } from './terrain-model'
 
@@ -91,5 +94,40 @@ describe('参数地形', () => {
     expect(axis.values).not.toContain(between)
     expect(holds([axis, null], [knob(200)])).toBe(true)
     expect(holds([axis, null], [knob(between)])).toBe(false)
+  })
+
+  it('时间刻度尺在整段、前半段与后半段之间连续混合，两端严格还原各段原值', () => {
+    const full: Cells = [
+      {
+        net: 200,
+        trades: 6,
+        drawdown: -40,
+        first: { net: 500, trades: 4, drawdown: -10 },
+        second: { net: -300, trades: 2, drawdown: -300 },
+      },
+      {
+        net: 100,
+        trades: 1,
+        drawdown: 0,
+        first: { net: 100, trades: 1, drawdown: 0 },
+        second: { net: 0, trades: 0, drawdown: 0 },
+      },
+      null,
+      undefined,
+    ]
+    const first = sliceCellsOf(full, 'first')
+    const second = sliceCellsOf(full, 'second')
+    expect(windowCellsOf(full, first, second, 0)).toBe(full)
+    expect(windowCellsOf(full, first, second, -100)).toBe(first)
+    expect(windowCellsOf(full, first, second, 100)).toBe(second)
+    const midRight = windowCellsOf(full, first, second, 50)
+    expect(midRight[0]).toEqual({ net: -50, trades: 4, drawdown: -170 })
+    // 1 笔过渡到 0 笔时中间过程保持有成交，到端点才塌成空地
+    expect(midRight[1]).toEqual({ net: 50, trades: 1, drawdown: 0 })
+    expect(second[1]).toEqual({ net: 0, trades: 0, drawdown: 0 })
+    expect(midRight[2]).toBeNull()
+    expect(midRight[3]).toBeUndefined()
+    const midLeft = blendCellsOf(full, first, 0.5)
+    expect(midLeft[0]!.net).toBe(350)
   })
 })

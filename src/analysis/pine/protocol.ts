@@ -23,8 +23,10 @@ export type ToPineSweep = {
   source: string
   inputs: Record<string, number | boolean | string>
 }
-/** 已平仓的净盈亏、笔数，和按平仓先后累计的最大回撤（≤ 0）。 */
-export type SweepCell = { net: number; trades: number; drawdown: number }
+/** 一段区间里已平仓的净盈亏、笔数，和按平仓先后累计的最大回撤（≤ 0）。 */
+export type SweepSlice = { net: number; trades: number; drawdown: number }
+/** 已平仓的净盈亏、笔数、最大回撤，以及按 K 线中点切分的前半段与后半段。 */
+export type SweepCell = SweepSlice & { first?: SweepSlice; second?: SweepSlice }
 
 export type ToPineRun = {
   type: 'run'

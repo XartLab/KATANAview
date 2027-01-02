@@ -123,6 +123,89 @@ test('param-map', async ({ page, rig: _rig }) => {
   await xrayBtn.click()
   await expect(xrayBtn).toHaveAttribute('aria-pressed', 'false')
 
+  // 底部细时间刻度尺：平时停在「整段」，单控件管完不加按钮；左拖前半段无红虚线，右拖后半段出现红虚线，往回拖收缩，双击回整段，窄面板也不压住左下角读数。
+  await expect(panel.getByRole('button', { name: '前后段' })).toHaveCount(0)
+  const ruler = panel.getByRole('slider', { name: '行情时段' })
+  await expect(ruler).toBeVisible()
+  await expect(ruler).toHaveAttribute('aria-valuenow', '0')
+  await expect(ruler).toHaveAttribute('aria-valuetext', '整段')
+  await expect(panel.locator('.kc-map-tether')).toHaveCount(0)
+
+  const rBox = (await ruler.boundingBox())!
+  const midY = rBox.y + rBox.height / 2
+  // 拖到左端（前半段）并松手：停在 -100，不出现红色虚线。
+  await page.mouse.move(rBox.x + rBox.width / 2, midY)
+  await page.mouse.down()
+  await page.mouse.move(rBox.x - 4, midY, { steps: 6 })
+  await page.mouse.up()
+  await expect(ruler).toHaveAttribute('aria-valuenow', '-100')
+  await expect(ruler).toHaveAttribute('aria-valuetext', '前半段')
+  await expect(panel.locator('.kc-map-tether')).toHaveCount(0)
+
+  // 拖到右端（后半段）并松手：停在 100，出现「前段最高」落差虚线。
+  await page.mouse.move(rBox.x + 2, midY)
+  await page.mouse.down()
+  await page.mouse.move(rBox.x + rBox.width + 4, midY, { steps: 10 })
+  await page.mouse.up()
+  await expect(ruler).toHaveAttribute('aria-valuenow', '100')
+  await expect(ruler).toHaveAttribute('aria-valuetext', '后半段')
+  await expect(panel.locator('.kc-map-tether')).toHaveCount(1)
+  await expect(panel.locator('.kc-map-drop-flag')).toContainText('前段最高')
+
+  // 往回拖到后半段中间位置：落差虚线长度跟着缩短。
+  const dropPin = panel.locator('.kc-map-pin:has(.kc-map-tether)')
+  await expect
+    .poll(async () =>
+      Number.parseFloat(await dropPin.evaluate((el) => getComputedStyle(el).getPropertyValue('--drop-len') || '0')),
+    )
+    .toBeGreaterThanOrEqual(0)
+  const fullLen = Number.parseFloat(
+    await dropPin.evaluate((el) => getComputedStyle(el).getPropertyValue('--drop-len') || '0'),
+  )
+  await page.mouse.move(rBox.x + rBox.width - 2, midY)
+  await page.mouse.down()
+  await page.mouse.move(rBox.x + rBox.width * 0.7, midY, { steps: 6 })
+  await page.mouse.up()
+  const midVal = Number(await ruler.getAttribute('aria-valuenow'))
+  expect(midVal).toBeGreaterThan(20)
+  expect(midVal).toBeLessThan(70)
+  if (fullLen > 4) {
+    await expect
+      .poll(async () =>
+        Number.parseFloat(await dropPin.evaluate((el) => getComputedStyle(el).getPropertyValue('--drop-len') || '0')),
+      )
+      .toBeLessThan(fullLen)
+  }
+
+  // 双击刻度尺回到「整段」，红色虚线彻底消失。
+  await ruler.dblclick({ position: { x: rBox.width * 0.7, y: rBox.height / 2 } })
+  await expect(ruler).toHaveAttribute('aria-valuenow', '0')
+  await expect(ruler).toHaveAttribute('aria-valuetext', '整段')
+  await expect(panel.locator('.kc-map-tether')).toHaveCount(0)
+
+  // 窄面板下，底部时间刻度尺不压住左下角读数，读数也不与右下角工具条重叠。
+  const origViewport = page.viewportSize()!
+  await page.setViewportSize({ width: 920, height: 640 })
+  const overlaps = (
+    a: { x: number; y: number; width: number; height: number },
+    b: { x: number; y: number; width: number; height: number },
+  ) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y
+  await expect
+    .poll(async () => {
+      const pBox = await panel.boundingBox()
+      const readBox = await panel.locator('.kc-map-read').boundingBox()
+      const toolsBox = await tools.boundingBox()
+      const timeBox = await panel.locator('.kc-map-timeline').boundingBox()
+      if (!pBox || pBox.width > 920 || !readBox || !toolsBox || !timeBox) return null
+      return {
+        readTime: overlaps(readBox, timeBox),
+        toolsTime: overlaps(toolsBox, timeBox),
+        readTools: overlaps(readBox, toolsBox),
+      }
+    })
+    .toEqual({ readTime: false, toolsTime: false, readTools: false })
+  await page.setViewportSize(origViewport)
+
   // 无成交的格如实写「无成交」，不把 0 笔当成 0.00 的收益高原。
   await editor.fill(
     SCRIPT.replace('if ta.crossover(f, s)', 'if n < 5 and ta.crossover(f, s)').replace(

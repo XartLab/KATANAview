@@ -32,3 +32,8 @@ export function ticksOf({ low, high, step }: Scale): number[] {
   for (let value = Math.ceil(low / step); value <= Math.floor(high / step); value++) list.push(value * step)
   return list
 }
+
+/** 整段与前后两半段共用一把竖尺，拖动时高度可直接对比，不会自动放大掩盖落差。 */
+export function sharedScaleOf(...grids: readonly Cells[]): Scale {
+  return scaleOf(grids.flat())
+}
