@@ -13,9 +13,11 @@ import {
 
 describe('统一界面时钟（src/time/ui-clock）', () => {
   afterEach(() => {
+    // 先在不走的时钟上把偏差清零，再还原：拿真实时钟算，跨过一毫秒会给下一条留下 −1
+    setUiClock(createVirtualUiClock(0, 16))
+    applyClockMessage({ type: 'clock', now: 0 })
     resetUiClock()
     vi.useRealTimers()
-    applyClockMessage({ type: 'clock', now: Date.now() })
   })
 
   it('默认委派给系统时钟，兼容 Vitest 假时钟', () => {
@@ -70,7 +72,10 @@ describe('统一界面时钟（src/time/ui-clock）', () => {
 
     restore()
     restore()
-    expect(uiNow()).toBe(SYSTEM_UI_CLOCK.now())
+    // 两次读真实时钟可能跨过一毫秒，先把系统时间定住
+    const system = vi.spyOn(SYSTEM_UI_CLOCK, 'now').mockReturnValue(30_000)
+    expect(uiNow()).toBe(30_000)
+    system.mockRestore()
   })
 
   it('虚拟时钟拒绝非法参数与向回推进', () => {
