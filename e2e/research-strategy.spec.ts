@@ -31,9 +31,9 @@ async function addStrategy(page: Page) {
   await page.locator('.kc-chart-plot').focus()
   await page.keyboard.press('/')
   const library = page.getByRole('dialog', { name: '指标' })
-  await library.getByRole('group', { name: '来源' }).getByRole('button', { name: '示例' }).click()
+  await library.getByRole('button', { name: '策略', exact: true }).click()
   await library.getByRole('option', { name: /均线交叉（策略）/ }).click()
-  await expect(library.getByRole('status')).toHaveText(/^已添加 /)
+  await expect(library.getByRole('button', { name: /^从图上拿掉 均线交叉/ })).toBeVisible()
   await page.keyboard.press('Escape')
 }
 

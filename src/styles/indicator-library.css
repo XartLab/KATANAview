@@ -1,0 +1,219 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 选指标的窗口：上面一条搜索，左边一竖条分类，右边一份名单。照 TradingView 的指标窗，不压黑图表，加上的当场看得见。 */
+.k-dlg-backdrop.kc-lib-backdrop {
+  background: transparent;
+}
+.kc-lib {
+  --k-in-scale: 0.98;
+  --k-in-y: -6px;
+  position: fixed;
+  top: 12dvh;
+  /* 靠左放：右边最新的几十根 K 线露着，加上的指标当场看得见。 */
+  left: max(12px, min(56px, calc(100vw - 772px)));
+  display: grid;
+  grid-template: 48px minmax(0, 1fr) auto / 168px minmax(0, 1fr);
+  width: min(760px, calc(100vw - 24px));
+  height: min(600px, 76dvh);
+  overflow: hidden;
+  border: 1px solid var(--glass-edge, var(--line-200));
+  border-radius: 12px;
+  background: var(--glass-bg, var(--bg-300));
+  box-shadow: var(--shadow-dialog);
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+  outline: 0;
+}
+.kc-lib-search {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px 0 16px;
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-lib-search > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-300);
+}
+.kc-lib-search input,
+.kc-lib-search input:focus-visible {
+  flex: 1;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink-100);
+  font-size: var(--text-title-size);
+  outline: 0;
+  box-shadow: none;
+}
+.kc-lib-rail {
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  overflow: auto;
+  border-right: 1px solid var(--line-100);
+  scrollbar-width: none;
+}
+.kc-lib-rail button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-inner);
+  background: transparent;
+  color: var(--ink-200);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms;
+}
+.kc-lib-rail button:hover {
+  background: var(--alpha-white-4);
+}
+.kc-lib-rail button[aria-pressed='true'] {
+  background: var(--alpha-white-7);
+  color: var(--ink-100);
+}
+.kc-lib-rail svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--ink-300);
+}
+.kc-lib-rail button[aria-pressed='true'] svg {
+  color: var(--signal-blue);
+}
+.kc-lib-rail span {
+  margin-left: auto;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-mono);
+}
+.kc-lib-rail hr {
+  flex: none;
+  width: auto;
+  height: 1px;
+  margin: 8px;
+  border: 0;
+  background: var(--line-100);
+}
+.kc-lib-list {
+  padding: 8px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.kc-lib-list > .kc-script-actions {
+  justify-content: flex-start;
+  padding-left: 8px;
+}
+.kc-lib-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-lib-list h3 {
+  margin: 12px 8px 4px;
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-lib-list > p {
+  margin: 32px 0;
+  color: var(--ink-300);
+  text-align: center;
+}
+.kc-lib-row,
+.kc-lib-layer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 8px 0 4px;
+  border-radius: var(--radius-inner);
+}
+.kc-lib-row {
+  cursor: pointer;
+}
+.kc-lib-row[aria-selected='true'],
+.kc-lib-layer:hover {
+  background: var(--alpha-white-5);
+}
+.kc-lib-row > :is(i, .kc-lib-star) {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--ink-300);
+}
+.kc-lib-row svg {
+  width: 14px;
+  height: 14px;
+}
+.kc-lib-star {
+  opacity: 0;
+}
+.kc-lib-row:is([aria-selected='true'], :focus-within) .kc-lib-star,
+.kc-lib-star[aria-pressed='true'] {
+  opacity: 1;
+}
+.kc-lib-star[aria-pressed='true'] svg {
+  fill: currentColor;
+  color: var(--signal-amber);
+}
+.kc-lib-row > b,
+.kc-lib-layer > b {
+  flex: none;
+  color: var(--ink-100);
+  font-weight: 400;
+}
+.kc-lib-layer > b {
+  flex: 1;
+  padding-left: 8px;
+}
+.kc-lib-layer[data-hidden] > b {
+  color: var(--ink-300);
+}
+.kc-lib-row small {
+  margin-left: 8px;
+  color: var(--ink-300);
+}
+.kc-lib-row > span {
+  flex: 1;
+  overflow: hidden;
+  color: var(--ink-300);
+  font-size: var(--text-data-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-lib-row[data-on] > b {
+  color: var(--signal-blue);
+}
+.kc-lib-row em {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--signal-blue);
+  font: var(--text-data) var(--font-mono);
+  animation: kc-lib-on 180ms ease-out;
+}
+@keyframes kc-lib-on {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+.kc-lib > footer {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-lib > footer[data-bad] {
+  color: var(--signal-red);
+}
