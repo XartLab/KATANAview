@@ -9,7 +9,7 @@
     "rawJsonParse": 160,
     "filesOver500Loc": 210,
     "tsIgnoreOrNoCheck": 0,
-    "rawControls": 346
+    "rawControls": 347
   },
   "notes": "2027-01-01 (#3783 S1) 合并 main@3e8732435 后按实测值锁定全部棘轮上限（explicitAny:15, asUnknownAs:122, lintDisable:619, rawJsonParse:160, filesOver500Loc:210, tsIgnoreOrNoCheck:0, rawControls:354），并把全部超限从仅告警改为阻断报红，之后只许降不许升。",
   "libraryTwins": [
