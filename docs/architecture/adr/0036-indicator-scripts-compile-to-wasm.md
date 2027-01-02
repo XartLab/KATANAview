@@ -9,6 +9,8 @@
 **修订 2026-11-15（[#1993](https://github.com/XartLab/KATANAview/issues/1993)，主会话定、用户授权自行判断，见 [decisions.md](../../decisions.md)「脚本策略接口」）：** 运行时搬成包 `@katanaview/script`（`packages/script`），浏览器的脚本 Worker 与本机服务的 Worker 线程加载同一份；
 导入从 6 个变 9 个，加策略的 `entry`、`close`、`close_all`（AssemblyScript 里写 `strategyEntry`、`strategyClose`、`strategyCloseAll`），只记成意图序列，成交由执行包的回放撮合按 K 线估算（0032），不在运行时里算仓位。声明多一块 `strategy`。
 
+**修订 2027-01-02（[#3987](https://github.com/XartLab/KATANAview/issues/3987)，用户定）：** 策略回测收成 Pine 一套内核，这套运行时的策略部分只修错、不加功能，功能搬完后停用；指标部分照常。见 [decisions.md](../../decisions.md)「回测收成 Pine 一套内核」。
+
 ## 背景
 
 用户要的是「跟 Agent 说一句，图上就出现想看的东西」，不想把 OpenMarket wrun 的 89 个示例逐个手抄成内置指标（对齐表 `docs/parity/openmarket.md` 第 11 节）。
