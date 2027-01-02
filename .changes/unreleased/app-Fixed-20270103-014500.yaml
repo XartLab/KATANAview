@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Reduce-only orders can no longer open a position.** A strategy order marked reduce-only is now held to that mark in every account, a resting reduce-only order is refused on venues that cannot enforce it, and a spot sell order can no longer be given a buy-back take profit or stop while trading is locked or limited to reducing."
+time: 2027-01-03T01:45:00Z

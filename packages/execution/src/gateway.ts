@@ -3886,9 +3886,7 @@ export function createGateway(deps: GatewayDeps) {
     if (!('account' in prepared)) return (locked ? lockGate(null) : null) ?? prepared
     const { account, spec, venue: target } = prepared
     const { side } = request
-    const explicit =
-      (!engine || (engine.paperStrategy && engine.reduceOnly && account.source === 'paper')) &&
-      request.reduceOnly === true
+    const explicit = request.reduceOnly === true
     const net = explicit
       ? reducingNet(account, spec.ref, side)
       : account.positionMode === 'hedge'
@@ -3924,7 +3922,7 @@ export function createGateway(deps: GatewayDeps) {
     )
     if (!('reduceOnly' in risk)) return risk
     const restricted = locked || risk.reduceOnly
-    if (restricted && request.type !== 'market' && spec.allowShort !== false && !target.reduceOnly)
+    if ((restricted || explicit) && request.type !== 'market' && spec.allowShort !== false && !target.reduceOnly)
       return reject(
         'venue',
         /*i18n*/ { id: 'execution.reduceOnly.unsupported', message: '这个场所不支持只减仓，不能挂单' },
@@ -4411,7 +4409,7 @@ export function createGateway(deps: GatewayDeps) {
       return reject('instance', instanceBlockMessage({ rule: 'instance', value: null, limit: null }, {}), 'instance')
     const engine = call as EngineCall
     const fail = (result: GatewayResult, rule: string | null = null) =>
-      engineRejected(request, instance, result, rule, engine.reduceOnly === true)
+      engineRejected(request, instance, result, rule, engine.reduceOnly === true || request.reduceOnly === true)
     // 同一个实例拿同一个引擎委托号再来一次（重试）：还是那张单，不重复下。只在这个实例名下找（#1495，跟改单、撤单的
     // engineOrderId 一个查法）：别的实例碰巧用了同一个委托号，不能拿到它的单、回 ok 而自己的单没下出去。
     if (engine.clientOrderId && isRecord(request) && typeof request.account === 'string') {
@@ -4462,7 +4460,10 @@ export function createGateway(deps: GatewayDeps) {
         request.side,
       ),
     }
-    const blocked = checkEngineOrder(engine, facts)
+    const blocked = checkEngineOrder(
+      request.reduceOnly === true && !engine.reduceOnly ? { ...engine, reduceOnly: true } : engine,
+      facts,
+    )
     if (blocked)
       return fail(
         reject(
@@ -6576,22 +6577,48 @@ export function createGateway(deps: GatewayDeps) {
       (['takeProfit', 'stopLoss'] as const).every((key) => input[key] !== null || !existing(key))
     )
       return reject('invalid', /*i18n*/ { id: 'execution.invalid.noProtection', message: '没有要设置的止盈止损' })
+    const opensLegs = !buy && spec.allowShort === false
     if (lockEngaged()) {
-      // 同持仓的保护单：新设或收紧止损是减少，撤掉、放松止损是增加，止盈不影响敞口
-      const oldStop = existing('stopLoss')
-      // 现货卖单带的买入止损触发会把卖掉的再买回来，不是保护：撤掉、放松它都不算增加
-      const guards = oldStop?.stopPrice && !opensOnly(oldStop) ? dec(oldStop.stopPrice) : null
-      const gated = lockGate(
-        classifyProtection(
-          {
-            current: guards,
-            next:
-              input.stopLoss === undefined ? undefined : input.stopLoss === null ? null : dec(checked.get('stopLoss')!),
-          },
-          buy,
-        ),
-      )
-      if (gated) return gated
+      // 现货卖单带的买入止盈/止损触发会把卖掉的再买回来，不是保护：新增/改挂属于加仓，撤掉它才不算增加
+      if (opensLegs) {
+        if (checked.size > 0) {
+          const gated = lockGate('increase')
+          if (gated) return gated
+        }
+      } else {
+        // 同持仓的保护单：新设或收紧止损是减少，撤掉、放松止损是增加，止盈不影响敞口
+        const oldStop = existing('stopLoss')
+        // 现货卖单带的买入止损触发会把卖掉的再买回来，不是保护：撤掉、放松它都不算增加
+        const guards = oldStop?.stopPrice && !opensOnly(oldStop) ? dec(oldStop.stopPrice) : null
+        const gated = lockGate(
+          classifyProtection(
+            {
+              current: guards,
+              next:
+                input.stopLoss === undefined
+                  ? undefined
+                  : input.stopLoss === null
+                    ? null
+                    : dec(checked.get('stopLoss')!),
+            },
+            buy,
+          ),
+        )
+        if (gated) return gated
+      }
+    }
+    // 只在账户有风控锁时拦：腿是随卖单带的，不当独立新买单去算限额，跟带着腿下单一个口径
+    if (opensLegs && checked.size > 0 && guard.sync(account).lock) {
+      const blocked = guard.check(account, {
+        instrument: spec.ref,
+        side: 'buy',
+        qty: dec(entry.qty),
+        price: checked.get('stopLoss') ?? checked.get('takeProfit') ?? reference ?? target.lastPrice(account, spec.ref),
+        spec,
+        reducing: false,
+        withExits: false,
+      })
+      if (blocked) return blocked
     }
     const now = target.now(account)
     if (now === null) return reject('ended', /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' })
