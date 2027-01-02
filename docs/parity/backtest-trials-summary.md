@@ -3,7 +3,7 @@
 本表由 `docs/parity/backtest-trials.jsonl`（只追加、不改旧行）自动生成，统一遵循 [开发循环](../contributing/dev-loop.md) 与 [试验记录](../trials/README.md)。
 
 - **原始流水账**：[backtest-trials.jsonl](./backtest-trials.jsonl)
-- **追加命令**：`pnpm scoreboard:backtest --log-trial --case=<编号> --change="..." --before="..." --after="..." --category=<规则理解错|引擎没写|界面没接|资料没写清> --outcome=<留|弃> --conclusion="..."`
+- **追加命令**：`node scripts/backtest-scoreboard.mjs --log-trial --case=<编号> --change="..." --before="..." --after="..." --category=<规则理解错|引擎没写|界面没接|资料没写清> --outcome=<留|弃> --conclusion="..."`
 - **累计试验条数**：8 条（其中留 6 / 弃 2）
 
 | 时间 | 提交 | 格子编号 | 改了什么 | 改前 | 改后 | 失败类别 | 结果 | 结论与避坑 |

@@ -19,7 +19,7 @@
     "ui": "回测面板无成交后重算开关",
     "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-calc-on-order-fills",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-calc-on-order-fills",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-decl-calc-on-order-fills",
   "hand_calc": "",
   "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, calc_on_order_fills=true)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nif strategy.position_size > 0 and bar_index == 1\n    strategy.close(\"L\")\n",

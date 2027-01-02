@@ -19,7 +19,7 @@
     "ui": "src/panels/backtest/TesterCosts.tsx 无金字塔加仓上限覆盖项",
     "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-pyramiding",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-pyramiding",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-decl-pyramiding",
   "hand_calc": "",
   "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=1, pyramiding=2)\nif bar_index == 0\n    strategy.entry(\"L1\", strategy.long)\nif bar_index == 1\n    strategy.entry(\"L2\", strategy.long)\nif bar_index == 2\n    strategy.entry(\"L3\", strategy.long)\nplot(strategy.position_size, \"pos\")\nplot(strategy.position_avg_price, \"avg\")\n",
@@ -113,17 +113,17 @@
       "kind": "plot_last",
       "label": "plot_last(pos)",
       "expected": 2,
-      "actual": "2.0",
+      "actual": "2",
       "ok": true,
-      "detail": "plot(pos)[-1]=2.0 (expected 2)"
+      "detail": "plot(pos)[-1]=2 (expected 2)"
     },
     {
       "kind": "plot_last",
       "label": "plot_last(avg)",
       "expected": 101,
-      "actual": "101.0",
+      "actual": "101",
       "ok": true,
-      "detail": "plot(avg)[-1]=101.0 (expected 101)"
+      "detail": "plot(avg)[-1]=101 (expected 101)"
     },
     {
       "kind": "open_count",

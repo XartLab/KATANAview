@@ -72,7 +72,6 @@
     "parity:fix": "python3 scripts/parity/fix.py .",
     "parity:check": "python3 scripts/parity/verify.py .",
     "parity:check:counts": "python3 scripts/parity/verify.py . --counts",
-    "scoreboard:backtest": "node scripts/backtest-scoreboard.mjs",
     "i18n:extract": "node scripts/i18n-extract.mjs",
     "gate": "vp run --concurrency-limit 16 gate:all",
     "gate:dev": "node scripts/run-parallel-gates.mjs --group=dev",

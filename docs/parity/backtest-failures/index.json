@@ -30,7 +30,7 @@
         "summary": "引擎已通过，界面未接：src/panels/backtest/TesterCosts.tsx 仅支持覆盖本金/手续费/滑点，无下单数量类型 UI 覆盖"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-decl-qty-fixed.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-qty-fixed"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-qty-fixed"
     },
     {
       "case_id": "tv-decl-qty-cash",
@@ -54,7 +54,7 @@
         "summary": "引擎已通过，界面未接：src/panels/backtest/TesterCosts.tsx 无按金额下单覆盖项"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-decl-qty-cash.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-qty-cash"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-qty-cash"
     },
     {
       "case_id": "tv-decl-qty-percent-of-equity",
@@ -78,7 +78,7 @@
         "summary": "引擎已通过，界面未接：src/panels/backtest/TesterCosts.tsx 无按权益百分比下单覆盖项"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-decl-qty-percent-of-equity.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-qty-percent-of-equity"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-qty-percent-of-equity"
     },
     {
       "case_id": "tv-decl-commission-cash-per-order",
@@ -102,7 +102,7 @@
         "summary": "引擎已通过，界面未接：src/panels/backtest/TesterCosts.tsx 仅支持百分比手续费覆盖，不支持每笔固定费用"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-decl-commission-cash-per-order.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-commission-cash-per-order"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-commission-cash-per-order"
     },
     {
       "case_id": "tv-decl-commission-cash-per-contract",
@@ -126,7 +126,7 @@
         "summary": "引擎已通过，界面未接：src/panels/backtest/TesterCosts.tsx 不支持每份固定手续费覆盖"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-decl-commission-cash-per-contract.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-commission-cash-per-contract"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-commission-cash-per-contract"
     },
     {
       "case_id": "tv-decl-pyramiding",
@@ -150,7 +150,7 @@
         "summary": "引擎已通过，界面未接：src/panels/backtest/TesterCosts.tsx 无金字塔加仓上限覆盖项"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-decl-pyramiding.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-pyramiding"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-pyramiding"
     },
     {
       "case_id": "tv-decl-currency",
@@ -170,11 +170,11 @@
         "bar_iso": "2024-01-04T00:00:00Z",
         "field": "plot_last(eq_eur)",
         "expected": 1,
-        "actual": "0.0",
-        "summary": "第 3 根 K 线（2024-01-04T00:00:00Z）：plot(eq_eur)[-1]=0.0 (expected 1)"
+        "actual": "0",
+        "summary": "第 3 根 K 线（2024-01-04T00:00:00Z）：plot(eq_eur)[-1]=0 (expected 1)"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-decl-currency.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-currency"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-currency"
     },
     {
       "case_id": "tv-decl-process-orders-on-close",
@@ -198,7 +198,7 @@
         "summary": "引擎已通过，界面未接：回测面板无收盘即成交开关"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-decl-process-orders-on-close.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-process-orders-on-close"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-process-orders-on-close"
     },
     {
       "case_id": "tv-decl-calc-on-every-tick",
@@ -222,7 +222,7 @@
         "summary": "引擎已通过，界面未接：回测面板无实时逐笔重算开关"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-decl-calc-on-every-tick.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-calc-on-every-tick"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-calc-on-every-tick"
     },
     {
       "case_id": "tv-decl-calc-on-order-fills",
@@ -246,7 +246,7 @@
         "summary": "第 1 根 K 线（2024-01-02T00:00:00Z）：trades[0].exit_bar=2 (expected 1)"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-decl-calc-on-order-fills.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-calc-on-order-fills"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-calc-on-order-fills"
     },
     {
       "case_id": "tv-decl-close-entries-rule-any",
@@ -287,7 +287,7 @@
         "summary": "第 1 根 K 线：成交笔数不一致（实测 2 笔，应有 1 笔）"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-decl-close-entries-rule-any.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-close-entries-rule-any"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-close-entries-rule-any"
     },
     {
       "case_id": "tv-decl-backtest-fill-limits-assumption",
@@ -311,7 +311,7 @@
         "summary": "第 1 根 K 线（2024-01-02T00:00:00Z）：open=1 (expected 0)"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-decl-backtest-fill-limits-assumption.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-backtest-fill-limits-assumption"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-backtest-fill-limits-assumption"
     },
     {
       "case_id": "tv-decl-use-bar-magnifier",
@@ -335,7 +335,7 @@
         "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：引擎忽略参数（PINE7001: strategy(): `use_bar_magnifier` is ignored. Orders fill on the chart's own bars; intrabar data does not refine the fills.）"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-decl-use-bar-magnifier.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-use-bar-magnifier"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-use-bar-magnifier"
     },
     {
       "case_id": "tv-decl-fill-orders-on-standard-ohlc",
@@ -359,7 +359,7 @@
         "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：引擎静默忽略参数（无告警）：compiler/mod.rs 接受 fill_orders_on_standard_ohlc 参数但不读取也不发告警，引擎静默忽略"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-decl-fill-orders-on-standard-ohlc.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-fill-orders-on-standard-ohlc"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-fill-orders-on-standard-ohlc"
     },
     {
       "case_id": "tv-decl-risk-free-rate",
@@ -383,7 +383,7 @@
         "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：引擎忽略参数（PINE7001: strategy(): `risk_free_rate` is ignored. The report's risk-adjusted ratios do not use a risk-free rate.）"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-decl-risk-free-rate.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-risk-free-rate"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-risk-free-rate"
     },
     {
       "case_id": "tv-decl-calc-bars-count",
@@ -403,11 +403,11 @@
         "bar_iso": "2024-01-01T00:00:00Z",
         "field": "plot_last(seen)",
         "expected": 2,
-        "actual": "4.0",
-        "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：plot(seen)[-1]=4.0 (expected 2)"
+        "actual": "4",
+        "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：plot(seen)[-1]=4 (expected 2)"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-decl-calc-bars-count.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-calc-bars-count"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-calc-bars-count"
     },
     {
       "case_id": "tv-fn-entry-alert-params",
@@ -431,7 +431,7 @@
         "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：引擎忽略参数（PINE7001: strategy.entry(): `alert_message` is ignored. Order fill alerts are not sent.）"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-fn-entry-alert-params.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-entry-alert-params"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-fn-entry-alert-params"
     },
     {
       "case_id": "tv-fn-order-alert-params",
@@ -455,7 +455,7 @@
         "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：引擎静默忽略参数（无告警）：strategy.order(..., disable_alert=true) 被引擎静默忽略且无任何告警"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-fn-order-alert-params.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-order-alert-params"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-fn-order-alert-params"
     },
     {
       "case_id": "tv-fn-exit-trailing-stop",
@@ -479,7 +479,7 @@
         "summary": "第 3 根 K 线：执行报错 PINE9005: strategy.exit trailing stops are not supported yet."
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-fn-exit-trailing-stop.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-exit-trailing-stop"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-fn-exit-trailing-stop"
     },
     {
       "case_id": "tv-fn-exit-trailing-silent-offset",
@@ -520,7 +520,7 @@
         "summary": "第 1 根 K 线：成交笔数不一致（实测 1 笔，应有 0 笔）"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-fn-exit-trailing-silent-offset.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-exit-trailing-silent-offset"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-fn-exit-trailing-silent-offset"
     },
     {
       "case_id": "tv-fn-exit-oca-and-alerts",
@@ -544,7 +544,7 @@
         "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：引擎忽略参数（PINE7001: strategy.exit(): `oca_name` is ignored. Orders are never grouped; each fills on its own.）"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-fn-exit-oca-and-alerts.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-exit-oca-and-alerts"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-fn-exit-oca-and-alerts"
     },
     {
       "case_id": "tv-fn-close-immediately-and-alerts",
@@ -568,7 +568,7 @@
         "summary": "第 2 根 K 线（2024-01-03T00:00:00Z）：trades[0].exit_bar=3 (expected 2)"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-fn-close-immediately-and-alerts.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-close-immediately-and-alerts"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-fn-close-immediately-and-alerts"
     },
     {
       "case_id": "tv-fn-close-all-immediately-and-alerts",
@@ -592,7 +592,7 @@
         "summary": "第 2 根 K 线（2024-01-03T00:00:00Z）：trades[0].exit_bar=3 (expected 2)"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-fn-close-all-immediately-and-alerts.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-close-all-immediately-and-alerts"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-fn-close-all-immediately-and-alerts"
     },
     {
       "case_id": "tv-fn-convert-currency",
@@ -616,7 +616,7 @@
         "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：引擎忽略参数（PINE7005: strategy.convert_to_account() is not supported. No exchange rates are available: the amount is returned unchanged, which is right only while the account and the symbol share a currency.）"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-fn-convert-currency.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-convert-currency"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-fn-convert-currency"
     },
     {
       "case_id": "tv-risk-alert-message",
@@ -640,7 +640,7 @@
         "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：引擎忽略参数（PINE7001: strategy.risk.max_drawdown(): `alert_message` is ignored. Order fill alerts are not sent.）"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-risk-alert-message.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-risk-alert-message"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-risk-alert-message"
     },
     {
       "case_id": "tv-var-max-drawdown-runup",
@@ -660,11 +660,11 @@
         "bar_iso": "2024-01-02T00:00:00Z",
         "field": "plot_last(mru)",
         "expected": 200,
-        "actual": "0.0",
-        "summary": "第 1 根 K 线（2024-01-02T00:00:00Z）：plot(mru)[-1]=0.0 (expected 200)"
+        "actual": "0",
+        "summary": "第 1 根 K 线（2024-01-02T00:00:00Z）：plot(mru)[-1]=0 (expected 200)"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-var-max-drawdown-runup.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-var-max-drawdown-runup"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-var-max-drawdown-runup"
     },
     {
       "case_id": "tv-var-max-contracts-held",
@@ -684,11 +684,11 @@
         "bar_iso": "2024-01-03T00:00:00Z",
         "field": "plot_last(all)",
         "expected": 5,
-        "actual": "3.0",
-        "summary": "第 2 根 K 线（2024-01-03T00:00:00Z）：plot(all)[-1]=3.0 (expected 5)"
+        "actual": "3",
+        "summary": "第 2 根 K 线（2024-01-03T00:00:00Z）：plot(all)[-1]=3 (expected 5)"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-var-max-contracts-held.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-var-max-contracts-held"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-var-max-contracts-held"
     },
     {
       "case_id": "tv-var-margin-liquidation-price",
@@ -708,11 +708,11 @@
         "bar_iso": "2024-01-02T00:00:00Z",
         "field": "plot_last_not_null(liq)",
         "expected": null,
-        "actual": "None",
-        "summary": "第 1 根 K 线（2024-01-02T00:00:00Z）：plot(liq)[-1]=None (expected non-null)"
+        "actual": "null",
+        "summary": "第 1 根 K 线（2024-01-02T00:00:00Z）：plot(liq)[-1]=null (expected non-null)"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-var-margin-liquidation-price.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-var-margin-liquidation-price"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-var-margin-liquidation-price"
     },
     {
       "case_id": "tv-var-opentrades-capital-held",
@@ -732,11 +732,11 @@
         "bar_iso": "2024-01-02T00:00:00Z",
         "field": "plot_last(ch)",
         "expected": 101,
-        "actual": "202.0",
-        "summary": "第 1 根 K 线（2024-01-02T00:00:00Z）：plot(ch)[-1]=202.0 (expected 101)"
+        "actual": "202",
+        "summary": "第 1 根 K 线（2024-01-02T00:00:00Z）：plot(ch)[-1]=202 (expected 101)"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-var-opentrades-capital-held.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-var-opentrades-capital-held"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-var-opentrades-capital-held"
     },
     {
       "case_id": "tv-report-sharpe-sortino",
@@ -760,7 +760,7 @@
         "summary": "口径不符：口径未对齐：KATANAview 一律用北京时间日收益且忽略脚本 risk_free_rate；TradingView 跨 2 个月以上改用月收益并读取 strategy(risk_free_rate)"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-report-sharpe-sortino.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-report-sharpe-sortino"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-report-sharpe-sortino"
     },
     {
       "case_id": "tv-report-performance-summary",
@@ -784,7 +784,7 @@
         "summary": "功能缺失：缺少部分 TradingView 官方指标：未区分 Intrabar 与 Close-to-Close 最大回撤，缺 Largest profit as % of gross profit 与分多空三列明细"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-report-performance-summary.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-report-performance-summary"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-report-performance-summary"
     },
     {
       "case_id": "tv-report-performance-analysis-tabs",
@@ -808,7 +808,7 @@
         "summary": "功能缺失：仅有月度收益、基准曲线与永续保证金通道，缺 Breakdown 按信号拆解与 Growth & decline 交替涨跌周期图"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-report-performance-analysis-tabs.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-report-performance-analysis-tabs"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-report-performance-analysis-tabs"
     },
     {
       "case_id": "tv-report-trades-analysis-tabs",
@@ -832,7 +832,7 @@
         "summary": "功能缺失：tester-model.ts 有分布分布桶，缺连胜/连亏 Streaks 图与按小时/星期/月份 Time patterns 胜率拆解"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-report-trades-analysis-tabs.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-report-trades-analysis-tabs"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-report-trades-analysis-tabs"
     },
     {
       "case_id": "tv-report-properties-override",
@@ -856,7 +856,7 @@
         "summary": "功能缺失：TesterCosts.tsx 仅支持覆盖本金、百分比手续费、滑点，不支持覆盖默认下单量类型/数值、金字塔、杠杆、限价验证与重算时机"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-report-properties-override.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-report-properties-override"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-report-properties-override"
     },
     {
       "case_id": "tv-report-deep-backtesting",
@@ -880,7 +880,7 @@
         "summary": "功能缺失：当前仅基于图表已加载的 K 线回测，未实现突破图表上限的全历史服务器端/本地仓库深度拉取回测"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-report-deep-backtesting.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-report-deep-backtesting"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-report-deep-backtesting"
     },
     {
       "case_id": "tv-report-order-execution-delay",
@@ -904,7 +904,7 @@
         "summary": "功能缺失：pine.wasm 撮合器不支持配置订单执行延迟"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-report-order-execution-delay.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-report-order-execution-delay"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-report-order-execution-delay"
     },
     {
       "case_id": "tv-report-strategy-alerts",
@@ -928,7 +928,7 @@
         "summary": "功能缺失：pine.wasm 忽略全部 alert_message 与 disable_alert，无策略成交告警推送"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-report-strategy-alerts.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-report-strategy-alerts"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-report-strategy-alerts"
     },
     {
       "case_id": "tv-fn-silent-ignore-when",
@@ -948,11 +948,11 @@
         "bar_iso": "2024-01-02T00:00:00Z",
         "field": "expect_error_or_zero_trades",
         "expected": "报错或 0 笔成交",
-        "actual": "ok=True, closed=1, open=0",
+        "actual": "ok=true, closed=1, open=0",
         "summary": "第 1 根 K 线（2024-01-02T00:00:00Z）：参数被静默忽略并照常开仓（closed=1, open=0，预期 0 或报错）"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-fn-silent-ignore-when.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-silent-ignore-when"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-fn-silent-ignore-when"
     },
     {
       "case_id": "tv-fn-silent-ignore-unknown-kwarg",
@@ -972,11 +972,11 @@
         "bar_iso": "2024-01-01T00:00:00Z",
         "field": "expect_error",
         "expected": "报错拒绝未知参数",
-        "actual": "ok=True, closed=1, open=0",
+        "actual": "ok=true, closed=1, open=0",
         "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：引擎未报错且照常执行（closed=1, open=0）"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-fn-silent-ignore-unknown-kwarg.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-silent-ignore-unknown-kwarg"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-fn-silent-ignore-unknown-kwarg"
     }
   ]
 }
