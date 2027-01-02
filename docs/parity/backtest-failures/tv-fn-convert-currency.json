@@ -89,7 +89,7 @@
       "expected": 100,
       "actual": "100.0",
       "ok": true,
-      "detail": "plot(acc)[-1]=100.0 (expected 100.0)"
+      "detail": "plot(acc)[-1]=100.0 (expected 100)"
     }
   ],
   "first_divergence": {

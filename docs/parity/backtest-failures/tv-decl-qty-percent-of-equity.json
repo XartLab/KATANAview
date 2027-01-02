@@ -102,7 +102,7 @@
       "expected": 20,
       "actual": "20.0",
       "ok": true,
-      "detail": "trades[0].quantity=20.0 (expected 20.0)"
+      "detail": "trades[0].quantity=20.0 (expected 20)"
     },
     {
       "kind": "trade_field",
@@ -110,7 +110,7 @@
       "expected": 200,
       "actual": "200.0",
       "ok": true,
-      "detail": "trades[0].profit=200.0 (expected 200.0)"
+      "detail": "trades[0].profit=200.0 (expected 200)"
     }
   ],
   "first_divergence": {

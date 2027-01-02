@@ -21,6 +21,7 @@ DOC_PATH = REPO / 'docs/parity/backtest-scoreboard.md'
 FAILURES_DIR = REPO / 'docs/parity/backtest-failures'
 TRIALS_JSONL = REPO / 'docs/parity/backtest-trials.jsonl'
 TRIALS_SUMMARY_MD = REPO / 'docs/parity/backtest-trials-summary.md'
+CORPUS_JSON = REPO / 'docs/parity/backtest-real-corpus.json'
 
 SUITE_ORDER = ('tradingview', 'mt5', 'vectorbt-pro')
 STATUS_ORDER = ('绿', '红', '待核对', '未验', '不做')
@@ -496,6 +497,56 @@ def eval_pine_case(runner: PineWasmRunner, case: dict) -> dict:
     ignored_warns = [w for w in warnings if w.get('code') in IGNORED_WARNING_CODES]
 
     check_details = []
+    checks = case.get('checks', [])
+    expect_err_mode = any(c['kind'] in ('expect_error', 'expect_error_or_zero_trades') for c in checks)
+    if expect_err_mode:
+        strat = res.get('strategy') or {}
+        closed_n = len(strat.get('trades') or [])
+        open_n = len(strat.get('open_trades') or [])
+        err_msg = '; '.join(f"{d.get('code')}: {d.get('message')}" for d in diags) or str(res.get('error') or '')
+        chk0 = checks[0]
+        if chk0['kind'] == 'expect_error':
+            passed_gate = not ok
+            detail = f'按预期报错拒绝无效参数（{err_msg}）' if passed_gate else f'引擎未报错且照常执行（closed={closed_n}, open={open_n}）'
+        else:
+            passed_gate = (not ok) or (closed_n == 0 and open_n == 0)
+            if not ok:
+                detail = f'按预期报错拒绝已移除参数（{err_msg}）'
+            elif closed_n == 0 and open_n == 0:
+                detail = '未开仓（closed=0, open=0）'
+            else:
+                detail = f'参数被静默忽略并照常开仓（closed={closed_n}, open={open_n}，预期 0 或报错）'
+        check_details.append({
+            'kind': chk0['kind'],
+            'label': chk0['kind'],
+            'expected': '报错或 0 笔成交' if chk0['kind'] == 'expect_error_or_zero_trades' else '报错拒绝未知参数',
+            'actual': f'ok={ok}, closed={closed_n}, open={open_n}',
+            'ok': passed_gate,
+            'detail': detail,
+            'bar': None,
+            'index': None,
+            'field': None,
+        })
+        if passed_gate:
+            out = {
+                'can_run': ('绿', detail),
+                'accurate': ('绿', '全部 1 项门禁断言通过'),
+                'ui': (case['ui']['status'], case['ui']['note']),
+                'fast': (case['fast']['status'], case['fast']['note']),
+            }
+        else:
+            out = {
+                'can_run': ('红', f'引擎静默忽略参数（无告警）：{detail}'),
+                'accurate': ('红', f'手算断言不符: {detail}'),
+                'ui': (case['ui']['status'], case['ui']['note']),
+                'fast': (case['fast']['status'], case['fast']['note']),
+            }
+        out['failure_category'] = classify_failure(case, out)
+        out['_raw'] = res
+        out['_checks'] = check_details
+        out['first_divergence'] = compute_first_divergence(case, out, res, check_details)
+        return out
+
     if not ok:
         err_msg = '; '.join(f"{d.get('code')}: {d.get('message')}" for d in diags) or str(res.get('error'))
         out = {
@@ -756,27 +807,95 @@ def fmt_categories(counts: dict[str, int]) -> str:
     return ' / '.join(parts) if parts else '无'
 
 
-def render_markdown(suite_results: list[tuple[dict, list[dict]]], runner_label: str) -> str:
+def load_real_corpus() -> dict | None:
+    if not CORPUS_JSON.exists():
+        return None
+    return json.loads(CORPUS_JSON.read_text(encoding='utf-8'))
+
+
+def render_real_corpus_section(corpus: dict | None) -> list[str]:
+    if not corpus:
+        return []
+    bv = corpus['by_version']
+    tot = corpus['total_scripts']
+    repos = corpus['unique_repos']
+    lines = [
+        f'## 置顶指标：真实 Pine v6 策略能跑几成（GitHub 公开 v6 策略 {tot} 份，来自 {repos} 个仓库）',
+        '',
+        '按 [Issue #3995](https://github.com/XartLab/KATANAview/issues/3995) 与产品方向（当前仅测 Pine v6，不统计 v4/v5）独立抽样（每仓库最多 3 份，仓库内仅存网址与文件版本号见 `scripts/backtest-scoreboard/real-pine-corpus.json`，不提交任何脚本正文）。',
+        f"- **一条命令重跑**：`pnpm scoreboard:backtest --corpus --write`（无 Node 环境用 `python3 scripts/backtest-scoreboard/run_wasmtime.py --corpus --write`）",
+        '- **实测明细（不含脚本正文）**：[backtest-real-corpus.json](./backtest-real-corpus.json)',
+        '- **口径说明**：`能跑` 与 `算得对` 分开记；凡触发引擎报错、告警忽略参数（`PINE7001`/`PINE7003`/`PINE7005`）或静默忽略参数（0 告警，如 `when=` / `fill_orders_on_standard_ohlc=` / 未知命名参数），一律算 `红`。',
+        '',
+        '| 版本 | 份数 | 原样无报错跑通 | 严格能跑（无参数忽略） | 能跑 | 算得对 | 点得到 | 够快 | 实测说明 |',
+        '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    ]
+    labels = [('v6', '**真实 Pine v6 策略**')]
+    for key, label in labels:
+        s = bv[key]
+        run_col = f"绿 {s['strict_run_ok']} / 红 {s['total'] - s['strict_run_ok']}（{s['strict_run_ok_pct']}%）"
+        acc_col = f"红 {s['accurate_red']} / 未验 {s['accurate_unverified']}"
+        note_parts = []
+        if s['error_red']:
+            note_parts.append(f"报错 {s['error_red']}")
+        if s['silent_ignore_red']:
+            note_parts.append(f"静默忽略参数 {s['silent_ignore_red']}（算红）")
+        if s['warn_ignore_red']:
+            note_parts.append(f"告警忽略参数 {s['warn_ignore_red']}（算红）")
+        if not note_parts:
+            note_parts.append('全部无报错且无参数忽略')
+        note = '；'.join(note_parts)
+        lines.append(
+            f"| {label} | {s['total']} | {s['raw_ok']}/{s['total']}（{s['raw_ok_pct']}%） | "
+            f"{s['strict_run_ok']}/{s['total']}（{s['strict_run_ok_pct']}%） | {run_col} | {acc_col} | 未验 | 未验 | {note} |"
+        )
+    lines.extend([
+        '',
+        '### 真实策略失败与参数忽略原因归类排序（按出现份数降序）',
+        '',
+        '| 排名 | 失败 / 标红原因 | 份数 | 占比 | 代表样本（仓库/路径@提交） |',
+        '| --- | --- | --- | --- | --- |',
+    ])
+    for i, fr in enumerate(corpus.get('failure_reasons') or [], 1):
+        ex_str = '；'.join(f"`{e}`" for e in (fr.get('examples') or [])[:2]).replace('|', r'\|')
+        reason = fr['reason'].replace('|', r'\|')
+        lines.append(f"| {i} | {reason} | {fr['count']} | {fr['pct']}% | {ex_str} |")
+    lines.append('')
+    return lines
+
+
+def render_markdown(suite_results: list[tuple[dict, list[dict]]], runner_label: str, corpus: dict | None = None) -> str:
+    if corpus is None:
+        corpus = load_real_corpus()
     lines = [
         '# 回测对齐记分牌',
         '',
-        '本记分牌按 [Issue #3986](https://github.com/XartLab/KATANAview/issues/3986) 与 [开发循环](../contributing/dev-loop.md) 建立，只负责出题、记分、存失败现场与试验流水账，不改动任何回测引擎代码。',
+        '本记分牌按 [Issue #3986](https://github.com/XartLab/KATANAview/issues/3986)、[Issue #3995](https://github.com/XartLab/KATANAview/issues/3995) 与 [开发循环](../contributing/dev-loop.md) 建立，只负责出题、记分、存失败现场与试验流水账，不改动任何回测引擎代码。',
         '',
         '- **全量运行**：`pnpm scoreboard:backtest`（等价于 `node scripts/backtest-scoreboard.mjs`；无 Node 环境用 `python3 scripts/backtest-scoreboard/run_wasmtime.py`）',
+        '- **重跑真实策略集**：`pnpm scoreboard:backtest --corpus --write`（按清单拉取 GitHub 公开 Pine 策略至系统临时缓存重跑，不提交脚本正文）',
         '- **单格重跑**：`pnpm scoreboard:backtest --case=<编号>`（只跑这一格，直接打印第一处不同在哪根 K 线）',
         '- **失败现场目录**：[backtest-failures/index.json](./backtest-failures/index.json)（每个红格自动存一份脚本、K 线、我方成交、应有成交与第一处分歧）',
         '- **试验流水账**：[backtest-trials-summary.md](./backtest-trials-summary.md)（只追加原始记录见 [backtest-trials.jsonl](./backtest-trials.jsonl)，统一开发循环记录见 [docs/trials](../trials/README.md)）',
         f'- **本次实测运行器**：`{runner_label}`（直接加载 `packages/pine-wasm/wasm/pine.wasm`）',
-        '- **记分原则**：四栏（**能跑 / 算得对 / 点得到 / 够快**）分开记，**不合成总分**；引擎忽略（含静默忽略与告警忽略）的参数算 `红`；官方文档未写清且未实导对账的标 `待核对`，不标 `绿`；需真实浏览器或本机原生硬件复测的标 `未验`。红格统一归入四类：`规则理解错` / `引擎没写` / `界面没接` / `资料没写清`。',
-        '',
-        '## 新线程接手顺序（不靠聊天记录）',
-        '',
-        '1. 先翻 [试验记录](../trials/README.md) 与 [流水账汇总](./backtest-trials-summary.md)，确认哪些死路已经走过。',
-        '2. 从 [失败现场索引](./backtest-failures/index.json) 或下表按 `红格分类` 挑一格（引擎线程优先挑 `引擎没写`，界面线程挑 `界面没接`）。',
-        '3. 跑 `pnpm scoreboard:backtest --case=<编号>` 看第一处不同在哪根 K 线，再对照失败现场 JSON 动手修。',
-        '4. 修完重跑该格和全量记分牌确认无回退，再用 `--log-trial` 往流水账追加一行（走不通的也记）。',
+        '- **记分原则**：四栏（**能跑 / 算得对 / 点得到 / 够快**）分开记，**不合成总分**；引擎忽略（含静默忽略与告警忽略）的参数算 `红`；官方文档未写清且未实导对账的标 `待核对`，不标 `绿`；需真实浏览器或本机原生硬件复测的标 `未验`。红格统一归入四类：`规则理解错` / `引擎没写` / `界面没接` / `资料没写清`。TradingView 规则题按真实 Pine v6 公开脚本中的使用频率从高到低排序，不照手册目录排（当前方向不兼容 v4/v5 老脚本）。',
         '',
     ]
+
+    lines.extend(render_real_corpus_section(corpus))
+
+    lines.extend([
+        '## 新线程接手顺序（不靠聊天记录）',
+        '',
+        '1. 先看置顶「真实策略能跑几成」与失败原因排行，再翻 [试验记录](../trials/README.md) 和 [流水账汇总](./backtest-trials-summary.md) 避开已证伪路线。',
+        '2. 从 [失败现场索引](./backtest-failures/index.json) 或下方按真实脚本使用率排好序的记分牌里挑靠前的红格（引擎线程挑 `引擎没写`，界面线程挑 `界面没接`）。',
+        '3. 跑 `pnpm scoreboard:backtest --case=<编号>` 看第一处不同在哪根 K 线，再对照失败现场 JSON 动手修。',
+        '4. 修完重跑该格、全量记分牌与 `--corpus` 确认无回退，再用 `--log-trial` 往流水账追加一行（走不通的也记）。',
+        '',
+    ])
+
+    case_usage = (corpus or {}).get('case_usage') or {}
+    corpus_total = (corpus or {}).get('total_scripts') or 0
 
     for suite, rows in suite_results:
         c_run = count_statuses(rows, 'can_run')
@@ -798,16 +917,9 @@ def render_markdown(suite_results: list[tuple[dict, list[dict]]], runner_label: 
             '',
         ])
 
-        cur_sec = None
-        for item in rows:
+        def render_row(item, show_usage: bool = False, rank: int | None = None) -> str:
             c = item['case']
             r = item['result']
-            if c['section'] != cur_sec:
-                cur_sec = c['section']
-                lines.append(f'### {cur_sec}')
-                lines.append('')
-                lines.append('| 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |')
-                lines.append('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
             notes = []
             if r['can_run'][0] != '绿':
                 notes.append(f"能跑：{r['can_run'][1]}")
@@ -822,11 +934,65 @@ def render_markdown(suite_results: list[tuple[dict, list[dict]]], runner_label: 
             note_text = '；'.join(notes).replace('|', r'\|')
             feat = c['feature'].replace('|', r'\|')
             snap_link = f"[现场](./backtest-failures/{c['id']}.json)" if is_red_row(r) else '—'
-            lines.append(
+            if show_usage:
+                u = case_usage.get(c['id'])
+                usage_str = f"{u['pct']}% ({u['count']}/{corpus_total})" if u is not None else '—'
+                return (
+                    f"| {rank} | {usage_str} | `{c['id']}` | {feat} | [官方链接]({c['doc_url']}) | "
+                    f"{r['can_run'][0]} | {r['accurate'][0]} | {r['ui'][0]} | {r['fast'][0]} | "
+                    f"{r['failure_category']} | {snap_link} | {note_text} |"
+                )
+            return (
                 f"| `{c['id']}` | {feat} | [官方链接]({c['doc_url']}) | {r['can_run'][0]} | {r['accurate'][0]} | "
                 f"{r['ui'][0]} | {r['fast'][0]} | {r['failure_category']} | {snap_link} | {note_text} |"
             )
-        lines.append('')
+
+        if suite.get('platform') == 'tradingview' and case_usage:
+            pine_rows = [it for it in rows if it['case']['kind'] == 'pine_case']
+            report_rows = [it for it in rows if it['case']['kind'] == 'report_feature']
+            bench_rows = [it for it in rows if it['case']['kind'] == 'speed_benchmark']
+            pine_rows.sort(
+                key=lambda it: (
+                    -(case_usage.get(it['case']['id'], {}).get('count', 0)),
+                    0 if is_red_row(it['result']) else 1,
+                    it['case']['id'],
+                )
+            )
+            lines.append(f'### 按真实脚本使用频率排序的 Pine 规则题（共 {len(pine_rows)} 项，不照手册目录排）')
+            lines.append('')
+            lines.append('| 序 | 真实脚本使用率 | 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |')
+            lines.append('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
+            for idx_r, item in enumerate(pine_rows, 1):
+                lines.append(render_row(item, show_usage=True, rank=idx_r))
+            lines.append('')
+            if report_rows:
+                lines.append(f'### 策略测试器报表与交互项（共 {len(report_rows)} 项）')
+                lines.append('')
+                lines.append('| 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |')
+                lines.append('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
+                for item in report_rows:
+                    lines.append(render_row(item, show_usage=False))
+                lines.append('')
+            if bench_rows:
+                lines.append(f'### 速度基准（共 {len(bench_rows)} 项）')
+                lines.append('')
+                lines.append('| 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |')
+                lines.append('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
+                for item in bench_rows:
+                    lines.append(render_row(item, show_usage=False))
+                lines.append('')
+        else:
+            cur_sec = None
+            for item in rows:
+                c = item['case']
+                if c['section'] != cur_sec:
+                    cur_sec = c['section']
+                    lines.append(f'### {cur_sec}')
+                    lines.append('')
+                    lines.append('| 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |')
+                    lines.append('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
+                lines.append(render_row(item, show_usage=False))
+            lines.append('')
     return '\n'.join(lines)
 
 
@@ -894,6 +1060,7 @@ def main() -> int:
     parser.add_argument('--suite', default='all')
     parser.add_argument('--case', default=None)
     parser.add_argument('--no-bench', action='store_true')
+    parser.add_argument('--corpus', action='store_true')
     parser.add_argument('--write', action='store_true')
     parser.add_argument('--json', action='store_true')
     parser.add_argument('--log-trial', action='store_true')
@@ -933,6 +1100,14 @@ def main() -> int:
         print(f'未找到编号为 {args.case} 的用例', file=sys.stderr)
         return 1
 
+    corpus = None
+    if args.corpus:
+        import run_real_corpus
+        corpus = run_real_corpus.run_corpus(runner=runner, write_out=args.write)
+        if not args.write and not args.json and args.suite == 'corpus':
+            print(json.dumps(corpus['by_version'], ensure_ascii=False, indent=2))
+            return 0
+
     suite_results = []
     for name in names:
         suite = json.loads((SUITE_DIR / f'{name}.json').read_text(encoding='utf-8'))
@@ -942,7 +1117,7 @@ def main() -> int:
         print(json.dumps([{'suite': s, 'rows': strip_internal(r)} for s, r in suite_results], ensure_ascii=False, indent=2))
         return 0
 
-    md = render_markdown(suite_results, 'python3 scripts/backtest-scoreboard/run_wasmtime.py (wasmtime)')
+    md = render_markdown(suite_results, 'python3 scripts/backtest-scoreboard/run_wasmtime.py (wasmtime)', corpus=corpus)
     if args.write:
         DOC_PATH.write_text(md, encoding='utf-8')
         red_n = write_failure_snapshots(suite_results)

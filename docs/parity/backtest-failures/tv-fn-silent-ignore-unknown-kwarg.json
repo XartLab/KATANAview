@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "case_id": "tv-fn-silent-ignore-unknown-kwarg",
+  "platform": "tradingview",
+  "section": "H. 版本兼容与静默参数门禁",
+  "feature": "strategy.entry(..., nonsense=1) 未知命名参数必须报错、不得静默忽略（#3995）",
+  "doc_url": "https://www.tradingview.com/pine-script-docs/migration-guides/to-pine-version-6/",
+  "kind": "pine_case",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "未验",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "引擎静默忽略参数（无告警）：引擎未报错且照常执行（closed=1, open=0）",
+    "acc": "手算断言不符: 引擎未报错且照常执行（closed=1, open=0）",
+    "ui": "通过 Pine 编辑器贴入含未知参数的脚本触达，应高亮报错行",
+    "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+  },
+  "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-silent-ignore-unknown-kwarg",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-fn-silent-ignore-unknown-kwarg",
+  "hand_calc": "",
+  "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=1)\nstrategy.entry(\"L\", strategy.long, nonsense=1)\nplot(strategy.position_size, \"ps\")\n",
+  "interval_ms": 86400000,
+  "tick": 0.01,
+  "bars": [
+    {
+      "index": 0,
+      "t": 1704067200000,
+      "o": 100,
+      "h": 102,
+      "l": 99,
+      "c": 100,
+      "v": 1000
+    },
+    {
+      "index": 1,
+      "t": 1704153600000,
+      "o": 100,
+      "h": 106,
+      "l": 99,
+      "c": 105,
+      "v": 1000
+    },
+    {
+      "index": 2,
+      "t": 1704240000000,
+      "o": 105,
+      "h": 111,
+      "l": 104,
+      "c": 110,
+      "v": 1000
+    },
+    {
+      "index": 3,
+      "t": 1704326400000,
+      "o": 110,
+      "h": 112,
+      "l": 109,
+      "c": 110,
+      "v": 1000
+    }
+  ],
+  "our_trades": [
+    {
+      "index": 0,
+      "id": 0,
+      "direction": "long",
+      "entry_id": "L",
+      "exit_id": null,
+      "entry_bar": 1,
+      "entry_time": 1704153600000,
+      "entry_price": 100,
+      "exit_bar": null,
+      "exit_time": null,
+      "exit_price": null,
+      "quantity": 1,
+      "profit": 10,
+      "commission": 0,
+      "max_runup": 12,
+      "max_drawdown": 1
+    }
+  ],
+  "expected_trades": [],
+  "our_diagnostics": [],
+  "our_equity": [10000, 10005, 10010, 10010],
+  "our_plots": {
+    "ps": [0, 1, 1, 1]
+  },
+  "checks": [
+    {
+      "kind": "expect_error",
+      "label": "expect_error",
+      "expected": "报错拒绝未知参数",
+      "actual": "ok=True, closed=1, open=0",
+      "ok": false,
+      "detail": "引擎未报错且照常执行（closed=1, open=0）"
+    }
+  ],
+  "first_divergence": {
+    "bar_index": 0,
+    "bar_time": 1704067200000,
+    "bar_iso": "2024-01-01T00:00:00Z",
+    "field": "expect_error",
+    "expected": "报错拒绝未知参数",
+    "actual": "ok=True, closed=1, open=0",
+    "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：引擎未报错且照常执行（closed=1, open=0）"
+  }
+}

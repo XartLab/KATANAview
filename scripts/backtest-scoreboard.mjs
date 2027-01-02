@@ -14,6 +14,7 @@ import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, unlin
 import { join } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import { fileURLToPath } from 'node:url'
+import { CORPUS_OUT_PATH, runRealCorpus } from './backtest-scoreboard/real-corpus.mjs'
 
 const REPO = fileURLToPath(new URL('../', import.meta.url))
 const WASM_PATH = join(REPO, 'packages/pine-wasm/wasm/pine.wasm')
@@ -465,6 +466,58 @@ function evalPineCase(engine, item) {
   const ignoredWarns = warnings.filter((w) => IGNORED_CODES.has(w.code))
   const checkDetails = []
 
+  const checks = item.checks ?? []
+  const expectErrMode = checks.some((c) => c.kind === 'expect_error' || c.kind === 'expect_error_or_zero_trades')
+  if (expectErrMode) {
+    const strat = res.strategy ?? {}
+    const closedN = (strat.trades ?? []).length
+    const openN = (strat.open_trades ?? []).length
+    const errMsg = diags.map((d) => `${d.code}: ${d.message}`).join('; ') || String(res.error ?? '')
+    const chk0 = checks[0]
+    let passedGate
+    let detail
+    if (chk0.kind === 'expect_error') {
+      passedGate = !res.ok
+      detail = passedGate
+        ? `按预期报错拒绝无效参数（${errMsg}）`
+        : `引擎未报错且照常执行（closed=${closedN}, open=${openN}）`
+    } else {
+      passedGate = !res.ok || (closedN === 0 && openN === 0)
+      if (!res.ok) detail = `按预期报错拒绝已移除参数（${errMsg}）`
+      else if (closedN === 0 && openN === 0) detail = '未开仓（closed=0, open=0）'
+      else detail = `参数被静默忽略并照常开仓（closed=${closedN}, open=${openN}，预期 0 或报错）`
+    }
+    checkDetails.push({
+      kind: chk0.kind,
+      label: chk0.kind,
+      expected: chk0.kind === 'expect_error_or_zero_trades' ? '报错或 0 笔成交' : '报错拒绝未知参数',
+      actual: `ok=${Boolean(res.ok)}, closed=${closedN}, open=${openN}`,
+      ok: passedGate,
+      detail,
+      bar: null,
+      index: null,
+      field: null,
+    })
+    const out = passedGate
+      ? {
+          can_run: ['绿', detail],
+          accurate: ['绿', '全部 1 项门禁断言通过'],
+          ui: [item.ui.status, item.ui.note],
+          fast: [item.fast.status, item.fast.note],
+        }
+      : {
+          can_run: ['红', `引擎静默忽略参数（无告警）：${detail}`],
+          accurate: ['红', `手算断言不符: ${detail}`],
+          ui: [item.ui.status, item.ui.note],
+          fast: [item.fast.status, item.fast.note],
+        }
+    out.failure_category = classifyFailure(item, out)
+    out._raw = res
+    out._checks = checkDetails
+    out.first_divergence = computeFirstDivergence(item, out, res, checkDetails)
+    return out
+  }
+
   if (!res.ok) {
     const errMsg = diags.map((d) => `${d.code}: ${d.message}`).join('; ') || String(res.error ?? 'unknown error')
     const out = {
@@ -757,12 +810,80 @@ function escapeCell(text) {
   return String(text).replaceAll('|', '\\|')
 }
 
-function renderMarkdown(suiteResults, runnerLabel) {
+function loadRealCorpus() {
+  if (!existsSync(CORPUS_OUT_PATH)) return null
+  return JSON.parse(readFileSync(CORPUS_OUT_PATH, 'utf8'))
+}
+
+function renderRealCorpusSection(corpus) {
+  if (!corpus) return []
+  const bv = corpus.by_version
+  const tot = corpus.total_scripts
+  const repos = corpus.unique_repos
+  const lines = [
+    `## 置顶指标：真实 Pine v6 策略能跑几成（GitHub 公开 v6 策略 ${tot} 份，来自 ${repos} 个仓库）`,
+    '',
+    [
+      '按 [Issue #3995](https://github.com/XartLab/KATANAview/issues/3995) 与产品方向（当前仅测 Pine v6，不统计 v4/v5）独立抽样',
+      '（每仓库最多 3 份，仓库内仅存网址与文件版本号见 `scripts/backtest-scoreboard/real-pine-corpus.json`，不提交任何脚本正文）。',
+    ].join(''),
+    [
+      '- **一条命令重跑**：`pnpm scoreboard:backtest --corpus --write`',
+      '（无 Node 环境用 `python3 scripts/backtest-scoreboard/run_wasmtime.py --corpus --write`）',
+    ].join(''),
+    '- **实测明细（不含脚本正文）**：[backtest-real-corpus.json](./backtest-real-corpus.json)',
+    [
+      '- **口径说明**：`能跑` 与 `算得对` 分开记；凡触发引擎报错、告警忽略参数（`PINE7001`/`PINE7003`/`PINE7005`）',
+      '或静默忽略参数（0 告警，如 `when=` / `fill_orders_on_standard_ohlc=` / 未知命名参数），一律算 `红`。',
+    ].join(''),
+    '',
+    '| 版本 | 份数 | 原样无报错跑通 | 严格能跑（无参数忽略） | 能跑 | 算得对 | 点得到 | 够快 | 实测说明 |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+  ]
+  const labels = [['v6', '**真实 Pine v6 策略**']]
+  for (const [key, label] of labels) {
+    const s = bv[key]
+    const runCol = `绿 ${s.strict_run_ok} / 红 ${s.total - s.strict_run_ok}（${s.strict_run_ok_pct}%）`
+    const accCol = `红 ${s.accurate_red} / 未验 ${s.accurate_unverified}`
+    const noteParts = []
+    if (s.error_red) noteParts.push(`报错 ${s.error_red}`)
+    if (s.silent_ignore_red) noteParts.push(`静默忽略参数 ${s.silent_ignore_red}（算红）`)
+    if (s.warn_ignore_red) noteParts.push(`告警忽略参数 ${s.warn_ignore_red}（算红）`)
+    if (noteParts.length === 0) noteParts.push('全部无报错且无参数忽略')
+    const cols = [
+      label,
+      String(s.total),
+      `${s.raw_ok}/${s.total}（${s.raw_ok_pct}%）`,
+      `${s.strict_run_ok}/${s.total}（${s.strict_run_ok_pct}%）`,
+      runCol,
+      accCol,
+      '未验',
+      '未验',
+      noteParts.join('；'),
+    ]
+    lines.push(`| ${cols.join(' | ')} |`)
+  }
+  lines.push('', '### 真实策略失败与参数忽略原因归类排序（按出现份数降序）', '')
+  lines.push('| 排名 | 失败 / 标红原因 | 份数 | 占比 | 代表样本（仓库/路径@提交） |')
+  lines.push('| --- | --- | --- | --- | --- |')
+  const reasons = corpus.failure_reasons ?? []
+  for (let i = 0; i < reasons.length; i += 1) {
+    const fr = reasons[i]
+    const exStr = escapeCell((fr.examples ?? []).slice(0, 2).map((e) => `\`${e}\``).join('；'))
+    lines.push(`| ${i + 1} | ${escapeCell(fr.reason)} | ${fr.count} | ${fr.pct}% | ${exStr} |`)
+  }
+  lines.push('')
+  return lines
+}
+
+function renderMarkdown(suiteResults, runnerLabel, corpus = null) {
+  const realCorpus = corpus ?? loadRealCorpus()
   const lines = [
     '# 回测对齐记分牌',
     '',
     [
-      '本记分牌按 [Issue #3986](https://github.com/XartLab/KATANAview/issues/3986) ',
+      '本记分牌按 [Issue #3986](https://github.com/XartLab/KATANAview/issues/3986)、',
+      '[Issue #3995](https://github.com/XartLab/KATANAview/issues/3995) ',
       '与 [开发循环](../contributing/dev-loop.md) 建立，只负责出题、记分、存失败现场与试验流水账，',
       '不改动任何回测引擎代码。',
     ].join(''),
@@ -770,6 +891,10 @@ function renderMarkdown(suiteResults, runnerLabel) {
     [
       '- **全量运行**：`pnpm scoreboard:backtest`（等价于 `node scripts/backtest-scoreboard.mjs`；',
       '无 Node 环境用 `python3 scripts/backtest-scoreboard/run_wasmtime.py`）',
+    ].join(''),
+    [
+      '- **重跑真实策略集**：`pnpm scoreboard:backtest --corpus --write`',
+      '（按清单拉取 GitHub 公开 Pine 策略至系统临时缓存重跑，不提交脚本正文）',
     ].join(''),
     '- **单格重跑**：`pnpm scoreboard:backtest --case=<编号>`（只跑这一格，直接打印第一处不同在哪根 K 线）',
     [
@@ -787,16 +912,22 @@ function renderMarkdown(suiteResults, runnerLabel) {
       '引擎忽略（含静默忽略与告警忽略）的参数算 `红`；官方文档未写清且未实导对账的标 `待核对`，',
       '不标 `绿`；需真实浏览器或本机原生硬件复测的标 `未验`。',
       '红格统一归入四类：`规则理解错` / `引擎没写` / `界面没接` / `资料没写清`。',
+      'TradingView 规则题按真实 Pine v6 公开脚本中的使用频率从高到低排序，不照手册目录排（当前方向不兼容 v4/v5 老脚本）。',
     ].join(''),
     '',
+    ...renderRealCorpusSection(realCorpus),
     '## 新线程接手顺序（不靠聊天记录）',
     '',
-    '1. 先翻 [试验记录](../trials/README.md) 与 [流水账汇总](./backtest-trials-summary.md)，确认哪些死路已经走过。',
-    '2. 从 [失败现场索引](./backtest-failures/index.json) 或下表按 `红格分类` 挑一格（引擎线程优先挑 `引擎没写`，界面线程挑 `界面没接`）。',
+    '1. 先看置顶「真实策略能跑几成」与失败原因排行，再翻 [试验记录](../trials/README.md) 和 [流水账汇总](./backtest-trials-summary.md) 避开已证伪路线。',
+    '2. 从 [失败现场索引](./backtest-failures/index.json) 或下方按真实脚本使用率排好序的记分牌里挑靠前的红格（引擎线程挑 `引擎没写`，界面线程挑 `界面没接`）。',
     '3. 跑 `pnpm scoreboard:backtest --case=<编号>` 看第一处不同在哪根 K 线，再对照失败现场 JSON 动手修。',
-    '4. 修完重跑该格和全量记分牌确认无回退，再用 `--log-trial` 往流水账追加一行（走不通的也记）。',
+    '4. 修完重跑该格、全量记分牌与 `--corpus` 确认无回退，再用 `--log-trial` 往流水账追加一行（走不通的也记）。',
     '',
   ]
+
+  const caseUsage = realCorpus?.case_usage ?? {}
+  const corpusTotal = realCorpus?.total_scripts ?? 0
+  const hasUsage = Object.keys(caseUsage).length > 0
 
   for (const { suite, rows } of suiteResults) {
     const cRun = countStatuses(rows, 'can_run')
@@ -816,16 +947,9 @@ function renderMarkdown(suiteResults, runnerLabel) {
     lines.push(`| 红格与待核对归类 | ${formatCategories(cCat)} |`)
     lines.push('')
 
-    let currentSection = null
-    for (const item of rows) {
+    const renderRow = (item, showUsage = false, rank = null) => {
       const c = item.case
       const r = item.result
-      if (c.section !== currentSection) {
-        currentSection = c.section
-        lines.push(`### ${currentSection}`, '')
-        lines.push('| 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |')
-        lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
-      }
       const notes = []
       if (r.can_run[0] !== '绿') notes.push(`能跑：${r.can_run[1]}`)
       if (r.accurate[0] !== '绿') notes.push(`算得对：${r.accurate[1]}`)
@@ -833,8 +957,7 @@ function renderMarkdown(suiteResults, runnerLabel) {
       if (c.kind === 'speed_benchmark') notes.push(`够快：${r.fast[1]}`)
       if (notes.length === 0) notes.push(r.accurate[1])
       const snapLink = isRedRow(r) ? `[现场](./backtest-failures/${c.id}.json)` : '—'
-
-      const cols = [
+      const baseCols = [
         `\`${c.id}\``,
         escapeCell(c.feature),
         `[官方链接](${c.doc_url})`,
@@ -846,9 +969,66 @@ function renderMarkdown(suiteResults, runnerLabel) {
         snapLink,
         escapeCell(notes.join('；')),
       ]
-      lines.push(`| ${cols.join(' | ')} |`)
+      if (showUsage) {
+        const u = caseUsage[c.id]
+        const usageStr = u ? `${u.pct}% (${u.count}/${corpusTotal})` : '—'
+        return `| ${[String(rank), usageStr, ...baseCols].join(' | ')} |`
+      }
+      return `| ${baseCols.join(' | ')} |`
     }
-    lines.push('')
+
+    if (suite.platform === 'tradingview' && hasUsage) {
+      const pineRows = rows
+        .filter((it) => it.case.kind === 'pine_case')
+        .toSorted((a, b) => {
+          const ca = caseUsage[a.case.id]?.count ?? 0
+          const cb = caseUsage[b.case.id]?.count ?? 0
+          if (cb !== ca) return cb - ca
+          const ra = isRedRow(a.result) ? 0 : 1
+          const rb = isRedRow(b.result) ? 0 : 1
+          if (ra !== rb) return ra - rb
+          return a.case.id.localeCompare(b.case.id)
+        })
+      const reportRows = rows.filter((it) => it.case.kind === 'report_feature')
+      const benchRows = rows.filter((it) => it.case.kind === 'speed_benchmark')
+
+      lines.push(`### 按真实脚本使用频率排序的 Pine 规则题（共 ${pineRows.length} 项，不照手册目录排）`, '')
+      lines.push(
+        '| 序 | 真实脚本使用率 | 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |',
+      )
+      lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
+      for (let i = 0; i < pineRows.length; i += 1) {
+        lines.push(renderRow(pineRows[i], true, i + 1))
+      }
+      lines.push('')
+      if (reportRows.length > 0) {
+        lines.push(`### 策略测试器报表与交互项（共 ${reportRows.length} 项）`, '')
+        lines.push('| 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |')
+        lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
+        for (const item of reportRows) lines.push(renderRow(item, false))
+        lines.push('')
+      }
+      if (benchRows.length > 0) {
+        lines.push(`### 速度基准（共 ${benchRows.length} 项）`, '')
+        lines.push('| 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |')
+        lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
+        for (const item of benchRows) lines.push(renderRow(item, false))
+        lines.push('')
+      }
+    } else {
+      let currentSection = null
+      for (const item of rows) {
+        const c = item.case
+        if (c.section !== currentSection) {
+          currentSection = c.section
+          lines.push(`### ${currentSection}`, '')
+          lines.push('| 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |')
+          lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
+        }
+        lines.push(renderRow(item, false))
+      }
+      lines.push('')
+    }
   }
   return lines.join('\n')
 }
@@ -922,6 +1102,7 @@ function parseArgs(argv) {
     write: false,
     asJson: false,
     noBench: false,
+    corpus: false,
     logTrial: false,
     change: '',
     before: '',
@@ -934,6 +1115,7 @@ function parseArgs(argv) {
     if (arg === '--write') args.write = true
     else if (arg === '--json') args.asJson = true
     else if (arg === '--no-bench') args.noBench = true
+    else if (arg === '--corpus') args.corpus = true
     else if (arg === '--log-trial') args.logTrial = true
     else if (arg.startsWith('--suite=')) args.suite = arg.slice('--suite='.length)
     else if (arg.startsWith('--case=')) args.caseId = arg.slice('--case='.length)
@@ -979,6 +1161,15 @@ async function main() {
     return
   }
 
+  let corpus = null
+  if (args.corpus) {
+    corpus = await runRealCorpus(engine, oxfmtJson, args.write)
+    if (!args.write && !args.asJson && args.suite === 'corpus') {
+      console.log(JSON.stringify(corpus.by_version, null, 2))
+      return
+    }
+  }
+
   const suiteResults = names.map((name) => {
     const suite = JSON.parse(readFileSync(join(SUITE_DIR, `${name}.json`), 'utf8'))
     return { suite, rows: evaluateSuite(engine, suite, args.noBench) }
@@ -990,7 +1181,7 @@ async function main() {
     return
   }
 
-  const md = renderMarkdown(suiteResults, 'node scripts/backtest-scoreboard.mjs')
+  const md = renderMarkdown(suiteResults, 'node scripts/backtest-scoreboard.mjs', corpus)
   if (args.write) {
     writeFileSync(DOC_PATH, md, 'utf8')
     const redN = writeFailureSnapshots(suiteResults)

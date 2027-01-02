@@ -146,7 +146,7 @@
       "expected": 10,
       "actual": "10.0",
       "ok": true,
-      "detail": "trades[0].profit=10.0 (expected 10.0)"
+      "detail": "trades[0].profit=10.0 (expected 10)"
     }
   ],
   "first_divergence": {

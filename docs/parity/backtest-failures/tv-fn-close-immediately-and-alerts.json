@@ -128,7 +128,7 @@
       "expected": 110,
       "actual": "110.0",
       "ok": true,
-      "detail": "trades[0].exit_price=110.0 (expected 110.0)"
+      "detail": "trades[0].exit_price=110.0 (expected 110)"
     }
   ],
   "first_divergence": {

@@ -23,7 +23,7 @@
         {
           "kind": "plot_last",
           "title": "ic",
-          "expected": 50000.0
+          "expected": 50000
         },
         {
           "kind": "closed_count",
@@ -33,11 +33,11 @@
           "kind": "trade_field",
           "index": 0,
           "field": "profit",
-          "expected": 100.0
+          "expected": 100
         },
         {
           "kind": "equity_last",
-          "expected": 50100.0
+          "expected": 50100
         }
       ],
       "ui": {
@@ -73,13 +73,13 @@
           "kind": "trade_field",
           "index": 0,
           "field": "quantity",
-          "expected": 5.0
+          "expected": 5
         },
         {
           "kind": "trade_field",
           "index": 0,
           "field": "profit",
-          "expected": 50.0
+          "expected": 50
         }
       ],
       "ui": {
@@ -115,13 +115,13 @@
           "kind": "trade_field",
           "index": 0,
           "field": "quantity",
-          "expected": 5.0
+          "expected": 5
         },
         {
           "kind": "trade_field",
           "index": 0,
           "field": "profit",
-          "expected": 50.0
+          "expected": 50
         }
       ],
       "ui": {
@@ -157,13 +157,13 @@
           "kind": "trade_field",
           "index": 0,
           "field": "quantity",
-          "expected": 20.0
+          "expected": 20
         },
         {
           "kind": "trade_field",
           "index": 0,
           "field": "profit",
-          "expected": 200.0
+          "expected": 200
         }
       ],
       "ui": {
@@ -241,13 +241,13 @@
           "kind": "trade_field",
           "index": 0,
           "field": "commission",
-          "expected": 10.0
+          "expected": 10
         },
         {
           "kind": "trade_field",
           "index": 0,
           "field": "profit",
-          "expected": 90.0
+          "expected": 90
         }
       ],
       "ui": {
@@ -283,13 +283,13 @@
           "kind": "trade_field",
           "index": 0,
           "field": "commission",
-          "expected": 10.0
+          "expected": 10
         },
         {
           "kind": "trade_field",
           "index": 0,
           "field": "profit",
-          "expected": 90.0
+          "expected": 90
         }
       ],
       "ui": {
@@ -337,7 +337,7 @@
           "kind": "trade_field",
           "index": 0,
           "field": "profit",
-          "expected": 99.0
+          "expected": 99
         }
       ],
       "ui": {
@@ -368,12 +368,12 @@
         {
           "kind": "plot_last",
           "title": "pos",
-          "expected": 2.0
+          "expected": 2
         },
         {
           "kind": "plot_last",
           "title": "avg",
-          "expected": 101.0
+          "expected": 101
         },
         {
           "kind": "open_count",
@@ -413,13 +413,13 @@
           "kind": "trade_field",
           "index": 0,
           "field": "quantity",
-          "expected": 15.0
+          "expected": 15
         },
         {
           "kind": "trade_field",
           "index": 0,
           "field": "profit",
-          "expected": 150.0
+          "expected": 150
         },
         {
           "kind": "rejected_count",
@@ -459,13 +459,13 @@
           "kind": "trade_field",
           "index": 0,
           "field": "quantity",
-          "expected": 15.0
+          "expected": 15
         },
         {
           "kind": "trade_field",
           "index": 0,
           "field": "profit",
-          "expected": 150.0
+          "expected": 150
         }
       ],
       "ui": {
@@ -498,7 +498,7 @@
         {
           "kind": "plot_last",
           "title": "eq_eur",
-          "expected": 1.0
+          "expected": 1
         }
       ],
       "ui": {
@@ -540,7 +540,7 @@
           "kind": "trade_field",
           "index": 0,
           "field": "entry_price",
-          "expected": 104.0
+          "expected": 104
         },
         {
           "kind": "trade_field",
@@ -552,13 +552,13 @@
           "kind": "trade_field",
           "index": 0,
           "field": "exit_price",
-          "expected": 112.0
+          "expected": 112
         },
         {
           "kind": "trade_field",
           "index": 0,
           "field": "profit",
-          "expected": 16.0
+          "expected": 16
         }
       ],
       "ui": {
@@ -643,11 +643,11 @@
           "direction": "long",
           "entry_id": "L",
           "entry_bar": 1,
-          "entry_price": 100.0,
+          "entry_price": 100,
           "exit_bar": 1,
-          "exit_price": 105.0,
-          "quantity": 1.0,
-          "profit": 5.0,
+          "exit_price": 105,
+          "quantity": 1,
+          "profit": 5,
           "note": "开仓成交后同根重算并平仓，应于第 1 根 K 线平仓"
         }
       ]
@@ -682,7 +682,7 @@
           "kind": "trade_field",
           "index": 0,
           "field": "profit",
-          "expected": 10.0
+          "expected": 10
         }
       ],
       "ui": {
@@ -699,11 +699,11 @@
           "direction": "long",
           "entry_id": "E2",
           "entry_bar": 2,
-          "entry_price": 110.0,
+          "entry_price": 110,
           "exit_bar": 3,
-          "exit_price": 120.0,
-          "quantity": 1.0,
-          "profit": 10.0,
+          "exit_price": 120,
+          "quantity": 1,
+          "profit": 10,
           "note": "close_entries_rule=ANY 允许绕过 FIFO 直接平 E2"
         }
       ]
@@ -717,7 +717,7 @@
       "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, backtest_fill_limits_assumption=2)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1, limit=100.00)\n",
       "bars": [
         [1704067200000, 102, 103, 101, 102, 1000],
-        [1704153600000, 102, 103, 100.0, 101, 1000],
+        [1704153600000, 102, 103, 100, 101, 1000],
         [1704240000000, 101, 102, 100.5, 101.5, 1000],
         [1704326400000, 101.5, 103, 101, 102, 1000]
       ],
@@ -850,7 +850,7 @@
         {
           "kind": "plot_last",
           "title": "seen",
-          "expected": 2.0
+          "expected": 2
         }
       ],
       "ui": {
@@ -894,19 +894,19 @@
           "kind": "trade_field",
           "index": 0,
           "field": "entry_price",
-          "expected": 100.0
+          "expected": 100
         },
         {
           "kind": "trade_field",
           "index": 0,
           "field": "exit_price",
-          "expected": 110.0
+          "expected": 110
         },
         {
           "kind": "trade_field",
           "index": 0,
           "field": "profit",
-          "expected": 20.0
+          "expected": 20
         },
         {
           "kind": "trade_field",
@@ -918,25 +918,25 @@
           "kind": "trade_field",
           "index": 1,
           "field": "quantity",
-          "expected": 3.0
+          "expected": 3
         },
         {
           "kind": "trade_field",
           "index": 1,
           "field": "entry_price",
-          "expected": 110.0
+          "expected": 110
         },
         {
           "kind": "trade_field",
           "index": 1,
           "field": "exit_price",
-          "expected": 104.0
+          "expected": 104
         },
         {
           "kind": "trade_field",
           "index": 1,
           "field": "profit",
-          "expected": 18.0
+          "expected": 18
         }
       ],
       "ui": {
@@ -972,37 +972,37 @@
           "kind": "trade_field",
           "index": 0,
           "field": "entry_price",
-          "expected": 98.0
+          "expected": 98
         },
         {
           "kind": "trade_field",
           "index": 0,
           "field": "exit_price",
-          "expected": 96.0
+          "expected": 96
         },
         {
           "kind": "trade_field",
           "index": 0,
           "field": "profit",
-          "expected": -4.0
+          "expected": -4
         },
         {
           "kind": "trade_field",
           "index": 1,
           "field": "entry_price",
-          "expected": 96.0
+          "expected": 96
         },
         {
           "kind": "trade_field",
           "index": 1,
           "field": "exit_price",
-          "expected": 92.0
+          "expected": 92
         },
         {
           "kind": "trade_field",
           "index": 1,
           "field": "profit",
-          "expected": 8.0
+          "expected": 8
         }
       ],
       "ui": {
@@ -1078,13 +1078,13 @@
           "kind": "trade_field",
           "index": 0,
           "field": "quantity",
-          "expected": 2.0
+          "expected": 2
         },
         {
           "kind": "trade_field",
           "index": 1,
           "field": "quantity",
-          "expected": 3.0
+          "expected": 3
         }
       ],
       "ui": {
@@ -1146,7 +1146,7 @@
         {
           "kind": "plot_last",
           "title": "pos",
-          "expected": 4.0
+          "expected": 4
         },
         {
           "kind": "closed_count",
@@ -1156,7 +1156,7 @@
           "kind": "trade_field",
           "index": 0,
           "field": "quantity",
-          "expected": 1.0
+          "expected": 1
         }
       ],
       "ui": {
@@ -1223,13 +1223,13 @@
           "kind": "trade_field",
           "index": 0,
           "field": "exit_price",
-          "expected": 108.0
+          "expected": 108
         },
         {
           "kind": "trade_field",
           "index": 0,
           "field": "profit",
-          "expected": 16.0
+          "expected": 16
         },
         {
           "kind": "trade_field",
@@ -1271,13 +1271,13 @@
           "kind": "trade_field",
           "index": 0,
           "field": "exit_price",
-          "expected": 105.0
+          "expected": 105
         },
         {
           "kind": "trade_field",
           "index": 0,
           "field": "profit",
-          "expected": 10.0
+          "expected": 10
         }
       ],
       "ui": {
@@ -1313,25 +1313,25 @@
           "kind": "trade_field",
           "index": 0,
           "field": "quantity",
-          "expected": 4.0
+          "expected": 4
         },
         {
           "kind": "trade_field",
           "index": 0,
           "field": "profit",
-          "expected": 20.0
+          "expected": 20
         },
         {
           "kind": "trade_field",
           "index": 1,
           "field": "quantity",
-          "expected": 6.0
+          "expected": 6
         },
         {
           "kind": "trade_field",
           "index": 1,
           "field": "profit",
-          "expected": 60.0
+          "expected": 60
         }
       ],
       "ui": {
@@ -1367,7 +1367,7 @@
           "kind": "trade_field",
           "index": 0,
           "field": "exit_price",
-          "expected": 106.0
+          "expected": 106
         }
       ],
       "ui": {
@@ -1384,11 +1384,11 @@
           "direction": "long",
           "entry_id": "L",
           "entry_bar": 1,
-          "entry_price": 100.0,
+          "entry_price": 100,
           "exit_bar": 3,
-          "exit_price": 106.0,
-          "quantity": 1.0,
-          "profit": 6.0,
+          "exit_price": 106,
+          "quantity": 1,
+          "profit": 6,
           "note": "第 2 根高点 108 推升移动止损至 106，第 3 根触及 106 平仓"
         }
       ]
@@ -1481,13 +1481,13 @@
           "kind": "trade_field",
           "index": 0,
           "field": "quantity",
-          "expected": 5.0
+          "expected": 5
         },
         {
           "kind": "trade_field",
           "index": 0,
           "field": "exit_price",
-          "expected": 105.0
+          "expected": 105
         },
         {
           "kind": "trade_field",
@@ -1499,13 +1499,13 @@
           "kind": "trade_field",
           "index": 1,
           "field": "quantity",
-          "expected": 5.0
+          "expected": 5
         },
         {
           "kind": "trade_field",
           "index": 1,
           "field": "exit_price",
-          "expected": 110.0
+          "expected": 110
         }
       ],
       "ui": {
@@ -1548,7 +1548,7 @@
           "kind": "trade_field",
           "index": 0,
           "field": "exit_price",
-          "expected": 110.0
+          "expected": 110
         }
       ],
       "ui": {
@@ -1565,11 +1565,11 @@
           "direction": "long",
           "entry_id": "L",
           "entry_bar": 1,
-          "entry_price": 100.0,
+          "entry_price": 100,
           "exit_bar": 2,
-          "exit_price": 110.0,
-          "quantity": 1.0,
-          "profit": 10.0,
+          "exit_price": 110,
+          "quantity": 1,
+          "profit": 10,
           "note": "immediately=true 应于第 2 根 K 线收盘立即平仓，而非拖到第 3 根开盘"
         }
       ]
@@ -1662,11 +1662,11 @@
           "direction": "long",
           "entry_id": "L",
           "entry_bar": 1,
-          "entry_price": 100.0,
+          "entry_price": 100,
           "exit_bar": 2,
-          "exit_price": 110.0,
-          "quantity": 1.0,
-          "profit": 10.0,
+          "exit_price": 110,
+          "quantity": 1,
+          "profit": 10,
           "note": "close_all(immediately=true) 应于第 2 根 K 线立即平仓"
         }
       ]
@@ -1701,7 +1701,7 @@
           "kind": "trade_field",
           "index": 0,
           "field": "entry_price",
-          "expected": 94.0
+          "expected": 94
         }
       ],
       "ui": {
@@ -1766,7 +1766,7 @@
         {
           "kind": "plot_last",
           "title": "q",
-          "expected": 50.0
+          "expected": 50
         }
       ],
       "ui": {
@@ -1797,7 +1797,7 @@
         {
           "kind": "plot_last",
           "title": "acc",
-          "expected": 100.0
+          "expected": 100
         }
       ],
       "ui": {
@@ -1843,7 +1843,7 @@
           "kind": "trade_field",
           "index": 0,
           "field": "quantity",
-          "expected": 2.0
+          "expected": 2
         }
       ],
       "ui": {
@@ -1874,7 +1874,7 @@
         {
           "kind": "plot_last",
           "title": "pos",
-          "expected": 5.0
+          "expected": 5
         }
       ],
       "ui": {
@@ -1973,7 +1973,7 @@
         {
           "kind": "plot_last",
           "title": "pos",
-          "expected": 0.0
+          "expected": 0
         },
         {
           "kind": "closed_count",
@@ -2021,7 +2021,7 @@
         {
           "kind": "plot_last",
           "title": "pos",
-          "expected": 0.0
+          "expected": 0
         }
       ],
       "ui": {
@@ -2082,17 +2082,17 @@
         {
           "kind": "plot_last",
           "title": "sz",
-          "expected": 4.0
+          "expected": 4
         },
         {
           "kind": "plot_last",
           "title": "avg",
-          "expected": 105.0
+          "expected": 105
         },
         {
           "kind": "plot_last",
           "title": "nm",
-          "expected": 1.0
+          "expected": 1
         }
       ],
       "ui": {
@@ -2124,32 +2124,32 @@
         {
           "kind": "plot_last",
           "title": "np",
-          "expected": 10.0
+          "expected": 10
         },
         {
           "kind": "plot_last",
           "title": "npp",
-          "expected": 1.0
+          "expected": 1
         },
         {
           "kind": "plot_last",
           "title": "gp",
-          "expected": 20.0
+          "expected": 20
         },
         {
           "kind": "plot_last",
           "title": "gpp",
-          "expected": 2.0
+          "expected": 2
         },
         {
           "kind": "plot_last",
           "title": "gl",
-          "expected": 10.0
+          "expected": 10
         },
         {
           "kind": "plot_last",
           "title": "glp",
-          "expected": 1.0
+          "expected": 1
         }
       ],
       "ui": {
@@ -2180,17 +2180,17 @@
         {
           "kind": "plot_last",
           "title": "op",
-          "expected": 30.0
+          "expected": 30
         },
         {
           "kind": "plot_last",
           "title": "opp",
-          "expected": 3.0
+          "expected": 3
         },
         {
           "kind": "plot_last",
           "title": "eq",
-          "expected": 1030.0
+          "expected": 1030
         }
       ],
       "ui": {
@@ -2223,7 +2223,7 @@
         {
           "kind": "plot_last",
           "title": "diff",
-          "expected": 0.0
+          "expected": 0
         }
       ],
       "ui": {
@@ -2258,27 +2258,27 @@
         {
           "kind": "plot_last",
           "title": "ct",
-          "expected": 3.0
+          "expected": 3
         },
         {
           "kind": "plot_last",
           "title": "ot",
-          "expected": 1.0
+          "expected": 1
         },
         {
           "kind": "plot_last",
           "title": "wt",
-          "expected": 1.0
+          "expected": 1
         },
         {
           "kind": "plot_last",
           "title": "lt",
-          "expected": 1.0
+          "expected": 1
         },
         {
           "kind": "plot_last",
           "title": "et",
-          "expected": 1.0
+          "expected": 1
         }
       ],
       "ui": {
@@ -2310,17 +2310,17 @@
         {
           "kind": "plot_last",
           "title": "at",
-          "expected": 5.0
+          "expected": 5
         },
         {
           "kind": "plot_last",
           "title": "awt",
-          "expected": 20.0
+          "expected": 20
         },
         {
           "kind": "plot_last",
           "title": "awtp",
-          "expected": 10.0
+          "expected": 10
         }
       ],
       "ui": {
@@ -2353,7 +2353,7 @@
         {
           "kind": "plot_last",
           "title": "alt",
-          "expected": 10.0
+          "expected": 10
         }
       ],
       "ui": {
@@ -2384,22 +2384,22 @@
         {
           "kind": "plot_last",
           "title": "mru",
-          "expected": 200.0
+          "expected": 200
         },
         {
           "kind": "plot_last",
           "title": "mrup",
-          "expected": 20.0
+          "expected": 20
         },
         {
           "kind": "plot_last",
           "title": "mdd",
-          "expected": 100.0
+          "expected": 100
         },
         {
           "kind": "plot_last",
           "title": "mddp",
-          "expected": 10.0
+          "expected": 10
         }
       ],
       "ui": {
@@ -2416,11 +2416,11 @@
           "direction": "long",
           "entry_id": "L",
           "entry_bar": 1,
-          "entry_price": 100.0,
+          "entry_price": 100,
           "exit_bar": 3,
-          "exit_price": 100.0,
-          "quantity": 10.0,
-          "profit": 0.0,
+          "exit_price": 100,
+          "quantity": 10,
+          "profit": 0,
           "note": "第 1 根盘中高点 120 应计入 max_runup=200，第 2 根盘中低点 90 应计入 max_drawdown=100"
         }
       ]
@@ -2444,17 +2444,17 @@
         {
           "kind": "plot_last",
           "title": "all",
-          "expected": 5.0
+          "expected": 5
         },
         {
           "kind": "plot_last",
           "title": "lng",
-          "expected": 5.0
+          "expected": 5
         },
         {
           "kind": "plot_last",
           "title": "sht",
-          "expected": 0.0
+          "expected": 0
         }
       ],
       "ui": {
@@ -2519,7 +2519,7 @@
         {
           "kind": "plot_last",
           "title": "fi",
-          "expected": 0.0
+          "expected": 0
         }
       ],
       "ui": {
@@ -2550,7 +2550,7 @@
         {
           "kind": "plot_last",
           "title": "ch",
-          "expected": 101.0
+          "expected": 101
         }
       ],
       "ui": {
@@ -2582,27 +2582,27 @@
         {
           "kind": "plot_last",
           "title": "eb",
-          "expected": 1.0
+          "expected": 1
         },
         {
           "kind": "plot_last",
           "title": "ep",
-          "expected": 100.0
+          "expected": 100
         },
         {
           "kind": "plot_last",
           "title": "et",
-          "expected": 1704153600000.0
+          "expected": 1704153600000
         },
         {
           "kind": "plot_last",
           "title": "eid",
-          "expected": 1.0
+          "expected": 1
         },
         {
           "kind": "plot_last",
           "title": "ec",
-          "expected": 1.0
+          "expected": 1
         }
       ],
       "ui": {
@@ -2633,27 +2633,27 @@
         {
           "kind": "plot_last",
           "title": "xb",
-          "expected": 3.0
+          "expected": 3
         },
         {
           "kind": "plot_last",
           "title": "xp",
-          "expected": 110.0
+          "expected": 110
         },
         {
           "kind": "plot_last",
           "title": "xt",
-          "expected": 1704326400000.0
+          "expected": 1704326400000
         },
         {
           "kind": "plot_last",
           "title": "xc",
-          "expected": 1.0
+          "expected": 1
         },
         {
           "kind": "plot_last",
           "title": "xid",
-          "expected": 1.0
+          "expected": 1
         }
       ],
       "ui": {
@@ -2684,22 +2684,22 @@
         {
           "kind": "plot_last",
           "title": "sz",
-          "expected": -4.0
+          "expected": -4
         },
         {
           "kind": "plot_last",
           "title": "pf",
-          "expected": 36.0
+          "expected": 36
         },
         {
           "kind": "plot_last",
           "title": "pfp",
-          "expected": 9.0
+          "expected": 9
         },
         {
           "kind": "plot_last",
           "title": "cm",
-          "expected": 4.0
+          "expected": 4
         }
       ],
       "ui": {
@@ -2730,22 +2730,22 @@
         {
           "kind": "plot_last",
           "title": "mru",
-          "expected": 30.0
+          "expected": 30
         },
         {
           "kind": "plot_last",
           "title": "mrup",
-          "expected": 15.0
+          "expected": 15
         },
         {
           "kind": "plot_last",
           "title": "mdd",
-          "expected": 20.0
+          "expected": 20
         },
         {
           "kind": "plot_last",
           "title": "mddp",
-          "expected": 10.0
+          "expected": 10
         }
       ],
       "ui": {
@@ -2776,27 +2776,27 @@
         {
           "kind": "plot_last",
           "title": "eb",
-          "expected": 1.0
+          "expected": 1
         },
         {
           "kind": "plot_last",
           "title": "ep",
-          "expected": 100.0
+          "expected": 100
         },
         {
           "kind": "plot_last",
           "title": "et",
-          "expected": 1704153600000.0
+          "expected": 1704153600000
         },
         {
           "kind": "plot_last",
           "title": "eid",
-          "expected": 1.0
+          "expected": 1
         },
         {
           "kind": "plot_last",
           "title": "ec",
-          "expected": 1.0
+          "expected": 1
         }
       ],
       "ui": {
@@ -2829,12 +2829,12 @@
         {
           "kind": "plot_last",
           "title": "sz",
-          "expected": 2.0
+          "expected": 2
         },
         {
           "kind": "plot_last",
           "title": "cm",
-          "expected": 3.0
+          "expected": 3
         }
       ],
       "ui": {
@@ -2865,22 +2865,22 @@
         {
           "kind": "plot_last",
           "title": "mru",
-          "expected": 24.0
+          "expected": 24
         },
         {
           "kind": "plot_last",
           "title": "mrup",
-          "expected": 12.0
+          "expected": 12
         },
         {
           "kind": "plot_last",
           "title": "mdd",
-          "expected": 16.0
+          "expected": 16
         },
         {
           "kind": "plot_last",
           "title": "mddp",
-          "expected": 8.0
+          "expected": 8
         }
       ],
       "ui": {
@@ -2922,7 +2922,7 @@
           "kind": "trade_field",
           "index": 0,
           "field": "entry_price",
-          "expected": 103.0
+          "expected": 103
         },
         {
           "kind": "trade_field",
@@ -2934,13 +2934,13 @@
           "kind": "trade_field",
           "index": 0,
           "field": "exit_price",
-          "expected": 108.0
+          "expected": 108
         },
         {
           "kind": "trade_field",
           "index": 0,
           "field": "profit",
-          "expected": 5.0
+          "expected": 5
         }
       ],
       "ui": {
@@ -2982,7 +2982,7 @@
           "kind": "trade_field",
           "index": 0,
           "field": "exit_price",
-          "expected": 110.0
+          "expected": 110
         },
         {
           "kind": "trade_field",
@@ -3024,19 +3024,19 @@
           "kind": "trade_field",
           "index": 0,
           "field": "entry_price",
-          "expected": 96.0
+          "expected": 96
         },
         {
           "kind": "trade_field",
           "index": 0,
           "field": "exit_price",
-          "expected": 90.0
+          "expected": 90
         },
         {
           "kind": "trade_field",
           "index": 0,
           "field": "profit",
-          "expected": -6.0
+          "expected": -6
         }
       ],
       "ui": {
@@ -3428,6 +3428,111 @@
       "ui": {
         "status": "未验",
         "note": "参数优化入口见 e2e/backtest-optimize.spec.ts，未跑浏览器"
+      }
+    },
+    {
+      "id": "tv-fn-silent-ignore-when",
+      "section": "H. 版本兼容与静默参数门禁",
+      "feature": "strategy.entry(..., when=false) 禁止悄悄忽略条件开仓（#3995）",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/migration-guides/to-pine-version-6/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=1)\nstrategy.entry(\"L\", strategy.long, when=false)\nplot(strategy.position_size, \"ps\")\n",
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 109, 110, 1000]
+      ],
+      "checks": [
+        {
+          "kind": "expect_error_or_zero_trades"
+        }
+      ],
+      "divergence_bar": 1,
+      "expected_trades": [],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器贴入含 when= 参数的策略触达"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-fn-silent-ignore-unknown-kwarg",
+      "section": "H. 版本兼容与静默参数门禁",
+      "feature": "strategy.entry(..., nonsense=1) 未知命名参数必须报错、不得静默忽略（#3995）",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/migration-guides/to-pine-version-6/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=1)\nstrategy.entry(\"L\", strategy.long, nonsense=1)\nplot(strategy.position_size, \"ps\")\n",
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 106, 99, 105, 1000],
+        [1704240000000, 105, 111, 104, 110, 1000],
+        [1704326400000, 110, 112, 109, 110, 1000]
+      ],
+      "checks": [
+        {
+          "kind": "expect_error"
+        }
+      ],
+      "divergence_bar": 0,
+      "expected_trades": [],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器贴入含未知参数的脚本触达，应高亮报错行"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+      }
+    },
+    {
+      "id": "tv-fn-request-security",
+      "section": "H. 版本兼容与静默参数门禁",
+      "feature": "request.security() 跨周期引用（1H 图引用 1D 前一日收盘价，不未来函数）",
+      "doc_url": "https://www.tradingview.com/pine-script-docs/concepts/other-timeframes-and-data/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=1)\ndClose = request.security(syminfo.tickerid, \"1D\", close[1], lookahead=barmerge.lookahead_on)\nif bar_index == 2 and dClose > 100\n    strategy.entry(\"L\", strategy.long)\nif bar_index == 3\n    strategy.close(\"L\")\nplot(dClose, \"dc\")\nplot(strategy.position_size, \"ps\")\n",
+      "interval_ms": 3600000,
+      "tick": 0.01,
+      "bars": [
+        [1704067200000, 100, 102, 99, 101, 1000],
+        [1704070800000, 101, 105, 100, 104, 1000],
+        [1704153600000, 104, 108, 103, 107, 1000],
+        [1704157200000, 107, 110, 106, 109, 1000]
+      ],
+      "checks": [
+        {
+          "kind": "plot_at",
+          "title": "dc",
+          "expected": 104,
+          "bar": 2
+        },
+        {
+          "kind": "plot_at",
+          "title": "dc",
+          "expected": 104,
+          "bar": 3
+        },
+        {
+          "kind": "plot_last",
+          "title": "ps",
+          "expected": 1
+        }
+      ],
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器运行多周期策略触达"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
       }
     }
   ]

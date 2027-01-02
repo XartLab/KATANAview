@@ -15,7 +15,7 @@
   },
   "notes": {
     "run": "无报错、无忽略告警",
-    "acc": "手算断言不符: plot(mru)[-1]=0.0 (expected 200.0); plot(mrup)[-1]=0.0 (expected 20.0); plot(mdd)[-1]=0.0 (expected 100.0); plot(mddp)[-1]=0.0 (expected 10.0)",
+    "acc": "手算断言不符: plot(mru)[-1]=0.0 (expected 200); plot(mrup)[-1]=0.0 (expected 20); plot(mdd)[-1]=0.0 (expected 100); plot(mddp)[-1]=0.0 (expected 10)",
     "ui": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）",
     "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
   },
@@ -111,7 +111,7 @@
       "expected": 200,
       "actual": "0.0",
       "ok": false,
-      "detail": "plot(mru)[-1]=0.0 (expected 200.0)"
+      "detail": "plot(mru)[-1]=0.0 (expected 200)"
     },
     {
       "kind": "plot_last",
@@ -119,7 +119,7 @@
       "expected": 20,
       "actual": "0.0",
       "ok": false,
-      "detail": "plot(mrup)[-1]=0.0 (expected 20.0)"
+      "detail": "plot(mrup)[-1]=0.0 (expected 20)"
     },
     {
       "kind": "plot_last",
@@ -127,7 +127,7 @@
       "expected": 100,
       "actual": "0.0",
       "ok": false,
-      "detail": "plot(mdd)[-1]=0.0 (expected 100.0)"
+      "detail": "plot(mdd)[-1]=0.0 (expected 100)"
     },
     {
       "kind": "plot_last",
@@ -135,7 +135,7 @@
       "expected": 10,
       "actual": "0.0",
       "ok": false,
-      "detail": "plot(mddp)[-1]=0.0 (expected 10.0)"
+      "detail": "plot(mddp)[-1]=0.0 (expected 10)"
     }
   ],
   "first_divergence": {
@@ -145,6 +145,6 @@
     "field": "plot_last(mru)",
     "expected": 200,
     "actual": "0.0",
-    "summary": "第 1 根 K 线（2024-01-02T00:00:00Z）：plot(mru)[-1]=0.0 (expected 200.0)"
+    "summary": "第 1 根 K 线（2024-01-02T00:00:00Z）：plot(mru)[-1]=0.0 (expected 200)"
   }
 }

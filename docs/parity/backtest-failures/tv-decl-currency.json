@@ -77,7 +77,7 @@
       "expected": 1,
       "actual": "0.0",
       "ok": false,
-      "detail": "plot(eq_eur)[-1]=0.0 (expected 1.0)"
+      "detail": "plot(eq_eur)[-1]=0.0 (expected 1)"
     }
   ],
   "first_divergence": {
@@ -87,6 +87,6 @@
     "field": "plot_last(eq_eur)",
     "expected": 1,
     "actual": "0.0",
-    "summary": "第 3 根 K 线（2024-01-04T00:00:00Z）：plot(eq_eur)[-1]=0.0 (expected 1.0)"
+    "summary": "第 3 根 K 线（2024-01-04T00:00:00Z）：plot(eq_eur)[-1]=0.0 (expected 1)"
   }
 }
