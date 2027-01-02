@@ -57,6 +57,27 @@ describe('runPineSweep', () => {
       runWalkForward: async () => {
         throw new Error('unused in sweep test')
       },
+      introspectScript: () => {
+        throw new Error('unused')
+      },
+      runBacktest: async () => {
+        throw new Error('unused')
+      },
+      runMultiSymbol: async () => {
+        throw new Error('unused')
+      },
+      runCpcv: async () => {
+        throw new Error('unused')
+      },
+      runRobustness: async () => {
+        throw new Error('unused')
+      },
+      analyzeGridPlateau: () => {
+        throw new Error('unused')
+      },
+      combinePortfolios: () => {
+        throw new Error('unused')
+      },
     }
 
     const controller = new AbortController()

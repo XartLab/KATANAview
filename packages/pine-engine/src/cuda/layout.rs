@@ -286,6 +286,8 @@ impl GpuSummary {
             gross_loss: self.gross_loss,
             ruin,
             trades: Vec::new(),
+            open_trades: Vec::new(),
+            rejected_entries: Vec::new(),
             equity_curve: Vec::new(),
         }
     }

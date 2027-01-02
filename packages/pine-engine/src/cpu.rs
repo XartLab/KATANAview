@@ -5,7 +5,11 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 
-use crate::broker::{CompactBroker, CompactOrder, PriceTick, TradeRecord, resolve_str};
+use crate::broker::{
+    CompactBroker, CompactOrder, ExitOverlayConfig, OpenTradeRecord, PriceTick,
+    RejectedEntryRecord, TradeRecord, resolve_str,
+};
+use katana_pine_wasm::pine::strategy::{CommissionType, QuantityType, StrategySettings};
 use crate::ir::{
     Bar, BinOp, BuiltinField, CastOp, FallbackReason, FlatProgram, HistorySource, Instr, MathOp,
     NO_STR, ParamBinding, ParamValue, SourceField, UnOp, Value,
@@ -51,7 +55,195 @@ pub struct BacktestResult {
     pub gross_loss: f64,
     pub ruin: Option<RuinInfo>,
     pub trades: Vec<TradeRecord>,
+    #[serde(default)]
+    pub open_trades: Vec<OpenTradeRecord>,
+    #[serde(default)]
+    pub rejected_entries: Vec<RejectedEntryRecord>,
     pub equity_curve: Vec<f64>,
+}
+
+/// 运行时策略属性覆盖（免改 Pine 源码，直接对标 TradingView Properties 面板）。
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StrategyOverrides {
+    #[serde(default)]
+    pub initial_capital: Option<f64>,
+    /// `"fixed" | "cash" | "percent_of_equity"`
+    #[serde(default)]
+    pub quantity_type: Option<String>,
+    #[serde(default)]
+    pub quantity_value: Option<f64>,
+    /// `"percent" | "cash_per_order" | "cash_per_contract"`
+    #[serde(default)]
+    pub commission_type: Option<String>,
+    #[serde(default)]
+    pub commission_value: Option<f64>,
+    #[serde(default)]
+    pub slippage: Option<usize>,
+    #[serde(default)]
+    pub pyramiding: Option<usize>,
+    #[serde(default)]
+    pub process_orders_on_close: Option<bool>,
+    #[serde(default)]
+    pub margin_long: Option<f64>,
+    #[serde(default)]
+    pub margin_short: Option<f64>,
+    #[serde(default)]
+    pub backtest_fill_limits_assumption: Option<usize>,
+}
+
+impl StrategyOverrides {
+    pub fn is_empty(&self) -> bool {
+        self.initial_capital.is_none()
+            && self.quantity_type.is_none()
+            && self.quantity_value.is_none()
+            && self.commission_type.is_none()
+            && self.commission_value.is_none()
+            && self.slippage.is_none()
+            && self.pyramiding.is_none()
+            && self.process_orders_on_close.is_none()
+            && self.margin_long.is_none()
+            && self.margin_short.is_none()
+            && self.backtest_fill_limits_assumption.is_none()
+    }
+
+    pub fn apply_to(&self, settings: &mut StrategySettings) -> Result<(), String> {
+        if let Some(cap) = self.initial_capital {
+            if !cap.is_finite() || cap <= 0.0 {
+                return Err(format!("invalid initial_capital override: {cap}"));
+            }
+            settings.initial_capital = cap;
+        }
+        if let Some(ref qt) = self.quantity_type {
+            settings.quantity_type = match qt.as_str() {
+                "fixed" | "strategy.fixed" => QuantityType::Fixed,
+                "cash" | "strategy.cash" => QuantityType::Cash,
+                "percent_of_equity" | "strategy.percent_of_equity" => QuantityType::PercentOfEquity,
+                other => return Err(format!("unknown quantity_type override: {other}")),
+            };
+        }
+        if let Some(qv) = self.quantity_value {
+            if !qv.is_finite() || qv <= 0.0 {
+                return Err(format!("invalid quantity_value override: {qv}"));
+            }
+            settings.quantity_value = qv;
+        }
+        if let Some(ref ct) = self.commission_type {
+            settings.commission_type = match ct.as_str() {
+                "percent" | "strategy.commission.percent" => CommissionType::Percent,
+                "cash_per_order" | "strategy.commission.cash_per_order" => {
+                    CommissionType::CashPerOrder
+                }
+                "cash_per_contract" | "strategy.commission.cash_per_contract" => {
+                    CommissionType::CashPerContract
+                }
+                other => return Err(format!("unknown commission_type override: {other}")),
+            };
+        }
+        if let Some(cv) = self.commission_value {
+            if !cv.is_finite() || cv < 0.0 {
+                return Err(format!("invalid commission_value override: {cv}"));
+            }
+            settings.commission_value = cv;
+        }
+        if let Some(sl) = self.slippage {
+            settings.slippage = sl;
+        }
+        if let Some(pyr) = self.pyramiding {
+            settings.pyramiding = pyr;
+        }
+        if let Some(poc) = self.process_orders_on_close {
+            settings.process_orders_on_close = poc;
+        }
+        if let Some(ml) = self.margin_long {
+            if !ml.is_finite() || ml < 0.0 {
+                return Err(format!("invalid margin_long override: {ml}"));
+            }
+            settings.margin_long = ml;
+            settings.margin_declared = true;
+        }
+        if let Some(ms) = self.margin_short {
+            if !ms.is_finite() || ms < 0.0 {
+                return Err(format!("invalid margin_short override: {ms}"));
+            }
+            settings.margin_short = ms;
+            settings.margin_declared = true;
+        }
+        Ok(())
+    }
+}
+
+/// 指标预热与交易统计区间分离配置（`[active_start, active_end)`，之前 K 线仅预热指标与 `var` 状态）。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TestWindow {
+    #[serde(default)]
+    pub start_bar: Option<usize>,
+    #[serde(default)]
+    pub end_bar: Option<usize>,
+    /// 起始毫秒时间戳（闭区间，匹配 `bar.open_time >= start_time` 的首根 K 线）。
+    #[serde(default)]
+    pub start_time: Option<i64>,
+    /// 截止毫秒时间戳（闭区间，匹配 `bar.open_time <= end_time` 的末根 K 线）。
+    #[serde(default)]
+    pub end_time: Option<i64>,
+}
+
+/// 解析后的回测窗口边界。
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ResolvedWindow {
+    pub total_bars: usize,
+    pub active_start: usize,
+    pub active_end: usize,
+    pub warmup_bars: usize,
+    pub active_bars: usize,
+}
+
+impl TestWindow {
+    pub fn resolve(&self, bars: &[Bar]) -> Result<ResolvedWindow, String> {
+        let n = bars.len();
+        if n == 0 {
+            return Ok(ResolvedWindow {
+                total_bars: 0,
+                active_start: 0,
+                active_end: 0,
+                warmup_bars: 0,
+                active_bars: 0,
+            });
+        }
+        let mut start = self.start_bar.unwrap_or(0);
+        if let Some(st) = self.start_time {
+            let idx = bars.partition_point(|b| b.open_time < st);
+            start = start.max(idx);
+        }
+        let mut end = self.end_bar.unwrap_or(n).min(n);
+        if let Some(et) = self.end_time {
+            let idx = bars.partition_point(|b| b.open_time <= et);
+            end = end.min(idx);
+        }
+        if start >= end {
+            return Err(format!(
+                "invalid test window: resolved active_start ({start}) >= active_end ({end}) for {n} bars"
+            ));
+        }
+        Ok(ResolvedWindow {
+            total_bars: n,
+            active_start: start,
+            active_end: end,
+            warmup_bars: start,
+            active_bars: end - start,
+        })
+    }
+}
+
+/// 单次回测扩展执行选项（支持预热窗口分离 + 可选附加出场/限价穿透覆层）。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExecutionOptions {
+    #[serde(default)]
+    pub window: Option<TestWindow>,
+    #[serde(default)]
+    pub exit_overlay: ExitOverlayConfig,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -129,6 +321,33 @@ impl BacktestEngine {
         out
     }
 
+    /// 返回应用了运行时策略属性覆盖后的引擎副本（同步更新上游 `CompiledProgram` 与 `FlatProgram`，零源码改写）。
+    pub fn with_overrides(&self, overrides: &StrategyOverrides) -> Result<Self, String> {
+        if overrides.is_empty() {
+            return Ok(self.clone());
+        }
+        let mut cloned = self.clone();
+        let settings = cloned
+            .compiled
+            .declaration
+            .strategy
+            .as_mut()
+            .ok_or_else(|| "cannot apply strategy overrides to non-strategy script".to_owned())?;
+        overrides.apply_to(settings)?;
+        let effective = settings.clone();
+        if let Ok(ref mut flat) = cloned.lowered {
+            flat.settings = effective.clone();
+            if effective.pyramiding > 100 {
+                cloned.lowered = Err(FallbackReason::PyramidingExceedsCompactLimit);
+            }
+        }
+        Ok(cloned)
+    }
+
+    pub fn effective_settings(&self) -> Option<&StrategySettings> {
+        self.compiled.declaration.strategy.as_ref()
+    }
+
     pub fn is_flat_ir(&self) -> bool {
         self.lowered.is_ok()
     }
@@ -139,6 +358,75 @@ impl BacktestEngine {
 
     pub fn flat_program(&self) -> Option<&FlatProgram> {
         self.lowered.as_ref().ok()
+    }
+
+    /// 带窗口预热分离与附加出场覆层的单次回测入口。
+    pub fn run_single_with_options(
+        &self,
+        bars: &[Bar],
+        mintick: Option<f64>,
+        params: &[ParamBinding],
+        collect_trades: bool,
+        collect_equity: bool,
+        options: &ExecutionOptions,
+    ) -> Result<(BacktestResult, ResolvedWindow), String> {
+        let win = options.window.unwrap_or_default().resolve(bars)?;
+        let sliced = &bars[..win.active_end];
+        if win.active_start == 0 && !options.exit_overlay.is_active() {
+            return Ok((
+                self.run_single(sliced, mintick, params, collect_trades, collect_equity),
+                win,
+            ));
+        }
+        match &self.lowered {
+            Ok(flat) => {
+                let mut ws = CpuWorkspace::new(flat);
+                let mt = resolve_mintick(sliced, mintick);
+                if let Some(res) = run_flat_with_workspace_options(
+                    flat,
+                    sliced,
+                    mt,
+                    params,
+                    collect_trades,
+                    collect_equity,
+                    win.active_start,
+                    options.exit_overlay,
+                    &mut ws,
+                ) {
+                    return Ok((res, win));
+                }
+                let fallback_bars = &bars[win.active_start..win.active_end];
+                Ok((
+                    run_upstream_reference(
+                        &self.compiled,
+                        fallback_bars,
+                        mintick,
+                        params,
+                        collect_trades,
+                        collect_equity,
+                        ExecutionPath::UpstreamCpuFallback(FallbackReason::UnsupportedExpression(
+                            "runtime_guard_fallback".to_owned(),
+                        )),
+                    ),
+                    win,
+                ))
+            }
+            Err(reason) => {
+                let fallback_bars = &bars[win.active_start..win.active_end];
+                Ok((
+                    run_upstream_reference(
+                        &self.compiled,
+                        fallback_bars,
+                        mintick,
+                        params,
+                        collect_trades,
+                        collect_equity,
+                        ExecutionPath::UpstreamCpuFallback(reason.clone()),
+                    ),
+                    win,
+                ))
+            }
+        }
     }
 
     /// 执行单组参数。
@@ -488,22 +776,51 @@ fn run_flat_with_workspace(
     collect_equity: bool,
     ws: &mut CpuWorkspace,
 ) -> Option<BacktestResult> {
+    run_flat_with_workspace_options(
+        flat,
+        bars,
+        mintick,
+        params,
+        collect_trades,
+        collect_equity,
+        0,
+        ExitOverlayConfig::default(),
+        ws,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn run_flat_with_workspace_options(
+    flat: &FlatProgram,
+    bars: &[Bar],
+    mintick: f64,
+    params: &[ParamBinding],
+    collect_trades: bool,
+    collect_equity: bool,
+    active_start: usize,
+    exit_overlay: ExitOverlayConfig,
+    ws: &mut CpuWorkspace,
+) -> Option<BacktestResult> {
     if !ws.reset(flat, params, collect_trades, collect_equity) {
         return None;
     }
+    ws.broker.exit_overlay = exit_overlay;
     let last_bar_index = (bars.len() as i64) - 1;
     let instrs = &flat.instrs;
     let strings = &flat.strings;
 
     for (bar_index, bar) in bars.iter().enumerate() {
+        let active_bar = bar_index >= active_start;
         let prev_close = if bar_index > 0 {
             Some(bars[bar_index - 1].close)
         } else {
             None
         };
-        ws.broker.process(*bar, bar_index, mintick);
-        if ws.broker.overflowed {
-            return None;
+        if active_bar {
+            ws.broker.process(*bar, bar_index, mintick);
+            if ws.broker.overflowed {
+                return None;
+            }
         }
 
         // 执行扁平指令表
@@ -765,7 +1082,9 @@ fn run_flat_with_workspace(
                                 ord.oca_kind = Some(k);
                             }
                         }
-                        ws.broker.place(ord);
+                        if active_bar {
+                            ws.broker.place(ord);
+                        }
                     }
                 }
                 Instr::StrategyExit {
@@ -809,7 +1128,9 @@ fn run_flat_with_workspace(
                                 .unwrap_or(NO_STR),
                             ..CompactOrder::default()
                         };
-                        ws.broker.place(ord);
+                        if active_bar {
+                            ws.broker.place(ord);
+                        }
                     }
                 }
                 Instr::StrategyClose {
@@ -831,7 +1152,9 @@ fn run_flat_with_workspace(
                                 .unwrap_or(NO_STR),
                             ..CompactOrder::default()
                         };
-                        ws.broker.place(ord);
+                        if active_bar {
+                            ws.broker.place(ord);
+                        }
                     }
                 }
                 Instr::StrategyCloseAll { comment } => {
@@ -843,15 +1166,21 @@ fn run_flat_with_workspace(
                             .unwrap_or(NO_STR),
                         ..CompactOrder::default()
                     };
-                    ws.broker.place(ord);
+                    if active_bar {
+                        ws.broker.place(ord);
+                    }
                 }
                 Instr::StrategyCancel { id } => {
                     if let Some(id_s) = ws.regs[id as usize].str_id() {
-                        ws.broker.cancel(id_s);
+                        if active_bar {
+                            ws.broker.cancel(id_s);
+                        }
                     }
                 }
                 Instr::StrategyCancelAll => {
-                    ws.broker.cancel_all();
+                    if active_bar {
+                        ws.broker.cancel_all();
+                    }
                 }
                 Instr::StrategyDefaultEntryQty { dst, price } => {
                     ws.regs[dst as usize] = ws.regs[price as usize]
@@ -913,12 +1242,16 @@ fn run_flat_with_workspace(
             pc += 1;
         }
 
-        if flat.settings.process_orders_on_close {
-            ws.broker.fill_orders_at_close(*bar, bar_index, mintick);
-        }
-        ws.broker.finish_bar(bar, bar_index, mintick);
-        if ws.broker.overflowed {
-            return None;
+        if active_bar {
+            if flat.settings.process_orders_on_close {
+                ws.broker.fill_orders_at_close(*bar, bar_index, mintick);
+            }
+            ws.broker.finish_bar(bar, bar_index, mintick);
+            if ws.broker.overflowed {
+                return None;
+            }
+        } else {
+            ws.broker.record_equity(bar.close);
         }
 
         // 提交被历史索引的变量与非 OHLCV 内建序列历史（与上游 `commit_histories` 同序）。
@@ -955,6 +1288,16 @@ fn run_flat_with_workspace(
     } else {
         Vec::new()
     };
+    let open_trades = if collect_trades {
+        ws.broker.snapshot_open_trades(strings, last_close)
+    } else {
+        Vec::new()
+    };
+    let rejected_entries = if collect_trades {
+        ws.broker.snapshot_rejected_entries(strings)
+    } else {
+        Vec::new()
+    };
     let equity_curve = if collect_equity {
         ws.broker.equity_curve.clone()
     } else {
@@ -980,6 +1323,8 @@ fn run_flat_with_workspace(
         gross_loss: ws.broker.gross_loss,
         ruin: ws.broker.ruin.as_ref().map(RuinInfo::from),
         trades,
+        open_trades,
+        rejected_entries,
         equity_curve,
     })
 }
@@ -1366,6 +1711,52 @@ pub fn run_upstream_reference(
         Vec::new()
     };
 
+    let last_close = bars.last().map_or(0.0, |b| b.close);
+    let open_trades = if collect_trades {
+        report
+            .open_trades
+            .iter()
+            .map(|t| {
+                let dir = if t.is_long { 1.0 } else { -1.0 };
+                let (max_runup, max_drawdown) = t.excursions();
+                OpenTradeRecord {
+                    entry_id: t.entry_id.clone(),
+                    entry_comment: t.entry_comment.clone(),
+                    is_long: t.is_long,
+                    quantity: t.quantity,
+                    entry_bar: t.entry_bar,
+                    entry_time: t.entry_time,
+                    entry_price: t.entry_price,
+                    entry_commission: t.entry_commission,
+                    unrealized_profit: dir * (last_close - t.entry_price) * t.quantity
+                        - t.entry_commission,
+                    max_runup,
+                    max_drawdown,
+                }
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let rejected_entries = if collect_trades {
+        report
+            .rejected
+            .iter()
+            .map(|r| RejectedEntryRecord {
+                bar: r.bar,
+                time: r.time,
+                id: r.id.clone(),
+                is_long: r.is_long,
+                quantity: r.quantity,
+                price: r.price,
+                needed: r.needed,
+                available: r.available,
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+
     BacktestResult {
         execution_path: path_tag,
         initial_capital: report.settings.initial_capital,
@@ -1385,6 +1776,8 @@ pub fn run_upstream_reference(
         gross_loss,
         ruin: report.ruin.as_ref().map(RuinInfo::from),
         trades,
+        open_trades,
+        rejected_entries,
         equity_curve: if collect_equity {
             report.equity
         } else {

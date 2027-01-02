@@ -116,6 +116,27 @@ function makeFakeEngine(opts: {
       if (opts.wfError) throw opts.wfError
       return dummyWfReport()
     },
+    introspectScript: () => {
+      throw new Error('unused')
+    },
+    runBacktest: async () => {
+      throw new Error('unused')
+    },
+    runMultiSymbol: async () => {
+      throw new Error('unused')
+    },
+    runCpcv: async () => {
+      throw new Error('unused')
+    },
+    runRobustness: async () => {
+      throw new Error('unused')
+    },
+    analyzeGridPlateau: () => {
+      throw new Error('unused')
+    },
+    combinePortfolios: () => {
+      throw new Error('unused')
+    },
   }
 }
 

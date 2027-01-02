@@ -16,10 +16,19 @@ use napi_derive::napi;
 
 use std::time::Instant;
 
-use crate::cpu::{BacktestEngine, BacktestResult, ExecutionPath};
+use crate::broker::ExitOverlayConfig;
+use crate::cpu::{BacktestEngine, BacktestResult, ExecutionPath, StrategyOverrides, TestWindow};
 use crate::cuda::runtime::{CudaRunConfig, probe_cuda_device, run_batch_auto};
 use crate::ir::{Bar, ParamBinding, ParamValue, SourceField};
+use crate::report::{FullBacktestOptions, introspect_script, run_full_backtest};
+use crate::vbt::{
+    CostStressConfig, CostStressReport, CpcvConfig, MonteCarloConfig, MonteCarloReport,
+    MultiSymbolScanOptions, PortfolioCombineConfig, PortfolioComponentInput, SymbolSeries,
+    analyze_grid_plateau, combine_portfolios, run_cost_stress, run_cpcv, run_monte_carlo,
+    run_multi_symbol_scan,
+};
 use crate::walk_forward::{
+    GridCellCompact,
     GridRankConfig, MAX_GRID_COMBINATIONS, ObjectiveMetric, OosEvaluationMode, ParamAxis,
     WalkForwardConfig, WalkForwardMode, run_walk_forward_with_compile_ms, sweep_grid_nd,
 };
@@ -441,6 +450,8 @@ struct JsParamAxis {
 struct JsGridConfig {
     axes: Vec<JsParamAxis>,
     #[serde(default)]
+    overrides: StrategyOverrides,
+    #[serde(default)]
     objective: Option<String>,
     #[serde(default)]
     min_trades: Option<usize>,
@@ -462,6 +473,8 @@ struct JsGridConfig {
 #[serde(rename_all = "camelCase")]
 struct JsWalkForwardConfig {
     axes: Vec<JsParamAxis>,
+    #[serde(default)]
+    overrides: StrategyOverrides,
     #[serde(default)]
     mode: Option<String>,
     #[serde(default)]
@@ -589,8 +602,11 @@ impl Task for GridNdTask {
         let js_cfg: JsGridConfig = serde_json::from_str(&self.config_json).map_err(|e| {
             napi::Error::new(napi::Status::InvalidArg, format!("invalid grid config: {e}"))
         })?;
-        let engine = BacktestEngine::compile(&self.source).map_err(|e| {
+        let base_engine = BacktestEngine::compile(&self.source).map_err(|e| {
             napi::Error::new(napi::Status::GenericFailure, format!("script_error: {e}"))
+        })?;
+        let engine = base_engine.with_overrides(&js_cfg.overrides).map_err(|e| {
+            napi::Error::new(napi::Status::InvalidArg, format!("invalid overrides: {e}"))
         })?;
         let axes = coerce_axes_for_engine(&engine, &js_cfg.axes)?;
         let rank_cfg = GridRankConfig {
@@ -675,8 +691,11 @@ impl Task for WalkForwardTask {
                 )
             })?;
         let t_compile = Instant::now();
-        let engine = BacktestEngine::compile(&self.source).map_err(|e| {
+        let base_engine = BacktestEngine::compile(&self.source).map_err(|e| {
             napi::Error::new(napi::Status::GenericFailure, format!("script_error: {e}"))
+        })?;
+        let engine = base_engine.with_overrides(&js_cfg.overrides).map_err(|e| {
+            napi::Error::new(napi::Status::InvalidArg, format!("invalid overrides: {e}"))
         })?;
         let compile_ms = t_compile.elapsed().as_secs_f64() * 1000.0;
 
@@ -768,4 +787,505 @@ pub fn run_pine_walk_forward(
         config_json,
         cancel: cancel_flag,
     }))
+}
+
+// ============================================================================
+// V1-Step 1 & Step 2：脚本内省、全量三列策略报告、多标的扫描、CPCV、稳健度压测与组合净值合成
+// ============================================================================
+
+/// 静态内省 Pine 源码：返回编译诊断、声明、参数表与 GPU/Flat-IR 加速兼容性报告（JSON）。
+#[napi]
+pub fn introspect_pine_script(source: String) -> napi::Result<String> {
+    let info = introspect_script(&source);
+    serde_json::to_string(&info)
+        .map_err(|e| napi::Error::new(napi::Status::GenericFailure, e.to_string()))
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct JsBacktestConfig {
+    #[serde(default)]
+    inputs: serde_json::Value,
+    #[serde(default)]
+    overrides: StrategyOverrides,
+    #[serde(default)]
+    window: Option<TestWindow>,
+    #[serde(default)]
+    exit_overlay: ExitOverlayConfig,
+    #[serde(default)]
+    risk_free_percent: Option<f64>,
+    #[serde(default)]
+    per_year: Option<f64>,
+    #[serde(default)]
+    timezone_offset_ms: Option<i64>,
+    #[serde(default)]
+    include_trades: Option<bool>,
+    #[serde(default)]
+    include_curves: Option<bool>,
+}
+
+pub struct BacktestReportTask {
+    bars: Vec<Bar>,
+    mintick: Option<f64>,
+    source: String,
+    config_json: String,
+    cancel: Arc<AtomicBool>,
+}
+
+impl Task for BacktestReportTask {
+    type Output = String;
+    type JsValue = String;
+
+    fn compute(&mut self) -> napi::Result<Self::Output> {
+        if self.cancel.load(Ordering::Relaxed) {
+            return Err(napi::Error::new(napi::Status::Cancelled, "aborted"));
+        }
+        let js_cfg: JsBacktestConfig = if self.config_json.trim().is_empty() {
+            serde_json::from_str("{}").unwrap()
+        } else {
+            serde_json::from_str(&self.config_json).map_err(|e| {
+                napi::Error::new(napi::Status::InvalidArg, format!("invalid backtest config: {e}"))
+            })?
+        };
+        let engine = BacktestEngine::compile(&self.source).map_err(|e| {
+            napi::Error::new(napi::Status::GenericFailure, format!("script_error: {e}"))
+        })?;
+        let params = if js_cfg.inputs.is_object() {
+            engine.bindings_from_json(&js_cfg.inputs)
+        } else {
+            Vec::new()
+        };
+        let opts = FullBacktestOptions {
+            overrides: js_cfg.overrides,
+            window: js_cfg.window,
+            exit_overlay: js_cfg.exit_overlay,
+            risk_free_percent: js_cfg.risk_free_percent,
+            per_year: js_cfg.per_year,
+            timezone_offset_ms: js_cfg.timezone_offset_ms,
+            include_trades: js_cfg.include_trades.unwrap_or(true),
+            include_curves: js_cfg.include_curves.unwrap_or(true),
+        };
+        let report = run_full_backtest(&engine, &self.bars, self.mintick, &params, &opts)
+            .map_err(|e| napi::Error::new(napi::Status::InvalidArg, e))?;
+        serde_json::to_string(&report)
+            .map_err(|e| napi::Error::new(napi::Status::GenericFailure, e.to_string()))
+    }
+
+    fn resolve(&mut self, _env: Env, output: Self::Output) -> napi::Result<Self::JsValue> {
+        Ok(output)
+    }
+}
+
+/// 异步运行单次全量策略回测，返回 All/Long/Short 三列绩效、R1–R8 风险指标、基准曲线与月度收益表（JSON）。
+#[napi]
+pub fn run_pine_backtest(
+    bars: Float64Array,
+    interval_ms: f64,
+    tick: f64,
+    source: String,
+    config_json: String,
+    cancel: Option<&NativeCancelToken>,
+) -> napi::Result<AsyncTask<BacktestReportTask>> {
+    let unpacked = unpack_bars(bars.as_ref(), interval_ms)?;
+    let mintick = if tick.is_finite() && tick > 0.0 {
+        Some(tick)
+    } else {
+        None
+    };
+    let cancel_flag = cancel
+        .map(|c| Arc::clone(&c.cancelled))
+        .unwrap_or_else(|| Arc::new(AtomicBool::new(false)));
+    Ok(AsyncTask::new(BacktestReportTask {
+        bars: unpacked,
+        mintick,
+        source,
+        config_json,
+        cancel: cancel_flag,
+    }))
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct JsSymbolMeta {
+    symbol: String,
+    interval_ms: f64,
+    #[serde(default)]
+    tick: f64,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct JsMultiSymbolConfig {
+    symbols: Vec<JsSymbolMeta>,
+    #[serde(default)]
+    inputs: serde_json::Value,
+    #[serde(default)]
+    options: MultiSymbolScanOptions,
+}
+
+pub struct MultiSymbolTask {
+    source: String,
+    symbols: Vec<SymbolSeries>,
+    inputs: serde_json::Value,
+    options: MultiSymbolScanOptions,
+    cancel: Arc<AtomicBool>,
+}
+
+impl Task for MultiSymbolTask {
+    type Output = String;
+    type JsValue = String;
+
+    fn compute(&mut self) -> napi::Result<Self::Output> {
+        let engine = BacktestEngine::compile(&self.source).map_err(|e| {
+            napi::Error::new(napi::Status::GenericFailure, format!("script_error: {e}"))
+        })?;
+        let params = if self.inputs.is_object() {
+            engine.bindings_from_json(&self.inputs)
+        } else {
+            Vec::new()
+        };
+        let report =
+            run_multi_symbol_scan(&engine, &self.symbols, &params, &self.options, &self.cancel)
+                .map_err(|e| napi::Error::new(napi::Status::InvalidArg, e))?;
+        serde_json::to_string(&report)
+            .map_err(|e| napi::Error::new(napi::Status::GenericFailure, e.to_string()))
+    }
+
+    fn resolve(&mut self, _env: Env, output: Self::Output) -> napi::Result<Self::JsValue> {
+        Ok(output)
+    }
+}
+
+/// 异步运行 1 策略 × N 标的并行扫描，各标的 K 线通过 `bars_list` 零拷贝传入。
+#[napi]
+pub fn run_pine_multi_symbol(
+    source: String,
+    config_json: String,
+    bars_list: Vec<Float64Array>,
+    cancel: Option<&NativeCancelToken>,
+) -> napi::Result<AsyncTask<MultiSymbolTask>> {
+    let js_cfg: JsMultiSymbolConfig = serde_json::from_str(&config_json).map_err(|e| {
+        napi::Error::new(
+            napi::Status::InvalidArg,
+            format!("invalid multi-symbol config: {e}"),
+        )
+    })?;
+    if js_cfg.symbols.len() != bars_list.len() {
+        return Err(napi::Error::new(
+            napi::Status::InvalidArg,
+            format!(
+                "symbols length ({}) != barsList length ({})",
+                js_cfg.symbols.len(),
+                bars_list.len()
+            ),
+        ));
+    }
+    let mut series = Vec::with_capacity(js_cfg.symbols.len());
+    for (meta, raw_bars) in js_cfg.symbols.into_iter().zip(bars_list.iter()) {
+        let unpacked = unpack_bars(raw_bars.as_ref(), meta.interval_ms)?;
+        let mintick = if meta.tick.is_finite() && meta.tick > 0.0 {
+            Some(meta.tick)
+        } else {
+            None
+        };
+        series.push(SymbolSeries {
+            symbol: meta.symbol,
+            bars: unpacked,
+            mintick,
+        });
+    }
+    let cancel_flag = cancel
+        .map(|c| Arc::clone(&c.cancelled))
+        .unwrap_or_else(|| Arc::new(AtomicBool::new(false)));
+    Ok(AsyncTask::new(MultiSymbolTask {
+        source,
+        symbols: series,
+        inputs: js_cfg.inputs,
+        options: js_cfg.options,
+        cancel: cancel_flag,
+    }))
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct JsCpcvConfig {
+    axes: Vec<JsParamAxis>,
+    #[serde(default)]
+    overrides: StrategyOverrides,
+    #[serde(default)]
+    n_groups: Option<usize>,
+    #[serde(default)]
+    k_test: Option<usize>,
+    #[serde(default)]
+    purge_bars: Option<usize>,
+    #[serde(default)]
+    embargo_bars: Option<usize>,
+    #[serde(default)]
+    objective: Option<String>,
+    #[serde(default)]
+    min_trades: Option<usize>,
+    #[serde(default)]
+    max_combinations: Option<usize>,
+}
+
+pub struct CpcvTask {
+    bars: Vec<Bar>,
+    mintick: Option<f64>,
+    source: String,
+    config_json: String,
+    cancel: Arc<AtomicBool>,
+}
+
+impl Task for CpcvTask {
+    type Output = String;
+    type JsValue = String;
+
+    fn compute(&mut self) -> napi::Result<Self::Output> {
+        let js_cfg: JsCpcvConfig = serde_json::from_str(&self.config_json).map_err(|e| {
+            napi::Error::new(napi::Status::InvalidArg, format!("invalid cpcv config: {e}"))
+        })?;
+        let base_engine = BacktestEngine::compile(&self.source).map_err(|e| {
+            napi::Error::new(napi::Status::GenericFailure, format!("script_error: {e}"))
+        })?;
+        let engine = base_engine.with_overrides(&js_cfg.overrides).map_err(|e| {
+            napi::Error::new(napi::Status::InvalidArg, format!("invalid overrides: {e}"))
+        })?;
+        let axes = coerce_axes_for_engine(&engine, &js_cfg.axes)?;
+        let cfg = CpcvConfig {
+            n_groups: js_cfg.n_groups.unwrap_or(6),
+            k_test: js_cfg.k_test.unwrap_or(2),
+            purge_bars: js_cfg.purge_bars.unwrap_or(0),
+            embargo_bars: js_cfg.embargo_bars.unwrap_or(0),
+            objective: parse_objective(js_cfg.objective.as_deref())?,
+            min_trades: js_cfg.min_trades.unwrap_or(0),
+            max_combinations: js_cfg
+                .max_combinations
+                .unwrap_or(MAX_GRID_COMBINATIONS)
+                .min(MAX_GRID_COMBINATIONS),
+        };
+        let report = run_cpcv(&engine, &self.bars, self.mintick, &axes, &cfg, &self.cancel)
+            .map_err(|e| napi::Error::new(napi::Status::InvalidArg, e))?;
+        serde_json::to_string(&report)
+            .map_err(|e| napi::Error::new(napi::Status::GenericFailure, e.to_string()))
+    }
+
+    fn resolve(&mut self, _env: Env, output: Self::Output) -> napi::Result<Self::JsValue> {
+        Ok(output)
+    }
+}
+
+/// 异步运行组合净化交叉验证（CPCV）与 PBO 过拟合概率计算。
+#[napi]
+pub fn run_pine_cpcv(
+    bars: Float64Array,
+    interval_ms: f64,
+    tick: f64,
+    source: String,
+    config_json: String,
+    cancel: Option<&NativeCancelToken>,
+) -> napi::Result<AsyncTask<CpcvTask>> {
+    let unpacked = unpack_bars(bars.as_ref(), interval_ms)?;
+    let mintick = if tick.is_finite() && tick > 0.0 {
+        Some(tick)
+    } else {
+        None
+    };
+    let cancel_flag = cancel
+        .map(|c| Arc::clone(&c.cancelled))
+        .unwrap_or_else(|| Arc::new(AtomicBool::new(false)));
+    Ok(AsyncTask::new(CpcvTask {
+        bars: unpacked,
+        mintick,
+        source,
+        config_json,
+        cancel: cancel_flag,
+    }))
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct JsRobustnessConfig {
+    #[serde(default)]
+    inputs: serde_json::Value,
+    #[serde(default)]
+    overrides: StrategyOverrides,
+    #[serde(default)]
+    window: Option<TestWindow>,
+    #[serde(default)]
+    exit_overlay: ExitOverlayConfig,
+    #[serde(default)]
+    monte_carlo: Option<MonteCarloConfig>,
+    #[serde(default)]
+    cost_stress: Option<CostStressConfig>,
+}
+
+#[derive(serde::Serialize)]
+struct RobustnessBundle {
+    monte_carlo: MonteCarloReport,
+    cost_stress: CostStressReport,
+}
+
+pub struct RobustnessTask {
+    bars: Vec<Bar>,
+    mintick: Option<f64>,
+    source: String,
+    config_json: String,
+    cancel: Arc<AtomicBool>,
+}
+
+impl Task for RobustnessTask {
+    type Output = String;
+    type JsValue = String;
+
+    fn compute(&mut self) -> napi::Result<Self::Output> {
+        if self.cancel.load(Ordering::Relaxed) {
+            return Err(napi::Error::new(napi::Status::Cancelled, "aborted"));
+        }
+        let js_cfg: JsRobustnessConfig = if self.config_json.trim().is_empty() {
+            serde_json::from_str("{}").unwrap()
+        } else {
+            serde_json::from_str(&self.config_json).map_err(|e| {
+                napi::Error::new(
+                    napi::Status::InvalidArg,
+                    format!("invalid robustness config: {e}"),
+                )
+            })?
+        };
+        let engine = BacktestEngine::compile(&self.source).map_err(|e| {
+            napi::Error::new(napi::Status::GenericFailure, format!("script_error: {e}"))
+        })?;
+        let params = if js_cfg.inputs.is_object() {
+            engine.bindings_from_json(&js_cfg.inputs)
+        } else {
+            Vec::new()
+        };
+        let full_opts = FullBacktestOptions {
+            overrides: js_cfg.overrides.clone(),
+            window: js_cfg.window,
+            exit_overlay: js_cfg.exit_overlay,
+            include_trades: true,
+            include_curves: false,
+            ..FullBacktestOptions::default()
+        };
+        let base_report = run_full_backtest(&engine, &self.bars, self.mintick, &params, &full_opts)
+            .map_err(|e| napi::Error::new(napi::Status::InvalidArg, e))?;
+
+        let mc_cfg = js_cfg.monte_carlo.unwrap_or_default();
+        let monte_carlo =
+            run_monte_carlo(&base_report.trades, base_report.risk.initial_capital, &mc_cfg)
+                .map_err(|e| napi::Error::new(napi::Status::InvalidArg, e))?;
+
+        let mut stress_cfg = js_cfg.cost_stress.unwrap_or_default();
+        if stress_cfg.base_overrides.is_empty() {
+            stress_cfg.base_overrides = js_cfg.overrides;
+        }
+        if stress_cfg.window.is_none() {
+            stress_cfg.window = js_cfg.window;
+        }
+        if !stress_cfg.exit_overlay.is_active() {
+            stress_cfg.exit_overlay = js_cfg.exit_overlay;
+        }
+        let cost_stress = run_cost_stress(&engine, &self.bars, self.mintick, &params, &stress_cfg)
+            .map_err(|e| napi::Error::new(napi::Status::InvalidArg, e))?;
+
+        serde_json::to_string(&RobustnessBundle {
+            monte_carlo,
+            cost_stress,
+        })
+        .map_err(|e| napi::Error::new(napi::Status::GenericFailure, e.to_string()))
+    }
+
+    fn resolve(&mut self, _env: Env, output: Self::Output) -> napi::Result<Self::JsValue> {
+        Ok(output)
+    }
+}
+
+/// 异步运行交易序列 Monte Carlo（重排 + Bootstrap）与手续费/滑点成本压力测试。
+#[napi]
+pub fn run_pine_robustness(
+    bars: Float64Array,
+    interval_ms: f64,
+    tick: f64,
+    source: String,
+    config_json: String,
+    cancel: Option<&NativeCancelToken>,
+) -> napi::Result<AsyncTask<RobustnessTask>> {
+    let unpacked = unpack_bars(bars.as_ref(), interval_ms)?;
+    let mintick = if tick.is_finite() && tick > 0.0 {
+        Some(tick)
+    } else {
+        None
+    };
+    let cancel_flag = cancel
+        .map(|c| Arc::clone(&c.cancelled))
+        .unwrap_or_else(|| Arc::new(AtomicBool::new(false)));
+    Ok(AsyncTask::new(RobustnessTask {
+        bars: unpacked,
+        mintick,
+        source,
+        config_json,
+        cancel: cancel_flag,
+    }))
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct JsPortfolioCombineRequest {
+    components: Vec<PortfolioComponentInput>,
+    #[serde(default)]
+    config: PortfolioCombineConfig,
+}
+
+/// 合并多条策略或标的净值曲线，返回组合风险指标、分散度比率与相关性矩阵（JSON）。
+#[napi]
+pub fn combine_pine_portfolios(config_json: String) -> napi::Result<String> {
+    let req: JsPortfolioCombineRequest = serde_json::from_str(&config_json).map_err(|e| {
+        napi::Error::new(
+            napi::Status::InvalidArg,
+            format!("invalid portfolio combine config: {e}"),
+        )
+    })?;
+    let report = combine_portfolios(&req.components, &req.config)
+        .map_err(|e| napi::Error::new(napi::Status::InvalidArg, e))?;
+    serde_json::to_string(&report)
+        .map_err(|e| napi::Error::new(napi::Status::GenericFailure, e.to_string()))
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct JsPlateauRequest {
+    axis_sizes: Vec<usize>,
+    cells: Vec<GridCellCompact>,
+    #[serde(default)]
+    target_combo_indices: Vec<usize>,
+    #[serde(default = "default_plateau_tolerance")]
+    tolerance_ratio: f64,
+}
+
+fn default_plateau_tolerance() -> f64 {
+    0.7
+}
+
+/// 评估 N 维参数网格中候选点在直接 ±1 邻域内的平滑高原稳健度（识别孤岛尖峰与稳定高原）。
+#[napi]
+pub fn analyze_pine_grid_plateau(config_json: String) -> napi::Result<String> {
+    let req: JsPlateauRequest = serde_json::from_str(&config_json).map_err(|e| {
+        napi::Error::new(
+            napi::Status::InvalidArg,
+            format!("invalid plateau config: {e}"),
+        )
+    })?;
+    let targets: Vec<usize> = if req.target_combo_indices.is_empty() {
+        (0..req.cells.len()).collect()
+    } else {
+        req.target_combo_indices
+    };
+    let scores = analyze_grid_plateau(
+        &req.axis_sizes,
+        &req.cells,
+        &targets,
+        req.tolerance_ratio,
+    );
+    serde_json::to_string(&scores)
+        .map_err(|e| napi::Error::new(napi::Status::GenericFailure, e.to_string()))
 }

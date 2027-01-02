@@ -93,3 +93,19 @@ pnpm --filter @katanaview/pine-engine build:native:cpu
   # 3 参数滚动验证（4320 根，训练 1500 根，验证 500 根，每折 729 组 = 9×9×9）
   cargo run --release --features cuda --manifest-path packages/pine-engine/Cargo.toml --bin pine-bench -- --scenario walk-forward --bars 4320 --params 729 --train 1500 --test 500 --wf-mode rolling
   ```
+
+## V1 生产交互闭环与 VBT Pro 高频轻量量化核心
+
+- **Module A — TradingView 交互策略测试器闭环**（`src/report.rs`、`src/cpu.rs`、`src/broker.rs`）：
+  - **脚本静态内省与 GPU 兼容诊断**（`introspect_script` / `POST /research/pine-introspect`）：一次返回语法/语义诊断、策略声明与默认设置、全量 `input.*` 定义（含 `sweepable` 标记）、Flat-IR/CUDA 加速等级与不可降级时的可操作中文优化提示。
+  - **免改源码运行时属性覆盖**（`StrategyOverrides` / `BacktestEngine::with_overrides`）：运行时原子覆写初始资金、仓位模式/手数、手续费类型/费率、滑点、加仓次数、收盘撮合、保证金与限价穿透，无需改写 Pine 源码即可与上游字面量声明逐笔一致。
+  - **预热与测试区间分离**（`TestWindow`）：支持按 K 线索引或毫秒时间戳指定 `[active_start, active_end)`，预热段完整推进 `ta.*` / `var` / 历史缓冲但禁止下单，并严格阻断 `active_end` 之后的未来数据泄露。
+  - **三列绩效报告与月度收益表**（`run_full_backtest` / `POST /research/pine-backtest`）：输出 `All` / `Long` / `Short` 三列交易统计、与前端 `backtest-stats.ts` R1–R8 逐项对齐的风险指标（含 Calmar、SQN、Recovery Factor）、Buy & Hold 基准（R7）、采用 `half_even` 舍入的月度复利收益表、逐笔已平仓/期末未平仓/保证金拒单明细与资金/回撤曲线。
+- **Module B — VBT Pro 高频轻量量化核心**（`src/vbt.rs`、`src/broker.rs`）：
+  - **可选引擎级附加出场与限价穿透**（`ExitOverlayConfig`）：默认全部关闭以保持纯 Pine 100% 上游等价；按需开启固定止损（`slStopPct`）、固定止盈（`tpStopPct`）、带激活阈值的移动止损（`tslStopPct` + `tslActivationPct`）、时间止损（`tdStopBars`）及限价穿透跳数（`fillLimitsTicks` / `backtestFillLimitsAssumption`）。
+  - **1 策略 × N 标的并行批量扫描**（`run_multi_symbol_scan` / `POST /research/pine-multi-symbol`）：多线程并行回测多标的并汇总盈利占比、收益率分位数、夏普均值/中位数与最佳/最差标的，支持协作取消。
+  - **抗过拟合三件套**：
+    - **CPCV + PBO**（`run_cpcv` / `POST /research/pine-cpcv`）：支持 `purgeBars` 与 `embargoBars` 的组合净化交叉验证与过拟合概率 PBO、中位 logit。
+    - **确定性 Monte Carlo + 成本压力测试**（`run_monte_carlo` + `run_cost_stress` / `POST /research/pine-robustness`）：基于 `SplitMix64` 的交易序列重排与 Bootstrap 置信区间，叠加多倍率手续费与额外滑点压力矩阵。
+    - **参数高原平滑度分析**（`analyze_grid_plateau` / `POST /research/pine-plateau`）：识别 N 维参数网格中的孤岛尖峰与稳定高原。
+  - **轻量多曲线组合净值合成**（`combine_portfolios` / `POST /research/pine-portfolio-combine`）：支持等权（`equal_weight`）、自定义权重（`custom_weights`）与逆波动率（`inverse_volatility`），自动按时间戳并集对齐，输出合成曲线、风险指标、相关性矩阵与分散度比率。

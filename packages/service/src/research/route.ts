@@ -47,17 +47,48 @@ import {
   type PineSweepRequest,
 } from './pine-sweep.ts'
 import type {
+  PineBacktestOptions,
+  PineCommissionType,
+  PineCostStressOptions,
+  PineExitOverlayConfig,
+  PineGridCellCompact,
+  PineMonteCarloOptions,
   PineObjectiveMetric,
   PineOosEvaluationMode,
   PineParamAxis,
+  PinePlateauOptions,
+  PinePortfolioCombineOptions,
+  PinePortfolioComponentInput,
+  PinePortfolioWeighting,
+  PineQuantityType,
+  PineRobustnessOptions,
+  PineStrategyOverrides,
+  PineSymbolSeriesMeta,
+  PineTestWindow,
   PineWalkForwardMode,
 } from '@katanaview/pine-engine'
+import {
+  MAX_PINE_MULTI_SYMBOLS,
+  MAX_PINE_PORTFOLIO_COMPONENTS,
+  analyzePineGridPlateauService,
+  combinePinePortfoliosService,
+  introspectPineScriptService,
+  runPineBacktestService,
+  runPineCpcvService,
+  runPineMultiSymbolService,
+  runPineRobustnessService,
+  type PineBacktestServiceRequest,
+  type PineCpcvServiceRequest,
+  type PineMultiSymbolServiceRequest,
+  type PineRobustnessServiceRequest,
+} from './pine-analytics.ts'
 import {
   MAX_PINE_WF_AXES,
   MAX_PINE_WF_AXIS_VALUES,
   runPineGridService,
   runPineWalkForwardService,
   type PineGridServiceRequest,
+  type PineNativeCallOutcome,
   type PineWalkForwardServiceRequest,
 } from './pine-walk-forward.ts'
 import { loaderFor, resolveUniverse, type UniverseRequest } from './universe.ts'
@@ -497,6 +528,8 @@ function readPineGrid(body: Record<string, unknown>): PineGridServiceRequest | n
   if (verifyTopUpstream !== undefined && typeof verifyTopUpstream !== 'boolean') return null
   if (useCuda !== undefined && typeof useCuda !== 'boolean') return null
   if (includeAllCells !== undefined && typeof includeAllCells !== 'boolean') return null
+  const overrides = readPineOverrides(body.overrides)
+  if (overrides === null) return null
   return {
     bars: Float64Array.from(bars as number[]),
     intervalMs,
@@ -504,6 +537,7 @@ function readPineGrid(body: Record<string, unknown>): PineGridServiceRequest | n
     source,
     options: {
       axes: parsedAxes,
+      ...(overrides === undefined ? {} : { overrides }),
       ...(objective === undefined ? {} : { objective: objective as PineObjectiveMetric }),
       ...(minTrades === undefined ? {} : { minTrades: minTrades as number }),
       ...(maxDrawdownPercent === undefined ? {} : { maxDrawdownPercent }),
@@ -542,6 +576,380 @@ function readPineWalkForward(body: Record<string, unknown>): PineWalkForwardServ
       ...(purgeBars === undefined ? {} : { purgeBars: purgeBars as number }),
       ...(maxFolds === undefined ? {} : { maxFolds: maxFolds as number }),
     },
+  }
+}
+
+
+const PINE_QTY_TYPES = new Set<PineQuantityType>(['fixed', 'cash', 'percent_of_equity'])
+const PINE_COMM_TYPES = new Set<PineCommissionType>(['percent', 'cash_per_order', 'cash_per_contract'])
+const PINE_WEIGHTINGS = new Set<PinePortfolioWeighting>(['equal_weight', 'custom_weights', 'inverse_volatility'])
+
+function readPineOverrides(raw: unknown): PineStrategyOverrides | undefined | null {
+  if (raw === undefined) return undefined
+  if (!isRecord(raw)) return null
+  const out: Record<string, unknown> = {}
+  if (raw.initialCapital !== undefined) {
+    if (!isFiniteNumber(raw.initialCapital) || raw.initialCapital <= 0) return null
+    out.initialCapital = raw.initialCapital
+  }
+  if (raw.quantityType !== undefined) {
+    if (typeof raw.quantityType !== 'string' || !PINE_QTY_TYPES.has(raw.quantityType as PineQuantityType)) return null
+    out.quantityType = raw.quantityType
+  }
+  if (raw.quantityValue !== undefined) {
+    if (!isFiniteNumber(raw.quantityValue) || raw.quantityValue <= 0) return null
+    out.quantityValue = raw.quantityValue
+  }
+  if (raw.commissionType !== undefined) {
+    if (typeof raw.commissionType !== 'string' || !PINE_COMM_TYPES.has(raw.commissionType as PineCommissionType))
+      return null
+    out.commissionType = raw.commissionType
+  }
+  if (raw.commissionValue !== undefined) {
+    if (!isFiniteNumber(raw.commissionValue) || raw.commissionValue < 0) return null
+    out.commissionValue = raw.commissionValue
+  }
+  if (raw.slippage !== undefined) {
+    if (!Number.isInteger(raw.slippage) || (raw.slippage as number) < 0) return null
+    out.slippage = raw.slippage
+  }
+  if (raw.pyramiding !== undefined) {
+    if (!Number.isInteger(raw.pyramiding) || (raw.pyramiding as number) < 0) return null
+    out.pyramiding = raw.pyramiding
+  }
+  if (raw.processOrdersOnClose !== undefined) {
+    if (typeof raw.processOrdersOnClose !== 'boolean') return null
+    out.processOrdersOnClose = raw.processOrdersOnClose
+  }
+  if (raw.marginLong !== undefined) {
+    if (!isFiniteNumber(raw.marginLong) || raw.marginLong < 0) return null
+    out.marginLong = raw.marginLong
+  }
+  if (raw.marginShort !== undefined) {
+    if (!isFiniteNumber(raw.marginShort) || raw.marginShort < 0) return null
+    out.marginShort = raw.marginShort
+  }
+  if (raw.backtestFillLimitsAssumption !== undefined) {
+    if (!Number.isInteger(raw.backtestFillLimitsAssumption) || (raw.backtestFillLimitsAssumption as number) < 0)
+      return null
+    out.backtestFillLimitsAssumption = raw.backtestFillLimitsAssumption
+  }
+  return out as PineStrategyOverrides
+}
+
+function readPineWindow(raw: unknown): PineTestWindow | undefined | null {
+  if (raw === undefined) return undefined
+  if (!isRecord(raw)) return null
+  const out: Record<string, unknown> = {}
+  for (const key of ['startBar', 'endBar'] as const) {
+    if (raw[key] !== undefined) {
+      if (!Number.isInteger(raw[key]) || (raw[key] as number) < 0) return null
+      out[key] = raw[key]
+    }
+  }
+  for (const key of ['startTime', 'endTime'] as const) {
+    if (raw[key] !== undefined) {
+      if (!isFiniteNumber(raw[key])) return null
+      out[key] = Math.trunc(raw[key])
+    }
+  }
+  return out as PineTestWindow
+}
+
+function readPineExitOverlay(raw: unknown): PineExitOverlayConfig | undefined | null {
+  if (raw === undefined) return undefined
+  if (!isRecord(raw)) return null
+  const out: Record<string, unknown> = {}
+  for (const key of ['slStopPct', 'tpStopPct', 'tslStopPct', 'tslActivationPct'] as const) {
+    if (raw[key] !== undefined) {
+      if (!isFiniteNumber(raw[key]) || raw[key] < 0) return null
+      out[key] = raw[key]
+    }
+  }
+  for (const key of ['tdStopBars', 'fillLimitsTicks'] as const) {
+    if (raw[key] !== undefined) {
+      if (!Number.isInteger(raw[key]) || (raw[key] as number) < 0) return null
+      out[key] = raw[key]
+    }
+  }
+  return out as PineExitOverlayConfig
+}
+
+function readPineInputsMap(raw: unknown): Record<string, number | boolean | string> | undefined | null {
+  if (raw === undefined) return undefined
+  if (!isRecord(raw)) return null
+  const out: Record<string, number | boolean | string> = {}
+  for (const [k, v] of Object.entries(raw)) {
+    if (typeof v === 'boolean' || typeof v === 'string' || isFiniteNumber(v)) {
+      out[k] = v
+    } else {
+      return null
+    }
+  }
+  return out
+}
+
+function readFlatBars(bars: unknown): Float64Array | null {
+  if (!Array.isArray(bars) || bars.length === 0 || bars.length % 6 !== 0 || bars.length / 6 > MAX_PINE_SWEEP_BARS)
+    return null
+  if (!bars.every(isFiniteNumber)) return null
+  return Float64Array.from(bars as number[])
+}
+
+function readPineBacktest(body: Record<string, unknown>): PineBacktestServiceRequest | null {
+  const bars = readFlatBars(body.bars)
+  if (!bars) return null
+  const { intervalMs, tick, source } = body
+  if (!isFiniteNumber(intervalMs) || intervalMs < 0) return null
+  if (!isFiniteNumber(tick) || tick < 0) return null
+  if (typeof source !== 'string' || source.length === 0 || source.length > MAX_PINE_SWEEP_SOURCE_CHARS) return null
+  const inputs = readPineInputsMap(body.inputs)
+  const overrides = readPineOverrides(body.overrides)
+  const window = readPineWindow(body.window)
+  const exitOverlay = readPineExitOverlay(body.exitOverlay)
+  if (inputs === null || overrides === null || window === null || exitOverlay === null) return null
+  const { riskFreePercent, perYear, timezoneOffsetMs, includeTrades, includeCurves } = body
+  if (riskFreePercent !== undefined && !isFiniteNumber(riskFreePercent)) return null
+  if (perYear !== undefined && (!isFiniteNumber(perYear) || perYear <= 0)) return null
+  if (timezoneOffsetMs !== undefined && !isFiniteNumber(timezoneOffsetMs)) return null
+  if (includeTrades !== undefined && typeof includeTrades !== 'boolean') return null
+  if (includeCurves !== undefined && typeof includeCurves !== 'boolean') return null
+  const options: PineBacktestOptions = {
+    ...(inputs === undefined ? {} : { inputs }),
+    ...(overrides === undefined ? {} : { overrides }),
+    ...(window === undefined ? {} : { window }),
+    ...(exitOverlay === undefined ? {} : { exitOverlay }),
+    ...(riskFreePercent === undefined ? {} : { riskFreePercent }),
+    ...(perYear === undefined ? {} : { perYear }),
+    ...(timezoneOffsetMs === undefined ? {} : { timezoneOffsetMs: Math.trunc(timezoneOffsetMs) }),
+    ...(includeTrades === undefined ? {} : { includeTrades }),
+    ...(includeCurves === undefined ? {} : { includeCurves }),
+  }
+  return { bars, intervalMs, tick, source, options }
+}
+
+function readPineMultiSymbol(body: Record<string, unknown>): PineMultiSymbolServiceRequest | null {
+  const { source, symbols } = body
+  if (typeof source !== 'string' || source.length === 0 || source.length > MAX_PINE_SWEEP_SOURCE_CHARS) return null
+  if (!Array.isArray(symbols) || symbols.length === 0 || symbols.length > MAX_PINE_MULTI_SYMBOLS) return null
+  const metas: PineSymbolSeriesMeta[] = []
+  const barsList: Float64Array[] = []
+  for (const item of symbols) {
+    if (!isRecord(item) || typeof item.symbol !== 'string' || item.symbol.trim().length === 0) return null
+    if (!isFiniteNumber(item.intervalMs) || item.intervalMs < 0) return null
+    const tick = item.tick === undefined ? 0 : item.tick
+    if (!isFiniteNumber(tick) || tick < 0) return null
+    const bars = readFlatBars(item.bars)
+    if (!bars) return null
+    metas.push({ symbol: item.symbol, intervalMs: item.intervalMs, tick })
+    barsList.push(bars)
+  }
+  const inputs = readPineInputsMap(body.inputs)
+  const overrides = readPineOverrides(body.overrides)
+  const window = readPineWindow(body.window)
+  const exitOverlay = readPineExitOverlay(body.exitOverlay)
+  if (inputs === null || overrides === null || window === null || exitOverlay === null) return null
+  const { riskFreePercent, perYear, timezoneOffsetMs, numThreads } = body
+  if (riskFreePercent !== undefined && !isFiniteNumber(riskFreePercent)) return null
+  if (perYear !== undefined && (!isFiniteNumber(perYear) || perYear <= 0)) return null
+  if (timezoneOffsetMs !== undefined && !isFiniteNumber(timezoneOffsetMs)) return null
+  if (numThreads !== undefined && (!Number.isInteger(numThreads) || (numThreads as number) < 1)) return null
+  return {
+    source,
+    barsList,
+    options: {
+      symbols: metas,
+      ...(inputs === undefined ? {} : { inputs }),
+      options: {
+        ...(overrides === undefined ? {} : { overrides }),
+        ...(window === undefined ? {} : { window }),
+        ...(exitOverlay === undefined ? {} : { exitOverlay }),
+        ...(riskFreePercent === undefined ? {} : { riskFreePercent }),
+        ...(perYear === undefined ? {} : { perYear }),
+        ...(timezoneOffsetMs === undefined ? {} : { timezoneOffsetMs: Math.trunc(timezoneOffsetMs) }),
+        ...(numThreads === undefined ? {} : { numThreads: numThreads as number }),
+      },
+    },
+  }
+}
+
+function readPineCpcv(body: Record<string, unknown>): PineCpcvServiceRequest | null {
+  const bars = readFlatBars(body.bars)
+  if (!bars) return null
+  const { intervalMs, tick, source, axes } = body
+  if (!isFiniteNumber(intervalMs) || intervalMs < 0) return null
+  if (!isFiniteNumber(tick) || tick < 0) return null
+  if (typeof source !== 'string' || source.length === 0 || source.length > MAX_PINE_SWEEP_SOURCE_CHARS) return null
+  const parsedAxes = readPineAxes(axes)
+  if (!parsedAxes) return null
+  const overrides = readPineOverrides(body.overrides)
+  if (overrides === null) return null
+  const { nGroups, kTest, purgeBars, embargoBars, objective, minTrades, maxCombinations } = body
+  if (nGroups !== undefined && (!Number.isInteger(nGroups) || (nGroups as number) < 3 || (nGroups as number) > 10))
+    return null
+  if (kTest !== undefined && (!Number.isInteger(kTest) || (kTest as number) < 1 || (kTest as number) > 9)) return null
+  if (purgeBars !== undefined && (!Number.isInteger(purgeBars) || (purgeBars as number) < 0)) return null
+  if (embargoBars !== undefined && (!Number.isInteger(embargoBars) || (embargoBars as number) < 0)) return null
+  if (
+    objective !== undefined &&
+    (typeof objective !== 'string' || !PINE_OBJECTIVES.has(objective as PineObjectiveMetric))
+  )
+    return null
+  if (minTrades !== undefined && (!Number.isInteger(minTrades) || (minTrades as number) < 0)) return null
+  if (maxCombinations !== undefined && (!Number.isInteger(maxCombinations) || (maxCombinations as number) < 2))
+    return null
+  return {
+    bars,
+    intervalMs,
+    tick,
+    source,
+    options: {
+      axes: parsedAxes,
+      ...(overrides === undefined ? {} : { overrides }),
+      ...(nGroups === undefined ? {} : { nGroups: nGroups as number }),
+      ...(kTest === undefined ? {} : { kTest: kTest as number }),
+      ...(purgeBars === undefined ? {} : { purgeBars: purgeBars as number }),
+      ...(embargoBars === undefined ? {} : { embargoBars: embargoBars as number }),
+      ...(objective === undefined ? {} : { objective: objective as PineObjectiveMetric }),
+      ...(minTrades === undefined ? {} : { minTrades: minTrades as number }),
+      ...(maxCombinations === undefined ? {} : { maxCombinations: maxCombinations as number }),
+    },
+  }
+}
+
+function readPineRobustness(body: Record<string, unknown>): PineRobustnessServiceRequest | null {
+  const base = readPineBacktest(body)
+  if (!base) return null
+  let monteCarlo: PineMonteCarloOptions | undefined
+  if (body.monteCarlo !== undefined) {
+    if (!isRecord(body.monteCarlo)) return null
+    const { nSimulations, seed, ruinEquityFraction } = body.monteCarlo
+    if (nSimulations !== undefined && (!Number.isInteger(nSimulations) || (nSimulations as number) < 1)) return null
+    if (seed !== undefined && !Number.isInteger(seed)) return null
+    if (ruinEquityFraction !== undefined && (!isFiniteNumber(ruinEquityFraction) || ruinEquityFraction < 0))
+      return null
+    monteCarlo = {
+      ...(nSimulations === undefined ? {} : { nSimulations: nSimulations as number }),
+      ...(seed === undefined ? {} : { seed: seed as number }),
+      ...(ruinEquityFraction === undefined ? {} : { ruinEquityFraction }),
+    }
+  }
+  let costStress: PineCostStressOptions | undefined
+  if (body.costStress !== undefined) {
+    if (!isRecord(body.costStress)) return null
+    const { costMultipliers, extraSlippageTicks } = body.costStress
+    if (
+      costMultipliers !== undefined &&
+      (!Array.isArray(costMultipliers) || !costMultipliers.every((v) => isFiniteNumber(v) && v >= 0))
+    )
+      return null
+    if (
+      extraSlippageTicks !== undefined &&
+      (!Array.isArray(extraSlippageTicks) ||
+        !extraSlippageTicks.every((v) => Number.isInteger(v) && (v as number) >= 0))
+    )
+      return null
+    costStress = {
+      ...(costMultipliers === undefined ? {} : { costMultipliers: costMultipliers as number[] }),
+      ...(extraSlippageTicks === undefined ? {} : { extraSlippageTicks: extraSlippageTicks as number[] }),
+    }
+  }
+  const options: PineRobustnessOptions = {
+    ...(base.options?.inputs === undefined ? {} : { inputs: base.options.inputs }),
+    ...(base.options?.overrides === undefined ? {} : { overrides: base.options.overrides }),
+    ...(base.options?.window === undefined ? {} : { window: base.options.window }),
+    ...(base.options?.exitOverlay === undefined ? {} : { exitOverlay: base.options.exitOverlay }),
+    ...(monteCarlo === undefined ? {} : { monteCarlo }),
+    ...(costStress === undefined ? {} : { costStress }),
+  }
+  return { bars: base.bars, intervalMs: base.intervalMs, tick: base.tick, source: base.source, options }
+}
+
+function readPinePlateau(body: Record<string, unknown>): PinePlateauOptions | null {
+  const { axisSizes, cells, targetComboIndices, toleranceRatio } = body
+  if (
+    !Array.isArray(axisSizes) ||
+    axisSizes.length === 0 ||
+    !axisSizes.every((v) => Number.isInteger(v) && (v as number) >= 1)
+  )
+    return null
+  if (!Array.isArray(cells) || cells.length === 0) return null
+  const parsedCells: PineGridCellCompact[] = []
+  for (const item of cells) {
+    if (
+      !isRecord(item) ||
+      !Number.isInteger(item.combo_index) ||
+      !isFiniteNumber(item.net_profit) ||
+      !isFiniteNumber(item.return_percent) ||
+      !Number.isInteger(item.closed_trades_count) ||
+      !isFiniteNumber(item.max_drawdown_percent) ||
+      !isFiniteNumber(item.closed_trade_drawdown) ||
+      !isFiniteNumber(item.score) ||
+      typeof item.qualified !== 'boolean'
+    )
+      return null
+    parsedCells.push(item as unknown as PineGridCellCompact)
+  }
+  if (
+    targetComboIndices !== undefined &&
+    (!Array.isArray(targetComboIndices) ||
+      !targetComboIndices.every((v) => Number.isInteger(v) && (v as number) >= 0))
+  )
+    return null
+  if (toleranceRatio !== undefined && (!isFiniteNumber(toleranceRatio) || toleranceRatio < 0 || toleranceRatio > 1))
+    return null
+  return {
+    axisSizes: axisSizes as number[],
+    cells: parsedCells,
+    ...(targetComboIndices === undefined ? {} : { targetComboIndices: targetComboIndices as number[] }),
+    ...(toleranceRatio === undefined ? {} : { toleranceRatio }),
+  }
+}
+
+function readPinePortfolioCombine(body: Record<string, unknown>): PinePortfolioCombineOptions | null {
+  const { components, config } = body
+  if (!Array.isArray(components) || components.length === 0 || components.length > MAX_PINE_PORTFOLIO_COMPONENTS)
+    return null
+  const parsed: PinePortfolioComponentInput[] = []
+  for (const item of components) {
+    if (!isRecord(item) || typeof item.id !== 'string' || item.id.trim().length === 0) return null
+    if (!Array.isArray(item.timestamps) || !Array.isArray(item.equity)) return null
+    if (item.timestamps.length === 0 || item.timestamps.length !== item.equity.length) return null
+    if (!item.timestamps.every(isFiniteNumber) || !item.equity.every(isFiniteNumber)) return null
+    if (!isFiniteNumber(item.initialCapital) || item.initialCapital <= 0) return null
+    if (item.weight !== undefined && (!isFiniteNumber(item.weight) || item.weight < 0)) return null
+    parsed.push({
+      id: item.id,
+      timestamps: (item.timestamps as number[]).map((t) => Math.trunc(t)),
+      equity: item.equity as number[],
+      initialCapital: item.initialCapital,
+      ...(item.weight === undefined ? {} : { weight: item.weight }),
+    })
+  }
+  let parsedConfig: PinePortfolioCombineOptions['config']
+  if (config !== undefined) {
+    if (!isRecord(config)) return null
+    const { weighting, initialCapital, riskFreePercent, perYear, timezoneOffsetMs } = config
+    if (
+      weighting !== undefined &&
+      (typeof weighting !== 'string' || !PINE_WEIGHTINGS.has(weighting as PinePortfolioWeighting))
+    )
+      return null
+    if (initialCapital !== undefined && (!isFiniteNumber(initialCapital) || initialCapital <= 0)) return null
+    if (riskFreePercent !== undefined && !isFiniteNumber(riskFreePercent)) return null
+    if (perYear !== undefined && (!isFiniteNumber(perYear) || perYear <= 0)) return null
+    if (timezoneOffsetMs !== undefined && !isFiniteNumber(timezoneOffsetMs)) return null
+    parsedConfig = {
+      ...(weighting === undefined ? {} : { weighting: weighting as PinePortfolioWeighting }),
+      ...(initialCapital === undefined ? {} : { initialCapital }),
+      ...(riskFreePercent === undefined ? {} : { riskFreePercent }),
+      ...(perYear === undefined ? {} : { perYear }),
+      ...(timezoneOffsetMs === undefined ? {} : { timezoneOffsetMs: Math.trunc(timezoneOffsetMs) }),
+    }
+  }
+  return {
+    components: parsed,
+    ...(parsedConfig === undefined ? {} : { config: parsedConfig }),
   }
 }
 
@@ -650,6 +1058,109 @@ export async function routeResearch(
         return reply(400, { error: 'invalid', message: outcome.message })
       }
       return reply(200, outcome.report)
+    } catch (error) {
+      if (error instanceof BodyError) return reply(error.reply.status, error.reply.body)
+      throw error
+    }
+  }
+
+  const sendNative = <T>(outcome: PineNativeCallOutcome<T>): true => {
+    if (!outcome.ok) {
+      if (outcome.reason === 'unavailable') return reply(503, { error: 'no_native_engine' })
+      if (outcome.reason === 'aborted') {
+        if (!response.writableEnded) response.end()
+        return true
+      }
+      if (outcome.reason === 'script') return reply(422, { error: 'script', message: outcome.message })
+      return reply(400, { error: 'invalid', message: outcome.message })
+    }
+    return reply(200, outcome.report)
+  }
+  if (pathname === `${RESEARCH_PATH}/pine-introspect`) {
+    if (request.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
+    try {
+      const body = await readJson(request, MAX_PINE_SWEEP_REQUEST)
+      if (!isRecord(body) || typeof body.source !== 'string' || body.source.length > MAX_PINE_SWEEP_SOURCE_CHARS)
+        return reply(400, { error: 'invalid', field: 'source' })
+      return sendNative(introspectPineScriptService(body.source))
+    } catch (error) {
+      if (error instanceof BodyError) return reply(error.reply.status, error.reply.body)
+      throw error
+    }
+  }
+  if (pathname === `${RESEARCH_PATH}/pine-backtest`) {
+    if (request.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
+    try {
+      const body = await readJson(request, MAX_PINE_SWEEP_REQUEST)
+      if (!isRecord(body)) return reply(400, { error: 'invalid' })
+      const bt = readPineBacktest(body)
+      if (!bt) return reply(400, { error: 'invalid', field: 'pineBacktest' })
+      return sendNative(await runPineBacktestService(bt, abortOnDisconnect(response)))
+    } catch (error) {
+      if (error instanceof BodyError) return reply(error.reply.status, error.reply.body)
+      throw error
+    }
+  }
+  if (pathname === `${RESEARCH_PATH}/pine-multi-symbol`) {
+    if (request.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
+    try {
+      const body = await readJson(request, MAX_PINE_SWEEP_REQUEST)
+      if (!isRecord(body)) return reply(400, { error: 'invalid' })
+      const ms = readPineMultiSymbol(body)
+      if (!ms) return reply(400, { error: 'invalid', field: 'pineMultiSymbol' })
+      return sendNative(await runPineMultiSymbolService(ms, abortOnDisconnect(response)))
+    } catch (error) {
+      if (error instanceof BodyError) return reply(error.reply.status, error.reply.body)
+      throw error
+    }
+  }
+  if (pathname === `${RESEARCH_PATH}/pine-cpcv`) {
+    if (request.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
+    try {
+      const body = await readJson(request, MAX_PINE_SWEEP_REQUEST)
+      if (!isRecord(body)) return reply(400, { error: 'invalid' })
+      const cpcv = readPineCpcv(body)
+      if (!cpcv) return reply(400, { error: 'invalid', field: 'pineCpcv' })
+      return sendNative(await runPineCpcvService(cpcv, abortOnDisconnect(response)))
+    } catch (error) {
+      if (error instanceof BodyError) return reply(error.reply.status, error.reply.body)
+      throw error
+    }
+  }
+  if (pathname === `${RESEARCH_PATH}/pine-robustness`) {
+    if (request.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
+    try {
+      const body = await readJson(request, MAX_PINE_SWEEP_REQUEST)
+      if (!isRecord(body)) return reply(400, { error: 'invalid' })
+      const rob = readPineRobustness(body)
+      if (!rob) return reply(400, { error: 'invalid', field: 'pineRobustness' })
+      return sendNative(await runPineRobustnessService(rob, abortOnDisconnect(response)))
+    } catch (error) {
+      if (error instanceof BodyError) return reply(error.reply.status, error.reply.body)
+      throw error
+    }
+  }
+  if (pathname === `${RESEARCH_PATH}/pine-plateau`) {
+    if (request.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
+    try {
+      const body = await readJson(request, MAX_PINE_SWEEP_REQUEST)
+      if (!isRecord(body)) return reply(400, { error: 'invalid' })
+      const plateau = readPinePlateau(body)
+      if (!plateau) return reply(400, { error: 'invalid', field: 'pinePlateau' })
+      return sendNative(analyzePineGridPlateauService(plateau))
+    } catch (error) {
+      if (error instanceof BodyError) return reply(error.reply.status, error.reply.body)
+      throw error
+    }
+  }
+  if (pathname === `${RESEARCH_PATH}/pine-portfolio-combine`) {
+    if (request.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
+    try {
+      const body = await readJson(request, MAX_PINE_SWEEP_REQUEST)
+      if (!isRecord(body)) return reply(400, { error: 'invalid' })
+      const port = readPinePortfolioCombine(body)
+      if (!port) return reply(400, { error: 'invalid', field: 'pinePortfolioCombine' })
+      return sendNative(combinePinePortfoliosService(port))
     } catch (error) {
       if (error instanceof BodyError) return reply(error.reply.status, error.reply.body)
       throw error

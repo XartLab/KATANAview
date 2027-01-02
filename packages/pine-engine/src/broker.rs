@@ -233,6 +233,10 @@ pub enum ExitIdRef {
     MarginCall,
     Ruined,
     ClosePositionOrder,
+    StopLossOverlay,
+    TakeProfitOverlay,
+    TrailingStopOverlay,
+    TimeStopOverlay,
 }
 
 impl ExitIdRef {
@@ -243,6 +247,107 @@ impl ExitIdRef {
             Self::MarginCall => "Margin call".to_owned(),
             Self::Ruined => "Ruined".to_owned(),
             Self::ClosePositionOrder => "Close position order".to_owned(),
+            Self::StopLossOverlay => "Overlay SL".to_owned(),
+            Self::TakeProfitOverlay => "Overlay TP".to_owned(),
+            Self::TrailingStopOverlay => "Overlay TSL".to_owned(),
+            Self::TimeStopOverlay => "Overlay TimeStop".to_owned(),
+        }
+    }
+}
+
+/// 可选附加出场与限价穿透配置（对标 VBT Pro `sl_stop`/`tp_stop`/`tsl_stop`/`tsl_th`/`td_stop` 与 TradingView `backtest_fill_limits_assumption`）。
+/// 全部字段默认为 None / 0 时与上游 `pine-wasm` 撮合语义逐笔一致、零额外开销。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExitOverlayConfig {
+    /// 固定百分比止损（正百分数，如 2.0 表示入场价不利方向 2%）。
+    #[serde(default)]
+    pub sl_stop_pct: Option<f64>,
+    /// 固定百分比止盈（正百分数，如 4.0 表示入场价有利方向 4%）。
+    #[serde(default)]
+    pub tp_stop_pct: Option<f64>,
+    /// 移动止损回撤百分比（正百分数，如 1.5 表示从持仓极值回撤 1.5% 触发止损）。
+    #[serde(default)]
+    pub tsl_stop_pct: Option<f64>,
+    /// 移动止损激活阈值（对应 VBT Pro `tsl_th`，正百分数；缺省 0 表示持仓次根即生效）。
+    #[serde(default)]
+    pub tsl_activation_pct: Option<f64>,
+    /// 时间止损（对应 VBT Pro `td_stop`：持仓达到指定根数后在收盘按滑点强平）。
+    #[serde(default)]
+    pub td_stop_bars: Option<usize>,
+    /// 限价单历史成交穿透跳数（对应 TradingView `backtest_fill_limits_assumption`，默认 0）。
+    #[serde(default)]
+    pub fill_limits_ticks: usize,
+}
+
+impl ExitOverlayConfig {
+    #[inline]
+    pub fn has_price_stops(&self) -> bool {
+        self.sl_stop_pct.is_some_and(|v| v.is_finite() && v > 0.0)
+            || self.tp_stop_pct.is_some_and(|v| v.is_finite() && v > 0.0)
+            || self.tsl_stop_pct.is_some_and(|v| v.is_finite() && v > 0.0)
+    }
+
+    #[inline]
+    pub fn is_active(&self) -> bool {
+        self.has_price_stops()
+            || self.td_stop_bars.is_some_and(|n| n > 0)
+            || self.fill_limits_ticks > 0
+    }
+}
+
+/// 期末未平仓记录（供前端策略报告明细与图表打点使用）。
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct OpenTradeRecord {
+    pub entry_id: String,
+    pub entry_comment: String,
+    pub is_long: bool,
+    pub quantity: f64,
+    pub entry_bar: usize,
+    pub entry_time: i64,
+    pub entry_price: f64,
+    pub entry_commission: f64,
+    pub unrealized_profit: f64,
+    pub max_runup: f64,
+    pub max_drawdown: f64,
+}
+
+/// 保证金不足被拒单记录（对齐上游 `strategy::RejectedEntry`）。
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RejectedEntryRecord {
+    pub bar: usize,
+    pub time: i64,
+    pub id: String,
+    pub is_long: bool,
+    pub quantity: f64,
+    pub price: f64,
+    pub needed: f64,
+    pub available: f64,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct CompactRejectedEntry {
+    bar: usize,
+    time: i64,
+    id: u16,
+    is_long: bool,
+    quantity: f64,
+    price: f64,
+    needed: f64,
+    available: f64,
+}
+
+impl CompactRejectedEntry {
+    fn to_record(&self, strings: &[String]) -> RejectedEntryRecord {
+        RejectedEntryRecord {
+            bar: self.bar,
+            time: self.time,
+            id: resolve_str(self.id, strings).to_owned(),
+            is_long: self.is_long,
+            quantity: self.quantity,
+            price: self.price,
+            needed: self.needed,
+            available: self.available,
         }
     }
 }
@@ -335,11 +440,19 @@ struct BarContext {
     point: (u8, f64),
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum OverlayExitKind {
+    StopLoss,
+    TakeProfit,
+    TrailingStop,
+}
+
 #[derive(Clone, Copy, Debug)]
 enum TriggerAction {
     FillEntry(usize, bool),
     Activate(usize),
     Exit(usize, usize, bool),
+    OverlayExit(usize, OverlayExitKind),
     Ruin,
 }
 
@@ -386,6 +499,8 @@ pub struct CompactBroker {
     mark: f64,
     pub ruin: Option<Ruin>,
     pub rejected_count: usize,
+    rejected_entries: Vec<CompactRejectedEntry>,
+    pub exit_overlay: ExitOverlayConfig,
     pub quantity_step: f64,
     /// 容量溢出标记（fail-closed：触发后外层立即回退上游 `Session`）。
     pub overflowed: bool,
@@ -427,6 +542,8 @@ impl CompactBroker {
             mark: 0.0,
             ruin: None,
             rejected_count: 0,
+            rejected_entries: Vec::new(),
+            exit_overlay: ExitOverlayConfig::default(),
             quantity_step: DEFAULT_QUANTITY_STEP,
             overflowed: false,
         }
@@ -471,8 +588,48 @@ impl CompactBroker {
         self.mark = 0.0;
         self.ruin = None;
         self.rejected_count = 0;
+        self.rejected_entries.clear();
+        self.exit_overlay = ExitOverlayConfig::default();
         self.quantity_step = DEFAULT_QUANTITY_STEP;
         self.overflowed = false;
+    }
+
+    /// 读取期末未平仓快照（供完整策略报告与图表明细使用）。
+    pub fn snapshot_open_trades(&self, strings: &[String], mark_price: f64) -> Vec<OpenTradeRecord> {
+        let mut out = Vec::with_capacity(self.open_len);
+        for t in &self.open_trades[..self.open_len] {
+            let dir = if t.is_long { 1.0 } else { -1.0 };
+            let unrealized_profit = dir * (mark_price - t.entry_price) * t.quantity - t.entry_commission;
+            let (max_runup, max_drawdown) = excursions(
+                t.is_long,
+                t.entry_price,
+                t.quantity,
+                t.highest_price,
+                t.lowest_price,
+            );
+            out.push(OpenTradeRecord {
+                entry_id: resolve_str(t.entry_id, strings).to_owned(),
+                entry_comment: resolve_str(t.entry_comment, strings).to_owned(),
+                is_long: t.is_long,
+                quantity: t.quantity,
+                entry_bar: t.entry_bar,
+                entry_time: t.entry_time,
+                entry_price: t.entry_price,
+                entry_commission: t.entry_commission,
+                unrealized_profit,
+                max_runup,
+                max_drawdown,
+            });
+        }
+        out
+    }
+
+    /// 读取保证金不足导致的拒单明细（仅当 `collect_trades == true` 时记录）。
+    pub fn snapshot_rejected_entries(&self, strings: &[String]) -> Vec<RejectedEntryRecord> {
+        self.rejected_entries
+            .iter()
+            .map(|r| r.to_record(strings))
+            .collect()
     }
 
     #[inline]
@@ -556,6 +713,49 @@ impl CompactBroker {
     }
 
     pub fn finish_bar(&mut self, bar: &Bar, bar_index: usize, mintick: f64) {
+        if let Some(max_bars) = self.exit_overlay.td_stop_bars.filter(|&n| n > 0)
+            && self.ruin.is_none()
+            && self.open_len > 0
+        {
+            if self.tick.size != mintick {
+                self.tick = PriceTick::new(mintick);
+            }
+            let context = BarContext {
+                point: (4, bar.close),
+                bar: *bar,
+                bar_index,
+                mintick,
+            };
+            let mut expired_keys = [0u32; MAX_OPEN_TRADES];
+            let mut expired_long = [true; MAX_OPEN_TRADES];
+            let mut expired_len = 0usize;
+            for t in &self.open_trades[..self.open_len] {
+                if bar_index.saturating_sub(t.entry_bar) >= max_bars {
+                    expired_keys[expired_len] = t.entry_key;
+                    expired_long[expired_len] = t.is_long;
+                    expired_len += 1;
+                }
+            }
+            for idx in 0..expired_len {
+                if self.ruin.is_some() {
+                    break;
+                }
+                let key = expired_keys[idx];
+                let fill_price = self.slipped(bar.close, !expired_long[idx], mintick);
+                let closed = self.close(
+                    |t| t.entry_key == key,
+                    None,
+                    fill_price,
+                    ExitIdRef::TimeStopOverlay,
+                    NO_STR,
+                    &context,
+                );
+                if closed {
+                    self.note_fill();
+                }
+                self.check_ruin(bar.close, &context);
+            }
+        }
         let before = self.extremes;
         self.record_equity(bar.close);
         let trades = self.closed_count;
@@ -584,7 +784,13 @@ impl CompactBroker {
         self.settings.initial_capital + self.net_profit + self.open_profit(price)
     }
 
-    fn can_afford(&mut self, order: &CompactOrder, added: f64, price: f64) -> bool {
+    fn can_afford(
+        &mut self,
+        order: &CompactOrder,
+        added: f64,
+        price: f64,
+        context: &BarContext,
+    ) -> bool {
         let ratio = self.margin_ratio(order.is_long);
         if ratio <= 0.0 || added <= EPSILON {
             return true;
@@ -601,6 +807,18 @@ impl CompactBroker {
             return true;
         }
         self.rejected_count += 1;
+        if self.collect_trades {
+            self.rejected_entries.push(CompactRejectedEntry {
+                bar: context.bar_index,
+                time: context.bar.open_time,
+                id: order.id,
+                is_long: order.is_long,
+                quantity: added,
+                price,
+                needed,
+                available,
+            });
+        }
         false
     }
 
@@ -1008,7 +1226,7 @@ impl CompactBroker {
     ) -> bool {
         loop {
             let opening = (segment == 1 && start == context.bar.open).then_some(context.bar_index);
-            let Some(trigger) = self.next_trigger(start, end, opening) else {
+            let Some(trigger) = self.next_trigger(start, end, opening, context.bar_index) else {
                 return false;
             };
             start = trigger.price;
@@ -1214,7 +1432,7 @@ impl CompactBroker {
                             .sum();
                         quantity = quantity.min((most - held).max(0.0));
                     }
-                    if self.can_afford(&order, quantity, price) {
+                    if self.can_afford(&order, quantity, price, context) {
                         filled |= self.open(&order, quantity, price, context, !filled);
                     }
                 }
@@ -1244,7 +1462,7 @@ impl CompactBroker {
                         return;
                     }
                 }
-                if self.can_afford(&order, remaining, price) {
+                if self.can_afford(&order, remaining, price, context) {
                     filled |= self.open(&order, remaining, price, context, !filled);
                 }
                 if filled {
@@ -1514,14 +1732,23 @@ impl CompactBroker {
         charged_order
     }
 
-    fn next_trigger(&self, from: f64, to: f64, opening: Option<usize>) -> Option<Trigger> {
+    fn next_trigger(
+        &self,
+        from: f64,
+        to: f64,
+        opening: Option<usize>,
+        bar_index: usize,
+    ) -> Option<Trigger> {
         let prior = opening.filter(|&bar| bar > 0).and_then(|_| self.last_close);
+        let fill_ticks = self.exit_overlay.fill_limits_ticks;
         let mut best: Option<Trigger> = None;
         for order_index in 0..self.order_len {
             let order = &self.orders[order_index];
             match order.kind {
                 OrderKind::Entry | OrderKind::Order => {
-                    if let Some(candidate) = entry_trigger(order_index, order, from, to, prior, self.tick) {
+                    if let Some(candidate) =
+                        entry_trigger(order_index, order, from, to, prior, self.tick, fill_ticks)
+                    {
                         consider(&mut best, candidate);
                     }
                 }
@@ -1554,7 +1781,8 @@ impl CompactBroker {
                             );
                         }
                         if let Some(limit) = limit
-                            && let Some(hit) = reach(limit, trade.is_long, from, to)
+                            && let Some(hit) =
+                                limit_reach(limit, trade.is_long, from, to, fill_ticks, self.tick.size)
                         {
                             consider(
                                 &mut best,
@@ -1569,6 +1797,107 @@ impl CompactBroker {
                     }
                 }
                 OrderKind::Close | OrderKind::CloseAll => {}
+            }
+        }
+        if self.exit_overlay.has_price_stops() {
+            let sl_pct = self.exit_overlay.sl_stop_pct.filter(|v| v.is_finite() && *v > 0.0);
+            let tp_pct = self.exit_overlay.tp_stop_pct.filter(|v| v.is_finite() && *v > 0.0);
+            let tsl_pct = self.exit_overlay.tsl_stop_pct.filter(|v| v.is_finite() && *v > 0.0);
+            let tsl_th = self
+                .exit_overlay
+                .tsl_activation_pct
+                .filter(|v| v.is_finite() && *v > 0.0)
+                .unwrap_or(0.0);
+            for trade_index in 0..self.open_len {
+                let trade = &self.open_trades[trade_index];
+                // 严格防前视：与 VBT Pro 一致，附加止损/止盈自入场次根起生效。
+                if trade.entry_bar >= bar_index {
+                    continue;
+                }
+                let seq = u32::MAX - 3 + (trade_index as u32).min(2);
+                if let Some(sl) = sl_pct {
+                    let raw = if trade.is_long {
+                        trade.entry_price * (1.0 - sl / 100.0)
+                    } else {
+                        trade.entry_price * (1.0 + sl / 100.0)
+                    };
+                    let level = self.tick.snap(raw);
+                    if let Some(hit) = reach(level, !trade.is_long, from, to) {
+                        consider(
+                            &mut best,
+                            Trigger {
+                                action: TriggerAction::OverlayExit(
+                                    trade_index,
+                                    OverlayExitKind::StopLoss,
+                                ),
+                                price: hit.0,
+                                distance: hit.1,
+                                sequence: seq,
+                            },
+                        );
+                    }
+                }
+                if let Some(tp) = tp_pct {
+                    let raw = if trade.is_long {
+                        trade.entry_price * (1.0 + tp / 100.0)
+                    } else {
+                        trade.entry_price * (1.0 - tp / 100.0)
+                    };
+                    let level = self.tick.snap(raw);
+                    if let Some(hit) =
+                        limit_reach(level, trade.is_long, from, to, fill_ticks, self.tick.size)
+                    {
+                        consider(
+                            &mut best,
+                            Trigger {
+                                action: TriggerAction::OverlayExit(
+                                    trade_index,
+                                    OverlayExitKind::TakeProfit,
+                                ),
+                                price: hit.0,
+                                distance: hit.1,
+                                sequence: seq,
+                            },
+                        );
+                    }
+                }
+                if let Some(tsl) = tsl_pct {
+                    let (fav, gain_pct, raw_level) = if trade.is_long {
+                        let fav = trade.highest_price.max(from);
+                        let gain = if trade.entry_price > 0.0 {
+                            (fav - trade.entry_price) / trade.entry_price * 100.0
+                        } else {
+                            0.0
+                        };
+                        (fav, gain, fav * (1.0 - tsl / 100.0))
+                    } else {
+                        let fav = trade.lowest_price.min(from);
+                        let gain = if trade.entry_price > 0.0 {
+                            (trade.entry_price - fav) / trade.entry_price * 100.0
+                        } else {
+                            0.0
+                        };
+                        (fav, gain, fav * (1.0 + tsl / 100.0))
+                    };
+                    let _ = fav;
+                    if gain_pct >= tsl_th - 1e-12 {
+                        let level = self.tick.snap(raw_level);
+                        if let Some(hit) = reach(level, !trade.is_long, from, to) {
+                            consider(
+                                &mut best,
+                                Trigger {
+                                    action: TriggerAction::OverlayExit(
+                                        trade_index,
+                                        OverlayExitKind::TrailingStop,
+                                    ),
+                                    price: hit.0,
+                                    distance: hit.1,
+                                    sequence: seq,
+                                },
+                            );
+                        }
+                    }
+                }
             }
         }
         if self.ruin.is_none()
@@ -1600,6 +1929,33 @@ impl CompactBroker {
             }
             TriggerAction::Exit(order_index, trade_index, via_stop) => {
                 self.apply_exit(order_index, trade_index, via_stop, trigger.price, context);
+            }
+            TriggerAction::OverlayExit(trade_index, kind) => {
+                if trade_index < self.open_len {
+                    let trade = self.open_trades[trade_index];
+                    let entry = trade.entry_key;
+                    let (via_stop, exit_id) = match kind {
+                        OverlayExitKind::StopLoss => (true, ExitIdRef::StopLossOverlay),
+                        OverlayExitKind::TakeProfit => (false, ExitIdRef::TakeProfitOverlay),
+                        OverlayExitKind::TrailingStop => (true, ExitIdRef::TrailingStopOverlay),
+                    };
+                    let price = if via_stop {
+                        self.slipped(trigger.price, !trade.is_long, context.mintick)
+                    } else {
+                        trigger.price
+                    };
+                    let closed = self.close(
+                        |t| t.entry_key == entry,
+                        None,
+                        price,
+                        exit_id,
+                        NO_STR,
+                        context,
+                    );
+                    if closed {
+                        self.note_fill();
+                    }
+                }
             }
             TriggerAction::Ruin => self.go_broke(trigger.price, context),
         }
@@ -1696,6 +2052,43 @@ fn stop_hit(level: f64, buy: bool, from: f64, to: f64, prior: Option<f64>) -> Op
     reach(level, buy, from, to)
 }
 
+/// 限价单穿透判定：当 `fill_ticks == 0` 时与 `reach` 逐比特一致；
+/// 当 `fill_ticks > 0` 时，价格需穿透限价至少 `fill_ticks * tick_size` 才触发，成交价仍取限价（或开盘跳空价）。
+#[inline]
+fn limit_reach(
+    limit: f64,
+    at_or_above: bool,
+    p0: f64,
+    p1: f64,
+    fill_ticks: usize,
+    tick_size: f64,
+) -> Option<(f64, f64)> {
+    if fill_ticks == 0 || tick_size <= 0.0 {
+        return reach(limit, at_or_above, p0, p1);
+    }
+    let delta = fill_ticks as f64 * tick_size;
+    if at_or_above {
+        let threshold = limit + delta;
+        if p0 >= threshold {
+            return Some((p0, 0.0));
+        }
+        if p1 >= threshold {
+            let fill = if p0 >= limit { p0 } else { limit };
+            return Some((fill, threshold - p0));
+        }
+    } else {
+        let threshold = limit - delta;
+        if p0 <= threshold {
+            return Some((p0, 0.0));
+        }
+        if p1 <= threshold {
+            let fill = if p0 <= limit { p0 } else { limit };
+            return Some((fill, p0 - threshold));
+        }
+    }
+    None
+}
+
 #[inline]
 fn entry_trigger(
     order_index: usize,
@@ -1704,6 +2097,7 @@ fn entry_trigger(
     to: f64,
     prior: Option<f64>,
     tick: PriceTick,
+    fill_ticks: usize,
 ) -> Option<Trigger> {
     if let Some(stop) = order.stop.map(|p| tick.snap(p))
         && let Some(hit) = stop_hit(stop, order.is_long, from, to, prior)
@@ -1722,7 +2116,7 @@ fn entry_trigger(
     }
     if order.stop.is_none()
         && let Some(limit) = order.limit.map(|p| tick.snap(p))
-        && let Some(hit) = reach(limit, !order.is_long, from, to)
+        && let Some(hit) = limit_reach(limit, !order.is_long, from, to, fill_ticks, tick.size)
     {
         return Some(Trigger {
             action: TriggerAction::FillEntry(order_index, false),
