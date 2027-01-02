@@ -190,6 +190,7 @@ pub struct Broker {
     last_close: Option<f64>,
     tick: PriceTick,
     pub(crate) next_sequence: usize,
+    pub(crate) total_fills: usize,
     batch_start: usize,
     next_entry: usize,
     pub risk: RiskRules,
@@ -223,6 +224,7 @@ impl Broker {
             last_close: None,
             tick: PriceTick::default(),
             next_sequence: 0,
+            total_fills: 0,
             batch_start: 0,
             next_entry: 0,
             risk: RiskRules::default(),
@@ -525,8 +527,9 @@ impl Broker {
         }
     }
 
-    /// Counts a filled order against the day's limit.
+    /// Counts a filled order against the day's limit and total fill counter.
     fn note_fill(&mut self) {
+        self.total_fills += 1;
         if let Some(day) = self.day.as_mut() {
             day.fills += 1;
         }
@@ -743,13 +746,114 @@ impl Broker {
     }
 
     /// TradingView's intrabar assumption: price goes to the nearer extreme first.
-    fn price_path(bar: &Kline) -> [f64; 4] {
+    pub(crate) fn price_path(bar: &Kline) -> [f64; 4] {
         let toward_high_first = (bar.open - bar.high).abs() < (bar.open - bar.low).abs();
         if toward_high_first {
             [bar.open, bar.high, bar.low, bar.close]
         } else {
             [bar.open, bar.low, bar.high, bar.close]
         }
+    }
+
+    /// Starts bar processing for step-by-step `calc_on_order_fills` execution. Returns `None` when
+    /// the bar has nothing to process or the account is already ruined at the open.
+    pub(crate) fn begin_bar(
+        &mut self,
+        bar: Kline,
+        bar_index: usize,
+        mintick: f64,
+    ) -> Option<BarContext> {
+        let close = bar.close;
+        self.roll_day(bar.open_time);
+        if self.tick.size != mintick {
+            self.tick = PriceTick::new(mintick);
+        }
+        if self.ruin.is_some() || (self.orders.is_empty() && self.open_trades.is_empty()) {
+            self.last_close = Some(close);
+            return None;
+        }
+        let open = bar.open;
+        let context = BarContext {
+            point: (0, open),
+            bar,
+            bar_index,
+            mintick,
+        };
+        if self.check_ruin(open, &context) {
+            self.last_close = Some(close);
+            return None;
+        }
+        Some(context)
+    }
+
+    /// Processes the bar's opening tick (market fills, ruin, margin call). Returns `true` if ruined.
+    pub(crate) fn process_open(&mut self, context: &BarContext) -> bool {
+        let open = context.bar.open;
+        self.touch(open);
+        self.fill_market_orders(open, context);
+        if self.at_vertex(open, context) {
+            self.last_close = Some(context.bar.close);
+            return true;
+        }
+        false
+    }
+
+    /// Finds the next price trigger along `[from, to]`, applying gap-at-open prior-close checks
+    /// only to orders that existed before the bar began (`sequence < bar_first_sequence`).
+    pub(crate) fn next_segment_trigger(
+        &self,
+        from: f64,
+        to: f64,
+        opening: Option<usize>,
+        bar_first_sequence: usize,
+    ) -> Option<Trigger> {
+        self.next_trigger_with_cutoff(from, to, opening, bar_first_sequence)
+    }
+
+    /// Applies one segment trigger and returns `(trigger_price, ruined)`.
+    pub(crate) fn apply_segment_trigger(
+        &mut self,
+        trigger: Trigger,
+        segment: u8,
+        context: &mut BarContext,
+    ) -> (f64, bool) {
+        let price = trigger.price;
+        context.point = if segment == 1 && price == context.bar.open {
+            (0, price)
+        } else {
+            (segment, price)
+        };
+        self.touch(price);
+        self.apply(trigger, context);
+        let ruined = self.check_ruin(price, context);
+        if ruined {
+            self.last_close = Some(context.bar.close);
+        }
+        (price, ruined)
+    }
+
+    /// Reaches a vertex `end` of segment `segment`, fills market orders placed strictly before this
+    /// vertex (`sequence < market_before`), and checks ruin/margin call. Returns `true` if ruined.
+    pub(crate) fn reach_vertex(
+        &mut self,
+        end: f64,
+        segment: u8,
+        market_before: usize,
+        context: &mut BarContext,
+    ) -> bool {
+        context.point = (segment, end);
+        self.touch(end);
+        self.fill_market_orders_up_to(end, market_before, context);
+        if self.at_vertex(end, context) {
+            self.last_close = Some(context.bar.close);
+            return true;
+        }
+        false
+    }
+
+    pub(crate) fn end_bar_process(&mut self, close: f64) {
+        self.finish_batch();
+        self.last_close = Some(close);
     }
 
     pub fn fill_orders_at_close(&mut self, bar: Kline, bar_index: usize, mintick: f64) {
@@ -769,18 +873,23 @@ impl Broker {
     }
 
     fn fill_market_orders(&mut self, price: f64, context: &BarContext) {
+        self.fill_market_orders_up_to(price, usize::MAX, context);
+    }
+
+    fn fill_market_orders_up_to(&mut self, price: f64, max_sequence: usize, context: &BarContext) {
         self.mark = price;
         let mut market: Vec<Order> = self
             .orders
             .iter()
-            .filter(|order| order.is_market())
+            .filter(|order| order.is_market() && order.sequence < max_sequence)
             .cloned()
             .collect();
         market.sort_by_key(|order| order.sequence);
         if market.is_empty() {
             return;
         }
-        self.orders.retain(|order| !order.is_market());
+        self.orders
+            .retain(|order| !(order.is_market() && order.sequence < max_sequence));
         for order in market {
             if self.ruin.is_some() {
                 break;
@@ -1199,12 +1308,23 @@ impl Broker {
         to: f64,
         opening: Option<usize>,
     ) -> Option<Trigger> {
+        self.next_trigger_with_cutoff(from, to, opening, usize::MAX)
+    }
+
+    fn next_trigger_with_cutoff(
+        &self,
+        from: f64,
+        to: f64,
+        opening: Option<usize>,
+        bar_first_sequence: usize,
+    ) -> Option<Trigger> {
         let prior = opening.filter(|&bar| bar > 0).and_then(|_| self.last_close);
         let mut best: Option<Trigger> = None;
         for (order_index, order) in self.orders.iter().enumerate() {
             match order.kind {
                 OrderKind::Entry | OrderKind::Order => {
-                    let candidate = entry_trigger(order, from, to, prior, self.tick);
+                    let order_prior = prior.filter(|_| order.sequence < bar_first_sequence);
+                    let candidate = entry_trigger(order, from, to, order_prior, self.tick);
                     if let Some(candidate) = candidate {
                         consider(&mut best, candidate);
                     }

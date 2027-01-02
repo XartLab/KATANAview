@@ -32,6 +32,7 @@ pub struct StrategySettings {
     pub currency: Option<String>,
     pub process_orders_on_close: bool,
     pub calc_on_every_tick: bool,
+    pub calc_on_order_fills: bool,
     /// `margin_long` and `margin_short`: the percentage of a position's value the account must hold
     /// to open and keep a long or a short position. 0 turns the checks off. Pine v6's default is 100.
     pub margin_long: f64,
@@ -53,6 +54,7 @@ impl Default for StrategySettings {
             currency: None,
             process_orders_on_close: false,
             calc_on_every_tick: false,
+            calc_on_order_fills: false,
             margin_long: 100.0,
             margin_short: 100.0,
             margin_declared: false,
