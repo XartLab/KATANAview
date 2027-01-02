@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "vbt-analytics-monte-carlo-risk-of-ruin",
+  "platform": "VectorBT Pro",
+  "section": "G. 绩效风险指标、回撤/交易分析、蒙特卡洛与稀疏记录",
+  "feature": "蒙特卡洛路径重抽样与破产风险模拟（Monte Carlo Drawdown 分布 + Risk of Ruin 触及止损/目标概率）",
+  "doc_url": "https://vectorbt.pro/features/analytics/",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "无成交序列/收益序列蒙特卡洛重抽样（Bootstrap/块重抽样）与破产风险模拟器",
+    "acc": "未实现蒙特卡洛置信区间与破产概率计算",
+    "ui": "回测报告无蒙特卡洛模拟页签",
+    "fast": "引擎未实现"
+  },
+  "rerun_command": "pnpm scoreboard:backtest --case=vbt-analytics-monte-carlo-risk-of-ruin",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-analytics-monte-carlo-risk-of-ruin",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "无成交序列/收益序列蒙特卡洛重抽样（Bootstrap/块重抽样）与破产风险模拟器",
+    "summary": "功能缺失：无成交序列/收益序列蒙特卡洛重抽样（Bootstrap/块重抽样）与破产风险模拟器"
+  }
+}

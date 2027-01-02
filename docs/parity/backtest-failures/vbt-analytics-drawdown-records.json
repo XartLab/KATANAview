@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "vbt-analytics-drawdown-records",
+  "platform": "VectorBT Pro",
+  "section": "G. 绩效风险指标、回撤/交易分析、蒙特卡洛与稀疏记录",
+  "feature": "结构化回撤事件记录（每段回撤起止/谷底/恢复时长、Top-N 区间高亮与水下曲线）",
+  "doc_url": "https://vectorbt.pro/features/analytics/",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "report-model.ts 仅算出全局最大回撤区间与逐点回撤，未将全部历史回撤事件抽为可筛选/排序的记录表（含恢复时长与 Top-N 列表）",
+    "acc": "缺少完整回撤记录集与平均/最长恢复期统计",
+    "ui": "无 Top-N 回撤明细表与水下曲线联动",
+    "fast": "引擎未实现"
+  },
+  "rerun_command": "pnpm scoreboard:backtest --case=vbt-analytics-drawdown-records",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-analytics-drawdown-records",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "report-model.ts 仅算出全局最大回撤区间与逐点回撤，未将全部历史回撤事件抽为可筛选/排序的记录表（含恢复时长与 Top-N 列表）",
+    "summary": "功能缺失：report-model.ts 仅算出全局最大回撤区间与逐点回撤，未将全部历史回撤事件抽为可筛选/排序的记录表（含恢复时长与 Top-N 列表）"
+  }
+}

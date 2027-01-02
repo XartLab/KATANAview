@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "vbt-engine-live-chaining-row-stack",
+  "platform": "VectorBT Pro",
+  "section": "A. 向量化信号、订单与事件回调引擎",
+  "feature": "增量续跑与分段拼接（延续现金/持仓/止损跨批次续跑并用 Portfolio.row_stack 拼接历史）",
+  "doc_url": "https://vectorbt.pro/features/backtesting/live-simulation/",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "回测引擎每次从 initial_capital 全量重跑，不支持导出组合状态供下一批新 K 线续跑或 row_stack 拼接",
+    "acc": "未实现状态延续与分段组合拼接",
+    "ui": "回测面板无分段续跑或滚动拼接工作流",
+    "fast": "引擎未实现"
+  },
+  "rerun_command": "pnpm scoreboard:backtest --case=vbt-engine-live-chaining-row-stack",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-engine-live-chaining-row-stack",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "回测引擎每次从 initial_capital 全量重跑，不支持导出组合状态供下一批新 K 线续跑或 row_stack 拼接",
+    "summary": "功能缺失：回测引擎每次从 initial_capital 全量重跑，不支持导出组合状态供下一批新 K 线续跑或 row_stack 拼接"
+  }
+}

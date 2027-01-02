@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "vbt-cost-futures-multiplier-neg-price",
+  "platform": "VectorBT Pro",
+  "section": "C. 费用、滑点、杠杆、乘数与组合记账",
+  "feature": "期货合约乘数与零/负价格兼容（multiplier + 价差/原油负价）",
+  "doc_url": "https://vectorbt.pro/features/backtesting/fees-slippage-and-leverage/",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "回测器缺少通用合约乘数参数配置与零/负价格行情验证",
+    "acc": "未实现可配置合约乘数（如 ES $50/点）与负价组合记账",
+    "ui": "回测设置无合约乘数输入框",
+    "fast": "引擎未实现"
+  },
+  "rerun_command": "pnpm scoreboard:backtest --case=vbt-cost-futures-multiplier-neg-price",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-cost-futures-multiplier-neg-price",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "回测器缺少通用合约乘数参数配置与零/负价格行情验证",
+    "summary": "功能缺失：回测器缺少通用合约乘数参数配置与零/负价格行情验证"
+  }
+}

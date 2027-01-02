@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "vbt-opt-grid-random-sweep",
+  "platform": "VectorBT Pro",
+  "section": "F. 参数优化、前向滚动、净化交叉验证与过拟合检验",
+  "feature": "大规模参数网格/条件/随机搜索（百万级组合向量化扫测）",
+  "doc_url": "https://vectorbt.pro/features/optimization/",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "待核对",
+    "ui": "未验",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "src/panels/backtest/optimize-model.ts 当前硬上限 MAX_COMBOS=1000 且仅支持笛卡尔网格，无随机搜索与条件剪枝",
+    "acc": "1,000 组合以内网格可运行，但缺条件过滤、随机抽样与超千组合规模能力",
+    "ui": "OptimizeView 已接入 1,000 组合内网格寻优，待真机界面点验",
+    "fast": "规模受限且未原生基准测速"
+  },
+  "rerun_command": "pnpm scoreboard:backtest --case=vbt-opt-grid-random-sweep",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-opt-grid-random-sweep",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "src/panels/backtest/optimize-model.ts 当前硬上限 MAX_COMBOS=1000 且仅支持笛卡尔网格，无随机搜索与条件剪枝",
+    "summary": "功能缺失：src/panels/backtest/optimize-model.ts 当前硬上限 MAX_COMBOS=1000 且仅支持笛卡尔网格，无随机搜索与条件剪枝"
+  }
+}

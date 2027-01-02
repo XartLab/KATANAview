@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "vbt-size-partial-fill-reject",
+  "platform": "VectorBT Pro",
+  "section": "B. 仓位管理、目标权重与资金共享",
+  "feature": "资金不足部分成交或拒单开关（allow_partial=True/False）",
+  "doc_url": "https://vectorbt.pro/features/backtesting/position-sizing/",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "pine.wasm 缺乏严格的可用现金封顶部分成交 vs allow_partial=False 整单拒绝控制开关",
+    "acc": "资金不足时的拒单与部分成交语义未按 VBT 规则实现",
+    "ui": "回测设置无现金不足拒单/部分成交开关",
+    "fast": "引擎未实现"
+  },
+  "rerun_command": "pnpm scoreboard:backtest --case=vbt-size-partial-fill-reject",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-size-partial-fill-reject",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "pine.wasm 缺乏严格的可用现金封顶部分成交 vs allow_partial=False 整单拒绝控制开关",
+    "summary": "功能缺失：pine.wasm 缺乏严格的可用现金封顶部分成交 vs allow_partial=False 整单拒绝控制开关"
+  }
+}

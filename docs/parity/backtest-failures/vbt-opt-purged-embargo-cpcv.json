@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "vbt-opt-purged-embargo-cpcv",
+  "platform": "VectorBT Pro",
+  "section": "F. 参数优化、前向滚动、净化交叉验证与过拟合检验",
+  "feature": "净化与禁运交叉验证（Purged K-Fold / Embargo / Combinatorial Purged CV 组合路径）",
+  "doc_url": "https://vectorbt.pro/features/optimization/time-series-cross-validation/",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "未实现重叠标签净化（Purging）、间隔禁运（Embargo）与组合净化交叉验证（CPCV）",
+    "acc": "未实现防时间序列标签泄漏的净化切分器",
+    "ui": "界面无交叉验证折数、净化与禁运间隔配置",
+    "fast": "引擎未实现"
+  },
+  "rerun_command": "pnpm scoreboard:backtest --case=vbt-opt-purged-embargo-cpcv",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-opt-purged-embargo-cpcv",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "未实现重叠标签净化（Purging）、间隔禁运（Embargo）与组合净化交叉验证（CPCV）",
+    "summary": "功能缺失：未实现重叠标签净化（Purging）、间隔禁运（Embargo）与组合净化交叉验证（CPCV）"
+  }
+}

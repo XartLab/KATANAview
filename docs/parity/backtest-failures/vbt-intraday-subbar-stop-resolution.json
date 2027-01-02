@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "vbt-intraday-subbar-stop-resolution",
+  "platform": "VectorBT Pro",
+  "section": "E. 日内子周期、逐笔、跨周期对齐与现实回测校验",
+  "feature": "用细粒度子周期（如 1m/逐笔）解析高周期信号内的止损止盈先后顺序",
+  "doc_url": "https://vectorbt.pro/features/backtesting/intraday-and-tick-backtesting/",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "仅在主图周期单根 OHLC 上撮合，不支持加载更细周期或逐笔数据精确裁决柱内止损止盈先后",
+    "acc": "未实现细粒度子周期柱内撮合解析",
+    "ui": "回测设置无子周期精细撮合选项",
+    "fast": "引擎未实现"
+  },
+  "rerun_command": "pnpm scoreboard:backtest --case=vbt-intraday-subbar-stop-resolution",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-intraday-subbar-stop-resolution",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "仅在主图周期单根 OHLC 上撮合，不支持加载更细周期或逐笔数据精确裁决柱内止损止盈先后",
+    "summary": "功能缺失：仅在主图周期单根 OHLC 上撮合，不支持加载更细周期或逐笔数据精确裁决柱内止损止盈先后"
+  }
+}

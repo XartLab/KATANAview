@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "vbt-engine-broadcast-columns",
+  "platform": "VectorBT Pro",
+  "section": "A. 向量化信号、订单与事件回调引擎",
+  "feature": "多维列广播（单次模拟同时运行多品种 × 多参数分层列 MultiIndex）",
+  "doc_url": "https://vectorbt.pro/documentation/fundamentals/",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "pine.wasm 每次调用仅模拟单品种单参数序列，不支持多品种多参数二维数组广播一次算完",
+    "acc": "未实现二维矩阵列广播与分层标签保留",
+    "ui": "无多品种×多参数矩阵视图",
+    "fast": "引擎未实现"
+  },
+  "rerun_command": "pnpm scoreboard:backtest --case=vbt-engine-broadcast-columns",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-engine-broadcast-columns",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "pine.wasm 每次调用仅模拟单品种单参数序列，不支持多品种多参数二维数组广播一次算完",
+    "summary": "功能缺失：pine.wasm 每次调用仅模拟单品种单参数序列，不支持多品种多参数二维数组广播一次算完"
+  }
+}

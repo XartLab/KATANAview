@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "vbt-stop-time-td-dt",
+  "platform": "VectorBT Pro",
+  "section": "D. 止损、止盈、移动止盈、阶梯离场与时间止损",
+  "feature": "时间止损（td_stop 按持仓时长/根数平仓；dt_stop 按日内时刻/月末到期强平）",
+  "doc_url": "https://vectorbt.pro/features/backtesting/stop-loss-and-take-profit/",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "策略声明与内置风控无内置持仓时长止损（td_stop）或定点/期末时间强平（dt_stop）",
+    "acc": "未实现内置时间止损撮合器",
+    "ui": "回测设置无时间止损选项",
+    "fast": "引擎未实现"
+  },
+  "rerun_command": "pnpm scoreboard:backtest --case=vbt-stop-time-td-dt",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=vbt-stop-time-td-dt",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "策略声明与内置风控无内置持仓时长止损（td_stop）或定点/期末时间强平（dt_stop）",
+    "summary": "功能缺失：策略声明与内置风控无内置持仓时长止损（td_stop）或定点/期末时间强平（dt_stop）"
+  }
+}

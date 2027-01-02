@@ -1,0 +1,1239 @@
+{
+  "platform": "VectorBT Pro",
+  "title": "VectorBT Pro 向量化回测与研究工作流",
+  "issue": "https://github.com/XartLab/KATANAview/issues/3986",
+  "append_only": true,
+  "cases": [
+    {
+      "id": "vbt-sig-long-short-reverse",
+      "section": "A. 向量化信号、订单与事件回调引擎",
+      "feature": "信号回测（Portfolio.from_signals 多空开平与反向反手）",
+      "doc_url": "https://vectorbt.pro/features/backtesting/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"VBT Signal\", overlay=true, initial_capital=1000, default_qty_type=strategy.fixed, default_qty_value=1, commission_value=0, slippage=0)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nif bar_index == 1\n    strategy.entry(\"S\", strategy.short)\nif bar_index == 2\n    strategy.close(\"S\")\nplot(strategy.closedtrades, \"ct\")\nplot(strategy.netprofit, \"np\")\n",
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "bars": [
+        [1704067200000, 100, 102, 99, 101, 1000],
+        [1704153600000, 100, 111, 99, 110, 1000],
+        [1704240000000, 110, 112, 104, 105, 1000],
+        [1704326400000, 105, 107, 103, 106, 1000]
+      ],
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "ct",
+          "expected": 2,
+          "tol": 1e-06
+        },
+        {
+          "kind": "plot_last",
+          "title": "np",
+          "expected": 15,
+          "tol": 1e-06
+        }
+      ],
+      "hand_calc": "第 0 根开多于第 1 根开盘 100 成交；第 1 根反手空于第 2 根开盘 110 平多（+10）并开空；第 2 根平空于第 3 根开盘 105 成交（+5），共 2 笔、净利 15。",
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine 编辑器贴入脚本并打开策略测试器触达，待真机界面点验"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "4 根微小用例，吞吐见 H 节速度基准"
+      }
+    },
+    {
+      "id": "vbt-engine-from-orders",
+      "section": "A. 向量化信号、订单与事件回调引擎",
+      "feature": "直接订单数组回测（Portfolio.from_orders 显式指定每根下单数量/目标/价格）",
+      "doc_url": "https://vectorbt.pro/features/backtesting/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "当前引擎仅支持 Pine 策略信号触发，不支持直接输入离散订单数组（from_orders）重放成交"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现直接订单序列回测器"
+      },
+      "ui": {
+        "status": "红",
+        "note": "回测面板无导入订单表/目标仓位序列回测入口"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-engine-from-order-func-callbacks",
+      "section": "A. 向量化信号、订单与事件回调引擎",
+      "feature": "事件驱动编译回调（from_order_func：按实时持仓/现金执行冷却期、持仓上限与自定义撮合）",
+      "doc_url": "https://vectorbt.pro/features/backtesting/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "不支持按实时多标的组合现金/总持仓上限编写跨品种事件驱动回调函数"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现多资产有状态组合回调框架"
+      },
+      "ui": {
+        "status": "红",
+        "note": "无组合级风控回调或自定义撮合回调配置"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-engine-broadcast-columns",
+      "section": "A. 向量化信号、订单与事件回调引擎",
+      "feature": "多维列广播（单次模拟同时运行多品种 × 多参数分层列 MultiIndex）",
+      "doc_url": "https://vectorbt.pro/documentation/fundamentals/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "pine.wasm 每次调用仅模拟单品种单参数序列，不支持多品种多参数二维数组广播一次算完"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现二维矩阵列广播与分层标签保留"
+      },
+      "ui": {
+        "status": "红",
+        "note": "无多品种×多参数矩阵视图"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-engine-multi-action-subbars",
+      "section": "A. 向量化信号、订单与事件回调引擎",
+      "feature": "单根 K 线多笔动作（子 K 线拆分 open/range/close 允许多次开平再重采样还原）",
+      "doc_url": "https://vectorbt.pro/features/backtesting/intraday-and-tick-backtesting/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "未实现单根 K 线自动拆分为 open/range/close 三段子 K 线并回映射重采样"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "单根内多动作拆分与重采样引擎未实现"
+      },
+      "ui": {
+        "status": "红",
+        "note": "界面无单根多动作子段回测开关"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-engine-live-chaining-row-stack",
+      "section": "A. 向量化信号、订单与事件回调引擎",
+      "feature": "增量续跑与分段拼接（延续现金/持仓/止损跨批次续跑并用 Portfolio.row_stack 拼接历史）",
+      "doc_url": "https://vectorbt.pro/features/backtesting/live-simulation/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "回测引擎每次从 initial_capital 全量重跑，不支持导出组合状态供下一批新 K 线续跑或 row_stack 拼接"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现状态延续与分段组合拼接"
+      },
+      "ui": {
+        "status": "红",
+        "note": "回测面板无分段续跑或滚动拼接工作流"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-size-fixed-amount",
+      "section": "B. 仓位管理、目标权重与资金共享",
+      "feature": "固定手数/股数下单（SizeType.Amount / 固定数量不随盈利复利放大）",
+      "doc_url": "https://vectorbt.pro/features/backtesting/position-sizing/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"VBT Fixed Size\", overlay=true, initial_capital=1000, default_qty_type=strategy.fixed, default_qty_value=2, commission_value=0, slippage=0)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nif bar_index == 1\n    strategy.close(\"L\")\nplot(strategy.closedtrades, \"ct\")\nplot(strategy.netprofit, \"np\")\nplot(strategy.equity, \"eq\")\n",
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "bars": [
+        [1704067200000, 100, 102, 99, 101, 1000],
+        [1704153600000, 100, 111, 99, 110, 1000],
+        [1704240000000, 110, 112, 108, 110, 1000]
+      ],
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "ct",
+          "expected": 1,
+          "tol": 1e-06
+        },
+        {
+          "kind": "plot_last",
+          "title": "np",
+          "expected": 20,
+          "tol": 1e-06
+        },
+        {
+          "kind": "plot_last",
+          "title": "eq",
+          "expected": 1020,
+          "tol": 1e-06
+        }
+      ],
+      "hand_calc": "固定 2 股于第 1 根开盘 100 买、第 2 根开盘 110 卖，净利 2*(110-100)=20，期末权益 1020。",
+      "ui": {
+        "status": "未验",
+        "note": "通过回测设置固定手数或 Pine default_qty_type=strategy.fixed 触达，待真机界面点验"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "3 根微小用例"
+      }
+    },
+    {
+      "id": "vbt-size-percent-compounding",
+      "section": "B. 仓位管理、目标权重与资金共享",
+      "feature": "权益百分比复利仓位（Percent of equity：盈利后下一笔按最新权益同比放大）",
+      "doc_url": "https://vectorbt.pro/features/backtesting/position-sizing/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"VBT Pct Compound\", overlay=true, initial_capital=1000, default_qty_type=strategy.percent_of_equity, default_qty_value=50, commission_value=0, slippage=0)\nif bar_index == 0\n    strategy.entry(\"L1\", strategy.long)\nif bar_index == 1\n    strategy.close(\"L1\")\nif bar_index == 2\n    strategy.entry(\"L2\", strategy.long)\nif bar_index == 3\n    strategy.close(\"L2\")\nplot(strategy.closedtrades, \"ct\")\nplot(strategy.netprofit, \"np\")\nplot(strategy.equity, \"eq\")\n",
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 122, 99, 120, 1000],
+        [1704240000000, 120, 122, 99, 100, 1000],
+        [1704326400000, 100, 112, 99, 110, 1000],
+        [1704412800000, 110, 112, 108, 110, 1000]
+      ],
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "ct",
+          "expected": 2,
+          "tol": 1e-06
+        },
+        {
+          "kind": "plot_last",
+          "title": "np",
+          "expected": 155,
+          "tol": 1e-06
+        },
+        {
+          "kind": "plot_last",
+          "title": "eq",
+          "expected": 1155,
+          "tol": 1e-06
+        }
+      ],
+      "hand_calc": "初始权益 1000：第 1 笔用 50%=500 在 100 买 5 股、120 平仓赚 +100（权益升至 1100）；第 2 笔用 50%=550 在 100 买 5.5 股、110 平仓赚 +55，累计净利 155、权益 1155。",
+      "ui": {
+        "status": "未验",
+        "note": "通过回测面板权益占比或 Pine default_qty_type=strategy.percent_of_equity 触达，待真机界面点验"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "5 根微小用例"
+      }
+    },
+    {
+      "id": "vbt-size-target-percent-rebalance",
+      "section": "B. 仓位管理、目标权重与资金共享",
+      "feature": "目标权重再平衡（TargetPercent / TargetValue：如 60/40 月度漂移再平衡）",
+      "doc_url": "https://vectorbt.pro/features/backtesting/position-sizing/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "不支持按目标持仓权重（TargetPercent/TargetValue）自动计算买卖差额并执行组合再平衡"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现目标权重再平衡下单语义"
+      },
+      "ui": {
+        "status": "红",
+        "note": "无多资产目标权重与再平衡周期设置"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-size-risk-based-kelly",
+      "section": "B. 仓位管理、目标权重与资金共享",
+      "feature": "基于止损距离的风险定仓与凯利仓位/回撤降仓（1% Risk / Quarter Kelly / Drawdown Throttle）",
+      "doc_url": "https://vectorbt.pro/features/backtesting/position-sizing/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "内置仓位管理无风险预算（按止损距离反推股数）、分数凯利或回撤节流模式，需用户完全手写脚本"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未提供内置风险定仓与现金封顶校验"
+      },
+      "ui": {
+        "status": "红",
+        "note": "回测面板仓位设置仅含固定/金额/权益比例，无风险占比模式"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-size-cash-sharing-group",
+      "section": "B. 仓位管理、目标权重与资金共享",
+      "feature": "多策略/多标的共享资金池（group_by + cash_sharing=True 与列执行顺序 call_seq）",
+      "doc_url": "https://vectorbt.pro/features/strategies/multi-strategy-portfolios/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "仅支持单标的独立资金回测，不支持多标的或多策略共享同一现金池与自定义执行顺序"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现共享现金池组合会计与先卖后买排序"
+      },
+      "ui": {
+        "status": "红",
+        "note": "无多策略组合资金池管理界面"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-size-partial-fill-reject",
+      "section": "B. 仓位管理、目标权重与资金共享",
+      "feature": "资金不足部分成交或拒单开关（allow_partial=True/False）",
+      "doc_url": "https://vectorbt.pro/features/backtesting/position-sizing/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "pine.wasm 缺乏严格的可用现金封顶部分成交 vs allow_partial=False 整单拒绝控制开关"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "资金不足时的拒单与部分成交语义未按 VBT 规则实现"
+      },
+      "ui": {
+        "status": "红",
+        "note": "回测设置无现金不足拒单/部分成交开关"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-cost-percent-fees-slippage",
+      "section": "C. 费用、滑点、杠杆、乘数与组合记账",
+      "feature": "按成交额比例手续费与逆向市价滑点（fees + adverse slippage）",
+      "doc_url": "https://vectorbt.pro/features/backtesting/fees-slippage-and-leverage/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"VBT Cost\", overlay=true, initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=10, commission_type=strategy.commission.percent, commission_value=0.1, slippage=2)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nif bar_index == 1\n    strategy.close(\"L\")\nplot(strategy.netprofit, \"np\")\nplot(strategy.grossprofit, \"gp\")\n",
+      "interval_ms": 86400000,
+      "tick": 0.5,
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 112, 99, 110, 1000],
+        [1704240000000, 110, 112, 108, 110, 1000]
+      ],
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "np",
+          "expected": 77.9,
+          "tol": 1e-06
+        },
+        {
+          "kind": "trade_field",
+          "index": 0,
+          "field": "commission",
+          "expected": 2.1,
+          "tol": 1e-06
+        }
+      ],
+      "hand_calc": "tick=0.5、slippage=2（逆向 1.0）：买入 10 股成交 101（名义 1010，0.1% 费 1.01），卖出 10 股成交 109（名义 1090，0.1% 费 1.09）；毛利 10*(109-101)=80，总费 2.10，净利 77.90。",
+      "ui": {
+        "status": "未验",
+        "note": "通过回测面板手续费与滑点设置触达，待真机界面点验"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "3 根微小用例"
+      }
+    },
+    {
+      "id": "vbt-cost-fixed-per-share-fees",
+      "section": "C. 费用、滑点、杠杆、乘数与组合记账",
+      "feature": "固定每单费 + 每股/每张组合费率（fixed_fees + per-share fees）",
+      "doc_url": "https://vectorbt.pro/features/backtesting/fees-slippage-and-leverage/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "pine.wasm 仅支持按比例佣金，cash_per_order/cash_per_contract 均报 PINE7001 且不支持比例+固定费叠加"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "固定单笔费与每股费未实现"
+      },
+      "ui": {
+        "status": "红",
+        "note": "回测费用面板仅支持百分比费率，无固定费叠加项"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-cost-slippage-cap-and-arrays",
+      "section": "C. 费用、滑点、杠杆、乘数与组合记账",
+      "feature": "按根/按标的动态滑点数组与区间封顶（array slippage + price_area_vio_mode='cap'）",
+      "doc_url": "https://vectorbt.pro/features/backtesting/fees-slippage-and-leverage/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "滑点仅支持全局常量跳数，不支持按每根流动性传入动态滑点数组或限制滑点不超出当根 OHLC 范围"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现逐根滑点数组与 price_area_vio_mode 边界截断"
+      },
+      "ui": {
+        "status": "红",
+        "note": "界面无动态滑点模型或边界截断开关"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-cost-futures-multiplier-neg-price",
+      "section": "C. 费用、滑点、杠杆、乘数与组合记账",
+      "feature": "期货合约乘数与零/负价格兼容（multiplier + 价差/原油负价）",
+      "doc_url": "https://vectorbt.pro/features/backtesting/fees-slippage-and-leverage/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "回测器缺少通用合约乘数参数配置与零/负价格行情验证"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现可配置合约乘数（如 ES $50/点）与负价组合记账"
+      },
+      "ui": {
+        "status": "红",
+        "note": "回测设置无合约乘数输入框"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-cost-borrow-funding-stress",
+      "section": "C. 费用、滑点、杠杆、乘数与组合记账",
+      "feature": "融券/资金费率与执行压力测试网格（get_break_even 盈亏平衡费率 × 延迟矩阵）",
+      "doc_url": "https://vectorbt.pro/features/backtesting/execution-stress-testing/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "仅支持单次静态资金费率输入，不支持费用×滑点×下单延迟网格扫测及自动求解盈亏平衡费率（get_break_even）"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现执行压力测试网格与盈亏平衡费率求解"
+      },
+      "ui": {
+        "status": "红",
+        "note": "回测面板无费率/延迟敏感性压力测试工具"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-acct-cash-deposits-dividends",
+      "section": "C. 费用、滑点、杠杆、乘数与组合记账",
+      "feature": "组合出入金、定投（DCA）与分红现金流记账（cash_deposits 剔除入金干扰收益率）",
+      "doc_url": "https://vectorbt.pro/features/strategies/multi-strategy-portfolios/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "回测账户仅支持期初一次性本金，不支持回测期间定期入金/出金、分红现金流及剔除出入金后的真实收益率计算"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现组合现金流记账与时间加权收益调整"
+      },
+      "ui": {
+        "status": "红",
+        "note": "界面无出入金计划或定投配置"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-stop-sl-tp-bracket",
+      "section": "D. 止损、止盈、移动止盈、阶梯离场与时间止损",
+      "feature": "止损与止盈括号单（sl_stop + tp_stop：任一触发平仓并清除另一边挂单）",
+      "doc_url": "https://vectorbt.pro/features/backtesting/stop-loss-and-take-profit/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"VBT Bracket\", overlay=true, initial_capital=1000, default_qty_type=strategy.fixed, default_qty_value=1, commission_value=0, slippage=0)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nstrategy.exit(\"X\", \"L\", stop=95, limit=110)\nplot(strategy.closedtrades, \"ct\")\nplot(strategy.netprofit, \"np\")\n",
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 104, 98, 103, 1000],
+        [1704240000000, 103, 108, 98, 106, 1000],
+        [1704326400000, 106, 112, 102, 111, 1000]
+      ],
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "ct",
+          "expected": 1,
+          "tol": 1e-06
+        },
+        {
+          "kind": "plot_last",
+          "title": "np",
+          "expected": 10,
+          "tol": 1e-06
+        }
+      ],
+      "hand_calc": "第 1 根开盘 100 买 1 股，挂 SL=95 / TP=110；第 2 根高低 [98,108] 未触发；第 3 根高 112 触达 TP=110 平仓，净利 +10 并撤消 SL。",
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine strategy.exit(stop=..., limit=...) 触达，待真机界面点验"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "4 根微小用例"
+      }
+    },
+    {
+      "id": "vbt-stop-same-bar-pessimistic",
+      "section": "D. 止损、止盈、移动止盈、阶梯离场与时间止损",
+      "feature": "同根 K 线同时触达止损与止盈时的悲观优先规则（VBT 默认先判止损成交）",
+      "doc_url": "https://vectorbt.pro/features/backtesting/stop-loss-and-take-profit/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"VBT SameBar Pessimistic\", overlay=true, initial_capital=1000, default_qty_type=strategy.fixed, default_qty_value=1, commission_value=0, slippage=0)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nstrategy.exit(\"X\", \"L\", stop=95, limit=110)\nplot(strategy.closedtrades, \"ct\")\nplot(strategy.netprofit, \"np\")\n",
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 104, 98, 103, 1000],
+        [1704240000000, 106, 112, 94, 108, 1000],
+        [1704326400000, 108, 109, 107, 108, 1000]
+      ],
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "ct",
+          "expected": 1,
+          "tol": 1e-06
+        },
+        {
+          "kind": "plot_last",
+          "title": "np",
+          "expected": -5,
+          "tol": 1e-06
+        }
+      ],
+      "divergence_bar": 2,
+      "expected_trades": [
+        {
+          "direction": "long",
+          "entry_id": "L",
+          "entry_bar": 1,
+          "entry_price": 100,
+          "exit_bar": 2,
+          "exit_price": 95,
+          "quantity": 1,
+          "profit": -5,
+          "note": "VectorBT Pro 悲观规则：第 2 根 O=106/H=112/L=94 同时触及 SL=95 与 TP=110，无法判定先后时一律按止损 95 先成交（亏 -5）；我方引擎沿用 OHLC 靠近开盘价启发式先判高点 TP=110（赚 +10）"
+        }
+      ],
+      "hand_calc": "第 1 根开盘 100 买 1 股，SL=95、TP=110；第 2 根 O=106、H=112、L=94 同时覆盖止损与止盈。按 VBT 官方悲观规则应先成交 SL=95（净利 -5）。",
+      "ui": {
+        "status": "红",
+        "note": "回测面板无同根双触悲观止损优先（pessimistic）切换开关"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "4 根微小用例"
+      }
+    },
+    {
+      "id": "vbt-stop-gap-fill-at-open",
+      "section": "D. 止损、止盈、移动止盈、阶梯离场与时间止损",
+      "feature": "跳空越过止损价按开盘价成交（stop_exit_price='stop' 默认缺口实价成交，不按理想止损价）",
+      "doc_url": "https://vectorbt.pro/features/backtesting/stop-loss-and-take-profit/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"VBT Gap Fill\", overlay=true, initial_capital=1000, default_qty_type=strategy.fixed, default_qty_value=1, commission_value=0, slippage=0)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nstrategy.exit(\"X\", \"L\", stop=95)\nplot(strategy.closedtrades, \"ct\")\nplot(strategy.netprofit, \"np\")\n",
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 104, 98, 102, 1000],
+        [1704240000000, 90, 92, 88, 91, 1000],
+        [1704326400000, 91, 92, 90, 91, 1000]
+      ],
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "ct",
+          "expected": 1,
+          "tol": 1e-06
+        },
+        {
+          "kind": "plot_last",
+          "title": "np",
+          "expected": -10,
+          "tol": 1e-06
+        }
+      ],
+      "hand_calc": "第 1 根开盘 100 买 1 股、SL=95；第 2 根直接跳空低开 90（<95），按 VBT stop_exit_price='stop' 规则于开盘 90 成交，净利 -10。",
+      "ui": {
+        "status": "未验",
+        "note": "通过 Pine strategy.exit(stop=...) 触达，待真机界面点验"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "4 根微小用例"
+      }
+    },
+    {
+      "id": "vbt-stop-trailing-tp",
+      "section": "D. 止损、止盈、移动止盈、阶梯离场与时间止损",
+      "feature": "移动止损与移动止盈（tsl_th 盈利激活阈值 + tsl_stop 回撤追踪距离）",
+      "doc_url": "https://vectorbt.pro/features/backtesting/stop-loss-and-take-profit/",
+      "kind": "pine_case",
+      "source": "//@version=6\nstrategy(\"VBT Trail TP\", overlay=true, initial_capital=1000, default_qty_type=strategy.fixed, default_qty_value=1, commission_value=0, slippage=0)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nstrategy.exit(\"Trail\", \"L\", trail_points=10, trail_offset=4)\nplot(strategy.closedtrades, \"ct\")\nplot(strategy.netprofit, \"np\")\n",
+      "interval_ms": 86400000,
+      "tick": 0.01,
+      "bars": [
+        [1704067200000, 100, 102, 99, 100, 1000],
+        [1704153600000, 100, 111, 99, 110, 1000],
+        [1704240000000, 110, 111, 105, 106, 1000],
+        [1704326400000, 106, 107, 105, 106, 1000]
+      ],
+      "checks": [
+        {
+          "kind": "plot_last",
+          "title": "ct",
+          "expected": 1,
+          "tol": 1e-06
+        },
+        {
+          "kind": "plot_last",
+          "title": "np",
+          "expected": 7,
+          "tol": 1e-06
+        }
+      ],
+      "divergence_bar": 2,
+      "expected_trades": [
+        {
+          "direction": "long",
+          "entry_id": "L",
+          "entry_bar": 1,
+          "entry_price": 100,
+          "exit_bar": 2,
+          "exit_price": 107,
+          "quantity": 1,
+          "profit": 7,
+          "note": "第 1 根高点 111 达到 +10 激活门槛后追踪止损位于 111-4=107，第 2 根低点 105 触达 107 成交（+7）；当前引擎报 PINE9005 未实现移动止损"
+        }
+      ],
+      "hand_calc": "100 开多 1 股，盈利 10 点（110）后激活、回撤 4 点平仓；高点 111 对应追踪止损 107，第 2 根低点 105 触及 107 成交，净利 +7。",
+      "ui": {
+        "status": "红",
+        "note": "引擎直接报 PINE9005 拒绝移动止损，界面亦无移动止盈阈值设置"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "4 根微小用例"
+      }
+    },
+    {
+      "id": "vbt-stop-laddering-partial",
+      "section": "D. 止损、止盈、移动止盈、阶梯离场与时间止损",
+      "feature": "阶梯分批止盈止损（stop_ladder='uniform'/'weighted'/'adaptive' 多档逐步减仓且保留保护止损）",
+      "doc_url": "https://vectorbt.pro/features/backtesting/stop-loss-and-take-profit/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "不支持单参数数组配置多档止盈/止损阶梯自动分批减仓（uniform/weighted/adaptive）"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现阶梯离场引擎与剩余仓位保护止损联动"
+      },
+      "ui": {
+        "status": "红",
+        "note": "回测面板无阶梯止盈止损设置"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-stop-time-td-dt",
+      "section": "D. 止损、止盈、移动止盈、阶梯离场与时间止损",
+      "feature": "时间止损（td_stop 按持仓时长/根数平仓；dt_stop 按日内时刻/月末到期强平）",
+      "doc_url": "https://vectorbt.pro/features/backtesting/stop-loss-and-take-profit/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "策略声明与内置风控无内置持仓时长止损（td_stop）或定点/期末时间强平（dt_stop）"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现内置时间止损撮合器"
+      },
+      "ui": {
+        "status": "红",
+        "note": "回测设置无时间止损选项"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-stop-limit-and-reverse",
+      "section": "D. 止损、止盈、移动止盈、阶梯离场与时间止损",
+      "feature": "止损触发转限价与止损反手（stop_order_type='limit' + stop_limit_delta；stop_exit_type='reverse'）",
+      "doc_url": "https://vectorbt.pro/features/backtesting/stop-loss-and-take-profit/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "止损触发仅支持市价平仓，不支持触发后转为带偏移限价单或单笔止损同时反手开反向仓"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现 stop-limit 与 stop-reverse 组合离场"
+      },
+      "ui": {
+        "status": "红",
+        "note": "界面无止损转限价或止损反手开关"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-intraday-subbar-stop-resolution",
+      "section": "E. 日内子周期、逐笔、跨周期对齐与现实回测校验",
+      "feature": "用细粒度子周期（如 1m/逐笔）解析高周期信号内的止损止盈先后顺序",
+      "doc_url": "https://vectorbt.pro/features/backtesting/intraday-and-tick-backtesting/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "仅在主图周期单根 OHLC 上撮合，不支持加载更细周期或逐笔数据精确裁决柱内止损止盈先后"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现细粒度子周期柱内撮合解析"
+      },
+      "ui": {
+        "status": "红",
+        "note": "回测设置无子周期精细撮合选项"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-intraday-resample-portfolio",
+      "section": "E. 日内子周期、逐笔、跨周期对齐与现实回测校验",
+      "feature": "组合结果重采样（pf.resample('1D') 保留逐笔订单记录并在粗周期重建净值与收益）",
+      "doc_url": "https://vectorbt.pro/features/backtesting/intraday-and-tick-backtesting/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "不支持将逐笔/分钟级回测组合重采样到小时/日频进行无损汇总分析与绘图"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现订单记录映射与跨频率组合重建"
+      },
+      "ui": {
+        "status": "红",
+        "note": "界面无回测结果重采样频率切换"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-realistic-lookahead-audit",
+      "section": "E. 日内子周期、逐笔、跨周期对齐与现实回测校验",
+      "feature": "未来函数与不可成交价自动巡检（Realistic backtests：前视偏差、幸存者偏差与成交价越界检查）",
+      "doc_url": "https://vectorbt.pro/features/backtesting/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "缺少自动截断重跑对比的前视偏差（look-ahead bias）巡检器与不可成交价审计报告"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现自动化前视与幸存者偏差检测"
+      },
+      "ui": {
+        "status": "红",
+        "note": "回测报告无前视风险审计提示栏"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-options-delta-hedge-settlement",
+      "section": "E. 日内子周期、逐笔、跨周期对齐与现实回测校验",
+      "feature": "期权回测（估值、Delta 对冲、到期行权与指派结算）",
+      "doc_url": "https://vectorbt.pro/features/backtesting/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "回测器仅面向现货/线性合约，不支持期权链定价、希腊字母 Delta 对冲与到期行权指派结算"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现期权回测模块"
+      },
+      "ui": {
+        "status": "红",
+        "note": "无期权链回测界面"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-opt-grid-random-sweep",
+      "section": "F. 参数优化、前向滚动、净化交叉验证与过拟合检验",
+      "feature": "大规模参数网格/条件/随机搜索（百万级组合向量化扫测）",
+      "doc_url": "https://vectorbt.pro/features/optimization/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "src/panels/backtest/optimize-model.ts 当前硬上限 MAX_COMBOS=1000 且仅支持笛卡尔网格，无随机搜索与条件剪枝"
+      },
+      "accurate": {
+        "status": "待核对",
+        "note": "1,000 组合以内网格可运行，但缺条件过滤、随机抽样与超千组合规模能力"
+      },
+      "ui": {
+        "status": "未验",
+        "note": "OptimizeView 已接入 1,000 组合内网格寻优，待真机界面点验"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "规模受限且未原生基准测速"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-opt-walk-forward-cv-split",
+      "section": "F. 参数优化、前向滚动、净化交叉验证与过拟合检验",
+      "feature": "多折滚动/扩展前向优化（@vbt.cv_split + 样本外拼接 row_stack + 指标预热窗口）",
+      "doc_url": "https://vectorbt.pro/features/optimization/time-series-cross-validation/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "packages/market/src/backtest-stats.ts 仅支持单次固定 70%/30%（IN_SAMPLE_SHARE=0.7）静态切分，不支持多折滚动/扩展前向重训与样本外净值拼接"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现多折滚动前向优化与拼接样本外组合"
+      },
+      "ui": {
+        "status": "红",
+        "note": "优化面板无多折前向窗口数量、步长与预热期配置"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-opt-purged-embargo-cpcv",
+      "section": "F. 参数优化、前向滚动、净化交叉验证与过拟合检验",
+      "feature": "净化与禁运交叉验证（Purged K-Fold / Embargo / Combinatorial Purged CV 组合路径）",
+      "doc_url": "https://vectorbt.pro/features/optimization/time-series-cross-validation/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "未实现重叠标签净化（Purging）、间隔禁运（Embargo）与组合净化交叉验证（CPCV）"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现防时间序列标签泄漏的净化切分器"
+      },
+      "ui": {
+        "status": "红",
+        "note": "界面无交叉验证折数、净化与禁运间隔配置"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-opt-robustness-multiple-testing",
+      "section": "F. 参数优化、前向滚动、净化交叉验证与过拟合检验",
+      "feature": "多重检验与过拟合稳健性检验（排列打乱检验、多重测试校正、跨市场样本外门禁）",
+      "doc_url": "https://vectorbt.pro/features/optimization/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "缺少排列打乱重搜（permutation test）、多重检验偏差校正与跨市场自动化门禁"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现统计过拟合检验框架"
+      },
+      "ui": {
+        "status": "红",
+        "note": "优化结果页无显著性 p 值或多重检验校正栏"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-opt-parameter-sensitivity",
+      "section": "F. 参数优化、前向滚动、净化交叉验证与过拟合检验",
+      "feature": "参数邻域敏感性检查（孤岛最优预警 vs 宽阔盈利高原）",
+      "doc_url": "https://vectorbt.pro/features/optimization/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "绿",
+        "note": "src/panels/backtest/optimize-model.ts 已实现 surroundings() 邻域统计（盈利占比、中位值、最差值与 isolated 孤岛判定）"
+      },
+      "accurate": {
+        "status": "未验",
+        "note": "代码已实现邻域统计与孤岛标记，但未对照 VBT 全局单参数扰动曲线/热力图做数值验证"
+      },
+      "ui": {
+        "status": "未验",
+        "note": "已接入 OptimizeResults 展示，待真机界面点验"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "仅依赖已算网格，未单独基准测速"
+      }
+    },
+    {
+      "id": "vbt-opt-portfolio-allocation-rebalance",
+      "section": "F. 参数优化、前向滚动、净化交叉验证与过拟合检验",
+      "feature": "组合权重优化与定期再平衡回测（等权/反波动率/PyPortfolioOpt/Riskfolio-Lib 对接）",
+      "doc_url": "https://vectorbt.pro/features/optimization/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "不支持跨多资产或多策略净值曲线计算最优权重并按周期带手续费再平衡回测"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现资产配置优化器与周期再平衡引擎"
+      },
+      "ui": {
+        "status": "红",
+        "note": "无组合配置与权重曲线面板"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-analytics-sharpe-sortino-rolling",
+      "section": "G. 绩效风险指标、回撤/交易分析、蒙特卡洛与稀疏记录",
+      "feature": "绩效与风险指标全集（Sharpe、Sortino、Calmar、Omega、基准对比与滚动风险指标）",
+      "doc_url": "https://vectorbt.pro/features/analytics/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "packages/market/src/backtest-stats.ts 已算年化收益/Sharpe/Sortino/买入持有基准，但缺少 Calmar、Omega、Alpha/Beta、信息比率与滚动窗口指标序列"
+      },
+      "accurate": {
+        "status": "待核对",
+        "note": "Sharpe/Sortino/买入持有公式已实现待与 VBT 年化口径对账；Calmar/Omega/滚动指标缺失"
+      },
+      "ui": {
+        "status": "未验",
+        "note": "TesterPerformance 已展示现有基础指标，待真机界面点验"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "部分缺失"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-analytics-sharpe-tests-min-track",
+      "section": "G. 绩效风险指标、回撤/交易分析、蒙特卡洛与稀疏记录",
+      "feature": "夏普比率统计检验（Probabilistic / Deflated Sharpe 与最小样本期 Min Track Record Length）",
+      "doc_url": "https://vectorbt.pro/features/analytics/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "仅有固定阈值样本量提示（MIN_SAMPLE_TRADES=30、MIN_SAMPLE_HELD_DAYS=20），未实现考虑偏度/峰度的夏普统计检验与最小记录期计算"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现 PSR/DSR/MinTRL 统计检验"
+      },
+      "ui": {
+        "status": "红",
+        "note": "报告面板无夏普置信度与最小记录期卡片"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-analytics-drawdown-records",
+      "section": "G. 绩效风险指标、回撤/交易分析、蒙特卡洛与稀疏记录",
+      "feature": "结构化回撤事件记录（每段回撤起止/谷底/恢复时长、Top-N 区间高亮与水下曲线）",
+      "doc_url": "https://vectorbt.pro/features/analytics/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "report-model.ts 仅算出全局最大回撤区间与逐点回撤，未将全部历史回撤事件抽为可筛选/排序的记录表（含恢复时长与 Top-N 列表）"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "缺少完整回撤记录集与平均/最长恢复期统计"
+      },
+      "ui": {
+        "status": "红",
+        "note": "无 Top-N 回撤明细表与水下曲线联动"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-analytics-trade-mae-mfe-edge",
+      "section": "G. 绩效风险指标、回撤/交易分析、蒙特卡洛与稀疏记录",
+      "feature": "交易深度剖析（逐笔 MAE/MFE、Edge Ratio 优势比、持仓时长分布与多空拆解）",
+      "doc_url": "https://vectorbt.pro/features/analytics/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "report-model.ts 已有逐笔 maxRunup(MFE)/maxDrawdown(MAE) 字段，但缺少标准化 Edge Ratio、持仓时长分布与按条件过滤归约"
+      },
+      "accurate": {
+        "status": "待核对",
+        "note": "单笔 MFE/MAE 字段存在，但缺 Edge Ratio 与分组交易统计"
+      },
+      "ui": {
+        "status": "未验",
+        "note": "TesterTrades 已渲染逐笔成交表，待真机界面点验"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "部分缺失"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-analytics-monte-carlo-risk-of-ruin",
+      "section": "G. 绩效风险指标、回撤/交易分析、蒙特卡洛与稀疏记录",
+      "feature": "蒙特卡洛路径重抽样与破产风险模拟（Monte Carlo Drawdown 分布 + Risk of Ruin 触及止损/目标概率）",
+      "doc_url": "https://vectorbt.pro/features/analytics/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "无成交序列/收益序列蒙特卡洛重抽样（Bootstrap/块重抽样）与破产风险模拟器"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现蒙特卡洛置信区间与破产概率计算"
+      },
+      "ui": {
+        "status": "红",
+        "note": "回测报告无蒙特卡洛模拟页签"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-analytics-records-mapped-arrays",
+      "section": "G. 绩效风险指标、回撤/交易分析、蒙特卡洛与稀疏记录",
+      "feature": "稀疏事件记录与映射数组（Records / MappedArray：跨千列零稠密展开按条件过滤、重分组与归约）",
+      "doc_url": "https://vectorbt.pro/features/analytics/records-and-mapped-arrays/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "单次仅输出平面成交数组，不支持跨多标的/多参数稀疏事件列索引、按标签重分组（group_by）与自定义映射归约"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现稀疏记录结构与映射数组查询引擎"
+      },
+      "ui": {
+        "status": "红",
+        "note": "界面无事件记录筛选与自定义分组聚合器"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "引擎未实现"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-analytics-interactive-plotly-heatmap",
+      "section": "G. 绩效风险指标、回撤/交易分析、蒙特卡洛与稀疏记录",
+      "feature": "交互式多子图仪表盘、月度收益日历热力图与参数热力图（pf.plot / ts_heatmap / resampler）",
+      "doc_url": "https://vectorbt.pro/features/analytics/interactive-charts/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "已有主图成交标注与净值/回撤折线，但缺少月度收益日历热力图、参数二维热力图与多资产敞口/配置堆叠图"
+      },
+      "accurate": {
+        "status": "待核对",
+        "note": "基础净值与交易图表已存在，缺热力图与多子图组合看板"
+      },
+      "ui": {
+        "status": "红",
+        "note": "界面无月度收益日历热力图与二维参数热力图"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "界面图表缺失"
+      },
+      "failure_category": "界面没接"
+    },
+    {
+      "id": "vbt-perf-rust-numba-parallel",
+      "section": "H. 向量化并行后端（Numba / Rust）、分块缓存与吞吐基准",
+      "feature": "原生编译并行内核（Numba/Rust 多列跨核并行模拟 jitted='rs', parallel=True）",
+      "doc_url": "https://vectorbt.pro/features/performance/native-rust/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "pine.wasm 虽为 Rust 编译至 WASM，但当前按单柱单策略串行执行，缺少多列跨核并行调度与原生多线程后端"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现跨列并行批量组合内核"
+      },
+      "ui": {
+        "status": "红",
+        "note": "界面无计算后端或并行线程数配置"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "架构未支持多列并行"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-perf-chunking-ray-cache",
+      "section": "H. 向量化并行后端（Numba / Rust）、分块缓存与吞吐基准",
+      "feature": "分块限内存执行、分布式并行（Ray/多进程）与中间指标缓存复用",
+      "doc_url": "https://vectorbt.pro/features/performance/",
+      "kind": "report_feature",
+      "can_run": {
+        "status": "红",
+        "note": "参数优化逐组合独立重跑完整脚本，缺少共享公共指标缓存复用、分块内存控制与跨机分布式调度"
+      },
+      "accurate": {
+        "status": "红",
+        "note": "未实现指标结果跨组合缓存与分块并行调度"
+      },
+      "ui": {
+        "status": "红",
+        "note": "无缓存状态或分布式算力管理界面"
+      },
+      "fast": {
+        "status": "未验",
+        "note": "未实现缓存与分块并行"
+      },
+      "failure_category": "引擎没写"
+    },
+    {
+      "id": "vbt-bench-10k-bars-grid-throughput",
+      "section": "H. 向量化并行后端（Numba / Rust）、分块缓存与吞吐基准",
+      "feature": "参数网格向量化吞吐基准（20 组参数 × 10,000 根 1h K 线，对标 VBT 向量化/Rust 内核）",
+      "doc_url": "https://vectorbt.pro/features/performance/",
+      "kind": "speed_benchmark",
+      "bench_kind": "grid_20x10k",
+      "bars_count": 10000,
+      "grid_fast": [5, 10, 15, 20],
+      "grid_slow": [25, 35, 50, 75, 100],
+      "budget_ms": 2000,
+      "ui": {
+        "status": "未验",
+        "note": "需在本机原生硬件下对照 VectorBT Pro 同等规模（20 组及以上参数网格）复测"
+      }
+    }
+  ]
+}
