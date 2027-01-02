@@ -1,19 +1,40 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Bar } from '@katanaview/chart'
 import { splitBar } from '@katanaview/market/backtest-stats'
+import type { PineInput } from '@katanaview/pine-wasm'
 import { useSyncExternalStore } from 'react'
+import { optimizePine } from '../../analysis/pine/optimize'
+import type { PineMarket } from '../../analysis/pine/security'
+import type { PineScriptRun } from '../../analysis/pine/study'
 import { research, type BacktestRequest, type OptimizeRow } from '../../connections/sources/research'
+import { uiNow } from '../../time/ui-clock'
 import type { PanelHost } from '../kit/host'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import { periodsPerYear } from './analysis-model'
-import type { Axis, GoodRow, Objective, Range } from './optimize-model'
+import {
+  pineComboInputs,
+  pineCurrentInputs,
+  type Axis,
+  type GoodRow,
+  type Objective,
+  type Range,
+} from './optimize-model'
 import { frameOf, spanOf, type Proof, type UsedSpans } from './proof-model'
 
-// 参数优化的运行状态（#1105，决策记录 0065）：按图上的策略图层各存一份，切页签、应用参数后结果还在；是窗口里的运行状态，不存档。
-// 一次优化从头到尾用开始那一刻的行情与设置（request 是快照），中途来了新 K 线也不换，每组才可比。
+// 参数优化的运行状态（#1105，决策记录 0065；#3987 支持 Pine 策略）：按图上的策略图层各存一份，切页签、应用参数后结果还在；
+// 是窗口里的运行状态，不存档。一次优化从头到尾用开始那一刻的行情与设置（快照），中途来了新 K 线也不换，每组才可比。
+
+type PineOptimizeJob = {
+  script: PineScriptRun & { schema: readonly PineInput[]; rawSource?: string }
+  bars: readonly Bar[]
+  market?: PineMarket
+}
 
 export type OptimizeJob = {
-  /** 开始那一刻的回测请求；benchmark 留着，看完整报告时用。 */
-  request: BacktestRequest
+  /** 开始那一刻的回测请求；benchmark 留着，看完整报告时用。Pine 路径没有，改用 pine。 */
+  request?: BacktestRequest
+  /** 开始那一刻的 Pine 脚本与行情快照；脚本策略路径没有，改用 request。 */
+  pine?: PineOptimizeJob
   /** 开始那一刻的策略运行（标题、资金、信号名、周期），看完整报告时借它的壳。 */
   run: StrategyRun
   axes: Axis[]
@@ -38,11 +59,22 @@ export type OptimizeJob = {
   dropped?: { funding: BacktestRequest['funding']; from: 'start' | 'split' }
 }
 
-/** 整段那一列是按什么跑的：看完整报告、换段再验都从它出发。 */
+/** 整段那一列是按什么跑的（仅脚本策略）：看完整报告、换段再验都从它出发。 */
 export const wholeRequest = ({ request, dropped }: OptimizeJob): BacktestRequest => {
-  const { funding: _funding, ...plain } = request
-  return dropped ? plain : request
+  const { funding: _funding, ...plain } = request!
+  return dropped ? plain : request!
 }
+
+/** 这次优化用的 K 线快照。 */
+export const jobBars = (job: OptimizeJob): readonly Bar[] => job.request?.bars ?? job.pine?.bars ?? []
+/** 策略现在跑的那段 K 线。 */
+export const runBars = (run: StrategyRun): readonly Bar[] => run.request?.bars ?? run.pineMarket?.bars ?? []
+/** 策略用来匹配优化结果与计数的源码键（不随成本改写变）。 */
+export const runSource = (run: StrategyRun): string | undefined =>
+  run.request?.source ?? run.pineScript?.rawSource ?? run.pineScript?.source
+/** 这次优化开始时的源码键。 */
+export const jobSource = (job: OptimizeJob): string | undefined =>
+  job.request?.source ?? job.pine?.script.rawSource ?? job.pine?.script.source
 
 export type OptimizeEntry = {
   ranges: Record<string, Range>
@@ -146,20 +178,20 @@ export function followCharts(store: Charts) {
 }
 
 /** 换了脚本或品种，「一共试过几组」从头数。 */
-export const triedKey = (run: StrategyRun) => JSON.stringify([run.symbol, run.request?.source])
+export const triedKey = (run: StrategyRun) => JSON.stringify([run.symbol, runSource(run)])
 
-const timesOf = (request: BacktestRequest) => request.bars.map((bar) => bar.time)
+const timesOf = (bars: readonly Bar[]) => bars.map((bar) => bar.time)
 
 export const basisOf = (
   run: Pick<StrategyRun, 'calendar' | 'cadence'>,
-  request: Pick<BacktestRequest, 'bars'>,
+  source: { bars: readonly Bar[] },
   riskFreePercent: number,
 ) => ({
-  split: splitBar(request.bars.length),
+  split: splitBar(source.bars.length),
   // 样本内只看它自己最后那根在哪一年，不看后面的。
   perYear: {
-    inSample: periodsPerYear(run.calendar, request.bars[splitBar(request.bars.length) - 1]!.time),
-    whole: periodsPerYear(run.calendar, request.bars.at(-1)!.time),
+    inSample: periodsPerYear(run.calendar, source.bars[splitBar(source.bars.length) - 1]!.time),
+    whole: periodsPerYear(run.calendar, source.bars.at(-1)!.time),
   },
   riskFreePercent,
   daily: run.cadence !== 'coarse',
@@ -170,10 +202,36 @@ const PROBE_RUNS = 8
 
 /** 拿现在这一组试跑，量出一组要多久。优化在跑时不试。 */
 export async function probe(key: string, run: StrategyRun, probeKey: string, signal: AbortSignal) {
-  const { request } = run
-  if (!request || splitBar(request.bars.length) < 1 || optimizeEntry(key).job?.state === 'running') return
+  if (optimizeEntry(key).job?.state === 'running') return
   let limit = 1
   let ms: number | null = null
+  if (run.origin === 'pine' && run.pineScript && run.pineMarket) {
+    const { bars } = run.pineMarket
+    if (splitBar(bars.length) < 1) return
+    await optimizePine(
+      {
+        source: run.pineScript.source,
+        bars,
+        intervalMs: run.pineScript.intervalMs,
+        tick: run.pineScript.tick,
+        market: run.pineRun?.market,
+        baseInputs: run.pineScript.inputs,
+      },
+      Array.from({ length: PROBE_RUNS }, () => run.pineScript!.inputs),
+      basisOf(run, { bars }, 0),
+      {
+        start: (start) => (limit = start.limit),
+        row: (row) => {
+          if (!('error' in row)) ms = Math.min(ms ?? row.ms, row.ms)
+        },
+      },
+      signal,
+    )
+    if (!signal.aborted && ms !== null) updateOptimize(key, { probe: { key: probeKey, ms, limit, bars: bars.length } })
+    return
+  }
+  const { request } = run
+  if (!request || splitBar(request.bars.length) < 1) return
   await research.optimize(
     request,
     Array.from({ length: PROBE_RUNS }, () => request.inputs),
@@ -200,6 +258,10 @@ export async function startOptimize(
   grid: number[][],
   riskFree: number,
 ): Promise<void> {
+  if (run.origin === 'pine' && run.pineScript && run.pineMarket) {
+    await startPineOptimize(key, run, run.pineScript, run.pineMarket.bars, axes, grid, riskFree)
+    return
+  }
   if (!run.request) return
   running.get(key)?.abort()
   const abort = new AbortController()
@@ -216,7 +278,7 @@ export async function startOptimize(
   const { proof, tried: past } = optimizeEntry(key)
   const triedBefore = past.key === tried ? past.count : 0
   proof?.abort.abort()
-  recordUsed(run, { spans: [spanOf(timesOf(request), frameOf(run))] })
+  recordUsed(run, { spans: [spanOf(timesOf(request.bars), frameOf(run))] })
   updateOptimize(key, {
     picked: null,
     proof: null,
@@ -312,7 +374,106 @@ export async function startOptimize(
   })
 }
 
-/** 取消：连接断开，服务那头的线程立刻结束；已经跑完的那些组留着。 */
+async function startPineOptimize(
+  key: string,
+  run: StrategyRun,
+  pineScript: NonNullable<StrategyRun['pineScript']>,
+  sourceBars: readonly Bar[],
+  axes: Axis[],
+  grid: number[][],
+  riskFree: number,
+): Promise<void> {
+  running.get(key)?.abort()
+  const abort = new AbortController()
+  running.set(key, abort)
+  subjects.set(key, onChart(run.chartId, run.layerId))
+  const bars = sourceBars.map((bar) => ({ ...bar }))
+  const script = { ...pineScript, inputs: { ...pineScript.inputs } }
+  const current = pineCurrentInputs(script.schema, script.inputs)
+  const same = (combo: readonly number[]) => combo.every((value, index) => value === current[index])
+  const at = grid.findIndex(same)
+  const combos = at < 0 ? [...grid, [...current]] : grid
+  const basis = basisOf(run, { bars }, riskFree)
+  const tried = triedKey(run)
+  const { proof, tried: past } = optimizeEntry(key)
+  const triedBefore = past.key === tried ? past.count : 0
+  proof?.abort.abort()
+  recordUsed(run, { spans: [spanOf(timesOf(bars), frameOf(run))] })
+  updateOptimize(key, {
+    picked: null,
+    proof: null,
+    job: {
+      pine: { script, bars, market: run.pineRun?.market },
+      run,
+      axes,
+      combos,
+      total: grid.length,
+      baseline: at < 0 ? grid.length : at,
+      split: basis.split,
+      riskFree,
+      startedAt: uiNow(),
+      threads: 0,
+      lastAt: 0,
+      rows: [],
+      state: 'running',
+      finishedAt: null,
+    },
+  })
+  let waiting: OptimizeRow[] = []
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const flush = () => {
+    clearTimeout(timer)
+    timer = undefined
+    if (waiting.length === 0) return
+    const arrived = waiting
+    waiting = []
+    const { job } = optimizeEntry(key)
+    if (!job) return
+    const rows = [...job.rows, ...arrived]
+    updateOptimize(key, {
+      job: { ...job, rows, lastAt: uiNow() },
+      tried: { key: tried, count: triedBefore + rows.filter((row) => row.index < grid.length).length },
+    })
+  }
+  abort.signal.addEventListener('abort', flush, { once: true })
+  const inputsList = combos.map((combo) => pineComboInputs(script.schema, script.inputs, combo))
+  const reply = await optimizePine(
+    {
+      source: script.source,
+      bars,
+      intervalMs: script.intervalMs,
+      tick: script.tick,
+      market: run.pineRun?.market,
+      baseInputs: script.inputs,
+    },
+    inputsList,
+    basis,
+    {
+      start: ({ threads }) => updateJob(key, { threads, startedAt: uiNow() }),
+      row: (row) => {
+        if (abort.signal.aborted) return
+        waiting.push(row)
+        timer ??= setTimeout(flush, FLUSH_MS)
+      },
+    },
+    abort.signal,
+  )
+  if (abort.signal.aborted) return
+  flush()
+  running.delete(key)
+  const { job, probe: tested } = optimizeEntry(key)
+  if (reply.ok && job && tested) {
+    const each = (uiNow() - job.startedAt) / combos.length
+    const ms = each * Math.min(tested.limit, combos.length)
+    updateOptimize(key, { probe: { ...tested, ms, bars: bars.length } })
+  }
+  updateJob(key, {
+    finishedAt: uiNow(),
+    state: reply.ok ? 'done' : { error: reply.message },
+  })
+}
+
+/** 取消：连接断开，服务那头的线程或浏览器 Worker 立刻结束；已经跑完的那些组留着。 */
 export function cancelOptimize(key: string) {
   running.get(key)?.abort()
   running.delete(key)
@@ -325,11 +486,38 @@ export function drift(
   run: StrategyRun,
   now: { inputs: readonly { index: number }[]; riskFree: number },
 ): { settings: boolean; bars: boolean } {
-  if (!run.request) return { settings: true, bars: false }
-  const { request } = run
   const numeric = new Set(now.inputs.map((input) => input.index))
   const spacing = (times: readonly number[]) =>
     Math.min(...times.slice(1, 20).map((time, index) => time - times[index]!))
+  const barSpan = (bars: readonly Bar[]) => `${bars.length}:${bars[0]?.time}:${bars.at(-1)?.time}`
+  if (job.pine) {
+    if (!run.pineScript || !run.pineMarket) return { settings: true, bars: false }
+    const fixedInputs = (script: NonNullable<StrategyRun['pineScript']>) =>
+      script.schema.map((input, index) => (numeric.has(index) ? null : (script.inputs[input.id] ?? input.default)))
+    const pineTerms = (
+      of: StrategyRun,
+      script: NonNullable<StrategyRun['pineScript']>,
+      bars: readonly Bar[],
+      rate: number,
+    ) =>
+      JSON.stringify([
+        script.source,
+        script.tick,
+        script.intervalMs,
+        fixedInputs(script),
+        spacing(bars.slice(0, 20).map((bar) => bar.time)),
+        of.basis?.adjust,
+        rate,
+      ])
+    return {
+      settings:
+        pineTerms(job.run, job.pine.script, job.pine.bars, job.riskFree) !==
+        pineTerms(run, run.pineScript, run.pineMarket.bars, now.riskFree),
+      bars: barSpan(job.pine.bars) !== barSpan(run.pineMarket.bars),
+    }
+  }
+  if (!run.request || !job.request) return { settings: true, bars: false }
+  const { request } = run
   const terms = (
     of: StrategyRun,
     funding: BacktestRequest['funding'],
@@ -347,11 +535,10 @@ export function drift(
       of.basis?.adjust,
       rate,
     ])
-  const span = ({ bars }: BacktestRequest) => `${bars.length}:${bars[0]?.time}:${bars.at(-1)?.time}`
   return {
     settings:
       terms(job.run, job.dropped?.funding ?? job.request.funding, job.request, job.riskFree) !==
       terms(run, request.funding, request, now.riskFree),
-    bars: span(job.request) !== span(request),
+    bars: barSpan(job.request.bars) !== barSpan(request.bars),
   }
 }

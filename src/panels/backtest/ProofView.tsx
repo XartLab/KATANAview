@@ -15,7 +15,7 @@ import { SpanPicker } from './BacktestSpanBar'
 import { CompareCurves } from './CompareCurves'
 import { fundingLeftOut, useRunCostText } from './CostLine'
 import { LeverageText, useRuinText } from './LeverageText'
-import { useOptimize, useUsedSpans, type OptimizeJob } from './optimize-store'
+import { jobBars, useOptimize, useUsedSpans, type OptimizeJob } from './optimize-store'
 import {
   checkedCount,
   closing,
@@ -37,7 +37,7 @@ function useProofPlan(job: OptimizeJob) {
   const used = useUsedSpans(job.run)
   const frame = frameOf(job.run)
   if (frame === null) return null
-  const { bars } = job.request
+  const bars = jobBars(job)
   const base = { from: bars[0]!.time, to: bars.at(-1)!.time }
   return { frame, used, ...freshSpans(base, used.spans, frame, recentSpan(frame, 1, now()).to) }
 }
@@ -118,7 +118,7 @@ export function ProofView({
   const wholeDays =
     span.to - span.from < 2 * DAY
       ? span
-      : span.from > job.request.bars.at(-1)!.time
+      : span.from > jobBars(job).at(-1)!.time
         ? { from: span.from + DAY, to: span.to }
         : { from: span.from, to: span.to - DAY }
   return (

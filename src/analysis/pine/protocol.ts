@@ -8,11 +8,20 @@ import type {
   SessionStatsRequest,
   SessionStatsResult,
 } from '@katanaview/pine-wasm'
+import type { PineSplitOptions, PineSplitStats } from './split-stats'
 
 // 主线程与 Pine Worker（pine-worker.ts）之间的消息。引擎（wasm，GPL-3.0-only）在 @katanaview/pine-wasm，只在 Worker 里加载：
 // 主线程这边只引类型，.wasm 用到 Pine 才取（#2151）。
 
-export type ToPine = ToPineSweepBars | ToPineSweep | ToPineRun | ToPineInspect | ToPineSymbol | ToPineStats
+export type ToPine =
+  | ToPineSweepBars
+  | ToPineSweep
+  | ToPineOptimizeBars
+  | ToPineOptimize
+  | ToPineRun
+  | ToPineInspect
+  | ToPineSymbol
+  | ToPineStats
 
 /** 铺参数用的行情，一个 Worker 只收一次。 */
 export type ToPineSweepBars = { type: 'sweepBars'; bars: Float64Array; intervalMs: number; tick: number }
@@ -25,6 +34,25 @@ export type ToPineSweep = {
 }
 /** 已平仓的净盈亏、笔数，和按平仓先后累计的最大回撤（≤ 0）。 */
 export type SweepCell = { net: number; trades: number; drawdown: number }
+
+/** 参数优化用的行情与切分口径，一个 Worker 只收一次。 */
+export type ToPineOptimizeBars = {
+  type: 'optimizeBars'
+  bars: Float64Array
+  intervalMs: number
+  tick: number
+  ticker: string
+  series?: PineSeries[]
+  inSampleSeries?: PineSeries[]
+  stats: PineSplitOptions
+}
+/** 参数优化里的一组；Worker 内独立跑整段和样本内，只交回三段读数。 */
+type ToPineOptimize = {
+  type: 'optimize'
+  id: number
+  source: string
+  inputs: Record<string, number | boolean | string>
+}
 
 export type ToPineRun = {
   type: 'run'
@@ -62,6 +90,7 @@ export type ToPineStats = {
 
 export type FromPine =
   | { type: 'swept'; id: number; cell: SweepCell | null }
+  | { type: 'optimized'; id: number; ms: number; stats: PineSplitStats }
   /** 引擎加载好、开始算：主线程从这一刻起计超时（取 .wasm 与编译不算在里面）。 */
   | { type: 'started'; id: number }
   | { type: 'result'; id: number; result: PineResult }

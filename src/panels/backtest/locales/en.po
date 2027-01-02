@@ -355,10 +355,6 @@ msgstr "Margin call liquidation"
 msgid "Pine 在外部引擎撮合，本报告无 A 股约束。"
 msgstr ""
 
-#: src/panels/backtest/OptimizeView.tsx
-msgid "Pine 策略还不能优化参数：批量回测只跑脚本策略。"
-msgstr "Pine strategies cannot be optimized yet. Batch backtests run script strategies only."
-
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "T+0：当天买的当天能卖"
 msgstr "T+0: shares bought today can be sold today"

@@ -23,7 +23,7 @@ import {
   type NumericInput,
   type Objective,
 } from './optimize-model'
-import type { OptimizeJob } from './optimize-store'
+import { jobBars, type OptimizeJob } from './optimize-store'
 import { useDuration, useInputName, useObjectiveNames } from './use-optimize-labels'
 
 // 参数优化的结果（#1105，决策记录 0065）：进度、最好的一组与提醒、热力图、结果表。挑选只看样本内，样本外只给人核对。
@@ -90,7 +90,7 @@ export function OptimizeResults({
   const baseline = job.rows.filter(isGood).find((row) => row.index === job.baseline) ?? null
   const failed = grid.flatMap((row) => (isGood(row) ? [] : [row.error]))
   const running = job.state === 'running'
-  const { bars } = job.request
+  const bars = jobBars(job)
   const from = formatDateTime(bars[0]!.time, zone)
   const to = formatDateTime(bars.at(-1)!.time, zone)
   return (
@@ -243,7 +243,7 @@ function Chosen({
     around.isolated && row.inSample.profit > 0 ? t`周围多数不赚钱，参数稍微一动结果就变，这一组可能只是碰巧。` : null,
   ].filter((text) => text !== null)
   // 夏普按天算：天数少于回测报告用的下限时，几天的波动就能把它放得很大。
-  const { bars } = job.request
+  const bars = jobBars(job)
   const days = (from: number, to: number) => Math.ceil((bars[to]!.time - bars[from]!.time) / DAY)
   const [inDays, outDays] = [days(0, job.split - 1), days(job.split, bars.length - 1)]
   const shortSharpe =

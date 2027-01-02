@@ -10,6 +10,9 @@ import {
   estimateMs,
   expand,
   numericInputs,
+  pineComboInputs,
+  pineCurrentInputs,
+  pineNumericInputs,
   objectiveValue,
   outcome,
   rangeCount,
@@ -184,5 +187,95 @@ describe('排名与提醒', () => {
   it('估时：按线程数分摊，只有一组时不打折', () => {
     expect(estimateMs(100, 100, 4)).toBe(2500)
     expect(estimateMs(100, 1, 4)).toBe(100)
+  })
+})
+
+describe('Pine 参数提取与映射', () => {
+  const schema = [
+    {
+      id: 'in_0',
+      kind: 'int' as const,
+      control: 'standard' as const,
+      default: 9,
+      title: 'Fast length',
+      tooltip: null,
+      group: null,
+      min: 1,
+      max: 500,
+      step: 1,
+      options: null,
+      option_titles: null,
+    },
+    {
+      id: 'in_1',
+      kind: 'bool' as const,
+      control: 'standard' as const,
+      default: true,
+      title: 'Long only',
+      tooltip: null,
+      group: null,
+      min: null,
+      max: null,
+      step: null,
+      options: null,
+      option_titles: null,
+    },
+    {
+      id: 'in_2',
+      kind: 'int' as const,
+      control: 'standard' as const,
+      default: 10,
+      title: 'Enum int',
+      tooltip: null,
+      group: null,
+      min: null,
+      max: null,
+      step: null,
+      options: [10, 20, 30],
+      option_titles: null,
+    },
+    {
+      id: 'in_3',
+      kind: 'float' as const,
+      control: 'standard' as const,
+      default: 1.5,
+      title: null,
+      tooltip: null,
+      group: null,
+      min: null,
+      max: null,
+      step: null,
+      options: null,
+      option_titles: null,
+    },
+    {
+      id: 'in_4',
+      kind: 'string' as const,
+      control: 'symbol' as const,
+      default: 'BTCUSDT',
+      title: 'Symbol',
+      tooltip: null,
+      group: null,
+      min: null,
+      max: null,
+      step: null,
+      options: null,
+      option_titles: null,
+    },
+  ]
+
+  it('只提取非下拉的 int/float 参数并保留在 schema 中的下标与合理默认步长', () => {
+    const list = pineNumericInputs(schema)
+    expect(list).toEqual([
+      { index: 0, key: 'in_0', title: 'Fast length', type: 'int', default: 9, min: 1, max: 500, step: 1 },
+      { index: 3, key: 'in_3', title: 'in_3', type: 'float', default: 1.5, min: -1e9, max: 1e9, step: 0.1 },
+    ])
+  })
+
+  it('pineCurrentInputs 与 pineComboInputs 保留非数字输入并省略等于默认值的数字输入', () => {
+    const base = { in_0: 12, in_1: false }
+    expect(pineCurrentInputs(schema, base)).toEqual([12, 0, 10, 1.5, 0])
+    expect(pineComboInputs(schema, base, [9, 0, 10, 2.5, 0])).toEqual({ in_1: false, in_3: 2.5 })
+    expect(pineComboInputs(schema, base, [5, 0, 10, 1.5, 0])).toEqual({ in_0: 5, in_1: false })
   })
 })

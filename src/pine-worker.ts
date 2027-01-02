@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { loadPine, type PineEngine } from '@katanaview/pine-wasm'
 import wasmUrl from '@katanaview/pine-wasm/pine.wasm?url'
-import type { FromPine, ToPine, ToPineSweepBars } from './analysis/pine/protocol'
+import type { FromPine, ToPine, ToPineOptimizeBars, ToPineSweepBars } from './analysis/pine/protocol'
+import { pineSplitStats } from './analysis/pine/split-stats'
 import { sweepCell } from './analysis/pine/sweep-cell'
 import { reportWorkerErrors } from './logging/worker-errors'
 
@@ -27,10 +28,17 @@ const load = () =>
     }))
 
 let market: ToPineSweepBars | null = null
+let optimizeMarket: (ToPineOptimizeBars & { times: number[]; inSampleBars: Float64Array }) | null = null
 
 scope.onmessage = async ({ data }) => {
   if (data.type === 'sweepBars') {
     market = data
+    return
+  }
+  if (data.type === 'optimizeBars') {
+    const count = data.bars.length / 6
+    const times = Array.from({ length: count }, (_, index) => data.bars[index * 6]!)
+    optimizeMarket = { ...data, times, inSampleBars: data.bars.subarray(0, data.stats.split * 6) }
     return
   }
   try {
@@ -39,6 +47,60 @@ scope.onmessage = async ({ data }) => {
       const { source, inputs } = data
       const result = market && pine.run({ ...market, ticker: '', source, inputs, logs: false })
       scope.postMessage({ type: 'swept', id: data.id, cell: result?.ok ? sweepCell(result.strategy) : null })
+      return
+    }
+    if (data.type === 'optimize') {
+      if (!optimizeMarket) {
+        scope.postMessage({ type: 'error', id: data.id, error: 'optimizeBars not initialized' })
+        return
+      }
+      const started = performance.now()
+      const whole = pine.run({
+        source: data.source,
+        bars: optimizeMarket.bars,
+        intervalMs: optimizeMarket.intervalMs,
+        ticker: optimizeMarket.ticker,
+        tick: optimizeMarket.tick,
+        inputs: data.inputs,
+        series: optimizeMarket.series,
+        logs: false,
+      })
+      if (!whole.ok) {
+        scope.postMessage({
+          type: 'error',
+          id: data.id,
+          error: whole.diagnostics?.[0]?.message ?? whole.error ?? 'Pine error',
+        })
+        return
+      }
+      if (!whole.strategy) {
+        scope.postMessage({ type: 'error', id: data.id, error: 'No strategy result' })
+        return
+      }
+      const inSample = pine.run({
+        source: data.source,
+        bars: optimizeMarket.inSampleBars,
+        intervalMs: optimizeMarket.intervalMs,
+        ticker: optimizeMarket.ticker,
+        tick: optimizeMarket.tick,
+        inputs: data.inputs,
+        series: optimizeMarket.inSampleSeries,
+        logs: false,
+      })
+      if (!inSample.ok) {
+        scope.postMessage({
+          type: 'error',
+          id: data.id,
+          error: inSample.diagnostics?.[0]?.message ?? inSample.error ?? 'Pine error',
+        })
+        return
+      }
+      if (!inSample.strategy) {
+        scope.postMessage({ type: 'error', id: data.id, error: 'No strategy result' })
+        return
+      }
+      const stats = pineSplitStats(whole.strategy, inSample.strategy, optimizeMarket.times, optimizeMarket.stats)
+      scope.postMessage({ type: 'optimized', id: data.id, ms: performance.now() - started, stats })
       return
     }
     if (data.type === 'stats') {

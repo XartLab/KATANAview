@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import type { Bar } from '@katanaview/chart'
+import { toBacktest } from '../../analysis/pine/strategy'
+import { rerunPineStrategy } from '../../analysis/pine/study'
 import {
   research,
   type AshareConstraints,
@@ -10,6 +12,7 @@ import {
 import { sourceById } from '../../connections/sources/sources'
 import { loadSpanBars } from '../kit/order/backtest-bars'
 import { loadFunding } from '../kit/order/funding-history'
+import { pineComboInputs } from './optimize-model'
 import { optimizeEntry, recordUsed, updateOptimize, usedSpans, wholeRequest, type OptimizeJob } from './optimize-store'
 import {
   closing,
@@ -57,6 +60,33 @@ export async function verify(
   try {
     const bars = await barsOf(job, span, signal, (count) => publish({ kind: 'loading', bars: count }))
     const times = bars.map((bar) => bar.time)
+    const capital = job.run.initialCapital
+    const segment = (result: BacktestResult, on: readonly Bar[]): Segment => {
+      const opens = on.map((bar) => bar.time)
+      const closes = on.map((bar) => bar.close)
+      return { figures: figuresOf(result, opens, capital, closes), curve: curveOf(result.equity, opens, capital) }
+    }
+    if (job.pine) {
+      const chosen = {
+        ...job.pine.script,
+        inputs: pineComboInputs(job.pine.script.schema, job.pine.script.inputs, job.combos[at]!),
+      }
+      const runOn = async (on: readonly Bar[]): Promise<BacktestResult> => {
+        const reply = await rerunPineStrategy(chosen, on, job.pine!.market)
+        if (reply.ok) return toBacktest(reply.strategy).result
+        return fail(reply.error)
+      }
+      const [was, now] = await Promise.all([runOn(job.pine.bars), runOn(bars)])
+      if (signal.aborted) return
+      recordUsed(job.run, { checked: [{ ...spanOf(times, frame), combo: JSON.stringify(job.combos[at]) }] })
+      publish({
+        kind: 'done',
+        before: segment(was, job.pine.bars),
+        after: segment(now, bars),
+        funding: 'same',
+      })
+      return
+    }
     const { benchmark: _benchmark, funding, ashare, ...rest } = wholeRequest(job)
     const before: BacktestRequest = {
       ...rest,
@@ -84,16 +114,10 @@ export async function verify(
       ;[was, now] = await Promise.all([backtest(first, signal), backtest(second, signal)])
     }
     if (signal.aborted) return
-    const capital = job.run.initialCapital
-    const segment = (result: BacktestResult, on: readonly Bar[]): Segment => {
-      const opens = on.map((bar) => bar.time)
-      const closes = on.map((bar) => bar.close)
-      return { figures: figuresOf(result, opens, capital, closes), curve: curveOf(result.equity, opens, capital) }
-    }
     recordUsed(job.run, { checked: [{ ...spanOf(times, frame), combo: JSON.stringify(job.combos[at]) }] })
     publish({
       kind: 'done',
-      before: segment(was, job.request.bars),
+      before: segment(was, job.request!.bars),
       after: segment(now, bars),
       funding: lost ? 'failed' : short ? 'short' : 'same',
     })

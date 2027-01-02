@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { MIN_SAMPLE_TRADES, type SegmentStats } from '@katanaview/market/backtest-stats'
+import type { PineInput } from '@katanaview/pine-wasm'
 import type { ScriptInput } from '../../analysis/script/definition'
 import type { OptimizeRow } from '../../connections/sources/research'
 
@@ -16,6 +17,61 @@ export const MAX_COMBOS = 1000
 export type NumericInput = Extract<ScriptInput, { type: 'int' | 'float' }> & { index: number }
 export const numericInputs = (inputs: readonly ScriptInput[]): NumericInput[] =>
   inputs.flatMap((input, index) => (input.type === 'int' || input.type === 'float' ? [{ ...input, index }] : []))
+
+const PINE_LIMIT = 1e9
+
+/** Pine 策略里能调范围的数字参数（input.int / input.float，不含带 options 的下拉项）。 */
+export function pineNumericInputs(schema: readonly PineInput[]): NumericInput[] {
+  const list: NumericInput[] = []
+  schema.forEach((input, index) => {
+    if (input.control !== 'standard' && input.control !== 'price') return
+    if (input.options && input.options.length > 0) return
+    if ((input.kind !== 'int' && input.kind !== 'float') || typeof input.default !== 'number') return
+    list.push({
+      index,
+      key: input.id,
+      title: input.title ?? input.id,
+      type: input.kind,
+      default: input.default,
+      min: input.min ?? -PINE_LIMIT,
+      max: input.max ?? PINE_LIMIT,
+      step: input.step && input.step > 0 ? input.step : input.kind === 'int' ? 1 : 0.1,
+    })
+  })
+  return list
+}
+
+/** Pine 策略现在的参数向量（按 schema 顺序；非数字项用 0 占位，只按 NumericInput.index 读）。 */
+export const pineCurrentInputs = (
+  schema: readonly PineInput[],
+  inputs: Readonly<Record<string, number | boolean | string>>,
+): number[] =>
+  schema.map((input) => {
+    if ((input.kind === 'int' || input.kind === 'float') && typeof input.default === 'number') {
+      const value = inputs[input.id]
+      return typeof value === 'number' ? value : input.default
+    }
+    return 0
+  })
+
+/** 把一组参数向量换回传给 Pine 引擎的 inputs（保留非数字参数，只覆盖调过的数字项或非默认值）。 */
+export function pineComboInputs(
+  schema: readonly PineInput[],
+  base: Readonly<Record<string, number | boolean | string>>,
+  combo: readonly number[],
+): Record<string, number | boolean | string> {
+  const out: Record<string, number | boolean | string> = { ...base }
+  schema.forEach((input, index) => {
+    if (input.control !== 'standard' && input.control !== 'price') return
+    if (input.options && input.options.length > 0) return
+    if ((input.kind !== 'int' && input.kind !== 'float') || typeof input.default !== 'number') return
+    const value = combo[index]
+    if (value === undefined) return
+    if (value === input.default) delete out[input.id]
+    else out[input.id] = value
+  })
+  return out
+}
 
 export type Range = { on: boolean; from: number; to: number; step: number }
 export type RangeProblem = 'step' | 'order' | 'bounds' | 'integer'
