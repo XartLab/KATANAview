@@ -197,6 +197,21 @@ export function sweepPine(
           if (!stopped) onDone()
           return
         }
+        if (event.type === 'cells' && Array.isArray(event.items)) {
+          for (const item of event.items) {
+            if (!isRecord(item) || !Number.isInteger(item.index)) {
+              fallback()
+              return
+            }
+            const cell = parseSweepCell(item.cell)
+            if (cell === undefined) {
+              fallback()
+              return
+            }
+            deliver(item.index as number, cell)
+          }
+          continue
+        }
         if (event.type === 'cell' && Number.isInteger(event.index)) {
           const cell = parseSweepCell(event.cell)
           if (cell === undefined) {

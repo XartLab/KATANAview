@@ -480,7 +480,7 @@ export async function routeResearch(
           response.flushHeaders()
           line({ type: 'start', ...info })
         },
-        cell: (index, cell) => line({ type: 'cell', index, cell }),
+        cells: (items) => line({ type: 'cells', items }),
       })
       if (!outcome.ok) return reply(503, { error: 'no_native_engine' })
       if (started && !aborted.aborted) line({ type: 'done' })

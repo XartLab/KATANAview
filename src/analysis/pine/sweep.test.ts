@@ -65,9 +65,14 @@ describe('sweepPine', () => {
         return new Response(
           ndjsonStream([
             { type: 'start', total: 3, backend: 'flat_ir_cpu', device: null },
-            { type: 'cell', index: 2, cell: { net: 30, trades: 4, drawdown: -5 } },
-            { type: 'cell', index: 0, cell: { net: 10, trades: 2, drawdown: -1 } },
-            { type: 'cell', index: 1, cell: null },
+            {
+              type: 'cells',
+              items: [
+                { index: 2, cell: { net: 30, trades: 4, drawdown: -5 } },
+                { index: 0, cell: { net: 10, trades: 2, drawdown: -1 } },
+                { index: 1, cell: null },
+              ],
+            },
             { type: 'done' },
           ]),
           { status: 200 },

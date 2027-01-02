@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { loadNativePineEngine, type PineNativeEngine, type PineSweepCell } from '@katanaview/pine-engine'
+import {
+  loadNativePineEngine,
+  type PineNativeEngine,
+  type PineSweepCell,
+  type PineSweepItemResult,
+} from '@katanaview/pine-engine'
 
 // Pine Script v6 参数批量扫描执行桥（阶段 C，#3957）：
 // 同一段 K 线与去重源码在原生 Rust/CUDA 会话里只解析编译一次，按前端给定的 `order`（如参数地形由当前点向外螺旋）
@@ -47,7 +52,8 @@ export async function runPineSweep(
   signal: AbortSignal,
   on: {
     start: (info: PineSweepStart) => void
-    cell: (index: number, cell: PineSweepCell | null) => void
+    cell?: (index: number, cell: PineSweepCell | null) => void
+    cells?: (items: readonly PineSweepItemResult[]) => void
   },
   getEngine: () => PineNativeEngine | null = loadNativePineEngine,
 ): Promise<PineSweepRunOutcome> {
@@ -93,8 +99,12 @@ export async function runPineSweep(
         }
         const chunk = await session.runChunk(indices, sourceIndices, inputsJson, cancel)
         if (signal.aborted) break
-        for (const item of chunk.items) {
-          on.cell(item.index, item.cell)
+        if (on.cells) {
+          on.cells(chunk.items)
+        } else if (on.cell) {
+          for (const item of chunk.items) {
+            on.cell(item.index, item.cell)
+          }
         }
       }
       return { ok: true }
