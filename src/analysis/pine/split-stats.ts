@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import {
-  segmentStats,
-  type SegmentBasis,
-  type SegmentStats,
-  type StatsTrade,
-} from '@katanaview/market/backtest-stats'
+import { segmentStats, type SegmentBasis, type SegmentStats, type StatsTrade } from '@katanaview/market/backtest-stats'
 import type { PineSeries, PineStrategy } from '@katanaview/pine-wasm'
 
 // 参数优化（#3987）给 Pine 算样本内、样本外、整段三段读数，口径同 packages/service/src/research/split-stats.ts（决策记录 0065）。

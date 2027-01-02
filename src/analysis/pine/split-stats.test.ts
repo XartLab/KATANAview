@@ -24,7 +24,7 @@ const strategy = (
     entry_bar: trade.entry_bar ?? 0,
     entry_time: START + (trade.entry_bar ?? 0) * DAY,
     entry_price: 100,
-    exit_bar: trade.exit_bar ?? 1,
+    exit_bar: trade.exit_bar === undefined ? 1 : trade.exit_bar,
     exit_time: trade.exit_bar === null ? null : START + (trade.exit_bar ?? 1) * DAY,
     exit_price: trade.exit_bar === null ? null : 100 + (trade.profit ?? 0),
     commission: trade.commission ?? 0,

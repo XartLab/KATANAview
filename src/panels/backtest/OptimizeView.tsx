@@ -93,23 +93,16 @@ export function OptimizeView({
   const isPine = run.origin === 'pine'
   const script = !isPine ? layer?.script : undefined
   const parsed = script ? parseScript(script) : null
-  const inputs = isPine
-    ? run.pineScript
-      ? pineNumericInputs(run.pineScript.schema)
-      : NO_INPUTS
-    : parsed?.ok
-      ? numericInputs(parsed.definition.inputs)
-      : NO_INPUTS
+  const pineInputs = run.pineScript ? pineNumericInputs(run.pineScript.schema) : NO_INPUTS
+  const scriptInputs = parsed?.ok ? numericInputs(parsed.definition.inputs) : NO_INPUTS
+  const inputs = isPine ? pineInputs : scriptInputs
   const [preview, setPreview] = useState<{ index: number; run: StrategyRun } | null>(null)
   const loading = useRef<AbortController | null>(null)
   useEffect(() => () => loading.current?.abort(), [])
 
   const bars = runBars(run)
-  const current = isPine
-    ? run.pineScript
-      ? pineCurrentInputs(run.pineScript.schema, run.pineScript.inputs)
-      : null
-    : (run.request?.inputs ?? null)
+  const pineCurrent = run.pineScript ? pineCurrentInputs(run.pineScript.schema, run.pineScript.inputs) : null
+  const current = isPine ? pineCurrent : (run.request?.inputs ?? null)
   const hasRun = isPine ? Boolean(run.pineScript && run.pineMarket) : Boolean(run.request)
   // 换了脚本或品种，旧结果跟现在的图无关。
   const sourceKey = runSource(run)
@@ -133,8 +126,7 @@ export function OptimizeView({
     return () => abort.abort()
   }, [ready, running, probeKey])
 
-  if (!hasRun || !current)
-    return <p className="kc-backtest-note">{t`这份策略还没跑过，跑完一次才能优化参数。`}</p>
+  if (!hasRun || !current) return <p className="kc-backtest-note">{t`这份策略还没跑过，跑完一次才能优化参数。`}</p>
   if (inputs.length === 0) return <p className="kc-backtest-note">{t`没有可调数字参数，加在脚本 inputs 里。`}</p>
 
   const spent = costText(run)
