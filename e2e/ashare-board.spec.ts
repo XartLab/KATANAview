@@ -1021,6 +1021,40 @@ const storedBoard = (page: Page) =>
     return { base: board.base, tiles: board.pages.flatMap((item) => item.tiles.map((tile) => tile.id)) }
   }, WORKSPACE)
 
+test('看板布局选择器只排当前页，编辑格子单独开关', async ({ page }) => {
+  await openBoard(page, '盘前盘中盘后')
+  await pagesOf(page).getByRole('tab', { name: '盘前' }).click()
+  const layout = page.getByRole('button', { name: '看板布局', exact: true })
+  const first = withTab(page, '今天看什么')
+  const second = withTab(page, '竞价')
+  await expect(first).toBeVisible()
+  const width = async () => (await first.boundingBox())!.width
+  const saved = await storedBoard(page)
+  await layout.click({ timeout: 6000 })
+  const menu = page.getByRole('menu', { name: '看板布局' })
+  await expect(menu).toBeVisible()
+  await expect(board(page)).not.toHaveClass(/is-edit/)
+  await page.keyboard.press('Escape')
+  await expect(layout).toBeFocused()
+  await expect.poll(() => storedBoard(page)).toEqual(saved)
+  await expect(first.locator('.kc-df-card').first()).toBeVisible()
+  const original = await width()
+  await layout.click()
+  await menu.getByText('两列', { exact: true }).click()
+  await expect.poll(async () => Math.abs((await width()) - (await second.boundingBox())!.width)).toBeLessThan(1)
+  await expect(board(page)).not.toHaveClass(/is-edit/)
+  await expect.poll(() => storedBoard(page)).toEqual(saved)
+  await layout.click()
+  await menu.getByText('恢复模板布局').click()
+  await expect.poll(width).toEqual(original)
+  await layout.click()
+  await menu.getByText('编辑格子').click()
+  await expect(board(page)).toHaveClass(/is-edit/)
+  await layout.click()
+  await menu.getByText('完成编辑').click()
+  await expect(board(page)).not.toHaveClass(/is-edit/)
+})
+
 // 换成新版面（#3124）：改过布局的旧看板点了才换，换完能撤销，刷新后也能；撤销放回的是原来的布局；换完又改过布局就不再给撤销。
 test('「盘前盘中盘后」改过的旧布局：键盘换成新版面，刷新后还能撤销回原来的，再改过就收起撤销', async ({ page }) => {
   test.setTimeout(180_000)
@@ -1061,7 +1095,8 @@ test('「盘前盘中盘后」改过的旧布局：键盘换成新版面，刷�
 
   await page.keyboard.press('Enter')
   await expect(banner).toContainText('已换成新版面')
-  await page.getByRole('button', { name: '编辑看板布局' }).click()
+  await page.getByRole('button', { name: '看板布局', exact: true }).click()
+  await page.getByRole('menuitem', { name: '编辑格子' }).click()
   await tile(page, '题材龙头')
     .getByRole('button', { name: /^关掉页签/ })
     .click()

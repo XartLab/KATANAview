@@ -31,7 +31,7 @@ import { exposure } from './tester-model'
 import { CLUSTER_THRESHOLD } from '../kit/order/tester-view'
 import { reportState } from '../kit/order/current-report'
 import { FillNotice } from '../kit/order/FillNotice'
-import { clearReportRequest, useReportRequest } from '../kit/order/report-request'
+import { clearReportRequest, reportShown, useReportRequest } from '../kit/order/report-request'
 import { setStrategyOptions, type StrategyRun } from '../kit/order/strategy-runs'
 import { focusChartTrade, useTradeFocus, useReviewedRuns } from '../kit/order/trade-focus'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
@@ -156,6 +156,10 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
     (chosen && chosen.latest === newest?.key && runs.find((entry) => entry.key === chosen.key)) ||
     runs.find((entry) => entry.key === requested?.runKey) ||
     newest
+  const shownKey = run?.key
+  useEffect(() => {
+    if (shownKey) reportShown(ctx.workspaceId, shownKey)
+  }, [ctx.workspaceId, shownKey])
   // 面板设置：A 股约束开关（图上的策略跟着重跑）、无风险利率（年化 %，默认 TradingView 的 2%，A 股口径待定）。
   const ashareOn = ctx.settings.ashare !== false
   const riskFree = typeof ctx.settings.riskFree === 'number' ? ctx.settings.riskFree : DEFAULT_RISK_FREE_PERCENT

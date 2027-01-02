@@ -14,6 +14,12 @@
       "reason": "初始化界面主按钮跟在行列表下面 28px（用户简报定的版式）。"
     },
     {
+      "rule": "font-size",
+      "file": "src/styles/editor.css",
+      "match": "var(--kc-code-zoom, 0px)",
+      "reason": "代码字号由用户在命令面板里放大缩小，以正文档为底加减。"
+    },
+    {
       "rule": "spacing",
       "file": "src/styles/base.css",
       "match": "margin: -1px",

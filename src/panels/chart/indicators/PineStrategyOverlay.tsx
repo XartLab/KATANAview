@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { spanOf } from '../../kit/prospect/prospect-model'
 import type { ChartApi } from '@katanaview/chart'
 import { useEffect, useMemo } from 'react'
 import { declaresStrategy, guessTitle } from '../../../analysis/pine/declaration'
@@ -19,7 +20,7 @@ import {
 import type { PanelContext } from '../../kit/types'
 import { chartFrame } from '../../kit/chart-interval'
 import { intervalCadence, pineStrategyLayers, publishWaiting, tickText } from './strategy-overlay'
-import { usePineMarket } from './use-pine-market'
+import { usePineMarket } from '../../kit/use-pine-market'
 import type { BacktestFeed } from './use-backtest-bars'
 
 // 图上的 Pine 策略（#2151 第 2 步）：声明里写了 strategy() 的 Pine 图层，拿固定区间的 K 线（use-backtest-bars）在 Worker 里的引擎回测
@@ -82,6 +83,13 @@ export function PineStrategyOverlay({
             : saved.mode
               ? { mode: saved.mode, amount: saved.commission }
               : null
+        // 脚本写了的照脚本；没写的（公开费率）和用户改的换进去，不悄悄按零算。
+        const change = {
+          capital: saved?.capital,
+          mode: saved?.mode,
+          ...(costs.commission === null || costs.commissionFrom === 'script' ? {} : { commission: costs.commission }),
+          ...(costs.slippage === null || costs.slippageFrom === 'script' ? {} : { slippage: costs.slippage }),
+        }
         const base: Omit<StrategyRun, 'status'> = {
           ...identity(item),
           settingsKey,
@@ -100,19 +108,13 @@ export function PineStrategyOverlay({
           times: bars.map((bar) => bar.time),
           prices: { firstOpen: bars[0]!.open, closes: bars.map((bar) => bar.close) },
           pineMarket: { bars, tickSize: tick },
+          pineRun: { params: item.layer.params, costs: change, market },
           // Pine 引擎是外部的 WASM，撮合在引擎里，A 股的涨跌停、T+1、整手与费用管不到；报告里写明（#2170）。
           constraints: { kind: 'off', reason: 'engine' },
           basis: { adjust: data.adjust, source: data.source },
           span: data.span,
         }
         startStrategyRun(base)
-        // 脚本写了的照脚本；没写的（公开费率）和用户改的换进去，不悄悄按零算。
-        const change = {
-          capital: saved?.capital,
-          mode: saved?.mode,
-          ...(costs.commission === null || costs.commissionFrom === 'script' ? {} : { commission: costs.commission }),
-          ...(costs.slippage === null || costs.slippageFrom === 'script' ? {} : { slippage: costs.slippage }),
-        }
         const started = performance.now()
         const reply = await backtestPine(item.source, item.layer.params, bars, tick, change, market)
         if (stopped) return
@@ -142,6 +144,10 @@ export function PineStrategyOverlay({
           title,
           initialCapital: strategy.initial_capital,
           signals,
+          tested: spanOf(
+            bars.map((bar) => bar.time),
+            reply.script.intervalMs,
+          ),
           status: { kind: 'done', result },
         }
         publishStrategyRun(done)

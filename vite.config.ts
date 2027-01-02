@@ -88,7 +88,8 @@ const ISOLATED = [
 // 计时门限的性能测试：门限按安静机器上的热读定（见各文件开头），跟其余几百个文件并发跑时会被抢 CPU。
 // 2026-11-10 在 16 核机器上实测 read-perf 整段读中位数：单独跑 36 ms，全量并发跑 100.7 ms；CI 上 144.6 ms 超 135 ms 门限（run 42687166369）。
 // 所以单开一个 project，排在最后一组（sequence.groupOrder），等其余测试跑完再单独跑。
-const PERF = ['packages/service/src/warehouse/read-perf.test.ts']
+// paper-performance（最长停顿 50 ms）同理：本机单独跑最长 5~6 ms；CI 分片里与别的文件并发时测到过 51.5、74.6、97.9 ms。
+const PERF = ['packages/service/src/warehouse/read-perf.test.ts', 'scripts/paper-performance.test.ts']
 // 单测的临时目录在 Linux 上放进内存盘 /dev/shm（#2215）。交易库（SQLite synchronous=FULL）、数据仓库（写完 fsync 文件与目录）
 // 每次落盘都要 fsync；CI 上两个 runner 与浏览器分片同在一台机器写盘，fsync 要等别人的脏页一起刷，单次几百毫秒，
 // 一条用例几十次 fsync 就过 5 秒（2026-11-21 本机两路 dd 写盘时实测 fsync p90 277 ms、最长 835 ms，

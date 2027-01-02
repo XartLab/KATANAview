@@ -532,8 +532,10 @@ export function createConsoleController(
       !item.config.template
     ) {
       const spec = specFor(item.kind)
-      const minute = setSetting(spec, item.config, 'timeframe', 'M1')
-      const config = setSetting(spec, typeof minute === 'string' ? item.config : minute, 'legendTradeButtons', false)
+      // 研究从 1 小时起步：分钟线上来回一趟的手续费比波动还大。
+      const frame = template === 'quant-research' ? 'H1' : 'M1'
+      const framed = setSetting(spec, item.config, 'timeframe', frame)
+      const config = setSetting(spec, typeof framed === 'string' ? item.config : framed, 'legendTradeButtons', false)
       return typeof config === 'string' ? item : { ...item, config }
     }
     if (template !== 'trading-desk' || item.config.template) return item

@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { FRAME_CAPS, TEXT_SCALES } from '../../styles/appearance'
 import { Segmented } from '../../ui/Segmented'
 import { Toggle } from '../../ui/Toggle'
-import { readGpu } from './gpu-info'
+import { readGpu } from '../../panels/kit/gpu-info'
 import type { SettingsPageProps } from './settings-types'
 
 // 「设置 › 渲染」：帧率上限、显卡状态、全局文字大小、文字对齐整像素。跟外观一样跟账户走；设置项的 id 在 settings-pages.ts 的登记表里。

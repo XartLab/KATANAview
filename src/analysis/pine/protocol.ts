@@ -40,10 +40,15 @@ export type ToPineRun = {
   series?: PineSeries[]
   /** 做性能分析（编辑器用）。 */
   profile?: boolean
+  /** 交回 `log.*()` 的消息，默认交。 */
+  logs?: boolean
 }
 
 /** 停在某一根的某一行看变量（编辑器的调试）。 */
-export type ToPineInspect = Omit<ToPineRun, 'type' | 'profile'> & { type: 'inspect'; breakpoint: PineBreakpoint }
+export type ToPineInspect = Omit<ToPineRun, 'type' | 'profile' | 'logs'> & {
+  type: 'inspect'
+  breakpoint: PineBreakpoint
+}
 
 /** 编辑器问光标处的名字（跳转定义、改名）；offset 是 UTF-16 偏移。 */
 export type ToPineSymbol = { type: 'symbol'; id: number; source: string; offset: number; newName?: string }

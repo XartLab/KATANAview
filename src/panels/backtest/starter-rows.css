@@ -1,0 +1,43 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.kc-starters {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kc-starters button {
+  display: grid;
+  grid-template-columns: 16px auto 1fr;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--line-100);
+  background: transparent;
+  color: var(--ink-100);
+  font-size: var(--text-body);
+  text-align: start;
+}
+
+.kc-starters button:hover {
+  background: var(--alpha-white-4);
+}
+
+.kc-starters svg {
+  width: 14px;
+  height: 14px;
+  color: var(--ink-300);
+}
+
+.kc-starters button:hover svg {
+  color: var(--ink-100);
+}
+
+.kc-starters span {
+  overflow: hidden;
+  color: var(--ink-300);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

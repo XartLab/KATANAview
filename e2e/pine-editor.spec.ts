@@ -52,6 +52,7 @@ test('补全、改错、加到图表、更新、从图例打开代码', async ({
   // 换一个脚本，再从图例回到这一个。
   await toolbar.getByRole('button', { name: '我的脚本' }).click()
   await page.getByRole('button', { name: '新建', exact: true }).last().click()
+  await page.getByRole('button', { name: /^空白策略/ }).click()
   await expect(editor).not.toContainText('plot(close)\n')
   await expect(toolbar.getByRole('button', { name: '我的脚本' })).not.toContainText('补全')
   await page.getByTitle('补全', { exact: true }).or(page.getByText(/^补全/)).first().hover()

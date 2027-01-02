@@ -8,3 +8,12 @@ export async function newFromTemplate(page: Page, name: string) {
   const cards = page.getByRole('dialog', { name: '模板库' }).getByRole('list', { name: '模板' })
   await cards.getByRole('button', { name, exact: true }).click()
 }
+
+/** 盯着实时成交的用例要一分钟一根：在图上直接敲 1，回车。 */
+export async function toOneMinute(page: Page) {
+  const chart = page.getByRole('region', { name: /（窗格 1）$/ })
+  await chart.locator('.kc-chart-plot').click()
+  await page.keyboard.type('1')
+  await page.keyboard.press('Enter')
+  await chart.getByRole('button', { name: '1m，改时间框架' }).waitFor()
+}

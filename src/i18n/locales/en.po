@@ -5057,6 +5057,11 @@ msgstr "KATANA Research · A2UI"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.paramMap.reference"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.screener.reference"
 msgstr "KATANA Research · TradingView crypto screener"
 
@@ -11853,6 +11858,11 @@ msgstr "Parameter \"{key}\" must be a number"
 msgid "参数「{key}」要是文字"
 msgstr "Parameter \"{key}\" must be text"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.paramMap.title"
+msgstr ""
+
 #: src/analysis/pine/diagnostics.ts
 msgid "参数数量不对，请按 {sig} 检查传入参数"
 msgstr ""
@@ -17907,6 +17917,11 @@ msgstr "lots"
 msgid "手写了一条明日验证（判 {target}）"
 msgstr "Added a manual next-day check (evaluates {target})"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-instance.ts
+msgid "service.paper.manualReduction"
+msgstr ""
+
 #: src/analysis/adapters/MinuteReplayView.tsx
 msgid "手填"
 msgstr "Enter codes"
@@ -19380,6 +19395,11 @@ msgstr "Undo layout"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.workspace.undoLayout.name"
 msgstr "Undo layout"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/paper-instance.ts
+msgid "service.paper.matchingStopped"
+msgstr ""
 
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/shell/workspace/MyStuff.tsx
