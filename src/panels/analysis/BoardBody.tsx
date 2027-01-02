@@ -46,7 +46,7 @@ import { BoardUpdate } from './BoardUpdate'
 import { boardToolName } from './board-tool-name'
 import { BoardPage } from './BoardPage'
 import { keepPages, type KeptPage } from './board-keep'
-import { defaultStock } from '../../analysis/stock-rail-model'
+import { Popover, PopoverAnchor, PopoverContent } from '@katana-ui/react'
 import { usePageMotion, useZoomMotion } from '../../ui/board-motion'
 import { StockRail } from './StockRail'
 import { ThemeStrip } from './ThemeStrip'
@@ -63,17 +63,13 @@ import '../../styles/theme-focus.css'
 // 网格用 react-grid-layout（MIT）：编辑布局时拖格头换位置、拖右边与下边改大小，格子互不重叠、往上靠拢。
 // 接法照 zadescoxp/order-flow-screener 的 components/GridWorkspace.tsx（Apache-2.0，2026-11-12 读；用户 2026-11-12：
 // 「把参照仓库的网格工作区搬进看板」）：量容器的宽高、行高按一屏的行数分匀、只在编辑时开拖动与改大小、往上靠拢、
-// 只在编辑时才把网格报回来的布局存下去。跟它不一样的地方：我们是 40 列、格子之间默认没有缝（一整块台面用细线分格）；「盘前盘中盘后」一格一框、留 4px 的缝（#3124，用户照样例定）。
+// 只在编辑时才把网格报回来的布局存下去。跟它不一样的地方：我们是 40 列、格子之间默认没有缝（一整块台面用细线分格）；「盘前盘中盘后」用一条分隔线衔接各格（#3978）。
 // 面板窄了、矮了怎么排见 board-fit.ts：窄了合并或堆叠，矮了行高有下限、放不下就上下滚动（#1801）。
 
 /** 整屏联动（题材条、点题材整屏亮出它的票、股票栏）只有这张看板有。 */
 const THEMED = 'cn-review'
 /** 「盘前盘中盘后」格子之间和四边的缝（像素），照用户认可的样例。 */
-const DESK_GAP = 4
-/** 股票栏的宽（像素）：日 K 60 根一根约 4.6 像素，封板四项两列放得下；对得上 theme-focus.css 的 --kc-stock-rail。 */
-const RAIL_PX = 300
-/** 看板被推窄后至少还要这么宽（像素）。依据：#3124 要求 1257 宽的窗口里格子不能挤坏，看过图的最窄的宽就是它；再窄报头的数会被切掉。 */
-const MIN_PUSHED_PX = 1257
+const DESK_GAP = 1
 
 /** 多久看一次留着的页过没过时（毫秒）：跟换页的钟一样，晚半分钟看不出来。 */
 const KEEP_TICK_MS = 30_000
@@ -109,19 +105,15 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   const [maximized, setMaximized] = useState<string | null>(null)
   const { width, containerRef, mounted } = useContainerWidth({ measureBeforeMount: true })
   const [height, setHeight] = useState(0)
-  // 网格与股票栏一起占的宽：股票栏开着、把网格推窄时，网格自己量到的已经是推窄后的。
-  const [stage, setStage] = useState(0)
   // 行高要按面板的高度分：量网格区的高，跟着面板大小变。
   useEffect(() => {
     const element = containerRef.current
     if (!element) return
     const measure = () => {
       setHeight(element.clientHeight)
-      setStage(element.parentElement?.clientWidth ?? 0)
     }
     const observer = new ResizeObserver(measure)
     observer.observe(element)
-    if (element.parentElement) observer.observe(element.parentElement)
     measure()
     return () => observer.disconnect()
   }, [containerRef])
@@ -185,30 +177,29 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
     (name: string) => void latest.current.dispatch({ type: 'set', key: 'sector', value: name }),
     [],
   )
-  /** 股票栏是从哪儿点开的：关掉以后焦点还给它。 */
   const opener = useRef<HTMLElement | null>(null)
+  const point = useRef<{ x: number; y: number } | null>(null)
+  // 退场动画仍要读锚点，关闭后保留上次位置，下次打开才更新。
+  const [anchor, setAnchor] = useState({ x: 0, y: 0 })
+  const [stockOpen, setStockOpen] = useState(false)
   const openStock = useCallback(
     (symbol: string) => {
       const from = document.activeElement
-      // 栏里换另一只票时，还是还给最初那一行。
-      if (from instanceof HTMLElement && !from.closest('.kc-stock-rail')) opener.current = from
-      setBoardUi(id, { stock: symbol, railClosed: false })
-    },
-    [id],
-  )
-  const closeStock = useCallback(
-    (railClosed: boolean) => {
-      const from = document.activeElement
-      const rail = from?.closest('.kc-stock-rail')
-      // 焦点在栏里才动它；那一行已经不在表里了，就落在看板上，Esc 照样收得到。
-      if (rail) {
-        const row = opener.current?.isConnected ? opener.current : rail.closest<HTMLElement>('.kc-board')
-        row?.focus({ preventScroll: true })
+      if (from instanceof HTMLElement && !from.closest('.kc-stock-rail')) {
+        opener.current = from
+        const rect = from.getBoundingClientRect()
+        setAnchor(point.current ?? { x: rect.right, y: rect.top + rect.height / 2 })
       }
-      setBoardUi(id, { stock: null, ...(railClosed ? { railClosed } : {}) })
+      setStockOpen(true)
+      setBoardUi(id, { stock: symbol })
     },
     [id],
   )
+  const closeStock = useCallback(() => {
+    setStockOpen(false)
+    if (document.activeElement?.closest('.kc-stock-rail') && opener.current?.isConnected)
+      opener.current.focus({ preventScroll: true })
+  }, [])
   const { focus, tables } = themes
   const tileThemes = useMemo<TileThemes | undefined>(
     () => (themed ? { focus, pick: pickTheme, onStock: openStock } : undefined),
@@ -221,14 +212,9 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
     const known = themesBySymbol(rows(tables.today), rows(tables.previous))
     return (symbol: string) => known.get(symbol)?.[0]
   }, [themed, tables])
-  // 窗口够宽：股票栏一直在右边，格子让出它的宽；没点过票时放板数最高的那只（选了题材就在它的票里找）。
-  // 不够宽：点了票才出，盖在右边的格子上，别的格子不动。
-  const roomy = stage - RAIL_PX >= MIN_PUSHED_PX
-  const suggested = useMemo(() => defaultStock(tables.pools[0], focus), [tables, focus])
-  const stock = !themed || ui.railClosed ? null : (ui.stock ?? (roomy ? (suggested?.symbol ?? null) : null))
+  const stock = themed ? ui.stock : null
   // 「主线」点开一只票就在它那一行里看，这时不再开右边那一栏。
   const inline = board?.tiles.some((tile) => tile.tools[tile.active] === 'cn-day-trails') ?? false
-  const pushed = stock !== null && roomy && !inline
   // 点题材、换股票：题材条和点中的记号先变，各格随后在过渡里分片重画，不把一帧卡住。
   const latestTiles = useMemo(
     () => ({ ctx, themes: tileThemes, stock: themed ? (stock ?? '') : null }),
@@ -281,7 +267,12 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
             // 点过看板哪里，Esc 都收得到（点在字上时焦点落在这里）。
             tabIndex={themed ? -1 : undefined}
             // 往下走的那一程就收：点过一行，表里那一行是选中的，等表先「清选择」要按两下 Esc。
+            onPointerDownCapture={(event) => {
+              if (event.currentTarget.contains(event.target as Node))
+                point.current = { x: event.clientX, y: event.clientY }
+            }}
             onKeyDownCapture={(event) => {
+              point.current = null
               if (!themed || event.key !== 'Escape' || event.defaultPrevented) return
               // 弹层、菜单、组件库开着时 Esc 是关它们的；输入框里的 Esc 归输入框。
               const target = event.target as HTMLElement
@@ -291,7 +282,7 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                 document.querySelector('[role="menu"]')
               )
                 return
-              if (ui.stock !== null) closeStock(false)
+              if (stockOpen) closeStock()
               else if (focus.status !== 'none') pickTheme('')
               else return
               event.preventDefault()
@@ -337,7 +328,7 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
             {themed && !board.tiles.some((tile) => tile.tools.includes('cn-day-trails')) ? (
               <ThemeStrip themes={themes} onPick={pickTheme} />
             ) : null}
-            <div className={`kc-board-stage${pushed ? ' is-pushed' : ''}`}>
+            <div className="kc-board-stage">
               <div
                 className={`kc-board-grid is-${fit?.mode ?? 'full'}${fit?.scroll ? ' is-scroll' : ''}${maximized ? ' has-max' : ''}`}
                 ref={containerRef}
@@ -384,21 +375,41 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                   ))
                 ) : null}
               </div>
-              {stock !== null && !inline ? (
-                <StockRail
-                  symbol={stock}
-                  suggested={ui.stock === null ? suggested : null}
-                  themes={themes}
-                  tradeDate={tradeDate}
-                  overlay={!pushed}
-                  onStock={(symbol) => {
-                    openStock(symbol)
-                    ctx.dispatch({ type: 'symbol', symbol })
-                  }}
-                  onTheme={pickTheme}
-                  onClose={() => closeStock(true)}
+              <Popover
+                open={stockOpen && stock !== null && !inline}
+                onOpenChange={(open) => {
+                  if (!open) closeStock()
+                }}
+                closeOnScroll
+              >
+                <PopoverAnchor
+                  aria-hidden
+                  style={{ position: 'fixed', left: anchor.x, top: anchor.y, pointerEvents: 'none' }}
                 />
-              ) : null}
+                <PopoverContent
+                  side="right"
+                  align="center"
+                  appearance={{ variant: 'menu' }}
+                  className="kc-stock-popover"
+                  data-updown={tone}
+                  aria-label={t`股票栏`}
+                  onOpenAutoFocus={(event) => event.preventDefault()}
+                >
+                  {stock !== null && (
+                    <StockRail
+                      symbol={stock}
+                      themes={themes}
+                      tradeDate={tradeDate}
+                      onStock={(symbol) => {
+                        setBoardUi(id, { stock: symbol })
+                        ctx.dispatch({ type: 'symbol', symbol })
+                      }}
+                      onTheme={pickTheme}
+                      onClose={closeStock}
+                    />
+                  )}
+                </PopoverContent>
+              </Popover>
             </div>
             {library ? (
               <BoardLibrary

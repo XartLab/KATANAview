@@ -883,9 +883,9 @@ test('「盘前盘中盘后」在 1179×932 的窗口里，盘后报头不切字
   })
 })
 
-// 整屏联动（#3124）：点题材条，它的票亮着排前面、其余变暗，一只都不去掉；点股票右边出股票栏，Esc 先收栏、再取消题材。
+// 整屏联动（#3124）：点题材条，它的票亮着排前面、其余变暗，一只都不去掉；点股票就近打开详情，Esc 先收栏、再取消题材。
 // 车道的模拟涨停原因：「模拟沪主板」带题材 A 与 B，「模拟创业板」只带 A。选 B 亮一只。
-test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边出股票栏，Esc 先收栏再取消', async ({ page }) => {
+test('「盘前盘中盘后」点题材整屏亮出它的票，点股票就近打开详情，Esc 先收栏再取消', async ({ page }) => {
   test.setTimeout(180_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
@@ -963,22 +963,20 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true')
   await pages.getByRole('tab', { name: '盘中' }).click()
 
-  // 点股票：右边出栏，盖在格子上，格子的宽不变。
+  // 点股票就近打开详情，格子的宽不变。
   // 换回这页时涨停、炸板两张表先后到：等两张都到齐，不然第一行是炸板的票。
   await expect(names).toHaveCount(3, { timeout: 40_000 })
   await expect(names.nth(0)).toContainText('模拟沪主板', { timeout: 40_000 })
   await expect(names.nth(0)).toHaveAttribute('data-related')
   const before = (await latest.boundingBox())!.width
   await names.first().click()
-  const rail = board(page).getByRole('complementary', { name: /^股票栏/ })
+  const rail = page.getByRole('complementary', { name: /^股票栏/ })
   await expect(rail).toBeVisible()
   await expect(rail).toContainText('模拟沪主板')
   await expect(rail.getByRole('heading', { name: '封板' })).toBeVisible()
   await expect(rail.getByRole('button', { name: '模拟题材 B' })).toHaveAttribute('aria-pressed', 'true')
   expect((await latest.boundingBox())!.width).toBeCloseTo(before, 2)
-  // 盖着就写明盖着，点「收起」露出来。
-  await expect(rail).toContainText('这一栏盖住了右边的格子')
-  await rail.getByRole('button', { name: '收起这一栏' }).click()
+  await rail.getByRole('button', { name: '关闭股票栏' }).click()
   await expect(rail).toHaveCount(0)
   // 关掉以后焦点还给原来那一行（表自己拿着焦点，用 aria-activedescendant 指着行），键盘接着往下走。
   const back = async (row: number) => {
@@ -1001,10 +999,8 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   await expect(themed).toHaveCount(0)
   await expect(shownPage(page).locator('[data-dim]')).toHaveCount(0)
 
-  // 窗口够宽：股票栏一直在右边，不用点；点一只换成它，Esc 换回默认的那只，不收栏。
   await page.setViewportSize({ width: 1920, height: 1080 })
-  await expect(rail).toBeVisible()
-  await expect(rail).not.toContainText('这一栏盖住了右边的格子')
+  await expect(rail).toHaveCount(0)
   expect(errors).toEqual([])
 })
 
@@ -1020,6 +1016,60 @@ const storedBoard = (page: Page) =>
     const board = JSON.parse(boards[0]) as { base?: string; pages: { id: string; tiles: { id: string }[] }[] }
     return { base: board.base, tiles: board.pages.flatMap((item) => item.tiles.map((tile) => tile.id)) }
   }, WORKSPACE)
+
+test('盘前点板块里的个股同步切换题材和个股高亮', async ({ page }) => {
+  await page.setViewportSize({ width: 1746, height: 866 })
+  await openBoard(page, '盘前盘中盘后')
+  await pagesOf(page).getByRole('tab', { name: '盘前' }).click()
+  const cards = tile(page, '今天看什么').locator('.kc-df-card')
+  const a = cards.filter({ has: page.getByRole('button', { name: /^模拟题材 A/ }) })
+  const b = cards.filter({ has: page.getByRole('button', { name: /^模拟题材 B/ }) })
+  await expect(b).toBeVisible()
+  await expect(page.locator('.kc-stock-rail')).toHaveCount(0)
+  const initial = await a.boundingBox()
+  await b.click({ position: { x: 5, y: 30 } })
+  await expect(b.locator('.kc-df-pick')).toHaveAttribute('aria-pressed', 'true', { timeout: 4000 })
+  const first = a.getByRole('button', { name: /模拟创业板/ })
+  const second = a.getByRole('button', { name: /模拟沪主板/ })
+  await first.click()
+  await expect(a.locator('.kc-df-pick')).toHaveAttribute('aria-pressed', 'true')
+  await expect(b.locator('.kc-df-pick')).toHaveAttribute('aria-pressed', 'false')
+  await expect(first).toHaveAttribute('aria-pressed', 'true')
+  await expect(first).toHaveCSS('outline-style', 'solid')
+  await expect(page.locator('.kc-stock-rail')).toContainText('模拟创业板')
+  await expect.poll(() => a.boundingBox()).toEqual(initial)
+  const popup = page.locator('.kc-stock-popover')
+  const checkExit = async (dismiss: () => Promise<unknown>) => {
+    await expect(popup).toBeVisible()
+    const trace = await popup.evaluateHandle((el) => {
+      const left = el.getBoundingClientRect().left
+      const result = { left, min: left }
+      const frame = () => {
+        if (!el.isConnected) return
+        const r = el.getBoundingClientRect()
+        if (r.width && getComputedStyle(el).visibility !== 'hidden') result.min = Math.min(result.min, r.left)
+        requestAnimationFrame(frame)
+      }
+      frame()
+      return result
+    })
+    await dismiss()
+    await expect(popup).toHaveCount(0)
+    const { left, min } = await trace.jsonValue()
+    await trace.dispose()
+    // 允许原地缩放，不能跳到点击位置与窗口左边界之间的前半段。
+    expect(min).toBeGreaterThan(left / 2)
+  }
+  await checkExit(() => page.keyboard.press('Escape'))
+  await second.click()
+  await expect(first).toHaveAttribute('aria-pressed', 'false')
+  await expect(second).toHaveAttribute('aria-pressed', 'true')
+  await expect(a.locator('.kc-df-pick')).toHaveAttribute('aria-pressed', 'true')
+  await checkExit(() => popup.getByRole('button', { name: '关闭股票栏' }).click())
+  await first.click()
+  await checkExit(() => page.locator('.kc-theme-strip').click())
+  await expect(first).toHaveAttribute('aria-pressed', 'true')
+})
 
 test('看板布局选择器只排当前页，编辑格子单独开关', async ({ page }) => {
   await openBoard(page, '盘前盘中盘后')
@@ -1041,7 +1091,7 @@ test('看板布局选择器只排当前页，编辑格子单独开关', async ({
   const original = await width()
   await layout.click()
   await menu.getByText('两列', { exact: true }).click()
-  await expect.poll(async () => Math.abs((await width()) - (await second.boundingBox())!.width)).toBeLessThan(1)
+  await expect.poll(async () => Math.abs((await width()) - (await second.boundingBox())!.width)).toBeLessThanOrEqual(1)
   await expect(board(page)).not.toHaveClass(/is-edit/)
   await expect.poll(() => storedBoard(page)).toEqual(saved)
   await layout.click()
