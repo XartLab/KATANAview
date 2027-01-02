@@ -232,18 +232,17 @@ describe('第二轮审查的三条原例', () => {
         margin,
       ).toHaveLength(0)
     }
-    // 上游 9bd9a892be 起内置函数不认识的具名参数直接编译报 PINE3077。
     const pine = await loadPine(wasm)
-    const unknownArg = pine.run({
+    const badName = pine.run({
       source: script('math.round(num=20.04)'),
       bars: bars([100, 100, 101]),
       intervalMs: HOUR,
       ticker: 'T',
       tick: 0.01,
     })
-    expect(unknownArg.ok).toBe(false)
-    if (!unknownArg.ok) {
-      expect(unknownArg.diagnostics?.some((item) => item.code === 'PINE3077')).toBe(true)
+    expect(badName.ok).toBe(false)
+    if (!badName.ok) {
+      expect(badName.diagnostics?.some((item) => item.code === 'PINE3077' && item.message.includes("'num'"))).toBe(true)
     }
     for (const margin of ['math.round(number=20, number=30)', 'math.max(number0=1, number2=5)']) {
       const result = await execute(script(margin), [100, 100, 101])
@@ -362,9 +361,10 @@ describe('账本不变量：风控平仓、反手、手续费、margin 0/20/100 
           (trade) => trade.entry_bar <= at && (trade.exit_bar === null || trade.exit_bar > at),
         )
         if (commissionKind === 'order' && open.length > 0) continue
+        const closePrice = Math.round(list[at]![3] * 100) / 100
         const floating = open.reduce((sum, trade) => {
           const entryFee = commissionKind === 'percent' ? (trade.quantity * trade.entry_price * 0.1) / 100 : 0
-          return sum + (list[at]![3] - trade.entry_price) * (trade.long ? 1 : -1) * trade.quantity - entryFee
+          return sum + (closePrice - trade.entry_price) * (trade.long ? 1 : -1) * trade.quantity - entryFee
         }, 0)
         expect(equity[at], `${where} bar ${at}`).toBeCloseTo(
           strategy.ruin && at >= strategy.ruin.bar ? 0 : 1000 + realized + floating,

@@ -619,4 +619,46 @@ if barstate.islast
         assert_eq!(vd["linefills"].as_array().unwrap().len(), 0);
         assert_eq!(vd["unrendered"]["linefills"], 0);
     }
+
+    #[test]
+    fn margin_rejection_recorded_at_placement() {
+        let flat: Vec<f64> = (0..5)
+            .flat_map(|i| [1.7e12 + (i as f64) * 3_600_000.0, 100.0, 100.0, 100.0, 100.0, 100.0])
+            .collect();
+        let src1 = concat!(
+            "//@version=6\n",
+            "strategy(\"t\", initial_capital=1000, default_qty_type=strategy.percent_of_equity, default_qty_value=500)\n",
+            "if bar_index == 1\n",
+            "    strategy.entry(\"L\", strategy.long)\n",
+        );
+        let v1: serde_json::Value = serde_json::from_str(&run_json(
+            src1, "T", &flat, 3_600_000.0, 0.01, "{}", "{}", false, "", None, true,
+        )).unwrap();
+        assert_eq!(v1["ok"], true, "{v1}");
+        assert_eq!(v1["strategy"]["trades"].as_array().unwrap().len(), 0);
+        let rej1 = v1["strategy"]["rejected"].as_array().unwrap();
+        assert_eq!(rej1.len(), 1, "rej1={rej1:?}");
+        assert_eq!(rej1[0]["bar"], 1);
+        assert_eq!(rej1[0]["id"], "L");
+        assert_eq!(rej1[0]["long"], true);
+        assert!((rej1[0]["needed"].as_f64().unwrap() - 5000.0).abs() < 1e-6);
+        assert!((rej1[0]["available"].as_f64().unwrap() - 1000.0).abs() < 1e-6);
+
+        let src2 = concat!(
+            "//@version=6\n",
+            "strategy(\"t\", initial_capital=1000, pyramiding=3, default_qty_type=strategy.percent_of_equity, default_qty_value=100)\n",
+            "strategy.entry(\"A\" + str.tostring(bar_index), strategy.long)\n",
+        );
+        let v2: serde_json::Value = serde_json::from_str(&run_json(
+            src2, "T", &flat, 3_600_000.0, 0.01, "{}", "{}", false, "", None, true,
+        )).unwrap();
+        assert_eq!(v2["ok"], true, "{v2}");
+        let trades2 = v2["strategy"]["trades"].as_array().unwrap();
+        assert_eq!(trades2.len(), 1);
+        let entry_bar = trades2[0]["entry_bar"].as_u64().unwrap();
+        let rej2 = v2["strategy"]["rejected"].as_array().unwrap();
+        assert!(!rej2.is_empty(), "expected pyramiding rejections");
+        assert!(rej2.iter().all(|r| r["bar"].as_u64().unwrap() >= entry_bar));
+    }
+
 }

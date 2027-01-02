@@ -136,7 +136,8 @@ export const PINE_BUNDLED: readonly PineBundledInfo[] = [
     () =>
       i18n._({
         id: 'study.pine-rsi.description',
-        message: '威尔德动量震荡指标：衡量近期平均涨幅与平均跌幅之比，缩放到 0 到 100；高于上轨常视作超买，低于下轨常视作超卖',
+        message:
+          '威尔德动量震荡指标：衡量近期平均涨幅与平均跌幅之比，缩放到 0 到 100；高于上轨常视作超买，低于下轨常视作超卖',
       }),
   ),
   info(

@@ -545,6 +545,8 @@ pub struct Broker {
     pub grid: Grid,
     /// The `time` of the bar being filled, set by [`Broker::process`].
     bar_time: i64,
+    /// The 0-based index of the bar being run, set by [`Broker::process`].
+    bar_index: usize,
 }
 
 impl Broker {
@@ -577,6 +579,7 @@ impl Broker {
             consecutive_loss_days: 0,
             grid: Grid::Utc,
             bar_time: 0,
+            bar_index: 0,
         }
     }
 
@@ -775,6 +778,7 @@ impl Broker {
     /// After the bar's equity is known: stops the strategy when a risk rule's limit has been reached.
     /// Stopping cancels every pending order and closes every open trade at the bar's close.
     pub fn check_risk(&mut self, bar: &Kline, bar_index: usize, mintick: f64) {
+        self.bar_index = bar_index;
         if self.ruin.is_some() {
             return;
         }
@@ -877,8 +881,24 @@ impl Broker {
             order.waiting = self.waiting_reversal(&order);
         }
         let admitted = match order.kind {
-            OrderKind::Entry => self.admit(&mut order) && self.payable(&order),
-            OrderKind::Order => self.payable(&order),
+            OrderKind::Entry => {
+                if !self.admit(&mut order) {
+                    false
+                } else if !self.payable(&order) {
+                    self.record_rejected_at_place(&order);
+                    false
+                } else {
+                    true
+                }
+            }
+            OrderKind::Order => {
+                if !self.payable(&order) {
+                    self.record_rejected_at_place(&order);
+                    false
+                } else {
+                    true
+                }
+            }
             OrderKind::Exit | OrderKind::Close | OrderKind::CloseAll => true,
         };
         match order.kind {
@@ -1372,6 +1392,7 @@ impl Broker {
     /// Fills what `bar` reaches. `time` is the bar's `time`, which a fill on it is dated at.
     pub fn process(&mut self, bar: Kline, time: i64, bar_index: usize, mintick: f64) {
         self.bar_time = time;
+        self.bar_index = bar_index;
         self.roll_day(bar.open_time);
         let bar = bar_on_ticks(bar, mintick);
         self.mark = bar.close;
@@ -1718,6 +1739,51 @@ impl Broker {
             .placed
             .unwrap_or_else(|| self.account(order.is_long, price));
         self.covers_margin(order.is_long, account, quantity, price.max(account.price))
+    }
+
+    fn record_rejected_at_place(&mut self, order: &Order) {
+        let Some(own) = order.quantity else {
+            return;
+        };
+        let margin = self.margin(order.is_long);
+        if margin <= 0.0 || self.mark <= 0.0 {
+            return;
+        }
+        let opposite: f64 = self
+            .open_trades
+            .iter()
+            .filter(|trade| trade.is_long != order.is_long)
+            .map(|trade| trade.quantity)
+            .sum();
+        let quantity = match order.kind {
+            OrderKind::Order => own - opposite,
+            _ if order.waiting > EPSILON
+                && !self.affords(order, own + order.waiting, self.mark) =>
+            {
+                own + order.waiting
+            }
+            _ if order.is_market() => own,
+            _ => own + order.reversal,
+        };
+        if quantity <= EPSILON {
+            return;
+        }
+        let account = order
+            .placed
+            .unwrap_or_else(|| self.account(order.is_long, self.mark));
+        let needed = (account.held * account.price + quantity * self.mark.max(account.price))
+            * self.point_value
+            * margin;
+        self.rejected.push(super::RejectedEntry {
+            bar: self.bar_index,
+            time: self.bar_time,
+            id: order.id.clone(),
+            is_long: order.is_long,
+            quantity,
+            price: self.mark,
+            needed,
+            available: account.equity,
+        });
     }
 
     fn record_rejected(&mut self, order: &Order, quantity: f64, price: f64, context: &BarContext) {

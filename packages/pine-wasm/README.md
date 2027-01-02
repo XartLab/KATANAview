@@ -85,6 +85,6 @@ pnpm --filter @katanaview/pine-wasm build:wasm
 
 ## 构建产物与验证（2027-01-02，同步上游 `9bd9a892be`）
 
-- 体积：3,091,593 字节（`opt-level = 3`、LTO、去符号）；gzip -9 后 1,043,928 字节。
+- 体积：3,093,255 字节（`opt-level = 3`、LTO、去符号）；gzip -9 后 1,043,437 字节。
 - Rust 单元测试：`katana-pine-wasm` 96/96 通过，上游 `degenview-pine --lib` 1,989/1,989 通过（5 ignored）。
 - 统一撮合差分验证：`packages/pine-engine` 6 条核心撮合向量、19 个 TradingView 策略、100,000 组随机策略并行差分（1,990,396 笔成交）与 WASM 侧上游 `Session` 零偏差。
