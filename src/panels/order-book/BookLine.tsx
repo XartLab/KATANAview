@@ -33,14 +33,18 @@ export function BookLine({
   frame,
   format,
   marked,
+  linkedHover = false,
   onPick,
+  onHover,
 }: {
   row: DomRow
   side: 'bid' | 'ask'
   frame: BookFrame
   format: BookFormat
   marked: boolean
+  linkedHover?: boolean
   onPick: () => void
+  onHover?: (price: number | null) => void
 }) {
   const { price, amount, settings, columns, notes } = format
   const trade = format.trade
@@ -112,7 +116,9 @@ export function BookLine({
       data-empty={size == null || undefined}
       data-big={big || undefined}
       data-marked={marked || undefined}
+      data-linked-hover={linkedHover || undefined}
       data-ticks={trade ? row.index * trade.step : undefined}
+      onPointerEnter={onHover ? () => onHover(row.price) : undefined}
       onClick={trade ? undefined : onPick}
       onContextMenu={
         trade
@@ -146,7 +152,10 @@ export function BookLine({
       onPointerCancel={() => {
         press.current = null
       }}
-      onPointerMove={(e) => press.current?.move({ x: e.clientX, y: e.clientY })}
+      onPointerMove={(e) => {
+        press.current?.move({ x: e.clientX, y: e.clientY })
+        onHover?.(row.price)
+      }}
       onPointerUp={(e) => {
         const start = press.current
         press.current = null

@@ -97,7 +97,7 @@ function drawShifted(
     ctx.rect(0, 0, px(layout.paneWidth, dpr), px(pane.height, dpr))
     ctx.clip()
     const table = index === pointed ? paneTable(pane) : null
-    if (table && crosshair && pointedY !== null)
+    if (table && crosshair && crosshair.index !== null && pointedY !== null)
       drawTableHover(ctx, scoped(frame, pane), table, crosshair.index, pointedY - pane.top)
     drawPrimitives(ctx, frame, pane, 'top')
     ctx.restore()
@@ -114,9 +114,10 @@ function drawShifted(
     )
   }
   if (!crosshair || options.crosshair.mode !== 'normal' || frame.bars.length === 0) return
-  const bar = frame.bars[crosshair.index]
-  if (!bar) return
-  const x = frame.time.xOf(crosshair.index)
+  const bar = crosshair.index === null ? undefined : frame.bars[crosshair.index]
+  if (crosshair.index !== null && !bar) return
+  if (crosshair.index === null && pointedY === null) return
+  const x = crosshair.index === null ? null : frame.time.xOf(crosshair.index)
   const colors = options.colors
   const tag = crosshairAxisColors(colors)
   // 只有竖线（宿主摆的十字线没给价格）：没有指着的窗格，不画横线与价格标签。
@@ -130,8 +131,10 @@ function drawShifted(
   ctx.lineWidth = line
   ctx.setLineDash(crosshairDash(style, lineCss, line, dpr))
   ctx.beginPath()
-  ctx.moveTo(px(x, dpr) + 0.5, 0)
-  ctx.lineTo(px(x, dpr) + 0.5, px(layout.paneHeight, dpr))
+  if (x !== null) {
+    ctx.moveTo(px(x, dpr) + 0.5, 0)
+    ctx.lineTo(px(x, dpr) + 0.5, px(layout.paneHeight, dpr))
+  }
   let label: { pane: PaneView; y: number } | null = null
   // 表格那一格、收成细条的格不画横线和价格标签。
   if (pointedY !== null && hovered >= 0 && !paneTable(panes[hovered]) && !panes[hovered].collapsed) {
@@ -158,16 +161,18 @@ function drawShifted(
     )
     ctx.restore()
   }
-  // 宿主给了时间写法（类目轴）：标签写类目名，没有「多久之前」。
-  const { timeFormatter } = options
-  drawTimeLabel(
-    ctx,
-    frame,
-    x,
-    timeFormatter ? timeFormatter(bar.time) : formatBarTime(bar.time, options),
-    timeFormatter ? '' : formatRelativeTime(frame.now - bar.time, options.localization.locale),
-    tag,
-  )
+  if (x !== null && bar) {
+    // 宿主给了时间写法（类目轴）：标签写类目名，没有「多久之前」。
+    const { timeFormatter } = options
+    drawTimeLabel(
+      ctx,
+      frame,
+      x,
+      timeFormatter ? timeFormatter(bar.time) : formatBarTime(bar.time, options),
+      timeFormatter ? '' : formatRelativeTime(frame.now - bar.time, options.localization.locale),
+      tag,
+    )
+  }
 }
 
 /** 可画层说十字线要让开的地方挖掉（奇偶规则：整块绘图区减去这些矩形）；没有就不裁。 */

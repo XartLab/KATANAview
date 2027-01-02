@@ -53,6 +53,13 @@ function decodeLinkMessage(raw: unknown): LinkMessage | null {
     const price = finite(at.price) ? at.price : null
     return { type: 'crosshair', at: { time: at.time, symbol, price } }
   }
+  if (raw.type === 'hoverPrice') {
+    const source = typeof raw.source === 'string' && raw.source.length > 0 ? { source: raw.source } : {}
+    if (raw.at === null) return { type: 'hoverPrice', ...source, at: null }
+    const at = raw.at
+    if (!isObject(at) || typeof at.symbol !== 'string' || at.symbol.length === 0 || !finite(at.price)) return null
+    return { type: 'hoverPrice', ...source, at: { symbol: at.symbol, price: at.price } }
+  }
   if (raw.type === 'range')
     return finite(raw.from) && finite(raw.to) ? { type: 'range', from: raw.from, to: raw.to } : null
   if (raw.type === 'show')

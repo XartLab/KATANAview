@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { ToggleGroup, ToggleGroupItem } from '@katana-ui/react'
-import { DepthChart } from '@katana-ui/react/blocks'
+import { DepthChart, LinkGroupProvider } from '@katana-ui/react/blocks'
 import { decimalsOfTick } from '@katana-ui/react/quant/format'
 import { pricePrecision } from '@katanaview/market/rules'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { canvasFont } from '../kit/paint/canvas-font'
+import type { PaintHandle } from '../kit/paint/paint-client'
 import { priceDecimals } from '../kit/toolbar/grouping'
 import { missingReason } from '../kit/market/missing-reason'
 import { PaintSurface } from '../kit/paint/PaintSurface'
+import { useHoverPriceChannel, useKatanaHoverHub } from '../kit/use-hover-price'
 import { PanelState } from '../kit/PanelState'
 import { ChangeSymbolButton } from '../kit/ChangeSymbolButton'
 import { formatQuantity } from '@katana-ui/react/quant'
@@ -92,6 +94,7 @@ function DepthSource({
   return (
     <DepthPlot
       key={`${source.id}/${symbol}`}
+      ctx={ctx}
       source={source.id}
       symbol={symbol}
       compact={compact}
@@ -104,12 +107,14 @@ function DepthSource({
 const WAITING: DepthChartStatus = { type: 'status', state: 'waiting', mid: null, bands: null, hover: null }
 
 function DepthPlot({
+  ctx,
   source,
   symbol,
   decimals,
   compact,
   qtyStep,
 }: {
+  ctx: PanelContext
   source: string
   symbol: string
   decimals: number
@@ -118,6 +123,14 @@ function DepthPlot({
 }) {
   const { t } = useLingui()
   const [status, setStatus] = useState<DepthChartStatus>(WAITING)
+  const paintHandle = useRef<PaintHandle | null>(null)
+  const lastLocalHover = useRef<number | null>(null)
+  const linkedHover = useRef<number | null>(null)
+  const { hub, dataLink } = useKatanaHoverHub(ctx, compact ? symbol : null)
+  const publishProHover = useHoverPriceChannel(ctx, compact ? null : symbol, (price) => {
+    linkedHover.current = price
+    paintHandle.current?.input({ type: 'hoverPrice', price })
+  })
   const view = (element: HTMLElement): DepthChartView => ({
     palette: readDepthPalette(element),
     font: canvasFont(element, 'caption', 'mono'),
@@ -163,33 +176,53 @@ function DepthPlot({
         symbol={symbol}
         view={view}
         pointer
+        onHandle={(handle) => {
+          paintHandle.current = handle
+          if (handle && !compact && linkedHover.current !== null) {
+            handle.input({ type: 'hoverPrice', price: linkedHover.current })
+          }
+        }}
         onStatus={(next) => {
-          if ((next as DepthChartStatus).type === 'status') setStatus(next as DepthChartStatus)
+          const parsed = next as DepthChartStatus
+          if (parsed.type !== 'status') return
+          if (!compact && !parsed.hoverExternal) {
+            const nextPrice = parsed.hover?.price ?? null
+            if (nextPrice !== lastLocalHover.current) {
+              lastLocalHover.current = nextPrice
+              publishProHover(nextPrice)
+            }
+          }
+          setStatus(parsed)
         }}
         className={compact ? 'kc-depth-plot kc-depth-compact' : 'kc-depth-plot'}
         canvasClassName="kc-depth-canvas"
         label={t`${symbol} 深度曲线：中间价两边的累计挂单量，左边是买盘，右边是卖盘`}
       >
         {compact && status.levels && (
-          <DepthChart
-            {...status.levels}
-            height="fill"
-            priceDecimals={decimals}
-            sizeDecimals={
-              qtyStep && qtyStep > 0
-                ? decimalsOfTick(qtyStep)
-                : Math.max(0, ...[...status.levels.bids, ...status.levels.asks].map(({ size }) => decimalsOfTick(size)))
-            }
-            labels={{
-              chart: t`${symbol} 深度曲线`,
-              bid: t`买盘`,
-              ask: t`卖盘`,
-              mid: t`中间价`,
-              total: t`累计挂单量`,
-              offset: t`距中间价`,
-              empty: t`正在等订单簿`,
-            }}
-          />
+          <LinkGroupProvider hub={hub} dataLink={dataLink}>
+            <DepthChart
+              {...status.levels}
+              height="fill"
+              priceDecimals={decimals}
+              sizeDecimals={
+                qtyStep && qtyStep > 0
+                  ? decimalsOfTick(qtyStep)
+                  : Math.max(
+                      0,
+                      ...[...status.levels.bids, ...status.levels.asks].map(({ size }) => decimalsOfTick(size)),
+                    )
+              }
+              labels={{
+                chart: t`${symbol} 深度曲线`,
+                bid: t`买盘`,
+                ask: t`卖盘`,
+                mid: t`中间价`,
+                total: t`累计挂单量`,
+                offset: t`距中间价`,
+                empty: t`正在等订单簿`,
+              }}
+            />
+          </LinkGroupProvider>
         )}
         {overlay}
       </PaintSurface>

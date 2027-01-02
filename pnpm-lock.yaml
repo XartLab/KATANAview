@@ -250,17 +250,17 @@ importers:
         specifier: 5.3.1
         version: 5.3.1
       '@katana-ui/dots':
-        specifier: git+https://github.com/XartLab/KatanaUI.git#ff417466877595455cb85b708da3f4b7fa3a7545&path:packages/dots
-        version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/ff417466877595455cb85b708da3f4b7fa3a7545#path:packages/dots(react@19.3.1)
+        specifier: git+https://github.com/XartLab/KatanaUI.git#932a0ea6ed2235b98af1725fc545aad7670fc630&path:packages/dots
+        version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/932a0ea6ed2235b98af1725fc545aad7670fc630#path:packages/dots(react@19.3.1)
       '@katana-ui/logos':
-        specifier: git+https://github.com/XartLab/KatanaUI.git#ff417466877595455cb85b708da3f4b7fa3a7545&path:packages/logos
-        version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/ff417466877595455cb85b708da3f4b7fa3a7545#path:packages/logos(react@19.3.1)
+        specifier: git+https://github.com/XartLab/KatanaUI.git#932a0ea6ed2235b98af1725fc545aad7670fc630&path:packages/logos
+        version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/932a0ea6ed2235b98af1725fc545aad7670fc630#path:packages/logos(react@19.3.1)
       '@katana-ui/react':
-        specifier: git+https://github.com/XartLab/KatanaUI.git#ff417466877595455cb85b708da3f4b7fa3a7545&path:packages/react
-        version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/ff417466877595455cb85b708da3f4b7fa3a7545#path:packages/react(@a2ui/react@0.17.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76))(@a2ui/web_core@0.19.1)(@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/ff417466877595455cb85b708da3f4b7fa3a7545#path:packages/dots(react@19.3.1))(@katana-ui/logos@https://codeload.github.com/XartLab/KatanaUI/tar.gz/ff417466877595455cb85b708da3f4b7fa3a7545#path:packages/logos(react@19.3.1))(@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/ff417466877595455cb85b708da3f4b7fa3a7545#path:packages/tokens)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(@types/three@0.188.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.188.0)(use-sync-external-store@1.7.0(react@19.3.1))(zod@3.25.76)
+        specifier: git+https://github.com/XartLab/KatanaUI.git#932a0ea6ed2235b98af1725fc545aad7670fc630&path:packages/react
+        version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/932a0ea6ed2235b98af1725fc545aad7670fc630#path:packages/react(@a2ui/react@0.17.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76))(@a2ui/web_core@0.19.1)(@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/932a0ea6ed2235b98af1725fc545aad7670fc630#path:packages/dots(react@19.3.1))(@katana-ui/logos@https://codeload.github.com/XartLab/KatanaUI/tar.gz/932a0ea6ed2235b98af1725fc545aad7670fc630#path:packages/logos(react@19.3.1))(@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/932a0ea6ed2235b98af1725fc545aad7670fc630#path:packages/tokens)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(@types/three@0.188.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.188.0)(use-sync-external-store@1.7.0(react@19.3.1))(zod@3.25.76)
       '@katana-ui/tokens':
-        specifier: git+https://github.com/XartLab/KatanaUI.git#ff417466877595455cb85b708da3f4b7fa3a7545&path:packages/tokens
-        version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/ff417466877595455cb85b708da3f4b7fa3a7545#path:packages/tokens
+        specifier: git+https://github.com/XartLab/KatanaUI.git#932a0ea6ed2235b98af1725fc545aad7670fc630&path:packages/tokens
+        version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/932a0ea6ed2235b98af1725fc545aad7670fc630#path:packages/tokens
       '@katana/widget-sdk':
         specifier: workspace:*
         version: link:packages/widget-sdk
@@ -1265,8 +1265,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/ff417466877595455cb85b708da3f4b7fa3a7545#path:packages/dots':
-    resolution: {gitHosted: true, integrity: sha512-eRe5rJi+3p9Gt8gkVL2Dihmz9azSNy2kHl3rkF7eGspPKJ5gISG2MrRH3OmJ3jGdsvHavOOnlhIxBFqNmUDbEw==, path: packages/dots, tarball: https://codeload.github.com/XartLab/KatanaUI/tar.gz/ff417466877595455cb85b708da3f4b7fa3a7545}
+  '@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/932a0ea6ed2235b98af1725fc545aad7670fc630#path:packages/dots':
+    resolution: {gitHosted: true, integrity: sha512-c9hf4Ukti3pyOED2yc+fvGhUG72g+9sm7pNYGqZU6PwxRFwxV7emfQNpgOeaT6y8B8WBAY5n16TDex21qEOQZA==, path: packages/dots, tarball: https://codeload.github.com/XartLab/KatanaUI/tar.gz/932a0ea6ed2235b98af1725fc545aad7670fc630}
     version: 0.9.0
     engines: {node: '>=22.13'}
     peerDependencies:
@@ -1275,8 +1275,8 @@ packages:
       react:
         optional: true
 
-  '@katana-ui/logos@https://codeload.github.com/XartLab/KatanaUI/tar.gz/ff417466877595455cb85b708da3f4b7fa3a7545#path:packages/logos':
-    resolution: {gitHosted: true, integrity: sha512-eRe5rJi+3p9Gt8gkVL2Dihmz9azSNy2kHl3rkF7eGspPKJ5gISG2MrRH3OmJ3jGdsvHavOOnlhIxBFqNmUDbEw==, path: packages/logos, tarball: https://codeload.github.com/XartLab/KatanaUI/tar.gz/ff417466877595455cb85b708da3f4b7fa3a7545}
+  '@katana-ui/logos@https://codeload.github.com/XartLab/KatanaUI/tar.gz/932a0ea6ed2235b98af1725fc545aad7670fc630#path:packages/logos':
+    resolution: {gitHosted: true, integrity: sha512-c9hf4Ukti3pyOED2yc+fvGhUG72g+9sm7pNYGqZU6PwxRFwxV7emfQNpgOeaT6y8B8WBAY5n16TDex21qEOQZA==, path: packages/logos, tarball: https://codeload.github.com/XartLab/KatanaUI/tar.gz/932a0ea6ed2235b98af1725fc545aad7670fc630}
     version: 0.9.0
     engines: {node: '>=22.13'}
     hasBin: true
@@ -1286,8 +1286,8 @@ packages:
       react:
         optional: true
 
-  '@katana-ui/react@https://codeload.github.com/XartLab/KatanaUI/tar.gz/ff417466877595455cb85b708da3f4b7fa3a7545#path:packages/react':
-    resolution: {gitHosted: true, integrity: sha512-eRe5rJi+3p9Gt8gkVL2Dihmz9azSNy2kHl3rkF7eGspPKJ5gISG2MrRH3OmJ3jGdsvHavOOnlhIxBFqNmUDbEw==, path: packages/react, tarball: https://codeload.github.com/XartLab/KatanaUI/tar.gz/ff417466877595455cb85b708da3f4b7fa3a7545}
+  '@katana-ui/react@https://codeload.github.com/XartLab/KatanaUI/tar.gz/932a0ea6ed2235b98af1725fc545aad7670fc630#path:packages/react':
+    resolution: {gitHosted: true, integrity: sha512-c9hf4Ukti3pyOED2yc+fvGhUG72g+9sm7pNYGqZU6PwxRFwxV7emfQNpgOeaT6y8B8WBAY5n16TDex21qEOQZA==, path: packages/react, tarball: https://codeload.github.com/XartLab/KatanaUI/tar.gz/932a0ea6ed2235b98af1725fc545aad7670fc630}
     version: 0.9.0
     engines: {node: '>=22.13'}
     peerDependencies:
@@ -1307,8 +1307,8 @@ packages:
       zod:
         optional: true
 
-  '@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/ff417466877595455cb85b708da3f4b7fa3a7545#path:packages/tokens':
-    resolution: {gitHosted: true, integrity: sha512-eRe5rJi+3p9Gt8gkVL2Dihmz9azSNy2kHl3rkF7eGspPKJ5gISG2MrRH3OmJ3jGdsvHavOOnlhIxBFqNmUDbEw==, path: packages/tokens, tarball: https://codeload.github.com/XartLab/KatanaUI/tar.gz/ff417466877595455cb85b708da3f4b7fa3a7545}
+  '@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/932a0ea6ed2235b98af1725fc545aad7670fc630#path:packages/tokens':
+    resolution: {gitHosted: true, integrity: sha512-c9hf4Ukti3pyOED2yc+fvGhUG72g+9sm7pNYGqZU6PwxRFwxV7emfQNpgOeaT6y8B8WBAY5n16TDex21qEOQZA==, path: packages/tokens, tarball: https://codeload.github.com/XartLab/KatanaUI/tar.gz/932a0ea6ed2235b98af1725fc545aad7670fc630}
     version: 0.9.0
     engines: {node: '>=22.13'}
 
@@ -8494,25 +8494,25 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/ff417466877595455cb85b708da3f4b7fa3a7545#path:packages/dots(react@19.3.1)':
+  '@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/932a0ea6ed2235b98af1725fc545aad7670fc630#path:packages/dots(react@19.3.1)':
     optionalDependencies:
       react: 19.3.1
 
-  '@katana-ui/logos@https://codeload.github.com/XartLab/KatanaUI/tar.gz/ff417466877595455cb85b708da3f4b7fa3a7545#path:packages/logos(react@19.3.1)':
+  '@katana-ui/logos@https://codeload.github.com/XartLab/KatanaUI/tar.gz/932a0ea6ed2235b98af1725fc545aad7670fc630#path:packages/logos(react@19.3.1)':
     dependencies:
       '@web3icons/core': 4.1.1
     optionalDependencies:
       react: 19.3.1
 
-  '@katana-ui/react@https://codeload.github.com/XartLab/KatanaUI/tar.gz/ff417466877595455cb85b708da3f4b7fa3a7545#path:packages/react(@a2ui/react@0.17.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76))(@a2ui/web_core@0.19.1)(@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/ff417466877595455cb85b708da3f4b7fa3a7545#path:packages/dots(react@19.3.1))(@katana-ui/logos@https://codeload.github.com/XartLab/KatanaUI/tar.gz/ff417466877595455cb85b708da3f4b7fa3a7545#path:packages/logos(react@19.3.1))(@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/ff417466877595455cb85b708da3f4b7fa3a7545#path:packages/tokens)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(@types/three@0.188.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.188.0)(use-sync-external-store@1.7.0(react@19.3.1))(zod@3.25.76)':
+  '@katana-ui/react@https://codeload.github.com/XartLab/KatanaUI/tar.gz/932a0ea6ed2235b98af1725fc545aad7670fc630#path:packages/react(@a2ui/react@0.17.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76))(@a2ui/web_core@0.19.1)(@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/932a0ea6ed2235b98af1725fc545aad7670fc630#path:packages/dots(react@19.3.1))(@katana-ui/logos@https://codeload.github.com/XartLab/KatanaUI/tar.gz/932a0ea6ed2235b98af1725fc545aad7670fc630#path:packages/logos(react@19.3.1))(@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/932a0ea6ed2235b98af1725fc545aad7670fc630#path:packages/tokens)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(@types/three@0.188.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.188.0)(use-sync-external-store@1.7.0(react@19.3.1))(zod@3.25.76)':
     dependencies:
       '@chenglou/pretext': 1.0.0
       '@dagrejs/dagre': 3.1.5
       '@gsap/react': 2.1.2(gsap@3.15.1)(react@19.3.1)
       '@internationalized/date': 3.12.4
-      '@katana-ui/dots': https://codeload.github.com/XartLab/KatanaUI/tar.gz/ff417466877595455cb85b708da3f4b7fa3a7545#path:packages/dots(react@19.3.1)
-      '@katana-ui/logos': https://codeload.github.com/XartLab/KatanaUI/tar.gz/ff417466877595455cb85b708da3f4b7fa3a7545#path:packages/logos(react@19.3.1)
-      '@katana-ui/tokens': https://codeload.github.com/XartLab/KatanaUI/tar.gz/ff417466877595455cb85b708da3f4b7fa3a7545#path:packages/tokens
+      '@katana-ui/dots': https://codeload.github.com/XartLab/KatanaUI/tar.gz/932a0ea6ed2235b98af1725fc545aad7670fc630#path:packages/dots(react@19.3.1)
+      '@katana-ui/logos': https://codeload.github.com/XartLab/KatanaUI/tar.gz/932a0ea6ed2235b98af1725fc545aad7670fc630#path:packages/logos(react@19.3.1)
+      '@katana-ui/tokens': https://codeload.github.com/XartLab/KatanaUI/tar.gz/932a0ea6ed2235b98af1725fc545aad7670fc630#path:packages/tokens
       '@lottiefiles/dotlottie-web': 0.83.2
       '@tanstack/react-table': 9.3.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-virtual': 3.15.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -8551,7 +8551,7 @@ snapshots:
       - use-sync-external-store
       - vue
 
-  '@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/ff417466877595455cb85b708da3f4b7fa3a7545#path:packages/tokens': {}
+  '@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/932a0ea6ed2235b98af1725fc545aad7670fc630#path:packages/tokens': {}
 
   '@koromix/koffi-android-arm64@3.6.0':
     optional: true

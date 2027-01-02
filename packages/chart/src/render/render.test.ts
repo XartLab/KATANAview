@@ -2018,3 +2018,38 @@ describe('Pine 表格、折线与线间填充渲染', () => {
     expect(r3.calls.some((call) => call.op === 'fill' && call.fill === '#ff980055')).toBe(false)
   })
 })
+
+describe('仅按价格的外部悬停线（跨面板悬停同步）', () => {
+  it('index 为 null 时只画主图水平引导线与右侧价格标，不画竖线与底部时间标', () => {
+    const view = frame()
+    const y = view.price.yOf(102)
+    const { ctx, calls } = recorder()
+    drawOverlay(ctx, view, { index: null, y })
+
+    const lineMoves = calls
+      .map((c, idx) => ({ c, next: calls[idx + 1] }))
+      .filter(({ c, next }) => c.op === 'moveTo' && next?.op === 'lineTo')
+    const hasHorizontal = lineMoves.some(
+      ({ c, next }) =>
+        Number(c.args[0]) === 0 &&
+        Number(next!.args[0]) === view.layout.paneWidth &&
+        Math.abs(Number(c.args[1]) - Number(next!.args[1])) < 0.01,
+    )
+    const hasVertical = lineMoves.some(
+      ({ c, next }) =>
+        Math.abs(Number(c.args[0]) - Number(next!.args[0])) < 0.01 &&
+        Number(c.args[1]) === 0 &&
+        Number(next!.args[1]) === view.layout.paneHeight,
+    )
+    expect(hasHorizontal).toBe(true)
+    expect(hasVertical).toBe(false)
+
+    const texts = calls.filter((c) => c.op === 'fillText')
+    const hasPriceLabel = texts.some(
+      (c) => String(c.args[0]).includes('102') && Number(c.args[1]) >= view.layout.paneWidth,
+    )
+    const hasTimeLabel = texts.some((c) => Number(c.args[2]) > view.layout.paneHeight)
+    expect(hasPriceLabel).toBe(true)
+    expect(hasTimeLabel).toBe(false)
+  })
+})

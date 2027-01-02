@@ -60,6 +60,7 @@ import { centerAllDoms, domMenu, domViews, type DomCommands } from './dom-views'
 import { tradingDayClockOf, type TradingDayClock } from '@katanaview/market/rules'
 import { queueTracks } from './dom-layout'
 import { ladderWindow, useLadderRange } from '../kit/market/use-ladder-range'
+import { useHoverPriceChannel } from '../kit/use-hover-price'
 export function DomBody({ ctx }: { ctx: PanelContext }) {
   // 行高、列宽跟全局文字大小走：改了要重渲染。
   useThemeRevision()
@@ -141,11 +142,22 @@ function DomLadder({
   // 点价下单（#1700）：Worker 回报的动作带 seq，状态整个重发时按它去重
   const lastAct = useRef(0)
   const lastAlarm = useRef(0)
+  const lastHoverPrice = useRef<number | null>(null)
+  const linkedHoverPrice = useRef<number | null>(null)
+  const publishHover = useHoverPriceChannel(ctx, symbol, (nextPrice) => {
+    linkedHoverPrice.current = nextPrice
+    paintHandle.current?.input({ type: 'hoverPrice', price: nextPrice })
+  })
   const axisLink = useLadderRange(ctx)
   const onStatus = (next: DomStatus) => {
     if (next.centerPrice !== undefined) axisLink.center(next.centerPrice)
     if (next.alarm && next.alarm !== lastAlarm.current && settings.bigLot && settings.bigLotSound) playBigLot()
     lastAlarm.current = next.alarm ?? 0
+    const nextHoverPrice = next.hover?.price ?? null
+    if (nextHoverPrice !== lastHoverPrice.current) {
+      lastHoverPrice.current = nextHoverPrice
+      publishHover(nextHoverPrice)
+    }
     setStatus(next)
     if (next.act && next.act.seq !== lastAct.current) {
       lastAct.current = next.act.seq
@@ -514,6 +526,9 @@ function DomLadder({
                   lastAct.current = 0
                   paintHandle.current = handle
                   if (handle) {
+                    if (linkedHoverPrice.current !== null) {
+                      handle.input({ type: 'hoverPrice', price: linkedHoverPrice.current })
+                    }
                     const send = (name: string) => handle.input({ type: 'command', name })
                     commands.current = {
                       center: () => send(DOM_CENTER),

@@ -114,3 +114,16 @@ describe('跨窗口：outbound 与 deliver', () => {
     expect(outbound).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('跨面板悬停价（hoverPrice）', () => {
+  it('发给同组所有类型的面板且不受时间/十字线工作区开关阻挡，不回声', () => {
+    const peers = vi.fn((_from: string, _flag: SyncFlag | null, _across: boolean) => ['book', 'ticket', 'chart'])
+    const bus = createLinkBus(peers)
+    const got: Record<string, LinkMessage[]> = { chart: [], book: [], ticket: [] }
+    for (const id of Object.keys(got)) bus.subscribe(id, (m) => got[id].push(m))
+    const msg: LinkMessage = { type: 'hoverPrice', at: { symbol: 'SIM1USDT.P', price: 100.5 } }
+    bus.publish('chart', msg)
+    expect(peers).toHaveBeenCalledWith('chart', null, true)
+    expect(got).toEqual({ chart: [], book: [msg], ticket: [msg] })
+  })
+})

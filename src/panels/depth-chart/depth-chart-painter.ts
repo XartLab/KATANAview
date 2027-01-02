@@ -36,6 +36,8 @@ export type DepthChartStatus = {
   mid: number | null
   bands: BandDepth[] | null
   hover: DepthHover | null
+  /** 当前悬停读数是否来自同组别的面板（避免回声再发回去）。 */
+  hoverExternal?: boolean
   /** 精简视图才传两边的原始挂单量。KatanaUI 的 DepthChart 自己合档、累计（0.8.0，2026-12-22 核对）。 */
   levels?: { bids: Level[]; asks: Level[] }
 }
@@ -46,6 +48,7 @@ export function createDepthChartPainter(env: PainterEnv, initial: unknown, initi
   let book = new OrderBook()
   let curve: DepthCurve | null = null
   let hover: number | null = null
+  let linkedHover: number | null = null
   let dirty = false
   let status: DepthChartStatus = { type: 'status', state: 'waiting', mid: null, bands: null, hover: null }
 
@@ -63,7 +66,8 @@ export function createDepthChartPainter(env: PainterEnv, initial: unknown, initi
       mid,
       bands: view.compact ? null : bandDepths(sorted),
       ...(view.compact && curve ? { levels: { bids: levels(sorted.bids), asks: levels(sorted.asks) } } : {}),
-      hover: curve && hover !== null ? hoverAt(sorted, curve.mid, hover) : null,
+      hover: curve && (hover ?? linkedHover) !== null ? hoverAt(sorted, curve.mid, (hover ?? linkedHover)!) : null,
+      hoverExternal: hover === null && linkedHover !== null,
     }
     if (JSON.stringify(next) !== JSON.stringify(status)) {
       status = next
@@ -110,6 +114,12 @@ export function createDepthChartPainter(env: PainterEnv, initial: unknown, initi
       size = next
     },
     input(input: PaintInput) {
+      if (input.type === 'hoverPrice') {
+        if (input.price === linkedHover) return
+        linkedHover = input.price
+        if (!view.compact) refresh()
+        return
+      }
       if (view.compact || input.type !== 'pointer') return
       const next = input.phase === 'leave' || !curve ? null : priceAtX(curve, size.width, input.x)
       if (next === hover) return
@@ -126,7 +136,7 @@ export function createDepthChartPainter(env: PainterEnv, initial: unknown, initi
         palette: view.palette,
         font: view.font,
         decimals: view.decimals,
-        hover: curve ? hover : null,
+        hover: curve ? (hover ?? linkedHover) : null,
       })
     },
     dispose() {

@@ -653,6 +653,11 @@
   justify-content: space-between;
   gap: var(--space-1);
 }
+.kc-ot-hovered {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
 .kc-ot-picks {
   display: flex;
   flex-wrap: wrap;

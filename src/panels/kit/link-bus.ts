@@ -15,6 +15,8 @@ import type { SyncFlag } from './types'
  */
 export type LinkMessage =
   | { type: 'crosshair'; at: { time: number; symbol: string | null; price: number | null } | null }
+  /** 跨面板鼠标悬停价同步：同一联动组、同一品种的图表、订单簿、深度曲线与下单面板共享当前悬停价；at 为 null 表示离开。 */
+  | { type: 'hoverPrice'; source?: string; at: { symbol: string; price: number } | null }
   /** 回测曲线只对准生成报告的图表，不经过同组广播。time 是该根开盘时间，null 表示移出。 */
   | { type: 'reportTime'; workspaceId: string; reportId: string; symbol: string; time: number | null }
   | { type: 'range'; from: number; to: number }
@@ -86,6 +88,7 @@ export type OrderEditLook = {
  */
 export const LINK_FLAG: Record<LinkMessage['type'], SyncFlag | null> = {
   crosshair: 'crosshair',
+  hoverPrice: null,
   reportTime: null,
   range: 'time',
   priceRangeEnd: null,
@@ -105,6 +108,7 @@ export const LINK_FLAG: Record<LinkMessage['type'], SyncFlag | null> = {
 /** 发给同组所有面板、不只同类的（下单面板与图表之间的草稿与改单，图表与运行中心时间带的十字线）；其余只发给同组同类的面板。 */
 export const ACROSS_KINDS: ReadonlySet<LinkMessage['type']> = new Set([
   'crosshair',
+  'hoverPrice',
   'priceRangeEnd',
   'priceRangeAsk',
   'priceRange',

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartApi } from '@katanaview/chart'
-import { useEffect, useEffectEvent, useLayoutEffect } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react'
 import { isCompareMember } from '../kit/compare-link'
 import { usePanelHost } from '../kit/host'
+import { useHoverPriceChannel } from '../kit/use-hover-price'
 import type { ChartFeatureEnv } from './feature-env'
 import { barContaining, latestWindow, rangeToTimes, timesToRange } from './group-sync'
 import { crosshairOptions } from './shared'
@@ -43,6 +44,8 @@ export function useGroupSync({ api: chart, ctx, symbol: chartSymbol, replay }: C
   // 光标设成圆点、箭头的图不画十字线，也就不发不收（ATAS：只在开了十字线的图之间同步）。
   const normalCursor = crosshairOptions(ctx.settings).mode === 'normal'
   const crosshairOn = linked && ctx.sync.crosshair && normalCursor
+  const hoverPriceOn = ctx.instance.group !== null && normalCursor && chartSymbol !== null
+  const hoverOwned = useRef(false)
   // 分时模式的图（K16）不收发可见范围：它的横轴由看几天、看哪一天摆定（use-intraday-window.ts），收了别的图的范围会被拨走，
   // 发出去会把同组的日线图摆成只剩几根。同组的几张分时靠交易日（tradeDate）对齐到同一天，不靠范围。
   const timeOn = linked && ctx.sync.time && !isIntradayMode(ctx.settings)
@@ -79,6 +82,7 @@ export function useGroupSync({ api: chart, ctx, symbol: chartSymbol, replay }: C
         return
       }
       // 同品种连价格横线一起画，不同品种只画竖线；时间落到包含那一刻的柱。
+      hoverOwned.current = false
       const samePrice = at.symbol !== null && at.symbol === symbol()
       chart.setCrosshair({ time: bars[index].time, price: samePrice ? at.price : null })
     })
@@ -101,6 +105,7 @@ export function useGroupSync({ api: chart, ctx, symbol: chartSymbol, replay }: C
       if (message.type !== 'reportTime' || message.workspaceId !== workspaceId || message.symbol !== chartSymbol) return
       if (message.time === null && message.reportId !== owner) return
       owner = message.time === null ? null : message.reportId
+      if (message.time !== null) hoverOwned.current = false
       chart.setCrosshair(message.time === null ? null : { time: message.time, price: null })
     })
     // 换品种或进入回放时立即清掉旧时间。layout 的清理早于 LiveChart 销毁引擎。
@@ -110,11 +115,36 @@ export function useGroupSync({ api: chart, ctx, symbol: chartSymbol, replay }: C
     }
   }, [chart, host, id, workspaceId, chartSymbol, normalCursor, replay, crosshairOn])
 
+  const publishHoverPrice = useHoverPriceChannel(ctx, hoverPriceOn ? chartSymbol : null, (price) => {
+    if (!chart || !hoverPriceOn) return
+    if (price !== null) {
+      hoverOwned.current = true
+      chart.setCrosshair({ time: null, price })
+    } else if (hoverOwned.current) {
+      hoverOwned.current = false
+      chart.setCrosshair(null)
+    }
+  })
+
+  useEffect(() => {
+    if (!chart || !hoverPriceOn) return
+    return chart.subscribeCrosshair((event) => {
+      if (event.external) return
+      publishHoverPrice(event.pane === 'main' ? event.price : null)
+    })
+  }, [chart, hoverPriceOn, publishHoverPrice])
+
   // 不同步了（关了开关、出了联动组、改成圆点或箭头光标）：收起别人摆在这张图上的十字线。
   // 普通 effect 的清理可能晚于 LiveChart 销毁引擎，因此在同步状态改变后处理。
   useEffect(() => {
-    if (chart && !crosshairOn) chart.setCrosshair(null)
+    if (chart && !crosshairOn && !hoverOwned.current) chart.setCrosshair(null)
   }, [chart, crosshairOn])
+  useEffect(() => {
+    if (chart && !hoverPriceOn && hoverOwned.current) {
+      hoverOwned.current = false
+      chart.setCrosshair(null)
+    }
+  }, [chart, hoverPriceOn])
 
   useEffect(() => {
     if (!chart || !timeOn) return

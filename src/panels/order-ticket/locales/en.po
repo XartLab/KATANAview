@@ -862,6 +862,11 @@ msgstr "Local paper trading is unavailable for this instrument. You can still vi
 msgid "总占用"
 msgstr "Total cost"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
+#: src/panels/order-ticket/TicketFundsAndPriceSection.tsx
+msgid "悬停"
+msgstr "On hover"
+
 #: src/panels/order-ticket/SliceFields.tsx
 msgid "成交偏好"
 msgstr ""

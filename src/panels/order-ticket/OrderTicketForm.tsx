@@ -32,6 +32,7 @@ import { SliceFields } from './SliceFields'
 import { methodNames, missingSliceField, oversizeSlice, slicePreview } from './slice-method'
 import { Segmented } from '../../ui/Segmented'
 import { usePanelHost } from '../kit/host'
+import { useHoverPrice } from '../kit/use-hover-price'
 import { ConfirmOrder } from '../kit/order/ConfirmOrder'
 import { needsConfirm } from '../kit/order/confirm-rule'
 import { heldBooks } from '../kit/order/held-books'
@@ -156,6 +157,7 @@ export function OrderTicketForm({
 }: OrderTicketFormProps) {
   const { t } = useLingui()
   const host = usePanelHost()
+  const { linkedPrice, publish: publishHover } = useHoverPrice(ctx, instrument)
   const specs = useLedgerRead(readSpecs)
   const places = useInstrumentPlaces()
   const active = useRef(false)
@@ -736,6 +738,8 @@ export function OrderTicketForm({
                 bboSellPlaceholder={`${sideName('sell')} ${filled(sell.price)}`}
                 stepOf={stepOf}
                 readout={readout}
+                linkedPriceText={linkedPrice !== null ? formatPrice(String(linkedPrice), pricePlaces) : null}
+                onHoverPrice={publishHover}
                 onPrice={setPrice}
                 onFlip={flip}
                 onPick={pick}

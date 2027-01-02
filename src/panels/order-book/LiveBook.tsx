@@ -9,7 +9,7 @@ import { useLingui } from '@lingui/react/macro'
 import { pricePrecision } from '@katanaview/market/rules'
 import { parseDec } from '@katanaview/ledger'
 import { Eraser, ChevronsUp, ChevronsDown } from 'lucide-react'
-import { useContext, useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useContext, useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react'
 import { BookControls } from './BookControls'
 import { BookTicker } from './BookTicker'
 import { bookCenters } from './book-commands'
@@ -23,6 +23,7 @@ import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { BookTrade } from './BookTrade'
 import { BookSide } from './BookSide'
+import { useHoverPrice } from '../kit/use-hover-price'
 import { useBook, type Source } from './use-book'
 
 import { ladderWindow, useLadderRange } from '../kit/market/use-ladder-range'
@@ -114,6 +115,34 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
       notes.set(Math.round(Number(key) / (step * tick)), value.trim())
   }
   const symbol = resolved.symbol
+  const { linkedPrice, publish: publishHover } = useHoverPrice(ctx, symbol)
+  const hoveringBook = useRef(false)
+  const handleRowHover = useCallback(
+    (price: number | null) => {
+      hoveringBook.current = price !== null
+      publishHover(price)
+    },
+    [publishHover],
+  )
+  const clearRowHover = useCallback(() => {
+    if (!hoveringBook.current) return
+    hoveringBook.current = false
+    publishHover(null)
+  }, [publishHover])
+  useEffect(() => {
+    const onWindowPointerMove = (e: PointerEvent) => {
+      if (!hoveringBook.current) return
+      const box = viewport.current
+      if (!box || (e.target instanceof Node && !box.contains(e.target))) {
+        clearRowHover()
+      }
+    }
+    window.addEventListener('pointermove', onWindowPointerMove, { capture: true, passive: true })
+    return () => {
+      window.removeEventListener('pointermove', onWindowPointerMove, { capture: true })
+      hoveringBook.current = false
+    }
+  }, [clearRowHover])
   const aggregate = useContext(BookVenues)
   const enabled = s.view === 'book' && !aggregate && s.click === 'trade'
   const trading = usePanelTrading(ctx, symbol, instrument, quote?.last ?? null)
@@ -269,7 +298,21 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
       ))}
     </div>
   )
-  const common = { format, marked, pick }
+  const linkedMatch = (() => {
+    if (!frame || linkedPrice === null) return null
+    const maxGap = step * tick * 1.0001
+    let best: { side: 'ask' | 'bid'; index: number; gap: number } | null = null
+    for (const row of frame.asks) {
+      const gap = Math.abs(row.price - linkedPrice)
+      if (gap <= maxGap && (!best || gap < best.gap)) best = { side: 'ask', index: row.index, gap }
+    }
+    for (const row of frame.bids) {
+      const gap = Math.abs(row.price - linkedPrice)
+      if (gap <= maxGap && (!best || gap < best.gap)) best = { side: 'bid', index: row.index, gap }
+    }
+    return best
+  })()
+  const common = { format, marked, pick, onHover: handleRowHover }
   return (
     <div
       ref={root}
@@ -325,19 +368,48 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
                 {s.layout === 'split' && s.mode === 'both' && header}
               </div>
             )}
-            <div className="kc-ob-viewport" ref={viewport} data-fixed={(vertical && !!s.fixedCenter) || undefined}>
+            <div
+              className="kc-ob-viewport"
+              ref={viewport}
+              data-fixed={(vertical && !!s.fixedCenter) || undefined}
+              onPointerLeave={clearRowHover}
+            >
               {vertical ? (
                 <>
-                  <BookSide {...common} frame={frame} side="ask" />
+                  <BookSide
+                    {...common}
+                    frame={frame}
+                    side="ask"
+                    linkedIndex={linkedMatch?.side === 'ask' ? linkedMatch.index : null}
+                  />
                   {mid}
-                  <BookSide {...common} frame={frame} side="bid" />
+                  <BookSide
+                    {...common}
+                    frame={frame}
+                    side="bid"
+                    linkedIndex={linkedMatch?.side === 'bid' ? linkedMatch.index : null}
+                  />
                 </>
               ) : (
                 <>
                   {mid}
                   <div className="kc-ob-split">
-                    {s.mode !== 'asks' && <BookSide {...common} frame={frame} side="bid" />}
-                    {s.mode !== 'bids' && <BookSide {...common} frame={frame} side="ask" />}
+                    {s.mode !== 'asks' && (
+                      <BookSide
+                        {...common}
+                        frame={frame}
+                        side="bid"
+                        linkedIndex={linkedMatch?.side === 'bid' ? linkedMatch.index : null}
+                      />
+                    )}
+                    {s.mode !== 'bids' && (
+                      <BookSide
+                        {...common}
+                        frame={frame}
+                        side="ask"
+                        linkedIndex={linkedMatch?.side === 'ask' ? linkedMatch.index : null}
+                      />
+                    )}
                   </div>
                 </>
               )}
