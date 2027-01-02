@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { BatchProgress } from '@katana-ui/react'
 import { DataGrid } from '@katana-ui/react/blocks'
 import { ParamSurfaceHeatmap } from '@katana-ui/react/quant'
 import { MIN_SAMPLE_HELD_DAYS, MIN_SAMPLE_TRADES } from '@katanaview/market/backtest-stats'
@@ -6,7 +7,6 @@ import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
-import { BatchProgress } from '../../ui/BatchProgress'
 import { Button } from '../../ui/Button'
 import { ListTable, type ListColumn } from '../kit/table/ListTable'
 import { percent, ratio, signed } from '../kit/number-text'
@@ -180,8 +180,10 @@ function Progress({ job, done, onCancel }: { job: OptimizeJob; done: number; onC
       total={job.total}
       tone={job.state === 'done' ? 'ok' : running ? 'neutral' : 'warn'}
       progressLabel={t`参数优化进度`}
-      actions={running && <Button size="sm" onClick={onCancel}>{t`取消`}</Button>}
-      summary={summary}
+      slots={{
+        actions: running && <Button size="sm" onClick={onCancel}>{t`取消`}</Button>,
+        summary,
+      }}
     />
   )
 }

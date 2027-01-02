@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { BatchProgress } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import '../../styles/data-health.css'
@@ -13,7 +14,6 @@ import {
 import { dataStatusClient } from '../../connections/sources/data-status'
 import { formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
-import { BatchProgress } from '../../ui/BatchProgress'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { Select } from '../../ui/Select'
@@ -318,9 +318,9 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
                                 : 'danger'
                         }
                         progressLabel={t`批量重取的进度`}
-                        summary={t`修好 ${tally.fixed} · 源数据没变 ${tally.still} · 没取到 ${tally.missed} · 没取 ${tally.refused}`}
-                        actions={
-                          batchRunning ? (
+                        slots={{
+                          summary: t`修好 ${tally.fixed} · 源数据没变 ${tally.still} · 没取到 ${tally.missed} · 没取 ${tally.refused}`,
+                          actions: batchRunning ? (
                             <Button size="sm" onClick={() => (stop.current = true)}>
                               {t`停下`}
                             </Button>
@@ -328,8 +328,8 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
                             <Button size="sm" onClick={() => setBatch(null)}>
                               {t`收起`}
                             </Button>
-                          )
-                        }
+                          ),
+                        }}
                       />
                       <ol className="kc-health-log" aria-label={t`逐项结果`}>
                         {batch.map((item) => (
