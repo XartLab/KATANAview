@@ -3,6 +3,7 @@
 
 pub mod broker;
 pub mod cpu;
+pub mod cuda;
 pub mod ir;
 pub mod lower;
 pub mod ta;

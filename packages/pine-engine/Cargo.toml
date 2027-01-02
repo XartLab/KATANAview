@@ -6,13 +6,22 @@ edition = "2024"
 rust-version = "1.95"
 license = "AGPL-3.0-only"
 publish = false
-description = "Pine Script v6 扁平中间表示与多线程原生 Rust 回测执行器（阶段 A，见 #3957）"
+description = "Pine Script v6 扁平中间表示、多线程原生 Rust 执行器与运行时 CUDA 核函数代码生成（阶段 A/B，见 #3957）"
 
 [lib]
 crate-type = ["rlib"]
 path = "src/lib.rs"
 
+[[bin]]
+name = "pine-bench"
+path = "src/bin/pine_bench.rs"
+
+[features]
+default = []
+cuda = ["dep:cudarc"]
+
 [dependencies]
+cudarc = { version = "=0.19.10", default-features = false, features = ["std", "driver", "nvrtc", "dynamic-loading", "cuda-13040"], optional = true }
 katana-pine-wasm = { path = "../pine-wasm" }
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"
