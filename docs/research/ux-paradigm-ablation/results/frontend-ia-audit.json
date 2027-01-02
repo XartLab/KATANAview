@@ -1,0 +1,458 @@
+{
+  "epistemic_tag": "[真实源码静态实测]",
+  "repo_snapshot": {
+    "branch": "research/ux-paradigm-ablation-0102",
+    "commit_sha": "37753e7544ccc0e3691d8c579684fa2e76d0c286"
+  },
+  "panel_directory_counts": {
+    "total_subdirs_in_src_panels": 50,
+    "shared_kit_subdirs": 1,
+    "feature_panel_dirs_excl_kit": 49,
+    "pack_imported_panel_dirs": 48,
+    "denominator_note": "Primary guidance rate uses 49 feature panel directories (excluding shared infrastructure `kit/`); denominator=50 (all subdirs) is also reported for strict pre-registration alignment."
+  },
+  "catalog_audit": {
+    "catalog_lines": 1564,
+    "constructor_counts": {
+      "atas": 13,
+      "atasHelp": 2,
+      "om": 12,
+      "ours": 26,
+      "tool": 6,
+      "cnTool": 109,
+      "group": 11,
+      "single": 3,
+      "separator": 4
+    },
+    "total_catalog_leaf_entries": 168,
+    "panel_kind_entries": 53,
+    "analysis_tool_shortcut_entries": 115,
+    "unique_panel_kinds": 53,
+    "catalog_groups": 11,
+    "singleton_panel_count": 3,
+    "hick_hyman_bits_all_leaf_entries": 7.401,
+    "hick_hyman_bits_panel_kinds_only": 5.755
+  },
+  "overlapping_mental_model_families": {
+    "strict_family_count": 5,
+    "strict_duplicate_dir_count": 16,
+    "strict_duplicate_dirs": [
+      "all-prices",
+      "analysis",
+      "backtest",
+      "bid-ask-tape",
+      "book-delta",
+      "cn-watch-rules",
+      "depth-chart",
+      "dom",
+      "loss-limits",
+      "order-book",
+      "risk-board",
+      "run-center",
+      "screener",
+      "script-screener",
+      "tape",
+      "ticker-tape"
+    ],
+    "families": {
+      "orderbook_depth_dom": {
+        "label": "Orderbook / Depth / DOM",
+        "present_strict_duplicate_dirs": [
+          "dom",
+          "order-book",
+          "depth-chart",
+          "book-delta"
+        ],
+        "present_adjacent_dirs": [
+          "heatmap",
+          "liquidity-stats"
+        ],
+        "strict_duplicate_count": 4,
+        "rationale": "Four separate panels expose overlapping L2 orderbook/DOM/depth views instead of one unified multi-view depth container."
+      },
+      "tape_prints_ticks": {
+        "label": "Trade Tape / Bid-Ask Prints / Price Ladder",
+        "present_strict_duplicate_dirs": [
+          "tape",
+          "bid-ask-tape",
+          "all-prices",
+          "ticker-tape"
+        ],
+        "present_adjacent_dirs": [
+          "limit-up-orders"
+        ],
+        "strict_duplicate_count": 4,
+        "rationale": "Four overlapping trade-print stream panels duplicate real-time tape reading with separate filters."
+      },
+      "backtest_run_analysis": {
+        "label": "Backtest / Run Center / Analysis",
+        "present_strict_duplicate_dirs": [
+          "backtest",
+          "run-center",
+          "analysis"
+        ],
+        "present_adjacent_dirs": [
+          "replay-trading"
+        ],
+        "strict_duplicate_count": 3,
+        "rationale": "Backtest execution, run history, and evaluation analysis are split across three separate panels."
+      },
+      "screener_watch_rules": {
+        "label": "Screener / Script Screener / Watch Rules",
+        "present_strict_duplicate_dirs": [
+          "screener",
+          "script-screener",
+          "cn-watch-rules"
+        ],
+        "present_adjacent_dirs": [
+          "market-stats",
+          "multi-minute"
+        ],
+        "strict_duplicate_count": 3,
+        "rationale": "Three separate scanning/screening surfaces fragment symbol discovery."
+      },
+      "risk_and_loss_limits": {
+        "label": "Risk Board / Loss Limits",
+        "present_strict_duplicate_dirs": [
+          "risk-board",
+          "loss-limits"
+        ],
+        "present_adjacent_dirs": [
+          "alerts",
+          "data-status",
+          "inbox"
+        ],
+        "strict_duplicate_count": 2,
+        "rationale": "Account risk overview and daily loss-limit guardrails sit in separate panels."
+      }
+    },
+    "fragmented_complementary_ledger_subviews": {
+      "complementary_ledger_dirs": [
+        "orders",
+        "positions",
+        "accounts",
+        "journal",
+        "today"
+      ],
+      "shared_helper_dir": "ledger-tables",
+      "note": "Distinct execution-ledger entities (not strict functional duplicates, though fragmented across 5 standalone panels rather than one tabbed Execution Ledger hub); `ledger-tables/` is a shared component/hook library consumed by DOM/Heatmap/Ledger views."
+    }
+  },
+  "guidance_coverage": {
+    "feature_panel_count": 49,
+    "actionable_guidance_count": 24,
+    "passive_state_only_count": 21,
+    "no_explicit_empty_or_error_guard_count": 4,
+    "lacking_actionable_guidance_count": 25,
+    "lacking_actionable_guidance_pct_of_49": 51.02,
+    "lacking_actionable_guidance_pct_of_50": 50.0,
+    "uses_panel_state_count": 43,
+    "uses_panel_state_with_actions_prop_count": 24,
+    "uses_freshness_indicator_count": 1,
+    "uses_connect_suggestion_count": 3,
+    "uses_link_bus_direct_count": 4,
+    "uses_kit_throttling_count": 2,
+    "uses_perceptual_deadband_200ms_count": 0
+  },
+  "property_grid_and_micro_guidance": {
+    "total_declared_field_specs_in_panels": 500,
+    "total_field_hints": 20,
+    "total_field_tips": 207,
+    "hint_coverage_pct": 4.0,
+    "tip_coverage_pct": 41.4,
+    "top_panels_by_field_count": [
+      {
+        "dir": "chart",
+        "fields": 194,
+        "hints": 14,
+        "tips": 118
+      },
+      {
+        "dir": "order-book",
+        "fields": 49,
+        "hints": 1,
+        "tips": 0
+      },
+      {
+        "dir": "dom",
+        "fields": 42,
+        "hints": 0,
+        "tips": 13
+      },
+      {
+        "dir": "heatmap",
+        "fields": 25,
+        "hints": 0,
+        "tips": 17
+      },
+      {
+        "dir": "journal",
+        "fields": 24,
+        "hints": 0,
+        "tips": 1
+      },
+      {
+        "dir": "tape",
+        "fields": 22,
+        "hints": 0,
+        "tips": 19
+      },
+      {
+        "dir": "watchlist",
+        "fields": 20,
+        "hints": 1,
+        "tips": 7
+      },
+      {
+        "dir": "analysis",
+        "fields": 12,
+        "hints": 0,
+        "tips": 2
+      },
+      {
+        "dir": "replay-trading",
+        "fields": 10,
+        "hints": 0,
+        "tips": 6
+      },
+      {
+        "dir": "script-screener",
+        "fields": 10,
+        "hints": 0,
+        "tips": 0
+      },
+      {
+        "dir": "accounts",
+        "fields": 9,
+        "hints": 0,
+        "tips": 0
+      },
+      {
+        "dir": "order-ticket",
+        "fields": 8,
+        "hints": 0,
+        "tips": 1
+      }
+    ]
+  },
+  "high_frequency_panels_audit": {
+    "all-prices": {
+      "uses_kit_throttling": false,
+      "uses_perceptual_deadband_200ms": false,
+      "uses_link_bus": false,
+      "uses_freshness": false,
+      "guidance_class": "actionable_guidance",
+      "field_spec_count": 6,
+      "total_loc": 1303
+    },
+    "bid-ask-tape": {
+      "uses_kit_throttling": false,
+      "uses_perceptual_deadband_200ms": false,
+      "uses_link_bus": false,
+      "uses_freshness": false,
+      "guidance_class": "passive_state_only",
+      "field_spec_count": 5,
+      "total_loc": 758
+    },
+    "book-delta": {
+      "uses_kit_throttling": false,
+      "uses_perceptual_deadband_200ms": false,
+      "uses_link_bus": false,
+      "uses_freshness": false,
+      "guidance_class": "actionable_guidance",
+      "field_spec_count": 6,
+      "total_loc": 1501
+    },
+    "chart": {
+      "uses_kit_throttling": true,
+      "uses_perceptual_deadband_200ms": false,
+      "uses_link_bus": true,
+      "uses_freshness": false,
+      "guidance_class": "actionable_guidance",
+      "field_spec_count": 194,
+      "total_loc": 40153
+    },
+    "depth-chart": {
+      "uses_kit_throttling": false,
+      "uses_perceptual_deadband_200ms": false,
+      "uses_link_bus": false,
+      "uses_freshness": false,
+      "guidance_class": "actionable_guidance",
+      "field_spec_count": 1,
+      "total_loc": 654
+    },
+    "dom": {
+      "uses_kit_throttling": false,
+      "uses_perceptual_deadband_200ms": false,
+      "uses_link_bus": false,
+      "uses_freshness": false,
+      "guidance_class": "actionable_guidance",
+      "field_spec_count": 42,
+      "total_loc": 3738
+    },
+    "heatmap": {
+      "uses_kit_throttling": false,
+      "uses_perceptual_deadband_200ms": false,
+      "uses_link_bus": false,
+      "uses_freshness": false,
+      "guidance_class": "passive_state_only",
+      "field_spec_count": 25,
+      "total_loc": 4844
+    },
+    "order-book": {
+      "uses_kit_throttling": false,
+      "uses_perceptual_deadband_200ms": false,
+      "uses_link_bus": false,
+      "uses_freshness": false,
+      "guidance_class": "actionable_guidance",
+      "field_spec_count": 49,
+      "total_loc": 2363
+    },
+    "tape": {
+      "uses_kit_throttling": true,
+      "uses_perceptual_deadband_200ms": false,
+      "uses_link_bus": false,
+      "uses_freshness": false,
+      "guidance_class": "passive_state_only",
+      "field_spec_count": 22,
+      "total_loc": 1414
+    }
+  },
+  "order_entry_audit": {
+    "active_submission_files": [
+      {
+        "path_group": "panel_trading_hook",
+        "file": "src/panels/ledger-tables/use-panel-trading.ts",
+        "loc": 293,
+        "has_submit_call": true,
+        "confirmation_mechanisms": [
+          "TradeConfirm",
+          "confirm-rule",
+          "needsConfirm"
+        ]
+      },
+      {
+        "path_group": "panel_trading_hook",
+        "file": "src/panels/ledger-tables/QuickTrade.tsx",
+        "loc": 137,
+        "has_submit_call": false,
+        "confirmation_mechanisms": [
+          "ConfirmOrder"
+        ]
+      },
+      {
+        "path_group": "order_ticket_panel",
+        "file": "src/panels/order-ticket/OrderTicketForm.tsx",
+        "loc": 936,
+        "has_submit_call": true,
+        "confirmation_mechanisms": [
+          "ConfirmOrder",
+          "confirm-rule",
+          "needsConfirm"
+        ]
+      },
+      {
+        "path_group": "order_ticket_panel",
+        "file": "src/panels/order-ticket/PaperOrderTicket.tsx",
+        "loc": 711,
+        "has_submit_call": true,
+        "confirmation_mechanisms": [
+          "ConfirmOrder",
+          "confirm-rule",
+          "needsConfirm"
+        ]
+      },
+      {
+        "path_group": "shell_replay_dialog",
+        "file": "src/shell/ReplayOrderDialog.tsx",
+        "loc": 119,
+        "has_submit_call": false,
+        "confirmation_mechanisms": [
+          "ReplayOrderDialog(dedicated)"
+        ]
+      }
+    ],
+    "distinct_order_entry_paths": {
+      "panel_trading_hook": {
+        "files": [
+          "src/panels/ledger-tables/use-panel-trading.ts",
+          "src/panels/ledger-tables/QuickTrade.tsx"
+        ],
+        "mechanisms": [
+          "ConfirmOrder",
+          "TradeConfirm",
+          "confirm-rule",
+          "needsConfirm"
+        ]
+      },
+      "order_ticket_panel": {
+        "files": [
+          "src/panels/order-ticket/OrderTicketForm.tsx",
+          "src/panels/order-ticket/PaperOrderTicket.tsx"
+        ],
+        "mechanisms": [
+          "ConfirmOrder",
+          "confirm-rule",
+          "needsConfirm"
+        ]
+      },
+      "shell_replay_dialog": {
+        "files": [
+          "src/shell/ReplayOrderDialog.tsx"
+        ],
+        "mechanisms": [
+          "ReplayOrderDialog(dedicated)"
+        ]
+      }
+    },
+    "distinct_order_entry_path_count": 3,
+    "unique_confirmation_signatures": [
+      [
+        "ConfirmOrder",
+        "TradeConfirm",
+        "confirm-rule",
+        "needsConfirm"
+      ],
+      [
+        "ConfirmOrder",
+        "confirm-rule",
+        "needsConfirm"
+      ],
+      [
+        "ReplayOrderDialog(dedicated)"
+      ]
+    ],
+    "unique_confirmation_signature_count": 3
+  },
+  "alerts_audit": {
+    "sound_clip_count": 70,
+    "has_session_false_alarm_budget": false,
+    "has_likelihood_4stage_or_avi": false,
+    "has_cooldown_or_debounce": true
+  },
+  "hypothesis_H1_evaluation": {
+    "criterion_a_strict_families_ge_4": {
+      "value": 5,
+      "threshold": 4,
+      "pass": true
+    },
+    "criterion_a_strict_dup_dirs_ge_12": {
+      "value": 16,
+      "threshold": 12,
+      "pass": true
+    },
+    "criterion_b_lacking_guidance_pct_ge_30": {
+      "value_49": 51.02,
+      "value_50": 50.0,
+      "threshold": 30.0,
+      "pass": true
+    },
+    "criterion_c_distinct_order_paths_ge_3": {
+      "active_paths": 3,
+      "unique_confirm_signatures": 3,
+      "threshold": 3,
+      "pass": true
+    },
+    "verdict": "SUPPORTED"
+  }
+}

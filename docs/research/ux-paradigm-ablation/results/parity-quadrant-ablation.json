@@ -1,0 +1,860 @@
+{
+  "epistemic_tag": "[真实对齐表实证]",
+  "methodology_note": "Strictly product-blind word-boundary classifier matched on feature name + description only (section title excluded), with explicit Q5_Unclassified_Ambiguous bucket.",
+  "repo_snapshot": {
+    "branch": "research/ux-paradigm-ablation-0102",
+    "commit_sha": "37753e7544ccc0e3691d8c579684fa2e76d0c286"
+  },
+  "total_parity_rows": 1856,
+  "atas_x_primary": {
+    "total_rows": 1023,
+    "status_counts": {
+      "有": 348,
+      "部分": 224,
+      "没有": 381,
+      "等后端": 67,
+      "不做": 3
+    },
+    "quadrant_counts_all_rows": {
+      "Q1_Keep_Depth_Modern_Redesign": 371,
+      "Q4_Reject_Legacy_or_OOS": 93,
+      "Q5_Unclassified_Ambiguous": 149,
+      "Q3_Fold_Expert_L3": 311,
+      "Q2_Adopt_TV_Modern_UX": 99
+    },
+    "unclassified_pct_all_rows": 14.57,
+    "unfinished_partial_or_missing_count": 605,
+    "unfinished_partial_or_missing_quadrants": {
+      "Q1_Keep_Depth_Modern_Redesign": 215,
+      "Q4_Reject_Legacy_or_OOS": 41,
+      "Q5_Unclassified_Ambiguous": 84,
+      "Q3_Fold_Expert_L3": 225,
+      "Q2_Adopt_TV_Modern_UX": 40
+    },
+    "unfinished_partial_or_missing_Q1_plus_Q3_pct": 72.73,
+    "unfinished_incl_backend_count": 672,
+    "unfinished_incl_backend_quadrants": {
+      "Q1_Keep_Depth_Modern_Redesign": 225,
+      "Q4_Reject_Legacy_or_OOS": 86,
+      "Q5_Unclassified_Ambiguous": 85,
+      "Q3_Fold_Expert_L3": 236,
+      "Q2_Adopt_TV_Modern_UX": 40
+    },
+    "unfinished_incl_backend_Q1_plus_Q3_pct": 68.6,
+    "by_section": {
+      "1. Modules / widgets（模块与小组件）": {
+        "Q1_Keep_Depth_Modern_Redesign": 14,
+        "_total": 48,
+        "Q4_Reject_Legacy_or_OOS": 11,
+        "Q5_Unclassified_Ambiguous": 15,
+        "Q3_Fold_Expert_L3": 7,
+        "Q2_Adopt_TV_Modern_UX": 1
+      },
+      "2. Chart（图表）": {
+        "Q1_Keep_Depth_Modern_Redesign": 49,
+        "_total": 130,
+        "Q5_Unclassified_Ambiguous": 23,
+        "Q3_Fold_Expert_L3": 36,
+        "Q2_Adopt_TV_Modern_UX": 21,
+        "Q4_Reject_Legacy_or_OOS": 1
+      },
+      "3. Indicators（指标，逐个列出）": {
+        "Q3_Fold_Expert_L3": 185,
+        "_total": 331,
+        "Q1_Keep_Depth_Modern_Redesign": 127,
+        "Q2_Adopt_TV_Modern_UX": 6,
+        "Q4_Reject_Legacy_or_OOS": 13
+      },
+      "4. Drawing objects（绘图对象）": {
+        "Q2_Adopt_TV_Modern_UX": 43,
+        "_total": 69,
+        "Q1_Keep_Depth_Modern_Redesign": 14,
+        "Q3_Fold_Expert_L3": 12
+      },
+      "5. Smart DOM（智能盘口）": {
+        "Q3_Fold_Expert_L3": 16,
+        "_total": 76,
+        "Q1_Keep_Depth_Modern_Redesign": 28,
+        "Q5_Unclassified_Ambiguous": 14,
+        "Q2_Adopt_TV_Modern_UX": 18
+      },
+      "6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位）": {
+        "Q1_Keep_Depth_Modern_Redesign": 32,
+        "_total": 47,
+        "Q2_Adopt_TV_Modern_UX": 1,
+        "Q3_Fold_Expert_L3": 7,
+        "Q5_Unclassified_Ambiguous": 7
+      },
+      "7. Trading（交易）": {
+        "Q1_Keep_Depth_Modern_Redesign": 44,
+        "_total": 99,
+        "Q5_Unclassified_Ambiguous": 32,
+        "Q3_Fold_Expert_L3": 11,
+        "Q2_Adopt_TV_Modern_UX": 4,
+        "Q4_Reject_Legacy_or_OOS": 8
+      },
+      "8. Market Replay; Statistics / Trading Journal（回放与交易统计）": {
+        "Q4_Reject_Legacy_or_OOS": 2,
+        "_total": 46,
+        "Q1_Keep_Depth_Modern_Redesign": 25,
+        "Q5_Unclassified_Ambiguous": 13,
+        "Q3_Fold_Expert_L3": 6
+      },
+      "9. Heatmap module（热力图模块）": {
+        "Q1_Keep_Depth_Modern_Redesign": 17,
+        "_total": 40,
+        "Q5_Unclassified_Ambiguous": 13,
+        "Q3_Fold_Expert_L3": 6,
+        "Q4_Reject_Legacy_or_OOS": 3,
+        "Q2_Adopt_TV_Modern_UX": 1
+      },
+      "10. Alerts（告警）": {
+        "Q1_Keep_Depth_Modern_Redesign": 17,
+        "_total": 24,
+        "Q5_Unclassified_Ambiguous": 6,
+        "Q4_Reject_Legacy_or_OOS": 1
+      },
+      "11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell": {
+        "Q3_Fold_Expert_L3": 25,
+        "_total": 62,
+        "Q5_Unclassified_Ambiguous": 25,
+        "Q4_Reject_Legacy_or_OOS": 4,
+        "Q2_Adopt_TV_Modern_UX": 4,
+        "Q1_Keep_Depth_Modern_Redesign": 4
+      },
+      "12. Connectors & data（连接器与数据）": {
+        "Q4_Reject_Legacy_or_OOS": 30,
+        "_total": 30
+      },
+      "13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09）": {
+        "Q4_Reject_Legacy_or_OOS": 3,
+        "_total": 4,
+        "Q5_Unclassified_Ambiguous": 1
+      },
+      "14. Unverified（未能核实的条目）": {
+        "Q4_Reject_Legacy_or_OOS": 17,
+        "_total": 17
+      }
+    }
+  },
+  "atas_x_conservative": {
+    "total_rows": 1023,
+    "status_counts": {
+      "有": 348,
+      "部分": 224,
+      "没有": 381,
+      "等后端": 67,
+      "不做": 3
+    },
+    "quadrant_counts_all_rows": {
+      "Q1_Keep_Depth_Modern_Redesign": 361,
+      "Q4_Reject_Legacy_or_OOS": 115,
+      "Q5_Unclassified_Ambiguous": 335,
+      "Q3_Fold_Expert_L3": 144,
+      "Q2_Adopt_TV_Modern_UX": 68
+    },
+    "unclassified_pct_all_rows": 32.75,
+    "unfinished_partial_or_missing_count": 605,
+    "unfinished_partial_or_missing_quadrants": {
+      "Q1_Keep_Depth_Modern_Redesign": 215,
+      "Q4_Reject_Legacy_or_OOS": 41,
+      "Q5_Unclassified_Ambiguous": 233,
+      "Q3_Fold_Expert_L3": 85,
+      "Q2_Adopt_TV_Modern_UX": 31
+    },
+    "unfinished_partial_or_missing_Q1_plus_Q3_pct": 49.59,
+    "unfinished_incl_backend_count": 672,
+    "unfinished_incl_backend_quadrants": {
+      "Q1_Keep_Depth_Modern_Redesign": 215,
+      "Q4_Reject_Legacy_or_OOS": 108,
+      "Q5_Unclassified_Ambiguous": 233,
+      "Q3_Fold_Expert_L3": 85,
+      "Q2_Adopt_TV_Modern_UX": 31
+    },
+    "unfinished_incl_backend_Q1_plus_Q3_pct": 44.64,
+    "by_section": {
+      "1. Modules / widgets（模块与小组件）": {
+        "Q1_Keep_Depth_Modern_Redesign": 14,
+        "_total": 48,
+        "Q4_Reject_Legacy_or_OOS": 11,
+        "Q5_Unclassified_Ambiguous": 15,
+        "Q3_Fold_Expert_L3": 7,
+        "Q2_Adopt_TV_Modern_UX": 1
+      },
+      "2. Chart（图表）": {
+        "Q1_Keep_Depth_Modern_Redesign": 49,
+        "_total": 130,
+        "Q5_Unclassified_Ambiguous": 23,
+        "Q3_Fold_Expert_L3": 36,
+        "Q2_Adopt_TV_Modern_UX": 21,
+        "Q4_Reject_Legacy_or_OOS": 1
+      },
+      "3. Indicators（指标，逐个列出）": {
+        "Q3_Fold_Expert_L3": 18,
+        "_total": 331,
+        "Q1_Keep_Depth_Modern_Redesign": 117,
+        "Q5_Unclassified_Ambiguous": 156,
+        "Q4_Reject_Legacy_or_OOS": 34,
+        "Q2_Adopt_TV_Modern_UX": 6
+      },
+      "4. Drawing objects（绘图对象）": {
+        "Q2_Adopt_TV_Modern_UX": 12,
+        "_total": 69,
+        "Q5_Unclassified_Ambiguous": 31,
+        "Q1_Keep_Depth_Modern_Redesign": 14,
+        "Q3_Fold_Expert_L3": 12
+      },
+      "5. Smart DOM（智能盘口）": {
+        "Q3_Fold_Expert_L3": 16,
+        "_total": 76,
+        "Q1_Keep_Depth_Modern_Redesign": 28,
+        "Q5_Unclassified_Ambiguous": 14,
+        "Q2_Adopt_TV_Modern_UX": 18
+      },
+      "6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位）": {
+        "Q1_Keep_Depth_Modern_Redesign": 32,
+        "_total": 47,
+        "Q2_Adopt_TV_Modern_UX": 1,
+        "Q3_Fold_Expert_L3": 7,
+        "Q5_Unclassified_Ambiguous": 7
+      },
+      "7. Trading（交易）": {
+        "Q1_Keep_Depth_Modern_Redesign": 44,
+        "_total": 99,
+        "Q5_Unclassified_Ambiguous": 32,
+        "Q3_Fold_Expert_L3": 11,
+        "Q2_Adopt_TV_Modern_UX": 4,
+        "Q4_Reject_Legacy_or_OOS": 8
+      },
+      "8. Market Replay; Statistics / Trading Journal（回放与交易统计）": {
+        "Q4_Reject_Legacy_or_OOS": 2,
+        "_total": 46,
+        "Q1_Keep_Depth_Modern_Redesign": 25,
+        "Q5_Unclassified_Ambiguous": 13,
+        "Q3_Fold_Expert_L3": 6
+      },
+      "9. Heatmap module（热力图模块）": {
+        "Q1_Keep_Depth_Modern_Redesign": 17,
+        "_total": 40,
+        "Q5_Unclassified_Ambiguous": 13,
+        "Q3_Fold_Expert_L3": 6,
+        "Q4_Reject_Legacy_or_OOS": 3,
+        "Q2_Adopt_TV_Modern_UX": 1
+      },
+      "10. Alerts（告警）": {
+        "Q1_Keep_Depth_Modern_Redesign": 17,
+        "_total": 24,
+        "Q5_Unclassified_Ambiguous": 6,
+        "Q4_Reject_Legacy_or_OOS": 1
+      },
+      "11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell": {
+        "Q3_Fold_Expert_L3": 25,
+        "_total": 62,
+        "Q5_Unclassified_Ambiguous": 25,
+        "Q4_Reject_Legacy_or_OOS": 4,
+        "Q2_Adopt_TV_Modern_UX": 4,
+        "Q1_Keep_Depth_Modern_Redesign": 4
+      },
+      "12. Connectors & data（连接器与数据）": {
+        "Q4_Reject_Legacy_or_OOS": 30,
+        "_total": 30
+      },
+      "13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09）": {
+        "Q4_Reject_Legacy_or_OOS": 4,
+        "_total": 4
+      },
+      "14. Unverified（未能核实的条目）": {
+        "Q4_Reject_Legacy_or_OOS": 17,
+        "_total": 17
+      }
+    }
+  },
+  "atas_x_high_priority_orderflow_workspace_primary": {
+    "total_rows": 572,
+    "status_counts": {
+      "有": 257,
+      "部分": 160,
+      "没有": 152,
+      "不做": 3
+    },
+    "quadrant_counts_all_rows": {
+      "Q1_Keep_Depth_Modern_Redesign": 230,
+      "Q4_Reject_Legacy_or_OOS": 30,
+      "Q5_Unclassified_Ambiguous": 148,
+      "Q3_Fold_Expert_L3": 114,
+      "Q2_Adopt_TV_Modern_UX": 50
+    },
+    "unclassified_pct_all_rows": 25.87,
+    "unfinished_partial_or_missing_count": 312,
+    "unfinished_partial_or_missing_quadrants": {
+      "Q1_Keep_Depth_Modern_Redesign": 114,
+      "Q4_Reject_Legacy_or_OOS": 25,
+      "Q5_Unclassified_Ambiguous": 84,
+      "Q3_Fold_Expert_L3": 66,
+      "Q2_Adopt_TV_Modern_UX": 23
+    },
+    "unfinished_partial_or_missing_Q1_plus_Q3_pct": 57.69,
+    "unfinished_incl_backend_count": 312,
+    "unfinished_incl_backend_quadrants": {
+      "Q1_Keep_Depth_Modern_Redesign": 114,
+      "Q4_Reject_Legacy_or_OOS": 25,
+      "Q5_Unclassified_Ambiguous": 84,
+      "Q3_Fold_Expert_L3": 66,
+      "Q2_Adopt_TV_Modern_UX": 23
+    },
+    "unfinished_incl_backend_Q1_plus_Q3_pct": 57.69,
+    "by_section": {
+      "1. Modules / widgets（模块与小组件）": {
+        "Q1_Keep_Depth_Modern_Redesign": 14,
+        "_total": 48,
+        "Q4_Reject_Legacy_or_OOS": 11,
+        "Q5_Unclassified_Ambiguous": 15,
+        "Q3_Fold_Expert_L3": 7,
+        "Q2_Adopt_TV_Modern_UX": 1
+      },
+      "2. Chart（图表）": {
+        "Q1_Keep_Depth_Modern_Redesign": 49,
+        "_total": 130,
+        "Q5_Unclassified_Ambiguous": 23,
+        "Q3_Fold_Expert_L3": 36,
+        "Q2_Adopt_TV_Modern_UX": 21,
+        "Q4_Reject_Legacy_or_OOS": 1
+      },
+      "5. Smart DOM（智能盘口）": {
+        "Q3_Fold_Expert_L3": 16,
+        "_total": 76,
+        "Q1_Keep_Depth_Modern_Redesign": 28,
+        "Q5_Unclassified_Ambiguous": 14,
+        "Q2_Adopt_TV_Modern_UX": 18
+      },
+      "6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位）": {
+        "Q1_Keep_Depth_Modern_Redesign": 32,
+        "_total": 47,
+        "Q2_Adopt_TV_Modern_UX": 1,
+        "Q3_Fold_Expert_L3": 7,
+        "Q5_Unclassified_Ambiguous": 7
+      },
+      "7. Trading（交易）": {
+        "Q1_Keep_Depth_Modern_Redesign": 44,
+        "_total": 99,
+        "Q5_Unclassified_Ambiguous": 32,
+        "Q3_Fold_Expert_L3": 11,
+        "Q2_Adopt_TV_Modern_UX": 4,
+        "Q4_Reject_Legacy_or_OOS": 8
+      },
+      "8. Market Replay; Statistics / Trading Journal（回放与交易统计）": {
+        "Q4_Reject_Legacy_or_OOS": 2,
+        "_total": 46,
+        "Q1_Keep_Depth_Modern_Redesign": 25,
+        "Q5_Unclassified_Ambiguous": 13,
+        "Q3_Fold_Expert_L3": 6
+      },
+      "9. Heatmap module（热力图模块）": {
+        "Q1_Keep_Depth_Modern_Redesign": 17,
+        "_total": 40,
+        "Q5_Unclassified_Ambiguous": 13,
+        "Q3_Fold_Expert_L3": 6,
+        "Q4_Reject_Legacy_or_OOS": 3,
+        "Q2_Adopt_TV_Modern_UX": 1
+      },
+      "10. Alerts（告警）": {
+        "Q1_Keep_Depth_Modern_Redesign": 17,
+        "_total": 24,
+        "Q5_Unclassified_Ambiguous": 6,
+        "Q4_Reject_Legacy_or_OOS": 1
+      },
+      "11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell": {
+        "Q3_Fold_Expert_L3": 25,
+        "_total": 62,
+        "Q5_Unclassified_Ambiguous": 25,
+        "Q4_Reject_Legacy_or_OOS": 4,
+        "Q2_Adopt_TV_Modern_UX": 4,
+        "Q1_Keep_Depth_Modern_Redesign": 4
+      }
+    }
+  },
+  "atas_x_high_priority_orderflow_workspace_conservative": {
+    "total_rows": 572,
+    "status_counts": {
+      "有": 257,
+      "部分": 160,
+      "没有": 152,
+      "不做": 3
+    },
+    "quadrant_counts_all_rows": {
+      "Q1_Keep_Depth_Modern_Redesign": 230,
+      "Q4_Reject_Legacy_or_OOS": 30,
+      "Q5_Unclassified_Ambiguous": 148,
+      "Q3_Fold_Expert_L3": 114,
+      "Q2_Adopt_TV_Modern_UX": 50
+    },
+    "unclassified_pct_all_rows": 25.87,
+    "unfinished_partial_or_missing_count": 312,
+    "unfinished_partial_or_missing_quadrants": {
+      "Q1_Keep_Depth_Modern_Redesign": 114,
+      "Q4_Reject_Legacy_or_OOS": 25,
+      "Q5_Unclassified_Ambiguous": 84,
+      "Q3_Fold_Expert_L3": 66,
+      "Q2_Adopt_TV_Modern_UX": 23
+    },
+    "unfinished_partial_or_missing_Q1_plus_Q3_pct": 57.69,
+    "unfinished_incl_backend_count": 312,
+    "unfinished_incl_backend_quadrants": {
+      "Q1_Keep_Depth_Modern_Redesign": 114,
+      "Q4_Reject_Legacy_or_OOS": 25,
+      "Q5_Unclassified_Ambiguous": 84,
+      "Q3_Fold_Expert_L3": 66,
+      "Q2_Adopt_TV_Modern_UX": 23
+    },
+    "unfinished_incl_backend_Q1_plus_Q3_pct": 57.69,
+    "by_section": {
+      "1. Modules / widgets（模块与小组件）": {
+        "Q1_Keep_Depth_Modern_Redesign": 14,
+        "_total": 48,
+        "Q4_Reject_Legacy_or_OOS": 11,
+        "Q5_Unclassified_Ambiguous": 15,
+        "Q3_Fold_Expert_L3": 7,
+        "Q2_Adopt_TV_Modern_UX": 1
+      },
+      "2. Chart（图表）": {
+        "Q1_Keep_Depth_Modern_Redesign": 49,
+        "_total": 130,
+        "Q5_Unclassified_Ambiguous": 23,
+        "Q3_Fold_Expert_L3": 36,
+        "Q2_Adopt_TV_Modern_UX": 21,
+        "Q4_Reject_Legacy_or_OOS": 1
+      },
+      "5. Smart DOM（智能盘口）": {
+        "Q3_Fold_Expert_L3": 16,
+        "_total": 76,
+        "Q1_Keep_Depth_Modern_Redesign": 28,
+        "Q5_Unclassified_Ambiguous": 14,
+        "Q2_Adopt_TV_Modern_UX": 18
+      },
+      "6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位）": {
+        "Q1_Keep_Depth_Modern_Redesign": 32,
+        "_total": 47,
+        "Q2_Adopt_TV_Modern_UX": 1,
+        "Q3_Fold_Expert_L3": 7,
+        "Q5_Unclassified_Ambiguous": 7
+      },
+      "7. Trading（交易）": {
+        "Q1_Keep_Depth_Modern_Redesign": 44,
+        "_total": 99,
+        "Q5_Unclassified_Ambiguous": 32,
+        "Q3_Fold_Expert_L3": 11,
+        "Q2_Adopt_TV_Modern_UX": 4,
+        "Q4_Reject_Legacy_or_OOS": 8
+      },
+      "8. Market Replay; Statistics / Trading Journal（回放与交易统计）": {
+        "Q4_Reject_Legacy_or_OOS": 2,
+        "_total": 46,
+        "Q1_Keep_Depth_Modern_Redesign": 25,
+        "Q5_Unclassified_Ambiguous": 13,
+        "Q3_Fold_Expert_L3": 6
+      },
+      "9. Heatmap module（热力图模块）": {
+        "Q1_Keep_Depth_Modern_Redesign": 17,
+        "_total": 40,
+        "Q5_Unclassified_Ambiguous": 13,
+        "Q3_Fold_Expert_L3": 6,
+        "Q4_Reject_Legacy_or_OOS": 3,
+        "Q2_Adopt_TV_Modern_UX": 1
+      },
+      "10. Alerts（告警）": {
+        "Q1_Keep_Depth_Modern_Redesign": 17,
+        "_total": 24,
+        "Q5_Unclassified_Ambiguous": 6,
+        "Q4_Reject_Legacy_or_OOS": 1
+      },
+      "11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell": {
+        "Q3_Fold_Expert_L3": 25,
+        "_total": 62,
+        "Q5_Unclassified_Ambiguous": 25,
+        "Q4_Reject_Legacy_or_OOS": 4,
+        "Q2_Adopt_TV_Modern_UX": 4,
+        "Q1_Keep_Depth_Modern_Redesign": 4
+      }
+    }
+  },
+  "atas_x_2026_11_28_reaudited_only": {
+    "total_rows": 641,
+    "status_counts": {
+      "有": 304,
+      "部分": 170,
+      "没有": 164,
+      "不做": 3
+    },
+    "quadrant_counts_all_rows": {
+      "Q1_Keep_Depth_Modern_Redesign": 244,
+      "Q4_Reject_Legacy_or_OOS": 30,
+      "Q5_Unclassified_Ambiguous": 148,
+      "Q3_Fold_Expert_L3": 126,
+      "Q2_Adopt_TV_Modern_UX": 93
+    },
+    "unclassified_pct_all_rows": 23.09,
+    "unfinished_partial_or_missing_count": 334,
+    "unfinished_partial_or_missing_quadrants": {
+      "Q1_Keep_Depth_Modern_Redesign": 120,
+      "Q4_Reject_Legacy_or_OOS": 25,
+      "Q5_Unclassified_Ambiguous": 84,
+      "Q3_Fold_Expert_L3": 69,
+      "Q2_Adopt_TV_Modern_UX": 36
+    },
+    "unfinished_partial_or_missing_Q1_plus_Q3_pct": 56.59,
+    "unfinished_incl_backend_count": 334,
+    "unfinished_incl_backend_quadrants": {
+      "Q1_Keep_Depth_Modern_Redesign": 120,
+      "Q4_Reject_Legacy_or_OOS": 25,
+      "Q5_Unclassified_Ambiguous": 84,
+      "Q3_Fold_Expert_L3": 69,
+      "Q2_Adopt_TV_Modern_UX": 36
+    },
+    "unfinished_incl_backend_Q1_plus_Q3_pct": 56.59,
+    "by_section": {
+      "1. Modules / widgets（模块与小组件）": {
+        "Q1_Keep_Depth_Modern_Redesign": 14,
+        "_total": 48,
+        "Q4_Reject_Legacy_or_OOS": 11,
+        "Q5_Unclassified_Ambiguous": 15,
+        "Q3_Fold_Expert_L3": 7,
+        "Q2_Adopt_TV_Modern_UX": 1
+      },
+      "2. Chart（图表）": {
+        "Q1_Keep_Depth_Modern_Redesign": 49,
+        "_total": 130,
+        "Q5_Unclassified_Ambiguous": 23,
+        "Q3_Fold_Expert_L3": 36,
+        "Q2_Adopt_TV_Modern_UX": 21,
+        "Q4_Reject_Legacy_or_OOS": 1
+      },
+      "4. Drawing objects（绘图对象）": {
+        "Q2_Adopt_TV_Modern_UX": 43,
+        "_total": 69,
+        "Q1_Keep_Depth_Modern_Redesign": 14,
+        "Q3_Fold_Expert_L3": 12
+      },
+      "5. Smart DOM（智能盘口）": {
+        "Q3_Fold_Expert_L3": 16,
+        "_total": 76,
+        "Q1_Keep_Depth_Modern_Redesign": 28,
+        "Q5_Unclassified_Ambiguous": 14,
+        "Q2_Adopt_TV_Modern_UX": 18
+      },
+      "6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位）": {
+        "Q1_Keep_Depth_Modern_Redesign": 32,
+        "_total": 47,
+        "Q2_Adopt_TV_Modern_UX": 1,
+        "Q3_Fold_Expert_L3": 7,
+        "Q5_Unclassified_Ambiguous": 7
+      },
+      "7. Trading（交易）": {
+        "Q1_Keep_Depth_Modern_Redesign": 44,
+        "_total": 99,
+        "Q5_Unclassified_Ambiguous": 32,
+        "Q3_Fold_Expert_L3": 11,
+        "Q2_Adopt_TV_Modern_UX": 4,
+        "Q4_Reject_Legacy_or_OOS": 8
+      },
+      "8. Market Replay; Statistics / Trading Journal（回放与交易统计）": {
+        "Q4_Reject_Legacy_or_OOS": 2,
+        "_total": 46,
+        "Q1_Keep_Depth_Modern_Redesign": 25,
+        "Q5_Unclassified_Ambiguous": 13,
+        "Q3_Fold_Expert_L3": 6
+      },
+      "9. Heatmap module（热力图模块）": {
+        "Q1_Keep_Depth_Modern_Redesign": 17,
+        "_total": 40,
+        "Q5_Unclassified_Ambiguous": 13,
+        "Q3_Fold_Expert_L3": 6,
+        "Q4_Reject_Legacy_or_OOS": 3,
+        "Q2_Adopt_TV_Modern_UX": 1
+      },
+      "10. Alerts（告警）": {
+        "Q1_Keep_Depth_Modern_Redesign": 17,
+        "_total": 24,
+        "Q5_Unclassified_Ambiguous": 6,
+        "Q4_Reject_Legacy_or_OOS": 1
+      },
+      "11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell": {
+        "Q3_Fold_Expert_L3": 25,
+        "_total": 62,
+        "Q5_Unclassified_Ambiguous": 25,
+        "Q4_Reject_Legacy_or_OOS": 4,
+        "Q2_Adopt_TV_Modern_UX": 4,
+        "Q1_Keep_Depth_Modern_Redesign": 4
+      }
+    }
+  },
+  "tradingview_primary": {
+    "total_rows": 833,
+    "status_counts": {
+      "有": 436,
+      "部分": 149,
+      "等后端": 116,
+      "没有": 131,
+      "不做": 1
+    },
+    "quadrant_counts_all_rows": {
+      "Q3_Fold_Expert_L3": 330,
+      "Q1_Keep_Depth_Modern_Redesign": 174,
+      "Q5_Unclassified_Ambiguous": 143,
+      "Q2_Adopt_TV_Modern_UX": 164,
+      "Q4_Reject_Legacy_or_OOS": 22
+    },
+    "unclassified_pct_all_rows": 17.17,
+    "unfinished_partial_or_missing_count": 280,
+    "unfinished_partial_or_missing_quadrants": {
+      "Q5_Unclassified_Ambiguous": 33,
+      "Q1_Keep_Depth_Modern_Redesign": 62,
+      "Q3_Fold_Expert_L3": 101,
+      "Q2_Adopt_TV_Modern_UX": 69,
+      "Q4_Reject_Legacy_or_OOS": 15
+    },
+    "unfinished_partial_or_missing_Q1_plus_Q3_pct": 58.21,
+    "unfinished_incl_backend_count": 396,
+    "unfinished_incl_backend_quadrants": {
+      "Q5_Unclassified_Ambiguous": 59,
+      "Q1_Keep_Depth_Modern_Redesign": 73,
+      "Q3_Fold_Expert_L3": 177,
+      "Q2_Adopt_TV_Modern_UX": 70,
+      "Q4_Reject_Legacy_or_OOS": 17
+    },
+    "unfinished_incl_backend_Q1_plus_Q3_pct": 63.13,
+    "by_section": {
+      "1. Chart types（图表类型）": {
+        "Q3_Fold_Expert_L3": 5,
+        "_total": 27,
+        "Q1_Keep_Depth_Modern_Redesign": 12,
+        "Q5_Unclassified_Ambiguous": 9,
+        "Q2_Adopt_TV_Modern_UX": 1
+      },
+      "2. Built-in indicators（内置指标、形态、策略）": {
+        "Q3_Fold_Expert_L3": 264,
+        "_total": 367,
+        "Q1_Keep_Depth_Modern_Redesign": 89,
+        "Q2_Adopt_TV_Modern_UX": 14
+      },
+      "3. Drawing tools（画图工具）": {
+        "Q2_Adopt_TV_Modern_UX": 99,
+        "_total": 139,
+        "Q1_Keep_Depth_Modern_Redesign": 17,
+        "Q3_Fold_Expert_L3": 23
+      },
+      "4. Chart settings dialog（图表设置对话框）": {
+        "Q3_Fold_Expert_L3": 7,
+        "_total": 64,
+        "Q5_Unclassified_Ambiguous": 43,
+        "Q1_Keep_Depth_Modern_Redesign": 6,
+        "Q2_Adopt_TV_Modern_UX": 8
+      },
+      "5. Price scale & time scale（价格轴与时间轴）": {
+        "Q2_Adopt_TV_Modern_UX": 9,
+        "_total": 34,
+        "Q5_Unclassified_Ambiguous": 17,
+        "Q3_Fold_Expert_L3": 7,
+        "Q1_Keep_Depth_Modern_Redesign": 1
+      },
+      "6. Header / toolbars & chart features（顶部工具栏与图表交互）": {
+        "Q2_Adopt_TV_Modern_UX": 22,
+        "_total": 91,
+        "Q5_Unclassified_Ambiguous": 41,
+        "Q3_Fold_Expert_L3": 15,
+        "Q1_Keep_Depth_Modern_Redesign": 12,
+        "Q4_Reject_Legacy_or_OOS": 1
+      },
+      "7. Other chart experience（其他）": {
+        "Q1_Keep_Depth_Modern_Redesign": 16,
+        "_total": 27,
+        "Q5_Unclassified_Ambiguous": 6,
+        "Q3_Fold_Expert_L3": 1,
+        "Q2_Adopt_TV_Modern_UX": 4
+      },
+      "8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件）": {
+        "Q5_Unclassified_Ambiguous": 27,
+        "_total": 64,
+        "Q3_Fold_Expert_L3": 8,
+        "Q2_Adopt_TV_Modern_UX": 7,
+        "Q1_Keep_Depth_Modern_Redesign": 21,
+        "Q4_Reject_Legacy_or_OOS": 1
+      },
+      "未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对）": {
+        "Q4_Reject_Legacy_or_OOS": 20,
+        "_total": 20
+      }
+    }
+  },
+  "tradingview_conservative": {
+    "total_rows": 833,
+    "status_counts": {
+      "有": 436,
+      "部分": 149,
+      "等后端": 116,
+      "没有": 131,
+      "不做": 1
+    },
+    "quadrant_counts_all_rows": {
+      "Q3_Fold_Expert_L3": 77,
+      "Q1_Keep_Depth_Modern_Redesign": 163,
+      "Q5_Unclassified_Ambiguous": 368,
+      "Q2_Adopt_TV_Modern_UX": 89,
+      "Q4_Reject_Legacy_or_OOS": 136
+    },
+    "unclassified_pct_all_rows": 44.18,
+    "unfinished_partial_or_missing_count": 280,
+    "unfinished_partial_or_missing_quadrants": {
+      "Q5_Unclassified_Ambiguous": 126,
+      "Q1_Keep_Depth_Modern_Redesign": 62,
+      "Q3_Fold_Expert_L3": 38,
+      "Q2_Adopt_TV_Modern_UX": 39,
+      "Q4_Reject_Legacy_or_OOS": 15
+    },
+    "unfinished_partial_or_missing_Q1_plus_Q3_pct": 35.71,
+    "unfinished_incl_backend_count": 396,
+    "unfinished_incl_backend_quadrants": {
+      "Q5_Unclassified_Ambiguous": 126,
+      "Q1_Keep_Depth_Modern_Redesign": 62,
+      "Q3_Fold_Expert_L3": 38,
+      "Q4_Reject_Legacy_or_OOS": 131,
+      "Q2_Adopt_TV_Modern_UX": 39
+    },
+    "unfinished_incl_backend_Q1_plus_Q3_pct": 25.25,
+    "by_section": {
+      "1. Chart types（图表类型）": {
+        "Q3_Fold_Expert_L3": 5,
+        "_total": 27,
+        "Q1_Keep_Depth_Modern_Redesign": 12,
+        "Q5_Unclassified_Ambiguous": 9,
+        "Q2_Adopt_TV_Modern_UX": 1
+      },
+      "2. Built-in indicators（内置指标、形态、策略）": {
+        "Q5_Unclassified_Ambiguous": 177,
+        "_total": 367,
+        "Q4_Reject_Legacy_or_OOS": 81,
+        "Q1_Keep_Depth_Modern_Redesign": 82,
+        "Q2_Adopt_TV_Modern_UX": 14,
+        "Q3_Fold_Expert_L3": 13
+      },
+      "3. Drawing tools（画图工具）": {
+        "Q5_Unclassified_Ambiguous": 74,
+        "_total": 139,
+        "Q2_Adopt_TV_Modern_UX": 25,
+        "Q1_Keep_Depth_Modern_Redesign": 15,
+        "Q3_Fold_Expert_L3": 23,
+        "Q4_Reject_Legacy_or_OOS": 2
+      },
+      "4. Chart settings dialog（图表设置对话框）": {
+        "Q3_Fold_Expert_L3": 6,
+        "_total": 64,
+        "Q4_Reject_Legacy_or_OOS": 17,
+        "Q5_Unclassified_Ambiguous": 28,
+        "Q1_Keep_Depth_Modern_Redesign": 5,
+        "Q2_Adopt_TV_Modern_UX": 8
+      },
+      "5. Price scale & time scale（价格轴与时间轴）": {
+        "Q2_Adopt_TV_Modern_UX": 9,
+        "_total": 34,
+        "Q5_Unclassified_Ambiguous": 13,
+        "Q4_Reject_Legacy_or_OOS": 5,
+        "Q3_Fold_Expert_L3": 6,
+        "Q1_Keep_Depth_Modern_Redesign": 1
+      },
+      "6. Header / toolbars & chart features（顶部工具栏与图表交互）": {
+        "Q2_Adopt_TV_Modern_UX": 22,
+        "_total": 91,
+        "Q5_Unclassified_Ambiguous": 36,
+        "Q3_Fold_Expert_L3": 15,
+        "Q1_Keep_Depth_Modern_Redesign": 12,
+        "Q4_Reject_Legacy_or_OOS": 6
+      },
+      "7. Other chart experience（其他）": {
+        "Q1_Keep_Depth_Modern_Redesign": 16,
+        "_total": 27,
+        "Q5_Unclassified_Ambiguous": 6,
+        "Q3_Fold_Expert_L3": 1,
+        "Q2_Adopt_TV_Modern_UX": 4
+      },
+      "8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件）": {
+        "Q5_Unclassified_Ambiguous": 25,
+        "_total": 64,
+        "Q4_Reject_Legacy_or_OOS": 5,
+        "Q3_Fold_Expert_L3": 8,
+        "Q2_Adopt_TV_Modern_UX": 6,
+        "Q1_Keep_Depth_Modern_Redesign": 20
+      },
+      "未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对）": {
+        "Q4_Reject_Legacy_or_OOS": 20,
+        "_total": 20
+      }
+    }
+  },
+  "peer_review_spot_checks": [
+    {
+      "product": "ATAS_X",
+      "section": "1",
+      "name": "Options Strategy Analyzer (Beta)",
+      "quadrant_primary": "Q4_Reject_Legacy_or_OOS",
+      "reason_primary": "legacy_desktop_chrome_or_oos_keyword",
+      "quadrant_conservative": "Q4_Reject_Legacy_or_OOS"
+    },
+    {
+      "product": "ATAS_X",
+      "section": "1",
+      "name": "RSS Reader",
+      "quadrant_primary": "Q4_Reject_Legacy_or_OOS",
+      "reason_primary": "legacy_desktop_chrome_or_oos_keyword",
+      "quadrant_conservative": "Q4_Reject_Legacy_or_OOS"
+    },
+    {
+      "product": "ATAS_X",
+      "section": "1",
+      "name": "Traders Talk",
+      "quadrant_primary": "Q4_Reject_Legacy_or_OOS",
+      "reason_primary": "legacy_desktop_chrome_or_oos_keyword",
+      "quadrant_conservative": "Q4_Reject_Legacy_or_OOS"
+    },
+    {
+      "product": "ATAS_X",
+      "section": "1",
+      "name": "Indicators window (standalone)",
+      "quadrant_primary": "Q4_Reject_Legacy_or_OOS",
+      "reason_primary": "legacy_desktop_chrome_or_oos_keyword",
+      "quadrant_conservative": "Q4_Reject_Legacy_or_OOS"
+    },
+    {
+      "product": "ATAS_X",
+      "section": "3",
+      "name": "Icebergs Tracker (Iceberg Tracker)",
+      "quadrant_primary": "Q4_Reject_Legacy_or_OOS",
+      "reason_primary": "legacy_desktop_chrome_or_oos_keyword",
+      "quadrant_conservative": "Q4_Reject_Legacy_or_OOS"
+    },
+    {
+      "product": "ATAS_X",
+      "section": "3",
+      "name": "Indicators window (Indicator Manager)",
+      "quadrant_primary": "Q2_Adopt_TV_Modern_UX",
+      "reason_primary": "explicit_modern_web_interaction_keyword",
+      "quadrant_conservative": "Q2_Adopt_TV_Modern_UX"
+    },
+    {
+      "product": "ATAS_X",
+      "section": "9",
+      "name": "Indicators catalog (standalone Indicators window)",
+      "quadrant_primary": "Q4_Reject_Legacy_or_OOS",
+      "reason_primary": "legacy_desktop_chrome_or_oos_keyword",
+      "quadrant_conservative": "Q4_Reject_Legacy_or_OOS"
+    }
+  ],
+  "stratified_audit_sample_size": 100,
+  "hypothesis_H2_evaluation": {
+    "threshold_pct": 45.0,
+    "atas_all_unfinished_Q1_Q3_pct_primary": 72.73,
+    "atas_all_unfinished_Q1_Q3_pct_conservative": 49.59,
+    "atas_high_priority_orderflow_workspace_Q1_Q3_pct_primary": 57.69,
+    "atas_high_priority_orderflow_workspace_Q1_Q3_pct_conservative": 57.69,
+    "atas_reaudited_only_unfinished_Q1_Q3_pct": 56.59,
+    "verdict": "SUPPORTED"
+  }
+}
