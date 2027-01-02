@@ -55,8 +55,8 @@ export function DeskFocusView({
   empty: ReactNode
   /** 看板选中的题材；没有是空串。 */
   picked: string
-  onTheme?: (name: string) => void
-  onStock?: (symbol: string) => void
+  onTheme?: (theme: FocusTheme) => void
+  onStock?: (symbol: string, theme: string) => void
 }) {
   const { t } = useLingui()
   if (themes.length === 0) return <p className="kc-lr-empty">{empty}</p>
@@ -77,7 +77,7 @@ export function DeskFocusView({
             aria-label={`${theme.name} ${t`涨停 ${theme.count} 只`}`}
             aria-pressed={picked === theme.name}
             disabled={!onTheme}
-            onClick={() => onTheme?.(theme.name)}
+            onClick={() => onTheme?.(theme)}
           />
           <div className="kc-df-head" aria-hidden="true">
             <ThemeIcon name={theme.name} size={22} />
@@ -100,10 +100,7 @@ export function DeskFocusView({
                 stock={stock}
                 source={source(stock.code)}
                 day={day}
-                onStock={(code) => {
-                  if (picked !== theme.name) onTheme?.(theme.name)
-                  onStock?.(code)
-                }}
+                onStock={(code) => onStock?.(code, theme.name)}
               />
             ))}
           </div>
