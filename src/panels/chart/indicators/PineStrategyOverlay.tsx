@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { spanOf } from '../../kit/prospect/prospect-model'
 import type { ChartApi } from '@katanaview/chart'
 import { useEffect, useMemo } from 'react'
 import { declaresStrategy, guessTitle } from '../../../analysis/pine/declaration'
@@ -143,6 +144,10 @@ export function PineStrategyOverlay({
           title,
           initialCapital: strategy.initial_capital,
           signals,
+          tested: spanOf(
+            bars.map((bar) => bar.time),
+            reply.script.intervalMs,
+          ),
           status: { kind: 'done', result },
         }
         publishStrategyRun(done)

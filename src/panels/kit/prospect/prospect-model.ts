@@ -17,22 +17,38 @@ const RUN_LENGTH = 5
 
 /** 每一份数量的盈亏。low 是这笔途中最深的浮亏，不大于 0。 */
 export type Step = { time: number; pnl: number; low: number }
-export type Past = { steps: Step[]; from: number; to: number }
+/** open 是这段时间里有几成日子开盘：全天交易的是 1，股票约七成；openDays 是一共开了几天。 */
+export type Past = { steps: Step[]; from: number; to: number; open: number; openDays: number }
+/** 回测用的那段行情：头尾时刻，和有 K 线的天数。 */
+export type Span = { from: number; to: number; days: number }
 export type Day = { day: number; low: number }
+
+const dayOf = (time: number) => Math.floor((time + DAY_OFFSET_MS) / DAY_MS)
 
 type ClosedTrade = { pnl: number; maxDrawdown: number; quantity: number; exitTime: number | null; open: boolean }
 
-export function pastOf(trades: readonly ClosedTrade[], from: number, to: number): Past {
+export function spanOf(times: readonly number[], intervalMs: number): Span {
+  const from = times[0] ?? 0
+  return { from, to: (times.at(-1) ?? from) + intervalMs, days: new Set(times.map(dayOf)).size }
+}
+
+export function pastOf(trades: readonly ClosedTrade[], { from, to, days }: Span): Past {
   const steps: Step[] = []
   for (const trade of trades) {
     if (trade.open || trade.exitTime === null || !(trade.quantity > 0)) continue
     const pnl = trade.pnl / trade.quantity
     steps.push({ time: trade.exitTime, pnl, low: Math.min(0, pnl, -Math.abs(trade.maxDrawdown) / trade.quantity) })
   }
-  return { steps: steps.sort((a, b) => a.time - b.time), from, to: Math.max(to, from + 1) }
+  const open = Math.min(1, days / Math.max(1, dayOf(to - 1) - dayOf(from) + 1))
+  return {
+    steps: steps.sort((a, b) => a.time - b.time),
+    from,
+    to: Math.max(to, from + 1),
+    open,
+    // 天天开盘的按时长算，头尾不满一天也准；有休市的按开盘日数。
+    openDays: Math.max(1, open < 1 ? days : (to - from) / DAY_MS),
+  }
 }
-
-const dayOf = (time: number) => Math.floor((time + DAY_OFFSET_MS) / DAY_MS)
 
 /** 回测里有平仓的每一天，当天最深亏到哪。 */
 export function pastDays(past: Past): Day[] {
@@ -69,7 +85,8 @@ export type Futures = { paths: number; days: number; totals: Float64Array; lows:
 export function futuresOf(past: Past, days = HORIZON_DAYS, seed = 20260101): Futures | null {
   const { steps } = past
   if (steps.length < MIN_TRADES) return null
-  const perDay = steps.length / Math.max(1, (past.to - past.from) / DAY_MS)
+  // 休市的日子不下单，那几天的笔数都落在开盘日里。
+  const perDay = steps.length / past.openDays
   const paths = Math.max(200, Math.min(PATHS, Math.floor(MAX_DRAWS / (perDay * days))))
   const totals = new Float64Array(paths * days)
   const lows = new Float64Array(paths * days)
@@ -77,12 +94,16 @@ export function futuresOf(past: Past, days = HORIZON_DAYS, seed = 20260101): Fut
   for (let path = 0; path < paths; path += 1) {
     let total = 0
     let owed = draw()
+    let opening = draw()
     let at = 0
     let left = 0
     for (let day = 0; day < days; day += 1) {
       let today = 0
       let low = 0
-      for (owed += perDay; owed >= 1; owed -= 1) {
+      opening += past.open
+      const trading = opening >= 1
+      if (trading) opening -= 1
+      for (owed += trading ? perDay : 0; trading && owed >= 1; owed -= 1) {
         if (left === 0) {
           at = Math.floor(draw() * steps.length)
           left = RUN_LENGTH

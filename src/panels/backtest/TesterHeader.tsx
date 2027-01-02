@@ -198,11 +198,12 @@ export function TesterHeader({
       <IconButton label={t`策略设置`} onClick={settings}>
         <Settings2 size={14} />
       </IconButton>
-      {run.paperStrategy && run.status.kind === 'done' && (
+      {run.paperStrategy && run.tested && run.status.kind === 'done' && (
         <StartPaperStrategy
           key={run.key}
           strategy={run.paperStrategy}
           result={run.status.result}
+          span={run.tested}
           openDialog={openDialog}
         />
       )}

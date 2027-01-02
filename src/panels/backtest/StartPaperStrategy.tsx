@@ -14,17 +14,27 @@ import { signed } from '../kit/number-text'
 import { isAshare } from '../kit/order/backtest-setup'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import { Prospect } from '../kit/prospect/Prospect'
-import { expectationOf, futuresOf, outlookOf, pastOf, startLimit, startQuantity } from '../kit/prospect/prospect-model'
+import {
+  expectationOf,
+  futuresOf,
+  outlookOf,
+  pastOf,
+  startLimit,
+  startQuantity,
+  type Span,
+} from '../kit/prospect/prospect-model'
 import type { PanelContext } from '../kit/types'
 import './paper-strategy.css'
 
 export function StartPaperStrategy({
   strategy,
   result,
+  span,
   openDialog,
 }: {
   strategy: NonNullable<StrategyRun['paperStrategy']>
   result: BacktestResult
+  span: Span
   openDialog: PanelContext['openDialog']
 }) {
   const { t } = useLingui()
@@ -40,10 +50,7 @@ export function StartPaperStrategy({
   const quote = spec?.quote
   const [open, setOpen] = useState(false)
   const [selected, select] = useState<string | null>(null)
-  const past = useMemo(
-    () => pastOf(result.trades, strategy.from, strategy.from + result.equity.length * strategy.intervalMs),
-    [result, strategy.from, strategy.intervalMs],
-  )
+  const past = useMemo(() => pastOf(result.trades, span), [result, span])
   const futures = useMemo(() => (open ? futuresOf(past) : null), [open, past])
   const [ownQty, setQty] = useState<number | null>(null)
   const [ownLoss, setLoss] = useState<number | null>(null)
