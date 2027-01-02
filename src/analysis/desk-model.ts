@@ -22,10 +22,7 @@ export type FocusTheme = {
   stocks: FocusStock[]
 }
 
-/** 一个题材列几只领头的。 */
-const LEADERS = 2
-
-/** 今天看什么：涨停多的题材在前，每个题材给连板最高的两只（一样高取封得早的）。 */
+/** 今天看什么：按题材列出全部涨停股，连板高的在前，同高按首次封板时间排序。 */
 export function focusThemes(
   themes: readonly TableRow[],
   reasons: readonly TableRow[],
@@ -49,7 +46,7 @@ export function focusThemes(
       count: num(row.count) ?? own.length,
       why: text(own[0]?.reasons),
       amount: amounts.length > 0 ? amounts.reduce((sum, value) => sum + value, 0) : null,
-      stocks: own.slice(0, LEADERS).map((item) => ({
+      stocks: own.map((item) => ({
         code: text(item.symbol),
         name: text(item.name),
         streak: text(item.streakLabel),

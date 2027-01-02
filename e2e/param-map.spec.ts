@@ -105,6 +105,41 @@ test('param-map', async ({ page, rig: _rig }) => {
   await expect(net).toHaveText(before)
   await expect(panel.getByRole('button', { name: '用这组' })).toHaveCount(0)
 
+  // 俯视切过去、右键拖回立体、透视开关可切换。
+  const tools = panel.locator('.kc-map-tools')
+  const topBtn = tools.getByRole('button', { name: '俯视', exact: true })
+  const view3dBtn = tools.getByRole('button', { name: '立体', exact: true })
+  const xrayBtn = tools.getByRole('button', { name: '透视', exact: true })
+  await topBtn.click()
+  await expect(topBtn).toHaveAttribute('aria-pressed', 'true')
+  const stageBox = (await land.boundingBox())!
+  await page.mouse.move(stageBox.x + stageBox.width / 2, stageBox.y + stageBox.height / 2)
+  await page.mouse.down({ button: 'right' })
+  await page.mouse.move(stageBox.x + stageBox.width / 2 + 40, stageBox.y + stageBox.height / 2 - 12, { steps: 4 })
+  await page.mouse.up({ button: 'right' })
+  await expect(view3dBtn).toHaveAttribute('aria-pressed', 'true')
+  await xrayBtn.click()
+  await expect(xrayBtn).toHaveAttribute('aria-pressed', 'true')
+  await xrayBtn.click()
+  await expect(xrayBtn).toHaveAttribute('aria-pressed', 'false')
+
+  // 无成交的格如实写「无成交」，不把 0 笔当成 0.00 的收益高原。
+  await editor.fill(
+    SCRIPT.replace('if ta.crossover(f, s)', 'if n < 5 and ta.crossover(f, s)').replace(
+      'if ta.crossunder(f, s)',
+      'if n < 5 and ta.crossunder(f, s)',
+    ),
+  )
+  await bar.getByRole('button', { name: '更新图表' }).click()
+  await expect(land).toHaveAttribute('data-elapsed', /\d/, { timeout: 30_000 })
+  await first.focus()
+  await first.press('ArrowRight')
+  await first.press('ArrowRight')
+  await first.press('ArrowRight')
+  await expect(first).toHaveAttribute('aria-valuenow', '6')
+  await expect(net).toHaveText('无成交')
+  await expect(net).toHaveAttribute('data-empty', 'true')
+
   // 报告那份跑不成：地图不换成另一份。
   await editor.fill(SCRIPT.replace('n = input', 'runtime.error("停")\nn = input'))
   await bar.getByRole('button', { name: '更新图表' }).click()

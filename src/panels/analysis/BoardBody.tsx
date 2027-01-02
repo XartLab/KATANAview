@@ -48,6 +48,8 @@ import { BoardPage } from './BoardPage'
 import { keepPages, type KeptPage } from './board-keep'
 import { Popover, PopoverAnchor, PopoverContent } from '@katana-ui/react'
 import { usePageMotion, useZoomMotion } from '../../ui/board-motion'
+import type { ThemeOverview } from '../../analysis/adapters/board-focus'
+import { ThemeRail } from './ThemeRail'
 import { StockRail } from './StockRail'
 import { ThemeStrip } from './ThemeStrip'
 import { useClockBoard } from './use-clock-board'
@@ -173,37 +175,48 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   // 整屏联动（#3124）：选中的题材就是联动组的 sector 通道，跟着面板的设置走，换页、换日期都留着；名单按看的那天现认。
   const tradeDate = String(ctx.settings.tradeDate ?? '')
   const themes = useThemeFocus(String(ctx.settings.sector ?? ''), tradeDate, themed)
-  const pickTheme = useCallback(
-    (name: string) => void latest.current.dispatch({ type: 'set', key: 'sector', value: name }),
-    [],
-  )
   const opener = useRef<HTMLElement | null>(null)
   const point = useRef<{ x: number; y: number } | null>(null)
   // 退场动画仍要读锚点，关闭后保留上次位置，下次打开才更新。
   const [anchor, setAnchor] = useState({ x: 0, y: 0 })
-  const [stockOpen, setStockOpen] = useState(false)
-  const openStock = useCallback(
-    (symbol: string) => {
+  const [detail, setDetail] = useState<string | ThemeOverview | null>(null)
+  const overview = typeof detail === 'string' ? null : detail
+  const [detailOpen, setDetailOpen] = useState(false)
+  const openDetail = useCallback(
+    (target: string | ThemeOverview) => {
       const from = document.activeElement
       if (from instanceof HTMLElement && !from.closest('.kc-stock-rail')) {
         opener.current = from
         const rect = from.getBoundingClientRect()
         setAnchor(point.current ?? { x: rect.right, y: rect.top + rect.height / 2 })
       }
-      setStockOpen(true)
-      setBoardUi(id, { stock: symbol })
+      setDetail(target)
+      setBoardUi(id, { stock: typeof target === 'string' ? target : null })
+      setDetailOpen(true)
     },
     [id],
   )
-  const closeStock = useCallback(() => {
-    setStockOpen(false)
+  const closeDetail = useCallback(() => {
+    setDetailOpen(false)
     if (document.activeElement?.closest('.kc-stock-rail') && opener.current?.isConnected)
       opener.current.focus({ preventScroll: true })
   }, [])
+  const pickTheme = useCallback(
+    (name: string, requested?: ThemeOverview) => {
+      if (requested) openDetail(requested)
+      else {
+        setBoardUi(id, { stock: null })
+        setDetailOpen(false)
+      }
+      if (name !== String(ctx.settings.sector ?? ''))
+        latest.current.dispatch({ type: 'set', key: 'sector', value: name })
+    },
+    [ctx.settings.sector, id, openDetail],
+  )
   const { focus, tables } = themes
   const tileThemes = useMemo<TileThemes | undefined>(
-    () => (themed ? { focus, pick: pickTheme, onStock: openStock } : undefined),
-    [themed, focus, pickTheme, openStock],
+    () => (themed ? { focus, pick: pickTheme, onStock: openDetail } : undefined),
+    [themed, focus, pickTheme, openDetail],
   )
   // 一只票是哪个题材（给图标用）：涨停原因里的第一个，那天没涨停的看前一个交易日的。
   const themeOf = useMemo(() => {
@@ -282,7 +295,7 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                 document.querySelector('[role="menu"]')
               )
                 return
-              if (stockOpen) closeStock()
+              if (detailOpen) closeDetail()
               else if (focus.status !== 'none') pickTheme('')
               else return
               event.preventDefault()
@@ -376,9 +389,9 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                 ) : null}
               </div>
               <Popover
-                open={stockOpen && stock !== null && !inline}
+                open={detailOpen && themed && (overview !== null || (stock !== null && !inline))}
                 onOpenChange={(open) => {
-                  if (!open) closeStock()
+                  if (!open) closeDetail()
                 }}
                 closeOnScroll
               >
@@ -392,21 +405,26 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                   appearance={{ material: 'window' }}
                   className="kc-stock-popover p-0 overflow-hidden"
                   data-updown={tone}
-                  aria-label={t`股票栏`}
+                  aria-label={overview ? t`题材走势` : t`股票栏`}
                   onOpenAutoFocus={(event) => event.preventDefault()}
                 >
-                  {stock !== null && (
-                    <StockRail
-                      symbol={stock}
-                      themes={themes}
-                      tradeDate={tradeDate}
-                      onStock={(symbol) => {
-                        setBoardUi(id, { stock: symbol })
-                        ctx.dispatch({ type: 'symbol', symbol })
-                      }}
-                      onTheme={pickTheme}
-                      onClose={closeStock}
-                    />
+                  {overview ? (
+                    <ThemeRail key={overview.day + overview.name} overview={overview} onClose={closeDetail} />
+                  ) : (
+                    typeof detail === 'string' && (
+                      <StockRail
+                        symbol={detail}
+                        themes={themes}
+                        tradeDate={tradeDate}
+                        onStock={(symbol) => {
+                          setDetail(symbol)
+                          setBoardUi(id, { stock: symbol })
+                          ctx.dispatch({ type: 'symbol', symbol })
+                        }}
+                        onTheme={pickTheme}
+                        onClose={closeDetail}
+                      />
+                    )
                   )}
                 </PopoverContent>
               </Popover>

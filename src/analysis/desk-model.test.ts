@@ -7,24 +7,25 @@ import { laneStocks, themeLanes } from './theme-lanes-model'
 const at = (clock: string) => Date.parse(`2026-12-25T${clock}+08:00`)
 
 describe('「盘前盘中盘后」照样例加的三格（#3124）', () => {
-  it('今天看什么：每个题材放连板最高的两只，一样高取封得早的；成交只加取到的，一只都没有就是没有', () => {
+  it('今天看什么：列出题材所有涨停股，连板高的在前，一样高取封得早的；成交只加取到的，一只都没有就是没有', () => {
     const reasons = [
       { symbol: 'A', name: '甲', reasons: '芯片+算力', firstSealedAt: at('10:00:00'), streakLabel: '首板' },
       { symbol: 'B', name: '乙', reasons: '芯片', firstSealedAt: at('09:40:00'), streakLabel: '首板' },
       { symbol: 'C', name: '丙', reasons: '芯片', firstSealedAt: at('14:00:00'), streakLabel: '3连板' },
+      { symbol: 'D', name: '丁', reasons: '芯片', firstSealedAt: at('10:30:00'), streakLabel: '首板' },
     ]
     const ladder = [
       { symbol: 'C', tier: 3, amount: 5 },
       { symbol: 'A', tier: 1, amount: 2 },
     ]
     const [chip, compute, gone] = focusThemes(
-      [{ theme: '芯片', count: 3 }, { theme: '算力', count: 1 }, { theme: '白酒' }],
+      [{ theme: '芯片', count: 4 }, { theme: '算力', count: 1 }, { theme: '白酒' }],
       reasons,
       ladder,
       8,
     )
-    expect(chip).toMatchObject({ count: 3, why: '芯片', amount: 7 })
-    expect(chip.stocks.map((stock) => stock.name)).toEqual(['丙', '乙'])
+    expect(chip).toMatchObject({ count: 4, why: '芯片', amount: 7 })
+    expect(chip.stocks.map((stock) => stock.name)).toEqual(['丙', '乙', '甲', '丁'])
     expect(compute.stocks.map((stock) => stock.name)).toEqual(['甲'])
     expect(gone).toMatchObject({ count: 0, amount: null, stocks: [] })
     expect(focusThemes([{ theme: '芯片' }, { theme: '算力' }], reasons, ladder, 1)).toHaveLength(1)

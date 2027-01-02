@@ -3,6 +3,8 @@ import { createContext, use, useEffect, useEffectEvent, useLayoutEffect, useMemo
 import { sameTheme } from '@katanaview/market/cn-themes'
 import { relatedRow } from '../theme-focus'
 
+export type ThemeOverview = { name: string; day: string; symbols: readonly string[] }
+
 /**
  * 这一格一行一个题材（或板块）时，看板告诉它现在选中了哪个（#3124）：件据此描边、变暗，点一行就选它。
  * 不在看板里、这一格不是按题材列的，都是 null，件照旧。
@@ -13,7 +15,7 @@ export type BoardFocus = {
   /** 表里题材（板块）的名字在哪一列。 */
   field: string
   /** 选这个题材；空串是取消。 */
-  pick: (name: string) => void
+  pick: (name: string, overview?: ThemeOverview) => void
 }
 
 export const BoardFocusContext = createContext<BoardFocus | null>(null)
@@ -23,7 +25,11 @@ export const useBoardFocus = (): BoardFocus | null => use(BoardFocusContext)
  * 自己记着点中了哪个板块的件（资金轮动、板块强弱图）跟看板对齐：names 里有选中的题材就点中它，没有或取消了就收起。
  * names 到了、选中的变了才对一次，件里自己的点击不受影响。
  */
-export function useFollowFocus(names: readonly string[], picked: string, pick: (name: string) => void): void {
+export function useFollowFocus(
+  names: readonly string[],
+  picked: string,
+  pick: (name: string, overview?: ThemeOverview) => void,
+): void {
   const focus = use(BoardFocusContext)
   const wanted = focus === null ? null : (names.find((name) => sameTheme(name, focus.name)) ?? '')
   const ready = names.length > 0
