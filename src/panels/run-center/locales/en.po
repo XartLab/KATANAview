@@ -1384,6 +1384,10 @@ msgstr "Stop"
 msgid "停止 {0}"
 msgstr "Stop {0}"
 
+#: src/panels/run-center/PaperInstances.tsx
+msgid "停止不会自动平仓；若之后有残留持仓，请到持仓面板处理。"
+msgstr "Stopping does not close open positions automatically; manage any remaining positions in the Positions panel."
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止原因"
 msgstr "Stop reason"
@@ -2740,6 +2744,7 @@ msgstr "Sharpe"
 
 #: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/EstopReport.tsx
+#: src/panels/run-center/PaperInstances.tsx
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/StopLeftovers.tsx
@@ -2963,9 +2968,12 @@ msgid "审计"
 msgstr "Audit"
 
 #: src/panels/run-center/InstancesView.tsx
-#: src/panels/run-center/PaperInstances.tsx
 msgid "对实例 {id} 发出{name}"
 msgstr "Send {name} to instance {id}"
+
+#: src/panels/run-center/PaperInstances.tsx
+msgid "对实例 {stoppingLabel} 发出{name}"
+msgstr "Send {name} to instance {stoppingLabel}"
 
 #: src/panels/run-center/Channels.tsx
 msgid "对话"
@@ -3770,6 +3778,10 @@ msgstr ""
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "归零"
 msgstr "Reset"
+
+#: src/panels/run-center/PaperInstances.tsx
+msgid "当前仍有持仓（{heldSummary}），停止不会自动平仓，仓位还会继续盈亏；如需平仓请到持仓面板处理。"
+msgstr "Open position ({heldSummary}) will not be closed when stopped and will continue to incur PnL; close it in the Positions panel if needed."
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "当前品种 {symbol} 与执行端不匹配，请另选执行品种。"
@@ -6068,6 +6080,7 @@ msgstr "trailing stops"
 
 #: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/EstopReport.tsx
+#: src/panels/run-center/PaperInstances.tsx
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/StopLeftovers.tsx

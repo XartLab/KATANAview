@@ -202,6 +202,7 @@ export function TesterHeader({
         <StartPaperStrategy
           key={run.key}
           strategy={run.paperStrategy}
+          schema={run.pineScript?.schema}
           result={run.status.result}
           span={run.tested}
           openDialog={openDialog}

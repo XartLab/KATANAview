@@ -708,6 +708,10 @@ msgstr "Off"
 msgid "关键指标"
 msgstr "Key stats"
 
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "关闭"
+msgstr "Close"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "其中已平仓"
 msgstr "of which closed"
@@ -1655,6 +1659,10 @@ msgstr "Annualized return"
 msgid "序号"
 msgstr "No."
 
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "开启"
+msgstr "On"
+
 #: src/panels/backtest/OptimizeView.tsx
 msgid "开始优化"
 msgstr "Start"
@@ -1670,6 +1678,10 @@ msgstr ""
 #: src/panels/backtest/TesterPerformance.tsx
 msgid "归一权益"
 msgstr "Normalized equity"
+
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "当前启动参数"
+msgstr "Active launch parameters"
 
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "当前图表策略"
@@ -2888,6 +2900,10 @@ msgstr "Now"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "现金不够（少买）"
 msgstr "Not enough cash (bought less)"
+
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "生效参数"
+msgstr "Active parameters"
 
 #. placeholder {0}: bars.length
 #: src/panels/backtest/OptimizeResults.tsx

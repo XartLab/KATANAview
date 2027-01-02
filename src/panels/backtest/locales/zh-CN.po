@@ -708,6 +708,10 @@ msgstr "关"
 msgid "关键指标"
 msgstr "关键指标"
 
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "关闭"
+msgstr "关闭"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "其中已平仓"
 msgstr "其中已平仓"
@@ -1655,6 +1659,10 @@ msgstr "年化收益"
 msgid "序号"
 msgstr "序号"
 
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "开启"
+msgstr "开启"
+
 #: src/panels/backtest/OptimizeView.tsx
 msgid "开始优化"
 msgstr "开始优化"
@@ -1670,6 +1678,10 @@ msgstr "引擎没有止损、止盈和最长持有，结果对不上。"
 #: src/panels/backtest/TesterPerformance.tsx
 msgid "归一权益"
 msgstr "归一权益"
+
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "当前启动参数"
+msgstr "当前启动参数"
 
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "当前图表策略"
@@ -2888,6 +2900,10 @@ msgstr "现在"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "现金不够（少买）"
 msgstr "现金不够（少买）"
+
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "生效参数"
+msgstr "生效参数"
 
 #. placeholder {0}: bars.length
 #: src/panels/backtest/OptimizeResults.tsx

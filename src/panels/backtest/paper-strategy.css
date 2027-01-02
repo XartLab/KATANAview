@@ -54,3 +54,39 @@
 .kc-paper-strategy [role='alert'] {
   overflow-wrap: anywhere;
 }
+
+.kc-launch-params {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 6px 12px;
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-sm);
+  background: var(--bg-200);
+  font-size: var(--text-caption-size);
+}
+.kc-launch-params-label {
+  color: var(--ink-300);
+  white-space: nowrap;
+}
+.kc-launch-params dl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+}
+.kc-launch-params dl > div {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.kc-launch-params dt {
+  color: var(--ink-300);
+}
+.kc-launch-params dd {
+  margin: 0;
+  color: var(--ink-100);
+  font-variant-numeric: tabular-nums;
+}
