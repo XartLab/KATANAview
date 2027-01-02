@@ -113,14 +113,6 @@ export function usePineUsed(run: StrategyRun): UsedSpans {
   return useSyncExternalStore(subscribe, () => history.get(key) ?? EMPTY_USED)
 }
 
-export function clearPineProof(runKey: string): void {
-  const existing = entries.get(runKey)
-  if (!existing) return
-  existing.abort.abort()
-  entries.delete(runKey)
-  emit()
-}
-
 export function resetPineProofForTests(): void {
   for (const entry of entries.values()) entry.abort.abort()
   entries.clear()
