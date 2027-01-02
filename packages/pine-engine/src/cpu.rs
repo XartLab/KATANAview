@@ -2,6 +2,7 @@
 //! 扁平 IR CPU 解释器、多线程批量参数执行器（`std::thread::scope`）与上游 `Session` 对照/回退桥接。
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 
 use crate::broker::{CompactBroker, CompactOrder, PriceTick, TradeRecord, resolve_str};
@@ -37,6 +38,8 @@ pub struct BacktestResult {
     pub final_equity: f64,
     pub max_drawdown: f64,
     pub max_drawdown_percent: f64,
+    /// 按已平仓先后累计的净值最大回撤（`<= 0.0`，与前端 `src/analysis/pine/sweep-cell.ts` 口径逐笔一致）。
+    pub closed_trade_drawdown: f64,
     pub max_runup: f64,
     pub max_runup_percent: f64,
     pub closed_trades_count: usize,
@@ -69,6 +72,7 @@ impl BacktestResult {
             final_equity: initial_capital,
             max_drawdown: 0.0,
             max_drawdown_percent: 0.0,
+            closed_trade_drawdown: 0.0,
             max_runup: 0.0,
             max_runup_percent: 0.0,
             closed_trades_count: 0,
@@ -124,6 +128,40 @@ impl BacktestEngine {
         }
         let lowered = lower_program(&compiled);
         Ok(Self { compiled, lowered })
+    }
+
+    pub fn is_strategy(&self) -> bool {
+        matches!(
+            self.compiled.declaration.script_type,
+            katana_pine_wasm::pine::compiler::program::ScriptType::Strategy
+        )
+    }
+
+    /// 按 `packages/pine-wasm/src/output.rs::input_overrides` 相同规则将 JSON 参数对象转为 `ParamBinding`。
+    pub fn bindings_from_json(&self, given: &serde_json::Value) -> Vec<ParamBinding> {
+        let map = katana_pine_wasm::output::input_overrides(&self.compiled, given);
+        let mut out = Vec::with_capacity(map.len());
+        for input in &self.compiled.input_schema.inputs {
+            let Some(val) = map.get(&input.id) else {
+                continue;
+            };
+            let pv = match val {
+                InputValue::Int(n) => ParamValue::Int(*n),
+                InputValue::Float(f) => ParamValue::Float(*f),
+                InputValue::Bool(b) => ParamValue::Bool(*b),
+                InputValue::String(s) => ParamValue::String(s.clone()),
+                InputValue::Source(s) => match SourceField::from_name(s) {
+                    Some(sf) => ParamValue::Source(sf),
+                    None => continue,
+                },
+                InputValue::Color(_) => continue,
+            };
+            out.push(ParamBinding {
+                id: input.id.clone(),
+                value: pv,
+            });
+        }
+        out
     }
 
     pub fn is_flat_ir(&self) -> bool {
@@ -253,6 +291,110 @@ impl BacktestEngine {
                                     collect_equity,
                                     ExecutionPath::UpstreamCpuFallback(reason.clone()),
                                 ));
+                            }
+                        }
+                    }
+                    out
+                }));
+            }
+            handles
+                .into_iter()
+                .map(|h| h.join().expect("pine-engine worker thread panicked"))
+                .collect()
+        });
+
+        let mut flat_out = Vec::with_capacity(param_sets.len());
+        for c in chunks_out.drain(..) {
+            flat_out.extend(c);
+        }
+        flat_out
+    }
+
+    /// 可随时响应取消标记的原生多线程批量执行（每组参数入口检查一次 `cancel`，用于本机服务断开即停）。
+    #[allow(clippy::too_many_arguments)]
+    pub fn run_batch_cpu_cancelable(
+        &self,
+        bars: &[Bar],
+        mintick: Option<f64>,
+        param_sets: &[Vec<ParamBinding>],
+        num_threads: Option<usize>,
+        collect_trades: bool,
+        collect_equity: bool,
+        cancel: &AtomicBool,
+    ) -> Vec<Option<BacktestResult>> {
+        if param_sets.is_empty() {
+            return Vec::new();
+        }
+        if cancel.load(Ordering::Relaxed) {
+            return vec![None; param_sets.len()];
+        }
+        let max_threads = num_threads
+            .unwrap_or_else(|| {
+                thread::available_parallelism()
+                    .map(|n| n.get())
+                    .unwrap_or(1)
+            })
+            .max(1)
+            .min(param_sets.len());
+
+        let mt = resolve_mintick(bars, mintick);
+        let chunk_size = param_sets.len().div_ceil(max_threads);
+
+        let mut chunks_out: Vec<Vec<Option<BacktestResult>>> = thread::scope(|s| {
+            let mut handles = Vec::with_capacity(max_threads);
+            for chunk in param_sets.chunks(chunk_size) {
+                handles.push(s.spawn(move || {
+                    let mut out = Vec::with_capacity(chunk.len());
+                    match &self.lowered {
+                        Ok(flat) => {
+                            let mut ws = CpuWorkspace::new(flat);
+                            for params in chunk {
+                                if cancel.load(Ordering::Relaxed) {
+                                    out.push(None);
+                                    continue;
+                                }
+                                if let Some(res) = run_flat_with_workspace(
+                                    flat,
+                                    bars,
+                                    mt,
+                                    params,
+                                    collect_trades,
+                                    collect_equity,
+                                    &mut ws,
+                                ) {
+                                    out.push(Some(res));
+                                } else {
+                                    out.push(Some(run_upstream_reference(
+                                        &self.compiled,
+                                        bars,
+                                        mintick,
+                                        params,
+                                        collect_trades,
+                                        collect_equity,
+                                        ExecutionPath::UpstreamCpuFallback(
+                                            FallbackReason::UnsupportedExpression(
+                                                "runtime_guard_fallback".to_owned(),
+                                            ),
+                                        ),
+                                    )));
+                                }
+                            }
+                        }
+                        Err(reason) => {
+                            for params in chunk {
+                                if cancel.load(Ordering::Relaxed) {
+                                    out.push(None);
+                                    continue;
+                                }
+                                out.push(Some(run_upstream_reference(
+                                    &self.compiled,
+                                    bars,
+                                    mintick,
+                                    params,
+                                    collect_trades,
+                                    collect_equity,
+                                    ExecutionPath::UpstreamCpuFallback(reason.clone()),
+                                )));
                             }
                         }
                     }
@@ -909,6 +1051,7 @@ fn run_flat_with_workspace(
         final_equity,
         max_drawdown: extremes.max_drawdown,
         max_drawdown_percent: extremes.max_drawdown_percent,
+        closed_trade_drawdown: ws.broker.closed_trade_drawdown,
         max_runup: extremes.max_runup,
         max_runup_percent: extremes.max_runup_percent,
         closed_trades_count: ws.broker.closed_count,
@@ -1291,7 +1434,19 @@ pub fn run_upstream_reference_with_limits(
         extremes.include(eq);
     }
 
-    let net_profit: f64 = report.trades.iter().map(|t| t.profit).sum();
+    let mut net_profit = 0.0_f64;
+    let mut closed_peak = 0.0_f64;
+    let mut closed_trade_drawdown = 0.0_f64;
+    for t in &report.trades {
+        net_profit += t.profit;
+        if net_profit > closed_peak {
+            closed_peak = net_profit;
+        }
+        let dd = net_profit - closed_peak;
+        if dd < closed_trade_drawdown {
+            closed_trade_drawdown = dd;
+        }
+    }
     let win_trades = report.trades.iter().filter(|t| t.profit > 0.0).count();
     let loss_trades = report.trades.iter().filter(|t| t.profit < 0.0).count();
     let gross_profit: f64 = report
@@ -1343,6 +1498,7 @@ pub fn run_upstream_reference_with_limits(
         final_equity,
         max_drawdown: extremes.max_drawdown,
         max_drawdown_percent: extremes.max_drawdown_percent,
+        closed_trade_drawdown,
         max_runup: extremes.max_runup,
         max_runup_percent: extremes.max_runup_percent,
         closed_trades_count: report.trades.len(),

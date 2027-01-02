@@ -1,8 +1,14 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreExportsUsedInFile": true,
-  "ignoreBinaries": ["import", "uv"],
-  "ignoreDependencies": ["agent-browser", "tla-ts"],
+  "ignoreBinaries": [
+    "import",
+    "uv"
+  ],
+  "ignoreDependencies": [
+    "agent-browser",
+    "tla-ts"
+  ],
   "workspaces": {
     ".": {
       "entry": [
@@ -35,7 +41,10 @@
         "src/panels/kit/paint/worker-telemetry.ts",
         "src/panels/kit/paint/worker-accel-bridge.ts"
       ],
-      "ignore": ["design/**", "templates/**"]
+      "ignore": [
+        "design/**",
+        "templates/**"
+      ]
     },
     "packages/chart": {
       "entry": [
@@ -47,11 +56,20 @@
         "bench/rust-gpu-bench.ts",
         "src/gpu/compute-engine.ts"
       ],
-      "ignoreDependencies": ["publint", "@arethetypeswrong/cli"],
-      "ignore": ["src/studies/pine/vendor/**", "src/drawings/**"]
+      "ignoreDependencies": [
+        "publint",
+        "@arethetypeswrong/cli"
+      ],
+      "ignore": [
+        "src/studies/pine/vendor/**",
+        "src/drawings/**"
+      ]
     },
     "packages/desktop": {
-      "entry": ["src/main.ts", "src/preload.ts"]
+      "entry": [
+        "src/main.ts",
+        "src/preload.ts"
+      ]
     },
     "packages/service": {
       "entry": [
@@ -63,19 +81,37 @@
       ]
     },
     "packages/market": {
-      "ignoreDependencies": ["publint", "@arethetypeswrong/cli"]
+      "ignoreDependencies": [
+        "publint",
+        "@arethetypeswrong/cli"
+      ]
     },
     "packages/domain-primitives": {
-      "entry": ["src/index.ts"]
+      "entry": [
+        "src/index.ts"
+      ]
     },
     "packages/orderflow-wasm": {
-      "entry": ["src/index.ts"]
+      "entry": [
+        "src/index.ts"
+      ]
     },
     "packages/book-wasm": {
-      "entry": ["src/index.ts"]
+      "entry": [
+        "src/index.ts"
+      ]
     },
     "packages/replay-engine": {
-      "entry": ["src/index.ts", "scripts/build-native.mjs"]
+      "entry": [
+        "src/index.ts",
+        "scripts/build-native.mjs"
+      ]
+    },
+    "packages/pine-engine": {
+      "entry": [
+        "src/index.ts",
+        "scripts/build-native.mjs"
+      ]
     }
   }
 }

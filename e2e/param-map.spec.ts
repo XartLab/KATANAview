@@ -111,3 +111,95 @@ test('param-map', async ({ page, rig: _rig }) => {
   await expect(panel).toContainText('铺不出参数地图', { timeout: 30_000 })
   await expect(panel.locator('[data-field="map-net"]')).toHaveCount(0)
 })
+
+const SCRIPT_729 = `//@version=6
+strategy("参数地图729对照", overlay = true, initial_capital = 10000, default_qty_type = strategy.percent_of_equity, default_qty_value = 50, commission_type = strategy.commission.percent, commission_value = 0.05, slippage = 1)
+fast = input.int(10, "fast")
+slow = input.int(26, "slow")
+f = ta.ema(close, fast)
+s = ta.ema(close, slow)
+if ta.crossover(f, s)
+    strategy.entry("多", strategy.long)
+if ta.crossunder(f, s)
+    strategy.entry("空", strategy.short)`
+
+test('param-map-729-native-fallback', async ({ browser, rig }, testInfo) => {
+  test.setTimeout(180_000)
+
+  const runOnce = async (mode: 'native' | 'wasm') => {
+    const context = await browser.newContext({ viewport: { width: 1600, height: 1200 } })
+    const page = await context.newPage()
+    await page.addInitScript(
+      (endpoint) => {
+        Object.assign(window, {
+          katanaDesktop: {
+            service: () => Promise.resolve(endpoint),
+            onServiceChanged: () => () => {},
+            setAppearance: () => {},
+          },
+        })
+      },
+      { url: rig.handoff.url, token: rig.handoff.token },
+    )
+    let sweepRequests = 0
+    if (mode === 'wasm') {
+      await page.route('**/research/pine-sweep', async (route) => {
+        sweepRequests++
+        await route.fulfill({
+          status: 503,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: 'no_native_engine' }),
+        })
+      })
+    } else {
+      page.on('response', (res) => {
+        if (res.url().includes('/research/pine-sweep') && res.status() === 200) sweepRequests++
+      })
+    }
+
+    await openApp(page)
+    await newFromTemplate(page, '量化研究')
+    const report = page.getByRole('region', { name: /^图表脚本回测/ })
+    const editor = page.getByRole('textbox', { name: 'Pine 脚本' })
+    await editor.fill(SCRIPT_729)
+    const clickedAt = Date.now()
+    await page
+      .getByRole('toolbar', { name: '脚本编辑器' })
+      .getByRole('button', { name: /^(加到|更新)图表$/ })
+      .click()
+    const onChart = report.locator('.kc-recap-head [data-field="net"]')
+    await expect(onChart).toHaveText(/\d/, { timeout: 30_000 })
+
+    const panel = page.getByRole('region', { name: /^参数地图/ })
+    const land = panel.getByRole('application', { name: /^参数地图/ })
+    await expect(land).toHaveAttribute('data-elapsed', /\d/, { timeout: 120_000 })
+    const wallMs = Date.now() - clickedAt
+    const elapsedMs = Number(await land.getAttribute('data-elapsed'))
+    const mapNet = await panel.locator('[data-field="map-net"]').innerText()
+    const chartNet = await onChart.innerText()
+    expect(mapNet).toBe(chartNet)
+
+    // 切一格验证点击后报告同步且与地图一致。
+    await land.focus()
+    await page.keyboard.press('ArrowUp')
+    await page.keyboard.press('ArrowRight')
+    const movedNet = await panel.locator('[data-field="map-net"]').innerText()
+    await expect(onChart).toHaveText(movedNet)
+
+    const screenshot = await page.screenshot()
+    await testInfo.attach(`param-map-729-${mode}.png`, { body: screenshot, contentType: 'image/png' })
+    await context.close()
+    return { elapsedMs, wallMs, mapNet, movedNet, sweepRequests }
+  }
+
+  const nativeRun = await runOnce('native')
+  const wasmRun = await runOnce('wasm')
+
+  expect(nativeRun.sweepRequests).toBeGreaterThanOrEqual(1)
+  expect(wasmRun.sweepRequests).toBeGreaterThanOrEqual(1)
+  expect(nativeRun.mapNet).toBe(wasmRun.mapNet)
+  expect(nativeRun.movedNet).toBe(wasmRun.movedNet)
+  console.log(
+    `PARAM_MAP_729_TIMING native_sweep_ms=${nativeRun.elapsedMs} native_wall_ms=${nativeRun.wallMs} wasm_sweep_ms=${wasmRun.elapsedMs} wasm_wall_ms=${wasmRun.wallMs}`,
+  )
+})
