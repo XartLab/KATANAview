@@ -20,7 +20,7 @@ import { useChartZone } from '../kit/drawing/chart-zone'
 import { ChartFillNotices } from '../kit/order/FillNotice'
 import { usePanelHost } from '../kit/host'
 import { useMarketStatus } from '../kit/market/use-market-status'
-import { usePathsOpen } from '../kit/order/paths'
+import { usePicking } from '../kit/order/paths'
 import { clearTradeFocus, useTradeFocus } from '../kit/order/trade-focus'
 import { plotAttr } from '../kit/symbol/hover-guard'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
@@ -84,7 +84,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const host = usePanelHost()
   const tradeFocus = useTradeFocus(ctx.workspaceId, instance.id)
   const journalFocus = useFocusedTrip(instance.id)
-  const picking = usePathsOpen(instance.id)
+  const picking = usePicking(instance.id)
   const reviewing = Boolean(tradeFocus?.replay || journalFocus?.replay)
   useEffect(() => {
     const chartId = instance.id

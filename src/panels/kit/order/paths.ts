@@ -31,6 +31,8 @@ export type Paths = {
 }
 
 let now: Paths | null = null
+/** 刚挑完一条、光标还没挪开的图：双击的第二下不能算成点图下单。 */
+let landed: string | null = null
 const listeners = new Set<() => void>()
 const subscribe = (fn: () => void) => {
   listeners.add(fn)
@@ -44,9 +46,9 @@ function put(next: Paths | null) {
 export const usePaths = (chartId: string): Paths | null =>
   useSyncExternalStore(subscribe, () => (now?.run.chartId === chartId ? now : null))
 
-/** 只问开没开：指来指去不用跟着重画。 */
-export const usePathsOpen = (chartId: string): boolean =>
-  useSyncExternalStore(subscribe, () => now?.run.chartId === chartId)
+/** 正在挑走法，或刚挑完光标还没挪开；指来指去不用跟着重画。 */
+export const usePicking = (chartId: string): boolean =>
+  useSyncExternalStore(subscribe, () => now?.run.chartId === chartId || landed === chartId)
 
 /** 先算近的再算远的，扇面从现在这条往两边散开。 */
 export async function openPaths(run: StrategyRun, code: string, knob: Knob, spot: Spot): Promise<void> {
@@ -99,6 +101,20 @@ export function closePaths(): void {
 }
 
 /** 源码里这个数换成另一个；原来写着小数点的，换成整数也留着小数点。 */
+/** 挑定了：收起来，等光标挪开再把图上的点击还回去。 */
+export function landPath(at: { clientX: number; clientY: number }): void {
+  if (!now) return
+  landed = now.run.chartId
+  closePaths()
+  const moved = (event: PointerEvent) => {
+    if (Math.hypot(event.clientX - at.clientX, event.clientY - at.clientY) < 4) return
+    window.removeEventListener('pointermove', moved, true)
+    landed = null
+    put(now)
+  }
+  window.addEventListener('pointermove', moved, true)
+}
+
 export function rewriteNumber(source: string, { start, end }: Spot, value: number): string {
   const text = source.slice(start, end).includes('.') && Number.isInteger(value) ? value.toFixed(1) : String(value)
   return source.slice(0, start) + text + source.slice(end)

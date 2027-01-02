@@ -3,7 +3,7 @@ import type { ChartApi, PrimitiveHost } from '@katanaview/chart'
 import { useEffect, useRef, useState } from 'react'
 import { scheduleAnimationFrame, uiNow } from '../../../time/ui-clock'
 import { usePanelHost } from '../../kit/host'
-import { closePaths, pointPath, rewriteNumber, usePaths, type Paths } from '../../kit/order/paths'
+import { closePaths, landPath, pointPath, rewriteNumber, usePaths, type Paths } from '../../kit/order/paths'
 import type { PanelContext } from '../../kit/types'
 import { drawPaths, pathAt, type FanView } from './path-fan'
 
@@ -59,12 +59,12 @@ export function PathFan({ api, ctx }: { api: ChartApi | null; ctx: PanelContext 
       // 还在算的时候线会挪：亮着哪条就是哪条，不按松手的位置重认。
       const index = still && at(event) !== null ? (paths?.at ?? null) : null
       if (index === null || !paths) return
+      landPath(event)
       void keep(paths, paths.values[index]!)
     }
     const keep = async ({ run, code, knob, spot, base, values }: Paths, value: number) => {
       const { ctx, host } = here.current
       const layer = ctx.instance.config.layers.find(({ id }) => id === run.layerId)
-      closePaths()
       if (!layer || value === values[base]) return
       const source = rewriteNumber(code, spot, value)
       const saved = await host.saveStrategyLayer(ctx.instance, layer.id, source, () => true)

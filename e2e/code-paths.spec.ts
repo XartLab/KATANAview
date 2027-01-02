@@ -116,4 +116,22 @@ test('code-paths-no-order', async ({ page, rig: _rig }) => {
   await page.mouse.down()
   await page.mouse.up()
   await expect(editor).toContainText(`s = ta.ema(close, ${value})`)
+  // 原地多点的几下也不能算成下单。点两下：头一下常因按下和松开的价差一点被取消，测不出。
+  for (let i = 0; i < 2; i++) {
+    await page.mouse.down()
+    await page.mouse.up()
+  }
+
+  // 光标挪开就又能点图下单：这一张是对照。
+  await sweep(async () => (await order.count()) === 1)
+  const price = (await order.innerText()).match(/[\d.]+$/)![0]
+  await page.mouse.down()
+  await page.mouse.up()
+  await page.getByRole('tab', { name: /^工作区 1/ }).click()
+  const account = page.getByRole('region', { name: /^账户（窗格/ })
+  await account.getByRole('tab', { name: /委托/ }).first().click()
+  const rows = account.getByRole('row').filter({ hasText: 'BTCUSDT' })
+  // 先等对照那张出现再数：双击要是下过单，只会比它早到。
+  await expect(rows.filter({ hasText: price })).toHaveCount(1)
+  await expect(rows).toHaveCount(1)
 })
