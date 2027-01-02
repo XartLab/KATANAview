@@ -41,9 +41,13 @@ export async function checkPine(source: string): Promise<PineResult> {
   return checked.result
 }
 
+/** 这个脚本在图上的那一层；没加过是 undefined。 */
+export const scriptLayer = (chart: PanelInstance, file: SavedScript) =>
+  chart.config.layers.find((item) => item.ref === (file.language ?? SCRIPT_REF) && item.scriptId === file.id)
+
 export function scriptAction(chart: PanelInstance, file: SavedScript): PanelAction {
   const ref = file.language ?? SCRIPT_REF
-  const layer = chart.config.layers.find((item) => item.ref === ref && item.scriptId === file.id)
+  const layer = scriptLayer(chart, file)
   return layer
     ? { type: 'layer', id: layer.id, script: file.script, hidden: false }
     : { type: 'addLayer', ref, script: file.script, scriptId: file.id }

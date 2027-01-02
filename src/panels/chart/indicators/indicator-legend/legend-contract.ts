@@ -19,6 +19,8 @@ export type IndicatorRowModel = {
   showValues: boolean
   /** Agent 加的或改过、还没人核对的：名字后面一枚「Agent · 未核对」。 */
   agent: AgentOrigin | null
+  /** 自己写的脚本：脚本库里的编号，行上多一个「打开代码」。 */
+  scriptId?: string
 }
 
 export type CompareRowModel = {
@@ -38,5 +40,6 @@ export type LegendRowActions = {
   onSettings: (id: string) => void
   onToggle: (id: string, hidden: boolean) => void
   onRemove: (id: string) => void
+  onCode: (id: string, scriptId: string) => void
   onVerify: (id: string) => void
 }

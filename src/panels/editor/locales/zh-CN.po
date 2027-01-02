@@ -17,9 +17,17 @@ msgstr "{0} 根 K 线，默认参数，总耗时 {1} 毫秒"
 msgid "Pine 脚本"
 msgstr "Pine 脚本"
 
+#: src/panels/editor/CodeEditor.tsx
+msgid "上一个"
+msgstr "上一个"
+
 #: src/panels/editor/pine-insights.tsx
 msgid "上一根"
 msgstr "上一根"
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "下一个"
+msgstr "下一个"
 
 #: src/panels/editor/pine-insights.tsx
 msgid "下一根"
@@ -29,6 +37,10 @@ msgstr "下一根"
 #: src/panels/editor/EditorBody.tsx
 msgid "不是合法的名字：{0}"
 msgstr "不是合法的名字：{0}"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "代码"
+msgstr "代码"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "保存名字"
@@ -46,22 +58,57 @@ msgstr "光标不在一个名字上"
 msgid "全局变量"
 msgstr "全局变量"
 
-#. placeholder {0}: f.name
-#: src/panels/editor/EditorBody.tsx
-msgid "关闭：{0}"
-msgstr "关闭：{0}"
+#: src/panels/editor/CodeEditor.tsx
+msgid "全选"
+msgstr "全选"
 
 #: src/panels/editor/EditorBody.tsx
-msgid "删除"
-msgstr "删除"
+msgid "全部命令"
+msgstr "全部命令"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "全部命令 F1"
+msgstr "全部命令 F1"
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "全部替换"
+msgstr "全部替换"
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "关闭"
+msgstr "关闭"
+
+#: src/panels/editor/EditorCommands.tsx
+msgid "最近用过"
+msgstr "最近用过"
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "分大小写"
+msgstr "分大小写"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "删除文件？图上已有的图层会保留。"
 msgstr "删除文件？图上已有的图层会保留。"
 
+#: src/panels/editor/EditorBody.tsx
+msgid "删除脚本"
+msgstr "删除脚本"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "剪切"
+msgstr "剪切"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "加到图表"
+msgstr "加到图表"
+
 #: src/panels/editor/pine-insights.tsx
 msgid "单步"
 msgstr "单步"
+
+#: src/panels/editor/pine-assist.ts
+msgid "参数"
+msgstr "参数"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "取消"
@@ -87,9 +134,17 @@ msgstr "图表"
 msgid "图表的数据源没有连接"
 msgstr "图表的数据源没有连接"
 
+#: src/panels/editor/CodeEditor.tsx
+msgid "在第几行"
+msgstr "在第几行"
+
 #: src/panels/editor/EditorBody.tsx
 msgid "复制"
 msgstr "复制"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "复制一份"
+msgstr "复制一份"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "导出"
@@ -108,11 +163,15 @@ msgstr "已保存"
 msgid "已删除 {0}"
 msgstr "已删除 {0}"
 
+#: src/panels/editor/CodeEditor.tsx
+msgid "当前"
+msgstr "当前"
+
 #: src/panels/editor/pine-insights.tsx
 msgid "往后没有可停的地方了"
 msgstr "往后没有可停的地方了"
 
-#: src/panels/editor/pine-insights.tsx
+#: src/panels/editor/EditorBody.tsx
 msgid "性能分析"
 msgstr "性能分析"
 
@@ -120,7 +179,7 @@ msgstr "性能分析"
 msgid "性能分析结果"
 msgstr "性能分析结果"
 
-#: src/panels/editor/EditorBody.tsx
+#: src/panels/editor/ScriptPicker.tsx
 #: src/panels/editor/spec.tsx
 msgid "我的脚本"
 msgstr "我的脚本"
@@ -129,7 +188,7 @@ msgstr "我的脚本"
 msgid "持久变量（var）"
 msgstr "持久变量（var）"
 
-#: src/panels/editor/EditorBody.tsx
+#: src/panels/editor/ScriptPicker.tsx
 msgid "指标"
 msgstr "指标"
 
@@ -137,7 +196,23 @@ msgstr "指标"
 msgid "按 Tab 缩进；按 Esc 再按 Tab 离开编辑器。"
 msgstr "按 Tab 缩进；按 Esc 再按 Tab 离开编辑器。"
 
-#: src/panels/editor/EditorBody.tsx
+#: src/panels/editor/CodeEditor.tsx
+msgid "换了 $ 处"
+msgstr "换了 $ 处"
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "换了第 $ 行的一处"
+msgstr "换了第 $ 行的一处"
+
+#: src/panels/editor/EditorCommands.tsx
+msgid "搜一条命令，回车执行"
+msgstr "搜一条命令，回车执行"
+
+#: src/panels/editor/EditorCommands.tsx
+msgid "搜命令"
+msgstr "搜命令"
+
+#: src/panels/editor/ScriptPicker.tsx
 msgid "搜索脚本"
 msgstr "搜索脚本"
 
@@ -146,12 +221,25 @@ msgid "撤销"
 msgstr "撤销"
 
 #: src/panels/editor/EditorBody.tsx
+msgid "收起结果"
+msgstr "收起结果"
+
+#: src/panels/editor/EditorBody.tsx
 msgid "改不了名"
 msgstr "改不了名"
 
+#. placeholder {0}: item.fix
 #: src/panels/editor/EditorBody.tsx
-msgid "改名"
-msgstr "改名"
+msgid "改成 {0}"
+msgstr "改成 {0}"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "改成 {fix}"
+msgstr "改成 {fix}"
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "整个词"
+msgstr "整个词"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "新名字"
@@ -162,8 +250,16 @@ msgid "新建或选择脚本"
 msgstr "新建或选择脚本"
 
 #: src/panels/editor/EditorBody.tsx
-msgid "更多"
-msgstr "更多"
+msgid "更新图表"
+msgstr "更新图表"
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "替换"
+msgstr "替换"
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "替换成"
+msgstr "替换成"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "未保存"
@@ -173,11 +269,27 @@ msgstr "未保存"
 msgid "未命名"
 msgstr "未命名"
 
+#: src/panels/editor/CodeEditor.tsx
+msgid "查找"
+msgstr "查找"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "查找和替换"
+msgstr "查找和替换"
+
 #: src/panels/editor/EditorBody.tsx
 msgid "检查中…"
 msgstr "检查中…"
 
+#: src/panels/editor/CodeEditor.tsx
+msgid "正则"
+msgstr "正则"
+
 #: src/panels/editor/EditorBody.tsx
+msgid "正在跑脚本…"
+msgstr "正在跑脚本…"
+
+#: src/panels/editor/ScriptPicker.tsx
 msgid "没有匹配的脚本"
 msgstr "没有匹配的脚本"
 
@@ -190,7 +302,27 @@ msgstr "没有取到 K 线"
 msgid "没有联动的图表"
 msgstr "没有联动的图表"
 
+#: src/panels/editor/EditorCommands.tsx
+msgid "没有这条命令"
+msgstr "没有这条命令"
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "没有问题"
+msgstr "没有问题"
+
 #: src/panels/editor/EditorBody.tsx
+msgid "注释或取消注释"
+msgstr "注释或取消注释"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "浏览器不让用剪贴板，请按 Ctrl+C"
+msgstr "浏览器不让用剪贴板，请按 Ctrl+C"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "浏览器不让用剪贴板，请按 Ctrl+V"
+msgstr "浏览器不让用剪贴板，请按 Ctrl+V"
+
+#: src/panels/editor/ScriptPicker.tsx
 msgid "清空搜索"
 msgstr "清空搜索"
 
@@ -202,7 +334,7 @@ msgstr "监视表达式"
 msgid "监视表达式，回车添加"
 msgstr "监视表达式，回车添加"
 
-#: src/panels/editor/pine-insights.tsx
+#: src/panels/editor/EditorBody.tsx
 msgid "看这一行的变量"
 msgstr "看这一行的变量"
 
@@ -225,7 +357,13 @@ msgstr "立即保存"
 msgid "第 {0} 行 · {1}% · {2} 次"
 msgstr "第 {0} 行 · {1}% · {2} 次"
 
-#. placeholder {0}: lineColumn(text, item.from).line
+#. placeholder {0}: cursor.line
+#. placeholder {1}: cursor.column
+#: src/panels/editor/EditorBody.tsx
+msgid "第 {0} 行，第 {1} 列"
+msgstr "第 {0} 行，第 {1} 列"
+
+#. placeholder {0}: lineColumn(asShown(text), item.from).line
 #. placeholder {1}: item.message
 #: src/panels/editor/EditorBody.tsx
 msgid "第 {0} 行：{1}"
@@ -236,14 +374,26 @@ msgstr "第 {0} 行：{1}"
 msgid "第 {line} 行执行前 · {0} 这根"
 msgstr "第 {line} 行执行前 · {0} 这根"
 
-#: src/panels/editor/EditorBody.tsx
+#: src/panels/editor/ScriptPicker.tsx
 msgid "策略"
 msgstr "策略"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "粘贴"
+msgstr "粘贴"
 
 #: src/panels/editor/EditorBody.tsx
 #: src/panels/editor/spec.tsx
 msgid "脚本"
 msgstr "脚本"
+
+#: src/panels/editor/EditorCommands.tsx
+msgid "脚本命令"
+msgstr "脚本命令"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "脚本改名"
+msgstr "脚本改名"
 
 #. placeholder {0}: error instanceof Error ? error.message : String(error)
 #: src/panels/editor/pine-insights.tsx
@@ -255,17 +405,29 @@ msgstr "脚本没跑成：{0}"
 msgid "脚本编辑器"
 msgstr "脚本编辑器"
 
+#: src/panels/editor/EditorCommands.tsx
+msgid "脚本菜单"
+msgstr "脚本菜单"
+
 #: src/panels/editor/pine-insights.tsx
 msgid "脚本读了其他品种，这次没取它们的数据"
 msgstr "脚本读了其他品种，这次没取它们的数据"
 
-#: src/panels/editor/EditorBody.tsx
+#: src/panels/editor/ScriptPicker.tsx
 msgid "草稿"
 msgstr "草稿"
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "补全"
+msgstr "补全"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "请先修正脚本"
 msgstr "请先修正脚本"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "调试"
+msgstr "调试"
 
 #: src/panels/editor/pine-insights.tsx
 msgid "跨过"
@@ -275,14 +437,18 @@ msgstr "跨过"
 msgid "跳出函数"
 msgstr "跳出函数"
 
+#: src/panels/editor/CodeEditor.tsx
+#: src/panels/editor/EditorBody.tsx
+msgid "跳到第几行"
+msgstr "跳到第几行"
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "跳转"
+msgstr "跳转"
+
 #: src/panels/editor/EditorBody.tsx
 msgid "跳转到定义"
 msgstr "跳转到定义"
-
-#: src/panels/editor/EditorBody.tsx
-msgctxt "run script"
-msgid "运行"
-msgstr "运行"
 
 #: src/panels/editor/pine-insights.tsx
 msgid "这一根没有执行到这一行"
@@ -296,6 +462,14 @@ msgstr "这个名字会跟别的名字混，换一个"
 msgid "这就是 {name} 的定义"
 msgstr "这就是 {name} 的定义"
 
+#: src/panels/editor/ScriptPicker.tsx
+msgid "选择脚本"
+msgstr "选择脚本"
+
 #: src/panels/editor/EditorBody.tsx
-msgid "重命名…"
-msgstr "重命名…"
+msgid "重命名这个名字"
+msgstr "重命名这个名字"
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "问题"
+msgstr "问题"

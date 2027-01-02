@@ -133,12 +133,15 @@ export function usePineInsights({
   const groupName = { local: t`局部变量`, global: t`全局变量`, persistent: t`持久变量（var）` }
 
   return {
-    buttons: (
-      <>
-        <Button size="sm" disabled={busy} onClick={() => void inspect()}>{t`看这一行的变量`}</Button>
-        <Button size="sm" disabled={busy} onClick={() => void analyze()}>{t`性能分析`}</Button>
-      </>
-    ),
+    busy,
+    inspect: () => void inspect(),
+    analyze: () => void analyze(),
+    /** 有结果要看：变量或耗时，改了脚本就没了。 */
+    shown: Boolean(stopped || measured),
+    close: () => {
+      setDebug(null)
+      setProfile(null)
+    },
     results: (
       <>
         {stopped && (

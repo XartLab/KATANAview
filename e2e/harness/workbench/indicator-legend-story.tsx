@@ -23,6 +23,7 @@ export function IndicatorLegendStory() {
       note(`remove ${id}`)
       setLayers((all) => all.filter((layer) => layer.id !== id))
     },
+    onCode: (id, scriptId) => note(`code ${id} ${scriptId}`),
     onVerify: (id) => {
       note(`verify ${id}`)
       setLayers((all) => all.map((layer) => (layer.id === id ? { ...layer, verified: true } : layer)))

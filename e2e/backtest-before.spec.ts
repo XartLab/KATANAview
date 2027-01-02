@@ -27,7 +27,10 @@ test('backtest-before-pine', async ({ page, rig: _rig }) => {
   await expect(report.locator('[data-metric="finalEquity"]')).toBeVisible({ timeout: 60_000 })
   const editor = page.getByRole('textbox', { name: 'Pine 脚本' })
   await editor.fill(pine(2, 5))
-  await page.getByRole('toolbar', { name: '脚本编辑器' }).getByRole('button', { name: '运行', exact: true }).click()
+  await page
+    .getByRole('toolbar', { name: '脚本编辑器' })
+    .getByRole('button', { name: /^(加到|更新)图表$/ })
+    .click()
   const picker = report.getByRole('button', { name: /我的均线/ })
   await expect(picker).toHaveCount(1, { timeout: 60_000 })
   const net = report.locator('[data-key="net"]')
@@ -79,7 +82,10 @@ test('backtest-before-pine', async ({ page, rig: _rig }) => {
   await expect(compareOf(report)).toHaveCount(0)
 
   await editor.fill(pine(3, 9))
-  await page.getByRole('toolbar', { name: '脚本编辑器' }).getByRole('button', { name: '运行', exact: true }).click()
+  await page
+    .getByRole('toolbar', { name: '脚本编辑器' })
+    .getByRole('button', { name: /^(加到|更新)图表$/ })
+    .click()
   await expect(net).toContainText(/\d+\.\d+%/, { timeout: 60_000 })
   await expect(net).not.toHaveText(initial, { timeout: 60_000 })
   await report.getByRole('button', { name: '运行详情' }).click()

@@ -27,6 +27,7 @@ export function indicatorRow(
     values: layerValues(layer, readout, live),
     showValues: items.indicatorValues,
     agent: unverified(layer),
+    scriptId: layer.scriptId,
   }
 }
 
@@ -53,5 +54,9 @@ export const legendRowActions = (ctx: PanelContext, host: PanelHost): LegendRowA
   onSettings: (id) => ctx.openSettings(id),
   onToggle: (id, hidden) => ctx.dispatch({ type: 'layer', id, hidden }),
   onRemove: (id) => ctx.dispatch({ type: 'layer', id, remove: true }),
+  onCode: (id, scriptId) => {
+    // 旁边摆不下编辑器时退到这条指标的设置窗。
+    if (!host.showScriptPanel(ctx.instance.id, 'editor', scriptId).ok) ctx.openSettings(id)
+  },
   onVerify: (id) => host.verifyAgentWork(ctx.instance.id, id),
 })

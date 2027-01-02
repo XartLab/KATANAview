@@ -414,7 +414,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | S07 | Templates 图标 | 任何标签上再打开模板列表（没动过的标签就地填，否则开新标签） | 没有 | 无 | [#941] | https://openmarket.xyz/wrun/getting-started/the-editor |
 | S08 | `//@lang=wrun-ts`、一文件一指标 | 语言标记行；一个文件是一个指标，不能多文件 | 有 | 一份 Pine 源码对应一个文件，读取版本、名称和声明类型；另有 AssemblyScript 定义 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
 | S09 | Background compile | 边打字边编译，问题画波浪线 | 有 | Pine Worker 停笔检查，CodeMirror 标出错误，点诊断跳到对应行 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
-| S10 | Completion / signature help | 名字补全与参数提示（另有悬停类型、F12 跳定义） | 没有 | 无；悬停类型与 F12 不做（#938 第 4 条） | [#967] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S10 | Completion / signature help | 名字补全与参数提示（另有悬停类型、F12 跳定义） | 部分 | Pine 脚本编辑器：内置函数、变量和脚本里自己的名字都能补全，带中文说明、参数提示、悬停说明，写错的名字点一下改对（`src/panels/editor/pine-assist.ts`）；差导入库里的名字 | [#967] | https://openmarket.xyz/wrun/getting-started/the-editor |
 | S11 | Docs 按钮 | 工具条 Docs：按光标处的名字打开对应文档页 | 没有 | 无，也没有给用户的脚本文档 | [#946] | https://openmarket.xyz/wrun/getting-started/the-editor |
 | S12 | Run（编译） | 在浏览器 Worker 里编译，编译结果缓存 | 部分 | 运行使用浏览器 Pine Worker，沿用最新检查结果；未另做编译缓存 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
 | S13 | Run again replaces | 再运行替换这个标签上次加的那个图层 | 有 | 在来源图表按文件 ID 更新同一层、保留参数，策略打开图下回测 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
