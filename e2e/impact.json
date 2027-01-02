@@ -96,6 +96,7 @@
     "e2e/pine-profiler.spec.ts",
     "e2e/reproducible-screenshot.spec.ts",
     "e2e/research-ashare.spec.ts",
+    "e2e/research-start.spec.ts",
     "e2e/research-strategy.spec.ts",
     "e2e/review-flow.spec.ts",
     "e2e/run-center-cost-app.spec.ts",

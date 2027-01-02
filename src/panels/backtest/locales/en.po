@@ -1275,6 +1275,11 @@ msgstr "Drawdown amount"
 msgid "回放这笔"
 msgstr "Replay trade"
 
+#. placeholder {0}: item.name
+#: src/panels/backtest/StarterRows.tsx
+msgid "回测{0}"
+msgstr ""
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "回测中修改"
 msgstr "Edited in tester"

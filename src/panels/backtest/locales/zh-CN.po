@@ -1275,6 +1275,11 @@ msgstr "回撤额"
 msgid "回放这笔"
 msgstr "回放这笔"
 
+#. placeholder {0}: item.name
+#: src/panels/backtest/StarterRows.tsx
+msgid "回测{0}"
+msgstr "回测{0}"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "回测中修改"
 msgstr "回测中修改"
