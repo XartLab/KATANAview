@@ -118,3 +118,21 @@
     animation: none;
   }
 }
+
+/* 复用热门榜对话框的内容宽度，边缘位置由 Popover 避让。 */
+.k-pop.kc-hot-popover {
+  width: min(460px, var(--available-width));
+  min-width: 0;
+  max-height: var(--available-height);
+  padding: 0;
+  overflow-y: auto;
+}
+.kc-hot-popover .kc-tm-list {
+  flex: none;
+  overflow: visible;
+}
+.kc-hot-popover .k-dlg-foot {
+  position: sticky;
+  bottom: 0;
+  background: var(--kc-surface);
+}
