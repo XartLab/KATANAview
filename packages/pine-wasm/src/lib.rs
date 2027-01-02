@@ -100,7 +100,13 @@ pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick
         session.attach_profiler(ProfileRuntime::new(table));
     }
     if let Some(first) = targets_from {
-        session.targets = Some((first, Vec::with_capacity(klines.len().saturating_sub(first))));
+        let skip = session
+            .program
+            .declaration
+            .calc_bars_count
+            .filter(|&n| n > 0)
+            .map_or(0, |n| klines.len().saturating_sub(n as usize));
+        session.targets = Some((first.saturating_sub(skip), Vec::with_capacity(klines.len().saturating_sub(first))));
     }
     let outcome = session.load_history(&klines, false, None);
     // 停到断点后调试器让脚本就此结束，load_history 按取消报错；抄到了变量就不算错。
@@ -118,7 +124,7 @@ pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick
             pine::runtime::session::RunError::Script(diagnostic) => {
                 // 缺的数据按空的算时脚本可能自己报错（runtime.error、越界）：要的品种照样交回，给了数据再跑。
                 let mut failed = serde_json::json!({ "ok": false, "diagnostics": [output::diagnostic(&diagnostic)], "requests": requests.json() });
-                output::logs(&mut failed, &written, &klines);
+                output::logs(&mut failed, &written, &klines, session.history_bar_offset);
                 failed.to_string()
             }
             pine::runtime::session::RunError::Rejection => {
@@ -134,7 +140,7 @@ pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick
     let result = session.output();
     let last_close = klines.last().map(|bar| bar.close).unwrap_or(0.0);
     let strategy = result.strategy.as_ref().map(|report| {
-        output::strategy(report, last_close, &session.working.broker)
+        output::strategy(report, last_close, &session.working.broker, session.history_bar_offset)
     });
     let mut visual = output::visual(&session, &result);
     visual["ok"] = serde_json::json!(true);
@@ -143,7 +149,7 @@ pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick
     visual["inputs"] = inputs;
     visual["warnings"] = serde_json::json!(warnings);
     visual["strategy"] = strategy.unwrap_or(serde_json::Value::Null);
-    output::logs(&mut visual, &session.logs.take(), &klines);
+    output::logs(&mut visual, &session.logs.take(), &klines, session.history_bar_offset);
     if let Some(recorder) = session.detach_profiler() {
         visual["profile"] = output::profile(&recorder.finish(Completeness::Complete));
     }
@@ -603,5 +609,29 @@ if barstate.islast
         assert_eq!(vd["ok"], true, "{vd}");
         assert_eq!(vd["linefills"].as_array().unwrap().len(), 0);
         assert_eq!(vd["unrendered"]["linefills"], 0);
+    }
+
+    #[test]
+    fn calc_bars_count_pads_plots_equity_and_offsets_trade_bars_to_chart_length() {
+        let bars = sample_bars(5);
+        let script = r#"//@version=6
+strategy("cbc", initial_capital=10000, calc_bars_count=2)
+var int seen = 0
+seen += 1
+if bar_index == 0
+    strategy.entry("L", strategy.long, qty=1)
+plot(seen, "seen")
+"#;
+        let v: serde_json::Value = serde_json::from_str(&run_json(
+            script, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "", None, true,
+        ))
+        .unwrap();
+        assert_eq!(v["ok"], true);
+        assert_eq!(v["warnings"].as_array().unwrap().len(), 0);
+        assert_eq!(v["bars"], 5);
+        assert_eq!(v["plots"][0]["values"], serde_json::json!([null, null, null, 1.0, 2.0]));
+        assert_eq!(v["strategy"]["equity"].as_array().unwrap().len(), 5);
+        assert_eq!(v["strategy"]["trades"].as_array().unwrap().len(), 1);
+        assert_eq!(v["strategy"]["trades"][0]["entry_bar"], 4);
     }
 }

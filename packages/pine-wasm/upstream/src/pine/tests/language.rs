@@ -2874,3 +2874,70 @@ fn tr_handle_na_unbiased_dispersion_rising_and_nan_parity() {
     assert_eq!(value(&full, "bad_nz"), RuntimeValue::Float(42.0));
     assert_eq!(value(&full, "bad_neq"), RuntimeValue::Bool(false));
 }
+
+#[test]
+fn calc_bars_count_limits_execution_to_most_recent_historical_bars() {
+    let bars: Vec<Kline> = (0..5)
+        .map(|i| Kline {
+            open_time: 1_704_067_200_000 + i as i64 * 86_400_000,
+            close_time: 1_704_067_200_000 + (i as i64 + 1) * 86_400_000,
+            open: 100.0 + i as f64,
+            high: 102.0 + i as f64,
+            low: 99.0 + i as f64,
+            close: 100.0 + i as f64,
+            volume: 1000.0,
+        })
+        .collect();
+
+    // Strategy with calc_bars_count=2 executes only on the last 2 bars (bars[3], bars[4]).
+    let src = r#"//@version=6
+strategy("cbc", initial_capital=10000, calc_bars_count=2)
+var int seen = 0
+seen += 1
+if bar_index == 0
+    strategy.entry("L", strategy.long, qty=1)
+plot(seen, "seen")
+plot(bar_index, "idx")
+"#;
+    let program = compiler::compile(src, Limits::default(), &NoLibraries);
+    assert!(program.diagnostics.is_empty(), "diagnostics: {:?}", program.diagnostics);
+    assert_eq!(program.declaration.calc_bars_count, Some(2));
+    let mut sess = Session::new(
+        program,
+        HashMap::new(),
+        Limits::default(),
+        Some(0.01),
+        SymbolInfo::default(),
+        None,
+        None,
+    );
+    let res = sess.evaluate(&bars).expect("evaluate calc_bars_count=2");
+    assert_eq!(sess.history_bar_offset, 3);
+    assert_eq!(res.output.plots[0].values, vec![Some(1.0), Some(2.0)]);
+    assert_eq!(res.output.plots[1].values, vec![Some(0.0), Some(1.0)]);
+    let rep = sess.working.broker.report();
+    assert_eq!(rep.open_trades.len(), 1);
+    assert_eq!(rep.open_trades[0].entry_bar, 1);
+    assert!((rep.open_trades[0].entry_price - 104.0).abs() < 1e-9);
+
+    // calc_bars_count=0 and calc_bars_count > len both run all 5 bars.
+    for count in [0, 10] {
+        let src_all = format!(
+            "//@version=6\nindicator(\"all\", calc_bars_count={count})\nvar int seen = 0\nseen += 1\nplot(seen, \"seen\")\n"
+        );
+        let prog = compiler::compile(&src_all, Limits::default(), &NoLibraries);
+        assert!(prog.diagnostics.is_empty(), "diagnostics: {:?}", prog.diagnostics);
+        let mut s = Session::new(
+            prog,
+            HashMap::new(),
+            Limits::default(),
+            Some(0.01),
+            SymbolInfo::default(),
+            None,
+            None,
+        );
+        let out = s.evaluate(&bars).expect("evaluate all");
+        assert_eq!(s.history_bar_offset, 0);
+        assert_eq!(out.output.plots[0].values.last(), Some(&Some(5.0)));
+    }
+}

@@ -39,7 +39,7 @@ pub fn diagnostic(item: &Diagnostic) -> Value {
 
 /// `log.*()` 写的消息：有才加 logs，超过上游的上限（只留最近 10000 条历史根的）挤掉的条数记在 logsDropped。
 /// bar 是图上第几根；request 里写的没有图上序号，记在请求的那一根开盘时（或之后）的第一根图上 K 线。
-pub fn logs(target: &mut Value, batch: &LogBatch, bars: &[Kline]) {
+pub fn logs(target: &mut Value, batch: &LogBatch, bars: &[Kline], bar_offset: usize) {
     if !batch.events.is_empty() {
         let list: Vec<_> = batch
             .events
@@ -50,10 +50,13 @@ pub fn logs(target: &mut Value, batch: &LogBatch, bars: &[Kline]) {
                     LogLevel::Warning => "warning",
                     LogLevel::Error => "error",
                 };
-                let bar = event.bar_index.unwrap_or_else(|| {
-                    bars.partition_point(|bar| bar.open_time < event.bar_time_ms)
-                        .min(bars.len().saturating_sub(1)) as i64
-                });
+                let bar = event
+                    .bar_index
+                    .map(|index| index + bar_offset as i64)
+                    .unwrap_or_else(|| {
+                        bars.partition_point(|bar| bar.open_time < event.bar_time_ms)
+                            .min(bars.len().saturating_sub(1)) as i64
+                    });
                 let mut value = json!({ "level": level, "bar": bar, "message": event.message });
                 if event.range.start.line > 0 {
                     value["line"] = json!(event.range.start.line);
@@ -178,9 +181,13 @@ fn line_style(style: LineStyle) -> &'static str {
     }
 }
 
-fn plot(plot: &PlotOutput, bars: usize) -> Value {
-    let values: Vec<Value> = plot.values.iter().take(bars).map(|v| v.map_or(Value::Null, number)).collect();
-    let colors: Vec<Value> = plot.colors.iter().take(bars).map(|c| color_or_null(*c)).collect();
+fn plot(plot: &PlotOutput, bars: usize, offset: usize) -> Value {
+    let values: Vec<Value> = std::iter::repeat_n(Value::Null, offset)
+        .chain(plot.values.iter().take(bars).map(|v| v.map_or(Value::Null, number)))
+        .collect();
+    let colors: Vec<Value> = std::iter::repeat_n(Value::Null, offset)
+        .chain(plot.colors.iter().take(bars).map(|c| color_or_null(*c)))
+        .collect();
     json!({
         "id": plot.id,
         "title": plot.title,
@@ -197,7 +204,7 @@ fn plot(plot: &PlotOutput, bars: usize) -> Value {
     })
 }
 
-fn marker(marker: &MarkerOutput) -> Value {
+fn marker(marker: &MarkerOutput, offset: usize) -> Value {
     let location = match marker.location {
         MarkerLocation::AboveBar => "abovebar",
         MarkerLocation::BelowBar => "belowbar",
@@ -218,7 +225,7 @@ fn marker(marker: &MarkerOutput) -> Value {
                 .flatten()
                 .or_else(|| (marker.kind == MarkerKind::Character).then(|| marker.character.clone()).flatten());
             json!({
-                "bar": bar,
+                "bar": bar + offset,
                 "price": marker.prices.get(bar).copied().flatten().map_or(Value::Null, number),
                 "color": color_or_null(marker.colors.get(bar).copied().flatten().or(Some(marker.color))),
                 "text": text,
@@ -243,11 +250,11 @@ fn suffix(name: &'static str, prefix: &str) -> &'static str {
     name.strip_prefix(prefix).unwrap_or(name)
 }
 
-fn line(line: &LineOutput) -> Value {
+fn line(line: &LineOutput, offset: i64) -> Value {
     json!({
-        "x1": line.x1,
+        "x1": line.x1 + offset,
         "y1": number(line.y1),
-        "x2": line.x2,
+        "x2": line.x2 + offset,
         "y2": number(line.y2),
         "color": color(line.color),
         "width": line.width,
@@ -283,14 +290,14 @@ fn label_style(style: LabelStyle) -> &'static str {
     }
 }
 
-fn label(label: &LabelOutput) -> Value {
+fn label(label: &LabelOutput, offset: i64) -> Value {
     let yloc = match label.yloc {
         YLocation::Price => "price",
         YLocation::AboveBar => "abovebar",
         YLocation::BelowBar => "belowbar",
     };
     json!({
-        "x": label.x,
+        "x": label.x + offset,
         "y": number(label.y),
         "yloc": yloc,
         "text": label.text,
@@ -301,16 +308,16 @@ fn label(label: &LabelOutput) -> Value {
     })
 }
 
-fn boxed(boxed: &BoxOutput) -> Value {
+fn boxed(boxed: &BoxOutput, offset: i64) -> Value {
     let align = match boxed.text_horizontal_align {
         TextAlign::Left => "left",
         TextAlign::Right => "right",
         _ => "center",
     };
     json!({
-        "left": boxed.left,
+        "left": boxed.left + offset,
         "top": number(boxed.top),
-        "right": boxed.right,
+        "right": boxed.right + offset,
         "bottom": number(boxed.bottom),
         "fill": color_or_null(boxed.background_color),
         "border": color_or_null(boxed.border_color),
@@ -380,11 +387,11 @@ fn table(table: &TableOutput) -> Value {
     })
 }
 
-fn polyline(polyline: &PolylineOutput) -> Value {
+fn polyline(polyline: &PolylineOutput, offset: i64) -> Value {
     let points: Vec<Value> = polyline
         .points
         .iter()
-        .map(|point| json!({ "x": point.index, "y": number(point.price) }))
+        .map(|point| json!({ "x": point.index + offset, "y": number(point.price) }))
         .collect();
     json!({
         "points": points,
@@ -398,11 +405,11 @@ fn polyline(polyline: &PolylineOutput) -> Value {
     })
 }
 
-fn line_span(line: &LineOutput) -> Value {
+fn line_span(line: &LineOutput, offset: i64) -> Value {
     json!({
-        "x1": line.x1,
+        "x1": line.x1 + offset,
         "y1": number(line.y1),
-        "x2": line.x2,
+        "x2": line.x2 + offset,
         "y2": number(line.y2),
         "extend": suffix(line.extend.pine_name(), "extend."),
     })
@@ -412,6 +419,7 @@ fn linefill(
     fill: &LinefillOutput,
     lines: &std::collections::HashMap<usize, &LineOutput>,
     overlay: bool,
+    offset: i64,
 ) -> Option<Value> {
     let first = lines.get(&fill.line1)?;
     let second = lines.get(&fill.line2)?;
@@ -419,8 +427,8 @@ fn linefill(
         return None;
     }
     Some(json!({
-        "line1": line_span(first),
-        "line2": line_span(second),
+        "line1": line_span(first, offset),
+        "line2": line_span(second, offset),
         "color": color(fill.color),
         "force_overlay": first.force_overlay && second.force_overlay,
     }))
@@ -429,10 +437,12 @@ fn linefill(
 /// 画面上的输出（不含策略）：plot、水平线、标记、填充、背景色、柱色、蜡烛与画图对象，其余只给个数。
 pub fn visual(session: &Session, output: &VisualOutput) -> Value {
     let bars = output.bar_count;
+    let offset = session.history_bar_offset;
+    let offset_i64 = offset as i64;
     // plot 的 offset 不在这里套：往后挪出最后一根的那一段（一目均衡表的云）要画到未来，交回原值与 offset，由宿主挪。
     let mut raw: Vec<&PlotOutput> = session.working.plots.values().collect();
     raw.sort_by_key(|p| p.id);
-    let plots: Vec<Value> = raw.into_iter().map(|p| plot(p, bars)).collect();
+    let plots: Vec<Value> = raw.into_iter().map(|p| plot(p, bars, offset)).collect();
     let hlines: Vec<Value> = output
         .hlines
         .iter()
@@ -442,28 +452,32 @@ pub fn visual(session: &Session, output: &VisualOutput) -> Value {
         .fills
         .iter()
         .map(|f| {
-            let colors: Vec<Value> = f.colors.iter().take(bars).map(|c| color_or_null(*c)).collect();
+            let colors: Vec<Value> = std::iter::repeat_n(Value::Null, offset)
+                .chain(f.colors.iter().take(bars).map(|c| color_or_null(*c)))
+                .collect();
             let gradient = f.gradients.iter().any(Option::is_some);
             json!({ "id": f.id, "plot_a": f.plot_a, "plot_b": f.plot_b, "title": f.title, "colors": colors, "gradient": gradient })
         })
         .collect();
     let colors = |list: &[crate::pine::outputs::ColorOutput]| -> Vec<Value> {
         list.iter()
-            .map(|c| json!({ "title": c.title, "colors": c.colors.iter().take(bars).map(|v| color_or_null(*v)).collect::<Vec<_>>() }))
+            .map(|c| {
+                let padded: Vec<Value> = std::iter::repeat_n(Value::Null, offset)
+                    .chain(c.colors.iter().take(bars).map(|v| color_or_null(*v)))
+                    .collect();
+                json!({ "title": c.title, "colors": padded })
+            })
             .collect()
     };
     let candles: Vec<Value> = output
         .candles
         .iter()
         .map(|c| {
-            let bars_json: Vec<Value> = c
-                .bars
-                .iter()
-                .take(bars)
-                .map(|b| match b {
+            let bars_json: Vec<Value> = std::iter::repeat_n(Value::Null, offset)
+                .chain(c.bars.iter().take(bars).map(|b| match b {
                     Some(b) => json!([b.open, b.high, b.low, b.close, color_or_null(b.color)]),
                     None => Value::Null,
-                })
+                }))
                 .collect();
             json!({ "id": c.id, "title": c.title, "bar_style": c.bar_style, "shown": c.display & DISPLAY_PANE != 0, "force_overlay": c.force_overlay, "bars": bars_json })
         })
@@ -477,24 +491,24 @@ pub fn visual(session: &Session, output: &VisualOutput) -> Value {
     let linefills: Vec<Value> = output
         .linefills
         .iter()
-        .filter_map(|lf| linefill(lf, &complete_lines, output.overlay))
+        .filter_map(|lf| linefill(lf, &complete_lines, output.overlay, offset_i64))
         .collect();
     json!({
         "overlay": output.overlay,
-        "bars": bars,
+        "bars": bars + offset,
         "plots": plots,
         "hlines": hlines,
-        "markers": output.markers.iter().map(marker).collect::<Vec<_>>(),
+        "markers": output.markers.iter().map(|m| marker(m, offset)).collect::<Vec<_>>(),
         "fills": fills,
         "backgrounds": colors(&output.backgrounds),
         "bar_colors": colors(&output.bar_colors),
         "candles": candles,
         // 画图对象：坐标还没给全的（na）不交。x 是 K 线序号（按时间定位的引擎已经换好）。
-        "lines": output.lines.iter().filter(|l| l.is_complete()).map(line).collect::<Vec<_>>(),
-        "labels": output.labels.iter().filter(|l| l.is_complete()).map(label).collect::<Vec<_>>(),
-        "boxes": output.boxes.iter().filter(|b| b.is_complete()).map(boxed).collect::<Vec<_>>(),
+        "lines": output.lines.iter().filter(|l| l.is_complete()).map(|l| line(l, offset_i64)).collect::<Vec<_>>(),
+        "labels": output.labels.iter().filter(|l| l.is_complete()).map(|l| label(l, offset_i64)).collect::<Vec<_>>(),
+        "boxes": output.boxes.iter().filter(|b| b.is_complete()).map(|b| boxed(b, offset_i64)).collect::<Vec<_>>(),
         "tables": output.tables.iter().filter(|t| t.columns > 0 && t.rows > 0).map(table).collect::<Vec<_>>(),
-        "polylines": output.polylines.iter().filter(|p| p.points.len() >= 2).map(polyline).collect::<Vec<_>>(),
+        "polylines": output.polylines.iter().filter(|p| p.points.len() >= 2).map(|p| polyline(p, offset_i64)).collect::<Vec<_>>(),
         "linefills": linefills,
         // 还没接到图上的输出：箭头仍未接入，表格、折线、线填充已交回宿主绘制。
         "unrendered": {
@@ -541,7 +555,7 @@ fn pending_order(order: &Order) -> Value {
 
 /// 策略的回测结果：已平的交易、没平的交易（按最后一根收盘估盈亏）、期末挂单、每根的权益、脚本声明里的设置。
 /// 成交（fills）不在这里给，宿主按交易的进出场拆。`last_close` 是最后一根的收盘价（没平的交易用它估盈亏）。
-pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64, broker: &crate::pine::strategy::broker::Broker) -> Value {
+pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64, broker: &crate::pine::strategy::broker::Broker, bar_offset: usize) -> Value {
     let orders = &broker.orders;
     let closed = report.trades.iter().map(|trade| {
         let mut out = json!({
@@ -553,10 +567,10 @@ pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64,
             "exit_id": trade.exit_id,
             "long": trade.is_long,
             "quantity": number(trade.quantity),
-            "entry_bar": trade.entry_bar,
+            "entry_bar": trade.entry_bar + bar_offset,
             "entry_time": trade.entry_time,
             "entry_price": number(trade.entry_price),
-            "exit_bar": trade.exit_bar,
+            "exit_bar": trade.exit_bar + bar_offset,
             "exit_time": trade.exit_time,
             "exit_price": number(trade.exit_price),
             "commission": number(trade.commission),
@@ -585,7 +599,7 @@ pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64,
             "exit_id": Value::Null,
             "long": trade.is_long,
             "quantity": number(trade.quantity),
-            "entry_bar": trade.entry_bar,
+            "entry_bar": trade.entry_bar + bar_offset,
             "entry_time": trade.entry_time,
             "entry_price": number(trade.entry_price),
             "exit_bar": Value::Null,
@@ -608,7 +622,9 @@ pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64,
         "allowed_long": broker.risk.allowed_direction,
         "trades": closed.chain(open).collect::<Vec<_>>(),
         "closed": report.trades.len(),
-        "equity": report.equity.iter().map(|value| number(*value)).collect::<Vec<_>>(),
+        "equity": std::iter::repeat_n(number(report.settings.initial_capital), bar_offset)
+            .chain(report.equity.iter().map(|value| number(*value)))
+            .collect::<Vec<_>>(),
         "open_profit": number(report.open_profit),
         "margin": {
             "long": number(report.settings.margin_long),
@@ -616,12 +632,12 @@ pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64,
             "declared": report.settings.margin_declared,
         },
         "ruin": report.ruin.as_ref().map_or(Value::Null, |ruin| json!({
-            "bar": ruin.bar,
+            "bar": ruin.bar + bar_offset,
             "time": ruin.time,
             "short": number(ruin.short),
         })),
         "rejected": report.rejected.iter().map(|entry| json!({
-            "bar": entry.bar,
+            "bar": entry.bar + bar_offset,
             "time": entry.time,
             "id": entry.id,
             "long": entry.is_long,

@@ -97,10 +97,6 @@ fn declaration() -> HashMap<&'static str, &'static str> {
             "The chart has one value axis, so the scale is not changed.",
         ),
         (
-            "calc_bars_count",
-            "The script always runs over the whole history.",
-        ),
-        (
             "timeframe",
             "The script always runs on the chart's own timeframe.",
         ),

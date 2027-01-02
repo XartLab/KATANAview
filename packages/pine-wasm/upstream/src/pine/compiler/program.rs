@@ -100,6 +100,8 @@ pub struct DeclarationMetadata {
     pub max_polylines_count: Option<i64>,
     /// `behind_chart`: an overlay script's plots and drawings sit behind the candles.
     pub behind_chart: Option<bool>,
+    /// `calc_bars_count`: limit historical execution to the most recent `N` bars (`0` = all bars).
+    pub calc_bars_count: Option<i64>,
     /// Present for `strategy()` scripts.
     pub strategy: Option<StrategySettings>,
 }
@@ -120,6 +122,7 @@ impl Default for DeclarationMetadata {
             max_boxes_count: None,
             max_polylines_count: None,
             behind_chart: None,
+            calc_bars_count: None,
             strategy: None,
         }
     }

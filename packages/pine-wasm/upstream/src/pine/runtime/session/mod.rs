@@ -123,6 +123,8 @@ pub struct Session {
     pub(crate) ignore_routes: bool,
     /// How many `request.*` expressions the running code is inside of.
     pub security_depth: usize,
+    /// Leading bars skipped in `load_history` due to `calc_bars_count`.
+    pub history_bar_offset: usize,
     pub last_bar_index: i64,
     pub last_bar_time: Option<i64>,
     pub first_bar_time: Option<i64>,
@@ -214,6 +216,7 @@ impl Session {
         self.restart_state();
         self.logs.restart();
         self.bar_seconds = self.fixed_bar_seconds.unwrap_or(0.0);
+        self.history_bar_offset = 0;
         self.last_bar_index = -1;
         self.last_bar_time = None;
         self.first_bar_time = None;
