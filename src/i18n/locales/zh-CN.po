@@ -1803,6 +1803,10 @@ msgid "execution.invalid.badDecimal"
 msgstr "{field} 要是大于 0 的十进制字符串"
 
 #: src/analysis/pine/diagnostics.ts
+msgid "{fn}() 不认识参数「{param}」，请删除或核对 Pine v6 参数名"
+msgstr "{fn}() 不认识参数「{param}」，请删除或核对 Pine v6 参数名"
+
+#: src/analysis/pine/diagnostics.ts
 msgid "{fn}() 的默认值必须是常量，请直接填写数字、字符串或布尔值"
 msgstr "{fn}() 的默认值必须是常量，请直接填写数字、字符串或布尔值"
 
@@ -6798,10 +6802,6 @@ msgstr "不提供"
 msgid "不支持 gettext 的复数形式，复数写在 ICU 里"
 msgstr "不支持 gettext 的复数形式，复数写在 ICU 里"
 
-#: src/analysis/pine/diagnostics.ts
-msgid "不支持 Pine v{version}，请将首行改为 //@version=6"
-msgstr "不支持 Pine v{version}，请将首行改为 //@version=6"
-
 #: src/analysis/plot-spec.ts
 msgid "不支持 projection（地图）"
 msgstr "不支持 projection（地图）"
@@ -10312,6 +10312,10 @@ msgstr "函数参数数量或类型不匹配，请检查调用参数"
 #: src/analysis/pine/diagnostics.ts
 msgid "函数定义缺少参数名，请检查参数列表"
 msgstr "函数定义缺少参数名，请检查参数列表"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "函数收到不认识的具名参数，请删除或核对 Pine v6 参数名"
+msgstr "函数收到不认识的具名参数，请删除或核对 Pine v6 参数名"
 
 #: src/analysis/pine/diagnostics.ts
 msgid "函数调用层级过深，请减少嵌套或改用循环"
@@ -21212,6 +21216,14 @@ msgid "晋级率 = 昨天 n 板今天封到 n + 1 板的占比。组头「晋级
 msgstr "晋级率 = 昨天 n 板今天封到 n + 1 板的占比。组头「晋级 k/n」是从低一档晋级上来的只数。数据：东方财富公开网页接口（非官方），只有约 30 个交易日。"
 
 #: src/analysis/pine/diagnostics.ts
+msgid "暂不支持 Pine v{version}，当前只支持 Pine v6 语法"
+msgstr "暂不支持 Pine v{version}，当前只支持 Pine v6 语法"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "暂不支持该脚本版本，当前只支持 Pine v6 语法"
+msgstr "暂不支持该脚本版本，当前只支持 Pine v6 语法"
+
+#: src/analysis/pine/diagnostics.ts
 msgid "暂不支持追踪止损，请改用固定止损价 stop=..."
 msgstr "暂不支持追踪止损，请改用固定止损价 stop=..."
 
@@ -26285,10 +26297,6 @@ msgstr "版本"
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "版本 {0}"
 msgstr "版本 {0}"
-
-#: src/analysis/pine/diagnostics.ts
-msgid "版本不受支持，请将首行改为 //@version=6"
-msgstr "版本不受支持，请将首行改为 //@version=6"
 
 #: src/shell/settings/MenuVersionInfo.tsx
 msgid "版本信息"

@@ -58,6 +58,48 @@ describe('Pine 编译报错中文提示与修改建议', () => {
     expect(text).toContain('strategy()')
   })
 
+  it('Pine v5 版本报错只说明暂不支持，不再建议改首行版本号', async () => {
+    const source = '//@version=5\nstrategy("A")\nstrategy.entry("L", strategy.long)\n'
+    const diag = await firstDiagnostic(source)
+    expect(diag.code).toBe('PINE0002')
+    const text = formatPineDiagnostic(diag, source)
+    expect(text).toContain('v5')
+    expect(text).not.toContain('请将首行改为')
+  })
+
+  it('内置函数收到不认识的具名参数时编译报错并指到该行', async () => {
+    const whenSource = [
+      '//@version=6',
+      'strategy("A")',
+      'if close > open',
+      '    strategy.entry("L", strategy.long, when=false)',
+      '',
+    ].join('\n')
+    const d1 = await firstDiagnostic(whenSource)
+    expect(d1.code).toBe('PINE3077')
+    const t1 = formatPineDiagnostic(d1, whenSource)
+    expect(t1).toMatch(/^第 4 行：/)
+    expect(t1).toContain('strategy.entry()')
+    expect(t1).toContain('when')
+
+    const nonsenseSource = [
+      '//@version=6',
+      'strategy("A")',
+      'strategy.entry(',
+      '    "L",',
+      '    strategy.long,',
+      '    nonsense=1',
+      ')',
+      '',
+    ].join('\n')
+    const d2 = await firstDiagnostic(nonsenseSource)
+    expect(d2.code).toBe('PINE3077')
+    const t2 = formatPineDiagnostic(d2, nonsenseSource)
+    expect(t2).toMatch(/^第 6 行：/)
+    expect(t2).toContain('strategy.entry()')
+    expect(t2).toContain('nonsense')
+  })
+
   it('Worker 超时错误译成中文', () => {
     expect(localizePineError('timeout: ran over 12000 ms')).toContain('超时')
     expect(localizePineError(undefined)).toBeNull()
