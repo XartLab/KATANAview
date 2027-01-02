@@ -604,6 +604,8 @@ importers:
 
   packages/orderflow-wasm: {}
 
+  packages/pine-engine: {}
+
   packages/pine-wasm: {}
 
   packages/replay-engine:
