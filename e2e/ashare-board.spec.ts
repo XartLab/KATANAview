@@ -1040,7 +1040,8 @@ test('盘前点板块里的个股同步切换题材和个股高亮', async ({ pa
   await expect.poll(() => a.boundingBox()).toEqual(initial)
   const popup = page.locator('.kc-stock-popover')
   await expect(popup).toHaveAttribute('data-material', 'window')
-  await expect(popup).toHaveCSS('background-color', /^rgba\(.+, 0\.\d+\)$/)
+  await expect(popup).toHaveCSS('background-color', /(?:, | \/ )0\.7\)$/)
+  await expect(popup).toHaveCSS('opacity', '1')
   await expect(popup).toHaveCSS('backdrop-filter', /blur\(/)
   const checkExit = async (dismiss: () => Promise<unknown>) => {
     await expect(popup).toBeVisible()
