@@ -2,6 +2,7 @@
 // 照 opentrader（Copyright (c) 2026 OpenTrader contributors，MIT）src/window/drawings/overlay/text-edit.tsx，取自 28b5ede（2026-10-22）改写成 React：
 // 文字类图形落点与双击时的行内编辑框。按键：Enter 确认、Esc 取消、失焦确认；Shift+Enter 换行照 lightweight-charts-drawing（取自 0291d9c）
 // demo/demo.ts 的行内编辑器（OpenTrader 的是单行 input）。外观换成我们的 token。
+import { Textarea } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { MessageDescriptor } from '@lingui/core'
@@ -54,7 +55,8 @@ export function DrawingTextEdit({
     }
   }
   return (
-    <textarea
+    <Textarea
+      variant="bare"
       ref={field}
       className="kc-drawing-text-edit"
       aria-label={i18n._(hint)}

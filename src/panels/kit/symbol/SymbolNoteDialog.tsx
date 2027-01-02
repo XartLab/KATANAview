@@ -4,7 +4,7 @@ import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
 import { Button } from '../../../ui/Button'
 import { ConsoleDialog } from '../../../ui/ConsoleDialog'
-import { inputClass } from '../../../ui/TextInput'
+import { Textarea } from '@katana-ui/react'
 import { usePanelHost } from '../host'
 import { MAX_NOTE_LENGTH } from './symbol-notes'
 import type { PanelDialogProps } from '../types'
@@ -60,9 +60,9 @@ function NoteForm({ symbol, onClose }: { symbol: string; onClose: () => void }) 
       }
     >
       <div className="k-dlg-body">
-        <textarea
+        <Textarea
           aria-label={t`笔记内容`}
-          className={inputClass({ multiline: true, className: 'kc-note-text' })}
+          className="k-in kc-note-text"
           autoFocus
           maxLength={MAX_NOTE_LENGTH}
           value={text}

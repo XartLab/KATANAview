@@ -4,6 +4,7 @@ import { plural } from '@lingui/core/macro'
 import { useState, type KeyboardEvent } from 'react'
 import { MAX_OVERRIDE_LENGTH } from '../../i18n/overrides'
 import { checkTranslation, type TranslationRow } from '../../i18n/translation-rows'
+import { Textarea } from '@katana-ui/react'
 import { Button } from '../../ui/Button'
 
 // 翻译页的编辑区（#1513）：照 Weblate 的单条编辑（源文、参考译文、输入框、保存并下一条）加 Poedit 的占位符检查。
@@ -69,8 +70,8 @@ export function TranslationEditor({
       </dl>
       <label className="kc-tr-field">
         <span>{t`用户译文`}</span>
-        <textarea
-          className={`kc-tr-text${issue || tooLong ? ' err' : ''}`}
+        <Textarea
+          className="kc-tr-text"
           value={draft}
           rows={2}
           spellCheck={false}

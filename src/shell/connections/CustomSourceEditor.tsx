@@ -23,7 +23,7 @@ import { ImportPreview } from './ImportPreview'
 import { identifyFile } from '../../workspace/backup/import-identify'
 import { identifyFailureText } from '../settings/backup-texts'
 import { Select } from '../../ui/Select'
-import { inputClass } from '../../ui/TextInput'
+import { Textarea } from '@katana-ui/react'
 import { TextInput } from '../../ui/TextInput'
 
 // 按配置接的数据源（#450）的编辑器：粘贴或导入一份 YAML 配置，挑一个标准数据集「试取一次」看映射出来的前几行，再保存。
@@ -211,9 +211,9 @@ export function CustomSourceEditor({
           onChange={(event) => void importFile(event)}
         />
       </div>
-      <textarea
+      <Textarea
         id="custom-source-config"
-        className={inputClass({ multiline: true, className: 'kc-custom-config' })}
+        className="k-in kc-custom-config"
         spellCheck={false}
         value={text}
         placeholder={t`粘贴数据源配置`}

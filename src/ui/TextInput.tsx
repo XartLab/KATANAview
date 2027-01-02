@@ -9,11 +9,7 @@ export function TextInput({ className, size, ...props }: Omit<ComponentProps<'in
   return <Input {...props} size={size} className={`k-in${size ? ` ${size}` : ''}${className ? ` ${className}` : ''}`} />
 }
 
-/** 文本框的类名：不是 <input> 组件的地方（多行文本框、菜单里的搜索框）要画成文本框时用。 */
-export function inputClass({
-  size,
-  multiline,
-  className,
-}: { size?: 'sm'; multiline?: boolean; className?: string } = {}) {
-  return cn(inputVariants({ size, multiline }), 'k-in', size, className)
+/** 文本框的类名：不是 <input> 组件的地方（菜单里的搜索框等）要画成文本框时用。 */
+export function inputClass({ size, className }: { size?: 'sm'; className?: string } = {}) {
+  return cn(inputVariants({ size }), 'k-in', size, className)
 }
