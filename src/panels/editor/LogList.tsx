@@ -20,12 +20,18 @@ type Written = Feed & { source: string; logs: readonly PineLog[]; dropped: numbe
 export function LogList({
   source,
   ready,
+  params,
+  market,
   load,
   show,
 }: {
   source: string
   /** 代码编得过才跑。 */
   ready: boolean
+  /** 图层上改过的参数；没放到图上就是脚本自己的默认值。 */
+  params: Parameters<typeof logPine>[1]
+  /** 脚本用到的别的品种从哪取。 */
+  market: Parameters<typeof logPine>[4]
   load: () => Promise<Feed | null>
   show: (at: { line?: number; symbol: string; bars: readonly Bar[]; bar: number }) => void
 }) {
@@ -41,13 +47,13 @@ export function LogList({
     void (async () => {
       const feed = await feedNow()
       if (!feed || !live) return
-      const { logs, dropped } = await logPine(source, feed.symbol, feed.bars)
+      const { logs, dropped } = await logPine(source, params, feed.symbol, feed.bars, market)
       if (live) setWritten({ ...feed, source, logs, dropped })
     })()
     return () => {
       live = false
     }
-  }, [source, ready])
+  }, [source, ready, params, market])
   const needle = query.trim().toLowerCase()
   const found = (written?.logs ?? []).filter(
     (log) => (level === 'all' || log.level === level) && log.message.toLowerCase().includes(needle),

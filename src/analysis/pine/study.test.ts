@@ -22,7 +22,7 @@ vi.mock('./client', async () => {
 // 不隔离的单测进程里别的文件可能已经载入了接真 Worker 的 study：先清模块缓存，保证这里拿到的是接了上面替身的那份。
 vi.resetModules()
 const { subscribeScripts } = await import('../script/study')
-const { backtestPine, barInterval, guessTick, pineError, pineStudy } = await import('./study')
+const { backtestPine, barInterval, guessTick, logPine, pineError, pineStudy } = await import('./study')
 
 const bars = (count: number, start = 0): Bar[] =>
   Array.from({ length: count }, (_, index) => {
@@ -188,6 +188,15 @@ describe('backtestPine', () => {
     }
     const slipped = await run({ slippage: 5 })
     expect(slipped.trades[0]!.entry_price).toBeCloseTo(free.trades[0]!.entry_price + 0.05, 6)
+  })
+
+  it('日志按图层改过的参数跑，跟图上同一组数', async () => {
+    const source =
+      '//@version=6\nindicator("记数")\nn = input.int(3, "n")\nif barstate.islast\n    log.warning("n={0}", n)\nplot(close)'
+    const last = async (params?: Record<string, number>) =>
+      (await logPine(source, params, 'SIM1USDT', bars(50))).logs.map((log) => [log.level, log.line, log.message])
+    expect(await last()).toEqual([['warning', 5, 'n=3']])
+    expect(await last({ n: 9 })).toEqual([['warning', 5, 'n=9']])
   })
 
   it('图层改过的参数头一次就要用上，那时引擎还没交回参数表', async () => {

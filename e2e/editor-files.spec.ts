@@ -8,7 +8,8 @@ import { newFromTemplate } from './new-from-template'
 const script = (fast: number) => `//@version=6
 strategy("版本样例", overlay = true, initial_capital = 10000, default_qty_type = strategy.percent_of_equity, default_qty_value = 100)
 f = ta.ema(close, ${fast})
-s = ta.ema(close, 9)
+slow = input.int(9, "慢线", minval = 2)
+s = ta.ema(close, slow)
 if ta.crossover(f, s)
     strategy.entry("多", strategy.long)
 if ta.crossunder(f, s)
@@ -47,6 +48,14 @@ test('历史版本、日志、标签、起点、复制给 AI', async ({ page, ri
   }
   await put(3)
   await expect(net).toHaveText(/\d/, { timeout: 30_000 })
+  const standard = await settled()
+  // 改过的参数也算进去：后面每一版都按图上这一组跑。
+  await report.getByRole('button', { name: '策略设置' }).click()
+  const settings = page.getByRole('dialog')
+  await settings.getByLabel('慢线', { exact: true }).fill('14')
+  await settings.getByLabel('慢线', { exact: true }).press('Enter')
+  await page.keyboard.press('Escape')
+  await expect(net).not.toHaveText(standard, { timeout: 30_000 })
   const first = await settled()
   await put(5)
   await expect(net).not.toHaveText(first, { timeout: 30_000 })
@@ -56,7 +65,7 @@ test('历史版本、日志、标签、起点、复制给 AI', async ({ page, ri
   await expect(page.getByRole('list', { name: '控制台' })).toContainText('已更新')
   await page.getByRole('button', { name: '日志', exact: true }).click()
   await page.getByRole('list', { name: '脚本日志' }).getByRole('button', { name: '最后一根' }).click()
-  await expect(page.locator('.kc-editor-status')).toContainText('第 10 行')
+  await expect(page.locator('.kc-editor-status')).toContainText('第 11 行')
 
   await name.click()
   await page.getByRole('button', { name: '历史版本', exact: true }).click()

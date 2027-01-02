@@ -242,7 +242,7 @@ export type PineBacktest =
  */
 export async function backtestPine(
   source: string,
-  params: Parameters<typeof resolveInputs>[1],
+  params: LayerParams,
   bars: readonly Bar[],
   tick: number,
   costs: Parameters<typeof withPineCosts>[1] = {},
@@ -250,38 +250,49 @@ export async function backtestPine(
 ): Promise<PineBacktest> {
   const overLimit = pineSourceLimitError(source)
   if (overLimit) return { ok: false, error: overLimit }
-  const costed = withPineCosts(source, costs)
-  const settings = { source: costed, tick: guessTick(bars, tick), intervalMs: barInterval(bars) }
+  const settings = {
+    source: withPineCosts(source, costs),
+    tick: guessTick(bars, tick),
+    intervalMs: barInterval(bars),
+  }
+  const { outcome, inputs } = await runWithParams(source, { ...settings, ticker: '' }, params, bars, market)
+  if (!outcome.ok) return outcome
+  if (!outcome.result.ok) return { ok: false, error: resultError(outcome.result) }
+  const { strategy, declaration, inputs: schema } = outcome.result
+  return strategy
+    ? { ok: true, title: declaration.title, strategy, script: { ...settings, inputs }, schema }
+    : { ok: false, error: t`脚本没有交回回测结果` }
+}
+
+type LayerParams = Parameters<typeof resolveInputs>[1]
+
+/** 按图层改过的参数跑一遍，别的品种从 market 取；回测和日志走同一条路，跟图上才对得上。 */
+async function runWithParams(
+  source: string,
+  settings: PineRunSettings,
+  params: LayerParams,
+  bars: readonly Bar[],
+  market?: PineMarket,
+) {
   const run = async (inputs: Record<string, number | boolean | string>) => {
     const { outcome } = await runWithSeries(
-      (series) =>
-        runPine({
-          ...settings,
-          bars: packBars(bars),
-          ticker: '',
-          inputs,
-          series,
-        }),
+      (series) => runPine({ ...settings, bars: packBars(bars), inputs, series }),
       market,
       { ...span(bars), complete: true },
     )
-    if (!outcome.ok) return outcome
-    return outcome.result.ok
-      ? { ok: true as const, result: outcome.result, script: { ...settings, inputs } }
-      : { ok: false as const, error: resultError(outcome.result) }
+    return { outcome, inputs }
   }
   const valuesOf = (schema: PineInput[]) =>
     toPineInputs(schema, resolveInputs({ inputs: pineStudyInputs(schema) } as StudyDef, params))
   const known = metas.get(source)
-  let done = await run(known ? valuesOf(known.schema) : {})
+  const first = await run(known ? valuesOf(known.schema) : {})
   // 参数表要编译过才有：头一遍按默认参数跑，图层改过参数的再跑一遍。
-  if (done.ok && !known && params && Object.keys(params).length > 0) done = await run(valuesOf(done.result.inputs))
-  if (!done.ok) return done
-  const { strategy, declaration } = done.result
-  return strategy
-    ? { ok: true, title: declaration.title, strategy, script: done.script, schema: done.result.inputs }
-    : { ok: false, error: t`脚本没有交回回测结果` }
+  return first.outcome.ok && first.outcome.result.ok && !known && params && Object.keys(params).length > 0
+    ? run(valuesOf(first.outcome.result.inputs))
+    : first
 }
+
+type PineRunSettings = { source: string; tick: number; intervalMs: number; ticker: string }
 
 /**
  * Pine 源码 → 引擎的指标定义；同一份源码是同一个对象（图层、图例、读数拿到的一样）。
@@ -381,29 +392,20 @@ export async function profilePine(
     : { ok: false, error: t`引擎没有交回性能数据` }
 }
 
-/**
- * 在给定的 K 线上跑一遍脚本，交回 `log.*()` 写的消息（只留最近 10000 条，挤掉的条数是 dropped）。
- * 运行时出错时带出错前写的。跟 profilePine 一样不取别的品种：unfed 为真时读别的品种的地方按缺数据算。
- *
- */
+/** 跟图上同样的参数跑一遍脚本，交回 `log.*()` 写的消息（只留最近 10000 条）；运行时出错的带出错前写的。 */
 export async function logPine(
   source: string,
+  params: LayerParams,
   ticker: string,
   bars: readonly Bar[],
-  inputs: Record<string, number | boolean | string> = {},
-): Promise<
-  | { ok: true; logs: PineLog[]; dropped: number; unfed: boolean }
-  | { ok: false; error: string; logs: PineLog[]; dropped: number }
-> {
-  const overLimit = pineSourceLimitError(source)
-  if (overLimit) return { ok: false, error: overLimit, logs: [], dropped: 0 }
-  const outcome = await runPine({ ...scriptRequest(source, ticker, bars), inputs })
-  if (!outcome.ok) return { ...outcome, logs: [], dropped: 0 }
-  const { result } = outcome
-  const written = { logs: result.logs ?? [], dropped: result.logsDropped ?? 0 }
-  return result.ok
-    ? { ok: true, ...written, unfed: result.requests.length > 0 }
-    : { ok: false, error: resultError(result), ...written }
+  market?: PineMarket,
+): Promise<{ logs: readonly PineLog[]; dropped: number }> {
+  if (pineSourceLimitError(source)) return { logs: [], dropped: 0 }
+  const settings = { source, ticker, tick: guessTick(bars, 0), intervalMs: barInterval(bars) }
+  const { outcome } = await runWithParams(source, settings, params, bars, market)
+  return outcome.ok
+    ? { logs: outcome.result.logs ?? [], dropped: outcome.result.logsDropped ?? 0 }
+    : { logs: [], dropped: 0 }
 }
 
 /** 同一段行情换一份脚本或参数再跑（拖参数时看的那一份）；脚本里的成本已经换好，不取别的品种。 */

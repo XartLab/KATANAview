@@ -27,6 +27,7 @@ import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
 import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
+import { usePineMarket } from '../kit/use-pine-market'
 import { money, signed } from '../kit/number-text'
 import { useStrategyRuns } from '../kit/order/strategy-runs'
 import { exportScript, importFiles, scriptDescription, useFileActions, useScriptDrop } from '../kit/ScriptImports'
@@ -279,6 +280,8 @@ function Document({
           return false
         }
         target.current = result.id ?? target.current
+        // 头一回改：改之前的原文先留一版。
+        if (saved.current) keep('auto', saved.current)
         saved.current = script
         savedHash.current = scriptFingerprint(script)
         keepDraft()
@@ -491,6 +494,7 @@ function Document({
     keep('save', latest.current)
   }
   const layer = chart && scriptLayer(chart, file)
+  const market = usePineMarket(chart?.id ?? '', chart?.symbol ?? null)
   const report = runs.find((item) => item.chartId === chart?.id && item.layerId === layer?.id)
   const goto = (line: number) => {
     const doc = view.current?.state.doc
@@ -711,6 +715,8 @@ function Document({
             <LogList
               source={asShown(text)}
               ready={Boolean(fresh?.ok)}
+              params={layer?.params}
+              market={market}
               load={async () =>
                 // 图上那份报告手里就有同一段行情；没放到图上才去取。
                 report?.pineMarket ? { symbol: report.symbol, bars: report.pineMarket.bars } : insights.chartBars()
