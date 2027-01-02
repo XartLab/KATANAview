@@ -304,8 +304,8 @@
 }
 .kc-altitude span {
   position: absolute;
-  left: 0;
-  padding-left: 50px;
+  left: 26px;
+  padding-left: 24px;
   line-height: 1;
   color: var(--map-stone);
   translate: 0 -50%;
@@ -314,7 +314,7 @@
 .kc-altitude span::before {
   content: '';
   position: absolute;
-  left: -1px;
+  left: -27px;
   top: 50%;
   width: 5px;
   height: 1px;
@@ -370,10 +370,8 @@
   color: var(--map-mark);
 }
 .kc-map-read > strong {
-  font-size: 40px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.02em;
+  font: var(--text-display-dense) var(--font-num);
+  letter-spacing: var(--text-display-dense-tracking);
 }
 .kc-map-read dl {
   display: flex;
