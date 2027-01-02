@@ -2215,6 +2215,36 @@ fn contracts_held_the_open_position_and_the_capital_it_holds() {
 }
 
 #[test]
+fn max_contracts_held_tracks_peak_simultaneous_pyramided_position() {
+    let source = "//@version=6\n\
+        strategy(\"Pyr\", initial_capital = 10000, pyramiding = 3)\n\
+        if bar_index == 0\n    strategy.entry(\"L1\", strategy.long, qty = 2)\n\
+        if bar_index == 1\n    strategy.entry(\"L2\", strategy.long, qty = 3)\n\
+        if bar_index == 2\n    strategy.close_all()\n\
+        if bar_index == 3\n    strategy.entry(\"S1\", strategy.short, qty = 4)\n\
+        if bar_index == 4\n    strategy.entry(\"S2\", strategy.short, qty = 2)\n\
+        if bar_index == 5\n    strategy.close_all()\n\
+        all = strategy.max_contracts_held_all\n\
+        lng = strategy.max_contracts_held_long\n\
+        sht = strategy.max_contracts_held_short\n";
+    let program = compiler::compile(source, Limits::default(), &NoLibraries);
+    assert!(program.is_valid(), "{:?}", program.diagnostics);
+    let mut session = Session::new(
+        program,
+        HashMap::new(),
+        Limits::default(),
+        None,
+        SymbolInfo::default(),
+        None,
+        None,
+    );
+    session.evaluate(&flat_bars(&[100.0; 7])).unwrap();
+    assert_eq!(value(&session, "all"), RuntimeValue::Float(6.0));
+    assert_eq!(value(&session, "lng"), RuntimeValue::Float(5.0));
+    assert_eq!(value(&session, "sht"), RuntimeValue::Float(6.0));
+}
+
+#[test]
 fn the_account_currency_is_the_strategys_or_the_symbols() {
     let symbols = run_strategy(
         "currency = strategy.account_currency",
