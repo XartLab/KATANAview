@@ -241,7 +241,7 @@ import {
 } from './model'
 import type { Drawing } from '@katanaview/chart'
 import { sharedDrawings } from '../panels/kit/drawing/drawing-scope'
-import { presetCount, type LayoutPresetId, type PaneDirection } from './pane/split-tree'
+import { presetCount, type LayoutPresetId, type PaneDirection, type SplitSegment } from './pane/split-tree'
 import { heldDiffers, mergeIncoming, mergeOutgoing, withName } from './templates/archive-merge'
 import { unfoldMarket } from './templates/trade-panes'
 import { createWindowLocks, type WindowLocks } from './window-locks'
@@ -3364,11 +3364,11 @@ export function createConsoleController(
       updateLayoutRecorded(workspaceId, (current) => isolatePane(current, workspaceId, paneId, true)),
     copyWidgetToWorkspace: (workspaceId: string, paneId: PaneId, id: string) =>
       update((current) => copyPaneToWorkspace(current, workspaceId, paneId, id)),
-    resizeWorkspace: (workspaceId: string, ratio: number, path: number[] = []) =>
+    resizeWorkspace: (workspaceId: string, ratio: number, path: number[] = [], segment?: SplitSegment) =>
       updateLayoutRecorded(
         workspaceId,
-        (current) => setSplitRatio(current, workspaceId, ratio, path),
-        `ratio:${path.join('.')}`,
+        (current) => setSplitRatio(current, workspaceId, ratio, path, segment),
+        segment === undefined ? `ratio:${path.join('.')}` : `segment:${path.join('.')}:${segment.index}`,
       ),
     /**
      * 把面板拖到别的格子的某个区（#1840）：zone 是上 / 下 / 左 / 右（把目标格子一分为二放进去）或中间（并成标签）。

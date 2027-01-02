@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: Snap neighboring workspace dividers together and resize either side of an intersection independently, including next to charts.
+time: 2027-01-02T18:28:07.7642457+08:00

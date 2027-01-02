@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { readFileSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { test as withLane } from './journeys/app'
 import { APP_ORIGIN } from './local-service-support'
 import { openApp } from './enter-app'
 import { newFromTemplate } from './new-from-template'
@@ -369,4 +371,76 @@ test('cross-pane-first: 把别的格子的标题拖到标签条最前面（第�
   await page.mouse.up()
   await expect(labelsOf(page)).toHaveText([spareName, ...order])
   await expect(tabsOf(page).nth(0)).toHaveAttribute('aria-selected', 'true')
+})
+
+withLane('分隔线吸附：双图旁的横线对齐后，上段竖线独立拖动再吸回，下图不变', async ({ page, lane: _lane }) => {
+  await page.setViewportSize({ width: 1746, height: 866 })
+  const archive = JSON.parse(readFileSync(new URL('./fixtures/trading-desk-archive.json', import.meta.url), 'utf8'))
+  const layout = archive.workspaces[0].layout
+  const [top, watch, details, bottom] = layout.panes
+  bottom.widgets = [{ ...top.widgets[0], id: bottom.widgets[0].id }]
+  const column = (ratio: number, ids: string[]) => ({
+    kind: 'split',
+    axis: 'column',
+    ratio,
+    defaultRatio: ratio,
+    children: ids.map((instanceId) => ({ kind: 'pane', instanceId })),
+  })
+  layout.tree = {
+    kind: 'split',
+    axis: 'row',
+    ratio: 0.68,
+    defaultRatio: 0.68,
+    children: [column(0.47742, [top.id, bottom.id]), column(0.475218, [watch.id, details.id])],
+  }
+  await page.addInitScript((data) => localStorage.setItem('katana.console.workspace.v1', data), JSON.stringify(archive))
+  await openApp(page, '/', { firstScreen: true })
+  await page.getByRole('button', { name: '连接模拟行情' }).first().click({ timeout: 5000 })
+  const charts = page.locator('.kv-chart')
+  await expect(charts).toHaveCount(2)
+  const widths = () => charts.evaluateAll((nodes) => nodes.map((n) => n.clientWidth))
+  const horizontal = page.getByRole('separator', { name: '调整上下分割线' })
+  const vertical = page.getByRole('separator', { name: '调整左右分割线' })
+  const center = async (line: Locator) => {
+    const box = (await line.boundingBox())!
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  }
+  await expect(vertical).toHaveCount(2)
+  const left = await center(horizontal.first())
+  const right = await center(horizontal.last())
+  await page.mouse.move(right.x, right.y)
+  await page.mouse.down()
+  await page.mouse.move(right.x, left.y + 75, { steps: 8 })
+  await page.mouse.up()
+  await expect(vertical).toHaveCount(1)
+  const separate = await center(horizontal.last())
+  await page.mouse.move(separate.x, separate.y)
+  await page.mouse.down()
+  await page.mouse.move(right.x, left.y + 3, { steps: 8 })
+  await page.mouse.up()
+  await expect.poll(async () => Math.abs((await center(horizontal.last())).y - left.y)).toBeLessThan(1)
+  await expect(vertical).toHaveCount(2)
+  const original = await widths()
+  const upper = await center(vertical.first())
+  // 从自选固定列一侧抓线，验证整条命中区都能拖。
+  await page.mouse.move(upper.x + 2, upper.y)
+  await page.mouse.down()
+  await page.mouse.move(upper.x - 90, upper.y, { steps: 8 })
+  await expect.poll(widths).toEqual([original[0] - 90, original[1]])
+  await page.mouse.up()
+  await expect.poll(widths).toEqual([original[0] - 90, original[1]])
+  const moved = await center(vertical.first())
+  await page.mouse.move(moved.x, moved.y)
+  await page.mouse.down()
+  await page.mouse.move(upper.x - 3, upper.y, { steps: 8 })
+  await page.mouse.up()
+  await expect.poll(widths).toEqual(original)
+  await expect(horizontal).toHaveCount(2)
+  const end = await center(horizontal.last())
+  await page.mouse.move(end.x, end.y)
+  await page.mouse.down()
+  await page.mouse.move(end.x, end.y - 50, { steps: 8 })
+  await page.mouse.up()
+  await expect.poll(async () => Math.abs((await center(horizontal.last())).y - (end.y - 50))).toBeLessThan(1)
+  expect(Math.abs((await center(horizontal.first())).y - left.y)).toBeLessThan(1)
 })

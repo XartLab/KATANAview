@@ -941,6 +941,8 @@
   height: 100%;
 }
 .kc-pane-slot {
+  /* 自选的吸顶表头、固定列和图表浮层不能盖住相邻分割线的命中区。 */
+  isolation: isolate;
   position: relative;
   width: 100%;
   height: 100%;
@@ -1039,13 +1041,13 @@
 .kc-splitter:focus-visible::before {
   background: var(--ink-200);
 }
-.kc-split-branch.is-resizing > .kc-splitter::before {
+.kc-split-branch.is-resizing > .kc-splitter[data-dragging]::before {
   background: var(--accent);
   box-shadow: 0 0 6px var(--accent);
   width: 2px;
   left: calc(50% - 1px);
 }
-.kc-split-column.is-resizing > .kc-splitter::before {
+.kc-split-column.is-resizing > .kc-splitter[data-dragging]::before {
   width: auto;
   height: 2px;
   left: 0;
