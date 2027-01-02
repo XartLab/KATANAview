@@ -87,9 +87,7 @@ type ScanPineSetResult =
   | { ok: true; rows: ScanOutRow[]; outputs: PineScanOutputMeta[] }
   | { ok: false; scriptError: string }
 
-type BarEvalResult =
-  | { ok: true; values: (number | null)[]; previous: (number | null)[] }
-  | { ok: false; error: string }
+type BarEvalResult = { ok: true; values: (number | null)[]; previous: (number | null)[] } | { ok: false; error: string }
 
 const valueAt = (column: Float64Array, index: number): number | null => {
   const value = index >= 0 ? column[index] : undefined

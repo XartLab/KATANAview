@@ -94,6 +94,7 @@
     "e2e/paper-strategy.spec.ts",
     "e2e/pine-editor.spec.ts",
     "e2e/pine-profiler.spec.ts",
+    "e2e/pine-screener.spec.ts",
     "e2e/reproducible-screenshot.spec.ts",
     "e2e/research-ashare.spec.ts",
     "e2e/research-start.spec.ts",

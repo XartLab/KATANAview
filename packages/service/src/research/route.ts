@@ -689,13 +689,11 @@ function readScanTargets(
     return { ok: false, status: 400, body: { error: 'invalid', field: 'symbols' } }
   const picked = symbols as { source: string; symbol: string; name?: string | null; asset?: ScanAsset }[]
   // 成员对象与它的数据源一一对应（不按代码做键：同一个代码挂在两个数据源下时各算各的，不互相覆盖）。
-  const members = picked.map(
-    (item): ScanMember => ({
-      symbol: item.symbol,
-      name: item.name ?? null,
-      ...(item.asset ? { asset: item.asset } : {}),
-    }),
-  )
+  const members = picked.map((item): ScanMember => ({
+    symbol: item.symbol,
+    name: item.name ?? null,
+    ...(item.asset ? { asset: item.asset } : {}),
+  }))
   const sources = new Map(members.map((member, index) => [member, picked[index]!.source]))
   const load = async (member: ScanMember, signal: AbortSignal): Promise<LoadedBars> => {
     const source = scope.resolve(sources.get(member)!, scope.clock) as ResearchSource | null
