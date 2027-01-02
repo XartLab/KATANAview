@@ -15,8 +15,8 @@
 }
 .kc-launch-odds b {
   color: var(--ink-100);
-  font: var(--text-display-dense) var(--font-display);
-  letter-spacing: var(--text-display-dense-tracking);
+  font-size: var(--text-display-size);
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 .kc-launch-odds dl {
