@@ -67,6 +67,17 @@ const diagnostic = ({ range, message, code }: PineDiagnostic) => ({
   code,
 })
 
+const BEFORE = 12
+const AFTER = 6
+/** 进场前到出场后，一根写成 [时间, 开, 高, 低, 收]；拿得久的只留进场、出场两头，不然最亏的几笔反而一根都塞不下。 */
+function tradeBars(bars: readonly Bar[], entry: number, exit: number) {
+  return bars.flatMap(({ time, open, high, low, close }, i) =>
+    i >= entry - BEFORE && i <= exit + AFTER && (i <= entry + BEFORE || i >= exit - BEFORE)
+      ? [[time, open, high, low, close] as const]
+      : [],
+  )
+}
+
 export function aiReport(result: PineResult, { bars, heldOut, final }: Sample) {
   const sample = { bars: bars.length, heldOut }
   if (!result.ok) {
@@ -112,7 +123,7 @@ export function aiReport(result: PineResult, { bars, heldOut, final }: Sample) {
     signal: signal(trade),
     exitReason: exit(trade),
     exitSignal: trade.exitSignal === null ? null : signals[trade.exitSignal],
-    bars: bars.slice(Math.max(0, trade.entryBar - 20), trade.exitBar! + 6),
+    bars: tradeBars(bars, trade.entryBar, trade.exitBar!),
   })
   const worst = closed
     .filter((trade) => trade.pnl < 0)

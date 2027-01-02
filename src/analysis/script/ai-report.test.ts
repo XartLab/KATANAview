@@ -53,7 +53,7 @@ test('按方向、信号、出场分组各自对得上已平合计，极端交�
     exitPrice: 106,
     entryTime: all[27]!.time,
     exitTime: all[30]!.time,
-    bars: all.slice(7, 36),
+    bars: all.slice(15, 37).map((b) => [b.time, b.open, b.high, b.low, b.close]),
     maxDrawdown: -4,
     maxRunup: 0,
   })
@@ -72,10 +72,11 @@ test('置换留出段的价格、时间和量不改变任何字段，包括买�
   for (const item of all.slice(16))
     Object.assign(item, { time: item.time + 1e9, close: 1, high: 1e7, low: 0, volume: 777777 })
   expect(report(all)).toEqual(before)
-  expect(before.worst[1]!.bars.at(-1)).toEqual(all[15])
+  const end = all[15]!
+  expect(before.worst[1]!.bars.at(-1)).toEqual([end.time, end.open, end.high, end.low, end.close])
 })
 
-test('长持仓先裁行情并报出少了多少根，最终 JSON 不超过四万字符', () => {
+test('拿得久的一笔只给进场和出场两头的行情，不用再裁', () => {
   const value = report(
     bars(2000),
     `//@version=6
@@ -86,7 +87,10 @@ if bar_index == 1599
     strategy.close_all()`,
   )
   expect(value.best[0]!.pnl).toBe(7)
-  expect(value.omitted?.bars).toBe(1600 - value.best[0]!.bars.length)
+  const shown = value.best[0]!.bars.map(([time]) => time)
+  expect(shown).toHaveLength(26)
+  expect([shown[0], shown.at(-1)]).toEqual([bars(2000)[0]!.time, bars(2000)[1599]!.time])
+  expect(value.omitted).toBeUndefined()
   expect(JSON.stringify(value).length).toBeLessThanOrEqual(40000)
 })
 

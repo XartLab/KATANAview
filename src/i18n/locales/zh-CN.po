@@ -7040,6 +7040,10 @@ msgstr "不认识的格式版本「{shown}」，这份代码读 v{KATANA_CSV_VER
 msgid "不认识的科目"
 msgstr "不认识的科目"
 
+#: src/agent/script-ops.ts
+msgid "不认识这个品种，先用 market_search 查代码"
+msgstr "不认识这个品种，先用 market_search 查代码"
+
 #: src/connections/sources/data-sources.ts
 msgid "不认识这个品种：{ref}（要写成「代码.场所」）"
 msgstr "不认识这个品种：{ref}（要写成「代码.场所」）"
@@ -13185,6 +13189,10 @@ msgstr "周期"
 #: src/analysis/tools.ts
 msgid "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
 msgstr "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
+
+#: src/agent/script-ops.ts
+msgid "周期只能是 {periods}"
+msgstr "周期只能是 {periods}"
 
 #: src/analysis/review-tools.ts
 msgid "周期阶段"
@@ -22792,6 +22800,10 @@ msgstr "核心指标按年初累计算，不年化（一季报的 ROE 约是全�
 msgid "根数"
 msgstr "根数"
 
+#: src/agent/script-ops.ts
+msgid "根数要在 1 到 {MAX_SPAN_BARS} 之间"
+msgstr "根数要在 1 到 {MAX_SPAN_BARS} 之间"
+
 #: src/shell/workspace/workspace-tour.ts
 msgid "格子与页签"
 msgstr "格子与页签"
@@ -30480,10 +30492,6 @@ msgstr "请提供 Pine 代码或已保存的 Pine 脚本编号"
 #: packages/service/src/exchanges/bit/manager.ts
 msgid "service.bit.invalid"
 msgstr "请检查 BIT 接口类型、完整凭据和美股代码"
-
-#: src/agent/script-ops.ts
-msgid "请检查品种、周期和根数，最多 {MAX_SPAN_BARS} 根"
-msgstr "请检查品种、周期和根数，最多 {MAX_SPAN_BARS} 根"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts

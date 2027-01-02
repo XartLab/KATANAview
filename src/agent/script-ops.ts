@@ -30,7 +30,7 @@ export const SCRIPT_HINTS = {
   read: 'Arguments: [id, offset?]. Returns current code and previousHash for editing, plus versions (at in Unix ms, by, why, result, verdict, checked). Use at with scripts_judge. For large results, repeat with nextOffset until null, concatenate part strings and parse as JSON. Restart if revision changes.',
   write:
     'Arguments: [{name, code, why}] to create Pine, or [{id, previousHash, code, why}] to edit. Explain the change. Returns id, at and previousHash, pending approval, or an error. On conflict read again. Does not start a strategy.',
-  run: `Arguments: [{id OR code, symbol, period, count, final?}]. Run Pine on raw bars, e.g. [{"id":"s-123","symbol":"600519.SH","period":"1d","count":120}]. Periods: ${Object.keys(BAR_PERIODS).join(', ')}. Up to ${MAX_SPAN_BARS} bars. Uses matching chart parameters and costs when available. Holds out the latest 20% before execution. Returns errors (line, column, reason), indicator lines, warnings and logs, or strategy stats, groups, best/worst trades with bars and unfilled orders (zero-based bar_index). omitted counts trimmed items. final=true runs the full strategy and returns only netProfit, trades and maxDrawdown. By id, recording the result and final check requires panel permission and may await approval. Pass code to run without writing history. No live orders.`,
+  run: `Arguments: [{id OR code, symbol, period, count, final?}]. Run Pine on raw bars, e.g. [{"id":"s-123","symbol":"600519.SH","period":"1d","count":120}]. Periods: ${Object.keys(BAR_PERIODS).join(', ')}. Up to ${MAX_SPAN_BARS} bars. Uses matching chart parameters and costs when available. Holds out the latest 20% before execution. Returns errors (line, column, reason), indicator lines, warnings and logs, or strategy stats, groups, best/worst trades with bars ([time, open, high, low, close] around entry and exit) and unfilled orders (zero-based bar_index). omitted counts trimmed items. final=true runs the full strategy and returns only netProfit, trades and maxDrawdown. By id, recording the result and final check requires panel permission and may await approval. Pass code to run without writing history. No live orders.`,
   judge:
     'Arguments: [{id, at, useful, why}]. Use the exact version timestamp from scripts_read, a boolean and a reason. Returns ok, pending approval, or an error if the version is gone.',
 }
@@ -225,15 +225,13 @@ export async function runScript(ctx: ScriptContext, input: RunInput) {
   const code = file?.language === 'pine' ? file.script : input.code
   if (!text(code)) return failure(t`请提供 Pine 代码或已保存的 Pine 脚本编号`)
   const symbol = agentSymbolRef(input.symbol)
-  if (
-    !symbol ||
-    typeof period !== 'string' ||
-    !Object.hasOwn(BAR_PERIODS, period) ||
-    !Number.isInteger(count) ||
-    count <= 0 ||
-    count > MAX_SPAN_BARS
-  )
-    return failure(t`请检查品种、周期和根数，最多 ${MAX_SPAN_BARS} 根`)
+  if (!symbol) return failure(t`不认识这个品种，先用 market_search 查代码`)
+  if (typeof period !== 'string' || !Object.hasOwn(BAR_PERIODS, period)) {
+    const periods = Object.keys(BAR_PERIODS).join(', ')
+    return failure(t`周期只能是 ${periods}`)
+  }
+  if (!Number.isInteger(count) || count <= 0 || count > MAX_SPAN_BARS)
+    return failure(t`根数要在 1 到 ${MAX_SPAN_BARS} 之间`)
   const interval = BAR_PERIODS[period]
   const chart = chartSettings(ctx, symbol, interval, code, id)
   const connections = openSourceIds(controller.store.state.prefs.connections)

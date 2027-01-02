@@ -7040,6 +7040,10 @@ msgstr "Unknown format version \"{shown}\"; this build reads v{KATANA_CSV_VERSIO
 msgid "不认识的科目"
 msgstr ""
 
+#: src/agent/script-ops.ts
+msgid "不认识这个品种，先用 market_search 查代码"
+msgstr ""
+
 #: src/connections/sources/data-sources.ts
 msgid "不认识这个品种：{ref}（要写成「代码.场所」）"
 msgstr "Unknown instrument: {ref} (write it as SYMBOL.VENUE)"
@@ -13185,6 +13189,10 @@ msgstr "Interval"
 #: src/analysis/tools.ts
 msgid "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
 msgstr "Invalid interval, or count is not between {MIN_COUNT} and {MAX_COUNT}"
+
+#: src/agent/script-ops.ts
+msgid "周期只能是 {periods}"
+msgstr ""
 
 #: src/analysis/review-tools.ts
 msgid "周期阶段"
@@ -22792,6 +22800,10 @@ msgstr ""
 msgid "根数"
 msgstr "Bar count"
 
+#: src/agent/script-ops.ts
+msgid "根数要在 1 到 {MAX_SPAN_BARS} 之间"
+msgstr ""
+
 #: src/shell/workspace/workspace-tour.ts
 msgid "格子与页签"
 msgstr "Panes and tabs"
@@ -30480,10 +30492,6 @@ msgstr ""
 #: packages/service/src/exchanges/bit/manager.ts
 msgid "service.bit.invalid"
 msgstr "Check the BIT API type, full credentials, and US stock symbol"
-
-#: src/agent/script-ops.ts
-msgid "请检查品种、周期和根数，最多 {MAX_SPAN_BARS} 根"
-msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
