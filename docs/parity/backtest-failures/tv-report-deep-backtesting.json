@@ -19,7 +19,7 @@
     "ui": "回测面板有区间截取（BacktestSpanBar），但无突破图表根数的 Deep Backtesting 模式",
     "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=tv-report-deep-backtesting",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-report-deep-backtesting",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-report-deep-backtesting",
   "hand_calc": "",
   "source": null,

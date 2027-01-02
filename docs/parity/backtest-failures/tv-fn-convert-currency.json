@@ -19,7 +19,7 @@
     "ui": "通过 Pine 编辑器与回测面板触达（有 e2e/pine-editor.spec.ts、e2e/backtest-figures.spec.ts，未在当前无头环境跑浏览器）",
     "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-convert-currency",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-fn-convert-currency",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-fn-convert-currency",
   "hand_calc": "",
   "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, currency=currency.EUR)\nplot(strategy.convert_to_account(100.0), \"acc\")\nplot(strategy.convert_to_symbol(100.0), \"sym\")\n",
@@ -87,9 +87,9 @@
       "kind": "plot_last",
       "label": "plot_last(acc)",
       "expected": 100,
-      "actual": "100.0",
+      "actual": "100",
       "ok": true,
-      "detail": "plot(acc)[-1]=100.0 (expected 100)"
+      "detail": "plot(acc)[-1]=100 (expected 100)"
     }
   ],
   "first_divergence": {

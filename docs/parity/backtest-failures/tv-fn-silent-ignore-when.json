@@ -19,7 +19,7 @@
     "ui": "通过 Pine 编辑器贴入含 when= 参数的策略触达",
     "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-silent-ignore-when",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-fn-silent-ignore-when",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-fn-silent-ignore-when",
   "hand_calc": "",
   "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=1)\nstrategy.entry(\"L\", strategy.long, when=false)\nplot(strategy.position_size, \"ps\")\n",
@@ -94,7 +94,7 @@
       "kind": "expect_error_or_zero_trades",
       "label": "expect_error_or_zero_trades",
       "expected": "报错或 0 笔成交",
-      "actual": "ok=True, closed=1, open=0",
+      "actual": "ok=true, closed=1, open=0",
       "ok": false,
       "detail": "参数被静默忽略并照常开仓（closed=1, open=0，预期 0 或报错）"
     }
@@ -105,7 +105,7 @@
     "bar_iso": "2024-01-02T00:00:00Z",
     "field": "expect_error_or_zero_trades",
     "expected": "报错或 0 笔成交",
-    "actual": "ok=True, closed=1, open=0",
+    "actual": "ok=true, closed=1, open=0",
     "summary": "第 1 根 K 线（2024-01-02T00:00:00Z）：参数被静默忽略并照常开仓（closed=1, open=0，预期 0 或报错）"
   }
 }

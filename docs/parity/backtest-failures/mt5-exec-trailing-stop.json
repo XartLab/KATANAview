@@ -19,7 +19,7 @@
     "ui": "回测面板退出试算不支持按点数移动止损，Pine 侧 trail_points/trail_offset 亦未生效",
     "fast": "速度统一见 I 节基准与本机原生多线程实测"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=mt5-exec-trailing-stop",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-exec-trailing-stop",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-exec-trailing-stop",
   "hand_calc": "照 MT5 Trailing Stop 规则：b1 开盘 100 买 10 股，b2 高点 110 激活（>103）并把止损推至 110-2=108，b3 跌破 108 触发平仓，净盈亏 = 10*(108-100) = 80。",
   "source": "//@version=6\nstrategy(\"mt5_trail\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=10)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nstrategy.exit(\"TS\", \"L\", trail_points=300, trail_offset=200)\nplot(strategy.netprofit, \"np\")\nplot(strategy.position_size, \"ps\")\n",

@@ -19,7 +19,7 @@
     "ui": "src/panels/backtest/TesterCosts.tsx 仅支持百分比手续费覆盖，不支持每笔固定费用",
     "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-commission-cash-per-order",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-commission-cash-per-order",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-decl-commission-cash-per-order",
   "hand_calc": "",
   "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=10, commission_type=strategy.commission.cash_per_order, commission_value=5)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nif bar_index == 2\n    strategy.close(\"L\")\n",
@@ -100,17 +100,17 @@
       "kind": "trade_field",
       "label": "trade_field(commission)",
       "expected": 10,
-      "actual": "10.0",
+      "actual": "10",
       "ok": true,
-      "detail": "trades[0].commission=10.0 (expected 10)"
+      "detail": "trades[0].commission=10 (expected 10)"
     },
     {
       "kind": "trade_field",
       "label": "trade_field(profit)",
       "expected": 90,
-      "actual": "90.0",
+      "actual": "90",
       "ok": true,
-      "detail": "trades[0].profit=90.0 (expected 90)"
+      "detail": "trades[0].profit=90 (expected 90)"
     }
   ],
   "first_divergence": {

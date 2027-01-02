@@ -2,7 +2,7 @@
 // 回测对齐记分牌（Issue #3986）：一条命令跑完出表，四栏（能跑 / 算得对 / 点得到 / 够快）分开记，不合成总分。
 // 零外部依赖：直接用 Node 原生 WebAssembly 加载 packages/pine-wasm/wasm/pine.wasm，不改任何回测引擎代码。
 // 用法：
-//   pnpm scoreboard:backtest                 运行全部已登记平台并在终端打印记分牌
+//   node scripts/backtest-scoreboard.mjs                 运行全部已登记平台并在终端打印记分牌
 //   node scripts/backtest-scoreboard.mjs --suite=tradingview
 //   node scripts/backtest-scoreboard.mjs --write
 //   node scripts/backtest-scoreboard.mjs --no-bench
@@ -665,7 +665,7 @@ function buildFailureSnapshot(suite, item, result) {
       ui: result.ui[1],
       fast: result.fast[1],
     },
-    rerun_command: `pnpm scoreboard:backtest --case=${item.id}`,
+    rerun_command: `node scripts/backtest-scoreboard.mjs --case=${item.id}`,
     rerun_python: `python3 scripts/backtest-scoreboard/run_wasmtime.py --case=${item.id}`,
     hand_calc: item.hand_calc ?? '',
     source: item.source ?? null,
@@ -752,7 +752,7 @@ function renderTrialsSummary() {
     '',
     '- **原始流水账**：[backtest-trials.jsonl](./backtest-trials.jsonl)',
     [
-      '- **追加命令**：`pnpm scoreboard:backtest --log-trial --case=<编号> ',
+      '- **追加命令**：`node scripts/backtest-scoreboard.mjs --log-trial --case=<编号> ',
       '--change="..." --before="..." --after="..." --category=<规则理解错|引擎没写|界面没接|资料没写清> ',
       '--outcome=<留|弃> --conclusion="..."`',
     ].join(''),
@@ -830,7 +830,7 @@ function renderRealCorpusSection(corpus) {
       '（每仓库最多 3 份，仓库内仅存网址与文件版本号见 `scripts/backtest-scoreboard/real-pine-corpus.json`，不提交任何脚本正文）。',
     ].join(''),
     [
-      '- **一条命令重跑**：`pnpm scoreboard:backtest --corpus --write`',
+      '- **一条命令重跑**：`node scripts/backtest-scoreboard.mjs --corpus --write`',
       '（无 Node 环境用 `python3 scripts/backtest-scoreboard/run_wasmtime.py --corpus --write`）',
     ].join(''),
     '- **实测明细（不含脚本正文）**：[backtest-real-corpus.json](./backtest-real-corpus.json)',
@@ -896,14 +896,14 @@ function renderMarkdown(suiteResults, runnerLabel, corpus = null) {
     ].join(''),
     '',
     [
-      '- **全量运行**：`pnpm scoreboard:backtest`（等价于 `node scripts/backtest-scoreboard.mjs`；',
+      '- **全量运行**：`node scripts/backtest-scoreboard.mjs`（',
       '无 Node 环境用 `python3 scripts/backtest-scoreboard/run_wasmtime.py`）',
     ].join(''),
     [
-      '- **重跑真实策略集**：`pnpm scoreboard:backtest --corpus --write`',
+      '- **重跑真实策略集**：`node scripts/backtest-scoreboard.mjs --corpus --write`',
       '（按清单拉取 GitHub 公开 Pine 策略至系统临时缓存重跑，不提交脚本正文）',
     ].join(''),
-    '- **单格重跑**：`pnpm scoreboard:backtest --case=<编号>`（只跑这一格，直接打印第一处不同在哪根 K 线）',
+    '- **单格重跑**：`node scripts/backtest-scoreboard.mjs --case=<编号>`（只跑这一格，直接打印第一处不同在哪根 K 线）',
     [
       '- **失败现场目录**：[backtest-failures/index.json](./backtest-failures/index.json)',
       '（每个红格自动存一份脚本、K 线、我方成交、应有成交与第一处分歧）',
@@ -927,7 +927,7 @@ function renderMarkdown(suiteResults, runnerLabel, corpus = null) {
     '',
     '1. 先看置顶「真实策略能跑几成」与失败原因排行，再翻 [试验记录](../trials/README.md) 和 [流水账汇总](./backtest-trials-summary.md) 避开已证伪路线。',
     '2. 从 [失败现场索引](./backtest-failures/index.json) 或下方按真实脚本使用率排好序的记分牌里挑靠前的红格（引擎线程挑 `引擎没写`，界面线程挑 `界面没接`）。',
-    '3. 跑 `pnpm scoreboard:backtest --case=<编号>` 看第一处不同在哪根 K 线，再对照失败现场 JSON 动手修。',
+    '3. 跑 `node scripts/backtest-scoreboard.mjs --case=<编号>` 看第一处不同在哪根 K 线，再对照失败现场 JSON 动手修。',
     '4. 修完重跑该格、全量记分牌与 `--corpus` 确认无回退，再用 `--log-trial` 往流水账追加一行（走不通的也记）。',
     '',
   ]

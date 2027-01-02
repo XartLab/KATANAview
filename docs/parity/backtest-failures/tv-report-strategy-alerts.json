@@ -19,7 +19,7 @@
     "ui": "无策略订单成交告警绑定入口",
     "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=tv-report-strategy-alerts",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-report-strategy-alerts",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-report-strategy-alerts",
   "hand_calc": "",
   "source": null,

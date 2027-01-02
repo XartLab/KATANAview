@@ -19,7 +19,7 @@
     "ui": "策略告警未接入",
     "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=tv-risk-alert-message",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-risk-alert-message",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-risk-alert-message",
   "hand_calc": "",
   "source": "//@version=6\nstrategy(\"t\", initial_capital=1000)\nstrategy.risk.max_drawdown(10, strategy.percent_of_equity, alert_message=\"halt\")\n",

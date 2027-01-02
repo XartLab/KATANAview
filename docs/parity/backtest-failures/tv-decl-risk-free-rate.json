@@ -19,7 +19,7 @@
     "ui": "报告页可手动改无风险利率，但不读取脚本声明的 risk_free_rate（PINE7001 忽略）",
     "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=tv-decl-risk-free-rate",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-risk-free-rate",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-decl-risk-free-rate",
   "hand_calc": "",
   "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, risk_free_rate=5)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nif bar_index == 2\n    strategy.close(\"L\")\n",
