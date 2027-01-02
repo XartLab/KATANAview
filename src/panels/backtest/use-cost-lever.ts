@@ -35,19 +35,25 @@ export type LeverBreakEven = Omit<BacktestBreakEven, 'commission'> & {
   about: boolean
 }
 
-const levelOf = (run: StrategyRun): CostLevel => ({
-  commission: run.request?.strategy.commission_percent ?? 0,
-  slippage: run.request?.strategy.slippage_ticks ?? 0,
-})
+const levelOf = (run: StrategyRun): CostLevel =>
+  run.request
+    ? {
+        commission: run.request.strategy.commission_percent,
+        slippage: run.request.strategy.slippage_ticks,
+      }
+    : {
+        commission: run.costs?.commission ?? 0,
+        slippage: run.costs?.slippage ?? 0,
+      }
 const same = (a: CostLevel, b: CostLevel) => a.commission === b.commission && a.slippage === b.slippage
 
-/** 成本拨杆的全部读数与动作；enabled 为假，或是 A 股、Pine 时是 null。 */
+/** 成本拨杆的全部读数与动作；enabled 为假，或是 A 股、不支持的固定佣金 Pine 时是 null。 */
 export function useCostLever(run: StrategyRun, enabled: boolean, save: SaveCosts) {
   const { draft: saved, breakEven: found } = useCostEntry(run.key)
   const result = enabled && canCost(run) && run.status.kind === 'done' ? run.status.result : null
   const draft = saved !== null && saved.of === result ? saved.costs : null
   const { initialCapital, request } = run
-  const tick = Number(request?.tickSize) || 0
+  const tick = request ? Number(request.tickSize) || 0 : run.pineScript?.tick || run.pineMarket?.tickSize || 0
   const view = useMemo(() => {
     if (!result) return null
     const was = levelOf(run)
@@ -56,7 +62,7 @@ export function useCostLever(run: StrategyRun, enabled: boolean, save: SaveCosts
     return costView({ ...result, charges }, { initialCapital, tick, was, now: draft ?? was, funding: counted })
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- 成本跟着 result 走
   }, [result, draft, initialCapital, tick])
-  if (!result || !view || !request) return null
+  if (!result || !view) return null
   const was = levelOf(run)
   const costs = draft ?? was
   const from = run.costs?.funding ?? 'none'
@@ -70,12 +76,14 @@ export function useCostLever(run: StrategyRun, enabled: boolean, save: SaveCosts
             ...found.value,
             at: found.value.commission === null ? null : toBp(found.value.commission),
             // 平衡点按「成本全是手续费」找。有滑点时，数量随权益走、止损止盈线随进场价走，换成滑点就不完全一样。
-            about: !found.value.exact || (costs.slippage > 0 && (!found.value.fixed || request.exits !== undefined)),
+            about:
+              !found.value.exact ||
+              (costs.slippage > 0 && (!found.value.fixed || run.origin === 'pine' || request?.exits !== undefined)),
           }
   const traded = result.fills.reduce((sum, fill) => sum + fill.qty, 0)
   const scale = slippageScale(was.slippage, tick, traded > 0 ? view.turnover / traded : 0)
   return {
-    /** 现在这组数是服务真跑出来的，还是按原数量估的。 */
+    /** 现在这组数是引擎真跑出来的，还是按原数量估的。 */
     exact: same(was, costs) && !run.updating,
     updating: run.updating === true,
     run,
