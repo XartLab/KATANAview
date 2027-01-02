@@ -144,13 +144,15 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
         snapshot.today = ZERO
         save()
       }
-      if (run.track && follow(run.track, now(), snapshot.today.plus(run.baseline).toNumber())) save()
+      const grew = run.track && follow(run.track, now(), snapshot.today.plus(run.baseline).toNumber())
       if (snapshot.today.lte(-run.input.dailyLoss)) {
         // 当笔成交可能正好触线。只同步实仓保护，绝不执行队列里的入场或反手开仓腿。
         protect(run, snapshot)
         if (run.state === 'running') halt(run, /*i18n*/ { id: 'service.paper.loss', message: '已到单日亏损上限' })
         return null
       }
+      // 先查上限再存走势：存盘出错不能挡住停机。
+      if (grew) save()
     }
     return snapshot
   }
