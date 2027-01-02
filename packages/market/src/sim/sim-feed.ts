@@ -53,8 +53,9 @@ const STREAM_TICK_MS = 100
  * 900 本约 0.5 秒；按 1 美元合并（SIM1 是 10 个价位）就覆盖了整本，一本约 3.5 毫秒，900 本约 3 秒（2026-10-07，开发机）。
  */
 const DEPTH_HISTORY_LEVELS = 400
-/** 长查询分段算，段与段之间让出主线程：界面不卡，取消也来得及生效。 */
-const DEPTH_HISTORY_BATCH = 50
+/** 长查询分段算，段与段之间让出主线程：界面不卡，同连接上的短请求不被挡在后面，取消也来得及生效。 */
+const DEPTH_HISTORY_BATCH = 5
+const TRADES_BATCH_MS = 5 * MINUTE
 const VOLUME_BATCH_MS = 60 * MINUTE
 
 function resolve(ref: string): SimInstrument {
@@ -67,7 +68,11 @@ function resolve(ref: string): SimInstrument {
 const groupTicks = (instrument: SimInstrument, group: number | undefined) =>
   group === undefined ? 1 : Math.max(1, Math.round(group / instrument.tickSize))
 
-const yieldToEvents = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
+const yieldToEvents = () =>
+  new Promise<void>((resolve) => {
+    if (typeof setImmediate === 'function') setImmediate(resolve)
+    else setTimeout(resolve, 0)
+  })
 
 const sameBar = (a: Bar, b: Bar) =>
   a.time === b.time &&
@@ -245,7 +250,31 @@ export function createSimFeed(
     },
     async getTrades({ symbol, start, end, limit, signal }) {
       signal.throwIfAborted()
-      return simTrades(resolve(symbol), { start, end, limit, now: clock.now() })
+      const instrument = resolve(symbol)
+      const now = clock.now()
+      const upper = Math.min(end ?? now, now)
+      const lower = Math.max(start ?? SIM_EPOCH, SIM_EPOCH)
+      if (upper < lower || limit <= 0) return []
+      // 短查询（如成交带最近 500 笔或 5 分钟以内）一次算完；长窗分段让出事件循环，免得挡住同连接上的短请求。
+      if (limit <= 2000 || upper - lower < TRADES_BATCH_MS) {
+        return simTrades(instrument, { start: lower, end: upper, limit, now })
+      }
+      const chunks: Trade[][] = []
+      let count = 0
+      let cursor = upper
+      while (cursor >= lower && count < limit) {
+        await yieldToEvents()
+        signal.throwIfAborted()
+        const chunkLower = Math.max(lower, Math.floor(cursor / 1000) * 1000 - TRADES_BATCH_MS + 1000)
+        const part = simTrades(instrument, { start: chunkLower, end: cursor, limit: limit - count, now })
+        if (part.length > 0) {
+          chunks.push(part)
+          count += part.length
+        }
+        cursor = chunkLower - 1
+      }
+      if (chunks.length <= 1) return chunks[0] ?? []
+      return chunks.reverse().flat()
     },
     subscribeTrades({ symbol }, onTrades, onStatus) {
       const instrument = resolve(symbol)
@@ -354,7 +383,7 @@ export function createSimFeed(
       const upper = Math.min(end, clock.now())
       const out: DepthSnapshot[] = []
       for (let index = 0; start + index * step <= upper; index += 1) {
-        if (index > 0 && index % DEPTH_HISTORY_BATCH === 0) {
+        if (index % DEPTH_HISTORY_BATCH === 0) {
           await yieldToEvents()
           signal.throwIfAborted()
         }
