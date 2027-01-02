@@ -502,7 +502,7 @@ function collectNumbers(): ScreenNumberItem[] {
     const text = cleanText(textRaw ?? (el.innerText || el.textContent), MAX_TEXT_LEN)
     if (!text) return
     const zone = detectZone(el)
-    const sig = `${kind}|${zone}|${text}`
+    const sig = `${zone}|${text}`
     if (seen.has(sig)) return
     seen.add(sig)
     items.push({ kind, zone, text })
@@ -1006,9 +1006,15 @@ export async function pressScreen(
       return { ok: false, code: 'invalid', message: 'action "keyboard" requires options.keyName (e.g. "Escape").' }
     }
     const before = buildSnapshot(controller, visible, { scope: options.scope, limit: options.limit })
-    const target = (document.activeElement as HTMLElement | null) ?? document.body
-    target.dispatchEvent(new KeyboardEvent('keydown', { key: keyName, bubbles: true, cancelable: true }))
-    target.dispatchEvent(new KeyboardEvent('keyup', { key: keyName, bubbles: true, cancelable: true }))
+    const overlaysNow = collectOverlays()
+    const topOverlay = overlaysNow[overlaysNow.length - 1]
+    const target =
+      keyName === 'Escape' && topOverlay
+        ? (topOverlay.querySelector<HTMLElement>('[role="menuitem"], [tabindex], button') ?? topOverlay)
+        : ((document.activeElement as HTMLElement | null) ?? document.body)
+    const kbInit = { key: keyName, code: keyName, bubbles: true, cancelable: true }
+    target.dispatchEvent(new KeyboardEvent('keydown', kbInit))
+    target.dispatchEvent(new KeyboardEvent('keyup', kbInit))
     await settleUi()
     const after = buildSnapshot(controller, visible, { scope: options.scope, limit: options.limit })
     return {
@@ -1098,6 +1104,12 @@ export async function pressScreen(
     dispatchMouseEvent(el, 'mouseover')
     dispatchMouseEvent(el, 'mouseenter', { bubbles: false })
     dispatchMouseEvent(el, 'mousemove')
+    if (el.getAttribute('aria-haspopup') === 'menu') {
+      el.focus()
+      el.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', bubbles: true, cancelable: true }),
+      )
+    }
   } else if (action === 'focus') {
     el.focus()
   } else if (action === 'keyboard') {
