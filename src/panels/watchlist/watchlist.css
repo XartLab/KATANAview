@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* 添加按钮不进可折叠的面板工具条。极窄时换行，输入框和添加入口都能聚焦。 */
+/* 列表内搜索按需展开。 */
 .kc-wl-actions {
   display: flex;
   flex: none;
@@ -13,11 +13,27 @@
   min-width: 0;
   margin: 0;
 }
-.kc-wl-actions > button {
-  flex: none;
+.kc-wl-body .kc-wl-col:not(.is-end) .k-btn {
+  justify-content: flex-start;
 }
-
-/* 标准四列的最小宽度。侧栏先保证第一屏能读全价格与涨跌，成交额仍可横向滚动。 */
+.kc-wl-body .kc-wl-col .k-btn:not(.is-sorted) {
+  color: var(--ink-300);
+  font-weight: 400;
+}
+/* 自定义列沿用单行表格。 */
+.kc-wl-body .kc-wl-grid.is-compact .kc-wl-row {
+  --wl-row: 30px;
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-wl-body .kc-wl-grid.is-compact .kc-wl-row.is-opened {
+  outline: 1px solid var(--ink-200);
+  outline-offset: -1px;
+  border-radius: var(--radius-control);
+}
+.kc-wl-body .kc-wl-grid.is-compact .kc-wl-pair-text,
+.kc-wl-body .kc-wl-grid.is-compact .kc-wl-num {
+  font-size: var(--text-body);
+}
 .kc-wl-body {
   container: kc-watch / inline-size;
 }
@@ -49,23 +65,9 @@
   display: none;
 }
 
-/* 默认前三列 128 + 84 + 76。先收紧涨跌的左右留白，再把最新价和涨跌以外的宽度留给品种。 */
-@container kc-watch (width < 288px) {
-  .kc-wl-body .kc-wl-grid {
-    --wl-change-min: clamp(64px, 100cqi - 212px, 76px);
-    --wl-symbol-min: clamp(96px, 100cqi - 84px - var(--wl-change-min), 128px);
-  }
-  .kc-wl-body .kc-wl-col button,
-  .kc-wl-body .kc-wl-row > [role='gridcell'] {
-    padding-inline: var(--space-1);
-  }
-}
-
-/* 最窄四列 112 + 84 + 64 + 76。先让成交额完整露出，再按默认尺寸还给品种与涨跌。 */
-@container kc-watch (336px <= width < 364px) {
-  .kc-wl-body .kc-wl-grid {
-    --wl-change-min: clamp(64px, 100cqi - 288px, 76px);
-    --wl-symbol-min: calc(100cqi - 160px - var(--wl-change-min));
+@container kc-watch (max-width: 364px) {
+  .kc-wl-body .kc-wl-grid.is-compact {
+    --wl-symbol-min: 116px;
   }
 }
 
@@ -117,4 +119,55 @@
   .kc-wl-quote .k-live-enter {
     animation: none;
   }
+}
+
+/* 复用热门榜对话框的内容宽度，边缘位置由 Popover 避让。 */
+.k-pop.kc-hot-popover {
+  width: min(460px, var(--available-width));
+  min-width: 0;
+  max-height: var(--available-height);
+  padding: 0;
+  overflow-y: auto;
+}
+.kc-hot-popover .kc-tm-list {
+  flex: none;
+  overflow: visible;
+}
+.kc-hot-popover .k-dlg-foot {
+  position: sticky;
+  bottom: 0;
+  background: var(--kc-surface);
+}
+
+/* TradingView 自选双行视图（2027-01-02 实测行距 42px、图标 24px）。 */
+.kc-wl-grid.is-paired .kc-wl-head {
+  height: 30px;
+  grid-template-columns: 1fr auto;
+}
+.kc-wl-body .kc-wl-grid.is-paired .kc-wl-row {
+  --wl-row: 42px;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-rows: 1fr 1fr;
+  padding: var(--space-1) var(--space-3);
+  column-gap: var(--space-2);
+}
+.kc-wl-grid.is-paired .kc-wl-row > .kc-wl-symbol {
+  grid-row: span 2;
+  padding: 0;
+  gap: var(--space-2);
+  background: transparent;
+}
+.kc-wl-grid.is-paired .kc-wl-name {
+  gap: 0;
+}
+.kc-wl-grid.is-paired .kc-wl-pair {
+  color: var(--ink-100);
+}
+.kc-wl-grid.is-paired .kc-wl-row > .kc-wl-num {
+  padding: 0;
+  font-size: var(--text-caption);
+}
+.kc-wl-grid.is-paired .kc-wl-row > .kc-wl-num:nth-child(2) {
+  grid-column: 2 / -1;
+  font-size: var(--text-body);
 }

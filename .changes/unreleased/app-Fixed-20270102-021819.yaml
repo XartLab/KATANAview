@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: Symbol details now compare volume with its recent average, collapse key statistics and keep the symbol visible while scrolling through seasonal charts and contract details.
+time: 2027-01-02T02:18:19.8420301+08:00

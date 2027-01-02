@@ -143,6 +143,31 @@ export function PaneLayout({
   renderPane: (id: string) => ReactNode
 }) {
   const [targets] = useState(() => new Map<PaneId, HTMLElement>())
+  const [headerHeights, setHeaderHeights] = useState<ReadonlyMap<PaneId, number>>(() => new Map())
+  useEffect(() => {
+    if (tree.kind === 'pane') return
+    const heads = new Map<Element, PaneId>()
+    const observer = new ResizeObserver((entries) => {
+      setHeaderHeights((previous) => {
+        let next: Map<PaneId, number> | undefined
+        for (const entry of entries) {
+          const id = heads.get(entry.target)
+          const height = entry.borderBoxSize[0]?.blockSize
+          if (!id || !height || previous.get(id) === height) continue
+          next ??= new Map(previous)
+          next.set(id, height)
+        }
+        return next ?? previous
+      })
+    })
+    for (const [id, target] of targets) {
+      const head = target.querySelector('.kc-pane-head, .kc-panel-header')
+      if (!head) continue
+      heads.set(head, id)
+      observer.observe(head, { box: 'border-box' })
+    }
+    return () => observer.disconnect()
+  }, [tree, targets])
   const slot = (id: PaneId) => (
     <div
       className="kc-pane-target"
@@ -162,7 +187,13 @@ export function PaneLayout({
           node={tree}
           hiddenPanes={hiddenPanes}
           path={[]}
-          paneMinimum={paneMinimum}
+          paneMinimum={(id, axis) => {
+            const minimum = paneMinimum?.(id, axis)
+            if (axis === 'row') return minimum ?? splitterTuning.minWidthPx
+            // 下单窗格保留止盈止损输入区，普通窗格允许拖到只露出表头。
+            if (minimum !== undefined && minimum > splitterTuning.minHeightPx) return minimum
+            return headerHeights.get(id) ?? 32
+          }}
           onResize={onResize}
           renderPane={slot}
         />

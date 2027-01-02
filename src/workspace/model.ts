@@ -1117,7 +1117,7 @@ export function setSplitRatio(
   if (!Number.isFinite(ratio)) return state
   return updateLayout(state, workspaceId, (layout) => {
     if (layout.panes.length < 2) return layout
-    const tree = replaceSplitRatio(layout.tree, path, Math.max(0.1, Math.min(0.9, Math.round(ratio * 1000) / 1000)))
+    const tree = replaceSplitRatio(layout.tree, path, ratio)
     return tree === layout.tree ? layout : { ...layout, tree }
   })
 }

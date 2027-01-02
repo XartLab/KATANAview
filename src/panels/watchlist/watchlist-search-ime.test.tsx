@@ -69,7 +69,7 @@ function WatchlistCase() {
   }
   const ctx = {
     spec: watchlistSpec,
-    settings: resolveSettings(watchlistSpec, {}),
+    settings: resolveSettings(watchlistSpec, {filtersOpen:true}),
     instance: { id: 'wl1', config: { columns: [] }, group: 'A', symbol: '600519.XSHG' },
     openDialog: () => {},
     dispatch: () => {},

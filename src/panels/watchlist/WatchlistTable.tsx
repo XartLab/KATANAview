@@ -16,7 +16,7 @@ import { textOf } from '../../i18n/text'
 import { translateText } from '../../i18n/translate-message'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { useAlertBook } from '../../connections/service/use-alert-mirror'
-import { Bell, Flag } from 'lucide-react'
+import { Bell, ChevronDown, Flag } from 'lucide-react'
 import { motion } from 'motion/react'
 import { productName, venueById } from '@katanaview/market/catalog'
 import {
@@ -30,7 +30,9 @@ import {
   type MouseEvent,
   type RefObject,
 } from 'react'
-import { AssetIcon } from '../../ui/AssetIcon'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, Stack } from '@katana-ui/react'
+import { Button } from '../../ui/Button'
+import { AssetIcon, assetName } from '../../ui/AssetIcon'
 import { Badges } from '../../ui/Badges'
 import { useNow } from '../../ui/use-now'
 import { VenueLogo } from '../../ui/VenueLogo'
@@ -83,6 +85,7 @@ import {
   sinceAdded,
   nextSort,
   nextStat,
+  quoteDelta,
   priceMoves,
   summarize,
   SUMMARY_COLUMNS,
@@ -121,6 +124,7 @@ const dashHint = (column: ColumnId): string => {
       return ''
     case 'price':
       return t({ message: '还没有价格：数据源没连，或者还没推过来', context: 'tooltip' })
+    case 'delta':
     case 'change':
       return t({ message: '还没有 24 小时涨跌', context: 'tooltip' })
     case 'volume':
@@ -186,12 +190,21 @@ function cell(row: WatchRow, column: ColumnId): { text: string; tone?: 'up' | 'd
       return data
         ? {
             text: formatPrice(data.last, row.precision),
+            tone: data.changePercent > 0 ? 'up' : data.changePercent < 0 ? 'down' : undefined,
             title: t({
               message: '最新价是 24 小时最新成交价；图表取最后一根收盘，深度写买一和卖一，口径不同会差一点',
               context: 'tooltip',
             }),
           }
         : dash(dashHint('price'))
+    case 'delta': {
+      const delta = quoteDelta(data)
+      if (delta === null) return dash(dashHint('delta'))
+      return {
+        text: (delta > 0 ? '+' : '') + formatPrice(delta, row.precision),
+        tone: delta > 0 ? 'up' : delta < 0 ? 'down' : undefined,
+      }
+    }
     case 'change':
       return data
         ? {
@@ -329,7 +342,9 @@ type Props = {
 /** 列的最小宽度（像素），没写的 76；为什么是这些数见 columnMin 处的注释。 */
 const COLUMN_MIN: Readonly<Record<string, number>> = {
   symbol: 128,
-  price: 84,
+  price: 76,
+  delta: 62,
+  change: 62,
   addedAt: 96,
   mcap: 88,
   fmcap: 88,
@@ -397,13 +412,14 @@ export function WatchlistTable({
   const keyboardMenu = useRef(false)
   /** 上次按菜单键、Shift+F10 的时刻。 */
   const menuKeyAt = useRef(-Infinity)
-  const comfortable = ctx.settings.density !== 'compact'
+  const comfortable = ctx.settings.density === 'comfortable'
   // 标准行（照 TradingView）：不带列头，一行只写品种、价格、涨跌。
   const standard = ctx.settings.layout === 'standard'
   const showLogo = ctx.settings.logo !== false
   const columns = resolveColumns(ctx.spec.columns, ctx.instance.config.columns).filter(
     (column) => column.visible && (!standard || ['symbol', 'price', 'change'].includes(column.id)),
   )
+  const paired = !comfortable && !standard && columns.map(({ id }) => id).join(',') === 'symbol,price,delta,change'
   // 「图」一组（#2978）：有小图列显示着才按滚动位置算看得见哪几行（整张表一个窗口，滚动区是表的父元素 .kc-wl-body），
   // 只有窗口里的行挂小图（view-window.ts）。行情每秒重渲染、行增删排序之后都再算一次（二分查行，几微秒）。
   const charted = columns.some((column) => isChartColumn(column.id))
@@ -424,7 +440,7 @@ export function WatchlistTable({
   const auctionPane = ctx.settings.auction === true
   const dailyBars = ctx.settings.dailyBars === '60' ? 60 : 20
   const stat: SummaryStat = SUMMARY_STATS.find((item) => item === ctx.settings.summaryStat) ?? 'avg'
-  const showSummary = ctx.settings.summary !== false
+  const showSummary = ctx.settings.summary === true
   const statKey: GroupStatKey = GROUP_STATS.find((item) => item === ctx.settings.groupStat) ?? 'avg'
   // 合并行背后有几个市场：删除、复制、移动对它们一起生效。
   const expand = (refs: readonly string[]) =>
@@ -472,7 +488,7 @@ export function WatchlistTable({
   }
   const windowed = itemKeys.length > WINDOW_MIN
   // 起步的猜测值（宽松 40、紧凑 26，标题行 28，列头 26），渲染出来以后按量到的改。
-  const [sizes, setSizes] = useState({ head: 26, row: comfortable ? 40 : 26, section: 28 })
+  const [sizes, setSizes] = useState({ head: 26, row: comfortable ? 40 : 30, section: 28 })
   const headPx = sizes.head
   const itemTops = rowTops(itemKinds.map((kind) => (kind === 'row' ? sizes.row : sizes.section)))
   const [span, setSpan] = useState<{ start: number; end: number }>({ start: 0, end: 0 })
@@ -1067,7 +1083,7 @@ export function WatchlistTable({
   }
   const widths = columns.map((column) => columnMin(column.id))
   const template = columns.map((column, i) => `minmax(${widths[i]}, ${column.width}fr)`).join(' ')
-  const minWidth = `calc(${widths.join(' + ')})`
+  const minWidth = paired ? 0 : `calc(${widths.join(' + ')})`
   const listName = watchlistName(list)
   const moveUpKeys = hotkeyText('watchlist.moveUp')
   const moveDownKeys = hotkeyText('watchlist.moveDown')
@@ -1158,20 +1174,20 @@ export function WatchlistTable({
                 {showLogo && (
                   <span className="kc-wl-logo">
                     {useVenueLogo ? (
-                      <VenueLogo venue={venue} size={comfortable ? 22 : 16} />
+                      <VenueLogo venue={venue} size={paired ? 24 : comfortable ? 22 : 18} />
                     ) : row.base ? (
-                      <AssetIcon base={row.base} size={comfortable ? 22 : 16} />
+                      <AssetIcon base={row.base} size={paired ? 24 : comfortable ? 22 : 18} />
                     ) : (
                       <span className="kc-wl-logo-blank" />
                     )}
-                    {venue && !useVenueLogo && (
+                    {comfortable && venue && !useVenueLogo && (
                       <span className="kc-wl-venue-mark">
                         <VenueLogo venue={venue} size={comfortable ? 11 : 9} />
                       </span>
                     )}
                   </span>
                 )}
-                <span className="kc-wl-name">
+                <Stack className="kc-wl-name" gap="space-1">
                   <span className="kc-wl-pair">
                     <span className="kc-wl-pair-text">
                       {/* 名字就是 row.code（永续带 .P，跟图表、市场深度同一个来源，#1645）；基础币加粗，后面的计价币与 .P 是正常粗细。 */}
@@ -1183,7 +1199,7 @@ export function WatchlistTable({
                       ) : (
                         <b>{row.code}</b>
                       )}
-                      <Badges instrument={row} />
+                      {comfortable && <Badges instrument={row} />}
                       {row.members && (
                         <i
                           className="kc-wl-merged"
@@ -1205,7 +1221,7 @@ export function WatchlistTable({
                         )
                       : row.product && (
                           <>
-                            {row.product !== 'perp' && (
+                            {comfortable && row.product !== 'perp' && (
                               <i className="kc-wl-type" aria-hidden="true">
                                 {MARKET_LETTER[row.product]}
                               </i>
@@ -1240,8 +1256,12 @@ export function WatchlistTable({
                       </span>
                     )}
                   </span>
-                  {comfortable && <small title={instrumentLabel}>{shortName ?? venueName}</small>}
-                </span>
+                  {(paired || comfortable) && (
+                    <small title={instrumentLabel}>
+                      {paired ? row.name || (row.base && assetName(row.base)) || venueName : (shortName ?? venueName)}
+                    </small>
+                  )}
+                </Stack>
               </div>
             )
           }
@@ -1365,14 +1385,15 @@ export function WatchlistTable({
             aria-activedescendant={cursor !== null ? rowId(cursor) : undefined}
             aria-describedby={finOpen ? finCardId : undefined}
 
-            className={`kc-wl-grid${comfortable ? '' : ' is-compact'}`}
+            className={`kc-wl-grid${paired ? ' is-paired' : ''}${comfortable ? '' : ' is-compact'}`}
             data-group={ctx.instance.group ?? ''}
-            style={{ gridTemplateColumns: template, minWidth }}
+            style={{ gridTemplateColumns: paired ? 'minmax(0,1fr) auto auto auto' : template, minWidth }}
             onKeyDown={onKeyDown}
             onContextMenu={onMenu}
           >
             <div role="row" aria-rowindex={1} className="kc-wl-head" hidden={standard}>
               {columns.map((column) => {
+                if (paired && column.id !== 'symbol') return null
                 const sorted = list.sort?.column === column.id ? list.sort : null
                 const columnId = column.id as ColumnId
                 if (isChartColumn(columnId)) {
@@ -1419,7 +1440,9 @@ export function WatchlistTable({
                     aria-sort={sorted ? (sorted.descending ? 'descending' : 'ascending') : 'none'}
                     className={`kc-wl-col${column.id === 'symbol' ? '' : ' is-end'}`}
                   >
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       type="button"
                       className={sorted ? 'is-sorted' : undefined}
                       onClick={() => {
@@ -1437,10 +1460,30 @@ export function WatchlistTable({
                           {sorted.descending ? '▼' : '▲'}
                         </span>
                       )}
-                    </button>
+                    </Button>
                   </div>
                 )
               })}
+              {paired && (
+                <div role="columnheader" className="kc-wl-col is-end">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="sm" type="button">
+                        {list.sort && list.sort.column !== 'symbol' ? label(list.sort.column) : t`视图排序`}
+                        {<ChevronDown size={14} />}
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {columns.map(({ id }) => (
+                        <DropdownMenuItem key={id} onSelect={() => sortBy(id as ColumnId)}>
+                          {label(id)}
+                          {list.sort?.column === id && (list.sort.descending ? '▼' : '▲')}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              )}
             </div>
             {windowed && start > 0 && (
               <div

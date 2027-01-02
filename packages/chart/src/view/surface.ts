@@ -38,10 +38,13 @@ export function createSurface(
   overlay.style.cursor = 'crosshair'
   container.append(root)
 
+  let observed: DOMRectReadOnly | undefined
+  let resizing = false
+  let settle = 0
   function measure(device?: DeviceSize): SurfaceSize {
-    let rect: { width: number; height: number } = root.getBoundingClientRect()
+    let rect: { width: number; height: number } = observed ?? root.getBoundingClientRect()
     // 祖先做了 transform: scale 时这个框是缩过的：按版面尺寸开画布，缩放交给合成器。
-    if (root.offsetWidth > 0 && Math.abs(rect.width - root.offsetWidth) > 1)
+    if (!observed && root.offsetWidth > 0 && Math.abs(rect.width - root.offsetWidth) > 1)
       rect = { width: root.offsetWidth, height: root.offsetHeight }
     const dpr = window.devicePixelRatio || 1
     // 浏览器给的物理像素只用来修正取整误差；跟「CSS 尺寸 × 缩放」差得多（比如模拟缩放时它按 1 倍报）就不信它。
@@ -49,16 +52,64 @@ export function createSurface(
       reported !== undefined && Math.abs(reported - css * dpr) <= 2 ? reported : Math.round(css * dpr)
     const width = fit(device?.width, rect.width)
     const height = fit(device?.height, rect.height)
+    // 分隔线拖动时按可见尺寸排版。两轴分别复用底图，扩容最多预留到窗口大小，松手后收回。
+    const capacity = (size: number, current: number, viewport: number) =>
+      resizing && width && height
+        ? Math.max(size, size <= current ? current : Math.min(current * 2, Math.ceil(viewport * dpr)))
+        : size
+    const bufferWidth = capacity(width, main.width, window.innerWidth)
+    const bufferHeight = capacity(height, main.height, window.innerHeight)
+    const cssWidth = bufferWidth === width ? '100%' : `${bufferWidth / dpr}px`
+    const cssHeight = bufferHeight === height ? '100%' : `${bufferHeight / dpr}px`
     for (const canvas of [main, overlay]) {
-      if (canvas.width !== width) canvas.width = width
-      if (canvas.height !== height) canvas.height = height
+      if (canvas.width !== bufferWidth) canvas.width = bufferWidth
+      if (canvas.height !== bufferHeight) canvas.height = bufferHeight
+      if (canvas.style.width !== cssWidth) canvas.style.width = cssWidth
+      if (canvas.style.height !== cssHeight) canvas.style.height = cssHeight
     }
     return { width: Math.max(0, width / dpr), height: Math.max(0, height / dpr), dpr }
   }
 
+  // 指针拖动时两次移动间可能跨过若干帧，停顿不等于松手。分隔线在图表外，监听所属文档。
+  const doc = root.ownerDocument
+  const events = new AbortController()
+  const options = { capture: true, signal: events.signal }
+  let pointer: number | undefined
+  let device: DeviceSize | undefined
+  function release() {
+    pointer = undefined
+    if (resizing) scheduleSettle()
+  }
+  function scheduleSettle() {
+    cancelAnimationFrame(settle)
+    if (pointer !== undefined) return
+    settle = requestAnimationFrame(() => {
+      settle = requestAnimationFrame(() => {
+        resizing = false
+        if (main.style.width !== '100%' || main.style.height !== '100%') onResize(device)
+      })
+    })
+  }
+  doc.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (event.isPrimary && event.button === 0) pointer = event.pointerId
+    },
+    options,
+  )
+  const end = (event: PointerEvent) => {
+    if (event.pointerId === pointer) release()
+  }
+  doc.addEventListener('pointerup', end, options)
+  doc.addEventListener('pointercancel', end, options)
+  doc.defaultView?.addEventListener('blur', release, options)
   const observer = new ResizeObserver((entries) => {
+    observed = entries[entries.length - 1]?.contentRect
     const box = entries[entries.length - 1]?.devicePixelContentBoxSize?.[0]
-    onResize(box ? { width: box.inlineSize, height: box.blockSize } : undefined)
+    device = box ? { width: box.inlineSize, height: box.blockSize } : undefined
+    resizing = true
+    onResize(device)
+    scheduleSettle()
   })
   try {
     observer.observe(root, { box: 'device-pixel-content-box' })
@@ -76,6 +127,8 @@ export function createSurface(
     overlayCtx: overlay.getContext('2d')!,
     measure,
     dispose() {
+      cancelAnimationFrame(settle)
+      events.abort()
       observer.disconnect()
       document.fonts?.removeEventListener?.('loadingdone', onFonts)
       root.remove()

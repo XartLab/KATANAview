@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: Panel toolbars adapt to divider movement without measuring every tool on each frame.
+time: 2027-01-02T01:34:20.7463751+08:00

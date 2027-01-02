@@ -26,6 +26,7 @@ import {
 export const COLUMN_IDS = [
   'symbol',
   'price',
+  'delta',
   'change',
   'volume',
   'oi',
@@ -270,6 +271,14 @@ export function filterRows(rows: readonly WatchRow[], filter: RowFilter): WatchR
   )
 }
 
+// 涨跌额与涨跌幅使用同一基准。缺昨收的滚动行情按最新价与涨跌幅还原。
+export function quoteDelta(data: Quote24h | null): number | null {
+  if (!data || !Number.isFinite(data.last)) return null
+  const base = 1 + data.changePercent / 100
+  const previous = data.prevClose ?? (base > 0 ? data.last / base : NaN)
+  return Number.isFinite(previous) ? data.last - previous : null
+}
+
 /** 排序用的值；没有的是 null。资金费率只有永续有。 */
 function sortValue(row: WatchRow, column: string): number | string | null {
   const data = row.data
@@ -278,6 +287,8 @@ function sortValue(row: WatchRow, column: string): number | string | null {
       return row.code
     case 'price':
       return data?.last ?? null
+    case 'delta':
+      return quoteDelta(data)
     case 'change':
       return data?.changePercent ?? null
     case 'volume':

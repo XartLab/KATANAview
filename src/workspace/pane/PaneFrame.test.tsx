@@ -182,7 +182,9 @@ describe('PaneFrame 的 Tab 条（#22）', () => {
 
   it('每个页签带它在格子里的序号；量宽度的影子不进读屏、没有文字', () => {
     const html = tabbedPane(1)
-    expect([...html.matchAll(/role="tab"[^>]*data-index="(\d)"/g)].map((match) => match[1])).toEqual(['0', '1', '2'])
+    const triggers = [...html.matchAll(/<button[^>]*role="tab"[^>]*>/g)].map(([tag]) => tag)
+    expect(triggers.map((tag) => tag.match(/data-index="(\d)"/)?.[1])).toEqual(['0', '1', '2'])
+    expect(html).toContain('data-variant="bare"')
     expect(html).toContain('class="kc-widget-tabs-ghost" aria-hidden="true"')
     expect(html.match(/data-text="[^"]*"/g)).toEqual(['data-text="甲"', 'data-text="乙"', 'data-text="丙"'])
   })
@@ -224,21 +226,27 @@ describe('PaneFrame 的 Tab 条（#22）', () => {
   // axe aria-required-parent：tab 必须在 tablist 里；nested-interactive：tab 里不能再放按钮。
   it('tablist 里只有 tab，tab 里没有按钮', () => {
     const html = tabbedPane(1)
-    const list = html.match(/<div role="tablist"[^>]*>(.*?)<\/div><div class="k-panel-actions/s)?.[1] ?? ''
-    expect(html).toContain('<div role="tablist" class="kc-widget-tabs" aria-label="格子内的面板">')
+    const list = html.match(/<div[^>]*role="tablist"[^>]*>(.*?)<\/div>/s)?.[1] ?? ''
+    expect(html).toContain('aria-label="格子内的面板"')
     expect(list.match(/role="tab"/g)).toHaveLength(3)
-    expect(list).not.toContain('<button')
+    expect(list.match(/<button/g)).toHaveLength(3)
+    expect(list).not.toMatch(/<button[^>]*>(?:(?!<\/button>).)*<button/s)
     expect(list).toContain('class="kc-widget-tab-close" aria-hidden="true"')
   })
 
   it('只有当前标签可聚焦、被选中，面板内容是它的 tabpanel', () => {
     const html = tabbedPane(1)
-    const tabs = [...html.matchAll(/<div[^>]*role="tab"[^>]*>/g)].map(([tag]) => tag)
+    const tabs = [...html.matchAll(/<button[^>]*role="tab"[^>]*>/g)].map(([tag]) => tag)
     expect(tabs.map((tag) => /aria-selected="true"/.test(tag))).toEqual([false, true, false])
     expect(tabs.map((tag) => tag.match(/tabindex="(-?\d)"/)?.[1])).toEqual(['-1', '0', '-1'])
     const activeId = tabs[1].match(/ id="([^"]+)"/)?.[1]
     const panelId = tabs[1].match(/aria-controls="([^"]+)"/)?.[1]
-    expect(html).toContain(`role="tabpanel" id="${panelId}" aria-labelledby="${activeId}"`)
+    const panel = html.match(/<div[^>]*role="tabpanel"[^>]*>/)?.[0]
+    expect(panel).toContain(`id="${panelId}"`)
+    expect(panel).toContain(`aria-labelledby="${activeId}"`)
+    expect(panel).toContain('data-slot="tabs-content"')
+    expect(panel).toContain('data-state="active"')
+    expect(new Set(tabs.map((tag) => tag.match(/aria-controls="([^"]+)"/)?.[1])).size).toBe(3)
   })
 
   it('只有一个面板时没有 Tab 条，内容也不是 tabpanel', () => {

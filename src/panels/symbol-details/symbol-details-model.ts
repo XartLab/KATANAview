@@ -10,8 +10,8 @@ const DAY = 24 * 60 * 60 * 1000
 
 /** 均量看几个交易日：照 TradingView 的 Avg. volume (30D)。 */
 export const AVERAGE_DAYS = 30
-/** 日 K 要取多少根：一年（加密 365 根，A 股约 250 根）再留一点余量，算 1 年绩效要一根一年前的。 */
-export const DAILY_BARS = 400
+/** 季节性对照三个自然年，含一个闰日和一根上年末收盘作基准（TradingView 品种详情，2027-01-01）。 */
+export const DAILY_BARS = 3 * 365 + 1 + 1
 
 export type Period = '1W' | '1M' | '3M' | '6M' | 'YTD' | '1Y'
 /** 绩效格从左到右的次序：由短到长，YTD 排在 6 个月后面（照 TradingView 各区间按长度排）。 */
@@ -65,6 +65,15 @@ export function priceRanges(
     day: { low: last.low, high: last.high },
     year: { low: Math.min(...window.map((bar) => bar.low)), high: Math.max(...window.map((bar) => bar.high)) },
   }
+}
+
+/** OKX 日线使用 1Dutc。只接受相邻的上一交易日，避免断档时拿更早的价格冒充前收。 */
+export function utcDayChange(bars: readonly Bar[], now: number, last: number) {
+  const yesterday = Math.floor(now / DAY) * DAY - DAY
+  const close = bars.find((bar) => bar.time === yesterday)?.close
+  return close !== undefined && Number.isFinite(close) && close > 0 && Number.isFinite(last)
+    ? (last / close - 1) * 100
+    : null
 }
 
 const startOfDay = (time: number) => Math.floor(time / DAY) * DAY

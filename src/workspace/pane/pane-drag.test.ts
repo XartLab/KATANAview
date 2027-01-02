@@ -46,7 +46,7 @@ function startDrag() {
     store: createDragStore(),
     controller,
     workspaceId: controller.store.state.workspace.activeWorkspaceId,
-    source: { widgetId: 'w', label: '图表', fromTab: false, paneId: 'p1', index: 0 },
+    source: { widgetId: 'w', label: '图表', paneId: 'p1', index: 0 },
     onDrop: () => {},
   })
   // 拖过 4px 才算开始拖

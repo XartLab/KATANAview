@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { chart, chartBar, expect, openAndConnect, test } from './app'
 import { openApp } from '../enter-app'
 import { newFromTemplate } from '../new-from-template'
@@ -511,4 +511,39 @@ test.describe('数据源只有 K 线', () => {
       await expect(heatmap).toContainText('服务说：这个模拟数据源只提供 K 线')
     })
   })
+})
+
+test('J01 上下分割线可拖至只留表头并反向展开', async ({ page, lane: _lane }) => {
+  await page.setViewportSize({ width: 1746, height: 866 })
+  await openAndConnect(page)
+  const dividers = page.getByRole('separator', { name: '调整上下分割线' })
+  const branch = page.locator('.kc-split-column').first()
+  const upper = branch.locator(':scope > .kc-split-child').first()
+  const drag = async (grip: Locator, to: number) => {
+    const rect = (await grip.boundingBox())!
+    const x = rect.x + rect.width / 2
+    await page.mouse.move(x, rect.y + rect.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(x, to, { steps: 8 })
+    await page.mouse.up()
+  }
+  const height = async (el: Locator) => (await el.boundingBox())!.height
+  const head = upper.locator('.kc-panel-header').first()
+  await expect(head).toBeVisible()
+  const initial = await height(upper)
+  await drag(dividers.first(), 0)
+  await expect.poll(async () => Math.abs((await height(upper)) - (await height(head)))).toBeLessThan(1)
+  await page.reload()
+  await expect(head).toBeVisible()
+  await expect.poll(async () => Math.abs((await height(upper)) - (await height(head)))).toBeLessThan(1)
+  await drag(dividers.first(), (await upper.boundingBox())!.y + initial)
+  await expect.poll(() => height(upper)).toBeGreaterThan(initial / 2)
+  const lower = page.locator('.kc-split-column').last().locator(':scope > .kc-split-child').last()
+  const initialLower = await height(lower)
+  await drag(dividers.last(), 865)
+  await expect
+    .poll(async () => Math.abs((await height(lower)) - (await height(lower.locator('.kc-panel-header').first()))))
+    .toBeLessThan(1)
+  await dividers.last().press('Enter')
+  await expect.poll(() => height(lower)).toBeGreaterThan(initialLower / 2)
 })

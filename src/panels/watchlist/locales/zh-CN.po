@@ -201,10 +201,6 @@ msgstr "09:25 竞价"
 msgid "24h 成交额"
 msgstr "24h 成交额"
 
-#: src/panels/watchlist/spec.tsx
-msgid "24h 涨跌"
-msgstr "24h 涨跌"
-
 #: src/panels/watchlist/ImportDialog.tsx
 msgid "600519 000001 300750，空格、逗号、换行隔开；也认 SH600519、600519.SH"
 msgstr "600519 000001 300750，空格、逗号、换行隔开；也认 SH600519、600519.SH"
@@ -241,7 +237,7 @@ msgstr "PE(TTM)"
 msgid "ROE"
 msgstr "ROE"
 
-#: src/panels/watchlist/HotListsDialog.tsx
+#: src/panels/watchlist/HotListsPicker.tsx
 msgid "一个都不选是全部"
 msgstr "一个都不选是全部"
 
@@ -309,7 +305,7 @@ msgstr "也在：{alsoIn}"
 msgid "亏损"
 msgstr "亏损"
 
-#: src/panels/watchlist/HotListsDialog.tsx
+#: src/panels/watchlist/HotListsPicker.tsx
 #: src/panels/watchlist/spec.tsx
 msgid "交易所"
 msgstr "交易所"
@@ -649,7 +645,7 @@ msgstr "取不到日 K：{0}"
 msgid "取数失败，服务没有说原因"
 msgstr "取数失败，服务没有说原因"
 
-#: src/panels/watchlist/HotListsDialog.tsx
+#: src/panels/watchlist/HotListsPicker.tsx
 #: src/panels/watchlist/ImportDialog.tsx
 #: src/panels/watchlist/ListsDialog.tsx
 #: src/panels/watchlist/RangesDialog.tsx
@@ -930,7 +926,7 @@ msgstr "已设颜色"
 msgid "市净率 PB"
 msgstr "市净率 PB"
 
-#: src/panels/watchlist/HotListsDialog.tsx
+#: src/panels/watchlist/HotListsPicker.tsx
 msgid "市场"
 msgstr "市场"
 
@@ -1006,7 +1002,7 @@ msgstr "或"
 msgid "所有列表都还没有品种"
 msgstr "所有列表都还没有品种"
 
-#: src/panels/watchlist/HotListsDialog.tsx
+#: src/panels/watchlist/HotListsPicker.tsx
 msgid "打开"
 msgstr "打开"
 
@@ -1156,7 +1152,7 @@ msgctxt "tooltip"
 msgid "数据源没给这只品种的日 K"
 msgstr "数据源没给这只品种的日 K"
 
-#: src/panels/watchlist/HotListsDialog.tsx
+#: src/panels/watchlist/HotListsPicker.tsx
 msgid "数据源还没给出交易所"
 msgstr "数据源还没给出交易所"
 
@@ -1314,7 +1310,7 @@ msgstr "板块"
 msgid "标准行"
 msgstr "标准行"
 
-#: src/panels/watchlist/HotListsDialog.tsx
+#: src/panels/watchlist/HotListsPicker.tsx
 msgid "榜单"
 msgstr "榜单"
 
@@ -1462,6 +1458,14 @@ msgstr "涨幅"
 msgid "涨幅榜"
 msgstr "涨幅榜"
 
+#: src/panels/watchlist/spec.tsx
+msgid "涨跌"
+msgstr "涨跌"
+
+#: src/panels/watchlist/spec.tsx
+msgid "涨跌%"
+msgstr "涨跌%"
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgctxt "分时纵轴"
 msgid "涨跌停"
@@ -1490,7 +1494,7 @@ msgstr "深"
 msgid "添加分组"
 msgstr "添加分组"
 
-#: src/panels/watchlist/WatchlistBody.tsx
+#: src/panels/watchlist/spec.tsx
 msgid "添加品种"
 msgstr "添加品种"
 
@@ -1532,6 +1536,7 @@ msgid "点一下折叠或展开"
 msgstr "点一下折叠或展开"
 
 #: src/panels/watchlist/HotListsDialog.tsx
+#: src/panels/watchlist/HotListsTool.tsx
 #: src/panels/watchlist/spec.tsx
 msgid "热门榜"
 msgstr "热门榜"
@@ -1541,7 +1546,7 @@ msgctxt "tooltip"
 msgid "热门榜：{hotName}"
 msgstr "热门榜：{hotName}"
 
-#: src/panels/watchlist/spec.tsx
+#: src/panels/watchlist/HotListsTool.tsx
 msgctxt "tooltip"
 msgid "热门榜：涨幅、跌幅、成交量、换手、涨停……选一个榜单，在这里显示成只读的列表"
 msgstr "热门榜：涨幅、跌幅、成交量、换手、涨停……选一个榜单，在这里显示成只读的列表"
@@ -1609,6 +1614,7 @@ msgctxt "tooltip"
 msgid "筛选：{label}"
 msgstr "筛选：{label}"
 
+#: src/panels/watchlist/spec.tsx
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "筛选自选"
 msgstr "筛选自选"

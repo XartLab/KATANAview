@@ -35,7 +35,7 @@ vi.mock('./use-daily-prepare', () => ({
 
 function render(
   items: WatchlistItem[],
-  settings: Record<string, string> = {},
+  settings: Record<string, string | boolean> = {},
   sort: WatchlistSort | null = null,
   symbolNotes: Record<string, string> = {},
   symbol: string | null = null,
@@ -86,22 +86,23 @@ it.each([
   }
 })
 
-it('未连接的空表保留添加入口和连接操作', () => {
+it('未连接的空表保留连接操作，添加固定在工具条', () => {
   const html = render([])
-  expect(html).toContain('添加品种')
+  expect(html).not.toContain('添加品种')
   expect(html).toContain('连接…')
 })
-it.each(['w-default', '@all', '@ungrouped'])('已连接的空表 %s 只保留一个添加品种按钮', (list) => {
+it.each(['w-default', '@all', '@ungrouped'])('已连接的空表 %s 不重复工具条的添加入口', (list) => {
   vi.mocked(anyConnected).mockReturnValueOnce(true)
   const html = render([], { list })
-  expect(html.match(/添加品种/g)).toHaveLength(1)
+  expect(html).not.toContain('添加品种')
+  expect(html).not.toContain('筛选自选')
   expect(html).not.toContain('连接…')
 })
 it('在列表内筛选无结果时仍可添加品种，也可以清除筛选', () => {
-  const html = render([{ type: 'symbol', ref: 'BTCUSDT-PERP.BINANCE' }], { venue: 'XSHG' })
+  const html = render([{ type: 'symbol', ref: 'BTCUSDT-PERP.BINANCE' }], { venue: 'XSHG', filtersOpen: true })
   expect(html).toContain('没有匹配的品种')
   expect(html).toContain('清除筛选')
-  expect(html).toContain('添加品种')
+  expect(html).not.toContain('添加品种')
   expect(html).toContain('筛选自选')
 })
 
@@ -178,4 +179,12 @@ it('选中标记跟着完整品种，另一市场的同名报价不会串进摘�
   expect(html.match(/kc-wl-opened-marker/g)).toHaveLength(1)
   expect(html.split(`data-ref="${ref}"`)[1]).toContain('kc-wl-opened-marker')
   expect(html).not.toContain('kc-wl-quote')
+})
+
+it('热门榜在工具栏上是锚定弹层的触发器，收起时不渲染榜单', () => {
+  const tool = watchlistSpec.tools!.find((item) => item.id === 'hot')!
+  const html = renderToStaticMarkup(<I18nProvider i18n={i18n}>{tool.render({} as PanelContext)}</I18nProvider>)
+  expect(html).toContain('data-slot="popover-trigger"')
+  expect(html).toContain('aria-label="热门榜"')
+  expect(html).not.toContain('role="radiogroup"')
 })

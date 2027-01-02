@@ -19,6 +19,16 @@ const plot = (page: Page) =>
     return hash
   })
 
+test('J02 品种详情六个区间只读', async ({ page, lane: _lane }) => {
+  await openAndConnect(page)
+  const performance = page.getByRole('region', { name: '品种区间涨跌' })
+  await expect(performance).toBeVisible()
+  await expect(performance.locator('button, a, [role="button"], [tabindex]')).toHaveCount(0)
+  await expect(performance.getByRole('listitem')).toHaveCount(6)
+  await performance.getByRole('listitem').first().click()
+  await expect(performance.getByRole('listitem').first()).not.toBeFocused()
+})
+
 test('J02 十字线在历史与最新行情之间来回时图例继续更新', async ({ page, lane: _lane }) => {
   await openAndConnect(page)
   const panel = chart(page)
@@ -76,6 +86,34 @@ test('J02 在图上打字：数字换周期，字母搜品种，回车才生效�
   await expect(chartBar(page).getByRole('button', { name: /^品种：SIM3/ })).toBeVisible()
 })
 
+test('J02 自选双行与按需筛选', async ({ page, lane: _lane }) => {
+  await openAndConnect(page)
+  const panel = page.getByRole('region', { name: /^自选/ })
+  const row = panel.getByRole('row').filter({ hasText: 'SIM2USDT' }).first()
+  await expect(row).toBeVisible()
+  await expect(panel.getByRole('columnheader')).toHaveText([/品种/, /视图排序|品种/])
+  await expect(panel.getByRole('searchbox')).toHaveCount(0)
+  await expect(row.getByRole('gridcell')).toHaveCount(4)
+  const cells = await row
+    .getByRole('gridcell')
+    .evaluateAll((nodes) => nodes.map((el) => el.getBoundingClientRect().toJSON()))
+  expect(cells[1].bottom).toBeLessThanOrEqual(cells[2].top)
+  expect(cells[2].right).toBeLessThan(cells[3].left)
+  await expect(row.locator('small')).toBeVisible()
+  await panel.getByRole('columnheader').last().getByRole('button').click()
+  await expect(page.getByRole('menuitem', { name: '最新价', exact: true })).toBeVisible()
+  await page.getByRole('menuitem', { name: '涨跌', exact: true }).click()
+  await expect(panel.getByRole('columnheader').last()).toContainText('涨跌')
+  const toggle = panel.getByRole('button', { name: '筛选自选', exact: true })
+  await toggle.click()
+  await panel.getByRole('searchbox').fill('NOT-IN-WATCHLIST')
+  await expect(row).toHaveCount(0)
+  await toggle.click()
+  await expect(row).toBeVisible()
+  await panel.getByRole('button', { name: '添加品种', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: '加入自选' })).toBeVisible()
+})
+
 test('J02 自选与看图', async ({ page, lane: _lane }) => {
   // 九步的长流程，默认 30 秒不够（第 6 到 9 步加进来后实测约 40 秒），给三倍余量；数值没有别的依据。
   test.setTimeout(90_000)
@@ -102,7 +140,7 @@ test('J02 自选与看图', async ({ page, lane: _lane }) => {
     await page.keyboard.press('Escape')
     await expect(search).toHaveCount(0)
     await expect(added).toHaveCount(0)
-    // 窄栏也应在筛选框旁直接显示「添加品种」。
+    // 窄栏也应在工具栏直接显示「添加品种」。
     await watchlist.getByRole('button', { name: '添加品种' }).click()
     const add = page.getByRole('dialog', { name: '加入自选' })
     const all = add.getByRole('navigation', { name: '分类' }).getByRole('button', { name: '全部', exact: true })
@@ -133,9 +171,9 @@ test('J02 自选与看图', async ({ page, lane: _lane }) => {
     await expect(depth.locator('.kc-symbol-block')).toHaveCount(0)
     await expect(depth.getByRole('button', { name: `联动组 A · ${name}` })).toBeVisible()
     await expect(page.getByRole('region', { name: /^品种详情/ }).locator('.k-syminfo-symbol')).toHaveText(name)
-    // 悬停说明点明 .P 是永续合约；自选的价格列头写「最新价」。
+    // 悬停说明点明 .P 是永续合约；自选提供排序菜单。
     await expect(chart(page).locator('.kc-legend-row.is-symbol b').first()).toHaveAttribute('title', /永续合约.*模拟/)
-    await expect(watchlist.getByRole('columnheader', { name: '最新价' })).toBeVisible()
+    await expect(watchlist.getByRole('columnheader').last().getByRole('button')).toBeVisible()
   })
 
   await test.step('4. 换周期、换图型，图上看得到变化', async () => {
@@ -520,9 +558,47 @@ test('J02 品种详情的上一只 / 下一只跟自选当前的排序走（#272
     await expect(code).toHaveText(order[0])
     await expect(nav).toHaveCount(0)
     await expect(details.locator('[data-slot="symbol-info-price"]')).toHaveText(/\d/)
-    await expect(details.locator('.kc-sd-summary')).toContainText('最小变动价位')
+    const extra = details.getByRole('button', { name: '市场数据与交易规格' })
+    if (await extra.count()) await extra.click()
+    await expect(details.getByRole('region', { name: '交易规格' })).toContainText('最小变动价位')
+    await expect(details.getByTestId('sd-stats')).toContainText('关键统计')
+    await expect(details.locator('.kc-sd-summary')).not.toContainText('最小变动价位')
+    const meta = (await details.locator('.kc-sd-meta').boundingBox())!
+    const price = (await details.locator('[data-slot="symbol-info-price"]').boundingBox())!
+    expect(meta.y + meta.height).toBeLessThanOrEqual(price.y + 1)
     await expect(details.getByTestId('sd-stats')).toContainText('24 小时成交额')
+    const toggle = details.getByRole('button', { name: '展开或收起关键统计' })
+    await toggle.click()
+    await expect(details.getByText('24 小时成交额', { exact: true })).toBeHidden()
+    await expect(details.locator('[data-key="daily-volume"]')).toBeVisible()
+    await toggle.click()
+    await expect(details.getByText('24 小时成交额', { exact: true })).toBeVisible()
     await expect(details.locator('[data-slot="performance-cell"]')).toHaveCount(6)
+    await expect(details.getByRole('region', { name: '季节性' })).toBeVisible()
+    await details.getByRole('button', { name: '更多季节性' }).click()
+    await expect(details.getByText('按日线收盘价对比历年累计涨跌幅')).toBeVisible()
+    await details.getByRole('button', { name: '收起季节性' }).click()
+    const technical = details.getByRole('region', { name: '技术指标', exact: true })
+    await expect(technical.locator('[data-slot="card"] .k-rating-word')).toBeVisible()
+    const card = technical.locator('[data-slot="card"]')
+    const bounds = (await card.boundingBox())!
+    for (const part of ['.k-rating svg', '.k-rating-word']) {
+      const box = (await card.locator(part).boundingBox())!
+      expect(Math.abs(box.x + box.width / 2 - (bounds.x + bounds.width / 2))).toBeLessThan(1)
+    }
+    await expect(
+      details.getByRole('region', { name: '季节性' }).locator('[data-slot="card"] [data-slot="seasonal-chart"]'),
+    ).toBeVisible()
+    const more = technical.getByRole('button', { name: '技术指标明细' })
+    await more.click()
+    await expect(technical.locator('[data-slot="rating-detail"]')).toBeVisible()
+    await more.click()
+    await expect(technical.locator('[data-slot="rating-detail"]')).toBeHidden()
+    const top = (await code.boundingBox())!.y
+    await details.getByRole('heading', { name: '概览' }).scrollIntoViewIfNeeded()
+    await expect(details.getByRole('heading', { name: '概览' })).toBeInViewport()
+    await expect.poll(async () => (await code.boundingBox())!.y).toBeCloseTo(top, 0)
+    await details.locator('.kc-sd-meta').scrollIntoViewIfNeeded()
   })
 
   await test.step('2. 焦点在详情里按 ]：换到自选的下一行；按 [ 回来；同组的自选也跟着选中', async () => {

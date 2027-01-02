@@ -4,57 +4,61 @@
 .kc-sd {
   display: flex;
   flex-direction: column;
-  gap: 8px;
   height: 100%;
   overflow-y: auto;
-  padding: 8px var(--inset-x) 12px;
+  padding: 0 var(--space-4) var(--space-4);
   background: var(--kc-surface);
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
 }
 .kc-sd-body {
+  order: 4;
+  margin-top: var(--space-5);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-5);
   flex: none;
 }
-.kc-sd-summary {
+.kc-sd-summary,
+.kc-sd-summary .k-syminfo {
+  display: contents;
+}
+.kc-sd-summary .k-syminfo-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   flex: none;
+  padding-block: var(--space-3);
+  background: var(--kc-surface);
+}
+.kc-sd-meta {
+  order: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block: var(--space-2) var(--space-3);
+}
+.kc-sd-meta:empty {
+  display: none;
+}
+.kc-sd-summary .k-syminfo-quote {
+  order: 2;
+  flex: none;
+  column-gap: var(--space-2);
+}
+.kc-sd-summary .k-syminfo-footer {
+  order: 3;
+  flex: none;
+  margin-top: var(--space-1);
 }
 .kc-sd-summary .is-missing-change [data-slot='change-text'] {
   display: none;
 }
-/* 组件库的涨跌箭头是 0.8em，小字号下掉到 10px 以下。 */
-.kc-sd-summary [data-tone] > span:first-child {
-  font-size: var(--text-caption-size);
-}
-.kc-sd-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  font: var(--text-caption) var(--font-sans);
-  color: var(--ink-300);
-}
-.kc-sd-meta [data-slot='symbol-note'] {
-  margin-inline-start: auto;
-}
-.kc-sd-delay {
-  color: var(--signal-amber);
-  white-space: nowrap;
-}
-
 .kc-sd-section {
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: 4px;
-}
-.kc-sd-section h4 {
-  margin: 0;
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-  font-weight: 600;
+  gap: var(--space-2);
 }
 .kc-sd-empty {
   display: flex;
@@ -74,15 +78,24 @@
   white-space: nowrap;
 }
 
-.kc-sd [data-slot='performance-strip'] {
+.kc-sd .kc-sd-performance {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.kc-sd .k-keystats-row {
   display: grid;
-  grid-auto-flow: row;
-  grid-template-columns: repeat(auto-fit, minmax(min(84px, 100%), 1fr));
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
 }
-.kc-sd .k-keystats-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr));
+.kc-sd .k-keystats-item {
+  justify-content: space-between;
+  flex-wrap: wrap;
 }
-
+.kc-sd [data-slot='rating-detail'] {
+  overflow: auto;
+}
+.kc-sd .k-syminfo-ranges {
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+}
 /* 五档与封单（#2168）：卖盘在上、买盘在下，一行「档名 价 量」；涨跌色走 --pnl-up / --pnl-down（A 股红涨绿跌由 token 定）。 */
 .kc-sd-book {
   display: grid;
@@ -181,17 +194,6 @@
   height: 100%;
   background: var(--kc-surface);
 }
-/* 两行区间的报价卡加一组统计约 20rem。更矮的面板仍可整页滚动。 */
-@container symbol-details (min-height: 20rem) {
-  .kc-sd {
-    overflow: hidden;
-  }
-  .kc-sd-body {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-  }
-}
 .kc-sd-frame:focus {
   outline: 0;
 }
@@ -205,32 +207,4 @@
 }
 .kc-sd-frame > .kc-sd {
   height: auto;
-}
-
-/* 新闻一节（#2189）：每条两行，上面时间与来源（灰），下面标题；不画涨跌色。 */
-.kc-sd-news {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0 0 6px;
-  padding: 0;
-  list-style: none;
-  font: var(--text-caption) var(--font-sans);
-}
-.kc-sd-news li {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.kc-sd-news a {
-  color: var(--ink-100);
-  text-decoration: none;
-}
-.kc-sd-news a:hover {
-  text-decoration: underline;
-}
-.kc-sd-news-meta {
-  color: var(--ink-300);
-  font-variant-numeric: tabular-nums;
 }

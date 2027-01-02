@@ -48,7 +48,7 @@ import { trackEngagement } from './engagement'
 import { attachInteraction } from './interaction'
 import { chartLabel, type ChartLabelId } from '../model/labels'
 import { createLatestButton } from './latest-button'
-import { createNavButtons, NAV_GAP, NAV_INSET } from './nav-buttons'
+import { createNavButtons, NAV_GAP, NAV_INSET, NAV_ZOOM } from './nav-buttons'
 import { createPaneButtons } from './pane-buttons'
 import { createStudyClock } from './study-clock'
 import { createSurface, type DeviceSize } from './surface'
@@ -165,6 +165,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   let hoverSeparator = -1
   let frameRequest = 0
   let dirtyMain = true
+  let pendingResize: DeviceSize | undefined | null = null
   let lastTickAt = -Infinity
   let lastRange = ''
   let lastPriceRange = ''
@@ -219,8 +220,11 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   const surface = createSurface(
     container,
     (device) => {
-      relayout(device)
-      invalidate()
+      // 布局后、合成前绘制新尺寸，避免先把上一帧的图拉伸。限帧时 tick 保留最新尺寸。
+      pendingResize = device
+      dirtyMain = true
+      if (frameRequest) cancelAnimationFrame(frameRequest)
+      tick(performance.now())
     },
     () => {
       footprints.clear()
@@ -235,6 +239,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     zoom: (factor) => zoomTo(zoomBase() * factor),
     scroll: (direction) => scrollBy((direction * NAV_SCROLL * layout.paneWidth) / time.barSpacing),
     reset: resetView,
+    invalidate,
     enter: () => setCrosshair(null),
   })
   const engagement = trackEngagement(surface.root, () => syncButtons())
@@ -636,9 +641,29 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   /** 一帧：先推进各个动画，再画。还有东西在动就预约下一帧。 */
   function render(now = performance.now()) {
     frameRequest = 0
+    // undefined 表示浏览器只提供 CSS 尺寸；null 才是没有待处理的变化。
+    if (pendingResize !== null) {
+      relayout(pendingResize)
+      pendingResize = null
+    }
     if (layout.width === 0 || layout.height === 0) return
     const dt = lastFrameAt ? frameDt(now - lastFrameAt) : 1 / 60
-    let moving = false
+    const held = nav.held()
+    let moving = held !== null
+    if (held) {
+      // 每段原有滚动动画走一个点击步长；直接推进视口，松手不留待播的目标。
+      fling.stop()
+      scroll = null
+      zoomTarget = null
+      const steps = (dt * 1000) / MOTION.scrollTweenMs
+      if (held === 'nav.zoomIn' || held === 'nav.zoomOut') {
+        time.setSpacing(time.barSpacing * NAV_ZOOM ** (held === 'nav.zoomIn' ? steps : -steps))
+      } else {
+        const bars = (steps * NAV_SCROLL * layout.paneWidth) / time.barSpacing
+        time.setRightOffset(time.rightOffset + (held === 'nav.scrollLeft' ? -bars : bars))
+      }
+      dirtyMain = true
+    }
     if (fling.active) {
       const before = time.rightOffset
       time.pan(fling.step(dt))
@@ -678,7 +703,8 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     }
     // 手势中价格轴走包络（照 OpenMarket），不跟着每根进出的 K 线抖；触控板横滑停下后再保持一会儿。
     const wheelHold = now - wheelPanAt < WHEEL_PAN_HOLD_MS
-    const gesture = interaction.panning() || fling.active || zoomTarget !== null || scroll !== null || wheelHold
+    const gesture =
+      !!held || interaction.panning() || fling.active || zoomTarget !== null || scroll !== null || wheelHold
     for (const scale of model.priceScales()) scale.hold(gesture)
     if (wheelHold) {
       moving = true
@@ -823,10 +849,10 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
 
   /** 换图型 / 坐标模式时：把旧画面留在上层淡出（交叉淡化）。 */
   function crossfade() {
-    if (surface.main.width === 0 || shown.length === 0) return
+    if (layout.width === 0 || shown.length === 0) return
     const canvas = ghost?.canvas ?? document.createElement('canvas')
-    canvas.width = surface.main.width
-    canvas.height = surface.main.height
+    canvas.width = Math.round(layout.width * layout.dpr)
+    canvas.height = Math.round(layout.height * layout.dpr)
     canvas.getContext('2d')!.drawImage(surface.main, 0, 0)
     ghost = { canvas, start: performance.now() }
   }
@@ -1140,8 +1166,8 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     screenshot() {
       render()
       const canvas = document.createElement('canvas')
-      canvas.width = surface.main.width
-      canvas.height = surface.main.height
+      canvas.width = Math.round(layout.width * layout.dpr)
+      canvas.height = Math.round(layout.height * layout.dpr)
       const ctx = canvas.getContext('2d')!
       ctx.drawImage(surface.main, 0, 0)
       ctx.drawImage(surface.overlay, 0, 0)

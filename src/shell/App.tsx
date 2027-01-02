@@ -513,11 +513,12 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           className="kc-workspaces"
           aria-label={t`工作区`}
         >
-          <TabsList variant="bare" aria-label={t`工作区`} className="kc-workspace-strip" ref={strip}>
+          <TabsList variant="joined" aria-label={t`工作区`} className="kc-workspace-strip" ref={strip}>
             {state.workspaces.map((item, index) => (
               <ContextMenu key={item.id}>
                 <ContextMenuTrigger
                   className={`kc-tab-shell${item.id === workspaceId ? ' active' : ''}`}
+                  data-tab-frame=""
                   data-workspace-tab={editingId === item.id ? undefined : item.id}
                 >
                   {editingId === item.id ? (
