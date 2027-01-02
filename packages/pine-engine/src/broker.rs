@@ -364,6 +364,11 @@ pub struct CompactBroker {
     pub collect_trades: bool,
     pub collect_equity: bool,
     pub net_profit: f64,
+    pub closed_equity_peak: f64,
+    pub closed_trade_drawdown: f64,
+    prev_closed_net: f64,
+    prev_closed_peak: f64,
+    prev_closed_drawdown: f64,
     pub closed_count: usize,
     pub win_count: usize,
     pub loss_count: usize,
@@ -403,6 +408,11 @@ impl CompactBroker {
             collect_trades,
             collect_equity,
             net_profit: 0.0,
+            closed_equity_peak: 0.0,
+            closed_trade_drawdown: 0.0,
+            prev_closed_net: 0.0,
+            prev_closed_peak: 0.0,
+            prev_closed_drawdown: 0.0,
             closed_count: 0,
             win_count: 0,
             loss_count: 0,
@@ -445,6 +455,11 @@ impl CompactBroker {
         self.collect_trades = collect_trades;
         self.collect_equity = collect_equity;
         self.net_profit = 0.0;
+        self.closed_equity_peak = 0.0;
+        self.closed_trade_drawdown = 0.0;
+        self.prev_closed_net = 0.0;
+        self.prev_closed_peak = 0.0;
+        self.prev_closed_drawdown = 0.0;
         self.closed_count = 0;
         self.win_count = 0;
         self.loss_count = 0;
@@ -677,6 +692,9 @@ impl CompactBroker {
                 last.profit = new_profit;
             }
             self.net_profit -= left;
+            let adjusted_net = self.prev_closed_net + new_profit;
+            self.closed_equity_peak = self.prev_closed_peak.max(adjusted_net);
+            self.closed_trade_drawdown = self.prev_closed_drawdown.min(adjusted_net - self.closed_equity_peak);
         }
         if short <= RUIN_SHARE * self.settings.initial_capital {
             short = 0.0;
@@ -1455,8 +1473,18 @@ impl CompactBroker {
                 trade.highest_price,
                 trade.lowest_price,
             );
+            self.prev_closed_net = self.net_profit;
+            self.prev_closed_peak = self.closed_equity_peak;
+            self.prev_closed_drawdown = self.closed_trade_drawdown;
             self.closed_count += 1;
             self.net_profit += profit;
+            if self.net_profit > self.closed_equity_peak {
+                self.closed_equity_peak = self.net_profit;
+            }
+            let closed_dd = self.net_profit - self.closed_equity_peak;
+            if closed_dd < self.closed_trade_drawdown {
+                self.closed_trade_drawdown = closed_dd;
+            }
             self.last_closed_profit = Some(profit);
             if profit > 0.0 {
                 self.win_count += 1;

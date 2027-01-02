@@ -1,0 +1,23 @@
+name: Pine engine
+description: 准备 Rust 写的 Pine 原生多线程回测引擎：产物不进仓库（#3957），按源码、构建参数和工具链版本缓存，没命中才编译。要先 checkout 和 setup-node。
+runs:
+  using: composite
+  steps:
+    - name: Rust toolchain and cache key
+      id: key
+      shell: bash
+      run: |
+        rustup toolchain install stable --profile minimal
+        rustup default stable
+        key="$(node --input-type=module -e "import { buildKey } from './packages/pine-engine/scripts/native-cache.mjs'; console.log(buildKey('packages/pine-engine'))")"
+        rustc="$(rustc -vV | sha256sum | cut -c1-16)"
+        scripts="$(cat packages/pine-engine/scripts/build-native.mjs packages/pine-engine/scripts/native-cache.mjs | sha256sum | cut -c1-16)"
+        echo "value=pine-engine-$key-$scripts-$rustc" >> "$GITHUB_OUTPUT"
+    - id: cache
+      uses: actions/cache@v6
+      with:
+        path: packages/pine-engine/native
+        key: ${{ steps.key.outputs.value }}
+    - if: ${{ steps.cache.outputs.cache-hit != 'true' }}
+      shell: bash
+      run: node packages/pine-engine/scripts/build-native.mjs

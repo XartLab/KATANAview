@@ -38,6 +38,7 @@ import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import type { PanelAction, PanelContext } from '../kit/types'
 import { BacktestSetup } from './BacktestSetup'
 import { BeforeCompare } from './BeforeCompare'
+import { shouldResetReportView } from './report-view-state'
 import { paramValues } from './before-model'
 import { keptRun } from './kept-model'
 import { keepRun, useKeptRuns } from './kept-store'
@@ -109,6 +110,8 @@ const NO_RUN: StrategyRun = {
   status: { kind: 'running' },
 }
 
+const DEFAULT_HIDDEN_REFS: readonly string[] = ['buyHold', 'benchmark', 'gross', 'before']
+
 export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   const { t, i18n } = useLingui()
   const host = usePanelHost()
@@ -135,16 +138,21 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   const [failure, setFailure] = useState<string | null>(null)
   const requested = useReportRequest(ctx.workspaceId)
   const [followed, setFollowed] = useState<typeof requested>(null)
+  const currentKey =
+    (chosen && chosen.latest === newest?.key && runs.find((entry) => entry.key === chosen.key)?.key) ||
+    runs.find((entry) => entry.key === followed?.runKey)?.key ||
+    newest?.key
   if (requested !== followed) {
     setFollowed(requested)
     if (requested) {
+      const reset = shouldResetReportView(requested.runKey, currentKey)
       setChosen(null)
-      setTab('field')
+      if (reset) setTab('field')
       setCollapsed(false)
       setCostOpen(false)
-      setDetails(false)
+      if (reset) setDetails(false)
       setSetup(false)
-      setFold(null)
+      if (reset) setFold(null)
       setExpanded(false)
     }
   }
@@ -157,6 +165,12 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
     runs.find((entry) => entry.key === requested?.runKey) ||
     newest
   const shownKey = run?.key
+  const [hiddenRefsByRun, setHiddenRefsByRun] = useState<{ key: string | undefined; hidden: readonly string[] }>({
+    key: shownKey,
+    hidden: DEFAULT_HIDDEN_REFS,
+  })
+  const hiddenRefs = hiddenRefsByRun.key === shownKey ? hiddenRefsByRun.hidden : DEFAULT_HIDDEN_REFS
+  const setHiddenRefs = (next: readonly string[]) => setHiddenRefsByRun({ key: shownKey, hidden: next })
   useEffect(() => {
     if (shownKey) reportShown(ctx.workspaceId, shownKey)
   }, [ctx.workspaceId, shownKey])
@@ -232,13 +246,20 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   const closedCount = report.status.kind === 'done' ? report.status.result.trades.filter((tr) => !tr.open).length : 0
   const pages = reportPages(report.status.kind === 'done' ? closedCount : null)
   const tabs = (
-    <Segmented
-      size="sm"
-      label={t`报告页`}
-      value={comparing || tab === 'optimize' || tab === 'compare' ? null : selectedPage(shownTab)}
-      onValue={(value) => setTab(value as ReportTab)}
-      options={pages}
-    />
+    <>
+      <Segmented
+        size="sm"
+        label={t`报告页`}
+        value={comparing || tab === 'optimize' || tab === 'compare' ? null : selectedPage(shownTab)}
+        onValue={(value) => setTab(value as ReportTab)}
+        options={pages}
+      />
+      {tab !== 'optimize' && tab !== 'compare' && layer?.before && (
+        <FoldTag id="before" open={fold === 'before'} onToggle={setFold}>
+          {t`跟上一次比`}
+        </FoldTag>
+      )}
+    </>
   )
   const old = oldRule(chart && handoff ? (chartFrame(chart.config.settings) ?? 'D') : 'D')
   const [perYear, times] = [String(old.perYear), old.ratio.toPrecision(2)]
@@ -358,11 +379,6 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
                 {t`不能启动 ${launch.blockers.length}`}
               </FoldTag>
             )}
-            {tab !== 'optimize' && tab !== 'compare' && layer?.before && (
-              <FoldTag id="before" open={fold === 'before'} onToggle={setFold}>
-                {t`跟上一次比`}
-              </FoldTag>
-            )}
             {tab !== 'optimize' && (report.costs || report.status.kind === 'done') && (
               <FoldTag id="costs" open={fold === 'costs'} onToggle={setFold} title={t`这份回测按什么成本算的`}>
                 {t`成本口径`}
@@ -444,11 +460,6 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
               <CostLine run={report} />
             </div>
           )}
-          {tab !== 'optimize' && tab !== 'compare' && layer && (
-            <div className="kc-backtest-fold" hidden={fold !== 'before'}>
-              <BeforeCompare key={layer.id} run={report} layer={layer} onLayer={onChart} />
-            </div>
-          )}
           {expanded && (
             <div className="kc-backtest-bar" role="group" aria-label={t`回测设置`}>
               {isAshare(run.symbol) && run.origin !== 'pine' && (
@@ -486,6 +497,11 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
             <ConstraintsReport run={report} result={report.status.result} />
           )}
         </section>
+      )}
+      {tab !== 'optimize' && tab !== 'compare' && layer && (
+        <div className="kc-backtest-fold" hidden={fold !== 'before'}>
+          <BeforeCompare key={layer.id} run={report} layer={layer} onLayer={onChart} />
+        </div>
       )}
       {chart && <FillNotice key={run.key} chart={chart} run={run} />}
       {(tab === 'optimize' ||
@@ -532,6 +548,8 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           setTab={setTab}
           riskFree={riskFree}
           tick={resolved.state === 'ready' ? resolved.instrument.tickSize : undefined}
+          hiddenRefs={hiddenRefs}
+          onHiddenRefsChange={setHiddenRefs}
         />
       )}
     </div>
@@ -616,6 +634,8 @@ function RunView({
   lever = null,
   grossEquity = null,
   detached = false,
+  hiddenRefs,
+  onHiddenRefsChange,
 }: {
   workspaceId: string
   reportId: string
@@ -632,6 +652,8 @@ function RunView({
   grossEquity?: readonly number[] | null
   /** 不是图上那份策略的报告：不联动图表，也不回放。 */
   detached?: boolean
+  hiddenRefs?: readonly string[]
+  onHiddenRefsChange?: (next: readonly string[]) => void
 }) {
   const { t } = useLingui()
   const zone = useDisplayZone()
@@ -1063,11 +1085,13 @@ function RunView({
           <div className="kc-backtest-split" data-drawdown={drawdown ? 'on' : undefined}>
             <EquityCurve
               key={view}
-              defaultHidden={['buyHold', 'benchmark', 'gross', 'before']}
+              defaultHidden={DEFAULT_HIDDEN_REFS}
+              hidden={hiddenRefs}
+              onHiddenChange={onHiddenRefsChange}
               onInspectTime={detached || focus?.replay ? undefined : inspectTime}
               settings={{
                 label: t`权益图设置`,
-                primary: 'buyHold',
+                primary: ['buyHold', 'before'],
                 controls: (
                   <>
                     {canRate && (

@@ -1,8 +1,35 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! 扁平 IR CPU 解释器、多线程批量参数执行器（`std::thread::scope`）与上游 `Session` 对照/回退桥接。
 
+use std::any::Any;
 use std::collections::HashMap;
+use std::panic::{self, AssertUnwindSafe};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
+
+/// 按宿主机逻辑核数计算默认工作线程数：至少为本机交易/账户服务留出一个核。
+pub fn worker_threads_for_cores(cores: usize) -> usize {
+    cores.saturating_sub(1).max(1)
+}
+
+/// 默认工作线程数：`max(1, available_parallelism - 1)`，避免回测占满全部核心拖慢交易服务。
+pub fn default_worker_threads() -> usize {
+    let cores = thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(1);
+    worker_threads_for_cores(cores)
+}
+
+/// 将 `catch_unwind` 捕获的 panic 载荷转为可读错误文本。
+pub(crate) fn panic_payload_message(payload: Box<dyn Any + Send>) -> String {
+    if let Some(s) = payload.downcast_ref::<&str>() {
+        (*s).to_owned()
+    } else if let Some(s) = payload.downcast_ref::<String>() {
+        s.clone()
+    } else {
+        "unknown panic".to_owned()
+    }
+}
 
 use crate::broker::{CompactBroker, CompactOrder, PriceTick, TradeRecord, resolve_str};
 use crate::ir::{
@@ -37,6 +64,8 @@ pub struct BacktestResult {
     pub final_equity: f64,
     pub max_drawdown: f64,
     pub max_drawdown_percent: f64,
+    /// 按已平仓先后累计的净值最大回撤（`<= 0.0`，与前端 `src/analysis/pine/sweep-cell.ts` 口径逐笔一致）。
+    pub closed_trade_drawdown: f64,
     pub max_runup: f64,
     pub max_runup_percent: f64,
     pub closed_trades_count: usize,
@@ -69,6 +98,7 @@ impl BacktestResult {
             final_equity: initial_capital,
             max_drawdown: 0.0,
             max_drawdown_percent: 0.0,
+            closed_trade_drawdown: 0.0,
             max_runup: 0.0,
             max_runup_percent: 0.0,
             closed_trades_count: 0,
@@ -126,6 +156,40 @@ impl BacktestEngine {
         Ok(Self { compiled, lowered })
     }
 
+    pub fn is_strategy(&self) -> bool {
+        matches!(
+            self.compiled.declaration.script_type,
+            katana_pine_wasm::pine::compiler::program::ScriptType::Strategy
+        )
+    }
+
+    /// 按 `packages/pine-wasm/src/output.rs::input_overrides` 相同规则将 JSON 参数对象转为 `ParamBinding`。
+    pub fn bindings_from_json(&self, given: &serde_json::Value) -> Vec<ParamBinding> {
+        let map = katana_pine_wasm::output::input_overrides(&self.compiled, given);
+        let mut out = Vec::with_capacity(map.len());
+        for input in &self.compiled.input_schema.inputs {
+            let Some(val) = map.get(&input.id) else {
+                continue;
+            };
+            let pv = match val {
+                InputValue::Int(n) => ParamValue::Int(*n),
+                InputValue::Float(f) => ParamValue::Float(*f),
+                InputValue::Bool(b) => ParamValue::Bool(*b),
+                InputValue::String(s) => ParamValue::String(s.clone()),
+                InputValue::Source(s) => match SourceField::from_name(s) {
+                    Some(sf) => ParamValue::Source(sf),
+                    None => continue,
+                },
+                InputValue::Color(_) => continue,
+            };
+            out.push(ParamBinding {
+                id: input.id.clone(),
+                value: pv,
+            });
+        }
+        out
+    }
+
     pub fn is_flat_ir(&self) -> bool {
         self.lowered.is_ok()
     }
@@ -181,7 +245,158 @@ impl BacktestEngine {
         }
     }
 
-    /// 使用原生多线程 `std::thread::scope` 批量并行执行多组参数（每线程复用一份 `CpuWorkspace`）。
+    fn default_execution_path(&self) -> ExecutionPath {
+        match &self.lowered {
+            Ok(_) => ExecutionPath::FlatIrCpu,
+            Err(reason) => ExecutionPath::UpstreamCpuFallback(reason.clone()),
+        }
+    }
+
+    fn initial_capital(&self) -> f64 {
+        self.compiled
+            .declaration
+            .strategy
+            .as_ref()
+            .map_or(0.0, |s| s.initial_capital)
+    }
+
+    fn eval_params_with_workspace(
+        &self,
+        bars: &[Bar],
+        mintick: Option<f64>,
+        mt: f64,
+        params: &[ParamBinding],
+        collect_trades: bool,
+        collect_equity: bool,
+        ws: &mut Option<CpuWorkspace>,
+    ) -> BacktestResult {
+        match &self.lowered {
+            Ok(flat) => {
+                let workspace = ws.get_or_insert_with(|| CpuWorkspace::new(flat));
+                if let Some(res) = run_flat_with_workspace(
+                    flat,
+                    bars,
+                    mt,
+                    params,
+                    collect_trades,
+                    collect_equity,
+                    workspace,
+                ) {
+                    res
+                } else {
+                    run_upstream_reference(
+                        &self.compiled,
+                        bars,
+                        mintick,
+                        params,
+                        collect_trades,
+                        collect_equity,
+                        ExecutionPath::UpstreamCpuFallback(FallbackReason::UnsupportedExpression(
+                            "runtime_guard_fallback".to_owned(),
+                        )),
+                    )
+                }
+            }
+            Err(reason) => run_upstream_reference(
+                &self.compiled,
+                bars,
+                mintick,
+                params,
+                collect_trades,
+                collect_equity,
+                ExecutionPath::UpstreamCpuFallback(reason.clone()),
+            ),
+        }
+    }
+
+    /// 通用多线程隔离执行器：每组参数用 `catch_unwind` 独立包住，单格 panic 只返回失败结果（上层转为 `null`），
+    /// 重置该线程工作区后其余格继续运行；线程汇合绝不 `expect` 二次抛 panic。
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn run_batch_with_eval_isolated<F>(
+        &self,
+        param_sets: &[Vec<ParamBinding>],
+        num_threads: Option<usize>,
+        cancel: Option<&AtomicBool>,
+        eval_cell: F,
+    ) -> Vec<Option<BacktestResult>>
+    where
+        F: Fn(usize, &[ParamBinding], &mut Option<CpuWorkspace>) -> BacktestResult + Sync,
+    {
+        if param_sets.is_empty() {
+            return Vec::new();
+        }
+        if cancel.is_some_and(|c| c.load(Ordering::Relaxed)) {
+            return vec![None; param_sets.len()];
+        }
+        let max_threads = num_threads
+            .unwrap_or_else(default_worker_threads)
+            .max(1)
+            .min(param_sets.len());
+        let chunk_size = param_sets.len().div_ceil(max_threads);
+        let fallback_path = self.default_execution_path();
+        let init_cap = self.initial_capital();
+        let eval_ref = &eval_cell;
+
+        let mut chunks_out: Vec<Vec<Option<BacktestResult>>> = thread::scope(|s| {
+            let mut handles = Vec::with_capacity(max_threads);
+            for (chunk_idx, chunk) in param_sets.chunks(chunk_size).enumerate() {
+                let start = chunk_idx * chunk_size;
+                let path = fallback_path.clone();
+                let handle = s.spawn(move || {
+                    let mut out = Vec::with_capacity(chunk.len());
+                    let mut ws: Option<CpuWorkspace> = None;
+                    for (offset, params) in chunk.iter().enumerate() {
+                        if cancel.is_some_and(|c| c.load(Ordering::Relaxed)) {
+                            out.push(None);
+                            continue;
+                        }
+                        let cell_index = start + offset;
+                        match panic::catch_unwind(AssertUnwindSafe(|| {
+                            eval_ref(cell_index, params, &mut ws)
+                        })) {
+                            Ok(res) => out.push(Some(res)),
+                            Err(payload) => {
+                                // 丢弃可能处于半修改状态的工作区，避免污染同一线程后续参数格。
+                                ws = None;
+                                out.push(Some(BacktestResult::failed(
+                                    path.clone(),
+                                    init_cap,
+                                    format!("panic: {}", panic_payload_message(payload)),
+                                )));
+                            }
+                        }
+                    }
+                    out
+                });
+                handles.push((chunk.len(), handle));
+            }
+            handles
+                .into_iter()
+                .map(|(len, h)| match h.join() {
+                    Ok(chunk_out) => chunk_out,
+                    Err(payload) => {
+                        let msg = format!("worker panic: {}", panic_payload_message(payload));
+                        vec![
+                            Some(BacktestResult::failed(
+                                fallback_path.clone(),
+                                init_cap,
+                                msg,
+                            ));
+                            len
+                        ]
+                    }
+                })
+                .collect()
+        });
+
+        let mut flat_out = Vec::with_capacity(param_sets.len());
+        for c in chunks_out.drain(..) {
+            flat_out.extend(c);
+        }
+        flat_out
+    }
+
+    /// 使用原生多线程 `std::thread::scope` 批量并行执行多组参数（每线程复用一份 `CpuWorkspace`，每格 `catch_unwind` 隔离）。
     pub fn run_batch_cpu(
         &self,
         bars: &[Bar],
@@ -191,85 +406,62 @@ impl BacktestEngine {
         collect_trades: bool,
         collect_equity: bool,
     ) -> Vec<BacktestResult> {
-        if param_sets.is_empty() {
-            return Vec::new();
-        }
-        let max_threads = num_threads
-            .unwrap_or_else(|| {
-                thread::available_parallelism()
-                    .map(|n| n.get())
-                    .unwrap_or(1)
-            })
-            .max(1)
-            .min(param_sets.len());
-
         let mt = resolve_mintick(bars, mintick);
-        let chunk_size = param_sets.len().div_ceil(max_threads);
+        let fallback_path = self.default_execution_path();
+        let init_cap = self.initial_capital();
+        self.run_batch_with_eval_isolated(param_sets, num_threads, None, |_idx, params, ws| {
+            self.eval_params_with_workspace(
+                bars,
+                mintick,
+                mt,
+                params,
+                collect_trades,
+                collect_equity,
+                ws,
+            )
+        })
+        .into_iter()
+        .map(|opt| {
+            opt.unwrap_or_else(|| {
+                BacktestResult::failed(
+                    fallback_path.clone(),
+                    init_cap,
+                    "cancelled".to_owned(),
+                )
+            })
+        })
+        .collect()
+    }
 
-        let mut chunks_out: Vec<Vec<BacktestResult>> = thread::scope(|s| {
-            let mut handles = Vec::with_capacity(max_threads);
-            for chunk in param_sets.chunks(chunk_size) {
-                handles.push(s.spawn(move || {
-                    let mut out = Vec::with_capacity(chunk.len());
-                    match &self.lowered {
-                        Ok(flat) => {
-                            let mut ws = CpuWorkspace::new(flat);
-                            for params in chunk {
-                                if let Some(res) = run_flat_with_workspace(
-                                    flat,
-                                    bars,
-                                    mt,
-                                    params,
-                                    collect_trades,
-                                    collect_equity,
-                                    &mut ws,
-                                ) {
-                                    out.push(res);
-                                } else {
-                                    out.push(run_upstream_reference(
-                                        &self.compiled,
-                                        bars,
-                                        mintick,
-                                        params,
-                                        collect_trades,
-                                        collect_equity,
-                                        ExecutionPath::UpstreamCpuFallback(
-                                            FallbackReason::UnsupportedExpression(
-                                                "runtime_guard_fallback".to_owned(),
-                                            ),
-                                        ),
-                                    ));
-                                }
-                            }
-                        }
-                        Err(reason) => {
-                            for params in chunk {
-                                out.push(run_upstream_reference(
-                                    &self.compiled,
-                                    bars,
-                                    mintick,
-                                    params,
-                                    collect_trades,
-                                    collect_equity,
-                                    ExecutionPath::UpstreamCpuFallback(reason.clone()),
-                                ));
-                            }
-                        }
-                    }
-                    out
-                }));
-            }
-            handles
-                .into_iter()
-                .map(|h| h.join().expect("pine-engine worker thread panicked"))
-                .collect()
-        });
-
-        let mut flat_out = Vec::with_capacity(param_sets.len());
-        for c in chunks_out.drain(..) {
-            flat_out.extend(c);
-        }
-        flat_out
+    /// 可随时响应取消标记的原生多线程批量执行（每组参数入口检查一次 `cancel`，每格 `catch_unwind` 隔离，单格 panic 返回含 `error` 的 `Some` 而不误标为取消）。
+    #[allow(clippy::too_many_arguments)]
+    pub fn run_batch_cpu_cancelable(
+        &self,
+        bars: &[Bar],
+        mintick: Option<f64>,
+        param_sets: &[Vec<ParamBinding>],
+        num_threads: Option<usize>,
+        collect_trades: bool,
+        collect_equity: bool,
+        cancel: &AtomicBool,
+    ) -> Vec<Option<BacktestResult>> {
+        let mt = resolve_mintick(bars, mintick);
+        self.run_batch_with_eval_isolated(
+            param_sets,
+            num_threads,
+            Some(cancel),
+            |_idx, params, ws| {
+                self.eval_params_with_workspace(
+                    bars,
+                    mintick,
+                    mt,
+                    params,
+                    collect_trades,
+                    collect_equity,
+                    ws,
+                )
+            },
+        )
     }
 
     /// 执行单组参数并在遇到运行时错误或超时时显式返回 `Err`。
@@ -909,6 +1101,7 @@ fn run_flat_with_workspace(
         final_equity,
         max_drawdown: extremes.max_drawdown,
         max_drawdown_percent: extremes.max_drawdown_percent,
+        closed_trade_drawdown: ws.broker.closed_trade_drawdown,
         max_runup: extremes.max_runup,
         max_runup_percent: extremes.max_runup_percent,
         closed_trades_count: ws.broker.closed_count,
@@ -1291,7 +1484,19 @@ pub fn run_upstream_reference_with_limits(
         extremes.include(eq);
     }
 
-    let net_profit: f64 = report.trades.iter().map(|t| t.profit).sum();
+    let mut net_profit = 0.0_f64;
+    let mut closed_peak = 0.0_f64;
+    let mut closed_trade_drawdown = 0.0_f64;
+    for t in &report.trades {
+        net_profit += t.profit;
+        if net_profit > closed_peak {
+            closed_peak = net_profit;
+        }
+        let dd = net_profit - closed_peak;
+        if dd < closed_trade_drawdown {
+            closed_trade_drawdown = dd;
+        }
+    }
     let win_trades = report.trades.iter().filter(|t| t.profit > 0.0).count();
     let loss_trades = report.trades.iter().filter(|t| t.profit < 0.0).count();
     let gross_profit: f64 = report
@@ -1343,6 +1548,7 @@ pub fn run_upstream_reference_with_limits(
         final_equity,
         max_drawdown: extremes.max_drawdown,
         max_drawdown_percent: extremes.max_drawdown_percent,
+        closed_trade_drawdown,
         max_runup: extremes.max_runup,
         max_runup_percent: extremes.max_runup_percent,
         closed_trades_count: report.trades.len(),
@@ -1359,5 +1565,94 @@ pub fn run_upstream_reference_with_limits(
             Vec::new()
         },
         error: None,
+    }
+}
+
+#[cfg(test)]
+mod isolation_tests {
+    use super::*;
+    use crate::ir::ParamValue;
+
+    fn sample_bars() -> Vec<Bar> {
+        (0..80)
+            .map(|i| {
+                let p = 100.0 + (i as f64 * 0.25).sin() * 5.0 + i as f64 * 0.05;
+                Bar {
+                    open_time: 1_700_000_000_000 + i as i64 * 60_000,
+                    close_time: 1_700_000_000_000 + (i as i64 + 1) * 60_000,
+                    open: p,
+                    high: p + 1.0,
+                    low: p - 1.0,
+                    close: p + 0.2,
+                    volume: 100.0,
+                }
+            })
+            .collect()
+    }
+
+    #[test]
+    fn default_worker_threads_leaves_core_for_service() {
+        assert_eq!(worker_threads_for_cores(0), 1);
+        assert_eq!(worker_threads_for_cores(1), 1);
+        assert_eq!(worker_threads_for_cores(2), 1);
+        assert_eq!(worker_threads_for_cores(4), 3);
+        assert_eq!(worker_threads_for_cores(16), 15);
+        let cores = thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
+        let workers = default_worker_threads();
+        assert!(workers >= 1);
+        if cores >= 2 {
+            assert_eq!(workers, cores - 1);
+        } else {
+            assert_eq!(workers, 1);
+        }
+    }
+
+    #[test]
+    fn single_cell_panic_is_isolated_and_other_cells_still_succeed() {
+        let src = r#"//@version=6
+strategy("PanicIso", overlay=true, initial_capital=10000)
+n = input.int(4, "n")
+if ta.crossover(ta.ema(close, n), ta.ema(close, 12))
+    strategy.entry("L", strategy.long)
+if ta.crossunder(ta.ema(close, n), ta.ema(close, 12))
+    strategy.entry("S", strategy.short)
+"#;
+        let engine = BacktestEngine::compile(src).expect("compile");
+        let bars = sample_bars();
+        let mt = resolve_mintick(&bars, Some(0.01));
+        let param_sets: Vec<Vec<ParamBinding>> = (2..18)
+            .map(|n| {
+                vec![ParamBinding {
+                    id: "in_0".to_owned(),
+                    value: ParamValue::Int(n),
+                }]
+            })
+            .collect();
+        let baseline = engine.run_batch_cpu(&bars, Some(0.01), &param_sets, Some(2), false, false);
+        let cancel = AtomicBool::new(false);
+        let panic_at = 3usize;
+        let got = engine.run_batch_with_eval_isolated(
+            &param_sets,
+            Some(2),
+            Some(&cancel),
+            |idx, params, ws| {
+                if idx == panic_at {
+                    panic!("injected test panic at cell 3");
+                }
+                engine.eval_params_with_workspace(&bars, Some(0.01), mt, params, false, false, ws)
+            },
+        );
+        assert_eq!(got.len(), param_sets.len());
+        for (idx, item) in got.iter().enumerate() {
+            let res = item.as_ref().expect("not cancelled");
+            if idx == panic_at {
+                assert!(res.error.as_deref().unwrap_or("").contains("injected test panic at cell 3"));
+            } else {
+                assert!(res.is_ok(), "cell {idx} should still succeed: {:?}", res.error);
+                assert_eq!(res.closed_trades_count, baseline[idx].closed_trades_count);
+                assert!((res.net_profit - baseline[idx].net_profit).abs() <= 1e-12);
+                assert!((res.closed_trade_drawdown - baseline[idx].closed_trade_drawdown).abs() <= 1e-12);
+            }
+        }
     }
 }
