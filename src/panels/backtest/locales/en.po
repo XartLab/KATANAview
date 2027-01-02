@@ -1006,16 +1006,16 @@ msgstr "Max hold"
 
 #: src/panels/backtest/map/ParamMap.tsx
 msgid "前半段"
-msgstr "First half"
+msgstr ""
 
 #. placeholder {0}: Math.abs(v)
 #: src/panels/backtest/map/ParamMap.tsx
 msgid "前半段 {0}%"
-msgstr "First half {0}%"
+msgstr ""
 
 #: src/panels/backtest/map/ParamMap.tsx
 msgid "前段最高"
-msgstr "1st half peak"
+msgstr ""
 
 #: src/panels/backtest/ProofView.tsx
 msgid "前面一段"
@@ -1210,15 +1210,15 @@ msgstr "Description"
 
 #: src/panels/backtest/map/ParamMap.tsx
 msgid "后半段"
-msgstr "Second half"
+msgstr ""
 
 #: src/panels/backtest/map/ParamMap.tsx
 msgid "后半段 {v}%"
-msgstr "Second half {v}%"
+msgstr ""
 
 #: src/panels/backtest/map/ParamMap.tsx
 msgid "后段最高"
-msgstr "2nd half peak"
+msgstr ""
 
 #: src/panels/backtest/ProofView.tsx
 msgid "后面一段"
@@ -2053,7 +2053,7 @@ msgstr ""
 
 #: src/panels/backtest/map/ParamMap.tsx
 msgid "整段"
-msgstr "Full"
+msgstr ""
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "整段 · 没算资金费"
@@ -3322,7 +3322,7 @@ msgstr "Monte Carlo parameters"
 
 #: src/panels/backtest/map/ParamMap.tsx
 msgid "行情时段"
-msgstr "Market window"
+msgstr ""
 
 #: src/panels/backtest/proof-store.ts
 msgid "行情源没连上，取不到这一段。"

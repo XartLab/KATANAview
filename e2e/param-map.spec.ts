@@ -186,17 +186,24 @@ test('param-map', async ({ page, rig: _rig }) => {
   // 窄面板下，底部时间刻度尺不压住左下角读数，读数也不与右下角工具条重叠。
   const origViewport = page.viewportSize()!
   await page.setViewportSize({ width: 920, height: 640 })
-  await page.waitForTimeout(150)
-  const readBox = (await panel.locator('.kc-map-read').boundingBox())!
-  const toolsBox = (await tools.boundingBox())!
-  const timeBox = (await panel.locator('.kc-map-timeline').boundingBox())!
   const overlaps = (
     a: { x: number; y: number; width: number; height: number },
     b: { x: number; y: number; width: number; height: number },
   ) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y
-  expect(overlaps(readBox, timeBox)).toBe(false)
-  expect(overlaps(toolsBox, timeBox)).toBe(false)
-  expect(overlaps(readBox, toolsBox)).toBe(false)
+  await expect
+    .poll(async () => {
+      const pBox = await panel.boundingBox()
+      const readBox = await panel.locator('.kc-map-read').boundingBox()
+      const toolsBox = await tools.boundingBox()
+      const timeBox = await panel.locator('.kc-map-timeline').boundingBox()
+      if (!pBox || pBox.width > 920 || !readBox || !toolsBox || !timeBox) return null
+      return {
+        readTime: overlaps(readBox, timeBox),
+        toolsTime: overlaps(toolsBox, timeBox),
+        readTools: overlaps(readBox, toolsBox),
+      }
+    })
+    .toEqual({ readTime: false, toolsTime: false, readTools: false })
   await page.setViewportSize(origViewport)
 
   // 无成交的格如实写「无成交」，不把 0 笔当成 0.00 的收益高原。
