@@ -398,3 +398,138 @@ describe('场所传不了只减仓时的挂单（#4021）', () => {
     ).toEqual([])
   })
 })
+
+describe('外部引擎的出场单不被自己的止损、止盈挡住（#4021）', () => {
+  const STOP = { type: 'stop', stopPrice: '90' } as const
+  const LIMIT = { type: 'limit', price: '110' } as const
+  const MARKET = {} as const
+  const exits = [
+    ['只在 call 里声明', {}],
+    ['请求里也声明', { reduceOnly: true }],
+  ] as const
+  const flat = (ledger: Ledger, account: string) =>
+    ledger
+      .derive()
+      .positions(account)
+      .filter((row) => Number(row.qty) !== 0)
+  async function long(decorate?: (venue: Venue) => Venue) {
+    const env = await setup(decorate)
+    expect(env.gateway.place(req(env.account, 'buy', '2'), 'engine', call()).ok).toBe(true)
+    env.fake.feed(PERP, [rawPrint(START + 2, 100, 100)])
+    return env
+  }
+
+  for (const [name, flag] of exits) {
+    for (const state of ['running', 'paused']) {
+      const engine = call({ state, reduceOnly: true })
+      it(`${name}，实例 ${state}：挂着止损也能市价平掉，不反手`, async () => {
+        const { gateway, account, ledger, fake } = await long()
+        expect(gateway.place(req(account, 'sell', '2', { ...STOP, ...flag }), 'engine', engine).ok).toBe(true)
+        expect(gateway.place(req(account, 'sell', '2', { ...MARKET, ...flag }), 'engine', engine)).toMatchObject({
+          ok: true,
+        })
+        fake.feed(PERP, [rawPrint(START + 3, 100, 100)])
+        fake.feed(PERP, [rawPrint(START + 4, 80, 100)])
+        expect(flat(ledger, account)).toEqual([])
+      })
+
+      it(`${name}，实例 ${state}：止盈、止损能各挂满，一张成交后另一张不反手`, async () => {
+        for (const [first, second, path] of [
+          [STOP, LIMIT, [120, 80]],
+          [LIMIT, STOP, [80, 120]],
+        ] as const) {
+          const { gateway, account, ledger, fake } = await long()
+          expect(gateway.place(req(account, 'sell', '2', { ...first, ...flag }), 'engine', engine).ok).toBe(true)
+          expect(gateway.place(req(account, 'sell', '2', { ...second, ...flag }), 'engine', engine)).toMatchObject({
+            ok: true,
+          })
+          path.forEach((price, index) => fake.feed(PERP, [rawPrint(START + 3 + index, price, 100)]))
+          expect(flat(ledger, account)).toEqual([])
+        }
+      })
+    }
+
+    it(`${name}：同类的出场单仍不能超过仓位`, async () => {
+      for (const type of [STOP, LIMIT]) {
+        const { gateway, account } = await long()
+        const engine = call({ reduceOnly: true })
+        expect(gateway.place(req(account, 'sell', '2', { ...type, ...flag }), 'engine', engine).ok).toBe(true)
+        expect(gateway.place(req(account, 'sell', '1', { ...type, ...flag }), 'engine', engine).ok).toBe(false)
+      }
+    })
+
+    it(`${name}：交易锁、账户只许减仓时，挂着止损照样能市价平`, async () => {
+      for (const lock of ['manual', 'risk'] as const) {
+        const { gateway, account, ledger, fake } = await long()
+        const engine = call({ reduceOnly: true })
+        expect(gateway.place(req(account, 'sell', '2', { ...STOP, ...flag }), 'engine', engine).ok).toBe(true)
+        if (lock === 'manual') gateway.setLocked(true)
+        else {
+          gateway.risk.action({
+            type: 'limit.set',
+            limit: { kind: 'dailyLoss', accountId: account, value: '0.01', action: 'reduceOnly', lossThreshold: null },
+            confirmed: true,
+          })
+          fake.feed(PERP, [rawPrint(START + 3, 92, 100)])
+        }
+        expect(gateway.place(req(account, 'sell', '2', { ...MARKET, ...flag }), 'engine', engine)).toMatchObject({
+          ok: true,
+        })
+        if (lock === 'risk') expect(gateway.risk.view(account)?.lock?.mode).toBe('reduceOnly')
+        fake.feed(PERP, [rawPrint(START + 4, 95, 100)])
+        expect(flat(ledger, account)).toEqual([])
+      }
+    })
+  }
+
+  it('账户里还有别人的仓位时，止盈、止损不能各挂满：一张成交后另一张会平到别人的', async () => {
+    const { gateway, account, fake } = await long()
+    expect(gateway.place(req(account, 'buy', '3'), 'ui').ok).toBe(true)
+    fake.feed(PERP, [rawPrint(START + 3, 100, 100)])
+    const engine = call({ reduceOnly: true })
+    expect(gateway.place(req(account, 'sell', '2', STOP), 'engine', engine).ok).toBe(true)
+    expect(gateway.place(req(account, 'sell', '2', LIMIT), 'engine', engine).ok).toBe(false)
+    expect(gateway.place(req(account, 'sell', '2'), 'engine', engine).ok).toBe(true)
+  })
+
+  it('场所执行不了只减仓：止盈、止损不能各挂满', async () => {
+    const { gateway, account } = await long((venue) => ({ ...venue, reduceOnly: false }))
+    const engine = call({ reduceOnly: true })
+    expect(gateway.place(req(account, 'sell', '2', STOP), 'engine', engine).ok).toBe(true)
+    expect(gateway.place(req(account, 'sell', '2', LIMIT), 'engine', engine).ok).toBe(false)
+  })
+
+  it('止盈、止损都挂满后，改价照改，加量照拒；上锁时也能改', async () => {
+    const { gateway, account } = await long()
+    const engine = call({ reduceOnly: true })
+    const stop = gateway.place(req(account, 'sell', '2', STOP), 'engine', engine)
+    const limit = gateway.place(req(account, 'sell', '2', LIMIT), 'engine', engine)
+    if (!stop.ok || !limit.ok) throw new Error('没挂上')
+    for (const amendCall of [engine, call()]) {
+      expect(gateway.amend(stop.id!, { stopPrice: '91' }, 'engine', amendCall)).toMatchObject({ ok: true })
+      expect(gateway.amend(limit.id!, { price: '111' }, 'engine', amendCall)).toMatchObject({ ok: true })
+      expect(gateway.amend(stop.id!, { qty: '3' }, 'engine', amendCall).ok).toBe(false)
+      expect(gateway.amend(limit.id!, { qty: '3' }, 'engine', amendCall).ok).toBe(false)
+      expect(gateway.amend(stop.id!, { stopPrice: '90' }, 'engine', amendCall)).toMatchObject({ ok: true })
+      expect(gateway.amend(limit.id!, { price: '110' }, 'engine', amendCall)).toMatchObject({ ok: true })
+    }
+    gateway.setLocked(true)
+    expect(gateway.amend(stop.id!, { stopPrice: '92' }, 'engine', engine)).toMatchObject({ ok: true })
+  })
+
+  it('挂着满仓止损时，止盈能从 1 加到 2，不能加到 3', async () => {
+    const { gateway, account } = await long()
+    const engine = call({ reduceOnly: true })
+    expect(gateway.place(req(account, 'sell', '2', STOP), 'engine', engine).ok).toBe(true)
+    const limit = gateway.place(req(account, 'sell', '1', { ...LIMIT, reduceOnly: true }), 'engine', engine)
+    if (!limit.ok) throw new Error(why(limit))
+    expect(gateway.amend(limit.id!, { qty: '3' }, 'engine', engine).ok).toBe(false)
+    expect(gateway.amend(limit.id!, { qty: '2' }, 'engine', engine)).toMatchObject({ ok: true })
+  })
+
+  it('没声明只减仓的单不共用：挂着止损再卖满，会反手的照拒', async () => {
+    const { gateway, account } = await long()
+    gateway.place(req(account, 'sell', '2', STOP), 'engine', call({ reduceOnly: true }))
+    expect(gateway.place(req(account, 'sell', '2'), 'engine', call({ state: 'paused' })).ok).toBe(false)
+  })
+})

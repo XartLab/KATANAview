@@ -3894,8 +3894,16 @@ export function createGateway(deps: GatewayDeps) {
         : dec(netQty(account.id, spec.ref))
     const withExits = prepared.takeProfit !== null || prepared.stopLoss !== null
     const qty = dec(prepared.qty)
+    // 引擎只在 call 里声明只减仓时，自己挂着的出场单也不占可平量
+    const claimed = () =>
+      restingSameSideQty(
+        ordersOf(account.id).filter((order) => !sharesExitRoom(account, order, engine, prepared)),
+        account.id,
+        spec.ref,
+        side,
+      )
     if (locked) {
-      const resting = explicit ? ZERO : restingSameSideQty(ordersOf(account.id), account.id, spec.ref, side)
+      const resting = explicit ? ZERO : claimed()
       const gated = lockGate(classifyPlace({ side, qty, withExits }, net, resting))
       if (gated) return gated
     }
@@ -3915,7 +3923,8 @@ export function createGateway(deps: GatewayDeps) {
         qty,
         price: prepared.price ?? prepared.stopPrice ?? target.lastPrice(account, spec.ref),
         spec,
-        reducing: explicit,
+        reducing:
+          explicit || (engine?.reduceOnly === true && !withExits && !increasesPosition({ side, qty }, net, claimed())),
         withExits,
       },
       write,
@@ -3988,7 +3997,7 @@ export function createGateway(deps: GatewayDeps) {
       ? ZERO
       : restingSameSideQty(
           reductionOrders(account).filter(
-            (order) => !guards.includes(order.id) && !sharesExitRoom(account, order, engine),
+            (order) => !guards.includes(order.id) && !sharesExitRoom(account, order, engine, prepared),
           ),
           account.id,
           spec.ref,
@@ -4318,18 +4327,36 @@ export function createGateway(deps: GatewayDeps) {
     )
   }
 
-  // 只共用本机同一实例的只减仓额度。撮合在每次成交前再按批次扣减。
-  function sharesExitRoom(account: Account, order: Order, engine?: EngineCall) {
-    return (
-      account.source === 'paper' &&
-      engine?.paperStrategy &&
-      engine.reduceOnly &&
-      order.reduceOnly &&
-      ledger
+  /**
+   * engine 这张只减仓的单（价位是 next），跟同一实例挂着的 order 共不共用可平量：共用就不算 order 占了额度。
+   * - 本机模拟策略：都共用，撮合每次成交前再按批次扣减。
+   * - 外部引擎：市价平仓跟自己挂着的只减仓单共用，跟手动平仓一样。止盈和止损互相共用，两张能各挂满；同一类的仍相加。
+   *   靠场所执行只减仓：一张成交、仓位归零，另一张由场所撤掉。场所做不到的不共用；
+   *   账户里还有别人的仓位时止盈止损也不共用，不然剩下那张会平到别人的仓位。
+   */
+  function sharesExitRoom(
+    account: Account,
+    order: Order,
+    engine: EngineCall | undefined,
+    next: Pick<Order, 'price' | 'stopPrice'>,
+  ): boolean {
+    if (!engine?.reduceOnly || !order.reduceOnly) return false
+    if (
+      !ledger
         .strategies()
         .book(account.id, engine.instance ?? '')
         ?.working.has(order.id)
     )
+      return false
+    if (engine.paperStrategy) return account.source === 'paper'
+    if (!venueFor(account)?.reduceOnly) return false
+    // 交易所现货没有只减仓，卖单各自冻结币
+    if (remote(account) && ensureSpec(order.instrument)?.allowShort === false) return false
+    if (next.price === null && next.stopPrice === null) return true
+    if ((next.stopPrice === null) === (order.stopPrice === null) || account.positionMode === 'hedge') return false
+    const own = instanceNet(account, order.instrument, engine)
+    const actual = dec(netQty(account.id, order.instrument))
+    return own.times(actual).gt(0) && actual.abs().lte(own.abs())
   }
 
   function instanceNet(account: Account, instrument: string, engine: EngineCall): Dec {
@@ -4407,9 +4434,10 @@ export function createGateway(deps: GatewayDeps) {
     const instance = call?.instance
     if (typeof instance !== 'string' || instance.length === 0)
       return reject('instance', instanceBlockMessage({ rule: 'instance', value: null, limit: null }, {}), 'instance')
-    const engine = call as EngineCall
+    const given = call as EngineCall
+    const engine = isRecord(request) && request.reduceOnly === true ? { ...given, reduceOnly: true } : given
     const fail = (result: GatewayResult, rule: string | null = null) =>
-      engineRejected(request, instance, result, rule, engine.reduceOnly === true || request.reduceOnly === true)
+      engineRejected(request, instance, result, rule, engine.reduceOnly === true)
     // 同一个实例拿同一个引擎委托号再来一次（重试）：还是那张单，不重复下。只在这个实例名下找（#1495，跟改单、撤单的
     // engineOrderId 一个查法）：别的实例碰巧用了同一个委托号，不能拿到它的单、回 ok 而自己的单没下出去。
     if (engine.clientOrderId && isRecord(request) && typeof request.account === 'string') {
@@ -4454,16 +4482,13 @@ export function createGateway(deps: GatewayDeps) {
       contractSize: dec(spec.contractSize),
       net: instanceNet(account, spec.ref, engine),
       resting: restingSameSideQty(
-        mine.filter((order) => !sharesExitRoom(account, order, engine)),
+        mine.filter((order) => !sharesExitRoom(account, order, engine, prepared)),
         account.id,
         spec.ref,
         request.side,
       ),
     }
-    const blocked = checkEngineOrder(
-      request.reduceOnly === true && !engine.reduceOnly ? { ...engine, reduceOnly: true } : engine,
-      facts,
-    )
+    const blocked = checkEngineOrder(engine, facts)
     if (blocked)
       return fail(
         reject(
@@ -4682,6 +4707,10 @@ export function createGateway(deps: GatewayDeps) {
       protection ? undefined : exemptions(account, spec, clearing, reduced),
     )
     if (!checked.ok) return checked
+    // 引擎改自己的出场单：跟下单一样，另一类出场单不占它的可平量（改价不换类，模拟策略照旧）
+    const exiting =
+      by === 'engine' && engine && !engine.paperStrategy && reduced ? { ...engine, reduceOnly: true } : undefined
+    const shared = (other: Order) => exiting !== undefined && sharesExitRoom(account, other, exiting, order)
     if (reduced && !protection && !clearing && clean.qty !== undefined && dec(clean.qty).gt(order.qty)) {
       const blocked = reduceOnlyBlock(
         {
@@ -4695,6 +4724,7 @@ export function createGateway(deps: GatewayDeps) {
         },
         order.side,
         order.id,
+        exiting,
       )
       if (blocked) return blocked
     }
@@ -4709,7 +4739,7 @@ export function createGateway(deps: GatewayDeps) {
           },
           reduced ? reducingNet(account, order.instrument, order.side) : dec(netQty(account.id, order.instrument)),
           restingSameSideQty(
-            reduced ? reductionOrders(account) : ordersOf(account.id),
+            (reduced ? reductionOrders(account) : ordersOf(account.id)).filter((other) => !shared(other)),
             account.id,
             order.instrument,
             order.side,
@@ -4738,7 +4768,13 @@ export function createGateway(deps: GatewayDeps) {
         ...amended,
         contractSize: dec(spec.contractSize),
         net: instanceNet(account, order.instrument, engine),
-        resting: restingSameSideQty(mine, account.id, order.instrument, order.side, order.id),
+        resting: restingSameSideQty(
+          mine.filter((other) => !shared(other)),
+          account.id,
+          order.instrument,
+          order.side,
+          order.id,
+        ),
         shrinking: qty.lt(left) && clean.price === undefined && clean.stopPrice === undefined,
       })
       if (grown)
