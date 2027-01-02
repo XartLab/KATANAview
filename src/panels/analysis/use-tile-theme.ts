@@ -7,7 +7,7 @@ import { createThemeCounter, themeLinkOf } from '../../analysis/theme-link'
 /** 看板给每一格的整屏联动（#3124）：选中的题材，选题材与点股票。 */
 export type TileThemes = {
   focus: ThemeFocus
-  pick: (name: string) => void
+  pick: BoardFocus['pick']
   onStock: (symbol: string) => void
 }
 

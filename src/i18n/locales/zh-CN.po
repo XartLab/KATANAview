@@ -1803,6 +1803,10 @@ msgid "execution.invalid.badDecimal"
 msgstr "{field} 要是大于 0 的十进制字符串"
 
 #: src/analysis/pine/diagnostics.ts
+msgid "{fn}() 不认识参数「{param}」，请删除或核对 Pine v6 参数名"
+msgstr "{fn}() 不认识参数「{param}」，请删除或核对 Pine v6 参数名"
+
+#: src/analysis/pine/diagnostics.ts
 msgid "{fn}() 的默认值必须是常量，请直接填写数字、字符串或布尔值"
 msgstr "{fn}() 的默认值必须是常量，请直接填写数字、字符串或布尔值"
 
@@ -6798,10 +6802,6 @@ msgstr "不提供"
 msgid "不支持 gettext 的复数形式，复数写在 ICU 里"
 msgstr "不支持 gettext 的复数形式，复数写在 ICU 里"
 
-#: src/analysis/pine/diagnostics.ts
-msgid "不支持 Pine v{version}，请将首行改为 //@version=6"
-msgstr "不支持 Pine v{version}，请将首行改为 //@version=6"
-
 #: src/analysis/plot-spec.ts
 msgid "不支持 projection（地图）"
 msgstr "不支持 projection（地图）"
@@ -10312,6 +10312,10 @@ msgstr "函数参数数量或类型不匹配，请检查调用参数"
 #: src/analysis/pine/diagnostics.ts
 msgid "函数定义缺少参数名，请检查参数列表"
 msgstr "函数定义缺少参数名，请检查参数列表"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "函数收到不认识的具名参数，请删除或核对 Pine v6 参数名"
+msgstr "函数收到不认识的具名参数，请删除或核对 Pine v6 参数名"
 
 #: src/analysis/pine/diagnostics.ts
 msgid "函数调用层级过深，请减少嵌套或改用循环"
@@ -18838,6 +18842,15 @@ msgstr "按题材分组"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-focus-today.reference"
+msgstr "按题材查看全部涨停股的日 K，是「盘前盘中盘后」盘前页的主格"
+
+#: src/analysis/ashare-tools.ts
+msgid "按题材查看涨停家数、原因、成交额和全部涨停股的日 K。点题材联动看板，点个股查看详情。"
+msgstr "按题材查看涨停家数、原因、成交额和全部涨停股的日 K。点题材联动看板，点个股查看详情。"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-mainline.reference"
 msgstr "按题材聚合涨停梯队，再按主线分给它们排个名"
 
@@ -21201,6 +21214,14 @@ msgstr "晋级率"
 #: src/analysis/ashare-tools.ts
 msgid "晋级率 = 昨天 n 板今天封到 n + 1 板的占比。组头「晋级 k/n」是从低一档晋级上来的只数。数据：东方财富公开网页接口（非官方），只有约 30 个交易日。"
 msgstr "晋级率 = 昨天 n 板今天封到 n + 1 板的占比。组头「晋级 k/n」是从低一档晋级上来的只数。数据：东方财富公开网页接口（非官方），只有约 30 个交易日。"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "暂不支持 Pine v{version}，当前只支持 Pine v6 语法"
+msgstr "暂不支持 Pine v{version}，当前只支持 Pine v6 语法"
+
+#: src/analysis/pine/diagnostics.ts
+msgid "暂不支持该脚本版本，当前只支持 Pine v6 语法"
+msgstr "暂不支持该脚本版本，当前只支持 Pine v6 语法"
 
 #: src/analysis/pine/diagnostics.ts
 msgid "暂不支持追踪止损，请改用固定止损价 stop=..."
@@ -25468,15 +25489,6 @@ msgstr "涨停价"
 msgid "涨停最多"
 msgstr "涨停最多"
 
-#: src/analysis/ashare-tools.ts
-msgid "涨停最多的题材一块一个：涨停几只、为什么、成交多少，下面是连板最高的两只票的日 K；点题材整屏联动，点票联动品种"
-msgstr "涨停最多的题材一块一个：涨停几只、为什么、成交多少，下面是连板最高的两只票的日 K；点题材整屏联动，点票联动品种"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-focus-today.reference"
-msgstr "涨停最多的题材和领头两只票的日 K，是「盘前盘中盘后」盘前页的主格"
-
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "涨停减跌停"
 msgstr "涨停减跌停"
@@ -26285,10 +26297,6 @@ msgstr "版本"
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "版本 {0}"
 msgstr "版本 {0}"
-
-#: src/analysis/pine/diagnostics.ts
-msgid "版本不受支持，请将首行改为 //@version=6"
-msgstr "版本不受支持，请将首行改为 //@version=6"
 
 #: src/shell/settings/MenuVersionInfo.tsx
 msgid "版本信息"
@@ -35030,8 +35038,8 @@ msgid "题材成分"
 msgstr "题材成分"
 
 #: src/analysis/desk-tools.ts
-msgid "题材按那天涨停的只数排；每个题材放连板最高的两只，一样高取封得早的。没开盘时那天是上一个交易日。小字是龙头的涨停原因，横条是这个题材涨停的票一共成交多少。"
-msgstr "题材按那天涨停的只数排；每个题材放连板最高的两只，一样高取封得早的。没开盘时那天是上一个交易日。小字是龙头的涨停原因，横条是这个题材涨停的票一共成交多少。"
+msgid "题材按涨停家数排序，个股按连板高度、首次封板时间排序。盘前显示上一交易日。小字是龙头的涨停原因，横条表示题材内涨停股的成交额合计。"
+msgstr "题材按涨停家数排序，个股按连板高度、首次封板时间排序。盘前显示上一交易日。小字是龙头的涨停原因，横条表示题材内涨停股的成交额合计。"
 
 #: src/analysis/adapters/LimitDeskView.tsx
 msgid "题材排序"

@@ -290,8 +290,8 @@ async function typing(
 }
 
 for (const [source, first, queries, at] of [
-  ['内置', 'a', ['r', 'rs', 'ma'], 3],
-  ['示例', '', ['策'], 2],
+  ['全部指标', 'a', ['r', 'rs', 'ma'], 3],
+  ['策略', '', ['rs'], 2],
   ['我的脚本', '', ['a', 'ab', 'b'], 1],
 ] as const)
   test(`指标库的「${source}」：打字时选中留在第一条，鼠标真动了才跟过去`, async ({ page }) => {
@@ -305,7 +305,7 @@ for (const [source, first, queries, at] of [
     const dialog = page.getByRole('dialog', { name: '指标' })
     await dialog.getByRole('button', { name: source, exact: true }).click()
     const input = dialog.getByRole('textbox', { name: '搜索指标' })
-    await typing(page, { input, rows: dialog.locator('.kc-ib-row'), first, queries: [...queries], at })
+    await typing(page, { input, rows: dialog.getByRole('option'), first, queries: [...queries], at })
   })
 
 test('会话历史：打字时选中留在第一条，鼠标真动了才跟过去', async ({ page }) => {

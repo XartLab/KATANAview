@@ -1803,6 +1803,10 @@ msgid "execution.invalid.badDecimal"
 msgstr "{field} must be a decimal string greater than 0"
 
 #: src/analysis/pine/diagnostics.ts
+msgid "{fn}() 不认识参数「{param}」，请删除或核对 Pine v6 参数名"
+msgstr ""
+
+#: src/analysis/pine/diagnostics.ts
 msgid "{fn}() 的默认值必须是常量，请直接填写数字、字符串或布尔值"
 msgstr ""
 
@@ -6798,10 +6802,6 @@ msgstr "Not provided"
 msgid "不支持 gettext 的复数形式，复数写在 ICU 里"
 msgstr "gettext plural forms are not supported; write plurals in ICU syntax"
 
-#: src/analysis/pine/diagnostics.ts
-msgid "不支持 Pine v{version}，请将首行改为 //@version=6"
-msgstr ""
-
 #: src/analysis/plot-spec.ts
 msgid "不支持 projection（地图）"
 msgstr "projection (maps) is not supported"
@@ -10311,6 +10311,10 @@ msgstr ""
 
 #: src/analysis/pine/diagnostics.ts
 msgid "函数定义缺少参数名，请检查参数列表"
+msgstr ""
+
+#: src/analysis/pine/diagnostics.ts
+msgid "函数收到不认识的具名参数，请删除或核对 Pine v6 参数名"
 msgstr ""
 
 #: src/analysis/pine/diagnostics.ts
@@ -18838,6 +18842,15 @@ msgstr "Group by theme"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-focus-today.reference"
+msgstr "KATANA built-in analysis tool · Themes with the most limit-ups and daily candles of their two leaders, the main tile before the open"
+
+#: src/analysis/ashare-tools.ts
+msgid "按题材查看涨停家数、原因、成交额和全部涨停股的日 K。点题材联动看板，点个股查看详情。"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-mainline.reference"
 msgstr "KATANA built-in analysis tool · Mainline score ranking aggregating limit-up ladders by theme (based on tick-stock-panel market_mainline)"
 
@@ -21200,6 +21213,14 @@ msgstr "Promotion rate"
 
 #: src/analysis/ashare-tools.ts
 msgid "晋级率 = 昨天 n 板今天封到 n + 1 板的占比。组头「晋级 k/n」是从低一档晋级上来的只数。数据：东方财富公开网页接口（非官方），只有约 30 个交易日。"
+msgstr ""
+
+#: src/analysis/pine/diagnostics.ts
+msgid "暂不支持 Pine v{version}，当前只支持 Pine v6 语法"
+msgstr ""
+
+#: src/analysis/pine/diagnostics.ts
+msgid "暂不支持该脚本版本，当前只支持 Pine v6 语法"
 msgstr ""
 
 #: src/analysis/pine/diagnostics.ts
@@ -25468,15 +25489,6 @@ msgstr "Limit-up price"
 msgid "涨停最多"
 msgstr "most in"
 
-#: src/analysis/ashare-tools.ts
-msgid "涨停最多的题材一块一个：涨停几只、为什么、成交多少，下面是连板最高的两只票的日 K；点题材整屏联动，点票联动品种"
-msgstr "One card per theme with the most limit-ups: how many, why and the turnover, with daily candles of the two longest streaks. Click a theme to focus the whole board, click a stock to link it"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-focus-today.reference"
-msgstr "KATANA built-in analysis tool · Themes with the most limit-ups and daily candles of their two leaders, the main tile before the open"
-
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "涨停减跌停"
 msgstr "Limit-ups minus limit-downs"
@@ -26285,10 +26297,6 @@ msgstr "Version"
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "版本 {0}"
 msgstr "Version {0}"
-
-#: src/analysis/pine/diagnostics.ts
-msgid "版本不受支持，请将首行改为 //@version=6"
-msgstr ""
 
 #: src/shell/settings/MenuVersionInfo.tsx
 msgid "版本信息"
@@ -35030,8 +35038,8 @@ msgid "题材成分"
 msgstr "Theme members"
 
 #: src/analysis/desk-tools.ts
-msgid "题材按那天涨停的只数排；每个题材放连板最高的两只，一样高取封得早的。没开盘时那天是上一个交易日。小字是龙头的涨停原因，横条是这个题材涨停的票一共成交多少。"
-msgstr "Themes are sorted by limit-ups that day. Each shows its two longest streaks, earlier seals first on ties. Before the open, that day is the previous session. The small text is why the leader hit its limit, and the bar is the combined turnover of the theme's limit-ups."
+msgid "题材按涨停家数排序，个股按连板高度、首次封板时间排序。盘前显示上一交易日。小字是龙头的涨停原因，横条表示题材内涨停股的成交额合计。"
+msgstr ""
 
 #: src/analysis/adapters/LimitDeskView.tsx
 msgid "题材排序"
