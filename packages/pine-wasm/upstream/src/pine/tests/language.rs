@@ -2490,6 +2490,40 @@ fn the_risk_and_oca_arguments_the_chart_cannot_honour_are_warned_about() {
     );
 }
 
+#[test]
+fn scaled_exit_qty_percent_uses_initial_entry_size_and_caps_at_remaining() {
+    let session = run_priced_strategy(
+        "strategy(\"S\", default_qty_type = strategy.fixed, default_qty_value = 10)",
+        "if bar_index == 0\n\
+         \x20   strategy.entry(\"L\", strategy.long, qty = 10)\n\
+         \x20   strategy.exit(\"TP1\", \"L\", qty_percent = 50, limit = 105)\n\
+         \x20   strategy.exit(\"TP2\", \"L\", qty_percent = 50, limit = 110)\n\
+         size = strategy.position_size\n\
+         closed = strategy.closedtrades",
+        &[100.0, 100.0, 106.0, 112.0, 112.0],
+    );
+    assert_eq!(value(&session, "size"), RuntimeValue::Float(0.0));
+    assert_eq!(value(&session, "closed"), RuntimeValue::Int(2));
+    assert_eq!(session.working.broker.closed_trades[0].quantity, 5.0);
+    assert_eq!(session.working.broker.closed_trades[1].quantity, 5.0);
+
+    // Over-100% cumulative qty_percent (60% + 60%) caps at remaining 4 without reversing.
+    let capped = run_priced_strategy(
+        "strategy(\"S\", default_qty_type = strategy.fixed, default_qty_value = 10)",
+        "if bar_index == 0\n\
+         \x20   strategy.entry(\"L\", strategy.long, qty = 10)\n\
+         \x20   strategy.exit(\"TP1\", \"L\", qty_percent = 60, limit = 105)\n\
+         \x20   strategy.exit(\"TP2\", \"L\", qty_percent = 60, limit = 110)\n\
+         size = strategy.position_size\n\
+         closed = strategy.closedtrades",
+        &[100.0, 100.0, 106.0, 112.0, 112.0],
+    );
+    assert_eq!(value(&capped, "size"), RuntimeValue::Float(0.0));
+    assert_eq!(value(&capped, "closed"), RuntimeValue::Int(2));
+    assert_eq!(capped.working.broker.closed_trades[0].quantity, 6.0);
+    assert_eq!(capped.working.broker.closed_trades[1].quantity, 4.0);
+}
+
 fn input_schema(body: &str) -> crate::pine::compiler::program::InputSchema {
     let source = format!("//@version=6\nindicator(\"T\")\n{body}");
     let program = compiler::compile(&source, Limits::default(), &NoLibraries);
