@@ -224,6 +224,7 @@ if ta.crossover(ta.ema(close, n), ta.ema(close, 8))
           source: testCase.sources[job.sourceIndex]!,
           bars: tuples,
           intervalMs,
+          ticker: 'SIM1',
           tick,
           inputs: job.inputs,
         })

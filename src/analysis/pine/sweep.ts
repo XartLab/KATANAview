@@ -54,33 +54,27 @@ function sweepInWorkers(
   onCell: (index: number, cell: SweepCell | null) => void,
   onDone: () => void,
 ): () => void {
-  const queue = [...order]
   const workers = new Set<Worker>()
-  let left = queue.length
-  let stopped = false
+  let next = 0
+  let left = order.length
   const stop = () => {
-    stopped = true
     for (const worker of workers) worker.terminate()
     workers.clear()
   }
   const settle = (index: number, cell: SweepCell | null) => {
-    if (stopped) return
     onCell(index, cell)
-    if (--left === 0) {
-      stop()
-      onDone()
-    }
+    left--
+    if (left > 0) return
+    stop()
+    onDone()
   }
   const hire = () => {
-    const worker = attachWorkerLogging(
-      new Worker(new URL('../../pine-worker.ts', import.meta.url), { type: 'module' }),
-      'pine-sweep',
-    )
-    let current: number | null = null
+    const worker = new Worker(new URL('../../pine-worker.ts', import.meta.url), { type: 'module' })
+    attachWorkerLogging(worker, 'pine')
     workers.add(worker)
-    worker.postMessage({ type: 'market', ...market } satisfies ToPine)
+    let current = -1
     const give = () => {
-      const index = queue.shift()
+      const index = order[next++]
       if (index === undefined) {
         worker.terminate()
         workers.delete(worker)
@@ -97,16 +91,16 @@ function sweepInWorkers(
     }
     worker.onmessage = ({ data }: MessageEvent<FromPine>) => {
       if (data.type !== 'swept' && data.type !== 'error') return
-      current = null
       settle(data.id, data.type === 'swept' ? data.cell : null)
       if (workers.has(worker)) give()
     }
     worker.onerror = () => {
       worker.terminate()
       workers.delete(worker)
-      if (current !== null) settle(current, null)
-      if (!stopped && queue.length > 0) hire()
+      settle(current, null)
+      if (left > 0 && next < order.length) hire()
     }
+    worker.postMessage({ type: 'sweepBars', ...market } satisfies ToPine)
     give()
   }
   if (left === 0) onDone()
