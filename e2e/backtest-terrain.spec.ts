@@ -2,12 +2,14 @@
 import { expect, openApp, test } from './journeys/okx'
 import { newFromTemplate } from './new-from-template'
 
-// 参数地形（#3957 的前端）：脚本里写死的两个长度自动铺成一片地形；换一格，旁边那张图是那一组完整重跑的结果，
+// 参数地形（#3957 的前端）：一个声明的参数、一个写死的长度自动铺成一片地形（声明的带上下限，整片一百多组，
+// CI 上两个线程也铺得完）；换一格，旁边那张图是那一组完整重跑的结果，
 // 两处净盈亏一字不差；Esc 放回原来那组；「用这组」把源码里的数改掉，图上跟着换。
 
 const SCRIPT = `//@version=6
 strategy("地形样例", overlay = true, initial_capital = 10000, default_qty_type = strategy.percent_of_equity, default_qty_value = 50)
-f = ta.ema(close, 3)
+n = input.int(3, "f", minval = 2, maxval = 7)
+f = ta.ema(close, n)
 s = ta.ema(close, 8)
 if ta.crossover(f, s)
     strategy.entry("多", strategy.long)
