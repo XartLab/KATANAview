@@ -1,3 +1,25 @@
+# 一页大白话说明（先读这一页）
+
+- **做了什么**：用离线形式化检查工具（AnTT，不进入产品构建和依赖）给 Pine 回测引擎的撮合规则、记账守恒、无未来函数、参数隔离和指令翻译写了机器可复核的证明，并导出一份 6 组核心撮合用例（`vectors.json`），让 Rust 引擎测试能直接逐条对照。
+- **得出哪几条结论**：
+  1. 现有撮合核心的 6 条关键底线（空值处理、距离与时间优先、4 倍强平、破产封顶、权益守恒、只读历史不看未来）在精确整数模型下全部证毕且零假设漏洞。
+  2. 形式化模型覆盖整数规则，浮点舍入与真实设备执行仍由 Rust 逐笔差分测试和运行时 CPU 重算兜底。
+- **哪些证明真正约束到现在已写的代码，哪些对应还没合入的代码**：
+  - **已约束现有代码（对应 `packages/pine-wasm` 与 PR #3963 的 `packages/pine-engine`）**：
+    - `P1`（`src/Ir.antt`）：约束 `packages/pine-engine/src/ir.rs`、`cpu.rs` 与上游 `operators.rs`。
+    - `P2`（`src/Broker.antt`）与 `P3`（`src/Accounting.antt`）：约束 `packages/pine-engine/src/broker.rs` 与上游 `broker.rs`。
+    - `P4`（`src/Causality.antt`）：约束 `packages/pine-engine/src/cpu.rs` 与上游 `running.rs`、`expressions.rs`。
+    - `P5` 中的 CPU 多参数隔离定理（`src/Batch.antt` 的 `batch_param_independence`、`batch_replace_other_unchanged`）：约束 `packages/pine-engine/src/cpu.rs` 的多线程批量执行。
+    - 可执行交叉验证向量（`src/Vectors.antt` 与 `vectors.json`）：已直接接入 `packages/pine-engine/tests/vectors_parity.rs` 双边校验。
+  - **对应尚未合入主干的显卡代码（提前起草，待后续显卡小 PR 落地后才真正约束代码）**：
+    - `P5` 中的显存下标不串写定理（`src/Batch.antt` 的 `soa_index_injective`）：对应尚未合入的 `packages/pine-engine/src/cuda/layout.rs`。
+    - `P6` 指令翻译正确性（`src/Codegen.antt`）：对应尚未合入的 `packages/pine-engine/src/cuda/codegen.rs`。
+- **产品采纳与不采纳**：
+  - 采纳：把 `vectors.json` 作为现有 Rust 回测引擎的回归用例，保留已约束现有代码的证明模块作为离线校验参考。
+  - **产品不采纳**：不把形式化工具链接入生产构建或 CI 必选依赖，不拿尚未落地代码的证明替代真实机器上的逐笔对账，也不再新增新一轮纯理论或论文式证明。
+
+---
+
 # Pine CUDA 回测引擎形式化证明（AnTT）
 
 本目录是 [issue #3957](https://github.com/XartLab/KATANAview/issues/3957) 阶段 P 的独立形式化证明包，使用 [anthropics/rattle](https://github.com/anthropics/rattle)（Apache-2.0，验证提交 `3237c1496`）中的 AnTT 类型检查器验证撮合小核心、Flat IR 单步语义、记账守恒、无前视因果性、多参数 SoA 布局隔离以及 IR → CUDA 翻译正确性。
@@ -12,8 +34,8 @@
 | P2 撮合单步语义 | [src/Broker.antt](src/Broker.antt) | 37 | `consider_smaller_distance`、`consider_tie_older_wins`、`margin_call_bounded`、`close_all_empties`、`step_open_ruined_noop`、`step_open_unaffordable_noop`、`step_reversal_replaces_position` | `packages/pine-engine/src/broker.rs` 与 [broker.rs](../../../packages/pine-wasm/upstream/src/pine/strategy/broker.rs)（`can_afford`、`enforce_margin`、`go_broke`、`settle`、`price_path`） |
 | P3 记账守恒与破产兜底 | [src/Accounting.antt](src/Accounting.antt) | 10 | `open_trade_zero_pnl_at_entry`、`open_preserves_realized`、`open_equity_conservation`、`close_head_preserves_realized`、`close_head_equity_conservation`、`go_broke_ruin_invariants`、`go_broke_equity_nonneg` | `packages/pine-engine/src/broker.rs` 与 [broker.rs](../../../packages/pine-wasm/upstream/src/pine/strategy/broker.rs)（`open_profit`、`equity`、`settle`、`go_broke`） |
 | P4 无前视 / 因果性 | [src/Causality.antt](src/Causality.antt) | 4 | `history_lookup_causal`、`no_lookahead` | `packages/pine-engine/src/cpu.rs`（`eval_bar`）与 [running.rs](../../../packages/pine-wasm/upstream/src/pine/runtime/session/running.rs)、[expressions.rs](../../../packages/pine-wasm/upstream/src/pine/runtime/session/expressions.rs) |
-| P5 参数间独立与 SoA 不串写 | [src/Batch.antt](src/Batch.antt) | 6 | `soa_index_injective`、`batch_param_independence`、`batch_replace_other_unchanged` | `packages/pine-engine/src/cpu.rs`（`run_batch`）与 `packages/pine-engine/src/cuda/layout.rs`（`soa_index`） |
-| P6 IR → CUDA 翻译正确性 | [src/Codegen.antt](src/Codegen.antt) | 14 | `codegen_op_sound`、`nth_compile_cuda`、`codegen_step_sound`、`codegen_program_sound` | `packages/pine-engine/src/cuda/codegen.rs`（`emit_op`、`emit_program`） |
+| P5 参数间独立（已约束 CPU）与 SoA 不串写（对应未合入显卡代码） | [src/Batch.antt](src/Batch.antt) | 6 | `soa_index_injective`、`batch_param_independence`、`batch_replace_other_unchanged` | `packages/pine-engine/src/cpu.rs`（`run_batch`）与 `packages/pine-engine/src/cuda/layout.rs`（`soa_index`） |
+| P6 IR → CUDA 翻译正确性（对应尚未合入的显卡代码） | [src/Codegen.antt](src/Codegen.antt) | 14 | `codegen_op_sound`、`nth_compile_cuda`、`codegen_step_sound`、`codegen_program_sound` | `packages/pine-engine/src/cuda/codegen.rs`（`emit_op`、`emit_program`） |
 | 可执行交叉验证向量 | [src/Vectors.antt](src/Vectors.antt) | 7 | `vec1_long_roundtrip` … `vec6_ruin_clamp`（全部由内核归约 `refl` 证毕） | [vectors.json](vectors.json)（供 `packages/pine-engine` 测试与上游 `pine-wasm` 双边核对） |
 
 合计 **8 个模块、108 条声明全部通过内核检验，0 拒绝，0 洞（holes），0 自定义公理（axioms）**。
