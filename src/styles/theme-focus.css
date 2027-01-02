@@ -208,6 +208,9 @@
 .kc-stock-popover {
   width: min(340px, 90vw);
 }
+:root:not([data-transparency='reduced']) .kc-stock-popover[data-material='window'] {
+  --glass-bg: rgb(from var(--glass-window-bg) r g b / 70%);
+}
 .kc-stock-rail {
   display: flex;
   flex-direction: column;

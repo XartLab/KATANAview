@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { MiniKline } from '@katana-ui/react/cn'
 import { useLingui } from '@lingui/react/macro'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useInView } from 'motion/react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { FocusStock, FocusTheme } from '../desk-model'
 import { cnAmountText } from '../format'
 import type { AnalysisEnv } from '../functions'
@@ -12,7 +13,7 @@ import { cnLabelsFor } from './cn-labels'
 import { ThemeIcon } from './ThemeIcon'
 import '../../styles/desk.css'
 
-// 「今天看什么」（#3124）：一个题材一块，写涨停几只、为什么、成交多少，下面是它领头的两只票的日 K。样子照用户认可的样例。
+// 「今天看什么」（#3124）：一个题材一块，写涨停几只、为什么、成交多少，下面列出涨停股的日 K。
 // 日 K 从供这只票的数据源取，跟悬停小卡是同一份缓存；没有连接提供、没取到就写出来。
 
 type Source = ReturnType<AnalysisEnv['source']>
@@ -54,8 +55,8 @@ export function DeskFocusView({
   empty: ReactNode
   /** 看板选中的题材；没有是空串。 */
   picked: string
-  onTheme?: (name: string) => void
-  onStock?: (symbol: string) => void
+  onTheme?: (theme: FocusTheme) => void
+  onStock?: (symbol: string, theme: string) => void
 }) {
   const { t } = useLingui()
   if (themes.length === 0) return <p className="kc-lr-empty">{empty}</p>
@@ -76,7 +77,7 @@ export function DeskFocusView({
             aria-label={`${theme.name} ${t`涨停 ${theme.count} 只`}`}
             aria-pressed={picked === theme.name}
             disabled={!onTheme}
-            onClick={() => onTheme?.(theme.name)}
+            onClick={() => onTheme?.(theme)}
           />
           <div className="kc-df-head" aria-hidden="true">
             <ThemeIcon name={theme.name} size={22} />
@@ -99,10 +100,7 @@ export function DeskFocusView({
                 stock={stock}
                 source={source(stock.code)}
                 day={day}
-                onStock={(code) => {
-                  if (picked !== theme.name) onTheme?.(theme.name)
-                  onStock?.(code)
-                }}
+                onStock={(code) => onStock?.(code, theme.name)}
               />
             ))}
           </div>
@@ -126,10 +124,13 @@ function Stock({
   const { t, i18n } = useLingui()
   const selected = useBoardStock()
   const related = useRelated()
-  const candles = useCandles(source, stock.code, day)
+  const button = useRef<HTMLButtonElement>(null)
+  const seen = useInView(button, { once: true })
+  const candles = useCandles(seen ? source : null, stock.code, day)
   return (
     <button
       type="button"
+      ref={button}
       className="kc-df-stock"
       aria-pressed={selected === null ? undefined : selected === stock.code}
       {...related.mark(stock.code)}
@@ -139,7 +140,7 @@ function Stock({
         <b>{stock.name}</b>
         <small>{stock.streak}</small>
       </span>
-      {candles && candles.length > 0 ? (
+      {!seen ? null : candles && candles.length > 0 ? (
         <MiniKline candles={candles} volume inline labels={cnLabelsFor(i18n.locale).miniK} />
       ) : (
         <span className="kc-df-none">

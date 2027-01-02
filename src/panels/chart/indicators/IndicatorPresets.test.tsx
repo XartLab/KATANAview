@@ -4,7 +4,7 @@ import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../../i18n/i18n'
 import type { DataHave } from '../data-needs'
-import { Discover } from './IndicatorDialog'
+import { IndicatorPresets } from './IndicatorPresets'
 
 beforeAll(() => activateLocale('zh-CN'))
 
@@ -12,17 +12,7 @@ beforeAll(() => activateLocale('zh-CN'))
 function render(have: DataHave | null) {
   return renderMarkup(
     <I18nProvider i18n={i18n}>
-      <Discover
-        market="general"
-        category="all"
-        recents={[]}
-        favorites={[]}
-        onAdd={() => {}}
-        onAddPreset={() => {}}
-        onChart={new Map()}
-        have={have}
-        onConnect={() => {}}
-      />
+      <IndicatorPresets market="general" onAddPreset={() => {}} have={have} onConnect={() => {}} />
     </I18nProvider>,
   )
 }

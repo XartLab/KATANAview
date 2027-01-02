@@ -30,6 +30,7 @@ import { usePanelHost } from '../kit/host'
 import { usePineMarket } from '../kit/use-pine-market'
 import { money, signed } from '../kit/number-text'
 import { useStrategyRuns } from '../kit/order/strategy-runs'
+import { clearTradeFocus, useTradeFocus } from '../kit/order/trade-focus'
 import { exportScript, importFiles, scriptDescription, useFileActions, useScriptDrop } from '../kit/ScriptImports'
 import { applyFile, checkPine, registerScriptDraft, scriptLayer } from '../kit/run-script'
 import type { PanelContext } from '../kit/types'
@@ -49,6 +50,8 @@ import { nameFix } from './pine-assist'
 import { usePineInsights } from './pine-insights'
 import { ScriptPicker } from './ScriptPicker'
 import { RowButton } from './RowButton'
+import { findTradeOrigin } from './trade-origin'
+import { TradeOriginBar } from './TradeOriginBar'
 import '../../styles/contour-ground.css'
 import '../../styles/editor.css'
 
@@ -496,6 +499,28 @@ function Document({
   const layer = chart && scriptLayer(chart, file)
   const market = usePineMarket(chart?.id ?? '', chart?.symbol ?? null)
   const report = runs.find((item) => item.chartId === chart?.id && item.layerId === layer?.id)
+  const tradeFocus = useTradeFocus(ctx.workspaceId, chart?.id ?? '')
+  const activeFocus =
+    tradeFocus && chart && layer && tradeFocus.runKey === `${chart.id}:${layer.id}` ? tradeFocus : null
+  const tradeOrigin = useMemo(() => {
+    if (!activeFocus || !file.language) return null
+    return findTradeOrigin(asShown(text), activeFocus.trade, activeFocus.report.signals)
+  }, [activeFocus, file.language, text])
+  const tradeSourceChanged = Boolean(
+    activeFocus && layer?.script !== undefined && asShown(text) !== asShown(layer.script),
+  )
+  const tradeDecoration = useMemo(() => {
+    if (!activeFocus || !tradeOrigin) return null
+    const id = activeFocus.trade.id + 1
+    return {
+      focusToken: activeFocus,
+      entryLines: tradeOrigin.entryLines,
+      exitLines: tradeOrigin.exitLines,
+      entryTag: t`#${id} 进场`,
+      exitTag: t`#${id} 出场`,
+      scrollLine: tradeOrigin.entryLines[0] ?? tradeOrigin.exitLines[0] ?? null,
+    }
+  }, [activeFocus, tradeOrigin, t])
   const goto = (line: number) => {
     const doc = view.current?.state.doc
     if (doc && line <= doc.lines) select(doc.line(line).from, doc.line(line).to)
@@ -675,6 +700,15 @@ function Document({
           </IconButton>
         </form>
       )}
+      {activeFocus && tradeOrigin && chart && !past && (
+        <TradeOriginBar
+          trade={activeFocus.trade}
+          origin={tradeOrigin}
+          sourceChanged={tradeSourceChanged}
+          onJump={goto}
+          onClose={() => clearTradeFocus(ctx.workspaceId, chart.id)}
+        />
+      )}
       {past && <HistoryPane script={file.id} text={text} run={report} restore={restore} close={() => setPast(false)} />}
       <EditorCommands
         commands={commands}
@@ -690,6 +724,7 @@ function Document({
             label={file.language ? t`Pine 脚本` : t`脚本`}
             assist={Boolean(file.language)}
             problems={marks}
+            tradeOrigin={tradeDecoration}
             onChange={(value) => {
               latest.current = value
               setText(value)

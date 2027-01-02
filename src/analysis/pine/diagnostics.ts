@@ -24,8 +24,8 @@ export function explainPineDiagnostic(item: Pick<PineDiagnostic, 'code' | 'messa
       return t`缺少版本声明，请在首行添加 //@version=6`
     case 'PINE0002': {
       const version = quoted(message, /Pine Script version (\S+)/)
-      if (version) return t`不支持 Pine v${version}，请将首行改为 //@version=6`
-      return t`版本不受支持，请将首行改为 //@version=6`
+      if (version) return t`暂不支持 Pine v${version}，当前只支持 Pine v6 语法`
+      return t`暂不支持该脚本版本，当前只支持 Pine v6 语法`
     }
     case 'PINE1001': {
       const ch = quoted(message, /Unexpected character '([^']+)'/)
@@ -150,6 +150,14 @@ export function explainPineDiagnostic(item: Pick<PineDiagnostic, 'code' | 'messa
       const fn = quoted(message, /No overload of '([^']+)'/)
       if (fn) return t`调用 ${fn}() 的参数数量或类型不匹配，请检查参数顺序和类型`
       return t`函数参数数量或类型不匹配，请检查调用参数`
+    }
+    case 'PINE3077': {
+      const match = message.match(/The '([^']+)' function does not have an argument with the name '([^']+)'/)
+      if (match) {
+        const [, fn, param] = match
+        return t`${fn}() 不认识参数「${param}」，请删除或核对 Pine v6 参数名`
+      }
+      return t`函数收到不认识的具名参数，请删除或核对 Pine v6 参数名`
     }
     case 'PINE4006':
       return t`历史引用偏移量不能为负数，请确保中括号内的索引大于等于 0`

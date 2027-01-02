@@ -671,3 +671,66 @@
   background: var(--bg-200);
   color: var(--ink-300);
 }
+
+/* 点选回测交易后联动高亮下单源码行（#3990 J14 第 4 步）。 */
+.kc-editor-origin {
+  display: flex;
+  flex: none;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 8px;
+  border-top: 1px solid var(--line-100);
+  border-bottom: 1px solid var(--line-100);
+  background: var(--bg-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-editor-origin-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-100);
+  font-variant-numeric: tabular-nums;
+}
+.kc-editor-origin-links {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+.kc-editor-origin-note {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-editor .kc-trade-line-entry {
+  background: color-mix(in srgb, var(--signal-blue) 14%, transparent);
+  box-shadow: inset 3px 0 0 var(--signal-blue);
+}
+.kc-editor .kc-trade-line-exit {
+  background: color-mix(in srgb, var(--signal-amber) 12%, transparent);
+  box-shadow: inset 3px 0 0 var(--signal-amber);
+}
+.kc-editor .kc-trade-line-entry.kc-trade-line-exit {
+  background: color-mix(in srgb, var(--signal-blue) 14%, transparent);
+  box-shadow: inset 3px 0 0 var(--signal-blue);
+}
+.kc-editor .kc-trade-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  vertical-align: baseline;
+  user-select: none;
+}
+.kc-editor .kc-trade-tag-entry {
+  background: color-mix(in srgb, var(--signal-blue) 22%, transparent);
+  color: var(--ink-100);
+}
+.kc-editor .kc-trade-tag-exit {
+  background: color-mix(in srgb, var(--signal-amber) 22%, transparent);
+  color: var(--ink-100);
+}

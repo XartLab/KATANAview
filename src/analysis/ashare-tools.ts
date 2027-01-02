@@ -2410,8 +2410,7 @@ export const ashareTools: readonly BuiltInTool[] = [
   tool(
     'cn-focus-today',
     () => t`今天看什么`,
-    () =>
-      t`涨停最多的题材一块一个：涨停几只、为什么、成交多少，下面是连板最高的两只票的日 K；点题材整屏联动，点票联动品种`,
+    () => t`按题材查看涨停家数、原因、成交额和全部涨停股的日 K。点题材联动看板，点个股查看详情。`,
     cnFocusToday,
   ),
   tool(
