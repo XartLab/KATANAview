@@ -5,6 +5,7 @@ export type {
   BarsRequest,
   Datafeed,
   DepthLevel,
+  DepthSnapshot,
   DepthUpdate,
   FeedStatusListener,
   PriceVolume,

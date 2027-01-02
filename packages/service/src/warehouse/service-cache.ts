@@ -19,6 +19,8 @@ import {
   type BackfillSource,
 } from './backfill.ts'
 import { createFeedBackfillSource, createWarehouseBarStore } from './bars-store.ts'
+import { createBookArchive, type BookArchive } from './book-archive.ts'
+import { openBookSettings } from './book-settings.ts'
 import { createTradeArchive, type TradeArchive } from './trade-archive.ts'
 import { openTradeSettings } from './trade-settings.ts'
 import { openWarehouse, type Warehouse } from './warehouse.ts'
@@ -68,6 +70,8 @@ export type ServiceHistoryCache = {
   sourceOf(source: string): BackfillSource | undefined
   /** 逐笔存档（#1786）；没有数据目录是 undefined。连接器交上怎么取（attach）它才开始录。 */
   trades: TradeArchive | undefined
+  /** 盘口存档（#4040）；没有数据目录是 undefined。连接器交上怎么取（attach）它才开始录。 */
+  books: BookArchive | undefined
   /** 停回补、放写入锁（进程退出时锁也会自己放，这个给测试与有序关闭用）。 */
   close(): Promise<void>
 }
@@ -196,6 +200,32 @@ export function createServiceHistoryCache(
   )
   let made: TradeArchive | null = null
   void archive.then((found) => void (made = found))
+  const bookArchive = ready.then(async (warehouse) =>
+    warehouse
+      ? createBookArchive({
+          store: warehouse.books,
+          settings: await openBookSettings(join(dataDir!, 'book-archive.json'), log),
+          ...(options.now ? { now: options.now } : {}),
+          log,
+        })
+      : null,
+  )
+  const books: BookArchive | undefined = dataDir
+    ? {
+        attach: (port) => void bookArchive.then((found) => found?.attach(port)),
+        coverage: async (...args) => (await bookArchive)?.coverage(...args) ?? null,
+        events: async (...args) => (await bookArchive)?.events(...args) ?? null,
+        depthHistory: async (...args) => (await bookArchive)?.depthHistory(...args) ?? [],
+        status: async () => (await bookArchive)?.status() ?? { available: false },
+        set: async (input) => (await bookArchive)?.set(input) ?? { available: false },
+        clear: async (wipe) => {
+          const found = await bookArchive
+          await (found ? found.clear(wipe) : wipe())
+        },
+        close: async () => (await bookArchive)?.close(),
+      }
+    : undefined
+
   const trades: TradeArchive | undefined = dataDir
     ? {
         attach: (port) => void archive.then((made) => made?.attach(port)),
@@ -251,13 +281,14 @@ export function createServiceHistoryCache(
       async clear() {
         cache.clearMemory()
         const warehouse = await ready
-        if (warehouse) await trades!.clear(() => warehouse.clear())
+        if (warehouse) await trades!.clear(() => books!.clear(() => warehouse.clear()))
         await options.onClear?.()
         return status()
       },
       ...(trades ? { trades: { status: trades.status, set: trades.set } } : {}),
     },
     trades,
+    books,
     async close() {
       closed = true
       const warehouse = await ready
@@ -266,6 +297,7 @@ export function createServiceHistoryCache(
         stopAshare?.stop()
         backfill?.stop()
         await backfill?.idle()
+        await books?.close()
         await trades?.close()
         await warehouse?.close()
       }

@@ -39,6 +39,7 @@ import {
 } from './layout.ts'
 import { classifyEmpty } from './calendar.ts'
 import { OUTCOME_SUFFIX, encodeOutcome, readOutcome, type FetchRecord, type RecordedOutcome } from './fetch-outcome.ts'
+import { createBooksStore, type BooksStore } from './books-store.ts'
 import { createTradesStore, type TradesStore } from './trades-store.ts'
 import { openWriteLock, type ProcessLock } from './write-lock.ts'
 
@@ -121,6 +122,8 @@ export type Warehouse = {
   readonly firstStart: boolean
   /** 逐笔（#1786）：同一个仓库目录与写入锁。 */
   readonly trades: TradesStore
+  /** 盘口（#4040）：同一个仓库目录与写入锁。 */
+  readonly books: BooksStore
   readColumns(query: Series & { start: bigint; end: bigint }): Promise<OhlcvColumns>
   read(query: Series & { start: bigint; end: bigint }): Promise<RecordOf<OhlcvSchemaName>[]>
   /** 取过的区间（并集，升序，不含暂定帧）。 */
@@ -247,6 +250,7 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
   }
 
   const trades = createTradesStore({ dir, readOnly: () => readOnly, lockProblem: () => lock?.problem, now, log })
+  const books = createBooksStore({ dir, readOnly: () => readOnly, lockProblem: () => lock?.problem, log })
 
   const seriesDir = ({ schema, instrument }: Series) => filePath(dir, schema, instrument, 'x').replace(/[^/\\]+$/, '')
   async function partitionFiles(series: Series): Promise<string[]> {
@@ -541,6 +545,7 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
     if (closing) return
     // 那个进程写过的，内存里的逐笔索引不知道：重新扫。K 线的索引按文件大小与时间校验，不用管。
     trades.forget()
+    books.forget()
     readOnly = false
     options.onTakeOver?.(api)
   }
@@ -564,6 +569,7 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
     },
     firstStart: found === null,
     trades,
+    books,
     readColumns,
     async read(query) {
       return columnsToRecords(query.schema, query.instrument, await readColumns(query))
@@ -615,10 +621,12 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
       if (readOnly) return
       await Promise.all(tails.values())
       await trades.idle()
+      await books.idle()
       await rm(dataDir(dir), { recursive: true, force: true })
       await mkdir(dataDir(dir), { recursive: true, mode: 0o700 })
       scans.clear()
       trades.forget()
+      books.forget()
     },
     async close() {
       closing = true
@@ -626,6 +634,7 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
         await taking
         await Promise.all(tails.values())
         await trades.idle()
+        await books.idle()
         // 下面就放锁了，不能再写
         readOnly = true
       }

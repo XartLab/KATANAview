@@ -19,7 +19,9 @@ import { withResample } from '@katanaview/market/resample-feed'
 import { type Instrument, type Quote24h } from '@katanaview/market/instruments'
 import type { SourceAdapter } from '../../sources.ts'
 import { subscribeOkxDepth } from './depth.ts'
+import type { BookArchive } from '../../warehouse/book-archive.ts'
 import type { TradeArchive } from '../../warehouse/trade-archive.ts'
+import { createOkxBookPort } from './book-port.ts'
 import { createOkxTradePort } from './trade-port.ts'
 import { createDerivativesStore, type DerivativesStore } from '../derivatives-store.ts'
 import { createOkxDerivatives } from './derivatives.ts'
@@ -69,6 +71,8 @@ export type OkxAdapterOptions = {
   onReconnect?: () => void
   /** 逐笔存档（#1786）：给了，选中的永续一直录着，足迹、按价位的成交、逐笔历史先从存档拿；不给就每次现取。 */
   trades?: TradeArchive
+  /** 盘口存档（#4040）：给了，选中的永续持续录盘口，热力图与盘口历史直接从本地仓库读。 */
+  books?: BookArchive
   /** 永续的资金费率、持仓量历史与收到的强平的本机存档（#1995）；不给就只在内存里。 */
   derivatives?: DerivativesStore
   /** 品种目录（instruments）缓存多久，毫秒；默认一小时（新上市的品种一小时内出现）。 */
@@ -172,7 +176,9 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
       ),
       liquidations: live(),
       query: { ok: true },
-      depthHistory: unsupported(/*i18n*/ { id: 'service.okx.noDepthHistory', message: 'OKX 没有公开的历史订单簿' }),
+      depthHistory: options.books
+        ? { ok: true }
+        : unsupported(/*i18n*/ { id: 'service.okx.noDepthHistory', message: 'OKX 没有公开的历史订单簿' }),
       // 存着逐笔就从逐笔汇总（断线也能用）；没有存档的入口做不了。
       volumeAtPrice: options.trades
         ? { ok: true }
@@ -297,6 +303,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
   }
 
   options.trades?.attach(createOkxTradePort({ rest, stream, metaFor: (ref) => metaFor(ref, Date.now()) }))
+  options.books?.attach(createOkxBookPort({ stream, metaFor: (ref) => metaFor(ref, Date.now()) }))
 
   // ---- K 线 ----
   async function fetchBars(
@@ -429,18 +436,29 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
   }
 
   /** 只有存着逐笔才有的几个读法；until 是能看到哪一刻（实时是现在，回放是回放的那一刻）。 */
-  function recorded(until: () => number): Pick<ServedFeed, 'getTradeCoverage' | 'getTradeBars' | 'getVolumeAtPrice'> {
-    const { trades } = options
-    if (!trades) return {}
+  function recorded(
+    until: () => number,
+  ): Pick<ServedFeed, 'getTradeCoverage' | 'getTradeBars' | 'getVolumeAtPrice' | 'getDepthHistory'> {
+    const { trades, books } = options
     return {
-      getTradeCoverage: ({ symbol, start, end }) => trades.coverage(symbol, start, Math.min(end, until())),
-      getTradeBars: ({ symbol, ms, tickSize, start, end }) =>
-        trades.timeBars({ instrument: symbol, ms, tickSize, start, end: Math.min(end ?? Infinity, until()) }),
-      async getVolumeAtPrice({ symbol, start, end, group }) {
-        const rows = await trades.volumeAtPrice(symbol, start, Math.min(end, until()), group ?? 0)
-        if (!rows) throw new Error(`${symbol} 没有在存逐笔成交，到「设置 › 回放 › 逐笔成交存档」里加上它`)
-        return rows
-      },
+      ...(trades
+        ? {
+            getTradeCoverage: ({ symbol, start, end }) => trades.coverage(symbol, start, Math.min(end, until())),
+            getTradeBars: ({ symbol, ms, tickSize, start, end }) =>
+              trades.timeBars({ instrument: symbol, ms, tickSize, start, end: Math.min(end ?? Infinity, until()) }),
+            async getVolumeAtPrice({ symbol, start, end, group }) {
+              const rows = await trades.volumeAtPrice(symbol, start, Math.min(end, until()), group ?? 0)
+              if (!rows) throw new Error(`${symbol} 没有在存逐笔成交，到「设置 › 回放 › 逐笔成交存档」里加上它`)
+              return rows
+            },
+          }
+        : {}),
+      ...(books
+        ? {
+            getDepthHistory: ({ symbol, start, end, step, group, depth }) =>
+              books.depthHistory({ instrument: symbol, start, end: Math.min(end, until()), step, group, depth }),
+          }
+        : {}),
     }
   }
 
