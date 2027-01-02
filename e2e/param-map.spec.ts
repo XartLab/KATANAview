@@ -77,6 +77,7 @@ test('param-map', async ({ page, rig: _rig }) => {
   const bar = page.getByRole('toolbar', { name: '脚本编辑器' })
   await bar.getByRole('button', { name: '我的脚本' }).click()
   await page.getByRole('button', { name: '新建', exact: true }).last().click()
+  await page.getByRole('button', { name: /^空白策略/ }).click()
   await expect(bar.getByRole('button', { name: '我的脚本' })).not.toContainText('地图样例')
   await editor.fill(SCRIPT.replace('地图样例', '另一份'))
   await bar.getByRole('button', { name: '加到图表' }).click()
@@ -91,8 +92,10 @@ test('param-map', async ({ page, rig: _rig }) => {
   await panel.getByRole('button', { name: '用这组' }).click()
   await expect(second).toHaveAttribute('aria-valuenow', '10', { timeout: 30_000 })
   await expect(editor).toContainText('s = ta.ema(close, 8)')
-  await bar.getByRole('button', { name: '我的脚本' }).click()
-  await page.getByRole('button', { name: '地图样例', exact: true }).click()
+  await page
+    .getByRole('navigation', { name: '开着的脚本' })
+    .getByRole('button', { name: '地图样例', exact: true })
+    .click()
   await expect(editor).toContainText('s = ta.ema(close, 10)')
 
   // 写回以后自己又改回去：地图跟着代码走，不停在刚才那组。

@@ -29,10 +29,11 @@ use pine::runtime::session::Session;
 use pine::syntax::token::Limits;
 
 /// bars：每根 6 个 f64（开盘时间 ms、开、高、低、收、量）；interval_ms 是一根的时长；inputs_json 是 `{输入 id: 值}`，没给的用脚本里的默认。
+/// logs 为真时记 `log.*()`，结果多 logs 与 logsDropped（output::logs）。
 /// series_json 是宿主取来的其他品种（series.rs）；脚本要了而没给的列在返回的 `requests` 里，这一遍它们按没有数据算。
 /// profile 为真时用上游的性能分析器记每行的次数与耗时，结果多一个 profile。
 /// inspect 是 `debug::Inspect` 的 JSON（空串是不调试）：停在那一行、走完步子后交回变量与监视值（{ok, stop}，走不到时 stop 是 null），不出画面。
-pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick: f64, inputs_json: &str, series_json: &str, profile: bool, inspect: &str, targets_from: Option<usize>) -> String {
+pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick: f64, inputs_json: &str, series_json: &str, profile: bool, inspect: &str, targets_from: Option<usize>, logs: bool) -> String {
     let klines: Vec<Kline> = bars
         .chunks_exact(6)
         .map(|b| Kline {
@@ -87,6 +88,10 @@ pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick
     // 一根的时长用宿主给的。不给的话引擎拿相邻两根的开盘之差当时长，停盘缺口（午休、隔夜、周末、长假）后的第一根
     // 会被当成一根几小时到几天的长柱：request.security 报「周期更细」、把没走完的高周期当成收盘，其他品种的还会提前读到。
     session.fixed_bar_seconds = (interval_ms > 0.0).then_some(interval_ms / 1000.0);
+    // 上游默认不记日志（没人看的那一遍不格式化、不留）。
+    if logs && targets_from.is_none() {
+        session.logs.enable();
+    }
     let captured = debugger.map(|(runtime, captured)| {
         session.attach_debugger(runtime);
         captured
@@ -106,11 +111,15 @@ pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick
         }
     }
     if let Err(error) = outcome {
+        // 出错那一遍在出错前写的日志上游留着（settle_failed_replay 不动它），照样交回。
+        let written = session.logs.take();
         return match error {
             // 脚本运行时出错：带行列的诊断，宿主跟编译错误一样显示。
             pine::runtime::session::RunError::Script(diagnostic) => {
                 // 缺的数据按空的算时脚本可能自己报错（runtime.error、越界）：要的品种照样交回，给了数据再跑。
-                serde_json::json!({ "ok": false, "diagnostics": [output::diagnostic(&diagnostic)], "requests": requests.json() }).to_string()
+                let mut failed = serde_json::json!({ "ok": false, "diagnostics": [output::diagnostic(&diagnostic)], "requests": requests.json() });
+                output::logs(&mut failed, &written, &klines);
+                failed.to_string()
             }
             pine::runtime::session::RunError::Rejection => {
                 serde_json::json!({ "ok": false, "error": "The bars repeat or are out of order." }).to_string()
@@ -134,6 +143,7 @@ pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick
     visual["inputs"] = inputs;
     visual["warnings"] = serde_json::json!(warnings);
     visual["strategy"] = strategy.unwrap_or(serde_json::Value::Null);
+    output::logs(&mut visual, &session.logs.take(), &klines);
     if let Some(recorder) = session.detach_profiler() {
         visual["profile"] = output::profile(&recorder.finish(Completeness::Complete));
     }
@@ -167,12 +177,13 @@ pub unsafe extern "C" fn pine_run(
     inspect: *const u8,
     inspect_len: usize,
     targets_start: usize,
+    logs: u32,
 ) -> *const u8 {
     let text = |pointer: *const u8, len: usize| {
         String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(pointer, len) }).into_owned()
     };
     let data = unsafe { std::slice::from_raw_parts(bars, values) };
-    let json = run_json(&text(src, src_len), &text(ticker, ticker_len), data, interval_ms, tick, &text(inputs, inputs_len), &text(series, series_len), profile != 0, &text(inspect, inspect_len), targets_start.checked_sub(1));
+    let json = run_json(&text(src, src_len), &text(ticker, ticker_len), data, interval_ms, tick, &text(inputs, inputs_len), &text(series, series_len), profile != 0, &text(inspect, inspect_len), targets_start.checked_sub(1), logs != 0);
     let mut out = Vec::with_capacity(json.len() + 4);
     out.extend_from_slice(&(json.len() as u32).to_le_bytes());
     out.extend_from_slice(json.as_bytes());
@@ -418,7 +429,7 @@ plot(s_custom)
 plot(ref_s)
 plot(h_custom)
 "#;
-        let raw = run_json(script, "BINANCE:BTCUSDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "", None);
+        let raw = run_json(script, "BINANCE:BTCUSDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "", None, true);
         let v: serde_json::Value = serde_json::from_str(&raw).unwrap();
         assert_eq!(v["ok"], true, "{raw}");
         let plots = v["plots"].as_array().unwrap();
@@ -458,7 +469,7 @@ if barstate.islast
     table.cell(t, 0, 0, "Last", bgcolor=color.blue)
     label.new(bar_index, high, "High", force_overlay=true)
 "#;
-        let raw = run_json(script, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "", None);
+        let raw = run_json(script, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "", None, true);
         let v: serde_json::Value = serde_json::from_str(&raw).unwrap();
         assert_eq!(v["ok"], true, "{raw}");
         assert_eq!(v["overlay"], false);
@@ -495,7 +506,7 @@ if barstate.islast
     table.merge_cells(t, 0, 0, 1, 0)
 "#;
         let v: serde_json::Value =
-            serde_json::from_str(&run_json(updated, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "", None)).unwrap();
+            serde_json::from_str(&run_json(updated, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "", None, true)).unwrap();
         assert_eq!(v["ok"], true);
         let tables = v["tables"].as_array().unwrap();
         assert_eq!(tables.len(), 1);
@@ -513,7 +524,7 @@ if barstate.islast
     table.delete(t)
 "#;
         let vd: serde_json::Value =
-            serde_json::from_str(&run_json(deleted, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "", None)).unwrap();
+            serde_json::from_str(&run_json(deleted, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "", None, true)).unwrap();
         assert_eq!(vd["ok"], true);
         assert_eq!(vd["tables"].as_array().unwrap().len(), 0);
         assert_eq!(vd["unrendered"]["tables"], 0);
@@ -529,7 +540,7 @@ if barstate.islast
     polyline.new(pts, curved=true, closed=true, line_color=color.red, fill_color=color.new(color.blue, 80), line_width=2, force_overlay=true)
 "#;
         let v: serde_json::Value =
-            serde_json::from_str(&run_json(created, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "", None)).unwrap();
+            serde_json::from_str(&run_json(created, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "", None, true)).unwrap();
         assert_eq!(v["ok"], true, "{v}");
         let polys = v["polylines"].as_array().unwrap();
         assert_eq!(polys.len(), 1);
@@ -550,7 +561,7 @@ if barstate.islast
     polyline.delete(p)
 "#;
         let vd: serde_json::Value =
-            serde_json::from_str(&run_json(deleted, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "", None)).unwrap();
+            serde_json::from_str(&run_json(deleted, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "", None, true)).unwrap();
         assert_eq!(vd["ok"], true, "{vd}");
         assert_eq!(vd["polylines"].as_array().unwrap().len(), 0);
         assert_eq!(vd["unrendered"]["polylines"], 0);
@@ -568,7 +579,7 @@ if barstate.islast
     linefill.set_color(lf, color.new(color.blue, 70))
 "#;
         let v: serde_json::Value =
-            serde_json::from_str(&run_json(script, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "", None)).unwrap();
+            serde_json::from_str(&run_json(script, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "", None, true)).unwrap();
         assert_eq!(v["ok"], true, "{v}");
         let fills = v["linefills"].as_array().unwrap();
         assert_eq!(fills.len(), 1);
@@ -588,7 +599,7 @@ if barstate.islast
     linefill.delete(lf)
 "#;
         let vd: serde_json::Value =
-            serde_json::from_str(&run_json(deleted, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "", None)).unwrap();
+            serde_json::from_str(&run_json(deleted, "SIM1USDT", &bars, 60_000.0, 0.01, "{}", "{}", false, "", None, true)).unwrap();
         assert_eq!(vd["ok"], true, "{vd}");
         assert_eq!(vd["linefills"].as_array().unwrap().len(), 0);
         assert_eq!(vd["unrendered"]["linefills"], 0);

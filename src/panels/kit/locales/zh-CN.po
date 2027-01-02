@@ -383,6 +383,14 @@ msgstr "MCP 只收发对话，写稿请切换对话助手"
 msgid "QMT 账户 {0}"
 msgstr "QMT 账户 {0}"
 
+#: src/panels/kit/script-starters.ts
+msgid "RSI 周期"
+msgstr "RSI 周期"
+
+#: src/panels/kit/script-starters.ts
+msgid "RSI 回归策略"
+msgstr "RSI 回归策略"
+
 #: src/panels/kit/alerts/sound-events.ts
 msgid "Smart Tape 提醒"
 msgstr "Smart Tape 提醒"
@@ -390,6 +398,10 @@ msgstr "Smart Tape 提醒"
 #: src/panels/kit/order/targets.ts
 msgid "一个目标组合只能放同一个币种的账户（权重不跨币种求和）"
 msgstr "一个目标组合只能放同一个币种的账户（权重不跨币种求和）"
+
+#: src/panels/kit/script-starters.ts
+msgid "一条均线"
+msgstr "一条均线"
 
 #: src/panels/kit/toolbar/GroupTool.tsx
 msgid "一起换品种"
@@ -469,6 +481,10 @@ msgstr "丢弃并应用"
 #: src/panels/kit/news/news-data.ts
 msgid "中性"
 msgstr "中性"
+
+#: src/panels/kit/script-starters.ts
+msgid "中线和上下轨"
+msgstr "中线和上下轨"
 
 #: src/panels/kit/symbol/provider-name.ts
 msgid "中金所"
@@ -615,6 +631,10 @@ msgstr "位置"
 msgid "低于"
 msgstr "低于"
 
+#: src/panels/kit/script-starters.ts
+msgid "低到多少买"
+msgstr "低到多少买"
+
 #: src/panels/kit/alerts/alert-sound.ts
 msgid "低音"
 msgstr "低音"
@@ -657,7 +677,7 @@ msgstr "保证金"
 msgid "修改下单数量"
 msgstr "修改下单数量"
 
-#: src/panels/kit/ScriptImports.tsx
+#: src/panels/kit/script-starters.ts
 msgid "做多"
 msgstr "做多"
 
@@ -795,6 +815,14 @@ msgctxt "tooltip"
 msgid "冻结：画面停住，成交照收"
 msgstr "冻结：画面停住，成交照收"
 
+#: src/panels/kit/script-starters.ts
+msgid "几倍标准差"
+msgstr "几倍标准差"
+
+#: src/panels/kit/script-starters.ts
+msgid "几倍算异动"
+msgstr "几倍算异动"
+
 #: src/panels/kit/alerts/alerts.ts
 msgid "出现"
 msgstr "出现"
@@ -910,6 +938,22 @@ msgstr "到期提醒"
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "刷新周期"
 msgstr "刷新周期"
+
+#: src/panels/kit/script-starters.ts
+msgid "前低"
+msgstr "前低"
+
+#: src/panels/kit/script-starters.ts
+msgid "前几根的低点"
+msgstr "前几根的低点"
+
+#: src/panels/kit/script-starters.ts
+msgid "前几根的高点"
+msgstr "前几根的高点"
+
+#: src/panels/kit/script-starters.ts
+msgid "前高"
+msgstr "前高"
 
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "副图 {index}"
@@ -1064,6 +1108,14 @@ msgstr "只有注释，缺少可运行的 Pine 代码"
 msgid "只有目标权重能拖着改"
 msgstr "只有目标权重能拖着改"
 
+#: src/panels/kit/script-starters.ts
+msgid "只有第一行"
+msgstr "只有第一行"
+
+#: src/panels/kit/script-starters.ts
+msgid "只画收盘价"
+msgstr "只画收盘价"
+
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "可能是代码写错了，或者这个品种已经下架。"
 msgstr "可能是代码写错了，或者这个品种已经下架。"
@@ -1131,6 +1183,7 @@ msgstr "名字要是 1 到 {MAX_SCREEN_NAME} 个字"
 msgid "含模型生成时间：这个 Agent 的时间戳是消息开始写的时刻"
 msgstr "含模型生成时间：这个 Agent 的时间戳是消息开始写的时刻"
 
+#: src/panels/kit/script-starters.ts
 #: src/panels/kit/toolbar/common-tools.tsx
 msgid "周期"
 msgstr "周期"
@@ -1177,6 +1230,10 @@ msgstr "品种目录没取到"
 #: src/panels/kit/alerts/tape-alerts.ts
 msgid "响一声"
 msgstr "响一声"
+
+#: src/panels/kit/script-starters.ts
+msgid "回到多少平"
+msgstr "回到多少平"
 
 #: src/panels/kit/table/EquityCurve.tsx
 msgid "回撤"
@@ -1231,7 +1288,7 @@ msgstr "在通道外"
 msgid "在里面"
 msgstr "在里面"
 
-#: src/panels/kit/ScriptImports.tsx
+#: src/panels/kit/script-starters.ts
 msgid "均线交叉策略"
 msgstr "均线交叉策略"
 
@@ -1607,6 +1664,10 @@ msgstr "市场状态：{0}（7×24 交易）"
 msgid "市场状态：{0}（按交易所的交易时段与休市日历）"
 msgstr "市场状态：{0}（按交易所的交易时段与休市日历）"
 
+#: src/panels/kit/script-starters.ts
+msgid "布林带"
+msgstr "布林带"
+
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "常驻"
 msgstr "常驻"
@@ -1677,11 +1738,15 @@ msgctxt "tooltip"
 msgid "当前面板正在用"
 msgstr "当前面板正在用"
 
-#: src/panels/kit/ScriptImports.tsx
+#: src/panels/kit/script-starters.ts
 msgid "快线"
 msgstr "快线"
 
-#: src/panels/kit/ScriptImports.tsx
+#: src/panels/kit/script-starters.ts
+msgid "快线上穿买，下穿平，带止损"
+msgstr "快线上穿买，下穿平，带止损"
+
+#: src/panels/kit/script-starters.ts
 msgid "快线周期"
 msgstr "快线周期"
 
@@ -1698,11 +1763,11 @@ msgstr "恢复出厂设置"
 msgid "恢复默认"
 msgstr "恢复默认"
 
-#: src/panels/kit/ScriptImports.tsx
+#: src/panels/kit/script-starters.ts
 msgid "慢线"
 msgstr "慢线"
 
-#: src/panels/kit/ScriptImports.tsx
+#: src/panels/kit/script-starters.ts
 msgid "慢线周期"
 msgstr "慢线周期"
 
@@ -1737,6 +1802,10 @@ msgstr "成交量 ({base})"
 msgid "成交量不足，换个回测区间"
 msgstr "成交量不足，换个回测区间"
 
+#: src/panels/kit/script-starters.ts
+msgid "成交量异动"
+msgstr "成交量异动"
+
 #: src/panels/kit/market/volume-unit.ts
 msgid "成交额"
 msgstr "成交额"
@@ -1744,6 +1813,14 @@ msgstr "成交额"
 #: src/panels/kit/market/volume-unit.ts
 msgid "成交额 ({quote})"
 msgstr "成交额 ({quote})"
+
+#: src/panels/kit/script-starters.ts
+msgid "我的指标"
+msgstr "我的指标"
+
+#: src/panels/kit/script-starters.ts
+msgid "我的策略"
+msgstr "我的策略"
 
 #: src/panels/kit/order/use-cost-text.ts
 msgid "手续费按 A 股费率"
@@ -2319,7 +2396,7 @@ msgid "次日开盘"
 msgstr "次日开盘"
 
 #: src/panels/kit/order/order-ticket-model.ts
-#: src/panels/kit/ScriptImports.tsx
+#: src/panels/kit/script-starters.ts
 msgid "止损"
 msgstr "止损"
 
@@ -2427,6 +2504,10 @@ msgstr "每张佣金 {0}"
 #: src/panels/kit/alerts/alerts.ts
 msgid "每次"
 msgstr "每次"
+
+#: src/panels/kit/script-starters.ts
+msgid "比平时大几倍，超过就变色"
+msgstr "比平时大几倍，超过就变色"
 
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "比较的品种"
@@ -2718,6 +2799,10 @@ msgstr "相对开始"
 msgid "看什么"
 msgstr "看什么"
 
+#: src/panels/kit/script-starters.ts
+msgid "破前高买，破前低平"
+msgstr "破前高买，破前低平"
+
 #: src/panels/kit/alerts/sound-events.ts
 msgid "确认"
 msgstr "确认"
@@ -2750,6 +2835,14 @@ msgstr "移除"
 #: src/panels/kit/order/held-books.ts
 msgid "空 {size}"
 msgstr "空 {size}"
+
+#: src/panels/kit/script-starters.ts
+msgid "空白指标"
+msgstr "空白指标"
+
+#: src/panels/kit/script-starters.ts
+msgid "空白策略"
+msgstr "空白策略"
 
 #: src/panels/kit/order/confirm-rule.ts
 msgid "空着不确认"
@@ -3181,6 +3274,14 @@ msgstr "资产代码不对"
 msgid "超过这个名义价值要确认"
 msgstr "超过这个名义价值要确认"
 
+#: src/panels/kit/script-starters.ts
+msgid "跌过头买，回到中间平"
+msgstr "跌过头买，回到中间平"
+
+#: src/panels/kit/script-starters.ts
+msgid "跟前几根比"
+msgstr "跟前几根比"
+
 #: src/panels/kit/fin-ai/FinAiPanel.tsx
 msgid "跟它对比"
 msgstr "跟它对比"
@@ -3450,6 +3551,10 @@ msgstr "逐笔成交已补到 {0}前，还在后台往回补"
 #: src/panels/kit/symbol/provider-name.ts
 msgid "通达信"
 msgstr "通达信"
+
+#: src/panels/kit/script-starters.ts
+msgid "通道突破策略"
+msgstr "通道突破策略"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "提示音事件"

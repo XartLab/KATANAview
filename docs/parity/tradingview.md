@@ -17,10 +17,10 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 4. Chart settings dialog（图表设置对话框） | 64 | 32 | 12 | 3 | 17 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 58 | 15 | 12 | 5 | 1 |
-| 7. Other chart experience（其他） | 27 | 14 | 4 | 9 | 0 | 0 |
+| 7. Other chart experience（其他） | 27 | 14 | 5 | 8 | 0 | 0 |
 | 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 64 | 30 | 22 | 8 | 4 | 0 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 4 | 3 | 11 | 2 | 0 |
-| **合计** | **833** | **436** | **148** | **132** | **116** | **1** |
+| **合计** | **833** | **436** | **149** | **131** | **116** | **1** |
 
 ## 1. Chart types（图表类型）
 
@@ -887,7 +887,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 15 | Seasonals | 季节性视图（把多年走势叠在一起看） | 没有 | — | [#910] | https://www.tradingview.com/support/solutions/43000745201/ |
 | 16 | Technical indicators rating | 技术评级视图 | 没有 | — | [#910] | https://www.tradingview.com/support/solutions/43000614331/ |
 | 17 | Fundamental Graphs | 基本面图表（100+ 财务指标多品种对比（独立产品，图表外）） | 没有 | 建议不做：图表外的独立产品，要基本面数据 | [#171] | https://www.tradingview.com/features/ |
-| 18 | Pine Editor | Pine 编辑器（只记存在） | 没有 | 有脚本运行时（0036，AssemblyScript）与「我的脚本」，编辑器是未实装卡；不做 Pine 本身 | [#939] | https://www.tradingview.com/support/solutions/43000763320/ |
+| 18 | Pine Editor | Pine 编辑器（只记存在） | 部分 | 脚本编辑器写 Pine v6：补全、参数提示、报错跳行、多标签、历史版本、日志、运行分析、自动换行、字号、折叠、多光标；没有小地图、发布脚本和自建库 | [#967] | https://www.tradingview.com/support/solutions/43000763320/ |
 | 19 | Strategy Tester | 策略回测面板（在历史数据上测策略，图上标交易） | 部分 | 脚本声明 strategy 即在回放撮合上跑，图上画成交、回测面板出概览 / 绩效 / 交易列表 / 权益曲线；交易分析、风险比率、多空分列、属性页没有（#1993） | [#637] | https://www.tradingview.com/features/ |
 | 20 | Multi-timeframe analysis | 多周期分析（指标 Timeframe 输入、Multi-Time Period Charts 指标） | 没有 | 指标没有 Timeframe 输入；可开几张不同周期的图并排 | [#858] | https://www.tradingview.com/support/solutions/43000591555-leveraging-multi-timeframe-analysis/ |
 | 21 | Dark / light theme | 深色/浅色主题（可在命令搜索里切换；库：内置深浅两套） | 没有 | 只有深色主题 | [#875] | https://www.tradingview.com/support/solutions/43000659671-quick-search-on-tradingview-find-anything-super-fast/ |

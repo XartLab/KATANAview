@@ -3,6 +3,8 @@
 //! 给宿主交回的是「画什么」，不是引擎内部的结构：宿主（TypeScript）把它译成图表的图层。
 use serde_json::{Value, json};
 
+use crate::model::Kline;
+use crate::pine::logs::{LogBatch, LogLevel};
 use crate::pine::compiler::program::{CompiledProgram, InputControl, InputValue, VisualOutput};
 use crate::pine::outputs::{
     BoxOutput, DISPLAY_PANE, LabelOutput, LabelStyle, LineOutput, LineStyle, LinefillOutput,
@@ -33,6 +35,37 @@ pub fn diagnostic(item: &Diagnostic) -> Value {
         *message = Value::String(neutral(item.message.as_str()));
     }
     value
+}
+
+/// `log.*()` 写的消息：有才加 logs，超过上游的上限（只留最近 10000 条历史根的）挤掉的条数记在 logsDropped。
+/// bar 是图上第几根；request 里写的没有图上序号，记在请求的那一根开盘时（或之后）的第一根图上 K 线。
+pub fn logs(target: &mut Value, batch: &LogBatch, bars: &[Kline]) {
+    if !batch.events.is_empty() {
+        let list: Vec<_> = batch
+            .events
+            .iter()
+            .map(|event| {
+                let level = match event.level {
+                    LogLevel::Info => "info",
+                    LogLevel::Warning => "warning",
+                    LogLevel::Error => "error",
+                };
+                let bar = event.bar_index.unwrap_or_else(|| {
+                    bars.partition_point(|bar| bar.open_time < event.bar_time_ms)
+                        .min(bars.len().saturating_sub(1)) as i64
+                });
+                let mut value = json!({ "level": level, "bar": bar, "message": event.message });
+                if event.range.start.line > 0 {
+                    value["line"] = json!(event.range.start.line);
+                }
+                value
+            })
+            .collect();
+        target["logs"] = json!(list);
+    }
+    if batch.dropped > 0 {
+        target["logsDropped"] = json!(batch.dropped);
+    }
 }
 
 fn number(value: f64) -> Value {

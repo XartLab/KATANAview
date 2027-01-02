@@ -47,6 +47,7 @@
     "e2e/data-status.spec.ts",
     "e2e/datatable-workspace-switch-align.spec.ts",
     "e2e/desk-clock.spec.ts",
+    "e2e/editor-files.spec.ts",
     "e2e/editor-save.spec.ts",
     "e2e/email-channel.spec.ts",
     "e2e/estop-over-modal.spec.ts",
