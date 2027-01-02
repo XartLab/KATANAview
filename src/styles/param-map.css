@@ -1,0 +1,400 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 参数地图：整块铺满的仪器面板，深浅主题都是黑底。 */
+.kc-param-map {
+  --map-under: #0b0b0c;
+  --map-gold: #e08a1c;
+  --map-pale: #ffe3a1;
+  --map-stone: #8d8b84;
+  --map-dust: #6a4bd8;
+  --map-mark: #f4ee2a;
+  --map-ink: #ecebe4;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--map-under);
+  color: var(--map-ink);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-map-empty {
+  display: grid;
+  place-content: center;
+  height: 100%;
+  margin: 0;
+  color: var(--map-stone);
+}
+.kc-map-sheet,
+.kc-map-land {
+  position: absolute;
+  inset: 0;
+}
+.kc-map-land {
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+.kc-map-land:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--map-mark);
+}
+.kc-map-sheet[data-holding] .kc-map-land {
+  cursor: grabbing;
+}
+.kc-map-land canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.kc-map-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.kc-map-pin button {
+  pointer-events: auto;
+}
+.kc-map-pin > .kc-map-flag,
+.kc-map-pin > .kc-map-home {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  width: max-content;
+  max-width: none;
+  height: 46px;
+  padding: 0 0 0 6px;
+  border: 0;
+  border-left: 1px solid var(--map-ink);
+  border-radius: 0;
+  background: none;
+  color: var(--map-ink);
+  font: inherit;
+  white-space: nowrap;
+}
+.kc-map-pin > .kc-map-home {
+  height: 26px;
+  border-left-style: dashed;
+  color: var(--map-stone);
+}
+/* 两面旗高低错开，挨着也看得清。 */
+.kc-map-pin > .kc-map-flag[data-flag='steady'] {
+  height: 24px;
+}
+.kc-map-flag strong {
+  color: var(--map-pale);
+}
+/* 准星：四个角加一行读数。 */
+.kc-map-aim {
+  position: absolute;
+  left: 14px;
+  bottom: 10px;
+  display: flex;
+  gap: 8px;
+  padding: 2px 6px;
+  background: var(--map-ink);
+  color: var(--map-under);
+  white-space: nowrap;
+}
+.kc-map-aim::before {
+  content: '';
+  position: absolute;
+  left: -23px;
+  bottom: -19px;
+  width: 18px;
+  height: 18px;
+  background:
+    linear-gradient(var(--map-ink) 0 0) 0 0 / 5px 1px,
+    linear-gradient(var(--map-ink) 0 0) 0 0 / 1px 5px,
+    linear-gradient(var(--map-ink) 0 0) 100% 0 / 5px 1px,
+    linear-gradient(var(--map-ink) 0 0) 100% 0 / 1px 5px,
+    linear-gradient(var(--map-ink) 0 0) 0 100% / 5px 1px,
+    linear-gradient(var(--map-ink) 0 0) 0 100% / 1px 5px,
+    linear-gradient(var(--map-ink) 0 0) 100% 100% / 5px 1px,
+    linear-gradient(var(--map-ink) 0 0) 100% 100% / 1px 5px;
+  background-repeat: no-repeat;
+}
+/* 两根带子。 */
+.kc-map-axis {
+  position: absolute;
+  display: flex;
+  align-items: center;
+}
+.kc-map-axis[data-side='top'] {
+  top: 8px;
+  left: 50%;
+  flex-direction: column;
+  width: min(56%, 620px);
+  translate: -50% 0;
+}
+.kc-map-axis[data-side='right'] {
+  right: 8px;
+  top: 50%;
+  flex-direction: column;
+  align-items: flex-end;
+  height: min(64%, 460px);
+  translate: 0 -50%;
+}
+.kc-tape {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  outline: none;
+  touch-action: none;
+  user-select: none;
+}
+.kc-tape[data-side='top'] {
+  width: 100%;
+  min-height: 60px;
+  cursor: ew-resize;
+  mask-image: linear-gradient(90deg, transparent, black 30%, black 70%, transparent);
+}
+.kc-tape[data-side='right'] {
+  width: 78px;
+  cursor: ns-resize;
+  mask-image: linear-gradient(transparent, black 30%, black 70%, transparent);
+}
+.kc-tape ol {
+  position: absolute;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: transform var(--dur-snappy) var(--ease-snappy);
+}
+.kc-tape[data-side='top'] ol {
+  left: calc(50% - 12px);
+  top: 0;
+}
+.kc-tape[data-side='right'] ol {
+  bottom: calc(50% - 12px);
+  right: 0;
+  flex-direction: column-reverse;
+}
+.kc-tape li {
+  position: relative;
+  flex: none;
+  color: var(--map-stone);
+}
+.kc-tape[data-side='top'] li {
+  width: 24px;
+  height: 60px;
+}
+.kc-tape[data-side='right'] li {
+  width: 78px;
+  height: 24px;
+}
+.kc-tape li::before {
+  content: '';
+  position: absolute;
+  background: currentcolor;
+}
+.kc-tape[data-side='top'] li::before {
+  left: 12px;
+  top: 0;
+  width: 1px;
+  height: 5px;
+}
+.kc-tape[data-side='right'] li::before {
+  right: 0;
+  top: 12px;
+  width: 5px;
+  height: 1px;
+}
+.kc-tape[data-side='top'] li[data-long]::before {
+  height: 9px;
+}
+.kc-tape[data-side='right'] li[data-long]::before {
+  width: 9px;
+}
+.kc-tape li i {
+  position: absolute;
+  background: var(--map-stone);
+}
+.kc-tape li i[data-pnl='up'] {
+  background: var(--map-gold);
+}
+.kc-tape li i[data-pnl='down'] {
+  background: var(--map-dust);
+}
+.kc-tape[data-side='top'] li i {
+  left: 10px;
+  top: 28px;
+  width: 5px;
+  height: var(--size);
+}
+.kc-tape[data-side='right'] li i {
+  right: 38px;
+  top: 10px;
+  width: var(--size);
+  height: 5px;
+}
+.kc-tape li span {
+  position: absolute;
+  opacity: 0.55;
+}
+.kc-tape li[data-long] span {
+  opacity: 1;
+}
+.kc-tape[data-side='top'] li span {
+  inset: 11px -8px auto;
+  text-align: center;
+}
+.kc-tape[data-side='right'] li span {
+  right: 13px;
+  top: 4px;
+}
+.kc-tape li[data-now] {
+  color: var(--map-mark);
+}
+.kc-tape li[data-now] span {
+  opacity: 1;
+  font-weight: 700;
+}
+.kc-tape li[data-now] i {
+  background: var(--map-mark);
+}
+.kc-tape b {
+  position: absolute;
+  background: var(--map-mark);
+}
+.kc-tape[data-side='top'] b {
+  left: 50%;
+  top: 0;
+  width: 1px;
+  height: 9px;
+}
+.kc-tape[data-side='right'] b {
+  right: 0;
+  top: 50%;
+  width: 9px;
+  height: 1px;
+}
+.kc-tape:focus-visible b {
+  outline: 1px solid var(--map-mark);
+}
+/* 左边的竖尺。 */
+.kc-altitude {
+  position: absolute;
+  left: 12px;
+  top: 76px;
+  bottom: 150px;
+  width: 110px;
+  pointer-events: none;
+}
+.kc-altitude > div {
+  position: relative;
+  height: 100%;
+  border-left: 1px solid color-mix(in srgb, var(--map-stone) 50%, transparent);
+}
+.kc-altitude i {
+  position: absolute;
+  left: 0;
+  height: 1px;
+  background: var(--map-dust);
+}
+.kc-altitude i[data-pnl='up'] {
+  background: var(--map-gold);
+}
+.kc-altitude span {
+  position: absolute;
+  left: 0;
+  padding-left: 50px;
+  line-height: 1;
+  color: var(--map-stone);
+  translate: 0 -50%;
+  white-space: nowrap;
+}
+.kc-altitude span::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 50%;
+  width: 5px;
+  height: 1px;
+  background: var(--map-stone);
+}
+.kc-altitude span[data-long]::before {
+  width: 9px;
+  background: var(--map-ink);
+}
+.kc-altitude span[data-zero] {
+  color: var(--map-ink);
+}
+.kc-altitude span[data-zero]::before {
+  width: 44px;
+  background: var(--map-ink);
+}
+.kc-altitude b {
+  position: absolute;
+  inset: 0 auto 0 -1px;
+  width: 44px;
+  transition: transform var(--dur-snappy) var(--ease-snappy);
+}
+.kc-altitude b::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: var(--map-mark);
+}
+.kc-altitude b::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  top: -4px;
+  border: 4.5px solid transparent;
+  border-right-color: var(--map-mark);
+}
+/* 读数。 */
+.kc-map-read {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  text-shadow:
+    0 0 6px var(--map-under),
+    0 0 2px var(--map-under);
+  pointer-events: none;
+}
+.kc-map-read > p {
+  margin: 0;
+  color: var(--map-mark);
+}
+.kc-map-read > strong {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.kc-map-read dl {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin: 0;
+  white-space: nowrap;
+}
+.kc-map-read dt {
+  color: var(--map-stone);
+}
+.kc-map-read dd {
+  margin: 0 12px 0 0;
+}
+.kc-param-map [data-pnl='up']:is(strong, dd) {
+  color: var(--map-pale);
+}
+.kc-param-map .kc-map-read [data-pnl='down'],
+.kc-map-aim [data-pnl='down'] {
+  color: var(--pnl-down);
+}
+.kc-map-apply {
+  pointer-events: auto;
+}

@@ -297,20 +297,21 @@ describe('监控模板与按任务命名（#2355）', () => {
     expect(order.indexOf('cn-watch')).toBeLessThan(order.indexOf('cn-compare'))
   })
 
-  it('量化研究：图表、回测和脚本编辑器，不含执行与账户面板', () => {
+  it('量化研究：图表、参数地图、回测和脚本编辑器，不含执行与账户面板', () => {
     const spec = byId('quant-research').spec()
     expect(parseWorkspaceSpec(spec).ok).toBe(true)
     const { tree, panes } = buildLayout(spec, make)
     expect(panes.map((pane) => pane.widgets.map((widget) => widget.kind))).toEqual([
       ['chart'],
+      ['paramMap'],
       ['backtest'],
       ['editor'],
     ])
-    const [chart, report, side] = splitCells(tree)
-    expect(report.y).toBeCloseTo(chart.height)
-    expect(report.width).toBe(chart.width)
-    expect(side.x).toBeCloseTo(chart.width)
-    expect(side.height).toBe(1)
+    const [chart, map, report, editor] = splitCells(tree)
+    expect(map.y).toBeCloseTo(chart.height)
+    expect(map.width).toBe(chart.width)
+    expect(report.x).toBeCloseTo(chart.width)
+    expect(editor.y).toBeCloseTo(report.height)
     expect(panes[0].widgets[0].symbol).toBeNull()
   })
 

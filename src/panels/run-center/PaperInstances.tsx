@@ -23,12 +23,12 @@ export function PaperInstances({ empty = null }: { empty?: ReactNode }) {
   const cancel = useRef<HTMLButtonElement>(null)
   if (!rows?.length) return empty
   const layout: GridColumnLayout[] = [
-    { id: 'name', label: t`策略`, width: 180, visible: true },
-    { id: 'symbol', label: t`品种周期`, width: 168, visible: true },
-    { id: 'state', label: t`状态`, width: 80, visible: true },
-    { id: 'today', label: t`今日盈亏`, width: 106, visible: true },
-    { id: 'last', label: t`最后一次动作`, width: 280, visible: true },
+    { id: 'name', label: t`策略`, width: 150, visible: true },
+    { id: 'symbol', label: t`品种周期`, width: 140, visible: true },
+    { id: 'state', label: t`状态`, width: 64, visible: true },
+    { id: 'today', label: t`今日盈亏`, width: 80, visible: true },
     { id: 'actions', label: t`操作`, width: 74, visible: true, align: 'end' },
+    { id: 'last', label: t`最后一次动作`, width: 200, visible: true },
   ]
   function text(part: string, row: Row) {
     switch (part) {
