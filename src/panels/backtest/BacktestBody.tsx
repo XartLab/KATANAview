@@ -38,6 +38,8 @@ import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import type { PanelAction, PanelContext } from '../kit/types'
 import { BacktestSetup } from './BacktestSetup'
 import { BeforeCompare } from './BeforeCompare'
+import { PineProofView } from './PineProofView'
+import { canPineProof } from './pine-proof-store'
 import { paramValues } from './before-model'
 import { keptRun } from './kept-model'
 import { keepRun, useKeptRuns } from './kept-store'
@@ -232,13 +234,25 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   const closedCount = report.status.kind === 'done' ? report.status.result.trades.filter((tr) => !tr.open).length : 0
   const pages = reportPages(report.status.kind === 'done' ? closedCount : null)
   const tabs = (
-    <Segmented
-      size="sm"
-      label={t`报告页`}
-      value={comparing || tab === 'optimize' || tab === 'compare' ? null : selectedPage(shownTab)}
-      onValue={(value) => setTab(value as ReportTab)}
-      options={pages}
-    />
+    <>
+      <Segmented
+        size="sm"
+        label={t`报告页`}
+        value={comparing || tab === 'optimize' || tab === 'compare' ? null : selectedPage(shownTab)}
+        onValue={(value) => setTab(value as ReportTab)}
+        options={pages}
+      />
+      {tab !== 'optimize' && tab !== 'compare' && canPineProof(run) && (
+        <FoldTag
+          id="proof"
+          open={fold === 'proof'}
+          onToggle={setFold}
+          title={t({ message: '参数不动，拿没参与挑选的一段历史再跑一次', context: 'tooltip' })}
+        >
+          {t`换一段再验`}
+        </FoldTag>
+      )}
+    </>
   )
   const old = oldRule(chart && handoff ? (chartFrame(chart.config.settings) ?? 'D') : 'D')
   const [perYear, times] = [String(old.perYear), old.ratio.toPrecision(2)]
@@ -486,6 +500,11 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
             <ConstraintsReport run={report} result={report.status.result} />
           )}
         </section>
+      )}
+      {tab !== 'optimize' && tab !== 'compare' && fold === 'proof' && canPineProof(run) && (
+        <div className="kc-backtest-fold">
+          <PineProofView run={run} onClose={() => setFold(null)} />
+        </div>
       )}
       {chart && <FillNotice key={run.key} chart={chart} run={run} />}
       {(tab === 'optimize' ||

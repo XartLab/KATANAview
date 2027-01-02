@@ -135,6 +135,7 @@ msgstr "{0}W / {1}L"
 #. placeholder {1}: formatDateTime(to, zone)
 #. placeholder {1}: when(to)
 #: src/panels/backtest/KeptCompare.tsx
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "{0} 至 {1}"
 msgstr "{0} – {1}"
@@ -462,6 +463,7 @@ msgstr "Pairwise correlation"
 msgid "两个参数一起调，这里会画出热力图。"
 msgstr "Vary two parameters together to get a heatmap here."
 
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "两段同一套成本："
 msgstr "Same costs on both periods: "
@@ -470,6 +472,7 @@ msgstr "Same costs on both periods: "
 msgid "两段对比"
 msgstr "Two periods compared"
 
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "两段的净值曲线"
 msgstr "Equity curves of the two periods"
@@ -1000,6 +1003,7 @@ msgctxt "exit reason"
 msgid "到期"
 msgstr "Max hold"
 
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "前面一段"
 msgstr "Earlier period"
@@ -1078,6 +1082,7 @@ msgstr "Drop big winners"
 msgid "参数"
 msgstr "Parameters"
 
+#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/ProofView.tsx
 msgctxt "tooltip"
 msgid "参数不动，拿没参与挑选的一段历史再跑一次"
@@ -1191,6 +1196,7 @@ msgstr "Rank"
 msgid "名称"
 msgstr "Description"
 
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "后面一段"
 msgstr "Later period"
@@ -1901,10 +1907,12 @@ msgstr "Script"
 msgid "按这段回测"
 msgstr "Backtest this range"
 
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "按这段验"
 msgstr "Test this period"
 
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "挑参数那段"
 msgstr "Tuned period"
@@ -1926,6 +1934,8 @@ msgstr "It already lost money on the tuned period."
 msgid "损益"
 msgstr "P&L"
 
+#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "换一段再验"
 msgstr "Test on another period"
@@ -1985,6 +1995,7 @@ msgid "收盘所需保证金"
 msgstr "Margin at close"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/PineProofView.tsx
 msgid "收起"
 msgstr "Less"
 
@@ -2039,6 +2050,7 @@ msgstr ""
 msgid "新段只有 {0} 笔平仓，不到 {MIN_SAMPLE_TRADES} 笔，看不出好坏。"
 msgstr ""
 
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "新的一段"
 msgstr "New period"
@@ -2554,10 +2566,12 @@ msgid "正在读取 OKX 品种目录…"
 msgstr "Loading OKX instruments…"
 
 #. placeholder {0}: status.bars.toLocaleString('en-US')
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "正在跑，取到 {0} 根"
 msgstr "Running, {0} bars loaded"
 
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "正在跑…"
 msgstr "Running…"
@@ -2778,6 +2792,7 @@ msgid "没连上本机服务。"
 msgstr "Not connected to the local service."
 
 #. placeholder {0}: status.message
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "没验成：{0}"
 msgstr "The test did not run: {0}"
@@ -3249,7 +3264,12 @@ msgstr "Script changed"
 msgid "脚本没写，用 Pine v6 默认"
 msgstr "not set by the script, Pine v6 default"
 
+#: src/panels/backtest/pine-proof-store.ts
+msgid "脚本没有交回回测结果"
+msgstr "The script returned no backtest result"
+
 #: src/panels/backtest/BacktestSpanBar.tsx
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "自己选日期"
 msgstr "Choose dates"
@@ -3275,6 +3295,7 @@ msgstr "Monte Carlo"
 msgid "蒙特卡洛参数"
 msgstr "Monte Carlo parameters"
 
+#: src/panels/backtest/pine-proof-store.ts
 #: src/panels/backtest/proof-store.ts
 msgid "行情源没连上，取不到这一段。"
 msgstr "The data source is not connected, so this period cannot be loaded."
@@ -3627,10 +3648,12 @@ msgstr "{0} trades held in this drawdown. Click one and the main chart jumps to 
 msgid "这段回撤里没有持仓。"
 msgstr "No trades held in this drawdown."
 
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "这段已验 {seen} 组，再用它挑就不是样本外了。"
-msgstr ""
+msgstr "{seen} parameter sets checked on this span — using it to pick again is no longer out-of-sample."
 
+#: src/panels/backtest/pine-proof-store.ts
 #: src/panels/backtest/proof-store.ts
 msgid "这段时间没有 K 线，换一段。"
 msgstr "No bars in this period. Pick another one."
@@ -3648,6 +3671,7 @@ msgid "这段超过 {max} 根，选短一点，或把图表换成更大的周期
 msgstr "This range has more than {max} bars. Pick a shorter one or a larger timeframe."
 
 #. placeholder {0}: range(hit)
+#: src/panels/backtest/PineProofView.tsx
 #: src/panels/backtest/ProofView.tsx
 msgid "这段跟挑参数用过的 {0} 重叠，选它之前或之后的日期。"
 msgstr "This overlaps {0}, which was used to pick the parameters. Choose dates before or after it."
