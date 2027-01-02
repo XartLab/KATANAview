@@ -24,7 +24,7 @@ export function AssetIcon({ base, size = 28 }: { base: string; size?: number }) 
   return (
     <span className="kc-asset-icon" style={{ width: size, height: size }} aria-hidden="true">
       <Suspense fallback={fallback}>
-        <TokenIcon symbol={base.toLowerCase()} variant="branded" size={size} fallback={fallback} />
+        <TokenIcon symbol={base.toLowerCase()} variant="background" size={size} fallback={fallback} />
       </Suspense>
     </span>
   )

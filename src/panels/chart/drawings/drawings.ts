@@ -7,9 +7,7 @@ import {
   ArrowBigLeft,
   ArrowBigRight,
   ArrowBigUp,
-  ArrowDownRight,
   ArrowRight,
-  ArrowUpRight,
   AudioWaveform,
   Brush,
   CalendarRange,
@@ -101,6 +99,7 @@ import { GannFan } from './tool-icons/GannFan'
 import { GannSquare } from './tool-icons/GannSquare'
 import { HeadAndShoulders } from './tool-icons/HeadAndShoulders'
 import { InsidePitchfork } from './tool-icons/InsidePitchfork'
+import { LongPosition } from './tool-icons/LongPosition'
 import { ModifiedSchiffPitchfork } from './tool-icons/ModifiedSchiffPitchfork'
 import { ParallelChannel } from './tool-icons/ParallelChannel'
 import { Pitchfan } from './tool-icons/Pitchfan'
@@ -112,6 +111,7 @@ import { Ray } from './tool-icons/Ray'
 import { RegressionTrend } from './tool-icons/RegressionTrend'
 import { RotatedRectangle } from './tool-icons/RotatedRectangle'
 import { SchiffPitchfork } from './tool-icons/SchiffPitchfork'
+import { ShortPosition } from './tool-icons/ShortPosition'
 import { ThreeDrives } from './tool-icons/ThreeDrives'
 import { TrendAngle } from './tool-icons/TrendAngle'
 import { TrianglePattern } from './tool-icons/TrianglePattern'
@@ -520,13 +520,13 @@ export const DRAWING_GROUPS: readonly DrawingGroup[] = [
           'long-position',
           () => i18n._({ id: 'drawing.long-position.title', message: '多头仓位' }),
           'long-position',
-          ArrowUpRight,
+          LongPosition,
         ],
         [
           'short-position',
           () => i18n._({ id: 'drawing.short-position.title', message: '空头仓位' }),
           'short-position',
-          ArrowDownRight,
+          ShortPosition,
         ],
         [
           'position-forecast',

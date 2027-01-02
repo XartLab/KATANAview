@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: 绘图栏收起后，图左下角留一个键，点它就能再打开
+time: 2027-01-02T19:11:52Z

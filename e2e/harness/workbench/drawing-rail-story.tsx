@@ -43,11 +43,6 @@ export function DrawingRailStory() {
     <div className="kc-wb-row">
       <div className="kc-wb-rail">
         <div className="kc-chart">
-          {state.collapsed && (
-            <button type="button" onClick={() => patch('setCollapsed', { collapsed: false })}>
-              展开绘图栏
-            </button>
-          )}
           <DrawingRail
             groups={GROUPS}
             state={state}

@@ -960,8 +960,18 @@
 }
 .kc-asset-icon svg {
   display: block;
+  grid-area: 1 / 1;
   width: 100%;
   height: 100%;
+}
+/* 圆底有黑的（ETH、XRP、BNB）：压一圈细边，深色底上也看得出是个圆 */
+.kc-asset-icon::after {
+  content: '';
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--alpha-white-9);
 }
 .kc-asset-mark {
   display: inline-grid;

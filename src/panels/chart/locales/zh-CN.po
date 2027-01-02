@@ -6005,6 +6005,7 @@ msgstr "展开{0}"
 msgid "chart.pane.expand"
 msgstr "展开窗格"
 
+#: src/panels/chart/drawings/drawing-rail/DrawingRail.tsx
 #: src/panels/chart/spec.tsx
 msgid "展开绘图栏"
 msgstr "展开绘图栏"
