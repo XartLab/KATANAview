@@ -1,0 +1,75 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- P11: Adverse slippage model & limit-order zero-slippage rule.
+-- Maps to broker.rs:
+--   - slipped (L1110-1117)
+--   - execute_entry (L1158-1162)
+--   - execute_close (L1384)
+--   - execute_close_all (L1399)
+--   - apply_exit (L1607-1611)
+
+from native.Int use linear, ring_laws, ℤ, 𝟘, ◌*◌, ◌+◌, ◌-◌, ◌≤◌
+from pine_cuda_proofs.Broker use dir_sign
+from std.Bool use Bool, cond, false, not, true
+from std.Path use refl, ◌≡◌
+
+-- Matches broker.rs::slipped (L1110-1117): buys move up, sells move down.
+unfoldable pub slipped : ℤ → Bool → ℤ → ℤ → ℤ
+slipped price buying ticks mintick =
+    let amount : ℤ = ticks * mintick in
+    cond buying (price + amount) (price - amount)
+
+-- Matches broker.rs::apply_exit (L1607-1611): stop exits slip; limit exits do NOT slip.
+unfoldable pub exit_fill_price : ℤ → Bool → Bool → ℤ → ℤ → ℤ
+exit_fill_price trigger_price trade_is_long via_stop ticks mintick =
+    cond via_stop (slipped trigger_price (not trade_is_long) ticks mintick) trigger_price
+
+-- ── P11 Theorems ──
+
+-- P11.1 (guards broker.rs::slipped, catches M66/M67): buying slippage is always >= raw price.
+pub slippage_buy_nondecreasing : (price ticks mintick : ℤ)
+    → 𝟘 ≤ ticks * mintick
+    → price ≤ slipped price true ticks mintick
+unfolding slipped
+slippage_buy_nondecreasing price ticks mintick h = omega (linear, h)
+
+-- P11.2 (guards broker.rs::slipped, catches M66/M67): selling slippage is always <= raw price.
+pub slippage_sell_nonincreasing : (price ticks mintick : ℤ)
+    → 𝟘 ≤ ticks * mintick
+    → slipped price false ticks mintick ≤ price
+unfolding slipped
+slippage_sell_nonincreasing price ticks mintick h = omega (linear, h)
+
+-- P11.3 (guards broker.rs::slipped): zero slippage ticks leaves fill price unchanged.
+pub slippage_zero_identity : (price mintick : ℤ) (buying : Bool)
+    → slipped price buying 𝟘 mintick ≡ price
+unfolding slipped
+slippage_zero_identity price mintick buying =
+    elim buying
+      as (λ b. cond b (price + 𝟘 * mintick) (price - 𝟘 * mintick) ≡ price) [
+        | true ↦ simp ring_laws (omega linear)
+        | false ↦ simp ring_laws (omega linear)
+      ]
+
+-- P11.4 (guards broker.rs::apply_exit L1607-1611, catches M68): limit exit incurs zero slippage.
+pub limit_exit_no_slippage : (p ticks mintick : ℤ) (is_long : Bool)
+    → exit_fill_price p is_long false ticks mintick ≡ p
+unfolding exit_fill_price
+limit_exit_no_slippage p ticks mintick is_long = refl
+
+-- P11.5 (guards broker.rs::slipped + execute_entry + execute_close):
+-- Roundtrip gross PnL with non-negative slippage is never better than unslipped gross PnL (both long & short).
+pub slippage_roundtrip_adverse : (entry_p exit_p ticks mintick : ℤ) (is_long : Bool)
+    → 𝟘 ≤ ticks * mintick
+    → dir_sign is_long
+        * (slipped exit_p (not is_long) ticks mintick - slipped entry_p is_long ticks mintick)
+      ≤ dir_sign is_long * (exit_p - entry_p)
+unfolding slipped dir_sign
+slippage_roundtrip_adverse entry_p exit_p ticks mintick is_long h =
+    elim is_long
+      as (λ b.
+        dir_sign b
+          * (slipped exit_p (not b) ticks mintick - slipped entry_p b ticks mintick)
+        ≤ dir_sign b * (exit_p - entry_p)) [
+          | true ↦ omega (linear, h)
+          | false ↦ omega (linear, h)
+        ]

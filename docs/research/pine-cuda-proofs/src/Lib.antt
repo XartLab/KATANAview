@@ -6,3 +6,10 @@ pub mod Causality
 pub mod Batch
 pub mod Codegen
 pub mod Vectors
+pub mod Intrabar
+pub mod TrailingStop
+pub mod Oca
+pub mod PartialClose
+pub mod Slippage
+pub mod RiskAndOrders
+pub mod GeneratedVectors

@@ -1,0 +1,195 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- P7: Intrabar fill order & stop-vs-limit priority.
+-- Maps to broker.rs:
+--   - price_path (L987-994)
+--   - reach (L1659-1676)
+--   - stop_hit (L1679-1684)
+--   - consider (L1649-1656)
+--   - next_trigger (L1504-1576)
+--   - entry_trigger (L1687-1722)
+--   - exit_levels (L1725-1742)
+
+from Prim.Native.Nat use ℕ
+from native.Bool use leb as leb_nat, ltb as ltb_nat
+from native.Int use
+    eqb as eqb_z, leb as leb_z, linear, ltb as ltb_z, neg, ℤ, 𝟘, ◌*◌, ◌+◌,
+    ◌-◌, ◌≤◌
+from pine_cuda_proofs.Broker use Trigger, dir_sign, reach, trigger_le
+from std.Bool use Bool, cond, false, not, true
+from std.Option use Option, none, some
+from std.Path use refl, ◌≡◌
+
+-- Integer absolute value |x|.
+unfoldable pub abs_z : ℤ → ℤ
+abs_z x = cond (ltb_z x 𝟘) (neg x) x
+
+-- OHLC bar record.
+pub record OhlcBar : Type 0 where
+  pub bar_open : ℤ
+  pub high : ℤ
+  pub low : ℤ
+  pub close : ℤ
+
+-- Which intrabar extreme is visited first after open.
+pub data FirstExtreme : Type 0 where
+  fe_high_first : FirstExtreme
+  fe_low_first : FirstExtreme
+
+-- Matches broker.rs::price_path: strictly closer to high goes O->H->L->C; tie goes O->L->H->C.
+unfoldable pub bar_first_extreme : OhlcBar → FirstExtreme
+bar_first_extreme b =
+    cond (ltb_z (abs_z (b.bar_open - b.high)) (abs_z (b.bar_open - b.low))) fe_high_first fe_low_first
+
+-- Matches broker.rs::stop_hit (L1679-1684): checks prior bar close gap before current segment.
+unfoldable pub stop_hit : ℤ → Bool → ℤ → ℤ → Option ℤ → Option (ℤ × ℤ)
+stop_hit level buy from_p to_p prior = elim prior [
+  | none ↦ reach level buy from_p to_p
+  | some prev_close ↦
+      elim (reach level buy prev_close prev_close) [
+        | none ↦ reach level buy from_p to_p
+        | some _ ↦ some (from_p, 𝟘)
+      ]
+]
+
+-- Matches broker.rs::next_trigger entry_bar guard (L1529): prior close applies only when entry_bar < bar.
+unfoldable pub exit_prior_for_bar : ℕ → ℕ → Option ℤ → Option ℤ
+exit_prior_for_bar entry_bar cur_bar last_close =
+    cond (ltb_nat entry_bar cur_bar) last_close none
+
+-- Matches broker.rs::exit_levels (L1725-1742) in exact tick units.
+unfoldable pub profit_level_ticks : Bool → ℤ → ℤ → ℤ → ℤ
+profit_level_ticks is_long entry_price ticks tick_size =
+    entry_price + dir_sign is_long * ticks * tick_size
+
+unfoldable pub loss_level_ticks : Bool → ℤ → ℤ → ℤ → ℤ
+loss_level_ticks is_long entry_price ticks tick_size =
+    entry_price - dir_sign is_long * ticks * tick_size
+
+-- Exit trigger tag: stop vs limit on same exit order.
+pub data ExitLeg : Type 0 where
+  leg_stop : ExitLeg
+  leg_limit : ExitLeg
+
+pub record ExitCandidate : Type 0 where
+  pub leg : ExitLeg
+  pub trig : Trigger
+
+-- Matches broker.rs::next_trigger (L1522-1555): stop is considered BEFORE limit with same sequence.
+unfoldable pub consider_exit : Option ExitCandidate → ExitCandidate → Option ExitCandidate
+consider_exit none cand = some cand
+consider_exit (some cur) cand = cond (trigger_le cur.trig cand.trig) (some cur) (some cand)
+
+unfoldable pub select_exit_stop_then_limit :
+    Option Trigger → Option Trigger → Option ExitCandidate
+select_exit_stop_then_limit stop_opt limit_opt =
+    let s1 : Option ExitCandidate = elim stop_opt [
+      | none ↦ none
+      | some t ↦ some (record { leg = leg_stop; trig = t })
+    ] in
+    elim limit_opt [
+      | none ↦ s1
+      | some t ↦ consider_exit s1 (record { leg = leg_limit; trig = t })
+    ]
+
+-- Matches broker.rs::entry_trigger (L1687-1722): stop-limit activates limit instead of filling immediately.
+pub data EntryAction : Type 0 where
+  ea_none : EntryAction
+  ea_fill_stop : ℤ → EntryAction
+  ea_activate_limit : ℤ → EntryAction
+  ea_fill_limit : ℤ → EntryAction
+
+unfoldable pub entry_trigger_action :
+    Option ℤ → Option ℤ → Bool → ℤ → ℤ → Option ℤ → EntryAction
+entry_trigger_action stop_opt limit_opt is_long from_p to_p prior = elim stop_opt [
+  | some stop_p ↦
+      elim (stop_hit stop_p is_long from_p to_p prior) [
+        | none ↦ ea_none
+        | some hit ↦
+            elim limit_opt [
+              | none ↦ ea_fill_stop hit.0
+              | some _ ↦ ea_activate_limit hit.0
+            ]
+      ]
+  | none ↦
+      elim limit_opt [
+        | none ↦ ea_none
+        | some lim_p ↦
+            elim (reach lim_p (not is_long) from_p to_p) [
+              | none ↦ ea_none
+              | some hit ↦ ea_fill_limit hit.0
+            ]
+      ]
+]
+
+-- ── P7 Theorems ──
+
+-- P7.1 (guards broker.rs::price_path): strictly closer to high visits high first.
+pub path_closer_high_visits_high : (b : OhlcBar)
+    → ltb_z (abs_z (b.bar_open - b.high)) (abs_z (b.bar_open - b.low)) ≡ true
+    → bar_first_extreme b ≡ fe_high_first
+unfolding bar_first_extreme
+path_closer_high_visits_high b h = rw h refl
+
+-- P7.2 (guards broker.rs::price_path): equidistant tie visits low first (|O-H| == |O-L| => O->L->H->C).
+pub path_tie_visits_low : (b : OhlcBar)
+    → abs_z (b.bar_open - b.high) ≡ abs_z (b.bar_open - b.low)
+    → bar_first_extreme b ≡ fe_low_first
+unfolding bar_first_extreme
+path_tie_visits_low b h =
+    let p : ltb_z (abs_z (b.bar_open - b.high)) (abs_z (b.bar_open - b.low)) ≡ false =
+      rw h (omega linear) in
+    rw p refl
+
+-- P7.3 (guards broker.rs::next_trigger L1522-1555): on equal distance & same order sequence, stop wins over limit.
+pub exit_equal_distance_stop_wins : (st lt : Trigger)
+    → st.distance ≡ lt.distance
+    → st.sequence ≡ lt.sequence
+    → select_exit_stop_then_limit (some st) (some lt)
+      ≡ some (record { leg = leg_stop; trig = st })
+unfolding select_exit_stop_then_limit consider_exit trigger_le
+exit_equal_distance_stop_wins st lt hd hs =
+    let p1 : ltb_z st.distance lt.distance ≡ false = rw hd (omega linear) in
+    let p2 : eqb_z st.distance lt.distance ≡ true = rw hd (omega linear) in
+    let p3 : leb_nat st.sequence lt.sequence ≡ true = rw hs grind in
+    rw (p1, p2, p3) refl
+
+-- P7.4 (guards broker.rs::next_trigger L1522-1555): strictly closer limit beats farther stop.
+pub exit_closer_limit_wins : (st lt : Trigger)
+    → ltb_z lt.distance st.distance ≡ true
+    → select_exit_stop_then_limit (some st) (some lt)
+      ≡ some (record { leg = leg_limit; trig = lt })
+unfolding select_exit_stop_then_limit consider_exit trigger_le
+exit_closer_limit_wins st lt h =
+    let p1 : ltb_z st.distance lt.distance ≡ false = omega linear in
+    let p2 : eqb_z st.distance lt.distance ≡ false = omega linear in
+    rw (p1, p2) refl
+
+-- P7.5 (guards broker.rs::next_trigger L1529): same-bar entry suppresses prior close gap check.
+pub same_bar_entry_no_prior : (bar : ℕ) (lc : Option ℤ)
+    → exit_prior_for_bar bar bar lc ≡ none
+unfolding exit_prior_for_bar
+same_bar_entry_no_prior bar lc =
+    let p : ltb_nat bar bar ≡ false = grind in rw p refl
+
+-- P7.6 (guards broker.rs::stop_hit L1680): gap beyond stop on prior close fills at segment start with distance 0.
+pub stop_hit_prior_gap_fills_at_open : (level from_p to_p prev_close : ℤ)
+    → leb_z prev_close level ≡ true
+    → stop_hit level false from_p to_p (some prev_close) ≡ some (from_p, 𝟘)
+unfolding stop_hit reach
+stop_hit_prior_gap_fills_at_open level from_p to_p prev_close h = rw h refl
+
+-- P7.7 (guards broker.rs::entry_trigger L1698-1702): stop-limit triggers Activate, never immediate Fill.
+pub stop_limit_activates_not_fills : (stop_p lim_p from_p to_p : ℤ)
+    → leb_z stop_p from_p ≡ true
+    → entry_trigger_action (some stop_p) (some lim_p) true from_p to_p none
+      ≡ ea_activate_limit from_p
+unfolding entry_trigger_action stop_hit reach
+stop_limit_activates_not_fills stop_p lim_p from_p to_p h = rw h refl
+
+-- P7.8 (guards broker.rs::exit_levels L1731-1740): long profit is above entry, long loss is below entry.
+pub long_exit_levels_ordered : (entry_p ticks tick_size : ℤ)
+    → 𝟘 ≤ ticks * tick_size
+    → (loss_level_ticks true entry_p ticks tick_size ≤ entry_p)
+      × (entry_p ≤ profit_level_ticks true entry_p ticks tick_size)
+unfolding loss_level_ticks profit_level_ticks dir_sign
+long_exit_levels_ordered entry_p ticks tick_size h = (omega (linear, h), omega (linear, h))

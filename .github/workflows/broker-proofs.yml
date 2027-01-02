@@ -1,0 +1,96 @@
+# 撮合形式化证明（AnTT）与模型生成对账用例门禁（#4019）
+#
+# 只在形式化模型、broker.rs 或对账测试改动时触发；不进入产品构建与生产依赖。
+name: Broker formal proofs (AnTT)
+
+on:
+  pull_request:
+    paths:
+      - 'docs/research/pine-cuda-proofs/**'
+      - 'packages/pine-engine/src/broker.rs'
+      - 'packages/pine-engine/tests/vectors_parity.rs'
+      - 'packages/pine-engine/tests/generated_vectors_parity.rs'
+      - 'packages/pine-wasm/upstream/src/pine/strategy/broker.rs'
+      - '.github/workflows/broker-proofs.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'docs/research/pine-cuda-proofs/**'
+      - 'packages/pine-engine/src/broker.rs'
+      - 'packages/pine-engine/tests/vectors_parity.rs'
+      - 'packages/pine-engine/tests/generated_vectors_parity.rs'
+      - 'packages/pine-wasm/upstream/src/pine/strategy/broker.rs'
+      - '.github/workflows/broker-proofs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: broker-proofs-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  antt-and-parity:
+    name: AnTT check + generated broker vectors
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RATTLE_REV: '3237c1496'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verify generated vectors match generator
+        shell: bash
+        run: |
+          python3 docs/research/pine-cuda-proofs/tools/generate_vectors.py
+          git diff --exit-code             docs/research/pine-cuda-proofs/src/GeneratedVectors.antt             docs/research/pine-cuda-proofs/vectors_generated.json
+
+      - name: Cache AnTT binary and stdlib
+        id: rattle-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/rattle-antt
+          key: rattle-antt-3237c1496-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Build AnTT from pinned anthropics/rattle on cache miss
+        if: steps.rattle-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install nightly-2026-08-15 --profile minimal
+          git clone --filter=blob:none https://github.com/anthropics/rattle.git "$RUNNER_TEMP/rattle"
+          git -C "$RUNNER_TEMP/rattle" checkout "$RATTLE_REV"
+          (cd "$RUNNER_TEMP/rattle/antt" && cargo +nightly-2026-08-15 build --release -p antt)
+          mkdir -p ~/.cache/rattle-antt/bin ~/.cache/rattle-antt/rattle/antt
+          cp "$RUNNER_TEMP/rattle/antt/target/release/antt" ~/.cache/rattle-antt/bin/antt
+          cp -R "$RUNNER_TEMP/rattle/antt/lib" ~/.cache/rattle-antt/rattle/antt/lib
+
+      - name: Run antt check and verify report
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd docs/research/pine-cuda-proofs
+          ln -sfn ~/.cache/rattle-antt/rattle .rattle
+          ~/.cache/rattle-antt/bin/antt check --no-cache src
+          ~/.cache/rattle-antt/bin/antt report --no-cache src > "$RUNNER_TEMP/antt-report.json"
+          python3 - "$RUNNER_TEMP/antt-report.json" <<'PY'
+          import json, sys
+          rep = json.load(open(sys.argv[1]))
+          sums = rep["sums"]
+          assert rep["verdict"] == "accepted", rep["verdict"]
+          assert sums["not_admitted"] == 0, sums
+          assert sums["modules_with_errors"] == 0, sums
+          print(f"AnTT accepted: {sums['modules']} modules, {sums['admitted']} declarations admitted, 0 errors")
+          PY
+
+      - name: Run Rust broker vector parity tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install stable --profile minimal
+          cargo +stable test --manifest-path packages/pine-engine/Cargo.toml             --test vectors_parity --test generated_vectors_parity
