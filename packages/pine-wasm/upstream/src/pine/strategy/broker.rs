@@ -1,7 +1,7 @@
 //! Backtest broker for `strategy()` scripts, ported from `PineBrokerEmulator*.swift`. A plain
 //! value type the runtime keeps inside its per-bar state.
 
-use super::{OpenTrade, RejectedEntry, Ruin, StrategyReport, StrategySettings, Trade};
+use super::{CloseEntriesRule, OpenTrade, RejectedEntry, Ruin, StrategyReport, StrategySettings, Trade};
 use crate::model::Kline;
 use crate::pine::PriceTick;
 pub mod targets;
@@ -1060,18 +1060,36 @@ impl Broker {
             .filter(|trade| trade.entry_id == order.id)
             .collect();
         let total: f64 = matching.iter().map(|trade| trade.quantity).sum();
+        if total <= EPSILON {
+            return;
+        }
         let quantity = order
             .quantity
             .or_else(|| order.quantity_percent.map(|p| total * p / 100.0));
         let is_long = matching.first().is_none_or(|trade| trade.is_long);
-        let closed = self.close(
-            &|trade| trade.entry_id == order.id,
-            quantity,
-            self.slipped(price, !is_long, context.mintick),
-            &format!("Close entry(s) order {}", order.id),
-            &order.comment,
-            context,
-        );
+        let exit_id = format!("Close entry(s) order {}", order.id);
+        let fill_price = self.slipped(price, !is_long, context.mintick);
+        let closed = match self.settings.close_entries_rule {
+            CloseEntriesRule::Any => self.close(
+                &|trade| trade.entry_id == order.id,
+                quantity,
+                fill_price,
+                &exit_id,
+                &order.comment,
+                context,
+            ),
+            CloseEntriesRule::Fifo => {
+                let fifo_qty = quantity.map_or(total, |q| q.min(total));
+                self.close(
+                    &|_| true,
+                    Some(fifo_qty),
+                    fill_price,
+                    &exit_id,
+                    &order.comment,
+                    context,
+                )
+            }
+        };
         if closed {
             self.note_fill();
         }
@@ -1319,20 +1337,35 @@ impl Broker {
             order.comment_profit.as_ref()
         };
         let comment = specific.unwrap_or(&order.comment);
+        let closing_qty = requested.min(trade.quantity);
         let partial = requested < trade.quantity;
-        let closed = self.close(
-            &|t| t.entry_key == entry,
-            Some(requested.min(trade.quantity)),
-            price,
-            &order.id,
-            comment,
-            context,
-        );
+        let fifo = self.settings.close_entries_rule == CloseEntriesRule::Fifo;
+        let closed = if fifo {
+            self.close(
+                &|_| true,
+                Some(closing_qty),
+                price,
+                &order.id,
+                comment,
+                context,
+            )
+        } else {
+            self.close(
+                &|t| t.entry_key == entry,
+                Some(closing_qty),
+                price,
+                &order.id,
+                comment,
+                context,
+            )
+        };
         if closed {
             self.note_fill();
         }
         if self.ruin.is_none() {
-            if partial && let Some(binding) = order.bindings.iter_mut().find(|b| b.entry == entry) {
+            if (partial || fifo)
+                && let Some(binding) = order.bindings.iter_mut().find(|b| b.entry == entry)
+            {
                 binding.reduced = true;
             }
             // 部分成交与挂单都可能继续受保护。撮合优先级由 sequence 决定。

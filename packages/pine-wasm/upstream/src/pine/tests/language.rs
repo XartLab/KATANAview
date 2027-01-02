@@ -299,10 +299,7 @@ fn strategy_settings_the_broker_ignores_are_warned_about() {
         assert!(program.is_valid(), "{:?}", program.diagnostics);
         program.diagnostics
     };
-    for (arguments, name) in [
-        (", calc_on_order_fills = true", "calc_on_order_fills"),
-        (", close_entries_rule = \"ANY\"", "close_entries_rule"),
-    ] {
+    for (arguments, name) in [(", calc_on_order_fills = true", "calc_on_order_fills")] {
         let found = diagnostics(arguments);
         assert_eq!(found.len(), 1, "{found:?}");
         assert_eq!(found[0].code, "PINE7001");
@@ -2873,4 +2870,84 @@ fn tr_handle_na_unbiased_dispersion_rising_and_nan_parity() {
     assert_eq!(value(&full, "bad_is_na"), RuntimeValue::Bool(true));
     assert_eq!(value(&full, "bad_nz"), RuntimeValue::Float(42.0));
     assert_eq!(value(&full, "bad_neq"), RuntimeValue::Bool(false));
+}
+
+#[test]
+fn close_entries_rule_any_closes_targeted_entry_while_default_fifo_closes_oldest() {
+    let candles: Vec<Kline> = [
+        (100.0, 102.0, 99.0, 100.0),
+        (100.0, 103.0, 99.0, 102.0),
+        (110.0, 112.0, 109.0, 111.0),
+        (120.0, 122.0, 119.0, 121.0),
+    ]
+    .iter()
+    .enumerate()
+    .map(|(i, &(o, h, l, c))| Kline {
+        open_time: 1_704_067_200_000 + i as i64 * 86_400_000,
+        close_time: 1_704_067_200_000 + (i as i64 + 1) * 86_400_000,
+        open: o,
+        high: h,
+        low: l,
+        close: c,
+        volume: 1000.0,
+    })
+    .collect();
+
+    // close_entries_rule = "ANY" closes E2 (entry_price 110 -> exit_price 120, profit +10)
+    let src_any = r#"//@version=6
+strategy("any", initial_capital=10000, pyramiding=2, close_entries_rule="ANY")
+if bar_index == 0
+    strategy.entry("E1", strategy.long, qty=1)
+if bar_index == 1
+    strategy.entry("E2", strategy.long, qty=1)
+if bar_index == 2
+    strategy.close("E2")
+"#;
+    let prog_any = compiler::compile(src_any, Limits::default(), &NoLibraries);
+    assert!(prog_any.diagnostics.is_empty(), "diagnostics: {:?}", prog_any.diagnostics);
+    let mut sess_any = Session::new(
+        prog_any,
+        HashMap::new(),
+        Limits::default(),
+        None,
+        SymbolInfo::default(),
+        None,
+        None,
+    );
+    sess_any.evaluate(&candles).expect("evaluate ANY");
+    let rep_any = sess_any.working.broker.report();
+    assert_eq!(rep_any.trades.len(), 1);
+    assert_eq!(rep_any.trades[0].entry_id, "E2");
+    assert!((rep_any.trades[0].profit - 10.0).abs() < 1e-9);
+    assert_eq!(rep_any.open_trades.len(), 1);
+    assert_eq!(rep_any.open_trades[0].entry_id, "E1");
+
+    // Default ("FIFO") closes oldest open trade E1 (entry_price 100 -> exit_price 120, profit +20)
+    let src_fifo = r#"//@version=6
+strategy("fifo", initial_capital=10000, pyramiding=2)
+if bar_index == 0
+    strategy.entry("E1", strategy.long, qty=1)
+if bar_index == 1
+    strategy.entry("E2", strategy.long, qty=1)
+if bar_index == 2
+    strategy.close("E2")
+"#;
+    let prog_fifo = compiler::compile(src_fifo, Limits::default(), &NoLibraries);
+    assert!(prog_fifo.diagnostics.is_empty(), "diagnostics: {:?}", prog_fifo.diagnostics);
+    let mut sess_fifo = Session::new(
+        prog_fifo,
+        HashMap::new(),
+        Limits::default(),
+        None,
+        SymbolInfo::default(),
+        None,
+        None,
+    );
+    sess_fifo.evaluate(&candles).expect("evaluate FIFO");
+    let rep_fifo = sess_fifo.working.broker.report();
+    assert_eq!(rep_fifo.trades.len(), 1);
+    assert_eq!(rep_fifo.trades[0].entry_id, "E1");
+    assert!((rep_fifo.trades[0].profit - 20.0).abs() < 1e-9);
+    assert_eq!(rep_fifo.open_trades.len(), 1);
+    assert_eq!(rep_fifo.open_trades[0].entry_id, "E2");
 }
