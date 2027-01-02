@@ -281,6 +281,40 @@ describe('模拟数据源', () => {
     await expect(pending).rejects.toThrow()
   })
 
+  it('长范围逐笔分段让出事件循环，结果与直算一致；盘口历史不会把后面的短逐笔请求挡住', async () => {
+    const feed = createSimFeed(manualClock(START).clock)
+    const start = START - 15 * 60_000
+    const trades = await feed.getTrades!({ symbol: SIM1, start, end: START, limit: 50_000, signal: signal() })
+    expect(trades).toEqual(simTrades(SIM_INSTRUMENT(SIM1), { start, end: START, limit: 50_000, now: START }))
+
+    const abort = new AbortController()
+    const canceled = feed.getTrades!({ symbol: SIM1, start, end: START, limit: 50_000, signal: abort.signal })
+    abort.abort()
+    await expect(canceled).rejects.toThrow()
+
+    // 长盘口历史挂起后，紧随其后的短逐笔查询应先完成，不被整段盘口历史挡在后面。
+    const order: string[] = []
+    const stopSlow = new AbortController()
+    const slow = feed.getDepthHistory!({
+      symbol: SIM1,
+      start,
+      end: START,
+      step: 1000,
+      group: 10,
+      depth: 128,
+      signal: stopSlow.signal,
+    }).then(
+      () => order.push('depth'),
+      () => order.push('depth-aborted'),
+    )
+    const fast = feed.getTrades!({ symbol: SIM1, limit: 500, signal: signal() }).then(() => {
+      order.push('tape')
+      stopSlow.abort()
+    })
+    await Promise.all([slow, fast])
+    expect(order).toEqual(['tape', 'depth-aborted'])
+  })
+
   it('按价位汇总：就是把这段时间的逐笔按桶加起来；价格升序，量 = 主动买 + 主动卖；再查一次结果一样', async () => {
     const feed = createSimFeed(manualClock(START).clock)
     const instrument = SIM_INSTRUMENT(SIM1)
