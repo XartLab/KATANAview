@@ -6,6 +6,7 @@ import {
   DialogDescription,
   DialogTitle,
   DropdownMenu,
+  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@katana-ui/react'
@@ -18,7 +19,6 @@ import type { AgentPref } from '../../connections/agent/agents'
 import type { ConnectionsPage, ShellDialog } from '../../panels/kit/types'
 import type { ConsoleController } from '../../workspace/store'
 import { isTradingProvider, formToOpen } from '../../connections/connect/connection'
-import { DialogMenuContent } from '../../ui/DialogMenuContent'
 import { iconButtonClass } from '../../ui/IconButton'
 import { AgentsPane } from '../agents/AgentsPane'
 import { announceConnected } from './connected-notice'
@@ -195,7 +195,7 @@ function ConnectionsBody({
             <DropdownMenuTrigger className={iconButtonClass()} aria-label={t`更多`} title={t`更多`}>
               <MoreHorizontal />
             </DropdownMenuTrigger>
-            <DialogMenuContent align="end">
+            <DropdownMenuContent align="end">
               <DropdownMenuItem
                 onSelect={() => {
                   setLeftList(true)
@@ -204,7 +204,7 @@ function ConnectionsBody({
               >
                 {i18n._(TITLES.agent)}
               </DropdownMenuItem>
-            </DialogMenuContent>
+            </DropdownMenuContent>
           </DropdownMenu>
         )}
         <DialogClose className={iconButtonClass()} aria-label={t`关闭连接`}>

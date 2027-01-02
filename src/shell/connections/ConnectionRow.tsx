@@ -2,6 +2,7 @@
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
+  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -22,7 +23,6 @@ import {
 import { channelName } from '../../connections/connect/connection-list'
 import { missingComponent, rowProblems } from '../../connections/connect/connection-next'
 import { CHANNELS, type ConnectionChannels } from '../../connections/connect/connection-state'
-import { DialogMenuContent } from '../../ui/DialogMenuContent'
 import { Button } from '../../ui/Button'
 import { iconButtonClass } from '../../ui/IconButton'
 import { ProviderMark } from './ProviderMark'
@@ -186,7 +186,7 @@ export function ConnectionRow({
           <DropdownMenuTrigger className={iconButtonClass()} aria-label={t`${name} 的更多操作`} title={t`更多`}>
             <MoreHorizontal />
           </DropdownMenuTrigger>
-          <DialogMenuContent align="end">
+          <DropdownMenuContent align="end">
             {!toggles && !local && <DropdownMenuItem onSelect={onToggle}>{toggleText}</DropdownMenuItem>}
             <DropdownMenuItem onSelect={() => setShowSummary(!showSummary)}>
               {showSummary ? t`收起详情` : t`详情`}
@@ -219,7 +219,7 @@ export function ConnectionRow({
                 </DropdownMenuItem>
               </>
             )}
-          </DialogMenuContent>
+          </DropdownMenuContent>
         </DropdownMenu>
       </div>
       {confirming && (
