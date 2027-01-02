@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { DropdownMenu, DropdownMenuTrigger } from '@katana-ui/react'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { ChartCandlestick, ChartSpline, ChevronDown, X } from 'lucide-react'
 import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { DialogMenuContent } from '../../../ui/DialogMenuContent'
 import { IconButton } from '../../../ui/IconButton'
 import { MenuEntries } from '../toolbar/MenuEntries'
 import { SettingsContent } from './SettingsContent'
@@ -85,9 +84,9 @@ export function SettingsDock({
                 <ObjectName object={object} />
                 <ChevronDown />
               </DropdownMenuTrigger>
-              <DialogMenuContent side="bottom" align="start" sideOffset={2} aria-label={t`设置对象`}>
+              <DropdownMenuContent side="bottom" align="start" sideOffset={2} aria-label={t`设置对象`}>
                 <MenuEntries entries={objectEntries(objects, object.id, choose)} />
-              </DialogMenuContent>
+              </DropdownMenuContent>
             </DropdownMenu>
           ) : (
             <span className="kc-dock-object">
