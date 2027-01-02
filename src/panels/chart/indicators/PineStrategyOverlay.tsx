@@ -140,7 +140,7 @@ export function PineStrategyOverlay({
                 },
               }
             : {}),
-          pineScript: { ...reply.script, schema: reply.schema },
+          pineScript: { ...reply.script, schema: reply.schema, rawSource: item.source },
           title,
           initialCapital: strategy.initial_capital,
           signals,

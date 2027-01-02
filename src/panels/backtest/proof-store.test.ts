@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import * as pineOptimize from '../../analysis/pine/optimize'
+import * as pineStudy from '../../analysis/pine/study'
 import { research, type BacktestRequest, type BacktestResult } from '../../connections/sources/research'
 import * as sources from '../../connections/sources/sources'
 import * as funding from '../kit/order/funding-history'
@@ -131,5 +133,75 @@ describe('换一段再验', () => {
     updateOptimize('p', {})
     await Promise.race([running, new Promise((done) => setTimeout(done, 50))])
     expect(optimizeEntry('p').proof).toBeNull()
+  })
+})
+
+describe('Pine 策略换一段再验', () => {
+  it('两段按同一组 Pine 参数和已注入成本的源码运行并对比净值', async () => {
+    const schema = [
+      {
+        id: 'in_0',
+        kind: 'int' as const,
+        control: 'standard' as const,
+        default: 9,
+        title: 'Fast length',
+        tooltip: null,
+        group: null,
+        min: 1,
+        max: 500,
+        step: 1,
+        options: null,
+        option_titles: null,
+      },
+    ]
+    const pineRun = {
+      key: 'pine-proof',
+      origin: 'pine' as const,
+      chartId: 'c',
+      layerId: 'lp',
+      symbol: 'X-PERP.OKX',
+      initialCapital: 1000,
+      calendar: 'always' as const,
+      span: { slot: 'X-PERP.OKX|M1', from: 0, to: 0, days: null, capped: false, chart: false },
+      basis: { adjust: 'none', source: 'service:okx' },
+      times: bars.map((bar) => bar.time),
+      pineMarket: { bars, tickSize: 0.01 },
+      pineScript: {
+        source: '//@version=6\nstrategy("P", commission_value = 0.05)',
+        rawSource: '//@version=6\nstrategy("P")',
+        inputs: {},
+        tick: 0.01,
+        intervalMs: MINUTE,
+        schema,
+      },
+    } as unknown as StrategyRun
+    vi.spyOn(pineOptimize, 'optimizePine').mockResolvedValue({ ok: true })
+    const rerunSpy = vi.spyOn(pineStudy, 'rerunPineStrategy').mockImplementation(async (_script, onBars) => ({
+      ok: true,
+      strategy: {
+        initial_capital: 1000,
+        trades: [],
+        closed: 0,
+        equity: onBars.map((_, index) =>
+          index === onBars.length - 1 ? (onBars[0]!.time === 100 * MINUTE ? 1120 : 940) : 1000,
+        ),
+        open_profit: 0,
+        margin: { long: 100, short: 100, declared: false },
+        ruin: null,
+        rejected: [],
+      },
+    }))
+    updateOptimize('pine-proof', { proof: null })
+    await startOptimize('pine-proof', pineRun, [{ index: 0, key: 'in_0', values: [5] }], [[5]], 2)
+    await verify('pine-proof', 0, earlier, () => null)
+    expect(rerunSpy).toHaveBeenCalledTimes(2)
+    expect(rerunSpy.mock.calls.map(([script]) => script.inputs)).toEqual([{ in_0: 5 }, { in_0: 5 }])
+    expect(rerunSpy.mock.calls.map(([, onBars]) => onBars[0]!.time)).toEqual([100 * MINUTE, 90 * MINUTE])
+    expect(optimizeEntry('pine-proof').proof?.status).toMatchObject({
+      kind: 'done',
+      funding: 'same',
+      before: { figures: { returnRate: 0.12 } },
+      after: { figures: { profit: -60, from: 90 * MINUTE, to: 99 * MINUTE } },
+    })
   })
 })

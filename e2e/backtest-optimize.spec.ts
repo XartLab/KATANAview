@@ -261,3 +261,94 @@ test('backtest-optimize-cancel', async ({ page }) => {
   await expect(progress).toContainText('优化完成', { timeout: 20_000 })
   await expect(progress).toContainText('20 / 20')
 })
+
+const PINE_MA_HEADER = [
+  'strategy("均线交叉 Pine"',
+  'overlay = true',
+  'initial_capital = 10000',
+  'default_qty_type = strategy.fixed',
+  'default_qty_value = 1',
+  'commission_type = strategy.commission.percent',
+  'commission_value = 0)',
+].join(', ')
+
+const PINE_MA_CROSS = `//@version=6
+${PINE_MA_HEADER}
+fast = input.int(9, "Fast length", minval = 1, maxval = 500)
+slow = input.int(21, "Slow length", minval = 1, maxval = 500)
+f = ta.sma(close, fast)
+s = ta.sma(close, slow)
+if ta.crossover(f, s)
+    strategy.entry("L", strategy.long)
+if ta.crossunder(f, s)
+    strategy.close("L")`
+
+test('backtest-optimize-pine', async ({ page }) => {
+  test.setTimeout(150_000)
+  await page.setViewportSize({ width: 1280, height: 1500 })
+  await openPanel(page, {
+    kind: 'chart',
+    symbol: SIM1,
+    width: 1240,
+    height: 700,
+    settings: { timeframe: 'M1', ...backtestSpan(SIM1, 'M1', FIXED_TIME - 500 * 60_000, FIXED_TIME - 60_000) },
+    layers: [{ id: 'l1', ref: 'pine', hidden: false, script: PINE_MA_CROSS, params: {} }],
+    peer: { kind: 'backtest', symbol: null },
+  })
+  const report = page.locator('#pane2')
+  await report.getByRole('button', { name: '概览', exact: true }).click({ timeout: 60_000 })
+  await expect(finalEquity(report)).toBeVisible({ timeout: 60_000 })
+  await showOptimizer(report)
+
+  const ranges = report.getByRole('group', { name: '参数范围' })
+  await setNumber(ranges, '快线长度 从', '1')
+  await setNumber(ranges, '快线长度 到', '3')
+  await setNumber(ranges, '快线长度 步长', '1')
+  await setNumber(ranges, '慢线长度 从', '4')
+  await setNumber(ranges, '慢线长度 到', '8')
+  await setNumber(ranges, '慢线长度 步长', '2')
+  await expect(report.getByTestId('optimize-count')).toContainText(/9 组 · 约 \d+ 秒/, { timeout: 60_000 })
+
+  await report.getByRole('button', { name: '开始优化' }).click()
+  await expect(report.getByRole('group', { name: '参数优化进度' })).toContainText('优化完成', { timeout: 60_000 })
+  await expect(report.getByRole('group', { name: '参数优化进度' })).toContainText('9 / 9')
+  await expect(report.getByTestId('optimize-tried')).toContainText('试了 9 组')
+  await expect(report.getByTestId('optimize-around')).toContainText(/邻近 [3-8] 组，\d 赚钱/)
+  const table = report.getByRole('grid', { name: '优化结果' })
+  await expect(table.locator('[data-row]')).toHaveCount(9)
+
+  // 样本外不给排序
+  await table.getByRole('button', { name: '样本外收益' }).click()
+  await expect(report.getByText('样本外只核对，不排序')).toBeVisible()
+
+  // 热力图：点一格换一组，再切回最好的一组
+  const cells = report.locator('[data-slot="param-surface-cell"]')
+  await expect(cells).toHaveCount(9)
+  await cells.and(report.locator(':not([data-best])')).first().click()
+  await expect(report.getByRole('region', { name: '选中的一组' })).toBeVisible()
+  await report.getByRole('button', { name: '看最好的一组' }).click()
+  await expect(report.getByRole('region', { name: '最好的一组' })).toBeVisible()
+
+  // 改手续费：标旧结果，重跑累计 18 组且最好那组数字变化
+  const topRow = report.getByRole('region', { name: '最好的一组' }).getByRole('row').nth(1)
+  const cheap = await topRow.innerText()
+  await setNumber(report, '手续费，每笔成交额的百分比', '0.1')
+  await expect(report.getByText('手续费每笔成交 0.1%')).toBeVisible()
+  await expect(report.getByText('设置已改，下面是旧结果')).toBeVisible()
+  await report.getByRole('button', { name: '开始优化' }).click()
+  await expect(report.getByTestId('optimize-tried')).toContainText('累计 18 组', { timeout: 60_000 })
+  await expect(report.getByText('设置已改，下面是旧结果')).toBeHidden()
+  await expect(topRow).not.toHaveText(cheap, { useInnerText: true })
+
+  // 点一行看完整报告，再用回图上，期末权益一字不差
+  await table.locator('[data-row]').nth(3).click()
+  const chosen = report.getByRole('group', { name: '这一组参数' })
+  await expect(chosen).toContainText(/快线长度 [123] · 慢线长度 [468]/)
+  await expect(finalEquity(report)).toBeVisible({ timeout: 30_000 })
+  const expected = await finalEquity(report).innerText()
+  await chosen.getByRole('button', { name: '用这组参数' }).click()
+  await expect(chosen.getByRole('button', { name: '图上正用着这组' })).toBeVisible({ timeout: 30_000 })
+  await chosen.getByRole('button', { name: '返回优化结果' }).click()
+  await report.getByRole('button', { name: '概览', exact: true }).click()
+  await expect(finalEquity(report)).toHaveText(expected, { useInnerText: true, timeout: 30_000 })
+})

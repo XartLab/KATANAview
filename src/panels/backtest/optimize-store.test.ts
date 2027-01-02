@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import * as pineOptimize from '../../analysis/pine/optimize'
 import { research, type BacktestRequest } from '../../connections/sources/research'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import {
@@ -175,7 +176,7 @@ describe('参数优化的运行状态', () => {
     ])
     const job = read('h').job!
     expect(job).toMatchObject({ state: 'done', dropped: { from: 'split' }, rows: [{ index: 0 }] })
-    expect(job.request.funding).toEqual([[0, 0.01]])
+    expect(job.request?.funding).toEqual([[0, 0.01]])
     expect(wholeRequest(job)).not.toHaveProperty('funding')
     expect(drift(job, own, { inputs: [], riskFree: 2 }).settings).toBe(false)
   })
@@ -261,5 +262,109 @@ describe('参数优化的运行状态', () => {
       2,
     )
     expect(read('d').job).toMatchObject({ state: { error: 'stream ended early' }, rows: [{ index: 0 }] })
+  })
+})
+
+describe('Pine 参数优化的运行状态', () => {
+  const schema = [
+    {
+      id: 'in_0',
+      kind: 'int' as const,
+      control: 'standard' as const,
+      default: 9,
+      title: 'Fast length',
+      tooltip: null,
+      group: null,
+      min: 1,
+      max: 500,
+      step: 1,
+      options: null,
+      option_titles: null,
+    },
+    {
+      id: 'in_1',
+      kind: 'int' as const,
+      control: 'standard' as const,
+      default: 21,
+      title: 'Slow length',
+      tooltip: null,
+      group: null,
+      min: 1,
+      max: 500,
+      step: 1,
+      options: null,
+      option_titles: null,
+    },
+  ]
+  const rawSource = '//@version=6\nstrategy("Demo")\n'
+  const pineRun = {
+    key: 'c:p',
+    origin: 'pine' as const,
+    chartId: 'c',
+    layerId: 'p',
+    symbol: 'BTCUSDT.BINANCE',
+    calendar: 'always' as const,
+    cadence: 'daily' as const,
+    times: bars.map((bar) => bar.time),
+    pineMarket: { bars, tickSize: 0.01 },
+    pineScript: { source: rawSource, rawSource, inputs: {}, tick: 0.01, intervalMs: DAY, schema },
+  } as unknown as StrategyRun
+
+  it('Pine 策略走 optimizePine 批量计算，记录基线、试过组数与行情快照，成本改写触发设置漂移', async () => {
+    const spy = vi.spyOn(pineOptimize, 'optimizePine').mockImplementation(async (_req, combos, _stats, on) => {
+      on.start?.({ total: combos.length, threads: 2, limit: 4 })
+      combos.forEach((_, index) => on.row(row(index)))
+      return { ok: true }
+    })
+    await startOptimize(
+      'pine-a',
+      pineRun,
+      [{ index: 0, key: 'in_0', values: [5, 6] }],
+      [
+        [5, 21],
+        [6, 21],
+      ],
+      2,
+    )
+    expect(spy).toHaveBeenCalledTimes(1)
+    expect(spy.mock.calls[0]![1]).toEqual([{ in_0: 5 }, { in_0: 6 }, {}])
+    const job = read('pine-a').job!
+    expect(job).toMatchObject({ total: 2, baseline: 2, state: 'done', split: 7, threads: 2 })
+    expect(read('pine-a').tried.count).toBe(2)
+
+    const now = { inputs: [{ index: 0 }, { index: 1 }], riskFree: 2 }
+    expect(drift(job, pineRun, now)).toEqual({ settings: false, bars: false })
+    // 改了手续费注入后的源码：settings 漂移，但 rawSource 不变，所以 triedKey 不重置
+    const charged = {
+      ...pineRun,
+      pineScript: { ...pineRun.pineScript!, source: '//@version=6\nstrategy("Demo", commission_value = 0.1)\n' },
+    }
+    expect(drift(job, charged, now)).toEqual({ settings: true, bars: false })
+    // 行情增加一根：bars 漂移
+    const grown = { ...pineRun, pineMarket: { bars: [...bars, { ...bars[0]!, time: 10 * DAY }], tickSize: 0.01 } }
+    expect(drift(job, grown, now)).toEqual({ settings: false, bars: true })
+  })
+
+  it('Pine 优化支持中途取消并保留已完成的组', async () => {
+    let stopped = false
+    vi.spyOn(pineOptimize, 'optimizePine').mockImplementation(async (_req, _combos, _stats, on, signal) => {
+      on.row(row(0))
+      await new Promise<void>((resolve) => signal!.addEventListener('abort', () => ((stopped = true), resolve())))
+      return { ok: false, message: 'aborted' }
+    })
+    const pending = startOptimize(
+      'pine-cancel',
+      pineRun,
+      [{ index: 0, key: 'in_0', values: [5, 9] }],
+      [
+        [5, 21],
+        [9, 21],
+      ],
+      2,
+    )
+    cancelOptimize('pine-cancel')
+    await pending
+    expect(stopped).toBe(true)
+    expect(read('pine-cancel').job).toMatchObject({ state: 'cancelled', rows: [{ index: 0 }] })
   })
 })

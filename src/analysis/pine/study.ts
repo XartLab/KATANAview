@@ -413,3 +413,22 @@ export async function rerunPine(script: PineScriptRun, bars: readonly Bar[]): Pr
   const outcome = await runPine({ ...script, bars: packBars(bars), ticker: '', logs: false })
   return outcome.ok && outcome.result.ok ? (outcome.result.strategy ?? null) : null
 }
+
+/** 同一段或另一段行情按指定参数重跑策略（参数优化看完整报告、换一段再验）；成本已换进源码，支持 request.security。 */
+export async function rerunPineStrategy(
+  script: PineScriptRun,
+  bars: readonly Bar[],
+  market?: PineMarket,
+): Promise<{ ok: true; strategy: PineStrategy } | { ok: false; error: string }> {
+  const settings = { ...script, intervalMs: barInterval(bars), tick: guessTick(bars, script.tick), ticker: '' }
+  const { outcome } = await runWithSeries(
+    (series) => runPine({ ...settings, bars: packBars(bars), inputs: script.inputs, series, logs: false }),
+    market,
+    { ...span(bars), complete: true },
+  )
+  if (!outcome.ok) return outcome
+  if (!outcome.result.ok) return { ok: false, error: resultError(outcome.result) }
+  return outcome.result.strategy
+    ? { ok: true, strategy: outcome.result.strategy }
+    : { ok: false, error: t`脚本没有交回回测结果` }
+}

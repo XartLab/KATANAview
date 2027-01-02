@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Bar } from '@katanaview/chart'
 import { splitBar } from '@katanaview/market/backtest-stats'
 import type { Instrument } from '@katanaview/market/instruments'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
+import { toBacktest } from '../../analysis/pine/strategy'
+import { rerunPineStrategy } from '../../analysis/pine/study'
 import { parseScript } from '../../analysis/script/definition'
-import { research, type BacktestRequest } from '../../connections/sources/research'
+import { research } from '../../connections/sources/research'
 import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
@@ -23,6 +26,9 @@ import {
   MAX_COMBOS,
   numericInputs,
   OBJECTIVES,
+  pineComboInputs,
+  pineCurrentInputs,
+  pineNumericInputs,
   rangeCount,
   rangeProblem,
   rangeValues,
@@ -34,7 +40,10 @@ import {
   cancelOptimize,
   drift,
   followCharts,
+  jobSource,
   probe,
+  runBars,
+  runSource,
   startOptimize,
   triedKey,
   updateOptimize,
@@ -47,8 +56,8 @@ import { ProofButton, ProofView } from './ProofView'
 import type { SaveCosts } from './use-cost-lever'
 import { useDuration, useInputName, useObjectiveNames } from './use-optimize-labels'
 
-// 参数优化（#1105，决策记录 0065）：选范围、批量回测、比较、看某一组的完整报告、用回图上。
-// 行情、成交设置跟图上那份报告是同一份请求，只换参数。
+// 参数优化（#1105，决策记录 0065；#3987 支持 Pine）：选范围、批量回测、比较、看某一组的完整报告、用回图上。
+// 行情、成交设置跟图上那份报告一致，只换参数。
 
 const NO_INPUTS: NumericInput[] = []
 
@@ -81,23 +90,39 @@ export function OptimizeView({
   useEffect(() => followCharts(store), [store])
   const entry = useOptimize(run.key)
   const layer = chart.config.layers.find((item) => item.id === run.layerId)
-  const script = layer?.script
+  const isPine = run.origin === 'pine'
+  const script = !isPine ? layer?.script : undefined
   const parsed = script ? parseScript(script) : null
-  const inputs = parsed?.ok ? numericInputs(parsed.definition.inputs) : NO_INPUTS
+  const inputs = isPine
+    ? run.pineScript
+      ? pineNumericInputs(run.pineScript.schema)
+      : NO_INPUTS
+    : parsed?.ok
+      ? numericInputs(parsed.definition.inputs)
+      : NO_INPUTS
   const [preview, setPreview] = useState<{ index: number; run: StrategyRun } | null>(null)
   const loading = useRef<AbortController | null>(null)
   useEffect(() => () => loading.current?.abort(), [])
 
-  const request = run.request
+  const bars = runBars(run)
+  const current = isPine
+    ? run.pineScript
+      ? pineCurrentInputs(run.pineScript.schema, run.pineScript.inputs)
+      : null
+    : (run.request?.inputs ?? null)
+  const hasRun = isPine ? Boolean(run.pineScript && run.pineMarket) : Boolean(run.request)
   // 换了脚本或品种，旧结果跟现在的图无关。
+  const sourceKey = runSource(run)
   const job =
-    entry.job && entry.job.request.source === request?.source && entry.job.run.symbol === run.symbol ? entry.job : null
+    entry.job && sourceKey !== undefined && jobSource(entry.job) === sourceKey && entry.job.run.symbol === run.symbol
+      ? entry.job
+      : null
   const running = job?.state === 'running'
   // 图上改了还没算完：手里的请求是旧的，不拿它开跑，也不跟它比哪组正用着。
   const state = reportState(run, chart)
 
-  const probeKey = JSON.stringify([triedKey(run), request?.inputs])
-  const ready = run.status.kind === 'done' && state === 'current' && inputs.length > 0
+  const probeKey = JSON.stringify([triedKey(run), current])
+  const ready = hasRun && run.status.kind === 'done' && state === 'current' && inputs.length > 0
   const measure = useEffectEvent((signal: AbortSignal) => {
     if (entry.probe?.key !== probeKey) void probe(run.key, run, probeKey, signal)
   })
@@ -108,17 +133,10 @@ export function OptimizeView({
     return () => abort.abort()
   }, [ready, running, probeKey])
 
-  if (!request)
-    return (
-      <p className="kc-backtest-note">
-        {run.origin === 'pine'
-          ? t`Pine 策略还不能优化参数：批量回测只跑脚本策略。`
-          : t`这份策略还没跑过，跑完一次才能优化参数。`}
-      </p>
-    )
+  if (!hasRun || !current)
+    return <p className="kc-backtest-note">{t`这份策略还没跑过，跑完一次才能优化参数。`}</p>
   if (inputs.length === 0) return <p className="kc-backtest-note">{t`没有可调数字参数，加在脚本 inputs 里。`}</p>
 
-  const current = request.inputs
   const spent = costText(run)
   const comboText = (combo: readonly number[]) =>
     inputs.map((input) => `${nameOf(input.title)} ${combo[input.index]}`).join(' · ')
@@ -128,6 +146,38 @@ export function OptimizeView({
     loading.current?.abort()
     const abort = new AbortController()
     loading.current = abort
+    if (job.pine) {
+      const chosenScript = {
+        ...job.pine.script,
+        inputs: pineComboInputs(job.pine.script.schema, job.pine.script.inputs, job.combos[at]!),
+      }
+      const shell: StrategyRun = {
+        ...job.run,
+        key: `${run.key}#${at}`,
+        pineScript: chosenScript,
+        pineMarket: { bars: job.pine.bars, tickSize: chosenScript.tick },
+        status: { kind: 'running' },
+      }
+      updateOptimize(run.key, { picked: at })
+      setPreview({ index: at, run: shell })
+      const reply = await rerunPineStrategy(chosenScript, job.pine.bars, job.pine.market)
+      if (abort.signal.aborted) return
+      if (reply.ok) {
+        const { result, signals } = toBacktest(reply.strategy)
+        setPreview({
+          index: at,
+          run: {
+            ...shell,
+            signals,
+            initialCapital: reply.strategy.initial_capital,
+            status: { kind: 'done', result },
+          },
+        })
+      } else {
+        setPreview({ index: at, run: { ...shell, status: { kind: 'error', message: reply.error } } })
+      }
+      return
+    }
     const chosen = { ...wholeRequest(job), inputs: job.combos[at]! }
     const shell: StrategyRun = {
       ...job.run,
@@ -193,7 +243,7 @@ export function OptimizeView({
     <div className="kc-opt">
       <Setup
         runKey={run.key}
-        bars={request.bars}
+        bars={bars}
         inputs={inputs}
         current={current}
         ranges={entry.ranges}
@@ -224,7 +274,7 @@ export function OptimizeView({
         <OptimizeResults
           job={job}
           changed={drift(job, run, { inputs, riskFree })}
-          chartBars={request.bars.length}
+          chartBars={bars.length}
           tried={entry.tried.count}
           objective={entry.objective}
           picked={entry.picked}
@@ -257,7 +307,7 @@ function Setup({
   onStart,
 }: {
   runKey: string
-  bars: BacktestRequest['bars']
+  bars: readonly Bar[]
   inputs: readonly NumericInput[]
   current: readonly number[]
   ranges: Record<string, Range>

@@ -51,7 +51,7 @@ export function CostInputs({ run, save, disabled = false }: { run: StrategyRun; 
   const { t } = useLingui()
   const { costs } = run
   if (!costs) return null
-  const tick = Number(run.request?.tickSize ?? run.slippage?.tick) > 0
+  const tick = Number(run.request?.tickSize ?? run.pineMarket?.tickSize ?? run.slippage?.tick) > 0
   const own = t`按脚本`
   const changed = costs.commissionFrom === 'user' || costs.slippageFrom === 'user'
   return (

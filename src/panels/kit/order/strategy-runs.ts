@@ -102,8 +102,8 @@ export type StrategyRun = {
     costs: Parameters<typeof backtestPine>[4]
     market: Parameters<typeof backtestPine>[5]
   }
-  /** 脚本和参数，照这份在 pineMarket 上能原样再跑；schema 是脚本声明的参数表。 */
-  pineScript?: PineScriptRun & { schema: readonly PineInput[] }
+  /** 脚本和参数，照这份在 pineMarket 上能原样再跑；schema 是脚本声明的参数表，rawSource 是未改成本前的源码。 */
+  pineScript?: PineScriptRun & { schema: readonly PineInput[]; rawSource?: string }
   /** 回测用的那段行情，启动前推未来要用。 */
   tested?: Span
   paperStrategy?: Omit<PaperStrategy, 'account' | 'quantity' | 'dailyLoss'>
