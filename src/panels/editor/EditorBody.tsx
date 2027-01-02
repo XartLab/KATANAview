@@ -45,7 +45,7 @@ import { LogList } from './LogList'
 import { OpenTabs } from './OpenTabs'
 import { tryVersion } from './try-version'
 import { useConsole } from './use-console'
-import { decodeDraft, diagnosticRange, encodeDraft, lineColumn } from './editor-model'
+import { decodeDraft, diagnosticRange, encodeDraft, lineColumn, runtimeErrorProblem } from './editor-model'
 import { nameFix } from './pine-assist'
 import { usePineInsights } from './pine-insights'
 import { ScriptPicker } from './ScriptPicker'
@@ -335,11 +335,20 @@ function Document({
       clearTimeout(timer)
     }
   }, [file.language, text])
+  const layer = chart && scriptLayer(chart, file)
+  const report = runs.find((item) => item.chartId === chart?.id && item.layerId === layer?.id)
+  const runtimeError =
+    file.language &&
+    report?.status.kind === 'error' &&
+    layer?.script !== undefined &&
+    asShown(text) === asShown(layer.script)
+      ? report.status.message
+      : null
   const fresh = check?.source === text ? check.result : null
   const problems = useMemo(() => {
     const shown = asShown(text)
     const diagnostics = fresh?.ok ? fresh.warnings : fresh?.diagnostics
-    return (diagnostics ?? []).map((d) => {
+    const list = (diagnostics ?? []).map((d) => {
       const [from, to] = diagnosticRange(shown, d)
       return {
         from,
@@ -349,7 +358,10 @@ function Document({
         fix: nameFix(d.code, shown, from, to),
       }
     })
-  }, [fresh, text])
+    if (list.length > 0 || !runtimeError) return list
+    const item = runtimeErrorProblem(shown, runtimeError)
+    return item ? [item] : list
+  }, [fresh, runtimeError, text])
   const marks = useMemo(
     () =>
       problems.map(({ fix, ...item }) =>
@@ -374,7 +386,9 @@ function Document({
     : file.language
       ? fresh && !fresh.ok
         ? localizePineError(fresh.error)
-        : null
+        : runtimeError
+          ? localizePineError(runtimeError)
+          : null
       : (() => {
           const parsed = parseScript(text)
           return parsed.ok ? null : parsed.problems[0]
@@ -468,7 +482,7 @@ function Document({
   const hasSameProblem = problems.some(
     (item) => t`第 ${lineColumn(asShown(text), item.from).line} 行：${item.message}` === note,
   )
-  const showNote = Boolean(note && note !== error && !hasSameProblem)
+  const showNote = Boolean(note && note !== error && !hasSameProblem && !runtimeError)
   const copySelection = async (remove: boolean) => {
     const editor = view.current
     if (!editor) return
@@ -496,9 +510,7 @@ function Document({
     say(t`已保存`, 'state')
     keep('save', latest.current)
   }
-  const layer = chart && scriptLayer(chart, file)
   const market = usePineMarket(chart?.id ?? '', chart?.symbol ?? null)
-  const report = runs.find((item) => item.chartId === chart?.id && item.layerId === layer?.id)
   const tradeFocus = useTradeFocus(ctx.workspaceId, chart?.id ?? '')
   const activeFocus =
     tradeFocus && chart && layer && tradeFocus.runKey === `${chart.id}:${layer.id}` ? tradeFocus : null

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { scriptFingerprint } from '../../analysis/script/library'
-import { applyEdits, decodeDraft, diagnosticRange, encodeDraft, lineColumn } from './editor-model'
+import { applyEdits, decodeDraft, diagnosticRange, encodeDraft, lineColumn, runtimeErrorProblem } from './editor-model'
 
 describe('脚本编辑器的纯逻辑', () => {
   it('改名的替换套到文本上，没有替换原样返回', () => {
@@ -39,5 +39,20 @@ describe('脚本编辑器的纯逻辑', () => {
     expect(decodeDraft(legacyRaw)).toEqual({ script, previous, previousHash: hash })
     expect(decodeDraft('not-json')).toBeNull()
     expect(decodeDraft(null)).toBeNull()
+  })
+
+  it('图上回测报错按行号定位到源码非空区间，无行号或越界返回空', () => {
+    const code = '//@version=6\nstrategy("T")\n    strategy.exit("x", trail_points=50)'
+    const hit = runtimeErrorProblem(code, '第 3 行：暂不支持追踪止损，请改用固定止损价 stop=...')
+    expect(hit).not.toBeNull()
+    expect(code.slice(hit!.from, hit!.to)).toBe('strategy.exit("x", trail_points=50)')
+    expect(hit!.message).toBe('暂不支持追踪止损，请改用固定止损价 stop=...')
+
+    const enHit = runtimeErrorProblem(code, 'Line 2: invalid declaration')
+    expect(enHit).not.toBeNull()
+    expect(code.slice(enHit!.from, enHit!.to)).toBe('strategy("T")')
+
+    expect(runtimeErrorProblem(code, '第 99 行：越界')).toBeNull()
+    expect(runtimeErrorProblem(code, '脚本运行超时')).toBeNull()
   })
 })
