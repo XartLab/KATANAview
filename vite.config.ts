@@ -66,6 +66,7 @@ const ISOLATED = [
   'src/agent/order-report.test.tsx',
   // Agent 的品种搜索与 K 线（#3105）vi.mock 了 service-sources 换成模拟行情的链路：gate.test 先在共用 worker 里加载了真模块时 mock 不生效（本机实测同跑两条红）。
   'src/agent/market.test.ts',
+  'src/agent/script-ops.test.ts',
   // All Prices 的工作区验收也替换 service-sources，同样需要独立模块缓存。
   'src/agent/all-prices-acceptance.test.ts',
   // 在测试里起 Vite 开发服务器的：关掉以后模块图仍留在内存里（共用 worker 里实测 react-dom 源码留了 9 份），

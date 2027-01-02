@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import 'fake-indexeddb/auto'
 import { RSI_SCRIPT } from '../analysis/script/golden-scripts'
 import { agentKey, RESOURCE_INFO, RESOURCES, type Level, type Levels } from '../connections/agent/agent-permissions'
 import { createLedger, createMemoryPort } from '@katanaview/ledger'
@@ -83,6 +84,11 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'tri
   'datasets.health': { args: [] },
   'market.search': { args: ['600519'] },
   'market.bars': { args: ['600519', { count: 20 }] },
+  'scripts.list': { args: [] },
+  'scripts.read': { args: ['missing'] },
+  'scripts.write': { args: [{ name: 'test', code: 'indicator("test")', why: 'baseline' }], ask: 'queued' },
+  'scripts.run': { args: [{ id: 'missing', symbol: '600519', period: '1d', count: 20 }] },
+  'scripts.judge': { args: [{ id: 'missing', at: 1, useful: false, why: 'test' }], ask: 'queued' },
   history: { args: [] },
   pending: { args: [] },
   permissions: { args: [] },

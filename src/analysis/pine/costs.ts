@@ -119,7 +119,7 @@ export async function verifyEquitySizing(source: string, next: string, check: (c
 }
 
 function rewriteStrategy(source: string, wanted: [Name, string][], { range, list, find } = strategyArguments(source)) {
-  if (!range) return source
+  if (range?.name !== 'strategy') return source
   const edits: { start: number; end: number; text: string }[] = []
   const added: string[] = []
   for (const [name, text] of wanted) {

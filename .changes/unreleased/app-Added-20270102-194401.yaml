@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+project: app
+kind: Added
+body: '**AI-assisted Pine scripts.** Assistants can write and backtest scripts, explain changes and record which versions helped. The editor shows these notes in version history.'
+time: 2027-01-02T19:44:01.2773296+08:00

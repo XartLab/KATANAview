@@ -14,7 +14,7 @@ export type ScriptLibraryAction =
   /** 同一份脚本已经存过就不再存一份（结果的 id 是存着的那份）。 */
   | { type: 'save'; name: string; script: string }
   | { type: 'create'; name: string; script: string; language?: 'pine' }
-  | { type: 'edit'; id: string; script: string; previous?: string; previousHash?: string }
+  | { type: 'edit'; id: string; script: string; previous?: string; previousHash?: string; rejectConflict?: boolean }
   | { type: 'rename'; id: string; name: string }
   | { type: 'remove'; id: string }
   /** 撤销删除（#724「我的」的「已删除 · 撤销」）：把删掉的那份原样（同一个 id）放回第 index 位。 */

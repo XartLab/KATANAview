@@ -163,6 +163,8 @@ import { createOpeningSymbols } from './templates/opening-symbol'
 import type { OpeningSymbols } from '../panels/kit/host'
 import { compactConfig, scriptSources, type Sources } from './script-archive'
 import { editLibrary, readLibrary, SCRIPT_STORAGE_KEY, stageScript, writeLibrary, type Library } from './script-storage'
+import { hasStoredDraft } from '../panels/editor/editor-model'
+import { hasNewDraft } from '../panels/kit/run-script'
 import { placeNewPanel } from './templates/catalog-drop'
 import {
   activeWorkspace,
@@ -2640,12 +2642,17 @@ export function createConsoleController(
         const available = updated ? new Map([...library.sources, ...scriptSources([updated])]) : library.sources
         return recordedPanelAction(chart.id, { type: 'layer', id, script }, { library, available, file: updated })
       }),
+    scriptLibrary: () => readLibrary(storage, PREFS_STORAGE_KEY).scripts,
     scriptLibraryAction: (action: ScriptLibraryAction) =>
       editLibrary(() => {
         const library = readLibrary(storage, PREFS_STORAGE_KEY)
         const file = action.type === 'edit' && library.scripts.find((item) => item.id === action.id)
-        const conflict =
-          file && action.type === 'edit' && !matchesPreviousScript(file.script, action) && file.script !== action.script
+        const stale = file && action.type === 'edit' && !matchesPreviousScript(file.script, action)
+        if (action.type === 'edit' && action.rejectConflict) {
+          if (!file || stale || hasNewDraft(file.id, file.script) || hasStoredDraft(file.id, file.script))
+            return fail(t`脚本已修改或有未保存的草稿，请先保存再重新读取`)
+        }
+        const conflict = file && stale && action.type === 'edit' && file.script !== action.script
         const suffix = t`（冲突副本）`
         const change: ScriptLibraryAction =
           conflict && action.type === 'edit'

@@ -419,6 +419,10 @@ msgstr "Replace"
 msgid "替换成"
 msgstr ""
 
+#: src/panels/editor/HistoryPane.tsx
+msgid "有用"
+msgstr ""
+
 #: src/panels/editor/EditorBody.tsx
 msgid "未保存"
 msgstr "Unsaved"
@@ -475,6 +479,10 @@ msgstr ""
 
 #: src/panels/editor/CodeEditor.tsx
 msgid "没有问题"
+msgstr ""
+
+#: src/panels/editor/HistoryPane.tsx
+msgid "没用"
 msgstr ""
 
 #: src/panels/editor/EditorBody.tsx

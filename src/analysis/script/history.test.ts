@@ -33,3 +33,12 @@ test('满了先丢最早一份自动留的，刚加的那份一定在', () => {
   expect(again[0].code).toBe('v1')
   expect(again.at(-1)?.code).toBe('auto')
 })
+
+test('清理先保留有原因的旧版，同一毫秒内的新旧版可以分别评价', () => {
+  const list = Array.from({ length: MAX_VERSIONS }, (_, i) => version(`v${i}`, i))
+  list[0] = { ...list[0]!, why: 'baseline', reason: 'auto' }
+  const next = addVersion(list, version('new', MAX_VERSIONS - 1))
+  expect(next[0]).toEqual(list[0])
+  expect(next[1]).toEqual(list[2])
+  expect(next.at(-1)!.at).toBeGreaterThan(next.at(-2)!.at)
+})

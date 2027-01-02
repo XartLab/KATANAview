@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { pineCosts } from '../../../analysis/pine/costs'
 import type { BacktestCosts } from './backtest-setup'
 
 // 图上策略的回测按什么成本算。先看用户在这张图上给这个品种改的，再看脚本里写的，都没有就按交易所公开的费率；
@@ -46,4 +47,16 @@ export function resolveCosts(
   const [commission, commissionFrom] = pick(saved?.commission, declared.commission, venueRate(symbol))
   const [slippage, slippageFrom] = pick(saved?.slippage, declared.slippage, null)
   return { commission, commissionFrom, slippage, slippageFrom }
+}
+
+/** 只改写用户覆盖和交易所默认的成本，脚本自带的声明原样交给 Pine。 */
+export function pineReportCosts(symbol: string, source: string, saved?: BacktestCosts) {
+  const costs = resolveCosts(symbol, pineCosts(source), saved)
+  const change = {
+    capital: saved?.capital,
+    mode: saved?.mode,
+    ...(costs.commission === null || costs.commissionFrom === 'script' ? {} : { commission: costs.commission }),
+    ...(costs.slippage === null || costs.slippageFrom === 'script' ? {} : { slippage: costs.slippage }),
+  }
+  return { costs, change }
 }

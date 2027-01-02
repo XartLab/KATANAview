@@ -570,6 +570,9 @@ pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64,
         if !trade.exit_comment.is_empty() {
             out["exit_comment"] = Value::from(trade.exit_comment.as_str());
         }
+        if let Some(stop) = trade.exit_via_stop {
+            out["exit_reason"] = Value::from(if stop { "stop-loss" } else { "take-profit" });
+        }
         out
     });
     let first_open = report.trades.len();
@@ -631,6 +634,16 @@ pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64,
             "available": number(entry.available),
         })).collect::<Vec<_>>(),
     });
+    if !broker.unfilled.is_empty() {
+        let mut unfilled = broker.unfilled.clone();
+        for order in orders {
+            if let Some((_, reason)) = unfilled.get_mut(order.sequence) {
+                *reason = if !order.kind.is_entry_like() { "no-position" }
+                    else if order.is_market() { "no-next-bar" } else { "price-not-triggered" };
+            }
+        }
+        out["unfilled"] = json!(unfilled);
+    }
     if !orders.is_empty() {
         out["pending"] = Value::Array(orders.iter().map(pending_order).collect());
     }

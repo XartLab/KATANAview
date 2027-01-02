@@ -400,6 +400,116 @@
       }
     },
     {
+      "name": "scripts_list",
+      "description": "KATANA platform function scripts.list (read-only, resource state). Arguments: []. List saved scripts with id, name, kind, version count and latest change reason (why). Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "scripts.list",
+        "access": "read",
+        "resource": "state"
+      }
+    },
+    {
+      "name": "scripts_read",
+      "description": "KATANA platform function scripts.read (read-only, resource state). Arguments: [id, offset?]. Returns current code and previousHash for editing, plus versions (at in Unix ms, by, why, result, verdict, checked). Use at with scripts_judge. For large results, repeat with nextOffset until null, concatenate part strings and parse as JSON. Restart if revision changes. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "scripts.read",
+        "access": "read",
+        "resource": "state"
+      }
+    },
+    {
+      "name": "scripts_run",
+      "description": "KATANA platform function scripts.run (read-only, resource state). Arguments: [{id OR code, symbol, period, count, final?}]. Run Pine on raw bars, e.g. [{\"id\":\"s-123\",\"symbol\":\"600519.SH\",\"period\":\"1d\",\"count\":120}]. Periods: 1m, 5m, 15m, 30m, 60m, 1d, 1w, 1mo. Up to 20000 bars. Uses matching chart parameters and costs when available. Holds out the latest 20% before execution. Returns errors (line, column, reason), indicator lines, warnings and logs, or strategy stats, groups, best/worst trades with bars and unfilled orders (zero-based bar_index). omitted counts trimmed items. final=true runs the full strategy and returns only netProfit, trades and maxDrawdown. By id, recording the result and final check requires panel permission and may await approval. Pass code to run without writing history. No live orders. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "scripts.run",
+        "access": "read",
+        "resource": "state"
+      }
+    },
+    {
+      "name": "scripts_write",
+      "description": "KATANA platform function scripts.write (write, resource panels). This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person. Arguments: [{name, code, why}] to create Pine, or [{id, previousHash, code, why}] to edit. Explain the change. Returns id, at and previousHash, pending approval, or an error. On conflict read again. Does not start a strategy. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "katana": {
+        "function": "scripts.write",
+        "access": "write",
+        "resource": "panels"
+      }
+    },
+    {
+      "name": "scripts_judge",
+      "description": "KATANA platform function scripts.judge (write, resource panels). This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person. Arguments: [{id, at, useful, why}]. Use the exact version timestamp from scripts_read, a boolean and a reason. Returns ok, pending approval, or an error if the version is gone. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "katana": {
+        "function": "scripts.judge",
+        "access": "write",
+        "resource": "panels"
+      }
+    },
+    {
       "name": "market_search",
       "description": "KATANA platform function market.search (read-only, resource state). Arguments: [text, options?]. Finds instruments in the directory of the open connections by code (600519, sh600519, 600519.SH, 600519.XSHG; Beijing 920/8/4 codes), name or pinyin initials, for example args [\"gzmt\"]. options: {limit} (default 8, at most 20). Each result: symbol (pass it to market_bars), code, name, venue, market, type (stock, index, etf, fund, future and so on) and the connection that serves it (null: no open connection). No results means no match among the open connections, not that the instrument does not exist. Pass its positional arguments, in order, as args.",
       "inputSchema": {

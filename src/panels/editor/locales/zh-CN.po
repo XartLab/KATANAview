@@ -419,6 +419,10 @@ msgstr "替换"
 msgid "替换成"
 msgstr "替换成"
 
+#: src/panels/editor/HistoryPane.tsx
+msgid "有用"
+msgstr "有用"
+
 #: src/panels/editor/EditorBody.tsx
 msgid "未保存"
 msgstr "未保存"
@@ -476,6 +480,10 @@ msgstr "没有这条命令"
 #: src/panels/editor/CodeEditor.tsx
 msgid "没有问题"
 msgstr "没有问题"
+
+#: src/panels/editor/HistoryPane.tsx
+msgid "没用"
+msgstr "没用"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "注释或取消注释"

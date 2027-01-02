@@ -185,6 +185,8 @@ pub struct Broker {
     pub orders: Vec<Order>,
     /// Last confirmed bar, after script cancellation/replacement and before close fills.
     pub close_intents: Vec<Order>,
+    /// Until the first fill, keep the submission bar and outcome by order sequence (#4001).
+    pub unfilled: Vec<(usize, &'static str)>,
     equity_curve: Vec<f64>,
     extremes: super::EquityExtremes,
     last_close: Option<f64>,
@@ -218,6 +220,7 @@ impl Broker {
             net_profit: 0.0,
             orders: Vec::new(),
             close_intents: Vec::new(),
+            unfilled: Vec::new(),
             equity_curve: Vec::new(),
             extremes,
             last_close: None,
@@ -366,6 +369,9 @@ impl Broker {
         let available = self.margin_equity(price);
         if needed <= available + 1e-9 * needed.max(1.0) {
             return true;
+        }
+        if let Some((_, reason)) = self.unfilled.get_mut(order.sequence) {
+            *reason = "no-cash";
         }
         self.rejected.push(RejectedEntry {
             bar: context.bar_index,
@@ -604,6 +610,10 @@ impl Broker {
         }
         order.sequence = self.next_sequence;
         self.next_sequence += 1;
+        if self.open_trades.is_empty() && self.closed_trades.is_empty() {
+            let reason = if order.kind.is_entry_like() { "cancelled-or-replaced" } else { "no-position" };
+            self.unfilled.push((self.equity_curve.len(), reason));
+        }
         // `retain` keeps what is true: drop the pending order this one replaces (same family and
         // id) and nothing else, so an exit placed beside a pending entry leaves the entry alone.
         let replaced = |other: &Order| match order.kind {
@@ -889,6 +899,9 @@ impl Broker {
                     .risk
                     .allowed_direction
                     .is_some_and(|long| long != order.is_long);
+                if forbidden && let Some((_, reason)) = self.unfilled.get_mut(order.sequence) {
+                    *reason = "direction-restricted";
+                }
                 if opposes_position {
                     filled |= self.close(
                         &|trade| trade.is_long != order.is_long,
@@ -978,6 +991,9 @@ impl Broker {
         charges_order: bool,
     ) -> bool {
         if self.ruin.is_some() || !quantity.is_finite() || quantity <= EPSILON {
+            if let Some((_, reason)) = self.unfilled.get_mut(order.sequence) {
+                *reason = "zero-quantity";
+            }
             return false;
         }
         // 本批通用出场覆盖本批实际新开的每一笔。前批指令只向受保护仓位的加仓延伸。
@@ -991,6 +1007,7 @@ impl Broker {
                 exit.bind(order.entry_key);
             }
         }
+        self.unfilled.clear();
         self.open_trades.push(OpenTrade {
             entry_key: order.entry_key,
             entry_id: order.id.clone(),
@@ -1167,6 +1184,7 @@ impl Broker {
                 max_runup,
                 max_drawdown,
                 exit_id: exit_id.to_owned(),
+                exit_via_stop: None,
                 is_long: trade.is_long,
                 quantity: closing,
                 entry_bar: trade.entry_bar,
@@ -1320,6 +1338,7 @@ impl Broker {
         };
         let comment = specific.unwrap_or(&order.comment);
         let partial = requested < trade.quantity;
+        let first_closed = self.closed_trades.len();
         let closed = self.close(
             &|t| t.entry_key == entry,
             Some(requested.min(trade.quantity)),
@@ -1329,6 +1348,8 @@ impl Broker {
             context,
         );
         if closed {
+            // A later liquidation in the same bar is a separate exit.
+            self.closed_trades[first_closed].exit_via_stop = Some(via_stop);
             self.note_fill();
         }
         if self.ruin.is_none() {
