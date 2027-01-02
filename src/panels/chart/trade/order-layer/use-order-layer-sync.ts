@@ -168,9 +168,11 @@ export function useOrderLayerSync({
   useEffect(() => {
     if (!api) return
     const stopRange = api.subscribeVisiblePriceRange(() => spread(api))
+    const stopTime = api.subscribeVisibleRange(() => spread(api))
     const stopSize = api.subscribePaneChanges(() => spread(api))
     return () => {
       stopRange()
+      stopTime()
       stopSize()
     }
   }, [api])

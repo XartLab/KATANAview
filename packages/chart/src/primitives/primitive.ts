@@ -65,7 +65,15 @@ export type StudyShapeBox = {
 }
 
 /** 价格轴标签：跟现价、指标标签一起让位；title 写在价格前面、往左伸进图里（如「最高」「委托」）。color 省略时按底色取对比色。 */
-export type PrimitiveAxisLabel = { price: number; text: string; background: string; color?: string; title?: string }
+export type PrimitiveAxisLabel = {
+  price: number
+  text: string
+  background: string
+  color?: string
+  title?: string
+  /** 标题段伸进绘图区时回告它的矩形（窗格内 CSS 像素），让挤在一起的提醒线等也能直接从标题块点击或拖动。 */
+  onPlaced?: (box: { left: number; right: number; top: number; bottom: number } | null) => void
+}
 
 /**
  * 拖动（照 TradingView 委托线、告警线的拖动改价）：在命中的地方按下再挪，引擎不再平移图表，而是把指针的位置交给它。

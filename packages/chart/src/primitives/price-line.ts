@@ -14,7 +14,7 @@
 // 两种标签条都能带 ghosts。
 
 import type { ChartPrimitive, PrimitiveHost, PrimitiveScope } from './primitive'
-import { readableOn, scaleFont, strokeRow } from '../render/canvas'
+import { readableOn, scaleFont, strokeRow, withAlpha } from '../render/canvas'
 import type { LineStyle } from '../model/types'
 import { frameDt, HOVER, Ramp, SNAPPY, springStep } from '../motion/motion'
 import {
@@ -361,10 +361,11 @@ export function priceLine(input: PriceLineInput) {
   const emit = (event: PriceLineDragEvent) => {
     for (const listener of listeners) listener(event)
   }
-  /** 标签条上次画到的位置，命中测试用；没画是 null。药丸画的是 pillBox。 */
+  /** 标签条上次画到的位置，命中测试用；没画是 null。药丸画的是 pillBox；伸进图里的价格轴标题段是 axisTitleBox。 */
   let tagBox: TagBox | null = null
   let pillBox: PillBox | null = null
   let ghostBoxes: GhostBox[] = []
+  let axisTitleBox: { left: number; right: number; top: number; bottom: number } | null = null
   /** 拖动开始时的价，取消时放回去。 */
   let origin: number | null = null
   /** 'out' 模式与把手拖到的价（线自己不动，松手时报这个）；dragHandle 是正拖着的把手。 */
@@ -531,6 +532,36 @@ export function priceLine(input: PriceLineInput) {
             })
         } else tagBox = drawTag(scope, drawn, drawnAt + options.tagShift)
         const anchor = pillBox ?? tagBox
+        if (anchor && Math.abs(options.tagShift) > 2 && drawnAt >= -20 && drawnAt <= scope.height + 20) {
+          // 标签让位偏离真实价位时，用细折线指回原价格线，避免张冠李戴。
+          const dpr = scope.dpr
+          const rightSide = hasPill() || options.tagAlign === 'right'
+          const fromX = rightSide ? anchor.right : anchor.left
+          const elbowX = hasPill()
+            ? pillBox!.dot.cx
+            : rightSide
+              ? Math.min(scope.width - 8, anchor.right + 5)
+              : Math.max(8, anchor.left - 10)
+          const midY = (anchor.top + anchor.bottom) / 2
+          const sx = Math.round(fromX * dpr) + 0.5
+          const ex = Math.round(elbowX * dpr) + 0.5
+          const sy = Math.round(midY * dpr) + 0.5
+          const ey = Math.round(drawnAt * dpr) + 0.5
+          ctx.save()
+          ctx.strokeStyle = withAlpha(options.color, 0.78)
+          ctx.lineWidth = Math.max(1, Math.floor(dpr))
+          ctx.setLineDash([])
+          ctx.beginPath()
+          ctx.moveTo(sx, sy)
+          ctx.lineTo(ex, sy)
+          ctx.lineTo(ex, ey)
+          ctx.stroke()
+          ctx.fillStyle = options.color
+          ctx.beginPath()
+          ctx.arc(ex, ey, 2 * dpr, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.restore()
+        }
         if (anchor && options.ghosts.length > 0) {
           const pulled = dragHandle !== null && reached !== null ? { key: dragHandle, y: scope.y(reached) } : null
           ghostBoxes = layoutGhosts(scope, options.ghosts, anchor, pulled)
@@ -542,21 +573,33 @@ export function priceLine(input: PriceLineInput) {
       else lastDraw = null
     },
     animating,
-    axisLabels: (scope) =>
-      options.axisLabelVisible
-        ? [
-            {
-              price: shown,
-              text: scope.format(shown),
-              // 标签条贴右时名字已经在标签条里，轴上只写价（轴标签的名字会向左伸出来盖住 ✕）；药丸同样
-              title:
-                (options.tagAlign === 'right' || options.tagStyle === 'pill') && options.tag
-                  ? undefined
-                  : options.title || undefined,
-              background: options.color,
-            },
-          ]
-        : [],
+    axisLabels: (scope) => {
+      if (!options.axisLabelVisible) {
+        axisTitleBox = null
+        return []
+      }
+      // 标签条贴右时名字已经在标签条里，轴上只写价（轴标签的名字会向左伸出来盖住 ✕）；药丸同样
+      const title =
+        (options.tagAlign === 'right' || options.tagStyle === 'pill') && options.tag
+          ? undefined
+          : options.title || undefined
+      if (!title) axisTitleBox = null
+      return [
+        {
+          price: shown,
+          text: scope.format(shown),
+          title,
+          background: options.color,
+          ...(title
+            ? {
+                onPlaced: (box) => {
+                  axisTitleBox = box
+                },
+              }
+            : {}),
+        },
+      ]
+    },
     hitTest: (x, y) => {
       if (options.id === null || !options.lineVisible || drawnAt === null) return null
       const id = options.id
@@ -599,20 +642,24 @@ export function priceLine(input: PriceLineInput) {
           return options.alwaysShowClose
             ? { id: `${id}:close`, cursor: 'pointer', part: 'button' }
             : { id: `${id}:close`, cursor: 'pointer' }
-        if (inside(pillBox)) return options.tagClickable ? { ...line(), id: `${id}:tag` } : line()
+        if (inside(pillBox))
+          return { ...(options.tagClickable ? { ...line(), id: `${id}:tag` } : line()), part: 'button' }
         return Math.abs(y - drawnAt) > HIT_PX ? null : { ...line(), part: 'line' }
       }
       if (tagBox && inside(tagBox)) {
         const chip = tagBox.chips.find((item) => x >= item.left && x <= item.right)
         if (chip) {
           const handle = options.chips.find((item) => item.key === chip.key)?.draggable === true
-          if (handle) return { id: `${id}:${chip.key}`, cursor: 'ns-resize', drag: makeDrag(chip.key) }
-          return chip.interactive ? { id: `${id}:${chip.key}`, cursor: 'pointer' } : null
+          if (handle) return { id: `${id}:${chip.key}`, cursor: 'ns-resize', drag: makeDrag(chip.key), part: 'button' }
+          return chip.interactive ? { id: `${id}:${chip.key}`, cursor: 'pointer', part: 'button' } : null
         }
         if (tagBox.closeFrom !== null && x >= tagBox.closeFrom) return { id: `${id}:close`, cursor: 'pointer' }
-        return options.tagClickable ? { ...line(), id: `${id}:tag` } : line()
+        const hit = options.tagClickable ? { ...line(), id: `${id}:tag` } : line()
+        return options.draggable ? { ...hit, part: 'button' } : hit
       }
-      return Math.abs(y - drawnAt) > HIT_PX ? null : line()
+      if (axisTitleBox && inside(axisTitleBox)) return { ...line(), part: 'button' }
+      if (Math.abs(y - drawnAt) > HIT_PX) return null
+      return options.draggable ? { ...line(), part: 'line' } : line()
     },
     crosshairGaps: () => {
       if (!pillBox || !(hovered || origin !== null)) return []
