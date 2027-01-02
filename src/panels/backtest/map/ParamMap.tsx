@@ -25,6 +25,7 @@ import { useMapStage, type Anchor } from './use-map-stage'
 type Cell = readonly [number, number]
 
 export function ParamMap({
+  name,
   sweep,
   all,
   knobs,
@@ -34,6 +35,7 @@ export function ParamMap({
   onApply,
   failure,
 }: {
+  name?: string
   sweep: Sweep
   all: readonly Knob[]
   knobs: readonly Knob[]
@@ -150,6 +152,8 @@ export function ParamMap({
           setOver(null)
         }}
         onPointerDown={(event) => {
+          // 旗子和按钮自己管自己的点按。
+          if ((event.target as Element).closest('button')) return
           const spot = mouse(event)
           const hit = event.button === 0 && !event.shiftKey ? pick(spot, false) : null
           event.currentTarget.setPointerCapture(event.pointerId)
@@ -228,6 +232,7 @@ export function ParamMap({
       )}
       <div className="kc-map-read" aria-live="polite">
         <p>{failure || (done ? '' : t`${sweep.done} / ${cols * rows} 组`)}</p>
+        {name && <b data-field="map-name">{name}</b>}
         <strong data-field="map-net" data-pnl={!cell || cell.net === 0 ? undefined : cell.net > 0 ? 'up' : 'down'}>
           {cell ? signed(cell.net) : cell === null ? t`跑不出` : '…'}
         </strong>

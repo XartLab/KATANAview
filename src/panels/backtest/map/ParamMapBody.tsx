@@ -6,6 +6,7 @@ import { applyKnobs, layerOf } from '../apply-knobs'
 import { useKnobTrial } from '../use-knob-trial'
 import { useKnobs, useSweep } from '../use-sweep'
 import { usePanelHost } from '../../kit/host'
+import { useReportShown } from '../../kit/order/report-request'
 import type { StrategyRun } from '../../kit/order/strategy-runs'
 import { useReviewedRuns } from '../../kit/order/trade-focus'
 import { setTuning } from '../../kit/order/tuning'
@@ -19,17 +20,22 @@ const chosen = new Map<string, readonly string[]>()
 /** 参数地图：图上那份策略换着参数跑几百遍，铺成一片能拖的地形。 */
 export function ParamMapBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
-  const run = useReviewedRuns(ctx.workspaceId)
-    .filter((entry) => entry.pineScript && entry.pineMarket)
-    .at(-1)
+  const runs = useReviewedRuns(ctx.workspaceId).filter((entry) => entry.pineScript && entry.pineMarket)
+  const shown = useReportShown(ctx.workspaceId)
+  const run = runs.find((entry) => entry.key === shown) ?? runs.at(-1)
   return (
     <div className="kc-param-map">
-      {run ? <MapOf key={run.key} run={run} /> : <p className="kc-map-empty">{t`先把一份策略加到图表`}</p>}
+      {run ? (
+        <MapOf key={run.key} run={run} name={runs.length > 1 ? run.title : undefined} />
+      ) : (
+        <p className="kc-map-empty">{t`先把一份策略加到图表`}</p>
+      )}
     </div>
   )
 }
 
-function MapOf({ run }: { run: StrategyRun }) {
+/** name：图上不止一份策略时才写明铺的是哪份。 */
+function MapOf({ run, name }: { run: StrategyRun; name?: string }) {
   const { t } = useLingui()
   const host = usePanelHost()
   const all = useKnobs(run)
@@ -79,6 +85,7 @@ function MapOf({ run }: { run: StrategyRun }) {
   if (!sweep) return <p className="kc-map-empty">{all.length > 0 ? '' : t`这份策略里没有能调的数`}</p>
   return (
     <ParamMap
+      name={name}
       sweep={sweep}
       all={all}
       knobs={knobs}

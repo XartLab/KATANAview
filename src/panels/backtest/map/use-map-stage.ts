@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { toHexColor } from '../../../styles/css-color'
 import { scheduleAnimationFrame } from '../../../time/ui-clock'
 import { heightsOf, standsOn } from '../terrain-model'
@@ -36,6 +36,7 @@ export type Anchor = { element: HTMLElement; spot: () => readonly [number, numbe
 
 type Stage = {
   gl: MapGl
+  sized: boolean
   data: Float32Array
   reliefs: Float32Array
   point: [number, number]
@@ -64,6 +65,8 @@ export function useMapStage(
   const stage = useRef<Stage | null>(null)
   const latest = useRef({ nets, cells, scale, point, land, awake })
   const cancel = useRef<(() => void) | null>(null)
+  /** 显卡重置过几次：重置以后画布里的东西全没了，重建一遍。 */
+  const [resets, setResets] = useState(0)
 
   const kick = useCallback(() => {
     if (cancel.current) return
@@ -72,7 +75,7 @@ export function useMapStage(
       cancel.current = null
       const element = canvas.current
       const held = stage.current
-      if (!element || !held || !element.clientWidth) return
+      if (!element || !held?.sized || !element.clientWidth) return
       const { nets, cells, scale, point, land, awake } = latest.current
       const dt = held.last ? Math.min(64, now - held.last) : 16
       held.last = now
@@ -140,6 +143,7 @@ export function useMapStage(
     const size = land.cols * land.rows
     stage.current = {
       gl,
+      sized: false,
       data: new Float32Array(size * 3),
       reliefs: new Float32Array(size),
       point: [...latest.current.point],
@@ -157,17 +161,24 @@ export function useMapStage(
       element.width = Math.round(element.clientWidth * ratio)
       element.height = Math.round(element.clientHeight * ratio)
       gl.resize(element.width, element.height)
+      if (stage.current) stage.current.sized = true
       kick()
     })
     fit.observe(element)
+    const lost = (event: Event) => event.preventDefault()
+    const restored = () => setResets((count) => count + 1)
+    element.addEventListener('webglcontextlost', lost)
+    element.addEventListener('webglcontextrestored', restored)
     return () => {
+      element.removeEventListener('webglcontextlost', lost)
+      element.removeEventListener('webglcontextrestored', restored)
       fit.disconnect()
       cancel.current?.()
       cancel.current = null
       gl.dispose()
       stage.current = null
     }
-  }, [canvas, land, kick])
+  }, [canvas, land, kick, resets])
 
   useLayoutEffect(() => {
     const before = latest.current.point
