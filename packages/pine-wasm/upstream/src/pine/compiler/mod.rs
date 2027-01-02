@@ -369,7 +369,7 @@ fn apply_remaining(
 
 /// The `strategy()` arguments the engine reads. One that cannot be evaluated or is out of range is
 /// reported (PINE7010) and the default stays: never silently.
-const STRATEGY_SETTINGS: [&str; 12] = [
+const STRATEGY_SETTINGS: [&str; 13] = [
     "initial_capital",
     "default_qty_type",
     "default_qty_value",
@@ -382,6 +382,7 @@ const STRATEGY_SETTINGS: [&str; 12] = [
     "currency",
     "process_orders_on_close",
     "calc_on_every_tick",
+    "close_entries_rule",
 ];
 
 fn unused_setting(name: &str, why: &str, range: SourceRange) -> Diagnostic {
@@ -483,6 +484,16 @@ fn apply_strategy_setting(
         "calc_on_every_tick" => match &value {
             RuntimeValue::Bool(v) => settings.calc_on_every_tick = *v,
             _ => return Err("is not a bool"),
+        },
+        "close_entries_rule" => match &value {
+            RuntimeValue::String(v) if v == "FIFO" => {
+                settings.close_entries_rule = super::strategy::CloseEntriesRule::Fifo;
+            }
+            RuntimeValue::String(v) if v == "ANY" => {
+                settings.close_entries_rule = super::strategy::CloseEntriesRule::Any;
+            }
+            RuntimeValue::String(_) => return Err("must be 'FIFO' or 'ANY'"),
+            _ => return Err("is not a string"),
         },
         _ => {}
     }

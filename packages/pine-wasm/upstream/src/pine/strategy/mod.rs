@@ -18,6 +18,12 @@ pub enum CommissionType {
     CashPerContract,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CloseEntriesRule {
+    Fifo,
+    Any,
+}
+
 /// The `strategy()` declaration arguments the broker emulator honours.
 #[derive(Clone, Debug, PartialEq)]
 pub struct StrategySettings {
@@ -38,6 +44,9 @@ pub struct StrategySettings {
     pub margin_short: f64,
     /// Whether the script wrote either of them.
     pub margin_declared: bool,
+    /// Order in which open trades are closed: `"FIFO"` (default) closes oldest open trades first;
+    /// `"ANY"` closes the entry targeted by `id` / `from_entry`.
+    pub close_entries_rule: CloseEntriesRule,
 }
 
 impl Default for StrategySettings {
@@ -56,6 +65,7 @@ impl Default for StrategySettings {
             margin_long: 100.0,
             margin_short: 100.0,
             margin_declared: false,
+            close_entries_rule: CloseEntriesRule::Fifo,
         }
     }
 }
