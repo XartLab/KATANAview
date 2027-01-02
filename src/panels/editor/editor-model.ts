@@ -55,3 +55,32 @@ export function decodeDraft(raw: string | null): EditorDraft | null {
     return { script: draft.script, previous: draft.previous, previousHash: scriptFingerprint(draft.previous) }
   return null
 }
+
+export type RuntimeErrorProblem = {
+  from: number
+  to: number
+  message: string
+  severity: 'error'
+  fix: null
+}
+
+/** 从图上回测报错（「第 N 行：原因」或「Line N: reason」）定位源码对应行的非空范围。 */
+export function runtimeErrorProblem(source: string, raw: string): RuntimeErrorProblem | null {
+  const trimmed = raw.trim()
+  if (!trimmed || !source) return null
+  const match = /^(?:第\s*(\d+)\s*行|line\s+(\d+))\s*[：:]\s*(.+)$/i.exec(trimmed)
+  if (!match) return null
+  const lineNum = Number(match[1] ?? match[2])
+  const detail = match[3].trim()
+  if (!Number.isInteger(lineNum) || lineNum < 1 || !detail) return null
+  const lines = source.split('\n')
+  if (lineNum > lines.length) return null
+  let offset = 0
+  for (let i = 0; i < lineNum - 1; i++) offset += lines[i].length + 1
+  const line = lines[lineNum - 1]
+  const lead = line.length - line.trimStart().length
+  const body = line.trimEnd()
+  const from = offset + Math.min(lead, body.length)
+  const to = Math.max(from, offset + body.length)
+  return { from, to, message: detail, severity: 'error', fix: null }
+}

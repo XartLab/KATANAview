@@ -128,7 +128,10 @@ export function applyScriptLibraryAction(
     }
     if (!matchesPreviousScript(file.script, action) && file.script !== action.script)
       return { ok: false, message: t`脚本已在别处修改，请先导出当前内容` }
-    const title = file.autoName && file.language && !file.script.trim() ? pineInfo(action.script).title : null
+    const prevTitle = pineInfo(file.script).title
+    const nextTitle = pineInfo(action.script).title
+    const title =
+      file.autoName && file.language && nextTitle && (!file.script.trim() || nextTitle !== prevTitle) ? nextTitle : null
     const name = title
       ? availableName(
           list.filter((item) => item !== file),
