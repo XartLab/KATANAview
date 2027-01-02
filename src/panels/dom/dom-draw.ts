@@ -227,6 +227,8 @@ export type DrawOptions = {
   center?: (CenterLine & { row: number }) | null
   /** 指针停着的那一档（序号）：整行淡淡提亮，让悬停读数指的是哪一档看得见；能点价下单时由 trade.hover 画，这里是 null。 */
   hoverRow?: number | null
+  /** 同组别的面板悬停在此价位对应的档位（序号）：整行淡亮并勾上下细线，不触发本地下单态。 */
+  linkedHoverRow?: number | null
   /** 点价下单（#1700）：指针停在哪一档（整行淡淡提亮）、正在拖的委托（原位变淡）与拖到的那一档（画一个虚边的影子）。 */
   trade?: {
     interactive?: boolean
@@ -308,6 +310,14 @@ export function drawDom(
       g.globalAlpha = 0.1
       g.fillStyle = palette.text
       g.fillRect(0, y, width, rowHeight)
+      g.globalAlpha = 1
+    } else if (options.linkedHoverRow === row.index) {
+      g.fillStyle = palette.text
+      g.globalAlpha = 0.12
+      g.fillRect(0, y, width, rowHeight)
+      g.globalAlpha = 0.45
+      g.fillRect(0, y, width, 1)
+      g.fillRect(0, y + rowHeight - 1, width, 1)
       g.globalAlpha = 1
     }
     for (const column of columns) {

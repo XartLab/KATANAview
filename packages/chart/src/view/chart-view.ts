@@ -889,6 +889,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
    * 存的 y 仍是指针的：价格轴动（自动缩放、实时 K 线变）时吸附的位置每帧跟着重算。
    */
   function snapped(at: Crosshair): Crosshair {
+    if (at.index === null) return at
     const { mode, snap } = model.options.crosshair
     const main = model.panes[0]
     const bar = shown[at.index]
@@ -899,24 +900,38 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     return price === null ? at : { index: at.index, y: main.box.top + yOf(price) }
   }
 
-  /** 画哪条十字线：光标的，或宿主摆的（两条不同时存在；时间对不上现有的柱就没有，价格不在主图里就只有竖线）。 */
+  /** 画哪条十字线：光标的，或宿主摆的（两条不同时存在；time 为 null 时只画主图价格横线，时间对不上现有的柱就没有，价格不在主图里就只有竖线）。 */
   function shownCrosshair(): { crosshair: Crosshair | null; external: boolean } {
     if (crosshair) return { crosshair: snapped(crosshair), external: false }
     if (!external) return { crosshair: null, external: false }
-    const index = indexOfTime(model.display, external.time)
-    if (index < 0) return { crosshair: null, external: false }
     const main = model.panes[0]
     const y = main && external.price !== null ? main.box.top + main.price.yOf(external.price) : null
     const inMain = main && y !== null && y >= main.box.top && y < main.box.top + main.box.height
+    if (external.time === null) {
+      return inMain ? { crosshair: { index: null, y }, external: true } : { crosshair: null, external: false }
+    }
+    const index = indexOfTime(model.display, external.time)
+    if (index < 0) return { crosshair: null, external: false }
     return { crosshair: { index, y: inMain ? y : null }, external: true }
   }
 
   function crosshairEvent(): CrosshairEvent {
     const shown = shownCrosshair()
     const at = shown.crosshair
-    const bar = at ? (model.raw[at.index] ?? null) : null
     const hovered = at && at.y !== null ? (model.panes[paneAt(model.boxes(), at.y)] ?? null) : null
-    return at && bar
+    if (at && at.index === null) {
+      return {
+        index: null,
+        bar: null,
+        pane: hovered?.id ?? null,
+        price: hovered && at.y !== null ? hovered.price.priceAt(at.y - hovered.box.top) : null,
+        x: null,
+        y: at.y,
+        external: shown.external,
+      }
+    }
+    const bar = at && at.index !== null ? (model.raw[at.index] ?? null) : null
+    return at && at.index !== null && bar
       ? {
           index: at.index,
           bar,
@@ -1007,7 +1022,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   const ticker = window.setInterval(() => {
     if (model.options.lastPrice.countdown && model.options.intervalMs !== null && model.display.length > 0) invalidate()
     // 十字线时间标签下的「离现在多久」跟着 frame.now 走：十字线停着不动时也要每秒重画上层，不依赖倒计时开没开
-    else if (shownCrosshair().crosshair) invalidate(false)
+    else if (shownCrosshair().crosshair?.index !== null && shownCrosshair().crosshair !== null) invalidate(false)
   }, 1000)
   relayout()
 
@@ -1048,7 +1063,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     },
     dataPrepended(added) {
       syncShown()
-      if (crosshair) crosshair = { ...crosshair, index: crosshair.index + added }
+      if (crosshair && crosshair.index !== null) crosshair = { ...crosshair, index: crosshair.index + added }
       // 宿主摆的按时间记，画面不用动；但事件里的序号后移了，要再发一次。
       else if (external) emitCrosshair()
       reveal = { before: added, start: performance.now() }
@@ -1058,7 +1073,8 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       const now = performance.now()
       syncShown()
       // 右边的柱被拿掉了（pop）：光标停在那几根上时挪到现在的最后一根。
-      if (crosshair && crosshair.index >= shown.length) crosshair = { ...crosshair, index: shown.length - 1 }
+      if (crosshair && crosshair.index !== null && crosshair.index >= shown.length)
+        crosshair = { ...crosshair, index: shown.length - 1 }
       tweenLastBar(previous, now)
       // 现价标签涨跌换色：旧底色 200ms 淡出（照 OpenMarket 的价格标签交叉淡化）。
       const color = lastPriceColor(model.options, model.display, model.last()!)

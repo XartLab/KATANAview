@@ -862,6 +862,11 @@ msgstr "当前品种不支持本机模拟下单，仍可查看行情。"
 msgid "总占用"
 msgstr "总占用"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
+#: src/panels/order-ticket/TicketFundsAndPriceSection.tsx
+msgid "悬停"
+msgstr "悬停"
+
 #: src/panels/order-ticket/SliceFields.tsx
 msgid "成交偏好"
 msgstr "成交偏好"

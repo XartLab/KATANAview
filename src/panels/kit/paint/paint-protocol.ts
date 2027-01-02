@@ -34,6 +34,7 @@ export type PaintInput =
     } & PaintPoint)
   | ({ type: 'dblclick' } & PaintPoint)
   | { type: 'command'; name: string }
+  | { type: 'hoverPrice'; price: number | null }
 
 export type PaintMount = {
   id: number

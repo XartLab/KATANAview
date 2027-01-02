@@ -42,6 +42,8 @@ export interface TicketFundsAndPriceSectionProps {
   readonly bboSellPlaceholder: string
   readonly stepOf: (key: keyof TicketPrices) => string
   readonly readout: (key: keyof TicketPrices) => string | null
+  readonly linkedPriceText?: string | null
+  readonly onHoverPrice?: (price: number | null) => void
   readonly onPrice: (key: keyof TicketPrices) => (value: string) => void
   readonly onFlip: (key: keyof TicketPrices) => () => void
   readonly onPick: (choice: PricePick) => void
@@ -82,11 +84,19 @@ export function TicketFundsAndPriceSection({
   bboSellPlaceholder,
   stepOf,
   readout,
+  linkedPriceText = null,
+  onHoverPrice,
   onPrice,
   onFlip,
   onPick,
 }: TicketFundsAndPriceSectionProps) {
   const { t } = useLingui()
+  const publishField = (key: keyof TicketPrices) => {
+    if (!onHoverPrice || byTicks[key]) return
+    const raw = prices[key] || last || ''
+    const num = Number(raw)
+    if (raw.trim() !== '' && Number.isFinite(num)) onHoverPrice(num)
+  }
   return (
     <>
       {(closing || showFunds) && (
@@ -129,7 +139,11 @@ export function TicketFundsAndPriceSection({
         </dl>
       )}
       {needsStop(type) && (
-        <div className="kc-ot-block">
+        <div
+          className="kc-ot-block"
+          onPointerEnter={() => publishField('stopPrice')}
+          onPointerLeave={() => onHoverPrice?.(null)}
+        >
           <span className="kc-ot-label">
             {t`计划委托`} · {t`触发价（按最新价）`}
           </span>
@@ -150,15 +164,34 @@ export function TicketFundsAndPriceSection({
           {t`触发后按市价成交`}
         </Checkbox>
       )}
+      {!needsPrice(type) && linkedPriceText !== null && (
+        <div className="kc-ot-price-head">
+          <span className="kc-ot-hovered" data-slot="ticket-hovered-price">
+            {t`悬停`} {linkedPriceText}
+          </span>
+        </div>
+      )}
       {needsPrice(type) && (
-        <div className="kc-ot-block">
+        <div
+          className="kc-ot-block"
+          onPointerEnter={() => publishField('price')}
+          onPointerLeave={() => onHoverPrice?.(null)}
+        >
           <div className="kc-ot-price-head">
             <span className="kc-ot-label">{type === 'stop_limit' ? t`委托价` : t`价格`}</span>
+            {linkedPriceText !== null && (
+              <span className="kc-ot-hovered" data-slot="ticket-hovered-price">
+                {t`悬停`} {linkedPriceText}
+              </span>
+            )}
             {(showPricePicks || (type === 'limit' && bbo)) && (
               <PricePicks
                 active={type === 'limit' ? bbo : null}
                 book={type === 'limit' && (book !== null || bbo !== null)}
+                last={last}
+                topOfBook={book}
                 midpoint={midpoint}
+                onHoverPrice={onHoverPrice}
                 onPick={onPick}
               />
             )}

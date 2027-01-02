@@ -62,6 +62,7 @@ export class HeatNavigator {
   }
 
   input(input: Exclude<PaintInput, { type: 'command' }>, mode: '2d' | '3d', plot: Plot): void {
+    if (input.type === 'hoverPrice') return
     const now = this.now()
     if (input.type === 'wheel' && input.shift) {
       // Shift+滚轮平移时间，2D、3D 一样（3D 里不按 Shift 的滚轮推拉镜头）。
@@ -115,7 +116,7 @@ export class HeatNavigator {
    * 3D 的输入（#60）：拖动旋转、滚轮缩放、右键拖动照 2D 的拖动挪时间与价格、双击复位镜头并回到实时。
    * 右键拖动跟 2D 一个规矩：时间方向攒够 DRAG_THRESHOLD 像素才挪时间（这时离开跟随实时），价格方向随手走、不离开跟随。
    */
-  private input3d(input: Exclude<PaintInput, { type: 'command' }>, plot: Plot, now: number) {
+  private input3d(input: Exclude<PaintInput, { type: 'command' | 'hoverPrice' }>, plot: Plot, now: number) {
     if (input.type === 'wheel') {
       this.camera = dolly(this.camera ?? this.homeCamera(plot), input.deltaY)
     } else if (input.type === 'dblclick') {

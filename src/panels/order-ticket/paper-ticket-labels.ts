@@ -72,6 +72,7 @@ export function paperTicketLabels(): OrderTicketLabels {
     help: t`委托类型说明`,
     stepUp: t`价格加一档`,
     stepDown: t`价格减一档`,
+    hoveredPrice: t`悬停`,
   } satisfies Required<OrderTicketLabels>
 }
 

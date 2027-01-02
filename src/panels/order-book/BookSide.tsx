@@ -10,13 +10,17 @@ export function BookSide({
   format,
   side,
   marked,
+  linkedIndex = null,
   pick,
+  onHover,
 }: {
   frame: BookFrame
   format: BookFormat
   side: 'ask' | 'bid'
   marked: number | null
+  linkedIndex?: number | null
   pick: (row: DomRow) => void
+  onHover?: (price: number | null) => void
 }) {
   const rows = side === 'ask' ? frame.asks : frame.bids
   const gradient = useId()
@@ -41,7 +45,9 @@ export function BookSide({
           side={side}
           format={format}
           marked={marked === row.index}
+          linkedHover={linkedIndex === row.index}
           onPick={() => pick(row)}
+          onHover={onHover}
         />
       ))}
       {path && (

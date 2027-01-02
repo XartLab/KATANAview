@@ -128,3 +128,44 @@ it('公式品种的长代码过得了跨窗口联动', () => {
   const symbol = 'BTCUSDT@BINANCE/ETHUSDT@BINANCE.FORMULA'
   expect(decodeBridgeMessage({ type: 'symbol', group: 'A', symbol })).toMatchObject({ symbol })
 })
+
+describe('跨窗口悬停价消息校验（hoverPrice）', () => {
+  it('合法的 hoverPrice（带价格或 null）放行，坏价格或坏品种丢弃', () => {
+    const ok: BridgeMessage[] = [
+      {
+        type: 'link',
+        group: 'A',
+        kind: 'orderBook',
+        flag: null,
+        message: { type: 'hoverPrice', at: { symbol: 'SIM1USDT.P', price: 100.5 } },
+      },
+      { type: 'link', group: 'A', kind: 'chart', flag: null, message: { type: 'hoverPrice', at: null } },
+    ]
+    for (const msg of ok) expect(decodeBridgeMessage(structuredClone(msg))).toEqual(msg)
+
+    const bad: unknown[] = [
+      {
+        type: 'link',
+        group: 'A',
+        kind: 'chart',
+        flag: null,
+        message: { type: 'hoverPrice', at: { symbol: 'SIM1USDT.P', price: Number.NaN } },
+      },
+      {
+        type: 'link',
+        group: 'A',
+        kind: 'chart',
+        flag: null,
+        message: { type: 'hoverPrice', at: { symbol: '', price: 100 } },
+      },
+      {
+        type: 'link',
+        group: 'A',
+        kind: 'chart',
+        flag: null,
+        message: { type: 'hoverPrice', at: { symbol: 'SIM1USDT.P', price: '100' } },
+      },
+    ]
+    for (const msg of bad) expect(decodeBridgeMessage(msg)).toBeNull()
+  })
+})

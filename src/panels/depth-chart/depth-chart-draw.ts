@@ -126,13 +126,26 @@ export function drawDepthChart(g: Context2D, curve: DepthCurve | null, options: 
   g.stroke()
   g.setLineDash([])
 
-  if (hover !== null && hover >= curve.min && hover <= curve.max) {
-    const at = Math.round(x(hover)) + 0.5
-    g.strokeStyle = palette.guide
-    g.beginPath()
-    g.moveTo(at, top)
-    g.lineTo(at, bottom)
-    g.stroke()
+  if (hover !== null) {
+    if (hover >= curve.min && hover <= curve.max) {
+      const at = Math.round(x(hover)) + 0.5
+      g.strokeStyle = palette.guide
+      g.beginPath()
+      g.moveTo(at, top)
+      g.lineTo(at, bottom)
+      g.stroke()
+    } else {
+      const edge = hover < curve.min ? 0.5 : Math.max(0.5, right - 0.5)
+      g.save()
+      g.strokeStyle = palette.guide
+      g.globalAlpha = 0.65
+      g.setLineDash([3, 3])
+      g.beginPath()
+      g.moveTo(edge, top)
+      g.lineTo(edge, bottom)
+      g.stroke()
+      g.restore()
+    }
   }
 
   // 价格刻度。

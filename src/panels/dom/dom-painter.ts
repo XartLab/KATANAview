@@ -131,6 +131,7 @@ export type DomStatus = {
 export type DomHover = {
   lot?: { id: string; priority: number; remaining: number; price: number; side: string }
   order?: { side: string; kind: string; price: string }
+  price: number
   percent: number
   left: number
   right: number
@@ -176,6 +177,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
   let anchor: number | null = null
   let wheel = 0
   let top = 0
+  let linkedHoverPrice: number | null = null
   const status: DomStatus = {
     ready: false,
     live: false,
@@ -549,6 +551,12 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         env.invalidate()
         return
       }
+      if (input.type === 'hoverPrice') {
+        if (input.price === linkedHoverPrice) return
+        linkedHoverPrice = input.price
+        env.invalidate()
+        return
+      }
       if (input.type === 'pointer') return pointer(input)
       if (input.type === 'dblclick') {
         centerCommand()
@@ -633,6 +641,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
                   },
                 }
               : {}),
+            price: row.price,
             percent: Math.round(percent * 100) / 100,
             left: anchorColumn.x,
             right: anchorColumn.x + anchorColumn.width,
@@ -706,6 +715,20 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         format: view.format,
         center: view.centerLine && { row: middle, ...view.centerLine },
         hoverRow: view.trade?.placeable ? null : hoverRow,
+        linkedHoverRow: (() => {
+          if (linkedHoverPrice === null || cursor !== null) return null
+          const maxGap = view.step * view.tick * 1.0001
+          let bestIndex: number | null = null
+          let bestGap = Infinity
+          for (const row of rows) {
+            const gap = Math.abs(row.price - linkedHoverPrice)
+            if (gap <= maxGap && gap < bestGap) {
+              bestGap = gap
+              bestIndex = row.index
+            }
+          }
+          return bestIndex
+        })(),
         trade: view.trade && {
           interactive: view.trade.interactive,
           hover: view.trade.placeable ? hover : null,

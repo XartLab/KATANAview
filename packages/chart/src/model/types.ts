@@ -935,9 +935,10 @@ export type CrosshairEvent = {
 }
 
 /**
- * 宿主摆的十字线（setCrosshair）：time 是某根 K 线的开盘时间；price 给了就连价格横线一起画（只在主图上），不给只画竖线与时间标签。
+ * 宿主摆的十字线（setCrosshair）：time 是某根 K 线的开盘时间（为 null 时只画主图价格横线与价格轴标签，不画竖线与时间标签）；
+ * price 给了就连价格横线一起画（只在主图上），不给只画竖线与时间标签。
  */
-export type ExternalCrosshair = { time: number; price: number | null }
+export type ExternalCrosshair = { time: number | null; price: number | null }
 
 /** 主图价格轴现在显示的价格范围（低、高）。 */
 export type PriceRange = { low: number; high: number }

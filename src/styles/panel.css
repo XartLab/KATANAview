@@ -2990,6 +2990,12 @@
 .kc-order-book[data-hover='true'] .kc-ob-row:hover {
   background: var(--line-100);
 }
+.kc-ob-row[data-linked-hover='true'] {
+  background: var(--k-selectable-background-selected);
+  box-shadow:
+    inset 2px 0 0 var(--ob-tone),
+    inset 0 0 0 1px var(--k-separable-bold-borderColor);
+}
 .kc-ob-bar {
   position: absolute;
   inset: 1px 0 1px auto;
