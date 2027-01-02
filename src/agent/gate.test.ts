@@ -64,6 +64,8 @@ const flatten = (tree: SpecTree, path: string[] = []): [string, Spec][] =>
  */
 const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'trial' | 'queued' | 'ran' }> => ({
   describe: { args: [] },
+  'screen.view': { args: [] },
+  'screen.press': { args: [1], ask: 'queued' },
   catalog: { args: [] },
   schema: { args: ['chart'] },
   widget: { args: [widgetId] },

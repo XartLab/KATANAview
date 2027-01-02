@@ -175,7 +175,7 @@ export function createGate(controller: ConsoleController) {
       }
       if (level === 'ask') {
         const only = target.workspaces?.length === 1 && !target.crossWorkspace ? target.workspaces[0] : null
-        if (resource === 'panels' && only) {
+        if (resource === 'panels' && only && !writeSpec.noTrial) {
           const tried = controller.tryOn(
             { agent: key, agentName: identity.name, workspaceId: only, ...(external ? { external } : {}) },
             () => execute() as ActionResult & { widgetId?: string; ids?: string[] },

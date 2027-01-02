@@ -13739,6 +13739,11 @@ msgstr "In another window"
 msgid "在取 {0} 的涨停原因…"
 msgstr "Loading limit-up reasons for {0}…"
 
+#. placeholder {0}: describeScreenPress(controller, key, options)
+#: src/agent/ops.ts
+msgid "在屏幕按键：{0}"
+msgstr "Press on screen: {0}"
+
 #: src/agent/ops.ts
 msgid "在工作区「{workspace}」加一个 {kind}"
 msgstr "Add a {kind} to workspace \"{workspace}\""
