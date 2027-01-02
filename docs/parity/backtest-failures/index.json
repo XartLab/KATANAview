@@ -976,7 +976,7 @@
         "summary": "第 0 根 K 线（2024-01-01T00:00:00Z）：引擎未报错且照常执行（closed=1, open=0）"
       },
       "snapshot_file": "docs/parity/backtest-failures/tv-fn-silent-ignore-unknown-kwarg.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=tv-fn-silent-ignore-unknown-kwarg"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-fn-silent-ignore-unknown-kwarg"
     },
     {
       "case_id": "mt5-mode-1m-ohlc",
@@ -1000,7 +1000,7 @@
         "summary": "功能缺失：pine.wasm 与 pine-engine 仅按主图周期单根 OHLC 撮合，无独立 1 分钟子周期四价驱动（use_bar_magnifier 亦报 PINE7001）"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-mode-1m-ohlc.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-mode-1m-ohlc"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-mode-1m-ohlc"
     },
     {
       "case_id": "mt5-mode-every-tick",
@@ -1024,7 +1024,7 @@
         "summary": "功能缺失：引擎仅接受 OHLCV 数组，无基于 1 分钟 K 线生成模拟逐笔（Bid + 固定点差）的生成器"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-mode-every-tick.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-mode-every-tick"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-mode-every-tick"
     },
     {
       "case_id": "mt5-mode-real-ticks",
@@ -1048,7 +1048,7 @@
         "summary": "功能缺失：回测引擎不支持导入或回放真实历史逐笔（Bid/Ask/Last）与 CopyTicks 缓存"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-mode-real-ticks.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-mode-real-ticks"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-mode-real-ticks"
     },
     {
       "case_id": "mt5-mode-math-calc",
@@ -1072,7 +1072,7 @@
         "summary": "功能缺失：回测与优化必须绑定图表 K 线数据，不支持无行情纯数学优化模式"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-mode-math-calc.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-mode-math-calc"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-mode-math-calc"
     },
     {
       "case_id": "mt5-mode-pips",
@@ -1096,7 +1096,7 @@
         "summary": "功能缺失：不支持按纯点数速算跳过货币折算与保证金校验"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-mode-pips.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-mode-pips"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-mode-pips"
     },
     {
       "case_id": "mt5-exec-trailing-stop",
@@ -1120,7 +1120,7 @@
         "summary": "第 3 根 K 线：执行报错 PINE9005: strategy.exit trailing stops are not supported yet."
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-exec-trailing-stop.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-exec-trailing-stop"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-exec-trailing-stop"
     },
     {
       "case_id": "mt5-exec-bid-ask-spread",
@@ -1144,7 +1144,7 @@
         "summary": "功能缺失：回测引擎仅按单一 OHLC 价撮合，不区分买用 Ask、卖用 Bid，也不加载每分钟历史点差"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-exec-bid-ask-spread.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-exec-bid-ask-spread"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-exec-bid-ask-spread"
     },
     {
       "case_id": "mt5-exec-last-trigger-bidask-fill",
@@ -1168,7 +1168,7 @@
         "summary": "功能缺失：不支持触发价（Last）与成交价（Bid/Ask）分离的交易所撮合规则"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-exec-last-trigger-bidask-fill.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-exec-last-trigger-bidask-fill"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-exec-last-trigger-bidask-fill"
     },
     {
       "case_id": "mt5-exec-delay",
@@ -1192,7 +1192,7 @@
         "summary": "功能缺失：引擎与回测设置仅支持按 tick 滑点，不支持毫秒级或随机下单延迟模拟"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-exec-delay.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-exec-delay"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-exec-delay"
     },
     {
       "case_id": "mt5-exec-fill-policy",
@@ -1216,7 +1216,7 @@
         "summary": "功能缺失：不支持 FOK/IOC 部分成交撤余、BOC 仅挂单以及盘末自动撤销的 GTD 有效期"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-exec-fill-policy.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-exec-fill-policy"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-exec-fill-policy"
     },
     {
       "case_id": "mt5-acct-netting-partial",
@@ -1236,11 +1236,11 @@
         "bar_iso": "2024-01-04T00:00:00Z",
         "field": "plot_last(np)",
         "expected": 4,
-        "actual": "6.0",
-        "summary": "第 3 根 K 线（2024-01-04T00:00:00Z）：plot(np)[-1]=6.0 (expected 4)"
+        "actual": "6",
+        "summary": "第 3 根 K 线（2024-01-04T00:00:00Z）：plot(np)[-1]=6 (expected 4)"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-acct-netting-partial.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-acct-netting-partial"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-acct-netting-partial"
     },
     {
       "case_id": "mt5-acct-hedging",
@@ -1264,7 +1264,7 @@
         "summary": "功能缺失：回测引擎仅支持单方向持仓（反向开仓自动冲销），不支持同品种多空独立锁仓与对冲保证金"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-acct-hedging.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-acct-hedging"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-acct-hedging"
     },
     {
       "case_id": "mt5-acct-stopout-full-liquidation",
@@ -1288,7 +1288,7 @@
         "summary": "引擎已通过，界面未接：回测面板无自定义 Margin Call / Stop Out 比例或金额强平阈值"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-acct-stopout-full-liquidation.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-acct-stopout-full-liquidation"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-acct-stopout-full-liquidation"
     },
     {
       "case_id": "mt5-acct-unrealized-margin-mode",
@@ -1312,7 +1312,7 @@
         "summary": "功能缺失：引擎无 4 种自由保证金浮盈浮亏口径配置"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-acct-unrealized-margin-mode.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-acct-unrealized-margin-mode"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-acct-unrealized-margin-mode"
     },
     {
       "case_id": "mt5-acct-commission-tiered",
@@ -1336,7 +1336,7 @@
         "summary": "功能缺失：仅支持单一固定/按比例/按单费率，不支持按手数或月度成交量阶梯分档手续费"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-acct-commission-tiered.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-acct-commission-tiered"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-acct-commission-tiered"
     },
     {
       "case_id": "mt5-acct-swap-rollover",
@@ -1360,7 +1360,7 @@
         "summary": "功能缺失：引擎不计过夜息/资金费率（BacktestBody.tsx 与 CostLine.tsx 亦标明 fundingLeftOut）"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-acct-swap-rollover.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-acct-swap-rollover"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-acct-swap-rollover"
     },
     {
       "case_id": "mt5-acct-custom-broker-limits",
@@ -1384,7 +1384,7 @@
         "summary": "功能缺失：不支持最大同时挂单/持仓数限制、自定义禁交易时段及合约规格覆盖"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-acct-custom-broker-limits.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-acct-custom-broker-limits"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-acct-custom-broker-limits"
     },
     {
       "case_id": "mt5-multi-currency-sync",
@@ -1408,7 +1408,7 @@
         "summary": "功能缺失：export-model.ts 的 symbolRows 仅汇总多图表各自独立回测，不支持单账户多品种同步撮合与共享保证金"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-multi-currency-sync.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-multi-currency-sync"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-multi-currency-sync"
     },
     {
       "case_id": "mt5-multi-timeframe",
@@ -1432,7 +1432,7 @@
         "summary": "功能缺失：pine.wasm 与 pine-engine 尚未完整支持跨周期行情同步拉取与无未来函数对齐"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-multi-timeframe.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-multi-timeframe"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-multi-timeframe"
     },
     {
       "case_id": "mt5-cross-currency-fx",
@@ -1456,7 +1456,7 @@
         "summary": "功能缺失：TradingView 套件已实测 strategy.convert_to_account 为恒等占位实现，无交叉盘汇率折算"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-cross-currency-fx.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-cross-currency-fx"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-cross-currency-fx"
     },
     {
       "case_id": "mt5-market-watch-batch",
@@ -1480,7 +1480,7 @@
         "summary": "功能缺失：OptimizeView.tsx 与 optimize-store.ts 仅针对当前单图表品种运行，无自选列表全品种一键批测"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-market-watch-batch.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-market-watch-batch"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-market-watch-batch"
     },
     {
       "case_id": "mt5-opt-fast-genetic",
@@ -1504,7 +1504,7 @@
         "summary": "功能缺失：仅实现穷举网格，无遗传算法搜索与世代级断点续算文件"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-opt-fast-genetic.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-opt-fast-genetic"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-opt-fast-genetic"
     },
     {
       "case_id": "mt5-opt-criteria-builtin",
@@ -1528,7 +1528,7 @@
         "summary": "功能缺失：optimize-model.ts OBJECTIVES 仅实现 5 项（profit/sharpe/profitFactor/returnToDrawdown/drawdown），缺 Expected Payoff max 与 Recovery Factor max"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-opt-criteria-builtin.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-opt-criteria-builtin"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-opt-criteria-builtin"
     },
     {
       "case_id": "mt5-opt-complex-criterion",
@@ -1552,7 +1552,7 @@
         "summary": "功能缺失：未实现 MT5 多维度加权综合准则"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-opt-complex-criterion.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-opt-complex-criterion"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-opt-complex-criterion"
     },
     {
       "case_id": "mt5-opt-custom-ontester",
@@ -1576,7 +1576,7 @@
         "summary": "功能缺失：策略脚本无法向优化器返回自定义标量目标值，也不支持流式接收每轮优化帧"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-opt-custom-ontester.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-opt-custom-ontester"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-opt-custom-ontester"
     },
     {
       "case_id": "mt5-opt-cache-xml",
@@ -1600,7 +1600,7 @@
         "summary": "功能缺失：use-sweep.ts 仅在内存保留最近 4 组（KEEP=4），无持久化优化缓存与 XML 导入/导出"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-opt-cache-xml.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-opt-cache-xml"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-opt-cache-xml"
     },
     {
       "case_id": "mt5-forward-split-modes",
@@ -1624,7 +1624,7 @@
         "summary": "功能缺失：packages/market/src/backtest-stats.ts 写死 IN_SAMPLE_SHARE=0.7（代码注释亦标明待定 MT5 1/2、1/3、1/4），不支持用户自选前向比例或日期"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-forward-split-modes.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-forward-split-modes"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-forward-split-modes"
     },
     {
       "case_id": "mt5-forward-top-passes",
@@ -1648,7 +1648,7 @@
         "summary": "功能缺失：未实现自动挑选前 10%/25%（≥256 组）独立重跑前向并生成 Forward Optimization Graph；仅在 ProofView.tsx 提供人工选新鲜时间段复核"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-forward-top-passes.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-forward-top-passes"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-forward-top-passes"
     },
     {
       "case_id": "mt5-visual-mode-replay",
@@ -1672,7 +1672,7 @@
         "summary": "功能缺失：回测完成后可在图表一次性叠加买卖箭头，但不支持带策略与自定义指标同步动态回放与暂停单步"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-visual-mode-replay.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-visual-mode-replay"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-visual-mode-replay"
     },
     {
       "case_id": "mt5-tester-journal",
@@ -1696,7 +1696,7 @@
         "summary": "功能缺失：回测面板有成交明细 TesterTrades.tsx，但缺少按时间顺序输出每条指令/拒单/脚本打印的测试日志视图"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-tester-journal.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-tester-journal"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-tester-journal"
     },
     {
       "case_id": "mt5-report-history-quality",
@@ -1720,7 +1720,7 @@
         "summary": "功能缺失：报告未计算历史缺失率对应的 History Quality 百分比，也不统计模拟 Tick 数量"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-report-history-quality.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-report-history-quality"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-report-history-quality"
     },
     {
       "case_id": "mt5-report-drawdown-6metrics",
@@ -1744,7 +1744,7 @@
         "summary": "功能缺失：backtest-stats.ts 仅输出基于权益的 Maximal 与 Relative 两项，缺少 Balance 三项、相对初始本金的 Absolute 回撤以及出金重置逻辑"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-report-drawdown-6metrics.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-report-drawdown-6metrics"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-report-drawdown-6metrics"
     },
     {
       "case_id": "mt5-report-recovery-sharpe",
@@ -1768,7 +1768,7 @@
         "summary": "功能缺失：backtest-stats.ts 未输出 Recovery Factor（净盈亏 / 最大回撤），且 Sharpe 默认 Rf=2% 并按日频计算"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-report-recovery-sharpe.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-report-recovery-sharpe"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-report-recovery-sharpe"
     },
     {
       "case_id": "mt5-report-ahpr-ghpr",
@@ -1792,7 +1792,7 @@
         "summary": "功能缺失：packages/market/src/backtest-stats.ts 未实现 AHPR 与 GHPR"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-report-ahpr-ghpr.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-report-ahpr-ghpr"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-report-ahpr-ghpr"
     },
     {
       "case_id": "mt5-report-lr-zscore",
@@ -1816,7 +1816,7 @@
         "summary": "功能缺失：未实现净值曲线线性回归相关性/标准误及交易序列 Z-Score 统计检验"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-report-lr-zscore.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-report-lr-zscore"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-report-lr-zscore"
     },
     {
       "case_id": "mt5-report-margin-holding-time",
@@ -1840,7 +1840,7 @@
         "summary": "功能缺失：报告未统计全程最低 Margin Level % 与完全平仓持仓时长（最小/最大/平均）"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-report-margin-holding-time.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-report-margin-holding-time"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-report-margin-holding-time"
     },
     {
       "case_id": "mt5-report-long-short-consec",
@@ -1864,7 +1864,7 @@
         "summary": "功能缺失：ReportStats 仅含全量 wins/losses/largestWin/largestLoss，未按多空拆分胜率，也未统计最大连盈/连亏"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-report-long-short-consec.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-report-long-short-consec"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-report-long-short-consec"
     },
     {
       "case_id": "mt5-report-equity-deposit-load",
@@ -1888,7 +1888,7 @@
         "summary": "功能缺失：仅有单条权益曲线与杠杆读数（LeverageText.tsx），缺少 Balance vs Equity 双线对照与底部 Margin/Equity 负荷柱状图"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-report-equity-deposit-load.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-report-equity-deposit-load"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-report-equity-deposit-load"
     },
     {
       "case_id": "mt5-report-export-html-xlsx",
@@ -1912,7 +1912,7 @@
         "summary": "功能缺失：export-model.ts 仅支持四段纯文本 CSV 导出，不支持带图表与指标汇总的 HTML 或 Excel 报告导出"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-report-export-html-xlsx.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-report-export-html-xlsx"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-report-export-html-xlsx"
     },
     {
       "case_id": "mt5-agents-remote-cloud",
@@ -1936,7 +1936,7 @@
         "summary": "功能缺失：仅支持单机运行，不支持局域网远程节点组网（*.mt5 导入）或云算力网络分布式派发"
       },
       "snapshot_file": "docs/parity/backtest-failures/mt5-agents-remote-cloud.json",
-      "rerun_command": "pnpm scoreboard:backtest --case=mt5-agents-remote-cloud"
+      "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-agents-remote-cloud"
     }
   ]
 }

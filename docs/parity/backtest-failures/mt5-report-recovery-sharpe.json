@@ -19,7 +19,7 @@
     "ui": "报告页无恢复因子指标与 Rf=0 切换",
     "fast": "速度统一见 I 节基准与本机原生多线程实测"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=mt5-report-recovery-sharpe",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-report-recovery-sharpe",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-report-recovery-sharpe",
   "hand_calc": "",
   "source": null,

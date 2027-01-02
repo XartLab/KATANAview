@@ -19,7 +19,7 @@
     "ui": "报告页无 AHPR/GHPR 指标",
     "fast": "速度统一见 I 节基准与本机原生多线程实测"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=mt5-report-ahpr-ghpr",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-report-ahpr-ghpr",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-report-ahpr-ghpr",
   "hand_calc": "",
   "source": null,

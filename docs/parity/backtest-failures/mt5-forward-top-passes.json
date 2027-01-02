@@ -19,7 +19,7 @@
     "ui": "ProofView.tsx 具备人工样本外复核界面，但无 MT5 自动前向对照页",
     "fast": "速度统一见 I 节基准与本机原生多线程实测"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=mt5-forward-top-passes",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-forward-top-passes",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-forward-top-passes",
   "hand_calc": "",
   "source": null,

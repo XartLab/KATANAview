@@ -19,7 +19,7 @@
     "ui": "优化设置面板无前向期比例/起止日选择器",
     "fast": "速度统一见 I 节基准与本机原生多线程实测"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=mt5-forward-split-modes",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-forward-split-modes",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-forward-split-modes",
   "hand_calc": "",
   "source": null,

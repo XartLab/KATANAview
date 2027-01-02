@@ -19,7 +19,7 @@
     "ui": "回测面板无多周期联动数据配置",
     "fast": "速度统一见 I 节基准与本机原生多线程实测"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=mt5-multi-timeframe",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-multi-timeframe",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-multi-timeframe",
   "hand_calc": "",
   "source": null,

@@ -19,7 +19,7 @@
     "ui": "成本设置无隔夜息/资金费率参数",
     "fast": "速度统一见 I 节基准与本机原生多线程实测"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=mt5-acct-swap-rollover",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-acct-swap-rollover",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-acct-swap-rollover",
   "hand_calc": "",
   "source": null,

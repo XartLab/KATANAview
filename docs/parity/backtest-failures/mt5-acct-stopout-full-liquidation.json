@@ -19,7 +19,7 @@
     "ui": "回测面板无自定义 Margin Call / Stop Out 比例或金额强平阈值",
     "fast": "速度统一见 I 节基准与本机原生多线程实测"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=mt5-acct-stopout-full-liquidation",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-acct-stopout-full-liquidation",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-acct-stopout-full-liquidation",
   "hand_calc": "照 MT5 Stop Out 规则：1000 本金、50% 保证金买 15@100，跌至 50 时权益=250、需保证金=375（Margin Level=66.7%<100%），Stop Out 应全额平仓使持仓=0（TradingView 仅按 4 倍缺口部分减仓）。",
   "source": "//@version=6\nstrategy(\"mt5_so\", initial_capital=1000, margin_long=50, default_qty_type=strategy.fixed, default_qty_value=15)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nplot(strategy.position_size, \"ps\")\nplot(strategy.equity, \"eq\")\n",
@@ -107,9 +107,9 @@
       "kind": "plot_last",
       "label": "plot_last(ps)",
       "expected": 0,
-      "actual": "-0.0",
+      "actual": "0",
       "ok": true,
-      "detail": "plot(ps)[-1]=-0.0 (expected 0)"
+      "detail": "plot(ps)[-1]=0 (expected 0)"
     }
   ],
   "first_divergence": {

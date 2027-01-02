@@ -15,11 +15,11 @@
   },
   "notes": {
     "run": "无报错、无忽略告警",
-    "acc": "手算断言不符: plot(np)[-1]=6.0 (expected 4); plot(avg)[-1]=102.66666666666667 (expected 102)",
+    "acc": "手算断言不符: plot(np)[-1]=6 (expected 4); plot(avg)[-1]=102.66666666666667 (expected 102)",
     "ui": "回测面板无 Netting 均价平仓 vs FIFO 逐笔平仓切换",
     "fast": "速度统一见 I 节基准与本机原生多线程实测"
   },
-  "rerun_command": "pnpm scoreboard:backtest --case=mt5-acct-netting-partial",
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=mt5-acct-netting-partial",
   "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=mt5-acct-netting-partial",
   "hand_calc": "照 MT5 Netting 规则：2@100 与 2@104 合并为 4@均价102；b3 开盘 106 减仓 1 股，已实现盈亏按均价算 = 1*(106-102) = 4，剩余 3 股均价仍为 102（FIFO 会算成 6 与 102.67）。",
   "source": "//@version=6\nstrategy(\"mt5_net\", initial_capital=10000, pyramiding=2, default_qty_type=strategy.fixed, default_qty_value=2)\nif bar_index == 0\n    strategy.entry(\"L1\", strategy.long, qty=2)\nif bar_index == 1\n    strategy.entry(\"L2\", strategy.long, qty=2)\nif bar_index == 2\n    strategy.close(\"L1\", qty=1)\nplot(strategy.netprofit, \"np\")\nplot(strategy.position_size, \"ps\")\nplot(strategy.position_avg_price, \"avg\")\n",
@@ -153,17 +153,17 @@
       "kind": "plot_last",
       "label": "plot_last(ps)",
       "expected": 3,
-      "actual": "3.0",
+      "actual": "3",
       "ok": true,
-      "detail": "plot(ps)[-1]=3.0 (expected 3)"
+      "detail": "plot(ps)[-1]=3 (expected 3)"
     },
     {
       "kind": "plot_last",
       "label": "plot_last(np)",
       "expected": 4,
-      "actual": "6.0",
+      "actual": "6",
       "ok": false,
-      "detail": "plot(np)[-1]=6.0 (expected 4)"
+      "detail": "plot(np)[-1]=6 (expected 4)"
     },
     {
       "kind": "plot_last",
@@ -180,7 +180,7 @@
     "bar_iso": "2024-01-04T00:00:00Z",
     "field": "plot_last(np)",
     "expected": 4,
-    "actual": "6.0",
-    "summary": "第 3 根 K 线（2024-01-04T00:00:00Z）：plot(np)[-1]=6.0 (expected 4)"
+    "actual": "6",
+    "summary": "第 3 根 K 线（2024-01-04T00:00:00Z）：plot(np)[-1]=6 (expected 4)"
   }
 }

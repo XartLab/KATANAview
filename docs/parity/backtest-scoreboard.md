@@ -168,8 +168,8 @@
 
 | 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `tv-speed-single-10k` | 单次回测延迟（10,000 根 1h K 线，SMA 交叉策略，中位耗时） | [官方链接](https://www.tradingview.com/pine-script-docs/concepts/strategies/) | 绿 | 未验 | 未验 | 未验 | - | — | 算得对：速度基准行，不作数值对齐断言；够快：wasmtime 沙箱实测中位数 2602.8 ms（10000 根，42 笔成交，需本机 Node/原生引擎复测） |
-| `tv-speed-grid-20x10k` | 参数网格扫描耗时（10,000 根 1h K 线 × 20 组参数 4×5） | [官方链接](https://www.tradingview.com/pine-script-docs/concepts/strategies/) | 绿 | 未验 | 未验 | 未验 | - | — | 算得对：速度基准行，不作数值对齐断言；够快：wasmtime 沙箱实测总耗时 49312.8 ms（20/20 组，均 2465.6 ms/组，需本机 Node/原生引擎复测） |
+| `tv-speed-single-10k` | 单次回测延迟（10,000 根 1h K 线，SMA 交叉策略，中位耗时） | [官方链接](https://www.tradingview.com/pine-script-docs/concepts/strategies/) | 绿 | 未验 | 未验 | 绿 | - | — | 算得对：速度基准行，不作数值对齐断言；够快：Node WASM 实测中位数 79.2 ms（10000 根，42 笔成交，预算 <= 500 ms） |
+| `tv-speed-grid-20x10k` | 参数网格扫描耗时（10,000 根 1h K 线 × 20 组参数 4×5） | [官方链接](https://www.tradingview.com/pine-script-docs/concepts/strategies/) | 绿 | 未验 | 未验 | 绿 | - | — | 算得对：速度基准行，不作数值对齐断言；够快：Node WASM 实测总耗时 1471.9 ms（20/20 组，均 73.6 ms/组，预算 <= 5000 ms） |
 
 ## MetaTrader 5 策略测试器与 MQL5 回测规则（共 50 项，含红格 40 项）
 
@@ -178,7 +178,7 @@
 | 能跑 | 绿 12 / 红 38 |
 | 算得对 | 绿 6 / 红 35 / 待核对 4 / 未验 5 |
 | 点得到 | 红 38 / 未验 12 |
-| 够快 | 未验 50 |
+| 够快 | 绿 1 / 未验 49 |
 | 红格与待核对归类 | 引擎没写 39 / 界面没接 1 / 资料没写清 1 |
 
 ### A. 建模精度与价格驱动
@@ -205,7 +205,7 @@
 
 | 编号 | 官方功能条目 | 官方文档 | 能跑 | 算得对 | 点得到 | 够快 | 红格分类 | 失败现场 | 实测说明 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `mt5-acct-netting-partial` | 净额持仓模式（Netting：加仓合并均价，部分反向平仓按持仓均价算已实现盈亏） | [官方链接](https://www.metatrader5.com/en/terminal/help/trading/general_concept) | 绿 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-acct-netting-partial.json) | 算得对：手算断言不符: plot(np)[-1]=6.0 (expected 4); plot(avg)[-1]=102.66666666666667 (expected 102)；点得到：回测面板无 Netting 均价平仓 vs FIFO 逐笔平仓切换 |
+| `mt5-acct-netting-partial` | 净额持仓模式（Netting：加仓合并均价，部分反向平仓按持仓均价算已实现盈亏） | [官方链接](https://www.metatrader5.com/en/terminal/help/trading/general_concept) | 绿 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-acct-netting-partial.json) | 算得对：手算断言不符: plot(np)[-1]=6 (expected 4); plot(avg)[-1]=102.66666666666667 (expected 102)；点得到：回测面板无 Netting 均价平仓 vs FIFO 逐笔平仓切换 |
 | `mt5-acct-hedging` | 对冲持仓模式（Hedging：同品种同时持有多空独立仓位与 Hedged Margin） | [官方链接](https://www.metatrader5.com/en/terminal/help/trading/general_concept) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-acct-hedging.json) | 能跑：回测引擎仅支持单方向持仓（反向开仓自动冲销），不支持同品种多空独立锁仓与对冲保证金；算得对：未实现 Hedging 账户模式；点得到：界面无 Netting / Hedging 切换 |
 | `mt5-acct-deposit-leverage` | 自定义初始资金与账户杠杆/保证金比例（20% 保证金 = 5 倍杠杆开仓） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing) | 绿 | 绿 | 未验 | 未验 | - | — | 全部 3 项手算断言通过 |
 | `mt5-acct-stopout-full-liquidation` | Stop Out 强平规则（权益/保证金触及强平线时撤全部挂单并全额平仓） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/testing) | 绿 | 绿 | 红 | 未验 | 界面没接 | [现场](./backtest-failures/mt5-acct-stopout-full-liquidation.json) | 点得到：回测面板无自定义 Margin Call / Stop Out 比例或金额强平阈值 |
@@ -266,4 +266,4 @@
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `mt5-agents-local-parallel` | 多核本地并发代理（按逻辑核心数并行执行多组优化） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/strategy_optimization) | 绿 | 未验 | 未验 | 未验 | - | — | 算得对：需在本机对照验证原生多线程 Rust 执行器与单线程/WASM 逐笔零差异 |
 | `mt5-agents-remote-cloud` | 局域网远程代理（MetaTester）与分布式云算力网络（MQL5 Cloud Network） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/metatester) | 红 | 红 | 红 | 未验 | 引擎没写 | [现场](./backtest-failures/mt5-agents-remote-cloud.json) | 能跑：仅支持单机运行，不支持局域网远程节点组网（*.mt5 导入）或云算力网络分布式派发；算得对：未实现远程与云端分布式优化；点得到：界面无远程代理/云算力管理页 |
-| `mt5-speed-opt-grid-20x10k` | 参数网格优化吞吐基准（20 组参数 × 10,000 根 1h K 线，对标 MT5 慢速完整网格扫描） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/strategy_optimization) | 绿 | 未验 | 未验 | 未验 | - | — | 算得对：速度基准行，不作数值对齐断言；够快：wasmtime 沙箱实测总耗时 50777.4 ms（20/20 组，均 2538.9 ms/组，需本机 Node/原生引擎复测） |
+| `mt5-speed-opt-grid-20x10k` | 参数网格优化吞吐基准（20 组参数 × 10,000 根 1h K 线，对标 MT5 慢速完整网格扫描） | [官方链接](https://www.metatrader5.com/en/terminal/help/algotrading/strategy_optimization) | 绿 | 未验 | 未验 | 绿 | - | — | 算得对：速度基准行，不作数值对齐断言；够快：Node WASM 实测总耗时 1456.5 ms（20/20 组，均 72.8 ms/组，预算 <= 2000 ms） |
