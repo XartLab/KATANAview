@@ -1,0 +1,21 @@
+{
+  "name": "@katanaview/pine-engine",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pine Script v6 扁平中间表示与多线程原生 Rust 回测执行器（与 packages/pine-wasm 撮合语义逐笔一致，见 #3957）。",
+  "license": "AGPL-3.0-only",
+  "files": [
+    "src",
+    "tests",
+    "Cargo.toml",
+    "Cargo.lock",
+    "LICENSE",
+    "README.md"
+  ],
+  "type": "module",
+  "scripts": {
+    "test": "cargo test --release --locked",
+    "test:rust": "cargo test --release --locked",
+    "typecheck": "echo 'katana-pine-engine stage A has no TypeScript sources'"
+  }
+}
