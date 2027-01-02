@@ -645,8 +645,8 @@ fn strategy_settings_the_engine_cannot_honour_are_warnings_not_errors() {
         .map(|d| d.code.as_str())
         .collect();
     codes.sort_unstable();
-    // magnifier, fill limits and risk-free rate are warned about; standard-OHLC fills are a no-op here.
-    assert_eq!(codes, ["PINE7001", "PINE7001", "PINE7001"]);
+    // magnifier and risk-free rate are warned about; standard-OHLC fills are a no-op and backtest_fill_limits_assumption is honoured.
+    assert_eq!(codes, ["PINE7001", "PINE7001"]);
     let session = run(
         "amount = strategy.convert_to_account(12.5)\nsame = strategy.convert_to_symbol(3)",
         1,
@@ -2873,4 +2873,76 @@ fn tr_handle_na_unbiased_dispersion_rising_and_nan_parity() {
     assert_eq!(value(&full, "bad_is_na"), RuntimeValue::Bool(true));
     assert_eq!(value(&full, "bad_nz"), RuntimeValue::Float(42.0));
     assert_eq!(value(&full, "bad_neq"), RuntimeValue::Bool(false));
+}
+
+#[test]
+fn backtest_fill_limits_assumption_requires_extra_ticks_to_fill_entry_and_exit_limits() {
+    let make_bars = |rows: &[(f64, f64, f64, f64)]| -> Vec<Kline> {
+        rows.iter()
+            .enumerate()
+            .map(|(i, &(o, h, l, c))| Kline {
+                open_time: 1_704_067_200_000 + i as i64 * 86_400_000,
+                close_time: 1_704_067_200_000 + (i as i64 + 1) * 86_400_000,
+                open: o,
+                high: h,
+                low: l,
+                close: c,
+                volume: 1000.0,
+            })
+            .collect()
+    };
+
+    let src = r#"//@version=6
+strategy("lim", initial_capital=10000, backtest_fill_limits_assumption=2)
+if bar_index == 0
+    strategy.entry("L", strategy.long, qty=1, limit=100.00)
+    strategy.exit("TP", from_entry="L", limit=110.00)
+"#;
+    let program = compiler::compile(src, Limits::default(), &NoLibraries);
+    assert!(program.diagnostics.is_empty(), "diagnostics: {:?}", program.diagnostics);
+
+    // Touching 100.00 and 99.99 is not enough (needs <= 99.98 with mintick=0.01).
+    let no_fill_bars = make_bars(&[
+        (102.0, 103.0, 101.0, 102.0),
+        (102.0, 103.0, 100.00, 101.0),
+        (101.0, 102.0, 99.99, 101.5),
+    ]);
+    let mut sess = Session::new(
+        program.clone(),
+        HashMap::new(),
+        Limits::default(),
+        Some(0.01),
+        SymbolInfo::default(),
+        None,
+        None,
+    );
+    sess.evaluate(&no_fill_bars).expect("evaluate no-fill");
+    let rep = sess.working.broker.report();
+    assert!(rep.open_trades.is_empty() && rep.trades.is_empty());
+
+    // Bar 1 reaches 99.98 -> fills entry at limit 100.00.
+    // Bar 2 high 110.01 -> does NOT fill TP (needs >= 110.02).
+    // Bar 3 high 110.02 -> fills TP at limit 110.00.
+    let fill_bars = make_bars(&[
+        (102.0, 103.0, 101.0, 102.0),
+        (102.0, 103.0, 99.98, 101.0),
+        (101.0, 110.01, 101.0, 109.0),
+        (109.0, 110.02, 108.0, 109.5),
+    ]);
+    let mut sess2 = Session::new(
+        program,
+        HashMap::new(),
+        Limits::default(),
+        Some(0.01),
+        SymbolInfo::default(),
+        None,
+        None,
+    );
+    sess2.evaluate(&fill_bars).expect("evaluate fill");
+    let rep2 = sess2.working.broker.report();
+    assert_eq!(rep2.trades.len(), 1);
+    assert_eq!(rep2.trades[0].entry_bar, 1);
+    assert!((rep2.trades[0].entry_price - 100.0).abs() < 1e-9);
+    assert_eq!(rep2.trades[0].exit_bar, 3);
+    assert!((rep2.trades[0].exit_price - 110.0).abs() < 1e-9);
 }

@@ -1200,11 +1200,12 @@ impl Broker {
         opening: Option<usize>,
     ) -> Option<Trigger> {
         let prior = opening.filter(|&bar| bar > 0).and_then(|_| self.last_close);
+        let limit_margin = self.settings.backtest_fill_limits_assumption as f64 * self.tick.size;
         let mut best: Option<Trigger> = None;
         for (order_index, order) in self.orders.iter().enumerate() {
             match order.kind {
                 OrderKind::Entry | OrderKind::Order => {
-                    let candidate = entry_trigger(order, from, to, prior, self.tick);
+                    let candidate = entry_trigger(order, from, to, prior, self.tick, limit_margin);
                     if let Some(candidate) = candidate {
                         consider(&mut best, candidate);
                     }
@@ -1237,7 +1238,8 @@ impl Broker {
                             );
                         }
                         if let Some(limit) = limit
-                            && let Some(hit) = reach(limit, trade.is_long, from, to)
+                            && let Some(hit) =
+                                limit_reach(limit, trade.is_long, from, to, limit_margin)
                         {
                             consider(
                                 &mut best,
@@ -1376,6 +1378,36 @@ fn reach(level: f64, at_or_above: bool, p0: f64, p1: f64) -> Option<(f64, f64)> 
     None
 }
 
+fn limit_reach(
+    level: f64,
+    at_or_above: bool,
+    p0: f64,
+    p1: f64,
+    margin: f64,
+) -> Option<(f64, f64)> {
+    if margin <= 0.0 {
+        return reach(level, at_or_above, p0, p1);
+    }
+    if at_or_above {
+        let threshold = level + margin;
+        if p0 >= threshold - EPSILON {
+            return Some((p0, 0.0));
+        }
+        if p1 >= threshold - EPSILON {
+            return Some((level.max(p0), (threshold - p0).max(0.0)));
+        }
+    } else {
+        let threshold = level - margin;
+        if p0 <= threshold + EPSILON {
+            return Some((p0, 0.0));
+        }
+        if p1 <= threshold + EPSILON {
+            return Some((level.min(p0), (p0 - threshold).max(0.0)));
+        }
+    }
+    None
+}
+
 fn stop_hit(level: f64, buy: bool, from: f64, to: f64, prior: Option<f64>) -> Option<(f64, f64)> {
     if prior.is_some_and(|close| reach(level, buy, close, close).is_some()) {
         return Some((from, 0.0));
@@ -1383,7 +1415,14 @@ fn stop_hit(level: f64, buy: bool, from: f64, to: f64, prior: Option<f64>) -> Op
     reach(level, buy, from, to)
 }
 
-fn entry_trigger(order: &Order, from: f64, to: f64, prior: Option<f64>, tick: PriceTick) -> Option<Trigger> {
+fn entry_trigger(
+    order: &Order,
+    from: f64,
+    to: f64,
+    prior: Option<f64>,
+    tick: PriceTick,
+    limit_margin: f64,
+) -> Option<Trigger> {
     if let Some(stop) = order.stop.map(|price| tick.snap(price))
         && let Some(hit) = stop_hit(stop, order.is_long, from, to, prior)
     {
@@ -1401,7 +1440,7 @@ fn entry_trigger(order: &Order, from: f64, to: f64, prior: Option<f64>, tick: Pr
     }
     if order.stop.is_none()
         && let Some(limit) = order.limit.map(|price| tick.snap(price))
-        && let Some(hit) = reach(limit, !order.is_long, from, to)
+        && let Some(hit) = limit_reach(limit, !order.is_long, from, to, limit_margin)
     {
         return Some(Trigger {
             action: TriggerAction::FillEntry(order.clone(), false),
