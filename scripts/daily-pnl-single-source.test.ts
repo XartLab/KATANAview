@@ -26,7 +26,6 @@ const EQUITY_SUBTRACTION_ALLOWLIST = new Set<string>([
   'src/panels/kit/version-curves.ts',
   CANONICAL,
   // 脚本历史版本的回测曲线（权益减本金），不是账户的今日盈亏。
-  'src/panels/editor/version-curves.ts',
   'packages/ledger/src/portfolio/performance.ts',
   'packages/ledger/src/journal-stats.ts',
   'packages/execution/src/gateway.ts',

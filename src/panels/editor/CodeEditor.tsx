@@ -13,6 +13,7 @@ import { changeEditorView, useEditorView } from './editor-view'
 import { pineAssist } from './pine-assist'
 import { pineLanguage } from './pine-language'
 import { knobMarks, useKnobMarks, type KnobPicker } from './knob-marks'
+import { showTradeOrigin, tradeOriginMarks, type TradeOriginDecoration } from './trade-origin-marks'
 import { showTuning, tuningMarks } from './tuning-marks'
 
 /** 换行时跟上一行对齐；上一行是 if、for 或 `=>` 结尾就多缩四格（Pine 用四个空格分层）。 */
@@ -43,6 +44,7 @@ export function CodeEditor({
   onCursor,
   assist = true,
   memory,
+  tradeOrigin = null,
 }: {
   connect: (editor: EditorView | null) => void
   value: string
@@ -59,6 +61,8 @@ export function CodeEditor({
   assist?: boolean
   /** 记住光标和撤销用的名字；不给就不记。 */
   memory?: string
+  /** 点选回测交易后联动高亮的进出场代码行。 */
+  tradeOrigin?: (TradeOriginDecoration & { focusToken: object; scrollLine: number | null }) | null
 }) {
   const { t } = useLingui()
   // Tab 在编辑器里是缩进；离开靠 CodeMirror 自带的做法（按 Esc 后两秒内的 Tab 交还给浏览器），这里说给读屏器听。
@@ -122,6 +126,7 @@ export function CodeEditor({
       bracketMatching(),
       knobMarks,
       tuningMarks,
+      tradeOriginMarks,
       highlightActiveLine(),
       pineLanguage,
       EditorView.darkTheme.of(true),
@@ -226,6 +231,35 @@ export function CodeEditor({
     view.current?.dispatch({ effects: showTuning.of(tuning) })
   }, [tuning])
   useKnobMarks(view, knobs)
+  const lastFocusToken = useRef<object | null>(null)
+  useEffect(() => {
+    const editor = view.current
+    if (!editor) return
+    const decoration = tradeOrigin
+      ? {
+          entryLines: tradeOrigin.entryLines,
+          exitLines: tradeOrigin.exitLines,
+          entryTag: tradeOrigin.entryTag,
+          exitTag: tradeOrigin.exitTag,
+        }
+      : null
+    const shouldScroll =
+      tradeOrigin !== null &&
+      tradeOrigin.focusToken !== lastFocusToken.current &&
+      tradeOrigin.scrollLine !== null &&
+      tradeOrigin.scrollLine >= 1 &&
+      tradeOrigin.scrollLine <= editor.state.doc.lines
+    lastFocusToken.current = tradeOrigin?.focusToken ?? null
+    if (shouldScroll) {
+      const targetLine = editor.state.doc.line(tradeOrigin.scrollLine!)
+      editor.dispatch({
+        selection: { anchor: targetLine.from },
+        effects: [showTradeOrigin.of(decoration), EditorView.scrollIntoView(targetLine.from, { y: 'center' })],
+      })
+    } else {
+      editor.dispatch({ effects: showTradeOrigin.of(decoration) })
+    }
+  }, [tradeOrigin])
   return (
     <>
       <span id={hint} className="kc-visually-hidden">

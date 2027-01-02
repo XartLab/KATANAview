@@ -232,11 +232,19 @@ describe('第二轮审查的三条原例', () => {
         margin,
       ).toHaveLength(0)
     }
-    for (const margin of [
-      'math.round(num=20.04)',
-      'math.round(number=20, number=30)',
-      'math.max(number0=1, number2=5)',
-    ]) {
+    const pine = await loadPine(wasm)
+    const badName = pine.run({
+      source: script('math.round(num=20.04)'),
+      bars: bars([100, 100, 101]),
+      intervalMs: HOUR,
+      ticker: 'T',
+      tick: 0.01,
+    })
+    expect(badName.ok).toBe(false)
+    if (!badName.ok) {
+      expect(badName.diagnostics?.some((item) => item.code === 'PINE3077' && item.message.includes("'num'"))).toBe(true)
+    }
+    for (const margin of ['math.round(number=20, number=30)', 'math.max(number0=1, number2=5)']) {
       const result = await execute(script(margin), [100, 100, 101])
       expect(result.strategy!.margin.long, margin).toBe(100)
       expect(
