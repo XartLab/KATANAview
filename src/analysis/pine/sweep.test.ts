@@ -61,7 +61,7 @@ describe('sweepPine', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (_url: string, init?: RequestInit) => {
-        capturedBody = String(init?.body ?? '')
+        capturedBody = typeof init?.body === 'string' ? init.body : ''
         return new Response(
           ndjsonStream([
             { type: 'start', total: 3, backend: 'flat_ir_cpu', device: null },
