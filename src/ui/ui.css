@@ -646,39 +646,6 @@
   color: var(--k-content-tertiary-foreground);
 }
 
-/* BatchProgress（带进度的批量操作条，#2787 的批量重取）：标题、第几条 / 共几条、细进度条、按钮一行，小结一行。应搬到 KatanaUI。 */
-.k-batch {
-  display: grid;
-  gap: 4px;
-}
-.k-batch-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-}
-.k-batch-title {
-  color: var(--k-content-primary-foreground);
-  font-weight: 600;
-}
-.k-batch-count {
-  color: var(--k-content-secondary-foreground);
-  font-variant-numeric: tabular-nums;
-}
-.k-batch-bar {
-  flex: 1 1 120px;
-  min-width: 80px;
-}
-.k-batch-actions {
-  display: inline-flex;
-  gap: 6px;
-}
-.k-batch-summary {
-  color: var(--k-content-secondary-foreground);
-  font-size: var(--text-caption-size);
-  font-variant-numeric: tabular-nums;
-}
-
 /* 分格缩略图（CellThumb，#2723 模板库）：按真实分格画小矩形，格间距 2px（每格内缩 1px），细描边；格子够大时写短名，小了不写（容器查询）。
    颜色只用语义 token：格子底是凹面、描边是次级分隔线、字是三级文字。 */
 .kc-cell-thumb {
@@ -913,87 +880,6 @@
 .kc-tcard:not(:hover, :focus-within, .is-current) .kc-tcard-icon[aria-pressed='false'],
 .kc-tcard:not(:hover, :focus-within, .is-current) .kc-tcard-remove {
   opacity: 0;
-}
-
-/* 带出处的数字卡（SourcedNumberCard）：表格格子的悬停卡。宽度定死不随内容伸缩（换格时卡不忽宽忽窄）；
-   名字左、值右（等宽数字），下面「名：值」两栏，补充的话小一档、淡一档。放在 Popover 的 bare 皮里，材质同菜单。 */
-.kc-numcard-pop {
-  /* 入场用悬停档的时长（120ms）：默认的 gentle（497ms）在悬停卡上太慢，开卡后半秒内下面的数透上来。 */
-  --k-in-dur: var(--dur-hover);
-  width: 360px;
-  max-width: calc(100vw - 16px);
-}
-/* 实色底：Graphite 给所有弹层上玻璃（KatanaUI theme/graphite.css：--glass-bg 是 72% 不透明 + 模糊），
-   压在一表格数字上时下面的数会透出来、跟卡里的字混在一起。这张卡换成表面 token 的实色（浮层面 --k-surface-overlay-background，
-   即 bg-400），去掉模糊；边与阴影照现有浮层（--glass-edge、顶部内高光、--glass-shadow）。选择器多一层类，盖过主题那条（0,3,0）。 */
-:root [data-slot='popover-content'].kc-numcard-pop.k-mat-overlay {
-  border-color: var(--glass-edge, var(--k-overlay-borderColor));
-  background: var(--k-surface-overlay-background);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight, transparent),
-    var(--glass-shadow, var(--k-overlay-shadow));
-}
-.kc-numcard {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 8px 12px;
-}
-.kc-numcard-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-.kc-numcard-name {
-  min-width: 0;
-  color: var(--ink-200);
-  font: var(--text-caption) var(--font-sans);
-}
-.kc-numcard-value {
-  flex: none;
-  color: var(--ink-100);
-  font: var(--text-data) var(--font-sans);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.kc-numcard-rows {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 4px 8px;
-  margin: 0;
-}
-.kc-numcard-row {
-  display: contents;
-}
-.kc-numcard-row dt {
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-}
-.kc-numcard-row dd {
-  margin: 0;
-  color: var(--ink-100);
-  font: var(--text-caption) var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  white-space: pre-line;
-}
-.kc-numcard-notes {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 8px 0 0;
-  border-top: var(--hairline);
-  list-style: none;
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-}
-.kc-numcard-foot {
-  color: var(--ink-300);
-  font: var(--text-micro) var(--font-sans);
-  letter-spacing: var(--text-micro-tracking);
 }
 
 /* 带「最近用过」的一行文本框（RecentInput，#3014）：框内右边留出清除钮的位置（有字才显示，不挤动别的）；
