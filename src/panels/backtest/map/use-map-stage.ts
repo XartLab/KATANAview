@@ -157,7 +157,7 @@ export function useMapStage(
     }
     const fit = new ResizeObserver(() => {
       if (!element.clientWidth || !element.clientHeight) return
-      const ratio = Math.min(2, element.ownerDocument.defaultView?.devicePixelRatio ?? 1)
+      const ratio = gl.software ? 0.5 : Math.min(2, element.ownerDocument.defaultView?.devicePixelRatio ?? 1)
       element.width = Math.round(element.clientWidth * ratio)
       element.height = Math.round(element.clientHeight * ratio)
       gl.resize(element.width, element.height)

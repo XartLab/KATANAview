@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { isSoftwareRenderer } from '../../kit/gpu-info'
 import {
   BEAM_FS,
   BEAM_VS,
@@ -41,7 +42,12 @@ export type Frame = {
   ratio: number
 }
 
-export type MapGl = { resize(width: number, height: number): void; draw(frame: Frame): void; dispose(): void }
+export type MapGl = {
+  /** 没显卡，由处理器画。 */ readonly software: boolean
+  resize(width: number, height: number): void
+  draw(frame: Frame): void
+  dispose(): void
+}
 
 const FIELD_SIZE = 512
 const MESH = [280, 240] as const
@@ -139,7 +145,10 @@ export function mapGl(canvas: HTMLCanvasElement, land: Land, colors: MapColors):
   const scene = targetOf()
   const blurs = [targetOf(), targetOf(), targetOf(), targetOf()] as const
   const soft = { frame: gl.createFramebuffer(), color: gl.createRenderbuffer(), depth: gl.createRenderbuffer() }
-  const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) as number)
+  // 没显卡时全由处理器画：不抗锯齿，画布也减半，省出来的留给图表和回测。
+  const debug = gl.getExtension('WEBGL_debug_renderer_info')
+  const software = isSoftwareRenderer(String(gl.getParameter(debug ? debug.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))
+  const samples = software ? 0 : Math.min(4, gl.getParameter(gl.MAX_SAMPLES) as number)
 
   const use = (part: Part, textures: readonly (readonly [string, WebGLTexture])[] = []) => {
     gl.useProgram(part.program)
@@ -175,6 +184,7 @@ export function mapGl(canvas: HTMLCanvasElement, land: Land, colors: MapColors):
   }
 
   return {
+    software,
     resize(width, height) {
       sizeTarget(scene, width, height)
       blurs.forEach((target, index) => sizeTarget(target, width / (index < 2 ? 2 : 8), height / (index < 2 ? 2 : 8)))
