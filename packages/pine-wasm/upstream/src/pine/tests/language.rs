@@ -645,8 +645,12 @@ fn strategy_settings_the_engine_cannot_honour_are_warnings_not_errors() {
         .map(|d| d.code.as_str())
         .collect();
     codes.sort_unstable();
-    // magnifier, fill limits and risk-free rate are warned about; standard-OHLC fills are a no-op here.
-    assert_eq!(codes, ["PINE7001", "PINE7001", "PINE7001"]);
+    // magnifier and fill limits are warned about; risk_free_rate is parsed; standard-OHLC fills are a no-op here.
+    assert_eq!(codes, ["PINE7001", "PINE7001"]);
+    assert_eq!(
+        program.declaration.strategy.as_ref().map(|s| s.risk_free_rate),
+        Some(1.5)
+    );
     let session = run(
         "amount = strategy.convert_to_account(12.5)\nsame = strategy.convert_to_symbol(3)",
         1,
@@ -661,6 +665,25 @@ fn strategy_settings_the_engine_cannot_honour_are_warnings_not_errors() {
         2,
         "{codes:?}"
     );
+}
+
+#[test]
+fn strategy_risk_free_rate_is_parsed_and_validated() {
+    let default_prog = compiler::compile("//@version=6\nstrategy(\"D\")\nplot(close)", Limits::default(), &NoLibraries);
+    assert!(default_prog.diagnostics.is_empty(), "{:?}", default_prog.diagnostics);
+    assert_eq!(default_prog.declaration.strategy.as_ref().map(|s| s.risk_free_rate), Some(2.0));
+
+    let custom_prog = compiler::compile("//@version=6\nstrategy(\"C\", risk_free_rate = 5)\nplot(close)", Limits::default(), &NoLibraries);
+    assert!(custom_prog.diagnostics.is_empty(), "{:?}", custom_prog.diagnostics);
+    assert_eq!(custom_prog.declaration.strategy.as_ref().map(|s| s.risk_free_rate), Some(5.0));
+
+    let zero_prog = compiler::compile("//@version=6\nstrategy(\"Z\", risk_free_rate = 0)\nplot(close)", Limits::default(), &NoLibraries);
+    assert!(zero_prog.diagnostics.is_empty(), "{:?}", zero_prog.diagnostics);
+    assert_eq!(zero_prog.declaration.strategy.as_ref().map(|s| s.risk_free_rate), Some(0.0));
+
+    let bad_prog = compiler::compile("//@version=6\nstrategy(\"B\", risk_free_rate = -100)\nplot(close)", Limits::default(), &NoLibraries);
+    assert!(bad_prog.diagnostics.iter().any(|d| d.code == "PINE7010"), "{:?}", bad_prog.diagnostics);
+    assert_eq!(bad_prog.declaration.strategy.as_ref().map(|s| s.risk_free_rate), Some(2.0));
 }
 
 #[test]

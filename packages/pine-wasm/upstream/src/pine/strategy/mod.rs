@@ -38,6 +38,8 @@ pub struct StrategySettings {
     pub margin_short: f64,
     /// Whether the script wrote either of them.
     pub margin_declared: bool,
+    /// Annual risk-free rate percentage used for Sharpe/Sortino ratios (Pine default: 2%).
+    pub risk_free_rate: f64,
 }
 
 impl Default for StrategySettings {
@@ -56,6 +58,7 @@ impl Default for StrategySettings {
             margin_long: 100.0,
             margin_short: 100.0,
             margin_declared: false,
+            risk_free_rate: 2.0,
         }
     }
 }

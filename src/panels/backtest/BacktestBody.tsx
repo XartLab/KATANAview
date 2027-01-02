@@ -162,7 +162,8 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   }, [ctx.workspaceId, shownKey])
   // 面板设置：A 股约束开关（图上的策略跟着重跑）、无风险利率（年化 %，默认 TradingView 的 2%，A 股口径待定）。
   const ashareOn = ctx.settings.ashare !== false
-  const riskFree = typeof ctx.settings.riskFree === 'number' ? ctx.settings.riskFree : DEFAULT_RISK_FREE_PERCENT
+  const riskFree =
+    typeof ctx.settings.riskFree === 'number' ? ctx.settings.riskFree : (run?.riskFreeRate ?? DEFAULT_RISK_FREE_PERCENT)
   // 离场规则（#3039）：改了图上的策略跟着重跑；依赖用拼好的字，免得每次渲染一个新对象。
   const exits = exitOptions(ctx.settings)
   const exitKey = `${exits.stopLossPercent}|${exits.takeProfitPercent}|${exits.maxHoldDays}`

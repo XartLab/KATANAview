@@ -603,6 +603,7 @@ pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64,
     });
     let mut out = json!({
         "initial_capital": number(report.settings.initial_capital),
+        "risk_free_rate": number(report.settings.risk_free_rate),
         "intents": broker.close_intents.iter().map(pending_order).collect::<Vec<_>>(),
         "pyramiding": report.settings.pyramiding.max(1),
         "allowed_long": broker.risk.allowed_direction,

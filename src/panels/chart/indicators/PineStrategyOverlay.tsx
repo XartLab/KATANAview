@@ -143,6 +143,7 @@ export function PineStrategyOverlay({
           pineScript: { ...reply.script, schema: reply.schema },
           title,
           initialCapital: strategy.initial_capital,
+          ...(typeof strategy.risk_free_rate === 'number' ? { riskFreeRate: strategy.risk_free_rate } : {}),
           signals,
           tested: spanOf(
             bars.map((bar) => bar.time),
