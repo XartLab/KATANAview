@@ -8,4 +8,5 @@ export const AGENT_NAMES: Record<AgentId, Text> = {
   openalice: 'OpenAlice',
   sim: msg`模拟 Agent`,
   builtin: msg`自带助手`,
+  mcp: msg`MCP 对话`,
 }

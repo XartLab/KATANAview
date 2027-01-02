@@ -190,7 +190,7 @@ test('浅色主题 Paper：设置里切过去整个应用变浅，看板格子�
 
   // 四格交易模板存的是出厂深底（#0f0f0f），出厂值跟主题走：浅色主题下主图是白底，图上的读数也要看得清。
   // 先回到第一页：新开的交易页带上当前页的品种，订单簿才有内容。
-  await tabs.getByRole('link', { name: /^工作区 1/ }).click()
+  await tabs.getByRole('tab', { name: /^工作区 1/ }).click()
   await newFromTemplate(page, '交易')
   const plot = chart(page).locator('.kc-chart-plot')
   await expect(plot.getByRole('button', { name: '1h，改时间框架' })).toBeVisible({ timeout: 30_000 })

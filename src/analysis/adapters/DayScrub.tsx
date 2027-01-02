@@ -49,17 +49,17 @@ export function DayScrub({ label, end, at, onAt }: DayScrubProps) {
   }
   return (
     <>
-      <span className="kc-dt-axis-side">
+      <span className="kc-daytape-axis-side">
         {at === null ? (
-          <span className="kc-dt-hint">{t`拖动回看`}</span>
+          <span className="kc-daytape-hint">{t`拖动回看`}</span>
         ) : (
-          <button type="button" className="kc-dt-now" onClick={() => onAt(null)}>
+          <button type="button" className="kc-daytape-now" onClick={() => onAt(null)}>
             {t`回到现在`}
           </button>
         )}
       </span>
       <div
-        className="kc-dt-time"
+        className="kc-daytape-time"
         role="slider"
         tabIndex={0}
         aria-label={label}
@@ -88,16 +88,16 @@ export function DayScrub({ label, end, at, onAt }: DayScrubProps) {
         {TICKS.map(([m, text]) => (
           <span
             key={m}
-            className="kc-dt-tick"
+            className="kc-daytape-tick"
             data-edge={m === 0 ? 'start' : m === DAY ? 'end' : undefined}
             style={{ left: `${(m / DAY) * 100}%` }}
           >
             {text}
           </span>
         ))}
-        <i className="kc-dt-rest" style={{ left: `${(end / DAY) * 100}%` }} />
+        <i className="kc-daytape-rest" style={{ left: `${(end / DAY) * 100}%` }} />
         <b
-          className="kc-dt-knob"
+          className="kc-daytape-knob"
           data-back={at !== null || undefined}
           data-edge={here > 210 ? 'end' : here < 30 ? 'start' : undefined}
           style={{ left: `${(here / DAY) * 100}%` }}

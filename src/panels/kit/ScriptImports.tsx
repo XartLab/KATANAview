@@ -7,6 +7,7 @@ import { parseScript } from '../../analysis/script/definition'
 import { Button } from '../../ui/Button'
 import { downloadText } from './download'
 import { usePanelHost, type PanelHost } from './host'
+import { scriptStarters } from './script-starters'
 import type { ActionResult } from './types'
 
 export function scriptKind(file: SavedScript): 'draft' | 'strategy' | 'indicator' {
@@ -23,6 +24,11 @@ export function scriptDescription(file: SavedScript) {
 }
 export const exportScript = (file: SavedScript) =>
   downloadText(file.script, `${file.name}.${file.language ?? 'json'}`, 'text/plain;charset=utf-8')
+
+export type NewScriptKind = 'indicator' | 'strategy'
+
+export const newScriptTemplate = (kind: NewScriptKind = 'indicator'): string =>
+  scriptStarters().find((starter) => starter.id === (kind === 'strategy' ? 'cross' : 'average'))!.code
 
 export async function importFiles(host: PanelHost, files: File[]) {
   const errors: string[] = []
@@ -43,7 +49,43 @@ export async function importFiles(host: PanelHost, files: File[]) {
   return { first, errors }
 }
 
-export function ScriptImports({ open, onError }: { open: (id: string) => void; onError: (message: string) => void }) {
+/** 把 .pine 文件拖进窗口就导入。指标窗开着时只有它里面的那一处接（inDialog）。 */
+export function useScriptDrop(load: (files: File[]) => Promise<void>, inDialog?: () => boolean) {
+  useEffect(() => {
+    const receive = (event: DragEvent) => {
+      if (!event.dataTransfer?.types.includes('Files')) return
+      if (event.type === 'dragover') {
+        event.preventDefault()
+        return
+      }
+      const files = Array.from(event.dataTransfer.files)
+      if (!files.some((file) => /\.pine$/i.test(file.name))) return
+      event.preventDefault()
+      if (document.querySelector('.kc-ib') && !inDialog?.()) return
+      event.stopImmediatePropagation()
+      void load(files)
+    }
+    window.addEventListener('dragover', receive, true)
+    window.addEventListener('drop', receive, true)
+    return () => {
+      window.removeEventListener('dragover', receive, true)
+      window.removeEventListener('drop', receive, true)
+    }
+  })
+}
+
+export function ScriptImports({
+  open,
+  onError,
+  template = 'indicator',
+  onNew,
+}: {
+  open: (id: string) => void
+  onError: (message: string) => void
+  template?: NewScriptKind
+  /** 有自己的新建名单时按「新建」打开它，不直接建。 */
+  onNew?: () => void
+}) {
   const { t } = useLingui()
   const host = usePanelHost()
   const input = useRef<HTMLInputElement>(null)
@@ -57,33 +99,10 @@ export function ScriptImports({ open, onError }: { open: (id: string) => void; o
     if (errors.length) onError(errors.join(' · '))
     else if (first) open(first)
   }
-  useEffect(() => {
-    const receive = (event: DragEvent) => {
-      if (!event.dataTransfer?.types.includes('Files')) return
-      if (event.type === 'dragover') {
-        event.preventDefault()
-        return
-      }
-      const files = Array.from(event.dataTransfer.files)
-      if (!files.some((file) => /\.pine$/i.test(file.name))) return
-      event.preventDefault()
-      if (document.querySelector('.kc-ib') && !input.current?.closest('.kc-ib')) return
-      event.stopImmediatePropagation()
-      void load(files)
-    }
-    window.addEventListener('dragover', receive, true)
-    window.addEventListener('drop', receive, true)
-    return () => {
-      window.removeEventListener('dragover', receive, true)
-      window.removeEventListener('drop', receive, true)
-    }
-  })
+  useScriptDrop(load, () => Boolean(input.current?.closest('.kc-ib')))
   return (
     <div className="kc-script-actions">
-      <Button
-        size="sm"
-        onClick={() => create('//@version=6\nindicator("EMA", overlay=true)\nplot(ta.ema(close, 20))')}
-      >{t`新建`}</Button>
+      <Button size="sm" onClick={() => (onNew ? onNew() : void create(newScriptTemplate(template)))}>{t`新建`}</Button>
       <input
         hidden
         ref={input}

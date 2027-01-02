@@ -101,9 +101,9 @@ export class ChatGone extends Error {}
 export class ChatMissing extends Error {}
 
 export type ChatBackend = {
-  /** 哪一种后端：OpenAlice、开发版的模拟、本机服务里的「自带」（builtin-chat.ts）。 */
-  readonly kind: 'openalice' | 'sim' | 'builtin'
-  /** 这个后端实例的标识：OpenAlice 是它的地址，模拟是 'sim'，自带是 'builtin'。 */
+  /** 哪一种后端：OpenAlice、开发版的模拟、本机服务里的「自带」（builtin-chat.ts）、经本机服务中转的 MCP 收件人（mcp-chat.ts）。 */
+  readonly kind: 'openalice' | 'sim' | 'builtin' | 'mcp'
+  /** 这个后端实例的标识：OpenAlice 是它的地址，模拟是 'sim'，自带是 'builtin'，MCP 是 mcp:<令牌名>@<发放时刻>（mcpBackendId）。 */
   readonly id: string
   /** 连得上吗。 */
   probe(signal?: AbortSignal): Promise<{ ok: true; version: string } | { ok: false; message: string }>

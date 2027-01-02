@@ -113,6 +113,7 @@ export type PineCandle = {
   title: string | null
   bar_style: boolean
   shown: boolean
+  force_overlay?: boolean
   bars: ([number, number, number, number, string | null] | null)[]
 }
 
@@ -156,6 +157,67 @@ export type PineBox = PineDrawn & {
   text_color: string
   text_align: 'left' | 'center' | 'right'
 }
+export type PineSize = 'auto' | 'tiny' | 'small' | 'normal' | 'large' | 'huge' | number
+export type PineTextAlign = 'left' | 'center' | 'right' | 'top' | 'bottom'
+export type PineTablePosition =
+  | 'top_left'
+  | 'top_center'
+  | 'top_right'
+  | 'middle_left'
+  | 'middle_center'
+  | 'middle_right'
+  | 'bottom_left'
+  | 'bottom_center'
+  | 'bottom_right'
+export type PineTableCell = {
+  column: number
+  row: number
+  text: string
+  text_color: string
+  bgcolor: string | null
+  text_size: PineSize
+  colspan: number
+  rowspan: number
+  halign: PineTextAlign
+  valign: PineTextAlign
+  width: number | null
+  height: number | null
+  tooltip: string
+}
+export type PineTable = PineDrawn & {
+  id: number
+  position: PineTablePosition
+  columns: number
+  rows: number
+  bgcolor: string | null
+  border_color: string | null
+  border_width: number
+  frame_color: string | null
+  frame_width: number
+  cells: PineTableCell[]
+}
+export type PinePolylinePoint = { x: number; y: number | null }
+export type PinePolyline = PineDrawn & {
+  points: PinePolylinePoint[]
+  closed: boolean
+  line_color: string | null
+  fill_color: string | null
+  style: string
+  width: number
+  curved: boolean
+}
+export type PineLinefillSpan = {
+  x1: number
+  y1: number | null
+  x2: number
+  y2: number | null
+  extend: PineExtend
+}
+export type PineLinefill = PineDrawn & {
+  line1: PineLinefillSpan
+  line2: PineLinefillSpan
+  color: string
+}
 
 /** 已平的交易在前，没平的在后（出场编号、时间、位置和价格是 null，profit 按最后一根收盘估）。max_runup、max_drawdown 是正数（金额）。 */
 export type PineStrategyTrade = {
@@ -187,6 +249,10 @@ export type PineStrategyTrade = {
 export type PineStrategy = {
   initial_capital: number
   trades: PineStrategyTrade[]
+  /** 最后一根收盘时脚本新提交且未撤销的订单，含收盘即成交的单。 */
+  intents?: NonNullable<PineStrategy['pending']>
+  pyramiding?: number
+  allowed_long?: boolean | null
   /** 最后一根结束时仍在挂的订单。kind 是 Pine 的函数名，long 只用于 entry 和 order。 */
   pending?: {
     id: string
@@ -255,7 +321,7 @@ export type PineInspectResult =
   | { ok: true; stop: PineStop | null; requests: PineSeriesKey[] }
   | { ok: false; diagnostics?: PineDiagnostic[]; error?: string }
 
-export type PineVisual = {
+export type PineVisual = PineLogged & {
   profile?: PineProfile
   ok: true
   declaration: PineDeclaration
@@ -274,6 +340,9 @@ export type PineVisual = {
   lines: PineLine[]
   labels: PineLabel[]
   boxes: PineBox[]
+  tables?: PineTable[]
+  polylines?: PinePolyline[]
+  linefills?: PineLinefill[]
   unrendered: PineUnrendered
   strategy: PineStrategy | null
   /** 脚本用 `request.security` 要了、这一遍没给数据的其他品种：它们按没有数据算的，给了（PineRun.series）再跑一遍。 */
@@ -291,7 +360,52 @@ export type PineSeriesBar = readonly [...PineBar, closeTime: number]
 
 export type PineResult =
   | PineVisual
-  | { ok: false; diagnostics?: PineDiagnostic[]; error?: string; requests?: PineSeriesKey[] }
+  | ({ ok: false; diagnostics?: PineDiagnostic[]; error?: string; requests?: PineSeriesKey[] } & PineLogged)
+
+/** `log.info / warning / error` 写的一条。 */
+export type PineLog = {
+  level: 'info' | 'warning' | 'error'
+  /** K 线序号；request 里写的记在请求那一根开始处的图上 K 线。 */
+  bar: number
+  /** 源码行，从 1 起。 */
+  line?: number
+  /** 超过 4096 个字符的截断，以 `…` 结尾。 */
+  message: string
+}
+
+/** 没写过日志时两个字段都没有。运行时出错的结果带出错前写的。 */
+export type PineLogged = {
+  logs?: PineLog[]
+  /** 只留最近 10000 条，之前挤掉的条数。 */
+  logsDropped?: number
+}
+
+export type PineExit = {
+  id: string
+  units: number
+  stop: number | null
+  limit: number | null
+  profit: number | null
+  loss: number | null
+}
+
+type PineEntry = { key: number; id: string; comment: string; fresh: boolean; exits: PineExit[] }
+export type PineTarget = {
+  /** 已成交脚本数量。target 和各批 units 用每次入场为一份，包含待执行市价单。 */
+  position: number
+  target: number
+  lots: (PineEntry & { units: number })[]
+  pending: (PineEntry & {
+    long: boolean
+    stop: number | null
+    limit: number | null
+    cancel: string | null
+    target: number
+  })[]
+}
+export type PineTargets =
+  | Extract<PineResult, { ok: false }>
+  | { ok: true; targets: PineTarget[]; requests: PineSeriesKey[] }
 
 export type PineBreakpoint = {
   line: number
@@ -322,14 +436,18 @@ export type PineRun = {
   series?: readonly PineSeries[]
   /** 记每行的执行次数与耗时，结果带 profile。 */
   profile?: boolean
+  /** 交回 `log.*()` 写的消息，默认交；铺参数这类只看数字的跑法传 false。 */
+  logs?: boolean
 }
 
 /** 自带指标的源码（同步取，不用等 wasm）：id 就是文件名，跟 `bundled()` 的 id 一一对应（单测对过）。上游注释里的产品名换成了中性说法。 */
-const BUNDLED_FILES = import.meta.glob('../upstream/src/model/pine/bundled/*.pine', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>
+const BUNDLED_FILES = import.meta.env
+  ? (import.meta.glob('../upstream/src/model/pine/bundled/*.pine', {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    }) as Record<string, string>)
+  : {}
 
 export const BUNDLED_SOURCES: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(BUNDLED_FILES).map(([path, source]) => [
@@ -444,6 +562,7 @@ export type PineEngine = {
   /** offset：光标的 UTF-16 偏移；newName：要改的新名字（不给就不算改名）。 */
   symbol: (source: string, offset: number, newName?: string) => PineSymbol
   run: (request: PineRun) => PineResult
+  targets: (request: PineRun, first: number) => PineTargets
   /** 在第 bar 根（从 0 数）第 line 行执行前停下看变量；走不到那里时 stop 是 null。每次都从头跑。 */
   inspect: (request: PineRun, breakpoint: PineBreakpoint) => PineInspectResult
   /** 自带的指标脚本。 */
@@ -486,6 +605,8 @@ type Exports = {
     profile: number,
     inspect: number,
     inspectLen: number,
+    targetsStart: number,
+    logs: number,
   ) => number
 }
 
@@ -521,8 +642,9 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
   }
 
   const call = (
-    { source, bars, intervalMs, ticker, tick, inputs = {}, series = [], profile = false }: PineRun,
+    { source, bars, intervalMs, ticker, tick, inputs = {}, series = [], profile = false, logs = true }: PineRun,
     breakpoint?: PineBreakpoint,
+    targetsStart = 0,
   ): unknown => {
     const sourceBytes = encoder.encode(source)
     const tickerBytes = encoder.encode(ticker)
@@ -559,6 +681,8 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
         profile ? 1 : 0,
         inspectPointer,
         inspectBytes.length,
+        targetsStart,
+        logs ? 1 : 0,
       )
       return take(result)
     } finally {
@@ -652,6 +776,7 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
     bundled: () => take(api.pine_bundled()) as PineBundled[],
     memoryBytes: () => api.memory.buffer.byteLength,
     run: (request) => call(request) as PineResult,
+    targets: (request, first) => call(request, undefined, first + 1) as PineTargets,
     inspect: (request, breakpoint) => call(request, breakpoint) as PineInspectResult,
   }
 }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { PineCandle, PineMarker, PinePlot, PineVisual } from '@katanaview/pine-wasm'
+import type { PineCandle, PineMarker, PinePlot, PineTable, PineVisual } from '@katanaview/pine-wasm'
 import { drawingMarks, type Drawings, type StudyMarks, type StudyOutput } from '@katanaview/chart'
 
 // Pine 引擎的画面输出 → 图表引擎现有的指标输出（#2151）。跟 packages/chart/src/studies/pine/adapter.ts 同一层的事：
@@ -8,6 +8,7 @@ import { drawingMarks, type Drawings, type StudyMarks, type StudyOutput } from '
 
 type Plot = StudyOutput['plots'][number]
 type Shape = NonNullable<StudyMarks['shapes']>[number]
+type GridTable = NonNullable<StudyOutput['tables']>[number]
 
 const PLOT_KIND: Record<PinePlot['style'], Plot['kind']> = {
   line: 'line',
@@ -60,6 +61,7 @@ function toPlot(plot: PinePlot, length: number, index: number): Plot {
     width: plot.line_width,
     ...(varied ? { colors: colors.map((color) => (color !== null && transparent(color) ? null : color)) } : {}),
     ...(plot.offset === 0 ? {} : { offset: plot.offset }),
+    ...(plot.force_overlay ? { forceOverlay: true } : {}),
   }
 }
 
@@ -80,6 +82,7 @@ function toCandles(candle: PineCandle, length: number, index: number): Plot | nu
     color: '#787b86',
     ohlc: { open, high, low },
     ...(colors.some(Boolean) ? { colors } : {}),
+    ...(candle.force_overlay ? { forceOverlay: true } : {}),
   }
 }
 
@@ -124,7 +127,7 @@ function paint(series: readonly { colors: readonly (string | null)[] }[], length
  * 取舍（#2151）：
  * - 填充只有一种颜色：逐根变色的取最后一根有色的那个；渐变填充不画。
  * - 副图里的标记（plotshape）只画叠加指标的与 force_overlay 的，因为我们的形状只画在主图（同 JS 内置指标的做法）。
- * - 线、标签、框跟内置社区指标走同一处（chart 的 drawingMarks）；表格、箭头、折线、线填充还没译（见 PineVisual.unrendered）。
+ * - 线、标签、框、折线、线填充跟内置社区指标走同一处（chart 的 drawingMarks）；表格进 output.tables；箭头还没译（见 PineVisual.unrendered）。
  */
 export function toStudyOutput(result: PineVisual, length: number): StudyOutput {
   const plots: Plot[] = []
@@ -170,13 +173,17 @@ export function toStudyOutput(result: PineVisual, length: number): StudyOutput {
         .flatMap((marker) => toShapes(marker, length))
   const drawn = drawingMarks(drawings(result))
   if (drawn.shapes) shapes.push(...drawn.shapes)
-  if (barColors || shapes.length > 0 || drawn.segments || drawn.rects)
+  if (barColors || shapes.length > 0 || drawn.segments || drawn.rects || drawn.polylines || drawn.linefills)
     output.marks = {
       ...(barColors ? { barColors } : {}),
       ...(shapes.length > 0 ? { shapes } : {}),
       ...(drawn.segments ? { segments: drawn.segments } : {}),
       ...(drawn.rects ? { rects: drawn.rects } : {}),
+      ...(drawn.polylines ? { polylines: drawn.polylines } : {}),
+      ...(drawn.linefills ? { linefills: drawn.linefills } : {}),
     }
+  const tables = toTables(result)
+  if (tables.length > 0) output.tables = tables
   return output
 }
 
@@ -207,5 +214,75 @@ function drawings(result: PineVisual): Drawings {
       extend: box.extend,
       ...(box.text ? { text: box.text, textColor: box.text_color, textAlign: box.text_align } : {}),
     })),
+    polylines: (result.polylines ?? []).filter(onPrice).flatMap((poly) => {
+      const points = poly.points
+        .filter(
+          (point): point is { x: number; y: number } =>
+            point.y !== null && Number.isFinite(point.x) && Number.isFinite(point.y),
+        )
+        .map((point) => ({ x: point.x, y: point.y }))
+      const lineColor = visible(poly.line_color) && poly.width > 0 ? poly.line_color! : undefined
+      const fillColor = visible(poly.fill_color) ? poly.fill_color! : undefined
+      if (points.length < 2 || (!lineColor && !fillColor)) return []
+      return [
+        {
+          points,
+          closed: poly.closed,
+          ...(lineColor ? { lineColor } : {}),
+          ...(fillColor ? { fillColor } : {}),
+          width: poly.width,
+          style: poly.style,
+          curved: poly.curved,
+        },
+      ]
+    }),
+    linefills: (result.linefills ?? [])
+      .filter((fill) => onPrice(fill) && !transparent(fill.color))
+      .flatMap((fill) => {
+        const { line1, line2 } = fill
+        if (line1.y1 === null || line1.y2 === null || line2.y1 === null || line2.y2 === null) return []
+        return [
+          {
+            line1: { x1: line1.x1, y1: line1.y1, x2: line1.x2, y2: line1.y2, extend: line1.extend },
+            line2: { x1: line2.x1, y1: line2.y1, x2: line2.x2, y2: line2.y2, extend: line2.extend },
+            color: fill.color,
+          },
+        ]
+      }),
   }
+}
+
+function toTable(table: PineTable): GridTable {
+  const visible = (color: string | null) => color !== null && !transparent(color)
+  return {
+    id: table.id,
+    position: table.position,
+    columns: table.columns,
+    rows: table.rows,
+    ...(visible(table.bgcolor) ? { backgroundColor: table.bgcolor! } : {}),
+    ...(visible(table.border_color) ? { borderColor: table.border_color! } : {}),
+    borderWidth: table.border_width,
+    ...(visible(table.frame_color) ? { frameColor: table.frame_color! } : {}),
+    frameWidth: table.frame_width,
+    ...(table.force_overlay ? { forceOverlay: true } : {}),
+    cells: table.cells.map((cell) => ({
+      column: cell.column,
+      row: cell.row,
+      text: cell.text,
+      textColor: cell.text_color,
+      ...(visible(cell.bgcolor) ? { backgroundColor: cell.bgcolor! } : {}),
+      textSize: cell.text_size,
+      columnSpan: cell.colspan,
+      rowSpan: cell.rowspan,
+      textHAlign: cell.halign === 'left' || cell.halign === 'right' ? cell.halign : 'center',
+      textVAlign: cell.valign === 'top' || cell.valign === 'bottom' ? cell.valign : 'center',
+      ...(cell.width !== null && Number.isFinite(cell.width) && cell.width > 0 ? { width: cell.width } : {}),
+      ...(cell.height !== null && Number.isFinite(cell.height) && cell.height > 0 ? { height: cell.height } : {}),
+      ...(cell.tooltip ? { tooltip: cell.tooltip } : {}),
+    })),
+  }
+}
+
+function toTables(result: PineVisual): GridTable[] {
+  return (result.tables ?? []).filter((table) => table.columns > 0 && table.rows > 0).map(toTable)
 }

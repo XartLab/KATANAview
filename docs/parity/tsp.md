@@ -39,9 +39,9 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | 16. 数据源与扩展数据 | 17 | 6 | 6 | 2 | 0 | 3 |
 | 17. 页面插件 | 3 | 2 | 1 | 0 | 0 | 0 |
 | 18. 开放接口与 MCP | 7 | 3 | 3 | 1 | 0 | 0 |
-| 19. 部署与桌面客户端 | 8 | 4 | 1 | 0 | 0 | 3 |
+| 19. 部署与桌面客户端 | 8 | 5 | 1 | 0 | 0 | 2 |
 | 20. 设置 | 8 | 4 | 1 | 1 | 0 | 2 |
-| **合计** | **265** | **122** | **71** | **23** | **1** | **48** |
+| **合计** | **265** | **123** | **71** | **23** | **1** | **47** |
 
 ## 1. 看板与市场环境（看板组件、指数、市场环境、情绪周期）
 
@@ -391,9 +391,9 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | O01 | 开放接口与 Token | 设置里建 Token（名称加权限），明文只显示一次，可随时吊销；外部程序凭它调读写与任务接口 | 部分 | 连接 › MCP 令牌：每个 Agent 一个名字、一个令牌，明文只在发的那一次显示，可随时吊销，只存摘要（`src/shell/settings/McpTokens.tsx`、`packages/service/src/mcp/tokens.ts`，#451、决策记录 0060）；对外的出口只有 MCP（`POST /mcp`），没有行情读与回测的 HTTP 接口；权限不挂在令牌上，在「连接 › Agent」的六项权限里设（决策记录 0018） | [#2300] | `docs/features.md:298-304`；`pages/settings/ApiTokens.tsx`；`screenshots/开放接口.png` |
 | O02 | 权限分级 | 六个 scope：行情读、扩展读写、分析读、回测、模拟盘 | 有 | Agent 权限 6 项资源，各允许 / 先问 / 拒绝，加工作区范围（`docs/user/agent-permissions.md`）；分项不同 | — | `docs/features.md:306-317` |
 | O03 | 限流 | 每 Token 默认 120 次 / 分钟，超限 429 加 Retry-After | 有 | 本机服务 `/mcp` 按令牌（Agent）的令牌桶限流，默认 120 次 / 分钟（取 TSP），每个令牌在「连接 › MCP 令牌」里单独改（0 = 不限），改了立即生效；超限回 429 加 `Retry-After`、`RateLimit-Policy` / `RateLimit`（IETF 草案 -12）与 `RateLimit-Limit` / `Remaining` / `Reset`，JSON-RPC 错误里写还要等几秒、额度何时回满；界面每行显示被限次数与最近时刻（`packages/service/src/mcp/rate-limit.ts`、`route.ts`）。比 TSP 多：按令牌的上限、被限记录、回满时刻；同时等着的调用另有 200 个的上限 | [#3049] | `docs/features.md:319-329`；`backend/app/services/api_gateway.py` |
-| O04 | 事件流 | 告警触发等事件经一次性短期票据推给外部程序（SSE） | 没有 | 本机服务与前端之间有事件流和续传（`docs/architecture/local-service.md`）；MCP 是请求加回应（无会话，回 JSON），没有对外的事件推送（SSE、WebSocket 推送在 #2300 里） | [#2300] | `docs/features.md:331-346` |
-| O05 | 机器可读契约 | OpenAPI 3，按开放面过滤，契约快照测试守护 | 部分 | MCP 工具契约 `docs/architecture/mcp-tools.contract.json`：从页面的工具表生成（工具说明由页面交给服务，#2301），每个工具的名字、说明、参数 JSON Schema、`readOnlyHint` 与读写、资源；快照测试守着，改了工具不重新生成（`pnpm contract:mcp`）就红。不用 OpenAPI（`/mcp` 只有一个 JSON-RPC 端点）；各工具的参数还都是 `{ args: [...] }`，没有按函数分的参数类型；界面用的 `/mcp/tokens` 等路由不在契约里 | [#3049] | `docs/features.md:348-354` |
-| O06 | MCP 服务器 | 12 个工具：搜索、日 K、指数、总览、环境、策略、告警、扩展表读写、回测，按 scope 暴露 | 部分 | 本机服务有 MCP 端点（`POST /mcp`，Streamable HTTP，令牌按 Agent 发，工具调用转给开着的页面经同一道权限 guard 执行，下单只进待确认；`packages/service/src/mcp/`，#2301，决策记录 0060）；工具表就是自带助手那一张（读界面与自选、告警、台账、订单，`datasets_*` 读 A 股表，改面板）；搜索与日 K 有了：`market_search`、`market_bars`（一个工具覆盖个股、指数、分钟到月线，TSP 是日 K 与指数日 K 两个；#3105）；回测不做（决策记录 2026-11-25）；窗口没开时只有四个数据集工具由服务直接执行（决策记录 0064），搜索与 K 线仍要页面开着 | [#2300]、[#3105] | `docs/features.md:356-366`；`mcp-server/README.md:47-60` |
+| O04 | 事件流 | 告警触发等事件经一次性短期票据推给外部程序（SSE） | 没有 | 本机服务与前端之间有事件流和续传（`docs/architecture/local-service.md`）；MCP 可订阅本令牌的对话信箱更新，不向外推送告警等业务事件 | [#2300] | `docs/features.md:331-346` |
+| O05 | 机器可读契约 | OpenAPI 3，按开放面过滤，契约快照测试守护 | 部分 | MCP 工具契约 `docs/architecture/mcp-tools.contract.json`：从页面工具表和信箱回信定义生成，含名字、说明、参数 JSON Schema、`readOnlyHint` 与读写、资源；快照测试守着，改了工具不重新生成（`pnpm contract:mcp`）就红。平台工具用位置参数，`chat_reply` 用具名参数；界面用的 `/mcp/tokens` 等路由不在契约里 | [#3049] | `docs/features.md:348-354` |
+| O06 | MCP 服务器 | 12 个工具：搜索、日 K、指数、总览、环境、策略、告警、扩展表读写、回测，按 scope 暴露 | 部分 | 端点优先 MCP 2026-07-28，并在同一 `/mcp` 保留 2025-11-25 客户端兼容；平台工具交给开着的页面按权限执行，下单只进待确认。平台工具与自带助手共用，已实现搜索与 K 线；回测不做。信箱由服务直接读写，`chat_reply` 可在工作台关闭时回信 | [#2300]、[#3105] | `docs/features.md:356-366`；`mcp-server/README.md:47-60` |
 | O07 | 下单不开放给 AI | 模拟盘下单端点刻意不包装成 MCP 工具 | 有 | Agent 只能提交待确认订单，人接受才发（决策记录 0018）；越界与限额在 Gateway 校验 | — | `mcp-server/README.md:62`；`docs/features.md:366` |
 
 ## 19. 部署与桌面客户端
@@ -404,7 +404,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 | Y02 | 内置后端随客户端启动 | 客户端拉起并监管后端 | 有 | 外壳以 utilityProcess 拉起本机服务并监管（`packages/desktop/src/service-supervisor.ts`） | — | `README.md:468-487` |
 | Y03 | 检查更新 | 设置 › 关于检查更新，基于发布的版本清单提示新版 | 有 | 「设置 › 关于」（`src/shell/settings/AboutSettingsPage.tsx`、`update-check.ts`，#2928）：点「检查更新」才查一次，读本仓库 GitHub Releases 的公开列表，比版本号后写已是最新、有新版（版本、发布日期、预发布标记、更新说明、「查看新版」打开发布页）、还没有发布过版本；没联网、连不上、超时、被限流、回答读不懂各写一句原因；只提示，不下载不安装（决策记录 0020，decisions.md 2026-12-20）。release.yml 发的都是预发布，所以读 `/releases` 取版本最大的，不读 `/releases/latest`。与 TSP 不同：没有启动时的静默检查、24 小时缓存与侧栏 NEW 徽标，检查只在点按钮时发请求。同页还有版本与构建、本机服务状态、AGPL-3.0-only 许可全文、第三方声明（读仓库里的 `THIRD_PARTY_NOTICES.md`）；TSP 的打赏不做 | — | `docs/features.md:368-370`；`pages/settings/About.tsx` |
 | Y04 | Docker 与自托管部署 | 镜像、compose、反向代理、公网访问 | 不做 | 不做：桌面单机应用，产品文档写明不做服务器部署（docs/product/README.md「不做服务器部署」）；Docker、compose、反向代理、公网访问都不做。 | — | `README.md:355-426`；`操作说明书.md:126-154`；`docs/product/README.md` |
-| Y05 | 访问密码与首次引导 | 首次进入设密码、配置向导 | 不做 | 不做：桌面单机应用没有服务器登录，不做访问密码；首次引导另有工作区教程（#2290）。产品文档写明不做服务器部署（docs/product/README.md）。 | — | `操作说明书.md:167-184`；`pages/Auth.tsx`；`pages/Onboarding.tsx` |
+| Y05 | 访问密码与首次引导 | 首次进入设密码、配置向导 | 有 | 配置向导有：第一次打开的初始化界面（三问加开场）（`src/shell/onboarding/`，菜单 › 帮助 › 初始设置再开）。访问密码仍不做：桌面单机应用没有服务器登录，不做服务器部署（docs/product/README.md）。 | — | `操作说明书.md:167-184`；`pages/Auth.tsx`；`pages/Onboarding.tsx` |
 | Y06 | 低内存运行 | 低配机器的内存模式、分批 | 不做 | 不做：低内存模式是 TSP 全市场计算的负担，我们不做全市场计算；桌面单机、不做服务器部署（docs/product/README.md）。 | — | `README.md:488-524` |
 | Y07 | 备份与迁移 | 备份 `data/` 目录，迁移，升级后检查 | 有 | 设置 › 导入与备份：按类别（工作区、偏好、自选、价格告警、监控规则、任务、数据源配置、扩展清单、台账、密钥）生成一个 ZIP，manifest 记格式与版本、应用版本、每类条数与 SHA-256；密钥默认不勾，勾了要设口令，由本机服务用 scrypt + AES-256-GCM 加密后进包。迁移就是在另一台电脑导入同一个包。不做「升级后检查」：格式版本不符整包不收（不写迁移） | [#160] [#2925] | `操作说明书.md:1104-1162`；`frontend/src/pages/settings/Backup.tsx`；`操作说明书.md` 21.8 |
 | Y08 | 统一导入中心 | 一个入口收策略 `.py`、信号与因子 `.json`、资源 ZIP、配置备份（按类别恢复，密钥默认不选）、数据源包、页面产物与后端扩展包；先识别预览再确认写入，批次可回滚 | 有 | 设置 › 导入与备份一个入口收备份包、工作区 JSON、数据源 `.yaml`、台账备份：先识别，列出「本次变更」与每类新增 / 同名 / 跳过，勾类别、同名逐项选（保留本机、用导入的、都留），确认才写；每次导入一批，可以整批撤回（台账走 `import.commit` 只追加，撤回只标删除；密钥由本机服务放回导入前的值）。工作区管理的导入、数据源编辑器的认文件走同一套。扩展包仍在设置 › 扩展里装（清单只列出要装的）；没有策略 `.py`、信号因子与页面产物这几种（我们没有对应的东西） | [#160] [#2925] | `docs/extension-packages.md:1-18`；`frontend/src/pages/settings/ImportCenter.tsx` |

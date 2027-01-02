@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeAll, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
+import { PINE_MAX_SOURCE_CHARS } from '../pine/limits'
 import { MAX_SCRIPT_CHARS } from './definition'
 import {
   applyScriptLibraryAction,
   decodeSavedScripts,
   pineFile,
   pineInfo,
+  scriptFingerprint,
   type SavedScript,
   type ScriptLibraryAction,
 } from './library'
@@ -53,4 +55,49 @@ it('大型 Pine 脚本导入、编辑、撤销删除和重载后保留全部源�
   const removed = apply(edited, { type: 'remove', id: edited[0].id })
   const restored = apply(removed, { type: 'restore', saved: edited[0], index: 0 })
   expect(decodeSavedScripts(JSON.parse(JSON.stringify(restored)))[0].script).toBe(script)
+})
+
+it('Pine 脚本超过 500000 字符上限时新建与编辑均返回中文提示，已存旧超限脚本读回与撤销不丢失', () => {
+  const over = `indicator('big')\n//${'x'.repeat(PINE_MAX_SOURCE_CHARS)}`
+  const created = applyScriptLibraryAction(
+    [],
+    { type: 'create', name: '超大', language: 'pine', script: over },
+    () => 's-1',
+  )
+  expect(created.ok).toBe(false)
+  if (!created.ok) expect(created.message).toContain(String(PINE_MAX_SOURCE_CHARS))
+
+  const saved = apply([], pineFile(`indicator('ok')\nplot(close)`, 'ok.pine'))
+  const edited = applyScriptLibraryAction(
+    saved,
+    { type: 'edit', id: saved[0].id, previous: saved[0].script, script: over },
+    () => 's-2',
+  )
+  expect(edited.ok).toBe(false)
+  if (!edited.ok) expect(edited.message).toContain(String(PINE_MAX_SOURCE_CHARS))
+
+  // 兼容旧存档：历史已存的超限 Pine 脚本解码与撤销删除均原样保留。
+  const legacy = decodeSavedScripts([{ id: 'legacy-1', name: '历史大脚本', language: 'pine', script: over }])
+  expect(legacy).toHaveLength(1)
+  expect(legacy[0].script).toBe(over)
+  const restored = apply([], { type: 'restore', saved: legacy[0], index: 0 })
+  expect(restored[0].script).toBe(over)
+})
+
+it('编辑支持 previousHash 指纹校验，他处改过时拒绝覆盖', () => {
+  const saved = apply([], pineFile(`indicator('v1')\nplot(close)`, 'v1.pine'))
+  const hash = scriptFingerprint(saved[0].script)
+  const next = apply(saved, {
+    type: 'edit',
+    id: saved[0].id,
+    previousHash: hash,
+    script: `indicator('v2')\nplot(open)`,
+  })
+  expect(next[0].script).toBe(`indicator('v2')\nplot(open)`)
+  const stale = applyScriptLibraryAction(
+    next,
+    { type: 'edit', id: saved[0].id, previousHash: hash, script: `indicator('v3')` },
+    () => 's-x',
+  )
+  expect(stale.ok).toBe(false)
 })

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { openConnectionWindow } from './journeys/app'
 import { connectionDialog, showAgents } from './journeys/agent-kit.ts'
 import { expect, test, type Page } from '@playwright/test'
 import { enterApp, openApp } from './enter-app'
@@ -30,17 +31,18 @@ const ai = (page: Page) => page.getByTestId('fin-ai')
 const financials = (page: Page) => page.getByTestId('sd-financials')
 const chart = (page: Page) => page.locator('.kc-panel', { has: page.locator('.kc-chart-plot') }).first()
 
-/** 发出「让 Agent 写」放进输入框的那段话，等对话里的稿卡写「已收进」，再切回品种详情。 */
-async function askAndReceive(page: Page, period: string) {
+/** 发出「让 Agent 写」放进输入框的那段话，等对话里收进的稿卡数到第 nth 份（问题接在原对话里，前面的稿卡还在），再切回品种详情。 */
+async function askAndReceive(page: Page, period: string, nth: number) {
+  const received = page.locator('[data-brief="financials"]').filter({ hasText: '已收进「AI 财务分析」' })
   await ai(page)
     .getByRole('button', { name: /^让 Agent (重)?写$/ })
     .click()
   const input = page.getByRole('textbox', { name: '给 Agent 的话' })
   await expect(input).toHaveValue(new RegExp(`katana-brief module=financials symbol=605990\\.XSHG latest=${period}`))
+  // 原对话读回来之前按回车不发送：先等前面那几份稿卡出来。
+  await expect(received).toHaveCount(nth - 1)
   await input.press('Enter')
-  await expect(page.locator('[data-brief="financials"]').last()).toContainText('已收进「AI 财务分析」', {
-    timeout: 30_000,
-  })
+  await expect(received).toHaveCount(nth, { timeout: 30_000 })
   await page.getByRole('tab', { name: /^品种详情/ }).click()
 }
 
@@ -65,8 +67,7 @@ test('AI 财务分析：覆盖说明、Agent 写稿、平台取数带报告期�
 
   await test.step('1. 连模拟行情与模拟 Agent，图上敲拼音首字母换到 605990，品种详情的财务工具条上有「AI 财务分析」', async () => {
     await page.getByRole('button', { name: '连接模拟行情' }).click()
-    await page.getByRole('button', { name: /个连接/ }).click()
-    await page.getByRole('button', { name: '管理连接…' }).click()
+    await openConnectionWindow(page)
     const dialog = connectionDialog(page)
     await showAgents(dialog)
     await dialog
@@ -99,7 +100,7 @@ test('AI 财务分析：覆盖说明、Agent 写稿、平台取数带报告期�
   })
 
   await test.step('3. 让 Agent 写：请求放进输入框，发出去，稿作为草稿收进来；数由平台填、句后写报告期与口径', async () => {
-    await askAndReceive(page, '2026-06-30')
+    await askAndReceive(page, '2026-06-30', 1)
     await expect(ai(page).getByTestId('fin-ai-state')).toHaveText('2026 中报 · 草稿')
     const summary = ai(page).locator('[data-block="summary"] li').first()
     // 句子里是平台填的数：金额写亿、同比写百分数，没有占位符。
@@ -130,7 +131,7 @@ test('AI 财务分析：覆盖说明、Agent 写稿、平台取数带报告期�
     await lanes.setTime(lane!, Q3)
     await page.clock.setFixedTime(Q3)
     await expect(financials(page).getByTestId('fin-latest')).toContainText('2026 三季报', { timeout: 30_000 })
-    await askAndReceive(page, '2026-09-30')
+    await askAndReceive(page, '2026-09-30', 2)
     await expect(ai(page).getByTestId('fin-ai-state')).toHaveText('2026 三季报 · 草稿')
     const history = ai(page).locator('.kc-finai-history')
     await history.locator('summary').click()

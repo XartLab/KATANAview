@@ -1036,6 +1036,36 @@
         "access": "write",
         "resource": "orders"
       }
+    },
+    {
+      "name": "chat_reply",
+      "description": "Reply to a KATANA chat (write, mailbox only). Use the sessionId from the inbox notification or message.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "sessionId",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "katana": {
+        "function": "chat.reply",
+        "access": "write",
+        "resource": "mailbox"
+      }
     }
   ]
 }

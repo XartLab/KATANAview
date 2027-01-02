@@ -199,3 +199,15 @@ export function cooldownName(minutes: number, t: (descriptor: MessageDescriptor)
   if (minutes >= 1440) return t(msg`当天一次`)
   return t(msg`${minutes} 分钟`)
 }
+
+type HitChartTarget = { symbol: string; name: string; at: number }
+
+/** 规则最近命中的个股（非板块规则且带品种引用）：点一下跳到那张图触发的那一根。 */
+export function hitChartTarget(
+  rule: Pick<CnWatchRule, 'kind'>,
+  last: { at: number; name: string; symbol?: string } | null | undefined,
+): HitChartTarget | null {
+  if (rule.kind === 'sector' || !last?.symbol) return null
+  const symbol = last.symbol.trim()
+  return symbol ? { symbol, name: last.name, at: last.at } : null
+}

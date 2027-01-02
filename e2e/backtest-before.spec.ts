@@ -24,13 +24,18 @@ test('backtest-before-pine', async ({ page, rig: _rig }) => {
   await newFromTemplate(page, '量化研究')
   const report = page.getByRole('region', { name: /^图表脚本回测/ })
   await report.getByRole('button', { name: /回测时间序列动量|并回测/ }).click()
+  await report.getByRole('button', { name: '概览', exact: true }).click({ timeout: 60_000 })
   await expect(report.locator('[data-metric="finalEquity"]')).toBeVisible({ timeout: 60_000 })
   const editor = page.getByRole('textbox', { name: 'Pine 脚本' })
   await editor.fill(pine(2, 5))
-  await page.getByRole('toolbar', { name: '脚本编辑器' }).getByRole('button', { name: '运行', exact: true }).click()
+  await page
+    .getByRole('toolbar', { name: '脚本编辑器' })
+    .getByRole('button', { name: /^(加到|更新)图表$/ })
+    .click()
   const picker = report.getByRole('button', { name: /我的均线/ })
   await expect(picker).toHaveCount(1, { timeout: 60_000 })
   const net = report.locator('[data-key="net"]')
+  await report.getByRole('button', { name: '概览', exact: true }).click({ timeout: 60_000 })
   await expect(net).toContainText(/\d+\.\d+%/)
   const initial = (await net.textContent())!
   await expect(report.locator('[data-key="trades"] .k-keystats-value')).toHaveText(/^[1-9]\d*$/)
@@ -79,7 +84,11 @@ test('backtest-before-pine', async ({ page, rig: _rig }) => {
   await expect(compareOf(report)).toHaveCount(0)
 
   await editor.fill(pine(3, 9))
-  await page.getByRole('toolbar', { name: '脚本编辑器' }).getByRole('button', { name: '运行', exact: true }).click()
+  await page
+    .getByRole('toolbar', { name: '脚本编辑器' })
+    .getByRole('button', { name: /^(加到|更新)图表$/ })
+    .click()
+  await report.getByRole('button', { name: '概览', exact: true }).click({ timeout: 60_000 })
   await expect(net).toContainText(/\d+\.\d+%/, { timeout: 60_000 })
   await expect(net).not.toHaveText(initial, { timeout: 60_000 })
   await report.getByRole('button', { name: '运行详情' }).click()

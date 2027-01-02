@@ -160,7 +160,7 @@ export function toBar(row: OkxCandle, meta: OkxMeta): Bar | null {
   const close = finite(row[4])
   const volume = finite(meta.product === 'spot' ? row[5] : row[6])
   if (time === null || open === null || high === null || low === null || close === null || volume === null) return null
-  return { time, open, high, low, close, volume }
+  return { time, open, high, low, close, volume, ...(row[8] == null ? {} : { confirmed: row[8] === '1' }) }
 }
 
 export function toTrade(raw: OkxTrade, meta: OkxMeta): Trade | null {

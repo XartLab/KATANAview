@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { parseScript, type ScriptDefinition } from './definition'
 import {
@@ -23,6 +23,8 @@ import {
   SESSION_NEW_YORK,
   SESSIONS_SCRIPT,
 } from './golden-scripts'
+import { RUN_TIMEOUT, runInWorker } from './client'
+import type { FromScript, ToScript } from './protocol'
 import { formatValue, inputValues, studyInputs, toOutput, withOpacity } from './study'
 
 /** 去掉悬停与右键的挂点（id、tooltip、value），只比画法。 */
@@ -810,5 +812,174 @@ describe('脚本对象 → 引擎的线段与区间框', () => {
     const output = toOutput(parsed(RSI_SCRIPT), [new Float64Array([50])])
     expect(output.marks).toBeUndefined()
     expect(Object.keys(output).sort()).toEqual(['levelBands', 'levels', 'plots', 'bands'].sort())
+  })
+})
+
+class FakeScriptWorker {
+  onmessage: ((event: MessageEvent<FromScript>) => void) | null = null
+  onerror: ((event: ErrorEvent) => void) | null = null
+  sent: ToScript[] = []
+  terminated = false
+  private listeners: Record<string, ((event: Event) => void)[]> = {}
+
+  postMessage(message: ToScript) {
+    this.sent.push(message)
+  }
+
+  terminate() {
+    this.terminated = true
+  }
+
+  addEventListener(type: string, listener: (event: Event) => void) {
+    ;(this.listeners[type] ??= []).push(listener)
+  }
+
+  removeEventListener(type: string, listener: (event: Event) => void) {
+    this.listeners[type] = (this.listeners[type] ?? []).filter((entry) => entry !== listener)
+  }
+
+  emitMessage(data: FromScript) {
+    const event = { data } as MessageEvent<FromScript>
+    this.onmessage?.(event)
+    for (const listener of this.listeners.message ?? []) listener(event)
+  }
+
+  emitError(message: string) {
+    const event = { message, preventDefault() {} } as ErrorEvent
+    this.onerror?.(event)
+    for (const listener of this.listeners.error ?? []) listener(event)
+  }
+}
+
+describe('脚本 Worker 客户端：初始化失败与实例替换', () => {
+  let instances: FakeScriptWorker[] = []
+
+  const installFakeWorker = () => {
+    instances = []
+    vi.stubGlobal(
+      'Worker',
+      class extends FakeScriptWorker {
+        constructor() {
+          super()
+          instances.push(this)
+        }
+      },
+    )
+  }
+
+  afterEach(() => {
+    const active = instances.at(-1)
+    if (active && !active.terminated) active.emitMessage({ type: 'init-error', error: 'cleanup' })
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('引擎初始化失败时结算该实例全部待处理请求并废弃实例，下一次提交重建后运行', async () => {
+    installFakeWorker()
+    const first = runInWorker('src-1', new Float64Array(6), 1)
+    const second = runInWorker('src-2', new Float64Array(6), 1)
+    expect(instances).toHaveLength(1)
+    const stale = instances[0]
+    expect(stale.sent.map((message) => message.source)).toEqual(['src-1', 'src-2'])
+
+    stale.emitMessage({ type: 'init-error', error: 'Failed to fetch dynamically imported module' })
+    expect(stale.terminated).toBe(true)
+    await expect(first).resolves.toEqual({ ok: false, error: '脚本引擎加载失败' })
+    await expect(second).resolves.toEqual({ ok: false, error: '脚本引擎加载失败' })
+
+    const third = runInWorker('src-3', new Float64Array(6), 1)
+    expect(instances).toHaveLength(2)
+    expect(stale.sent).toHaveLength(2)
+    const fresh = instances[1]
+    expect(fresh.sent.map((message) => message.source)).toEqual(['src-3'])
+    const output = new Float64Array([42])
+    fresh.emitMessage({ type: 'started', id: fresh.sent[0].id })
+    fresh.emitMessage({ type: 'result', id: fresh.sent[0].id, outputs: [output], objects: [] })
+    await expect(third).resolves.toEqual({ ok: true, outputs: [output], objects: [] })
+  })
+
+  it('实例替换后，旧实例迟到的消息、错误与定时器都不能让新实例上的请求失败', async () => {
+    vi.useFakeTimers()
+    installFakeWorker()
+    const failed = runInWorker('old-src', new Float64Array(6), 1)
+    const stale = instances[0]
+    const staleId = stale.sent[0].id
+    // 旧实例曾发过 started（挂上运行计时器），随后在定时器到点前因引擎初始化失败被替换。
+    const staleCallback = vi.fn()
+    const realSetTimeout = globalThis.setTimeout
+    let capturedStaleTimer: (() => void) | null = null
+    const intercept = ((callback: () => void, delay?: number) => {
+      if (capturedStaleTimer === null) {
+        capturedStaleTimer = () => {
+          staleCallback()
+          callback()
+        }
+      }
+      return realSetTimeout(callback, delay)
+    }) as typeof setTimeout
+    const timeoutSpy = vi.spyOn(globalThis, 'setTimeout').mockImplementation(intercept)
+    stale.emitMessage({ type: 'started', id: staleId })
+    timeoutSpy.mockRestore()
+    expect(capturedStaleTimer).not.toBeNull()
+
+    stale.emitMessage({ type: 'init-error', error: 'engine failed' })
+    await expect(failed).resolves.toEqual({ ok: false, error: '脚本引擎加载失败' })
+
+    let settled = false
+    const pending = runInWorker('new-src', new Float64Array(6), 1).then((result) => {
+      settled = true
+      return result
+    })
+    expect(instances).toHaveLength(2)
+    const fresh = instances[1]
+    const freshId = fresh.sent[0].id
+
+    // 旧实例迟到的各类回调与强制触发的旧定时器，都不该动摇新实例与待处理请求。
+    stale.emitMessage({ type: 'init-error', error: 'late init-error' })
+    stale.emitMessage({ type: 'error', id: freshId, error: 'late error' })
+    stale.emitMessage({ type: 'result', id: freshId, outputs: [], objects: [] })
+    stale.emitMessage({ type: 'started', id: freshId })
+    stale.emitError('late worker error')
+    capturedStaleTimer!()
+    vi.advanceTimersByTime(RUN_TIMEOUT + 500)
+    await Promise.resolve()
+
+    expect(staleCallback).toHaveBeenCalledTimes(1)
+    expect(fresh.terminated).toBe(false)
+    expect(settled).toBe(false)
+
+    const output = new Float64Array([7])
+    fresh.emitMessage({ type: 'started', id: freshId })
+    fresh.emitMessage({ type: 'result', id: freshId, outputs: [output], objects: [] })
+    await expect(pending).resolves.toEqual({ ok: true, outputs: [output], objects: [] })
+  })
+
+  it('普通错误只结算对应请求、不销毁 Worker；started 后超时才销毁并允许下次重建', async () => {
+    vi.useFakeTimers()
+    installFakeWorker()
+    const bad = runInWorker('bad-src', new Float64Array(6), 1)
+    const good = runInWorker('good-src', new Float64Array(6), 1)
+    const current = instances[0]
+    current.emitMessage({ type: 'error', id: current.sent[0].id, error: 'compile error' })
+    await expect(bad).resolves.toEqual({ ok: false, error: 'compile error' })
+    expect(current.terminated).toBe(false)
+
+    const output = new Float64Array([9])
+    current.emitMessage({ type: 'started', id: current.sent[1].id })
+    current.emitMessage({ type: 'result', id: current.sent[1].id, outputs: [output], objects: [] })
+    await expect(good).resolves.toEqual({ ok: true, outputs: [output], objects: [] })
+
+    const hung = runInWorker('hung-src', new Float64Array(6), 1)
+    current.emitMessage({ type: 'started', id: current.sent[2].id })
+    vi.advanceTimersByTime(RUN_TIMEOUT)
+    await expect(hung).resolves.toEqual({ ok: false, error: `timeout: ran over ${RUN_TIMEOUT} ms` })
+    expect(current.terminated).toBe(true)
+
+    const recovered = runInWorker('after-timeout', new Float64Array(6), 1)
+    expect(instances).toHaveLength(2)
+    const nextWorker = instances[1]
+    const recoveredOut = new Float64Array([11])
+    nextWorker.emitMessage({ type: 'result', id: nextWorker.sent[0].id, outputs: [recoveredOut], objects: [] })
+    await expect(recovered).resolves.toEqual({ ok: true, outputs: [recoveredOut], objects: [] })
   })
 })

@@ -2,6 +2,7 @@
 import { msg } from '@lingui/core/macro'
 import { z } from 'zod'
 import { NEXT_DAY_COMPARES, type NextDayCompare } from '@katanaview/market/cn-next-day'
+import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import type { Problem } from '../../i18n/problem'
 import { MAX_DEFINITION_CHARS } from '../definition'
 import { HEADLINE_FORMATS, HEADLINE_TONES } from '../headline'
@@ -203,3 +204,40 @@ export const hasLiteralNumber = (text: string): boolean => /[0-9０-９%％]/.te
 export const placeholdersOf = (text: string): string[] => [
   ...new Set([...text.matchAll(PLACEHOLDER)].map((match) => match[1])),
 ]
+
+/** 冻结的一处引用：被引的那一行（key 给了时）或整表的行数，加上取数的参数、时点与来源。 */
+export type FrozenCite = {
+  dataset: string
+  /** 数据源报的名字（界面上按编号翻，见 connections/dataset-names.ts）。 */
+  name: string
+  params: Record<string, unknown>
+  key: string | null
+  row: DatasetRow | null
+  count: number
+  asOf: number
+  availableAt: number
+  provider: string
+  official: boolean
+  /** 用的是备用来源时，口径差在哪。 */
+  fallback: string | null
+  /** 第三方写的文字（新闻、涨停原因、题材），connections/agent-trust.ts 判的。 */
+  external: boolean
+  fields: string[]
+  /** 单位是 % 的字段（3.66 是 3.66%）：存的是数据源的原值；按百分比格式写时换成小数，跟分析组件的约定一致（functions.ts 的 ratioRow）。 */
+  percent: string[]
+}
+
+export type StoredCheck = {
+  text: string
+  slots: Record<string, Slot>
+  cites: string[]
+  subject: CheckSpec['subject']
+  op: Compare | null
+  threshold: number | null
+  /** 阈值取自写稿那天的哪一处引用（相对的判断）；人改过阈值就清掉。 */
+  thresholdFrom: string | null
+  /** 比的那一列单位是 %：阈值与实际值都是数据源的原值（50 是 50%），写成百分比时换成小数。 */
+  percent: boolean
+  /** 比的那一列的单位（CNY 是金额，按万 / 亿写；没有单位不写）。#2755 之前存的条件没有这一项。 */
+  unit?: string
+}

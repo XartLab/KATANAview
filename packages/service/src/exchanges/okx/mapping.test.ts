@@ -195,7 +195,9 @@ describe('toQuote / toBar / toTrade', () => {
       low: 75310,
       close: 75555.5,
       volume: 898.20845791,
+      confirmed: true,
     })
+    expect(toBar([...SPOT_CANDLE.slice(0, 8), '0'], spot)?.confirmed).toBe(false)
     // 口径自洽：数量 × 均价 ≈ 计价币金额（均价取最高最低的中点，精度到百万）。
     expect(bar.volume * ((bar.high + bar.low) / 2)).toBeCloseTo(67954245, -6)
   })

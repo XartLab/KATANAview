@@ -5,7 +5,14 @@ import { incomingRows, type ExistingEntry } from './backup-entries'
 import { buildBackup, CATEGORY_IDS, type CategoryId, type Envelope } from './backup-format'
 import { applyStep, collectCategory, existingEntries, revertStep, type BackupServices } from './backup-sources'
 import { identifyFile, type IdentifyFailure, type SourceKind } from './import-identify'
-import { loadBatches, revertPlan, saveBatches, type ImportBatch } from './import-batches'
+import {
+  loadBatches,
+  nextBatchSeq,
+  revertibleBatches,
+  revertPlan,
+  saveBatches,
+  type ImportBatch,
+} from './import-batches'
 import {
   planSteps,
   previewCategory,
@@ -186,28 +193,47 @@ export async function commitImport(
     if (result.ok) batch.entries.push(result.entry)
     else batch.failed.push({ label: step.row.label, message: result.message })
   }
-  const saved = saveBatches(context.storage, [batch, ...loadBatches(context.storage)])
+  const existing = loadBatches(context.storage)
+  batch.seq = nextBatchSeq(existing)
+  const saved = saveBatches(context.storage, [batch, ...existing])
   return { batch, saved }
 }
 
-/** 整批撤回：倒着撤这一批写进去的；撤不成的记下原因，批次照样标成撤过（不重复撤）。 */
+/**
+ * 整批撤回（#3477）：从最近一批往前撤，撤过还剩撤不掉的不挡更早的（revertibleBatches）；倒着撤未撤成的条目，每撤成一条立刻落盘记进度。
+ * 有条目失败时不标 revertedAt，允许只重试失败项；服务端按批次与条目做幂等，响应丢失再试不重复执行。
+ */
 export async function revertBatch(
   context: Context,
   batchId: string,
   now: number = Date.now(),
 ): Promise<ImportBatch | null> {
-  const batches = loadBatches(context.storage)
-  const batch = batches.find((item) => item.id === batchId)
-  if (!batch || batch.revertedAt !== null) return null
-  const revertFailed: ImportBatch['revertFailed'] = []
-  for (const step of revertPlan(batch)) {
-    const result = await revertStep(context, step)
-    if (!result.ok) revertFailed.push({ label: step.entry.label, message: result.message })
+  let batches = loadBatches(context.storage)
+  const picked = revertibleBatches(batches).find((item) => item.id === batchId)
+  if (!picked) return null
+  let current: ImportBatch = { ...picked, entries: [...picked.entries], revertFailed: [] }
+  const persist = (next: ImportBatch) => {
+    batches = batches.map((item) => (item.id === batchId ? next : item))
+    saveBatches(context.storage, batches)
   }
-  const next: ImportBatch = { ...batch, revertedAt: now, revertFailed }
-  saveBatches(
-    context.storage,
-    batches.map((item) => (item.id === batchId ? next : item)),
-  )
+  const revertFailed: ImportBatch['revertFailed'] = []
+  for (const step of revertPlan(current)) {
+    const index = step.index!
+    const result = await revertStep(context, step, { batchId: current.id, entryIndex: index })
+    if (result.ok) {
+      const entries = current.entries.map((entry, i) => (i === index ? { ...entry, reverted: true as const } : entry))
+      current = { ...current, entries, revertFailed: [...revertFailed] }
+      persist(current)
+    } else {
+      revertFailed.push({ label: step.entry.label, message: result.message })
+    }
+  }
+  const allReverted = current.entries.every((entry) => entry.reverted === true)
+  const next: ImportBatch = {
+    ...current,
+    revertedAt: allReverted ? now : null,
+    revertFailed,
+  }
+  persist(next)
   return next
 }

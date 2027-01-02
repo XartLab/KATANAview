@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { MessageDescriptor } from '@lingui/core'
 import type { Bar } from '@katanaview/chart'
+import type { PaperStrategy } from '@katanaview/market/wire/trading'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { tradesRoundTheClock, type Instrument } from '@katanaview/market/instruments'
+import type { PineInput } from '@katanaview/pine-wasm'
 import { useMemo, useSyncExternalStore } from 'react'
-import { ASHARE_VENUES } from '../market/ashare-constraints'
+import type { backtestPine, PineScriptRun } from '../../../analysis/pine/study'
+import { ASHARE_VENUES, type RunConstraints } from '../market/ashare-constraints'
 import type { RunCosts } from './backtest-costs'
 import type { BacktestSpan } from './backtest-setup'
 import type { BacktestExits, BacktestRequest, BacktestResult } from '../../../connections/sources/research'
@@ -20,24 +23,6 @@ export type StrategyRunStatus =
   | { kind: 'error'; message: string }
   /** 没连上本机服务：策略在服务里跑，空态。 */
   | { kind: 'absent' }
-
-/**
- * A 股约束这一次有没有用上（#2170）：applied 是用上了（规则的数值与来源写在报告里）；off 写原因：
- * not-ashare 品种不是 A 股（没有交易所规则）、user 用户在回测面板里关了、engine 这个引擎（Pine，外部 WASM）不支持。
- */
-export type RunConstraints =
-  | {
-      kind: 'applied'
-      settlement: 'T+0' | 'T+1'
-      /** 最后一根适用的涨跌幅。 */
-      priceLimitPercent: number | null
-      /** 涨跌幅随日期变化的分段（按规则表的日期分层，如 ST 主板 2026-07-06 起由 5% 改 10%）；一段都没有是整段同一个幅度。 */
-      limitSchedule: { from: number; percent: number | null }[]
-      lot: { min: number; step: number }
-      /** 图上的价格是复权价：涨跌停价按复权价算，会偏（报告里写明）。 */
-      adjusted: boolean
-    }
-  | { kind: 'off'; reason: 'not-ashare' | 'user' | 'engine' }
 
 /** 回测面板里改的、图上重跑要用的选项（面板之间不互相引入，经这一层）。exits 是离场规则（#3039）。成本存在图表设置里（backtest-setup.ts）。 */
 export type StrategyOptions = { ashare: boolean; exits: BacktestExits }
@@ -110,6 +95,15 @@ export type StrategyRun = {
   request?: BacktestRequest
   /** Pine 没有服务请求。试算与回测共用同一段行情，避免补历史后进出场下标错位。 */
   pineMarket?: { bars: readonly Bar[]; tickSize: number }
+  /** 报告是拿这几样跑的：图层的参数、换进去的成本、别的品种从哪取。换一份源码照跑，数才能直接比。 */
+  pineRun?: {
+    params: Parameters<typeof backtestPine>[1]
+    costs: Parameters<typeof backtestPine>[4]
+    market: Parameters<typeof backtestPine>[5]
+  }
+  /** 脚本和参数，照这份在 pineMarket 上能原样再跑；schema 是脚本声明的参数表。 */
+  pineScript?: PineScriptRun & { schema: readonly PineInput[] }
+  paperStrategy?: Omit<PaperStrategy, 'account' | 'quantity' | 'dailyLoss'>
   /** 图层改之前的脚本和参数，在同一段行情、同一套成本上重跑的结果；没改过没有，正在跑时也没有。 */
   before?: { initialCapital: number; status: Extract<StrategyRunStatus, { kind: 'done' | 'error' }> }
   status: StrategyRunStatus

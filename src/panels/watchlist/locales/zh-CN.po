@@ -388,10 +388,6 @@ msgstr "先切到一个列表"
 msgid "先多选几只"
 msgstr "先多选几只"
 
-#: src/panels/watchlist/WatchlistTable.tsx
-msgid "先联动"
-msgstr "先联动"
-
 #: src/panels/watchlist/watchlist-filters.ts
 msgid "全部交易所"
 msgstr "全部交易所"
@@ -1418,11 +1414,6 @@ msgstr "没有连接提供「{name}」"
 #: src/panels/watchlist/DailyStatusTag.tsx
 msgid "没给原因"
 msgstr "没给原因"
-
-#: src/panels/watchlist/HotListBody.tsx
-#: src/panels/watchlist/WatchlistBody.tsx
-msgid "没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开"
-msgstr "没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开"
 
 #: src/panels/watchlist/HotListBody.tsx
 msgid "没连数据源"

@@ -20,6 +20,9 @@ export type EngineCall = {
   clientOrderId?: string
   /** 引擎声明这张单只减仓：会加仓就拒。 */
   reduceOnly?: boolean
+  /** 本机模拟策略按账户成交收口，外部引擎仍独立记账。 */
+  paperStrategy?: boolean
+  protection?: 'takeProfit' | 'stopLoss'
 }
 
 /** 拦下了：哪一项，和给人看的原因要用的数（文字在 gateway.ts 里拼，界面文案的中文只放在那里）。 */

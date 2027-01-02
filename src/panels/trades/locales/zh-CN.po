@@ -23,10 +23,6 @@ msgstr "下载 CSV"
 msgid "交易表"
 msgstr "交易表"
 
-#: src/panels/trades/TradesBody.tsx
-msgid "先联动"
-msgstr "先联动"
-
 #: src/panels/trades/ExportCsvDialog.tsx
 msgctxt "tooltip"
 msgid "列与交易表一致；要导回台账，用「台账 › 整库导出」。"
@@ -43,6 +39,10 @@ msgstr "区间"
 #: src/panels/trades/ExportCsvDialog.tsx
 msgid "取消"
 msgstr "取消"
+
+#: src/panels/trades/TradesBody.tsx
+msgid "在交易日志里打开"
+msgstr "在交易日志里打开"
 
 #: src/panels/trades/TradesBody.tsx
 msgid "在图上打开"
@@ -97,10 +97,6 @@ msgstr "每个账户导出一个文件"
 #: src/panels/trades/TradesBody.tsx
 msgid "没有委托"
 msgstr "没有委托"
-
-#: src/panels/trades/TradesBody.tsx
-msgid "没联动：给交易表和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开"
-msgstr "没联动：给交易表和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开"
 
 #: src/panels/trades/ExportCsvDialog.tsx
 msgid "清空区间"

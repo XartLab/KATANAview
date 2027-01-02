@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { localService, type LocalServiceMonitor } from '../connections/service/local-service'
 import { useWorkspaceName } from '../panels/kit/use-workspace-name'
 import type { ConsoleController } from '../workspace/store'
@@ -9,7 +9,6 @@ import { Button } from '../ui/Button'
 import { Keys } from '../ui/Keys'
 import { Lcd } from '../ui/Lcd'
 import { Led } from '../ui/Led'
-import { KoiPond } from '../ui/koi-pond/KoiPond'
 import { requestOpenPending, takeOpenPending } from './connections/entry-request'
 import {
   createEnterGuard,
@@ -35,6 +34,8 @@ import { useHandover } from './agents/use-handover'
 // 交班页（#2353，规格 #2351 M-A）：开屏页回答「我不在的时候发生了什么、现在要我处理什么」，三种去向（gate-model.ts 的 gateStage）：
 // 服务正常且没事，直接进工作区（这一页只闪一下）；有事，正中面板换成交班清单（handover-model.ts），点一条进工作台并跳到对应面板；
 // 服务有问题，仍是原来的连接诊断。
+
+const KoiPond = lazy(() => import('../ui/koi-pond/KoiPond').then((m) => ({ default: m.KoiPond })))
 
 const PANEL_ID = 'kc-gate-panel'
 const INTERACTIVE = 'a, button, summary, input, textarea, select, [role="button"], [contenteditable="true"]'
@@ -166,7 +167,9 @@ export function Gate({
           .join(' · ')
   return (
     <main className="kc-gate" aria-labelledby="kc-gate-title">
-      <KoiPond className="kc-gate-pond" mood={view.mood} anchor={`#${PANEL_ID}`} leaps />
+      <Suspense fallback={null}>
+        <KoiPond className="kc-gate-pond" mood={view.mood} anchor={`#${PANEL_ID}`} leaps />
+      </Suspense>
       <section ref={panel} id={PANEL_ID} className="kc-gate-panel" data-stage={stage} data-koi-avoid>
         <span className="kc-gate-brackets" aria-hidden="true">
           <i />

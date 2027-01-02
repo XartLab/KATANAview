@@ -72,17 +72,17 @@ describe('工具条的联动组（groupTool，#1647）', () => {
       </>,
     )
 
-  it('联动组写出组字母，旁边是组颜色的灯；读屏读的名字还是「联动组 B」', () => {
+  it('联动组写出组字母，旁边是组颜色的链条；读屏读的名字还是「联动组 B」', () => {
     const html = render('B')
     expect(html).toContain('aria-label="联动组 B"')
-    expect(html).toContain('link-b')
+    expect(html).toContain('data-group="B"')
     expect(html).toMatch(/<span class="kc-group-letter" aria-hidden="true">B<\/span>/)
   })
 
-  it('不联动：灯是灰的，字母位写一条短横', () => {
+  it('不联动：链条是断开的灰色，字母位写一条短横', () => {
     const html = render(null)
     expect(html).toContain('aria-label="联动组：不联动"')
-    expect(html).not.toContain('link-')
+    expect(html).not.toContain('data-group')
     expect(html).toMatch(/<span class="kc-group-letter" aria-hidden="true">–<\/span>/)
   })
 

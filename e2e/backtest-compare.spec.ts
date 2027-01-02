@@ -26,6 +26,7 @@ async function openReport(page: Page, width: number, script = MA_CROSS) {
     peer: { kind: 'backtest', symbol: null },
   })
   const report = page.locator('#pane2')
+  await report.getByRole('button', { name: '概览', exact: true }).click({ timeout: 60_000 })
   await expect(report.locator('[data-metric="finalEquity"]')).toBeVisible({ timeout: 60_000 })
   return report
 }
@@ -138,6 +139,7 @@ test('杠杆开得大：写明几倍，亏光的日子写出来，回撤停在 1
   const details = await openCostDetails(report)
   await expect(details.getByTestId('leverage')).toHaveAttribute('data-borrowed', 'true')
   await expect(report.locator('[data-ruined]')).toContainText('亏光强平，不再开仓')
+  await report.getByRole('button', { name: '概览', exact: true }).click({ timeout: 60_000 })
   await expect(report.locator('[data-metric="finalEquity"]')).toContainText('-100.00%')
   await expect(report.locator('[data-metric="maxDrawdown"]')).toContainText('最大回撤率 -100.00%')
   await details.getByRole('button', { name: '已存对比 0', exact: true }).click()

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { PineDiagnostic } from '@katanaview/pine-wasm'
+import { scriptFingerprint } from '../../analysis/script/library'
 
 // 脚本编辑器的纯逻辑（#2151 第 3 步）：改名的替换怎么套到文本上、诊断怎么在编辑器里指到位置。
 
@@ -25,4 +26,32 @@ export function lineColumn(source: string, offset: number): { line: number; colu
 export function diagnosticRange(source: string, diagnostic: PineDiagnostic): [number, number] {
   const clamp = (offset: number) => Math.max(0, Math.min(offset, source.length))
   return [clamp(diagnostic.range.start.offset), clamp(diagnostic.range.end.offset)]
+}
+
+export type EditorDraft = { script: string; previousHash: string; previous?: string }
+
+/** 草稿只存最新正文与已保存版本指纹，避免在 localStorage 中把大脚本重复存两份。 */
+export function encodeDraft(script: string, previousHash: string): string {
+  return JSON.stringify({ previousHash, script })
+}
+
+/** 浏览器里存的一小份对象；没存过、存坏了都当没有。 */
+export function storedObject(raw: string | null): Record<string, unknown> | null {
+  try {
+    const value: unknown = JSON.parse(raw ?? '')
+    return value && typeof value === 'object' ? (value as Record<string, unknown>) : null
+  } catch {
+    return null
+  }
+}
+
+/** 读回草稿：兼容旧格式 `{ previous, script }` 与去重后的 `{ previousHash, script }`。 */
+export function decodeDraft(raw: string | null): EditorDraft | null {
+  const draft = storedObject(raw)
+  if (typeof draft?.script !== 'string') return null
+  if (typeof draft.previousHash === 'string' && draft.previousHash !== '')
+    return { script: draft.script, previousHash: draft.previousHash }
+  if (typeof draft.previous === 'string')
+    return { script: draft.script, previous: draft.previous, previousHash: scriptFingerprint(draft.previous) }
+  return null
 }

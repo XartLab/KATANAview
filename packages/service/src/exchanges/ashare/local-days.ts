@@ -76,7 +76,8 @@ export function createLocalDays(options: LocalDaysOptions): AshareProvider {
   }
 
   async function rowsOf(ref: string, days: readonly string[]): Promise<SymbolDay[]> {
-    const stamp = `${days.length}:${days[0]}:${days.at(-1)}`
+    const version = await store.version()
+    const stamp = `${days.length}:${days[0]}:${days.at(-1)}:${version}`
     const hit = cache.get(ref)
     const rows = hit?.stamp === stamp ? hit.rows : await store.readSymbol(ref)
     cache.delete(ref)

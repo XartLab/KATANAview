@@ -22,6 +22,8 @@ export const MAX_WATCHLIST_SECTIONS = 50
 /** 品种代码的长度上限，跟面板换品种的校验一样。 */
 /** 列表里一项品种（`代码.场所`）的最长字数。 */
 export const MAX_REF = 32
+/** 行上所属列表的色点最多画几个，再多写 +N（待定：3 是一行 14px 的格里放得下又不成一串彩条的数，没有出处）。 */
+export const MAX_LIST_DOTS = 3
 
 export type WatchlistSection = {
   type: 'section'

@@ -14,6 +14,7 @@ import { TextInput } from '../../ui/TextInput'
 import { chartFrame } from '../kit/chart-interval'
 import { usePanelHost } from '../kit/host'
 import type { PanelInstance } from '../kit/types'
+import { RowButton } from './RowButton'
 
 /** 性能分析与调试取图上品种最近多少根（引擎的耗时是按这个根数量的，见 packages/pine-wasm/README.md）。 */
 const PINE_BARS = 5000
@@ -133,12 +134,16 @@ export function usePineInsights({
   const groupName = { local: t`局部变量`, global: t`全局变量`, persistent: t`持久变量（var）` }
 
   return {
-    buttons: (
-      <>
-        <Button size="sm" disabled={busy} onClick={() => void inspect()}>{t`看这一行的变量`}</Button>
-        <Button size="sm" disabled={busy} onClick={() => void analyze()}>{t`性能分析`}</Button>
-      </>
-    ),
+    busy,
+    chartBars,
+    inspect: () => void inspect(),
+    analyze: () => void analyze(),
+    /** 有结果要看：变量或耗时，改了脚本就没了。 */
+    shown: Boolean(stopped || measured),
+    close: () => {
+      setDebug(null)
+      setProfile(null)
+    },
     results: (
       <>
         {stopped && (
@@ -221,10 +226,10 @@ export function usePineInsights({
             {[...measured.lines]
               .sort((a, b) => b.share - a.share)
               .map((row) => (
-                <button key={row.line} type="button" onClick={() => selectLine(row.line)}>
+                <RowButton key={row.line} onClick={() => selectLine(row.line)}>
                   {t`第 ${row.line} 行 · ${(row.share * 100).toFixed(1)}% · ${row.executions} 次`}
                   <code> {text.split('\n')[row.line - 1]?.trim()}</code>
-                </button>
+                </RowButton>
               ))}
           </section>
         )}

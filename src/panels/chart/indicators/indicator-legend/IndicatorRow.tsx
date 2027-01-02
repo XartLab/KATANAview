@@ -43,7 +43,7 @@ export function IndicatorRow({ row, actions }: { row: IndicatorRowModel; actions
         <AgentMark agent={row.agent.agent} at={row.agent.at} what="layer" onVerify={() => actions.onVerify(row.id)} />
       )}
       {values && <LegendValues>{values}</LegendValues>}
-      <LayerActions id={row.id} hidden={row.hidden} settings={t`指标设置`} actions={actions} />
+      <LayerActions id={row.id} hidden={row.hidden} settings={t`指标设置`} scriptId={row.scriptId} actions={actions} />
     </div>
   )
 }

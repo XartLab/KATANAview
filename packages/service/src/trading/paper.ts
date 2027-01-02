@@ -32,6 +32,7 @@ export function createPaper(
   onFeedChange: () => void = () => {},
   /** 行情按交易所时间过滤，强平等待期用单调时钟计时（#3260）。 */
   judge = createJudgePrices(() => performance.now()),
+  afterPrint?: (instrument: string, price: number) => void,
 ): { feed: PaperFeed; rules: PaperRules; feedDown: (instrument: string) => boolean } {
   /** 订阅过的 A 股品种最近一次实时行情（带昨收，涨跌停价由它算）。 */
   const quotes = new Map<string, Quote24h>()
@@ -157,7 +158,14 @@ export function createPaper(
     bookQuote: (instrument, account) => books.get(instrument)?.(account),
     now: () => scope.clock.now(),
     judge,
-    tape: (instrument, onPrints, onState, resting) => {
+    tape: (instrument, match, onState, resting) => {
+      const onPrints = (prints: RawPrint[]) => {
+        if (!afterPrint) return match(prints)
+        for (const print of prints) {
+          match([print])
+          if (!print.reference) afterPrint(instrument, print.price)
+        }
+      }
       const sourceId = sourceOf(scope, allowed, instrument)
       const source = sourceId ? scope.resolve(sourceId, scope.clock) : null
       if (!source) return () => {}

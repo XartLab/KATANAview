@@ -509,6 +509,9 @@
   gap: 8px;
 }
 .kc-chat-hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   line-height: 1;
@@ -522,7 +525,7 @@
   width: 28px;
   height: 28px;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: var(--ink-100);
   color: var(--bg-100);
   cursor: pointer;

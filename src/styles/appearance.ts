@@ -1,5 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { toHexColor } from './css-color'
+import {
+  decodeCustomColors,
+  decodePreset,
+  DEFAULT_CUSTOM_COLORS,
+  inkOn,
+  PRESET_COLORS,
+  sameColors,
+  TRADE_COLOR_KEYS,
+  type TradeColors,
+  type TradePreset,
+} from './trade-colors'
 import { useSyncExternalStore } from 'react'
 
 // 外观：主题、涨跌颜色与「减少透明度」。主题只换根节点上的 data-theme，颜色、圆角、玻璃都是 CSS 变量（@katana-ui/tokens 的 tokens.json 生成的 tokens.css），
@@ -38,6 +49,9 @@ export const isUpDown = (value: unknown): value is UpDown => UPDOWNS.some((id) =
 export type Appearance = {
   theme: Theme
   updownChoice: UpDown
+  /** 配色预设（trade-colors.ts）；null 跟主题走。 */
+  tradeColors: TradePreset
+  customColors: TradeColors
   reduceTransparency: boolean
   /** 扩展包登记的配色（#2058）：`<包 id>/<配色 id>`；null 是没用。包卸载了、配色不在了就不套，界面回主题本身的颜色。 */
   palette: string | null
@@ -55,6 +69,8 @@ const PALETTE_KEY = /^[a-z][a-z0-9-]{1,63}\/[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
 export const DEFAULT_APPEARANCE: Appearance = {
   theme: DEFAULT_THEME,
   updownChoice: DEFAULT_UPDOWN,
+  tradeColors: null,
+  customColors: DEFAULT_CUSTOM_COLORS,
   reduceTransparency: false,
   palette: null,
   ...DEFAULT_RENDERING,
@@ -67,6 +83,8 @@ export function decodeAppearance(value: unknown): Appearance {
     theme: isTheme(raw.theme) ? raw.theme : DEFAULT_THEME,
     // 键名从 updown 换成 updownChoice：以前不管选没选过都存 intl，分不出来。那时存的 cn 一定是选的，intl 当没选过。
     updownChoice: isUpDown(raw.updownChoice) ? raw.updownChoice : raw.updown === 'cn' ? 'cn' : DEFAULT_UPDOWN,
+    tradeColors: decodePreset(raw.tradeColors),
+    customColors: decodeCustomColors(raw.customColors),
     reduceTransparency: raw.reduceTransparency === true,
     palette: typeof raw.palette === 'string' && PALETTE_KEY.test(raw.palette) ? raw.palette : null,
     frameCap: oneOf(FRAME_CAPS, raw.frameCap, DEFAULT_RENDERING.frameCap),
@@ -78,6 +96,8 @@ export function decodeAppearance(value: unknown): Appearance {
 export const sameAppearance = (a: Appearance, b: Appearance) =>
   a.theme === b.theme &&
   a.updownChoice === b.updownChoice &&
+  a.tradeColors === b.tradeColors &&
+  sameColors(a.customColors, b.customColors) &&
   a.reduceTransparency === b.reduceTransparency &&
   a.palette === b.palette &&
   a.frameCap === b.frameCap &&
@@ -112,6 +132,7 @@ export function applyAppearance(root: HTMLElement, appearance: Appearance, osRed
   root.dataset.theme = appearance.theme
   applyPalette(root, appearance.palette)
   root.dataset.updown = appearance.updownChoice === 'cn' ? 'cn' : 'intl'
+  applyTradeColors(root, appearance)
   // tokens.css 的每一档字号都乘这个变量（KatanaUI 的 textScale）。
   if (appearance.textScale === 1) root.style.removeProperty('--k-text-scale')
   else root.style.setProperty('--k-text-scale', String(appearance.textScale))
@@ -119,6 +140,15 @@ export function applyAppearance(root: HTMLElement, appearance: Appearance, osRed
   else delete root.dataset.transparency
   // 浏览器标签栏、PWA 外框的颜色跟着地面色走；桌面壳里系统画的标题栏跟着主题的深浅（color-scheme：主题或扩展配色定的）走（#2734）。
   const computed = getComputedStyle(root)
+  // 按钮字色看底色定（读的是算出来的 --bid / --ask，主题、扩展配色、自定义都算进去）。
+  for (const [token, ink] of [
+    ['--bid', '--kc-on-bid'],
+    ['--ask', '--kc-on-ask'],
+  ] as const) {
+    const color = computed.getPropertyValue(token).trim()
+    const hex = color === '' ? null : toHexColor(root.ownerDocument, color, '#000000')
+    if (hex) root.style.setProperty(ink, inkOn(hex))
+  }
   const ground = computed.getPropertyValue('--kc-surface').trim()
   const meta = root.ownerDocument.querySelector('meta[name="theme-color"]')
   if (ground && meta) meta.setAttribute('content', ground)
@@ -130,6 +160,19 @@ export function applyAppearance(root: HTMLElement, appearance: Appearance, osRed
   })
   revision += 1
   for (const listener of listeners) listener()
+}
+
+function applyTradeColors(root: HTMLElement, { tradeColors, customColors }: Appearance): void {
+  const colors: Partial<TradeColors> =
+    tradeColors === null ? {} : tradeColors === 'custom' ? customColors : PRESET_COLORS[tradeColors]
+  const names = { up: '--kc-up', down: '--kc-down', buy: '--kc-buy', sell: '--kc-sell' } as const
+  for (const key of TRADE_COLOR_KEYS) {
+    const color = colors[key]
+    if (color) root.style.setProperty(names[key], color)
+    else root.style.removeProperty(names[key])
+  }
+  if (tradeColors === null) delete root.dataset.colors
+  else root.dataset.colors = tradeColors
 }
 
 // 扩展包登记的配色（#2058，决策记录 0055）：一套 token（名字→颜色），盖在当前主题上：每个 token 写成根节点上的 CSS 变量（--<名字>），

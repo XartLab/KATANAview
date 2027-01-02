@@ -70,6 +70,25 @@ export type AuctionDeskProps = {
   onLink: (symbol: string) => void
 }
 
+/**
+ * 竞价表各列宽（像素）：宽格下可排序列为表头文字与排序箭头留够宽度，避免表头与排序符号重叠；
+ * 看板小格（约 400px，表头右边还要让出「+N 列」约 68px）保持名称、竞价涨幅、走势、开盘到收盘四列放得下（96 + 76 + 68 + 72 = 312）。
+ */
+export function auctionColumnWidths(narrow: boolean): Record<string, number> {
+  return {
+    name: narrow ? 96 : 168,
+    prevStreak: 52,
+    themes: 132,
+    trail: narrow ? 68 : 96,
+    change: narrow ? 76 : 104,
+    amount: 92,
+    late: 88,
+    fromOpen: narrow ? 72 : 96,
+    dayChange: 64,
+    nextChange: 72,
+  }
+}
+
 export function AuctionDeskView(props: AuctionDeskProps) {
   const { t, i18n } = useLingui()
   const { items, filters, pin } = props
@@ -310,21 +329,7 @@ export function AuctionDeskView(props: AuctionDeskProps) {
     dayChange: t`全天`,
     nextChange: t`次日`,
   }
-  // 列宽（像素）：按数据字号下最长的读数量加内距取整（「+10.02%」带涨停标约 80px、「1.25亿」约 52px），小台阶线 88px；
-  // 看板小格（约 400px，表头右边还要让出「+N 列」约 68px）里名称、竞价涨幅、走势、开盘到收盘四列放得下（96 + 76 + 68 + 72 = 312）。
-  // 依据：推导（KatanaUI priority-columns.ts 的 COLUMNS_TOGGLE_RESERVE），2026-12-22 截图核对。
-  const WIDTH: Record<string, number> = {
-    name: narrow ? 96 : 168,
-    prevStreak: 52,
-    themes: 132,
-    trail: narrow ? 68 : 96,
-    change: narrow ? 76 : 104,
-    amount: 64,
-    late: 64,
-    fromOpen: 72,
-    dayChange: 64,
-    nextChange: 72,
-  }
+  const WIDTH = auctionColumnWidths(narrow)
   const layout: GridColumnLayout[] = columns.map((column, at) => ({
     id: column.id,
     label: head[column.id] ?? column.id,
@@ -426,19 +431,21 @@ export function AuctionDeskView(props: AuctionDeskProps) {
           {pills('sides', SIDE_PILLS, sideLabels, t`盘面`)}
           {pills('boards', BOARD_PILLS, boardLabels, t`板块`)}
         </div>
+      </div>
+      <div className="kc-auc-meta">
+        <p className="kc-auc-count" role="status">
+          {filtered ? t`筛出 ${shown.length} / ${items.length} 只` : t`共 ${items.length} 只`}
+          {filtered && (
+            <Button size="sm" variant="ghost" onClick={() => props.onFilters({ tiers: [], sides: [], boards: [] })}>
+              {t`清除筛选`}
+            </Button>
+          )}
+        </p>
         <label className="kc-auc-pin">
           <Switch checked={pin} onCheckedChange={(next) => props.onPin(next)} aria-label={t`自选置顶`} />
           <span>{t`自选置顶`}</span>
         </label>
       </div>
-      <p className="kc-auc-count" role="status">
-        {filtered ? t`筛出 ${shown.length} / ${items.length} 只` : t`共 ${items.length} 只`}
-        {filtered && (
-          <Button size="sm" variant="ghost" onClick={() => props.onFilters({ tiers: [], sides: [], boards: [] })}>
-            {t`清除筛选`}
-          </Button>
-        )}
-      </p>
       {shown.length === 0 ? (
         <p className="kc-an-table-reason">{t`筛选下没有票`}</p>
       ) : (

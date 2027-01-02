@@ -5,6 +5,8 @@ import {
   D,
   sellReservation,
   exitLegOf,
+  strategyLeg,
+  type StrategyReduction,
   ZERO,
   type Dec,
   type Account,
@@ -193,7 +195,13 @@ export type ReplayVenueDeps = {
    * 模拟盘（#1108）：同一套撮合接在实时行情上。没有「段」：账户来源是 paper，服务时钟就是时间；规则（A 股的 T+1、涨跌停、封板排队）由服务交进来。
    * 不给就是回放场所。
    */
-  paper?: { rules: PaperRules; lookup: VenueLookup; judge?: JudgePrices; bookQuote?: PaperFeed['bookQuote'] }
+  paper?: {
+    rules: PaperRules
+    lookup: VenueLookup
+    judge?: JudgePrices
+    bookQuote?: PaperFeed['bookQuote']
+    reduction?: (id: string) => StrategyReduction | null
+  }
   /** 只减仓的挂单撮合前问：这个方向现在最多还能减多少（台账里的仓位）；认不得的账户返回 null，放行。 */
   reduceRoom?: (order: { accountId: string; instrument: string; side: Side }) => Dec | null
   /** 模拟盘集合竞价单成交前问（#3044）：这个账户现在的可用资金（不算这张单自己占的）；不知道是 null，不查。 */
@@ -544,7 +552,8 @@ export function createReplayVenue({
     const left = room(order)
     if (!exitOnly(slot)) return left
     const held = reduceRoom!({ accountId: slot.accountId, instrument: slot.instrument, side: order.side })
-    return held === null ? left : D.min(left, held)
+    const batch = paper?.reduction?.(order.id)
+    return D.min(left, held ?? left, batch?.qty ?? left)
   }
 
   const limitsAt = (instrument: string, time: number): PriceLimits => {
@@ -738,15 +747,22 @@ export function createReplayVenue({
       let cap = room(order)
       if (settled !== null && order.side === 'sell') cap = D.min(cap, settledLeft(mine, settled, newlyFilled))
       if (net === null || !exitOnly(slot)) return cap
+      const batch = paper?.reduction?.(order.id)
+      let available = batch?.qty
       let held = net
       for (const item of mine) {
         const change = newlyFilled(item.order)
+        if (available && batch && change.gt(0) && item.order.side === order.side) {
+          const used = paper?.reduction?.(item.order.id)
+          if (!used || (used.lots === batch.lots && (!used.lot || !batch.lot || used.lot === batch.lot)))
+            available = available.minus(change)
+        }
         held = item.order.side === 'buy' ? held.plus(change) : held.minus(change)
       }
       // 括号单由 room 扣掉同组已成交量。持仓 OCO 的另一腿同样不能重复平掉本档的数量。
       if (slot.paperExit && slot.link !== 'bracket')
         for (const peer of rivals(order)) cap = cap.minus(newlyFilled(peer))
-      return D.min(cap, order.side === 'sell' ? held : held.negated())
+      return D.min(cap, available ?? cap, order.side === 'sell' ? held : held.negated())
     }
   }
 
@@ -1447,6 +1463,7 @@ export function createReplayVenue({
     const saved = 'filledQty' in order ? order : undefined
     const filled = saved ? dec(saved.filledQty) : ZERO
     const row = paper && account.paper?.market === 'crypto' ? paper.lookup.order(order.id) : undefined
+    const reverseClose = row?.by === 'strategy' && row.reduceOnly && strategyLeg(row.clientId)?.kind === 'reverse'
     seq = Math.max(seq + 1, saved?.queue ?? 0)
     const slot: Slot = {
       order: {
@@ -1465,6 +1482,7 @@ export function createReplayVenue({
         },
         ...(order.triggerPxType === 'mark' ? { triggerOn: 'mark' as const } : {}),
         activeFrom: saved?.activeFrom ?? time,
+        ...(reverseClose ? { reverseClose: true } : {}),
         seq,
       },
       accountId: order.accountId,

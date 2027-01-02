@@ -268,6 +268,7 @@ export function createTasksClient(
         headers: {
           Authorization: `Bearer ${at.token}`,
           ...(init.body === undefined ? {} : { 'Content-Type': 'application/json' }),
+          ...(init.headers as Record<string, string> | undefined),
         },
       })
     } catch {
@@ -308,10 +309,25 @@ export function createTasksClient(
       }
     },
     create: (input: TaskInput) => send('/tasks', { method: 'POST', body: body(input) }, (data) => parseTask(data.task)),
-    update: (id: string, input: TaskInput) =>
-      send(`/tasks/${encodeURIComponent(id)}`, { method: 'PUT', body: body(input) }, (data) => parseTask(data.task)),
-    remove: (id: string) =>
-      send(`/tasks/${encodeURIComponent(id)}`, { method: 'DELETE' }, (data) => (data.ok === true ? true : null)),
+    update: (id: string, input: TaskInput, idempotencyKey?: string) =>
+      send(
+        `/tasks/${encodeURIComponent(id)}`,
+        {
+          method: 'PUT',
+          body: body(input),
+          ...(idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : {}),
+        },
+        (data) => parseTask(data.task),
+      ),
+    remove: (id: string, idempotencyKey?: string) =>
+      send(
+        `/tasks/${encodeURIComponent(id)}`,
+        {
+          method: 'DELETE',
+          ...(idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : {}),
+        },
+        (data) => (data.ok === true ? true : null),
+      ),
     run: (id: string) =>
       send(`/tasks/${encodeURIComponent(id)}/run`, { method: 'POST', body: '{}' }, (data) => parseRun(data.run)),
     get: (runId: string) =>

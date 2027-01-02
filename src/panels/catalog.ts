@@ -389,12 +389,17 @@ export const CATALOG: readonly CatalogEntry[] = [
       ours(
         'analysis',
         () => i18n._({ id: 'panel.analysis.title', message: '分析组件' }),
-        () => i18n._({ id: 'panel.analysis.reference', message: 'KATANA 研究 · A2UI（决策记录 0011）' }),
+        () => i18n._({ id: 'panel.analysis.reference', message: 'KATANA 研究 · A2UI' }),
       ),
       ours(
         'screener',
         () => i18n._({ id: 'panel.screener.title', message: '筛选器' }),
         () => i18n._({ id: 'panel.screener.reference', message: 'KATANA 研究 · TradingView 加密筛选器' }),
+      ),
+      ours(
+        'paramMap',
+        () => i18n._({ id: 'panel.paramMap.title', message: '参数地图' }),
+        () => i18n._({ id: 'panel.paramMap.reference', message: 'KATANA 研究 · MT5 三维优化图' }),
       ),
       ours(
         'scriptScreener',

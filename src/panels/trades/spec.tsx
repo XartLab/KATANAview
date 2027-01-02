@@ -15,8 +15,9 @@ import {
   tableSettingsTool,
 } from '../ledger-tables/ledger-tools'
 import { tradeColumnSpecs, tradeFields } from '../ledger-tables/trades-columns'
-import { lazyBody } from '../kit/lazy-body'
-import { ExportCsvDialog } from './ExportCsvDialog'
+import { lazyBody, lazyDialog } from '../kit/lazy-body'
+
+const ExportCsvDialog = lazyDialog(() => import('./ExportCsvDialog'), 'ExportCsvDialog')
 
 const TradesBody = lazyBody(() => import('./TradesBody'), 'TradesBody')
 

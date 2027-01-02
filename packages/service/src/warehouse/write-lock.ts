@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 数据目录的写权限：只来自「这个进程拿着写入锁（lock.ts）」，和仓库开没开成无关（#2374 审查：仓库打不开曾被当成能写）。
-// 先开它，再开仓库；仓库、每日存档、日序列、盘中分钟序列都问同一份，每次写的时候现问。
+// 先开它，再开仓库；仓库、每日存档、日序列、盘中分钟序列、板块盘中快照、日线存档与缺失表、衍生品存档都问同一份，每次写的时候现问。
 import { mkdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import type { LockProblem } from '@katanaview/market/wire/trade-archive'
@@ -45,8 +45,9 @@ export async function openWriteLock(
     said = message
   }
 
-  /** 试一次；回 true 是不用再试了（拿到了，或磁盘不支持）。 */
+  /** 试一次；回 true 是不用再试了（拿到了，或磁盘明确不支持硬链接）。 */
   const attempt = async (): Promise<boolean> => {
+    let stop = false
     try {
       await mkdir(dirname(path), { recursive: true, mode: 0o700 })
       lock = await acquireLock(path, log)
@@ -54,14 +55,14 @@ export async function openWriteLock(
       if (!lock)
         log(`仓库的写入锁被别的进程占着，这个进程只读：${path}（确认没有别的本机服务开着的话，可以删掉这个文件）`)
     } catch (error) {
-      problem = error instanceof NoHardLinksError ? 'no_hard_links' : 'lock_failed'
+      const unsupported = error instanceof NoHardLinksError
+      problem = unsupported ? 'no_hard_links' : 'lock_failed'
+      stop = unsupported && !error.retryable
       log(
-        error instanceof NoHardLinksError
-          ? error.message
-          : `仓库的写入锁建不了，这个进程先只读，每隔一会儿再试：${path}（${String(error)}）`,
+        unsupported ? error.message : `仓库的写入锁建不了，这个进程先只读，每隔一会儿再试：${path}（${String(error)}）`,
       )
     }
-    if (!lock) return problem === 'no_hard_links'
+    if (!lock) return stop
     if (timer) log(`拿到了仓库的写入锁，从现在起由这个进程写：${path}`)
     for (const listener of listeners) listener()
     return true

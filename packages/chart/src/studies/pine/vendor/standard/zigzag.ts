@@ -27,7 +27,8 @@ import { ZigZag as ZigZagEngine, str, type ZigZagPivot, type IndicatorResult, ty
 
 import type { InputConfig, PlotConfig } from 'oakscriptjs'
 import type { LineDrawingData, LabelData } from '../types'
-import { mintickOf, type ChartContext } from '../chart-context'
+import type { ChartContext } from '../chart-context'
+import { mintickOf } from '../mintick'
 
 export type ZigZagPriceDiffMode = 'Absolute' | 'Percent'
 

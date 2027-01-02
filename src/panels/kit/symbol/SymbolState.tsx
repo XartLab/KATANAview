@@ -166,6 +166,12 @@ export function SymbolState({
           {notice && <p>{notice}</p>}
         </PanelState>
       )
+    case 'serviceDown':
+      return (
+        <PanelState title={t`本机服务断了`}>
+          <p>{t`正在重连本机服务，连上后自动恢复。`}</p>
+        </PanelState>
+      )
     case 'offline':
       return (
         <PanelState

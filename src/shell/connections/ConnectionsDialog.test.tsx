@@ -29,8 +29,8 @@ if (kind === 'rows') {
 createRoot(document.getElementById('root')).render(h(I18nProvider, { i18n }, h(ConnectionsDialog, {
   controller,
   open: true,
-  onOpenChange: () => {},
-  add: kind === 'rows' ? undefined : kind === 'market' ? { provider: 'binance', market: true } : { provider: 'okx' },
+  onOpenChange: next => { document.body.dataset.open = String(next) },
+  add: kind === 'rows' ? undefined : kind === 'paper' ? { paperMarket: 'crypto' } : kind === 'market' ? { provider: 'binance', market: true } : { provider: 'okx' },
   agent: controller.store.state.prefs.agent,
   onAgent: () => {},
 })))
@@ -78,7 +78,7 @@ afterAll(async () => {
   await server?.close()
 })
 
-it('添加窗关掉后去 Agent 页再返回，不再弹出', async () => {
+it('从别处直接点进某一家的表单：关掉就回原处，不留下连接列表', async () => {
   const page = await browser.newPage()
   try {
     const adding = page.getByRole('dialog', { name: '绑定 OKX 账户' })
@@ -87,12 +87,24 @@ it('添加窗关掉后去 Agent 页再返回，不再弹出', async () => {
       await adding.waitFor({ timeout: 30_000 })
     }).toPass({ timeout: 100_000 })
     await adding.getByRole('button', { name: '关闭' }).click()
-    await expectPage(adding).toHaveCount(0)
-    await page.getByRole('button', { name: '更多', exact: true }).first().click()
-    await page.getByRole('menuitem').first().click()
-    await page.getByRole('button', { name: '返回连接列表' }).click()
-    await page.getByRole('region', { name: '连接列表' }).waitFor()
-    await expectPage(adding).toHaveCount(0)
+    await expectPage(page.locator('body')).toHaveAttribute('data-open', 'false')
+  } finally {
+    await page.close()
+  }
+}, 120_000)
+
+it('开本机模拟账户：只开开户那一个窗，关掉就回到原处', async () => {
+  const page = await browser.newPage()
+  try {
+    const opening = page.getByRole('dialog', { name: '开本机模拟账户' })
+    await expectPage(async () => {
+      await page.goto(`${origin}__connections_dialog_test__#paper`)
+      await opening.waitFor({ timeout: 30_000 })
+    }).toPass({ timeout: 100_000 })
+    // 下面不垫连接窗：页上只有这一个对话框。
+    await expectPage(page.locator('[role="dialog"]')).toHaveCount(1)
+    await opening.getByRole('button', { name: '关闭' }).click()
+    await expectPage(page.locator('body')).toHaveAttribute('data-open', 'false')
   } finally {
     await page.close()
   }

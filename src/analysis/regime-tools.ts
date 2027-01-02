@@ -118,7 +118,7 @@ export const cnMarketRegime = (): AnalysisDefinition => {
     { filter: 'datum.date === datum.today' },
     ...SUBSCORES.map((column) => ({ calculate: delta(column, `${column}Prev`), as: `${column}Delta` })),
     {
-      calculate: `datum.stateLabel + ' · ' + ${quote(t`近 250 日第`)} + ' ' + round(datum.scoreRank * 100) + ' ' + ${quote(t`百分位`)} + ' · ' + datum.phaseLabel + ' ' + ${quote(t`第`)} + ' ' + datum.phaseDays + ' ' + ${quote(t`天`)}`,
+      calculate: `datum.stateLabel + (isFinite(datum.scoreRank) ? ' · ' + ${quote(t`近 250 日第`)} + ' ' + round(datum.scoreRank * 100) + ' ' + ${quote(t`百分位`)} : '') + ' · ' + datum.phaseLabel + ' ' + ${quote(t`第`)} + ' ' + datum.phaseDays + ' ' + ${quote(t`天`)}`,
       as: 'headline',
     },
   ])
@@ -280,7 +280,7 @@ export const cnRegimeLadder = (): AnalysisDefinition => {
     { filter: 'datum.date === datum.today' },
     // 档位词短写（「87 分位」）：窄格子里「这段时间的第 87 百分位」折成两行、把名字也挤折（#2644 走查，820×640）；口径写在说明里。
     ...LADDER.map((column) => ({
-      calculate: `isValid(datum.${column}) ? round(datum.${column}Rank * 100) + ' ' + ${quote(t`分位`)} : ''`,
+      calculate: `isValid(datum.${column}) && isFinite(datum.${column}Rank) ? round(datum.${column}Rank * 100) + ' ' + ${quote(t`分位`)} : ''`,
       as: `${column}Level`,
     })),
   ])
@@ -322,7 +322,9 @@ export const cnRegimeLadder = (): AnalysisDefinition => {
 
 /** 阶段规律：每个阶段出现几段、平均与最长几天；阶段段落（新的在上，点一行交易日翻到那段的最后一天）。 */
 export const cnRegimePhases = (): AnalysisDefinition => {
-  const segments = transform(regime(), [
+  // 窄格子里阶段统计排在段落表上面，它必须先到：后到的话会把画好的段落表整个顶下去（实测 122px）。
+  // 所以阶段统计从查询出发只隔一层变换，段落表隔两层。
+  const segmentSteps = [
     { filter: 'isValid(datum.phase)' },
     { calculate: labelOf('phase', PHASES()), as: 'phaseLabel' },
     { window: [{ op: 'lag', field: 'phase', as: 'phaseBefore' }], sort: byDate },
@@ -338,9 +340,12 @@ export const cnRegimePhases = (): AnalysisDefinition => {
       ],
       groupby: ['segment', 'phase', 'phaseLabel'],
     },
+  ]
+  const segments = transform(transform(regime(), segmentSteps), [
     { calculate: `datum.firstDay > 1 ? ${quote(t`早于`)} + ' ' + datum.from : datum.from`, as: 'from' },
   ])
-  const habits = transform(segments, [
+  const habits = transform(regime(), [
+    ...segmentSteps,
     {
       aggregate: [
         { op: 'count', as: 'segments' },

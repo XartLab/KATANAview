@@ -2,8 +2,9 @@
 import { msg, t } from '@lingui/core/macro'
 import { Download } from 'lucide-react'
 import { ToolButton } from '../kit/toolbar/PanelToolbar'
-import { OrderReportDialog } from './OrderReportDialog'
-import { lazyBody } from '../kit/lazy-body'
+import { lazyBody, lazyDialog } from '../kit/lazy-body'
+
+const OrderReportDialog = lazyDialog(() => import('./OrderReportDialog'), 'OrderReportDialog')
 import { todayField, regularTools } from '../kit/today-view'
 import { groupTool } from '../kit/toolbar/common-tools'
 import { anyOf } from '../kit/attention'

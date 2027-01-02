@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import type { Bar } from '../model/types'
+import { loadPineStudies } from './pine'
 import { computeStudy, STUDIES, studyDef } from './registry'
 import type { StudyEnv } from './types'
 import { computeWatchSeries, watchBlock, watchKeys, watchSeries } from './watch-series'
@@ -27,6 +28,8 @@ const BARS = walk(1500)
 const allowed = STUDIES.filter((def) => watchBlock(def) === null)
 const near = (a: number | null, b: number | null, rate: number) =>
   a === b || (a !== null && b !== null && Math.abs(a - b) <= Math.max(Math.abs(a), Math.abs(b), 1e-3) * rate)
+
+beforeAll(loadPineStudies)
 
 describe('能设提醒的指标', () => {
   it('常用的都在：均线、RSI、MACD、布林带', () => {

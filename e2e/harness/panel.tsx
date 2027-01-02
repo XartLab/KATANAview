@@ -495,7 +495,6 @@ const store = createStore({
     nativeBracketAttach: true,
     tradeAccount: '',
     closeMute: null,
-    workspaceTourSeen: false,
     displayZone: initialZone,
     hotkeys: {},
     language: 'zh-CN' as const,

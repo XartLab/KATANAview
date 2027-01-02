@@ -1,19 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { Eye, Settings2, X } from 'lucide-react'
+import { Braces, Eye, Settings2, X } from 'lucide-react'
 import { iconButtonClass } from '../../../../ui/IconButton'
 import type { LegendRowActions } from './legend-contract'
 
-/** 图例行悬停出的三个按钮：设置、显示 / 隐藏、移除。 */
+/** 图例行悬停出的按钮：设置、打开代码（自己写的脚本才有）、显示 / 隐藏、移除。 */
 export function LayerActions({
   id,
   hidden,
   settings,
+  scriptId,
   actions,
 }: {
   id: string
   hidden: boolean
   settings: string
+  scriptId?: string
   actions: LegendRowActions
 }) {
   const { t } = useLingui()
@@ -28,6 +30,17 @@ export function LayerActions({
       >
         <Settings2 />
       </button>
+      {scriptId && (
+        <button
+          type="button"
+          className={iconButtonClass()}
+          aria-label={t`打开代码`}
+          title={t`打开代码`}
+          onClick={() => actions.onCode(id, scriptId)}
+        >
+          <Braces />
+        </button>
+      )}
       <button
         type="button"
         className={iconButtonClass()}

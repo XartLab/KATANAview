@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Popover, PopoverAnchor, PopoverContent } from '@katana-ui/react'
-import { useLayoutEffect, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { SettingsDock } from './settings/SettingsDock'
 import { DOCK_WIDTH_DEFAULT, clampDockWidth, dockMode } from './settings/settings-model'
-import { restoreOpener, settingsOpener } from './settings/settings-opener'
+import { restoreOpener } from './settings/settings-opener'
 import type { PanelContext } from './types'
 
 // 面板的主体加设置栏的布局（#352）。主体始终是同一个节点（开关设置栏不重建它，图表不会重新初始化），栏开着时在右边另占一列、
@@ -78,35 +79,62 @@ export function DockLayout({
       <div ref={main} className="kc-dockhost-main" tabIndex={-1}>
         {children}
       </div>
-      {floating ? (
-        <SettingsPopover ctx={ctx} width={width}>
-          {settings}
-        </SettingsPopover>
-      ) : (
-        settings
-      )}
+      {floating ? <SettingsWindow ctx={ctx}>{settings}</SettingsWindow> : settings}
     </div>
   )
 }
 
-// 与图表周期选择器共用 KatanaUI 弹层。设置还可从右键、快捷键、脚本打开，
-// 用入口相对面板的位置作锚点，让组件库负责边缘翻转、可用高度与焦点。
-function SettingsPopover({ ctx, width, children }: { ctx: PanelContext; width: number; children: ReactNode }) {
+const WINDOW_HEIGHT = 612
+const WINDOW_GAP = 16
+
+const viewportHeight = (notify: () => void) => {
+  window.addEventListener('resize', notify)
+  return () => window.removeEventListener('resize', notify)
+}
+
+// 设置窗照 TradingView：开在屏幕正中，拖标题栏能挪开，底下的图一直看得见、改动当场生效。
+// 用 KatanaUI 弹层，焦点、Esc、点外面关闭和退场动画都归组件库；锚点就是屏幕中心。
+function SettingsWindow({ ctx, children }: { ctx: PanelContext; children: ReactNode }) {
   const open = ctx.settingsDock !== null
-  const anchor = useRef<HTMLDivElement>(null)
-  const [point, setPoint] = useState<{ left: number; top: number } | null>(null)
-  useLayoutEffect(() => {
-    if (!open) return
-    const host = anchor.current?.parentElement
-    const opener = settingsOpener()
-    if (!host || !opener || !host.closest('.k-panel')?.contains(opener)) {
-      setPoint(null)
+  const area = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ pointer: number; x: number; y: number } | null>(null)
+  const screen = useSyncExternalStore(
+    viewportHeight,
+    () => window.innerHeight,
+    () => 900,
+  )
+  const height = Math.min(WINDOW_HEIGHT, screen - WINDOW_GAP * 2)
+  const wide = (ctx.spec.tabs?.length ?? 0) > 1
+
+  const grab = (event: PointerEvent<HTMLDivElement>) => {
+    const target = event.target as Element
+    if (event.button !== 0 || !target.closest('.kc-dock-head') || target.closest('button, a, input, [role="menu"]'))
       return
+    const style = event.currentTarget.style
+    drag.current = {
+      pointer: event.pointerId,
+      x: event.clientX - (parseFloat(style.marginLeft) || 0),
+      y: event.clientY - (parseFloat(style.marginTop) || 0),
     }
-    const area = host.getBoundingClientRect()
-    const button = opener.getBoundingClientRect()
-    setPoint({ left: button.right - area.left, top: button.bottom - area.top })
-  }, [open])
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  const move = (event: PointerEvent<HTMLDivElement>) => {
+    const from = drag.current
+    if (from?.pointer !== event.pointerId) return
+    const node = event.currentTarget
+    const box = node.getBoundingClientRect()
+    const left = parseFloat(node.style.marginLeft) || 0
+    const top = parseFloat(node.style.marginTop) || 0
+    // 标题栏始终留在屏幕里，拖不丢。
+    const x = Math.max(left - box.left, Math.min(left + window.innerWidth - box.right, event.clientX - from.x))
+    const y = Math.max(top - box.top, Math.min(top + window.innerHeight - box.top - 48, event.clientY - from.y))
+    node.style.marginLeft = `${x}px`
+    node.style.marginTop = `${y}px`
+  }
+  const drop = () => {
+    drag.current = null
+  }
+
   return (
     <Popover
       open={open}
@@ -115,20 +143,34 @@ function SettingsPopover({ ctx, width, children }: { ctx: PanelContext; width: n
         if (!open) ctx.dispatch({ type: 'settings', target: null })
       }}
     >
-      <PopoverAnchor ref={anchor} aria-hidden style={{ position: 'absolute', ...(point ?? { right: 0, top: 0 }) }} />
+      <span ref={area} hidden />
+      {createPortal(
+        <PopoverAnchor aria-hidden style={{ position: 'fixed', left: '50vw', top: '50vh', pointerEvents: 'none' }} />,
+        document.body,
+      )}
       <PopoverContent
-        // 零尺寸定位点不是真实触发器，不能据此判断按钮被滚出视口。
         hideWhenDetached={false}
         side="bottom"
-        align="end"
+        align="center"
+        sideOffset={-height / 2}
         aria-label={ctx.spec.settingsHeading?.(ctx) ?? ctx.instance.id}
-        appearance={{ material: 'solid' }}
-        className="p-0 overflow-hidden"
-        style={{ width, maxWidth: 'var(--available-width)', height: 'min(520px, var(--available-height))' }}
+        appearance={{ material: 'window' }}
+        className="p-0 overflow-hidden kc-settings-window"
+        style={{
+          width: `min(${wide ? 750 : 480}px, calc(100vw - ${WINDOW_GAP * 2}px))`,
+          maxWidth: 'none',
+          height,
+          maxHeight: 'none',
+        }}
+        onPointerDown={grab}
+        onPointerMove={move}
+        onPointerUp={drop}
+        onPointerCancel={drop}
+        onLostPointerCapture={drop}
         onInteractOutside={(event) => {
           // 同一面板的设置按钮由 click 切换，避免按下时关闭、松开又重开。
           const toggle = event.target instanceof Element && event.target.closest('[data-tool="settings"] button')
-          if (toggle && anchor.current?.closest('.k-panel')?.contains(toggle)) event.preventDefault()
+          if (toggle && area.current?.closest('.k-panel')?.contains(toggle)) event.preventDefault()
         }}
         onCloseAutoFocus={(event) => event.preventDefault()}
       >

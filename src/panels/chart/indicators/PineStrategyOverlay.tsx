@@ -19,7 +19,7 @@ import {
 import type { PanelContext } from '../../kit/types'
 import { chartFrame } from '../../kit/chart-interval'
 import { intervalCadence, pineStrategyLayers, publishWaiting, tickText } from './strategy-overlay'
-import { usePineMarket } from './use-pine-market'
+import { usePineMarket } from '../../kit/use-pine-market'
 import type { BacktestFeed } from './use-backtest-bars'
 
 // 图上的 Pine 策略（#2151 第 2 步）：声明里写了 strategy() 的 Pine 图层，拿固定区间的 K 线（use-backtest-bars）在 Worker 里的引擎回测
@@ -45,7 +45,8 @@ export function PineStrategyOverlay({
   const resolved = useResolvedSymbol(symbol, chartId)
   const symbolName = resolved.state === 'ready' ? resolved.instrument.name : undefined
   const calendar = calendarOf(resolved.state === 'ready' ? resolved.instrument : null)
-  const cadence = intervalCadence(chartFrame(ctx.settings))
+  const interval = chartFrame(ctx.settings)
+  const cadence = intervalCadence(interval)
   const layers = ctx.instance.config.layers
   const wanted = useMemo(() => pineStrategyLayers(layers, true), [layers])
   const { data, error } = feed
@@ -81,6 +82,13 @@ export function PineStrategyOverlay({
             : saved.mode
               ? { mode: saved.mode, amount: saved.commission }
               : null
+        // 脚本写了的照脚本；没写的（公开费率）和用户改的换进去，不悄悄按零算。
+        const change = {
+          capital: saved?.capital,
+          mode: saved?.mode,
+          ...(costs.commission === null || costs.commissionFrom === 'script' ? {} : { commission: costs.commission }),
+          ...(costs.slippage === null || costs.slippageFrom === 'script' ? {} : { slippage: costs.slippage }),
+        }
         const base: Omit<StrategyRun, 'status'> = {
           ...identity(item),
           settingsKey,
@@ -99,19 +107,13 @@ export function PineStrategyOverlay({
           times: bars.map((bar) => bar.time),
           prices: { firstOpen: bars[0]!.open, closes: bars.map((bar) => bar.close) },
           pineMarket: { bars, tickSize: tick },
+          pineRun: { params: item.layer.params, costs: change, market },
           // Pine 引擎是外部的 WASM，撮合在引擎里，A 股的涨跌停、T+1、整手与费用管不到；报告里写明（#2170）。
           constraints: { kind: 'off', reason: 'engine' },
           basis: { adjust: data.adjust, source: data.source },
           span: data.span,
         }
         startStrategyRun(base)
-        // 脚本写了的照脚本；没写的（公开费率）和用户改的换进去，不悄悄按零算。
-        const change = {
-          capital: saved?.capital,
-          mode: saved?.mode,
-          ...(costs.commission === null || costs.commissionFrom === 'script' ? {} : { commission: costs.commission }),
-          ...(costs.slippage === null || costs.slippageFrom === 'script' ? {} : { slippage: costs.slippage }),
-        }
         const started = performance.now()
         const reply = await backtestPine(item.source, item.layer.params, bars, tick, change, market)
         if (stopped) return
@@ -124,6 +126,20 @@ export function PineStrategyOverlay({
         const done: StrategyRun = {
           ...base,
           elapsedMs: performance.now() - started,
+          ...(interval && bars[0]
+            ? {
+                paperStrategy: {
+                  ...reply.script,
+                  interval,
+                  from: bars[0].time,
+                  name: title,
+                  instrument: symbol,
+                  feed: data.source,
+                  adjust: data.adjust,
+                },
+              }
+            : {}),
+          pineScript: { ...reply.script, schema: reply.schema },
           title,
           initialCapital: strategy.initial_capital,
           signals,
@@ -164,7 +180,7 @@ export function PineStrategyOverlay({
     }
     // 品种名只用来显示，不必重跑。
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, wanted, chartId, symbol, calendar, cadence, tick, costsKey, data, error, market])
+  }, [api, wanted, chartId, symbol, calendar, cadence, interval, tick, costsKey, data, error, market])
 
   // 图关了：摘掉这张图的结果。
   useEffect(() => () => pruneStrategyRuns(chartId, 'pine', new Set()), [chartId])

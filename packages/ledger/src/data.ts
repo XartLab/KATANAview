@@ -2,6 +2,8 @@
 import { silentLogger, type Logger } from './logger.ts'
 import { ZERO, type Dec } from './num.ts'
 import { isConditionalOrder } from './types.ts'
+import type { StrategyIndex } from './strategy-index.ts'
+import type { StrategyAllocation } from './strategy-lots.ts'
 import type {
   Account,
   Batch,
@@ -24,6 +26,8 @@ import type {
 // 只放活的记录，墓碑（deletedAt）进来就是删除。trades 另有三个索引：去重键、按（账户，品种）分组、分组的版本戳。
 
 export type LedgerData = {
+  strategies?: StrategyIndex
+  strategyAllocations?: Map<string, StrategyAllocation>
   accounts: Map<string, Account>
   instruments: Map<string, InstrumentSpec>
   trades: Map<string, Trade>
@@ -123,6 +127,15 @@ function putOther<T extends { deletedAt: number | null }>(map: Map<string, T>, i
 
 /** 把一次写入（或读到的增量）并进内存快照。幂等：同一条记录再并一次结果不变。 */
 export function applyChanges(data: LedgerData, changes: Changes) {
+  if (
+    data.strategies &&
+    (changes.batches?.some(
+      (b) => data.batches.has(b.id) && (b.ids.trades.length || b.ids.orders.length || b.ids.intents.length),
+    ) ||
+      changes.trades?.some((t) => data.trades.has(t.id)) ||
+      changes.intents?.some((i) => data.intents.has(i.id)))
+  )
+    delete data.strategies
   for (const record of changes.accounts ?? []) {
     putOther(data.accounts, record.id, record)
     data.rev = Math.max(data.rev, record.rev)
@@ -183,6 +196,7 @@ export function applyChanges(data: LedgerData, changes: Changes) {
       if (trade) bump(data, groupKey(trade.accountId, trade.instrument))
     }
   }
+  if (data.strategies && !data.strategies.append(changes)) delete data.strategies
 }
 
 type FillHistory = { order: Order; qty: Dec; count: number; last: number }

@@ -42,7 +42,10 @@ export function createSurface(
   let resizing = false
   let settle = 0
   function measure(device?: DeviceSize): SurfaceSize {
-    const rect = observed ?? root.getBoundingClientRect()
+    let rect: { width: number; height: number } = observed ?? root.getBoundingClientRect()
+    // 祖先做了 transform: scale 时这个框是缩过的：按版面尺寸开画布，缩放交给合成器。
+    if (!observed && root.offsetWidth > 0 && Math.abs(rect.width - root.offsetWidth) > 1)
+      rect = { width: root.offsetWidth, height: root.offsetHeight }
     const dpr = window.devicePixelRatio || 1
     // 浏览器给的物理像素只用来修正取整误差；跟「CSS 尺寸 × 缩放」差得多（比如模拟缩放时它按 1 倍报）就不信它。
     const fit = (reported: number | undefined, css: number) =>

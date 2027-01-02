@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vite-plus/test'
 import {
   clampSplitRatio,
   createMarketHomeTree,
+  minimumSpan,
+  ORDER_TICKET_MIN_HEIGHT_PX,
   createPresetTree,
   LAYOUT_PRESETS,
   mergeSplitLeaf,
@@ -222,5 +224,35 @@ describe('分隔比例夹在两边最小尺寸之间', () => {
     const ratio = clampSplitRatio(1 / 9, 1000, 200, 8 * 200 + 7 * 6)
     expect(ratio * 1000).toBeCloseTo(1000 * (200 / (200 + 8 * 200 + 7 * 6)))
     expect(ratio).toBeLessThan(0.15)
+  })
+})
+
+describe('下单面板纵向保底高度（#3879）', () => {
+  it('高度紧张时右栏先让出盘口给下单面板，1080 高下保持默认比例', () => {
+    const column: SplitNode = {
+      kind: 'split',
+      axis: 'column',
+      ratio: 0.45,
+      defaultRatio: 0.45,
+      children: [
+        { kind: 'pane', instanceId: 'book' },
+        { kind: 'pane', instanceId: 'ticket' },
+      ],
+    }
+    const minOf = (id: string, axis: 'row' | 'column') =>
+      axis === 'column' && id === 'ticket' ? ORDER_TICKET_MIN_HEIGHT_PX : 160
+    const bookMin = minimumSpan(column.children[0], 'column', 1, minOf)
+    const ticketMin = minimumSpan(column.children[1], 'column', 1, minOf)
+    expect(bookMin).toBe(160)
+    expect(ticketMin).toBe(ORDER_TICKET_MIN_HEIGHT_PX)
+
+    // 768 与 900 高窗口（右栏分别约 685px 与 817px）：盘口先让出高度，下单面板拿到保底高度
+    for (const span of [685, 817]) {
+      const clamped = clampSplitRatio(column.ratio, span, bookMin, ticketMin)
+      expect(Math.round(span * (1 - clamped))).toBeGreaterThanOrEqual(ORDER_TICKET_MIN_HEIGHT_PX)
+      expect(clamped).toBeLessThan(column.ratio)
+    }
+    // 1080 高窗口（右栏约 997px）：默认 0.45 已够用，保持不变
+    expect(clampSplitRatio(column.ratio, 997, bookMin, ticketMin)).toBe(column.ratio)
   })
 })

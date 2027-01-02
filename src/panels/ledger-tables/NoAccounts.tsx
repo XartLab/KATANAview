@@ -8,7 +8,8 @@ import { ConnectSuggestion } from '../kit/market/ConnectSuggestion'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { useEngineProcess, type EngineProcess } from '../kit/use-engine-process'
-import { useAccountsSyncing } from './use-ledger'
+import { useLocalServiceDisconnected } from '../kit/use-service-down'
+import { useAccountsSyncing, useHasKnownAccounts } from './use-ledger'
 
 /**
  * 账户面板的空态：就地建议 + 一个「连接交易账户」。补录、导入在工具条的「台账」菜单里，这里不放（用户 2026-12-17：「太啰嗦了」）。
@@ -19,10 +20,18 @@ import { useAccountsSyncing } from './use-ledger'
 export function NoAccounts({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const syncing = useAccountsSyncing()
+  const serviceDown = useLocalServiceDisconnected()
+  const known = useHasKnownAccounts()
   const engine = useEngineProcess()
   const status = () => localService.get().status
   const service = useSyncExternalStore(localService.subscribe, status, status)
   if (syncing) return <PanelState title={t`正在同步账户…`} />
+  if (serviceDown)
+    return (
+      <PanelState title={t`本机服务断了`}>
+        <p>{known ? t`正在重连并同步账户…` : t`正在重连本机服务，连上后自动恢复。`}</p>
+      </PanelState>
+    )
   if (service === 'connected' && engine && engine.phase !== 'running')
     return <EngineNotRunning ctx={ctx} engine={engine} />
   const trial = service === 'connected' && !engine
@@ -47,7 +56,7 @@ export function NoAccounts({ ctx }: { ctx: PanelContext }) {
                 })
               }
             >
-              {t`用本机模拟试跑`}
+              {t`开本机模拟账户`}
             </Button>
           )}
         </>

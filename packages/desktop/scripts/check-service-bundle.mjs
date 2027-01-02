@@ -4,9 +4,10 @@
 // 注释不是代码，按行去掉以后再扫（打包不压缩，注释会留在产物里）。
 // 同一个目录里除入口外不许有别的 .cjs（分块）。
 // 用法：node scripts/check-service-bundle.mjs [文件]   默认 dist/service.cjs；给了文件时该目录只许有这一个 .cjs；build.mjs 打包后会调用。
+import assert from 'node:assert/strict'
 import { readdir, readFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 export const SIM_MARKERS = [
   'SIM_VENUES',
@@ -95,5 +96,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       process.exit(1)
     }
     console.log(`${main}：没有 ws`)
+    // 从发行入口实际跑一遍短历史和线程回补，缺 wasm、漏线程或错误引用源码都会在构建时失败。
+    const { targets } = await import(pathToFileURL(file).href)
+    for (const count of [10, 2000]) {
+      const bars = Array.from({ length: count }, (_, i) => [i * 60000, 100, 101, 99, 100, 1])
+      const source = `//@version=6\nstrategy("replay")\nif bar_index == ${count - 2}\n    strategy.entry("L", strategy.long)\n    strategy.exit("X", "L", stop=95)\n`
+      const result = await targets({ source, bars, ticker: '', intervalMs: 60000, tick: 0.1 }, count - 2)
+      assert.equal(result.ok, true, result.error)
+      assert.equal(result.frame.position, 1)
+      assert.equal(result.frame.lots[0].exits[0].stop, 95)
+      console.log(`service.cjs 回放 ${count} 根，持仓 1，止损 95`)
+    }
   }
 }

@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { log } from '../../logging/log'
-import type { ImportBatch } from '../../workspace/backup/import-batches'
+import { revertibleBatches, type ImportBatch } from '../../workspace/backup/import-batches'
 import { revertBatch, type Context } from '../../workspace/backup/import-session'
 import { ImportBatchRow } from './ImportBatchRow'
 
@@ -19,6 +19,7 @@ export function ImportHistory({
 }) {
   const { t } = useLingui()
   const [busy, setBusy] = useState<string | null>(null)
+  const revertible = new Set(revertibleBatches(batches).map((batch) => batch.id))
   const revert = async (batch: ImportBatch) => {
     setBusy(batch.id)
     const done = await revertBatch(context, batch.id)
@@ -34,7 +35,13 @@ export function ImportHistory({
       ) : (
         <ul className="kc-bk-card" aria-label={t`导入记录`}>
           {batches.map((batch) => (
-            <ImportBatchRow key={batch.id} batch={batch} busy={busy === batch.id} onRevert={() => void revert(batch)} />
+            <ImportBatchRow
+              key={batch.id}
+              batch={batch}
+              busy={busy === batch.id}
+              canRevert={revertible.has(batch.id)}
+              onRevert={() => void revert(batch)}
+            />
           ))}
         </ul>
       )}

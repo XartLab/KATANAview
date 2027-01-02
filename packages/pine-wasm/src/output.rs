@@ -3,10 +3,13 @@
 //! 给宿主交回的是「画什么」，不是引擎内部的结构：宿主（TypeScript）把它译成图表的图层。
 use serde_json::{Value, json};
 
+use crate::model::Kline;
+use crate::pine::logs::{LogBatch, LogLevel};
 use crate::pine::compiler::program::{CompiledProgram, InputControl, InputValue, VisualOutput};
 use crate::pine::outputs::{
-    BoxOutput, DISPLAY_PANE, LabelOutput, LabelStyle, LineOutput, LineStyle, MarkerKind,
-    MarkerLocation, MarkerOutput, PlotOutput, PlotStyle, TextAlign, YLocation,
+    BoxOutput, DISPLAY_PANE, LabelOutput, LabelStyle, LineOutput, LineStyle, LinefillOutput,
+    MarkerKind, MarkerLocation, MarkerOutput, PlotOutput, PlotStyle, PolylineOutput, Size,
+    TableCell, TableOutput, TextAlign, YLocation,
 };
 use crate::pine::runtime::session::Session;
 use crate::pine::strategy::broker::{Order, OrderKind};
@@ -32,6 +35,37 @@ pub fn diagnostic(item: &Diagnostic) -> Value {
         *message = Value::String(neutral(item.message.as_str()));
     }
     value
+}
+
+/// `log.*()` 写的消息：有才加 logs，超过上游的上限（只留最近 10000 条历史根的）挤掉的条数记在 logsDropped。
+/// bar 是图上第几根；request 里写的没有图上序号，记在请求的那一根开盘时（或之后）的第一根图上 K 线。
+pub fn logs(target: &mut Value, batch: &LogBatch, bars: &[Kline]) {
+    if !batch.events.is_empty() {
+        let list: Vec<_> = batch
+            .events
+            .iter()
+            .map(|event| {
+                let level = match event.level {
+                    LogLevel::Info => "info",
+                    LogLevel::Warning => "warning",
+                    LogLevel::Error => "error",
+                };
+                let bar = event.bar_index.unwrap_or_else(|| {
+                    bars.partition_point(|bar| bar.open_time < event.bar_time_ms)
+                        .min(bars.len().saturating_sub(1)) as i64
+                });
+                let mut value = json!({ "level": level, "bar": bar, "message": event.message });
+                if event.range.start.line > 0 {
+                    value["line"] = json!(event.range.start.line);
+                }
+                value
+            })
+            .collect();
+        target["logs"] = json!(list);
+    }
+    if batch.dropped > 0 {
+        target["logsDropped"] = json!(batch.dropped);
+    }
 }
 
 fn number(value: f64) -> Value {
@@ -290,7 +324,109 @@ fn boxed(boxed: &BoxOutput) -> Value {
     })
 }
 
-/// 画面上的输出（不含策略）：plot、水平线、标记、填充、背景色、柱色、蜡烛，其余只给个数。
+fn size_value(size: Size) -> Value {
+    match size {
+        Size::Auto => json!("auto"),
+        Size::Tiny => json!("tiny"),
+        Size::Small => json!("small"),
+        Size::Normal => json!("normal"),
+        Size::Large => json!("large"),
+        Size::Huge => json!("huge"),
+        Size::Points(points) => json!(points),
+    }
+}
+
+fn text_align(align: TextAlign) -> &'static str {
+    match align {
+        TextAlign::Left => "left",
+        TextAlign::Center => "center",
+        TextAlign::Right => "right",
+        TextAlign::Top => "top",
+        TextAlign::Bottom => "bottom",
+    }
+}
+
+fn table_cell(cell: &TableCell) -> Value {
+    json!({
+        "column": cell.column,
+        "row": cell.row,
+        "text": cell.text,
+        "text_color": color(cell.text_color),
+        "bgcolor": color_or_null(cell.background_color),
+        "text_size": size_value(cell.text_size),
+        "colspan": cell.column_span,
+        "rowspan": cell.row_span,
+        "halign": text_align(cell.text_horizontal_align),
+        "valign": text_align(cell.text_vertical_align),
+        "width": number(cell.width),
+        "height": number(cell.height),
+        "tooltip": cell.tooltip,
+    })
+}
+
+fn table(table: &TableOutput) -> Value {
+    json!({
+        "id": table.id,
+        "position": suffix(table.position.pine_name(), "position."),
+        "columns": table.columns,
+        "rows": table.rows,
+        "bgcolor": color_or_null(table.background_color),
+        "border_color": color_or_null(table.border_color),
+        "border_width": table.border_width,
+        "frame_color": color_or_null(table.frame_color),
+        "frame_width": table.frame_width,
+        "cells": table.cells.iter().map(table_cell).collect::<Vec<_>>(),
+        "force_overlay": table.force_overlay,
+    })
+}
+
+fn polyline(polyline: &PolylineOutput) -> Value {
+    let points: Vec<Value> = polyline
+        .points
+        .iter()
+        .map(|point| json!({ "x": point.index, "y": number(point.price) }))
+        .collect();
+    json!({
+        "points": points,
+        "closed": polyline.closed,
+        "line_color": color_or_null(polyline.line_color),
+        "fill_color": color_or_null(polyline.fill_color),
+        "style": suffix(polyline.style.pine_name(), "line.style_"),
+        "width": polyline.width,
+        "curved": polyline.curved,
+        "force_overlay": polyline.force_overlay,
+    })
+}
+
+fn line_span(line: &LineOutput) -> Value {
+    json!({
+        "x1": line.x1,
+        "y1": number(line.y1),
+        "x2": line.x2,
+        "y2": number(line.y2),
+        "extend": suffix(line.extend.pine_name(), "extend."),
+    })
+}
+
+fn linefill(
+    fill: &LinefillOutput,
+    lines: &std::collections::HashMap<usize, &LineOutput>,
+    overlay: bool,
+) -> Option<Value> {
+    let first = lines.get(&fill.line1)?;
+    let second = lines.get(&fill.line2)?;
+    if !overlay && first.force_overlay != second.force_overlay {
+        return None;
+    }
+    Some(json!({
+        "line1": line_span(first),
+        "line2": line_span(second),
+        "color": color(fill.color),
+        "force_overlay": first.force_overlay && second.force_overlay,
+    }))
+}
+
+/// 画面上的输出（不含策略）：plot、水平线、标记、填充、背景色、柱色、蜡烛与画图对象，其余只给个数。
 pub fn visual(session: &Session, output: &VisualOutput) -> Value {
     let bars = output.bar_count;
     // plot 的 offset 不在这里套：往后挪出最后一根的那一段（一目均衡表的云）要画到未来，交回原值与 offset，由宿主挪。
@@ -329,8 +465,19 @@ pub fn visual(session: &Session, output: &VisualOutput) -> Value {
                     None => Value::Null,
                 })
                 .collect();
-            json!({ "id": c.id, "title": c.title, "bar_style": c.bar_style, "shown": c.display & DISPLAY_PANE != 0, "bars": bars_json })
+            json!({ "id": c.id, "title": c.title, "bar_style": c.bar_style, "shown": c.display & DISPLAY_PANE != 0, "force_overlay": c.force_overlay, "bars": bars_json })
         })
+        .collect();
+    let complete_lines: std::collections::HashMap<usize, &LineOutput> = output
+        .lines
+        .iter()
+        .filter(|l| l.is_complete())
+        .map(|l| (l.id, l))
+        .collect();
+    let linefills: Vec<Value> = output
+        .linefills
+        .iter()
+        .filter_map(|lf| linefill(lf, &complete_lines, output.overlay))
         .collect();
     json!({
         "overlay": output.overlay,
@@ -346,12 +493,15 @@ pub fn visual(session: &Session, output: &VisualOutput) -> Value {
         "lines": output.lines.iter().filter(|l| l.is_complete()).map(line).collect::<Vec<_>>(),
         "labels": output.labels.iter().filter(|l| l.is_complete()).map(label).collect::<Vec<_>>(),
         "boxes": output.boxes.iter().filter(|b| b.is_complete()).map(boxed).collect::<Vec<_>>(),
-        // 还没接到图上的输出：表格、箭头、折线、线填充，宿主据此告诉用户有几个没画出来。
+        "tables": output.tables.iter().filter(|t| t.columns > 0 && t.rows > 0).map(table).collect::<Vec<_>>(),
+        "polylines": output.polylines.iter().filter(|p| p.points.len() >= 2).map(polyline).collect::<Vec<_>>(),
+        "linefills": linefills,
+        // 还没接到图上的输出：箭头仍未接入，表格、折线、线填充已交回宿主绘制。
         "unrendered": {
-            "tables": output.tables.len(),
+            "tables": 0,
             "arrows": output.arrows.len(),
-            "polylines": output.polylines.len(),
-            "linefills": output.linefills.len(),
+            "polylines": 0,
+            "linefills": 0,
         },
     })
 }
@@ -391,7 +541,8 @@ fn pending_order(order: &Order) -> Value {
 
 /// 策略的回测结果：已平的交易、没平的交易（按最后一根收盘估盈亏）、期末挂单、每根的权益、脚本声明里的设置。
 /// 成交（fills）不在这里给，宿主按交易的进出场拆。`last_close` 是最后一根的收盘价（没平的交易用它估盈亏）。
-pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64, orders: &[Order]) -> Value {
+pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64, broker: &crate::pine::strategy::broker::Broker) -> Value {
+    let orders = &broker.orders;
     let closed = report.trades.iter().map(|trade| {
         let mut out = json!({
             "id": trade.id,
@@ -452,6 +603,9 @@ pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64,
     });
     let mut out = json!({
         "initial_capital": number(report.settings.initial_capital),
+        "intents": broker.close_intents.iter().map(pending_order).collect::<Vec<_>>(),
+        "pyramiding": report.settings.pyramiding.max(1),
+        "allowed_long": broker.risk.allowed_direction,
         "trades": closed.chain(open).collect::<Vec<_>>(),
         "closed": report.trades.len(),
         "equity": report.equity.iter().map(|value| number(*value)).collect::<Vec<_>>(),

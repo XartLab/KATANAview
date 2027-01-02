@@ -26,6 +26,7 @@ test('backtest-figures', async ({ page, rig: _rig }) => {
   await newFromTemplate(page, '量化研究')
   const report = page.getByRole('region', { name: /^图表脚本回测/ })
   await report.getByRole('button', { name: /回测时间序列动量|并回测/ }).click()
+  await report.getByRole('button', { name: '概览', exact: true }).click({ timeout: 60_000 })
   await expect(report.locator('[data-cost="basis"]')).toHaveText('已重算', { timeout: 60_000 })
 
   // 1. 首屏：关键指标和权益 + 回撤图完整落在面板里，不用滚。

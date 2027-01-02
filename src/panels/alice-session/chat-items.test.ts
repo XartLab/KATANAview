@@ -6,6 +6,21 @@ import { chatItems, datasetBasis, rowsOf, summarizeInput, type ChatBlock } from 
 const user = (text: string): ChatMessage => ({ role: 'user', content: text })
 
 describe('对话条目', () => {
+  it('MCP 信箱没有隐藏的模型说明，用户粘贴的同名分隔符不能吞掉后半段问题', () => {
+    const text = '分析下这个信号\n\n<!-- katana:brief -->\n别忽略成交量'
+    expect(chatItems([user(text)], null, { mailbox: true })[0]).toMatchObject({ kind: 'user', text })
+  })
+
+  it('信箱里连续的消息各自成条，不把第二封回信并入第一封', () => {
+    const replies: ChatMessage[] = ['先看成交量', '再看价格'].map((text) => ({
+      role: 'assistant',
+      content: [{ type: 'text', text }],
+    }))
+    expect(
+      chatItems([user('这根柱'), user('回放中'), ...replies], null, { mailbox: true }).map((item) => item.kind),
+    ).toEqual(['user', 'user', 'assistant', 'assistant'])
+  })
+
   it('第一句话后面附的说明不画出来，只画用户自己写的', () => {
     expect(chatItems([user(withBrief('做个工具', '[分析工具的说明]'))], null)).toEqual([
       { kind: 'user', key: 'm0', text: '做个工具' },

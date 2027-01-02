@@ -2,6 +2,9 @@
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
+import { usePanelHost } from '../kit/host'
+import { openSymbolOnChart } from '../kit/symbol/open-symbol-on-chart'
+import { openJournal } from '../kit/today-view'
 import { DataTable } from '../kit/table/DataTable'
 import { PanelState } from '../kit/PanelState'
 import type { MenuEntry, PanelContext } from '../kit/types'
@@ -82,6 +85,7 @@ function TradeTable({
   pendingTrades: number
 }) {
   const { t } = useLingui()
+  const host = usePanelHost()
   const today = !!ctx.settings.todayView
   const places = useInstrumentPlaces()
   const rows = useMemo(() => {
@@ -92,15 +96,25 @@ function TradeTable({
   const owner = !today && typeof ctx.settings.strategy === 'string' ? ctx.settings.strategy : ''
   const shown = useMemo(() => filterByOwner(rows, owner), [rows, owner])
   const open = (row: TradeTableRow) => {
-    if (row.instrument !== ctx.instance.symbol) ctx.dispatch({ type: 'symbol', symbol: row.instrument })
+    openSymbolOnChart(ctx, host, row.instrument)
   }
   const rowMenu = (picked: TradeTableRow[]): MenuEntry[] => [
     {
       type: 'item',
       label: t`在图上打开`,
-      hint: ctx.instance.group === null ? t`先联动` : undefined,
       disabled: picked.length !== 1,
       onSelect: () => open(picked[0]),
+    },
+    {
+      type: 'item',
+      label: t`在交易日志里打开`,
+      disabled: picked.length !== 1,
+      onSelect: () =>
+        openJournal(host, 'trips', {
+          account: picked[0].accountId,
+          instrument: picked[0].instrument,
+          focus: `fill:${picked[0].id}`,
+        }),
     },
     {
       type: 'item',
@@ -111,9 +125,6 @@ function TradeTable({
     },
   ]
   const foot = [
-    ctx.instance.group === null
-      ? t`没联动：给交易表和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开`
-      : null,
     !today && rows.length >= TABLE_LIMIT ? t`${plural(TABLE_LIMIT, { other: '只显示最新的 # 笔成交。' })}` : null,
   ].filter((line) => line !== null)
   return (

@@ -76,8 +76,7 @@ function Foot({ summary, multi, hint }: { summary: RebalanceSummary; multi: bool
           size="sm"
           disabled
           title={t({
-            message:
-              '篓子单（OrderBasket）是下一张票，还没做。这里只出交易清单，没有执行按钮：下单只经 Execution Gateway（决策记录 0006）',
+            message: '暂不支持篓子单：这里只出交易清单，不下单',
             context: 'tooltip',
           })}
         >

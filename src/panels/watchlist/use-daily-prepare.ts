@@ -13,7 +13,7 @@ import { isDailyMarket, summarizeDaily, type DailySummary } from './daily-scope'
 export type DailyView = {
   /** 这只要不要在行上标：齐了、在问、待配置、服务没有本地仓库时是 null。 */
   of(ref: string): DailyEntry | null
-  retry(ref: string): void
+  retry(refs: string | readonly string[]): void
   /** 表下面的汇总：补齐中、待数据（缺、没数据、失败）、待配置各有哪几只。 */
   summary(refs: readonly string[]): DailySummary
 }
@@ -51,7 +51,10 @@ export function useDailyPrepare(refs: readonly string[], connections: readonly s
       const entry = isDailyMarket(ref) ? shown(ref) : null
       return entry?.state === 'unsupported' ? null : entry
     },
-    retry: (ref) => dailyTracker.retry(itemOf(ref, connections)),
+    retry: (refs) => {
+      const list = typeof refs === 'string' ? [refs] : refs
+      dailyTracker.retry(list.map((ref) => itemOf(ref, connections)))
+    },
     summary: (refs) => summarizeDaily(refs, shown),
   }
 }

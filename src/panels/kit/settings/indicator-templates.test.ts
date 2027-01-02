@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../../i18n/i18n'
+import { scriptVersionKey } from '../../../analysis/script/library'
 import {
   applyIndicatorTemplate,
+  compactIndicatorTemplates,
   decodeIndicatorTemplates,
   MAX_INDICATOR_TEMPLATES,
   saveIndicatorTemplate,
@@ -92,5 +94,43 @@ describe('指标模板', () => {
       { name: 'D', layers: [{ ref: 'macd', hidden: false }] },
     ])
     expect(decodeIndicatorTemplates(null)).toEqual([])
+  })
+
+  it('脚本图层存模板保留 scriptId 并去掉 before；落盘去重为 scriptVersion 且兼容旧内联模板', () => {
+    const bigScript = `indicator('大指标')\n//${'k'.repeat(120_000)}\nplot(close)`
+    const layers = templateLayers(
+      [
+        {
+          id: 'l-1',
+          ref: 'pine',
+          hidden: false,
+          scriptId: 's-1',
+          script: bigScript,
+          before: { script: bigScript, params: { n: 1 } },
+        },
+      ],
+      isIndicator,
+    )
+    expect(layers).toEqual([{ ref: 'pine', hidden: false, scriptId: 's-1', script: bigScript }])
+
+    const key = scriptVersionKey('s-1', bigScript)
+    const sources = new Map([[key, bigScript]])
+    const compacted = compactIndicatorTemplates([{ name: '大模板', layers }], sources)
+    const raw = JSON.stringify(compacted)
+    expect(raw).toContain(`"scriptVersion":${JSON.stringify(key)}`)
+    expect(raw).not.toContain('k'.repeat(100))
+
+    // 同时读回新压缩模板与升级前无 scriptId 的旧内联模板。
+    const legacy = { name: '旧模板', layers: [{ ref: 'pine', hidden: false, script: bigScript }] }
+    const decoded = decodeIndicatorTemplates([...JSON.parse(raw), legacy], sources)
+    expect(decoded).toEqual([
+      { name: '大模板', layers: [{ ref: 'pine', hidden: false, scriptId: 's-1', script: bigScript }] },
+      { name: '旧模板', layers: [{ ref: 'pine', hidden: false, script: bigScript }] },
+    ])
+
+    const applied = applyIndicatorTemplate(config([]), decoded[0], isIndicator, () => 'new-1')
+    expect(typeof applied === 'string' ? applied : applied.layers).toEqual([
+      { id: 'new-1', ref: 'pine', hidden: false, scriptId: 's-1', script: bigScript },
+    ])
   })
 })

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { decodeIndicatorTemplates } from '../../panels/kit/settings/indicator-templates'
 import { unzipSync, strFromU8 } from 'fflate'
 import { createLedger, createMemoryPort, type Trade } from '@katanaview/ledger'
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
@@ -212,6 +213,170 @@ describe('备份与导入中心', () => {
     const undone = await revertStep(target, { do: 'remove', entry })
     expect(undone).toMatchObject({ ok: false, message: expect.stringContaining('多余的请自己删') })
     expect(saved(target.storage)).toEqual([['A', 'A']])
+  })
+
+  it('撤回新建的偏好组导入：导入带来且未动的收回，之后新增或改过的收藏、模板、周期、工具、筛选都还在（#3298）', async () => {
+    const target = await machine()
+    const { controller, storage } = target
+    const importedStep = {
+      op: 'create',
+      rename: null,
+      row: {
+        id: 'prefs:1',
+        category: 'prefs',
+        label: 'library',
+        detail: '',
+        key: 'library',
+        state: { status: 'new' },
+        payload: {
+          group: 'library',
+          values: {
+            indicatorFavorites: ['EMA'],
+            customIntervals: ['3m'],
+            indicatorTemplates: [
+              { id: 'tpl-imp', name: '导入模板', indicators: [] },
+              { id: 'tpl-edit', name: '待改模板', indicators: [] },
+            ],
+            drawingTools: {
+              customColors: ['#111111'],
+              barPos: null,
+              favoritesPos: null,
+              favoritesVertical: false,
+              templates: { line: [{ name: '导样', style: { color: '#111111' } }] },
+              kindDefaults: { line: { color: '#111111' } },
+            },
+            myTools: [{ id: 'tool-imp', name: '导入工具', kind: 'formula', expr: 'close > 0' }],
+            screens: [{ id: 'scr-imp', name: '导入筛选', market: 'cn', expr: 'close > 0' }],
+            scripts: [{ id: 's-imp', name: 'Imp', language: 'pine', script: 'indicator("Imp")' }],
+          },
+        },
+      },
+    } as const
+    const applied = await applyStep(target, importedStep, 'backup.zip')
+    if (!applied.ok || applied.entry.op !== 'created') throw new Error('导入应当新建')
+
+    // 导入后自己新增或改过同组各项设置（含直接通过控制器触发 commitPrefs 写盘）。
+    controller.toggleIndicatorFavorite('MA')
+    const prefsAfter = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Record<string, unknown>
+    storage.setItem(
+      PREFS_STORAGE_KEY,
+      JSON.stringify({
+        ...prefsAfter,
+        customIntervals: ['3m', '7m'],
+        indicatorTemplates: [
+          { id: 'tpl-imp', name: '导入模板', indicators: [] },
+          { id: 'tpl-edit', name: '已改模板', indicators: [] },
+          { id: 'tpl-new', name: '新建模板', indicators: [] },
+        ],
+        drawingTools: {
+          customColors: ['#111111', '#222222'],
+          barPos: { left: 40, top: 12 },
+          favoritesPos: null,
+          favoritesVertical: false,
+          templates: {
+            line: [
+              { name: '导样', style: { color: '#111111' } },
+              { name: '自建样', style: { color: '#222222' } },
+            ],
+          },
+          kindDefaults: { line: { color: '#111111' }, rect: { color: '#333333' } },
+        },
+        myTools: [
+          { id: 'tool-imp', name: '导入工具', kind: 'formula', expr: 'close > 0' },
+          { id: 'tool-new', name: '自建工具', kind: 'formula', expr: 'close > 10' },
+        ],
+        screens: [
+          { id: 'scr-imp', name: '导入筛选', market: 'cn', expr: 'close > 0' },
+          { id: 'scr-new', name: '自建筛选', market: 'cn', expr: 'close > 10' },
+        ],
+      }),
+    )
+
+    expect(await revertStep(target, { do: 'remove', entry: applied.entry })).toEqual({ ok: true })
+    const after = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}') as Record<string, unknown>
+    expect(after.indicatorFavorites).toEqual(['MA'])
+    expect(after.customIntervals).toEqual(['7m'])
+    expect(after.indicatorTemplates).toEqual([
+      { id: 'tpl-edit', name: '已改模板', indicators: [] },
+      { id: 'tpl-new', name: '新建模板', indicators: [] },
+    ])
+    expect(after.drawingTools).toEqual({
+      customColors: ['#222222'],
+      barPos: { left: 40, top: 12 },
+      favoritesPos: null,
+      favoritesVertical: false,
+      templates: { line: [{ name: '自建样', style: { color: '#222222' } }] },
+      kindDefaults: { rect: { color: '#333333' } },
+    })
+    expect(after.myTools).toEqual([{ id: 'tool-new', name: '自建工具', kind: 'formula', expr: 'close > 10' }])
+    expect(after.screens).toEqual([{ id: 'scr-new', name: '自建筛选', market: 'cn', expr: 'close > 10' }])
+    expect(saved(storage)).toEqual([])
+  })
+
+  it('导入的指标模板存盘后脚本正文压成了引用，撤回仍认得是没动过的', async () => {
+    const target = await machine()
+    const script = '//@version=6\nindicator("Imp")\nplot(close)'
+    const template = { name: '导入模板', layers: [{ ref: 'script:s-imp', hidden: false, script, scriptId: 's-imp' }] }
+    const step = {
+      op: 'create',
+      rename: null,
+      row: {
+        id: 'prefs:1',
+        category: 'prefs',
+        label: 'library',
+        detail: '',
+        key: 'library',
+        state: { status: 'new' },
+        payload: {
+          group: 'library',
+          values: {
+            indicatorTemplates: decodeIndicatorTemplates([template]),
+            scripts: [{ id: 's-imp', name: 'Imp', language: 'pine', script }],
+          },
+        },
+      },
+    } as const
+    const applied = await applyStep(target, step, 'backup.zip')
+    if (!applied.ok || applied.entry.op !== 'created') throw new Error('导入应当新建')
+    target.controller.toggleIndicatorFavorite('MA')
+    const raw = () => target.storage.getItem(PREFS_STORAGE_KEY) ?? ''
+    expect(raw()).toContain('scriptVersion')
+    expect(await revertStep(target, { do: 'remove', entry: applied.entry })).toEqual({ ok: true })
+    expect(raw()).not.toContain('导入模板')
+    expect(raw()).toContain('MA')
+  })
+
+  it('撤回替换的偏好组导入：恢复原有设置，收回未改动的导入项，留住之后新增的设置（#3298）', async () => {
+    const target = await machine()
+    const { controller } = target
+    controller.toggleIndicatorFavorite('RSI')
+    const applied = await applyStep(
+      target,
+      {
+        op: 'replace',
+        ref: 'library',
+        row: {
+          id: 'prefs:1',
+          category: 'prefs',
+          label: 'library',
+          detail: '',
+          key: 'library',
+          state: { status: 'new' },
+          payload: {
+            group: 'library',
+            values: {
+              indicatorFavorites: ['EMA'],
+              scripts: [{ id: 's-imp', name: 'Imp', language: 'pine', script: 'indicator("Imp")' }],
+            },
+          },
+        },
+      },
+      'backup.zip',
+    )
+    if (!applied.ok || applied.entry.op !== 'replaced') throw new Error('导入应当替换')
+    controller.toggleIndicatorFavorite('MA')
+    expect(await revertStep(target, { do: 'restore', entry: applied.entry })).toEqual({ ok: true })
+    expect(controller.store.state.prefs.indicatorFavorites).toEqual(['RSI', 'MA'])
   })
 
   it('等锁时别处先保存了，撤回导入恢复的是刚保存的那版', async () => {
@@ -624,5 +789,112 @@ describe('自建页导入与撤回（张数上限 50）', () => {
     await revertStep(target, undo)
     expect(pagesOf(target)).toEqual(original)
     if (before !== null) expect(raw(target)).toBe(before)
+  })
+})
+
+describe('撤回顺序与失败重试（#3477）', () => {
+  it('只允许按倒序撤回最近一批，时钟回拨也不乱序', async () => {
+    const sourceA = await machine()
+    const idA = sourceA.controller.createWorkspace('ws-a')!
+    sourceA.controller.renameWorkspaceTab(idA, '批次A')
+    const backupA = await createBackup(sourceA, ['workspaces'], Date.UTC(2026, 11, 7), { appVersion: 'test' })
+
+    const sourceB = await machine()
+    const idB = sourceB.controller.createWorkspace('ws-b')!
+    sourceB.controller.renameWorkspaceTab(idB, '批次B')
+    const backupB = await createBackup(sourceB, ['workspaces'], Date.UTC(2026, 11, 7), { appVersion: 'test' })
+
+    const target = await machine()
+    const pA = await previewImport(target, 'a.zip', backupA.zip)
+    if (!pA.ok) throw new Error(pA.reason)
+    const { batch: batchA } = await commitImport(target, pA.preview, {}, 2000)
+
+    const pB = await previewImport(target, 'b.zip', backupB.zip)
+    if (!pB.ok) throw new Error(pB.reason)
+    // 系统时钟回拨（now 更小），单调序号仍保证 batchB 在 batchA 之后
+    const { batch: batchB } = await commitImport(target, pB.preview, {}, 1000)
+    expect(batchA.seq).toBe(1)
+    expect(batchB.seq).toBe(2)
+
+    // 先撤旧批次被拒绝，两批数据都还在
+    expect(await revertBatch(target, batchA.id, 3000)).toBeNull()
+    expect(names(target)).toEqual(['工作区 1', '批次A', '批次B'])
+
+    // 先撤最新批次，再撤前一批次
+    expect((await revertBatch(target, batchB.id, 3000))?.revertedAt).toBe(3000)
+    expect(names(target)).toEqual(['工作区 1', '批次A'])
+    expect((await revertBatch(target, batchA.id, 4000))?.revertedAt).toBe(4000)
+    expect(names(target)).toEqual(['工作区 1'])
+  })
+
+  it('撤不掉的那一批不挡更早的；导入后自己删掉的算撤成', async () => {
+    const target = await machine()
+    const load = async (name: string, now: number) => {
+      const source = await machine()
+      source.controller.renameWorkspaceTab(source.controller.createWorkspace(`ws-${now}`)!, name)
+      const backup = await createBackup(source, ['workspaces'], Date.UTC(2026, 11, 7), { appVersion: 'test' })
+      const shown = await previewImport(target, `${name}.zip`, backup.zip)
+      if (!shown.ok) throw new Error(shown.reason)
+      const { batch } = await commitImport(target, shown.preview, {}, now)
+      expect(batch.entries).toHaveLength(1)
+      return batch
+    }
+    const a = await load('批次A', 1000)
+    const b = await load('批次B', 2000)
+    const c = await load('批次C', 3000)
+    // C 带来的工作区自己先删了：撤回照样撤完
+    const gone = c.entries[0]
+    if (gone.op !== 'created') throw new Error(gone.op)
+    target.controller.removeWorkspace(gone.ref)
+    expect((await revertBatch(target, c.id, 4000))?.revertedAt).toBe(4000)
+    // B 一直撤不掉：撤过一次后，A 可以撤，B 也还能再试
+    const remove = target.controller.removeWorkspace
+    const stuck = b.entries[0]
+    if (stuck.op !== 'created') throw new Error(stuck.op)
+    target.controller.removeWorkspace = (id) => (id === stuck.ref ? null : remove(id))
+    expect((await revertBatch(target, b.id, 5000))?.revertedAt).toBeNull()
+    expect((await revertBatch(target, a.id, 6000))?.revertedAt).toBe(6000)
+    target.controller.removeWorkspace = remove
+    expect((await revertBatch(target, b.id, 7000))?.revertedAt).toBe(7000)
+    expect(names(target)).toEqual(['工作区 1'])
+  })
+
+  it('部分失败不标已撤回，重试只补失败条目并复用同一个幂等键', async () => {
+    const source = await seeded()
+    const backup = await createBackup(source, ['workspaces', 'tasks'], Date.UTC(2026, 11, 7), { appVersion: 'test' })
+    const target = await machine()
+    const shown = await previewImport(target, 'a.zip', backup.zip)
+    if (!shown.ok) throw new Error(shown.reason)
+    const { batch } = await commitImport(target, shown.preview, {}, 1000)
+    expect(batch.entries.map((entry) => entry.category)).toEqual(['workspaces', 'tasks'])
+
+    const removeKeys: (string | undefined)[] = []
+    let failTask = true
+    const origRemove = target.tasks.remove
+    target.services.tasks = {
+      ...target.tasks,
+      remove: (id: string, idempotencyKey?: string) => {
+        removeKeys.push(idempotencyKey)
+        if (failTask) return Promise.resolve({ ok: false as const, status: 503 })
+        return origRemove(id)
+      },
+    } as unknown as BackupServices['tasks']
+
+    const first = await revertBatch(target, batch.id, 2000)
+    expect(first?.revertedAt).toBeNull()
+    expect(first?.revertFailed).toHaveLength(1)
+    expect(first?.entries[0]?.reverted).toBe(true)
+    expect(first?.entries[1]?.reverted).toBeUndefined()
+    expect(names(target)).toEqual(['工作区 1'])
+    expect(target.tasks.tasks).toHaveLength(1)
+
+    // 第一次已撤掉的工作区不会在重试时被重复动到，只用同一个 Idempotency-Key 重试失败的任务
+    failTask = false
+    const second = await revertBatch(target, batch.id, 3000)
+    expect(second?.revertedAt).toBe(3000)
+    expect(second?.revertFailed).toEqual([])
+    expect(second?.entries.every((entry) => entry.reverted === true)).toBe(true)
+    expect(target.tasks.tasks).toEqual([])
+    expect(removeKeys).toEqual([`backup-undo:${batch.id}:1`, `backup-undo:${batch.id}:1`])
   })
 })

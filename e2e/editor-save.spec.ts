@@ -31,7 +31,7 @@ test('冲突稿还没保存就刷新，重新打开后两份都在', async ({ pa
   await expect(page.locator('.kc-editor-status')).toContainText('已保存')
   await other.reload()
   await expect(second).toHaveText('strategy("D")')
-  await expect(other.locator('.kc-editor-tabs')).toContainText('冲突副本')
+  await expect(other.locator('.kc-editor-name')).toContainText('冲突副本')
   await page.reload()
   await expect(first).toHaveText('strategy("A")')
 })

@@ -1535,7 +1535,7 @@ export function updateWidgetsOfKind(
   return mapWidgets(state, null, (widget) => (widget.kind === kind ? change(widget) : widget))
 }
 
-function changeWidgetSymbol(widget: PanelInstance, symbol: string | null): PanelInstance {
+export function changeWidgetSymbol(widget: PanelInstance, symbol: string | null): PanelInstance {
   if (widget.symbol === symbol) return widget
   const config = widget.kind === 'orderBook' ? switchBookGrouping(widget.config, widget.symbol, symbol) : widget.config
   return { ...widget, symbol, config }

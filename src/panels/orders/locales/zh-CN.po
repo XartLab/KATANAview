@@ -39,6 +39,10 @@ msgstr "台账状态"
 msgid "品种"
 msgstr "品种"
 
+#: src/panels/orders/OrdersBody.tsx
+msgid "在图上打开"
+msgstr "在图上打开"
+
 #: src/panels/orders/order-report.ts
 msgid "场所委托编号"
 msgstr "场所委托编号"

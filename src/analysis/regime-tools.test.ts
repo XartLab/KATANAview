@@ -147,3 +147,49 @@ describe('阶段规律的排版（#2644 浏览器走查）', () => {
     })
   })
 })
+
+describe('单行或边界数据下的分位计算（#3739 RC-13）', { timeout: 30_000 }, () => {
+  const singleRow: Row[] = [
+    {
+      date: '2026-12-25',
+      score: 62,
+      state: 'strong',
+      phase: 'repair',
+      phaseDays: 3,
+      profit: 60,
+      speculation: 55,
+      resilience: 65,
+      trend: 68,
+      maxStreak: 4,
+      firstBoard: 45,
+      ge2: 12,
+      promoRate: 0.3,
+      completeness: 0.8,
+    },
+  ]
+
+  it('环境总览单行时不把 NaN 拼进标题，多行时照常写百分位', async () => {
+    const headlineOf = async (rows: Row[]) => {
+      const components = cnMarketRegime().components as unknown as { id: string; text?: unknown }[]
+      const text = withRows(components.find((item) => item.id === 'headline')!.text, rows)
+      return (await resolveWith(text)) as string
+    }
+    const single = await headlineOf(singleRow)
+    expect(single).not.toContain('NaN')
+    expect(single).not.toContain('百分位')
+
+    const multi = await headlineOf([{ ...singleRow[0], date: '2026-12-24', score: 40 }, singleRow[0]])
+    expect(multi).not.toContain('NaN')
+    expect(multi).toContain('百分位')
+  })
+
+  it('梯队五项单行时不把 NaN 拼进分位档位，多行时照常写分位', async () => {
+    const levelOf = async (rows: Row[]) => {
+      const components = cnRegimeLadder().components as unknown as { id: string; level?: unknown }[]
+      const level = withRows(components.find((item) => item.id === 'ladderMaxStreak')!.level, rows)
+      return (await resolveWith(level)) as string
+    }
+    expect(await levelOf(singleRow)).toBe('')
+    expect(await levelOf([{ ...singleRow[0], date: '2026-12-24', maxStreak: 2 }, singleRow[0]])).toBe('100 分位')
+  })
+})

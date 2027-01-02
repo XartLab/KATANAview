@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useMemo } from 'react'
-import { pineMarket, type PineMarket } from '../../../analysis/pine/security'
-import { PINE_RUN_TIMEOUT } from '../../../analysis/pine/client'
-import { openSourceIds } from '../../../connections/connect/connection'
-import { liveSourceFor, sourceFor } from '../../../connections/sources/sources'
-import { now } from '../../../connections/clock'
-import { usePanelHost } from '../../kit/host'
+import { pineMarket, type PineMarket } from '../../analysis/pine/security'
+import { PINE_RUN_TIMEOUT } from '../../analysis/pine/client'
+import { openSourceIds } from '../../connections/connect/connection'
+import { liveSourceFor, sourceFor } from '../../connections/sources/sources'
+import { now } from '../../connections/clock'
+import { usePanelHost } from './host'
 
 /** 图上 Pine 脚本的 `request.security` 从哪取其他品种：这个面板现在连着的数据源（回放时是回放那一份）。 */
 export function usePineMarket(

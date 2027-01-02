@@ -70,7 +70,7 @@ test('多股对比：自选多选 4 只一键排出 8 张图，十字线跨品�
   })
 
   await test.step('2. 新开一页：8 张图，每只一对日 K + 分时，顶上一条多股对比条', async () => {
-    const tab = page.getByRole('navigation', { name: '工作区' }).getByRole('link', { name: /^多股对比 · 4 只/ })
+    const tab = page.getByRole('navigation', { name: '工作区' }).getByRole('tab', { name: /^多股对比 · 4 只/ })
     await expect(tab).toHaveAttribute('aria-current', 'page')
     await expect(charts(page)).toHaveCount(8)
     const bar = page.getByRole('region', { name: '多股对比' })
@@ -182,7 +182,7 @@ test('多股对比：命令搜索「多股对比…」手输两只代码，开�
   await dialog.getByRole('textbox', { name: '代码' }).fill(`${STOCKS[0]} ${STOCKS[1]}`)
   await dialog.getByRole('button', { name: '排出 2 只' }).click()
   await expect(dialog).toHaveCount(0)
-  const tab = page.getByRole('navigation', { name: '工作区' }).getByRole('link', { name: /^多股对比 · 2 只/ })
+  const tab = page.getByRole('navigation', { name: '工作区' }).getByRole('tab', { name: /^多股对比 · 2 只/ })
   await expect(tab).toHaveAttribute('aria-current', 'page')
   await expect(charts(page)).toHaveCount(4)
 })

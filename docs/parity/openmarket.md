@@ -22,11 +22,11 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 6. Data（数据与 API） | 22 | 0 | 5 | 5 | 6 | 6 |
 | 7. Pricing tiers / plan gating（方案与功能门槛） | 21 | 3 | 0 | 0 | 1 | 17 |
 | 8. Other（AI、社交、社区、移动端、账号） | 20 | 0 | 6 | 4 | 1 | 9 |
-| 9. Scripting：wrun（编辑器、语言、策略回测） | 160 | 36 | 31 | 87 | 4 | 2 |
+| 9. Scripting：wrun（编辑器、语言、策略回测） | 160 | 42 | 31 | 81 | 4 | 2 |
 | 10. Options（期权套件，12 个图表指标） | 14 | 0 | 0 | 0 | 14 | 0 |
 | 11. wrun 示例库（Cookbook）与图上输出 | 101 | 17 | 10 | 18 | 53 | 3 |
 | 未证实 / 旧版条目（不计入上面的行数） | 21 | 4 | 5 | 6 | 4 | 2 |
-| **合计** | **559** | **137** | **135** | **139** | **105** | **43** |
+| **合计** | **559** | **143** | **135** | **133** | **105** | **43** |
 
 ## 1. Panels（面板、终端与小组件）
 
@@ -410,11 +410,11 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | S03 | New / rename / duplicate / delete | 新建、改名、复制、删除脚本（编辑器页只写了新建，改名、复制、删除待核对） | 有 | 新建、导入 .pine、粘贴、改名、复制、导出、删除和撤销，图层保留运行快照 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
 | S04 | Tabs | 多标签（每个脚本一个标签） | 有 | 每个文件一个可切换、关闭的标签 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
 | S05 | Autosave / Save now | 停手约 1.2 秒自动存、存盘图标立即存；第一次存成草稿 | 有 | 停笔 1.2 秒、切文件、离开页面或立即保存时写入我的脚本 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
-| S06 | New indicator 列表 | 新建时的模板列表（搜索；Starters 5、On price 7、Order flow 25、Prediction markets 4、HUDs 19、Beyond the time axis 25、Strategies 2、Feeds 3，共 90 张卡；Blank indicator；每张卡两行说明） | 没有 | 无 | [#941] | https://openmarket.xyz/wrun/getting-started/the-editor ；截图 editor-templates.png |
-| S07 | Templates 图标 | 任何标签上再打开模板列表（没动过的标签就地填，否则开新标签） | 没有 | 无 | [#941] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S06 | New indicator 列表 | 新建时的模板列表（搜索；Starters 5、On price 7、Order flow 25、Prediction markets 4、HUDs 19、Beyond the time axis 25、Strategies 2、Feeds 3，共 90 张卡；Blank indicator；每张卡两行说明） | 有 | 点「新建」列出空白策略、空白指标和六个能直接跑的起点，可搜索 | — | https://openmarket.xyz/wrun/getting-started/the-editor ；截图 editor-templates.png |
+| S07 | Templates 图标 | 任何标签上再打开模板列表（没动过的标签就地填，否则开新标签） | 有 | 起步模板和「新建」是同一份名单：均线交叉、通道突破、RSI 回归、EMA、布林带、成交量异动 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
 | S08 | `//@lang=wrun-ts`、一文件一指标 | 语言标记行；一个文件是一个指标，不能多文件 | 有 | 一份 Pine 源码对应一个文件，读取版本、名称和声明类型；另有 AssemblyScript 定义 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
 | S09 | Background compile | 边打字边编译，问题画波浪线 | 有 | Pine Worker 停笔检查，CodeMirror 标出错误，点诊断跳到对应行 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
-| S10 | Completion / signature help | 名字补全与参数提示（另有悬停类型、F12 跳定义） | 没有 | 无；悬停类型与 F12 不做（#938 第 4 条） | [#967] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S10 | Completion / signature help | 名字补全与参数提示（另有悬停类型、F12 跳定义） | 部分 | Pine 脚本编辑器：内置函数、变量和脚本里自己的名字都能补全，带中文说明、参数提示、悬停说明，写错的名字点一下改对（`src/panels/editor/pine-assist.ts`）；差导入库里的名字 | [#967] | https://openmarket.xyz/wrun/getting-started/the-editor |
 | S11 | Docs 按钮 | 工具条 Docs：按光标处的名字打开对应文档页 | 没有 | 无，也没有给用户的脚本文档 | [#946] | https://openmarket.xyz/wrun/getting-started/the-editor |
 | S12 | Run（编译） | 在浏览器 Worker 里编译，编译结果缓存 | 部分 | 运行使用浏览器 Pine Worker，沿用最新检查结果；未另做编译缓存 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
 | S13 | Run again replaces | 再运行替换这个标签上次加的那个图层 | 有 | 在来源图表按文件 ID 更新同一层、保留参数，策略打开图下回测 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
@@ -422,13 +422,13 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | S15 | Live refresh | 实时那根最多约每秒刷新一次，中间的合并，最后一次一定落地 | 没有 | 实时那根每跳一次整段重算 | [#947] | https://openmarket.xyz/wrun/getting-started/the-editor |
 | S16 | Run on：Browser / Cloud | 运行位置切换：浏览器或 OpenMarket 服务器（只限已发布、标了 “Never leaves OpenMarket” 的匹配版本） | 没有 | 建议不做：本机产品，脚本只在本机跑 | [#171] | https://openmarket.xyz/wrun/getting-started/the-editor |
 | S17 | Settings rerun | 改设置不重编译，只按已编译的模块重跑 | 有 | 图层设置改参数只重跑，改颜色不重跑（#656） | — | https://openmarket.xyz/wrun/getting-started/the-editor |
-| S18 | Console：分阶段 | 控制台按阶段报错（declarations、lint、metadata、compile、validate、compute），一次只显示最前一个 | 没有 | 只有图例上一行错误原因 | [#942] | https://openmarket.xyz/wrun/getting-started/the-editor ；截图 editor-console-error.png |
-| S19 | Status bar / Open Problems | 状态栏行列号、错误与警告计数，点计数打开控制台；「Cannot run: N error(s)」 | 没有 | 无 | [#942] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S18 | Console：分阶段 | 控制台按阶段报错（declarations、lint、metadata、compile、validate、compute），一次只显示最前一个 | 部分 | 控制台带时间记保存、放到图上和每条报错，报错点了跳行；没有分阶段 | [#942] | https://openmarket.xyz/wrun/getting-started/the-editor ；截图 editor-console-error.png |
+| S19 | Status bar / Open Problems | 状态栏行列号、错误与警告计数，点计数打开控制台；「Cannot run: N error(s)」 | 有 | 状态栏写行列号；出错时列出每一条，点一条跳到那一行；「控制台」随时能开 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
 | S20 | 全空输出警告、Could not load | 某输出整段为空时警告；数据源取不到时图例「Could not load」+ Retry | 部分 | 图例写脚本错误；没有全空警告 | [#942] | https://openmarket.xyz/wrun/getting-started/the-editor |
-| S21 | `str_debug()` | debug 输出：声明名为 debug 的文字槽（max_bytes），onBar 里 str_debug(text) 写；控制台逐行打出，前面带 ISO 8601 UTC 时间戳 | 没有 | 无 | [#943] | https://openmarket.xyz/wrun/faq/debugging |
+| S21 | `str_debug()` | debug 输出：声明名为 debug 的文字槽（max_bytes），onBar 里 str_debug(text) 写；控制台逐行打出，前面带 ISO 8601 UTC 时间戳 | 有 | Pine 的 log.info / warning / error 列在「日志」里，能搜能按级别筛；点一条，图跳到那根 K 线，光标跳到那一行 | — | https://openmarket.xyz/wrun/faq/debugging |
 | S22 | Console prompt | 控制台提示符：rows、params、outputs、sheet、输出名、`名[-n]`、`last N 名`、`at 时间 名`、/help（策略与非 K 线、时间输入不支持） | 没有 | 无 | [#944] | https://openmarket.xyz/wrun/getting-started/the-editor |
-| S23 | Copy for LLM | 一次复制（编辑器标签右键）：规则简介、API 清单、带行号源码、按阶段的问题、最近一次运行（最多 40 行 debug）、上次成功的 sheet | 部分 | 对话里 Agent 直接交脚本卡（#655，说明随第一句附上）；编辑器没有复制给外部 AI | [#945] | https://openmarket.xyz/wrun/getting-started/write-with-ai |
-| S24 | Paste back | AI 改完整份文件贴回编辑器标签、按 Run；编译错误带行列，可再复制贴回，循环到编译通过 | 部分 | 对话里的脚本卡点「加到图上」；编辑器里没有 | [#945] | https://openmarket.xyz/wrun/getting-started/write-with-ai |
+| S23 | Copy for LLM | 一次复制（编辑器标签右键）：规则简介、API 清单、带行号源码、按阶段的问题、最近一次运行（最多 40 行 debug）、上次成功的 sheet | 有 | 右键或 F1「复制给 AI」：要求、带行号的报错、当前代码现跑一遍的回测结果和整段源码 | — | https://openmarket.xyz/wrun/getting-started/write-with-ai |
+| S24 | Paste back | AI 改完整份文件贴回编辑器标签、按 Run；编译错误带行列，可再复制贴回，循环到编译通过 | 有 | 从 AI 复制的整段代码块粘贴进编辑器，外面的 ``` 自动去掉；对话里的脚本卡点「加到图上」 | — | https://openmarket.xyz/wrun/getting-started/write-with-ai |
 | S25 | Convert from Pine | 从 TradingView Pine 脚本移植（起步卡 + Copy for LLM 让任一 AI 改写；页面写明没有自动转换器） | 没有 | 建议不做：0036 定了要 Pine 时另写一个编译到同一接口的前端，现在不排 | [#171] | https://openmarket.xyz/wrun/getting-started/wrun-vs-pine |
 | S26 | 编译、运行时限 | 编译 15 秒、运行 20 秒，超时停止 | 有 | 运行 2 秒超时整个 Worker 重建（0036）；编译不单独限时 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
 

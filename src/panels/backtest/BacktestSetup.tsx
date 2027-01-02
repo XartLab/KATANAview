@@ -21,9 +21,11 @@ import {
 import { chartFrame } from '../kit/chart-interval'
 import { usePanelHost } from '../kit/host'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
+import { useLocalServiceDisconnected } from '../kit/use-service-down'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import type { LayerVersion, PanelAction, PanelContext, PanelInstance } from '../kit/types'
 import { engineBar, isTsmomSymbol, TSMOM, tsmomScript } from './tsmom'
+import '../../styles/contour-ground.css'
 
 const strategies = [...EXAMPLE_SCRIPTS, ...PINE_STRATEGY_EXAMPLES].filter((item) => exampleReportName(item.id))
 
@@ -55,6 +57,7 @@ export function BacktestSetup({
   const timeframe = (chart && engineBar(chart.config.settings) && chartFrame(chart.config.settings)) || FALLBACK_FRAME
   const frame = textOf(frameLabel(timeframe))
   const resolved = useResolvedSymbol(symbol, chart?.id)
+  const serviceDown = useLocalServiceDisconnected() || resolved.state === 'serviceDown'
   const okx = useServiceSources().find((source) => source.id === OKX_SERVICE_SOURCE && source.state === 'ready')
   const ready = resolved.state === 'ready' && resolved.source.id === OKX_SERVICE_SOURCE
   const script = ready ? tsmomScript(capital, resolved.instrument) : null
@@ -107,7 +110,7 @@ export function BacktestSetup({
     if (added.ok) onRun(`${chart.id}:${added.id}`)
   }
   return (
-    <div className="kc-backtest">
+    <div className="kc-backtest kc-contour">
       <div className="kc-backtest-bar">
         <strong>{t`选择回测策略`}</strong>
         {charts.length > 1 ? (
@@ -147,12 +150,12 @@ export function BacktestSetup({
                 onValueChange={setCapital}
               />
             </span>
-            {script && (
+            {script && !serviceDown && (
               <Button size="sm" variant="primary" onClick={() => start(script)}>
                 {matches ? t`回测时间序列动量` : t`切到 ${code} · ${frame} 并回测`}
               </Button>
             )}
-            {resolved.state === 'offline' && okx && (
+            {!serviceDown && resolved.state === 'offline' && okx && (
               <Button
                 size="sm"
                 variant="primary"
@@ -161,11 +164,13 @@ export function BacktestSetup({
             )}
           </div>
           <p className="kc-backtest-note">
-            {ready
-              ? t`${textOf(resolved.source.name)} · ${code} · ${frame} · 只做多 · 回看 1 根 · 窗口 2 根 · 目标波 20% · 杠杆 1 倍`
-              : resolved.state === 'loading'
-                ? t`正在读取 OKX 品种目录…`
-                : t`请连接 OKX 行情并确认目录里有 ${symbol}。`}
+            {serviceDown
+              ? t`本机服务断了，正在重连，连上后自动恢复。`
+              : ready
+                ? t`${textOf(resolved.source.name)} · ${code} · ${frame} · 只做多 · 回看 1 根 · 窗口 2 根 · 目标波 20% · 杠杆 1 倍`
+                : resolved.state === 'loading'
+                  ? t`正在读取 OKX 品种目录…`
+                  : t`请连接 OKX 行情并确认目录里有 ${symbol}。`}
           </p>
           {resolved.state === 'failed' && <p role="alert">{resolved.message}</p>}
           {chart.symbol && (

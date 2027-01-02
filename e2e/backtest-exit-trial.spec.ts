@@ -33,6 +33,7 @@ test('backtest-exit-trial', async ({ page }) => {
   })
   const report = page.locator('#pane2')
   const net = report.locator('[data-key="net"] .k-keystats-value')
+  await report.getByRole('button', { name: '概览', exact: true }).click({ timeout: 60_000 })
   await expect(net).toBeVisible({ timeout: 60_000 })
   const total = Number(await net.innerText())
   const details = report.getByRole('button', { name: '运行详情' })

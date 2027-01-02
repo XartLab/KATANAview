@@ -1,0 +1,55 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 标记色取自 style-assets 的 endfield 调色板。 */
+.cm-editor {
+  --terrain-mark: #dcf23a;
+}
+:root[data-theme='paper'] .cm-editor {
+  --terrain-mark: #6f8a00;
+}
+/* 空着的地方铺一层等高线，越靠上越淡，不抢字。线是 style-assets 的 endfield/contour-field。 */
+.kc-contour,
+.kc-editor-area[data-empty] {
+  position: relative;
+  isolation: isolate;
+}
+.kc-contour::before,
+.kc-editor-area[data-empty]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--ink-400);
+  opacity: 0.4;
+  mask:
+    url('./contour-field.svg') 50% 100% / cover no-repeat,
+    linear-gradient(to bottom, transparent 15%, black 90%);
+  mask-composite: intersect;
+  animation: kc-contour-in 700ms var(--ease-snappy) backwards;
+}
+@keyframes kc-contour-in {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+/* 编辑器自己的底色让开，底纹才露得出来。 */
+.kc-editor .kc-editor-area[data-empty] .cm-editor {
+  background: none;
+}
+/* 空着也看得出光标在这儿。 */
+.kc-editor-area[data-empty] .cm-content:focus {
+  box-shadow: inset 2px 0 var(--signal-blue);
+}
+/* 地形上能拧的数，在代码里也认得出来。 */
+.kc-tuning {
+  border-bottom: 1.5px solid var(--terrain-mark);
+}
+.kc-tuning-old {
+  opacity: 0.45;
+}
+.kc-tuning-next {
+  margin-left: 4px;
+  color: var(--terrain-mark);
+  font-weight: 700;
+}

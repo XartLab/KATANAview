@@ -78,9 +78,9 @@ export type Provider = {
    * 取一个地址，用 parse 解析原文（字节）。状态码不是 2xx、超时、熔断中、parse 抛错（格式不认得）都抛 UpstreamError，都算一次失败；
    * parse 里认出的「这一天没有数据」这类正常结果由调用方自己返回，不要抛。
    */
-  request<T>(url: string, parse: (body: Uint8Array) => T, init?: RequestInit): Promise<T>
+  request<T>(url: string, parse: (body: Uint8Array) => T | Promise<T>, init?: RequestInit): Promise<T>
   /** 同 request，但 404 是正常结果（「这一天的文件还没有」）：返回 null，不算失败。 */
-  optional<T>(url: string, parse: (body: Uint8Array) => T, init?: RequestInit): Promise<T | null>
+  optional<T>(url: string, parse: (body: Uint8Array) => T | Promise<T>, init?: RequestInit): Promise<T | null>
   health(): ProviderHealth
   /** 限频器的只读快照（#3002）：排队、预计等待、冷却与原因、最近一分钟发出与被限。 */
   rate(): RateSnapshot
@@ -323,11 +323,16 @@ export function createProvider(options: ProviderOptions): Provider {
     return run
   }
 
-  async function parsed<T>(url: string, parse: (body: Uint8Array) => T, init: RequestInit, allowMissing: boolean) {
+  async function parsed<T>(
+    url: string,
+    parse: (body: Uint8Array) => T | Promise<T>,
+    init: RequestInit,
+    allowMissing: boolean,
+  ) {
     const body = await queued(url, init, allowMissing)
     let value: T | null = null
     try {
-      if (body) value = parse(body)
+      if (body) value = await parse(body)
     } catch (error) {
       return error instanceof UpstreamError
         ? fail(error.message, error.failure)

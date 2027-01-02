@@ -15,7 +15,7 @@
 // - 什么时候取：服务开着每分钟看一次，从最近一个已发布的交易日往回，把最近 KEEP_DAYS 个交易日里还没存的一个一个取（最新的先取），取完一个再取下一个。
 //   存下的不再按 KEEP_DAYS 清：湖里的历史只增不减，KEEP_DAYS 只是默认回补多少天、算的时候读多少天。
 
-import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { readFile, readdir, rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { openLake, textValues, type Lake, type LakeFrame } from '@katanaview/data-engine'
@@ -30,8 +30,11 @@ import { dayBarsState, type DayBarsStatus } from './day-status.ts'
 import { beijingDate, isoDate } from './periods.ts'
 import { closeOf } from './pools.ts'
 import { refOf, toInstrument } from './symbols.ts'
-import { parsePackage, TDX_PACKAGE_URL, type PackageRow } from './tdx-package.ts'
+import { createHeavyQueue, type HeavyQueue } from './heavy-queue.ts'
+import { parsePackageSteps, TDX_PACKAGE_URL, type PackageRow } from './tdx-package.ts'
 import { parseJsonUnknown } from '../../safe-json.ts'
+import { ALWAYS_WRITABLE, type WriteLock } from '../../warehouse/write-lock.ts'
+import { replaceFile } from './replace-file.ts'
 
 const DAY = 86_400_000
 const MINUTE = 60_000
@@ -82,6 +85,8 @@ export type SymbolDay = {
 export type DayBarsStore = {
   /** 已存的交易日，从早到晚。 */
   days(): Promise<string[]>
+  /** 存档版本号：每次成功写入都会递增，缓存键用来识别同日覆盖。 */
+  version(): Promise<number>
   read(date: string): Promise<DayFile | null>
   /** from 那天（含）以后存下的全部，从早到晚；一次读出来，不一天一天问。 */
   readFrom(from: string): Promise<DayFile[]>
@@ -177,25 +182,34 @@ async function appendDay(lake: Lake, file: DayFile, availableAt: number): Promis
 
 export function createDayBarsStore(options: {
   dataDir?: string
+  /** 数据目录的写权限（history.writeLock），每次写的时候现问；不给就是能写。 */
+  writer?: WriteLock
   now?: () => number
   log?: (message: string, error?: unknown) => void
 }): DayBarsStore {
+  const writer = options.writer ?? ALWAYS_WRITABLE
   const folder = options.dataDir ? join(options.dataDir, 'ashare', 'day-bars') : null
   const now = options.now ?? Date.now
   const memory = new Map<string, DayFile>()
-  const absent: Record<string, string> = {}
+  /** 没拿到写锁（或没有数据目录）时记的缺失表：只留在本进程内存里，不盖盘上的 missing.json。 */
+  const localAbsent: Record<string, string> = {}
   const missingFile = () => join(folder!, 'missing.json')
-  let loaded = false
+  let memoryVersion = 0
+  let savingMissing: Promise<void> = Promise.resolve()
+  let migrated = false
   let ready: Promise<Lake> | null = null
 
-  async function loadMissing() {
-    if (loaded || !folder) return
-    loaded = true
+  async function readMissingFile(): Promise<Record<string, string>> {
+    if (!folder) return {}
     try {
-      Object.assign(absent, parseJsonUnknown(await readFile(missingFile(), 'utf8')))
+      const parsed = parseJsonUnknown(await readFile(missingFile(), 'utf8'))
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? { ...(parsed as Record<string, string>) }
+        : {}
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
         options.log?.('A 股日线存档：missing.json 读不出来，当作没有', error)
+      return {}
     }
   }
 
@@ -204,15 +218,22 @@ export function createDayBarsStore(options: {
    * 拿到它的时刻用旧文件的修改时间。读不出来的文件留着不删、记一条日志，那一天当没有，回补会重新取。
    * 中途断了下次接着导：导完的已经删了，没导完的还在。
    */
-  async function migrate(lake: Lake) {
+  async function migrateNow(lake: Lake) {
+    if (migrated) return
     let names: string[]
     try {
       names = (await readdir(folder!)).filter((name) => /^\d{4}-\d{2}-\d{2}\.json\.gz$/.test(name)).sort()
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        migrated = true
+        return
+      }
       throw error
     }
-    if (names.length === 0) return
+    if (names.length === 0) {
+      migrated = true
+      return
+    }
     const have = new Set(await lake.days('daily_raw'))
     let moved = 0
     for (const name of names) {
@@ -233,14 +254,15 @@ export function createDayBarsStore(options: {
         options.log?.(`A 股日线存档：旧文件 ${name} 导不进湖，留着没删，这一天当没有`, error)
       }
     }
+    migrated = true
     options.log?.(`A 股日线存档：${moved} 个旧的 json.gz 导进了湖（共 ${names.length} 个）`)
   }
 
-  /** 开湖并导完旧存档；只做一次，之后的读写都等它。 */
+  /** 开湖并导完旧存档（持锁时才导）；只做一次，之后的读写都等它。 */
   function lakeOf(): Promise<Lake> {
     ready ??= (async () => {
       const lake = openLake(lakeDirOf(options.dataDir!))
-      await migrate(lake)
+      await writer.write(() => migrateNow(lake))
       return lake
     })()
     // 开湖失败（比如别的进程占着）不记住：下次再试。
@@ -253,10 +275,17 @@ export function createDayBarsStore(options: {
   return {
     async days() {
       if (!folder) return [...memory.keys()].sort()
-      return (await lakeOf()).days('daily_raw')
+      const disk = await (await lakeOf()).days('daily_raw')
+      return memory.size === 0 ? disk : [...new Set([...disk, ...memory.keys()])].sort()
+    },
+    async version() {
+      if (!folder) return memoryVersion
+      // 没拿到写锁的那几天只在内存里，也要让按版本缓存的矩阵重算
+      return (await lakeOf()).version() + memoryVersion
     },
     async read(date) {
-      if (!folder) return memory.get(date) ?? null
+      const own = memory.get(date)
+      if (own || !folder) return own ?? null
       const lake = await lakeOf()
       return dayFilesOf(await lake.scan('daily_raw', { from: date, to: date, columns: LAKE_COLUMNS }))[0] ?? null
     },
@@ -272,17 +301,14 @@ export function createDayBarsStore(options: {
         files.push(...dayFilesOf(await lake.scan('daily_raw', { from: days[at]!, to, columns: LAKE_COLUMNS })))
         await new Promise((resolve) => setImmediate(resolve))
       }
-      return files
+      if (memory.size === 0) return files
+      const byDate = new Map(files.map((file) => [file.date, file]))
+      for (const [date, file] of memory) if (date >= from) byDate.set(date, file)
+      return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date))
     },
     async previousCloses(ref, from, to) {
       const prices = new Map<string, number>()
-      if (!folder) {
-        for (const [date, file] of memory) {
-          if (date < from || date > to) continue
-          const row = file.rows.find((item) => item[0] === ref)
-          if (row) prices.set(date, row[6])
-        }
-      } else {
+      if (folder) {
         const lake = await lakeOf()
         const { columns, rows } = await lake.scan('daily_raw', {
           from,
@@ -294,71 +320,104 @@ export function createDayBarsStore(options: {
         const values = columns.prev_close as Float64Array
         for (let at = 0; at < rows; at++) prices.set(dates[at]!, values[at]!)
       }
+      for (const [date, file] of memory) {
+        if (date < from || date > to) continue
+        const row = file.rows.find((item) => item[0] === ref)
+        if (row) prices.set(date, row[6])
+      }
       return prices
     },
     async readSymbol(ref) {
-      if (!folder)
-        return [...memory.values()]
-          .sort((a, b) => a.date.localeCompare(b.date))
-          .flatMap((file) =>
-            file.rows
-              .filter((row) => row[0] === ref)
-              .map(([, , open, high, low, close, , volume, amount]) => ({
-                date: file.date,
-                open,
-                high,
-                low,
-                close,
-                volume,
-                amount,
-              })),
-          )
+      const fromMemory = (file: DayFile): SymbolDay[] =>
+        file.rows
+          .filter((row) => row[0] === ref)
+          .map(([, , open, high, low, close, , volume, amount]) => ({
+            date: file.date,
+            open,
+            high,
+            low,
+            close,
+            volume,
+            amount,
+          }))
+      if (!folder) return [...memory.values()].sort((a, b) => a.date.localeCompare(b.date)).flatMap(fromMemory)
       const lake = await lakeOf()
       const columns = ['date', 'open', 'high', 'low', 'close', 'volume', 'amount']
       const frame = await lake.scan('daily_raw', { symbols: [ref], columns })
       const dates = textValues(frame.columns.date)
       const of = (name: string) => frame.columns[name] as Float64Array
-      return Array.from({ length: frame.rows }, (_, at) => ({
-        date: dates[at]!,
-        open: of('open')[at]!,
-        high: of('high')[at]!,
-        low: of('low')[at]!,
-        close: of('close')[at]!,
-        volume: of('volume')[at]!,
-        amount: of('amount')[at]!,
-      })).sort((a, b) => a.date.localeCompare(b.date))
+      const byDate = new Map<string, SymbolDay>()
+      for (let at = 0; at < frame.rows; at++) {
+        const date = dates[at]!
+        byDate.set(date, {
+          date,
+          open: of('open')[at]!,
+          high: of('high')[at]!,
+          low: of('low')[at]!,
+          close: of('close')[at]!,
+          volume: of('volume')[at]!,
+          amount: of('amount')[at]!,
+        })
+      }
+      for (const file of memory.values()) for (const day of fromMemory(file)) byDate.set(day.date, day)
+      return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date))
     },
     async write(file) {
       if (file.rows.length === 0) throw new Error(`${file.date} 一行都没有，不存空的一天`)
       if (!folder) {
         memory.set(file.date, file)
+        memoryVersion++
         return
       }
-      await appendDay(await lakeOf(), file, now())
+      const stored = await writer.write(async () => {
+        const lake = await lakeOf()
+        if (!migrated) await migrateNow(lake)
+        await appendDay(lake, file, now())
+        return true
+      })
+      if (stored) memory.delete(file.date)
+      else {
+        memory.set(file.date, file)
+        memoryVersion++
+      }
     },
     async missing() {
-      await loadMissing()
+      const merged = folder ? { ...(await readMissingFile()), ...localAbsent } : { ...localAbsent }
       // 旧版本会把交易日的 404 记成休市：读的时候不算数。
       return Object.fromEntries(
-        Object.entries(absent).filter(([date]) => !(inCalendar(date) && isTradingDay(date, 'cn'))),
+        Object.entries(merged).filter(([date]) => !(inCalendar(date) && isTradingDay(date, 'cn'))),
       )
     },
-    async markMissing(date, reason) {
-      await loadMissing()
-      absent[date] = reason
-      if (!folder) return
-      await mkdir(folder, { recursive: true })
-      await writeFile(`${missingFile()}.tmp`, JSON.stringify(absent))
-      await rename(`${missingFile()}.tmp`, missingFile())
+    markMissing(date, reason) {
+      const run = savingMissing.then(async () => {
+        if (!folder) {
+          localAbsent[date] = reason
+          return
+        }
+        const stored = await writer.write(async () => {
+          const disk = await readMissingFile()
+          disk[date] = reason
+          await replaceFile(missingFile(), JSON.stringify(disk))
+          return true
+        })
+        if (stored) delete localAbsent[date]
+        else localAbsent[date] = reason
+      })
+      savingMissing = run.catch(() => {})
+      return run
     },
   }
 }
 
 /** 取某天的盘后包；那天没有包（404）返回 null。不存原包，也不用 directory.ts 的「只留最新一个」。 */
-export function createDayPackageFetcher(provider: Provider, url = TDX_PACKAGE_URL) {
+export function createDayPackageFetcher(
+  provider: Provider,
+  url = TDX_PACKAGE_URL,
+  heavy: HeavyQueue = createHeavyQueue(),
+) {
   return (date: string): Promise<PackageRow[] | null> => {
     const ymd = date.replaceAll('-', '')
-    return provider.optional(`${url}${ymd}.zip`, (body) => parsePackage(body, ymd))
+    return provider.optional(`${url}${ymd}.zip`, (body) => heavy.steps(() => parsePackageSteps(body, ymd)))
   }
 }
 
@@ -563,8 +622,8 @@ export function createDayBars(options: DayBarsOptions): DayBars {
       const latest = latestPackageDay(now())
       const from = wantedDays(latest).at(-1) ?? ''
       if (since !== undefined && since < from) return store.readFrom(since)
-      const days = await store.days()
-      const key = `${days.at(-1) ?? ''}/${days.length}`
+      const [days, version] = await Promise.all([store.days(), store.version()])
+      const key = `${from}/${days.at(-1) ?? ''}/${days.length}/${version}`
       if (cache?.key !== key) {
         const files = store.readFrom(from)
         cache = { key, files }

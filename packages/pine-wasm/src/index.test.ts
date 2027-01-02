@@ -271,11 +271,32 @@ describe('Pine 引擎（wasm）', () => {
     const bars: PineBar[] = BARS.slice(0, 3).map(([time]) => [time, 100, 100, 100, 100, 100])
     const result = pine.run({ ...request(source), bars })
     if (!result.ok || !result.strategy) throw new Error(JSON.stringify(result))
+    expect(result.strategy.intents).toEqual([])
     expect(result.strategy.pending).toStrictEqual([
       { id: 'S', kind: 'entry', long: false, quantity: 2, limit: 130, comment: '等反弹' },
       { id: 'B', kind: 'order', long: true, stop: 120 },
       { id: 'X', kind: 'exit', from: 'L', profit: 20, loss: 10, percent: 25 },
     ])
+  })
+
+  it('收盘意图保留当根成交和同号替换，排除脚本撤单', async () => {
+    const pine = await loadPine(wasm)
+    const source = `//@version=6
+strategy("收盘", process_orders_on_close=true)
+strategy.entry("S", strategy.short, limit=130)
+strategy.entry("B", strategy.long, limit=80)
+strategy.cancel("B")
+if bar_index == 1
+    strategy.entry("L", strategy.long, comment="突破")
+`
+    const bars: PineBar[] = BARS.slice(0, 2).map(([time]) => [time, 100, 100, 100, 100, 100])
+    const result = pine.run({ ...request(source), bars })
+    if (!result.ok || !result.strategy) throw new Error(JSON.stringify(result))
+    expect(result.strategy.intents).toEqual([
+      { id: 'S', kind: 'entry', long: false, limit: 130 },
+      { id: 'L', kind: 'entry', long: true, comment: '突破' },
+    ])
+    expect(result.strategy.trades[0]?.entry_bar).toBe(1)
   })
 
   it('写错的脚本回诊断，不抛错；引擎接着还能用', async () => {
@@ -814,5 +835,156 @@ plot(total)`
       engine.run({ source: script(call), bars: chart, intervalMs: 15 * MINUTE, ticker: 'BTCUSDT', tick: 0.1, series })
     expect(run('request.security("NOPE", "60", close)')).toMatchObject({ ok: false })
     expect(run('request.security("NOPE", "60", close, ignore_invalid_symbol=true)')).toMatchObject({ ok: true })
+  })
+})
+
+describe('table / polyline / linefill 输出与清理', () => {
+  const sampleBars = BARS.slice(0, 12)
+  const runScript = async (source: string) => {
+    const engine = await loadPine(wasm)
+    const out = engine.run({ source, bars: sampleBars, intervalMs: 300_000, ticker: 'SIM1USDT', tick: 0.1 })
+    if (!out.ok) throw new Error(JSON.stringify(out))
+    return out
+  }
+
+  it('table：创建、合并、更新与删除后无残留', async () => {
+    const kept = await runScript(`//@version=6
+indicator("表格", overlay=false)
+var table t = table.new(position.top_right, 2, 2, bgcolor=color.new(color.black, 20), force_overlay=true)
+if barstate.islast
+    table.cell(t, 0, 0, "旧值", text_color=color.white, tooltip="提示")
+    table.cell(t, 0, 0, "新值", text_color=color.white, tooltip="提示")
+    table.merge_cells(t, 0, 0, 1, 0)
+`)
+    expect(kept.unrendered.tables).toBe(0)
+    expect(kept.tables).toHaveLength(1)
+    expect(kept.tables?.[0]).toMatchObject({ position: 'top_right', columns: 2, rows: 2, force_overlay: true })
+    expect(kept.tables?.[0]?.cells[0]).toMatchObject({ column: 0, row: 0, text: '新值', colspan: 2, tooltip: '提示' })
+
+    const deleted = await runScript(`//@version=6
+indicator("删表", overlay=true)
+var table t = table.new(position.top_right, 1, 1)
+if barstate.islast
+    table.cell(t, 0, 0, "待删")
+    table.delete(t)
+`)
+    expect(deleted.unrendered.tables).toBe(0)
+    expect(deleted.tables).toEqual([])
+  })
+
+  it('polyline：创建、更新与删除后无残留', async () => {
+    const kept = await runScript(`//@version=6
+indicator("折线", overlay=true)
+if barstate.islast
+    pts = array.from(chart.point.from_index(1, 100), chart.point.from_index(5, 110), chart.point.from_index(9, 104))
+    polyline.new(pts, curved=true, closed=true, line_color=color.aqua, fill_color=color.new(color.aqua, 80), line_width=2)
+`)
+    expect(kept.unrendered.polylines).toBe(0)
+    expect(kept.polylines).toHaveLength(1)
+    expect(kept.polylines?.[0]).toMatchObject({
+      closed: true,
+      curved: true,
+      width: 2,
+      points: [
+        { x: 1, y: 100 },
+        { x: 5, y: 110 },
+        { x: 9, y: 104 },
+      ],
+    })
+
+    const deleted = await runScript(`//@version=6
+indicator("删折线", overlay=true)
+if barstate.islast
+    pts = array.from(chart.point.from_index(1, 100), chart.point.from_index(5, 110))
+    p = polyline.new(pts, line_color=color.aqua)
+    polyline.delete(p)
+`)
+    expect(deleted.unrendered.polylines).toBe(0)
+    expect(deleted.polylines).toEqual([])
+  })
+
+  it('linefill：创建、改色与删除后无残留', async () => {
+    const kept = await runScript(`//@version=6
+indicator("填充", overlay=false)
+if barstate.islast
+    l1 = line.new(1, 105, 8, 108, extend=extend.right, force_overlay=true)
+    l2 = line.new(1, 95, 8, 98, extend=extend.right, force_overlay=true)
+    lf = linefill.new(l1, l2, color.new(color.blue, 80))
+    linefill.set_color(lf, color.new(color.red, 60))
+`)
+    expect(kept.unrendered.linefills).toBe(0)
+    expect(kept.linefills).toHaveLength(1)
+    expect(kept.linefills?.[0]).toMatchObject({
+      force_overlay: true,
+      line1: { x1: 1, y1: 105, x2: 8, y2: 108, extend: 'right' },
+      line2: { x1: 1, y1: 95, x2: 8, y2: 98, extend: 'right' },
+    })
+
+    const deleted = await runScript(`//@version=6
+indicator("删填充", overlay=true)
+if barstate.islast
+    l1 = line.new(1, 105, 8, 108)
+    l2 = line.new(1, 95, 8, 98)
+    lf = linefill.new(l1, l2, color.new(color.blue, 80))
+    linefill.delete(lf)
+`)
+    expect(deleted.unrendered.linefills).toBe(0)
+    expect(deleted.linefills).toEqual([])
+  })
+})
+
+describe('log.*', () => {
+  const head = '//@version=6\nindicator("Logs")\n'
+  const run = async (body: string, bars: readonly PineBar[] = BARS) =>
+    (await loadPine(wasm)).run({ ...request(head + body), bars })
+
+  it('交回三个级别、K 线序号与源码行', async () => {
+    const result = await run(
+      'if bar_index == 2\n    log.info("i")\nif bar_index == 3\n    log.warning("w {0}", bar_index)\nif barstate.islast\n    log.error("e")\nplot(close)',
+    )
+    expect(result.ok).toBe(true)
+    expect(result.logs).toEqual([
+      { level: 'info', bar: 2, line: 4, message: 'i' },
+      { level: 'warning', bar: 3, line: 6, message: 'w 3' },
+      { level: 'error', bar: BARS.length - 1, line: 8, message: 'e' },
+    ])
+    expect(result).not.toHaveProperty('logsDropped')
+  })
+
+  it('超过 10000 条只留最近的，其余计数', async () => {
+    const result = await run('for i = 0 to 5\n    log.info(str.tostring(bar_index * 6 + i))')
+    expect(result.logs).toHaveLength(10_000)
+    expect(result.logsDropped).toBe(BARS.length * 6 - 10_000)
+    expect(result.logs?.[0]?.message).toBe(String(BARS.length * 6 - 10_000))
+    expect(result.logs?.at(-1)?.message).toBe(String(BARS.length * 6 - 1))
+  })
+
+  it('没写日志或不要日志时不带字段，别的输出不变', async () => {
+    const quiet = await run('plot(close)')
+    expect(quiet).not.toHaveProperty('logs')
+    expect(quiet).not.toHaveProperty('logsDropped')
+    const pine = await loadPine(wasm)
+    const noisy = request(`${head}log.info("x")\nplot(close)`)
+    const { logs, ...rest } = pine.run(noisy)
+    expect(logs).toHaveLength(BARS.length)
+    expect(JSON.stringify(pine.run({ ...noisy, logs: false }))).toBe(JSON.stringify(rest))
+  })
+
+  it('运行时出错的结果带出错前写的日志，出错那一根写的也在', async () => {
+    const result = await run('log.info(str.tostring(bar_index))\nif bar_index == 2\n    runtime.error("boom")')
+    expect(result.ok).toBe(false)
+    expect(result.logs?.map((log) => log.bar)).toEqual([0, 1, 2])
+  })
+
+  it('request.security 里写的记在请求那一根开始处的图上 K 线', async () => {
+    const result = await run(
+      'f() =>\n    log.info("q")\n    close\nplot(request.security(syminfo.tickerid, "60", f()))',
+    )
+    expect(result.ok).toBe(true)
+    const bars = result.logs?.map((log) => log.bar) ?? []
+    expect(bars.length).toBeGreaterThan(0)
+    expect(bars).toEqual([...bars].sort((a, b) => a - b))
+    const hour = (bar: number) => Math.floor((BARS[bar]?.[0] ?? 0) / 3_600_000)
+    expect(bars.filter((bar) => bar > 0 && hour(bar) === hour(bar - 1))).toEqual([])
   })
 })

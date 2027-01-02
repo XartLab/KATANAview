@@ -69,6 +69,8 @@ function emptyText(resolved: Exclude<ResolvedSymbol, { state: 'ready' }>): strin
   switch (resolved.state) {
     case 'idle':
       return t`未选品种。`
+    case 'serviceDown':
+      return t`本机服务断了，正在重连。`
     case 'offline':
       return t`品种的数据源未连接，连上后显示品种信息。`
     case 'loading':

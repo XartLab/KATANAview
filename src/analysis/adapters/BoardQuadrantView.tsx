@@ -5,7 +5,9 @@ import { Segmented } from '../../ui/Segmented'
 import {
   excessOf,
   firstDay,
+  LABEL_H,
   LOOKS,
+  orderReadingOrder,
   placeLabels,
   quadOf,
   QUADS,
@@ -140,7 +142,7 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
   const corners = wide
     ? []
     : QUADS.map((quad) => {
-        const width = labelWidth(`${names[quad]} ${tally[quad].count}`)
+        const width = labelWidth(`${names[quad]} ${tally[quad].count}`) + 4
         return {
           left: quad === 'lead' || quad === 'fade' ? size.width - 4 - width : 4,
           top: quad === 'lead' || quad === 'turn' ? 2 : size.height - 18,
@@ -237,7 +239,7 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
         )}
         <span className="kc-br-spacer" />
         {at !== null && !playing && (
-          <button type="button" className="kc-dt-now" onClick={() => setAt(null)}>{t`回到最新`}</button>
+          <button type="button" className="kc-daytape-now" onClick={() => setAt(null)}>{t`回到最新`}</button>
         )}
         <ReplayButton
           playing={playing}
@@ -312,25 +314,42 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
               ))}
             </svg>
           )}
-          {labels.map((label) => {
-            const { name } = boards[label.index]!
+          {orderReadingOrder([
+            ...labels.map((label) => ({ kind: 'label' as const, label, left: label.left, top: label.top })),
+            ...(wide
+              ? []
+              : (['turn', 'lead', 'lag', 'fade'] as const).map((quad) => {
+                  const width = labelWidth(`${names[quad]} ${tally[quad].count}`) + 4
+                  const right = quad === 'lead' || quad === 'fade'
+                  const topRow = quad === 'lead' || quad === 'turn'
+                  return {
+                    kind: 'corner' as const,
+                    quad,
+                    left: size.width > 0 ? (right ? Math.max(4, size.width - 4 - width) : 4) : right ? 1 : 0,
+                    top: size.height > 0 ? (topRow ? 2 : Math.max(2, size.height - 18)) : topRow ? 0 : LABEL_H,
+                  }
+                })),
+          ]).map((item) => {
+            if (item.kind === 'label') {
+              const { label } = item
+              const { name } = boards[label.index]!
+              return (
+                <button
+                  key={`label-${label.index}`}
+                  type="button"
+                  className="kc-bq-name"
+                  aria-pressed={name === picked}
+                  style={{ left: label.left, top: label.top }}
+                  {...point(name)}
+                >
+                  {name}
+                </button>
+              )
+            }
+            const { quad } = item
             return (
               <button
-                key={label.index}
-                type="button"
-                className="kc-bq-name"
-                aria-pressed={name === picked}
-                style={{ left: label.left, top: label.top }}
-                {...point(name)}
-              >
-                {name}
-              </button>
-            )
-          })}
-          {!wide &&
-            QUADS.map((quad) => (
-              <button
-                key={quad}
+                key={`corner-${quad}`}
                 type="button"
                 className="kc-bq-corner"
                 data-quad={quad}
@@ -340,7 +359,8 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
               >
                 {names[quad]} {tally[quad].count}
               </button>
-            ))}
+            )
+          })}
         </div>
         {wide && (
           <div className="kc-bq-list">

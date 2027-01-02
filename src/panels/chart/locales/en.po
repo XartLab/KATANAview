@@ -43,6 +43,10 @@ msgstr "HL2"
 msgid "study.source.hlc3"
 msgstr "HLC3"
 
+#: src/panels/chart/ChartBody.tsx
+msgid "[回放] {summary}"
+msgstr ""
+
 #: src/panels/chart/chart-ask.ts
 msgid "[图表] {code} {timeframe} · {span}"
 msgstr "[Chart] {code} {timeframe} · {span}"
@@ -1000,6 +1004,10 @@ msgstr "MACD"
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.market-profile.title"
 msgstr "Market Profile"
+
+#: src/panels/chart/timeframe/RangeSummary.tsx
+msgid "MCP 只收发对话，写稿请切换对话助手"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-bundled.ts
@@ -3927,7 +3935,7 @@ msgid "单位随柱类型：笔数、成交量或最小价位数"
 msgstr "The unit depends on the bar type: trades, volume or ticks"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/drawings/drawings.ts
+#: src/panels/chart/drawings/placement-hint.ts
 msgid "drawing.hint.click"
 msgstr "Click the chart to place"
 
@@ -7273,6 +7281,10 @@ msgstr "Gestures & smileys"
 msgid "手数"
 msgstr "Lots"
 
+#: src/panels/chart/indicators/indicator-legend/LayerActions.tsx
+msgid "打开代码"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.maximum-levels.input.type"
@@ -7507,7 +7519,7 @@ msgid "按住拖一个框放大"
 msgstr "Press and drag a box to zoom in"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/drawings/drawings.ts
+#: src/panels/chart/drawings/placement-hint.ts
 msgid "drawing.hint.freehand"
 msgstr "Hold and drag to draw"
 
@@ -8762,6 +8774,20 @@ msgstr "This month"
 msgid "study.maximum-levels.text.currentMonth"
 msgstr "This month"
 
+#: src/panels/chart/parts/chart-connect-hooks.ts
+#: src/panels/chart/trade/use-trade-bar.ts
+msgid "本机服务断了"
+msgstr "Local service disconnected"
+
+#. placeholder {0}: formatHourMinute(disconnect.stoppedAt, disconnect.zone)
+#: src/panels/chart/parts/feed-notes.ts
+msgid "本机服务断了 · 停在 {0}，正在重连"
+msgstr ""
+
+#: src/panels/chart/SymbolInfoDialog.tsx
+msgid "本机服务断了，正在重连。"
+msgstr ""
+
 #: src/panels/chart/parts/feed-notes.ts
 msgid "本机离线数据"
 msgstr ""
@@ -9775,7 +9801,7 @@ msgstr "No matching scripts"
 msgid "没有可回放的数据源"
 msgstr "No data source available for replay"
 
-#: src/panels/chart/context-menu.ts
+#: src/panels/chart/menu-common.ts
 #: src/panels/chart/replay/replay-session.ts
 msgid "没有图表数据"
 msgstr "No chart data"
@@ -11941,9 +11967,19 @@ msgstr "Row layout"
 msgid "study.volume-profile-visible.input.layout"
 msgstr "Row layout"
 
+#. placeholder {0}: formatHourMinute(disconnect.stoppedAt, disconnect.zone)
+#. placeholder {0}: shortDate(offline.through)
+#: src/panels/chart/parts/feed-notes.ts
+msgid "行情断了 · 停在 {0}，正在重连"
+msgstr ""
+
 #. placeholder {0}: shortDate(offline.through)
 #: src/panels/chart/parts/feed-notes.ts
 msgid "行情断了，数据停在 {0}，会自动重试"
+msgstr ""
+
+#: src/panels/chart/trade/use-trade-bar.ts
+msgid "行情断了，正在重连"
 msgstr ""
 
 #: src/panels/chart/parts/ChartOverlays.tsx
@@ -12568,7 +12604,7 @@ msgstr "Simple Moving Average - Skip Zeros"
 msgid "转到"
 msgstr "Go to"
 
-#: src/panels/chart/context-menu.ts
+#: src/panels/chart/menu-common.ts
 #: src/panels/chart/spec.tsx
 #: src/panels/chart/timeframe/GoToDateDialog.tsx
 msgid "转到日期"
@@ -12959,7 +12995,7 @@ msgid "透明度"
 msgstr "Transparency"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/drawings/drawings.ts
+#: src/panels/chart/drawings/placement-hint.ts
 msgid "drawing.hint.variable-length"
 msgstr "Click each point · double-click to finish"
 

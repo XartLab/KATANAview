@@ -112,7 +112,7 @@ msgstr "1Y"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "24 小时成交额"
-msgstr ""
+msgstr "24h turnover"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
@@ -567,6 +567,10 @@ msgstr ""
 msgid "未收盘累计"
 msgstr ""
 
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "本机服务断了"
+msgstr "Local service disconnected"
+
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "标记价"
 msgstr "Mark price"
@@ -608,6 +612,14 @@ msgstr "Loading limit-up reasons…"
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "正在取财务报表…"
 msgstr "Loading financial statements…"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "正在重连本机服务，连上后自动恢复。"
+msgstr ""
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "此前 30 个交易日均量"
+msgstr ""
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "没在涨停或跌停价上"
@@ -690,12 +702,8 @@ msgid "股"
 msgstr "Shares"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "表格视图"
-msgstr ""
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "表现"
-msgstr ""
+msgid "行情"
+msgstr "Market data"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "装新闻包并起新闻服务"

@@ -115,6 +115,7 @@ impl Session {
                 .or_insert_with(|| input.default_value.clone());
         }
         let mut session = Self {
+            targets: None,
             program,
             inputs,
             limits,

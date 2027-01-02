@@ -14,6 +14,7 @@ import {
 } from 'react'
 import { DRAWING_HIT, type FeedStatus, type PaneInfo } from '@katanaview/chart'
 import { parseSymbolRef } from '@katanaview/market/catalog'
+import { now as clockNow } from '../../connections/clock'
 import { useThemeRevision } from '../../styles/appearance'
 import { useChartZone } from '../kit/drawing/chart-zone'
 import { ChartFillNotices } from '../kit/order/FillNotice'
@@ -22,11 +23,13 @@ import { useMarketStatus } from '../kit/market/use-market-status'
 import { clearTradeFocus, useTradeFocus } from '../kit/order/trade-focus'
 import { plotAttr } from '../kit/symbol/hover-guard'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
+import { useLocalServiceDisconnected } from '../kit/use-service-down'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { adjustBlocked, adjustSetting, effectiveAdjust, rescaledNow } from './appearance/adjust-mode'
 import { chartUpDown } from './appearance/css-token'
 import { priceScaleSide } from './appearance/price-scale'
 import { chartAskText, volumeUnitOf } from './chart-ask'
+import { panelQuestion } from '../kit/ask-agent'
 import { useDerivativesFeed } from './derivatives-feed'
 import { drawingLayers, selectionChanged } from './drawings/chart-drawings'
 import { ALL_DRAWING_TOOLS, GLYPH_TOOLS } from './drawings/drawings'
@@ -34,6 +37,7 @@ import type { Armed } from './drawings/drawing-rail/rail-contract'
 import { ChartHover } from './hud/ChartHover'
 import { ChartHud } from './hud/ChartHud'
 import { ChartSummary } from './hud/ChartSummary'
+import { noteChartFeedState, useChartFeedState } from './hud/feed-state'
 import { noteLastClose } from './hud/last-close'
 import { LegendFeed } from './hud/LegendFeed'
 import { darkCanvasInk } from './hud/dark-canvas-ink'
@@ -41,7 +45,7 @@ import { createLegendStore } from './hud/legend-store'
 import { useCornerClearance } from './hud/use-hud-inset'
 import { useReadoutMode } from './hud/use-readout-mode'
 import { scriptTexts, studySpecs } from './indicators/studies'
-import { usePineMarket } from './indicators/use-pine-market'
+import { usePineMarket } from '../kit/use-pine-market'
 import { liveCharts } from './live-charts'
 import {
   chartBarCount,
@@ -146,12 +150,12 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const onLegend = legendStore.push
   // 工具条上的最新价读最后收盘价：跟着屏幕上显示的读数走，图卸掉时清掉。
   useEffect(() => {
-    const unbind = legendStore.bind((values) => noteLastClose(instance.id, values))
+    const unbind = legendStore.bind((values) => noteLastClose(instance.id, values, instance.symbol))
     return () => {
       unbind()
       noteLastClose(instance.id, null)
     }
-  }, [legendStore, instance.id])
+  }, [legendStore, instance.id, instance.symbol])
   const onStatus = useCallback((next: ChartStatus) => ui.setStatus(next), [ui])
   const onPanes = useCallback((next: readonly PaneInfo[]) => ui.setPanes(next), [ui])
   const [legendRoot, setLegendRoot] = useState<HTMLDivElement | null>(null)
@@ -197,6 +201,20 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     [],
   )
   const live = connect !== null
+  const serviceDown = useLocalServiceDisconnected()
+  const disconnectReason: 'service' | 'feed' | null =
+    !live || ready?.source.replay === true
+      ? null
+      : serviceDown
+        ? 'service'
+        : ready?.source.offline !== undefined || (status?.state === 'ready' && !status.live && Boolean(status.message))
+          ? 'feed'
+          : null
+  useEffect(() => {
+    noteChartFeedState(instance.id, disconnectReason, clockNow())
+  }, [instance.id, disconnectReason])
+  useEffect(() => () => noteChartFeedState(instance.id, null, 0), [instance.id])
+  const feedDisconnect = useChartFeedState(instance.id)
   const plotName = instance.symbol ? parseSymbolRef(instance.symbol) : null
   const summaryId = useId()
   // 市场状态只在能确定的时候算：数据源连着（status.live）、不在回放里（回放走的是历史）；时刻用数据源的时钟（测试车道拨的时间也走它）。
@@ -217,17 +235,25 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     const api = chart()
     const options = api?.options()
     const bar = values !== null && !values.latest ? values.bar : null
-    return chartAskText({
-      code: plotName?.code ?? null,
-      timeframe: timeframeLabel(ctx),
-      bar,
-      intervalMs: options?.intervalMs ?? null,
-      dayBars: options?.dayBars ?? false,
-      precision: values?.precision ?? null,
-      volumeUnit: volumeUnitOf(grid),
-      visible: api?.visibleTimeRange() ?? null,
-      zone,
-    })
+    const ref =
+      ready && instance.symbol && timeBars
+        ? { source: ready.source.id, symbol: instance.symbol, period: String(settings.timeframe) }
+        : undefined
+    const summary = chartAskText(
+      {
+        code: plotName?.code ?? null,
+        timeframe: timeframeLabel(ctx),
+        bar,
+        intervalMs: options?.intervalMs ?? null,
+        dayBars: options?.dayBars ?? false,
+        precision: values?.precision ?? null,
+        volumeUnit: volumeUnitOf(grid),
+        visible: api?.visibleTimeRange() ?? null,
+        zone,
+      },
+      ref,
+    )
+    return panelQuestion(ctx, ready?.source.replay ? t`[回放] ${summary}` : summary)
   }
   const readout = useReadoutMode(instance.id, instance.symbol, live, legendStore.seen)
   // 图例和数据窗口读同一份：比较品种的线色，和它们接不上、没数据的原因。
@@ -288,7 +314,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   // 焦点离开绘图区（Tab 走了、点了别处）就退出读数模式：十字线不留在没人读的图上。
                   if (!event.currentTarget.contains(event.relatedTarget as Node | null)) readout.exit(false)
                 }}
-                className="kc-chart-plot"
+                className={`kc-chart-plot${feedDisconnect ? ' is-disconnected' : ''}`}
                 data-cursor={String(settings.cursor)}
                 onContextMenu={(event) => {
                   if (reviewing) return event.preventDefault()
@@ -412,6 +438,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   timeBars={timeBars}
                   resolved={resolved}
                   source={ready?.source ?? null}
+                  disconnect={feedDisconnect}
                   panes={panes}
                   onArm={arm}
                   onToolDone={toolDone}

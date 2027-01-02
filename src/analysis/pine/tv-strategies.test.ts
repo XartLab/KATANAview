@@ -395,12 +395,13 @@ describe('TradingView 内置策略：手算第一笔', () => {
   })
 
   it('波动扩张收盘（长 2、倍数 1）：每根收盘在收盘价上下各挂一张止损，上方那张先被碰到', () => {
-    // 收盘 10,10,12：真实波幅 1,1,3；下标 1 起 ATR(2) 简单平均 = 1 → 买入止损 11、卖出止损 9；
-    // 下标 2 开 10、高 12.5 ≥ 11 → 按 11 进多（最低 9.5 > 9，卖出那张没碰到）。
-    const bars = fromCloses([10, 10, 12, 12])
+    // 收盘 10,10,10,12：ta.tr 第一根没有前收，是空值（TradingView 参考手册：等于 ta.tr(handle_na = false)），
+    // 之后是 1,1,3；下标 2 起两根平均 = 1 → 买入止损 11、卖出止损 9；
+    // 下标 3 开 10、高 12.5 ≥ 11 → 按 11 进多（最低 9.5 > 9，卖出那张没碰到）。
+    const bars = fromCloses([10, 10, 10, 12, 12])
     expect(first('tv-volty-expan-close', bars, { length: 2, numATRs: 1 })).toMatchObject({
       side: 'long',
-      entryBar: 2,
+      entryBar: 3,
       entryPrice: 11,
     })
   })

@@ -342,8 +342,8 @@ export type CustomSourcesClient = {
   list(): Promise<CustomResult<CustomSourceSummary[]>>
   /** 新加（id 取配置里的；已有这个 id 是 exists）。 */
   create(text: string, token?: string): Promise<CustomResult<CustomSourceSummary>>
-  update(id: string, text: string, token?: string): Promise<CustomResult<CustomSourceSummary>>
-  remove(id: string): Promise<CustomResult<null>>
+  update(id: string, text: string, token?: string, idempotencyKey?: string): Promise<CustomResult<CustomSourceSummary>>
+  remove(id: string, idempotencyKey?: string): Promise<CustomResult<null>>
   /** 试取一次：没存的配置也行；token 不给就用服务里存着的。 */
   preview(input: {
     text: string
@@ -370,6 +370,7 @@ export function customSourcesClient(
     path: string,
     body: unknown,
     parse: (json: unknown) => T | typeof INVALID,
+    idempotencyKey?: string,
   ): Promise<CustomResult<T>> {
     let reply: Response
     try {
@@ -378,6 +379,7 @@ export function customSourcesClient(
         headers: {
           Authorization: `Bearer ${endpoint.token}`,
           ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+          ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         cache: 'no-store',
@@ -428,9 +430,10 @@ export function customSourcesClient(
         return items.every((item) => item !== null) ? (items as CustomSourceSummary[]) : INVALID
       }),
     create: (text, token) => call('POST', DATA_SOURCES_PATH, { text, ...(token ? { token } : {}) }, summary),
-    update: (id, text, token) =>
-      call('PUT', `${DATA_SOURCES_PATH}/${encode(id)}`, { text, ...(token ? { token } : {}) }, summary),
-    remove: (id) => call('DELETE', `${DATA_SOURCES_PATH}/${encode(id)}`, undefined, done),
+    update: (id, text, token, idempotencyKey) =>
+      call('PUT', `${DATA_SOURCES_PATH}/${encode(id)}`, { text, ...(token ? { token } : {}) }, summary, idempotencyKey),
+    remove: (id, idempotencyKey) =>
+      call('DELETE', `${DATA_SOURCES_PATH}/${encode(id)}`, undefined, done, idempotencyKey),
     preview: (input) => call('POST', `${DATA_SOURCES_PATH}/preview`, input, (json) => or(parsePreview(json))),
     importPreview: (input) =>
       call('POST', `${DATA_SOURCES_PATH}/import-preview`, input, (json) => or(parseImportPreview(json))),

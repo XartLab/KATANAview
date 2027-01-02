@@ -69,6 +69,8 @@ export function compareNote(resolved: ResolvedSymbol): string | null {
     case 'ready':
     case 'idle':
       return null
+    case 'serviceDown':
+      return t`本机服务断了`
     case 'offline':
       return t`数据源没连接`
     case 'loading':

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { textOf } from '../../i18n/text'
 import { columnGroupOf } from '../kit/table/column-groups'
@@ -169,6 +169,9 @@ describe('自选的面板契约', () => {
         'ETHUSDT-PERP.BINANCE',
       ),
     ).toBe('当前品种不可用')
+    const showAlertOnChart = vi.fn(() => ({ ok: true as const, id: 'c1' }))
+    expect(selectWatchlistSymbol(ctx, 'SOLUSDT-PERP.BINANCE', { showAlertOnChart })).toBeNull()
+    expect(showAlertOnChart).toHaveBeenCalledWith('SOLUSDT-PERP.BINANCE', undefined)
   })
 
   it('筛选 chip：选项是列表里有的；正选着的那一项不在了也留着；选「全部」是不限', () => {

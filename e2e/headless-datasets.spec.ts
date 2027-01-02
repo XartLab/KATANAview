@@ -83,6 +83,13 @@ test('运行详情里每一步标谁执行的：数据集读由本机服务执�
   const steps = page.getByRole('table', { name: '运行记录' })
 
   // 服务执行：跑完后打开记录，那一步的工具名后有「服务」小标签，读屏全称写按哪一刻同步的来源选择。
+  // 任务单独一页：先切到「无人值守任务」。
+  await page
+    .getByRole('radio', { name: '无人值守任务' })
+    .or(page.getByRole('tab', { name: '无人值守任务' }))
+    .or(page.getByRole('button', { name: '无人值守任务', exact: true }))
+    .first()
+    .click()
   await page.getByRole('button', { name: '运行 服务读梯队' }).click()
   const first = runs.getByRole('listitem').filter({ hasText: '服务读梯队' })
   await expect(first).toContainText('完成', { timeout: 30_000 })

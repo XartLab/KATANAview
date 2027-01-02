@@ -54,6 +54,90 @@
       "file": "src/styles/run-center.css",
       "match": "color: #fff",
       "reason": "第三方 IM 品牌色块上的纯白图标前景（与高饱和品牌底色成对）"
+    },
+    {
+      "rule": "transition-layout",
+      "file": "src/panels/run-center/instances.css",
+      "match": "transition: top 140ms ease-out",
+      "reason": "上游 @katana-ui/react DataGrid 虚拟行当前通过 style.top 定位，待上游切换至 transform: translateY 后迁移"
+    },
+    {
+      "rule": "transition-layout",
+      "file": "src/styles/book-header.css",
+      "match": "left 200ms,",
+      "reason": "持仓总览色条段内含居中文本标签，无法直接 scaleX（会拉伸文字）"
+    },
+    {
+      "rule": "transition-layout",
+      "file": "src/styles/money-shift.css",
+      "match": "x var(--dur-reorder) var(--ease-snappy)",
+      "reason": "SVG <rect> 几何属性 x/y/width/height 过渡，非 HTML 盒模型布局回流"
+    },
+    {
+      "rule": "transition-layout",
+      "file": "src/styles/mainline.css",
+      "match": "height 460ms var(--spring)",
+      "reason": "主线页的行是绝对定位，一次只有选中那一行变高，不挤动别的行"
+    },
+    {
+      "rule": "pill-radius",
+      "file": "src/styles/panel.css",
+      "match": "border-radius: var(--radius-pill)",
+      "reason": "占比条的槽与填充、热力图图例色条：条的端头，不是按钮"
+    },
+    {
+      "rule": "raw-color",
+      "file": "src/styles/contour-ground.css",
+      "match": "--terrain-mark: #dcf23a",
+      "reason": "现在这组参数的标记，取自 style-assets endfield 调色板"
+    },
+    {
+      "rule": "raw-color",
+      "file": "src/styles/contour-ground.css",
+      "match": "--terrain-mark: #6f8a00",
+      "reason": "同一个标记在浅色主题下的深色版"
+    },
+    {
+      "rule": "raw-color",
+      "file": "src/styles/param-map.css",
+      "match": "--map-under: #0b0b0c",
+      "reason": "参数地图的黑底，深浅主题都一样"
+    },
+    {
+      "rule": "raw-color",
+      "file": "src/styles/param-map.css",
+      "match": "--map-gold: #e08a1c",
+      "reason": "赚钱那片等高线的金色"
+    },
+    {
+      "rule": "raw-color",
+      "file": "src/styles/param-map.css",
+      "match": "--map-pale: #ffe3a1",
+      "reason": "赚得最多处的亮色"
+    },
+    {
+      "rule": "raw-color",
+      "file": "src/styles/param-map.css",
+      "match": "--map-stone: #8d8b84",
+      "reason": "亏钱山体的石灰色"
+    },
+    {
+      "rule": "raw-color",
+      "file": "src/styles/param-map.css",
+      "match": "--map-dust: #6a4bd8",
+      "reason": "亏损区点阵的紫色"
+    },
+    {
+      "rule": "raw-color",
+      "file": "src/styles/param-map.css",
+      "match": "--map-mark: #f4ee2a",
+      "reason": "现在这组参数的光柱"
+    },
+    {
+      "rule": "raw-color",
+      "file": "src/styles/param-map.css",
+      "match": "--map-ink: #ecebe4",
+      "reason": "黑底上的字，不跟主题反色"
     }
   ]
 }

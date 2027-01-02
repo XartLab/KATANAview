@@ -55,6 +55,7 @@ import { MenuEntries } from '../kit/toolbar/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import {
   FLAG_COLORS,
+  MAX_LIST_DOTS,
   colorsOf,
   encodeViewSort,
   flagOf,
@@ -576,7 +577,7 @@ export function WatchlistTable({
 
   const open = (ref: string) => {
     touchSequence(panelId)
-    if (ref !== opened) onOpen(ref)
+    onOpen(ref)
   }
   /**
    * 多股对比（复盘吧 Z97，#3005）：这几只新开一页，每只一对日 K + 分时。合并行用它这一行的品种（几个市场里显示的那一个），不展开。
@@ -935,7 +936,6 @@ export function WatchlistTable({
     {
       type: 'item',
       label: t`在图上打开`,
-      hint: ctx.instance.group === null ? t`先联动` : undefined,
       disabled: refs.length !== 1,
       onSelect: () => open(refs[0]),
     },
@@ -962,7 +962,6 @@ export function WatchlistTable({
     {
       type: 'item',
       label: t`在图上打开`,
-      hint: ctx.instance.group === null ? t`先联动` : undefined,
       disabled: refs.length !== 1,
       onSelect: () => open(refs[0]),
     },
@@ -1238,10 +1237,10 @@ export function WatchlistTable({
                     )}
                     {rowColors.length > 0 && (
                       <span className="kc-wl-colors" title={t({ message: `也在：${alsoIn}`, context: 'tooltip' })}>
-                        {rowColors.slice(0, 3).map((item) => (
+                        {rowColors.slice(0, MAX_LIST_DOTS).map((item) => (
                           <i key={item.list.id} className={`kc-list-dot is-flag-${item.color}`} aria-hidden="true" />
                         ))}
-                        {rowColors.length > 3 && <small>+{rowColors.length - 3}</small>}
+                        {rowColors.length > MAX_LIST_DOTS && <small>+{rowColors.length - MAX_LIST_DOTS}</small>}
                         <span className="kc-visually-hidden">{t`也在：${alsoIn}`}</span>
                       </span>
                     )}

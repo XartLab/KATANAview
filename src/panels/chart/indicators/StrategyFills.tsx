@@ -62,7 +62,7 @@ export function StrategyFills({ api, ctx, replay }: { api: ChartApi | null; ctx:
   const runs = useReviewedRuns(ctx.workspaceId)
   const { run, selected = null } = strategyTradeSelection(runs, instance.id, instance.symbol, focus) ?? {}
   const edge = useChartEdge(api, ctx, replay)
-  const { hover, comparing, markers: preferences, projection } = useTesterView(instance.id)
+  const { hover, comparing, markers: preferences, projection, trial } = useTesterView(instance.id)
   useEffect(() => {
     if (!api || comparing || settings.hideIndicators || edge) return
     const trade =
@@ -134,13 +134,13 @@ export function StrategyFills({ api, ctx, replay }: { api: ChartApi | null; ctx:
       if (!instance.config.layers.some((layer) => layer.id === item.layerId && !layer.hidden)) continue
       const preference = preferences?.[item.layerId]
       if (preference?.hidden) continue
-      const { result } = item.status
+      const result = trial?.key === item.key ? trial.result : item.status.result
       const trades = tradesUntil(result, item.times, edge)
       const fills = strategyMarkers(item.layerId, result.fills, trades, colors, edge?.time, preference?.style)
       if (!markers.length) markers = fills
       else for (const marker of fills) markers.push(marker)
-      rails.push(...protectionRails(trades, colors, edge?.time, item === run ? selected : null))
-      if (item === run && selected !== null)
+      rails.push(...protectionRails(trades, colors, edge?.time, item === run && !trial ? selected : null))
+      if (item === run && selected !== null && !trial)
         setChartTradeLinks(api, 'strategy', strategyTradeLinks(trades, selected, edge?.time))
     }
     api.setSeriesMarkers(markers)
@@ -150,6 +150,19 @@ export function StrategyFills({ api, ctx, replay }: { api: ChartApi | null; ctx:
       api.setSeriesMarkers([])
       setChartTradeLinks(api, 'strategy', [])
     }
-  }, [api, runs, run, selected, instance, edge, settings.hideIndicators, theme, i18n.locale, comparing, preferences])
+  }, [
+    api,
+    runs,
+    run,
+    selected,
+    instance,
+    edge,
+    settings.hideIndicators,
+    theme,
+    i18n.locale,
+    comparing,
+    preferences,
+    trial,
+  ])
   return null
 }

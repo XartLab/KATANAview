@@ -9,11 +9,14 @@ import {
   type LimitUpRule,
   type LimitUpSkip,
 } from '@katanaview/market/wire/limit-up'
-import type { LimitUpState } from '../../execution/client'
+import type { ExecutionResult, LimitUpState } from '../../execution/client'
 
 // 打板面板的纯函数：把服务给的理由、没写单的原因、核对变化写成话；规则表单与规则互换。
 
 export type Draft = LimitUpState['drafts'][number]
+
+/** 发一个命令；被拒的原因写在面板顶上。 */
+export type Act = (run: Promise<ExecutionResult>) => Promise<void>
 
 /** 交易所的钟点（北京时间 HH:MM）：A 股的时刻一律按交易所写，不跟显示时区走。 */
 export const clockOf = (time: number): string => localClock(time, 'Asia/Shanghai').clock

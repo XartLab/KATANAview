@@ -2,6 +2,24 @@
   "note": "排版检查的例外。每条写 rule（font-size / font-family / spacing / font-role / text-tier）、file、match（问题那一行文字里的一段）和 reason。没有对上任何一处的条目会让检查失败。",
   "allow": [
     {
+      "rule": "font-size",
+      "file": "src/shell/onboarding/onboarding.css",
+      "match": "calc(var(--text-display-size) + 2px)",
+      "reason": "初始化界面每步那一句问话 30px（用户简报定的版式，整屏只此一处大字）。"
+    },
+    {
+      "rule": "spacing",
+      "file": "src/shell/onboarding/onboarding.css",
+      "match": "margin-top: 28px",
+      "reason": "初始化界面主按钮跟在行列表下面 28px（用户简报定的版式）。"
+    },
+    {
+      "rule": "font-size",
+      "file": "src/styles/editor.css",
+      "match": "var(--kc-code-zoom, 0px)",
+      "reason": "代码字号由用户在命令面板里放大缩小，以正文档为底加减。"
+    },
+    {
       "rule": "spacing",
       "file": "src/styles/base.css",
       "match": "margin: -1px",

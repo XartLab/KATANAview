@@ -170,4 +170,95 @@ describe('Pine 输出 → 图表指标输出', () => {
     expect(transparent(null)).toBe(true)
     expect(transparent('#ffffff01')).toBe(false)
   })
+
+  it('force_overlay、table、polyline、linefill 译出正确归属并跳过透明项', () => {
+    const output = toStudyOutput(
+      base({
+        overlay: false,
+        plots: [plot(1, 'EMA', { force_overlay: true }), plot(2, 'RSI', { force_overlay: false })],
+        tables: [
+          {
+            id: 1,
+            position: 'top_right',
+            columns: 1,
+            rows: 1,
+            bgcolor: '#111111cc',
+            border_color: '#333333ff',
+            border_width: 1,
+            frame_color: null,
+            frame_width: 0,
+            force_overlay: true,
+            cells: [
+              {
+                column: 0,
+                row: 0,
+                text: '状态',
+                text_color: '#ffffffff',
+                bgcolor: null,
+                text_size: 'small',
+                colspan: 1,
+                rowspan: 1,
+                halign: 'right',
+                valign: 'top',
+                width: null,
+                height: null,
+                tooltip: '说明',
+              },
+            ],
+          },
+        ],
+        polylines: [
+          {
+            points: [
+              { x: 0, y: 10 },
+              { x: 2, y: 12 },
+            ],
+            closed: false,
+            line_color: '#00ff00ff',
+            fill_color: null,
+            style: 'dashed',
+            width: 2,
+            curved: false,
+            force_overlay: true,
+          },
+          {
+            points: [
+              { x: 0, y: 10 },
+              { x: 2, y: 12 },
+            ],
+            closed: false,
+            line_color: '#00ff0000',
+            fill_color: null,
+            style: 'solid',
+            width: 1,
+            curved: false,
+            force_overlay: true,
+          },
+        ],
+        linefills: [
+          {
+            line1: { x1: 0, y1: 10, x2: 3, y2: 12, extend: 'right' },
+            line2: { x1: 0, y1: 8, x2: 3, y2: 9, extend: 'right' },
+            color: '#2962ff40',
+            force_overlay: true,
+          },
+          {
+            line1: { x1: 0, y1: 10, x2: 3, y2: 12, extend: 'none' },
+            line2: { x1: 0, y1: 8, x2: 3, y2: 9, extend: 'none' },
+            color: '#2962ff00',
+            force_overlay: true,
+          },
+        ],
+      }),
+      5,
+    )
+    expect(output.plots[0].forceOverlay).toBe(true)
+    expect(output.plots[1].forceOverlay).toBeUndefined()
+    expect(output.tables).toHaveLength(1)
+    expect(output.tables?.[0]).toMatchObject({ position: 'top_right', forceOverlay: true })
+    expect(output.marks?.polylines).toHaveLength(1)
+    expect(output.marks?.polylines?.[0]).toMatchObject({ dashed: true, width: 2 })
+    expect(output.marks?.linefills).toHaveLength(1)
+    expect(output.marks?.linefills?.[0].color).toBe('#2962ff40')
+  })
 })

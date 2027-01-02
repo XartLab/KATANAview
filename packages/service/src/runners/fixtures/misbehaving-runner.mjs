@@ -28,6 +28,9 @@ const tool = (name, id) => ({
 })
 createInterface({ input: process.stdin }).on('line', (line) => {
   const message = JSON.parse(line)
+  // 旧版运行器不认识 server/discover；按 JSON-RPC 回错，客户端才会改走 initialize。
+  if (message.method === 'server/discover')
+    return send({ jsonrpc: '2.0', id: message.id, error: { code: -32601, message: 'Method not found' } })
   if (message.method === 'initialize')
     return send({
       jsonrpc: '2.0',

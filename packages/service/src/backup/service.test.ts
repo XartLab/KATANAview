@@ -88,9 +88,70 @@ describe('密钥的口令信封', () => {
 
     expect(to.backup.undo(replaced.batch)).toEqual({ restored: 1, failed: [] })
     expect(to.vault.read('source-a')).toEqual({ ok: true, value: { token: 'old' } })
-    expect(() => to.backup.undo(replaced.batch)).toThrow(expect.objectContaining({ code: 'no_undo' }))
+    expect(to.vault.read(`backup-undo-${replaced.batch}`).ok).toBe(false)
+    // 完成标记不含任何密钥名或密钥值，也不进入后续导出（#3477）
+    expect(to.vault.read(`backup-undone-${replaced.batch}`)).toEqual({ ok: true, value: { done: true } })
+    // 响应丢失后重试同一批次：直接报成功，且不覆盖用户之后写的新值
+    to.vault.write('source-a', { token: 'after-undo' })
+    expect(to.backup.undo(replaced.batch)).toEqual({ restored: 0, failed: [] })
+    expect(to.vault.read('source-a')).toEqual({ ok: true, value: { token: 'after-undo' } })
+    // 没导过的不认识批次依然 404
+    expect(() => to.backup.undo('ffffffffffff')).toThrow(expect.objectContaining({ code: 'no_undo' }))
     to.backup.undo(kept.batch)
-    expect(to.vault.list()).toEqual(['source-a', 'source-c'])
+    expect(to.vault.list().filter((name) => !name.startsWith('backup-'))).toEqual(['source-a', 'source-c'])
+    expect((await to.backup.export(PASS)).count).toBe(2)
+  })
+
+  it('撤回中途部分失败：保留未恢复项快照不写完成标记，重试只补未恢复项（#3477）', async () => {
+    const from = machine()
+    from.vault.write('source-a', { token: 'new-a' })
+    from.vault.write('source-b', { token: 'new-b' })
+    const { file } = await from.backup.export(PASS)
+
+    const inner = createMemoryVault()
+    inner.write('source-a', { token: 'old-a' })
+    inner.write('source-b', { token: 'old-b' })
+    let failB = true
+    const flaky = {
+      status: () => inner.status(),
+      list: () => inner.list(),
+      read: (name: string) => inner.read(name),
+      remove: (name: string) => inner.remove(name),
+      write: (name: string, value: unknown) => {
+        if (name === 'source-b' && failB) throw new Error('busy')
+        inner.write(name, value)
+      },
+    }
+    const backup = createSecretsBackup({
+      vault: flaky,
+      scrypt: { N: 1024, r: 8, p: 1 },
+      newBatch: () => '000000000001',
+    })
+    failB = false
+    const applied = await backup.apply(file, PASS, ['source-a', 'source-b'])
+    expect(applied.failed).toEqual([])
+
+    failB = true
+    const first = backup.undo(applied.batch)
+    expect(first).toEqual({ restored: 1, failed: ['source-b'] })
+    expect(inner.read('source-a')).toEqual({ ok: true, value: { token: 'old-a' } })
+    expect(inner.read('source-b')).toEqual({ ok: true, value: { token: 'new-b' } })
+    // 未全部成功时不写完成标记，快照缩减为仅剩失败项
+    expect(inner.read(`backup-undone-${applied.batch}`).ok).toBe(false)
+    expect(inner.read(`backup-undo-${applied.batch}`)).toEqual({
+      ok: true,
+      value: { 'source-b': { token: 'old-b' } },
+    })
+
+    // 重试前如果用户改了已恢复的 source-a，重试只补 source-b、不覆盖 source-a
+    inner.write('source-a', { token: 'edited-after-partial' })
+    failB = false
+    expect(backup.undo(applied.batch)).toEqual({ restored: 1, failed: [] })
+    expect(inner.read('source-a')).toEqual({ ok: true, value: { token: 'edited-after-partial' } })
+    expect(inner.read('source-b')).toEqual({ ok: true, value: { token: 'old-b' } })
+    expect(inner.read(`backup-undo-${applied.batch}`).ok).toBe(false)
+    expect(inner.read(`backup-undone-${applied.batch}`)).toEqual({ ok: true, value: { done: true } })
+    expect(backup.undo(applied.batch)).toEqual({ restored: 0, failed: [] })
   })
 
   it('撤回用的名字不进备份，包里写了也不认', async () => {

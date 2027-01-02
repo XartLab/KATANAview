@@ -19,16 +19,16 @@ const splitText = (row: boolean, value: number) => {
 
 function SplitBranch({
   node,
-  headerHeights,
   hiddenPanes,
   path,
+  paneMinimum,
   onResize,
   renderPane,
 }: {
-  headerHeights: ReadonlyMap<PaneId, number>
   node: SplitBranchNode
   hiddenPanes: readonly PaneId[]
   path: number[]
+  paneMinimum?: (instanceId: string, axis: 'row' | 'column') => number
   onResize: (ratio: number, path: number[]) => void
   renderPane: (id: string) => ReactNode
 }) {
@@ -36,8 +36,8 @@ function SplitBranch({
   const ref = useRef<HTMLDivElement>(null)
   const [span, setSpan] = useState(0)
   const row = node.axis === 'row'
-  const firstMinimum = minimumSpan(node.children[0], node.axis, GAP, headerHeights)
-  const secondMinimum = minimumSpan(node.children[1], node.axis, GAP, headerHeights)
+  const firstMinimum = minimumSpan(node.children[0], node.axis, GAP, paneMinimum)
+  const secondMinimum = minimumSpan(node.children[1], node.axis, GAP, paneMinimum)
   const bound = (value: number) => (span > 0 ? clampSplitRatio(value, span, firstMinimum, secondMinimum) : value)
   const ratio = bound(node.ratio)
   const tracks = (value: number) => `minmax(0, ${value}fr) ${GAP}px minmax(0, ${1 - value}fr)`
@@ -66,9 +66,9 @@ function SplitBranch({
     ) : (
       <SplitBranch
         node={child}
-        headerHeights={headerHeights}
         hiddenPanes={hiddenPanes}
         path={[...path, index]}
+        paneMinimum={paneMinimum}
         onResize={onResize}
         renderPane={renderPane}
       />
@@ -132,11 +132,13 @@ function PanePortal({ id, targets, children }: { id: PaneId; targets: Map<PaneId
 export function PaneLayout({
   tree,
   hiddenPanes,
+  paneMinimum,
   onResize,
   renderPane,
 }: {
   tree: SplitNode
   hiddenPanes: readonly PaneId[]
+  paneMinimum?: (instanceId: string, axis: 'row' | 'column') => number
   onResize: (ratio: number, path: number[]) => void
   renderPane: (id: string) => ReactNode
 }) {
@@ -182,10 +184,16 @@ export function PaneLayout({
         slot(tree.instanceId)
       ) : (
         <SplitBranch
-          headerHeights={headerHeights}
           node={tree}
           hiddenPanes={hiddenPanes}
           path={[]}
+          paneMinimum={(id, axis) => {
+            const minimum = paneMinimum?.(id, axis)
+            if (axis === 'row') return minimum ?? splitterTuning.minWidthPx
+            // 下单窗格保留止盈止损输入区，普通窗格允许拖到只露出表头。
+            if (minimum !== undefined && minimum > splitterTuning.minHeightPx) return minimum
+            return headerHeights.get(id) ?? 32
+          }}
           onResize={onResize}
           renderPane={slot}
         />

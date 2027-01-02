@@ -8,6 +8,8 @@
 //   5. ellipsis-incomplete：声明 text-overflow: ellipsis 且未用 -webkit-line-clamp 的规则块必须补全 white-space。
 //   6. transition-all：禁止 transition: all（改写具体属性列表，避免触发布局抖动）。
 //   7. radius-token-fallback：禁止 var(--radius-*, Npx) 硬编码像素兜底（圆角 token 由 @katana-ui/tokens 保证，手写像素会与真实值漂移）。
+//   9. pill-radius：按钮、标签、芯片不做胶囊（border-radius: var(--radius-pill) / 999px）。
+//   8. transition-layout：禁止对布局几何属性（width/height/top/left/right/bottom/margin/padding）做 transition，优先改用 transform/opacity 走合成器。
 // 例外写在 scripts/design-lint-allowlist.json，每条带理由；没对上任何一处（过期了）也算失败。
 // 用法：node scripts/check-design-lint.mjs
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
@@ -23,6 +25,9 @@ const RAW_HEX = /#[0-9a-fA-F]{3,8}\b/
 const RAW_RGBA = /\brgba?\(\s*\d/
 const MASK_PROP = /^(?:-webkit-)?mask(?:-image)?$/
 const TRANSITION_ALL = /\ball\b/
+const TRANSITION_LAYOUT =
+  /(?<![A-Za-z0-9_-])(?:width|height|top|left|right|bottom|margin(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?|padding(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?)(?![A-Za-z0-9_-])/
+const PILL_RADIUS = /var\(\s*--radius-pill\b|(?<![\d.])(?:999|9999)px/
 const RADIUS_PX_FALLBACK = /var\(\s*--radius-[a-zA-Z0-9_-]+\s*,\s*[^)]*\d+(?:\.\d+)?px/
 
 /** 去掉注释，换行保留（行号不变）。 */
@@ -175,6 +180,22 @@ export function checkCss(css, definedTokens = null) {
         line,
         text,
         hint: '禁止 transition: all；请显式写出需要过渡的属性名',
+      })
+    } else if ((prop === 'transition' || prop === 'transition-property') && TRANSITION_LAYOUT.test(value)) {
+      problems.push({
+        rule: 'transition-layout',
+        line,
+        text,
+        hint: '避免对布局属性（width/height/top/left/right/bottom/margin/padding）做 transition；改用 transform / opacity 走 GPU 合成器',
+      })
+    }
+
+    if (/^border(?:-[a-z]+)*-radius$/.test(prop) && PILL_RADIUS.test(value)) {
+      problems.push({
+        rule: 'pill-radius',
+        line,
+        text,
+        hint: '按钮、标签、芯片不做胶囊：用 var(--radius-control)（小标签 var(--radius-sm)）；圆点写 50%；进度条端头、色条这类进 scripts/design-lint-allowlist.json',
       })
     }
 

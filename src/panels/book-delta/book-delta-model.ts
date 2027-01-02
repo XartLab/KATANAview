@@ -16,6 +16,9 @@ import { formatQuantity, type QuantityUnits } from '@katana-ui/react/quant/forma
 //   格里加了又撤的互相抵掉：盘口历史本来就是按格界采样的（OpenMarket 的热力图接口也是按分辨率采样）。
 // 价位一律用「第几档」（合并后的档位序号）算：档位 × 档宽 = 价格，免得浮点数对不齐。
 
+/** 工具条的「回到中间」够不着主体的状态，经这张表找到它（跟市场深度一样）。 */
+export const bookDeltaViews = new Map<string, { center(): void }>()
+
 export type DeltaPeriod = '5m' | '1h' | '4h' | '12h' | '1d'
 
 /** 照 OpenMarket Delta 设置，2026-12-22 核对，含 5 分钟。 */

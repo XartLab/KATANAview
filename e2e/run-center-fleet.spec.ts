@@ -201,11 +201,11 @@ test('run-center-fleet：1600×900 整屏，要处理的事紧跟引擎状态行
   await page.locator('.kc-run').evaluate((element) => (element.scrollTop = 0))
 
   const [head, attention, rulerBox] = await Promise.all([
-    box(page, '.kc-run-head'),
+    box(page, '.kc-run-head:has(.k-seg)'),
     box(page, '.kc-attention'),
     box(page, '.kc-ruler'),
   ])
-  // 状态行 → 要处理 → 回撤线一行，从上到下，要处理紧贴状态行。
+  // 状态行、分页那一行 → 要处理 → 回撤线一行，从上到下，要处理紧贴在分页下面。
   expect(attention.top - head.bottom).toBeLessThan(2)
   expect(rulerBox.top).toBeGreaterThan(attention.bottom)
   // 回撤线默认一行，不是每个策略一条。
