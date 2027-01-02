@@ -95,6 +95,10 @@ msgid "删除脚本"
 msgstr "删除脚本"
 
 #: src/panels/editor/EditorBody.tsx
+msgid "剪切"
+msgstr "剪切"
+
+#: src/panels/editor/EditorBody.tsx
 msgid "加到图表"
 msgstr "加到图表"
 
@@ -133,6 +137,10 @@ msgstr "图表的数据源没有连接"
 #: src/panels/editor/CodeEditor.tsx
 msgid "在第几行"
 msgstr "在第几行"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "复制"
+msgstr "复制"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "复制一份"
@@ -306,6 +314,14 @@ msgstr "没有问题"
 msgid "注释或取消注释"
 msgstr "注释或取消注释"
 
+#: src/panels/editor/EditorBody.tsx
+msgid "浏览器不让用剪贴板，请按 Ctrl+C"
+msgstr "浏览器不让用剪贴板，请按 Ctrl+C"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "浏览器不让用剪贴板，请按 Ctrl+V"
+msgstr "浏览器不让用剪贴板，请按 Ctrl+V"
+
 #: src/panels/editor/ScriptPicker.tsx
 msgid "清空搜索"
 msgstr "清空搜索"
@@ -347,7 +363,7 @@ msgstr "第 {0} 行 · {1}% · {2} 次"
 msgid "第 {0} 行，第 {1} 列"
 msgstr "第 {0} 行，第 {1} 列"
 
-#. placeholder {0}: lineColumn(text, item.from).line
+#. placeholder {0}: lineColumn(asShown(text), item.from).line
 #. placeholder {1}: item.message
 #: src/panels/editor/EditorBody.tsx
 msgid "第 {0} 行：{1}"
@@ -361,6 +377,10 @@ msgstr "第 {line} 行执行前 · {0} 这根"
 #: src/panels/editor/ScriptPicker.tsx
 msgid "策略"
 msgstr "策略"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "粘贴"
+msgstr "粘贴"
 
 #: src/panels/editor/EditorBody.tsx
 #: src/panels/editor/spec.tsx

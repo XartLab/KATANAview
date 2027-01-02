@@ -95,6 +95,10 @@ msgid "删除脚本"
 msgstr ""
 
 #: src/panels/editor/EditorBody.tsx
+msgid "剪切"
+msgstr ""
+
+#: src/panels/editor/EditorBody.tsx
 msgid "加到图表"
 msgstr ""
 
@@ -133,6 +137,10 @@ msgstr ""
 #: src/panels/editor/CodeEditor.tsx
 msgid "在第几行"
 msgstr ""
+
+#: src/panels/editor/EditorBody.tsx
+msgid "复制"
+msgstr "Copy"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "复制一份"
@@ -306,6 +314,14 @@ msgstr ""
 msgid "注释或取消注释"
 msgstr ""
 
+#: src/panels/editor/EditorBody.tsx
+msgid "浏览器不让用剪贴板，请按 Ctrl+C"
+msgstr ""
+
+#: src/panels/editor/EditorBody.tsx
+msgid "浏览器不让用剪贴板，请按 Ctrl+V"
+msgstr ""
+
 #: src/panels/editor/ScriptPicker.tsx
 msgid "清空搜索"
 msgstr "Clear search"
@@ -347,7 +363,7 @@ msgstr ""
 msgid "第 {0} 行，第 {1} 列"
 msgstr ""
 
-#. placeholder {0}: lineColumn(text, item.from).line
+#. placeholder {0}: lineColumn(asShown(text), item.from).line
 #. placeholder {1}: item.message
 #: src/panels/editor/EditorBody.tsx
 msgid "第 {0} 行：{1}"
@@ -361,6 +377,10 @@ msgstr ""
 #: src/panels/editor/ScriptPicker.tsx
 msgid "策略"
 msgstr "Strategy"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "粘贴"
+msgstr "Paste"
 
 #: src/panels/editor/EditorBody.tsx
 #: src/panels/editor/spec.tsx

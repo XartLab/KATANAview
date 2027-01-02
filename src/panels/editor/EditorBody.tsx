@@ -38,6 +38,9 @@ import '../../styles/editor.css'
 const draftDirty = (value: string, saved: string | null, savedHash: string) =>
   saved !== null ? value !== saved : scriptFingerprint(value) !== savedHash
 
+/** 编辑器里的换行只有 \n；带 \r\n 的旧脚本先换成一样的，位置才对得上。 */
+const asShown = (script: string) => script.replace(/\r\n?/g, '\n')
+
 function readDraft(key: string) {
   try {
     return decodeDraft(localStorage.getItem(key) ?? sessionStorage.getItem(key))
@@ -262,7 +265,7 @@ function Document({
     let live = true
     const timer = setTimeout(
       () =>
-        void checkPine(text).then((result) => {
+        void checkPine(asShown(text)).then((result) => {
           if (live) setCheck({ source: text, result })
         }),
       400,
@@ -274,15 +277,16 @@ function Document({
   }, [file.language, text])
   const fresh = check?.source === text ? check.result : null
   const problems = useMemo(() => {
+    const shown = asShown(text)
     const diagnostics = fresh?.ok ? fresh.warnings : fresh?.diagnostics
     return (diagnostics ?? []).map((d) => {
-      const [from, to] = diagnosticRange(text, d)
+      const [from, to] = diagnosticRange(shown, d)
       return {
         from,
         to,
         message: explainPineDiagnostic(d),
         severity: d.severity === 'error' ? ('error' as const) : ('warning' as const),
-        fix: nameFix(d.code, text, from, to),
+        fix: nameFix(d.code, shown, from, to),
       }
     })
   }, [fresh, text])
@@ -334,7 +338,7 @@ function Document({
   async function symbol(rename: boolean) {
     const offset = view.current?.state.selection.main.from
     if (offset === undefined || !file.language) return
-    const outcome = await pineSymbol({ source: text, offset })
+    const outcome = await pineSymbol({ source: asShown(text), offset })
     if (latest.current !== text) return
     if (!outcome.ok || !outcome.symbol.found) return setNote(t`光标不在一个名字上`)
     const { name, definition } = outcome.symbol
@@ -348,7 +352,7 @@ function Document({
       const result = await host.scriptLibraryAction({ type: 'rename', id: file.id, name: renaming.name })
       if (!result.ok) return setNote(result.message)
     } else {
-      const result = await pineSymbol({ source: text, offset: renaming.symbol, newName: renaming.name })
+      const result = await pineSymbol({ source: asShown(text), offset: renaming.symbol, newName: renaming.name })
       if (!result.ok || !result.symbol.found || !result.symbol.rename || text !== latest.current)
         return setNote(t`改不了名`)
       const change = result.symbol.rename
@@ -380,7 +384,7 @@ function Document({
     if (!(await save()) || latest.current !== text) return
     let name = file.name
     if (file.language) {
-      const result = fresh ?? (await checkPine(text))
+      const result = fresh ?? (await checkPine(asShown(text)))
       if (!view.current || latest.current !== text) return
       setCheck({ source: text, result })
       if (!result.ok) {
@@ -394,8 +398,30 @@ function Document({
     const result = applyFile(host, ctx.workspaceId, chart.id, { ...current, name })
     setNote(result.message ?? '')
   }
-  const hasSameProblem = problems.some((item) => t`第 ${lineColumn(text, item.from).line} 行：${item.message}` === note)
+  const hasSameProblem = problems.some(
+    (item) => t`第 ${lineColumn(asShown(text), item.from).line} 行：${item.message}` === note,
+  )
   const showNote = Boolean(note && note !== error && !hasSameProblem)
+  const copySelection = async (remove: boolean) => {
+    const editor = view.current
+    if (!editor) return
+    const { from, to } = editor.state.selection.main
+    try {
+      await navigator.clipboard.writeText(editor.state.sliceDoc(from, to))
+    } catch {
+      return setNote(t`浏览器不让用剪贴板，请按 Ctrl+C`)
+    }
+    if (remove && latest.current === text) editor.dispatch({ changes: { from, to }, userEvent: 'delete.cut' })
+  }
+  const paste = async () => {
+    try {
+      const clip = await navigator.clipboard.readText()
+      const editor = view.current
+      if (editor) editor.dispatch({ ...editor.state.replaceSelection(clip), userEvent: 'input.paste' })
+    } catch {
+      setNote(t`浏览器不让用剪贴板，请按 Ctrl+V`)
+    }
+  }
   const onChart = Boolean(chart && scriptLayer(chart, file))
   const runLabel = onChart ? t`更新图表` : t`加到图表`
   const saveNow = async () => {
@@ -435,6 +461,9 @@ function Document({
           },
         ]
       : []),
+    { id: 'cut', label: t`剪切`, group: t`代码`, run: () => void copySelection(true), keys: 'Ctrl+X', menu: 0 },
+    { id: 'copy-text', label: t`复制`, group: t`代码`, run: () => void copySelection(false), keys: 'Ctrl+C', menu: 0 },
+    { id: 'paste', label: t`粘贴`, group: t`代码`, run: () => void paste(), keys: 'Ctrl+V', menu: 0 },
     { id: 'comment', label: t`注释或取消注释`, group: t`代码`, run: inEditor(toggleComment), keys: 'Ctrl+/', menu: 2 },
     { id: 'find', label: t`查找和替换`, group: t`代码`, run: inEditor(openSearchPanel), keys: 'Ctrl+F', menu: 2 },
     { id: 'line', label: t`跳到第几行`, group: t`代码`, run: inEditor(gotoLine), keys: 'Alt+G' },
@@ -551,7 +580,7 @@ function Document({
           {problems.map((item, i) => (
             <div key={i} className="kc-editor-problem" data-severity={item.severity}>
               <button type="button" onClick={() => select(item.from, item.to)}>
-                {t`第 ${lineColumn(text, item.from).line} 行：${item.message}`}
+                {t`第 ${lineColumn(asShown(text), item.from).line} 行：${item.message}`}
               </button>
               {item.fix && <Button size="sm" onClick={() => repair(item)}>{t`改成 ${item.fix}`}</Button>}
             </div>
