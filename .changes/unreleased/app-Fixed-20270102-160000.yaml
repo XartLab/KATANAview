@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "OKX candles are saved to the local data warehouse again."
+time: 2027-01-02T16:00:00Z
