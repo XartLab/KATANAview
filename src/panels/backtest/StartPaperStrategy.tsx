@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { parseSymbolRef } from '@katanaview/market/catalog'
+import { frameLabel } from '@katanaview/market/frames'
+import type { PineInput } from '@katanaview/pine-wasm'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import type { Account, InstrumentSpec } from '@katanaview/ledger'
 import { useMemo, useState } from 'react'
+import { translateText } from '../../i18n/translate-message'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Select } from '../../ui/Select'
@@ -24,15 +28,18 @@ import {
   type Span,
 } from '../kit/prospect/prospect-model'
 import type { PanelContext } from '../kit/types'
+import { launchContextKey, launchParamItems } from './paper-launch-model'
 import './paper-strategy.css'
 
 export function StartPaperStrategy({
   strategy,
+  schema,
   result,
   span,
   openDialog,
 }: {
   strategy: NonNullable<StrategyRun['paperStrategy']>
+  schema?: readonly Pick<PineInput, 'id' | 'title'>[]
   result: BacktestResult
   span: Span
   openDialog: PanelContext['openDialog']
@@ -48,18 +55,28 @@ export function StartPaperStrategy({
   const spec = (ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]).find((i) => i.ref === strategy.instrument)
   const qtyText = spec?.kind === 'stock' ? t`股` : qtyUnit(spec)
   const quote = spec?.quote
+  const symbolText = parseSymbolRef(strategy.instrument).code
+  const frameText = translateText(frameLabel(strategy.interval))
+  const summary = `${strategy.name} · ${symbolText} · ${frameText}`
+  const paramItems = useMemo(() => launchParamItems(strategy.inputs, schema), [strategy.inputs, schema])
+  const contextKey = useMemo(() => launchContextKey(strategy), [strategy])
   const [open, setOpen] = useState(false)
   const [selected, select] = useState<string | null>(null)
   const past = useMemo(() => pastOf(result.trades, span), [result, span])
   const futures = useMemo(() => (open ? futuresOf(past) : null), [open, past])
-  const [ownQty, setQty] = useState<number | null>(null)
-  const [ownLoss, setLoss] = useState<number | null>(null)
-  const qty = ownQty ?? startQuantity(result.trades, Number(spec?.qtyStep ?? 0)) ?? 0
-  const loss = ownLoss ?? startLimit(past, qty) ?? 0
+  const [ownQty, setOwnQty] = useState<{ key: string; value: number } | null>(null)
+  const [ownLoss, setOwnLoss] = useState<{ key: string; value: number } | null>(null)
+  const qty =
+    (ownQty?.key === contextKey ? ownQty.value : null) ?? startQuantity(result.trades, Number(spec?.qtyStep ?? 0)) ?? 0
+  const loss = (ownLoss?.key === contextKey ? ownLoss.value : null) ?? startLimit(past, qty) ?? 0
+  const setQty = (value: number) => setOwnQty({ key: contextKey, value })
+  const setLoss = (value: number) => setOwnLoss({ key: contextKey, value })
   const outlook = useMemo(() => futures && outlookOf(futures, qty, loss || Infinity), [futures, qty, loss])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const account = accounts.find((a) => a.id === selected) ?? accounts[0]
+  const formatParamValue = (value: number | string | boolean) =>
+    typeof value === 'boolean' ? (value ? t`开启` : t`关闭`) : String(value)
   const start = async () => {
     if (!account || busy) return
     if (!(qty > 0 && loss > 0)) return setError(t`数量和单日亏损上限都要大于 0`)
@@ -97,7 +114,8 @@ export function StartPaperStrategy({
           open
           onOpenChange={setOpen}
           title={t`放到模拟户跑`}
-          description={`${strategy.name} · ${strategy.instrument} · ${strategy.interval}`}
+          meta={summary}
+          description={summary}
           width={880}
           footer={
             <>
@@ -113,6 +131,19 @@ export function StartPaperStrategy({
               void start()
             }}
           >
+            {paramItems.length > 0 && (
+              <div className="kc-launch-params" data-launch-params aria-label={t`当前启动参数`}>
+                <span className="kc-launch-params-label">{t`生效参数`}</span>
+                <dl>
+                  {paramItems.map((item) => (
+                    <div key={item.id}>
+                      <dt>{item.label}</dt>
+                      <dd>{formatParamValue(item.value)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
             {outlook ? (
               <div className="kc-launch-odds" aria-live="polite">
                 <p data-odds="stopped">
