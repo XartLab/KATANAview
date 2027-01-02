@@ -424,6 +424,10 @@ msgstr "一字平盘"
 msgid "一字高开"
 msgstr "一字高开"
 
+#: src/panels/analysis/BoardTools.tsx
+msgid "三列"
+msgstr "三列"
+
 #: src/panels/analysis/RecapPeriodsStrip.tsx
 msgid "三大指数"
 msgstr "三大指数"
@@ -490,6 +494,10 @@ msgstr "不等于"
 #: src/panels/analysis/CheckForm.tsx
 msgid "不高于"
 msgstr "不高于"
+
+#: src/panels/analysis/BoardTools.tsx
+msgid "两列"
+msgstr "两列"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "中证 1000"
@@ -913,6 +921,10 @@ msgstr "响应头只许自己域名嵌（frame-ancestors），格子里只有错
 msgid "四个时段"
 msgstr "四个时段"
 
+#: src/panels/analysis/BoardTools.tsx
+msgid "四列"
+msgstr "四列"
+
 #: src/panels/analysis/RecapPeriodsStrip.tsx
 msgid "四段解读：分时只给最近一个交易日（{day}），{date} 的取不到。"
 msgstr "四段解读：分时只给最近一个交易日（{day}），{date} 的取不到。"
@@ -1007,9 +1019,8 @@ msgid "存着的布局不是看板认得的写法，请在工具条的「工具�
 msgstr "存着的布局不是看板认得的写法，请在工具条的「工具」里换成一份内置工具，或重新从模板新建"
 
 #: src/panels/analysis/BoardTools.tsx
-msgctxt "tooltip"
-msgid "完成看板布局"
-msgstr "完成看板布局"
+msgid "完成编辑"
+msgstr "完成编辑"
 
 #: src/panels/analysis/TileInfo.tsx
 msgid "官方接口"
@@ -1177,6 +1188,10 @@ msgstr "当天没有涨停；前一个交易日的没取到"
 #: src/panels/analysis/CheckRow.tsx
 msgid "待核"
 msgstr "待核"
+
+#: src/panels/analysis/BoardTools.tsx
+msgid "恢复模板布局"
+msgstr "恢复模板布局"
 
 #: src/panels/analysis/StockRail.tsx
 msgid "成交"
@@ -1887,6 +1902,7 @@ msgstr "看哪个指数"
 msgid "看板"
 msgstr "看板"
 
+#: src/panels/analysis/BoardTools.tsx
 #: src/panels/analysis/spec.tsx
 msgid "看板布局"
 msgstr "看板布局"
@@ -1989,13 +2005,8 @@ msgid "给「{name}」这一格加页签"
 msgstr "给「{name}」这一格加页签"
 
 #: src/panels/analysis/BoardTools.tsx
-msgid "编辑看板布局"
-msgstr "编辑看板布局"
-
-#: src/panels/analysis/BoardTools.tsx
-msgctxt "tooltip"
-msgid "编辑看板布局：换位置、加页签、移除格子"
-msgstr "编辑看板布局：换位置、加页签、移除格子"
+msgid "编辑格子"
+msgstr "编辑格子"
 
 #: src/panels/analysis/WebPageBar.tsx
 msgid "缩小"
