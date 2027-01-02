@@ -2490,6 +2490,36 @@ fn the_risk_and_oca_arguments_the_chart_cannot_honour_are_warned_about() {
     );
 }
 
+#[test]
+fn v6_exit_evaluates_both_absolute_and_relative_levels_picking_first_to_trigger() {
+    // Entry fills at 100 on bar 1; bar 2 has range [103.5, 105.5], crossing 105 intrabar.
+    // profit = 5 / syminfo.mintick => 105, which is tighter than limit = 120.
+    let long_tp = run_priced_strategy(
+        "strategy(\"S\", default_qty_type = strategy.fixed, default_qty_value = 1)",
+        "if bar_index == 0\n\
+         \x20   strategy.entry(\"L\", strategy.long)\n\
+         \x20   strategy.exit(\"X\", \"L\", limit = 120, profit = 5 / syminfo.mintick, stop = 80, loss = 5 / syminfo.mintick)\n\
+         exit_p = strategy.closedtrades.exit_price(0)\n\
+         closed = strategy.closedtrades",
+        &[100.0, 100.0, 104.5, 104.5],
+    );
+    assert_eq!(value(&long_tp, "closed"), RuntimeValue::Int(1));
+    assert_eq!(value(&long_tp, "exit_p"), RuntimeValue::Float(105.0));
+
+    // Short entry fills at 100; loss = 5 / syminfo.mintick => 105 (tighter than stop = 120).
+    let short_sl = run_priced_strategy(
+        "strategy(\"S\", default_qty_type = strategy.fixed, default_qty_value = 1)",
+        "if bar_index == 0\n\
+         \x20   strategy.entry(\"S\", strategy.short)\n\
+         \x20   strategy.exit(\"X\", \"S\", limit = 80, profit = 10 / syminfo.mintick, stop = 120, loss = 5 / syminfo.mintick)\n\
+         exit_p = strategy.closedtrades.exit_price(0)\n\
+         closed = strategy.closedtrades",
+        &[100.0, 100.0, 104.5, 104.5],
+    );
+    assert_eq!(value(&short_sl, "closed"), RuntimeValue::Int(1));
+    assert_eq!(value(&short_sl, "exit_p"), RuntimeValue::Float(105.0));
+}
+
 fn input_schema(body: &str) -> crate::pine::compiler::program::InputSchema {
     let source = format!("//@version=6\nindicator(\"T\")\n{body}");
     let program = compiler::compile(&source, Limits::default(), &NoLibraries);

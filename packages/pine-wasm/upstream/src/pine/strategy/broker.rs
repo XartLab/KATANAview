@@ -1415,16 +1415,29 @@ fn entry_trigger(order: &Order, from: f64, to: f64, prior: Option<f64>, tick: Pr
 
 fn exit_levels(order: &Order, trade: &OpenTrade, tick: PriceTick) -> (Option<f64>, Option<f64>) {
     let direction = if trade.is_long { 1.0 } else { -1.0 };
-    let limit = order.limit.or_else(|| {
-        order
-            .profit_ticks
-            .map(|ticks| trade.entry_price + direction * ticks * tick.size)
-    });
-    let stop = order.stop.or_else(|| {
-        order
-            .loss_ticks
-            .map(|ticks| trade.entry_price - direction * ticks * tick.size)
-    });
+    let rel_limit = order
+        .profit_ticks
+        .map(|ticks| trade.entry_price + direction * ticks * tick.size);
+    let rel_stop = order
+        .loss_ticks
+        .map(|ticks| trade.entry_price - direction * ticks * tick.size);
+    // Pine v6 evaluates both absolute and relative levels and keeps whichever triggers first.
+    let limit = match (order.limit, rel_limit) {
+        (Some(abs), Some(rel)) => Some(if trade.is_long {
+            abs.min(rel)
+        } else {
+            abs.max(rel)
+        }),
+        (abs, rel) => abs.or(rel),
+    };
+    let stop = match (order.stop, rel_stop) {
+        (Some(abs), Some(rel)) => Some(if trade.is_long {
+            abs.max(rel)
+        } else {
+            abs.min(rel)
+        }),
+        (abs, rel) => abs.or(rel),
+    };
     let snap = |price| tick.snap(price);
     (stop.map(snap), limit.map(snap))
 }
@@ -1825,6 +1838,62 @@ mod tests {
         let held: f64 = broker.open_trades.iter().map(|t| t.quantity).sum();
         assert_eq!(held, 8.0, "5 and then the 3 B had left");
         assert!(broker.orders.is_empty());
+    }
+
+    #[test]
+    fn exit_with_both_absolute_and_relative_levels_uses_whichever_triggers_first() {
+        // Long: tighter profit_ticks (105) beats wider limit (115); tighter loss_ticks (95) beats wider stop (85).
+        let mut long_tp = Broker::new(settings());
+        long_tp.place(order(OrderKind::Entry, "L", true, Some(1.0)));
+        step(&mut long_tp, bar(100.0, 100.0, 100.0, 100.0), 0);
+        let mut ex = order(OrderKind::Exit, "X", false, None);
+        ex.from_entry = Some("L".to_owned());
+        ex.limit = Some(115.0);
+        ex.profit_ticks = Some(500.0); // 100 + 500 * 0.01 = 105
+        ex.stop = Some(85.0);
+        ex.loss_ticks = Some(500.0); // 100 - 500 * 0.01 = 95
+        long_tp.place(ex);
+        step(&mut long_tp, bar(100.0, 108.0, 99.0, 106.0), 1);
+        assert_eq!(long_tp.closed_trades.len(), 1);
+        assert_eq!(long_tp.closed_trades[0].exit_price, 105.0);
+
+        // Long stop: tighter loss_ticks (95) triggers before wider stop (85).
+        let mut long_sl = Broker::new(settings());
+        long_sl.place(order(OrderKind::Entry, "L", true, Some(1.0)));
+        step(&mut long_sl, bar(100.0, 100.0, 100.0, 100.0), 0);
+        let mut ex_sl = order(OrderKind::Exit, "X", false, None);
+        ex_sl.from_entry = Some("L".to_owned());
+        ex_sl.limit = Some(115.0);
+        ex_sl.profit_ticks = Some(2000.0); // 120 (wider than limit 115)
+        ex_sl.stop = Some(85.0);
+        ex_sl.loss_ticks = Some(500.0); // 95 (tighter than stop 85)
+        long_sl.place(ex_sl);
+        step(&mut long_sl, bar(100.0, 101.0, 93.0, 94.0), 1);
+        assert_eq!(long_sl.closed_trades.len(), 1);
+        assert_eq!(long_sl.closed_trades[0].exit_price, 95.0);
+
+        // Short: tighter profit_ticks (95) beats wider limit (85); tighter absolute stop (103) beats wider loss_ticks (105).
+        let mut short_tp = Broker::new(settings());
+        short_tp.place(order(OrderKind::Entry, "S", false, Some(1.0)));
+        step(&mut short_tp, bar(100.0, 100.0, 100.0, 100.0), 0);
+        let mut ex_s = order(OrderKind::Exit, "X", true, None);
+        ex_s.from_entry = Some("S".to_owned());
+        ex_s.limit = Some(85.0);
+        ex_s.profit_ticks = Some(500.0); // 100 - 5 = 95 (tighter than 85)
+        ex_s.stop = Some(103.0);
+        ex_s.loss_ticks = Some(500.0); // 100 + 5 = 105 (wider than 103)
+        short_tp.place(ex_s.clone());
+        step(&mut short_tp, bar(100.0, 101.0, 94.0, 95.0), 1);
+        assert_eq!(short_tp.closed_trades.len(), 1);
+        assert_eq!(short_tp.closed_trades[0].exit_price, 95.0);
+
+        let mut short_sl = Broker::new(settings());
+        short_sl.place(order(OrderKind::Entry, "S", false, Some(1.0)));
+        step(&mut short_sl, bar(100.0, 100.0, 100.0, 100.0), 0);
+        short_sl.place(ex_s);
+        step(&mut short_sl, bar(100.0, 104.0, 99.0, 104.0), 1);
+        assert_eq!(short_sl.closed_trades.len(), 1);
+        assert_eq!(short_sl.closed_trades[0].exit_price, 103.0);
     }
 
     #[test]
