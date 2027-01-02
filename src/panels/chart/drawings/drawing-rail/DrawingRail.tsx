@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import { ChevronLeft, Eye, Link, Lock, Magnet as MagnetIcon, PenLine, Star, Trash2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Eye, Link, Lock, Magnet as MagnetIcon, PenLine, Star, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { IconButton } from '../../../../ui/IconButton'
 import { Tooltip } from '../../../../ui/Tooltip'
 import type { MenuEntry } from '../../../kit/types'
 import { CURSOR_GROUP, type DrawingGroup } from '../drawings'
@@ -17,7 +18,13 @@ const DRAWING_SYNC_LABELS = { off: msg`不同步`, layout: msg`布局内同步`,
 export function DrawingRail({ groups, state, actions, armed, onArm, cursorExtras, hideMenu }: DrawingRailProps) {
   const { t } = useLingui()
   const [lastUsed, setLastUsed] = useState<Record<string, string>>({})
-  if (state.collapsed) return null
+  // 收起后在原来收起键的位置留一个键，从哪收的就从哪打开。
+  if (state.collapsed)
+    return (
+      <IconButton label={t`展开绘图栏`} className="kc-rail-reopen" onClick={() => actions.setCollapsed(false)}>
+        <ChevronRight />
+      </IconButton>
+    )
   const hasFavorites = groups.some((g) => g.tools.some((tool) => state.favorites.includes(tool.id)))
   const setFavorites = (items: string[]) => {
     actions.setFavorites(items)

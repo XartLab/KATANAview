@@ -1194,12 +1194,45 @@
   background: var(--alpha-white-6);
   flex: none;
 }
+/* 收起后贴在图左下角的小键 */
+.kc-chart:has(> .kc-rail-reopen) {
+  position: relative;
+}
+.kc-chart > .kc-rail-reopen {
+  position: absolute;
+  left: 0;
+  bottom: 40px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--alpha-white-6);
+  border-left: 0;
+  border-radius: 0 var(--radius-overlay) var(--radius-overlay) 0;
+  background: var(--bg-300);
+  color: var(--ink-200);
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+.kc-chart > .kc-rail-reopen:hover {
+  background: var(--bg-400);
+  color: var(--ink-100);
+}
+.kc-chart > .kc-rail-reopen svg.lucide {
+  width: 16px;
+  height: 16px;
+}
 .kc-rail-spacer {
   flex: 1;
   min-height: var(--space-2);
 }
 /* 边栏收起（#2554）：「边栏」设成都收起，或设成自动且图表那格小（ChartBody 写 data-small）时，不画绘图栏与底部区间条，只留图。 */
 .kc-chart[data-chrome='bare'] > .kc-drawing-rail,
+.kc-chart[data-chrome='bare'] > .kc-rail-reopen,
 .kc-chart[data-chrome='bare'] .kc-range-bar,
 .kc-chart[data-chrome='auto'][data-small] > .kc-drawing-rail,
 .kc-chart[data-chrome='auto'][data-small] .kc-range-bar {
