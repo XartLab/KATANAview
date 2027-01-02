@@ -403,6 +403,11 @@ pub fn strategy_value(name: &str, broker: &Broker, close: f64) -> Option<Runtime
         "strategy.netprofit" => Some(RuntimeValue::Float(broker.net_profit)),
         "strategy.openprofit" => Some(RuntimeValue::Float(broker.open_profit(close))),
         "strategy.initial_capital" => Some(RuntimeValue::Float(broker.settings.initial_capital)),
+        "strategy.margin_liquidation_price" => Some(
+            broker
+                .margin_liquidation_price()
+                .map_or(RuntimeValue::Na, RuntimeValue::Float),
+        ),
         "strategy.closedtrades" => Some(RuntimeValue::Int(broker.closed_trades.len() as i64)),
         "strategy.opentrades" => Some(RuntimeValue::Int(broker.open_trades.len() as i64)),
         "strategy.wintrades" => Some(RuntimeValue::Int(
