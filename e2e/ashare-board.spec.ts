@@ -1039,12 +1039,9 @@ test('盘前点板块里的个股同步切换题材和个股高亮', async ({ pa
   await expect(page.locator('.kc-stock-rail')).toContainText('模拟创业板')
   await expect.poll(() => a.boundingBox()).toEqual(initial)
   const popup = page.locator('.kc-stock-popover')
-  const glass = popup.locator('[data-slot="liquid-glass"]')
-  await expect(popup).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-  await expect(popup).toHaveCSS('backdrop-filter', /blur\(/)
-  const tint = await glass.locator('.k-lglass-tint').evaluate((el) => Number(getComputedStyle(el).opacity))
-  expect(tint).toBeGreaterThan(0)
-  expect(tint).toBeLessThan(1)
+  await expect(popup).toHaveAttribute('data-material', 'solid')
+  await expect(popup).toHaveCSS('background-color', /^rgb\(/)
+  await expect(popup).toHaveCSS('backdrop-filter', 'none')
   const checkExit = async (dismiss: () => Promise<unknown>) => {
     await expect(popup).toBeVisible()
     const trace = await popup.evaluateHandle((el) => {

@@ -205,18 +205,8 @@
 .kc-board:focus {
   outline: none;
 }
-/* 弹层动画形成独立的背景采样边界，模糊放在外层，着色和高光由 LiquidGlass 绘制。 */
-:root [data-slot='popover-content'].kc-stock-popover[data-variant='bare'] {
+.kc-stock-popover {
   width: min(340px, 90vw);
-  background: transparent;
-  backdrop-filter: var(--glass-blur);
-  border-radius: var(--radius-overlay);
-  box-shadow: none;
-}
-.kc-stock-popover > .k-lglass {
-  backdrop-filter: none;
-  border-radius: var(--radius-overlay);
-  box-shadow: var(--glass-shadow);
 }
 .kc-stock-rail {
   display: flex;
