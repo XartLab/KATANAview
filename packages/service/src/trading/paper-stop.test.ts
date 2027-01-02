@@ -272,6 +272,8 @@ it('#3954 COMMIT 失败当场推送同户全部实例停机，重启从已提交
   expect(pushed.map((r) => [r.state, textOf(r.lastAction)])).toEqual(
     Array(2).fill(['stopped', '撮合已停，需重启本机服务']),
   )
+  // 存不下来就别说停好了，重启以后它会接着跑。
+  expect(await env.send('strategy.paper.stop', { instance: pushed[0]!.id })).toMatchObject({ ok: false })
   expect(env.net()).toBeCloseTo(0.1)
   write.mockRestore()
   vi.spyOn(store, 'close').mockImplementationOnce(() => {})

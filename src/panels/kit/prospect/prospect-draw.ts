@@ -243,14 +243,15 @@ function paths(
       if (stop < days - 0.01 !== halted) continue
       const until = Math.min(grown, stop)
       ctx.moveTo(x(0), y(0))
+      const net = (day: number) => futures.totals[path * days + day]! * live.quantity
       let value = 0
       for (let day = 0; day < Math.floor(until); day += 1) {
-        value = futures.totals[path * days + day]! * live.quantity
+        value = net(day)
         ctx.lineTo(x(day + 1), y(value))
       }
       if (halted && grown >= stop) {
-        // 最后一天直直掉到上限就断。
-        const drop = value - live.limit
+        // 最后一天直直掉下去就断：至少到上限，仓位没平、当天亏得更多的掉到更深。
+        const drop = Math.min(value - live.limit, net(Math.min(days - 1, Math.round(stop))))
         ctx.lineTo(x(until + 0.5), y(drop))
         ends.push([x(until + 0.5), y(drop)])
       }

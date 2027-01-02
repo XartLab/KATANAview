@@ -7,7 +7,7 @@ import { follow, startTrack } from './paper-track.ts'
 import type { PaperInstance, PaperStrategy, TradingResult } from '@katanaview/market/wire/trading'
 import { parseJsonUnknown } from '../safe-json.ts'
 import { endOf, paperBars, type PaperBars } from './paper-bars.ts'
-import { paperInstance } from './paper-instance.ts'
+import { followStopped, matchingDown, paperInstance } from './paper-instance.ts'
 import { paperPnl } from './paper-pnl.ts'
 import {
   cancel,
@@ -437,10 +437,11 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
           code: 'invalid',
           message: /*i18n*/ { id: 'service.paper.missing', message: '找不到这条策略实例' },
         }
+      if (matchingStopped) return { ok: false, code: 'venue', message: matchingDown }
       if (run.state === 'running') halt(run, /*i18n*/ { id: 'service.paper.stopped', message: '已手动停止' }, true)
       return { ok: true, id }
     },
-    list: () => runs.map((run) => paperInstance(run, facts(run), sessions.get(run.id)?.stream.down(), gateway, now())),
+    list: () => runs.map((run) => paperInstance(run, facts(run), sessions.get(run.id)?.stream.down(), gateway)),
     lock(estop) {
       for (const run of runs) if (run.state === 'running') halt(run, locked, true, estop)
     },
@@ -449,7 +450,7 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
       for (const run of runs) {
         if (run.state !== 'running') continue
         run.state = 'stopped'
-        run.lastAction = /*i18n*/ { id: 'service.paper.matchingStopped', message: '撮合已停，需重启本机服务' }
+        run.lastAction = matchingDown
         detach(run.id)
       }
       // 网关在事务回滚后统一通知 trading.watch。
@@ -479,6 +480,7 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
     tick() {
       for (const run of runs) {
         const snapshot = check(run)
+        if (!snapshot && quotes.has(run.input.instrument) && followStopped(run, facts(run), now())) save()
         if (!snapshot) continue
         const session = sessions.get(run.id)
         if (session) {

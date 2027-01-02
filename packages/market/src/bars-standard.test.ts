@@ -24,6 +24,10 @@ describe('K 线与标准 ohlcv 记录的转换', () => {
     expect(record.open).toBe(1_500_500_000_000n)
   })
 
+  it('带定稿标记的照样装得下，标记不进记录', () => {
+    expect(ohlcvToBar(barToOhlcv('ohlcv-1d', ID, { ...bar, confirmed: true }))).toEqual(bar)
+  })
+
   it('按 1e-9 取整（四舍六入五成双，对最短的十进制写法）：浮点噪声取整并报是哪个字段，没有损失的字段不报', () => {
     const rounded: string[] = []
     const record = barToOhlcv(

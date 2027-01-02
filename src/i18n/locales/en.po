@@ -19397,7 +19397,7 @@ msgid "hotkey.workspace.undoLayout.name"
 msgstr "Undo layout"
 
 #. js-lingui-explicit-id
-#: packages/service/src/trading/paper-strategies.ts
+#: packages/service/src/trading/paper-instance.ts
 msgid "service.paper.matchingStopped"
 msgstr ""
 

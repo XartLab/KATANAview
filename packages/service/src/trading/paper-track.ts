@@ -28,8 +28,3 @@ export function follow(track: Track, time: number, total: number): boolean {
   }
   return true
 }
-
-/** 停机以后：仓位还在就接着记；平掉那一下记最后一次，之后不再往右走。 */
-export function followHeld(track: Track, time: number, total: number, open: boolean) {
-  if (open || track.points.at(-1)?.total !== total) follow(track, time, total)
-}
