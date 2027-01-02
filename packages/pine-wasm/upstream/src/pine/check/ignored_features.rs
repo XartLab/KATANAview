@@ -19,10 +19,7 @@ fn ignored_arguments() -> HashMap<&'static str, HashMap<&'static str, &'static s
         "use_bar_magnifier",
         "Orders fill on the chart's own bars; intrabar data does not refine the fills.",
     );
-    strategy.insert(
-        "backtest_fill_limits_assumption",
-        "A limit order fills as soon as price reaches it, with no extra ticks required.",
-    );
+
     strategy.insert(
         "risk_free_rate",
         "The report's risk-adjusted ratios do not use a risk-free rate.",

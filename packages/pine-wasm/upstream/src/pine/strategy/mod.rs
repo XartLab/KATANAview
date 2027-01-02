@@ -38,6 +38,8 @@ pub struct StrategySettings {
     pub margin_short: f64,
     /// Whether the script wrote either of them.
     pub margin_declared: bool,
+    /// `backtest_fill_limits_assumption`: ticks price must exceed a limit price to fill it.
+    pub backtest_fill_limits_assumption: usize,
 }
 
 impl Default for StrategySettings {
@@ -56,6 +58,7 @@ impl Default for StrategySettings {
             margin_long: 100.0,
             margin_short: 100.0,
             margin_declared: false,
+            backtest_fill_limits_assumption: 0,
         }
     }
 }

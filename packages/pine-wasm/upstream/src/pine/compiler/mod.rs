@@ -369,7 +369,7 @@ fn apply_remaining(
 
 /// The `strategy()` arguments the engine reads. One that cannot be evaluated or is out of range is
 /// reported (PINE7010) and the default stays: never silently.
-const STRATEGY_SETTINGS: [&str; 12] = [
+const STRATEGY_SETTINGS: [&str; 13] = [
     "initial_capital",
     "default_qty_type",
     "default_qty_value",
@@ -382,6 +382,7 @@ const STRATEGY_SETTINGS: [&str; 12] = [
     "currency",
     "process_orders_on_close",
     "calc_on_every_tick",
+    "backtest_fill_limits_assumption",
 ];
 
 fn unused_setting(name: &str, why: &str, range: SourceRange) -> Diagnostic {
@@ -484,6 +485,11 @@ fn apply_strategy_setting(
             RuntimeValue::Bool(v) => settings.calc_on_every_tick = *v,
             _ => return Err("is not a bool"),
         },
+        "backtest_fill_limits_assumption" => {
+            settings.backtest_fill_limits_assumption = number().and_then(|n| {
+                (n >= 0.0 && n < 1e6).then_some(n as usize).ok_or(OUT_OF_RANGE)
+            })?;
+        }
         _ => {}
     }
     Ok(())
