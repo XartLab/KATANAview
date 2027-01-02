@@ -3641,12 +3641,12 @@ msgstr "Move up, move down, collapse and maximize in the top right of a sub-pane
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-bundled.ts
 msgid "study.pine-symbol-pane.title"
-msgstr "Symbol in a Pane (Pine)"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-bundled.ts
 msgid "study.pine-symbol-pane.summary"
-msgstr "Another market or your own series, below the chart with its own scale."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -3656,7 +3656,7 @@ msgstr "Plot z histogram in pane"
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-bundled.ts
 msgid "study.pine-symbol-pane.description"
-msgstr "Draws one symbol in a pane of its own: a market from any source or one of your own data series. A value appears on the bar it was known on and stands until the next one."
+msgstr ""
 
 #: src/panels/chart/spec.tsx
 msgid "加号按钮"
@@ -5763,7 +5763,7 @@ msgstr "Always show stats"
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-bundled.ts
 msgid "study.pine-rsi.description"
-msgstr "Wilder's momentum oscillator: the average gain over the average loss across the last N bars, scaled from 0 to 100. Above the upper level is conventionally overbought and below the lower level oversold."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-bundled.ts
@@ -10425,12 +10425,12 @@ msgstr "RSI · Relative Strength Index"
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-bundled.ts
 msgid "study.pine-rsi.title"
-msgstr "RSI (Pine)"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-bundled.ts
 msgid "study.pine-rsi.summary"
-msgstr "Relative Strength Index, 14 periods, 0 to 100."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
