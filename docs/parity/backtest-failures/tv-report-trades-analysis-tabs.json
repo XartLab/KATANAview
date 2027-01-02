@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "tv-report-trades-analysis-tabs",
+  "platform": "tradingview",
+  "section": "G. 策略测试器与策略报告",
+  "feature": "交易分析子页（Distribution / Streaks / Time patterns）",
+  "doc_url": "https://www.tradingview.com/support/solutions/43000764138-tradingview-strategy-report-how-to-start/",
+  "kind": "report_feature",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "tester-model.ts 有分布分布桶，缺连胜/连亏 Streaks 图与按小时/星期/月份 Time patterns 胜率拆解",
+    "acc": "Streaks 与 Time patterns 未实现",
+    "ui": "src/panels/backtest/ 缺少 Streaks 与 Time patterns 交易分析子页",
+    "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-report-trades-analysis-tabs",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-report-trades-analysis-tabs",
+  "hand_calc": "",
+  "source": null,
+  "interval_ms": null,
+  "tick": null,
+  "bars": [],
+  "our_trades": [],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [],
+  "our_plots": {},
+  "checks": [],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "feature",
+    "expected": "支持该官方功能",
+    "actual": "tester-model.ts 有分布分布桶，缺连胜/连亏 Streaks 图与按小时/星期/月份 Time patterns 胜率拆解",
+    "summary": "功能缺失：tester-model.ts 有分布分布桶，缺连胜/连亏 Streaks 图与按小时/星期/月份 Time patterns 胜率拆解"
+  }
+}

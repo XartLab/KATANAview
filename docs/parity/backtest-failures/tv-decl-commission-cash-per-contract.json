@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "case_id": "tv-decl-commission-cash-per-contract",
+  "platform": "tradingview",
+  "section": "A. strategy() 声明参数",
+  "feature": "strategy(commission_type=strategy.commission.cash_per_contract, commission_value)",
+  "doc_url": "https://www.tradingview.com/support/solutions/43000628599-strategy-properties/",
+  "kind": "pine_case",
+  "failure_category": "界面没接",
+  "status": {
+    "run": "绿",
+    "acc": "绿",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "无报错、无忽略告警",
+    "acc": "全部 3 项手算断言通过",
+    "ui": "src/panels/backtest/TesterCosts.tsx 不支持每份固定手续费覆盖",
+    "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-commission-cash-per-contract",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-decl-commission-cash-per-contract",
+  "hand_calc": "",
+  "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, default_qty_type=strategy.fixed, default_qty_value=10, commission_type=strategy.commission.cash_per_contract, commission_value=0.5)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long)\nif bar_index == 2\n    strategy.close(\"L\")\n",
+  "interval_ms": 86400000,
+  "tick": 0.01,
+  "bars": [
+    {
+      "index": 0,
+      "t": 1704067200000,
+      "o": 100,
+      "h": 102,
+      "l": 99,
+      "c": 100,
+      "v": 1000
+    },
+    {
+      "index": 1,
+      "t": 1704153600000,
+      "o": 100,
+      "h": 106,
+      "l": 99,
+      "c": 105,
+      "v": 1000
+    },
+    {
+      "index": 2,
+      "t": 1704240000000,
+      "o": 105,
+      "h": 111,
+      "l": 104,
+      "c": 110,
+      "v": 1000
+    },
+    {
+      "index": 3,
+      "t": 1704326400000,
+      "o": 110,
+      "h": 112,
+      "l": 108,
+      "c": 111,
+      "v": 1000
+    }
+  ],
+  "our_trades": [
+    {
+      "index": 0,
+      "id": 1,
+      "direction": "long",
+      "entry_id": "L",
+      "exit_id": "Close entry(s) order L",
+      "entry_bar": 1,
+      "entry_time": 1704153600000,
+      "entry_price": 100,
+      "exit_bar": 3,
+      "exit_time": 1704326400000,
+      "exit_price": 110,
+      "quantity": 10,
+      "profit": 90,
+      "commission": 10,
+      "max_runup": 110,
+      "max_drawdown": 10
+    }
+  ],
+  "expected_trades": null,
+  "our_diagnostics": [],
+  "our_equity": [10000, 10045, 10095, 10090],
+  "our_plots": {},
+  "checks": [
+    {
+      "kind": "closed_count",
+      "label": "closed_count(closed_count)",
+      "expected": 1,
+      "actual": "1",
+      "ok": true,
+      "detail": "closed=1 (expected 1)"
+    },
+    {
+      "kind": "trade_field",
+      "label": "trade_field(commission)",
+      "expected": 10,
+      "actual": "10",
+      "ok": true,
+      "detail": "trades[0].commission=10 (expected 10)"
+    },
+    {
+      "kind": "trade_field",
+      "label": "trade_field(profit)",
+      "expected": 90,
+      "actual": "90",
+      "ok": true,
+      "detail": "trades[0].profit=90 (expected 90)"
+    }
+  ],
+  "first_divergence": {
+    "bar_index": null,
+    "bar_time": null,
+    "bar_iso": null,
+    "field": "ui",
+    "expected": "界面可配置/展示该功能",
+    "actual": "src/panels/backtest/TesterCosts.tsx 不支持每份固定手续费覆盖",
+    "summary": "引擎已通过，界面未接：src/panels/backtest/TesterCosts.tsx 不支持每份固定手续费覆盖"
+  }
+}

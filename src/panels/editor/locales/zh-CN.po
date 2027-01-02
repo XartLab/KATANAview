@@ -7,6 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/panels/editor/TradeOriginBar.tsx
+msgid "、"
+msgstr "、"
+
 #: src/panels/editor/HistoryPane.tsx
 msgid "… 没改的 $ 行"
 msgstr "… 没改的 $ 行"
@@ -16,6 +20,14 @@ msgstr "… 没改的 $ 行"
 #: src/panels/editor/pine-insights.tsx
 msgid "{0} 根 K 线，默认参数，总耗时 {1} 毫秒"
 msgstr "{0} 根 K 线，默认参数，总耗时 {1} 毫秒"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "#{id} 出场"
+msgstr "#{id} 出场"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "#{id} 进场"
+msgstr "#{id} 进场"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "Pine 脚本"
@@ -45,6 +57,11 @@ msgstr "下面是一份 TradingView Pine Script v6 脚本。按我说的改，�
 #: src/panels/editor/EditorBody.tsx
 msgid "不是合法的名字：{0}"
 msgstr "不是合法的名字：{0}"
+
+#. placeholder {0}: trade.id + 1
+#: src/panels/editor/TradeOriginBar.tsx
+msgid "交易 #{0}"
+msgstr "交易 #{0}"
 
 #: src/panels/editor/HistoryPane.tsx
 msgid "从这一版改到现在"
@@ -124,6 +141,18 @@ msgstr "关闭"
 msgid "最近用过"
 msgstr "最近用过"
 
+#: src/panels/editor/TradeOriginBar.tsx
+msgid "出场 第 {exitText} 行"
+msgstr "出场 第 {exitText} 行"
+
+#: src/panels/editor/TradeOriginBar.tsx
+msgid "出场：强平"
+msgstr "出场：强平"
+
+#: src/panels/editor/TradeOriginBar.tsx
+msgid "出场：爆仓"
+msgstr "出场：爆仓"
+
 #: src/panels/editor/CodeEditor.tsx
 msgid "分大小写"
 msgstr "分大小写"
@@ -160,6 +189,10 @@ msgstr "参数"
 #: src/panels/editor/EditorBody.tsx
 msgid "取消"
 msgstr "取消"
+
+#: src/panels/editor/TradeOriginBar.tsx
+msgid "取消交易定位"
+msgstr "取消交易定位"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "取消改名"
@@ -209,6 +242,14 @@ msgstr "复制一份"
 #: src/panels/editor/EditorBody.tsx
 msgid "复制给 AI"
 msgstr "复制给 AI"
+
+#: src/panels/editor/TradeOriginBar.tsx
+msgid "多"
+msgstr "多"
+
+#: src/panels/editor/TradeOriginBar.tsx
+msgid "多处同名下单"
+msgstr "多处同名下单"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "导出"
@@ -428,6 +469,10 @@ msgstr "未保存"
 msgid "未命名"
 msgstr "未命名"
 
+#: src/panels/editor/TradeOriginBar.tsx
+msgid "未定位到进场代码行"
+msgstr "未定位到进场代码行"
+
 #: src/panels/editor/CodeEditor.tsx
 msgid "查找"
 msgstr "查找"
@@ -538,6 +583,10 @@ msgstr "确认删除"
 msgid "移除"
 msgstr "移除"
 
+#: src/panels/editor/TradeOriginBar.tsx
+msgid "空"
+msgstr "空"
+
 #: src/panels/editor/EditorBody.tsx
 msgid "立即保存"
 msgstr "立即保存"
@@ -590,6 +639,10 @@ msgstr "脚本"
 #: src/panels/editor/EditorCommands.tsx
 msgid "脚本命令"
 msgstr "脚本命令"
+
+#: src/panels/editor/TradeOriginBar.tsx
+msgid "脚本已改，行号仅供参考"
+msgstr "脚本已改，行号仅供参考"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "脚本改名"
@@ -678,6 +731,10 @@ msgstr "这个名字会跟别的名字混，换一个"
 #: src/panels/editor/EditorBody.tsx
 msgid "这就是 {name} 的定义"
 msgstr "这就是 {name} 的定义"
+
+#: src/panels/editor/TradeOriginBar.tsx
+msgid "进场 第 {entryText} 行"
+msgstr "进场 第 {entryText} 行"
 
 #: src/panels/editor/ScriptPicker.tsx
 msgid "选择脚本"

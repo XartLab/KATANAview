@@ -43,17 +43,27 @@ export function sweepOrder(cols: number, rows: number, at: readonly [number, num
 /** 有成交的才算一块地：一笔没做的净盈亏是零，画成山会像赚钱的地方。 */
 export const standsOn = (cell: Cells[number]): cell is SweepCell => !!cell && cell.trades > 0
 
-/** 没算到的、没成交的格照最近一格的高度画。一格都没有是全零。 */
+/** 已经算完，但一笔没成交或跑不出的空地（区别于还没算到的 undefined）。 */
+export const isEmptyCell = (cell: Cells[number]): boolean => cell === null || (cell !== undefined && cell.trades === 0)
+
+/**
+ * 地形高度：有成交的格用真实净盈亏；还没算到的格（undefined）先照最近有成交的格过渡，
+ * 已经算完却一笔没成交或跑不出的空格给 NaN，画成塌陷空地，不冒充高原。
+ */
 export function heightsOf(cells: Cells, cols: number, rows: number): Float64Array {
   const heights = new Float64Array(cols * rows)
   const seen = new Uint8Array(cols * rows)
   let wave: number[] = []
   for (let index = 0; index < heights.length; index++) {
     const cell = cells[index]
-    if (!standsOn(cell)) continue
-    heights[index] = cell.net
-    seen[index] = 1
-    wave.push(index)
+    if (standsOn(cell)) {
+      heights[index] = cell.net
+      seen[index] = 1
+      wave.push(index)
+    } else if (isEmptyCell(cell)) {
+      heights[index] = Number.NaN
+      seen[index] = 1
+    }
   }
   while (wave.length > 0) {
     const next: number[] = []
@@ -69,6 +79,34 @@ export function heightsOf(cells: Cells, cols: number, rows: number): Float64Arra
     wave = next
   }
   return heights
+}
+
+/** 给着色器插值盈亏符号用的最近有成交值：防止盈利山崖贴着 0 笔空地时被插出一条假的保本线。 */
+export function fillNetsOf(cells: Cells, cols: number, rows: number): Float64Array {
+  const nets = new Float64Array(cols * rows)
+  const seen = new Uint8Array(cols * rows)
+  let wave: number[] = []
+  for (let index = 0; index < nets.length; index++) {
+    const cell = cells[index]
+    if (!standsOn(cell)) continue
+    nets[index] = cell.net
+    seen[index] = 1
+    wave.push(index)
+  }
+  while (wave.length > 0) {
+    const next: number[] = []
+    for (const index of wave) {
+      const col = index % cols
+      for (const near of [col > 0 ? index - 1 : -1, col < cols - 1 ? index + 1 : -1, index - cols, index + cols]) {
+        if (near < 0 || near >= nets.length || seen[near]) continue
+        seen[near] = 1
+        nets[near] = nets[index]!
+        next.push(near)
+      }
+    }
+    wave = next
+  }
+  return nets
 }
 
 /** 一格和它周围两格以内的平均。四周有没算出来的，或贴着边，就不评。 */

@@ -14,6 +14,10 @@ export const SKIRT = 0.5
 const TAPE = 116
 export const NEAR = 0.4
 export const FAR = 14
+/** 默认 3D 镜头：亏的那头朝着人，赚的那头在后面抬起来。 */
+export const REST_CAMERA: Camera = { yaw: -0.55, pitch: 0.62, dist: 4.7 }
+/** 俯视镜头：近乎垂直向下看，被山挡住的深坑一览无余。 */
+export const TOP_CAMERA: Camera = { yaw: 0, pitch: 1.55, dist: 6.3 }
 
 export const landOf = (cols: number, rows: number): Land => ({
   cols,

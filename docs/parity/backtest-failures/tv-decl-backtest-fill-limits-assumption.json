@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "case_id": "tv-decl-backtest-fill-limits-assumption",
+  "platform": "tradingview",
+  "section": "A. strategy() 声明参数",
+  "feature": "strategy(backtest_fill_limits_assumption)",
+  "doc_url": "https://www.tradingview.com/support/solutions/43000628599-strategy-properties/",
+  "kind": "pine_case",
+  "failure_category": "引擎没写",
+  "status": {
+    "run": "红",
+    "acc": "红",
+    "ui": "红",
+    "fast": "未验"
+  },
+  "notes": {
+    "run": "引擎忽略参数（PINE7001: strategy(): `backtest_fill_limits_assumption` is ignored. A limit order fills as soon as price reaches it, with no extra ticks required.）",
+    "acc": "手算断言不符: open=1 (expected 0)",
+    "ui": "回测面板无限价单穿透跳数验证开关",
+    "fast": "仅跑极小 K 线用例，规模耗时见文末「速度基准」"
+  },
+  "rerun_command": "node scripts/backtest-scoreboard.mjs --case=tv-decl-backtest-fill-limits-assumption",
+  "rerun_python": "python3 scripts/backtest-scoreboard/run_wasmtime.py --case=tv-decl-backtest-fill-limits-assumption",
+  "hand_calc": "",
+  "source": "//@version=6\nstrategy(\"t\", initial_capital=10000, backtest_fill_limits_assumption=2)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1, limit=100.00)\n",
+  "interval_ms": 86400000,
+  "tick": 0.01,
+  "bars": [
+    {
+      "index": 0,
+      "t": 1704067200000,
+      "o": 102,
+      "h": 103,
+      "l": 101,
+      "c": 102,
+      "v": 1000
+    },
+    {
+      "index": 1,
+      "t": 1704153600000,
+      "o": 102,
+      "h": 103,
+      "l": 100,
+      "c": 101,
+      "v": 1000
+    },
+    {
+      "index": 2,
+      "t": 1704240000000,
+      "o": 101,
+      "h": 102,
+      "l": 100.5,
+      "c": 101.5,
+      "v": 1000
+    },
+    {
+      "index": 3,
+      "t": 1704326400000,
+      "o": 101.5,
+      "h": 103,
+      "l": 101,
+      "c": 102,
+      "v": 1000
+    }
+  ],
+  "our_trades": [
+    {
+      "index": 0,
+      "id": 0,
+      "direction": "long",
+      "entry_id": "L",
+      "exit_id": null,
+      "entry_bar": 1,
+      "entry_time": 1704153600000,
+      "entry_price": 100,
+      "exit_bar": null,
+      "exit_time": null,
+      "exit_price": null,
+      "quantity": 1,
+      "profit": 2,
+      "commission": 0,
+      "max_runup": 3,
+      "max_drawdown": 0
+    }
+  ],
+  "expected_trades": [],
+  "our_diagnostics": [
+    {
+      "code": "PINE7001",
+      "severity": "warning",
+      "message": "strategy(): `backtest_fill_limits_assumption` is ignored. A limit order fills as soon as price reaches it, with no extra ticks required."
+    }
+  ],
+  "our_equity": [10000, 10001, 10001.5, 10002],
+  "our_plots": {},
+  "checks": [
+    {
+      "kind": "open_count",
+      "label": "open_count(open_count)",
+      "expected": 0,
+      "actual": "1",
+      "ok": false,
+      "detail": "open=1 (expected 0)"
+    }
+  ],
+  "first_divergence": {
+    "bar_index": 1,
+    "bar_time": 1704153600000,
+    "bar_iso": "2024-01-02T00:00:00Z",
+    "field": "open_count(open_count)",
+    "expected": 0,
+    "actual": "1",
+    "summary": "第 1 根 K 线（2024-01-02T00:00:00Z）：open=1 (expected 0)"
+  }
+}
