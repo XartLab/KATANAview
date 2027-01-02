@@ -6576,22 +6576,43 @@ export function createGateway(deps: GatewayDeps) {
       (['takeProfit', 'stopLoss'] as const).every((key) => input[key] !== null || !existing(key))
     )
       return reject('invalid', /*i18n*/ { id: 'execution.invalid.noProtection', message: '没有要设置的止盈止损' })
+    const opensLegs = !buy && spec.allowShort === false
     if (lockEngaged()) {
-      // 同持仓的保护单：新设或收紧止损是减少，撤掉、放松止损是增加，止盈不影响敞口
-      const oldStop = existing('stopLoss')
-      // 现货卖单带的买入止损触发会把卖掉的再买回来，不是保护：撤掉、放松它都不算增加
-      const guards = oldStop?.stopPrice && !opensOnly(oldStop) ? dec(oldStop.stopPrice) : null
-      const gated = lockGate(
-        classifyProtection(
-          {
-            current: guards,
-            next:
-              input.stopLoss === undefined ? undefined : input.stopLoss === null ? null : dec(checked.get('stopLoss')!),
-          },
-          buy,
-        ),
-      )
-      if (gated) return gated
+      // 现货卖单带的买入止盈/止损触发会把卖掉的再买回来，不是保护：新增/改挂属于加仓，撤掉它才不算增加
+      if (opensLegs) {
+        if (checked.size > 0) {
+          const gated = lockGate('increase')
+          if (gated) return gated
+        }
+      } else {
+        // 同持仓的保护单：新设或收紧止损是减少，撤掉、放松止损是增加，止盈不影响敞口
+        const oldStop = existing('stopLoss')
+        // 现货卖单带的买入止损触发会把卖掉的再买回来，不是保护：撤掉、放松它都不算增加
+        const guards = oldStop?.stopPrice && !opensOnly(oldStop) ? dec(oldStop.stopPrice) : null
+        const gated = lockGate(
+          classifyProtection(
+            {
+              current: guards,
+              next:
+                input.stopLoss === undefined ? undefined : input.stopLoss === null ? null : dec(checked.get('stopLoss')!),
+            },
+            buy,
+          ),
+        )
+        if (gated) return gated
+      }
+    }
+    if (opensLegs && checked.size > 0) {
+      const blocked = guard.check(account, {
+        instrument: spec.ref,
+        side: 'buy',
+        qty: dec(entry.qty),
+        price: checked.get('stopLoss') ?? checked.get('takeProfit') ?? reference ?? target.lastPrice(account, spec.ref),
+        spec,
+        reducing: false,
+        withExits: false,
+      })
+      if (blocked) return blocked
     }
     const now = target.now(account)
     if (now === null) return reject('ended', /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' })
