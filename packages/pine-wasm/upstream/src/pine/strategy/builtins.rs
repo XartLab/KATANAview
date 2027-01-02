@@ -373,14 +373,8 @@ fn statistic(name: &str, broker: &Broker, close: f64) -> Option<RuntimeValue> {
         ),
         // Every closed trade is kept, so the oldest is trade 0.
         "strategy.closedtrades.first_index" => RuntimeValue::Int(0),
-        // What the open trades put in; there is no margin, so none of it is borrowed.
-        "strategy.opentrades.capital_held" => RuntimeValue::Float(
-            broker
-                .open_trades
-                .iter()
-                .map(|trade| trade.entry_price * trade.quantity)
-                .sum(),
-        ),
+        // Margin capital held by open trades (`entry_price * quantity * margin_ratio`).
+        "strategy.opentrades.capital_held" => RuntimeValue::Float(broker.open_capital_held()),
         _ => return None,
     })
 }

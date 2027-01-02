@@ -337,6 +337,14 @@ impl Broker {
 
     // MARK: Margin and ruin
 
+    /// Capital currently held as margin by open trades (`entry_price * quantity * margin_ratio`).
+    pub fn open_capital_held(&self) -> f64 {
+        self.open_trades
+            .iter()
+            .map(|trade| trade.entry_price * trade.quantity * self.margin_ratio(trade.is_long))
+            .sum()
+    }
+
     /// The share of a position's value the account must hold for a position on this side.
     fn margin_ratio(&self, is_long: bool) -> f64 {
         let percent = if is_long {

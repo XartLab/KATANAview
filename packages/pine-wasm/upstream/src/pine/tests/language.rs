@@ -2294,6 +2294,49 @@ fn contracts_held_the_open_position_and_the_capital_it_holds() {
 }
 
 #[test]
+fn open_trades_capital_held_applies_margin_ratio() {
+    let run = |source: &str, prices: &[f64]| -> f64 {
+        let program = compiler::compile(source, Limits::default(), &NoLibraries);
+        assert!(program.is_valid(), "{:?}", program.diagnostics);
+        let mut session = Session::new(
+            program,
+            HashMap::new(),
+            Limits::default(),
+            None,
+            SymbolInfo::default(),
+            None,
+            None,
+        );
+        session.evaluate(&flat_bars(prices)).unwrap();
+        value(&session, "ch").number().unwrap()
+    };
+    let long_50 = run(
+        "//@version=6\n\
+         strategy(\"M50\", initial_capital = 1000, margin_long = 50)\n\
+         if bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty = 2)\n\
+         ch = strategy.opentrades.capital_held\n",
+        &[100.0, 101.0, 102.0],
+    );
+    assert_eq!(long_50, 101.0);
+    let short_25 = run(
+        "//@version=6\n\
+         strategy(\"M25\", initial_capital = 1000, margin_short = 25)\n\
+         if bar_index == 0\n    strategy.entry(\"S\", strategy.short, qty = 4)\n\
+         ch = strategy.opentrades.capital_held\n",
+        &[100.0, 100.0, 99.0],
+    );
+    assert_eq!(short_25, 100.0);
+    let zero_margin = run(
+        "//@version=6\n\
+         strategy(\"M0\", initial_capital = 1000, margin_long = 0)\n\
+         if bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty = 2)\n\
+         ch = strategy.opentrades.capital_held\n",
+        &[100.0, 101.0, 102.0],
+    );
+    assert_eq!(zero_margin, 0.0);
+}
+
+#[test]
 fn the_account_currency_is_the_strategys_or_the_symbols() {
     let symbols = run_strategy(
         "currency = strategy.account_currency",
