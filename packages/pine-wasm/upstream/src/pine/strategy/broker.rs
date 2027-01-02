@@ -125,6 +125,9 @@ pub struct Order {
     pub comment_loss: Option<String>,
     /// The OCA group the order belongs to, and how it reacts to a fill of another member.
     pub oca: Option<(String, OcaKind)>,
+    /// `strategy.close(..., immediately=true)` / `strategy.close_all(immediately=true)`:
+    /// fill on the closing tick of the bar that placed the order instead of waiting for next open.
+    pub immediately: bool,
 }
 
 impl Order {
@@ -768,6 +771,46 @@ impl Broker {
         }
     }
 
+    /// Executes `strategy.close(..., immediately=true)` and `strategy.close_all(immediately=true)`
+    /// orders on the closing tick of the bar that placed them, leaving non-immediate orders queued
+    /// for the next bar's open.
+    pub fn fill_immediate_orders_at_close(&mut self, bar: Kline, bar_index: usize, mintick: f64) {
+        if !self.orders.iter().any(|order| order.immediately) {
+            return;
+        }
+        let close = bar.close;
+        let context = BarContext {
+            point: (4, close),
+            bar,
+            bar_index,
+            mintick,
+        };
+        self.mark = close;
+        let mut immediate: Vec<Order> = self
+            .orders
+            .iter()
+            .filter(|order| order.immediately)
+            .cloned()
+            .collect();
+        immediate.sort_by_key(|order| order.sequence);
+        self.orders.retain(|order| !order.immediately);
+        for order in immediate {
+            if self.ruin.is_some() {
+                break;
+            }
+            match order.kind {
+                OrderKind::Close => self.execute_close(order, close, &context),
+                OrderKind::CloseAll => self.execute_close_all(order, close, &context),
+                _ => {}
+            }
+            self.check_ruin(close, &context);
+        }
+        if self.ruin.is_none() {
+            self.at_vertex(close, &context);
+            self.prune_dead_exits();
+        }
+    }
+
     fn fill_market_orders(&mut self, price: f64, context: &BarContext) {
         self.mark = price;
         let mut market: Vec<Order> = self
@@ -800,6 +843,10 @@ impl Broker {
     fn finish_batch(&mut self) {
         // 市价单和价格单都撮合完，才按仍在持有或挂单的进场判断指令是否失效。
         self.batch_start = self.next_sequence;
+        self.prune_dead_exits();
+    }
+
+    fn prune_dead_exits(&mut self) {
         for i in (0..self.orders.len()).rev() {
             let (before, rest) = self.orders.split_at_mut(i);
             let (order, after) = rest.split_first_mut().unwrap();
@@ -1464,6 +1511,7 @@ mod tests {
             comment_profit: None,
             comment_loss: None,
             oca: None,
+            immediately: false,
         }
     }
 

@@ -2874,3 +2874,99 @@ fn tr_handle_na_unbiased_dispersion_rising_and_nan_parity() {
     assert_eq!(value(&full, "bad_nz"), RuntimeValue::Float(42.0));
     assert_eq!(value(&full, "bad_neq"), RuntimeValue::Bool(false));
 }
+
+#[test]
+fn strategy_close_immediately_fills_at_current_bar_close() {
+    let source = r#"//@version=6
+strategy("close_imm", initial_capital=10000)
+if bar_index == 0
+    strategy.entry("L", strategy.long, qty=1)
+if bar_index == 2
+    strategy.close("L", immediately=true)
+"#;
+    let candles: Vec<Kline> = [
+        (100.0, 102.0, 99.0, 100.0),
+        (100.0, 106.0, 99.0, 105.0),
+        (105.0, 111.0, 104.0, 110.0),
+        (110.0, 112.0, 108.0, 111.0),
+    ]
+    .iter()
+    .enumerate()
+    .map(|(i, &(o, h, l, c))| Kline {
+        open_time: 1_704_067_200_000 + i as i64 * 86_400_000,
+        close_time: 1_704_067_200_000 + (i as i64 + 1) * 86_400_000,
+        open: o,
+        high: h,
+        low: l,
+        close: c,
+        volume: 1000.0,
+    })
+    .collect();
+    let program = compiler::compile(source, Limits::default(), &NoLibraries);
+    assert!(program.diagnostics.is_empty(), "diagnostics: {:?}", program.diagnostics);
+    let mut session = Session::new(
+        program,
+        HashMap::new(),
+        Limits::default(),
+        None,
+        SymbolInfo::default(),
+        None,
+        None,
+    );
+    session.evaluate(&candles).expect("evaluate");
+    let report = session.working.broker.report();
+    assert_eq!(report.trades.len(), 1);
+    assert_eq!(report.trades[0].entry_bar, 1);
+    assert_eq!(report.trades[0].exit_bar, 2);
+    assert!((report.trades[0].exit_price - 110.0).abs() < 1e-9);
+}
+
+#[test]
+fn strategy_close_all_immediately_fills_at_current_bar_close_without_filling_other_orders() {
+    let source = r#"//@version=6
+strategy("close_all_imm", initial_capital=10000)
+if bar_index == 0
+    strategy.entry("L", strategy.long, qty=1)
+if bar_index == 2
+    strategy.close_all(immediately=true)
+    strategy.entry("S", strategy.short, qty=1)
+"#;
+    let candles: Vec<Kline> = [
+        (100.0, 102.0, 99.0, 100.0),
+        (100.0, 106.0, 99.0, 105.0),
+        (105.0, 111.0, 104.0, 110.0),
+        (115.0, 116.0, 114.0, 115.0),
+    ]
+    .iter()
+    .enumerate()
+    .map(|(i, &(o, h, l, c))| Kline {
+        open_time: 1_704_067_200_000 + i as i64 * 86_400_000,
+        close_time: 1_704_067_200_000 + (i as i64 + 1) * 86_400_000,
+        open: o,
+        high: h,
+        low: l,
+        close: c,
+        volume: 1000.0,
+    })
+    .collect();
+    let program = compiler::compile(source, Limits::default(), &NoLibraries);
+    assert!(program.diagnostics.is_empty(), "diagnostics: {:?}", program.diagnostics);
+    let mut session = Session::new(
+        program,
+        HashMap::new(),
+        Limits::default(),
+        None,
+        SymbolInfo::default(),
+        None,
+        None,
+    );
+    session.evaluate(&candles).expect("evaluate");
+    let report = session.working.broker.report();
+    assert_eq!(report.trades.len(), 1);
+    assert_eq!(report.trades[0].exit_bar, 2);
+    assert!((report.trades[0].exit_price - 110.0).abs() < 1e-9);
+    // The non-immediate short entry placed on bar 2 must still fill on bar 3 open (115.0)
+    assert_eq!(report.open_trades.len(), 1);
+    assert_eq!(report.open_trades[0].entry_bar, 3);
+    assert!((report.open_trades[0].entry_price - 115.0).abs() < 1e-9);
+}
