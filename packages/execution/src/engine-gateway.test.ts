@@ -347,3 +347,54 @@ describe('改单、撤单只认这个实例名下的', () => {
     expect(gateway.amend(id, { qty: '1' }, 'engine', call({ state: 'paused' }))).toMatchObject({ ok: true })
   })
 })
+
+describe('请求显式声明 reduceOnly 的引擎单不加仓不反手（#4021）', () => {
+  it('空仓与超仓传 request.reduceOnly: true 必拒，且减仓单须向场所透传 reduceOnly', async () => {
+    const { gateway, account, ledger, fake, spy } = await setup()
+    // 1) 空仓传 request.reduceOnly: true（未在 EngineCall 里重复写 reduceOnly）不得开出空仓
+    const onFlat = gateway.place(req(account, 'sell', '1', { reduceOnly: true }), 'engine', call())
+    expect(onFlat.ok).toBe(false)
+    fake.feed(PERP, [rawPrint(START + 2, 100, 100)])
+    expect(
+      ledger
+        .derive()
+        .positions(account)
+        .filter((r) => Number(r.qty) !== 0),
+    ).toEqual([])
+
+    // 2) 开多 2 后，传 request.reduceOnly: true 卖 3（超过持仓）不得反手开空
+    expect(gateway.place(req(account, 'buy', '2'), 'engine', call()).ok).toBe(true)
+    fake.feed(PERP, [rawPrint(START + 3, 100, 100)])
+    const over = gateway.place(req(account, 'sell', '3', { reduceOnly: true }), 'engine', call())
+    expect(over.ok).toBe(false)
+
+    // 3) 传 request.reduceOnly: true 挂合法减仓单（卖 1），必须把 reduceOnly: true 传给场所并记入台账
+    const valid = gateway.place(
+      req(account, 'sell', '1', { type: 'limit', price: '110', reduceOnly: true }),
+      'engine',
+      call(),
+    )
+    expect(valid.ok).toBe(true)
+    expect(spy.calls.submit.at(-1)).toMatchObject({ id: (valid as { id: string }).id, reduceOnly: true })
+    expect(orders(ledger).find((o) => o.id === (valid as { id: string }).id)?.reduceOnly).toBe(true)
+  })
+})
+
+describe('场所传不了只减仓时的挂单（#4021）', () => {
+  it('没上锁也不收只减仓的挂单：仓位先被别的单平掉后，它会反手开仓；市价平仓照放', async () => {
+    const { gateway, account, ledger, fake } = await setup((venue) => ({ ...venue, reduceOnly: false }))
+    expect(gateway.place(req(account, 'buy', '2'), 'ui').ok).toBe(true)
+    fake.feed(PERP, [rawPrint(START + 2, 100, 100)])
+    const resting = { type: 'limit', price: '110', reduceOnly: true } as const
+    expect(gateway.place(req(account, 'sell', '2', resting), 'ui')).toMatchObject({ ok: false, code: 'venue' })
+    expect(gateway.place(req(account, 'sell', '2', { reduceOnly: true }), 'ui').ok).toBe(true)
+    fake.feed(PERP, [rawPrint(START + 3, 100, 100)])
+    fake.feed(PERP, [rawPrint(START + 4, 120, 100)])
+    expect(
+      ledger
+        .derive()
+        .positions(account)
+        .filter((row) => Number(row.qty) !== 0),
+    ).toEqual([])
+  })
+})

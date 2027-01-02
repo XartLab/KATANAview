@@ -624,3 +624,127 @@ describe('交易所：挂单上加止盈止损，撤了重挂带随单的', () =
     expect(env.sent.map((order) => order.id)).toEqual([entry])
   })
 })
+
+describe('现货/不可做空卖单在上锁或风控锁下不得通过 setBrackets 新增买单腿（#4021）', () => {
+  const SPOT_REF = 'BTC-USDT.OKX'
+  const SPOT_SPEC: InstrumentInput = {
+    ref: SPOT_REF,
+    kind: 'spot',
+    base: 'BTC',
+    quote: 'USDT',
+    tickSize: '0.1',
+    contractSize: '1',
+    qtyStep: '0.01',
+    allowShort: false,
+  }
+
+  async function spotPaper() {
+    let counter = 0
+    let now = T0
+    const tapes = new Set<(prints: RawPrint[]) => void>()
+    const feed: PaperFeed = {
+      now: () => now,
+      tape: (_instrument, onPrints) => {
+        tapes.add(onPrints)
+        return () => void tapes.delete(onPrints)
+      },
+    }
+    const rules: PaperRules = {
+      market: () => 'crypto',
+      ashare: () => ({ ok: false, code: 'unknown', message: { id: 'test.no', message: '不是 A 股' } }),
+      settled: () => null,
+      sealed: () => null,
+    }
+    const ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()), now: () => now })
+    await ledger.ready
+    const memory = new Map<string, string>()
+    const gateway = createGateway({
+      ledger,
+      storage: { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => void memory.set(k, v) },
+      replay: createFakeReplayPort().port,
+      paper: { feed, rules },
+      specFor: (ref) => (ref === SPOT_REF ? SPOT_SPEC : ref === PERP ? SPEC : null),
+      wallNow: () => now,
+      riskPollMs: 0,
+    })
+    const opened = gateway.openPaperAccount({ name: 'spot-lock', market: 'crypto', initialCash: '100000' })
+    if (!opened.ok) throw new Error(opened.message.message)
+    const account = opened.id!
+    const tick = (price: number, amount = 100) => {
+      now += 1000
+      for (const listener of tapes) listener([{ id: `p${++counter}`, price, amount, time: now, side: 'buy' }])
+    }
+    // 先开多 100 BTC @ 10
+    expect(gateway.place({ account, instrument: SPOT_REF, side: 'buy', type: 'market', qty: '100' }, 'ui').ok).toBe(
+      true,
+    )
+    tick(10, 500)
+    // 挂一张现货限价卖单（qty 20 @ 12）
+    const sell = gateway.place(
+      { account, instrument: SPOT_REF, side: 'sell', type: 'limit', price: '12', qty: '20' },
+      'ui',
+    )
+    if (!sell.ok) throw new Error(sell.message.message)
+    const liveBuys = () =>
+      (ledger.queryAll({ kind: 'orders' }) as Order[]).filter(
+        (o) => o.accountId === account && o.side === 'buy' && (o.state === 'working' || o.state === 'partial'),
+      )
+    return { ledger, gateway, account, sellId: sell.id!, tick, liveBuys }
+  }
+
+  it('手动上锁后，给现货卖单挂止盈/止损买腿必拒（locked），且不产生任何买单；撤掉已有买腿仍放行', async () => {
+    const env = await spotPaper()
+    try {
+      // 未锁时先挂一条止盈买腿，测试锁后撤腿仍允许、加/改腿必拒
+      expect(env.gateway.setBrackets(env.sellId, { takeProfit: '9' }, 'ui').ok).toBe(true)
+      expect(env.liveBuys()).toHaveLength(1)
+      env.gateway.setLocked(true)
+      // 锁后撤掉已有买腿允许
+      expect(env.gateway.setBrackets(env.sellId, { takeProfit: null }, 'ui').ok).toBe(true)
+      expect(env.liveBuys()).toHaveLength(0)
+      // 锁后新增止盈/止损买腿必拒
+      expect(env.gateway.setBrackets(env.sellId, { takeProfit: '8', stopLoss: '15' }, 'ui')).toMatchObject({
+        ok: false,
+        code: 'locked',
+      })
+      expect(env.gateway.setBrackets(env.sellId, { takeProfit: '8' }, 'ui')).toMatchObject({
+        ok: false,
+        code: 'locked',
+      })
+      expect(env.gateway.setBrackets(env.sellId, { stopLoss: '15' }, 'ui')).toMatchObject({
+        ok: false,
+        code: 'locked',
+      })
+      expect(env.liveBuys()).toHaveLength(0)
+    } finally {
+      env.gateway.dispose()
+    }
+  })
+
+  it('风控只减仓或风控全锁激活后，给现货卖单挂买腿必拒（risk），且不产生任何买单', async () => {
+    for (const action of ['reduceOnly', 'lock'] as const) {
+      const env = await spotPaper()
+      try {
+        env.gateway.risk.action({
+          type: 'limit.set',
+          limit: { kind: 'dailyLoss', accountId: env.account, value: '50', action, lossThreshold: null },
+          confirmed: true,
+        })
+        // 价格跌到 5，卖 20 产生亏损 100 > 50，触发风控锁
+        expect(
+          env.gateway.place(
+            { account: env.account, instrument: SPOT_REF, side: 'sell', type: 'market', qty: '20' },
+            'ui',
+          ).ok,
+        ).toBe(true)
+        env.tick(5, 500)
+        expect(env.gateway.risk.view(env.account)?.lock?.mode).toBe(action)
+        const res = env.gateway.setBrackets(env.sellId, { takeProfit: '8', stopLoss: '15' }, 'ui')
+        expect(res).toMatchObject({ ok: false, code: 'risk' })
+        expect(env.liveBuys()).toHaveLength(0)
+      } finally {
+        env.gateway.dispose()
+      }
+    }
+  })
+})
