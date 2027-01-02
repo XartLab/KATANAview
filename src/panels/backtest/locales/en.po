@@ -312,6 +312,10 @@ msgstr "Wiped out {when}, no new positions after; the gap went past zero, record
 msgid "{width}（{date} 起）"
 msgstr "{width} (from {date})"
 
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "30 天后居中"
+msgstr ""
+
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/spec.tsx
 msgid "A 股约束"
@@ -784,6 +788,10 @@ msgstr "Around the best cell"
 msgid "最好的一组"
 msgstr "Best combination"
 
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "最差的 5%"
+msgstr ""
+
 #: src/panels/backtest/BacktestSpanBar.tsx
 msgid "最早 K 线是 {from}，回测从此开始。"
 msgstr ""
@@ -1027,11 +1035,11 @@ msgid "区间策略"
 msgstr "Period return"
 
 #: src/panels/backtest/StartPaperStrategy.tsx
-msgid "单日最多亏多少"
+msgid "单日最多亏"
 msgstr ""
 
 #: src/panels/backtest/StartPaperStrategy.tsx
-msgid "单日最多亏多少（{quote}）"
+msgid "单日最多亏多少"
 msgstr ""
 
 #: src/panels/backtest/use-report-labels.ts
@@ -1286,6 +1294,11 @@ msgstr "Backtest range"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "回测参数"
 msgstr "Settings"
+
+#. placeholder {0}: past.steps.length
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "回测只平了 {0} 笔，还推不出后面会怎样"
+msgstr ""
 
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "回测图表"
@@ -2561,6 +2574,11 @@ msgstr "Step"
 msgid "步长要大于 0"
 msgstr "Step must be above 0"
 
+#. placeholder {0}: Math.round(outlook.stopShare * 100)
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "每 100 种未来，<0>{0}</0> 种会亏到上限停机"
+msgstr ""
+
 #: src/panels/backtest/TesterCosts.tsx
 msgid "每单佣金"
 msgstr "Per order"
@@ -2579,10 +2597,6 @@ msgstr "Per contract"
 
 #: src/panels/backtest/StartPaperStrategy.tsx
 msgid "每次数量"
-msgstr ""
-
-#: src/panels/backtest/StartPaperStrategy.tsx
-msgid "每次数量（{qtyText}）"
 msgstr ""
 
 #: src/panels/backtest/LuckView.tsx

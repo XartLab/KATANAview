@@ -3,6 +3,7 @@ import type { ExecutionGateway } from '@katanaview/execution'
 import { dec, strategyLeg, ZERO, type Account, type InstrumentInput } from '@katanaview/ledger'
 import { parseFrame } from '@katanaview/market/frames'
 import { localClock } from '@katanaview/market/rules'
+import { follow, instanceOf, startTrack } from './paper-track.ts'
 import type { PaperInstance, PaperStrategy, TradingResult } from '@katanaview/market/wire/trading'
 import { parseJsonUnknown } from '../safe-json.ts'
 import { endOf, paperBars, type PaperBars } from './paper-bars.ts'
@@ -137,6 +138,7 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
         snapshot.today = ZERO
         save()
       }
+      if (run.track && follow(run.track, now(), snapshot.today.plus(run.baseline).toNumber())) save()
       if (snapshot.today.lte(-run.input.dailyLoss)) {
         // 当笔成交可能正好触线。只同步实仓保护，绝不执行队列里的入场或反手开仓腿。
         protect(run, snapshot)
@@ -407,6 +409,8 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
         lastAction: /*i18n*/ { id: 'service.paper.wait', message: '等待收盘' },
         missed: 0,
         cursor: now(),
+        started: now(),
+        track: startTrack(now()),
         day: day(),
         baseline: '0',
         queue: [],
@@ -426,26 +430,7 @@ export function createPaperStrategies(deps: Dependencies): PaperStrategies {
       return { ok: true, id }
     },
     list: () =>
-      runs.map((run) => {
-        const {
-          id,
-          state,
-          lastAction,
-          missed,
-          input: { account, instrument, name, interval },
-        } = run
-        return {
-          id,
-          state: sessions.get(id)?.stream.down() ? 'retrying' : state,
-          lastAction,
-          missed,
-          account,
-          instrument,
-          name,
-          interval,
-          today: facts(run)?.today?.toFixed() ?? null,
-        }
-      }),
+      runs.map((run) => instanceOf(run, Boolean(sessions.get(run.id)?.stream.down()), facts(run)?.today ?? null)),
     lock(estop) {
       for (const run of runs) if (run.state === 'running') halt(run, locked, true, estop)
     },

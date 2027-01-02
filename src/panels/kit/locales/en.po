@@ -165,6 +165,10 @@ msgstr "{days, plural, one {# day} other {# days}}"
 msgid "{from} 到 {to} 的成交没有存，这一段不画"
 msgstr "Trades from {from} to {to} are not stored; this part is left blank"
 
+#: src/panels/kit/prospect/Prospect.tsx
+msgid "{HORIZON_DAYS} 天后"
+msgstr ""
+
 #: src/panels/kit/order/recorded-text.ts
 msgid "{hours, plural, other {# 小时}}"
 msgstr "{hours, plural, one {# hour} other {# hours}}"
@@ -418,6 +422,11 @@ msgstr "Up by %"
 #: src/panels/kit/alerts/alerts.ts
 msgid "上穿"
 msgstr "Crosses above"
+
+#. placeholder {0}: short(total)
+#: src/panels/kit/prospect/LiveTrack.tsx
+msgid "上线以来 {0}"
+msgstr ""
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "提示音事件"
@@ -981,6 +990,10 @@ msgstr "Lunch break"
 msgctxt "tooltip"
 msgid "单位同成交量列（当前：{unit}）"
 msgstr "Same unit as the volume column (now: {unit})"
+
+#: src/panels/kit/prospect/Prospect.tsx
+msgid "单日最多亏多少"
+msgstr ""
 
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "卖"
@@ -2732,6 +2745,10 @@ msgstr "Clicking \"Connect\" follows the same path as saving in the Connections 
 msgctxt "提示音套装"
 msgid "爵士夜"
 msgstr "Jazz night"
+
+#: src/panels/kit/prospect/Prospect.tsx
+msgid "现在"
+msgstr "Now"
 
 #: src/panels/kit/fin-ai/FinAiPanel.tsx
 msgid "生成前"

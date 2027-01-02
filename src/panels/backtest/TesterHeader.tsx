@@ -198,7 +198,14 @@ export function TesterHeader({
       <IconButton label={t`策略设置`} onClick={settings}>
         <Settings2 size={14} />
       </IconButton>
-      {run.paperStrategy && <StartPaperStrategy key={run.key} strategy={run.paperStrategy} openDialog={openDialog} />}
+      {run.paperStrategy && run.status.kind === 'done' && (
+        <StartPaperStrategy
+          key={run.key}
+          strategy={run.paperStrategy}
+          result={run.status.result}
+          openDialog={openDialog}
+        />
+      )}
       <IconButton label={t`收起回测`} onClick={() => collapse(true)}>
         <ChevronDown size={14} />
       </IconButton>

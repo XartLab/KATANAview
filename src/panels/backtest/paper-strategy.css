@@ -1,17 +1,50 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 .kc-paper-strategy {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+}
+.kc-launch-odds {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+}
+.kc-launch-odds p {
+  margin: 0;
+  color: var(--ink-200);
+}
+.kc-launch-odds b {
+  color: var(--ink-100);
+  font: var(--text-display-dense) var(--font-display);
+  letter-spacing: var(--text-display-dense-tracking);
+  font-variant-numeric: tabular-nums;
+}
+.kc-launch-odds dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  margin: 0;
+  gap: 2px 12px;
+}
+.kc-launch-odds dt,
+.kc-launch-few {
+  margin: 0;
+  color: var(--ink-300);
+}
+.kc-launch-odds dd {
+  margin: 0;
+  color: var(--ink-100);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.kc-launch-figure {
+  height: min(380px, 46vh);
+}
+.kc-launch-set {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
 }
-.kc-paper-strategy label {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  align-items: center;
-}
 .kc-paper-strategy [role='alert'] {
-  grid-column: 1 / -1;
   overflow-wrap: anywhere;
 }
