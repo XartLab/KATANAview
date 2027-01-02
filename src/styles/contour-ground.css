@@ -41,6 +41,10 @@
 .kc-editor .kc-editor-area[data-empty] .cm-editor {
   background: none;
 }
+/* 空着也看得出光标在这儿。 */
+.kc-editor-area[data-empty] .cm-content:focus {
+  box-shadow: inset 2px 0 var(--signal-blue);
+}
 /* 地形上能拧的数，在代码里也认得出来。 */
 .kc-tuning {
   border-bottom: 1.5px solid var(--terrain-mark);
