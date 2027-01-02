@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Markdown } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import '../../styles/help.css'
-import { Markdown } from '../../ui/Markdown'
+import { useMarkdownLabels } from '../../ui/markdown-helpers'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { parseHelpAddress, type HelpTarget } from './help-address'
@@ -73,6 +74,7 @@ function Doc({ doc, anchor, reveal, navigate }: { doc: string; anchor: string; r
     }
     // 换语言、换章节要重取：有的文档有英文节选，节选里没有这一节就用中文全文。
   }, [doc, anchor, i18n.locale])
+  const labels = useMarkdownLabels()
   const resolve = useCallback((href: string) => resolveHelpLink(doc, href), [doc])
   const open = (address: string) => {
     const target = parseHelpAddress(address)
@@ -91,7 +93,7 @@ function Doc({ doc, anchor, reveal, navigate }: { doc: string; anchor: string; r
   if (state !== null && 'failed' in state) return <FailedDoc navigate={navigate} />
   return (
     <div className="kc-help-doc" ref={root}>
-      {text !== null && <Markdown text={text} resolveLink={resolve} onOpenLink={open} />}
+      {text !== null && <Markdown text={text} resolveLink={resolve} onOpenLink={open} labels={labels} />}
     </div>
   )
 }

@@ -2,7 +2,7 @@
 import { readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
-import { docHeadings, renderDoc } from '../../ui/Markdown'
+import { docHeadings, renderDoc } from '@katana-ui/react'
 import { HELP_DOCS, helpTitle, isHelpDoc, loadHelpDoc, resolveHelpLink } from './help-docs'
 
 // 每篇用户文档都能渲染，锚点跟文档里的标题一一对应（#1462）。链接的合法性由 pnpm lint:docs 管，这里钉的是「应用里认得的跟它认得的一致」。

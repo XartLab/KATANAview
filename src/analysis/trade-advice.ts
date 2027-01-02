@@ -2,8 +2,7 @@
 import type { I18n } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { detectTradeAdvice, type TradeAdviceFinding } from '@katanaview/market/cn-trade-advice'
-import { markdownMarks } from '../ui/Markdown'
-import type { TextMark } from '../ui/text-marks'
+import { markdownMarks, type MarkdownMark as TextMark } from '@katana-ui/react'
 import { parseBrief, PLACEHOLDER, type BriefDoc } from './brief/doc'
 import { extractFootnotes } from './reply-tools'
 

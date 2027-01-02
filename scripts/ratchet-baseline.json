@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "measuredOn": "2027-01-01",
+  "measuredOn": "2027-01-02",
   "newFileMaxLoc": 450,
   "ceilings": {
     "explicitAny": 15,
@@ -24,7 +24,6 @@
     "GroupedTable",
     "HeatmapLegend",
     "IntradayChart",
-    "Markdown",
     "MetricTable",
     "MultiSelect",
     "PeriodStrip",

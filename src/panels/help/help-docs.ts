@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { i18n } from '../../i18n/i18n'
-import { docHeadings } from '../../ui/Markdown'
+import { docHeadings } from '@katana-ui/react'
 import { helpAddress } from './help-address'
 import {
   allHelpDocs,

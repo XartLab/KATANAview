@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Markdown } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useContext, useMemo } from 'react'
 import { sourceTableDefinition } from '../../analysis/cite-wiring'
@@ -8,7 +9,7 @@ import { extractFootnotes } from '../../analysis/reply-tools'
 import { knownDataset } from '../../connections/sources/sources'
 import { useServiceSources } from '../../connections/sources/data-sources'
 import { Cite } from '../../ui/Cite'
-import { Markdown } from '../../ui/Markdown'
+import { renderTextMarkPiece, useMarkdownLabels } from '../../ui/markdown-helpers'
 import { PlaceToolContext } from './place-tool'
 
 // Agent 回复里的一段话（#1069）：话里的 [^dataset:id] / [^external:标题] 脚注画成来源角标，认不出的不画并写明原因。
@@ -21,7 +22,8 @@ export function ReplyText({ text }: { text: string }) {
   const { i18n } = useLingui()
   // 理由按当前语言写：切了语言重算。
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- i18n.locale 不在函数里读，只用来在切了语言时重算
-  const marks = useMemo(() => adviceMarker(i18n), [i18n, i18n.locale])
+  const annotations = useMemo(() => ({ find: adviceMarker(i18n), render: renderTextMarkPiece }), [i18n, i18n.locale])
+  const labels = useMarkdownLabels()
   const services = useServiceSources()
   // 服务的数据源清单变了，认得的数据集也变：跟着重算。
   const footnotes = useMemo(
@@ -42,7 +44,8 @@ export function ReplyText({ text }: { text: string }) {
       <Markdown
         className="kc-chat-text"
         text={footnotes.text}
-        marks={marks}
+        annotations={annotations}
+        labels={labels}
         slots={footnotes.cites.map((sources, index) => (
           <Cite key={index} sources={sources} onOpen={open} />
         ))}

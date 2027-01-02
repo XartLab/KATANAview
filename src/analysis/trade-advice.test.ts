@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { i18n } from '@lingui/core'
 import { describe, expect, it } from 'vite-plus/test'
-import { markdownMarks, renderMarkdown } from '../ui/Markdown'
-import { splitByMarks } from '../ui/text-marks'
+import { markdownMarks, renderMarkdown, splitByMarks } from '@katana-ui/react'
 import { parseBrief } from './brief/doc'
 import { adviceMarker, briefAdviceCount, reportAdviceCount } from './trade-advice'
 

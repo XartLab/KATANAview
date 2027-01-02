@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { i18n } from '@lingui/core'
 import { messageId } from '../i18n/message-id'
 import '../i18n/test-locale'
-import { renderMarkdown } from './Markdown'
+import { renderLocalizedMarkdown as renderMarkdown } from './markdown-helpers'
 
 describe('Agent 回话的 Markdown', () => {
   it('常用的写法照常画：粗体、列表、表格、代码', () => {

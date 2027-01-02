@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { sentenceReasons, type HeadlineSegment } from '../headline'
 import { ReasonPhrase } from './ReasonGroup'
-import { splitByMarks, type TextMark as Mark } from '../../ui/text-marks'
+import { splitByMarks, type MarkdownMark as Mark } from '@katana-ui/react'
 import { TextMark } from '../../ui/TextMark'
 
 /**
