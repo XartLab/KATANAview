@@ -188,7 +188,7 @@ export function sweepPine(
       for await (const line of readLines(response.body)) {
         if (stopped) return
         if (!line) continue
-        const event: unknown = JSON.parse(line)
+        const event: unknown = await new Response(line).json()
         if (!isRecord(event)) {
           fallback()
           return

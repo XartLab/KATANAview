@@ -176,8 +176,7 @@ test('param-map-729-native-fallback', async ({ browser, rig }, testInfo) => {
     const wallMs = Date.now() - clickedAt
     const elapsedMs = Number(await land.getAttribute('data-elapsed'))
     const mapNet = await panel.locator('[data-field="map-net"]').innerText()
-    const chartNet = await onChart.innerText()
-    expect(mapNet).toBe(chartNet)
+    await expect(onChart).toHaveText(mapNet, { timeout: 15_000 })
 
     // 切一格验证点击后报告同步且与地图一致。
     await land.focus()

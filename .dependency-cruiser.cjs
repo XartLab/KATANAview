@@ -263,8 +263,7 @@ module.exports = {
     {
       name: 'pine-engine-standalone',
       severity: 'error',
-      comment:
-        'Pine 原生回测引擎（packages/pine-engine，#3957）是 Rust NAPI-RS 原生包，不依赖应用或别的 TS 包。',
+      comment: 'Pine 原生回测引擎是 Rust NAPI-RS 原生包，不依赖应用或别的 TS 包。',
       from: { path: '^packages/pine-engine/' },
       to: { path: '^(src|packages/(?!pine-engine/))' },
     },

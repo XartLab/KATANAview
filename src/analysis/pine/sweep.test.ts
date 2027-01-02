@@ -93,7 +93,7 @@ describe('sweepPine', () => {
 
   it('本机服务返回 503 或半路断连时静默回退浏览器 Worker，仅补算剩余格位', async () => {
     vi.spyOn(serviceLink, 'endpoint').mockReturnValue({ url: 'http://127.0.0.1:4321', token: 'tok' })
-    const posted = installFakeWorker((id) => ({ net: id * 100, trades: 1, drawdown: -id }))
+    const posted = installFakeWorker((id) => ({ net: id * 100, trades: 1, drawdown: id === 0 ? 0 : -id }))
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => {
