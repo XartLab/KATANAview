@@ -1,0 +1,55 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- P4: No lookahead / causality.
+-- Maps to packages/pine-wasm/upstream/src/pine/runtime/session/running.rs (replay_history L67-90)
+-- and expressions.rs (eval_history L422-458, rejecting negative offsets with PINE4006).
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌-◌, ◌≤◌
+from native.Bool use leb as leb_nat
+from pine_cuda_proofs.Ir use Bar, IrState, Op, Val, run_fuel
+from std.Bool use cond, false, true
+from std.List use List
+from std.Option use Option, none, some
+from std.Path use ap, refl, ◌≡◌
+
+-- Causal bar history lookup: `load_bar_hist bars cur off` accesses `bars (cur - off)` when `off ≤ cur`, else `none`.
+-- Negative offsets are unrepresentable in `ℕ` (matching PINE4006 rejection in expressions.rs:448-455).
+unfoldable pub load_bar_hist : (ℕ → Bar) → ℕ → ℕ → Option Bar
+load_bar_hist bars cur off = cond (leb_nat off cur) (some (bars (cur - off))) none
+
+-- Prefix bar execution: executes `prog` sequentially on bars `0, 1, ..., n`.
+unfoldable pub run_prefix : ℕ → List Op → (ℕ → Bar) → (ℕ → Val) → IrState → ℕ → IrState
+run_prefix fuel prog bars inps init zero = run_fuel fuel prog (bars 0) inps (record init { pc = 0 })
+run_prefix fuel prog bars inps init (suc n) =
+    let prev : IrState = run_prefix fuel prog bars inps init n in
+    run_fuel fuel prog (bars (suc n)) inps (record prev { pc = 0 })
+
+-- ── P4 Theorems ──
+
+-- P4.1: History lookup at bar `cur` depends solely on bars `0..=cur`.
+pub history_lookup_causal : (bars1 bars2 : ℕ → Bar) (cur off : ℕ)
+    → ((k : ℕ) → k ≤ cur → bars1 k ≡ bars2 k)
+    → load_bar_hist bars1 cur off ≡ load_bar_hist bars2 cur off
+unfolding load_bar_hist
+history_lookup_causal bars1 bars2 cur off agree =
+    elim (leb_nat off cur)
+        as (λ b.
+          leb_nat off cur ≡ b
+          → cond b (some (bars1 (cur - off))) none ≡ cond b (some (bars2 (cur - off))) none) [
+            | true ↦ λ h. ap some (agree (cur - off) omega)
+            | false ↦ λ _. refl
+          ]
+      refl
+
+-- P4.2: Multi-bar execution up to bar `n` depends ONLY on bars `0..=n` (zero lookahead).
+-- Changing any future bar `m > n` leaves the entire execution state at bar `n` bit-for-bit identical.
+pub no_lookahead :
+    (fuel : ℕ) (prog : List Op) (bars1 bars2 : ℕ → Bar) (inps : ℕ → Val) (init : IrState) (n : ℕ)
+    → ((k : ℕ) → k ≤ n → bars1 k ≡ bars2 k)
+    → run_prefix fuel prog bars1 inps init n ≡ run_prefix fuel prog bars2 inps init n
+unfolding run_prefix
+no_lookahead fuel prog bars1 bars2 inps init zero agree =
+    ap (λ b. run_fuel fuel prog b inps (record init { pc = 0 })) (agree 0 omega)
+no_lookahead fuel prog bars1 bars2 inps init (suc n) agree =
+    let ih : run_prefix fuel prog bars1 inps init n ≡ run_prefix fuel prog bars2 inps init n =
+      no_lookahead fuel prog bars1 bars2 inps init n λ k hk. agree k omega in
+    let cur_eq : bars1 (suc n) ≡ bars2 (suc n) = agree (suc n) omega in rw (ih, cur_eq) refl

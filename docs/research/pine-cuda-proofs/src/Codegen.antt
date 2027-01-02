@@ -1,0 +1,174 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- P6: IR -> CUDA translation soundness.
+-- Maps to packages/pine-engine/src/cuda/codegen.rs (emit_op, emit_program).
+-- Proves that every emitted CUDA statement evaluates to the exact same state as `step_op`
+-- under the core operational semantics (modulo IEEE-754 f64 / NVRTC trust boundary).
+
+from Prim.Native.Nat use suc, zero, ℕ
+from pine_cuda_proofs.Ir use
+    Bar, IrState, MarketField, Op, Val, nth_op, op_add, op_const, op_div, op_eq, op_input, op_jump,
+    op_jump_if_false, op_le, op_load_var, op_lt, op_market, op_mul, op_not, op_nz, op_select,
+    op_store_var, op_sub, read_market, run_fuel, step_op, step_prog, truth, upd, val_add, val_div,
+    val_eq, val_le, val_lt, val_mul, val_not, val_nz, val_sub
+from std.Bool use cond
+from std.List use List, [], ◌∷◌
+from std.Option use Option, none, some
+from std.Path use refl, ◌≡◌
+
+-- Target CUDA kernel expression AST (models emitted C++/CUDA RHS expressions with --fmad=false).
+pub data CudaExpr : Type 0 where
+  ce_lit : Val → CudaExpr
+  ce_param : ℕ → CudaExpr
+  ce_bar : MarketField → CudaExpr
+  ce_reg : ℕ → CudaExpr
+  ce_var : ℕ → CudaExpr
+  ce_add : CudaExpr → CudaExpr → CudaExpr
+  ce_sub : CudaExpr → CudaExpr → CudaExpr
+  ce_mul : CudaExpr → CudaExpr → CudaExpr
+  ce_div_safe : CudaExpr → CudaExpr → CudaExpr
+  ce_lt : CudaExpr → CudaExpr → CudaExpr
+  ce_le : CudaExpr → CudaExpr → CudaExpr
+  ce_eq : CudaExpr → CudaExpr → CudaExpr
+  ce_not : CudaExpr → CudaExpr
+  ce_nz : CudaExpr → CudaExpr → CudaExpr
+  ce_tern : CudaExpr → CudaExpr → CudaExpr → CudaExpr
+
+-- Target CUDA kernel statement AST (models each case in emitted `switch (pc)` / linear basic block).
+pub data CudaStmt : Type 0 where
+  cs_set_reg : ℕ → CudaExpr → CudaStmt
+  cs_set_var : ℕ → CudaExpr → CudaStmt
+  cs_goto : ℕ → CudaStmt
+  cs_if_false_goto : CudaExpr → ℕ → CudaStmt
+
+-- Operational semantics of emitted CUDA expressions.
+unfoldable pub eval_ce : CudaExpr → Bar → (ℕ → Val) → IrState → Val
+eval_ce (ce_lit v) _ _ _ = v
+eval_ce (ce_param i) _ inps _ = inps i
+eval_ce (ce_bar f) bar _ _ = read_market f bar
+eval_ce (ce_reg r) _ _ st = st.regs r
+eval_ce (ce_var v) _ _ st = st.vars v
+eval_ce (ce_add a b) bar inps st = val_add (eval_ce a bar inps st) (eval_ce b bar inps st)
+eval_ce (ce_sub a b) bar inps st = val_sub (eval_ce a bar inps st) (eval_ce b bar inps st)
+eval_ce (ce_mul a b) bar inps st = val_mul (eval_ce a bar inps st) (eval_ce b bar inps st)
+eval_ce (ce_div_safe a b) bar inps st = val_div (eval_ce a bar inps st) (eval_ce b bar inps st)
+eval_ce (ce_lt a b) bar inps st = val_lt (eval_ce a bar inps st) (eval_ce b bar inps st)
+eval_ce (ce_le a b) bar inps st = val_le (eval_ce a bar inps st) (eval_ce b bar inps st)
+eval_ce (ce_eq a b) bar inps st = val_eq (eval_ce a bar inps st) (eval_ce b bar inps st)
+eval_ce (ce_not a) bar inps st = val_not (eval_ce a bar inps st)
+eval_ce (ce_nz a b) bar inps st = val_nz (eval_ce a bar inps st) (eval_ce b bar inps st)
+eval_ce (ce_tern c t e) bar inps st =
+    cond (truth (eval_ce c bar inps st)) (eval_ce t bar inps st) (eval_ce e bar inps st)
+
+-- Operational semantics of one emitted CUDA statement.
+unfoldable pub eval_cs : CudaStmt → Bar → (ℕ → Val) → IrState → IrState
+eval_cs (cs_set_reg dst e) bar inps st = record st {
+  pc = suc st.pc;
+  regs = upd st.regs dst (eval_ce e bar inps st);
+}
+eval_cs (cs_set_var vid e) bar inps st = record st {
+  pc = suc st.pc;
+  vars = upd st.vars vid (eval_ce e bar inps st);
+}
+eval_cs (cs_goto tgt) _ _ st = record st { pc = tgt }
+eval_cs (cs_if_false_goto c tgt) bar inps st = record st {
+  pc = cond (truth (eval_ce c bar inps st)) (suc st.pc) tgt;
+}
+
+-- Compiler lowering `emit_cuda : Op → CudaStmt` (models `cuda::codegen::emit_op`).
+unfoldable pub emit_cuda : Op → CudaStmt
+emit_cuda (op_const dst v) = cs_set_reg dst (ce_lit v)
+emit_cuda (op_input dst i) = cs_set_reg dst (ce_param i)
+emit_cuda (op_market dst f) = cs_set_reg dst (ce_bar f)
+emit_cuda (op_add dst a b) = cs_set_reg dst (ce_add (ce_reg a) (ce_reg b))
+emit_cuda (op_sub dst a b) = cs_set_reg dst (ce_sub (ce_reg a) (ce_reg b))
+emit_cuda (op_mul dst a b) = cs_set_reg dst (ce_mul (ce_reg a) (ce_reg b))
+emit_cuda (op_div dst a b) = cs_set_reg dst (ce_div_safe (ce_reg a) (ce_reg b))
+emit_cuda (op_lt dst a b) = cs_set_reg dst (ce_lt (ce_reg a) (ce_reg b))
+emit_cuda (op_le dst a b) = cs_set_reg dst (ce_le (ce_reg a) (ce_reg b))
+emit_cuda (op_eq dst a b) = cs_set_reg dst (ce_eq (ce_reg a) (ce_reg b))
+emit_cuda (op_not dst a) = cs_set_reg dst (ce_not (ce_reg a))
+emit_cuda (op_nz dst a b) = cs_set_reg dst (ce_nz (ce_reg a) (ce_reg b))
+emit_cuda (op_select dst c t e) = cs_set_reg dst (ce_tern (ce_reg c) (ce_reg t) (ce_reg e))
+emit_cuda (op_load_var dst vid) = cs_set_reg dst (ce_var vid)
+emit_cuda (op_store_var vid src) = cs_set_var vid (ce_reg src)
+emit_cuda (op_jump tgt) = cs_goto tgt
+emit_cuda (op_jump_if_false c tgt) = cs_if_false_goto (ce_reg c) tgt
+
+-- Compile a full Flat IR program into a CUDA statement sequence.
+unfoldable pub compile_cuda : List Op → List CudaStmt
+compile_cuda [] = []
+compile_cuda (op ∷ ops) = emit_cuda op ∷ compile_cuda ops
+
+unfoldable pub nth_cs : List CudaStmt → ℕ → Option CudaStmt
+nth_cs [] _ = none
+nth_cs (x ∷ _) zero = some x
+nth_cs (_ ∷ xs) (suc n) = nth_cs xs n
+
+unfoldable pub step_cuda_prog : List CudaStmt → Bar → (ℕ → Val) → IrState → IrState
+step_cuda_prog stmts bar inps st = elim (nth_cs stmts st.pc) [
+  | none ↦ st
+  | some s ↦ eval_cs s bar inps st
+]
+
+unfoldable pub run_cuda_fuel : ℕ → List CudaStmt → Bar → (ℕ → Val) → IrState → IrState
+run_cuda_fuel zero _ _ _ st = st
+run_cuda_fuel (suc n) stmts bar inps st =
+    run_cuda_fuel n stmts bar inps (step_cuda_prog stmts bar inps st)
+
+-- ── P6 Theorems ──
+
+-- P6.1: Single-instruction translation soundness — EVERY IR opcode and its emitted CUDA statement
+-- produce the exact same next state.
+pub codegen_op_sound : (op : Op) (bar : Bar) (inps : ℕ → Val) (st : IrState)
+    → eval_cs (emit_cuda op) bar inps st ≡ step_op op bar inps st
+unfolding emit_cuda eval_cs eval_ce step_op
+codegen_op_sound (op_const _ _) _ _ _ = refl
+codegen_op_sound (op_input _ _) _ _ _ = refl
+codegen_op_sound (op_market _ _) _ _ _ = refl
+codegen_op_sound (op_add _ _ _) _ _ _ = refl
+codegen_op_sound (op_sub _ _ _) _ _ _ = refl
+codegen_op_sound (op_mul _ _ _) _ _ _ = refl
+codegen_op_sound (op_div _ _ _) _ _ _ = refl
+codegen_op_sound (op_lt _ _ _) _ _ _ = refl
+codegen_op_sound (op_le _ _ _) _ _ _ = refl
+codegen_op_sound (op_eq _ _ _) _ _ _ = refl
+codegen_op_sound (op_not _ _) _ _ _ = refl
+codegen_op_sound (op_nz _ _ _) _ _ _ = refl
+codegen_op_sound (op_select _ _ _ _) _ _ _ = refl
+codegen_op_sound (op_load_var _ _) _ _ _ = refl
+codegen_op_sound (op_store_var _ _) _ _ _ = refl
+codegen_op_sound (op_jump _) _ _ _ = refl
+codegen_op_sound (op_jump_if_false _ _) _ _ _ = refl
+
+-- Auxiliary: indexing into `compile_cuda prog` yields the compiled `nth_op`.
+pub nth_compile_cuda : (prog : List Op) (k : ℕ)
+    → nth_cs (compile_cuda prog) k
+      ≡ elim (nth_op prog k) [ none ↦ none | some op ↦ some (emit_cuda op) ]
+unfolding compile_cuda nth_cs nth_op
+nth_compile_cuda [] _ = refl
+nth_compile_cuda (op ∷ ops) zero = refl
+nth_compile_cuda (op ∷ ops) (suc k) = nth_compile_cuda ops k
+
+-- Auxiliary: option-mapped step equivalence.
+codegen_opt_sound : (o : Option Op) (bar : Bar) (inps : ℕ → Val) (st : IrState)
+    → elim (elim o as (λ _. Option CudaStmt) [ none ↦ none | some op ↦ some (emit_cuda op) ])
+        as (λ _. IrState) [ none ↦ st | some s ↦ eval_cs s bar inps st ]
+      ≡ elim o as (λ _. IrState) [ none ↦ st | some op ↦ step_op op bar inps st ]
+codegen_opt_sound none _ _ _ = refl
+codegen_opt_sound (some op) bar inps st = codegen_op_sound op bar inps st
+
+-- P6.2: Single program-step translation soundness.
+pub codegen_step_sound : (prog : List Op) (bar : Bar) (inps : ℕ → Val) (st : IrState)
+    → step_cuda_prog (compile_cuda prog) bar inps st ≡ step_prog prog bar inps st
+unfolding step_cuda_prog step_prog
+codegen_step_sound prog bar inps st =
+    rw (nth_compile_cuda prog st.pc) (codegen_opt_sound (nth_op prog st.pc) bar inps st)
+
+-- P6.3: Multi-step program translation soundness for arbitrary execution fuel `n`.
+pub codegen_program_sound : (n : ℕ) (prog : List Op) (bar : Bar) (inps : ℕ → Val) (st : IrState)
+    → run_cuda_fuel n (compile_cuda prog) bar inps st ≡ run_fuel n prog bar inps st
+unfolding run_cuda_fuel run_fuel
+codegen_program_sound zero _ _ _ _ = refl
+codegen_program_sound (suc n) prog bar inps st =
+    rw (codegen_step_sound prog bar inps st)
+      (codegen_program_sound n prog bar inps (step_prog prog bar inps st))

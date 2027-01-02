@@ -1,0 +1,279 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- P2: Broker single-step matching core.
+-- Maps to packages/pine-wasm/upstream/src/pine/strategy/broker.rs
+-- and packages/pine-engine/src/broker.rs.
+
+from Prim.Native.Nat use ℕ, ◌*◌ as ◌*ₙ◌, ◌+◌ as ◌+ₙ◌, ◌≤◌ as ◌≤ₙ◌
+from native.Bool use eqb as eqb_nat, leb as leb_nat
+from native.Int use
+    eqb as eqb_z, leb as leb_z, linear, ltb as ltb_z, neg, of_nat, ℤ, 𝟘, 𝟙, ◌*◌, ◌+◌, ◌-◌
+from std.Bool use Bool, cond, false, true
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Option use Option, none, some
+from std.Path use refl, ◌≡◌
+
+-- OrderKind matching broker.rs:19-25.
+pub data OrderKind : Type 0 where
+  ok_entry : OrderKind
+  ok_order : OrderKind
+  ok_exit : OrderKind
+  ok_close : OrderKind
+  ok_close_all : OrderKind
+
+unfoldable pub kind_eq : OrderKind → OrderKind → Bool
+kind_eq ok_entry ok_entry = true
+kind_eq ok_order ok_order = true
+kind_eq ok_exit ok_exit = true
+kind_eq ok_close ok_close = true
+kind_eq ok_close_all ok_close_all = true
+kind_eq _ _ = false
+
+-- Pending order (static interned `id : ℕ`).
+pub record Order : Type 0 where
+  pub kind : OrderKind
+  pub id : ℕ
+  pub is_long : Bool
+  pub qty : ℕ
+  pub sequence : ℕ
+
+-- Same replacement key as broker.rs:599-650: CloseAll replaces any CloseAll; others match (kind, id).
+unfoldable pub same_order_slot : Order → Order → Bool
+same_order_slot a b = elim a.kind [
+  | ok_close_all ↦ kind_eq b.kind ok_close_all
+  | _ ↦ cond (kind_eq a.kind b.kind) (eqb_nat a.id b.id) false
+]
+
+unfoldable pub remove_matching : Order → List Order → List Order
+remove_matching _ [] = []
+remove_matching o (x ∷ xs) =
+    cond (same_order_slot o x) (remove_matching o xs) (x ∷ remove_matching o xs)
+
+-- Broker::place (broker.rs:599-650): replaces matching slot and appends new order.
+unfoldable pub place_order : List Order → Order → List Order
+place_order orders o = remove_matching o orders ++ [ o ]
+
+-- Trigger candidate and lexicographic (distance, sequence) comparator (broker.rs:1351-1358).
+pub record Trigger : Type 0 where
+  pub fill_price : ℤ
+  pub distance : ℤ
+  pub sequence : ℕ
+
+unfoldable pub trigger_le : Trigger → Trigger → Bool
+trigger_le a b =
+    cond (ltb_z a.distance b.distance) true
+      (cond (eqb_z a.distance b.distance) (leb_nat a.sequence b.sequence) false)
+
+unfoldable pub consider : Option Trigger → Trigger → Option Trigger
+consider none cand = some cand
+consider (some cur) cand = cond (trigger_le cur cand) (some cur) (some cand)
+
+-- Segment reach (broker.rs:1360-1377).
+unfoldable pub reach : ℤ → Bool → ℤ → ℤ → Option (ℤ × ℤ)
+reach level true p0 p1 =
+    cond (leb_z level p0) (some (p0, 𝟘)) (cond (leb_z level p1) (some (level, level - p0)) none)
+reach level false p0 p1 =
+    cond (leb_z p0 level) (some (p0, 𝟘)) (cond (leb_z p1 level) (some (level, p0 - level)) none)
+
+-- Open trade matching strategy/mod.rs:64-82.
+pub record OpenTrade : Type 0 where
+  pub is_long : Bool
+  pub entry_price : ℤ
+  pub qty : ℕ
+  pub entry_comm : ℤ
+
+-- Closed trade matching strategy/mod.rs:134-158 (`profit` is net of entry + exit commission).
+pub record ClosedTrade : Type 0 where
+  pub is_long : Bool
+  pub entry_price : ℤ
+  pub exit_price : ℤ
+  pub qty : ℕ
+  pub comm : ℤ
+  pub profit : ℤ
+
+-- Signed direction multiplier (+1 long, -1 short).
+unfoldable pub dir_sign : Bool → ℤ
+dir_sign true = 𝟙
+dir_sign false = neg 𝟙
+
+-- Single open trade unrealized PnL at price p (broker.rs:276-284).
+unfoldable pub trade_open_profit : OpenTrade → ℤ → ℤ
+trade_open_profit t p = dir_sign t.is_long * (p - t.entry_price) * of_nat t.qty
+
+unfoldable pub open_profit_list : List OpenTrade → ℤ → ℤ
+open_profit_list [] _ = 𝟘
+open_profit_list (t ∷ ts) p = trade_open_profit t p + open_profit_list ts p
+
+unfoldable pub open_comm_list : List OpenTrade → ℤ
+open_comm_list [] = 𝟘
+open_comm_list (t ∷ ts) = t.entry_comm + open_comm_list ts
+
+unfoldable pub sum_closed_profit : List ClosedTrade → ℤ
+sum_closed_profit [] = 𝟘
+sum_closed_profit (t ∷ ts) = t.profit + sum_closed_profit ts
+
+unfoldable pub held_qty : List OpenTrade → ℕ
+held_qty [] = 0
+held_qty (t ∷ ts) = t.qty +ₙ held_qty ts
+
+-- Broker core state matching broker.rs:180-209.
+pub record BrokerState : Type 0 where
+  pub initial_capital : ℤ
+  pub net_profit : ℤ
+  pub open_trades : List OpenTrade
+  pub closed_trades : List ClosedTrade
+  pub orders : List Order
+  pub ruined : Bool
+  pub ruin_shortfall : ℤ
+  pub margin_pct : ℕ
+
+-- Margin equity excludes open entry commission per TradingView & ADR 0066 (broker.rs:347-349).
+unfoldable pub margin_equity : BrokerState → ℤ → ℤ
+margin_equity st p = st.initial_capital + st.net_profit + open_profit_list st.open_trades p
+
+-- True equity includes open entry commission (broker.rs:286-289).
+unfoldable pub equity : BrokerState → ℤ → ℤ
+equity st p =
+    st.initial_capital
+    + st.net_profit
+    + open_profit_list st.open_trades p
+    - open_comm_list st.open_trades
+
+-- Exact scaled integer margin affordability check matching broker.rs:354-381:
+-- (held + added) * price * margin_pct <= margin_equity(price) * 100  (always true if margin_pct == 0).
+unfoldable pub can_afford : BrokerState → ℕ → ℤ → Bool
+can_afford st added_qty price = cond (eqb_nat st.margin_pct 0) true (
+    leb_z (of_nat (held_qty st.open_trades +ₙ added_qty) * price * of_nat st.margin_pct)
+      (margin_equity st price * of_nat 100))
+
+-- Broker::open (broker.rs:972-1011): refuses when ruined or unaffordable; otherwise appends open trade.
+unfoldable pub step_open : BrokerState → Bool → ℕ → ℤ → ℤ → BrokerState
+step_open st is_long qty fill_price entry_comm = cond st.ruined st (
+    cond (can_afford st qty fill_price)
+      (record st {
+        open_trades =
+            record {
+              is_long = is_long;
+              entry_price = fill_price;
+              qty = qty;
+              entry_comm = entry_comm;
+            }
+            ∷ st.open_trades;
+      })
+      st)
+
+-- Broker::settle (broker.rs:1140-1192): settles the head open trade at exit_price with exit_comm.
+unfoldable pub step_close_head : BrokerState → ℤ → ℤ → BrokerState
+step_close_head st exit_price exit_comm = elim st.open_trades [
+  | [] ↦ st
+  | t ∷ rest ↦
+      let gross : ℤ = dir_sign t.is_long * (exit_price - t.entry_price) * of_nat t.qty in
+      let total_comm : ℤ = t.entry_comm + exit_comm in
+      let pnl : ℤ = gross - total_comm in
+      let closed : ClosedTrade = record {
+        is_long = t.is_long;
+        entry_price = t.entry_price;
+        exit_price = exit_price;
+        qty = t.qty;
+        comm = total_comm;
+        profit = pnl;
+      } in
+      record st {
+        net_profit = st.net_profit + pnl;
+        open_trades = rest;
+        closed_trades = closed ∷ st.closed_trades;
+      }
+]
+
+-- Close `n` lots (driven by list structure of `open_trades`) at `exit_price`.
+unfoldable pub close_all_go : List OpenTrade → BrokerState → ℤ → ℤ → BrokerState
+close_all_go [] cur _ _ = cur
+close_all_go (_ ∷ rest) cur exit_price exit_comm_each =
+    close_all_go rest (step_close_head cur exit_price exit_comm_each) exit_price exit_comm_each
+
+-- Close all open trades at price `exit_price`, charging `exit_comm_each` per lot.
+unfoldable pub step_close_all : BrokerState → ℤ → ℤ → BrokerState
+step_close_all st exit_price exit_comm_each =
+    close_all_go st.open_trades st exit_price exit_comm_each
+
+-- Reversal entry (broker.rs:862-969): close all open opposite positions first, then open new direction.
+unfoldable pub step_reversal : BrokerState → Bool → ℕ → ℤ → ℤ → ℤ → BrokerState
+step_reversal st new_long qty fill_price exit_comm_each entry_comm =
+    step_open (step_close_all st fill_price exit_comm_each) new_long qty fill_price entry_comm
+
+-- 4x margin-call close quantity clamped to open position size (broker.rs:386-420).
+unfoldable pub margin_call_qty : ℕ → ℕ → ℕ
+margin_call_qty base_shortfall_qty pos_qty =
+    let four_x : ℕ = 4 *ₙ base_shortfall_qty in cond (leb_nat four_x pos_qty) four_x pos_qty
+
+-- Broker::go_broke (broker.rs:443-478): closes all trades, clears orders, clamps shortfall so net_profit >= -initial_capital.
+unfoldable pub step_go_broke : BrokerState → ℤ → ℤ → BrokerState
+step_go_broke st exit_price exit_comm_each =
+    let settled : BrokerState = step_close_all st exit_price exit_comm_each in
+    let final_eq : ℤ = settled.initial_capital + settled.net_profit in
+    let shortfall : ℤ = cond (ltb_z final_eq 𝟘) (neg final_eq) 𝟘 in
+    let clamped_net : ℤ = settled.net_profit + shortfall in
+    record settled {
+      net_profit = clamped_net;
+      orders = [];
+      ruined = true;
+      ruin_shortfall = shortfall;
+    }
+
+-- ── P2 Theorems ──
+
+-- P2.1: Placing an order removes only orders with matching (kind, id) and keeps non-matching head orders.
+pub remove_keeps_non_matching : (o x : Order) (xs : List Order)
+    → same_order_slot o x ≡ false
+    → remove_matching o (x ∷ xs) ≡ x ∷ remove_matching o xs
+unfolding remove_matching
+remove_keeps_non_matching o x xs h = rw h refl
+
+-- P2.2: `consider` selects the candidate with strictly smaller distance, and breaks ties by smaller sequence.
+pub consider_smaller_distance : (cur cand : Trigger)
+    → ltb_z cand.distance cur.distance ≡ true
+    → consider (some cur) cand ≡ some cand
+unfolding consider trigger_le
+consider_smaller_distance cur cand h =
+    let p1 : ltb_z cur.distance cand.distance ≡ false = omega linear in
+    let p2 : eqb_z cur.distance cand.distance ≡ false = omega linear in rw (p1, p2) refl
+
+pub consider_tie_older_wins : (cur cand : Trigger)
+    → eqb_z cur.distance cand.distance ≡ true
+    → leb_nat cur.sequence cand.sequence ≡ true
+    → consider (some cur) cand ≡ some cur
+unfolding consider trigger_le
+consider_tie_older_wins cur cand heq hseq =
+    let p1 : ltb_z cur.distance cand.distance ≡ false = omega linear in rw (p1, heq, hseq) refl
+
+-- P2.3: Once ruined, `step_open` never opens a new trade or mutates state (broker.rs:973).
+pub ruined_blocks_open : (st : BrokerState) (is_long : Bool) (qty : ℕ) (p c : ℤ)
+    → st.ruined ≡ true
+    → step_open st is_long qty p c ≡ st
+unfolding step_open
+ruined_blocks_open st is_long qty p c hr = rw hr refl
+
+-- P2.4: Unaffordable entry is rejected without mutating open trades (broker.rs:985, ADR 0066 §2).
+pub unaffordable_rejected : (st : BrokerState) (is_long : Bool) (qty : ℕ) (p c : ℤ)
+    → st.ruined ≡ false
+    → can_afford st qty p ≡ false
+    → step_open st is_long qty p c ≡ st
+unfolding step_open
+unaffordable_rejected st is_long qty p c hr ha = simp (hr, ha) refl
+
+-- P2.5: Margin call 4x close quantity never exceeds current position size (broker.rs:403).
+pub margin_call_bounded : (shortfall pos : ℕ) → margin_call_qty shortfall pos ≤ₙ pos
+unfolding margin_call_qty
+margin_call_bounded shortfall pos = grind
+
+-- P2.6: Closing all trades empties `open_trades` regardless of how many lots were open.
+pub close_all_go_empties : (ts : List OpenTrade) (st : BrokerState) (p c : ℤ)
+    → st.open_trades ≡ ts
+    → (close_all_go ts st p c).open_trades ≡ []
+unfolding close_all_go step_close_head
+close_all_go_empties [] st p c h = h
+close_all_go_empties (t ∷ ts) st p c h =
+    close_all_go_empties ts (step_close_head st p c) p c (rw h refl)
+
+pub close_all_empties : (st : BrokerState) (p c : ℤ) → (step_close_all st p c).open_trades ≡ []
+unfolding step_close_all
+close_all_empties st p c = close_all_go_empties st.open_trades st p c refl
