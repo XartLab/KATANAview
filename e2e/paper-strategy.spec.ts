@@ -6,6 +6,7 @@ test('图表回测后开户运行，模拟成交后手动停止', { tag: '@featu
   test.setTimeout(210_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
+  await page.setViewportSize({ width: 1680, height: 950 })
   await openApp(page)
   await newFromTemplate(page, '量化研究')
   const report = page.getByRole('region', { name: /^图表脚本回测/ })

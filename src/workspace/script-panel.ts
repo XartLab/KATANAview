@@ -15,6 +15,19 @@ export function scriptPanel(controller: ConsoleController): PanelHost['showScrip
       const report = controller.openBacktest(id, source.id, chartId, itemId)
       return report ? { ok: true, id: report } : { ok: false, message: t`放不下，请先关掉一个窗格` }
     }
+    if (kind === 'paramMap') {
+      const at = layout.panes.find((p) => p.widgets.some((w) => w.kind === kind))
+      if (at) {
+        controller.selectWidgetTab(
+          id,
+          at.id,
+          at.widgets.findIndex((w) => w.kind === kind),
+        )
+        return { ok: true, id: at.id }
+      }
+      const added = controller.dropNewWidget(id, source.id, 'bottom', kind)
+      return added ? { ok: true, id: added } : { ok: false, message: t`放不下，请先关掉一个窗格` }
+    }
     const rail = editorRail(layout, source.id)
     const pane = layout.panes.find((p) => p.widgets.some((w) => w.kind === kind))
     const panel = pane?.widgets.find((w) => w.kind === kind)
