@@ -1,18 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Knob } from '../../analysis/pine/knobs'
-import {
-  aroundOf,
-  axisOf,
-  barsId,
-  heightsOf,
-  holds,
-  peaksOf,
-  reachOf,
-  spotOf,
-  sweepOrder,
-  type Cells,
-} from './terrain-model'
+import { aroundOf, axisOf, barsId, heightsOf, holds, peaksOf, spotOf, sweepOrder, type Cells } from './terrain-model'
 
 const knob = (value: number, more: Partial<Knob> = {}) =>
   ({ kind: 'number', nth: 0, id: '#0', name: 'f', value, whole: true, min: 1, max: 1e9, ...more }) as Knob
@@ -40,13 +29,6 @@ describe('参数地形', () => {
     expect(new Set(order).size).toBe(300)
     const early = order.slice(0, 20).map((index) => index % 20)
     expect(Math.max(...early) - Math.min(...early)).toBeGreaterThanOrEqual(12)
-  })
-
-  it('没算到的格跟最近一格同高，算不出来的也是', () => {
-    const cells: Cells = [cell(5), undefined, null, undefined, undefined, cell(-3)]
-    expect([...heightsOf(cells, 3, 2)]).toEqual([5, 5, -3, 5, -3, -3])
-    expect([...heightsOf([undefined, null], 2, 1)]).toEqual([0, 0])
-    expect(reachOf([undefined, null])).toBe(1)
   })
 
   it('一根针尖最高，但最稳的是高原', () => {

@@ -215,6 +215,14 @@ const cid = text(64)
 const account = text(128)
 const instrument = text(64)
 
+/** 启动时按回测推出来的范围：五条分位线（5、25、50、75、95）和回测最后一段的走法，钱都按这次的数量算。 */
+const expectation = z.object({
+  days: z.number().int().positive().max(60),
+  bands: z.array(z.array(z.number()).max(60)).length(5),
+  past: z.array(z.object({ day: z.number(), total: z.number() })).max(80),
+})
+export type Expectation = z.infer<typeof expectation>
+
 const paperStrategy = z
   .object({
     account,
@@ -230,11 +238,19 @@ const paperStrategy = z
     feed: z.string().nullable(),
     quantity: z.number().positive(),
     dailyLoss: z.number().positive(),
+    expect: expectation.optional(),
   })
   .strict()
 export type PaperStrategy = z.infer<typeof paperStrategy>
-export type PaperInstance = Pick<PaperStrategy, 'name' | 'account' | 'instrument' | 'interval'> & {
+export type PaperInstance = Pick<
+  PaperStrategy,
+  'name' | 'account' | 'instrument' | 'interval' | 'dailyLoss' | 'expect'
+> & {
   id: string
+  /** 这一版之前启动的没有记。 */
+  started?: number
+  /** 上线以后的累计盈亏，最后一个点是现在。 */
+  track?: { time: number; total: number }[]
   state: 'running' | 'retrying' | 'stopped'
   today: string | null
   lastAction: Text

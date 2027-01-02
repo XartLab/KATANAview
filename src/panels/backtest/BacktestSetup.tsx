@@ -24,6 +24,7 @@ import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import { useLocalServiceDisconnected } from '../kit/use-service-down'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import type { LayerVersion, PanelAction, PanelContext, PanelInstance } from '../kit/types'
+import { StarterRows } from './StarterRows'
 import { engineBar, isTsmomSymbol, TSMOM, tsmomScript } from './tsmom'
 import '../../styles/contour-ground.css'
 
@@ -134,6 +135,9 @@ export function BacktestSetup({
       </div>
       {chart && (
         <>
+          {!serviceDown && !onCancel && (
+            <StarterRows chart={chart} workspaceId={ctx.workspaceId} onFailure={setFailure} />
+          )}
           <div className="kc-backtest-bar">
             <strong>{t`时间序列动量`}</strong>
             <span>{TSMOM.strategyId}</span>
@@ -151,7 +155,7 @@ export function BacktestSetup({
               />
             </span>
             {script && !serviceDown && (
-              <Button size="sm" variant="primary" onClick={() => start(script)}>
+              <Button size="sm" onClick={() => start(script)}>
                 {matches ? t`回测时间序列动量` : t`切到 ${code} · ${frame} 并回测`}
               </Button>
             )}
@@ -176,18 +180,15 @@ export function BacktestSetup({
           {chart.symbol && (
             <div className="kc-backtest-bar">
               {t`当前图表策略`}
-              {EXAMPLE_SCRIPTS.filter((item) => item.id === 'ma-cross' || item.id === 'turtle').map(
-                ({ id, script: source }) => (
-                  <Button
-                    key={id}
-                    size="sm"
-                    disabled={!onCancel && existing(source)?.hidden === false}
-                    onClick={() => start(source)}
-                  >
-                    {id === 'ma-cross' ? t`均线交叉` : t`海龟突破`}
-                  </Button>
-                ),
-              )}
+              {/* 起点那几行已经有均线和突破，只在换策略时留着这两个。 */}
+              {onCancel &&
+                EXAMPLE_SCRIPTS.filter((item) => item.id === 'ma-cross' || item.id === 'turtle').map(
+                  ({ id, script: source }) => (
+                    <Button key={id} size="sm" onClick={() => start(source)}>
+                      {id === 'ma-cross' ? t`均线交叉` : t`海龟突破`}
+                    </Button>
+                  ),
+                )}
               <SearchSelect
                 value={null}
                 label={t`更多回测策略`}

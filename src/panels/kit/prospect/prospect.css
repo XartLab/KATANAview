@@ -1,0 +1,80 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.kc-prospect {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  color: var(--ink-300);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+}
+.kc-prospect canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.kc-prospect-limit {
+  position: absolute;
+  right: 0;
+  left: 0;
+  display: flex;
+  height: 24px;
+  align-items: center;
+  justify-content: flex-end;
+  cursor: ns-resize;
+  touch-action: none;
+  transform: translateY(-50%);
+}
+.kc-prospect-limit span {
+  width: 64px;
+  color: var(--signal-amber);
+  font-size: var(--text-data);
+}
+.kc-prospect-limit:focus-visible {
+  outline: 1px solid var(--signal-amber);
+}
+.kc-live-track {
+  position: relative;
+  height: 100%;
+}
+.kc-live-track svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.kc-live-track path {
+  fill: none;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.kc-live-track .is-zero {
+  stroke: var(--line-200);
+}
+.kc-live-track .is-wide,
+.kc-live-track .is-half {
+  fill: var(--ink-100);
+  fill-opacity: 0.06;
+}
+.kc-live-track .is-middle {
+  stroke: var(--ink-300);
+  stroke-dasharray: 5 4;
+}
+.kc-live-track .is-past {
+  stroke: var(--ink-300);
+  stroke-width: 1.5;
+}
+.kc-live-track .is-real {
+  stroke: var(--pnl-up);
+  stroke-width: 2.5;
+}
+.kc-live-track .is-real.is-down {
+  stroke: var(--pnl-down);
+}
+.kc-live-track i {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--signal-amber);
+  transform: translate(-50%, -50%);
+}

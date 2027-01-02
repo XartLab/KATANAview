@@ -35,18 +35,23 @@ export function encodeDraft(script: string, previousHash: string): string {
   return JSON.stringify({ previousHash, script })
 }
 
-/** 读回草稿：兼容旧格式 `{ previous, script }` 与去重后的 `{ previousHash, script }`。 */
-export function decodeDraft(raw: string | null): EditorDraft | null {
-  if (!raw) return null
+/** 浏览器里存的一小份对象；没存过、存坏了都当没有。 */
+export function storedObject(raw: string | null): Record<string, unknown> | null {
   try {
-    const draft = JSON.parse(raw) as { script?: unknown; previous?: unknown; previousHash?: unknown } | null
-    if (typeof draft?.script !== 'string') return null
-    if (typeof draft.previousHash === 'string' && draft.previousHash !== '')
-      return { script: draft.script, previousHash: draft.previousHash }
-    if (typeof draft.previous === 'string')
-      return { script: draft.script, previous: draft.previous, previousHash: scriptFingerprint(draft.previous) }
+    const value: unknown = JSON.parse(raw ?? '')
+    return value && typeof value === 'object' ? (value as Record<string, unknown>) : null
   } catch {
     return null
   }
+}
+
+/** 读回草稿：兼容旧格式 `{ previous, script }` 与去重后的 `{ previousHash, script }`。 */
+export function decodeDraft(raw: string | null): EditorDraft | null {
+  const draft = storedObject(raw)
+  if (typeof draft?.script !== 'string') return null
+  if (typeof draft.previousHash === 'string' && draft.previousHash !== '')
+    return { script: draft.script, previousHash: draft.previousHash }
+  if (typeof draft.previous === 'string')
+    return { script: draft.script, previous: draft.previous, previousHash: scriptFingerprint(draft.previous) }
   return null
 }

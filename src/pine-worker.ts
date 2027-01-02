@@ -37,7 +37,7 @@ scope.onmessage = async ({ data }) => {
     const pine = await load()
     if (data.type === 'sweep') {
       const { source, inputs } = data
-      const result = market && pine.run({ ...market, ticker: '', source, inputs })
+      const result = market && pine.run({ ...market, ticker: '', source, inputs, logs: false })
       scope.postMessage({ type: 'swept', id: data.id, cell: result?.ok ? sweepCell(result.strategy) : null })
       return
     }
@@ -63,6 +63,7 @@ scope.onmessage = async ({ data }) => {
       inputs: data.inputs,
       series: data.series,
       profile: data.profile,
+      logs: data.logs,
     })
     scope.postMessage({ type: 'result', id: data.id, result })
   } catch (error) {

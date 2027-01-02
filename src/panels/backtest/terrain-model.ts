@@ -71,12 +71,6 @@ export function heightsOf(cells: Cells, cols: number, rows: number): Float64Arra
   return heights
 }
 
-/** 多少钱画到满高：少数几格特别高的不把别处压平。 */
-export function reachOf(cells: Cells): number {
-  const sizes = cells.flatMap((cell) => (standsOn(cell) ? [Math.abs(cell.net)] : [])).sort((a, b) => a - b)
-  return sizes[Math.floor((sizes.length - 1) * 0.95)] || 1
-}
-
 /** 一格和它周围两格以内的平均。四周有没算出来的，或贴着边，就不评。 */
 export function aroundOf(cells: Cells, cols: number, rows: number, index: number): number | null {
   const col = index % cols

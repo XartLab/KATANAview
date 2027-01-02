@@ -7,6 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/panels/editor/HistoryPane.tsx
+msgid "… 没改的 $ 行"
+msgstr ""
+
 #. placeholder {0}: measured.bars
 #. placeholder {1}: measured.total_ms.toFixed(1)
 #: src/panels/editor/pine-insights.tsx
@@ -33,14 +37,26 @@ msgstr ""
 msgid "下一根"
 msgstr "Next bar"
 
+#: src/panels/editor/ai-brief.ts
+msgid "下面是一份 TradingView Pine Script v6 脚本。按我说的改，只回一整段改好的代码，不要省略。"
+msgstr ""
+
 #. placeholder {0}: change.message
 #: src/panels/editor/EditorBody.tsx
 msgid "不是合法的名字：{0}"
 msgstr "Not a valid name: {0}"
 
+#: src/panels/editor/HistoryPane.tsx
+msgid "从这一版改到现在"
+msgstr ""
+
 #: src/panels/editor/EditorBody.tsx
 msgid "代码"
 msgstr "Symbol"
+
+#: src/panels/editor/HistoryPane.tsx
+msgid "保存"
+msgstr "Save"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "保存名字"
@@ -49,6 +65,10 @@ msgstr "Save name"
 #: src/panels/editor/EditorBody.tsx
 msgid "保存失败，请检查浏览器存储空间"
 msgstr "Save failed. Check browser storage."
+
+#: src/panels/editor/HistoryPane.tsx
+msgid "保存或放到图上时会留一版"
+msgstr ""
 
 #: src/panels/editor/EditorBody.tsx
 msgid "光标不在一个名字上"
@@ -62,6 +82,10 @@ msgstr ""
 msgid "全选"
 msgstr "Select all"
 
+#: src/panels/editor/LogList.tsx
+msgid "全部"
+msgstr "All"
+
 #: src/panels/editor/EditorBody.tsx
 msgid "全部命令"
 msgstr ""
@@ -70,8 +94,25 @@ msgstr ""
 msgid "全部命令 F1"
 msgstr ""
 
+#: src/panels/editor/EditorBody.tsx
+msgid "全部展开"
+msgstr ""
+
+#: src/panels/editor/EditorBody.tsx
+msgid "全部折起"
+msgstr ""
+
 #: src/panels/editor/CodeEditor.tsx
 msgid "全部替换"
+msgstr ""
+
+#. placeholder {0}: file.name
+#: src/panels/editor/OpenTabs.tsx
+msgid "关掉 {0}"
+msgstr ""
+
+#: src/panels/editor/EditorBody.tsx
+msgid "关掉自动换行"
 msgstr ""
 
 #: src/panels/editor/CodeEditor.tsx
@@ -79,6 +120,7 @@ msgid "关闭"
 msgstr "Close"
 
 #: src/panels/editor/EditorCommands.tsx
+#: src/panels/editor/ScriptPicker.tsx
 msgid "最近用过"
 msgstr "Recently used"
 
@@ -106,6 +148,11 @@ msgstr ""
 msgid "单步"
 msgstr ""
 
+#: src/panels/editor/EditorBody.tsx
+#: src/panels/editor/HistoryPane.tsx
+msgid "历史版本"
+msgstr ""
+
 #: src/panels/editor/pine-assist.ts
 msgid "参数"
 msgstr "Parameters"
@@ -122,8 +169,17 @@ msgstr "Cancel rename"
 msgid "变量"
 msgstr ""
 
+#. placeholder {0}: found.length + (written?.dropped ?? 0)
+#: src/panels/editor/LogList.tsx
+msgid "只列最近 {LOG_ROWS} 条，共 {0} 条"
+msgstr ""
+
 #: src/panels/editor/pine-insights.tsx
 msgid "只支持时间周期的图"
+msgstr ""
+
+#: src/panels/editor/HistoryPane.tsx
+msgid "回到代码"
 msgstr ""
 
 #: src/panels/editor/spec.tsx
@@ -138,12 +194,20 @@ msgstr ""
 msgid "在第几行"
 msgstr ""
 
+#: src/panels/editor/LogList.tsx
+msgid "在脚本里写 log.info(\"…\")，这里就会列出来"
+msgstr ""
+
 #: src/panels/editor/EditorBody.tsx
 msgid "复制"
 msgstr "Copy"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "复制一份"
+msgstr ""
+
+#: src/panels/editor/EditorBody.tsx
+msgid "复制给 AI"
 msgstr ""
 
 #: src/panels/editor/EditorBody.tsx
@@ -154,6 +218,10 @@ msgstr "Export"
 msgid "局部变量"
 msgstr ""
 
+#: src/panels/editor/CodeEditor.tsx
+msgid "展开"
+msgstr "Expand"
+
 #: src/panels/editor/EditorBody.tsx
 msgid "已保存"
 msgstr "Saved"
@@ -162,6 +230,19 @@ msgstr "Saved"
 #: src/panels/editor/EditorBody.tsx
 msgid "已删除 {0}"
 msgstr "Deleted {0}"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "已复制，贴给任何 AI 都能改"
+msgstr ""
+
+#: src/panels/editor/EditorBody.tsx
+msgid "已恢复，Ctrl+Z 能退回"
+msgstr ""
+
+#: src/panels/editor/OpenTabs.tsx
+#: src/panels/editor/spec.tsx
+msgid "开着的脚本"
+msgstr ""
 
 #: src/panels/editor/CodeEditor.tsx
 msgid "当前"
@@ -179,10 +260,42 @@ msgstr ""
 msgid "性能分析结果"
 msgstr ""
 
+#: src/panels/editor/HistoryPane.tsx
+msgid "恢复前"
+msgstr ""
+
+#: src/panels/editor/EditorBody.tsx
+msgid "恢复字号"
+msgstr ""
+
+#: src/panels/editor/HistoryPane.tsx
+msgid "恢复这一版"
+msgstr ""
+
+#: src/panels/editor/ai-brief.ts
+msgid "我想改的："
+msgstr ""
+
 #: src/panels/editor/ScriptPicker.tsx
 #: src/panels/editor/spec.tsx
 msgid "我的脚本"
 msgstr "My scripts"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "打字时不弹补全"
+msgstr ""
+
+#: src/panels/editor/EditorBody.tsx
+msgid "打字时弹补全"
+msgstr ""
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "折起"
+msgstr ""
+
+#: src/panels/editor/CodeEditor.tsx
+msgid "折起的代码"
+msgstr ""
 
 #: src/panels/editor/pine-insights.tsx
 msgid "持久变量（var）"
@@ -204,6 +317,11 @@ msgstr ""
 msgid "换了第 $ 行的一处"
 msgstr ""
 
+#: src/panels/editor/ConsoleList.tsx
+#: src/panels/editor/EditorBody.tsx
+msgid "控制台"
+msgstr ""
+
 #: src/panels/editor/EditorCommands.tsx
 msgid "搜一条命令，回车执行"
 msgstr ""
@@ -212,13 +330,25 @@ msgstr ""
 msgid "搜命令"
 msgstr ""
 
+#: src/panels/editor/LogList.tsx
+msgid "搜日志"
+msgstr ""
+
 #: src/panels/editor/ScriptPicker.tsx
 msgid "搜索脚本"
 msgstr "Search scripts"
 
+#: src/panels/editor/ScriptPicker.tsx
+msgid "搜索起点"
+msgstr ""
+
 #: src/panels/editor/EditorBody.tsx
 msgid "撤销"
 msgstr "Undo"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "收起"
+msgstr "Less"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "收起结果"
@@ -237,6 +367,14 @@ msgstr ""
 msgid "改成 {fix}"
 msgstr ""
 
+#: src/panels/editor/HistoryPane.tsx
+msgid "放到图上"
+msgstr ""
+
+#: src/panels/editor/EditorBody.tsx
+msgid "放大字号"
+msgstr ""
+
 #: src/panels/editor/CodeEditor.tsx
 msgid "整个词"
 msgstr ""
@@ -248,6 +386,26 @@ msgstr "New name"
 #: src/panels/editor/EditorBody.tsx
 msgid "新建或选择脚本"
 msgstr "Create or select a script"
+
+#: src/panels/editor/ScriptPicker.tsx
+msgid "新建脚本"
+msgstr ""
+
+#: src/panels/editor/EditorBody.tsx
+msgid "日志"
+msgstr "Log"
+
+#: src/panels/editor/LogList.tsx
+msgid "日志级别"
+msgstr "Log levels"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "显示"
+msgstr "Show"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "显示 80 列线"
+msgstr ""
 
 #: src/panels/editor/EditorBody.tsx
 msgid "更新图表"
@@ -266,6 +424,7 @@ msgid "未保存"
 msgstr "Unsaved"
 
 #: src/panels/editor/EditorBody.tsx
+#: src/panels/editor/ScriptPicker.tsx
 msgid "未命名"
 msgstr "Untitled"
 
@@ -285,8 +444,16 @@ msgstr "Checking…"
 msgid "正则"
 msgstr ""
 
+#: src/panels/editor/LogList.tsx
+msgid "正在跑…"
+msgstr "Running…"
+
 #: src/panels/editor/EditorBody.tsx
 msgid "正在跑脚本…"
+msgstr ""
+
+#: src/panels/editor/HistoryPane.tsx
+msgid "每一版的盈亏曲线"
 msgstr ""
 
 #: src/panels/editor/ScriptPicker.tsx
@@ -315,6 +482,10 @@ msgid "注释或取消注释"
 msgstr ""
 
 #: src/panels/editor/EditorBody.tsx
+msgid "浏览器不让用剪贴板"
+msgstr ""
+
+#: src/panels/editor/EditorBody.tsx
 msgid "浏览器不让用剪贴板，请按 Ctrl+C"
 msgstr ""
 
@@ -322,9 +493,30 @@ msgstr ""
 msgid "浏览器不让用剪贴板，请按 Ctrl+V"
 msgstr ""
 
+#: src/panels/editor/LogList.tsx
+msgid "消息"
+msgstr "Message"
+
+#: src/panels/editor/LogList.tsx
 #: src/panels/editor/ScriptPicker.tsx
 msgid "清空搜索"
 msgstr "Clear search"
+
+#: src/panels/editor/HistoryPane.tsx
+msgid "现在"
+msgstr "Now"
+
+#. placeholder {0}: result.symbol
+#. placeholder {1}: result.net
+#. placeholder {2}: result.trades
+#. placeholder {3}: result.drawdown
+#: src/panels/editor/ai-brief.ts
+msgid "现在的回测（{0}）：净盈亏 {1}，{2} 笔，最大回撤 {3}。"
+msgstr ""
+
+#: src/panels/editor/ai-brief.ts
+msgid "现在的报错："
+msgstr ""
 
 #: src/panels/editor/pine-insights.tsx
 msgid "监视表达式"
@@ -369,6 +561,10 @@ msgstr ""
 msgid "第 {0} 行：{1}"
 msgstr "Line {0}: {1}"
 
+#: src/panels/editor/ai-brief.ts
+msgid "第 {line} 行：{message}"
+msgstr ""
+
 #. placeholder {0}: formatDateTime(time)
 #: src/panels/editor/pine-insights.tsx
 msgid "第 {line} 行执行前 · {0} 这根"
@@ -383,6 +579,10 @@ msgid "粘贴"
 msgstr "Paste"
 
 #: src/panels/editor/EditorBody.tsx
+msgid "缩小字号"
+msgstr ""
+
+#: src/panels/editor/EditorBody.tsx
 #: src/panels/editor/spec.tsx
 msgid "脚本"
 msgstr "Script"
@@ -393,6 +593,11 @@ msgstr ""
 
 #: src/panels/editor/EditorBody.tsx
 msgid "脚本改名"
+msgstr ""
+
+#: src/panels/editor/EditorBody.tsx
+#: src/panels/editor/LogList.tsx
+msgid "脚本日志"
 msgstr ""
 
 #. placeholder {0}: error instanceof Error ? error.message : String(error)
@@ -413,6 +618,14 @@ msgstr ""
 msgid "脚本读了其他品种，这次没取它们的数据"
 msgstr ""
 
+#: src/panels/editor/EditorBody.tsx
+msgid "自动换行"
+msgstr "Word wrap"
+
+#: src/panels/editor/HistoryPane.tsx
+msgid "自动留的"
+msgstr ""
+
 #: src/panels/editor/ScriptPicker.tsx
 msgid "草稿"
 msgstr "Draft"
@@ -428,6 +641,10 @@ msgstr "Fix script errors first."
 #: src/panels/editor/EditorBody.tsx
 msgid "调试"
 msgstr "Debug"
+
+#: src/panels/editor/LogList.tsx
+msgid "警告"
+msgstr "Warning"
 
 #: src/panels/editor/pine-insights.tsx
 msgid "跨过"
@@ -470,6 +687,14 @@ msgstr ""
 msgid "重命名这个名字"
 msgstr ""
 
+#: src/panels/editor/LogList.tsx
+msgid "错误"
+msgstr "Error"
+
 #: src/panels/editor/CodeEditor.tsx
 msgid "问题"
 msgstr "Question"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "隐藏 80 列线"
+msgstr ""

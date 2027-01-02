@@ -1080,6 +1080,15 @@ msgstr "交易锁锁着：收紧照常，放宽会被拒。"
 msgid "人点的推送不看静默期。"
 msgstr "人点的推送不看静默期。"
 
+#: src/panels/run-center/InstanceTrack.tsx
+msgid "今天的亏损上限用了多少"
+msgstr "今天的亏损上限用了多少"
+
+#. placeholder {0}: signed(Math.max(0, row.dailyLoss + Math.min(0, today))).replace('+', '')
+#: src/panels/run-center/InstanceTrack.tsx
+msgid "今天还能亏 {0}"
+msgstr "今天还能亏 {0}"
+
 #: src/panels/run-center/InstanceCell.tsx
 msgid "今日"
 msgstr "今日"
@@ -2588,6 +2597,10 @@ msgstr "图表"
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "图表已经改过或关掉，这是启动时存下的"
 msgstr "图表已经改过或关掉，这是启动时存下的"
+
+#: src/panels/run-center/InstanceTrack.tsx
+msgid "在回测推的范围里"
+msgstr "在回测推的范围里"
 
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "在图上看这一刻"
@@ -5227,6 +5240,14 @@ msgstr "每一批都不到 5 笔，先不下结论，可以少分几项再看"
 #: src/panels/run-center/exit-limits-model.ts
 msgid "每一行两个数都要填大于 0 的数"
 msgstr "每一行两个数都要填大于 0 的数"
+
+#: src/panels/run-center/InstanceTrack.tsx
+msgid "比回测推的最好 5% 还好"
+msgstr "比回测推的最好 5% 还好"
+
+#: src/panels/run-center/InstanceTrack.tsx
+msgid "比回测推的最差 5% 还差"
+msgstr "比回测推的最差 5% 还差"
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "毛盈亏"

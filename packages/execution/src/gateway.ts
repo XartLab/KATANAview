@@ -3975,13 +3975,28 @@ export function createGateway(deps: GatewayDeps) {
         },
       )
     const net = reducingNet(account, spec.ref, side)
-    // 市价平仓不跟只减仓的止损抢额度：止损没触发前不占可平量，触发时按剩下的仓位减量
+    // 模拟策略止损触发时才按实仓和批次扣量，挂单和换单时仍须校验方向与数量。
+    const stop =
+      account.source === 'paper' &&
+      engine?.paperStrategy &&
+      engine.reduceOnly &&
+      engine.protection === 'stopLoss' &&
+      prepared.stopPrice !== null &&
+      prepared.price === null
+    // 市价平仓不跟只减仓的止损抢额度。
     const guards =
       prepared.price === null && prepared.stopPrice === null ? guardsOf(account.id, spec.ref).map(({ id }) => id) : []
-    const others = reductionOrders(account).filter(
-      (order) => !guards.includes(order.id) && !sharesExitRoom(account, order, engine),
-    )
-    const resting = restingSameSideQty(others, account.id, spec.ref, side, omit)
+    const resting = stop
+      ? ZERO
+      : restingSameSideQty(
+          reductionOrders(account).filter(
+            (order) => !guards.includes(order.id) && !sharesExitRoom(account, order, engine),
+          ),
+          account.id,
+          spec.ref,
+          side,
+          omit,
+        )
     if (classifyPlace({ side, qty: dec(prepared.qty), withExits: false }, net, resting) === 'reduce') return null
     return reject(
       'position',
@@ -7946,6 +7961,18 @@ export function createGateway(deps: GatewayDeps) {
     engineBook,
     allocatePaperLots(account: string, instrument: string, instance: string, allocation: StrategyAllocation) {
       ledger.strategies().allocate(account, instrument, instance, allocation)
+    },
+    /** 手动挂单先平账户里策略以外的仓位，只有剩下的量会占用策略仓位。 */
+    paperManualReduction(account: string, instrument: string, net: Dec) {
+      const side = net.gt(0) ? 'sell' : 'buy'
+      const manual = restingSameSideQty(
+        ordersOf(account).filter((order) => order.by === 'human'),
+        account,
+        instrument,
+        side,
+      )
+      const total = dec(netQty(account, instrument)).abs()
+      return D.max(ZERO, D.min(manual, total).minus(total.minus(net.abs())))
     },
     paperPosition(account: string, instrument: string, instance: string) {
       const book = ledger.strategies().book(account, instance)

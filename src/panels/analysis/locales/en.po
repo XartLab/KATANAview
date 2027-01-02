@@ -424,6 +424,10 @@ msgstr "One price, flat"
 msgid "一字高开"
 msgstr "One price, gap up"
 
+#: src/panels/analysis/BoardTools.tsx
+msgid "三列"
+msgstr ""
+
 #: src/panels/analysis/RecapPeriodsStrip.tsx
 msgid "三大指数"
 msgstr "Three indices"
@@ -490,6 +494,10 @@ msgstr "Not equal to"
 #: src/panels/analysis/CheckForm.tsx
 msgid "不高于"
 msgstr "At or below"
+
+#: src/panels/analysis/BoardTools.tsx
+msgid "两列"
+msgstr ""
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "中证 1000"
@@ -913,6 +921,10 @@ msgstr "The site's response header restricts embedding to its own domain (frame-
 msgid "四个时段"
 msgstr "Four periods"
 
+#: src/panels/analysis/BoardTools.tsx
+msgid "四列"
+msgstr ""
+
 #: src/panels/analysis/RecapPeriodsStrip.tsx
 msgid "四段解读：分时只给最近一个交易日（{day}），{date} 的取不到。"
 msgstr "Periods: intraday minutes cover only the latest trading day ({day}); {date} is not available."
@@ -1007,8 +1019,7 @@ msgid "存着的布局不是看板认得的写法，请在工具条的「工具�
 msgstr "The saved layout is not a valid board. Switch to a built-in tool from Tool in the toolbar, or create it again from a template."
 
 #: src/panels/analysis/BoardTools.tsx
-msgctxt "tooltip"
-msgid "完成看板布局"
+msgid "完成编辑"
 msgstr ""
 
 #: src/panels/analysis/TileInfo.tsx
@@ -1177,6 +1188,10 @@ msgstr "No limit-up on this day; the previous trading day could not be loaded"
 #: src/panels/analysis/CheckRow.tsx
 msgid "待核"
 msgstr "Pending"
+
+#: src/panels/analysis/BoardTools.tsx
+msgid "恢复模板布局"
+msgstr ""
 
 #: src/panels/analysis/StockRail.tsx
 msgid "成交"
@@ -1887,6 +1902,7 @@ msgstr "Index to show"
 msgid "看板"
 msgstr "Board"
 
+#: src/panels/analysis/BoardTools.tsx
 #: src/panels/analysis/spec.tsx
 msgid "看板布局"
 msgstr "Board layout"
@@ -1989,12 +2005,7 @@ msgid "给「{name}」这一格加页签"
 msgstr "Add a tab to the \"{name}\" tile"
 
 #: src/panels/analysis/BoardTools.tsx
-msgid "编辑看板布局"
-msgstr ""
-
-#: src/panels/analysis/BoardTools.tsx
-msgctxt "tooltip"
-msgid "编辑看板布局：换位置、加页签、移除格子"
+msgid "编辑格子"
 msgstr ""
 
 #: src/panels/analysis/WebPageBar.tsx

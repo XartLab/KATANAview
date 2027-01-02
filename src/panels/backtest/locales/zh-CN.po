@@ -39,7 +39,7 @@ msgstr "{0} · {code} · {frame} · 只做多 · 回看 1 根 · 窗口 2 根 ·
 
 #. placeholder {0}: sweep.done
 #. placeholder {1}: cols * rows
-#: src/panels/backtest/Terrain.tsx
+#: src/panels/backtest/map/ParamMap.tsx
 msgid "{0} / {1} 组"
 msgstr "{0} / {1} 组"
 
@@ -157,6 +157,11 @@ msgstr "{0} 跳 × {1}"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "{0} 跳 × {1}（买加卖减，涨跌停价封顶）"
 msgstr "{0} 跳 × {1}（买加卖减，涨跌停价封顶）"
+
+#. placeholder {0}: run.title
+#: src/panels/backtest/map/ParamMapBody.tsx
+msgid "{0} 铺不出参数地图"
+msgstr "{0} 铺不出参数地图"
 
 #. placeholder {0}: signed(value)
 #: src/panels/backtest/LuckView.tsx
@@ -306,6 +311,10 @@ msgstr "{when} 亏光，之后没再开仓；跳空亏过头，按 0 记"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "{width}（{date} 起）"
 msgstr "{width}（{date} 起）"
+
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "30 天后居中"
+msgstr "30 天后居中"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/spec.tsx
@@ -625,6 +634,10 @@ msgstr "佣金"
 msgid "佣金 %"
 msgstr "佣金 %"
 
+#: src/panels/backtest/map/Altitude.tsx
+msgid "保本"
+msgstr "保本"
+
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "保证金"
 msgstr "保证金"
@@ -638,6 +651,14 @@ msgstr "信号"
 msgctxt "exit reason"
 msgid "信号"
 msgstr "信号"
+
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "停机不平仓，手上的仓位还会继续盈亏"
+msgstr "停机不平仓，手上的仓位还会继续盈亏"
+
+#: src/panels/backtest/map/ParamMapBody.tsx
+msgid "先把一份策略加到图表"
+msgstr "先把一份策略加到图表"
 
 #: src/panels/backtest/OptimizeView.tsx
 msgid "先改好上面标出的范围。"
@@ -716,6 +737,7 @@ msgstr "最大回升"
 #: src/panels/backtest/ExitTrialView.tsx
 #: src/panels/backtest/KeptCompare.tsx
 #: src/panels/backtest/LuckView.tsx
+#: src/panels/backtest/map/ParamMap.tsx
 #: src/panels/backtest/OptimizeResults.tsx
 #: src/panels/backtest/ProofView.tsx
 #: src/panels/backtest/TesterPerformance.tsx
@@ -770,6 +792,10 @@ msgstr "最好的一格周围"
 msgid "最好的一组"
 msgstr "最好的一组"
 
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "最差的 5%"
+msgstr "最差的 5%"
+
 #: src/panels/backtest/BacktestSpanBar.tsx
 msgid "最早 K 线是 {from}，回测从此开始。"
 msgstr "最早 K 线是 {from}，回测从此开始。"
@@ -781,7 +807,7 @@ msgstr "最早 K 线是 {from}，回测从此开始。"
 msgid "最深 {0} · {1} → {2}"
 msgstr "最深 {0} · {1} → {2}"
 
-#: src/panels/backtest/Terrain.tsx
+#: src/panels/backtest/map/ParamMap.tsx
 msgid "最稳"
 msgstr "最稳"
 
@@ -831,7 +857,7 @@ msgstr "最长连亏"
 msgid "最长连胜"
 msgstr "最长连胜"
 
-#: src/panels/backtest/Terrain.tsx
+#: src/panels/backtest/map/ParamMap.tsx
 msgid "最高"
 msgstr "最高"
 
@@ -1013,12 +1039,12 @@ msgid "区间策略"
 msgstr "区间策略"
 
 #: src/panels/backtest/StartPaperStrategy.tsx
-msgid "单日最多亏多少"
-msgstr "单日最多亏多少"
+msgid "单日最多亏"
+msgstr "单日最多亏"
 
 #: src/panels/backtest/StartPaperStrategy.tsx
-msgid "单日最多亏多少（{quote}）"
-msgstr "单日最多亏多少（{quote}）"
+msgid "单日最多亏多少"
+msgstr "单日最多亏多少"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "卡玛比率"
@@ -1048,6 +1074,10 @@ msgstr "去掉盈利极端值 %"
 msgid "去盈利极端值"
 msgstr "去盈利极端值"
 
+#: src/panels/backtest/map/ParamMap.tsx
+msgid "参数"
+msgstr "参数"
+
 #: src/panels/backtest/ProofView.tsx
 msgctxt "tooltip"
 msgid "参数不动，拿没参与挑选的一段历史再跑一次"
@@ -1065,9 +1095,13 @@ msgstr "参数优化进度"
 msgid "参数关系不检查，无效搭配也计入。"
 msgstr "参数关系不检查，无效搭配也计入。"
 
-#: src/panels/backtest/Terrain.tsx
-msgid "参数地形，方向键换参数，Esc 放回图上那组"
-msgstr "参数地形，方向键换参数，Esc 放回图上那组"
+#: src/panels/backtest/map/spec.tsx
+msgid "参数地图"
+msgstr "参数地图"
+
+#: src/panels/backtest/map/ParamMap.tsx
+msgid "参数地图，方向键换一格，Esc 放回现在那组"
+msgstr "参数地图，方向键换一格，Esc 放回现在那组"
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "参数热力图（样本内）"
@@ -1223,6 +1257,10 @@ msgstr "品种"
 msgid "哪一段"
 msgstr "哪一段"
 
+#: src/panels/backtest/map/ParamMap.tsx
+msgid "四周平均"
+msgstr "四周平均"
+
 #: src/panels/backtest/ExitTrialView.tsx
 msgid "回到你的设置"
 msgstr "回到你的设置"
@@ -1249,6 +1287,11 @@ msgstr "回撤额"
 msgid "回放这笔"
 msgstr "回放这笔"
 
+#. placeholder {0}: item.name
+#: src/panels/backtest/StarterRows.tsx
+msgid "回测{0}"
+msgstr "回测{0}"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "回测中修改"
 msgstr "回测中修改"
@@ -1260,6 +1303,11 @@ msgstr "回测区间"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "回测参数"
 msgstr "回测参数"
+
+#. placeholder {0}: past.steps.length
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "回测只平了 {0} 笔，还推不出后面会怎样"
+msgstr "回测只平了 {0} 笔，还推不出后面会怎样"
 
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "回测图表"
@@ -1352,26 +1400,6 @@ msgstr "圆点"
 #: src/panels/backtest/TesterPerformance.tsx
 msgid "在图上显示"
 msgstr "在图上显示"
-
-#: src/panels/backtest/Terrain.tsx
-msgid "在地图边上，再往外没试过"
-msgstr "在地图边上，再往外没试过"
-
-#: src/panels/backtest/Terrain.tsx
-msgid "在坡上，挪一点就少赚不少"
-msgstr "在坡上，挪一点就少赚不少"
-
-#: src/panels/backtest/Terrain.tsx
-msgid "在水下，这组是亏的"
-msgstr "在水下，这组是亏的"
-
-#: src/panels/backtest/Terrain.tsx
-msgid "在针尖上，旁边几组都亏，多半是碰巧"
-msgstr "在针尖上，旁边几组都亏，多半是碰巧"
-
-#: src/panels/backtest/Terrain.tsx
-msgid "在高原上，旁边几组也赚"
-msgstr "在高原上，旁边几组也赚"
 
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "均线交叉"
@@ -1766,8 +1794,8 @@ msgid "手续费不能超过 {MAX_COMMISSION_PERCENT}"
 msgstr "手续费不能超过 {MAX_COMMISSION_PERCENT}"
 
 #: src/panels/backtest/Recap.tsx
-msgid "打开参数地形"
-msgstr "打开参数地形"
+msgid "打开参数地图"
+msgstr "打开参数地图"
 
 #: src/panels/backtest/TesterHeader.tsx
 msgid "打开设置"
@@ -1960,10 +1988,6 @@ msgstr "收盘所需保证金"
 msgid "收起"
 msgstr "收起"
 
-#: src/panels/backtest/Recap.tsx
-msgid "收起参数地形"
-msgstr "收起参数地形"
-
 #: src/panels/backtest/TesterHeader.tsx
 msgid "收起回测"
 msgstr "收起回测"
@@ -1976,7 +2000,7 @@ msgstr "改用时间序列动量"
 msgid "放到模拟户跑"
 msgstr "放到模拟户跑"
 
-#: src/panels/backtest/Terrain.tsx
+#: src/panels/backtest/map/ParamMap.tsx
 msgid "放回图上那组"
 msgstr "放回图上那组"
 
@@ -2009,10 +2033,6 @@ msgstr "整段 · 用回图上就是这个数"
 #: src/panels/backtest/OptimizeView.tsx
 msgid "整段没算资金费；图上历史够时会算上。"
 msgstr "整段没算资金费；图上历史够时会算上。"
-
-#: src/panels/backtest/Terrain.tsx
-msgid "整片都在水下，这段行情里怎么调都亏"
-msgstr "整片都在水下，这段行情里怎么调都亏"
 
 #. placeholder {0}: after.trades
 #: src/panels/backtest/ProofView.tsx
@@ -2379,7 +2399,7 @@ msgstr "模拟户"
 msgid "模拟次数"
 msgstr "模拟次数"
 
-#: src/panels/backtest/Terrain.tsx
+#: src/panels/backtest/map/ParamMap.tsx
 msgid "横着铺哪个数"
 msgstr "横着铺哪个数"
 
@@ -2563,6 +2583,11 @@ msgstr "步长"
 msgid "步长要大于 0"
 msgstr "步长要大于 0"
 
+#. placeholder {0}: Math.round(outlook.stopShare * 100)
+#: src/panels/backtest/StartPaperStrategy.tsx
+msgid "每 100 种未来，<0>{0}</0> 种会亏到上限停机"
+msgstr "每 100 种未来，<0>{0}</0> 种会亏到上限停机"
+
 #: src/panels/backtest/TesterCosts.tsx
 msgid "每单佣金"
 msgstr "每单佣金"
@@ -2582,10 +2607,6 @@ msgstr "每张佣金"
 #: src/panels/backtest/StartPaperStrategy.tsx
 msgid "每次数量"
 msgstr "每次数量"
-
-#: src/panels/backtest/StartPaperStrategy.tsx
-msgid "每次数量（{qtyText}）"
-msgstr "每次数量（{qtyText}）"
 
 #: src/panels/backtest/LuckView.tsx
 msgid "每次模拟的笔数"
@@ -2678,11 +2699,15 @@ msgstr "比原定价少卖 {0} 元"
 msgid "比哪几份"
 msgstr "比哪几份"
 
+#: src/panels/backtest/map/ParamMap.tsx
+msgid "比现在"
+msgstr "比现在"
+
 #: src/panels/backtest/CostBreakdown.tsx
 msgid "毛利"
 msgstr "毛利"
 
-#: src/panels/backtest/Recap.tsx
+#: src/panels/backtest/map/ParamMapBody.tsx
 msgid "没写回去，图上找不到这份脚本"
 msgstr "没写回去，图上找不到这份脚本"
 
@@ -2847,8 +2872,8 @@ msgid "点行看报告；名次只看样本内。"
 msgstr "点行看报告；名次只看样本内。"
 
 #: src/panels/backtest/CostHead.tsx
+#: src/panels/backtest/map/ParamMap.tsx
 #: src/panels/backtest/OptimizeView.tsx
-#: src/panels/backtest/Terrain.tsx
 msgid "现在"
 msgstr "现在"
 
@@ -2870,7 +2895,7 @@ msgstr "用持仓期间 K 线高低估算，未平仓 {0} 笔不测。"
 msgid "用时 {spent}"
 msgstr "用时 {spent}"
 
-#: src/panels/backtest/Terrain.tsx
+#: src/panels/backtest/map/ParamMap.tsx
 msgid "用这组"
 msgstr "用这组"
 
@@ -3022,13 +3047,14 @@ msgstr "窗口终点"
 msgid "窗口起点"
 msgstr "窗口起点"
 
-#: src/panels/backtest/Terrain.tsx
+#: src/panels/backtest/map/ParamMap.tsx
 msgid "竖着铺哪个数"
 msgstr "竖着铺哪个数"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/ConstraintsReport.tsx
 #: src/panels/backtest/ExitTrialView.tsx
+#: src/panels/backtest/map/ParamMap.tsx
 #: src/panels/backtest/TesterHeader.tsx
 #: src/panels/backtest/TesterPerformance.tsx
 msgid "笔数"
@@ -3431,6 +3457,10 @@ msgstr "跌停开盘卖不出（顺延）"
 msgid "跌停挡住 {0} 笔"
 msgstr "跌停挡住 {0} 笔"
 
+#: src/panels/backtest/map/ParamMap.tsx
+msgid "跑不出"
+msgstr "跑不出"
+
 #: src/panels/backtest/ExitTrialView.tsx
 msgid "距进场价 %"
 msgstr "距进场价 %"
@@ -3571,6 +3601,10 @@ msgstr "这份回测的记录不全，请重新回测再启动"
 msgid "这份策略还没跑过，跑完一次才能优化参数。"
 msgstr "这份策略还没跑过，跑完一次才能优化参数。"
 
+#: src/panels/backtest/map/ParamMapBody.tsx
+msgid "这份策略里没有能调的数"
+msgstr "这份策略里没有能调的数"
+
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "这次"
 msgstr "这次"
@@ -3623,17 +3657,9 @@ msgctxt "tooltip"
 msgid "这种柱从逐笔成交建，取不到别的历史"
 msgstr "这种柱从逐笔成交建，取不到别的历史"
 
-#: src/panels/backtest/Terrain.tsx
-msgid "这组一笔都没做"
-msgstr "这组一笔都没做"
-
-#: src/panels/backtest/Recap.tsx
-msgid "这组没算出来，图上还是原来那组"
-msgstr "这组没算出来，图上还是原来那组"
-
-#: src/panels/backtest/Terrain.tsx
-msgid "这组跑不出结果"
-msgstr "这组跑不出结果"
+#: src/panels/backtest/map/ParamMapBody.tsx
+msgid "这组没算出来"
+msgstr "这组没算出来"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/ExitTrialView.tsx

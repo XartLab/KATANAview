@@ -3,7 +3,7 @@ import '../i18n/test-locale'
 import { appendFileSync } from 'node:fs'
 import { createLedger, createMemoryPort } from '@katanaview/ledger'
 import { I18nProvider } from '@lingui/react'
-import { renderToStaticMarkup } from 'react-dom/server'
+import { renderToReadableStream, renderToStaticMarkup } from 'react-dom/server'
 import type { ReactNode } from 'react'
 import Papa from 'papaparse'
 import { expect, it, vi } from 'vite-plus/test'
@@ -106,13 +106,19 @@ async function checkReport(
     const dialogName = openPanelDialog.mock.calls[0][0]
     const Dialog = ordersSpec.dialogs![dialogName]
     const onClose = vi.fn()
-    const content = renderToStaticMarkup(
+    const dialog = (
       <I18nProvider i18n={i18n}>
         <PanelHostContext.Provider value={{ ledger } as PanelHost}>
           <Dialog ctx={ctx} open onClose={onClose} />
         </PanelHostContext.Provider>
-      </I18nProvider>,
+      </I18nProvider>
     )
+    // 对话框按需加载（lazyDialog）：静态渲染不等 Suspense，先流式渲染一次等代码取到。
+    await (
+      await renderToReadableStream(dialog)
+    ).allReady
+    button.mockClear()
+    const content = renderToStaticMarkup(dialog)
     expect(content).toContain('导出订单报告')
     const expected = TABLE_LIMIT + 8 // 五个子单、一张母单、独立单、拒绝意图。
     expect(content).toContain(`将导出 ${expected} 行`)

@@ -932,3 +932,59 @@ if barstate.islast
     expect(deleted.linefills).toEqual([])
   })
 })
+
+describe('log.*', () => {
+  const head = '//@version=6\nindicator("Logs")\n'
+  const run = async (body: string, bars: readonly PineBar[] = BARS) =>
+    (await loadPine(wasm)).run({ ...request(head + body), bars })
+
+  it('交回三个级别、K 线序号与源码行', async () => {
+    const result = await run(
+      'if bar_index == 2\n    log.info("i")\nif bar_index == 3\n    log.warning("w {0}", bar_index)\nif barstate.islast\n    log.error("e")\nplot(close)',
+    )
+    expect(result.ok).toBe(true)
+    expect(result.logs).toEqual([
+      { level: 'info', bar: 2, line: 4, message: 'i' },
+      { level: 'warning', bar: 3, line: 6, message: 'w 3' },
+      { level: 'error', bar: BARS.length - 1, line: 8, message: 'e' },
+    ])
+    expect(result).not.toHaveProperty('logsDropped')
+  })
+
+  it('超过 10000 条只留最近的，其余计数', async () => {
+    const result = await run('for i = 0 to 5\n    log.info(str.tostring(bar_index * 6 + i))')
+    expect(result.logs).toHaveLength(10_000)
+    expect(result.logsDropped).toBe(BARS.length * 6 - 10_000)
+    expect(result.logs?.[0]?.message).toBe(String(BARS.length * 6 - 10_000))
+    expect(result.logs?.at(-1)?.message).toBe(String(BARS.length * 6 - 1))
+  })
+
+  it('没写日志或不要日志时不带字段，别的输出不变', async () => {
+    const quiet = await run('plot(close)')
+    expect(quiet).not.toHaveProperty('logs')
+    expect(quiet).not.toHaveProperty('logsDropped')
+    const pine = await loadPine(wasm)
+    const noisy = request(`${head}log.info("x")\nplot(close)`)
+    const { logs, ...rest } = pine.run(noisy)
+    expect(logs).toHaveLength(BARS.length)
+    expect(JSON.stringify(pine.run({ ...noisy, logs: false }))).toBe(JSON.stringify(rest))
+  })
+
+  it('运行时出错的结果带出错前写的日志，出错那一根写的也在', async () => {
+    const result = await run('log.info(str.tostring(bar_index))\nif bar_index == 2\n    runtime.error("boom")')
+    expect(result.ok).toBe(false)
+    expect(result.logs?.map((log) => log.bar)).toEqual([0, 1, 2])
+  })
+
+  it('request.security 里写的记在请求那一根开始处的图上 K 线', async () => {
+    const result = await run(
+      'f() =>\n    log.info("q")\n    close\nplot(request.security(syminfo.tickerid, "60", f()))',
+    )
+    expect(result.ok).toBe(true)
+    const bars = result.logs?.map((log) => log.bar) ?? []
+    expect(bars.length).toBeGreaterThan(0)
+    expect(bars).toEqual([...bars].sort((a, b) => a - b))
+    const hour = (bar: number) => Math.floor((BARS[bar]?.[0] ?? 0) / 3_600_000)
+    expect(bars.filter((bar) => bar > 0 && hour(bar) === hour(bar - 1))).toEqual([])
+  })
+})
