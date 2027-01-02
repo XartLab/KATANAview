@@ -31,8 +31,8 @@ describe('自带的 Pine 指标在指标库里', () => {
       expect(item!.summary).toMatch(/[一-鿿]/)
       expect(item!.description!.length).toBeGreaterThan(20)
     }
-    expect(INDICATORS.filter((item) => item.source === 'Pine')).toHaveLength(20)
-    expect(Object.keys(BUNDLED_SOURCES)).toHaveLength(20)
+    expect(INDICATORS.filter((item) => item.source === 'Pine')).toHaveLength(22)
+    expect(Object.keys(BUNDLED_SOURCES)).toHaveLength(22)
   })
 
   it('不是自带 Pine 的 ref 取不到源码', () => {

@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: GPL-3.0-only
+[package]
+name = "degenview-pine"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.95"
+license = "GPL-3.0-only"
+publish = false
+
+[features]
+alloc-count = []
+corpus = []
+test-support = []
+
+[dependencies]
+degenview-alert-core = { path = "../alert-core" }
+degenview-bars = { path = "../bars" }
+degenview-market-core = { path = "../market-core" }
+jiff = { version = "=1.0.3", default-features = false, features = ["std", "tzdb-bundle-always"] }
+serde = { version = "=1.0.230", features = ["derive", "rc"] }
+thiserror = "=2.0.24"
+
+[dev-dependencies]
+serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
+
+[lib]
+doctest = false

@@ -444,7 +444,14 @@ pub fn visual(session: &Session, output: &VisualOutput) -> Value {
         .map(|f| {
             let colors: Vec<Value> = f.colors.iter().take(bars).map(|c| color_or_null(*c)).collect();
             let gradient = f.gradients.iter().any(Option::is_some);
-            json!({ "id": f.id, "plot_a": f.plot_a, "plot_b": f.plot_b, "title": f.title, "colors": colors, "gradient": gradient })
+            match f.anchors {
+                crate::pine::outputs::FillAnchors::Plots(plot_a, plot_b) => json!({
+                    "id": f.id, "plot_a": plot_a, "plot_b": plot_b, "title": f.title, "colors": colors, "gradient": gradient
+                }),
+                crate::pine::outputs::FillAnchors::Hlines(hline_a, hline_b) => json!({
+                    "id": f.id, "hline_a": hline_a, "hline_b": hline_b, "title": f.title, "colors": colors, "gradient": gradient
+                }),
+            }
         })
         .collect();
     let colors = |list: &[crate::pine::outputs::ColorOutput]| -> Vec<Value> {
@@ -550,7 +557,7 @@ pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64,
             "entry_sequence": trade.entry_sequence,
             "entry_point": trade.entry_point,
             "exit_point": trade.exit_point,
-            "exit_id": trade.exit_id,
+            "exit_id": if trade.exit_comment == "Margin call" { "Margin call" } else { trade.exit_id.as_str() },
             "long": trade.is_long,
             "quantity": number(trade.quantity),
             "entry_bar": trade.entry_bar,
@@ -575,7 +582,7 @@ pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64,
     let first_open = report.trades.len();
     let open = report.open_trades.iter().enumerate().map(|(index, trade)| {
         let direction = if trade.is_long { 1.0 } else { -1.0 };
-        let (runup, drawdown) = trade.excursions();
+        let (runup, drawdown) = trade.excursions(broker.point_value);
         let mut out = json!({
             "id": first_open + index,
             "entry_id": trade.entry_id,
@@ -592,7 +599,7 @@ pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64,
             "exit_time": Value::Null,
             "exit_price": Value::Null,
             "commission": number(trade.entry_commission),
-            "profit": number(direction * (last_close - trade.entry_price) * trade.quantity - trade.entry_commission),
+            "profit": number(direction * (last_close - trade.entry_price) * trade.quantity * broker.point_value - trade.entry_commission),
             "max_runup": number(runup),
             "max_drawdown": number(drawdown),
         });
@@ -610,6 +617,17 @@ pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64,
         "closed": report.trades.len(),
         "equity": report.equity.iter().map(|value| number(*value)).collect::<Vec<_>>(),
         "open_profit": number(report.open_profit),
+        "sharpe_ratio": report.sharpe_ratio.map(number),
+        "sortino_ratio": report.risk.sortino_ratio.map(number),
+        "buy_and_hold_return": report.buy_and_hold_return.map(number),
+        "calmar_ratio": report.calmar_ratio().map(number),
+        "payoff_ratio": report.payoff_ratio().map(number),
+        "recovery_factor": report.recovery_factor().map(number),
+        "annual_return": report.risk.annual_return.map(number),
+        "annual_volatility": report.risk.annual_volatility.map(number),
+        "omega_ratio": report.risk.omega_ratio.map(number),
+        "risk_free_rate": number(report.settings.risk_free_rate),
+        "margin_liquidation_price": broker.margin_liquidation_price().map(number),
         "margin": {
             "long": number(report.settings.margin_long),
             "short": number(report.settings.margin_short),
@@ -654,7 +672,16 @@ pub fn symbol(source: &str, index: usize, new_name: Option<&str>) -> Value {
     json!({
         "found": true,
         "name": symbol.name,
-        "kind": symbol.kind.label(),
+        "kind": match symbol.kind {
+            crate::editor::symbols::Kind::Variable => "variable",
+            crate::editor::symbols::Kind::Parameter => "parameter",
+            crate::editor::symbols::Kind::LoopVariable => "loop variable",
+            crate::editor::symbols::Kind::Function => "function",
+            crate::editor::symbols::Kind::Method => "method",
+            crate::editor::symbols::Kind::Type => "type",
+            crate::editor::symbols::Kind::Enum => "enum",
+            crate::editor::symbols::Kind::ImportAlias => "import alias",
+        },
         "range": table.name_at(index).map(|(_, r)| range(&r)),
         "declaration": range(&symbol.declaration),
         "definition": table.definition_of(index).map(|r| range(&r)),
@@ -711,7 +738,8 @@ pub fn session_stats(bars: &[f64], bar_ms: i64, us_stock: bool, outcome: &str, f
         })
         .collect();
     let hours = if us_stock { MarketHours::UsStock } else { MarketHours::Continuous };
-    let stats = match compute(&klines, bar_ms, hours, outcome, &filter) {
+    let grid = if us_stock { degenview_market_core::market::bucket::Grid::UsEquities } else { degenview_market_core::market::bucket::Grid::Utc };
+    let stats = match compute(&klines, bar_ms, hours, grid, outcome, &filter) {
         Ok(stats) => stats,
         Err(why) => {
             use crate::model::session_stats::Unavailable;
@@ -719,6 +747,7 @@ pub fn session_stats(bars: &[f64], bar_ms: i64, us_stock: bool, outcome: &str, f
                 Unavailable::NoBars => "no_bars",
                 Unavailable::TooCoarse => "too_coarse",
                 Unavailable::NeedsIntraday => "needs_intraday",
+                Unavailable::ExtendedBars => "extended_bars",
             };
             return json!({ "ok": false, "reason": reason });
         }

@@ -232,11 +232,20 @@ describe('第二轮审查的三条原例', () => {
         margin,
       ).toHaveLength(0)
     }
-    for (const margin of [
-      'math.round(num=20.04)',
-      'math.round(number=20, number=30)',
-      'math.max(number0=1, number2=5)',
-    ]) {
+    // 上游 9bd9a892be 起内置函数不认识的具名参数直接编译报 PINE3077。
+    const pine = await loadPine(wasm)
+    const unknownArg = pine.run({
+      source: script('math.round(num=20.04)'),
+      bars: bars([100, 100, 101]),
+      intervalMs: HOUR,
+      ticker: 'T',
+      tick: 0.01,
+    })
+    expect(unknownArg.ok).toBe(false)
+    if (!unknownArg.ok) {
+      expect(unknownArg.diagnostics?.some((item) => item.code === 'PINE3077')).toBe(true)
+    }
+    for (const margin of ['math.round(number=20, number=30)', 'math.max(number0=1, number2=5)']) {
       const result = await execute(script(margin), [100, 100, 101])
       expect(result.strategy!.margin.long, margin).toBe(100)
       expect(

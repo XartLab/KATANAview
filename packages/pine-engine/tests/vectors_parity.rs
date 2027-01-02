@@ -116,12 +116,15 @@ if bar_index == 1
     assert_eq!(up.open_trades_count, 1);
     assert_eq!(flat.closed_trades_count, 1);
     assert_eq!(up.closed_trades_count, 1);
-    assert_eq!(flat.net_profit, 10.0);
-    assert_eq!(up.net_profit, 10.0);
-    assert_eq!(flat.open_profit, 20.0);
-    assert_eq!(up.open_profit, 20.0);
-    // 上游 broker.rs:971 语义：CashPerOrder 反手视为同一笔订单，平仓腿已付 5，新开空腿入场佣金为 0
-    // => equity = 100000 + 10 (net_profit) + 20 (open_profit) - 0 = 100030
+    // 上游 9bd9a892be TradingView 对齐语义：CashPerOrder 反手订单按数量比例分摊单笔 5 佣金
+    // 平多 2 占 2/6 付 5/3（已平仓 net_profit = 20 - 5 - 5/3 = 40/3），开空 4 占 4/6 付 10/3（open_profit = 20 - 10/3 = 50/3）
+    // 总权益恒等：equity = 100000 + 40/3 + 50/3 = 100030
+    let expected_net = 20.0 - 5.0 - 5.0 * (2.0 / 6.0);
+    let expected_open = 20.0 - 5.0 * (4.0 / 6.0);
+    assert!((flat.net_profit - expected_net).abs() < 1e-12, "flat.net_profit={}", flat.net_profit);
+    assert_eq!(flat.net_profit.to_bits(), up.net_profit.to_bits());
+    assert!((flat.open_profit - expected_open).abs() < 1e-12, "flat.open_profit={}", flat.open_profit);
+    assert_eq!(flat.open_profit.to_bits(), up.open_profit.to_bits());
     assert_eq!(flat.final_equity, 100_030.0);
     assert_eq!(up.final_equity, 100_030.0);
 
@@ -143,8 +146,8 @@ if bar_index == 1
     assert_eq!(flat2.final_equity, 100_024.0);
     assert_eq!(up2.final_equity, 100_024.0);
 
-    // 对应 vectors.json V3 代数恒等式（net_profit=10, open_profit=20, open_comm=8 => 100022）
-    assert_eq!(100_000.0 + flat.net_profit + flat.open_profit - 8.0, 100_022.0);
+    // 对应权益恒等式：initial_capital + net_profit + open_profit == final_equity
+    assert!((100_000.0 + flat.net_profit + flat.open_profit - flat.final_equity).abs() < 1e-12);
 }
 
 /// V4: Capital 100000, margin 100%, try Long 1001 @ 100 => rejected (open_trades empty).

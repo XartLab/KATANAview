@@ -311,10 +311,10 @@ if bar_index == 1
     expect(pine.run(request('//@version=6\nindicator("x")\nplot(close)\n')).ok).toBe(true)
   })
 
-  it('自带的 20 个指标都编得过、跑得出线', async () => {
+  it('自带的 22 个指标都编得过、跑得出线', async () => {
     const pine = await loadPine(wasm)
     const list = pine.bundled()
-    expect(list).toHaveLength(20)
+    expect(list).toHaveLength(22)
     expect(list.map((item) => item.id)).toContain('ichimoku-cloud')
     // 同步取的源码跟 wasm 交回的是同一份、同样的 id。
     expect(Object.keys(BUNDLED_SOURCES).sort()).toEqual(list.map((item) => item.id).sort())

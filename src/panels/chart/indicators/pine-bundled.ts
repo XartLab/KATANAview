@@ -2,7 +2,7 @@
 import { i18n } from '@lingui/core'
 import { BUNDLED_SOURCES } from '@katanaview/pine-wasm'
 
-// 自带的 20 个 Pine 指标（上游原创，GPL-3.0-only，见 packages/pine-wasm/README.md）在指标库里的名字、一句话说明与说明（#2151）。
+// 自带的 22 个 Pine 指标（上游原创，GPL-3.0-only，见 packages/pine-wasm/README.md）在指标库里的名字、一句话说明与说明（#2151）。
 // 源码来自 @katanaview/pine-wasm 的 BUNDLED_SOURCES（同步取，不等 wasm）；这里是中文源文，英文在 en.po（照上游原文）。
 // 名字后面写「Pine」：同一个指标我们已有 JS 内置版时两个并存（见 indicators.ts），靠它区分。
 // ref 是 `pine-<上游 id>`；id 与上游的一致由 pine-bundled.test.ts 对着 wasm 交回的清单查。
@@ -129,6 +129,17 @@ export const PINE_BUNDLED: readonly PineBundledInfo[] = [
       }),
   ),
   info(
+    'rsi',
+    false,
+    () => i18n._({ id: 'study.pine-rsi.title', message: '相对强弱指数 RSI（Pine）' }),
+    () => i18n._({ id: 'study.pine-rsi.summary', message: '相对强弱指数，14 周期，0 到 100。' }),
+    () =>
+      i18n._({
+        id: 'study.pine-rsi.description',
+        message: '威尔德动量震荡指标：衡量近期平均涨幅与平均跌幅之比，缩放到 0 到 100；高于上轨常视作超买，低于下轨常视作超卖',
+      }),
+  ),
+  info(
     'stochastic',
     false,
     () => i18n._({ id: 'study.pine-stochastic.title', message: '随机指标 Stochastic（Pine）' }),
@@ -247,6 +258,17 @@ export const PINE_BUNDLED: readonly PineBundledInfo[] = [
       i18n._({
         id: 'study.pine-awesome-oscillator.description',
         message: '中点的 5 周期均值减去 34 周期均值，绿柱上升、红柱下降，穿越零轴是动量转换',
+      }),
+  ),
+  info(
+    'symbol-pane',
+    false,
+    () => i18n._({ id: 'study.pine-symbol-pane.title', message: '副图品种（Pine）' }),
+    () => i18n._({ id: 'study.pine-symbol-pane.summary', message: '副图显示另一品种或自定义序列，独立纵轴。' }),
+    () =>
+      i18n._({
+        id: 'study.pine-symbol-pane.description',
+        message: '副图画出另一个市场品种或自定义数据序列；每个值从已知那根 K 线起显示，延续到下一个值为止',
       }),
   ),
 ]

@@ -1,5 +1,6 @@
 use super::*;
-use crate::pine::time::calendar::make;
+use degenview_market_core::market::bucket::{Grid, KOLKATA_ZONE};
+use degenview_pine::time::calendar::make;
 
 const HOUR: i64 = 3_600_000;
 
@@ -28,7 +29,15 @@ fn daily(rows: &[(f64, f64, f64, f64)]) -> Vec<Kline> {
 }
 
 fn run(bars: &[Kline], outcome: Outcome, filter: &Filter) -> Stats {
-    compute(bars, DAY_MS, MarketHours::Continuous, outcome, filter).expect("an answer")
+    compute(
+        bars,
+        DAY_MS,
+        MarketHours::Continuous,
+        Grid::Utc,
+        outcome,
+        filter,
+    )
+    .expect("an answer")
 }
 
 #[test]
@@ -198,6 +207,7 @@ fn bars_longer_than_a_day_and_empty_input_are_refused() {
             &bars,
             7 * DAY_MS,
             MarketHours::Continuous,
+            Grid::Utc,
             Outcome::DayUp,
             &Filter::default()
         ),
@@ -208,6 +218,7 @@ fn bars_longer_than_a_day_and_empty_input_are_refused() {
             &[],
             DAY_MS,
             MarketHours::Continuous,
+            Grid::Utc,
             Outcome::DayUp,
             &Filter::default()
         ),
@@ -218,6 +229,7 @@ fn bars_longer_than_a_day_and_empty_input_are_refused() {
             &bars,
             DAY_MS,
             MarketHours::Continuous,
+            Grid::Utc,
             Outcome::FirstBarHighBreak,
             &Filter::default()
         ),
@@ -267,6 +279,7 @@ fn hourly_bars_fold_into_utc_days_and_report_the_bar_a_break_happened_in() {
         &bars,
         HOUR,
         MarketHours::Continuous,
+        Grid::Utc,
         Outcome::FirstBarHighBreak,
         &Filter::default(),
     )
@@ -284,6 +297,7 @@ fn hourly_bars_fold_into_utc_days_and_report_the_bar_a_break_happened_in() {
         &bars,
         HOUR,
         MarketHours::Continuous,
+        Grid::Utc,
         Outcome::FirstBarLowBreak,
         &Filter::default(),
     )
@@ -298,6 +312,7 @@ fn a_session_of_one_bar_has_no_first_bar_range() {
         &bars,
         HOUR,
         MarketHours::Continuous,
+        Grid::Utc,
         Outcome::FirstBarHighBreak,
         &Filter::default(),
     )
@@ -322,6 +337,7 @@ fn gap_fill_on_hourly_bars_reports_the_bar_that_filled_it() {
         &bars,
         HOUR,
         MarketHours::Continuous,
+        Grid::Utc,
         Outcome::GapFill,
         &Filter::default(),
     )
@@ -339,7 +355,7 @@ fn a_us_stock_session_is_the_regular_hours_in_new_york() {
         bars.push(bar(ms(2024, 1, 2, hour, 0), HOUR, 10.0, 11.0, 9.0, 10.5));
     }
     bars.push(bar(ms(2024, 1, 2, 21, 0), HOUR, 1.0, 60.0, 0.1, 1.0));
-    let days = sessions(&bars, HOUR, MarketHours::UsStock, true);
+    let days = sessions(&bars, MarketHours::UsStock, Grid::Utc, true);
     assert_eq!(days.len(), 1);
     let day = days[0];
     assert_eq!(day.date, (2024, 1, 2));
@@ -358,32 +374,67 @@ fn a_us_stock_session_follows_daylight_saving() {
         bar(ms(2024, 7, 2, 12, 0), HOUR, 1.0, 2.0, 0.5, 1.0),
         bar(ms(2024, 7, 2, 13, 0), HOUR, 10.0, 11.0, 9.0, 10.5),
     ];
-    let days = sessions(&bars, HOUR, MarketHours::UsStock, true);
+    let days = sessions(&bars, MarketHours::UsStock, Grid::Utc, true);
     assert_eq!(days.len(), 1);
     assert_eq!(days[0].start, 1);
 }
 
+/// `^VIX`'s 09:15 hourly bar is cut at the stock open: it holds nothing of the session, though a
+/// whole hour from its open would reach into it.
 #[test]
-fn a_us_stock_has_no_weekend_sessions_and_notes_the_boundary_open() {
+fn a_bar_cut_short_at_the_open_is_no_part_of_the_session() {
+    // 2 January 2024, New York five hours behind UTC: 09:15 and 09:30.
+    let before = bar(ms(2024, 1, 2, 14, 15), HOUR / 4, 1.0, 50.0, 0.5, 1.0);
+    let open = bar(ms(2024, 1, 2, 14, 30), HOUR, 10.0, 11.0, 9.0, 10.5);
+    let days = sessions(&[before, open], MarketHours::UsStock, Grid::Utc, true);
+    assert_eq!(days.len(), 1);
+    assert_eq!((days[0].start, days[0].open, days[0].high), (1, 10.0, 11.0));
+}
+
+#[test]
+fn a_us_stock_has_no_weekend_sessions() {
     let saturday = bar(ms(2024, 1, 6, 15, 0), HOUR, 10.0, 11.0, 9.0, 10.5);
     let stats = compute(
         &[saturday],
         HOUR,
         MarketHours::UsStock,
+        Grid::Utc,
         Outcome::DayUp,
         &Filter::default(),
     );
     assert_eq!(stats, Err(Unavailable::NoBars));
-    let tuesday = bar(ms(2024, 1, 2, 15, 0), HOUR, 10.0, 11.0, 9.0, 10.5);
-    let stats = compute(
-        &[tuesday],
-        HOUR,
-        MarketHours::UsStock,
-        Outcome::DayUp,
-        &Filter::default(),
-    )
-    .unwrap();
-    assert!(stats.notes.contains(&Note::BoundaryOpen));
+}
+
+#[test]
+fn hourly_bars_on_the_clock_hour_blur_a_stocks_open_and_bars_cut_on_the_session_do_not() {
+    let compute_for = |open_utc_minutes: i64| {
+        // Tuesday 2 Jan 2024, standard time: the session opens at 14:30 UTC.
+        let first = bar(
+            ms(2024, 1, 2, 0, 0) + open_utc_minutes * 60_000,
+            HOUR,
+            10.0,
+            11.0,
+            9.0,
+            10.5,
+        );
+        compute(
+            &[first],
+            HOUR,
+            MarketHours::UsStock,
+            Grid::Utc,
+            Outcome::DayUp,
+            &Filter::default(),
+        )
+        .unwrap()
+    };
+    // 14:00 UTC is 09:00 New York: the bar holds the pre-market half hour.
+    assert!(compute_for(14 * 60).notes.contains(&Note::BoundaryOpen));
+    // 14:30 UTC is the open itself.
+    assert!(
+        !compute_for(14 * 60 + 30)
+            .notes
+            .contains(&Note::BoundaryOpen)
+    );
 }
 
 #[test]
@@ -487,14 +538,154 @@ fn names_slugs_and_descriptions_round_trip() {
 }
 
 #[test]
+fn a_yahoo_future_or_currency_pair_keeps_trading_days_where_its_stocks_keep_the_session() {
+    use degenview_market_core::DataSource;
+    for (symbol, hours) in [
+        ("AAPL", MarketHours::UsStock),
+        ("^GSPC", MarketHours::UsStock),
+        ("GC=F", MarketHours::TradingDay),
+        ("EURUSD=X", MarketHours::TradingDay),
+        ("DCAM.PA", MarketHours::ExchangeDays),
+        ("RY.TO", MarketHours::TorontoStock),
+        ("CHDVD.SW", MarketHours::ExchangeDays),
+        ("2222.SR", MarketHours::SaudiDays),
+        ("RELIANCE.NS", MarketHours::IndianDays),
+        ("^NSEI", MarketHours::IndianDays),
+        ("ECOPETROL.CL", MarketHours::ColombianDays),
+    ] {
+        assert_eq!(
+            MarketHours::for_market(DataSource::Yahoo, symbol),
+            hours,
+            "{symbol}"
+        );
+    }
+    assert_eq!(
+        MarketHours::for_market(DataSource::Binance, "GC=F"),
+        MarketHours::Continuous
+    );
+    // Twelve Data's shares keep the US session, its pairs and coins the UTC days.
+    for (symbol, hours) in [
+        ("AAPL", MarketHours::UsStock),
+        ("EUR/USD", MarketHours::Continuous),
+        ("BTC/USD", MarketHours::Continuous),
+    ] {
+        assert_eq!(
+            MarketHours::for_market(DataSource::TwelveData, symbol),
+            hours,
+            "{symbol}"
+        );
+    }
+}
+
+/// New York is on EST: the trading day opens Sunday 29 November at 22:00 UTC and is Monday's.
+#[test]
+fn bars_before_and_after_the_rollover_belong_to_the_trading_days_they_are_cut_by() {
+    let half_hour = HOUR / 2;
+    let monday_open = ms(2026, 11, 29, 22, 0);
+    let bars: Vec<Kline> = [
+        monday_open,
+        monday_open + half_hour,
+        // Monday 21:30 UTC, the last half hour before the rollover, then the rollover itself.
+        monday_open + 47 * half_hour,
+        monday_open + 48 * half_hour,
+    ]
+    .iter()
+    .map(|open| bar(*open, half_hour, 100.0, 101.0, 99.0, 100.5))
+    .collect();
+    let days = sessions(&bars, MarketHours::TradingDay, Grid::Utc, true);
+    assert_eq!(
+        days.iter()
+            .map(|day| (day.date, day.end - day.start))
+            .collect::<Vec<_>>(),
+        [((2026, 11, 30), 3), ((2026, 12, 1), 1)]
+    );
+    // Cut on the UTC date instead, the same bars split at midnight.
+    let utc = sessions(&bars, MarketHours::Continuous, Grid::Utc, true);
+    assert_eq!(utc.len(), 2);
+    assert_eq!(utc[0].end - utc[0].start, 2);
+}
+
+#[test]
 fn alpaca_is_a_us_stock_and_crypto_is_continuous() {
-    use crate::model::DataSource;
+    use degenview_market_core::DataSource;
     assert_eq!(
         MarketHours::for_source(DataSource::Alpaca),
+        MarketHours::UsStock
+    );
+    // A share of Interactive Brokers trades in the same session: the picker says "Open 24/7" of a
+    // market that is `Continuous`.
+    assert_eq!(
+        MarketHours::for_market(DataSource::Ibkr, "BRK.B"),
         MarketHours::UsStock
     );
     assert_eq!(
         MarketHours::for_source(DataSource::Binance),
         MarketHours::Continuous
     );
+}
+
+/// Hourly extended bars: the 09:00 one opens on a pre-market price and trades into the session.
+#[test]
+fn extended_bars_that_cross_the_open_are_refused_and_finer_ones_are_cut_to_the_session() {
+    use degenview_market_core::market::session::SessionMode;
+    // Tuesday 24 November 2026, 04:00 New York, to 20:00.
+    let start = 1_795_597_200_000;
+    let day = |minutes: i64| -> Vec<Kline> {
+        (0..16 * 60 / minutes)
+            .map(|index| {
+                let open_time = start + index * minutes * 60_000;
+                let price = if index == 0 { 50.0 } else { 100.0 };
+                Kline {
+                    open_time,
+                    close_time: open_time + minutes * 60_000 - 1,
+                    open: price,
+                    high: price,
+                    low: price,
+                    close: price,
+                    volume: 1.0,
+                }
+            })
+            .collect()
+    };
+    let ask = |minutes: i64, shown| {
+        compute_shown(
+            &day(minutes),
+            minutes * 60_000,
+            MarketHours::UsStock,
+            Grid::Utc,
+            shown,
+            Outcome::DayUp,
+            &Filter::default(),
+        )
+    };
+    assert_eq!(
+        ask(60, SessionMode::Extended),
+        Err(Unavailable::ExtendedBars)
+    );
+    assert_eq!(ask(30, SessionMode::Extended).unwrap().sessions, 1);
+}
+
+/// An Indian day opens at Mumbai's midnight, 18:30 UTC the day before: Monday's bar is a Monday.
+#[test]
+fn a_daily_bar_is_dated_by_its_markets_clock() {
+    // Monday 30 November and Tuesday 1 December 2026.
+    let bars: Vec<Kline> = [ms(2026, 11, 29, 18, 30), ms(2026, 11, 30, 18, 30)]
+        .iter()
+        .map(|open| bar(*open, DAY_MS, 100.0, 101.0, 99.0, 100.5))
+        .collect();
+    let monday = Filter {
+        weekdays: WeekdaySet::ALL.with(1, false),
+        ..Filter::default()
+    };
+    let stats = compute(
+        &bars,
+        DAY_MS,
+        MarketHours::IndianDays,
+        Grid::Zoned(&KOLKATA_ZONE),
+        Outcome::DayUp,
+        &monday,
+    )
+    .expect("an answer");
+    assert_eq!(stats.estimate.n, 1);
+    assert_eq!(stats.span, Some(((2026, 11, 30), (2026, 12, 1))));
 }

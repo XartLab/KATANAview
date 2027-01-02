@@ -13,8 +13,12 @@ crate-type = ["cdylib", "rlib"]
 path = "src/lib.rs"
 
 [dependencies]
-serde = { version = "=1.0.230", features = ["derive"] }
-serde_json = "=1.0.157"
+degenview-alert-core = { path = "upstream/crates/alert-core" }
+degenview-bars = { path = "upstream/crates/bars" }
+degenview-market-core = { path = "upstream/crates/market-core" }
+degenview-pine = { path = "upstream/crates/pine" }
+serde = { version = "=1.0.230", features = ["derive", "rc"] }
+serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
 thiserror = "=2.0.24"
 
 [profile.release]

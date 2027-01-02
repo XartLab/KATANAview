@@ -274,6 +274,28 @@ export type PineStrategy = {
   /** 每根收盘后的权益，跟 K 线一一对应。 */
   equity: (number | null)[]
   open_profit: number
+  /** 夏普比率（按月收益率相对 risk_free_rate 计算；样本不足时为 null）。 */
+  sharpe_ratio?: number | null
+  /** 索提诺比率（按月收益率下行波动计算；样本不足时为 null）。 */
+  sortino_ratio?: number | null
+  /** 买入持有同期收益率（自首笔入场价到末根收盘价，0.1 表示 10%；无成交时为 null）。 */
+  buy_and_hold_return?: number | null
+  /** 卡玛比率（年化收益率 / 最大权益回撤比例）。 */
+  calmar_ratio?: number | null
+  /** 盈亏比（平均盈利 / 平均亏损）。 */
+  payoff_ratio?: number | null
+  /** 恢复因子（总盈亏 / 最大回撤金额）。 */
+  recovery_factor?: number | null
+  /** 年化复合收益率（CAGR，0.1 表示 10%）。 */
+  annual_return?: number | null
+  /** 日收益年化波动率（0.1 表示 10%）。 */
+  annual_volatility?: number | null
+  /** Omega 比率（正日收益之和 / 负日收益绝对值之和）。 */
+  omega_ratio?: number | null
+  /** 声明的无风险年利率（%，默认 2）。 */
+  risk_free_rate?: number
+  /** 当前持仓的保证金强平价（空仓、未启用保证金或 100% 保证金多单时为 null）。 */
+  margin_liquidation_price?: number | null
   /**
    * 保证金：多、空各按百分之几检查（0 是不查），declared 是脚本自己写了 margin_long / margin_short。
    * 没写的用 Pine v6 的默认 100：开仓要的钱超过权益的单子不成交，权益低于所需保证金按 TradingView 的公式强平（成交的 exit_id 是 "Margin call"）。
@@ -456,7 +478,7 @@ export const BUNDLED_SOURCES: Readonly<Record<string, string>> = Object.fromEntr
   ]),
 )
 
-/** 一个自带的 Pine 指标（上游随应用带的 20 个，原创于各指标的公开定义，GPL-3.0-only）。 */
+/** 一个自带的 Pine 指标（上游随应用带的 22 个，原创于各指标的公开定义，GPL-3.0-only）。 */
 export type PineBundled = {
   id: string
   name: string

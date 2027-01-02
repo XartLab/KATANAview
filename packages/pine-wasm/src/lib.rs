@@ -3,15 +3,13 @@
 //! `upstream/src/` 是上游源码原样，这里只按上游的模块路径把它们接成一个 crate，再加一层给宿主的导出。
 #![allow(dead_code, unused_imports, clippy::all)]
 
-#[path = "../upstream/src/alloc_count.rs"]
-pub mod alloc_count;
+pub use degenview_pine as pine;
+pub use degenview_pine::clock;
 #[path = "../upstream/src/format.rs"]
 pub mod format;
-pub mod clock;
+pub mod i18n;
 mod debug;
 pub mod model;
-#[path = "../upstream/src/pine/mod.rs"]
-pub mod pine;
 pub mod editor;
 
 pub mod output;
@@ -97,12 +95,12 @@ pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick
         captured
     });
     if let Some(table) = table {
-        session.attach_profiler(ProfileRuntime::new(table));
+        session.attach_profiler(ProfileRuntime::new(table, Box::new(pine::profile::MonotonicClock::new())));
     }
     if let Some(first) = targets_from {
         session.targets = Some((first, Vec::with_capacity(klines.len().saturating_sub(first))));
     }
-    let outcome = session.load_history(&klines, false, None);
+    let outcome = session.load_history(&klines, None, None);
     // 停到断点后调试器让脚本就此结束，load_history 按取消报错；抄到了变量就不算错。
     if let Some(captured) = &captured {
         let stop = captured.lock().ok().and_then(|mut slot| slot.take());
@@ -205,7 +203,7 @@ pub unsafe extern "C" fn pine_free_result(pointer: *mut u8) {
     drop(unsafe { Vec::from_raw_parts(pointer, len, len) });
 }
 
-/// 自带的 Pine 指标（上游 `model/pine/bundled/`，20 个）：JSON 数组，每项 id、name、family、summary、description、aliases、overlay、source。
+/// 自带的 Pine 指标（上游 `model/pine/bundled/`，22 个）：JSON 数组，每项 id、name、family、summary、description、aliases、overlay、source。
 pub fn bundled_json() -> String {
     let list: Vec<_> = model::pine::bundled::ALL
         .iter()
@@ -285,6 +283,23 @@ pub unsafe extern "C" fn pine_session_stats(
 }
 
 #[cfg(test)]
+mod store {
+    pub mod scripts {
+        pub mod registry {
+            use crate::pine::compiler::LibraryResolver;
+
+            pub struct LibraryRegistry;
+
+            impl LibraryResolver for LibraryRegistry {
+                fn source_for_library(&self, _path: &str) -> Option<String> {
+                    None
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
 mod pine_studio {
     pub mod library {
         pub mod registry {
@@ -333,7 +348,7 @@ mod host {
                 None,
                 None,
             );
-            let failure = match session.load_history(bars, false, None) {
+            let failure = match session.load_history(bars, None, None) {
                 Ok(_) => None,
                 Err(RunError::Script(diag)) => Some(diag),
                 Err(RunError::Rejection) => Some(Diagnostic::error(
