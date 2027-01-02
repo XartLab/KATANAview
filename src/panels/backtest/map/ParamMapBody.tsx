@@ -56,6 +56,7 @@ function MapOf({ run, name }: { run: StrategyRun; name?: string }) {
   // 试的那组记着它是从哪一组拖出来的；脚本里的数一变就作废。
   const base = knobs.map(({ id, value }) => `${id}=${value}`).join()
   const [tried, setTried] = useState<{ base: string; at: readonly number[] } | null>(null)
+  if (tried && tried.base !== base) setTried(null)
   const at = tried?.base === base ? tried.at : null
   const setAt = useCallback((next: readonly number[] | null) => setTried(next && { base, at: next }), [base])
   const [failure, setFailure] = useState('')
