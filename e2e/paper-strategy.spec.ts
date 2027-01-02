@@ -10,6 +10,7 @@ test('图表回测后开户运行，模拟成交后手动停止', { tag: '@featu
   await newFromTemplate(page, '量化研究')
   const report = page.getByRole('region', { name: /^图表脚本回测/ })
   await report.getByRole('button', { name: /回测时间序列动量|并回测/ }).click()
+  await report.getByRole('button', { name: '概览', exact: true }).click({ timeout: 60_000 })
   await expect(report.locator('[data-metric="finalEquity"]')).toBeVisible({ timeout: 60_000 })
   // browser-practice-allow brittle-locator: 这里的 // 是 Pine 的版本注释，不是 XPath
   await page.getByRole('textbox', { name: 'Pine 脚本' }).fill(`//@version=6

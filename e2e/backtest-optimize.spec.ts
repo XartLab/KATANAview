@@ -29,6 +29,7 @@ async function openReport(page: Page) {
     peer: { kind: 'backtest', symbol: null },
   })
   const report = page.locator('#pane2')
+  await report.getByRole('button', { name: '概览', exact: true }).click({ timeout: 60_000 })
   await expect(report.locator('[data-metric="finalEquity"]')).toBeVisible({ timeout: 60_000 })
   return report
 }

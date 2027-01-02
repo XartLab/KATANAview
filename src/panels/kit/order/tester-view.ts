@@ -7,6 +7,8 @@ import type { StrategyRun } from './strategy-runs'
 export const CLUSTER_THRESHOLD = 150
 export type MarkerStyle = 'arrow' | 'bubble' | 'badge'
 type View = {
+  /** 正在试的一组参数：图上的买卖点先换成它的。key 是哪份策略。 */
+  trial?: { key: string; result: BacktestResult } | undefined
   comparing?: boolean
   hover?: { run: StrategyRun; trade: BacktestTrade } | undefined
   markers?: Record<string, { hidden: boolean; style: MarkerStyle }>

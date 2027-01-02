@@ -61,7 +61,7 @@ test('backtest-exits', async ({ page }) => {
   // 交易列表：出场原因一列有止损或到期（最长持有 2 天，信号出场来不及的都按到期卖）。
   await report.getByRole('button', { name: /^交易 \d+$/ }).click()
   const trades = report.getByRole('table', { name: /^已平仓 · \d+$/ })
-  await expect(trades.getByRole('columnheader').nth(8)).toHaveText('出场原因', { timeout: 30_000 })
+  await expect(trades.getByRole('columnheader').nth(9)).toHaveText('出场原因', { timeout: 30_000 })
   await expect(trades.getByRole('cell', { name: /到期|止损/ }).first()).toBeVisible({ timeout: 30_000 })
 
   // 运行详情按原因汇总，规则表写着这次的离场规则与滑点。

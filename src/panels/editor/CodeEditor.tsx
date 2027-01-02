@@ -15,8 +15,10 @@ import { EditorView, highlightActiveLine, keymap, lineNumbers } from '@codemirro
 import { tags } from '@lezer/highlight'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react'
+import { useTuning } from '../kit/order/tuning'
 import { pineAssist } from './pine-assist'
 import { pineEntry } from './pine-reference'
+import { showTuning, tuningMarks } from './tuning-marks'
 
 const pine = StreamLanguage.define({
   languageData: { commentTokens: { line: '//' } },
@@ -134,6 +136,7 @@ export function CodeEditor({
         highlightSelectionMatches(),
         history(),
         bracketMatching(),
+        tuningMarks,
         highlightActiveLine(),
         pine,
         syntaxHighlighting(colors),
@@ -213,12 +216,16 @@ export function CodeEditor({
     const editor = view.current
     if (editor) editor.dispatch(setDiagnostics(editor.state, problems))
   }, [problems, view])
+  const tuning = useTuning(value)
+  useEffect(() => {
+    view.current?.dispatch({ effects: showTuning.of(tuning) })
+  }, [tuning])
   return (
     <>
       <span id={hint} className="kc-visually-hidden">
         {t`按 Tab 缩进；按 Esc 再按 Tab 离开编辑器。`}
       </span>
-      <div className="kc-editor-area" ref={parent} />
+      <div className="kc-editor-area" data-empty={value.trim() === '' || undefined} ref={parent} />
     </>
   )
 }

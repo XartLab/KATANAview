@@ -18,6 +18,8 @@ type Cell = {
   pnl?: boolean
   title?: string
   side?: 'up' | 'down' | undefined
+  /** 途中走过的范围和平仓位置，−1 到 1。 */
+  path?: { low: number; high: number; end: number }
 }
 type Row = { cells: Cell[]; trade?: BacktestTrade }
 const collator = new Intl.Collator(undefined, { numeric: true })
@@ -92,14 +94,14 @@ function SortedTable({
                 if (trade && e.key === 'Enter') pick?.(trade)
               }}
             >
-              {cells.map(({ value, text, pnl, title, side }, j) => (
+              {cells.map(({ value, text, pnl, title, side, path }, j) => (
                 <td
                   key={headers[j]}
                   title={title}
                   data-side={side}
                   data-pnl={pnl && typeof value === 'number' && value !== 0 ? (value > 0 ? 'up' : 'down') : undefined}
                 >
-                  {text ?? value ?? '—'}
+                  {path ? <TradePath {...path} /> : (text ?? value ?? '—')}
                 </td>
               ))}
             </tr>
@@ -107,6 +109,16 @@ function SortedTable({
         </tbody>
       </table>
     </div>
+  )
+}
+
+const at = (value: number) => `${(50 + value * 50).toFixed(2)}%`
+function TradePath({ low, high, end }: { low: number; high: number; end: number }) {
+  return (
+    <span className="kc-tester-path">
+      <i style={{ left: at(low), right: `${(50 - high * 50).toFixed(2)}%` }} />
+      <b style={{ left: at(end) }} />
+    </span>
   )
 }
 
@@ -129,6 +141,26 @@ export function TesterTrades({
   const { rows, open, total } = useMemo(() => tradeBook(result.trades), [result])
   const signal =
     result.trades.some((trade) => trade.entryComment || trade.exitComment) || result.pending?.some((o) => o.comment)
+  // 全表一把尺：百分之九十五的交易放得下，再大的顶到边。
+  const reach = useMemo(() => {
+    const sizes = rows
+      .map(({ trade }) => Math.max(trade.maxRunup, -trade.maxDrawdown) / (trade.entryPrice * trade.quantity))
+      .filter((value) => Number.isFinite(value))
+      .sort((a, b) => a - b)
+    return sizes[Math.floor((sizes.length - 1) * 0.95)] || 1
+  }, [rows])
+  const path = (trade: BacktestTrade, basis: number): Cell => {
+    if (!(basis > 0)) return { value: null }
+    const place = (value: number) => Math.max(-1, Math.min(1, value / basis / reach))
+    const up = trade.maxRunup / basis
+    const down = trade.maxDrawdown / basis
+    return {
+      value: up,
+      pnl: true,
+      title: t`途中最多 +${(up * 100).toFixed(2)}% / ${(down * 100).toFixed(2)}%`,
+      path: { low: place(trade.maxDrawdown), high: place(trade.maxRunup), end: place(trade.pnl + trade.commission) },
+    }
+  }
   const labels = signal ? [t`信号`] : []
   const comment = (text?: string) => (signal ? [{ value: text || null }] : [])
   const side = (long?: boolean): Cell => ({
@@ -163,7 +195,7 @@ export function TesterTrades({
       <SortedTable
         {...actions}
         name={t`已平仓`}
-        headers={[...common, t`出场`, t`盈亏额`, t`盈亏 %`, t`累计`, t`出场原因`, ...labels]}
+        headers={[...common, t`出场`, t`盈亏额`, t`盈亏 %`, t`途中`, t`累计`, t`出场原因`, ...labels]}
         rows={rows.map(({ trade, number, cumulative }) => {
           const basis = trade.entryPrice * trade.quantity
           const rate = basis > 0 ? trade.pnl / basis : null
@@ -174,6 +206,7 @@ export function TesterTrades({
               trade.exitTime === null ? { value: null } : entry(trade.exitTime),
               { value: trade.pnl, text: signed(trade.pnl), pnl: true },
               { value: rate, text: percent(rate), pnl: true },
+              path(trade, basis),
               { value: cumulative, text: signed(cumulative), pnl: true },
               { value: reason(trade) },
               ...comment([trade.entryComment, trade.exitComment].filter(Boolean).join(' / ')),

@@ -12,7 +12,19 @@ import type {
 // 主线程与 Pine Worker（pine-worker.ts）之间的消息。引擎（wasm，GPL-3.0-only）在 @katanaview/pine-wasm，只在 Worker 里加载：
 // 主线程这边只引类型，.wasm 用到 Pine 才取（#2151）。
 
-export type ToPine = ToPineRun | ToPineInspect | ToPineSymbol | ToPineStats
+export type ToPine = ToPineSweepBars | ToPineSweep | ToPineRun | ToPineInspect | ToPineSymbol | ToPineStats
+
+/** 铺参数用的行情，一个 Worker 只收一次。 */
+export type ToPineSweepBars = { type: 'sweepBars'; bars: Float64Array; intervalMs: number; tick: number }
+/** 铺参数里的一组；只交回几个数，不交整份结果。 */
+export type ToPineSweep = {
+  type: 'sweep'
+  id: number
+  source: string
+  inputs: Record<string, number | boolean | string>
+}
+/** 已平仓的净盈亏、笔数，和按平仓先后累计的最大回撤（≤ 0）。 */
+export type SweepCell = { net: number; trades: number; drawdown: number }
 
 export type ToPineRun = {
   type: 'run'
@@ -44,6 +56,7 @@ export type ToPineStats = {
 }
 
 export type FromPine =
+  | { type: 'swept'; id: number; cell: SweepCell | null }
   /** 引擎加载好、开始算：主线程从这一刻起计超时（取 .wasm 与编译不算在里面）。 */
   | { type: 'started'; id: number }
   | { type: 'result'; id: number; result: PineResult }

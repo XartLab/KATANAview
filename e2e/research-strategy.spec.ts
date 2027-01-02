@@ -171,6 +171,7 @@ test('research-strategy-report', async ({ page }) => {
   await addStrategy(page)
   const report = page.locator('#pane2')
   const stats = report.getByRole('region', { name: '关键指标' })
+  await report.getByRole('button', { name: '概览', exact: true }).click({ timeout: 60_000 })
   await expect(stats).toBeVisible({ timeout: 45_000 })
   const want = await expected(page)
   expect(want.count, '样本里要有已平的交易').toBeGreaterThan(0)

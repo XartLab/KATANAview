@@ -35,6 +35,7 @@
     "e2e/backtest-span.spec.ts",
     "e2e/backtest-start.spec.ts",
     "e2e/backtest-switch.spec.ts",
+    "e2e/backtest-terrain.spec.ts",
     "e2e/backup-import.spec.ts",
     "e2e/book-trade-confirm.spec.ts",
     "e2e/brief-focus.spec.ts",

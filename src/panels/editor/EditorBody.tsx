@@ -33,6 +33,7 @@ import { decodeDraft, diagnosticRange, encodeDraft, lineColumn } from './editor-
 import { nameFix } from './pine-assist'
 import { usePineInsights } from './pine-insights'
 import { ScriptPicker } from './ScriptPicker'
+import '../../styles/contour-ground.css'
 import '../../styles/editor.css'
 
 const draftDirty = (value: string, saved: string | null, savedHash: string) =>
@@ -308,14 +309,17 @@ function Document({
       ),
     [problems, t],
   )
-  const error = file.language
-    ? fresh && !fresh.ok
-      ? localizePineError(fresh.error)
-      : null
-    : (() => {
-        const parsed = parseScript(text)
-        return parsed.ok ? null : parsed.problems[0]
-      })()
+  // 还没写就不报错，按「加到图表」时才说。
+  const error = !text.trim()
+    ? ''
+    : file.language
+      ? fresh && !fresh.ok
+        ? localizePineError(fresh.error)
+        : null
+      : (() => {
+          const parsed = parseScript(text)
+          return parsed.ok ? null : parsed.problems[0]
+        })()
   const current = { ...file, script: text }
   function select(from: number, to: number) {
     view.current?.dispatch({ selection: { anchor: from, head: to }, scrollIntoView: true })

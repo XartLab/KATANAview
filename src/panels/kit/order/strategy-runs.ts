@@ -4,7 +4,9 @@ import type { Bar } from '@katanaview/chart'
 import type { PaperStrategy } from '@katanaview/market/wire/trading'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { tradesRoundTheClock, type Instrument } from '@katanaview/market/instruments'
+import type { PineInput } from '@katanaview/pine-wasm'
 import { useMemo, useSyncExternalStore } from 'react'
+import type { PineScriptRun } from '../../../analysis/pine/study'
 import { ASHARE_VENUES, type RunConstraints } from '../market/ashare-constraints'
 import type { RunCosts } from './backtest-costs'
 import type { BacktestSpan } from './backtest-setup'
@@ -93,6 +95,8 @@ export type StrategyRun = {
   request?: BacktestRequest
   /** Pine 没有服务请求。试算与回测共用同一段行情，避免补历史后进出场下标错位。 */
   pineMarket?: { bars: readonly Bar[]; tickSize: number }
+  /** 脚本和参数，照这份在 pineMarket 上能原样再跑；schema 是脚本声明的参数表。 */
+  pineScript?: PineScriptRun & { schema: readonly PineInput[] }
   paperStrategy?: Omit<PaperStrategy, 'account' | 'quantity' | 'dailyLoss'>
   /** 图层改之前的脚本和参数，在同一段行情、同一套成本上重跑的结果；没改过没有，正在跑时也没有。 */
   before?: { initialCapital: number; status: Extract<StrategyRunStatus, { kind: 'done' | 'error' }> }

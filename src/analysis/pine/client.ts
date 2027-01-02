@@ -49,7 +49,7 @@ function ensureWorker(): Worker {
     else if (data.type === 'symbol') settle(data.id, { ok: true, symbol: data.symbol })
     else if (data.type === 'inspect') settle(data.id, { ok: true, inspected: data.inspected })
     else if (data.type === 'stats') settle(data.id, { ok: true, stats: data.stats })
-    else settle(data.id, { ok: false, error: data.error })
+    else if (data.type === 'error') settle(data.id, { ok: false, error: data.error })
   }
   created.onerror = (event) => kill(event.message || 'pine worker failed')
   attachWorkerLogging(created, 'pine')

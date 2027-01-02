@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { loadPine, type PineEngine } from '@katanaview/pine-wasm'
 import wasmUrl from '@katanaview/pine-wasm/pine.wasm?url'
-import type { FromPine, ToPine } from './analysis/pine/protocol'
+import type { FromPine, ToPine, ToPineSweepBars } from './analysis/pine/protocol'
+import { sweepCell } from './analysis/pine/sweep-cell'
 import { reportWorkerErrors } from './logging/worker-errors'
 
 // Pine Worker 的入口（#2151）：第一条消息到时才取 .wasm（约 1.5 MB）并实例化，之后每条消息跑一遍脚本。
@@ -25,9 +26,21 @@ const load = () =>
       throw error
     }))
 
+let market: ToPineSweepBars | null = null
+
 scope.onmessage = async ({ data }) => {
+  if (data.type === 'sweepBars') {
+    market = data
+    return
+  }
   try {
     const pine = await load()
+    if (data.type === 'sweep') {
+      const { source, inputs } = data
+      const result = market && pine.run({ ...market, ticker: '', source, inputs })
+      scope.postMessage({ type: 'swept', id: data.id, cell: result?.ok ? sweepCell(result.strategy) : null })
+      return
+    }
     if (data.type === 'stats') {
       scope.postMessage({ type: 'stats', id: data.id, stats: pine.sessionStats(data.request) })
       return

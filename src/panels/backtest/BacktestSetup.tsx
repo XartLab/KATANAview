@@ -25,6 +25,7 @@ import { useLocalServiceDisconnected } from '../kit/use-service-down'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import type { LayerVersion, PanelAction, PanelContext, PanelInstance } from '../kit/types'
 import { engineBar, isTsmomSymbol, TSMOM, tsmomScript } from './tsmom'
+import '../../styles/contour-ground.css'
 
 const strategies = [...EXAMPLE_SCRIPTS, ...PINE_STRATEGY_EXAMPLES].filter((item) => exampleReportName(item.id))
 
@@ -109,7 +110,7 @@ export function BacktestSetup({
     if (added.ok) onRun(`${chart.id}:${added.id}`)
   }
   return (
-    <div className="kc-backtest">
+    <div className="kc-backtest kc-contour">
       <div className="kc-backtest-bar">
         <strong>{t`选择回测策略`}</strong>
         {charts.length > 1 ? (
