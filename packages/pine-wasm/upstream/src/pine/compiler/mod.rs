@@ -120,6 +120,10 @@ fn compile_internal(
         );
         diagnostics.extend(checked.diagnostics);
         resolutions = checked.resolutions;
+        diagnostics.extend(super::check::argument_rules::validate(
+            &statements,
+            &import_aliases,
+        ));
         diagnostics.extend(super::check::ignored_features::validate(&statements));
         diagnostics.extend(super::check::name_check::validate(
             &statements,
