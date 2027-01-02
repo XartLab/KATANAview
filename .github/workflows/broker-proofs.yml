@@ -34,9 +34,9 @@ jobs:
   antt-and-parity:
     name: AnTT check + generated broker vectors
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
-      RATTLE_REV: '3237c1496'
+      RATTLE_REV: '3237c1496bb7566637d2bacf51c67d8c984d4e56'
     steps:
       - uses: actions/checkout@v7
 
@@ -48,14 +48,14 @@ jobs:
         shell: bash
         run: |
           python3 docs/research/pine-cuda-proofs/tools/generate_vectors.py
-          git diff --exit-code             docs/research/pine-cuda-proofs/src/GeneratedVectors.antt             docs/research/pine-cuda-proofs/vectors_generated.json
+          git diff --exit-code             docs/research/pine-cuda-proofs/src/GeneratedVectors.antt             docs/research/pine-cuda-proofs/vectors-generated.json
 
       - name: Cache AnTT binary and stdlib
         id: rattle-cache
         uses: actions/cache@v6
         with:
           path: ~/.cache/rattle-antt
-          key: rattle-antt-3237c1496-${{ runner.os }}-${{ runner.arch }}
+          key: rattle-antt-v2-3237c1496bb7-${{ runner.os }}-${{ runner.arch }}
 
       - name: Build AnTT from pinned anthropics/rattle on cache miss
         if: steps.rattle-cache.outputs.cache-hit != 'true'
@@ -65,10 +65,16 @@ jobs:
           rustup toolchain install nightly-2026-08-15 --profile minimal
           git clone --filter=blob:none https://github.com/anthropics/rattle.git "$RUNNER_TEMP/rattle"
           git -C "$RUNNER_TEMP/rattle" checkout "$RATTLE_REV"
-          (cd "$RUNNER_TEMP/rattle/antt" && cargo +nightly-2026-08-15 build --release -p antt)
+          actual_rev="$(git -C "$RUNNER_TEMP/rattle" rev-parse HEAD)"
+          test "$actual_rev" = "$RATTLE_REV"
+          (cd "$RUNNER_TEMP/rattle/antt" && cargo +nightly-2026-08-15 build -p antt)
+          rm -rf ~/.cache/rattle-antt
           mkdir -p ~/.cache/rattle-antt/bin ~/.cache/rattle-antt/rattle/antt
-          cp "$RUNNER_TEMP/rattle/antt/target/release/antt" ~/.cache/rattle-antt/bin/antt
-          cp -R "$RUNNER_TEMP/rattle/antt/lib" ~/.cache/rattle-antt/rattle/antt/lib
+          cp "$RUNNER_TEMP/rattle/antt/target/debug/antt" ~/.cache/rattle-antt/bin/antt
+          # antt/lib/src/*.antt 里有 71 条相对符号链接指向 ../third_party/{cubical,lean4,redtt}，必须一并保留
+          cp -a "$RUNNER_TEMP/rattle/antt/lib" "$RUNNER_TEMP/rattle/antt/third_party" ~/.cache/rattle-antt/rattle/antt/
+          broken="$(find ~/.cache/rattle-antt/rattle/antt/lib -xtype l | wc -l)"
+          test "$broken" -eq 0
 
       - name: Run antt check and verify report
         shell: bash

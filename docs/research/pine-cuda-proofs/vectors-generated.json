@@ -11,25 +11,23 @@
       "theorem": "snap_exact_half_rounds_up",
       "category": "boundary",
       "title": "Exact half-tick limit 100.005 rounds up to 100.01 and fills at bar low 100.01",
-      "guards_mutants": [
-        "M02"
-      ],
+      "guards_mutants": ["M02"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV01\", initial_capital=100000, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1, limit=100.005)\n",
       "bars": [
-        [
-          101.0,
-          101.0,
-          101.0,
-          101.0
-        ],
-        [
-          101.0,
-          101.0,
-          100.01,
-          101.01
-        ]
+        {
+          "open": 101.0,
+          "high": 101.0,
+          "low": 101.0,
+          "close": 101.0
+        },
+        {
+          "open": 101.0,
+          "high": 101.0,
+          "low": 100.01,
+          "close": 101.01
+        }
       ],
       "expected": {
         "open_trades_count": 1,
@@ -45,37 +43,35 @@
       "theorem": "risk_cash_reached",
       "category": "boundary",
       "title": "max_drawdown cash=50 halts strategy after 60 cash loss",
-      "guards_mutants": [
-        "M03"
-      ],
+      "guards_mutants": ["M03"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV02\", initial_capital=1000, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nstrategy.risk.max_drawdown(50, strategy.cash)\nif bar_index == 0\n    strategy.entry(\"L1\", strategy.long, qty=1)\nif bar_index == 2\n    strategy.entry(\"L2\", strategy.long, qty=1)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          40.0,
-          40.0
-        ],
-        [
-          40.0,
-          40.0,
-          40.0,
-          40.0
-        ],
-        [
-          40.0,
-          40.0,
-          40.0,
-          40.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 40.0,
+          "close": 40.0
+        },
+        {
+          "open": 40.0,
+          "high": 40.0,
+          "low": 40.0,
+          "close": 40.0
+        },
+        {
+          "open": 40.0,
+          "high": 40.0,
+          "low": 40.0,
+          "close": 40.0
+        }
       ],
       "expected": {
         "open_trades_count": 0,
@@ -91,37 +87,35 @@
       "theorem": "risk_pct_reached",
       "category": "boundary",
       "title": "max_drawdown percent=10 halts strategy after 12% drawdown",
-      "guards_mutants": [
-        "M04"
-      ],
+      "guards_mutants": ["M04"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV03\", initial_capital=1000, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nstrategy.risk.max_drawdown(10, strategy.percent_of_equity)\nif bar_index == 0\n    strategy.entry(\"L1\", strategy.long, qty=10)\nif bar_index == 2\n    strategy.entry(\"L2\", strategy.long, qty=1)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          88.0,
-          88.0
-        ],
-        [
-          88.0,
-          88.0,
-          88.0,
-          88.0
-        ],
-        [
-          88.0,
-          88.0,
-          88.0,
-          88.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 88.0,
+          "close": 88.0
+        },
+        {
+          "open": 88.0,
+          "high": 88.0,
+          "low": 88.0,
+          "close": 88.0
+        },
+        {
+          "open": 88.0,
+          "high": 88.0,
+          "low": 88.0,
+          "close": 88.0
+        }
       ],
       "expected": {
         "open_trades_count": 0,
@@ -137,27 +131,23 @@
       "theorem": "consider_smaller_distance",
       "category": "boundary",
       "title": "Closer upward buy stop (102, dist 2) beats farther buy stop (108, dist 8) in OCA group",
-      "guards_mutants": [
-        "M09",
-        "M32",
-        "M33"
-      ],
+      "guards_mutants": ["M09", "M32", "M33"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV04\", initial_capital=100000, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"A\", strategy.long, qty=1, stop=102.0, oca_name=\"G\", oca_type=strategy.oca.cancel)\n    strategy.entry(\"B\", strategy.long, qty=3, stop=108.0, oca_name=\"G\", oca_type=strategy.oca.cancel)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          110.0,
-          100.0,
-          110.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 110.0,
+          "low": 100.0,
+          "close": 110.0
+        }
       ],
       "expected": {
         "open_trades_count": 1,
@@ -173,25 +163,23 @@
       "theorem": "consider_tie_older_wins",
       "category": "boundary",
       "title": "Equal-distance buy stops at 105 break ties by earlier placement sequence",
-      "guards_mutants": [
-        "M10"
-      ],
+      "guards_mutants": ["M10"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV05\", initial_capital=100000, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"A\", strategy.long, qty=1, stop=105.0, oca_name=\"G\", oca_type=strategy.oca.cancel)\n    strategy.entry(\"B\", strategy.long, qty=3, stop=105.0, oca_name=\"G\", oca_type=strategy.oca.cancel)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          110.0,
-          100.0,
-          110.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 110.0,
+          "low": 100.0,
+          "close": 110.0
+        }
       ],
       "expected": {
         "open_trades_count": 1,
@@ -207,31 +195,29 @@
       "theorem": "reach",
       "category": "boundary",
       "title": "Upward reach triggers on exact equality p0 == level (dist 0) on O->L segment before stop 97 (dist 3)",
-      "guards_mutants": [
-        "M11"
-      ],
+      "guards_mutants": ["M11"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV06\", initial_capital=100000, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nif bar_index == 1\n    strategy.exit(\"X\", \"L\", stop=97.0, limit=100.0)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          105.0,
-          96.0,
-          96.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 105.0,
+          "low": 96.0,
+          "close": 96.0
+        }
       ],
       "expected": {
         "open_trades_count": 0,
@@ -247,31 +233,29 @@
       "theorem": "reach",
       "category": "boundary",
       "title": "Downward reach fills stop=95 on exact endpoint p1==95 before vertex margin call at L=95",
-      "guards_mutants": [
-        "M12"
-      ],
+      "guards_mutants": ["M12"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV07\", initial_capital=500, default_qty_type=strategy.fixed, margin_long=50, margin_short=50)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=10)\nif bar_index == 1\n    strategy.exit(\"X\", \"L\", stop=95.0, comment_loss=\"SL\")\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          105.0,
-          95.0,
-          105.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 105.0,
+          "low": 95.0,
+          "close": 105.0
+        }
       ],
       "expected": {
         "open_trades_count": 0,
@@ -279,9 +263,7 @@
         "net_profit": -50.0,
         "open_profit": 0.0,
         "final_equity": 450.0,
-        "trade_exit_comments": [
-          "SL"
-        ]
+        "trade_exit_comments": ["SL"]
       }
     },
     {
@@ -290,31 +272,29 @@
       "theorem": "equity_minus_margin_equity",
       "category": "accounting",
       "title": "margin_equity excludes unrealized entry commission so 100% funded position avoids spurious margin call",
-      "guards_mutants": [
-        "M20"
-      ],
+      "guards_mutants": ["M20"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV08\", initial_capital=1000, default_qty_type=strategy.fixed, commission_type=strategy.commission.cash_per_contract, commission_value=5.0, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=10)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        }
       ],
       "expected": {
         "open_trades_count": 1,
@@ -330,38 +310,35 @@
       "theorem": "cash_per_order_uncharged_zero",
       "category": "accounting",
       "title": "close_all across 2 pyramided trades charges CashPerOrder exit commission only once",
-      "guards_mutants": [
-        "M16",
-        "M24"
-      ],
+      "guards_mutants": ["M16", "M24"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV09\", initial_capital=100000, pyramiding=2, default_qty_type=strategy.fixed, commission_type=strategy.commission.cash_per_order, commission_value=10.0, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"L1\", strategy.long, qty=1)\nif bar_index == 1\n    strategy.entry(\"L2\", strategy.long, qty=1)\nif bar_index == 2\n    strategy.close_all()\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          120.0,
-          120.0,
-          120.0,
-          120.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 120.0,
+          "high": 120.0,
+          "low": 120.0,
+          "close": 120.0
+        }
       ],
       "expected": {
         "open_trades_count": 0,
@@ -377,33 +354,29 @@
       "theorem": "path_closer_high_visits_high",
       "category": "intrabar",
       "title": "Bar open closer to high (|O-H|=4 < |O-L|=6) visits O->H->L->C and fills limit 103 before stop 95",
-      "guards_mutants": [
-        "M25",
-        "M28",
-        "M29"
-      ],
+      "guards_mutants": ["M25", "M28", "M29"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV10\", initial_capital=100000, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nif bar_index == 1\n    strategy.exit(\"X\", \"L\", stop=95.0, limit=103.0)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          104.0,
-          94.0,
-          100.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 104.0,
+          "low": 94.0,
+          "close": 100.0
+        }
       ],
       "expected": {
         "open_trades_count": 0,
@@ -419,31 +392,29 @@
       "theorem": "path_tie_visits_low",
       "category": "intrabar",
       "title": "Equidistant bar (|O-H|=5 == |O-L|=5) visits O->L->H->C and fills stop 95 before limit 105",
-      "guards_mutants": [
-        "M26"
-      ],
+      "guards_mutants": ["M26"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV11\", initial_capital=100000, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nif bar_index == 1\n    strategy.exit(\"X\", \"L\", stop=95.0, limit=105.0)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          105.0,
-          95.0,
-          100.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 105.0,
+          "low": 95.0,
+          "close": 100.0
+        }
       ],
       "expected": {
         "open_trades_count": 0,
@@ -459,31 +430,29 @@
       "theorem": "exit_equal_distance_stop_wins",
       "category": "intrabar",
       "title": "When both stop and limit trigger at open (distance=0, same sequence), stop wins and incurs slippage",
-      "guards_mutants": [
-        "M27"
-      ],
+      "guards_mutants": ["M27"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV12\", initial_capital=100000, default_qty_type=strategy.fixed, slippage=10, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nif bar_index == 1\n    strategy.exit(\"X\", \"L\", stop=102.0, limit=98.0, comment_loss=\"SL\", comment_profit=\"TP\")\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        }
       ],
       "expected": {
         "open_trades_count": 0,
@@ -491,9 +460,7 @@
         "net_profit": -0.2,
         "open_profit": 0.0,
         "final_equity": 99999.8,
-        "trade_exit_comments": [
-          "SL"
-        ]
+        "trade_exit_comments": ["SL"]
       }
     },
     {
@@ -502,25 +469,23 @@
       "theorem": "same_bar_entry_no_prior",
       "category": "intrabar",
       "title": "Trade opened on current bar does not trigger stop from previous bar close gap",
-      "guards_mutants": [
-        "M30"
-      ],
+      "guards_mutants": ["M30"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV13\", initial_capital=100000, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\n    strategy.exit(\"X\", \"L\", stop=95.0)\n",
       "bars": [
-        [
-          90.0,
-          90.0,
-          90.0,
-          90.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ]
+        {
+          "open": 90.0,
+          "high": 90.0,
+          "low": 90.0,
+          "close": 90.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        }
       ],
       "expected": {
         "open_trades_count": 1,
@@ -536,31 +501,29 @@
       "theorem": "stop_hit_prior_gap_fills_at_open",
       "category": "intrabar",
       "title": "Prior bar close below stop (94 <= 95) fills stop at next bar open 98 even when bar gaps up",
-      "guards_mutants": [
-        "M31"
-      ],
+      "guards_mutants": ["M31"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV14\", initial_capital=100000, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nif bar_index == 1\n    strategy.exit(\"X\", \"L\", stop=95.0)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          94.0,
-          94.0
-        ],
-        [
-          98.0,
-          100.0,
-          98.0,
-          100.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 94.0,
+          "close": 94.0
+        },
+        {
+          "open": 98.0,
+          "high": 100.0,
+          "low": 98.0,
+          "close": 100.0
+        }
       ],
       "expected": {
         "open_trades_count": 0,
@@ -576,31 +539,29 @@
       "theorem": "stop_limit_activates_not_fills",
       "category": "intrabar",
       "title": "Stop-limit entry activates limit on stop hit (bar 1) and fills at limit on retrace (bar 2)",
-      "guards_mutants": [
-        "M34"
-      ],
+      "guards_mutants": ["M34"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV15\", initial_capital=100000, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1, stop=105.0, limit=102.0)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          106.0,
-          104.0,
-          104.0
-        ],
-        [
-          104.0,
-          104.0,
-          101.0,
-          103.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 106.0,
+          "low": 104.0,
+          "close": 104.0
+        },
+        {
+          "open": 104.0,
+          "high": 104.0,
+          "low": 101.0,
+          "close": 103.0
+        }
       ],
       "expected": {
         "open_trades_count": 1,
@@ -616,31 +577,29 @@
       "theorem": "long_exit_levels_ordered",
       "category": "intrabar",
       "title": "Long profit=500 ticks (mintick=0.01) sets take-profit at entry + 5.00 = 105.00",
-      "guards_mutants": [
-        "M35"
-      ],
+      "guards_mutants": ["M35"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV16a\", initial_capital=100000, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nif bar_index == 1\n    strategy.exit(\"X\", \"L\", profit=500)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          106.0,
-          99.0,
-          100.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 106.0,
+          "low": 99.0,
+          "close": 100.0
+        }
       ],
       "expected": {
         "open_trades_count": 0,
@@ -656,31 +615,29 @@
       "theorem": "long_exit_levels_ordered",
       "category": "intrabar",
       "title": "Long loss=500 ticks (mintick=0.01) sets stop-loss at entry - 5.00 = 95.00",
-      "guards_mutants": [
-        "M36"
-      ],
+      "guards_mutants": ["M36"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV16b\", initial_capital=100000, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nif bar_index == 1\n    strategy.exit(\"X\", \"L\", loss=500)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          101.0,
-          94.0,
-          100.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 101.0,
+          "low": 94.0,
+          "close": 100.0
+        }
       ],
       "expected": {
         "open_trades_count": 0,
@@ -702,36 +659,36 @@
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV34_TV_TrailLong\", initial_capital=100000, default_qty_type=strategy.fixed)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\n    strategy.exit(\"TX\", \"L\", trail_points=500, trail_offset=200)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          104.0,
-          100.0,
-          104.0
-        ],
-        [
-          104.0,
-          106.0,
-          104.0,
-          106.0
-        ],
-        [
-          106.0,
-          110.0,
-          109.0,
-          109.0
-        ],
-        [
-          109.0,
-          109.0,
-          108.0,
-          108.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 104.0,
+          "low": 100.0,
+          "close": 104.0
+        },
+        {
+          "open": 104.0,
+          "high": 106.0,
+          "low": 104.0,
+          "close": 106.0
+        },
+        {
+          "open": 106.0,
+          "high": 110.0,
+          "low": 109.0,
+          "close": 109.0
+        },
+        {
+          "open": 109.0,
+          "high": 109.0,
+          "low": 108.0,
+          "close": 108.0
+        }
       ],
       "expected": {
         "open_trades_count": 0,
@@ -753,36 +710,36 @@
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV35_TV_TrailShort\", initial_capital=100000, default_qty_type=strategy.fixed)\nif bar_index == 0\n    strategy.entry(\"S\", strategy.short, qty=1)\n    strategy.exit(\"TX\", \"S\", trail_points=500, trail_offset=200)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          96.0,
-          96.0
-        ],
-        [
-          96.0,
-          96.0,
-          94.0,
-          94.0
-        ],
-        [
-          94.0,
-          94.0,
-          90.0,
-          91.0
-        ],
-        [
-          91.0,
-          92.0,
-          91.0,
-          92.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 96.0,
+          "close": 96.0
+        },
+        {
+          "open": 96.0,
+          "high": 96.0,
+          "low": 94.0,
+          "close": 94.0
+        },
+        {
+          "open": 94.0,
+          "high": 94.0,
+          "low": 90.0,
+          "close": 91.0
+        },
+        {
+          "open": 91.0,
+          "high": 92.0,
+          "low": 91.0,
+          "close": 92.0
+        }
       ],
       "expected": {
         "open_trades_count": 0,
@@ -798,38 +755,35 @@
       "theorem": "cancel_removes_all_matching",
       "category": "orders_oca",
       "title": "strategy.cancel(id) removes ALL pending orders with matching id (two exits with different from_entry)",
-      "guards_mutants": [
-        "M37",
-        "M38"
-      ],
+      "guards_mutants": ["M37", "M38"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV17\", initial_capital=100000, pyramiding=2, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"E1\", strategy.long, qty=1)\nif bar_index == 1\n    strategy.entry(\"E2\", strategy.long, qty=1)\n    strategy.exit(\"X\", \"E1\", stop=95.0)\n    strategy.exit(\"X\", \"E2\", stop=95.0)\nif bar_index == 2\n    strategy.cancel(\"X\")\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          90.0,
-          100.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 90.0,
+          "close": 100.0
+        }
       ],
       "expected": {
         "open_trades_count": 2,
@@ -845,31 +799,29 @@
       "theorem": "cancel_removes_all_matching",
       "category": "orders_oca",
       "title": "strategy.cancel_all clears pending limit entry before bar hits limit",
-      "guards_mutants": [
-        "M39"
-      ],
+      "guards_mutants": ["M39"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV18\", initial_capital=100000, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1, limit=95.0)\nif bar_index == 1\n    strategy.cancel_all()\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          90.0,
-          90.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 90.0,
+          "close": 90.0
+        }
       ],
       "expected": {
         "open_trades_count": 0,
@@ -885,37 +837,35 @@
       "theorem": "exit_different_from_entry_distinct",
       "category": "orders_oca",
       "title": "Two exits sharing id='X' with distinct from_entry ('E1' vs 'E2') coexist without overwriting",
-      "guards_mutants": [
-        "M40"
-      ],
+      "guards_mutants": ["M40"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV19\", initial_capital=100000, pyramiding=2, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"E1\", strategy.long, qty=1)\nif bar_index == 1\n    strategy.entry(\"E2\", strategy.long, qty=1)\nif bar_index == 2\n    strategy.exit(\"X\", \"E1\", limit=105.0)\n    strategy.exit(\"X\", \"E2\", limit=110.0)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          106.0,
-          100.0,
-          100.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 106.0,
+          "low": 100.0,
+          "close": 100.0
+        }
       ],
       "expected": {
         "open_trades_count": 1,
@@ -931,31 +881,29 @@
       "theorem": "place_order",
       "category": "orders_oca",
       "title": "Placing entry with same id replaces prior pending limit order instead of duplicating",
-      "guards_mutants": [
-        "M41"
-      ],
+      "guards_mutants": ["M41"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV20\", initial_capital=100000, pyramiding=2, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1, limit=95.0)\nif bar_index == 1\n    strategy.entry(\"L\", strategy.long, qty=1, limit=90.0)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          98.0,
-          98.0,
-          88.0,
-          90.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 98.0,
+          "high": 98.0,
+          "low": 88.0,
+          "close": 90.0
+        }
       ],
       "expected": {
         "open_trades_count": 1,
@@ -971,43 +919,41 @@
       "theorem": "go_broke_zero_equity",
       "category": "orders_oca",
       "title": "Placing 65 orders after ruin is ignored without overflowing pending order queue",
-      "guards_mutants": [
-        "M42"
-      ],
+      "guards_mutants": ["M42"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV21\", initial_capital=100000, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"S\", strategy.short, qty=1000)\nif bar_index == 3\n    strategy.entry(\"P0\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P1\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P2\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P3\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P4\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P5\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P6\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P7\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P8\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P9\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P10\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P11\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P12\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P13\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P14\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P15\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P16\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P17\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P18\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P19\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P20\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P21\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P22\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P23\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P24\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P25\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P26\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P27\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P28\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P29\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P30\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P31\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P32\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P33\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P34\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P35\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P36\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P37\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P38\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P39\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P40\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P41\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P42\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P43\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P44\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P45\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P46\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P47\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P48\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P49\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P50\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P51\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P52\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P53\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P54\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P55\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P56\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P57\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P58\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P59\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P60\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P61\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P62\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P63\", strategy.long, qty=1, limit=50.0)\n    strategy.entry(\"P64\", strategy.long, qty=1, limit=50.0)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          250.0,
-          250.0,
-          250.0,
-          250.0
-        ],
-        [
-          250.0,
-          250.0,
-          250.0,
-          250.0
-        ],
-        [
-          50.0,
-          50.0,
-          50.0,
-          50.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 250.0,
+          "high": 250.0,
+          "low": 250.0,
+          "close": 250.0
+        },
+        {
+          "open": 250.0,
+          "high": 250.0,
+          "low": 250.0,
+          "close": 250.0
+        },
+        {
+          "open": 50.0,
+          "high": 50.0,
+          "low": 50.0,
+          "close": 50.0
+        }
       ],
       "expected": {
         "open_trades_count": 0,
@@ -1025,33 +971,29 @@
       "theorem": "oca_cancel_removes_all",
       "category": "orders_oca",
       "title": "OCA Cancel removes ALL siblings in group G1 (B & C) while preserving order D in group G2",
-      "guards_mutants": [
-        "M43",
-        "M44",
-        "M45"
-      ],
+      "guards_mutants": ["M43", "M44", "M45"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV22\", initial_capital=100000, pyramiding=4, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"A\", strategy.long, qty=1, stop=105.0, oca_name=\"G1\", oca_type=strategy.oca.cancel)\n    strategy.entry(\"B\", strategy.long, qty=1, limit=95.0, oca_name=\"G1\", oca_type=strategy.oca.cancel)\n    strategy.entry(\"C\", strategy.long, qty=1, limit=90.0, oca_name=\"G1\", oca_type=strategy.oca.cancel)\n    strategy.entry(\"D\", strategy.long, qty=1, limit=90.0, oca_name=\"G2\", oca_type=strategy.oca.cancel)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          106.0,
-          99.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          88.0,
-          100.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 106.0,
+          "low": 99.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 88.0,
+          "close": 100.0
+        }
       ],
       "expected": {
         "open_trades_count": 2,
@@ -1067,32 +1009,29 @@
       "theorem": "oca_reduce_removes_exhausted",
       "category": "orders_oca",
       "title": "OCA Reduce decrements sibling B (5->3) and deletes exhausted opposite-side sibling C (2->0)",
-      "guards_mutants": [
-        "M46",
-        "M47"
-      ],
+      "guards_mutants": ["M46", "M47"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV23\", initial_capital=100000, pyramiding=3, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"A\", strategy.long, qty=2, stop=105.0, oca_name=\"R1\", oca_type=strategy.oca.reduce)\n    strategy.entry(\"B\", strategy.long, qty=5, limit=92.0, oca_name=\"R1\", oca_type=strategy.oca.reduce)\n    strategy.entry(\"C\", strategy.short, qty=2, stop=96.0, oca_name=\"R1\", oca_type=strategy.oca.reduce)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          106.0,
-          99.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          91.0,
-          100.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 106.0,
+          "low": 99.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 91.0,
+          "close": 100.0
+        }
       ],
       "expected": {
         "open_trades_count": 2,
@@ -1108,49 +1047,47 @@
       "theorem": "reduced_binding_blocks_refire",
       "category": "orders_oca",
       "title": "finish_batch purges 35 dead exits after close so next 35 exits stay within 64-order capacity",
-      "guards_mutants": [
-        "M48"
-      ],
+      "guards_mutants": ["M48"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV24\", initial_capital=100000, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\n    strategy.exit(\"X0\", \"L\", stop=50.0)\n    strategy.exit(\"X1\", \"L\", stop=50.0)\n    strategy.exit(\"X2\", \"L\", stop=50.0)\n    strategy.exit(\"X3\", \"L\", stop=50.0)\n    strategy.exit(\"X4\", \"L\", stop=50.0)\n    strategy.exit(\"X5\", \"L\", stop=50.0)\n    strategy.exit(\"X6\", \"L\", stop=50.0)\n    strategy.exit(\"X7\", \"L\", stop=50.0)\n    strategy.exit(\"X8\", \"L\", stop=50.0)\n    strategy.exit(\"X9\", \"L\", stop=50.0)\n    strategy.exit(\"X10\", \"L\", stop=50.0)\n    strategy.exit(\"X11\", \"L\", stop=50.0)\n    strategy.exit(\"X12\", \"L\", stop=50.0)\n    strategy.exit(\"X13\", \"L\", stop=50.0)\n    strategy.exit(\"X14\", \"L\", stop=50.0)\n    strategy.exit(\"X15\", \"L\", stop=50.0)\n    strategy.exit(\"X16\", \"L\", stop=50.0)\n    strategy.exit(\"X17\", \"L\", stop=50.0)\n    strategy.exit(\"X18\", \"L\", stop=50.0)\n    strategy.exit(\"X19\", \"L\", stop=50.0)\n    strategy.exit(\"X20\", \"L\", stop=50.0)\n    strategy.exit(\"X21\", \"L\", stop=50.0)\n    strategy.exit(\"X22\", \"L\", stop=50.0)\n    strategy.exit(\"X23\", \"L\", stop=50.0)\n    strategy.exit(\"X24\", \"L\", stop=50.0)\n    strategy.exit(\"X25\", \"L\", stop=50.0)\n    strategy.exit(\"X26\", \"L\", stop=50.0)\n    strategy.exit(\"X27\", \"L\", stop=50.0)\n    strategy.exit(\"X28\", \"L\", stop=50.0)\n    strategy.exit(\"X29\", \"L\", stop=50.0)\n    strategy.exit(\"X30\", \"L\", stop=50.0)\n    strategy.exit(\"X31\", \"L\", stop=50.0)\n    strategy.exit(\"X32\", \"L\", stop=50.0)\n    strategy.exit(\"X33\", \"L\", stop=50.0)\n    strategy.exit(\"X34\", \"L\", stop=50.0)\nif bar_index == 1\n    strategy.close(\"L\")\nif bar_index == 3\n    strategy.entry(\"L\", strategy.long, qty=1)\n    strategy.exit(\"Y0\", \"L\", stop=50.0)\n    strategy.exit(\"Y1\", \"L\", stop=50.0)\n    strategy.exit(\"Y2\", \"L\", stop=50.0)\n    strategy.exit(\"Y3\", \"L\", stop=50.0)\n    strategy.exit(\"Y4\", \"L\", stop=50.0)\n    strategy.exit(\"Y5\", \"L\", stop=50.0)\n    strategy.exit(\"Y6\", \"L\", stop=50.0)\n    strategy.exit(\"Y7\", \"L\", stop=50.0)\n    strategy.exit(\"Y8\", \"L\", stop=50.0)\n    strategy.exit(\"Y9\", \"L\", stop=50.0)\n    strategy.exit(\"Y10\", \"L\", stop=50.0)\n    strategy.exit(\"Y11\", \"L\", stop=50.0)\n    strategy.exit(\"Y12\", \"L\", stop=50.0)\n    strategy.exit(\"Y13\", \"L\", stop=50.0)\n    strategy.exit(\"Y14\", \"L\", stop=50.0)\n    strategy.exit(\"Y15\", \"L\", stop=50.0)\n    strategy.exit(\"Y16\", \"L\", stop=50.0)\n    strategy.exit(\"Y17\", \"L\", stop=50.0)\n    strategy.exit(\"Y18\", \"L\", stop=50.0)\n    strategy.exit(\"Y19\", \"L\", stop=50.0)\n    strategy.exit(\"Y20\", \"L\", stop=50.0)\n    strategy.exit(\"Y21\", \"L\", stop=50.0)\n    strategy.exit(\"Y22\", \"L\", stop=50.0)\n    strategy.exit(\"Y23\", \"L\", stop=50.0)\n    strategy.exit(\"Y24\", \"L\", stop=50.0)\n    strategy.exit(\"Y25\", \"L\", stop=50.0)\n    strategy.exit(\"Y26\", \"L\", stop=50.0)\n    strategy.exit(\"Y27\", \"L\", stop=50.0)\n    strategy.exit(\"Y28\", \"L\", stop=50.0)\n    strategy.exit(\"Y29\", \"L\", stop=50.0)\n    strategy.exit(\"Y30\", \"L\", stop=50.0)\n    strategy.exit(\"Y31\", \"L\", stop=50.0)\n    strategy.exit(\"Y32\", \"L\", stop=50.0)\n    strategy.exit(\"Y33\", \"L\", stop=50.0)\n    strategy.exit(\"Y34\", \"L\", stop=50.0)\nif bar_index == 4\n    strategy.close(\"L\")\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        }
       ],
       "expected": {
         "open_trades_count": 0,
@@ -1166,25 +1103,23 @@
       "theorem": "select_margin_pct",
       "category": "margin_ruin",
       "title": "Long entry uses margin_long=20% rather than margin_short=100%",
-      "guards_mutants": [
-        "M52"
-      ],
+      "guards_mutants": ["M52"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV25\", initial_capital=1000, default_qty_type=strategy.fixed, margin_long=20, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=20)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        }
       ],
       "expected": {
         "open_trades_count": 1,
@@ -1200,31 +1135,29 @@
       "theorem": "unaffordable_rejected",
       "category": "margin_ruin",
       "title": "Pyramiding margin check includes existing same-side position (6+6=12 exceeds 10 affordable)",
-      "guards_mutants": [
-        "M53"
-      ],
+      "guards_mutants": ["M53"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV26\", initial_capital=1000, pyramiding=2, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"L1\", strategy.long, qty=6)\nif bar_index == 1\n    strategy.entry(\"L2\", strategy.long, qty=6)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        }
       ],
       "expected": {
         "open_trades_count": 1,
@@ -1240,39 +1173,35 @@
       "theorem": "partial_close_equity_conservation",
       "category": "partial_slip_risk",
       "title": "strategy.close(qty_percent=25) splits entry commission proportionally (5 vs 15) and conserves total equity",
-      "guards_mutants": [
-        "M59",
-        "M60",
-        "M65"
-      ],
+      "guards_mutants": ["M59", "M60", "M65"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV27\", initial_capital=100000, default_qty_type=strategy.fixed, commission_type=strategy.commission.cash_per_contract, commission_value=5.0, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=4)\nif bar_index == 1\n    strategy.close(\"L\", qty_percent=25)\nif bar_index == 2\n    strategy.close(\"L\")\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          110.0,
-          110.0,
-          110.0,
-          110.0
-        ],
-        [
-          120.0,
-          120.0,
-          120.0,
-          120.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 110.0,
+          "high": 110.0,
+          "low": 110.0,
+          "close": 110.0
+        },
+        {
+          "open": 120.0,
+          "high": 120.0,
+          "low": 120.0,
+          "close": 120.0
+        }
       ],
       "expected": {
         "open_trades_count": 0,
@@ -1280,14 +1209,8 @@
         "net_profit": 30.0,
         "open_profit": 0.0,
         "final_equity": 100030.0,
-        "trade_qtys": [
-          1.0,
-          3.0
-        ],
-        "trade_profits": [
-          0.0,
-          30.0
-        ]
+        "trade_qtys": [1.0, 3.0],
+        "trade_profits": [0.0, 30.0]
       }
     },
     {
@@ -1296,45 +1219,41 @@
       "theorem": "reduced_binding_blocks_refire",
       "category": "partial_slip_risk",
       "title": "strategy.exit(qty_percent=50) partially closes both pyramided trades once and marks bindings reduced",
-      "guards_mutants": [
-        "M62",
-        "M63",
-        "M64"
-      ],
+      "guards_mutants": ["M62", "M63", "M64"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV28\", initial_capital=100000, pyramiding=2, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=4)\nif bar_index == 1\n    strategy.entry(\"L\", strategy.long, qty=4)\nif bar_index == 2\n    strategy.exit(\"X\", \"L\", limit=110.0, qty_percent=50)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          112.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          115.0,
-          100.0,
-          100.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 112.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 115.0,
+          "low": 100.0,
+          "close": 100.0
+        }
       ],
       "expected": {
         "open_trades_count": 2,
@@ -1342,10 +1261,7 @@
         "net_profit": 40.0,
         "open_profit": 0.0,
         "final_equity": 100040.0,
-        "trade_qtys": [
-          2.0,
-          2.0
-        ]
+        "trade_qtys": [2.0, 2.0]
       }
     },
     {
@@ -1354,33 +1270,29 @@
       "theorem": "limit_exit_no_slippage",
       "category": "partial_slip_risk",
       "title": "Market buy slips +10 ticks (+0.10 to 100.10) while limit take-profit fills at exact 110.00 (zero slip)",
-      "guards_mutants": [
-        "M66",
-        "M67",
-        "M68"
-      ],
+      "guards_mutants": ["M66", "M67", "M68"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV29\", initial_capital=100000, default_qty_type=strategy.fixed, slippage=10, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=1)\nif bar_index == 1\n    strategy.exit(\"X\", \"L\", limit=110.0)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          112.0,
-          100.0,
-          100.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 112.0,
+          "low": 100.0,
+          "close": 100.0
+        }
       ],
       "expected": {
         "open_trades_count": 0,
@@ -1396,31 +1308,29 @@
       "theorem": "pyramiding_blocks_at_limit",
       "category": "partial_slip_risk",
       "title": "pyramiding=1 blocks second same-side entry",
-      "guards_mutants": [
-        "M69"
-      ],
+      "guards_mutants": ["M69"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV30\", initial_capital=100000, pyramiding=1, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"L1\", strategy.long, qty=1)\nif bar_index == 1\n    strategy.entry(\"L2\", strategy.long, qty=1)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        }
       ],
       "expected": {
         "open_trades_count": 1,
@@ -1436,31 +1346,29 @@
       "theorem": "order_reversal_deducts_pos",
       "category": "partial_slip_risk",
       "title": "strategy.order Short qty=5 against Long qty=2 closes 2 and opens only 3 Short",
-      "guards_mutants": [
-        "M70"
-      ],
+      "guards_mutants": ["M70"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV31\", initial_capital=100000, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=2)\nif bar_index == 1\n    strategy.order(\"S\", strategy.short, qty=5)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          110.0,
-          110.0,
-          100.0,
-          100.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 110.0,
+          "high": 110.0,
+          "low": 100.0,
+          "close": 100.0
+        }
       ],
       "expected": {
         "open_trades_count": 1,
@@ -1476,37 +1384,35 @@
       "theorem": "equity_minus_margin_equity",
       "category": "partial_slip_risk",
       "title": "percent_of_equity=50 sizes trade 2 from live equity (2000 -> qty 10), not initial capital (1000 -> qty 5)",
-      "guards_mutants": [
-        "M71"
-      ],
+      "guards_mutants": ["M71"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV32\", initial_capital=1000, default_qty_type=strategy.percent_of_equity, default_qty_value=50, margin_long=100, margin_short=100)\nif bar_index == 0\n    strategy.entry(\"L1\", strategy.long)\nif bar_index == 1\n    strategy.close(\"L1\")\nif bar_index == 2\n    strategy.entry(\"L2\", strategy.long)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          300.0,
-          300.0,
-          300.0,
-          300.0
-        ],
-        [
-          100.0,
-          110.0,
-          100.0,
-          110.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 300.0,
+          "high": 300.0,
+          "low": 300.0,
+          "close": 300.0
+        },
+        {
+          "open": 100.0,
+          "high": 110.0,
+          "low": 100.0,
+          "close": 110.0
+        }
       ],
       "expected": {
         "open_trades_count": 1,
@@ -1522,25 +1428,23 @@
       "theorem": "max_pos_clamp_bounded",
       "category": "partial_slip_risk",
       "title": "strategy.risk.max_position_size(3) clamps entry qty=10 down to 3",
-      "guards_mutants": [
-        "M72"
-      ],
+      "guards_mutants": ["M72"],
       "engine_supported": true,
       "mintick": 0.01,
       "script": "//@version=6\nstrategy(\"GV33\", initial_capital=100000, default_qty_type=strategy.fixed, margin_long=100, margin_short=100)\nstrategy.risk.max_position_size(3)\nif bar_index == 0\n    strategy.entry(\"L\", strategy.long, qty=10)\n",
       "bars": [
-        [
-          100.0,
-          100.0,
-          100.0,
-          100.0
-        ],
-        [
-          100.0,
-          110.0,
-          100.0,
-          110.0
-        ]
+        {
+          "open": 100.0,
+          "high": 100.0,
+          "low": 100.0,
+          "close": 100.0
+        },
+        {
+          "open": 100.0,
+          "high": 110.0,
+          "low": 100.0,
+          "close": 110.0
+        }
       ],
       "expected": {
         "open_trades_count": 1,

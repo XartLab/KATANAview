@@ -1,6 +1,6 @@
 # 一页说明（先读这一页）
 
-- **做了什么**：用离线形式化检查工具（AnTT，不进入产品构建和依赖）给 Pine 回测引擎的撮合规则、记账守恒、柱内成交顺序、移动止损、OCA 互斥单、分批平仓、滑点、无未来函数与参数隔离写了机器可复核的证明，并通过生成器自动导出 36 组由内核 `refl` 证毕的对账向量（`vectors_generated.json`，其中 34 组直接接入 Rust 双边校验，2 组移动止损向量待主线 `broker.rs` 合并后接入），配合 72 处 `broker.rs` 语义变异注入测试衡量“证明是否真管住代码”。
+- **做了什么**：用离线形式化检查工具（AnTT，不进入产品构建和依赖）给 Pine 回测引擎的撮合规则、记账守恒、柱内成交顺序、移动止损、OCA 互斥单、分批平仓、滑点、无未来函数与参数隔离写了机器可复核的证明，并通过生成器自动导出 36 组由内核 `refl` 证毕的对账向量（`vectors-generated.json`，其中 34 组直接接入 Rust 双边校验，2 组移动止损向量待主线 `broker.rs` 合并后接入），配合 72 处 `broker.rs` 语义变异注入测试衡量“证明是否真管住代码”。
 - **变异抓住率实测（`packages/pine-engine/src/broker.rs`，72 处可编译语义变异，0 编译失败）**：
   - 起点（仅原有 6 组手工向量 `vectors_parity`）：**21/72（29.2%）**
   - 改进后（原有 6 组 + 模型自动生成 34 组 `generated_vectors_parity`）：**69/72（95.8%）**；漏掉的 3 处（`M01`、`M54`、`M56`）经逐条代码核验全部属于**改了也没区别**（等价变异），可观测差异故障抓住率 **69/69（100.0%）**。
@@ -10,7 +10,7 @@
 
 # Pine 回测撮合形式化证明与变异测试（AnTT）
 
-本目录覆盖 [issue #3957](https://github.com/XartLab/KATANAview/issues/3957) 与 [issue #4019](https://github.com/XartLab/KATANAview/issues/4019)，使用 [anthropics/rattle](https://github.com/anthropics/rattle)（Apache-2.0，验证提交 `3237c1496`）中的 AnTT 类型检查器验证撮合语义，并通过 `tools/generate_vectors.py` 与 `tools/mutate_broker.py` 形成「形式化模型 → 内核 `refl` 证毕向量 → Rust 引擎双边回归 → 变异抓住率审计」闭环。
+本目录覆盖 [issue #3957](https://github.com/XartLab/KATANAview/issues/3957) 与 [issue #4019](https://github.com/XartLab/KATANAview/issues/4019)，使用 [anthropics/rattle](https://github.com/anthropics/rattle)（Apache-2.0，验证提交 `3237c1496bb7566637d2bacf51c67d8c984d4e56`）中的 AnTT 类型检查器验证撮合语义，并通过 `tools/generate_vectors.py` 与 `tools/mutate_broker.py` 形成「形式化模型 → 内核 `refl` 证毕向量 → Rust 引擎双边回归 → 变异抓住率审计」闭环。
 
 ## 变异测试记分板（`tools/mutate_broker.py`）
 
@@ -51,7 +51,7 @@
 | E5 滑点语义 | [src/Slippage.antt](src/Slippage.antt) | 7 | `slippage_buy_nondecreasing`、`slippage_sell_nonincreasing`、`slippage_zero_identity`、`limit_exit_no_slippage`、`slippage_roundtrip_adverse` | `broker.rs`（`slipped`、`apply`、`apply_exit`、`execute_close`、`execute_close_all`） |
 | E6 订单队列与风控 | [src/RiskAndOrders.antt](src/RiskAndOrders.antt) | 19 | `cancel_removes_all_matching`、`exit_different_from_entry_distinct`、`cash_per_order_uncharged_zero`、`pyramiding_blocks_at_limit`、`order_reversal_deducts_pos`、`max_pos_clamp_bounded`、`snap_exact_half_rounds_up` | `broker.rs`（`PriceTick::snap`、`risk_limit_reached`、`commission`、`place`、`cancel`、`cancel_all`、`check_risk`、`execute_entry`） |
 | 手工交叉向量 | [src/Vectors.antt](src/Vectors.antt) | 7 | `vec1_long_roundtrip` … `vec6_ruin_clamp` | [vectors.json](vectors.json) ↔ `packages/pine-engine/tests/vectors_parity.rs` |
-| 自动生成对账向量 | [src/GeneratedVectors.antt](src/GeneratedVectors.antt) | 36 | `gv01_snap_half_up` … `gv36_entry_limit_gap_fill`（全由内核 `refl` 证毕） | [vectors_generated.json](vectors_generated.json) ↔ `packages/pine-engine/tests/generated_vectors_parity.rs` |
+| 自动生成对账向量 | [src/GeneratedVectors.antt](src/GeneratedVectors.antt) | 36 | `gv01_snap_half_up` … `gv36_entry_limit_gap_fill`（全由内核 `refl` 证毕） | [vectors-generated.json](vectors-generated.json) ↔ `packages/pine-engine/tests/generated_vectors_parity.rs` |
 | 根模块索引 | [src/Lib.antt](src/Lib.antt) | 0 | 重导出全部 14 个子模块 | — |
 
 ### `broker.rs` 未被形式化定理直接约束的函数清单
@@ -96,7 +96,7 @@ if bar_index == 0
 ```bash
 # 1. 拉取并编译 anthropics/rattle 中的 antt（Apache-2.0，验证基线 3237c1496）
 git clone https://github.com/anthropics/rattle.git /tmp/rattle
-(cd /tmp/rattle/antt && git checkout 3237c1496 && cargo build --release -p antt)
+(cd /tmp/rattle/antt && git checkout 3237c1496bb7566637d2bacf51c67d8c984d4e56 && cargo build --release -p antt)
 
 # 2. 校验生成器输出并运行全量无缓存形式化检验
 python3 docs/research/pine-cuda-proofs/tools/generate_vectors.py
@@ -114,7 +114,7 @@ python3 docs/research/pine-cuda-proofs/tools/mutate_broker.py   --repo . --test-
 
 ## 验证记录（实跑原样输出）
 
-基线：`anthropics/rattle` @ `3237c1496`，`rustc 1.99.0-nightly`（`nightly-2026-08-15`）。
+基线：`anthropics/rattle` @ `3237c1496bb7566637d2bacf51c67d8c984d4e56`，`rustc 1.99.0-nightly`（`nightly-2026-08-15`）。
 
 ```text
 src/Broker.antt: 37 declaration(s) admitted, 0 rejected, 0 with holes

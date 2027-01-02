@@ -1477,16 +1477,58 @@ from std.Path use refl, ◌≡◌
     return "\n".join(blocks)
 
 
+def _is_primitive(val: Any) -> bool:
+    return val is None or isinstance(val, (bool, int, float, str))
+
+
+def format_oxfmt_json(val: Any, indent: int = 0, prefix_len: int = 0, print_width: int = 120) -> str:
+    """Format JSON to match Oxfmt/Prettier (2-space indent, printWidth=120)."""
+    pad = " " * indent
+    if _is_primitive(val):
+        return json.dumps(val, ensure_ascii=False)
+    if isinstance(val, list):
+        if not val:
+            return "[]"
+        if all(_is_primitive(x) for x in val):
+            inline = "[" + ", ".join(json.dumps(x, ensure_ascii=False) for x in val) + "]"
+            if prefix_len + len(inline) + 1 <= print_width:
+                return inline
+        inner = []
+        for x in val:
+            inner.append(" " * (indent + 2) + format_oxfmt_json(x, indent + 2, indent + 2, print_width))
+        return "[\n" + ",\n".join(inner) + "\n" + pad + "]"
+    if isinstance(val, dict):
+        if not val:
+            return "{}"
+        inner = []
+        for k, v in val.items():
+            key_prefix = " " * (indent + 2) + json.dumps(k, ensure_ascii=False) + ": "
+            formatted = format_oxfmt_json(v, indent + 2, len(key_prefix), print_width)
+            inner.append(key_prefix + formatted)
+        return "{\n" + ",\n".join(inner) + "\n" + pad + "}"
+    raise TypeError(f"Unsupported JSON type: {type(val)}")
+
+
 def main() -> int:
     vectors = build_vectors()
     antt_path = ROOT / "src" / "GeneratedVectors.antt"
-    json_path = ROOT / "vectors_generated.json"
+    json_path = ROOT / "vectors-generated.json"
 
     antt_path.write_text(emit_antt(vectors), encoding="utf-8")
 
     json_vectors = []
     for v in vectors:
-        entry = {k: val for k, val in v.items() if k != "antt_theorem"}
+        entry = {}
+        for k, val in v.items():
+            if k == "antt_theorem":
+                continue
+            if k == "bars":
+                entry[k] = [
+                    {"open": b[0], "high": b[1], "low": b[2], "close": b[3]}
+                    for b in val
+                ]
+            else:
+                entry[k] = val
         json_vectors.append(entry)
 
     payload = {
@@ -1497,7 +1539,7 @@ def main() -> int:
         "engine_supported_count": sum(1 for v in json_vectors if v["engine_supported"]),
         "vectors": json_vectors,
     }
-    json_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    json_path.write_text(format_oxfmt_json(payload) + "\n", encoding="utf-8")
     print(f"Wrote {antt_path} ({len(vectors)} theorems) and {json_path} ({payload['engine_supported_count']}/{len(vectors)} engine-supported).")
     return 0
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! 模型自动生成对账用例（GV01–GV35）三方交叉验证：
-//! AnTT `src/GeneratedVectors.antt`（`refl` 核验）↔ `vectors_generated.json`
+//! AnTT `src/GeneratedVectors.antt`（`refl` 核验）↔ `vectors-generated.json`
 //! ↔ `FlatIrCpu` (`CompactBroker`) ↔ 上游 `Session`/`Broker`。
 
 use katana_pine_engine::{
@@ -9,7 +9,7 @@ use katana_pine_engine::{
 use serde::Deserialize;
 
 const GENERATED_JSON: &str =
-    include_str!("../../../docs/research/pine-cuda-proofs/vectors_generated.json");
+    include_str!("../../../docs/research/pine-cuda-proofs/vectors-generated.json");
 
 #[derive(Debug, Deserialize)]
 struct VectorFile {
@@ -28,8 +28,16 @@ struct GeneratedVector {
     engine_supported: bool,
     mintick: f64,
     script: String,
-    bars: Vec<[f64; 4]>,
+    bars: Vec<BarRow>,
     expected: ExpectedOutcome,
+}
+
+#[derive(Debug, Deserialize)]
+struct BarRow {
+    open: f64,
+    high: f64,
+    low: f64,
+    close: f64,
 }
 
 #[derive(Debug, Deserialize)]
@@ -51,14 +59,14 @@ struct ExpectedOutcome {
     trade_exit_comments: Option<Vec<String>>,
 }
 
-fn make_bar(open_time: i64, ohlc: [f64; 4]) -> Bar {
+fn make_bar(open_time: i64, ohlc: &BarRow) -> Bar {
     Bar {
         open_time,
         close_time: open_time + 86_400_000,
-        open: ohlc[0],
-        high: ohlc[1],
-        low: ohlc[2],
-        close: ohlc[3],
+        open: ohlc.open,
+        high: ohlc.high,
+        low: ohlc.low,
+        close: ohlc.close,
         volume: 1000.0,
     }
 }
@@ -141,7 +149,7 @@ fn assert_result_matches(vec_id: &str, engine_name: &str, res: &BacktestResult, 
 #[test]
 fn replay_all_generated_model_vectors_parity() {
     let parsed: VectorFile =
-        serde_json::from_str(GENERATED_JSON).expect("parse vectors_generated.json");
+        serde_json::from_str(GENERATED_JSON).expect("parse vectors-generated.json");
     assert_eq!(parsed.vector_count, parsed.vectors.len());
 
     let mut executed = 0usize;
@@ -162,7 +170,7 @@ fn replay_all_generated_model_vectors_parity() {
             .bars
             .iter()
             .enumerate()
-            .map(|(i, &ohlc)| make_bar(1_700_000_000_000 + (i as i64) * 86_400_000, ohlc))
+            .map(|(i, ohlc)| make_bar(1_700_000_000_000 + (i as i64) * 86_400_000, ohlc))
             .collect();
 
         let flat = eng.run_single(&bars, Some(v.mintick), &[], true, true);
