@@ -389,7 +389,7 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                 <PopoverContent
                   side="right"
                   align="center"
-                  appearance={{ material: 'solid' }}
+                  appearance={{ material: 'window' }}
                   className="kc-stock-popover p-0 overflow-hidden"
                   data-updown={tone}
                   aria-label={t`股票栏`}
