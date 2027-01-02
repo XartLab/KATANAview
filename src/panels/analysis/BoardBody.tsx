@@ -46,7 +46,7 @@ import { BoardUpdate } from './BoardUpdate'
 import { boardToolName } from './board-tool-name'
 import { BoardPage } from './BoardPage'
 import { keepPages, type KeptPage } from './board-keep'
-import { Popover, PopoverAnchor, PopoverContent } from '@katana-ui/react'
+import { LiquidGlass, Popover, PopoverAnchor, PopoverContent } from '@katana-ui/react'
 import { usePageMotion, useZoomMotion } from '../../ui/board-motion'
 import { StockRail } from './StockRail'
 import { ThemeStrip } from './ThemeStrip'
@@ -389,24 +389,26 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                 <PopoverContent
                   side="right"
                   align="center"
-                  appearance={{ variant: 'menu' }}
+                  appearance={{ variant: 'bare', material: 'glass' }}
                   className="kc-stock-popover"
                   data-updown={tone}
                   aria-label={t`股票栏`}
                   onOpenAutoFocus={(event) => event.preventDefault()}
                 >
                   {stock !== null && (
-                    <StockRail
-                      symbol={stock}
-                      themes={themes}
-                      tradeDate={tradeDate}
-                      onStock={(symbol) => {
-                        setBoardUi(id, { stock: symbol })
-                        ctx.dispatch({ type: 'symbol', symbol })
-                      }}
-                      onTheme={pickTheme}
-                      onClose={closeStock}
-                    />
+                    <LiquidGlass lens="off" padding={0}>
+                      <StockRail
+                        symbol={stock}
+                        themes={themes}
+                        tradeDate={tradeDate}
+                        onStock={(symbol) => {
+                          setBoardUi(id, { stock: symbol })
+                          ctx.dispatch({ type: 'symbol', symbol })
+                        }}
+                        onTheme={pickTheme}
+                        onClose={closeStock}
+                      />
+                    </LiquidGlass>
                   )}
                 </PopoverContent>
               </Popover>
