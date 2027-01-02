@@ -7,7 +7,7 @@ import { resolveInputs, studyDef } from '../studies/registry'
 import { periodProfiles } from '../studies/volume-profile'
 import { isTransparent } from './canvas'
 import type { Frame, PaneView } from './frame'
-import { placeValueLabels, crosshairLabelBand } from './price-labels'
+import { placeLabels, placeValueLabels, paintValueLabels, crosshairLabelBand } from './price-labels'
 
 const DAY = 86_400_000
 
@@ -114,5 +114,134 @@ describe('十字线价格标签盖住的刻度段（#2661）', () => {
   it('贴着窗格上下边时不伸出窗格', () => {
     expect(crosshairLabelBand(0, 400).top).toBe(0)
     expect(crosshairLabelBand(400, 400).bottom).toBe(400)
+  })
+})
+
+describe('价格轴标签自动让位、最新价不挪、合并与细连线', () => {
+  it('最新价（priority）严格固定在真实价位，周围六类标签上下让位且互不重叠、不倒挂', () => {
+    // 模拟 2 行现价（高 32px）与周围 6 枚标签挤在 y=195..205 之间
+    const items = [
+      { y: 196, lines: ['96020.0'] }, // 止盈
+      { y: 198, lines: ['96010.0'] }, // 提醒
+      { y: 199, lines: ['96005.0'] }, // 卖一
+      { y: 200, lines: ['96000.0', '00:45'], priority: true }, // 最新价（两行）
+      { y: 201, lines: ['95995.0'] }, // 买一
+      { y: 202, lines: ['95990.0'] }, // 持仓
+      { y: 204, lines: ['95980.0'] }, // 止损
+    ]
+    const tops = placeLabels(items, 400, 2)
+    // 最新价中线严格等于 200（高度 32 → top = 184），丝毫不挪
+    expect(tops[3]).toBe(184)
+    // 严格保持价格顺序：上面 3 枚全在最新价上方，下面 3 枚全在最新价下方
+    for (let i = 0; i < 3; i++) expect(tops[i] + 18 + 2).toBeLessThanOrEqual(tops[3] + 1e-6)
+    for (let i = 4; i < 7; i++) expect(tops[i]).toBeGreaterThanOrEqual(tops[3] + 32 + 2 - 1e-6)
+    // 任意相邻两枚之间至少留 2px 呼吸间隙
+    const bands = items
+      .map((item, i) => ({ top: tops[i], bottom: tops[i] + item.lines.length * 14 + 4 }))
+      .sort((a, b) => a.top - b.top)
+    for (let i = 1; i < bands.length; i++) {
+      expect(bands[i].top - bands[i - 1].bottom).toBeGreaterThanOrEqual(2 - 1e-6)
+    }
+  })
+
+  it('最新价贴近底部时仍不挪动，下方放不下的标签借用上方空位而不重叠', () => {
+    const items = [
+      { y: 184, lines: ['96000.0', '00:30'], priority: true }, // 高 32 → top = 168, bottom = 200
+      { y: 192, lines: ['95990.0'] },
+      { y: 196, lines: ['95980.0'] },
+    ]
+    const tops = placeLabels(items, 200, 2)
+    expect(tops[0]).toBe(168)
+    expect(tops[1] + 18).toBeLessThanOrEqual(tops[0])
+    expect(tops[2] + 18).toBeLessThanOrEqual(tops[0])
+    expect(Math.abs(tops[1] - tops[2])).toBeGreaterThanOrEqual(18)
+  })
+
+  it('同价同色同标题标签合并为 ×N，异色标签各自保留；屏外标签贴边保留且不乱画连线', () => {
+    const f = frame([bar(DAY, 100, 1)])
+    const pane: PaneView = {
+      id: 'main',
+      top: 0,
+      height: 200,
+      price: f.price,
+      format: (value) => value.toFixed(1),
+      main: true,
+      collapsed: false,
+      studies: [],
+    }
+    const fWithPrimitives: Frame = {
+      ...f,
+      primitives: [
+        {
+          axisLabels: () => [
+            { price: 500, text: '500.0', background: '#ffc03a' }, // 屏外：贴顶保留，不推挪现价
+            { price: 100, text: '100.0', background: '#26a69a' },
+            { price: 100, text: '100.0', background: '#26a69a' },
+            { price: 100, text: '100.0', background: '#ef5350' },
+          ],
+        },
+      ],
+    }
+    const placed = placeValueLabels(ctx, fWithPrimitives, pane)
+    const offPane = placed.find((item) => item.label.lines[0] === '500.0')
+    expect(offPane).toBeDefined()
+    expect(offPane!.top).toBe(0)
+    const green = placed.filter((item) => item.label.background === '#26a69a' && item.label.lines[0] === '100.0')
+    expect(green).toHaveLength(1)
+    expect(green[0].label.title).toBe('×2')
+    expect(
+      placed.filter((item) => item.label.background === '#ef5350' && item.label.lines[0] === '100.0'),
+    ).toHaveLength(1)
+  })
+
+  it('让位后的价格轴标签画细连线回真实价位，并向带标题标签回告绘图区命中框', () => {
+    const calls: { op: string; args: unknown[] }[] = []
+    const recordCtx = new Proxy({ font: '11px sans-serif' } as Record<string, unknown>, {
+      get(target, key: string) {
+        if (key in target) return target[key]
+        if (key === 'measureText') return (text: string) => ({ width: text.length * 6 })
+        return (...args: unknown[]) => calls.push({ op: key, args })
+      },
+    }) as unknown as CanvasRenderingContext2D
+
+    const f = frame([bar(DAY, 100, 1)])
+    const pane: PaneView = {
+      id: 'main',
+      top: 0,
+      height: 200,
+      price: f.price,
+      format: (value) => value.toFixed(1),
+      main: true,
+      collapsed: false,
+      studies: [],
+    }
+    let alertBox: { left: number; right: number; top: number; bottom: number } | null = null
+    const fWithAlert: Frame = {
+      ...f,
+      primitives: [
+        {
+          axisLabels: () => [
+            {
+              price: 100.1,
+              text: '100.1',
+              title: '提醒 ↑',
+              background: '#ffc03a',
+              onPlaced: (box) => {
+                alertBox = box
+              },
+            },
+            { price: 99.9, text: '99.9', background: '#26a69a' },
+          ],
+        },
+      ],
+    }
+    const placed = placeValueLabels(recordCtx, fWithAlert, pane)
+    paintValueLabels(recordCtx, fWithAlert, placed, 'right')
+    // 提醒标签被现价挤开，应画出细连线（stroke）与真价圆点（arc），并回告绘图区内的标题矩形
+    expect(calls.some((call) => call.op === 'stroke')).toBe(true)
+    expect(calls.some((call) => call.op === 'arc')).toBe(true)
+    expect(alertBox).not.toBeNull()
+    expect(alertBox!.right).toBe(f.layout.paneWidth)
+    expect(alertBox!.left).toBeLessThan(f.layout.paneWidth)
   })
 })

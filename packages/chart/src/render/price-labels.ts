@@ -5,6 +5,7 @@ import { barEndTime } from '../studies/bar-time'
 import { hasLabel, lastColor, type Frame, type PaneView } from './frame'
 import { onPane, primitiveScope } from './primitive-layer'
 import type { Plot, StudyOutput } from '../studies/types'
+import { AXIS_LABEL_GAP, LABEL_LINE, labelHeight, placeLabels } from './price-label-layout'
 
 // 价格轴上的标签：指标最新值、可画层的标签、加上的序列的最新值、现价（带倒计时），互相让位；十字线的价格标签也用这里的胶囊。
 
@@ -16,10 +17,11 @@ type AxisLabel = {
   background: string
   color: string
   fade?: Frame['labelFade']
+  /** 严格锚定在真实价格坐标（如主图现价），不被周围标签推离；其余标签向其上下让位。 */
+  priority?: boolean
+  onPlaced?: (box: { left: number; right: number; top: number; bottom: number } | null) => void
 }
 
-const LABEL_LINE = 14
-const labelHeight = (lines: readonly string[]) => LABEL_LINE * lines.length + 4
 /** 价格轴标签照 OpenMarket 的价格胶囊：左边一个指向价格线的小三角（6px），圆角 3px，字 600 粗、左右留 5px。 */
 export const PILL = { notch: 6, radius: 3, inset: 3, padding: 5, weight: 600 }
 
@@ -27,25 +29,7 @@ export const PILL = { notch: 6, radius: 3, inset: 3, padding: 5, weight: 600 }
 export const axisWidthFor = (textWidth: number) => Math.ceil(textWidth + PILL.notch + PILL.padding * 2 + PILL.inset)
 export const pillFont = (font: string, dpr: number) => `${PILL.weight} ${scaleFont(font, dpr)}`
 
-/** 价格轴标签互相让位（照 lightweight-charts 的 fixLabelOverlap）：按 y 排序，从上往下推开，超出底边再往上推回。返回各标签顶边。 */
-export function placeLabels(labels: readonly { y: number; lines: readonly string[] }[], height: number): number[] {
-  const order = labels
-    .map((label, index) => ({ index, height: labelHeight(label.lines), top: label.y - labelHeight(label.lines) / 2 }))
-    .sort((a, b) => a.top - b.top)
-  let bottom = 0
-  for (const item of order) {
-    item.top = Math.max(item.top, bottom)
-    bottom = item.top + item.height
-  }
-  let limit = height
-  for (let k = order.length - 1; k >= 0; k--) {
-    order[k].top = Math.max(0, Math.min(order[k].top, limit - order[k].height))
-    limit = order[k].top
-  }
-  const tops = new Array<number>(labels.length)
-  for (const item of order) tops[item.index] = item.top
-  return tops
-}
+export { placeLabels }
 
 /**
  * 画一个价格胶囊。画在平移到绘图区之后的坐标系里（x 相对绘图区左边，左价格轴那一列在负的一边）。side 'right'：右价格轴，
@@ -72,6 +56,8 @@ function paintLabel(ctx: Ctx, frame: Frame, top: number, label: AxisLabel, side:
   const r = Math.min(px(PILL.radius, dpr), (y1 - y0) / 2)
   const notch = Math.min(px(5.5, dpr), (y1 - y0) / 4)
   const middle = px(top + LABEL_LINE / 2 + 2, dpr)
+  // 让位偏离真实价格线超过 3px 时收起指向小三角，避免尖头错指到别的价格刻度。
+  const displaced = Math.abs(top + height / 2 - label.y) > 3
   const shape = () => {
     ctx.beginPath()
     ctx.moveTo(body + d * r, y0)
@@ -81,9 +67,11 @@ function paintLabel(ctx: Ctx, frame: Frame, top: number, label: AxisLabel, side:
     ctx.arcTo(outer, y1, outer - d * r, y1, r)
     ctx.lineTo(body + d * r, y1)
     ctx.arcTo(body, y1, body, y1 - r, r)
-    ctx.lineTo(body, middle + notch)
-    ctx.lineTo(tip, middle)
-    ctx.lineTo(body, middle - notch)
+    if (!displaced) {
+      ctx.lineTo(body, middle + notch)
+      ctx.lineTo(tip, middle)
+      ctx.lineTo(body, middle - notch)
+    }
     ctx.lineTo(body, y0 + r)
     ctx.arcTo(body, y0, body + d * r, y0, r)
     ctx.closePath()
@@ -122,6 +110,63 @@ function paintLabel(ctx: Ctx, frame: Frame, top: number, label: AxisLabel, side:
   label.lines.forEach((line, index) =>
     writeText(ctx, line, text, px(top + 2 + LABEL_LINE * index + LABEL_LINE / 2, dpr), frame.options.snapText),
   )
+  if (label.onPlaced) {
+    if (title > 0) {
+      const box =
+        side === 'right'
+          ? { left: edge - title + PILL.notch, right: edge, top, bottom: top + height }
+          : { left: 0, right: title - PILL.notch, top, bottom: top + height }
+      label.onPlaced(box)
+    } else label.onPlaced(null)
+  }
+}
+
+/** 价格轴标签让位偏离真实价位时，画一条 1px 细线连回真实价位 y（并在真实价位处落一个小圆点），先于胶囊绘制以免压字。 */
+function paintAxisConnector(ctx: Ctx, frame: Frame, top: number, label: AxisLabel, side: 'right' | 'left' = 'right') {
+  const height = labelHeight(label.lines)
+  const midY = top + height / 2
+  if (label.y < 0 || label.y > frame.layout.paneHeight || Math.abs(midY - label.y) <= 3) return
+  const { layout } = frame
+  const { dpr } = layout
+  ctx.font = pillFont(frame.options.font, dpr)
+  const title = label.title ? ctx.measureText(label.title).width / dpr + PILL.padding * 2 : 0
+  const d = side === 'right' ? 1 : -1
+  const edge = side === 'right' ? layout.paneWidth : layout.leftWidth
+  const x =
+    side === 'right' ? (value: number) => px(value, dpr) : (value: number) => px(value, dpr) - px(layout.leftWidth, dpr)
+  const trueY = Math.max(1, Math.min(layout.paneHeight - 1, label.y))
+  const pyTrue = px(trueY, dpr) + 0.5
+  const pyMid = px(midY, dpr) + 0.5
+  ctx.save()
+  ctx.strokeStyle = withAlpha(label.background, 0.85)
+  ctx.fillStyle = label.background
+  ctx.lineWidth = Math.max(1, Math.floor(dpr))
+  ctx.setLineDash([])
+  if (title > 0) {
+    // 带标题的胶囊（买一/卖一/提醒/×N）向左伸进绘图区，从标题外侧折回真实价格线。
+    const body = x(edge - d * title + d * PILL.notch)
+    const elbow = body - d * px(5, dpr) + 0.5
+    ctx.beginPath()
+    ctx.moveTo(body, pyMid)
+    ctx.lineTo(elbow, pyMid)
+    ctx.lineTo(elbow, pyTrue)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.arc(elbow, pyTrue, 2 * dpr, 0, Math.PI * 2)
+    ctx.fill()
+  } else {
+    // 轴内纯价格胶囊在轴线与胶囊间 6px 槽道内连一条斜细线回真实价位。
+    const seam = x(edge) + 0.5
+    const body = x(edge + d * PILL.notch)
+    ctx.beginPath()
+    ctx.moveTo(seam, pyTrue)
+    ctx.lineTo(body, pyMid)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.arc(seam, pyTrue, 1.5 * dpr, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.restore()
 }
 
 /** 十字线这类单个标签：side 同 paintLabel。 */
@@ -205,34 +250,77 @@ export function placeValueLabels(
       if (isTransparent(segment)) continue
       const background = withAlpha(segment, 1)
       const title = studyLabelName(study, plot)
+      const y = frame.price.yOf(value)
+      const lines = [showValue ? pane.format(value) : title]
+      if (!Number.isFinite(y)) continue
       // 名称与值都开：名字作值标签的标题；只开名称：一块只写名字的标签；只开值：只有值。
       labels.push({
-        y: frame.price.yOf(value),
-        lines: [showValue ? pane.format(value) : title],
+        y,
+        lines,
         ...(name && showValue ? { title } : {}),
         background,
         color: readableOn(background),
       })
     }
   }
+  // 同一价位、同色、同标题的可画层标签（如多笔同价同向限价单）合并为一枚，带「×N」前缀，避免价格轴重复堆叠。
+  type PlacedCb = NonNullable<AxisLabel['onPlaced']>
+  const mergedPrimitives = new Map<
+    string,
+    { label: AxisLabel; ySum: number; count: number; baseTitle?: string; callbacks: PlacedCb[] }
+  >()
   for (const primitive of frame.primitives ?? []) {
     if (!primitive.axisLabels || !onPane(primitive, pane)) continue
     for (const item of primitive.axisLabels(primitiveScope(ctx, frame, pane))) {
-      labels.push({
-        y: pane.price.yOf(item.price),
-        lines: [item.text],
-        title: item.title,
-        background: item.background,
-        color: item.color ?? readableOn(item.background),
-      })
+      const y = pane.price.yOf(item.price)
+      const lines = [item.text]
+      if (!Number.isFinite(y)) {
+        item.onPlaced?.(null)
+        continue
+      }
+      const key = `${item.text}\0${item.background}\0${item.title ?? ''}`
+      const hit = mergedPrimitives.get(key)
+      if (hit) {
+        hit.ySum += y
+        hit.count += 1
+        hit.label.y = hit.ySum / hit.count
+        hit.label.title = hit.baseTitle ? `${hit.baseTitle} ×${hit.count}` : `×${hit.count}`
+        if (item.onPlaced) {
+          hit.callbacks.push(item.onPlaced)
+          hit.label.onPlaced = (box) => {
+            for (const cb of hit.callbacks) cb(box)
+          }
+        }
+      } else {
+        const callbacks: PlacedCb[] = item.onPlaced ? [item.onPlaced] : []
+        const label: AxisLabel = {
+          y,
+          lines,
+          title: item.title,
+          background: item.background,
+          color: item.color ?? readableOn(item.background),
+          ...(callbacks.length > 0
+            ? {
+                onPlaced: (box) => {
+                  for (const cb of callbacks) cb(box)
+                },
+              }
+            : {}),
+        }
+        mergedPrimitives.set(key, { label, ySum: y, count: 1, baseTitle: item.title, callbacks })
+        labels.push(label)
+      }
     }
   }
   if (pane.main) {
     for (const edge of edges) {
+      const y = pane.price.yOf(edge.price)
+      const lines = [pane.format(edge.price)]
+      if (!Number.isFinite(y)) continue
       const background = withAlpha(edge.color, 1)
       labels.push({
-        y: pane.price.yOf(edge.price),
-        lines: [pane.format(edge.price)],
+        y,
+        lines,
         background,
         color: readableOn(background),
       })
@@ -240,17 +328,20 @@ export function placeValueLabels(
   }
   for (const series of frame.series ?? []) {
     if (series.label?.axis !== 'primary' || (series.pane ?? 'main') !== pane.id) continue
+    const y = series.price.yOf(series.label.price)
+    const lines = [series.label.text]
+    if (!Number.isFinite(y)) continue
     const background = withAlpha(series.label.background, 1)
     labels.push({
-      y: series.price.yOf(series.label.price),
-      lines: [series.label.text],
+      y,
+      lines,
       background,
       color: readableOn(background),
     })
   }
-  if (pane.main && hasLabel(frame.options.lastPrice.label)) labels.push(lastPriceLabel(frame))
-  else if (pane.main && frame.options.lastPrice.name) labels.push(lastNameLabel(frame))
-  const tops = placeLabels(labels, frame.layout.paneHeight)
+  if (pane.main && hasLabel(frame.options.lastPrice.label)) labels.push({ ...lastPriceLabel(frame), priority: true })
+  else if (pane.main && frame.options.lastPrice.name) labels.push({ ...lastNameLabel(frame), priority: true })
+  const tops = placeLabels(labels, pane.height, AXIS_LABEL_GAP)
   return labels.map((label, index) => ({ label, top: tops[index] }))
 }
 
@@ -260,7 +351,9 @@ export function paintValueLabels(
   placed: readonly PlacedLabel[],
   side: 'right' | 'left' = 'right',
 ) {
-  for (const { label, top } of placed) paintLabel(ctx, frame, top, label, side)
+  for (const { label, top } of placed) paintAxisConnector(ctx, frame, top, label, side)
+  for (const { label, top } of placed) if (!label.priority) paintLabel(ctx, frame, top, label, side)
+  for (const { label, top } of placed) if (label.priority) paintLabel(ctx, frame, top, label, side)
 }
 
 /** 副价格轴上的标签：放在副轴上的序列的最新值，互相让位（副轴只管主图那一格）。 */
@@ -268,15 +361,19 @@ export function placeSecondaryLabels(frame: Frame, main: PaneView): PlacedLabel[
   const labels: AxisLabel[] = []
   for (const series of frame.series ?? []) {
     if (series.label?.axis !== 'secondary') continue
+    const y = series.price.yOf(series.label.price)
+    const lines = [series.label.text]
+    const half = labelHeight(lines) / 2
+    if (!Number.isFinite(y) || y < -half || y > main.height + half) continue
     const background = withAlpha(series.label.background, 1)
     labels.push({
-      y: series.price.yOf(series.label.price),
-      lines: [series.label.text],
+      y,
+      lines,
       background,
       color: readableOn(background),
     })
   }
-  const tops = placeLabels(labels, main.height)
+  const tops = placeLabels(labels, main.height, AXIS_LABEL_GAP)
   return labels.map((label, index) => ({ label, top: tops[index] }))
 }
 

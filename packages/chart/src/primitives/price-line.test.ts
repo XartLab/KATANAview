@@ -1,3 +1,4 @@
+import { hitPrimitives } from './primitive'
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { priceLine } from './price-line'
@@ -421,5 +422,61 @@ describe('价格线（照 lightweight-charts 的 createPriceLine）', () => {
     expect(seen.length).toBeGreaterThan(0)
     expect(seen.every((alpha) => alpha === 0.5)).toBe(true)
     expect(state.globalAlpha).toBe(1)
+  })
+})
+
+describe('标签让位细连线与挤在一起时的提醒线点击/拖动可达性', () => {
+  it('图内药丸因让位偏离真实价位时，画一条细折线与锚点连回原价格线', () => {
+    const shifted = priceLine({
+      price: 100,
+      color: '#26a69a',
+      id: 'order-1',
+      tag: true,
+      tagStyle: 'pill',
+      title: '买 限价',
+      body: '0.1',
+      tagShift: -26,
+      draggable: true,
+    })
+    const { ctx, calls } = recorder()
+    const view = frame([shifted.primitive])
+    drawMain(ctx, view)
+    const trueY = view.price.yOf(100)
+    // 锚点圆心落在真实价位 y 上
+    expect(calls.some((call) => call.op === 'arc' && Math.abs(Number(call.args[1]) - (trueY + 0.5)) < 1.5)).toBe(true)
+  })
+
+  it('提醒线与挂单挤在同一价位时，让位后的「提醒 ↑」标题块可直接命中并拖动，不被挂单横线抢走', () => {
+    const alert = priceLine({
+      price: 100,
+      color: '#ffc03a',
+      id: 'alert:1',
+      title: '提醒 ↑',
+      draggable: true,
+    })
+    const order = priceLine({
+      price: 100,
+      color: '#26a69a',
+      id: 'order:1',
+      tag: true,
+      tagStyle: 'pill',
+      title: '买 限价',
+      body: '0.2',
+      tagShift: -24,
+      draggable: true,
+    })
+    const primitives = [alert.primitive, order.primitive]
+    const view = frame(primitives)
+    drawMain(recorder().ctx, view)
+    // 在右价格轴左侧标题段区域扫描，应能直接命中并拖动被挤开的提醒线（即使另一条线的横线在同高度穿过）
+    let foundAlertHit = false
+    for (let y = 0; y < view.layout.paneHeight; y += 2) {
+      const hit = hitPrimitives(primitives, 'main', view.layout.paneWidth - 12, y)
+      if (hit?.id === 'alert:1' && hit.drag) {
+        foundAlertHit = true
+        break
+      }
+    }
+    expect(foundAlertHit).toBe(true)
   })
 })

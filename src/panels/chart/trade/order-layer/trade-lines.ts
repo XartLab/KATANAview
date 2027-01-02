@@ -14,6 +14,8 @@ export type TradeLineEntry = {
   spec: TradeLineSpec
   dragging: boolean
   hold: boolean
+  /** 避开 K 线自动增加的横向偏移；由 arrangeLines 维护，不与用户手动 offset 互相覆盖。 */
+  autoOffset?: number
 }
 export type TradeLineColors = Record<LineTone, string>
 
@@ -173,7 +175,8 @@ export function syncTradeLines(
       if (now.bodyColor !== next.bodyColor && !held) patch.bodyColor = next.bodyColor
       if (now.color !== next.color) patch.color = next.color
       if (now.tagAlign !== next.tagAlign) patch.tagAlign = next.tagAlign
-      if (now.tagOffset !== next.tagOffset) patch.tagOffset = next.tagOffset
+      const desiredOffset = (next.tagOffset ?? 0) + (existing.autoOffset ?? 0)
+      if (now.tagOffset !== desiredOffset) patch.tagOffset = desiredOffset
       if (now.tagBackground !== next.tagBackground) patch.tagBackground = next.tagBackground
       if (now.tagClickable !== next.tagClickable) patch.tagClickable = next.tagClickable
       // 能不能拖会变（后复权时都不能拖，#460）
@@ -181,7 +184,10 @@ export function syncTradeLines(
       if (now.step !== next.step) patch.step = next.step
       if (now.tagDashed !== next.tagDashed && !held) patch.tagDashed = next.tagDashed
       if (JSON.stringify(now.chips) !== JSON.stringify(next.chips)) patch.chips = next.chips
-      if (JSON.stringify(now.ghosts) !== JSON.stringify(next.ghosts)) patch.ghosts = next.ghosts
+      // 把手的 at（倒置轴）与 always（拥挤自动收起为悬停显现）由 arrangeLines 动态维护，这里只比对把手的集合与颜色。
+      const ghostKey = (items: readonly PriceLineGhost[] | undefined) =>
+        (items ?? []).map((item) => `${item.key}|${item.text}|${item.color}`).join(',')
+      if (ghostKey(now.ghosts) !== ghostKey(next.ghosts)) patch.ghosts = next.ghosts
       if (Object.keys(patch).length > 0) existing.line.applyOptions(patch)
       continue
     }
