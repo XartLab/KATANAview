@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Toggle } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import {
   useCallback,
@@ -13,8 +14,9 @@ import {
 } from 'react'
 import type { Knob } from '../../../analysis/pine/knobs'
 import { Button } from '../../../ui/Button'
+import { Segmented } from '../../../ui/Segmented'
 import { Select } from '../../../ui/Select'
-import { aroundOf, peaksOf, spotOf } from '../terrain-model'
+import { aroundOf, peaksOf, spotOf, standsOn } from '../terrain-model'
 import type { Sweep } from '../use-sweep'
 import { signed } from '../../kit/number-text'
 import { Altitude } from './Altitude'
@@ -53,6 +55,8 @@ export function ParamMap({
   const [holding, setHolding] = useState(false)
   const [inside, setInside] = useState(false)
   const [over, setOver] = useState<Cell | null>(null)
+  const [flat, setFlat] = useState(false)
+  const [xray, setXray] = useState(false)
   const { axes, cols, rows, cells } = sweep
   const [across, along] = axes
   const home = useMemo(
@@ -70,7 +74,7 @@ export function ParamMap({
   const peaks = useMemo(() => peaksOf(cells, cols, rows), [cells, cols, rows])
   const reach = Math.max(Math.abs(scale.low), Math.abs(scale.high))
   const done = sweep.elapsed !== null
-  const { pick, turn } = useMapStage(canvas, sweep, scale, point, anchors, inside || !done)
+  const { pick, turn, look } = useMapStage(canvas, sweep, scale, point, anchors, inside || !done, xray)
   const go = (next: Cell | null) => {
     if (!next || (next[0] === col && next[1] === row)) return
     const values = [across.values[next[0]]!, ...(along ? [along.values[next[1]]!] : [])]
@@ -169,6 +173,7 @@ export function ParamMap({
             if (next?.[0] !== over?.[0] || next?.[1] !== over?.[1]) setOver(next)
           } else if (from.kind === 'point') go(pick(spot, true))
           else {
+            if (flat) setFlat(false)
             turn((from.x - spot.x) * 0.007, (spot.y - from.y) * 0.005)
             press.current = { ...from, ...spot }
           }
@@ -198,12 +203,17 @@ export function ParamMap({
           <Pin anchors={anchors} id="over" spot={over}>
             <div className="kc-map-aim">
               <span>{text(over)}</span>
-              <strong data-pnl={shown.net > 0 ? 'up' : shown.net < 0 ? 'down' : undefined}>{signed(shown.net)}</strong>
+              <strong
+                data-empty={shown.trades === 0 || undefined}
+                data-pnl={shown.trades === 0 ? undefined : shown.net > 0 ? 'up' : shown.net < 0 ? 'down' : undefined}
+              >
+                {shown.trades === 0 ? t`无成交` : signed(shown.net)}
+              </strong>
             </div>
           </Pin>
         )}
       </div>
-      <Altitude cells={cells} scale={scale} net={cell?.net ?? null} />
+      <Altitude cells={cells} scale={scale} net={standsOn(cell) ? cell.net : null} />
       <div className="kc-map-axis" data-side="top">
         {knobSelect(0)}
         <Tape
@@ -233,8 +243,12 @@ export function ParamMap({
       <div className="kc-map-read" aria-live="polite">
         <p>{failure || (done ? '' : t`${sweep.done} / ${cols * rows} 组`)}</p>
         {name && <b data-field="map-name">{name}</b>}
-        <strong data-field="map-net" data-pnl={!cell || cell.net === 0 ? undefined : cell.net > 0 ? 'up' : 'down'}>
-          {cell ? signed(cell.net) : cell === null ? t`跑不出` : '…'}
+        <strong
+          data-field="map-net"
+          data-empty={(cell && cell.trades === 0) || undefined}
+          data-pnl={!standsOn(cell) || cell.net === 0 ? undefined : cell.net > 0 ? 'up' : 'down'}
+        >
+          {standsOn(cell) ? signed(cell.net) : cell ? t`无成交` : cell === null ? t`跑不出` : '…'}
         </strong>
         <dl>
           <dt>{t`参数`}</dt>
@@ -242,10 +256,10 @@ export function ParamMap({
           <dt>{t`笔数`}</dt>
           <dd>{cell?.trades ?? '—'}</dd>
           <dt>{t`最大回撤`}</dt>
-          <dd>{cell ? signed(-Math.abs(cell.drawdown)) : '—'}</dd>
+          <dd>{standsOn(cell) ? signed(-Math.abs(cell.drawdown)) : '—'}</dd>
           <dt>{t`四周平均`}</dt>
-          <dd>{around === null ? '—' : signed(around)}</dd>
-          {at && now && cell && (
+          <dd>{standsOn(cell) && around !== null ? signed(around) : '—'}</dd>
+          {at && standsOn(now) && standsOn(cell) && (
             <>
               <dt>{t`比现在`}</dt>
               <dd data-pnl={cell.net > now.net ? 'up' : cell.net < now.net ? 'down' : undefined}>
@@ -259,6 +273,25 @@ export function ParamMap({
             {t`用这组`}
           </Button>
         )}
+      </div>
+      <div className="kc-map-tools">
+        <Segmented
+          size="sm"
+          label={t`视角`}
+          value={flat ? 'top' : '3d'}
+          options={[
+            ['3d', t`立体`],
+            ['top', t`俯视`],
+          ]}
+          onValue={(next) => {
+            const top = next === 'top'
+            setFlat(top)
+            look(top ? 'top' : '3d')
+          }}
+        />
+        <Toggle size="sm" pressed={xray} onPressedChange={setXray}>
+          {t`透视`}
+        </Toggle>
       </div>
     </div>
   )
