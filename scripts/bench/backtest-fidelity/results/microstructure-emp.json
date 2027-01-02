@@ -1,0 +1,3337 @@
+{
+  "metadata": {
+    "pipeline_version": "v2_leak_free_causal_tape",
+    "seed": 20270101,
+    "bootstrap_resamples": 1000,
+    "bootstrap_method": "circular_block_bootstrap",
+    "train_dates": [
+      "2025-12-01",
+      "2025-12-02",
+      "2025-12-03",
+      "2025-12-04",
+      "2025-12-05",
+      "2025-12-06"
+    ],
+    "test_dates": [
+      "2025-12-07",
+      "2025-12-08",
+      "2025-12-09",
+      "2025-12-10"
+    ],
+    "stress_date": "2024-08-05",
+    "tick_counts": {
+      "binance": 52612868,
+      "okx": 117897524,
+      "stress_20240805": 19053757
+    },
+    "total_part_a_events": 119072,
+    "total_stress_events": 5976,
+    "elapsed_sec": 499.8725051879883,
+    "bybit_status": {
+      "included": false,
+      "reason": "Bybit public hosts (public.bybit.com, api.bybit.com) blocked by sandbox egress policy HTTP 403 SCIENCE_SKILLS_ALLOWED (unrun)"
+    },
+    "epistemic_notes": {
+      "A1": "Real synchronous Binance L1 bookTicker + aggTrades (2024-01-14..16, SOLUSDT & DOGEUSDT).",
+      "A2a": "Standalone real live OKX 400-level L2 snapshots (2027-01-01, 120.7s); strictly isolated from 2025-12.",
+      "A2b_to_A5": "Pure real synchronous historical tick-tape VWAP execution cost (aggressor-side tape), causal lagged 5m volatility, native exchange klines, symmetric stop vs normal formula.",
+      "Stress_20240805": "Real Binance black-swan crash day (2024-08-05) aggTrades + bookDepth + klines."
+    }
+  },
+  "A1_queue_and_adverse_selection": {
+    "SOLUSDT": {
+      "train": {
+        "n_events": 17244,
+        "n_touched": 16466,
+        "n_filled": 16073,
+        "touch_rate_pct": 95.48828578056136,
+        "p_fill_uncond_pct": 93.20923219670611,
+        "p_fill_cond_touch_pct": 97.61326369488643,
+        "naive_overest_cond_touch_pp": [
+          2.3867363051135673,
+          2.1620308514514757,
+          2.635734240252642
+        ],
+        "fill_wait_median_s": 0.99,
+        "fill_wait_p90_s": 10.864600000000008,
+        "markout_5s_mean_bps": [
+          -0.9161436333430982,
+          -0.9881576186133102,
+          -0.8481156192765651
+        ],
+        "opp_cost_60s_unfilled_mean_bps": [
+          13.95484407674212,
+          12.860142738461882,
+          15.213818492630477
+        ],
+        "n_unfilled_opp": 1171,
+        "bbo_spread_median_bps": 0.10432478391778945,
+        "l1_vs_tape_validation": {
+          "n_pairs": 1726,
+          "mid_tape_vs_bbo_median_abs_bps": 0.2973771664723893,
+          "mid_tape_vs_bbo_p95_abs_bps": 1.5889015356154639,
+          "l1_bbo_cost_median_bps": 0.052150422679424824,
+          "tape_vwap50k_cost_median_bps": -0.04315947217346976,
+          "spearman_rho_l1_vs_tape": 0.14927619112790375
+        }
+      },
+      "test": {
+        "n_events": 8622,
+        "n_touched": 8229,
+        "n_filled": 7978,
+        "touch_rate_pct": 95.44189283228948,
+        "p_fill_uncond_pct": 92.53073532823011,
+        "p_fill_cond_touch_pct": 96.94981164175476,
+        "naive_overest_cond_touch_pp": [
+          3.0501883582452303,
+          2.673471867784664,
+          3.4026005589986634
+        ],
+        "fill_wait_median_s": 1.214,
+        "fill_wait_p90_s": 12.673600000000008,
+        "markout_5s_mean_bps": [
+          -0.8851664464130623,
+          -0.9655646438261221,
+          -0.8061199781874938
+        ],
+        "opp_cost_60s_unfilled_mean_bps": [
+          11.669713882237545,
+          10.186208752476889,
+          13.250093112858849
+        ],
+        "n_unfilled_opp": 644,
+        "bbo_spread_median_bps": 0.10335863897393552,
+        "l1_vs_tape_validation": {
+          "n_pairs": 863,
+          "mid_tape_vs_bbo_median_abs_bps": 0.25758988872516153,
+          "mid_tape_vs_bbo_p95_abs_bps": 1.5688489387961702,
+          "l1_bbo_cost_median_bps": 0.05166009722454964,
+          "tape_vwap50k_cost_median_bps": 0.023925229323821573,
+          "spearman_rho_l1_vs_tape": 0.18641384679516138
+        }
+      }
+    },
+    "DOGEUSDT": {
+      "train": {
+        "n_events": 17244,
+        "n_touched": 15970,
+        "n_filled": 13110,
+        "touch_rate_pct": 92.61192298770587,
+        "p_fill_uncond_pct": 76.02644398051496,
+        "p_fill_cond_touch_pct": 82.0914214151534,
+        "naive_overest_cond_touch_pp": [
+          17.908578584846587,
+          17.213368816531,
+          18.61631183469004
+        ],
+        "fill_wait_median_s": 7.7585,
+        "fill_wait_p90_s": 35.601000000000006,
+        "markout_5s_mean_bps": [
+          -1.5383090411458953,
+          -1.5997935481376195,
+          -1.4857565464427
+        ],
+        "opp_cost_60s_unfilled_mean_bps": [
+          6.81616322628349,
+          6.323798864228781,
+          7.337383765757406
+        ],
+        "n_unfilled_opp": 4134,
+        "bbo_spread_median_bps": 1.2323618214302943,
+        "l1_vs_tape_validation": {
+          "n_pairs": 1726,
+          "mid_tape_vs_bbo_median_abs_bps": 0.5965875724735563,
+          "mid_tape_vs_bbo_p95_abs_bps": 1.8678787124090808,
+          "l1_bbo_cost_median_bps": 0.6162948377898468,
+          "tape_vwap50k_cost_median_bps": 0.6158773178407319,
+          "spearman_rho_l1_vs_tape": 0.0867800417482585
+        }
+      },
+      "test": {
+        "n_events": 8622,
+        "n_touched": 7986,
+        "n_filled": 6344,
+        "touch_rate_pct": 92.62352122477382,
+        "p_fill_uncond_pct": 73.5792159591742,
+        "p_fill_cond_touch_pct": 79.43901828199348,
+        "naive_overest_cond_touch_pp": [
+          20.560981718006513,
+          19.333521162033556,
+          21.750563486100678
+        ],
+        "fill_wait_median_s": 9.0735,
+        "fill_wait_p90_s": 38.1857,
+        "markout_5s_mean_bps": [
+          -1.4110700273383807,
+          -1.50239235622139,
+          -1.3310935335954166
+        ],
+        "opp_cost_60s_unfilled_mean_bps": [
+          5.3459688762803115,
+          4.892822366076136,
+          5.852245081844446
+        ],
+        "n_unfilled_opp": 2278,
+        "bbo_spread_median_bps": 1.2300879512880403,
+        "l1_vs_tape_validation": {
+          "n_pairs": 863,
+          "mid_tape_vs_bbo_median_abs_bps": 0.0,
+          "mid_tape_vs_bbo_p95_abs_bps": 1.8492264069547697,
+          "l1_bbo_cost_median_bps": 0.615119640770745,
+          "tape_vwap50k_cost_median_bps": 0.6133088031625203,
+          "spearman_rho_l1_vs_tape": 0.056527792501872315
+        }
+      }
+    }
+  },
+  "A2a_okx_l2_depth_walk": {
+    "BTC-USDT-SWAP": {
+      "n_snapshots": 30,
+      "half_spread_median_bps": 0.010142985682351863,
+      "depth_10bps_median_usd": 12820064.425785001,
+      "depth_100bps_median_usd": 13386485.86046,
+      "median_slippage_bps_by_usd": {
+        "1000": 0.010142985682351863,
+        "10000": 0.010143356050922163,
+        "50000": 0.010143376629236334,
+        "100000": 0.010144549705067894,
+        "250000": 0.04742566344698808,
+        "500000": 0.3241819055933709,
+        "1000000": 0.7380371773967975,
+        "2000000": 1.5909037783921254,
+        "5000000": 4.271987595149934
+      },
+      "power_law_fit_on_D100bps": {
+        "formula": "impact_bps = a * (Q / D_100bps)^delta",
+        "a": 25.224955376565728,
+        "delta": 1.490155210677146,
+        "r2_log_log": 0.9375058494705586
+      },
+      "level_truncation_vs_400": {
+        "50000": {
+          "mae_20lvl_bps": 8.966429400037446e-05,
+          "mae_100lvl_bps": 0.0,
+          "exhaust_20lvl_rate_pct": 3.3333333333333335
+        },
+        "250000": {
+          "mae_20lvl_bps": 0.027140635939284716,
+          "mae_100lvl_bps": 0.0,
+          "exhaust_20lvl_rate_pct": 43.333333333333336
+        },
+        "1000000": {
+          "mae_20lvl_bps": 0.4107874894718637,
+          "mae_100lvl_bps": 0.002794422679768956,
+          "exhaust_20lvl_rate_pct": 100.0
+        }
+      }
+    },
+    "ETH-USDT-SWAP": {
+      "n_snapshots": 30,
+      "half_spread_median_bps": 0.030783817563047322,
+      "depth_10bps_median_usd": 9307966.27026,
+      "depth_100bps_median_usd": 25846298.985525005,
+      "median_slippage_bps_by_usd": {
+        "1000": 0.030783912327389695,
+        "10000": 0.030783912327389695,
+        "50000": 0.030787608603553174,
+        "100000": 0.03079045250375962,
+        "250000": 0.25088964308891726,
+        "500000": 0.5532629525825994,
+        "1000000": 1.1533386031789254,
+        "2000000": 2.2763852341588517,
+        "5000000": 5.508719095988081
+      },
+      "power_law_fit_on_D100bps": {
+        "formula": "impact_bps = a * (Q / D_100bps)^delta",
+        "a": 33.546359161289004,
+        "delta": 1.066372163833882,
+        "r2_log_log": 0.9971519353022463
+      },
+      "level_truncation_vs_400": {
+        "50000": {
+          "mae_20lvl_bps": 0.00035440528712462526,
+          "mae_100lvl_bps": 0.0,
+          "exhaust_20lvl_rate_pct": 3.3333333333333335
+        },
+        "250000": {
+          "mae_20lvl_bps": 0.028055641661663796,
+          "mae_100lvl_bps": 0.0,
+          "exhaust_20lvl_rate_pct": 43.333333333333336
+        },
+        "1000000": {
+          "mae_20lvl_bps": 0.3647038305834646,
+          "mae_100lvl_bps": 0.0,
+          "exhaust_20lvl_rate_pct": 100.0
+        }
+      }
+    },
+    "SOL-USDT-SWAP": {
+      "n_snapshots": 30,
+      "half_spread_median_bps": 0.8178621084483527,
+      "depth_10bps_median_usd": 1688605.3656000001,
+      "depth_100bps_median_usd": 13422653.80675,
+      "median_slippage_bps_by_usd": {
+        "1000": 0.8178621084483528,
+        "10000": 0.8178621084483528,
+        "50000": 0.8181297553790404,
+        "100000": 1.0074912770936906,
+        "250000": 1.9045883414684313,
+        "500000": 3.383291302561875,
+        "1000000": 6.25048447295436,
+        "2000000": 11.711950808750828,
+        "5000000": 31.76657767420995
+      },
+      "power_law_fit_on_D100bps": {
+        "formula": "impact_bps = a * (Q / D_100bps)^delta",
+        "a": 912.0045605046037,
+        "delta": 2.1097546540162178,
+        "r2_log_log": 0.7824722947759318
+      },
+      "level_truncation_vs_400": {
+        "50000": {
+          "mae_20lvl_bps": 0.0,
+          "mae_100lvl_bps": 0.0,
+          "exhaust_20lvl_rate_pct": 0.0
+        },
+        "250000": {
+          "mae_20lvl_bps": 0.0,
+          "mae_100lvl_bps": 0.0,
+          "exhaust_20lvl_rate_pct": 0.0
+        },
+        "1000000": {
+          "mae_20lvl_bps": 0.0,
+          "mae_100lvl_bps": 0.0,
+          "exhaust_20lvl_rate_pct": 0.0
+        }
+      }
+    },
+    "DOGE-USDT-SWAP": {
+      "n_snapshots": 29,
+      "half_spread_median_bps": 1.0733068584304093,
+      "depth_10bps_median_usd": 387708.39540000004,
+      "depth_100bps_median_usd": 4822480.8497,
+      "median_slippage_bps_by_usd": {
+        "1000": 1.0733068584304093,
+        "10000": 1.0733068584304093,
+        "50000": 2.1470342513685994,
+        "100000": 3.6583861084273215,
+        "250000": 7.489523300482619,
+        "500000": 12.484106681550646,
+        "1000000": 20.646990673860316,
+        "2000000": 34.891992084880485,
+        "5000000": 307.03772728338083
+      },
+      "power_law_fit_on_D100bps": {
+        "formula": "impact_bps = a * (Q / D_100bps)^delta",
+        "a": 153.87333797662933,
+        "delta": 1.1014262892174753,
+        "r2_log_log": 0.9567552434910798
+      },
+      "level_truncation_vs_400": {
+        "50000": {
+          "mae_20lvl_bps": 0.0,
+          "mae_100lvl_bps": 0.0,
+          "exhaust_20lvl_rate_pct": 0.0
+        },
+        "250000": {
+          "mae_20lvl_bps": 0.0,
+          "mae_100lvl_bps": 0.0,
+          "exhaust_20lvl_rate_pct": 0.0
+        },
+        "1000000": {
+          "mae_20lvl_bps": 0.0,
+          "mae_100lvl_bps": 0.0,
+          "exhaust_20lvl_rate_pct": 0.0
+        }
+      }
+    }
+  },
+  "A2b_to_A5_multiday_ticks": {
+    "binance:BTCUSDT": {
+      "train_vol_quantiles_bps": {
+        "p25": 10.951729475006939,
+        "p75": 25.507941212741738,
+        "p95": 47.15174973504617
+      },
+      "train": {
+        "stop_vs_normal_real_tape": {
+          "10000": {
+            "n_stop": 517,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              0.6720598820242382,
+              0.5910581159808029,
+              0.7188505811091968
+            ],
+            "stop_p95_bps": 2.829036345002462,
+            "normal_median_bps": [
+              0.005421236284244556,
+              0.005395660987012112,
+              0.005448464821034168
+            ],
+            "normal_p95_bps": 0.5533065069324776,
+            "stop_to_normal_median_ratio": 123.96801149903929,
+            "stop_minus_normal_median_bps": 0.6666386457399937
+          },
+          "50000": {
+            "n_stop": 517,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              0.6938586558300889,
+              0.6259453196930364,
+              0.7689849371180916
+            ],
+            "stop_p95_bps": 2.8237658009884825,
+            "normal_median_bps": [
+              0.005383403295970146,
+              0.005361702759782341,
+              0.005412916408150611
+            ],
+            "normal_p95_bps": 0.685672243009535,
+            "stop_to_normal_median_ratio": 128.88847773108336,
+            "stop_minus_normal_median_bps": 0.6884752525341187
+          },
+          "250000": {
+            "n_stop": 517,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              0.8515221830353904,
+              0.7501113873714782,
+              0.9576951649403408
+            ],
+            "stop_p95_bps": 2.892017085654471,
+            "normal_median_bps": [
+              -0.005509523187169364,
+              -0.1154809230125032,
+              0.00540848979814444
+            ],
+            "normal_p95_bps": 1.276018587828225,
+            "stop_to_normal_median_ratio": NaN,
+            "stop_minus_normal_median_bps": 0.8570317062225598
+          },
+          "1000000": {
+            "n_stop": 517,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              1.132221749836495,
+              1.0130636562606665,
+              1.2397894764965323
+            ],
+            "stop_p95_bps": 3.5559050560237684,
+            "normal_median_bps": [
+              -0.02354470403050558,
+              -0.1837097173941238,
+              0.005463300547330912
+            ],
+            "normal_p95_bps": 2.475223884479822,
+            "stop_to_normal_median_ratio": NaN,
+            "stop_minus_normal_median_bps": 1.1557664538670007
+          }
+        },
+        "gap_100ms_stop_median_bps": [
+          0.31705698646426095,
+          0.2697098827860682,
+          0.36978347002728035
+        ],
+        "gap_100ms_normal_median_bps": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "latency_active_curve": {
+          "50": {
+            "n": 517,
+            "median_bps": [
+              0.2715944127128515,
+              0.23937649595314206,
+              0.31229942838529684
+            ],
+            "p90_bps": 1.1538472097249914
+          },
+          "100": {
+            "n": 517,
+            "median_bps": [
+              0.31705698646426095,
+              0.26976486215555073,
+              0.36978347002728035
+            ],
+            "p90_bps": 1.4030982204140867
+          },
+          "150": {
+            "n": 517,
+            "median_bps": [
+              0.3559328443702647,
+              0.3127796165979138,
+              0.42341139302285113
+            ],
+            "p90_bps": 1.6038838473844246
+          },
+          "200": {
+            "n": 517,
+            "median_bps": [
+              0.37763698511894483,
+              0.3137512861107425,
+              0.44069660384323683
+            ],
+            "p90_bps": 1.6895207413396243
+          },
+          "300": {
+            "n": 517,
+            "median_bps": [
+              0.4405726584912666,
+              0.35745930921561625,
+              0.4882356898119316
+            ],
+            "p90_bps": 1.8916831514484824
+          },
+          "500": {
+            "n": 517,
+            "median_bps": [
+              0.4639540102893034,
+              0.3869860878492032,
+              0.5244944487281109
+            ],
+            "p90_bps": 2.120564196806296
+          }
+        },
+        "latency_spearman_rho": 1.0,
+        "latency_placebo_500ms_mean_bps": [
+          0.004713754155355072,
+          -0.030778671962942115,
+          0.04227767789938494
+        ],
+        "latency_placebo_n": 1722,
+        "intrabar_dual_touch": {
+          "15m": {
+            "n_bars_evaluated": 540,
+            "n_dual": 108,
+            "dual_touch_rate_pct": 20.0,
+            "true_sl_first_pct": 60.18518518518518,
+            "m0_det_err_pct": 23.14814814814815,
+            "m0_x1_err_pct": 39.81481481481482,
+            "m1_bb_err_pct": 44.44444444444444,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          },
+          "60m": {
+            "n_bars_evaluated": 108,
+            "n_dual": 22,
+            "dual_touch_rate_pct": 20.37037037037037,
+            "true_sl_first_pct": 40.909090909090914,
+            "m0_det_err_pct": 31.818181818181817,
+            "m0_x1_err_pct": 59.09090909090909,
+            "m1_bb_err_pct": 27.27272727272727,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          }
+        },
+        "bookdepth_causal_thinning": {
+          "n_calm": 4034,
+          "n_tail": 913,
+          "calm_depth_100bps_median_usd": 318611709.98254997,
+          "tail_depth_100bps_median_usd": 288935446.4313,
+          "tail_vs_calm_d100_pct_change": -9.314241323043436,
+          "calm_depth_200bps_median_usd": 514246027.85309994,
+          "tail_depth_200bps_median_usd": 484982431.158,
+          "tail_vs_calm_d200_pct_change": -5.690582933089649
+        }
+      },
+      "test": {
+        "stop_vs_normal_real_tape": {
+          "10000": {
+            "n_stop": 341,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              0.5746681843797551,
+              0.5230831077733611,
+              0.6830652265188732
+            ],
+            "stop_p95_bps": 3.65582282722322,
+            "normal_median_bps": [
+              0.005434707973238825,
+              0.0054159190212640556,
+              0.005469231763748557
+            ],
+            "normal_p95_bps": 0.4747756261916268,
+            "stop_to_normal_median_ratio": 105.74039805073105,
+            "stop_minus_normal_median_bps": 0.5692334764065162
+          },
+          "50000": {
+            "n_stop": 341,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              0.6570435556757737,
+              0.5464988050658607,
+              0.7495477800863147
+            ],
+            "stop_p95_bps": 3.652483637965912,
+            "normal_median_bps": [
+              0.005414107069993297,
+              0.005399279246249005,
+              0.005436976748543416
+            ],
+            "normal_p95_bps": 0.6121732917913086,
+            "stop_to_normal_median_ratio": 121.35769521761362,
+            "stop_minus_normal_median_bps": 0.6516294486057803
+          },
+          "250000": {
+            "n_stop": 341,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              0.7679813909756982,
+              0.6693881915779606,
+              0.8931415299401791
+            ],
+            "stop_p95_bps": 3.8824561806270808,
+            "normal_median_bps": [
+              0.005328966903895213,
+              -0.12123604813030955,
+              0.005432362959670083
+            ],
+            "normal_p95_bps": 1.2383813499514664,
+            "stop_to_normal_median_ratio": 144.11449814303435,
+            "stop_minus_normal_median_bps": 0.762652424071803
+          },
+          "1000000": {
+            "n_stop": 341,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              0.9848011372279847,
+              0.8718757407642422,
+              1.1691778110041742
+            ],
+            "stop_p95_bps": 4.379303290121388,
+            "normal_median_bps": [
+              0.005404353007096747,
+              -0.07974202842267003,
+              0.005519882751206054
+            ],
+            "normal_p95_bps": 2.406763107858299,
+            "stop_to_normal_median_ratio": 182.22368818890794,
+            "stop_minus_normal_median_bps": 0.9793967842208879
+          }
+        },
+        "gap_100ms_stop_median_bps": [
+          0.28004838374289714,
+          0.24148199696798384,
+          0.34445603395444024
+        ],
+        "gap_100ms_normal_median_bps": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "latency_active_curve": {
+          "50": {
+            "n": 341,
+            "median_bps": [
+              0.22637776336506021,
+              0.1735239349161414,
+              0.2717970350205044
+            ],
+            "p90_bps": 1.0656209373201766
+          },
+          "100": {
+            "n": 341,
+            "median_bps": [
+              0.28004838374289714,
+              0.24137813750402823,
+              0.34445603395444024
+            ],
+            "p90_bps": 1.4380515065801918
+          },
+          "150": {
+            "n": 341,
+            "median_bps": [
+              0.317344982448495,
+              0.2657012156293924,
+              0.383016396384763
+            ],
+            "p90_bps": 1.599744040953762
+          },
+          "200": {
+            "n": 341,
+            "median_bps": [
+              0.3670774695400389,
+              0.27273342162623304,
+              0.42669537560617316
+            ],
+            "p90_bps": 1.7352132227748065
+          },
+          "300": {
+            "n": 341,
+            "median_bps": [
+              0.3939597219963932,
+              0.31290440100072536,
+              0.4599312293301528
+            ],
+            "p90_bps": 1.887780919114081
+          },
+          "500": {
+            "n": 341,
+            "median_bps": [
+              0.43809346218457873,
+              0.3686300190597093,
+              0.5037342035530586
+            ],
+            "p90_bps": 2.3015332749849167
+          }
+        },
+        "latency_spearman_rho": 1.0,
+        "latency_placebo_500ms_mean_bps": [
+          -0.02357058266384899,
+          -0.061470903679581364,
+          0.014528965471895233
+        ],
+        "latency_placebo_n": 1148,
+        "intrabar_dual_touch": {
+          "15m": {
+            "n_bars_evaluated": 360,
+            "n_dual": 73,
+            "dual_touch_rate_pct": 20.27777777777778,
+            "true_sl_first_pct": 56.16438356164384,
+            "m0_det_err_pct": 21.91780821917808,
+            "m0_x1_err_pct": 43.83561643835616,
+            "m1_bb_err_pct": 30.136986301369863,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          },
+          "60m": {
+            "n_bars_evaluated": 72,
+            "n_dual": 19,
+            "dual_touch_rate_pct": 26.38888888888889,
+            "true_sl_first_pct": 68.42105263157895,
+            "m0_det_err_pct": 42.10526315789473,
+            "m0_x1_err_pct": 31.57894736842105,
+            "m1_bb_err_pct": 63.1578947368421,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          }
+        },
+        "bookdepth_causal_thinning": {
+          "n_calm": 3609,
+          "n_tail": 714,
+          "calm_depth_100bps_median_usd": 301052255.66830003,
+          "tail_depth_100bps_median_usd": 280954952.14515,
+          "tail_vs_calm_d100_pct_change": -6.675686079327463,
+          "calm_depth_200bps_median_usd": 508224074.8181,
+          "tail_depth_200bps_median_usd": 500530259.10539997,
+          "tail_vs_calm_d200_pct_change": -1.5138628990477727
+        }
+      }
+    },
+    "binance:ETHUSDT": {
+      "train_vol_quantiles_bps": {
+        "p25": 15.147705845379349,
+        "p75": 34.22861597335522,
+        "p95": 65.9848025377785
+      },
+      "train": {
+        "stop_vs_normal_real_tape": {
+          "10000": {
+            "n_stop": 491,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              1.0580173037615923,
+              0.9458329806933617,
+              1.2304050151960317
+            ],
+            "stop_p95_bps": 6.1772263873195055,
+            "normal_median_bps": [
+              0.015900606354512778,
+              0.015774804890965475,
+              0.01613353798471494
+            ],
+            "normal_p95_bps": 0.7008318014865232,
+            "stop_to_normal_median_ratio": 66.53943127529314,
+            "stop_minus_normal_median_bps": 1.0421166974070795
+          },
+          "50000": {
+            "n_stop": 491,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              1.1211108635566809,
+              0.9771649466144763,
+              1.2875438632712615
+            ],
+            "stop_p95_bps": 6.240728658298749,
+            "normal_median_bps": [
+              0.015547692014127826,
+              -0.06936713791524708,
+              0.015715325279728288
+            ],
+            "normal_p95_bps": 1.0295321259353338,
+            "stop_to_normal_median_ratio": 72.10786414716432,
+            "stop_minus_normal_median_bps": 1.1055631715425531
+          },
+          "250000": {
+            "n_stop": 491,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              1.2874384587553263,
+              1.1187060027452669,
+              1.4397211469780686
+            ],
+            "stop_p95_bps": 6.2463873678077455,
+            "normal_median_bps": [
+              -0.17203012299659515,
+              -0.30065549051963975,
+              -0.038238311130128454
+            ],
+            "normal_p95_bps": 1.9954930740325323,
+            "stop_to_normal_median_ratio": NaN,
+            "stop_minus_normal_median_bps": 1.4594685817519215
+          },
+          "1000000": {
+            "n_stop": 491,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              1.6946239855620946,
+              1.4061212544841375,
+              1.968481172184691
+            ],
+            "stop_p95_bps": 6.521896990920183,
+            "normal_median_bps": [
+              -0.1125232482610058,
+              -0.2822248014522979,
+              0.013357510841383612
+            ],
+            "normal_p95_bps": 3.4404441387435085,
+            "stop_to_normal_median_ratio": NaN,
+            "stop_minus_normal_median_bps": 1.8071472338231005
+          }
+        },
+        "gap_100ms_stop_median_bps": [
+          0.45828867956494,
+          0.36501073463279116,
+          0.530220819295924
+        ],
+        "gap_100ms_normal_median_bps": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "latency_active_curve": {
+          "50": {
+            "n": 491,
+            "median_bps": [
+              0.3962841753818061,
+              0.29712678399771136,
+              0.46214381915610114
+            ],
+            "p90_bps": 1.9345693472753422
+          },
+          "100": {
+            "n": 491,
+            "median_bps": [
+              0.45828867956494,
+              0.36501073463279116,
+              0.5294665316598824
+            ],
+            "p90_bps": 2.4573244651223747
+          },
+          "150": {
+            "n": 491,
+            "median_bps": [
+              0.5268755947926728,
+              0.4556052923399918,
+              0.6329534557670544
+            ],
+            "p90_bps": 2.661594489849292
+          },
+          "200": {
+            "n": 491,
+            "median_bps": [
+              0.5627006819239765,
+              0.46140663107352,
+              0.6922527477707885
+            ],
+            "p90_bps": 3.010148954844021
+          },
+          "300": {
+            "n": 491,
+            "median_bps": [
+              0.5350760164647749,
+              0.44832279241012785,
+              0.7247642045541544
+            ],
+            "p90_bps": 2.924955394430531
+          },
+          "500": {
+            "n": 491,
+            "median_bps": [
+              0.5607860974890375,
+              0.42930785666437415,
+              0.7518373024070751
+            ],
+            "p90_bps": 3.138787299549188
+          }
+        },
+        "latency_spearman_rho": 0.8285714285714287,
+        "latency_placebo_500ms_mean_bps": [
+          -0.016801210386997934,
+          -0.06889838860807537,
+          0.030389978596790455
+        ],
+        "latency_placebo_n": 1722,
+        "intrabar_dual_touch": {
+          "15m": {
+            "n_bars_evaluated": 540,
+            "n_dual": 96,
+            "dual_touch_rate_pct": 17.77777777777778,
+            "true_sl_first_pct": 56.25,
+            "m0_det_err_pct": 21.875,
+            "m0_x1_err_pct": 43.75,
+            "m1_bb_err_pct": 33.33333333333333,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          },
+          "60m": {
+            "n_bars_evaluated": 108,
+            "n_dual": 21,
+            "dual_touch_rate_pct": 19.444444444444446,
+            "true_sl_first_pct": 38.095238095238095,
+            "m0_det_err_pct": 47.61904761904761,
+            "m0_x1_err_pct": 61.904761904761905,
+            "m1_bb_err_pct": 66.66666666666666,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          }
+        },
+        "bookdepth_causal_thinning": {
+          "n_calm": 3905,
+          "n_tail": 954,
+          "calm_depth_100bps_median_usd": 160212030.48841,
+          "tail_depth_100bps_median_usd": 147265435.209975,
+          "tail_vs_calm_d100_pct_change": -8.080913299061876,
+          "calm_depth_200bps_median_usd": 289531526.92828,
+          "tail_depth_200bps_median_usd": 272964955.80594003,
+          "tail_vs_calm_d200_pct_change": -5.721853954247848
+        }
+      },
+      "test": {
+        "stop_vs_normal_real_tape": {
+          "10000": {
+            "n_stop": 336,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              0.8688239786991034,
+              0.7609814211082063,
+              1.0458993137509702
+            ],
+            "stop_p95_bps": 4.838908263443736,
+            "normal_median_bps": [
+              0.015076095080972594,
+              0.015038842656711156,
+              0.01593779714101926
+            ],
+            "normal_p95_bps": 0.7449450907487128,
+            "stop_to_normal_median_ratio": 57.62924510841262,
+            "stop_minus_normal_median_bps": 0.8537478836181308
+          },
+          "50000": {
+            "n_stop": 336,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              0.9300499039384412,
+              0.8297355404596675,
+              1.1190040283935412
+            ],
+            "stop_p95_bps": 4.703528617889359,
+            "normal_median_bps": [
+              0.01486442125042644,
+              -0.0395549284053678,
+              0.015061711932142355
+            ],
+            "normal_p95_bps": 0.9997559613548774,
+            "stop_to_normal_median_ratio": 62.5688607897707,
+            "stop_minus_normal_median_bps": 0.9151854826880148
+          },
+          "250000": {
+            "n_stop": 336,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              1.1690645082808895,
+              1.0290500831288618,
+              1.3447675825712477
+            ],
+            "stop_p95_bps": 4.878874029169424,
+            "normal_median_bps": [
+              -0.11690225037900304,
+              -0.24420124316854977,
+              0.006264213156552663
+            ],
+            "normal_p95_bps": 2.053831764772546,
+            "stop_to_normal_median_ratio": NaN,
+            "stop_minus_normal_median_bps": 1.2859667586598924
+          },
+          "1000000": {
+            "n_stop": 336,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              1.4547813981471012,
+              1.1465761835733879,
+              1.6480561995566172
+            ],
+            "stop_p95_bps": 5.521753505801522,
+            "normal_median_bps": [
+              0.015052987552454544,
+              -0.08781345946510977,
+              0.01641801025224002
+            ],
+            "normal_p95_bps": 3.672575089149489,
+            "stop_to_normal_median_ratio": 96.64403116508817,
+            "stop_minus_normal_median_bps": 1.4397284105946466
+          }
+        },
+        "gap_100ms_stop_median_bps": [
+          0.3935960937290515,
+          0.3509892462211617,
+          0.5138273248778763
+        ],
+        "gap_100ms_normal_median_bps": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "latency_active_curve": {
+          "50": {
+            "n": 336,
+            "median_bps": [
+              0.36102448195544573,
+              0.28895922409477076,
+              0.4443398200126106
+            ],
+            "p90_bps": 1.7611876626006726
+          },
+          "100": {
+            "n": 336,
+            "median_bps": [
+              0.3935960937290515,
+              0.35095635861457325,
+              0.5134112648859079
+            ],
+            "p90_bps": 2.1551724412664433
+          },
+          "150": {
+            "n": 336,
+            "median_bps": [
+              0.4802909867808547,
+              0.3611195103938456,
+              0.5728447470138344
+            ],
+            "p90_bps": 2.3738657605890707
+          },
+          "200": {
+            "n": 336,
+            "median_bps": [
+              0.4893442191301772,
+              0.3617855122414582,
+              0.5875152504880867
+            ],
+            "p90_bps": 2.5583954503283897
+          },
+          "300": {
+            "n": 336,
+            "median_bps": [
+              0.5304876273558097,
+              0.3952412948101223,
+              0.6379371077737985
+            ],
+            "p90_bps": 3.067468493338735
+          },
+          "500": {
+            "n": 336,
+            "median_bps": [
+              0.5904273190259968,
+              0.4400480611093791,
+              0.7082624664487408
+            ],
+            "p90_bps": 3.354370037694576
+          }
+        },
+        "latency_spearman_rho": 1.0,
+        "latency_placebo_500ms_mean_bps": [
+          0.01791802051173698,
+          -0.06348917379583774,
+          0.09006169174817819
+        ],
+        "latency_placebo_n": 1148,
+        "intrabar_dual_touch": {
+          "15m": {
+            "n_bars_evaluated": 360,
+            "n_dual": 84,
+            "dual_touch_rate_pct": 23.333333333333332,
+            "true_sl_first_pct": 52.38095238095239,
+            "m0_det_err_pct": 22.61904761904762,
+            "m0_x1_err_pct": 47.61904761904761,
+            "m1_bb_err_pct": 44.047619047619044,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          },
+          "60m": {
+            "n_bars_evaluated": 72,
+            "n_dual": 19,
+            "dual_touch_rate_pct": 26.38888888888889,
+            "true_sl_first_pct": 52.63157894736842,
+            "m0_det_err_pct": 42.10526315789473,
+            "m0_x1_err_pct": 47.368421052631575,
+            "m1_bb_err_pct": 21.052631578947366,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          }
+        },
+        "bookdepth_causal_thinning": {
+          "n_calm": 2938,
+          "n_tail": 921,
+          "calm_depth_100bps_median_usd": 160830745.03306,
+          "tail_depth_100bps_median_usd": 139934356.98084,
+          "tail_vs_calm_d100_pct_change": -12.992781975812276,
+          "calm_depth_200bps_median_usd": 300957635.483065,
+          "tail_depth_200bps_median_usd": 269502113.3483,
+          "tail_vs_calm_d200_pct_change": -10.45181062918573
+        }
+      }
+    },
+    "binance:SOLUSDT": {
+      "train_vol_quantiles_bps": {
+        "p25": 17.437399734951523,
+        "p75": 35.646387832699844,
+        "p95": 67.2052620290268
+      },
+      "train": {
+        "stop_vs_normal_real_tape": {
+          "10000": {
+            "n_stop": 511,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              1.2577286983071945,
+              1.076465335481267,
+              1.457088812227542
+            ],
+            "stop_p95_bps": 4.229959734785943,
+            "normal_median_bps": [
+              0.3488210779701769,
+              0.31065318239928547,
+              0.353058461711932
+            ],
+            "normal_p95_bps": 1.4737935679022658,
+            "stop_to_normal_median_ratio": 3.605655672031167,
+            "stop_minus_normal_median_bps": 0.9089076203370176
+          },
+          "50000": {
+            "n_stop": 511,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              1.4368848323744765,
+              1.288500060365789,
+              1.5636456517518198
+            ],
+            "stop_p95_bps": 4.404786588968864,
+            "normal_median_bps": [
+              0.0479708039031949,
+              -0.13436395315227306,
+              0.27317278318060034
+            ],
+            "normal_p95_bps": 2.275044506028145,
+            "stop_to_normal_median_ratio": 29.953319841671,
+            "stop_minus_normal_median_bps": 1.3889140284712815
+          },
+          "250000": {
+            "n_stop": 511,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              1.6914684107056013,
+              1.463826120903436,
+              1.9512689549244164
+            ],
+            "stop_p95_bps": 5.593064026071032,
+            "normal_median_bps": [
+              0.2744064406778871,
+              -0.008532765020282747,
+              0.3682911105971428
+            ],
+            "normal_p95_bps": 4.183011532272068,
+            "stop_to_normal_median_ratio": 6.164098796395005,
+            "stop_minus_normal_median_bps": 1.417061970027714
+          },
+          "1000000": {
+            "n_stop": 511,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              2.031291203184689,
+              1.5953322432084023,
+              2.2940917772375427
+            ],
+            "stop_p95_bps": 8.323211987910966,
+            "normal_median_bps": [
+              0.35818505522713334,
+              0.2640939600545971,
+              0.37609537920672736
+            ],
+            "normal_p95_bps": 6.306340449206177,
+            "stop_to_normal_median_ratio": 5.671066320443216,
+            "stop_minus_normal_median_bps": 1.6731061479575557
+          }
+        },
+        "gap_100ms_stop_median_bps": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gap_100ms_normal_median_bps": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "latency_active_curve": {
+          "50": {
+            "n": 511,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 1.4989132878649336
+          },
+          "100": {
+            "n": 511,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 1.585288522511908
+          },
+          "150": {
+            "n": 511,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 2.124044180119027
+          },
+          "200": {
+            "n": 511,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 2.230483271375549
+          },
+          "300": {
+            "n": 511,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 2.218770800976343
+          },
+          "500": {
+            "n": 511,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 2.3715415019763744
+          }
+        },
+        "latency_spearman_rho": NaN,
+        "latency_placebo_500ms_mean_bps": [
+          0.009479973992463867,
+          -0.0513279604540525,
+          0.0727204987227275
+        ],
+        "latency_placebo_n": 1722,
+        "intrabar_dual_touch": {
+          "15m": {
+            "n_bars_evaluated": 540,
+            "n_dual": 106,
+            "dual_touch_rate_pct": 19.62962962962963,
+            "true_sl_first_pct": 54.71698113207547,
+            "m0_det_err_pct": 26.41509433962264,
+            "m0_x1_err_pct": 45.28301886792453,
+            "m1_bb_err_pct": 39.62264150943396,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          },
+          "60m": {
+            "n_bars_evaluated": 108,
+            "n_dual": 24,
+            "dual_touch_rate_pct": 22.22222222222222,
+            "true_sl_first_pct": 54.166666666666664,
+            "m0_det_err_pct": 20.833333333333336,
+            "m0_x1_err_pct": 45.83333333333333,
+            "m1_bb_err_pct": 66.66666666666666,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          }
+        },
+        "bookdepth_causal_thinning": {
+          "n_calm": 3977,
+          "n_tail": 898,
+          "calm_depth_100bps_median_usd": 51097517.8039,
+          "tail_depth_100bps_median_usd": 46651527.09805,
+          "tail_vs_calm_d100_pct_change": -8.700991548968483,
+          "calm_depth_200bps_median_usd": 74526773.12097001,
+          "tail_depth_200bps_median_usd": 67959322.37138,
+          "tail_vs_calm_d200_pct_change": -8.812203285562742
+        }
+      },
+      "test": {
+        "stop_vs_normal_real_tape": {
+          "10000": {
+            "n_stop": 337,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              1.1044436161504831,
+              0.8801184460152826,
+              1.2390160947287705
+            ],
+            "stop_p95_bps": 3.6399164238370108,
+            "normal_median_bps": [
+              0.3565092086088971,
+              0.1032198450594981,
+              0.3605556678264465
+            ],
+            "normal_p95_bps": 1.3991836191378049,
+            "stop_to_normal_median_ratio": 3.097938537015732,
+            "stop_minus_normal_median_bps": 0.747934407541586
+          },
+          "50000": {
+            "n_stop": 337,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              1.1596852610838002,
+              1.0876264333759404,
+              1.2861538296698125
+            ],
+            "stop_p95_bps": 4.445706707291118,
+            "normal_median_bps": [
+              0.12234046512591282,
+              -0.05228410196866108,
+              0.3045662827438283
+            ],
+            "normal_p95_bps": 2.236357365789845,
+            "stop_to_normal_median_ratio": 9.479163414085862,
+            "stop_minus_normal_median_bps": 1.0373447959578874
+          },
+          "250000": {
+            "n_stop": 337,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              1.5430208025395893,
+              1.4122893604099507,
+              1.7178276323027686
+            ],
+            "stop_p95_bps": 5.545419173357723,
+            "normal_median_bps": [
+              0.3330310101025852,
+              0.0847104886865543,
+              0.3732635063626723
+            ],
+            "normal_p95_bps": 4.3215584184067515,
+            "stop_to_normal_median_ratio": 4.6332646382217835,
+            "stop_minus_normal_median_bps": 1.2099897924370042
+          },
+          "1000000": {
+            "n_stop": 337,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              1.6949764965253398,
+              1.450271073593561,
+              2.2242021025279044
+            ],
+            "stop_p95_bps": 7.727014352409435,
+            "normal_median_bps": [
+              0.3680259333129397,
+              0.33152068868816253,
+              0.3777452215530415
+            ],
+            "normal_p95_bps": 6.887383269507474,
+            "stop_to_normal_median_ratio": 4.605589832399305,
+            "stop_minus_normal_median_bps": 1.3269505632124001
+          }
+        },
+        "gap_100ms_stop_median_bps": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gap_100ms_normal_median_bps": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "latency_active_curve": {
+          "50": {
+            "n": 337,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 0.7566128623721697
+          },
+          "100": {
+            "n": 337,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 0.7613758369160437
+          },
+          "150": {
+            "n": 337,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 1.4603030176814114
+          },
+          "200": {
+            "n": 337,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 1.5024492381244705
+          },
+          "300": {
+            "n": 337,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 2.102646033070393
+          },
+          "500": {
+            "n": 337,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 2.221185243252491
+          }
+        },
+        "latency_spearman_rho": NaN,
+        "latency_placebo_500ms_mean_bps": [
+          0.05885015063338723,
+          -0.0107981405816681,
+          0.12801806885568973
+        ],
+        "latency_placebo_n": 1148,
+        "intrabar_dual_touch": {
+          "15m": {
+            "n_bars_evaluated": 360,
+            "n_dual": 89,
+            "dual_touch_rate_pct": 24.72222222222222,
+            "true_sl_first_pct": 56.17977528089888,
+            "m0_det_err_pct": 28.08988764044944,
+            "m0_x1_err_pct": 43.82022471910113,
+            "m1_bb_err_pct": 31.46067415730337,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          },
+          "60m": {
+            "n_bars_evaluated": 72,
+            "n_dual": 17,
+            "dual_touch_rate_pct": 23.61111111111111,
+            "true_sl_first_pct": 64.70588235294117,
+            "m0_det_err_pct": 47.05882352941176,
+            "m0_x1_err_pct": 35.294117647058826,
+            "m1_bb_err_pct": 35.294117647058826,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          }
+        },
+        "bookdepth_causal_thinning": {
+          "n_calm": 2588,
+          "n_tail": 923,
+          "calm_depth_100bps_median_usd": 50963198.6136,
+          "tail_depth_100bps_median_usd": 47736338.2676,
+          "tail_vs_calm_d100_pct_change": -6.331746110494099,
+          "calm_depth_200bps_median_usd": 76300250.81863,
+          "tail_depth_200bps_median_usd": 69811681.07429999,
+          "tail_vs_calm_d200_pct_change": -8.503995301081908
+        }
+      }
+    },
+    "binance:DOGEUSDT": {
+      "train_vol_quantiles_bps": {
+        "p25": 14.975397561150661,
+        "p75": 32.39084958499279,
+        "p95": 62.59989344698965
+      },
+      "train": {
+        "stop_vs_normal_real_tape": {
+          "10000": {
+            "n_stop": 521,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              1.3421017313107133,
+              1.1942001783713847,
+              1.4480768437746099
+            ],
+            "stop_p95_bps": 4.06921739844813,
+            "normal_median_bps": [
+              0.215831551317659,
+              3.297004040803741e-08,
+              0.3334111543841358
+            ],
+            "normal_p95_bps": 1.9888565065106776,
+            "stop_to_normal_median_ratio": 6.21828330064412,
+            "stop_minus_normal_median_bps": 1.1262701799930543
+          },
+          "50000": {
+            "n_stop": 521,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              1.6895887518704678,
+              1.4429442837032627,
+              2.004823023197381
+            ],
+            "stop_p95_bps": 5.228180022384773,
+            "normal_median_bps": [
+              0.3308192132135469,
+              0.08641439144196353,
+              0.34139278745538587
+            ],
+            "normal_p95_bps": 3.875104378333061,
+            "stop_to_normal_median_ratio": 5.107287256559136,
+            "stop_minus_normal_median_bps": 1.358769538656921
+          },
+          "250000": {
+            "n_stop": 521,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              2.0027499330094902,
+              1.5557477651365383,
+              2.294351801107303
+            ],
+            "stop_p95_bps": 8.064422689627675,
+            "normal_median_bps": [
+              0.3519141700500925,
+              0.3333875834498304,
+              0.3585494332726033
+            ],
+            "normal_p95_bps": 5.977856677689663,
+            "stop_to_normal_median_ratio": 5.6910181614011535,
+            "stop_minus_normal_median_bps": 1.6508357629593977
+          },
+          "1000000": {
+            "n_stop": 521,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              1.8619670099210894,
+              1.4596409290623273,
+              2.17912718439434
+            ],
+            "stop_p95_bps": 10.08159339003441,
+            "normal_median_bps": [
+              0.355842830324605,
+              0.33876416447589947,
+              0.3586543329113545
+            ],
+            "normal_p95_bps": 7.00592164106222,
+            "stop_to_normal_median_ratio": 5.232554519147052,
+            "stop_minus_normal_median_bps": 1.5061241795964844
+          }
+        },
+        "gap_100ms_stop_median_bps": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gap_100ms_normal_median_bps": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "latency_active_curve": {
+          "50": {
+            "n": 521,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 1.340662287169342
+          },
+          "100": {
+            "n": 521,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 1.4253135689846241
+          },
+          "150": {
+            "n": 521,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 1.4419610670506309
+          },
+          "200": {
+            "n": 521,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 1.4751438265225139
+          },
+          "300": {
+            "n": 521,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 2.019793981014088
+          },
+          "500": {
+            "n": 521,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 2.0434575301411515
+          }
+        },
+        "latency_spearman_rho": NaN,
+        "latency_placebo_500ms_mean_bps": [
+          -0.03912829885661366,
+          -0.08860928102298098,
+          0.013361582108154477
+        ],
+        "latency_placebo_n": 1722,
+        "intrabar_dual_touch": {
+          "15m": {
+            "n_bars_evaluated": 540,
+            "n_dual": 102,
+            "dual_touch_rate_pct": 18.88888888888889,
+            "true_sl_first_pct": 55.88235294117647,
+            "m0_det_err_pct": 25.49019607843137,
+            "m0_x1_err_pct": 44.11764705882353,
+            "m1_bb_err_pct": 43.13725490196079,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          },
+          "60m": {
+            "n_bars_evaluated": 108,
+            "n_dual": 24,
+            "dual_touch_rate_pct": 22.22222222222222,
+            "true_sl_first_pct": 54.166666666666664,
+            "m0_det_err_pct": 25.0,
+            "m0_x1_err_pct": 45.83333333333333,
+            "m1_bb_err_pct": 41.66666666666667,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          }
+        },
+        "bookdepth_causal_thinning": {
+          "n_calm": 3883,
+          "n_tail": 905,
+          "calm_depth_100bps_median_usd": 17765045.94373,
+          "tail_depth_100bps_median_usd": 16875084.51448,
+          "tail_vs_calm_d100_pct_change": -5.009620757913689,
+          "calm_depth_200bps_median_usd": 30742866.037320003,
+          "tail_depth_200bps_median_usd": 29176900.07637,
+          "tail_vs_calm_d200_pct_change": -5.093753975471945
+        }
+      },
+      "test": {
+        "stop_vs_normal_real_tape": {
+          "10000": {
+            "n_stop": 342,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              1.088834264435115,
+              1.027876306129602,
+              1.3708729443592256
+            ],
+            "stop_p95_bps": 4.1909394789539025,
+            "normal_median_bps": [
+              0.25687079637202703,
+              -2.851532653009867e-09,
+              0.34177521901366975
+            ],
+            "normal_p95_bps": 2.0233852243612276,
+            "stop_to_normal_median_ratio": 4.238840225566754,
+            "stop_minus_normal_median_bps": 0.831963468063088
+          },
+          "50000": {
+            "n_stop": 342,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              1.4655871517114645,
+              1.245240983451203,
+              1.7507158692200795
+            ],
+            "stop_p95_bps": 5.5137172169355555,
+            "normal_median_bps": [
+              0.29507065646530445,
+              -5.703065306019735e-10,
+              0.3515834464878615
+            ],
+            "normal_p95_bps": 3.8441338145855775,
+            "stop_to_normal_median_ratio": 4.966902399811463,
+            "stop_minus_normal_median_bps": 1.17051649524616
+          },
+          "250000": {
+            "n_stop": 342,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              1.7641593348003641,
+              1.4429055317964101,
+              1.9331629890065518
+            ],
+            "stop_p95_bps": 8.100954532710507,
+            "normal_median_bps": [
+              0.35023760248385694,
+              0.3356564481106201,
+              0.3567782831148702
+            ],
+            "normal_p95_bps": 6.554527850397091,
+            "stop_to_normal_median_ratio": 5.03703577882297,
+            "stop_minus_normal_median_bps": 1.4139217323165072
+          },
+          "1000000": {
+            "n_stop": 342,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              1.7746650297073945,
+              1.3591156127677164,
+              1.936331093128783
+            ],
+            "stop_p95_bps": 11.191384788145568,
+            "normal_median_bps": [
+              0.35248505447631007,
+              0.34100250685279915,
+              0.3569771195966368
+            ],
+            "normal_p95_bps": 7.60741414943705,
+            "stop_to_normal_median_ratio": 5.034724188076652,
+            "stop_minus_normal_median_bps": 1.4221799752310844
+          }
+        },
+        "gap_100ms_stop_median_bps": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gap_100ms_normal_median_bps": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "latency_active_curve": {
+          "50": {
+            "n": 342,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 1.3748286723647414
+          },
+          "100": {
+            "n": 342,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 1.4086703938810075
+          },
+          "150": {
+            "n": 342,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 1.4103080473224894
+          },
+          "200": {
+            "n": 342,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 1.4271351974607598
+          },
+          "300": {
+            "n": 342,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 2.102465799406447
+          },
+          "500": {
+            "n": 342,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 2.1239559748655656
+          }
+        },
+        "latency_spearman_rho": NaN,
+        "latency_placebo_500ms_mean_bps": [
+          -0.05124136046483979,
+          -0.11532514501537901,
+          0.012208131099504504
+        ],
+        "latency_placebo_n": 1148,
+        "intrabar_dual_touch": {
+          "15m": {
+            "n_bars_evaluated": 360,
+            "n_dual": 72,
+            "dual_touch_rate_pct": 20.0,
+            "true_sl_first_pct": 51.388888888888886,
+            "m0_det_err_pct": 22.22222222222222,
+            "m0_x1_err_pct": 48.61111111111111,
+            "m1_bb_err_pct": 36.11111111111111,
+            "m2_1m_err_pct": 1.3888888888888888,
+            "m2_err_reduction_vs_m0_pct": 93.75
+          },
+          "60m": {
+            "n_bars_evaluated": 72,
+            "n_dual": 18,
+            "dual_touch_rate_pct": 25.0,
+            "true_sl_first_pct": 61.111111111111114,
+            "m0_det_err_pct": 33.33333333333333,
+            "m0_x1_err_pct": 38.88888888888889,
+            "m1_bb_err_pct": 33.33333333333333,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          }
+        },
+        "bookdepth_causal_thinning": {
+          "n_calm": 2418,
+          "n_tail": 973,
+          "calm_depth_100bps_median_usd": 16884548.482915,
+          "tail_depth_100bps_median_usd": 15437018.234930001,
+          "tail_vs_calm_d100_pct_change": -8.57310605284893,
+          "calm_depth_200bps_median_usd": 28460357.324380003,
+          "tail_depth_200bps_median_usd": 25208185.19797,
+          "tail_vs_calm_d200_pct_change": -11.427024929248146
+        }
+      }
+    },
+    "okx:BTC-USDT-SWAP": {
+      "train_vol_quantiles_bps": {
+        "p25": 11.10543372185089,
+        "p75": 25.15068493150685,
+        "p95": 46.89897976210969
+      },
+      "train": {
+        "stop_vs_normal_real_tape": {
+          "10000": {
+            "n_stop": 521,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              0.844113510878838,
+              0.7432085133788731,
+              0.8961741397888094
+            ],
+            "stop_p95_bps": 3.303421029271086,
+            "normal_median_bps": [
+              0.005407831987343298,
+              0.005382279424399175,
+              0.005432673893228883
+            ],
+            "normal_p95_bps": 0.510360177111904,
+            "stop_to_normal_median_ratio": 156.09092753887958,
+            "stop_minus_normal_median_bps": 0.8387056788914947
+          },
+          "50000": {
+            "n_stop": 521,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              0.8749570604664727,
+              0.7705154924253522,
+              0.9380656168731586
+            ],
+            "stop_p95_bps": 3.1567100493506484,
+            "normal_median_bps": [
+              0.005394990160248799,
+              0.005362370566829452,
+              0.005428830813746568
+            ],
+            "normal_p95_bps": 0.962186508445524,
+            "stop_to_normal_median_ratio": 162.17954703852928,
+            "stop_minus_normal_median_bps": 0.8695620703062239
+          },
+          "250000": {
+            "n_stop": 521,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              1.0254458819977144,
+              0.9332177358666558,
+              1.1373600114170783
+            ],
+            "stop_p95_bps": 3.4520478888572947,
+            "normal_median_bps": [
+              0.005377010440523668,
+              -0.057201077436450615,
+              0.0054667336002462135
+            ],
+            "normal_p95_bps": 1.8783789998694402,
+            "stop_to_normal_median_ratio": 190.7092971718028,
+            "stop_minus_normal_median_bps": 1.0200688715571906
+          },
+          "1000000": {
+            "n_stop": 521,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              1.3261141090684452,
+              1.2185338137439112,
+              1.502474728312426
+            ],
+            "stop_p95_bps": 4.269236965741908,
+            "normal_median_bps": [
+              0.00542216854689622,
+              -0.04435569319708095,
+              0.005576919320314915
+            ],
+            "normal_p95_bps": 3.0826877990533728,
+            "stop_to_normal_median_ratio": 244.57264609148768,
+            "stop_minus_normal_median_bps": 1.320691940521549
+          }
+        },
+        "gap_100ms_stop_median_bps": [
+          0.5228150686920909,
+          0.41791774093051326,
+          0.5893235374655239
+        ],
+        "gap_100ms_normal_median_bps": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "latency_active_curve": {
+          "50": {
+            "n": 521,
+            "median_bps": [
+              0.43116105846510033,
+              0.38083341584724006,
+              0.528187991807069
+            ],
+            "p90_bps": 1.8314339473727548
+          },
+          "100": {
+            "n": 521,
+            "median_bps": [
+              0.5228150686920909,
+              0.42806340903278,
+              0.57567209717345
+            ],
+            "p90_bps": 1.8516883737651382
+          },
+          "150": {
+            "n": 521,
+            "median_bps": [
+              0.5261790168392512,
+              0.43695438196285774,
+              0.6134337612040194
+            ],
+            "p90_bps": 1.9297880699804815
+          },
+          "200": {
+            "n": 521,
+            "median_bps": [
+              0.5449572324517498,
+              0.4565566578236025,
+              0.6340874675308237
+            ],
+            "p90_bps": 1.9626360279941166
+          },
+          "300": {
+            "n": 521,
+            "median_bps": [
+              0.5488844495304589,
+              0.46980946054426914,
+              0.6504712928312474
+            ],
+            "p90_bps": 1.9875338115952226
+          },
+          "500": {
+            "n": 521,
+            "median_bps": [
+              0.5568074625291798,
+              0.481156829326188,
+              0.6709716826816321
+            ],
+            "p90_bps": 2.038223333890246
+          }
+        },
+        "latency_spearman_rho": 1.0,
+        "latency_placebo_500ms_mean_bps": [
+          -0.016865415868365742,
+          -0.05206712002613034,
+          0.020366804769740784
+        ],
+        "latency_placebo_n": 1722,
+        "intrabar_dual_touch": {
+          "15m": {
+            "n_bars_evaluated": 540,
+            "n_dual": 115,
+            "dual_touch_rate_pct": 21.296296296296298,
+            "true_sl_first_pct": 61.73913043478261,
+            "m0_det_err_pct": 22.608695652173914,
+            "m0_x1_err_pct": 38.26086956521739,
+            "m1_bb_err_pct": 39.130434782608695,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          },
+          "60m": {
+            "n_bars_evaluated": 108,
+            "n_dual": 20,
+            "dual_touch_rate_pct": 18.51851851851852,
+            "true_sl_first_pct": 40.0,
+            "m0_det_err_pct": 20.0,
+            "m0_x1_err_pct": 60.0,
+            "m1_bb_err_pct": 55.00000000000001,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          }
+        },
+        "bookdepth_causal_thinning": null
+      },
+      "test": {
+        "stop_vs_normal_real_tape": {
+          "10000": {
+            "n_stop": 342,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              0.8290933853381142,
+              0.705642289612206,
+              0.9558255461407291
+            ],
+            "stop_p95_bps": 3.5215179739464797,
+            "normal_median_bps": [
+              0.0054381790190830195,
+              0.005408502476675685,
+              0.00547538115093695
+            ],
+            "normal_p95_bps": 0.5628857002154831,
+            "stop_to_normal_median_ratio": 152.45790593298915,
+            "stop_minus_normal_median_bps": 0.8236552063190311
+          },
+          "50000": {
+            "n_stop": 342,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              0.8324946893933189,
+              0.7544021630225799,
+              0.9697887058234178
+            ],
+            "stop_p95_bps": 3.4900889592792277,
+            "normal_median_bps": [
+              0.005427550751813598,
+              0.005399806359417392,
+              0.0054713340302383695
+            ],
+            "normal_p95_bps": 0.9219227434493261,
+            "stop_to_normal_median_ratio": 153.38312389159026,
+            "stop_minus_normal_median_bps": 0.8270671386415054
+          },
+          "250000": {
+            "n_stop": 342,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              1.0397158804650535,
+              0.9148244508747934,
+              1.2154553961435246
+            ],
+            "stop_p95_bps": 3.5846330022647304,
+            "normal_median_bps": [
+              0.005476511009319631,
+              0.005406119210764992,
+              0.005555429691055291
+            ],
+            "normal_p95_bps": 1.8916696634653232,
+            "stop_to_normal_median_ratio": 189.85004845160014,
+            "stop_minus_normal_median_bps": 1.034239369455734
+          },
+          "1000000": {
+            "n_stop": 342,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              1.366655358133858,
+              1.1447702332473704,
+              1.5200628977324842
+            ],
+            "stop_p95_bps": 4.455454405328512,
+            "normal_median_bps": [
+              0.005531166229296067,
+              0.005413705275386024,
+              0.005588030852041592
+            ],
+            "normal_p95_bps": 3.1532798723891786,
+            "stop_to_normal_median_ratio": 247.08267686754874,
+            "stop_minus_normal_median_bps": 1.361124191904562
+          }
+        },
+        "gap_100ms_stop_median_bps": [
+          0.4486988295507248,
+          0.39099068101639706,
+          0.5206392104262578
+        ],
+        "gap_100ms_normal_median_bps": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "latency_active_curve": {
+          "50": {
+            "n": 342,
+            "median_bps": [
+              0.40159686768515507,
+              0.3568432728421786,
+              0.45844693923169405
+            ],
+            "p90_bps": 1.646438741284056
+          },
+          "100": {
+            "n": 342,
+            "median_bps": [
+              0.4486988295507248,
+              0.3903916059215374,
+              0.5206392104262578
+            ],
+            "p90_bps": 2.029006378458757
+          },
+          "150": {
+            "n": 342,
+            "median_bps": [
+              0.4934605827144225,
+              0.43813698550749614,
+              0.5939487769613727
+            ],
+            "p90_bps": 2.141118255505554
+          },
+          "200": {
+            "n": 342,
+            "median_bps": [
+              0.5132982244145086,
+              0.4445143686365046,
+              0.5966443239693052
+            ],
+            "p90_bps": 2.141118255505554
+          },
+          "300": {
+            "n": 342,
+            "median_bps": [
+              0.5232400449371212,
+              0.45244704492134435,
+              0.6159687693078658
+            ],
+            "p90_bps": 2.1608077190370394
+          },
+          "500": {
+            "n": 342,
+            "median_bps": [
+              0.5519778368789459,
+              0.46791719248002656,
+              0.6300087180922465
+            ],
+            "p90_bps": 2.4103261342305333
+          }
+        },
+        "latency_spearman_rho": 1.0,
+        "latency_placebo_500ms_mean_bps": [
+          0.024084116815698896,
+          -0.016659179369600312,
+          0.06487343321266625
+        ],
+        "latency_placebo_n": 1148,
+        "intrabar_dual_touch": {
+          "15m": {
+            "n_bars_evaluated": 360,
+            "n_dual": 75,
+            "dual_touch_rate_pct": 20.833333333333336,
+            "true_sl_first_pct": 54.666666666666664,
+            "m0_det_err_pct": 20.0,
+            "m0_x1_err_pct": 45.33333333333333,
+            "m1_bb_err_pct": 42.66666666666667,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          },
+          "60m": {
+            "n_bars_evaluated": 72,
+            "n_dual": 16,
+            "dual_touch_rate_pct": 22.22222222222222,
+            "true_sl_first_pct": 56.25,
+            "m0_det_err_pct": 37.5,
+            "m0_x1_err_pct": 43.75,
+            "m1_bb_err_pct": 56.25,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          }
+        },
+        "bookdepth_causal_thinning": null
+      }
+    },
+    "okx:ETH-USDT-SWAP": {
+      "train_vol_quantiles_bps": {
+        "p25": 15.04904811311488,
+        "p75": 34.05143593339766,
+        "p95": 66.16595976821148
+      },
+      "train": {
+        "stop_vs_normal_real_tape": {
+          "10000": {
+            "n_stop": 494,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              0.9830406342846878,
+              0.8737023461935199,
+              1.1031551529719068
+            ],
+            "stop_p95_bps": 6.493414116477533,
+            "normal_median_bps": [
+              0.015928201124258853,
+              0.01576914506175544,
+              0.01623365739649881
+            ],
+            "normal_p95_bps": 0.8721672577448133,
+            "stop_to_normal_median_ratio": 61.716990300147856,
+            "stop_minus_normal_median_bps": 0.9671124331604289
+          },
+          "50000": {
+            "n_stop": 494,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              1.0028917790649174,
+              0.8449112722589928,
+              1.1391291615223373
+            ],
+            "stop_p95_bps": 6.396829109620942,
+            "normal_median_bps": [
+              0.015618760633556768,
+              -0.05219199688746047,
+              0.015861605329081454
+            ],
+            "normal_p95_bps": 1.327443331427259,
+            "stop_to_normal_median_ratio": 64.21071444748397,
+            "stop_minus_normal_median_bps": 0.9872730184313607
+          },
+          "250000": {
+            "n_stop": 494,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              1.0991266122168533,
+              0.940541797801628,
+              1.2691643568045317
+            ],
+            "stop_p95_bps": 6.441289753462613,
+            "normal_median_bps": [
+              -0.05552520344300219,
+              -0.16466906860707073,
+              0.01579827499211447
+            ],
+            "normal_p95_bps": 2.5856513964326817,
+            "stop_to_normal_median_ratio": NaN,
+            "stop_minus_normal_median_bps": 1.1546518156598555
+          },
+          "1000000": {
+            "n_stop": 494,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              1.4365570133671697,
+              1.1758388441099243,
+              1.6535534673797194
+            ],
+            "stop_p95_bps": 6.934450662288073,
+            "normal_median_bps": [
+              0.016377053550191673,
+              -0.06103849363997409,
+              0.043792741195248286
+            ],
+            "normal_p95_bps": 3.770535208760039,
+            "stop_to_normal_median_ratio": 87.71767210533159,
+            "stop_minus_normal_median_bps": 1.420179959816978
+          }
+        },
+        "gap_100ms_stop_median_bps": [
+          0.5944163454889675,
+          0.4612854271819327,
+          0.6988968234897334
+        ],
+        "gap_100ms_normal_median_bps": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "latency_active_curve": {
+          "50": {
+            "n": 494,
+            "median_bps": [
+              0.4930884293170893,
+              0.39810176918792306,
+              0.5705905766175541
+            ],
+            "p90_bps": 3.2539861400817056
+          },
+          "100": {
+            "n": 494,
+            "median_bps": [
+              0.5944163454889675,
+              0.4637904523371628,
+              0.6972597691075286
+            ],
+            "p90_bps": 3.0119095612745204
+          },
+          "150": {
+            "n": 494,
+            "median_bps": [
+              0.5913481104611513,
+              0.4637848114146441,
+              0.7041780162018556
+            ],
+            "p90_bps": 3.0780844301366397
+          },
+          "200": {
+            "n": 494,
+            "median_bps": [
+              0.5994606915846665,
+              0.4666487662513965,
+              0.6903035363265214
+            ],
+            "p90_bps": 3.0594066409337413
+          },
+          "300": {
+            "n": 494,
+            "median_bps": [
+              0.6133149513574514,
+              0.4959609083828196,
+              0.7149535498785456
+            ],
+            "p90_bps": 3.1535478644685337
+          },
+          "500": {
+            "n": 494,
+            "median_bps": [
+              0.6141509772283366,
+              0.4987371342081457,
+              0.7564358435605243
+            ],
+            "p90_bps": 3.6891396483425303
+          }
+        },
+        "latency_spearman_rho": 0.942857142857143,
+        "latency_placebo_500ms_mean_bps": [
+          0.015667944542771504,
+          -0.028897145052522666,
+          0.0599324108802821
+        ],
+        "latency_placebo_n": 1722,
+        "intrabar_dual_touch": {
+          "15m": {
+            "n_bars_evaluated": 540,
+            "n_dual": 101,
+            "dual_touch_rate_pct": 18.703703703703702,
+            "true_sl_first_pct": 54.45544554455446,
+            "m0_det_err_pct": 21.782178217821784,
+            "m0_x1_err_pct": 45.54455445544555,
+            "m1_bb_err_pct": 41.584158415841586,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          },
+          "60m": {
+            "n_bars_evaluated": 108,
+            "n_dual": 19,
+            "dual_touch_rate_pct": 17.59259259259259,
+            "true_sl_first_pct": 36.84210526315789,
+            "m0_det_err_pct": 36.84210526315789,
+            "m0_x1_err_pct": 63.1578947368421,
+            "m1_bb_err_pct": 42.10526315789473,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          }
+        },
+        "bookdepth_causal_thinning": null
+      },
+      "test": {
+        "stop_vs_normal_real_tape": {
+          "10000": {
+            "n_stop": 334,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              0.8937379336979783,
+              0.7919397332320572,
+              0.9809873552307155
+            ],
+            "stop_p95_bps": 5.115016617505717,
+            "normal_median_bps": [
+              0.01596606267440106,
+              0.015082481293358386,
+              0.016039642754531937
+            ],
+            "normal_p95_bps": 0.896557868739988,
+            "stop_to_normal_median_ratio": 55.977353460533465,
+            "stop_minus_normal_median_bps": 0.8777718710235772
+          },
+          "50000": {
+            "n_stop": 334,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              0.9316666590735737,
+              0.8305653067181449,
+              1.0425387397901416
+            ],
+            "stop_p95_bps": 5.160230358512018,
+            "normal_median_bps": [
+              0.015940361134983733,
+              0.01469631665960887,
+              0.01606739789815606
+            ],
+            "normal_p95_bps": 1.5588634940202923,
+            "stop_to_normal_median_ratio": 58.44702332551793,
+            "stop_minus_normal_median_bps": 0.91572629793859
+          },
+          "250000": {
+            "n_stop": 334,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              1.0302054595413586,
+              0.9042749470205457,
+              1.1868598024789858
+            ],
+            "stop_p95_bps": 5.860339725831768,
+            "normal_median_bps": [
+              -0.00588198913331988,
+              -0.10547376776386785,
+              0.016114535152265252
+            ],
+            "normal_p95_bps": 2.656901610043265,
+            "stop_to_normal_median_ratio": NaN,
+            "stop_minus_normal_median_bps": 1.0360874486746785
+          },
+          "1000000": {
+            "n_stop": 334,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              1.302878688170424,
+              1.0744522818784685,
+              1.5750619471511924
+            ],
+            "stop_p95_bps": 6.224290066407457,
+            "normal_median_bps": [
+              0.016416995427508466,
+              -0.02737215032497328,
+              0.06232751763692196
+            ],
+            "normal_p95_bps": 4.145848554416106,
+            "stop_to_normal_median_ratio": 79.36157952430861,
+            "stop_minus_normal_median_bps": 1.2864616927429156
+          }
+        },
+        "gap_100ms_stop_median_bps": [
+          0.5650117947800684,
+          0.4704624944592027,
+          0.6924958876280476
+        ],
+        "gap_100ms_normal_median_bps": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "latency_active_curve": {
+          "50": {
+            "n": 334,
+            "median_bps": [
+              0.5409181669016679,
+              0.4274382171504445,
+              0.6407115959781479
+            ],
+            "p90_bps": 3.0761274547336317
+          },
+          "100": {
+            "n": 334,
+            "median_bps": [
+              0.5650117947800684,
+              0.4704624944592027,
+              0.6924958876280476
+            ],
+            "p90_bps": 2.9636663044590317
+          },
+          "150": {
+            "n": 334,
+            "median_bps": [
+              0.593387050768642,
+              0.503497084951231,
+              0.7866534535134891
+            ],
+            "p90_bps": 2.973482690350775
+          },
+          "200": {
+            "n": 334,
+            "median_bps": [
+              0.6395352194849309,
+              0.5184122008028935,
+              0.8248773371084925
+            ],
+            "p90_bps": 3.171148275823246
+          },
+          "300": {
+            "n": 334,
+            "median_bps": [
+              0.6801641099284319,
+              0.5398499217212703,
+              0.8549676950991094
+            ],
+            "p90_bps": 3.175459341385727
+          },
+          "500": {
+            "n": 334,
+            "median_bps": [
+              0.7716830867430686,
+              0.6178660393283834,
+              0.9203842257297461
+            ],
+            "p90_bps": 3.360252896924587
+          }
+        },
+        "latency_spearman_rho": 1.0,
+        "latency_placebo_500ms_mean_bps": [
+          -0.03468877499469583,
+          -0.09074143120013108,
+          0.020994267361633432
+        ],
+        "latency_placebo_n": 1148,
+        "intrabar_dual_touch": {
+          "15m": {
+            "n_bars_evaluated": 360,
+            "n_dual": 86,
+            "dual_touch_rate_pct": 23.88888888888889,
+            "true_sl_first_pct": 52.32558139534884,
+            "m0_det_err_pct": 25.581395348837212,
+            "m0_x1_err_pct": 47.674418604651166,
+            "m1_bb_err_pct": 41.86046511627907,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          },
+          "60m": {
+            "n_bars_evaluated": 72,
+            "n_dual": 18,
+            "dual_touch_rate_pct": 25.0,
+            "true_sl_first_pct": 61.111111111111114,
+            "m0_det_err_pct": 38.88888888888889,
+            "m0_x1_err_pct": 38.88888888888889,
+            "m1_bb_err_pct": 38.88888888888889,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          }
+        },
+        "bookdepth_causal_thinning": null
+      }
+    },
+    "okx:SOL-USDT-SWAP": {
+      "train_vol_quantiles_bps": {
+        "p25": 17.336030049119408,
+        "p75": 35.052960451116974,
+        "p95": 66.57588137388375
+      },
+      "train": {
+        "stop_vs_normal_real_tape": {
+          "10000": {
+            "n_stop": 513,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              1.390337168236602,
+              1.1291354716690283,
+              1.5121730310031973
+            ],
+            "stop_p95_bps": 4.324830367554782,
+            "normal_median_bps": [
+              0.34650039263489407,
+              0.11935989615063589,
+              0.3527584888619231
+            ],
+            "normal_p95_bps": 2.128884659902659,
+            "stop_to_normal_median_ratio": 4.0125125332876435,
+            "stop_minus_normal_median_bps": 1.043836775601708
+          },
+          "50000": {
+            "n_stop": 513,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              1.4939107497262172,
+              1.219631063437235,
+              1.6338938013993043
+            ],
+            "stop_p95_bps": 5.29041377137177,
+            "normal_median_bps": [
+              0.3401698534782276,
+              0.11109215934999758,
+              0.36070100778504866
+            ],
+            "normal_p95_bps": 3.8525319682472303,
+            "stop_to_normal_median_ratio": 4.391661208220011,
+            "stop_minus_normal_median_bps": 1.1537408962479896
+          },
+          "250000": {
+            "n_stop": 513,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              1.8370568992667664,
+              1.4985763548021018,
+              2.2662033514111157
+            ],
+            "stop_p95_bps": 7.347446262943416,
+            "normal_median_bps": [
+              0.36372904479936785,
+              0.3485899254939111,
+              0.3768607576751999
+            ],
+            "normal_p95_bps": 6.017633248683062,
+            "stop_to_normal_median_ratio": 5.050619205513497,
+            "stop_minus_normal_median_bps": 1.4733278544673984
+          },
+          "1000000": {
+            "n_stop": 513,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              2.1393686569841015,
+              1.5743548476147469,
+              2.41105926107683
+            ],
+            "stop_p95_bps": 10.045370753154122,
+            "normal_median_bps": [
+              0.37458799726490555,
+              0.3580791298900976,
+              0.3786460302423119
+            ],
+            "normal_p95_bps": 7.2288400675322215,
+            "stop_to_normal_median_ratio": 5.711257895621139,
+            "stop_minus_normal_median_bps": 1.764780659719196
+          }
+        },
+        "gap_100ms_stop_median_bps": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gap_100ms_normal_median_bps": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "latency_active_curve": {
+          "50": {
+            "n": 513,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 1.5708699161425488
+          },
+          "100": {
+            "n": 513,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 2.093693190361396
+          },
+          "150": {
+            "n": 513,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.6952169076745623
+            ],
+            "p90_bps": 2.145863145078002
+          },
+          "200": {
+            "n": 513,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.6959426543246506
+            ],
+            "p90_bps": 2.260258650200649
+          },
+          "300": {
+            "n": 513,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.6891323823300188
+            ],
+            "p90_bps": 2.2823423075958154
+          },
+          "500": {
+            "n": 513,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 2.8065095596038345
+          }
+        },
+        "latency_spearman_rho": NaN,
+        "latency_placebo_500ms_mean_bps": [
+          0.03392434934966616,
+          -0.020252928690242176,
+          0.09091104610919507
+        ],
+        "latency_placebo_n": 1722,
+        "intrabar_dual_touch": {
+          "15m": {
+            "n_bars_evaluated": 540,
+            "n_dual": 113,
+            "dual_touch_rate_pct": 20.925925925925924,
+            "true_sl_first_pct": 58.4070796460177,
+            "m0_det_err_pct": 25.663716814159294,
+            "m0_x1_err_pct": 41.5929203539823,
+            "m1_bb_err_pct": 34.51327433628318,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          },
+          "60m": {
+            "n_bars_evaluated": 108,
+            "n_dual": 22,
+            "dual_touch_rate_pct": 20.37037037037037,
+            "true_sl_first_pct": 54.54545454545454,
+            "m0_det_err_pct": 9.090909090909092,
+            "m0_x1_err_pct": 45.45454545454545,
+            "m1_bb_err_pct": 59.09090909090909,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          }
+        },
+        "bookdepth_causal_thinning": null
+      },
+      "test": {
+        "stop_vs_normal_real_tape": {
+          "10000": {
+            "n_stop": 338,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              1.5109165101749387,
+              1.4570410862164944,
+              1.7349675639453024
+            ],
+            "stop_p95_bps": 4.992538691738459,
+            "normal_median_bps": [
+              0.3597896401290908,
+              0.17849766905846232,
+              0.3636098746580581
+            ],
+            "normal_p95_bps": 2.1481898775166157,
+            "stop_to_normal_median_ratio": 4.199444179751337,
+            "stop_minus_normal_median_bps": 1.151126870045848
+          },
+          "50000": {
+            "n_stop": 338,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              1.695130598816138,
+              1.458753348023986,
+              1.998008061867666
+            ],
+            "stop_p95_bps": 5.987064399836646,
+            "normal_median_bps": [
+              0.3661930317095049,
+              0.3565364213050248,
+              0.3757456273309635
+            ],
+            "normal_p95_bps": 3.664539083094546,
+            "stop_to_normal_median_ratio": 4.629062958688023,
+            "stop_minus_normal_median_bps": 1.328937567106633
+          },
+          "250000": {
+            "n_stop": 338,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              2.216440794264313,
+              1.5514916828552494,
+              2.753963385257644
+            ],
+            "stop_p95_bps": 7.613121116362474,
+            "normal_median_bps": [
+              0.3759822538905459,
+              0.36235564755564864,
+              0.3780003778109501
+            ],
+            "normal_p95_bps": 5.846295665466389,
+            "stop_to_normal_median_ratio": 5.89506757653927,
+            "stop_minus_normal_median_bps": 1.840458540373767
+          },
+          "1000000": {
+            "n_stop": 338,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              2.2534505172733588,
+              1.7912451730209085,
+              2.765332954048458
+            ],
+            "stop_p95_bps": 10.148509774054542,
+            "normal_median_bps": [
+              0.37644933077858544,
+              0.37131929456344165,
+              0.3787018107202076
+            ],
+            "normal_p95_bps": 7.032186517273606,
+            "stop_to_normal_median_ratio": 5.986065940435317,
+            "stop_minus_normal_median_bps": 1.8770011864947733
+          }
+        },
+        "gap_100ms_stop_median_bps": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gap_100ms_normal_median_bps": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "latency_active_curve": {
+          "50": {
+            "n": 338,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 1.5124362248991812
+          },
+          "100": {
+            "n": 338,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 1.7238088341324724
+          },
+          "150": {
+            "n": 338,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 2.17086546902211
+          },
+          "200": {
+            "n": 338,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "p90_bps": 2.186126958557186
+          },
+          "300": {
+            "n": 338,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.7256897144888599
+            ],
+            "p90_bps": 2.229792476572884
+          },
+          "500": {
+            "n": 338,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.7286771650967954
+            ],
+            "p90_bps": 2.791635365904097
+          }
+        },
+        "latency_spearman_rho": NaN,
+        "latency_placebo_500ms_mean_bps": [
+          0.00937519946625109,
+          -0.0527413134794787,
+          0.06529166674294008
+        ],
+        "latency_placebo_n": 1148,
+        "intrabar_dual_touch": {
+          "15m": {
+            "n_bars_evaluated": 360,
+            "n_dual": 82,
+            "dual_touch_rate_pct": 22.77777777777778,
+            "true_sl_first_pct": 54.87804878048781,
+            "m0_det_err_pct": 28.04878048780488,
+            "m0_x1_err_pct": 45.1219512195122,
+            "m1_bb_err_pct": 48.78048780487805,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          },
+          "60m": {
+            "n_bars_evaluated": 72,
+            "n_dual": 10,
+            "dual_touch_rate_pct": 13.88888888888889,
+            "true_sl_first_pct": 50.0,
+            "m0_det_err_pct": 40.0,
+            "m0_x1_err_pct": 50.0,
+            "m1_bb_err_pct": 40.0,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          }
+        },
+        "bookdepth_causal_thinning": null
+      }
+    },
+    "okx:DOGE-USDT-SWAP": {
+      "train_vol_quantiles_bps": {
+        "p25": 15.16245487364534,
+        "p75": 31.85981680605391,
+        "p95": 62.42448650825709
+      },
+      "train": {
+        "stop_vs_normal_real_tape": {
+          "10000": {
+            "n_stop": 523,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              1.6874870349808324,
+              1.47743223943889,
+              1.8342683667310753
+            ],
+            "stop_p95_bps": 5.079835440208611,
+            "normal_median_bps": [
+              0.33266798150153154,
+              0.24771283646061404,
+              0.3376667237435509
+            ],
+            "normal_p95_bps": 2.9708099089416096,
+            "stop_to_normal_median_ratio": 5.072586268639934,
+            "stop_minus_normal_median_bps": 1.354819053479301
+          },
+          "50000": {
+            "n_stop": 523,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              1.9612100884172028,
+              1.7438857091859425,
+              2.114729922566736
+            ],
+            "stop_p95_bps": 6.3896039272062275,
+            "normal_median_bps": [
+              0.3394808210017751,
+              0.333344492500829,
+              0.3582691772839
+            ],
+            "normal_p95_bps": 4.721605618057702,
+            "stop_to_normal_median_ratio": 5.777086560088612,
+            "stop_minus_normal_median_bps": 1.6217292674154278
+          },
+          "250000": {
+            "n_stop": 523,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              2.098775019212299,
+              1.9437810900970367,
+              2.6264862165899596
+            ],
+            "stop_p95_bps": 8.384034257242009,
+            "normal_median_bps": [
+              0.3581332482162629,
+              0.34096928299812684,
+              0.3602711964560139
+            ],
+            "normal_p95_bps": 6.516191494478342,
+            "stop_to_normal_median_ratio": 5.8603188329080504,
+            "stop_minus_normal_median_bps": 1.7406417709960362
+          },
+          "1000000": {
+            "n_stop": 523,
+            "n_normal": 1722,
+            "stop_median_bps": [
+              2.1638014525485048,
+              1.8429930032957942,
+              2.6862599108131455
+            ],
+            "stop_p95_bps": 10.60284454982642,
+            "normal_median_bps": [
+              0.3583715598270798,
+              0.3429672872416215,
+              0.36342505495994215
+            ],
+            "normal_p95_bps": 7.101213144476268,
+            "stop_to_normal_median_ratio": 6.03787156992194,
+            "stop_minus_normal_median_bps": 1.805429892721425
+          }
+        },
+        "gap_100ms_stop_median_bps": [
+          0.0,
+          0.0,
+          0.6667111140730878
+        ],
+        "gap_100ms_normal_median_bps": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "latency_active_curve": {
+          "50": {
+            "n": 523,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.6664078818108936
+            ],
+            "p90_bps": 1.4626299335010047
+          },
+          "100": {
+            "n": 523,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.6656017039410277
+            ],
+            "p90_bps": 1.9838913073884354
+          },
+          "150": {
+            "n": 523,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.6669445674699398
+            ],
+            "p90_bps": 2.0284818855411437
+          },
+          "200": {
+            "n": 523,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.668449197861631
+            ],
+            "p90_bps": 2.052685635421405
+          },
+          "300": {
+            "n": 523,
+            "median_bps": [
+              0.6592827004226002,
+              0.0,
+              0.6692096633882085
+            ],
+            "p90_bps": 2.0950432004389397
+          },
+          "500": {
+            "n": 523,
+            "median_bps": [
+              0.6654245408577323,
+              0.0,
+              0.6767307819476295
+            ],
+            "p90_bps": 2.6509444598706375
+          }
+        },
+        "latency_spearman_rho": 0.8451542547285166,
+        "latency_placebo_500ms_mean_bps": [
+          -0.012128978696892745,
+          -0.07384693064365715,
+          0.04232002076159711
+        ],
+        "latency_placebo_n": 1722,
+        "intrabar_dual_touch": {
+          "15m": {
+            "n_bars_evaluated": 540,
+            "n_dual": 109,
+            "dual_touch_rate_pct": 20.185185185185187,
+            "true_sl_first_pct": 61.46788990825688,
+            "m0_det_err_pct": 24.770642201834864,
+            "m0_x1_err_pct": 38.53211009174312,
+            "m1_bb_err_pct": 37.61467889908257,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          },
+          "60m": {
+            "n_bars_evaluated": 108,
+            "n_dual": 26,
+            "dual_touch_rate_pct": 24.074074074074073,
+            "true_sl_first_pct": 50.0,
+            "m0_det_err_pct": 26.923076923076923,
+            "m0_x1_err_pct": 50.0,
+            "m1_bb_err_pct": 38.46153846153847,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          }
+        },
+        "bookdepth_causal_thinning": null
+      },
+      "test": {
+        "stop_vs_normal_real_tape": {
+          "10000": {
+            "n_stop": 347,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              1.7685967846384432,
+              1.504756321138002,
+              2.0301817589482716
+            ],
+            "stop_p95_bps": 5.683036199697289,
+            "normal_median_bps": [
+              0.3482502763015235,
+              0.2882640571861865,
+              0.35516409469836907
+            ],
+            "normal_p95_bps": 3.204085931090418,
+            "stop_to_normal_median_ratio": 5.078522272605893,
+            "stop_minus_normal_median_bps": 1.4203465083369196
+          },
+          "50000": {
+            "n_stop": 347,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              2.126037495794191,
+              1.840338599880202,
+              2.492222359059435
+            ],
+            "stop_p95_bps": 6.776882414110271,
+            "normal_median_bps": [
+              0.35586996624234857,
+              0.3496382374919116,
+              0.3575387035003407
+            ],
+            "normal_p95_bps": 4.960922838097561,
+            "stop_to_normal_median_ratio": 5.974197593135334,
+            "stop_minus_normal_median_bps": 1.7701675295518426
+          },
+          "250000": {
+            "n_stop": 347,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              2.285790944329466,
+              2.0367185100958296,
+              2.8567227797704984
+            ],
+            "stop_p95_bps": 8.756689352242761,
+            "normal_median_bps": [
+              0.3570281000698303,
+              0.35348955973086227,
+              0.35815336207087833
+            ],
+            "normal_p95_bps": 6.766415248304306,
+            "stop_to_normal_median_ratio": 6.402271820852178,
+            "stop_minus_normal_median_bps": 1.9287628442596358
+          },
+          "1000000": {
+            "n_stop": 347,
+            "n_normal": 1148,
+            "stop_median_bps": [
+              2.216425071947263,
+              1.9879560926403699,
+              2.8422837081895853
+            ],
+            "stop_p95_bps": 12.204571669070686,
+            "normal_median_bps": [
+              0.3571301038775333,
+              0.35407003551910715,
+              0.35815336147045684
+            ],
+            "normal_p95_bps": 7.274585658807371,
+            "stop_to_normal_median_ratio": 6.206211819957125,
+            "stop_minus_normal_median_bps": 1.8592949680697295
+          }
+        },
+        "gap_100ms_stop_median_bps": [
+          0.0,
+          0.0,
+          0.6813381481217037
+        ],
+        "gap_100ms_normal_median_bps": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "latency_active_curve": {
+          "50": {
+            "n": 347,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.6810133478622992
+            ],
+            "p90_bps": 2.055079743010108
+          },
+          "100": {
+            "n": 347,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.6816632583510567
+            ],
+            "p90_bps": 2.0789668146724645
+          },
+          "150": {
+            "n": 347,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.6825006824994707
+            ],
+            "p90_bps": 2.11363705524861
+          },
+          "200": {
+            "n": 347,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.6813381481217037
+            ],
+            "p90_bps": 2.125127671465346
+          },
+          "300": {
+            "n": 347,
+            "median_bps": [
+              0.0,
+              0.0,
+              0.6816632583510567
+            ],
+            "p90_bps": 2.7318460263519184
+          },
+          "500": {
+            "n": 347,
+            "median_bps": [
+              0.6719075455205433,
+              0.0,
+              0.6948401225258155
+            ],
+            "p90_bps": 2.801680521262928
+          }
+        },
+        "latency_spearman_rho": 0.6546536707079772,
+        "latency_placebo_500ms_mean_bps": [
+          0.028702039167310654,
+          -0.02599565688148462,
+          0.0824655927930605
+        ],
+        "latency_placebo_n": 1148,
+        "intrabar_dual_touch": {
+          "15m": {
+            "n_bars_evaluated": 360,
+            "n_dual": 75,
+            "dual_touch_rate_pct": 20.833333333333336,
+            "true_sl_first_pct": 52.0,
+            "m0_det_err_pct": 21.333333333333336,
+            "m0_x1_err_pct": 48.0,
+            "m1_bb_err_pct": 29.333333333333332,
+            "m2_1m_err_pct": 1.3333333333333335,
+            "m2_err_reduction_vs_m0_pct": 93.75
+          },
+          "60m": {
+            "n_bars_evaluated": 72,
+            "n_dual": 15,
+            "dual_touch_rate_pct": 20.833333333333336,
+            "true_sl_first_pct": 73.33333333333333,
+            "m0_det_err_pct": 46.666666666666664,
+            "m0_x1_err_pct": 26.666666666666668,
+            "m1_bb_err_pct": 40.0,
+            "m2_1m_err_pct": 0.0,
+            "m2_err_reduction_vs_m0_pct": 100.0
+          }
+        },
+        "bookdepth_causal_thinning": null
+      }
+    }
+  },
+  "A5_black_swan_stress_20240805": {
+    "BTCUSDT": {
+      "date": "2024-08-05",
+      "n_ticks": 6088369,
+      "intraday_range_pct": 16.164727532268746,
+      "max_drop_from_open_pct": -15.919820447333798,
+      "depth_100bps_median_usd": 117477878.39738,
+      "depth_100bps_p05_usd": 89702476.77189699,
+      "depth_p05_vs_2025_calm_pct_change": -70.20368554529904,
+      "depth_p05_vs_day_median_pct_change": -23.643090941368634,
+      "stop_50k_median_bps": 1.8303831980449037,
+      "stop_50k_p95_bps": 13.996041801800137,
+      "normal_50k_median_bps": -0.23716925967469385,
+      "stop_250k_median_bps": 1.7905357931067807,
+      "stop_250k_p95_bps": 14.141288971880357,
+      "latency_500ms_median_bps": 1.3953488372093021,
+      "latency_500ms_p95_bps": 15.277618573646835,
+      "n_events": 1504
+    },
+    "ETHUSDT": {
+      "date": "2024-08-05",
+      "n_ticks": 6431471,
+      "intraday_range_pct": 21.72681946718261,
+      "max_drop_from_open_pct": -21.41687751153445,
+      "depth_100bps_median_usd": 48495609.04035,
+      "depth_100bps_p05_usd": 36094336.2814705,
+      "depth_p05_vs_2025_calm_pct_change": -77.55756446066886,
+      "depth_p05_vs_day_median_pct_change": -25.57194971726454,
+      "stop_50k_median_bps": 1.763506388244551,
+      "stop_50k_p95_bps": 9.412796714405712,
+      "normal_50k_median_bps": -0.3790788384236492,
+      "stop_250k_median_bps": 1.9838980672807223,
+      "stop_250k_p95_bps": 10.05881019456298,
+      "latency_500ms_median_bps": 0.6904741480764882,
+      "latency_500ms_p95_bps": 16.26145293499985,
+      "n_events": 1492
+    },
+    "SOLUSDT": {
+      "date": "2024-08-05",
+      "n_ticks": 5572520,
+      "intraday_range_pct": 21.82426911368056,
+      "max_drop_from_open_pct": -21.063554388933476,
+      "depth_100bps_median_usd": 13511983.362499999,
+      "depth_100bps_p05_usd": 9151074.8388,
+      "depth_p05_vs_2025_calm_pct_change": -82.04375885394691,
+      "depth_p05_vs_day_median_pct_change": -32.27437754107137,
+      "stop_50k_median_bps": 2.7519047238850454,
+      "stop_50k_p95_bps": 10.327051644775155,
+      "normal_50k_median_bps": -0.09372053435655661,
+      "stop_250k_median_bps": 3.961555256569036,
+      "stop_250k_p95_bps": 13.983391024415338,
+      "latency_500ms_median_bps": 0.39522567386053775,
+      "latency_500ms_p95_bps": 7.181617667366142,
+      "n_events": 1488
+    },
+    "DOGEUSDT": {
+      "date": "2024-08-05",
+      "n_ticks": 961397,
+      "intraday_range_pct": 22.989392478302797,
+      "max_drop_from_open_pct": -22.459016393442628,
+      "depth_100bps_median_usd": 5111935.86255,
+      "depth_100bps_p05_usd": 3337419.760234,
+      "depth_p05_vs_2025_calm_pct_change": -80.23388209870674,
+      "depth_p05_vs_day_median_pct_change": -34.71319183239544,
+      "stop_50k_median_bps": 3.456927668768454,
+      "stop_50k_p95_bps": 13.98662894009486,
+      "normal_50k_median_bps": 0.5642194914992211,
+      "stop_250k_median_bps": 4.706791960177885,
+      "stop_250k_p95_bps": 22.287078059300402,
+      "latency_500ms_median_bps": 1.0623609968129823,
+      "latency_500ms_p95_bps": 6.877938301067855,
+      "n_events": 1492
+    }
+  }
+}

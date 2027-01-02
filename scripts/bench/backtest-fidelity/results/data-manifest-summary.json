@@ -1,0 +1,92 @@
+{
+  "generated_at_utc": null,
+  "sources": {
+    "binance_vision": {
+      "base_url": "https://data.binance.vision/",
+      "official_repo": "https://github.com/binance/binance-public-data",
+      "terms_note": "Public historical market data published by Binance Data Collection under MIT-licensed tooling repo; market data provided for public research/analysis."
+    },
+    "okx_public": {
+      "base_url": "https://www.okx.com/",
+      "historical_archive_docs": "https://www.okx.com/historical-data",
+      "api_docs": "https://www.okx.com/docs-v5/en/",
+      "terms_note": "Public unauthenticated OKX historical trade archives and REST v5 market data endpoints."
+    },
+    "bybit_public": {
+      "base_url": "https://public.bybit.com/",
+      "api_url": "https://api.bybit.com/v5/market/",
+      "probe_results": [
+        {
+          "url": "https://public.bybit.com/trading/BTCUSDT/",
+          "status": 403,
+          "reason": "Forbidden",
+          "body_preview": "403 Forbidden: URL blocked by egress policy \"SCIENCE_SKILLS_ALLOWED\": https://public.bybit.com/trading/BTCUSDT/"
+        },
+        {
+          "url": "https://api.bybit.com/v5/market/tickers?category=linear&symbol=BTCUSDT",
+          "status": 403,
+          "reason": "Forbidden",
+          "body_preview": "403 Forbidden: URL blocked by egress policy \"SCIENCE_SKILLS_ALLOWED\": https://api.bybit.com/v5/market/tickers?category=linear&symbol=BTCUSDT"
+        }
+      ]
+    }
+  },
+  "initial_file_counts": {
+    "binance_funding_2025": 48,
+    "binance_klines_1h_2025": 44,
+    "binance_klines_dec25": 16,
+    "binance_bookDepth": 40,
+    "binance_aggTrades_dec25": 40,
+    "binance_aggTrades_2024": 6,
+    "binance_bookTicker_2024": 6,
+    "okx_trades_dec25": 40
+  },
+  "post_review_out_of_time_and_stress_additions": {
+    "binance_klines_1h_2024": {
+      "file_count": 48,
+      "total_bytes": 1765802,
+      "sample_files": [
+        "BTCUSDT-1h-2024-01.zip",
+        "BTCUSDT-1h-2024-02.zip",
+        "BTCUSDT-1h-2024-03.zip",
+        "BTCUSDT-1h-2024-04.zip",
+        "...",
+        "SOLUSDT-1h-2024-09.zip",
+        "SOLUSDT-1h-2024-10.zip",
+        "SOLUSDT-1h-2024-11.zip",
+        "SOLUSDT-1h-2024-12.zip"
+      ]
+    },
+    "binance_funding_2024": {
+      "file_count": 48,
+      "total_bytes": 39776,
+      "sample_files": [
+        "BTCUSDT-fundingRate-2024-01.zip",
+        "BTCUSDT-fundingRate-2024-02.zip",
+        "BTCUSDT-fundingRate-2024-03.zip",
+        "BTCUSDT-fundingRate-2024-04.zip",
+        "...",
+        "SOLUSDT-fundingRate-2024-09.zip",
+        "SOLUSDT-fundingRate-2024-10.zip",
+        "SOLUSDT-fundingRate-2024-11.zip",
+        "SOLUSDT-fundingRate-2024-12.zip"
+      ]
+    },
+    "binance_stress_20240805": {
+      "file_count": 16,
+      "total_bytes": 249808749,
+      "sample_files": [
+        "BTCUSDT-15m-2024-08-05.zip",
+        "BTCUSDT-1m-2024-08-05.zip",
+        "BTCUSDT-aggTrades-2024-08-05.zip",
+        "BTCUSDT-bookDepth-2024-08-05.zip",
+        "...",
+        "SOLUSDT-15m-2024-08-05.zip",
+        "SOLUSDT-1m-2024-08-05.zip",
+        "SOLUSDT-aggTrades-2024-08-05.zip",
+        "SOLUSDT-bookDepth-2024-08-05.zip"
+      ]
+    }
+  },
+  "bybit_status": "未实跑 (HTTP 403 SCIENCE_SKILLS_ALLOWED)"
+}
