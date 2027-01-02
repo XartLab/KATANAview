@@ -113,6 +113,12 @@ export function valueTicks(low: number, high: number): number[] {
   return ticks
 }
 
+/** 判断对照曲线 id 是否直接放在读数行（支持单个或多个 id）。 */
+export function isPrimaryReference(primary: string | readonly string[] | undefined, id: string): boolean {
+  if (!primary) return false
+  return typeof primary === 'string' ? primary === id : primary.includes(id)
+}
+
 export function EquityCurve({
   points,
   title,
@@ -131,6 +137,8 @@ export function EquityCurve({
   baseline,
   drawdownNote,
   defaultHidden = [],
+  hidden: controlledHidden,
+  onHiddenChange,
 }: {
   /** 起始资金这类参考值：在纵轴范围里才画一条虚线，不撑大范围。 */
   baseline?: { value: number; label: string }
@@ -138,6 +146,9 @@ export function EquityCurve({
   drawdownNote?: string
   /** 一开始就关掉的对照线 id。 */
   defaultHidden?: readonly string[]
+  /** 受控的隐藏对照线 id；不传时由组件自己记。 */
+  hidden?: readonly string[]
+  onHiddenChange?: (next: readonly string[]) => void
   select?: EquityCurveSelect
   points: readonly EquityCurvePoint[]
   /** 标题：一行只写名字，后面跟图例（组件卡 EquityCurve）。 */
@@ -154,7 +165,7 @@ export function EquityCurve({
   /** 对照曲线（买入持有、沪深 300）。 */
   references?: readonly EquityReference[]
   /** 提供设置时，仅指定的对照开关留在读数行。 */
-  settings?: { label: string; primary: string; controls: ReactNode }
+  settings?: { label: string; primary: string | readonly string[]; controls: ReactNode }
   /** 传选区内样本的原始时刻，离开图或卸载时收起来源图的定位。 */
   onInspectTime?: (time: number | null) => void
   readout?: (point: EquityCurvePoint, index: number) => ReactNode
@@ -169,7 +180,9 @@ export function EquityCurve({
   const [height, setHeight] = useState(HEIGHT)
   const [hover, setHover] = useState<number | null>(null)
   const [drag, setDrag] = useState<{ from: number; to: number } | null>(null)
-  const [hidden, setHidden] = useState<readonly string[]>(defaultHidden)
+  const [localHidden, setLocalHidden] = useState<readonly string[]>(defaultHidden)
+  const hidden = controlledHidden ?? localHidden
+  const setHidden = onHiddenChange ?? setLocalHidden
 
   const count = points.length
   const empty = count === 0
@@ -337,7 +350,7 @@ export function EquityCurve({
             {readout && (
               <div className="kc-eq-readout">{!shown && summary ? summary : readout(points[index], index)}</div>
             )}
-            {references.map((ref, i) => ref.id === settings.primary && toggle(ref, i))}
+            {references.map((ref, i) => isPrimaryReference(settings.primary, ref.id) && toggle(ref, i))}
             <Popover>
               <PopoverTrigger className={iconButtonClass()} aria-label={settings.label} title={settings.label}>
                 <Settings size={14} />
@@ -349,7 +362,7 @@ export function EquityCurve({
                 aria-label={settings.label}
               >
                 {settings.controls}
-                {references.map((ref, i) => ref.id !== settings.primary && toggle(ref, i))}
+                {references.map((ref, i) => !isPrimaryReference(settings.primary, ref.id) && toggle(ref, i))}
               </PopoverContent>
             </Popover>
           </>
