@@ -591,7 +591,7 @@ export function WorkspaceCanvas({
           tree={layout.tree}
           hiddenPanes={visiblePaneId ? [] : emptied}
           paneMinimum={paneMinimum}
-          onResize={(ratio, path) => controller.resizeWorkspace(workspace.id, ratio, path)}
+          onResize={(ratio, path, segment) => controller.resizeWorkspace(workspace.id, ratio, path, segment)}
           renderPane={renderPane}
         />
       </div>

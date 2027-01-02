@@ -26,6 +26,7 @@ import {
   type LayoutPresetId,
   type PaneDirection,
   type SplitNode,
+  type SplitSegment,
 } from './pane/split-tree'
 import { DROP_ZONES, zoneFits, type DropZone } from './pane/pane-drop'
 import { accountPane, restoreAccountPanes } from './account-pane'
@@ -1113,11 +1114,12 @@ export function setSplitRatio(
   workspaceId: string,
   ratio: number,
   path: number[] = [],
+  segment?: SplitSegment,
 ): WorkspaceState {
   if (!Number.isFinite(ratio)) return state
   return updateLayout(state, workspaceId, (layout) => {
     if (layout.panes.length < 2) return layout
-    const tree = replaceSplitRatio(layout.tree, path, Math.max(0.1, Math.min(0.9, Math.round(ratio * 1000) / 1000)))
+    const tree = replaceSplitRatio(layout.tree, path, Math.max(0.1, Math.min(0.9, ratio)), segment)
     return tree === layout.tree ? layout : { ...layout, tree }
   })
 }

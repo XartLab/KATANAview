@@ -448,15 +448,38 @@ export function mergeSplitLeaf(
 // 夹取的实现在组件库的 Splitter（#1901）；工作区的代码与测试仍从这里取。
 export { clampSplitRatio }
 
-export function replaceSplitRatio(node: SplitNode, path: number[], ratio: number): SplitNode {
+type Branch = Extract<SplitNode, { kind: 'split' }>
+
+export type SplitSegment = { index: 0 | 1; start: number; joint: number }
+
+export function crossingBranches(node: Branch): [Branch, Branch] | undefined {
+  const [a, b] = node.children
+  if (a.kind === 'split' && b.kind === 'split' && a.axis === b.axis && a.axis !== node.axis) return [a, b]
+}
+
+export function replaceSplitRatio(node: SplitNode, path: number[], ratio: number, segment?: SplitSegment): SplitNode {
   if (node.kind !== 'split') return node
   if (path.length === 0) {
-    if (!Number.isFinite(ratio) || ratio <= 0 || ratio >= 1 || ratio === node.ratio) return node
-    return { ...node, ratio }
+    if (!Number.isFinite(ratio) || ratio <= 0 || ratio >= 1) return node
+    if (ratio === (segment?.start ?? node.ratio)) return node
+    if (segment === undefined) return { ...node, ratio }
+    // 十字交点处换切分顺序。两列变两行（反向同理），只改拖动段，四个子树原样保留。
+    const crossing = crossingBranches(node)
+    if (!crossing || ![segment.start, segment.joint].every((value) => value > 0 && value < 1)) return node
+    const [a, b] = crossing
+    const part = (index: 0 | 1) =>
+      split(
+        node.axis,
+        a.children[index],
+        b.children[index],
+        index === segment.index ? ratio : segment.start,
+        node.defaultRatio,
+      )
+    return split(a.axis, part(0), part(1), segment.joint, a.defaultRatio)
   }
   const branch = path[0]
   if (branch !== 0 && branch !== 1) return node
-  const child = replaceSplitRatio(node.children[branch], path.slice(1), ratio)
+  const child = replaceSplitRatio(node.children[branch], path.slice(1), ratio, segment)
   if (child === node.children[branch]) return node
   const children: [SplitNode, SplitNode] = [...node.children]
   children[branch] = child

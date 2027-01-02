@@ -20,6 +20,36 @@ import {
 // 默认版面：row(chart, column(watch, column(details, tabs)))。
 const tree = createMarketHomeTree(['chart', 'watch', 'details', 'tabs'])
 
+describe('十字交点分段调整', () => {
+  it('未动的半段保留按面板最小尺寸夹取后的实际位置，子树和默认值不丢', () => {
+    const grid = createPresetTree('4-grid', ['ticket', 'watch', 'chart', 'details'])
+    if (grid?.kind !== 'split') throw new Error('四格布局应可切分')
+    const actual = clampSplitRatio(grid.ratio, 800, ORDER_TICKET_MIN_HEIGHT_PX, 32)
+    const segment = { index: 0 as const, start: actual, joint: 0.5 }
+    expect(replaceSplitRatio(grid, [], actual, segment)).toBe(grid)
+    const changed = replaceSplitRatio(grid, [], 0.75, segment)
+    if (changed.kind !== 'split') throw new Error('调整后应保留四格')
+    expect(changed.axis).toBe('row')
+    expect(changed.children.map((child) => child.kind === 'split' && child.ratio * 800)).toEqual([600, 520])
+    expect(changed.children.map((child) => child.kind === 'split' && child.defaultRatio)).toEqual([0.5, 0.5])
+    expect(splitLeaves(changed)).toEqual(['ticket', 'chart', 'watch', 'details'])
+  })
+
+  it('只转置命中的嵌套分支，保留交点与吸附的精确比例', () => {
+    const grid = createPresetTree('4-grid', ['a', 'b', 'c', 'd'])
+    if (!grid) throw new Error('四格布局应可切分')
+    const nested: SplitNode = { kind: 'split', axis: 'row', ratio: 0.6, defaultRatio: 0.6, children: [grid, tree] }
+    const changed = replaceSplitRatio(nested, [0], 0.475218, { index: 1, start: 0.5, joint: 0.677 })
+    if (changed.kind !== 'split') throw new Error('调整后应保留分支')
+    expect(changed.children[1]).toBe(tree)
+    expect(changed.children[0]).toMatchObject({
+      axis: 'row',
+      ratio: 0.677,
+      children: [{ ratio: 0.5 }, { ratio: 0.475218 }],
+    })
+  })
+})
+
 describe('水平邻居（窗格「移到左 / 右」）', () => {
   it('图表的右邻居是右列最上面的自选，右列三格的左邻居都是图表', () => {
     expect(paneNeighbour(tree, 'chart', 'right')).toBe('watch')
