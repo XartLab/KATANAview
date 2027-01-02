@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { MiniKline } from '@katana-ui/react/cn'
 import { useLingui } from '@lingui/react/macro'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useInView } from 'motion/react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { FocusStock, FocusTheme } from '../desk-model'
 import { cnAmountText } from '../format'
 import type { AnalysisEnv } from '../functions'
@@ -12,7 +13,7 @@ import { cnLabelsFor } from './cn-labels'
 import { ThemeIcon } from './ThemeIcon'
 import '../../styles/desk.css'
 
-// 「今天看什么」（#3124）：一个题材一块，写涨停几只、为什么、成交多少，下面是它领头的两只票的日 K。样子照用户认可的样例。
+// 「今天看什么」（#3124）：一个题材一块，写涨停几只、为什么、成交多少，下面列出涨停股的日 K。
 // 日 K 从供这只票的数据源取，跟悬停小卡是同一份缓存；没有连接提供、没取到就写出来。
 
 type Source = ReturnType<AnalysisEnv['source']>
@@ -126,10 +127,13 @@ function Stock({
   const { t, i18n } = useLingui()
   const selected = useBoardStock()
   const related = useRelated()
-  const candles = useCandles(source, stock.code, day)
+  const button = useRef<HTMLButtonElement>(null)
+  const seen = useInView(button, { once: true })
+  const candles = useCandles(seen ? source : null, stock.code, day)
   return (
     <button
       type="button"
+      ref={button}
       className="kc-df-stock"
       aria-pressed={selected === null ? undefined : selected === stock.code}
       {...related.mark(stock.code)}
@@ -139,7 +143,7 @@ function Stock({
         <b>{stock.name}</b>
         <small>{stock.streak}</small>
       </span>
-      {candles && candles.length > 0 ? (
+      {!seen ? null : candles && candles.length > 0 ? (
         <MiniKline candles={candles} volume inline labels={cnLabelsFor(i18n.locale).miniK} />
       ) : (
         <span className="kc-df-none">

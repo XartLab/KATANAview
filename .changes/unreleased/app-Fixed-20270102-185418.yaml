@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: Show all limit-up stocks in each premarket theme and distinguish the selected theme and stock by brightness.
+time: 2027-01-02T18:54:18.2475598+08:00
