@@ -6,7 +6,7 @@ import type { FocusStock, FocusTheme } from '../desk-model'
 import { cnAmountText } from '../format'
 import type { AnalysisEnv } from '../functions'
 import { barsUpTo, cardCandles } from '../rps-card'
-import { useRelated } from './board-focus'
+import { useBoardStock, useRelated } from './board-focus'
 import { loadDailyBars } from './RpsHoverCard'
 import { cnLabelsFor } from './cn-labels'
 import { ThemeIcon } from './ThemeIcon'
@@ -72,15 +72,17 @@ export function DeskFocusView({
         >
           <button
             type="button"
-            className="kc-df-head"
+            className="kc-df-pick"
+            aria-label={`${theme.name} ${t`涨停 ${theme.count} 只`}`}
             aria-pressed={picked === theme.name}
             disabled={!onTheme}
             onClick={() => onTheme?.(theme.name)}
-          >
+          />
+          <div className="kc-df-head" aria-hidden="true">
             <ThemeIcon name={theme.name} size={22} />
             <b>{theme.name}</b>
             <em>{t`涨停 ${theme.count} 只`}</em>
-          </button>
+          </div>
           <p className="kc-df-why" title={theme.why}>
             {theme.why || t`没有涨停原因`}
           </p>
@@ -92,7 +94,16 @@ export function DeskFocusView({
           </div>
           <div className="kc-df-stocks">
             {theme.stocks.map((stock) => (
-              <Stock key={stock.code} stock={stock} source={source(stock.code)} day={day} onStock={onStock} />
+              <Stock
+                key={stock.code}
+                stock={stock}
+                source={source(stock.code)}
+                day={day}
+                onStock={(code) => {
+                  if (picked !== theme.name) onTheme?.(theme.name)
+                  onStock?.(code)
+                }}
+              />
             ))}
           </div>
         </article>
@@ -113,10 +124,17 @@ function Stock({
   onStock?: (symbol: string) => void
 }) {
   const { t, i18n } = useLingui()
+  const selected = useBoardStock()
   const related = useRelated()
   const candles = useCandles(source, stock.code, day)
   return (
-    <button type="button" className="kc-df-stock" {...related.mark(stock.code)} onClick={() => onStock?.(stock.code)}>
+    <button
+      type="button"
+      className="kc-df-stock"
+      aria-pressed={selected === null ? undefined : selected === stock.code}
+      {...related.mark(stock.code)}
+      onClick={() => onStock?.(stock.code)}
+    >
       <span className="kc-df-name">
         <b>{stock.name}</b>
         <small>{stock.streak}</small>
