@@ -187,6 +187,9 @@ pub struct Broker {
     pub close_intents: Vec<Order>,
     equity_curve: Vec<f64>,
     extremes: super::EquityExtremes,
+    max_contracts_held_all: f64,
+    max_contracts_held_long: f64,
+    max_contracts_held_short: f64,
     last_close: Option<f64>,
     tick: PriceTick,
     pub(crate) next_sequence: usize,
@@ -220,6 +223,9 @@ impl Broker {
             close_intents: Vec::new(),
             equity_curve: Vec::new(),
             extremes,
+            max_contracts_held_all: 0.0,
+            max_contracts_held_long: 0.0,
+            max_contracts_held_short: 0.0,
             last_close: None,
             tick: PriceTick::default(),
             next_sequence: 0,
@@ -240,6 +246,29 @@ impl Broker {
     // MARK: Position and equity
 
     /// Signed contracts: positive long, negative short.
+    pub fn max_contracts_held_all(&self) -> f64 {
+        self.max_contracts_held_all
+    }
+
+    pub fn max_contracts_held_long(&self) -> f64 {
+        self.max_contracts_held_long
+    }
+
+    pub fn max_contracts_held_short(&self) -> f64 {
+        self.max_contracts_held_short
+    }
+
+    fn record_contracts_held(&mut self) {
+        let size = self.position_size();
+        let abs_size = size.abs();
+        self.max_contracts_held_all = self.max_contracts_held_all.max(abs_size);
+        if size > 0.0 {
+            self.max_contracts_held_long = self.max_contracts_held_long.max(size);
+        } else if size < 0.0 {
+            self.max_contracts_held_short = self.max_contracts_held_short.max(abs_size);
+        }
+    }
+
     pub fn position_size(&self) -> f64 {
         self.open_trades
             .iter()
@@ -1007,6 +1036,7 @@ impl Broker {
             entry_price: price,
             entry_commission: self.commission(quantity, price, charges_order),
         });
+        self.record_contracts_held();
         true
     }
 

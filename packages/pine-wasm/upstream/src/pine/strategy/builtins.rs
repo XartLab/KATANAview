@@ -340,28 +340,11 @@ fn statistic(name: &str, broker: &Broker, close: f64) -> Option<RuntimeValue> {
         "strategy.max_runup_percent" => {
             RuntimeValue::Float(broker.equity_extremes(close).max_runup_percent)
         }
-        // The largest single trade, closed or still open.
-        "strategy.max_contracts_held_all"
-        | "strategy.max_contracts_held_long"
-        | "strategy.max_contracts_held_short" => {
-            let wanted = |is_long: bool| match name {
-                "strategy.max_contracts_held_long" => is_long,
-                "strategy.max_contracts_held_short" => !is_long,
-                _ => true,
-            };
-            RuntimeValue::Float(
-                trades
-                    .iter()
-                    .map(|trade| (trade.is_long, trade.quantity))
-                    .chain(
-                        broker
-                            .open_trades
-                            .iter()
-                            .map(|trade| (trade.is_long, trade.quantity)),
-                    )
-                    .filter(|(is_long, _)| wanted(*is_long))
-                    .fold(0.0, |most, (_, quantity)| f64::max(most, quantity)),
-            )
+        // The largest simultaneous open position size ever held, overall or on one side.
+        "strategy.max_contracts_held_all" => RuntimeValue::Float(broker.max_contracts_held_all()),
+        "strategy.max_contracts_held_long" => RuntimeValue::Float(broker.max_contracts_held_long()),
+        "strategy.max_contracts_held_short" => {
+            RuntimeValue::Float(broker.max_contracts_held_short())
         }
         // The order that opened the position is the oldest of its open trades; "" when flat.
         "strategy.position_entry_name" => RuntimeValue::String(
