@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { groundOf, landOf, pickOf, projectOf, RISE, sampleOf, viewOf } from './map-view'
+import { groundOf, landOf, pickOf, projectOf, REST_CAMERA, RISE, sampleOf, TOP_CAMERA, viewOf } from './map-view'
 
 const land = landOf(9, 7)
 const flat = new Float32Array(63).fill(0.4)
@@ -47,5 +47,25 @@ describe('参数地图的镜头', () => {
 
   it('格子之间按直线插', () => {
     expect(sampleOf([0, 2, 4, 6], landOf(2, 2), 0.5, 0.5)).toBe(3)
+  })
+
+  it('俯视镜头下整片地都在画面里，且每个角落都点得中', () => {
+    const top = viewOf(TOP_CAMERA, 900, 600)
+    expect(REST_CAMERA.pitch).toBeLessThan(1)
+    expect(TOP_CAMERA.pitch).toBeGreaterThan(1.5)
+    for (const [col, row] of [
+      [0, 0],
+      [8, 0],
+      [0, 6],
+      [8, 6],
+    ] as const) {
+      const { x, z } = groundOf(land, col, row)
+      const at = projectOf(top, x, 0.4 * RISE, z)
+      expect(at.x).toBeGreaterThan(0)
+      expect(at.x).toBeLessThan(900)
+      expect(at.y).toBeGreaterThan(0)
+      expect(at.y).toBeLessThan(600)
+      expect(pickOf(top, land, flat, at, false)).toEqual([col, row])
+    }
   })
 })

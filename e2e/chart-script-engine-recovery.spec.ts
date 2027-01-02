@@ -24,9 +24,13 @@ async function addExampleScripts(page: Page, names: readonly string[]) {
     .first()
     .click()
   const dialog = page.getByRole('dialog', { name: '指标' })
-  await dialog.getByRole('button', { name: '示例', exact: true }).click()
   for (const name of names) {
-    await dialog.getByRole('option', { name, exact: true }).click()
+    await dialog.getByRole('textbox', { name: '搜索指标' }).fill(name)
+    // 「十字星」内置指标里也有一个，要的是示例那一栏的脚本。
+    await dialog
+      .getByRole('listbox', { name: /^(示例|策略)$/ })
+      .getByRole('option', { name, exact: true })
+      .click()
   }
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()

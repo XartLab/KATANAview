@@ -655,6 +655,10 @@ msgctxt "exit reason"
 msgid "信号"
 msgstr "Signal"
 
+#: src/panels/backtest/map/ParamMap.tsx
+msgid "俯视"
+msgstr "Top"
+
 #: src/panels/backtest/StartPaperStrategy.tsx
 msgid "停机不平仓，手上的仓位还会继续盈亏"
 msgstr ""
@@ -2088,6 +2092,10 @@ msgstr "Variance"
 msgid "无交易"
 msgstr "No trades"
 
+#: src/panels/backtest/map/ParamMap.tsx
+msgid "无成交"
+msgstr "No trades"
+
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/spec.tsx
 msgid "无风险利率"
@@ -3022,6 +3030,10 @@ msgstr "Show changed lines"
 msgid "确认启动"
 msgstr ""
 
+#: src/panels/backtest/map/ParamMap.tsx
+msgid "视角"
+msgstr "View"
+
 #: src/panels/backtest/BacktestRules.tsx
 #: src/panels/backtest/KeptCompare.tsx
 msgid "离场规则"
@@ -3061,6 +3073,10 @@ msgstr "Window end"
 #: src/panels/backtest/use-report-labels.ts
 msgid "窗口起点"
 msgstr "Window start"
+
+#: src/panels/backtest/map/ParamMap.tsx
+msgid "立体"
+msgstr "3D"
 
 #: src/panels/backtest/map/ParamMap.tsx
 msgid "竖着铺哪个数"
@@ -3747,6 +3763,10 @@ msgstr "Choose a strategy to backtest"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "选择策略"
 msgstr "Select strategy"
+
+#: src/panels/backtest/map/ParamMap.tsx
+msgid "透视"
+msgstr "X-ray"
 
 #: src/panels/backtest/BacktestSpanBar.tsx
 msgid "逐笔成交建的柱只有图上 {count} 根，要可比请换时间周期。"

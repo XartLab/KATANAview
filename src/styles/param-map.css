@@ -393,6 +393,18 @@
 .kc-map-aim [data-pnl='down'] {
   color: var(--pnl-down);
 }
+.kc-map-read > strong[data-empty],
+.kc-map-aim strong[data-empty] {
+  color: var(--map-stone);
+}
 .kc-map-apply {
   pointer-events: auto;
+}
+.kc-map-tools {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
