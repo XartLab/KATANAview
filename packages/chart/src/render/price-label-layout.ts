@@ -24,7 +24,13 @@ export function placeLabels(
     })
     .sort((a, b) => a.y - b.y || a.index - b.index)
 
-  const anchor = order.findLastIndex((item) => item.priority)
+  let anchor = -1
+  for (let i = order.length - 1; i >= 0; i--) {
+    if (order[i].priority) {
+      anchor = i
+      break
+    }
+  }
   if (anchor >= 0) {
     const pinned = order[anchor]
     const anchorTop = Math.max(0, Math.min(height - pinned.height, pinned.top))
