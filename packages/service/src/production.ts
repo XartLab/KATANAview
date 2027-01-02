@@ -17,6 +17,7 @@ import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
 import { createAshareProbeAdmin } from './exchanges/ashare/probe-admin.ts'
 import { customFinancialProviders } from './exchanges/custom/ashare-financials.ts'
 import { createAshareHistoryAdmin } from './exchanges/ashare/history-admin.ts'
+import { katanaQmtProviders } from './exchanges/ashare/katana-qmt.ts'
 import { createAshareRoutingAdmin, type AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet } from './exchanges/ashare/routing.ts'
 import { createTdxLocalAdmin } from './exchanges/tdx-local/admin.ts'
@@ -243,7 +244,10 @@ export function createProductionSources({
     log,
     schedule: dataDir ? systemClock : undefined,
     // 按配置接的数据源里接了 cn.financials 的，进「财务报表」的候选（#3021）。
-    providers: ashareProviderSet([tdxLocal.provider], customFinancialProviders(custom)),
+    providers: ashareProviderSet(
+      [tdxLocal.provider, ...katanaQmtProviders(process.env.KATANA_PEER_ROOT, pollingOf(refresh))],
+      customFinancialProviders(custom),
+    ),
     tdxcliUrl: process.env.KATANA_TDXCLI_URL,
     polling: pollingOf(refresh),
   })

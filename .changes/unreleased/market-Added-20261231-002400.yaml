@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "A-share quotes and five-level depth can use Katana QMT when KATANA_PEER_ROOT points to a configured local Katana checkout."
+time: 2026-12-31T00:24:00Z

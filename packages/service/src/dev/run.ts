@@ -24,6 +24,7 @@ import { ASHARE_SOURCE_ID, ashareAdapter, type AshareEndpoints } from '../exchan
 import { createAshareProbeAdmin } from '../exchanges/ashare/probe-admin.ts'
 import { customFinancialProviders } from '../exchanges/custom/ashare-financials.ts'
 import { createAshareHistoryAdmin } from '../exchanges/ashare/history-admin.ts'
+import { katanaQmtProviders } from '../exchanges/ashare/katana-qmt.ts'
 import { createAshareRoutingAdmin } from '../exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
 import { createTdxLocalAdmin } from '../exchanges/tdx-local/admin.ts'
@@ -463,7 +464,7 @@ async function main() {
     process.env,
     dataDir,
     history,
-    [tdxLocal.provider],
+    [tdxLocal.provider, ...katanaQmtProviders(process.env.KATANA_PEER_ROOT, pollingOf(refresh))],
     customFinancialProviders(custom),
     daySeries,
     boardIntraday,
