@@ -1,0 +1,123 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- P8: Trailing stop state machine (TradingView Pine v6 semantics).
+-- Target Rust functions once implemented: strategy.exit(trail_price / trail_points / trail_offset).
+-- Currently unimplemented in broker.rs (scoreboard PINE9005 / tv-fn-exit-trailing-stop).
+
+from native.Int use leb as leb_z, linear, ℤ, ◌+◌, ◌-◌, ◌*◌, ◌≤◌
+from pine_cuda_proofs.Broker use dir_sign
+from std.Bool use Bool, cond, false, true
+from std.Option use Option, none, some
+from std.Path use refl, ◌≡◌
+
+unfoldable pub max_z : ℤ → ℤ → ℤ
+max_z a b = cond (leb_z a b) b a
+
+unfoldable pub min_z : ℤ → ℤ → ℤ
+min_z a b = cond (leb_z a b) a b
+
+pub record TrailState : Type 0 where
+  pub is_long : Bool
+  pub active : Bool
+  pub activation : ℤ
+  pub extreme : ℤ
+  pub offset : ℤ
+
+-- Activation level from trail_points: entry_price + dir * trail_points * tick_size.
+unfoldable pub trail_activation_from_points : Bool → ℤ → ℤ → ℤ → ℤ
+trail_activation_from_points is_long entry_p points tick_size =
+    entry_p + dir_sign is_long * points * tick_size
+
+-- Advance trailing state at an observed intrabar price point `p`.
+unfoldable pub trail_observe : TrailState → ℤ → TrailState
+trail_observe ts p = elim ts.is_long [
+  | true ↦
+      elim ts.active [
+        | true ↦ record ts { extreme = max_z ts.extreme p }
+        | false ↦
+            cond (leb_z ts.activation p)
+              (record ts { active = true; extreme = p })
+              ts
+      ]
+  | false ↦
+      elim ts.active [
+        | true ↦ record ts { extreme = min_z ts.extreme p }
+        | false ↦
+            cond (leb_z p ts.activation)
+              (record ts { active = true; extreme = p })
+              ts
+      ]
+]
+
+-- Active stop price: long = extreme - offset, short = extreme + offset.
+unfoldable pub trail_stop_level : TrailState → Option ℤ
+trail_stop_level ts = elim ts.active [
+  | false ↦ none
+  | true ↦
+      elim ts.is_long [
+        | true ↦ some (ts.extreme - ts.offset)
+        | false ↦ some (ts.extreme + ts.offset)
+      ]
+]
+
+-- Whether trailing stop triggers at price `p`.
+unfoldable pub trail_triggered : TrailState → ℤ → Bool
+trail_triggered ts p = elim (trail_stop_level ts) [
+  | none ↦ false
+  | some stop_p ↦
+      elim ts.is_long [
+        | true ↦ leb_z p stop_p
+        | false ↦ leb_z stop_p p
+      ]
+]
+
+-- ── P8 Theorems ──
+
+-- P8.1: Inactive trailing stop never triggers at any price.
+pub trail_inactive_never_triggers : (ts : TrailState) (p : ℤ)
+    → ts.active ≡ false
+    → trail_triggered ts p ≡ false
+unfolding trail_triggered trail_stop_level
+trail_inactive_never_triggers ts p h = rw h refl
+
+-- P8.2: Long trailing stop ratchet is monotonically non-decreasing once active.
+pub trail_long_ratchet_monotone : (ts : TrailState) (p : ℤ)
+    → ts.is_long ≡ true
+    → ts.active ≡ true
+    → (ts.extreme - ts.offset) ≤ ((trail_observe ts p).extreme - ts.offset)
+unfolding trail_observe max_z
+trail_long_ratchet_monotone ts p hl ha =
+    rw (hl, ha)
+      (elim (leb_z ts.extreme p)
+        as (λ b.
+          leb_z ts.extreme p ≡ b
+          → (ts.extreme - ts.offset) ≤ (cond b p ts.extreme - ts.offset)) [
+            | true ↦ λ h. omega linear
+            | false ↦ λ h. omega linear
+          ]
+        refl)
+
+-- P8.3: Short trailing stop ratchet is monotonically non-increasing once active.
+pub trail_short_ratchet_monotone : (ts : TrailState) (p : ℤ)
+    → ts.is_long ≡ false
+    → ts.active ≡ true
+    → ((trail_observe ts p).extreme + ts.offset) ≤ (ts.extreme + ts.offset)
+unfolding trail_observe min_z
+trail_short_ratchet_monotone ts p hl ha =
+    rw (hl, ha)
+      (elim (leb_z ts.extreme p)
+        as (λ b.
+          leb_z ts.extreme p ≡ b
+          → (cond b ts.extreme p + ts.offset) ≤ (ts.extreme + ts.offset)) [
+            | true ↦ λ h. omega linear
+            | false ↦ λ h. omega linear
+          ]
+        refl)
+
+-- P8.4: Long trailing stop stays active once activated and triggers when price retraces by offset.
+pub trail_long_retrace_triggers : (ts : TrailState) (p : ℤ)
+    → ts.is_long ≡ true
+    → ts.active ≡ true
+    → leb_z p (ts.extreme - ts.offset) ≡ true
+    → trail_triggered ts p ≡ true
+unfolding trail_triggered trail_stop_level
+trail_long_retrace_triggers ts p hl ha h = rw (ha, hl, h) refl

@@ -1,0 +1,104 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- P9: One-Cancels-All (OCA) group semantics (`OcaKind::Cancel` and `OcaKind::Reduce`).
+-- Maps to broker.rs::apply_oca (L1300-1364).
+
+from Prim.Native.Nat use ℕ, ◌+◌ as ◌+ₙ◌
+from native.Bool use eqb as eqb_nat
+from native.Int use leb as leb_z, ℤ, 𝟘, ◌-◌
+from std.Bool use Bool, cond, false, true
+from std.List use List, [], ◌∷◌
+from std.Path use refl, ◌≡◌
+
+pub data OcaKind : Type 0 where
+  oca_none : OcaKind
+  oca_cancel : OcaKind
+  oca_reduce : OcaKind
+
+pub record OcaOrder : Type 0 where
+  pub id : ℕ
+  pub is_entry_like : Bool
+  pub oca_name : ℕ
+  pub oca_kind : OcaKind
+  pub qty : ℤ
+
+unfoldable pub has_oca : OcaKind → Bool
+has_oca oca_none = false
+has_oca oca_cancel = true
+has_oca oca_reduce = true
+
+unfoldable pub in_oca_group : ℕ → OcaOrder → Bool
+in_oca_group group o =
+    cond o.is_entry_like (cond (has_oca o.oca_kind) (eqb_nat o.oca_name group) false) false
+
+-- Matches broker.rs::apply_oca OcaKind::Cancel (L1309-1323): removes ALL orders in `group`.
+unfoldable pub apply_oca_cancel : ℕ → List OcaOrder → List OcaOrder
+apply_oca_cancel _ [] = []
+apply_oca_cancel group (o ∷ os) =
+    cond (in_oca_group group o) (apply_oca_cancel group os) (o ∷ apply_oca_cancel group os)
+
+-- Matches broker.rs::apply_oca OcaKind::Reduce (L1324-1362): subtracts `filled` from each order in `group`,
+-- removing those whose remaining qty <= 0.
+unfoldable pub apply_oca_reduce : ℕ → ℤ → List OcaOrder → List OcaOrder
+apply_oca_reduce _ _ [] = []
+apply_oca_reduce group filled (o ∷ os) =
+    cond (in_oca_group group o)
+      (let left : ℤ = o.qty - filled in
+        cond (leb_z left 𝟘)
+          (apply_oca_reduce group filled os)
+          (record o { qty = left } ∷ apply_oca_reduce group filled os))
+      (o ∷ apply_oca_reduce group filled os)
+
+-- Count of orders belonging to a specific OCA group.
+unfoldable pub count_in_group : ℕ → List OcaOrder → ℕ
+count_in_group _ [] = 0
+count_in_group group (o ∷ os) =
+    cond (in_oca_group group o) (1 +ₙ count_in_group group os) (count_in_group group os)
+
+-- ── P9 Theorems ──
+
+-- P9.1 (guards broker.rs::apply_oca Cancel, catches M43/M44): zero orders remain in group after Cancel.
+pub oca_cancel_removes_all : (group : ℕ) (os : List OcaOrder)
+    → count_in_group group (apply_oca_cancel group os) ≡ 0
+unfolding apply_oca_cancel count_in_group
+oca_cancel_removes_all group [] = refl
+oca_cancel_removes_all group (o ∷ os) =
+    elim (in_oca_group group o)
+      as (λ b.
+        in_oca_group group o ≡ b
+        → count_in_group group (cond b (apply_oca_cancel group os) (o ∷ apply_oca_cancel group os))
+          ≡ 0) [
+            | true ↦ λ _. oca_cancel_removes_all group os
+            | false ↦ λ h. rw h (oca_cancel_removes_all group os)
+          ]
+      refl
+
+-- P9.2 (guards broker.rs::apply_oca Cancel, catches M45): head order outside group is preserved untouched.
+pub oca_cancel_preserves_other : (group : ℕ) (o : OcaOrder) (os : List OcaOrder)
+    → in_oca_group group o ≡ false
+    → apply_oca_cancel group (o ∷ os) ≡ o ∷ apply_oca_cancel group os
+unfolding apply_oca_cancel
+oca_cancel_preserves_other group o os h = rw h refl
+
+-- P9.3 (guards broker.rs::apply_oca Reduce, catches M46): positive remainder decrements by `filled`.
+pub oca_reduce_decrements_qty : (group : ℕ) (filled : ℤ) (o : OcaOrder) (os : List OcaOrder)
+    → in_oca_group group o ≡ true
+    → leb_z (o.qty - filled) 𝟘 ≡ false
+    → apply_oca_reduce group filled (o ∷ os)
+      ≡ record o { qty = o.qty - filled } ∷ apply_oca_reduce group filled os
+unfolding apply_oca_reduce
+oca_reduce_decrements_qty group filled o os hin hpos = rw (hin, hpos) refl
+
+-- P9.4 (guards broker.rs::apply_oca Reduce, catches M47): non-positive remainder removes the order.
+pub oca_reduce_removes_exhausted : (group : ℕ) (filled : ℤ) (o : OcaOrder) (os : List OcaOrder)
+    → in_oca_group group o ≡ true
+    → leb_z (o.qty - filled) 𝟘 ≡ true
+    → apply_oca_reduce group filled (o ∷ os) ≡ apply_oca_reduce group filled os
+unfolding apply_oca_reduce
+oca_reduce_removes_exhausted group filled o os hin hzero = rw (hin, hzero) refl
+
+-- P9.5 (guards broker.rs::apply_oca Reduce): order outside group is preserved untouched.
+pub oca_reduce_preserves_other : (group : ℕ) (filled : ℤ) (o : OcaOrder) (os : List OcaOrder)
+    → in_oca_group group o ≡ false
+    → apply_oca_reduce group filled (o ∷ os) ≡ o ∷ apply_oca_reduce group filled os
+unfolding apply_oca_reduce
+oca_reduce_preserves_other group filled o os h = rw h refl

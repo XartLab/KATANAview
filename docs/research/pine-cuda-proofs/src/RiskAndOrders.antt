@@ -1,0 +1,163 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- P12: Order cancellation, commission types, pyramiding, directional margin, risk limits, and tick snapping.
+-- Maps to broker.rs:
+--   - cancel (L912-923), cancel_all (L925-927), place Exit slot (L852-856)
+--   - commission (L1134-1146), default_quantity (L1120-1131)
+--   - margin_ratio (L567-574), execute_entry pyramiding & Order reduce (L1194, L1227-1236, L1209)
+--   - risk_limit_reached (L93-100), PriceTick::snap (L44-62)
+
+from Prim.Native.Nat use ℕ, ◌+◌ as ◌+ₙ◌
+from native.Bool use eqb as eqb_nat, ltb as ltb_nat
+from native.Int use
+    leb as leb_z, linear, ltb as ltb_z, of_nat, ℤ, 𝟘, 𝟙, ◌*◌, ◌+◌, ◌-◌, ◌≤◌
+from pine_cuda_proofs.Broker use Order
+from std.Bool use Bool, cond, false, true
+from std.List use List, [], ◌∷◌
+from std.Path use refl, ◌≡◌
+
+-- Matches broker.rs::cancel (L912-923): removes ALL orders matching `id`.
+unfoldable pub cancel_by_id : ℕ → List Order → List Order
+cancel_by_id _ [] = []
+cancel_by_id target_id (o ∷ os) =
+    cond (eqb_nat o.id target_id) (cancel_by_id target_id os) (o ∷ cancel_by_id target_id os)
+
+unfoldable pub count_by_id : ℕ → List Order → ℕ
+count_by_id _ [] = 0
+count_by_id target_id (o ∷ os) =
+    cond (eqb_nat o.id target_id) (1 +ₙ count_by_id target_id os) (count_by_id target_id os)
+
+-- Matches broker.rs::place Exit replacement slot (L852-856): requires BOTH id AND from_entry to match.
+unfoldable pub same_exit_slot : ℕ → ℕ → ℕ → ℕ → Bool
+same_exit_slot id1 from1 id2 from2 = cond (eqb_nat id1 id2) (eqb_nat from1 from2) false
+
+-- Matches broker.rs::commission (L1134-1146) in exact scaled integers (percent_bps = pct * 100 / 100).
+pub data CommKind : Type 0 where
+  ck_percent_x100 : CommKind
+  ck_cash_per_contract : CommKind
+  ck_cash_per_order : CommKind
+
+unfoldable pub commission_x100 : CommKind → ℤ → ℤ → ℤ → Bool → ℤ
+commission_x100 ck_percent_x100 qty price val _ = qty * price * val
+commission_x100 ck_cash_per_contract qty _ val _ = qty * val * of_nat 100
+commission_x100 ck_cash_per_order _ _ val charges_order =
+    cond charges_order (val * of_nat 100) 𝟘
+
+-- Matches broker.rs::margin_ratio (L567-574): selects long vs short margin rate.
+unfoldable pub select_margin_pct : Bool → ℕ → ℕ → ℕ
+select_margin_pct true m_long _ = m_long
+select_margin_pct false _ m_short = m_short
+
+-- Matches broker.rs::execute_entry pyramiding check (L1194): allows iff same_side < max(pyramiding, 1).
+unfoldable pub pyramiding_allows : ℕ → ℕ → Bool
+pyramiding_allows same_side limit =
+    let eff : ℕ = cond (eqb_nat limit 0) 1 limit in ltb_nat same_side eff
+
+-- Matches broker.rs::risk_limit_reached (L93-100) in exact integer cross-multiplied form.
+unfoldable pub risk_cash_reached : ℤ → ℤ → Bool
+risk_cash_reached loss amount = leb_z amount loss
+
+unfoldable pub risk_pct_reached : ℤ → ℤ → ℤ → Bool
+risk_pct_reached loss peak pct =
+    cond (ltb_z 𝟘 peak) (leb_z (pct * peak) (loss * of_nat 100)) false
+
+-- Matches broker.rs::PriceTick::snap half-up rounding in scaled integer units (2 * rem >= denom => whole + 1).
+unfoldable pub snap_half_up : ℤ → ℤ → ℤ → ℤ
+snap_half_up whole rem denom = cond (leb_z denom (of_nat 2 * rem)) (whole + 𝟙) whole
+
+-- Matches broker.rs::execute_entry OrderKind::Order reversal split (L1227-1236).
+unfoldable pub order_remaining_after_close : ℤ → ℤ → ℤ
+order_remaining_after_close req pos_abs =
+    let reduce : ℤ = cond (leb_z req pos_abs) req pos_abs in req - reduce
+
+-- Matches broker.rs::execute_entry max_position_size clamp (L1209).
+unfoldable pub clamp_max_position : ℤ → ℤ → ℤ → ℤ
+clamp_max_position req held max_pos =
+    let room : ℤ = cond (ltb_z held max_pos) (max_pos - held) 𝟘 in
+    cond (leb_z req room) req room
+
+-- ── P12 Theorems ──
+
+-- P12.1 (guards broker.rs::cancel L912-923, catches M37/M38): zero matching orders remain after cancel_by_id.
+pub cancel_removes_all_matching : (tid : ℕ) (os : List Order)
+    → count_by_id tid (cancel_by_id tid os) ≡ 0
+unfolding cancel_by_id count_by_id
+cancel_removes_all_matching tid [] = refl
+cancel_removes_all_matching tid (o ∷ os) =
+    elim (eqb_nat o.id tid)
+      as (λ b.
+        eqb_nat o.id tid ≡ b
+        → count_by_id tid (cond b (cancel_by_id tid os) (o ∷ cancel_by_id tid os)) ≡ 0) [
+          | true ↦ λ _. cancel_removes_all_matching tid os
+          | false ↦ λ h. rw h (cancel_removes_all_matching tid os)
+        ]
+      refl
+
+-- P12.2 (guards broker.rs::place L855, catches M40): exits with different from_entry do NOT collide.
+pub exit_different_from_entry_distinct : (id f1 f2 : ℕ)
+    → eqb_nat f1 f2 ≡ false
+    → same_exit_slot id f1 id f2 ≡ false
+unfolding same_exit_slot
+exit_different_from_entry_distinct id f1 f2 h =
+    elim (eqb_nat id id)
+      as (λ b. cond b (eqb_nat f1 f2) false ≡ false) [ true ↦ h | false ↦ refl ]
+
+-- P12.3 (guards broker.rs::commission L1139, catches M16/M24): CashPerOrder with charges_order=false is 0.
+pub cash_per_order_uncharged_zero : (q p v : ℤ)
+    → commission_x100 ck_cash_per_order q p v false ≡ 𝟘
+unfolding commission_x100
+cash_per_order_uncharged_zero q p v = refl
+
+-- P12.4 (guards broker.rs::execute_entry L1194, catches M69): pyramiding blocks at exact limit.
+pub pyramiding_blocks_at_limit : (n : ℕ) → eqb_nat n 0 ≡ false → pyramiding_allows n n ≡ false
+unfolding pyramiding_allows
+pyramiding_blocks_at_limit n h = rw h grind
+
+-- P12.5 (guards broker.rs::execute_entry L1236, catches M70): Order reversal deducts closed qty.
+pub order_reversal_deducts_pos : (req pos : ℤ)
+    → pos ≤ req
+    → order_remaining_after_close req pos ≡ req - pos
+unfolding order_remaining_after_close
+order_reversal_deducts_pos req pos h =
+    elim (leb_z req pos)
+      as (λ b. leb_z req pos ≡ b → req - cond b req pos ≡ req - pos) [
+        | true ↦ λ hle. omega (linear, h, hle)
+        | false ↦ λ _. refl
+      ]
+      refl
+
+-- P12.6 (guards broker.rs::execute_entry L1209, catches M72): clamped position never exceeds max_pos.
+pub max_pos_clamp_bounded : (req held max_pos : ℤ)
+    → held ≤ max_pos
+    → held + clamp_max_position req held max_pos ≤ max_pos
+unfolding clamp_max_position
+max_pos_clamp_bounded req held max_pos h =
+    elim (ltb_z held max_pos)
+      as (λ b1.
+        ltb_z held max_pos ≡ b1
+        → held + cond (leb_z req (cond b1 (max_pos - held) 𝟘)) req (cond b1 (max_pos - held) 𝟘)
+          ≤ max_pos) [
+            | true ↦ λ h1.
+                elim (leb_z req (max_pos - held))
+                  as (λ b2.
+                    leb_z req (max_pos - held) ≡ b2
+                    → held + cond b2 req (max_pos - held) ≤ max_pos) [
+                      | true ↦ λ h2. omega (linear, h, h1, h2)
+                      | false ↦ λ h2. omega (linear, h, h1, h2)
+                    ]
+                  refl
+            | false ↦ λ h1.
+                elim (leb_z req 𝟘)
+                  as (λ b2. leb_z req 𝟘 ≡ b2 → held + cond b2 req 𝟘 ≤ max_pos) [
+                    | true ↦ λ h2. omega (linear, h, h1, h2)
+                    | false ↦ λ h2. omega (linear, h, h1, h2)
+                  ]
+                  refl
+          ]
+      refl
+
+-- P12.7 (guards broker.rs::PriceTick::snap L56-60, catches M02): exact half-tick rounds up to whole + 1.
+pub snap_exact_half_rounds_up : (whole half : ℤ)
+    → snap_half_up whole half (of_nat 2 * half) ≡ whole + 𝟙
+unfolding snap_half_up
+snap_exact_half_rounds_up whole half =
+    let p : leb_z (of_nat 2 * half) (of_nat 2 * half) ≡ true = omega linear in rw p refl

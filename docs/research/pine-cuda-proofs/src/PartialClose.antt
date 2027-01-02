@@ -1,0 +1,95 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+-- P10: Partial close, proportional entry commission split, and binding reduced guard.
+-- Maps to broker.rs:
+--   - CompactOrder::covers (L195-199)
+--   - CompactOrder::exit_quantity (L202-206)
+--   - execute_close (L1366-1392)
+--   - settle (L1424-1502)
+--   - apply_exit (L1595-1645)
+
+from Prim.Native.Nat use ℕ
+from native.Bool use eqb as eqb_nat
+from native.Int use linear, of_nat, ring_laws, ℤ, ◌*◌, ◌+◌, ◌-◌
+from pine_cuda_proofs.Broker use
+    BrokerState, ClosedTrade, OpenTrade, dir_sign, equity, open_comm_list, open_profit_list,
+    trade_open_profit
+from std.Bool use Bool, cond, false, not, true
+from std.List use List, [], ◌∷◌
+from std.Path use refl, sym, ◌≡◌
+
+-- Partial close step on the head open trade when `closing + rem_qty = t.qty`
+-- and proportional commission split `entry_share + rem_comm = t.entry_comm`.
+-- Parameterized by `(closing, rem_qty, entry_share)` to stay in exact Z without rounding drift.
+unfoldable pub step_partial_close_head :
+    BrokerState → ℕ → ℕ → ℤ → ℤ → ℤ → BrokerState
+step_partial_close_head st closing rem_qty entry_share exit_price exit_comm = elim st.open_trades [
+  | [] ↦ st
+  | t ∷ rest ↦
+      let gross : ℤ = dir_sign t.is_long * (exit_price - t.entry_price) * of_nat closing in
+      let total_comm : ℤ = entry_share + exit_comm in
+      let pnl : ℤ = gross - total_comm in
+      let closed : ClosedTrade = record {
+        is_long = t.is_long;
+        entry_price = t.entry_price;
+        exit_price = exit_price;
+        qty = closing;
+        comm = total_comm;
+        profit = pnl;
+      } in
+      let remaining : OpenTrade = record {
+        is_long = t.is_long;
+        entry_price = t.entry_price;
+        qty = rem_qty;
+        entry_comm = t.entry_comm - entry_share;
+      } in
+      record st {
+        net_profit = st.net_profit + pnl;
+        open_trades = remaining ∷ rest;
+        closed_trades = closed ∷ st.closed_trades;
+      }
+]
+
+-- Binding record matching broker.rs::Binding (L103-106) and CompactOrder::covers (L195-199).
+pub record ExitBinding : Type 0 where
+  pub entry : ℕ
+  pub reduced : Bool
+
+unfoldable pub binding_covers : ExitBinding → ℕ → Bool
+binding_covers b trade_entry = cond (eqb_nat b.entry trade_entry) (not b.reduced) false
+
+unfoldable pub mark_reduced : ExitBinding → ExitBinding
+mark_reduced b = record b { reduced = true }
+
+-- ── P10 Theorems ──
+
+-- P10.1 (guards broker.rs::settle L1445, L1496-1497, catches M59/M60):
+-- Partial close conserves exact equity: equity changes by `-exit_comm` alone regardless of `entry_share` split!
+pub partial_close_equity_conservation :
+    (t : OpenTrade) (rest : List OpenTrade) (st : BrokerState)
+    (closing rem_qty : ℕ) (entry_share exit_price exit_comm : ℤ)
+    → st.open_trades ≡ t ∷ rest
+    → of_nat closing + of_nat rem_qty ≡ of_nat t.qty
+    → equity (step_partial_close_head st closing rem_qty entry_share exit_price exit_comm) exit_price
+      ≡ equity st exit_price - exit_comm
+unfolding step_partial_close_head equity open_profit_list open_comm_list trade_open_profit
+partial_close_equity_conservation t rest st closing rem_qty entry_share exit_price exit_comm hts hqty =
+    let split_pnl :
+        dir_sign t.is_long * (exit_price - t.entry_price) * of_nat closing
+        + dir_sign t.is_long * (exit_price - t.entry_price) * of_nat rem_qty
+        ≡ dir_sign t.is_long * (exit_price - t.entry_price) * of_nat t.qty =
+      rw (sym hqty) (simp ring_laws (omega linear)) in
+    rw hts (omega (linear, split_pnl))
+
+-- P10.2 (guards broker.rs::settle L1445, L1497): closed entry_share + remaining entry_comm == original entry_comm.
+pub partial_close_comm_conservation : (orig_comm entry_share : ℤ)
+    → entry_share + (orig_comm - entry_share) ≡ orig_comm
+partial_close_comm_conservation orig_comm entry_share = omega linear
+
+-- P10.3 (guards broker.rs::apply_exit L1638 & CompactOrder::covers L195-199, catches M63):
+-- Once marked reduced, an exit binding never covers that entry again.
+pub reduced_binding_blocks_refire : (b : ExitBinding) (ek : ℕ)
+    → binding_covers (mark_reduced b) ek ≡ false
+unfolding binding_covers mark_reduced
+reduced_binding_blocks_refire b ek =
+    elim (eqb_nat b.entry ek)
+      as (λ x. cond x (not true) false ≡ false) [ true ↦ refl | false ↦ refl ]
