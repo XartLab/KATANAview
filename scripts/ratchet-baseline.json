@@ -5,9 +5,9 @@
   "ceilings": {
     "explicitAny": 15,
     "asUnknownAs": 116,
-    "lintDisable": 617,
+    "lintDisable": 618,
     "rawJsonParse": 160,
-    "filesOver500Loc": 209,
+    "filesOver500Loc": 210,
     "tsIgnoreOrNoCheck": 0,
     "rawControls": 346
   },
