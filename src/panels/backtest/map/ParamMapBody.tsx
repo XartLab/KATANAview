@@ -20,15 +20,23 @@ const chosen = new Map<string, readonly string[]>()
 /** 参数地图：图上那份策略换着参数跑几百遍，铺成一片能拖的地形。 */
 export function ParamMapBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
-  const runs = useReviewedRuns(ctx.workspaceId).filter((entry) => entry.pineScript && entry.pineMarket)
+  const runs = useReviewedRuns(ctx.workspaceId)
   const shown = useReportShown(ctx.workspaceId)
+  // 报告翻到哪份就是哪份：它铺不出来也不换成别的，不然「用这组」会写到别的脚本里。
   const run = runs.find((entry) => entry.key === shown) ?? runs.at(-1)
+  const ready = run?.pineScript && run.pineMarket ? run : null
+  const [held, setHeld] = useState(ready)
+  if (ready && ready !== held) setHeld(ready)
+  // 正在重跑的那一下还没有行情，先留着上一遍的。
+  const land = ready ?? (run?.status.kind === 'running' && held?.key === run.key ? held : null)
   return (
     <div className="kc-param-map">
-      {run ? (
-        <MapOf key={run.key} run={run} name={runs.length > 1 ? run.title : undefined} />
+      {land ? (
+        <MapOf key={land.key} run={land} name={runs.length > 1 ? land.title : undefined} />
       ) : (
-        <p className="kc-map-empty">{t`先把一份策略加到图表`}</p>
+        <p className="kc-map-empty">
+          {!run ? t`先把一份策略加到图表` : run.status.kind === 'running' ? '' : t`${run.title} 铺不出参数地图`}
+        </p>
       )}
     </div>
   )

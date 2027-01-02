@@ -158,6 +158,11 @@ msgstr "{0} 跳 × {1}"
 msgid "{0} 跳 × {1}（买加卖减，涨跌停价封顶）"
 msgstr "{0} 跳 × {1}（买加卖减，涨跌停价封顶）"
 
+#. placeholder {0}: run.title
+#: src/panels/backtest/map/ParamMapBody.tsx
+msgid "{0} 铺不出参数地图"
+msgstr "{0} 铺不出参数地图"
+
 #. placeholder {0}: signed(value)
 #: src/panels/backtest/LuckView.tsx
 msgid "{0}：低于 {below} · 等于 {equal} · 高于 {above}"

@@ -92,4 +92,10 @@ test('param-map', async ({ page, rig: _rig }) => {
   await bar.getByRole('button', { name: '我的脚本' }).click()
   await page.getByRole('button', { name: '地图样例', exact: true }).click()
   await expect(editor).toContainText('s = ta.ema(close, 10)')
+
+  // 报告那份跑不成：地图不换成另一份。
+  await editor.fill(SCRIPT.replace('n = input', 'runtime.error("停")\nn = input'))
+  await bar.getByRole('button', { name: '更新图表' }).click()
+  await expect(panel).toContainText('铺不出参数地图', { timeout: 30_000 })
+  await expect(panel.locator('[data-field="map-net"]')).toHaveCount(0)
 })
