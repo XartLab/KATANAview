@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, openApp, test } from './journeys/okx'
-import { newFromTemplate } from './new-from-template'
+import { newFromTemplate, toOneMinute } from './new-from-template'
 
 test('图表回测后开户运行，模拟成交后手动停止', { tag: '@feature:图表策略放到模拟户跑' }, async ({ page, rig }) => {
   test.setTimeout(210_000)
@@ -9,6 +9,7 @@ test('图表回测后开户运行，模拟成交后手动停止', { tag: '@featu
   await page.setViewportSize({ width: 1680, height: 950 })
   await openApp(page)
   await newFromTemplate(page, '量化研究')
+  await toOneMinute(page)
   const report = page.getByRole('region', { name: /^图表脚本回测/ })
   await report.getByRole('button', { name: /回测时间序列动量|并回测/ }).click()
   await report.getByRole('button', { name: '概览', exact: true }).click({ timeout: 60_000 })
@@ -70,6 +71,7 @@ test(
     await page.setViewportSize({ width: 1680, height: 950 })
     await openApp(page)
     await newFromTemplate(page, '量化研究')
+    await toOneMinute(page)
     // browser-practice-allow brittle-locator: 这里的 // 是 Pine 的版本注释，不是 XPath
     await page.getByRole('textbox', { name: 'Pine 脚本' }).fill(`//@version=6
 strategy("来回做",overlay=true,default_qty_type=strategy.fixed,default_qty_value=0.5)
