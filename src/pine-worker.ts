@@ -38,7 +38,9 @@ scope.onmessage = async ({ data }) => {
     if (data.type === 'sweep') {
       const { source, inputs } = data
       const result = market && pine.run({ ...market, ticker: '', source, inputs, logs: false })
-      scope.postMessage({ type: 'swept', id: data.id, cell: result?.ok ? sweepCell(result.strategy) : null })
+      const bars = market ? Math.floor(market.bars.length / 6) : 0
+      const splitBar = bars >= 4 ? Math.floor(bars / 2) : undefined
+      scope.postMessage({ type: 'swept', id: data.id, cell: result?.ok ? sweepCell(result.strategy, splitBar) : null })
       return
     }
     if (data.type === 'stats') {

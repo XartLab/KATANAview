@@ -1004,6 +1004,19 @@ msgctxt "exit reason"
 msgid "到期"
 msgstr "Max hold"
 
+#: src/panels/backtest/map/ParamMap.tsx
+msgid "前半段"
+msgstr "First half"
+
+#. placeholder {0}: Math.abs(v)
+#: src/panels/backtest/map/ParamMap.tsx
+msgid "前半段 {0}%"
+msgstr "First half {0}%"
+
+#: src/panels/backtest/map/ParamMap.tsx
+msgid "前段最高"
+msgstr "1st half peak"
+
 #: src/panels/backtest/ProofView.tsx
 msgid "前面一段"
 msgstr "Earlier period"
@@ -1194,6 +1207,18 @@ msgstr "Rank"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "名称"
 msgstr "Description"
+
+#: src/panels/backtest/map/ParamMap.tsx
+msgid "后半段"
+msgstr "Second half"
+
+#: src/panels/backtest/map/ParamMap.tsx
+msgid "后半段 {v}%"
+msgstr "Second half {v}%"
+
+#: src/panels/backtest/map/ParamMap.tsx
+msgid "后段最高"
+msgstr "2nd half peak"
 
 #: src/panels/backtest/ProofView.tsx
 msgid "后面一段"
@@ -2025,6 +2050,10 @@ msgstr "Qty"
 #: src/panels/backtest/StartPaperStrategy.tsx
 msgid "数量和单日亏损上限都要大于 0"
 msgstr ""
+
+#: src/panels/backtest/map/ParamMap.tsx
+msgid "整段"
+msgstr "Full"
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "整段 · 没算资金费"
@@ -3290,6 +3319,10 @@ msgstr "Monte Carlo"
 #: src/panels/backtest/LuckView.tsx
 msgid "蒙特卡洛参数"
 msgstr "Monte Carlo parameters"
+
+#: src/panels/backtest/map/ParamMap.tsx
+msgid "行情时段"
+msgstr "Market window"
 
 #: src/panels/backtest/proof-store.ts
 msgid "行情源没连上，取不到这一段。"

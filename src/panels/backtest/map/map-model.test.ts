@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { reliefOf, scaleOf, stepOf, ticksOf } from './map-model'
+import { reliefOf, scaleOf, sharedScaleOf, stepOf, ticksOf } from './map-model'
 
 const cell = (net: number, trades = 3) => ({ net, trades, drawdown: 0 })
 
@@ -32,5 +32,16 @@ describe('参数地图的尺', () => {
 
   it('刻度从低到高，都在尺里', () => {
     expect(ticksOf({ low: -120, high: 210, step: 100 })).toEqual([-100, 0, 100, 200])
+  })
+
+  it('共享一把尺时，后半段低矮的山头不会自动顶到最高，整段也不截顶', () => {
+    const first = [cell(500), cell(300), cell(100)]
+    const second = [cell(-200), cell(120), cell(50)]
+    const full = [cell(300), cell(420), cell(150)]
+    const shared = sharedScaleOf(full, first, second)
+    expect(shared.high).toBe(500)
+    expect(reliefOf(500, shared)).toBe(1)
+    expect(reliefOf(120, shared)).toBeLessThan(0.6)
+    expect(reliefOf(-200, shared)).toBeLessThan(reliefOf(120, shared))
   })
 })

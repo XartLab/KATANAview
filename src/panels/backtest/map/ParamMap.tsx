@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Toggle } from '@katana-ui/react'
+import { Scrubber, Toggle } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import {
   useCallback,
@@ -16,11 +16,11 @@ import type { Knob } from '../../../analysis/pine/knobs'
 import { Button } from '../../../ui/Button'
 import { Segmented } from '../../../ui/Segmented'
 import { Select } from '../../../ui/Select'
-import { aroundOf, peaksOf, spotOf, standsOn } from '../terrain-model'
+import { aroundOf, peaksOf, sliceCellsOf, spotOf, standsOn, windowCellsOf } from '../terrain-model'
 import type { Sweep } from '../use-sweep'
 import { signed } from '../../kit/number-text'
 import { Altitude } from './Altitude'
-import { scaleOf } from './map-model'
+import { reliefOf, scaleOf, sharedScaleOf } from './map-model'
 import { Tape } from './Tape'
 import { useMapStage, type Anchor } from './use-map-stage'
 
@@ -57,8 +57,21 @@ export function ParamMap({
   const [over, setOver] = useState<Cell | null>(null)
   const [flat, setFlat] = useState(false)
   const [xray, setXray] = useState(false)
+  /** 底部时间刻度尺位置：0 整段，往左 -100 前半段，往右 +100 后半段。换图自动回到整段。 */
+  const [split, setSplit] = useState<{ id: string; pos: number } | null>(null)
+  const [scrubbing, setScrubbing] = useState(false)
   const { axes, cols, rows, cells } = sweep
   const [across, along] = axes
+  const hasSplit = useMemo(() => cells.some((entry) => !!entry?.first && !!entry?.second), [cells])
+  const splitPos = split?.id === sweep.id ? split.pos : 0
+  const activePos = hasSplit ? splitPos : 0
+  const setSplitPos = useCallback((pos: number) => setSplit(pos === 0 ? null : { id: sweep.id, pos }), [sweep.id])
+  const firstCells = useMemo(() => (hasSplit ? sliceCellsOf(cells, 'first') : cells), [cells, hasSplit])
+  const secondCells = useMemo(() => (hasSplit ? sliceCellsOf(cells, 'second') : cells), [cells, hasSplit])
+  const viewCells = useMemo(
+    () => (hasSplit ? windowCellsOf(cells, firstCells, secondCells, activePos) : cells),
+    [cells, firstCells, secondCells, activePos, hasSplit],
+  )
   const home = useMemo(
     (): Cell => [spotOf(across, knobs[0]!.value), along && knobs[1] ? spotOf(along, knobs[1].value) : 0],
     [across, along, knobs],
@@ -68,13 +81,35 @@ export function ParamMap({
     [at, across, along, home],
   )
   const [col, row] = [Math.round(point[0]), Math.round(point[1])]
-  const cellAt = ([c, r]: Cell) => cells[Math.round(r) * cols + Math.round(c)]
+  const cellAt = ([c, r]: Cell) => viewCells[Math.round(r) * cols + Math.round(c)]
   const cell = cellAt(point)
-  const scale = useMemo(() => scaleOf(cells), [cells])
-  const peaks = useMemo(() => peaksOf(cells, cols, rows), [cells, cols, rows])
+  // 整段与前后两半段共用一把竖尺，拖动时高度直接可比，不因缩放掩盖落差。
+  const scale = useMemo(
+    () => (hasSplit ? sharedScaleOf(cells, firstCells, secondCells) : scaleOf(cells)),
+    [cells, firstCells, secondCells, hasSplit],
+  )
+  const peaks = useMemo(() => peaksOf(viewCells, cols, rows), [viewCells, cols, rows])
+  const firstPeak = useMemo(
+    () => (hasSplit ? peaksOf(firstCells, cols, rows).top : null),
+    [firstCells, cols, rows, hasSplit],
+  )
+  const secondPeak = useMemo(
+    () => (hasSplit ? peaksOf(secondCells, cols, rows).top : null),
+    [secondCells, cols, rows, hasSplit],
+  )
   const reach = Math.max(Math.abs(scale.low), Math.abs(scale.high))
   const done = sweep.elapsed !== null
-  const { pick, turn, look } = useMapStage(canvas, sweep, scale, point, anchors, inside || !done, xray)
+  const { pick, turn, look } = useMapStage(
+    canvas,
+    sweep,
+    viewCells,
+    scale,
+    point,
+    anchors,
+    inside || !done || scrubbing,
+    xray,
+    scrubbing,
+  )
   const go = (next: Cell | null) => {
     if (!next || (next[0] === col && next[1] === row)) return
     const values = [across.values[next[0]]!, ...(along ? [along.values[next[1]]!] : [])]
@@ -120,18 +155,69 @@ export function ParamMap({
       }}
     />
   )
-  // 最高的一格，和连同四周平均最高的一格；两个是同一格就只插一面旗。
+
+  const spotOfIndex = (index: number | null): Cell | null =>
+    index === null ? null : ([index % cols, Math.floor(index / cols)] as const)
+
+  // 红色落差虚线只在看后半段（activePos > 0）时出现，游标往回拖向整段时跟着收回去。
+  const firstPeakCell = firstPeak !== null ? firstCells[firstPeak] : null
+  const firstPeakSpot = spotOfIndex(firstPeak)
+  const firstPeakNow = firstPeak !== null ? viewCells[firstPeak] : null
+  const showDropTether = done && hasSplit && activePos > 0 && standsOn(firstPeakCell) && firstPeakSpot !== null
+  const dropRatio = activePos > 0 ? activePos / 100 : 0
+  const firstPeakRelief = standsOn(firstPeakCell) ? reliefOf(firstPeakCell.net, scale) : 0
+  const firstPeakDropped = showDropTether && (!standsOn(firstPeakNow) || firstPeakNow.net < firstPeakCell.net - 1e-6)
+  const ghostReliefAt = useCallback(
+    (curRelief: number) => (dropRatio > 0 ? curRelief + (firstPeakRelief - curRelief) * dropRatio : null),
+    [dropRatio, firstPeakRelief],
+  )
+
+  // 整段插「最高」「最稳」；前半段插「前段最高」「最稳」；后半段由落差虚线标「前段最高」，若后段最高在别处再插「后段最高」。
   const flags = (
-    [
-      ['top', peaks.top, t`最高`],
-      ['steady', peaks.steady === peaks.top ? null : peaks.steady, t`最稳`],
-    ] as const
-  ).flatMap(([id, index, name]) => {
-    const spot = index === null ? null : ([index % cols, Math.floor(index / cols)] as const)
+    activePos > 0 && hasSplit
+      ? ([['second-top', secondPeak !== null && secondPeak !== firstPeak ? secondPeak : null, t`后段最高`]] as const)
+      : activePos < 0 && hasSplit
+        ? ([
+            ['first-top', firstPeak, t`前段最高`],
+            ['steady', peaks.steady === firstPeak ? null : peaks.steady, t`最稳`],
+          ] as const)
+        : ([
+            ['top', peaks.top, t`最高`],
+            ['steady', peaks.steady === peaks.top ? null : peaks.steady, t`最稳`],
+          ] as const)
+  ).flatMap(([id, index, label]) => {
+    const spot = spotOfIndex(index)
     const found = spot && cellAt(spot)
-    return found && (spot[0] !== col || spot[1] !== row) ? [{ id, name, spot, net: found.net }] : []
+    return found && standsOn(found) && (spot[0] !== col || spot[1] !== row)
+      ? [{ id, name: label, spot, net: found.net }]
+      : []
   })
-  const around = aroundOf(cells, cols, rows, row * cols + col)
+
+  const rulerConfig = useMemo(
+    () => ({
+      variant: 'ruler' as const,
+      count: 19,
+      resetValue: 0,
+      onDragChange: setScrubbing,
+      marks: [
+        { value: -100, label: t`前半段`, major: true },
+        { value: 0, label: t`整段`, emphasis: true },
+        { value: 100, label: t`后半段`, major: true },
+      ],
+    }),
+    [t],
+  )
+  const formatSplit = useCallback(
+    (v: number) => {
+      if (v === 0) return t`整段`
+      if (v === -100) return t`前半段`
+      if (v === 100) return t`后半段`
+      return v < 0 ? t`前半段 ${Math.abs(v)}%` : t`后半段 ${v}%`
+    },
+    [t],
+  )
+
+  const around = aroundOf(viewCells, cols, rows, row * cols + col)
   const now = cellAt(home)
   const shown = over && !holding ? cellAt(over) : null
   const text = (spot: Cell) =>
@@ -141,7 +227,12 @@ export function ParamMap({
     setHolding(false)
   }
   return (
-    <div className="kc-map-sheet" data-holding={holding || undefined} data-busy={!done || undefined}>
+    <div
+      className="kc-map-sheet"
+      data-holding={holding || undefined}
+      data-busy={!done || undefined}
+      data-split={hasSplit || undefined}
+    >
       <div
         ref={sheet}
         className="kc-map-land"
@@ -192,6 +283,40 @@ export function ParamMap({
               </Button>
             </Pin>
           ))}
+        {showDropTether && firstPeakCell && firstPeakSpot && (
+          <Pin anchors={anchors} id="first-drop" spot={firstPeakSpot} ghost={ghostReliefAt}>
+            <div className="kc-map-drop" data-dropped={firstPeakDropped || undefined}>
+              <i className="kc-map-tether" aria-hidden="true" />
+              <i className="kc-map-drop-now" aria-hidden="true" />
+              <i className="kc-map-ghost-cap" aria-hidden="true" />
+              <Button
+                variant="link"
+                className="kc-map-flag kc-map-drop-flag"
+                data-flag="first-drop"
+                onClick={() => go(firstPeakSpot)}
+              >
+                <span>{t`前段最高`}</span>
+                <strong>{signed(firstPeakCell.net)}</strong>
+                <span className="kc-map-arrow" aria-hidden="true">
+                  →
+                </span>
+                <em
+                  data-pnl={
+                    !standsOn(firstPeakNow)
+                      ? undefined
+                      : firstPeakNow.net > 0
+                        ? 'up'
+                        : firstPeakNow.net < 0
+                          ? 'down'
+                          : undefined
+                  }
+                >
+                  {standsOn(firstPeakNow) ? signed(firstPeakNow.net) : t`无成交`}
+                </em>
+              </Button>
+            </div>
+          </Pin>
+        )}
         {at && (
           <Pin anchors={anchors} id="home" spot={home}>
             <Button variant="link" className="kc-map-home" title={t`放回图上那组`} onClick={() => onAt(null)}>
@@ -213,14 +338,14 @@ export function ParamMap({
           </Pin>
         )}
       </div>
-      <Altitude cells={cells} scale={scale} net={standsOn(cell) ? cell.net : null} />
+      <Altitude cells={viewCells} scale={scale} net={standsOn(cell) ? cell.net : null} />
       <div className="kc-map-axis" data-side="top">
         {knobSelect(0)}
         <Tape
           side="top"
           axis={across}
           at={col}
-          cells={cells.slice(row * cols, row * cols + cols)}
+          cells={viewCells.slice(row * cols, row * cols + cols)}
           reach={reach}
           onAt={(index) => go([index, row])}
           onHold={setHolding}
@@ -233,7 +358,7 @@ export function ParamMap({
             side="right"
             axis={along}
             at={row}
-            cells={Array.from({ length: rows }, (_, index) => cells[index * cols + col])}
+            cells={Array.from({ length: rows }, (_, index) => viewCells[index * cols + col])}
             reach={reach}
             onAt={(index) => go([col, index])}
             onHold={setHolding}
@@ -251,21 +376,29 @@ export function ParamMap({
           {standsOn(cell) ? signed(cell.net) : cell ? t`无成交` : cell === null ? t`跑不出` : '…'}
         </strong>
         <dl>
-          <dt>{t`参数`}</dt>
-          <dd>{text([col, row])}</dd>
-          <dt>{t`笔数`}</dt>
-          <dd>{cell?.trades ?? '—'}</dd>
-          <dt>{t`最大回撤`}</dt>
-          <dd>{standsOn(cell) ? signed(-Math.abs(cell.drawdown)) : '—'}</dd>
-          <dt>{t`四周平均`}</dt>
-          <dd>{standsOn(cell) && around !== null ? signed(around) : '—'}</dd>
+          <div className="kc-map-stat">
+            <dt>{t`参数`}</dt>
+            <dd>{text([col, row])}</dd>
+          </div>
+          <div className="kc-map-stat">
+            <dt>{t`笔数`}</dt>
+            <dd>{cell?.trades ?? '—'}</dd>
+          </div>
+          <div className="kc-map-stat">
+            <dt>{t`最大回撤`}</dt>
+            <dd>{standsOn(cell) ? signed(-Math.abs(cell.drawdown)) : '—'}</dd>
+          </div>
+          <div className="kc-map-stat">
+            <dt>{t`四周平均`}</dt>
+            <dd>{standsOn(cell) && around !== null ? signed(around) : '—'}</dd>
+          </div>
           {at && standsOn(now) && standsOn(cell) && (
-            <>
+            <div className="kc-map-stat">
               <dt>{t`比现在`}</dt>
               <dd data-pnl={cell.net > now.net ? 'up' : cell.net < now.net ? 'down' : undefined}>
                 {signed(cell.net - now.net)}
               </dd>
-            </>
+            </div>
           )}
         </dl>
         {at && !holding && (
@@ -293,6 +426,20 @@ export function ParamMap({
           {t`透视`}
         </Toggle>
       </div>
+      {hasSplit && (
+        <div className="kc-map-timeline">
+          <Scrubber
+            label={t`行情时段`}
+            min={-100}
+            max={100}
+            step={1}
+            value={splitPos}
+            onValueChange={setSplitPos}
+            ticks={rulerConfig}
+            format={formatSplit}
+          />
+        </div>
+      )}
     </div>
   )
 }
@@ -302,20 +449,29 @@ function Pin({
   anchors,
   id,
   spot,
+  ghost,
   children,
 }: {
   anchors: RefObject<Map<string, Anchor>>
   id: string
   spot: Cell
+  ghost?: (curRelief: number) => number | null
   children: ReactNode
 }) {
-  const latest = useRef(spot)
-  useEffect(() => void (latest.current = spot), [spot])
+  const latest = useRef({ spot, ghost })
+  useEffect(() => {
+    latest.current = { spot, ghost }
+  }, [spot, ghost])
   const hold = useCallback(
     (element: HTMLDivElement | null) => {
       const pins = anchors.current
       if (!element) return
-      pins.set(id, { element, spot: () => latest.current, follow: false })
+      pins.set(id, {
+        element,
+        spot: () => latest.current.spot,
+        follow: false,
+        ghost: (curRelief) => latest.current.ghost?.(curRelief) ?? null,
+      })
       return () => void pins.delete(id)
     },
     [anchors, id],

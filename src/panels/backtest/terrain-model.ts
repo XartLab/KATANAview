@@ -162,3 +162,44 @@ export function barsId(bars: readonly Bar[]): string {
 /** 现在这组数在不在轴上；手改过的值可能落在两格中间。 */
 export const holds = (axes: readonly (Axis | null)[], knobs: readonly Knob[]): boolean =>
   axes.every((axis, slot) => !axis || !knobs[slot] || axis.values.includes(knobs[slot].value))
+
+/** 取整片网格的前半段或后半段切面；没切分时返回 null 槽。 */
+export function sliceCellsOf(cells: Cells, half: 'first' | 'second'): Cells {
+  return cells.map((cell) => {
+    if (cell === undefined) return undefined
+    if (cell === null) return null
+    return cell[half] ?? null
+  })
+}
+
+/** 在两套同尺寸网格之间线性混合盈亏与笔数（mix ∈ [0, 1]）。 */
+export function blendCellsOf(from: Cells, to: Cells, mix: number): Cells {
+  const t = Math.min(1, Math.max(0, mix))
+  if (t <= 0) return from
+  if (t >= 1) return to
+  return from.map((a, index) => {
+    const b = to[index]
+    if (a === undefined && b === undefined) return undefined
+    if (!a && !b) return null
+    const aNet = a?.net ?? 0
+    const bNet = b?.net ?? 0
+    const aDd = a?.drawdown ?? 0
+    const bDd = b?.drawdown ?? 0
+    const aTrades = a?.trades ?? 0
+    const bTrades = b?.trades ?? 0
+    const trades = aTrades > 0 || bTrades > 0 ? Math.max(1, Math.round(aTrades + (bTrades - aTrades) * t)) : 0
+    return {
+      net: aNet + (bNet - aNet) * t,
+      drawdown: aDd + (bDd - aDd) * t,
+      trades,
+    }
+  })
+}
+
+/** 时间刻度尺位置 pos ∈ [-100, 100]：0 看整段，往左到 -100 看前半段，往右到 +100 看后半段。 */
+export function windowCellsOf(full: Cells, first: Cells, second: Cells, pos: number): Cells {
+  const clamped = Math.min(100, Math.max(-100, pos))
+  if (clamped === 0) return full
+  if (clamped < 0) return blendCellsOf(full, first, -clamped / 100)
+  return blendCellsOf(full, second, clamped / 100)
+}
