@@ -70,12 +70,13 @@ export function createDeskComponents(env: AnalysisEnv): ReactComponentImplementa
         () => focusThemes(themes.rows, reasons.rows, ladder.rows, FOCUS_THEMES),
         [themes, reasons, ladder],
       )
+      const day = ladderDay(reasons.rows, asOfOf(props.reasons)) ?? ''
       return (
         <DeskFocusView
           themes={cards}
           // 日 K 画到那一天为止：看往日时不露出后来的走势。
           day={typeof props.date === 'string' && props.date !== '' ? props.date : null}
-          of={ladderDay(reasons.rows, asOfOf(props.reasons)) ?? ''}
+          of={day}
           source={env.source}
           empty={
             props.themes === undefined ? (
@@ -87,8 +88,15 @@ export function createDeskComponents(env: AnalysisEnv): ReactComponentImplementa
             )
           }
           picked={focus?.name ?? ''}
-          onTheme={focus ? (name) => focus.pick(focus.name === name ? '' : name) : undefined}
-          onStock={(symbol) => env.link('symbol', symbol)}
+          onTheme={
+            focus
+              ? ({ name, stocks }) => focus.pick(name, { name, day, symbols: stocks.map((stock) => stock.code) })
+              : undefined
+          }
+          onStock={(symbol, name) => {
+            if (focus && focus.name !== name) focus.pick(name)
+            env.link('symbol', symbol)
+          }}
         />
       )
     }),

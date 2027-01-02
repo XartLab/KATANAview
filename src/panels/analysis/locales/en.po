@@ -269,6 +269,7 @@ msgid "{day} · 历史稿，只读"
 msgstr "{day} · past brief, read-only"
 
 #: src/panels/analysis/StockRail.tsx
+#: src/panels/analysis/ThemeRail.tsx
 msgid "{label}。{latest}"
 msgstr "{label}. {latest}"
 
@@ -291,6 +292,10 @@ msgstr "{name} (default)"
 #: src/panels/analysis/theme-text.ts
 msgid "{name}停在 {0}，之后没取到：{1}"
 msgstr "{name} stopped at {0}, later requests failed: {1}"
+
+#: src/panels/analysis/ThemeRail.tsx
+msgid "{name}拟合指数"
+msgstr ""
 
 #. placeholder {0}: table.reason
 #: src/panels/analysis/theme-text.ts
@@ -619,6 +624,10 @@ msgstr "Close component library"
 msgid "关闭股票栏"
 msgstr "Close the stock panel"
 
+#: src/panels/analysis/ThemeRail.tsx
+msgid "关闭题材走势"
+msgstr ""
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "其他表"
 msgstr "Other tables"
@@ -681,6 +690,7 @@ msgid "分时"
 msgstr "Intraday"
 
 #: src/panels/analysis/StockRail.tsx
+#: src/panels/analysis/ThemeRail.tsx
 msgid "分时 · {day}"
 msgstr "Intraday · {day}"
 
@@ -1195,6 +1205,14 @@ msgstr "Turnover"
 msgid "成分股"
 msgstr "Members"
 
+#: src/panels/analysis/ThemeRail.tsx
+msgid "成分股分时不全"
+msgstr ""
+
+#: src/panels/analysis/ThemeRail.tsx
+msgid "成分股日 K 不全"
+msgstr ""
+
 #: src/panels/analysis/AnalysisToolPicker.tsx
 msgctxt "分析工具"
 msgid "我的"
@@ -1462,6 +1480,10 @@ msgstr "New layout available"
 msgid "未到"
 msgstr "Not yet"
 
+#: src/panels/analysis/ThemeRail.tsx
+msgid "未取得交易日"
+msgstr ""
+
 #: src/panels/analysis/BriefHistory.tsx
 msgid "未填关注方向"
 msgstr "No focus"
@@ -1585,6 +1607,7 @@ msgid "正在认哪些票属于它"
 msgstr "Finding which stocks belong to it"
 
 #: src/panels/analysis/StockRail.tsx
+#: src/panels/analysis/ThemeRail.tsx
 #: src/panels/analysis/ThemeStrip.tsx
 msgid "正在读取"
 msgstr "Loading"
@@ -1643,6 +1666,7 @@ msgid "没打开"
 msgstr ""
 
 #: src/panels/analysis/StockRail.tsx
+#: src/panels/analysis/ThemeRail.tsx
 msgid "没有分时"
 msgstr "No intraday data"
 
@@ -1733,6 +1757,10 @@ msgstr "Limit-ups"
 #: src/panels/analysis/theme-text.ts
 msgid "涨停池"
 msgstr "Limit-up pool"
+
+#: src/panels/analysis/ThemeRail.tsx
+msgid "涨停股等权拟合 · {count} 只 · 昨收 100"
+msgstr ""
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "涨幅排名"
@@ -2363,6 +2391,10 @@ msgstr "Theme"
 #: src/panels/analysis/ThemeStrip.tsx
 msgid "题材没取到：{0}"
 msgstr "Could not load themes: {0}"
+
+#: src/panels/analysis/BoardBody.tsx
+msgid "题材走势"
+msgstr ""
 
 #. placeholder {0}: vane.count
 #. placeholder {1}: vane.hits

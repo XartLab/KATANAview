@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
+import { CADENCE_MIN_SAMPLES } from '@katanaview/market/feed-cadence'
 import { describeSourceCard, sourceShortName, type Tone } from '../connect/connection-view'
-import type { FeedTrafficEntry } from './feed-traffic'
+import type { FeedStreamTraffic, FeedTrafficEntry } from './feed-traffic'
 import { freshnessOf, STALLED_PERIODS, type Freshness } from './freshness'
 import type { LocalServiceState } from '../service/local-service'
 import { SILENCE_MS, type ServiceLinkState } from '../service/service-link'
@@ -10,22 +11,20 @@ import type { DataSource } from './source-types'
 
 // 行情源的健康（#1666）：每个已开启的数据源现在是什么状态、挂着几条订阅、最近一条数据什么时候到。纯函数，不碰 React 与时钟。
 // 日志面板顶上的摘要（use-feed-health.ts）和写进日志的事件（workspace/feed-health-log.ts）用同一份结果，两处不会各说各的。
-// 状态不另起一套：数据源照连接窗卡片的说法（describeSourceCard）；订阅数与最近数据来自 feed-traffic.ts，只数前端自己开的订阅通道。
+// 状态不另起一套：数据源照连接窗卡片的说法（describeSourceCard）；订阅数、最近数据与各路订阅的自适应节奏来自 feed-traffic.ts，
+// 只数前端自己开的订阅通道。
 
 /** 已连 / 连接中 / 重连中（链路或服务到交易所的行情断了、会自己重连）/ 断开（出错、没配置、服务没连上）。 */
 export type FeedState = 'connected' | 'connecting' | 'reconnecting' | 'down'
 
 /**
- * 订阅在、却这么久没收到数据，标「没在更新」。取行情链路的静默上限（service-link.ts 的 SILENCE_MS，25 秒：那么久没收到任何帧，
- * 链路就当连接死了）：链路层的静默是「任何帧都没有」，这里借它的数当数据静默的提示线，不是另测的。行情静默的真实分布
- * （冷门品种、休市时段）没量过，阈值待测量：见 #1666 的评论。只是提示，不会据此断开或重连。
+ * 订阅刚建立、样本还不足时的兜底静默上限（毫秒），与行情链路静默上限（SILENCE_MS，25 秒）一致。
+ * 各路订阅攒够 CADENCE_MIN_SAMPLES（12）条去突发到达间隔后，改按该品种自己的 3 × p95（下限 5 秒、上限 2 小时）判定
+ * （packages/market/src/feed-cadence.ts）。只是提示，不会据此断开或重连。
  */
 export const FEED_STALE_MS = SILENCE_MS
 
-/**
- * 推送行情没有刷新周期，按静默线推导一个给新鲜度（freshness.ts）用：停更的那条线正好落在 FEED_STALE_MS 上（25 秒 / 5 = 5 秒一个周期），
- * 「没在更新」跟以前同一条线；延迟（2 个周期，10 秒）跟着这个推导走，同样待测量（#2721）。
- */
+/** 兜底新鲜度周期（25 秒 / 5 = 5 秒）；自适应流则按 staleMs / STALLED_PERIODS 算。 */
 export const FEED_PERIOD_MS = FEED_STALE_MS / STALLED_PERIODS
 
 export type FeedRow = {
@@ -39,12 +38,16 @@ export type FeedRow = {
   /** 连接窗卡片上的那一句状态（带原因）：「已连接」「已开启，行情通道断开了，正在重连」「出错：HTTP 451……」。 */
   detail: string
   subscriptions: number
-  /** 最近一帧数据到的时刻；这个数据源上没有订阅、或还没收到过是 null。 */
+  /** 最近一帧数据到的时刻；这个数据源上没有订阅、或还没收到过是 null。停更时取停更那一路的时刻。 */
   lastDataAt: number | null
   /** 新鲜度（freshness.ts）：订阅在、已连接时才算，别的情况（断开、没有订阅）是 null。 */
   freshness: Freshness | null
-  /** 订阅在、已连接，却超过 FEED_STALE_MS 没收到数据（从订阅开始或最近一帧数据算起）：就是新鲜度是停更。 */
+  /** 订阅在、已连接，且至少一路订阅超过其断流阈值没收到数据：就是新鲜度是停更。 */
   stale: boolean
+  /** 当前生效的断流阈值（毫秒）：自适应生效时取触发或最紧那一路的 staleMs，否则取 FEED_STALE_MS。 */
+  staleMs: number
+  /** 停更时具体的品种标识（单品种流停更时有值，多品种合并或未停更时为 null）。 */
+  staleSymbol: string | null
 }
 
 export const rawSourceId = (id: string): string =>
@@ -68,6 +71,63 @@ function stateOf(source: DataSource, tone: Tone, link: ServiceLinkState): FeedSt
   return 'down'
 }
 
+const FRESHNESS_RANK: Readonly<Record<Freshness, number>> = { stalled: 4, delayed: 3, waiting: 2, live: 1, closed: 0 }
+
+function evaluateFreshness(
+  seen: FeedTrafficEntry | undefined,
+  state: FeedState,
+  now: number,
+): { freshness: Freshness | null; lastDataAt: number | null; staleMs: number; staleSymbol: string | null } {
+  const subscriptions = seen?.subscriptions ?? 0
+  const sourceLastData = subscriptions > 0 ? (seen?.lastDataAt ?? null) : null
+  const since = state === 'connected' && subscriptions > 0 ? (seen?.since ?? null) : null
+  if (since === null) return { freshness: null, lastDataAt: sourceLastData, staleMs: FEED_STALE_MS, staleSymbol: null }
+
+  // 逐路流按自己的到达节奏判新鲜度；强平等稀疏流样本未满时不单独拖累整源。
+  const evaluable = seen?.streams?.filter((stream) => !stream.sparse || stream.samples >= CADENCE_MIN_SAMPLES) ?? []
+  if (evaluable.length > 0) {
+    let worst: { state: Freshness; stream: FeedStreamTraffic; ratio: number } | null = null
+    let tightestMs = Infinity
+    for (const stream of evaluable) {
+      tightestMs = Math.min(tightestMs, stream.staleMs)
+      const lastSuccessAt = stream.lastDataAt !== null && stream.lastDataAt >= stream.since ? stream.lastDataAt : null
+      const freshness = freshnessOf({
+        lastSuccessAt,
+        since: stream.since,
+        periodMs: stream.staleMs / STALLED_PERIODS,
+        now,
+        trading: true,
+      })
+      const age = Math.max(0, now - (lastSuccessAt ?? stream.since))
+      const ratio = age / Math.max(1, stream.staleMs)
+      if (
+        worst === null ||
+        FRESHNESS_RANK[freshness] > FRESHNESS_RANK[worst.state] ||
+        (FRESHNESS_RANK[freshness] === FRESHNESS_RANK[worst.state] && ratio > worst.ratio)
+      )
+        worst = { state: freshness, stream, ratio }
+    }
+    const picked = worst!
+    const stalled = picked.state === 'stalled'
+    return {
+      freshness: picked.state,
+      // 停更时用停更那一路的最近到达时刻，避免界面同时出现「最近数据 1 秒前」与「没在更新」。
+      lastDataAt: stalled ? picked.stream.lastDataAt : sourceLastData,
+      staleMs: stalled || picked.state === 'delayed' ? picked.stream.staleMs : tightestMs,
+      staleSymbol: stalled ? picked.stream.symbol : null,
+    }
+  }
+
+  const freshness = freshnessOf({
+    lastSuccessAt: sourceLastData !== null && sourceLastData >= since ? sourceLastData : null,
+    since,
+    periodMs: FEED_PERIOD_MS,
+    now,
+    trading: true,
+  })
+  return { freshness, lastDataAt: sourceLastData, staleMs: FEED_STALE_MS, staleSymbol: null }
+}
+
 /** 已开启的数据源各一行，按数据源清单的顺序。 */
 export function feedRows({ sources, opened, service, link, traffic, now }: FeedHealthInput): FeedRow[] {
   return sources
@@ -78,19 +138,7 @@ export function feedRows({ sources, opened, service, link, traffic, now }: FeedH
       const rawId = rawSourceId(source.id)
       const seen = traffic.get(rawId)
       const subscriptions = seen?.subscriptions ?? 0
-      const lastDataAt = subscriptions > 0 ? (seen?.lastDataAt ?? null) : null
-      // 订阅以前到的数据不算：从订阅开始的时刻与最近一帧里取晚的那个量静默。
-      const since = state === 'connected' && subscriptions > 0 ? (seen?.since ?? null) : null
-      const freshness =
-        since !== null
-          ? freshnessOf({
-              lastSuccessAt: lastDataAt !== null && lastDataAt >= since ? lastDataAt : null,
-              since,
-              periodMs: FEED_PERIOD_MS,
-              now,
-              trading: true,
-            })
-          : null
+      const { freshness, lastDataAt, staleMs, staleSymbol } = evaluateFreshness(seen, state, now)
       return {
         id: source.id,
         rawId,
@@ -102,6 +150,8 @@ export function feedRows({ sources, opened, service, link, traffic, now }: FeedH
         lastDataAt,
         freshness,
         stale: freshness === 'stalled',
+        staleMs,
+        staleSymbol,
       }
     })
 }
@@ -124,6 +174,8 @@ export function holdRows(previous: readonly FeedRow[], rows: readonly FeedRow[],
         detail: t`已开启，本机服务没连上`,
         freshness: null,
         stale: false,
+        staleMs: FEED_STALE_MS,
+        staleSymbol: null,
       })),
   ]
 }
@@ -160,11 +212,18 @@ export type FeedEvent = {
 
 const seconds = (ms: number) => Math.round(ms / 1000)
 
+/* oxlint-disable katana-i18n/no-cjk-literal -- 日志的文字不翻（#382），下面两个函数写固定的中文 */
+function thresholdText(ms: number): string {
+  const totalSeconds = Math.max(1, seconds(ms))
+  if (totalSeconds < 60) return `${totalSeconds} 秒`
+  const minutes = Math.round(totalSeconds / 60)
+  return `${minutes} 分钟`
+}
+
 /**
  * 上一次与这一次比，哪些要写进日志：状态变了（连上、断开、重连、出错）、数据开始没在更新、恢复更新、行情源不在了（关掉或清单里没了）。
  * 日志的文字不翻（#382），所以这里是固定的中文。prev 是上一次的各行（按数据源 id），首次观察到的行 prev 里没有。
  */
-/* oxlint-disable katana-i18n/no-cjk-literal -- 日志的文字不翻（#382），下面整个函数写固定的中文 */
 export function feedEvents(prev: ReadonlyMap<string, FeedRow>, next: readonly FeedRow[], now: number): FeedEvent[] {
   const events: FeedEvent[] = []
   const seen = new Set<string>()
@@ -199,15 +258,18 @@ export function feedEvents(prev: ReadonlyMap<string, FeedRow>, next: readonly Fe
           break
       }
     }
-    if (row.stale && !before?.stale)
+    if (row.stale && !before?.stale) {
+      const subject = row.staleSymbol
+        ? `${row.staleSymbol}（${row.subscriptions} 个订阅）`
+        : `${row.subscriptions} 个订阅`
       events.push({
         level: 'warn',
         row: who,
-        message: `没在更新：${row.subscriptions} 个订阅，${
+        message: `没在更新：${subject}，${
           row.lastDataAt === null ? '订阅以来没收到过数据' : `最近一条数据在 ${seconds(now - row.lastDataAt)} 秒前`
-        }（超过 ${seconds(FEED_STALE_MS)} 秒没有新数据）`,
+        }（超过 ${thresholdText(row.staleMs)}没有新数据）`,
       })
-    else if (!row.stale && before?.stale && row.state === 'connected')
+    } else if (!row.stale && before?.stale && row.state === 'connected')
       events.push({ level: 'info', row: who, message: '数据恢复更新' })
   }
   for (const [id, before] of prev)
