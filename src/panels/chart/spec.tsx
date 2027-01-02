@@ -23,8 +23,10 @@ import {
   Pencil,
   Scaling,
   Settings,
+  SquareFunction,
   Redo2,
   Undo2,
+  Workflow,
 } from 'lucide-react'
 import { parseFrame } from '@katanaview/market/frames'
 import { parseSymbolRef } from '@katanaview/market/catalog'
@@ -1487,28 +1489,7 @@ const tools: ToolSpec[] = [
     fold: 8,
     render: (ctx) => <ChartStats ctx={ctx} />,
   },
-  {
-    id: 'drawings',
-    label: msg`绘制对象`,
-    side: 'left',
-    cluster: 'analyze',
-    fold: 3,
-    render: (ctx) => (
-      <ToolButton
-        label={ctx.settings.railCollapsed === true ? t`展开绘图栏` : t`绘制对象`}
-        pressed={drawingRailVisible(ctx)}
-        onClick={() => toggleDrawingRail(ctx)}
-      >
-        <Pencil />
-      </ToolButton>
-    ),
-    menu: (ctx) => ({
-      type: 'item',
-      label: ctx.settings.railCollapsed === true ? t`展开绘图栏` : t`绘制对象`,
-      checked: drawingRailVisible(ctx),
-      onSelect: () => toggleDrawingRail(ctx),
-    }),
-  },
+  // 带字的三个排一起、各带自己的图标，纯图标的排后面：夹着排时铅笔会被认成「指标」的图标、火苗认成「策略」的（#4055）。
   {
     id: 'indicators',
     label: msg`指标`,
@@ -1518,6 +1499,7 @@ const tools: ToolSpec[] = [
     render: (ctx) => (
       <Tooltip label={t`指标`} hotkey="chart.indicators">
         <button type="button" className="k-tool kc-tool-text" onClick={() => ctx.openPanelDialog('indicators')}>
+          <SquareFunction />
           <Trans>指标</Trans>
           {indicatorCount(ctx) > 0 && <span className="kc-tool-count">{indicatorCount(ctx)}</span>}
         </button>
@@ -1529,24 +1511,6 @@ const tools: ToolSpec[] = [
       keys: hotkeyKeys('chart.indicators'),
       onSelect: () => ctx.openPanelDialog('indicators'),
     }),
-  },
-  {
-    id: 'heatmapLayer',
-    label: msg`订单簿热力`,
-    side: 'left',
-    cluster: 'analyze',
-    // 双图并排时不挤掉回放（J09）。热力随覆盖层收起，窄屏菜单保留同一个开关。
-    fold: 4,
-    render: (ctx) => (
-      <ToolButton
-        label={t`订单簿热力`}
-        hotkey="chart.heatmapLayer"
-        pressed={ctx.settings.heatmapLayer === true}
-        onClick={() => toggle(ctx, 'heatmapLayer')}
-      >
-        <Flame />
-      </ToolButton>
-    ),
   },
   {
     id: 'strategies',
@@ -1561,6 +1525,7 @@ const tools: ToolSpec[] = [
           className="k-tool kc-tool-text"
           onClick={() => ctx.openPanelDialog('indicators', 'strategies')}
         >
+          <Workflow />
           <Trans>策略</Trans>
         </button>
       </Tooltip>
@@ -1570,19 +1535,6 @@ const tools: ToolSpec[] = [
       label: t`图表脚本回测…`,
       onSelect: () => ctx.openPanelDialog('indicators', 'strategies'),
     }),
-  },
-  {
-    id: 'indicatorTemplates',
-    label: msg`指标模板`,
-    side: 'left',
-    cluster: 'analyze',
-    fold: 6,
-    render: (ctx) => (
-      <ToolButton label={t`指标模板`} onClick={() => ctx.openPanelDialog('indicatorTemplates')}>
-        <LayoutTemplate />
-      </ToolButton>
-    ),
-    menu: (ctx) => ({ type: 'item', label: t`指标模板…`, onSelect: () => ctx.openPanelDialog('indicatorTemplates') }),
   },
   {
     id: 'overlays',
@@ -1660,6 +1612,59 @@ const tools: ToolSpec[] = [
         onSelect: () => (on ? exitReplay(ctx) : enterReplay(ctx)),
       }
     },
+  },
+  {
+    id: 'drawings',
+    label: msg`绘制对象`,
+    side: 'left',
+    cluster: 'analyze',
+    fold: 3,
+    render: (ctx) => (
+      <ToolButton
+        label={ctx.settings.railCollapsed === true ? t`展开绘图栏` : t`绘制对象`}
+        pressed={drawingRailVisible(ctx)}
+        onClick={() => toggleDrawingRail(ctx)}
+      >
+        <Pencil />
+      </ToolButton>
+    ),
+    menu: (ctx) => ({
+      type: 'item',
+      label: ctx.settings.railCollapsed === true ? t`展开绘图栏` : t`绘制对象`,
+      checked: drawingRailVisible(ctx),
+      onSelect: () => toggleDrawingRail(ctx),
+    }),
+  },
+  {
+    id: 'heatmapLayer',
+    label: msg`订单簿热力`,
+    side: 'left',
+    cluster: 'analyze',
+    // 双图并排时不挤掉回放（J09）。热力随覆盖层收起，窄屏菜单保留同一个开关。
+    fold: 4,
+    render: (ctx) => (
+      <ToolButton
+        label={t`订单簿热力`}
+        hotkey="chart.heatmapLayer"
+        pressed={ctx.settings.heatmapLayer === true}
+        onClick={() => toggle(ctx, 'heatmapLayer')}
+      >
+        <Flame />
+      </ToolButton>
+    ),
+  },
+  {
+    id: 'indicatorTemplates',
+    label: msg`指标模板`,
+    side: 'left',
+    cluster: 'analyze',
+    fold: 6,
+    render: (ctx) => (
+      <ToolButton label={t`指标模板`} onClick={() => ctx.openPanelDialog('indicatorTemplates')}>
+        <LayoutTemplate />
+      </ToolButton>
+    ),
+    menu: (ctx) => ({ type: 'item', label: t`指标模板…`, onSelect: () => ctx.openPanelDialog('indicatorTemplates') }),
   },
   // 撤销、重做（#696，照 TradingView 顶栏的两个按钮）：画图、指标、设置的改动；没有可撤的灰着。
   {

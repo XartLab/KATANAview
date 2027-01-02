@@ -853,7 +853,7 @@
   gap: 6px;
   align-items: center;
 }
-/* 快捷买卖（照 TradingView 2026-12 版）：实色两块，价在上、方向在下；买蓝卖橙（--bid、--ask），跟下单面板的提交钮、盘口同一套，不跟「涨跌颜色」设置走 */
+/* 快捷买卖（照 TradingView 2026-12 版）：两块，价在上、方向在下；买蓝卖橙（--bid、--ask），跟下单面板的提交钮、盘口同一套，不跟「涨跌颜色」设置走 */
 .kc-trade-tile {
   --tile: var(--bid);
   display: inline-flex;
@@ -865,18 +865,26 @@
   padding: 0 8px;
   border: 0;
   border-radius: var(--radius-control);
-  background: var(--tile);
-  color: var(--bg-000);
+  /* 平时退成淡底，让 K 线先被看到；手移进这一条（或键盘走到）两块一起亮成实色 */
+  background: color-mix(in srgb, var(--tile) 16%, var(--bg-100));
+  color: color-mix(in srgb, var(--tile) 72%, var(--ink-100));
   font: var(--text-caption) var(--font-sans);
   font-variant-numeric: tabular-nums;
   line-height: 13px;
   cursor: pointer;
   transition:
+    background-color var(--dur-hover) var(--ease-hover),
+    color var(--dur-hover) var(--ease-hover),
     filter var(--dur-hover) var(--ease-hover),
     transform var(--dur-hover) var(--ease-hover);
 }
 .kc-trade-tile.is-sell {
   --tile: var(--ask);
+}
+.kc-legend-row.is-trade:hover .kc-trade-tile,
+.kc-legend-row.is-trade:focus-within .kc-trade-tile {
+  background: var(--tile);
+  color: var(--bg-000);
 }
 .kc-trade-tile-price {
   font-weight: 700;

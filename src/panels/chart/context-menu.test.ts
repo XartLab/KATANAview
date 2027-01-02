@@ -283,15 +283,23 @@ describe('删除、导出、重置', () => {
   })
 })
 
+describe('图表工具条（#4055）', () => {
+  it('带字的按钮连着排、各带图标：中间不夹纯图标，免得被认成字的图标', () => {
+    const ids = (chartSpec.tools ?? []).map((tool) => tool.id)
+    const at = ids.indexOf('indicators')
+    expect(ids.slice(at, at + 3)).toEqual(['indicators', 'strategies', 'overlays'])
+  })
+})
+
 describe('菜单最多两层（#1832）', () => {
   // 一层二级菜单 = 深度 1：二级菜单里不许再有二级菜单。
   const depth = (entries: readonly MenuEntry[]): number =>
     Math.max(0, ...entries.map((entry) => (entry.type === 'submenu' ? 1 + depth(entry.entries) : 0)))
 
-  it('指标旁的热力开关与覆盖层共用设置，工具条收起后只留一份菜单项', () => {
+  it('工具条上的热力开关与覆盖层共用设置，工具条收起后只留一份菜单项', () => {
     const { ctx, actions } = setup({ settings: { heatmapLayer: true } })
     const tools = chartSpec.tools ?? []
-    const button = tools[tools.findIndex((tool) => tool.id === 'indicators') + 1].render(ctx)
+    const button = tools.find((tool) => tool.id === 'heatmapLayer')!.render(ctx)
     if (!isValidElement<{ pressed: boolean; onClick(): void; hotkey: string }>(button)) throw new Error('缺少热力开关')
     expect(button.props).toMatchObject({ pressed: true, hotkey: 'chart.heatmapLayer' })
     button.props.onClick()
@@ -306,7 +314,6 @@ describe('菜单最多两层（#1832）', () => {
 
   it('双图工具栏只能多放一个图标时，优先保留回放，热力仍可从覆盖层打开', () => {
     const tools = (chartSpec.tools ?? []).filter((tool) => ['heatmapLayer', 'replay'].includes(tool.id))
-    expect(tools.map((tool) => tool.id)).toEqual(['heatmapLayer', 'replay'])
     expect(foldTools(tools, () => 1, 1)).toEqual(new Set(['heatmapLayer']))
   })
 
