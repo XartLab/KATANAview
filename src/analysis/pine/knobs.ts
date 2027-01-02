@@ -115,11 +115,17 @@ export function spotsOf(source: string, schema: readonly PineInput[], knobs: rea
     at++
     if (list[at]?.text === 'defval' && list[at + 1]?.text === '=') at += 2
     const number = list[at]
-    return number && NUMBER.test(number.text) ? [{ start: number.start, end: number.end }] : []
+    if (!number || !NUMBER.test(number.text)) return []
+    // input.int(60 * 24)：只换得掉 60，写回就成了另一个数，不给点。
+    const whole = /^[,)]$/.test(list[at + 1]?.text ?? '')
+    return [whole ? { start: number.start, end: number.end, value: Number(number.text) } : null]
   })
   const inputs = schema.filter(({ kind }) => kind === 'int' || kind === 'float')
   return knobs.map((knob) => {
     if (knob.kind === 'number') return found[knob.nth] ?? null
-    return declared.length === inputs.length ? (declared[inputs.findIndex(({ id }) => id === knob.id)] ?? null) : null
+    if (declared.length !== inputs.length) return null
+    const index = inputs.findIndex(({ id }) => id === knob.id)
+    const spot = declared[index]
+    return spot && spot.value === inputs[index]!.default ? { start: spot.start, end: spot.end } : null
   })
 }

@@ -44,6 +44,10 @@ function put(next: Paths | null) {
 export const usePaths = (chartId: string): Paths | null =>
   useSyncExternalStore(subscribe, () => (now?.run.chartId === chartId ? now : null))
 
+/** 只问开没开：指来指去不用跟着重画。 */
+export const usePathsOpen = (chartId: string): boolean =>
+  useSyncExternalStore(subscribe, () => now?.run.chartId === chartId)
+
 /** 先算近的再算远的，扇面从现在这条往两边散开。 */
 export async function openPaths(run: StrategyRun, code: string, knob: Knob, spot: Spot): Promise<void> {
   const { pineScript: script, pineMarket: market } = run
